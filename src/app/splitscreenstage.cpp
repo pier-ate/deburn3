@@ -37,7 +37,7 @@ const float krTextBankValue1 = 0.01f;                                   // 0.01;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants23(float r) { return r * krTextBankValue1; }
 
-// The front-end state during which the split-screen HUD keeps drawing (the pause menu).
+// The menu at the end of an event (kMenuStateEventFinished), the only one behind which the split-screen HUD keeps drawing.
 const CgsID kEventFinishedStateId = 0x94413EA3518C496Cui64;
 
 // FUNCTION: 0x00020930

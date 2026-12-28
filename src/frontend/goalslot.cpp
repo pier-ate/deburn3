@@ -72,11 +72,11 @@
 
 // FUNCTION: 0x000627b0
 // The goal slot after `cur` whose goal car key is `key` (or key 4 = any); -1 = none.
-// `plain` set: scan the whole goal table instead of the request's list of takedown targets.
-int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
+// `allTargets` set: scan the whole goal table instead of the request's list of takedown targets.
+int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool allTargets)
 {
     CONV_STACK(req); CONV_STACK(cur);       // ONLY-MATCHING
-    if (plain) {
+    if (allTargets) {
         for (int i = cur + 1; i < 20; i++)
             if (g_goalCarTable[i] == key || key == 4)
                 return i;

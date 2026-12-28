@@ -59,32 +59,32 @@ void CPhysicsDebug::DrawBoxes()
         v[i].colour.Set(colour);
     for (int part = 0; part < 7; part++) {
         GetBox(part, &box);
-        const CVec4 &m = box.max;
-        const CVec4 &M = box.min;
-        v[0].x = M.x;  v[0].y = M.y;  v[0].z = M.z;
-        v[1].x = M.x;  v[1].y = m.y;  v[1].z = M.z;
-        v[2].x = M.x;  v[2].y = M.y;  v[2].z = M.z;
-        v[3].x = m.x;  v[3].y = M.y;  v[3].z = M.z;
-        v[4].x = M.x;  v[4].y = M.y;  v[4].z = M.z;
-        v[5].x = M.x;  v[5].y = M.y;  v[5].z = m.z;
-        v[6].x = m.x;  v[6].y = M.y;  v[6].z = m.z;
-        v[7].x = m.x;  v[7].y = M.y;  v[7].z = M.z;
-        v[8].x = m.x;  v[8].y = M.y;  v[8].z = m.z;
-        v[9].x = M.x;  v[9].y = M.y;  v[9].z = m.z;
-        v[10].x = m.x; v[10].y = M.y; v[10].z = m.z;
-        v[11].x = m.x; v[11].y = m.y; v[11].z = m.z;
-        v[12].x = m.x; v[12].y = m.y; v[12].z = M.z;
-        v[13].x = m.x; v[13].y = m.y; v[13].z = m.z;
-        v[14].x = m.x; v[14].y = m.y; v[14].z = M.z;
-        v[15].x = m.x; v[15].y = M.y; v[15].z = M.z;
-        v[16].x = m.x; v[16].y = m.y; v[16].z = M.z;
-        v[17].x = M.x; v[17].y = m.y; v[17].z = M.z;
-        v[18].x = M.x; v[18].y = m.y; v[18].z = m.z;
-        v[19].x = M.x; v[19].y = m.y; v[19].z = M.z;
-        v[20].x = M.x; v[20].y = m.y; v[20].z = m.z;
-        v[21].x = m.x; v[21].y = m.y; v[21].z = m.z;
-        v[22].x = M.x; v[22].y = m.y; v[22].z = m.z;
-        v[23].x = M.x; v[23].y = M.y; v[23].z = m.z;
+        const CVec4 &hi = box.max;
+        const CVec4 &lo = box.min;
+        v[0].x = lo.x;  v[0].y = lo.y;  v[0].z = lo.z;
+        v[1].x = lo.x;  v[1].y = hi.y;  v[1].z = lo.z;
+        v[2].x = lo.x;  v[2].y = lo.y;  v[2].z = lo.z;
+        v[3].x = hi.x;  v[3].y = lo.y;  v[3].z = lo.z;
+        v[4].x = lo.x;  v[4].y = lo.y;  v[4].z = lo.z;
+        v[5].x = lo.x;  v[5].y = lo.y;  v[5].z = hi.z;
+        v[6].x = hi.x;  v[6].y = lo.y;  v[6].z = hi.z;
+        v[7].x = hi.x;  v[7].y = lo.y;  v[7].z = lo.z;
+        v[8].x = hi.x;  v[8].y = lo.y;  v[8].z = hi.z;
+        v[9].x = lo.x;  v[9].y = lo.y;  v[9].z = hi.z;
+        v[10].x = hi.x; v[10].y = lo.y; v[10].z = hi.z;
+        v[11].x = hi.x; v[11].y = hi.y; v[11].z = hi.z;
+        v[12].x = hi.x; v[12].y = hi.y; v[12].z = lo.z;
+        v[13].x = hi.x; v[13].y = hi.y; v[13].z = hi.z;
+        v[14].x = hi.x; v[14].y = hi.y; v[14].z = lo.z;
+        v[15].x = hi.x; v[15].y = lo.y; v[15].z = lo.z;
+        v[16].x = hi.x; v[16].y = hi.y; v[16].z = lo.z;
+        v[17].x = lo.x; v[17].y = hi.y; v[17].z = lo.z;
+        v[18].x = lo.x; v[18].y = hi.y; v[18].z = hi.z;
+        v[19].x = lo.x; v[19].y = hi.y; v[19].z = lo.z;
+        v[20].x = lo.x; v[20].y = hi.y; v[20].z = hi.z;
+        v[21].x = hi.x; v[21].y = hi.y; v[21].z = hi.z;
+        v[22].x = lo.x; v[22].y = hi.y; v[22].z = hi.z;
+        v[23].x = lo.x; v[23].y = lo.y; v[23].z = hi.z;
         BeginDebugDraw();
         SetDebugUntextured();
         DrawDebugLines(m_matrix, v, 24);
@@ -126,7 +126,7 @@ static inline float &OwnerFloat(void *base, int off) { return *(float *)((char *
 static inline SCarDamage *PoseOf(void *owner) { return (SCarDamage *)owner; }
 static inline SCarPartModel *ModelOf(void *model) { return (SCarPartModel *)model; }
 // A small mark on one side of the car: where the line from its rear corner to its front corner (the rest places of the bones
-// `lo` and `hi`) passes bone 3.
+// `lo` and `hi`) passes the bone in the middle of the front.
 // `r` and `d` must be vectors of the caller, the same ones for both ticks.
 static __forceinline void DrawSideMark(CPhysicsDebug *dbg, int lo, int hi, const CVec4 *colour, CVec4 &r, CVec4 &d)
 {
@@ -187,8 +187,8 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
     CDebugArrow arrow;
     CVec4 p, d, h1, h2;
     CVec4 nr;
-    CVec4 centre;                           // scratch point: the two box anchors, then the two suspension ticks' rect centres
-    CVec4 dir;                              // scratch: the ticks' direction, then the point on the segment
+    CVec4 centre;                           // scratch point: where the two ends begin, then the middles of the two side marks
+    CVec4 dir;                              // scratch: the way from corner to corner, then the point on that line
     for (int i = 0; i < 8; i++) {
         float s = ModelOf(dbg->m_model)->partScale[i];
         const SCarDamage *poses = (const SCarDamage *)dbg->m_owner;

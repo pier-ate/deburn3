@@ -87,16 +87,18 @@ const float krEntryInset       = 21.0f;
 const float krEntryRowGap      = 3.0f;
 const float krEntrySweep       = 0.9f;
 const float krMoveStart        = 0.0f;
-const float krMoveInTime       = 0.3f;
-const float krBoxGrowTime      = 0.4f;
-const float krBoxHoldTime      = 0.2f;
-const float krBoxShrinkTime    = 0.8f;
-const float krBoxFadeTime      = 0.4f;
+// The phases of UpdateZoom, in seconds. Not all names say what happens in the phase; the comments do.
+const float krMoveInTime       = 0.3f;                  // the cursor's lines fade out
+const float krBoxGrowTime      = 0.4f;                  // four lines run in and frame the location
+const float krBoxHoldTime      = 0.2f;                  // the frame is filled
+const float krBoxShrinkTime    = 0.8f;                  // the map grows, the lines fade
+const float krBoxFadeTime      = 0.4f;                  // the rows of the list come in
 const float krPanelInTime      = 0.3f;
 const float krPanelOutTime     = 0.3f;
 const float krPanelFadeTime    = 0.4f;
 const float krPanelSpeedPixels = 80.0f;
 const float krPanelLeftMargin  = 32.0f;
+// The lengths of the intro's phases in seconds, A = INTRO_FADE_IN to L = INTRO_CURSOR (krIntroPhase1 to 12 below: where each ends).
 const float krIntroStepA       = 0.1f;
 const float krIntroStepB       = 0.1f;
 const float krIntroStepC       = 0.0f;
@@ -113,7 +115,7 @@ const float krCursorSpare      = 40.0f;
 const float krCursorSpareB     = 4.0f;
 const float krCursorBarWidth   = 12.0f;
 const float krCursorBarHeight  = 6.0f;
-const float krCursorFlashTime  = 0.4f;
+const float krCursorFlashTime  = 0.4f;                  // the cursor's way to another location
 const float krFadedAlpha       = 0.35f;
 const float krFadedLow         = 0.15f;
 const float krEntryWidth       = 40.0f;
@@ -155,7 +157,9 @@ const float krPageArrowSpare   = 17.0f;
 const float krPageArrowIndent  = 60.0f;
 
 inline CVec4 DividedBy(const CVec4 &v, float s) { float t = s; CVec4 r; r.v = _mm_div_ps(v.v, _mm_load1_ps(&t)); return r; }
-const CVec2 kEntryLineScale(0.2f, 0.0015f);                             // 0x004080D0 an entry squeezed to a line
+// The panel with a junction's preview film. In spite of their names the krZoomOut times are those of its opening (a line, a bar, the
+// full picture), the krZoomIn times those of its closing; before both it waits half a second.
+const CVec2 kEntryLineScale(0.2f, 0.0015f);                             // 0x004080D0 the panel squeezed to a line
 const CVec2 kEntryBarScale(1.0f, 0.0075f);                              // 0x004080D8
 const float krZoomOutLineEnd = krAboveHalf;                       // 0x005715DC 0.6
 const float krZoomOutHoldEnd = krZoomOutLineEnd + 0.05f;       // 0x005715D0 0.65
@@ -230,8 +234,8 @@ const float krIntroPhase9 = krIntroPhase8 + krIntroStepI;        // 0x005717AC 0
 const float krIntroPhase10 = krIntroPhase9 + krIntroStepJ;     // 0x005716B8 1.425
 const float krIntroPhase11 = krIntroPhase10 + krIntroStepK;    // 0x005715BC 1.925
 const float krIntroPhase12 = krIntroPhase11 + krIntroStepL;        // 0x0057156C 2.225
-const float krIntroMapTime = krIntroStepA + krIntroStepB + krIntroStepD + krIntroStepE; // 0x00571590 0.525
-const float krIntroTextTime = krIntroStepH + krIntroStepE;         // 0x005716CC 0.425
+const float krIntroMapTime = krIntroStepA + krIntroStepB + krIntroStepD + krIntroStepE; // 0x00571590 0.525: the zoom into the first picture
+const float krIntroTextTime = krIntroStepH + krIntroStepE;         // 0x005716CC 0.425: the zoom into the second picture
 const CVec2 kMarkerOffset(krMarkerOffsetX, krMarkerOffsetY);            // 0x004080F0 no reader known
 const CVec4F kFadedColour(1.0f, 1.0f, 1.0f, krFadedAlpha);              // 0x00408100
 const CVec4F kGreyColour(0.3f, 0.3f, 0.3f, 1.0f);                       // 0x00408110 no reader known
@@ -253,8 +257,8 @@ const float krInvPulseTime = 1.0f / krPulseTime;                  // 0x005717CC 
 const float krFollowerHalfGap = krFollowerHalfGap * krSlotHalf;               // 0x00571608 0 the game's own slip: it reads itself, so it is 0
 const float krFollowerNearY = krFollowerHalfGap + krFollowerGap; // 0x005717BC 6
 const float krFollowerFarY = krFollowerNearY + 20.0f;     // 0x00571588 26
-const float krSlotHiddenY = krSlotOutY;                                // 0x005717A8 50
-const float krSlotShownY = krFollowerOffset * krSlotScale;                 // 0x00571570 30
+const float krSlotHiddenY = krSlotOutY;                                // 0x005717A8 50: height of a panel with two lines of text
+const float krSlotShownY = krFollowerOffset * krSlotScale;                 // 0x00571570 30: with one line
 const float krSlideRestShare = 1.0f - krSlideShare;                  // 0x0057158C 0.7
 const float krInvSlideShare = 1.0f / krSlideShare;       // 0x005715F8 3.33333
 const float krInvSlideRestShare = 1.0f / krSlideRestShare;    // 0x005716D8 1.42857
@@ -267,7 +271,7 @@ const CVec2 kFollowerOffsetA(krFollowerOffset, krFollowerNearY); // 0x00408130 6
 const CVec2 kFollowerOffsetB(krFollowerOffset, krFollowerFarY);       // 0x00408138 26
 const CVec2 kFollowerOffsetC(krFollowerOffset, krFollowerNearY); // 0x00408140 6
 const CVec2 kFollowerOffsetD(krFollowerOffset, krFollowerNearY); // 0x00408148 6
-const CVec4F kCursorColour(1.0f, 1.0f, 1.0f, 0.3f);                     // 0x00408150
+const CVec4F kCursorColour(1.0f, 1.0f, 1.0f, 0.3f);                     // 0x00408150 of the location's box (m_box)
 const CVec4F kEdgeShade(0.0f, 0.0f, 0.0f, 0.4f);                        // 0x00408160
 const CVec2 kPageArrowPivot(0.5f, 0.5f);                                // 0x00408170
 const CVec4 kTitleCream = DividedBy(CVec4F(243.0f, 230.0f, 187.0f, 255.0f), 255.0f); // 0x00571550 ?
@@ -356,7 +360,7 @@ static __forceinline void RegionCounts(int region, int &count, int &full)
 #include "core/vec4init.h"
 
 // FUNCTION: 0x000d6600
-// Fades a line of the map's cursor and its shade: white with 0.35 and 0.15 of the given alpha.
+// Fades a pair of the map's lines: the upright one is white with 0.35, the level one with 0.15 of the given alpha.
 void FeSetPairAlpha(CFeSpritePair *pair, float alpha)
 {
     CVec4 c = kFadedColour;
@@ -375,7 +379,7 @@ extern const float g_k396EB0;                            // 0x00396EB0 320 (load
 // FUNCTION: 0x000d6670 ?FeSlotSlideTo@@YAXPAUCPickSlot@@PBUCVec2@@M@Z
 // Opens the panel with a name beside the point p of the map (in units of the map's node), u 0..1 = how far. The panel is
 // 20 wider than its longest text and grows downwards in the first 0.3 of u, to 30 high with one line of text and 50 with two;
-// in the rest the texts fade in. FeSlotSlideFrom does the same for the other panel.
+// in the rest the texts fade in. FeSlotSlideFrom does the same for the other panel; it closes nothing in spite of its name.
 void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
 {
     if (!slot->spr0)
@@ -1363,7 +1367,7 @@ extern const int           g_pickKindMode[];    // 0x0039F978 (0x2F = the row li
 // FUNCTION: 0x000d8530?Prepare@CB3SatNavComponent@@QAE_NHHH@Z
 // Opens the map of region `newRegion`: resets the state, numbers the region's locations (race tracks from 0, crash junctions
 // behind them), chooses the location to start on (that of a new event, of the kind last played), then
-// builds the sprites: the black ground, the six tiles of the map, the two bars, the lines of the cursor, the icons of
+// builds the sprites: the box of a location (still invisible), the six tiles of the map, the two bars, the lines of the cursor, the icons of
 // the locations and the outline. Returns true. `kind`: OPEN_MAP starts with the map and its intro, otherwise the location's
 // list is open at once. `start` is one of START_NEW ..
 bool CB3SatNavComponent::Prepare(int kind, int newRegion, int start)
@@ -2047,7 +2051,7 @@ void CB3SatNavComponent::PrepareTrackIcons()
 // FUNCTION: 0x000da910 ?UpdateTrackIconsAnim@CB3SatNavComponent@@QAEXM@Z
 // The locations' icons while the cursor moves on (t = 0..1) or the map zooms: frees the blinking copy and the panels of the
 // last selection, then sets every icon's size: COURSE_OPEN and COURSE_DONE are half as large, the selected one grows to full size with t
-// and the one left shrinks. An icon stays 40 units wide however far the map is zoomed.
+// and the one left shrinks. A full icon is 40 units wide on the map before the zoom.
 void CB3SatNavComponent::UpdateTrackIconsAnim(float t)
 {
     CVec4 col = g_feFade.m_white;
@@ -2480,7 +2484,7 @@ void CB3SatNavComponent::UpdateEntryView()
             return;
         }
         if (g_junctionChanging) {
-            // the panel zooms out towards the new entry
+            // the panel and the marker close at the old junction's place
             panelTime = g_audioTime - g_junctionChangeTime;
             float closeTime = krZoomInTime;
             if (m_outline) {
@@ -2503,7 +2507,7 @@ void CB3SatNavComponent::UpdateEntryView()
                 : (SatNavOutDone(mode, sc), SatNavArrive(this, junctionPath, sc, box, GetLayoutBoxPosAt(m_region, m_pos))));
             return;
         }
-        // steady state: the panel zooms in at the entry
+        // the panel opens at the selected junction's place and stays
         if (g_movieState == MOVIESTATE_DONE) {
             SatNavZoomIn(this, junctionPath, GetLayoutBoxPosAt(region, pos), sc, panelTime, box);
         } else {
@@ -2548,7 +2552,7 @@ void CB3SatNavComponent::UpdateEntryView()
     }
     // A race: the markers' size, then the marker of the start when the selected event is on another track.
     sc = m_zoomScale;
-    static float s_maxScale = 0.5f;     // 0x0041A4A8 the cap of the entry's size
+    static float s_maxScale = 0.5f;     // 0x0041A4A8 up to this zoom the markers keep their size on the screen, beyond it they grow with the map
     if (sc.x > s_maxScale)
         sc.x = s_maxScale;
     if (sc.y > s_maxScale)
@@ -4131,9 +4135,9 @@ static __forceinline void PlaceCorner(CFeSpritePair *pair, const CVec2 &p, float
 }
 
 // FUNCTION: 0x000e12d0 ?UpdateZoom@CB3SatNavComponent@@QAEXM_N@Z
-// The zoom into a location at animation time t; it runs backwards on the way out, with flag false. In phases: the cursor
-// lines slide away, a box grows around the location, holds, then the map grows until the box fills the view, and the bars
-// come in. Places the two pairs of lines, the map and the box sprite (+0x214).
+// The zoom into a location at animation time t; it runs backwards on the way out, with flag false. In phases: the cursor's
+// lines fade out; two pairs of lines run in from opposite corners of the map until they frame the location's box; the box is
+// filled (m_box); the map grows until the box fills the view, while the list slides in; the rows of the list come in.
 // The order of the assignments in each phase must stay, also where the phases set the same value.
 void CB3SatNavComponent::UpdateZoom(float t, bool flag)
 {
@@ -4142,17 +4146,17 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
     CVec2 target;
     CVec2 boxPos = GetLayoutBoxPos(m_region, m_pos);
     CVec2 boxEnd = CallLayoutBoxEndAt(m_region, m_pos);
-    float k, grow, off, alpha, down, barsT;
-    bool bars = false;
+    float k, grow, off, alpha, iconAlpha, barsT;
+    bool showBox = false;
     m_fadeIcons = true;
-    // Where the lines and the box are now, and how far the map has grown (`grow`, 0..1).
+    // Where the lines are now (`cur` and `target`, a point for each pair), and how far the map has grown (`grow`, 0..1).
     if (t <= krMoveInEnd) {
         k = krInvMoveInTime * t;
         grow = 0.0f;
         alpha = 1.0f - k;
         cur = m_cursor;
         target = start;
-        down = alpha;
+        iconAlpha = alpha;
         off = 0.5f;
         barsT = 0.0f;
         if (m_viewState == VIEW_ZOOM_IN && !g_sfx.m_satNavDelay) {
@@ -4168,7 +4172,7 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
             cur = (boxEnd - CVec2(krCursorStartX, krCursorStartY)) * k + CVec2(krCursorStartX, krCursorStartY);
             target = (boxPos - start) * k + start;
             alpha = 1.0f;
-            down = 0.0f;
+            iconAlpha = 0.0f;
             off = 0.0f;
             barsT = 0.0f;
             if (!g_sfx.m_countBusy) {
@@ -4182,11 +4186,11 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
                 grow = 0.0f;
                 cur = boxEnd;
                 target = boxPos;            // must be set in each of the three phases
-                down = 0.0f;
+                iconAlpha = 0.0f;
                 off = 0.0f;
                 alpha = 1.0f;
                 barsT = 0.0f;
-                bars = true;
+                showBox = true;
             } else if (t <= krBoxShrinkEnd) {
                 k = (t - krBoxHoldEnd) * krInvBoxShrinkTime;
                 if (flag) {
@@ -4200,14 +4204,14 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
                 alpha = 1.0f - k;
                 target = boxPos;
                 barsT = 0.0f;
-                down = 0.0f;
+                iconAlpha = 0.0f;
                 off = 0.0f;
             } else {
                 k = (t - krBoxShrinkEnd) * krInvBoxFadeTime;
                 grow = 1.0f;
                 cur = boxEnd;
                 target = boxPos;
-                down = 0.0f;
+                iconAlpha = 0.0f;
                 alpha = 0.0f;
                 off = 0.0f;
                 barsT = k;
@@ -4224,14 +4228,14 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
     PlaceCorner(&m_cursorLines[1], target, 1.0f);
     FeSetPairAlpha(&m_cursorLines[0], alpha);
     FeSetPairAlpha(&m_cursorLines[1], alpha);
-    UpdateTrackIconsAnim(down);
+    UpdateTrackIconsAnim(iconAlpha);
     UpdateTrackOutline(k);
     if (CVec2 *line = (CVec2 *)m_listNode) {
         *line = CVec2(krPanelHiddenX + (krPanelShownX - krPanelHiddenX) * grow, 0.0f);
     }
     CallUpdateBars(this, barsT);
     CFeSpriteDef *box = m_box;
-    if (bars) {
+    if (showBox) {
         SetBoxSprite(box, boxPos, boxEnd, kCursorColour);
     } else {
         CVec4 none;
@@ -4270,7 +4274,7 @@ void CB3SatNavComponent::UpdateTrackOutline(float alpha)
 {
     CONV_STACK_THIS();
     CVec4 colour;
-    int count;
+    int texture;
     // The colour, and the picture of the line: thin on the map, glowing in the list of events.
     if (m_viewState == VIEW_MAP) {
         float *blinkT = &m_blinkTime;       // must be written once through the pointer, once as a field
@@ -4288,15 +4292,15 @@ void CB3SatNavComponent::UpdateTrackOutline(float alpha)
         blink.z = 1.0f;
         blink.w = blinkAlpha;
         colour = blink;
-        count = (int)g_feIconTextures[FEICON_TRACK_LINE];
+        texture = (int)g_feIconTextures[FEICON_TRACK_LINE];
     } else {
         colour.x = colour.y = colour.z = 1.0f;
         if (m_viewState == VIEW_EVENT_LIST) {
             colour.w = 1.0f;
-            count = (int)g_feIconTextures[FEICON_TRACK_GLOW];
+            texture = (int)g_feIconTextures[FEICON_TRACK_GLOW];
         } else {
             colour.w = alpha;
-            count = (int)g_feIconTextures[FEICON_TRACK_LINE];
+            texture = (int)g_feIconTextures[FEICON_TRACK_LINE];
         }
     }
     m_outline->m_color = colour;
@@ -4327,11 +4331,11 @@ void CB3SatNavComponent::UpdateTrackOutline(float alpha)
         CVec2 origin(0.0f, 0.0f);
         m_outline->Init(&origin, &scale, &tint,
             g_trackOutlineSides[FindTrackIndex(GetEventTrack(GetEventMember(m_shownEvent, 0)))] * kFifth,
-            count, list);
+            texture, list);
     } else {
         CVec2 scale(0.0f, 0.0f);
         CVec2 origin(0.0f, 0.0f);
-        m_outline->Init(&origin, &scale, &tint, -0.2f, count, list);
+        m_outline->Init(&origin, &scale, &tint, -0.2f, texture, list);
     }
     m_outlineChanged = false;
 }

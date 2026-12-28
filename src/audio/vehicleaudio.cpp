@@ -512,7 +512,9 @@ void UpdateBoostSound(CRacer *racer, CVehicleAudio *va)
     params.pos.y = r->Position().y;
     params.pos.z = r->Position().z;
     float boost = r->progress.boostBar.m_fill / g_boostBarSizes[3];
-    params.range = ((1.0f - boost) * 0.4f + 0.7f) * (float)va->m_boostLoopSound->m_data->m_sampleRate;
+    params.range = ((1.0f - boost) * 0.4f + 0.7f) * (float)va->m_boostLoopSound->m_data->m_sampleRate;  // the frequency: higher as the bar empties
+    // The roar: silent below an eighth of the bar, 0.75 at a half; there it falls back to 0.375 (as the game has it), and rises
+    // to 0.75 at three quarters and 1 at the full bar.
     float v = 0.0f;
     if (!(boost < 0.125f)) {
         if (boost < 0.5f) {
@@ -528,6 +530,7 @@ void UpdateBoostSound(CRacer *racer, CVehicleAudio *va)
     }
     params.volume = v * va->m_boostFade;
     ((CSound3D *)va->m_boostLoopVoice)->SetParams(&params);
+    // The fire: from 0.3 at the empty bar up to 0.85 at three eighths, down to nothing at three quarters, up again to 0.85.
     if (boost < kThreeEighths) {
         float t = boost * 2.666f;
         v = t * kPoint85;

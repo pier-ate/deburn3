@@ -63,7 +63,7 @@ struct SProfileRecord
         struct
         {
             int burnoutPoints;          // +0x040
-            int crashDamage;            // +0x044 dollars, over all crash events
+            int crashDamage;            // +0x044 dollars: the results of all crash events, multipliers and bonuses too
         };
     };
     unsigned carUses[67];               // +0x048 races driven with each car
@@ -88,7 +88,7 @@ struct SProfileRecord
     // Medals: -1 or 0 none, 1 bronze, 2 silver, 3 gold.
     char     raceMedal[73];             // +0x386
     char     crashMedal[100];           // +0x3CF
-    bool     goalDone[20];              // +0x433
+    bool     goalDone[20];              // +0x433 the signature takedowns (the takedown targets are worked out from goalCounts)
     bool     headlineDone[10];          // +0x447
     bool     carOwned[67];              // +0x451
     char     lastRace;                  // +0x494 the last race driven,
@@ -189,7 +189,7 @@ public:
 
     int        m_loadedSlot;
     int        m_slot;                  // +0x04 slot being written (3 = none)
-    unsigned   m_bytes;                 // +0x08 file size, whole KB
+    unsigned   m_bytes;                 // +0x08 what a save takes on the disk: whole clusters (Setup; Init first sets whole KB)
     SSaveBlock m_blocks[3];             // +0x0C (sizes at +0x14, +0x28, +0x3C)
     SSaveBlock m_current;               // +0x48
     void      *m_blocksEnd;                    // +0x5C

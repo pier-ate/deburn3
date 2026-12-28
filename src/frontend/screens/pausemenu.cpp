@@ -96,17 +96,18 @@ static __forceinline bool ActivateModeFlag38()
 // FUNCTION: 0x00085f70?Activate@CB3PausePage@@QAE_N_N0@Z
 // Makes the screen current and builds its menu. The online form (`online`) has seven fixed rows. The other one has RESUME,
 // restart (not in Crash Party), restart the Grand Prix (in a series, after its first race), audio, controllers and a last
-// row that ends the session or quits. The title is "PAUSED", in the two-player crash game with the number
-// of the player who paused. The online form also builds the voice row and reads the voice state.
-bool CB3PausePage::Activate(bool online, bool instant)
+// row that ends the session, goes back to Crash Nav or quits. The title is "PAUSED", in split screen with the number
+// of the player who paused. The online form also builds the voice row and reads the voice state. `slideIn` is false when the
+// player comes back from an option screen: then the cursor stays where it was.
+bool CB3PausePage::Activate(bool online, bool slideIn)
 {
     CB3PausePage *v = this;
     int count = 0;
-    MakeCurrent(instant);
+    MakeCurrent(slideIn);
     v->m_online = online;
     v->m_canEndSession = false;
     v->m_left = false;
-    if (instant)
+    if (slideIn)
         g_feFade.m_inGameMenu = true;
     else
         count = v->m_list.pos;
@@ -518,7 +519,7 @@ void CB3PausePage::UpdateEndSessionPrompt(int player)
         }
         break;
     case kResultAccept:
-        g_raceState.racerPool[0].Retire(1);
+        g_raceState.racerPool[0].Retire(FINISH_FINISHED);
         g_feFade.m_result = CFeFade::RESULT_RESUME;
         g_feFade.m_startFlag = true;
         g_feFade.m_timer = g_feFadeDuration;

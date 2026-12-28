@@ -311,7 +311,7 @@ void CB3CrashCameraDirector::GetRigImpact(CCamRig *rig, CRigOwner *owner)
     CB3ChildBody *entry = (CB3ChildBody *)owner;
     CCarEntity *car = entry->m_car;
     float hi = kThirty;
-    float fov;
+    float fov;                          // first how far ahead the camera stands, then the field of view
     ClampInto(fov, car->m_speed * entry->m_passTime * 1.5f, krShotSmallestFov, hi);   // must not be ClampF
     switch (m_impactShot) {
     case 0:
@@ -439,7 +439,7 @@ static __forceinline void FlowTimerStart(CFlowTimer *t, int mode, int from, floa
     o = (CB3PlayerCameraManager *)t->owner;
     if (o->m_live)
         o->m_states[CAMVIEW_BLEND]->Enter(o->m_context);
-    o->m_flags |= PLAYERFLOW_FLAG_400;
+    o->m_flags |= PLAYERFLOW_BLENDING;
 }
 
 // Whether one of the `ahead` route nodes from `idx` on is blocked (kind 5; stops at the end of an open route).
@@ -483,7 +483,7 @@ static __forceinline void FlowTimerRestart(CFlowTimer *t, int mode, float second
     o = (CB3PlayerCameraManager *)t->owner;
     if (o->m_live)
         o->m_states[CAMVIEW_BLEND]->Enter(o->m_context);
-    o->m_flags |= PLAYERFLOW_FLAG_400;
+    o->m_flags |= PLAYERFLOW_BLENDING;
 }
 
 // What a triangle of the track is made of: road, wall, grass ...
@@ -510,20 +510,20 @@ void CB3CrashCameraDirector::UpdateCrashMode(float dt)
 {
     CONV_STACK(dt);
     CB3ChildBody *best;
-    bool flag = true;
+    bool mayStop = true;                // the world may be stopped
     CB3StageLogic *mode = g_game.current->mode;
     if (g_onlineStage) {
         if (mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_TURNS) {
-            flag = false;
+            mayStop = false;
             goto noted;
         }
     } else if (g_session == &g_special) {
-        flag = false;
+        mayStop = false;
         goto noted;
     }
     // The same block for both sub-states; must be written out twice.
     if (m_shotState == CRASHSHOT_IMPACT) {
-        if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
+        if (m_flow->m_flags & PLAYERFLOW_BLENDING) {
             float p = m_flow->m_timer.Progress();
             if (p > kFifth && kPoint8 > p)
                 g_game.stopWorldRequest = true;
@@ -531,7 +531,7 @@ void CB3CrashCameraDirector::UpdateCrashMode(float dt)
                 g_game.runWorldRequest = true;
         }
     } else if (m_shotState == CRASHSHOT_CRASHBREAKER) {
-        if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
+        if (m_flow->m_flags & PLAYERFLOW_BLENDING) {
             float p = m_flow->m_timer.Progress();
             if (p > kFifth && kPoint8 > p)
                 g_game.stopWorldRequest = true;
@@ -540,11 +540,11 @@ void CB3CrashCameraDirector::UpdateCrashMode(float dt)
         }
     }
 noted:
-    if (!(g_game.worldRunning && *(bool *)&g_app) && !(m_flow->m_flags & PLAYERFLOW_FLAG_400))
+    if (!(g_game.worldRunning && *(bool *)&g_app) && !(m_flow->m_flags & PLAYERFLOW_BLENDING))
         g_game.runWorldRequest = true;
     CB3CrashAnalyser *rec = m_record;
     CVehicle *car = (CVehicle *)rec->m_entries[rec->m_cur].m_car;
-    float f = 0.0f;
+    float blendTime = 0.0f;
     bool built = false;
     float left = m_timeLeft;
     m_timeLeft = left - dt;
@@ -553,7 +553,7 @@ noted:
         FlowStartShot(this, (CMatrix *)&snap, &rec->m_entries[rec->m_cur]);
         m_timeLeft = 2.5f;
         m_shotState = CRASHSHOT_FIRST;
-        f = 0.5f;
+        blendTime = 0.5f;
     } else if (!(car->m_crashbreakerReady || car->m_lastExplosionTime > 0.0f)) {
         if (!(0.0f >= m_timeLeft)) {
             m_elapsed = dt + m_elapsed;
@@ -565,9 +565,9 @@ noted:
             float c = ClampF(best->m_passTime * 1.5f, 0.75f, 1.5f);
             m_timeLeft = c;
             m_shotState = CRASHSHOT_IMPACT;
-            float k = flag ? 1.0f : 0.3f;
-            f = k;
-            m_timeLeft = m_timeLeft + k;
+            float glide = mayStop ? 1.0f : 0.3f;
+            blendTime = glide;
+            m_timeLeft = m_timeLeft + glide;
         } else {
             if (!(m_elapsed > kTen) || m_shotState == CRASHSHOT_CLUSTER) {
                 m_elapsed = dt + m_elapsed;
@@ -578,7 +578,7 @@ noted:
                 goto done;
             snap.Build(this, rec->BestLeaf(n));
             m_timeLeft = 5.0f;
-            f = 1.0f;
+            blendTime = 1.0f;
             m_shotState = CRASHSHOT_CLUSTER;
         }
     } else {
@@ -586,7 +586,7 @@ noted:
             if (m_shotState != CRASHSHOT_FIRST) {
                 snap.Build2(this, (CFlowLeaf *)&rec->m_entries[rec->m_cur]);
                 built = true;
-                f = 0.5f;
+                blendTime = 0.5f;
             }
             m_timeLeft = 0.5f;
             m_shotState = CRASHSHOT_CRASHBREAKER;
@@ -616,12 +616,12 @@ noted:
             FlowSnapCopy(&m_camera->m_rig, &snap);
             CB3PlayerCameraManager *flow = m_flow;
             flow->m_timer.fromState = flow->m_curState;
-            FlowTimerRestart(&flow->m_timer, BLENDCLOCK_REAL, f, CAMVIEW_CRASH, BLENDCURVE_LINEAR);
+            FlowTimerRestart(&flow->m_timer, BLENDCLOCK_REAL, blendTime, CAMVIEW_CRASH, BLENDCURVE_LINEAR);
         } else {
             FlowSnapCopy(&((SClusterCamera *)m_flow->m_lastCrashCamera)->m_rig, &m_camera->m_rig);
             m_flow->m_flags = 0x80;
             FlowSnapCopy(&m_camera->m_rig, &snap);
-            FlowTimerStart(&m_flow->m_timer, BLENDCLOCK_REAL, CAMVIEW_LAST_CRASH, f, CAMVIEW_CRASH, BLENDCURVE_VERY_SMOOTH);
+            FlowTimerStart(&m_flow->m_timer, BLENDCLOCK_REAL, CAMVIEW_LAST_CRASH, blendTime, CAMVIEW_CRASH, BLENDCURVE_VERY_SMOOTH);
         }
     }
 shot:
@@ -695,7 +695,7 @@ void CB3CrashCameraDirector::UpdateCrash(float dt)
     if (IsCameraInVehicle(pos, slot))
         m_insideVehicle = true;
     if (m_shotState != CRASHSHOT_STANDING) {
-        if (!(m_flow->m_flags & PLAYERFLOW_FLAG_400) &&
+        if (!(m_flow->m_flags & PLAYERFLOW_BLENDING) &&
             (m_camera->m_moved || !IsPlaceOnRoad((CWorldPos *)m_context->m_position))) {
             m_camera->m_rig.m_mode = RIGMOVE_STILL_PUSHED;
             m_camera->m_rig.m_aim = RIGAIM_CHASE;
@@ -822,18 +822,18 @@ float CB3ClusterRig::FinishShot(CB3CrashCameraDirector *part)
     CMatrix look;
     look = m_look;
     NormaliseLook(&look);
-    float dist;
+    float height;
     if (part->m_insideVehicle || IsPointInsideVehicleInl(part, m_mat.row[3])) {
-        dist = krShotCDistance;
+        height = krShotCDistance;
         part->m_insideVehicle = true;
     } else {
-        dist = 1.5f;
+        height = 1.5f;
     }
     const CMatrix *place = m_owner->m_car->m_matrix;
     bool ok = part->IsAboveGround((CWorldPos *)&place->row[3]);
     CVec4 pos;
     pos.v = m_carPos.v;
-    FlowShotSetup(0, &pos, m_angle, (CMatrix *)this, 3, m_owner, dist, m_carPos.w,
+    FlowShotSetup(0, &pos, m_angle, (CMatrix *)this, 3, m_owner, height, m_carPos.w,
                   m_fov, m_aimDistance, (CFlowShotCtl *)this, &look,
                   VIEW_ASPECT_BITS(part), part->m_flowIndex, ok, 0);
     return FlowSnapWeight(part, this, true);
@@ -851,14 +851,14 @@ int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, voi
     CONV_STACK(a);
     CONV_STACK(b);
     float height, distance, fov;
-    int state = m_record->m_numCrashed;
-    if (m_insideVehicle || state > 5) {
+    int numCrashed = m_record->m_numCrashed;
+    if (m_insideVehicle || numCrashed > 5) {
         height = krShotCDistance;
         distance = 14.0f;
         fov = 45.0f;
     } else {
         bool wide = true;
-        if (state < 3 && (g_game.IsCrashMode() || !m_record->m_racerClose))
+        if (numCrashed < 3 && (g_game.IsCrashMode() || !m_record->m_racerClose))
             wide = false;
         if (wide) {
             height = 2.5f;
@@ -928,9 +928,9 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
         angle += step;
     }
     float best = 0.0f;
-    float second = 0.0f;
+    float reachable = 0.0f;             // the best that the camera can glide to without passing a blocked one
     int bestIdx = 0;
-    int secondIdx = 0;
+    int reachableIdx = 0;
     int j = 0;
     bool sawBad = false;
     for (i = 0; i < 16; i++) {
@@ -942,9 +942,9 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
                 bestIdx = j;
                 best = s;
             }
-            if (!sawBad && s > second) {
-                secondIdx = j;
-                second = s;
+            if (!sawBad && s > reachable) {
+                reachableIdx = j;
+                reachable = s;
             }
         } else {
             sawBad = true;
@@ -964,13 +964,13 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
         return 0;
     }
     if ((char)keep) {
-        if (best > second) {
+        if (best > reachable) {
             FlowSnapCopy(snap, &cand[bestIdx]);
             *(float *)out = best;
             return 2;
         }
-        FlowSnapCopy(snap, &cand[secondIdx]);
-        *(float *)out = second;
+        FlowSnapCopy(snap, &cand[reachableIdx]);
+        *(float *)out = reachable;
         return 1;
     }
     if (allOk) {
@@ -1035,7 +1035,7 @@ static __forceinline bool FlowAboveNode(unsigned short idx, CWorldPos *ctx, CRoa
 
 // FUNCTION: 0x00166c90
 // True while the place at `ctx` is no lower than 3 m (kMinusThree) below the second road point of the node it is on; false
-// for nodes that have no segment beside them.
+// for nodes that have no segment on one of their two sides.
 bool CB3CrashCameraDirector::IsAboveGround(CWorldPos *ctx)
 {
     CRacer *d;

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1342" width="1100" height="1342" font-family="Segoe UI, Helvetica, Arial, sans-serif"><rect width="1100" height="1342" rx="12" fill="#0f141b"/><text x="33" y="52" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">Source quality</text>
 <text x="1067" y="52" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="end">Updated 2026-12-29</text>
-<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,280 source files and headers. In 918 of them (72%) none of 7 text checks finds a line to improve.</text>
+<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,280 source files and headers. In 920 of them (72%) none of 7 text checks finds a line to improve.</text>
 <rect x="33" y="100" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">File name</text>
 <text x="47.0" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">100%</text>
@@ -26,13 +26,13 @@
 <rect x="33" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Bare numbers</text>
 <text x="47.0" y="274" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">89%</text>
-<text x="268.5" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">145 files to do</text>
+<text x="268.5" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">146 files to do</text>
 <text x="47.0" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">a case, a state or a text given as a</text>
 <text x="47.0" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">number</text>
 <rect x="294" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="308.5" y="241" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Short names</text>
 <text x="308.5" y="274" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">94%</text>
-<text x="530.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">75 files to do</text>
+<text x="530.0" y="274" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">72 files to do</text>
 <text x="308.5" y="294" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">functions with 5 or more names like a,</text>
 <text x="308.5" y="308" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">b or f1</text>
 <rect x="556" y="216" width="250" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
@@ -50,7 +50,7 @@
 <text x="547" y="348" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">50 lines or more</text>
 <rect x="33" y="370" width="335" height="258" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="394" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Front end</text>
-<text x="354.3333333333333" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">213 of 328 clear</text>
+<text x="354.3333333333333" y="394" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">214 of 328 clear</text>
 <rect x="47" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/afterrace.h: nothing found</title></rect>
 <rect x="61" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/barsprites.h: nothing found</title></rect>
 <rect x="75" y="406" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/frontend/buddydisplay.h: nothing found</title></rect>
@@ -223,7 +223,7 @@
 <rect x="257" y="504" width="11" height="11" rx="2" fill="#8a93a3"><title>src/frontend/flow/worldmap.cpp: 8 raw offsets</title></rect>
 <rect x="271" y="504" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/flow/yesno.cpp: nothing found</title></rect>
 <rect x="285" y="504" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/goalslot.cpp: nothing found</title></rect>
-<rect x="299" y="504" width="11" height="11" rx="2" fill="#d9a13b"><title>src/frontend/loadscreen.cpp: 2 members, 15 bare numbers, 3 short names</title></rect>
+<rect x="299" y="504" width="11" height="11" rx="2" fill="#d9a13b"><title>src/frontend/loadscreen.cpp: 2 members, 13 bare numbers, 3 short names</title></rect>
 <rect x="313" y="504" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/online/accountdetails.cpp: nothing found</title></rect>
 <rect x="327" y="504" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/online/accountform.cpp: nothing found</title></rect>
 <rect x="341" y="504" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/online/connecting.cpp: nothing found</title></rect>
@@ -342,7 +342,7 @@
 <rect x="75" y="588" width="11" height="11" rx="2" fill="#8a93a3"><title>src/frontend/widgets/connectionanimation.cpp: 1 members</title></rect>
 <rect x="89" y="588" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/widgets/controllerremoved.cpp: nothing found</title></rect>
 <rect x="103" y="588" width="11" height="11" rx="2" fill="#8a93a3"><title>src/frontend/widgets/crashtally.cpp: 1 members</title></rect>
-<rect x="117" y="588" width="11" height="11" rx="2" fill="#8a93a3"><title>src/frontend/widgets/crashtallysprites.cpp: 1 short names</title></rect>
+<rect x="117" y="588" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/widgets/crashtallysprites.cpp: nothing found</title></rect>
 <rect x="131" y="588" width="11" height="11" rx="2" fill="#8a93a3"><title>src/frontend/widgets/credits.cpp: 1 members, 5 bare numbers</title></rect>
 <rect x="145" y="588" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/frontend/widgets/entryname.cpp: nothing found</title></rect>
 <rect x="159" y="588" width="11" height="11" rx="2" fill="#8a93a3"><title>src/frontend/widgets/eventsummary.cpp: 1 members, 2 bare numbers</title></rect>
@@ -668,7 +668,7 @@
 <rect x="788" y="476" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/cg1/valuedb/valuedb.cpp: nothing found</title></rect>
 <rect x="732" y="514" width="335" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="538" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Rendering</text>
-<text x="1053.0" y="538" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">41 of 67 clear</text>
+<text x="1053.0" y="538" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">42 of 67 clear</text>
 <rect x="746" y="550" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/render/bitmapfonts.h: nothing found</title></rect>
 <rect x="760" y="550" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/render/blurview.h: nothing found</title></rect>
 <rect x="774" y="550" width="11" height="11" rx="2" fill="#8a93a3"><title>include/render/boostparticles.h: 1 short names</title></rect>
@@ -693,7 +693,7 @@
 <rect x="1040" y="550" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/addshape.cpp: nothing found</title></rect>
 <rect x="746" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/addspark.cpp: nothing found</title></rect>
 <rect x="760" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/blendmode.cpp: nothing found</title></rect>
-<rect x="774" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/blursetup.cpp: 1 short names</title></rect>
+<rect x="774" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/blursetup.cpp: nothing found</title></rect>
 <rect x="788" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/carmeshrelocate.cpp: nothing found</title></rect>
 <rect x="802" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/carmodel.cpp: 3 bare numbers, 1 short names</title></rect>
 <rect x="816" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/carvertexformat.cpp: nothing found</title></rect>
@@ -708,15 +708,15 @@
 <rect x="942" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/graphicsmgr.cpp: 2 names, 1 members</title></rect>
 <rect x="956" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/gravityconstants.cpp: nothing found</title></rect>
 <rect x="970" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/hudbar.cpp: nothing found</title></rect>
-<rect x="984" y="564" width="11" height="11" rx="2" fill="#d9a13b"><title>src/render/hudboostbar.cpp: 7 members, 1 bare numbers, 5 short names</title></rect>
+<rect x="984" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/hudboostbar.cpp: 7 members, 1 bare numbers, 1 short names</title></rect>
 <rect x="998" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/inchinmetres.cpp: nothing found</title></rect>
 <rect x="1012" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/isnearzero.cpp: nothing found</title></rect>
-<rect x="1026" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/lensflare.cpp: 3 names, 4 short names</title></rect>
+<rect x="1026" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/lensflare.cpp: 3 names, 3 short names</title></rect>
 <rect x="1040" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/matrix2d.cpp: 1 short names</title></rect>
 <rect x="746" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/meshinstances.cpp: 2 short names</title></rect>
 <rect x="760" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/partmode.cpp: nothing found</title></rect>
 <rect x="774" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/pushrendertarget.cpp: nothing found</title></rect>
-<rect x="788" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/radialblur.cpp: 2 short names</title></rect>
+<rect x="788" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/radialblur.cpp: 1 short names</title></rect>
 <rect x="802" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/radialblur2d.cpp: nothing found</title></rect>
 <rect x="816" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/render/screenblurstates.cpp: nothing found</title></rect>
 <rect x="830" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/render/shadow.cpp: 1 bare numbers</title></rect>
@@ -954,21 +954,21 @@
 <rect x="452" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/carcontrols.cpp: nothing found</title></rect>
 <rect x="466" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/cartags.cpp: nothing found</title></rect>
 <rect x="480" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/contactimpulse.cpp: nothing found</title></rect>
-<rect x="494" y="694" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/crashprops.cpp: 1 members, 6 bare numbers, 4 short names</title></rect>
+<rect x="494" y="694" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/crashprops.cpp: 1 members, 6 bare numbers, 3 short names</title></rect>
 <rect x="508" y="694" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/debugdisplay.cpp: 8 bare numbers</title></rect>
 <rect x="522" y="694" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/entitytable.cpp: 2 names, 8 bare numbers, 4 short names</title></rect>
 <rect x="536" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/eventmarkers.cpp: nothing found</title></rect>
 <rect x="550" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/getposition.cpp: nothing found</title></rect>
 <rect x="564" y="694" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/hullcollision.cpp: 8 members</title></rect>
 <rect x="578" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/hulldebugdraw.cpp: nothing found</title></rect>
-<rect x="592" y="694" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/localplayercar.cpp: 7 members, 8 bare numbers, 4 short names</title></rect>
+<rect x="592" y="694" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/localplayercar.cpp: 7 members, 9 bare numbers, 3 short names</title></rect>
 <rect x="606" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/modelbase.cpp: nothing found</title></rect>
 <rect x="620" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/modelstats.cpp: nothing found</title></rect>
 <rect x="634" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/netsnapshot.cpp: nothing found</title></rect>
 <rect x="648" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/networkcar.cpp: nothing found</title></rect>
 <rect x="662" y="694" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/networkcarphysics.cpp: nothing found</title></rect>
-<rect x="676" y="694" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/playercarphysics.cpp: 7 members, 6 bare numbers, 6 short names</title></rect>
-<rect x="690" y="694" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/propphysics.cpp: 3 members, 2 short names</title></rect>
+<rect x="676" y="694" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/playercarphysics.cpp: 7 members, 7 bare numbers, 6 short names</title></rect>
+<rect x="690" y="694" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/propphysics.cpp: 3 members, 1 bare numbers, 2 short names</title></rect>
 <rect x="396" y="708" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/raceposition.cpp: nothing found</title></rect>
 <rect x="410" y="708" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/rigidbody.cpp: 4 members, 5 short names</title></rect>
 <rect x="424" y="708" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/trackdebugdraw.cpp: nothing found</title></rect>
@@ -1047,7 +1047,7 @@
 <rect x="299" y="778" width="11" height="11" rx="2" fill="#8a93a3"><title>include/world/worldstream.h: 1 members</title></rect>
 <rect x="313" y="778" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/b3world.cpp: 2 names, 1 bare numbers</title></rect>
 <rect x="327" y="778" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/distancepath.cpp: nothing found</title></rect>
-<rect x="341" y="778" width="11" height="11" rx="2" fill="#d9a13b"><title>src/world/entitymgr.cpp: 2 names, 4 bare numbers, 6 short names</title></rect>
+<rect x="341" y="778" width="11" height="11" rx="2" fill="#d9a13b"><title>src/world/entitymgr.cpp: 2 names, 4 bare numbers, 5 short names</title></rect>
 <rect x="47" y="792" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/environment.cpp: 1 short names</title></rect>
 <rect x="61" y="792" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/eventdata.cpp: 2 names, 2 members, 5 bare numbers</title></rect>
 <rect x="75" y="792" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/firesparks.cpp: nothing found</title></rect>
@@ -1064,7 +1064,7 @@
 <rect x="229" y="792" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/staticworld.cpp: nothing found</title></rect>
 <rect x="243" y="792" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/texanim.cpp: 1 bare numbers</title></rect>
 <rect x="257" y="792" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/trafficaxle.cpp: 1 short names</title></rect>
-<rect x="271" y="792" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/trafficcars.cpp: 2 short names</title></rect>
+<rect x="271" y="792" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/trafficcars.cpp: 1 short names</title></rect>
 <rect x="285" y="792" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/trafficdraw.cpp: 2 bare numbers, 1 short names</title></rect>
 <rect x="299" y="792" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/trafficjunction.cpp: nothing found</title></rect>
 <rect x="313" y="792" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/trafficmodels.cpp: 2 members, 4 bare numbers, 1 short names</title></rect>
@@ -1311,7 +1311,7 @@
 <rect x="466" y="1046" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/physics/physicsdebug.h: nothing found</title></rect>
 <rect x="480" y="1046" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/physics/vehiclestats.h: nothing found</title></rect>
 <rect x="494" y="1046" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/physics/vehicletuning.h: nothing found</title></rect>
-<rect x="508" y="1046" width="11" height="11" rx="2" fill="#d9a13b"><title>src/physics/corona.cpp: 3 names, 2 members, 17 bare numbers, 21 short names</title></rect>
+<rect x="508" y="1046" width="11" height="11" rx="2" fill="#d9a13b"><title>src/physics/corona.cpp: 3 names, 2 members, 16 bare numbers, 16 short names</title></rect>
 <rect x="522" y="1046" width="11" height="11" rx="2" fill="#d9a13b"><title>src/physics/partdamage.cpp: 4 members, 2 bare numbers, 4 short names</title></rect>
 <rect x="536" y="1046" width="11" height="11" rx="2" fill="#8a93a3"><title>src/physics/partdebugdraw.cpp: 2 short names</title></rect>
 <rect x="550" y="1046" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/physics/partfit.cpp: nothing found</title></rect>
@@ -1333,7 +1333,7 @@
 <rect x="872" y="1046" width="11" height="11" rx="2" fill="#8a93a3"><title>src/score/boostbar.cpp: 2 members</title></rect>
 <rect x="886" y="1046" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/score/boostfx.cpp: nothing found</title></rect>
 <rect x="900" y="1046" width="11" height="11" rx="2" fill="#8a93a3"><title>src/score/combo.cpp: 2 bare numbers</title></rect>
-<rect x="914" y="1046" width="11" height="11" rx="2" fill="#d9a13b"><title>src/score/score.cpp: 3 members, 5 bare numbers, 2 short names</title></rect>
+<rect x="914" y="1046" width="11" height="11" rx="2" fill="#8a93a3"><title>src/score/score.cpp: 3 members, 4 bare numbers, 2 short names</title></rect>
 <rect x="928" y="1046" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/score/scoregate.cpp: nothing found</title></rect>
 <rect x="942" y="1046" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/score/scoreshadow.cpp: nothing found</title></rect>
 <rect x="33" y="1080" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
@@ -1392,8 +1392,8 @@
 <rect x="396" y="1194" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/traffic/carbody.h: nothing found</title></rect>
 <rect x="410" y="1194" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/traffic/carview.h: nothing found</title></rect>
 <rect x="424" y="1194" width="11" height="11" rx="2" fill="#8a93a3"><title>include/traffic/trafficcar.h: 2 members</title></rect>
-<rect x="438" y="1194" width="11" height="11" rx="2" fill="#8a93a3"><title>src/traffic/carbody.cpp: 4 members, 3 short names</title></rect>
-<rect x="452" y="1194" width="11" height="11" rx="2" fill="#8a93a3"><title>src/traffic/trafficvehicle.cpp: 2 members, 4 short names</title></rect>
+<rect x="438" y="1194" width="11" height="11" rx="2" fill="#8a93a3"><title>src/traffic/carbody.cpp: 4 members, 2 short names</title></rect>
+<rect x="452" y="1194" width="11" height="11" rx="2" fill="#8a93a3"><title>src/traffic/trafficvehicle.cpp: 2 members</title></rect>
 <rect x="466" y="1194" width="11" height="11" rx="2" fill="#8a93a3"><title>src/traffic/trafficwreck.cpp: 3 short names</title></rect>
 <rect x="480" y="1194" width="11" height="11" rx="2" fill="#8a93a3"><title>src/traffic/wreckparts.cpp: 2 short names</title></rect>
 <rect x="732" y="1158" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>

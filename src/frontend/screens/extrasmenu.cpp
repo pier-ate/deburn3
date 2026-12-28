@@ -45,7 +45,7 @@ const float krRightSpace = krTilePixels * 3.0f;                         // 0x005
 const float krLowerBorder = krTilePixels * 3.0f;                        // 0x0056BCA8 48
 const CVec2 kRowPivot(0.0f, 0.0f), kTitlePivot(0.0f, 0.0f), kListPivot(0.0f, 0.0f);
 const CVec2 kPanelPivot(0.0f, 0.0f), kTextPivot(0.0f, 0.0f), kPictureOffset(0.0f, 0.0f);   // the last one: 0x004A2D20
-const float krArrowWidth =krTilePixels * 6.0f;                         // 0x0056BC90 96
+const float krArrowWidth = krTilePixels * 6.0f;                         // 0x0056BC90 96
 const float krButtonPivotX = krArrowWidth * 0.5f;                       // 0x0056BCA4 48
 const CVec2 kPicturePosition(450.0f, 215.0f);                           // 0x00403D70
 const CVec2 kPicturePivot(0.5f, 0.5f);                                  // 0x00403D78

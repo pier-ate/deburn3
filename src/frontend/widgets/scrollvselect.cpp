@@ -423,6 +423,7 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
         FadeArrows(this);
         if (keep >= 0) {
             SetColourAlpha(m_labels[keep]->colour, alpha);
+            // the flash value +0x2C, which must go through the sprite's draw data (+0x20)
             float *drawData = (float *)&m_labels[keep]->invSize;
             if (flash < 0.0f)
                 drawData[3] = -1.0f;

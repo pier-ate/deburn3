@@ -211,7 +211,7 @@ void SModeSlot::Activate()
             ((CStateMachine *)&g_playerFlows[player])->Notify(CAMEVENT_SHOW_TAKEDOWN, (int)&slot);
         else
             ((CStateMachine *)&g_playerFlows[player])->Notify(CAMEVENT_SHOW_SIGNATURE, (int)&slot);
-        g_hudManager.players[player].SetState(3);
+        g_hudManager.players[player].SetState(3);      // HUDSTATE_TAKEDOWN (hud/hudwidget.h, which this file cannot include)
     }
 }
 
@@ -279,7 +279,7 @@ void SModeSlot::Update()
     g_timeScaleMode = aiMode ? 5 : 1;
     if (!targetShown && time >= krShowTargetTime && targetSlot != -1) {
         ((CStateMachine *)&g_playerFlows[player])->Notify(CAMEVENT_END_TAKEDOWN, (int)&targetSlot);
-        g_hudManager.players[player].SetState(1);
+        g_hudManager.players[player].SetState(1);      // HUDSTATE_DRIVING
         targetShown = true;
     }
     if (armed && time >= krShowTargetTime && targetSlot != -1)

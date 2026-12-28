@@ -147,7 +147,7 @@ void CB3TrafficSystem::Init()
 }
 
 // FUNCTION: 0x001a30b0
-// No lane: which load a new trailer carries, one of the three that belong to this track (CB3TrafficVehicle::m_payload).
+// In spite of the name: which load a new trailer carries, one of the three that belong to this track (CB3TrafficVehicle::m_payload).
 unsigned char CB3TrafficSystem::RandomLane()
 {
     m_seedA = (m_seedA << 16) + (m_seedA >> 16);
@@ -446,7 +446,7 @@ void CB3TrafficSystem::QueueRemoved(CB3TrafficVehicle *d)
 struct SVehicleKey { int lo, hi; };             // fx/fxtypes.h
 
 // FUNCTION: 0x001a2860
-// No lane: looks up what the vehicle with the id `key` is worth in a crash, for model `slot` of this track.
+// Looks up what the vehicle with the id `key` is worth in a crash, for model `slot` of this track.
 void CB3TrafficSystem::SetModelCrashValue(SVehicleKey key, int slot)
 {
     CONV_STACK_THIS();
@@ -475,10 +475,10 @@ static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *c
 // - places it on the path at pathParam, a little left or right of the middle of the lane;
 // - adds the vehicles behind it: one or two more of the same model for trains, and for a big rig a trailer of type trailerType
 //   (0 = none) with the model trailerIdLo/trailerIdHi.
-// nodeValue is the lane's speed in mph, flow the vehicles of this type per minute, paint and trailerPaint the colours of
+// speedMph is the lane's speed in mph, flow the vehicles of this type per minute, paint and trailerPaint the colours of
 // vehicle and trailer, spawnFlags bit 0 = the scripted vehicle (Setup). Returns 0 if a pool is empty or a step fails.
 CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, int trailerType, int trailerIdLo, int trailerIdHi,
-                                           CTrafficPath *path, float pathParam, float nodeValue, float flow,
+                                           CTrafficPath *path, float pathParam, float speedMph, float flow,
                                            unsigned char paint, unsigned char trailerPaint, unsigned char spawnFlags)
 {
     CTrafficCar *route;
@@ -517,9 +517,9 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
         FreeRoute(route);
         return 0;
     }
-    unsigned r = ((CRandomGen *)&m_seedA)->Next();
-    float side = (int)(r % 1000 - 500) * 0.0001f + 0.5f;
-    route->laneSpeed = nodeValue;
+    unsigned random = ((CRandomGen *)&m_seedA)->Next();
+    float side = (int)(random % 1000 - 500) * 0.0001f + 0.5f;
+    route->laneSpeed = speedMph;
     if (!((CTrafficRoute *)route)->Place(path, pathParam, side, 1)) {
         SpawnRelease(this, d, false);
         FreeRoute(route);
@@ -582,7 +582,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
             cur = t;
         }
     }
-    // The trailer of a truck: a vehicle of another type and model, hitched to `d`.
+    // The trailer of a big rig: a vehicle of another type and model, hitched to `d`.
     if (trailerType == 0)
         return d;
     CB3TrafficVehicle *t = TakeFreeDriver();
@@ -1517,9 +1517,9 @@ static __forceinline void TrafficUpdateRacerSection(int key, void *tw, float now
 {
     UpdateRacerSection(key, (CTrafficWorldView *)tw, now, idx);
 }
-static __forceinline void TrafficUpdateNodeLinks(CRoadNode *node, bool frozen, int racer, float now, bool loading)
+static __forceinline void TrafficUpdateNodeLinks(CRoadNode *node, bool scripted, int racer, float now, bool timedSections)
 {
-    node->UpdateLinks(frozen, racer, 0, now, loading);
+    node->UpdateLinks(scripted, racer, 0, now, timedSections);
 }
 
 // Counts one frame down for each removed vehicle; one whose 120 frames are over is free again (inlined in Update).
@@ -1569,7 +1569,7 @@ static __forceinline void TrafficDrainRemoved(CB3TrafficSystem *ts)
 }
 
 // ONLY-MATCHING: a wrapper for the same reason.
-static __forceinline void TrafficUpdate_Junction(CTrafficJunction *j, bool flag, float now) { j->Update(flag, now); }
+static __forceinline void TrafficUpdate_Junction(CTrafficJunction *j, bool crossingSide, float now) { j->Update(crossingSide, now); }
 
 // CTrafficRacer (traffic/trafficcar.h) with every field Update fills in.
 struct __declspec(align(16)) CRacerViewRec
@@ -1603,7 +1603,7 @@ void UpdateTrafficSystem(void *traffic)
         return;
     TrafficDrainRemoved(tw);
     // With two local players (m_hasEdgeBits) that of the one who has driven further without a crash, else player 0's.
-    unsigned short leadProgress;    // GAME BUG (0x1A20F0, kept for matching): unset when no racer's +0x1358 is > 0
+    unsigned short leadSlice;    // GAME BUG (0x1A20F0, kept for matching): unset when no racer's +0x1358 is > 0
     unsigned char leadLap;
     if (tw->m_hasEdgeBits) {
         CRacer *rcs[2];
@@ -1616,7 +1616,7 @@ void UpdateTrafficSystem(void *traffic)
             progress[r] = p;
             float v = rc->progress.cleanDistance;
             if (v > best) {
-                leadProgress = p;
+                leadSlice = p;
                 leadLap = (unsigned char)(rc->progress.lap + 1);
                 best = v;
             }
@@ -1627,11 +1627,11 @@ void UpdateTrafficSystem(void *traffic)
         int p = ((CRacerCalls *)rc)->Progress();
         // ONLY-MATCHING: the three arms do the same.
         if (p > 7)
-            leadProgress = p;
+            leadSlice = p;
         else if (p > 3)
-            leadProgress = p;
+            leadSlice = p;
         else
-            leadProgress = p;
+            leadSlice = p;
         leadLap = (unsigned char)(rc->progress.lap + 1);
         progress[0] = p;
     }
@@ -1644,8 +1644,8 @@ void UpdateTrafficSystem(void *traffic)
     } else {
         unsigned short from = tw->m_nextSectionSlice;
         unsigned char lap = tw->m_nextSectionLap;
-        if ((int)lap + (int)from > 0 && leadProgress >= from
-            && (int)leadProgress <= (int)(tw->m_sectionWindow + from) && leadLap == lap)
+        if ((int)lap + (int)from > 0 && leadSlice >= from
+            && (int)leadSlice <= (int)(tw->m_sectionWindow + from) && leadLap == lap)
             tw->m_loadingSection = 1;
     }
     // The racers as the traffic sees them.
@@ -1714,9 +1714,9 @@ void UpdateTrafficSystem(void *traffic)
             laneCar += sizeof(CTrafficCar);
         } while (--j);
     }
-    int hudCars = g_numCrashedTraffic;
+    int crashedCars = g_numCrashedTraffic;
     for (int i = 0; i < n; i++)
-        ((CTrafficCar *)list[i])->UpdateSpeed(hudCars, *(bool *)&tw->m_timedSections, *(bool *)&tw->m_scripted);
+        ((CTrafficCar *)list[i])->UpdateSpeed(crashedCars, *(bool *)&tw->m_timedSections, *(bool *)&tw->m_scripted);
     for (int i = 0; i < n; i++)
         ((CTrafficCar *)list[i])->Advance(*(bool *)&tw->m_scripted);
     for (int i = 0; i < n; i++)

@@ -144,7 +144,7 @@ struct CPickupMarker : public CB3CrashPickup
     void Update(int player);            // 0x0017CBB0 (this=EBX, player pushed, ret 4)
 };
 
-// A box of six corner points round a crash ramp, by the kind of the ramp; Update finds the nearest one to each
+// The six corner points of a crash ramp, by the kind of the ramp; Update finds the nearest one to each
 // racer's car (src/fx/roadboxes.cpp).
 struct CB3CrashRamp                     // 0x70 bytes
 {
@@ -152,10 +152,10 @@ struct CB3CrashRamp                     // 0x70 bytes
     const CB3CrashModeRampStruct *m_rec;
     char m_pad64[0x0C];
 
-    void Update(float *a, float *b, int numRacers);    // 0x0017D0F0 (this EAX, ret 0xC)
+    void Update(float *nearestFirst, float *nearestOthers, int numRacers);    // 0x0017D0F0 (this EAX, ret 0xC)
     bool Setup(const char *rec);                      // 0x0017CE70 (this EAX, rec ECX)
 };
-// The same, for the function that draws the box with a texture (src/fx/roadboxes.cpp).
+// The same, for the function that draws the ramp with a texture (src/fx/roadboxes.cpp).
 struct CRampMarker : public CB3CrashRamp
 {
     void Update(int texture);           // 0x0017D1F0 (this=EDI, texture pushed, ret 4)
@@ -169,7 +169,7 @@ struct CMarkerBoard
     void Draw(int material, const CVec4 *colour);   // 0x0019AAC0 (src/world/markerboard.cpp)
 };
 
-// The marker of a start line or finish.
+// The marker of a start line or finish. Only those of a finish are ever drawn.
 struct CLineMarker : public CMarkerBoard    // 0x10 bytes
 {
     CTexture *m_checkTexture;           // +0x04 "check", for a finish that is not yet the last lap's

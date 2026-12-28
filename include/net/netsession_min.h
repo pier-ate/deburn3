@@ -253,7 +253,7 @@ struct CNetPlayer
     void ClearPendingMessages();                         // 0x1002F0 (this=ESI)
     void ResetMessages();
     bool PostHostKeepAlive();                            // 0x0FC300 (this=EAX): queues the host's keep-alive message
-    bool TakeNewHost(int *first, int *grid);       // 0x0FC360 (this=EAX, grid=ECX, first=ESI)
+    bool TakeNewHost(int *hostId, int *toldIds);   // 0x0FC360 (this=EAX, toldIds=ECX, hostId=ESI)
     void SendMessages();                         // 0x1B6E10 (this=ESI)
     void UpdateSendMessageLength(int type, int size);     // 0x1B73F0 (this=ESI, type=EDI, size on the stack, ret 4): the size of the messages of that type
     void Reset(int owner);                      // 0x1B6DB0 (this=ESI, owner=EAX): clears the record, strncpy "0.0.0.0" into +0x14
@@ -331,7 +331,7 @@ struct CNetSession
     unsigned char  m_gameId;                    // +0x8C stamped on every message; others are thrown away (SetGameID)
     char           pad8d[3];
     void         (*m_addressHook)(CNetPlayer *player, DWORD address, DWORD oldAddress);     // +0x90 a player's address changed
-    void         (*m_ackHook)(int seq, int type, int stamp);    // +0x94 a reliable message was confirmed
+    void         (*m_ackHook)(int senderId, int type, int stamp);    // +0x94 a reliable message was confirmed
     char          *m_outMsgPool;                // +0x98 the message buffers of m_out
     int            m_outMsgPoolSize;            // +0x9C
     SNetOutEntry   m_out[32];                   // +0xA0 reliable messages on their way
@@ -422,8 +422,8 @@ struct CNetSession
     void StartSendBurst();                          // 0x0FE5C0 (this=ECX): marks every player's byte +0x4D79 = 3
     void AddBufferedReliableMessage(int key, const unsigned char *data, int size);   // 0x1B80C0 (this=EAX, ret 0xC): queues a reliable message (data, size) under key in the first free outgoing entry unless an identical one is pending
     void ClearBufferedMessages();                         // 0x1B81B0 (this=ECX): resets the 32 outgoing message entries
-    void AcceptMessage(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8270 (this=EBX, msg=ECX, ret 8): echoes a reliable message (type 2) into the first free session slot of 0..9 and sends it
-    void ThrowAwayMessage(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8300 (this=EBX, msg=ECX, ret 8): same with type 4 and slots 10..19
+    void AcceptMessage(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8270 (this=EBX, msg=ECX, ret 8): sends the receipt of a reliable message (NETMSGREL_ACK) from the first free one of m_sessionMsgs[0..9]
+    void ThrowAwayMessage(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8300 (this=EBX, msg=ECX, ret 8): the same for a refused message (NETMSGREL_NACK), from [10..19]
     bool CheckForNack(CNetMsgHeader *msg);       // 0x1B85A0 (msg=EAX, this on the stack, ret 4)
     void FinalisePlayerList();                         // 0x1B86A0 (this=ESI): releases the pending peer connections
     void RegisterPlayer(int id, int address, int port, int race);  // 0x1B7D80 (this=EAX, id=EBX, 3 stack args, ret 0xC): takes a pending/free player for `id`

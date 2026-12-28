@@ -199,7 +199,7 @@ extern const float krEventMovieSeconds; // 0x0056B0E8 (300 frames)
 // src/frontend/screens/moviegains.cpp; returns true.
 struct CCarUnlockScreen
 {
-    bool Show(CgsID car, int colour, int kind);
+    bool Show(CgsID car, int colour, int headingStyle);     // HEADING_ICON_1 (6) for medals .. HEADING_ICON_4 (9) for takedowns
 };
 
 // The first part of opening the movie screen: makes it current and stops a movie that runs.
@@ -649,7 +649,8 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
         if (s->m_item == -1 && OtherRegionHasNewEvent(profile, g_eventRequest.m_region)
             && req->m_regionMovie != -1) {
             if ((s->m_item = req->m_regionMovie) == 0) {
-                // The USA: the film of the crash tour instead of the region's.
+                // The USA: the same film (0x24), but under the title BURNOUT CRASH TOUR and with the text that a lap of it
+                // is completed.
                 int last = s->m_item = HighestCrashEventGroup(ProfileArg(profile)) - 1;
                 FlowBBegin();
                 FlowBFader(0x24);

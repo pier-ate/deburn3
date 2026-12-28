@@ -46,12 +46,12 @@ public:
 
     char         m_pad04[4];
     CCamPathObj *m_path;        // +0x08
-    char         m_pad0C[0x20 - 0x0C];
+    char         m_pad0C[0x20 - 0x0C];  // +0x10 is in use: a CVec4 that only Prepare sets, to 0
     float        m_targetRaw[4];// +0x20 a CVec4 (must stay an array: an aligned member would move the fields)
     CB3CrashAnalyser *m_scan;        // +0x30
     float        m_t;           // +0x34 position along the path, 0..1
     float        m_speed;       // +0x38
-    char         m_pad3C[0x44 - 0x3C];
+    char         m_pad3C[0x44 - 0x3C];  // two floats: where on the path (metres) the stretch with cars to see begins and ends
     float        m_limit;       // +0x44
     bool         m_reached;     // +0x48
     bool         m_fixed;       // +0x49

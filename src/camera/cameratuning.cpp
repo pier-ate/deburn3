@@ -228,66 +228,66 @@ void InitCamTuning(char *p)
     RegisterVector("Damping", "Crash/HandyCam/", damping, cfg);
     g_valueDB->m_registry.RegisterFloat("Safe FOV Horiz", "Crash/HandyCam/", &f[8], cfg, 0.0f, 0.0f, 0, 0);
     g_valueDB->m_registry.RegisterFloat("Safe FOV Vert", "Crash/HandyCam/", &f[9], cfg, 0.0f, 0.0f, 0, 0);
-    float *sp0 = &f[12];
-    SetVec3(sp0, 15.0f, 15.0f, 15.0f);
+    float *burnoutSpring = &f[12];
+    SetVec3(burnoutSpring, 15.0f, 15.0f, 15.0f);
     SetVec3(&f[16], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[20], 0.0f, 0.0f, 50.0f);
     SetVec3(&f[24], 150.0f, 150.0f, 150.0f);
     SetVec3(&f[28], 1.0f, 1.0f, 1.0f);
     SetVec3(&f[32], 0.0f, 0.0f, 0.0f);
-    RegisterVector("Spring Coeff", "InGame/Effect/Burnout/Position/", sp0, cfg);
+    RegisterVector("Spring Coeff", "InGame/Effect/Burnout/Position/", burnoutSpring, cfg);
     RegisterVector("Damping", "InGame/Effect/Burnout/Position/", &f[16], cfg);
     RegisterVector("Force", "InGame/Effect/Burnout/Position/", &f[20], cfg);
     RegisterVector("Spring Coeff", "InGame/Effect/Burnout/Angular/", &f[24], cfg);
     RegisterVector("Damping", "InGame/Effect/Burnout/Angular/", &f[28], cfg);
     RegisterVector("Force", "InGame/Effect/Burnout/Angular/", &f[32], cfg);
-    float *sp1 = &f[36];
-    SetVec3(sp1, 15.0f, 15.0f, 15.0f);
+    float *shuntSpring = &f[36];
+    SetVec3(shuntSpring, 15.0f, 15.0f, 15.0f);
     SetVec3(&f[40], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[44], 0.0f, 0.0f, 20.0f);
     SetVec3(&f[48], 15.0f, 15.0f, 15.0f);
     SetVec3(&f[52], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[56], 0.0f, 0.0f, 20.0f);
-    RegisterVector("Spring Coeff", "InGame/Effect/Shunt/Position/", sp1, cfg);
+    RegisterVector("Spring Coeff", "InGame/Effect/Shunt/Position/", shuntSpring, cfg);
     RegisterVector("Damping", "InGame/Effect/Shunt/Position/", &f[40], cfg);
     RegisterVector("Force", "InGame/Effect/Shunt/Position/", &f[44], cfg);
     RegisterVector("Spring Coeff", "InGame/Effect/Shunt/Angular/", &f[48], cfg);
     RegisterVector("Damping", "InGame/Effect/Shunt/Angular/", &f[52], cfg);
     RegisterVector("Force", "InGame/Effect/Shunt/Angular/", &f[56], cfg);
-    float *sp2 = &f[60];
-    SetVec3(sp2, 15.0f, 15.0f, 15.0f);
+    float *shuntedSpring = &f[60];
+    SetVec3(shuntedSpring, 15.0f, 15.0f, 15.0f);
     SetVec3(&f[64], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[68], 0.0f, 0.0f, -20.0f);
     SetVec3(&f[72], 15.0f, 15.0f, 15.0f);
     SetVec3(&f[76], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[80], 0.0f, 0.0f, 20.0f);
-    RegisterVector("Spring Coeff", "InGame/Effect/Shunted/Position/", sp2, cfg);
+    RegisterVector("Spring Coeff", "InGame/Effect/Shunted/Position/", shuntedSpring, cfg);
     RegisterVector("Damping", "InGame/Effect/Shunted/Position/", &f[64], cfg);
     RegisterVector("Force", "InGame/Effect/Shunted/Position/", &f[68], cfg);
     RegisterVector("Spring Coeff", "InGame/Effect/Shunted/Angular/", &f[72], cfg);
     RegisterVector("Damping", "InGame/Effect/Shunted/Angular/", &f[76], cfg);
     RegisterVector("Force", "InGame/Effect/Shunted/Angular/", &f[80], cfg);
-    float *sp3 = &f[84];
-    SetVec3(sp3, 15.0f, 15.0f, 15.0f);
+    float *slamSpring = &f[84];
+    SetVec3(slamSpring, 15.0f, 15.0f, 15.0f);
     SetVec3(&f[88], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[92], 0.0f, 0.0f, 0.0f);
     SetVec3(&f[96], 15.0f, 15.0f, 15.0f);
     SetVec3(&f[100], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[104], 0.0f, 0.0f, 20.0f);
-    RegisterVector("Spring Coeff", "InGame/Effect/Slam/Position/", sp3, cfg);
+    RegisterVector("Spring Coeff", "InGame/Effect/Slam/Position/", slamSpring, cfg);
     RegisterVector("Damping", "InGame/Effect/Slam/Position/", &f[88], cfg);
     RegisterVector("Force", "InGame/Effect/Slam/Position/", &f[92], cfg);
     RegisterVector("Spring Coeff", "InGame/Effect/Slam/Angular/", &f[96], cfg);
     RegisterVector("Damping", "InGame/Effect/Slam/Angular/", &f[100], cfg);
     RegisterVector("Force", "InGame/Effect/Slam/Angular/", &f[104], cfg);
-    float *sp4 = &f[108];
-    SetVec3(sp4, 15.0f, 15.0f, 15.0f);
+    float *shakeSpring = &f[108];
+    SetVec3(shakeSpring, 15.0f, 15.0f, 15.0f);
     SetVec3(&f[112], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[116], 0.0f, 0.0f, 0.0f);
     SetVec3(&f[120], 15.0f, 15.0f, 15.0f);
     SetVec3(&f[124], 10.0f, 10.0f, 10.0f);
     SetVec3(&f[128], 0.0f, 0.0f, 20.0f);
-    RegisterVector("Spring Coeff", "InGame/Effect/Shake/Position/", sp4, cfg);
+    RegisterVector("Spring Coeff", "InGame/Effect/Shake/Position/", shakeSpring, cfg);
     RegisterVector("Damping", "InGame/Effect/Shake/Position/", &f[112], cfg);
     RegisterVector("Force", "InGame/Effect/Shake/Position/", &f[116], cfg);
     RegisterVector("Spring Coeff", "InGame/Effect/Shake/Angular/", &f[120], cfg);
@@ -484,10 +484,10 @@ struct CBoxBody
     CVec4 m_boxB;                       // +0xE90
 };
 
-static __forceinline bool InBox(const CVec4 &lp, const CVec4 &a, const CVec4 &b)
+static __forceinline bool InBox(const CVec4 &lp, const CVec4 &boxMax, const CVec4 &boxMin)
 {
-    return lp.x >= b.x - 1.5f && lp.y >= b.y - 1.5f && lp.z >= b.z - 1.5f
-        && a.x + 1.5f >= lp.x && a.y + 1.5f >= lp.y && a.z + 1.5f >= lp.z;
+    return lp.x >= boxMin.x - 1.5f && lp.y >= boxMin.y - 1.5f && lp.z >= boxMin.z - 1.5f
+        && boxMax.x + 1.5f >= lp.x && boxMax.y + 1.5f >= lp.y && boxMax.z + 1.5f >= lp.z;
 }
 static __forceinline CVec4 TransformPointInl(const CMatrix &m, const CVec4 &p) { return TransformPoint(m, p); }
 
@@ -573,7 +573,7 @@ bool CameraRayFilter(CShotPick2 *p, float *range)
     return true;
 }
 
-// The way a car goes: the direction it moves in, or, when it (nearly) stands, the direction it faces.
+// Not a position, in spite of the name: the way a car goes, that is the direction it moves in, or, when it (nearly) stands, the direction it faces.
 // Must stay a helper: Select below must have one call of Emit, not one per branch.
 static inline CVec4 SubjectPos(const CCarEntity *s)
 {
@@ -707,13 +707,13 @@ void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *look);
 // FUNCTION: 0x00162ef0
 void CCamCtl::Select(CCarEntity *s)
 {
-    CVec4 pos = SubjectPos(s);
-    Emit(this, s, &pos);
+    CVec4 look = SubjectPos(s);
+    Emit(this, s, &look);
 }
 
 // FUNCTION: 0x00162f60
-// Builds the camera basis in ctl (a CMatrix: right, up, at, pos): looks along `look` flattened to the
-// horizontal plane (straight down +Z when it is nearly vertical), up is the world up.
+// Builds the camera basis in ctl (a CMatrix: left, up, at, pos): looks along `look` flattened to the
+// horizontal plane (along +Z when it is nearly vertical), up is the world up.
 void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *look)
 {
     CMatrix *m = (CMatrix *)ctl;

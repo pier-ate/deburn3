@@ -115,19 +115,19 @@ void CB3TurnBasedCrashChallenge::OnChallengeFinishDriving()
         m_count[m_player] += g_raceState.racerPool[1].progress.finalScore.carsCrashed;
     }
     m_total[m_player] += m_score[m_player];
-    unsigned char races = m_numPlayers;
+    unsigned char turns = m_numPlayers;
     if (split)
-        races >>= 1;
-    if (m_player + 1 >= races) {
+        turns >>= 1;
+    if (m_player + 1 >= turns) {
         bool sorted;
         do {
             sorted = true;
-            for (int i = 1; races > i; i++) {
-                long b = m_order[i];
-                char a = m_order[i - 1];
-                if (m_total[a] < m_total[b]) {
-                    m_order[i] = a;
-                    m_order[i - 1] = b;
+            for (int i = 1; turns > i; i++) {
+                long behind = m_order[i];
+                char ahead = m_order[i - 1];
+                if (m_total[ahead] < m_total[behind]) {
+                    m_order[i] = ahead;
+                    m_order[i - 1] = behind;
                     sorted = false;
                 }
             }
@@ -139,12 +139,12 @@ void CB3TurnBasedCrashChallenge::OnChallengeFinishDriving()
 // The next race: the next player's turn, or the first player's in the next round, or the end.
 void CB3TurnBasedCrashChallenge::OnEndOfChallenge()
 {
-    unsigned char races;
+    unsigned char turns;
     if (g_game.current && g_game.current == &g_special)
-        races = m_numPlayers >> 1;
+        turns = m_numPlayers >> 1;
     else
-        races = m_numPlayers;
-    if (++m_player >= races) {
+        turns = m_numPlayers;
+    if (++m_player >= turns) {
         for (int i = 0; i < kTourPlayers; i++)
             m_lastOrder[i] = m_order[i];
         if (++m_round < m_numRounds) {
@@ -186,12 +186,12 @@ void CB3TurnBasedCrashChallenge::LoadRace()
     g_game.trackList.GetTrackPath(setup->trackPath, g_game.trackList.ids[g_game.trackList.Find(m_tracks[m_round])]);
     strcat(setup->trackPath, g_gameDataFile);
     if (g_tourPairs) {
-        unsigned char k = m_player * 2;
-        setup->CarId(0) = g_tourRaceIds[k];
-        setup->colours[0] = g_tourRaceArgs[k];
-        k++;
-        setup->CarId(1) = g_tourRaceIds[k];
-        setup->colours[1] = g_tourRaceArgs[k];
+        unsigned char player = m_player * 2;
+        setup->CarId(0) = g_tourRaceIds[player];
+        setup->colours[0] = g_tourRaceArgs[player];
+        player++;
+        setup->CarId(1) = g_tourRaceIds[player];
+        setup->colours[1] = g_tourRaceArgs[player];
     } else {
         setup->CarId(0) = g_tourRaceIds[m_player];
         setup->colours[0] = g_tourRaceArgs[m_player];

@@ -86,24 +86,24 @@ struct CCarView
     // 0x00121400 (this=EAX).
     void ReleaseTowed();
     // 0x00125380 (this=EAX, flags=ECX, two stack arguments, ret 8).
-    void FireAirRam(int flags, float b, int unused);
+    void FireAirRam(int flags, float scale, int unused);
     // 0x00125490 (this=EAX, q=ECX, two stack arguments, ret 8).
     void ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n);
     // 0x00106F20 (this=EAX).
     void StartLoosePart();
     // 0x001253C0 (this=ESI, one stack argument, ret 4).
-    void DetachAll(bool arg);
+    void DetachAll(bool now);
     // 0x00125CF0 (this=ESI, one stack argument, ret 4).
-    bool IsTouchingHorizontalSurface(bool flag);
+    bool IsTouchingHorizontalSurface(bool withWheels);
     // 0x00125AC0 (this=EDI).
     void ReleasePayload();
     // 0x00112170 (this=ECX, hit=AL, damage and player on the stack, ret 8): lights out and load off, for this
     // car and the one it is coupled to.
     void ReleasePayloads(bool hit, CCarDamageView *damage, char *player);
     };
-// 0x00125D70 (stdcall, car, flag, limit): does the car or (with flag) a wheel touch a surface tilted by less than
+// 0x00125D70 (stdcall, car, withWheels, limit): does the car or (with withWheels) a wheel touch a surface tilted by less than
 // `limit` degrees?
-bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit);
+bool __stdcall IsTouchingLevelSurface(CCarView *car, bool withWheels, float limit);
 // 0x00120AA0 (a=ECX, b=EAX): takes 1.5 times the part of each car's m_angMomentum along its matrix's first row away, which
 // turns that part round at half strength.
 void DampPitch(CCarView *a, CCarView *b);

@@ -1,4 +1,4 @@
-// Draws one marker over the road: start, finish or checkpoint (world/eventmarkers.h).
+// Draws one marker over the road: a finish or a checkpoint; those of the start line are never drawn (world/eventmarkers.h).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

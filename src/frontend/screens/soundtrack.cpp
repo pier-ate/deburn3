@@ -177,61 +177,61 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
     v->m_textParams.firstLine = -1;
     v->m_textParams.lastLine = -1;
     // Each row: the number, the text, an arrow, the choice and the other arrow. The loop must stay a loop.
-    for (int g = 0; g < 3; g++) {
+    for (int row = 0; row < 3; row++) {
         CVec4 colour, bar;
-        if (g == 1) {
+        if (row == 1) {
             colour.v = g_feFade.m_selected.v;
             bar.v = g_feFade.m_white.v;
         } else {
             colour.v = g_feFade.colour.v;
             bar = SongZero();
         }
-        v->m_numberCells[g].pivot = CVec2(1.0f, 0.5f);
-        v->m_numberCells[g].colour = colour;
-        v->m_numberCells[g].text = s->m_rowNumber[g];
-        v->m_numberCells[g].height = 40.0f;
-        v->m_numberCells[g].font = g_graphicsManager.m_font;
-        v->m_numberCells[g].style = 2;
-        v->m_textCells[g].pivot = CVec2(0.0f, 0.5f);
-        v->m_textCells[g].colour = colour;
-        v->m_textCells[g].width = 336.0f;
-        v->m_textCells[g].params = &v->m_textParams;
-        v->m_textCells[g].text = v->m_rowText[g];
-        v->m_textCells[g].drawKind = 1;
-        v->m_textCells[g].flags = 1;
-        v->m_leftArrows[g].colour = bar;
-        v->m_leftArrows[g].size = CVec2(12.0f, 21.0f);
-        v->m_leftArrows[g].pivot = CVec2(0.5f, 0.5f);
-        v->m_leftArrows[g].uv0 = g_iconRects[19].uv0;
-        v->m_leftArrows[g].uv1 = g_iconRects[19].uv1;
-        v->m_leftArrows[g].texture = g_feSelectArrowTexture;
-        v->m_choiceCells[g].pivot = CVec2(0.5f, 0.5f);
-        v->m_choiceCells[g].colour = colour;
-        v->m_choiceCells[g].text = v->m_rowChoice[g];
-        v->m_choiceCells[g].height = 22.0f;
-        v->m_choiceCells[g].font = g_graphicsManager.m_fontSmall;
-        v->m_choiceCells[g].style = 3;
-        v->m_rightArrows[g].colour = bar;
-        v->m_rightArrows[g].size = CVec2(12.0f, 21.0f);
-        v->m_rightArrows[g].pivot = CVec2(0.5f, 0.5f);
-        v->m_rightArrows[g].uv0 = g_iconRects[20].uv0;
-        v->m_rightArrows[g].uv1 = g_iconRects[20].uv1;
-        v->m_rightArrows[g].texture = g_feSelectArrowTexture;
-        v->m_gridCells[g][0].draw = (void *)DrawFeCellFitB;
-        v->m_gridCells[g][0].measure = (void *)FeGetCellTextSize;
-        v->m_gridCells[g][0].data = &v->m_numberCells[g];
-        v->m_gridCells[g][1].draw = (void *)DrawFeCellTextFit;
-        v->m_gridCells[g][1].measure = (void *)FeTextCellSize;
-        v->m_gridCells[g][1].data = &v->m_textCells[g];
-        v->m_gridCells[g][2].draw = (void *)DrawFeIcon;
-        v->m_gridCells[g][2].measure = (void *)FeGetIconSize;
-        v->m_gridCells[g][2].data = &v->m_leftArrows[g];
-        v->m_gridCells[g][3].draw = (void *)DrawFeCellFitB;
-        v->m_gridCells[g][3].measure = (void *)FeGetCellTextSize;
-        v->m_gridCells[g][3].data = &v->m_choiceCells[g];
-        v->m_gridCells[g][4].draw = (void *)DrawFeIcon;
-        v->m_gridCells[g][4].measure = (void *)FeGetIconSize;
-        v->m_gridCells[g][4].data = &v->m_rightArrows[g];
+        v->m_numberCells[row].pivot = CVec2(1.0f, 0.5f);
+        v->m_numberCells[row].colour = colour;
+        v->m_numberCells[row].text = s->m_rowNumber[row];
+        v->m_numberCells[row].height = 40.0f;
+        v->m_numberCells[row].font = g_graphicsManager.m_font;
+        v->m_numberCells[row].style = 2;
+        v->m_textCells[row].pivot = CVec2(0.0f, 0.5f);
+        v->m_textCells[row].colour = colour;
+        v->m_textCells[row].width = 336.0f;
+        v->m_textCells[row].params = &v->m_textParams;
+        v->m_textCells[row].text = v->m_rowText[row];
+        v->m_textCells[row].drawKind = 1;
+        v->m_textCells[row].flags = 1;
+        v->m_leftArrows[row].colour = bar;
+        v->m_leftArrows[row].size = CVec2(12.0f, 21.0f);
+        v->m_leftArrows[row].pivot = CVec2(0.5f, 0.5f);
+        v->m_leftArrows[row].uv0 = g_iconRects[19].uv0;
+        v->m_leftArrows[row].uv1 = g_iconRects[19].uv1;
+        v->m_leftArrows[row].texture = g_feSelectArrowTexture;
+        v->m_choiceCells[row].pivot = CVec2(0.5f, 0.5f);
+        v->m_choiceCells[row].colour = colour;
+        v->m_choiceCells[row].text = v->m_rowChoice[row];
+        v->m_choiceCells[row].height = 22.0f;
+        v->m_choiceCells[row].font = g_graphicsManager.m_fontSmall;
+        v->m_choiceCells[row].style = 3;
+        v->m_rightArrows[row].colour = bar;
+        v->m_rightArrows[row].size = CVec2(12.0f, 21.0f);
+        v->m_rightArrows[row].pivot = CVec2(0.5f, 0.5f);
+        v->m_rightArrows[row].uv0 = g_iconRects[20].uv0;
+        v->m_rightArrows[row].uv1 = g_iconRects[20].uv1;
+        v->m_rightArrows[row].texture = g_feSelectArrowTexture;
+        v->m_gridCells[row][0].draw = (void *)DrawFeCellFitB;
+        v->m_gridCells[row][0].measure = (void *)FeGetCellTextSize;
+        v->m_gridCells[row][0].data = &v->m_numberCells[row];
+        v->m_gridCells[row][1].draw = (void *)DrawFeCellTextFit;
+        v->m_gridCells[row][1].measure = (void *)FeTextCellSize;
+        v->m_gridCells[row][1].data = &v->m_textCells[row];
+        v->m_gridCells[row][2].draw = (void *)DrawFeIcon;
+        v->m_gridCells[row][2].measure = (void *)FeGetIconSize;
+        v->m_gridCells[row][2].data = &v->m_leftArrows[row];
+        v->m_gridCells[row][3].draw = (void *)DrawFeCellFitB;
+        v->m_gridCells[row][3].measure = (void *)FeGetCellTextSize;
+        v->m_gridCells[row][3].data = &v->m_choiceCells[row];
+        v->m_gridCells[row][4].draw = (void *)DrawFeIcon;
+        v->m_gridCells[row][4].measure = (void *)FeGetIconSize;
+        v->m_gridCells[row][4].data = &v->m_rightArrows[row];
     }
     CVec2 box(560.0f, 240.0f);
     CVec2 origin(0.0f, 0.0f);
@@ -440,7 +440,7 @@ __declspec(noinline) void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage 
 }
 
 // FUNCTION: 0x000848a0
-// Leaving the screen: stop the soundtrack preview and restore the normal music mode.
+// Leaving the screen: lets go of the player and sets the music mode of the menus again.
 void CB3MyBurnoutSettingsEATraxPage::Release()
 {
     m_player = 0;

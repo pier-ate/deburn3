@@ -158,14 +158,15 @@ bool CrashPairPtrsSet(const int *x)
 }
 
 // FUNCTION: 0x0010c5b0
-void CNetSession::SendExplodedTraffic(unsigned char b)
+// The next five messages to every other console say that our car blew up this traffic car.
+void CNetSession::SendExplodedTraffic(unsigned char trafficCar)
 {
     struct CPlayerInput { char pad[0x4D9C]; unsigned char m_explodedTraffic; char pad4d9d[3]; int m_eventSendsLeft; };
     for (int i = 0; i < m_numPlayers; i++) {
         CPlayerInput *p = (CPlayerInput *)m_players[i];
         if (p) {
             p->m_eventSendsLeft = 5;
-            p->m_explodedTraffic = b;
+            p->m_explodedTraffic = trafficCar;
         }
     }
 }
@@ -250,9 +251,10 @@ bool __stdcall PrepareCrashDirector(SCrashTableInit *table)
 void __stdcall BlendPartSkin(void *record);
 
 // FUNCTION: 0x0010cd10
-// Extra kicks for a racer's crashed car while it slides on its wheels (at most two of them off the ground for over 0.1 s), each kind
-// once per crash: a random one along its length or round its up axis if it still drives straight and fast, or a roll if
-// it slides sideways. Not in the crash modes (offline type 6, online types 3 to 5).
+// Extra kicks for a racer's crashed car while it slides on its wheels (at most two of them off the ground for over 0.1 s), of
+// random strength, not in the crash modes. One if it still drives straight and fast without turning: above 50 m/s sideways at the
+// front or rear, so that it spins, above 25 m/s from below at the rear, so that it tips over its nose. One if it slides sideways,
+// so that it rolls; but the limit is on the square root of the sideways speed, 225 m/s are needed, so that one never comes.
 void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused, float dt)
 {
     CONV_STACK(table);
@@ -271,7 +273,7 @@ void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused,
         table->rec[index].f[6] = 0.0f;
     CVec4 vel;
     vel = car->Velocity();
-    CVec4 contact = car->m_direction;
+    CVec4 travelDir = car->m_direction;
     if (table->rec[index].f[6] > 0.1f) {
         if (g_session) {
             CB3StageLogic *mode = g_session->mode;
@@ -286,42 +288,43 @@ void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused,
                     return;
             }
         }
-        float f = Sqrt(Abs(m->row[0].Dot(vel)));
-        float angle = AngleBetween(&m->row[2], &contact);
+        float sidewaysRoot = Sqrt(Abs(m->row[0].Dot(vel)));
+        float angle = AngleBetween(&m->row[2], &travelDir);
         if (20.0f > angle) {
-            CVec4 d0 = car->m_angVelocity;
-            float len = d0.Length();
-            if (1.0f > len && *(int *)&table->rec[index].f[4] == 0 && car->m_speed > 25.0f) {
+            CVec4 turn = car->m_angVelocity;
+            float turnRate = turn.Length();
+            if (1.0f > turnRate && *(int *)&table->rec[index].f[4] == 0 && car->m_speed > 25.0f) {
                 if (car->m_speed > 50.0f) {
                     CVec4 v = car->m_angVelocity;
-                    int kind = 0x20;
+                    int flags = RAM_FRONT_QUIET;
                     if (!(0.0f > v.y))
-                        kind = 0x40;
+                        flags = RAM_REAR_QUIET;
                     float amount = ClampF(table->m_rng.Float() * 1.2f, 0.6f, 1.2f);
-                    ((CCarView *)car)->FireAirRam(kind, amount, 0);
+                    ((CCarView *)car)->FireAirRam(flags, amount, 0);
                     *(int *)&table->rec[index].f[4] = 1;
                     return;
                 }
-                float dp = m->row[2].Dot(contact);
-                int kind = 1;
+                float dp = m->row[2].Dot(travelDir);
+                int flags = RAM_FRONT;
+                // Always the rear: within 20 degrees the car drives forwards.
                 // ONLY-MATCHING: the second half of the test says the same as the first, but must stay.
                 if (!(0.0f > dp) && !(dp < 0.0f))
-                    kind = 2;
+                    flags = RAM_REAR;
                 float amount = ClampF(table->m_rng.Float() * 3.0f, 1.8f, 3.0f);
-                ((CCarView *)car)->FireAirRam(kind, amount, 0);
+                ((CCarView *)car)->FireAirRam(flags, amount, 0);
                 *(int *)&table->rec[index].f[4] = 1;
                 return;
             }
         }
-        if (f > 15.0f && *(int *)&table->rec[index].f[5] == 0) {
-            float k = (f - 14.0f) * 0.1f;
-            float side = m->row[0].Dot(contact);
+        if (sidewaysRoot > 15.0f && *(int *)&table->rec[index].f[5] == 0) {
+            float k = (sidewaysRoot - 14.0f) * 0.1f;
+            float leftward = m->row[0].Dot(travelDir);
             table->m_rng.Int();
             float amount = ClampF((1.0f / k) * ((float)(unsigned)table->m_rng.a * g_breakerRandScale * 1.4f + 1.0f), 0.7f, 1.4f);
-            if (side > 0.5f)
-                car->FireAirRamWithDirection(8, amount, &car->m_matrix->row[1]);
-            else if (-0.5f > side)
-                car->FireAirRamWithDirection(4, amount, &car->m_matrix->row[1]);
+            if (leftward > 0.5f)
+                car->FireAirRamWithDirection(RAM_RIGHT, amount, &car->m_matrix->row[1]);
+            else if (-0.5f > leftward)
+                car->FireAirRamWithDirection(RAM_LEFT, amount, &car->m_matrix->row[1]);
             else
                 return;
             *(int *)&table->rec[index].f[5] = 1;
@@ -350,18 +353,18 @@ void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
             i++;
         }
     }
-    bool skip;
+    bool crashMode;                     // there the time is not made longer
     if (!g_session) {
-        skip = false;
+        crashMode = false;
     } else {
         CB3StageLogic *mode = g_session->mode;
         if (!mode) {
-            skip = false;
+            crashMode = false;
         } else {
             if (mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)
-                skip = true;
+                crashMode = true;
             else
-                skip = false;
+                crashMode = false;
         }
     }
     float t = dt;
@@ -374,7 +377,7 @@ void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
             (&tbl->rec[i])->f[0] = t = (&tbl->rec[i])->f[0] - step;
             if ((&tbl->rec[i])->f[2] > 0.0f)
                 (&tbl->rec[i])->f[2] = ((&tbl->rec[i])->f[2]) - dt;
-            if (!skip) {
+            if (!crashMode) {
                 if (t <= 0.5f) {
                     if (!((SCrashTableInit *)tbl)->m_crashStreamHeld) {
                         if (!((&tbl->rec[i])->f[1] < 2.0f) || (!((&tbl->rec[i])->f[2] > 0.0f) && !(car->vel.w > 5.0f) && !(CVec4(car->angVel).Length() > 1.0f))) {
@@ -427,9 +430,9 @@ static __forceinline CVec4 FlowPredict(const CPoolCar *c, float t)
 }
 // FUNCTION: 0x0010d490
 // One step of a traffic car near a crash. A car with a target (mark->target) steers by its angle to where the target will be
-// in a second, a little at random, and keeps up its speed; once it is close or has turned away too far it lets go of the
-// target and is thrown into a spin (or its trailer is). Any other car that slides sideways for over half a second is
-// rolled over, once.
+// in a second, a little at random, and keeps up its speed; once it is within 15 m or has turned away too far it steers the
+// other way, lets go of the target and is thrown into a spin (or the other half of its rig is). Any other car that slides
+// sideways for over half a second is rolled over, once.
 void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, CRandom *rng, float dt)
 {
     CONV_STACK(rng);
@@ -447,35 +450,36 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
         if (angle > 180.0f)
             angle -= 360.0f;
         float a = (rng->Float() - 0.5f) * 10.0f + angle;
-        float nv;
+        float newSteer;
         float maxSteer = g_flowTune[3];         // must be a local
         CONV_EXPOSE(a);                         // ONLY-MATCHING: `a` must be read again for each test
         if (dist < 15.0f) {
             if (a > 0.0f && car->m_steerAngle < maxSteer)
-                nv = car->m_steerAngle + g_flowTune[1];
+                newSteer = car->m_steerAngle + g_flowTune[1];
             else if (a < 0.0f && 0.0f - maxSteer < car->m_steerAngle)
-                nv = car->m_steerAngle - g_flowTune[1];
+                newSteer = car->m_steerAngle - g_flowTune[1];
             else
-                nv = car->m_steerAngle * krSteerDamping;
+                newSteer = car->m_steerAngle * krSteerDamping;
         } else if (Abs(a) > 10.0f) {
             if (a > 0.0f && 0.0f - maxSteer < car->m_steerAngle)
-                nv = car->m_steerAngle - g_flowTune[2];
+                newSteer = car->m_steerAngle - g_flowTune[2];
             else if (a < 0.0f && car->m_steerAngle < maxSteer)
-                nv = car->m_steerAngle + g_flowTune[2];
+                newSteer = car->m_steerAngle + g_flowTune[2];
             else
-                nv = car->m_steerAngle * krSteerDamping;
+                newSteer = car->m_steerAngle * krSteerDamping;
         } else
-            nv = car->m_steerAngle * krSteerDamping;
-        car->m_steerAngle = nv;
-        float half = (maxSteer - Abs(nv)) / maxSteer * 0.5f;   // must be a local
+            newSteer = car->m_steerAngle * krSteerDamping;
+        car->m_steerAngle = newSteer;
+        // It gains up to 0.5 m/s in a step until it is at 40 m/s, half as much with the wheels turned fully.
+        float half = (maxSteer - Abs(newSteer)) / maxSteer * 0.5f;   // must be a local
         float k = half + 0.5f;
         float speed = car->m_speed;
         if (speed < g_flowTune[0]) {
-            float lim = g_flowTune[0] - speed;
-            if (k * 0.5f < lim)
-                lim = k * 0.5f;
+            float gain = g_flowTune[0] - speed;
+            if (k * 0.5f < gain)
+                gain = k * 0.5f;
             CVec4 v = car->m_direction;
-            v = v * (lim + speed);
+            v = v * (gain + speed);
             ((CVehicle *)car)->SetVelocity(v);
         }
         if (mark->thrown)
@@ -490,7 +494,7 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
             float f = r2 * 0.4f;
             if (r1 < 0.0f)
                 f = f * -1.0f;
-            ((CSlotCar *)car->m_towPartner)->FireAirRamWithDirection(0x40, f, car->m_towPartner->m_matrix);
+            ((CSlotCar *)car->m_towPartner)->FireAirRamWithDirection(RAM_REAR_QUIET, f, car->m_towPartner->m_matrix);
             mark->thrown = true;
             mark->rolled = true;
             return;
@@ -503,10 +507,11 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
         f = f * 0.25f;                          // must be its own statement
         if (car->m_steerAngle > 0.0f)
             f = f * -1.0f;
-        ((CSlotCar *)car)->FireAirRamWithDirection(0x40, f, car->m_matrix);
+        ((CSlotCar *)car)->FireAirRamWithDirection(RAM_REAR_QUIET, f, car->m_matrix);
         mark->thrown = true;
         return;
     }
+    // No target: roll it over when it has slid sideways on all its wheels for half a second.
     float timer;
     bool allOn = true;
     for (int w = 0; w < car->m_numWheels; w++)
@@ -526,12 +531,12 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
                 angle -= 360.0f;
             float amp = ClampF(s * 0.05f, 0.4f, 1.0f);
             if (angle > 60.0f && angle < 120.0f) {
-                ((CSlotCar *)car)->FireAirRamWithDirection(4, amp, &car->m_matrix->row[1]);
+                ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LEFT, amp, &car->m_matrix->row[1]);
                 mark->rolled = true;
                 return;
             }
             if (angle < -60.0f && angle > -120.0f) {
-                ((CSlotCar *)car)->FireAirRamWithDirection(8, amp, &car->m_matrix->row[1]);
+                ((CSlotCar *)car)->FireAirRamWithDirection(RAM_RIGHT, amp, &car->m_matrix->row[1]);
                 mark->rolled = true;
             }
         }
@@ -540,8 +545,9 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
 #pragma inline_depth()
 
 // FUNCTION: 0x0010d9e0
-// Where a contact point (in the car's space) lies on the car's box, seen from above: the side (*quadrant: 0 = +z, 1 = -z,
-// 2 = -x, 3 = +x) and the corner (*edge: 1 to 4, 0 = no corner).
+// Where a contact point (in the car's space) lies on the car's box, seen from above: the side (*quadrant: 0 = front, 1 = rear,
+// 2 = right, which is -x, 3 = left) and the corner (*edge: 1 = front right, 2 = rear right, 3 = front left, 4 = rear left,
+// 0 = no corner).
 void __stdcall FindBoxSide(const CVec4 *pt, const CVec4 *box, int *quadrant, int *edge)
 {
     CVec4 dead;
@@ -571,50 +577,51 @@ void __stdcall FindBoxSide(const CVec4 *pt, const CVec4 *box, int *quadrant, int
 // FUNCTION: 0x0010dac0
 // The forced crash kinds of the crash table (m_mode, probably for testing): 1 to 5 kick the car with one of the "Air Ram"
 // values, 6 gives it a ramp of collision planes. Returns false for any other mode: then the crash is chosen as usual.
-bool __stdcall DebugCrashEffect(int flags, const CVec4 *pts, SCrashModeObj *obj, CCarView *car, CMatrix *m)
+// `flags` = the side that was hit, RAM_LEFT or RAM_RIGHT; `otherBox` and `m` are the box and the matrix of the other car.
+bool __stdcall DebugCrashEffect(int flags, const CVec4 *otherBox, SCrashModeObj *obj, CCarView *car, CMatrix *m)
 {
     CONV_STACK(obj);
     switch (obj->m_mode) {
     case 1: {
         float v = obj->m_ramFrontCorner;
-        car->FireAirRam(flags | 1, v, 0);
-        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, &car->m_matrix->row[1]);
+        car->FireAirRam(flags | RAM_FRONT, v, 0);
+        ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LIFT, v, &car->m_matrix->row[1]);
         return true;
     }
     case 2: {
         float v = obj->m_ramBackCorner;
-        car->FireAirRam(flags | 2, v, 0);
-        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, &car->m_matrix->row[1]);
+        car->FireAirRam(flags | RAM_REAR, v, 0);
+        ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LIFT, v, &car->m_matrix->row[1]);
         return true;
     }
     case 3: {
         float v = obj->m_ramSide;
         car->FireAirRam(flags, v, 0);
-        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, &car->m_matrix->row[1]);
+        ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LIFT, v, &car->m_matrix->row[1]);
         return true;
     }
     case 4: {
         float v = obj->m_ramFront;
-        car->FireAirRam(1, v, 0);
-        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, &car->m_matrix->row[1]);
+        car->FireAirRam(RAM_FRONT, v, 0);
+        ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LIFT, v, &car->m_matrix->row[1]);
         return true;
     }
     case 5: {
         float v = obj->m_ramBack;
-        car->FireAirRam(2, v, 0);
-        ((CSlotCar *)car)->FireAirRamWithDirection(0x10, v, &car->m_matrix->row[1]);
+        car->FireAirRam(RAM_REAR, v, 0);
+        ((CSlotCar *)car)->FireAirRamWithDirection(RAM_LIFT, v, &car->m_matrix->row[1]);
         return true;
     }
     case 6: {
         CVec4 q, p;
-        float dx = pts[0].x - pts[1].x;
-        float dy = pts[0].y - pts[1].y;
+        float dx = otherBox[0].x - otherBox[1].x;
+        float dy = otherBox[0].y - otherBox[1].y;
         q.y = dy;
         q.x = dx;
         q.z = dx;
         p.x = 0.0f;
         p.y = 0.0f;
-        p.z = pts[0].x;
+        p.z = otherBox[0].x;
         p.v = TransformPoint(*m, p).v;
         car->ApplyRamp(&q, &p, &m->row[2]);
         return true;
@@ -764,9 +771,9 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
                 rec->fast = 1;
             else
                 rec->fast = 0;
-            flags = 4;
+            flags = RAM_LEFT;
             if (!(la.x > 0.0f))
-                flags = 8;
+                flags = RAM_RIGHT;
             const CEntitySlot *other = ((const CSlotContact *)contactPair)->b;
             char ty = other->type;
             if (ty == SLOTTYPE_WRECK)
@@ -803,13 +810,13 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
             CVec4 v = ((const CCrashProp *)c)->GetVec();
             if (CrashPairBytesSet((const unsigned char *)rec)) {
                 b = t->m_ramBackCorner;
-                ((CCarView *)c)->FireAirRam(flags | 2, b, 0);
-                FireAirRamWithDirection(0x10, b, &c->m_matrix->row[1]);
+                ((CCarView *)c)->FireAirRam(flags | RAM_REAR, b, 0);
+                FireAirRamWithDirection(RAM_LIFT, b, &c->m_matrix->row[1]);
                 rec->kind = 1;
                 goto tail;
             }
             if (50.0f > c->m_speed && (unsigned)rng->Next() % 5 == 0 && fwd->Dot(v) > 0.9f) {
-                flags = 0.0f > fwd->Dot(v) ? 1 : 2;
+                flags = 0.0f > fwd->Dot(v) ? RAM_FRONT : RAM_REAR;
                 float s = ((CRandom *)t)->Float();
                 b = ClampF(s + s, 1.0f, krMaxBreakUpScale);
                 ((CCarView *)c)->FireAirRam(flags, b, 0);
@@ -837,7 +844,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
         if (CrashPairPtrsSet((const int *)rec)) {
             b = t->m_ramSide;
             ((CCarView *)c)->FireAirRam(flags, b, 0);
-            FireAirRamWithDirection(0x10, b, &c->m_matrix->row[1]);
+            FireAirRamWithDirection(RAM_LIFT, b, &c->m_matrix->row[1]);
             rec->kind = 3;
             goto tail;
         }
@@ -850,10 +857,10 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
             } else {
                 b = t->m_ramFrontCorner;
                 if (rec->fast) {
-                    flags |= 2;
+                    flags |= RAM_REAR;
                     rec->kind = 5;
                 } else {
-                    flags = 1;
+                    flags = RAM_FRONT;
                     rec->kind = 6;
                 }
             }
@@ -861,36 +868,36 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
         case ENDS_NOSE_TO_TAIL:
             if (!rec->hard && (rng->Next() & 1)) {
                 b = t->m_ramFrontCorner;
-                flags |= 1;
+                flags |= RAM_FRONT;
                 rec->kind = 7;
             } else if (rec->fast) {
                 b = t->m_ramFrontCorner;
-                flags |= 1;
+                flags |= RAM_FRONT;
                 rec->kind = 8;
             } else {
                 b = t->m_ramBackCorner;
-                flags |= 2;
+                flags |= RAM_REAR;
                 rec->kind = 9;
             }
             break;
         case ENDS_TAIL_TO_NOSE:
             b = t->m_ramBackCorner;
-            flags |= 2;
+            flags |= RAM_REAR;
             rec->kind = 10;
             break;
         }
         if (100.0f > c->m_speed * 2.2369363f)
             b = t->m_ramLowSpeed * b;
         ((CCarView *)c)->FireAirRam(flags, b, 0);
-        FireAirRamWithDirection(0x10, b, &c->m_matrix->row[1]);
+        FireAirRamWithDirection(RAM_LIFT, b, &c->m_matrix->row[1]);
     } else {
         CCrashState st;
         ((const CCrashState *)&c->m_contactPoint)->CopyTo(&st);
         CMatrix *m = c->m_matrix;
         if (-0.70710677f > st.b.Dot(m->row[2])) {
             b = ((SCrashModeObj *)table)->m_ramWorld;
-            FireAirRamWithDirection(2, b, &m->row[1]);
-            FireAirRamWithDirection(0x10, b, &c->m_matrix->row[1]);
+            FireAirRamWithDirection(RAM_REAR, b, &m->row[1]);
+            FireAirRamWithDirection(RAM_LIFT, b, &c->m_matrix->row[1]);
         }
         rec->kind = 0xB;
     }
@@ -960,8 +967,8 @@ void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index
 }
 
 // FUNCTION: 0x0010e610
-// Puts a car's damage in its last state (level 2) from now on, with the point it starts from (probably burning or
-// blown up; 0x10EC10 calls this for an explosion).
+// Blows a car up here and now: the explosion effect, burnt paint and the worst damage model, and the smoke and fire of its
+// air rams end. The place and the time are kept in partTarget and partTargetTime.
 void IgniteVehicle(const CPartVec3 *target, CVehicle *car)
 {
     SCarDamage *s = car->m_damage;
@@ -970,13 +977,13 @@ void IgniteVehicle(const CPartVec3 *target, CVehicle *car)
     t[1] = ((const int *)target)[1];
     t[2] = ((const int *)target)[2];
     float time = g_worldTime;
-    s->pending |= 0x18;
+    s->pending |= DAMAGEFX_EXPLOSION | DAMAGEFX_BURNT;
     s->partTargetTime = time;
     car->m_damage->pointMask |= 0xF0;
-    s->pending &= 0xF9;
-    if (2 != s->level) {
-        s->level = 2;
-        s->pending |= 1;
+    s->pending &= ~(DAMAGEFX_RAM_SMOKE | DAMAGEFX_RAM_FIRE);
+    if (DAMAGELEVEL_WORST != s->level) {
+        s->level = DAMAGELEVEL_WORST;
+        s->pending |= DAMAGEFX_GLASS;
     }
 }
 
@@ -998,9 +1005,9 @@ static __forceinline bool CrashRandMix(CRandom *rng, float a, float b)
 }
 
 // 0x10E690 must call 0x10EC10 through this wrapper.
-static __forceinline void CrashStartPart(CPoolCar *dyn, const CVec4 *vel, CRandom *rng, float limit)
+static __forceinline void CrashStartPart(CPoolCar *traffic, const CVec4 *boxMax, CRandom *rng, float hitZ)
 {
-    dyn->ExplodeVehicle((const CPartVec3 *)vel, (int)rng, limit, false);
+    traffic->ExplodeVehicle((const CPartVec3 *)boxMax, (int)rng, hitZ, false);
 }
 
 // A vector over a scalar. The scalar must be passed by value.
@@ -1022,38 +1029,41 @@ static __forceinline void SubBoxCentre(CVec4 &out, const CVec4 *at, const SHitBo
 }
 
 // FUNCTION: 0x0010e690
-// A hit between two cars, of which one may be a traffic car ("dyn" below): the harder the hit and the more a car is worn,
-// the more likely it begins to smoke or burn (pointMask). One kind of traffic vehicle (id 0x77042838671E0800) blows up, with a
-// chance that depends on the speed, the energy and how squarely it is hit in the middle (0x10EC10). Otherwise the other
-// car may go to its last damage state (IgniteVehicle).
+// A hit between two crashed cars: the harder the hit and the more a car is worn, the more likely it begins to smoke or burn
+// (pointMask). In a hit with a big traffic vehicle (`traffic`), one kind of it (id 0x77042838671E0800) may blow up; the chance
+// is higher for a harder hit, near its middle and from the side (0x10EC10). Otherwise the other car (`other`) may blow up
+// (IgniteVehicle), the likelier the more it is worn. m_state of the two is the slot type.
 // The masks of traffic types (m_type): 0x930 = big rig, bus, tram and trailer, 2 = car.
-// The box corners must be copied through .v. Either car can be a racer's, of which only the members up to +0x1360 and those of CVehicle may be read.
+// The box corners must be copied through .v. Either car can be a racer's, of which only the members up to +0x1360 and those
+// of CVehicle may be read.
 void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hit)
 {
-    char sa = hit->m_a->m_state;
-    bool aIsRacer = sa == SLOTTYPE_PLAYER_CAR || sa == SLOTTYPE_AI_CAR || sa == SLOTTYPE_NETWORK_CAR;
-    char sb = hit->m_b->m_state;
-    bool bIsRacer = sb == SLOTTYPE_PLAYER_CAR || sb == SLOTTYPE_AI_CAR || sb == SLOTTYPE_NETWORK_CAR;
+    char typeA = hit->m_a->m_state;
+    bool aIsRacer = typeA == SLOTTYPE_PLAYER_CAR || typeA == SLOTTYPE_AI_CAR || typeA == SLOTTYPE_NETWORK_CAR;
+    char typeB = hit->m_b->m_state;
+    bool bIsRacer = typeB == SLOTTYPE_PLAYER_CAR || typeB == SLOTTYPE_AI_CAR || typeB == SLOTTYPE_NETWORK_CAR;
     CPoolCar *carA = hit->m_a->m_car;
     CPoolCar *carB = hit->m_b->m_car;
-    CPoolCar *dyn, *oth;
+    CPoolCar *traffic, *other;
     float hardness, wornness;
+    // Smoke or fire, for a racer's car and an ordinary traffic car.
     if (hit->m_energy > krSmallHitEnergyMin) {
-        float e = (hit->m_energy - krSmallHitEnergyMin) * 4e-05f;
+        float chance = (hit->m_energy - krSmallHitEnergyMin) * 4e-05f;
         if (aIsRacer || ((1 << carA->m_type) & 2)) {
-            if (CrashRand(rng, carA->m_damage->fx.totalWear - 0.5f) && CrashRand(rng, e))
+            if (CrashRand(rng, carA->m_damage->fx.totalWear - 0.5f) && CrashRand(rng, chance))
                 carA->m_damage->pointMask |= 0xF0;
         }
         if (bIsRacer || ((1 << carB->m_type) & 2)) {
-            if (CrashRand(rng, carB->m_damage->fx.totalWear - 0.5f) && CrashRand(rng, e))
+            if (CrashRand(rng, carB->m_damage->fx.totalWear - 0.5f) && CrashRand(rng, chance))
                 carB->m_damage->pointMask |= 0xF0;
         }
     }
+    // Which may blow up: a racer's car or an ordinary traffic car that hit a big vehicle.
     if (aIsRacer) {
         if (bIsRacer)
             return;
-        dyn = carB;
-        oth = carA;
+        traffic = carB;
+        other = carA;
     } else if (!bIsRacer) {
         unsigned ma = 1u << carA->m_type;
         if ((ma & 0x930) == 0 || ((1 << carB->m_type) & 2) == 0) {
@@ -1061,58 +1071,59 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
                 return;
             if ((ma & 2) == 0)
                 return;
-            oth = carA;
+            other = carA;
         } else {
-            oth = carB;
+            other = carB;
         }
         hardness = (hit->m_energy - krPartEnergyMin) * 2.5e-05f;
-        wornness = (oth->m_damage->fx.totalWear - 0.5f) * 2.0f;
-        goto tail;
+        wornness = (other->m_damage->fx.totalWear - 0.5f) * 2.0f;
+        goto tail;                              // past the test of the vehicle that blows up, which is for racers only
     } else {
-        dyn = carA;
-        oth = carB;
+        traffic = carA;
+        other = carB;
     }
-    if (((1 << dyn->m_type) & 0x930) == 0)
+    if (((1 << traffic->m_type) & 0x930) == 0)
         return;
-    if (g_trafficCarIds[dyn->m_modelIndex] == 0x77042838671E0800ULL) {
-        float spd = oth->m_speed;
-        if (spd > krFastHitSpeed && hit->m_energy > krFastHitEnergyMin) {
-            float f = (hit->m_energy - krFastHitEnergyMin) * 5.6818182e-05f;
-            float c = Abs(Vec4Div(oth->Velocity(), spd).Dot(dyn->m_matrix->row[2]));
+    if (g_trafficCarIds[traffic->m_modelIndex] == 0x77042838671E0800ULL) {
+        float speed = other->m_speed;
+        if (speed > krFastHitSpeed && hit->m_energy > krFastHitEnergyMin) {
+            float hitShare = (hit->m_energy - krFastHitEnergyMin) * 5.6818182e-05f;
+            float along = Abs(Vec4Div(other->Velocity(), speed).Dot(traffic->m_matrix->row[2]));    // 0 = from the side
             SHitBox box;
-            box.hi.v = dyn->m_boxMax.v;
-            box.lo.v = dyn->m_boxMin.v;
-            CMatrix *om = oth->m_matrix;
+            box.hi.v = traffic->m_boxMax.v;
+            box.lo.v = traffic->m_boxMin.v;
+            CMatrix *om = other->m_matrix;
             CVec4 rel;              // the other car's offset from the box centre
-            SubBoxCentre(rel, &TransformPoint(dyn->m_invMatrix, om->row[3]), box);
-            float fa = Abs(rel.z);
-            float f1 = MinF(f, 1.0f);
-            float f2 = MinF(f, 1.0f);
-            float score = ((1.0f - (1.0f / ((box.hi.z - box.lo.z) * 0.475f)) * fa) + (1.0f - c * 2.0f) + f2 + f1) * 0.25f;
+            SubBoxCentre(rel, &TransformPoint(traffic->m_invMatrix, om->row[3]), box);
+            float fromMiddle = Abs(rel.z);
+            float f1 = MinF(hitShare, 1.0f);
+            float f2 = MinF(hitShare, 1.0f);
+            float chance = ((1.0f - (1.0f / ((box.hi.z - box.lo.z) * 0.475f)) * fromMiddle) + (1.0f - along * 2.0f) + f2 + f1) * 0.25f;
             if (g_game.IsCrashMode())
-                score *= krHitScoreScale;
-            if (rng->Float() < score) {
-                CrashStartPart(dyn, &box.hi, rng, rel.z);
+                chance *= krHitScoreScale;
+            if (rng->Float() < chance) {
+                CrashStartPart(traffic, &box.hi, rng, rel.z);
                 if (!g_game.IsCrashMode())
                     return;
                 if (g_onlineStage)
                     return;
-                ((CVehicle *)oth)->m_lastExplosionTime = g_worldTime;
+                ((CVehicle *)other)->m_lastExplosionTime = g_worldTime;
                 return;
             }
         }
     }
     hardness = (hit->m_energy - krHitEnergyMin) * 2e-05f;
-    wornness = (oth->m_damage->fx.totalWear - krHitFlatMin) * 1.6666666f;
+    wornness = (other->m_damage->fx.totalWear - krHitFlatMin) * 1.6666666f;
 tail:
-    if ((oth->m_damage->pending & 0x10) == 0 && CrashRandMix(rng, wornness, hardness))
-        IgniteVehicle(&hit->m_pos, (CVehicle *)oth);
+    if ((other->m_damage->pending & DAMAGEFX_BURNT) == 0 && CrashRandMix(rng, wornness, hardness))
+        IgniteVehicle(&hit->m_pos, (CVehicle *)other);
 }
 
 // FUNCTION: 0x0010ec10
-// Blows a traffic car up: last damage state. In the crash modes also a shock wave that pushes the cars around it, a
-// message to the other players and a kick along or up, by where it was hit (`limit`); a trailer comes off its truck.
-void CPoolCar::ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bool noNet)
+// Blows a traffic car up. In the crash modes also a shock wave that pushes the cars around it, a message to the other players
+// and a kick up, at its front, middle or rear by where it was hit (`hitZ`, from the middle of the box; `boxMax` = its front
+// corner); a trailer comes off its truck, whose rear is kicked up if the trailer's front was hit.
+void CPoolCar::ExplodeVehicle(const CPartVec3 *boxMax, int unused, float hitZ, bool noNet)
 {
     CONV_STACK(unused);
     IgniteVehicle((const CPartVec3 *)&m_matrix->row[3], (CVehicle *)this);
@@ -1123,20 +1134,20 @@ void CPoolCar::ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, boo
             g_netSession.SendExplodedTraffic(m_driver);
         if (g_onlineStage) {
             buf = kPartAxisY;
-            ((CSlotCar *)this)->FireAirRamWithDirection(0x10, 0.5f, &buf);
-        } else if (limit > ((const float *)vel)[2] * krSideHitShare) {
+            ((CSlotCar *)this)->FireAirRamWithDirection(RAM_LIFT, 0.5f, &buf);
+        } else if (hitZ > ((const float *)boxMax)[2] * krSideHitShare) {
             buf = kPartAxisY;
-            ((CSlotCar *)this)->FireAirRamWithDirection(1, 0.5f, &buf);
+            ((CSlotCar *)this)->FireAirRamWithDirection(RAM_FRONT, 0.5f, &buf);
             if (m_isTrailer) {
                 buf = kPartAxisY;
-                ((CSlotCar *)m_towPartner)->FireAirRamWithDirection(2, 0.5f, &buf);
+                ((CSlotCar *)m_towPartner)->FireAirRamWithDirection(RAM_REAR, 0.5f, &buf);
             }
-        } else if (limit > ((const float *)vel)[2] * -krSideHitShare) {
+        } else if (hitZ > ((const float *)boxMax)[2] * -krSideHitShare) {
             buf = kPartAxisY;
-            ((CSlotCar *)this)->FireAirRamWithDirection(0x10, 0.5f, &buf);
+            ((CSlotCar *)this)->FireAirRamWithDirection(RAM_LIFT, 0.5f, &buf);
         } else {
             buf = kPartAxisY;
-            ((CSlotCar *)this)->FireAirRamWithDirection(2, 0.5f, &buf);
+            ((CSlotCar *)this)->FireAirRamWithDirection(RAM_REAR, 0.5f, &buf);
         }
         if (m_isTrailer)
             ((CCarView *)this)->ReleaseTowed();
@@ -1144,12 +1155,12 @@ void CPoolCar::ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, boo
 }
 
 // FUNCTION: 0x0010ed30
-// A car that fell more than 30 m since its crash began may go to its last damage state when it lands: the harder the
-// hit (m_hitStrength, 8000 to 25000), the more likely.
+// A car that fell more than 30 m since its crash began may blow up when it lands: the harder the hit (m_hitStrength, 8000 to
+// 25000), the more likely.
 void HandleCrashingVehicleWorldCollision(CRecordTable *table, CVehicle *car)
 {
     CVehicle *c = car;
-    if (c->m_damage->pending & 0x10)
+    if (c->m_damage->pending & DAMAGEFX_BURNT)
         return;
     float v = c->m_hitStrength;
     CVec4 pos = c->m_contactPoint;

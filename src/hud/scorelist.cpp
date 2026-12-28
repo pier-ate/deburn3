@@ -132,7 +132,7 @@ void CB3HUDScoreList::Init()
     if (g_raceState.racerPool[0].progress.finished) {
         colA = g_hudManager.colourHi;
         colB = g_hudManager.colourMid;
-        id = 0x89c;
+        id = 0x89c;         // RED TEAM
     } else {
         colA = g_hudManager.lightBlue;
         CVec4 t;
@@ -141,7 +141,7 @@ void CB3HUDScoreList::Init()
         t.z = 0.6f;
         t.w = 1.0f;
         colB = t;
-        id = 0x89b;
+        id = 0x89b;         // BLUE TEAM
     }
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);

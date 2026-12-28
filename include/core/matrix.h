@@ -1,5 +1,6 @@
-// CMatrix: 4x4 row-major affine matrix of four CVec4 rows (right, up, at, pos), 64 bytes,
-// 16-byte aligned. Rows 0-2 hold the rotation; row 3 the translation. Vectors are row vectors
+// CMatrix: 4x4 row-major affine matrix of four CVec4 rows (side, up, at, pos), 64 bytes,
+// 16-byte aligned. Rows 0-2 hold the rotation; row 3 the translation. Row 0 of a car or a camera points to its LEFT
+// (row 1 x row 2), though much code calls it "right". Vectors are row vectors
 // (v' = v * M), so `a * b` applies a first, then b.
 //
 // All methods are header inlines; the game's separate copies sit at 0x116E0-0x11E4F (see src/core/vec4.cpp).

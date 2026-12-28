@@ -75,17 +75,17 @@ bool CAIPlanner::InitSteering()
 static __forceinline void SteeringUpdateAvoidance(CB3AIAvoidance *a) { a->Update(); }
 // The risk at a position of a lane.
 static inline int RiskAt(CB3AIAvoidanceMap *map, CRoadSeg *lane, unsigned short seg, const CVec4 *pos,
-                         float *a, float *b, float *c)
+                         float *average, float *crowded, float *largest)
 {
-    return map->CalcRiskOfPosition(lane, seg, pos, a, b, c);
+    return map->CalcRiskOfPosition(lane, seg, pos, average, crowded, largest);
 }
 // The risk along the racer's path.
 static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlanner *planner, CRacer *racer,
-                                   float *a, float *b, float *c)
+                                   float *average, float *crowded, float *largest)
 {
     return map->CalcRiskOfPosition(planner->m_seg, planner->m_node,
                                    (const CVec4 *)&(const CVec4Raw &)racer->progress.Planner().m_spline.GetTargetPosition(),
-                                   a, b, c);
+                                   average, crowded, largest);
 }
 
 // FUNCTION: 0x0016aac0
@@ -114,15 +114,15 @@ void CAIPlanner::UpdateSteering(bool keep)
         TargetSteering();
         return;
     }
-    float a, b, c;
-    float x, y;
+    float average, crowded, largest;        // the three risks (CalcRiskOfPosition)
+    float moreAverage, moreCrowded;         // how much riskier the target is than the way the avoidance chose
     {
         CRacer *racer = m_racer;
         const CMatrix *m = racer->progress.car->m_matrix;
         CVec4 here = m->row[3];
-        RiskAt(map, racer->progress.roadSegment, racer->progress.roadNode, &here, &a, &b, &c);
+        RiskAt(map, racer->progress.roadSegment, racer->progress.roadNode, &here, &average, &crowded, &largest);
     }
-    if (corner ? c > g_aiTuning.m_currentCornerRiskThreshold : c > g_aiTuning.m_currentRiskThreshold) {
+    if (corner ? largest > g_aiTuning.m_currentCornerRiskThreshold : largest > g_aiTuning.m_currentRiskThreshold) {
         m_steering = false;
         m_wantsDrift = false;
         m_steerDir = m_cruiseDir;
@@ -130,66 +130,66 @@ void CAIPlanner::UpdateSteering(bool keep)
         return;
     }
     if (m_racer->progress.Planner().m_spline.m_diverted) {
-        RiskAlong(map, this, m_racer, &a, &b, &c);
-        x = a * 0.5f;
-        y = b * 0.5f;
+        RiskAlong(map, this, m_racer, &average, &crowded, &largest);
+        moreAverage = average * 0.5f;
+        moreCrowded = crowded * 0.5f;
     } else {
-        RiskAt(map, m_seg, m_targetNode, &m_targetPoint, &a, &b, &c);
-        y = b;
-        x = a;
+        RiskAt(map, m_seg, m_targetNode, &m_targetPoint, &average, &crowded, &largest);
+        moreCrowded = crowded;
+        moreAverage = average;
     }
     // Less the risk of the side the avoidance chose.
     // ONLY-MATCHING: the equal arms on `corner` and the BLOCK_BORDERs are the only form found.
-    if (m_side == 1) {
+    if (m_side == AVOID_LEFT) {
         if (corner)
-            x -= m_leftRisk;
+            moreAverage -= m_leftRisk;
         else
-            x -= m_leftRisk;
-        if (corner ? x > g_aiTuning.m_cornerRiskThreshold : x > g_aiTuning.m_riskThreshold) {
+            moreAverage -= m_leftRisk;
+        if (corner ? moreAverage > g_aiTuning.m_cornerRiskThreshold : moreAverage > g_aiTuning.m_riskThreshold) {
             CruiseSteering();
             BLOCK_BORDER(sideTail1);
             return;
         }
         if (corner)
-            y -= m_leftRiskSum;
+            moreCrowded -= m_leftRiskSum;
         else
-            y -= m_leftRiskSum;
-    } else if (m_side == 2) {
+            moreCrowded -= m_leftRiskSum;
+    } else if (m_side == AVOID_RIGHT) {
         if (corner)
-            x -= m_rightRisk;
+            moreAverage -= m_rightRisk;
         else
-            x -= m_rightRisk;
-        if (corner ? x > g_aiTuning.m_cornerRiskThreshold : x > g_aiTuning.m_riskThreshold) {
+            moreAverage -= m_rightRisk;
+        if (corner ? moreAverage > g_aiTuning.m_cornerRiskThreshold : moreAverage > g_aiTuning.m_riskThreshold) {
             CruiseSteering();
             BLOCK_BORDER(sideTail2);
             return;
         }
         if (corner)
-            y -= m_rightRiskSum;
+            moreCrowded -= m_rightRiskSum;
         else
-            y -= m_rightRiskSum;
+            moreCrowded -= m_rightRiskSum;
     } else {
-        float sideA, sideB, sideC;
-        map->GetChannelRisk(Avoidance().m_leftChannel, &sideA, &sideB, &sideC);
+        float bestAverage, bestCrowded, bestLargest;        // of the best channel
+        map->GetChannelRisk(Avoidance().m_leftChannel, &bestAverage, &bestCrowded, &bestLargest);
         if (corner)
-            x -= sideA;
+            moreAverage -= bestAverage;
         else
-            x -= sideA;
-        if (corner ? x > g_aiTuning.m_cornerRiskThreshold : x > g_aiTuning.m_riskThreshold) {
+            moreAverage -= bestAverage;
+        if (corner ? moreAverage > g_aiTuning.m_cornerRiskThreshold : moreAverage > g_aiTuning.m_riskThreshold) {
             CruiseSteering();
             BLOCK_BORDER(sideTail3);
             return;
         }
         if (corner)
-            y -= sideB;
+            moreCrowded -= bestCrowded;
         else
-            y -= sideB;
+            moreCrowded -= bestCrowded;
     }
     if (!corner) {
-        if (!(y > g_aiTuning.m_totalRiskThreshold))
+        if (!(moreCrowded > g_aiTuning.m_totalRiskThreshold))
             goto target;
     } else {
-        if (!(y > g_aiTuning.m_totalCornerRiskThreshold))
+        if (!(moreCrowded > g_aiTuning.m_totalCornerRiskThreshold))
             goto target;
     }
     CruiseSteering();
@@ -265,14 +265,14 @@ void CAIPlanner::UpdateAttack()
                 return;
             int slot = m_chasedRacer->progress.slot;
             CCarEntity *car = (CCarEntity *)g_racerSlots[slot].m_object;
-            int attacking = m_racer->progress.attackMode;
-            if (attacking == AIMODE_NORMAL) {
-                if (attacking == AIMODE_NORMAL && m_chasedRacer->progress.boostBar.m_boosting)
+            int mode = m_racer->progress.attackMode;
+            if (mode == AIMODE_NORMAL) {
+                if (mode == AIMODE_NORMAL && m_chasedRacer->progress.boostBar.m_boosting)
                     return;
             }
             if (slot != m_racer->progress.rubbingSlot) {
                 if (m_racer->progress.slot != m_chasedRacer->progress.rubbingSlot) {
-                    if (attacking == AIMODE_NORMAL) {
+                    if (mode == AIMODE_NORMAL) {
                         if (car->m_speed * kMpsToMph < kHundred) {
                             return;
                         }

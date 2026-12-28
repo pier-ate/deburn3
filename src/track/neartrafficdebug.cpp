@@ -1,5 +1,6 @@
 // Draws the traffic near the first racer, for debugging: the racer's collision box in green and, in red, the box of every traffic
-// car that the traffic update found within 4 m of it (g_nearTraffic), made smaller by g_nearTrafficMargin.
+// car that the traffic update found within 16 m of it (g_nearTraffic), made larger by g_nearTrafficMargin on each side: that far
+// a near miss reaches.
 #include "core/matrix.h"
 #include "assets/skeldebug.h"           // CLine3D, CColourF
 #include "game/racers.h"
@@ -42,8 +43,8 @@ void DrawNearTrafficBounds()
     }
 
     for (int i = 0; i < count; i++) {
-        CB3TrafficVehicle *d = &g_trafficDrivers[g_nearTraffic[0][i]];
-        SCarPartModel *body = d->m_body;
+        CB3TrafficVehicle *vehicle = &g_trafficDrivers[g_nearTraffic[0][i]];
+        SCarPartModel *body = vehicle->m_body;
         corner[0].x = body->boxMax.x + g_nearTrafficMargin;
         corner[0].y = 0.0f;
         corner[0].z = body->boxMax.z + g_nearTrafficMargin;
@@ -56,10 +57,10 @@ void DrawNearTrafficBounds()
         corner[3].x = body->boxMin.x - g_nearTrafficMargin;
         corner[3].y = 0.0f;
         corner[3].z = body->boxMax.z + g_nearTrafficMargin;
-        CVec4 q0 = TransformPoint(d->m_matrix, corner[0]);
-        CVec4 q1 = TransformPoint(d->m_matrix, corner[1]);
-        CVec4 q2 = TransformPoint(d->m_matrix, corner[2]);
-        CVec4 q3 = TransformPoint(d->m_matrix, corner[3]);
+        CVec4 q0 = TransformPoint(vehicle->m_matrix, corner[0]);
+        CVec4 q1 = TransformPoint(vehicle->m_matrix, corner[1]);
+        CVec4 q2 = TransformPoint(vehicle->m_matrix, corner[2]);
+        CVec4 q3 = TransformPoint(vehicle->m_matrix, corner[3]);
         line.a = q0; line.b = q1; line.Draw(&red);
         line.a = q1; line.b = q2; line.Draw(&red);
         line.a = q2; line.b = q3; line.Draw(&red);

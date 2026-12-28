@@ -159,10 +159,10 @@ extern CFeTextRecord g_feBoardRecordTemplate;               // 0x0056D850 (templ
 extern UTF16 g_feBoardTexts[9][5][35];             // 0x00467A28
 extern CFeTextRecord g_feBoardRecords[9][5];         // 0x0056C850
 // The cell of the total of both players.
-#define g_boardCaptionRecord (g_feBoardRecords[ROW_COMBINED_SCORE][COL_TOTAL])         // 0x0056D250 (its record)
-#define g_boardCaptionText (g_feBoardTexts[ROW_COMBINED_SCORE][COL_TOTAL])         // 0x004682E8 (its text buffer)
+#define g_boardTotalRecord (g_feBoardRecords[ROW_COMBINED_SCORE][COL_TOTAL])         // 0x0056D250 (its record)
+#define g_boardTotalText (g_feBoardTexts[ROW_COMBINED_SCORE][COL_TOTAL])         // 0x004682E8 (its text buffer)
 extern struct SFeStep g_feBoardCells[][5];  // 0x00467760
-#define g_boardCaptionDraw (g_feBoardCells[ROW_COMBINED_SCORE][COL_TOTAL])  // 0x004678E0
+#define g_boardTotalCell (g_feBoardCells[ROW_COMBINED_SCORE][COL_TOTAL])  // 0x004678E0
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);                    // 0x1C3DB0 (callback; only its address is stored)
 void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850 (callback; only its address is stored)
@@ -489,14 +489,14 @@ void CB3OnlineCrashResultsPage::Refresh()
             if (r->m_used)
                 total += r->m_score;
         }
-        UTF16 *dst = g_boardCaptionText;
+        UTF16 *dst = g_boardTotalText;
         if (total < 0) {
-            g_boardCaptionText[0] = g_minusSign;
+            g_boardTotalText[0] = g_minusSign;
             total = -total;
-            dst = g_boardCaptionText + 1;
+            dst = g_boardTotalText + 1;
         }
         BoardDigits(dst, total, g_thousandSep);
-        CFeTextRecord &rec = g_boardCaptionRecord;
+        CFeTextRecord &rec = g_boardTotalRecord;
         const CFeTextRecord &tmpl = g_feBoardRecordTemplate;
         // The order and the types of the copies must stay.
         rec.m_outlineColour = tmpl.m_outlineColour;
@@ -507,12 +507,12 @@ void CB3OnlineCrashResultsPage::Refresh()
         rec.m_scale = tmpl.m_scale;
         rec.m_font = tmpl.m_font;
         rec.m_style = tmpl.m_style;
-        rec.m_text = g_boardCaptionText;
+        rec.m_text = g_boardTotalText;
         rec.m_pivot = centre;
         rec.m_colour = g_feFade.m_caption;
-        g_boardCaptionDraw.draw = (PTableCellCb)DrawFeCellTextXformA;
-        g_boardCaptionDraw.record = &rec;
-        g_boardCaptionDraw.measure = (PTableCellCb)FeGetCellTextSizeA;
+        g_boardTotalCell.draw = (PTableCellCb)DrawFeCellTextXformA;
+        g_boardTotalCell.record = &rec;
+        g_boardTotalCell.measure = (PTableCellCb)FeGetCellTextSizeA;
     } else if (g_onlineBoard[0].m_used && g_onlineBoard[1].m_used) {
         unsigned short *text = g_feFade.m_strings.m_next;
         const CPlayerKey *key = g_onlineBoard[0].m_player;

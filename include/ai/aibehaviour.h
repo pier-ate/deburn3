@@ -1,4 +1,4 @@
-// What an AI driver is doing to another car (following, overtaking, attacking, flashing its lights): a state machine
+// What an AI driver is doing to another car (following, overtaking, attacking, sounding the horn): a state machine
 // embedded at +0x170 in the driver's planner.
 #ifndef AI_AIBEHAVIOUR_H
 #define AI_AIBEHAVIOUR_H
@@ -38,7 +38,7 @@ enum EAttackState
     ATTACKSTATE_BLOCK      = 7          // drives in front of it
 };
 
-// The behaviour: its state, its target and the pattern of the headlights.
+// The behaviour: its state, its target and the pattern of the horn (the m_flash.. members).
 struct __declspec(align(16)) CAIBehaviour
 {
     int    m_state;                     // +0x00 EAttackState
@@ -61,7 +61,7 @@ struct __declspec(align(16)) CAIBehaviour
             float m_startTime;          // +0x30 (-1 = none)
         };
     };
-    float  m_side;                        // +0x34
+    float  m_side;                        // +0x34 the sign says on which side of the target the owner is: > 0 on the left
     float  m_sideGap;                        // +0x38
     float  m_aheadGap;                        // +0x3C
     bool   m_linedUp;                        // +0x40
@@ -70,9 +70,9 @@ struct __declspec(align(16)) CAIBehaviour
     char   m_pad43[0x44 - 0x43];
     CRacer *m_owner;                    // +0x44 the racer that behaves so
     CRacer *m_target;                   // +0x48
-    float  m_flashTime;                 // +0x4C time left flashing; then the wait before the next
+    float  m_flashTime;                 // +0x4C time left of the horn signal; then the wait before the next
     float  m_flashStep;                 // +0x50 time to the next pattern bit
-    unsigned m_flashPattern;            // +0x54 bit 0 = lights on, rotated every 0.05 s
+    unsigned m_flashPattern;            // +0x54 bit 0 = CRaceProgress::hornOn, rotated every 0.05 s
     bool   m_flashing;                  // +0x58
 
     inline void Reset();

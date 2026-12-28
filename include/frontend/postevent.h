@@ -30,7 +30,7 @@ struct CFeRowItem
     CFeSpriteDef *m_centre;                 // (a sprite array runs m_centre..m_20 from here)
     CFeSpriteDef *m_sprites[5];
 
-    void HighlightItem(float value, int flag);     // 0xE8A70 (this=EBX, ret 8)
+    void HighlightItem(float value, int slot);     // 0xE8A70 (this=EBX, ret 8)
 };
 
 // The results table: up to eight rows that slide in one after the other. What each row shows (standings, points, takedowns,
@@ -81,20 +81,20 @@ public:
 
     void FadeTable();                    // 0xE7E40 (this on the stack, ret 4)
     void CentreItemY(int index, float y);       // 0xE83C0 (this=ECX, index=EAX, y=XMM0)
-    void SetItemsOfType(int type, float value, int flag);   // 0xE8B70 (this=EDI, ret 0xC)
+    void SetItemsOfType(int type, float value, int slot);   // 0xE8B70 (this=EDI, ret 0xC)
     void AddImage(const CFeUVRect *uv, int index, int slot);  // 0xE47B0 (this=EDX, index=ECX, uv=EAX, slot on the stack, ret 4)
     void AddMainIcon(int index);                 // 0xE4840 (this=EDX, index=ECX)
     void SetNewRecordPrompts(float alpha, float angle);  // 0xE7DB0 (this=ESI, alpha=XMM0, angle on the stack, ret 4)
     void AddCountingRow(int from, int to, int index, int type, int textIndex);  // 0xE6CB0 (this=EDI, a=EAX, b=ECX, index=EDX, type/textIndex on the stack, ret 8)
     void UpdateCountingNumber(float t, int index);        // 0xE7A70 (this=EAX, t=XMM0, index on the stack, ret 4)
-    void AddTargetAchievedText(int index, int a, int b);   // 0xE44D0 (this=ECX, index=EAX, ret 8)
-    void AddPromptText(int index, float v, int a, int b);  // 0xE46D0 (this=ECX, index=EAX, v=XMM2, ret 8)
+    void AddTargetAchievedText(int index, int slot, int refSlot);  // 0xE44D0 (this=ECX, index=EAX, ret 8)
+    void AddPromptText(int index, float scale, int slot, int textId);  // 0xE46D0 (this=ECX, index=EAX, scale=XMM2, ret 8)
     void Init();                                // 0xE3E90 (this=EAX)
     bool PrepareSeriesStandings();                          // 0xE54F0 (this=EDI)
     void PrepareStandingsEntry(int row, int racer, int slot);  // 0xE53E0 (this=EAX, slot=ESI, ret 8)
     bool PrepareRaceStats();                          // 0xE5390 (this=EAX)
-    void SetupFigureRow(int a, int index, int textIndex, const unsigned short *value,
-                        const unsigned short *value2);   // 0xE5B10 (this=ECX, a=EAX, index=ESI, ret 0xC)
+    void SetupFigureRow(int barKind, int index, int textIndex, const unsigned short *value,
+                        const unsigned short *value2);   // 0xE5B10 (this=ECX, barKind=EAX, index=ESI, ret 0xC)
     void SetupValueRow(int type, int index, const unsigned short *value, int textIndex); // 0xE6C40 (this=ECX, ret 4)
     void __stdcall SetupResultRow(int row, int slot, int racer);    // 0xE5570 (four stack args, ret 0x10)
 
@@ -106,24 +106,24 @@ public:
     void UpdateStandings(float dt);                  // 0xE84E0 (this=EDI, ret 4)
     void UpdateSummary(int arg);                   // 0xE8BC0 (this=EAX, ret 4)
     void AddTextureIcon(int index, int icon, int slot, float x);   // 0xE48E0 (this=EDX, index=ECX, icon=EAX, ret 8)
-    void SetupRecordRow(int a, int index, int textIndex, const unsigned short *value,
-                        const unsigned short *value2, bool flag1, bool flag2);  // 0xE4990 (a=EAX, this=ECX, index=ESI, ret 0x14)
+    void SetupRecordRow(int barKind, int index, int textIndex, const unsigned short *value,
+                        const unsigned short *value2, bool flag1, bool flag2);  // 0xE4990 (barKind=EAX, this=ECX, index=ESI, ret 0x14)
     void AddSummaryScoreRows(int mode);                  // 0xE6F60 (this=ECX, mode=EAX)
     void AddNextCarRows(int mode);                  // 0xE7640 (this=ESI, mode=ECX)
-    void AddTotalWinsRow(int n, float b, float a);   // 0xE68F0 (this=ESI, n=EDI, floats on the stack, ret 8)
+    void AddTotalWinsRow(int n, float rightOffset, float leftOffset);  // 0xE68F0 (this=ESI, n=EDI, floats on the stack, ret 8)
     void AnimateNewRecordPrompt(float *pos, float *angle, float *alpha);  // 0xE7C40 (this=EAX, pos=ESI, angle/alpha on the stack, ret 8)
     void Clear();                          // 0xE4A30 (this=ESI)
     void AddRaceResultRows();                          // 0xE6200 (this=EAX)
     void AddRecordRows();                          // 0xE5270 (this=EAX)
-    void LayoutSpreadRows(int begin, int end, float x, float spacing, float z);  // 0xE4CF0 (end=EAX, begin=EDI, this and z on the stack, ret 8; LayoutRows, then shifts the end sprites out by half a text scale)
-    void LayoutRows(int begin, int end, float x, float spacing, float z);  // 0xE4BD0 (end=EAX, begin=EDX, this and z on the stack, ret 8)
+    void LayoutSpreadRows(int begin, int end, float centerY, float spacing, float column);  // 0xE4CF0 (end=EAX, begin=EDI, this and column on the stack, ret 8; LayoutRows, then the first row goes to the left and the last to the right)
+    void LayoutRows(int begin, int end, float centerY, float spacing, float column);  // 0xE4BD0 (end=EAX, begin=EDX, this and column on the stack, ret 8)
     void SwapRows(int a, int b);               // 0xE8420 (this=EAX, a=EDX, b=EBX; caller-pop)
     void AddUnlockRows();                          // 0xE66B0 (this=ESI): adds the tally rows with a non-zero count
     void AddUnlockRow(int index, int textA, int textB, int count);  // 0xE6320 (this=EAX, index=EDX, three on the stack, ret 0xC)
 
     CFeRowItem    m_items[8];           // +0x0C
     CFeSpriteDef *m_root;                // +0x12C
-    unsigned short *m_recordText;       // +0x130 "NEW RECORD"
+    unsigned short *m_recordText;       // +0x130 "RECORD"
     int           m_page;               // +0x134 EPage
     int           m_numItems;           // +0x138 number of items in use
     float         m_clock;              // +0x13C
@@ -151,7 +151,7 @@ public:
 
 typedef char CheckSize_CB3PostEventComponent[sizeof(CB3PostEventComponent) == 0x208 ? 1 : -1];
 
-void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, const unsigned short *text, float scale, float y);   // 0xE41A0 (index=ECX, w=EDX, scale=XMM2, ret 0xC)
+void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, const unsigned short *text, float scale, float offset);   // 0xE41A0 (index=ECX, w=EDX, scale=XMM2, ret 0xC)
 
 // 0xE80D0 (index=EAX, text=EDX, scale=XMM0, w and slot on the stack, ret 8): frees the item's text sprite when text is null, else re-lays it out.
 void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scale, CB3PostEventComponent *w, int slot);
@@ -160,7 +160,7 @@ void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, i
 // text must stay the third parameter.
 void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, const unsigned short *text, int slot, float scale, float offset);   // 0xE4340 (w=EDX, index=ECX, text=EBX, scale=XMM2, ret 8)
 
-void FeRowSetNames(CB3PostEventComponent *w, int a, int index);   // 0xE79A0 (a=EAX, w=ECX, index=EBX; caller-pop)
+void FeRowSetNames(CB3PostEventComponent *w, int barKind, int index);   // 0xE79A0 (barKind=EAX, w=ECX, index=EBX; caller-pop)
 
 bool ShowTotalWins(CB3PostEventComponent *w);   // 0xE6B70 (w=EAX; also declared in posteventpage.h)
 

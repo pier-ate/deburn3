@@ -38,14 +38,14 @@ inline float UnplacedConstants118(float r) { return r * krHudPanelGap; }
 // FUNCTION: 0x0005a3f0
 // Makes the sprites: label, bar and time. The bar's u and v must stay written through the pointer, v first.
 
-bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
+bool CB3HUDTimer::Init(int player, int anchor, int flags, bool hideAtEnd)
 {
     CB3HUDComponent::Init(1, player, 3, 1, anchor, flags);
 
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     m_progress = &g_raceState.racerPool[player].progress;
-    m_blink = blink;
+    m_blink = hideAtEnd;
     for (int i = 0; i < NUM_SPRITES; i++) {
         CHudSprite *root = m_root;
         m_sprites[i] = view->AllocSprite(pool, root);
@@ -86,7 +86,8 @@ void CB3HUDTimer::Update(float dt)
 }
 
 // FUNCTION: 0x0005a640
-// Writes the time; in the last 11 seconds its colour flashes once a second.
+// Writes the time; in the last 11 seconds its colour flashes once a second. It is hidden without a time limit (below 0), and with
+// m_blink (which does not make it blink) in the last two seconds.
 void CB3HUDTimer::Refresh()
 {
     CONV_STACK_THIS();

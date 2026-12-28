@@ -43,16 +43,16 @@ struct CPartFx
     void  SwingType2(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
     // 0x12A8B0 (this=ESI, ret 0x14): bends the part of type id, which lies across an end of the car, for a hit at corner part.
     void  DeformBumperLikeThing(int id, int part, int cornerPlus, int cornerMinus, float strength);
-    // 0x129D00 (this=EAX, ret 8, intensity in XMM1): `duration` is the loudness of the sound, here and below.
-    void  DeformDoor(int type, float duration, float intensity);
+    // 0x129D00 (this=EAX, ret 8, intensity in XMM1): `loudness` is that of the sound, here and below.
+    void  DeformDoor(int type, float loudness, float intensity);
     // 0x12A210 (this=EAX, ret 0xC): folds the bonnet.
-    void  SolvePairBend(float intensity, float duration, int flag);
+    void  SolvePairBend(float intensity, float loudness, int squash);
     // 0x12E3A0 (this=EBX, part=ESI, caller-pop): turns bone `part` towards the one on the other side.
     void  AimAtPartner(int part);
     // 0x128A20 (this=EDI, ret 0x10): the two points nearest pos and the share of the nearest.
     void  NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t);
     // 0x129FF0 (this on the stack, ret 0x14): how the bonnet must fold: its new length, angle (angleOut) and shift (zOut).
-    float GetPairAngle(float f, unsigned char flag, float *zOut, float *angleOut);
+    float GetPairAngle(float scale, unsigned char squash, float *zOut, float *angleOut);
     // 0x1298B0 (this on the stack, t=XMM3, ret 4): presses the roof down by t.
     void DeformRoof(float t);
 };
@@ -101,7 +101,7 @@ struct CPartDyn                         // SCarPartFx (physics/cardamage.h)
     float          m_damageScale;       // +0x24
     char           pad28[0x38 - 0x28];
     int            m_weightClass;       // +0x38 EHitWeight
-    int            m_hitterType, m_hitKind;          // +0x3C
+    int            m_hitterType, m_hitKind;          // +0x3C see SCarPartFx: not the hitter's type but that of this car
     char           pad44[2];
     char           m_fragile;                // +0x46 set: hits count one and a half times
     char           pad47[0x80 - 0x47];
@@ -146,18 +146,18 @@ CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds);
 // The parameter order is the original's and must stay (0x12E07D).
 CMatrix __stdcall RotateAbout(const CMatrix *m, const CMatrix *b, const CVec4 *origin);
 
-// ---- the two ends of the car, front (`wide`) and rear (0x128C30, 0x12D460) ----
+// ---- the two ends of the car, front (`atFront`) and rear (0x128C30, 0x12D460) ----
 struct CPartFxEnd
 {
     char           pad00[0x14];
     SCarDamage    *m_pose;              // +0x14
     SCarPartModel *m_model;             // +0x18
-    // 0x128C30 (this=EDX, fromModel=EAX, wide on the stack, return slot on the stack, ret 8).
-    CVec4 PartAnchor(bool wide, unsigned char fromModel);
+    // 0x128C30 (this=EDX, fromModel=EAX, atFront on the stack, return slot on the stack, ret 8).
+    CVec4 PartAnchor(bool atFront, unsigned char fromModel);
     // 0x12D460 (partdamage.cpp; edge=EAX, this=ESI, return slot on the stack, ret 4).
     CVec4 EdgeAnchor(int edge);
-    // 0x12CEF0 (this=EAX, wide on the stack, ret 4): turns the end's two corner bones to its new shape.
-    void AimLinkParts(bool wide);
+    // 0x12CEF0 (this=EAX, atFront on the stack, ret 4): turns the end's two corner bones to its new shape.
+    void AimLinkParts(bool atFront);
 };
 
 // 0x12D310 (a=EAX, b on the stack, angle=EDI, return slot=ESI, ret 4): axis and signed angle from a to b.
@@ -236,7 +236,7 @@ struct SPartVertRefEx : SPartVertRef { const void *mesh; };
 extern SPartVertRefEx g_partVerts;      // 0x00478A48
 // 0x127340 (box=EAX, ref=ECX, probe floats on the stack, ret 4): the hull's lower eight
 // points, from the sixteen that `ref` points at.
-void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *scale);
+void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *heights);
 struct SPartRefitHull                   // the mesh block 0x1314D0 rebuilds (collision hull layout)
 {
     const unsigned char *tris;          // +0x00 three vertex indices per triangle

@@ -33,7 +33,7 @@ enum ERigAim
     RIGAIM_CAR_ONCE = 0,        // the car, when the rig is placed; the rig does not turn afterwards
     RIGAIM_CHASE = 1,           // turns only as far as keeps the car near the middle of the picture, and the field of view follows the distance
     RIGAIM_CHASE_FAST = 2,      // the same with other limits
-    RIGAIM_CHASE_PITCH = 3,     // the same without the yaw and with a fixed field of view
+    RIGAIM_CHASE_PITCH = 3,     // the same with a fixed field of view and the car always in the middle from side to side
     RIGAIM_CAR = 4,             // the car
     RIGAIM_MIRROR = 5,          // the place opposite the rig, seen from the car
     RIGAIM_POINT = 6            // the point at m_aimAngle and m_aimDistance from the car
@@ -52,7 +52,7 @@ enum ERigMove
 struct __declspec(align(16)) CCamRig
 {
     CMatrix    m_look;          // +0x00 the frame of the car (CCamCtl::Select), row 3 its place
-    CMatrix    m_mat;           // +0x40 the camera (rows: right, up, at, pos)
+    CMatrix    m_mat;           // +0x40 the camera (rows: left, up, at, pos)
     int        m_80;            // +0x80
     CRigOwner *m_owner;         // +0x84 the entry of the car
     char       pad88[0x90 - 0x88];
@@ -119,10 +119,10 @@ extern float g_camDeadZoneSideB;                                             // 
 extern float g_camDeadZoneUpB;                                              // 0x3F7120 (0.1) m_aim 2
 extern float g_camScanSpeedB;                                         // 0x3F7124 (40.0) m_aim 2
 extern float g_camFovBlend;                                         // 0x3F7130 (0.2)
-// 0x159C90: basis=EAX, dir=ECX, f=XMM1, out/g on the stack, caller-pop. Transforms
-// (sin(f), g, cos(f)) * dir->w by the basis rows 0-2 with dir as the origin row, into *out.
+// 0x159C90: basis=EAX, dir=ECX, angle=XMM1, out/height on the stack, caller-pop. Transforms
+// (dir->w * sin(angle), height, dir->w * cos(angle)) by the basis rows 0-2 with dir as the origin row, into *out.
 // Must keep the order of the parameters, for the caller 0x15A970.
-void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float f, float g);
+void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float angle, float height);
 float __stdcall SlopeAngle(float rise, float run);                            // 0x159C10
 
 #endif

@@ -171,7 +171,7 @@ void CB3AICar::Release()
 {
     m_checkpoint = 0xFF;
     ReleaseBase();
-    m_loadState = 0x18;
+    m_loadState = LOADSTEP_RELEASED;
 }
 
 // FUNCTION: 0x001709b0
@@ -186,16 +186,16 @@ void CB3AICar::StopCrashing()
 }
 
 // FUNCTION: 0x001709f0 ?PutBackOnRoad@CB3AICar@@SGXPAV1@_N@Z
-// Puts the car back on the road after a restart, a crash or a drive off it: goes sideways from lane to lane (link 1 when
-// `toPoint`, else link 0) to the outermost one, then searches backwards from three nodes before for the first free node
+// Puts the car back on the road after a restart, a crash or a drive off it: goes sideways from lane to lane (to the right when
+// `fromRight`, else to the left; all callers pass g_raceState.roadDirection) to the outermost one, then searches backwards from three nodes before for the first free node
 // (FindFreeRoadNode stores it in the racer) and re-bases the model there (0x18E3E0).
-void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint)
+void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool fromRight)
 {
     CRacer *r = RacerOf(d);
     CRoadSeg *seg = r->progress.roadSegment;
     if (!seg)
         return;
-    int side = toPoint != 0;
+    int side = fromRight != 0;
     CRoadNode *nodes = seg->m_track->m_nodes;
     unsigned short *pnode = &r->progress.roadNode;
     int node = *pnode;
@@ -217,7 +217,7 @@ void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint)
             node = 0;
     }
     CRoadSeg **pseg = &r->progress.roadSegment;
-    bool ok = seg->FindFreeRoadNode(node, r, toPoint, pseg, pnode) ? true : found;
+    bool ok = seg->FindFreeRoadNode(node, r, fromRight, pseg, pnode) ? true : found;
     int start = node;
     while (!ok) {
         node--;
@@ -227,7 +227,7 @@ void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint)
             else
                 node = start;
         }
-        if (seg->FindFreeRoadNode(node, r, toPoint, pseg, pnode) || node == start)
+        if (seg->FindFreeRoadNode(node, r, fromRight, pseg, pnode) || node == start)
             break;
     }
     if ((*pseg)->m_track->m_nodes[*pnode].m_flags & 0xC0)
@@ -281,7 +281,7 @@ void CPlannedCar::UpdateOutOfRange()
     } else {
         r->progress.DriveDir().v = r->progress.Driver().m_wantedDir.v;
     }
-    CVec4 dir = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[ptB], ((const CVec4 *)g_trackDataTables[4])[ptA]);   // must be used again below as the lane's right vector
+    CVec4 dir = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[ptB], ((const CVec4 *)g_trackDataTables[4])[ptA]);   // must be used again below as the outward vector of a lane edge
     AiNormalise(dir);
     m.row[2].v = r->progress.DriveDir().v;
     m.row[2].y = m.row[2].y + dir.y;
@@ -393,9 +393,9 @@ bool CB3AICar::PrepareSound()
 }
 
 // FUNCTION: 0x001711b0
-// Tracks which checkpoint the car comes to: if the car's slice has not moved on from the last one by more than one, keep
-// nextCheckpoint, else search for the last one before the position; when the car is at the checkpoint store the time since the
-// one before in checkpointTimes and go on to the next one of the lap.
+// Tracks which checkpoint the car comes to. While the car's slice moves by one at most: when it is at nextCheckpoint, stores the time
+// since the one before in checkpointTimes and goes on to the next one of the lap. After a jump, or at the start: takes the last
+// checkpoint before the position and does the same at once.
 void CB3AICar::UpdateAICheckpoint()
 {
     CRacer *r = RacerOf(this);
@@ -429,9 +429,10 @@ done:
 }
 
 // FUNCTION: 0x001712e0
-// Checks how far the car has sunk below the road point it is following (the height of the point at the planner's
-// distance and the lane fraction minus the car's height, relative to the radius of its wheels): down to 1 m below
-// the slice is remembered (lastGoodSlice); more than 5 m below for 60 frames and the driver is put back (0x1714F0).
+// Checks how far the car has sunk below the road (its height minus the road's at the planner's place along and across the lane, less
+// the radius of its wheels): down to 1 m below the slice is remembered (lastGoodSlice); more than 5 m below for 60 frames and
+// the driver is put back (0x1714F0). acrossShare is 0 at the lane's left edge, but here it leads from the right edge (b, d) to the left
+// one (a, c): probably a mistake in the original, which only shows on a banked road.
 // Must stay: the order in which n, pts, p, a, c, b, d, heightA and heightB are declared, and `p` as a pointer.
 void CB3AICar::CheckSunkBelowRoad()
 {

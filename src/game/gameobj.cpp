@@ -1165,7 +1165,7 @@ void CB3Game::UpdatePreSimulation()
         if (halfRateOn != saver) {
             halfRateOn = saver;
             if (saver)
-                RwXbSetRenderStateOOL(0x7F, 0x80000002);
+                RwXbSetRenderStateOOL(0x7F, 0x80000002);    // D3DRS_PRESENTATIONINTERVAL: a picture every second refresh, else every one
             else
                 RwXbSetRenderStateOOL(0x7F, 0x80000001);
         }

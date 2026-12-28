@@ -190,12 +190,12 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, CLooseBod
         InitBoxHull(bound);
         bound->m_boundRadius = bound->m_boxMax.Length();
         bound->m_centreOffset = BoxSum(bound->m_boxMin, bound->m_boxMax) * 0.5f;
-        int axisFlag = owner->m_def->model->partKind[bound->m_partIndex];
-        if (axisFlag == 0) {
+        int hinge = owner->m_def->model->partKind[bound->m_partIndex];
+        if (hinge == HINGE_X) {
             bound->m_centreOffset.y = 0.0f;
-        } else if (axisFlag == 1) {
+        } else if (hinge == HINGE_Y) {
             bound->m_centreOffset.x = 0.0f;
-        } else if (axisFlag == 2) {
+        } else if (hinge == HINGE_Z) {
             bound->m_centreOffset.z = 0.0f;
             bound->m_centreOffset.y = 0.0f;
         }
@@ -236,10 +236,10 @@ void CB3CollidingBody::UpdateBodyPart(float dt)
     if (part->m_partKind != LOOSEPART_WHEEL) {
         m_angMomentum *= 0.98f;
     } else if (m_touching) {
-        float sideSpeed = Abs(m_matrix->row[0].Dot(m_contactNormal));
-        if (speed < kTenth && sideSpeed < kTenth)
+        float axleTilt = Abs(m_matrix->row[0].Dot(m_contactNormal));    // 0 = the wheel stands upright
+        if (speed < kTenth && axleTilt < kTenth)
             m_angMomentum = g_carVecZero;
-        if (m_touching && sideSpeed < kTenth) {
+        if (m_touching && axleTilt < kTenth) {
             RemoveRollMomentum((CPlayerCar *)this);
             CVec4 upComponent;
             upComponent = m_matrix->row[1] * m_matrix->row[1].Dot(m_angMomentum);
@@ -655,7 +655,7 @@ bool BoxVsBox(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt,
     if (!pt)
         return true;
     float best = 3.4028235e+38f;
-    int bi = -1;
+    int bestAxis = -1;
     for (int i = 0; i < 15; i++) {
         if (IsNearZero(axes[i]))
             continue;
@@ -663,18 +663,18 @@ bool BoxVsBox(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt,
         overlap[i] /= len;
         if (best > overlap[i]) {
             best = overlap[i];
-            bi = i;
+            bestAxis = i;
         }
     }
-    if (bi == -1)
+    if (bestAxis == -1)
         return false;
     CVec4 d;
     d.v = _mm_sub_ps(boxC.m_centre.v, boxB.m_centre.v);
     // Each case below must have its own result stores and return.
-    n = axes[bi];
+    n = axes[bestAxis];
     if (d.Dot(n) > 0.0f)
         n *= -1.0f;
-    if (bi < 3) {
+    if (bestAxis < 3) {                 // a face of B
         p = DeepestCorner(&boxC, &(const CVec4 &)-n);
         {
             float deep = best;          // must be read once for both uses
@@ -685,7 +685,7 @@ bool BoxVsBox(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt,
         *dir = n;
         return true;
     }
-    if (bi < 6) {
+    if (bestAxis < 6) {                 // a face of C
         p = DeepestCorner(&boxB, &n);
         {
             float deep = best;
@@ -696,7 +696,8 @@ bool BoxVsBox(const void *b, int c, const CMatrix *a, const void *s1, CVec4 *pt,
         *dir = n;
         return true;
     }
-    int k = bi - 6;
+    // Edge i of B against edge j of C.
+    int k = bestAxis - 6;
     int i = s_satAxisOrder[k / 3];
     k -= k / 3 * 3;             // must not be `%`
     int j = s_satAxisOrder[k];
@@ -812,7 +813,8 @@ static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
 }
 
 // FUNCTION: 0x00109190
-// Sets the body's inverse inertia (a, b, c on the diagonal) and works out its world-space form: R * I * R^T.
+// Sets the body's inverse inertia (a, b, c on the diagonal, for turns about its left, up and forward axes) and works out its
+// world-space form: R^T * I * R, the axes being the rows of R.
 void CVehicle::SetInertia(float a, float b, float c)
 {
     SetRow3(m_invInertiaBody.row[0], a, 0.0f, 0.0f);
@@ -933,6 +935,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     dtv.z = dt;
     if (b->m_touchingCar)
         b->m_atRest = 0;
+    // Gravity: a wreck and a prop hang from the point at m_comHeight, so that it turns them too.
     CVec4 s;
     s.x = kUnity;
     s.y = b->m_mass;
@@ -949,6 +952,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
         point.v = _mm_add_ps(_mm_mul_ps(up, _mm_load1_ps(&arm)), pos);
         ((CCarEntity *)b)->ApplyForce(g, point);
     }
+    // A body at rest stays where it is.
     if (b->m_atRest) {
         b->m_angVelocity.v = _mm_setzero_ps();
         b->m_angMomentum.v = _mm_setzero_ps();
@@ -968,6 +972,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
         b->m_touching = 0;
         b->m_pushedBack = 0;
     }
+    // Forces to impulses, impulses to velocity and angular momentum.
     b->m_impulse += CVec4(_mm_mul_ps(b->m_force.v, dtv.v));
     CVec4 da;
     da.v = _mm_mul_ps(b->m_torque.v, dtv.v);
@@ -1003,6 +1008,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
         b->m_angVelocity *= k;
         b->m_angMomentum *= 0.95f;
     }
+    // Move and turn it, then push it out of what it touches.
     b->m_matrix->row[3] += CVec4(_mm_mul_ps(b->Velocity().v, dtv.v));
     CMatrix *m = b->m_matrix;
     CVec4 w;
@@ -1013,6 +1019,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     m->Orthonormalise();
     m->row[3].v = _mm_add_ps(m->row[3].v, b->m_pushOut.v);
     b->m_pushOut = zero;
+    // The inverse inertia in the world for the new place.
     CMat3 r;
     r = *(const CMat3 *)m;
     CMat3 t;
@@ -1036,8 +1043,9 @@ __forceinline void CVehicle::IntegrateStep(float dt)
 
 // FUNCTION: 0x00109560 ?Integrate@CVehicleBaseView@@UAEXM@Z
 // One integration step of the rigid body: gravity and the accumulated forces become impulses, the impulses change
-// the velocity and the spin; the velocity (its upward part limited to 120 m/s) and the angular velocity move the position
-// and rotate the matrix rows, the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are set again.
+// the velocity and the spin; the velocity (its upward part limited to 120 m/s) and the angular velocity (at most 100 rad/s) move
+// the position and rotate the matrix rows, the world inverse inertia is rebuilt, and the inverse matrix, the speed and the
+// direction are set again.
 // Virtual slot 0 of the rigid-body base (vehiclesim.h CVehicleBaseView); the work is in IntegrateStep above.
 void CVehicleBaseView::Integrate(float dt)
 {

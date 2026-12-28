@@ -2074,7 +2074,7 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
         }
         if (tail->scoreStealer) {
             CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
-            // CScoreCombo::Post of message 0xD0 with the value 0, written out.
+            // CScoreCombo::Post of AWARD_STEALER (0xD0) with the value 0, written out.
             CScoreCombo *combo = &((CVehicle *)a)->m_racer->progress.combo;
             if (!g_game.IsCrashMode() && combo->m_award > 0xd0) {
                 CStageBase *session = g_session;
@@ -2273,24 +2273,24 @@ void ExtractRotationBytes(const CMatrix *m, unsigned char *aboutZ, unsigned char
     ClampUnit(t.row[0].z);
     float nz = 0.0f - t.row[0].z;
     float cy = Sqrt(1.0f - nz * nz);
-    float pitch = ATan2(nz, cy);
-    float rollA, rollB;
-    if (Abs(pitch) != 1.57079637f) {   // a quarter turn (0x39A25C)
+    float angleY = ATan2(nz, cy);
+    float angleZ, angleX;
+    if (Abs(angleY) != 1.57079637f) {   // a quarter turn (0x39A25C)
         ClampUnit(t.row[1].z);
         ClampUnit(t.row[2].z);
         float &y = ClampUnit(t.row[0].y);
         ClampUnit(t.row[0].x);
-        rollB = ATan2Ref(t.row[1].z, t.row[2].z);
-        rollA = ATan2Ref(y, t.row[0].x);
+        angleX = ATan2Ref(t.row[1].z, t.row[2].z);
+        angleZ = ATan2Ref(y, t.row[0].x);
     } else {
         ClampUnit(t.row[1].x);
         float &y = ClampUnit(t.row[1].y);
-        rollB = ATan2(t.row[1].x, y);
-        rollA = 0.0f;
+        angleX = ATan2(t.row[1].x, y);
+        angleZ = 0.0f;
     }
-    *aboutZ = AngleByte(rollA);
-    *aboutX = AngleByte(rollB);
-    *aboutY = AngleByte(pitch);
+    *aboutZ = AngleByte(angleZ);
+    *aboutX = AngleByte(angleX);
+    *aboutY = AngleByte(angleY);
 }
 
 // 0x005A3964: radians per angle byte (2*pi/255 style scale; set at run time).

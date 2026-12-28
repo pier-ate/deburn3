@@ -131,12 +131,13 @@ struct SMovieGainData
 SMovieGainData s_movieGainData = { "ovid\\movie.xwb", 0.5f, 0.5f, "../export/ValueDB/Sound/Movie.cfg", "Sound/Front End" };  // 0x3EAF44
 bool g_feGainsRegistered = false;       // 0x004A1D45 (g_showAllAwards+1: the two gains are registered once)
 
-extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the text bank id of its description)
+extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the title of its award: "SERIES UNLOCK" ..)
 
 // FUNCTION: 0x00071000 ?Show@CCarUnlockScreen@@QAE_N_KHH@Z
 // Shows the car-unlock screen: registers the movie gains once, silences the music,
 // starts both streams (songs 1 and 0x21 of the movie bank), then sets up the showroom car view
-// (m_carView), the name help line, the description text and the fader. `headingStyle`: HEADING_.
+// (m_carView), the award's title, what it is for as the help text ("AWARDED AT START OF COMPACT SERIES") and the
+// background. `headingStyle`: HEADING_.
 bool CCarUnlockScreen::Show(CgsID car, int colour, int headingStyle)
 {
     CB3CarAwardPage *v = (CB3CarAwardPage *)this;
@@ -176,20 +177,19 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int headingStyle)
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
 
     int carIndex = FindCarIndex(car);
-    int nameId = carIndex > -1 ? g_carNameIds[carIndex] : TEXT_UNKNOWN_TRACK_CAPITALS;
-    int descId = TEXT_UNKNOWN_TRACK_CAPITALS;
+    int reasonId = carIndex > -1 ? g_carNameIds[carIndex] : TEXT_UNKNOWN_TRACK_CAPITALS;
+    int titleId = TEXT_UNKNOWN_TRACK_CAPITALS;
     if (carIndex > -1)
-        descId = g_carDescIds[carIndex];
+        titleId = g_carDescIds[carIndex];
 
     // The car in the showroom, the text about it and the backdrop.
-
     g_widgetMgr.m_carView.Prepare(true, 0);        // Open
     g_widgetMgr.m_carView.m_vehicle = car;
     g_widgetMgr.m_carView.m_colour = (char)colour;
     g_widgetMgr.m_carView.m_shotTime = 0.0f;
     g_widgetMgr.m_carView.m_shot = 0;
-    g_widgetMgr.m_awardText.Setup(7, carIndex);
-    g_widgetMgr.m_heading.SetText(headingStyle, g_textBank->strings[descId]);
+    g_widgetMgr.m_awardText.Setup(CB3MoviePage::KIND_CAR, carIndex);
+    g_widgetMgr.m_heading.SetText(headingStyle, g_textBank->strings[titleId]);
 
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
@@ -207,7 +207,7 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int headingStyle)
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
 
-    const unsigned short *help = g_textBank->strings[nameId];   // must stay a local
+    const unsigned short *help = g_textBank->strings[reasonId];   // must stay a local
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = help;
     g_singleHelp.list.count = 1;

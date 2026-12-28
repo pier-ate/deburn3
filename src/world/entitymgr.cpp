@@ -252,8 +252,8 @@ struct SWallColour : CVec4
     __forceinline SWallColour(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
 };
 
-// The fixed walls of two tracks, by track id (0x3F7660): while the player is in the track sections lo to hi, a wall stands across
-// the road at slice a; b says which way it faces.
+// The fixed walls of two tracks, by track id (0x3F7660): while the player is in the track sections between lo and hi (without these
+// two), a wall stands across the road at slice a; b says which way it faces.
 struct SWallSection
 {
     CgsID key;                          // +0x00 compared with the id at g_raceState.trackIdLo / Hi
@@ -372,8 +372,9 @@ static __forceinline void AddNearTri(C, CB3WrongWayWall *w, const CVec4 &a, cons
 }
 
 // One lane's part of the wall behind the player (node `nd` of segment `rs`): the node's two road points dropped 5 and
-// raised 20; if the player is near, two triangles to collide with; then one red quad to draw, faded outwards (along the
-// edge, at most 15 long) on the sides where the road ends. a, b: the node's two road points (the caller has
+// raised 20; if the player is near, two triangles to collide with; then what is drawn. On a lane that can be driven that is one red
+// quad across it; on a blocked lane (where the road ends) one from each neighbour lane, at most 15 long, fading out away from
+// it, or a whole one if there is a lane on both sides and less than 30 between them. a, b: the node's two road points (the caller has
 // tested that they differ); d, e1, e2: the caller's work vectors (one set for both quads).
 // The node index must be an int.
 template <class C>
@@ -473,6 +474,7 @@ void CB3WrongWayWall::GatherWalls(int player)
         return;
     if (g_raceState.numSplits <= 0)
         return;
+    // The anchor follows the player as long as he goes forward.
     int cur = racer->progress.slice;
     int prev = lastSplit;
 #define WALL_ANCHOR() do { seg = rseg; node = racer->progress.roadNode; lastSplit = racer->progress.slice; } while (0)
@@ -491,48 +493,50 @@ void CB3WrongWayWall::GatherWalls(int player)
         }
     }
 #undef WALL_ANCHOR
-    int idx = (lastSplit + g_raceState.numSplits - 10) % g_raceState.numSplits;
-    float anchor = idx == 0 ? 0.0f : g_raceState.splits[idx - 1].distance;
-    int sp;
+    // For the distances the wall counts as standing 10 slices before the anchor.
+    int wallSlice = (lastSplit + g_raceState.numSplits - 10) % g_raceState.numSplits;
+    float wallDist = wallSlice == 0 ? 0.0f : g_raceState.splits[wallSlice - 1].distance;
+    int slicesAway;
     if (g_raceState.pointToPoint) {
-        sp = racer->progress.slice - idx;
+        slicesAway = racer->progress.slice - wallSlice;
     } else {
-        sp = SplitsAhead(racer->progress.slice, idx);
+        slicesAway = SplitsAhead(racer->progress.slice, wallSlice);
     }
-    if (sp < 6)
+    if (slicesAway < 6)
         nearPlayer = true;
     else
         nearPlayer = false;
-    int s2 = racer->progress.slice;
-    float lo = s2 == 0 ? 0.0f : g_raceState.splits[s2 - 1].distance;
-    float hi = g_raceState.splits[s2].distance;
-    float total = g_raceState.splits[g_raceState.numSplits - 1].distance;
-    float pos = (hi - lo) * racer->progress.sliceFrac + lo;
+    // How far the player is from it along the track, and with that how red the wall is.
+    int slice = racer->progress.slice;
+    float sliceStart = slice == 0 ? 0.0f : g_raceState.splits[slice - 1].distance;
+    float sliceEnd = g_raceState.splits[slice].distance;
+    float trackLength = g_raceState.splits[g_raceState.numSplits - 1].distance;
+    float playerDist = (sliceEnd - sliceStart) * racer->progress.sliceFrac + sliceStart;
     float dist;
     if (g_raceState.pointToPoint) {
-        if (s2 >= idx)
+        if (slice >= wallSlice)
             goto behind;
     } else {
         int half = g_raceState.numSplits / 2;
-        if (s2 >= idx) {
-            if (s2 - idx >= half)
+        if (slice >= wallSlice) {
+            if (slice - wallSlice >= half)
                 goto ahead;
             goto behind;
-        } else if (idx - s2 > half) {
+        } else if (wallSlice - slice > half) {
             goto behind;
         }
     }
-ahead:
-    if (anchor >= pos)              // the anchor lies ahead of the player
-        dist = anchor - pos;
+ahead:                              // the wall lies ahead of the player
+    if (wallDist >= playerDist)
+        dist = wallDist - playerDist;
     else
-        dist = total + anchor - pos;
+        dist = trackLength + wallDist - playerDist;
     goto measured;
 behind:
-    if (pos >= anchor)
-        dist = pos - anchor;
+    if (playerDist >= wallDist)
+        dist = playerDist - wallDist;
     else
-        dist = pos + total - anchor;
+        dist = playerDist + trackLength - wallDist;
 measured:
     if (dist > 20.0f) {
         wallColour.w = 0.0f;
@@ -541,45 +545,46 @@ measured:
         wallColour.w = ClampFi((20.0f - dist) * 0.05f, 0.0f, 0.2f);
         fadeIn = racer->progress.crashing == 0;
     }
-    // Walk to the outermost lane on side 0, then back 15 nodes.
+    // Walk to the outermost lane on side 0 (left), then back 15 nodes.
     CRoadSeg *rs = seg;
     unsigned short nd = node;
     CRoadNode *rn = &rs->m_track->m_nodes[nd];
-    unsigned short s = rn->m_seg[0];
-    unsigned short n = rn->m_next[0];
-    while (s != 0xFF) {
-        rs = &g_roadSegs[s];
-        nd = n;
+    unsigned short nextSeg = rn->m_seg[0];
+    unsigned short nextNode = rn->m_next[0];
+    while (nextSeg != 0xFF) {
+        rs = &g_roadSegs[nextSeg];
+        nd = nextNode;
         rn = &rs->m_track->m_nodes[nd];
-        s = rn->m_seg[0];
-        n = rn->m_next[0];
+        nextSeg = rn->m_seg[0];
+        nextNode = rn->m_next[0];
     }
-    int x = nd - 15;
+    int wallNode = nd - 15;
     if (rs->m_track->m_loops) {
-        x += rs->m_track->m_count;
-        x %= rs->m_track->m_count;
+        wallNode += rs->m_track->m_count;
+        wallNode %= rs->m_track->m_count;
     } else {
         unsigned short count = rs->m_track->m_count;    // 16 bits: the game takes a fresh register for it (0x1ABB9B)
-        x = WallClampCall(x, 0, count - 1);
+        wallNode = WallClampCall(wallNode, 0, count - 1);
     }
+    // From there lane by lane to the right across the whole road.
     // The second walk must have an int index of its own, and the test for a node without width must be written out here
     // and again in the loop, both of whose arms look the next node up (0x1AC006, 0x1AC3F7).
-    int at = (unsigned short)x;
+    int at = (unsigned short)wallNode;
     const unsigned short *pr = &((const unsigned short *)rs->m_track->m_points)[at * 2];
     unsigned short a = pr[0], b = pr[1];
     if (b != a)
         GatherQuad(SCrossCall(), this, rs, at, a, b, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d, e1, e2);
-    NextWallNode(rs, at, s, n);
-    while (s != 0xFF) {
-        rs = &g_roadSegs[s];
-        at = n;
+    NextWallNode(rs, at, nextSeg, nextNode);
+    while (nextSeg != 0xFF) {
+        rs = &g_roadSegs[nextSeg];
+        at = nextNode;
         pr = &((const unsigned short *)rs->m_track->m_points)[at * 2];
         a = pr[0], b = pr[1];
         if (a == b) {
-            NextWallNode(rs, at, s, n);
+            NextWallNode(rs, at, nextSeg, nextNode);
         } else {
             GatherQuad(SCrossInline(), this, rs, at, a, b, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d, e1, e2);
-            NextWallNode(rs, at, s, n);
+            NextWallNode(rs, at, nextSeg, nextNode);
         }
     }
     BuildWalls(player);
@@ -620,35 +625,35 @@ found:
     CRoadSeg *rs = seg;
     unsigned short nd = node;
     CRoadNode *rn = &rs->m_track->m_nodes[nd];
-    int off = want - *(short *)rn;
-    unsigned char s = rn->m_seg[0];
-    unsigned short n = rn->m_next[0];
-    while (s != 0xFF) {
-        rs = &g_roadSegs[s];
-        nd = n;
+    int off = want - *(short *)rn;          // slices from the anchor to the wall; a node counts as one slice below
+    unsigned char nextSeg = rn->m_seg[0];
+    unsigned short nextNode = rn->m_next[0];
+    while (nextSeg != 0xFF) {
+        rs = &g_roadSegs[nextSeg];
+        nd = nextNode;
         rn = &rs->m_track->m_nodes[nd];
-        s = rn->m_seg[0];
-        n = rn->m_next[0];
+        nextSeg = rn->m_seg[0];
+        nextNode = rn->m_next[0];
     }
     if ((short)off) {
-        int x = (short)off + nd;
+        int wallNode = (short)off + nd;
         if (rs->m_track->m_loops)
-            x = (x + rs->m_track->m_count) % rs->m_track->m_count;
+            wallNode = (wallNode + rs->m_track->m_count) % rs->m_track->m_count;
         else
-            x = WallClamp(x, 0, rs->m_track->m_count - 1);
-        nd = (unsigned short)x;
+            wallNode = WallClamp(wallNode, 0, rs->m_track->m_count - 1);
+        nd = (unsigned short)wallNode;
     }
     AddWallAt(SNormaliseCall(), this, rs, nd, flip, q.p0, q.p1, q.p2, q.p3);
     rn = &rs->m_track->m_nodes[nd];
-    s = rn->m_seg[1];
-    n = rn->m_next[1];
-    while (s != 0xFF) {
-        rs = &g_roadSegs[s];
-        nd = n;
+    nextSeg = rn->m_seg[1];
+    nextNode = rn->m_next[1];
+    while (nextSeg != 0xFF) {
+        rs = &g_roadSegs[nextSeg];
+        nd = nextNode;
         AddWallAt(SNormaliseInline(), this, rs, nd, flip, q.p0, q.p1, q.p2, q.p3);
         rn = &rs->m_track->m_nodes[nd];
-        s = rn->m_seg[1];
-        n = rn->m_next[1];
+        nextSeg = rn->m_seg[1];
+        nextNode = rn->m_next[1];
     }
 }
 extern unsigned char g_globeTexturedPass;              // 0x004A1D2B
@@ -665,11 +670,11 @@ void RenderWrongWayWall(CB3WrongWayWall *walls)
         BindDrawTexture(0);
         SetBlendMode(0);
         g_globeTexturedPass = 0;
-        RwXbSetRenderState(0x93, 0);
-        RwXbSetRenderState(0x40, 0);
-        int n = buffer->vertCount;
+        RwXbSetRenderState(0x93, 0);        // D3DRS_CULLMODE: both sides are drawn
+        RwXbSetRenderState(0x40, 0);        // D3DRS_ZWRITEENABLE
+        int vertexCount = buffer->vertCount;
         D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);   // 0x34F8F0 (reg=ECX, data=EDX)
-        RwXbDrawWithState(5, n, (int)buffer->vertices, 0x20);
+        RwXbDrawWithState(5, vertexCount, (int)buffer->vertices, 0x20);     // D3DPT_TRIANGLELIST
         ResetAlphaBlend();
     }
 }
@@ -704,11 +709,11 @@ static __forceinline void SetupVolume(CInstancedMesh &lv, void *vb, int mode, fl
 
 // ---- 0x1ADA40: the stream's environment-cube pass ----
 // Called per cube face by 0x3FA20 (render/water.cpp). Culls the blocks against the face frustum, leaves
-// alpha out of the colour writes (state 0x43 = 0x10101) and sets stage 0 to linear filters (3/4 = 2) and one mipmap (5 = 1),
+// alpha out of the colour writes (state 0x43 = 0x10101) and sets stage 0 to linear filters (3/4 = 2) and the nearest mipmap (5 = 1),
 // then draws the coarser meshes of the track (the second block row, 0x1AD5E0, block at stream+0xC4; mesh parts are chained by
 // material, [0, +0x71)) when gm+0x58, and the instanced meshes
-// (gm+0x5A): per record of g_streamIndex (+0x38, 0x70 bytes) with flag 2, set up its mesh and draw the
-// instances of every visible row-2 block at most 2 sections away (CInstancedMesh::Setup 0x3A740,
+// (gm+0x5A): per record of g_streamIndex (+0x38, 0x70 bytes) with flag 2, set up its mesh, up to half its far distance, and draw
+// the instances of every visible row-2 block at most 2 sections away (CInstancedMesh::Setup 0x3A740,
 // 0x3A840 / 0x3AAD0). See RenderStreamCube below.
 extern CInstancedMesh g_instancedMesh;              // 0x00549E50
 void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m, char all);   // 0x3A840
@@ -772,7 +777,7 @@ static __forceinline void *Frustum()
 }
 
 // FUNCTION: 0x001ad050
-// Draws the lit parts of a mesh group that the frustum sees.
+// Draws all parts of a mesh group if the frustum sees its box.
 void CMeshRenderer::RenderGroup(CMeshGroup *group)
 {
     CBoxCorners box;
@@ -917,43 +922,43 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 }
 
 // FUNCTION: 0x001ad510
-// Draws the mesh parts of near block `a` (first row) that have material `b` of the current geometry block and that
+// Draws the mesh parts of near block `link` (first row) that have material `material` of the current geometry block and that
 // the frustum sees; `all`: without the test. The parts of one material are chained.
-void __stdcall DrawMeshPartsA(CWorldStream *ws, int a, int b, bool all)
+void __stdcall DrawMeshPartsA(CWorldStream *ws, int link, int material, bool all)
 {
     bool started = false;
-    signed char c = CurGeometry(ws)->links[a].farParts[b];
-    while (c >= 0) {
-        CMeshPart *part = &((CMeshBatch *)ws->m_near[0][a]->geometry)->parts[c];
+    signed char partIndex = CurGeometry(ws)->links[link].farParts[material];
+    while (partIndex >= 0) {
+        CMeshPart *part = &((CMeshBatch *)ws->m_near[0][link]->geometry)->parts[partIndex];
         if (all || FrustumTest(Frustum(), part)) {
             if (!started) {
-                short idx = CurGeometry(ws)->materials[b];
+                short idx = CurGeometry(ws)->materials[material];
                 g_instancedMesh.SetType(&((CStaticWorld *)g_streamIndex)->instances[idx].type);
                 started = true;
             }
             LightDraw(part->primitive, part->count, (int)part->data);
         }
-        c = part->next;
+        partIndex = part->next;
     }
 }
 
 // FUNCTION: 0x001ad5e0
 // The same for the near blocks of the second row, with SetTypeB.
-void __stdcall DrawMeshPartsB(CWorldStream *ws, int a, int b, bool all)
+void __stdcall DrawMeshPartsB(CWorldStream *ws, int link, int material, bool all)
 {
     bool started = false;
-    signed char c = CurGeometry(ws)->links[a].nearParts[b];
-    while (c >= 0) {
-        CMeshPart *part = &((CMeshBatch *)ws->m_near[1][a]->geometry)->parts[c];
+    signed char partIndex = CurGeometry(ws)->links[link].nearParts[material];
+    while (partIndex >= 0) {
+        CMeshPart *part = &((CMeshBatch *)ws->m_near[1][link]->geometry)->parts[partIndex];
         if (all || FrustumTest(Frustum(), part)) {
             if (!started) {
-                short idx = CurGeometry(ws)->materials[b];
+                short idx = CurGeometry(ws)->materials[material];
                 g_instancedMesh.SetTypeB(&((CStaticWorld *)g_streamIndex)->instances[idx].type);
                 started = true;
             }
             LightDraw(part->primitive, part->count, (int)part->data);
         }
-        c = part->next;
+        partIndex = part->next;
     }
 }
 
@@ -969,7 +974,7 @@ void WorldStream_CullBlocks(void *self)
         SStreamBlock *block = *blocks;
         if (block) {
             const CVec4 *corners = (const CVec4 *)block->corners;
-            CVec4 off;
+            CVec4 off;                      // up from the lower corners to the upper ones
             off.v = _mm_setzero_ps();
             off.y = block->corners[0][3];
             CVec4 c[8];
@@ -1147,7 +1152,7 @@ static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, CStatic
 }
 
 // FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z
-// Light chains, instanced scenery and crash props of the stream's second pass; see above.
+// The blended mesh parts, the instanced scenery and the crash props of the stream's second pass; see above.
 // ONLY-MATCHING: the two equal arms on `index`, and only the first record address in a local (`rec`).
 void __stdcall RenderStreamDecals(CWorldStream *stream)
 {
@@ -1203,8 +1208,8 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
     ResetWaterPassStates();
 }
 
-// Draws a list of meshes of the current section after everything else of the track. RenderWorldView leaves it out while the
-// view's player crashes and during the intro of a crash mode.
+// Draws a list of meshes of the current section after everything else of the track: not while the view's player crashes, in a
+// replay or during the intro of a crash mode.
 // FUNCTION: 0x001ae200 ?RenderBlurredSection@@YAXPAX@Z
 void RenderBlurredSection(void *task)
 {
@@ -1240,7 +1245,7 @@ void CB3World::BeginFrame()
         RacerOf(w->m_racers[i])->progress.visible = true;
 }
 
-// Draws both halves of a split screen; the "Replay" in the name is ours and wrong (caller: app/splitscreenstage.cpp).
+// Draws both halves of a split screen (caller: app/splitscreenstage.cpp) and marks all racers visible for the next frame.
 // FUNCTION: 0x001ae2f0 ?RenderTwoPlayer@CB3World@@QAEXXZ
 void CB3World::RenderTwoPlayer()
 {
@@ -1314,6 +1319,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     // 0x3FA20 renders the six faces of the environment cube map from the player's car when a track is
     // loaded, and always ends by restoring the back buffer.
     RenderEnvCube(&g_graphicsManager, &RacerOf(&w->m_playerCars[flag])->Position(), flag);
+    // The mirrored sky for the water, into a texture.
     g_graphicsManager.StartView(flag + 1);
     g_graphicsManager.PushRenderTarget(1);
     PrepareReflect(stream);
@@ -1325,6 +1331,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     D3DResource_Release((D3DResource *)g_graphicsManager.m_savedDepthStencil);
     g_graphicsManager.m_savedRenderTarget = 0;
     g_graphicsManager.m_savedDepthStencil = 0;
+    // Clear depth and stencil, once also the colours, then the scene.
     DWORD clearFlags = 3;
     if (g_graphicsManager.m_feClearedFlag) {
         clearFlags = 0xF3;
@@ -1357,6 +1364,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
             } while (i < n);
         }
     }
+    // Signs over the cars, the wall behind the player.
     if (!w->m_replayPlaying && g_graphicsManager.m_viewHasWorld) {
         if (g_game.IsCrashMode())
             w->m_crashScore.Render();
@@ -1371,6 +1379,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
         if (slot)
             RenderWrongWayWall((CB3WrongWayWall *)((CVehicle *)slot)->m_wallQuads);
     }
+    // The sun flare, the glow and the blur.
     g_environment.SpawnSunFlare();
     g_app.DrawDebug();
     if (g_game.pausedBy == -1)

@@ -132,6 +132,9 @@ enum
     kMenuRightTrigger,                  // 13
     kMenuBlack,                         // 14
     kMenuWhite,                         // 15
+    kMenuLeftTriggerAgain,              // 16
+    kMenuRightTriggerAgain,             // 17
+    kMenuX = 19,
     kMenuNumRepeats = 31,              // 0x18110 resets 31; slots 23-26 are the axes without repeat
 };
 
@@ -245,7 +248,7 @@ struct CInput
     CPadPort    ports[kNumPads];        // +0x000
     CPadDevice *active[kNumPads];       // +0x080 opened devices, by port
     int         numActive;              // +0x090
-    bool        rumbleEnabled;          // +0x094
+    bool        rumbleEnabled;          // +0x094 the other way round: true while the game is paused and the motors must stand still
     char        pad095[3];
     CPadDevice devices[kNumPads];       // +0x098 (0x004AE2A4, also reached as g_padDevices)
     CPad  pads[kNumPads];               // +0x518, stride 0x188
@@ -312,7 +315,7 @@ struct CInput
             }
         }
     }
-    void  SetRumbleEnabled(bool on);                    // 0x001B57A0 (this=EDI, on=AL), in src/cg1/input/
+    void  SetRumbleEnabled(bool on);                    // 0x001B57A0 (this=EDI, on=AL), in src/cg1/input/; true stops the motors of all pads
 
     bool CanRumble(char player, unsigned mask)
     {

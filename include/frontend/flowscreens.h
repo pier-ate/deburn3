@@ -7,9 +7,9 @@
 
 inline CB3CarSelectPage &CarShow() { return g_screenMgr.m_carSelect; }
 // 0x717B0, really a method of CB3CarSelectPage (all on the stack, ret 0x28): the class to choose from, the only car that can
-// be chosen (0 = any), whether it is a team event, a flag, whether back works, then the car to start at and its
-// colour. Returns true; both callers ignore it.
-bool __stdcall OpenCarShow(CB3CarSelectPage *screen, int shade, CgsID owner, bool isTeam, bool flag, bool one,
+// be chosen (0 = any), whether it is a crash event (then the heavyweights are offered too), whether the special cars are,
+// whether back works, then the car to start at and its colour. Returns true; both callers ignore it.
+bool __stdcall OpenCarShow(CB3CarSelectPage *screen, int carClass, CgsID onlyCar, bool heavyweights, bool special, bool canGoBack,
                            CgsID car, int colour);
 
 #define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64

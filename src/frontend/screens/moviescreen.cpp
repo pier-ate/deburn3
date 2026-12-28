@@ -155,7 +155,7 @@ extern const int g_headlineTextIds[];    // 0x0039DDF0
 extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
 extern const int g_headlineHelpTextIds[];         // 0x0039DE18 mode 5: the second text
 extern const unsigned g_headlineCrashDamage[10];  // 0x0039DE4C
-#define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the notice style of the last Show)
+#define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the film, an EFeMovie)
 
 // Restarts the full-screen fader (g_widgetMgr.m_background) in `style`; the same block as playvideo.cpp's
 // FeFaderBegin. The two layers must be read from g_widgetMgr.m_background, not through `fader`.
@@ -163,8 +163,8 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
     CB3BackgroundComponent &fader = *w;
-    int outer = g_widgetMgr.m_background.m_layer + 1;
-    int inner = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
@@ -172,8 +172,8 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[inner].mode = 16;
-    g_feFade.m_texDict.m_layers[outer].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
 }
 
 // FUNCTION: 0x000782f0 ?Play@CB3MoviePage@@QAE_NHH_N@Z

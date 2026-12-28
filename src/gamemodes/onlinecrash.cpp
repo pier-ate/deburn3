@@ -36,7 +36,8 @@ const float krStartCountdown = 30.0f;
 #include "core/rdataconst.h"
 #include "gamemodes/racestats.h"
 
-// The accept button of the active online player counts as released: on entry to state 7. The same in 0x27DE0 and 0x2B690.
+// The accept button of the active online player counts as released: in every frame of STATE_SEND_RESULT, so that a press during the
+// crash does not count as Continue. The same in 0x27DE0 and 0x2B690.
 static __forceinline void ClearOnlinePadShort()
 {
     g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
@@ -51,7 +52,7 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
     m_guestsReady = false;
     m_restartOrdered = false;
     m_state = MODE_STATE_LAUNCH;
-    RwXbSetRenderState(0x7F, 0x80000001);
+    RwXbSetRenderState(0x7F, 0x80000001);       // D3DRS_PRESENTATIONINTERVAL: a picture every refresh
     g_frameTimerMode = 2;
     g_crashSceneActive = true;
     m_crashResultsSent = false;
@@ -69,14 +70,19 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
 // FUNCTION: 0x000284e0
 // The mode's state machine (per frame): up to the run as in CB3OnlineCompCrashLogic::Update (onlinecrashtour.cpp), then the
 // results; the owner's Continue orders the next start. The loops' player count `n` must stay read once.
+// The flags it shares with the competitive mode mean something else here: m_guestsReady is the owner's order for the next start,
+// which has arrived; m_restartOrdered tells the owner that a status message of his was delivered. m_hudWasHidden is set when the
+// player's crash begins, m_clearUpRequested when it has ended (both modes).
 void CB3OnlineCoOpCrashLogic::Update()
 {
     g_netSession.UpdateHostKeepAlive(0);
     if (m_state == STATE_OVER)
         return;
+    // The owner's order goes before everything else.
     if (m_guestsReady)
         m_state = STATE_START_ROUND;
     switch (m_state) {
+    // Load the track, greet the others, agree on the start time, count down. OnIntroFinished sets MODE_STATE_RACING.
     case MODE_STATE_START:
         m_state = MODE_STATE_LAUNCH;
         break;
@@ -102,6 +108,7 @@ void CB3OnlineCoOpCrashLogic::Update()
     case MODE_STATE_WAIT_COUNTDOWN:
         UpdateWaitCountdown();
         break;
+    // The run. It is over for the player when his crash has ended.
     case MODE_STATE_RACING:
         g_musicPlayer.SetModeOol(MUSICMODE_RACE);
         if (m_hudWasHidden) {
@@ -122,6 +129,7 @@ void CB3OnlineCoOpCrashLogic::Update()
             QuitIfRequested();
         }
         break;
+    // Send the own result, then wait for the other player's.
     case STATE_SEND_RESULT:
         ClearOnlinePadShort();
         if (UpdateSendResults()) {
@@ -133,6 +141,8 @@ void CB3OnlineCoOpCrashLogic::Update()
         if (UpdateSyncResults())
             m_state = STATE_RESULTS;
         break;
+    // The results are up. The owner's second Continue sends the order for the next start; his own start waits until the order
+    // was delivered, or until nobody else is there any more (`all`).
     case STATE_RESULTS:
         if (g_netSession.IsGameOwner() && m_secondContinuePressed) {
             int n = g_netSession.m_numPlayers;
@@ -156,6 +166,7 @@ void CB3OnlineCoOpCrashLogic::Update()
             m_state = STATE_START_ROUND;
         break;
     }
+    // Start the event again; this mode has nothing more to do until then.
     case STATE_START_ROUND:
         g_netSession.PrepareSyncTime();
         g_feFade.CloseScreen();

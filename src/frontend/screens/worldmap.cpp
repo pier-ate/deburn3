@@ -49,18 +49,18 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern bool g_mapBackgroundPending;                // 0x004A1D46
 extern const unsigned short g_feBlankText[];    // 0x0038F358  L" "; must be an array, not a literal
-// 0x1E3D0: whether `region` has a crash event (flag) or a race that is new for the player; defined in src/profile/profile.cpp.
-bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);
+// 0x1E3D0: whether `region` has a crash event (crashEvents) or a race that is new for the player; defined in src/profile/profile.cpp.
+bool __stdcall RegionHasNewEvent(bool crashEvents, SProfileRecord *record, int region);
 
 // FUNCTION: 0x00074750
-// Sets the header (g_widgetMgr+0xA98, with `title`) and the help text (+0xD08) for the page: `state` set shows blanks, while
+// Sets the header (g_widgetMgr+0xA98, with `title`) and the help text (+0xD08) for the page: `blank` empties both, while
 // the picture moves to the next page.
-void CB3CrashNavPage::ShowTexts(bool state, bool title)
+void CB3CrashNavPage::ShowTexts(bool blank, bool title)
 {
-    m_textBlank = state;
+    m_textBlank = blank;
     int headingId, helpId;
     const unsigned short *heading, *help;
-    if (!state) {
+    if (!blank) {
         switch (m_page) {
         case PAGE_GLOBE :
             headingId = TEXT_SELECT_REGION;
@@ -412,6 +412,7 @@ void CB3CrashNavPage::Update()
     case PAGE_TRACK:
         // The events of the place: "select" is among the prompts only for an event that is open.
         {
+            // the prompts' arrows: VIEW_EVENT_LIST has the number of PADARROW_UP_DOWN
             int picker = *(signed char *)&g_widgetMgr.m_satNav.m_viewState;
             if (picker == CB3SatNavComponent::VIEW_EVENT_LIST && m_mapState != CB3SatNavComponent::VIEW_EVENT_LIST) {
                 if (g_widgetMgr.m_satNav.IsSelectedLocked())

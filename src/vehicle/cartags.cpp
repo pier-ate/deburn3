@@ -82,7 +82,7 @@ void Set2DMode(int mode);               // 0x001C82E0 (batch2d.cpp)
 struct CHudCar
 {
     // 0x0018EF10: draws one car's tag.
-    void DrawTag(int idx, void *tags, int money, float scale, bool flag);
+    void DrawTag(int idx, void *tags, int money, float age, bool centred);
 };
 #define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
 #define g_flowCarTags IN_OBJECT(g_world, 0x123490, CHudCar *(*)[])  // 0x00731E90
@@ -104,7 +104,7 @@ void Set2DStateB(int index);            // 0x001C83D0
 
 // 0x18F060: draws the tag (see DrawTagSprite below).
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int place, int racer, int viewer,
-                             float scale, int money, bool moneyTag, float flagScale);
+                             float age, int money, bool moneyTag, float pivotX);
 
 // DrawRacePositions calls CVec4::Length (0x13C10); it must do so through this wrapper, which must be inline and never
 // expanded.
@@ -112,8 +112,8 @@ inline __declspec(noinline) float ResultLengthOf(const CVec4 &v) { return v.Leng
 
 // FUNCTION: 0x0018ea50
 // Draws a tag with the place in the race above every other racer's car, as local racer `view` sees them, while that one is
-// neither crashing nor out of the race. Sorts the cars by their distance from the camera and draws the nearest last. The place
-// is the racer's rank; in Road Rage it is one more than the number of racers still racing that are ahead.
+// neither crashing nor out of the race; a car that crashes has no tag. Sorts the cars by their distance from the camera and
+// draws the nearest last. The place is the racer's rank; in Road Rage it is one more than the number of racers still racing that are ahead.
 void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
 {
     bool begun = false;
@@ -141,16 +141,16 @@ void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
                 dist[i] = d;
             }
             for (int i = 0; i < n; i++) {
-                int rank = n - 1;
+                int turn = n - 1;           // when it is drawn
                 for (int j = 0; j < n; j++) {
                     if (i != j) {
                         if (dist[i] > dist[j])
-                            rank--;         // must be two statements
+                            turn--;         // must be two statements
                         else if (dist[i] == dist[j] && i < j)
-                            rank--;
+                            turn--;
                     }
                 }
-                order[rank] = i;
+                order[turn] = i;
             }
             for (int s = 0; s < n; s++) {
                 int idx = order[s];
@@ -197,14 +197,14 @@ void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
 
 // FUNCTION: 0x0018ee10
 // Draws the money tag of every crashed car.
-void __stdcall DrawTrafficValues(void *arg)
+void __stdcall DrawTrafficValues(void *tags)
 {
     bool begun = false;
     if (g_session != &g_tracker) {
         int n = g_numCrashedTraffic;
         for (int i = 0; i < n; i++) {
             CHudCar *car = g_flowCarTags[i];
-            int id = CrashedCarValue(&g_breakerState, (int)car);
+            int money = CrashedCarValue(&g_breakerState, (int)car);
             if (!begun) {
                 begun = true;
                 HudBeginBatch();
@@ -212,7 +212,7 @@ void __stdcall DrawTrafficValues(void *arg)
                 Set2DStateB(0);
                 Set2DZTestOff();
             }
-            car->DrawTag(i, arg, id, 0.5f, false);
+            car->DrawTag(i, tags, money, 0.5f, false);
         }
         if (begun) {
             if (g_2dBatchCount > 0)
@@ -231,7 +231,7 @@ extern unsigned short g_hudTagName[64]; // 0x00494E78 (the last character is for
 
 // 0x18F060: draws the tag.
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int place, int racer, int viewer,
-                             float scale, int money, bool moneyTag, float flagScale);
+                             float age, int money, bool moneyTag, float pivotX);
 
 // What the `tags` pointers of this file are: the race positions (world+0x126B50) and behind them a text for each car.
 struct CTagTexts : CB3RacePosition
@@ -242,16 +242,16 @@ typedef char CheckSize_CTagTexts[offsetof(CTagTexts, text) == 0x24 ? 1 : -1];
 
 // FUNCTION: 0x0018ef10 ?DrawTag@CHudCar@@QAEXHPAXHM_N@Z
 // Draws the money tag of one car: the amount as text, and the name of the player's car or the traffic model
-// (cut to 63 characters). For `scale` see DrawTagSprite.
-void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
+// (cut to 63 characters). For `age` see DrawTagSprite; `centred`: the amount is centred on the car, not to its right.
+void CHudCar::DrawTag(int idx, void *tags, int money, float age, bool centred)
 {
     CONV_STACK(money);
     CCarEntity *car = (CCarEntity *)this;       // or a wreck, a CPoolCar
-    SCarDefinition *h = car->m_def;
+    SCarDefinition *def = car->m_def;
     CVec4 pos;
-    g_hudTagHeight = h->model->boxMax.y;
+    g_hudTagHeight = def->model->boxMax.y;
     pos = car->m_matrix->row[3];
-    pos.y += h->model->boxMax.y;
+    pos.y += def->model->boxMax.y;
     unsigned short *text = ((CTagTexts *)tags)->text[idx];
     FormatMoney(text, money);
     int nameId;
@@ -262,24 +262,25 @@ void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
         int i = FindTrafficIndex(g_trafficCarIds[((CPoolCar *)car)->m_modelIndex]);
         nameId = i > -1 ? g_hudTrafficText[i] : TEXT_UNKNOWN_TRACK;
     }
-    const unsigned short *s = g_textBank->strings[nameId];
-    unsigned short *d = g_hudTagName;
-    *d = *s;
+    // A string copy with a limit. The goto steps over the closing 0, which only a cut name needs.
+    const unsigned short *src = g_textBank->strings[nameId];
+    unsigned short *dst = g_hudTagName;
+    *dst = *src;
     for (;;) {
-        if (*s == 0)
+        if (*src == 0)
             goto copied;
-        s++;
-        unsigned short c = *s;
-        d++;
-        *d = c;
-        if (d < &g_hudTagName[63])
+        src++;
+        unsigned short letter = *src;
+        dst++;
+        *dst = letter;
+        if (dst < &g_hudTagName[63])
             continue;
         g_hudTagName[63] = 0;
         break;
     }
 copied:
-    float flagScale = flag ? krFlagScale : 0.0f;
-    DrawTagSprite(&pos, tags, text, -1, 0, 0, scale, money, 1, flagScale);
+    float pivotX = centred ? krFlagScale : 0.0f;
+    DrawTagSprite(&pos, tags, text, -1, 0, 0, age, money, 1, pivotX);
 }
 
 // ---- 0x18F060: one name tag / money tag ----
@@ -309,13 +310,13 @@ static SVec4Init kTagDimData(0.5f, 0.5f, 0.5f, 1.0f);                  // 0x4168
 #define kTagDim ((const CVec4 &)kTagDimData)
 
 
-// What DrawTagSprite reads of a racer. TAG_HEALTH is the health of its car, TAG_FLAG its kind (0 = a local player).
+// What DrawTagSprite reads of a racer. TAG_HEALTH is the health of its car, TAG_KIND a RACERKIND_ number.
 #define TAG_PROGRESS(r) (&((CRacer *)(r))->progress)
 #define TAG_STATE(r)    TAG_PROGRESS(r)->state
 #define TAG_FINISHED(r) TAG_PROGRESS(r)->finished
 #define TAG_COMBO(r)    (&((CRacer *)(r))->progress.combo)
 #define TAG_HEALTH(r)     TAG_PROGRESS(r)->carHealth
-#define TAG_FLAG(r)     TAG_PROGRESS(r)->kind
+#define TAG_KIND(r)    TAG_PROGRESS(r)->kind
 
 // g_graphicsManager + 0x580 (0x4D66F0): the camera's world -> clip matrix.
 #define TAG_CLIP_MATRIX (*(const CMatrix *)g_graphicsManager.m_viewProjMatrix)
@@ -388,16 +389,16 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 // Draws one tag at the world position *pos.
 // - Works out where it is on the screen and how big; gives up if it is behind the camera or off the screen.
 // - Chooses its colour, how far it has faded, and what to draw:
-//   a money tag (moneyTag) is the amount, the car's name under it and an upright line beside both. It takes its colour from the
-//   amount; as `scale` grows it fades in up to 0.5 and out from 1.25 to 1.75, but the one caller always passes 0.5;
+//   a money tag (moneyTag) is the amount, the car's name above it and an upright line beside both. It takes its colour from the
+//   amount and fades with its `age` in seconds: in until 0.5 and out from 1.25 to 1.75 (DrawTrafficValues always passes 0.5);
 //   a rival's tag is a triangle when far away and `text` when near, as `enabled` and the style (positionType, from the game mode)
-//   say (ETagStyle), with a bar for the car's health and the racer's name (always for a local player). It is red for
-//   a racer with a revenge due and orange for the one just hit.
+//   say (ETagStyle), with a bar for the car's health and the racer's name (always for a local player). By the style it is red
+//   for a racer with a revenge due, one that has finished or one whose car is nearly gone, and orange for the one just hit.
 // - Draws the triangle or the text, then the money tag's name and line, the health bar, the racer's name.
 // `tags` is the CB3RacePosition, `place` the tag's place in the drawing order, `racer` whose tag it is, `viewer` the local racer who sees
-// it. `flagScale` is where the text lies: 0 = to the right of the point, 0.5 = its middle on it.
+// it. `pivotX` is where the text lies: 0 = to the right of the point, 0.5 = its middle on it.
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int place, int racer, int viewer,
-                             float scale, int money, bool moneyTag, float flagScale)
+                             float age, int money, bool moneyTag, float pivotX)
 {
     CViewCamera *view = g_graphicsManager.m_currentView;
     // These must be declared in this order: it decides the operand order of the products below.
@@ -465,10 +466,10 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
     vp.y -= cw * aspect * 0.33333334f;                // must be written out, not taken from `bar`
     float bar = cw * aspect * 0.33333334f;            // the tag's height; a text line is twice that
     const float &sx = vp.x, &sy = vp.y;
-    float tagH = invWindow.y * inv;
-    tagH *= h;
-    tagH *= g_hudTagHeight;
-    tagH *= 0.5f;
+    float carH = invWindow.y * inv;                   // the car's height in pixels, for a money tag
+    carH *= h;
+    carH *= g_hudTagHeight;
+    carH *= 0.5f;
     if (cw * -krTagHalf > sx)
         return;
     if (bar * -krTagHalf > sy)
@@ -485,7 +486,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
     SFeIconRect out;            // the transformed rectangle handed to its draw callback
     float alpha = krTagFullAlpha;
     if (moneyTag) {
-        // Money tag: the colour follows the amount, the fading `scale`.
+        // Money tag: the colour follows the amount, the fading its age.
         if (money <= 2500)
             col1 = g_hudManager.lightBlue * kTagDim;
         else if (money <= 10000)
@@ -493,11 +494,11 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
         else
             col1 = g_hudManager.colourLo * kTagDim;
         col2 = kTagGrey;
-        if (scale < krTagFadeOutScale) {
-            if (scale < 0.5f)
-                alpha = scale * 2.0f;
-            if (krTagFullScale < scale)
-                alpha = (krTagFadeOutScale - scale) * 2.0f;
+        if (age < krTagFadeOutScale) {
+            if (age < 0.5f)
+                alpha = age * 2.0f;
+            if (krTagFullScale < age)
+                alpha = (krTagFadeOutScale - age) * 2.0f;
             if (alpha < 0.1f)
                 alpha = 0.0f;
         } else
@@ -510,13 +511,13 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
         case TAGSTYLE_PLAIN:
             col1 = kTagBlue;
             box = true;
-            if (TAG_FLAG((void *)racer) == RACERKIND_PLAYER)
+            if (TAG_KIND((void *)racer) == RACERKIND_PLAYER)
                 name = true;
             break;
         case TAGSTYLE_REVENGE:
             if (TAG_STATE((void *)racer) == RACESTATE_FINISHED)
                 box = true;
-            if (TAG_FLAG((void *)racer) == RACERKIND_PLAYER)
+            if (TAG_KIND((void *)racer) == RACERKIND_PLAYER)
                 name = true;
             if (TAG_PROGRESS((void *)viewer)->CheckIfNeedRevenge(TAG_PROGRESS((void *)racer)))
                 col1 = kTagRed;
@@ -611,13 +612,13 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
             textScale.x = 0.03f;
             textScale.y = 0.03f;
         }
-        CVec2 pivot(flagScale, 0.0f);
+        CVec2 pivot(pivotX, 0.0f);
         spr.SetupStyledText(0.0f, 0.0f, lineH, text, &anchor, &pivot, &textScale, 2, &col1, g_graphicsManager.m_font);
         TagDrawSprite(spr, out);
     }
 
     if (moneyTag) {
-        // The car's name under the amount, and the upright line beside both, down to the car.
+        // The car's name above the amount, and the upright line beside both and the car, down to the road.
         float line = bar * krTagLines;        // the height of a text line; must not be used in the call below
         anchor.x = sx;
         anchor.y = sy - bar;
@@ -629,7 +630,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
 
         anchor.x = sx - 10.0f;
         anchor.y = sy - bar - line * 0.9f;
-        CVec2 size(4.0f, line + tagH + bar);
+        CVec2 size(4.0f, line + carH + bar);
         anchor.x -= 0.45f;
         anchor.y -= 0.45f;
         CVec2 rectPivot(0.0f, 0.0f);

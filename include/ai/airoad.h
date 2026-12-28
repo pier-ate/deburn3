@@ -1,6 +1,7 @@
 // The road network the AI drives by (src/ai/ailane.cpp and src/ai/aiplanner.cpp). A road segment (CRoadSeg) is one lane; they
 // lie in a table at 0x0060EA2C, inside the world object. Its track is a row of nodes in driving order; the next node ahead is
-// simply the next one in the row, and each node names the lane beside it on either side ("link" or "side" 0 and 1).
+// simply the next one in the row, and each node names the lane beside it on either side ("link" or "side" 0 on the left and 1 on the
+// right).
 #ifndef AI_AIROAD_H
 #define AI_AIROAD_H
 
@@ -84,7 +85,7 @@ struct CRoadSeg
 
     // 0x174A50 (this=EAX, a on the stack, b=ESI; ret 4): true when a is at or ahead of b.
     bool      IsAtOrAhead(unsigned short a, unsigned short b);
-    void      GetRightVector(unsigned short node, CVec4 *out);  // 0x1746F0 (this=ECX, ret 8)
+    void      GetRightVector(unsigned short node, CVec4 *out);  // 0x1746F0 (this=ECX, ret 8); it points to the left
     CRoadSeg *Step(unsigned short *node, int link);         // 0x175360 (this=EAX, node=ECX, link on the stack; ret 4)
 
     // 0x174740: node=EAX, this and out on the stack (ret 8). The direction of the lane at the node, not normalised.
@@ -108,7 +109,7 @@ struct CRoadSeg
     // track ends). It compares no lanes.
     int       GetLaneUseFlags(unsigned short from, CAIPlanner *pl, unsigned short to);  // 0x178310 (this=ECX, from=EDX; pl, to on the stack; ret 8)
     // 0x174050 (ai/ailane): node=ECX, this=EDX, ctx on the stack (ret 4); mask of the lane edges the position ctx (a CVec4)
-    // is beyond.
+    // (EOutside) is beyond.
     // Must stay a member without a calling convention: the callers set up node before this.
     unsigned  OutsideFlags(unsigned short node, CWorldPos *ctx);
     // 0x18E2F0 (vehiclemodel): node=ECX, this=EDX, self/flag/outSeg/outNode on the stack (ret 0x10); the
@@ -158,8 +159,8 @@ struct CAILaneView : public CRoadSeg
 // 0x178AD0 (ai/aiplanner): node=EDI, out=ESI, three stack args (ret 0xC): a value forwarded to 0x178B80,
 // the lane view and the fraction t; the point t of the way across the lane at the node, stored in *out.
 void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *out, float t);
-// 0x1744F0 / 0x174580 (ai/ailane): i=EAX, v=ESI, out=EDI, caller-pop. AILaneRight2 = the way along the road at
-// right angles to the line across it, AILaneRight3 = backwards; true when the lane has a width at the node.
+// 0x1744F0 / 0x174580 (ai/ailane): i=EAX, v=ESI, out=EDI, caller-pop. Neither points to the right: AILaneRight2 = the way forwards at
+// right angles to the line across the road, AILaneRight3 = backwards; true when the lane has a width at the node.
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);     // must keep this parameter order for its caller 0x15F0A0
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 

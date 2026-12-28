@@ -70,7 +70,7 @@ static __forceinline void StartTimer(CFlowTimer *t, int to, int curve, int from,
     flow = (CB3PlayerCameraManager *)t->owner;
     if (flow->m_live)
         flow->m_states[CAMVIEW_BLEND]->Enter(flow->m_context);
-    flow->m_flags |= PLAYERFLOW_FLAG_400;
+    flow->m_flags |= PLAYERFLOW_BLENDING;
 }
 
 // A picture of a signature takedown is taken: a jolt of the camera, the flash over the screen and its sound.

@@ -76,10 +76,10 @@ void CPlayerCar::ApplyNetMotion()
 {
     SetVelocityRatios(m_input->m_netVelocity);
     m_angVelocity = m_input->m_netSpin;
-    unsigned char g = m_input->m_netButtons & 7;
-    m_gearbox.m_gear = (g == 7) ? -1 : g;
-    float f = MaxF(m_wheels[2].m_spinRate, m_wheels[3].m_spinRate);
-    m_gearbox.m_engineSpeed = (&m_gearbox.m_ratioNeutral)[m_gearbox.m_gear] * m_gearbox.m_final * f;
+    unsigned char gear = m_input->m_netButtons & 7;
+    m_gearbox.m_gear = (gear == 7) ? -1 : gear;
+    float spinRate = MaxF(m_wheels[2].m_spinRate, m_wheels[3].m_spinRate);
+    m_gearbox.m_engineSpeed = (&m_gearbox.m_ratioNeutral)[m_gearbox.m_gear] * m_gearbox.m_final * spinRate;
     if (m_input->m_netBoostStart && m_gearbox.m_gear == 1)
         m_gearbox.m_engineSpeed *= 0.25f;
 }
@@ -199,8 +199,8 @@ bool __stdcall CPlayerCar::PredictCorrection(CPlayerCar *car, int arg, CMatrix *
     saved.row[3].v = car->m_matrix->row[3].v;
     car->PlaceAt(&car->m_input->m_netMatrix);
     if (car->WeWantToDoPhysics()) {
-        CPlayerInput *tmp0 = car->m_input;
-        car->AdvanceSteps(arg, MinOutOfLine(*(unsigned short *)& tmp0->pad1A96[0] - 1, 8));
+        CPlayerInput *in = car->m_input;
+        car->AdvanceSteps(arg, MinOutOfLine(*(unsigned short *)& in->pad1A96[0] - 1, 8));
     }
     const CMatrix *cur = car->m_matrix;
     out->row[0].v = cur->row[0].v;
@@ -297,9 +297,9 @@ __forceinline void CPlayerCar::UpdateNetworkCar(int arg)
             m_input->m_localPhysics = true;
             StartPhysics();
             if (m_crashed == 0 && m_input->m_netCrashed == 0) {
-                float t = m_speed;
+                float speed = m_speed;
                 ResetOnTrack(0, 0);
-                SetForwardSpeed(t);
+                SetForwardSpeed(speed);
             } else {
                 ((CVehicle *) this)->Refresh();
             }
@@ -318,8 +318,8 @@ void CNetworkCarSlots::Update(int arg)
     ((CPlayerCar *)this)->UpdateNetworkCar(arg);
 }
 
-// Unpacks the received controls: throttle (5 bits), brake (3 bits), steering, boost (bit 3 of m_netButtons) and the horn
-// (probably, bit 4). The steering is turned round while the picture is mirrored (probably, g_graphicsManager +0xC).
+// Unpacks the received controls: throttle (5 bits), brake (3 bits), steering, and of m_netButtons boost (8, in a forward gear)
+// and the horn (0x10); its lowest three bits are the gear. The steering is turned round while the picture is mirrored.
 __forceinline void CPlayerCar::UnpackControls()
 {
     CPlayerInput *in = m_input;
@@ -330,9 +330,9 @@ __forceinline void CPlayerCar::UnpackControls()
     if (g_graphicsManager.m_mirrored)
         m_steer = 0.0f - m_steer;
     if ((in->m_netButtons & 8) && m_gearbox.m_gear > 0)
-        m_buttons = 4;
+        m_buttons = CARBUTTON_BOOST;
     if (in->m_netButtons & 0x10)
-        m_buttons |= 8;
+        m_buttons |= CARBUTTON_HORN;
     m_throttle = m_accelMultiplier * m_pedal;
     if (m_throttle > 1.0f)
         m_throttle = 1.0f;
@@ -364,7 +364,7 @@ void CNetworkCarSlots::ApplyInput()
 
 // FUNCTION: 0x0010f7e0
 // Resets the car's motion state: wheel contact flags, velocities, forces; then the slot-7 update.
-// `v` must be declared before m_powerslide is cleared.
+// `velocity` must be declared before m_powerslide is cleared.
 void CPlayerCar::StopPhysics()
 {
     m_surface = 0;
@@ -376,14 +376,14 @@ void CPlayerCar::StopPhysics()
         m_wheels[i].m_surface = 0;
         m_wheels[i].m_skidState = WHEEL_ROLLS;
     }
-    float *v = &m_velocityX;
+    float *velocity = &m_velocityX;     // and the speed behind it
     m_powerslide = POWERSLIDE_NONE;
     m_angVelocity.v = _mm_setzero_ps();
     m_angMomentum.v = _mm_setzero_ps();
-    v[0] = 0.0f;
-    v[1] = 0.0f;
-    v[2] = 0.0f;
-    v[3] = 0.0f;
+    velocity[0] = 0.0f;
+    velocity[1] = 0.0f;
+    velocity[2] = 0.0f;
+    velocity[3] = 0.0f;
     m_direction = m_matrix->row[2];
     ZeroForcesV();
     SetUpCollisionBools();

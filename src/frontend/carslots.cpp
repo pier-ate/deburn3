@@ -290,7 +290,8 @@ extern const char kLoadScreenFile[] = "Data\\LoadScrn.bin";     // 0x0038A26C (m
 // FUNCTION: 0x00062bd0
 // Steps the load of the LoadScrn.bin directory and the slot buffers: grab the table
 // buffer, open the file, read its header, copy the directory into the slots block, then grab a
-// buffer for each slot texture. Returns true once everything is held.
+// buffer for each slot texture. Returns true once that is done; when a buffer could not be had, that slot and those after it
+// stay 0 and are not tried again.
 bool CCarSlots::LoadDirectory()
 {
     if (m_file) {
@@ -382,8 +383,8 @@ bool CCarSlots::Set(int index, SCarId car, int colour)
 }
 
 // FUNCTION: 0x00062ee0
-// Steps the background load of the next LoadScrn.bin image: open, seek to a random
-// entry, read it, then fix up the table. Returns true once the image is ready.
+// Steps the background load of the next LoadScrn.bin image: open, seek to the entry after the last one shown (the first
+// time to a random one), read it, then fix up the table. Returns true once the image is ready.
 bool CCarSlots::UpdateLoadPicture()
 {
     if (m_file) {

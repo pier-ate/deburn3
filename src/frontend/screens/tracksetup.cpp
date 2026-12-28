@@ -352,7 +352,7 @@ static __forceinline void InitRangeInl(COption *o, const COptionRange *range, co
     o->shortened = 0;
 }
 
-// The rows (CEventOptionsScreen::ERow) of the menu by mode.
+// The rows (CEventOptionsScreen::ERow) of the menu by mode (MULTI_): a race, a road rage, the two crash modes.
 static const int kVariantMode0[3]  = { 0, 1, 3 };       // 0x3900E0
 static const int kVariantMode1[2]  = { 0, 1 };          // 0x3900EC
 static const int kVariantMode23[1] = { 2 };             // 0x3900F4
@@ -479,13 +479,13 @@ static __forceinline void OpenOptions(const CFeListPos *list, const COption *row
 
 // FUNCTION: 0x00079880
 // The second option must get a whole InitChoiceInl in each arm, although only disabled differs.
-// The menu of a race, three rows: region, track and number of rivals. `count` is the selected row.
-void CB3MultiplayerGameOptionsPage::ShowMenuThreeRows(unsigned short count)
+// The menu of a race, three rows: region, track and number of rivals.
+void CB3MultiplayerGameOptionsPage::ShowMenuThreeRows(unsigned short selected)
 {
-    CONV_STACK(count);
+    CONV_STACK(selected);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RACE]);
     CFeListPos *list = &m_cursor;
-    list->pos = count;
+    list->pos = selected;
     list->count = 3;
     COption *rows = m_options;
     InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
@@ -509,12 +509,12 @@ void CB3MultiplayerGameOptionsPage::ShowMenuThreeRows(unsigned short count)
 
 // FUNCTION: 0x00079a00
 // The menu of a road rage, two rows: region and track.
-void CB3MultiplayerGameOptionsPage::ShowMenuTwoRows(unsigned short count)
+void CB3MultiplayerGameOptionsPage::ShowMenuTwoRows(unsigned short selected)
 {
-    CONV_STACK(count);
+    CONV_STACK(selected);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_ROAD_RAGE]);
     CFeListPos *list = &m_cursor;
-    list->pos = count;
+    list->pos = selected;
     list->count = 2;
     COption *rows = m_options;
     InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
@@ -533,10 +533,10 @@ void CB3MultiplayerGameOptionsPage::ShowMenuTwoRows(unsigned short count)
 }
 
 // FUNCTION: 0x00079b20
-// The menu of Team Crush and Double Impact, one row: the junction. `count` is the selected row.
-void CB3MultiplayerGameOptionsPage::ShowMenuOneRow(unsigned short count)
+// The menu of Team Crush and Double Impact, one row: the junction.
+void CB3MultiplayerGameOptionsPage::ShowMenuOneRow(unsigned short selected)
 {
-    CONV_STACK(count);
+    CONV_STACK(selected);
     switch (m_mode) {
     case MULTI_TEAM_CRUSH:
         goto plain;
@@ -549,7 +549,7 @@ void CB3MultiplayerGameOptionsPage::ShowMenuOneRow(unsigned short count)
         break;
     }
     CFeListPos *list = &m_cursor;
-    list->pos = count;
+    list->pos = selected;
     list->count = 1;
     COption *rows = m_options;
     InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_JUNCTION], m_crashEventTexts, (char)m_numCrashEvents, 0, 0);

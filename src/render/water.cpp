@@ -148,14 +148,14 @@ void CGraphicsManager::CompositeView(const float *view)
     RestoreBackBuffer(this);
     bool split = g_session == &g_special && !g_crashSceneActive;
     g_rwXbStageTexture[0] = m_blurSurfaces[0];
-    RwXbSetStageState(0, 0, 3);
-    CvStageState(0, 1, 3);
-    CvStageState(1, 0, 3);
-    CvStageState(1, 1, 3);
-    RwXbSetRenderState(0x8F, 0);
-    RwXbSetRenderState(0x93, 0);
-    RwXbSetRenderState(0x3B, 0);
-    RwXbSetRenderState(0x3C, 0);
+    RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    CvStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    CvStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    CvStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    RwXbSetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
     RwXbSetVertexShader(m_compositeVS);
     RwXbSetPixelShader(m_compositePS);
     CVec4 c;                                // the aligned local behind the game's `and esp,-16` frame
@@ -226,13 +226,13 @@ void CGraphicsManager::CompositeView(const float *view)
         D3DDevice_SetVertexData2f(0, (float)m_safeAreaLeft, (float)ih);
     }
     EndOutOfLine();
-    RwXbSetStageState(0, 0, 1);
-    RwXbSetStageState(0, 1, 1);
-    RwXbSetStageState(1, 0, 1);
-    RwXbSetStageState(1, 1, 1);
+    RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    RwXbSetStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    RwXbSetStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
     g_rwXbStageTexture[1] = 0;
-    RwXbSetRenderState(0x8F, 1);
-    RwXbSetRenderState(0x93, 0x900);
+    RwXbSetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
 }
 
 // One vertex of the bloom passes' screen-covering triangles: four (or three) texture-coordinate sets
@@ -302,17 +302,17 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
     BloomRect(&g_graphicsManager, 0.5f, &k.r);
     D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[1], NULL);
     D3DDevice_SetScissors(1, FALSE, &k.r);
-    RwXbSetRenderState(0x3B, 0);
-    RwXbSetRenderState(0x3C, 0);
-    RwXbSetRenderState(0x93, 0);
+    RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     for (int s = 0; s < 4; s++)
-        RwXbSetStageState(s, 4, 1);
+        RwXbSetStageState(s, D3DTSS_MINFILTER, D3DTEXF_POINT);
     for (int s = 0; s < 4; s++) {
-        RwXbSetStageState(s, 0, 4);
-        RwXbSetStageState(s, 1, 4);
+        RwXbSetStageState(s, D3DTSS_ADDRESSU, D3DTADDRESS_BORDER);
+        RwXbSetStageState(s, D3DTSS_ADDRESSV, D3DTADDRESS_BORDER);
     }
     for (int s = 0; s < 4; s++)
-        RwXbSetStageState(s, 29, 0);
+        RwXbSetStageState(s, D3DTSS_BORDERCOLOR, 0);
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = gm->m_blurSurfaces[0];
     RwXbSetVertexShader(gm->m_bloomVS_A);
@@ -328,7 +328,7 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
     // pass 2: vertical blur into +0x8C0
     D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[2], NULL);
     for (int s = 0; s < 4; s++)
-        RwXbSetStageState(s, 4, 2);
+        RwXbSetStageState(s, D3DTSS_MINFILTER, D3DTEXF_LINEAR);
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = gm->m_blurSurfaces[1];
     RwXbSetPixelShader(gm->m_bloomBlurVPS);
@@ -357,12 +357,12 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
     D3DBaseTexture *noTexture = NULL;
     D3DDevice_SetTexture(3, noTexture);
     if (noTrail) {
-        RwXbSetRenderState(0x3B, 0);
+        RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
     } else {
-        RwXbSetRenderState(0x3B, 1);
-        RwXbSetRenderState(0x3E, 1);                    // SRCBLEND ONE
-        RwXbSetRenderState(0x3F, 0x8003);               // DESTBLEND CONSTANTALPHA
-        RwXbSetRenderState(0x4B, (RwUInt32)(int)(view[2] * 244.0f) << 24);
+        RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+        RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_CONSTANTALPHA);
+        RwXbSetRenderState(D3DRS_BLENDCOLOR, (RwUInt32)(int)(view[2] * 244.0f) << 24);
     }
     RwXbFlushRenderStates();
     BloomFill3(&k.c[0], 0.399996f);
@@ -379,12 +379,12 @@ void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned cha
     g_rwXbStageTexture[2] = 0;
     g_rwXbStageTexture[3] = 0;
     if (!noTrail) {
-        RwXbSetRenderState(0x3E, 0x302);                // SRCALPHA
-        RwXbSetRenderState(0x3F, 0x303);                // INVSRCALPHA
+        RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     }
     for (int s = 0; s < 4; s++) {
-        RwXbSetStageState(s, 0, 1);
-        RwXbSetStageState(s, 1, 1);
+        RwXbSetStageState(s, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+        RwXbSetStageState(s, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
     }
     D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[0], gm->m_bootDepthStencil);
 }
@@ -456,7 +456,7 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
         XGMatrixMultiply((XGMATRIX *)gm->m_viewProjMatrix, (XGMATRIX *)gm->m_viewMatrix, (XGMATRIX *)gm->m_projMatrix);
         XGMatrixTranspose((XGMATRIX *)gm->m_viewProjTransposed, (XGMATRIX *)gm->m_viewProjMatrix);
         BuildTexProjMatrix((CMatrix *)gm->probe.camera, gmObj, (CMatrix *)gm->m_texProjMatrix);
-        D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
+        D3DDevice_Clear(0, NULL, D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL | D3DCLEAR_TARGET_A, 0, 1.0f, 0);
         DrawViewStream(view);
         if (g_environment.m_loaded) {
             float c[4];
@@ -511,9 +511,9 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
 // gm+0x500..0x674 is saved to gm+0x6E0, each face gets SetCubeFaceView, the device view (gm+0x500 =
 // probe+0x40), the probe projection (gm+0x540 read back from the device), the frustum planes
 // (gm+0x680), view*proj (gm+0x580, transposed to gm+0x5C0) and the texture-projection matrix
-// (gm+0x620); Clear(0x83, black), the three mesh lists of g_meshRenderer, the sky dome (mode 4; mode 5 draws nothing) when
-// g_environment.m_loaded, and the sun. Then the view block, the device view/projection, the
-// screen-space offset and the off-screen scene as render target (gm+0x890/+0x868) are restored.
+// (gm+0x620); depth, stencil and alpha are cleared (not the colour), then come the three mesh lists of
+// g_meshRenderer, the sky dome (mode 4; mode 5 draws nothing) when g_environment.m_loaded, and the sun. Then
+// the view block, the device view/projection, the screen-space offset and the off-screen scene as render target (gm+0x890/+0x868) are restored.
 void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
 {
     SCubeView *gm = (SCubeView *)gmObj;
@@ -546,7 +546,7 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
         XGMatrixMultiply((XGMATRIX *)gm->m_viewProjMatrix, (XGMATRIX *)gm->m_viewMatrix, (XGMATRIX *)gm->m_projMatrix);
         XGMatrixTranspose((XGMATRIX *)gm->m_viewProjTransposed, (XGMATRIX *)gm->m_viewProjMatrix);
         BuildTexProjMatrix((CMatrix *)gm->probe.camera, gmObj, (CMatrix *)gm->m_texProjMatrix);
-        D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
+        D3DDevice_Clear(0, NULL, D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL | D3DCLEAR_TARGET_A, 0, 1.0f, 0);
         DrawTrackMeshLists(&g_meshRenderer, 0);
         DrawTrackMeshLists(&g_meshRenderer, 1);
         DrawTrackMeshLists(&g_meshRenderer, 2);
@@ -873,24 +873,24 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
 // the four stages.
 void SetSpeedBlurPassStates()
 {
-    RwXbSetRenderState(0x3B, 0);
-    RwXbSetRenderState(0x3C, 0);
-    RwXbSetRenderState(0x40, 0);
-    RwXbSetRenderState(0x8F, 0);
-    RwXbSetRenderState(0x93, 0);
-    RwXbSetRenderState(0x4A, 0x8006);
-    RwXbSetRenderState(0x3E, 1);
-    RwXbSetRenderState(0x3F, 0);
-    RwXbSetRenderState(0x41, 1);
-    RwXbSetStageState(0, 0, 3);
-    RwXbSetStageState(0, 1, 3);
-    RwXbSetStageState(1, 0, 3);
-    RwXbSetStageState(1, 1, 3);
-    RwXbSetStageState(2, 0, 3);
-    RwXbSetStageState(2, 1, 3);
-    RwXbSetStageState(3, 0, 3);
-    RwXbSetStageState(3, 1, 3);
-    RwXbSetVertexShader(0x444);
+    RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ZENABLE, D3DZB_FALSE);
+    RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+    RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ZERO);
+    RwXbSetRenderState(D3DRS_DITHERENABLE, TRUE);
+    RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(2, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(2, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(3, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(3, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    RwXbSetVertexShader(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX4);
     RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS);
 }
 
@@ -899,22 +899,22 @@ void SetSpeedBlurPassStates()
 // back to wrapping.
 void SetPlainTexturedPassStates()
 {
-    RwXbSetRenderState(0x8F, 1);
-    RwXbSetRenderState(0x93, 0x900);
-    RwXbSetRenderState(0x40, 1);
-    RwXbSetRenderState(0x41, 0);
+    RwXbSetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+    RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_DITHERENABLE, FALSE);
     g_rwXbStageTexture[0] = NULL;
     g_rwXbStageTexture[1] = NULL;
     g_rwXbStageTexture[2] = NULL;
     g_rwXbStageTexture[3] = NULL;
-    RwXbSetStageState(0, 0, 1);
-    RwXbSetStageState(0, 1, 1);
-    RwXbSetStageState(1, 0, 1);
-    RwXbSetStageState(1, 1, 1);
-    RwXbSetStageState(2, 0, 1);
-    RwXbSetStageState(2, 1, 1);
-    RwXbSetStageState(3, 0, 1);
-    RwXbSetStageState(3, 1, 1);
+    RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    RwXbSetStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    RwXbSetStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    RwXbSetStageState(2, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    RwXbSetStageState(2, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    RwXbSetStageState(3, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    RwXbSetStageState(3, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 }
 
 // ---- The blur at speed: FeViewPassA (0x41480) and FeViewPassB (0x41EC0) ----
@@ -1077,10 +1077,10 @@ void FeViewPassA(SBlurView *recp)
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = src;
     if (rec->oneQuad) {                 // must stay: tested again here
-        RwXbDrawWithState(8, 4, (int)one, sizeof(SScreenBlurVertex));
+        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)one, sizeof(SScreenBlurVertex));
     } else {
-        RwXbDrawWithState(8, 4, (int)qa, sizeof(SScreenBlurVertex));
-        RwXbDrawWithState(8, 4, (int)qb, sizeof(SScreenBlurVertex));
+        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)qa, sizeof(SScreenBlurVertex));
+        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)qb, sizeof(SScreenBlurVertex));
     }
     D3DResource_Release(src);
 }
@@ -1185,9 +1185,9 @@ void FeViewPassB(SBlurView *recp)
         SetBlurTap(&qb[3], 3, u0, vB);
         SetBlurTaps(&qb[3], h1 + dx + K, bottom - q1, h2 + dx + K, bottom - q2, h3 + dx + K, bottom - q3);
     }
-    RwXbSetRenderState(0x3B, 1);                    // ALPHABLENDENABLE
-    RwXbSetRenderState(0x3E, 0x302);                // SRCALPHA
-    RwXbSetRenderState(0x3F, 0x303);                // INVSRCALPHA
+    RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS2);
     float c0[4] = { 0.0f, 0.25f, 0.5f, 0.5f };
     float c1[4] = { 0.0f, 0.25f, 0.5f, 0.75f };
@@ -1199,10 +1199,10 @@ void FeViewPassB(SBlurView *recp)
     g_rwXbStageTexture[2] = g_graphicsManager.m_blurSurfaces[1];
     g_rwXbStageTexture[3] = rec->mask;
     if (rec->oneQuad) {
-        RwXbDrawWithState(8, 4, (int)one, sizeof(SScreenBlurVertex));
+        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)one, sizeof(SScreenBlurVertex));
     } else {
-        RwXbDrawWithState(8, 4, (int)qa, sizeof(SScreenBlurVertex));
-        RwXbDrawWithState(8, 4, (int)qb, sizeof(SScreenBlurVertex));
+        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)qa, sizeof(SScreenBlurVertex));
+        RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)qb, sizeof(SScreenBlurVertex));
     }
     SetPlainTexturedPassStates();
 }

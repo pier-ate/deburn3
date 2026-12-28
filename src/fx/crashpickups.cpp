@@ -57,7 +57,7 @@ const float krModelFxHeight    = 1.2f;
 inline float UnplacedConstants477(float r) { return r * krModelFxHeight + r * krHalfFrame; }
 
 // FUNCTION: 0x0017c0f0
-void NetSendHeartbreaker(CNetSession *s)
+void NetSendHeartbreaker(CNetSession *s)        // the crashbreaker, in spite of the name
 {
     for (int i = 0; i < s->m_numPlayers; i++) {
         CNetPlayer *p = s->m_players[i];
@@ -207,17 +207,17 @@ void CB3CrashPickup::Update(float time)
                         g_sfx.PlayCBreak();
                         break;
                     case PICKUP_CASH_1:
-                        g_breakerState.AddAward(i, 1);
+                        g_breakerState.AddAward(i, PICKUP_CASH_1);
                         PICKUP_AWARD(car->m_racer, 201);
                         g_sfx.PlayCashBonus();
                         break;
                     case PICKUP_CASH_2:
-                        g_breakerState.AddAward(i, 2);
+                        g_breakerState.AddAward(i, PICKUP_CASH_2);
                         PICKUP_AWARD(car->m_racer, 202);
                         g_sfx.PlayCashBonus();
                         break;
                     case PICKUP_CASH_3:
-                        g_breakerState.AddAward(i, 3);
+                        g_breakerState.AddAward(i, PICKUP_CASH_3);
                         PICKUP_AWARD(car->m_racer, 203);
                         g_sfx.PlayCashBonus();
                         break;
@@ -280,15 +280,15 @@ void CB3CrashPickup::Update(float time)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
 extern float g_debugQuadAlpha;          // 0x004A1D34
 #include "core/vec4init.h"
-extern SVec4Init g_fxModelExtentData;  // 0x00415EC0 (half extents of the box)
+extern SVec4Init g_fxModelExtentData;  // 0x00415EC0 (how far the image reaches up and down)
 #define g_fxModelExtent ((CVec4 &)g_fxModelExtentData)
 extern SVec4Init g_fxModelColourData;  // 0x00415EF0 (vertex colour, set through CRGBA::Set)
 #define g_fxModelColour ((CVec4 &)g_fxModelColourData)
 // A texture coordinate pair; the game copies whole pairs (two integer moves), not the floats.
 struct SModelFxUV { float u, v; };
 struct SModelFxUVInit : SModelFxUV { SModelFxUVInit(float au, float av) { u = au; v = av; } };     // must stay: it decides where the objects lie in memory
-extern SModelFxUVInit g_fxModelUV[3];   // 0x00415ED0 (u, v of the lo and left/right corners)
-extern SModelFxUVInit g_fxModelUV2;     // 0x004A3ED0
+extern SModelFxUVInit g_fxModelUV[3];   // 0x00415ED0 (u, v of the lowest, the left and the right corner)
+extern SModelFxUVInit g_fxModelUV2;     // 0x004A3ED0 (.. and of the highest)
 
 // A corner of a face that is drawn at once from memory, without a model.
 struct SModelFxVert                     // 0x20 bytes
@@ -300,8 +300,8 @@ struct SModelFxVert                     // 0x20 bytes
 };
 
 // FUNCTION: 0x0017cbb0 ?Update@CPickupMarker@@QAEXH@Z
-// Draws the image as two triangles: 1.4 up and down from the object's position, and 1.4 to each side along the right vector
-// of the player's camera. The matrix must be assigned, not initialised, and its row taken by reference.
+// Draws the image as two triangles: 1.4 m up and down from the object's position, and 1.4 m to each side along row 0 of the
+// player's camera, which points to its left. The matrix must be assigned, not initialised, and its row taken by reference.
 void CPickupMarker::Update(int player)
 {
     if (m_taken || !m_rec)
@@ -311,27 +311,27 @@ void CPickupMarker::Update(int player)
     CQuatPos *qp = (CQuatPos *)g_playerFlows[player].m_pose.m_orientation;
     CMatrix m;
     m = qp->ToMatrix();
-    const CVec4 &right = m.row[0];
+    const CVec4 &sideDir = m.row[0];
     SModelFxVert v[6];
     for (int i = 0; i < 6; i++)
         v[i].colour.Set(g_fxModelColour);
-    CVec4 hi, lo, left, rgt;
+    CVec4 hi, lo, right, left;
     hi.v = _mm_add_ps(centre.v, g_fxModelExtent.v);
     lo.v = _mm_sub_ps(centre.v, g_fxModelExtent.v);
     CVec4 off;                          // must stay one vector, worked out twice
-    off = right * krModelFxHalfWidth;
-    left = Vec4Sub(centre, off);
-    off = right * krModelFxHalfWidth;
-    rgt = Vec4Add(centre, off);
+    off = sideDir * krModelFxHalfWidth;
+    right = Vec4Sub(centre, off);
+    off = sideDir * krModelFxHalfWidth;
+    left = Vec4Add(centre, off);
     v[0].x = hi.x; v[0].y = hi.y; v[0].z = hi.z; v[0].uv = g_fxModelUV2;
-    v[1].x = left.x; v[1].y = left.y; v[1].z = left.z; v[1].uv = g_fxModelUV[2];
+    v[1].x = right.x; v[1].y = right.y; v[1].z = right.z; v[1].uv = g_fxModelUV[2];
     v[2].x = lo.x; v[2].y = lo.y; v[2].z = lo.z; v[2].uv = g_fxModelUV[0];
     v[3].x = hi.x; v[3].y = hi.y; v[3].z = hi.z; v[3].uv = g_fxModelUV2;
     v[4].x = lo.x; v[4].y = lo.y; v[4].z = lo.z; v[4].uv = g_fxModelUV[0];
-    v[5].x = rgt.x; v[5].y = rgt.y; v[5].z = rgt.z; v[5].uv = g_fxModelUV[1];
+    v[5].x = left.x; v[5].y = left.y; v[5].z = left.z; v[5].uv = g_fxModelUV[1];
     BeginDebugDraw();
     g_debugQuadAlpha = krModelFxAlpha;
-    RwXbSetRenderState(0x3D, 0x13);
+    RwXbSetRenderState(D3DRS_ALPHAREF, 0x13);
     BindDrawTexture(m_texture);
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);

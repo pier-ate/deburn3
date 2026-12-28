@@ -12,9 +12,9 @@ struct CAISplineBlock
     CVec4            m_pts[6];          // +0x00
     CVec4            m_pts2[6];         // +0x60
     CVec4            m_lastDir;         // +0xC0 direction two nodes ahead of the car (the last four points)
-    CVec4            m_lastRight;       // +0xD0 across it
+    CVec4            m_lastRight;       // +0xD0 across it, to the left (up x m_lastDir) in spite of the name
     CVec4            m_firstDir;        // +0xE0 direction where the car is (the first four points)
-    CVec4            m_firstRight;      // +0xF0
+    CVec4            m_firstRight;      // +0xF0 the same for m_firstDir
     CVec4            m_splinePoint;     // +0x100 the point one node ahead of the car
     CVec4            m_direction;       // +0x110 the way to follow: copies of m_lastDir and m_splinePoint when not diverted
     CVec4            m_point;           // +0x120

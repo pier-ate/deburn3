@@ -95,7 +95,8 @@ void CB3MyBurnoutRewardsCarPage::Update()
 }
 
 // FUNCTION: 0x00080ff0
-// While the row stands still, shows the selected car's name as the help text (once per change).
+// While the row stands still, the help text says how the selected car is earned ("AWARDED AT START OF COMPACT SERIES"; once
+// per change).
 void CB3MyBurnoutRewardsCarPage::ShowCarName()
 {
     if (g_carousel.m_state != CB3CarouselComponent::STATE_IDLE) {

@@ -20,9 +20,9 @@ public:
     virtual void Update() = 0;
     virtual void Release() = 0;
 
-    // 0x6FC90: makes this screen the current one; `instant` skips
-    // the fade-in phase. this arrives on the stack (ret 8).
-    bool MakeCurrent(bool instant);
+    // 0x6FC90: makes this screen the current one; `slideIn`: the bars slide in first (PHASE_START), then it fades in.
+    // this arrives on the stack (ret 8).
+    bool MakeCurrent(bool slideIn);
 };
 
 // The same two functions, for a few screens that are not derived from CScreen here.
@@ -202,7 +202,7 @@ class CB3ReplayPage : public CScreen
 public:
     void Update();
     void Release();
-    bool Prepare(bool flag);         // 0x89DC0 (this on the stack, flag=AL, ret 4)
+    bool Prepare(bool showText);     // 0x89DC0 (this on the stack, showText=AL, ret 4)
 
     const unsigned short *m_shownText;  // +0x04 the text shown last
     bool                  m_showText;   // +0x08 show the game mode's line of text
@@ -508,12 +508,12 @@ public:
     CFeGridCell    m_gridCells[5][2];   // +0x68C name, figure
     struct CFeSpriteDef *m_bars[5];     // +0x704 the rows' backgrounds
     char           m_pad718[0x720 - 0x718];
-    int            m_firstRow;          // +0x720 the first goal shown
+    int            m_firstRow;          // +0x720 the first line shown
 };
 typedef char CheckLayout_CB3MyBurnoutRewardsStatsPage[sizeof(CB3MyBurnoutRewardsStatsPage) == 0x730 &&
                                                       offsetof(CB3MyBurnoutRewardsStatsPage, m_gridCells) == 0x68C &&
                                                       offsetof(CB3MyBurnoutRewardsStatsPage, m_firstRow) == 0x720 ? 1 : -1];
-// 0x82290: refreshes the five visible goal names and texts of a CB3MyBurnoutRewardsStatsPage (screen on the
+// 0x82290: refreshes the five visible names and figures of a CB3MyBurnoutRewardsStatsPage (screen on the
 // stack, ret 4).
 void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen);
 
@@ -576,7 +576,7 @@ public:
     void Release();
     bool Activate();                    // 0x83500 (this=EBX, no stack arguments; returns true)
 
-    // The three rows shown: the song's number, its album, title and artist, and where it may play between two arrows.
+    // The three rows shown: the song's number, its artist, title and album, and where it may play between two arrows.
     unsigned short m_rowNumber[3][3];   // +0x004
     CFeStyledCell  m_numberCells[3];    // +0x020
     unsigned short m_rowText[3][0x80];  // +0x110
@@ -635,7 +635,7 @@ public:
     void Update();
     void Release();
     bool Activate();                    // 0x7BE00 (this on the stack, ret 4)
-    void ShowPanel(int sel);           // 0x7CB90 (this on the stack, sel ESI, ret 4): rebuilds the icon for entry `sel`
+    void ShowPanel(int sel);           // 0x7CB90 (this on the stack, sel ESI, ret 4): the figures or the picture for entry `sel`
     void ShowStats(int sel);           // 0x7C210 (this ECX, sel EAX)
 
     enum { ENTRY_PROGRESS, ENTRY_REWARDS, ENTRY_RECORDS, ENTRY_PROFILE, ENTRY_SETTINGS, ENTRY_TRAINING, ENTRY_EXTRAS, NUM_ENTRIES };
@@ -674,7 +674,7 @@ class CB3PausePage : public CScreen
 public:
     void Update();                       // 0x86C60
     void Release();                       // 0x86D80
-    bool Activate(bool a, bool instant); // 0x85F70 (this=EBX, two stack args, ret 8; returns true)
+    bool Activate(bool online, bool slideIn); // 0x85F70 (this=EBX, two stack args, ret 8; returns true)
     void UpdateEndSessionPrompt(int player);                // 0x86B50 (this on the stack, ret 4): polls the prompt (Update's result handler)
     void UpdateRetirePrompt(int player);                          // 0x86800 (this on the stack, ret 4)
     void UpdateLeavePrompt(int player);                          // 0x86910 (this on the stack, ret 4)
@@ -785,9 +785,9 @@ class CB3MoviePage : public CScreen
 public:
     void Update();                       // 0x787C0
     void Release();                       // 0x20CD0 (empty)
-    bool Play(int movie, int a, bool b);    // 0x782F0 (this and two flags on the stack, movie=EAX, ret 0xC): starts a movie
+    bool Play(int movie, int kind, bool canSkip);    // 0x782F0 (this, kind and canSkip on the stack, movie=EAX, ret 0xC)
 
-    // Play's `a`, the kind of movie: which list `movie` counts in. CB3AwardTextComponent::Setup has the same kinds, and a 7
+    // Play's `kind`, the kind of movie: which list `movie` counts in. CB3AwardTextComponent::Setup has the same kinds, and a 7
     // for a car.
     enum
     {
@@ -801,7 +801,7 @@ public:
         KIND_UNLOCKED_FILM   = 8,
         KIND_REGION          = 9,       // a region of the World Tour has a new event
         KIND_REGION_CRASH    = 10,      // the same film, with the title BURNOUT CRASH TOUR; no caller is known
-        KIND_CRASH_TOUR      = 11       // the same for crash events in the USA
+        KIND_CRASH_TOUR      = 11       // the USA's film with that title: a lap of the Crash Tour is completed
     };
 
     enum { PHASE_LOAD = 0, PHASE_SHOW = 1, PHASE_PLAY = 2, PHASE_ENDED = 3, PHASE_SKIPPED = 4 };
@@ -894,10 +894,11 @@ public:
     bool Start(int mode);               // 0x8C920 (this ESI, mode EAX; returns true)
     void UpdateMenu();                  // 0x8CDF0 (this=EDI)
     void UpdateScroll();                  // 0x8D020 (this on the stack, ret 4)
-    void ShowMenu(unsigned short count);    // 0x8D590 (this=EDI, count on the stack, ret 4)
-    void ShowMenuTwo(unsigned short count); // 0x8D490 (this=EDI, count on the stack, ret 4): two bodies, columns 2
-    void ShowMenuMode2(unsigned short count);   // the same code for mode 2, at 0x8D490
-    void ShowMenuThree(unsigned short count);   // 0x8D330 (this=EDI, count on the stack, ret 4): three bodies, columns 3
+    // The menus, `selected` = the row to start on (always 0).
+    void ShowMenu(unsigned short selected);     // 0x8D590 (this=EDI, selected on the stack, ret 4): one row (crash)
+    void ShowMenuTwo(unsigned short selected);  // 0x8D490 (this=EDI, selected on the stack, ret 4): two rows (mode 1)
+    void ShowMenuMode2(unsigned short selected);    // the same code for mode 2 (road rage), at 0x8D490
+    void ShowMenuThree(unsigned short selected);    // 0x8D330 (this=EDI, selected on the stack, ret 4): three rows (race)
 };
 
 // size <= 0x2c
@@ -992,11 +993,11 @@ public:
     void Update();
     void Release();
     bool __stdcall Show();              // 0x80BD0 (this on the stack, ret 4; returns true)
-    void ShowCarName();                  // 0x80FF0 (this=ESI): shows the selected car's name once the row stands still
+    void ShowCarName();                  // 0x80FF0 (this=ESI): shows how the selected car is earned once the row stands still
 
     int  m_numCars;                     // +0x04 cars in the row; none: Update does nothing
     int  m_08, m_0C;                    // +0x08 cleared by Show, no reader found
-    bool m_showName;                    // +0x10 the car's name has to be shown again
+    bool m_showName;                    // +0x10 the help text about the car has to be shown again
     char m_pad11[0x18 - 0x11];
 };
 typedef char CheckSize_CB3MyBurnoutRewardsCarPage[sizeof(CB3MyBurnoutRewardsCarPage) == 0x18 ? 1 : -1];
@@ -1031,8 +1032,8 @@ public:
     void Update();
     void Release();
 
-    int  m_kind;                        // +0x04 what the records are of: 0 tracks, 1 and 2 vehicles
-    int  m_index;                       // +0x08 the entry it was opened on
+    int  m_kind;                        // +0x04 CB3RecordsSelectPage::KIND_: records of tracks, or of crash junctions
+    int  m_index;                       // +0x08 the region whose tracks or junctions it lists
 };
 typedef char CheckSize_CB3MyBurnoutRecordsPage[sizeof(CB3MyBurnoutRecordsPage) == 0xC ? 1 : -1];
 
@@ -1292,13 +1293,13 @@ class CB3CarSelectPage : public CScreen
 public:
     void Update();
     void Release();
-    void RefreshPrompts();                  // 0x720B0 (this=EAX): refreshes the lobby prompt overlay's flags
+    void RefreshPrompts();                  // 0x720B0 (this=EAX): the button prompts and the help text for the selected car
 
     enum { CLASS_ALL = 9 };             // m_class: the cars of all classes
 
     int   m_pad04;                         // not used by the code that is known
     CgsID m_car;                        // +0x08 the car chosen (0 = none)
-    CgsID m_onlyCar;                    // +0x10 only this car can be chosen (0 = any): the car of a lobby slot
+    CgsID m_onlyCar;                    // +0x10 only this car can be chosen (0 = any): a series' car, or the first of a locked class
     int   m_player;                     // +0x18 local player who chooses (0 or 1)
     int   m_class;                      // +0x1C car class to choose from
     int   m_shownClass;                 // +0x20 class and place in it of the car last chosen: where the carousel starts
@@ -1381,8 +1382,8 @@ public:
     void Update();
     void Release();
     // 0x86F70 (this in ECX, textId in EAX, the rest on the stack, ret 0xC): becomes the
-    // current screen and plays film number `style`. Returns true (`mov al,1` on both exits; no caller tests it).
-    bool Show(int textId, int style, bool arg, float value);
+    // current screen and plays film number `film`. Returns true (`mov al,1` on both exits; no caller tests it).
+    bool Show(int textId, int film, bool canSkip, float seconds);
 
     enum { STEP_LOAD = 0, STEP_SHOW = 1, STEP_PLAY = 2, STEP_ENDED = 3, STEP_SKIPPED = 4 };
     int   m_step;                       // +0x04 Update's state
@@ -1417,7 +1418,7 @@ public:
     virtual void Release();
     virtual void UpdateCrashScore();
     bool StartNextRow();                  // 0x72FE0 (this=ESI): steps the tally rows; true when finished
-    void QueueSeriesRow();                  // 0x73950 (this=EAX): queues the result row for the race state
+    void QueueSeriesRow();                  // 0x73950 (this=EAX): queues the row with the medal, if there is one
     void QueueCashBonusRows();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
     void QueueTwoPlayerRows(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
     void QueueRows();                  // 0x73060 (this=EAX): queues all the result rows
@@ -1515,7 +1516,7 @@ public:
     unsigned short m_count;             // +0x06
     COption        m_options[4];        // +0x08 one row per controller
     int            m_mode;              // +0x58 (1: in game, one player's pad only)
-    bool           m_accepted;          // +0x5C
+    bool           m_accepted;          // +0x5C left with A or B, not with START (Release)
     char           m_pad5D[3];
 };
 
@@ -1526,7 +1527,7 @@ class CB3CrashNavPage : public CScreen
 public:
     void Update();                       // 0x74C60 (2412 bytes)
     void Release();                       // 0x755D0
-    void ShowTexts(bool state, bool title);   // 0x74750 (this=EAX, state=CL, title on the stack, ret 4)
+    void ShowTexts(bool blank, bool title);   // 0x74750 (this=EAX, blank=CL, title on the stack, ret 4)
     bool Prepare(int a, int mode, int b);   // 0x74940 (this and 3 arguments on the stack, ret 0x10)
     enum { PAGE_GLOBE = 0, PAGE_REGION_MAP = 1, PAGE_JUNCTION = 2, PAGE_TRACK = 4 };
     int  m_page;                          // +0x04 0 the globe, 1 a region's map, 2 a junction's events, 4 a track's
@@ -1626,9 +1627,10 @@ public:
     bool Prepare(int mode);             // 0x78DD0 (this=EBX, mode=EAX): becomes the current screen; returns true
     void UpdateMenu();                  // 0x79360 (this=EDI)
     void UpdateScroll();                  // 0x79590 (this on the stack, ret 4)
-    void ShowMenuTwoRows(unsigned short count);   // 0x79A00 (this=EDI, count on the stack, ret 4): two rows (mode 1)
-    void ShowMenuThreeRows(unsigned short count); // 0x79880 (this=EDI, count on the stack, ret 4): three rows (mode 0)
-    void ShowMenuOneRow(unsigned short count);    // 0x79B20 (this=EDI, count on the stack, ret 4): one row (modes 2 and 3)
+    // The menus, `selected` = the row to start on.
+    void ShowMenuTwoRows(unsigned short selected);   // 0x79A00 (this=EDI, selected on the stack, ret 4): two rows (mode 1)
+    void ShowMenuThreeRows(unsigned short selected); // 0x79880 (this=EDI, selected on the stack, ret 4): three rows (mode 0)
+    void ShowMenuOneRow(unsigned short selected);    // 0x79B20 (this=EDI, selected on the stack, ret 4): one row (modes 2 and 3)
 };
 
 #include "core/vec4.h"

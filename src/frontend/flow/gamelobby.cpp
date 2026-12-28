@@ -132,7 +132,8 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case STATEMSG_NOTIFY:
         if (b == CFeFade::RESULT_GAME_GONE) {
-            // `c` is the reason: 1 = the session has ended, 3 = the other players cannot be reached.
+            // `c` is the reason: 0 and 2 = thrown out of the game, 1 = the session has ended, 3 = the other players cannot be
+            // reached.
             if (g_feFade.m_screen)
                 g_feFade.Reset();
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_GAMESHUT, 0.35f, 1.0f, false, 0.0f);
@@ -285,7 +286,7 @@ void CLobbyFlowState::ApplyCarResult(int result)
             params->m_params[0] = g_onlineCarId;
             params->m_params[1] = g_onlineCarIdHi;
             ((char *)&params->m_params[2])[3] = 0;
-            params->m_params[2] |= (g_tourRaceArgs[0] << 24) | 1;
+            params->m_params[2] |= (g_tourRaceArgs[0] << 24) | CB3OnlineLobbyPage::PARAM_IN_LOBBY;
             scr->m_paramsChanged = true;
             SLobbyGameInfo info;
             g_netSession.m_lobby.GetGameInfo(&info);
@@ -382,7 +383,7 @@ void CLobbyFlowState::HandleResult(int result)
 }
 
 // FUNCTION: 0x0006dd70
-// The game options screen has ended: accept takes the changed settings over, back reads the game's old parameters; both then
+// The game options screen has ended: accept takes the changed settings over, back reads the player's parameters again; both then
 // open the lobby screen.
 void CLobbyFlowState::ApplyResult(int result)
 {
@@ -463,29 +464,29 @@ void CLobbyFlowState::ShowLobbyCar()
     }
     m_openScreen = CLobbyFlowState::SCREEN_CAR;
     g_tourSetup.cls[g_tourSetup.index] = g_listClassOfCategory[cls];
-    // Does the player have a car of the class? If not, only its first car is offered.
-    CgsID owner;                        // the only car that can be chosen, 0 = any
-    bool isTeam;
+    // Does the player have a car of the class? If not, only its first car is offered. The host may choose any.
+    CgsID onlyCar;                      // the only car that can be chosen, 0 = any
+    bool heavyweights;
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         goto none;
     if (cls != 7) {
         for (int i = 0; i < ONL_NUM_VEHICLE_CLASSES; i++)
             if (g_vehicleCategory[i] == cls && g_calculatedData.m_carUnlocked[i])
                 goto none;
-        owner = g_vehicleList.GetNthOfClass(g_listClassOfCategory[cls], 0);
+        onlyCar = g_vehicleList.GetNthOfClass(g_listClassOfCategory[cls], 0);
         goto show;
     }
 none:
-    owner = 0;
+    onlyCar = 0;
 show:
     if (info.m_mode == CB3OnlineGameOptionsPage::MODE_TEAM_CRUSH || info.m_mode == CB3OnlineGameOptionsPage::MODE_DOUBLE_IMPACT
         || info.m_mode == CB3OnlineGameOptionsPage::MODE_PARTY_CRASH)
-        isTeam = true;
+        heavyweights = true;            // the crash modes
     else
-        isTeam = false;
+        heavyweights = false;
     CarShow().m_player = 0;
-    // The flag: the first player's car id (0x463B70, 64 bits) is set.
-    ::OpenCarShow(&CarShow(), g_listClassOfCategory[cls], owner, isTeam, 1, *(CgsID *)&g_onlineCarId != 0, 0, 0);
+    // Back works only when the first player has a car already (its id at 0x463B70, 64 bits).
+    ::OpenCarShow(&CarShow(), g_listClassOfCategory[cls], onlyCar, heavyweights, 1, *(CgsID *)&g_onlineCarId != 0, 0, 0);
 }
 
 // FUNCTION: 0x0006e060

@@ -52,8 +52,8 @@ class CB3MCMasterPreSaveCheckState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
-    int m_checkPending;                 // +0x18 1 from the start until the slots are read or a question is asked; no reader found
-    int m_retry;                        // +0x1C
+    int m_checkPending;                 // +0x18 1 from the start until the slots' files were looked for; no reader found
+    int m_retry;                        // +0x1C 1 = the slots are done: the device was only looked for again, do not read them anew
 };
 
 // Writes the profile. The menus hear 0x35 when it is done, 0x34 when it failed.
@@ -68,7 +68,7 @@ class CB3MCMasterLoadingState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
-    int m_retry;                        // +0x18
+    int m_retry;                        // +0x18 1 = the slots were read, as in the state before a save
 };
 
 // When the game starts: is there room for a save, or are there three already? Tells the menus 0x2E (yes) or 0x2F (no) and
@@ -370,9 +370,9 @@ class CSaveFlowObject : public CB3MemCardMasterFSM
 {
 public:
     CB3MCMasterIdleState m_idle;              // +0x18
-    CB3MCMasterPreSaveCheckState m_preSaveCheck;               // +0x30 (+0x48, +0x4C: read by savegame.cpp)
+    CB3MCMasterPreSaveCheckState m_preSaveCheck;               // +0x30 (+0x48, +0x4C: also set by savegame.cpp)
     CB3MCMasterSavingState m_saving;             // +0x50
-    CB3MCMasterLoadingState m_loading;             // +0x68 (+0x80: read by savegame.cpp)
+    CB3MCMasterLoadingState m_loading;             // +0x68 (+0x80: also set by savegame.cpp)
     CB3MCMasterBootCheckState m_bootCheck;               // +0x88
 };
 typedef char CheckSize_CSaveFlowObject[sizeof(CSaveFlowObject) == 0xA8 ? 1 : -1];

@@ -53,8 +53,8 @@ extern const char *g_awdName;               // 0x003EC8D4
 extern const CgsID kIdentSound;        // 0x0039D468 (rdata)
 // Music volume scales (0x003EC928.., with g_djVolumeScale and g_identVolumeScale in input/options.h) and their defaults
 // (0x003EC938: pairs, CMusicPlayer::Init copies entries 0, 2, 4, 6).
-extern float g_menuMusicFadeScale;                   // 0x003EC930 (0.455)
-extern float g_sfxScaleD;                   // 0x003EC934 (0.6)
+extern float g_menuMusicFadeScale;                   // 0x003EC930 (0.455, after Init 0.4)
+extern float g_sfxScaleD;                   // 0x003EC934 (0.6, after Init 0.7)
 extern float g_sfxScaleDefaults[];          // 0x003EC938
 // Path pieces of the EATrax soundtrack files (0x1537C0: "%s%s%s%s" into CMusicPlayerImpl+0x4C4).
 extern const char *g_eaTraxDir;             // 0x003EC438 "tracks\"
@@ -281,7 +281,7 @@ enum
 {
     SONGF_PLAY      = 0x01,             // the song may be heard
     SONGF_LOOP      = 0x02,             // the song is not to be followed by another (MUSICF_LOOP for m_stream)
-    SONGF_PAUSED    = 0x04,             // the mode is 5
+    SONGF_IN_RACE   = 0x04,             // the mode is MUSICMODE_RACE; nothing reads it
     SONGF_TEXT_KEPT = 0x08,             // m_songTextEnd is not set anew
     SONGF_NOT_BEGUN = 0x10,             // paused before the stream had begun the song
     SONGF_NO_STREAM = 0x20              // paused before there was a stream

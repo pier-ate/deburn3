@@ -10,7 +10,7 @@
 #include "core/matrix.h"
 #include "traffic/trafficcar.h"
 
-// 0x30 bytes: three rows of a CMatrix (right, up, at).
+// 0x30 bytes: three rows of a CMatrix (left, up, at).
 struct CMatrix3
 {
     CVec4 row[3];
@@ -71,8 +71,8 @@ int FindStreamUnitAt(const float *pos, CDriverBatch *batch);
 // The place of a traffic light's lamp (CTrafficData::glowPoints).
 struct CGlowPoint
 {
-    CVec4 pos;
-    CVec4 up;
+    CVec4 pos;                          // the middle one of its three lamps (amber)
+    CVec4 up;                           // the way it shines, in spite of the name
 };
 
 // 0x001A0F50 (this=ECX, other=EDX): gap between two traffic cars along the road, never negative,

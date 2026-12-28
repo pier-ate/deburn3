@@ -106,7 +106,7 @@ bool CB3PlayerCar::Prepare()
 extern void StopImmediately(CPlayerCar *car);
 #include "hud/racestate.h"              // g_carMgr, GetPlayerCar (0x1A8F0)
 extern void UpdateCrashCombo(char *fx);                          // 0x17AF50 (crashrecorder.cpp)
-extern void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool pointToPoint);   // 0x18C940
+extern void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool roadDirection);   // 0x18C940
 
 // Must be a helper, not written in Update: it would change functions Update calls (0x172BC0, 0x172D20).
 static __forceinline void ZeroModelDir(CRacer *r)
@@ -159,7 +159,7 @@ void CB3PlayerCar::Update()
                 ZeroModelDir(r);
                 r->progress.Planner().Reset();
             }
-            g_hudManager.players[m_playerIndex].SetState(4);
+            g_hudManager.players[m_playerIndex].SetState(4);    // HUDSTATE_RACE_OVER
         }
     }
 }
@@ -219,7 +219,7 @@ void CB3PlayerCar::StartCrashing(int a)
     m_pitchSin = 0.0f;
     m_pitchCos = 1.0f;
     m_crashing = true;
-    g_hudManager.players[m_playerIndex].SetState(2);
+    g_hudManager.players[m_playerIndex].SetState(2);            // HUDSTATE_CRASH
 }
 
 #undef P
@@ -255,7 +255,7 @@ void CB3PlayerCar::StopCrashing()
         else
             flow->Notify(CAMEVENT_REPLAY, 0);
     }
-    g_hudManager.players[m_playerIndex].SetState(1);
+    g_hudManager.players[m_playerIndex].SetState(1);            // HUDSTATE_DRIVING
 }
 extern void __stdcall RepositionCarInLane(CB3PlayerCar *self);     // 0x18E3E0
 // 0x18C940 must call it through this wrapper, or CB3PlayerCar::Update changes.
@@ -265,15 +265,15 @@ static __forceinline void PlaceAtFreeNode(CB3PlayerCar *self) { RepositionCarInL
 // Puts the car back on the road after a crash. The road has several lanes side by side, each a segment whose nodes link to
 // the next lane on either side: goes over to the last lane on one side, then looks for the first lane back from there where
 // a car may stand and no other racer is (FindFreeRoadNode); if there is none, the same one node further on, and so on.
-// `pointToPoint` is really g_raceState.roadDirection and picks the side.
+// `roadDirection` (g_raceState.roadDirection) picks the side.
 // The same code as CB3AICar::PutBackOnRoad (0x1709F0, ai/b3aicar.cpp); keep the two alike.
-void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool pointToPoint)
+void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool roadDirection)
 {
     CRacer *r = RacerOf(self);
     CRoadSeg *seg = r->progress.roadSegment;
     if (!seg)
         return;
-    int side = pointToPoint != 0;
+    int side = roadDirection != 0;
     CRoadNode *nodes = seg->m_track->m_nodes;
     unsigned short *pnode = &r->progress.roadNode;
     int node = *pnode;
@@ -288,7 +288,7 @@ void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool pointToPoint)
         nextNode = nodes[node].m_next[side];
     }
     CRoadSeg **pseg = &r->progress.roadSegment;
-    bool done = seg->FindFreeRoadNode(node, r, pointToPoint, pseg, pnode) ? true : found;
+    bool done = seg->FindFreeRoadNode(node, r, roadDirection, pseg, pnode) ? true : found;
     int start = node;
     while (!done) {
         CRoadTrack *t = seg->m_track;
@@ -299,7 +299,7 @@ void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool pointToPoint)
             else
                 node = start;
         }
-        if (seg->FindFreeRoadNode(node, r, pointToPoint, pseg, pnode) || node == start)
+        if (seg->FindFreeRoadNode(node, r, roadDirection, pseg, pnode) || node == start)
             break;
     }
     if ((*pseg)->m_track->m_nodes[*pnode].m_flags & 0xC0)
@@ -766,7 +766,7 @@ static __forceinline void VmNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
 // FUNCTION: 0x0018d790
 // The per-frame update every racer shares:
 // - finds the car's place on the road (segment, node, lane, direction, oncoming lane or not);
-// - when there is no road at all, puts the car back, except a network player's, and ends its crash if it had one;
+// - when there is no road at all (not for a network player's car), ends its crash if it has one, else puts it back;
 // - in a point-to-point race, takes a racer that has finished out of play at the end of the road;
 // - refreshes the gaps to the other racers and the speed spread.
 // The base class's own slot 1; the overrides 0x18C3B0, 0x18C510 and 0x170820 call it. It must stay virtual and must always
@@ -783,23 +783,23 @@ void CB3RaceCar::Update()
     }
     if (g_trackDataTables[5] > 0) {
         CRoadSegView *key = (CRoadSegView *)r->progress.roadSegment;
-        int mode = r->progress.kind;
-        unsigned char flag = r->progress.roadLane;
-        float out = r->progress.sliceFrac;
-        unsigned short idx = r->progress.roadNode;
+        int kind = r->progress.kind;
+        unsigned char lane = r->progress.roadLane;
+        float frac = r->progress.sliceFrac;
+        unsigned short node = r->progress.roadNode;
         // ONLY-MATCHING: the choice between two equal addresses.
-        if (!UpdateCurrentAILaneSegment(&key, &flag, &out, mode != 0, &idx, (CWorldPos *)(idx && flag && key ? &r->Position() : &r->Position())))
+        if (!UpdateCurrentAILaneSegment(&key, &lane, &frac, kind != 0, &node, (CWorldPos *)(node && lane && key ? &r->Position() : &r->Position())))
             r->progress.framesOffRoad++;
         if (key) {
             r->progress.roadSegment = (CRoadSeg *)key;
-            r->progress.roadNode = idx;
-            r->progress.roadLane = flag;
-            r->progress.sliceFrac = out;
+            r->progress.roadNode = node;
+            r->progress.roadLane = lane;
+            r->progress.sliceFrac = frac;
             CRoadSeg *seg = (CRoadSeg *)key;
-            r->progress.inOncoming = (seg->m_track->m_nodes[idx].m_flags & NODEKIND_MASK) == NODEKIND_ONCOMING_1
-                || (seg->m_track->m_nodes[idx].m_flags & NODEKIND_MASK) == NODEKIND_ONCOMING_3;
-            r->progress.slice = *(const short *)&seg->m_track->m_nodes[idx];
-            seg->GetRoadDirection(idx, &r->progress.RoadDirection());
+            r->progress.inOncoming = (seg->m_track->m_nodes[node].m_flags & NODEKIND_MASK) == NODEKIND_ONCOMING_1
+                || (seg->m_track->m_nodes[node].m_flags & NODEKIND_MASK) == NODEKIND_ONCOMING_3;
+            r->progress.slice = *(const short *)&seg->m_track->m_nodes[node];
+            seg->GetRoadDirection(node, &r->progress.RoadDirection());
             VmNormaliseOutOfLine(r->progress.RoadDirection());
         } else {
             CPlayerCar *car = (CPlayerCar *)g_slotCars[r->progress.slot].car;
@@ -807,15 +807,15 @@ void CB3RaceCar::Update()
                 if (r->progress.crashing) {
                     StopRaceCarCrashing(car->m_racerIndex, (CCrashRecords *)g_crashActionDirector);
                 } else {
-                    bool b = true;          // must stay an `if`, not `!= 0`
+                    bool controlsOn = true; // must stay an `if`, not `!= 0`
                     if (!r->progress.controlsOn)
-                        b = false;
+                        controlsOn = false;
                     StopCrashing();
-                    ((CVehicle *)car)->ResetOnTrack(b, 0);
+                    ((CVehicle *)car)->ResetOnTrack(controlsOn, 0);
                 }
-                CVec4 keep;
-                keep.v = r->At().v;
-                r->progress.RoadDirection().v = keep.v;
+                CVec4 ahead;
+                ahead.v = r->At().v;
+                r->progress.RoadDirection().v = ahead.v;
                 r->progress.stoppedCrashing = true;
             }
         }
@@ -1024,7 +1024,7 @@ CVec4 CB3RaceCar::GetPosition()
 }
 
 // FUNCTION: 0x0018e000 ?GetSlice@CB3RaceCar@@
-// Returns the int at +0x18D0.
+// The slice of the track that the racer is in.
 int CB3RaceCar::GetSlice()
 {
     return RacerOf(this)->progress.slice;
@@ -1089,12 +1089,12 @@ static __forceinline float RacerDistance(CRacer *racer)
 
 // FUNCTION: 0x0018e0e0
 // Stores how far along the track every other racer is ahead of `me`. A racer that is behind also earns more boost: the bonus
-// of its boost bar is 0.005 for each metre behind the leading network player, or behind an AI racer that is itself in last
-// place; at most 8.
+// of its boost bar is 0.005 for each metre behind the leading network player, or behind an AI racer in the last place but one
+// (so when it is last itself); at most 8.
 void __stdcall UpdateRacerGaps(CRacer *me)
 {
     float best = 0.0f;
-    int last = g_raceState.numRacers - 1;
+    int lastButOne = g_raceState.numRacers - 1;     // ranks count from 1
     for (long i = 0; i < g_raceState.numRacers; i++) {
         if (i == me->progress.slot)
             continue;
@@ -1126,7 +1126,7 @@ void __stdcall UpdateRacerGaps(CRacer *me)
                     best = v;
             }
         }
-        if (other->progress.rank == last) {
+        if (other->progress.rank == lastButOne) {
             if (other->progress.kind == RACERKIND_AI) {
                 float v = 0.005f * gap;
                 if (v > best)
@@ -1141,15 +1141,15 @@ void __stdcall UpdateRacerGaps(CRacer *me)
 }
 
 // FUNCTION: 0x0018e2a0
-// Whether no other racer is at this place of the road (segment `id`, node `stamp`).
-bool __stdcall IsRoadPlaceFree(CRacer *self, int id, short stamp)
+// Whether no other racer is at this place of the road. `segment` is a CRoadSeg pointer as a number.
+bool __stdcall IsRoadPlaceFree(CRacer *self, int segment, short node)
 {
     bool free = true;
     for (int i = 0; i < g_raceState.numRacers; i++) {
         if (i == self->progress.slot)
             continue;
         CRacer *r = g_raceState.racers[i];
-        if ((int)r->progress.roadSegment == id && (short)r->progress.roadNode == stamp) {
+        if ((int)r->progress.roadSegment == segment && (short)r->progress.roadNode == node) {
             free = false;
             break;
         }
@@ -1160,6 +1160,7 @@ bool __stdcall IsRoadPlaceFree(CRacer *self, int id, short stamp)
 // FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NHPAUCRacer@@_NPAPAU1@PAG@Z
 // Goes from lane to lane across the road, starting beside `node`, to the first where a car may be put back (by the node's
 // flags) and no other racer is. False if there is none.
+// `flag` is g_raceState.roadDirection and picks the side it goes to.
 // In the loop every node is read through Node(n); no local for the node array. Must stay `inline`;
 // probably it was written in the class in a header.
 inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
@@ -1237,8 +1238,8 @@ void __stdcall RepositionCarInLane(CB3PlayerCar *self)
     toB.v = ROADPT(b1).v;
 #undef ROADPT
 #undef PAIRS
-    CVec4 a = Lerp(toA, toB, t);
-    CVec4 b = Lerp(fromA, fromB, t);
+    CVec4 a = Lerp(toA, toB, t);        // the place across the lane at the next node
+    CVec4 b = Lerp(fromA, fromB, t);    // and at this one
     // Only the forward row of `road` is used, but it must be a whole CMatrix.
     CMatrix road;
     r->progress.roadSegment->GetRoadDirection(r->progress.roadNode, &road.row[2]);

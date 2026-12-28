@@ -86,10 +86,10 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case FLOW_MSG_ENTER: {
-        bool instant = true;
+        bool slideIn = true;
         if (b == (int)&g_menuFlow.m_myBurnoutSettingsDetail || b == (int)&g_menuFlow.m_inGameCheat)
-            instant = false;
-        g_screenMgr.m_pause.Activate(false, instant);
+            slideIn = false;
+        g_screenMgr.m_pause.Activate(false, slideIn);
         break;
     }
     }

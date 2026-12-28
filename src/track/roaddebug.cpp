@@ -32,7 +32,7 @@
 #include "physics/physicsdebug.h"
 #include "render/graphicsmgr.h"
 
-// A 0x20-byte vertex of the debug strips. Must stay 16-byte aligned.
+// A 0x20-byte vertex of the ribbons. Must stay 16-byte aligned.
 struct __declspec(align(16)) SRoadDbgVertex
 {
     float x, y, z;
@@ -70,7 +70,8 @@ static __forceinline void SetDbgVertex(SRoadDbgVertex *v, const CVec4 &p, CRGBA 
     v->colour = colour;
 }
 
-// A strip of `count` vertices of 0x20 bytes with the shadow constant in vertex shader register 0x70. The game has the called copy
+// Draws triangles of `count` vertices of 0x20 bytes, three each, with the view-projection matrix in vertex shader registers 0x70
+// on. In spite of the name it has nothing to do with shadows: the game has the called copy
 // between render/shadow.cpp's functions; only the function below uses it (called at 0x2C9E2 and 0x2CC8F, inlined in the loop).
 // FUNCTION: 0x00043ec0 ?DrawShadowConst5@@YAXHH@Z
 inline void DrawShadowConst5(int vertices, int count)
@@ -116,7 +117,7 @@ void DrawRoadDebug()
 
     BeginDebugDraw();
     BindDrawTexture(0);
-    RwXbSetRenderState(0x40, 0);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, FALSE);
 
     int index = g_trafficSystem.m_nextSectionSlice;
     if (index < g_raceState.numSplits) {

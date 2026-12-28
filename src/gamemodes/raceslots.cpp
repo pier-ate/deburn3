@@ -232,9 +232,9 @@ void CModeRaceSlots::Update()
         // The world is ready: the event's info screen, or straight on to the countdown.
         g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         {
-            bool armed = self->m_worldPrepared;
+            bool worldReady = self->m_worldPrepared;
             self->m_48 = -1.0f;
-            if (armed) {
+            if (worldReady) {
                 g_menuFlow.SetState(kMenuStateChallengeInfo, 0);
                 g_raceClockHeld = true;
                 if (g_raceClock.m_running) {

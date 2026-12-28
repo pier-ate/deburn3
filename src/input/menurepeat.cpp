@@ -90,11 +90,11 @@ void CMenuInput::Update(CPad *pad, float dt)
     for (int i = 4; i < 31; i++) {
         float b = pad->Value(g_menuButtons[i]);
         if (i < 23 || i > 26) {
-            if (i == 6)
-                b = MaxF(b, pad->Value(17));
-            else if (i == 4)
-                b = MaxF(b, pad->Value(12));
-            rep[i].Update(b, dt, i == 8);
+            if (i == kMenuBack)
+                b = MaxF(b, pad->Value(kPadB));
+            else if (i == kMenuAccept)
+                b = MaxF(b, pad->Value(kPadStart));
+            rep[i].Update(b, dt, i == kMenuWhiteRepeat);
         }
     }
 

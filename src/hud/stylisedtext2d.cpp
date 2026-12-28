@@ -169,14 +169,14 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
 
     const CVec2 &size = spr->size;
     CVec2 edge(view->scale * krPromptShadowDistance, krPromptShadowDistance);     // must stay a vector
-    CVec2 offB(size.x * edge.x, size.y * edge.y);       // the shadows' offsets: names as in PromptDrawA
-    CVec2 far2 = offB * 2.77777791f;        // 0x3B1FD0; probably 0.1 / 0.036
+    CVec2 edgeRight(size.x * edge.x, size.y * edge.y);       // to the lower right; edgeLeft: to the lower left
+    CVec2 farShadow = edgeRight * 2.77777791f;        // 0x3B1FD0; probably 0.1 / 0.036
     float shear = spr->size.x / spr->size.y;
-    shear *= offB.y;
+    shear *= edgeRight.y;
     shear *= view->scale;
     shear *= -0.4f;
-    CVec2 offA(shear - offB.x, offB.y);
-    offB.x += shear;
+    CVec2 edgeLeft(shear - edgeRight.x, edgeRight.y);
+    edgeRight.x += shear;
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
@@ -218,11 +218,11 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
                 slide += fade * krStrikeSlideGrowthPixels;
                 pos.y += slide * spr->size.y;
             }
-            StripAt(&shadowA, pos + far2, quad, quad + 508);
-            StripAt(&shadowB, pos + offA, quad, quad + 508);
-            StripAt(&shadowB, pos + offB, quad, quad + 508);
-            StripAt(&shadowB, pos - offA, quad, quad + 508);
-            StripAt(&shadowB, pos - offB, quad, quad + 508);
+            StripAt(&shadowA, pos + farShadow, quad, quad + 508);
+            StripAt(&shadowB, pos + edgeLeft, quad, quad + 508);
+            StripAt(&shadowB, pos + edgeRight, quad, quad + 508);
+            StripAt(&shadowB, pos - edgeLeft, quad, quad + 508);
+            StripAt(&shadowB, pos - edgeRight, quad, quad + 508);
             Draw2DTexturedStrip(&col, &pos, quad, 4, quad + 508);
         }
         count -= 6;
@@ -662,14 +662,14 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     CPromptTextView *view = (CPromptTextView *)ctx;
     // one statement per product of shear must stay: the compiler regroups a longer expression
     CVec2 edge(view->scale * krPromptShadowDistance, krPromptShadowDistance);   // must stay a vector
-    CVec2 offB(spr->size.x * edge.x, spr->size.y * edge.y);
-    CVec2 far2 = offB * 2.777778f;
-    float shear = offB.y / spr->size.y;
+    CVec2 edgeRight(spr->size.x * edge.x, spr->size.y * edge.y);
+    CVec2 farShadow = edgeRight * 2.777778f;
+    float shear = edgeRight.y / spr->size.y;
     shear *= spr->size.x;
     shear *= view->scale;
     shear *= -0.4f;
-    CVec2 offA(shear - offB.x, offB.y);
-    offB.x += shear;
+    CVec2 edgeLeft(shear - edgeRight.x, edgeRight.y);
+    edgeRight.x += shear;
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
@@ -695,7 +695,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         pos = h + spr->pos - pos;
         dir = xAxis * spr->size.x;
         span = yAxis * spr->size.y;
-        RotatePair(xAxis, yAxis, offA, offB, one);
+        RotatePair(xAxis, yAxis, edgeLeft, edgeRight, one);
     } else {
         pos = spr->pos;
         dir.x = spr->size.x;
@@ -707,23 +707,23 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     Set2DTexture((C2DTexture *)view->font->texture);
     // each origin must stay in a block of its own
     {
-        CVec2 o1 = pos + far2;
+        CVec2 o1 = pos + farShadow;
         Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o2 = pos + offB;
+        CVec2 o2 = pos + edgeRight;
         Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o3 = pos + offA;
+        CVec2 o3 = pos + edgeLeft;
         Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o4 = pos - offB;
+        CVec2 o4 = pos - edgeRight;
         Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o5 = pos - offA;
+        CVec2 o5 = pos - edgeLeft;
         Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
     }
     // The text itself, in the colours of its style.
@@ -814,7 +814,7 @@ static __forceinline float SquaredLength(const CVec2 &a)
     return a.x * a.x + a.y * a.y;
 }
 
-// ONLY-MATCHING: accessors for the components of a vector. PromptDrawB must reach the components of offB, inv and uv through
+// ONLY-MATCHING: accessors for the components of a vector. PromptDrawB must reach the components of edgeRight, inv and uv through
 // these and not name them itself.
 static __forceinline float XOf(const CVec2 &v) { return v.x; }
 static __forceinline float YOf(const CVec2 &v) { return v.y; }
@@ -856,27 +856,27 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     mid.v = LerpCall(g_colourWhite, mid, view->progress).v;
     lo.v = LerpCall(g_colourWhite, lo, view->progress).v;
-    CVec2 offB(view->scale * krPromptShadowDistance, krPromptShadowDistance);
-    offB *= spr->size;
-    CVec2 far2 = offB * 2.777778f;          // 0.1f / krPromptShadowDistance; must stay the number
+    CVec2 edgeRight(view->scale * krPromptShadowDistance, krPromptShadowDistance);
+    edgeRight *= spr->size;
+    CVec2 farShadow = edgeRight * 2.777778f;          // 0.1f / krPromptShadowDistance; must stay the number
     float shear = view->scale / spr->size.y * spr->size.x;
-    shear = shear * YOf(offB) * -krPromptShearShare;
-    CVec2 offA(shear - XOf(offB), YOf(offB));
-    AddX(offB, shear);
+    shear = shear * YOf(edgeRight) * -krPromptShearShare;
+    CVec2 edgeLeft(shear - XOf(edgeRight), YOf(edgeRight));
+    AddX(edgeRight, shear);
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
     CVec4 halfBlack = black * krPromptHalfC;
-    // How many letters are there already.
-    float t15 = view->progress * krPromptSwellScale;
+    // The part of the text that has appeared (above 1 once it is all there), and how many letters that is.
+    float appeared = view->progress * krPromptSwellScale;
     float grow;
-    grow = MinF(1.0f, t15);
+    grow = MinF(1.0f, appeared);
     int quads = (int)((float)((count + 2) / 6) * grow + 0.9f);
     if (quads <= 0)
         return;
     // Move their corners: the bulge about its centre c, then the wobble.
     CVec2 c(spr->size.x, 0.5f);             // c and inv must stay filled in place, one component after the other
-    c.x *= t15;
+    c.x *= appeared;
     c.y *= spr->size.y;
     count = quads * 6 - 2;
     float amp = MaxF(0.8f - view->progress, 0.0f);
@@ -921,23 +921,23 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     Set2DTexture((C2DTexture *)view->font->texture);
     // each origin must stay in a block of its own
     {
-        CVec2 o1 = AddXY(spr->pos, far2);
+        CVec2 o1 = AddXY(spr->pos, farShadow);
         Draw2DTexturedStrip(&halfBlack, &o1, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o2 = AddXY(spr->pos, offB);
+        CVec2 o2 = AddXY(spr->pos, edgeRight);
         Draw2DTexturedStrip(&black, &o2, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o3 = AddXY(spr->pos, offA);
+        CVec2 o3 = AddXY(spr->pos, edgeLeft);
         Draw2DTexturedStrip(&black, &o3, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o4 = spr->pos - offB;
+        CVec2 o4 = spr->pos - edgeRight;
         Draw2DTexturedStrip(&black, &o4, g_2dCorners, count, g_2dUVs);
     }
     {
-        CVec2 o5 = spr->pos - offA;
+        CVec2 o5 = spr->pos - edgeLeft;
         Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
     }
     if (view->colourStyle != PROMPTSTYLE_PLAIN) {

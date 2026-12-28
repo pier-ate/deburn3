@@ -206,15 +206,15 @@ static __forceinline void CarViewerCopyTint(CVec4 &dst, const CVec4 &src) { dst 
 #pragma inline_depth()
 
 // The car the view shows.
-static __forceinline void CarViewerSetCar(CgsID car, int index)
+static __forceinline void CarViewerSetCar(CgsID car, int colour)
 {
     g_widgetMgr.m_carView.m_vehicle = car;
-    g_widgetMgr.m_carView.m_colour = (char)index;
+    g_widgetMgr.m_carView.m_colour = (char)colour;
     g_widgetMgr.m_carView.m_shot = 0;
 }
 
 // FUNCTION: 0x00080BD0 ?Show@CB3MyBurnoutRewardsCarPage@@
-// Opens the car viewer YOUR GARAGE (g_screenMgr+0x1078, 0x55A408; not the credits, as the helpers' names say):
+// Opens the car viewer YOUR GARAGE (g_screenMgr+0x1078, 0x55A408):
 // becomes the current screen, shows the title and the row of cars and puts the selected one on show.
 bool CB3MyBurnoutRewardsCarPage::Show()
 {

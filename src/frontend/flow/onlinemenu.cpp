@@ -65,8 +65,8 @@ void OnlineMenuResult(int result, CB3OnlineMenuState *state);
 
 // FUNCTION: 0x0006e730 ?OnMessage@CB3OnlineMenuState@@
 // Entering from the friends list (kMenuStateOnlineBuddies) reopens the screen it was left in; entering from the lobby
-// (kMenuStateOnlineOpenLobby) logs the friends' client in and opens the list of lobbies; otherwise the menu opens. Results go to
-// the handler of the shown screen.
+// (kMenuStateOnlineOpenLobby) opens the list of lobbies and tells the friends that the player is online; otherwise the menu
+// opens. Results go to the handler of the shown screen.
 void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -99,7 +99,7 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
             char otherGame[104];
             UnicodeToUtf8(g_textBank->strings[TEXT_ONLINE], sameGame, 100);
             UnicodeToUtf8(g_textBank->strings[TEXT_PLAYING_BURNOUT_3], otherGame, 100);
-            g_buddyClient.SetStatusTexts(sameGame, otherGame,g_onlineLocales[g_language]);
+            g_buddyClient.SetStatusTexts(sameGame, otherGame, g_onlineLocales[g_language]);
             FeBuddySendPresence(&g_buddyClient);
             return;
         } else {

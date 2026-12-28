@@ -122,7 +122,7 @@ bool __stdcall PrepareCrashAftermathPage(void *screen);    // 0x00072A30
 // Slot 2 of the crash modes, once per frame: the intro of the junction, then the track loads
 // (m_loadingTrack), the screen with the event's goals (OnIntroFinished, when it closes, leads on to the run), the run and the
 // crash, the aftermath screen, or a pause before the menus. Every state ends with the update of the racers' scores.
-// Must stay: the do-while loop over the racers, the place of `hidden`, and the (char) cast.
+// Must stay: the do-while loop over the racers, the place of `anyCrashing`, and the (char) cast.
 void CB3OfflineSingleCrashLogic::Update()
 {
     CONV_ALIGN_NEED();
@@ -223,7 +223,7 @@ void CB3OfflineSingleCrashLogic::Update()
                 }
             }
             if (finish) {
-                bool hidden = false;
+                bool anyCrashing = false;
                 if (m_slowMotionArmed) {
                     g_timeScaleMode = 1;
                     g_soundPitchScale = 1.0f;
@@ -233,10 +233,10 @@ void CB3OfflineSingleCrashLogic::Update()
                 if (!g_replayPlaying && g_raceState.numLocal > 0) {
                     for (int i = 0; i < g_raceState.numLocal; i++) {
                         if ((&g_player1Crashing)[i * 0x27E0])
-                            hidden = true;
+                            anyCrashing = true;
                     }
                 }
-                if (hidden) {
+                if (anyCrashing) {
                     // too few cars crashed: straight to the menus; else the aftermath screen over the stopped world
                     if (g_raceState.racerPool[0].progress.finalScore.carsCrashed < g_currentEvent->crashBreakerCars - 2) {
                         m_finished51 = true;

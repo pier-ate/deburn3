@@ -41,11 +41,11 @@ inline float UnplacedConstants173(float r) { return r * krPopupWidth; }
 #include "cg1/buddyclient.h"
 
 // g_screenMgr only keeps the room for these screens (CScreenPlace, frontend/screenmgr.h); here they are as their classes.
-#define LOBBY       (reinterpret_cast<CB3OnlineBuddiesMenuPage *>(&g_screenMgr.m_onlineBuddiesMenu))
+#define FRIENDSLIST (reinterpret_cast<CB3OnlineBuddiesMenuPage *>(&g_screenMgr.m_onlineBuddiesMenu))
 #define MSGSCREEN   (reinterpret_cast<CB3OnlineReadMailMenuPage *>(&g_screenMgr.m_onlineReadMailMenu))
 #define REPORT      (reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback))
-#define ROOMS       (reinterpret_cast<CB3OnlineJoinGamePage *>(&g_screenMgr.m_onlineJoinGame))
-#define LISTSCREEN  (reinterpret_cast<CB3OnlineLobbySelectPage *>(&g_screenMgr.m_onlineLobbySelect))
+#define JOINSCREEN  (reinterpret_cast<CB3OnlineJoinGamePage *>(&g_screenMgr.m_onlineJoinGame))
+#define LOBBYLIST   (reinterpret_cast<CB3OnlineLobbySelectPage *>(&g_screenMgr.m_onlineLobbySelect))
 
 // FUNCTION: 0x0006c920
 // Entering (b = the state before, c = SetState's arg, both kept for the way back) opens the list of friends. A result of the
@@ -58,7 +58,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case CFeFade::RESULT_LEAVE_LIST:
             s->m_sub = SUB_FRIENDS;
-            LOBBY->Activate();
+            FRIENDSLIST->Activate();
             break;
 
         case CFeFade::RESULT_READ_MESSAGE:
@@ -78,7 +78,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
         case CFeFade::RESULT_DONE:
             switch (s->m_sub) {
             case SUB_MESSAGE:
-                LOBBY->Activate();
+                FRIENDSLIST->Activate();
                 s->m_sub = SUB_FRIENDS;
                 break;
             case SUB_JOINING:
@@ -90,7 +90,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
             case SUB_STATISTICS:
                 s->m_sub = s->m_returnSub;
                 if (s->m_sub == SUB_FRIENDS)
-                    LOBBY->Activate();
+                    FRIENDSLIST->Activate();
                 break;
             }
             break;
@@ -109,34 +109,34 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
                 }
                 break;
             case SUB_MESSAGE:
-                LOBBY->Activate();
+                FRIENDSLIST->Activate();
                 s->m_sub = SUB_FRIENDS;
                 break;
             case SUB_STATISTICS:
                 s->m_sub = s->m_returnSub;
                 if (s->m_sub == SUB_FRIENDS)
-                    LOBBY->Activate();
+                    FRIENDSLIST->Activate();
                 break;
             }
             break;
 
         case CFeFade::RESULT_FRIENDS_GAME:
             if (s->m_sub == SUB_FRIENDS)
-                ROOMS->Prepare(LOBBY->m_hostName, LOBBY->m_sessionId,
-                                  LOBBY->m_joinPassword, LOBBY->m_gameId);
+                JOINSCREEN->Prepare(FRIENDSLIST->m_hostName, FRIENDSLIST->m_sessionId,
+                                    FRIENDSLIST->m_joinPassword, FRIENDSLIST->m_gameId);
             s->m_sub = SUB_JOINING;
             break;
 
         case CFeFade::RESULT_FRIENDS_LOBBY:
             if (s->m_sub == SUB_FRIENDS)
-                LISTSCREEN->Activate(LOBBY->m_sessionId, true);
+                LOBBYLIST->Activate(FRIENDSLIST->m_sessionId, true);
             s->m_sub = SUB_LOBBIES;
             break;
 
         case CFeFade::RESULT_PLAYER_STATS:
             if (s->m_sub == SUB_FRIENDS) {
                 s->m_returnSub = SUB_FRIENDS;
-                OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, LOBBY->m_friendName);
+                OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, FRIENDSLIST->m_friendName);
             }
             s->m_sub = SUB_STATISTICS;
             break;
@@ -147,7 +147,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
                 MSGSCREEN->SendEnteredText();
                 break;
             case SUB_FRIENDS:
-                LOBBY->OnKeyboardDone();
+                FRIENDSLIST->OnKeyboardDone();
                 break;
             }
             break;
@@ -158,7 +158,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
                 MSGSCREEN->CancelWait();
                 break;
             case SUB_FRIENDS:
-                LOBBY->OnKeyboardCancel();
+                FRIENDSLIST->OnKeyboardCancel();
                 break;
             }
             break;
@@ -170,7 +170,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
 
     case STATEMSG_ENTER:
         s->m_sub = SUB_FRIENDS;
-        LOBBY->Activate();
+        FRIENDSLIST->Activate();
         s->m_prev = ((CState *)b)->m_id;
         s->m_arg = c;
         break;

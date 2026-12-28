@@ -53,28 +53,28 @@ void BreakerAddHit(CB3CrashScore *state, char *car)
     if (state->m_recentHead >= 8)
         state->m_recentHead = 0;
     int idx = BreakerFindCarIdx(state, (int)car);
-    int id = state->m_carValues[idx];
+    int worth = state->m_carValues[idx];
     if (g_session != 0 && g_session == &g_special) {
-        float f0, f1;
+        float share0, share1;
         if (0.1f > state->m_shares[0][idx])
-            f0 = 0.0f;
+            share0 = 0.0f;
         else
-            f0 = state->m_shares[0][idx] / (state->m_shares[1][idx] + state->m_shares[0][idx]);
-        g_breakerTotals[0] += (int)((float)id * f0);
+            share0 = state->m_shares[0][idx] / (state->m_shares[1][idx] + state->m_shares[0][idx]);
+        g_breakerTotals[0] += (int)((float)worth * share0);
         int cap0 = BreakerPoolCap(0);
         if (g_breakerTotals[0] > cap0)
             g_breakerTotals[0] = cap0;
         if (0.1f > state->m_shares[1][idx])
-            f1 = 0.0f;
+            share1 = 0.0f;
         else
-            f1 = state->m_shares[1][idx] / (state->m_shares[1][idx] + state->m_shares[0][idx]);
-        g_breakerTotals[1] += (int)((float)id * f1);
+            share1 = state->m_shares[1][idx] / (state->m_shares[1][idx] + state->m_shares[0][idx]);
+        g_breakerTotals[1] += (int)((float)worth * share1);
         int cap1 = BreakerPoolCap(1);
         if (g_breakerTotals[1] > cap1)
             g_breakerTotals[1] = cap1;
     } else {
         int cap = BreakerPoolCap(0);
-        g_breakerTotals[0] += id;
+        g_breakerTotals[0] += worth;
         if (g_breakerTotals[0] > cap)
             g_breakerTotals[0] = cap;
     }

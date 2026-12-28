@@ -44,14 +44,14 @@ public:
     unsigned char  m_crossing;                // +0x1B
     bool           m_hasSecondEntry;                // +0x1C
 
-    void Update(bool flag, float now);                  // 0x0019B890 (this=EDI, flag and now on the stack, ret 8)
+    void Update(bool crossingSide, float now);          // 0x0019B890 (this=EDI, crossingSide and now on the stack, ret 8)
     void StepLane(int lane);                            // 0x0019BF30 (this and lane on the stack, ret 8)
-    void UpdateLane(int lane, bool flag);               // 0x0019C3B0 (this on the stack, lane=EBX, flag=ECX, ret 4)
-    unsigned char NextCar(int lane, bool flag);         // 0x0019C2D0 (this=EAX, ret 8)
+    void UpdateLane(int lane, bool side);               // 0x0019C3B0 (this on the stack, lane=EBX, side=ECX, ret 4)
+    unsigned char NextCar(int lane, bool side);         // 0x0019C2D0 (this=EAX, ret 8)
     CTrafficCar *FirstCar(int lane);                    // 0x0019C250 (this=EAX, lane=ESI)
     bool LaneClear(int lane);                           // 0x0019C1F0 (this=EAX, lane=ECX)
 };
 
-bool JunctionAllClear(CTrafficJunction *j, int lane);   // 0x0019C4A0 (j=ECX, lane=EAX; lane -1 = every lane); lane must stay last
+bool JunctionAllClear(CTrafficJunction *j, int lane);   // 0x0019C4A0 (j=ECX, lane=EAX; lane 0 = lanes 0 and 1, -1 = none is asked for waiting cars); lane must stay last
 
 #endif

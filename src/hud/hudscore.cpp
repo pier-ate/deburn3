@@ -104,7 +104,8 @@ const float krMessageStayMoment = krMessageBig + krMessageHoldTime;     // 0x005
 const float krMessageShrinkEnd = krMessageStayMoment + krMessageShrinkTime; // 0x0054FC3C 1.67
 const float krMessageDim = krMessageShrinkEnd + krMessageFadeOutTime;   // 0x0054FC24 1.77
 const float krMessageFinish = krMessageDim;                             // 0x0054FBD4 1.77
-const float krGaugeApproachTime = krGaugeSlideInTime;                   // 0x0054FC10 0.2
+// These are compared with the time left (CBarGauge::slide), so the first of them belong to the way out, not to the way in.
+const float krGaugeApproachTime = krGaugeSlideInTime;                  // 0x0054FC10 0.2
 const float krGaugeSettledAtValue = krGaugeApproachTime + krGaugeSettleTime; // 0x0054FC20 0.3
 const float krGaugeHold = krGaugeSettledAtValue + krGaugeStayTime;      // 0x0054FBD0 4.8
 const float krGaugeOut = krGaugeHold + krGaugeSlideOutTime;             // 0x0054FBA0 5
@@ -324,10 +325,10 @@ void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 *
 
 // FUNCTION: 0x00057040 ?UpdateSmallMessage@@YGXPAVCB3HUDScore@@M@Z
 // Per-frame step of the message line under the race HUD. First it finds out which messages are due: the gap to the next rival at
-// a gate (gapMsg), how many takedowns the next medal or the win needs (splitMsg), heavy damage (heavyDamage), how to
-// boost (bonusMsg), in online road rage where the blue team is (frontMsg: all behind, rearMsg: all escaping, distMsg: miles to go,
-// lastMsg: one left), and online lost players and the way out to the lobby. The first due one in that order of the chain below is
-// shown, the network's before all others and the final lap after the damage; then its sound plays.
+// a gate (gapMsg), how many takedowns the next medal or the win needs (takedownsMsg), heavy damage (heavyDamage), how to
+// boost (bonusMsg), in online road rage where the blue team is (behindMsg: all behind, escapingMsg: all escaping, distMsg: miles to go,
+// lastMsg: one left), and online lost players and the way out to the lobby. The first due one is shown: the
+// network's before all others, then the damage, the final lap, and the rest in the order given here; then its sound plays.
 // Must stay: `#pragma inline_depth(0)` around Post and Max only (the game calls these two), RaceLength in both arms of each
 // point-to-point test, and `entry` declared before `fresh`.
 void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
@@ -345,14 +346,14 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
     const UTF16 *bonusText;             // set together with bonusMsg
     // in the order the game clears them, which is the order of the message chain below
     bool  gapMsg = false;
-    bool  splitMsg = false;
+    bool  takedownsMsg = false;
     bool  heavyDamage = false;
     bool  bonusMsg = false;
-    bool  frontMsg = false;
-    bool  rearMsg = false;
+    bool  behindMsg = false;
+    bool  escapingMsg = false;
     bool  distMsg = false;
     bool  lastMsg = false;
-    bool  allDone = false;
+    bool  othersGone = false;
     bool  countdown = false;
 
     bool twoRacer = g_game.current && g_game.current->mode == &g_singleRaceLogic && g_raceState.numRacers == 2;
@@ -480,7 +481,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
             else
                 FormatInt(&prog->takedownTargets[k], buf, BarText(kRankGainText[k]));
             type = AWARDKIND_GOLD_MEDAL;
-            splitMsg = true;
+            takedownsMsg = true;
         }
     }
 afterRank:
@@ -504,14 +505,14 @@ afterRank:
         else {
             widget->m_lastTakedownDelay -= g_frameTime;
             if (widget->m_lastTakedownDelay <= 0.0f) {
-                splitMsg = true;
+                takedownsMsg = true;
                 WStrNCpy(buf, BarText(TEXT_ONE_MORE_TAKEDOWN_TO_WIN), 0x40);
                 widget->m_lastTakedownDelay = -1.0f;
             }
         }
     }
 
-    // The boost bar has been ready for a while and the player has not boosted: tell which button does it.
+    // In a bonus event: the boost bar has been ready for five seconds and the player has not boosted: tell which button does it.
     if (widget->m_bonus && !widget->m_messageShown[4]) {
         if (widget->m_progress->boostBar.m_fill >= widget->m_progress->boostBar.m_minFill && !widget->m_progress->boostBar.m_boosting) {
             widget->m_boostPromptDelay -= g_frameTime;
@@ -525,15 +526,15 @@ afterRank:
             widget->m_boostPromptDelay = 5.0f;
     }
 
-    // Online Road Rage, for the red team: where the blue cars are, how far they have to go and how many are left.
+    // Online Road Rage: for the red team where the blue cars are; for both how far these have to go and how many are left.
     if (g_game.current->mode->GetOnlineGameModeType() == ONLINETYPE_ROAD_RAGE) {
         CRaceProgress *local = &g_raceState.racerPool[0].progress;
-        bool front = true;
-        bool rear = true;
+        bool allBehind = true;
+        bool allEscaping = true;
         int n = 0;
         if (!local->finished) {
-            front = false;
-            rear = false;
+            allBehind = false;
+            allEscaping = false;
         }
         for (int i = 0; i < g_raceState.numRacers; i++) {
             // ONLY-MATCHING: both arrays are reached from one element pointer
@@ -541,9 +542,9 @@ afterRank:
             const float *gap = (const float *)((char *)racer + (0x18F0 - 0x24));     // each racer's distance to the local player
             CRacer *r = *racer;
             if (!r->progress.finished && krGapBehindLimit < *gap)       // 0x00389854
-                front = false;
+                allBehind = false;
             if (!r->progress.finished && *gap < krGapAheadLimit)
-                rear = false;
+                allEscaping = false;
             {
                 if (!r->progress.finished && !r->progress.retired && (r->progress.kind != RACERKIND_NETWORK || !((CNetPlayer *)r->progress.ai)->m_dropped)) {
                     CRaceProgress *rp = &r->progress;
@@ -579,10 +580,10 @@ afterRank:
                 r->progress.finalScore.finishReason == FINISH_NONE)
                 n++;
         }
-        if (front)
-            frontMsg = true;
-        if (rear)
-            rearMsg = true;
+        if (allBehind)
+            behindMsg = true;
+        if (allEscaping)
+            escapingMsg = true;
         if (widget->m_racersLeft != 1 && n == 1)
             lastMsg = true;
         widget->m_racersLeft = n;
@@ -590,10 +591,10 @@ afterRank:
 
     // Online: has every other player gone, and is the way back to the lobby being counted down?
     if (g_onlineStage) {
-        allDone = true;
+        othersGone = true;
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             if (g_netSession.m_players[i] && !g_netSession.m_players[i]->m_dropped) {
-                allDone = false;
+                othersGone = false;
                 break;
             }
         }
@@ -608,7 +609,7 @@ afterRank:
     int lapsLeft = g_game.current->GetNumLaps();
 
     // Choose the message: the first that is due.
-    if (allDone) {
+    if (othersGone) {
         shown = BarText(TEXT_LOST_CONNECTION);
         type = AWARDKIND_TEXT_BOX;
         fresh = true;
@@ -640,14 +641,14 @@ afterRank:
     } else if (widget->m_showGaps && gapMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         shown = buf;
         show = true;
-    } else if (splitMsg && BarWindow(widget, entry, widget->m_progress->time)) {
+    } else if (takedownsMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         shown = buf;
     } else if (bonusMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         show = false;
         shown = bonusText;
-    } else if (frontMsg && BarWindow(widget, entry, widget->m_progress->time)) {
+    } else if (behindMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         shown = BarText(TEXT_BLUE_TEAM_BEHIND_YOU);
-    } else if (rearMsg && BarWindow(widget, entry, widget->m_progress->time)) {
+    } else if (escapingMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         shown = BarText(TEXT_BLUE_TEAM_ESCAPING);
     } else if (distMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         shown = buf;
@@ -869,7 +870,8 @@ void CB3HUDScore::Update(float dt)
 }
 
 // FUNCTION: 0x000583b0
-// Slides the message in from the right and back out: its place at the time left (`slide` counts down).
+// The place of the message at the time left (`slide` counts down): it comes in from the right to the middle, stays, steps back to
+// the right a little and leaves to the left. So the branches stand in the order from its end to its beginning.
 void PlaceBarGauge(CBarGauge *g, CB3HUDScore *w)
 {
     float x;

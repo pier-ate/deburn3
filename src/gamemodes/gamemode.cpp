@@ -30,8 +30,8 @@
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 #include "core/startvalue.h"
-const float krLightDamageBoost = 0.95f;
-const float krHeavyDamageBoost = 0.7f;
+const float krLightDamageBoost = 0.95f;     // no boost: with less carHealth than this a car looks lightly damaged,
+const float krHeavyDamageBoost = 0.7f;      // and with less than this heavily
 const float krPartEffectTime   = 0.5f;
 const int kiPartPriority[7] = { 3, 6, 0, 1, 5, 4, 2 };              // part types in the order they come off
 const float krTimerBStart      = 10.0f;

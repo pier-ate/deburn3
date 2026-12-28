@@ -445,7 +445,8 @@ done:
 
 // FUNCTION: 0x000a7a00 ?UpdatePlayerSelected@CB3OnlineOpenLobbyPage@@QAEXXZ
 // The menu of the picked player: no "Select" prompt on a disabled item; accept runs the others (ask as a
-// friend, write a message, block messages, ...; the player's own row has another first item); back returns to the list of players.
+// friend, write a message, block messages, ...; the player's own row has another first item); back returns to the list of players;
+// Y opens the friends list.
 void CB3OnlineOpenLobbyPage::UpdatePlayerSelected()
 {
     unsigned __int64 hintFlags = g_widgetMgr.m_prompts.m_prompts;

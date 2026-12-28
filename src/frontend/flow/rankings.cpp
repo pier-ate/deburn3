@@ -51,12 +51,13 @@ static inline COnlineScreenSelection *SelectionScreen()
     return reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_onlineSelectTrack);
 }
 
-static inline CB3OnlineCrashRecordsMenuPage *VehicleScreenA()
+// The menus of a track's tables and of a crash event's tables. (The two members' names are the wrong way round.)
+static inline CB3OnlineCrashRecordsMenuPage *TrackMenuScreen()
 {
     return reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu);
 }
 
-static inline CB3OnlineCrashRecordsMenuPage *VehicleScreenB()
+static inline CB3OnlineCrashRecordsMenuPage *CrashMenuScreen()
 {
     return reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu);
 }
@@ -145,7 +146,7 @@ bool RankingsTrackMenuResult(int result, CB3OnlineRankingsState *state)
         state->m_mode = CB3OnlineRankingsState::MODE_CHOICE;
         return true;
     }
-    int entry = VehicleScreenA()->m_list.pos - CB3OnlineRankingsState::ENTRY_LAP_TIME;
+    int entry = TrackMenuScreen()->m_list.pos - CB3OnlineRankingsState::ENTRY_LAP_TIME;
     CgsID track = SelectionScreen()->m_track;
     if (entry != 0)
         PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TRACK_TAKEDOWNS, track);
@@ -168,7 +169,7 @@ bool RankingsCrashMenuResult(int result, CB3OnlineRankingsState *state)
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     }
-    int entry = VehicleScreenB()->m_list.pos - CB3OnlineRankingsState::ENTRY_TEAM_CRUSH;
+    int entry = CrashMenuScreen()->m_list.pos - CB3OnlineRankingsState::ENTRY_TEAM_CRUSH;
     CgsID crashEvent = SelectionScreen()->m_crashEvent;
     if (entry != 0)
         PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_CRASH, crashEvent);
@@ -261,7 +262,7 @@ bool RankingsStatsResult(int result, CB3OnlineRankingsState *state)
         switch (state->m_pick) {
         case CB3OnlineRankingsState::MODE_CRASH_TABLE: {
             CgsID crashEvent = SelectionScreen()->m_crashEvent;
-            switch (VehicleScreenB()->m_list.pos) {
+            switch (CrashMenuScreen()->m_list.pos) {
             case CB3OnlineRankingsState::ENTRY_TEAM_CRUSH:
                 PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TEAM_CRUSH, crashEvent);
                 return true;
@@ -273,7 +274,7 @@ bool RankingsStatsResult(int result, CB3OnlineRankingsState *state)
         }
         case CB3OnlineRankingsState::MODE_TRACK_TABLE: {
             CgsID track = SelectionScreen()->m_track;
-            switch (VehicleScreenA()->m_list.pos) {
+            switch (TrackMenuScreen()->m_list.pos) {
             case CB3OnlineRankingsState::ENTRY_LAP_TIME:
                 PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_LAP_TIME, track);
                 return true;
@@ -331,7 +332,7 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
                 reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(SelectionScreen()->m_track);
                 return;
             case MODE_CRASH_MENU:
-                VehicleScreenB()->Activate(SelectionScreen()->m_crashEvent);
+                CrashMenuScreen()->Activate(SelectionScreen()->m_crashEvent);
                 return;
             case MODE_TABLE:
                 switch (MenuScreen()->m_list.pos) {
@@ -353,7 +354,7 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
                 }
             case MODE_TRACK_TABLE: {
                 CgsID track = SelectionScreen()->m_track;
-                switch (VehicleScreenA()->m_list.pos) {
+                switch (TrackMenuScreen()->m_list.pos) {
                 case ENTRY_LAP_TIME:
                     PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_LAP_TIME, track);
                     break;
@@ -365,7 +366,7 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
             }
             case MODE_CRASH_TABLE: {
                 CgsID crashEvent = SelectionScreen()->m_crashEvent;
-                switch (VehicleScreenB()->m_list.pos) {
+                switch (CrashMenuScreen()->m_list.pos) {
                 case ENTRY_TEAM_CRUSH:
                     PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TEAM_CRUSH, crashEvent);
                     break;

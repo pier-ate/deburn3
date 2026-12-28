@@ -83,11 +83,11 @@ void CChaseState::Setup(int slot, int mode)
     }
     // The side of the car.
     CRoadNode *node = &lane->m_track->m_nodes[idx];
-    bool inner;
+    bool onLeft;
     if (node->m_seg[0] == 0xFF) {
-        inner = false;
+        onLeft = false;
     } else if (node->m_seg[1] == 0xFF) {
-        inner = true;
+        onLeft = true;
     } else {
         const CMatrix *live = car->m_matrix;
         float across = AILaneOffset(lane, idx, &live->row[3]);
@@ -107,13 +107,13 @@ void CChaseState::Setup(int slot, int mode)
             }
         } while (n != 0);
         if (!found)
-            inner = across > 0.5f;
+            onLeft = across > 0.5f;
         else
-            inner = 0.5f > across;
+            onLeft = 0.5f > across;
     }
 done:
     m_yawOffset = 180.0f;
-    if (inner) {
+    if (onLeft) {
         m_yawOffset = 180.0f - angle;
         m_sideSign = 1.0f;
     } else {
@@ -131,9 +131,9 @@ bool CB3BehaviourRotate::Prepare(CCamOut *out)
     const CMatrix *live = car->m_matrix;
     out->m_fov = 60.0f;
     m_angle = m_startAngle;
-    CVec4 right;
-    AILaneRight2((CAILaneView *)car->m_racer->progress.roadSegment, car->m_racer->progress.roadNode, &right);
-    Emit((CCamCtl *)m_matRaw, car, &right);
+    CVec4 laneDir;
+    AILaneRight2((CAILaneView *)car->m_racer->progress.roadSegment, car->m_racer->progress.roadNode, &laneDir);
+    Emit((CCamCtl *)m_matRaw, car, &laneDir);
     float lim = krChaseLargestHeight - m_height;
     float rise = live->row[3].y - Mat().row[3].y;
     float lift = MinF(rise, lim);

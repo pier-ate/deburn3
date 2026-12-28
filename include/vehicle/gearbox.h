@@ -58,9 +58,9 @@ struct CGearbox
         z[2] = 0;
         z[3] = 0;
     }
-    // 0x00121B50 (this=ECX, one stack argument, ret 4; x = XMM2, y on the stack): returns the gear for car speed x
-    // (EAX) and sets m_engineSpeed to the engine speed in it.
-    int Select(float a, float b, float x, float y);
+    // 0x00121B50 (this=ECX, one stack argument, ret 4; speed = XMM2, radius on the stack): returns the gear for a car speed
+    // (EAX) and sets m_engineSpeed to the engine speed in it. radius is that of the wheels; a and b are not used.
+    int Select(float a, float b, float speed, float radius);
 };
 typedef char CheckSize_CGearbox[sizeof(CGearbox) == 0x94 ? 1 : -1];
 

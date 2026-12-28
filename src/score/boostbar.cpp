@@ -189,7 +189,7 @@ bool CBoostBar::TryStart(CCarEntity *car)
         m_pending = 0.0f;
         // Through a base reference, so the call stays virtual (the game doesn't devirtualise it).
         if (car->m_driverKind == DRIVERKIND_LOCAL)
-            static_cast<CStateMachine &>(g_playerFlows[car->m_racer->progress.playerIndex]).Notify(0, 0);
+            static_cast<CStateMachine &>(g_playerFlows[car->m_racer->progress.playerIndex]).Notify(CAMEVENT_BOOST, 0);
         m_startTime = now;
         return true;
     }

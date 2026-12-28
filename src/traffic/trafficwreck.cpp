@@ -123,9 +123,9 @@ void CopySnapshot(const SCarDefinition *src, SCarDefinition *dst)
 
 // FUNCTION: 0x00120f30 ?PoolCarUpdate@@
 // The per-frame update of a crashed traffic car (a pool car set up by InitCrashRecord 0x120BA0), slot 0 of
-// CB3TrafficPhysics: keeps the "in the loaded world" state +0x242C in step with the section byte +0x216, sets the settled
-// flag +0x20E for itself and its tow partner (+0x2424), pulls a truck and its trailer together by their hitch points or
-// lets them go (ReleaseTowed 0x121400), then runs the wreck step 0x123000.
+// CB3TrafficPhysics: keeps m_sectionLoaded in step with the section of the track it is in, lets it rest (m_atRest) while it or
+// its tow partner is on no loaded section, and keeps both awake otherwise; pulls a trailer and its truck together by their
+// hitch points or lets them go (ReleaseTowed 0x121400), then runs the wreck step 0x123000.
 // Must call even the small vector operators (0x115C0, 0x13C60, 0x38BC0, 0x11570), so the body is under inline_depth(0),
 // copy vectors with .v, and keep its locals (damp, spring, closing, force) and the two `if (!POOL->m_sectionLoaded)` tests.
 #pragma inline_depth(0)
@@ -167,39 +167,40 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
         car->m_atRest = car->m_streamSection == -1;
     }
     if (self->m_isTrailer == 1) {
-        // The tow link (0x121051-0x121383): a spring between the hitch points of the car and its trailer.
+        // The tow link, worked out by the trailer (self) for both. Its front hitch point is held up a little above
+        // the truck's (other) by a spring; sideways the two are moved together, half of the way each.
         CVec4 imp;
         imp.x = 0.0f;
         imp.y = 0.0f;
         imp.z = 0.0f;
         const SCarPartModel *hitch = POOL->m_ownDef.model;
         CVec4 a;
-        bool towing;
+        bool byRearHitch;                   // a trailer without a front hitch point: no spring
         if (hitch->pointCounts[CAR_POINTS_FRONT_HITCH] == 1) {
             a.v = hitch->pointLists[CAR_POINTS_FRONT_HITCH]->pos.v;
-            towing = false;
+            byRearHitch = false;
         } else {
             a.v = hitch->pointLists[CAR_POINTS_REAR_HITCH]->pos.v;
-            towing = true;
+            byRearHitch = true;
         }
         CCarView *other = self->m_towed;
         CVec4 b;
         b.v = ((CPoolCar *)other)->m_ownDef.model->pointLists[CAR_POINTS_REAR_HITCH]->pos.v;
         CVec4 pb, pa, va, vb;               // hitch points and their velocities, in the world
-        CVec4 j;                            // the impulse
+        CVec4 j;                            // the impulse that would stop them drawing apart; worked out, but not used
         pb.v = TransformPoint(*other->m_matrix, b).v;
         pa.v = TransformPoint(*self->m_matrix, a).v;
         va.v = ((CPlayerCar *)self)->VelocityAt(&pa).v;
         vb.v = ((CPlayerCar *)other)->VelocityAt(&pb).v;
-        float d;
-        if (!towing) {
-            d = pa.y - (pb.y + 0.5f);
+        float lift;                         // how far its hitch point is above the truck's
+        if (!byRearHitch) {
+            lift = pa.y - (pb.y + 0.5f);
             float damp = va.y / dt * -1000.0f;
-            float spring = (d - krTowSlack) * -80000.0f;
+            float spring = (lift - krTowSlack) * -80000.0f;
             imp.y = damp + spring;
             ((CCarEntity *)self)->ApplyForce(imp, pa);
         } else {
-            d = pa.y - pb.y;
+            lift = pa.y - pb.y;
         }
         CVec4 diff;
         diff.v = _mm_sub_ps(pa.v, pb.v);
@@ -224,10 +225,13 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
                 ((CVehicle *)self)->SetVelocity(v);
             }
         }
-        float up = self->m_matrix->row[2].Dot(other->m_matrix->row[2]);
-        if (krFlippedCos > up)      // must be read by name (0x0039B3E8)
+        // Folded together (more than 100 degrees between the ways they point) or tilted against each other: turns the spin
+        // round. At 120 degrees the link breaks, and when the hitch points are too far apart (the squared distance here is
+        // that of half the way) or too far one above the other.
+        float facing = self->m_matrix->row[2].Dot(other->m_matrix->row[2]);
+        if (krFlippedCos > facing)  // must be read by name (0x0039B3E8)
             DampYaw(self, other);
-        if (!towing && -0.5f > up)
+        if (!byRearHitch && -0.5f > facing)
             self->ReleaseTowed();
         if (krAlignedCos > self->m_matrix->row[1].Dot(other->m_matrix->row[1])) {
             DampPitch(self, other);
@@ -236,11 +240,11 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
         if (LengthSq(diff) > krTowBreakSq)
             self->ReleaseTowed();
         else {
-            float ad = d;                   // the body of Abs (core/maths.h), which must be written out here
-            __asm fld ad
+            float absLift = lift;           // the body of Abs (core/maths.h), which must be written out here
+            __asm fld absLift
             __asm fabs
-            __asm fstp ad
-            if (ad > krTowMaxLift)
+            __asm fstp absLift
+            if (absLift > krTowMaxLift)
                 self->ReleaseTowed();
         }
     }
@@ -278,15 +282,15 @@ void ResetForces(CCarView *car)
 }
 
 // FUNCTION: 0x00121400
-// Cuts the link between a truck and its trailer.
+// Cuts the link between a truck and its trailer. The car it is called for keeps at least a quarter of the other one's speed.
 void CCarView::ReleaseTowed()
 {
     m_isTrailer = 0;
     if (m_towed) {
-        float f = m_towed->m_speed * krTowRollResistance;
-        if (f > m_speed) {
+        float speed = m_towed->m_speed * krTowRollResistance;
+        if (speed > m_speed) {
             CVec4 v = m_direction;
-            v *= f;
+            v *= speed;
             ((CVehicle *)this)->SetVelocity(v);
         }
         m_towed->m_towed = 0;
@@ -322,9 +326,9 @@ static __forceinline float RandStep(CRandom *r)
 // FUNCTION: 0x00121560
 // Engine and gearbox for one frame: changes gear, moves the engine speed towards what the wheels turn it at (with the
 // rev limiter, and some jitter when idling), and returns the drive force. `pedal` is the throttle, `wheel` the wheels'
-// speed of rotation; boost gives more revs, and a kick that is strongest when the boost starts and
-// is gone after m_boostRange seconds.
-// `w` must be made in two statements, products must have the parameter first, and the cases must keep their order.
+// speed of rotation; boost gives more revs, and a kick that is strongest when the boost starts and is gone after
+// m_boostRange seconds (while the boost bar is locked it stays at full strength).
+// `w`, the engine speed that goes with the wheels', must be made in two statements, products must have the parameter first, and the cases must keep their order.
 float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
 {
     float &revCur = m_currentMaxRpm;
@@ -464,23 +468,23 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
 }
 
 // FUNCTION: 0x00121b50
-// The lowest gear that keeps the engine below its limit at car speed x (y is the wheels' radius, probably), and the engine
-// speed there in m_engineSpeed. The callers (0x105AA0, 0x1204C0) store the gear. a and b are not used.
-int CGearbox::Select(float a, float b, float x, MATCH_VOLATILE float y)   // MATCH_VOLATILE: must be read again in the else
+// The lowest gear that keeps the engine below its limit at this speed of the car, and the engine speed there in
+// m_engineSpeed. The callers (0x105AA0, 0x1204C0) store the gear. a and b are not used.
+int CGearbox::Select(float a, float b, float speed, MATCH_VOLATILE float radius)   // MATCH_VOLATILE: must be read again in the else
 {
     float limit = m_limit * 0.10471976f;
-    float k = x / *(const float *)&y;       // must be a plain read
-    int i = 1;
-    float v;
+    float wheelSpin = speed / *(const float *)&radius;      // must be a plain read
+    int gear = 1;
+    float engineSpeed;
     if (m_count > 1) {
-        for (; i < m_count; i++) {
-            v = k * (m_ratio[i - 1] * m_final);
-            if (!(limit < v))
+        for (; gear < m_count; gear++) {
+            engineSpeed = wheelSpin * (m_ratio[gear - 1] * m_final);
+            if (!(limit < engineSpeed))
                 break;
         }
     } else {
-        v = y;
+        engineSpeed = radius;       // the radius of the wheels: makes no sense, but no car has a single gear
     }
-    m_engineSpeed = v;
-    return i;
+    m_engineSpeed = engineSpeed;
+    return gear;
 }

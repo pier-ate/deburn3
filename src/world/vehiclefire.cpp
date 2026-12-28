@@ -96,8 +96,8 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
         SFxRandRange rangeB;            // random push
         rangeB.base = loB;
         rangeB.scale.v = _mm_sub_ps(hiB.v, loB.v);
-        SFxFloatRange alpha;
-        SetFloatRange(alpha, 0.0f - k->alphaHalf, k->alphaHalf);
+        SFxFloatRange spin;
+        SetFloatRange(spin, 0.0f - k->alphaHalf, k->alphaHalf);
         hiD.z = k->wZ1;
         hiD.w = k->wW1;
         loD.x = k->wX0; loD.y = k->wY0; loD.z = k->wZ0; loD.w = k->wW0;
@@ -125,8 +125,8 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
             colour[1] = vel.y;
             colour[2] = vel.z;
             float r = (float)raw * g_breakerRandScale;
-            float fade = r * alpha.scale;
-            seg->alpha = fade + alpha.base;
+            float turn = r * spin.scale;
+            seg->alpha = turn + spin.base;
             seg->inner = w.w * 0.5f;
             seg->outer = seg->inner + w.z;
             seg->u = w.x;

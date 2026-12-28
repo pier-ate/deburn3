@@ -74,7 +74,7 @@ struct CStreakDef
     float         accelY, f48;          // +0x44; f48: how much the wind sways it (CB3EffectsManager::Update)
     float         cornerNormalZ;                  // +0x4C
     float         unlitColourScale, litColourScale;     // +0x50 brightness of the side away from the sun and of the side in the sun
-    float         dirY;                  // +0x58 vertical squash of the direction to the sun
+    float         dirY;                  // +0x58 vertical squash of the direction from the sun
     bool          bright;               // +0x5C clamps the light at 1.99 instead of 1
     bool          drawLookingBack;      // +0x5D also drawn when the player looks back (CoronaFxDraw 0x17F7E0); only the exhaust is not
     int           count0;               // +0x60 particles of the first ring
@@ -98,7 +98,7 @@ struct CStreak
     CVec4       colour[3];              // +0x40 colours at the start, the peak and the end of a particle's life
     CVec4       darkLight;              // +0x70 light on the side away from the sun; 1 until the first Update
     CVec4       sunLight;               // +0x80 light on the side in the sun; 0 until the first Update
-    float       dir[3];                 // +0x90 the direction to the sun
+    float       dir[3];                 // +0x90 the direction from the sun, the way its light goes
     float       minHalf;                // +0x9C smallest half size that is still drawn
     CVec4       accel;                  // +0xA0 half the acceleration of a particle: rise or fall, and the wind
     int         mode;                   // +0xB0 EStreakMode
@@ -108,7 +108,7 @@ struct CStreak
     float       nearFadeRange, farFadeRange, nearFadeStart, farLimit;       // +0xC0
     float       maxPixelSize, startSize, peakSize, endSize;                 // +0xD0
     float       cornerNormalZ, cornerNormalXY;      // +0xE0 the normal of a corner in mode 4
-    float       dirY;                   // +0xE8 squash of the direction to the sun
+    float       dirY;                   // +0xE8 squash of the direction from the sun
     char        _padEC[0xF0 - 0xEC];
     float       fF0;                    // +0xF0
     float       fF4;                    // +0xF4 the life again
@@ -156,7 +156,7 @@ struct CTrailDef
     float colour[4][4];                 // +0x00
     float life[4];                      // +0x40 lifetime of each ring
     float gravity;                      // +0x50
-    float drag;                         // +0x54
+    float drag;                         // +0x54 not a drag: the share of its vertical speed that a spark keeps when it bounces
     float width;                        // +0x58 half the width of the line it is drawn as (DrawTrailRing)
     float length;                       // +0x5C how long that line is: seconds of the view's history
     int   points;                       // +0x60 points for the normal pool

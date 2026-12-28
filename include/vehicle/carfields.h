@@ -103,7 +103,18 @@ enum EWheelSkid
     WHEEL_SLIPS = 2,                    // turns faster than the car moves, at low speed or in reverse
     WHEEL_SKIDS = 3,                    // the same at speed, or braked or driven hard in a drift
     WHEEL_DRIFTS = 4,                   // moves sideways
+    WHEEL_WRECKED = 5,                  // of a crashed car that no longer steers: it slides over the ground
     WHEEL_REPLAY = 6                    // a slam shakes the drawn car (CRaceProgress::atReplayPlace)
+};
+
+// m_buttons of a car.
+enum ECarButton
+{
+    CARBUTTON_SHIFT_UP     = 1,         // B; during a crash: sets off the crashbreaker
+    CARBUTTON_SHIFT_DOWN   = 2,         // X
+    CARBUTTON_BOOST        = 4,         // A; during a crash: slow motion
+    CARBUTTON_HORN         = 8,         // the left stick pressed
+    CARBUTTON_SHIFT_DOWN_2 = 0x10       // X again
 };
 
 struct CNoCarVtbl {};
@@ -281,7 +292,7 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
     CRacer       *m_racer;          // +0x13F4
     CVehicleTuning *m_tuning;       // +0x13F8 registered tuning record, released by 0x104C70
     // The controls: a CCarControls (vehicle/carcontrols.h).
-    unsigned char m_buttons;           // +0x13FC 1 change up, 2 change down (0x10 the same button), 4 boost, 8 horn
+    unsigned char m_buttons;           // +0x13FC CARBUTTON_ bits
     char          pad13FD[3];
     float         m_throttle;           // +0x1400
     float         m_brake;           // +0x1404

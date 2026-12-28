@@ -11,7 +11,7 @@ struct CNodeLinks
     int           *path;                // +0x00 per link: index into g_trafficPaths, 0xFF = none
     int           *point;               // +0x04 per link: the point of that path at which the node lies
     int            numLinks;            // +0x08
-    char           m_pad0C;
+    char           m_pad0C;             // +0x0C flags: 2 = the node starts one special vehicle (m_flags says which), 1 or 2 = CRoadNode::m_scripted
     unsigned char  m_flags;             // +0x0D bit n selects CTrafficData::fixedKeys[n]
 };
 
@@ -57,7 +57,7 @@ struct CRoadNode                        // 0x118 bytes
     int             m_schedules[4];            // +0x30 per link: CLinkSchedule *, the planned traffic, or 0
     CNodeLinks     *m_links;            // +0x40
     CLinkRing       m_ring[4];          // +0x44 per link: the kinds of vehicle that wait for a free place to start (two at most)
-    unsigned char   m_pad94[0x9C - 0x94];   // +0x94 the four 2-byte ring buffers
+    unsigned char   m_pad94[0x9C - 0x94];   // +0x94 not padding: the four 2-byte buffers of m_ring
     int             m_nextTimes[4][7];         // +0x9C per link and kind: when the next one is due (floats)
     unsigned char   m_cursor[4];        // +0x10C per link: the set of gaps that the next car gets
     unsigned char   m_nextEvent[4];           // +0x110 per link: the next event of its schedule
@@ -75,9 +75,9 @@ struct CRoadNode                        // 0x118 bytes
     // Must stay a member, not a free function, for its caller StepLaneSpan 0x1A3470.
     void RunLink(int link, int pos, int point, int side, int racers, int count, bool mode);
     void StepLink(int link, int side, unsigned short offset, float now);     // 0x1A5910 (this=EAX, ret 0x10)
-    void UpdateLinks(bool all, int side, unsigned short offset, float now, bool flag);   // 0x1A5880 (this=ESI, all=AL, ret 0x10)
-    // 0x1A6680: this=EDI, four stack arguments (ret 0x10); returns the offset (AL).
-    int PickOffset(unsigned char *dir, int type, int point, float *pos);
+    void UpdateLinks(bool scripted, int side, unsigned short offset, float now, bool timedSections);   // 0x1A5880 (this=ESI, scripted=AL, ret 0x10)
+    // 0x1A6680: this=EDI, four stack arguments (ret 0x10); returns how many lanes aside (AL).
+    int PickOffset(unsigned char *dir, int type, int point, float *flow);
     void RefreshTimes(float t, bool onlyDue);                       // 0x1A5790 (this=EDI, ret 8)
     bool Init(const CNodeLinks *links);                             // 0x1A5680 (this=EAX, links=EDX)
     void AssignLinkCars(int link);                                  // 0x1A68D0 (this=EDI, link=ESI)

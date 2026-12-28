@@ -10,7 +10,7 @@ struct SRecordRow
     unsigned short name[9];             // +0x00
     char           car;                 // +0x12
     char           colour;              // +0x13
-    char           player;              // +0x14 -1 = empty
+    char           player;              // +0x14 whose result of the last event this is, -1 = an older entry (ClearRecordPlayers)
     unsigned char  date;                // +0x15 minute * 3 + second (up to 236), 0xFF = empty (must stay unsigned, for 0x1EFE0 and 0x1F450)
     char           pad16[2];
     int            value;               // +0x18 a count or a sum of money; in the tables of times and distances a float
@@ -26,7 +26,7 @@ struct SResultRow
     unsigned short name[9];             // +0x00 (BuildPage 0xEAC60 mode 2: first column)
     char           car;                 // +0x12
     char           colour;              // +0x13
-    char           player;              // +0x14 -1 = empty
+    char           player;              // +0x14 as in SRecordRow
     unsigned char  date;                // +0x15 as in SRecordRow
     char           pad16[2];
     int            value;               // +0x18 score

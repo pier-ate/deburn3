@@ -256,13 +256,13 @@ extern void *g_blurStageTex;                            // 0x004D6C00
 void BeginVehicleRendering(SModelBlurLights *blurLights)
 {
     CVec4 eye = *(const CVec4 *)g_graphicsManager.m_eye;
-    RwXbSetRenderState(0x3B, 0);
-    RwXbSetRenderState(0x3C, 0);
-    RwXbSetRenderState(0x40, 1);
+    RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, TRUE);
     g_rwXbStageTexture[1] = g_blurStageTex;
     D3DDevice_SetVertexShaderConstant1(0x6C, &eye);
-    RwXbSetStageState(1, 0, 3);
-    RwXbSetStageState(1, 1, 3);
+    RwXbSetStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
     SModelDrawState *state = (SModelDrawState *)blurLights;
     state->textures[1] = g_graphicsManager.m_undersideTexture;
     state->textures[2] = g_graphicsManager.m_glassTextures[0];
@@ -293,10 +293,10 @@ void EndVehicleRendering()
     D3DDevice_SetStreamSource(1, NULL, 0);
     g_rwXbStageTexture[0] = NULL;
     g_rwXbStageTexture[1] = NULL;
-    RwXbSetStageState(0, 0xB, 0);
-    RwXbSetStageState(1, 0, 1);
-    RwXbSetStageState(1, 1, 1);
-    RwXbSetRenderState(0x93, 0x900);
+    RwXbSetStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
+    RwXbSetStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
 }
 
 // FUNCTION: 0x00031920
@@ -321,91 +321,96 @@ extern "C" void LightDraw(int a, int b, int c);                                 
 void RwXbSetRenderStateOOL(unsigned state, unsigned value);                     // 0x15750 (game/gameobj.cpp)
 
 // FUNCTION: 0x00031ab0
-// Draws one part of a mesh: binds its texture, picks the pixel shader and constants by the part's pass mask (arg = the pass
-// mask being drawn). Parts with a bit of 0x300 are drawn twice: first with the alpha part->f4 (probably the glass itself),
-// then with a reflection.
-void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short arg)
+// Draws one part of a mesh: binds its texture, picks the pixel shader and constants by the part's pass mask. lampsOn = the
+// car's lamps that are on (SCarDefinition::lights without its two low bits): a part with one of these bits in its mask is a
+// lamp that is lit now. Parts with a bit of 0x300 are drawn twice: first with the opacity part->f4 (the glass itself), then
+// with a reflection.
+void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short lampsOn)
 {
     SModelDrawState *state = (SModelDrawState *)gmObj;
     CTexture *tex = state->textures[part->mode];
     if (tex)
         g_2dBoundTexture = tex;
-    RwXbSetStageState(0, 0xB, 0);
+    RwXbSetStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
     if (part->mask & 2) {
-        RwXbSetRenderState(0x3B, part->f14);
+        RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, part->f14);
         RwXbSetPixelShader(g_graphicsManager.m_carPassMask02PS);
-    } else if (part->mask & arg & 0xFC) {
-        RwXbSetRenderState(0x3B, 0);
+    } else if (part->mask & lampsOn & 0xFC) {
+        RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
         RwXbSetPixelShader(g_graphicsManager.m_carPassMaskFCPS);
     } else {
-        CVec4 e, g, h, v;
+        // The constants of the reflecting parts, from the paint's levels or the glass's: vertex shader 0x6F, pixel shader 0xE
+        // (the colour of the light, and a level in w), 0xF (two levels) and 3 (how much this car shines, see SetBlurGeometry).
+        CVec4 lightAndLevel, glassColour, shine, vertexConst;
         {
-            CVec4 env = g_environment.m_lightColour;
-            e.x = env.x;
-            e.y = env.y;
-            e.z = env.z;
+            CVec4 light = g_environment.m_lightColour;
+            lightAndLevel.x = light.x;
+            lightAndLevel.y = light.y;
+            lightAndLevel.z = light.z;
         }
-        CVec4 f;
+        CVec4 levels;
         float one;
-        float d;
+        float rest;                     // 1 - the first level
         if ((part->mask & 0x300) == 0) {
-            RwXbSetRenderStateOOL(0x3B, part->f14);
-            float x;
+            // paint
+            RwXbSetRenderStateOOL(D3DRS_ALPHABLENDENABLE, part->f14);
+            float level;
             if (part->f14) {
                 RwXbSetPixelShader(g_graphicsManager.m_carBlendedPS);
-                x = 0.5f;
+                level = 0.5f;
             } else {
                 RwXbSetPixelShader(g_graphicsManager.m_carOpaquePS);
-                x = state->tune->c[state->palette];
+                level = state->tune->c[state->palette];
             }
-            e.w = x;
-            int i = state->palette;
-            v = *(const CVec4 *)state->paintConst;
+            lightAndLevel.w = level;
+            int palette = state->palette;
+            vertexConst = *(const CVec4 *)state->paintConst;
             SBlurTuneTab *tune = state->tune;
             one = 1.0f;
-            d = one - tune->a[i];
-            float r = part ? one / d : one / d;     // ONLY-MATCHING: equal arms, for the choice of registers
-            float q = r * 0.25f;
-            f.w = q * tune->b[i];
+            rest = one - tune->a[palette];
+            float inverse = part ? one / rest : one / rest;     // ONLY-MATCHING: equal arms, for the choice of registers
+            float quarter = inverse * 0.25f;
+            levels.w = quarter * tune->b[palette];
         } else {
-            g.x = 0.0f;
-            g.y = 0.0f;
-            g.z = 0.0f;
-            g.w = part->f4;
-            SetRenderStateInline(0x3B, 1);
-            BlurSlotSet(0, 0xB, 4);
+            // glass: first itself, in black with its opacity, then its reflection
+            glassColour.x = 0.0f;
+            glassColour.y = 0.0f;
+            glassColour.z = 0.0f;
+            glassColour.w = part->f4;
+            SetRenderStateInline(D3DRS_ALPHABLENDENABLE, TRUE);
+            BlurSlotSet(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_ENABLE);
             RwXbSetPixelShader(g_graphicsManager.m_carGlassPS);
-            D3DDevice_SetPixelShaderConstant(0xD, &g, 1);
-            LightDraw(6, (unsigned short)part->f10, part->off_c);
+            D3DDevice_SetPixelShaderConstant(0xD, &glassColour, 1);
+            LightDraw(D3DPT_TRIANGLESTRIP, (unsigned short)part->f10, part->off_c);
             RwXbSetPixelShader(g_graphicsManager.m_carGlassReflectionPS);
-            v = *(const CVec4 *)state->glassConst;
+            vertexConst = *(const CVec4 *)state->glassConst;
             SBlurTuneTab *tune = state->tune;
             one = 1.0f;
-            d = one - tune->f68;
-            float r = part ? one / d : one / d;     // ONLY-MATCHING: as above
-            float q = r * 0.25f;
-            f.w = q * tune->f6c;
-            e.w = kPoint8;
+            rest = one - tune->f68;
+            float inverse = part ? one / rest : one / rest;     // ONLY-MATCHING: as above
+            float quarter = inverse * 0.25f;
+            levels.w = quarter * tune->f6c;
+            lightAndLevel.w = kPoint8;
         }
-        f.x = one;
-        f.y = one;
-        f.z = d;
-        D3DDevice_SetVertexShaderConstant1(0x6F, &v);
-        D3DDevice_SetPixelShaderConstant(0xE, &e, 1);
-        D3DDevice_SetPixelShaderConstant(0xF, &f, 1);
-        h.x = 0.0f;
-        h.y = 0.0f;
-        h.z = 0.0f;
-        h.w = g_blurConst;
-        D3DDevice_SetPixelShaderConstant(3, &h, 1);
+        levels.x = one;
+        levels.y = one;
+        levels.z = rest;
+        D3DDevice_SetVertexShaderConstant1(0x6F, &vertexConst);
+        D3DDevice_SetPixelShaderConstant(0xE, &lightAndLevel, 1);
+        D3DDevice_SetPixelShaderConstant(0xF, &levels, 1);
+        shine.x = 0.0f;
+        shine.y = 0.0f;
+        shine.z = 0.0f;
+        shine.w = g_blurConst;
+        D3DDevice_SetPixelShaderConstant(3, &shine, 1);
     }
-    LightDraw(6, (unsigned short)part->f10, part->off_c);
+    LightDraw(D3DPT_TRIANGLESTRIP, (unsigned short)part->f10, part->off_c);
 }
 
 // FUNCTION: 0x00031e10
 // Draws every part of the set whose pass mask intersects `mask`.
 void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *view, SBlurSet *set,
-                             float unused2, unsigned short mask, unsigned short arg)
+                             float unused2, unsigned short mask, unsigned short lampsOn)
 {
     CONV_STACK(unused1);
     CONV_STACK(unused2);
@@ -413,7 +418,7 @@ void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *v
     RwXbSetVertexShader(g_graphicsManager.m_carVS);
     for (int i = 0; i < set->count; i++) {
         if ((set->parts[i].mask & mask) != 0)
-            DrawPart(gm, &set->parts[i], arg);
+            DrawPart(gm, &set->parts[i], lampsOn);
     }
 }
 
@@ -422,7 +427,7 @@ void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *v
 // first three rows go to vertex constants 0xA7.., then constants 0xA4..0xA6 get an identity 3x4. (The library adds 0x60 to
 // the numbers below.)
 void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *view, int matrixCount, SBlurSet *set,
-                                    float unused2, unsigned short partMask, unsigned short partArg, const CMatrix *matrices)
+                                    float unused2, unsigned short partMask, unsigned short lampsOn, const CMatrix *matrices)
 {
     CONV_STACK(unused1);
     CONV_STACK(unused2);
@@ -448,7 +453,7 @@ void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMa
     D3DDevice_SetVertexShaderConstant(0x44, identity, 3);
     for (int i = 0; i < set->count; i++) {
         if ((set->parts[i].mask & partMask) != 0)
-            DrawPart(gm, &set->parts[i], partArg);
+            DrawPart(gm, &set->parts[i], lampsOn);
     }
 }
 

@@ -92,8 +92,8 @@ struct SMatrixRows
 
 // FUNCTION: 0x000459c0
 // Fills the blur block of one player (called from RenderWorldView 0x1AE620); false = no blur. In the first 0.3 s after
-// the player last boosted the centre swings about the middle of the screen. After that, while a bit of the player's flow or the car's
-// own values ask for it, the centre is the point the camera moves towards, and the strength grows with its speed.
+// the player's car last exploded (its crashbreaker) the centre swings about the middle of the screen. Otherwise, while a bit of the
+// player's flow asks for it or the car boosts, the centre is the point the camera moves towards, and the strength grows with its speed.
 bool BlurSetup(int player, SBlurParams *p)
 {
 #define racer (g_raceState.racerPool[player].progress)
@@ -113,11 +113,12 @@ bool BlurSetup(int player, SBlurParams *p)
         float last = ((CVehicle *)racer.car)->m_lastExplosionTime;
         if (last > 0.0f && !(g_playerFlows[player].m_flags & 0x2000))
         {
-            float t = g_worldTime - ((CVehicle *)racer.car)->m_lastExplosionTime;  // must be read again, not `last`
-            if (t < krBoostBlurTime)
+            // The explosion: strongest at once, gone after 0.3 s.
+            float since = g_worldTime - ((CVehicle *)racer.car)->m_lastExplosionTime;  // must be read again, not `last`
+            if (since < krBoostBlurTime)
             {
-                float tt = t;
-                q.v = _mm_mul_ps(kCentreWaves.v, _mm_load1_ps(&tt));
+                float factor = since;
+                q.v = _mm_mul_ps(kCentreWaves.v, _mm_load1_ps(&factor));
                 q.v = CosV(q).v;
                 q *= kBoostBlurAmplitude;
                 p->centre.Set(q.x + q.y, q.z + q.w);
@@ -125,9 +126,9 @@ bool BlurSetup(int player, SBlurParams *p)
                 float reach = len + 0.5f;
                 p->centre += CVec2(0.5f, 0.5f);
                 // ONLY-MATCHING: equal arms, for the choice of registers
-                float u = p ? t * 3.3333333f : t * 3.3333333f;
-                float s = 1.0f - u * u;
-                p->strength = s;
+                float share = p ? since * 3.3333333f : since * 3.3333333f;
+                float strength = 1.0f - share * share;
+                p->strength = strength;
                 p->scaleY = p->scaleX = 1.0f - ((p->strength * 0.9f + 0.1f) / reach) * krBlurZoom;
                 return true;
             }
@@ -138,6 +139,7 @@ bool BlurSetup(int player, SBlurParams *p)
             if (!racer.boostBar.m_boosting || !(BoostBlend(racer.boostBar.m_carried, racer.boostBar.m_onsetPulse) > 0.0f))
                 return false;
         }
+        // Where the last picture's point in front of the camera is now, as the camera sees it: from that comes its speed.
         float dt = now - oldTime;
         CMatrix look;
         look.row[0].v = view.r0;
@@ -157,25 +159,26 @@ bool BlurSetup(int player, SBlurParams *p)
                     amount = 1.0f;
                 if (q.z < 0.0f)
                     q = -q;
-                float mn = MaxF(q.z, 0.01f);
-                q *= 0.998f / mn;
-                float ox = 0.0f;
+                float depth = MaxF(q.z, 0.01f);
+                q *= 0.998f / depth;
+                // The farther the corner of the screen that is farthest from the centre, the smaller the zoom.
+                float cornerX = 0.0f;
                 if (!(q.x > 0.0f))
-                    ox = 1.0f;
-                float oy = 0.0f;
+                    cornerX = 1.0f;
+                float cornerY = 0.0f;
                 if (!(q.y > 0.0f))
-                    oy = 1.0f;
+                    cornerY = 1.0f;
                 p->centre.x = q.x + 0.5f;
                 p->centre.y = q.y + 0.5f;
-                CVec2 d = p->centre - CVec2(ox, oy);
-                float len = Radius(d);
+                CVec2 toCorner = p->centre - CVec2(cornerX, cornerY);
+                float len = Radius(toCorner);
                 float half = 0.5f;
                 // ONLY-MATCHING: equal arms, or the compiler makes this (amount + 1) * half
-                float w = p ? amount * half : amount * half;
-                w += half;
-                float v = 1.0f - w / len * krBlurZoom;
-                p->scaleX = v;
-                p->scaleY = v;
+                float zoom = p ? amount * half : amount * half;
+                zoom += half;
+                float scale = 1.0f - zoom / len * krBlurZoom;
+                p->scaleX = scale;
+                p->scaleY = scale;
                 p->strength = amount;
                 if (racer.boostBar.m_boosting && (g_playerFlows[player].TestFlag(2) || g_playerFlows[player].TestFlag(5)))
                 {

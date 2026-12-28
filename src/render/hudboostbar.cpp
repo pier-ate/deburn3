@@ -395,43 +395,45 @@ static __forceinline float RandReal(CRandom *r)
 
 // One row of DrawBoostBarShatter: two triangles, each turned and shifted at random. Must stay a function of its own: written out in
 // the loop, the values are read back in another order at the loop's end (0x4967B).
-static __forceinline void BoostFlameEdgeRow(CRandom &rng, CVec2 *q, CVec2 *t, const CVec2 &org, const CVec2 &size, float level, float range,
-                                            float w40, float h3, float c, float b, float v, float vPrev, float &uv)
+static __forceinline void BoostFlameEdgeRow(CRandom &rng, CVec2 *corners, CVec2 *uvs, const CVec2 &centre, const CVec2 &size, float level,
+                                            float spinRange, float width, float height, float grownWidth, float grownHeight, float uRight,
+                                            float uLeft, float &rowV)
 {
     // one variable for every draw: the first turn is then finished in front of the second draw
-    float f = RandReal(&rng);
-    float ra = (f - 0.5f) * range;
-    f = RandReal(&rng);
-    float rb = (f - 0.5f) * range * level;
-    ra *= level;
-    CVec4 sc = SinCosVec2Inl(ra, rb);
+    float draw = RandReal(&rng);
+    float turn1 = (draw - 0.5f) * spinRange;
+    draw = RandReal(&rng);
+    float turn2 = (draw - 0.5f) * spinRange * level;
+    turn1 *= level;
+    CVec4 sinCos = SinCosVec2Inl(turn1, turn2);
     // Each shift draws two values but uses the second for both coordinates. The first ones are never read; as locals of their own
     // (not plain calls, not one shared local) they give the sums below the game's operand order.
     float shiftX = RandReal(&rng);
-    f = RandReal(&rng);
-    CVec2 jit = size * CVec2(MixF(krEdgeJitterMinX, krEdgePieceShiftRightX, f), MixF(krEdgeShiftMinY, krBarRagSpreadBottomY, f));
-    CVec2 at = jit + org;
-    CVec2 du(sc.y * w40, sc.x * h3);
-    CVec2 dv(-(sc.x * w40), sc.y * h3);
-    q[0] = at - (du + dv) * 0.5f;
-    q[1] = q[0] + du;
-    q[2] = q[1] + dv;
+    draw = RandReal(&rng);
+    CVec2 shift = size * CVec2(MixF(krEdgeJitterMinX, krEdgePieceShiftRightX, draw), MixF(krEdgeShiftMinY, krBarRagSpreadBottomY, draw));
+    CVec2 at = shift + centre;
+    CVec2 across(sinCos.y * width, sinCos.x * height);
+    CVec2 down(-(sinCos.x * width), sinCos.y * height);
+    corners[0] = at - (across + down) * 0.5f;
+    corners[1] = corners[0] + across;
+    corners[2] = corners[1] + down;
+    // The second triangle grows as well.
     float shiftX2 = RandReal(&rng);
-    f = RandReal(&rng);
-    CVec2 jit2 = size * CVec2(MixF(krEdgeJitterMinX, krEdgePieceShiftRightX, f), MixF(krEdgeShiftMinY, krBarRagSpreadBottomY, f));
-    at = jit2 + org;
-    CVec2 du2(sc.w * c, sc.z * b);
-    CVec2 dv2(-(sc.z * c), sc.w * b);
-    q[3] = at + (du2 + dv2) * 0.5f;
-    q[4] = q[3] - du2;
-    q[5] = q[4] - dv2;
-    SetPoint(t[0], vPrev, uv);
-    SetPoint(t[1], v, uv);
-    uv += 0.037760418f;
-    SetPoint(t[2], v, uv);
-    t[3] = t[2];
-    SetPoint(t[4], vPrev, uv);
-    t[5] = t[0];
+    draw = RandReal(&rng);
+    CVec2 shift2 = size * CVec2(MixF(krEdgeJitterMinX, krEdgePieceShiftRightX, draw), MixF(krEdgeShiftMinY, krBarRagSpreadBottomY, draw));
+    at = shift2 + centre;
+    CVec2 across2(sinCos.w * grownWidth, sinCos.z * grownHeight);
+    CVec2 down2(-(sinCos.z * grownWidth), sinCos.w * grownHeight);
+    corners[3] = at + (across2 + down2) * 0.5f;
+    corners[4] = corners[3] - across2;
+    corners[5] = corners[4] - down2;
+    SetPoint(uvs[0], uLeft, rowV);
+    SetPoint(uvs[1], uRight, rowV);
+    rowV += 0.037760418f;
+    SetPoint(uvs[2], uRight, rowV);
+    uvs[3] = uvs[2];
+    SetPoint(uvs[4], uLeft, rowV);
+    uvs[5] = uvs[0];
 }
 
 // FUNCTION: 0x00048c00
@@ -446,49 +448,51 @@ void DrawBoostBarShatter(CHudSprite *spr, float level, bool small, float x)
     rng.b = 0x2B9D6F8;
     rng.a = -0x2B9D6F9;
     CVec4 clear;
-    float run = 0.0f;
+    float columnX = 0.0f;
     CVec4 tint = kTrackColour * spr->colour;
     clear.v = _mm_setzero_ps();
-    float w4 = spr->size.x * 0.25f;
-    float w40 = w4 * kTenth;
-    float step = 0.02f;
-    float h3 = spr->size.y * 0.33333334f;
+    float pieceWidth = spr->size.x * 0.25f;
+    float columnWidth = pieceWidth * kTenth;
+    float delay = 0.02f;                // from one column to the next
+    float rowHeight = spr->size.y * 0.33333334f;
     int count = 10;
-    float cell = kPoint15;
+    float columnU = kPoint15;           // a column's width in the texture
     if (small) {
-        w4 *= 0.5f;
+        pieceWidth *= 0.5f;
         count = 5;
-        cell = 0.3f;
-        step = 0.04f;
+        columnU = 0.3f;
+        delay = 0.04f;
     }
-    CVec2 origin;
-    float v = (float)count * cell + x * krTrackTiles;
-    origin.x = (x * one) * spr->size.x + spr->pos.x + w4;
+    CVec2 origin;                       // the right end of the piece
+    float uRight = (float)count * columnU + x * krTrackTiles;
+    origin.x = (x * one) * spr->size.x + spr->pos.x + pieceWidth;
     origin.y = spr->pos.y;
     float slideY = (krEdgeSag * 0.5f) * spr->size.y;
     CVec2 pts[18];
     CVec2 uvs[18];
+    // From the right end to the left: each column starts to break a little later than the one before.
     for (int n = 0; n < count; n++) {
-        float vPrev = v - cell;
+        float uLeft = uRight - columnU;
         if (level <= 2.0f) {
             if (level < 0.0f)
                 level = 0.0f;
-            // org and uv must be set up in front of the size: the registers of all that follows depend on it
-            CVec2 org(run - w40 * 0.5f, slideY * level * level);
-            org.y += h3 * 0.5f;
-            float uv = krTrackTopV;
-            CVec2 sizeL;                // must be assigned after its declaration
-            sizeL = spr->size * level;
-            float a = level * 0.5f + 1.0f;
-            float c = a * w40;
-            float b = a * h3;
-            float range = krTriangleSpinMax * 2.0f;
-            const CVec2 &sl = sizeL;    // ONLY-MATCHING: the row reads the size through a reference
-            CVec2 *q = pts;
-            CVec2 *t = uvs;
+            // centre and rowV must be set up in front of the size: the registers of all that follows depend on it
+            CVec2 centre(columnX - columnWidth * 0.5f, slideY * level * level);
+            centre.y += rowHeight * 0.5f;
+            float rowV = krTrackTopV;
+            CVec2 scaledSize;           // must be assigned after its declaration
+            scaledSize = spr->size * level;
+            float growth = level * 0.5f + 1.0f;
+            float grownWidth = growth * columnWidth;
+            float grownHeight = growth * rowHeight;
+            float spinRange = krTriangleSpinMax * 2.0f;
+            const CVec2 &sizeRef = scaledSize;  // ONLY-MATCHING: the row reads the size through a reference
+            CVec2 *rowPts = pts;
+            CVec2 *rowUvs = uvs;
             // three rows of two triangles, each triangle turned and shifted at random
-            for (int i = 0; i < 3; i++, q += 6, t += 6, org.y += h3) {     // the step in y must stay in the header
-                BoostFlameEdgeRow(rng, q, t, org, sl, level, range, w40, h3, c, b, v, vPrev, uv);
+            for (int i = 0; i < 3; i++, rowPts += 6, rowUvs += 6, centre.y += rowHeight) {     // the step in y must stay in the header
+                BoostFlameEdgeRow(rng, rowPts, rowUvs, centre, sizeRef, level, spinRange, columnWidth, rowHeight, grownWidth, grownHeight,
+                                  uRight, uLeft, rowV);
             }
             float alpha = 1.0f - level * level * 0.25f;
             float fade = level * 2.0f;
@@ -500,9 +504,9 @@ void DrawBoostBarShatter(CHudSprite *spr, float level, bool small, float x)
             col.w = tint.w * alpha;
             Draw2DTriangles(&col, 6, &origin, pts, uvs);
         }
-        level = level - step;
-        run = run - w40;
-        v = vPrev;
+        level = level - delay;
+        columnX = columnX - columnWidth;
+        uRight = uLeft;
     }
 }
 
@@ -534,41 +538,41 @@ void DrawBoostFlameBody(CHudSprite *spr, float y, float v)
     };
     CVec2 pts1[20], pts2[20], uvs1[20], uvs2[20];
     CVec4 cols1[20], cols2[20];
-    const float inv9 = 0.11111111f;
-    float tStep = inv9 / y;
+    const float ninth = 0.11111111f;
+    float shareStep = ninth / y;
     float overhang = krBodyLead;
     float x = -(overhang * spr->size.x);
-    float span = (overhang * 2.0f + 1.0f) * inv9;
+    float span = (overhang * 2.0f + 1.0f) * ninth;
     float step = span * spr->size.x;
-    float base = krCoreTop * spr->size.y;
-    float ly = spr->size.y * krRowLevel;
-    CVec4 cA = kBodyColourA * spr->colour;
-    int k = 0;
-    CVec4 cB = kBodyColourB * spr->colour;
+    float top = krCoreTop * spr->size.y;
+    float height = spr->size.y * krRowLevel;
+    CVec4 colourA = kBodyColourA * spr->colour;
+    int rowIndex = 0;
+    CVec4 colourB = kBodyColourB * spr->colour;
     int n = 0;
     float phase = v * krBodyWaveRate;
-    float t;
+    float share;                        // of the way to the fill's end
     do {
-        float fk = (float)k;
-        t = fk * tStep;
-        float u = t * 0.2421875f + krBodyLeftU;
-        const float *row = kRows[k];
-        float yA = row[0] * ly + base;
-        float yB = row[1] * ly + base;
-        float yC = row[2] * ly + base;
-        float w = BoostTriWave(fk * 0.25f + phase) * krBodyWaveShare;
-        CVec4 c1 = Lerp(cA, cB, row[3] * 0.6f + w);
-        CVec4 c2 = Lerp(cA, cB, row[4] * 0.6f + w);
-        CVec4 c3 = Lerp(cA, cB, row[5] * 0.6f + w);
-        SetPoint(pts1[n], x, yA);  SetPoint(uvs1[n], u, krBodyTopV);  cols1[n] = c1;
-        SetPoint(pts2[n], x, yB);  SetPoint(uvs2[n], u, 0.0625f);       cols2[n] = c2;
+        float rowNumber = (float)rowIndex;
+        share = rowNumber * shareStep;
+        float u = share * 0.2421875f + krBodyLeftU;
+        const float *row = kRows[rowIndex];
+        float yTop = row[0] * height + top;
+        float yMiddle = row[1] * height + top;
+        float yBottom = row[2] * height + top;
+        float wave = BoostTriWave(rowNumber * 0.25f + phase) * krBodyWaveShare;
+        CVec4 topColour = Lerp(colourA, colourB, row[3] * 0.6f + wave);
+        CVec4 middleColour = Lerp(colourA, colourB, row[4] * 0.6f + wave);
+        CVec4 bottomColour = Lerp(colourA, colourB, row[5] * 0.6f + wave);
+        SetPoint(pts1[n], x, yTop);     SetPoint(uvs1[n], u, krBodyTopV);     cols1[n] = topColour;
+        SetPoint(pts2[n], x, yMiddle);  SetPoint(uvs2[n], u, 0.0625f);        cols2[n] = middleColour;
         n++;
-        SetPoint(pts1[n], x, yB);  SetPoint(uvs1[n], u, 0.0625f);       cols1[n] = c2;
-        SetPoint(pts2[n], x, yC);  SetPoint(uvs2[n], u, krBodyBottomV);  cols2[n] = c3;
+        SetPoint(pts1[n], x, yMiddle);  SetPoint(uvs1[n], u, 0.0625f);        cols1[n] = middleColour;
+        SetPoint(pts2[n], x, yBottom);  SetPoint(uvs2[n], u, krBodyBottomV);  cols2[n] = bottomColour;
         n++;
         x = x + step;
-        k++;
-    } while (0.999f > t);
+        rowIndex++;
+    } while (0.999f > share);
     Set2DTexture(g_boostFlameTex);
     Draw2DColouredVerts(&spr->pos, pts1, n, uvs1, cols1);
     Draw2DColouredVerts(&spr->pos, pts2, n, uvs2, cols2);
@@ -711,7 +715,7 @@ static __forceinline void Set2DTextureFlushed(C2DTexture *tex)
 
 // FUNCTION: 0x00049fd0
 // The tongues of flame along the bar: two triangle strips of up to five segments from the fill's end `y` back to the left,
-// repeated with a shorter length and the next texture of g_boostFlameTexTable until the length is used up.
+// repeated with a shorter length, each time a little slower through the textures of g_boostFlameTexTable, until the length is used up.
 // burnt: how far the flame has burnt in (0..1).
 void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y)
 {
@@ -739,7 +743,7 @@ void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y)
     CVec2 corners[10];
     CVec2 uvs[10];
     do {
-        // The strip above the bar's middle line.
+        // The tongue's upper strip: from its tips, which stand above the bar, down to its middle.
         Set2DTextureFlushed(g_boostFlameTexTable[(int)(frameRate * time) % 41]);
         float v = 1.0f;
         float px = x;
@@ -769,7 +773,7 @@ void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y)
             }
         }
         Draw2DTexturedStrip(&spr->colour, &at, corners, n, uvs);
-        // The strip below it: every second corner is kept from the one above.
+        // The strip below it, from the middle down: every second corner is kept from the one above.
         px = x;
         v = 1.0f;
         n = 0;
@@ -1197,8 +1201,8 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
         CVec2 zero(0.0f, 0.0f);
         // Entry 0 of hud/signstyle.h's table: colour, offset, spread. Must be read as eight floats, not through the members.
         const float *style = &g_signStyle[0].colour.x;
-        CVec2 off = scale * *(const CVec2 *)&style[4];
-        CVec2 sprd = *(const CVec2 *)&style[6] * scale;
+        CVec2 offset = scale * *(const CVec2 *)&style[4];
+        CVec2 spread = *(const CVec2 *)&style[6] * scale;
         {
             CVec4 shadow = *(const CVec4 *)style;
             CVec4 black;
@@ -1209,50 +1213,52 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
             shadow.w = shadow.w * black.w;
             Set2DTexture((C2DTexture *)MVP_FONT->texture);
             n = BoostGlowLayout((SBoostMsg *const *)ctx, &spr->pos, &scale);
-            // four shadow copies at off +- sprd, then four black ones at +- sprd (sprd.x flipped after each pass)
-            int k = 2;
+            // four shadow copies at offset +- spread, then four black ones at +- spread (spread.x flipped after each pass)
+            int passes = 2;
             do {
-                CVec2 o1 = off + sprd;
-                Draw2DRects((const C2DColour *)&shadow, &o1, g_2dCorners, n, g_2dUVs);
-                CVec2 o2 = off - sprd;
-                Draw2DRects((const C2DColour *)&shadow, &o2, g_2dCorners, n, g_2dUVs);
-                FlipX(sprd);
-            } while (--k);
-            k = 2;
+                CVec2 plus = offset + spread;
+                Draw2DRects((const C2DColour *)&shadow, &plus, g_2dCorners, n, g_2dUVs);
+                CVec2 minus = offset - spread;
+                Draw2DRects((const C2DColour *)&shadow, &minus, g_2dCorners, n, g_2dUVs);
+                FlipX(spread);
+            } while (--passes);
+            passes = 2;
             do {
-                Draw2DRects((const C2DColour *)&black, &sprd, g_2dCorners, n, g_2dUVs);
-                CVec2 o3;
-                o3 = Negate(sprd);
-                Draw2DRects((const C2DColour *)&black, &o3, g_2dCorners, n, g_2dUVs);
-                FlipX(sprd);
-            } while (--k);
+                Draw2DRects((const C2DColour *)&black, &spread, g_2dCorners, n, g_2dUVs);
+                CVec2 opposite;
+                opposite = Negate(spread);
+                Draw2DRects((const C2DColour *)&black, &opposite, g_2dCorners, n, g_2dUVs);
+                FlipX(spread);
+            } while (--passes);
         }
+        // The text itself, a strip of four corners for each glyph. cHi is the colour of its left end, cLo that of the right end;
+        // these two names must stay, others exchange their places on the stack.
         {
             CVec4 cHi = spr->colour * g_hudManager.textColour;
             CVec4 cLo = spr->colour * g_hudManager.colourLo;
-            float x0 = g_2dCorners[0].x;
-            float span = g_2dCorners[2 * n - 1].x - x0;
-            float xs = x0 - span * 0.001f;
-            float inv = 1.0f / (span + 0.002f);
-            const CVec2 *c = g_2dCorners;
-            const CVec2 *u = g_2dUVs;
+            float left = g_2dCorners[0].x;
+            float span = g_2dCorners[2 * n - 1].x - left;
+            float shadeStart = left - span * 0.001f;
+            float invSpan = 1.0f / (span + 0.002f);
+            const CVec2 *corner = g_2dCorners;
+            const CVec2 *uv = g_2dUVs;
             CVec2 pts[4];
             CVec4 cols[4];
             CVec2 uvs[4];
             for (int i = 0; i < n; i++) {
-                pts[0] = *c++;
-                pts[3] = *c++;
+                pts[0] = *corner++;
+                pts[3] = *corner++;
                 SetPoint(pts[1], pts[3].x, pts[0].y);
-                uvs[0] = *u++;
+                uvs[0] = *uv++;
                 SetPoint(pts[2], pts[0].x, pts[3].y);
-                uvs[3] = *u++;
+                uvs[3] = *uv++;
                 SetPoint(uvs[1], uvs[3].x, uvs[0].y);
                 SetPoint(uvs[2], uvs[0].x, uvs[3].y);
-                float t0 = (pts[0].x - xs) * inv;
-                cols[0] = Lerp(cHi, cLo, t0);
+                float leftShare = (pts[0].x - shadeStart) * invSpan;
+                cols[0] = Lerp(cHi, cLo, leftShare);
                 cols[2] = cols[0];
-                float t1 = (pts[3].x - xs) * inv;
-                cols[1] = Lerp(cHi, cLo, t1);
+                float rightShare = (pts[3].x - shadeStart) * invSpan;
+                cols[1] = Lerp(cHi, cLo, rightShare);
                 cols[3] = cols[1];
                 Draw2DColouredVerts(&zero, pts, 4, uvs, cols);
             }
@@ -1265,44 +1271,45 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
         CVec2 pip(krPipsExtentX * 0.5f + krPipGapX, krPipBoxHeight * 0.5f);
         ScaleBy(pip, scale);
         AddX(pip, last->x - spr->pos.x);
-        CVec2 h(krPipsExtentX * 0.5f, krPipBoxHeight * 0.5f);
-        h.x *= scale.x;
-        h.y *= scale.y;
+        CVec2 halfSize(krPipsExtentX * 0.5f, krPipBoxHeight * 0.5f);
+        halfSize.x *= scale.x;
+        halfSize.y *= scale.y;
         step *= scale.x;
         CVec4 col;
         col.v = spr->colour.v;
         Set2DTextureFlushed(g_boostPipTex);
-        char lv = msg->level;
-        if (lv > 0) {
-            CVec2 *cp = &g_2dCorners[4];
-            CVec2 *up = &g_2dUVs[4];
-            CVec2 p = h;                    // must stand behind both pointers
+        // The pips' corners go behind the four of the star; `pip` is then the place after the last one.
+        char pipsLeft = msg->level;
+        if (pipsLeft > 0) {
+            CVec2 *corner = &g_2dCorners[4];
+            CVec2 *uv = &g_2dUVs[4];
+            CVec2 half = halfSize;          // must stand behind both pointers
             do {
-                lv--;
-                if (lv == 0)
-                    ScaleBy(p, msg->pipScale);
-                SetPoint(*up, 0.0078125f, 0.015625f);
-                *cp = pip - p;
-                up++;
-                cp++;
-                SetPoint(*up, krPipRightU, krPipBottomV);
-                *cp = p + pip;
-                up++;
+                pipsLeft--;
+                if (pipsLeft == 0)
+                    ScaleBy(half, msg->pipScale);
+                SetPoint(*uv, 0.0078125f, 0.015625f);
+                *corner = pip - half;
+                uv++;
+                corner++;
+                SetPoint(*uv, krPipRightU, krPipBottomV);
+                *corner = half + pip;
+                uv++;
                 AddX(pip, step);
-                cp++;
-            } while (lv != 0);
+                corner++;
+            } while (pipsLeft != 0);
         }
         if (msg->starFade > 0.0f) {
-            CVec4 sc = SinCosVecInl(msg->starAngle);
+            CVec4 sinCos = SinCosVecInl(msg->starAngle);
             // Both pairs first, then the scaling: the order must stay.
-            CVec2 c0(sc.x, sc.y);
-            CVec2 c1(sc.y, 0.0f - sc.x);
-            ScaleBy(c0, h);
-            ScaleBy(c1, h);
-            g_2dCorners[0] = c0;
-            g_2dCorners[1] = c1;
-            g_2dCorners[2] = Negate(c1);
-            g_2dCorners[3] = Negate(c0);
+            CVec2 corner0(sinCos.x, sinCos.y);
+            CVec2 corner1(sinCos.y, 0.0f - sinCos.x);
+            ScaleBy(corner0, halfSize);
+            ScaleBy(corner1, halfSize);
+            g_2dCorners[0] = corner0;
+            g_2dCorners[1] = corner1;
+            g_2dCorners[2] = Negate(corner1);
+            g_2dCorners[3] = Negate(corner0);
             SetPoint(g_2dUVs[0], 0.5078125f, 0.015625f);
             SetPoint(g_2dUVs[1], 0.9921875f, 0.015625f);
             SetPoint(g_2dUVs[2], 0.5078125f, krPipBottomV);
@@ -1421,13 +1428,13 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2,
     m_569 = false;
     m_lastLevel = false;
     m_baseY = m_flame->size.y * 0.5f + m_flame->pos.y;
-    InitBoostMsg0(&m_msgs[0], 0x83C);
-    InitBoostMsg1(&m_msgs[1], 0x83D);
-    InitBoostMsg(&m_msgs[2], 0x83E);
-    InitBoostMsg(&m_msgs[3], 0x83B);
-    InitBoostMsg(&m_msgs[4], 0x83F);
-    InitBoostMsg(&m_msgs[5], 0x840);
-    InitBoostMsg(&m_msgs[6], 0x841);
+    InitBoostMsg0(&m_msgs[0], 0x83C);   // ONCOMING
+    InitBoostMsg1(&m_msgs[1], 0x83D);   // DRIFT
+    InitBoostMsg(&m_msgs[2], 0x83E);    // NEAR MISS
+    InitBoostMsg(&m_msgs[3], 0x83B);    // AIR
+    InitBoostMsg(&m_msgs[4], 0x83F);    // TAILGATING
+    InitBoostMsg(&m_msgs[5], 0x840);    // GRINDING
+    InitBoostMsg(&m_msgs[6], 0x841);    // RUBBING
     m_msgList = 0;
     m_partner = partner;
     m_slidePos = m_root->pos;
@@ -1645,12 +1652,12 @@ static __forceinline void BoostMsgInitGlowW(CBoostSprite *spr, const CVec2 &at, 
 }
 
 // FUNCTION: 0x0004d130 ?UpdateBoostMessage@CB3HUDBoostBar@@QAE_NHPBUSBoostMsgSrc@@MM@Z
-// Advances one pop-up message from its source record (a CThresholdTracker, score/scorestate.h). `now` is not a time: it is the
-// least value (metres, seconds) at which the message shows. While the driver keeps at it the message has the level reached so
+// Advances one pop-up message from its source record (a CThresholdTracker, score/scorestate.h). `least`: the value
+// (metres, seconds) from which on the message shows. While the driver keeps at it the message has the level reached so
 // far, afterwards the last one. A new level makes its pip pop up at twice the size (pipScale goes back to 1); the star turns
 // while a next level can still be reached (for NEAR MISS slower and slower, until the chain's time is over). The sprite is
 // allocated and linked into the live list the first time. Returns true when it was just created.
-bool CB3HUDBoostBar::UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float now, float dt)
+bool CB3HUDBoostBar::UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float least, float dt)
 {
     SBoostMsg *m = &m_msgs[idx];
     CBoostSprite *old = m->spr;
@@ -1659,14 +1666,14 @@ bool CB3HUDBoostBar::UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float 
     signed char level = -1;
     bool had = old != 0;
     if (src->kind) {
-        if (src->t0 >= now) {
+        if (src->t0 >= least) {
             level = src->levelA;
             active = true;
             if (m->level > level)
                 m->level = -1;
             goto update;
         }
-    } else if (src->t1 >= now) {
+    } else if (src->t1 >= least) {
         level = src->levelB;
     }
     if (!had)

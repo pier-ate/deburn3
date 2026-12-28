@@ -70,7 +70,7 @@ void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m,
         // Must stay the public call, here and in the Lit draw below: the direct one changes 0x38200.
         D3DDevice_SetVertexShaderConstant(16, out, 4);
         const SMeshBuffer *vb = (const SMeshBuffer *)lv->vertexBuffer;
-        LightDraw(6, vb->count, vb->indices);
+        LightDraw(D3DPT_TRIANGLESTRIP, vb->count, vb->indices);
     }
 }
 
@@ -187,7 +187,7 @@ void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *
         XGMatrixMultiply(&P, (XGMATRIX *)&W, (XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
         XGMatrixTranspose(&P, &P);
         D3DDevice_SetVertexShaderConstant(16, &P, 4);
-        if (*lv->type == 9) {
+        if (*lv->type == TRACKMATERIAL_24_BYTE) {
             CVec4 light = g_environment.m_entries[g_environment.m_entry].m_sunDir;
             CVec4 xAxis;
             CVec4 yAxis;
@@ -227,6 +227,6 @@ void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *
             D3DDevice_SetPixelShaderConstant(2, pc, 1);
         }
         const SMeshBuffer *vb = (const SMeshBuffer *)lv->vertexBuffer;
-        LightDraw(6, vb->count, vb->indices);
+        LightDraw(D3DPT_TRIANGLESTRIP, vb->count, vb->indices);
     }
 }

@@ -249,7 +249,8 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned rank, int gam
                    int maxPlayers, int roomId, int format, int limits, int trackHi, int trackExtra, int crashEventHi,
                    unsigned char flags, CB3OnlineOptimatchMenuPage *screen)
 {
-    // The same video format, not full, no password.
+    // The same video format, not full, no password, neither flag 1 nor 4. The rank test in between lets every game through
+    // while the next entry is a fresh one (its difference is 0x7FFFFFFF); it takes that difference for a rank.
     if ((signed char)format != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
         return true;
     unsigned language = (format >> 24) & 0xFF;

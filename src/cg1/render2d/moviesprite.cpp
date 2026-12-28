@@ -84,8 +84,8 @@ void __stdcall SetupMovieSpriteWithBorder(CFeSpriteDef *out, const CVec2 *anchor
 // width of the border as a part of the sprite's size, the movie, and whether the border is wanted.
 struct SMovieSpriteData
 {
-    CVec2      invSize;                 // +0x00 (sprite +0x20)
-    CVec2      pivot;                   // +0x08 (sprite +0x28)
+    CVec2      invSize;                 // +0x00 (sprite +0x20) no inverse: the part of the picture to show, always (1, 1)
+    CVec2      pivot;                   // +0x08 (sprite +0x28) no pivot: the width of the border
     CXmvMovie *movie;                   // +0x10 (sprite +0x30)
     bool       backdrop;                // +0x14 (sprite +0x34)
 };

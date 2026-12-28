@@ -22,7 +22,7 @@ public:
 
     // 0x0004F020: this on the stack, flags=EAX, anchor=ECX, player=EDX (ret 4).
     bool Init(int player, int anchor, int flags);
-    void SetLabel(bool bonus);                          // 0x0004F520 (this=ECX, ret 4)
+    void SetLabel(bool ready);                         // 0x0004F520 (this=ECX, ret 4)
     void SetCount();                                    // 0x0004F630 (this on the stack, ret 4)
     void SetIcon();                                     // 0x0004F7F0 (this=EAX)
     void SetButton();                                   // 0x0004F880 (this=ESI)

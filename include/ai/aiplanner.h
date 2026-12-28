@@ -37,7 +37,7 @@ enum ECornerStage
     CORNERSTAGE_PASSED = 4
 };
 
-// CAIPlanner::m_cornerSide: the side of the road that is the corner's outside.
+// CAIPlanner::m_cornerSide: the side of the road that is the corner's outside (side 0 is the left, side 1 the right).
 enum ECornerSide
 {
     CORNERSIDE_NONE  = 0,
@@ -46,7 +46,7 @@ enum ECornerSide
     CORNERSIDE_RESET = 5                // no corner looked up yet
 };
 
-// An edge of the road for AILanePoint and the planner's edge positions.
+// An edge of the road for AILanePoint and the planner's edge positions (side 0 is the left, side 1 the right).
 enum ERoadEdge
 {
     ROADEDGE_SIDE0 = 1,
@@ -99,7 +99,7 @@ struct __declspec(align(16)) CAIPlanner
     float           m_oncomingWait;              // +0x1E4 seconds until it may use the oncoming lanes again
     float           m_oncomingTimeLeft;              // +0x1E8 seconds for which it still may
     float           m_driftCornerSpeed; // +0x1EC corners slower than this are taken drifting (0x1787D0, 0x1772A0)
-    bool            m_oncomingAllowed;              // +0x1F0 nodes of kinds 1 and 3 count as free (0x178520)
+    bool            m_oncomingAllowed;              // +0x1F0 nodes of kinds 1 and 3 count as free (0x178520); in a real corner they always do
     bool            m_kind4Allowed;              // +0x1F1 the same for kind 4
     bool            m_1f2;              // +0x1F2 no reader found
     char            m_wideApex;            // +0x1F3 the corner's apex is taken a car's width further from the edge
@@ -146,12 +146,12 @@ struct __declspec(align(16)) CAIPlanner
     float           m_cruiseTime;       // +0x734 seconds to the point, not a distance (CB3AIAvoidance::m_timeToTarget)
     float           m_avoidSpeed;              // +0x738
     float           m_73c;                     // +0x73C set to 20 (CB3AICar::Prepare); read as CB3AIAvoidance::m_48c
-    float           m_leftRisk;              // +0x740 (side 1)
-    float           m_rightRisk;              // +0x744 (side 2)
-    float           m_leftRiskSum;              // +0x748 (side 1)
-    float           m_rightRiskSum;              // +0x74C (side 2)
+    float           m_leftRisk;              // +0x740 these four and m_side: CB3AIAvoidance's
+    float           m_rightRisk;              // +0x744
+    float           m_leftRiskSum;              // +0x748
+    float           m_rightRiskSum;              // +0x74C
     char            m_pad750[0x75C - 0x750];
-    char            m_side;             // +0x75C 1, 2 or other
+    char            m_side;             // +0x75C EAvoidSide (ai/aiavoidance.h)
     char            m_pad75D[0x760 - 0x75D];
     CRacer         *m_racer;            // +0x760 the racer this planner drives
     char            m_pad764[0x770 - 0x764];
@@ -180,7 +180,7 @@ struct __declspec(align(16)) CAIPlanner
     void UpdateAttack();                // 0x16AF10 (ai/aiarbitrator; this=ECX)
     void UpdateRoadDistance();          // 0x178190 (ai/aiplanner; this=EBX)
     void UpdateDriftFlag();             // 0x1787D0 (ai/aiplanner; this=EAX) sets the byte at +0x212
-    float DistanceToCarSeg();           // 0x1782B0 (ai/aiplanner; this=ECX) along the road to the next node, 0..1
+    float DistanceToCarSeg();           // 0x1782B0 (ai/aiplanner; this=ECX) along the road to the next node, at most 1
     float DistanceToCarSegFwd();        // 0x178250 (ai/aiplanner; this=EAX) across the lane, 0..1
     void PointAlong(unsigned short node, float dist, CVec4 *out);   // 0x1781C0 (ai/aiplanner; this=EDI, node=ESI, ret 8)
     void SetAheadPoint(unsigned short node, CVec4 *out);            // 0x178100 (ai/aiplanner; this=EAX, node=ESI, ret 4)

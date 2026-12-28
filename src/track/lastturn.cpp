@@ -19,10 +19,10 @@
 // Two players at once (the stage g_special, 0x4D4798) take half as many turns.
 bool CCrashTournamentTurn::IsLastTurn()
 {
-    unsigned char laps;
+    unsigned char turns;
     if (g_game.current && g_game.current == &g_special)
-        laps = count[1] / 2;
+        turns = count[1] / 2;
     else
-        laps = count[1];
-    return current[1] + 1 >= laps;
+        turns = count[1];
+    return current[1] + 1 >= turns;
 }

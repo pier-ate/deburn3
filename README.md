@@ -48,10 +48,10 @@ for which no matching version is available), and our build tool, not the linker,
 | No functions, classes or globals named by address | 1,257 of 1,280 (98.2%) |
 | No fields named by offset | 1,062 of 1,280 (82.9%) |
 | No memory read through a cast and a number | 1,273 of 1,280 (99.4%) |
-| No bare number for a state, a `case` or a text | 1,135 of 1,280 (88.6%) |
-| No function with five or more names of one letter | 1,205 of 1,280 (94.1%) |
+| No bare number for a state, a `case` or a text | 1,134 of 1,280 (88.5%) |
+| No function with five or more names of one letter | 1,208 of 1,280 (94.3%) |
 | No matching diary in the comments | 1,280 of 1,280 (100.0%) |
-| **All of them** | **918 of 1,280 (71.7%)** |
+| **All of them** | **920 of 1,280 (71.8%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)

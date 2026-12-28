@@ -37,6 +37,7 @@ const CVec2 kBarLineSize(krScreenWidth, 2.0f);                          // 0x003
 const CVec2 kBottomBarPosition(0.0f, krGameScreenHeightInLines * krBottomBarShare); // 0x004A2580 (0, 420): only y is computed
 const CVec2 kBottomBarWidthAndHeight(krScreenWidth, krGameScreenHeightInLines * krTopBarShare); // 0x0054F7B0 640 60
 const CVec2 kInverseBarSize(1.0f / krScreenWidth, 1.0f / (krGameScreenHeightInLines * krTopBarShare)); // 0x0054F798 0.0015625 0.0166667
+// Not a left edge: the lower right corner of the text, which ends here (UpdateTransition takes the text's size off it).
 const CVec2 kTextLeftEdge(krScreenRight, krGameScreenHeightInLines * krBottomBarShare - 16.0f); // 0x0054F7A0 610 404
 
 // FUNCTION: 0x000509b0

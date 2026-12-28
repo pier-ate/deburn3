@@ -101,12 +101,12 @@ void CB3BehaviourFlyAround::Retarget(int slot, CCamOut *out, CB3BehaviourFlyArou
 }
 
 // FUNCTION: 0x0015bff0
-void CB3BehaviourFlyAround::Init(int player, int arg)
+void CB3BehaviourFlyAround::Init(int player, int startStill)
 {
     m_player = player;
     m_04 = false;
     m_racerSlot = g_raceState.racerPool[player].progress.slot;
-    m_startStill = arg;
+    m_startStill = startStill;
     if (player == 0)
         strcpy(m_name, "Player 1");
     else
@@ -220,7 +220,7 @@ static __forceinline void RetargetCall(int slot, CCamOut *out, CB3BehaviourFlyAr
 void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
 {
     float absTmp;
-    float fwd = 0.0f, side = 0.0f, yawIn = 0.0f, pitchIn = 0.0f, zoomA = 0.0f, zoomB = 0.0f, rollIn = 0.0f;
+    float fwd = 0.0f, side = 0.0f, yawIn = 0.0f, pitchIn = 0.0f, liftIn = 0.0f, zoomIn = 0.0f, rollIn = 0.0f;
     if (m_prevRacerSlot != m_racerSlot)
         RetargetCall(m_racerSlot, out, this);
     // The pad: each stick, trigger and button that is used also resets the time of the player's last input.
@@ -256,9 +256,9 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
     if (trigger != 0.0f) {
-        zoomA = leftY;
+        liftIn = leftY;
         rollIn = leftX;
-        zoomB = rightY;
+        zoomIn = rightY;
     } else {
         fwd = leftY;
         side = leftX;
@@ -376,12 +376,12 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
             CVec4 axis;
             axis.x = 0.0f; axis.y = 0.0f; axis.z = krDebugCamAxisZ;
             Turn(cur, axis, rollIn, dt, car);
-        } else if (zoomA != 0.0f) {
-            cur.row[3] += cur.row[1] * zoomA * dt * krDebugCamLiftScale;
+        } else if (liftIn != 0.0f) {
+            cur.row[3] += cur.row[1] * liftIn * dt * krDebugCamLiftScale;
         }
     }
-    if (zoomB != 0.0f) {
-        out->m_fov = out->m_fov - zoomB;
+    if (zoomIn != 0.0f) {
+        out->m_fov = out->m_fov - zoomIn;
         if (out->m_fov < krDebugCamFovMin)
             out->m_fov = krDebugCamFovMin;
         else if (out->m_fov > krDebugCamFovMax)

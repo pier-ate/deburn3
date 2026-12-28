@@ -1,4 +1,5 @@
-// The camera at the roadside ahead of a racer (vtable 0x3A9AB8): it stands still and turns to follow the car, or looks along the road.
+// The camera at the roadside ahead of a racer (vtable 0x3A9AB8): it stands still and turns to follow the car, or looks back along
+// the road.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -92,8 +93,8 @@ extern float g_camAimStep;              // 0x003F722C (0.3)
 #define kShotFovAhead   60.0f                   // 0x003B17E8 (mode 1)
 #define kShotFovRoadside g_k3A795C              // 0x003A795C 25.0f (mode 0)
 
-// The direction across the road at a node, to the right or to the left. The arguments must stay references: the game reads
-// the members again in each arm.
+// The direction across the road at a node: side 1 to the left, 0 to the right. The arguments must stay references: the game
+// reads the members again in each arm.
 static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &node, CRoadSeg *const &seg)
 {
     CVec4 v;
@@ -106,10 +107,11 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
 }
 
 // FUNCTION: 0x0015f5e0?Prepare@CB3BehaviourTrackSide@@UAE_NPAUCCamOut@@@Z
-// Places the shot when the player's cameras switch to it, at the finish of a race for example. ALONG_ROAD: a point one second
-// (15..50 m) ahead on the road, halfway to the lane beside it, looks further along the road from 4.25 m up. FOLLOW_RACER: the
-// edge of the road that is farther from the racer (or the edge of the racer's own lane if that is an outermost one), two seconds
-// (15..50 m) ahead, 1 m off the lane and 2.5 m up, turned until the racer is near the middle of the picture (as Update).
+// Places the shot when the player's cameras switch to it, at the finish of a race for example. ALONG_ROAD: one second (15..50 m)
+// ahead, halfway between the leftmost lane and the next one (5 m beside it if the racer's lane has none on one side), 4.25 m up,
+// looking back along the road. FOLLOW_RACER: at the inner edge of the leftmost or the rightmost lane, the racer's own if it is
+// one of them, else the one that is farther from the racer; two seconds (15..50 m) ahead, 1 m off the lane and 2.5 m up, turned
+// until the racer is near the middle of the picture (as Update).
 bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
 {
     CRacer *racer = g_raceState.racers[m_racer];
@@ -160,7 +162,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         break;
     }
     case FOLLOW_RACER: {
-        // The outermost lanes on both sides, and which of the two edges to take.
+        // The outermost lanes on both sides (A left, B right), and which of their inner edges to take.
         m_node = racer->progress.roadNode;
         m_road = racer->progress.roadSegment;
         m_fraction = ((CRoadSegView *)m_road)->GetFwdFrac(m_node, (CWorldPos *)&racer->Position());
@@ -224,15 +226,15 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
         float s = d.y / len;
         float pitch = 0.0f - ASinDeg(s);
-        float step = out->m_fov / out->m_lens->m_aspect * g_camAimStep;
+        float limUp = out->m_fov / out->m_lens->m_aspect * g_camAimStep;
         // ONLY-MATCHING: volatile, so that the limit is loaded before m_fov
-        float lim = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_fov;
-        if (Abs(pitch) > step)
-            pitch = pitch - UnitSignF(pitch) * step;
+        float limSide = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_fov;
+        if (Abs(pitch) > limUp)
+            pitch = pitch - UnitSignF(pitch) * limUp;
         else
             pitch = 0.0f;
         const CVec4 &rel = Vec4Sub(a.row[3], racer->Position());
-        yaw = (racer->Matrix().row[0].Dot(rel) > 0.0f) ? lim + yaw : yaw - lim;
+        yaw = (racer->Matrix().row[0].Dot(rel) > 0.0f) ? limSide + yaw : yaw - limSide;
         CVec4 saved;
         saved.v = a.row[3].v;
         a.row[3].v = _mm_setzero_ps();
@@ -284,19 +286,19 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
     s = d.y / s;
     float pitch = 0.0f - ASinDeg(s);
-    float step = out->m_fov / out->m_lens->m_aspect;
-    step *= g_camAimStep;       // must stay a statement of its own
-    float lim = out->m_fov * g_camAimLimit;
-    if (Abs(yaw) > lim)
-        yaw = yaw - UnitSignF(yaw) * lim;
+    float limUp = out->m_fov / out->m_lens->m_aspect;
+    limUp *= g_camAimStep;      // must stay a statement of its own
+    float limSide = out->m_fov * g_camAimLimit;
+    if (Abs(yaw) > limSide)
+        yaw = yaw - UnitSignF(yaw) * limSide;
     else
         yaw = 0.0f;
-    if (Abs(pitch) > step) {
-        pitch = pitch - UnitSignF(pitch) * step;
+    if (Abs(pitch) > limUp) {
+        pitch = pitch - UnitSignF(pitch) * limUp;
     } else {
         float r = a.row[2].y;
         float toLevel = ASinDeg(r);
-        float most = UnitSignF(toLevel) * step + pitch;
+        float most = UnitSignF(toLevel) * limUp + pitch;
         pitch = (Abs(toLevel) > Abs(most)) ? most : toLevel;
     }
     // Zoom with the distance.

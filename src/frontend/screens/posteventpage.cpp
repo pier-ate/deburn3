@@ -211,11 +211,11 @@ static __forceinline void MaskCaptionText(const int *args, unsigned short *out, 
 
 // FUNCTION: 0x00087900
 // Opens the screen: `list` is the (position, count) pair of the pages after the event (null: none), `id` the
-// text id of the caption (TEXT_NONE: no text).
-void CMaskScreenView::Init(bool instant, const unsigned short *list, int id)
+// text id of the caption (TEXT_NONE: no text). `slideIn`: the bars are not up yet (from the game or the replay) and slide in.
+void CMaskScreenView::Init(bool slideIn, const unsigned short *list, int id)
 {
     { CVec4 align16; (void)align16; }   // ONLY-MATCHING: makes the stack frame 16-byte aligned
-    MakeCurrent(instant);
+    MakeCurrent(slideIn);
     m_loadingShown = false;
     m_finishedTime = 0.0f;
     m_promptKind = PROMPT_NONE;
@@ -296,9 +296,9 @@ void CMaskScreenView::Init(bool instant, const unsigned short *list, int id)
 
 // FUNCTION: 0x00087ad0
 // Opens the screen as the result page.
-bool CMaskScreenView::OpenResults(const unsigned short *list, bool instant)
+bool CMaskScreenView::OpenResults(const unsigned short *list, bool slideIn)
 {
-    Init(instant, list, g_frontEndRequest.m_resultTextId);
+    Init(slideIn, list, g_frontEndRequest.m_resultTextId);
     if (g_frontEndRequest.m_grandPrix) {
         g_widgetMgr.m_postEvent.PrepareSeriesStandings();   // 0xE54F0 CB3PostEventComponent::PrepareSeriesStandings (this=EDI)
         if (!g_frontEndRequest.m_moreRounds)
@@ -310,7 +310,7 @@ bool CMaskScreenView::OpenResults(const unsigned short *list, bool instant)
 }
 
 // FUNCTION: 0x00087b40
-// Opens the screen as the statistics page, with the menu. `a`: open at once; then whether there are figures above the menu.
+// Opens the screen as the statistics page, with the menu. `a`: Init's slideIn; then whether there are figures above the menu.
 bool CMaskScreenView::OpenStats(const unsigned short *list, bool a)
 {
     Init(a, list, g_frontEndRequest.m_statsTextId);
@@ -392,7 +392,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 static __forceinline void HidePrompts(bool hide) { g_widgetMgr.m_prompts.m_hidden = hide; }
 
 // FUNCTION: 0x00087de0
-// Per frame while the screen runs: shows or hides the help text when the status flag changes. While the
+// Per frame while the screen runs: while the game loads, heading and help text say "LOADING" and nothing else happens. While the
 // results are still being shown, accept hurries them on; after that the title's medal is set once and the screen
 // takes the active player's input.
 void CB3PostEventPage::Update()
@@ -555,8 +555,8 @@ void __stdcall PollConfirmPrompt(SMaskViewArg view)
 void LeavePostEventPage();
 
 // FUNCTION: 0x00088380
-// "Leaving in %1 seconds": CANCEL takes the leaving back; otherwise everybody leaves when the time
-// is up or all have finished.
+// "Leaving in %1 seconds": CANCEL takes the leaving back; otherwise the screen is left when the time
+// is up or all have finished (LeavePostEventPage says who goes along).
 void CMaskScreenView::PromptCountdown()
 {
     CONV_ALIGN_NEED();                  // must stay: the caller 0x87F40 aligns the stack for it

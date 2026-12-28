@@ -81,18 +81,19 @@ bool CNetPlayer::PostHostKeepAlive()
 }
 
 // FUNCTION: 0x000fc360
-bool CNetPlayer::TakeNewHost(int *first, int *grid)
+// Takes the player's message about a new host, if one has arrived: whom he names, and which players know it already.
+bool CNetPlayer::TakeNewHost(int *hostId, int *toldIds)
 {
     if (m_newHostMsgIn.flags & NETMSG_PENDING) {
-        *first = m_newHostInId;
-        grid[0] = m_newHostInToldIds[0];
-        grid[1] = m_newHostInToldIds[1];
-        grid[2] = m_newHostInToldIds[2];
-        grid[3] = m_newHostInToldIds[3];
-        grid[4] = m_newHostInToldIds[4];
-        grid[5] = m_newHostInToldIds[5];
-        grid[6] = m_newHostInToldIds[6];
-        grid[7] = m_newHostInToldIds[7];
+        *hostId = m_newHostInId;
+        toldIds[0] = m_newHostInToldIds[0];
+        toldIds[1] = m_newHostInToldIds[1];
+        toldIds[2] = m_newHostInToldIds[2];
+        toldIds[3] = m_newHostInToldIds[3];
+        toldIds[4] = m_newHostInToldIds[4];
+        toldIds[5] = m_newHostInToldIds[5];
+        toldIds[6] = m_newHostInToldIds[6];
+        toldIds[7] = m_newHostInToldIds[7];
         m_newHostMsgIn.flags &= ~NETMSG_PENDING;
         return true;
     }
@@ -711,10 +712,10 @@ void CNetSession::UpdateHostKeepAlive(bool b)
     CNetPlayer *hostPlayer = FindPlayerInline(this, hostId);
     int refId = hostPlayer ? hostPlayer->id : m_localPlayerId;
     int i;
-    int candA = -1;
-    int candB = -1;
-    SNetIdBlock grid;
-    SNetIdBlock copy;
+    int candA = -1;                     // the best host that a keep-alive message names
+    int candB = -1;                     // the best one that a new-host message names
+    SNetIdBlock grid;                   // the players that know of the last new host read
+    SNetIdBlock copy;                   // the same for candB, and the one who told us
     for (i = 0; i < m_numPlayers; i++) {
         CNetPlayer *p = m_players[i];
         if (!p)

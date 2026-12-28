@@ -164,8 +164,8 @@ void __stdcall NameEntryActivateFlow(CB3TwoPlayerModeSelectState *self)
 }
 
 // FUNCTION: 0x0006c720
-// Clears the tour pick and refills the five-item screen CB3MultiplayerModeSelectPage (g_screenMgr+0x30D0) for the
-// current front-end mode, then opens it.
+// Opens the menu of the kinds of game (CB3MultiplayerModeSelectPage, g_screenMgr+0x30D0) and sets the event options and the
+// party crash back to their defaults.
 void FlowStepD(CB3TwoPlayerModeSelectState *self)
 {
     self->m_step = CB3TwoPlayerModeSelectState::STEP_KIND;

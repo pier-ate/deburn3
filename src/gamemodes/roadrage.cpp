@@ -200,9 +200,9 @@ void CB3OfflineRoadRageLogic::Update()
         // The world is ready: the event's info screen, or straight on to the countdown.
         g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         {
-            bool armed = m_worldPrepared;
+            bool worldReady = m_worldPrepared;
             m_48 = -1.0f;
-            if (armed) {
+            if (worldReady) {
                 g_menuFlow.SetState(kMenuStateChallengeInfo, 0);
                 g_raceClockHeld = true;
                 if (g_raceClock.m_running) {
@@ -254,7 +254,7 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
                             if (!g_raceState.pointToPoint || target->progress.slice + 0x1E < g_raceState.numSplits - 0x19) {
                                 ResetCarInSlice(target->progress.slice + 0x1E, target->progress.car->m_matrix, racer);
                                 ResetCarDamage(racer);
-                                static float s0 = StaticIdentity(13.4112f);
+                                static float s0 = StaticIdentity(13.4112f);     // 30 mph, so that the player catches up
                                 ((CVehicle *) *pcar)->SetForwardSpeed(s0);
                                 m_nextResetTime[racer->progress.slot] = g_worldTime + 4.0f;
                             }
@@ -262,7 +262,7 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
                             if (!g_raceState.pointToPoint || target->progress.slice - 0x1E > 0) {
                                 ResetCarInSlice(target->progress.slice - 0x1E, target->progress.car->m_matrix, racer);
                                 ResetCarDamage(racer);
-                                static float s1 = StaticIdentity(44.704f);
+                                static float s1 = StaticIdentity(44.704f);      // 100 mph, to catch up with the player
                                 ((CVehicle *) *pcar)->SetForwardSpeed(s1);
                                 m_nextResetTime[racer->progress.slot] = g_worldTime + 4.0f;
                             }
@@ -292,7 +292,7 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
                                 racer->progress.active = true;
                                 ((CB3RaceCar *)racer)->OnSetActive(true);
                             }
-                            static float s2 = StaticIdentity(13.4112f);
+                            static float s2 = StaticIdentity(13.4112f);     // 30 mph
                             ((CVehicle *) *pcar)->SetForwardSpeed(s2);
                             m_nextResetTime[racer->progress.slot] = g_worldTime + 4.0f;
                         }

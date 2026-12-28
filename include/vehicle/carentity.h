@@ -61,13 +61,27 @@ struct CCarEntity : public CCarFieldsAfter<CCarVtbl>
 };
 typedef char CheckSize_CCarEntity[sizeof(CCarEntity) == 0x1580 ? 1 : -1];
 
+// The flags of CSlotCar::FireAirRamWithDirection: where the kick acts. Only the two at the centre move the car; the others
+// just turn it. The first four count as rams from below, with smoke and fire under the car; so does RAM_LIFT.
+enum ERamFlag
+{
+    RAM_FRONT       = 0x01,
+    RAM_REAR        = 0x02,
+    RAM_LEFT        = 0x04,
+    RAM_RIGHT       = 0x08,
+    RAM_LIFT        = 0x10,             // at the centre
+    RAM_FRONT_QUIET = 0x20,             // these three without smoke and fire
+    RAM_REAR_QUIET  = 0x40,
+    RAM_PUSH        = 0x80              // at the centre
+};
+
 // The class name under which the two functions that start and kick a wreck are written. It has no members of its own.
 struct CSlotCar : public CCarEntity
 {
     // 0x0010DD20 (src/vehicle/crashprops.cpp; this=EBX, crashInfo=EAX, slot=ECX, table and contactPair on the stack, ret 8).
     // Must keep the order of the parameters, which decides their registers.
     void StartRaceCarCrashing(void *table, int contactPair, int slot, int crashInfo);
-    void FireAirRamWithDirection(int a, float b, void *c);  // 0x00125100 (this=ESI, three stack arguments, ret 0xC; src/traffic/wreckparts.cpp)
+    void FireAirRamWithDirection(int flags, float scale, void *dir);  // 0x00125100 (this=ESI, three stack arguments, ret 0xC; src/traffic/wreckparts.cpp)
 };
 
 // A racer slot with its car, 0x30 bytes (0x0064B380).

@@ -413,7 +413,7 @@ public:
 void __stdcall AddNextCreditsLine(CB3CreditsComponent *w);            // 0xC3D00 (this on the stack, ret 4)
 
 // The records and trophies: a list of categories on the left, and on the right the page of the chosen one (the five best of a
-// track or car, or the five targets of a trophy). widgets/recordlist.cpp.
+// track or crash junction, or the five targets of a trophy). widgets/recordlist.cpp.
 class CB3TabbedDisplayComponent : public CFeWidget       // size <= 0x1c8
 {
     DECLARE_WIDGET_METHODS
@@ -441,7 +441,7 @@ public:
 private:
     char                 m_pad0C[0x10 - 0x0C];
 public:
-    int                  m_id[2];           // +0x10 the CgsID of the track or car in two halves
+    int                  m_id[2];           // +0x10 the CgsID of the track or crash event in two halves
 private:
     char                 m_pad18[0x30 - 0x18];
 public:

@@ -1,5 +1,5 @@
 // CB3CrashRamp: a crash ramp on the road, as a wedge of six corner points; Update finds the one nearest to each racer's car and
-// gives the car the ramp's faces to collide with. CRampMarker draws the box with a texture.
+// gives the car the ramp's faces to collide with. CRampMarker draws the ramp with a texture.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -79,65 +79,65 @@ struct SModelFxVert                     // 0x20 bytes
 };
 
 // FUNCTION: 0x0017ce70
-// Works out the ramp's 6 corner points in its own frame: the front/back
-// pair at +-h along row 2 and +-w along row 0, then two raised points; the extents depend on the
-// ramp's kind. Kinds outside 0..3 leave them unset (the game reads uninitialised floats).
+// Works out the ramp's 6 corner points from its place: four on the ground, half the length along row 2 and half the width along
+// row 0 to each side, then two raised ones above the end at +row 2. On the tilted kinds one of these is higher than the other. The
+// extents depend on the ramp's kind. Kinds outside 0..3 leave them unset (the game reads uninitialised floats).
 // Always returns true.
 bool CB3CrashRamp::Setup(const char *rec)
 {
-    float h, up5, up4, w;
+    float halfLength, up5, up4, halfWidth;      // up4, up5: how far m_points[4] and [5] are raised
     const CB3CrashModeRampStruct *t = (const CB3CrashModeRampStruct *)rec;
     m_rec = (const CB3CrashModeRampStruct *)rec;
     int kind = t->kind;
     if (kind == RAMP_SMALL) {
-        h = krSmallHeight; up5 = krSmallUp; up4 = krSmallUp; w = krSmallWidth;
+        halfLength = krSmallHeight; up5 = krSmallUp; up4 = krSmallUp; halfWidth = krSmallWidth;
     } else if (kind == RAMP_LARGE) {
-        h = krLargeHeight; up5 = krLargeUp; up4 = krLargeUp; w = krLargeWidth;
+        halfLength = krLargeHeight; up5 = krLargeUp; up4 = krLargeUp; halfWidth = krLargeWidth;
     } else if (kind == RAMP_TILTED_A) {
-        h = krTiltedHeight; up5 = krTiltedUpNear; up4 = krTiltedUpFar; w = krTiltedWidth;
+        halfLength = krTiltedHeight; up5 = krTiltedUpNear; up4 = krTiltedUpFar; halfWidth = krTiltedWidth;
     } else if (kind == RAMP_TILTED_B) {
-        h = krTiltedHeight; up5 = krTiltedUpFar; up4 = krTiltedUpNear; w = krTiltedWidth;
+        halfLength = krTiltedHeight; up5 = krTiltedUpFar; up4 = krTiltedUpNear; halfWidth = krTiltedWidth;
     }
     CVec4 *c = m_points;
-    c[0] = Vec4Sub(Vec4Add(t->pos, t->row2 * h), t->row0 * w);
+    c[0] = Vec4Sub(Vec4Add(t->pos, t->row2 * halfLength), t->row0 * halfWidth);
     t = m_rec;
-    c[1] = Vec4Add(Vec4Add(t->pos, t->row2 * h), t->row0 * w);
+    c[1] = Vec4Add(Vec4Add(t->pos, t->row2 * halfLength), t->row0 * halfWidth);
     t = m_rec;
-    c[2] = Vec4Sub(Vec4Sub(t->pos, t->row2 * h), t->row0 * w);
+    c[2] = Vec4Sub(Vec4Sub(t->pos, t->row2 * halfLength), t->row0 * halfWidth);
     t = m_rec;
-    c[3] = Vec4Add(Vec4Sub(t->pos, t->row2 * h), t->row0 * w);
+    c[3] = Vec4Add(Vec4Sub(t->pos, t->row2 * halfLength), t->row0 * halfWidth);
     t = m_rec;
-    c[4] = Vec4Add(Vec4Sub(Vec4Add(t->pos, t->row2 * h), t->row0 * w), t->row1 * up4);
+    c[4] = Vec4Add(Vec4Sub(Vec4Add(t->pos, t->row2 * halfLength), t->row0 * halfWidth), t->row1 * up4);
     t = m_rec;
-    c[5] = Vec4Add(Vec4Add(Vec4Add(t->pos, t->row2 * h), t->row0 * w), t->row1 * up5);
+    c[5] = Vec4Add(Vec4Add(Vec4Add(t->pos, t->row2 * halfLength), t->row0 * halfWidth), t->row1 * up5);
     return true;
 }
 
-// Gives this ramp's faces to each racer's car that is nearer to it than to the ramps before. `a` and `b` hold the smallest
-// distance so far: `a` the first racer's, `b` one for all others.
+// Gives this ramp's faces to each racer's car that is nearer to it than to the ramps before. The first two arguments hold the
+// smallest distance so far: that of the first racer, and one for all others.
 // FUNCTION: 0x0017d0f0 ?Update@CB3CrashRamp@@QAEXPAM0H@Z
-void CB3CrashRamp::Update(float *a, float *b, int numRacers)
+void CB3CrashRamp::Update(float *nearestFirst, float *nearestOthers, int numRacers)
 {
     for (int i = 0; i < numRacers; i++) {
-        float *dst = (i == 0) ? a : b;
+        float *nearest = (i == 0) ? nearestFirst : nearestOthers;
         CSlotCar *car = g_slotCars[i].car;
         CVec4 carPos = ((SFxCar *)car)->m_matrix->row[3];
         CB3CrashModeRampStruct *t = (CB3CrashModeRampStruct *)m_rec;
         CVec4 d;
         d.v = _mm_sub_ps(carPos.v, t->pos.v);
         float dist = d.Length();
-        if (*dst > dist) {
+        if (*nearest > dist) {
             if (t->kind == RAMP_TILTED_A)
                 ApplyCrashRamp(true, this, car, t);
             else
                 ApplyCrashRamp(false, this, car, t);
             g_nearRampKinds[i] = m_rec->kind;
-            *dst = dist;
+            *nearest = dist;
         }
     }
 }
 
-extern SVec4Init g_fxModel2ColourData;  // 0x00416010 (vertex colour of the second debug box)
+extern SVec4Init g_fxModel2ColourData;  // 0x00416010 (the colour of the ramp's corners)
 #define g_fxModel2Colour ((CVec4 &)g_fxModel2ColourData)
 
 static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, float v)
@@ -147,7 +147,7 @@ static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, floa
 }
 
 // FUNCTION: 0x0017d1f0 ?Update@CRampMarker@@QAEXH@Z
-// Draws the box over the six corner points: two side triangles, the front and the sloping top (which of its diagonals is
+// Draws the ramp over the six corner points: two side triangles, the upright end and the sloping top (which of its diagonals is
 // used depends on the kind of the ramp), with the given texture.
 void CRampMarker::Update(int texture)
 {
@@ -160,7 +160,7 @@ void CRampMarker::Update(int texture)
         v[i].colour.Set(g_fxModel2Colour);
     BeginDebugDraw();
     g_debugQuadAlpha = krHalfFrame;
-    RwXbSetRenderState(0x3D, 0x7F);
+    RwXbSetRenderState(D3DRS_ALPHAREF, 0x7F);
     BindDrawTexture((void *)texture);
     Fx2Vert(v[0], m_points[5], 1.0f, 0.5f);
     Fx2Vert(v[1], m_points[3], 0.0f, 1.0f);

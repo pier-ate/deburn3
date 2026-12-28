@@ -81,10 +81,10 @@ const float krFadeOutEnd         = 0.0f;
 // How one kind of award message looks (0x3895E8; StrikeIconStart's `mode` is the index).
 struct StrikeAwardDef
 {
-    int          a;                     // +0x00 passed to the title text
-    int          stages;                // +0x04 0 = no stages, 1 = spin in, 2 = slide in
-    int          type;                  // +0x08 0x11 = no pip; 2 = bursts out
-    unsigned char flags;                // +0x0C (+0x0D..0x0F pad) bit0 top-left anchored, bit1/2 offset style, bit3 long
+    int          a;                     // +0x00 the title's colours (PROMPTSTYLE_)
+    int          stages;                // +0x04 0 = no stages, 1 = spin in, 2 = slide in; also the title's PROMPTTYPE_
+    int          type;                  // +0x08 the icon (g_hudIconTextures; 0x11 = none); 2 = bursts out
+    unsigned char flags;                // +0x0C (+0x0D..0x0F pad) bit0 stands at the left edge, bit1/2 where the icon is, bit3 stays longer
 };
 extern const StrikeAwardDef g_strikeAwardDefs[17] = {      // 0x003895E8
     { 1, 1, 0, 0 }, { 4, 2, 1, 2 }, { 1, 1, 2, 6 }, { 1, 1, 4, 0 }, { 2, 1, 5, 0 }, { 3, 1, 6, 0 }, { 1, 1, 3, 13 },
@@ -135,7 +135,8 @@ void CStrikePip::Setup(const CVec2 *origin, int n, int a, bool b)
 
 // FUNCTION: 0x00054d90
 // Draw callback of a marker with count == 0 (ctx = the sprite's +0x20 block): a ghost trail of seven fading
-// copies, the marker itself, a shrink-back and, once finished, the "HUD_Strikeout" icon.
+// copies comes in from both sides, then the marker itself and one more copy that grows while it fades; at the end the
+// "HUD_Strikeout" icon over it, if the award is struck out.
 void StrikePipDrawFar(CHudSprite *spr, void *vctx)
 {
     // ONLY-MATCHING: every literal of the function has a name here, and the names must stay inside the function.
@@ -149,8 +150,8 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
     static const float kPipBothSides = 2.0f;
     static const float kPipSideA = 3.125f;
     static const float kPipSideB = 6.25f;
-    static const float kPipPopRate = 1.6f;          // how fast the shrink-back's factor falls
-    static const float kPipPopScale = 3.0f;         // size factor the shrink-back starts from
+    static const float kPipPopRate = 1.6f;          // how fast the growing copy fades
+    static const float kPipPopScale = 3.0f;         // the size it ends with (it starts at 1.72 times the icon's)
     static const float kPipIconTime = 0.95f;        // from here on the finishing icon is drawn
     static float sideA = StaticInit(-kPipSideA);
     static float sideB = StaticInit(kPipSideB);
@@ -211,7 +212,8 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
 
 // FUNCTION: 0x00055150
 // Draw callback of a marker with count > 0 (ctx = the sprite's +0x20 block): `count` pips in a row, each
-// one a textured square that pops in (grows and wobbles) in turn as the timer passes its own phase.
+// one a textured square that comes in in its turn: within a quarter of a second it shrinks from 2.5 times its size, turns about
+// its upright axis and fades in.
 void StrikePipDrawNear(CHudSprite *spr, void *vctx)
 {
     static float step = StaticInit(0.1875f);
@@ -321,7 +323,7 @@ bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon);
 // Starts one award message: builds the title and, where the award has one, its icon (`extra` pips), and picks the three
 // stages of its animation and how long it stays. The award's kind (`mode`) selects all of it from g_strikeAwardDefs.
 void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, const CVec2 *pos, CHudSprite *root,
-                               const unsigned short *text, int points, int extra, bool centred, bool zero, bool atLeftEdge)
+                               const unsigned short *text, int points, int extra, bool centred, bool struckOut, bool atLeftEdge)
 {
     CVec4 colour;
     colour.x = 1.0f;
@@ -389,7 +391,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
         org.x = org.x + off;
         CStrikePip *pip = (CStrikePip *)icon->dict->Alloc((int)root, icon->layerB);
         icon->tex2 = pip;
-        pip->Setup(&org, extra, pipLayer, zero);
+        pip->Setup(&org, extra, pipLayer, struckOut);
         CHudSprite *t2 = (CHudSprite *)icon->tex2;
         icon->extent = t2->size;
         CVec2 h2 = icon->extent * 0.5f;

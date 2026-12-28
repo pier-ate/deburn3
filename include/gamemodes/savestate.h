@@ -41,13 +41,13 @@ enum
     SAVEFLOW_LOAD_FAILED    = 0xF,
     SAVEFLOW_SLOTS_READ     = 0x10
 };
-enum { SAVESTATE_NOT_FOUND = 9 };    // Poll() result while nothing is found yet
+enum { SAVESTATE_FORMATTING = 9 };      // probably: the formatting state waits while Poll() says so. The Xbox's save device never does
 
 // What the save flow tells the menus (NotifyMenuFlow in gamemodes/saveflow.cpp); the menu states get it as a screen's result.
 // 0x32, 0x37, 0x39 and 0x3A have no name: no code is known that causes them.
 enum ESaveEvent
 {
-    SAVEEVENT_ROOM          = 0x2E,     // at the start: there is room for a save, or three saves exist already
+    SAVEEVENT_ROOM          = 0x2E,     // there is room for a save, or three saves exist already; also when the check itself failed
     SAVEEVENT_NO_ROOM       = 0x2F,
     SAVEEVENT_DEVICE_READY  = 0x30,
     SAVEEVENT_NO_DEVICE     = 0x31,
@@ -103,13 +103,13 @@ class CB3MCSlaveSavingState : public CState
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x22040
 
-    int m_fileOpen;                           // +0x18 SetState's arg: nonzero = the file is already open
+    int m_fileOpen;                     // +0x18 SetState's argument: nonzero = make the file anew (all callers pass 1); nothing is open yet
     enum                                // what is done as soon as the device has finished the step before
     {
         STEP_WRITE    = 1,
         STEP_CLOSE    = 2,
         STEP_NEXT     = 3,              // slot, or the end
-        STEP_RECREATE = 4,              // empty the file that is already open
+        STEP_RECREATE = 4,              // create the slot's file, or empty the old one
         STEP_FAILED   = 5,
         STEP_DONE     = 6
     };

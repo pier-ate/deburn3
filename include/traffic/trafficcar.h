@@ -20,29 +20,29 @@ struct CTrafficFrame;
 struct CTrafficRoute
 {
     char          m_pad00[0x28];
-    float         m_lateral;            // +0x28 lateral offset from the lane centre (dodging)
+    float         m_lateral;            // +0x28 how far it has moved over from its place on the lane (dodging), positive: to the right
     float         m_speed;              // +0x2C
     float         m_pathParam;                 // +0x30 path parameter
     char          m_pad34[0x40 - 0x34];
-    unsigned char m_owner;              // +0x40 vehicle that claimed this car's lane slot, 0xFF = none
+    unsigned char m_owner;              // +0x40 the vehicle that has turned off in front of it and that it gives way to, 0xFF = none
     unsigned char m_path;               // +0x41
     char          m_pad42[0x45 - 0x42];
     unsigned char m_carFollowing;                 // +0x45 the car that FOLLOWS on the lane, 0xFF = none
     unsigned char m_state;              // +0x46
     char          m_pad47;
-    unsigned char m_exitOffset;         // +0x48 probably: points left to the exit (CRoadNode::PickOffset), 0 = stays on the road
+    unsigned char m_exitOffset;         // +0x48 how many lanes it still has to move over (CRoadNode::PickOffset; 1 also for a turn), 0 = it stays on its lane
     unsigned char m_index;                 // +0x49 index of this car (g_trafficFrames)
     char          m_pad4A;
-    unsigned char m_flags;              // +0x4B (bit 2: pending link)
-    unsigned char m_exitSide;                 // +0x4C
+    unsigned char m_flags;              // +0x4B CARFLAG_* (world/trafficlight.h); 4: it takes a turn at the end of its lane
+    unsigned char m_exitSide;                 // +0x4C where it turns: 1 = to the left, 0 = to the right
 
     // 0x1A0750: this in EAX, five stack arguments, ret 0x14.
-    bool FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep);
+    bool FindLink(CTrafficPath **link, float *linkParam, float *ownParam, unsigned char toLeft, bool turning);
     // 0x1A03F0 (src/world/trafficmodels.cpp): this=ESI, mode=EAX, three stack arguments (ret 0xC). `mode` must
     // stay the last parameter, for SettleOnLane 0x19F3B0.
     bool Place(CTrafficPath *path, float param, float offset, int mode);
     // 0x1A09F0: this=EBX, three stack arguments (ret 0xC).
-    void Attach(CTrafficPath *path, bool scripted, bool flags);     // flags must stay a bool
+    void Attach(CTrafficPath *path, bool special, bool scripted);   // scripted must stay a bool
     // 0x19FFA0: the lane frame at path parameter t (this in ECX, ret 8), CTrafficCar::GetFrame.
     void GetFrame(float t, CTrafficFrame *out) { ((CTrafficCar *)this)->GetFrame(t, out); }
     // Unlink (0x1A06F0) is CTrafficCar::Unlink (world/trafficlight.h, src/world/trafficmodels.cpp).
@@ -60,7 +60,7 @@ inline CTrafficRoute *TrafficRoute(unsigned char i)
 // 0x00642C10: one frame per traffic car (indexed by CTrafficRoute::m_index), 0x50 bytes.
 struct __declspec(align(16)) CTrafficFrame
 {
-    CMatrix m;                          // +0x00 right, up, at, pos
+    CMatrix m;                          // +0x00 left, up, at, pos
     CVec4   lanePos;                       // +0x40
 };
 #define g_trafficFrames IN_OBJECT(g_world, 0x34210, CTrafficFrame (*)[])  // 0x00642C10
@@ -83,7 +83,7 @@ enum { TRAFFIC_MAX_RACERS = 6, TRAFFIC_MAX_CARS = 254 };
 // Per racer, the distance to each traffic car (rows of 254 floats, indexed by the car's m_index).
 #define g_trafficRacerDist IN_OBJECT(g_world, 0x39234, float (*)[][TRAFFIC_MAX_CARS])  // 0x00647C34
 extern unsigned char g_trafficHornCycle;                // 0x00499D20 (0-4)
-extern const float g_trafficDodgeTime[];                // 0x003A5EA4 (by CB3TrafficVehicle::m_type)
+extern const float g_trafficDodgeTime[];                // 0x003A5EA4 (by CB3TrafficVehicle::m_type) values for m_dodgeTime, no times
 #define g_trafficTimedSections IN_OBJECT(g_world, 0x3b197, unsigned char *)  // 0x00649B97 CB3TrafficSystem::m_timedSections
 #define g_trafficScripted IN_OBJECT(g_world, 0x3b198, unsigned char *)  // 0x00649B98 CB3TrafficSystem::m_scripted
 #define g_trafficRandom IN_OBJECT(g_world, 0x3b128, CRandom *)  // 0x00649B28
@@ -116,12 +116,12 @@ enum ETrafficFlag
 
 // CB3TrafficVehicle::m_hornState and m_blink.
 enum { HORN_IDLE = 0, HORN_DONE = 1, HORN_ON = 2 };
-enum { BLINK_RIGHT = 1, BLINK_LEFT = 4 };
+enum { BLINK_LEFT = 1, BLINK_RIGHT = 4 };
 
-// The traffic update (traffic/trafficvehicle) lists, per racer, up to 8 traffic cars within 4 m.
+// The traffic update (traffic/trafficvehicle) lists, per racer, up to 8 traffic cars within 16 m.
 #define g_nearTraffic IN_OBJECT(g_world, 0x3b08e, unsigned char (*)[TRAFFIC_MAX_RACERS][8])  // 0x00649A8E (CB3TrafficVehicle::m_index)
 #define g_numNearTraffic IN_OBJECT(g_world, 0x3b13c, unsigned char (*)[TRAFFIC_MAX_RACERS])  // 0x00649B3C
-extern float         g_nearTrafficMargin;                   // 0x003F73C0 (2.0; box inset for the debug draw)
+extern float         g_nearTrafficMargin;                   // 0x003F73C0 (2.0) how close a near miss is, metres
 
 // A traffic driver: where its car is on the lane, whether it dodges, brakes, honks or changes lanes. The manager of them
 // all is CB3TrafficSystem g_trafficSystem (0x006137E0, world/trafficnet.h).
@@ -136,23 +136,24 @@ struct __declspec(align(16)) CB3TrafficVehicle
     float          m_pitchSin;                // +0x0BC
     float          m_pitchCos;                // +0x0C0 (1)
     float          m_speed;             // +0x0C4
-    unsigned char  m_lights;            // +0x0C8 its lights (as SCarDefinition::lights)
+    unsigned char  m_lights;            // +0x0C8 CARLIGHT_* (as SCarDefinition::lights)
     unsigned char  m_colour;                // +0x0C9
     signed char    m_streamSection;     // +0x0CA the track section under the car, -1 = none is loaded there (0x1A4710)
     unsigned char  m_visible;           // +0x0CB its sphere is in the view
     float          m_light[9];             // +0x0CC the light at its place (a SLight); constants by Setup (0x1A7210)
-    float          m_racerAhead[TRAFFIC_MAX_RACERS];   // +0x0F0 racer offset along m_matrix.at
+    float          m_racerAhead[TRAFFIC_MAX_RACERS];   // +0x0F0 how far ahead of it each racer is (m), negative = behind it
     CB3TrafficVehicle *m_next;             // +0x108 the next in the list it waits in (free, pending or removed)
     CB3TrafficVehicle *m_leader;           // +0x10C the vehicle that tows this one, or 0
     CB3TrafficVehicle *m_trailer;          // +0x110 towed vehicle (removed with this one)
     CTrafficRoute *m_route;             // +0x114
     CTrafficPath  *m_link;              // +0x118 the path being joined
-    float          m_linkDist;          // +0x11C
+    float          m_linkDist;          // +0x11C the point (path parameter) of m_link at which it joins, -1 = none
     float          m_wheelRadius;               // +0x120
-    float          m_dodgeTime;         // +0x124
+    float          m_dodgeTime;         // +0x124 no time: how sharply it moves over (1 as a rule, up to 4). It steers at a point
+                                        //        ahead that comes nearer as this grows (Drive)
     float          m_wheelAngle;               // +0x128
     float          m_12c;               // +0x12C no reader found
-    float          m_steerAngle;        // +0x130 of the front wheels
+    float          m_steerAngle;        // +0x130 of the front wheels: its sine
     float          m_rearHitch;               // +0x134
     float          m_frontHitch;               // +0x138
     float          m_13c;               // +0x13C no reader found
@@ -164,7 +165,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     float          m_rollGain;               // +0x154
     float          m_pitchGain;               // +0x158
     float          m_maxLean;               // +0x15C
-    float          m_pos;               // +0x160
+    float          m_pos;               // +0x160 the point (path parameter) of its own lane at which it leaves for m_link
     float          m_nextScan;          // +0x164 g_worldTime of the next racer scan
     float          m_mass;              // +0x168 kg (CVehicleSprings::mass of its model)
     int            m_slot;               // +0x16C
@@ -173,13 +174,13 @@ struct __declspec(align(16)) CB3TrafficVehicle
     unsigned char  m_hornState;         // +0x172 0 idle, 1 done, 2 honking
     signed char    m_type;              // +0x173 ETrafficType
     unsigned char  m_flags;               // +0x174 1: in use, 2: it has crashed, 4: special, the types 6 to 10, 8: g_trafficScriptDriver
-    unsigned char  m_blink;             // +0x175 indicator flags (1 right, 4 left)
+    unsigned char  m_blink;             // +0x175 indicator flags (1 left, 4 right)
     unsigned char  m_modelIndex;               // +0x176
     unsigned char  m_index;             // +0x177 index into g_trafficRacerDist rows
     unsigned char  m_hornCycle;         // +0x178
     unsigned char  m_hornStep;          // +0x179
     unsigned char  m_placeFlags;               // +0x17A flags (1: removed / needs placing, 2: the camera is inside it)
-    unsigned char  m_racersInRange;               // +0x17B one bit per racer in range
+    unsigned char  m_racersInRange;               // +0x17B one bit per racer within 250 m; no reader found
 
     void Reset();                       // 0x1A8C90 (this=EDX)
     void TryLink();                     // 0x1A8E80 (this=EAX)

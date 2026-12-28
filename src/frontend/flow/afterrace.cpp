@@ -85,9 +85,9 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
 }
 
 // FUNCTION: 0x0006a130 ?AddRaceTimesToSecondResultsPage@CB3OnlineEndOfRaceState@@
-// Posts the session's peers to the results widgets once each (m_sent). turnBased: the local player's record
-// (g_localFinishedScore), else the race's racers followed by the session's player slots. The sibling 0x6A480 posts to a
-// screen object instead.
+// Refreshes the results widgets once for each result that is there (m_sent). turnBased: the local player's (g_localFinishedScore),
+// else those of the race's racers; in both cases then the session's player slots. The widgets find the figures themselves: the
+// records made in `row` go nowhere. The sibling 0x6A480 hands the same records to a screen, which shows them as rows.
 // ONLY-MATCHING: the player loops, one in each arm, count in the parameter's stack slot (`playerIdx`); the second racer arm
 // reads the racer's kind again; each racer arm has its own tail.
 #define LOCAL_SCORE ((const CB3FinishedScore *)&g_localFinishedScore)

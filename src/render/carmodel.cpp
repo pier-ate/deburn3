@@ -202,7 +202,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
     // model must stay in front of i
     SLoadedModel *model = (SLoadedModel *)pl->model;
     int i = 0;
-    unsigned short arg = (unsigned char)(pl->lights & 0xFC);
+    unsigned short arg = (unsigned char)(pl->lights & 0xFC);        // the lamps that are on
     state->tune = (SBlurTuneTab *)&g_blurTabA;
     state->palette = pl->colour;
     CMatrix M;
@@ -264,12 +264,12 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
     M = T;
     if (pl->visible) {
 #ifdef B3_MVP_CAR_CULL_WORKAROUND
-        RwXbSetRenderState(0x93, 0);
+        RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
 #else
         if (state->cullCCW)
-            SetRenderStateInline(0x93, 0x901);
+            SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_CCW);
         else
-            SetRenderStateInline(0x93, 0x900);
+            SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_CW);
 #endif
         if (blk->deformed)
             SkinnedDraw(&M, 8, state, (pl->visible == 1) ? 2 : 0, lo->mainSet, 1.0f, 0xFF, arg, blk->partResult);
@@ -277,9 +277,9 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
             Mvp_DrawParts(&M, &lo->set60, state, pl->visible, 0x3FF, arg);
     }
     if (state->cullCCW)                                             // (cull off either way round: the game tests the flag again)
-        SetRenderStateInline(0x93, 0);
+        SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_NONE);
     else
-        SetRenderStateInline(0x93, 0);
+        SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_NONE);
     // The panels of a damaged car, farthest first. State 3 = came off: its matrix is its place in the world; 4 = gone.
     if (blk->deformed) {
         const CMatrix *viewMatrix = (const CMatrix *)g_graphicsManager.m_currentView->m_target;

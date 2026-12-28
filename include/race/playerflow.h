@@ -40,7 +40,8 @@ struct CCamKey
 {
     float          time;                // +0x00
     char           pad04[0x14 - 0x04];
-    unsigned int   flags;               // +0x14 bit 31 = valid, 0xF0 = move type, 0x300 = event, 0xC00 = ...
+    unsigned int   flags;               // +0x14 bit 31 = valid, 0xF0 = move type, 0x300 = 1 stops the world, 2 lets it run
+                                        // again, 0xC00 = 0x800 ends the intro (each read when the key is reached)
     char           pad18[0x20 - 0x18];
 };
 
@@ -115,7 +116,7 @@ struct CFlowTimer
     bool  noAfter;                         // +0x189
 
     float Elapsed();                    // 0x0015D6C0
-    float Progress();                   // 0x0015D730 (this=ECX): Elapsed() / f168
+    float Progress();                   // 0x0015D730 (this=ECX): Elapsed() / duration
     // Expands in CB3BehaviourInterpolate::Prepare (slot 2 of vtable 0x3AA0C4): copies the camera pose into the timer's four pose records (+0x10, +0x60,
     // +0xB0, +0x100) and hands them to the flow's camera states.
     __forceinline bool Apply(const struct CCamOut *out);    // 0x0015D170
@@ -162,7 +163,7 @@ enum ECameraEvent
 };
 
 // Bits of CB3PlayerCameraManager::m_flags: bit n is set while sub-state n (CB3PlayerCameraManager::m_states[n]) is active.
-enum { PLAYERFLOW_FLAG_400 = 0x400, PLAYERFLOW_FLAG_2000 = 0x2000 };
+enum { PLAYERFLOW_BLENDING = 0x400, PLAYERFLOW_AFTERMATH = 0x2000 };
 
 enum { kPlayerFlowNumStates = 20 };
 

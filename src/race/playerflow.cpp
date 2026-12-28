@@ -75,12 +75,12 @@ bool CFlowCameraTrack::Advance()
         flow->m_nextKey = &Keys()[index + 1];
         flow->SetActiveBehaviour(CAMVIEW_KEY);
         flow->m_cutThisFrame = false;
-        // MATCH_VOLATILE: the three members must be read once each, in this order. `start ? start : start` must stay too.
+        // MATCH_VOLATILE: the three members must be read once each, in this order. `curve ? curve : curve` must stay too.
         int mode = *(MATCH_VOLATILE bool *)&active ? 0 : 2;
         const CCamKey *keys = *(CCamKey *MATCH_VOLATILE *)&target;
         int i = *(MATCH_VOLATILE int *)&index;
-        int start = ((unsigned char)keys[i].flags & 0xF0) != 0x10;
-        flow->m_timer.Start(0xC, start ? start : start, 0xB, len, mode);
+        int curve = ((unsigned char)keys[i].flags & 0xF0) != 0x10;
+        flow->m_timer.Start(CAMVIEW_NEXT_KEY, curve ? curve : curve, CAMVIEW_KEY, len, mode);
     }
     return true;
 }
@@ -508,7 +508,7 @@ struct CFlowKeyTable { char pad[0x990]; CCamKey m_keys[1]; };
 // FUNCTION: 0x00167940
 // Per-frame update while the sub-states are live: ticks every sub-state whose bit is set in m_flags (states 0 and
 // 0xE get the global frame time), sends message 4 to the current state, ticks the context object, steps the
-// record table cursor and, while g_gameRunning (0x4A4B90) is set, advances the two clocks.
+// cursor into the keys of the replay clip and, while g_gameRunning (0x4A4B90) is set, advances the two clocks.
 void CB3PlayerCameraManager::Tick(float dt)
 {
     if (!m_live)
@@ -617,7 +617,7 @@ bool CB3PlayerCameraManager::IsPlayerVisible()
     bool ok;
     if (!(flags & 0x10) && !(flags & 0x20)) {
         ok = true;
-        if (flags & PLAYERFLOW_FLAG_400) {
+        if (flags & PLAYERFLOW_BLENDING) {
             float margin = 0.2f;
             if (m_timer.fromState == CAMVIEW_BUMPER || m_timer.fromState == CAMVIEW_LOOK_BACK) {
                 if (m_timer.Elapsed() < margin)
@@ -662,16 +662,17 @@ void CB3PlayerCameraManager::SetActiveBehaviour(int what)
     m_cutThisFrame = true;
 }
 
-// False while an aftermath camera (sub-state 13) is on and has not reached its place yet, else true.
+// Whether the flight over the wrecks is over: false while an aftermath camera (CAMVIEW_AFTERMATH) is on and has not reached its
+// place yet, true at all other times.
 // FUNCTION: 0x00167dc0
 bool FlowsPaused()
 {
-    if (g_playerFlows[0].m_flags & PLAYERFLOW_FLAG_2000)
+    if (g_playerFlows[0].m_flags & PLAYERFLOW_AFTERMATH)
         return g_playerFlows[0].m_aftermathReached;
-    return (g_playerFlows[1].m_flags & PLAYERFLOW_FLAG_2000) ? g_playerFlows[1].m_aftermathReached : true;
+    return (g_playerFlows[1].m_flags & PLAYERFLOW_AFTERMATH) ? g_playerFlows[1].m_aftermathReached : true;
 }
 
-// 1 while neither player's m_introRunning is set.
+// 1 while no intro runs: neither player's m_introRunning is set.
 // FUNCTION: 0x00167df0
 int NoFlowActive()
 {

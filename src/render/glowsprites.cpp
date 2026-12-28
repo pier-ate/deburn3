@@ -76,8 +76,8 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
     if (pool->count == 0)
         return;
     CMatrix m;
-    CViewTarget *tg = g_graphicsManager.m_currentView->m_target;     // must stay a local
-    m = tg->m_placement.ToMatrix();
+    CViewTarget *target = g_graphicsManager.m_currentView->m_target;     // must stay a local
+    m = target->m_placement.ToMatrix();
     CVec4 eye = *(CVec4 *)g_graphicsManager.m_eye;
     CVec4 right;
     right.v = m.row[0].v;
@@ -91,27 +91,27 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
     CVec4 c0, c1, c2, c3;
     for (int i = 0; i < pool->max; i++) {
         CGlowSprite *s = &pool->sprites[i];
-        CVec4 t;
+        CVec4 inView;       // as the camera sees it: z is how far in front
         {
-            CVec4 p;        // must stay in a block of its own
-            p = *(CVec4 *)s;
-            t = TransformPoint(m, p);
+            CVec4 place;    // must stay in a block of its own
+            place = *(CVec4 *)s;
+            inView = TransformPoint(m, place);
         }
         if (kNearZero >= Abs(s->range))     // the constant (2^-16) must come first
             continue;
-        if (view->nearPlane >= t.z)
+        if (view->nearPlane >= inView.z)
             continue;
-        if (t.z >= s->range)
+        if (inView.z >= s->range)
             continue;
-        CVec4 r = right * s->halfSize;
-        CVec4 a;
-        a = *(CVec4 *)s;
-        CVec4 u = up * s->halfSize;
-        CVec4 d;
-        d.v = _mm_sub_ps(a.v, eye.v);
-        d.Normalise();
-        float ratio = (t.z - view->nearPlane) / (s->range - view->nearPlane);
-        d = d * s->pushDistance;
+        CVec4 toRight = right * s->halfSize;
+        CVec4 centre;
+        centre = *(CVec4 *)s;
+        CVec4 toTop = up * s->halfSize;
+        CVec4 push;         // away from the eye; taken off below, which brings the quad nearer
+        push.v = _mm_sub_ps(centre.v, eye.v);
+        push.Normalise();
+        float ratio = (inView.z - view->nearPlane) / (s->range - view->nearPlane);
+        push = push * s->pushDistance;
         unsigned int col = (unsigned int)((1.0f - ratio) * 255.0f);
         col = (col << 8) | ((int)s->colour.x & 0xff);
         col = (col << 8) | ((int)s->colour.y & 0xff);
@@ -120,18 +120,18 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
         q[1].colour = col;
         q[2].colour = col;
         q[3].colour = col;
-        c0.v = _mm_sub_ps(_mm_sub_ps(_mm_add_ps(a.v, r.v), u.v), d.v);
+        c0.v = _mm_sub_ps(_mm_sub_ps(_mm_add_ps(centre.v, toRight.v), toTop.v), push.v);
         q[0].pos = *(RwV3d *)&c0;
-        c1.v = _mm_sub_ps(_mm_sub_ps(_mm_sub_ps(a.v, r.v), u.v), d.v);
+        c1.v = _mm_sub_ps(_mm_sub_ps(_mm_sub_ps(centre.v, toRight.v), toTop.v), push.v);
         q[1].pos = *(RwV3d *)&c1;
-        c2.v = _mm_sub_ps(_mm_add_ps(_mm_sub_ps(a.v, r.v), u.v), d.v);
+        c2.v = _mm_sub_ps(_mm_add_ps(_mm_sub_ps(centre.v, toRight.v), toTop.v), push.v);
         q[2].pos = *(RwV3d *)&c2;
-        c3.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(a.v, r.v), u.v), d.v);
+        c3.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(centre.v, toRight.v), toTop.v), push.v);
         q[3].pos = *(RwV3d *)&c3;
         q[0].u = 0.0f; q[0].v = 0.0f;
         q[1].u = 1.0f; q[1].v = 0.0f;
         q[2].u = 1.0f; q[2].v = 1.0f;
         q[3].u = 0.0f; q[3].v = 1.0f;
-        RwXbDrawWithState(8, 4, (int)q, sizeof(SGlowVertex));
+        RwXbDrawWithState(8 /* D3DPT_QUADLIST */, 4, (int)q, sizeof(SGlowVertex));
     }
 }

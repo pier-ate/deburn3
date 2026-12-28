@@ -46,7 +46,7 @@ const float krNameColumnWidth  = 120.0f;
 const float krTimeColumnWidth  = 140.0f;
 const float krScoreColumnWidth = 80.0f;
 const float krColumnGap        = 5.0f;
-static const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 };   // 0x003926E4 text ids of the ranks; must be static (lapboard.cpp has its own copy)
+static const int kBoardRankIds[6] = { TEXT_1ST, TEXT_1ST + 1, TEXT_1ST + 2, TEXT_1ST + 3, TEXT_1ST + 4, TEXT_1ST + 5 };   // 0x003926E4 text ids of the ranks; must be static (lapboard.cpp has its own copy)
 
 // The game has an object here that leaves nothing in the image; a zero vector fits. Its name is a guess.
 const CVec2 kBoardPivot(0.0f, 0.0f);
@@ -66,7 +66,7 @@ extern CFeTextRecord g_feBoardRecordTemplate;                       // 0x0056D85
 enum { COL_TEAM, COL_RANK, COL_NAME, COL_STATUS, COL_SCORE };
 
 // FUNCTION: 0x0008b210
-// Opens the board screen with the widget mask `mask`: empties the first six rows, sets the caption
+// Opens the board screen with the button prompts `mask` (HINT_): empties the first six rows, sets the caption
 // and starts the fade-in.
 bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *screen)
 {
@@ -397,7 +397,7 @@ static __forceinline void BoardApplyTime(UTF16 *out, float seconds)
 }
 
 // FUNCTION: 0x0008bff0 ?BoardApply@@YGX_N@Z
-// Fills the results board's cells. The first `numPending` rows belong to racers still driving and only say "Pending"; the
+// Fills the results board's cells. The first `numPending` rows, for blue racers without a result yet, only say "Pending"; the
 // others show the board entries in order: name, time, status text or icon strip, and score, each
 // a copy of the record template plus its draw callback. `fit`: the table is laid out again for the new texts.
 // One `idx` and one `pos` must serve all loops, and the texts must be copied where they are written twice.

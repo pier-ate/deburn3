@@ -23,8 +23,8 @@ void __stdcall RegisterNetworkSlam(bool shunt, CRacer *racer, CRaceProgress *oth
 void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, float strength);
 
 // The work of the registration functions.
-// 0x001989A0 (mine=EAX, other/arg/flag on the stack). The order of the parameters must stay. No caller reads the result.
-bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool flag);
+// 0x001989A0 (mine=EAX, other/strength/shunt on the stack). The order of the parameters must stay. No caller reads the result.
+bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool shunt);
 // Two arguments of the trading-paint functions must be structs with one member: the functions never read them, and a plain
 // float or bool would be dropped, while the game passes them (0x197708). SMeetArg: the strength of the hit; its bits as an
 // int, because a float would be copied through an XMM register.

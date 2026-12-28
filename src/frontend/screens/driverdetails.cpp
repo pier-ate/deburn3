@@ -1,5 +1,5 @@
 // The driver details page (CB3MyBurnoutRewardsStatsPage): a scrolling list of 30 figures from the profile (takedowns, distances,
-// medals, favourite car ...), called "goals" in the code. Also the opening of the trophies page (CB3MyBurnoutRewardsTrophiesPage).
+// medals, favourite car ...); "goal" in a name of this file means such a line. Also the opening of the trophies page (CB3MyBurnoutRewardsTrophiesPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -95,7 +95,7 @@ void FormatDistanceText(UTF16 *dst, float metres)
 }
 
 // FUNCTION: 0x000818f0
-// Shows the goal list screen: becomes the current screen and builds the widgets.
+// Shows the list of figures: becomes the current screen and builds the widgets.
 bool CB3MyBurnoutRewardsStatsPage::Show()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -148,7 +148,7 @@ static __forceinline void RefreshGoalTextsW(CB3MyBurnoutRewardsStatsPage *screen
 }
 
 // FUNCTION: 0x000819a0 ?Update@CB3MyBurnoutRewardsStatsPage@@
-// Per-frame input of the goal list screen: back leaves the screen, up/down scroll the list (first visible row
+// Per-frame input of the list of figures: back leaves the screen, up/down scroll the list (first visible row
 // 0..25) and the two scroll arrows dim at either end.
 void CB3MyBurnoutRewardsStatsPage::Update()
 {
@@ -209,15 +209,15 @@ static __forceinline const UTF16 *GoalBankText(int id)
 typedef CB3MyBurnoutRewardsStatsPage CStatsPage;    // for its lines
 
 // FUNCTION: 0x00081bb0 FormatGoalText
-// Writes the name of line `goal` (mode 0) or its current value text (mode 1) into `out`.
+// Writes the name of line `line` (STAT_; mode 0) or its current value text (mode 1) into `out`.
 // The favourite vehicle, the two tracks and the oncoming car must leave the switch with `break`, the drift car must copy its
 // text itself.
-bool FormatGoalText(int goal, int mode, UTF16 *out)
+bool FormatGoalText(int line, int mode, UTF16 *out)
 {
     CONV_STACK(out);
     const SProfileRecord *rec = g_profile;
     if (mode == 0) {
-        const UTF16 *text = g_textBank->strings[g_goalNameIds[goal]];
+        const UTF16 *text = g_textBank->strings[g_goalNameIds[line]];
         if (text) {
             WStrCopy(out, text);
             return true;
@@ -228,7 +228,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     }
     int value;
     const UTF16 *text;
-    switch (goal) {
+    switch (line) {
     // The plain counts.
     case CStatsPage::STAT_BURNOUT_POINTS: value = rec->burnoutPoints; goto fmt;
     case CStatsPage::STAT_CRASH_DAMAGE: value = rec->crashDamage; goto fmt;
@@ -432,25 +432,25 @@ static __forceinline void GoalRowClear(UTF16 *name, UTF16 *value)
 }
 
 // FUNCTION: 0x00082290
-// Fills the five visible rows: the goal's name on the left, its value on the right.
+// Fills the five visible rows: the figure's name on the left, its value on the right.
 void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen)
 {
     int     row   = 0;
     UTF16  *value = screen->m_valueTexts[0];
     UTF16  *name  = screen->m_nameTexts[0];
     for (; row < 5; row++, value += 30, name += 44) {
-        int goal = screen->m_firstRow + row;
-        if (goal < 0 || goal >= 30) {
+        int line = screen->m_firstRow + row;
+        if (line < 0 || line >= CStatsPage::NUM_STATS) {
             GoalRowClear(name, value);
         } else {
-            const UTF16 *text = g_textBank->strings[g_goalNameIds[goal]];
+            const UTF16 *text = g_textBank->strings[g_goalNameIds[line]];
             if (text) {
                 WStrCpy(name, text);
             } else {
                 name[0] = '?';
                 name[1] = 0;
             }
-            FormatGoalText(goal, 1, value);
+            FormatGoalText(line, 1, value);
         }
     }
 }

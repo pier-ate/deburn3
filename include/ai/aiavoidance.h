@@ -16,7 +16,7 @@
 #include "vehicle/carentity.h"
 
 // Road-lane queries: 0x1742F0 (ai/ailane) the width of the drivable road at a node, 0x175390 (ai/aiplanner) the point at its edge
-// on side 1 or 2, 0x174880 the direction across it. `seg` is a node of the road segment `lane`.
+// on the side of an ERoadEdge, 0x174880 the direction across it, to the right. `seg` is a node of the road segment `lane`.
 // AILanePoint must keep the order (lane, seg, ...): its callers set up seg first. Its CAISegHolder is a CRoadSeg: the type's
 // name is part of the function's label in aiplanner.cpp.
 struct CAISegHolder;
@@ -24,7 +24,7 @@ float __stdcall AILaneTotalWidth(unsigned short from, CRoadSeg *lane, unsigned s
 void  __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out);
 void  __stdcall AILaneRight(CRoadSeg *lane, unsigned short seg, CVec4 *out);
 
-// 0x1754B0 (ai/aiplanner): lane=EDI, seg=ESI, pos on the stack (ret 4); how far across the drivable road pos is, 0..1.
+// 0x1754B0 (ai/aiplanner): lane=EDI, seg=ESI, pos on the stack (ret 4); how far across the drivable road pos is, 0 (left) to 1.
 float __stdcall AILaneOffset(CRoadSeg *lane, unsigned short seg, const CVec4 *pos);
 
 // Channels per metre across the road, 5 (0x5A96EC, .data; krInvMoveTime of aiavoidance.cpp).
@@ -70,8 +70,8 @@ enum EAvoidSide
 
 struct CB3AIAvoidanceMap;
 // 0x16D420 (ai/aiavoidance; ten stack arguments, ret 0x28): adds the swept box of a car: its position and forward row at the
-// start and the end of the sweep.
-void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float dist, float cover,
+// start and the end of the sweep, how far `ahead` along the road it is, and the distance and the time to it.
+void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float ahead, float dist, float time,
                    CVec4 *startPos, CVec4 *endPos, CVec4 *startAt, CVec4 *endAt, const CVec4 *box);
 
 // The channels ahead of the car with the risk, the car or thing in the way, and the free space of each.
@@ -82,8 +82,8 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     CVec4          m_carPos;                // +0x20
     CVec4          m_acrossDir;                // +0x30
     signed char    m_obstacleKind[256];            // +0x40 EObstacle by channel
-    unsigned char  m_freeSpace[256];            // +0x140 time until it is reached, in 1/8 steps (0xFF = nothing there)
-    short          m_coverDist[256];            // +0x240 distance to it
+    unsigned char  m_freeSpace[256];            // +0x140 time until it is reached: 0xFF is 8 s, or nothing there
+    short          m_coverDist[256];            // +0x240 distance to it: 32767 is 500 m, or nothing there
     unsigned char  m_carChannels;               // +0x440
     unsigned char  m_carHighChannel;               // +0x441
     unsigned char  m_carLowChannel;               // +0x442
@@ -95,14 +95,14 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     CRacer        *m_racer;             // +0x454
 
     bool Prepare(CRacer *racer);                        // 0x16D200 (this=ECX, racer=EAX)
-    void Update(bool crashing);                         // 0x16D2F0 (this=EAX, ret 4)
+    void Update(bool fullPhysics);                      // 0x16D2F0 (this=EAX, ret 4)
     void CheckRaceCar();                                // 0x16EA40 (this=EAX)
     void CheckTraffic();                              // 0x16EB60 (this=EAX)
     void CalculateCarCoverage();                        // 0x170100 (this=ESI)
     int  CalcRiskOfPosition(CRoadSeg *lane, unsigned short seg, const CVec4 *pos,
                             float *average, float *crowded, float *largest);  // 0x16FB50 (this=ESI, lane=EBX, seg=EDI, ret 0x10)
 
-    // Free space (0..8) and cover value of a channel: inline functions, defined in aiavoidance.cpp, whose GenerateTarget is the only user (the
+    // Free time (0..8 s) and distance (m) of a channel: inline functions, defined in aiavoidance.cpp, whose GenerateTarget is the only user (the
     // copies it calls: 0x16C370 / 0x16C390, this=EAX, index=ECX).
     float GetFreeSpace(int i) const;
     float GetCoverValue(int i) const;
@@ -113,7 +113,7 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     // 0x16E5E0 (this=ESI, ret 0x18)
     void AddBox(const CMatrix *m, const CVec4 &v, bool crashing, bool racecar, int kind, const CVec4 *box);
     // 0x16F400 (this=EBX, seg=EAX, node=EDX, ret 0xC)
-    void AddSpan(CRoadSeg *seg, unsigned short node, signed char kind, float cover, float dist);
+    void AddSpan(CRoadSeg *seg, unsigned short node, signed char kind, float time, float dist);
     // 0x16FCD0 (this=ECX, channel=EDX, ret 0xC)
     void __fastcall GetChannelRisk(int channel, float *average, float *crowded, float *largest);
 };
@@ -130,15 +130,15 @@ struct __declspec(align(16)) CB3AIAvoidance : CB3AIAvoidanceMap
     float          m_timeToTarget;               // +0x484
     float          m_targetSpeed;               // +0x488
     float          m_48c;               // +0x48C the planner's m_73c, always 20: below 50 racers count for the speed too
-    float          m_leftRisk;               // +0x490
+    float          m_leftRisk;               // +0x490 the average risk over a car's width in the gap on that side
     float          m_rightRisk;               // +0x494
-    float          m_leftRiskSum;               // +0x498
+    float          m_leftRiskSum;               // +0x498 the sum over the channels with less than 2 s free on the way there
     float          m_rightRiskSum;               // +0x49C
     struct CAIPlanner *m_planner;       // +0x4A0 the planner this is part of
     CRacer        *m_owner;             // +0x4A4
     char           m_pad4a8[0x4AC - 0x4A8];
     unsigned char  m_side;               // +0x4AC EAvoidSide
-    unsigned char  m_rightChannel;      // +0x4AD edges of the gap found by GenerateTarget
+    unsigned char  m_rightChannel;      // +0x4AD the middles of the gaps on the two sides (GenerateTarget)
     unsigned char  m_leftChannel;       // +0x4AE
     unsigned char  m_tick;              // +0x4AF
 

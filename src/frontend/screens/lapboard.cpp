@@ -60,7 +60,7 @@ const float krRankTextHeight   = 35.0f;
 const float krHeadingGap       = 13.0f;
 const float krFirstColumnWidth = 40.0f;
 extern const int kBoardHeadingTexts[4] = { TEXT_BOARD_NAME, TEXT_BOARD_BEST_LAP, TEXT_BOARD_TOTAL_TIME, TEXT_BOARD_TAKEDOWNS };   // 0x00392114
-extern const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 };   // 0x00392124
+extern const int kBoardRankIds[6] = { TEXT_1ST, TEXT_1ST + 1, TEXT_1ST + 2, TEXT_1ST + 3, TEXT_1ST + 4, TEXT_1ST + 5 };   // 0x00392124
 extern const char g_cpuNames[5][10] = { { "CPU 1" }, { "CPU 2" }, { "CPU 3" }, { "CPU 4" }, { "CPU 5" } };   // 0x0039213C read by afterrace.cpp
 
 // The game has an object here that leaves nothing in the image; a zero vector fits. Its name is a guess.
@@ -143,7 +143,7 @@ static __forceinline void BoardSignedDigits(UTF16 *out, unsigned number)
     IntToWStr(out, number, 1, 0);
 }
 
-// The board's row gap [0], column widths [1..4] and column gaps [5..8].
+// The gap between the headings and the first row [0], column widths [1..4] and column gaps [5..8].
 extern float g_boardCellSizes[9];  // 0x003EAFF4
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3750 (callback; only its address is stored)
 void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                                          // 0x1C4750 (callback; only its address is stored)
@@ -169,7 +169,7 @@ extern float g_boardCellSizes[9];
 extern UTF16 g_feBoardTexts[9][5][35];
 
 // FUNCTION: 0x00088890
-// Opens a leaderboard screen with the widget mask `mask`: clears the eight board rows, shows the
+// Opens the results board with the button prompts `mask` (HINT_): clears the eight board rows, shows the
 // title text and starts the fade (Open 0x89FE0, then LayoutRaceBoard lays the screen out).
 bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
 {

@@ -88,7 +88,7 @@ const CgsID *g_eventGroups[kNumEventGroups] = {         // 0x003ED0F8 (the point
 };
 #include "../core/uipaths.inc"                           // 0x003ED118: the other 62
 extern const int g_eventGroupSizes[kNumEventGroups] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778
-extern const CgsID g_courses[kNumCourses] = {           // 0x0039E798 the first event course of each region's courses: US 6, EU 8, AS 4
+extern const CgsID g_courses[kNumCourses] = {           // 0x0039E798 the courses ("US_C3") of the regions in turn: US 6, EU 8, AS 4
     0xC4BD58A3E8C00000ui64, 0xC4BD93F267800000ui64, 0xC4BD58579D800000ui64, 0xC4BDA5FA30200000ui64,
     0xC4BDA5D40A800000ui64, 0xC4BD587DC3200000ui64, 0x67E5FE341D800000ui64, 0x67E639CEE7800000ui64,
     0x67E5FE5A43200000ui64, 0x67E64BD6B0200000ui64, 0x67E64BB08A800000ui64, 0x67E5FE8068C00000ui64,
@@ -182,11 +182,11 @@ int FindEvent(CgsID id)
 CChallengeInfo *FindEventChallenge(int event)
 {
     for (int g = 0; g < g_progressionData->numSets; g++) {
-        CChallengeSet *group = &g_progressionData->sets[g];
-        for (int c = 0; c < group->numGroups; c++) {
-            CChallengeGroup *cls = &group->groups[c];
-            for (int v = 0; v < cls->numChallenges; v++) {
-                CChallengeInfo *challenge = &cls->challenges[v];
+        CChallengeSet *challengeSet = &g_progressionData->sets[g];
+        for (int c = 0; c < challengeSet->numGroups; c++) {
+            CChallengeGroup *group = &challengeSet->groups[c];
+            for (int v = 0; v < group->numChallenges; v++) {
+                CChallengeInfo *challenge = &group->challenges[v];
                 if (FindEvent(challenge->stages->id) == event)
                     return challenge;
             }
@@ -199,12 +199,12 @@ CChallengeInfo *FindEventChallenge(int event)
 CChallengeGroup *FindEventChallengeGroup(int event)
 {
     for (int g = 0; g < g_progressionData->numSets; g++) {
-        CChallengeSet *group = &g_progressionData->sets[g];
-        for (int c = 0; c < group->numGroups; c++) {
-            CChallengeGroup *cls = &group->groups[c];
-            for (int v = 0; v < cls->numChallenges; v++) {
-                if (FindEvent(cls->challenges[v].stages->id) == event)
-                    return cls;
+        CChallengeSet *challengeSet = &g_progressionData->sets[g];
+        for (int c = 0; c < challengeSet->numGroups; c++) {
+            CChallengeGroup *group = &challengeSet->groups[c];
+            for (int v = 0; v < group->numChallenges; v++) {
+                if (FindEvent(group->challenges[v].stages->id) == event)
+                    return group;
             }
         }
     }
@@ -312,22 +312,22 @@ int GetEventType(int event)
     int type = 0;
     switch (name[1]) {
     case 'A':
-        return 1;
+        return EVENTTYPE_RACE;
     case 'B':
-        return 6;
+        return EVENTTYPE_ELIMINATOR;
     case 'C':
-        return 7;
+        return EVENTTYPE_ROAD_RAGE;
     case 'D':
-        return 8;
+        return EVENTTYPE_FACE_OFF;
     case 'E':
-        return 9;
+        return EVENTTYPE_BURNING_LAP;
     case 'F':
         return 10;
     case 'G':
         return 11;
     }
     if (name[1] >= '0' && name[1] <= '9')
-        type = 2;
+        type = EVENTTYPE_GRAND_PRIX;
     return type;
 }
 
@@ -338,7 +338,7 @@ static inline bool IsEventLocked(int event)
     return g_calculatedData.m_eventUnlocked[event] == 0;
 }
 
-// The profile's result per event (signed bytes at +0x386; probably the medal, 3 = gold). Event -1 reads as 3.
+// The profile's medal per event (SProfileRecord::raceMedal, signed bytes at +0x386; MEDAL_, 3 = gold). Event -1 reads as gold.
 // Must stay int, with its own test for -1, as CB3SatNavComponent's ProfileEntryState (0xD80E0).
 static __forceinline int EventResult(SProfileRecord *profile, int event)
 {
@@ -351,32 +351,33 @@ struct SProfileRecord;
 bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event);    // 0x0001E1A0 (profile/profile)
 
 // FUNCTION: 0x00158400
-// The state of a course on the map, from its unlocked events: 0 none, 1 one is open or can still be improved, 2 one that 0x1E1A0
-// picks is open, 3 one of type 2 is open, 4 all done. `!(... > 0)` must stay.
+// The state of a course on the map (COURSE_), from its unlocked events in order. Without a medal: a grand prix or an event that is
+// new (IsNewRace) decides, the later one wins; any other makes it COURSE_OPEN unless one of these came before. With a medal, but
+// not gold although it wins a car: COURSE_OPEN, whatever came before. `!(... > 0)` must stay.
 int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
 {
-    int best = -1;
+    int highestRank = -1;               // of the events that are open
     for (int e = 0; e < kNumEvents; e++) {
-        if (g_calculatedData.m_eventUnlocked[e] && g_eventRank[e] > best)
-            best = g_eventRank[e];
+        if (g_calculatedData.m_eventUnlocked[e] && g_eventRank[e] > highestRank)
+            highestRank = g_eventRank[e];
     }
-    int status = 0;
+    int status = COURSE_LOCKED;
     for (int e = 0; e < kNumEvents; e++) {
         CgsID track = GetEventTrack(EventId(e));
         if (region == TrackVariantRegion(track) && IsEventOnCourse(e, region, course) && !IsEventLocked(e)) {
             if (!(EventResult(profile, e) > 0)) {
-                if (GetEventType(e) == 2)
-                    status = 3;
-                else if (IsNewRace(best, profile, e))
-                    status = 2;
-                else if (status != 2 && status != 3)
-                    status = 1;
+                if (GetEventType(e) == EVENTTYPE_GRAND_PRIX)
+                    status = COURSE_NEW_GRAND_PRIX;
+                else if (IsNewRace(highestRank, profile, e))
+                    status = COURSE_NEW;
+                else if (status != COURSE_NEW && status != COURSE_NEW_GRAND_PRIX)
+                    status = COURSE_OPEN;
             } else {
                 CChallengeInfo *challenge = FindEventChallenge(e);
                 if (challenge && challenge->m_carToWin != 0 && EventResult(profile, e) != 3)
-                    status = 1;
-                else if (status == 0)
-                    status = 4;
+                    status = COURSE_OPEN;
+                else if (status == COURSE_LOCKED)
+                    status = COURSE_DONE;
             }
         }
     }

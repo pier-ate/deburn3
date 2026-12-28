@@ -1,6 +1,6 @@
 // CPlayerCar: a car in the race, whether driven by a local player, the AI or a network player, and the input it
 // is driven by (CPlayerInput). CVehicle (vehiclesim.h), CCarEntity (carentity.h) and SCarBody
-// (physics/cardamage.h) are other views of the same object. Many members are named by offset.
+// (physics/cardamage.h) are other views of the same object.
 #ifndef VEHICLE_PLAYERCAR_H
 #define VEHICLE_PLAYERCAR_H
 
@@ -16,11 +16,11 @@ struct CPlayerInput
     unsigned char m_hornFlash;           // +0x18FD
     char          pad18FE[0x19C0 - 0x18FE];
     CMatrix       m_netMatrix;           // +0x19C0
-    CVec4         m_netVelocity;           // +0x1A00 velocity
+    CVec4         m_netVelocity;           // +0x1A00
     CVec4         m_netSpin;           // +0x1A10
-    unsigned char m_netPedals;           // +0x1A20 low 5 bits throttle, high 3 bits
+    unsigned char m_netPedals;           // +0x1A20 low 5 bits throttle, high 3 bits brake
     signed char   m_netSteer;           // +0x1A21 steering
-    unsigned char m_netButtons;           // +0x1A22 bits 0-2 gear (7 = reverse), 0x08, 0x10 flags
+    unsigned char m_netButtons;           // +0x1A22 bits 0-2 gear (7 = reverse), 0x08 boost, 0x10 horn
     bool          m_shortUpdate;           // +0x1A23
     char          m_netCrashed;           // +0x1A24
     bool          m_netGoodStart;           // +0x1A25
@@ -35,7 +35,7 @@ struct CPlayerInput
     int           m_correctionSteps;           // +0x1A90
     bool          m_fullUpdate;           // +0x1A94
     bool          m_hasUpdate;           // +0x1A95
-    char          pad1A96[2];
+    char          pad1A96[2];           // +0x1A96 a word: how many frames old the received state is (PredictCorrection)
     CRacerAI     *m_ai;           // +0x1A98
     char          pad1A9C[4];
     bool          m_localPhysics;           // +0x1AA0
@@ -96,15 +96,15 @@ public:
     static void __stdcall GetPreRaceDrivingControls(CPlayerCar *car);     // 0x104E20 (ret 4)
     // 0x11F890: defined as CVehicle::ResetOnTrack (src/vehicle/playercarphysics.cpp).
     bool ResetOnTrack(bool a, int b) { return ((CVehicle *)this)->ResetOnTrack(a, b); }
-    void AdvanceSteps(int a, int b);     // 0x11C490 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarphysics.cpp)
-    // 0x10F200 (stdcall, car/arg/out on the stack): restores the car after a reset, stepping toward the saved matrix.
+    void AdvanceSteps(int dtBits, int steps);     // 0x11C490 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarphysics.cpp)
+    // 0x10F200 (stdcall, car/arg/out on the stack): prepares the steps towards the received place, run on by its age.
     static bool __stdcall PredictCorrection(CPlayerCar *car, int arg, CMatrix *out);
-    // 0x1204C0 (this=EAX, t=XMM0; holds an aligned frame): defined as CVehicle::SetForwardSpeed (playercarphysics.cpp).
-    void SetForwardSpeed(float t) { ((CVehicle *)this)->SetForwardSpeed(t); }
-    void EnterFullPhysics();                 // 0x106290 (this=EAX): racer-driver reset, then the matrix/force clear
-    void LeaveFullPhysics();                 // 0x106150 (this=EAX; aicarphysics.cpp): car reset (timer/slot, forces, wheel flags)
-    void SetSpeedAlongRoad();                 // 0x105AA0 (this=ESI; aicarphysics.cpp): re-aims the velocity along the car, re-selects the gear
-    void UpdatePlayerPlace();                 // 0x106370 (this=ESI; aicarphysics.cpp): follow-racer state and ahead/behind blend
+    // 0x1204C0 (this=EAX, speed=XMM0; holds an aligned frame): defined as CVehicle::SetForwardSpeed (playercarphysics.cpp).
+    void SetForwardSpeed(float speed) { ((CVehicle *)this)->SetForwardSpeed(speed); }
+    void EnterFullPhysics();                 // 0x106290 (this=EAX): comes near a player: placed on the road, full physics
+    void LeaveFullPhysics();                 // 0x106150 (this=EAX; aicarphysics.cpp): too far from the players: forces and contacts cleared
+    void SetSpeedAlongRoad();                 // 0x105AA0 (this=ESI; aicarphysics.cpp): takes the driver's speed, the way it moves
+    void UpdatePlayerPlace();                 // 0x106370 (this=ESI; aicarphysics.cpp): ahead of or behind which player, and how far
     void ApplyNetMotion();                  // 0x10EE20 (this=ESI)
     void PlaceAt(const CMatrix *m);  // 0x10EEF0 (m=EAX, this=ESI)
     void ApplyNetFlags();                  // 0x10EF80
@@ -135,8 +135,9 @@ public:
 };
 
 void RemoveRollMomentum(CPlayerCar *car);                                    // 0x106630 (car=EAX; src/vehicle/rigidbody.cpp): removes the component of m_angMomentum along the matrix row 2
-// 0x104840: sets reset flag 4 and clears the motion block at +0x160. Must stay here in the header, `noinline` and
-// with the unused first parameter (0x10F770, 0x18E6B0). Its address annotation is in src/vehicle/aicarphysics.cpp.
+// 0x104840: leaves the car out of the world contacts (bit 4 of m_collisionOff) and clears its last contact,
+// +0x160. Must stay here in the header, `noinline` and with the unused first parameter (0x10F770, 0x18E6B0).
+// Its address annotation is in src/vehicle/aicarphysics.cpp.
 #include <string.h>
 #include "vehicle/vtcar.h"
 inline __declspec(noinline) void __fastcall ClearContactState(int, CPlayerCar *car)

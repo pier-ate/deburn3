@@ -72,11 +72,11 @@ static __forceinline void OpenOptions(const CFeListPos *list, const COption *row
 // The menu for a road rage: the same body as a burning lap's, ShowMenuTwo. Start keeps two separate arms that both call
 // 0x8D490, as it has two equal mode tables (kStateMode1 / kStateMode2 below): two equal functions the linker folded
 // (/OPT:ICF).
-void CB3SingleEventGameOptionsPage::ShowMenuMode2(unsigned short count)
+void CB3SingleEventGameOptionsPage::ShowMenuMode2(unsigned short selected)
 {
-    CONV_STACK(count);
+    CONV_STACK(selected);
     CFeListPos *list = &m_cursor;
-    list->pos = count;
+    list->pos = selected;
     list->count = 2;
     COption *rows = m_options;
     InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
@@ -321,7 +321,7 @@ void CB3SingleEventGameOptionsPage::UpdateMenu()
         UpdateScroll();
 }
 
-// The rows (CEventOptionsScreen::ERow) of the menu by mode.
+// The rows (ROW_) of the menu by mode: a race, a burning lap, a road rage, a crash event.
 static const int kStateMode0[3]  = { 0, 1, 3 };         // 0x392808
 static const int kStateMode1[2]  = { 0, 1 };            // 0x392814
 static const int kStateMode2[2]  = { 0, 1 };            // 0x39281C
@@ -461,11 +461,11 @@ static __forceinline void InitRangeInl(COption *o, const COptionRange *range, co
 // FUNCTION: 0x0008d330 ?ShowMenuThree@CB3SingleEventGameOptionsPage@@QAEXG@Z
 // The track row must get a whole InitChoiceInl in each arm, although only `disabled` differs.
 // The three-row variant of ShowMenuTwo: a third row for the number of opponents.
-void CB3SingleEventGameOptionsPage::ShowMenuThree(unsigned short count)
+void CB3SingleEventGameOptionsPage::ShowMenuThree(unsigned short selected)
 {
-    CONV_STACK(count);
+    CONV_STACK(selected);
     CFeListPos *list = &m_cursor;
-    list->pos = count;
+    list->pos = selected;
     list->count = 3;
     COption *rows = m_options;
     InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
@@ -489,11 +489,11 @@ void CB3SingleEventGameOptionsPage::ShowMenuThree(unsigned short count)
 
 // FUNCTION: 0x0008d490 ?ShowMenuTwo@CB3SingleEventGameOptionsPage@@
 // The two-row variant: the region and the track.
-void CB3SingleEventGameOptionsPage::ShowMenuTwo(unsigned short count)
+void CB3SingleEventGameOptionsPage::ShowMenuTwo(unsigned short selected)
 {
-    CONV_STACK(count);
+    CONV_STACK(selected);
     CFeListPos *list = &m_cursor;
-    list->pos = count;
+    list->pos = selected;
     list->count = 2;
     COption *rows = m_options;
     InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
@@ -513,11 +513,11 @@ void CB3SingleEventGameOptionsPage::ShowMenuTwo(unsigned short count)
 
 // FUNCTION: 0x0008d590
 // The one-row variant for a crash event: only the list of junctions.
-void CB3SingleEventGameOptionsPage::ShowMenu(unsigned short count)
+void CB3SingleEventGameOptionsPage::ShowMenu(unsigned short selected)
 {
-    CONV_STACK(count);
+    CONV_STACK(selected);
     CFeListPos *list = &m_cursor;
-    list->pos = count;
+    list->pos = selected;
     list->count = 1;
     COption *rows = m_options;
     InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_JUNCTION], m_crashEventTexts, (char)m_numCrashEvents, 0, 0);

@@ -305,10 +305,10 @@ int CompareByKeyDword12(const void *a, const void *b)
 
 // Draws the traffic of one view:
 // 1. which stream blocks show;
-// 2. the traffic drivers near the view's racer: distance (unless the "very important" bit 4 of +0x174 is set), level of detail,
-//    block, frustum, and not when the camera is inside the car (+0x17A bit 1);
+// 2. the traffic drivers near the view's racer: distance and block (neither is asked of the special types, TRAFFICFLAG_SPECIAL), level
+//    of detail, frustum, and not when the camera is inside the car (+0x17A bit 1; only asked in sub-state 2 of the player's camera);
 // 3. the flow cars (g_crashedTraffic: cars with a physics body, which a traffic car becomes once it has been hit);
-// 4. sorted by distance and limited to 8 important ones, 32 cars and 32 flow cars, then lit and drawn with turned wheels;
+// 4. sorted by distance and limited to 32 cars, at most 8 of them special ones, and 32 flow cars, then lit and drawn with turned wheels;
 // 5. the car lights, and the glows of the traffic lights.
 // This form is fragile: the shared counter, the shared vectors and the statement order must stay.
 // FUNCTION: 0x001a4710 ?RenderTraffic@@YGXPAVCB3TrafficSystem@@H@Z
@@ -354,15 +354,15 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     for (int k = 0; k < traffic->m_numInRange[racer]; k++) {
         CB3TrafficVehicle *d = (CB3TrafficVehicle *)traffic->m_drivers[traffic->m_racerFlag[racer][k]];
         unsigned char fl = d->m_flags;
-        if (!(fl & 1))
+        if (!(fl & TRAFFICFLAG_USED))
             continue;
         float dsq;
         float d2 = DistSq4(d->m_matrix.row[3], eye, dsq);
-        if (d2 > krCarRangeSq && !(fl & 4))
+        if (d2 > krCarRangeSq && !(fl & TRAFFICFLAG_SPECIAL))
             continue;
         int lod = d2 > lodDist2[1] ? 0 : (d2 > lodDist2[0] ? 1 : 2);
         const float *at = &d->m_matrix.row[3].x;
-        if (fl & 4) {
+        if (fl & TRAFFICFLAG_SPECIAL) {
             d->m_streamSection = (signed char)FindStreamUnitAt(at, batch);
         } else {
             signed char s = (signed char)FindStreamUnitAt(at, batch);
@@ -383,17 +383,17 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                 NormaliseLook(&m);
                 // The model's box. Must stay a struct: a CVec4[2] would call the array constructor.
                 struct SModelBox { CVec4 hi, lo; } bb;
-                CVec4 lp;
+                CVec4 localEye;
                 const CVec4 *box = &d->m_body->boxMax;
                 bb.hi.v = box[0].v;
                 bb.lo.v = box[1].v;
-                lp = TransformPoint(m, eye);
-                inside = lp.x >= bb.lo.x && lp.y >= bb.lo.y && lp.z >= bb.lo.z
-                    && bb.hi.x >= lp.x && bb.hi.y >= lp.y && bb.hi.z >= lp.z;
+                localEye = TransformPoint(m, eye);
+                inside = localEye.x >= bb.lo.x && localEye.y >= bb.lo.y && localEye.z >= bb.lo.z
+                    && bb.hi.x >= localEye.x && bb.hi.y >= localEye.y && bb.hi.z >= localEye.z;
             }
         }
         if (!inside) {
-            if (d->m_flags & 4) {
+            if (d->m_flags & TRAFFICFLAG_SPECIAL) {
                 if (vip.n < 16) {
                     vip.e[vip.n].lod = lod;
                     vip.e[vip.n].d = d;
@@ -537,21 +537,21 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     }
 
     CB3TrafficSystem *glow = traffic;
-    CVec4 vel, origin;                          // shared by the two light loops
+    CVec4 colour, offset;                       // shared by the two light loops; offset: from the light's middle to the lamp that is lit
     for (int i = 0; i < traffic->m_data->numLights; i++) {
         const CTrafficLight *light = &traffic->m_lights[i];
         switch (light->m_phase) {
         case LIGHTPHASE_GREEN:
-            vel = g_glowVecs[2];
-            origin = g_glowVecs[4];
+            colour = g_glowVecs[2];
+            offset = g_glowVecs[4];
             break;
         case LIGHTPHASE_RED:
-            vel = g_glowVecs[0];
-            origin = g_glowVecs[3];
+            colour = g_glowVecs[0];
+            offset = g_glowVecs[3];
             break;
         default:
-            vel = g_glowVecs[1];
-            origin.v = _mm_setzero_ps();
+            colour = g_glowVecs[1];
+            offset.v = _mm_setzero_ps();
             break;
         }
         for (int k = 0; k < light->m_lanes->numGlows; k++) {
@@ -559,34 +559,36 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             const unsigned char *ids = light->m_lanes->glows;
             int at = k ? k : k;
             int idx = ids[at];
+            // Where traffic drives on the left the lamps lie side by side, green on the driver's left, red on his right.
             if (!traffic->m_crossingSide) {
-                CVec4 pu = glow->m_data->glowPoints[idx].up * -1.0f;
-                CVec4 cr = Vec4Cross(up, pu);
+                CVec4 away = glow->m_data->glowPoints[idx].up * -1.0f;
+                CVec4 left = Vec4Cross(up, away);
                 switch (light->m_phase) {
                 case LIGHTPHASE_GREEN:
-                    origin = cr * krHalfWidth;
+                    offset = left * krHalfWidth;
                     break;
                 case LIGHTPHASE_RED:
-                    origin = cr * -0.5f;
+                    offset = left * -0.5f;
                     break;
                 }
             }
-            glow->DrawLightGlow(idx, &origin, &vel, (const CTrafficRacer *)cam);
+            glow->DrawLightGlow(idx, &offset, &colour, (const CTrafficRacer *)cam);
         }
     }
+    // The lights that nothing controls always show green.
     unsigned word = traffic->m_controlledGlows[0];
     int w = 0;
-    vel = g_glowVecs[2];
-    origin = g_glowVecs[4];
+    colour = g_glowVecs[2];
+    offset = g_glowVecs[4];
     unsigned bit = 1;
     for (int i = 0; i < traffic->m_data->numGlows; i++) {
         if (bit & ~word) {
             if (!traffic->m_crossingSide) {
-                CVec4 pu = glow->m_data->glowPoints[i].up * -1.0f;
-                origin = Vec4Cross(up, pu);
-                origin *= krHalfWidth;
+                CVec4 away = glow->m_data->glowPoints[i].up * -1.0f;
+                offset = Vec4Cross(up, away);
+                offset *= krHalfWidth;
             }
-            glow->DrawLightGlow(i, &origin, &vel, (const CTrafficRacer *)cam);
+            glow->DrawLightGlow(i, &offset, &colour, (const CTrafficRacer *)cam);
         }
         if (bit < 0x7f000000) {
             bit <<= 1;
@@ -598,15 +600,16 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     }
 }
 // FUNCTION: 0x001a55d0
-// The glow of one traffic light, larger with its distance from the camera (passed as `racer`). `vel` holds its colour.
+// The glow of one lamp of a traffic light, larger with its distance from the camera (which is passed as `racer`); seen only from the
+// side it shines to.
 // `m_data->glowPoints[i]` must stay written out twice.
-void CB3TrafficSystem::DrawLightGlow(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
+void CB3TrafficSystem::DrawLightGlow(int i, const CVec4 *offset, const CVec4 *colour, const CTrafficRacer *racer)
 {
-    CVec4 up = m_data->glowPoints[i].up * -1.0f;
-    CVec4 pos = Vec4Add(m_data->glowPoints[i].pos, *origin);
+    CVec4 away = m_data->glowPoints[i].up * -1.0f;
+    CVec4 pos = Vec4Add(m_data->glowPoints[i].pos, *offset);
     CVec4 diff = Vec4Sub(pos, racer->pos);
     float size = diff.NormaliseLength() * 0.004f + krMinStreakSize;
-    FxGlowStreak(&diff, &up, (struct SFxGlowOwner *)g_corona, (const RwV3d *)&pos, vel, size);
+    FxGlowStreak(&diff, &away, (struct SFxGlowOwner *)g_corona, (const RwV3d *)&pos, colour, size);
 }
 
 SVec4Init g_axisXData(1.0f, 0.0f, 0.0f, 0.0f);           // 0x004175F0

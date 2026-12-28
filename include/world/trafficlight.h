@@ -15,8 +15,8 @@ struct CTrafficFrame;
 struct CLaneLimits
 {
     float *limit;                       // +0x00 gap to the car in front
-    float *sideLimitA;                      // +0x04 gap to a car on the neighbouring lane A (CTrafficCar::sidePathA)
-    float *sideLimitB;                       // +0x08 gap to a car on the neighbouring lane B
+    float *sideLimitA;                      // +0x04 gap to a car on the lane to its left (CTrafficCar::sidePathA)
+    float *sideLimitB;                       // +0x08 gap to a car on the lane to its right (sidePathB)
     float  sideRange;                   // +0x0C a car on a neighbouring lane counts only when it is nearer than this
     int    count;                       // +0x10
 };
@@ -38,35 +38,35 @@ struct CTrafficCar
     float         panicSpeedChange;                 // +0x1C the same while it is frightened (mode 4)
     float         stepLength;                 // +0x20 metres between the two path points around it
     float         flow;                 // +0x24 vehicles of its type per minute on its way (from CRoadNode::m_flows, split at each exit)
-    float         m_lateral;            // +0x28 lateral offset from the lane centre (dodging)
+    float         m_lateral;            // +0x28 how far it has moved over from its place on the lane (dodging), positive: to the right
     float         speedMps;                 // +0x2C
     float         pathParam;            // +0x30
-    float         laneOffset;                 // +0x34
+    float         laneOffset;                 // +0x34 its place across the lane, 0 (left edge) to 1; Place keeps it within 0.2 to 0.8
     CLaneLimits  *gapTable;                 // +0x38 the gaps to other cars that it keeps, or 0
-    unsigned short sidePointA;                // +0x3C
-    unsigned short sidePointB;                // +0x3E
-    unsigned char m_owner;              // +0x40 vehicle that claimed this car's lane slot, 0xFF = none
+    unsigned short sidePointA;                // +0x3C the point beside it on the lane to its left (0xFFFF = none)
+    unsigned short sidePointB;                // +0x3E and to its right
+    unsigned char m_owner;              // +0x40 the vehicle that has turned off in front of it and that it gives way to, 0xFF = none
     unsigned char path;                 // +0x41 index into g_paths
-    unsigned char sidePathA;                 // +0x42
-    unsigned char sidePathB;                 // +0x43
+    unsigned char sidePathA;                 // +0x42 the lane to its left,
+    unsigned char sidePathB;                 // +0x43 to its right; 0xFF = none
     unsigned char carInFront;               // +0x44 the car in FRONT on the lane (further along it), 0xFF = none
     unsigned char carFollowing;                // +0x45 the car that FOLLOWS on the lane, 0xFF = none
     unsigned char mode;                 // +0x46 1 driving, 2 stopping at a line, 3 held up by the car in front, 4 frightened
                                         //       by a racer or a wreck, 5 held up by m_owner, 6 slower, 7 faster than the lane
     unsigned char gapTableSlot;                 // +0x47
-    unsigned char exitOffset;                 // +0x48
+    unsigned char exitOffset;                 // +0x48 how many lanes it still has to move over (CRoadNode::PickOffset; 1 also for a turn), 0 = it stays on its lane
     unsigned char index;                 // +0x49 index of this car (g_trafficFrames)
     unsigned char driverIndex;                 // +0x4A
     unsigned char m_flags;              // +0x4B (CARFLAG_*)
-    unsigned char exitSide;                 // +0x4C
+    unsigned char exitSide;                 // +0x4C where it turns: 1 = to the left, 0 = to the right (CTrafficRoute::FindLink; seen in the tracks' data)
     unsigned char type;                 // +0x4D
     char          m_pad4E[2];
 
     void Reset();                       // 0x001A0940 (this=EAX)
     bool SettleOnLane();                // 0x0019F3B0 (this=ECX, recursive): claims this car's g_laneCars slots, evicting or yielding to the car already there
     void Unlink();                      // 0x001A06F0 (this on the stack, ret 4): drops this car from the lights' queues
-    void UpdateSpeed(int numFlow, bool skipA, bool skipB);   // 0x0019F560 (this=EDI, three stack arguments, ret 0xC)
-    bool Advance(bool flags);           // 0x0019F1C0 (this=EAX, flags on the stack, ret 4); flags must stay a bool
+    void UpdateSpeed(int count, bool timedSections, bool scripted);   // 0x0019F560 (this=EDI, three stack arguments, ret 0xC)
+    bool Advance(bool scripted);        // 0x0019F1C0 (this=EAX, scripted on the stack, ret 4); scripted must stay a bool
     void UpdateFrame();              // 0x0019FF80 (this=ECX): GetFrame(pathParam, &g_trafficFrames[index])
     void GetFrame(float t, CTrafficFrame *out);     // 0x0019FFA0 (this=ECX, ret 8)
 };
@@ -129,7 +129,7 @@ inline CTrafficPath *GetTrafficPath(unsigned char index)
 // Lanes controlled by one light.
 struct CLightLanes
 {
-    int          *approachParam;            // +0x00 per lane: path parameter where the way up to the line begins (the names are crossed)
+    int          *approachParam;            // +0x00 per lane: path parameter where the way up to the line begins
     int          *stopParam;        // +0x04 per lane: path parameter of the stop line (QueueCars measures the distance to it)
     int           m_08;                 // +0x08 never used
     int          *path;                 // +0x0C per lane: index into g_paths
@@ -141,7 +141,7 @@ struct CLightLanes
 // How long each phase of a light lasts.
 struct CLightTiming
 {
-    int   m_00;                         // +0x00 never used
+    int   m_00;                         // +0x00 really a float: seconds of the red phase that the light begins with when these times are set
     float phaseTime[3];                 // +0x04 red, +0x08 green, +0x0C amber: seconds, 0 = the light leaves the phase out
 };
 

@@ -155,7 +155,8 @@ enum EStreamBlockStep
     BLOCKSTEP_FIXUP = 3                 // it is in: turn its offsets into pointers
 };
 
-// The block pool: slots A (geometry) and B (lighting), each backed by a status-table lock.
+// The block pool: slots A (geometry) and B ("lighting"), each backed by a status-table lock. A B block holds more than its name
+// says: the simple geometry of a section that is drawn far away, the collision triangles and the light of the road.
 class CStreamPool
 {
 public:
@@ -242,8 +243,8 @@ public:
     bool          m_doneA;              // +0x045
     bool          m_doneB;              // +0x046
     bool          m_locked;             // +0x047
-    int           m_geometrySlot;                 // +0x048
-    int           m_lightSection;                 // +0x04C
+    int           m_geometrySlot;                 // +0x048 where in m_blocksA the block of the racer's section is
+    int           m_lightSection;                 // +0x04C the same in m_blocksB (a slot, not a section)
     int           m_nextA;              // +0x050
     int           m_nextB;              // +0x054
     unsigned short m_visible[18];       // +0x058 of each of the 17 near blocks, bits 0-1: the frustum test (2 = wholly inside)

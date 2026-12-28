@@ -1,4 +1,4 @@
-// A state of the save flow that waits for the save device to finish.
+// The formatting state of the save flow. Nothing is formatted here: an idle device counts as a failure, a busy one is waited for.
 #include "gamemodes/savestate.h"
 
 // FUNCTION: 0x00022520
@@ -10,10 +10,10 @@ void CB3MCSlaveFormattingState::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_ENTER :
         if (g_saveDevice.m_state != SAVESTATE_IDLE) {
             if (g_saveDevice.m_state != SAVESTATE_ERROR) {
-                g_saveDevice.Poll(1, 0);
+                g_saveDevice.Poll(SAVEPOLL_LOOK, 0);
             }
         }
-        result = g_saveDevice.Poll(0, (DWORD *) & msg);
+        result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *) & msg);
         if (result == SAVESTATE_IDLE) {
             if (g_memCardMaster.m_current) {
                 g_memCardMaster.m_current->OnMessage(STATEMSG_NOTIFY, g_memCardMaster.m_context, SAVEFLOW_FAILED, 0);
@@ -34,7 +34,7 @@ void CB3MCSlaveFormattingState::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_UPDATE :
         switch (m_step) {
         case STEP_WAIT_DEVICE :
-            result = g_saveDevice.Poll(0, (DWORD *) & msg);
+            result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *) & msg);
             if (result != SAVESTATE_IDLE) {
                 if (result == SAVESTATE_ERROR) {
                     if (3 != g_saveDevice.m_error) {
@@ -51,8 +51,8 @@ void CB3MCSlaveFormattingState::OnMessage(int msg, int context, int a, int b)
             }
             break;
         case STEP_WORKING :
-            result = g_saveDevice.Poll(0, (DWORD *) & msg);
-            if (result == SAVESTATE_NOT_FOUND) {
+            result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *) & msg);
+            if (result == SAVESTATE_FORMATTING) {
                 break;
             }
             if (result == SAVESTATE_ERROR) {

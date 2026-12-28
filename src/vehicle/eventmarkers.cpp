@@ -36,7 +36,7 @@ inline float UnplacedConstants485(float r) { return r * krModelFxTime + r * krMo
 // Which markers the mode wants (CB3StageLogic::GetCheckpointMarkerFlags).
 enum
 {
-    kMarkerCheck         = 0x01,        // the start markers, until the racer has crossed the line
+    kMarkerStart         = 0x01,        // the start markers, until the racer has crossed the line
     kMarkerFinishLastLap = 0x02,        // the finish markers, in the last lap
     kMarkerSplit         = 0x04,        // the checkpoints
     kMarkerLapLine       = 0x18         // the finish markers in every lap, before the last one as checkpoints
@@ -70,7 +70,7 @@ void CEventMarkers::DrawMarkers(int player)
     CRaceProgress &p = racer->progress;
     if ((flags & kMarkerFinishLastLap) && p.numGatesPassed > 0 && p.numLaps > 0 && p.lap >= p.numLaps - 1)
         lastLap = true;
-    if (kMarkerCheck & flags) {
+    if (kMarkerStart & flags) {
         if (p.lap < 0 || (g_game.IsCrashMode() && !RacerNoAwards(racer))) {
             for (int i = 0; i < NumChecks(); i++) {
                 CVec4 colour;

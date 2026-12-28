@@ -128,7 +128,7 @@ void CWheelRec::Reset()
     m_lastRideHeight = 0.0f;
     m_rideHeight = 0.0f;
     m_68 = 0.0f;
-    m_skidState = 0;
+    m_skidState = WHEEL_ROLLS;
     m_smoke = 0;
     m_dust = 0;
     m_dirt = 0;
@@ -398,14 +398,14 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     const CVec4 *box = &def->model->boxMax;
     m_boxMax = box[0];
     m_boxMin = box[1];
-    CCarHull *trail = &m_hullStorage;
-    CopyCarHull(trail, (const CCarHull *)def->model->hull);
-    trail->m_hdr.arr[1] = trail->m_b;
-    trail->m_hdr.arr[0] = trail->m_a;
-    trail->m_hdr.arr[2] = trail->m_c;
-    trail->m_hdr.arr[3] = trail->m_d;
-    trail->m_hdr.arr[4] = trail->m_e;
-    m_hull = (CHull *)trail;
+    CCarHull *hull = &m_hullStorage;
+    CopyCarHull(hull, (const CCarHull *)def->model->hull);
+    hull->m_hdr.arr[1] = hull->m_b;
+    hull->m_hdr.arr[0] = hull->m_a;
+    hull->m_hdr.arr[2] = hull->m_c;
+    hull->m_hdr.arr[3] = hull->m_d;
+    hull->m_hdr.arr[4] = hull->m_e;
+    m_hull = (CHull *)hull;
     m_hullReady = 2;
     memset(m_partBodies, 0, sizeof(m_partBodies));
     for (int k = 0; k < m_def->model->numParts; k++) {
@@ -418,17 +418,17 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     }
     m_numWheelsCopy = m_numWheels;
     m_damage->level = 0;
-    float *f1164 = &m_steerAngle;    // these two must be stored through pointers
-    *f1164 = 0.0f;
-    char *b1160 = (char *)&m_surface;
-    *b1160 = 0;
+    float *steerAngle = &m_steerAngle;  // these two must be stored through pointers
+    *steerAngle = 0.0f;
+    char *surface = (char *)&m_surface;
+    *surface = 0;
     // m_damage must be read again at every use; each group of floats must go through one pointer.
-    float *v = m_damage->groundNormal;
+    float *normal = m_damage->groundNormal;
     m_inAir = 0;
     m_restitution = 0.0f;
-    v[0] = 0.0f;
-    v[1] = 0.0f;
-    v[2] = 0.0f;
+    normal[0] = 0.0f;
+    normal[1] = 0.0f;
+    normal[2] = 0.0f;
     m_damage->groundDist = 9999.0f;
     memset(m_hullFaces, 0, sizeof(m_hullFaces));
     m_rampFacesOn = 0;
@@ -446,7 +446,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     z[1] = 0.0f;
     z[2] = 0.0f;
     z[3] = 0.0f;
-    z = m_damage->partTarget;           // and partTargetTime
+    z = m_damage->partTarget;           // and partTargetTime: the place and time of the last explosion
     z[0] = 0.0f;
     z[1] = 0.0f;
     z[2] = 0.0f;
@@ -497,11 +497,12 @@ static __forceinline int ClipTriangleAabbInline(CVec4 *out, const CVec4 *tri, co
 // FUNCTION: 0x00107950 ?BoxContactTriangles@@
 // Box against a gathered triangle list: each triangle is taken into the box's space (inv), clipped to the box
 // (ClipTriangleToBox's x/z/y slabs); a kept polygon adds its triangle normal (+0x30) to the normal sum, its
-// centroid (in world space through m) to the point sum, and its corners 1..n-1 to the min/max (a/b); surf is the
-// last kept triangle's surface. Out: the mean point, the normalised normal sum and the push-out along it, scaled
-// by the smallest face distance of the box along the local normal (at least 0.005). Returns the hit flag.
+// centroid (in world space through m) to the point sum, and its corners 1..n-1 to the lowest and highest corner (box
+// space; both may be 0); surf is the last kept triangle's surface. Out: the mean point, the normalised normal sum and the
+// push-out along it: how far the box must move along it until the mean point is outside (at least 0.005). Returns whether it
+// touches; also false when the normals cancel out.
 bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *point, CVec4 *normal, void *surf,
-                         CVec4 *a, CVec4 *b, CVec4 *push)
+                         CVec4 *lowest, CVec4 *highest, CVec4 *push)
 {
     const CAabb *box = (const CAabb *)boxp;
     const CContactStore *list = (const CContactStore *)listp;
@@ -551,10 +552,10 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     ret = hit;
     if (!ret)
         goto out;
-    if (a)
-        *a = mn;
-    if (b)
-        *b = mx;
+    if (lowest)
+        *lowest = mn;
+    if (highest)
+        *highest = mx;
     if (!(kVec4ZeroLenSq > LengthSq(sumN))) {
     sumN.Normalise();
     *normal = sumN;
@@ -607,9 +608,9 @@ extern float g_crashPartKnockOff;       // 0x003EBF80 (.data, 300.0)
 // A broken (state 2) part of a crashed car against the gathered triangles: its box (model +0xEA0 + part*0x20) in
 // the part's world matrix (part matrix * car matrix). No contact: the hinge angle +0xB0 opens toward the part's
 // limit (model +0xAFC) by 5% of it per step. Contact: the part's contact impulse (e = 0.1) at the car-local point
-// adds torque to the part; the hinge angle closes, not past zero, by the angle the push-out turns the part, taken as a
-// direction at right angles to its hinge (hinge along x: z, along y: -z, along z: x; model +0xADC). The push-out along
-// the hinge itself is dropped. An impulse
+// adds torque to the part; the hinge angle (how far it may open, in degrees) closes, not past zero, by the angle the push-out
+// turns the part, taken as a direction at right angles to its hinge (hinge along x: z, along y: -z, along z: x; model
+// +0xADC). The push-out along the hinge itself is dropped. An impulse
 // above 300 sets the part load (damage +0xF90) to 1000, so 0x123000 knocks the part off (DetachPart).
 void CVehicle::CollideHingedPartWithWorld(int part)
 {
@@ -663,11 +664,11 @@ void CVehicle::CollideHingedPartWithWorld(int part)
         m_damage->partWear[part] = kBrokenPartKnockOffLoad;
     } else {
         float limit = m_def->model->hingeLimit[part];
-        float &ang = body->m_hingeAngle;
-        if (Abs(ang) < Abs(limit)) {
-            ang = limit * g_crashPartSwing + ang;
-            if (Abs(ang) > Abs(limit))
-                ang = limit;
+        float &angle = body->m_hingeAngle;
+        if (Abs(angle) < Abs(limit)) {
+            angle = limit * g_crashPartSwing + angle;
+            if (Abs(angle) > Abs(limit))
+                angle = limit;
         }
     }
 }
@@ -679,7 +680,7 @@ extern const CVec4F kPartAxisZ;  // 0x0040AE00 (0,0,1,0)
 // FUNCTION: 0x00122270 PartIntegrate
 // Integrates a part body: angular momentum +0x90 += (+0x80 += torque +0x70 * dt); spin +0xA0 = world inverse
 // inertia (+0x30 rows) * momentum; the basis rows of the part matrix turn by spin * dt, are orthonormalised, and
-// the world inertia is rebuilt as R * (local * R^T); torque and impulse are cleared.
+// the world inertia is rebuilt as R^T * local * R (the axes are the rows of R); torque and impulse are cleared.
 void __stdcall PartIntegrate(char *rec, float dt)
 {
 #define BODY ((CInertiaView *)rec)

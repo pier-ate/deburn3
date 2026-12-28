@@ -115,8 +115,8 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
 }
 
 // FUNCTION: 0x0019a580 ?DrawBlobShadows@@YGXPAUCScoreShadowView@@H@Z
-// sv = g_environment+0x640 (0x60E680), view = the index of the player's view. Fills the light
-// block, then draws a DrawShadow 0x19A7C0 for every visible racer, every near traffic car of this view's racer and
+// sv = g_environment+0x640 (0x60E680), view = the index of the player's view. Notes the camera's
+// place and the sun, then draws a DrawShadow 0x19A7C0 for every visible racer, every near traffic car of this view's racer and
 // every traffic car that has become a physics car.
 void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
 {
@@ -170,20 +170,21 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
 
 
 // FUNCTION: 0x0019a7c0 ?DrawShadow@CScoreShadowCaster@@QAEXPBUCVec4@@MM@Z
-// Draws the shadow of the car under the caster: a look-along matrix at the caster's position (lowered by `height`), the
-// car's box scaled by 1 + 0.4 * age and faded by alpha = 1 - min(0.8 * age, 1), where age = height - wheelScale (the height of
-// a standing car) is how far the car is above the ground.
-void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
+// Draws the shadow of the car under the caster: a matrix that lies on the ground (its up vector is the ground's normal, the
+// car's heading the forward one) at the caster's position lowered by `height`, the car's box scaled by 1 + 0.4 * rise and
+// faded by alpha = 1 - min(0.8 * rise, 1), where rise = height - wheelScale (the height of a standing car) is how far the
+// car is above the ground. The quads are drawn `planeOffset` above it.
+void CScoreShadowCaster::DrawShadow(const CVec4 *groundNormal, float height, float planeOffset)
 {
     float twiceStrength = strength * 2.0f;
-    float ground = model->wheelScale;
+    float standingHeight = model->wheelScale;
     float darkness = MinF(1.0f, twiceStrength * (10.0f / 3.0f));
-    float age = height - ground;
-    float alpha = MinF(age * 0.8f, 1.0f);
+    float rise = height - standingHeight;               // from the wheel points on: the scale of the box
+    float alpha = MinF(rise * 0.8f, 1.0f);
     alpha = 1.0f - alpha;
     if (alpha > 0.0f) {
         CMatrix m2;
-        m2 = LookAt(*fwd, up);
+        m2 = LookAt(*groundNormal, up);
         m2.row[3] = pos;
         m2.row[3].y -= height;
         {
@@ -199,12 +200,12 @@ void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
         b.from = a.from;
         b.to.z = model->wheelRest[model->numWheels - 2].row[3].z;
         b.from.z = c->wheelRest[1].row[3].z;
-        age = age * krShadowGrowth + 1.0f;        // the shadow grows with the height above the ground...
-        a.to = a.to * age;
-        a.from = a.from * age;
-        b.to = b.to * age;
-        b.from = b.from * age;
-        ShadowDrawSegments(&a, &b, &m2, alpha, darkness, fade);   // ...and fades out as it rises
+        rise = rise * krShadowGrowth + 1.0f;      // the shadow grows with the height above the ground...
+        a.to = a.to * rise;
+        a.from = a.from * rise;
+        b.to = b.to * rise;
+        b.from = b.from * rise;
+        ShadowDrawSegments(&a, &b, &m2, alpha, darkness, planeOffset);   // ...and fades out as it rises
         }
     }
 }

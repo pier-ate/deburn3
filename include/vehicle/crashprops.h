@@ -46,7 +46,7 @@ void StopRaceCarCrashing(int index, CCrashRecords *records);
 struct CPartVec3 { int x, y, z; };
 struct CVehicle;
 struct CPoolCar;                        // vehicle/poolcar.h
-// 0x10E610 (target=ECX, car=EDX): puts the car's damage in its last state, spreading from the point `target` (partTarget).
+// 0x10E610 (target=ECX, car=EDX): blows the car up; `target` is only where it was then.
 void IgniteVehicle(const CPartVec3 *target, CVehicle *car);
 
 // A car as 0x10E580 sees it, for its virtual slot 2 (+8: a crash starts), called with (index, 0).
@@ -79,7 +79,7 @@ struct CRecordTable
 // 0x10E580 (index=EAX, owner=ECX, table=ESI): starts the crash of a traffic car that racer `index` caused.
 void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index);
 
-// 0x0010ED30 (table=ECX, car=EDX): a car that lands after a fall of over 30 m may go to its last damage state.
+// 0x0010ED30 (table=ECX, car=EDX): a car that lands after a fall of over 30 m may blow up.
 void HandleCrashingVehicleWorldCollision(CRecordTable *table, CVehicle *car);
 
 // 0x0010CD10 (index=EAX, table, unused and dt on the stack, ret 0xC; caller 0x10D1C0): extra kicks for a racer's sliding wreck.
@@ -102,21 +102,22 @@ struct SCrashModeObj
     float         m_ramSide;               // +0x584
     float         m_ramFront;               // +0x588
     float         m_ramBack;               // +0x58C
-    float         m_ramWorld;               // +0x590 head-on into a wall (0x10DD20)
+    float         m_ramWorld;               // +0x590 no mode's: head-on into a wall (0x10DD20)
     float         m_ramLowSpeed;          // +0x594 factor for a crash below 100 mph (0x10DD20)
 };
 struct CCarView;
 struct CMatrix;
-// 0x0010DAC0 (flags=ECX, pts=EDX, three stack arguments, ret 0xC): kicks the car as the mode says, or (mode 6) gives
+// 0x0010DAC0 (flags=ECX, otherBox=EDX, three stack arguments, ret 0xC): kicks the car as the mode says, or (mode 6) gives
 // it a ramp.
-bool __stdcall DebugCrashEffect(int flags, const CVec4 *pts, SCrashModeObj *obj, CCarView *car, CMatrix *m);
+bool __stdcall DebugCrashEffect(int flags, const CVec4 *otherBox, SCrashModeObj *obj, CCarView *car, CMatrix *m);
 
 // 0x0010D490 (car=EAX, mark=EDI, rng and dt on the stack, ret 8; caller 0x10D1C0 loops over the flow cars):
 // steers a crashed traffic car towards its target car and throws it into a spin when it is close; or rolls one that slides.
 void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, CRandom *rng, float dt);
 
+// What an entity slot (CEntitySlot) is here: m_state its type, SLOTTYPE_.
 struct SCrashPartRef { char m_state; char pad01[0xB]; CPoolCar *m_car; };   // +0x0C the car, a racer's (CVehicle) or a wreck
-// The impact record 0x10E690 reads: a position, the energy at +0x20 and the two cars that touched.
+// The contact (CSlotContact) as 0x10E690 reads it: the point, the strength of the hit at +0x20 and the two slots that touched.
 struct SCrashHit
 {
     CPartVec3      m_pos;               // +0x00
@@ -126,7 +127,7 @@ struct SCrashHit
     SCrashPartRef *m_b;                 // +0x28
 };
 // 0x0010E690 (rng=ESI, hit on the stack, ret 4; caller 0x111CD0 passes g_crashActionDirector): may set the touching cars
-// smoking or burning, put one in its last damage state, or blow a traffic car up (CPoolCar::ExplodeVehicle).
+// smoking or burning, or blow one of them up (IgniteVehicle, CPoolCar::ExplodeVehicle).
 void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hit);
 
 // ---- the crash-record table (CB3World+0x3C2E8) as 0x10C5F0 sees it ----

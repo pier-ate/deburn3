@@ -97,15 +97,15 @@ bool CB3OnlineStage::Prepare()
         g_initialMenuState = kMenuStateAutoSave;
         g_onlineStage = true;
         g_onlineMenus = false;
-        bool noHost = false;
+        bool gapPassed = false;             // an empty place was among the players: those after it take the car before theirs
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             CNetPlayer *player = g_netSession.m_players[i];
             if (!player) {
                 g_netSession.m_active = true;
-                noHost = true;
+                gapPassed = true;
             } else {
                 CNetRaceCar *slot = &g_netRaceCars[i];
-                CNetRaceCar *car = noHost ? slot - 1 : slot;
+                CNetRaceCar *car = gapPassed ? slot - 1 : slot;
                 if (g_game.current->mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_TURNS) {
                     player->m_race = (CNetRaceState *)car;
                     car->ai = player;

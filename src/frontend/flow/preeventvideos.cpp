@@ -108,14 +108,14 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
                 m_crashHintSeen = true;
                 m_showing = first;
                 switch (g_language) {   // cases in the game's order (jump table 0x6C0FC)
-                case LANGUAGE_DUTCH:    g_flowFilm.film = 0x0A; break;
-                case LANGUAGE_SWEDISH:  g_flowFilm.film = 0x11; break;
-                case LANGUAGE_SPANISH:  g_flowFilm.film = 0x10; break;
-                case LANGUAGE_GERMAN:   g_flowFilm.film = 0x0D; break;
-                case LANGUAGE_FRENCH:   g_flowFilm.film = 0x0C; break;
-                case LANGUAGE_ITALIAN:  g_flowFilm.film = 0x0E; break;
-                case LANGUAGE_JAPANESE: g_flowFilm.film = 0x0F; break;
-                default:                g_flowFilm.film = 0x0B; break;
+                case LANGUAGE_DUTCH:    g_flowFilm.film = FEMOVIE_CRASH_TRAINING_DUTCH; break;
+                case LANGUAGE_SWEDISH:  g_flowFilm.film = FEMOVIE_CRASH_TRAINING_SWEDISH; break;
+                case LANGUAGE_SPANISH:  g_flowFilm.film = FEMOVIE_CRASH_TRAINING_SPANISH; break;
+                case LANGUAGE_GERMAN:   g_flowFilm.film = FEMOVIE_CRASH_TRAINING_GERMAN; break;
+                case LANGUAGE_FRENCH:   g_flowFilm.film = FEMOVIE_CRASH_TRAINING_FRENCH; break;
+                case LANGUAGE_ITALIAN:  g_flowFilm.film = FEMOVIE_CRASH_TRAINING_ITALIAN; break;
+                case LANGUAGE_JAPANESE: g_flowFilm.film = FEMOVIE_CRASH_TRAINING_JAPANESE; break;
+                default:                g_flowFilm.film = FEMOVIE_CRASH_TRAINING_ENGLISH; break;
                 }
             }
         } else {
@@ -128,14 +128,14 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
                 m_racesHintSeen = true;
                 m_showing = first;
                 switch (g_language) {   // jump table 0x6C124
-                case LANGUAGE_DUTCH:    g_flowFilm.film = 0x12; break;
-                case LANGUAGE_SWEDISH:  g_flowFilm.film = 0x19; break;
-                case LANGUAGE_SPANISH:  g_flowFilm.film = 0x18; break;
-                case LANGUAGE_GERMAN:   g_flowFilm.film = 0x15; break;
-                case LANGUAGE_FRENCH:   g_flowFilm.film = 0x14; break;
-                case LANGUAGE_ITALIAN:  g_flowFilm.film = 0x16; break;
-                case LANGUAGE_JAPANESE: g_flowFilm.film = 0x17; break;
-                default:                g_flowFilm.film = 0x13; break;
+                case LANGUAGE_DUTCH:    g_flowFilm.film = FEMOVIE_RACE_TRAINING_DUTCH; break;
+                case LANGUAGE_SWEDISH:  g_flowFilm.film = FEMOVIE_RACE_TRAINING_SWEDISH; break;
+                case LANGUAGE_SPANISH:  g_flowFilm.film = FEMOVIE_RACE_TRAINING_SPANISH; break;
+                case LANGUAGE_GERMAN:   g_flowFilm.film = FEMOVIE_RACE_TRAINING_GERMAN; break;
+                case LANGUAGE_FRENCH:   g_flowFilm.film = FEMOVIE_RACE_TRAINING_FRENCH; break;
+                case LANGUAGE_ITALIAN:  g_flowFilm.film = FEMOVIE_RACE_TRAINING_ITALIAN; break;
+                case LANGUAGE_JAPANESE: g_flowFilm.film = FEMOVIE_RACE_TRAINING_JAPANESE; break;
+                default:                g_flowFilm.film = FEMOVIE_RACE_TRAINING_ENGLISH; break;
                 }
             }
         }

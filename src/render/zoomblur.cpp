@@ -199,8 +199,8 @@ void DrawScreenBlur2(const float *p)
     v[3].z = 0.0f;
     v[3].rhw = 1.0f;
     v[3].diffuse = diffuse;
-    RwXbSetRenderState(0x3E, 0x302);            // RW cache slot 0x3E (SRCBLEND) = SRCALPHA
-    RwXbSetRenderState(0x3F, 0x303);            // RW cache slot 0x3F (DESTBLEND) = INVSRCALPHA
+    RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS2);
     // must stay on the stack, not constant tables
     __declspec(align(16)) float c0[4] = { 0.0f, 0.25f, 0.5f, 0.5f };

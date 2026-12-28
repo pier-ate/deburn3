@@ -185,9 +185,9 @@ bool CVehicle::InitRacerSlotBase(void *racer)
 
 #pragma inline_depth(0)                 // must call IsNearZero (0x19FB0, 0x3B060) and the CVec4 operators (0x115C0, 0x116A0, 0x11640)
 // FUNCTION: 0x00104a90
-// Virtual slot 0 of the shared car interface: per-frame update of an AI car: how near it is to the players, then before
-// the start the engine note, or during the race the speed-up the driver asks for (only in a corner it drifts), then the
-// physics (if the car is simulated in full).
+// Virtual slot 0 of the shared car interface: per-frame update of an AI car: how near it is to the players; then, while it
+// waits for the race, 50 mph and an engine note that rises and falls, or in the race the speed the driver asks for (that of
+// the car it matches, or a little more of its own in a corner it drifts); then the physics, if the car is simulated in full.
 void CAICarSlots::Update(int arg)
 {
     CPlayerCar *car = (CPlayerCar *)this;
@@ -214,17 +214,17 @@ void CAICarSlots::Update(int arg)
             if (((CAIPlanner *)d->progress.planner)->m_attackMode == ATTACK_MATCH_SPEED) {
                 car->SetSpeedAlongRoad();
             } else if (((CAIPlanner *)d->progress.planner)->m_wantsDrift && !IsNearZero(((CB3AIDriver *)d->progress.planner)->m_catchupAccel)) {
-                CVec4 v;
-                v.v = ((CVec4 *)&car->m_velocityX)->v;      // no call: inline_depth is 0 here
+                CVec4 velocity;
+                velocity.v = ((CVec4 *)&car->m_velocityX)->v;   // no call: inline_depth is 0 here
                 CVec4 dir;
-                dir.v = v.v;
+                dir.v = velocity.v;
                 if (IsNearZero(dir))
                     dir = car->m_matrix->row[2];
                 else
                     dir.Normalise();
                 dir *= ((CB3AIDriver *)s->m_driver->progress.planner)->m_catchupAccel * g_frameTime;
-                v.v = _mm_add_ps(v.v, dir.v);
-                ((CVehicle *)this)->SetVelocityRatios(v);
+                velocity.v = _mm_add_ps(velocity.v, dir.v);
+                ((CVehicle *)this)->SetVelocityRatios(velocity);
             }
         }
     }
@@ -464,8 +464,8 @@ static __forceinline CRacer *MetWithin(const CRaceProgress *p, float window)
     return p->contactRacer;
 }
 
-// Backing out after getting stuck: reverse with the wheels turned away for as long as m_reverseTime runs, then stop and drive on
-// in first gear.
+// Backing out after getting stuck: reverse for as long as m_reverseTime runs, then stop and drive on
+// in first gear. The wheels are turned so that the nose comes round to the direction of the road.
 static __forceinline void BackOutOfTrouble(CPlayerCar *self, CVehicle *c)
 {
         c->m_reverseTime -= g_frameTime;
@@ -488,11 +488,11 @@ static __forceinline void BackOutOfTrouble(CPlayerCar *self, CVehicle *c)
         c->m_pedal = 0.0f;
         c->m_throttle = 0.0f;
         c->m_brake = 1.0f;
-        float d = ClampedDotR(*(CVec4 *)self->m_matrix, c->m_racer->progress.RoadDirection());
-        if (-0.1f > d)
+        float roadToLeft = ClampedDotR(*(CVec4 *)self->m_matrix, c->m_racer->progress.RoadDirection());
+        if (-0.1f > roadToLeft)
             c->m_steer = -1.0f;
         else
-            c->m_steer = d > kTenth ? 1.0f : 0.0f;
+            c->m_steer = roadToLeft > kTenth ? 1.0f : 0.0f;
         return;
 }
 
@@ -510,7 +510,7 @@ void CPlayerCar::GetRacingDrivingControls()
     CPlayerCar *self = this;
     CVehicle *c = (CVehicle *)this;
     CRacer *drv = c->m_driver;
-    bool drifting = drv->progress.Planner().m_attackMode != ATTACK_NONE && drv->progress.Planner().m_steering;
+    bool attacking = drv->progress.Planner().m_attackMode != ATTACK_NONE && drv->progress.Planner().m_steering;
     bool revving = c->m_gearbox.m_limit <= (c->m_gearbox.m_engineSpeed * 9.549296f);
     if (c->m_reverseTime != -1.0f) {
         BackOutOfTrouble(this, c);
@@ -545,7 +545,8 @@ void CPlayerCar::GetRacingDrivingControls()
     float steer = ClampF(lock * -0.0055555557f, -1.0f, 1.0f);
     drv = c->m_driver;
     CRacer *r = c->m_racer;
-    // Just hit by a player: easier to crash, and on the first two settings of m_difficultyType no control over the steering.
+    // Just hit by a player: easier to crash, and on the first two settings of m_difficultyType no control over the steering:
+    // on 1 it stays as it was, on 0 it does for the first half of the time and then goes to full lock the wrong way.
     if (drv->progress.Driver().m_difficultyType != 2) {
         CRaceProgress *p = &r->progress;
         CRacer *met;
@@ -577,7 +578,9 @@ void CPlayerCar::GetRacingDrivingControls()
             c->m_crashResistance = kTenth;
     }
     c->m_steer = steer;
-    // Pedals, from the difference to the speed the driver wants: throttle, brake (`reverse`), or hold the revs.
+    // Pedals, from the difference to the speed the driver wants: throttle, brake (at 30 mph too much; not in an attack), or
+    // neither, except with the engine at its limit. The gotos share the three ends: `braking`, `ramp` (the pedal comes in
+    // over two seconds) and `done` (boost); written as blocks the pieces would come in another order.
     if (drv->progress.Planner().m_wantsDrift) {
         if (drv->progress.Driver().m_driftRight) {
             if (drv->progress.Driver().m_driftHeld) {
@@ -596,7 +599,7 @@ void CPlayerCar::GetRacingDrivingControls()
             goto ramp;
         }
         if ((0.0f - krBigMinSpeed) > diff)
-            goto reverse;
+            goto braking;
         c->m_brake = 0.0f;
         if (!revving) {
             c->m_pedal = 0.0f;
@@ -619,8 +622,8 @@ void CPlayerCar::GetRacingDrivingControls()
             c->m_throttle = 1.0f;
             goto ramp;
         }
-        if (!drifting && 0.0f - krSlideSpeed > diff)
-            goto reverse;
+        if (!attacking && 0.0f - krSlideSpeed > diff)
+            goto braking;
         if (!revving) {
             c->m_pedal = 0.0f;
             c->m_throttle = 0.0f;
@@ -632,7 +635,7 @@ void CPlayerCar::GetRacingDrivingControls()
         }
         goto ramp;
     }
-reverse:
+braking:
     self->Brake(1.0f);
     drv = c->m_driver;
     if (8.9408f > drv->progress.Driver().m_desiredSpeed)
@@ -643,7 +646,7 @@ tail:
 done:
     drv = c->m_driver;
     if (drv->progress.boostBar.m_boosting) {
-        c->m_buttons = 4;
+        c->m_buttons = CARBUTTON_BOOST;
         c->m_brake = 0.0f;
         return;
     }
@@ -804,9 +807,10 @@ void CPlayerCar::UpdateDetailLevel()
 static const float kNearBands[5] = { 0.0f, 0.1f, 0.4f, 0.5f, 1.0f };    // 0x0039A85C
 
 // FUNCTION: 0x00105fc0
-// Grades the squared distance to the nearest local racer against a range (140^2 when already simulated in full, +0x1550,
-// else 125^2): out->x when inside it, out->a the ramp across the outer band (0.5-1.0 of the range), out->y inside 0.5,
-// out->b/out->z the ramp across 0.1-0.4.
+// Grades the squared distance to the nearest local racer against a squared range (140 m when already simulated in full,
+// else 125 m), by the parts of kNearBands: out->x when inside it (full physics), out->a rises from 0 at its end to 1 at half
+// of it, out->y inside that half (may hit cars), out->b rises from 0 at 0.4 to 1 at 0.1 (how well it resists a crash), out->z
+// inside 0.4 (may crash).
 void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best)
 {
     CONV_STACK(car);
@@ -848,7 +852,7 @@ void __stdcall ClearCrashingBodies(CEntityTable *table, int index);     // 0x001
 void CPlayerCar::LeaveFullPhysics()
 {
     CVehicle *c = (CVehicle *)this;
-    CB3CollidingBody *v = (CB3CollidingBody *)this;
+    CB3CollidingBody *body = (CB3CollidingBody *)this;
     c->m_fullPhysics = false;
     if (c->m_crashed) {
         int slot = c->m_racerIndex;
@@ -867,25 +871,26 @@ void CPlayerCar::LeaveFullPhysics()
         m_wheels[i].m_surface = 0;
         m_wheels[i].m_skidState = WHEEL_ROLLS;
     }
-    CVec4 *p160 = &v->m_contactPoint;
+    CVec4 *contactPoint = &body->m_contactPoint;
     unsigned char *flags = &m_collisionOff;
     *flags |= 0x1F;
     m_touching = 0;
-    __m128 z = _mm_setzero_ps();
-    memset(p160, 0, 0x60);
-    v->m_contactSurface = 0;
-    v->m_contactKind = 0;
+    __m128 zero = _mm_setzero_ps();
+    memset(contactPoint, 0, 0x60);
+    body->m_contactSurface = 0;
+    body->m_contactKind = 0;
     m_powerslide = POWERSLIDE_NONE;
-    v->m_contactNormal.v = z;
-    v->m_hitStrength = 0.0f;
+    body->m_contactNormal.v = zero;
+    body->m_hitStrength = 0.0f;
     CRacer *r = c->m_driver;
-    p160->v = z;
-    r->progress.DriveDir().v = z;
-    r->progress.LastDriveDir().v = z;
+    contactPoint->v = zero;
+    r->progress.DriveDir().v = zero;
+    r->progress.LastDriveDir().v = zero;
 }
 
 // FUNCTION: 0x00106290
-// The car comes near a player: places it on the road and starts its full physics at its speed.
+// The car comes near a player: places it on the road and starts its full physics at its speed. On a blocked node of the road
+// it is only put back in another lane, and the next frame tries again.
 // The forces must be cleared with CPlayerCar::ZeroForcesV, not the base's ZeroForces.
 void CPlayerCar::EnterFullPhysics()
 {
@@ -896,15 +901,15 @@ void CPlayerCar::EnterFullPhysics()
         return;
     }
     CRacer *d = s->m_driver;
-    float t;
+    float speed;
     if (d->progress.Planner().m_cornerKind == CORNER_REAL && d->progress.Planner().m_cornerStage == CORNERSTAGE_APEX)
-        t = d->progress.Driver().m_roadTargetSpeed;
+        speed = d->progress.Driver().m_roadTargetSpeed;
     else
-        t = m_speed;
+        speed = m_speed;
     SetCarMatrix((CB3CollidingBody *)this, m_matrix);
     ZeroForcesV();
     if (ResetOnTrack(0, 0)) {
-        SetForwardSpeed(t);
+        SetForwardSpeed(speed);
         s->m_fullPhysics = true;
     }
 }

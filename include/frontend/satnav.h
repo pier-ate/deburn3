@@ -25,7 +25,7 @@ inline CgsID EventFirstId(int event)
     return id;
 }
 
-// A line of the map's cursor and its shade.
+// Two lines that cross on the map: a upright, b level. The first pair is the cursor.
 struct CFeSpritePair { struct CFeSprite *a, *b; };
 
 // The two slide-out panels beside a location or an event. The direction is 0 or 1, -1 = by the side of the screen.
@@ -85,10 +85,10 @@ public:
     void  CloseEventList();                 // 0xDD9C0 (this EAX)
     void  UpdateEntryView();                 // 0xDB4E0 (this on the stack, ret 4)
     void  FadeOutSlots(int arg);          // 0xE0440 (this ESI, arg on the stack, ret 4)
-    void  UpdateListCursor(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4): moves the selection bar to the new entry, fades the flash colours
+    void  UpdateListCursor(float dt);         // 0xDD850 (this ESI, dt on the stack, ret 4): moves the selection bar to the new entry, uncovers its name
     void  Init();                       // 0xD7F00 (this EAX)
     void  UpdateLocationSlots(float dt);         // 0xE0080 (this ESI, dt XMM0)
-    void  LeaveLocation();                 // 0xE0E80 (this on the stack, ret 4): idle state, frees every heap block
+    void  LeaveLocation();                 // 0xE0E80 (this on the stack, ret 4): starts the zoom back to the map, frees the panels and markers
     void  PrepareTrackIcons();                 // 0xDA0B0 (this on the stack, ret 4)
     void  FreeSlots();                 // 0xE09F0 (this on the stack, ret 4)
     void  BuildSlots();                 // 0xDF960 (this EAX)
@@ -142,7 +142,7 @@ public:
     CVec2  m_zoomScale;                 // +0x018 scale and
     CVec2  m_zoomOffset;                // +0x020 offset of the map with the location's box filling the view
     CVec2  m_cursor;                    // +0x028 where the cursor's lines cross
-    CFeSpritePair m_cursorLines[2];     // +0x030
+    CFeSpritePair m_cursorLines[2];     // +0x030 the second only while a location's box is framed (UpdateZoom)
     CPickSlot  m_nameSlots[4];          // +0x040 only the first is used
     CPickCountSlot m_countSlot;         // +0x080
     Entry  m_entries[12];               // +0x0A4
@@ -222,9 +222,9 @@ public:
     unsigned short m_countText[0x40];   // +0x930
     float  m_clock;                     // +0x9B0
     int    m_nextJunction;              // +0x9B4 where the search for the next junction goes on
-    int    m_scroll;                    // +0x9B8
-    int    m_scrollMax;                 // +0x9BC
-    int    m_scrollTrail[12];           // +0x9C0 the junctions listed
+    int    m_scroll;                    // +0x9B8 place of the selected junction in m_scrollTrail (not of the first row shown)
+    int    m_scrollMax;                 // +0x9BC how many junctions are listed
+    int    m_scrollTrail[12];           // +0x9C0 the junctions listed, also those out of sight
 };
 // Sprite helpers (0xD6600-0xE21D0). A flash sprite is the 0x40-byte sprite of
 // the picker's highlight; its +0x20.. fields drive the blink.

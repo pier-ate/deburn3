@@ -77,7 +77,7 @@ struct SFeBoxTail
 {
     CVec2    invSize;                   // +0x20
     unsigned flags;                     // +0x28
-    float    shadow;                    // +0x2C drop-shadow offset, in units of the size
+    float    shadow;                    // +0x2C the shadow's offset in pixels
 };
 
 // FUNCTION: 0x000f9ce0 DrawFeTextSprite

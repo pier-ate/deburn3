@@ -21,7 +21,7 @@ enum
 {
     kChallengeAfterPrevious = 0x01,     // the event before it has a medal
     kChallengeNeedsPoints   = 0x02,     // the profile has `need` Burnout Points
-    kChallengeNeedsGold     = 0x04,     // where another event counts, only its gold medal does
+    kChallengeNeedsGold     = 0x04,     // for the next three: only a gold medal of the other events counts (not for kChallengeAfterPrevious)
     kChallengeByKeys        = 0x08,     // all the events of keys[] have a medal ..
     kChallengeAnyKey        = 0x10,     // .. or any one of them
     kChallengeSameGroup     = 0x20,     // looks at the earlier events of the same group

@@ -399,7 +399,8 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
 }
 
 // FUNCTION: 0x000ac440 ?UpdatePlayerMenu@CB3OnlinePlayersMenuPage@@
-// The menu of the chosen player. Up/down move the cursor; accept runs the entry's action; back returns to the list of players.
+// The menu of the chosen player. Up/down move the cursor; accept runs the entry's action; back (or a player
+// without a name) returns to the list of players; Y opens the friends list.
 void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
 {
     CPad *nav = &g_onlinePlayers[g_onlineActivePlayer];

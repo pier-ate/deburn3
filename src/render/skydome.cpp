@@ -201,12 +201,12 @@ void EndEffectPass()
     g_rwXbStageTexture[1] = NULL;
 }
 
-// The passes that draw something. The callers also pass 0 and 5; what those drew once is gone.
+// The passes that draw something. The callers also pass 0 and 5, which draw nothing.
 enum ESkyPass
 {
-    SKYPASS_VIEW = 1,                   // in a player's view
-    SKYPASS_CUBE = 4,                   // in the picture of the surroundings that the cars reflect
-    SKYPASS_6    = 6                    // the same shaders as in a view (DrawEffectsAndFlare)
+    SKYPASS_VIEW     = 1,               // in a player's view
+    SKYPASS_CUBE     = 4,               // in the picture of the surroundings that the cars reflect
+    SKYPASS_MIRRORED = 6                // the mirrored sky for the water (CEnvironment::DrawEffectsAndFlare), shaders as in a view
 };
 
 // FUNCTION: 0x00032580
@@ -232,12 +232,12 @@ void DrawSkyDome(int mode)
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeVS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
         g_rwXbStageTexture[1] = (void *)g_sunTexB;
-        RwXbSetStageState(1, 1, 3);
+        RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
     } else if (mode == SKYPASS_CUBE) {
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeMode4VS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
         g_rwXbStageTexture[1] = (void *)g_sunTexC;
-    } else if (mode == SKYPASS_6) {
+    } else if (mode == SKYPASS_MIRRORED) {
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeVS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
         g_rwXbStageTexture[1] = (void *)g_sunTexB;
@@ -249,7 +249,7 @@ void DrawSkyDome(int mode)
     D3DDevice_SetVertexShaderConstant4(0x70, m);
     float half[4] = { krHalfFrame, 0.5f, 0.5f, 1.0f };
     D3DDevice_SetPixelShaderConstant(0, half, 1);
-    LightDraw(5, 0x540, g_skyDomeUpperIndexData);
+    LightDraw(D3DPT_TRIANGLELIST, 0x540, g_skyDomeUpperIndexData);
     D3DDevice_SetStreamSource(0, NULL, 0);
 }
 

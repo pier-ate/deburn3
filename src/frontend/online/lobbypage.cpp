@@ -1271,7 +1271,7 @@ bool OnlineConfirmPressed();
 // STATE_ADDING_FRIEND: accept on the message that tells how it went (box kind 2, OK) goes back to the rows.
 void CB3OnlineLobbyPage::ConfirmPrompt()
 {
-    if (FePromptState() == 2 && OnlineConfirmPressed()) {
+    if (FePromptState() == MSGBOX_OK && OnlineConfirmPressed()) {
         g_widgetMgr.m_messageBox.DoRelease();
         ShowRows();
         g_sfx.PlaySelect();

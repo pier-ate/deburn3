@@ -242,11 +242,11 @@ void CB3MyBurnoutDevelopmentPage::BuildItems()
 {
     char text[0x40];
     SProfileRecord *profile = g_profile;
-    unsigned bonusPoints = profile->burnoutPoints;
-    unsigned cash = profile->crashDamage;
-    _snprintf(text, 0x40, "BPs : %u", bonusPoints);
+    unsigned burnoutPoints = profile->burnoutPoints;
+    unsigned crashDamage = profile->crashDamage;
+    _snprintf(text, 0x40, "BPs : %u", burnoutPoints);
     Utf8ToUnicode(text, m_texts[ROW_BURNOUT_POINTS], 0x40);
-    _snprintf(text, 0x40, "C$s: %u", cash);
+    _snprintf(text, 0x40, "C$s: %u", crashDamage);
     Utf8ToUnicode(text, m_texts[ROW_CRASH_DAMAGE], 0x40);
     _snprintf(text, 0x36, "[%s] ", g_calculatedData.m_targetMet[m_target] ? "UL" : "L");
     Utf8ToUnicode(text, m_texts[ROW_TAKEDOWN_TARGET], 0xA);

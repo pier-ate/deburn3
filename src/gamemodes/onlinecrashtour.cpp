@@ -46,8 +46,8 @@ extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170
 #define g_frontEndFlow IN_OBJECT(g_menuFlow, 0, CStateMachine *)  // 0x00567170 (menu-flow owner)
 static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 
-// The accept button of the active online player counts as released: on entry to the "front end ready" state of the online state
-// machines.
+// The accept button of the active online player counts as released: in every frame of STATE_SEND_RESULT, so that a press during the
+// crash does not count as Continue.
 static __forceinline void ClearOnlinePadShort()
 {
     g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
@@ -82,7 +82,7 @@ bool CB3OnlineCompCrashLogic::Prepare()
     m_restartOrdered = false;
     m_messageDelivered = false;
     m_state = MODE_STATE_LAUNCH;
-    RwXbSetRenderState(0x7F, 0x80000001);
+    RwXbSetRenderState(0x7F, 0x80000001);       // D3DRS_PRESENTATIONINTERVAL: a picture every refresh
     g_frameTimerMode = 2;
     g_crashSceneActive = true;
     m_resultsSent = false;
@@ -108,9 +108,11 @@ void CB3OnlineCompCrashLogic::Update()
     g_netSession.UpdateHostKeepAlive(0);
     if (m_state == STATE_OVER)
         return;
+    // The owner's order goes before everything else.
     if (m_restartOrdered)
         m_state = STATE_START_ROUND;
     switch (m_state) {
+    // Load the track, greet the others, agree on the start time, count down. OnIntroFinished sets MODE_STATE_RACING.
     case MODE_STATE_START:
         m_state = MODE_STATE_LAUNCH;
         break;
@@ -136,6 +138,8 @@ void CB3OnlineCompCrashLogic::Update()
     case MODE_STATE_WAIT_COUNTDOWN:
         UpdateWaitCountdown();
         break;
+    // The run. It is over for the player when his crash has ended (m_hudWasHidden: the crash has begun); then his score is added
+    // to his total.
     case MODE_STATE_RACING:
         g_musicPlayer.SetModeOol(MUSICMODE_RACE);
         if (m_hudWasHidden) {
@@ -146,9 +150,9 @@ void CB3OnlineCompCrashLogic::Update()
         }
         if (UpdateRacing()) {
             if (!g_replayPlaying) {
-                int out;
-                GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &out);
-                IncrementTotalScore(out);
+                int score;
+                GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &score);
+                IncrementTotalScore(score);
             }
             if (g_localFinishState == FINISH_FINISHED) {
                 CStateMachine &flow = g_playerFlows[0];
@@ -161,6 +165,8 @@ void CB3OnlineCompCrashLogic::Update()
             QuitIfRequested();
         }
         break;
+    // Send the own result and wait for the other player's. Then each tells the other that he has them all (status 8) and waits for
+    // the same message. In the waits `all` is true when nobody else is there any more.
     case STATE_SEND_RESULT:
         ClearOnlinePadShort();
         if (UpdateSendResults()) {
@@ -194,11 +200,13 @@ void CB3OnlineCompCrashLogic::Update()
             m_state = g_netSession.IsGameOwner() ? STATE_RESULTS_OWNER : STATE_RESULTS_GUEST;
         break;
     }
+    // The results are up. The owner's second Continue sends the order for the next round (status 0x10) if one is left; his own
+    // start waits until a message was delivered. STATE_RESULTS_GUEST has no case: m_restartOrdered above ends it.
     case STATE_RESULTS_OWNER:
         if (m_secondContinuePressed) {
             CStageBase *cur = g_game.current;   // must stay read before the GetNumRoundsPlayed call
-            int lap = GetNumRoundsPlayed();
-            if (lap < cur->GetNumLaps()) {
+            int roundsPlayed = GetNumRoundsPlayed();
+            if (roundsPlayed < cur->GetNumLaps()) {
                 int n = g_netSession.m_numPlayers;
                 for (int i = 0; i < n; i++) {
                     CNetPlayer *p = g_netSession.m_players[i];
@@ -221,10 +229,12 @@ void CB3OnlineCompCrashLogic::Update()
             m_state = STATE_START_ROUND;
         break;
     }
+    // Back to the menus. Nothing here sets this state.
     case STATE_LEAVE:
         g_game.LeaveFor(&g_frontEnd);
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
         break;
+    // Start the event again; this mode has nothing more to do until then.
     case STATE_START_ROUND:
         g_netSession.PrepareSyncTime();
         g_feFade.CloseScreen();

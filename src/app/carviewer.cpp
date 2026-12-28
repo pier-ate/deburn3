@@ -594,7 +594,7 @@ static __forceinline void BtBeginFrame()
 
 // FUNCTION: 0x000134d0 ?Render@CCarViewer@@UAEXXZ
 // Draws the car and, when m_showOverlay is set, the debug drawing of its body: CPhysicsBody::DrawOverlay in VIEWERMODE_BODY, the
-// only mode Start sets. The other modes would draw 20 arrows as one list of lines: a red one for each of the body's eight
+// only mode Prepare sets. The other modes would draw 20 arrows as one list of lines: a red one for each of the body's eight
 // bones, two yellow ones for each of six moving parts. Both loops must count the arrows with the one `n`.
 void CCarViewer::Render()
 {

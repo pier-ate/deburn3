@@ -60,11 +60,11 @@ const float krPursuerStartDelay = 7.0f;
 
 // The file's own constants, in the game's order.
 const float krEventStartDelay  = 5.0f;
-const float krVoteTimeout    = 10.0f;
+const float krVoteTimeout    = 10.0f;   // how long the start waits for a hello from every player
 const float krRoadRageStartDelay       = 10.0f;
-const float krLoadTimeout    = 60.0f;
+const float krLoadTimeout    = 60.0f;   // the same in the turn-based crash mode
 const float krSyncTimeout    = 35.0f;
-const float krResendTime     = 1.0f;
+const float krResendTime     = 1.0f;    // the hello is sent at the earliest this long after the wait began
 const float krPlayerLostTime = 60.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -294,7 +294,7 @@ void CModeCStated::LeaveLobby()
 
 // FUNCTION: 0x0002a060
 // Loads the track, per frame until it returns true. Loading starts at once, or with `request` only when the player accepts or
-// the films before the event are over. When the world is there (g_game.loading, which means "loaded"), with `finish` the race
+// the films before the event are over. When the world is there, with `finish` the race
 // clock stops and the menus show the event's info screen (0x94413E497BA7576B), which waits for the common start.
 bool CModeCOnline::UpdateLaunch(bool request, bool finish)
 {
@@ -315,7 +315,7 @@ bool CModeCOnline::UpdateLaunch(bool request, bool finish)
             m_loadingTrack = false;
             return true;
         }
-    } else if (!request || g_game.input.pads[g_game.input.padOfPlayer[0]].menu.rep[4].pressed != 0
+    } else if (!request || g_game.input.pads[g_game.input.padOfPlayer[0]].menu.rep[kMenuAccept].pressed != 0
                || (!g_introRunning1 && !g_introRunning2)) {
         g_game.state = GAMESTATE_LOAD_WORLD;
         g_crashSceneActive = g_game.worldLoaded = false;
@@ -430,7 +430,7 @@ waiting :
             msg->flags &= ~NETMSG_STALE;
         }
         msg->stamp = clock;
-        msg->type = 0x0B;
+        msg->type = NETMSGTYPE_START;
         msg->flags |= NETMSG_PENDING;
         msg->reliable = 1;
     }
@@ -621,10 +621,10 @@ bool UpdateSendResults()
     int n = g_netSession.m_numPlayers;
     SPeerBuf msg;
     PackResult((SResultMsg *)&msg, (const SResultRec *)&g_localFinishedScore);
-    int out;
-    mode->GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &out);
-    msg.d[11] = out;                    // +0x2C: the number the mode ranks by
-    msg.d[12] = mode->GetTotalScore();  // +0x30
+    int score;
+    mode->GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &score);
+    msg.d[11] = score;                  // +0x2C: of this event (SNetSlot::crashTotal at the receiver)
+    msg.d[12] = mode->GetTotalScore();  // +0x30: over all rounds (SNetSlot::scoreChange, which is no change but this total)
     for (int i = 0; i < n; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
         if (p) {
@@ -639,7 +639,7 @@ bool UpdateSendResults()
             }
             f = p->m_resultMsg.flags;
             f |= NETMSG_PENDING;
-            p->m_resultMsg.type = 0xc;
+            p->m_resultMsg.type = NETMSGTYPE_RESULT;
             p->m_resultMsg.stamp = t;
             p->m_resultMsg.reliable = 1;
             p->m_resultMsg.flags = f;
@@ -866,8 +866,8 @@ void ReceiveSnapshot()
 // 64-bit integers, which must stay.
 #define SNAPID(p) (*(__int64 *)(p))
 // FUNCTION: 0x0002af10 SyncSnapshotToSession
-// Copies the buffered snapshot's header into the set-up of the stage: cars and their colours; whether anything changed decides the game's next
-// state (10 = changed, start the stage again first; 12 = unchanged; see CB3Game::state). The race clock is restarted on the way out.
+// Copies the buffered snapshot's header into the set-up of the stage: how many racers, the track, the cars and their colours. If
+// anything changed the stage has to start again before the replay (GAMESTATE_NEXT_REPLAY). The race clock runs again.
 void SyncSnapshotToSession()
 {
     g_netSession.UpdateHostKeepAlive(0);
@@ -916,7 +916,8 @@ void ReturnToFrontEndIfNeeded()
 }
 
 // FUNCTION: 0x0002b0c0
-// Default of slot 33 (shared by six modes): the crashed cars go back on the road.
+// Default of slot 33 (shared by six modes): yes, the bodies of a racer's crash may be cleared away (ClearCrashingBodies 0x114D10
+// in vehicle/entitytable.cpp).
 bool CB3StageLogic::ClearUpCrash(int)
 {
     return true;
@@ -944,17 +945,17 @@ static __forceinline void MarkPlayers(unsigned char state)
 {
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayerCtl *p = reinterpret_cast<CNetPlayerCtl *>(g_netSession.m_players[i]);
-        if (p && !(p->m_flags & 1)) {
+        if (p && !(p->m_flags & NETMSG_PENDING)) {
             unsigned short stamp = (unsigned short)g_netClock;
             p->m_event = state;
             if (stamp == 0xFFFF)
                 stamp = 0;
-            if (p->m_flags & 2)
-                p->m_flags &= ~2;
+            if (p->m_flags & NETMSG_STALE)
+                p->m_flags &= ~NETMSG_STALE;
             p->m_stamp = stamp;
-            p->m_type = 0x14;
+            p->m_type = NETMSGTYPE_MODE_STATUS;
             p->m_reliable = 1;
-            p->m_flags |= 1;
+            p->m_flags |= NETMSG_PENDING;
         }
     }
 }
@@ -1028,9 +1029,9 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b)
 }
 
 // FUNCTION: 0x0002b3b0
-// Returns the 0-based place of (score, playerId) among the lobby sorted by descending score:
-// each lobby player's score (the slot's value, or the local score table's when it has none)
-// plus the local game mode's own. Returns 7 if the pair isn't found.
+// Returns the 0-based place of (score, playerId) among the lobby sorted by descending total score:
+// each lobby player's (the slot's value, or the local score table's when it has none)
+// and the local player's own. Returns 7 if the pair isn't found.
 int __stdcall PlaceByScore(int score, int playerId)
 {
     SRankEntry entries[8];

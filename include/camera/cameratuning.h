@@ -30,7 +30,7 @@ enum ECarView                           // CB3BehaviourOffset::m_slot
 };
 
 // The camera with a fixed place on a car (vtable 0x3A975C, slot 2 = 0x15DC60): the views from the bumper and to the rear, and
-// eight kinds of shots at the car from outside.
+// five kinds of shots at the car from outside (ECarView).
 class CB3BehaviourOffset : public CCameraBase
 {
 public:
@@ -42,7 +42,7 @@ public:
     char m_pad04[4];
     unsigned char m_point;                         // +0x08 index into the two per-mode point tables
     char m_pad09[3];
-    const CVec4 *m_shotPoints;                          // +0x0C the shot's target points (pos, pos + 0x10)
+    const CVec4 *m_shotPoints;                          // +0x0C [0] where the camera stands, [1] what it looks at (not for CARVIEW_BUMPER, _REAR)
     char m_pad10[0x20 - 0x10];
     unsigned __int64 m_replaySlot;              // +0x20 id of the replay camera slot it holds
     int  m_racer;                              // +0x28

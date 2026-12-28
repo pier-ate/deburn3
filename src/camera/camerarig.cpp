@@ -54,20 +54,20 @@ static __forceinline void TransformPointOutOfLine(CVec4 *out, const CMatrix &m, 
 }
 #pragma inline_depth()
 // FUNCTION: 0x00159c90 Solve
-// The point (sin f, g, cos f) * dir->w placed in the frame of the basis rows 0-2 with dir as the
-// origin row. f: angle in degrees, dir->w: distance, g: height. The order of the parameters must stay.
-void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float f, float g)
+// The point (distance * sin angle, height, distance * cos angle) placed in the frame of the basis rows 0-2 with `dir` as the
+// origin row. The angle is in degrees, the distance is dir->w. The order of the parameters must stay.
+void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float angle, float height)
 {
     CVec4 p;
     float w = dir->w;
-    float rad = f * DEG_TO_RAD;
+    float rad = angle * DEG_TO_RAD;
     CVec4 sc;
     sc.x = Sin(rad);
     sc.y = Cos(rad);
     float scale = w;
     sc.v = _mm_mul_ps(sc.v, _mm_load1_ps(&scale));
     p.x = sc.x;
-    p.y = g;
+    p.y = height;
     p.z = sc.y;
     CMatrix m;
     m.row[0].v = basis->row[0].v;
@@ -180,23 +180,23 @@ void CCamRig::Resume(float aspect)
         Vec4Sub(m_owner->m_car->m_matrix->row[3], m_mat.row[3]).Length();     // the game computes this distance too, and does not use it
         m_fov = (ClampF(AtanDeg(shown / Vec4Sub(m_owner->m_car->m_matrix->row[3], m_mat.row[3]).Length()), g_camFovMin, g_camFovMax) - m_fov) * g_camFovBlend + m_fov;
     }
-    float lim, step;
+    float limSide, limUp;
     if (m_aim == RIGAIM_CHASE_FAST) {
-        lim = m_fov * g_camDeadZoneSideB;
-        step = m_fov / aspect * g_camDeadZoneUpB;
+        limSide = m_fov * g_camDeadZoneSideB;
+        limUp = m_fov / aspect * g_camDeadZoneUpB;
     } else {
-        lim = m_fov * g_camDeadZoneSideA;
-        step = m_fov / aspect * g_camDeadZoneUpA;
+        limSide = m_fov * g_camDeadZoneSideA;
+        limUp = m_fov / aspect * g_camDeadZoneUpA;
     }
-    if (Abs(pitch) > step)
-        pitch = pitch - UnitSign(pitch) * step;
+    if (Abs(pitch) > limUp)
+        pitch = pitch - UnitSign(pitch) * limUp;
     else
         pitch = 0.0f;
     if (m_aim == RIGAIM_CHASE || m_aim == RIGAIM_CHASE_FAST) {
         if (m_look.row[0].Dot(d) > 0.0f)
-            yaw = yaw - lim;
+            yaw = yaw - limSide;
         else
-            yaw = lim + yaw;
+            yaw = limSide + yaw;
     }
     CVec4 saved;
     saved.v = m_mat.row[3].v;
@@ -288,7 +288,8 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float angle, CMatrix *
 
 // FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z
 // Points a rig that has just been placed at what m_aim says. The three chasing kinds turn until the car is a share of the field of
-// view (g_camLimitA/B, g_camStepA/B) from the middle of the picture, on the side it comes from, then level the roll. (The body stands behind Start above.)
+// view (g_camDeadZoneSideA/B, g_camDeadZoneUpA/B) from the middle of the picture, on the side it comes from (RIGAIM_CHASE_PITCH
+// only in height), then level the roll. (The body stands behind Start above.)
 #pragma inline_depth()
 #pragma inline_depth(0)
 
@@ -496,7 +497,7 @@ void CCamRig::Export(CCamOut *out)
 #pragma inline_depth(0)
 
 // FUNCTION: 0x0015b270
-// Fills the output record from the rig's pose. A rig that moves with the car (mode 0) is also moved forward if scenery hides
+// Fills the output record from the rig's pose. With RIGMOVE_ROAD the camera is also moved forward if scenery hides
 // the car from it (Place).
 bool CB3BehaviourCluster::Prepare(CCamOut *out)
 {

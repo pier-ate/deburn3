@@ -1,6 +1,7 @@
 // The player's progress: which races, crash events, cars and tracks a profile has unlocked, its medals and its goals. All of it
-// is worked out anew from the saved record (ApplyProfile) into g_calculatedData. What this file calls a "vehicle" with an
-// index of 0 to 99 is a crash event, an "event" (0 to 72) a race; a level is the best medal (PROFILEMEDAL_).
+// is worked out anew from the saved record (ApplyProfile) into g_calculatedData. An "event" with an index of 0 to 72 is a race, a
+// crash event has 0 to 99; a level is the best medal (PROFILEMEDAL_). A "goal" is one of the 20 takedown targets, except in
+// SProfileRecord::goalDone and MarkGoals, which are about the 20 signature takedowns.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -112,7 +113,7 @@ static __forceinline void ProfileCopyName(unsigned short *dst, const unsigned sh
 
 // FUNCTION: 0x0001af70
 // Resets a profile record to a fresh profile: default name ("BURNOUT"), the names "P1" and "P2" of the two players, all
-// counters and best times cleared, id tables set to -1, record marked empty.
+// counters and best distances cleared, every medal -1, record marked empty.
 void ResetProfileRecord(SProfileRecord *record)
 {
     record->playTime = 0.0f;
@@ -367,8 +368,8 @@ extern const signed char g_headlineTracks[10];  // 0x0039DE40 track index of eac
 extern const unsigned g_headlineCrashDamage[10];      // 0x0039DE4C total needed
 
 // FUNCTION: 0x0001b760
-// Adds the damage of a crash (probably in dollars) to the profile's total and marks the headline that this much damage earns on
-// this track, in either of its two variants. The track's id comes in two halves.
+// Adds the result of a crash event (CB3FinishedScore::crashTotal, dollars) to the profile's total and marks the headline that this
+// one result earns on this track, in either of its two variants. The track's id comes in two halves.
 void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int trackIdLo, int trackIdHi)
 {
     CONV_STACK(trackIdLo);
@@ -570,7 +571,7 @@ void CommitPendingMedal(SProfileRecord *record)
 }
 
 // FUNCTION: 0x0001bc90
-// Mark the goals set in a 20-bit mask as done.
+// Marks the signature takedowns of a race as done. `mask` is the race's CB3FinishedScore; its word 0x2A (+0xA8) has one bit for each.
 void MarkGoals(SProfileRecord *record, const unsigned *mask)
 {
     for (int i = 0; i < 20; i++) {
@@ -611,21 +612,21 @@ void SProfileRecord::Stamp()
 bool AllGoalsDoneFor(int key);                          // 0x1D010 (key=ECX)
 
 // FUNCTION: 0x0001bdb0
-// The next group of takedown targets (0 to 3, five targets each) after `cup` that has been completed since g_profileCopyB was
+// The next group of takedown targets (0 to 3, five targets each) after `group` that has been completed since g_profileCopyB was
 // taken, or -1: the awards to show after a race. The second argument is unused.
-int __fastcall FindNewTargetGroup(int cup, int unusedEdx, int unusedStack)
+int __fastcall FindNewTargetGroup(int group, int unusedEdx, int unusedStack)
 {
     CONV_STACK(unusedStack);
-    for (cup++; cup < 4; cup++) {
-        if (!AllGoalsDoneFor(cup))
+    for (group++; group < 4; group++) {
+        if (!AllGoalsDoneFor(group))
             continue;
         int count = 0;
         for (int i = 0; i < 20; i++) {
-            if (g_goalCarTable[i] == cup && g_profileCopyB.m_targetMet[i])
+            if (g_goalCarTable[i] == group && g_profileCopyB.m_targetMet[i])
                 count++;
         }
         if (count < 5)
-            return cup;
+            return group;
     }
     return -1;
 }
@@ -826,7 +827,8 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *record)
                 }
                 if ((challenge->flags & kChallengeNeedsPoints) && (unsigned)record->burnoutPoints >= challenge->need)
                     g_calculatedData.m_eventUnlocked[race] = 1;
-                // the events its keys name have a medal: all of them, or any one with kChallengeAnyKey
+                // the events its keys name have a medal: all of them, or any one with kChallengeAnyKey; a key that names no event
+                // counts as done
                 if (challenge->flags & kChallengeByKeys) {
                     flags = challenge->flags;
                     result = true;
@@ -1647,28 +1649,28 @@ void EvaluateGameCounts(SProfileRecord *record)
 
 // FUNCTION: 0x0001dfc0 ?SetChallengeMedalPending@@YAXHPAUSProfileRecord@@@Z
 // Notes the medal `level` of the race or crash event chosen in the front end, and that it is a new best if so. `event`,
-// `vehicle` and `index` must stay three variables.
+// `crashEvent` and `index` must stay three variables.
 void SetChallengeMedalPending(int level, SProfileRecord *record)
 {
     CgsID id = ((CChallengeInfo *)g_eventRequest.m_series)->stages->id;
     int index;
     int event = FindEvent(id);
-    char isEvent;
+    char isRace;
     int current;
     if (event == -1) {
-        int vehicle = FindCrashEventIndex(id);
-        if (vehicle == -1)
+        int crashEvent = FindCrashEventIndex(id);
+        if (crashEvent == -1)
             return;
-        isEvent = 0;
+        isRace = 0;
         record->lastWasRace = false;
         record->lastCrashMedal = (char)level;
-        record->lastCrashEvent = (char)vehicle;
+        record->lastCrashEvent = (char)crashEvent;
         if (level == 0)
             return;
-        current = record->crashMedal[vehicle];
-        index = vehicle;
+        current = record->crashMedal[crashEvent];
+        index = crashEvent;
     } else {
-        isEvent = 1;
+        isRace = 1;
         record->lastWasRace = true;
         record->lastRaceMedal = (char)level;
         record->lastRace = (char)event;
@@ -1680,7 +1682,7 @@ void SetChallengeMedalPending(int level, SProfileRecord *record)
     if (current < level) {
         record->pendingIndex = index;
         record->pendingMedal = (char)level;
-        record->pendingIsRace = isEvent;
+        record->pendingIsRace = isRace;
     }
 }
 
@@ -1691,14 +1693,14 @@ int HighestCrashEventRank()
 {
     int bestRank = -1;
     {
-        int vehicle = 0;
-        while (vehicle < kNumCrashEventIds) {
-            if (g_calculatedData.m_crashUnlocked[vehicle]) {
-                if ((g_rankTable[vehicle % 20] + vehicle / 20 * 13) > bestRank) {
-                    bestRank = g_rankTable[vehicle % 20] + vehicle / 20 * 13;
+        int crashEvent = 0;
+        while (crashEvent < kNumCrashEventIds) {
+            if (g_calculatedData.m_crashUnlocked[crashEvent]) {
+                if ((g_rankTable[crashEvent % 20] + crashEvent / 20 * 13) > bestRank) {
+                    bestRank = g_rankTable[crashEvent % 20] + crashEvent / 20 * 13;
                 }
             }
-            vehicle++;
+            crashEvent++;
         }
     }
     {
@@ -1716,7 +1718,8 @@ int __stdcall HighestCrashEventGroup(SProfileArg unused)
 
 // FUNCTION: 0x0001e1a0 IsNewRace
 // Whether race `event` is new for the player: unlocked, not yet done, and either of the highest rank or opened by the race
-// just driven. The last statement must be `return true`, with every `return false` before it.
+// just driven (through a key or its group: kChallengeAfterPrevious can only rule it out). The last statement must be `return true`,
+// with every `return false` before it.
 bool __stdcall IsNewRace(int bestRank, SProfileRecord *profile, int event)
 {
     const SProfileRecord *p = profile;
@@ -1760,20 +1763,20 @@ linked:
 }
 
 // FUNCTION: 0x0001e2b0 IsNewCrashEvent
-// The same for the crash event `vehicle`.
-bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int vehicle, int bestRank)
+// The same for the crash event `crashEvent`.
+bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int crashEvent, int bestRank)
 {
     const SProfileRecord *view = profile;
-    if (!g_calculatedData.m_crashUnlocked[vehicle])
+    if (!g_calculatedData.m_crashUnlocked[crashEvent])
         return false;
-    if (view->crashMedal[vehicle] > 0)
+    if (view->crashMedal[crashEvent] > 0)
         return false;
-    if (vehicle / 20 * 13 + g_rankTable[vehicle % 20] == bestRank)
+    if (crashEvent / 20 * 13 + g_rankTable[crashEvent % 20] == bestRank)
         return true;
     signed char picked = view->lastCrashMedal;
     if (picked <= PROFILEMEDAL_NONE)
         return false;
-    const CChallengeInfo *challenge = FindCrashEventChallenge(vehicle);
+    const CChallengeInfo *challenge = FindCrashEventChallenge(crashEvent);
     unsigned flags = challenge->flags;
     if (flags & kChallengeNeedsGold) {
         if (picked != PROFILEMEDAL_GOLD)
@@ -1785,7 +1788,7 @@ bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int vehicle, int bestRan
             return false;
     }
     if (flags & kChallengeAfterPrevious) {
-        if (view->lastCrashEvent != vehicle - 1)
+        if (view->lastCrashEvent != crashEvent - 1)
             return false;
     }
     if (flags & kChallengeByKeys) {
@@ -1802,17 +1805,17 @@ bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int vehicle, int bestRan
     }
     if (!(flags & kChallengeSameGroup))
         return false;
-    if (FindCrashEventChallengeGroup(view->lastCrashEvent) != FindCrashEventChallengeGroup(vehicle))
+    if (FindCrashEventChallengeGroup(view->lastCrashEvent) != FindCrashEventChallengeGroup(crashEvent))
         return false;
 linked:
     return true;
 }
 
 // FUNCTION: 0x0001e3d0 ?RegionHasNewEvent@@
-// Whether `region` has a crash event (flag) or a race that is new for the player.
-bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region)
+// Whether `region` has a crash event (crashEvents) or a race that is new for the player.
+bool __stdcall RegionHasNewEvent(bool crashEvents, SProfileRecord *record, int region)
 {
-    if (flag) {
+    if (crashEvents) {
         int rank = HighestCrashEventRank();
         for (int i = 0; i < kNumCrashEventIds; i++) {
             if (IsNewCrashEvent(record, i, rank) && IsInRegion(i, region))
@@ -1838,13 +1841,13 @@ bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region)
 }
 
 // FUNCTION: 0x0001e4c0 RegionHasJustUnlockedEvent
-// As RegionHasNewEvent, but only for what was still locked when g_profileCopyB was taken. `carMode` means crash events.
-bool __stdcall RegionHasJustUnlockedEvent(bool carMode, SProfileRecord *record, int region)
+// As RegionHasNewEvent, but only for what was still locked when g_profileCopyB was taken.
+bool __stdcall RegionHasJustUnlockedEvent(bool crashEvents, SProfileRecord *record, int region)
 {
-    if (carMode) {
+    if (crashEvents) {
         int rank = HighestCrashEventRank();
-        for (int vehicle = 0; vehicle < kNumCrashEventIds; vehicle++) {
-            if (IsNewCrashEvent(record, vehicle, rank) && IsInRegion(vehicle, region) && !g_profileCopyB.m_crashUnlocked[vehicle])
+        for (int i = 0; i < kNumCrashEventIds; i++) {
+            if (IsNewCrashEvent(record, i, rank) && IsInRegion(i, region) && !g_profileCopyB.m_crashUnlocked[i])
                 return true;
         }
         return false;
@@ -1872,8 +1875,8 @@ bool OtherRegionHasNewEvent(SProfileRecord *record, int skip)
 {
     for (int i = 0; i < 3; i++) {
         if (i != skip) {
-            bool flag = !record->lastWasRace;
-            if (RegionHasNewEvent(flag, record, i))
+            bool crashEvents = !record->lastWasRace;
+            if (RegionHasNewEvent(crashEvents, record, i))
                 return true;
         }
     }

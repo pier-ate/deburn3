@@ -69,7 +69,7 @@ bool CB3PlayerCameraManager::IsPlayerVisible()
     bool ok;
     if (!(flags & 0x10) && !(flags & 0x20)) {
         ok = true;
-        if (flags & PLAYERFLOW_FLAG_400) {
+        if (flags & PLAYERFLOW_BLENDING) {
             float margin = 0.2f;
             if (m_timer.fromState == 5 || m_timer.fromState == 4) {
                 if (m_timer.Elapsed() < margin)

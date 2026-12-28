@@ -100,9 +100,9 @@ void CB3HUDLap::Update(float dt)
         m_sprites[LABEL]->SetText(TempVec2(CVec2(0.0f, krLapLabelRowY)), TempVec2(CVec2(1.0f, 0.5f)), &g_hudManager.lightBlue, &g_hudManager.lightBlue, krLapTextLineHeight, 1.0f, text, 0xB, 124.0f);
     }
 
-    float stick = pad->ButtonA();
+    float buttonA = pad->ButtonA();
 
-    if (stick == 0.0f && !recent && !(g_autoImpactTime && g_game.IsCrashMode())) {
+    if (buttonA == 0.0f && !recent && !(g_autoImpactTime && g_game.IsCrashMode())) {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos;
         pos.x = m_sprites[LABEL]->pos.x - krLapIconGap - 15.0f;

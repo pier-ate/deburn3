@@ -54,8 +54,8 @@ bool StreamDebugCallbackTris(SDebugTri *tri);   // 0x00116A10 (WalkMesh callback
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode);    // 0x00116520 (WalkMesh callback)
 
 // FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@
-// Resets the loose parts (entities of type 7) that belong to the car in slot `index`, and marks its parts of state 3 as
-// state 4.
+// Resets the loose parts that have come off the car in slot `index`, and marks its parts in the state PART_GONE3 as
+// PART_GONE4.
 void CEntityTable::ResetRacerSlot(int index)
 {
     CONV_STACK_THIS();
@@ -64,8 +64,8 @@ void CEntityTable::ResetRacerSlot(int index)
     for (i = 0; i < Count(); i++) {
         CEntitySlot *s = &slots[i];
         // must be a bool local
-        bool hit = slots[i].IsCar() && s->type == 7 && s->obj->target == racer;
-        if (hit) {
+        bool ownPart = slots[i].IsCar() && s->type == SLOTTYPE_PART && s->obj->target == racer;
+        if (ownPart) {
             s->obj->Reset();
             s->dirty = 1;
         }
@@ -118,7 +118,8 @@ void ResetDebugDisplay(CDebugDisplay *d)
 #define COUNT_BIT(mask) { if ((mask) & bit) count++; bit <<= 1; }
 
 // FUNCTION: 0x00116110
-// Debug statistics: remembers the highest entity/slot counts and populated mask bits seen so far.
+// Debug statistics: remembers the most entities, contacts, crashed traffic cars, loose props (g_maskA) and loose car parts
+// (g_maskB) there have been at one time.
 void UpdateDebugMaxima()
 {
     if (g_numEntities > g_maxEntities)
@@ -152,13 +153,13 @@ void UpdateDebugMaxima()
 }
 
 // FUNCTION: 0x00116270
-// Debug pass: draws every car's collision skeleton and mesh normals.
+// Debug pass: draws the collision hull of every body, driving traffic included, and the hull's normals.
 void CDebugDisplay::DrawSkeletons()
 {
     for (int i = 0; i < g_numEntities; i++) {
         CEntitySlot *s = &g_entitySlots[i];
         CDebugShape *shape;
-        if (s->type == 3) {
+        if (s->type == SLOTTYPE_TRAFFIC) {
             if (!s->obj->body)
                 continue;
             shape = &s->obj->body->shape;
@@ -295,7 +296,7 @@ bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
                 colour.b = 0.25f;
                 colour.a = 5.0f / 6.0f;
             }
-            goto queue;
+            goto queue;                 // must stay a jump: mode 3 has its colour, the switch must not touch it
         }
     }
     switch (type) {

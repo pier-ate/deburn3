@@ -110,16 +110,39 @@ struct SCarPayload
     SCarPayloadPart *parts;             // +0x08
 };
 
+// SCarDamage::pending: the effects that FxUpdatePoints (0x181900) still has to show.
+enum EDamageEffect
+{
+    DAMAGEFX_GLASS     = 0x01,          // the glass breaks
+    DAMAGEFX_RAM_SMOKE = 0x02,          // smoke for a while after a ram or kick
+    DAMAGEFX_RAM_FIRE  = 0x04,          // ... and one burst of fire
+    DAMAGEFX_EXPLOSION = 0x08,          // the fire of an explosion
+    DAMAGEFX_BURNT     = 0x10           // it has exploded: trails of fire and smoke, the paint is black; stays set
+};
+
+// SCarDefinition::lights and CB3TrafficVehicle::m_lights: which lamps burn.
+enum ECarLight
+{
+    CARLIGHT_ON      = 0x01,            // set by a driving traffic car; it has no lamps of its own
+    CARLIGHT_FLASH   = 0x02,            // the front lamps, brighter: a traffic car that honks flashes them
+    CARLIGHT_FRONT   = 0x04,
+    CARLIGHT_REAR    = 0x08,
+    CARLIGHT_BRAKE   = 0x10,
+    CARLIGHT_LEFT    = 0x20,            // the indicators
+    CARLIGHT_RIGHT   = 0x40,
+    CARLIGHT_REVERSE = 0x80
+};
+
 // SCarPartModel::pointLists / pointCounts. The lamps: which light bit of SCarDefinition::lights shows which list is in
 // DrawCarLightGlow (0x187C70); the glass of 5 and 6 breaks with the glass (0x181130).
 enum ECarPoints
 {
-    CAR_POINTS_LAMPS_FRONT = 0,         // light bits 2 and 4 (two strengths)
-    CAR_POINTS_LAMPS_REAR = 1,          // light bit 8
-    CAR_POINTS_LAMPS_BRAKE = 2,         // light bit 0x10
-    CAR_POINTS_LAMPS_REVERSE = 4,       // light bit 0x80
-    CAR_POINTS_LAMPS_SIDE_A = 5,        // light bits 0x20 and 0x40: the indicators, probably left and right
-    CAR_POINTS_LAMPS_SIDE_B = 6,
+    CAR_POINTS_LAMPS_FRONT = 0,         // CARLIGHT_FLASH and CARLIGHT_FRONT
+    CAR_POINTS_LAMPS_REAR = 1,          // CARLIGHT_REAR
+    CAR_POINTS_LAMPS_BRAKE = 2,         // CARLIGHT_BRAKE
+    CAR_POINTS_LAMPS_REVERSE = 4,       // CARLIGHT_REVERSE
+    CAR_POINTS_LAMPS_SIDE_A = 5,        // CARLIGHT_LEFT, the indicators
+    CAR_POINTS_LAMPS_SIDE_B = 6,        // CARLIGHT_RIGHT
     CAR_POINTS_EXHAUST = 8,             // 0x180EE0, 0x1871E0
     CAR_POINTS_GLASS = 9,               // 0x181130
     CAR_POINTS_STEAM = 10,              // 0x181610, 0x12C5F0
@@ -196,7 +219,7 @@ struct SCarDefinition
     float          rollSin, rollCos;    // +0x44 tilt of the body about its z axis; 0, 1 in a crashed traffic car (0x120BA0)
     float          pitchSin, pitchCos;  // +0x4C ... and about its x axis
     float          speed;               // +0x54 m/s, copied from the car (0x11C720)
-    unsigned char  lights;              // +0x58 0x10 brakes, 0x80 reverse, the rest CRaceProgress::lightFlags (0x11BE50); bits 0xFC
+    unsigned char  lights;              // +0x58 CARLIGHT_*; a racer's car adds CRaceProgress::lightFlags (0x11BE50). The bits 0xFC
                                         //       choose the passes that change parts' pixel shader (DrawPart)
     signed char    colour;              // +0x59 index of the car's colour: which palette of its texture
     signed char    streamSection;       // +0x5A the track section under the car, -1 = none is loaded there (0x1A4710)
@@ -237,8 +260,9 @@ struct SCarPartFx
     float           damageScale;              // +0x024 factor on the strength of a hit, = 1.0 on reset, 3 after the first hit (0x12FA40)
     float           meshExtents[4];           // +0x028 the height of the body at its four corners (CPartBoxProbe::m_s, 0x130C80)
     int             weightClass;              // +0x038 EHitWeight (physics/partfx.h)
-    int             hitterType;              // +0x03C = 8 on reset
-    int             hitKind;              // +0x040 = 4 on reset
+    int             hitterType;              // +0x03C ESlotType of this car, the one that is hit, in spite of the name; 8 on reset;
+                                             //        no reader found
+    int             hitKind;              // +0x040 0 another car, 1 the track or a blast, 3 the car viewer; 4 on reset
     unsigned char   wreckOnWall, hullRefitted, fragile, roofCrushed; // +0x044 flags (0x12AD60 writes +0x47)
     char            pad048[0x50 - 0x48];
     CVec4           part2Pos;              // +0x050 the two sides of the undamaged car, points 2 and 3 (CPartFx::m_part2Pos)
@@ -299,11 +323,11 @@ struct SCarDamage
     float          wearToHang[6];       // +0xFC0 above it state 2, the part hangs on its hinge (0x123000); random 0.085..0.17
     float          wearToTear[6];       // +0xFD8 this much from one hit tears the part off (0x12C860); random 0.14..0.2
     float          ramKick[4];            // +0xFF0 (0x122830, 0x125100)
-    float          partTarget[3];           // +0x1000 (0x10E610, 0x122830)
-    float          partTargetTime;              // +0x100C (0x10E610, 0x122830, 0x186D50 SFxFlashDmg)
+    float          partTarget[3];           // +0x1000 no part's target: where the car was when it exploded (0x10E610)
+    float          partTargetTime;              // +0x100C and when, g_worldTime (0x10E610, 0x122830, 0x186D50 SFxFlashDmg)
     float          wear;                // +0x1010 of the whole car (0x12C530); sets `level`
     unsigned char  level;               // +0x1014 0 healthy, 1 worn, 2 worst (gamemodes CCarDamage::m_level)
-    unsigned char  pending;             // +0x1015 pending effect flags (0x10E610, 0x10ED30, 0x125100, 0x12C530)
+    unsigned char  pending;             // +0x1015 DAMAGEFX_* (0x10E610, 0x10ED30, 0x125100, 0x12C530)
     unsigned char  pointMask;           // +0x1016 one bit per steam/fire point (0x181610, 0x181780, 0x12C5F0)
     char           sparkCarry[4];       // +0x1017 per spark kind: the fraction of a spark carried to the next frame (0x185360, 0x186030)
     unsigned char  deformed;              // +0x101B the body has been dented (0x12AD60)

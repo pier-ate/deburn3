@@ -304,13 +304,13 @@ void CB3OnePlayerStage::Render()
     UpdateBoostEffects(g_raceState.racerPool, camera, &g_boostEffectView);
     g_world.BeginFrame();
     CB3StageLogic *currentMode = mode;
-    bool paused;
+    bool takedownShown;
     if (currentMode && currentMode->IsUsingTakedownCamera(0))
-        paused = true;
+        takedownShown = true;
     else
-        paused = false;
+        takedownShown = false;
     g_graphicsManager.StartView(0);
-    if (g_player1Crashing || paused) {
+    if (g_player1Crashing || takedownShown) {
         if (!g_feFade.m_screen && !g_replayPlaying) {
             HudBeginBatch();
             HudFlush(0);

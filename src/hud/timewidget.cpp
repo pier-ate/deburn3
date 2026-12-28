@@ -65,8 +65,8 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time);
 // FUNCTION: 0x00051c70 ?Init@CTimeWidget@@QAE_NHHH_N0@Z
 // Must stay: k19 as a local (as a number it is folded away), the icon loop as do / while (a for loop is unrolled), and tmp2,
 // a copy that makes the compiler work out raw / 60 twice, as in the game.
-// Creates the race-time widget: the time text, and with hasBar a label, an icon and the bar behind them.
-bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
+// Creates the race-time widget: the time text and its bar, and with hasTarget a second bar above, for the medal's time or the best.
+bool CTimeWidget::Init(int player, int anchor, int flags, bool hasTarget, bool inSeries)
 {
     CB3HUDComponent::Init(2, player, 5, 0, anchor, flags);
     CHudView *view = &m_owner->players[m_player].view;
@@ -74,8 +74,8 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     int pool2 = pool + 1;
     float k19 = 19.0f;
     m_racer = &g_raceState.racerPool[player].progress;
-    m_hasTarget = hasBar;
-    m_inSeries = b;
+    m_hasTarget = hasTarget;
+    m_inSeries = inSeries;
     m_barY = 14.0f;
     m_timeText = view->AllocSprite(pool, m_root);
     m_timeBar = view->AllocSprite(pool, m_root);

@@ -265,8 +265,8 @@ static __forceinline void RegisterEaAccount(CB3CreateAccount2MenuPage *s, SLobby
 // Per-frame update while the screen is fully open. First the terms download is polled; then by
 // state: the form (up/down move, left/right change the row, accept opens the agreement or sends
 // the account), the keyboard, the wait for the lobby's answer, the error message, the wait for the
-// terms, the terms, the form for the parent's e-mail address. The keyboard and the parent's form lead only to each
-// other: the question for a parent's address is never asked.
+// terms, the terms, the form for the parent's e-mail address. The keyboard and the parent's form are entered only
+// from each other: the question for a parent's address is never asked.
 void CB3CreateAccount2MenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING

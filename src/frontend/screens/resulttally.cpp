@@ -79,8 +79,8 @@ struct CRowQueue
     int  kind[29];                      // +0x004 TALLYSTEP_
     int  arg[29];                       // +0x078 TALLYAWARD_ of the first player
     int  value[29];                     // +0x0EC and of the second
-    int  pos[2];                        // +0x160
-    int  limit[2];                      // +0x168 (the pair is indexed 0/1 with pos)
+    int  pos[2];                        // +0x160 PHASE_SCORE: the amount each player's bar shows
+    int  limit[2];                      // +0x168 and the amount it counts up to
     float m_170;                        // +0x170 -1 at the start, no reader found
     unsigned char count;                // +0x174 rows queued
     unsigned char next;                 // +0x175 next row to start
@@ -185,13 +185,13 @@ void CB3CrashAftermathPage::Update()
         rows->next = rows->count - 2;
         g_widgetMgr.m_aftermath.ResetTally();
         g_widgetMgr.m_aftermath.FreeRows();
-        int firstRow = g_localCrashScore;
+        int firstAmount = g_localCrashScore;
         rows->pos[0] = 0;
-        g_widgetMgr.m_helpBar.SetAmount(firstRow, false);
+        g_widgetMgr.m_helpBar.SetAmount(firstAmount, false);
         if (rows->splitScreen) {
-            int secondRow = g_raceState.racerPool[1].progress.finalScore.crashTotal;
+            int secondAmount = g_raceState.racerPool[1].progress.finalScore.crashTotal;
             rows->pos[1] = 0;
-            g_widgetMgr.m_helpBar.SetAmount(secondRow, true);
+            g_widgetMgr.m_helpBar.SetAmount(secondAmount, true);
         }
     }
     switch (rows->phase) {
@@ -227,13 +227,13 @@ void CB3CrashAftermathPage::Update()
             firstRacer = 0;
             secondRacer = 1;
         }
-        int firstRow = g_raceState.racerPool[firstRacer].progress.finalScore.crashDamage;
+        int firstAmount = g_raceState.racerPool[firstRacer].progress.finalScore.crashDamage;
         rows->pos[0] = 0;
-        g_widgetMgr.m_helpBar.SetAmount(firstRow, false);
+        g_widgetMgr.m_helpBar.SetAmount(firstAmount, false);
         if (rows->splitScreen) {
-            int secondRow = g_raceState.racerPool[secondRacer].progress.finalScore.crashDamage;
+            int secondAmount = g_raceState.racerPool[secondRacer].progress.finalScore.crashDamage;
             rows->pos[1] = 0;
-            g_widgetMgr.m_helpBar.SetAmount(secondRow, true);
+            g_widgetMgr.m_helpBar.SetAmount(secondAmount, true);
         }
         g_widgetMgr.m_aftermath.Open();
         QueueRows();
@@ -267,8 +267,8 @@ void CB3CrashAftermathPage::UpdateCrashScore()
 {
     CRowQueue *queue = Q(this);
     float rate = g_timeStep;
-    int rows = (queue->splitScreen != 0) + 1;
-    for (int i = 0; i < rows; i++) {
+    int numPlayers = (queue->splitScreen != 0) + 1;
+    for (int i = 0; i < numPlayers; i++) {
         int cur = queue->pos[i];
         int limit = queue->limit[i];
         int step = (int)((float)(limit - cur) / (krRowRevealSeconds / rate));

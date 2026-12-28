@@ -10,8 +10,8 @@
 // SetModeForwarded.
 
 #define g_musicOn IN_OBJECT(g_soundMgr, 0x489e, bool *)  // 0x0040FBAE
-extern float g_menuMusicFadeScale;               // 0x003EC930 (0.455, .data: how loud the music of the menus is)
-extern float g_sfxScaleD;               // 0x003EC934 (0.6, .data: how loud it is before and in an event)
+extern float g_menuMusicFadeScale;               // 0x003EC930 (0.4 from Init: how loud the music of the menus is)
+extern float g_sfxScaleD;               // 0x003EC934 (0.7 from Init: how loud it is before and in an event; no sound effects)
 
 struct CMusicPreset;                    // audio/musicpreset.h
 
@@ -183,7 +183,7 @@ public:
     char           m_pad558[0x564 - 0x558];
     unsigned char  m_564_0  : 1;        // +0x564
     unsigned char  m_564_1  : 1;
-    unsigned char  m_paused : 1;
+    unsigned char  m_paused : 1;        // not "paused": the mode is MUSICMODE_RACE (SONGF_IN_RACE)
     unsigned char  m_564_3  : 1;
     unsigned char  m_564_4  : 1;
     unsigned char  m_564_5  : 3;

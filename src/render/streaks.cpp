@@ -446,7 +446,7 @@ void CStreak::DrawList(CStreakList *list)
             n++;
         } while (++i < (unsigned int)list->count);
         if (n > 0)
-            RwXbDrawWithState(8, n, (int)g_streakVerts, 0x20);
+            RwXbDrawWithState(D3DPT_QUADLIST, n, (int)g_streakVerts, 0x20);
     }
     ResetTrailBlend((const CStreak *)this);
 }
@@ -529,7 +529,7 @@ void CStreak::Init(int defIndex)
 
 // FUNCTION: 0x00035a80
 // Per frame: the light on the dark and on the light side of the particles, from the light of the place (`colour`), and the
-// direction to the sun (`dir`), which is made flatter or steeper first.
+// direction of the sun's light (`dir`, from the sun: CoronaFxDraw turns m_sunDir round), which is made flatter or steeper first.
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 {
     CVec4 d;
@@ -771,8 +771,9 @@ static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, flo
 // FUNCTION: 0x000365d0
 // Adds one spark to the next ring of the normal or big pool. A spark that would hit the
 // ground (`height` above it, falling under the def's gravity) within the ring's lifetime gets its
-// bounce worked out now: w of the position holds the height at the bounce and w of the velocity
-// the damped vertical speed after it. Otherwise both w hold the plain y values.
+// bounce worked out now, as a second path that begins together with the first and meets it at the ground: w of the
+// position is that path's height at the start and w of the velocity its vertical speed at the start (def->drag is the share
+// of the speed that is left after the bounce). TrailPointAt takes the higher path. Otherwise both w hold the plain y values.
 void CTrail::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float time, bool big)
 {
     // These pins must stay for a caller, FxSpawnImpact 0x182920, not for this function.

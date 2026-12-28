@@ -132,7 +132,7 @@ struct CRaceProgress : public CB3FinishedScore
     char      pad43E[2];
     float     wreckLeftTime[6];         // 0x440 when we left it, -1 for none
     float     crashEscapeTime[6];       // 0x458 last crash escape
-    int       crashEscapeKind[6];       // 0x470 12 for a racer's wreck, else the traffic car's +0x2420
+    int       crashEscapeKind[6];       // 0x470 12 for a racer's wreck, else the TRAFFICTYPE_ of the traffic car (its m_type)
     float     crashEscapeHeight[6];     // 0x488 how high it was over us, -1 for not
     float     crashEscapeDistance[6];   // 0x4A0 the least distance, -1 for none
     float     slamBoost;                // 0x4B8 (racer+0x1588) total of g_slamBoost for slams given
@@ -221,7 +221,7 @@ struct CRaceProgress : public CB3FinishedScore
     bool      crashing;                 // 0x82A (racer+0x18FA)
     bool      stoppedCrashing;          // 0x82B (racer+0x18FB)
     bool      inOncoming;               // 0x82C (racer+0x18FC) in the oncoming lanes
-    bool      hornOn;                   // 0x82D (racer+0x18FD) it sounds the horn (an AI driver flashes its headlights)
+    bool      hornOn;                   // 0x82D (racer+0x18FD) it sounds the horn; traffic in front of it moves over
     bool      keepBlur;                 // 0x82E (racer+0x18FE) draw the car with the blur flag set (DrawModel)
     unsigned char lightFlags;           // 0x82F (racer+0x18FF) lights of the car model
     unsigned char sidedIndicators;      // 0x830 (racer+0x1900) the indicators of the front and the rear glow in two colours
@@ -432,7 +432,7 @@ struct CRaceState
     int      trackIdHi;                       // 0x10 (0x73A194)
     bool     pointToPoint;              // 0x14 (0x73A198) probably
     bool     trackNameHasM;             // 0x15 (0x73A199) the fourth letter of the track's name is an M
-    bool     roadDirection;             // 0x16 (0x73A19A) the way the road is driven
+    bool     roadDirection;             // 0x16 (0x73A19A) a car is put back on the road from its right edge (else from the left): probably, traffic drives on the right
     char     pad17;
     int      numRacers;                 // 0x18 (0x73A19C)
     int      numPrepared;               // 0x1C (0x73A1A0) while loading: racers whose car is loaded

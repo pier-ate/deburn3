@@ -368,21 +368,22 @@ void FlushFlareA()
     g_flareVerts[1].u2 = (angle[1] + skyU) * 2.0f;  g_flareVerts[1].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[1].y;
     g_flareVerts[2].u2 = (angle[2] + skyU) * 2.0f;  g_flareVerts[2].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[2].y;
     g_flareVerts[3].u2 = (angle[3] + skyU) * 2.0f;  g_flareVerts[3].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[3].y;
-    RwXbSetRenderStateOOL(0x3b, 1);
-    RwXbSetRenderStateOOL(0x3c, 1);
-    RwXbSetRenderStateOOL(0x3a, 0x204);
-    RwXbSetRenderStateOOL(0x3d, 0x35);
-    RwXbSetRenderStateOOL(0x40, 0);
-    RwXbSetRenderStateOOL(0x8f, 1);
-    RwXbSetRenderStateOOL(0x42, 0x1d01);
-    RwXbSetRenderStateOOL(0x93, 0);
-    BlurSlotSet(0, 0xb, 0);
-    BlurSlotSet(0, 1, 3);
-    BlurSlotSet(1, 1, 3);
+    RwXbSetRenderStateOOL(D3DRS_ALPHABLENDENABLE, TRUE);
+    RwXbSetRenderStateOOL(D3DRS_ALPHATESTENABLE, TRUE);
+    RwXbSetRenderStateOOL(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+    RwXbSetRenderStateOOL(D3DRS_ALPHAREF, 0x35);
+    RwXbSetRenderStateOOL(D3DRS_ZWRITEENABLE, FALSE);
+    RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_TRUE);
+    RwXbSetRenderStateOOL(D3DRS_SHADEMODE, D3DSHADE_GOURAUD);
+    RwXbSetRenderStateOOL(D3DRS_CULLMODE, D3DCULL_NONE);
+    BlurSlotSet(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
+    BlurSlotSet(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    BlurSlotSet(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
     RwXbSetVertexShader(g_graphicsManager.m_sunTestVS);
     RwXbSetPixelShader(g_graphicsManager.m_sunTestPS);
+    // Draw it counted, then read the oldest count that has not been read yet.
     D3DDevice_BeginVisibilityTest();
-    RwXbDrawWithState(8, 4, (int)g_flareVerts, 0x30);
+    RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)g_flareVerts, 0x30);
     g_flareFrame = g_flareFrame % 10;
     D3DDevice_EndVisibilityTest(g_flareFrame);
     g_flareQueryIdx = g_flareQueryIdx % 10;
@@ -392,14 +393,14 @@ void FlushFlareA()
         g_flareFade = (float)visible / (float)(((int)bottom - (int)top) * ((int)right - (int)left));
         g_flareQueryIdx++;
         g_flareNoZ = true;
-    } else if (hr == (HRESULT)0x88760828) {
-        g_flareFade = 1.0f;
+    } else if (hr == D3DERR_TESTINCOMPLETE) {
+        g_flareFade = 1.0f;             // not counted yet: at full strength, but behind whatever covers it
         g_flareNoZ = false;
     }
     g_flareFrame++;
-    BlurSlotSet(0, 0xb, 0);
-    BlurSlotSet(0, 1, 1);
-    BlurSlotSet(1, 1, 1);
+    BlurSlotSet(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
+    BlurSlotSet(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    BlurSlotSet(1, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
     g_2dBoundTexture = 0;
     g_rwXbStageTexture1 = 0;
 }
@@ -430,25 +431,28 @@ void FlushFlareC()
 {
     if (g_flareBehind)
         return;
-    CVec2 c(g_flareProj.x * g_flareScreen.x, g_flareProj.y * g_flareScreen.y);
+    CVec2 sun(g_flareProj.x * g_flareScreen.x, g_flareProj.y * g_flareScreen.y);
     float halfW = g_flareSizeX * g_flareInvFov;
     float halfH = g_flareAspect * halfW;
-    float left = c.x - halfW;
-    float right = c.x + halfW;
-    float top = c.y - halfH;
-    float bottom = c.y + halfH;
-    if ((-6.5f) >= c.x || (-6.5f) >= c.y || c.x >= (float)g_flareWidth + 6.5f || c.y >= (float)g_flareHeight + 6.5f)
+    float left = sun.x - halfW;
+    float right = sun.x + halfW;
+    float top = sun.y - halfH;
+    float bottom = sun.y + halfH;
+    if ((-6.5f) >= sun.x || (-6.5f) >= sun.y || sun.x >= (float)g_flareWidth + 6.5f || sun.y >= (float)g_flareHeight + 6.5f)
         return;
-    int x0 = (int)(c.x - 7.0f);
-    int x1 = (int)(c.x + 7.0f);
-    int y0 = (int)(c.y - 7.0f);
-    int y1 = (int)(c.y + 7.0f);
-    if (x0 < 0) x0 = 0;
-    if (x1 > g_flareWidth) x1 = g_flareWidth;
-    if (y0 < 0) y0 = 0;
-    if (y1 > g_flareHeight) y1 = g_flareHeight;
-    float vis = (float)((y1 - y0) * (x1 - x0)) * 0.0051020407f;
+    // How much of a square of 14 x 14 pixels round the sun is on the screen (1/196).
+    int seenLeft = (int)(sun.x - 7.0f);
+    int seenRight = (int)(sun.x + 7.0f);
+    int seenTop = (int)(sun.y - 7.0f);
+    int seenBottom = (int)(sun.y + 7.0f);
+    if (seenLeft < 0) seenLeft = 0;
+    if (seenRight > g_flareWidth) seenRight = g_flareWidth;
+    if (seenTop < 0) seenTop = 0;
+    if (seenBottom > g_flareHeight) seenBottom = g_flareHeight;
+    float vis = (float)((seenBottom - seenTop) * (seenRight - seenLeft)) * 0.0051020407f;
     vis = MinF(vis, kUnity);
+
+    // The flare itself, the upper half of the texture, round the sun.
     C2DTexture *tex = (C2DTexture *)g_flareArg;
     if (tex) {
         g_2dBoundTexture = tex;
@@ -473,28 +477,30 @@ void FlushFlareC()
     unsigned int colour = ((a << 8 | (r & 0xff)) << 8 | (g & 0xff)) << 8 | (b & 0xff);
     g_flareSunVerts[3].colour = g_flareSunVerts[2].colour = g_flareSunVerts[1].colour = g_flareSunVerts[0].colour = colour;
     if (g_flareNoZ)
-        RwXbSetRenderStateOOL(0x8f, D3DZB_FALSE);
+        RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_FALSE);
     else
-        RwXbSetRenderStateOOL(0x8f, D3DZB_TRUE);
-    RwXbSetRenderStateOOL(0x3b, 1);
-    RwXbSetRenderStateOOL(0x3c, 0);
-    RwXbSetRenderStateOOL(0x3e, 1);
-    RwXbSetRenderStateOOL(0x3f, 1);
-    RwXbSetRenderStateOOL(0x93, 0);
-    BlurSlotSet(0, 0xc, 5);
-    BlurSlotSet(0, 0xe, 2);
-    BlurSlotSet(0, 0xf, 0);
-    BlurSlotSet(0, 0x10, 2);
-    BlurSlotSet(0, 0x12, 0);
-    RwXbSetVertexShader(0x144);
+        RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_TRUE);
+    RwXbSetRenderStateOOL(D3DRS_ALPHABLENDENABLE, TRUE);
+    RwXbSetRenderStateOOL(D3DRS_ALPHATESTENABLE, FALSE);
+    RwXbSetRenderStateOOL(D3DRS_SRCBLEND, D3DBLEND_ONE);
+    RwXbSetRenderStateOOL(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    RwXbSetRenderStateOOL(D3DRS_CULLMODE, D3DCULL_NONE);
+    BlurSlotSet(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+    BlurSlotSet(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    BlurSlotSet(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    BlurSlotSet(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    BlurSlotSet(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+    RwXbSetVertexShader(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
     RwXbSetPixelShader(0);
-    RwXbDrawWithState(8, 4, (int)g_flareSunVerts, 0x30);
+    RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)g_flareSunVerts, 0x30);
+
+    // The ghosts: each flickers between 3/4 and all of its strength.
     static bool g_flareGhosts = true;   // 0x0041A4A4 (nothing writes it)
     if (g_flareGhosts) {
         float seed = g_worldTime * g_worldTime * 0.93456787f;
         seed = seed - (float)(int)seed;
-        BlurSlotSet(0, 0xe, 2);
-        BlurSlotSet(0, 0xf, 0);
+        BlurSlotSet(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        BlurSlotSet(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
         for (int i = 0; i < 12; i++) {
             const SFlareGhost *gh = &g_flareGhostTab[i];
             seed = (seed - 0.93456787f) * (seed - 0.93456787f);
@@ -502,43 +508,47 @@ void FlushFlareC()
             int flicker = 0x3fc - (((bits >> 8 ^ bits) >> 8 ^ bits) & 0xff);
             int scale = flicker << 6;
             float one = 1.0f;               // ONLY-MATCHING: gives no instruction, only orders the product's factors
-            float px = (c.x - (float)(g_flareWidth / 2)) * (gh->pos * one) + (float)(g_flareWidth / 2);
-            float py = (c.y - (float)(g_flareHeight / 2)) * gh->pos + (float)(g_flareHeight / 2);
-            CVec2 s(gh->size * halfW * 0.5f, gh->size * halfH * 0.5f);
+            // On the line through the sun and the screen's centre: pos 1 is at the sun, 0 at the centre.
+            float px = (sun.x - (float)(g_flareWidth / 2)) * (gh->pos * one) + (float)(g_flareWidth / 2);
+            float py = (sun.y - (float)(g_flareHeight / 2)) * gh->pos + (float)(g_flareHeight / 2);
+            CVec2 half(gh->size * halfW * 0.5f, gh->size * halfH * 0.5f);
             // ONLY-MATCHING: equal arms on r, volatile reads of g and b (and of z and w below)
             int cr = (int)((float)((int)((r ? r : r) * scale) / 0xff00) * gh->r);
             int cg = (int)((float)((int)(*(MATCH_VOLATILE unsigned int *)&g * scale) / 0xff00) * gh->g);
             int cb = (int)((float)((int)(*(MATCH_VOLATILE unsigned int *)&b * scale) / 0xff00) * gh->b);
-            float left = px - s.x;
+            float left = px - half.x;
             g_flareSunVerts[0].x = left;
-            float top = py - s.y;
+            float top = py - half.y;
             int uvSet = gh->uvSet;
             float z = *(MATCH_VOLATILE const float *)&kPoint9;          // 0.9f
             float w = *(MATCH_VOLATILE const float *)&kUnity;           // 1.0f
-            FlareCorners(g_flareSunVerts, left, top, px + s.x, py + s.y, z, w);
+            FlareCorners(g_flareSunVerts, left, top, px + half.x, py + half.y, z, w);
             for (int k = 0; k < 4; k++)
                 *(CVec2 *)&g_flareSunVerts[k].u = g_flareGhostUV[uvSet].uv[k];
             unsigned int ghost = g_flareAlpha << 24 | (cr & 0xff) << 16 | (cg & 0xff) << 8 | (cb & 0xff);
             g_flareSunVerts[3].colour = g_flareSunVerts[2].colour = g_flareSunVerts[1].colour = g_flareSunVerts[0].colour = ghost;
-            RwXbDrawWithState(8, 4, (int)g_flareSunVerts, 0x30);
+            RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)g_flareSunVerts, 0x30);
         }
     }
-    BlurSlotSet(0, 0xc, 1);
-    BlurSlotSet(1, 0xc, 1);
-    BlurSlotSet(1, 0x10, 1);
-    RwXbSetRenderStateOOL(0x8f, 1);
-    RwXbSetRenderStateOOL(0x93, 0x900);
-    RwXbSetRenderStateOOL(0x3e, 0x302);
-    RwXbSetRenderStateOOL(0x3f, 0x303);
+
+    // The usual states again, and no index buffer: the library's SetIndices(0), expanded (its own reference count is in bits
+    // 19 to 22).
+    BlurSlotSet(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    BlurSlotSet(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    BlurSlotSet(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_TRUE);
+    RwXbSetRenderStateOOL(D3DRS_CULLMODE, D3DCULL_CW);
+    RwXbSetRenderStateOOL(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    RwXbSetRenderStateOOL(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
     g_2dBoundTexture = 0;
     g_rwXbStageTexture1 = 0;
     SD3DDeviceIndices *dev = (SD3DDeviceIndices *)D3D__pDevice;         // 0x0035FB48
-    unsigned int *res = dev->indexBuffer;
-    if (res) {
-        res[2] = dev->time;
-        unsigned int *r2 = dev->indexBuffer;
-        if (((*r2 -= 0x80000) & 0x78ffff) == 0)
-            D3D::DestroyResource((D3DResource *)r2);
+    unsigned int *buffer = dev->indexBuffer;
+    if (buffer) {
+        buffer[2] = dev->time;
+        unsigned int *same = dev->indexBuffer;
+        if (((*same -= 0x80000) & 0x78ffff) == 0)
+            D3D::DestroyResource((D3DResource *)same);
     }
     dev->indexBuffer = 0;
 }
@@ -557,26 +567,26 @@ void FlushFlareB()
     g_flareQuad[1].colour = -1;
     g_flareQuad[2].colour = -1;
     g_flareQuad[3].colour = -1;
-    QUEUE_RS(0x8f);
-    g_rsValueTab[0x8f] = 1;
-    QUEUE_RS(0x3b);
-    g_rsValueTab[0x3b] = 1;
-    QUEUE_RS(0x3c);
-    g_rsValueTab[0x3c] = 0;
-    QUEUE_RS(0x3e);
-    g_rsValueTab[0x3e] = 1;
-    QUEUE_RS(0x3f);
-    g_rsValueTab[0x3f] = 1;
+    QUEUE_RS(D3DRS_ZENABLE);
+    g_rsValueTab[D3DRS_ZENABLE] = D3DZB_TRUE;
+    QUEUE_RS(D3DRS_ALPHABLENDENABLE);
+    g_rsValueTab[D3DRS_ALPHABLENDENABLE] = TRUE;
+    QUEUE_RS(D3DRS_ALPHATESTENABLE);
+    g_rsValueTab[D3DRS_ALPHATESTENABLE] = FALSE;
+    QUEUE_RS(D3DRS_SRCBLEND);
+    g_rsValueTab[D3DRS_SRCBLEND] = D3DBLEND_ONE;
+    QUEUE_RS(D3DRS_DESTBLEND);
+    g_rsValueTab[D3DRS_DESTBLEND] = D3DBLEND_ONE;
     RwXbSetVertexShader(g_graphicsManager.m_sunVS);
     RwXbSetPixelShader(g_graphicsManager.m_sunPS);
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
-    RwXbDrawWithState(8, 4, (int)g_flareQuad, 0x18);
-    QUEUE_RS(0x4a);
-    g_rsValueTab[0x4a] = 0x8006;
-    QUEUE_RS(0x3e);
-    g_rsValueTab[0x3e] = 0x302;
-    QUEUE_RS(0x3f);
-    g_rsValueTab[0x3f] = 0x303;
+    RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)g_flareQuad, 0x18);
+    QUEUE_RS(D3DRS_BLENDOP);
+    g_rsValueTab[D3DRS_BLENDOP] = D3DBLENDOP_ADD;
+    QUEUE_RS(D3DRS_SRCBLEND);
+    g_rsValueTab[D3DRS_SRCBLEND] = D3DBLEND_SRCALPHA;
+    QUEUE_RS(D3DRS_DESTBLEND);
+    g_rsValueTab[D3DRS_DESTBLEND] = D3DBLEND_INVSRCALPHA;
 }
 static bool s_trailSparksOn;            // 0x0045D192
 static int  s_trailView;                // 0x0045D198
@@ -681,7 +691,8 @@ static __forceinline CVec4 TrailVec4Div(const CVec4 &a, float s)
     return r;
 }
 
-// A trail point at `age`: pos + vel*age + g*age^2, y no lower than w (the height of the ground under it).
+// A trail point at `age`: pos + vel*age + g*age^2, where w is a second height, that of the spark after its bounce
+// (CTrail::AddPoint works it out in advance): the higher of the two counts.
 // Packed SSE in the game (0x36D5B..0x36DB6): g*age*age first, then pos + vel*age + that; y = MaxF(y, w).
 // q is the caller's scratch vector: one for every call in both pools (see DrawLightTrails).
 static __forceinline void TrailPointAt(const CTrailPoint &p, float age, const CVec4 &g, CVec4 &out, CVec4 &q)
@@ -814,11 +825,11 @@ void __stdcall DrawLightTrails(CTrail *trail)
     float invMax = 1.0f / maxAge;
     // ONLY-MATCHING: all locals of DrawTrailRing and of the two loops below are declared once, here, and shared by both pools:
     // the game keeps both pools' values in the same places on the stack.
-    CVec4 p0, p1, nrm, v0, v1, v2, v3, q;
+    CVec4 p0, p1, nrm, v0, v1, v2, v3, q;   // a spark at the interval's two times, the line's side, its corners; q: scratch
     CVec2 uv0, uv1, uv2, uv3;
     CVec4 c;
-    float ta, tb, ua, ub;               // one interval's times / u range
-    int gi, j, k;
+    float ta, tb, ua, ub;               // one interval's times (ta the newer) and its u range
+    int gi, j, k;                       // the group, the point in it, the interval
     const CTrailGroup *grp;
     float life;
     D3DCOLOR col;

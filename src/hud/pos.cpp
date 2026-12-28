@@ -35,10 +35,10 @@ const float krPositionCompactBarWidth = 148.0f;
 inline float UnplacedConstants110(float r) { return r * krHudScaleC + r * krHudGap + r * krHudTextScale; }
 
 // FUNCTION: 0x00053ed0
-// Makes the sprites: the label, the bar behind it, the position and "/n". flashLead = flash while the player is last (see
-// Refresh), useSlot = show the place by takedowns instead of the rank (no mode asks for it), compact = everything on one line.
+// Makes the sprites: the label, the bar behind it, the position and "/n". flashWhenLast = flash while the player is last (see
+// Refresh), byTakedowns = show the place by takedowns instead of the rank (no mode asks for it), compact = everything on one line.
 // Must stay as written: `number` and totalPivot.x set in both arms of the m_compact test.
-bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool useSlot,
+bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashWhenLast, bool byTakedowns,
                            bool compact)
 {
     CB3HUDComponent::Init(1, player, 4, 1, anchor, flags);
@@ -49,9 +49,9 @@ bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool use
     int pool = m_poolId;
     m_progress = &g_raceState.racerPool[player].progress;
     m_pulse = 0.0f;
-    m_flashWhenLast = flashLead;
+    m_flashWhenLast = flashWhenLast;
     m_flashTime = 0.0f;
-    m_byTakedowns = useSlot;
+    m_byTakedowns = byTakedowns;
     m_compact = compact;
     for (int i = NUM_SPRITES - 1; i >= 0; i--) {
         CHudSprite *root = m_root;

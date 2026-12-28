@@ -1,5 +1,5 @@
 // The save game: filling it from the live game and back, its checksum and signature, and the functions that start saving,
-// loading and deleting. Placeholder names; see include/game/savegame.h.
+// loading and formatting. See include/game/savegame.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -63,7 +63,7 @@ static const CgsID kStateSlaveIdle    = 0x93D12267889D607Fui64;
 static const CgsID kStateSlaveCheckForCard  = 0x93D12267661960F7ui64;
 static const CgsID kStateSlaveFormatting   = 0x93D1226778721623ui64;
 
-// Fields of the save flow's states (saveflow.cpp, CSaveFlowObject) read here.
+// Fields of the save flow's states (saveflow.cpp, CSaveFlowObject) that are set here when a state starts anew.
 #define g_saveLoadPending IN_OBJECT(g_memCardMaster, 0x48, int *)    // 0x003F9BE8 (m_preSaveCheck.m_checkPending)
 #define g_saveLoadResult IN_OBJECT(g_memCardMaster, 0x4c, int *)     // 0x003F9BEC (m_preSaveCheck.m_retry)
 #define g_loadRetry IN_OBJECT(g_memCardMaster, 0x80, int *)   // 0x003F9C20 (m_loading.m_retry)
@@ -254,7 +254,7 @@ void StartLoad()
     g_memCardMaster.SetState(kStateMasterLoading, 0);
 }
 
-// It stops nothing: it starts the check that the game makes at its start (CB3MCMasterBootCheckState).
+// The check that the game makes at its start: is there room for a save (CB3MCMasterBootCheckState)?
 // FUNCTION: 0x00018810
 void StartBootCheck()
 {
@@ -272,7 +272,7 @@ void CSaveJob::Start(const unsigned short *name, int resetProfile, int slot)
 }
 
 // FUNCTION: 0x00018910
-// Load a slot into the game and apply its options.
+// Load a slot into the game and apply its options. The records set since the game started are first merged into the slot's.
 void __stdcall LoadGame(int slot, int *loaded)
 {
     MergeRecords((SRecords *)&g_saveGame.m_slots[slot].progress, (const SRecords *)&g_progress);
@@ -293,7 +293,7 @@ void ResetSaveFlows()
     ChangeState(&g_memCardMaster, kStateMasterIdle, 0);
     ChangeState(&g_memCardSlave, kStateSlaveIdle, 0);
     if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
-        g_saveDevice.Poll(1, 0);
+        g_saveDevice.Poll(SAVEPOLL_LOOK, 0);
 }
 
 // FUNCTION: 0x00018ac0

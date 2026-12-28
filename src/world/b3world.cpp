@@ -561,8 +561,9 @@ void UpdateWorldTrack(CB3World *mgr);
 void RetireLateRacers(CB3World *mgr);
 
 // FUNCTION: 0x001aa720 ?Update@CB3World@@
-// The world's work for one frame: the clock, cars, traffic, effects and environment. While paused it only keeps the pads'
-// timestamps current. `paused` must be a named bool, and TouchPads is called once per player, not in a loop.
+// The world's work for one frame: the clock, cars, traffic, effects and environment. While the world stands still (it waits for
+// the track, or its clock is held) only the pads' timestamps are kept and, unless a player has paused the game, the track goes on
+// loading. `paused` must be a named bool, and TouchPads is called once per player, not in a loop.
 void CB3World::Update()
 {
     CONV_STACK_THIS();
@@ -570,7 +571,7 @@ void CB3World::Update()
     SEntityLayout *w = WorldMembers(this);
     bool paused = w->m_waitsForTrack || w->m_clockHeld;
     if (paused) {
-        // Keep the pads' timestamps current.
+        // Keep the pads' timestamps.
         EntityMgr_TouchPads(0);
         EntityMgr_TouchPads(1);
     } else {
@@ -742,9 +743,9 @@ void DestructWorld(CB3World *mgr)
 #define g_racerNameEntries IN_OBJECT(g_game, 0x28930, char (*)[])  // 0x004CFAD0 (stride 0x24; the racer names are at +4)
 
 // FUNCTION: 0x001aacb0
-// Fills the list of racers: numA player cars, then numB cars of the AI; in a network race one entry per session player
+// Fills the list of racers: numPlayers player cars, then numAI cars of the AI; in a network race one entry per session player
 // (the local car or a network car).
-void __stdcall SetWorldCarNumbers(CB3World *mgr, int numB, int numOpponents, int numA)
+void __stdcall SetWorldCarNumbers(CB3World *mgr, int numAI, int numOpponents, int numPlayers)
 {
     SEntityLayout *w = WorldMembers(mgr);
     w->m_numPlayerCars = 0;
@@ -765,14 +766,14 @@ void __stdcall SetWorldCarNumbers(CB3World *mgr, int numB, int numOpponents, int
             }
             RacerOf(w->m_racers[i])->progress.slot = (char)i;
         }
-        w->m_numPlayerCars = numA;
+        w->m_numPlayerCars = numPlayers;
     } else {
-        while (w->m_numRacers < numB + numA) {
-            if (w->m_numPlayerCars < numA) {
+        while (w->m_numRacers < numAI + numPlayers) {
+            if (w->m_numPlayerCars < numPlayers) {
                 w->m_racers[w->m_numRacers] = &w->m_playerCars[w->m_numPlayerCars];
                 ((CB3PlayerCar *)w->m_racers[w->m_numRacers])->m_pads = (CPad **)(g_racerNameEntries + w->m_numPlayerCars * 0x24);
                 w->m_numPlayerCars++;
-            } else if (w->m_numAICars < numB) {
+            } else if (w->m_numAICars < numAI) {
                 w->m_racers[w->m_numRacers] = &w->m_aiCars[w->m_numAICars];
                 w->m_numAICars++;
             }
@@ -795,12 +796,12 @@ void __stdcall SetWorldTrackID(CB3World *mgr, CgsID track)
         CgsIDToString(track, name);
         w->m_trackNameHasM = name[3] == 'M';
         w->m_pointToPoint = g_game.trackList.IsEnabled(track);
-        bool v;
+        bool roadDirection;
         if (g_game.trackList.Find(track) < 0)
-            v = true;
+            roadDirection = true;
         else
-            v = g_game.trackList.enabled[g_game.trackList.Find(track) + 0x80] != 0;
-        w->m_roadDirection = v;
+            roadDirection = g_game.trackList.enabled[g_game.trackList.Find(track) + 0x80] != 0;
+        w->m_roadDirection = roadDirection;
     }
 }
 

@@ -102,8 +102,8 @@ struct CTrafficData
 enum
 {
     TRAFFICDATA_TIMED_SECTIONS = 1,     // the sets of figures change at times, not at places
-    TRAFFICDATA_CROSSING_SIDE  = 2,     // the CTrafficCar::exitSide of the turn that crosses the oncoming lanes: the side the
-                                        // country drives on (which value is which is not certain)
+    TRAFFICDATA_CROSSING_SIDE  = 2,     // the CTrafficCar::exitSide of the turn that crosses the oncoming lanes: set (left) where
+                                        // the traffic drives on the right (USA, Europe), clear where it drives on the left
     TRAFFICDATA_SCRIPTED       = 4
 };
 
@@ -152,7 +152,7 @@ public:
     unsigned char   m_removedRingHead;      // +0x36398 place of the oldest driver of the queue in m_removedRing
     unsigned char   m_removedRingPos;       // +0x36399 and of the next one
     char            m_pad3639A[0x3639C - 0x3639A];
-    unsigned char  *m_laneMask;             // +0x3639C 0x3E80 bytes (g_trafficLaneMask)
+    unsigned char  *m_laneMask;             // +0x3639C 0x3E80 bytes (g_trafficLaneMask): no mask, the car at each point of all lanes, 0xFF = none (g_laneCars)
     float           m_nextSectionTime;                // +0x363A0 when the next set of figures begins: its race time,
     unsigned short  m_nextSectionSlice;                // +0x363A4 or slice of the track
     unsigned char   m_nextSectionLap;                // +0x363A6 and lap
@@ -205,10 +205,10 @@ public:
     bool UpdateLoad();                                  // 0x1A13F0 (this=EAX): the traffic load state machine (CB3World::Prepare step), true when done
     bool UpdateModelLoad();                             // 0x1A4260 (this on the stack, ret 4): steps the .btv traffic model loads, true when done
     // 0x1A55D0 (this=ECX, i=EAX, three stack arguments, ret 0xC): queues the glow of lamp i of CTrafficData::glowPoints
-    void DrawLightGlow(int i, const CVec4 *origin, const CVec4 *vel, const struct CTrafficRacer *racer);
+    void DrawLightGlow(int i, const CVec4 *offset, const CVec4 *colour, const struct CTrafficRacer *racer);
     // 0x1A2B20 (this on the stack, ret 0x38).
     CB3TrafficVehicle *SpawnOnLink(int type, int key0, int key1, int trailerType, int trailerIdLo, int trailerIdHi, struct CTrafficPath *path, float pathParam,
-                     float nodeValue, float flow, unsigned char paint, unsigned char trailerPaint, unsigned char spawnFlags);
+                     float speedMph, float flow, unsigned char paint, unsigned char trailerPaint, unsigned char spawnFlags);
 };
 typedef char CheckSize_TrafficWorldSeed[offsetof(CB3TrafficSystem, m_seedA) == 0x36348 ? 1 : -1];
 typedef char CheckSize_TrafficWorldDist[offsetof(CB3TrafficSystem, m_racerDist) == 0x34454 ? 1 : -1];

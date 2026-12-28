@@ -243,14 +243,14 @@ static __forceinline void FeFaderAlign89DC0()
 
 // FUNCTION: 0x00089dc0 ?Prepare@CB3ReplayPage@@QAE_N_N@Z
 // Makes the screen current and opens the front-end fader in mode 8 (CB3BackgroundComponent::Open expanded),
-// with the help line when `flag` is set. The screen-state stores must come before the fader's, and the layers
+// with the help line when `showText` is set. The screen-state stores must come before the fader's, and the layers
 // must be read from g_widgetMgr.m_background, not through `fader`.
-bool CB3ReplayPage::Prepare(bool flag)
+bool CB3ReplayPage::Prepare(bool showText)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     FeFaderAlign89DC0();
     CB3ReplayPage *view = this;
-    view->m_showText = flag;
+    view->m_showText = showText;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -260,8 +260,8 @@ bool CB3ReplayPage::Prepare(bool flag)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_START;
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
@@ -269,8 +269,8 @@ bool CB3ReplayPage::Prepare(bool flag)
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 16;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
         fader.LayPattern();

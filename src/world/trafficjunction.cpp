@@ -80,9 +80,9 @@ static __forceinline bool FrontBlocked(CTrafficJunction *j, const CJunctionLaneS
 // FUNCTION: 0x0019b890
 // The main lanes 0 and 1 drive, the first car of lane 2 and of lane 3 waits; when the junction is clear or it has stood for too
 // long, it goes. While the car from lane 2 crosses, lanes 0 and 1 are held; while one from lane 3 does, lanes 0 to 2.
-// Once the crossing car is through, the main lanes drive again.
+// Once the crossing car is through, the main lanes drive again. `crossingSide`: the exitSide of a turn across the oncoming lanes.
 // `dt` must stay declared once for both cases.
-void CTrafficJunction::Update(bool flag, float now)
+void CTrafficJunction::Update(bool crossingSide, float now)
 {
     CTrafficCar *car;
     float dt;
@@ -91,8 +91,8 @@ void CTrafficJunction::Update(bool flag, float now)
         ReleaseQueued(this, 0);
         if (m_hasSecondEntry)
             ReleaseQueued(this, 1);
-        UpdateLane(2, flag);
-        UpdateLane(3, flag);
+        UpdateLane(2, crossingSide);
+        UpdateLane(3, crossingSide);
         unsigned char c = m_lane2Car;
         if (c != TRAFFICCAR_NONE) {
             car = GetTrafficCar(c);
@@ -173,13 +173,14 @@ void CTrafficJunction::Update(bool flag, float now)
         if (m_secondCrossingCar == TRAFFICCAR_NONE) {
             CTrafficCar *fc = FirstCar(0);
             if (fc && (fc->m_flags & CARFLAG_PENDING_LINK))
-                m_secondCrossingCar = NextCar(0, flag);
+                m_secondCrossingCar = NextCar(0, crossingSide);
         }
         if (m_secondCrossingCar != TRAFFICCAR_NONE) {
+            // m_lane3Car is empty in this state (lane3go), so `c` is 0 here: probably a mistake of the original for m_crossingCar.
             CTrafficCar *c = GetTrafficCar(m_lane3Car);
             if (c->m_flags & CARFLAG_PENDING_LINK) {
                 // ONLY-MATCHING: both arms do the same.
-                if (flag) {
+                if (crossingSide) {
                     if (c->exitSide == 0) {
                         c->mode = TRAFFICCAR_DRIVING;
                         c->stopDistance = -1.0f;
@@ -219,8 +220,8 @@ void CTrafficJunction::Update(bool flag, float now)
 }
 
 // FUNCTION: 0x0019bf30
-// Steps one lane: releases or updates the car queued at the line, else picks the next car that
-// has passed the lane's window start and queues it (mode 2, stop distance = distance to maxParam).
+// Holds one lane: brings the distance of the car queued at the line up to date (lets it go when it has left the lane), else picks the
+// next car that has passed the lane's window start and queues it (mode 2, stop distance = distance to maxParam).
 void CTrafficJunction::StepLane(int lane)
 {
     if (lane == 1 && !m_hasSecondEntry)
@@ -316,8 +317,8 @@ CTrafficCar *CTrafficJunction::FirstCar(int lane)
 
 // FUNCTION: 0x0019c2d0
 // The first car between the lane's marks that is about to take a link (on lane 3 it is given one if it has none) and whose exitSide is
-// set / not set as `flag` asks. Both `goto next` must stay, not one joined test.
-unsigned char CTrafficJunction::NextCar(int lane, bool flag)
+// the wanted one. Both `goto next` must stay, not one joined test.
+unsigned char CTrafficJunction::NextCar(int lane, bool side)
 {
     CTrafficCar *car = FirstCar(lane);
     if (!car)
@@ -342,7 +343,7 @@ unsigned char CTrafficJunction::NextCar(int lane, bool flag)
             if (!(car->m_flags & CARFLAG_PENDING_LINK))
                 goto next;
         }
-        if (flag) {
+        if (side) {
             if (car->exitSide)
                 return car->index;
         } else {
@@ -361,8 +362,8 @@ unsigned char CTrafficJunction::NextCar(int lane, bool flag)
 }
 
 // FUNCTION: 0x0019c3b0
-// Makes the next car of lane 2 or 3 stop at the line; with no such car, lets the one held there drive on.
-void CTrafficJunction::UpdateLane(int lane, bool flag)
+// Makes the next car of lane 2 or 3 that wants to turn to `side` stop at the line; with no such car, lets the one held there drive on.
+void CTrafficJunction::UpdateLane(int lane, bool side)
 {
     CONV_STACK_THIS();
     int stop = m_lanes->maxParam[lane];
@@ -371,7 +372,7 @@ void CTrafficJunction::UpdateLane(int lane, bool flag)
     if (lane == 3) {
         unsigned char c = m_lane3Car;
         if (c == TRAFFICCAR_NONE) {
-            c = NextCar(3, flag);
+            c = NextCar(3, side);
             m_lane3Car = c;
             if (c == m_crossingCar) {
                 m_lane3Car = TRAFFICCAR_NONE;
@@ -382,7 +383,7 @@ void CTrafficJunction::UpdateLane(int lane, bool flag)
     } else if (lane == 2) {
         unsigned char c = m_lane2Car;
         if (c == TRAFFICCAR_NONE) {
-            c = NextCar(2, flag);
+            c = NextCar(2, side);
             m_lane2Car = c;
             if (c == m_crossingCar) {
                 m_lane2Car = TRAFFICCAR_NONE;

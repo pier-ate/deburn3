@@ -11,12 +11,12 @@ class CTimeWidget : public CB3HUDComponent
 {
 public:
     virtual void Update(float dt);                  // 0x00051FE0 (ret 4, dt unused)
-    // 0x00051C70 (this=ESI, flags=EAX, anchor=ECX, player=EDX, hasBar/b on the stack, ret 8): called from CB3HUDManager::PrepareNormalComponents
-    bool Init(int player, int anchor, int flags, bool hasBar, bool b);
+    // 0x00051C70 (this=ESI, flags=EAX, anchor=ECX, player=EDX, hasTarget/inSeries on the stack, ret 8): called from CB3HUDManager::PrepareNormalComponents
+    bool Init(int player, int anchor, int flags, bool hasTarget, bool inSeries);
 
     CHudSprite  *m_timeText;                  // +0x20
     CHudSprite  *m_timeBar;                  // +0x24
-    CHudSprite  *m_label;                  // +0x28 (hasBar only)
+    CHudSprite  *m_label;                  // +0x28 (with m_hasTarget only)
     CHudSprite  *m_targetText;                  // +0x2C
     CHudSprite  *m_targetBar;                  // +0x30 the bar
     CRaceProgress *m_racer;             // +0x34
@@ -25,7 +25,7 @@ public:
     unsigned short m_text[0x20];        // +0x40 the time as text
     unsigned short m_upperText[0x20];   // +0x80 the text of the upper bar: m_target or the best time
     int          m_icons[3];            // +0xC0 textures of the medals: bronze, silver, gold
-    bool         m_hasTarget;                  // +0xCC hasBar
+    bool         m_hasTarget;                  // +0xCC there is the upper bar
     bool         m_inSeries;                  // +0xCD
     char         m_padce[0xD0 - 0xCE];
     float        m_barY;                  // +0xD0 running y of the bars

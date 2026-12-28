@@ -1,5 +1,5 @@
-// Menu-flow state of the player's own records (CB3MyBurnoutRecordsState, g_menuFlow+0x2C8): the choice of a track or crash
-// event, and the screen with its records.
+// Menu-flow state of the player's own records (CB3MyBurnoutRecordsState, g_menuFlow+0x2C8): the choice of the kind of
+// event and the region, and the screen with the records of the tracks or junctions there.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

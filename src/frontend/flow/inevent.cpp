@@ -87,7 +87,7 @@ void FlowOptionsResult(CB3GameState *self, int code)
         break;
 
     case CFeFade::RESULT_RETIRE:
-        g_raceState.racerPool[0].Retire(3);
+        g_raceState.racerPool[0].Retire(FINISH_RETIRED);
         g_menuFlow.SetState(kMenuStateOnlineEndOfRace, 0);
         break;
 

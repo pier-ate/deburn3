@@ -144,7 +144,7 @@ int g_hudMaxPools = 0;                                   // 0x004A1D40
 // The ResetView loop must keep an index of its own (`j`).
 // Builds the HUD for the current layout: drops the widgets of the first two views when re-entered
 // (setupStage == LOADSTEP_READY), resets the views, splits the screen for two players (side by side with the wide
-// bar, otherwise top / bottom), then creates the layout widgets and fades every view in.
+// bar, otherwise top / bottom), then creates the layout widgets and hides them all until a view gets another state.
 bool CB3HUDManager::Setup()
 {
     int i;

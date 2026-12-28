@@ -168,7 +168,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             b->m_timer.Set(dur);
         } else {
             CRacer *owner = b->m_owner;
-            CVec4 *row = &owner->Right();       // the rows of the matrix: right, up, at, position
+            CVec4 *row = &owner->Right();       // the rows of the matrix: across (it points to the left), up, at, position
             CVec4 d;
             d.v = _mm_sub_ps(owner->Position().v, b->m_target->Position().v);
             // The side the owner is on (+-1): the sign bit put on 1.0f. The volatile union must stay.
@@ -305,8 +305,9 @@ void CAIBehaviour::Update()
 }
 
 // FUNCTION: 0x00169bd0
-// Picks the racer a new AI attack will target: the local racer with the smallest gap to the
-// owner, if it is within the attack distance window and fast enough (neither is asked in road rage). Returns false if none.
+// Picks the racer a new AI attack will target: the only local racer, else the one with the smallest gap to the owner that is not
+// crashing, else (none within 50) the one that its car is compared with (m_comparedPlayer). He must be within the attack distance window
+// and fast enough (neither is asked in road rage) and not driven by the AI. Returns false if there is none.
 bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
 {
     CRacer *owner = behaviour->m_owner;
@@ -358,7 +359,8 @@ static __forceinline float Check169D70Dot(const CVec4 &a, const CVec4 &b) { retu
 #pragma inline_depth()
 
 // FUNCTION: 0x00169d70
-// Is the target fast enough, not much faster than the owner, close ahead or behind, and the owner driving along the lane?
+// Is the target fast enough, not much faster than the owner, close ahead or behind and at most 10 m to the side, and the owner driving
+// along the lane?
 // (m_linedUp, UpdateGaps)
 bool IsLinedUp(CAIBehaviour *b)
 {
@@ -505,9 +507,9 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     CVec4 toOwner;
     toOwner.v = _mm_sub_ps(owner->Position().v, targetPos.v);
     toOwner.NormaliseLength();
-    float ahead = target->progress.LapDistance() + targetCar->m_speed * 0.25f;
-    float behind = owner->progress.LapDistance() + ownerCar->m_speed * 0.25f;
-    float gap = ahead - behind;
+    float targetSoon = target->progress.LapDistance() + targetCar->m_speed * 0.25f;
+    float ownerSoon = owner->progress.LapDistance() + ownerCar->m_speed * 0.25f;
+    float gap = targetSoon - ownerSoon;
     if (gap > 0.0f)
         gap = gap + 50.0f;
     else
@@ -516,7 +518,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     union { float f; unsigned u; } sideBits;
     sideBits.f = b->m_side;
     sideBits.u = (sideBits.u & 0xbf800000) | 0x3f800000;
-    // The side vector: up x the target's heading. The order of the shuffles must stay.
+    // The side vector: up x the road's direction at the target, to the left. The order of the shuffles must stay.
     __m128 b1 = _mm_shuffle_ps(target->progress.RoadDirection().v, target->progress.RoadDirection().v, 0xD2);
     __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
     __m128 a1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xC9);
@@ -643,7 +645,8 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
 
 // FUNCTION: 0x0016a620
 // May the owner match the target's speed to stay beside it ("sticky speed")? Close in lap distance, at a similar speed,
-// the target fast enough and not too near sideways. (m_canMatchSpeed, UpdateGaps)
+// the target fast enough, not too near sideways and (in a race) not boosting. Not within 3 s of being slammed, nor after the
+// catching up is over. (m_canMatchSpeed, UpdateGaps)
 bool CanMatchSpeed(CAIBehaviour *behaviour)
 {
     if (!behaviour->m_target)
@@ -701,12 +704,13 @@ void CAIBehaviour::UpdateGaps()
     }
 }
 
-// Flash patterns (one bit per 0.05 s), handed out in turn.
+// The horn patterns (one bit per 0.05 s), handed out in turn.
 extern const unsigned g_flashPatterns[16];     // 0x003A2638
 extern int g_nextFlashPattern;                  // 0x004A1E24
 
 // FUNCTION: 0x0016a830
-// Starts flashing the lights for 0.5 to 3 s. Mode 1 (both callers) does so half the time, mode 0 nine times in ten, any
+// Starts a horn signal of 0.5 to 3 s (the "flash" of the names is a wrong guess: the pattern only drives hornOn, which sounds the horn
+// and makes the traffic in front move over; no light reads it). Mode 1 (both callers) does so half the time, mode 0 nine times in ten, any
 // other mode always.
 void CAIBehaviour::StartFlash(int mode)
 {
@@ -731,7 +735,7 @@ void CAIBehaviour::StartFlash(int mode)
 }
 
 // FUNCTION: 0x0016a8c0
-// Steps the pattern; when the flashing ends, waits 25 s before the next. The rotation must stay three statements.
+// Steps the pattern; when the signal ends, waits 25 s before the next. The rotation must stay three statements.
 void CAIBehaviour::UpdateFlash()
 {
     m_owner->progress.hornOn = false;

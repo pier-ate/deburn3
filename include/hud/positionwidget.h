@@ -12,7 +12,7 @@ public:
     virtual void Update(float dt);      // 0x00054240
 
     // 0x00053ED0: this=EBX, anchor=ECX, flags=EAX, the rest on the stack (ret 0x10).
-    bool Init(int player, int anchor, int flags, bool flashLead, bool useSlot, bool compact);
+    bool Init(int player, int anchor, int flags, bool flashWhenLast, bool byTakedowns, bool compact);
     void Refresh();                     // 0x000542D0 (this on the stack, ret 4)
 
     enum { BAR, LABEL, TOTAL, POSITION, NUM_SPRITES };

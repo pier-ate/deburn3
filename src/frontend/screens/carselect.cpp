@@ -402,7 +402,7 @@ void CB3CarSelectPage::RefreshPrompts()
     }
     if (g_widgetMgr.m_carousel.CanPageForward())
         arrows |= PADARROW_RIGHT;
-    if (g_widgetMgr.m_carousel.m_mode == VCLASS_NONE && g_widgetMgr.m_carousel.m_state == CB3CarouselComponent::STATE_IDLE && g_widgetMgr.m_carousel.m_page > 0)
+    if (g_widgetMgr.m_carousel.m_mode == CB3CarSelectPage::CLASS_ALL && g_widgetMgr.m_carousel.m_state == CB3CarouselComponent::STATE_IDLE && g_widgetMgr.m_carousel.m_page > 0)
         arrows |= PADARROW_LEFT;
     // The colours; "select", or "continue" when there is only one car; neither for a locked car.
     unsigned __int64 next = mask;

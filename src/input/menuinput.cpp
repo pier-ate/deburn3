@@ -42,7 +42,7 @@ bool CInput::MenuAccept(char player)
     CPad *list[kNumPads];
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
-        if (list[i] && list[i]->menu.rep[4].pressed) {
+        if (list[i] && list[i]->menu.rep[kMenuAccept].pressed) {
             acceptPad = i;
             return true;
         }
@@ -56,7 +56,7 @@ bool CInput::MenuSelect(char player)
     CPad *list[kNumPads];
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
-        if (list[i] && list[i]->menu.rep[5].pressed) {
+        if (list[i] && list[i]->menu.rep[kMenuSelect].pressed) {
             acceptPad = i;
             return true;
         }
@@ -70,7 +70,7 @@ bool CInput::MenuBack(char player)
     CPad *list[kNumPads];
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
-        if (list[i] && list[i]->menu.rep[6].pressed)
+        if (list[i] && list[i]->menu.rep[kMenuBack].pressed)
             return true;
     }
     return false;
@@ -130,7 +130,7 @@ bool CInput::MenuPressedX(char player)
     CPad *list[kNumPads];
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
-        if (list[i] && list[i]->menu.rep[19].pressed)
+        if (list[i] && list[i]->menu.rep[kMenuX].pressed)
             return true;
     }
     return false;
@@ -142,7 +142,7 @@ bool CInput::MenuPressedY(char player)
     CPad *list[kNumPads];
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
-        if (list[i] && list[i]->menu.rep[10].pressed)
+        if (list[i] && list[i]->menu.rep[kMenuY].pressed)
             return true;
     }
     return false;
@@ -161,8 +161,8 @@ bool CInput::StartButtonPressed(bool edge, char player)
             CPadDevice *device = pad->device;
             float v = 0.0f;
             if (device->connected) {
-                v = device->value[12];
-                if (edge && !device->JustPressed(12))
+                v = device->value[kPadStart];
+                if (edge && !device->JustPressed(kPadStart))
                     v = 0.0f;
             }
             if (Abs(v) > kPoint15)
@@ -182,7 +182,7 @@ bool CInput::MenuPressedLeftTrigger(char player)
     CPad *list[kNumPads];
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
-        if (list[i] && list[i]->menu.rep[12].pressed)
+        if (list[i] && list[i]->menu.rep[kMenuLeftTrigger].pressed)
             return true;
     }
     return false;
@@ -194,7 +194,7 @@ bool CInput::MenuPressedRightTrigger(char player)
     CPad *list[kNumPads];
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
-        if (list[i] && list[i]->menu.rep[13].pressed)
+        if (list[i] && list[i]->menu.rep[kMenuRightTrigger].pressed)
             return true;
     }
     return false;
@@ -206,7 +206,7 @@ bool CInput::MenuLeftTrigger(char player)
     CPad *list[kNumPads];
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
-        if (list[i] && list[i]->menu.rep[16].pressed)
+        if (list[i] && list[i]->menu.rep[kMenuLeftTriggerAgain].pressed)
             return true;
     }
     return false;
@@ -218,7 +218,7 @@ bool CInput::MenuRightTrigger(char player)
     CPad *list[kNumPads];
     GetPads(list, player);
     for (char i = 0; i < kNumPads; i++) {
-        if (list[i] && list[i]->menu.rep[17].pressed)
+        if (list[i] && list[i]->menu.rep[kMenuRightTriggerAgain].pressed)
             return true;
     }
     return false;

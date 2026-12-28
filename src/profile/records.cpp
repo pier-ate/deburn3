@@ -90,16 +90,16 @@ void FillRecordRow(int player, SRecordRow *row)
 void FillResultRow(SResultRow *row, int player)
 {
     FillRecordRow(player, (SRecordRow *)row);
-    int local = g_raceState.racerPool[player].progress.slot == 0;
-    CopyName(row->name2, g_raceState.racers[local]->progress.name);
+    int other = g_raceState.racerPool[player].progress.slot == 0;
+    CopyName(row->name2, g_raceState.racers[other]->progress.name);
     CStageBase *session = g_session;
     if (g_onlineStage) {
         CgsID id = session->setup.CarId(7);
         row->colour2 = (char)session->setup.colours[7];
         row->car2 = (char)FindCarIndex(id);
     } else {
-        CgsID id = session->setup.CarId(local);
-        row->colour2 = (char)session->setup.colours[local];
+        CgsID id = session->setup.CarId(other);
+        row->colour2 = (char)session->setup.colours[other];
         row->car2 = (char)FindCarIndex(id);
     }
 }
@@ -498,7 +498,7 @@ void __stdcall ResetTrackRecords(SRecords *records)
 }
 
 // FUNCTION: 0x0001f680
-// Mark every row of every table empty.
+// Forgets which rows are new: before the results of the next event go in, no row belongs to a player of it.
 void ClearRecordPlayers(SRecords *records)
 {
     for (int t = 0; t < kNumRecordTracks; t++)
@@ -513,7 +513,7 @@ void ClearRecordPlayers(SRecords *records)
 }
 
 // FUNCTION: 0x0001f6f0
-// Merge the live leaderboards into a saved copy.
+// Merges the entries of `live` into the leaderboards of `saved`; an entry that is there already is not taken twice.
 void __stdcall MergeRecords(SRecords *saved, const SRecords *live)
 {
     for (int t = 0; t < kNumRecordTracks; t++) {

@@ -75,7 +75,7 @@ public:
     void FreeRows();                    // 0xB69E0 (this=EAX)
     int  BonusTexture(int mode);            // 0xB6DC0 (mode=EAX, this=ECX)
     int  AddPoints(int mode, int idx);  // 0xB6E70 (idx=EAX, this=ECX, mode=EDX; mode must stay first)
-    void AddTallyRow(bool first, int count, int points);   // 0xB6D00 (first=AL, this=ECX, ret 8)
+    void AddTallyRow(bool first, int texture, int number);  // 0xB6D00 (first=AL, this=ECX, ret 8)
 
     char          m_pad0C[4];
     CFeTally      m_tally;              // +0x10

@@ -200,22 +200,22 @@ int __stdcall CrashDamageOf(CBreakerState *state, int slot)
     int total = 0;
     for (int i = 0; i < state->m_numCars; i++) {
         {
-            int id = CrashedCarValue(state, state->m_cars[i]);
-            if (id > 0) {
+            int worth = CrashedCarValue(state, state->m_cars[i]);
+            if (worth > 0) {
                 bool add = true;
                 if (state->m_battleScoring) {
                     float frac = 0.0f;
                     if (!(state->m_shares[slot][i] > 0.0f)) {
                         add = false;
                     } else {
-                        int sw = slot == 0;
+                        int other = slot == 0;
                         if ((kTenth > state->m_shares[slot][i]) == 0)
-                            frac = state->m_shares[slot][i] / (state->m_shares[sw][i] + state->m_shares[slot][i]);
-                        id = (int)((float)id * frac);
+                            frac = state->m_shares[slot][i] / (state->m_shares[other][i] + state->m_shares[slot][i]);
+                        worth = (int)((float)worth * frac);
                     }
                 }
                 if (add)
-                    total += id;
+                    total += worth;
             }
         }
     }
@@ -243,25 +243,25 @@ int CBreakerState::AwardTotal(int slot)
     return (int)total;
 }
 
-// Which pickup changes the score, from the players' flags `a` and `b` (1 heartbreaker, 2 x2, 4 x4): 4 heartbreaker, 6 x4, 5 x2,
-// 9 none. In a co-operative event a multiplier needs both players, the heartbreaker only one.
+// Which pickup changes the score (EPickupKind, 9: none), from the flags of the player and of the partner (1 heartbreaker, 2 x2,
+// 4 x4). In a co-operative event a multiplier needs both players, the heartbreaker only one.
 // FUNCTION: 0x0017dc40
-int MultiplierKind(const CBreakerState *state, unsigned char a, unsigned char b)
+int MultiplierKind(const CBreakerState *state, unsigned char pickups, unsigned char partnerPickups)
 {
-    if (a & 1)
-        return 4;
+    if (pickups & 1)
+        return PICKUP_HEARTBREAKER;
     if (state->m_cooperative) {
-        if (b & 1)
-            return 4;
-        if ((a & 4) && (b & 4))
-            return 6;
-        if ((a & 2) && (b & 2))
-            return 5;
+        if (partnerPickups & 1)
+            return PICKUP_HEARTBREAKER;
+        if ((pickups & 4) && (partnerPickups & 4))
+            return PICKUP_MULTIPLIER_2;
+        if ((pickups & 2) && (partnerPickups & 2))
+            return PICKUP_MULTIPLIER_1;
         return 9;
     }
-    if (a & 4)
-        return 6;
-    return (a & 2) == 2 ? 5 : 9;
+    if (pickups & 4)
+        return PICKUP_MULTIPLIER_2;
+    return (pickups & 2) == 2 ? PICKUP_MULTIPLIER_1 : 9;
 }
 
 // The sum of the two amounts, multiplied: mode 4 by four, 2 by two, -2 by a half. m_override replaces the result unless it is -1.
@@ -294,29 +294,30 @@ void CBreakerState::AddAward(int slot, int kind)
     }
 }
 
-// Two crashed cars touch: each one's worth goes partly (`a`, `b`) to the players who share the other one, by their shares.
+// Two crashed cars touch: the players who have shares of one get more of the other, `added` of `car` and `addedOther` of `other`,
+// split between them by the shares they have. A share is at least 0.1.
 // FUNCTION: 0x0017dd20 ?ShareContact@CBreakerState@@QAEXPADMM0@Z
-void CBreakerState::ShareContact(char *car, float a, float b, char *other)
+void CBreakerState::ShareContact(char *car, float added, float addedOther, char *other)
 {
     CONV_STACK(other);
-    int ia = BreakerFindCar(this, (int)car);
-    int ib = BreakerFindCar(this, (int)other);
-    float x1 = m_shares[0][ia];
-    float x2 = m_shares[1][ia];
-    float x3 = m_shares[0][ib];
-    float x4 = m_shares[1][ib];
-    m_shares[0][ia] = 1.0f / (x4 + x3) * x3 * a + x1;
-    m_shares[1][ia] = 1.0f / (x4 + x3) * x4 * a + x2;
-    m_shares[0][ib] = 1.0f / (x2 + x1) * x1 * b + x3;
-    m_shares[1][ib] = 1.0f / (x2 + x1) * x2 * b + x4;
-    if (m_shares[0][ia] > 0.0f && 0.1f > m_shares[0][ia])
-        m_shares[0][ia] = krShortestTimeA;
-    if (m_shares[1][ia] > 0.0f && 0.1f > m_shares[1][ia])
-        m_shares[1][ia] = krShortestTimeB;
-    if (m_shares[0][ib] > 0.0f && 0.1f > m_shares[0][ib])
-        m_shares[0][ib] = 0.1f;
-    if (m_shares[1][ib] > 0.0f && 0.1f > m_shares[1][ib])
-        m_shares[1][ib] = 0.1f;
+    int index = BreakerFindCar(this, (int)car);
+    int otherIndex = BreakerFindCar(this, (int)other);
+    float share0 = m_shares[0][index];
+    float share1 = m_shares[1][index];
+    float otherShare0 = m_shares[0][otherIndex];
+    float otherShare1 = m_shares[1][otherIndex];
+    m_shares[0][index] = 1.0f / (otherShare1 + otherShare0) * otherShare0 * added + share0;
+    m_shares[1][index] = 1.0f / (otherShare1 + otherShare0) * otherShare1 * added + share1;
+    m_shares[0][otherIndex] = 1.0f / (share1 + share0) * share0 * addedOther + otherShare0;
+    m_shares[1][otherIndex] = 1.0f / (share1 + share0) * share1 * addedOther + otherShare1;
+    if (m_shares[0][index] > 0.0f && 0.1f > m_shares[0][index])
+        m_shares[0][index] = krShortestTimeA;
+    if (m_shares[1][index] > 0.0f && 0.1f > m_shares[1][index])
+        m_shares[1][index] = krShortestTimeB;
+    if (m_shares[0][otherIndex] > 0.0f && 0.1f > m_shares[0][otherIndex])
+        m_shares[0][otherIndex] = 0.1f;
+    if (m_shares[1][otherIndex] > 0.0f && 0.1f > m_shares[1][otherIndex])
+        m_shares[1][otherIndex] = 0.1f;
 }
 
 // How many cars the player has a share of, less one: probably his own.

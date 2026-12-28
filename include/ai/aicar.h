@@ -4,7 +4,7 @@
 
 #include "vehicle/carentity.h"
 
-// 0x1716D0 (ai/aiavoidance) and 0x1717B0 (ai/aigaps): a in EAX, b in ECX, result in XMM0.
+// 0x1717B0 (ai/aigaps): how many metres b is ahead of a; a in EAX, b in ECX, result in XMM0. The gap sideways is CarGapOther (aigaps.h).
 float CarGapAhead(const CRacer *a, const CRacer *b);
 
 #endif

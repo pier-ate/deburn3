@@ -12,6 +12,7 @@ enum EFinishReason
     FINISH_NONE     = 0,                // still racing
     FINISH_FINISHED = 1,                // crossed the line
     FINISH_OUT      = 2,                // the time was up, or put out of an eliminator
+    FINISH_RETIRED  = 3,                // the player gave up in the pause menu (online)
     FINISH_LOST     = 4,                // Road Rage: the car is wrecked without a medal, or the other side has won
     FINISH_WON      = 5,                // the last one left, or enough takedowns
     FINISH_CRASHED  = 6,                // a crash event is over
@@ -85,7 +86,7 @@ struct CB3FinishedScore
     short        pad96;
     int          crashTotal;            // +0x98 the event's result in dollars
     int          crashes;               // +0x9C
-    bool         finished;              // +0xA0
+    bool         finished;              // +0xA0 online Road Rage: the racer is a pursuer, in the red team (gamemodes/onlineroadrage.cpp)
     bool         retired;               // +0xA1
     bool         playerFinished;        // +0xA2 a player crossed the line
     char         padA3;

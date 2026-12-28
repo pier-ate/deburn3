@@ -196,18 +196,18 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
 // every use.
 void CB3CarSelectState::ShowCar(CgsID car, int colour)
 {
-    CgsID owner = 0;
+    CgsID onlyCar = 0;                  // the only car that can be chosen, 0 = any
     CarShow().m_player = 0;
     switch (g_eventRequest.m_mode) {
     case GAMEMODE_WORLD_TOUR:
         if (g_eventRequest.m_series && g_eventRequest.m_series->type == 2)
-            owner = g_eventRequest.m_series->id;
+            onlyCar = g_eventRequest.m_series->id;
         break;
     case GAMEMODE_MULTIPLAYER:
         if (g_eventRequest.m_rules[1] != MULTI_PARTY_CRASH || g_tourPairs)
             CarShow().m_player = g_eventRequest.m_slot % 2;
         break;
     }
-    bool flag = !(g_eventRequest.m_mode == GAMEMODE_ONLINE && g_eventRequest.m_rules[2] == MULTI_ROAD_RAGE);
-    OpenCarShow(&CarShow(), g_eventRequest.m_carClasses[g_eventRequest.m_slot], owner, IsCrashEventRequested(), flag, true, car, colour);
+    bool special = !(g_eventRequest.m_mode == GAMEMODE_ONLINE && g_eventRequest.m_rules[2] == MULTI_ROAD_RAGE);
+    OpenCarShow(&CarShow(), g_eventRequest.m_carClasses[g_eventRequest.m_slot], onlyCar, IsCrashEventRequested(), special, true, car, colour);
 }

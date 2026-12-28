@@ -35,9 +35,9 @@ struct CStrikeSprite
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
     float        m_pad20, time, m_pad28;      // +0x20
-    float        alpha;                 // +0x2C
+    float        alpha;                 // +0x2C not an alpha: the title's CPromptTextView::progress, the angle while it spins in, else 0 to 1
     char         m_pad30;                  // +0x30
-    unsigned char mode;                 // +0x31 (3 = fading out)
+    unsigned char mode;                 // +0x31 the title's PROMPTTYPE_ (3 = dissolving)
     unsigned char whiteness;                 // +0x32
     char         pad33[0x3C - 0x33];
     HudDrawFn    draw;                  // +0x3C
@@ -158,10 +158,10 @@ enum EAwardStage
 };
 
 // 0x00055C90: starts the award message `icon` of the look `mode` (AWARDLOOK_) at *pos in `root`, with the award's text. points = its
-// points (0 = none), extra = number of icons in a row, zero = the icon is struck out, atLeftEdge = *pos is its left edge (medals),
+// points (0 = none), extra = number of icons in a row, struckOut = the icon is crossed out, atLeftEdge = *pos is its left edge (medals),
 // centred = centred on *pos also for the kinds that stand at the left edge (crashes, takedowns).
 void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, const CVec2 *pos, CHudSprite *root,
-                               const unsigned short *text, int points, int extra, bool centred, bool zero, bool atLeftEdge);
+                               const unsigned short *text, int points, int extra, bool centred, bool struckOut, bool atLeftEdge);
 
 // The message in the middle of the screen when the player earns an award: its icon, text and points (m_icon plays them).
 class CB3HUDPrimaryMessage : public CB3HUDComponent

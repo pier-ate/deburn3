@@ -43,8 +43,8 @@ void CB3BehaviourEffect::Start(int mode, int clock)
     m_mode = mode;
     m_clockKind = clock;
     if (owner->m_live)
-        owner->m_states[15]->Enter(owner->m_context);   // the shake's own sub-state
-    owner->m_flags |= 0x8000;
+        owner->m_states[CAMVIEW_SHAKE]->Enter(owner->m_context);
+    owner->m_flags |= 1 << CAMVIEW_SHAKE;
 }
 
 // FUNCTION: 0x0015b6d0 ?Begin@CB3BehaviourEffect@@
@@ -91,7 +91,7 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
         m_time = dt + m_time;
     }
     if (m_mode != SHAKE_SWAY && m_time >= m_duration) {
-        ((CB3PlayerCameraManager *)m_owner)->LeaveSubState(0xF);
+        ((CB3PlayerCameraManager *)m_owner)->LeaveSubState(CAMVIEW_SHAKE);
         return;
     }
     // What each kind of shake moves.

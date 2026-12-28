@@ -106,9 +106,9 @@ static inline float SteerSin(float angle)
 extern CVec4F g_dentScaleA;           // 0x0040AF40 (also declared in src/physics/partdamage.cpp)
 extern CVec4F g_dentScaleB;           // 0x0040AF50
 // ImpactVehicleDeform (0x12FA40, src/physics/partdamage.cpp), statement for statement, as expanded in SuspensionStep:
-// applies one hit of strength `dist` at `at` to the parts of a car.
-static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int c, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
-                                              int two, int one, const CVec4 *at, const CVec4 *dir, float dist, bool one2)
+// one hit of strength `dist` at the place `at` dents a car's body. The parameters are explained there; D is the damage solver.
+static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int trafficType, CPartDyn *D, CVehicle *car, SCarDefinition *def, unsigned __int64 id,
+                                              int slotType, int hitKind, const CVec4 *at, const CVec4 *dir, float dist, bool atOnce)
 {
     D->m_pose = damage;
     if (!damage)
@@ -121,7 +121,7 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int c, CPar
         return;
     if (0.0f >= dist)
         return;
-    if (D->m_fragile && one == 2)
+    if (D->m_fragile && hitKind == 2)
         return;
     CVec4 d;
     d.v = dir->v;
@@ -135,21 +135,21 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int c, CPar
         d.Normalise();
     }
     float length = def->model->boxMax.z - def->model->boxMin.z;
-    if (c >= 6 && c <= 10) {
-        D->m_weightClass = 3;
+    if (trafficType >= 6 && trafficType <= 10) {
+        D->m_weightClass = HIT_WEIGHT_3;
     } else {
         if (length > 5.5f)
-            D->m_weightClass = 1;
+            D->m_weightClass = HIT_WEIGHT_LONG;
         else
-            D->m_weightClass = 0;
+            D->m_weightClass = HIT_WEIGHT_CAR;
         if (id == 0x7704283867D5A000ui64 || id == 0x7704283867FCB000ui64 || id == 0x770428386823C000ui64
             || id == 0x7704283866EE2E00ui64 || id == 0x790798FBA1422A00ui64)
-            D->m_weightClass = 1;
+            D->m_weightClass = HIT_WEIGHT_LONG;
         else if (id == 0x77042838671E0800ui64)
-            D->m_weightClass = 2;
+            D->m_weightClass = HIT_WEIGHT_2;
     }
-    D->m_hitterType = two;
-    D->m_hitKind = one;
+    D->m_hitterType = slotType;
+    D->m_hitKind = hitKind;
     D->m_hitStrength = dist;
     D->m_car = car;
     D->m_carId = id;
@@ -210,19 +210,21 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int c, CPar
     D->m_hitStrength *= 0.0125f;
     D->m_hitStrength = ClampF(D->m_hitStrength, 0.0f, 1.0f);
     D->m_fullHitStrength = D->m_hitStrength;
-    if (!one2) {
-        float lim = g_frameTime * 20.0f;
-        if (D->m_hitStrength > lim) {
-            AddHit(D->m_hitDir, D, &D->m_hitPos, D->m_hitStrength - lim);
-            D->m_hitStrength = lim;
+    if (!atOnce) {
+        // Only so much of a hit is worked in per frame; the rest waits its turn.
+        float limit = g_frameTime * 20.0f;
+        if (D->m_hitStrength > limit) {
+            AddHit(D->m_hitDir, D, &D->m_hitPos, D->m_hitStrength - limit);
+            D->m_hitStrength = limit;
         }
     }
     D->WorkInHit();
 }
 // The body of UpdateSuspension: one step of a car's suspension and wheels.
 // First loop: the spring and damper force of every wheel on the ground, its push out of the ground if the spring is
-// fully pressed, and the drag of a wreck's tyres; a wheel in the air drops. Then the landing impulses, shared over the
-// wheels that hit. Last loop: turns the wheels and builds their matrices (steering, spin, mirrored on the right side).
+// fully pressed, and the drag of a wreck's tyres; a wheel in the air hangs at its lowest place. Then the landing impulses,
+// shared over the wheels that hit. Last loop: turns the wheels and builds their matrices (steering, spin; the odd ones are
+// mirrored). The same function as in playercarphysics.cpp; keep the two alike.
 __forceinline void CVehicle::SuspensionStep(float dt)
 {
 // The wheel must be indexed at every use, without a pointer that steps along.
@@ -232,17 +234,17 @@ __forceinline void CVehicle::SuspensionStep(float dt)
 #define pos (WHEEL.m_pos)
     int w;                              // must be one counter for all three wheel loops
     int hits = 0;
-    CVec4 sumN;
-    sumN.x = 0.0f;
-    sumN.y = 0.0f;
-    sumN.z = 0.0f;
-    int pen = 0;
-    CVec4 zAxis;                        // the state-2 wheel tilt axis
+    CVec4 sumPush;
+    sumPush.x = 0.0f;
+    sumPush.y = 0.0f;
+    sumPush.z = 0.0f;
+    int numPushes = 0;
+    CVec4 zAxis;                        // the axis about which a bent wheel is tilted
     zAxis.x = 0.0f;
     zAxis.y = 0.0f;
     zAxis.z = 1.0f;
     CVec4 imp[6];                       // one per wheel, up to six (see CollideWheels)
-    CVec4 lp;                           // the wheel mount, lifted to the spring's top (both loops)
+    CVec4 lp;                           // the wheel's place on the car: its mount at the present ride height
     CMatrix t;                          // the wheel model's scale (last loop)
     if (m_numWheels <= 0)
         return;
@@ -265,26 +267,29 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             damp = m_dampingRear;
         }
         if (WHEEL.m_onGround) {
-            int doImp = 0;
+            // The wheel cannot go up further than to a quarter of the travel: what is missing pushes the car out of the
+            // ground instead, and the wheel lands with an impulse.
+            int bottomedOut = 0;
             WHEEL.m_bump = 0;
             if (y1 - y0 > 0.12f)
                 WHEEL.m_bump = 1;
-            float comp = rest - y1;
-            if (travel * 0.25f > comp) {
-                float p = travel * 0.25f - comp;
-                comp = travel * 0.25f;
+            float hang = rest - y1;     // how far the wheel is below its highest place
+            if (travel * 0.25f > hang) {
+                float missing = travel * 0.25f - hang;
+                hang = travel * 0.25f;
                 y1 = rest - travel * 0.25f;
                 if (m_speed > 1.0f || !m_crashed)
-                    doImp = 1;
-                if (p > 0.001f) {
-                    lp = nrm * p;       // must reuse lp
-                    sumN = Vec4Add(sumN, lp);
-                    pen++;
+                    bottomedOut = 1;
+                if (missing > 0.001f) {
+                    lp = nrm * missing; // must go through lp, though it is no place of a wheel here
+                    sumPush = Vec4Add(sumPush, lp);
+                    numPushes++;
                 }
-            } else if (m_crashed && comp > travel * 0.75f) {
-                comp = travel * 0.75f;
+            } else if (m_crashed && hang > travel * 0.75f) {
+                hang = travel * 0.75f;
             }
-            float x = comp - travel;
+            // The force of the spring and its damper, along the ground's normal.
+            float x = hang - travel;
             float dy = y1 - y0;
             float vel;
             if (g_graphicsManager.m_pal50)
@@ -303,7 +308,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             if (m_crashed) {
                 // 0x1242E5: a wreck's spring gets weaker the further the wheel hangs down: from half of the usable travel
                 // (0.75 * travel) on the force is scaled by (1 - t) * 2.
-                float t = comp / (travel * 0.75f);
+                float t = hang / (travel * 0.75f);
                 if (t > 0.5f)
                     f *= (1.0f - t) * 2.0f;
             }
@@ -312,7 +317,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             ((CCarEntity *)this)->TorqueAt(tq, pos, f);
             m_torque = Vec4Add(m_torque, tq);
             WHEEL.m_landed = 0;
-            if (doImp) {
+            if (bottomedOut) {
                 CVec4 v;
                 v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
                 // The impulse is along the car's up axis, not along the wheel's contact normal.
@@ -323,18 +328,17 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     // 0x1243DB: a crashed player car's hard landing on a front wheel damages its parts.
                     if (m_crashed && m_driverKind == DRIVERKIND_LOCAL && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
-                        ImpactVehicleDeformInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
+                        ImpactVehicleDeformInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, SLOTTYPE_PLAYER_CAR, 2, &pos, &nrm, j * 0.5f, false);
                     }
                 }
             }
-            // 0x1248EA: the wreck's tyre friction. A crashed car (+0x210) that no longer steers (+0x116B clear,
-            // UpdateCrashSteering) and that is moving faster than 0.1 gets, per wheel on the ground, a force against its
-            // direction of travel at the wheel's contact point (+0x830): -0.75 * mass * wheels * (|lateral| + 1),
-            // halved for a car not driven (+0x215 not 1..3) until its body is dented (+0x101B of the damage).
-            char st2 = m_driverKind;
-            bool drv = st2 == 1 || st2 == 2 || st2 == 3;
+            // The tyre friction of a crashed car that no longer steers (UpdateCrashSteering): at each wheel on the ground a
+            // force against its direction of travel, 0.75 * mass * number of wheels, up to twice that when the car slides
+            // sideways, and half for a car that is no racer's until its body is dented.
+            char driver = m_driverKind;
+            bool isRacer = driver == DRIVERKIND_LOCAL || driver == DRIVERKIND_AI || driver == DRIVERKIND_NETWORK;
             if (m_crashed && !m_crashSteering) {
-                WHEEL.m_skidState = 5;
+                WHEEL.m_skidState = WHEEL_WRECKED;
                 if (m_speed > 0.1f) {
                     CVec4 *cp = &WHEEL.m_contactPoint;
                     CVec4 dirv;
@@ -344,7 +348,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     // Must be worked out in double, with float constants.
                     float s = (float)((fabs(lat) + 1.0f) * m_mass * (int)m_numWheels * -0.75f);
                     dirv *= s;
-                    if (!drv && !m_damage->deformed)
+                    if (!isRacer && !m_damage->deformed)
                         dirv *= 0.5f;
                     ((CCarEntity *)this)->ApplyForce(dirv, *cp);
                 }
@@ -365,8 +369,9 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             pos = TransformPoint(*m_matrix, lp);
         }
     }
-    if (pen > 0)
-        m_pushOut = Vec4Add(m_pushOut, sumN * (1.0f / (float)pen));
+    if (numPushes > 0)
+        m_pushOut = Vec4Add(m_pushOut, sumPush * (1.0f / (float)numPushes));
+    // The landing impulses, shared among the wheels that landed. They replace the upward part of the impulses so far.
     if (hits > 0) {
         CVec4 upr;
         upr.v = m_matrix->row[1].v;
@@ -388,7 +393,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         if (m_damage->wheelState[w] == 3)
             continue;
         char st = m_driverKind;
-        bool driven = st == 1 || st == 2 || st == 3;
+        bool driven = st == DRIVERKIND_LOCAL || st == DRIVERKIND_AI || st == DRIVERKIND_NETWORK;
         if (m_crashed || !driven) {
             WHEEL.m_spinRate *= 0.99f;
             if (WHEEL.m_onGround)
@@ -416,7 +421,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             sy = 0.0f;
         CMatrix *wm = m_wheelMounts[w];
         CVec4 sc;
-        if (w & 1) {                    // the right wheels are mirrored; each arm must set the whole vector
+        if (w & 1) {                    // odd wheels are mirrored; each arm must set the whole vector
             sc.x = WHEEL.m_scaleX;
             sc.y = WHEEL.m_scaleY;
             sc.z = 0.0f - WHEEL.m_scaleY;
@@ -438,7 +443,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         r2->y = 0.0f - sa;
         r2->z = cy * ca;
         *(int *)&wm->row[3].y = *(int *)&WHEEL.m_lastRideHeight;    // copied as an integer
-        // 0x124F53: a state-2 (broken) wheel is tilted 20 degrees about z.
+        // A bent wheel is tilted by 20 degrees.
         if (m_damage->wheelState[w] == 2) {
             CMatrix rot;
             rot = CMatrix::Rotation(zAxis, 20.0f);
@@ -499,8 +504,9 @@ void ConstructProp(CCrashObj *s)
 
 // FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z
 // Turns a prop into a loose object: model = its matrix (moved in place from now on), vec = the two corners of its box,
-// prop = its entry in the prop table (g_loosePropTable). Works out its mass from the ground area, lets it live for 10 seconds, and throws it off
-// at random. Each random component must be scaled and shifted in two statements.
+// prop = its entry in the prop table (g_loosePropTable). Works out its mass from the ground area, lets it live for 10 seconds,
+// and throws it off in a random direction, never down, at less than 9 m/s. Each random component must be scaled and shifted
+// in two statements.
 bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
 {
     CCrashObj *o = this;
@@ -548,8 +554,8 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
     vel.y *= 0.5f;
     vel.z = (float)(unsigned)rng.Int() * g_breakerRandScale;
     vel.z -= 0.5f;
-    float t = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * krPropMaxSpin;
-    vel *= t;
+    float speed = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * krPropMaxSpin;
+    vel *= speed;
     ((CVehicle *)this)->SetVelocity(vel);
     float top = o->m_boxMax.y;
     o->m_comHeight = top - (top - o->m_boxMin.y) * 0.5f;
@@ -557,9 +563,9 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
 }
 
 // FUNCTION: 0x0011a330
-// One step of a loose prop (a = the frame time, as its bits): air drag on its speed and spin, then the rigid-body step.
+// One step of a loose prop (dtBits = the frame time, as its bits): air drag on its speed and spin, then the rigid-body step.
 // The w parts of the matrix rows are kept.
-void CVehicle::UpdateProp(int a)
+void CVehicle::UpdateProp(int dtBits)
 {
     if (m_streamSection == -1)
         return;
@@ -570,7 +576,7 @@ void CVehicle::UpdateProp(int a)
     m_force += m_direction * drag;
     float spin = m_angVelocity.Length() * -2.0f;
     m_torque += m_angVelocity * spin;
-    ((CVehicleBaseView *)this)->CVehicleBaseView::Integrate(*(float *)&a);     // the base's slot 0
+    ((CVehicleBaseView *)this)->CVehicleBaseView::Integrate(*(float *)&dtBits);     // the base's slot 0
     m->row[0].w = saved.row[0].w;
     m->row[1].w = saved.row[1].w;
     m->row[2].w = saved.row[2].w;
@@ -609,9 +615,9 @@ void CVehicle::CollidePropWithWorld()
         anchor.x = pos.x;
         anchor.y = pos.y;
         anchor.z = pos.z;
-        float nw = radius + g_propAnchorPad;
+        float wider = radius + g_propAnchorPad;
         float old = m_boundRadius;
-        radius = anchor.w = nw;
+        radius = anchor.w = wider;
         m_contacts = (CContactList *)&g_contactStore;
         g_contactStore.m_count = 0;
         g_contactStore.m_triList = g_contactStoreTris;

@@ -1723,8 +1723,8 @@ struct SSetVoiceRaw
 void PoolVoiceUpdate(CPoolVoice *voice);
 
 // FUNCTION: 0x001cc3e0 ?SetParams@CVoice@@QAEXPBUCSoundParams@@@Z
-// Gives a playing voice new parameters: pitch, volume, distances, velocity and position; the ones that are not set in
-// `params` stay as they are. `out` must stay one variable for all values that go to the handle.
+// Gives a playing voice new parameters: distances, frequency, volume, velocity, position and the sample to go on from; the
+// ones that are not set in `params` stay as they are. `out` must stay one variable for all values that go to the handle.
 void CVoice::SetParams(const CSoundParams *params)
 {
     SSetVoiceRaw *v = (SSetVoiceRaw *)this;

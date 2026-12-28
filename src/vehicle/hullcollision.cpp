@@ -115,6 +115,7 @@ bool SetupPairFromBody(CCollisionPair *pair, CCollisionBody *body)
 }
 
 // FUNCTION: 0x0010abc0
+// Tests the two hulls, unless they are at nearly the same place (3 cm): then there is no direction to push them apart.
 bool GenerateContacts(CCollisionPair *pair)
 {
     CVec4 d = Vec4Sub(pair->matrixA.row[3], pair->matrixB.row[3]);
@@ -128,8 +129,9 @@ unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned c
 
 // The locals must keep their order and scopes; each matrix product must go through a named local.
 // FUNCTION: 0x0010ac20
-// Hull-vs-hull contact search: clips each hull's silhouette edges against the other's planes, then picks
-// the closest planes of both hulls and moves the matrices' translation rows apart by the penetration.
+// Hull-vs-hull contact search: clips the edges of each hull that lie towards the other hull against that one's planes. The
+// middle of what is left is the contact point; the normal (from A to B) comes from the planes of both hulls nearest to it.
+// Then moves the matrices' translation rows apart by the penetration.
 bool CollideHulls(CCollisionPair *pair)
 {
     CVec4 *vertsA = pair->hullA->verts;
@@ -149,10 +151,10 @@ bool CollideHulls(CCollisionPair *pair)
         CMatrix t = *matB * pair->invMatrixA;
         relB = t;
     }
-    CVec4 c1;
-    CVec4 c2;
-    c1 = TransformPoint(pair->invMatrixB, pair->matrixA.row[3]);
-    c2 = TransformPoint(pair->invMatrixA, pair->matrixB.row[3]);     // pair+0x150 (0x10AD2A)
+    CVec4 aInB;                 // where each hull is as the other sees it
+    CVec4 bInA;
+    aInB = TransformPoint(pair->invMatrixB, pair->matrixA.row[3]);
+    bInA = TransformPoint(pair->invMatrixA, pair->matrixB.row[3]);     // pair+0x150 (0x10AD2A)
 
     // Must be plain floats, not arrays of CVec4 (their constructor would be called).
     __declspec(align(16)) float xvABuf[22 * 4];
@@ -177,22 +179,22 @@ bool CollideHulls(CCollisionPair *pair)
     }
 
     int count;
-    CVec4 axis;                 // the silhouette direction
-    axis = c2;
+    CVec4 axis;                 // the direction to the other hull
+    axis = bInA;
     axis.Normalise();
     HullEdgesOnPositiveSide(&count, &axis, edges, pair->hullA, xvA);
     unsigned int total = ClipSegmentsToPlanes(edges, count, clipped, planesB, pair->hullB->numPlanes);
-    axis = c1;
+    axis = aInB;
     axis.Normalise();
     HullEdgesOnPositiveSide(&count, &axis, edges, pair->hullB, xvB);
-    unsigned int n1 = total;
-    total += ClipSegmentsToPlanes(edges, count, clipped + n1, planesA, pair->hullA->numPlanes);
+    unsigned int fromA = total;     // how many of the points come from hull A's edges (they are in B's space)
+    total += ClipSegmentsToPlanes(edges, count, clipped + fromA, planesA, pair->hullA->numPlanes);
     if (total <= 1)
         return false;
-    if (n1 > 0)
-        TransformPointsSSE(matB, clipped, clipped, n1);
-    if (total - n1 > 0)
-        TransformPointsSSE(&pair->matrixA, clipped + n1, clipped + n1, total - n1);
+    if (fromA > 0)
+        TransformPointsSSE(matB, clipped, clipped, fromA);
+    if (total - fromA > 0)
+        TransformPointsSSE(&pair->matrixA, clipped + fromA, clipped + fromA, total - fromA);
 
     CVec4 centre;
     HullPointsCentre(&centre, clipped, total);
@@ -203,7 +205,7 @@ bool CollideHulls(CCollisionPair *pair)
 
     CVec4 tmpA;
     CVec4 tmpB;
-    CVec4 dirA;
+    CVec4 normal;
     CVec4 worldDirA;
     tmpA = posA;
     int nearA = FindClosestPlane(planesA, &tmpA, pair->hullA->numPlanes);
@@ -212,28 +214,29 @@ bool CollideHulls(CCollisionPair *pair)
     tmpB = posB;
     int nearB = FindClosestPlane(planesB, &tmpB, pair->hullB->numPlanes);
     tmpB = planesB[nearB];
-    dirA = Vec4Sub(worldDirA, TransformDirection(*matB, tmpB));
-    float lenSq = LengthSq(dirA);
+    normal = Vec4Sub(worldDirA, TransformDirection(*matB, tmpB));
+    float lenSq = LengthSq(normal);
     if (lenSq < 2.3283064e-10f)
         return false;
-    dirA.Normalise();
+    normal.Normalise();
     pair->contactPoint = centre;
-    pair->contactNormal = dirA;
+    pair->contactNormal = normal;
 
-    int iB;
-    int iA;
-    ClipRayToPlanes(&iA, &posA, &c2, pair->hullA->numPlanes, planesA);
-    ClipRayToPlanes(&iB, &posB, &c1, pair->hullB->numPlanes, planesB);
-    float dotA = posA.Dot(planesA[iA]);
-    float dotB = posB.Dot(planesB[iB]);
-    float depthA = pair->hullA->planes[iA].w - dotA;
-    float depthB = pair->hullB->planes[iB].w - dotB;
+    // How deep the contact point lies in each hull, seen towards the other one.
+    int exitB;                  // the plane where the way to the other hull leaves this one
+    int exitA;
+    ClipRayToPlanes(&exitA, &posA, &bInA, pair->hullA->numPlanes, planesA);
+    ClipRayToPlanes(&exitB, &posB, &aInB, pair->hullB->numPlanes, planesB);
+    float dotA = posA.Dot(planesA[exitA]);
+    float dotB = posB.Dot(planesB[exitB]);
+    float depthA = pair->hullA->planes[exitA].w - dotA;
+    float depthB = pair->hullB->planes[exitB].w - dotB;
     if (0.0f > depthA)
         depthA = 0.0f;
     if (0.0f > depthB)
         depthB = 0.0f;
-    CVec4 moveA = planesA[iA] * (0.0f - depthA);
-    CVec4 moveB = planesB[iB] * (0.0f - depthB);
+    CVec4 moveA = planesA[exitA] * (0.0f - depthA);
+    CVec4 moveB = planesB[exitB] * (0.0f - depthB);
     moveA = TransformDirection(pair->matrixA, moveA);
     CVec4 worldB;
     worldB = TransformDirection(*matB, moveB);
@@ -336,7 +339,7 @@ struct CManifoldOut
 {
     char    pad000[0xB0];
     CVec4   point;                      // +0xB0
-    CVec4   normalLocal;                // +0xC0
+    CVec4   normalLocal;                // +0xC0 (in the world, in spite of its name)
     CVec4   push;                       // +0xD0
     unsigned short faceInfo;            // +0xE0
 };
@@ -403,8 +406,8 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
     CVec4 away;
     CVec4 boundsMax;
     CVec4 cmax;                     // the clipped polygon's bounds, with cmin. Both must keep their names.
-    CVec4 sumNormal;
-    CVec4 d2;
+    CVec4 sumNormal;                // in A's space
+    CVec4 axisInA;
     CVec4 dir;
     CVec4 cmin;
     CVec4 scaled;
@@ -429,7 +432,7 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
     unsigned int used = 0;
     sumPush.v = _mm_setzero_ps();
     sumNormal.v = _mm_setzero_ps();
-    SFaceInfo k;                    // must be a struct, not a plain unsigned short
+    SFaceInfo surface;              // of the last face it touches; must be a struct, not a plain unsigned short
     int plane;
     for (int face = 0; face < hullB->count; face++) {
         CVec4 clipped[0x20];
@@ -451,7 +454,7 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
             depth = ClipRayToHull(&plane, &away, w->m_hull, &centre);
             scaled = hullB->faces[face][3] * depth;
             sumPush += scaled;
-            k.word = hullB->info[face];
+            surface.word = hullB->info[face];
             used++;
             boundsMin = Vec4Min(boundsMin, cmin);
             boundsMax = Vec4Max(boundsMax, cmax);
@@ -465,10 +468,10 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
         // The faces' normals cancel out, so the pair's own axis is used. The push is multiplied by `used` because it is
         // divided by it again below.
         sumNormal = pair->axis;
-        TransformDirectionsInline(&xf, &d2, &sumNormal, 1);
+        TransformDirectionsInline(&xf, &axisInA, &sumNormal, 1);
         pair->fixedAxis = true;
         ((CManifoldOut *)w->m_pair)->normalLocal = sumNormal;
-        float depth = ClipRayToHull(&plane, &d2, w->m_hull, &sumPoint);
+        float depth = ClipRayToHull(&plane, &axisInA, w->m_hull, &sumPoint);
         sumPush = sumNormal * depth * (float)used;
     } else {
         pair->fixedAxis = false;
@@ -490,7 +493,7 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
         }
     }
     ((CManifoldOut *)w->m_pair)->point = TransformPoint(w->m_pair->matrixA, sumPoint);
-    ((CManifoldOut *)w->m_pair)->faceInfo = k.word;
+    ((CManifoldOut *)w->m_pair)->faceInfo = surface.word;
     ((CManifoldOut *)w->m_pair)->push = sumPush * inv;
     pair->matrixB.row[0] = boundsMin;
     pair->matrixB.row[1] = boundsMax;

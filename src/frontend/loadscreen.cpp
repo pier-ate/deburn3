@@ -314,7 +314,7 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
 
 // FUNCTION: 0x00060dc0
 // The results of one turn of a crash party: which round of how many it was, whose turn, whether the round and the whole game
-// are over, and which rows and titles that needs ("STANDINGS" or "FINAL STANDINGS").
+// are over, and which rows and titles that needs ("ROUND 1 OF 3 STANDINGS" or "FINAL STANDINGS").
 void FillCrashPartyResults(CFrontEndRequest *block)
 {
     block->m_canReplay = true;
@@ -388,14 +388,14 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
     CRacerEndBlock *opponentResult = 0;
     block->m_statRows = STATROW_VEHICLE_DAMAGE | STATROW_CASH_BONUSES | STATROW_MULTIPLIER;
     if (block->m_online) {
-        int localId = -1;
+        int otherId = -1;               // the local player has no entry in m_players
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
             if (g_netSession.m_players[i])
-                localId = g_netSession.m_players[i]->id;
+                otherId = g_netSession.m_players[i]->id;
         }
-        int slot = 0;
+        int slot = 0;                   // the other player's, not used
         for (; slot < g_netSession.m_numSlots; slot++) {
-            if (localId == g_netSession.m_slots[slot].id)
+            if (otherId == g_netSession.m_slots[slot].id)
                 break;
         }
         if (block->m_teams)
@@ -445,7 +445,8 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
 
 // FUNCTION: 0x000610d0
 // The results of a burning lap: in the World Tour (m_inSeries) the heading, the caption and the medal follow the medal won
-// with the lap time; in a single event they say whether the best lap beats the first row of the track's records.
+// with the lap time; in a single event they say whether the best lap beats the last of the track's five records, so that it
+// comes into the list.
 void FillLapResults(CFrontEndRequest *screen)
 {
     screen->m_recordRows = RECORDROW_BEST_LAP | RECORDROW_DRIFT | RECORDROW_ONCOMING;
@@ -482,13 +483,13 @@ void FillLapResults(CFrontEndRequest *screen)
             break;
         }
     } else {
-        float bestTime = FLT_MAX;
+        float timeToBeat = FLT_MAX;
         screen->m_statsTextId = TEXT_TIME_ATTACK_RESULTS;
         CgsID track = *(CgsID *)&g_raceState.trackIdLo;
         STrackRecords *trackRecord = &((SRecords *)&g_progress)->tracks[FindTrackIndex(track)];
         if (trackRecord)
-            bestTime = *(float *)&trackRecord->tables[RECORDTABLE_LAP_TIME].rows[4].value;
-        if (bestTime > g_raceState.racerPool[0].progress.finalScore.bestLapTime) {
+            timeToBeat = *(float *)&trackRecord->tables[RECORDTABLE_LAP_TIME].rows[4].value;
+        if (timeToBeat > g_raceState.racerPool[0].progress.finalScore.bestLapTime) {
             headingId = TEXT_CONGRATULATIONS_346;
             captionId = TEXT_NEW_LAP_RECORD;
             screen->m_headingStyle = REQUESTHEADING_GOLD;
@@ -599,8 +600,8 @@ void FillFaceOffResults(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x00061420
-// The results of a normal race, also online: the title, heading, caption and medal by how it ended (g_localFinishState 3 is
-// retired) or by the finishing place in g_localFinishedScore.
+// The results of a normal race, also online: the title, heading, caption and medal by how it ended (g_localFinishState:
+// time up or retired) or by the finishing place in g_localFinishedScore.
 void FillRaceResults(CFrontEndRequest *block)
 {
     block->m_recordRows = RECORDROW_BEST_LAP | RECORDROW_DRIFT | RECORDROW_ONCOMING;
@@ -615,7 +616,7 @@ void FillRaceResults(CFrontEndRequest *block)
         captionId = TEXT_NO_MEDAL;
         block->m_headingStyle = REQUESTHEADING_PLAIN;
         titleId = headingId;
-    } else if (g_localFinishState == 3) {
+    } else if (g_localFinishState == FINISH_RETIRED) {
         headingId = TEXT_RETIRED;
         block->m_medal = REQUESTMEDAL_NONE;
         captionId = TEXT_NO_MEDAL;
@@ -665,8 +666,8 @@ skipTitle:
 }
 
 // FUNCTION: 0x00061570
-// The name of the racer with the smallest race time among those whose race is over because a player crossed the line;
-// racer 0's when there is none.
+// The name of the racer with the smallest race time among those who have crossed the line themselves (playerFinished; the
+// pursuers of an online Road Rage never have it); racers[0]'s when there is none.
 void *FindWinnerName()
 {
     CRacer *found = g_raceState.racers[0];
@@ -692,9 +693,10 @@ static __forceinline void FormatCaption(const UTF16 *text, const UTF16 *fmt, UTF
 }
 
 // FUNCTION: 0x000615d0
-// The results of an online Road Rage, the blue team against the red: the three texts and the heading's style by how the race
-// ended for the local player (g_localFinishState) and whether it is over for everybody; the heading "%1 FINISHED" is
-// filled in with a racer's name. Each arm at the end must call FormatCaption itself.
+// The results of an online Road Rage, the blue team (the runners) against the red (the pursuers, whose `finished` is true in
+// this mode): the three texts and the heading's style by how the race ended for the local player (g_localFinishState) and
+// whether it is over for all runners; the heading "%1 FINISHED" is filled in with a racer's name.
+// Each arm at the end must call FormatCaption itself.
 void FillOnlineRoadRageResults(CFrontEndRequest *block)
 {
     block->m_recordRows = RECORDROW_TAKEDOWNS | RECORDROW_DRIFT | RECORDROW_ONCOMING;
@@ -709,14 +711,14 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
         captionId = TEXT_NONE;
         block->m_headingStyle = REQUESTHEADING_PLAIN;
         titleId = headingId;
-    } else if (g_localFinishState == 3) {
+    } else if (g_localFinishState == FINISH_RETIRED) {
         headingId = TEXT_RETIRED;
         block->m_medal = REQUESTMEDAL_NONE;
         captionId = TEXT_NO_MEDAL;
         block->m_headingStyle = REQUESTHEADING_PLAIN;
         titleId = headingId;
     } else {
-        bool allDone = true;
+        bool allDone = true;            // no runner still races
         {
             int i = 0;
             while (i < g_raceState.numRacers) {
@@ -729,7 +731,8 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
                 i++;
             }
         }
-        // The player has reached the end, or is out while others still race: no winner is named. Otherwise the side that has won.
+        // A pursuer at the end of the course, or a runner who is wrecked while others still race: no winner is named. Otherwise
+        // the side that has won.
         if ((g_localFinishState == FINISH_FINISHED) && g_raceState.racerPool[0].progress.finalScore.finished) {
             block->m_headingStyle = REQUESTHEADING_PLAIN;
             titleId = TEXT_RESULTS;
@@ -792,7 +795,7 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
 // FUNCTION: 0x000617d0
 // The results of a Road Rage for one player: the title by how it ended (g_localFinishState), "TOTALED!", "NICE WORK!" or "OUT
 // OF TIME!"; then in the World Tour (m_inSeries) heading, caption and medal by the medal won, in a single event by whether
-// the takedowns beat the first row of the track's records.
+// the takedowns beat the last of the track's five records.
 void FillRoadRageResults(CFrontEndRequest *block)
 {
     block->m_recordRows = RECORDROW_TAKEDOWNS;
@@ -844,12 +847,12 @@ void FillRoadRageResults(CFrontEndRequest *block)
             break;
         }
     } else {
-        int bestRecord = 0x7FFFFFFF;
+        int takedownsToBeat = 0x7FFFFFFF;
         CgsID track = *(CgsID *)&g_raceState.trackIdLo;
         STrackRecords *record = &((SRecords *)&g_progress)->tracks[FindTrackIndex(track)];
         if (record)
-            bestRecord = record->tables[RECORDTABLE_TAKEDOWNS].rows[4].value;
-        if (g_raceState.racerPool[0].progress.finalScore.takedowns > bestRecord) {
+            takedownsToBeat = record->tables[RECORDTABLE_TAKEDOWNS].rows[4].value;
+        if (g_raceState.racerPool[0].progress.finalScore.takedowns > takedownsToBeat) {
             headingId = TEXT_CONGRATULATIONS_337;
             captionId = TEXT_NEW_TAKEDOWN_RECORD;
             block->m_headingStyle = REQUESTHEADING_GOLD;
@@ -1058,17 +1061,17 @@ void UpdateResultTotals(bool isCrashEvent, CFrontEndRequest *block)
     if (isCrashEvent) {
         unsigned char flags = g_raceState.racerPool[0].progress.finalScore.crashPickups;
         int factor;
-        if (1 & flags) {
+        if (CRASHPICKUP_HALF & flags) {
             factor = CRASHFACTOR_HALF;
         } else if (g_breakerState.m_cooperative) {
             factor = CRASHFACTOR_NONE;
-        } else if (flags & 4) {
+        } else if (flags & CRASHPICKUP_FOUR_TIMES) {
             factor = CRASHFACTOR_FOUR;
         } else {
-            if ((flags & 2) != 2)
+            if ((flags & CRASHPICKUP_DOUBLE) != CRASHPICKUP_DOUBLE)
                 factor = CRASHFACTOR_NONE;
             else
-                factor = ((flags & 2) != 2) ? CRASHFACTOR_NONE : CRASHFACTOR_DOUBLE;
+                factor = ((flags & CRASHPICKUP_DOUBLE) != CRASHPICKUP_DOUBLE) ? CRASHFACTOR_NONE : CRASHFACTOR_DOUBLE;
         }
         block->m_crashFactor = factor;
         block->m_vehicleDamage = g_raceState.racerPool[0].progress.finalScore.crashDamage;
@@ -1357,8 +1360,8 @@ void __stdcall OnRaceFinished(const void *request)
 // The new awards: what g_calculatedData has open and g_profileCopyB, its copy from before the race, has not.
 #define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
 int __fastcall FindNewTargetGroup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile.cpp)
-bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);   // 0x1E3D0 (profile.cpp)
-bool __stdcall RegionHasJustUnlockedEvent(bool flag, SProfileRecord *record, int region);   // 0x1E4C0 (profile.cpp)
+bool __stdcall RegionHasNewEvent(bool crashEvents, SProfileRecord *record, int region);   // 0x1E3D0 (profile.cpp)
+bool __stdcall RegionHasJustUnlockedEvent(bool crashEvents, SProfileRecord *record, int region);   // 0x1E4C0 (profile.cpp)
 
 // The first index after `cur` set in the first table but not in the second (-1 = none).
 static __forceinline int NextUnset(const bool *now, const bool *before, int count, int cur)
@@ -1371,7 +1374,8 @@ static __forceinline int NextUnset(const bool *now, const bool *before, int coun
     return -1;
 }
 
-static __forceinline bool IsPlain(const SProfileRecord *profile)
+// The last event was a crash event: then a region's new crash events count, else its new races.
+static __forceinline bool LastWasCrash(const SProfileRecord *profile)
 {
     if (profile->lastWasRace)
         return false;
@@ -1437,16 +1441,16 @@ void __stdcall FindNewAwards(CFrontEndRequest *request)
     request->m_regionMovie = -1;
     int currentRegion = g_tourRaceArgs[8];
     for (int region = 0; region < 3; region++) {
-        if (region != currentRegion && RegionHasNewEvent(IsPlain(profile), profile, region)) {
-            if (currentRegion != REGION_US && RegionHasJustUnlockedEvent(IsPlain(profile), profile, REGION_US)) {
+        if (region != currentRegion && RegionHasNewEvent(LastWasCrash(profile), profile, region)) {
+            if (currentRegion != REGION_US && RegionHasJustUnlockedEvent(LastWasCrash(profile), profile, REGION_US)) {
                 request->m_regionMovie = REGION_US;
                 return;
             }
-            if (currentRegion != REGION_EU && RegionHasJustUnlockedEvent(IsPlain(profile), profile, REGION_EU)) {
+            if (currentRegion != REGION_EU && RegionHasJustUnlockedEvent(LastWasCrash(profile), profile, REGION_EU)) {
                 request->m_regionMovie = REGION_EU;
                 return;
             }
-            if (currentRegion != REGION_AS && RegionHasJustUnlockedEvent(IsPlain(profile), profile, REGION_AS))
+            if (currentRegion != REGION_AS && RegionHasJustUnlockedEvent(LastWasCrash(profile), profile, REGION_AS))
                 request->m_regionMovie = REGION_AS;
             return;
         }

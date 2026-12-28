@@ -1,4 +1,4 @@
-// Menu-flow state of the list of a driver's records and goals (CB3MyBurnoutStatsState, g_menuFlow+0x300).
+// Menu-flow state of the list of figures about the driver (CB3MyBurnoutStatsState, g_menuFlow+0x300).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

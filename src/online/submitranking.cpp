@@ -122,9 +122,9 @@ void CB3OnlineUploadResultsPage::SubmitRanking()
             TagFieldSetNumber(results, 0x428, "RLAPTIME", (int)(Result().bestLapTime * 1000.0f));
             TagFieldSetNumber(results, 0x428, "RLAPVEH", FindCarIndex(*(CgsID *)&g_onlineCarId));
         }
-        int dist;                       // the server's name says a distance, but the game sends the takedowns
-        if ((dist = Result().takedowns) > 0) {
-            TagFieldSetNumber(results, 0x428, "RSURVDIST", dist);
+        int takedowns;                  // the server's name says a distance, but the game sends the takedowns
+        if ((takedowns = Result().takedowns) > 0) {
+            TagFieldSetNumber(results, 0x428, "RSURVDIST", takedowns);
             TagFieldSetNumber(results, 0x428, "RSURVDISTVEH", FindCarIndex(*(CgsID *)&g_onlineCarId));
         }
         TagFieldSetNumber(results, 0x428, "RACEEXTRA", 0);

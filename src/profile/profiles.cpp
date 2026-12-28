@@ -1,5 +1,6 @@
-// Saving and loading of the three profiles: the save job with its three slots and the states of the save flow, which work
-// with the memory card or hard disk step by step so that the game never waits. How a step ended is told with Notify.
+// Saving and loading of the three profiles: the save job with its three slots and the states of the save flow, which work with
+// the save device one step per update. The game does wait: a step whose reading or writing still goes on stands still until it
+// is done (SAVEPOLL_WAIT). How a step ended is told with Notify.
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -129,11 +130,11 @@ void CB3MCSlaveCheckForCardState::OnMessage(int msg, int context, int a, int b)
     switch (msg) {
     case STATEMSG_ENTER:
         if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
-            g_saveDevice.Poll(1, 0);
-        g_saveDevice.Poll(0, (DWORD *)&msg);
+            g_saveDevice.Poll(SAVEPOLL_LOOK, 0);
+        g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
         break;
     case STATEMSG_UPDATE:
-        result = g_saveDevice.Poll(0, (DWORD *)&msg);
+        result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
         if (result != SAVESTATE_IDLE) {
             if (result == SAVESTATE_ERROR) {
                 switch (g_saveDevice.m_error) {
@@ -166,12 +167,13 @@ void CB3MCSlaveCheckForCardState::OnMessage(int msg, int context, int a, int b)
 // FUNCTION: 0x00021eb0 ?OnMessage@CB3MCSlaveExistingDataSizeCheckState@@UAEXHHHH@Z
 // Save-flow state that looks for the file of each profile slot and whether it has the right size: ENTER sets the job
 // up over the current unit, UPDATE advances m_step (the poll's out-size reuses the message argument).
+// The gotos must stay: the next slot and a slot without a file go on in the arm of another step.
 void CB3MCSlaveExistingDataSizeCheckState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_ENTER:
         if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
-            g_saveDevice.Poll(1, 0);
+            g_saveDevice.Poll(SAVEPOLL_LOOK, 0);
         g_saveJob.m_blocksEnd = &g_saveJob.m_current;
         g_saveJob.m_block = &g_saveJob.m_blocks[0];
         g_saveJob.m_maxSize = g_saveDevice.m_current->m_maxSize;
@@ -201,7 +203,7 @@ void CB3MCSlaveExistingDataSizeCheckState::OnMessage(int msg, int context, int a
             g_memCardMaster.Notify(SAVEFLOW_SLOTS_CHECKED, 0);
             return;
         case STEP_ANSWER: {
-            int result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            int result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
             switch (result) {
             case SAVESTATE_ERROR:
                 if (g_saveDevice.m_error == SAVEERR_NOT_FOUND)
@@ -224,9 +226,9 @@ void CB3MCSlaveExistingDataSizeCheckState::OnMessage(int msg, int context, int a
     }
 }
 // FUNCTION: 0x00022040 ?OnMessage@CB3MCSlaveSavingState@@UAEXHHHH@Z
-// Writes the current profile slot, one step per update. ENTER cancels what the device is doing and opens the slot's file; if
-// SetState's argument says that it is open already, it is first created anew. Then the block is written, the file closed, and the
-// slot loaded again into g_saveGame. Any error of the device ends the save: SAVEFLOW_SAVE_FAILED.
+// Writes the current profile slot, one step per update. ENTER waits until the device has finished what it was doing. With SetState's
+// argument, which every caller sets, the next update makes the slot's file anew; without it ENTER opens the file as it is. Then the
+// block is written, the file closed, and the slot loaded into the game. Any error of the device ends the save: SAVEFLOW_SAVE_FAILED.
 void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
 {
     int result;
@@ -234,7 +236,7 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_UPDATE:
         switch (m_step) {
         case STEP_RECREATE:
-            result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
             if (result == 0xA)          // no such state is known
                 return;
             if (result == SAVESTATE_ERROR) {
@@ -253,7 +255,7 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
             m_step = STEP_WRITE;
             return;
         case STEP_WRITE:
-            result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
             if (result == SAVESTATE_OPEN)
                 return;
             if (result == SAVESTATE_ERROR) {
@@ -271,7 +273,7 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
             m_step = STEP_CLOSE;
             return;
         case STEP_CLOSE:
-            result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
             if (result == SAVESTATE_WRITING)
                 return;
             if (result == SAVESTATE_ERROR) {
@@ -289,7 +291,7 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
             m_step = STEP_NEXT;
             return;
         case STEP_NEXT:
-            result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
             if (result == SAVESTATE_CLOSED)
                 return;
             if (result == SAVESTATE_ERROR) {
@@ -311,10 +313,10 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
         return;
     case STATEMSG_ENTER:
         if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
-            g_saveDevice.Poll(1, 0);
+            g_saveDevice.Poll(SAVEPOLL_LOOK, 0);
         m_fileOpen = b;
         g_saveDevice.m_current->m_error = 0;
-        g_saveDevice.Poll(0, (DWORD *)&msg);
+        g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
         if (m_fileOpen) {
             CopySlotName((const char **)g_saveJob.m_block);
             m_step = STEP_RECREATE;
@@ -367,7 +369,7 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
             g_memCardMaster.Notify(SAVEFLOW_SLOTS_READ, 0);
             return;
         case STEP_READ:
-            result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
             if (result == SAVESTATE_OPEN)
                 return;
             if (result == SAVESTATE_ERROR) {
@@ -385,7 +387,7 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
             m_step = STEP_CLOSE;
             return;
         case STEP_CLOSE:
-            result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
             if (result == SAVESTATE_READING)
                 return;
             if (result == SAVESTATE_ERROR) {
@@ -403,7 +405,7 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
             m_step = STEP_VALIDATE;
             return;
         case STEP_VALIDATE:
-            result = g_saveDevice.Poll(0, (DWORD *)&msg);
+            result = g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
             if (result == SAVESTATE_CLOSED)
                 return;
             if (result == SAVESTATE_ERROR) {
@@ -425,7 +427,7 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
         return;
     case STATEMSG_ENTER:
         if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
-            g_saveDevice.Poll(1, 0);
+            g_saveDevice.Poll(SAVEPOLL_LOOK, 0);
         g_saveJob.m_blocksEnd = &g_saveJob.m_current;
         g_saveJob.m_block = &g_saveJob.m_blocks[0];
         m_step = STEP_OPEN;
@@ -433,8 +435,7 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// The save flow's slave, g_memCardSlave, with its six states (the name "master" is wrong; g_memCardSlaveStates above holds
-// their offsets). The other files declare it with a base class, so the names they use are aliases of this object.
+// The save flow's slave, g_memCardSlave, with its six states (g_memCardSlaveStates above holds their offsets). The other files declare it with a base class, so the names they use are aliases of this object.
 class CSaveFlowSlaveObject : public CB3MemCardSlaveFSM
 {
 public:

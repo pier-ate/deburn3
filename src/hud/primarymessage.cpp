@@ -41,7 +41,7 @@
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
-// The file's manager constants, in the game's order.
+// The file's own constants, in the game's order.
 const float krMessageCentreX = 0.5f;
 
 // The awards: award number, kind and the two bytes of its text id (FindAward). The kinds, which choose the animation and the sound:
@@ -168,7 +168,7 @@ void CB3HUDPrimaryMessage::Refresh()
         centred = true;
     }
     // The message's place in the view.
-    if (!centred) {                       // must stay a test of its manager: it decides the order of the arms
+    if (!centred) {                     // must stay a test of its own: it decides the order of the arms
         if (row->kind == AWARDKIND_TAKEDOWN || row->kind == AWARDKIND_CRASHED) {
             pos = manager->players[m_player].GetAlignPos(1);
             pos.x += 64.0f;

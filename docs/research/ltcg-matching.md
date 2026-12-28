@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 434 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 432 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 401 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-29; 116 sections, 329 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-29; 117 sections, 329 KB
 
 | # | Section | File |
 |---|---|---|
@@ -677,6 +677,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 658 | q23x: what a load-order tie depends on, and how to settle all of them in one run (2026-12-26) | this file |
 | 659 | i56: a load that moves only in the whole-program link, found with links of 74 files (2026-12-28) | this file |
 | 660 | num6: an enum constant in place of a number is not always the same code (2026-12-29) | this file |
+| 661 | tv3: the name of a local can change the code (2026-12-29) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3852,4 +3853,10 @@ So: raw-pointer copies of a parameter may be load-bearing in the whole-program l
 Thousands of numbers were replaced by enum constants of the same value without a change (`==`, `case`, arguments, assignments, enum + int). One place differs:
 `AWARD_TOOK_2ND + (rank != 2)`, an enum constant plus a `bool`, broke ScorePositionAwards (0x197180); `0x7D + (rank != 2)` matches. Why is not known. The harness shows it,
 so checking the file is enough: leave the number there and name it in the comment.
+
+## tv3: the name of a local can change the code (2026-12-29)
+
+In DrawBoostGlow the locals `cHi` and `cLo`, renamed to `leftColour` and `rightColour` and nothing else changed, exchanged their two places on the stack (score 4); with
+the old names the function matches again. Hundreds of other locals were renamed that day without a change, so it is rare, and the harness showed it. After renaming locals
+check the file, and count the round as proven only after a full link.
 

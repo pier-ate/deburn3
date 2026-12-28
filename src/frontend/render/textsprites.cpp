@@ -185,7 +185,8 @@ static __forceinline CVec2 MulLeftFirst(const CVec2 &a, const CVec2 &b)
 // a slanted strip; the gradient draws each glyph as a 4-point coloured strip (0x1C7960), last glyph first.
 void FeTextDrawB(CFeSprite *spr, void *ctx)
 {
-    // c0 / c1 must be declared at function level, pts / uv / cols shared by the two gradient arms.
+    // c0 / c1 (the two colours of the gradient) must keep these names here and in the two functions below: longer ones change
+    // the code. They must be declared at function level, pts / uv / cols shared by the two gradient arms.
     CVec2 zero(0.0f, 0.0f);
     const CFont *font = g_graphicsManager.m_font;
     SFeTextTail *tail = (SFeTextTail *)ctx;
@@ -253,8 +254,9 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
                 uv[2].y = uv[0].y;
                 uv[1].x = uv[0].x;
                 uv[1].y = uv[3].y;
-                // The game's colours run left, right, left, right here (a quirk of the horizontal arm: the
-                // second vertex gets the right-hand colour); the vertical arm below is bottom, bottom, top, top.
+                // The points are top left, bottom left, top right, bottom right, but the colours run left, right, left, right
+                // (a quirk of the game: the bottom left point gets the right-hand colour, the top right one the left-hand);
+                // the points and colours of the vertical arm below are bottom, bottom, top, top.
                 cols[0] = Lerp(c0, c1, (pts[0].x - x0) * inv);
                 cols[3] = Lerp(c0, c1, (pts[3].x - x0) * inv);
                 cols[2].v = cols[0].v;
@@ -497,7 +499,7 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
 // ---- The title text ----
 const float krTitleShear            = 0.2f;                             // the letters lean by a fifth of their height
 const float krTitleShadowWidth      = 0.07f;                            // the shadow's size, a share of the letters' height
-const float krTitleFaceLeft         = -0.005f;                          // the red face's shift at the top and at the bottom
+const float krTitleFaceLeft         = -0.005f;                          // the red face's shift at the first letter and at the last
 const float krTitleFaceBottomLeft   = -0.05f;
 const float krTitleFullScale        = 1.0f;                             // no reader is known
 const float krTitleKerning          = -0.2f;                            // the title's letters stand closer
@@ -522,7 +524,7 @@ const CVec4F kTitleTop(krTitleTopRed, krTitleTopGreen, krTitleTopBlue, 1.0f); //
 const CVec4F kTitleBottom(krTitleBottomRed, krTitleBottomGreen, krTitleBottomBlue, 1.0f); // 0x004090D0
 const CVec4F kTitleLightTop(krTitleLightTopRed, krTitleLightTopGreen, krTitleLightTopBlue, 1.0f); // 0x004090E0
 const CVec4F kTitleLightBottom(krTitleLightBottomRed, krTitleLightBottomGreen, krTitleLightBottomBlue, 1.0f); // 0x004090F0
-const CVec4F kTitleGlowTop(krTitleLightTopRed - krTitleTopRed, krTitleLightTopGreen - krTitleTopGreen, krTitleLightTopBlue - krTitleTopBlue, 1.0f); // 0x00409100 added on top: what the face lacks to the lighter colours
+const CVec4F kTitleGlowTop(krTitleLightTopRed - krTitleTopRed, krTitleLightTopGreen - krTitleTopGreen, krTitleLightTopBlue - krTitleTopBlue, 1.0f); // 0x00409100 taken away in the last pass: the lighter colours less the face's
 const CVec4F kTitleGlowBottom(krTitleLightBottomRed - krTitleBottomRed, krTitleLightBottomGreen - krTitleBottomGreen, krTitleLightBottomBlue - krTitleBottomBlue, 1.0f); // 0x00409110
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -692,8 +694,9 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
 
 // FUNCTION: 0x000f8b90 DrawTextSpriteCb
 // Draw callback of the title text: four black copies at small offsets (scaled by krTextEdgeSize) as an outline, then
-// three gradient passes per glyph, last glyph first: a vertical gradient (kTitleTop ..), shifted by a + (b - a) * t
-// with t = 0..1 along the string; the third pass is additive (Set2DMode(2)).
+// three passes with a vertical gradient, each from the last glyph to the first: the red face (kTitleTop ..), its shift
+// growing from `a` at the first letter to `b` at the last; the lighter letters over it; and the difference of the two,
+// shifted a little right and down and taken away from the picture (Set2DMode(2) subtracts), which leaves a light edge.
 void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
 {
     STextSpriteTail *tail = (STextSpriteTail *)ctx;

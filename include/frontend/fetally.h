@@ -64,15 +64,15 @@ struct STallySprite
     STallyAnim    anim;                 // +0x20
 };
 typedef char CheckSize_STallySprite[sizeof(STallySprite) == 0x30 ? 1 : -1];
-int FeTallyPoints(int mode);
+int FeTallyPoints(int mode);            // 0xB6E20 (mode=EAX)
 // 0xB6BB0 (modeA=EAX, modeB=EBX, w=EDI; caller-pop): adds a tally row per non-zero mode and plays the cues.
-void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w);            // 0xB6E20 (mode=EAX)
+void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w);
 
-// 0xB6ED0 (this=EAX, size=ECX, pivot=EDX, anchor=ESI, invX/invY on the stack, ret 8): fills a
-// sprite record's rect and inverse size and gives it the draw callback 0xB6F90.
+// 0xB6ED0 (this=EAX, size=ECX, pivot=EDX, anchor=ESI, texture/number on the stack, ret 8): fills a
+// sprite record's rect and its STallyAnim and gives it the draw callback 0xB6F90.
 struct CFeTallySprite : CFeSpriteDef
 {
-    void Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int invX, int invY);
+    void Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int texture, int number);
 };
 
 // The big texts and icons in the middle of the screen while the bonuses are counted: CB3AftermathComponent::m_tally.
@@ -103,13 +103,13 @@ struct CFeTallyObj                      // 0x6C bytes
     void ShowCentre(int parent, bool second, const wchar_t *text);      // 0xB84C0
     void ShowLeft(int parent, bool second, const wchar_t *text);       // 0xB8550
     void ShowRight(int parent, bool second, const wchar_t *text);       // 0xB85F0
-    void Rebuild(int parent, int inv);                          // 0xB8690 (this=EAX, ret 8)
-    void RebuildPair(int invLeft, int parent, int invRight);    // 0xB8730 (this=ECX, invLeft=EAX, parent and invRight on the stack, ret 8)
+    void Rebuild(int parent, int iconTexture);                          // 0xB8690 (this=EAX, ret 8)
+    void RebuildPair(int leftTexture, int parent, int rightTexture);    // 0xB8730 (this=ECX, leftTexture=EAX, parent and rightTexture on the stack, ret 8)
     void FreeAll();                                             // 0xB8410 (this=ECX)
 };
 
 // 0xB7A30 (text=EAX, t=ECX, five stack arguments, ret 0x14): shows the next text or icon of the tally; `mode` is an ETallyMode.
 // The parameters must stay in this order.
-void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int inv, int inv2);
+void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int iconTexture, int iconTexture2);
 
 #endif

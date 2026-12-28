@@ -73,7 +73,7 @@ CgsID CEventRequest::PickCar(int cls)
         int uses = 3;
         if (!InVehicleList(id))
             continue;
-        if (cls == 5) {
+        if (cls == VCLASS_HSPC) {
             if (id != kHspcCarA && id != kHspcCarB)
                 continue;
         } else if (cls != GetVehicleClass(id)) {
@@ -104,7 +104,7 @@ CgsID CEventRequest::PickCar(int cls)
             int uses = 3;
             if (!InVehicleList(id))
                 continue;
-            if (cls == 5) {
+            if (cls == VCLASS_HSPC) {
                 if (id != kHspcCarA && id != kHspcCarB)
                     continue;
             } else if (cls != GetVehicleClass(id)) {

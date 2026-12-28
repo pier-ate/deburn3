@@ -149,7 +149,7 @@ void CFlowTimer::Start(int to, int curve, int from, float seconds, int mode)
     flow = OwnerOf(this);
     if (flow->m_live)
         flow->m_states[10]->Enter(flow->m_context);
-    flow->m_flags |= PLAYERFLOW_FLAG_400;
+    flow->m_flags |= PLAYERFLOW_BLENDING;
 }
 
 // Fills one of the timer's pose records: the fields of a CCamOut from +0x10 up (its first 0x10 bytes are not copied).
@@ -263,12 +263,12 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
         }
         out->m_fov = endCam->m_fov;
         OwnerOf(this)->m_flags |= 1ui64 << toState;
-        OwnerOf(this)->LeaveSubState(10);
+        OwnerOf(this)->LeaveSubState(CAMVIEW_BLEND);
         OwnerOf(this)->m_states[fromState]->m_posed = false;
         OwnerOf(this)->m_states[toState]->m_posed = false;
         return;
     }
-    // On the way: ease the share, move the camera left on too, and blend place, turn and field of view.
+    // On the way: ease the share, move the camera that is being left as well, and blend place, turn and field of view.
     float share;    // curve > 3 leaves it unset, in the game too
     switch (curve) {
     case BLENDCURVE_LINEAR:

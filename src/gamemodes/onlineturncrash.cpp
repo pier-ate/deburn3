@@ -56,8 +56,8 @@ const float krStartCountdown = 30.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants51(float r) { return r * krStartCountdown; }
 
-// The accept button of the active online player counts as released: on entry to the "front end ready" state of the online state
-// machines.
+// The accept button of the active online player counts as released: in every frame of STATE_SEND_RESULT, so that a press during the
+// crash does not count as Continue.
 static __forceinline void ClearOnlinePadShort()
 {
     g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
@@ -121,7 +121,7 @@ bool CB3OnlineTurnBasedCrashLogic::Prepare()
 // orders the next round, or leaves for the menus when all rounds are played.
 void CB3OnlineTurnBasedCrashLogic::Update()
 {
-    // Must stay one local for both the lap count reached and the query result of state 6.
+    // Must stay one local for two things: the number of rounds played, and the score at the end of the run.
     int value;
     g_netSession.UpdateHostKeepAlive(0);
     if (m_state == STATE_OVER) {
@@ -130,6 +130,9 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     if (UpdateSyncResults()) {
         m_allResultsAreIn = true;
     }
+    // What goes before the state: the owner's order for the next round; the first Continue, once all results are in (on to the best
+    // player's replay); the second Continue (leave after the last round; before it the owner sends the order). Neither Continue
+    // counts in STATE_WATCH.
     if (m_nextRoundOrdered) {
         m_state = STATE_START_ROUND;
     } else if (m_firstContinuePressed && !m_firstContinueDone && m_state != STATE_WATCH && m_allResultsAreIn) {
@@ -168,6 +171,8 @@ void CB3OnlineTurnBasedCrashLogic::Update()
         }
     }
     switch (m_state) {
+    // Load the track, greet the others, agree on the start time, count down; a replay does not count as a round.
+    // OnIntroFinished sets MODE_STATE_RACING.
     case MODE_STATE_START :
         m_state = MODE_STATE_LAUNCH;
         break;
@@ -202,6 +207,8 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     case MODE_STATE_WAIT_COUNTDOWN :
         UpdateWaitCountdown();
         break;
+    // The run, or a replay of one. It is over when the player's crash has ended (m_hudWasHidden: the crash has begun), a replay also
+    // when its recording is nearly used up. The score is added to the total, but not a second time for a replay.
     case MODE_STATE_RACING :
         {
             if (m_hudWasHidden) {
@@ -230,6 +237,8 @@ void CB3OnlineTurnBasedCrashLogic::Update()
             m_state = STATE_SEND_RESULT;
             break;
         }
+    // Send the result, then play a recording: the player's own, or after the first Continue the best player's, which has to be
+    // passed round first.
     case STATE_SEND_RESULT :
         ClearOnlinePadShort();
         if (g_replayPlaying || UpdateSendResults()) {
@@ -251,6 +260,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
             m_clearUpRequested = false;
         }
         break;
+    // The owner waits until each player who is still there has the order (m_deliveredIds).
     case STATE_WAIT_ORDER_SENT :
         {
             {
@@ -281,6 +291,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
             }
             break;
         }
+    // Start the event again, or go back to the menus; this mode has nothing more to do until then.
     case STATE_START_ROUND :
         g_netSession.PrepareSyncTime();
         g_feFade.CloseScreen();

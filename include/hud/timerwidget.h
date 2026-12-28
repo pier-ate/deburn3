@@ -11,7 +11,7 @@ class CB3HUDTimer : public CB3HUDComponent
 public:
     virtual void Update(float dt);      // 0x0005A5D0
 
-    bool Init(int player, int anchor, int flags, bool blink);   // 0x0005A3F0
+    bool Init(int player, int anchor, int flags, bool hideAtEnd);   // 0x0005A3F0
     void Refresh();                     // 0x0005A640 (this on the stack, ret 4)
 
     enum { TIME, LABEL, BAR, NUM_SPRITES };

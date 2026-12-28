@@ -75,9 +75,9 @@ static __forceinline void SetRow3(CVec4 &row, float x, float y, float z)
 bool CollectSurfaceCallback(CMeshItem *item, CB3CollidingBody *car)
 {
     // MATCH_VOLATILE: the byte must be read once and then masked.
-    unsigned int t = *(MATCH_VOLATILE unsigned char *)&item->surface->type;
-    t &= 0xFF;
-    if (t == 0x22 || t == 0x23 || t == 0x24 || t == 0x20)
+    unsigned int type = *(MATCH_VOLATILE unsigned char *)&item->surface->type;
+    type &= 0xFF;
+    if (type == 0x22 || type == 0x23 || type == 0x24 || type == 0x20)
         return true;
     return AddContactTri(item, car);
 }
@@ -166,8 +166,8 @@ static __forceinline CVec4 HitRotate(const CMat3 &m, const CVec4 &v)
 
 // FUNCTION: 0x0010a490
 // The impulse between a body with physics and a driving traffic car at a contact, as in 0x10F8D0, but the traffic car's inverse
-// inertia is made here, from the other body's box and orientation and the traffic car's mass. Returns j and writes n * -|j| to force. `stamp` holds the
-// bits of a float, the restitution.
+// inertia is made here, from the other body's box and orientation and the traffic car's mass. Returns j and writes n * -|j| to
+// force. `stamp` holds the bits of a float, the restitution.
 float __stdcall ContactImpulseBox(CB3TrafficVehicle *b, CCarEntity *a, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force)
 {
     float x = MaxF(a->m_boxMax.x, 0.0f - a->m_boxMin.x);
@@ -217,16 +217,16 @@ bool AddContactTri(CMeshItem *item, CB3CollidingBody *car)
 {
     if (!g_contactLock) {
         if (car->m_contacts->count < 0x60) {
-            CMatrix *t;
+            CMatrix *tri;                   // the three corners, then the normal
             CB3CollidingBody *tmp1 = car;
             int n = tmp1->m_contacts->count;
             const CVec4 *src = (const CVec4 *)item;
-            t = &(*tmp1->m_contacts).tris[n];
-            CVec4 *c0 = t->row;
-            t->row[0] = src[2];
-            t->row[1] = src[3];
-            t->row[2] = src[4];
-            t->row[3] = src[1];
+            tri = &(*tmp1->m_contacts).tris[n];
+            CVec4 *c0 = tri->row;
+            tri->row[0] = src[2];
+            tri->row[1] = src[3];
+            tri->row[2] = src[4];
+            tri->row[3] = src[1];
             car->m_contacts->ids[n] = *(short *)&item->surface->type;        // the type and the flags
             car->m_contacts->count = n + 1;
             return true;

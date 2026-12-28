@@ -334,7 +334,7 @@ bool CB3FrontEnd::Prepare()
     CStageBase::Prepare();
     g_frameTimerMode = 1;
     g_halfRateRequest = false;
-    if (!g_rsQueuedTab[0x7F]) {
+    if (!g_rsQueuedTab[0x7F]) {     // D3DRS_PRESENTATIONINTERVAL: a picture every refresh
         g_rsQueuedTab[0x7F] = 1;
         g_rsList[g_rsCount] = 0x7F;
         g_rsCount++;

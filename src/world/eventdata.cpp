@@ -344,14 +344,15 @@ bool CB3GameData::Prepare()
 }
 
 // FUNCTION: 0x0018bc90
-// Per-frame update: tests the pickups, and for each racer notes the kind of the nearest ramp within 20 m (4 = none).
+// Per-frame update: tests the pickups, and for each racer notes the kind of the nearest ramp within 20 m (4 = none). There are
+// two distances, the first racer's and one that all others share, so it is right for two racers.
 void CB3GameData::Update()
 {
     if (!m_places)
         return;
     int numRacers = g_raceState.numRacers;
-    float b = kTwenty;
-    float a = kTwenty;
+    float nearestFirst = kTwenty;
+    float nearestOthers = kTwenty;
     float time = g_worldTime;
     for (int i = 0; i < m_numPickups; i++)
         m_pickups[i].Update(time);
@@ -360,7 +361,7 @@ void CB3GameData::Update()
     counts[0] = 4;
     counts[1] = 4;
     for (int i = 0; i < m_places->m_numRamps; i++)
-        m_ramps[i].Update(&b, &a, numRacers);
+        m_ramps[i].Update(&nearestFirst, &nearestOthers, numRacers);
 }
 
 // FUNCTION: 0x0018bd60 ?Shutdown@CB3GameData@@

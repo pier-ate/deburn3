@@ -8,7 +8,7 @@ struct CNetSession;
 enum EMultiplierPickup { MULTIPLIER_HEARTBREAKER = 0, MULTIPLIER_1 = 1, MULTIPLIER_2 = 2 };
 
 // The Crash Breaker state object at 0x739C60 (also declared opaque in hud/crashbreakerwidget.h).
-// Indexed by a "slot" (a racer index 0..4 or a tracked car 0..0x41).
+// The arrays go by local player (0, 1) or by tracked car (0..0x41).
 struct CBreakerState
 {
     int            m_pad00, m_04, m_08;     // never used
@@ -36,14 +36,14 @@ struct CBreakerState
     void AddAward(int slot, int kind);              // 0x0017DCF0 (this=ECX, slot=EAX, ret 4)
     int  AwardTotal(int slot);                      // 0x0017DBE0 (this=ECX, slot=EAX)
     // 0x0017DD20 (this=EAX, car=ECX, the two floats and the other car on the stack, ret 0xC; caller 0x11214B).
-    void ShareContact(char *car, float a, float b, char *other);
+    void ShareContact(char *car, float added, float addedOther, char *other);
 };
 
 #include "core/inobject.h"
 #define g_breakerState IN_OBJECT(g_world, 0x12b260, CBreakerState *)  // 0x00739C60
 
 int BreakerScale(int b, int a, int mode);           // 0x0017DCA0 (a=EAX, mode=ECX, b=EDX)
-int MultiplierKind(const CBreakerState *state, unsigned char a, unsigned char b);   // 0x0017DC40 (a=AL, b=CL, state=EDX)
+int MultiplierKind(const CBreakerState *state, unsigned char pickups, unsigned char partnerPickups);   // 0x0017DC40 (AL, CL, state=EDX)
 void BreakerHit(char *player, char *car, CBreakerState *state);                  // 0x0017DAB0 (player=EBX, car=EDI, state=ESI)
 void BreakerRefresh(CBreakerState *state);          // 0x0017E0C0 (state=EDI)
 int CrashedCarValue(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); body in src/fx/crashcount.cpp
@@ -75,8 +75,8 @@ enum ECrashRecord
     CRASHREC_FRONT_FLIP      = 6,
     CRASHREC_BACK_FLIP       = 7,
     CRASHREC_HELICOPTER      = 8,       // spins in the air
-    CRASHREC_CARTWHEEL       = 9,       // spins on its side
-    CRASHREC_HEAD_SPIN       = 0xD,     // spins on its roof
+    CRASHREC_CARTWHEEL       = 9,       // spins while it is more than 130 degrees from upright (see UpdateComboSpins)
+    CRASHREC_HEAD_SPIN       = 0xD,     // spins on its roof; never made, the one before takes them all
     CRASHREC_SUNROOF_SKID    = 0xE,     // skids, with the length
     CRASHREC_SKID            = 0xF,
     CRASHREC_SIDE_PANEL_SKID = 0x10,
@@ -102,8 +102,8 @@ enum ECarLies
     LIES_ON_ROOF   = 2,
     LIES_NOSE_UP   = 3,
     LIES_NOSE_DOWN = 4,
-    LIES_ON_SIDE_A = 5,
-    LIES_ON_SIDE_B = 6
+    LIES_ON_LEFT_SIDE  = 5,
+    LIES_ON_RIGHT_SIDE = 6
 };
 
 // The car's own axes, as SFxObj counts the turns about them.

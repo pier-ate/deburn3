@@ -39,7 +39,7 @@ public:
 
     CMatrix &Mat() { return *(CMatrix *)m_carMatrix; }
 
-    void Init(int player, int arg);     // 0x15BFF0 (this=EAX, player=ECX, arg on the stack, ret 4)
+    void Init(int player, int startStill);  // 0x15BFF0 (this=EAX, player=ECX, startStill on the stack, ret 4)
     // 0x15BEF0 (cam=ESI, slot=EAX, out=ECX; caller-pop: not a member)
     static void Retarget(int slot, CCamOut *out, CB3BehaviourFlyAround *cam);
     void Setup(CCamOut *out);           // 0x15BD10 (this=EDI, out on the stack, ret 4)

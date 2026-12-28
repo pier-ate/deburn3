@@ -4,8 +4,8 @@
 //   steer for: the corner's start, its apex, then its end, each at a chosen edge of the road;
 // - CAISplineBlock: the smooth curve through the nodes ahead, and the direction it gives.
 // Words: a road segment (CRoadSeg) is one lane; "link 0 / 1" or "side" leads to the lane beside it on that side; a node's two
-// points m_a and m_b are its lane's edges on side 0 and on side 1. Where a side is counted from 1 (AILanePoint, the corner's
-// edge positions), side 1 is link 0 and side 2 is link 1. Many names are placeholders.
+// points m_a and m_b are its lane's edges on side 0 and on side 1. Side 0 is the left and side 1 the right, seen in driving
+// direction. The parameters `side` of AILanePoint and the edge positions are ERoadEdge, which counts from 1. Many names are placeholders.
 #define OWN_g_trackDataTables            // g_trackDataTables belongs to this file (config/inobject_keep.txt)
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -66,7 +66,8 @@ inline float UnplacedConstants473(float r) { return r * krFullShare + r * krPlan
 __declspec(selectany) void *volatile g_linkEscapeAiWorldTime[] = { &g_worldTime };
 
 // FUNCTION: 0x001746f0
-// The vector across the lane at `node` (up x direction, not normalised). It points to side 0, the one of the points m_a.
+// The vector across the lane at `node` (up x direction, not normalised). In spite of the name it points to the left, to side 0 with
+// the points m_a (as the first row of a car's matrix does).
 void CRoadSeg::GetRightVector(unsigned short node, CVec4 *out)
 {
     CONV_STACK(node);
@@ -290,8 +291,8 @@ void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned c
 }
 
 // FUNCTION: 0x00174880
-// The vector across the lane at node `seg` (direction x up, not normalised): the opposite of GetRightVector's, from side 0
-// to side 1.
+// The vector across the lane at node `seg` (direction x up, not normalised), to the driver's right: from side 0 to side 1, the opposite
+// of GetRightVector's.
 void __stdcall AILaneRight(CRoadSeg *lane, unsigned short seg, CVec4 *out)
 {
     CRoadSeg *s = lane;
@@ -404,7 +405,8 @@ float CRoadSeg::DistanceAtNode(float t)
 }
 
 // Adds to `use` what one node gives this planner's driver (ELaneUse): nothing when it may be used, else "avoid" or "forbidden".
-// It depends on what the driver is allowed now: the restricted nodes and the oncoming lanes.
+// It depends on what the driver is allowed now: the restricted nodes and the oncoming lanes. While the planner has a real corner
+// (m_cornerKind 0) the oncoming lanes are always allowed.
 // For the player's own car the first loop of GetLaneUseFlags adds "avoid" only for restricted nodes,
 // but its other two loops add it for every node, without looking at it (0x178420, 0x1784A0): checkKind.
 static __forceinline void LaneNodeFlags(unsigned &use, const CRoadNode *nd, const CAIPlanner *planner, bool checkKind)
@@ -760,9 +762,9 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                     CVec4 c = Vec4Add(Vec4Add(Vec4Add(P[w[0]], P[w[1]]), P[w[2]]), P[w[3]]);
                     c *= 0.25f;
                     c = Vec4Sub(drv->Position(), c);
-                    CVec4 right;
-                    dseg->GetRightVector(dnode, &right);
-                    if (c.Dot(right) > 0.0f) {
+                    CVec4 left;
+                    dseg->GetRightVector(dnode, &left);
+                    if (c.Dot(left) > 0.0f) {
                         road.m_seg = &g_roadSegs[slot0];
                         road.m_node = next0;
                     } else {
@@ -1073,7 +1075,7 @@ void CAIPlanner::ResetLanes()
 
 
 // FUNCTION: 0x00175390 ?AILanePoint@@YGXPAUCAISegHolder@@GHPAUCVec4@@@Z
-// The edge of the drivable road beside a node: goes sideways (side 1: link 0, else link 1) lane by lane while the lane is not
+// The edge of the drivable road beside a node: goes sideways (`side` is an ERoadEdge) lane by lane while the lane is not
 // blocked and gives the outer edge point of the last one. `lane` is the road segment and `seg` the node.
 void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out)
 {
@@ -1104,7 +1106,7 @@ void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVe
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x001754b0
-// How far across the whole drivable road `pos` is at a node: 0 at its edge on side 1, 1 at the opposite edge (all lanes that are
+// How far across the whole drivable road `pos` is at a node: 0 at its left edge (side 0), 1 at the right one (all lanes that are
 // not blocked; AILaneTotalWidth is their width). `lane` is the road segment, `seg` the node.
 float __stdcall AILaneOffset(CRoadSeg *lane, unsigned short seg, const CVec4 *pos)
 {
@@ -1132,8 +1134,9 @@ float __stdcall AILaneOffset(CRoadSeg *lane, unsigned short seg, const CVec4 *po
 }
 #pragma inline_depth()
 
-// CRoadSeg::IsAtOrAhead 0x174A50 as CalculateNextTargetPosition expands it: one compare per sign.
-static __forceinline bool SegIsBefore(const CRoadSeg *seg, unsigned short node, unsigned short other)
+// CRoadSeg::IsAtOrAhead 0x174A50 as CalculateNextTargetPosition expands it: one compare per sign. True when `node` is level with
+// `other` or past it.
+static __forceinline bool SegIsAtOrPast(const CRoadSeg *seg, unsigned short node, unsigned short other)
 {
     CRoadTrack *track = seg->m_track;
     int half = track->m_count >> 1;
@@ -1208,7 +1211,7 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int stage, unsigned shor
 //   (side 0, then side 1), and heads for its start, apex or end, whichever lies ahead. If there is none it makes one up from
 //   here to the end of the track, with no limit on the speed.
 // - Heading for the apex: takes its point.
-// - Heading for the end: if the next corner starts less than 12 nodes behind this one's end, goes over to it at once; if
+// - Heading for the end: if the next corner starts at most 12 nodes after this one's end, goes over to it at once; if
 //   not, takes the end's point.
 // The repeated ends, the two whole AIFindNextCorner calls and the order of the stores must stay.
 void CAIPlanner::CalculateNextTargetPosition()
@@ -1271,7 +1274,7 @@ void CAIPlanner::CalculateNextTargetPosition()
         if (m_cornerSide != CORNERSIDE_NONE)
             LaneEdgeSetup(this, m_cornerSide, *(const unsigned short *)&m_cornerStartNode);
         {
-            if (SegIsBefore(m_seg, m_node, m_cornerApexNode))     // already past the apex
+            if (SegIsAtOrPast(m_seg, m_node, m_cornerApexNode))     // already past the apex
                 goto headForEnd;
             unsigned short first = (unsigned short)m_cornerStartNode;
             if (m_seg->IsAtOrAhead((unsigned short)m_node, first)) {
@@ -1302,7 +1305,7 @@ void CAIPlanner::CalculateNextTargetPosition()
             return;
         case CORNERSTAGE_END: {
             {
-                // The corner after this one, and whether it starts before the node 12 behind this one's end.
+                // The corner after this one, and whether it starts within 12 nodes after this one's end.
                 CRoadSeg *seg = m_seg;
                 int n = (unsigned short)m_cornerEndNode + 12;
                 if (seg->m_track->m_loops)
@@ -2008,11 +2011,11 @@ float CRoadSeg::DistanceAlongLink(CVec4 *pos, unsigned short node)
         len = m_track->m_distances[node].m_atEnd;
     CVec4 diff;
     diff.v = _mm_sub_ps(pos->v, ((const CVec4 *)g_trackDataTables[4])[((const CAILaneLink *)m_track->m_points)[node].m_a].v);
-    CVec4 right;
-    if (!AILaneRight2((CAILaneView *)this, node, &right))
-        GetRoadDirection(node, &right);
-    DistNormalise(right);               // the game calls CVec4::Normalise (0x11640) out of line here
-    __m128 sq = _mm_mul_ps(diff.v, right.v);
+    CVec4 forward;
+    if (!AILaneRight2((CAILaneView *)this, node, &forward))
+        GetRoadDirection(node, &forward);
+    DistNormalise(forward);             // the game calls CVec4::Normalise (0x11640) out of line here
+    __m128 sq = _mm_mul_ps(diff.v, forward.v);
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
     __m128 sum3 = _mm_add_ss(sq, yzwx);
     __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
@@ -2471,7 +2474,8 @@ static __forceinline void NormaliseInline(CVec4 *p)
 
 // FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ
 // Lays the spline through the six nodes round the car, all as far across the lane as the target point is, and takes from it the
-// directions at the car and two nodes ahead, the vectors across them and the point one node ahead.
+// directions at the car and two nodes ahead, the vectors across them to the left (m_firstRight and m_lastRight in spite of their names)
+// and the point one node ahead.
 // In a corner with a wide apex, while heading for the apex or the end, it lays a second spline that crosses the lane evenly from
 // the point of the stage before (start or apex) to the target point. Then m_diverted is set and m_divertedDir and
 // m_divertedPoint are the way to follow; otherwise m_direction and m_point are, copied from the first spline.

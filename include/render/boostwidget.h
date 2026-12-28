@@ -99,7 +99,7 @@ public:
     bool Init(int anchor, int flags, int player, bool glow, bool b2, CB3HUDComponent *partner);
     void Animate(float dt);             // 0x4C390 (this=ESI, dt on the stack, ret 4)
     void MessagesUpdate(float dt);          // 0x4D310 (this=EAX, dt on the stack, ret 4)
-    bool UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float now, float dt);   // 0x4D130 (this=EDI, idx=EAX, src=EDX, now on the stack, dt=XMM3, ret 4)
+    bool UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float least, float dt);   // 0x4D130 (this=EDI, idx=EAX, src=EDX, least on the stack, dt=XMM3, ret 4)
     void AttachToPartner();             // 0x4D8B0 (this=ESI)
     void AttachToSelf();                // 0x4D940 (this=ESI)
 

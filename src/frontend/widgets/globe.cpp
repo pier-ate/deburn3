@@ -549,7 +549,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
     float pitch, yaw;                   // the globe's angles, one pair for every state
     switch (m_state) {
     case STATE_SPIN:
-        // far to the left, once round in 360 / krSpinSpeed seconds
+        // far away and left of the middle, once round in 360 / krSpinSpeed seconds
         m_stateTime = 0.0f;
         SetGlobePos(m_globePos, -100.0f, 0.0f, 1000.0f);
         m_spinAngle = dt * krSpinSpeed + m_spinAngle;
@@ -614,7 +614,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         return;
     }
     case STATE_CHOOSE: {
-        // the chosen region lights up, then pulses
+        // the chosen region flashes up and dims to a quarter in 0.6 s, then pulses between a quarter and a half
         float glow;
         if (m_stateTime > 0.6f) {
             float beat = (m_stateTime - 0.6f) * 1.6666666f;

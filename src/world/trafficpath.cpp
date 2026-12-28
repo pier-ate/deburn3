@@ -27,7 +27,8 @@ const float krScriptTimeout = 10.0f;
 inline float UnplacedConstants509(float r) { return r * krScriptTimeout; }
 
 // FUNCTION: 0x0019e2a0
-// The car at (or just past) path parameter `param`, preferring the one ahead when it is closer.
+// The car next to the place `param` on the path: the nearer of the one at or ahead of it and the one that follows that. The
+// path's first car if there is none ahead.
 // Caller 0x1A0E02.
 CTrafficCar *CTrafficPath::CarNear(float param)
 {
@@ -36,12 +37,12 @@ CTrafficCar *CTrafficPath::CarNear(float param)
         return GetTrafficCar(firstCar);
     CTrafficCar *car = &g_trafficCars[index];
     if (car->carFollowing != TRAFFICCAR_NONE) {
-        CTrafficCar *next = &g_trafficCars[car->carFollowing];
+        CTrafficCar *follower = &g_trafficCars[car->carFollowing];
         float toCar = curve.DistanceAt(car->pathParam) - curve.DistanceAt(param);
-        float toNext = curve.DistanceAt(param) - curve.DistanceAt(next->pathParam);
-        if (toNext > toCar)
+        float toFollower = curve.DistanceAt(param) - curve.DistanceAt(follower->pathParam);
+        if (toFollower > toCar)
             return car;
-        return next;
+        return follower;
     }
     return car;
 }

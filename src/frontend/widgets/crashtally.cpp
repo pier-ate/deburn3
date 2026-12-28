@@ -382,7 +382,7 @@ static __forceinline void TallyShowPoints(CB3AftermathComponent *w, int points)
     g_sfx.PlayTallySwoosh(1.0f, 1.0f);
     g_sfx.PlayCashBonus();
 }
-void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int inv, int inv2);
+void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int iconTexture, int iconTexture2);
 
 // FUNCTION: 0x000b5d80 ?TallyStartRow@@
 // Starts step `type` (ETallyStep) of the tally: notes the start time and the duration, shows the texts and icons of
@@ -391,7 +391,7 @@ void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, c
 // TALLYSTEP_MEDAL passes an unset text for any other award, as the game does.
 void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int extra)
 {
-    bool breakerFlag = g_breakerState.m_scoreStealer;
+    bool scoreStolen = g_breakerState.m_scoreStealer;
 #if defined(_M_IX86) && _MSC_VER < 1400
     const wchar_t *textL;                                   // TALLYSTEP_COUNT_BOTH and _MEDAL; the medal passes it unset for some awards
 #else
@@ -457,7 +457,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         // ONLY-MATCHING: the counter is the second member of a struct; a plain int changes the loop
         STallySide side;
         for (side.player = 0; side.player < 2; side.player++) {
-            int idx = breakerFlag ? side.player == 0 : side.player;
+            int idx = scoreStolen ? side.player == 0 : side.player;
             int count = w->m_bonusPoints[idx];
             if (count > 0)
                 g_helpBar.SetAmount(g_raceState.racerPool[side.player].progress.finalScore.crashDamage + count, idx == 1);
@@ -558,7 +558,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     }
     // The money bar shows the multiplied total.
     case TALLYSTEP_PAY_MULTIPLIED: {
-        if (breakerFlag) {
+        if (scoreStolen) {
             if (arg)
                 g_helpBar.SetAmount(g_raceState.racerPool[1].progress.finalScore.crashTotal, false);
             if (extra)
@@ -725,39 +725,39 @@ void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w)
 
 // Must stay a wrapper: a direct call changes the registers of Setup (0xB6ED0).
 static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
-                                           const CVec2 *size, int invX, int invY)
+                                           const CVec2 *size, int texture, int number)
 {
-    ((CFeTallySprite *)spr)->Setup(anchor, pivot, size, invX, invY);
+    ((CFeTallySprite *)spr)->Setup(anchor, pivot, size, texture, number);
 }
 
 // FUNCTION: 0x000b6d00
-// Adds a small icon to the row of player 1 (`first`) or 2: `count` is really its texture, `points` the number that rises
+// Adds a small icon to the row of player 1 (`first`) or 2: `texture` is a CTexture, `number` the number that rises
 // from it. The rows grow from the edges of the screen inwards. The order of the locals must stay.
-void CB3AftermathComponent::AddTallyRow(bool first, int count, int points)
+void CB3AftermathComponent::AddTallyRow(bool first, int texture, int number)
 {
     CB3AftermathComponent *const self = this;
-    int n, col, sign;
+    int n, row, place;                  // `place`: counted from the row's node, negative = to its left
     if (first) {
         n = self->m_numIcons[0];
-        col = 0;
-        sign = n;
+        row = 0;
+        place = n;
         self->m_numIcons[0] = n + 1;
     } else {
         n = self->m_numIcons[1];
-        col = 1;
-        sign = -n;
+        row = 1;
+        place = -n;
         self->m_numIcons[1] = n + 1;
     }
-    int parent = (int)self->m_rowNodes[col];
+    int parent = (int)self->m_rowNodes[row];
     int layer = self->m_layer;
     CVec2 size(krRowIconSize, krRowIconSize);
     CVec2 pivot(0.0f, 0.0f);
-    CVec2 anchor((float)sign * 40.0f, 0.0f);
-    CFeSprite **slot = &self->m_rows[col][n];
+    CVec2 anchor((float)place * 40.0f, 0.0f);
+    CFeSprite **slot = &self->m_rows[row][n];
     CFeTexDict *dict = &g_feFade.m_texDict;
     CFeSpriteDef *spr = dict->Alloc(parent, layer);
     *slot = (CFeSprite *)spr;
-    SetupTallySprite(spr, &anchor, &pivot, &size, count, points);
+    SetupTallySprite(spr, &anchor, &pivot, &size, texture, number);
     STallyAnim *anim = &((STallySprite *)*slot)->anim;
     anim->state = TALLYFX_SPIN | TALLYFX_BOUNCE;
     anim->time = 0.0f;

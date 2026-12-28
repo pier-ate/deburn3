@@ -356,7 +356,7 @@ void CB3OnlineRoadRageRaceLogic::OnPreCrashReset(CCarEntity *car)
 }
 
 // FUNCTION: 0x00029080 ?OnPostCrashReset@CB3OnlineRoadRageRaceLogic@@UAEXPAUCCarEntity@@@Z
-// Slot 20: the car's racer drops one boost level (unless it has finished).
+// Slot 20: the car's racer drops one boost level, unless it is one of the pursuers.
 void CB3OnlineRoadRageRaceLogic::OnPostCrashReset(CCarEntity *car)
 {
     if (car->m_racer->progress.kind == RACERKIND_PLAYER) {

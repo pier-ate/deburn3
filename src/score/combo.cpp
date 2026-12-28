@@ -366,7 +366,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char psy
                 }
                 if (single) {
                     CB3TrafficVehicle *driver = (CB3TrafficVehicle *)m_hitter;
-                    if (driver->m_type == 4) {
+                    if (driver->m_type == TRAFFICTYPE_BIG_RIG) {
                         CPoolCar *car = (CPoolCar *)((CEntitySlot *)driver->m_slot)->obj;
                         CPoolCar *towed = car->m_towPartner;
                         if (towed)
@@ -498,7 +498,7 @@ void ScoreComboPostB(CScoreCombo *combo)
 }
 
 // FUNCTION: 0x00199ca0
-// Posts award 0x36, "You Were Lucky".
+// Posts the award LUCKY ESCAPE! (the tuning calls it "Denied (You Were Lucky)").
 void ScoreComboPostC(CScoreCombo *combo)
 {
     combo->Post(AWARD_LUCKY_ESCAPE, g_youWereLuckyPoints, 1, false);
@@ -565,8 +565,8 @@ int CScoreCombo::CurrentEvent() const
 // the other racer).
 // A repeat on the same victim more than a second after the count last changed grows the combo count (kind 2, or 3 when the
 // victim's own combo targets us and is newer; 4 for another victim) and posts the repeat message and points on
-// both sides. Otherwise the event's message: slams from the slam tables (own and victim), others from the event
-// table, where 0x40 is NUDGE! (0x41/0x43 BOOST NUDGE! while the attacker boosts, else 0x40/0x42). Records the
+// both sides (the victim's only for kind 3). Otherwise the event's message: slams from the slam tables (own and victim),
+// others from the event table, where NUDGE! becomes BOOST NUDGE! while the attacker boosts and the victim has its own. Records the
 // victim and the time on both. The repeated stores and table indices must stay.
 void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int value, int event)
 {
@@ -628,12 +628,12 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
         msg = g_slamMsgOwn[i + 4];
     } else {
         msg = g_comboEventMsg[event + kind * 3];
-        if (msg == 0x40) {
+        if (msg == AWARD_NUDGE) {
             if (combo->m_racer->progress.boostBar.m_boosting) {
-                msg = 0x41;
-                msg2 = 0x43;
+                msg = AWARD_BOOST_NUDGE;
+                msg2 = AWARD_BOOST_NUDGED;
             } else {
-                msg2 = 0x42;
+                msg2 = AWARD_NUDGED;
             }
         } else {
             msg2 = msg;

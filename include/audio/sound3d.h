@@ -18,18 +18,18 @@ struct CSound3DParams
 {
     CVec3f pos;                         // +0x00 FLT_MIN = unset
     CVec3f vel;                         // +0x0C
-    int   flags;                        // +0x18
+    int   flags;                        // +0x18 no flags: CSoundParams::m_sound (0 = none)
     float volume;                       // +0x1C -1 = unchanged
-    float pitch;                        // +0x20
-    float range;                        // +0x24
-    float f28;                          // +0x28 FLT_MIN = unset
-    float f2C;
-    float f30;
-    float f34;                          // +0x34
+    float pitch;                        // +0x20 not read by CVoice::SetParams
+    float range;                        // +0x24 no distance: the frequency in Hz, CSoundParams::m_frequency (-1 = unchanged)
+    float f28;                          // +0x28 m_pan, FLT_MIN = unset
+    float f2C;                          // +0x2C m_channelPan
+    float f30;                          // +0x30 m_gain
+    float f34;                          // +0x34 m_startDelay
     float maxDistance;                  // +0x38
     float minDistance;                  // +0x3C
-    int   priority;                     // +0x40 -1 = default
-    bool  b44, b45, ignoreVolumeOption;                // +0x44
+    int   priority;                     // +0x40 no priority: the sample to go on from, m_startSample (-1 = none)
+    bool  b44, b45, ignoreVolumeOption; // +0x44 m_priority, +0x45 m_looped
 
     // Same block and constructor as CSoundParams (audio/soundparams.h); the statement order is the
     // game's store order (0x159060, 0x159330).

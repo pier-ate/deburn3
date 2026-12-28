@@ -327,7 +327,7 @@ static __forceinline void SealMsg(CNetMsgHeader *m, int size)
     m->flags = (unsigned char)((((sum & 0xfe) | keep0) & 0xfd) | keep1);
 }
 
-// Marks a message as waiting to be sent; the type hook sees every message bigger than a bare header.
+// Marks a message as handed to the transport (NETMSG_STALE); the type hook sees every message bigger than a bare header.
 static __forceinline void MarkMsg(CNetMsgHeader *msg, int size)
 {
     if (size > 16)
@@ -349,8 +349,8 @@ static __forceinline CNetSession *PlayerSession(CNetPlayer *p)
 }
 
 // FUNCTION: 0x001b6e10
-// Transmit pass of one player: sends every message that is waiting (reliable ones go into the resend buffer),
-// then again every buffered one that is due (NetPeerStampStale), through the player's transport.
+// Transmit pass of one player: sends every message that is waiting (reliable ones only go into the resend buffer), then every
+// buffered one that is due, for the first time or again (NetPeerStampStale), through the player's transport.
 void CNetPlayer::SendMessages()
 {
     int i;                      // one counter for both loops (one stack slot in the game)
@@ -912,15 +912,18 @@ void CNetSession::ClearBufferedMessages()
 }
 
 // FUNCTION: 0x001b8270
+// Sends the receipt for a reliable message: its header alone, with the same type, stamp and player ids, by which the sender finds
+// the message in its resend buffer (CheckForAck). It uses the first of m_sessionMsgs[0..9] that is not pending; without one no
+// receipt goes out, and the sender tries again.
 void CNetSession::AcceptMessage(CNetMsgHeader *msg, DWORD addr, DWORD port)
 {
     int i;
-    if (msg->reliable & 1) {
+    if (msg->reliable & NETMSGREL_RELIABLE) {
         CNetMsgHeader *slot = 0;
         {
             i = 0;
             while (i < 10) {
-                if (!(m_sessionMsgs[i].flags & 1)) {
+                if (!(m_sessionMsgs[i].flags & NETMSG_PENDING)) {
                     slot = &m_sessionMsgs[i];
                     break;
                 }
@@ -932,45 +935,47 @@ void CNetSession::AcceptMessage(CNetMsgHeader *msg, DWORD addr, DWORD port)
         } else {
             int type = msg->type;
             {
-                int ack = msg->ack;
-                int seq = msg->seq;
+                int receiverId = msg->ack;
+                int senderId = msg->seq;
                 {
                     slot->stamp = msg->stamp;
                 }
                 slot->type = type;
-                slot->flags = 3;
-                slot->seq = seq;
-                slot->ack = ack;
+                slot->flags = NETMSG_PENDING | NETMSG_STALE;
+                slot->seq = senderId;
+                slot->ack = receiverId;
             }
-            slot->reliable = 2;
+            slot->reliable = NETMSGREL_ACK;
             slot->dest = 0;
+            // The checksum over the header, taken with flags of 0, goes into the other six bits of the flags.
             unsigned char sum = 0;
-            CNetMsgHeader *tmp3 = slot;
-            CNetMsgHeader *tmp2 = tmp3;
-            tmp2->flags = 0;
+            CNetMsgHeader *sealed = slot;
+            CNetMsgHeader *header = sealed;
+            header->flags = 0;
             {
-                int seq_0 = 0;
+                int byteIndex = 0;
                 do {
-                    sum ^= ((unsigned char *)slot)[seq_0];
-                    seq_0++;
-                } while (seq_0 < 16);
+                    sum ^= ((unsigned char *)slot)[byteIndex];
+                    byteIndex++;
+                } while (byteIndex < 16);
             }
-            slot->flags = sum | 3;
+            slot->flags = sum | NETMSG_PENDING | NETMSG_STALE;
             m_transport->SendTo(slot, 16, addr, (WORD)port);
         }
     }
 }
 
 // FUNCTION: 0x001b8300
+// The same for a message that is refused, with a receipt that says so (CheckForNack), from m_sessionMsgs[10..19].
 void CNetSession::ThrowAwayMessage(CNetMsgHeader *msg, DWORD addr, DWORD port)
 {
     int i;
-    if (msg->reliable & 1) {
+    if (msg->reliable & NETMSGREL_RELIABLE) {
         CNetMsgHeader *slot = 0;
         {
             i = 0;
             while (i < 10) {
-                if (!(m_sessionMsgs[10 + i].flags & 1)) {
+                if (!(m_sessionMsgs[10 + i].flags & NETMSG_PENDING)) {
                     slot = &m_sessionMsgs[10 + i];
                     break;
                 }
@@ -982,36 +987,36 @@ void CNetSession::ThrowAwayMessage(CNetMsgHeader *msg, DWORD addr, DWORD port)
         } else {
             int type = msg->type;
             {
-                int ack = msg->ack;
-                int seq = msg->seq;
+                int receiverId = msg->ack;
+                int senderId = msg->seq;
                 {
                     slot->stamp = msg->stamp;
                 }
                 slot->type = type;
-                slot->flags = 3;
-                slot->seq = seq;
-                slot->ack = ack;
+                slot->flags = NETMSG_PENDING | NETMSG_STALE;
+                slot->seq = senderId;
+                slot->ack = receiverId;
             }
-            slot->reliable = 4;
+            slot->reliable = NETMSGREL_NACK;
             slot->dest = 0;
             unsigned char sum = 0;
-            CNetMsgHeader *tmp3 = slot;
-            CNetMsgHeader *tmp2 = tmp3;
-            tmp2->flags = 0;
+            CNetMsgHeader *sealed = slot;
+            CNetMsgHeader *header = sealed;
+            header->flags = 0;
             {
-                int seq_0 = 0;
+                int byteIndex = 0;
                 do {
-                    sum ^= ((unsigned char *)slot)[seq_0];
-                    seq_0++;
-                } while (seq_0 < 16);
+                    sum ^= ((unsigned char *)slot)[byteIndex];
+                    byteIndex++;
+                } while (byteIndex < 16);
             }
-            slot->flags = sum | 3;
-            m_transport->SendTo(slot, 16, addr, (WORD)port);    // refused
+            slot->flags = sum | NETMSG_PENDING | NETMSG_STALE;
+            m_transport->SendTo(slot, 16, addr, (WORD)port);
         }
     }
 }
 
-// True when `e` (entry i, same sequence number) shows that msg was already received or is older than the last one
+// True when `e` (entry i, from the same sender) shows that msg was already received or is older than the last one
 // of its type; otherwise an entry of the same type is remembered in `slot` for reuse.
 static __forceinline bool CheckSeen(const SNetSeen *e, const CNetMsgHeader *msg, int i, int &slot)
 {
@@ -1064,6 +1069,8 @@ bool CNetSession::MessageIsDuplicate(CNetMsgHeader *msg)
 
 
 // FUNCTION: 0x001b84e0
+// True when the message is a receipt. The message it is for, found by its stamp, type and player ids, is then done and is not
+// sent again.
 bool CNetSession::CheckForAck(CNetMsgHeader *msg)
 {
     CONV_STACK_THIS();
@@ -1095,6 +1102,7 @@ bool CNetSession::CheckForAck(CNetMsgHeader *msg)
 }
 
 // FUNCTION: 0x001b85a0
+// The same for the receipt of a refused message: that one is given up, without a call of the hook.
 bool CNetSession::CheckForNack(CNetMsgHeader *msg)
 {
     CONV_STACK_THIS();

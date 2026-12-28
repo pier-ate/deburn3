@@ -6,8 +6,16 @@
 
 enum
 {
-    NETMSG_PENDING = 0x01,
-    NETMSG_STALE   = 0x02,
+    NETMSG_PENDING = 0x01,              // waits to be sent, or arrived and not read yet
+    NETMSG_STALE   = 0x02,              // handed to the transport already: not sent again until the poster clears it
+};
+
+// CNetMsgHeader::reliable.
+enum
+{
+    NETMSGREL_RELIABLE = 0x01,          // sent again until a receipt comes back
+    NETMSGREL_ACK      = 0x02,          // a receipt: the header of the message comes back with this in place of its own bits
+    NETMSGREL_NACK     = 0x04           // the same, but the message was refused (another game, or an unknown sender)
 };
 
 // CNetMsgHeader::type: what a message is. The number is given with RegisterMessageType, and each has its place in the player's
@@ -16,7 +24,7 @@ enum ENetMsgType
 {
     NETMSGTYPE_CLOCK       = 0x01,      // asks for the other console's clock, and its answer (cg1/online/netclock.cpp, netpeers.cpp)
     NETMSGTYPE_VOICE       = 0x02,      // speech
-    NETMSGTYPE_HEADSET     = 0x03,      // who listens to whom
+    NETMSGTYPE_HEADSET     = 0x03,      // whose turn it is to talk: one asks, the others accept or refuse (HEADSETSTATUS_)
     NETMSGTYPE_NAT_TEST    = 0x04,      // is there a way to the other console?
     NETMSGTYPE_NAT_5       = 0x05,      // registered beside 4, without a reader
     NETMSGTYPE_CONNECT     = 0x06,      // the first message; only its arrival counts
@@ -39,11 +47,11 @@ enum ENetMsgType
 struct CNetMsgHeader
 {
     unsigned char  flags;       // +0x00 NETMSG_*
-    unsigned char  dest;        // +0x01 0xFF = none
-    unsigned char  reliable;    // +0x02
+    unsigned char  dest;        // +0x01 the id of the game it belongs to (CNetSession::m_gameId), 0xFF = none
+    unsigned char  reliable;    // +0x02 NETMSGREL_*
     char           type;        // +0x03 NETMSGTYPE_, -1 = none
-    int            seq;         // +0x04 -1 = none
-    int            ack;         // +0x08 -1 = none
+    int            seq;         // +0x04 no sequence number: the sender's player id (CNetPlayer::SendMessages), -1 = none
+    int            ack;         // +0x08 the receiver's player id, -1 = none. Both stay as they are in a receipt
     unsigned short stamp;       // +0x0C network clock when posted (16-bit, wraps; see SeqDiff)
     short          padE;        // +0x0E
 

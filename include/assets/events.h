@@ -31,7 +31,7 @@ enum ECourseStatus
     COURSE_LOCKED         = 0,          // nothing is open there
     COURSE_OPEN           = 1,          // something is still to be done
     COURSE_NEW            = 2,          // it has a new event
-    COURSE_NEW_GRAND_PRIX = 3,          // races only
+    COURSE_NEW_GRAND_PRIX = 3,          // an open grand prix without a medal, new or not; races only
     COURSE_DONE           = 4
 };
 

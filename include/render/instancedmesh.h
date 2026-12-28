@@ -30,16 +30,26 @@ enum EMeshRange
     MESHRANGE_NEAR = 1,                 // only up to the near distance: the detailed mesh
     MESHRANGE_FAR  = 2                  // only beyond it: the coarse mesh
 };
-// The kind of a material, the first number of its type record (SetType chooses the shaders by it). 6, 7, 8 and 10 are lit
-// surfaces too; what makes them different on the screen is not known.
+// The kind of a material, the first number of its type record (SetType chooses the shaders by it). 6, 7, 8 and 10 have
+// shaders of their own too; what makes them different on the screen is not known.
 enum ETrackMaterial
 {
     TRACKMATERIAL_TINTED        = 1,    // tinted by the light of the place
-    TRACKMATERIAL_CAMERA_TINTED = 2,    // the same, by the direction it is seen from
+    TRACKMATERIAL_CAMERA_TINTED = 2,    // the same, probably by the direction it is seen from (its shader gets the camera's right)
     TRACKMATERIAL_SCREEN        = 3,    // with the picture of the scene as second texture, fixed to the screen
     TRACKMATERIAL_ADDITIVE      = 4,    // glows
     TRACKMATERIAL_NONE          = 5,    // nothing is set
     TRACKMATERIAL_24_BYTE       = 9     // its vertices have 24 bytes
+};
+// The flags of a type record that set render states.
+enum ETrackMaterialFlag
+{
+    TRACKMATERIALF_BLEND      = 0x001,
+    TRACKMATERIALF_ALPHA_KILL = 0x002,  // no pixel where the texture's alpha is 0
+    TRACKMATERIALF_ALPHA_TEST = 0x010,
+    TRACKMATERIALF_TWO_SIDED  = 0x020,
+    TRACKMATERIALF_SCROLLS    = 0x200,  // the texture moves
+    TRACKMATERIALF_NO_Z_WRITE = 0x400
 };
 
 // The mesh to draw, with its box and its distances.
@@ -85,7 +95,7 @@ inline void CInstancedMesh::SetBox(const SMeshBox &box)
 }
 
 // The render states for the track (trackmesh.cpp): Render_Begin before it is drawn, ResetWaterPassStates after it, and those of
-// the two passes of the water, the mirrored sky (SetMirroredSkyPassStates: the "Blur" in the names is wrong) and the waves.
+// the two passes of the water, the mirrored sky (SetMirroredSkyPassStates) and the waves.
 void ResetWaterPassStates();     // 0x39140
 void SetMirroredSkyPassStates();       // 0x39D60
 void SetWaterPassStates();      // 0x39F60

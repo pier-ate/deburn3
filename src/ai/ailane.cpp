@@ -223,7 +223,7 @@ void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNod
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x00173e40
 // Which of the four lane edges around link `node` of the view the position `pos` is on the outer side of
-// (further than `thr` along the edge's normalised right vector), as EOutside flags. Caller 0x170b30.
+// (further out than `thr` metres; a negative one also counts a strip inside the edge), as EOutside flags. Caller 0x170b30.
 unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 {
     CONV_STACK(node);
@@ -231,32 +231,32 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
     unsigned flags = 0;
     unsigned short b0 = l[0].m_b;
     unsigned short a1 = l[1].m_a;
-    CVec4 right;
-    if (AILaneRight2(this, (unsigned short)(node + 1), &right)) {
-        right.Normalise();
+    CVec4 outwards;
+    if (AILaneRight2(this, (unsigned short)(node + 1), &outwards)) {
+        outwards.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], outwards)
         if (d > thr)
             flags = OUTSIDE_AHEAD;
     }
-    if (Right0(node, &right)) {
-        right.Normalise();
+    if (Right0(node, &outwards)) {
+        outwards.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], outwards)
         if (d > thr)
             flags |= OUTSIDE_SIDE0;
     }
-    if (Right1(node, &right)) {
-        right.Normalise();
+    if (Right1(node, &outwards)) {
+        outwards.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], outwards)
         if (d > thr)
             flags |= OUTSIDE_SIDE1;
     }
-    if (AILaneRight3(node, this, &right)) {
-        right.Normalise();
+    if (AILaneRight3(node, this, &outwards)) {
+        outwards.Normalise();
         float d;
-        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], right)
+        SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], outwards)
         if (d > thr)
             flags |= OUTSIDE_BEHIND;
     }
@@ -267,7 +267,7 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 // FUNCTION: 0x00174050
 // Classifies the node `node` of the segment against the position `ctx` (a CVec4): returns EOutside flags, which say
 // where to go on looking: forwards or backwards along the nodes, or into the lane on side 0 / 1. Each bit is the
-// side of a lane edge (the edge's flat right vector against the offset from its start point) the position is on.
+// outer side of an edge of the stretch (its flat outward vector against the offset from its start point).
 unsigned CRoadSeg::OutsideFlags(unsigned short node, CWorldPos *ctx)
 {
     // The point table holds one index pair per node: this node's (left0, right0) and the next node's (left1, right1).
@@ -343,7 +343,7 @@ float __stdcall AILaneTotalWidth(unsigned short from, CRoadSeg *lane, unsigned s
 }
 
 // FUNCTION: 0x001744f0
-// The normal of a lane link's cross edge: (a - b) x up. A link whose two points are the same uses the next one and returns
+// The way forwards at right angles to a lane link's cross edge: (a - b) x up, not to the right as the name says. A link whose two points are the same uses the next one and returns
 // false. Must stay: the links and the point table read again at each use, and the vector stored in each branch.
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 {
@@ -368,7 +368,7 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 }
 
 // FUNCTION: 0x00174580
-// The opposite vector of AILaneRight2: (b - a) x up.
+// The opposite vector of AILaneRight2: (b - a) x up, backwards.
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 {
     unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;

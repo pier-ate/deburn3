@@ -52,6 +52,10 @@
 #include "cg1/twod.h"                   // g_2dCorners
 
 // The file's own constants, in the game's order. The names of the calculated ones must stay: they set the order in memory.
+// Several names mislead; what the code does with them: krScoreColumnX and krRowEndIndent are heights, krPlaceInset and krTotalRowY
+// distances between rows; krScoreInset the x of a name in the match standings; krMedalIconX and krRoadRageIconX the x of the icons
+// there (first and second of a team), krRaceIconX in the series; krFlashFade how far a shadow moves; krIconShrinkTime the time of a
+// pulse of a number, krIconGrowth how many pulses; krIconRate, krIconZoom and krBeatSpeed pulses a second; krRowStartInPixels a time.
 #include "core/vec4init.h"
 const float krRowInset         = 40.0f;
 const float krWideRowWidth     = 480.0f;
@@ -448,8 +452,8 @@ void CB3PostEventComponent::SetRowType(int index, int type, int barKind)
 
 // FUNCTION: 0x000e41a0
 // Gives item `index` a 22 high text (slot `slot`) in the selected colour. `scale` is its place along the bar, 0 = from the left
-// end, 1 = up to the right end; `y` is an offset to the right.
-void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, const unsigned short *text, float scale, float y)
+// end, 1 = up to the right end; `offset` moves it to the right.
+void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, const unsigned short *text, float scale, float offset)
 {
     int layer = w->m_layer + 2;
     CFeRowItem *item = &w->m_items[index];
@@ -459,7 +463,7 @@ void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, cons
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(item->m_node, layer);
     item->m_sprites[slot] = spr;
     CVec2 pivot(scale, 0.5f);
-    CVec2 anchor(width * scale + x + y, 0.0f);
+    CVec2 anchor(width * scale + x + offset, 0.0f);
     spr->SetupFontText(kTwentyTwo, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, text, g_2dTextDraw[2]);
     CFeTextScale ts = { kRowTextScale.x / spr->size.x, kRowTextScale.y / spr->size.y };
     spr->textScale = ts;
@@ -527,9 +531,9 @@ void __stdcall FeAddPromptSprite(bool flag, CB3PostEventComponent *w, int index,
 }
 
 // Must stay wrappers: direct calls change the registers of FeRowSetNames (0xE79A0) and FeRowSetLabel (0xE4340).
-static __forceinline void FeRowNames(int a, CB3PostEventComponent *w, int index)
+static __forceinline void FeRowNames(int barKind, CB3PostEventComponent *w, int index)
 {
-    FeRowSetNames(w, a, index);
+    FeRowSetNames(w, barKind, index);
 }
 static __forceinline void FeRowLabel(const unsigned short *text, CB3PostEventComponent *w, int index, int slot, float scale, float offset)
 {
@@ -610,22 +614,22 @@ void CB3PostEventComponent::AddTargetAchievedText(int index, int slot, int refSl
 
 
 // FUNCTION: 0x000e46d0 ?AddPromptText@CB3PostEventComponent@@QAEXHMHH@Z
-// Gives item `index` a 36 high prompt text on its bar (slot `a`, text number `b`); `v` is its place along the bar, 0 = left,
+// Gives item `index` a 36 high prompt text on its bar, as sprite `slot`; `scale` is its place along the bar, 0 = left,
 // 1 = right, 30 from either end.
-void CB3PostEventComponent::AddPromptText(int index, float v, int a, int b)
+void CB3PostEventComponent::AddPromptText(int index, float scale, int slot, int textId)
 {
     int layer = 2 + m_layer;
     CFeRowItem *item = m_items + index;
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x40;
-    FormatTitleText((wchar_t *) text, (const wchar_t *) g_textBank->strings[b], 0x40, false);
+    FormatTitleText((wchar_t *) text, (const wchar_t *) g_textBank->strings[textId], 0x40, false);
     CFeSpriteDef *ref = item->m_bar;
     float width = ref->size.x;
     float refX = ref->pos.x;
     CHudSprite *spr = (CHudSprite *) g_feFade.m_texDict.Alloc(item->m_node, layer);
-    item->m_sprites[a] = (CFeSpriteDef *) spr;
-    CVec2 pivot(v, 0.5f);
-    CVec2 pos((width - krPromptInset) * v + refX + 30.0f, 0.0f);
+    item->m_sprites[slot] = (CFeSpriteDef *) spr;
+    CVec2 pivot(scale, 0.5f);
+    CVec2 pos((width - krPromptInset) * scale + refX + 30.0f, 0.0f);
     spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, krLabelTextSize, (const wchar_t *) text, 0, FLT_MAX);
 }
 
@@ -693,11 +697,11 @@ static __forceinline void FeRowPrompt(bool flag, int index, CB3PostEventComponen
 
 // FUNCTION: 0x000e4990 ?SetupRecordRow@CB3PostEventComponent@@QAEXHHHPBG0_N1@Z
 // Sets item `index` up with a caption and a value, and an optional second value left of it, each with "RECORD" beside it when
-// its flag is set. `a` is the kind of bar.
-void CB3PostEventComponent::SetupRecordRow(int a, int index, int textIndex, const unsigned short *value,
+// its flag is set.
+void CB3PostEventComponent::SetupRecordRow(int barKind, int index, int textIndex, const unsigned short *value,
                                const unsigned short *value2, bool flag1, bool flag2)
 {
-    SetRowType(index, ROW_RECORD, a);
+    SetRowType(index, ROW_RECORD, barKind);
     FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, kThirty);
     FeRowLabel(value, this, index, 1, 1.0f, krLabelPlace);
     FeRowPrompt(flag1, index, this, 2, 1);
@@ -808,12 +812,12 @@ int FeTextIdForType(int type)
 }
 
 // FUNCTION: 0x000e4bd0 ?LayoutRows@CB3PostEventComponent@@QAEXHHMMM@Z
-// Stacks the root sprites of the items [first, last) at x `column`, `spacing` apart and centred on `center`.
-void CB3PostEventComponent::LayoutRows(int first, int last, float center, float spacing, float column)
+// Stacks the root sprites of the items [first, last) at x `column`, `spacing` apart and centred on the height `centerY`.
+void CB3PostEventComponent::LayoutRows(int first, int last, float centerY, float spacing, float column)
 {
     if (first == last)
         return;
-    float y = center - (float)(last - first - 1) * spacing * 0.5f;
+    float y = centerY - (float)(last - first - 1) * spacing * 0.5f;
     for (int i = first; i < last; i++) {
         CFeSpriteDef *root = (CFeSpriteDef *)m_items[i].m_node;
         root->pos = CVec2(column, y);
@@ -822,14 +826,14 @@ void CB3PostEventComponent::LayoutRows(int first, int last, float center, float 
 }
 
 // FUNCTION: 0x000e4cf0 ?LayoutSpreadRows@CB3PostEventComponent@@QAEXHHMMM@Z
-// Lays out the items [beginIndex, endIndex) with LayoutRows, then pushes the first item's sprites out by the
-// row end padding and the last item's out the other way (padding halved for a row of two).
-void CB3PostEventComponent::LayoutSpreadRows(int beginIndex, int endIndex, float x, float spacing, float z)
+// Lays out the items [beginIndex, endIndex) with LayoutRows, then moves the first row 40 to the left and the last row 40 to
+// the right (20 each when there are only two).
+void CB3PostEventComponent::LayoutSpreadRows(int beginIndex, int endIndex, float centerY, float spacing, float column)
 {
     CFeRowItem *lastItem;
     CFeRowItem *firstItem;
     if (beginIndex != endIndex) {
-        LayoutRows(beginIndex, endIndex, x, spacing, z);
+        LayoutRows(beginIndex, endIndex, centerY, spacing, column);
         if ((endIndex - beginIndex) == 1)
             return;
         firstItem = &m_items[beginIndex];
@@ -871,7 +875,7 @@ extern UTF16 g_minusSign;               // 0x003F7B0C
 extern UTF16 g_noTimeText[];                // 0x003EBDA0 L"-" (no time)
 extern CgsID g_recordsTrackId;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
 extern CgsID g_recordsCrashEventId;                  // 0x0044D678 the crash event (FindCrashEventIndex)
-#define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 money of the race (single player)
+#define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 the second player's crash money, on one console
 #define g_numNetResults IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400 net result records
 #define g_netResults IN_OBJECT(g_netSession, 0x30800, SNetSlot (*)[])  // 0x005A3180 the players' results (CNetSession::m_slots)
 
@@ -1068,15 +1072,15 @@ void CB3PostEventComponent::AddRecordRows()
         if (g_frontEndRequest.m_twoPlayers)
             secondarySrc = FeRecordRowText(flag, 1, &secondaryFlag);
         if (!secondarySrc) {
-            int rowType;
+            int barKind;
             if (flag & RECORDROW_CRASH_CASH)
-                rowType = BAR_340;
+                barKind = BAR_340;
             else if (flag & RECORDROW_COMBINED_CASH)
-                rowType = BAR_MEDIUM;
+                barKind = BAR_MEDIUM;
             else
-                rowType = BAR_WIDE_CENTRE;
+                barKind = BAR_WIDE_CENTRE;
             int row = m_numItems;
-            SetRowType(row, ROW_RECORD, rowType);
+            SetRowType(row, ROW_RECORD, barKind);
             FeRowSetText(this, row, 0, g_textBank->strings[textId], 0.0f, kThirty);
             FeRowLabel(primarySrc, this, row, 1, 1.0f, krLabelPlace);
             FeRowPrompt(primaryFlag, row, this, 2, 1);
@@ -1094,7 +1098,7 @@ bool CB3PostEventComponent::PrepareRaceStats()
     Clear();
     m_page = PAGE_RACE_STATS;
     AddRecordRows();
-    LayoutRows(0, m_numItems, krScoreColumnX,krPlaceInset, krPulseRowOutAnchorX);
+    LayoutRows(0, m_numItems, krScoreColumnX, krPlaceInset, krPulseRowOutAnchorX);  // the names mislead: centred on height 294, 60 apart
     return true;
 }
 void FeRowRefreshItem(int index, CB3PostEventComponent *widget);
@@ -1222,9 +1226,9 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
 {
     SetRowTypeSplit(this, row, ROW_STANDING, BAR_FULL);
     // The money before and after this event, and the new place.
-    bool isRacer = true;
+    bool isLocal = true;
     bool online = g_onlineStage;
-    SNetSlot *lobbySlot;            // not set for the local player (`isRacer`)
+    SNetSlot *lobbySlot;            // not set for the local player (`isLocal`)
     if (online) {
         CB3StageLogic *mode = g_game.current->mode;
         CNetPlayer *player = g_netSession.m_players[racer];
@@ -1239,7 +1243,7 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
             } else {
                 score = g_playerScore[racer];
             }
-            isRacer = false;
+            isLocal = false;
             m_places[slot] = (signed char)PlaceByScore(score, id);
         } else {
             score = mode->GetTotalScore();
@@ -1270,7 +1274,7 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
         textIdx += TEXT_PLAYER1;
     const UTF16 *text;
     if (online) {
-        if (isRacer) {
+        if (isLocal) {
             text = g_raceState.racerPool[0].progress.name;
         } else if (lobbySlot) {
             UTF16 *buf = g_feFade.m_strings.m_next;
@@ -1349,10 +1353,10 @@ bool ShowResultStandings(CB3PostEventComponent *component)
 
 // FUNCTION: 0x000e5b10 ?SetupFigureRow@CB3PostEventComponent@@QAEXHHHPBG0@Z
 // Sets item `index` up with a caption and one or two values, as SetupRecordRow but without "RECORD".
-void CB3PostEventComponent::SetupFigureRow(int a, int index, int textIndex, const unsigned short *value,
+void CB3PostEventComponent::SetupFigureRow(int barKind, int index, int textIndex, const unsigned short *value,
                                            const unsigned short *value2)
 {
-    SetRowType(index, ROW_FIGURE, a);
+    SetRowType(index, ROW_FIGURE, barKind);
     FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, kThirty);
     FeRowLabel(value, this, index, 1, 1.0f, krLabelPlace);
     if (value2)
@@ -1765,8 +1769,8 @@ void CB3PostEventComponent::AddUnlockRows()
 }
 
 // FUNCTION: 0x000e6780 ?ShowRaceResults@@YA_NPAVCB3PostEventComponent@@@Z
-// The results of one event (PAGE_RACE_RESULTS), in two blocks one above the other: with one player what is new, then the event's figures;
-// with two the figures, then those that can be records. In a crash event for two and in Crash Party the last row stands apart.
+// The results of one event (PAGE_RACE_RESULTS), in two blocks one above the other: with one player what is new, then the event's figures
+// (after a crash event the crash money, which can be a record, first); with two the figures, then those that can be records. In a crash event for two and in Crash Party the last row stands apart.
 bool ShowRaceResults(CB3PostEventComponent *comp)
 {
     comp->Clear();
@@ -1779,7 +1783,7 @@ bool ShowRaceResults(CB3PostEventComponent *comp)
         comp->LayoutRows(firstRow, comp->m_numItems, krFirstRowsY, krFirstRowsPitch, colX);
         firstRow = comp->m_numItems;
         comp->AddRecordRows();
-        comp->LayoutRows(firstRow, comp->m_numItems, 330.0f, krTotalRowY, colX);     // 330 (0x38875C): another file's constant
+        comp->LayoutRows(firstRow, comp->m_numItems, 330.0f, krTotalRowY, colX);     // 330 (0x38875C): another file's constant; rows 50 apart
         stackLastRow = g_frontEndRequest.m_crashEvent;
     } else {
         comp->AddUnlockRows();
@@ -1788,7 +1792,7 @@ bool ShowRaceResults(CB3PostEventComponent *comp)
         if (g_frontEndRequest.m_recordRows & RECORDROW_CRASH_CASH)
             comp->AddRecordRows();
         comp->AddRaceResultRows();
-        comp->LayoutRows(firstRow, comp->m_numItems, krRowEndIndent, 44.0f, colX);
+        comp->LayoutRows(firstRow, comp->m_numItems, krRowEndIndent, 44.0f, colX);     // centred on height 340
         stackLastRow = g_frontEndRequest.m_crashParty;
     }
     if (stackLastRow && comp->m_numItems > 1) {
@@ -1802,15 +1806,16 @@ bool ShowRaceResults(CB3PostEventComponent *comp)
 }
 
 // Must stay a wrapper: direct calls from AddCountingRow and AddTotalWinsRow change the registers of AddPromptText.
-static __forceinline void FeRowPromptText(CB3PostEventComponent *w, int index, float v, int a, int b)
+static __forceinline void FeRowPromptText(CB3PostEventComponent *w, int index, float scale, int slot, int textId)
 {
-    w->AddPromptText(index, v, a, b);
+    w->AddPromptText(index, scale, slot, textId);
 }
 
 // FUNCTION: 0x000e68f0 ?AddTotalWinsRow@CB3PostEventComponent@@QAEXHMM@Z
 // Adds the row "TOTAL WINS" at `n`, with a figure for each side: SetRowType written out (the row's node and a
-// full-width bar), then the two signed figures g_teamCrashWins[1] and [0] as labels at offsets `b` and `a`.
-void CB3PostEventComponent::AddTotalWinsRow(int n, float b, float a)
+// full-width bar), then the two signed figures g_teamCrashWins[1] on the right and [0] left of it, at these offsets from the
+// bar's right end.
+void CB3PostEventComponent::AddTotalWinsRow(int n, float rightOffset, float leftOffset)
 {
     int layer = m_layer + 1;
     CFeRowItem *item = &m_items[n];
@@ -1845,7 +1850,7 @@ void CB3PostEventComponent::AddTotalWinsRow(int n, float b, float a)
             *dst++ = g_minusSign;
         }
         PostDigits(dst, v, 0);
-        FeRowLabel(text, this, n, 1, 0.5f, b);
+        FeRowLabel(text, this, n, 1, 0.5f, rightOffset);
     }
     {
         UTF16 *text = g_feFade.m_strings.m_next;
@@ -1857,7 +1862,7 @@ void CB3PostEventComponent::AddTotalWinsRow(int n, float b, float a)
             *dst++ = g_minusSign;
         }
         PostDigits(dst, v, 0);
-        FeRowLabel(text, this, n, 2, 0.5f, a);
+        FeRowLabel(text, this, n, 2, 0.5f, leftOffset);
     }
 }
 
@@ -2013,7 +2018,7 @@ void FeRowRefreshItem(int index, CB3PostEventComponent *widget)
     }
 }
 
-float g_feRowFadeA[2];                  // 0x004688A4 fade descriptor a row sprite points at (+0x2C) while it fades
+float g_feRowFadeA[2];                  // 0x004688A4 DrawFeRowText's params, which a text's drawParam points at: the echo and the pulse
 float g_feRowFadeB[2];                  // 0x004688AC
 
 // One value row of the summary: value, start 0, the value text (E7A70 formats it into m_valueTexts[idx]),
@@ -2236,9 +2241,9 @@ static __forceinline void FeCopyColour(CVec4 *d, const CVec4 *s) { *d = *s; }
 // FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXPAVCB3PostEventComponent@@HH@Z
 // Sets item `index` up as the row with the names above the columns of figures: slot 1 the right column, slot 0 the left one, only
 // with two players (the first player is then on the left). In Crash Party they are "PLAYER1".."PLAYER8". The bar is invisible.
-void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
+void FeRowSetNames(CB3PostEventComponent *w, int barKind, int index)
 {
-    w->SetRowType(index, CB3PostEventComponent::ROW_NAMES, a);
+    w->SetRowType(index, CB3PostEventComponent::ROW_NAMES, barKind);
     FeCopyColour(&w->m_items[index].m_bar->colour, &g_zeroRowColour);
     const unsigned short *first = 0;
     const unsigned short *second;
@@ -2275,16 +2280,16 @@ void CB3PostEventComponent::UpdateCountingNumber(float t, int index)
 {
     int value = m_newValues[index];
     int diff = value - m_oldValues[index];
-    int gained;
+    int toCome;
     float at = Abs(t);
     const float one = 1.0f;         // must be named and stand here
     if (at <= kNearZero) {
-        gained = diff;
+        toCome = diff;
     } else {
-        gained = (int)((one - t) * diff);
-        gained = Clamp(gained, 0, diff);
+        toCome = (int)((one - t) * diff);
+        toCome = Clamp(toCome, 0, diff);
     }
-    value -= gained;
+    value -= toCome;
     if (!m_valueTexts[index]) {
         UTF16 *heap = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
@@ -2292,12 +2297,12 @@ void CB3PostEventComponent::UpdateCountingNumber(float t, int index)
     }
     UTF16 *text = m_valueTexts[index];
     if (t > 0.0f && one > t) {
-        if (gained > 1) {
+        if (toCome > 1) {
             PostEventCue1421A0();
         }
     }
     if (m_page == PAGE_SERIES_STANDINGS) {
-        if (gained <= 0) {
+        if (toCome <= 0) {
             m_gainTexts[index] = 0;
         } else {
             if (!m_gainTexts[index]) {
@@ -2307,7 +2312,7 @@ void CB3PostEventComponent::UpdateCountingNumber(float t, int index)
             }
             UTF16 *plus = m_gainTexts[index];
             *plus++ = g_plusSign;
-            PostDigits(plus, gained, g_thousandSep);
+            PostDigits(plus, toCome, g_thousandSep);
         }
     }
     switch (m_page) {
@@ -2769,8 +2774,8 @@ static __forceinline CVec4 LerpSpillA(const CVec4 &a, const CVec4 &b, float t)
 
 // FUNCTION: 0x000e8a70 ?HighlightItem@CFeRowItem@@QAEXMH@Z
 // Highlights one row item for `value` (0..1): grows it, moves its shadow away and blends the colours of the bar and of
-// text `flag`. The first Lerp must be a call (0x340E0), the second must not.
-void CFeRowItem::HighlightItem(float value, int flag)
+// text `slot` (negative = none). The first Lerp must be a call (0x340E0), the second must not.
+void CFeRowItem::HighlightItem(float value, int slot)
 {
     CONV_ALIGN_NEED();
     if (m_centre) {
@@ -2778,50 +2783,51 @@ void CFeRowItem::HighlightItem(float value, int flag)
         m_centre->size = CVec2(s, s);
     }
     if (m_shadow && m_bar) {
-        float d = value * krFlashFade;
-        m_shadow->pos = CVec2(m_bar->pos.x + d, m_bar->pos.y + d);
+        float shift = value * krFlashFade;      // up to 6 to the right and down
+        m_shadow->pos = CVec2(m_bar->pos.x + shift, m_bar->pos.y + shift);
         m_bar->colour = LerpCall(kRowColour, g_feFade.m_white, value);
     }
-    if (flag >= 0)
-        m_sprites[flag]->colour = LerpSpillA(g_feFade.m_caption, kSelectedRowColour, value);
+    if (slot >= 0)
+        m_sprites[slot]->colour = LerpSpillA(g_feFade.m_caption, kSelectedRowColour, value);
 }
 
 // FUNCTION: 0x000e8b70 ?SetItemsOfType@CB3PostEventComponent@@QAEXHMH@Z
 // Highlights every item of a type.
-void CB3PostEventComponent::SetItemsOfType(int type, float value, int flag)
+void CB3PostEventComponent::SetItemsOfType(int type, float value, int slot)
 {
     CONV_ALIGN_NEED();
     for (int i = 0; i < m_numItems; i++) {
         if (m_rowTypes[i] == type)
-            m_items[i].HighlightItem(value, flag);
+            m_items[i].HighlightItem(value, slot);
     }
 }
 
 static __forceinline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
 
 // Must stay a wrapper: a direct call from UpdateSummary changes the registers of HighlightItem (0xE8A70), which SetItemsOfType (0xE8B70) calls.
-static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type, float value, int flag)
+static __forceinline void CallSetItemsOfType(CB3PostEventComponent *w, int type, float value, int slot)
 {
-    w->SetItemsOfType(type, value, flag);
+    w->SetItemsOfType(type, value, slot);
 }
 
 // FUNCTION: 0x000e8bc0 ?UpdateSummary@CB3PostEventComponent@@QAEXH@Z
 // Per-frame update of the summary rows (PAGE_SUMMARY, PAGE_CRASH_SUMMARY): a fade only fades the table; while the screen is shown
-// the reveal clock m_clock runs: each row slides in 0.4 s after the previous one (swoosh cue), its value counts up, the
-// coloured rows (icon, goal, next car) pulse; the "next car" row (m_nextCarRow) grows in last. When the clock passes
-// the end, m_finished is set (the screen's A then leaves) and the clock restarts for the idle pulse of the next car's row.
+// the clock m_clock runs: the icon and the lower rows slide in together in 0.4 s; then each score row slides in (0.4 s, a
+// swoosh) and counts up (0.4 s more); then the player's total counts up; and when a car is won its row (m_nextCarRow) says so.
+// When the clock passes the end, m_finished is set (the screen's A then leaves) and the clock restarts for the idle pulse of the
+// next car's row.
 // `cursor` is the time at which the step in hand begins; each step moves it on.
 // The names and the number of the eight constants must stay, and `f` must be one variable for the whole function.
 void CB3PostEventComponent::UpdateSummary(int arg)
 {
-    static const float kSummaryFirstRow = 0.4f;     // when the second row starts
+    static const float kSummaryFirstRow = 0.4f;     // when the first score row starts
     static const float kSummaryIdleHalf = 0.5f;     // the idle pulse of the next car's row
     static const float kSummaryDegrees = 360.0f;
     static const float kSummaryHalf = 0.5f;
-    static const float kSummaryRowStep = 0.4f;      // from one row to the next
-    static const float kSummaryPulseEnd = 2.0f;
-    static const float kSummarySwapTime = 0.25f;    // the old car shrinks, the new one grows
-    static const float kSummaryNoFade = -1.0f;
+    static const float kSummaryRowStep = 0.4f;      // the length of each step: a row slides in, a number counts up
+    static const float kSummaryPulseEnd = 2.0f;     // the number of pulses
+    static const float kSummarySwapTime = 0.25f;    // the won car's row shrinks, and grows again with the other text
+    static const float kSummaryNoFade = -1.0f;      // no echo, no pulse (DrawFeRowText)
     struct Pair { float x, y; };    // an item's sprite position, copied whole (the game's stack round trip)
     Pair p;
     float dt = *(float *)&arg;
@@ -2869,8 +2875,8 @@ void CB3PostEventComponent::UpdateSummary(int arg)
         }
     }
 
-    // The score rows (`body`), one after the other: each slides in from the right and counts up; then its value is uncovered,
-    // with a sound, while the next row comes. The total's value pulses at the end.
+    // The score rows (`body`), one after the other: each slides in from the right and counts up; then a copy of its value grows
+    // out of it and fades, with a sound, while the next row comes. The total's value pulses twice at the end.
     for (int i = 0; i < m_numItems; i++) {
         // must be a pointer to this member, not to the row; `prev` below is counted back from it
         int *slot = &m_items[i].m_node;
@@ -2963,15 +2969,15 @@ void CB3PostEventComponent::UpdateSummary(int arg)
             fade[1] = kSummaryNoFade;
             float elapsed = FeClamp04(clock - cursor);
             float elapsedBefore = FeClamp04(clock - cursor - dt);
-            float uncovered = elapsed * k;
+            float echo = elapsed * k;       // the copy that grows and fades
             cursor += kSummaryRowStep;
-            if (uncovered > 0.0f && uncovered < 1.0f) {
+            if (echo > 0.0f && echo < 1.0f) {
                 fade = g_feRowFadeA;        // ONLY-MATCHING: it is set already
-                g_feRowFadeA[0] = uncovered;
+                g_feRowFadeA[0] = echo;
             } else {
                 g_feRowFadeA[0] = kSummaryNoFade;
             }
-            if (uncovered > 0.0f && elapsedBefore == 0.0f) {
+            if (echo > 0.0f && elapsedBefore == 0.0f) {
                 if (m_page == PAGE_CRASH_SUMMARY)
                     SfxPlayInline(g_sfx.m_frontEndBank, SOUND_P_CASH, 1.0f, 1.0f, false, kFifth);
                 else
@@ -2981,7 +2987,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
         *(float **)&item->m_sprites[1]->drawParam = fade;
     }
 
-    // A car is won: "TARGET ACHIEVED" turns in, the target's number is uncovered and pulses.
+    // A car is won: "TARGET ACHIEVED" turns in, a copy of the target's number grows and fades, then the number pulses twice.
     if (m_nextCarRow > 0) {
         CVec4 colour = g_feFade.m_white;
         float textAngle, textAlpha;
@@ -2993,11 +2999,11 @@ void CB3PostEventComponent::UpdateSummary(int arg)
         CFeRowItem *item = &m_items[m_nextCarRow];
         item->m_sprites[3]->drawParam = textAngle;
         item->m_sprites[3]->colour = colour;
-        float uncovered = FeClamp04(clock - cursor) * k;
+        float echo = FeClamp04(clock - cursor) * k;
         cursor += kSummaryRowStep;
-        if (uncovered > 0.0f && uncovered < 1.0f) {
+        if (echo > 0.0f && echo < 1.0f) {
             fade = g_feRowFadeB;
-            g_feRowFadeB[0] = uncovered;
+            g_feRowFadeB[0] = echo;
             g_feRowFadeB[1] = kSummaryNoFade;
         }
         float pulse = ClampF(clock - (cursor - kSummaryRowStep), 0.0f, krLargeFactorValue);
@@ -3185,10 +3191,10 @@ void __stdcall RefreshMissingResults(CB3PostEventComponent *w)
             for (cell.col = 0; cell.col < 2; cell.col++) {
                 short *tag = &w->m_tags[i][cell.col];
                 if (!(*tag & 0x400)) {
-                    unsigned char bit = (unsigned char)((unsigned)(int)*tag >> 8) & 1;
+                    unsigned char isCombined = (unsigned char)((unsigned)(int)*tag >> 8) & 1;  // STATROW_COMBINED_CASH, a row with one value
                     const unsigned short *text = FeResultRowText(i, w, *tag, cell.col);
                     if (*tag & 0x400) {
-                        int slot = bit ? 1 : (cell.col == 0) + 1;
+                        int slot = isCombined ? 1 : (cell.col == 0) + 1;
                         FeRowUpdateText(i, text, 1.0f, w, slot);
                     }
                 }

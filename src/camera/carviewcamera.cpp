@@ -1,4 +1,4 @@
-// The camera with a fixed place on a car (vtable 0x3A975C): the views from the bumper and to the rear, and eight kinds of
+// The camera with a fixed place on a car (vtable 0x3A975C): the views from the bumper and to the rear, and five kinds of
 // shots at the car from outside.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

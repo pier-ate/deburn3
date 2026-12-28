@@ -48,6 +48,9 @@ HEADER_INLINE(void CInstancedMesh::SetBox(const SMeshBox &box))
 
 extern D3DResource *g_blurPassResource;           // 0x004A1D10 (a D3D resource released by 0x39140)
 
+// The three colours without the alpha channel, for D3DRS_COLORWRITEENABLE.
+#define COLORWRITE_RGB (D3DCOLORWRITEENABLE_RED | D3DCOLORWRITEENABLE_GREEN | D3DCOLORWRITEENABLE_BLUE)
+
 // Four floats built from four arguments (an unaligned vector constant for the vertex shader).
 struct SConst4
 {
@@ -67,39 +70,39 @@ static inline CVec4 Negated(const CVec4 &c)
 // Before each part of the track is drawn: the vertex-shader constants for the fog (0x78), the direction from the sun (0x61),
 // a point 5 above the camera (0x60) and the view (0x70), the fog's render states if the track has fog, and stage 0 back to the
 // draw defaults (linear filters, sharper mipmaps).
-// `m2` must be set before `fog`.
+// `mipBias` must be set before `fog`.
 void Render_Begin()
 {
-    CVec4 col = g_environment.m_entries[g_environment.m_entry].m_sunDir;      // the sun's direction
-    CVec4 negCol = Negated(col);
+    CVec4 toSun = g_environment.m_entries[g_environment.m_entry].m_sunDir;
+    CVec4 fromSun = Negated(toSun);
     const SEnvFog &e = g_environment.m_entries[g_environment.m_entry].m_fog;
-    CVec4 lightB = *(CVec4 *)g_graphicsManager.m_eye;
-    float m2 = -2.0f;
+    CVec4 aboveEye = *(CVec4 *)g_graphicsManager.m_eye;
+    float mipBias = -2.0f;
     SConst4 fog(krOneOverFarDistance, 0.0f, e.m_end, 0.0f);
-    float b;
+    float fogEnd;
     if (0.0f < e.m_range) {
-        float a = e.m_end * 0.05f;
-        b = (e.m_end - a) / e.m_range + a;
-        RwXbSetRenderState(0x8A, ((((((int)(127.5f * e.m_colour.x)) | 0xFFFFFF00) << 8 | (((int)(e.m_colour.y * 127.5f)) & 0xFF)) << 8) | (((int)(e.m_colour.z * 127.5f)) & 0xFF)));
-        RwXbSetRenderState(0x5E, *(RwUInt32 *) & a);
-        RwXbSetRenderState(0x5F, *(RwUInt32 *) & b);
-        RwXbSetRenderState(0x5D, 3);
-        RwXbSetRenderState(0x5C, 1);
+        float fogStart = e.m_end * 0.05f;
+        fogEnd = (e.m_end - fogStart) / e.m_range + fogStart;
+        RwXbSetRenderState(D3DRS_FOGCOLOR,((((((int)(127.5f * e.m_colour.x)) | 0xFFFFFF00) << 8 | (((int)(e.m_colour.y * 127.5f)) & 0xFF)) << 8) | (((int)(e.m_colour.z * 127.5f)) & 0xFF)));
+        RwXbSetRenderState(D3DRS_FOGSTART, *(RwUInt32 *) & fogStart);
+        RwXbSetRenderState(D3DRS_FOGEND, *(RwUInt32 *) & fogEnd);
+        RwXbSetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_LINEAR);
+        RwXbSetRenderState(D3DRS_FOGENABLE, TRUE);
     }
     D3DDevice_SetVertexShaderConstant1(0x78, &fog);
-    lightB.y += 5.0f;
-    RwXbSetRenderState(0x40, 1);
-    RwXbSetRenderState(0x3C, 0);
-    RwXbSetRenderState(0x3D, 0x40);
-    RwXbSetRenderState(0x3A, 0x204);
-    RwXbSetRenderState(0x9D, 0x3F666666);
-    RwXbSetStageState(0, 6, *(RwUInt32 *) & m2);
-    RwXbSetStageState(0, 3, 2);
-    RwXbSetStageState(0, 4, 2);
-    RwXbSetStageState(0, 5, 2);
+    aboveEye.y += 5.0f;
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ALPHAREF, 0x40);
+    RwXbSetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+    RwXbSetRenderState(D3DRS_LINEWIDTH, 0x3F666666);        // 0.9f
+    RwXbSetStageState(0, D3DTSS_MIPMAPLODBIAS, *(RwUInt32 *) & mipBias);
+    RwXbSetStageState(0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
+    RwXbSetStageState(0, D3DTSS_MINFILTER, D3DTEXF_LINEAR);
+    RwXbSetStageState(0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR);
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
-    D3DDevice_SetVertexShaderConstant1(0x61, &negCol);
-    D3DDevice_SetVertexShaderConstant1(0x60, &lightB);
+    D3DDevice_SetVertexShaderConstant1(0x61, &fromSun);
+    D3DDevice_SetVertexShaderConstant1(0x60, &aboveEye);
 }
 
 // FUNCTION: 0x00039140
@@ -107,20 +110,20 @@ void Render_Begin()
 // RenderWare Xbox driver's deferred state queues), unbinds the vertex stream and releases the held resource.
 void ResetWaterPassStates()
 {
-    RwXbSetRenderState(0x93, 0x900);
-    RwXbSetRenderState(0x43, 0x01010101);
-    RwXbSetRenderState(0x5C, 0);
-    RwXbSetRenderState(0x97, 0);
-    RwXbSetStageState(0, 3, 2);
-    RwXbSetStageState(0, 4, 2);
-    RwXbSetStageState(0, 5, 1);
-    RwXbSetStageState(0, 11, 0);
-    RwXbSetStageState(0, 10, 0);
-    RwXbSetStageState(0, 6, 0);
-    RwXbSetStageState(1, 0, 1);
-    RwXbSetStageState(1, 1, 1);
-    RwXbSetStageState(2, 0, 1);
-    RwXbSetStageState(2, 1, 1);
+    RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+    RwXbSetRenderState(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_ALL);
+    RwXbSetRenderState(D3DRS_FOGENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_EDGEANTIALIAS, FALSE);
+    RwXbSetStageState(0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
+    RwXbSetStageState(0, D3DTSS_MINFILTER, D3DTEXF_LINEAR);
+    RwXbSetStageState(0, D3DTSS_MIPFILTER, D3DTEXF_POINT);
+    RwXbSetStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
+    RwXbSetStageState(0, D3DTSS_COLORSIGN, 0);
+    RwXbSetStageState(0, D3DTSS_MIPMAPLODBIAS, 0);
+    RwXbSetStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    RwXbSetStageState(2, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    RwXbSetStageState(2, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
     g_rwXbStageTexture[1] = NULL;
     D3DDevice_SetStreamSource(0, NULL, 0);
     if (g_blurPassResource) {
@@ -141,7 +144,7 @@ struct SLightTypeA
     char           pad11[0x0B];
     float          scroll;              // +0x1C
     float          factor;              // +0x20
-    unsigned short flags;               // +0x24 (1, 2, 0x10, 0x18, 0x20, 0x40, 0x80; bit 10: 0x40 off)
+    unsigned short flags;               // +0x24 TRACKMATERIALF_; 0x18, 0x40 and 0x80 choose between shaders
 };
 
 // FUNCTION: 0x000393c0 ?SetType@CInstancedMesh@@QAEXPAH@Z
@@ -178,8 +181,8 @@ void CInstancedMesh::SetType(int *t)
         else
             RwXbSetVertexShader(g_graphicsManager.m_trackTintVS);
         RwXbSetPixelShader(g_graphicsManager.m_trackKind1PS);
-        if (ty->flags & 0x10)
-            RwXbSetRenderStateOOL(0x3D, 4);
+        if (ty->flags & TRACKMATERIALF_ALPHA_TEST)
+            RwXbSetRenderStateOOL(D3DRS_ALPHAREF, 4);
         D3DDevice_SetVertexShaderConstant1(0x62, &vc);
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
@@ -215,10 +218,10 @@ void CInstancedMesh::SetType(int *t)
     case TRACKMATERIAL_ADDITIVE:
         RwXbSetVertexShader(g_graphicsManager.m_trackAdditiveVS);
         RwXbSetPixelShader(g_graphicsManager.m_trackAdditivePS);
-        RwXbSetRenderStateOOL(0x97, 1);
-        RwXbSetRenderStateOOL(0x3B, 1);
-        RwXbSetRenderStateOOL(0x43, 0x1010101);
-        RwXbSetRenderStateOOL(0x40, 0);
+        RwXbSetRenderStateOOL(D3DRS_EDGEANTIALIAS, TRUE);
+        RwXbSetRenderStateOOL(D3DRS_ALPHABLENDENABLE, TRUE);
+        RwXbSetRenderStateOOL(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_ALL);
+        RwXbSetRenderStateOOL(D3DRS_ZWRITEENABLE, FALSE);
         g_2dBoundTexture = NULL;
         return;
     case TRACKMATERIAL_NONE:
@@ -281,43 +284,41 @@ void CInstancedMesh::SetType(int *t)
         break;
     }
     }
-    // The textures, then the render states from the flags: 1 blend with what is there, 0x10 alpha test, 0x400 no writing of depth,
-    // 0x20 both sides of a face, 0x200 a texture that scrolls. (0x3B, 0x3C, 0x40, 0x93 are D3DRS_ALPHABLENDENABLE,
-    // ALPHATESTENABLE, ZWRITEENABLE and CULLMODE.)
+    // The textures, then the render states from the flags (bit 10 is TRACKMATERIALF_NO_Z_WRITE).
     if (ty->textures)
         g_2dBoundTexture = ty->textures[ty->texIndex];
     else
         g_2dBoundTexture = NULL;
-    if (*t == 3) {
-        RwXbSetStageState(1, 0, 3);
-        RwXbSetStageState(1, 1, 3);
+    if (*t == TRACKMATERIAL_SCREEN) {
+        RwXbSetStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+        RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
         g_rwXbStageTexture[1] = g_graphicsManager.m_blurSurfaces[0];
     } else {
         g_rwXbStageTexture[1] = 0;
     }
     g_rwXbStageTexture[2] = 0;
-    RwXbSetStageState(0, 0xA, 0);
-    RwXbSetRenderState(0x97, 0);
-    RwXbSetRenderState(0x40, ~(ty->flags >> 10) & 1);
-    if (ty->flags & 1) {
-        RwXbSetRenderState(0x3B, 1);
-        RwXbSetRenderState(0x43, 0x10101);
+    RwXbSetStageState(0, D3DTSS_COLORSIGN, 0);
+    RwXbSetRenderState(D3DRS_EDGEANTIALIAS, FALSE);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, ~(ty->flags >> 10) & 1);
+    if (ty->flags & TRACKMATERIALF_BLEND) {
+        RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        RwXbSetRenderState(D3DRS_COLORWRITEENABLE, COLORWRITE_RGB);
     } else {
-        RwXbSetRenderState(0x43, 0x1010101);
-        RwXbSetRenderState(0x3B, 0);
+        RwXbSetRenderState(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_ALL);
+        RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
     }
-    if (ty->flags & 0x10) {
-        RwXbSetRenderState(0x3C, 1);
-        RwXbSetRenderState(0x43, 0x10101);
+    if (ty->flags & TRACKMATERIALF_ALPHA_TEST) {
+        RwXbSetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
+        RwXbSetRenderState(D3DRS_COLORWRITEENABLE, COLORWRITE_RGB);
     } else {
-        RwXbSetRenderState(0x3C, 0);
+        RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
     }
-    RwXbSetStageState(0, 0xB, (ty->flags & 2) << 1);
-    if (ty->flags & 0x20)
-        RwXbSetRenderState(0x93, 0);
+    RwXbSetStageState(0, D3DTSS_ALPHAKILL, (ty->flags & TRACKMATERIALF_ALPHA_KILL) << 1);   // D3DTALPHAKILL_ENABLE
+    if (ty->flags & TRACKMATERIALF_TWO_SIDED)
+        RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     else
-        RwXbSetRenderState(0x93, g_graphicsManager.m_cullMode);
-    if (ty->flags & 0x200) {
+        RwXbSetRenderState(D3DRS_CULLMODE, g_graphicsManager.m_cullMode);
+    if (ty->flags & TRACKMATERIALF_SCROLLS) {
         CVec4 scrollConst;
         scrollConst.x = 1.0f - (ty->scroll - floor(ty->scroll));
         scrollConst.y = 0.0f;
@@ -335,7 +336,7 @@ void CInstancedMesh::SetType(int *t)
 // FUNCTION: 0x00039d60
 // The states of the water's first pass (CMeshRenderer::RenderWater 0x1AD120): the surface at the far depth, without writing
 // depth, textured in screen space with the mirrored sky, which RenderWorldView has drawn into the 128x128 m_blurTextures[1].
-// The reflected meshes and SetWaterPassStates' pass come on top. The "Blur" in the names is wrong.
+// The reflected meshes and SetWaterPassStates' pass come on top. The "blur" in the names of its shaders and texture is wrong.
 void SetMirroredSkyPassStates()
 {
     SConst4 blurConstants(krBlurDepthScale, 0.0f, 0.5f, -0.5f);
@@ -343,16 +344,16 @@ void SetMirroredSkyPassStates()
     D3DDevice_SetVertexShaderConstant1(100, &shaderConstant);
     RwXbSetVertexShader(g_graphicsManager.m_blurVS);
     RwXbSetPixelShader(g_graphicsManager.m_blurPS);
-    RwXbSetRenderState(0x3B, 0);
-    RwXbSetRenderState(0x3C, 0);
-    RwXbSetRenderState(0x40, 0);
-    RwXbSetRenderState(0x43, 0x01010101);
-    RwXbSetRenderState(0x93, 0);
+    RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_ALL);
+    RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     g_rwXbStageTexture[0] = g_graphicsManager.m_blurTextures[1];
-    RwXbSetStageState(0, 0, 3);
-    RwXbSetStageState(0, 1, 3);
-    RwXbSetStageState(0, 3, 2);
-    RwXbSetStageState(0, 4, 2);
+    RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(0, D3DTSS_MAGFILTER, D3DTEXF_LINEAR);
+    RwXbSetStageState(0, D3DTSS_MINFILTER, D3DTEXF_LINEAR);
 }
 
 // FUNCTION: 0x00039f60
@@ -363,35 +364,35 @@ void SetWaterPassStates()
     SConst4 constTemplate(0.0f, 0.0f, 0.5f, -0.5f);
     SConst4 shaderConst = constTemplate;
     D3DDevice_SetVertexShaderConstant1(100, &shaderConst);
-    RwXbSetRenderState(0x40, 1);
-    RwXbSetRenderState(0x3B, 1);
-    RwXbSetRenderState(0x43, 0x01010101);
-    RwXbSetRenderState(0x93, 0);
-    RwXbSetRenderState(0x3C, 0);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_ALL);
+    RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
     RwXbSetVertexShader(g_graphicsManager.m_waterVS);
     RwXbSetPixelShader(g_graphicsManager.m_waterPS);
     g_rwXbStageTexture[0] = (&g_graphicsManager.m_waterTextures[1])[g_graphicsManager.m_texAnimPhase];
-    RwXbSetStageState(0, 5, 2);
-    RwXbSetStageState(0, 10, 0xE0000000);
-    RwXbSetStageState(0, 11, 0);
-    RwXbSetStageState(0, 3, 3);
-    RwXbSetStageState(0, 4, 3);
-    RwXbSetStageState(0, 0, 1);
-    RwXbSetStageState(0, 1, 1);
+    RwXbSetStageState(0, D3DTSS_MIPFILTER, D3DTEXF_LINEAR);
+    RwXbSetStageState(0, D3DTSS_COLORSIGN, D3DTSIGN_RSIGNED | D3DTSIGN_GSIGNED | D3DTSIGN_BSIGNED);
+    RwXbSetStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
+    RwXbSetStageState(0, D3DTSS_MAGFILTER, D3DTEXF_ANISOTROPIC);
+    RwXbSetStageState(0, D3DTSS_MINFILTER, D3DTEXF_ANISOTROPIC);
+    RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    RwXbSetStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
     float minusOne = -1.0f;
-    RwXbSetStageState(0, 6, *(RwUInt32 *)&minusOne);
+    RwXbSetStageState(0, D3DTSS_MIPMAPLODBIAS, *(RwUInt32 *)&minusOne);
     g_rwXbStageTexture[1] = g_graphicsManager.m_waterTextures[0];
-    RwXbSetStageState(1, 0, 3);
-    RwXbSetStageState(1, 1, 3);
-    RwXbSetStageState(1, 0x16, 0);
-    RwXbSetStageState(1, 0x17, 0);
-    RwXbSetStageState(1, 0x19, 0);
-    RwXbSetStageState(1, 0x18, 0);
+    RwXbSetStageState(1, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(1, D3DTSS_BUMPENVMAT00, 0);
+    RwXbSetStageState(1, D3DTSS_BUMPENVMAT01, 0);
+    RwXbSetStageState(1, D3DTSS_BUMPENVMAT10, 0);
+    RwXbSetStageState(1, D3DTSS_BUMPENVMAT11, 0);
     float half = 0.5f;
-    RwXbSetStageState(1, 0x16, *(RwUInt32 *)&half);
-    RwXbSetStageState(1, 0x17, 0);
-    RwXbSetStageState(1, 0x19, 0);
-    RwXbSetStageState(1, 0x18, *(RwUInt32 *)&half);
+    RwXbSetStageState(1, D3DTSS_BUMPENVMAT00, *(RwUInt32 *)&half);
+    RwXbSetStageState(1, D3DTSS_BUMPENVMAT01, 0);
+    RwXbSetStageState(1, D3DTSS_BUMPENVMAT10, 0);
+    RwXbSetStageState(1, D3DTSS_BUMPENVMAT11, *(RwUInt32 *)&half);
 }
 
 
@@ -405,8 +406,7 @@ struct SLightTypeB
     char           pad11[0x0B];
     float          scroll;              // +0x1C
     float          factor;              // +0x20
-    unsigned short flags;               // +0x24 (1: blend, 2: alpha kill, 0x20: both sides of a face,
-                                        //  0x200: the texture scrolls)
+    unsigned short flags;               // +0x24 TRACKMATERIALF_
 };
 
 struct SRgba { float x, y, z, w; };
@@ -418,13 +418,13 @@ void CInstancedMesh::SetTypeB(int *typeRecord)
 {
     SLightTypeB *rec = (SLightTypeB *)typeRecord;
     type = typeRecord;
-    RwXbSetRenderState(0x43, 0x10101);
+    RwXbSetRenderState(D3DRS_COLORWRITEENABLE, COLORWRITE_RGB);
     switch (*typeRecord) {
     case TRACKMATERIAL_ADDITIVE:
         RwXbSetVertexShader(g_graphicsManager.m_trackAdditiveVS);
         RwXbSetPixelShader(g_graphicsManager.m_trackAdditivePS);
-        RwXbSetRenderStateOOL(0x97, 1);
-        RwXbSetRenderStateOOL(0x3B, 1);
+        RwXbSetRenderStateOOL(D3DRS_EDGEANTIALIAS, TRUE);
+        RwXbSetRenderStateOOL(D3DRS_ALPHABLENDENABLE, TRUE);
         g_2dBoundTexture = NULL;
         return;
     case 10: {
@@ -436,7 +436,7 @@ void CInstancedMesh::SetTypeB(int *typeRecord)
         psConst.w = rec->factor;
         RwXbSetVertexShader(g_graphicsManager.m_trackVS);
         RwXbSetPixelShader(g_graphicsManager.m_trackKind10PS);
-        RwXbSetRenderStateOOL(0x43, 0x1010101);
+        RwXbSetRenderStateOOL(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_ALL);
         D3DDevice_SetPixelShaderConstant(0, &psConst, 1);
         break;
     }
@@ -471,18 +471,18 @@ void CInstancedMesh::SetTypeB(int *typeRecord)
         g_2dBoundTexture = rec->textures[rec->texIndex];
     else
         g_2dBoundTexture = NULL;
-    RwXbSetRenderState(0x40, 1);
-    RwXbSetRenderState(0x97, 0);
-    if (rec->flags & 1)
-        RwXbSetRenderState(0x3B, 1);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_EDGEANTIALIAS, FALSE);
+    if (rec->flags & TRACKMATERIALF_BLEND)
+        RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
     else
-        RwXbSetRenderState(0x3B, 0);
-    RwXbSetStageState(0, 0xB, (rec->flags & 2) << 1);
-    if (rec->flags & 0x20)
-        RwXbSetRenderState(0x93, 0);
+        RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+    RwXbSetStageState(0, D3DTSS_ALPHAKILL, (rec->flags & TRACKMATERIALF_ALPHA_KILL) << 1);  // D3DTALPHAKILL_ENABLE
+    if (rec->flags & TRACKMATERIALF_TWO_SIDED)
+        RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
     else
-        RwXbSetRenderState(0x93, g_graphicsManager.m_cullMode);
-    if (rec->flags & 0x200) {
+        RwXbSetRenderState(D3DRS_CULLMODE, g_graphicsManager.m_cullMode);
+    if (rec->flags & TRACKMATERIALF_SCROLLS) {
         CVec4 scrollConst;
         scrollConst.x = 1.0f - (rec->scroll - floor(rec->scroll));
         scrollConst.y = 0.0f;
@@ -519,7 +519,7 @@ void CInstancedMesh::Setup(void *vb, int mode, const SMeshBox &box, int *type, f
         matrix = CMatrix::Rotation(axis, radians * kRadToDeg);
     }
     SetType(type);
-    if (*this->type == 9)
+    if (*this->type == TRACKMATERIAL_24_BYTE)
         D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)vertexBuffer, 24);
     else
         D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)vertexBuffer, 20);

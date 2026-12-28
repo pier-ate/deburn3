@@ -846,7 +846,7 @@ void ProgressReplayHook(CRaceProgress *p);      // 0x198390
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 
 // FUNCTION: 0x00197180
-// Awards the points for each position gained since the last update (only with more than one human player).
+// Awards the points for each position gained since the last update (only with computer drivers or a second player here).
 void __stdcall ScorePositionAwards(CRaceProgress *p)
 {
     while (p->awardedRank > p->rank) {
@@ -1009,7 +1009,7 @@ bool ConfirmGrinding(CRacer *a, CRacer *b)
 }
 
 // FUNCTION: 0x001986a0 ?SetFinished@CRaceProgress@@QAEXH@Z
-// Ends the racer's race for `reason` (1 = finished, 2/3 = out: the time becomes "none"). In a crash event
+// Ends the racer's race for `reason` (FINISH_; out or retired: the time becomes "none"). In a crash event
 // it also chooses the medal for the total.
 void CRaceProgress::SetFinished(int reason)
 {
@@ -1039,7 +1039,7 @@ void CRaceProgress::SetFinished(int reason)
                 crashMedal = (v >= bronze) ? MEDAL_BRONZE : MEDAL_NONE;
         }
     }
-    if (reason == FINISH_OUT || reason == 3) {
+    if (reason == FINISH_OUT || reason == FINISH_RETIRED) {
         time = FLT_MAX;
         if (lapsCompleted == 0)
             bestLapTime = FLT_MAX;
@@ -1419,8 +1419,8 @@ bool ConfirmSlam(CCarEntity *a, bool shunt, CCarEntity *b, float strength)
 }
 
 // FUNCTION: 0x00197d20 ConfirmTradePaint
-// Two cars trade paint: registers it unless the racers' last contacts say it was already counted,
-// and flags it for the network.
+// Two cars trade paint: registers it unless the two have just done so or a slam that a gave or b took is less than a second
+// old, and flags it for the network.
 bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float strength, bool flag)
 {
     CRaceProgress *q = &b->m_racer->progress;
@@ -1867,13 +1867,13 @@ extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
 // FUNCTION: 0x001987a0
 // Pays out Trading Paint between the cars a and b: award and boost for `a`'s racer, boost for `b`'s too unless a ran into the
-// back of b (`head`: that is a NUDGE for a alone); an AI racer that trades paint with a human flashes its lights. `flag` is
+// back of b (that is a NUDGE for a alone); an AI racer that trades paint with a human flashes its lights. `flag` is
 // never read; it and `m` must stay one-member structs passed by value.
 bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
 {
     CRaceProgress *pa = &SLOT_RACER(a)->progress;
     CRaceProgress *pb = &SLOT_RACER(b)->progress;
-    bool head = CarsMeeting((CCarEntity *)a, (CCarEntity *)b, m) == 1;
+    bool fromBehind = CarsMeeting((CCarEntity *)a, (CCarEntity *)b, m) == 1;
     int unit = g_tradePoints;
     CRacer *rb = SLOT_RACER(b);
     CScoreCombo *combo = &pa->combo;
@@ -1881,7 +1881,7 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
     // ONLY-MATCHING: the volatile store of kind and the volatile read of points.
     int kind;
     *(MATCH_VOLATILE int *)&kind = COMBOSTEP_NUDGE;
-    if (!head)
+    if (!fromBehind)
         kind = COMBOSTEP_TRADE_PAINT;
     int total = combo->m_racer->progress.boostBar.m_boosting
         ? *(MATCH_VOLATILE int *)&points + g_tradePointsBonus : points;
@@ -1898,7 +1898,7 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
         if (bar->m_fill > bar->m_size)
             bar->m_fill = bar->m_size;
     }
-    if (!head)
+    if (!fromBehind)
         pb->boostBar.Add(g_tradeBoost);
     pa->tradePaintTime = pa->time;
     pb->tradePaintTime = pb->time;
@@ -1906,7 +1906,7 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
     pb->contactTime = pb->time;
     pa->contactRacer = SLOT_RACER(b);
     pa->contactTime = pa->time;
-    if (!head) {
+    if (!fromBehind) {
         CRacer *ra = SLOT_RACER(a);
         if (ra->progress.kind == RACERKIND_PLAYER && SLOT_RACER(b)->progress.kind == RACERKIND_AI)
             SLOT_RACER(b)->progress.Behaviour().StartFlash(1);
@@ -1941,8 +1941,8 @@ static __forceinline void ScoreTrackerClose(CThresholdTracker *t)
 // FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@
 // The nearest other racer ahead (1.5..15 m, faster than 60 mph, within 15 deg of its heading). Staying behind
 // the same one for 0.5 s pays boost dt*15 a frame (CBoostBar::Add); an AI tailgater of a player flashes its
-// lights (the inlined CAIBehaviour::StartFlash), any other car ahead is marked as tailgated. Switching targets (0.3 s after the
-// last switch) pays the tailgate award (0x199460) and restarts the tracker. The forms `!(limit >= x)` must stay.
+// lights (the inlined CAIBehaviour::StartFlash), any other car ahead is marked as tailgated. Losing or changing the car ahead (more than
+// 0.3 s after the last frame behind the old one) pays the tailgate award (0x199460) and restarts the tracker. The forms `!(limit >= x)` must stay.
 void DetectAndScoreTailgating(CRaceProgress *p)
 {
     int best = -1;
@@ -2780,25 +2780,25 @@ bool __stdcall DetectCrashNearMiss(CRaceProgress *p, int idx, const CMatrix *wre
         return MvpCrashNearRecord(p, idx, dist);
     const SNearBox *ownBox = MODEL_BOX(own->model);
     CVec4 offset;
-    offset = own->At() * ownBox->min.z;                         // front / back bumper points
-    CVec4 ownFront = Vec4Add(ownPos, offset);
-    offset = own->At() * ownBox->max.z;
+    offset = own->At() * ownBox->min.z;                         // back / front bumper points
     CVec4 ownBack = Vec4Add(ownPos, offset);
+    offset = own->At() * ownBox->max.z;
+    CVec4 ownFront = Vec4Add(ownPos, offset);
     offset = wreckMat->row[2] * wreckBox->min.z;
-    CVec4 wreckFront = Vec4Add(wreckPos, offset);
-    offset = wreckMat->row[2] * wreckBox->max.z;
     CVec4 wreckBack = Vec4Add(wreckPos, offset);
+    offset = wreckMat->row[2] * wreckBox->max.z;
+    CVec4 wreckFront = Vec4Add(wreckPos, offset);
     float gap;
-    delta = Vec4Sub(ownFront, wreckFront);
-    delta.y = 0.0f;
-    if (g_crashEscapeRadius > (gap = delta.Length())) return MvpCrashNearRecord(p, idx, gap);
-    delta = Vec4Sub(ownFront, wreckBack);
+    delta = Vec4Sub(ownBack, wreckBack);
     delta.y = 0.0f;
     if (g_crashEscapeRadius > (gap = delta.Length())) return MvpCrashNearRecord(p, idx, gap);
     delta = Vec4Sub(ownBack, wreckFront);
     delta.y = 0.0f;
     if (g_crashEscapeRadius > (gap = delta.Length())) return MvpCrashNearRecord(p, idx, gap);
-    delta = Vec4Sub(ownBack, wreckBack);
+    delta = Vec4Sub(ownFront, wreckBack);
+    delta.y = 0.0f;
+    if (g_crashEscapeRadius > (gap = delta.Length())) return MvpCrashNearRecord(p, idx, gap);
+    delta = Vec4Sub(ownFront, wreckFront);
     delta.y = 0.0f;
     if (g_crashEscapeRadius > (gap = delta.Length())) return MvpCrashNearRecord(p, idx, gap);
     return false;
@@ -2959,11 +2959,12 @@ void ScoreUpdate(CRaceProgress *progress)
     }
     switch (p->state) {
     case RACESTATE_GRID: {                              // the countdown
-        bool turns = SessionMode()->GetOnlineGameModeType() == ONLINETYPE_ROAD_RAGE;
+        bool roadRage = SessionMode()->GetOnlineGameModeType() == ONLINETYPE_ROAD_RAGE;
         float now = g_worldTime;
-        if ((turns && p->finished && p->startTime >= 0.0f && 3.0f >= p->startTime - now)
-            || ((!turns || !p->finished) && p->startTime >= 0.0f)) {
-            // Three seconds before GO the engine runs and the computer holds the car.
+        if ((roadRage && p->finished && p->startTime >= 0.0f && 3.0f >= p->startTime - now)
+            || ((!roadRage || !p->finished) && p->startTime >= 0.0f)) {
+            // As soon as there is a start time (for the pursuers of the online Road Rage three seconds before it) the car
+            // rolls at 50 mph; until GO the computer drives a player's car.
             if (p->racer->progress.driveStage == DRIVESTAGE_GRID) {
                 CCarEntity *car = SLOT_CAR(p->racer->progress.slot);
                 ((CVehicle *)car)->SetForwardSpeed(kr50MilesPerHour);
@@ -3215,8 +3216,9 @@ static __forceinline void LapAward(CRaceProgress *p, float boost, const int *poi
 
 // FUNCTION: 0x00194600 ?ScoreLapEvent@@
 // Called by ScoreGateCheckA when the racer crosses the lap gate: records the lap time and the best lap, the
-// lap's medal, the two lap awards, advances the lap; at the last lap retires the racer
-// (finish), otherwise a leader on a multi-racer race gets message AWARD_LAP_LEADER. Clears the gate counter.
+// lap's medal, the two lap awards, advances the lap; at the last lap retires the racer (FINISH_FINISHED, or FINISH_LOST on
+// a point-to-point course if it had retired; the eliminator, a remote racer and a crash still running are left alone), otherwise
+// the leader of an offline race that is not Road Rage gets message AWARD_LAP_LEADER. Clears the gate counter.
 void __stdcall ScoreLapEvent(CRaceProgress *p)
 {
     *(int *)&p->lapTimes[p->lap] = *(int *)&p->lapTime;
@@ -3275,7 +3277,7 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
             CRacer *racer = p->racer;
             if (racer->progress.retired) {
                 if (p->finishReason == FINISH_NONE && g_raceState.pointToPoint)
-                    racer->Retire(4);
+                    racer->Retire(FINISH_LOST);
             } else if (p->finishReason == FINISH_NONE)
                 racer->Retire(FINISH_FINISHED);
         }
@@ -3312,13 +3314,13 @@ extern int   g_superSlamPoints[4];       // 0x003F7458 (.data, 30 x4): the same 
 
 static inline CRacer *SlotRacer(CSlotCar *c) { return ((CCarEntity *)c)->m_racer; }
 
-// The camera's reaction (1 / 2 = slammed / was slammed with `flag` set, 4 / 3 = the same with the side of the hit) and the
+// The camera's reaction (1 / 2 = slammed / was slammed by a shunt, 4 / 3 = the same with the side of the hit) and the
 // sound cue of one human player's racer. The player's camera must be asked for in each arm, without a shared local.
 static __forceinline void SlamAnnounce(CSlotCar *who, int kindFlag, int kindSide, const CVec4 &pos, CSlotCar *mine,
-                                       CSlotCar *other, bool flag)
+                                       CSlotCar *other, bool shunt)
 {
     if (SlotRacer(who)->progress.kind == RACERKIND_PLAYER) {
-        if (flag) {
+        if (shunt) {
             NOTIFY_CAMERA(SlotRacer(who)->progress.playerIndex, kindFlag, 0);
             g_sfx.PlayShunt(pos, (CCarEntity *)mine, (CCarEntity *)other);
         } else {
@@ -3330,22 +3332,22 @@ static __forceinline void SlamAnnounce(CSlotCar *who, int kindFlag, int kindSide
 
 // FUNCTION: 0x001989a0 SlamImpl
 // A slam by `other` (the attacker) on `mine` (the victim): each human player
-// gets the camera's reaction and the sound cue (0x140480 when flag, else 0x140610 with the hit side). The attacker's
+// gets the camera's reaction and the sound cue (0x140480 for a shunt, else 0x140610 with the hit side). The attacker's
 // combo gets a slam with points by how the cars met (more if the victim was weak: just hit, slow or crashing),
 // its slam counters and boost (the bar's unit over its segment count, scaled by the bar and the mode,
 // capped at the bar's size) grow; the victim's boost shrinks by the same unit. Each records the other and the time
 // (read by the takedown detectors). An AI victim of a human gets angrier and may
 // start a headlight flash (the pattern from g_flashPatterns). `strength` (0 to 1) scales the anger.
 // Must stay: SlotRacer() asked for again at each use, and the order of the reads and stores.
-bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool flag)
+bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool shunt)
 {
     float s = strength;
     CVec4 pos;
     pos.v = SlotRacer(other)->Position().v;
     CRacer *rO = SlotRacer(other);
     CRaceProgress *pM = &SlotRacer(mine)->progress;
-    SlamAnnounce(other, 1, 4, pos, mine, other, flag);
-    SlamAnnounce(mine, 2, 3, pos, mine, other, flag);
+    SlamAnnounce(other, 1, 4, pos, mine, other, shunt);
+    SlamAnnounce(mine, 2, 3, pos, mine, other, shunt);
     float pts = g_slamBoost;
     bool weak = false;
     if (SlotRacer(mine)->progress.stoppedCrashing || pM->resetTime + 3.0f > pM->time
@@ -3369,7 +3371,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool flag)
     rO->progress.slams = given + 1;
     rO->progress.slamBoost = total;
     rO->progress.slamTime = when;
-    rO->progress.slamsTaken.lastWasShunt = flag;
+    rO->progress.slamsTaken.lastWasShunt = shunt;
     float fill = g_boostBarSizes[0] / (float)(rO->progress.boostBar.m_level + 1);
     if (!g_game.IsCrashMode()) {
         fill = (rO->progress.boostBar.m_bonus + rO->progress.boostBar.m_multiplier) * fill;
@@ -3395,7 +3397,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool flag)
     tally->count = slammed + 1;
     tally->total = pts + tally->total;
     tally->when = raceTime;
-    tally->lastWasShunt = flag;
+    tally->lastWasShunt = shunt;
     if (!pM->boostBar.m_full && !pM->boostBar.m_infinite) {
         float unit = g_boostBarSizes[0] / (float)(pM->boostBar.m_level + 1);
         float v = pM->boostBar.m_fill - unit * pM->boostBar.m_multiplier;

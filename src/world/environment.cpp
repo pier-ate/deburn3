@@ -55,9 +55,8 @@ inline float UnplacedConstants483(float r) { return r * krOneOverTwoPi; }
 extern const float krSkyLevelY = 49.0f / 64.0f * krUnitScale;           // 0x0060E1C0 0.765625
 extern const float krHorizonNearV = 65.0f / 64.0f * krUnitScale;        // 0x0060E1C4 1.01562 one texel past the end
 
-// Sets up the sun flare (src/render/lensflare.cpp): p = the direction of the sun, a = its colour. The callers' locals have
-// each other's names: `colour` holds the direction (CEnvEntry::m_sunDir), `pos` the colour (CEnvironment::m_sunColour, w = m_flareAlpha).
-void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size);  // 0x00032DC0 (render/flare.h)
+// Sets up the sun flare (src/render/lensflare.cpp) from CEnvEntry::m_sunDir and CEnvironment::m_sunColour (w = m_flareAlpha).
+void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float height, float size);  // 0x00032DC0 (render/flare.h)
 
 // ---- 0x001891F0: the sky-gradient picture for this view ----
 #include "core/maths.h"                 // Sqrt
@@ -295,15 +294,16 @@ void CEnvironment::ResetLighting()
 void UpdateSunByPlace(CEnvironment *env, int racer);
 
 // FUNCTION: 0x00188d70
-// Moves the sky's animation on, and on tracks from A to B turns the sun with the player's place (UpdateSunByPlace). The order
+// Moves the sky's animation on, and on tracks from A to B or with an M in their name turns the sun with the place of each local
+// player (UpdateSunByPlace). The order
 // of UpdateSunByPlace's parameters must stay.
 void CEnvironment::Update(float dt)
 {
     float t = m_skySpeed * dt + m_skyTime + 1.0f;
     m_skyTime = t - (float)(int)t;
-    bool tint = g_raceState.trackNameHasM || g_raceState.pointToPoint;
+    bool sunTurns = g_raceState.trackNameHasM || g_raceState.pointToPoint;
     for (int i = 0; i < g_raceState.numLocal; i++) {
-        if (tint)
+        if (sunTurns)
             UpdateSunByPlace(this, i);
         *(int *)&((SBlurView *)g_graphicsManager.m_blurViews[i])->fogEnd = *(const int *)&m_entries[i].m_fog.m_end;
     }
@@ -336,19 +336,18 @@ void CEnvironment::DrawEffect()
     }
 }
 
-// Sets the sun flare up for the current view and tests how much of the sun is seen. The names of the locals `pos` and `colour`
-// are crossed here and below: `pos` is the sun's colour, `colour` its direction.
+// Sets the sun flare up for the current view and tests how much of the sun is seen.
 // FUNCTION: 0x00188ee0
 void CEnvironment::SpawnFlareA()
 {
     if (m_loaded && m_hasFlare) {
-        CVec4 pos;
-        pos.x = m_sunColour[0];
-        pos.y = m_sunColour[1];
-        pos.z = m_sunColour[2];
-        pos.w = m_entries[m_entry].m_fog.m_flareAlpha;
-        CVec4 colour = m_entries[m_entry].m_sunDir;
-        SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
+        CVec4 sunColour;
+        sunColour.x = m_sunColour[0];
+        sunColour.y = m_sunColour[1];
+        sunColour.z = m_sunColour[2];
+        sunColour.w = m_entries[m_entry].m_fog.m_flareAlpha;
+        CVec4 sunDir = m_entries[m_entry].m_sunDir;
+        SetupFlareA(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
         FlushFlareA();
     }
 }
@@ -358,15 +357,15 @@ void CEnvironment::SpawnFlareA()
 void CEnvironment::SpawnFlareB()
 {
     if (m_loaded && m_hasFlare) {
-        CVec4 pos;
-        pos.x = m_sunColour[0];
-        pos.y = m_sunColour[1];
-        pos.z = m_sunColour[2];
-        pos.w = m_entries[m_entry].m_fog.m_flareAlpha;
-        CVec4 colour = m_entries[m_entry].m_sunDir;
+        CVec4 sunColour;
+        sunColour.x = m_sunColour[0];
+        sunColour.y = m_sunColour[1];
+        sunColour.z = m_sunColour[2];
+        sunColour.w = m_entries[m_entry].m_fog.m_flareAlpha;
+        CVec4 sunDir = m_entries[m_entry].m_sunDir;
         static float g_flareGreenLift = 0.3f;       // 0x0041A55C (.data)
-        colour.y = g_flareGreenLift + colour.y;
-        SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
+        sunDir.y = g_flareGreenLift + sunDir.y;
+        SetupFlareA(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
         FlushFlareB();
     }
 }
@@ -396,13 +395,13 @@ void CEnvironment::DrawEffectsAndFlare()
             DrawSkyDomePass(6);
         }
         if (m_hasFlare) {
-            CVec4 pos;
-            pos.x = m_sunColour[0];
-            pos.y = m_sunColour[1];
-            pos.z = m_sunColour[2];
-            pos.w = m_entries[m_entry].m_fog.m_flareAlpha;
-            CVec4 colour = m_entries[m_entry].m_sunDir;
-            SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
+            CVec4 sunColour;
+            sunColour.x = m_sunColour[0];
+            sunColour.y = m_sunColour[1];
+            sunColour.z = m_sunColour[2];
+            sunColour.w = m_entries[m_entry].m_fog.m_flareAlpha;
+            CVec4 sunDir = m_entries[m_entry].m_sunDir;
+            SetupFlareA(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
             FlushFlareB();
         }
         DrawSkyDomePass(5);
@@ -415,13 +414,13 @@ void CEnvironment::DrawEffectsAndFlare()
 void CEnvironment::SpawnSunFlare()
 {
     if (m_loaded && m_hasFlare) {
-        CVec4 pos;
-        pos.x = m_sunColour[0];
-        pos.y = m_sunColour[1];
-        pos.z = m_sunColour[2];
-        pos.w = m_entries[m_entry].m_fog.m_flareAlpha;
-        CVec4 colour = m_entries[m_entry].m_sunDir;
-        SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
+        CVec4 sunColour;
+        sunColour.x = m_sunColour[0];
+        sunColour.y = m_sunColour[1];
+        sunColour.z = m_sunColour[2];
+        sunColour.w = m_entries[m_entry].m_fog.m_flareAlpha;
+        CVec4 sunDir = m_entries[m_entry].m_sunDir;
+        SetupFlareA(&sunDir, &sunColour, krSunFlareSize, m_flareSize);
     }
 }
 // From the Direct3D library: D3DDevice_SetRenderTarget 0x0034CBF0, D3DResource_Release 0x0034C8A0.

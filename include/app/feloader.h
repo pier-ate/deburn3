@@ -59,7 +59,7 @@ enum EFrontEndLoadStep
     FELOAD_STAGE_HEADERS   = 5,         // Data/stagehed.bin
     FELOAD_HEADERS_WAIT    = 6,
     FELOAD_ENVIRONMENT     = 7,         // the light
-    FELOAD_STATIC_TRACK    = 8,         // the bloom
+    FELOAD_STATIC_TRACK    = 8,         // the fixed scenery behind the menus, and the settings of the bloom
     FELOAD_MUSIC           = 9,
     FELOAD_MUSIC_WAIT      = 0xA,
     FELOAD_SOUNDS          = 0xB,
@@ -102,7 +102,7 @@ struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
     char pad260;
     bool m_texturesLoaded;              // +0x261
     bool m_stageHeadersLoaded;          // +0x262
-    char m_raceSetupPlayer;             // +0x263 (0x004D426B) the player given to SetupSingleRace (g_raceSetupPlayer); only 0 is ever stored
+    char m_raceSetupPlayer;             // +0x263 (0x004D426B) the stage of the series given to SetupSingleRace (g_raceSetupPlayer), not a player; only 0 is ever stored
     CFeStreamBuffer m_buffer;           // +0x264 where the movie gets its memory
 };
 #pragma pack(pop)

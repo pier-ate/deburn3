@@ -765,8 +765,8 @@ static __forceinline void StopTrackOol(CMusicPlayer *self, int mode, bool stopA,
 }
 
 // FUNCTION: 0x00154110
-// The out-of-line SetMode for a run-time mode. Before and in an event the music plays at 0.6 of its volume, in the menus
-// at 0.455.
+// The out-of-line SetMode for a run-time mode. Before and in an event the music plays at 0.7 of its volume, in the menus
+// at 0.4 (Init copies both from g_sfxScaleDefaults).
 void CMusicPlayer::SetModeOol(int mode)
 {
     int old = m_mode;
@@ -1511,9 +1511,9 @@ bool CMusicPlayer::PrepareStep(int mode)
         IMPL->m_djWait = (float)random * g_breakerRandScale * kTen + krMusicWaitSeconds;
         if (IMPL->m_musicEnabled && mp->m_state) {
             if (mode == MUSICMODE_RACE)
-                IMPL->m_songFlags |= SONGF_PAUSED;
+                IMPL->m_songFlags |= SONGF_IN_RACE;
             else
-                IMPL->m_songFlags &= ~SONGF_PAUSED;
+                IMPL->m_songFlags &= ~SONGF_IN_RACE;
             if (!mp->m_isBuiltIn || mp->m_isIdle || !mp->IsReady())
                 mp->Restart();
             if (mp->m_noSongForMode) {

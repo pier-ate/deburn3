@@ -56,19 +56,19 @@ static CVec4F s_boostGlow(0.8f, 0.7f, 0.6f, 1.0f);                  // 0x003FCF8
 
 // FUNCTION: 0x0004fca0
 // First the four arrows, brighter the further the stick is moved that way, then once more mirrored in the texture for the glow
-// of the lit ones. `left` is the stick pulled down, not left (m_stickY). One `colour` and one `k` for both loops must stay.
+// of the lit ones. One `colour` and one `k` for both loops must stay.
 void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx)
 {
     CVec2 pos[4][4];
     CVec2 uv[4][4];
     float right = GetPlayerCar(0)->m_steer;
-    float left = 0.0f - GetPlayerCar(0)->m_stickY;
+    float down = 0.0f - GetPlayerCar(0)->m_stickY;
     float t = g_padTime * krBoostPulsesPerSecond;
     float f = t - (float)(int)t;
     float pulse = 1.0f - f * f;
     float fade[4];
-    fade[0] = MaxF(0.0f - left, 0.0f);
-    fade[1] = MaxF(left, 0.0f);
+    fade[0] = MaxF(0.0f - down, 0.0f);
+    fade[1] = MaxF(down, 0.0f);
     fade[2] = MaxF(0.0f - right, 0.0f);
     fade[3] = MaxF(right, 0.0f);
 

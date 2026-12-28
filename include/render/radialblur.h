@@ -149,13 +149,14 @@ struct SModelDrawState
 void SetPartMode(SBlurSet *s, int mode);                    // 0x300A0 (s in EAX, mode in EDX)
 void EndVehicleRendering();                                // 0x31800
 void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
-// Draws a mesh. Must keep the order of the parameters, for the calls in 0x303D0.
+// Draws a mesh; lampsOn: the lamps that are on (SCarDefinition::lights). Must keep the order of the parameters, for the calls
+// in 0x303D0.
 void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *view, SBlurSet *set,
-                             float unused2, unsigned short mask, unsigned short arg);   // 0x31E10 (view EAX, set ESI)
+                             float unused2, unsigned short mask, unsigned short lampsOn);   // 0x31E10 (view EAX, set ESI)
 
 // 0x31E70 (view EAX, count ECX, the rest on the stack, ret 0x1C): DrawBlurParts with a matrix palette.
 void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *view, int count, SBlurSet *set,
-                                    float unused2, unsigned short mask, unsigned short arg, const CMatrix *matrices);
+                                    float unused2, unsigned short mask, unsigned short lampsOn, const CMatrix *matrices);
 
 // 0x315C0 (geo EAX, src ECX, constant XMM0, scale on the stack, ret 4): sets up a mesh's vertices for
 // drawing. geo is the SModelBlurFile, src the car's SCarDefinition (physics/cardamage.h).

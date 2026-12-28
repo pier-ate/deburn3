@@ -51,7 +51,7 @@ struct CSlotContact
     CEntitySlot  *a;                    // +0x24
     CEntitySlot  *b;                    // +0x28
     bool          hit;                  // +0x2C
-    char          pad2D[3];
+    char          pad2D[3];             // +0x2D [0] is no padding: 1 a side swipe, 2 a shunt between two racers, else 0; no reader found
     // 0x00114F30 (this=EAX, two stack pointers, ret 8): keeps the two cars from being pushed into the wall or ground they touch.
     void RemoveSurfacePart(CVec4 *va, CVec4 *vb);
     // 0x00111CD0 (this=EAX, world on the stack, ret 4): runs the contact handler for the types of the two slots, then

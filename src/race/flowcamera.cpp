@@ -64,7 +64,7 @@ void CFlowCamera::Start()
 {
     CFlowCameraTrack *self = (CFlowCameraTrack *)this;
     if (mode == CAMTRACK_AFTERMATH) {
-        if (self->flow->m_flags & PLAYERFLOW_FLAG_2000)
+        if (self->flow->m_flags & PLAYERFLOW_AFTERMATH)
             self->flow->LeaveSubState(CAMVIEW_AFTERMATH);
         self->flow->m_aftermathFixed = true;
         self->flow->SetActiveBehaviour(CAMVIEW_AFTERMATH);

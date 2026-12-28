@@ -41,14 +41,14 @@ extern const float krIntroMovieSeconds;                 // 0x0056B0F4 (510 frame
 #define MOVIESCREEN     (&g_screenMgr.m_movie)
 #define FILMMENU       (reinterpret_cast<SFilmMenu *>(&g_screenMgr.m_myBurnoutExtras))     // 0x55A328
 
-// Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two heap layers: the block every
+// Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two layers: the block every
 // movie/notice screen opens with (see screens playvideo.cpp).
 static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
     int layer = g_widgetMgr.m_background.m_layer;
-    int pictureLayer = g_widgetMgr.m_background.m_layer + 1;
-    int barsLayer = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     w->m_loadingShown = g_feFade.m_loading;
     w->m_active = true;
     w->m_0B = false;
@@ -56,8 +56,8 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feFade.m_texDict.m_layers[barsLayer].mode = 16;
-    g_feFade.m_texDict.m_layers[pictureLayer].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     return layer;
 }
 

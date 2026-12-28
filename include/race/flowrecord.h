@@ -93,7 +93,7 @@ struct CB3CrashCameraDirector;
 struct __declspec(align(16)) CB3ClusterRig
 {
     CMatrix       m_look;           // +0x00 the frame of the car, row 3 its place
-    CMatrix       m_mat;            // +0x40 the camera (rows: right, up, at, pos)
+    CMatrix       m_mat;            // +0x40 the camera (rows: left, up, at, pos)
     int           m_80;             // +0x80
     CB3ChildBody *m_owner;          // +0x84 the entry of the car
     char          pad88[0x90 - 0x88];

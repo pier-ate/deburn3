@@ -1,4 +1,4 @@
-// The road network of the traffic: the next road node before or behind a place on a road.
+// The road network of the traffic: the road node next to a place on a road, before or after it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,10 +37,10 @@ CRoadNode *CRoadNetwork::FindLinkAtOrBefore(const CJunction *junction, int pos, 
     for (int i = 0; i < junction->numLinks; i++) {
         int point = junction->links[LINK_POINT][i];
         int node = junction->links[LINK_NODE][i];
-        int p = g_roadNodes[node].m_links->point[point];
-        if (p <= pos && p > bestPos) {
+        int place = g_roadNodes[node].m_links->point[point];
+        if (place <= pos && place > bestPos) {
             best = node;
-            bestPos = p;
+            bestPos = place;
             *outPoint = point;
         }
     }
@@ -51,7 +51,7 @@ CRoadNode *CRoadNetwork::FindLinkAtOrBefore(const CJunction *junction, int pos, 
 }
 
 // FUNCTION: 0x0019e640
-// The first road node behind the path point `pos`, as above.
+// The first road node after the path point `pos`, as above.
 // Callers 0x1A3551, 0x1A35EE, 0x1A6023, 0x1A6920.
 CRoadNode *CRoadNetwork::FindLinkAfter(const CJunction *junction, int pos, int *outPoint, int *outPos)
 {
@@ -61,10 +61,10 @@ CRoadNode *CRoadNetwork::FindLinkAfter(const CJunction *junction, int pos, int *
     for (int i = 0; i < junction->numLinks; i++) {
         int point = junction->links[LINK_POINT][i];
         int node = junction->links[LINK_NODE][i];
-        int p = g_roadNodes[node].m_links->point[point];
-        if (p > pos && p < bestPos) {
+        int place = g_roadNodes[node].m_links->point[point];
+        if (place > pos && place < bestPos) {
             best = node;
-            bestPos = p;
+            bestPos = place;
             *outPoint = point;
         }
     }

@@ -5,7 +5,7 @@
 #include "core/matrix.h"
 #include "score/scoregate.h"
 
-// The light view block at 0x0060E680 (written by 0x19A3E0, 0x19A580 fills more of it later).
+// What the shadow drawing knows of a view, at 0x0060E680 (0x19A3E0 writes the camera's place and the sun, 0x19A580 also the stream).
 struct __declspec(align(16)) CScoreShadowView
 {
     unsigned int light[4];              // +0x00 the place of the camera, copied from CGraphicsManager::m_eye (0x660)
@@ -25,13 +25,13 @@ void __stdcall DrawBlobShadows(CScoreShadowView *view, int viewIndex);
 struct CScoreShadowCaster
 {
     char  pad00[0x20];
-    CVec4 up;                           // +0x20
-    CVec4 pos;                          // +0x30
+    CVec4 up;                           // +0x20 row 2 of the car's matrix: the way it faces, not up
+    CVec4 pos;                         // +0x30
     struct SCarPartModel *model;        // +0x40
     char  pad44[0x60 - 0x44];
     float strength;                     // +0x60
     // 0x0019A7C0 (this=EAX, three stack arguments, ret 0xC; 0x19A580 passes a copy of a CVec4, a float and 0.06).
-    void DrawShadow(const CVec4 *fwd, float height, float fade);
+    void DrawShadow(const CVec4 *groundNormal, float height, float planeOffset);
 };
 
 // src/render/shadow.cpp: 0x00043350 state set-up, 0x00043570 draws the segment pair (it only reads the segments and m).

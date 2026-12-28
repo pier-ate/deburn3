@@ -55,8 +55,8 @@ extern CFrontEndRequest g_frontEndRequest;      // 0x00463C78
 void ResetFrontEndRequest(CFrontEndRequest *request);   // 0x61B20
 
 // The set-up builders of the modes.
-CStageBase *__stdcall SetupSingleRace(CEventRequest *request, int player);  // 0x5F0A0
-CStageBase *SetupMultiRace(CEventRequest *request);    // 0x5F4A0
+CStageBase *__stdcall SetupSingleRace(CEventRequest *request, int stage);  // 0x5F0A0 an event of the World Tour
+CStageBase *SetupMultiRace(CEventRequest *request);    // 0x5F4A0 a single event
 CStageBase *SetupSplitScreen(CEventRequest *request);     // 0x5F7B0
 
 #define g_gameDataValue IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
@@ -406,7 +406,7 @@ picked:
 }
 
 // FUNCTION: 0x0005f0a0
-// The single-event set-up (mode 0, the World Tour) for stage `stage` of the request: the event's own cars first
+// The set-up of a World Tour event (GAMEMODE_WORLD_TOUR) for stage `stage` of the request: the event's own cars first
 // (a car without its own car takes the first record's), random colours for the opponents. The event's kind picks the rules
 // object; a race is against one car in a face-off, else against five.
 // Must stay: the colour search compares whole ids, the car first.
@@ -494,8 +494,8 @@ CStageBase *__stdcall SetupSingleRace(CEventRequest *request, int stage)
 }
 
 // FUNCTION: 0x0005f4a0
-// The multi-car race set-up (mode 1): the local car, then the request's other cars as team B. Rules: 0 race, 1 burning lap,
-// 2 road rage, 3 the crash event of the request. ONLY-MATCHING: the set-up, its rules objects and its owner
+// The set-up of a single event (GAMEMODE_SINGLE_EVENT): the player's car, then the request's other cars for the computer
+// drivers. The kind of event is one of SINGLE_. ONLY-MATCHING: the set-up, its rules objects and its owner
 // must be places in g_game (docs/research/ltcg-matching.md, "one game object, one object of ours").
 CStageBase *SetupMultiRace(CEventRequest *request)
 {

@@ -1,5 +1,5 @@
 // CB3TabbedDisplayComponent (g_widgetMgr+0x5B58): the list of record or trophy categories on the left of the screen, and the page of
-// the chosen one on the right: the five best of a track or car, or the five takedown targets of a trophy.
+// the chosen one on the right: the five best of a track or crash junction, or the five takedown targets of a trophy.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -61,6 +61,7 @@ const float krLineWidth      = 1.9f;
 #include "core/vec4init.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
+// Several do not say what the constant is used for; then the comment beside it does.
 #include "core/vec4init.h"
 const float krRowHeight           = 32.0f;
 const float krBranchIndent        = 38.0f;
@@ -74,8 +75,8 @@ const float krHeadingTextSize     = 25.0f;
 const float krCellTextSize        = 20.0f;
 const float krSmallIconSize       = 12.0f;
 const float krTableIndent         = 15.0f;
-const float krTrackNameShare      = 0.4f;                               // of the table's width
-const float krVehicleNameShare    = 0.4f;
+const float krTrackNameShare      = 0.4f;                               // width of the first column (the player's name), of the table's
+const float krVehicleNameShare    = 0.4f;                               // and of the second (time, takedowns, money, or the partner)
 const float krGoalIconShare       = 0.1f;
 const float krGoalTextShare       = 0.8f;
 const float krTableMargin         = 10.0f;
@@ -100,24 +101,24 @@ const CVec2 kRowBarSize(256.0f, 40.0f);                                 // 0x004
 extern CVec2 kSelectedRowSize(256.0f, 40.0f);                           // 0x004084B8
 const float krRowMarginX = krTableIndent * 2.0f;                        // 0x00571B44 30
 const float krListRowTop = krScrollBarWidth * 3.0f;                     // 0x00571B04 48
-const float krTrackLabelDistance = krHeadingTextSize * 2.0f;            // 0x00571AEC 50
+const float krTrackLabelDistance = krHeadingTextSize * 2.0f;            // 0x00571AEC 50: from one row at the left to the next, in all lists
 const float krHeadingY = krTableIndent * 3.0f;                          // 0x00571AAC 45
-const float krRowTableHeight = krScrollBarWidth * 3.0f;                 // 0x00571AD0 48
-const float krLapGoalSizeY = krRowHeight;                               // 0x00571BA4 32
+const float krRowTableHeight = krScrollBarWidth * 3.0f;                 // 0x00571AD0 48: from the top of the panel to the first row of a table
+const float krLapGoalSizeY = krRowHeight;                               // 0x00571BA4 32: from one row on the right to the next, records or targets
 const float krRowFarX = krRowMarginX + kSelectedRowSize.x;              // 0x00571AE8 286
 // The order of the terms in the sums below must stay.
 const float krRowX = (krRowMarginX + krRowFarX) * 0.5f;                 // 0x00571AFC 158
 const float krTableBoxPosX = krRowMarginX + kSelectedRowSize.x + krScrollBarWidth; // 0x00571AD4 302
 const float krBoxWidth = krMenuPageRightEdge - krTableBoxPosX;          // 0x00571B74 308
 const float krBoxRise = krRowWidth - krIconGap * 3.0f;                  // 0x00571B10 232
-const CVec2 kLapFrameDimensionsPixels(krBoxWidth, krBoxRise);           // 0x00571BD0 308 232
+const CVec2 kLapFrameDimensionsPixels(krBoxWidth, krBoxRise);           // 0x00571BD0 308 232: of the panel on the right, in all lists
 const float krCellY = krTableIndent * 0.5f;                             // 0x00571B2C 7.5
 const float krTextAreaExtentX = krBoxWidth - krTableIndent * 2.0f;      // 0x00571BE8 278
 extern const float krFirstX = krTableBoxPosX + krTableIndent;           // 0x00571AA8 317
 const CVec2 kTableIconSize(64.0f, 32.0f);                               // 0x004084C0
-const float krTrackBoxWidth = krTextAreaExtentX * krTrackNameShare;     // 0x00571BC8 111.2
+const float krTrackBoxWidth = krTextAreaExtentX * krTrackNameShare;     // 0x00571BC8 111.2: width of the first column
 extern const float krSecondX = krFirstX + krTrackBoxWidth;            // 0x00571B94 428.2
-const float krVehicleNameExtentPixels = krTextAreaExtentX * krVehicleNameShare; // 0x00571B6C 111.2
+const float krVehicleNameExtentPixels = krTextAreaExtentX * krVehicleNameShare; // 0x00571B6C 111.2: width of the second column
 const float krThirdColumnLeftXInPixels = krSecondX + krVehicleNameExtentPixels; // 0x00571B64 539.4
 const float krTableThirdExtent = krTextAreaExtentX * (1.0f - krTrackNameShare - krVehicleNameShare); // 0x00571B9C 55.6
 const float krListIconMarginXPixels = krTableBoxPosX + krTableIndent;   // 0x00571B24 317
@@ -131,18 +132,20 @@ const float krTableDescriptionBreadth = krTextAreaExtentX * krGoalTextShare; // 
 const float krTickEdgeX = krGoalNameEdgeX + krTableDescriptionBreadth;  // 0x00571B34 567.2
 const float krGoalTickFullWidth = krTextAreaExtentX * (1.0f - krGoalIconShare - krGoalTextShare); // 0x00571BD8 27.8
 const float krUnderlineExtent = krTextAreaExtentX + krTableMargin;      // 0x00571BE4 288
-const float krOutWindow = krGoalIconShare * 3.0f;                       // 0x00571B3C 0.3
-const float krHoldTime = krTrackNameShare * 3.0f;                       // 0x00571AE0 1.2
-const float krLapInDuration = krGoalIconShare * 3.0f;                   // 0x00571B98 0.3
-const float krGlowTime = krTrackNameShare * 3.0f;                       // 0x00571B60 1.2
-const float krInvFadeTime = 1.0f / krOutWindow;                         // 0x00571B38 3.33333
+// The times of UpdateFrame, in seconds. A target that was just met waits 0.3, then pulses for 1.2 (the first of each pair below);
+// the whole page grows for 0.3, then swells and shrinks twice in every 1.2 (the second).
+const float krOutWindow = krGoalIconShare * 3.0f;                       // 0x00571B3C 0.3: the wait before a target pulses
+const float krHoldTime = krTrackNameShare * 3.0f;                       // 0x00571AE0 1.2: how long it pulses
+const float krLapInDuration = krGoalIconShare * 3.0f;                   // 0x00571B98 0.3: the page's first growth
+const float krGlowTime = krTrackNameShare * 3.0f;                       // 0x00571B60 1.2: its period (two pulses)
+const float krInvFadeTime = 1.0f / krOutWindow;                         // 0x00571B38 3.33333, not used
 const float krInvWaitLength = 1.0f / krHoldTime;                        // 0x00571B00 0.833333
 const float krInvInSpan = 1.0f / krLapInDuration;                       // 0x00571B20 3.33333
 const float krInversePulseLength = 1.0f / krGlowTime;                   // 0x00571BAC 0.833333
-const float krTrackFadeDone = krOutWindow;                              // 0x00571B78 0.3
-const float krHoldFinish = krTrackFadeDone + krHoldTime;               // 0x00571B7C 1.5
-const float krInEnd = krLapInDuration;                                  // 0x00571ADC 0.3
-const float krPulseEnd = krInEnd + krGlowTime;                         // 0x00571B48 1.5
+const float krTrackFadeDone = krOutWindow;                              // 0x00571B78 0.3: a target's pulse begins
+const float krHoldFinish = krTrackFadeDone + krHoldTime;               // 0x00571B7C 1.5: a target's pulse ends
+const float krInEnd = krLapInDuration;                                  // 0x00571ADC 0.3: the page's first growth ends
+const float krPulseEnd = krInEnd + krGlowTime;                         // 0x00571B48 1.5, not used
 
 // Never called: it only keeps constants in the file that the game's file has too. Several of them stand as plain
 // numbers in the code below and must stay so.
@@ -349,8 +352,8 @@ static __forceinline void GoalPickCue()
 
 // FUNCTION: 0x000ea220 ?UpdateFrame@CB3TabbedDisplayComponent@@UAEXH@Z
 // Per-frame update; `arg` is really the frame time, a float. While the menu opens and closes the widget only fades. In
-// between the targets just met (LIST_NEW_TROPHIES) pulse one after the other: at the end of a pulse the target gets the icon of a met one, with a cue, and the
-// next one is looked up. When none is left and all five are met, the whole trophy page pulses.
+// between the targets just met (LIST_NEW_TROPHIES) pulse one after the other, twice each: at the end the target gets the tick of a
+// met one, with a cue, and the next one is looked up. When none is left and all five are met, the whole trophy page pulses.
 // The timer m_pulseTime must be read from memory at every use, and the angles must stay two statements.
 void CB3TabbedDisplayComponent::UpdateFrame(int arg)
 {
@@ -369,7 +372,7 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
         if (0.0f > m_pulseTime)
             break;
         float dt = *(float *)&arg;
-        float old = m_pulseTime;
+        float oldTime = m_pulseTime;
         char target = m_newTarget;
         float pulse = 0.0f;
         m_pulseTime = m_pulseTime + dt;
@@ -386,11 +389,11 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
                     pulse = (1.0f - Cos(angle)) * 0.5f;
                     m_page[band].bar->colour.v = g_feFade.m_white.v;
                 } else {
-                    if (pulseEnd >= old)
+                    if (pulseEnd >= oldTime)
                         GoalPickCue();
                     m_newTarget = FindGoalSlot(&g_frontEndRequest, m_newTarget, m_selected, g_showAllAwards);
                     CFeImageCtx *img = (CFeImageCtx *)&bands[band].icon->invSize;
-                    img->texture = g_medalTextures[3];
+                    img->texture = g_medalTextures[3];      // "Tick", after the three medals
                     img->palette = 0;
                     m_page[band].bar->colour.v = g_feFade.m_colour30.v;
                     char cur = m_newTarget;
@@ -699,8 +702,8 @@ static __forceinline void ListPanel(CB3TabbedDisplayComponent *w, CGt2dFrame *ow
 
 // FUNCTION: 0x000eac60 ?BuildPage@CB3TabbedDisplayComponent@@QAEXH@Z
 // Builds the page on the right for row `cur`: frees the old sprites, then fills a table with the five best of the crash
-// junction's records or of the track's (`cur` 0 best lap, 1 takedowns, 2 longest drift, 3 longest time in oncoming
-// traffic), or lists the five targets of the trophy.
+// junction's records or of the track's (`cur` 0 best lap, 1 takedowns, 2 longest drift, 3 longest distance in
+// oncoming traffic), or lists the five targets of the trophy.
 // The declaration order and sizes of the arrays must stay.
 void CB3TabbedDisplayComponent::BuildPage(int cur)
 {
@@ -1096,7 +1099,7 @@ void __stdcall BuildTargetList(int page, CB3TabbedDisplayComponent *w, int count
         CVec2 anchor;
         anchor.x = krGoalNameEdgeX;
         int goal = i + page * 5;
-        int iconIndex = g_calculatedData.m_targetMet[goal] ? 0x11 : 10;    // met, still open
+        int iconIndex = g_calculatedData.m_targetMet[goal] ? 0x11 : 10;    // "Tick" when met, "circle" when open
         if (w->m_trophyRoot) {
             signed char slot = FindGoalSlot(&g_frontEndRequest, goal - 1, w->m_selected, g_showAllAwards);
             if (slot == goal)
@@ -1218,16 +1221,17 @@ void __stdcall DrawListConnectorLines(CB3TabbedDisplayComponent *w, int index)
 #undef FLU_BAR
 
 // FUNCTION: 0x000ec920 ?FeFitText@@YGPBGPAY08GHHPBG@Z
-// Copies a player's name into a 9-character table slot; cuts it with an ellipsis (U+2026) when wider than its column.
+// Copies a player's name into its slot of m_fittedNames and cuts it with an ellipsis (U+2026) when it is wider than its column:
+// `column` 0 or 1, both are 111.2 wide. `table` is the widget itself (15 slots before m_fittedNames).
 // `width` must be one variable for the whole function.
-const unsigned short * __stdcall FeFitText(unsigned short (*table)[9], int row, int narrow, const unsigned short *text)
+const unsigned short * __stdcall FeFitText(unsigned short (*table)[9], int row, int column, const unsigned short *text)
 {
     CONV_STACK(text);
-    unsigned short *slot = table[row * 2 + narrow + 15];
+    unsigned short *slot = table[row * 2 + column + 15];
     WStrCpy(slot, text);
     float width = HudFontTextWidth(g_graphicsManager.m_font, slot) * 20.0f;
     float limit = krTrackBoxWidth;
-    if (narrow)
+    if (column)
         limit = krVehicleNameExtentPixels;
     if (width > limit) {
         float dots = HudFontTextWidth(g_graphicsManager.m_font, kEllipsisText) * 20.0f;

@@ -70,14 +70,14 @@ void SetupBlobShadow()
     RwXbSetVertexShader(g_graphicsManager.m_blobShadowVS);
     RwXbSetPixelShader(g_graphicsManager.m_blobShadowPS);
     g_rwBoundTexture = g_hudTextures->Find("blobbyshadow");
-    RwXbSetRenderState(0x3C, 1);
-    RwXbSetRenderState(0x3B, 1);
-    RwXbSetRenderState(0x40, 0);
-    RwXbSetRenderState(0x3E, 0x302);
-    RwXbSetRenderState(0x3F, 0x303);
-    RwXbSetRenderState(0x93, 0);
-    RwXbSetStageState(0, 0, 2);
-    RwXbSetStageState(0, 1, 2);
+    RwXbSetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_MIRROR);
+    RwXbSetStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_MIRROR);
     g_shadowQuad[0].u = 0.0f;  g_shadowQuad[0].v = 0.0f;
     g_shadowQuad[1].u = 1.0f;  g_shadowQuad[1].v = 0.0f;
     g_shadowQuad[2].u = 0.0f;  g_shadowQuad[2].v = 0.1875f;
@@ -115,7 +115,7 @@ void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, cons
     XGMatrixMultiply((XGMATRIX *)mat, (XGMATRIX *)mat, (const XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
     XGMatrixTranspose((XGMATRIX *)mat, (const XGMATRIX *)mat);
     D3DDevice_SetVertexShaderConstant4(0x70, mat);
-    RwXbDrawWithState(6, 8, (int)g_shadowVerts, 0x14);
+    RwXbDrawWithState(D3DPT_TRIANGLESTRIP, 8, (int)g_shadowVerts, 0x14);
 }
 
 // FUNCTION: 0x00043850
@@ -124,8 +124,8 @@ void SetAlphaBlendStages()
 {
     RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
     RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    RwXbSetStageState(0, 0, 1);
-    RwXbSetStageState(0, 1, 1);
+    RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    RwXbSetStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 }
 
 // FUNCTION: 0x00043920
@@ -135,20 +135,20 @@ void BeginDebugDraw()
     float one;
     RwXbSetVertexShader(g_debugVertexShader);
     RwXbSetPixelShader(0);
-    RwXbSetRenderState(0x3B, 1);
-    RwXbSetRenderState(0x3C, 1);
-    RwXbSetRenderState(0x3D, 0);
-    RwXbSetRenderState(0x3A, 0x206);
-    RwXbSetRenderState(0x40, 1);
-    RwXbSetRenderState(0x3E, 0x302);
-    RwXbSetRenderState(0x3F, 0x303);
-    RwXbSetRenderState(0x93, 0);
-    RwXbSetStageState(0, 0xE, 0);
-    RwXbSetStageState(0, 0xF, 2);
-    RwXbSetStageState(0, 0x12, 0);
-    RwXbSetStageState(0, 0x13, 2);
+    RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_ALPHAREF, 0);
+    RwXbSetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATEREQUAL);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    RwXbSetStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
+    RwXbSetStageState(0, D3DTSS_COLORARG2, D3DTA_TEXTURE);
+    RwXbSetStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+    RwXbSetStageState(0, D3DTSS_ALPHAARG2, D3DTA_TEXTURE);
     one = 1.0f;
-    RwXbSetRenderState(0x9D, *(RwUInt32 *)&one);
+    RwXbSetRenderState(D3DRS_LINEWIDTH, *(RwUInt32 *)&one);
     g_shadowFlag = 1;
 }
 
@@ -167,16 +167,16 @@ void BindDrawTexture(void *texture)
 {
     if (texture) {
         g_rwBoundTexture = texture;
-        RwXbSetStageState(0, 0, 1);
-        RwXbSetStageState(0, 1, 1);
-        RwXbSetStageState(0, 0xC, 4);
-        RwXbSetStageState(0, 0x10, 4);
+        RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+        RwXbSetStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+        RwXbSetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+        RwXbSetStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
         g_texturedFlag = 1;
         return;
     }
     g_rwBoundTexture = 0;
-    RwXbSetStageState(0, 0xC, 2);
-    RwXbSetStageState(0, 0x10, 2);
+    RwXbSetStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+    RwXbSetStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
     g_texturedFlag = 0;
 }
 
@@ -196,7 +196,7 @@ void SetBlendMode(int mode)
 
 // FUNCTION: 0x00043df0
 // The object matrix (rotation and translation only) * the view-projection, transposed into shader
-// constant 0x70, then n debug vertices as a triangle strip (mode 6).
+// constant 0x70, then n debug vertices as a triangle strip.
 void DrawDebugTriStrip(const CMatrix *matrix, CDebugVertex *v, int n)
 {
     __declspec(align(16)) float m[16];
@@ -208,11 +208,11 @@ void DrawDebugTriStrip(const CMatrix *matrix, CDebugVertex *v, int n)
     XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);
     D3DDevice_SetVertexShaderConstant4(0x70, m);
-    RwXbDrawWithState(6, n, (int)v, 0x20);
+    RwXbDrawWithState(D3DPT_TRIANGLESTRIP, n, (int)v, 0x20);
 }
 
 // FUNCTION: 0x00043ef0
-// The same for a line list (mode 2).
+// The same for a line list.
 void DrawDebugLines(const CMatrix *matrix, CDebugVertex *v, int n)
 {
     __declspec(align(16)) float m[16];
@@ -224,6 +224,6 @@ void DrawDebugLines(const CMatrix *matrix, CDebugVertex *v, int n)
     XGMatrixMultiply((XGMATRIX *)m, (const XGMATRIX *)m, (const XGMATRIX *)g_graphicsManager.m_viewProjMatrix);
     XGMatrixTranspose((XGMATRIX *)m, (const XGMATRIX *)m);
     D3DDevice_SetVertexShaderConstant4(0x70, m);
-    RwXbDrawWithState(2, n, (int)v, 0x20);
+    RwXbDrawWithState(D3DPT_LINELIST, n, (int)v, 0x20);
 }
 SShadowPosVert g_shadowVerts[8];                         // 0x0054F058

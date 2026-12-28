@@ -66,7 +66,7 @@ bool CMessageWidget::ChooseMessage()
     const wchar_t *text;
     switch (m_owner->hudLayout) {
     case HUDTYPE_SPLIT_RACE: {
-        text = g_textBank->strings[m_result->rank + TEXT_NO_MEDAL];
+        text = g_textBank->strings[m_result->rank + TEXT_NO_MEDAL];     // the texts behind that one: YOU FINISHED 1st ..
         m_flag = 1;
         switch (m_result->rank) {       // the place
         case 1:
