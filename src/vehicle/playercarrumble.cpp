@@ -1761,16 +1761,6 @@ void CVehicle::UpdateSuspension(float dt)
 
 #define g_scoreRacers IN_OBJECT(g_world, 0x12b7a8, char (*)[])       // 0x0073A1A8 racer pointers
 #define g_racerSlotCars IN_OBJECT(g_world, 0x3c98c, char (*)[])     // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
-// The session mode's vtable as an interface with no definitions (slot 25 = +0x64: the scrape/contact event).
-struct CMvpModeSlots
-{
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
-    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
-    virtual void S10(); virtual void S11(); virtual void S12(); virtual void S13(); virtual void S14();
-    virtual void S15(); virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
-    virtual void S20(); virtual void S21(); virtual void S22(); virtual void S23(); virtual void S24();
-    virtual void S25(int kind, int obj, void *car, float scale);
-};
 // The crash record 0x11AEF0 builds on its stack for 0x10DD20 (passed in ESI through 0x10DCA0's zeroA).
 struct CMvpWallCrash
 {
@@ -1794,7 +1784,7 @@ struct CMvpWallCrash
 int CVehicle::DoDrivingWorldCollision()
 {
     CVehicle *c = this;
-    CMvpModeSlots *mode = (CMvpModeSlots *)g_session->m_mode;
+    CB3StageLogic *mode = g_session->m_mode;
     if (!(c->m_collisionOff & 5)) {
         int i = 0;                      // must be set first and used as the counts' zero
         CContactAccum acc;
@@ -1957,7 +1947,7 @@ int CVehicle::DoDrivingWorldCollision()
                 int other = racer->progress.rubbingSlot;
                 CRacer *o = other != -1 ? ((CRacer **)g_scoreRacers)[other] : 0;
                 if (o && (o->progress.touching[slot] || o->progress.touchedBefore[slot])) {
-                    mode->S25(2, *(int *)(g_racerSlotCars + o->progress.slot * 0x30), c, 1.0f);
+                    mode->OnRaceCarCollision(2, *(CCarEntity **)(g_racerSlotCars + o->progress.slot * 0x30), (CCarEntity *)c, 1.0f);
                     return acc.countSteep;
                 }
             }

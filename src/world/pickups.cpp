@@ -73,28 +73,6 @@ public:
     virtual int  Poll();                            // slot 7
 };
 
-// The pad object at g_session+0x1B8 (vtable slots 36, 37, 39, 40).
-class CSessionPads
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras();
-    virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
-    virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType();
-    virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags();
-    virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
-    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown();
-    virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared();
-    virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished();
-    virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed();
-    virtual int  Kind();                            // slot 36
-    virtual int  Mode();                            // slot 37
-    virtual void IsTurnBased();
-    virtual char FlagB();                           // slot 39
-    virtual char FlagA();                           // slot 40
-};
-
-struct CSessionView { char pad[0x1B8]; CSessionPads *pads; };
-
 // The start of the track's event file: which events it holds and where.
 struct CEventIndex
 {
@@ -396,27 +374,28 @@ bool CB3GameData::Prepare()
         }
         e->numSlots = 0;
         {
-            CSessionView *session = (CSessionView *)g_session;
+            CSnapSession *session = g_session;
             if (!session)
                 return true;
-            CSessionPads *pads = session->pads;
-            if (!pads)
+            CB3StageLogic *mode = session->m_mode;
+            if (!mode)
                 return true;
-            if (pads->Kind() != 6 && pads->Mode() != 3 && pads->Mode() != 4 && pads->Mode() != 5)
+            if (mode->GetOfflineGameModeType() != 6 && mode->GetOnlineGameModeType() != 3 && mode->GetOnlineGameModeType() != 4
+                && mode->GetOnlineGameModeType() != 5)
                 return true;
-            pads = ((CSessionView *)g_session)->pads;
-            char flagA = pads->FlagA();
-            char flagB = pads->FlagB();
-            bool plain = !flagA && !flagB;
+            mode = g_session->m_mode;
+            bool battle = mode->IsCrashBattle();
+            bool cooperative = mode->IsCooperative();
+            bool plain = !battle && !cooperative;
             for (int i = 0; i < 9; i++)
                 e->names[i] = g_hudTextures->Find(g_pickupNames[i]);
             for (int i = 0; i < e->data->m_numSlots; i++) {
                 CEnvSlotRec *rec = &e->data->m_slots[i];
                 if (plain && (rec->m_modes & 1)) {
                     AddSlot(e, rec);
-                } else if (flagA && (rec->m_modes & 4)) {
+                } else if (battle && (rec->m_modes & 4)) {
                     AddSlot(e, rec);
-                } else if (flagB && (rec->m_modes & 2)) {
+                } else if (cooperative && (rec->m_modes & 2)) {
                     AddSlot(e, rec);
                 }
             }

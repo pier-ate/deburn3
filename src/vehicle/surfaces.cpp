@@ -296,57 +296,7 @@ typedef char CheckH[offsetof(CVehicleBank, m_groupB) == 0x2CCA0 ? 1 : -1];
 typedef char CheckE[offsetof(CVehicleBank, m_numContacts) == 0xE9C90 ? 1 : -1];
 typedef char CheckI[offsetof(CVehicleBank, m_numCars) == 0xE6C80 ? 1 : -1];
 
-// What 0x110420 reaches through the network session and the crash-cue lists (partial layouts).
-struct CSessionPeerView { char pad00[4]; };
-struct CPeerView
-{
-    virtual int v0();
-    virtual int v1();
-    virtual int v2();
-    virtual int v3();
-    virtual int v4();
-    virtual int v5();
-    virtual int v6();
-    virtual int v7();
-    virtual int v8();
-    virtual int v9();
-    virtual int v10();
-    virtual int v11();
-    virtual int v12();
-    virtual int v13();
-    virtual int v14();
-    virtual int v15();
-    virtual int v16();
-    virtual int v17();
-    virtual int v18();
-    virtual int v19();
-    virtual int v20();
-    virtual int v21();
-    virtual int v22();
-    virtual int v23();
-    virtual int v24();
-    virtual int v25();
-    virtual int v26();
-    virtual int v27();
-    virtual int v28();
-    virtual int v29();
-    virtual int v30();
-    virtual int v31();
-    virtual int v32();
-    virtual int v33();
-    virtual int v34();
-    virtual int v35();
-    virtual int Mode();
-    virtual int SubMode();
-    virtual int v38();
-    virtual int v39();
-    virtual int v40();
-    virtual int v41();
-    virtual int v42();
-    virtual int v43();
-    virtual bool Active();
-};
-struct CSessionView { char pad000[0x1B8]; CPeerView *m_peer; };   // +0x1B8: object with vtable slots 36 (Mode), 37 (SubMode), 44 (Active)
+// What 0x110420 reaches through the crash-cue lists (partial layouts).
 struct SCueRec { unsigned short m_id; unsigned char m_vec; unsigned char pad03; };    // 4 bytes
 #define g_netPlayers IN_OBJECT(g_netSession, 0x8, int *(*)[])  // 0x00572988 (g_netSession.m_players)
 #define g_cueRows IN_OBJECT(g_world, 0x128c86, unsigned char *)  // 0x00737686
@@ -537,12 +487,12 @@ bool ResetEntityTable(CVehicleBank *bank)
         ((CNetPlayer *)g_netPlayers[net->m_player])->m_car = (CCarEntity *)&bank->m_groupB[i];
         bank->m_numSlots++;
     }
-    if (!((CSessionView *)g_session)->m_peer->Active()) {
-        CPeerView *peer = g_session ? ((CSessionView *)g_session)->m_peer : 0;
+    if (!g_session->m_mode->IsRoadRage()) {
+        CB3StageLogic *mode = g_session ? g_session->m_mode : 0;
         int start;
         int n;                          // sections to walk
-        if (peer && (peer->Mode() == 6 || peer->SubMode() == 3 || peer->SubMode() == 4
-                     || peer->SubMode() == 5)) {
+        if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4
+                     || mode->GetOnlineGameModeType() == 5)) {
             CLocalSlot *local = LocalCarAt(0);
             n = 19;
             int id = ((CVehicle *)local)->m_streamSection;
@@ -1354,24 +1304,6 @@ extern float g_carTrafficDepthScale;    // 0x003EBE74
 // CRaceProgress::CarId(). ONLY-MATCHING: as a call it changes the block order of VehicleTrafficResponse.
 #define RACER_CAR_ID(racer) (*(const CgsID *)&(racer)->progress.snapA)
 
-// Game-mode rules (g_session+0x1B8), slot 21 (+0x54): told of every car-vs-traffic bounce (car, traffic object).
-#define TRAF_DUMMY_VSLOT(n) virtual void s##n();
-struct CTrafficHitRules
-{
-    TRAF_DUMMY_VSLOT(0) TRAF_DUMMY_VSLOT(1) TRAF_DUMMY_VSLOT(2) TRAF_DUMMY_VSLOT(3)
-    TRAF_DUMMY_VSLOT(4) TRAF_DUMMY_VSLOT(5) TRAF_DUMMY_VSLOT(6) TRAF_DUMMY_VSLOT(7)
-    TRAF_DUMMY_VSLOT(8) TRAF_DUMMY_VSLOT(9) TRAF_DUMMY_VSLOT(10) TRAF_DUMMY_VSLOT(11)
-    TRAF_DUMMY_VSLOT(12) TRAF_DUMMY_VSLOT(13) TRAF_DUMMY_VSLOT(14) TRAF_DUMMY_VSLOT(15)
-    TRAF_DUMMY_VSLOT(16) TRAF_DUMMY_VSLOT(17) TRAF_DUMMY_VSLOT(18) TRAF_DUMMY_VSLOT(19)
-    TRAF_DUMMY_VSLOT(20)
-    virtual void CarHitTraffic(void *car, void *traffic);  // slot 21
-    TRAF_DUMMY_VSLOT(22) TRAF_DUMMY_VSLOT(23) TRAF_DUMMY_VSLOT(24)
-    // slot 25 (CB3StageLogic::OnRaceCarCollision): a car-vs-car contact of kind 1 (plain bump), 3/5 (light/hard side
-    // swipe), 4/6 (light/hard rear shunt) by `attacker` on `victim`; returns whether the mode took it (0x1121F0).
-    virtual bool CarContact(int kind, void *attacker, void *victim, float strength);
-};
-#undef TRAF_DUMMY_VSLOT
-
 // The ends of a traffic car's core segment along its length: its box pulled in by the radius (box[0]). They must be
 // called again for each component (0x1130FC, 0x113115).
 static __forceinline float BoxRear(const CEntitySlot *slot)
@@ -1391,12 +1323,12 @@ static __forceinline float BoxFront(const CEntitySlot *slot)
 // A car not already crashed (+0x210) is first tested in 2D: the segment along its length against the traffic car's
 // (SegmentSegmentDistance); if they overlap the contact normal is that separation, and a hit slower than
 // m_crashResistance x 75 mph (20 in crash mode) is a bounce: the car is pushed out, gets a capped impulse and the mode is
-// told (CarHitTraffic). Otherwise the crash path: start the car's crash (StartCrashOfRaceCar 0x10DCA0 for a racer,
+// told (OnNonFatalCollision). Otherwise the crash path: start the car's crash (StartCrashOfRaceCar 0x10DCA0 for a racer,
 // StartTrafficCrashing 0x10E580 for another car), give the traffic car a physics body (CrashTrafficBody 0x114910) and
 // run the response of a crashed pair (BodyBodyResponse 0x113960).
 void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
 {
-    CTrafficHitRules *rules = (CTrafficHitRules *)g_session->m_mode;
+    CB3StageLogic *mode = g_session->m_mode;
     CVehicle *car = (CVehicle *)pair->a->obj;
     CEntitySlot *slotB = pair->b;
     bool plain = false;
@@ -1488,7 +1420,7 @@ void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
                 pos.z = outA.y - car->m_boxMax.x * d.y;
                 n *= MinF(car->m_mass, g_carTrafficImpulseCap) * g_carTrafficImpulseScale;
                 ((CCarEntity *)car)->ApplyImpulseCapped(n, pos);
-                rules->CarHitTraffic(car, objB);
+                mode->OnNonFatalCollision((CCarEntity *)car, (CB3TrafficVehicle *)objB);
                 res->point.v = pos.v;
                 return;
             }
@@ -1560,10 +1492,11 @@ static __forceinline void CarLengthParams(const CVehicle *carA, const CVehicle *
 
 // Tells the mode of a contact by `x` on `y` and, if it takes it, marks the side each car was hit on.
 // aOnB: x is car A. The flag must be a constant at the calls, the kinds must be two calls, and the side an int.
-static __forceinline bool CarContactTell(CTrafficHitRules *rules, CSlotContact *pair, CVehicle *x, CVehicle *y, bool aOnB,
+static __forceinline bool CarContactTell(CB3StageLogic *mode, CSlotContact *pair, CVehicle *x, CVehicle *y, bool aOnB,
                            float s, float side, bool light, char hitKind)
 {
-    if (!(light ? rules->CarContact(3, x, y, s) : rules->CarContact(5, x, y, s)))
+    if (!(light ? mode->OnRaceCarCollision(3, (CCarEntity *)x, (CCarEntity *)y, s)
+                : mode->OnRaceCarCollision(5, (CCarEntity *)x, (CCarEntity *)y, s)))
         return false;
     pair->pad2D[0] = hitKind;
     int v = aOnB ? (0.0f > side) : (side > 0.0f);
@@ -1575,7 +1508,7 @@ static __forceinline bool CarContactTell(CTrafficHitRules *rules, CSlotContact *
 
 // The rear shunt of RaceCarRaceCarResponse (`aOnB` = car A's nose on car B's tail, else B on A).
 // `took` is the caller's flag for the mode's answer; it must be the caller's variable.
-static __forceinline void RearShunt(CTrafficHitRules *rules, CSlotContact *pair, CVehicle *carA, CVehicle *carB, bool aOnB, float mph,
+static __forceinline void RearShunt(CB3StageLogic *mode, CSlotContact *pair, CVehicle *carA, CVehicle *carB, bool aOnB, float mph,
                                     float side, float spdA, float spdB, bool &took)
 {
     if (!(mph > g_carCarRearMphBase))       // must stay !(a > b), as in the next test
@@ -1592,9 +1525,9 @@ static __forceinline void RearShunt(CTrafficHitRules *rules, CSlotContact *pair,
         light = true;
         if (s > 0.0f)
             s /= g_carCarLightFraction;
-        took = rules->CarContact(4, x, y, s);
+        took = mode->OnRaceCarCollision(4, (CCarEntity *)x, (CCarEntity *)y, s);
     } else {
-        took = rules->CarContact(6, x, y, s);
+        took = mode->OnRaceCarCollision(6, (CCarEntity *)x, (CCarEntity *)y, s);
         g_sfx.PlayShuntAtCar((CCarEntity *)carB, (CCarEntity *)carA);
     }
     if (!took)
@@ -1611,7 +1544,7 @@ static __forceinline void RearShunt(CTrafficHitRules *rules, CSlotContact *pair,
 // the ground plane by mass; the two-body impulse (ContactImpulse2 0x10F8D0) and a push that grows with the other car's
 // steering (m_steer, +0x1408) are applied. Above 150 mph closing speed the collide table may start a crash of either car
 // (StartCrashOfRaceCar 0x10DCA0; the second car gets the reversed contact). Then the contact is classified for the mode
-// (slot 25): nose on tail is
+// (OnRaceCarCollision; 1 is a plain bump): nose on tail is
 // a rear shunt (4 light / 6 hard, the hard one with a sound cue), otherwise a side swipe (3 light / 5 hard)
 // when fast enough for the heading difference; the attacker is the car behind unless the other is 40 mph faster.
 void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
@@ -1623,7 +1556,7 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
     static float g_carCarSwipeAngle = 40.0f;    // 0x0041A4CC heading difference (degrees) for the low threshold
     static float g_carCarSwipeMphLow = 20.0f;   // 0x0041A4C8
     static float g_carCarSwipeMph = 35.0f;      // 0x0041A4C4 any side contact faster than this counts
-    CTrafficHitRules *rules = (CTrafficHitRules *)g_session->m_mode;
+    CB3StageLogic *mode = g_session->m_mode;
     CCollisionPair work;
     bool hit = SetupPair(&work, false, (CCollisionBody *)carA, (CCollisionBody *)carB);
     pair->hit = hit;
@@ -1702,7 +1635,7 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
             CrashStartCall(g_crashActionDirector, (CSlotCar *)carB, slot, (int)&rev, 0);
         }
     } else {
-        rules->CarContact(1, carA, carB, 1.0f);
+        mode->OnRaceCarCollision(1, (CCarEntity *)carA, (CCarEntity *)carB, 1.0f);
     }
     const CMatrix *mxA = carA->m_matrix;
     const CMatrix *mxB = carB->m_matrix;
@@ -1713,11 +1646,11 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
     const float eps = 1.5258789e-05f;
     // A's nose on B's tail, B's nose on A's tail, or else a side swipe.
     if (Abs(1.0f - tA) <= eps && Abs(0.0f - tB) <= eps) {
-        RearShunt(rules, pair, carA, carB, true, mph, side, spdA, spdB, hit);
+        RearShunt(mode, pair, carA, carB, true, mph, side, spdA, spdB, hit);
         return;
     }
     if (Abs(1.0f - tB) <= eps && Abs(0.0f - tA) <= eps) {
-        RearShunt(rules, pair, carA, carB, false, mph, side, spdA, spdB, hit);
+        RearShunt(mode, pair, carA, carB, false, mph, side, spdA, spdB, hit);
         return;
     }
     CVec4 fA(carA->m_matrix->row[2].v);     // fA and fB must be copied through `.v`
@@ -1754,9 +1687,9 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
     else
         return;
     if (aAttacks)
-        CarContactTell(rules, pair, carA, carB, true, s, side, light, 1);
+        CarContactTell(mode, pair, carA, carB, true, s, side, light, 1);
     else
-        CarContactTell(rules, pair, carB, carA, false, s, side, light, 1);
+        CarContactTell(mode, pair, carB, carA, false, s, side, light, 1);
 }
 
 #include "vehicle/collisionhull.h"
@@ -2116,26 +2049,6 @@ bool DynamisePropBody(void *world, CEntitySlot *slot)
     return true;
 }
 
-// The session's race host as 0x114D10 calls it: three virtual slots (the others are unnamed).
-struct CRaceHost
-{
-    virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
-    virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
-    virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18();
-    virtual void Detach(CCarObject *car);               // slot 19 (+0x4C)
-    virtual void Attach(CCarObject *car);               // slot 20 (+0x50)
-    virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
-    virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32();
-    virtual bool Active(int racerIndex);                // slot 33 (+0x84)
-    virtual void s34(); virtual void s35();
-    virtual int  Mode();                                // slot 36 (+0x90)
-    virtual int  Kind();                                // slot 37 (+0x94)
-};
-struct CSessionHostView { char pad000[0x1B8]; CRaceHost *m_host; };    // g_session+0x1B8
-
 // The car object's matrix pointer (+0x204), racer index (+0x218) and the reset flag at +0x1554.
 struct CSlotCarState
 {
@@ -2290,8 +2203,9 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
     other->box = &((CVehicle *)t->m_cars[t->m_numCars])->m_boxMax;
     t->m_numCars++;
     if (g_session) {
-        CRaceHost *host = ((CSessionHostView *)g_session)->m_host;
-        if (host && (host->Mode() == 6 || host->Kind() == 3 || host->Kind() == 4 || host->Kind() == 5))
+        CB3StageLogic *mode = g_session->m_mode;
+        if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4
+                     || mode->GetOnlineGameModeType() == 5))
             BreakerAddTracked(&g_breakerState, (char *)other->obj, (char *)old, *(bool *)&a);
     }
     if ((char)c && old->m_trailer) {
@@ -2352,22 +2266,22 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
 }
 
 // FUNCTION: 0x00114d10
-// Releases every car of racer `racerIndex` from the session host, then (when the host is still active for that
-// racer) resets the racer's cars in the entity table: the crash kinds are reset and flagged dirty, a plain car is
-// moved far off the track, anything else is just reset; finally the host re-attaches the released cars.
+// The crash of racer `racerIndex` ends: tells the mode of each of the racer's cars (OnPreCrashReset), then, if the mode wants
+// the crash cleared up, resets the racer's cars in the entity table: the crash kinds are reset and flagged dirty, a plain car
+// is moved far off the track, anything else is just reset; at last the mode is told again (OnPostCrashReset).
 void __stdcall ClearCrashingBodies(CEntityTable *table, int racerIndex)
 {
-    CRaceHost *host = ((CSessionHostView *)g_session)->m_host;
+    CB3StageLogic *mode = g_session->m_mode;
     bool released[kMaxRacers];
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CCarObject *car = table->slots[i].obj;
         released[i] = false;
         if (((CSlotCarState *)car)->m_racerIndex == racerIndex) {
-            host->Detach(car);
+            mode->OnPreCrashReset((CCarEntity *)car);
             released[i] = true;
         }
     }
-    if (host->Active(racerIndex)) {
+    if (mode->ClearUpCrash(racerIndex)) {
         for (int j = 0; j < table->Count(); j++) {
             CEntitySlot *slot = &table->slots[j];
             if (table->slots[j].IsCar()) {
@@ -2389,7 +2303,7 @@ void __stdcall ClearCrashingBodies(CEntityTable *table, int racerIndex)
     }
     for (int i = 0; i < g_raceState.numRacers; i++) {
         if (released[i])
-            host->Attach(table->slots[i].obj);
+            mode->OnPostCrashReset((CCarEntity *)table->slots[i].obj);
     }
 }
 
@@ -2805,25 +2719,6 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
                                 float dist, bool one2);
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
 
-// The object the session keeps at +0x1B8; slot 42 (+0xA8) tells whether the replay is a network one.
-#define SESSION_DUMMY_VSLOT(n) virtual void s##n();
-struct CSessionRules
-{
-    SESSION_DUMMY_VSLOT(0) SESSION_DUMMY_VSLOT(1) SESSION_DUMMY_VSLOT(2) SESSION_DUMMY_VSLOT(3)
-    SESSION_DUMMY_VSLOT(4) SESSION_DUMMY_VSLOT(5) SESSION_DUMMY_VSLOT(6) SESSION_DUMMY_VSLOT(7)
-    SESSION_DUMMY_VSLOT(8) SESSION_DUMMY_VSLOT(9) SESSION_DUMMY_VSLOT(10) SESSION_DUMMY_VSLOT(11)
-    SESSION_DUMMY_VSLOT(12) SESSION_DUMMY_VSLOT(13) SESSION_DUMMY_VSLOT(14) SESSION_DUMMY_VSLOT(15)
-    SESSION_DUMMY_VSLOT(16) SESSION_DUMMY_VSLOT(17) SESSION_DUMMY_VSLOT(18) SESSION_DUMMY_VSLOT(19)
-    SESSION_DUMMY_VSLOT(20) SESSION_DUMMY_VSLOT(21) SESSION_DUMMY_VSLOT(22) SESSION_DUMMY_VSLOT(23)
-    SESSION_DUMMY_VSLOT(24) SESSION_DUMMY_VSLOT(25) SESSION_DUMMY_VSLOT(26) SESSION_DUMMY_VSLOT(27)
-    SESSION_DUMMY_VSLOT(28) SESSION_DUMMY_VSLOT(29) SESSION_DUMMY_VSLOT(30) SESSION_DUMMY_VSLOT(31)
-    SESSION_DUMMY_VSLOT(32) SESSION_DUMMY_VSLOT(33) SESSION_DUMMY_VSLOT(34) SESSION_DUMMY_VSLOT(35)
-    SESSION_DUMMY_VSLOT(36) SESSION_DUMMY_VSLOT(37) SESSION_DUMMY_VSLOT(38) SESSION_DUMMY_VSLOT(39)
-    SESSION_DUMMY_VSLOT(40) SESSION_DUMMY_VSLOT(41)
-    virtual bool IsNetworkReplay();     // slot 42
-};
-struct CSessionRulesOwner { char pad[0x1B8]; CSessionRules *m_rules; };     // +0x1B8
-
 // 0x111CD0 must call these two functions through wrappers.
 static __forceinline void CallClearTowing(CCarView *car, bool replay, CCarDamageView *dmg, char *player)
 {
@@ -2885,7 +2780,7 @@ void CSlotContact::CollideAndRespond(void *world)
     if (!OBJ(a)->m_crashed || !OBJ(b)->m_crashed)
         return;
     bool replay = g_game.IsCrashMode();
-    bool scoreHeat = replay ? ((CSessionRulesOwner *)g_session)->m_rules->IsNetworkReplay() : false;
+    bool scoreHeat = replay ? g_session->m_mode->UseCrashBattleScoring() : false;
     CVec4 dir;
     dir.v = _mm_sub_ps(a->model->row[3].v, b->model->row[3].v);
     SlotNormalise(&dir);

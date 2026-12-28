@@ -86,24 +86,6 @@ static __forceinline int BreakerFindCar(const CBreakerState *state, int car)
     return -1;
 }
 
-// The session's host object (g_session+0x1b8): only vtable slots 39, 40 and 42 are used here.
-class CSessionHost
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release();
-    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay();
-    virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
-    virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
-    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart();
-    virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath();
-    virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack();
-    virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType(); virtual void IsTurnBased();
-    virtual bool IsCooperative(); virtual bool IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual bool UseCrashBattleScoring();
-};
-// The game re-reads g_session and the host pointer for each call.
-#define SESSION_HOST() ((CSessionHost *)((CStageBase *)g_session)->mode)
-
-
 // FUNCTION: 0x0017d790 ?Prepare@CB3CrashScore@@UAE_NXZ
 // Resets the breaker tracker (see BreakerAddCar) for a new race: seeds the m_randA/m_randB words, clears the 66 car
 // slots, both players' times, awards (9 = none) and flags, the recent-car ring (times -1), and copies
