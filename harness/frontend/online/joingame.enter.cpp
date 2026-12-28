@@ -122,7 +122,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
         list->used = block;
     }
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    *(int *)spr->nodeBytes = parent;
     return spr;
 }
 // 0x1C2790 SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C (`and esp,-16` frame).

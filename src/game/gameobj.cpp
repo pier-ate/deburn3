@@ -315,12 +315,12 @@ struct SPadVtBlock
     SPadVtBlock() : pads() {}
 };
 // The race series at +0x2E070 (vtable 0x3A962C).
-struct STail2E070 : SVtBase
+struct SSeriesSlot : SVtBase
 {
-    STail2E070() { reinterpret_cast<CB3ChampionshipChallenge *>(this)->CB3ChampionshipChallenge::CB3ChampionshipChallenge(); }
+    SSeriesSlot() { reinterpret_cast<CB3ChampionshipChallenge *>(this)->CB3ChampionshipChallenge::CB3ChampionshipChallenge(); }
 };
 // The front-end task at +0x2CE68 (vtable 0x3A9E7C).
-struct STask2CE68
+struct SFrontEndSlot
 {
     char pad00[0x264];
     char m_264;                         // +0x264
@@ -328,7 +328,7 @@ struct STask2CE68
     int  m_268;                         // +0x268
     char pad26c[0xC];
     int  m_278;                         // +0x278
-    STask2CE68()
+    SFrontEndSlot()
     {
         reinterpret_cast<CB3FrontEnd *>(this)->CB3FrontEnd::CB3FrontEnd();
         m_278 = 4;
@@ -354,7 +354,7 @@ CB3Game *ConstructRaceObj(CB3Game *self)
         for (int i = 0; i < 2; i++)
             (reinterpret_cast<CPlayerFlowStorage *>(p + 0x28980 + i * 0xC50)->*ctor)();
     }
-    reinterpret_cast<STask2CE68 *>(p + 0x2CE68)->STask2CE68::STask2CE68();
+    reinterpret_cast<SFrontEndSlot *>(p + 0x2CE68)->SFrontEndSlot::SFrontEndSlot();
     CONSTRUCT(0x2D0F0, CCarViewer);              // with its CChildGroup at +0x1D0 (0x2D2C0)
     CONSTRUCT(0x2D430, CB3OnePlayerStage);
     CONSTRUCT(0x2D5F8, CB3TwoPlayerSplitScreenStage);
@@ -376,7 +376,7 @@ CB3Game *ConstructRaceObj(CB3Game *self)
     CONSTRUCT(0x2DED0, CB3OnlineCompCrashLogic);
     CONSTRUCT(0x2DF44, CB3OnlineTurnBasedCrashLogic);
     CONSTRUCT(0x2E068, CB3SingleChallenge);
-    reinterpret_cast<STail2E070 *>(p + 0x2E070)->STail2E070::STail2E070();
+    reinterpret_cast<SSeriesSlot *>(p + 0x2E070)->SSeriesSlot::SSeriesSlot();
     CONSTRUCT(0x2E0D0, CB3TurnBasedCrashChallenge);
     return self;
 }
@@ -618,7 +618,7 @@ void CB3Game::Init()
     loadStep = 1;
     bootState = 1;
     loading = false;
-    b2CE62 = false;
+    pollWhileLoading = false;
     textBankBuf = 0;
     headBankBuf = 0;
     mode = 0;

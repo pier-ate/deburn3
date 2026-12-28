@@ -97,10 +97,10 @@ static __forceinline CNetPlayer *MsgPlayer(CNetSession *session, int id)
     return 0;
 }
 
-// FUNCTION: 0x000fd7d0 HandleFD7D0
+// FUNCTION: 0x000fd7d0 HandleConnectStamp
 // Second handler of message 6 (the player id is the header's `ack`, as in HandleMark): a player in state 2 goes to
 // state 3 and is marked live. The session argument is not used; the game reads g_netSession.
-void HandleFD7D0(int unused, CNetMsgHeader *msg, CNetSession *session)
+void HandleConnectStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
 {
     CNetPlayer *player = MsgPlayer(&g_netSession, msg->ack);
     if (player && player->m_lookupState == 2) {
@@ -108,7 +108,7 @@ void HandleFD7D0(int unused, CNetMsgHeader *msg, CNetSession *session)
         player->m_live = true;
     }
 }
-void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
+void HandleSnapHeader(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (below)
 
 // FUNCTION: 0x000ff090
 // Componentwise absolute value. Written in assembler because the intrinsic gives other code.
@@ -767,7 +767,7 @@ bool CB3NetworkPlayer::Prepare(const char *addr, int a28, int a4, int playerId, 
     for (int slot = 0; slot < self->m_numMsgSlots; slot++)
         if (self->m_inSlots[slot].state == 6)
             goto haveSlot;
-    RegisterMessageType(self, 6, &self->m_connectMsg, 0, 0x10, (int)NullFunction, (int)HandleFD7D0, (int)&g_netSession);
+    RegisterMessageType(self, 6, &self->m_connectMsg, 0, 0x10, (int)NullFunction, (int)HandleConnectStamp, (int)&g_netSession);
 haveSlot:
     strncpy(m_addr, addr, sizeof(m_addr));
     int a, b, c, d;
@@ -1005,7 +1005,7 @@ void CNetPlayer::RegisterMessages()
     RegisterMessageType(this, 0x11, &m_msg11, &m_msg11In, 0x14, 0, 0, 0);
     RegisterMessageType(this, 0xf, &m_tickMsg, &m_voteMsg, 0x14, 0, 0, 0);
     RegisterMessageType(this, 0x10, &m_orderMsg, &m_gridMsg, 0x34, 0, 0, 0);
-    RegisterMessageType(this, 0x12, &m_snapHeaderMsg, 0, 0x70, (int)HandleFE100, (int)HandleMark, (int)&g_netSession);
+    RegisterMessageType(this, 0x12, &m_snapHeaderMsg, 0, 0x70, (int)HandleSnapHeader, (int)HandleMark, (int)&g_netSession);
     RegisterMessageType(this, 0x13, &m_snapChunkMsg, 0, 0x400, (int)HandleSnapBlock, (int)HandleStamp, (int)&g_netSession);
     RegisterMessageType(this, 0x14, &m_modeMsg, 0, 0x14, (int)HandleModeValue, (int)HandleModeStamp, (int)&g_netSession);
 }

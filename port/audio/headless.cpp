@@ -59,18 +59,18 @@ int RwSoundGetParam(void *, int, int, int) { return 0; }
 void RwSoundSetParam(void *, int, int, float) {}
 // PORT 0x001FBAE0 RwSoundSetVec
 void RwSoundSetVec(void *, int, int, const float *) {}
-// RwSoundSetVelocity, RwDspSetPosition, Rw20BC40, Rw20BC60 (voice-handle 3D): port/rw/audio/rwavoice.cpp
+// RwSoundSetVelocity, RwDspSetPosition, RwaVoiceSetMinDistance, RwaVoiceSetMaxDistance (voice-handle 3D): port/rw/audio/rwavoice.cpp
 // PORT 0x001FACB0 RwVoiceSetMixFlag
 void RwVoiceSetMixFlag(void *, int) {}
-// PORT 0x001F8580 Rw1F8580
-void Rw1F8580(int, unsigned *out) { if (out) *out = 0; }
-// PORT 0x001F8B10 Rw1F8B10
-int Rw1F8B10(int, const void *, int) { return 0; }
-// PORT 0x001FB1A0 Rw1FB1A0
+// PORT 0x001F8580 RwaClassInitParams
+void RwaClassInitParams(int, unsigned *out) { if (out) *out = 0; }
+// PORT 0x001F8B10 RwaClassFindByUUID
+int RwaClassFindByUUID(int, const void *, int) { return 0; }
+// PORT 0x001FB1A0 RwaSoundSetMixLevels
 // (routes a pool sound to its output path; the game calls it only with surround speakers: CSoundPlayer::Init)
-void Rw1FB1A0(int sound, int path) { ATRACE("Rw1FB1A0 sound %x path %x (surround routing)\n", sound, path); }
-// PORT 0x001FBE70 Rw1FBE70
-void Rw1FBE70(void *, void *, int) {}
+void RwaSoundSetMixLevels(int sound, int path) { ATRACE("RwaSoundSetMixLevels sound %x path %x (surround routing)\n", sound, path); }
+// PORT 0x001FBE70 RwaSoundManagerSetVoices
+void RwaSoundManagerSetVoices(void *, void *, int) {}
 
-// streams (RwStream*, Rw1F9050, Rw1F9350, Rw20C280, Rw1FA7D0): port/rw/audio/rwastream.cpp
+// streams (RwStream*, RwaStreamCreate, RwaStreamOpen, RwaVoiceGetWave, RwaWaveGetSamplesFromBytes): port/rw/audio/rwastream.cpp
 }

@@ -94,7 +94,7 @@ static __forceinline CFeSpriteDef *StartNewSprite(int parent, int offset)
 {
     CFeBlock *block = StartTakeBlock((CFeHeapLayer *)((char *)g_feFade.m_texDict.m_layers + offset));
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    *(int *)spr->nodeBytes = parent;
     return spr;
 }
 

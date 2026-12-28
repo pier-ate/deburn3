@@ -67,7 +67,7 @@ struct CMountCar
 // shot's orientation is the car matrix with those angles removed, plus the mount's own roll.
 bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
 {
-    m_24 = true;
+    m_turnYaw = true;
     CMatrix a;
     a = *((CMountCar *)g_slotCars[m_slot].car)->m_mat;
     if (m_flip) {
@@ -104,7 +104,7 @@ bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
     float ang = (kHalfPi - ATan2(c, Sqrt(1.0f - c * c))) * kRadToDeg;
     if (a.row[2].Dot(b.row[0]) < 0.0f)
         ang *= -1.0f;
-    if (m_24)
+    if (m_turnYaw)
         m_yaw += ang;
     rot = CMatrix::Rotation(g_camUp, ang);
     CMatrix r2 = b * rot;
@@ -205,7 +205,7 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
     if (a.row[2].Dot(b.row[0]) < 0.0f)
         ang *= -1.0f;
     ang *= yawBlend;                // the step turns by the damped angle
-    if (m_24)
+    if (m_turnYaw)
         m_yaw += ang;
     rot = CMatrix::Rotation(g_camUp, ang);
     CMatrix r2 = b * rot;

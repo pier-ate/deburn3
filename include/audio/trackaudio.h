@@ -371,7 +371,7 @@ struct CTrackCarRacer
 };
 
 // RenderWare audio stream calls (cdecl).
-extern "C" void RwStreamCmd_1F9310(int handle, int arg);        // 0x001F9310
+extern "C" void RwaStreamSetLooped(int handle, int arg);        // 0x001F9310
 extern "C" void RwStreamSetState(int handle, int state);        // 0x001F93C0
 
 // Clamped dot product of two unit vectors (a=EAX, b=ECX, result in XMM0; not inlined).

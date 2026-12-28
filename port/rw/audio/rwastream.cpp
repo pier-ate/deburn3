@@ -71,7 +71,7 @@ const float kStreamHeadroom = 1.0f;         // 0 mB (see ApplyLevels)
 struct RwaStream;
 
 // A stream's output voice as RwStreamGetVoice hands it out; the game routes it to one of its path voices
-// (Rw20C2D0) and reads its "wave" (Rw20C280, +0xA4), whose format at +0x10 Rw1FA7D0 converts bytes with.
+// (RwaVoiceSetMixLevels) and reads its "wave" (RwaVoiceGetWave, +0xA4), whose format at +0x10 RwaWaveGetSamplesFromBytes converts bytes with.
 struct RwaStreamVoice {
     unsigned magic;
     RwaStream *stream;
@@ -106,7 +106,7 @@ struct RwaStream {
     unsigned magic;
     int state;                       // what RwStreamGetState reports
     int requested;                   // requested play state (1 stop, 2 play, 3 prepare)
-    bool loop;                       // RwStreamCmd_1F9310
+    bool loop;                       // RwaStreamSetLooped
     float volume;
     int segment;                     // the request's segment and start frame
     unsigned startFrame;
@@ -447,10 +447,10 @@ void RwaStreamsUpdate()
 
 extern "C" {
 
-// RW 0x001F9050 Rw1F9050
+// RW 0x001F9050 RwaStreamCreate
 // RwaStreamCreate (the class at 0x41B6E0 through 0x1F6050): a stream object on the effects / output chain
 // `effects`. Idle (state 9) until a file is opened.
-int Rw1F9050(int effects, int, int, int, int)
+int RwaStreamCreate(int effects, int, int, int, int)
 {
     Init();
     RwaStream *s = (RwaStream *)calloc(1, sizeof *s);
@@ -480,11 +480,11 @@ int Rw1F9050(int effects, int, int, int, int)
     return (int)(size_t)s;
 }
 
-// RW 0x001F9350 Rw1F9350
+// RW 0x001F9350 RwaStreamOpen
 // RwaStreamOpen: `desc` (12 dwords, copied to +0x240) names the file: +0x00 the name (the game passes its voice,
 // whose first 0x100 bytes are the path), +0x04 1 = by name, +0x08 an optional 7-dword block; 0 closes the file.
 // The original posts command 4 and the worker opens it (states 2 .. 3); the port reads the header at once.
-void Rw1F9350(int handle, int desc)
+void RwaStreamOpen(int handle, int desc)
 {
     RwaStream *s = Get(handle);
     if (!s)
@@ -556,10 +556,10 @@ void RwStreamSetState(int handle, int st)
     SetRequested(s, st);
 }
 
-// RW 0x001F9310 RwStreamCmd_1F9310
+// RW 0x001F9310 RwaStreamSetLooped
 // RwaStreamSetLooped (command 0x40: property 1 of the file source): the front end's _femain loops, a crash's
 // music plays once.
-void RwStreamCmd_1F9310(int handle, int loop)
+void RwaStreamSetLooped(int handle, int loop)
 {
     RwaStream *s = Get(handle);
     if (!s)
@@ -691,17 +691,17 @@ void RwStreamSetVolume(int handle, float volume)
     ApplyLevels(s);
 }
 
-// RW 0x0020C280 Rw20C280
+// RW 0x0020C280 RwaVoiceGetWave
 // RwaVoiceGetWave: +0xA4 of a voice handle (stream voices carry a stand-in wave with their format).
-int Rw20C280(int voice)
+int RwaVoiceGetWave(int voice)
 {
     return voice ? *(int *)(size_t)(voice + 0xA4) : 0;
 }
 
-// RW 0x001FA7D0 Rw1FA7D0
+// RW 0x001FA7D0 RwaWaveGetSamplesFromBytes
 // RwaFormatBytesToFrames: bytes of a wave format (+0x0C bits, +0x0D channels; the original also handles the
 // block codecs) as sample frames.
-int Rw1FA7D0(int format, int bytes)
+int RwaWaveGetSamplesFromBytes(int format, int bytes)
 {
     if (!format)
         return 0;

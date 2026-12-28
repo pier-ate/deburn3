@@ -64,7 +64,7 @@ struct CFeSpriteDef
         CFeTextScale textScale;         // +0x30 (text sprites from the widgets: 2 / size)
     };
     union {
-        char                m_38[0x3C - 0x38];
+        char                nodeBytes[0x3C - 0x38];
         CGt2dFrame         *node;     // +0x38 the node it hangs on
     };
     PFN_FeSpriteDraw draw;             // +0x3C

@@ -91,7 +91,7 @@ void Apply(RwaSound *s)
         paudio::VoiceSetPitch(s->out, s->frequency * s3.pitch / rate);
     // a virtual voice plays on a DS3D hardware voice (0x20BEB0: CTRL3D | MUTE3DATMAXDISTANCE): the device's 3D
     // headroom (0 mB) and the HRTF's 6 dB; in a stereo configuration its HRTF outputs land on the front bins (the
-    // pool voices' own effect-send path, Rw1FB1A0, is only set up in surround: CSoundPlayer::Init 0x1CD200)
+    // pool voices' own effect-send path, RwaSoundSetMixLevels, is only set up in surround: CSoundPlayer::Init 0x1CD200)
     paudio::VoiceSetVolume(s->out, s->volume / 255.0f * s3.gain * RwaHeadroomGain3D() * kHrtfGain);
     paudio::VoiceSetGains(s->out, s3.left, s3.right);
     if (!(s->flags & 0x04))
@@ -223,9 +223,9 @@ paudio::Voice *RwaWavePlay(const unsigned char *w, unsigned startFrame, bool loo
 
 extern "C" {
 
-// RW 0x001FAFA0 Rw1FAFA0
+// RW 0x001FAFA0 RwaSoundCreate
 // RwaSoundCreate: a stopped sound with RenderWare's defaults (its constructor 0x1FB000).
-int Rw1FAFA0(int, int, int, int, int)
+int RwaSoundCreate(int, int, int, int, int)
 {
     RwaSound *s = (RwaSound *)calloc(1, sizeof(RwaSound));
     s->b84 = 0x7F;

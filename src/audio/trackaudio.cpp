@@ -1030,7 +1030,7 @@ void CAudioGame1150::Release()
 }
 
 // Must stay a wrapper without an aligned object: StartCrashStream gets its `this` in another place otherwise.
-static __forceinline void StartCone150D40(CTrackAudio *ta, const CVec4 *pos)
+static __forceinline void CallStartCrashStream(CTrackAudio *ta, const CVec4 *pos)
 {
     ta->StartCrashStream(pos);
 }
@@ -1081,7 +1081,7 @@ void CTrackCar::PlayWorldContact(CTrackAudio *audio, float dt)
                 play = m_touching && audio->m_playerSpeed > krAlarmRange;
             }
             if (play)
-                StartCone150D40(audio, &carPos);
+                CallStartCrashStream(audio, &carPos);
         }
         if (m_racer->m_kind == 0)
             audio->PlayWorldCrash(&carPos, dt / m_mass, 0);
@@ -1852,7 +1852,7 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float t)
     if (m_carHitCooldown)
         return;
     if (m_crashStreamOpen && !m_crashStreamPlaying)
-        StartCone150D40(this, pos);
+        CallStartCrashStream(this, pos);
     float frac = (t - m_carCrash.min) / (m_carCrash.max - m_carCrash.min);
     m_carHitCooldown = 20;
     frac = ClampF(frac, 0.0f, 1.0f);
@@ -2387,7 +2387,7 @@ void CTrackAudio::PlayKerbBounces()
 // FUNCTION: 0x00150d40
 // Single-player only: when the sound position is within 50 m of listener 0 (and, in replays, inside the
 // listener's cone; otherwise the camera does not show the end of the race), fades out the crash stream and sets the crash flags.
-// The callers go through the StartCone150D40 wrapper.
+// The callers go through the CallStartCrashStream wrapper.
 void CTrackAudio::StartCrashStream(const CVec4 *soundPos)
 {
     if (g_raceState.numLocal > 1)
@@ -2408,7 +2408,7 @@ void CTrackAudio::StartCrashStream(const CVec4 *soundPos)
         m_crashStream->SetMixLevels(-1, krCrashStreamFront, krCrashStreamRear, krCrashStreamCentre, krCrashStreamSub);
         CStreamVoice *crashStream = m_crashStream;
         if (crashStream->state != 6) {
-            RwStreamCmd_1F9310(crashStream->handle, 0);
+            RwaStreamSetLooped(crashStream->handle, 0);
             RwStreamSetState(crashStream->handle, 2);
             crashStream->state = 6;
             crashStream->ApplyVolume();
@@ -2436,7 +2436,7 @@ void CTrackAudio::UpdateCrashStreams(bool active)
         CStreamVoice *s = m_crash3Stream;
         if (s) {
             if (6 != s->state) {
-                RwStreamCmd_1F9310(s->handle, true);
+                RwaStreamSetLooped(s->handle, true);
                 RwStreamSetState(s->handle, 2);
                 s->state = 6;
                 s->ApplyVolume();

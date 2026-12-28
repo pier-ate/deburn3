@@ -54,7 +54,7 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
     RwXbSetRenderState(0x7F, 0x80000001);
     g_frameTimerMode = 2;
     g_crashSceneActive = true;
-    m_72 = false;
+    m_crashResultsSent = false;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(0xF, 0);
     m_numCrashes[0] = 0;
@@ -126,7 +126,7 @@ void CB3OnlineCoOpCrashLogic::Update()
     case 7:
         ClearOnlinePadShort();
         if (UpdateSendResults()) {
-            m_72 = true;
+            m_crashResultsSent = true;
             m_state = 8;
         }
         break;

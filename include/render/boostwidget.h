@@ -26,8 +26,8 @@ struct CBoostFlames
     float       m_fill;                 // +0x508
     float       m_shade;                // +0x50C
     float       m_glow;                 // +0x510
-    float       m_cueTime;              // +0x514 time since the cue (m_518[2]) began
-    unsigned char m_518[3];             // +0x518 [0] segments shown (0 in a replay), [1] random byte, [2] cue (1 lost, 2 gained)
+    float       m_cueTime;              // +0x514 time since the cue (m_barState[2]) began
+    unsigned char m_barState[3];             // +0x518 [0] segments shown (0 in a replay), [1] random byte, [2] cue (1 lost, 2 gained)
     bool        m_small;                // +0x51B
     float       m_lastEarned;                  // +0x51C
     float       m_time;                 // +0x520 (+= dt in Animate)

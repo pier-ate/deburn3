@@ -118,7 +118,7 @@ struct CB3Game
     char        pad2CA68[0x2CE60 - 0x2BE60 - sizeof(CIdList)];
     bool        vehicleListLoaded;      // 0x2CE60
     bool        trackListLoaded;        // 0x2CE61
-    bool        b2CE62;                 // 0x2CE62
+    bool        pollWhileLoading;                 // 0x2CE62
     char        pad2CE63[5];
     // The program's tasks, then the rules of the game modes, then the challenges. Only their place is declared: other files
     // reach them by IN_OBJECT macros (g_frontEnd, g_tracker, g_onlineSetup, g_singleRaceLogic ...). g_special (CLink,
@@ -223,7 +223,7 @@ typedef char CRaceObj_check_slot1[((unsigned)&((CB3Game *)0)->slot1Active == 0x2
 typedef char CRaceObj_check_trackList[((unsigned)&((CB3Game *)0)->trackList == 0x2BE60) ? 1 : -1];
 typedef char CRaceObj_check_singleRaceLogic[((unsigned)&((CB3Game *)0)->singleRaceLogic == 0x2D9A0) ? 1 : -1];
 typedef char CRaceObj_check_singleChallenge[((unsigned)&((CB3Game *)0)->singleChallenge == 0x2E068) ? 1 : -1];
-typedef char CRaceObj_check_b2CE62[((unsigned)&((CB3Game *)0)->b2CE62 == 0x2CE62) ? 1 : -1];
+typedef char CRaceObj_check_b2CE62[((unsigned)&((CB3Game *)0)->pollWhileLoading == 0x2CE62) ? 1 : -1];
 typedef char CRaceObj_check_setup2P[((unsigned)&((CB3Game *)0)->crashSetup2P == 0x2D5F8) ? 1 : -1];
 typedef char CRaceObj_check_series[((unsigned)&((CB3Game *)0)->series == 0x2E070) ? 1 : -1];
 typedef char CRaceObj_check_headBank[((unsigned)&((CB3Game *)0)->headBank == 0x2E190) ? 1 : -1];

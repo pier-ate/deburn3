@@ -84,9 +84,9 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 struct CSignInScreenView
 {
     void           *m_vptr;             // +0x00
-    bool            m_04;               // +0x04
+    bool            m_accountName;               // +0x04
     char            m_pad05[0x36 - 0x05];
-    bool            m_36;               // +0x36
+    bool            m_password;               // +0x36
     char            m_pad37[0x114 - 0x37];
     int             m_error;              // +0x114
     char            m_pad118[0x2d0 - 0x118];
@@ -166,8 +166,8 @@ bool CB3OnlineSignInPage::Activate()
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
     view->m_error = -1;
-    view->m_04 = false;
-    view->m_36 = false;
+    view->m_accountName = false;
+    view->m_password = false;
     m_waitFrames = 0;
     m_exitAction = 3;
     if (g_netSession.m_link.m_connected) {

@@ -979,7 +979,7 @@ void MeasureSpriteGrid(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=ES
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
     *(const void **)&vehicleId = data;
-    *(int *)((char *)this + 0x34) = *(int *)&m_38[0];
+    *(int *)((char *)this + 0x34) = *(int *)&nodeBytes[0];
     invSize = *anchor;
     *(CVec2 *)&drawData = *pivot;       // must be one CVec2 copy
     CVec2 off = *pivot * *size;
@@ -1305,8 +1305,8 @@ struct CFeTextCell
     float                 height2;      // +0x1C
     const unsigned short *text;         // +0x20
     const void           *params;       // +0x24
-    int                   a;            // +0x28
-    int                   b;            // +0x2C
+    int                   flags;            // +0x28
+    int                   drawKind;            // +0x2C
 };
 
 // FUNCTION: 0x001c4030
@@ -1349,7 +1349,7 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
     CVec2 at = *pos + off;
     float height = (cell->height == -1.0f) ? cell->height2 - pos->x : cell->height;
     CFeSpriteDef spr;
-    spr.SetupTextBox(height, &at, &cell->pivot, (const CFeFade *)cell, text, cell->params, cell->a, cell->b);
+    spr.SetupTextBox(height, &at, &cell->pivot, (const CFeFade *)cell, text, cell->params, cell->flags, cell->drawKind);
     SFeIconRect out;
     out.pos = spr.pos;
     out.size = spr.size;
@@ -1506,7 +1506,7 @@ void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell)
     }
     float height = (cell->height == -1.0f) ? cell->height2 : cell->height;
     CFeSpriteDef spr;
-    spr.SetupTextBox(height, &pos, &pivot, (const CFeFade *)cell, text, cell->params, cell->a, cell->b);
+    spr.SetupTextBox(height, &pos, &pivot, (const CFeFade *)cell, text, cell->params, cell->flags, cell->drawKind);
     *out = spr.size;
 }
 

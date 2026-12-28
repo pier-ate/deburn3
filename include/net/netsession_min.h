@@ -323,7 +323,7 @@ struct CNetSession
     SLobbyPlayerInfo m_localPlayer;                // +0x9A18 what the lobby says about the local player
     int          m_lobbyAddressParsed;                        // +0x9A50 (1 = address parsed)
     bool         m_9A54;                        // +0x9A54
-    bool         m_9A55;                        // +0x9A55
+    bool         m_liveWarningShown;                        // +0x9A55
     bool         m_becameOwner;                 // +0x9A56 the local player owns the game that was entered
     char         pad9a57;
     unsigned short m_9A58;                      // +0x9A58

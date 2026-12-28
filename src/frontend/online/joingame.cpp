@@ -650,7 +650,7 @@ static __forceinline void BrowseSfxPlay(int ch, CgsID id, float vol, float pitch
 static __forceinline void BrowseSfxKbMove() { g_sfx.PlayKbMove(); }
 static __forceinline void BrowseSfxKbSelect() { g_sfx.PlayKbSelect(); }
 static __forceinline void BrowseSfx141400() { g_sfx.PlayVertical(); }
-static __forceinline void BrowseSfx141440() { g_sfx.PlaySelect(); }
+static __forceinline void PlayBrowseSelect() { g_sfx.PlaySelect(); }
 static __forceinline void BrowseSfx141480() { g_sfx.PlayBack(); }
 static __forceinline void BrowseSfxJoined() { g_sfx.PlayJoinedGame(); }
 
@@ -694,7 +694,7 @@ void CB3OnlineJoinGamePage::Update()
                         g_widgetMgr.m_onScreenKeyboard.SetText(g_textBank->strings[0x26A8 / 4], true);
                     } else if (JoinEntry(idx)) {
                         m_state = STATE_JOINING;
-                        BrowseSfx141440();
+                        PlayBrowseSelect();
                         if (g_widgetMgr.m_table.m_active)
                             g_widgetMgr.m_table.DoRelease();
                         if (g_widgetMgr.m_tableSelect.m_active)
@@ -908,7 +908,7 @@ void CB3OnlineJoinGamePage::Update()
             return;
         if (g_widgetMgr.m_messageBox.m_active) {
             g_widgetMgr.m_messageBox.DoRelease();
-            BrowseSfx141440();
+            PlayBrowseSelect();
         }
         if (m_hostName[0]) {
         closing:
@@ -946,7 +946,7 @@ void CB3OnlineJoinGamePage::Update()
             CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
             g_widgetMgr.m_text.m_panel = panel;
             panel->SetupPanelEx(&kPanelAnchor, &g_feJoinPivot, &kPanelSize, 0x1B, 0);
-            BrowseSfx141440();
+            PlayBrowseSelect();
         }
         return;
     case STATE_PASSWORD: {

@@ -300,7 +300,7 @@ static __forceinline void CopyBoardStyle(SBoardStyle &s, const SBoardStyle &t)
     s.font = t.font;
     s.text = t.text;
     s.style = t.style;
-    s.m_30 = t.m_30;
+    s.colourStyle = t.colourStyle;
 }
 
 // Copies the template style, then sets this column's fields. The copy must go through references of its own, the

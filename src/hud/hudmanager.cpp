@@ -527,7 +527,7 @@ void CB3HUD::ResetView()
     nPools = 0;
     nSprites = 0;
     nTexts = 0;
-    if (m_64)
+    if (rootFrame)
         FreeSprites();
     view.Reset();
     // Must stay a temporary: a named vector changes the stack alignment of this function and of Setup.
@@ -618,8 +618,8 @@ void CB3HUD::SetRoot(CVec2 *pos, CVec2 *size)
 {
     CONV_STACK(pos);
     FreeSprites();
-    m_64 = (int)HudAddChild((CGt2dFrame *)view.layer);
-    CGt2dFrame *r = (CGt2dFrame *)m_64;
+    rootFrame = (int)HudAddChild((CGt2dFrame *)view.layer);
+    CGt2dFrame *r = (CGt2dFrame *)rootFrame;
     r->pos.x = 0.0f;        // the game sets these a second time
     r->pos.y = 0.0f;
     r->size.x = 1.0f;
@@ -628,8 +628,8 @@ void CB3HUD::SetRoot(CVec2 *pos, CVec2 *size)
     r->colour.y = 1.0f;
     r->colour.z = 1.0f;
     r->colour.w = 1.0f;
-    ((CGt2dFrame *)m_64)->pos = *pos;
-    ((CGt2dFrame *)m_64)->size = *size;
+    ((CGt2dFrame *)rootFrame)->pos = *pos;
+    ((CGt2dFrame *)rootFrame)->size = *size;
 }
 
 // FUNCTION: 0x00053b70
@@ -638,7 +638,7 @@ void CB3HUD::FreeSprites()
 {
     for (int i = 0; i < 18; i++)
         view.pools[i].layer = 0;
-    CGt2dFrame *node = (CGt2dFrame *)m_64;
+    CGt2dFrame *node = (CGt2dFrame *)rootFrame;
     if (node) {
         node->FreeChildren();
         CFeBlockList *list = &node->parent->kids;
@@ -655,7 +655,7 @@ void CB3HUD::FreeSprites()
         if (block->next)
             block->next->prev = block;
         list->heap->freeList = block;
-        m_64 = 0;
+        rootFrame = 0;
     }
 }
 // ==== end of data ====

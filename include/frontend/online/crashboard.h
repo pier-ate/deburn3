@@ -45,7 +45,7 @@ struct SBoardStyle
     struct CFont         *font;         // +0x24
     const unsigned short *text;         // +0x28
     int                   style;        // +0x2C
-    int                   m_30;         // +0x30 the fifth argument of CHudSprite::SetPromptText
+    int                   colourStyle;         // +0x30 the fifth argument of CHudSprite::SetPromptText
 };
 typedef char CheckSize_SBoardStyle[sizeof(SBoardStyle) == 0x40 ? 1 : -1];
 

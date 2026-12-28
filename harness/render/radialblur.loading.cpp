@@ -15,7 +15,7 @@
 static void (*volatile g_ldFp)();
 static volatile int g_ldS[4];
 
-CB3Game g_game;                         // 0x004A71A0 (b2CE62; input at +0x706C = 0x004AE20C)
+CB3Game g_game;                         // 0x004A71A0 (pollWhileLoading; input at +0x706C = 0x004AE20C)
 #define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749
 struct CFont;
 // The game writes these elsewhere.

@@ -30,7 +30,7 @@ void __cdecl Crt_214840(void *blk, int ms, void *entry)         // 0x214840
     n4_fp();
 }
 
-void __cdecl Crt_NullSub20CD0(void *blk)                        // 0x20CD0
+void __cdecl OnNetBlockFreed(void *blk)                        // 0x20CD0
 {
     n4_esc = blk;
 }

@@ -143,7 +143,7 @@ struct SSongRow                         // 0x30
     float  pad1c;
     void  *text;                        // +0x20
     void  *style;                       // +0x24
-    int    m_28, m_2c;
+    int    flags, drawKind;
 };
 struct SSongBar                         // 0x34
 {
@@ -159,7 +159,7 @@ struct SSongStyle                       // 0x18
     float  size;                        // +0x08
     float  gap;                         // +0x0C
     CFont *font;                        // +0x10
-    short  m_14, m_16;
+    short  firstLine, lastLine;
 };
 struct SSongCol                         // 0xC
 {
@@ -271,8 +271,8 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
     v->style.gap = -2.0f;
     v->style.size = 22.0f;
     v->style.font = g_graphicsManager.m_fontSmall;
-    v->style.m_14 = -1;
-    v->style.m_16 = -1;
+    v->style.firstLine = -1;
+    v->style.lastLine = -1;
     // The three row groups: label, row, bar, second label, second bar and the group's five cells.
     // The second group is the selected one. The loop must stay a loop.
     for (int g = 0; g < 3; g++) {
@@ -295,8 +295,8 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
         v->row[g].width = 336.0f;
         v->row[g].style = &v->style;
         v->row[g].text = v->text[g];
-        v->row[g].m_2c = 1;
-        v->row[g].m_28 = 1;
+        v->row[g].drawKind = 1;
+        v->row[g].flags = 1;
         v->bar[g].colour = bar;
         v->bar[g].size = CVec2(12.0f, 21.0f);
         v->bar[g].scale = CVec2(0.5f, 0.5f);

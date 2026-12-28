@@ -65,7 +65,7 @@ extern const float g_k395BE0;  // 0x00395BE0
 #define g_aftermathTint IN_OBJECT(g_world, 0x144381, bool *)  // 0x00752D81 (gamemodes/offlinemodes.h; a blue screen tint when set)
 
 // ---- 0x38200 / 0x367C0: the particle trails (CTrail, fx+0x39DD0 x6; trail 0 takes the wall-scrape points
-// of FxBurst182CB0 through CTrail::AddPoint 0x365D0) ----
+// of SpawnSparkBurst through CTrail::AddPoint 0x365D0) ----
 // Per view a history of 18 camera matrices (g_graphicsManager+0x500) with the time each was taken; 0x38200
 // shifts it every 1/96 s, 0x367C0 draws each trail point as a quad between its positions at two history
 // times, each seen through that time's camera (motion-blurred streaks).

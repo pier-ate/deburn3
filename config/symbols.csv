@@ -1576,7 +1576,7 @@ address,name,kind,convention,confidence,source,notes
 0x001518F0,CTrackAudio::IsInListenerCone,func,idx=eax this=ecx ret 8,nonmatching,src/audio/trackaudio.cpp,listener cone test
 0x000FF0E0,ClampedDot,func,a=eax b=ecx ret xmm0,guess,src/audio/trackaudio.cpp,dot clamped to [-1 1]
 0x001CC010,CVoicePool::Release,func,this=eax voice=stack ret 4,guess,src/audio/trackaudio.cpp,
-0x001F9310,RwStreamCmd_1F9310,func,cdecl,guess,src/audio/trackaudio.cpp,
+0x001F9310,RwaStreamSetLooped,func,cdecl,guess,src/audio/trackaudio.cpp,
 0x001F93C0,RwStreamSetState,func,cdecl,guess,src/audio/trackaudio.cpp,
 0x00028D70,CModeCStated::UpdateCameras,func,this=ecx,likely,src/gamemodes/onlineroadrage.cpp,slot 3 of 0x3A9280/9528/9EA0/AA240 (ICF); first pad leaves state 6; inlines CPad::ButtonX
 0x00028E50,CB3OnlineRoadRageRaceLogic::OnV25,func,this=ecx ret 0x10,matched,src/gamemodes/onlineroadrage.cpp,slot 25: Func_29F30 then DamageRaceCar by kind
@@ -2527,8 +2527,8 @@ address,name,kind,convention,confidence,source,notes
 0x001CB7E0,CStreamVoice::Update,func,this=eax,guess,disasm,per-frame voice update (active flag +0x194)
 0x001CD620,CSoundPlayer::Update,func,this=edi b=xmm0 stack12 ret 0xC,guess,disasm,player per-frame update (16 channels)
 0x001526A0,CEngineDsp::Init,func,this=esi effects=eax,guess,disasm,creates the two engine DSP filters
-0x0020C2D0,Rw20C2D0,func,cdecl,guess,disasm,RW audio; called per item by CStreamVoice::Close
-0x001F9350,Rw1F9350,func,cdecl,guess,disasm,RW audio stream call (handle 0)
+0x0020C2D0,RwaVoiceSetMixLevels,func,cdecl,guess,disasm,RW audio; called per item by CStreamVoice::Close
+0x001F9350,RwaStreamOpen,func,cdecl,guess,disasm,RW audio stream call (handle 0)
 0x001F7150,AudioCreateListener,func,cdecl,guess,disasm,returns listener handle; args (0 4 0 0)
 0x001F77C0,AudioListenerPrepareA,func,cdecl,guess,disasm,
 0x001F7810,AudioListenerPrepareB,func,cdecl,guess,disasm,
@@ -3192,7 +3192,7 @@ address,name,kind,convention,confidence,source,notes
 0x0017E550,FxHitVelocity,function,stdcall(ecx e; stack p; slot esi),high,p72_phys,hit entity velocity by kind
 0x00128860,CPartFx::PartMatrix,function,custom(eax this; ecx part; stack slot),medium,p72_phys,returns the part's 4x4 pose matrix
 0x00129040,CPartFx::SetPartMatrix,function,custom(eax part; ecx m; stack this),low,p72_phys,stores a part matrix; not decompiled
-0x00180650,FxPoints180650,function,custom(eax src; ecx out),low,p72_phys,fills 2-dword SFxPoints from def+0x5C; not decompiled
+0x00180650,ReadFxPoints,function,custom(eax src; ecx out),low,p72_phys,fills 2-dword SFxPoints from def+0x5C; not decompiled
 0x001807C0,FxWheelEffect,function,stdcall(7 stack dwords),low,p72_phys,per-wheel crash effect; not decompiled
 0x001462B0,FxSoundSub,function,custom(ebx snd; edi car),low,p72_phys,sound-mgr search on g_soundMgr+0x48A0; not decompiled
 0x001C81C0,Draw2DTriangles,function,custom(eax=tris;ecx=colour;stack origin pts uvs),medium,p73_rend,2D triangle batch (prim 6)
@@ -3363,8 +3363,8 @@ address,name,kind,convention,confidence,source,notes
 0x001554A0,CMusicPlayerImpl::PickRaceDjBank,func,this stack a=eax path=ecx b=edx ret4,medium,p96_aud,random bank path pick (NONMATCHING)
 0x0020BC00,RwDspSetPosition,func,cdecl,guess,p96_aud,RW dsp handle position (handle; CVec3f*)
 0x0020BCB0,RwDspSetValue,func,cdecl,guess,p96_aud,RW dsp handle value (handle; int)
-0x0020C280,Rw20C280,func,cdecl,guess,p96_aud,voice -> buffer (+0x10 used as destination)
-0x001FA7D0,Rw1FA7D0,func,cdecl,guess,p96_aud,copy/consume (dst; size) returns bytes
+0x0020C280,RwaVoiceGetWave,func,cdecl,guess,p96_aud,voice -> buffer (+0x10 used as destination)
+0x001FA7D0,RwaWaveGetSamplesFromBytes,func,cdecl,guess,p96_aud,copy/consume (dst; size) returns bytes
 0x001F9170,RwStreamRequest,func,cdecl,guess,p96_aud,request block (handle; {SRwStreamQuery*,1})
 0x001F9410,RwStreamSetVoiceLevel,func,cdecl,guess,p96_aud,per-voice level {index,level}
 0x001F9460,RwStreamSetVolume,func,cdecl,guess,p96_aud,stream master volume (handle; float)
@@ -3453,11 +3453,11 @@ address,name,kind,convention,confidence,source,notes
 0x001CB6C0,CFeStreamVoice::Open,func,this=eax;path=ecx;c=edi;ret 8,guess,p109_aud,opens/advances the soundtrack voice state machine
 0x001CC2C0,InitPoolVoice,func,voice=eax;cfg=edi,guess,p109_aud,initialises one 0x40-byte pool voice
 0x0020BC80,RwSoundSetFrequency,func,cdecl,guess,p109_aud,(handle; float hz)
-0x001FAFA0,Rw1FAFA0,func,cdecl,guess,p109_aud,5 int args; returns handle stored at voice+0xC
-0x001F6370,Rw1F6370,func,cdecl,guess,p109_aud,(1,7) returns handle stored at voice+4
-0x001F63B0,Rw1F63B0,func,cdecl,guess,p109_aud,(obj,0,value) returns a byte
-0x001F5AA0,Rw1F5AA0,func,cdecl,guess,p109_aud,(obj) returns handle stored at voice+8
-0x001FB1A0,Rw1FB1A0,func,cdecl,guess,p109_aud,(a,b)
+0x001FAFA0,RwaSoundCreate,func,cdecl,guess,p109_aud,5 int args; returns handle stored at voice+0xC
+0x001F6370,RwaMixDescCreate,func,cdecl,guess,p109_aud,(1,7) returns handle stored at voice+4
+0x001F63B0,RwaMixDescAddEntry,func,cdecl,guess,p109_aud,(obj,0,value) returns a byte
+0x001F5AA0,RwaMixLevelsCreate,func,cdecl,guess,p109_aud,(obj) returns handle stored at voice+8
+0x001FB1A0,RwaSoundSetMixLevels,func,cdecl,guess,p109_aud,(a,b)
 0x003EC8E4,g_bankDjRace,data,const char *,guess,p109_aud,"djrace" bank name
 0x0001E760,InsertTime,func,stdcall table=ecx mode=eax float+player on stack ret 8,likely,p111_prof,float-table flavour of InsertRecord
 0x00021C20,CSaveJob::Setup,func,this=eax,likely,p111_prof,lays out 3 slot blocks + cluster sizes
@@ -3809,9 +3809,9 @@ address,name,kind,convention,confidence,source,notes
 0x0039C8E8,kFallbackSound,data,CgsID,medium,p154_aud,fallback bank sound in 0x149B30
 0x0036EA4C,kRwGuid36EA4C,data,u8[16],low,p154_aud,passed to 0x1F8B10 by 0x1CA820
 0x003F7B90,g_voiceMixBins,data,SVoiceMixBins,high,q27x,count 8 and eight pairs (mix bin; volume); address stored in the 0x20B450 block by 0x1CA820
-0x001F8B10,Rw1F8B10,function,cdecl,low,p154_aud,3 stack args
-0x001F8580,Rw1F8580,function,cdecl,low,p154_aud,2 stack args (result, out)
-0x0020B450,Rw20B450,function,cdecl,low,p154_aud,5 stack args; returns the handle
+0x001F8B10,RwaClassFindByUUID,function,cdecl,low,p154_aud,3 stack args
+0x001F8580,RwaClassInitParams,function,cdecl,low,p154_aud,2 stack args (result, out)
+0x0020B450,RwaVoiceCreate,function,cdecl,low,p154_aud,5 stack args; returns the handle
 0x000E4270,FeRowSetCaption,function,fastcall(w=EDX;index=ECX;ret 8),medium,p153_sm,
 0x000E79A0,FeRowSetNames,function,custom(a=EAX;w=ECX;index=EBX),medium,p153_sm,
 0x000E8420,FeRowSwap,function,custom(w=EAX;a=EDX;b=EBX),medium,p153_sm,
@@ -4310,8 +4310,8 @@ address,name,kind,convention,confidence,source,notes
 0x0054F3D8,g_spriteTuneC,data,float,guess,p230_rend,tuning float read by DrawBoostSprite
 0x004D9198,g_flareQuad,data,CFlareQuadVertex[4],likely,p230_rend,4 vertices stride 0x18 (x y z colour u v); g_flareCorners is its u,v view at +0x10
 0x001006C0,CB3NetworkPlayer::Prepare,func,thiscall this=ecx 5 stack args ret 0x14 (virtual slot 0),medium,p231_net,connection setup: RegisterMessages; race ptr; message tables -1/5; ResetForGame; voice peer add; msg slot 6; strncpy addr + sscanf a.b.c.d
-0x000FD7D0,HandleFD7D0,func,cdecl msg handler (unused msg session),medium,k4s,second handler of message 6 (installed by CB3NetworkPlayer::Prepare): the sender (msg+8) goes from state 2 to 3 and is marked live (+0x4B0)
-0x000FE100,HandleFE100,func,cdecl msg handler (msg unused session),medium,k4s,handler of message 0x12: copies the 0x60-byte snapshot header to *0x4D5144 and flags the sender (msg+4) at +0x4F8
+0x000FD7D0,HandleConnectStamp,func,cdecl msg handler (unused msg session),medium,k4s,second handler of message 6 (installed by CB3NetworkPlayer::Prepare): the sender (msg+8) goes from state 2 to 3 and is marked live (+0x4B0)
+0x000FE100,HandleSnapHeader,func,cdecl msg handler (msg unused session),medium,k4s,handler of message 0x12: copies the 0x60-byte snapshot header to *0x4D5144 and flags the sender (msg+4) at +0x4F8
 0x004D5368,g_game+0x2E1C8,data,int,low,p231_net,set to 1 by 0x1012B0 when the stamp jumps more than 4 ahead
 0x000E7C40,CB3PostEventComponent::AnimateNewRecordPrompt,function,custom(eax=this;esi=pos;stack=outA,outB;ret 8),medium,p232_fe,row slide-in fade values + first-arrival cue (Play 0xB701A7E2A9E00000 1.0 1.5 0.2)
 0x000989F0,CB3OnlineGameCreateOptionsPage::OnKeyboardDone,function,custom(edi=this),medium,p232_fe,takes typed keyboard text (name page 0 / password page 1, 4..17 chars else prompt 2)
@@ -4563,8 +4563,8 @@ address,name,kind,convention,confidence,source,notes
 0x003EC258,g_hudCfg,data,,medium,p278_audi,const char * "../export/ValueDB/Sound/HUD.cfg"
 0x003EC25C,g_hudGroupAggr,data,,medium,p278_audi,const char * "Sound/Hud/Aggressive Driving"
 0x003EC260,g_hudGroupGeneral,data,,medium,p278_audi,const char * "Sound/Hud/General"
-0x0020BC60,Rw20BC60,function,cdecl,medium,p278_audi,RW DSP voice set (handle float) called by SDspFilterSlot::Create with 50.0
-0x0020BC40,Rw20BC40,function,cdecl,medium,p278_audi,RW DSP voice set (handle float) called by SDspFilterSlot::Create with 10.0
+0x0020BC60,RwaVoiceSetMaxDistance,function,cdecl,medium,p278_audi,RW DSP voice set (handle float) called by SDspFilterSlot::Create with 50.0
+0x0020BC40,RwaVoiceSetMinDistance,function,cdecl,medium,p278_audi,RW DSP voice set (handle float) called by SDspFilterSlot::Create with 10.0
 0x003A78A4,g_lobbyLanguages,data,,medium,p280_cg1,table of language-code strings indexed by language
 0x00216E10,LobbyApiCreate,function,cdecl,medium,p280_cg1,takes tag record + 2 ints; returns lobby handle
 0x00216290,LobbyApiSetHandler,function,cdecl,medium,p280_cg1,(lobby, kind, cb, user) returns handler handle
@@ -4852,12 +4852,12 @@ address,name,kind,convention,confidence,source,notes
 0x000D1E10,CB3ProfileMessageBoxComponent::PanelSize,function,thiscall,medium,p343_fe,this=EDI text=ECX hidden CVec2 + n stack ret 8
 0x000819A0,CB3MyBurnoutRewardsStatsPage::Update,function,thiscall,medium,p343_fe,"goal list input slot 0"
 0x000CD350,CB3MultiplayerWinsComponent::Setup,function,thiscall,medium,p343_fe,"this=ESI a=EAX b=ECX returns true"
-0x001FBE70,Rw1FBE70,function,cdecl,low,p340_cg1,RW audio call (effects handles count) after the 24 handle creation
+0x001FBE70,RwaSoundManagerSetVoices,function,cdecl,low,p340_cg1,RW audio call (effects handles count) after the 24 handle creation
 0x0017EE00,PrepareEffectsManager,function,stdcall,likely,p345_phys,CB3EffectsManager init: lists/pools/layers/sparks/trails reset and textures bound; fx on the stack ret 4
-0x00182CB0,FxBurst182CB0,function,custom (dir=EAX; fx/pos/vel/rate/h/big on stack ret 0x18),likely,p345_phys,trail points and sparks along a segment
+0x00182CB0,SpawnSparkBurst,function,custom (dir=EAX; fx/pos/vel/rate/h/big on stack ret 0x18),likely,p345_phys,trail points and sparks along a segment
 0x003F731C,g_fxMemOff,data,int[10] (-1 until first use),likely,p345_phys,0x3F731C..0x3F7340
 0x0060E2F0,g_fxRng,data,CRandom,likely,p345_phys,seeded 0xFD462907/0x02B9D6F8 by PrepareEffectsManager
-0x0041A530,g_fxSparkAcc,data,float,likely,p345_phys,fractional spark count carried between FxBurst182CB0 calls
+0x0041A530,g_fxSparkAcc,data,float,likely,p345_phys,fractional spark count carried between SpawnSparkBurst calls
 0x0009ADB0,PickRandomTrackInRegion,function,stdcall,medium,p348_fron,CgsID(int region) random open track of region U/E/A; callers 0x6D820 0x8CB9B 0x8D1FA 0x99981 0x9A61C
 0x000EAC60,CB3TabbedDisplayComponent::BuildPage,function,thiscall(esi),low,p348_fron,this=ESI cur on stack ret 4; called by Select
 0x000EC2E0,DrawListConnectorLines,function,stdcall,low,p348_fron,(CB3TabbedDisplayComponent *w; int index) ret 8; called by Select

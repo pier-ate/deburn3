@@ -470,7 +470,7 @@ void CB3HUDManager::Construct()
     do {
         players[i].player = i;
         players[i].widgets = 0;
-        players[i].m_64 = 0;
+        players[i].rootFrame = 0;
         InitHudSpriteView((CSpriteView *)&players[i].view, g_hudViewMem[i]);
         // The game sets rectMin twice and never rectMax: surely a slip.
         players[i].rectMin.Set(0.0f, 0.0f);

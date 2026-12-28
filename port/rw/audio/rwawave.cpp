@@ -32,7 +32,7 @@ extern "C" const char *PortMapPath(const char *in, char *out);   // port/platfor
 
 namespace {
 
-// The load owner (0x48 bytes; RwAudioFunc_1F6C40 creates one).
+// The load owner (0x48 bytes; RwaWaveDictReadCreate creates one).
 struct RwaWaveDictLoad {
     unsigned char *root;     // +0x00 the dictionary root, once loaded
     FILE *file;              // +0x04
@@ -106,9 +106,9 @@ bool Trace()
 
 extern "C" {
 
-// RW 0x001F6C40 RwAudioFunc_1F6C40
+// RW 0x001F6C40 RwaWaveDictReadCreate
 // RwaWaveDictLoadCreate.
-void *RwAudioFunc_1F6C40(void *arg)
+void *RwaWaveDictReadCreate(void *arg)
 {
     RwaWaveDictLoad *l = (RwaWaveDictLoad *)arg;
     if (!l)
@@ -125,7 +125,7 @@ void RwBankOpen(const char *name, void *buffer, int size, int waveData, int wave
 {
     RwaWaveDictLoad *l = (RwaWaveDictLoad *)owner;
     if (!l)
-        l = (RwaWaveDictLoad *)RwAudioFunc_1F6C40(NULL);
+        l = (RwaWaveDictLoad *)RwaWaveDictReadCreate(NULL);
     char path[MAX_PATH];
     if (l->state != 2)
         l->file = (FILE *)PortVfopen(name, "rb");   // a PortVf handle (port/platform/disc.cpp), not a FILE

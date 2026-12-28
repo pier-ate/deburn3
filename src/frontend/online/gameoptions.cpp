@@ -542,7 +542,7 @@ extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 
 // These two statements must stand in helpers of their own: written straight into ChangeTrackOption / ChangeCrashOption they change
 // the code of functions called further down.
-static __forceinline void OptionsSfx141440() { g_sfx.PlaySelect(); }
+static __forceinline void PlayOptionsSelect() { g_sfx.PlaySelect(); }
 static __forceinline void PanelTextBoxOffset() { g_feTextBoxParams.offset = CVec2(0.0f, 0.0f); }
 
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
@@ -611,7 +611,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         return;
     if (m_list.pos != ROW_MODE) {
         m_state = STATE_MENU;
-        OptionsSfx141440();
+        PlayOptionsSelect();
         if (m_list.pos == ROW_RED_TEAM_BOOST) {
             // SetSeparatorOn (0xF0CF0) expanded: only a separator item (type 6) takes the value.
             if (m_infiniteBoost == 1) {
@@ -635,7 +635,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
             m_tracks[0] = pick;
             m_numTracks = 1;
         }
-        OptionsSfx141440();
+        PlayOptionsSelect();
         g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
         if (g_widgetMgr.m_text.m_active)
             g_widgetMgr.m_text.Release();
@@ -771,7 +771,7 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
         return;
     if (m_list.pos != ROW_MODE) {
         m_state = STATE_MENU;
-        OptionsSfx141440();
+        PlayOptionsSelect();
         g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
     }
     if (m_list.pos == ROW_MODE) {
@@ -784,7 +784,7 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
             m_tracks[0] = pick;
             m_numTracks = 1;
         }
-        OptionsSfx141440();
+        PlayOptionsSelect();
         g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
         if (g_widgetMgr.m_text.m_active)
             g_widgetMgr.m_text.Release();

@@ -212,7 +212,7 @@ void CNetSession::Construct()
     m_30E02 = false;
     m_30E03 = false;
     m_probe = 0;
-    m_9A55 = false;
+    m_liveWarningShown = false;
     m_30E18 = 0x3C;
     m_probePlayerId = -1;
     g_netTypeHook = (void (*)(int))IsReliableMsgType;
@@ -825,7 +825,7 @@ bool LobbyPlayerCallback(const char *name, int id, bool joined, int v4, int v5, 
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackA@@YAXPAX@Z=?PlayerListChangedCallback@@YA_NPAXPAUCNetSession@@@Z")
 #pragma comment(linker, "/alternatename:?NetSessionLobbyCallbackB@@YAXPAX@Z=?NotifyLobbyEvent@@YA_NHPAUCNetSession@@@Z")
 // Two EA library functions with empty bodies, folded onto 0x20CD0 (app/paddriving.cpp).
-#pragma comment(linker, "/alternatename:?Crt_NullSub20CD0@@YAXPAX@Z=?NullFunction@@YAXXZ")
+#pragma comment(linker, "/alternatename:?OnNetBlockFreed@@YAXPAX@Z=?NullFunction@@YAXXZ")
 #pragma comment(linker, "/alternatename:?LobbyEventTrace@@YAXPAULobbyApiRefT@@PBUSLobbyEvent@@@Z=?NullFunction@@YAXXZ")
 #endif
 
@@ -962,7 +962,7 @@ void CNetSession::ParseLobbyAddress()
 void *__cdecl Crt_2147A0(void *entry, int a, int b, int c);     // 0x002147A0
 int __cdecl Crt_214910(void *blk, int *outA, int *outB);        // 0x00214910
 void __cdecl Crt_214840(void *blk, int ms, void *entry);        // 0x00214840
-void __cdecl Crt_NullSub20CD0(void *blk);                       // 0x00020CD0 (ICF'd empty function)
+void __cdecl OnNetBlockFreed(void *blk);                       // 0x00020CD0 (ICF'd empty function)
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 #define g_inLobbyGame IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
 
@@ -1038,7 +1038,7 @@ void __stdcall ProcessNATData(CNetSession *sess)
     }
     if (sess->m_probePlayerId != -1) {
         void *blk = sess->m_probe;
-        Crt_NullSub20CD0(blk);
+        OnNetBlockFreed(blk);
         int r = Crt_214910(sess->m_probe, &outA, &outB);
         if (r == 0)
             return;

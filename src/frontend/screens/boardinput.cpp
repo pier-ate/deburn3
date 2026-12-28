@@ -119,7 +119,7 @@ void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *b
         }
         CVec2 pos = *anchor + *maxSize * item->pivot;
         CHudSprite sprite;
-        sprite.SetPromptText(item->font, &pos, &item->pivot, &item->colour, item->m_30, item->style, 0, item->height, text, 0, 3.4028235e38f);
+        sprite.SetPromptText(item->font, &pos, &item->pivot, &item->colour, item->colourStyle, item->style, 0, item->height, text, 0, 3.4028235e38f);
         SPromptQuad quad;
         quad.pos = sprite.pos;
         quad.size = sprite.size;
@@ -143,7 +143,7 @@ void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box)
         return;
     }
     CHudSprite sprite;
-    sprite.SetPromptText(box->font, &pos, &pivot, &box->colour, box->m_30, box->style, 0, box->height, text, 0, 3.4028235e38f);
+    sprite.SetPromptText(box->font, &pos, &pivot, &box->colour, box->colourStyle, box->style, 0, box->height, text, 0, 3.4028235e38f);
     *out = sprite.size;
 }
 

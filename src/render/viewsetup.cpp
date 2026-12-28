@@ -560,7 +560,7 @@ void __stdcall RenderLoadingFrame(float progress)
 
     if (progress > 0.0f)
         s_loadingProgress = progress;
-    if (g_game.b2CE62 && !g_netConnecting)
+    if (g_game.pollWhileLoading && !g_netConnecting)
         g_game.input.Poll();
     D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
     g_graphicsManager.m_feClearedFlag = true;

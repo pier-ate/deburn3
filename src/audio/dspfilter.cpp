@@ -39,8 +39,8 @@ const float krStreamSub    = 0.14f;
 inline float UnplacedConstants409(float r) { return r * krStreamFront + r * krStreamRear + r * krStreamCentre + r * krStreamSub; }
 
 // RenderWare-side DSP calls with no header yet.
-extern "C" void Rw20BC60(int handle, float value);     // 0x0020BC60
-extern "C" void Rw20BC40(int handle, float value);     // 0x0020BC40
+extern "C" void RwaVoiceSetMaxDistance(int handle, float value);     // 0x0020BC60
+extern "C" void RwaVoiceSetMinDistance(int handle, float value);     // 0x0020BC40
 extern int g_dspJitterBase;                              // 0x003EC430
 extern unsigned int g_dspJitterRange;                    // 0x003EC434
 
@@ -85,14 +85,14 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
     desc[3] = 0;
     ((float *)desc)[4] = 0.5f;
     desc[2] = id;
-    m_voice = Rw20B450(dsp, desc, 4, 0, 0);
-    Rw20BC60(m_voice, 50.0f);
-    Rw20BC40(m_voice, 10.0f);
+    m_voice = RwaVoiceCreate(dsp, desc, 4, 0, 0);
+    RwaVoiceSetMaxDistance(m_voice, 50.0f);
+    RwaVoiceSetMinDistance(m_voice, 10.0f);
     RwDspSetValueF(m_voice, 1.0f);
-    m_mixer = Rw1F6370(1, 1);
-    m_channel = Rw1F63B0(m_mixer, 0, 0x15);
-    m_levels = Rw1F5AA0(m_mixer);
-    Rw20C2D0((void *)m_voice, m_levels);
+    m_mixer = RwaMixDescCreate(1, 1);
+    m_channel = RwaMixDescAddEntry(m_mixer, 0, 0x15);
+    m_levels = RwaMixLevelsCreate(m_mixer);
+    RwaVoiceSetMixLevels((void *)m_voice, m_levels);
     RwVoiceSetChannelLevel((void *)m_levels, m_channel, 1.0f);
     m_period = g_dspJitterBase;
     m_count = 0;

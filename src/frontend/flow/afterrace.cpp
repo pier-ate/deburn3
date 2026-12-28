@@ -380,7 +380,7 @@ void CB3OnlineEndOfRaceState::UpdateResultScreen()
             statusMask = 0x8000800000ui64;
         else
             statusMask = 0x800000;
-        if (((CModeCStates *)g_game.current->mode)->m_72)
+        if (((CModeCStates *)g_game.current->mode)->m_crashResultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
         ScreenSetMask(&g_screenMgr.m_postEvent, statusMask);
         break;
@@ -424,7 +424,7 @@ void CB3OnlineEndOfRaceState::Enter0()
         m_mode = 1;
         mode->AllowRestartButton();
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
-        if (((CModeCStates *)g_game.current->mode)->m_72)
+        if (((CModeCStates *)g_game.current->mode)->m_crashResultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     }

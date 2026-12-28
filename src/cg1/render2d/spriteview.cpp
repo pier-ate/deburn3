@@ -188,7 +188,7 @@ void Draw2DPool(CFeHeapLayer *rec)
         CVec4 tint;
         do {
             // The parent must be read through its own cast of the block, before `s` exists.
-            const CGt2dFrame *parent = *(CGt2dFrame **)((CFeSpriteDef *)(node + 1))->m_38;
+            const CGt2dFrame *parent = *(CGt2dFrame **)((CFeSpriteDef *)(node + 1))->nodeBytes;
             CFeSpriteDef *s = (CFeSpriteDef *)(node + 1);       // behind the 8-byte block link
             SFeRect spr;
             CVec2 scaled = s->pos * parent->savedSize;

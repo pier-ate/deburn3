@@ -177,11 +177,11 @@ static __forceinline void PostEventIntroCue() { g_sfx.PlayIntro(); }
 static __forceinline void PostEventCue1421A0() { g_sfx.PlayPointsCount(); }
 static __forceinline void PostEventCue141F90() { g_sfx.PlayTallySwoosh(0.75f, 1.25992f); }
 static __forceinline void PostEventMoveCue() { g_sfx.PlayVertical(); }
-static __forceinline void PostEventCue141FF0() { g_sfx.PlayCountLoop(); }
+static __forceinline void PlayTallyCountLoop() { g_sfx.PlayCountLoop(); }
 static __forceinline void PostEventSwooshCue() { g_sfx.PlaySwoosh(); }
 static __forceinline void PostEventCashCue() { g_sfx.PlayCash(); }
 static __forceinline void PostEventCue1423C0() { g_sfx.PlayPointsMulti(); }
-static __forceinline void PostEventCue1421D0() { g_sfx.PlayPointsTotal(); }
+static __forceinline void PlayTallyPointsTotal() { g_sfx.PlayPointsTotal(); }
 static __forceinline void PostEventCountdownCue(int step) { g_sfx.PlayCountdown(step); }
 #define g_pointsGlobeTexture IN_OBJECT(g_carSlots, 0x638, struct CTexture **)  // 0x00464650
 
@@ -1576,7 +1576,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, un
                 ((unsigned short *)w)[t + mode] = (unsigned short)bit;
                 return RowText(0x9CC);
             }
-            if (!((CModeCStates *)g_game.current->mode)->m_72) {
+            if (!((CModeCStates *)g_game.current->mode)->m_crashResultsSent) {
                 ((unsigned short *)w)[t + mode] = (unsigned short)bit;
                 return RowText(0x9CC);
             }
@@ -2670,7 +2670,7 @@ void CB3PostEventComponent::UpdateStandings(float dt)
                 if (elapsed <= 1.0f) {
                     for (int k = 0; k < 8; k++)
                         if (m_oldValues[k] != m_newValues[k])
-                            PostEventCue141FF0();
+                            PlayTallyCountLoop();
                 }
                 prog = 1.0f;
             } else {
@@ -2680,7 +2680,7 @@ void CB3PostEventComponent::UpdateStandings(float dt)
                 if (cu > 0.0f && 1.0f > cu) {
                     for (int k = 0; k < 8; k++)
                         if (m_oldValues[k] != m_newValues[k])
-                            PostEventCue141FF0();
+                            PlayTallyCountLoop();
                 }
                 prog = cu * krIconInvIntroTime;
             }
@@ -2895,12 +2895,12 @@ void CB3PostEventComponent::UpdateSummary(int arg)
                             switch (prevType) {
                             case 8: PostEventCue1423C0(); break;
                             case 7: case 9: case 10: case 11: PostEventCashCue(); break;
-                            default: PostEventCue1421D0(); break;
+                            default: PlayTallyPointsTotal(); break;
                             }
                         } else if (m_summaryMode == 1) {
                             PostEventCountdownCue(i);
                         } else {
-                            PostEventCue1421D0();
+                            PlayTallyPointsTotal();
                         }
                     }
                     if (f < 1.0f) {

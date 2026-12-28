@@ -16,7 +16,7 @@
 // The original never computes any of this in RenderWare (no sqrt in 0x1F5000-0x20F9AE): it hands the vectors to
 // the DirectSound 3D voices (RwSoundSetVec 0x1FBAE0 -> the hardware voice's parameter table). The port has no
 // hardware voices, so the sounds' own fields (RwaSound +0x30 position, +0x3C velocity, +0x7C / +0x80 distances)
-// and the voice handles' (RwDspSetPosition 0x20BC00, RwSoundSetVelocity 0x20BC20, Rw20BC40 / Rw20BC60) feed it.
+// and the voice handles' (RwDspSetPosition 0x20BC00, RwSoundSetVelocity 0x20BC20, RwaVoiceSetMinDistance / RwaVoiceSetMaxDistance) feed it.
 // A source whose position is FLT_MIN (the game's "unset", CSoundParams) or with no listener placed yet plays 2D.
 #include <float.h>
 #include <math.h>

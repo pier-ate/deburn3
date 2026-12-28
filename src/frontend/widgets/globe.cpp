@@ -542,8 +542,8 @@ void CB3GlobeComponent::UpdateFrame(int arg)
 #define GS ((SGlobeSprite *)m_sprite)
 #define GD ((SGlobeData *)&m_sprite->invSize)
 #define COPY_POS() { SGlobeData *d_ = GD; d_->pos = *(SGlobeVec3 *)&m_globePos; }
-#define SET_B3637(a, b) { SGlobeData *d_ = GD; d_->highlightRegion = (a); d_->highlight = (b); }
-#define SPRITE_FLAGS() { GS->globeAlpha = 0xff; GS->reveal = 0xff; SET_B3637(0xff, 0); }
+#define SET_HIGHLIGHT(a, b) { SGlobeData *d_ = GD; d_->highlightRegion = (a); d_->highlight = (b); }
+#define SPRITE_FLAGS() { GS->globeAlpha = 0xff; GS->reveal = 0xff; SET_HIGHLIGHT(0xff, 0); }
     float pitch, yaw;                   // the globe's angles, one pair for every state
     switch (m_state) {
     case 8:
@@ -556,7 +556,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         GS->Sp()->SetAngles(10.0f, m_spinAngle);
         GS->globeAlpha = 0xff;
         GS->reveal = 0xff;
-        SET_B3637(0xff, 0xff);
+        SET_HIGHLIGHT(0xff, 0xff);
         GS->Sp()->SetScale(1.0f, 0.0f);
         return;
     case 0: {
@@ -585,7 +585,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         GS->Sp()->SetAngles(pitch, yaw);
         GS->globeAlpha = 0xff;
         GS->reveal = (unsigned char)(stripAlpha * 255.0f);
-        SET_B3637(0xff, 0);
+        SET_HIGHLIGHT(0xff, 0);
         GS->Sp()->SetScale(1.0f, 0.0f);
         CVec4 white;
         white.x = 1.0f;
@@ -662,7 +662,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         GS->Sp()->SetAngles(pitch, yaw);
         GS->globeAlpha = 0xff;
         GS->reveal = 0xff;
-        SET_B3637((unsigned char)m_region, (unsigned char)(v * 255.0f));
+        SET_HIGHLIGHT((unsigned char)m_region, (unsigned char)(v * 255.0f));
         GS->Sp()->SetScale(1.0f, 0.0f);
         return;
     }
@@ -693,7 +693,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         m_stateTime = m_stateTime + dt;
         GS->Sp()->SetAngles(kGlobePitch[m_region], kGlobeYaw[m_region]);
         GS->reveal = 0xff;
-        SET_B3637(0xff, 0);
+        SET_HIGHLIGHT(0xff, 0);
         if (m_stateTime > 0.15f && m_state == 5)
             m_state = 6;
         if (m_stateTime > 0.25f) {
@@ -752,7 +752,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         GS->Sp()->SetAngles(pitch, yaw);
         GS->globeAlpha = 0;
         GS->reveal = 0xff;
-        SET_B3637(0xff, 0);
+        SET_HIGHLIGHT(0xff, 0);
         GS->Sp()->SetScale(0.0f, 1.0f);   // 0xC7AA2
         return;
     default:
@@ -762,7 +762,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
 #undef GS
 #undef COPY_POS
 #undef SPRITE_FLAGS
-#undef SET_B3637
+#undef SET_HIGHLIGHT
 #undef GD
 }
 

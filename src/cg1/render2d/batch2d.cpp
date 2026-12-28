@@ -151,7 +151,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     // Equal arms: no instruction, no effect on the value; they give the game's base / index order in the two entry loads.
     CFeBlock *block = FeMoveBlock(&m_layers[layer ? layer : layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
-    *(int *)spr->m_38 = parent;
+    *(int *)spr->nodeBytes = parent;
     return spr;
 }
 

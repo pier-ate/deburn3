@@ -67,9 +67,9 @@ void CStreamVoice::SetMixLevels(int a, float b, float c, float d, float e)
     g_cs4 = m_wasPlaying + n;
 }
 // 0x1F9310 / 0x1F93C0: RenderWare audio, cdecl outside LTCG.
-extern "C" void RwStreamCmd_1F9310(int handle, int arg) { g_cs5 = handle + arg; g_fp(); }
+extern "C" void RwaStreamSetLooped(int handle, int arg) { g_cs5 = handle + arg; g_fp(); }
 extern "C" void RwStreamSetState(int handle, int state) { g_cs6 = handle - state; g_fp(); g_cs6 = 5; }
-PIN_FUNC(RwStreamCmd_1F9310);
+PIN_FUNC(RwaStreamSetLooped);
 PIN_FUNC(RwStreamSetState);
 
 // 0xFF0E0, EAX operand declared last (match_m36); same body and registers as ClampedDot below.

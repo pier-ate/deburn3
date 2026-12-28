@@ -1034,7 +1034,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
     CBoostFlames *f = *(CBoostFlames * *) ctx;
     float glow = 0.0f;
     float unit = 0.25f;
-    const unsigned char *flags = f->m_518;
+    const unsigned char *flags = f->m_barState;
     bool small = f->m_small;
     if (g_game.IsCrashMode()) {
         if (f->m_fill == 0.0f) {
@@ -1328,9 +1328,9 @@ void CBoostFlames::Reset()
     m_shade = 0.0f;
     m_glow = 0.0f;
     m_cueTime = 0.0f;
-    m_518[0] = false;
-    m_518[1] = false;
-    m_518[2] = false;
+    m_barState[0] = false;
+    m_barState[1] = false;
+    m_barState[2] = false;
     m_small = false;
     m_lastEarned = 0.0f;
     m_time = 0.0f;
@@ -1489,13 +1489,13 @@ static __forceinline float LerpRange(float a, float b, float t)
 // The statement order matters in many places, and `m_cueTime = -0.5f` must stand in both branches.
 void CB3HUDBoostBar::Animate(float dt)
 {
-    unsigned char *flags = m_flames.m_518;
+    unsigned char *flags = m_flames.m_barState;
     float invMax = 1.0f / m_ref->boostBar.m_size;
     CVec2 shake(0.0f, 0.0f);
     bool rising = false;
     float &clock = m_flames.m_clock;
     clock = dt + clock;
-    SetByte(m_flames.m_518[1], (unsigned char)m_rng.Int());
+    SetByte(m_flames.m_barState[1], (unsigned char)m_rng.Int());
     int level = m_ref->boostBar.m_level + 1;
     if (m_lastLevel == 0)
         m_lastLevel = (unsigned char)level;

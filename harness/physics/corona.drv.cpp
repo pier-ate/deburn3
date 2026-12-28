@@ -395,7 +395,7 @@ volatile float g_sparkF;
 // 0x43FC0 CSparkPool::Add: the real body, corona.sparkadd.cpp (i7b).
 static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big)
 {
-    FxBurst182CB0(d, &g_effectsManager, p, v, rate, h, big);   // 0x1885cb: eax = dir, six stack dwords
+    SpawnSparkBurst(d, &g_effectsManager, p, v, rate, h, big);   // 0x1885cb: eax = dir, six stack dwords
 }
 
 // ---- p353_phys: 0x1834E0 ----

@@ -190,8 +190,8 @@ extern "C" SOnlineMemHooks *GetOnlineMemHooks();                 // 0x001E0E00
 extern SOnlineMemHooks g_defaultMemHooks;                        // 0x004A1BC0
 
 // ---- listeners, voices and one-shot channels ----
-extern "C" void Rw20C2D0(void *obj, int arg);                    // 0x0020C2D0
-extern "C" void Rw1F9350(int handle, int arg);                   // 0x001F9350
+extern "C" void RwaVoiceSetMixLevels(void *obj, int arg);                    // 0x0020C2D0
+extern "C" void RwaStreamOpen(int handle, int arg);                   // 0x001F9350
 
 
 // The listener as CListenerSet::Find (0x001CA270) returns it; used by CSoundPlayer::Play (0x1CD8D0).
@@ -248,9 +248,9 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params,
 // sound object into the channel's out-fields.
 void LoadChannelLayer(void **handle, int *a, const unsigned char *obj, int *b, char *c, int p);
 // What it calls in RenderWare Audio.
-extern "C" int  Rw1F8B10(int a, const void *guid, int b);              // 0x001F8B10
-extern "C" void Rw1F8580(int a, unsigned int *out);                    // 0x001F8580 (writes the first dword of the block)
-extern "C" int  Rw20B450(int p, void *block, int a, int b, int c);     // 0x0020B450 (returns the handle)
+extern "C" int  RwaClassFindByUUID(int a, const void *guid, int b);              // 0x001F8B10
+extern "C" void RwaClassInitParams(int a, unsigned int *out);                    // 0x001F8580 (writes the first dword of the block)
+extern "C" int  RwaVoiceCreate(int p, void *block, int a, int b, int c);     // 0x0020B450 (returns the handle)
 extern const unsigned char kRwGuid36EA4C[16];                          // 0x0036EA4C
 // The mix bins of a RenderWare voice, as LoadChannelLayer 0x1CA820 hands them over: front, centre, low frequency and back at volume 0,
 // the bins 0x11 and 0x12 (DSMIXBIN_FXSEND_6 and 7, the reverb's inputs) at full volume.
@@ -274,8 +274,8 @@ struct SRwStreamRequest { SRwStreamQuery *query; int one; };
 extern "C" void RwStreamSetVoiceLevel(int handle, SRwVoiceLevel *q);   // 0x001F9410
 extern "C" void RwStreamSetVolume(int handle, float volume);           // 0x001F9460
 extern "C" void RwStreamRequest(int handle, SRwStreamRequest *r);      // 0x001F9170
-extern "C" int  Rw20C280(int voice);                                   // 0x0020C280
-extern "C" int  Rw1FA7D0(int dst, int size);                           // 0x001FA7D0
+extern "C" int  RwaVoiceGetWave(int voice);                                   // 0x0020C280
+extern "C" int  RwaWaveGetSamplesFromBytes(int dst, int size);                           // 0x001FA7D0
 struct SStreamGroupLevel { float master; float volume; };
 extern SStreamGroupLevel g_streamGroupLevels[];                        // 0x004A1BE8 (volume overlaps g_streamGroupVolumes[].m_volume)
 extern float g_streamBasePitch;                                       // 0x004A1EEC (stream volume when flag 0x10 of +0x18D is clear)
@@ -284,12 +284,12 @@ extern float g_streamBasePitch;                                       // 0x004A1
 // ---- more of RenderWare Audio ----
 extern "C" void RwSoundSetFrequency(int handle, float hz);       // 0x0020BC80
 extern "C" void RwDspSetValueF(int handle, float value);         // 0x0020BCB0 (same function as RwDspSetValue, float argument)
-extern "C" int  Rw1FAFA0(int a, int b, int c, int d, int e);     // 0x001FAFA0
-extern "C" int  Rw1F9050(int a, int b, int c, int d, int e);     // 0x001F9050
-extern "C" int  Rw1F6370(int a, int b);                          // 0x001F6370
-extern "C" int  Rw1F63B0(int obj, int a, int b);                 // 0x001F63B0 (result stored as a byte)
-extern "C" int  Rw1F5AA0(int obj);                               // 0x001F5AA0
-extern "C" void Rw1FB1A0(int a, int b);                          // 0x001FB1A0
+extern "C" int  RwaSoundCreate(int a, int b, int c, int d, int e);     // 0x001FAFA0
+extern "C" int  RwaStreamCreate(int a, int b, int c, int d, int e);     // 0x001F9050
+extern "C" int  RwaMixDescCreate(int a, int b);                          // 0x001F6370
+extern "C" int  RwaMixDescAddEntry(int obj, int a, int b);                 // 0x001F63B0 (result stored as a byte)
+extern "C" int  RwaMixLevelsCreate(int obj);                               // 0x001F5AA0
+extern "C" void RwaSoundSetMixLevels(int a, int b);                          // 0x001FB1A0
 // Init block read by 0x1CC2C0 (a stack copy built by the caller at 0x1CD200).
 struct SVoiceInitCfg
 {
@@ -321,7 +321,7 @@ struct SPlayerInit
     int   m_mix10, m_mix14, m_mix18, m_mix1c, m_mix20, m_mix24;   // +0x10 .. +0x24 mix-bin selectors
     bool  m_surround;                   // +0x28
 };
-extern "C" void Rw1FBE70(void *effects, void *handles, int count);   // 0x001FBE70
+extern "C" void RwaSoundManagerSetVoices(void *effects, void *handles, int count);   // 0x001FBE70
 
 
 #endif

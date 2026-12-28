@@ -289,7 +289,7 @@ void CB3OnlineCompCrashLogic::SetGameModeStatusMessageArrived(int selected, unsi
     if (flags & 0x10)
         m_restartOrdered = true;
     if (flags & 0x20)
-        m_72 = true;
+        m_crashResultsSent = true;
 }
 
 // FUNCTION: 0x000282f0

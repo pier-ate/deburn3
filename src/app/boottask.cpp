@@ -266,7 +266,7 @@ struct SBootState
     int   m_payload, m_needsSetup;      // +0x238 which load the lorry carries
     float m_debrisStrength;
     int   m_step;                       // +0x244
-    int   m_248;
+    int   m_viewerMode;
     bool  m_overlayButton, m_showOverlay;   // +0x24C the button is held, the debug drawing is on
     char  m_pad24e[2];
     float m_partsOpen;                       // +0x250 fade level 0..1
@@ -302,7 +302,7 @@ bool CCarViewer::Start()
         d->m_payload = 0;
         d->m_needsSetup = 1;
         d->m_debrisStrength = 1.0f;
-        d->m_248 = 2;
+        d->m_viewerMode = 2;
         d->m_hingeAxes[0][0] = 1.0f;
         d->m_hingeAxes[0][1] = 0.0f;
         d->m_hingeAxes[0][2] = 0.0f;
@@ -562,7 +562,7 @@ void CCarViewer::Update()
     }
     float stick = ActiveOnlinePad()->Value(13);
     if (!(Abs(stick) < 0.3f)) {
-        if (d->m_248 != 2) {
+        if (d->m_viewerMode != 2) {
             SCarDamage *r = &g_raceState.racers[0]->Damage();
             r->deformed = 0;
             for (int k = 0; k < 6; k++)
@@ -617,7 +617,7 @@ void CCarViewer::Render()
         g_graphicsManager.m_viewWidth = g_graphicsManager.m_currentView->m_width;
         g_graphicsManager.m_viewHeight = g_graphicsManager.m_currentView->m_height;
         UpdateViewBlock(&g_graphicsManager, g_graphicsManager.m_viewMatrix);
-        if (((SBootState *)this)->m_248 == 2) {
+        if (((SBootState *)this)->m_viewerMode == 2) {
             ((CPhysicsBody *)damage)->DrawOverlay((CPhysicsDebug *)&damage->fx, &car->m);
         } else {
             SBtVertex verts[120];
