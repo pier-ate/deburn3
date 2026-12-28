@@ -69,7 +69,7 @@ bool CB3MyBurnoutDevelopmentPage::Activate()
     BuildItems();
     m_10 = -1;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_menu, false, krMenuTotalWidth, false);
-    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0xCE]);
+    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[TEXT_DRIVER_DETAILS]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
     g_widgetMgr.m_promptBar.Refresh();
@@ -90,15 +90,15 @@ static __forceinline void StartForward(int result, bool flag)
     g_feFade.m_result = result;
     g_feFade.m_startFlag = flag;
     g_feFade.m_timer = restart;
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     if (result < 3)
         g_feFade.m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
     }
 }
 
@@ -108,13 +108,13 @@ static __forceinline void StartBack(int result, bool flag)
     g_feFade.m_result = result;
     g_feFade.m_startFlag = flag;
     g_feFade.m_timer = restart;
-    g_feFade.m_phase = 4;
+    g_feFade.m_phase = CFeFade::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
     }
 }
 
@@ -125,7 +125,7 @@ static __forceinline void StartBack(int result, bool flag)
 // takedown (accept turns it on or off), the DNAS error.
 void CB3MyBurnoutDevelopmentPage::Update()
 {
-    if (g_feFade.m_phase != 5) {
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN) {
         return;
     }
     CPad *input = (g_onlinePlayers + g_onlineActivePlayer);

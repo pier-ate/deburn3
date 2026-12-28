@@ -33,7 +33,7 @@ void CB3LoadingState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_2:
         if (g_feFade.m_screen)
             g_feFade.Reset();
-        g_eventState = 1;
+        g_eventState = EVENTSTATE_MENUS;
         break;
 
     case FLOW_MSG_ENTER:

@@ -301,7 +301,7 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
     int i;
     CVec2 p;
     switch (g_feFade.m_phase) {
-    case 2: {
+    case CFeFade::PHASE_FADE_IN: {
         float step = 0.6f / (float)n;
         float t = g_feFade.m_progress;
         for (int i = 0; i < n; i++) {
@@ -317,7 +317,7 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
         MoveBar(t);
         return;
     }
-    case 5: {
+    case CFeFade::PHASE_SHOWN: {
         int cur = m_list.pos;
         if (cur != m_shownItem) {
             if (m_shownItem < 0) {
@@ -338,10 +338,10 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
         m_labels[m_shownItem]->drawParam = v;
         return;
     }
-    case 3:
-    case 4: {
+    case CFeFade::PHASE_FORWARD:
+    case CFeFade::PHASE_BACK: {
         float t = g_feFade.m_progress;
-        int sel = g_feFade.m_phase == 3 ? (int)m_list.pos : -1;
+        int sel = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)m_list.pos : -1;
         if (m_shownItem >= 0) {
             m_shownItem = -1;
             for (i = 0; i < n; i++) {
@@ -562,15 +562,15 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
         cur = 1;
         if (sel <= 1)
             cur = sel;
-        m_items[0].text = g_textBank->strings[0x680 / 4];
+        m_items[0].text = g_textBank->strings[TEXT_YES];
         m_items[0].disabled = false;
         m_items[0].isNew = false;
-        m_items[1].text = g_textBank->strings[0x684 / 4];
+        m_items[1].text = g_textBank->strings[TEXT_NO];
         m_items[1].disabled = false;
         m_items[1].isNew = false;
         break;
     case 2:
-        m_items[0].text = g_textBank->strings[0x6a0 / 4];
+        m_items[0].text = g_textBank->strings[TEXT_BOX_CONTINUE];
         m_items[0].disabled = false;
         m_items[0].isNew = false;
         break;
@@ -579,10 +579,10 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
         cur = 1;
         if (sel <= 1)
             cur = sel;
-        m_items[0].text = g_textBank->strings[0x6a0 / 4];
+        m_items[0].text = g_textBank->strings[TEXT_BOX_CONTINUE];
         m_items[0].disabled = false;
         m_items[0].isNew = false;
-        m_items[1].text = g_textBank->strings[0x6b4 / 4];
+        m_items[1].text = g_textBank->strings[TEXT_BOX_RETRY];
         m_items[1].disabled = false;
         m_items[1].isNew = false;
         break;
@@ -593,17 +593,17 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
             cur = sel;
         if (g_feFade.m_screen == &g_screenMgr.m_bootMemoryCard) {
             int saves = g_saveDevice.CountSaves(0);
-            m_items[0].text = g_textBank->strings[0x648 / 4];
+            m_items[0].text = g_textBank->strings[TEXT_LOAD_PROFILE];
             m_items[0].disabled = !saves;
             m_items[0].isNew = false;
             if (!saves)
                 cur = 1;
         } else {
-            m_items[0].text = g_textBank->strings[0x648 / 4];
+            m_items[0].text = g_textBank->strings[TEXT_LOAD_PROFILE];
             m_items[0].disabled = false;
             m_items[0].isNew = false;
         }
-        m_items[1].text = g_textBank->strings[0x65c / 4];
+        m_items[1].text = g_textBank->strings[TEXT_NEW_PROFILE];
         m_items[1].disabled = false;
         m_items[1].isNew = false;
         break;
@@ -612,19 +612,19 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
         cur = 3;
         if (sel <= 3)
             cur = sel;
-        m_items[0].text = g_textBank->strings[0x648 / 4];
+        m_items[0].text = g_textBank->strings[TEXT_LOAD_PROFILE];
         m_items[0].disabled = false;
         m_items[0].isNew = false;
-        m_items[1].text = g_textBank->strings[0x64c / 4];
+        m_items[1].text = g_textBank->strings[TEXT_SAVE_PROFILE];
         m_items[1].disabled = false;
         m_items[1].isNew = false;
         if (((const char *)&g_options)[0x3F])       // must stay a store per arm
-            m_items[2].text = g_textBank->strings[0x654 / 4];
+            m_items[2].text = g_textBank->strings[TEXT_AUTOSAVE_ON];
         else
-            m_items[2].text = g_textBank->strings[0x658 / 4];
+            m_items[2].text = g_textBank->strings[TEXT_AUTOSAVE_OFF];
         m_items[2].disabled = false;
         m_items[2].isNew = false;
-        m_items[3].text = g_textBank->strings[0x65c / 4];
+        m_items[3].text = g_textBank->strings[TEXT_NEW_PROFILE];
         m_items[3].disabled = false;
         m_items[3].isNew = false;
         break;
@@ -642,14 +642,14 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
                 if (slot.profile.empty) {
                     ok = true;
                     n = i + 1;
-                    FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
+                    FormatInt(&n, label, g_textBank->strings[TEXT_PROFILE_NUMBER]);
                 } else if (g_saveGame.Validate(i) == 2) {
-                    WStrCopy(label, g_textBank->strings[0x22bc / 4]);
+                    WStrCopy(label, g_textBank->strings[TEXT_UNUSABLE]);
                     ok = true;
                 } else {
                     ok = slot.profile.empty != 0;
                     n = i + 1;
-                    FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
+                    FormatInt(&n, label, g_textBank->strings[TEXT_PROFILE_NUMBER]);
                 }
                 item.text = label;
                 item.disabled = ok;
@@ -664,19 +664,19 @@ int CB3ProfileMessageBoxComponent::FillItems(unsigned sel)
                 bool ok = false;
                 if (slot.profile.empty) {       // this arm must stay first
                     if (g_saveDevice.m_freeClusters < g_saveJob.m_clustersNeeded) {
-                        WStrCopy(label, g_textBank->strings[0x22bc / 4]);
+                        WStrCopy(label, g_textBank->strings[TEXT_UNUSABLE]);
                         ok = true;
                     } else {
                         int n = i + 1;
-                        FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
+                        FormatInt(&n, label, g_textBank->strings[TEXT_PROFILE_NUMBER]);
                     }
                 } else if (g_saveGame.Validate(i) == 2) {
-                    WStrCopy(label, g_textBank->strings[0x22bc / 4]);
+                    WStrCopy(label, g_textBank->strings[TEXT_UNUSABLE]);
                     ok = true;
                 } else {
                     ok = slot.profile.empty != 0;
                     int n = i + 1;
-                    FormatInt(&n, label, g_textBank->strings[0x2690 / 4]);
+                    FormatInt(&n, label, g_textBank->strings[TEXT_PROFILE_NUMBER]);
                 }
                 item.text = label;
                 item.disabled = ok;
@@ -901,11 +901,11 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
         column += 3;
     }
 
-    m_labelTexts[0] = g_textBank->strings[0x2830 / 4];
-    m_labelTexts[1] = g_textBank->strings[0x2834 / 4];
-    m_labelTexts[2] = g_textBank->strings[0x2838 / 4];
-    m_labelTexts[3] = g_textBank->strings[0x12F4 / 4];
-    m_labelTexts[4] = g_textBank->strings[0x2840 / 4];
+    m_labelTexts[0] = g_textBank->strings[TEXT_PROFILE_NAME];
+    m_labelTexts[1] = g_textBank->strings[TEXT_PROFILE_DATE];
+    m_labelTexts[2] = g_textBank->strings[TEXT_PROFILE_PLAYING_TIME];
+    m_labelTexts[3] = g_textBank->strings[TEXT_STAT_EVENTS_UNLOCKED];
+    m_labelTexts[4] = g_textBank->strings[TEXT_PROFILE_GOLD_MEDALS];
 
     // Name; date of save as month/day/year.
     m_valueTexts[0] = rec->name;
@@ -913,7 +913,7 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
     unsigned day = date.m_day;
     unsigned year = date.m_year;
     UTF16 *dateText = m_dateText;
-    FormatThreeNumbersW(&month, dateText, g_textBank->strings[0x2844 / 4], &day, &year);
+    FormatThreeNumbersW(&month, dateText, g_textBank->strings[TEXT_DATE_FORMAT], &day, &year);
     m_valueTexts[1] = dateText;
 
     // Playing time as hours and minutes, singular or plural. Must stay one call per form.
@@ -923,14 +923,14 @@ void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)
     UTF16 *timeText = m_timeText;
     if (hours == 1) {
         if (minutes == 1)
-            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[0x2848 / 4], &minutes);
+            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[TEXT_HOUR_MIN], &minutes);
         else
-            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[0x284C / 4], &minutes);
+            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[TEXT_HOUR_MINS], &minutes);
     } else {
         if (minutes == 1)
-            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[0x2850 / 4], &minutes);
+            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[TEXT_HOURS_MIN], &minutes);
         else
-            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[0x2854 / 4], &minutes);
+            FormatTwoNumbersW(&hours, timeText, g_textBank->strings[TEXT_HOURS_MINS], &minutes);
     }
     m_valueTexts[2] = timeText;
 

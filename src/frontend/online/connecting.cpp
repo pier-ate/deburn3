@@ -81,16 +81,16 @@ bool CB3OnlineConnectingPage::Activate()
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_text = heap;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x65]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     m_state = 0;
     m_phase = 1;
-    m_text = g_textBank->strings[0x69];
+    m_text = g_textBank->strings[TEXT_CONNECTING];
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
-                                      (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
+                                      (int)g_textBank->strings[TEXT_CONNECTING], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     if (g_widgetMgr.m_helpBar.m_active) {
         g_widgetMgr.m_helpBar.SetText(m_text, 0, 0, 80.0f);
     } else {
@@ -112,13 +112,13 @@ bool CB3OnlineConnectingPage::Activate2()
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_text = heap;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x65]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
-                                      (int)g_textBank->strings[0x66], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
+                                      (int)g_textBank->strings[TEXT_CONNECTING_TO_EA_DOTS], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     m_state = 1;
     StartConnect();
     return true;
@@ -139,14 +139,14 @@ bool CB3OnlineConnectingPage::StartConnect()
         g_widgetMgr.m_text.m_text = 0;
     }
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
-                                      (int)g_textBank->strings[0x69], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
+                                      (int)g_textBank->strings[TEXT_CONNECTING], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     g_netSession.m_lobby.ConnectToServer(kLobbyServer, 0x5532);
     char sameGame[100];
     char otherGame[100];
-    UnicodeToUtf8(g_textBank->strings[0x16], sameGame, 100);
-    UnicodeToUtf8(g_textBank->strings[0xBF3], otherGame, 100);
+    UnicodeToUtf8(g_textBank->strings[TEXT_ONLINE], sameGame, 100);
+    UnicodeToUtf8(g_textBank->strings[TEXT_PLAYING_BURNOUT_3], otherGame, 100);
     g_buddyClient.Create(sameGame, otherGame,g_onlineLocales[g_language], g_language);
-    m_text = g_textBank->strings[0x69];
+    m_text = g_textBank->strings[TEXT_CONNECTING];
     if (g_widgetMgr.m_helpBar.m_active) {
         g_widgetMgr.m_helpBar.SetText(m_text, 0, 0, 80.0f);
     } else {
@@ -158,7 +158,7 @@ bool CB3OnlineConnectingPage::StartConnect()
 // FUNCTION: 0x000964f0 ?Update@CB3OnlineConnectingPage@@
 void CB3OnlineConnectingPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     switch (m_state) {
     case 0:
@@ -217,14 +217,14 @@ void CB3OnlineConnectingPage::PollAuth()
             g_feFade.m_result = 0x14;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
     } else if (m_phase == 2) {
         if (g_netSession.Prepare(0)) {
             m_phase = 1;
-            g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x68], 0, 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_ACCESSING_NETWORK], 0, 0, 80.0f);
         }
     } else if (m_phase == 1) {
         bool started = g_netSession.PrepareManager(&g_xnetLink, 0x102B50, 0, g_audioTime);
@@ -251,7 +251,7 @@ void CB3OnlineConnectingPage::PollConnected()
         g_feFade.m_result = 0x15;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     case LOBBYREQ_DONE:
@@ -259,7 +259,7 @@ void CB3OnlineConnectingPage::PollConnected()
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     }

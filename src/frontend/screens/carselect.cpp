@@ -220,9 +220,9 @@ void CB3CarSelectPage::Update()
             bool enabled = g_sfx.m_enabled;
             g_sfx.m_backStarted = true;
             if (enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -249,9 +249,9 @@ void CB3CarSelectPage::Update()
                         bool enabled = g_sfx.m_enabled;
                         g_sfx.m_started = true;
                         if (enabled)
-                            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                         else
-                            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
                     }
                     return;
                 }
@@ -309,39 +309,39 @@ void CB3CarSelectPage::Release()
 void __fastcall FeSetScreenHeader(int mode, CgsID id)
 {
     switch (g_gameMode) {
-    case 0:
+    case GAMEMODE_WORLD_TOUR:
     {
-        int textId = 0x16A;
+        int textId = TEXT_SELECT_CAR;
         if (id != 0)
             textId = FeLobbyPageTextId(mode);
         else if (mode != 9) {
             switch (mode) {
-            case 0: textId = 0xA7F; break;
-            case 1: textId = 0xA80; break;
-            case 2: textId = 0xA81; break;
-            case 3: textId = 0xA82; break;
-            case 4: textId = 0xA83; break;
-            case 5: textId = 0xA84; break;
-            case 6: textId = 0xA85; break;
+            case 0: textId = TEXT_SELECT_COMPACT; break;
+            case 1: textId = TEXT_SELECT_MUSCLE; break;
+            case 2: textId = TEXT_SELECT_COUPE; break;
+            case 3: textId = TEXT_SELECT_SPORTS; break;
+            case 4: textId = TEXT_SELECT_SUPER; break;
+            case 5: textId = TEXT_SELECT_SPECIAL; break;
+            case 6: textId = TEXT_SELECT_HEAVYWEIGHT; break;
             }
         }
         g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[textId]);
         break;
     }
-    case 2:
-        if (g_twoPlayerMode == 4) {
+    case GAMEMODE_MULTIPLAYER:
+        if (g_twoPlayerMode == MULTI_PARTY_CRASH) {
             if (g_eventRequest.m_sameCar) {
-                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x16A]);    // "SELECT CAR"
+                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_CAR]);    // "SELECT CAR"
             } else {
-                const UTF16 *arg = g_textBank->strings[0x2F4 + g_eventRequest.m_slot];
-                const UTF16 *fmt = g_textBank->strings[0x9CE];
+                const UTF16 *arg = g_textBank->strings[TEXT_PLAYER1 + g_eventRequest.m_slot];
+                const UTF16 *fmt = g_textBank->strings[TEXT_PLAYER_SELECT_CAR];
                 UTF16 *dst = g_feFade.m_strings.m_next;
                 g_feFade.m_strings.m_next += 0x29;
                 FormatOneString(dst, fmt, &arg);
                 g_widgetMgr.m_heading.SetText(0xE, dst);
             }
         } else {
-            const UTF16 *fmt = g_textBank->strings[0x9CE];
+            const UTF16 *fmt = g_textBank->strings[TEXT_PLAYER_SELECT_CAR];
             UTF16 *dst = g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 0x29;
             SWStrArg a;
@@ -352,7 +352,7 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
         }
         break;
     default:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x16A]);    // "SELECT CAR"
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_CAR]);    // "SELECT CAR"
         break;
     }
 }
@@ -372,7 +372,7 @@ void CB3CarSelectPage::RefreshPrompts()
             int sel = g_widgetMgr.m_carousel.m_pos;
             if (!g_widgetMgr.m_carousel.IsUnlocked(sel)) {
                 int car = FindCarIndex(((CCarouselView *)&g_widgetMgr.m_carousel)->SlotCar(sel));
-                int textId = car > -1 ? g_carNameIds[car] : 0x4EA;
+                int textId = car > -1 ? g_carNameIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS;
                 g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[textId], 0, krPopupTop);
             } else {
                 g_widgetMgr.m_helpBar.Prepare();

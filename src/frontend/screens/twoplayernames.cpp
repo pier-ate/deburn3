@@ -99,7 +99,7 @@ bool __stdcall NameEntryActivate(void *screen)
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     UTF16 *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 9;
     view->m_names[0] = text;
@@ -108,7 +108,7 @@ bool __stdcall NameEntryActivate(void *screen)
     g_feFade.m_strings.m_next += 9;
     view->m_names[1] = text;
     *text = 0;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[419]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_ENTER_NAMES]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
     g_widgetMgr.m_promptBar.Refresh();
@@ -117,9 +117,9 @@ bool __stdcall NameEntryActivate(void *screen)
     SMenuHeader *header = (SMenuHeader *)&((CB3MultiplayerNamesPage *)screen)->m_list;  // ONLY-MATCHING: through `screen`, not `view`
     header->row = 0;
     header->numRows = 3;
-    SetMenuBody(&view->m_rows[0], g_textBank->strings[420], view->m_names[0], 1, OPTION_TEXT);
-    SetMenuBody(&view->m_rows[1], g_textBank->strings[421], view->m_names[1], 1, OPTION_TEXT);
-    SetMenuBody(&view->m_rows[2], g_textBank->strings[286], 0, 0, OPTION_ACTION);
+    SetMenuBody(&view->m_rows[0], g_textBank->strings[TEXT_P1], view->m_names[0], 1, OPTION_TEXT);
+    SetMenuBody(&view->m_rows[1], g_textBank->strings[TEXT_P2], view->m_names[1], 1, OPTION_TEXT);
+    SetMenuBody(&view->m_rows[2], g_textBank->strings[TEXT_CONTINUE], 0, 0, OPTION_ACTION);
     g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&view->m_list, 240.0f, &view->m_rows[0]);
     view->m_keyboard = 0;
     g_widgetMgr.m_onScreenKeyboard.Prepare();
@@ -138,7 +138,7 @@ enum { NAME_CAPACITY = 9 };
 void CB3MultiplayerNamesPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)m_keyboard) {
@@ -237,7 +237,7 @@ void CB3MultiplayerNamesPage::Update()
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 g_feFade.m_pad = g_game.input.acceptPad;
                 PlayFeStartSound();
                 break;
@@ -247,7 +247,7 @@ void CB3MultiplayerNamesPage::Update()
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
-                w.SetAllowableCharacters(0x280);
+                w.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
                 w.SetText(m_names[1], true);
                 w.m_maxLength = 9;
                 break;
@@ -256,7 +256,7 @@ void CB3MultiplayerNamesPage::Update()
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
-                w.SetAllowableCharacters(0x280);
+                w.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
                 w.SetText(m_names[0], true);
                 w.m_maxLength = 9;
                 break;
@@ -266,7 +266,7 @@ void CB3MultiplayerNamesPage::Update()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
         }
         return;

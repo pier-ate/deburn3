@@ -403,7 +403,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     w->m_stepDuration = s_rowDuration[type];
     switch (type) {
     case 0:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0x229c / 4], 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_CASH_BONUS], 0, 0, 0, 0);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case 3:
@@ -475,11 +475,11 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         return;
     }
     case 7:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0x22a0 / 4], 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_CASH_MULTIPLIER], 0, 0, 0, 0);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case 8:
-        TallyShowPrompt(TallyOf(w), TallyLayer(w), g_textBank->strings[0x22a4 / 4]);
+        TallyShowPrompt(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_HEARTBREAKER]);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     case 9: {
@@ -578,7 +578,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         return;
     }
     case 14:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0x261c / 4], 0, 0xc,
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_STEALER_ACTIVATED], 0, 0xc,
                        (int)w->m_textures[7], 0);
         g_sfx.PlaySteal();
         return;
@@ -599,19 +599,19 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
 #endif
         switch (arg) {                          // textL is left unset for other awards, as in the game
         case 13:
-            textL = g_textBank->strings[0x99c / 4];
+            textL = g_textBank->strings[TEXT_CRASH_GOLD];
             mode = 2;
             g_engineDuckTime = g_worldTime + 0.25f;
-            g_sfx.Play(g_sfx.m_gameBank, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);
-            g_sfx.Play(g_sfx.m_gameBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_MEDAL2, 1.0f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);
             break;
         case 12:
-            textL = g_textBank->strings[0x998 / 4];
+            textL = g_textBank->strings[TEXT_CRASH_SILVER];
             mode = 3;
             g_sfx.PlayMedal(1, false);
             break;
         case 11:
-            textL = g_textBank->strings[0x994 / 4];
+            textL = g_textBank->strings[TEXT_CRASH_BRONZE];
             mode = 4;
             g_sfx.PlayMedal(2, false);
             break;
@@ -622,17 +622,17 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     case 18: {
         const wchar_t *text;                    // must be one variable for all three arms
         if (arg == 10) {
-            text = g_textBank->strings[0x2824 / 4];
+            text = g_textBank->strings[TEXT_DRAW];
         } else if (arg == 8) {
             text = (const wchar_t *)g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 0x10;
-            const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
+            const UTF16 *fmt = g_textBank->strings[TEXT_WINS];
             CUniText name(g_raceState.racerPool[0].progress.name);
             FormatWithText((UTF16 *)text, fmt, name);
         } else {
             text = (const wchar_t *)g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 0x10;
-            const UTF16 *fmt = g_textBank->strings[0xbc0 / 4];
+            const UTF16 *fmt = g_textBank->strings[TEXT_WINS];
             CUniText name(g_raceState.racerPool[1].progress.name);
             FormatWithText((UTF16 *)text, fmt, name);
         }
@@ -641,11 +641,11 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         return;
     }
     case 19:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0xb78 / 4], 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_TOTAL_SCORE], 0, 0, 0, 0);
         TallyShowPoints(w, g_localCrashScore);
         return;
     case 20:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[0xbbc / 4], 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_COMBINED_SCORE], 0, 0, 0, 0);
         TallyShowPoints(w, g_localCrashScore + g_raceState.racerPool[1].progress.finalScore.crashTotal);
         return;
     default:
@@ -690,14 +690,14 @@ void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w)
         w->AddTallyRow(true, w->BonusTexture(modeA), FeTallyPoints(modeA));
     if (modeB)
         w->AddTallyRow(false, w->BonusTexture(modeB), FeTallyPoints(modeA));
-    g_sfx.Play(g_sfx.m_frontEndBank, 0x59515E7D68200000ui64, 1.0f, 1.0f, false, 0.2f);
+    g_sfx.Play(g_sfx.m_frontEndBank, SOUND_CASH2, 1.0f, 1.0f, false, 0.2f);
     switch (modeA) {
     case 4:
-        g_sfx.Play(g_sfx.m_gameBank, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_CBREAK, 1.0f, 1.0f, false, 0.0f);
         break;
     case 5:
     case 6:
-        g_sfx.Play(g_sfx.m_gameBank, 0x96695B9936200000ui64, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_MULTI, 1.0f, 1.0f, false, 0.0f);
         break;
     case 7:
         g_sfx.PlayHBreak();
@@ -705,11 +705,11 @@ void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w)
     }
     switch (modeB) {
     case 4:
-        g_sfx.Play(g_sfx.m_gameBank, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_CBREAK, 1.0f, 1.0f, false, 0.0f);
         break;
     case 5:
     case 6:
-        g_sfx.Play(g_sfx.m_gameBank, 0x96695B9936200000ui64, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_MULTI, 1.0f, 1.0f, false, 0.0f);
         break;
     case 7:
         g_sfx.PlayHBreak();

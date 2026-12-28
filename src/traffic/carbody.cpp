@@ -256,7 +256,7 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
 // ONLY-MATCHING: the three BLOCK_BORDERs, the three volatile reads and the order of the stores must stay.
 void ConstructVehiclePhysics(CVehicle *car)
 {
-    car->m_driverKind = 0;
+    car->m_driverKind = DRIVERKIND_NONE;
     car->m_matrix = 0;
     car->m_contacts = (CContactList *)&g_contactStore;
     g_contactStore.m_count = 0;

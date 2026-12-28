@@ -86,7 +86,7 @@ void CB3GenericVSelectPage::Update()
             }
         }
     }
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
@@ -103,7 +103,7 @@ void CB3GenericVSelectPage::Update()
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
@@ -112,7 +112,7 @@ void CB3GenericVSelectPage::Update()
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
         return;
     }

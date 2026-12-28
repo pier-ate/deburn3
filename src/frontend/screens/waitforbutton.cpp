@@ -33,6 +33,6 @@ inline float UnplacedConstants244(float r) { return r * krPopupWidth; }
 // pad 0 confirms, start the fade-out.
 void CWaitForButtonPage::Update()
 {
-    if (g_feFade.m_phase == 5 && g_game.input.MenuAccept(0))
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN && g_game.input.MenuAccept(0))
         BeginScreenExit(false);
 }

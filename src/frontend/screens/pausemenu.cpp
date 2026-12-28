@@ -112,37 +112,37 @@ bool CB3PausePage::Activate(bool a, bool instant)
         count = v->m_list.pos;
     CMenuItem *items = v->m_items;
     if (v->m_online) {
-        items[0].text = g_textBank->strings[0x468 / 4];
+        items[0].text = g_textBank->strings[TEXT_RESUME];
         items[0].disabled = false;
         items[0].isNew = false;
-        v->m_items[1].text = g_textBank->strings[0x46C / 4];
+        v->m_items[1].text = g_textBank->strings[TEXT_RETIRE];
         v->m_items[1].disabled = false;
         v->m_items[1].isNew = false;
-        v->m_items[2].text = g_textBank->strings[0x60C / 4];
+        v->m_items[2].text = g_textBank->strings[TEXT_AUDIO];
         v->m_items[2].disabled = false;
         v->m_items[2].isNew = false;
-        v->m_items[3].text = g_textBank->strings[0x2B8 / 4];
+        v->m_items[3].text = g_textBank->strings[TEXT_CONTROLLERS];
         v->m_items[3].disabled = false;
         v->m_items[3].isNew = false;
-        v->m_items[4].text = g_textBank->strings[0xBCC / 4];
+        v->m_items[4].text = g_textBank->strings[TEXT_QUIT_TO_LOBBY];
         v->m_items[4].disabled = false;
         v->m_items[4].isNew = false;
-        v->m_items[5].text = g_textBank->strings[0x50 / 4];
+        v->m_items[5].text = g_textBank->strings[TEXT_CHANGE_VOICE_OUTPUT];
         v->m_items[5].disabled = false;
         v->m_items[5].isNew = false;
-        v->m_items[6].text = g_textBank->strings[g_buddyClient.m_state == BUDDYSTATE_6 ? 0xD5F : 0xD5E];
+        v->m_items[6].text = g_textBank->strings[g_buddyClient.m_state == BUDDYSTATE_6 ? TEXT_APPEAR_ONLINE : TEXT_APPEAR_OFFLINE];
         v->m_items[6].disabled = false;
         v->m_items[6].isNew = false;
         v->m_list.pos = count;
         v->m_list.count = 7;
     } else {
-        items[0].text = g_textBank->strings[0x468 / 4];
+        items[0].text = g_textBank->strings[TEXT_RESUME];
         items[0].disabled = false;
         items[0].isNew = false;
         v->m_action[0] = 0;
         int n = 1;
         if (!ActivateModeFlag38()) {
-            items[n].text = g_textBank->strings[0x474 / 4];
+            items[n].text = g_textBank->strings[TEXT_RESTART];
             items[n].disabled = false;
             items[n].isNew = false;
             v->m_action[n] = n;
@@ -150,19 +150,19 @@ bool CB3PausePage::Activate(bool a, bool instant)
             if (g_session && g_session->owner == (CTask *)&g_game.series
                 && g_game.series.stage > 0) {
                 CMenuItem *item = &v->m_items[n];
-                item->text = g_textBank->strings[0x2720 / 4];
+                item->text = g_textBank->strings[TEXT_RESTART_GP];
                 item->disabled = false;
                 item->isNew = false;
                 v->m_action[n] = n;
                 n++;
             }
         }
-        v->m_items[n].text = g_textBank->strings[0x60C / 4];
+        v->m_items[n].text = g_textBank->strings[TEXT_AUDIO];
         v->m_items[n].disabled = false;
         v->m_items[n].isNew = false;
         v->m_action[n] = 3;
         n++;
-        v->m_items[n].text = g_textBank->strings[0x2B8 / 4];
+        v->m_items[n].text = g_textBank->strings[TEXT_CONTROLLERS];
         v->m_items[n].disabled = false;
         v->m_items[n].isNew = false;
         v->m_action[n] = 4;
@@ -170,13 +170,13 @@ bool CB3PausePage::Activate(bool a, bool instant)
         if (g_session && SessionMode()->CanEndEarly()) {
             v->m_canEndSession = true;
             bool none = g_raceState.racerPool[0].progress.finishReason == 0;
-            v->m_items[n].text = g_textBank->strings[0x470 / 4];
+            v->m_items[n].text = g_textBank->strings[TEXT_END_SESSION];
             v->m_items[n].disabled = !none;
         } else {
             if (g_session && g_session->owner == (CTask *)&g_game.series)
-                v->m_items[n].text = g_textBank->strings[0x480 / 4];
+                v->m_items[n].text = g_textBank->strings[TEXT_CRASH_NAV];
             else
-                v->m_items[n].text = g_textBank->strings[0x47C / 4];
+                v->m_items[n].text = g_textBank->strings[TEXT_QUIT];
             v->m_items[n].disabled = false;
         }
         v->m_items[n].isNew = false;
@@ -185,7 +185,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
         v->m_list.pos = count;
         v->m_list.count = n;
     }
-    const unsigned short *title = g_textBank->strings[0x464 / 4];
+    const unsigned short *title = g_textBank->strings[TEXT_PAUSED];
     if (!v->m_online && g_session && g_session == &g_special) {
         unsigned short *buf = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
@@ -193,7 +193,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
         if (ActivateModeFlag38())
             count += g_turnBasedChallenge.m_player * 2;
         int number = count + 1;
-        FormatInt(&number, buf, g_textBank->strings[0x2FF0 / 4]);
+        FormatInt(&number, buf, g_textBank->strings[TEXT_PAUSED_BY_PLAYER]);
         title = buf;
     }
     g_widgetMgr.m_heading.SetText(5, title);
@@ -248,30 +248,30 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
                 g_feFade.m_result = 6;
                 g_feFade.m_startFlag = true;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
                 return;
             case 4:
                 s->m_state = 0;
                 if (g_hostPlayerId == g_netSession.m_localPlayerId) {
                     strings = g_textBank->strings;
-                    ExitMenuPrompt(strings, strings[0x3504 / 4]);
+                    ExitMenuPrompt(strings, strings[TEXT_ASK_LEAVE_ENDS_THIS_SESSION]);
                 } else {
                     strings = g_textBank->strings;
-                    ExitMenuPrompt(strings, strings[0x48C / 4]);
+                    ExitMenuPrompt(strings, strings[TEXT_ASK_QUIT]);
                 }
                 return;
             case 1:
                 s->m_state = 1;
                 strings = g_textBank->strings;
-                ExitMenuPrompt(strings, strings[0x488 / 4]);
+                ExitMenuPrompt(strings, strings[TEXT_ASK_RETIRE_PAUSED]);
                 return;
             case 2:
                 s->m_left = true;
                 g_feFade.m_result = 0x4C;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
                 return;
             case 5:
@@ -285,7 +285,7 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
                 g_feFade.m_result = 0x4D;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
                 return;
             default:
@@ -297,25 +297,25 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
             g_feFade.m_result = 6;
             g_feFade.m_startFlag = true;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         case 1:
             s->m_state = 2;
             strings = g_textBank->strings;
-            ExitMenuPrompt(strings, strings[0x484 / 4]);
+            ExitMenuPrompt(strings, strings[TEXT_ASK_RESTART_EVENT]);
             return;
         case 2:
             s->m_state = 3;
             strings = g_textBank->strings;
-            ExitMenuPrompt(strings, strings[0x4F0 / 4]);
+            ExitMenuPrompt(strings, strings[TEXT_ASK_RESTART_GRAND_PRIX]);
             return;
         case 3:
             s->m_left = true;
             g_feFade.m_result = 0x4C;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         case 4:
@@ -323,14 +323,14 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
             g_feFade.m_result = 0x4D;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         case 5:
             if (s->m_canEndSession) {
                 s->m_state = 4;
                 strings = g_textBank->strings;
-                ExitMenuPrompt(strings, strings[0x4C4 / 4]);
+                ExitMenuPrompt(strings, strings[TEXT_ASK_END_SESSION]);
             } else {
                 int msg = 0x12F;
                 if (g_game.IsInSeries())
@@ -386,7 +386,7 @@ padCheck:
         g_feFade.m_result = 6;
         g_feFade.m_startFlag = true;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
     }
 }
@@ -403,22 +403,22 @@ void CB3PausePage::UpdateRetirePrompt(int player)
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         break;
     case 4:
         g_feFade.m_result = 9;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         break;
     }
@@ -436,22 +436,22 @@ void CB3PausePage::UpdateLeavePrompt(int player)
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         break;
     case 4:
         g_feFade.m_result = 0xb;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         break;
     }
@@ -469,9 +469,9 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         break;
     case 4:
@@ -482,13 +482,13 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
             g_feFade.m_result = 7;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         break;
     }
@@ -509,9 +509,9 @@ void CB3PausePage::UpdateEndSessionPrompt(int player)
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         break;
     case kResultAccept:
@@ -519,13 +519,13 @@ void CB3PausePage::UpdateEndSessionPrompt(int player)
         g_feFade.m_result = 6;
         g_feFade.m_startFlag = true;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         break;
     }
@@ -537,7 +537,7 @@ void CB3PausePage::UpdateEndSessionPrompt(int player)
 void CB3PausePage::Update()
 {
     const CB3PausePage *view = this;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     int player;
     if (view->m_online) {
@@ -548,7 +548,7 @@ void CB3PausePage::Update()
             g_feFade.m_result = 6;
             g_feFade.m_startFlag = true;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
             return;
         }
@@ -600,13 +600,13 @@ void BuildVoiceRow(CB3PausePage *screen)
     const unsigned short *text;
     switch (mode) {
     case VOICE_HEADSET:
-        text = g_textBank->strings[0x2C0 / 4];
+        text = g_textBank->strings[TEXT_VOICE_TO_COMMUNICATOR];
         break;
     case VOICE_SPEAKERS:
-        text = g_textBank->strings[0x2BC / 4];
+        text = g_textBank->strings[TEXT_VOICE_TO_SPEAKER];
         break;
     case VOICE_OFF:
-        text = g_textBank->strings[0x2C4 / 4];
+        text = g_textBank->strings[TEXT_VOICE_TO_MUTE];
         break;
     }
     view->m_items[5].text = text;

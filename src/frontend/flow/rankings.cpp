@@ -385,7 +385,7 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
         if (!g_netSession.m_lobby.OpenRankQuery("PS2.en")) {
         error:
             m_mode = 7;
-            g_screenMgr.m_error.Show(0x81, 0x44F, 2);
+            g_screenMgr.m_error.Show(TEXT_ERROR_TITLE, TEXT_LOBBY_KICKED_FROM_ROOM, 2);
             return;
         }
         m_mode = 0;

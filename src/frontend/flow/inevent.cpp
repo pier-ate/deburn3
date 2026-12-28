@@ -95,9 +95,9 @@ void FlowOptionsResult(CB3GameState *self, int code)
         g_frontEndRequest.CacheSessionFlags();
         g_menuFlow.SetState(kMenuStateLoading, 0);
         g_initialMenuState = kMenuStateAutoSave;
-        if (g_game.mode == 5) {
+        if (g_game.mode == GAMESTATE_RUN) {
             g_game.nextTask = &g_frontEnd;
-            g_game.state = 6;
+            g_game.state = GAMESTATE_LEAVE_STAGE;
         }
         break;
 
@@ -115,7 +115,7 @@ void FlowOptionsResult(CB3GameState *self, int code)
 
     case 64:    // the crash results' way out (0x72D92); 64 is right (the game's byte table 0x67620)
         if (g_game.current && g_game.current->mode) {
-            if (g_game.current->mode->GetOfflineGameModeType() == 6)
+            if (g_game.current->mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH)
                 ((CB3OfflineSingleCrashLogic *)g_game.current->mode)->EndEvent();
         }
         break;

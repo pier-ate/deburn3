@@ -87,16 +87,16 @@ void MainMenuNextPage(int c)
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
-            slot0->SetName(g_textBank->strings[0x690 / 4]);
-        g_gameMode = 0;
+            slot0->SetName(g_textBank->strings[TEXT_P1]);
+        g_gameMode = GAMEMODE_WORLD_TOUR;
         g_menuFlow.SetState(kMenuStateCrashNav, 0);
         break;
     case 1 :
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
-            slot0->SetName(g_textBank->strings[0x690 / 4]);
-        g_gameMode = 1;
+            slot0->SetName(g_textBank->strings[TEXT_P1]);
+        g_gameMode = GAMEMODE_SINGLE_EVENT;
         g_menuFlow.SetState(kMenuStateOnePlayerModeSelect, 0);
         break;
     case 2 :
@@ -107,13 +107,13 @@ void MainMenuNextPage(int c)
                 slot0->SetName(c0->playerNames[0]);
                 name2 = c0->playerNames[1];
             } else {
-                slot0->SetName(g_textBank->strings[0x690 / 4]);
-                name2 = g_textBank->strings[0x694 / 4];
+                slot0->SetName(g_textBank->strings[TEXT_P1]);
+                name2 = g_textBank->strings[TEXT_P2];
             }
             ((CViewSlot *)& g_racePad2)->SetName(name2);
             // both players' totals; number 0 (0x4D4960) must be cleared first
             g_teamCrashWins[1] = g_teamCrashWins[0] = 0;
-            g_gameMode = 2;
+            g_gameMode = GAMEMODE_MULTIPLAYER;
             g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 0);
             break;
         }
@@ -121,9 +121,9 @@ void MainMenuNextPage(int c)
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
-            slot0->SetName(g_textBank->strings[0x690 / 4]);
+            slot0->SetName(g_textBank->strings[TEXT_P1]);
         g_onlineMenus = true;
-        g_gameMode = 3;
+        g_gameMode = GAMEMODE_ONLINE;
         g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
     case 4 :

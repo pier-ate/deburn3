@@ -47,7 +47,7 @@ bool CB3BootMemoryCardPage::Show()
     SetCurrentScreen(this);
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[0xC9]);
+    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[TEXT_SELECT_OPTION]);
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
     g_postEventScratch[1] = text;
@@ -66,7 +66,7 @@ bool CB3BootMemoryCardPage::Show()
 void CB3BootMemoryCardPage::Update()
 {
     CB3BootMemoryCardPage *self = this;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     int r = g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1);
     self->m_page = r;
@@ -78,7 +78,7 @@ void CB3BootMemoryCardPage::Update()
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             break;
         }
@@ -90,7 +90,7 @@ void CB3BootMemoryCardPage::Update()
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             break;
         }
@@ -160,12 +160,12 @@ void CB3BootMemoryCardPage::Start()
     switch (m_result) {
     case 0:
     case 1:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         return;
     case 2:
-        g_widgetMgr.m_profileMessageBox.Open(false, 4, g_textBank->strings[0x8B8], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 4, g_textBank->strings[TEXT_PROFILE_REQUIRED], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x108, 3);
@@ -173,7 +173,7 @@ void CB3BootMemoryCardPage::Start()
     case 3: {
         int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
         g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
-        FormatInt(&missing, g_postEventScratch[1], g_textBank->strings[0x84]);
+        FormatInt(&missing, g_postEventScratch[1], g_textBank->strings[TEXT_NO_SPACE_FOR_PROFILE]);
         g_widgetMgr.m_profileMessageBox.Open(false, 1, g_postEventScratch[1], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
@@ -181,7 +181,7 @@ void CB3BootMemoryCardPage::Start()
         break;
     }
     case 4:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x86], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_DASHBOARD_LOSES_GAME], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x108, 3);

@@ -93,14 +93,27 @@ struct CFeFade
     enum { NUM_COLOURS = 26 };          // colour .. m_caption2
 
     // A screen ends by putting a number into m_result and starting a fade; the menu-flow state gets it as `b` of
-    // STATEMSG_NOTIFY. What the numbers mean depends on the screen, but these are used by many:
-    //   0..2 done (1 is the usual one), 3 back
-    //   0x1A the on-screen keyboard was left, 0x1B its text was accepted (sent while the screen stays open)
-    // and on the online screens:
-    //   0x1D the game was left      0x1E choose a car             0x1F to the lobby a friend is in
-    //   0x20 to a friend's game     0x22 the name is taken        0x23 change the game's options
-    //   0x24 the friends list       0x25 read a message           0x26 report its sender
-    //   0x28 the game is gone       0x2A report a player          0x2C a player's statistics
+    // STATEMSG_NOTIFY. What the numbers mean depends on the screen; most give 0 to 2 for "done" (1 is the usual one) and 3 for
+    // "back". These mean the same wherever they are used; read what a screen does with 3 before you call it RESULT_BACK.
+    enum EResult
+    {
+        RESULT_BACK           = 3,
+        RESULT_KEYBOARD_LEFT  = 0x1A,   // the keyboard on the screen was left
+        RESULT_KEYBOARD_DONE  = 0x1B,   // its text was accepted (sent while the screen stays open)
+        // the online screens
+        RESULT_GAME_LEFT      = 0x1D,
+        RESULT_CHOOSE_CAR     = 0x1E,
+        RESULT_FRIENDS_LOBBY  = 0x1F,   // to the lobby a friend is in
+        RESULT_FRIENDS_GAME   = 0x20,   // to a friend's game
+        RESULT_NAME_TAKEN     = 0x22,
+        RESULT_GAME_OPTIONS   = 0x23,   // change the game's options
+        RESULT_FRIENDS_LIST   = 0x24,
+        RESULT_READ_MESSAGE   = 0x25,
+        RESULT_REPORT_SENDER  = 0x26,   // of that message
+        RESULT_GAME_GONE      = 0x28,
+        RESULT_REPORT_PLAYER  = 0x2A,
+        RESULT_PLAYER_STATS   = 0x2C
+    };
 
     // The values of m_phase.
     enum EPhase

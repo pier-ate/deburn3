@@ -1308,7 +1308,7 @@ bool CB3TrafficSystem::UpdateLoad()
                 CStageBase *cur = g_game.current;
                 if (cur) {
                     CB3StageLogic *mode = cur->mode;
-                    if (mode && mode->GetOfflineGameModeType() != 6 && mode->GetOnlineGameModeType() != 3 && mode->GetOnlineGameModeType() != 4)
+                    if (mode && mode->GetOfflineGameModeType() != OFFLINETYPE_CRASH && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_TURNS && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_COMPETITIVE)
                         mode->GetOnlineGameModeType();
                 }
                 tw->m_timedSections = 1;

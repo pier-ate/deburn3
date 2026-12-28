@@ -88,13 +88,13 @@ void CB3OfflineLapEliminatorLogic::Update()
             progress->state = RACESTATE_FINISHED;
             if (g_session) {
                 CB3StageLogic *mode = g_session->mode;
-                if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
+                if (mode && (mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)) {
                     if (!g_snapshotReplaying)
                         ProgressReplayHook(progress);
                 }
                 if (g_session) {
                     mode = g_session->mode;
-                    if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
+                    if (mode && (mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)) {
                         if (g_snapshotReplaying)
                             break;
                         int score = progress->crashTotal;
@@ -151,7 +151,7 @@ void CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap(CRacer *racer)
         if (count == 1)
             EliminateRacer(g_raceState.racers[best]);
         if (racer->progress.kind == 0)
-            g_sfx.Play(g_sfx.m_gameBank, 0x5A48FEB638600000ui64, 0.75f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_CHECK, 0.75f, 1.0f, false, 0.0f);
     }
 }
 

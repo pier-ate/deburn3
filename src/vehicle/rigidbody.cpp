@@ -107,14 +107,14 @@ extern inline float __stdcall ContactImpulse(CB3CollidingBody *car, const CVec4 
 // be cleared with memset.
 void ConstructBodyPart(CLooseBodyPart *slot)
 {
-    slot->m_driverKind = 0;
+    slot->m_driverKind = DRIVERKIND_NONE;
     slot->m_matrix = 0;
     slot->m_contacts = (CContactList *)&g_contactStore;
     g_contactStore.m_count = 0;
     g_contactStore.m_triList = g_contactStoreTris;
     g_contactStore.m_idList = g_contactStoreIds;
     PrepareCollidingBody(slot);
-    slot->m_driverKind = 7;
+    slot->m_driverKind = DRIVERKIND_PART;
     slot->m_partMatrix.row[0] = g_vecX;
     slot->m_partMatrix.row[1] = g_vecY;
     slot->m_partMatrix.row[2] = g_vecZ;
@@ -938,7 +938,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     s.y = b->m_mass;
     s.z = kUnity;
     g *= s;
-    if (!b->m_crashed && b->m_driverKind != 6) {
+    if (!b->m_crashed && b->m_driverKind != DRIVERKIND_PROP) {
         b->m_force.v = _mm_add_ps(b->m_force.v, g.v);
     } else {
         CMatrix *mat = b->m_matrix;

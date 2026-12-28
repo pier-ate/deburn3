@@ -316,7 +316,7 @@ bool CModeCOnline::UpdateLaunch(bool request, bool finish)
         }
     } else if (!request || g_game.input.pads[g_game.input.padOfPlayer[0]].menu.rep[4].pressed != 0
                || (!g_introRunning1 && !g_introRunning2)) {
-        g_game.state = 4;
+        g_game.state = GAMESTATE_LOAD_WORLD;
         g_crashSceneActive = g_game.worldLoaded = false;
         m_loadingTrack = true;
     }
@@ -659,7 +659,7 @@ bool UpdateSendResults()
         SessionMode()->IncrementTotalScore(old);
         PackResult((SResultMsg *)&slot->m_tag, (const SResultRec *)prog);
     }
-    if (SessionMode()->GetOnlineGameModeType() == 5) {
+    if (SessionMode()->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE) {
         SNetSlot *slot = FindLocalSlot();
         if (slot) {
             int kind = GmMultiplierKind(g_raceState.racerPool[0].progress.finalScore.crashPickups, slot->crashPickups);
@@ -690,13 +690,13 @@ bool UpdateSendResults()
             SessionMode()->IncrementTotalScore(g_localCrashScore);
         }
     }
-    if (SessionMode()->GetOnlineGameModeType() == 4 || SessionMode()->GetOnlineGameModeType() == 5) {
+    if (SessionMode()->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || SessionMode()->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE) {
         SNetSlot *slot = FindLocalSlot();
         if (slot) {
             const int *track = (const int *)&g_session->setup.track;
             int a = track[0];
             int b = track[1];
-            int v = SessionMode()->GetOnlineGameModeType() == 5 ? slot->crashTotal + g_localCrashScore : g_localCrashScore;
+            int v = SessionMode()->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE ? slot->crashTotal + g_localCrashScore : g_localCrashScore;
             if (g_frontEndRequest.m_dirty) {
                 SProfileRecord *profile = g_profile;
                 g_frontEndRequest.m_dirty = false;
@@ -899,9 +899,9 @@ void SyncSnapshotToSession()
         }
     }
     if (changed)
-        g_game.state = 10;
+        g_game.state = GAMESTATE_NEXT_REPLAY;
     else
-        g_game.state = 12;
+        g_game.state = GAMESTATE_START_REPLAY;
 }
 
 // FUNCTION: 0x0002b030
@@ -988,9 +988,9 @@ bool CModeCOnline::QuitIfRequested()
         if (g_feFade.m_screen)
             g_feFade.Reset();
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
-        if (g_game.mode == 5) {
+        if (g_game.mode == GAMESTATE_RUN) {
             g_game.nextTask = &g_frontEnd;
-            g_game.state = 6;
+            g_game.state = GAMESTATE_LEAVE_STAGE;
         }
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
         return true;

@@ -134,7 +134,7 @@ void CEventRequest::Start()
         setup = SetupMultiRace(this);
         break;
     case 2:
-        if (m_rules[1] != 4)
+        if (m_rules[1] != MULTI_PARTY_CRASH)
             setup = SetupSplitScreen(this);
         else
             setup = SetupCrashParty(this);
@@ -154,9 +154,9 @@ void CEventRequest::Start()
     m_state = 2;
     ChangeState(&g_menuFlow, kStateLoading, 0);
     ResetFrontEndRequest(&g_frontEndRequest);
-    if (g_game.mode == 5) {
+    if (g_game.mode == GAMESTATE_RUN) {
         g_game.nextTask = setup;
-        g_game.state = 6;
+        g_game.state = GAMESTATE_LEAVE_STAGE;
     }
 }
 
@@ -167,7 +167,7 @@ void CStageBase::ApplyCars(CEventRequest *request)
 {
     CONV_STACK(request);
     if (4 != request->m_mode) {
-        if ((2 == request->m_mode) && request->m_rules[1] == 4) {
+        if ((2 == request->m_mode) && request->m_rules[1] == MULTI_PARTY_CRASH) {
             for (int slot = 0; slot < request->m_numCars; slot++) {
                 g_carSlots.Set(slot, request->m_cars[slot], request->m_colours[slot]);
             }
@@ -205,19 +205,19 @@ void CStageBase::ApplyCars(CEventRequest *request)
 // true for the car viewer.
 bool IsCrashEventRequested()
 {
-    if (g_eventRequest.m_mode == 0) {
-        if (g_eventRequest.m_rules[0] == 3)
+    if (g_eventRequest.m_mode == GAMEMODE_WORLD_TOUR) {
+        if (g_eventRequest.m_rules[0] == SINGLE_CRASH)
             return true;
-    } else if (g_eventRequest.m_mode == 1) {
-        if (g_eventRequest.m_rules[0] == 3)
+    } else if (g_eventRequest.m_mode == GAMEMODE_SINGLE_EVENT) {
+        if (g_eventRequest.m_rules[0] == SINGLE_CRASH)
             return true;
-    } else if (g_eventRequest.m_mode == 2) {
-        if (g_eventRequest.m_rules[1] == 2 || g_eventRequest.m_rules[1] == 3 || g_eventRequest.m_rules[1] == 4)
+    } else if (g_eventRequest.m_mode == GAMEMODE_MULTIPLAYER) {
+        if (g_eventRequest.m_rules[1] == MULTI_TEAM_CRUSH || g_eventRequest.m_rules[1] == MULTI_DOUBLE_IMPACT || g_eventRequest.m_rules[1] == MULTI_PARTY_CRASH)
             return true;
-    } else if (g_eventRequest.m_mode == 3) {
-        if (g_eventRequest.m_rules[2] == 2 || g_eventRequest.m_rules[2] == 3 || g_eventRequest.m_rules[2] == 4)
+    } else if (g_eventRequest.m_mode == GAMEMODE_ONLINE) {
+        if (g_eventRequest.m_rules[2] == MULTI_TEAM_CRUSH || g_eventRequest.m_rules[2] == MULTI_DOUBLE_IMPACT || g_eventRequest.m_rules[2] == MULTI_PARTY_CRASH)
             return true;
-    } else if (g_eventRequest.m_mode == 4) {
+    } else if (g_eventRequest.m_mode == GAMEMODE_CAR_VIEWER) {
         return true;
     }
     return false;
@@ -507,7 +507,7 @@ CStageBase *SetupMultiRace(CEventRequest *request)
     data->colours[0] = request->m_colours[0];
     data->traffic = request->m_trafficOn != false;
     switch (request->m_rules[0]) {
-    case 0:
+    case SINGLE_RACE:
         g_crashSetup1P.mode = &g_singleRaceLogic;
         data->numB = request->NumOpponents();
         data->track = request->m_track;
@@ -519,13 +519,13 @@ CStageBase *SetupMultiRace(CEventRequest *request)
         g_gameData.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
                              request->WorldEnvValue(), true);
         break;
-    case 1:
+    case SINGLE_BURNING_LAP:
         g_crashSetup1P.mode = &g_burningLapLogic;
         data->numB = 0;
         data->track = request->m_track;
         data->event = CgsIDFromString(g_offlineEvents[OFFLINE_BURNING_LAP]);
         break;
-    case 2:
+    case SINGLE_ROAD_RAGE:
         g_crashSetup1P.mode = &g_roadRageLogic;
         data->numB = Min(request->NumOpponents(), 3);
         data->track = request->m_track;
@@ -535,7 +535,7 @@ CStageBase *SetupMultiRace(CEventRequest *request)
         }
         data->event = CgsIDFromString(g_offlineEvents[OFFLINE_ROAD_RAGE]);
         break;
-    case 3:
+    case SINGLE_CRASH:
         g_crashSetup1P.mode = &g_singleCrashLogic;
         data->numB = 0;
         data->traffic = true;
@@ -564,7 +564,7 @@ CStageBase *SetupSplitScreen(CEventRequest *request)
     data->colours[1] = request->m_colours[1];
     data->traffic = request->m_trafficOn != false;
     switch (request->m_rules[1]) {
-    case 0:
+    case MULTI_RACE:
         g_special.mode = &g_race2PLogic;
         data->numB = request->NumOpponents();
         if (data->numB > 4)
@@ -578,7 +578,7 @@ CStageBase *SetupSplitScreen(CEventRequest *request)
         g_gameData.Configure(g_vehicleCategory[FindCarIndex(*(CgsID *)&data->cars[0])],
                              request->WorldEnvValue(), true);
         break;
-    case 1:
+    case MULTI_ROAD_RAGE:
         g_special.mode = &g_roadRage2PLogic;
         data->numB = Min(request->NumOpponents(), 4);
         for (int i = 0; i < data->numB; i++) {
@@ -588,14 +588,14 @@ CStageBase *SetupSplitScreen(CEventRequest *request)
         data->track = request->m_track;
         data->event = CgsIDFromString(g_offlineEvents[OFFLINE_ROAD_RAGE]);
         break;
-    case 2:
+    case MULTI_TEAM_CRUSH:
         g_special.mode = &g_teamCrashLogic;
         data->numB = 0;
         data->traffic = true;
         data->track = request->m_track;
         data->event = request->m_firstEvent;
         break;
-    case 3:
+    case MULTI_DOUBLE_IMPACT:
         g_special.mode = &g_crashBattleLogic;
         data->numB = 0;
         data->traffic = true;
@@ -714,7 +714,7 @@ CStageBase *SetupOnlineRace(CEventRequest *request)
     data->numB = 0;
     data->cars[0] = request->m_cars[0];
     data->colours[0] = request->m_colours[0];
-    if (request->m_rules[2] != 4) {
+    if (request->m_rules[2] != MULTI_PARTY_CRASH) {
         for (int i = 1; i < request->NumPlayers(); i++) {
             data->cars[6 + i] = request->m_cars[i];
             data->colours[6 + i] = request->m_colours[i];

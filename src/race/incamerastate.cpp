@@ -116,7 +116,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         return;
     case STATEMSG_ENTER:
         m_lookBack = false;
-        if (((CState *)a)->m_id != 0xBA38E8350DC6A797ui64)
+        if (((CState *)a)->m_id != CAMSTATE_ROLLING_START)
             Flow_PickSubState(flow);
         m_phase = 0;
         return;
@@ -142,9 +142,9 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_NOTIFY:
         // The order of the cases must stay (jump table 0x1689EC, byte map 0x168A20).
         switch (a) {
-        case 0x14: flow->SetState(0xBA38E82B9CC11F7Fui64, b); return;
+        case 0x14: flow->SetState(CAMSTATE_REPLAY, b); return;
         case 0x15:
-            flow->SetState(0xBA38E5FB73BF9888ui64, *(int *)(g_racerSlotCars + flow->m_racer * 0x30));
+            flow->SetState(CAMSTATE_CRASH_MODE, *(int *)(g_racerSlotCars + flow->m_racer * 0x30));
             return;
         case 7:
         if (g_feFade.m_inGameMenu)
@@ -188,10 +188,10 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
                 MvpBlend(flow)->m_strength = 1.0f - f * f;
             }
             return;
-        case 0xF:  flow->SetState(0xBA38E6DCF8C737FFui64, b); return;
-        case 0x12: flow->SetState(0xBA38E7C8878337FFui64, b); return;
-        case 0x16: flow->SetState(0xBA38E63A96099FBFui64, b); return;
-        case 0xE:  flow->SetState(0xBA38E6DC828A38A1ui64, b); return;
+        case 0xF:  flow->SetState(CAMSTATE_INTRO, b); return;
+        case 0x12: flow->SetState(CAMSTATE_OUTRO, b); return;
+        case 0x16: flow->SetState(CAMSTATE_EDITOR, b); return;
+        case 0xE:  flow->SetState(CAMSTATE_INACTIVE, b); return;
         }
         return;
     case STATEMSG_LEAVE:                    // must be the last case

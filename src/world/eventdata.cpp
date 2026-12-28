@@ -312,8 +312,8 @@ bool CB3GameData::Prepare()
             CB3StageLogic *mode = session->mode;
             if (!mode)
                 return true;
-            if (mode->GetOfflineGameModeType() != 6 && mode->GetOnlineGameModeType() != 3 && mode->GetOnlineGameModeType() != 4
-                && mode->GetOnlineGameModeType() != 5)
+            if (mode->GetOfflineGameModeType() != OFFLINETYPE_CRASH && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_TURNS && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_COMPETITIVE
+                && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_COOPERATIVE)
                 return true;
             mode = g_session->mode;
             bool battle = mode->IsCrashBattle();

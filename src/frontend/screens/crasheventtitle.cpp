@@ -47,9 +47,9 @@ bool CB3CrashIntroPage::Activate()
     int index = FindCrashEventIndex(link->setup.event);
     int text;
     if (index >= 0)
-        text = index + 0x549;
+        text = index + TEXT_CRASH_EVENT_NAME_CAPITALS;
     else
-        text = 0x47B;
+        text = TEXT_LOBBY_INVALID_GAME_ID;
     g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
     g_widgetMgr.m_prompts.Prepare(0x10, 3);
     g_widgetMgr.m_promptBar.Refresh();
@@ -60,7 +60,7 @@ bool CB3CrashIntroPage::Activate()
 // Waits for player 0 to confirm, or player 1 in split screen (g_special).
 void CB3CrashIntroPage::Update()
 {
-    if (g_feFade.m_phase == 5 &&
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN &&
         (g_game.input.MenuAccept(0) ||
          (g_game.input.MenuAccept(1) && g_game.current && g_game.current == &g_special)))
         BeginScreenExit(true);

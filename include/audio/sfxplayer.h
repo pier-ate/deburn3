@@ -5,6 +5,7 @@
 
 #include "core/inobject.h"
 #include "core/defs.h"                  // CgsID
+#include "audio/soundids.h"             // SOUND_SELECT ..
 
 struct RwSound;                         // RenderWare audio voice handle
 struct CVoice;                          // audio engine voice (audio/soundparams.h)

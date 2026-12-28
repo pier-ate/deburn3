@@ -97,7 +97,7 @@ bool CB3MultiplayerWinsComponent::Setup(const CVec2f *a, const CVec2f *b)
                 g_feFade.m_white);
 
     {   // the title must be a local, the two vectors must be built in the call
-    const wchar_t *title = (const wchar_t *)g_textBank->strings[0x9CD];
+    const wchar_t *title = (const wchar_t *)g_textBank->strings[TEXT_TOTAL_WINS];
     ((CHudSprite *)sprites[0])->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(m_pos.x + krPromptIndent, midY)), TempVec2(CVec2(0.0f, 0.5f)), &g_feFade.m_white, 1, 1, 0, m_size.y * krPromptStretch, title, 0, FLT_MAX);
     }
     LayoutTexts();

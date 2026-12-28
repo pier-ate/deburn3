@@ -96,19 +96,19 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
     case STATEMSG_NOTIFY:
         switch (a) {
         case 0xE:
-            sm->SetState(0xBA38E6DC828A38A1ui64, 0);
+            sm->SetState(CAMSTATE_INACTIVE, 0);
             return;
         case 0x11:
-            sm->SetState(0xBA38E6DCA6D42A7Fui64, 0);
+            sm->SetState(CAMSTATE_IN_GAME, 0);
             return;
         case 0x12:
-            sm->SetState(0xBA38E7C8878337FFui64, 0);
+            sm->SetState(CAMSTATE_OUTRO, 0);
             return;
         case 0x14:
-            sm->SetState(0xBA38E82B9CC11F7Fui64, 0);
+            sm->SetState(CAMSTATE_REPLAY, 0);
             return;
         case 0x16:
-            sm->SetState(0xBA38E63A96099FBFui64, b);
+            sm->SetState(CAMSTATE_EDITOR, b);
             return;
         case 0xC:
             if (g_afterClipLoaded) {
@@ -117,7 +117,7 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
             }
             return;
         case 0xF:
-            sm->SetState(0xBA38E6DCF8C737FFui64, b);
+            sm->SetState(CAMSTATE_INTRO, b);
             return;
         case 0x19:
             ((CB3CrashCameraDirector *)&flow->m_part)->Start(true);

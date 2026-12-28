@@ -138,7 +138,7 @@ void CB3OfflineSingleCrashLogic::Update()
                 flow0->Notify(0xf, 0);
                 CStateMachine *flow1 = &g_playerFlows[1];
                 flow1->Notify(0xf, 0);
-                g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
+                g_menuFlow.SetState(kMenuStateChallengeInfo, 0);
                 m_state = 2;
                 m_loadingTrack = false;
                 g_ambientMuted = true;
@@ -153,7 +153,7 @@ void CB3OfflineSingleCrashLogic::Update()
         } else {
             g_musicPlayer.SetModeOol(4);
             if (!m_introStarted) {
-                g_menuFlow.SetState(0x94413E532FEFE99Eui64, 0);
+                g_menuFlow.SetState(kMenuStateCrashIntro, 0);
                 m_introStarted = true;
                 m_loadingScreenLeft = false;
             }
@@ -241,7 +241,7 @@ void CB3OfflineSingleCrashLogic::Update()
                         if (!g_replayPlaying) {
                             g_game.current->owner->OnChallengeFinishDriving();
                             OnRaceFinished(g_raceRequest);
-                            g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
+                            g_menuFlow.SetState(kMenuStateEventFinished, 0);
                         }
                     } else {
                         g_hudManager.hudLayout = 0;
@@ -328,7 +328,7 @@ void CB3OfflineSingleCrashLogic::OnIntroFinished()
 // FUNCTION: 0x000269a0
 void CB3OfflineSingleCrashLogic::StartLoadingTrack()
 {
-    g_game.state = 4;
+    g_game.state = GAMESTATE_LOAD_WORLD;
     g_worldReady = false;
     g_crashSceneActive = false;
     m_loadingTrack = true;

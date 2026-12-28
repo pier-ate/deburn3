@@ -50,13 +50,13 @@ static __forceinline void StartBackOut()
 {
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 4;
+    g_feFade.m_phase = CFeFade::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
     }
 }
 
@@ -66,13 +66,13 @@ static __forceinline bool CancelDownload()
 {
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 4;
+    g_feFade.m_phase = CFeFade::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         g_netSession.m_lobby.FreeWebText();
         return true;
     }
@@ -99,13 +99,13 @@ static __forceinline bool PollTextDownload(CB3OnlineNewsMenuPage *s, bool skipHe
     if (length == 0)
         return false;
     if (length < 0) {
-        text = g_textBank->strings[0x3CB];
+        text = g_textBank->strings[TEXT_NEWS_FAILED];
     } else {
         char *&buffer = s->m_text;
         buffer = (char *)g_termsBuffer;
         *(buffer + length - 1) = 0;
         if (*s->m_text == 0) {
-            text = g_textBank->strings[0x3CB];
+            text = g_textBank->strings[TEXT_NEWS_FAILED];
         } else {
             if (skipHeader) {
                 char *body = SkipBlockHeader(s->m_text);
@@ -138,10 +138,10 @@ bool CB3OnlineNewsMenuPage::Activate()
     SetCurrentScreen(this);
     m_wide = 0;
     m_text = 0;
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[0x3C7]);
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[TEXT_NEWS_TITLE]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_pageText.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,g_textBank->strings[0xB8], 0x65);
+    g_widgetMgr.m_pageText.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,g_textBank->strings[TEXT_RETRIEVING_LIVE_NEWS], 0x65);
     unsigned short lineCount = (unsigned short)ceil(g_widgetMgr.m_pageText.m_text->size.y * (1.0f / 27.0f));
     float scrollHeight = krScrollHeight;
     CFeListPos *textView = &m_view;
@@ -151,10 +151,10 @@ bool CB3OnlineNewsMenuPage::Activate()
     m_list.pos = 0;
     m_list.count = 2;
     CMenuItem *items = m_items;
-    items->text = g_textBank->strings[0x3C8];
+    items->text = g_textBank->strings[TEXT_READ_NEWS];
     items->disabled = false;
     items->isNew = false;
-    m_items[1].text = g_textBank->strings[0x3C9];
+    m_items[1].text = g_textBank->strings[TEXT_VIEW_AGREEMENT];
     m_items[1].disabled = false;
     m_items[1].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, krNewsRowTop, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
@@ -169,7 +169,7 @@ bool CB3OnlineNewsMenuPage::Activate()
 // download of the first / second text. When scrolling, `pos` and `rows` must be read first and stored after.
 void CB3OnlineNewsMenuPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     switch (m_state) {
     case 0:
@@ -197,7 +197,7 @@ void CB3OnlineNewsMenuPage::Update()
                 g_onlineFree(m_wide);
                 m_wide = 0;
             }
-            ReopenTextBox(this, g_textBank->strings[0xB8]);
+            ReopenTextBox(this, g_textBank->strings[TEXT_RETRIEVING_LIVE_NEWS]);
             StartTextDownload();
             m_state = 2;
             return;
@@ -209,7 +209,7 @@ void CB3OnlineNewsMenuPage::Update()
                 m_wide = 0;
             }
             g_widgetMgr.m_prompts.SetPrompts(1, 3);
-            ReopenTextBox(this, g_textBank->strings[0xBF7]);
+            ReopenTextBox(this, g_textBank->strings[TEXT_RETRIEVING_TERMS]);
             StartEaTosDownload();
             m_state = 3;
         }

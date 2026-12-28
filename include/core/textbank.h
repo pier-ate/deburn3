@@ -3,7 +3,9 @@
 #ifndef CORE_TEXTBANK_H
 #define CORE_TEXTBANK_H
 
-// All texts of the game in the language of the console. A text id is an index into `strings`.
+#include "core/textids.h"
+
+// All texts of the game in the language of the console. A text id (TEXT_ in core/textids.h) is an index into `strings`.
 struct CTextBank
 {
     char                    pad[8];

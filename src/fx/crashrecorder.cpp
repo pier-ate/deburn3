@@ -77,20 +77,18 @@ extern int g_language;                 // 0x0045B9BC
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70
 extern const int g_trafficNameText[];   // 0x003A08D0 text ids of the traffic models
 
-enum { TEXT_RACER_CAR = 0x8C5, TEXT_UNKNOWN_CAR = 0x797 };
-
 // FUNCTION: 0x0017a6b0
 // The text id naming a car: racers' cars share one, traffic by model.
 int CarNameText(const CCarEntity *car)
 {
     if (car) {
         switch (car->m_driverKind) {
-        case 1:
-        case 2:
-        case 3:
-            return TEXT_RACER_CAR;
-        case 4:
-        case 5: {
+        case DRIVERKIND_LOCAL:
+        case DRIVERKIND_AI:
+        case DRIVERKIND_NETWORK:
+            return TEXT_INTO_RIVAL;
+        case DRIVERKIND_TRAFFIC:
+        case DRIVERKIND_TRAFFIC_5: {
             int i = FindTrafficIndex(g_trafficCarIds[((const CPoolCar *)car)->m_modelIndex]);
             if (i > -1)
                 return g_trafficNameText[i];
@@ -98,15 +96,8 @@ int CarNameText(const CCarEntity *car)
         }
         }
     }
-    return TEXT_UNKNOWN_CAR;
+    return TEXT_INTO_UNKNOWN_CAR;
 }
-
-enum
-{
-    TEXT_UNIT_METRES = 0x7C4,
-    TEXT_UNIT_FEET   = 0x7C5,
-    TEXT_UNIT_SECONDS    = 0x7C6,           // "s", the seconds of a time in the air
-};
 
 // FUNCTION: 0x0017a720
 // The text of a message with its amount: a distance (in feet for languages 0 and 1, else in metres), a number with one
@@ -921,13 +912,13 @@ void CalculateCrashDescription(char *fx)
     else if (o->m_itemCount > 0) {
         SFxCar *hit = o->m_items[0];
         switch (hit->m_driverKind) {
-        case 1:
-        case 2:
-        case 3:
+        case DRIVERKIND_LOCAL:
+        case DRIVERKIND_AI:
+        case DRIVERKIND_NETWORK:
             ev = 0;
             break;
-        case 4:
-        case 5:
+        case DRIVERKIND_TRAFFIC:
+        case DRIVERKIND_TRAFFIC_5:
             switch (hit->m_trafficKind) {
             case 1: ev = 2; break;
             case 2: ev = 3; break;

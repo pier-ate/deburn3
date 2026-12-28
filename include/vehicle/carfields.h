@@ -9,6 +9,7 @@
 #include "core/matrix.h"
 #include "core/mat3.h"
 #include "vehicle/gearbox.h"
+#include "vehicle/driverkind.h"
 
 struct CContactList;                    // vehicle/vtcar.h
 struct CHull;                           // vehicle/collisionhull.h
@@ -150,7 +151,7 @@ struct CRigidBodyFields : public CBefore
     char          m_touching;            // +0x212
     char          m_pushedBack;     // +0x213
     char          m_fixedAxis;      // +0x214
-    char          m_driverKind;     // +0x215 1 a local player's car, 2 an AI racer's, 3 a network player's, 4 a crashed traffic car, 6 a prop, 7 a part
+    char          m_driverKind;     // +0x215 DRIVERKIND_ (vehicle/driverkind.h)
     char          m_streamSection;  // +0x216 section of the track the body is in, -1 = none that is loaded
     char          m_streamIndex;            // +0x217 index of the world streamer this body uses
     char          m_racerIndex;     // +0x218 of the wreck, prop or part: the racer that crashed it, -1 = none

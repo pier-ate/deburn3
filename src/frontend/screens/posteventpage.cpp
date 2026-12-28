@@ -104,30 +104,30 @@ void CMaskScreenView::BuildMenu(bool flag)
             continue;
         case 1:                         // next race / continue
             if (g_frontEndRequest.m_grandPrix && g_frontEndRequest.m_moreRounds)
-                SetMaskItem(&m_items[count], g_textBank->strings[0xB1B]);
+                SetMaskItem(&m_items[count], g_textBank->strings[TEXT_NEXT_RACE]);
             else
-                SetMaskItem(&m_items[count], g_textBank->strings[0x369]);
+                SetMaskItem(&m_items[count], g_textBank->strings[TEXT_EVENT_CONTINUE]);
             m_results[count] = 2;
             break;
         case 2:                         // retry
             if (g_frontEndRequest.m_grandPrix)
-                SetMaskItem(&m_items[count], g_textBank->strings[0x9C7]);
+                SetMaskItem(&m_items[count], g_textBank->strings[TEXT_RETRY_RACE]);
             else
-                SetMaskItem(&m_items[count], g_textBank->strings[0x36A]);
+                SetMaskItem(&m_items[count], g_textBank->strings[TEXT_EVENT_RETRY]);
             m_results[count] = 8;
             break;
         case 4:                         // restart
             if (g_frontEndRequest.m_grandPrix)
-                SetMaskItem(&m_items[count], g_textBank->strings[0x9C8]);
+                SetMaskItem(&m_items[count], g_textBank->strings[TEXT_RESTART_GP]);
             else
-                SetMaskItem(&m_items[count], g_textBank->strings[0x36B]);
+                SetMaskItem(&m_items[count], g_textBank->strings[TEXT_EVENT_RESTART]);
             m_results[count] = 7;
             break;
         case 8:                         // leave the game / quit
             if (g_frontEndRequest.m_online)
-                SetMaskItem(&m_items[count], g_textBank->strings[0x3A6]);
+                SetMaskItem(&m_items[count], g_textBank->strings[TEXT_LEAVE_GAME]);
             else
-                SetMaskItem(&m_items[count], g_textBank->strings[0x36C]);
+                SetMaskItem(&m_items[count], g_textBank->strings[TEXT_EVENT_QUIT]);
             m_results[count] = 0xB;
             break;
         }
@@ -347,7 +347,7 @@ bool CMaskScreenView::PromptConfirm()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
     m_promptKind = PROMPT_LEAVE;
-    SetPromptBar(0x124, 5);
+    SetPromptBar(TEXT_ASK_LEAVE_NOT_ALL_FINISHED, 5);
     return true;
 }
 
@@ -356,7 +356,7 @@ bool CMaskScreenView::PromptSelect()
 {
     Init(false, 0, g_frontEndRequest.m_statsTextId);
     m_promptKind = PROMPT_QUIT;
-    SetPromptBar(0x123, 4);
+    SetPromptBar(TEXT_ASK_QUIT, 4);
     return true;
 }
 
@@ -368,7 +368,7 @@ bool CMaskScreenView::PromptCountdownStart()
     m_promptKind = PROMPT_COUNTDOWN;
     m_countdown = kTwenty;
     int value = 21;
-    FormatInt(&value, m_countdownText, g_textBank->strings[0x126]);
+    FormatInt(&value, m_countdownText, g_textBank->strings[TEXT_LEAVING_IN_SECONDS]);
     const unsigned short *text = m_countdownText;
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
@@ -399,14 +399,14 @@ void CB3PostEventPage::Update()
     CMaskScreenView *view = this;
     bool ready = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_finished;
     HidePrompts(ready || view->m_loadingShown);
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (view->m_loadingShown != g_feFade.m_loading) {
         view->m_loadingShown = g_feFade.m_loading;
         if (view->m_loadingShown) {
-            g_widgetMgr.m_heading.m_newTextId = 0xC1;
+            g_widgetMgr.m_heading.m_newTextId = TEXT_LOADING_TITLE;
             bank = g_textBank->strings;
-            const unsigned short *help = g_textBank->strings[0xC1];
+            const unsigned short *help = g_textBank->strings[TEXT_LOADING_TITLE];
             g_singleHelp.list.pos = 0;
             g_singleHelp.text = help;
             g_singleHelp.list.count = 1;
@@ -479,7 +479,7 @@ void CMaskScreenView::UpdateInput(CPad *player)
         bool flag = m_backKeepsMenus;
         g_feFade.m_result = 3;
         g_feFade.m_timer = timer;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         g_feFade.m_startFlag = flag;
         PlayFeBackSound();
         return;
@@ -499,7 +499,7 @@ void CMaskScreenView::UpdateInput(CPad *player)
         g_feFade.m_result = 2;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_pad = g_game.input.acceptPad;
         PlayFeStartSound();
     }
@@ -520,7 +520,7 @@ void __stdcall PollSelectPrompt(CMaskScreenView *view)
         g_feFade.m_result = 0x42;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -539,13 +539,13 @@ void __stdcall PollConfirmPrompt(SMaskViewArg view)
         g_feFade.m_result = 0x45;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
     } else if (g_widgetMgr.m_messageBox.Poll(0, true) == 4) {
         g_feFade.m_result = 0x44;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -563,7 +563,7 @@ void CMaskScreenView::PromptCountdown()
         g_feFade.m_result = 0x45;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     }
@@ -573,7 +573,7 @@ void CMaskScreenView::PromptCountdown()
         LeavePostEventPage();
         return;
     }
-    FormatTextNumber(m_countdownText, 0x126, left);
+    FormatTextNumber(m_countdownText, TEXT_LEAVING_IN_SECONDS, left);
     CB3MessageBoxComponent *prompt = &g_widgetMgr.m_messageBox;
     if (!prompt->m_active)
         prompt->SetPrompt(3, m_countdownText, 1, false);
@@ -596,7 +596,7 @@ void CMaskScreenView::UpdateResults(CPad *player)
             g_feFade.m_result = 0x46;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
         } else if (quitToLobby) {
             if (NetAllPlayersFinished()) {
@@ -605,14 +605,14 @@ void CMaskScreenView::UpdateResults(CPad *player)
                 g_feFade.m_result = 0x43;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
             }
         } else {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
         }
     }
@@ -627,13 +627,13 @@ void CMaskScreenView::UpdateResults(CPad *player)
             g_feFade.m_result = 0x43;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
         } else {
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
         }
@@ -646,12 +646,12 @@ void CMaskScreenView::UpdateResults(CPad *player)
 void LeavePostEventPage()
 {
     CB3StageLogic *mode = g_game.current->mode;
-    if (mode->GetOnlineGameModeType() == 5 || g_netSession.IsGameOwner())
+    if (mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE || g_netSession.IsGameOwner())
         MarkPlayersPending2();
     g_feFade.m_result = 0x41;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     PlayFeStartSound();
 }
 
@@ -672,7 +672,7 @@ void CMaskScreenView::UpdateAutoLeave()
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
         }
     }

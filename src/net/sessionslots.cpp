@@ -203,7 +203,7 @@ bool ConnectionDropped(int unused, CNetSession *session)
     if (session->m_isHost) {
         buddy->Destroy();
         AbortLobbyRequest(session);
-        g_initialMenuState = 0x94413E70BF8E74AFui64;
+        g_initialMenuState = kMenuStateServerDisconnect;
         return true;
     }
     if (session->m_onlineMenus) {
@@ -213,8 +213,8 @@ bool ConnectionDropped(int unused, CNetSession *session)
         session->ClearAllPlayers();
         if (g_feFade.m_screen)
             g_feFade.Reset();
-        g_menuFlow.SetState(0x6D6123044330FCCFui64, 0);
-        g_menuFlow.SetState(0x94413E70BF8E74AFui64, 0);
+        g_menuFlow.SetState(STATEID_NONE, 0);
+        g_menuFlow.SetState(kMenuStateServerDisconnect, 0);
         AbortLobbyRequest(session);
         return true;
     }
@@ -262,24 +262,24 @@ int LobbyEventTextId(int kind)
 {
     switch (kind) {
     case 4:
-        return 0x77;
+        return TEXT_ERROR_77;
     case 5:
     case 6:
-        return 0x7A;
+        return TEXT_ERROR_7A;
     case 3:
-        return 0x78;
+        return TEXT_ERROR_78;
     case 2:
-        return 0x79;
+        return TEXT_ERROR_79;
     case 8:
-        return 0x7B;
+        return TEXT_ERROR_7B;
     case 9:
-        return 0x7C;
+        return TEXT_NO_NETWORK_DEVICE;
     case 10:
-        return 0xF90;
+        return TEXT_NONE;
     case 7:
-        return 0x7D;
+        return TEXT_ASK_RECONNECT;
     default:
-        return 0x43D;
+        return TEXT_LOBBY_USER_NAME_INVALID;
     }
 }
 int LobbyErrorTextIdLow(int code);
@@ -295,107 +295,107 @@ int CNetSession::ErrorTextId(int code)
         return LobbyErrorTextIdLow(code);
     switch (code) {
     case -2:
-        return 0x10;
+        return TEXT_CANNOT_PLAY_ONLINE_NOW;
     case -3:
-        return 0x73;
+        return TEXT_CREATE_GAME_FAILED;
     case -5:
-        return 0x7e;
+        return TEXT_EA_SIGN_IN_FAILED;
     case -6:
-        return 0x45b;
+        return TEXT_LOBBY_ACCOUNT_ALREADY_ON;
     case -7:
-        return 0x442;
+        return TEXT_LOBBY_GAME_NAME_EXISTS;
     case -19:
     case -8:
-        return 0x493;
+        return TEXT_LOBBY_ALREADY_STARTED;
     case -9:
-        return 0x40e;
+        return TEXT_CREATE_PERSONA_FAILED;
     case -37:
     case -11:
     case -10:
-        return 0x45c;
+        return TEXT_LOBBY_NAME_NOT_ACCEPTABLE;
     case -12:
-        return 0x46b;
+        return TEXT_LOBBY_TIMEOUT;
     case -25:
     case -13:
-        return 0x63;
+        return TEXT_SESSION_GONE;
     case -50:
     case -14:
-        return 0x486;
+        return TEXT_LOBBY_TOURNAMENT_JOINED;
     case -28:
     case -15:
-        return 0x451;
+        return TEXT_LOBBY_USER_IN_GAME;
     case -33:
     case -16:
-        return 0x454;
+        return TEXT_LOBBY_NOT_IN_ROOM;
     case -17:
-        return 0x464;
+        return TEXT_LOBBY_NO_PLAYER_SLOTS;
     case -20:
     case -18:
-        return 0x43e;
+        return TEXT_LOBBY_PASSWORD_INVALID;
     case -21:
-        return 0x440;
+        return TEXT_LOBBY_MISSING_PARAMETER;
     case -22:
-        return 0x441;
+        return TEXT_LOBBY_INVALID_PARAMETER;
     case -23:
-        return 0x448;
+        return TEXT_LOBBY_UNKNOWN_ROOM;
     case -24:
-        return 0x44a;
+        return TEXT_LOBBY_NO_ACCOUNT_FOR_EMAIL;
     case -26:
-        return 0x44c;
+        return TEXT_LOBBY_INVALID_RANGE;
     case -27:
-        return 0x450;
+        return TEXT_LOBBY_HOST_DOES_NOT_EXIST;
     case -29:
-        return 0x452;
+        return TEXT_LOBBY_NOT_ON_YOURSELF;
     case -30:
-        return 0x449;
+        return TEXT_LOBBY_UNKNOWN_RANKING;
     case -31:
-        return 0x44b;
+        return TEXT_LOBBY_UNKNOWN_MACHINE;
     case -32:
-        return 0x453;
+        return TEXT_LOBBY_NO_PRIVATE_MESSAGES;
     case -34:
-        return 0x455;
+        return TEXT_LOBBY_NOT_IN_GAME;
     case -35:
-        return 0x456;
+        return TEXT_LOBBY_USER_IN_ROOM;
     case -36:
-        return 0x45a;
+        return TEXT_LOBBY_NOT_OWNER;
     case -38:
-        return 0x45d;
+        return TEXT_LOBBY_ACCOUNT_LOCKED;
     case -39:
-        return 0x45e;
+        return TEXT_LOBBY_NAME_RESERVED;
     case -40:
-        return 0x463;
+        return TEXT_LOBBY_NO_GAME_PARAMETERS;
     case -41:
-        return 0x477;
+        return TEXT_LOBBY_ROOM_NOT_AUTHORIZED;
     case -42:
-        return 0x478;
+        return TEXT_LOBBY_ACCOUNT_HAS_NO_EMAIL;
     case -43:
-        return 0x47a;
+        return TEXT_LOBBY_NOT_CONNECTED;
     case -44:
-        return 0x47b;
+        return TEXT_LOBBY_INVALID_GAME_ID;
     case -45:
-        return 0x47c;
+        return TEXT_LOBBY_INVALID_IP_ADDRESS;
     case -46:
-        return 0x47d;
+        return TEXT_LOBBY_NOT_PLAYER_IN_GAME;
     case -47:
-        return 0x481;
+        return TEXT_LOBBY_PASSWORD_LENGTH;
     case -48:
-        return 0x482;
+        return TEXT_LOBBY_NAME_LENGTH;
     case -49:
-        return 0x483;
+        return TEXT_LOBBY_EMAIL_LENGTH;
     case -51:
-        return 0x487;
+        return TEXT_LOBBY_NO_SPACE;
     case -52:
-        return 0x488;
+        return TEXT_LOBBY_ITEM_NOT_FOUND;
     case -53:
-        return 0x489;
+        return TEXT_LOBBY_ITEM_EXISTS;
     case -54:
-        return 0x490;
+        return TEXT_LOBBY_NOT_GAME_HOST;
     case -55:
-        return 0x496;
+        return TEXT_LOBBY_SERVER_BUSY;
     case 0:
-        return 0x7d;
+        return TEXT_ASK_RECONNECT;
     default:
-        return 0x7d;
+        return TEXT_ASK_RECONNECT;
     }
 }
 
@@ -405,130 +405,130 @@ int LobbyErrorTextIdLow(int code)
 {
     switch (code) {
     case -1000:
-        return 0x43c;
+        return TEXT_LOBBY_ACCOUNT_NAME_INVALID;
     case -1001:
-        return 0x43d;
+        return TEXT_LOBBY_USER_NAME_INVALID;
     case -1002:
-        return 0x43f;
+        return TEXT_LOBBY_NETWORK_DIFFICULTIES;
     case -1003:
-        return 0x443;
+        return TEXT_LOBBY_TOO_MANY_USER_NAMES;
     case -1004:
-        return 0x444;
+        return TEXT_LOBBY_CHANGE_DEFAULT_NAME;
     case -1005:
-        return 0x445;
+        return TEXT_LOBBY_MASTER_NOT_AUTHORIZED;
     case -1006:
-        return 0x446;
+        return TEXT_LOBBY_USER_NOT_AUTHORIZED;
     case -1007:
-        return 0x447;
+        return TEXT_LOBBY_RANKING_NOT_UPDATED;
     case -1008:
-        return 0x44d;
+        return TEXT_LOBBY_INVALID_START;
     case -1009:
-        return 0x44e;
+        return TEXT_LOBBY_ON_DETENTION;
     case -1010:
-        return 0x44f;
+        return TEXT_LOBBY_KICKED_FROM_ROOM;
     case -1011:
-        return 0x457;
+        return TEXT_LOBBY_NO_PRIVILEGES;
     case -1012:
-        return 0x458;
+        return TEXT_LOBBY_NEWS_START_INDEX;
     case -1013:
-        return 0x459;
+        return TEXT_LOBBY_USER_ALREADY_ON;
     case -1014:
-        return 0x45f;
+        return TEXT_LOBBY_MUST_AGREE_TO_TERMS;
     case -1015:
-        return 0x460;
+        return TEXT_LOBBY_SAME_VALUE;
     case -1016:
-        return 0x461;
+        return TEXT_LOBBY_ACTION_IGNORED;
     case -1017:
-        return 0x462;
+        return TEXT_LOBBY_ALREADY_CHALLENGING;
     case -1018:
-        return 0x465;
+        return TEXT_LOBBY_FEATURE_DISABLED;
     case -1019:
-        return 0x466;
+        return TEXT_LOBBY_FALSE_REPORT;
     case -1020:
-        return 0x467;
+        return TEXT_LOBBY_CANNOT_KICK_HOST;
     case -1021:
-        return 0x468;
+        return TEXT_LOBBY_NOT_RANKED;
     case -1022:
-        return 0x469;
+        return TEXT_LOBBY_GAME_QUIT;
     case -1023:
-        return 0x46a;
+        return TEXT_LOBBY_GAME_TOO_SHORT;
     case -1024:
-        return 0x46c;
+        return TEXT_LOBBY_OVERFLOW;
     case -1025:
-        return 0x46d;
+        return TEXT_LOBBY_BAD_COMMAND_LINE;
     case -1026:
-        return 0x46e;
+        return TEXT_LOBBY_USER_ONLINE;
     case -1027:
-        return 0x46f;
+        return TEXT_LOBBY_ALREADY_UNRANKED;
     case -1028:
-        return 0x470;
+        return TEXT_LOBBY_NOT_ON_KICK_LIST;
     case -1029:
-        return 0x471;
+        return TEXT_LOBBY_BLACKLISTED;
     case -1030:
-        return 0x472;
+        return TEXT_LOBBY_INVALID_EMAIL;
     case -1031:
-        return 0x473;
+        return TEXT_LOBBY_INVALID_PARENT_EMAIL;
     case -1032:
-        return 0x474;
+        return TEXT_LOBBY_INVALID_BIRTH_DATE;
     case -1033:
-        return 0x475;
+        return TEXT_LOBBY_INVALID_GENDER;
     case -1034:
-        return 0x476;
+        return TEXT_LOBBY_INVALID_SPAM_SETTINGS;
     case -1035:
-        return 0x479;
+        return TEXT_LOBBY_TOO_MANY_REQUESTS;
     case -1036:
-        return 0x47e;
+        return TEXT_LOBBY_CHEATING;
     case -1037:
-        return 0x47f;
+        return TEXT_LOBBY_TOO_YOUNG;
     case -1038:
-        return 0x480;
+        return TEXT_LOBBY_NO_SERVER;
     case -1039:
-        return 0x484;
+        return TEXT_LOBBY_TOURNAMENT_NAME;
     case -1040:
-        return 0x485;
+        return TEXT_LOBBY_TOURNAMENT_NOT_JOINED;
     case -1041:
-        return 0x48a;
+        return TEXT_LOBBY_INVALID_TEAM;
     case -1042:
-        return 0x489;
+        return TEXT_LOBBY_ITEM_EXISTS;
     case -1043:
-        return 0x48c;
+        return TEXT_LOBBY_TOURNAMENT_STARTED;
     case -1044:
-        return 0x48d;
+        return TEXT_LOBBY_NEW_PASSWORD_INVALID;
     case -1045:
-        return 0x48e;
+        return TEXT_LOBBY_CHEAT_DEVICE;
     case -1046:
-        return 0x48f;
+        return TEXT_LOBBY_HOST_MAY_NOT_LEAVE;
     case -1047:
-        return 0x491;
+        return TEXT_LOBBY_TOO_FEW_PLAYERS;
     case -1048:
-        return 0x492;
+        return TEXT_LOBBY_ALREADY_HOSTING;
     case -1049:
-        return 0x493;
+        return TEXT_LOBBY_ALREADY_STARTED;
     case -1050:
-        return 0x494;
+        return TEXT_LOBBY_TOURNAMENT_FORMAT;
     case -1052:
     case -1051:
-        return 0x495;
+        return TEXT_LOBBY_INVALID_OPERATION;
     case -1053:
-        return 0x498;
+        return TEXT_LOBBY_UNKNOWN_VIEW;
     case -1054:
-        return 0x499;
+        return TEXT_LOBBY_INVALID_PARTITION;
     case -1055:
-        return 0x49a;
+        return TEXT_LOBBY_NOT_A_MEMBER;
     case -1056:
-        return 0x49b;
+        return TEXT_LOBBY_UNKNOWN_USER_SET;
     case -1057:
-        return 0x49c;
+        return TEXT_LOBBY_ALREADY_IN_WBOC;
     case -1058:
-        return 0x49d;
+        return TEXT_LOBBY_WBOC_FULL;
     case -1059:
-        return 0x49e;
+        return TEXT_LOBBY_NOT_LOCKED;
     case -1060:
-        return 0x49f;
+        return TEXT_LOBBY_WRONG_GAME_PASSWORD;
     case -1061:
-        return 0x4a0;
+        return TEXT_LOBBY_MUST_SHARE_INFO;
     default:
-        return 0x7d;
+        return TEXT_ASK_RECONNECT;
     }
 }
 
@@ -538,33 +538,33 @@ int LobbyErrorTextId(int code)
 {
     switch (code) {
     case 0:
-        return 0x7D;
+        return TEXT_ASK_RECONNECT;
     case 1:
-        return 0x7D;
+        return TEXT_ASK_RECONNECT;
     case 2:
-        return 0x43D;
+        return TEXT_LOBBY_USER_NAME_INVALID;
     case 3:
-        return 0x441;
+        return TEXT_LOBBY_INVALID_PARAMETER;
     case 4:
-        return 0x47A;
+        return TEXT_LOBBY_NOT_CONNECTED;
     case 6:
-        return 0x464;
+        return TEXT_LOBBY_NO_PLAYER_SLOTS;
     case 7:
-        return 0x43E;
+        return TEXT_LOBBY_PASSWORD_INVALID;
     case 12:
-        return 0x446;
+        return TEXT_LOBBY_USER_NOT_AUTHORIZED;
     case 13:
-        return 0x46B;
+        return TEXT_LOBBY_TIMEOUT;
     case 14:
-        return 0x497;
+        return TEXT_LOBBY_CANCELLED;
     case 15:
-        return 0x7D;
+        return TEXT_ASK_RECONNECT;
     case 16:
-        return 0x7D;
+        return TEXT_ASK_RECONNECT;
     case 17:
-        return 0x7D;
+        return TEXT_ASK_RECONNECT;
     }
-    return 0x7D;
+    return TEXT_ASK_RECONNECT;
 }
 
 // FUNCTION: 0x000fed70

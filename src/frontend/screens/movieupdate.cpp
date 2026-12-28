@@ -31,7 +31,7 @@ static __forceinline void MovieFaderFrame()
 // Per-frame update: 0 load the movie, 1 fade in, 2 play, 3 leave at its end (result 2), 4 leave when skipped (result 0).
 void CB3MoviePage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
@@ -116,14 +116,14 @@ void CB3MoviePage::Update()
         // Each arm must do all of its own stores, in this order.
         if (m_phase == 3) {
             g_feFade.m_startFlag = false;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_timer = 0.0f;
             g_feFade.m_progress = 0.0f;
             g_feFade.m_result = 2;
             g_feFade.m_pad = g_game.input.acceptPad;
         } else {
             g_feFade.m_startFlag = false;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_timer = 0.0f;
             g_feFade.m_progress = 0.0f;
             g_feFade.m_result = 0;

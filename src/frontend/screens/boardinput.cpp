@@ -197,7 +197,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
     }
     if (screen->m_canAccept && player->menu.rep[kMenuAccept].pressed != 0) {
@@ -205,7 +205,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
     }
     float t = screen->m_shownTime + g_timeStep;
@@ -215,7 +215,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_pad = player0;
         PlayFeStartSound();
     }
@@ -253,7 +253,7 @@ void CB3OnlineCrashResultsPage::PollPrompts()
         g_feFade.m_result = 0x42;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -279,7 +279,7 @@ void CB3OnlineCrashResultsPage::PollPromptsReady()
         m_countdown = kTwenty;
         g_widgetMgr.m_messageBox.DoRelease();
         int number = (int)m_countdown + 1;
-        FormatInt(&number, m_countdownText, g_textBank->strings[0x126]);
+        FormatInt(&number, m_countdownText, g_textBank->strings[TEXT_LEAVING_IN_SECONDS]);
         g_widgetMgr.m_messageBox.SetPrompt(3, m_countdownText, 1, true);
         MarkPlayersPending();
     }
@@ -303,7 +303,7 @@ void CB3OnlineCrashResultsPage::PollCountdown()
         BoardLeave();
         return;
     }
-    FormatTextNumber(m_countdownText, 0x126, left);
+    FormatTextNumber(m_countdownText, TEXT_LEAVING_IN_SECONDS, left);
     if (!g_widgetMgr.m_messageBox.m_active) {
         g_widgetMgr.m_messageBox.DoRelease();
         g_widgetMgr.m_table.DoRelease();
@@ -347,7 +347,7 @@ void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
             m_state = STATE_ASK_QUIT;
             g_widgetMgr.m_table.DoRelease();
             g_widgetMgr.m_prompts.Release();
-            ShowButtonPrompt(7, g_textBank->strings[0x123], 7, 5);
+            ShowButtonPrompt(7, g_textBank->strings[TEXT_ASK_QUIT], 7, 5);
         } else if (askStart) {
             if (NobodyRacing()) {
                 BoardLeave();
@@ -355,7 +355,7 @@ void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
                 m_state = STATE_ASK_LEAVE;
                 g_widgetMgr.m_table.DoRelease();
                 g_widgetMgr.m_prompts.Release();
-                ShowButtonPrompt(7, g_textBank->strings[0x124], 7, 5);
+                ShowButtonPrompt(7, g_textBank->strings[TEXT_ASK_LEAVE_NOT_ALL_FINISHED], 7, 5);
             }
         } else {
             OnlineScreenBack(3);
@@ -373,20 +373,20 @@ void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
                 m_state = STATE_ASK_LEAVE;
                 g_widgetMgr.m_table.DoRelease();
                 g_widgetMgr.m_prompts.Release();
-                ShowButtonPrompt(7, g_textBank->strings[0x124], 7, 5);
+                ShowButtonPrompt(7, g_textBank->strings[TEXT_ASK_LEAVE_NOT_ALL_FINISHED], 7, 5);
                 return;
             }
             m_state = STATE_WAIT_OTHERS;
             g_widgetMgr.m_table.DoRelease();
             g_widgetMgr.m_prompts.Release();
-            ShowButtonPrompt(3, g_textBank->strings[0x546], 3, 1);
+            ShowButtonPrompt(3, g_textBank->strings[TEXT_WAITING_FOR_PLAYERS_SPACED], 3, 1);
             return;
         }
         int pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_pad = pad;
         PlayFeStartSound();
     }
@@ -402,7 +402,7 @@ void BoardLeave()
     g_feFade.m_result = 0x41;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     PlayFeStartSound();
 }
 
@@ -422,7 +422,7 @@ void CB3OnlineCrashResultsPage::UpdateAutoLeave()
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }

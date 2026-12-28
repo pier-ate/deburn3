@@ -476,8 +476,8 @@ void CNetSession::Destruct()
         player->m_numMsgSlots = 0;
         player->m_session = 0;
         if (pending) {
-            UnRegisterMessageType(player, 3);
-            UnRegisterMessageType(player, 2);
+            UnRegisterMessageType(player, NETMSGTYPE_HEADSET);
+            UnRegisterMessageType(player, NETMSGTYPE_VOICE);
         }
     }
     DestructManager();

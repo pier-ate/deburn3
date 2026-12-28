@@ -77,7 +77,7 @@ bool CB3ReplaySymbolComponent::Prepare()
     {
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(krTitleColumnX, krHeadingMiddleY);
-        m_iconB->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_white, g_textBank->strings[0x1AE], (PFN_FeSpriteDraw)Draw2DTextB);
+        m_iconB->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_white, g_textBank->strings[TEXT_REPLAY_R], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     SlideBars(0.0f);
     return true;

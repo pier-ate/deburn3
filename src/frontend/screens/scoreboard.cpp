@@ -145,7 +145,7 @@ void CB3CrashResultsPage::AddRow(int arg)
                 BoardScoreDigits(g_feBoardTexts[n][COL_SCORE], entries[n - 1].m_eventScore);
             } else {
                 UTF16 *dst = g_feBoardTexts[n][2];
-                const UTF16 *src = g_textBank->strings[0x2ec];
+                const UTF16 *src = g_textBank->strings[TEXT_OUT];
                 UTF16 *last = dst + 0x22;
                 UTF16 *d = dst;
                 *d = *src;
@@ -276,7 +276,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
             round = mode->GetNumRoundsPlayed();
         else if (g_onlineBoard[0].m_used)
             goto withName;
-        ResultRoundText(round, g_feBoardTexts[0][COL_SCORE], g_textBank->strings[0x255]);
+        ResultRoundText(round, g_feBoardTexts[0][COL_SCORE], g_textBank->strings[TEXT_ROUND_NUMBER]);
     }
     {
         g_feBoardRecordTemplate.m_text = g_feBoardTexts[0][COL_SCORE];
@@ -291,7 +291,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
     withName:
         CUtf8Text name;
         name.text = (const char *)g_onlineBoard[0].m_player;
-        ResultNameText(name, g_feBoardTexts[0][COL_SCORE], g_textBank->strings[0x2F0]);
+        ResultNameText(name, g_feBoardTexts[0][COL_SCORE], g_textBank->strings[TEXT_WINS]);
         g_feBoardScoreStyle.colour = g_feBoardStyleTemplate.colour;
         g_feBoardScoreStyle.scale = g_feBoardStyleTemplate.scale;
         g_feBoardScoreStyle.height = g_feBoardStyleTemplate.height;

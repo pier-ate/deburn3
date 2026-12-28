@@ -64,9 +64,9 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(1);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x197]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_NEW_PROFILE]);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     unsigned short *text = g_feFade.m_strings.m_next;
@@ -85,7 +85,7 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
         screen->m_state = 1;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8C4], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_LOSE_PROGRESS], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x109, 3);
@@ -96,7 +96,7 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
-    g_widgetMgr.m_onScreenKeyboard.m_allowedTextId = 0x27E;
+    g_widgetMgr.m_onScreenKeyboard.m_allowedTextId = TEXT_LETTERS_CHAT;
     g_widgetMgr.m_onScreenKeyboard.SetupKeys(g_widgetMgr.m_onScreenKeyboard.m_capsLock ^ g_widgetMgr.m_onScreenKeyboard.m_shift,    // m_capsLock must come first
                                     g_widgetMgr.m_onScreenKeyboard.m_symbols, g_widgetMgr.m_onScreenKeyboard.m_accents);
     g_widgetMgr.m_onScreenKeyboard.SetText(g_profile->name, true);
@@ -118,7 +118,7 @@ static __forceinline void FeProfileShowKeyboard(int &state)
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     kb.Show(true, 0);
-    kb.SetAllowableCharacters(0x27E);
+    kb.SetAllowableCharacters(TEXT_LETTERS_CHAT);
     kb.SetText(g_profile->name, true);
     kb.m_maxLength = 9;
     if (g_widgetMgr.m_prompts.m_active)
@@ -143,7 +143,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
 // The repeated blocks (state 16, the ways back to the menu, the three save slots) must stay written out one by one.
 void CB3MyBurnoutProfileCreateNewPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     int &state = m_state;
     int &slot = m_slot;
@@ -153,7 +153,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
     if (state == 0x11) {
         if (g_game.input.MenuLeft(0)) {
             kb.SelectNextLeft();
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
             return;
         }
         if (g_game.input.MenuRight(0)) {
@@ -221,7 +221,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
             break;
         case 5:
@@ -230,7 +230,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             state = 0xA;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x109, 3);
@@ -240,7 +240,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             state = 0xA;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x109, 3);
@@ -263,7 +263,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             state = 0;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
             HideHintWidget();
             StartPreSaveCheck();
             break;
@@ -273,11 +273,11 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             g_feFade.m_timer = g_feFadeDuration;
             if (g_frontEnd.m_profileResetPending) {
                 g_feFade.m_result = 4;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
             } else {
                 g_feFade.m_result = 3;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
             }
             break;
@@ -445,15 +445,15 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
     case 7:
         PROFILE_PROMPT(0x22F4 / 4)
     case 0:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x2304 / 4], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
         HideHintWidget();
         return;
     case 3:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x2300 / 4], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_SAVING], 0, 0);
         HideHintWidget();
         return;
     case 4:
-        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0x22EC / 4], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[TEXT_SAVE_SUCCESSFUL], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x10, 3);
@@ -461,7 +461,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
         g_menuFlow.m_preEventVideos.m_crashHintSeen = false;
         return;
     case 5:
-        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0x22B8 / 4], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[TEXT_SAVE_FAILED], 0, 0);
     case 12:
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
@@ -472,14 +472,14 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
     case 9:
         g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
         value = g_saveJob.m_clustersNeeded - g_saveJob.m_clustersFree;
-        FormatInt(&value, screen->m_text, g_textBank->strings[0x214 / 4]);
+        FormatInt(&value, screen->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_GAME]);
         g_widgetMgr.m_profileMessageBox.Open(false, 1, screen->m_text, 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x109, 3);
         return;
     case 14:
-        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x220 / 4], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         if (state == 0x12)
@@ -488,7 +488,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
             g_widgetMgr.m_prompts.Prepare(0x109, 3);
         return;
     case 15:
-        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x22E0 / 4], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_PROFILE_REQUIRED], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         if (state == 0x12) {
@@ -538,7 +538,7 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ev
                 g_widgetMgr.m_profileMessageBox.Release();
             g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
             int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
-            FormatInt(&missing, screen->m_text, g_textBank->strings[0x85]);
+            FormatInt(&missing, screen->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_GAME]);
             g_widgetMgr.m_profileMessageBox.Open(false, 1, screen->m_text, 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
@@ -548,7 +548,7 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ev
         case 0x3A:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x88], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             if (state == 0x12)

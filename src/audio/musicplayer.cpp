@@ -521,7 +521,7 @@ void CSoundtrackInfo::GetSong(int index, CMusicEntry *out, WCHAR *name, UINT nam
         return;
     }
     XGetSoundtrackSongInfo(m_id, index, (PDWORD)&out->songId, (PDWORD)&out->length, name, nameChars);
-    out->titleId = 0xF90;
+    out->titleId = TEXT_NONE;
     out->albumNameId = 0xF90;
     out->artistNameId = 0xF90;
 }
@@ -913,7 +913,7 @@ void CMusicPlayerImpl::UpdateMenuMusic()
             PickTrackBank(m_djBankPath, &m_djFirst, &m_djEnd);
             m_djTrack = track;
         }
-        if (g_gameMode != 0)
+        if (g_gameMode != GAMEMODE_WORLD_TOUR)
             break;
         bool idle = m_djOff == 0;
         if (idle) {
@@ -1004,7 +1004,7 @@ step:
 // and online there is nothing at all.
 void CMusicPlayerImpl::UpdatePreRaceMusic()
 {
-    if (m_djOff || g_numLocalRacers > 1 || g_onlineStage || g_gameMode != 0) {
+    if (m_djOff || g_numLocalRacers > 1 || g_onlineStage || g_gameMode != GAMEMODE_WORLD_TOUR) {
         m_state = 0xD;
     }
     switch (m_state) {
@@ -1084,7 +1084,7 @@ static __forceinline unsigned __int64 CurrentFlowStateId(const CState *s)
 }
 static __forceinline bool IsQuietFlowState(const CState *s)
 {
-    return CurrentFlowStateId(s) == 0xBA38E82B9CC11F7Fui64 || CurrentFlowStateId(s) == 0xBA38E7C8878337FFui64;
+    return CurrentFlowStateId(s) == CAMSTATE_REPLAY || CurrentFlowStateId(s) == CAMSTATE_OUTRO;
 }
 
 // FUNCTION: 0x00154a70 ?UpdateRaceMusic@CMusicPlayerImpl@@QAEXXZ
@@ -1101,7 +1101,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         ((CMusicPlayer *)this)->Stop();
         return;
     }
-    if (g_game.IsCrashMode() || g_onlineStage || m_djOff || g_gameMode != 0) {
+    if (g_game.IsCrashMode() || g_onlineStage || m_djOff || g_gameMode != GAMEMODE_WORLD_TOUR) {
         if (m_useStream)
             m_songFlags |= SONGF_LOOP;
         else
@@ -1320,9 +1320,9 @@ void __stdcall BuildEventDjBankPath(char *path)
     int kind = mode->GetOfflineGameModeType();
     if (kind == 7) {
         switch (mode->GetOnlineGameModeType()) {
-        case 0: kind = 0; break;
+        case ONLINETYPE_RACE: kind = 0; break;
         case 1: kind = 2; break;
-        case 2: kind = 3; break;
+        case ONLINETYPE_ROAD_RAGE: kind = 3; break;
         default: kind = 6; break;
         }
     }

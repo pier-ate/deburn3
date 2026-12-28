@@ -39,10 +39,10 @@ bool CSnapshotBuffer::FillHeader()
     // Must be a switch with case 1 written out.
     bool online;
     switch (g_gameMode) {
-    case 1:
+    case GAMEMODE_SINGLE_EVENT:
         online = false;
         break;
-    case 3:
+    case GAMEMODE_ONLINE:
         online = true;
         break;
     default:
@@ -53,10 +53,10 @@ bool CSnapshotBuffer::FillHeader()
         hdr.type = 7;
     } else {
         switch (g_gameSubMode) {
-        case 0: hdr.type = 0; break;
-        case 1: hdr.type = 4; break;
-        case 2: hdr.type = 3; break;
-        case 3: hdr.type = 6; break;
+        case SINGLE_RACE: hdr.type = 0; break;
+        case SINGLE_BURNING_LAP: hdr.type = 4; break;
+        case SINGLE_ROAD_RAGE: hdr.type = 3; break;
+        case SINGLE_CRASH: hdr.type = 6; break;
         }
     }
 

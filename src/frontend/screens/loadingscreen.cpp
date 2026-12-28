@@ -96,12 +96,12 @@ bool CB3LoadingScreenPage::Activate()
     int mode = g_eventState;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     FeAlign16Frame();
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     switch (mode) {
     case 0:
-        g_initialMenuState = 0x94413FA75E03E9D1ui64;
+        g_initialMenuState = kMenuStateLogoVideos;
         break;
     case 1:
     case 3:
@@ -130,7 +130,7 @@ void CB3LoadingScreenPage::Update()
             ShowLoadPicture();
         }
     }
-    if (g_eventState == 0) {
+    if (g_eventState == EVENTSTATE_BOOT) {
         int count = g_frontEnd.m_loadState;
         float f = (float)count * 0.142857149f;
         f = f * kFifth;
@@ -190,18 +190,18 @@ void ShowLoadPicture()
     int textId, arg;
     if (strncmp(name, "GNRL", 4) == 0) {
         if (g_feRandom.Int() & 1) {
-            arg = textId = 0x903;
+            arg = textId = TEXT_HAVE_YOU_TRIED;
             kind = 1;
         } else {
-            arg = textId = 0x8D5;
+            arg = textId = TEXT_HAVE_YOU_PLAYED;
         }
     } else {
         if (strncmp(name, "CARS", 4) == 0) {
-            textId = 0x8CC;
+            textId = TEXT_HAVE_YOU_DRIVEN;
             arg = kTextIdsCars[atoi(name + 4)];
             kind = 3;
         } else {
-            textId = 0x8CC;
+            textId = TEXT_HAVE_YOU_DRIVEN;
             arg = kTextIdsA[atoi(name + 4) - 1];
             kind = 2;
         }

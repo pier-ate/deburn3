@@ -80,7 +80,7 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 0;
+    g_feFade.m_phase = CFeFade::PHASE_START;
     CPad *players[4];
     for (char i = 0; i < 4; i++)
         players[i] = &g_onlinePlayers[i];
@@ -93,7 +93,7 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
     w.m_active = true;
     w.m_0B = false;
     w.m_style = 5;
-    w.m_newTextId = 0xF90;
+    w.m_newTextId = TEXT_NONE;
     w.m_newText = 0;
     w.m_slideTime = -1.0f;
     w.m_medalToPlace = false;
@@ -101,7 +101,7 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
     w.m_text = 0;
     w.m_backdrop = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
     float extra = 0.0f;
-    if (g_feFade.m_phase != 0)
+    if (g_feFade.m_phase != CFeFade::PHASE_START)
         extra = krBarTitleSlidePixels;
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(0.0f, krBarTitleOutY + extra);
@@ -122,7 +122,7 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
 // the game was started to accept a friend's invitation; in state 1, that message, accept leaves.
 void CB3TitleScreenPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     int *state = &m_state;
     float *startTime = &m_startTime;
@@ -130,13 +130,13 @@ void CB3TitleScreenPage::Update()
         g_feFade.m_result = 5;
         g_feFade.m_startFlag = true;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -155,7 +155,7 @@ void CB3TitleScreenPage::Update()
             return;
         if ((char)XNetLinkTakePending(&g_xnetLink)) {
             const unsigned short *const *strings = g_textBank->strings;
-            const unsigned short *text = strings[0x278 / 4];
+            const unsigned short *text = strings[TEXT_INVITATION_ACCEPTED];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
             if (g_promptButtons[2].first <= 9)
@@ -174,12 +174,12 @@ void CB3TitleScreenPage::Update()
     g_feFade.m_result = 1;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
     }
 }

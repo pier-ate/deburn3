@@ -223,9 +223,9 @@ float __stdcall FlowEntryScore(CB3ChildBody *e, CB3CrashAnalyser *rec)
         score += 100.0f;
     } else {
         switch (e->m_car->m_driverKind) {
-        case 1:
-        case 2:
-        case 3:
+        case DRIVERKIND_LOCAL:
+        case DRIVERKIND_AI:
+        case DRIVERKIND_NETWORK:
             if (g_game.IsCrashMode()) {
                 score = 100.0f;
             } else {
@@ -244,10 +244,10 @@ float __stdcall FlowEntryScore(CB3ChildBody *e, CB3CrashAnalyser *rec)
                 }
             }
             break;
-        case 4:
+        case DRIVERKIND_TRAFFIC:
             score = 50.0f;
             break;
-        case 7:
+        case DRIVERKIND_PART:
             score = 12.5f;
             break;
         }
@@ -421,8 +421,8 @@ CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec)
         int left = n;
         do {
             CCarEntity *car = t->m_car;
-            if (car->m_driverKind == 1 || car->m_driverKind == 2 || car->m_driverKind == 3 || car->m_driverKind == 4) {
-                if (!(t->m_car->m_driverKind == 4 && ((CPoolCar *)car)->m_isTrailer)) {
+            if (car->m_driverKind == DRIVERKIND_LOCAL || car->m_driverKind == DRIVERKIND_AI || car->m_driverKind == DRIVERKIND_NETWORK || car->m_driverKind == DRIVERKIND_TRAFFIC) {
+                if (!(t->m_car->m_driverKind == DRIVERKIND_TRAFFIC && ((CPoolCar *)car)->m_isTrailer)) {
                     if (t->m_closeness > 0.0f && t->m_passTime < 1.5f) {
                         float speed = car->m_speed * kMpsToMph;
                         if (speed > bestSpeed) {

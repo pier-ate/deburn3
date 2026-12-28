@@ -178,7 +178,7 @@ void CB3OfflineRoadRageLogic::Update()
             if (!g_replayPlaying) {
                 g_game.current->owner->OnChallengeFinishDriving();
                 OnRaceFinished(g_raceRequest);
-                ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
+                ChangeState(&g_menuFlow, kMenuStateEventFinished, 0);
             }
         } else {
             UpdateCarDamage();
@@ -200,7 +200,7 @@ void CB3OfflineRoadRageLogic::Update()
             bool armed = m_worldPrepared;
             m_48 = -1.0f;
             if (armed) {
-                g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
+                g_menuFlow.SetState(kMenuStateChallengeInfo, 0);
                 g_raceClockHeld = true;
                 if (g_raceClock.m_running) {
                     g_raceClock.Update();

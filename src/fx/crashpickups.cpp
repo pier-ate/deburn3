@@ -244,7 +244,7 @@ void CB3CrashPickup::Update(float time)
                         g_sfx.PlayMulti();
                         break;
                     case PICKUP_STEAL:
-                        if ((unsigned char)car->m_driverKind == 3)
+                        if ((unsigned char)car->m_driverKind == DRIVERKIND_NETWORK)
                             return;
                         g_breakerState.m_scoreStealer = 1;
                         if (g_onlineStage) {

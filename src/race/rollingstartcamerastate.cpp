@@ -68,20 +68,20 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
                     partner->m_states[10]->Enter(partner->m_context);
                 partner->m_flags |= PLAYERFLOW_FLAG_400;
             }
-            flow->SetState(0xBA38E6DCA6D42A7Fui64, 0);
+            flow->SetState(CAMSTATE_IN_GAME, 0);
             return;
         }
         case 0xF:
-            flow->SetState(0xBA38E6DCF8C737FFui64, 0);
+            flow->SetState(CAMSTATE_INTRO, 0);
             return;
         case 0x14:
-            flow->SetState(0xBA38E82B9CC11F7Fui64, 0);
+            flow->SetState(CAMSTATE_REPLAY, 0);
             return;
         case 0x16:
-            flow->SetState(0xBA38E63A96099FBFui64, param);
+            flow->SetState(CAMSTATE_EDITOR, param);
             return;
         case 0xE:
-            flow->SetState(0xBA38E6DC828A38A1ui64, param);
+            flow->SetState(CAMSTATE_INACTIVE, param);
             return;
         case 0x10:
             BeginRollingStart(flow, this);

@@ -6,6 +6,7 @@
 #include "core/inobject.h"
 #include "game/racers.h"
 #include "app/stagebase.h"              // g_session, the stage that runs
+#include "game/gamemodes.h"             // the values of g_gameMode and g_gameSubMode
 
 enum { SNAP_MAX_RACERS = kMaxRacers };
 
@@ -56,7 +57,7 @@ extern CSnapshotBuffer g_snapshot;  // 0x0064B288
 
 // --- Other modules' state read by FillHeader -----------------
 // The race state (counts at 0x73A1C0/4, racers) is include/game/racers.h.
-#define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4 (1, 3, ...)
-#define g_gameSubMode IN_OBJECT(g_eventRequest, 0x8, int *)  // 0x00463AF8 (0..3)
+#define g_gameMode IN_OBJECT(g_eventRequest, 0x4, int *)  // 0x00463AF4 GAMEMODE_
+#define g_gameSubMode IN_OBJECT(g_eventRequest, 0x8, int *)  // 0x00463AF8 SINGLE_
 
 #endif

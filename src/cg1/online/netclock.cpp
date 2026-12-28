@@ -82,7 +82,7 @@ void CNetMsgPairTable::RegisterAll()
                 if (player->m_sendSlots[j].type == 1)
                     goto registered;
             }
-            RegisterMessageType(player, 1, &pair->m_out.m_hdr, &pair->m_in.m_hdr, sizeof(SNetTimeMsg), 0, 0, 0);
+            RegisterMessageType(player, NETMSGTYPE_CLOCK, &pair->m_out.m_hdr, &pair->m_in.m_hdr, sizeof(SNetTimeMsg), 0, 0, 0);
         registered:
             k++;
         }
@@ -97,7 +97,7 @@ void CNetMsgPairTable::UnregisterAll()
         if (player) {
             for (int j = 0; j < player->m_numMsgSlots; j++) {
                 if (player->m_sendSlots[j].type == 1) {
-                    UnRegisterMessageType(player, 1);
+                    UnRegisterMessageType(player, NETMSGTYPE_CLOCK);
                     break;
                 }
             }

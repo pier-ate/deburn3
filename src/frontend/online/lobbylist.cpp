@@ -62,9 +62,9 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
     if (!g_sfx.m_verticalStarted) {
         g_sfx.m_verticalStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
     }
     CMenuItem *items = (CMenuItem *)m_cells;
     unsigned short **rows = m_rows;
@@ -79,11 +79,11 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
     unsigned short *text0 = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
     m_text = text0;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x6C]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_LOBBY_SELECT]);
     g_widgetMgr.m_background.Open(0);
     if (a == -1) {
         CFeHelpText *help = &g_singleHelp;
-        const unsigned short *helpText = g_textBank->strings[0x6F];
+        const unsigned short *helpText = g_textBank->strings[TEXT_RETRIEVING_GAMES];
         help->list.pos = 0;
         help->text = helpText;
         help->list.count = 1;
@@ -109,7 +109,7 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
             g_netSession.ClearAllPlayers();
             g_netSession.m_lobby.LeaveGame();
         }
-        const unsigned short *text = g_textBank->strings[0x2F1];
+        const unsigned short *text = g_textBank->strings[TEXT_CONTINUE_TO_LOBBY];
         const unsigned short *button1 = 0;
         const unsigned short *button2 = 0;
         if (g_promptButtons[0].first <= 9)
@@ -119,7 +119,7 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
         g_widgetMgr.m_messageBox.SetPromptTexts(0, text, button1, button2, 0xF, false);
         return true;
     }
-    const unsigned short *text = g_textBank->strings[0x2A];
+    const unsigned short *text = g_textBank->strings[TEXT_JOINING_FRIEND];
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
     if (g_promptButtons[3].first <= 9)
@@ -183,7 +183,7 @@ static __forceinline void OnlineListLobbyFailed(CB3OnlineLobbySelectPage *s)
 void CB3OnlineLobbySelectPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (m_state) {
@@ -207,7 +207,7 @@ void CB3OnlineLobbySelectPage::Update()
                 m_state = 3;
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
-                FeSetPrompt(2, g_textBank->strings[0x74], 0, false);
+                FeSetPrompt(2, g_textBank->strings[TEXT_NO_GAMES_FOUND], 0, false);
             }
             break;
         case 1:
@@ -239,13 +239,13 @@ void CB3OnlineLobbySelectPage::Update()
                 g_feFade.m_result = 0x24;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 if (!g_sfx.m_started) {
                     g_sfx.m_started = true;
                     if (g_sfx.m_enabled)
-                        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                        g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                     else
-                        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                        g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
                 }
                 return;
             }
@@ -265,14 +265,14 @@ void CB3OnlineLobbySelectPage::Update()
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = g_game.input.acceptPad;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
             }
             break;
         case 1:
@@ -287,13 +287,13 @@ void CB3OnlineLobbySelectPage::Update()
             back:
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 4;
+                g_feFade.m_phase = CFeFade::PHASE_BACK;
                 if (!g_sfx.m_backStarted) {
                     g_sfx.m_backStarted = true;
                     if (g_sfx.m_enabled)
-                        g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                        g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                     else
-                        g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                        g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
                 }
             } else {
                 m_state = 1;
@@ -317,7 +317,7 @@ void CB3OnlineLobbySelectPage::RefreshCounts()
         *out++ = minus;
     }
     out = IntToWStr(out, value, 1, 0);
-    out = WStrNCat(out, 0x20, g_textBank->strings[0x390]);
+    out = WStrNCat(out, 0x20, g_textBank->strings[TEXT_PLAYERS_IN_ROOM]);
     value = m_entries[m_pos].b;
     if (value < 0) {
         value = -value;

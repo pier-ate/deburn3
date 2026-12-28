@@ -82,22 +82,22 @@ void CB3PlayerCameraStateReplay::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_NOTIFY:
         switch (a) {
         case 0x0E:
-            flow->SetState(0xBA38E6DC828A38A1ui64, 0);
+            flow->SetState(CAMSTATE_INACTIVE, 0);
             break;
         case 0x15:
-            flow->SetState(0xBA38E5FB73BF9888ui64, (int)g_racerSlots[flow->m_racer].m_object);
+            flow->SetState(CAMSTATE_CRASH_MODE, (int)g_racerSlots[flow->m_racer].m_object);
             break;
         case 0x11:
-            flow->SetState(0xBA38E6DCA6D42A7Fui64, 0);
+            flow->SetState(CAMSTATE_IN_GAME, 0);
             break;
         case 0x16:
-            flow->SetState(0xBA38E63A96099FBFui64, b);
+            flow->SetState(CAMSTATE_EDITOR, b);
             break;
         case 0x0F:
-            flow->SetState(0xBA38E6DCF8C737FFui64, b);
+            flow->SetState(CAMSTATE_INTRO, b);
             break;
         case 0x12:
-            flow->SetState(0xBA38E7C8878337FFui64, b);
+            flow->SetState(CAMSTATE_OUTRO, b);
             break;
         }
         break;

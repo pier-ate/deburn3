@@ -167,17 +167,17 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(titleX, krTitleY);
-        m_criterionText->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F0 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_criterionText->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_CRITERION_PRODUCTION], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     if (m_eaText) {
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(titleX, krSubtitleY);
-        m_eaText->SetupFontText(krSubtitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &fadeColour, g_textBank->strings[0x350C / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_eaText->SetupFontText(krSubtitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &fadeColour, g_textBank->strings[TEXT_IN_ASSOCIATION_WITH_EA], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 pivot(0.5f, 1.0f);
         CVec2 anchor(krNamePositionX, krCameraNameY);
-        m_promptText->SetupFontText(krCameraNameTextSize, g_graphicsManager.m_font, &anchor, &pivot, &camColour, g_textBank->strings[0], (PFN_FeSpriteDraw)Draw2DTextB);
+        m_promptText->SetupFontText(krCameraNameTextSize, g_graphicsManager.m_font, &anchor, &pivot, &camColour, g_textBank->strings[TEXT_PRESS_START], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     float labelX = krSubtitlePivotX;
     {
@@ -188,7 +188,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(labelX, krPromptsY);
-        m_bottomTextLeft->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextLeft->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_COPYRIGHT], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -198,7 +198,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(labelX, krPromptsY);
-        m_bottomTextRight->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextRight->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_ALL_RIGHTS_RESERVED], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     CVec2 size20 = m_bottomTextLeft->size;
     CVec2 size24 = m_bottomTextRight->size;
@@ -211,7 +211,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(leftX, krPromptsY);
-        m_bottomTextLeft->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F4 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextLeft->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_COPYRIGHT], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -221,7 +221,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(size20.x + leftX, krPromptsY);
-        m_bottomTextRight->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[0x2F8 / 4], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextRight->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_ALL_RIGHTS_RESERVED], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 logoSize(krLogoWidth, krLogoHeight);
@@ -248,21 +248,21 @@ void CB3TitleScreenComponent::UpdateFrame(int arg)
 {
     CVec4 cam = g_feFade.m_white;
     switch (g_feFade.m_phase) {
-    case 0:
-    case 1:
+    case CFeFade::PHASE_START:
+    case CFeFade::PHASE_END:
         cam.w = 0.0f;
         PlacePrompt(1.0f - g_feFade.m_progress);
         break;
-    case 2:
-    case 3:
-    case 4:
+    case CFeFade::PHASE_FADE_IN:
+    case CFeFade::PHASE_FORWARD:
+    case CFeFade::PHASE_BACK:
     {
         float t = g_feFade.m_progress;
         cam.w = t;
         PlacePrompt(1.0f - t);
         break;
     }
-    case 5:
+    case CFeFade::PHASE_SHOWN:
     {
         CVec4 white;
         white.x = 1.0f;

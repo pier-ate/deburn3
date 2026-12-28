@@ -385,9 +385,9 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         text = m_numbers[item];
     } else if (type == 6) {
         if (value == 0)
-            text = g_textBank->strings[0x698 / 4];
+            text = g_textBank->strings[TEXT_ROW_YES];
         else
-            text = g_textBank->strings[0x69C / 4];
+            text = g_textBank->strings[TEXT_ROW_NO];
         pivX = 0.5f;
         xr = kSwitchBoxSize.x * 0.5f + x;
     } else if (type == 7) {
@@ -697,7 +697,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
     int i;
     CVec2 tmp;
     switch (g_feFade.m_phase) {
-    case 2: {
+    case CFeFade::PHASE_FADE_IN: {
         int n = ListOf(this)->count;
         float step = 0.9f / (float)n;
         float t = g_feFade.m_progress;
@@ -714,7 +714,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
         MoveBar(t);
         return;
     }
-    case 5: {
+    case CFeFade::PHASE_SHOWN: {
         if ((int)ListOf(this)->pos != sel) {
             OptionsMoveCue();
             if (sel < 0) {
@@ -773,10 +773,10 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
         ra->pos = ra->pos + CVec2(d, 0.0f);
         return;
     }
-    case 3:
-    case 4: {
+    case CFeFade::PHASE_FORWARD:
+    case CFeFade::PHASE_BACK: {
         float t = g_feFade.m_progress;
-        int keep = g_feFade.m_phase == 3 ? (int)ListOf(this)->pos : -1;
+        int keep = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)ListOf(this)->pos : -1;
         if (sel >= 0) {
             sel = -1;
             for (int i = 0; i < ListOf(this)->count; i++) {
@@ -841,7 +841,7 @@ void CB3VOptionsSelectComponent::Release()
     int layer2 = layer + 2;
     int layer3 = layer + 3;
     int layer4 = layer + 4;
-    if (g_feFade.m_phase == 6 || g_feFade.m_phase == 3 || g_feFade.m_phase == 4) {
+    if (g_feFade.m_phase == CFeFade::PHASE_NONE || g_feFade.m_phase == CFeFade::PHASE_FORWARD || g_feFade.m_phase == CFeFade::PHASE_BACK) {
         for (int i = 0; i < 9; i++)
             m_numbers[i] = 0;
     }

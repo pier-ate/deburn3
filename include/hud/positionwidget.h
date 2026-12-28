@@ -30,6 +30,4 @@ public:
     bool           m_compact;           // 0x52
 };
 
-enum { TEXT_POSITION = 0x7D2 };
-
 #endif

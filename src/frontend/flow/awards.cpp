@@ -245,7 +245,7 @@ static __forceinline void FlowBTitle(int text)
     CB3MoviePage &scr = g_screenMgr.m_movie;
     if (scr.m_keepMusic)
         g_widgetMgr.m_credits.Prepare(false);
-    if (text != 0x547 && text != 0xF90)
+    if (text != TEXT_GET_READY_CAPITALS && text != TEXT_NONE)
         g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
     else
         FeTitleSetStyle(&g_widgetMgr.m_heading, 5);
@@ -259,14 +259,14 @@ static __forceinline void FlowBTitle(int text)
 // film of a World Tour region (0 to 2). The kind is a constant at every call; the switch must stay all the same.
 static __forceinline void FlowBMovie(int movie, int kind)
 {
-    int text = 0x547;                   // no title text
+    int text = TEXT_GET_READY_CAPITALS;                   // no title text
     bool show = true;
     int v;
     FlowBBegin();
     int arg = movie;
     switch (kind) {
     case 9:
-        text = 0xCA4;
+        text = TEXT_BURNOUT_WORLD_TOUR;
         if (movie < 2)
             movie = 1 - movie;
         v = movie + 0x23;
@@ -349,7 +349,7 @@ static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bo
         g_widgetMgr.m_awardText.Setup(setupMode, setupArg);
     if (scr.m_keepMusic)
         g_widgetMgr.m_credits.Prepare(false);
-    if (text != 0x547 && text != 0xF90)
+    if (text != TEXT_GET_READY_CAPITALS && text != TEXT_NONE)
         g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
     else
         FeTitleSetStyle(&g_widgetMgr.m_heading, 5);
@@ -591,7 +591,7 @@ static __forceinline void FlowCTitle()
     CB3MoviePage &scr = g_screenMgr.m_movie;
     if (scr.m_keepMusic)
         g_widgetMgr.m_credits.Prepare(false);
-    g_widgetMgr.m_heading.SetText(7, g_textBank->strings[0xCA3]);
+    g_widgetMgr.m_heading.SetText(7, g_textBank->strings[TEXT_BURNOUT_CRASH_TOUR]);
     g_widgetMgr.m_promptBar.Refresh();
     scr.m_phase = 0;
     scr.m_streamReady = false;

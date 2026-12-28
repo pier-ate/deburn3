@@ -143,7 +143,7 @@ void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char car)
     all[slot].lastLine = -1;
     int number = car + 1;
     UTF16 *text = m_texts[slot];
-    EntryFormatInt(&number, text, (const UTF16 *)g_textBank->strings[1]);
+    EntryFormatInt(&number, text, (const UTF16 *)g_textBank->strings[TEXT_RECONNECT_CONTROLLER]);
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;

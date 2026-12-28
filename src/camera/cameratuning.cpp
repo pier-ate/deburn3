@@ -688,12 +688,12 @@ void SubjectEye(CCarEntity *s, CVec4 *out)
 {
     CCarEntity *e = s;
     const CMatrix *live = e->m_matrix;
-    if (!g_game.IsCrashMode() && (e->m_driverKind == 1 || e->m_driverKind == 2 || e->m_driverKind == 3)) {
+    if (!g_game.IsCrashMode() && (e->m_driverKind == DRIVERKIND_LOCAL || e->m_driverKind == DRIVERKIND_AI || e->m_driverKind == DRIVERKIND_NETWORK)) {
         CRacer *o = e->m_racer;
         unsigned short idx = o->progress.roadNode;
         CRoadSegView *h = (CRoadSegView *)o->progress.roadSegment;
         float f;
-        if (e->m_driverKind == 1)
+        if (e->m_driverKind == DRIVERKIND_LOCAL)
             f = o->progress.sliceFrac;
         else
             f = h->GetFwdFrac(idx, (CWorldPos *)&live->row[3]);

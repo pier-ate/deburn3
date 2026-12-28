@@ -465,7 +465,7 @@ void CAudioGame::Release()
 void CAudioGame::StartTakeLoop()
 {
     CSoundParams params;
-    CgsID cue = 0xBC3DD1DDC9000000ui64;                 // "take"
+    CgsID cue = SOUND_TAKE;                 // "take"
     params.m_sound = g_soundMgr.m_banks.FindSound(&cue, 0);
     params.m_volume = 0.5f;
     params.m_looped = true;

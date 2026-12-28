@@ -75,16 +75,16 @@ void MainMenuNextPage(int c)
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
-            slot0->SetName(g_textBank->strings[0x690 / 4]);
-        g_gameMode = 0;
+            slot0->SetName(g_textBank->strings[TEXT_P1]);
+        g_gameMode = GAMEMODE_WORLD_TOUR;
         g_menuFlow.SetState(kMenuStateCrashNav, 0);
         break;
     case 1 :
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
-            slot0->SetName(g_textBank->strings[0x690 / 4]);
-        g_gameMode = 1;
+            slot0->SetName(g_textBank->strings[TEXT_P1]);
+        g_gameMode = GAMEMODE_SINGLE_EVENT;
         g_menuFlow.SetState(kMenuStateOnePlayerModeSelect, 0);
         break;
     case 2 :
@@ -95,14 +95,14 @@ void MainMenuNextPage(int c)
                 slot0->SetName((const UTF16 *)((char *)c0 + 0x1A));
                 name2 = (const UTF16 *)((char *)c0 + 0x2C);
             } else {
-                slot0->SetName(g_textBank->strings[0x690 / 4]);
-                name2 = g_textBank->strings[0x694 / 4];
+                slot0->SetName(g_textBank->strings[TEXT_P1]);
+                name2 = g_textBank->strings[TEXT_P2];
             }
             ((CViewSlot *)& g_racePad2)->SetName(name2);
             // esc62: the two tally numbers cleared, 0x4D4960 first (f42h: through game/teamcrashtally.h's view,
             // was `*(int *)((char *)&g_game + 0x2D7C4) = *(int *)((char *)&g_game + 0x2D7C0) = 0`)
             TeamCrashTally().m_numbers[1] = TeamCrashTally().m_numbers[0] = 0;
-            g_gameMode = 2;
+            g_gameMode = GAMEMODE_MULTIPLAYER;
             g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 0);
             break;
         }
@@ -110,9 +110,9 @@ void MainMenuNextPage(int c)
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
-            slot0->SetName(g_textBank->strings[0x690 / 4]);
+            slot0->SetName(g_textBank->strings[TEXT_P1]);
         g_onlineMenus = true;
-        g_gameMode = 3;
+        g_gameMode = GAMEMODE_ONLINE;
         g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
     case 4 :

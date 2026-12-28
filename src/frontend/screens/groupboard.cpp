@@ -76,7 +76,7 @@ bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *scre
         g_onlineBoard[i].m_used = 0;
         g_onlineBoard[i].m_player = 0;
     }
-    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0x241]);
+    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[TEXT_BOARD_RESULTS]);
     g_widgetMgr.m_promptBar.Refresh();
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     // Two separate reads, in this order.
@@ -246,7 +246,7 @@ void BoardRowText()
         i = 2;
     }
     i++;
-    FillBoardCell(i, COL_TEAM, 0x2E8, caption);     // "BLUE TEAM"
+    FillBoardCell(i, COL_TEAM, TEXT_BLUE_TEAM, caption);     // "BLUE TEAM"
     switch (nB) {
     case 1:
     case 2:
@@ -259,7 +259,7 @@ void BoardRowText()
     case 5:
         i = 2;
     }
-    FillBoardCell(nA + 1 + i, COL_TEAM, 0x2E9, caption);    // "RED TEAM"
+    FillBoardCell(nA + 1 + i, COL_TEAM, TEXT_RED_TEAM, caption);    // "RED TEAM"
 }
 SFeStep g_feBoardCells[9][5];                               // 0x00467760
 extern CFeTextRecord g_feBoardRecordTemplate;
@@ -302,9 +302,9 @@ void __stdcall BoardShow(CB3RoadRageResultsPage *screen)
     for (int col = COL_NAME; col < g_feBoardGrid.numCols; col++) {
         CopyBoardRecord(g_feBoardRecords[0][col], g_feBoardRecordTemplate);
         if (col == COL_STATUS)
-            g_feBoardRecords[0][col].m_text = g_textBank->strings[0x2E7];    // "STATUS"
+            g_feBoardRecords[0][col].m_text = g_textBank->strings[TEXT_STATUS];    // "STATUS"
         else if (col == COL_SCORE)
-            g_feBoardRecords[0][col].m_text = g_textBank->strings[0x2EB];    // "BONUS"
+            g_feBoardRecords[0][col].m_text = g_textBank->strings[TEXT_BONUS];    // "BONUS"
         else
             g_feBoardRecords[0][col].m_text = 0;
         g_feBoardRecords[0][col].m_pivot = CVec2(0.0f, 0.0f);
@@ -415,12 +415,12 @@ void __stdcall BoardApply(bool flag)
     for (idx = 1; idx < g_feBoardGrid.numRows; idx++) {
         UTF16 *name = g_feBoardTexts[idx - 1][1];
         if (idx <= n) {
-            CopyCellText(name, g_textBank->strings[0x256], 0x23);       // "Pending"
+            CopyCellText(name, g_textBank->strings[TEXT_PENDING], 0x23);       // "Pending"
         } else if (g_onlineBoard[pos].m_used) {
             Utf8ToUnicode((const char *)g_onlineBoard[pos].m_player, name, 0x23);
             pos++;
         } else {
-            CopyCellText(name, g_textBank->strings[0x256], 0x23);
+            CopyCellText(name, g_textBank->strings[TEXT_PENDING], 0x23);
         }
         CopyBoardRecord(BOARD_CELLS[idx][COL_NAME], g_feBoardRecordTemplate);
         BOARD_CELLS[idx][COL_NAME].m_text = g_feBoardTexts[idx - 1][1];
@@ -442,10 +442,10 @@ void __stdcall BoardApply(bool flag)
                     g_feBoardCells[idx][COL_STATUS].draw = (PTableCellCb)DrawFeCellFitB;
                 } else {
                     if (g_onlineBoard[pos].m_eliminated) {
-                        CopyCellText(text, g_textBank->strings[0xB18], 0x23);   // "ELIMINATED"
+                        CopyCellText(text, g_textBank->strings[TEXT_ELIMINATED], 0x23);   // "ELIMINATED"
                         BOARD_CELLS[idx][COL_STATUS].m_colour = g_feFade.m_caption2;
                     } else {
-                        CopyCellText(text, g_textBank->strings[0x2EA], 0x23);   // "SURVIVED"
+                        CopyCellText(text, g_textBank->strings[TEXT_SURVIVED], 0x23);   // "SURVIVED"
                         BOARD_CELLS[idx][COL_STATUS].m_colour = g_feFade.m_caption;
                     }
                     g_feBoardCells[idx][COL_STATUS].draw = (PTableCellCb)DrawFeCellFitA;

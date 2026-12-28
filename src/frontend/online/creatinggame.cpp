@@ -95,15 +95,15 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     page->m_text = text;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x105C / 4]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CREATE_GAME]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
 
     struct { UTF16 buf[0x40]; UTF16 empty[0x1E]; UTF16 *name; } s;
     Utf8ToUnicode(params->m_name, s.buf, 0x40);
-    const UTF16 *fmt = g_textBank->strings[0x1C0 / 4];
+    const UTF16 *fmt = g_textBank->strings[TEXT_CREATING_GAME];
     UTF16 *dst = page->m_text;
     s.empty[0] = 0;
     s.name = s.buf;
@@ -176,7 +176,7 @@ static __forceinline void BuddyShowStatus(const char *name, const UTF16 *fmt)
     text.text = name;
     FormatWithText(text, wideStatus, fmt);
     UnicodeToUtf8(wideStatus, sameGame, 100);
-    UnicodeToUtf8(g_textBank->strings[0xBF3], otherGame, 100);
+    UnicodeToUtf8(g_textBank->strings[TEXT_PLAYING_BURNOUT_3], otherGame, 100);
     g_buddyClient.SetStatusTexts(sameGame, otherGame,g_onlineLocales[g_language]);
     FeBuddySendPresence(&g_buddyClient);
 }
@@ -186,7 +186,7 @@ static __forceinline void BuddyShowStatus(const char *name, const UTF16 *fmt)
 // error prompt.
 void CB3OnlineGameCreatePage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
 
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -235,11 +235,11 @@ void CB3OnlineGameCreatePage::Update()
                 g_feFade.m_result = 1;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 g_feFade.m_pad = g_game.input.acceptPad;
                 PlayFeStartSound();
 
-                BuddyShowStatus(m_gameName, g_textBank->strings[0xBF2]);
+                BuddyShowStatus(m_gameName, g_textBank->strings[TEXT_PLAYING]);
             }
             return;
         }

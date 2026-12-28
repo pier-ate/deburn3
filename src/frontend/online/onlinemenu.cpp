@@ -51,28 +51,28 @@ static __forceinline void SetItem(CMenuItem *item, const unsigned short *text, b
 bool CB3OnlineMenuPage::Activate()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[0x8F]);
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[TEXT_XBOX_LIVE]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x1000144, 3);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_globe.Show();
 
     SetListPos(&m_list, 0, 6);
-    SetItem(&m_items[0], g_textBank->strings[0xC46], false);
-    SetItem(&m_items[1], g_textBank->strings[0xC45], false);
-    SetItem(&m_items[2], g_textBank->strings[0x6C], false);
-    SetItem(&m_items[3], g_textBank->strings[0x6E], false);
-    SetItem(&m_items[4], g_textBank->strings[0x6D], false);
+    SetItem(&m_items[0], g_textBank->strings[TEXT_QUICK_MATCH], false);
+    SetItem(&m_items[1], g_textBank->strings[TEXT_OPTIMATCH], false);
+    SetItem(&m_items[2], g_textBank->strings[TEXT_LOBBY_SELECT], false);
+    SetItem(&m_items[3], g_textBank->strings[TEXT_ONLINE_RECORDS], false);
+    SetItem(&m_items[4], g_textBank->strings[TEXT_NEWS], false);
     if (g_numFriends > 0)
-        SetItem(&m_items[5], g_textBank->strings[0x2AF], false);
+        SetItem(&m_items[5], g_textBank->strings[TEXT_OPTION_PLAYERS], false);
     else
         SetListPos(&m_list, 0, m_list.count - 1);
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
 
     char sameGame[104];
     char otherGame[104];
-    UnicodeToUtf8(g_textBank->strings[0x16], sameGame, 100);
-    UnicodeToUtf8(g_textBank->strings[0xBF3], otherGame, 100);
+    UnicodeToUtf8(g_textBank->strings[TEXT_ONLINE], sameGame, 100);
+    UnicodeToUtf8(g_textBank->strings[TEXT_PLAYING_BURNOUT_3], otherGame, 100);
     FeBuddySetStatusTexts(&g_buddyClient, sameGame, otherGame,g_onlineLocales[g_language]);
     FeBuddySendPresence(&g_buddyClient);
 
@@ -90,7 +90,7 @@ bool CB3OnlineMenuPage::Activate()
 // Per-frame update: 0 waits until the old game is left (the menu's input is read meanwhile), 1 the menu, 2 the sign-out question.
 void CB3OnlineMenuPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
 
     switch (m_state) {
@@ -121,7 +121,7 @@ void CB3OnlineMenuPage::Update()
         g_feFade.m_pad = g_game.input.acceptPad;
     } else if (g_game.input.MenuBack(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
         m_state = 2;
-        FeSetPrompt(7, g_textBank->strings[0x83], 5, false);
+        FeSetPrompt(7, g_textBank->strings[TEXT_ASK_SIGN_OUT], 5, false);
         return;
     } else if (g_game.input.MenuPressedY(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
         g_feFade.m_result = 0x24;
@@ -136,7 +136,7 @@ void CB3OnlineMenuPage::Update()
     }
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     PlayFeStartSound();
 }
 

@@ -290,12 +290,12 @@ void CB3OnlineEndOfRaceState::UpdateSessionScreen()
 {
     CB3StageLogic *mode = g_game.current->mode;
     switch (mode->GetOnlineGameModeType()) {
-    case 4:
+    case ONLINETYPE_CRASH_COMPETITIVE:
         ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskA(mode));
         if (NetAllPlayersFinished() && ((CModeCStates *)g_game.current->mode)->m_resultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
-    case 3:
+    case ONLINETYPE_CRASH_TURNS:
         ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskB(mode));
         break;
     }
@@ -310,23 +310,23 @@ void CB3OnlineEndOfRaceState::UpdateResultScreen()
 {
     CB3StageLogic *flowMode = g_game.current->mode;
     switch (flowMode->GetOnlineGameModeType()) {
-    case 0:
+    case ONLINETYPE_RACE:
         ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_raceResults)->SetMask(0x220000);
         AddRaceTimes(&g_screenMgr.m_raceResults, flowMode->IsTurnBased());
         break;
-    case 2:
+    case ONLINETYPE_ROAD_RAGE:
         ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_roadRageResults)->SetMask(FlowLobbyMask());
         AddRaceTimes(&g_screenMgr.m_roadRageResults, (CB3OnlineTurnBasedCrashLogic *)flowMode == &g_onlineTurnCrash);
         break;
-    case 3:
+    case ONLINETYPE_CRASH_TURNS:
         ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskB(flowMode));
         AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
         break;
-    case 4:
+    case ONLINETYPE_CRASH_COMPETITIVE:
         ScreenSetMask(&g_screenMgr.m_postEvent, StatusMaskA(flowMode));
         AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
         break;
-    case 5: {
+    case ONLINETYPE_CRASH_COOPERATIVE: {
         bool finished = flowMode->AllowRestartButton();
         unsigned __int64 statusMask;
         if (finished)
@@ -352,28 +352,28 @@ void CB3OnlineEndOfRaceState::Enter0()
     for (int i = 0; i < g_netSession.m_numSlots; i++)
         g_netSession.m_slots[i].resultShown = 0;
     switch (mode->GetOnlineGameModeType()) {
-    case 0:                             // cases 0 and 2 must have an arm each
+    case ONLINETYPE_RACE:                             // cases 0 and 2 must have an arm each
         g_screenMgr.m_eventFinished.Activate();
         m_mode = 0;
         break;
-    case 2:
+    case ONLINETYPE_ROAD_RAGE:
         g_screenMgr.m_eventFinished.Activate();
         m_mode = 0;
         break;
-    case 3:
+    case ONLINETYPE_CRASH_TURNS:
         m_mode = 0;
         StatusMaskB(mode);
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
-    case 4:
+    case ONLINETYPE_CRASH_COMPETITIVE:
         m_mode = 0;
         StatusMaskA(mode);
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         if (NetAllPlayersFinished() && ((CModeCStates *)g_game.current->mode)->m_resultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
-    case 5:
+    case ONLINETYPE_CRASH_COOPERATIVE:
         m_mode = 1;
         mode->AllowRestartButton();
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
@@ -403,12 +403,12 @@ void CB3OnlineEndOfRaceState::Enter1()
     for (int slotIdx = 0; slotIdx < g_netSession.m_numSlots; slotIdx++)
         g_netSession.m_slots[slotIdx].resultShown = 0;
     switch (mode->GetOnlineGameModeType()) {
-    case 0:
+    case ONLINETYPE_RACE:
         m_mode = 1;
         PrepareResultsPage(0x220000, &g_screenMgr.m_raceResults);
         AddRaceTimes(&g_screenMgr.m_raceResults, mode->IsTurnBased());
         break;
-    case 2: {
+    case ONLINETYPE_ROAD_RAGE: {
         m_mode = 1;
         CLobbyClient *lobby = &g_netSession.m_lobby;
         if ((lobby->AmIInGame() || g_onlineStage) && g_onlineMenus)
@@ -417,13 +417,13 @@ void CB3OnlineEndOfRaceState::Enter1()
         AddRaceTimes(&g_screenMgr.m_roadRageResults, (CB3OnlineTurnBasedCrashLogic *)mode == &g_onlineTurnCrash);
         break;
     }
-    case 3:
+    case ONLINETYPE_CRASH_TURNS:
         AddMissingPlayers();
         m_mode = 1;
         statusMask = StatusMaskB(mode);
         ShowMask(this, mode, statusMask);
         break;
-    case 4:
+    case ONLINETYPE_CRASH_COMPETITIVE:
         m_mode = 1;
         statusMask = StatusMaskA(mode);
         ShowMask(this, mode, statusMask);
@@ -449,7 +449,7 @@ void CB3OnlineEndOfRaceState::Tick()
 {
     m_timer = g_timeStep + m_timer;
     CB3StageLogic *mode = g_game.current->mode;
-    if (mode->GetOnlineGameModeType() != 3)
+    if (mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_TURNS)
         return;
 
     switch (m_mode) {
@@ -493,17 +493,17 @@ void CB3OnlineEndOfRaceState::OnResultButton(int padCode)
         break;
     case 0x41:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
-        if (g_game.mode == 5) {
+        if (g_game.mode == GAMESTATE_RUN) {
             g_game.nextTask = &g_frontEnd;
-            g_game.state = 6;
+            g_game.state = GAMESTATE_LEAVE_STAGE;
         }
         g_menuFlow.SetState(kMenuStateLoading, 0);
         break;
     case 0x42:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
-        if (g_game.mode == 5) {
+        if (g_game.mode == GAMESTATE_RUN) {
             g_game.nextTask = &g_frontEnd;
-            g_game.state = 6;
+            g_game.state = GAMESTATE_LEAVE_STAGE;
         }
         g_menuFlow.SetState(kMenuStateLoading, 0);
         break;
@@ -536,8 +536,8 @@ void CB3OnlineEndOfRaceState::OnButton(int button)
     case 2: {
         CB3StageLogic *flowMode = g_game.current->mode;
         switch (flowMode->GetOnlineGameModeType()) {
-        case 0:
-        case 2:
+        case ONLINETYPE_RACE:
+        case ONLINETYPE_ROAD_RAGE:
             g_game.LeaveFor(&g_frontEnd);
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;
@@ -549,19 +549,19 @@ void CB3OnlineEndOfRaceState::OnButton(int button)
     }
     case 3:
         switch (g_game.current->mode->GetOnlineGameModeType()) {
-        case 0:
-        case 2:
+        case ONLINETYPE_RACE:
+        case ONLINETYPE_ROAD_RAGE:
             g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
             g_game.LeaveFor(&g_frontEnd);
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;
-        case 4:
+        case ONLINETYPE_CRASH_COMPETITIVE:
             Enter0();
             break;
-        case 3:
+        case ONLINETYPE_CRASH_TURNS:
             AdvanceMode();
             break;
-        case 5:
+        case ONLINETYPE_CRASH_COOPERATIVE:
             g_game.LeaveFor(&g_frontEnd);
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;

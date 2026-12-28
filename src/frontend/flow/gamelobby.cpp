@@ -135,17 +135,17 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
         if (b == 0x28) {
             if (g_feFade.m_screen)
                 g_feFade.Reset();
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x709430F4887C8000ui64, 0.35f, 1.0f, false, 0.0f);   // GAMESHUT
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_GAMESHUT, 0.35f, 1.0f, false, 0.0f);   // GAMESHUT
             st->m_openScreen = 3;
             if (c == 0) {
-                g_screenMgr.m_error.Show(0x81, 0x44F, 2);
+                g_screenMgr.m_error.Show(TEXT_ERROR_TITLE, TEXT_LOBBY_KICKED_FROM_ROOM, 2);
             } else if (c == 1) {
-                g_screenMgr.m_error.Show(0x81, 0x63, 2);
+                g_screenMgr.m_error.Show(TEXT_ERROR_TITLE, TEXT_SESSION_GONE, 2);
             } else if (c == 2) {
-                g_screenMgr.m_error.Show(0x81, 0x44F, 2);
+                g_screenMgr.m_error.Show(TEXT_ERROR_TITLE, TEXT_LOBBY_KICKED_FROM_ROOM, 2);
                 return;
             } else if (c == 3) {
-                g_screenMgr.m_error.Show(0x81, 0x3AD, 2);
+                g_screenMgr.m_error.Show(TEXT_ERROR_TITLE, TEXT_CANNOT_REACH_PLAYERS, 2);
             }
             return;
         }
@@ -228,11 +228,11 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
             CUtf8Text name;
             name.text = info.m_name;
             UTF16 text[100];
-            FormatUserName(name, text, g_textBank->strings[0xBF2]);
+            FormatUserName(name, text, g_textBank->strings[TEXT_PLAYING]);
             char sameGame[104];
             char otherGame[104];
             UnicodeToUtf8(text, sameGame, 100);
-            UnicodeToUtf8(g_textBank->strings[0xBF3], otherGame, 100);
+            UnicodeToUtf8(g_textBank->strings[TEXT_PLAYING_BURNOUT_3], otherGame, 100);
             g_buddyClient.SetStatusTexts(sameGame, otherGame,g_onlineLocales[g_language]);
             FeBuddySendPresence(&g_buddyClient);
             g_netSession.ResetNetworkTime();

@@ -97,7 +97,7 @@ void CB3ScrollBarComponent::SetupArrow(int which)
 // arrow colours when the position has.
 void CB3ScrollBarComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         if (m_list->count != m_count) {
             m_count = m_list->count;
             float step = (m_height - 32.0f) / m_count;

@@ -114,14 +114,14 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
     {
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(3.0f, 25.0f);
-        s0->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[0x30], g_2dTextDrawB[1]);
+        s0->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[TEXT_MAIL_FROM], g_2dTextDrawB[1]);
         SetTextScale(s0);
     }
     CFeSpriteDef *s1 = m_items[1];
     {
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(3.0f, 0.0f);
-        s1->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[0x31], g_2dTextDrawB[1]);
+        s1->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[TEXT_MAIL_DATE_SENT], g_2dTextDrawB[1]);
         SetTextScale(s1);
     }
     if (*a)

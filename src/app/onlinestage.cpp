@@ -94,7 +94,7 @@ bool CB3OnlineStage::Prepare()
     case 24: {
         g_menuFlow.m_onlineLoginToLobby.m_uploadResults = true;
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
-        g_initialMenuState = 0x94413E09C8514CA1ui64;
+        g_initialMenuState = kMenuStateAutoSave;
         g_onlineStage = true;
         g_onlineMenus = false;
         bool noHost = false;
@@ -106,7 +106,7 @@ bool CB3OnlineStage::Prepare()
             } else {
                 CNetRaceCar *slot = &g_netRaceCars[i];
                 CNetRaceCar *car = noHost ? slot - 1 : slot;
-                if (g_game.current->mode->GetOnlineGameModeType() != 3) {
+                if (g_game.current->mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_TURNS) {
                     player->m_race = (CNetRaceState *)car;
                     car->ai = player;
                 }
@@ -173,9 +173,9 @@ void CB3OnlineStage::Update()
             mode->Update();
         if (owner)
             owner->Update();
-        if (mode->HasStageFinished() && g_game.mode == 5) {
+        if (mode->HasStageFinished() && g_game.mode == GAMESTATE_RUN) {
             g_game.nextTask = &g_frontEnd;
-            g_game.state = 6;
+            g_game.state = GAMESTATE_LEAVE_STAGE;
         }
         g_hudManager.Update(g_timeStep);
         if (mode != (CB3StageLogic *)g_modeA && mode != (CB3StageLogic *)g_modeB) {

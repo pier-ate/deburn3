@@ -29,7 +29,7 @@
 #include <xtl.h>
 
 // The states of the save flow: the hash of each one's name and its offset in CSaveFlowSlaveObject below.
-extern const CStateEntry g_memCardSlaveStates[7] = { { 0x93D12267889D607Fui64, 24 }, { 0x93D12267661960F7ui64, 48 }, { 0x93D1226773392A6Fui64, 80 }, { 0x93D12267C53B0B63ui64, 112 }, { 0x93D122679C8FCA23ui64, 144 }, { 0x93D1226778721623ui64, 176 }, { 0x0000000000000000ui64, 0 } }; // 0x00384F68, read by CSaveJob::Init 0x18650
+extern const CStateEntry g_memCardSlaveStates[7] = { { MCSTATE_SLAVE_IDLE, 24 }, { MCSTATE_SLAVE_CARD_CHECK, 48 }, { MCSTATE_SLAVE_DATA_SIZE_CHECK, 80 }, { MCSTATE_SLAVE_SAVING, 112 }, { MCSTATE_SLAVE_LOADING, 144 }, { MCSTATE_SLAVE_FORMATTING, 176 }, { 0x0000000000000000ui64, 0 } }; // 0x00384F68, read by CSaveJob::Init 0x18650
 
 extern const char *g_slotDefaultName;                    // 0x004A1C7C (records.cpp)
 extern char g_slotNameBuf[32];                           // 0x004A1C80

@@ -249,7 +249,7 @@ void CB3PlayerCar::StopCrashing()
         ((CB3AICar *)this)->m_stoppedCrashing = true;
     }
     CB3PlayerCameraManager *flow = &g_playerFlows[m_playerIndex];
-    if (CurrentStateId(&g_playerFlows[m_playerIndex]) != 0xBA38E7C8878337FFui64) {
+    if (CurrentStateId(&g_playerFlows[m_playerIndex]) != CAMSTATE_OUTRO) {
         if (!g_replayPlaying && RacerOf(this)->progress.finishReason != FINISH_FINISHED && RacerOf(this)->progress.finishReason != FINISH_WON)
             flow->Notify(0x11, 0);
         else

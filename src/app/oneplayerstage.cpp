@@ -119,7 +119,7 @@ bool CB3OnePlayerStage::Prepare()
     g_hudManager.players[1].rectMin.y = 0.0f;
     g_hudManager.players[1].rectMax.x = 0.0f;
     g_hudManager.players[1].rectMax.y = 0.0f;
-    g_initialMenuState = 0x94413FC035B0F871ui64;
+    g_initialMenuState = kMenuStateMainMenu;
     g_frameTimerMode = 0;
     return true;
 }
@@ -133,7 +133,7 @@ void CB3OnePlayerStage::Update()
         if (owner)
             owner->Update();
         if (mode->HasStageFinished())
-            g_game.state = 12;
+            g_game.state = GAMESTATE_START_REPLAY;
         if (g_player1Crashing) {
             if (!g_halfRateOn) {
                 g_frameTimerMode = 0;
@@ -236,7 +236,7 @@ void DrawRaceMessages(CRacer *racer)
         if (g_game.current->mode->CanRestart() && (d = racer->progress.startTime - g_worldTime) <= 1.2f && d >= 0.0f) {
             height = 50.0f;
             float a = (1.2f - d) * 1.0526316f;
-            msg = (const UTF16 *)g_textBank->strings[0x4A5];
+            msg = (const UTF16 *)g_textBank->strings[TEXT_GET_READY];
             if (a > 1.0f)
                 a = 1.0f;
             colour.v = RaceMsgColour(a * 255.0f);
@@ -245,7 +245,7 @@ void DrawRaceMessages(CRacer *racer)
             d = g_worldTime - racer->progress.startTime;
             if (!(d < 1.0f && d >= 0.0f))
                 return;
-            msg = (const UTF16 *)g_textBank->strings[0x4A3];
+            msg = (const UTF16 *)g_textBank->strings[TEXT_GO];
         }
         if (msg == 0)
             return;

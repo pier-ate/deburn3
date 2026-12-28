@@ -90,7 +90,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_mode = mode;
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
@@ -102,13 +102,13 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     Utf8ToUnicode((const char *)persona, title, 0x20);
     unsigned short *line = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x40;
-    const unsigned short *caption = g_textBank->strings[0x42B];
+    const unsigned short *caption = g_textBank->strings[TEXT_FEEDBACK];
     OnlineFormatPair(&caption, line, L"%1 - %2", &m_title);
     g_widgetMgr.m_heading.SetText(0xE, line);
     if (m_mode == 1) {
         SetListPosCount(&m_list, 0, 1);
-        SetMenuItem(m_items[0], g_textBank->strings[0xBFD], false, false);
-        ShowHelp(g_textBank->strings[0xBFE] ? g_textBank->strings[0xBFE] : 0);      // both calls must have this form
+        SetMenuItem(m_items[0], g_textBank->strings[TEXT_OFFENSIVE_MESSAGE], false, false);
+        ShowHelp(g_textBank->strings[TEXT_OFFENSIVE_MESSAGE_LONG] ? g_textBank->strings[TEXT_OFFENSIVE_MESSAGE_LONG] : 0);      // both calls must have this form
     } else {
         if (m_mode == 0)        // each arm must have its own call
             SetListPosCount(&m_list, 0, 7);
@@ -120,7 +120,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     }
     g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, &m_list, m_items, false, krMenuSpan, false);
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &kPanelPivot, &kPanelSize,
-                                      (int)g_textBank->strings[0x3B8], krMessageTextHeight, true, krMessageSizeX, 3, 0);
+                                      (int)g_textBank->strings[TEXT_FEEDBACK_WARNING], krMessageTextHeight, true, krMessageSizeX, 3, 0);
     m_state = 0;
     return true;
 }
@@ -129,7 +129,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
 void CB3OnlineFeedbackPage::Update()
 {
     CONV_ALIGN_NEED();
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
 
     switch (m_state) {
@@ -174,11 +174,11 @@ void CB3OnlineFeedbackPage::PollList()
     }
     if (g_game.input.MenuAccept(0)) {
         if (m_mode == 1 || m_list.pos >= 2) {
-            FeSetPrompt(7, g_textBank->strings[0xD3F], 5, false);
+            FeSetPrompt(7, g_textBank->strings[TEXT_COMMUNITY_REPORT_WARNING], 5, false);
             m_state = 1;
         } else {
             g_netSession.m_lobby.ReportPlayer(m_persona, m_list.pos);
-            FeSetPrompt(2, g_textBank->strings[0x3B7], 0xf, false);
+            FeSetPrompt(2, g_textBank->strings[TEXT_FEEDBACK_SENT], 0xf, false);
             m_state = 2;
         }
         return;
@@ -189,7 +189,7 @@ void CB3OnlineFeedbackPage::PollList()
             g_feFade.m_result = 0x25;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
         } else {
             OnlineScreenBack(3);
@@ -206,7 +206,7 @@ void CB3OnlineFeedbackPage::PollDone()
             g_feFade.m_result = 0x25;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
         } else {
             OnlineScreenAccept();
@@ -236,7 +236,7 @@ void CB3OnlineFeedbackPage::PollPrompt()
         } else {
             g_netSession.m_lobby.ReportPlayer(m_persona, m_list.pos);
         }
-        FeSetPrompt(2, g_textBank->strings[0x3B7], 0xf, false);
+        FeSetPrompt(2, g_textBank->strings[TEXT_FEEDBACK_SENT], 0xf, false);
         m_state = 2;
     } else if (result == 5) {
         g_widgetMgr.m_messageBox.DoRelease();

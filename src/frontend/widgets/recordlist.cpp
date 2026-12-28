@@ -304,10 +304,10 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int a, int b, int selected, int 
             m_bars[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
             m_labels[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
         }
-        labels[0] = g_textBank->strings[0xA4C / 4];
-        labels[1] = g_textBank->strings[0xA48 / 4];
-        labels[2] = g_textBank->strings[0xA58 / 4];
-        labels[3] = g_textBank->strings[0xA5C / 4];
+        labels[0] = g_textBank->strings[TEXT_TOP_LAP_TIMES];
+        labels[1] = g_textBank->strings[TEXT_TOP_TAKEDOWNS];
+        labels[2] = g_textBank->strings[TEXT_RECORD_LONGEST_DRIFT];
+        labels[3] = g_textBank->strings[TEXT_RECORD_LONGEST_ONCOMING];
         break;
     case 1:     // must stay a second copy of case 2
         m_numRows = 1;
@@ -315,7 +315,7 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int a, int b, int selected, int 
             m_bars[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
             m_labels[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
         }
-        labels[0] = g_textBank->strings[0x27AC / 4];
+        labels[0] = g_textBank->strings[TEXT_CRASH_DOLLARS];
         break;
     case 2:
         m_numRows = 1;
@@ -323,7 +323,7 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int a, int b, int selected, int 
             m_bars[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
             m_labels[i] = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
         }
-        labels[0] = g_textBank->strings[0x27AC / 4];
+        labels[0] = g_textBank->strings[TEXT_CRASH_DOLLARS];
         break;
     }
     m_panel = g_feFade.m_texDict.Alloc((int)second, m_layer);
@@ -355,16 +355,16 @@ void CB3TabbedDisplayComponent::UpdateFrame(int arg)
 {
     CVec4 col = g_feFade.m_white;
     switch (g_feFade.m_phase) {
-    case 0:
-    case 1:
+    case CFeFade::PHASE_START:
+    case CFeFade::PHASE_END:
         col.w = 0.0f;
         break;
-    case 2:
-    case 3:
-    case 4:
+    case CFeFade::PHASE_FADE_IN:
+    case CFeFade::PHASE_FORWARD:
+    case CFeFade::PHASE_BACK:
         col.w = g_feFade.m_progress;
         break;
-    case 5: {
+    case CFeFade::PHASE_SHOWN: {
         if (0.0f > m_pulseTime)
             break;
         float dt = *(float *)&arg;
@@ -540,9 +540,9 @@ void CB3TabbedDisplayComponent::SelectPrev()
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
         }
     }
 }
@@ -557,9 +557,9 @@ void CB3TabbedDisplayComponent::SelectNext()
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
         }
     }
 }
@@ -728,9 +728,9 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
     case 1: {
         int idx = FindCrashEventIndex(*(CgsID *)m_id);
         ListPanel(this, owner);
-        titles[0] = g_textBank->strings[0x284];
-        titles[2] = g_textBank->strings[0x286];
-        titles[1] = g_textBank->strings[0x997];
+        titles[0] = g_textBank->strings[TEXT_RECORD_NAME];
+        titles[2] = g_textBank->strings[TEXT_RECORD_CAR];
+        titles[1] = g_textBank->strings[TEXT_CRASH_CASH];
         const SRecordRow *rows = ((const SRecords *)&g_progress)->events[idx].crashTotals.rows;
         for (int k = 0; k < 5; k++) {
             cellA[k] = rows[k].name;
@@ -753,9 +753,9 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
     case 2: {
         int idx = FindCrashEventIndex(*(CgsID *)m_id);
         ListPanel(this, owner);
-        titles[0] = g_textBank->strings[0x1A4];
-        titles[1] = g_textBank->strings[0x1A5];
-        titles[2] = g_textBank->strings[0x997];
+        titles[0] = g_textBank->strings[TEXT_P1];
+        titles[1] = g_textBank->strings[TEXT_P2];
+        titles[2] = g_textBank->strings[TEXT_CRASH_CASH];
         const SResultRow *rows = ((const SRecords *)&g_progress)->events[idx].results.rows;
         for (int k = 0; k < 5; k++) {
             cellA[k] = rows[k].name;
@@ -789,26 +789,26 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
         bool signedFmt = false;
         bool timeFmt = false;
         ListPanel(this, owner);
-        titles[0] = g_textBank->strings[0x284];
-        titles[2] = g_textBank->strings[0x286];
+        titles[0] = g_textBank->strings[TEXT_RECORD_NAME];
+        titles[2] = g_textBank->strings[TEXT_RECORD_CAR];
         switch (cur) {
         case 0:
-            titles[1] = g_textBank->strings[0x285];
+            titles[1] = g_textBank->strings[TEXT_RECORD_TIME];
             timeFmt = true;
             rec = base[0].rows;
             break;
         case 1:
             rec = base[1].rows;
-            titles[1] = g_textBank->strings[0x2A8];
+            titles[1] = g_textBank->strings[TEXT_RECORD_TAKEDOWNS];
             signedFmt = true;
             break;
         case 2:
             rec = base[2].rows;
-            titles[1] = g_textBank->strings[0x2AA];
+            titles[1] = g_textBank->strings[TEXT_RECORD_DISTANCE];
             break;
         case 3:
             rec = base[3].rows;
-            titles[1] = g_textBank->strings[0x2AA];
+            titles[1] = g_textBank->strings[TEXT_RECORD_DISTANCE];
             break;
         }
         for (int k = 0; k < 5; k++) {   // the record must be indexed by k

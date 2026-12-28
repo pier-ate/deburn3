@@ -126,7 +126,7 @@ void CB3VSelectComponent::RefreshItem(int index, bool selected, float width)
     spr->drawParam = -1.0f;
     if (m_newLabels[index]) {
         wchar_t *buf = (wchar_t *)m_newText;
-        FormatTitleText(buf, (const wchar_t *)g_textBank->strings[0xF4], 0x20, false);
+        FormatTitleText(buf, (const wchar_t *)g_textBank->strings[TEXT_NEW], 0x20, false);
         CVec2 pivot2(0.5f, 1.15f);
         CVec2 pos(width, y);
         ((CHudSprite *)m_newLabels[index])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.m_white, 1, 2, 0, m_itemHeight * 0.75f, buf, 0, FLT_MAX);
@@ -462,7 +462,7 @@ void CB3VSelectComponent::UpdateFrame(int arg)
         }
     }
     switch (g_feFade.m_phase) {
-    case 2: {
+    case CFeFade::PHASE_FADE_IN: {
         // The items slide in from the side, one after another (t: 0..1 of the whole slide).
         int n = m_list->count;
         float step = 0.9f / (float)n;
@@ -492,7 +492,7 @@ void CB3VSelectComponent::UpdateFrame(int arg)
         return;
     }
     // the order of the cases must stay (0xF1D9C)
-    case 5: {
+    case CFeFade::PHASE_SHOWN: {
         CVec4 glow = g_feFade.m_white;      // the root's colour, alpha set below
         float a;
         a = m_glowTime;
@@ -554,10 +554,10 @@ void CB3VSelectComponent::UpdateFrame(int arg)
         m_labels[sel]->drawParam = flash < 0.4f ? flash * krInvFontScaleY : -1.0f;
         return;
     }
-    case 3:
-    case 4: {
+    case CFeFade::PHASE_FORWARD:
+    case CFeFade::PHASE_BACK: {
         float progress = g_feFade.m_progress;
-        int keep = g_feFade.m_phase == 3 ? (int)m_list->pos : -1;
+        int keep = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)m_list->pos : -1;
         C558SlideOut(this, progress, keep, false, tmp);
         MoveBar(progress);
         return;

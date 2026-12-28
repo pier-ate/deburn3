@@ -95,8 +95,8 @@ inline void UpdateSaveScreens()
         g_memCardSlave.m_current->OnMessage(STATEMSG_UPDATE, g_memCardSlave.m_context, 0, 0);
 }
 extern const CStateEntry g_memCardMasterStates[6] = {         // 0x003850A8
-    { 0x93CB4D00AA95607Fui64, 24 }, { 0x93CB4D00D778FCEFui64, 48 }, { 0x93CB4D00E7330B63ui64, 80 },
-    { 0x93CB4D00BE87CA23ui64, 104 }, { 0x93CB4D008244256Fui64, 136 }, { 0x0000000000000000ui64, 0 },
+    { MCSTATE_MASTER_IDLE, 24 }, { MCSTATE_MASTER_PRE_SAVE_CHECK, 48 }, { MCSTATE_MASTER_SAVING, 80 },
+    { MCSTATE_MASTER_LOADING, 104 }, { MCSTATE_MASTER_BOOT_CHECK, 136 }, { 0x0000000000000000ui64, 0 },
 };
 
 

@@ -45,9 +45,9 @@ bool CB3NFSConfirmPage::Activate()
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(1);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0xBE3]);   // +0x2F8C
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_EXTRAS]);   // +0x2F8C
     ShowPromptBar();
     g_widgetMgr.m_promptBar.Refresh();
     return true;
@@ -58,7 +58,7 @@ static __forceinline void BackOut()
     g_feFade.m_result = 3;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 4;
+    g_feFade.m_phase = CFeFade::PHASE_BACK;
     PlayFeBackSound();
 }
 
@@ -67,14 +67,14 @@ static __forceinline void BackOut()
 // with the start jingle, 5 or the back button leaves it with the back cue. BackOut must stay twice.
 void CB3NFSConfirmPage::Update()
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
         case 4:
             g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             // fall through: the back button is polled too
         default:
@@ -95,7 +95,7 @@ void ShowPromptBar()     // must not be static: the linker's order file names it
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     const unsigned short *const *strings = g_textBank->strings;
-    const unsigned short *text = strings[0x8C4];                // +0x2310
+    const unsigned short *text = strings[TEXT_ASK_LOSE_PROGRESS];                // +0x2310
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
     if (g_promptButtons[7].first <= 9)

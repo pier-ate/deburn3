@@ -102,7 +102,7 @@ bool CB3TwoPlayerSplitScreenStage::Prepare()
     g_hudManager.hudLayout = mode->GetHUDType();
     g_hudManager.SetViews(2);
     g_audioNumPlayers = 2;
-    g_initialMenuState = 0x94413FC035B0F871ui64;
+    g_initialMenuState = kMenuStateMainMenu;
     g_halfRateRequest = true;
     g_frameTimerMode = 0;
     return true;
@@ -118,7 +118,7 @@ void CB3TwoPlayerSplitScreenStage::Update()
             owner->Update();
         g_hudManager.Update(g_timeStep);
         if (mode->HasStageFinished())
-            g_game.state = 12;
+            g_game.state = GAMESTATE_START_REPLAY;
     }
     if (g_app.showA)
         mode->UpdateCameras();

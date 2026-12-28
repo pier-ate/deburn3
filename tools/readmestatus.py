@@ -46,10 +46,11 @@ def quality():
     rows = [qualitymap.flags(p, text) for p, text in qualitymap.staged()]
     out = ["| Check | Files where it finds nothing |", "|---|---|"]
     label = {"file name": "The file is named after what is in it", "names": "No functions, classes or globals named by address", "members": "No fields named by offset",
-             "raw offsets": "No memory read through a cast and a number", "work notes": "No matching diary in the comments"}
+             "raw offsets": "No memory read through a cast and a number", "bare numbers": "No bare number for a state, a `case` or a text",
+             "short names": "No function with five or more names of one letter", "work notes": "No matching diary in the comments"}
     for k in qualitymap.CHECKS:
         out.append(f"| {label[k]} | {of(sum(1 for r in rows if not r[k]), len(rows))} |")
-    out.append(f"| **All five** | **{of(sum(1 for r in rows if not any(r.values())), len(rows))}** |")
+    out.append(f"| **All of them** | **{of(sum(1 for r in rows if not any(r.values())), len(rows))}** |")
     return "\n".join(out)
 
 

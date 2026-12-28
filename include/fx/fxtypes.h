@@ -95,6 +95,7 @@ extern const int g_fxMsgTable[];    // 0x003B03C0
 #include <stddef.h>
 #include "core/vec4.h"
 #include "core/matrix.h"
+#include "vehicle/driverkind.h"
 
 struct SFxEnt;
 struct SFxCar                                   // the car an effects object follows
@@ -112,7 +113,7 @@ struct SFxCar                                   // the car an effects object fol
     char    pad208[0x20e - 0x208];
     bool    m_atRest;               // +0x20E
     char    pad20f[0x215 - 0x20f];
-    signed char m_driverKind;       // +0x215 1..3 a racer's car, 4 and 5 traffic
+    signed char m_driverKind;       // +0x215 DRIVERKIND_
     char    pad216[0x218 - 0x216];
     signed char m_slot;             // +0x218
     char    pad219[0xcc4 - 0x219];

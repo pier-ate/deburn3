@@ -154,13 +154,8 @@ struct CB3Game
     char        pad2E20B;
     int         frameSteps;             // 0x2e20c (0x004D53AC) frames this step
     float       frameDt;                // 0x2e210 (0x004D53B0) g_raceFrameTime
-    // What the program is doing. `mode` is this frame's state, `state` the one asked for the next frame (Update copies it):
-    //   1  start-up is done, make `nextTask` the stage     2, 3  leaving the program (main)
-    //   4  load the world of the stage (PrepareWorld)      5     the stage runs
-    //   6  leave the stage for `nextTask`                  7     start the stage (BeginTask), then 4
-    //   8  start the same stage with another track: 9 (BeginTask), then 4
-    //   10 as 8 for an online replay with another track or other racers: 11 (BeginTask), then 12
-    //   12 the race is over: the stage sets up its replay (slot 5, StartReplay), then 4
+    // What the program is doing, GAMESTATE_ (game/gamemodes.h). `mode` is this frame's state, `state` the one asked for the next
+    // frame (Update copies it). 2 and 3 leave the program (main).
     int         state;                  // 0x2e214
     int         mode;                   // 0x2e218
     bool        worldRunning;                   // 0x2e21c

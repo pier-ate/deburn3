@@ -175,7 +175,7 @@ void CB3ProgressComponent::BuildPanel()
     m_title = title;
     {
     CVec2 titlePivot(1.0f, 0.0f);
-    title->SetText(&kTitleOrigin, &titlePivot, &g_feFade.m_text, &g_feFade.m_text2, krTitleTextSize, 1.5f, g_textBank->strings[0x9AB], 0x21, 3.4028235e38f);
+    title->SetText(&kTitleOrigin, &titlePivot, &g_feFade.m_text, &g_feFade.m_text2, krTitleTextSize, 1.5f, g_textBank->strings[TEXT_MEDALS_AWARDED], 0x21, 3.4028235e38f);
     }
 }
 

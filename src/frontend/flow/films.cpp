@@ -116,19 +116,19 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
                 goto Menu;
             switch (g_screenMgr.m_myBurnoutExtras.m_result) {
             case 0:
-                StartStep(s, 0x1B, 0xCA5);
+                StartStep(s, 0x1B, TEXT_COMPACT_UNLOCKED);
                 break;
             case 1:
-                StartStep(s, 0x1C, 0xCA6);
+                StartStep(s, 0x1C, TEXT_MUSCLE_UNLOCKED);
                 break;
             case 2:
-                StartStep(s, 0x1D, 0xCA7);
+                StartStep(s, 0x1D, TEXT_COUPE_UNLOCKED);
                 break;
             case 3:
-                StartStep(s, 0x1E, 0xCA8);
+                StartStep(s, 0x1E, TEXT_SPORTS_UNLOCKED);
                 break;
             case 4:
-                StartStep(s, 0x1F, 0xCA9);
+                StartStep(s, 0x1F, TEXT_SUPER_UNLOCKED);
                 break;
             case 7:
                 movie->Play(2, 8, true);

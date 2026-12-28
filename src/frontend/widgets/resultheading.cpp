@@ -160,12 +160,12 @@ bool CB3EventFinishedComponent::Prepare()
 void CB3EventFinishedComponent::UpdateFrame(int arg)
 {
     switch (g_feFade.m_phase) {
-    case 2:
-    case 5:
+    case CFeFade::PHASE_FADE_IN:
+    case CFeFade::PHASE_SHOWN:
         Animate(arg);
         break;
-    case 3:
-    case 4: {
+    case CFeFade::PHASE_FORWARD:
+    case CFeFade::PHASE_BACK: {
         CVec4 colour = g_feFade.m_white;
         colour.w = g_feFade.m_progress;
         m_root->colour = colour;

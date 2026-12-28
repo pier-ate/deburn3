@@ -51,7 +51,7 @@ bool CB3OnlineReadMailMenuPage::Activate()
     BuddyApiRefT *tmp7;
     CMenuItem *tmp5;
     SetCurrentScreen(this);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x1A]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_FRIENDS]);
     char single = false;
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
@@ -71,7 +71,7 @@ bool CB3OnlineReadMailMenuPage::Activate()
             CMenuItem *tmp1;
             m_list.count = 1;
             CMenuItem *c0 = m_items;
-            c0[0].text = g_textBank->strings[0x2F];
+            c0[0].text = g_textBank->strings[TEXT_CLOSE];
             {
                 tmp1 = ((CMenuItem *)c0);
             }
@@ -84,17 +84,17 @@ bool CB3OnlineReadMailMenuPage::Activate()
     } else {
         m_list.pos = 1;
         m_list.count = 4;
-        m_items[1].text = g_textBank->strings[0x2E];
+        m_items[1].text = g_textBank->strings[TEXT_REPLY];
         m_items[1].disabled = false;
         CMenuItem *tmp2 = m_items;
         m_items[1].isNew = false;
-        tmp2[0].text = g_textBank->strings[0x2F];
+        tmp2[0].text = g_textBank->strings[TEXT_CLOSE];
         tmp2 = m_items;
         m_items[0].isNew = tmp2[0].disabled = false;
-        m_items[2].text = g_textBank->strings[0x1F];
+        m_items[2].text = g_textBank->strings[TEXT_BLOCK_MAIL];
         m_items[2].disabled = false;
         m_items[2].isNew = false;
-        m_items[3].text = g_textBank->strings[0x42B];
+        m_items[3].text = g_textBank->strings[TEXT_FEEDBACK];
         m_items[3].disabled = false;
         m_items[3].isNew = false;
     }
@@ -108,7 +108,7 @@ bool CB3OnlineReadMailMenuPage::Activate()
 // FUNCTION: 0x000af960 ?Update@CB3OnlineReadMailMenuPage@@
 void CB3OnlineReadMailMenuPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
 
     switch (m_state) {
@@ -160,11 +160,11 @@ void CB3OnlineReadMailMenuPage::SendEnteredText()
         if (error != 0) {
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
-            FeSetPrompt(0, g_textBank->strings[0x2C], 0xF, false);
+            FeSetPrompt(0, g_textBank->strings[TEXT_SENDING_MAIL], 0xF, false);
         } else {
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
-            FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
+            FeSetPrompt(2, g_textBank->strings[TEXT_MAIL_NOT_DELIVERED], 0, false);
         }
         m_state = 5;
     } else {
@@ -203,11 +203,11 @@ void SentMailCallback(bool online, int index, int mode, void *user)
         g_widgetMgr.m_messageBox.DoRelease();
     if (!online) {
         if (mode == 6)
-            FeSetPrompt(2, g_textBank->strings[0xBB], 0, false);
+            FeSetPrompt(2, g_textBank->strings[TEXT_MAILBOX_FULL], 0, false);
         else
-            FeSetPrompt(2, g_textBank->strings[0xBA], 0, false);
+            FeSetPrompt(2, g_textBank->strings[TEXT_MAIL_NOT_DELIVERED], 0, false);
     } else {
-        FeSetPrompt(2, g_textBank->strings[0x2D], 0, false);
+        FeSetPrompt(2, g_textBank->strings[TEXT_MAIL_SENT], 0, false);
     }
     if (index >= g_widgetMgr.m_buddyDisplay.m_scroll && index < g_widgetMgr.m_buddyDisplay.m_scroll + 9)
         g_widgetMgr.m_buddyDisplay.m_rows[index - g_widgetMgr.m_buddyDisplay.m_scroll].cell[1].draw = 0;
@@ -224,11 +224,11 @@ void CB3OnlineReadMailMenuPage::UpdateMenu()
         case 1:
             m_state = 1;
             g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
-            g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(0x27E);
+            g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_CHAT);
             break;
         case 0: {
             m_state = 3;
-            const unsigned short *text = g_textBank->strings[0x32];
+            const unsigned short *text = g_textBank->strings[TEXT_CLOSING_DELETES_MAIL];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
             if (g_promptButtons[4].first <= 9)
@@ -240,7 +240,7 @@ void CB3OnlineReadMailMenuPage::UpdateMenu()
         }
         case 2: {
             m_state = 4;
-            const unsigned short *text = g_textBank->strings[0x47];
+            const unsigned short *text = g_textBank->strings[TEXT_ASK_BLOCK_MESSAGES];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
             if (g_promptButtons[7].first <= 9)
@@ -254,12 +254,12 @@ void CB3OnlineReadMailMenuPage::UpdateMenu()
             g_feFade.m_result = 0x26;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             break;
         }
     } else if (g_game.input.MenuBack(0)) {
-        const unsigned short *text = g_textBank->strings[0x32];
+        const unsigned short *text = g_textBank->strings[TEXT_CLOSING_DELETES_MAIL];
         const unsigned short *button1 = 0;
         const unsigned short *button2 = 0;
         if (g_promptButtons[4].first <= 9)
@@ -288,16 +288,16 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
         CPad *p = pads[i];
         if (p && p->menu.rep[0].pressed) {
             w.SelectNextLeft();
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
             return;
         }
     }
     if (g_game.input.MenuRight(0)) {
         w.SelectNextRight();
-        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
         w.SelectNextUp();
-        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuDown(0)) {
         w.SelectNextDown();
         g_sfx.PlayKbMove();
@@ -350,7 +350,7 @@ void CB3OnlineReadMailMenuPage::PollResultPrompt()
         g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
     }
 }
@@ -361,9 +361,9 @@ void MailBanBuddyCallback(bool variant, void *user)
 {
     g_widgetMgr.m_messageBox.DoRelease();
     if (variant)
-        FeSetPrompt(2, g_textBank->strings[0x49], 0, false);
+        FeSetPrompt(2, g_textBank->strings[TEXT_MESSAGES_BLOCKED], 0, false);
     else
-        FeSetPrompt(2, g_textBank->strings[0x4a], 0, false);
+        FeSetPrompt(2, g_textBank->strings[TEXT_MESSAGES_NOT_BLOCKED], 0, false);
 }
 
 // FUNCTION: 0x000b0270
@@ -383,9 +383,9 @@ void CB3OnlineReadMailMenuPage::PollMutePrompt()
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_menuFlow.m_onlineBuddies.m_name);
             if (entry)
                 BuddyRosterFreeMsgs(entry, error);
-            FeSetPrompt(0, g_textBank->strings[0x48], 0xF, false);
+            FeSetPrompt(0, g_textBank->strings[TEXT_BLOCKING_MESSAGES], 0xF, false);
         } else {
-            FeSetPrompt(2, g_textBank->strings[0x4A], 0, false);
+            FeSetPrompt(2, g_textBank->strings[TEXT_MESSAGES_NOT_BLOCKED], 0, false);
         }
         m_state = 2;
         break;
@@ -406,7 +406,7 @@ void CB3OnlineReadMailMenuPage::PollLeavePrompt()
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_pad = g_game.input.acceptPad;
         PlayFeStartSound();
         break;

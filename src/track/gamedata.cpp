@@ -38,9 +38,9 @@ extern const int g_seriesPointTab[6];   // 0x003A49E4 points by finishing place 
 void SeriesFinish()
 {
     // CB3Game::LeaveFor (0x172F0), inlined.
-    if (g_game.mode == 5) {
+    if (g_game.mode == GAMESTATE_RUN) {
         g_game.nextTask = &g_frontEnd;
-        g_game.state = 6;
+        g_game.state = GAMESTATE_LEAVE_STAGE;
     }
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
@@ -49,7 +49,7 @@ void SeriesFinish()
 // FUNCTION: 0x0002d300
 void SeriesRestart()
 {
-    g_game.state = 7;
+    g_game.state = GAMESTATE_START_STAGE;
     g_replayRunning = false;
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
@@ -57,7 +57,7 @@ void SeriesRestart()
 // The same body once more; the linker folds it into SeriesRestart.
 void CRaceTaskBase::OnChallengeRestart()
 {
-    g_game.state = 7;
+    g_game.state = GAMESTATE_START_STAGE;
     g_replayRunning = false;
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
@@ -195,7 +195,7 @@ void CB3ChampionshipChallenge::LoadStage(int stage)
     g_game.trackList.GetTrackPath(linkSetup->trackPath, g_game.trackList.ids[g_game.trackList.Find(stageInfo->track)]);
     strcat(linkSetup->trackPath, g_gameDataFile);
     ChangeState(&g_menuFlow, kStateLoading, 0);
-    g_game.state = 8;
+    g_game.state = GAMESTATE_NEXT_TRACK;
     g_replayRunning = false;
 }
 

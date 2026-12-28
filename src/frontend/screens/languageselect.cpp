@@ -49,8 +49,6 @@ struct CTextBankFile
 #define g_headBankBuffer IN_OBJECT(g_game, 0x2e200, void **)  // 0x004D53A0 (g_game+0x2E200) buffer for Data/Head??.bin
 #include "game/eventrequest.h"          // g_eventRequest.m_languagePicked (0x463C66)
 
-enum { TEXT_LANGUAGE_PROMPT = 0x97C };
-
 // FUNCTION: 0x00077430
 // Takes a loaded text bank into use: the offsets in it become pointers.
 bool CB3Game::SetTextBank(void *data)
@@ -85,7 +83,7 @@ bool CB3LanguageSelectPage::Activate()
 {
     SetCurrentScreen(this);
     g_frontEnd.CloseMovie();
-    WStrCpy(m_title, g_textBank->strings[TEXT_LANGUAGE_PROMPT]);
+    WStrCpy(m_title, g_textBank->strings[TEXT_SELECT_LANGUAGE]);
 
     g_language = GetGameLanguage();
     int initial;
@@ -125,7 +123,7 @@ void CB3LanguageSelectPage::Update()
     const char *globalName;
     const char *headName;
 
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
 
     if (!m_chosen) {
@@ -175,7 +173,7 @@ void CB3LanguageSelectPage::Update()
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
         }
         break;

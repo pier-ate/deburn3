@@ -7,6 +7,20 @@
 #include "core/inobject.h"
 #include "cg1/statemachine.h"
 
+// The ids of its states (g_flowStateTable, race/playerflow.cpp): their names in the game are S_PCINACTIVE, S_PCINGAME__ and so on, in
+// base 40 (cg1/cgsid.h; `python tools/numbernames.py --id` reads them).
+#define CAMSTATE_INACTIVE       0xBA38E6DC828A38A1ui64
+#define CAMSTATE_INTRO          0xBA38E6DCF8C737FFui64
+#define CAMSTATE_ROLLING_START  0xBA38E8350DC6A797ui64
+#define CAMSTATE_IN_GAME        0xBA38E6DCA6D42A7Fui64
+#define CAMSTATE_OUTRO          0xBA38E7C8878337FFui64
+#define CAMSTATE_DEBUG          0xBA38E61539F397FFui64
+#define CAMSTATE_CRASH          0xBA38E5FB73BFF1FFui64
+#define CAMSTATE_REPLAY         0xBA38E82B9CC11F7Fui64
+#define CAMSTATE_CRASH_MODE     0xBA38E5FB73BF9888ui64
+#define CAMSTATE_EDITOR         0xBA38E63A96099FBFui64
+#define CAMSTATE_PLAYER         0xBA38E7E5A4EF2BBFui64
+
 struct CB3PlayerCameraManager;
 struct CVec4;
 

@@ -72,7 +72,7 @@ bool COnlineScreenSelection::Prepare()
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
 
     m_numCrashEvents = 0;
     int v = 0;
@@ -94,13 +94,13 @@ bool COnlineScreenSelection::Prepare()
                 int text;
                 switch (region) {
                 case REGION_US:
-                    text = 0x2CC;
+                    text = TEXT_USA;
                     break;
                 case REGION_EU:
-                    text = 0x2CD;
+                    text = TEXT_EUROPE;
                     break;
                 case REGION_AS:
-                    text = 0x2CE;
+                    text = TEXT_FAR_EAST;
                     break;
                 default:
                     text = 0;
@@ -129,7 +129,7 @@ bool COnlineScreenSelection::Prepare()
     }
     if (m_trackChoice >= m_numTracks)
         m_trackChoice = 0;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x283]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_RECORDS]);
     static_cast<CB3OnlineSelectTrackPage *>(this)->ShowMenu(ROW_REGION);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x141, 3);
@@ -141,7 +141,7 @@ bool COnlineScreenSelection::Prepare()
 // FUNCTION: 0x000b2820 ?Update@CB3OnlineSelectTrackPage@@
 void CB3OnlineSelectTrackPage::Update()
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (m_state) {
         case 0:
             UpdateMenu();
@@ -174,7 +174,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = timer;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
@@ -188,7 +188,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = timer;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             return;
@@ -201,14 +201,14 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         // PlayFeBackSound with the channel test inverted: must stay, it keeps this copy apart from the one below.
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (!g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         }
         return;
     }
@@ -272,9 +272,9 @@ void CB3OnlineSelectTrackPage::UpdateScroll()
     if (!g_sfx.m_verticalStarted) {
         g_sfx.m_verticalStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
     }
     int old = *cur;
     CPad *pads[kNumPads];
@@ -358,19 +358,19 @@ void CB3OnlineSelectTrackPage::ShowMenu(unsigned short count)
     list->pos = count;
     list->count = ROWS;
     COption *rows = m_options;
-    InitRowChoice(rows, g_textBank->strings[0x2AD], m_regionTexts, (char)m_numRegions, 0, 0);
+    InitRowChoice(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
     COption *trackRow = &m_options[ROW_TRACK];
     int numTracks = m_numTracks;
     if (numTracks > 0)
-        InitRowChoice(trackRow, g_textBank->strings[0x2BA], m_trackTexts, (char)numTracks, 0, 0);
+        InitRowChoice(trackRow, g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 0, 0);
     else
-        InitRowChoice(trackRow, g_textBank->strings[0x2BA], m_trackTexts, (char)numTracks, 1, 0);
+        InitRowChoice(trackRow, g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 1, 0);
     COption *eventRow = &m_options[ROW_CRASH_EVENT];
     int numEvents = m_numCrashEvents;
     if (numEvents > 0)
-        InitRowChoice(eventRow, g_textBank->strings[0x2BB], m_crashEventTexts, (char)numEvents, 0, 0);
+        InitRowChoice(eventRow, g_textBank->strings[TEXT_OPTION_JUNCTION], m_crashEventTexts, (char)numEvents, 0, 0);
     else
-        InitRowChoice(eventRow, g_textBank->strings[0x2BB], m_crashEventTexts, (char)numEvents, 1, 0);
+        InitRowChoice(eventRow, g_textBank->strings[TEXT_OPTION_JUNCTION], m_crashEventTexts, (char)numEvents, 1, 0);
     g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)list, k240, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_REGION].kind;
     if (type != 0 && type != 6) {

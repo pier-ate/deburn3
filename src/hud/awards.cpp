@@ -39,7 +39,7 @@ const float krTakedownNextRowGap     = 20.0f;
 const float krTakedownNextInset      = 10.0f;
 const float krTakedownBarWidth       = 188.0f;
 const float krTakedownNarrowBarWidth = 64.0f;
-extern const int g_awardNames[3] = { 0x883, 0x884, 0x885 };
+extern const int g_awardNames[3] = { TEXT_BRONZE, TEXT_SILVER, TEXT_GOLD };
 
 const float krTakedownCountHeight = krHudIconHeight;                    // 0x0054FD08 56
 const CVec4F kBronzeColour(0.85f, 0.52f, 0.27f, 1.0f);                  // 0x003FF7D0
@@ -83,10 +83,10 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
     int text;
     if (g_graphicsManager.m_hudWideBar) {
         width = krTakedownNarrowBarWidth;
-        text = 0x7E6;
+        text = TEXT_HUD_TD;
     } else {
         width = krTakedownBarWidth;
-        text = 0x7E5;
+        text = TEXT_HUD_TAKEDOWNS;
     }
     {
         CHudSprite *bar = m_bar;

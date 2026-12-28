@@ -39,10 +39,10 @@ inline float UnplacedConstants233(float r) { return r * krPopupWidth; }
 
 // The page's choice tables.
 static const int kModeValues[2] = { 0, 1 };             // 0x391C8C m_coop by m_typeChoice
-static const int kModeTextIds[2] = { 0x2B8, 0x2B7 };    // 0x391C94 SOLO, CO-OP
+static const int kModeTextIds[2] = { TEXT_PARTY_SOLO, TEXT_PARTY_CO_OP };    // 0x391C94 SOLO, CO-OP
 static const int kSecondValues[2] = { 0, 1 };           // 0x391C9C m_changeCars by m_lockChoice
-static const int kThirdTextIds[2] = { 0x1A0, 0x1A1 };   // 0x391CA4 YES, NO (LOCK CAR TYPE)
-static const int kFourthTextIds[2] = { 0x1A0, 0x1A1 };  // 0x391CAC YES, NO (RANDOM JUNCTIONS)
+static const int kThirdTextIds[2] = { TEXT_YES, TEXT_NO };   // 0x391CA4 YES, NO (LOCK CAR TYPE)
+static const int kFourthTextIds[2] = { TEXT_YES, TEXT_NO };  // 0x391CAC YES, NO (RANDOM JUNCTIONS)
 static const int kValues[3] = { 4, 6, 8 };       // 0x391CB4 the numbers of players of the co-op game
 
 // FUNCTION: 0x00085700 ?Activate@CB3PartyCrashSetupPage@@
@@ -77,7 +77,7 @@ bool CB3PartyCrashSetupPage::Activate()
     m_minRounds = 1;
     m_maxRounds = 5;
 
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14F]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_PARTY_CRASH]);
     LayoutRows(0);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x111, 3);
@@ -91,7 +91,7 @@ bool CB3PartyCrashSetupPage::Activate()
 void CB3PartyCrashSetupPage::Update()
 {
     CONV_ALIGN_NEED();
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
 
     switch (m_state) {
@@ -121,7 +121,7 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     CFeListPos *list = &m_list;
     list->count = 5;
     COption *row = &m_options[0];
-    row->label = g_textBank->strings[0x2B6];
+    row->label = g_textBank->strings[TEXT_OPTION_PARTY_TYPE];
     row->choices = kModeTextIds;
     row->count = 2;
     row->kind = OPTION_CHOICE;
@@ -130,7 +130,7 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     row->shortened = 0;
 
     row = &m_options[2];
-    row->label = g_textBank->strings[0x2BD];
+    row->label = g_textBank->strings[TEXT_OPTION_ROUNDS];
     COptionRange *range = (COptionRange *)&m_minRounds;
     row->choices = range;
     row->count = (char)(range->max - range->min);
@@ -140,7 +140,7 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     row->shortened = 0;
 
     row = &m_options[3];
-    row->label = g_textBank->strings[0x9A7];
+    row->label = g_textBank->strings[TEXT_OPTION_LOCK_CAR_TYPE];
     row->choices = kThirdTextIds;
     row->count = 2;
     row->kind = OPTION_CHOICE;
@@ -149,7 +149,7 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
     row->shortened = 0;
 
     row = &m_options[4];
-    row->label = g_textBank->strings[0xB25];
+    row->label = g_textBank->strings[TEXT_OPTION_RANDOM_JUNCTIONS];
     row->choices = kFourthTextIds;
     row->count = 2;
     row->kind = OPTION_CHOICE;
@@ -159,12 +159,12 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
 
     row = &m_options[1];
     if (kModeValues[m_typeChoice] == 1) {
-        row->label = g_textBank->strings[0x2AF];
+        row->label = g_textBank->strings[TEXT_OPTION_PLAYERS];
         row->choices = m_coopPlayersTexts;
         row->count = 3;
         row->kind = OPTION_TEXTS;
     } else {
-        row->label = g_textBank->strings[0x2AF];
+        row->label = g_textBank->strings[TEXT_OPTION_PLAYERS];
         range = (COptionRange *)&m_minPlayers;
         row->choices = range;
         row->count = (char)(range->max - range->min);
@@ -223,7 +223,7 @@ void CB3PartyCrashSetupPage::UpdateMenu()
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     }
@@ -231,7 +231,7 @@ void CB3PartyCrashSetupPage::UpdateMenu()
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
         return;
     }

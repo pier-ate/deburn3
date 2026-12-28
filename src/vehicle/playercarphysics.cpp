@@ -194,7 +194,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
     } else {
         c->m_hitStrength = 0.0f;
     }
-    bool driven = c->m_driverKind == 1 || c->m_driverKind == 2 || c->m_driverKind == 3;
+    bool driven = c->m_driverKind == DRIVERKIND_LOCAL || c->m_driverKind == DRIVERKIND_AI || c->m_driverKind == DRIVERKIND_NETWORK;
     if (!driven)
         v = Vec4Add(v, g_gravity4);
     float d = v.Dot(n);
@@ -213,9 +213,9 @@ __forceinline void CB3CollidingBody::BodyContactStep()
         ((CCarEntity *)c)->ApplyForce(v, point);
     } else {
         float k;
-        if (c->m_driverKind == 6)
+        if (c->m_driverKind == DRIVERKIND_PROP)
             k = 0.7f;
-        else if (c->m_driverKind == 7)
+        else if (c->m_driverKind == DRIVERKIND_PART)
             k = ((CLooseBodyPart *)c)->m_partKind == LOOSEPART_PAYLOAD ? 0.6f : 0.9f;
         else
             k = 0.875f;
@@ -225,7 +225,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
     }
     CVec4 &w = c->m_angMomentum;
     c->m_angMomentum *= krStraightLine;
-    if (c->m_driverKind == 6 || c->m_driverKind == 7) {
+    if (c->m_driverKind == DRIVERKIND_PROP || c->m_driverKind == DRIVERKIND_PART) {
         float k = 0.95f;
         w.v = (w * k).v;
         v = vel * k;
@@ -353,7 +353,7 @@ bool CVehicle::ResetOnTrack(bool a, int b)
     CONV_EXPOSE(zero);
     _mm_store_ps(&m_direction.x, m->row[2].v);
     m_streamSection = WorldSectionAt(&g_worldStreams[m_streamIndex], &m_matrix->row[3]);
-    if (m_streamSection != -1 || (m_driverKind != 2 && m_driverKind != 3)) {
+    if (m_streamSection != -1 || (m_driverKind != DRIVERKIND_AI && m_driverKind != DRIVERKIND_NETWORK)) {
         CVec4 seg[2];
         seg[0] = m_matrix->row[3];
         seg[0].y = m_matrix->row[3].y + 4.0f;
@@ -677,7 +677,7 @@ void CVehicle::StopCrashing()
     ((CB3VehiclePhysics *)this)->CB3VehiclePhysics::Reset();
     ((IRacerSlot4 *)m_racer)->StopCrashing();
     bool notThree = true;               // must have its own read of the state
-    if (m_driverKind == 3)
+    if (m_driverKind == DRIVERKIND_NETWORK)
         notThree = false;
     unsigned char state = m_driverKind;
     CRacer *rc;
@@ -1609,7 +1609,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     WHEEL.m_landed = 1;
                     hits++;
                     // A hard landing on a front wheel damages the local player's crashed car.
-                    if (m_crashed && m_driverKind == 1 && w < 2 && j > 2000.0f) {
+                    if (m_crashed && m_driverKind == DRIVERKIND_LOCAL && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
                         ImpactVehicleDeformInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
                     }
@@ -2025,7 +2025,7 @@ void CCarSlot9Base::GetDrivingControls()
     float spd = c->m_speed;
     // The largest steering angle. After a slam the car steers away by itself for a time (nearB), then the angle goes back to
     // its normal value (nearA); after traded paint the same with 0.6 of the times (useAlt).
-    if (c->m_driverKind != 3) {
+    if (c->m_driverKind != DRIVERKIND_NETWORK) {
         CRacer *racer = c->m_racer;
         if (!InGap(racer, &CRaceProgress::slammedTime, cc)) {
             a *= 0.6f;
@@ -2077,7 +2077,7 @@ haveLock:
             c->m_brake = 0.0f;
             c->m_throttle = 1.0f;
             c->m_pedal = 1.0f;
-            if (c->m_driverKind != 3 && g_worldTime - racer->progress.startTime > 3.0f)
+            if (c->m_driverKind != DRIVERKIND_NETWORK && g_worldTime - racer->progress.startTime > 3.0f)
                 c->m_boostStart = 0;
         }
         int g = c->m_gearbox.m_gear;
@@ -2116,7 +2116,7 @@ haveLock:
             } else
                 c->m_gearbox.m_shiftDownHeld = 0;
         }
-    } else if (c->m_driverKind != 3) {
+    } else if (c->m_driverKind != DRIVERKIND_NETWORK) {
         // Before the start: the boost start. The wheels must spin (m_goodStart: revving with the brake held, stage A) in the
         // second before the last half; in the last half second the throttle must be let go (stage B) and pressed again.
         float left = racer->progress.startTime - g_worldTime;
@@ -3037,16 +3037,16 @@ void CCarSlot9Base::StepPhysics(int arg)
     car->CopyDriveState();
     car->UpdateWheelStates();
     racer = m_racer;
-    if (m_matrix->row[1].y < 0.5f && m_driverKind != 3)
+    if (m_matrix->row[1].y < 0.5f && m_driverKind != DRIVERKIND_NETWORK)
         CrashStartRacer(this, racer->progress.slot, 0, 0);
     if (!g_session)
         return;
     CB3StageLogic *mode = g_session->mode;
     if (!mode)
         return;
-    if (!(mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5))
+    if (!(mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE))
         return;
-    if (m_driverKind == 3)
+    if (m_driverKind == DRIVERKIND_NETWORK)
         return;
     if (!m_usedRamp) {
         for (int w = 0; w < m_numWheels; w++) {
@@ -3145,7 +3145,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
             c->m_rampFacesOn = 0;     // sic: the original clears this one here too, not m_crashRampFacesOn
         }
     }
-    if (c->m_driverKind == 1) {
+    if (c->m_driverKind == DRIVERKIND_LOCAL) {
         if (c->m_numWallQuads > 0) {
             for (int i = 0; i < c->m_numWallQuads; i++) {
                 CContactStore *h = CONTACT_STORE;
@@ -3321,7 +3321,7 @@ void CVehicle::CrashStep(float dt)
                 && c->m_settleFrames > g_crashSettleFrames) {
                 for (int w = 0; w < c->m_numWheels; w++)
                     c->m_wheels[w].m_spinRate = 0.0f;
-                if (c->m_driverKind != 1)
+                if (c->m_driverKind != DRIVERKIND_LOCAL)
                     g_trackAudio.AddCarAlarm((CCarEntity *)c);
                 c->m_atRest = 1;
             }

@@ -69,11 +69,11 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
     g_feFade.m_strings.m_next += 0x12;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     ((CB3OnlineLoginToLobbyPage *)screen)->m_unusedText = text;
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[0x62]);
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[TEXT_SIGNING_IN_TITLE]);
     g_widgetMgr.m_background.Open(0);
-    const unsigned short *help = g_textBank->strings[0xA2];
+    const unsigned short *help = g_textBank->strings[TEXT_SIGNING_IN_TO_EA_DOTS];
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = help;
     g_singleHelp.list.count = 1;
@@ -81,7 +81,7 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
     g_widgetMgr.m_prompts.Prepare(0, 3);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_termsPanelPivot, &kPanelSize,
-                                      (int)g_textBank->strings[0xA3], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
+                                      (int)g_textBank->strings[TEXT_SIGNING_IN_TO_EA], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     CB3OnlineLoginToLobbyPage *s = (CB3OnlineLoginToLobbyPage *)screen;
     s->m_flag = flag;
     s->m_name = name;
@@ -98,7 +98,7 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
 // or an answer. Leaves with result 0x13 when the player is logged in, 0x17 when not.
 void CB3OnlineLoginToLobbyPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     switch (m_state) {
     case 0: {
@@ -161,7 +161,7 @@ void CB3OnlineLoginToLobbyPage::Update()
             g_feFade.m_result = 0x13;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             break;
         }
@@ -172,7 +172,7 @@ void CB3OnlineLoginToLobbyPage::Update()
             g_feFade.m_result = 0x17;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
         }
         break;
@@ -274,7 +274,7 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
         g_widgetMgr.m_pageText.Release();
         g_widgetMgr.m_scrollBar.Release();
         g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_termsPanelPivot, &kPanelSize,
-                                          (int)g_textBank->strings[0xA3], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
+                                          (int)g_textBank->strings[TEXT_SIGNING_IN_TO_EA], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
         int id = LobbySessionGetState(g_netSession.m_lobby.m_session);
         g_lobbyRecord[0] = 0;
         TagFieldSetNumber(g_lobbyRecord, 0x400, "TOS", 1);
@@ -289,7 +289,7 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
         g_feFade.m_result = 0x17;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
     } else if (g_game.input.MenuUp(0) && g_widgetMgr.m_pageText.ScrollUp()) {
         int row = m_list.pos;
@@ -310,7 +310,7 @@ void CB3OnlineLoginToLobbyPage::AskNews()
 {
     m_state = 0xb;
     g_widgetMgr.m_text.ReleaseInline();
-    FeSetPrompt(7, g_textBank->strings[0xB2], 5, false);
+    FeSetPrompt(7, g_textBank->strings[TEXT_CONTACT_ME], 5, false);
 }
 
 // FUNCTION: 0x000a5e30 ?PollNewsQuestion@CB3OnlineLoginToLobbyPage@@
@@ -336,7 +336,7 @@ void CB3OnlineLoginToLobbyPage::AskShareInfo()
     m_state = 0xc;
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0xB3], 5, false);   // must be this macro, not FeSetPrompt
+    FE_SET_PROMPT_DIRECT(7, g_textBank->strings[TEXT_SHARE_MY_INFO], 5, false);   // must be this macro, not FeSetPrompt
 }
 
 // FUNCTION: 0x000a5ee0 ?PollShareInfoQuestion@CB3OnlineLoginToLobbyPage@@
@@ -358,7 +358,7 @@ void CB3OnlineLoginToLobbyPage::PollShareInfoQuestion()
     m_state = 0;
     g_widgetMgr.m_messageBox.DoRelease();
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_termsPanelPivot, &kPanelSize,
-                                      (int)g_textBank->strings[0xB4], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
+                                      (int)g_textBank->strings[TEXT_TRANSFERRING_ACCOUNT], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
 }
 
 // FUNCTION: 0x000a6030 ?HandleLobbyStatus@CB3OnlineLoginToLobbyPage@@
@@ -395,14 +395,14 @@ void CB3OnlineLoginToLobbyPage::PollDone()
         g_feFade.m_result = 0x13;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
         break;
     case 5:
         g_feFade.m_result = 0x13;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
         break;
     }

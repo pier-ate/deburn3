@@ -11,6 +11,20 @@ extern CStateMachine g_memCardMaster;        // 0x003F9BA0
 // The save device lives in the game object g_game (+0x2A220). Its m_error (+0xC00) is at 0x4D1FC0.
 #define g_saveDevice IN_OBJECT(g_game, 0x2a220, CSaveDevice *)  // 0x004D13C0 (g_game+0x2A220)
 
+// The ids of the two owners' states: g_memCardMaster decides what is done, g_memCardSlave does it. Their names in the game are
+// MCMASTIDLE__, MCSLAVCRDCHK and so on, in base 40 (cg1/cgsid.h; `python tools/numbernames.py --id` reads them).
+#define MCSTATE_MASTER_IDLE             0x93CB4D00AA95607Fui64
+#define MCSTATE_MASTER_PRE_SAVE_CHECK   0x93CB4D00D778FCEFui64
+#define MCSTATE_MASTER_SAVING           0x93CB4D00E7330B63ui64
+#define MCSTATE_MASTER_LOADING          0x93CB4D00BE87CA23ui64
+#define MCSTATE_MASTER_BOOT_CHECK       0x93CB4D008244256Fui64
+#define MCSTATE_SLAVE_IDLE              0x93D12267889D607Fui64
+#define MCSTATE_SLAVE_CARD_CHECK        0x93D12267661960F7ui64
+#define MCSTATE_SLAVE_DATA_SIZE_CHECK   0x93D1226773392A6Fui64
+#define MCSTATE_SLAVE_FORMATTING        0x93D1226778721623ui64
+#define MCSTATE_SLAVE_SAVING            0x93D12267C53B0B63ui64
+#define MCSTATE_SLAVE_LOADING           0x93D122679C8FCA23ui64
+
 // Results the state reports to the owner (Notify's first argument).
 enum
 {

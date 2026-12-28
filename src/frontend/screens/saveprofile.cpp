@@ -78,15 +78,15 @@ bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
         *row++ = r;
     } while (--n);
     if (s->m_askFirst)
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x195]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_AUTOSAVE_ON]);
     else
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x193]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SAVE_PROFILE]);
     s->m_messageTime = 0.0f;
     if (s->m_askFirst) {
         s->m_step = 0xF;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0xC00], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_AUTOSAVE_ON], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x109, 3);
@@ -96,7 +96,7 @@ bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
     s->m_step = 0;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     StartPreSaveCheck();
@@ -123,12 +123,12 @@ void StartFormat();                   // 0x18AC0
 void CB3MyBurnoutProfileSavePage::Update()
 {
     CB3MyBurnoutProfileSavePage *s = this;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (s->m_step == 0xE) {
         if (g_game.input.MenuLeft(0)) {
             g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
             return;
         }
         if (g_game.input.MenuRight(0)) {
@@ -201,7 +201,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             s->m_step = 0;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
             HideHintWidget();
             StartPreSaveCheck();
             g_sfx.PlayBack();
@@ -214,7 +214,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             s->m_step = 0x10;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x108, 3);
@@ -223,7 +223,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             s->m_step = 0x10;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x108, 3);
@@ -248,7 +248,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
-            g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(0x27E);
+            g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_CHAT);
             g_widgetMgr.m_onScreenKeyboard.SetText(g_profile->name, true);
             g_widgetMgr.m_onScreenKeyboard.m_maxLength = 9;
             g_sfx.PlaySelect();
@@ -262,13 +262,13 @@ void CB3MyBurnoutProfileSavePage::Update()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
             }
             break;
         case 15:
@@ -292,7 +292,7 @@ void CB3MyBurnoutProfileSavePage::Update()
                 s->m_step = 0x11;
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
-                g_widgetMgr.m_profileMessageBox.OpenTextId(0x8BD, 1, 1, false, 0);
+                g_widgetMgr.m_profileMessageBox.OpenTextId(TEXT_ASK_AUTOSAVE_OFF, 1, 1, false, 0);
                 ShowHintForKind(0);
                 break;
             }
@@ -367,7 +367,7 @@ void CB3MyBurnoutProfileSavePage::Update()
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
                 g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
-                g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(0x27E);
+                g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_CHAT);
                 g_widgetMgr.m_onScreenKeyboard.SetText(g_profile->name, true);
                 g_widgetMgr.m_onScreenKeyboard.m_maxLength = 9;
                 g_sfx.PlaySelect();
@@ -413,53 +413,53 @@ void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind)
         g_widgetMgr.m_profileMessageBox.Release();
     switch (kind) {
     case 3:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x86], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_DASHBOARD_LOSES_GAME], 1, 0);
         break;
     case 0:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
         HideHintWidget();
         return;
     case 4:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C0], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_SAVING], 0, 0);
         HideHintWidget();
         return;
     case 5:
-        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0x8BB], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[TEXT_SAVE_SUCCESSFUL], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x10, 3);
         return;
     case 6:
-        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0x8AE], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[TEXT_SAVE_FAILED], 0, 0);
     case 9:
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x10, 3);
         return;
     case 10:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BE], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_OVERWRITE_PROFILE], 1, 0);
         break;
     case 2: {
         g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
         int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
-        FormatInt(&missing, s->m_text, g_textBank->strings[0x85]);
+        FormatInt(&missing, s->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_GAME]);
         g_widgetMgr.m_profileMessageBox.Open(false, 1, s->m_text, 1, 0);
         break;
     }
     case 11:
-        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x88], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
         break;
     case 14:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x108, 3);
         return;
     case 15:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BD], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_AUTOSAVE_OFF], 1, 0);
         break;
     case 13:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0xC00], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_AUTOSAVE_ON], 1, 0);
         break;
     default:
         return;
@@ -510,7 +510,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
             }
             g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
             int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
-            FormatInt(&missing, s->m_text, g_textBank->strings[0x85]);
+            FormatInt(&missing, s->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_GAME]);
             g_widgetMgr.m_profileMessageBox.Open(false, 1, s->m_text, 1, 0);
             if (g_widgetMgr.m_prompts.m_active) {
                 g_widgetMgr.m_prompts.Release();
@@ -522,7 +522,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
-            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x88], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active) {
                 g_widgetMgr.m_prompts.Release();
             }
@@ -557,7 +557,7 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
             HideHintWidget();
             StartPreSaveCheck();
             break;
@@ -660,7 +660,7 @@ void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s)
             g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C0], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_SAVING], 0, 0);
             HideHintWidget();
             g_sfx.PlaySelect();
         }
@@ -677,15 +677,15 @@ void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s)
     s->m_step = 0;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
     HideHintWidget();
     StartPreSaveCheck();
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
     }
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
 }

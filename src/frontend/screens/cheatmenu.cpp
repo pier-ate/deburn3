@@ -163,14 +163,14 @@ bool CB3InGameCheatPage::Activate()
 // highlighted entry (activate/decrease/increase) and refresh the texts.
 void CB3InGameCheatPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
 
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (g_game.input.MenuBack(0)) {
         Apply();
         g_feFade.m_result = 3;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         PlayFeStartSound();
@@ -328,13 +328,13 @@ void ForceCompletion(int screen)
     g_feFade.m_result = 3;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
     }
 }
 

@@ -49,10 +49,10 @@
 
 // The file's own constants, in the original's order: the states of the flow and where they lie in it, by id.
 extern const CStateEntry g_flowStateTable[12] = {        // 0x003A1C68
-    { 0xBA38E6DC828A38A1ui64, 256 }, { 0xBA38E6DCF8C737FFui64, 288 }, { 0xBA38E8350DC6A797ui64, 312 },
-    { 0xBA38E6DCA6D42A7Fui64, 344 }, { 0xBA38E7C8878337FFui64, 400 }, { 0xBA38E61539F397FFui64, 424 },
-    { 0xBA38E5FB73BFF1FFui64, 456 }, { 0xBA38E82B9CC11F7Fui64, 480 }, { 0xBA38E5FB73BF9888ui64, 512 },
-    { 0xBA38E63A96099FBFui64, 536 }, { 0xBA38E7E5A4EF2BBFui64, 568 }, { 0x0000000000000000ui64, 0 },
+    { CAMSTATE_INACTIVE, 256 }, { CAMSTATE_INTRO, 288 }, { CAMSTATE_ROLLING_START, 312 },
+    { CAMSTATE_IN_GAME, 344 }, { CAMSTATE_OUTRO, 400 }, { CAMSTATE_DEBUG, 424 },
+    { CAMSTATE_CRASH, 456 }, { CAMSTATE_REPLAY, 480 }, { CAMSTATE_CRASH_MODE, 512 },
+    { CAMSTATE_EDITOR, 536 }, { CAMSTATE_PLAYER, 568 }, { 0x0000000000000000ui64, 0 },
 };
 const float krFlowSlotRange = 100.0f;
 
@@ -199,7 +199,7 @@ void CB3PlayerCameraManager::Setup(int index)
         g_cameraLoadStep = 0;
     }
     ((CFlowCameraTrack *)&m_camera)->flow = this;
-    ChangeState(this, 0xBA38E6DC828A38A1ui64, 0);
+    ChangeState(this, CAMSTATE_INACTIVE, 0);
 }
 
 // A second name for g_cameraBuffer, which PreparePlayerCamera (0x1674B0) must use. The linker line below gives
@@ -489,9 +489,9 @@ bool PreparePlayerCamera(void *flowp)
     (&flow->m_context)->Begin();
     flow->m_cutThisFrame = true;
     flow->m_live = true;
-    if (CurrentStateId(flow) == 0xBA38E6DC828A38A1ui64)
+    if (CurrentStateId(flow) == CAMSTATE_INACTIVE)
         flow->Notify(0x17, 0);
-    if (CurrentStateId(flow) == 0xBA38E63A96099FBFui64 && g_cameraEditorMode == 2)
+    if (CurrentStateId(flow) == CAMSTATE_EDITOR && g_cameraEditorMode == 2)
         flow->m_camera.Start();
     return true;
 }
@@ -584,7 +584,7 @@ void CPlayerFlow_Stop(CB3PlayerCameraManager *f)
     f->m_live = false;
     f->m_flags = 0;
     // The state lookup must be expanded here (0x167B54), not a call to FindState (0x1B4260).
-    CState *next = FlowFindState(f, 0xBA38E6DC828A38A1ui64);
+    CState *next = FlowFindState(f, CAMSTATE_INACTIVE);
     if (f->m_current != next) {
         f->OnLeave(next, 0);
         CState *prev = f->m_current;

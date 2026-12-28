@@ -76,34 +76,34 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
     g_feFade.m_screen = list;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     view->m_list.pos = view->m_cursor;
     view->m_list.count = 5;
     CMenuItem *firstItem = view->m_items;
-    firstItem->text = g_textBank->strings[434];
+    firstItem->text = g_textBank->strings[TEXT_TROPHIES];
     firstItem->disabled = false;
     firstItem->isNew = false;
-    view->m_items[1].text = g_textBank->strings[2538];
+    view->m_items[1].text = g_textBank->strings[TEXT_GARAGE];
     view->m_items[1].disabled = false;
     view->m_items[1].isNew = false;
     CMenuItem *thirdItem = &view->m_items[2];
-    thirdItem->text = g_textBank->strings[1753];
+    thirdItem->text = g_textBank->strings[TEXT_SIGNATURE_TAKEDOWNS];
     thirdItem->disabled = false;
     thirdItem->isNew = false;
-    view->m_items[3].text = g_textBank->strings[3032];
+    view->m_items[3].text = g_textBank->strings[TEXT_SPECIAL_EVENTS];
     view->m_items[3].disabled = false;
     view->m_items[3].isNew = false;
-    view->m_items[4].text = g_textBank->strings[3033];
+    view->m_items[4].text = g_textBank->strings[TEXT_CRASH_HEADLINES];
     CMenuItem *lastItem = &view->m_items[4];
     lastItem->disabled = false;
     lastItem->isNew = false;
     view->m_08 = -1;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, firstItem, false, krScreenWidth, false);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[878]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_REWARDS]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    const unsigned short *helpText = g_textBank->strings[1776];
+    const unsigned short *helpText = g_textBank->strings[TEXT_HELP_REWARDS];
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = helpText;
     g_singleHelp.list.count = 1;
@@ -118,14 +118,14 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
 void CB3MyBurnoutRewardsPage::Update()
 {
     CB3MyBurnoutRewardsPage *listView = this;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
     if (input->menu.rep[kMenuBack].pressed) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
     } else {
         if (input->menu.rep[kMenuUp].pressed && listView->m_list.pos != 0) {
@@ -138,7 +138,7 @@ void CB3MyBurnoutRewardsPage::Update()
                 g_feFade.m_startFlag = false;
                 g_feFade.m_pad = g_game.input.acceptPad;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
             }
             return;

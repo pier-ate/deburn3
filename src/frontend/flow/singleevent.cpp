@@ -57,7 +57,7 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
             break;
         case 0: {
             if (m_step) {
-                if (g_gameSubMode == 3) {
+                if (g_gameSubMode == SINGLE_CRASH) {
                     CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
                     g_tourTrack = GetEventTrack(event);
                     g_tourEvent = event;
@@ -74,18 +74,18 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
             } else {
                 switch (g_screenMgr.m_genericVSelect.m_cursor) {
                 case 1:
-                    g_gameSubMode = 1;
+                    g_gameSubMode = SINGLE_BURNING_LAP;
                     break;
                 case 2:
-                    g_gameSubMode = 2;
+                    g_gameSubMode = SINGLE_ROAD_RAGE;
                     break;
                 case 3:
-                    g_gameSubMode = 3;
+                    g_gameSubMode = SINGLE_CRASH;
                     g_tourSetup.players = 1;
                     g_tourSetup.rounds = 1;
                     break;
                 default:
-                    g_gameSubMode = 0;
+                    g_gameSubMode = SINGLE_RACE;
                     break;
                 }
                 Finish();
@@ -115,7 +115,7 @@ void CB3OnePlayerModeSelectState::ResetPick()
     CB3GenericVSelectPage *s = &g_screenMgr.m_genericVSelect;
     s->Reset();
     s->m_count = 4;
-    s->m_titleId = 0x149;
+    s->m_titleId = TEXT_SELECT_MODE;
     s->m_textIds[0] = 0x14A;
     s->m_alwaysDisabled[0] = false;
     s->m_textIds[1] = 0x14C;
@@ -125,13 +125,13 @@ void CB3OnePlayerModeSelectState::ResetPick()
     s->m_textIds[3] = 0x150;
     s->m_alwaysDisabled[3] = false;
     switch (g_gameSubMode) {
-    case 1:
+    case SINGLE_BURNING_LAP:
         s->m_cursor = 1;
         break;
-    case 2:
+    case SINGLE_ROAD_RAGE:
         s->m_cursor = 2;
         break;
-    case 3:
+    case SINGLE_CRASH:
         s->m_cursor = 3;
         break;
     default:
@@ -146,7 +146,7 @@ void CB3OnePlayerModeSelectState::ResetPick()
 void CB3OnePlayerModeSelectState::Finish()
 {
     m_step = 1;
-    if (g_gameSubMode == 3)
+    if (g_gameSubMode == SINGLE_CRASH)
         g_screenMgr.m_crashJunctionSelect.Start(true, -1, 0, 0);
     else
         g_screenMgr.m_singleEventGameOptions.Start(g_gameSubMode);

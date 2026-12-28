@@ -45,7 +45,7 @@ inline float UnplacedConstants321(float r) { return r * krWidgetPair; }
 // FeTextCharSize (0x1C34A0) give the place and the size of a cell; the bar is 2 pixels wider at each side.
 void CB3TableSelectComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         unsigned index = m_list->pos;
         if (m_shown != (int)index) {
             int root = g_feFade.m_texDict.m_textureId;

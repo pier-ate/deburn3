@@ -696,7 +696,7 @@ void __stdcall BuildEventListEntry(void *entryPtr, float offsetX, bool selected)
     int n;
     if (g_menuFlow.m_current) {
         CgsID page = g_menuFlow.m_current->m_id;
-        if (page == 0x94413FC15F5A6380ui64 || page == 0x9441407F0FDC9797ui64) {
+        if (page == kMenuStateMyBurnoutRecords || page == kMenuStateOnlineRankings) {
             if (!w.m_isCrashJunction)
                 return;
         }
@@ -732,7 +732,7 @@ void __stdcall BuildEventListEntry(void *entryPtr, float offsetX, bool selected)
             goto end;
         foundJunction:
             show = true;
-            textId = (v >= 0) ? v + 0x549 : 0x47B;
+            textId = (v >= 0) ? v + TEXT_CRASH_EVENT_NAME_CAPITALS : TEXT_LOBBY_INVALID_GAME_ID;
             e->index = v;
             if (w.m_viewState == 5) {
                 w.m_numJunctions++;
@@ -754,7 +754,7 @@ void __stdcall BuildEventListEntry(void *entryPtr, float offsetX, bool selected)
             show = false;
     } else {
         show = true;
-        textId = (e->index >= 0) ? e->index + 0x549 : 0x47B;
+        textId = (e->index >= 0) ? e->index + TEXT_CRASH_EVENT_NAME_CAPITALS : TEXT_LOBBY_INVALID_GAME_ID;
     }
 end:
     if (show) {
@@ -1677,11 +1677,11 @@ void CB3SatNavComponent::UpdateFrame(int arg)
         return;
     }
     switch (g_feFade.m_phase) {
-    case 5:
+    case CFeFade::PHASE_SHOWN:
         Update(*(float *)&arg);
         return;
-    case 3:
-    case 4:
+    case CFeFade::PHASE_FORWARD:
+    case CFeFade::PHASE_BACK:
         FadeOutSlots(arg);
         if (g_frontEnd.m_movieNumber != 0x1A) {
             if (g_junctionMovieSprite) {
@@ -1701,7 +1701,7 @@ void CB3SatNavComponent::UpdateFrame(int arg)
         }
         g_frontEnd.m_movie.m_worldMapMoving = false;
         // fall through
-    case 2:
+    case CFeFade::PHASE_FADE_IN:
         {
             CGt2dFrame *node = m_root;
             CVec4 c = node->colour;
@@ -1882,7 +1882,7 @@ static __forceinline void PlaceNewLabel(CB3SatNavComponent *w, CFeSpriteDef **sl
         pt.y -= 15.0f;
     }
     wchar_t *text = (wchar_t *)w->m_newText;
-    FormatTitleText(text, (const wchar_t *)g_textBank->strings[244], 0x20, false);
+    FormatTitleText(text, (const wchar_t *)g_textBank->strings[TEXT_NEW], 0x20, false);
     CVec2 pivot(rev, 1.0f);
     ((CHudSprite *)*slot2)->SetPromptText(g_graphicsManager.m_font, &pt, &pivot, &g_feFade.m_white, 1, 2, 0, 60.0f, text, 0, FLT_MAX);
 }
@@ -2180,7 +2180,7 @@ void CB3SatNavComponent::UpdateTrackIcons()
     g_frontEnd.m_movie.m_worldMapMoving = true;
     if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
         g_sfx.m_busy = 8;
-        SfxPlayInline(g_sfx.m_frontEndBank, 0x7C84FFF9FF6B8A00ui64, kFifth, 1.0f, false, 0.0f);
+        SfxPlayInline(g_sfx.m_frontEndBank, SOUND_ICONPULSE, kFifth, 1.0f, false, 0.0f);
     }
 }
 
@@ -2959,9 +2959,9 @@ void CB3SatNavComponent::UpdateListCursor(float dt)
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
             if (g_sfx.m_enabled)
-                SfxPlayInline(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+                SfxPlayInline(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
-                SfxPlayInline(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+                SfxPlayInline(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
         }
     }
     g_fe4A1D68 = 0.0f;
@@ -3420,7 +3420,7 @@ void CB3SatNavComponent::UpdateIntro(float t)
         SetSpriteColour(c, m_mapTiles[5], 1.0f, 1.0f, 1.0f, w);
         ((float *)m_introQuad)[0x34 / 4] = 0.0f;
         if (m_stateTime >= krIntroPhase11) {
-            SfxPlayInline(g_sfx.m_frontEndBank, 0xB1364C0B2E8A8000ui64, 0.4f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, SOUND_RESOLVE, 0.4f, 1.0f, false, 0.0f);
             m_introPhase = 11;
         }
         break;
@@ -3445,7 +3445,7 @@ void CB3SatNavComponent::UpdateIntro(float t)
     default:
         if (!g_sfx.m_busy) {
             g_sfx.m_busy = 5;
-            SfxPlayInline(g_sfx.m_frontEndBank, 0x7C84FEBD5F43FA40ui64, 0.4f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, SOUND_ICONHILITE, 0.4f, 1.0f, false, 0.0f);
         }
         CVec4 c;
         SetSpriteColour(c, m_mapTiles[0], 1.0f, 1.0f, 1.0f, 1.0f);
@@ -3565,7 +3565,7 @@ void CB3SatNavComponent::BuildSlots()
     m_nameSlots[0].spr2 = g_feFade.m_texDict.Alloc(root, l13);
     char *opensLeft = (char *)&m_nameSlots[0].opensLeft;     // must be a pointer, set first
     *opensLeft = g_pickReverse[LayoutBase(m_region) + m_pos];
-    SfxPlayInline(g_sfx.m_frontEndBank, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
+    SfxPlayInline(g_sfx.m_frontEndBank, SOUND_TEXTMED, 0.16f, 1.0f, false, 0.0f);
     m_nameSlots[0].spr1->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_feFade.m_white, g_textBank->strings[g_pickTitleText[LayoutBase(m_region) + m_pos]], (PFN_FeSpriteDraw)Draw2DTextB);
     if (g_pickKindMode[g_pickKindIdx[m_pos + LayoutBase(m_region)]] == 0x2F && m_newLabels[m_pos]) {
         int i = 0;
@@ -3577,26 +3577,26 @@ void CB3SatNavComponent::BuildSlots()
                     int type = GetEventType(id);
                     CgsID first = EventFirstId(id);
                     if (IsSpecialEvent(first)) {
-                        m_slotText = g_textBank->strings[0x26A0 / 4];
+                        m_slotText = g_textBank->strings[TEXT_NEW_SPECIAL_EVENT];
                     } else {
                         switch (type) {
                         case 1:
-                            m_slotText = g_textBank->strings[0x3C4 / 4];
+                            m_slotText = g_textBank->strings[TEXT_NEW_RACE_EVENT];
                             break;
                         case 6:
-                            m_slotText = g_textBank->strings[0x3BC / 4];
+                            m_slotText = g_textBank->strings[TEXT_NEW_ELIMINATOR_EVENT];
                             break;
                         case 7:
-                            m_slotText = g_textBank->strings[0x2698 / 4];
+                            m_slotText = g_textBank->strings[TEXT_NEW_ROAD_RAGE_EVENT];
                             break;
                         case 8:
-                            m_slotText = g_textBank->strings[0x3C8 / 4];
+                            m_slotText = g_textBank->strings[TEXT_NEW_FACE_OFF_EVENT];
                             break;
                         case 9:
-                            m_slotText = g_textBank->strings[0x3CC / 4];
+                            m_slotText = g_textBank->strings[TEXT_NEW_BURNING_LAP_EVENT];
                             break;
                         case 2:
-                            m_slotText = g_textBank->strings[0x3C0 / 4];
+                            m_slotText = g_textBank->strings[TEXT_NEW_GRAND_PRIX_EVENT];
                             break;
                         }
                     }
@@ -3606,17 +3606,17 @@ void CB3SatNavComponent::BuildSlots()
             } while (i < m_numEntries[m_pos]);
         }
     } else if (m_newLabels[m_pos]) {
-        m_slotText = g_textBank->strings[0x2C88 / 4];
+        m_slotText = g_textBank->strings[TEXT_NEW_CRASH_EVENT];
     } else {
         int *value = &m_numUnlocked[m_pos];
         if (*value == 1) {
-            m_slotText = g_textBank->strings[0x460 / 4];
+            m_slotText = g_textBank->strings[TEXT_EVENT_AVAILABLE];
         } else if (m_status[m_pos] == 4) {
-            m_slotText = g_textBank->strings[0x3B8 / 4];
+            m_slotText = g_textBank->strings[TEXT_ALL_EVENTS_COMPLETE];
         } else {
             m_showCount = true;
             // ONLY-MATCHING: the arms are equal and the test changes nothing.
-            const UTF16 *fmt = g_textBank->strings[0x3B4 / 4];
+            const UTF16 *fmt = g_textBank->strings[TEXT_EVENTS_AVAILABLE];
             UTF16 *dst = fmt ? m_countText : m_countText;
             SatNavCountText(value, dst, fmt);
         }
@@ -3787,7 +3787,7 @@ void CB3SatNavComponent::BuildEventSlots()
     CVec2 zero(0.0f, 0.0f);
     CgsID id = g_events[m_shownEvent];   // EventFirstId, must be written out here
     CgsID first = id < kNumEventGroups ? g_eventGroups[id][0] : id;
-    SfxPlayInline(g_sfx.m_frontEndBank, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
+    SfxPlayInline(g_sfx.m_frontEndBank, SOUND_TEXTMED, 0.16f, 1.0f, false, 0.0f);
     CPickSlot *slot = &m_nameSlots[0];
     slot->spr0 = g_feFade.m_texDict.Alloc(root, l10);
     slot->spr1 = g_feFade.m_texDict.Alloc(root, l13);
@@ -3927,7 +3927,7 @@ void CB3SatNavComponent::OpenLocation()
         *act = CVec2((krPanelShownX - krPanelHiddenX) * 0.0f + krPanelHiddenX, 0.0f);
     if (!g_sfx.m_countBusy) {
         g_sfx.m_countBusy = 60;
-        SfxPlayInline(g_sfx.m_frontEndBank, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(g_sfx.m_frontEndBank, SOUND_LINES, 0.0f, 1.0f, false, 0.0f);
     }
 }
 
@@ -3955,7 +3955,7 @@ void CB3SatNavComponent::LeaveLocation()
     m_stateTime = zero;
     if (act)
         PickStoreActive(act, (krPanelShownX - krPanelHiddenX) + krPanelHiddenX);
-    SfxPlayInline(g_sfx.m_frontEndBank, 0xE137FC2324D40000ui64, 0.24f, 1.0f, false, 0.0f);
+    SfxPlayInline(g_sfx.m_frontEndBank, SOUND_ZOOMOUT, 0.24f, 1.0f, false, 0.0f);
     g_eventListBuilt = false;
     if (g_junctionMarkerSprite) {
         g_feFade.m_texDict.Free(layer, g_junctionMarkerSprite);
@@ -4129,7 +4129,7 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
         if (m_viewState == 5 && !g_sfx.m_satNavDelay) {
             g_sfx.m_satNavDelay = 0x1E;
             void *bank = g_sfx.m_frontEndBank;
-            SfxPlayInline(bank, 0xE137F7FCF1000000ui64, 0.3f, 1.0f, false, 0.0f);
+            SfxPlayInline(bank, SOUND_ZOOM, 0.3f, 1.0f, false, 0.0f);
         }
     } else {
         if (t <= krBoxGrowEnd) {
@@ -4145,7 +4145,7 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
             if (!g_sfx.m_countBusy) {
                 g_sfx.m_countBusy = 0x3C;
                 void *bank = g_sfx.m_frontEndBank;
-                SfxPlayInline(bank, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
+                SfxPlayInline(bank, SOUND_LINES, 0.0f, 1.0f, false, 0.0f);
             }
         } else {
             if (t <= krBoxHoldEnd) {

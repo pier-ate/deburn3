@@ -58,7 +58,7 @@ inline float UnplacedConstants225(float r) { return r * krGoalColumnGap + r * kr
 // FUNCTION: 0x000817d0
 void FormatCountText(UTF16 *dst, int value)
 {
-    FormatInt(&value, dst, g_textBank->strings[0x3B4]);
+    FormatInt(&value, dst, g_textBank->strings[TEXT_PERCENT]);
 }
 
 // FUNCTION: 0x00081800
@@ -70,10 +70,10 @@ void FormatDistanceText(UTF16 *dst, float metres)
     int textId;
     if (lang == 0 || lang == 1) {
         dist = metres * 3.28084f;
-        textId = 0x7D7;
+        textId = TEXT_DETAILS_FEET;
     } else {
         dist = metres;
-        textId = 0x7D6;
+        textId = TEXT_DETAILS_METRES;
     }
     const UTF16 *unit = g_textBank->strings[textId];
     UTF16 *p = dst;
@@ -105,11 +105,11 @@ bool CB3MyBurnoutRewardsStatsPage::Show()
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x103, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0x1B5]);
+    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[TEXT_STATS]);
     m_firstRow = 0;
     BuildGoalList();
     return true;
@@ -152,11 +152,11 @@ static __forceinline void RefreshGoalTextsW(CB3MyBurnoutRewardsStatsPage *screen
 // 0..25) and the two scroll arrows dim at either end.
 void CB3MyBurnoutRewardsStatsPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         PlayFeStartSound();
@@ -274,7 +274,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
             id = 0x5B55839B95EB4000ui64;
         int car = FindCarIndex(id);
         if (car != -1) {
-            text = GoalBankText(car > -1 ? g_carTextIds[car] : 0x4EA);
+            text = GoalBankText(car > -1 ? g_carTextIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS);
             if (text)
                 break;
         }
@@ -301,7 +301,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
             if (id != 0) {
                 int car = FindCarIndex(id);
                 if (car != -1) {
-                    text = GoalBankText(car > -1 ? g_carTextIds[car] : 0x4EA);
+                    text = GoalBankText(car > -1 ? g_carTextIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS);
                     if (text)
                         break;
                 }
@@ -329,7 +329,7 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
             if (id != 0) {
                 int car = FindCarIndex(id);
                 if (car != -1) {
-                    text = GoalBankText(car > -1 ? g_carTextIds[car] : 0x4EA);
+                    text = GoalBankText(car > -1 ? g_carTextIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS);
                     if (text) {
                         WStrCopy(out, text);
                         return true;
@@ -510,12 +510,12 @@ bool CB3MyBurnoutRewardsTrophiesPage::Show()
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(0);
     m_group = 0;
     g_widgetMgr.m_prompts.Prepare(0, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x1B2]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_TROPHIES]);
     g_widgetMgr.m_tabbedDisplay.Setup(3, 0, 0, -1, 1, 1);
     m_phase = 0;
     for (int i = 0; i < 4; i++) {
@@ -530,14 +530,14 @@ bool CB3MyBurnoutRewardsTrophiesPage::Show()
     }
     m_group = 0;
     g_widgetMgr.m_imageRow.Setup(&colours[0].x, 4, ids, positions, pivots, sizes, zeros, uvs);
-    ExtrasSetHelp(&g_singleHelp, g_textBank->strings[0xC29], 80.0f);
+    ExtrasSetHelp(&g_singleHelp, g_textBank->strings[TEXT_HELP_TROPHIES], 80.0f);
     return true;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 int g_goalNameIds[30] = {                                // 0x003EAF58
-    1239, 1200, 1201, 1202, 1204, 1205, 1206, 1209, 1210, 1211, 1212, 1213, 1214, 1215, 1216, 1217, 1218, 1219, 1220,
-    1221, 1222, 1223, 1224, 1226, 1227, 1228, 1229, 1231, 1233, 1237,
+    TEXT_STAT_GAME_COMPLETE, TEXT_STAT_BURNOUT_POINTS, TEXT_STAT_CRASH_DAMAGE, TEXT_STAT_TAKEDOWNS_OFFLINE, TEXT_STAT_TAKEDOWNS_ONLINE, TEXT_STAT_SLAMS_OFFLINE, TEXT_STAT_SLAMS_ONLINE, TEXT_STAT_RACE_EVENTS_OFFLINE, TEXT_STAT_RACE_EVENTS_ONLINE, TEXT_STAT_CRASH_EVENTS_OFFLINE, TEXT_STAT_CRASH_EVENTS_ONLINE, TEXT_STAT_EVENTS_UNLOCKED, TEXT_STAT_EVENTS_COMPLETED, TEXT_STAT_GOLD_MEDALS, TEXT_STAT_SPECIAL_GOLD_MEDALS, TEXT_STAT_MEDALS, TEXT_STAT_MEDALS_USA, TEXT_STAT_MEDALS_EUROPE, TEXT_STAT_MEDALS_FAR_EAST,
+    TEXT_STAT_FAVORITE_VEHICLE, TEXT_STAT_LONGEST_ONCOMING, TEXT_STAT_LONGEST_ONCOMING_TRACK, TEXT_STAT_LONGEST_ONCOMING_CAR, TEXT_STAT_LONGEST_DRIFT, TEXT_STAT_LONGEST_DRIFT_TRACK, TEXT_STAT_LONGEST_DRIFT_CAR, TEXT_STAT_CAR_COUNT, TEXT_STAT_SIGNATURE_TAKEDOWNS, TEXT_STAT_HEADLINES, TEXT_STAT_TAKEDOWN_TARGETS,
 };
 // ==== end of data ====

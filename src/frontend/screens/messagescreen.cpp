@@ -60,7 +60,7 @@ bool CB3ConfirmPage::Show(int code, int textId)
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_code = code;
     m_textId = textId;
     m_loadingShown = false;
@@ -71,7 +71,7 @@ bool CB3ConfirmPage::Show(int code, int textId)
     w.m_active = true;
     w.m_0B = false;
     w.m_style = 5;
-    w.m_newTextId = 0xF90;
+    w.m_newTextId = TEXT_NONE;
     w.m_newText = 0;
     w.m_slideTime = -1.0f;
     w.m_medalToPlace = false;
@@ -79,7 +79,7 @@ bool CB3ConfirmPage::Show(int code, int textId)
     w.m_text = 0;
     w.m_backdrop = g_feFade.m_texDict.Alloc(texId, layer);
     float extra = 0.0f;
-    if (g_feFade.m_phase != 0)
+    if (g_feFade.m_phase != CFeFade::PHASE_START)
         extra = krBarTitleSlidePixels;
     // ONLY-MATCHING: pivot (x, y) and anchor (z, w) in one vector
     CVec4 box;
@@ -140,13 +140,13 @@ void CB3ConfirmPage::Update()
 {
     CB3ConfirmPage *view = this;
     g_widgetMgr.m_prompts.m_hidden = view->m_loadingShown;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (view->m_loadingShown != g_feFade.m_loading) {
         view->m_loadingShown = g_feFade.m_loading;
         if (view->m_loadingShown) {
-            g_widgetMgr.m_heading.m_newTextId = 0xC1;
-            const unsigned short *help = g_textBank->strings[0xC1];
+            g_widgetMgr.m_heading.m_newTextId = TEXT_LOADING_TITLE;
+            const unsigned short *help = g_textBank->strings[TEXT_LOADING_TITLE];
             g_singleHelp.list.pos = 0;   // must be stored before the text
             g_singleHelp.text = help;
             g_singleHelp.list.count = 1;
@@ -176,13 +176,13 @@ void CB3ConfirmPage::Update()
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     default:
@@ -191,13 +191,13 @@ void CB3ConfirmPage::Update()
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }

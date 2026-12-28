@@ -188,7 +188,7 @@ bool CBoostBar::TryStart(CCarEntity *car)
         m_carried = MinF(m_pending * 0.4f, m_self->m_fill / g_boostBarSizes[3]);
         m_pending = 0.0f;
         // Through a base reference, so the call stays virtual (the game doesn't devirtualise it).
-        if (car->m_driverKind == 1)
+        if (car->m_driverKind == DRIVERKIND_LOCAL)
             static_cast<CStateMachine &>(g_playerFlows[car->m_racer->progress.playerIndex]).Notify(0, 0);
         m_startTime = now;
         return true;

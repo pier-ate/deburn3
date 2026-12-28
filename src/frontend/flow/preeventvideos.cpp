@@ -91,15 +91,15 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
         m_crashHintSeen = false;
         return;
     case 3: {
-        if (g_gameMode == 4) {
+        if (g_gameMode == GAMEMODE_CAR_VIEWER) {
             g_eventRequest.Start();
             return;
         }
-        bool crashEvent = g_gameMode == 0 ? g_eventRequest.m_stages[0]->kind == 6 : g_gameSubMode == 3;
+        bool crashEvent = g_gameMode == GAMEMODE_WORLD_TOUR ? g_eventRequest.m_stages[0]->kind == 6 : g_gameSubMode == SINGLE_CRASH;
         m_showing = false;
         if (crashEvent) {
             int medals = TotalMedals(1);
-            g_flowFilm.heading = 0x983;
+            g_flowFilm.heading = TEXT_CRASH_TRAINING;
             g_flowFilm.length = krShortMovieSeconds;
             if (medals == 0) {
                 bool first = !m_crashHintSeen;
@@ -118,7 +118,7 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
             }
         } else {
             int medals = TotalMedals(0);
-            g_flowFilm.heading = 0x982;
+            g_flowFilm.heading = TEXT_RACE_TRAINING;
             g_flowFilm.length = krLongMovieLength;
             if (medals == 0) {
                 bool first = !m_racesHintSeen;

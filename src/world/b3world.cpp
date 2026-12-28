@@ -495,7 +495,7 @@ finish:
         case RACERKIND_AI: {
             // text ids 0x2FC.. (the bank's string table at +0x0C, 0xBF0 bytes in)
             SetRacerName(racer,
-                              (const short *)g_textBank->strings[i - w->m_numPlayerCars + 0x2FC]);
+                              (const short *)g_textBank->strings[i - w->m_numPlayerCars + TEXT_DRIVER1]);
             break;
         }
         case RACERKIND_NETWORK:

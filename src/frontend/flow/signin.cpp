@@ -133,15 +133,15 @@ void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state)
         switch (s->m_failure) {
         case -12:
         case -5:
-            g_screenMgr.m_error.Show(0x62, 0x7E, 2);
+            g_screenMgr.m_error.Show(TEXT_SIGNING_IN_TITLE, TEXT_EA_SIGN_IN_FAILED, 2);
             break;
         case -6:
-            g_screenMgr.m_error.Show(0x62, 0x7F, 2);
+            g_screenMgr.m_error.Show(TEXT_SIGNING_IN_TITLE, TEXT_ALREADY_SIGNED_IN_TO_EA, 2);
             break;
         case 0:
             break;
         default:
-            g_screenMgr.m_error.Show(0x62, 0x80, 2);
+            g_screenMgr.m_error.Show(TEXT_SIGNING_IN_TITLE, TEXT_EA_SIGN_IN_ODD_ERROR, 2);
             break;
         }
         break;
@@ -324,7 +324,7 @@ void FlowState170_ShowLobbyError(CB3OnlineLoginToLobbyState *state)
     g_netSession.m_lobby.m_busy = false;
     g_netSession.m_lobby.m_requestDone = true;
     int text = g_netSession.ErrorTextId(g_netSession.m_lobby.m_lastError);
-    g_screenMgr.m_error.Show(0x62, text, 2);
+    g_screenMgr.m_error.Show(TEXT_SIGNING_IN_TITLE, text, 2);
 }
 
 // FUNCTION: 0x0006e6d0
@@ -334,8 +334,8 @@ void FlowState170_ShowEventPrompt(CB3OnlineLoginToLobbyState *state)
     state->m_sub = 6;
     int kind = g_xnetLink.m_errorKind;
     if (kind != 4 && kind != 6 && kind != 3 && kind != 5) {
-        g_screenMgr.m_error.Show(0x65, LobbyEventTextId(kind), 2);
+        g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyEventTextId(kind), 2);
         return;
     }
-    g_screenMgr.m_error.Show(0x65, LobbyEventTextId(kind), 7);
+    g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyEventTextId(kind), 7);
 }

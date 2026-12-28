@@ -53,22 +53,22 @@ bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
     int text;
     switch (mode) {
     case 1:
-        text = 0xF9;
+        text = TEXT_EVENT_BURNING_LAP;
         break;
     case 2:
     case 9:
     case 0xC:
     case 0x11:
-        text = 0x14B;
+        text = TEXT_ROAD_RAGE;
         break;
     case 3:
-        text = 0xFB;
+        text = TEXT_EVENT_FACE_OFF;
         break;
     case 5:                 // 5 -> 0xFD and 4 -> 0xFC is right (the game's byte table 0x72468)
-        text = 0xFD;
+        text = TEXT_EVENT_GRAND_PRIX;
         break;
     case 4:
-        text = 0xFC;
+        text = TEXT_EVENT_ELIMINATOR;
         break;
     case 6:
     case 10:
@@ -80,16 +80,16 @@ bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
     case 0x14: {
         int index = FindCrashEventIndex(link->setup.event);
         if (index >= 0)
-            text = index + 0x549;
+            text = index + TEXT_CRASH_EVENT_NAME_CAPITALS;
         else
-            text = 0x47B;
+            text = TEXT_LOBBY_INVALID_GAME_ID;
         break;
     }
     case 8:
-        text = 0x14C;
+        text = TEXT_TIME_ATTACK;
         break;
     default:
-        text = 0x14A;
+        text = TEXT_RACE;
         break;
     }
     g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
@@ -100,7 +100,7 @@ bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_eventSummary.Show(mode);
     if (g_onlineStage) {
-        const unsigned short *help = g_textBank->strings[0x546];
+        const unsigned short *help = g_textBank->strings[TEXT_WAITING_FOR_PLAYERS_SPACED];
         g_singleHelp.list.pos = 0;
         g_singleHelp.text = help;
         g_singleHelp.list.count = 1;
@@ -113,7 +113,7 @@ bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
 // Called from the game-mode code at 0x2A5C2: leave once the current screen is idle (phase 5).
 void FeExitScreenWhenIdle()
 {
-    if (g_feFade.m_phase == 5)
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
         BeginScreenExit(true);
 }
 
@@ -122,7 +122,7 @@ void FeExitScreenWhenIdle()
 // confirm closes the screen, or pad 1's in a split-screen race (g_special).
 void CB3ChallengeInfoPage::Update()
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         if (m_canRestart && g_timeNow - g_menuFlow.m_enterTime >= 3.0f && g_feFade.m_screen)
             g_feFade.Reset();
         if (m_waitForAccept && (g_game.input.MenuAccept(0) ||

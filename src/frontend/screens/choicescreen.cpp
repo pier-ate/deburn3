@@ -57,7 +57,7 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
     g_feFade.m_screen = self;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     int id = 0x88;
     g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &id, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
     g_widgetMgr.m_background.Open(0);
@@ -95,7 +95,7 @@ static inline bool ChoiceListNext(CFeListPos *l)
 void CB3RecordsSelectPage::Update()
 {
     CB3RecordsSelectPage *view = this;
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         CPad *pad = &g_onlinePlayers[g_onlineActivePlayer];
         if (pad->menu.rep[kMenuAccept].pressed) {
             view->m_openRow = view->m_list.pos;
@@ -116,7 +116,7 @@ void CB3RecordsSelectPage::Update()
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
                 break;
             case 0:
@@ -169,7 +169,7 @@ void CB3RecordsSelectPage::Update()
                 g_feFade.m_result = 3;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 4;
+                g_feFade.m_phase = CFeFade::PHASE_BACK;
                 PlayFeBackSound();
                 break;
             }
@@ -191,41 +191,41 @@ void LayoutChoicePage(CChoiceView *self)
     list->count = 3;
     switch (view->m_page) {
     case 0:
-        view->m_items[0].text = g_textBank->strings[0xCB];
+        view->m_items[0].text = g_textBank->strings[TEXT_RACING];
         view->m_items[0].disabled = false;
         view->m_items[0].isNew = false;
-        view->m_items[1].text = g_textBank->strings[0x150];
+        view->m_items[1].text = g_textBank->strings[TEXT_CRASH];
         view->m_items[1].disabled = false;
         view->m_items[1].isNew = false;
-        view->m_items[2].text = g_textBank->strings[0x14D];
+        view->m_items[2].text = g_textBank->strings[TEXT_TEAM_CRUSH];
         view->m_items[2].disabled = false;
         view->m_items[2].isNew = false;
         break;
     case 1:
-        view->m_items[0].text = g_textBank->strings[0x17B];
+        view->m_items[0].text = g_textBank->strings[TEXT_REGION_USA];
         view->m_items[0].disabled = false;
         view->m_items[0].isNew = false;
-        view->m_items[1].text = g_textBank->strings[0x17C];
+        view->m_items[1].text = g_textBank->strings[TEXT_REGION_EUROPE];
         view->m_items[1].disabled = false;
         view->m_items[1].isNew = false;
-        view->m_items[2].text = g_textBank->strings[0xC57];
+        view->m_items[2].text = g_textBank->strings[TEXT_ASIA];
         view->m_items[2].disabled = false;
         view->m_items[2].isNew = false;
         break;
     }
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, krScreenWidth, false);
 
-    int title = 0x283;
+    int title = TEXT_RECORDS;
     if (view->m_page == 1) {
         switch (view->m_firstChoice) {
         case 0:
-            title = 0xC9E;
+            title = TEXT_RACE_RECORDS;
             break;
         case 1:
-            title = 0x290;
+            title = TEXT_CRASH_RECORDS;
             break;
         case 2:
-            title = 0x29D;
+            title = TEXT_RANKING_TEAM_CRUSH;
             break;
         }
     }
@@ -259,7 +259,7 @@ bool CB3ReplayPage::Prepare(bool flag)
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 0;
+    g_feFade.m_phase = CFeFade::PHASE_START;
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     int lo = g_widgetMgr.m_background.m_layer + 1;
     int hi = g_widgetMgr.m_background.m_layer + 2;
@@ -292,7 +292,7 @@ bool CB3ReplayPage::Prepare(bool flag)
 void CB3ReplayPage::Update()
 {
     CB3ReplayPage *view = this;
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         if (g_game.input.MenuAccept(0)) {
             BeginScreenExit(false);
         } else if (view->m_showText) {

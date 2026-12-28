@@ -196,7 +196,7 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
         // Must stay one if / else if / else chain without returns in the arms.
         if (!g_frontEndRequest.m_countsForProfile && !g_frontEndRequest.m_newRecord)
             FlowPickNext();
-        else if (g_gameMode == 4)
+        else if (g_gameMode == GAMEMODE_CAR_VIEWER)
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
         else
             g_flowSaveScr.Activate();

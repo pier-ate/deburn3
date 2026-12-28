@@ -10,7 +10,7 @@ void CB3MenuFlowFSM::EnterFromGame()
         return;
 
     if (g_replayPlaying) {
-        if (g_eventState == 3) {
+        if (g_eventState == EVENTSTATE_ENDED) {
             if (g_game.IsCrashMode())
                 SetState(kMenuStatePostEvent, 0);
             else

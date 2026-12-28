@@ -56,10 +56,10 @@ void CB3PlayerCameraStateDebug::OnMessage(int msg, int context, int a, int b)
             ((CStateMachine *)context)->SetState(m_prevId, 0);
             return;
         case 15:
-            m_prevId = 0xBA38E6DCF8C737FFui64;
+            m_prevId = CAMSTATE_INTRO;
             return;
         case 17:
-            m_prevId = 0xBA38E6DCA6D42A7Fui64;
+            m_prevId = CAMSTATE_IN_GAME;
             return;
         case 24:
             ((CB3PlayerCameraManager *)context)->m_flyAutoOrbit = true;

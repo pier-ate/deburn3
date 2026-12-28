@@ -60,7 +60,7 @@ const float krBarExtraWidthInPixels = krPromptRatio * 40.0f + kBarBorder.x; // 0
 inline float UnplacedConstants304(float r) { return r * krLabelInset + r * krLabelTextSize + r * krIconGap + r * krSlideDistance + r * krHalfWay + r * krMenuGapX + r * krPopupWidth; }
 
 // The texts of the answers, and the two answers of each kind of box (15 = none).
-int g_buttonTextIds[15] = { 425, 426, 429, 286, 427, 428, 3984, 3984, 3984, 3984, 0, 0, 0, 0, 0 }; // 0x003EBC5C
+int g_buttonTextIds[15] = { TEXT_BOX_OK, TEXT_BOX_CANCEL, TEXT_BOX_RETRY, TEXT_CONTINUE, TEXT_BOX_YES, TEXT_BOX_NO, TEXT_NONE, TEXT_NONE, TEXT_NONE, TEXT_NONE, 0, 0, 0, 0, 0 }; // 0x003EBC5C
 CPromptButtons g_promptButtons[10] = {                   // 0x003EBC98
     { 15, 15 }, { 15, 15 }, { 0, 15 }, { 1, 15 }, { 0, 1 }, { 2, 1 }, { 2, 3 }, { 4, 5 }, { 15, 15 }, { 13, 14 },
 };
@@ -342,7 +342,7 @@ void CB3MessageBoxComponent::UpdateFrame(int arg)
     if (n == 0)
         return;
     switch (g_feFade.m_phase) {
-    case 2: {
+    case CFeFade::PHASE_FADE_IN: {
         float step = 0.9f / (float)n;
         float t = g_feFade.m_progress;
         for (int i = 0; i < n; i++) {
@@ -357,7 +357,7 @@ void CB3MessageBoxComponent::UpdateFrame(int arg)
         MoveBar(t);
         return;
     }
-    case 5: {
+    case CFeFade::PHASE_SHOWN: {
         if ((int)m_list.pos != m_shownRow) {
             int cur = m_shownRow;
             if (cur < 0) {
@@ -390,10 +390,10 @@ void CB3MessageBoxComponent::UpdateFrame(int arg)
         m_labels[m_shownRow]->drawParam = HoldFlash(pulse->y);
         return;
     }
-    case 3:
-    case 4: {
+    case CFeFade::PHASE_FORWARD:
+    case CFeFade::PHASE_BACK: {
         float t0 = g_feFade.m_progress;
-        int hold = g_feFade.m_phase == 3 ? (int)m_list.pos : -1;
+        int hold = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)m_list.pos : -1;
         if (m_shownRow >= 0) {
             m_shownRow = -1;
             RowSelectCue();
@@ -503,7 +503,7 @@ void CB3MessageBoxComponent::DoRelease()
     }
     m_panel = (CFeSpriteDef *)nil;
     m_text = (CFeSpriteDef *)nil;
-    if (!m_keepPrompts && g_feFade.m_phase == 5) {
+    if (!m_keepPrompts && g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         CB3PromptsComponent &overlay = g_widgetMgr.m_prompts;
         if (m_oldPrompts == 0 && m_oldFlagBox == nil) {
             if (overlay.m_active)

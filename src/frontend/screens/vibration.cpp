@@ -65,7 +65,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_accepted = false;
     SMenuHeader *header;
     int player;                         // the rows must be used directly, not through a pointer local
@@ -79,7 +79,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         else
             pad = (&g_onlineActivePlayer)[sel];
         player = pad;
-        m_options[0].label = g_textBank->strings[player + 0xA8];
+        m_options[0].label = g_textBank->strings[player + TEXT_CONTROLLER_1];
         m_options[0].choices = g_vibrationTextIds;
         m_options[0].count = 2;
         m_options[0].kind = OPTION_CHOICE;
@@ -90,7 +90,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         header->numRows = 1;
     } else {
         for (player = 0; player < 4; player++) {
-            m_options[player].label = g_textBank->strings[player + 0xA8];
+            m_options[player].label = g_textBank->strings[player + TEXT_CONTROLLER_1];
             SetPadMenuBody(&m_options[player], 2);
             m_options[player].disabled = false;
             m_options[player].choiceDisabled = 0;
@@ -105,7 +105,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)(g_game.padRumble[player] == 0), krItemTextCentreX[type]);
-        g_widgetMgr.m_heading.SetText(5, g_textBank->strings[0x2B8 / 4]);
+        g_widgetMgr.m_heading.SetText(5, g_textBank->strings[TEXT_CONTROLLERS]);
         // Open (0xB9620), written out. The two layers must be read from the widget itself, not through `fader`.
         CONV_ALIGN16_OBJ();
         CB3BackgroundComponent &fader = g_widgetMgr.m_background;
@@ -128,7 +128,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
             if (type != 0 && type != 6)
                 g_widgetMgr.m_vOptionsSelect.SetItem(i, (int)(g_game.padRumble[i] == 0), krItemTextCentreX[type]);
         }
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x2B8 / 4]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CONTROLLERS]);
         g_widgetMgr.m_background.Open(0);
         g_widgetMgr.m_prompts.Prepare(0x10A, 0xF);
         m_mode = 0;
@@ -149,7 +149,7 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 
 void CB3MyBurnoutSettingsControllerPage::Update()
 {
     char player = 0;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
 
     if (m_mode == 1 && !g_onlineStage)
@@ -184,21 +184,21 @@ void CB3MyBurnoutSettingsControllerPage::Update()
         m_accepted = true;
         g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         PlayFeBackSound();
     } else if ((char)pad->StartButton(true)) {
         // each arm must play the sound itself
         if (m_mode == 0) {
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             PlayFeBackSound();
         } else {
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_result = 6;
             g_feFade.m_startFlag = true;
@@ -209,7 +209,7 @@ void CB3MyBurnoutSettingsControllerPage::Update()
         g_menuFlow.Notify(0x4A, 0);
         g_feFade.m_result = 3;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         g_feFade.m_startFlag = false;
         PlayFeBackSound();
     }

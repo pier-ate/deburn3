@@ -105,7 +105,7 @@ bool CB3PromptBarComponent::Refresh()
     int textLayer = panelLayer + 1;
     m_root = (CFeSpriteDef *)FeAddChildInline(rootFrame);
     FeResetRect(m_root);
-    if (g_feFade.m_phase == 0)
+    if (g_feFade.m_phase == CFeFade::PHASE_START)
         FeSetPos(m_root, 0.0f, krPromptBarSlideOverhang);
     m_upperPanel = g_feFade.m_texDict.Alloc((int)m_root, panelLayer);
     m_lowerPanel = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
@@ -150,9 +150,9 @@ extern inline __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CF
 void CB3PromptBarComponent::UpdateFrame(int arg)
 {
     switch (g_feFade.m_phase) {
-    case 2:
-    case 3:
-    case 4:
+    case CFeFade::PHASE_FADE_IN:
+    case CFeFade::PHASE_FORWARD:
+    case CFeFade::PHASE_BACK:
         if (g_widgetMgr.m_helpBar.m_active) {
             float off = g_feFade.m_progress * krPromptRaise;
             CVec2 p = m_lowerPanel->pos;
@@ -160,14 +160,14 @@ void CB3PromptBarComponent::UpdateFrame(int arg)
             m_upperPanel->pos = p;
         }
         break;
-    case 5:
+    case CFeFade::PHASE_SHOWN:
         if (g_widgetMgr.m_helpBar.m_active)
             FeSetPos(m_upperPanel, m_upperPanel->pos.x, m_lowerPanel->pos.y - krPromptRaise);
         else if (m_upperPanel->pos.y != m_lowerPanel->pos.y)
             FeSetPos(m_upperPanel, m_upperPanel->pos.x, m_lowerPanel->pos.y);
         // fall through
-    case 0:
-    case 1: {
+    case CFeFade::PHASE_START:
+    case CFeFade::PHASE_END: {
         float off = g_feFade.m_progress * krSlideFromLeft;
         FeSetPos(m_root, 0.0f, off + krPromptBarSlideOverhang);
         break;

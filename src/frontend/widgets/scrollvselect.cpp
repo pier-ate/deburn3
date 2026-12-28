@@ -349,7 +349,7 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     switch (g_feFade.m_phase) {
-    case 2: {
+    case CFeFade::PHASE_FADE_IN: {
         int n = m_rows;
         float step = krSlideInShare / (float)n;
         float t = g_feFade.m_progress;
@@ -366,7 +366,7 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
         SlideBar(this, t);
         return;
     }
-    case 5: {   // the order of the cases must stay (0xE3968)
+    case CFeFade::PHASE_SHOWN: {   // the order of the cases must stay (0xE3968)
         if ((int)m_list->pos != m_shown) {
             if (m_list->pos == 0)
                 CopyColour(m_upArrow->colour, g_feFade.m_highlight);
@@ -391,10 +391,10 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
         m_labels[m_centreRow]->drawParam = f;
         return;
     }
-    case 3:
-    case 4: {
+    case CFeFade::PHASE_FORWARD:
+    case CFeFade::PHASE_BACK: {
         float t = g_feFade.m_progress;
-        int keep = g_feFade.m_phase == 3 ? (int)m_centreRow : -1;
+        int keep = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)m_centreRow : -1;
         if (m_shown >= 0) {
             m_shown = -1;
             for (int i = 0; i < m_rows; i++) {

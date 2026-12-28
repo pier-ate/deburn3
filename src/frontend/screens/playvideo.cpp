@@ -92,7 +92,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
     s->m_needButton = arg;
     s->m_streaming = false;
     s->m_loaded = false;
-    bool message = textId != 0xF90;
+    bool message = textId != TEXT_NONE;
     s->m_message = message;
     s->m_length = value;
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
@@ -139,7 +139,7 @@ static __forceinline void NoticeAcceptCue()
 void CB3PlayVideoPage::Update()
 {
     CB3PlayVideoPage *s = this;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     switch (s->m_step) {
@@ -197,14 +197,14 @@ void CB3PlayVideoPage::Update()
         w->Open(3);
         if (s->m_step == 3) {
             g_feFade.m_startFlag = false;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_timer = 0.0f;     // must be set before m_progress
             g_feFade.m_progress = 0.0f;
             g_feFade.m_result = 2;
             g_feFade.m_pad = g_acceptPad;
         } else {
             g_feFade.m_startFlag = false;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_timer = 0.0f;
             g_feFade.m_progress = 0.0f;
             g_feFade.m_result = 0;

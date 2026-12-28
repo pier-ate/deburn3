@@ -50,11 +50,11 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 // selected car, when it is unlocked, is shown in the showroom view.
 void CB3MyBurnoutRewardsCarPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         PlayFeStartSound();
@@ -104,7 +104,7 @@ void CB3MyBurnoutRewardsCarPage::ShowCarName()
     if (m_showName) {
         g_widgetMgr.m_helpBar.Release();
         int car = FindCarIndex(g_carousel.SlotCar(g_carousel.m_selected));
-        int textId = car > -1 ? g_carNameIds[car] : 0x4EA;
+        int textId = car > -1 ? g_carNameIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS;
         g_singleHelp.text = g_textBank->strings[textId];
         g_singleHelp.list.pos = 0;
         g_singleHelp.list.count = 1;

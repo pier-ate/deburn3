@@ -66,7 +66,7 @@ bool CMessageWidget::ChooseMessage()
     const wchar_t *text;
     switch (m_owner->hudLayout) {
     case 2: {
-        text = g_textBank->strings[m_result->rank + 0x318];
+        text = g_textBank->strings[m_result->rank + TEXT_NO_MEDAL];
         m_flag = 1;
         switch (m_result->rank) {
         case 1:
@@ -92,13 +92,13 @@ bool CMessageWidget::ChooseMessage()
         bool mine = m_result->finishReason == 5;
         bool theirs = other->progress.finalScore.finishReason == 5;
         if (mine == theirs) {
-            text = g_textBank->strings[0x259];
+            text = g_textBank->strings[TEXT_FINISHED];
             m_style = 1;
         } else if (mine) {
-            text = g_textBank->strings[0x357];
+            text = g_textBank->strings[TEXT_YOU_WON];
             m_style = 1;
         } else {
-            text = g_textBank->strings[0x358];
+            text = g_textBank->strings[TEXT_YOU_LOST];
             m_style = 4;
         }
         break;

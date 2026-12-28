@@ -240,7 +240,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     int n = 0;
     do {
         unsigned short *p = g_feFade.m_strings.m_next;
@@ -251,10 +251,10 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     g_feFade.m_strings.m_next += 0x20;
     m_name = p;
     if (a) {
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x3DA]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_NEW_ACCOUNT_STEP_2]);
         Utf8ToUnicode(g_menuFlow.m_onlineCreateAccount.m_name, m_name, 0x20);
     } else {
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x40B]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_EA_PERSONA]);
     }
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
@@ -268,7 +268,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     SetItem(&m_items[2], m_text[2], false);
     SetItem(&m_items[3], m_text[3], false);
     SetItem(&m_items[4], m_text[4], false);
-    SetItem(&m_items[5], g_textBank->strings[0x3FC], false);
+    SetItem(&m_items[5], g_textBank->strings[TEXT_CHOOSE_NEW_NAME], false);
 
     // CB3ScrollVSelectComponent::Setup (0xE2D80, frontend/widgets/scrollvselect.cpp) written out: five rows, the third
     // selected, centred labels.
@@ -320,10 +320,10 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
 
     if (b)
         ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_nameEntryPanelPivot, &kPanelSize,
-                      g_textBank->strings[0x415], krMessageTextHeight);
+                      g_textBank->strings[TEXT_PERSONA_EXISTS], krMessageTextHeight);
     else
         ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_nameEntryPanelPivot, &kPanelSize,
-                      g_textBank->strings[0x3FB], krMessageTextHeight);
+                      g_textBank->strings[TEXT_ACCOUNT_NAME_EXISTS], krMessageTextHeight);
     m_state = 0;
     m_flag = a;
     g_widgetMgr.m_onScreenKeyboard.Prepare();
@@ -338,7 +338,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
 void CB3OnlineDupNameMenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)m_state) {
@@ -359,7 +359,7 @@ void CB3OnlineDupNameMenuPage::Update()
                 return;
             m_state = 1;
             w.Show(true, 0);
-            w.SetAllowableCharacters(0x280);
+            w.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
             w.SetText(m_name, false);
             w.m_maxLength = 0x11;
             return;
@@ -465,7 +465,7 @@ void CB3OnlineDupNameMenuPage::Update()
             g_feFade.m_result = 0x22;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
@@ -491,13 +491,13 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
     if (strlen(name) > 0x10 || strlen(name) < 4) {
         m_state = 3;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-        FeSetPrompt(2, g_textBank->strings[0x3D4], 0, false);
+        FeSetPrompt(2, g_textBank->strings[TEXT_ACCOUNT_NAME_LENGTH], 0, false);
         return;
     }
     if (name[0] >= '0' && name[0] <= '9') {
         m_state = 3;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-        FeSetPrompt(2, g_textBank->strings[0x3D5], 0, false);
+        FeSetPrompt(2, g_textBank->strings[TEXT_ACCOUNT_NAME_INVALID], 0, false);
         return;
     }
     if (m_flag) {
@@ -519,7 +519,7 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
         g_netSession.m_lobby.RegisterAccount(&account);
     }
     m_state = 2;
-    FeSetPrompt(0, g_textBank->strings[0xA2], 0xF, false);
+    FeSetPrompt(0, g_textBank->strings[TEXT_SIGNING_IN_TO_EA_DOTS], 0xF, false);
 }
 
 // FUNCTION: 0x00092140 ?CloseCursor@CB3OnlineDupNameMenuPage@@

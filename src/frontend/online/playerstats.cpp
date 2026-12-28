@@ -83,7 +83,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     CB3OnlinePlayerStatsPage *page = (CB3OnlinePlayerStatsPage *)screen;
     unsigned short **slots = page->m_buf;
     int left = 6;
@@ -113,27 +113,27 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     CMenuItem *items = page->m_items;
     list->pos = 0;
     list->count = 2;
-    items[0].text = g_textBank->strings[0x6D4 / 4];
+    items[0].text = g_textBank->strings[TEXT_STATS];
     items[0].disabled = false;
     items[0].isNew = false;
-    page->m_items[1].text = g_textBank->strings[0x140 / 4];
+    page->m_items[1].text = g_textBank->strings[TEXT_PROFILE_CONTINUE];
     page->m_items[1].disabled = false;
     page->m_items[1].isNew = false;
     g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, list, items, false, 156.0f, false);
 
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x338 / 4]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_DRIVER_DETAILS]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
     g_widgetMgr.m_promptBar.Refresh();
 
-    const unsigned short *help = g_textBank->strings[0x360 / 4];
+    const unsigned short *help = g_textBank->strings[TEXT_HELP_DRIVER_DETAILS];
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = help;
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
 
     const unsigned short *const *strings = g_textBank->strings;
-    const unsigned short *prompt = g_textBank->strings[0x2624 / 4];
+    const unsigned short *prompt = g_textBank->strings[TEXT_RETRIEVING_PROFILE];
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
     if (g_promptButtons[0].first <= 9)
@@ -180,8 +180,8 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
 }
 
 // The caption text ids (0x3EB058, initialised data).
-static int s_captionIds[15] = { 0x4b0, 0x4b1, 0x4b4, 0x4ba, 0x4bc, 0x4be, 0x4bf, 0x4c5,
-                                0x4c6, 0x4c7, 0x4ca, 0x4cc, 0x4cf, 0x4d5, 0x4d7 };
+static int s_captionIds[15] = { TEXT_STAT_BURNOUT_POINTS, TEXT_STAT_CRASH_DAMAGE, TEXT_STAT_TAKEDOWNS_ONLINE, TEXT_STAT_RACE_EVENTS_ONLINE, TEXT_STAT_CRASH_EVENTS_ONLINE, TEXT_STAT_EVENTS_COMPLETED, TEXT_STAT_GOLD_MEDALS, TEXT_STAT_FAVORITE_VEHICLE,
+                                TEXT_STAT_LONGEST_ONCOMING, TEXT_STAT_LONGEST_ONCOMING_TRACK, TEXT_STAT_LONGEST_DRIFT, TEXT_STAT_LONGEST_DRIFT_CAR, TEXT_STAT_SIGNATURE_TAKEDOWNS, TEXT_STAT_TAKEDOWN_TARGETS, TEXT_STAT_GAME_COMPLETE };
 
 extern const int g_carTextIds[];        // 0x0039FFB8 (.rdata: text id per car)
 extern const int g_trackTextIds[];     // 0x0039ED70 (.rdata: text id per track, 36)
@@ -202,7 +202,7 @@ static __forceinline void StatDigits(UTF16 *p, unsigned n)
 // (whole list / leave for the next screen) and 2 browses the whole list (back / up / down).
 void CB3OnlinePlayerStatsPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
     switch (m_state) {
@@ -244,7 +244,7 @@ void CB3OnlinePlayerStatsPage::Update()
                 g_widgetMgr.m_vSelect.Release();
             if (g_widgetMgr.m_table.m_active)
                 g_widgetMgr.m_table.DoRelease();
-            const unsigned short *text = g_textBank->strings[0x9D2];
+            const unsigned short *text = g_textBank->strings[TEXT_PROFILE_FAILED];
             const unsigned short *button2 = 0;
             const unsigned short *button1 = 0;
             if (g_promptButtons[2].first <= 9)
@@ -263,7 +263,7 @@ void CB3OnlinePlayerStatsPage::Update()
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
         return;
     case 1:
@@ -278,7 +278,7 @@ void CB3OnlinePlayerStatsPage::Update()
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             return;
@@ -287,7 +287,7 @@ void CB3OnlinePlayerStatsPage::Update()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
             return;
         }
@@ -343,9 +343,9 @@ static __forceinline void StatTotalText(int total, unsigned short *out, const un
 void CB3OnlinePlayerStatsPage::ShowSummary()
 {
     m_state = 1;
-    m_caption[0] = g_textBank->strings[0x198];
+    m_caption[0] = g_textBank->strings[TEXT_FAVORITE_CAR];
     m_buf[0][0] = 0;
-    m_caption[1] = g_textBank->strings[0x199];
+    m_caption[1] = g_textBank->strings[TEXT_DRIVER_NAME];
     {
         const UTF16 *src = m_name;
         UTF16 *dst = m_buf[1];
@@ -356,14 +356,14 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
             *dst = *src;
         }
     }
-    m_caption[2] = g_textBank->strings[0x4B0];
+    m_caption[2] = g_textBank->strings[TEXT_STAT_BURNOUT_POINTS];
     FORMAT_SIGNED(m_buf[2], m_score);
-    m_caption[3] = g_textBank->strings[0x4B1];
+    m_caption[3] = g_textBank->strings[TEXT_STAT_CRASH_DAMAGE];
     FormatMoney(m_buf[3], m_crashDamage);
-    m_caption[4] = g_textBank->strings[0x249];
+    m_caption[4] = g_textBank->strings[TEXT_BOARD_TAKEDOWNS];
     FORMAT_SIGNED(m_buf[4], m_takedowns);
-    m_caption[5] = g_textBank->strings[0x4BE];
-    StatTotalText(m_crashEventsCompleted + m_raceEventsCompleted, m_buf[5], g_textBank->strings[0x3B5], 0xAD);
+    m_caption[5] = g_textBank->strings[TEXT_STAT_EVENTS_COMPLETED];
+    StatTotalText(m_crashEventsCompleted + m_raceEventsCompleted, m_buf[5], g_textBank->strings[TEXT_N_OF_M], 0xAD);
     m_summaryGrid.rows = 6;
     m_summaryGrid.rowMetrics = m_summaryRowSizes;
     m_summaryGrid.colMetrics = m_summaryColSizes;
@@ -480,12 +480,12 @@ static __forceinline void SignedText(UTF16 *dst, int value)
 // The text id of a track (0x4E9 for an unknown one) and of a car (0x4EA).
 static __forceinline int TrackTextId(int track)
 {
-    return track > -1 ? g_trackTextIds[track] : 0x4E9;
+    return track > -1 ? g_trackTextIds[track] : TEXT_UNKNOWN_TRACK;
 }
 
 static __forceinline int CarTextId(int car)
 {
-    return car > -1 ? g_carTextIds[car] : 0x4EA;
+    return car > -1 ? g_carTextIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS;
 }
 
 // FUNCTION: 0x000aee30

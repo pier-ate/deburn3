@@ -67,7 +67,7 @@ void CB3MyBurnoutRewardsTrophiesPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     CB3MyBurnoutRewardsTrophiesPage *screen = this;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     int zero = 0;
     switch (screen->m_phase) {
@@ -87,11 +87,11 @@ void CB3MyBurnoutRewardsTrophiesPage::Update()
                 return;
             int acceptedValue = g_game.input.acceptPad;
             g_feFade.m_result = 2;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = acceptedValue;
         } else if (g_game.input.MenuBack(0)) {
             g_feFade.m_result = 3;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         } else {
             if (g_game.input.MenuUp(0)) {
                 g_widgetMgr.m_tabbedDisplay.SelectPrev();
@@ -118,9 +118,9 @@ void CB3MyBurnoutRewardsTrophiesPage::Update()
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         break;
     }

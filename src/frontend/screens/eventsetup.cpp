@@ -78,12 +78,12 @@ void CB3SingleEventGameOptionsPage::ShowMenuMode2(unsigned short count)
     list->pos = count;
     list->count = 2;
     COption *rows = m_options;
-    InitChoiceInl(rows, g_textBank->strings[685], m_regionTexts, (char)m_numRegions, 0, 0);
+    InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
     int numTracks = m_numTracks;
     if (numTracks > 1)
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 0, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 0, 0);
     else
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 1, 0);
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
@@ -126,7 +126,7 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
     *(void *MATCH_VOLATILE *)&g_feFade.m_screen = this;
     *(MATCH_VOLATILE bool *)&g_feFade.m_startFlag = false;
     *(MATCH_VOLATILE float *)&g_feFade.m_timer = 0.0f;
-    *(MATCH_VOLATILE int *)&g_feFade.m_phase = 2;
+    *(MATCH_VOLATILE int *)&g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_minOpponents = 0;
     m_maxOpponents = 5;
 
@@ -163,13 +163,13 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
             int text;
             switch (r) {
             case REGION_US:
-                text = 0x2CC;
+                text = TEXT_USA;
                 break;
             case REGION_EU:
-                text = 0x2CD;
+                text = TEXT_EUROPE;
                 break;
             case REGION_AS:
-                text = 0x2CE;
+                text = TEXT_FAR_EAST;
                 break;
             default:
                 text = 0;
@@ -211,7 +211,7 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
     if (m_track >= countC)
         m_track = 0;
 
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x604 / 4]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_OPTIONS]);
     switch (m_mode) {                   // must read the stored mode, not `mode`
 
     case 1:
@@ -239,7 +239,7 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
 void CB3SingleEventGameOptionsPage::Update()
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (m_state) {
         case STATE_MENU:
             UpdateMenu();
@@ -279,13 +279,13 @@ void CB3SingleEventGameOptionsPage::UpdateMenu()
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                SfxPlayInline(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                SfxPlayInline(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -293,13 +293,13 @@ void CB3SingleEventGameOptionsPage::UpdateMenu()
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                SfxPlayInline(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                SfxPlayInline(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                SfxPlayInline(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                SfxPlayInline(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -400,9 +400,9 @@ void CB3SingleEventGameOptionsPage::UpdateScroll()
     if (!g_sfx.m_verticalStarted) {      // CSfxPlayer::PlayVertical inlined
         g_sfx.m_verticalStarted = true;
         if (g_sfx.m_enabled)
-            SfxPlayInline(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+            SfxPlayInline(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
         else
-            SfxPlayInline(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
     }
     if (variant != ROW_REGION)
         return;
@@ -461,13 +461,13 @@ void CB3SingleEventGameOptionsPage::ShowMenuThree(unsigned short count)
     list->pos = count;
     list->count = 3;
     COption *rows = m_options;
-    InitChoiceInl(rows, g_textBank->strings[685], m_regionTexts, (char)m_numRegions, 0, 0);
+    InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
     int numTracks = m_numTracks;
     if (numTracks > 1)
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 0, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 0, 0);
     else
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
-    InitRangeInl(&m_options[2], (const COptionRange *)&m_minOpponents, g_textBank->strings[691], 0, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 1, 0);
+    InitRangeInl(&m_options[2], (const COptionRange *)&m_minOpponents, g_textBank->strings[TEXT_OPTION_RIVALS], 0, 0);
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
@@ -489,12 +489,12 @@ void CB3SingleEventGameOptionsPage::ShowMenuTwo(unsigned short count)
     list->pos = count;
     list->count = 2;
     COption *rows = m_options;
-    InitChoiceInl(rows, g_textBank->strings[685], m_regionTexts, (char)m_numRegions, 0, 0);
+    InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
     int numTracks = m_numTracks;
     if (numTracks > 1)
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 0, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 0, 0);
     else
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 1, 0);
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
@@ -513,7 +513,7 @@ void CB3SingleEventGameOptionsPage::ShowMenu(unsigned short count)
     list->pos = count;
     list->count = 1;
     COption *rows = m_options;
-    InitChoiceInl(rows, g_textBank->strings[699], m_crashEventTexts, (char)m_numCrashEvents, 0, 0);
+    InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_JUNCTION], m_crashEventTexts, (char)m_numCrashEvents, 0, 0);
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)

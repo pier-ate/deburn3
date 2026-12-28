@@ -56,7 +56,7 @@ __forceinline void AutosaveBackToAsk()
     g_singleHelp.list.count = 1;
     g_singleHelp.text = kFeBlankText;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
-    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     g_widgetMgr.m_prompts.Prepare(0x108, 3);
@@ -77,13 +77,13 @@ bool CB3AutoSavePage::Activate()
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(0);
     // g_options.autosave is a flag (SGameOptions::autosave).
     if (g_options.autosave)
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x19C]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_AUTOSAVE]);
     else
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x193]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SAVE_PROFILE]);
     g_widgetMgr.m_promptBar.Refresh();
     unsigned short *slice = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
@@ -97,7 +97,7 @@ static __forceinline void LeaveScreen(bool flag)
     g_feFade.m_result = 2;
     g_feFade.m_startFlag = flag;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     g_feFade.m_pad = g_game.input.acceptPad;
     PlayFeStartSound();
 }
@@ -116,7 +116,7 @@ static inline void AutosaveBackToAsk(CB3AutoSavePage *s)
     g_singleHelp.list.count = 1;
     g_singleHelp.text = kFeBlankText;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     g_widgetMgr.m_prompts.Prepare(0x108, 3);
@@ -154,7 +154,7 @@ void CB3AutoSavePage::OnSaveEvent(int key)
             g_singleHelp.list.count = 1;
             g_singleHelp.text = kFeBlankText;
             g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x8C3], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_AUTOSAVE_FAILED], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x108, 3);
@@ -173,12 +173,12 @@ void CB3AutoSavePage::OnSaveEvent(int key)
             g_singleHelp.list.count = 1;
             g_singleHelp.text = kFeBlankText;
             g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_AUTOSAVING], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             if (g_widgetMgr.m_helpBar.m_active)
                 g_widgetMgr.m_helpBar.Release();
-            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[TEXT_AUTOSAVING_DOTS], 0, 80.0f);
         }
         return;
     case 2:
@@ -201,8 +201,8 @@ void CB3AutoSavePage::OnSaveEvent(int key)
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x108, 3);
-            g_memCardMaster.SetState(0x93CB4D00AA95607Fui64, 0);
-            g_memCardSlave.SetState(0x93D12267889D607Fui64, 0);
+            g_memCardMaster.SetState(MCSTATE_MASTER_IDLE, 0);
+            g_memCardSlave.SetState(MCSTATE_SLAVE_IDLE, 0);
             return;
         }
         case 0x38:
@@ -215,12 +215,12 @@ void CB3AutoSavePage::OnSaveEvent(int key)
             g_singleHelp.list.count = 1;
             g_singleHelp.text = kFeBlankText;
             g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_AUTOSAVING], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             if (g_widgetMgr.m_helpBar.m_active)
                 g_widgetMgr.m_helpBar.Release();
-            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+            g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[TEXT_AUTOSAVING_DOTS], 0, 80.0f);
             g_saveJob.StartSlot(*(int *)&g_saveJob, 0, 0);
             m_stateTime = 0.0f;
             return;
@@ -246,38 +246,38 @@ void EnterAutoSaveState(int subState)
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
     switch (subState) {
     case 0:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_AUTOSAVING], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         break;
     case 5:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_AUTOSAVING], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         if (g_widgetMgr.m_helpBar.m_active)
             g_widgetMgr.m_helpBar.Release();
-        g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+        g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[TEXT_AUTOSAVING_DOTS], 0, 80.0f);
         break;
     case 7:
-        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0x8C2], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[TEXT_AUTOSAVE_SUCCESSFUL], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x10, 3);
         break;
     case 8:
-        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x8C3], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_AUTOSAVE_FAILED], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x108, 3);
         break;
     case 6:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x108, 3);
         break;
     case 1:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BD], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_AUTOSAVE_OFF], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x108, 3);
@@ -307,7 +307,7 @@ void CB3AutoSavePage::Restart()
         g_singleHelp.list.count = 1;
         g_singleHelp.text = kFeBlankText;
         g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8BF], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_AUTOSAVING], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         StartPreSaveCheck();
@@ -321,7 +321,7 @@ void CB3AutoSavePage::Restart()
         g_singleHelp.list.count = 1;
         g_singleHelp.text = kFeBlankText;
         g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BC], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x108, 3);
@@ -330,7 +330,7 @@ void CB3AutoSavePage::Restart()
 
 void CB3AutoSavePage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CB3AutoSavePage *view = this;
     int *step = &view->m_state;
@@ -350,8 +350,8 @@ void CB3AutoSavePage::Update()
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x108, 3);
-        g_memCardMaster.SetState(0x93CB4D00AA95607Fui64, 0);
-        g_memCardSlave.SetState(0x93D12267889D607Fui64, 0);
+        g_memCardMaster.SetState(MCSTATE_MASTER_IDLE, 0);
+        g_memCardSlave.SetState(MCSTATE_SLAVE_IDLE, 0);
         return;
     }
     switch (g_widgetMgr.m_profileMessageBox.GetAnswer(0, true)) {
@@ -427,7 +427,7 @@ void CB3AutoSavePage::Update()
             g_singleHelp.list.count = 1;
             g_singleHelp.text = kFeBlankText;
             g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
-            g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[0x8C2], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[TEXT_AUTOSAVE_SUCCESSFUL], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x10, 3);

@@ -88,7 +88,7 @@ static __forceinline void KbCursorLeft(CB3OnScreenKeyboardComponent *k)
 // `arg` is really a float, the frame time.
 void CB3OnScreenKeyboardComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         float dt = *(float *)&arg;
         float t = m_blinkTime + dt;
         m_blinkTime = t;
@@ -168,7 +168,7 @@ void CB3OnScreenKeyboardComponent::Show(bool show, int pageArg)
         HighlightKey(false, m_page);
         if (m_active)
             Release();
-        if (g_feFade.m_phase == 5) {
+        if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
             if (m_savedPrompts != 0 || m_savedFlagBox != 0) {
                 unsigned __int64 savedFlags = m_savedPrompts;
                 int savedStyle = m_savedFlagBox;
@@ -719,7 +719,7 @@ bool CB3OnScreenKeyboardComponent::PrepareObjects(char arg)
     }
     UTF16 *text = m_text;
     m_cursorShown = true;
-    m_allowedTextId = 0x27E;                     // ONLY-MATCHING: it is set again below
+    m_allowedTextId = TEXT_LETTERS_CHAT;                     // ONLY-MATCHING: it is set again below
     m_blinkTime = 0.0f;
     m_shift = false;
     m_capsLock = false;
@@ -728,7 +728,7 @@ bool CB3OnScreenKeyboardComponent::PrepareObjects(char arg)
     m_masked = false;
     m_replaceText = false;
     m_maxLength = 0x40;
-    m_allowedTextId = 0x27E;
+    m_allowedTextId = TEXT_LETTERS_CHAT;
     m_cursor = 0;
     memset(text, 0, 0x40);
     m_windowStart = m_text;
@@ -756,7 +756,7 @@ static __forceinline bool FeRowHasChar(const UTF16 *row, UTF16 c)
 void CB3OnScreenKeyboardComponent::SetupKeys(unsigned char shifted, bool symbols, bool accents)
 {
     int layoutRow = 0x27e;
-    if (m_allowedTextId == 0x282)
+    if (m_allowedTextId == TEXT_LETTERS_GAME_NAME)
         layoutRow = 0x27f;
     int charIdx;
     if (symbols)
@@ -810,13 +810,13 @@ void CB3OnScreenKeyboardComponent::SetupKeys(unsigned char shifted, bool symbols
         m_keys[4 * COLUMNS + 13].text.m_colour.w = 0.25f;
     }
     if (symbols)
-        m_keys[3 * COLUMNS + 1].text.m_text = g_textBank->strings[0x276];
+        m_keys[3 * COLUMNS + 1].text.m_text = g_textBank->strings[TEXT_KEY_ALPHABET];
     else
-        m_keys[3 * COLUMNS + 1].text.m_text = g_textBank->strings[0x278];
+        m_keys[3 * COLUMNS + 1].text.m_text = g_textBank->strings[TEXT_KEY_SYMBOLS];
     if (accents)
-        m_keys[4 * COLUMNS + 1].text.m_text = g_textBank->strings[0x276];
+        m_keys[4 * COLUMNS + 1].text.m_text = g_textBank->strings[TEXT_KEY_ALPHABET];
     else
-        m_keys[4 * COLUMNS + 1].text.m_text = g_textBank->strings[0x277];
+        m_keys[4 * COLUMNS + 1].text.m_text = g_textBank->strings[TEXT_KEY_ACCENTS];
 }
 
 // After a typed key: shift (m_shift) goes off again, unless the symbols are shown (m_symbols).
@@ -1180,13 +1180,13 @@ void CB3OnScreenKeyboardComponent::SetupTable()
             }
         }
     }
-    k.m_keys[1 * 15 + 1].text.m_text = g_textBank->strings[0x9D0 / 4];      // Shift
-    k.m_keys[2 * 15 + 1].text.m_text = g_textBank->strings[0x9D4 / 4];      // Caps Lock
-    k.m_keys[3 * 15 + 1].text.m_text = g_textBank->strings[0x9E0 / 4];      // Symbols
-    k.m_keys[4 * 15 + 1].text.m_text = g_textBank->strings[0x9DC / 4];      // Accents
-    k.m_keys[3 * 15 + 9].text.m_text = g_textBank->strings[0x9F0 / 4];      // Backspace
-    k.m_keys[4 * 15 + 2].text.m_text = g_textBank->strings[0x9EC / 4];      // Space
-    k.m_keys[4 * 15 + 8].text.m_text = g_textBank->strings[0x9F4 / 4];      // Done
+    k.m_keys[1 * 15 + 1].text.m_text = g_textBank->strings[TEXT_KEY_SHIFT];      // Shift
+    k.m_keys[2 * 15 + 1].text.m_text = g_textBank->strings[TEXT_KEY_CAPS_LOCK];      // Caps Lock
+    k.m_keys[3 * 15 + 1].text.m_text = g_textBank->strings[TEXT_KEY_SYMBOLS];      // Symbols
+    k.m_keys[4 * 15 + 1].text.m_text = g_textBank->strings[TEXT_KEY_ACCENTS];      // Accents
+    k.m_keys[3 * 15 + 9].text.m_text = g_textBank->strings[TEXT_KEY_BACKSPACE];      // Backspace
+    k.m_keys[4 * 15 + 2].text.m_text = g_textBank->strings[TEXT_KEY_SPACE];      // Space
+    k.m_keys[4 * 15 + 8].text.m_text = g_textBank->strings[TEXT_KEY_DONE];      // Done
 }
 
 #include "core/startvalue.h"

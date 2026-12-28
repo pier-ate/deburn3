@@ -107,7 +107,7 @@ void CB3CollidingBody::CollectSurfaces()
     BeginSurfaceProbe(&p, mat, m_boundRadius);
     const CVec4 *pos = &mat->row[3];
     m_streamSection = WorldSectionAt(&g_worldStreams[stream], pos);
-    if (m_streamSection == -1 && m_driverKind != 1 && g_session == &g_special) {
+    if (m_streamSection == -1 && m_driverKind != DRIVERKIND_LOCAL && g_session == &g_special) {
         stream = 1 - stream;
         m_streamIndex = stream;
         m_streamSection = WorldSectionAt(&g_worldStreams[stream], pos);

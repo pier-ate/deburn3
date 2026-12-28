@@ -59,7 +59,7 @@ const float krWorstLapTime = 3.402823466e+38f;
 const float krRankTextHeight   = 35.0f;
 const float krHeadingGap       = 13.0f;
 const float krFirstColumnWidth = 40.0f;
-extern const int kBoardHeadingTexts[4] = { 0x246, 0x247, 0x248, 0x249 };   // 0x00392114
+extern const int kBoardHeadingTexts[4] = { TEXT_BOARD_NAME, TEXT_BOARD_BEST_LAP, TEXT_BOARD_TOTAL_TIME, TEXT_BOARD_TAKEDOWNS };   // 0x00392114
 extern const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 };   // 0x00392124
 extern const char g_cpuNames[5][10] = { { "CPU 1" }, { "CPU 2" }, { "CPU 3" }, { "CPU 4" }, { "CPU 5" } };   // 0x0039213C read by afterrace.cpp
 
@@ -195,7 +195,7 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
         r.m_eventScore = 0;
         r.m_player = 0;
     }
-    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0x241]);
+    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[TEXT_BOARD_RESULTS]);
     g_widgetMgr.m_promptBar.Refresh();
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
@@ -223,7 +223,7 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
 // Slot 0 of the online list screens (shared by CB3RaceResultsPage and CB3RoadRageResultsPage).
 void CB3RaceResultsPage::Update()
 {
-    if (g_feFade.m_phase == 5)
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
         UpdateOnlineScreen(reinterpret_cast<CB3OnlineCrashResultsPage *>(this), &g_onlinePlayers[g_onlineActivePlayer]);
 }
 
@@ -261,7 +261,7 @@ void CB3RaceResultsPage::AddRow(int arg)
             else
                 g_feBoardRecordTemplate.m_colour = g_feFade.m_selected;
         } else {
-            CopyCellText(text, g_textBank->strings[0x256]);
+            CopyCellText(text, g_textBank->strings[TEXT_PENDING]);
             g_feBoardRecordTemplate.m_colour = g_feFade.m_selected;
         }
         g_feBoardRecordTemplate.m_text = text;
@@ -276,7 +276,7 @@ void CB3RaceResultsPage::AddRow(int arg)
         if (r.m_used) {
             UTF16 *text = g_feBoardTexts[row][1];
             if (FLT_MAX == r.m_bestLap)
-                CopyCellText(text, g_textBank->strings[0x257]);     // "Timed Out"
+                CopyCellText(text, g_textBank->strings[TEXT_TIMED_OUT]);     // "Timed Out"
             else
                 BoardFormatTime(text, r.m_bestLap);
             g_feBoardRecordTemplate.m_colour = g_feFade.m_caption;
@@ -294,7 +294,7 @@ void CB3RaceResultsPage::AddRow(int arg)
         if (r.m_used) {
             UTF16 *text = g_feBoardTexts[row][2];
             if (FLT_MAX == r.m_time)
-                CopyCellText(text, g_textBank->strings[0x257]);
+                CopyCellText(text, g_textBank->strings[TEXT_TIMED_OUT]);
             else
                 BoardFormatTime(text, r.m_time);
             g_feBoardRecordTemplate.m_text = text;
@@ -381,7 +381,7 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
         CFeTextRecord &rec = g_feBoardRecords[0][COL_BEST_LAP];
         CopyCellRecordNA(rec, g_feBoardRecordTemplate);
         CVec2 centre(0.5f, 0.0f);
-        rec.m_text = g_textBank->strings[0x247];
+        rec.m_text = g_textBank->strings[TEXT_BOARD_BEST_LAP];
         rec.m_pivot = centre;
         if (rec.m_text) {
             g_feBoardCells[0][COL_BEST_LAP].draw = (PTableCellCb)DrawFeCellFitB;
@@ -393,7 +393,7 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
         CFeTextRecord &rec = g_feBoardRecords[0][COL_TOTAL_TIME];
         CopyCellRecordNA(rec, g_feBoardRecordTemplate);
         CVec2 centre(0.5f, 0.0f);
-        rec.m_text = g_textBank->strings[0x248];
+        rec.m_text = g_textBank->strings[TEXT_BOARD_TOTAL_TIME];
         rec.m_pivot = centre;
         if (rec.m_text) {
             g_feBoardCells[0][COL_TOTAL_TIME].draw = (PTableCellCb)DrawFeCellFitB;
@@ -405,7 +405,7 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
         CFeTextRecord &rec = g_feBoardRecords[0][COL_TAKEDOWNS];
         CopyCellRecordNA(rec, g_feBoardRecordTemplate);
         CVec2 centre(0.5f, 0.0f);
-        rec.m_text = g_textBank->strings[0x249];
+        rec.m_text = g_textBank->strings[TEXT_BOARD_TAKEDOWNS];
         rec.m_pivot = centre;
         if (rec.m_text) {
             g_feBoardCells[0][COL_TAKEDOWNS].draw = (PTableCellCb)DrawFeCellFitB;

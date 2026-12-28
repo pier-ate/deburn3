@@ -45,11 +45,11 @@ bool CB3MyBurnoutAutoSavePage::Activate()
 {
     SetCurrentScreen(this);
     g_widgetMgr.m_background.Open(1);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x196]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_AUTOSAVE_OFF]);
     g_widgetMgr.m_promptBar.Refresh();
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[0x8BD], 1, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_AUTOSAVE_OFF], 1, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     g_widgetMgr.m_prompts.Prepare(0x109, 3);
@@ -61,7 +61,7 @@ bool CB3MyBurnoutAutoSavePage::Activate()
 // Each arm must keep its own way out.
 void CB3MyBurnoutAutoSavePage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     switch (g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1)) {
     case 0: {
@@ -71,7 +71,7 @@ void CB3MyBurnoutAutoSavePage::Update()
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
         break;
     }
@@ -81,7 +81,7 @@ void CB3MyBurnoutAutoSavePage::Update()
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
         break;
     }

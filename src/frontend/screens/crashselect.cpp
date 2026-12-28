@@ -218,12 +218,12 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_picked = 0;
     m_hasRandomRow = flag;
     int index = 0;
     if (flag) {
-        const UTF16 *any = g_textBank->strings[0xB2C / 4];
+        const UTF16 *any = g_textBank->strings[TEXT_RANDOM];
         m_texts[index] = any;
         index++;
         m_items[0].locked = false;
@@ -240,16 +240,16 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     }
 
     if (a == -1) {
-        if (g_gameMode == 2) {
-            if (g_twoPlayerMode != 3)
-                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x534 / 4]);
+        if (g_gameMode == GAMEMODE_MULTIPLAYER) {
+            if (g_twoPlayerMode != MULTI_DOUBLE_IMPACT)
+                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_TEAM_CRUSH]);
             else
-                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x538 / 4]);
+                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_DOUBLE_IMPACT]);
         } else {
-            g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x560 / 4]);
+            g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_JUNCTION_SELECTION]);
         }
     } else {
-        const UTF16 *fmt = g_textBank->strings[0x2C90 / 4];
+        const UTF16 *fmt = g_textBank->strings[TEXT_SELECT_JUNCTION];
         int length = WStrLen(fmt);
         UTF16 *buf = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next = buf + length + 4;
@@ -281,7 +281,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
 // Back leaves, Up/Down move the cursor; the prompt bar shows the select button only for an unlocked entry.
 void CB3CrashJunctionSelectPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (g_game.input.MenuAccept(0)) {
         int pos = m_list.pos;
@@ -291,7 +291,7 @@ void CB3CrashJunctionSelectPage::Update()
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
@@ -300,7 +300,7 @@ void CB3CrashJunctionSelectPage::Update()
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
         return;
     }
@@ -349,7 +349,7 @@ static __forceinline UTF16 *AllocFeText(int count)
 // index (0x47B for a negative index). The unused parameter must stay.
 UTF16 *__fastcall FormatCrashEventText(int unused, int index)
 {
-    const UTF16 *name = g_textBank->strings[index >= 0 ? index + 0x5AD : 0x47B];
+    const UTF16 *name = g_textBank->strings[index >= 0 ? index + TEXT_CRASH_EVENT_NAME : TEXT_LOBBY_INVALID_GAME_ID];
     UTF16 *buf = AllocFeText(WStrLen(name) + 6);
     UTF16 *p = buf;
     int number = index + 1;

@@ -56,7 +56,7 @@ bool CB3MainMenuPage::PollPrompt()
         g_feFade.m_startFlag = false;
         g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
     }
     return true;
@@ -77,7 +77,7 @@ bool CB3MainMenuPage::UpdateMenu()
             *netFlag = true;
             m_state = 0;
             const unsigned short **strings = g_textBank->strings;
-            const unsigned short *text = strings[0x3E20 / 4];
+            const unsigned short *text = strings[TEXT_EUROPEAN_PLAYERS_WARNING];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
             // 0x3EBCA8 / 0x3EBCAC
@@ -92,7 +92,7 @@ bool CB3MainMenuPage::UpdateMenu()
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_pad = player;
         PlayFeStartSound();
         return true;
@@ -116,7 +116,7 @@ bool CB3MainMenuPage::UpdateMenu()
 // Per-frame update (slot 0): state 0 the message about XBOX LIVE, state 1 the menu (0x78160).
 void CB3MainMenuPage::Update()
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (m_state) {
         case 0:
             PollPrompt();
@@ -132,7 +132,7 @@ void CB3MainMenuPage::Update()
 // movie's number within its kind; "mode" below is the kind, `a` of Play.
 // kPlayTextSep must be defined in this file: the compiler must see in Play that it is not empty.
 extern const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };             // 0x0038FE70 mode 6
-extern const int kPlayTextB[5] = { 0xCA5, 0xCA6, 0xCA7, 0xCA8, 0xCA9 };         // 0x0038FE84 mode 6: caption texts
+extern const int kPlayTextB[5] = { TEXT_COMPACT_UNLOCKED, TEXT_MUSCLE_UNLOCKED, TEXT_COUPE_UNLOCKED, TEXT_SPORTS_UNLOCKED, TEXT_SUPER_UNLOCKED };         // 0x0038FE84 mode 6: caption texts
 extern const int kPlayArg3[10] = { 1, 1, 1, 2, 2, 2, 0, 1, 0, 0 };              // 0x0038FE98 mode 3: the setup argument
 extern const int kPlayMovie3[10] =                                              // 0x0038FEC0 mode 3
     { 0x23, 0x23, 0x23, 0x25, 0x25, 0x25, 0x24, 0x23, 0x24, 0x24 };
@@ -145,8 +145,8 @@ extern const int kPlayMovie1[4] = { 0x44, 0x45, 0x46, 0x47 };                   
 extern const int kPlayMovie5[10] =                                              // 0x0038FF70 mode 5
     { 0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51 };
 extern const int kPlayMovieA[3] = { 0x20, 0x21, 0x22 };                         // 0x0038FF98 mode 8
-extern const int kPlayTextA[3] = { 0xF90, 0xF90, 0xD3E };                       // 0x0038FFA4 mode 8: title texts
-extern const int kPlayHelpA[3] = { 0xC38, 0xC39, 0xF90 };                       // 0x0038FFB0 mode 8: help texts
+extern const int kPlayTextA[3] = { TEXT_NONE, TEXT_NONE, TEXT_CREDITS };                       // 0x0038FFA4 mode 8: title texts
+extern const int kPlayHelpA[3] = { TEXT_NOW_WIN_GOLD_AFTER_RACE_TOUR, TEXT_NOW_WIN_GOLD_AFTER_CRASH_TOUR, TEXT_NONE };                       // 0x0038FFB0 mode 8: help texts
 // 0x0038FFBC mode 5: a run of spaces between the two texts
 extern const UTF16 kPlayTextSep[] = { ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 0 };
 extern const int kPlayText1[];           // 0x0039FB50 mode 1: title text
@@ -184,7 +184,7 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 // 5 crash headline, 6 race series, 8 video (number 2 runs the credits), 9 Burnout World Tour, 10 and 11 Burnout Crash Tour.
 bool CB3MoviePage::Play(int movie, int a, bool b)
 {
-    int  textId = 0x547;                // no title text
+    int  textId = TEXT_GET_READY_CAPITALS;                // no title text
     int  style = 5;
     bool show = true;
     int  v;                             // the movie's number; unset for an `a` outside the cases, as in the game (0x7863B)
@@ -204,13 +204,13 @@ bool CB3MoviePage::Play(int movie, int a, bool b)
         show = false;
         break;
     case 1:
-        textId = 0x6D4;
+        textId = TEXT_TAKEDOWN_TARGET_ACHIEVED;
         style = 9;
         g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[kPlayText1[movie]]);
         v = kPlayMovie1[movie];
         break;
     case 2:
-        textId = 0x6D9;
+        textId = TEXT_SIGNATURE_TAKEDOWNS;
         style = 9;
         g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_signatureTextIds[movie]]);
         m_fadeTime = krClassTakedownMovieTimeInSeconds;
@@ -218,13 +218,13 @@ bool CB3MoviePage::Play(int movie, int a, bool b)
         break;
     case 3:
         v = kPlayMovie3[movie];
-        textId = 0x9A8;
+        textId = TEXT_NEW_SPECIAL_EVENT;
         style = 6;
         arg = kPlayArg3[movie];
         m_fadeTime = krHeadlineMoviePlayTime;
         break;
     case 4:
-        textId = 0x6D8;
+        textId = TEXT_SPECIAL_EVENT_POSTCARD;
         style = 6;
         g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_modeTextIdsOn1[movie]]);
         v = kPlayMovie4[movie];
@@ -232,7 +232,7 @@ bool CB3MoviePage::Play(int movie, int a, bool b)
     case 5: {
         const UTF16 *name = g_textBank->strings[g_headlineTextIds[movie]];
         const UTF16 *format = g_textBank->strings[g_headlineHelpTextIds[movie]];
-        textId = 0x6D7;
+        textId = TEXT_NEW_CRASH_HEADLINE;
         style = 7;
         int need = g_headlineCrashDamage[movie];
         int len = WStrLen(name) + WStrLen(kPlayTextSep) + 0x42;
@@ -246,12 +246,12 @@ bool CB3MoviePage::Play(int movie, int a, bool b)
         break;
     }
     case 11:
-        textId = 0xCA3;
+        textId = TEXT_BURNOUT_CRASH_TOUR;
         style = 7;
         v = 0x24;
         break;
     case 10: {
-        textId = 0xCA3;
+        textId = TEXT_BURNOUT_CRASH_TOUR;
         style = 7;
         if (movie < 2)
             movie = 1 - movie;
@@ -259,7 +259,7 @@ bool CB3MoviePage::Play(int movie, int a, bool b)
         break;
     }
     case 9: {
-        textId = 0xCA4;
+        textId = TEXT_BURNOUT_WORLD_TOUR;
         style = 5;
         if (movie < 2)
             movie = 1 - movie;
@@ -295,7 +295,7 @@ bool CB3MoviePage::Play(int movie, int a, bool b)
     }
     if (m_keepMusic)
         g_widgetMgr.m_credits.Prepare(b);
-    if (textId == 0x547 || textId == 0xF90)
+    if (textId == TEXT_GET_READY_CAPITALS || textId == TEXT_NONE)
         FeTitleSetStyle(&g_widgetMgr.m_heading, style);
     else
         g_widgetMgr.m_heading.SetText(style, g_textBank->strings[textId]);

@@ -50,7 +50,7 @@ void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_ENTER: {
         m_secondPage = true;
         g_musicPlayer.SetMode(0);
-        g_screenMgr.m_playVideo.Show(0xF90, LogoFilm(g_language), false, 1000.0f);
+        g_screenMgr.m_playVideo.Show(TEXT_NONE, LogoFilm(g_language), false, 1000.0f);
         break;
     }
     case FLOW_MSG_RESULT:
@@ -59,7 +59,7 @@ void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
         case 2:
             if (m_secondPage) {
                 m_secondPage = false;
-                g_screenMgr.m_playVideo.Show(0xF90, 9, true, 1000.0f);
+                g_screenMgr.m_playVideo.Show(TEXT_NONE, 9, true, 1000.0f);
                 return;
             }
             g_menuFlow.SetState(kMenuStateTitleSequence, 0);

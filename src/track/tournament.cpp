@@ -197,6 +197,6 @@ void CB3TurnBasedCrashChallenge::LoadRace()
         setup->colours[0] = g_tourRaceArgs[m_player];
     }
     ChangeState(&g_menuFlow, kStateLoading, 0);
-    g_game.state = 8;
+    g_game.state = GAMESTATE_NEXT_TRACK;
     g_replayRunning = false;
 }

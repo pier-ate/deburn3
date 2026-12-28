@@ -92,7 +92,7 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
         case 0x3A:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x88], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             g_widgetMgr.m_prompts.Prepare(0x109, 3);
@@ -102,7 +102,7 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
             if (g_saveDevice.m_error != 1) {
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
-                g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[0x87], 1, 0);
+                g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_LOAD_FAILED_UNUSABLE], 1, 0);
                 if (g_widgetMgr.m_prompts.m_active)
                     g_widgetMgr.m_prompts.Release();
                 g_widgetMgr.m_prompts.Prepare(0x109, 3);
@@ -113,7 +113,7 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
                 g_widgetMgr.m_profileMessageBox.Release();
             {
                 unsigned bytes = g_saveJob.m_bytes;
-                FormatUnsigned(&bytes, s->m_text, g_textBank->strings[0x84]);
+                FormatUnsigned(&bytes, s->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_PROFILE]);
             }
             g_widgetMgr.m_profileMessageBox.Open(false, 2, s->m_text, 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
@@ -131,7 +131,7 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
                 g_widgetMgr.m_profileMessageBox.Release();
             {
                 unsigned bytes = g_saveJob.m_bytes;
-                FormatUnsigned(&bytes, s->m_text, g_textBank->strings[0x84]);
+                FormatUnsigned(&bytes, s->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_PROFILE]);
             }
             g_widgetMgr.m_profileMessageBox.Open(false, 2, s->m_text, 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
@@ -146,7 +146,7 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
         case 0x30:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             s->m_state = 1;
@@ -155,7 +155,7 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
         case 0x32:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             s->m_state = 1;
@@ -170,7 +170,7 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
                 g_widgetMgr.m_profileMessageBox.Release();
             {
                 unsigned bytes = g_saveJob.m_bytes;
-                FormatUnsigned(&bytes, s->m_text, g_textBank->strings[0x84]);
+                FormatUnsigned(&bytes, s->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_PROFILE]);
             }
             g_widgetMgr.m_profileMessageBox.Open(false, 2, s->m_text, 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
@@ -212,7 +212,7 @@ bool CB3MyBurnoutProfilePage::Activate()
 {
     SetCurrentScreen(this);
     g_widgetMgr.m_profileMessageBox.Open(false, 5, 0, 0, 0);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x1B0]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_PROFILE]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
     g_widgetMgr.m_promptBar.Refresh();
@@ -224,7 +224,7 @@ bool CB3MyBurnoutProfilePage::Activate()
 // 0xC leaves it with the back cue.
 void CB3MyBurnoutProfilePage::Update()
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         int r = g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1);
         switch (r) {
         default:
@@ -233,14 +233,14 @@ void CB3MyBurnoutProfilePage::Update()
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             break;
         case 0xC:
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
             break;
         case 0xD:

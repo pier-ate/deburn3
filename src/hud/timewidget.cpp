@@ -178,7 +178,7 @@ static __forceinline void RaceTimeMarkTick(float left)
 }
 static __forceinline void RaceTimeMarkCue()
 {
-    g_sfx.Play(g_sfx.m_gameBank, 0x5370d087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_gameBank, SOUND_BAD, 1.0f, 1.0f, false, 0.0f);
 }
 void __stdcall FormatRaceTime(float time, UTF16 *dst);
 
@@ -257,7 +257,7 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
         // The label: left edge, the time's line, clipped 2 short of the time text.
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, y);
-        w->m_label->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[0x7E7], 0x49, x - 2.0f);
+        w->m_label->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[TEXT_BEST], 0x49, x - 2.0f);
     } else {
         // The medal: 40 x 40, left edge, centred on y = 13.5.
         CVec2 uv1(1.0f, 1.0f);

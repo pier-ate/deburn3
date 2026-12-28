@@ -56,7 +56,7 @@ inline float UnplacedConstants214(float r) { return r * krStatTextHeight + r * k
 void FormatBankText(unsigned short *out, ...)
 {
     const int *args = reinterpret_cast<const int *>(&out + 1);
-    FormatTextArgs(args, out, g_textBank->strings[0x3B5], args + 1);
+    FormatTextArgs(args, out, g_textBank->strings[TEXT_N_OF_M], args + 1);
 }
 
 static inline CFeListPos *EntryList(CB3MyBurnoutPage *s) { return &s->m_list; }
@@ -87,40 +87,40 @@ bool CB3MyBurnoutPage::Activate()
     m_list.count = 7;
     // Every entry must be written through a pointer of its own.
     CMenuItem *items = m_items;
-    items->text = g_textBank->strings[0x1AF];
+    items->text = g_textBank->strings[TEXT_PROGRESS];
     items->disabled = false;
     items->isNew = false;
     CMenuItem *second = &m_items[1];
-    second->text = g_textBank->strings[0x36E];
+    second->text = g_textBank->strings[TEXT_REWARDS];
     second->disabled = false;
     second->isNew = false;
     CMenuItem *third = &m_items[2];
-    third->text = g_textBank->strings[0x283];
+    third->text = g_textBank->strings[TEXT_RECORDS];
     third->disabled = false;
     third->isNew = false;
     CMenuItem *fourth = &m_items[3];
-    fourth->text = g_textBank->strings[0x1B0];
+    fourth->text = g_textBank->strings[TEXT_PROFILE];
     fourth->disabled = false;
     fourth->isNew = false;
     CMenuItem *fifth = &m_items[4];
-    fifth->text = g_textBank->strings[0x1B1];
+    fifth->text = g_textBank->strings[TEXT_SETTINGS];
     fifth->disabled = false;
     fifth->isNew = false;
     CMenuItem *sixth = &m_items[5];
-    sixth->text = g_textBank->strings[0xDC];
+    sixth->text = g_textBank->strings[TEXT_TRAINING];
     sixth->disabled = false;
     sixth->isNew = false;
     CMenuItem *seventh = &m_items[6];
-    seventh->text = g_textBank->strings[0xBE3];
+    seventh->text = g_textBank->strings[TEXT_EXTRAS];
     seventh->disabled = false;
     seventh->isNew = false;
     m_808 = -1;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, items, false, 192.0f, false);
-    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[0xC9]);
+    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[TEXT_SELECT_OPTION]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    const unsigned short *help = g_textBank->strings[0xD8];
+    const unsigned short *help = g_textBank->strings[TEXT_HELP_DRIVER_DETAILS];
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = help;
     g_singleHelp.list.count = 1;
@@ -134,7 +134,7 @@ bool CB3MyBurnoutPage::Activate()
 // selection and rebuild the panel beside the menu.
 void CB3MyBurnoutPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
     if (player->menu.rep[kMenuAccept].pressed) {
@@ -143,13 +143,13 @@ void CB3MyBurnoutPage::Update()
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
     } else if (player->menu.rep[kMenuBack].pressed) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
     } else {
         // Up and down must share this one body, with `l` set inside each test.
@@ -188,7 +188,7 @@ bool AllGoalsDoneFor(int key);          // 0x1D010 (key=ECX)
 // FormatBankText (0x7BDD0) written out. It must pass the addresses of its own parameters; `args` is not used.
 static __forceinline void FormatPairAt(int *args, UTF16 *out, int a, int b)
 {
-    FormatTextArgs(&a, out, g_textBank->strings[0x3B5], &b);
+    FormatTextArgs(&a, out, g_textBank->strings[TEXT_N_OF_M], &b);
 }
 
 static __forceinline void InitStatsList(CB3MyBurnoutPage *page)
@@ -257,19 +257,19 @@ void CB3MyBurnoutPage::ShowStats(int sel)
 #define FormatPair(out, a, b) FormatPairAt(pair, (out), (a), (b))
     switch (sel) {
     case 1: {
-        m_statNames[0] = g_textBank->strings[0x1B2];
+        m_statNames[0] = g_textBank->strings[TEXT_TROPHIES];
         int done = 0;
         for (int i = 0; i < 4; i++)
             if (AllGoalsDoneFor(i))
                 done++;
         FormatPair(m_statTexts[0], done, 4);
-        m_statNames[1] = g_textBank->strings[0x1B3];
+        m_statNames[1] = g_textBank->strings[TEXT_YOUR_GARAGE];
         FormatPair(m_statTexts[1], g_calculatedData.m_numCarsUnlocked, 0x43);
-        m_statNames[2] = g_textBank->strings[0x6D9];
+        m_statNames[2] = g_textBank->strings[TEXT_SIGNATURE_TAKEDOWNS];
         FormatPair(m_statTexts[2], g_calculatedData.m_numSignatures, 0x14);
-        m_statNames[3] = g_textBank->strings[0xBD8];
+        m_statNames[3] = g_textBank->strings[TEXT_SPECIAL_EVENTS];
         FormatPair(m_statTexts[3], g_calculatedData.m_numSpecialGold, 10);
-        m_statNames[4] = g_textBank->strings[0xBD9];
+        m_statNames[4] = g_textBank->strings[TEXT_CRASH_HEADLINES];
         FormatPair(m_statTexts[4], g_calculatedData.m_numHeadlines, 10);
         InitStatsList(this);
         for (row = 0; row < m_statGrid.rows; row++) {
@@ -311,15 +311,15 @@ void CB3MyBurnoutPage::ShowStats(int sel)
         break;
     }
     case 0: {
-        m_statNames[0] = g_textBank->strings[0xBD7];
+        m_statNames[0] = g_textBank->strings[TEXT_PERCENT_COMPLETE];
         FormatStat(m_statTexts[0], g_calculatedData.m_percentComplete, 0);
-        m_statNames[1] = g_textBank->strings[0x4BE];
+        m_statNames[1] = g_textBank->strings[TEXT_STAT_EVENTS_COMPLETED];
         FormatPair(m_statTexts[1], g_calculatedData.m_numCompleted, 0xAD);
-        m_statNames[2] = g_textBank->strings[0x4B0];
+        m_statNames[2] = g_textBank->strings[TEXT_STAT_BURNOUT_POINTS];
         FormatStat(m_statTexts[2], rec->burnoutPoints, g_thousandSep);
-        m_statNames[3] = g_textBank->strings[0x249];
+        m_statNames[3] = g_textBank->strings[TEXT_BOARD_TAKEDOWNS];
         FormatStat(m_statTexts[3], g_calculatedData.m_offlineTakedowns + (int)rec->onlineTakedowns, g_thousandSep);
-        m_statNames[4] = g_textBank->strings[0x4B1];
+        m_statNames[4] = g_textBank->strings[TEXT_STAT_CRASH_DAMAGE];
         FormatMoney(m_statTexts[4], rec->crashDamage);
         InitStatsList(this);
         for (row = 0; row < m_statGrid.rows; row++) {

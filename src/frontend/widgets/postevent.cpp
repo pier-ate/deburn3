@@ -478,7 +478,7 @@ void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, i
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(x + krCaptionGap, 0.0f);
     PFN_FeSpriteDraw draw = g_2dTextDraw[2];
-    const unsigned short *text = g_textBank->strings[textId + 0x24b];
+    const unsigned short *text = g_textBank->strings[textId + TEXT_1ST];
     spr->SetupFontText(krCaptionTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, text, draw);
     CFeTextScale ts = { kRowTextScale.x / spr->size.x, kRowTextScale.y / spr->size.y };
     spr->textScale = ts;
@@ -593,7 +593,7 @@ void CB3PostEventComponent::AddTargetAchievedText(int index, int slot, int refSl
     CFeRowItem *item = &m_items[index];
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x40;
-    FormatTitleText((wchar_t *) text, (const wchar_t *) g_textBank->strings[0xBF4], 0x40, false);
+    FormatTitleText((wchar_t *) text, (const wchar_t *) g_textBank->strings[TEXT_TARGET_ACHIEVED], 0x40, false);
     CFeSpriteDef *refSprite = item->m_sprites[refSlot];
     float refX = refSprite->pos.x;
     CFeSpriteDef *sprite = g_feFade.m_texDict.Alloc(item->m_node, layer);
@@ -774,7 +774,7 @@ void CB3PostEventComponent::Clear()
     unsigned short *textBuf = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
     m_recordText = textBuf;
-    FormatTitleText((wchar_t *)textBuf, (const wchar_t *)g_textBank->strings[0x9af], 0x20, false);
+    FormatTitleText((wchar_t *)textBuf, (const wchar_t *)g_textBank->strings[TEXT_RECORD], 0x20, false);
     int i = 0;
     do {
         m_valueTexts[i] = 0;
@@ -798,13 +798,13 @@ int FeTextIdForType(int type)
 {
     switch (type) {
     case 6:
-        return 0x9ca;
+        return TEXT_TIMES_4;
     case 5:
-        return 0x9c9;
+        return TEXT_TIMES_2;
     case 4:
-        return 0x9cb;
+        return TEXT_HALF;
     }
-    return 0x9cc;
+    return TEXT_ROW_NOTHING;
 }
 
 // FUNCTION: 0x000e4bd0 ?LayoutRows@CB3PostEventComponent@@QAEXHHMMM@Z
@@ -906,7 +906,7 @@ const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found
     SNetSlot *recB = 0;
     if (net) {
         CB3StageLogic *gm = g_game.current->mode;
-        if (gm->GetOnlineGameModeType() == 4 && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_resultsSent)) {
+        if (gm->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_resultsSent)) {
             recA = 0;
             res = 0;
         } else if (mode == 1) {
@@ -1035,19 +1035,19 @@ int FeTextIdForFlag(int flag)
 {
     switch (flag) {
     case 2:
-        return 0x35d;
+        return TEXT_ROW_TAKEDOWNS;
     case 4:
-        return 0x28e;
+        return TEXT_RANKING_LONGEST_DRIFT;
     case 8:
-        return 0x28d;
+        return TEXT_RANKING_LONGEST_ONCOMING;
     case 0x10:
-        return 0x9c5;
+        return TEXT_ROW_CRASH_CASH;
     case 0x20:
-        return 0x9c6;
+        return TEXT_ROW_COMBINED_CRASH_CASH;
     case 1:
-        return 0x360;
+        return TEXT_ROW_BEST_LAP;
     }
-    return 0x360;
+    return TEXT_ROW_BEST_LAP;
 }
 
 // FUNCTION: 0x000e5270 ?AddRecordRows@CB3PostEventComponent@@QAEXXZ
@@ -1277,7 +1277,7 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
             text = buf;
             Utf8ToUnicode(lobbySlot->name, buf, 0x10);
         } else {
-            text = g_textBank->strings[0x256];
+            text = g_textBank->strings[TEXT_PENDING];
         }
     } else {
         text = g_textBank->strings[textIdx];
@@ -1405,7 +1405,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
     int v;
     if (net) {
         CB3StageLogic *gm = g_game.current->mode;
-        if (gm->GetOnlineGameModeType() == 4 && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_resultsSent)) {
+        if (gm->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE && (!NetAllPlayersFinished() || !((CModeCStates *)g_game.current->mode)->m_resultsSent)) {
             recA = 0;
             res = 0;
         } else if (mode == 1) {
@@ -1454,7 +1454,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
         break;
     }
     case 0x02:
-        return RowText(0x24A + res->rank);
+        return RowText(TEXT_CRASHES + res->rank);
     case 0x04:
         if (res)
             result = fe->AddTime(res->time);
@@ -1462,7 +1462,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
             result = fe->AddTime(recA->time);
         else {
             *tag = (unsigned short)bit;
-            return RowText(0x9CC);
+            return RowText(TEXT_ROW_NOTHING);
         }
         break;
     case 0x08:
@@ -1493,7 +1493,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
             result = fe->AddMoney(recA->crashDamage);
         else {
             *tag = (unsigned short)bit;
-            return RowText(0x9CC);
+            return RowText(TEXT_ROW_NOTHING);
         }
         break;
     case 0x20:
@@ -1503,7 +1503,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
             result = fe->AddMoney(recA->cashBonus);
         else {
             *tag = (unsigned short)bit;
-            return RowText(0x9CC);
+            return RowText(TEXT_ROW_NOTHING);
         }
         break;
     case 0x40: {
@@ -1533,7 +1533,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
                         a = res->crashPickups;
                     else {
                         ((unsigned short *)w)[t + mode] = (unsigned short)bit;
-                        return RowText(0x9CC);
+                        return RowText(TEXT_ROW_NOTHING);
                     }
                 } else if (recA)
                     a = recA->crashPickups;
@@ -1545,7 +1545,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
         }
     fail40:
         *tag = (unsigned short)bit;
-        return RowText(0x9CC);
+        return RowText(TEXT_ROW_NOTHING);
     }
     case 0x80:
         if (res)
@@ -1554,7 +1554,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
             result = fe->AddMoney(recA->crashTotal);
         else {
             *tag = (unsigned short)bit;
-            return RowText(0x9CC);
+            return RowText(TEXT_ROW_NOTHING);
         }
         break;
     case 0x100: {
@@ -1564,11 +1564,11 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
         if (net) {
             if (!recB) {
                 ((unsigned short *)w)[t + mode] = (unsigned short)bit;
-                return RowText(0x9CC);
+                return RowText(TEXT_ROW_NOTHING);
             }
             if (!((CModeCStates *)g_game.current->mode)->m_crashResultsSent) {
                 ((unsigned short *)w)[t + mode] = (unsigned short)bit;
-                return RowText(0x9CC);
+                return RowText(TEXT_ROW_NOTHING);
             }
             extra = recB->crashTotal;
         } else
@@ -1587,7 +1587,7 @@ const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponen
             v = recA->carsCrashed;
         else {
             ((unsigned short *)w)[t + mode] = (unsigned short)bit;
-            return RowText(0x9CC);
+            return RowText(TEXT_ROW_NOTHING);
         }
         UTF16 *p = buf;
         if (v < 0) {
@@ -1614,27 +1614,27 @@ int FeTextIdForBit(unsigned bit)
 {
     switch (bit) {
     default:
-        return 0x35e;
+        return TEXT_ROW_BURNOUT_POINTS;
     case 2:
-        return 0x9c2;
+        return TEXT_ROW_RACE_POSITION;
     case 4:
-        return 0x362;
+        return TEXT_ROW_TOTAL_TIME;
     case 8:
-        return 0x35d;
+        return TEXT_ROW_TAKEDOWNS;
     case 0x10:
-        return 0x9c3;
+        return TEXT_ROW_VEHICLE_DAMAGE;
     case 0x20:
-        return 0x9c4;
+        return TEXT_ROW_CASH_BONUSES;
     case 0x40:
-        return 0x363;
+        return TEXT_ROW_MULTIPLIERS;
     case 0x80:
-        return 0x9c5;
+        return TEXT_ROW_CRASH_CASH;
     case 0x100:
-        return 0x9c6;
+        return TEXT_ROW_COMBINED_CRASH_CASH;
     case 0x200:
-        return 0x366;
+        return TEXT_ROW_VEHICLES_TOTALED;
     case 1:             // must stay a case of its own
-        return 0x35e;
+        return TEXT_ROW_BURNOUT_POINTS;
     }
 }
 
@@ -1744,12 +1744,12 @@ void CB3PostEventComponent::AddUnlockRows()
 {
     int n = TallyCount(7) - TallyUsed(7);
     if (n > 0) {
-        AddUnlockRow(m_numItems, 0x9BC, 0x9BD, n);
+        AddUnlockRow(m_numItems, TEXT_NEW_CAR_UNLOCKED, TEXT_NEW_CARS_UNLOCKED, n);
         m_numItems++;
     }
     n = g_frontEndRequest.m_numNewEvents;
     if (n > 0) {
-        AddUnlockRow(m_numItems, 0x9BE, 0x9BF, n);
+        AddUnlockRow(m_numItems, TEXT_NEW_EVENT_UNLOCKED, TEXT_NEW_EVENTS_UNLOCKED, n);
         m_numItems++;
     }
     n = TallyCount(0) - TallyUsed(0);
@@ -1758,7 +1758,7 @@ void CB3PostEventComponent::AddUnlockRows()
     n += TallyCount(4) - TallyUsed(4);
     n += TallyCount(5) - TallyUsed(5);
     if (n > 0) {
-        AddUnlockRow(m_numItems, 0x9C0, 0x9C1, n);
+        AddUnlockRow(m_numItems, TEXT_NEW_AWARD_UNLOCKED, TEXT_NEW_AWARDS_UNLOCKED, n);
         m_numItems++;
     }
 }
@@ -1833,7 +1833,7 @@ void CB3PostEventComponent::AddTotalWinsRow(int n, float b, float a)
     spr->size = sz;
     spr->colour = g_feFade.m_white;
     spr->draw = (PFN_FeSpriteDraw)DrawSplitBar;
-    FeRowPromptText(this, n, 0.0f, 0, 0x9cd);
+    FeRowPromptText(this, n, 0.0f, 0, TEXT_TOTAL_WINS);
     {
         UTF16 *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
@@ -1921,7 +1921,7 @@ void CB3PostEventComponent::AddCountingRow(int a, int b, int index, int type, in
     FeRowSetup(this, type, index, m_valueTexts[index], textIndex);
     if (type == 0xb) {
         AddTargetAchievedText(index, 3, 1);
-        FeRowPromptText(this, index, 0.0f, 4, 0xbf5);
+        FeRowPromptText(this, index, 0.0f, 4, TEXT_YOU_HAVE_WON_A_CAR);
         CFeRowItem *item = &m_items[index];
         item->m_sprites[3]->colour = g_zeroRowColour;
         item->m_sprites[4]->colour = g_zeroRowColour;
@@ -2060,14 +2060,14 @@ void CB3PostEventComponent::AddSummaryScoreRows(int mode)
             case 5: total *= 2; break;
             case 6: total *= 4; break;
             }
-            FeSummaryRow(this, g_frontEndRequest.m_vehicleDamage, 0x9C3, 7, 2);
+            FeSummaryRow(this, g_frontEndRequest.m_vehicleDamage, TEXT_ROW_VEHICLE_DAMAGE, 7, 2);
             m_numItems++;
-            FeSummaryRow(this, g_frontEndRequest.m_cashBonuses, 0x9C4, 7, 2);
+            FeSummaryRow(this, g_frontEndRequest.m_cashBonuses, TEXT_ROW_CASH_BONUSES, 7, 2);
             m_numItems++;
             int idx = m_numItems;
             const unsigned short *label = g_textBank->strings[FeTextIdForType(g_frontEndRequest.m_crashFactor)];
             SetRowType(idx, 8, 2);
-            FeRowSetText(this, idx, 0, g_textBank->strings[0x2DC], 0.0f, kThirty);
+            FeRowSetText(this, idx, 0, g_textBank->strings[TEXT_MULTIPLIER], 0.0f, kThirty);
             FeRowLabel(label, this, idx, 1, 1.0f, krLabelPlace);
             m_numItems++;
         }
@@ -2085,14 +2085,14 @@ void CB3PostEventComponent::AddSummaryScoreRows(int mode)
             total += g_frontEndRequest.m_totals[4 + i];
             i++;
         } while (i < 3);
-        FeSummaryRow(this, g_frontEndRequest.m_totals[4], 0x9E3, 7, 2);
+        FeSummaryRow(this, g_frontEndRequest.m_totals[4], TEXT_ROW_AFTERTOUCH, 7, 2);
         m_numItems++;
         row = m_numItems;
-        FeSummaryRow(this, g_frontEndRequest.m_totals[5], 0x9E4, 7, 2);
+        FeSummaryRow(this, g_frontEndRequest.m_totals[5], TEXT_ROW_SIGNATURE, 7, 2);
         if (badge1)
             FeRowBadge(this, badge1, row, 2);
         m_numItems++;
-        FeSummaryRow(this, g_frontEndRequest.m_totals[6], 0x9E5, 7, 2);
+        FeSummaryRow(this, g_frontEndRequest.m_totals[6], TEXT_ROW_STANDARD, 7, 2);
         m_numItems++;
         break;
     }
@@ -2110,26 +2110,26 @@ void CB3PostEventComponent::AddSummaryScoreRows(int mode)
                 total += g_frontEndRequest.m_totals[j];
         } while (++j < 4);
         if (g_frontEndRequest.m_pointRows[0]) {
-            FeSummaryRow(this, g_frontEndRequest.m_totals[0], 0x9DC, 7, 2);
+            FeSummaryRow(this, g_frontEndRequest.m_totals[0], TEXT_ROW_TAKEDOWN_BONUS, 7, 2);
             m_numItems++;
         }
         if (g_frontEndRequest.m_pointRows[1]) {
-            FeSummaryRow(this, g_frontEndRequest.m_totals[1], 0x9DD, 7, 2);
+            FeSummaryRow(this, g_frontEndRequest.m_totals[1], TEXT_ROW_AGGRESSIVE_DRIVING, 7, 2);
             m_numItems++;
         }
         if (g_frontEndRequest.m_pointRows[2]) {
-            FeSummaryRow(this, g_frontEndRequest.m_totals[2], 0x9DF, 7, 2);
+            FeSummaryRow(this, g_frontEndRequest.m_totals[2], TEXT_ROW_CRASH_BONUS, 7, 2);
             m_numItems++;
         }
         if (g_frontEndRequest.m_pointRows[3]) {
-            FeSummaryRow(this, g_frontEndRequest.m_totals[3], 0x9DE, 7, 2);
+            FeSummaryRow(this, g_frontEndRequest.m_totals[3], TEXT_ROW_DRIVING_SKILLS, 7, 2);
             m_numItems++;
         }
         break;
     }
     }
     row = m_numItems;
-    FeSummaryRow(this, total, 0x9DA, 9, 0);
+    FeSummaryRow(this, total, TEXT_ROW_TOTAL, 9, 0);
     if (badge)
         FeRowBadge(this, badge, row, 2);
     FeRowRefreshItem(m_numItems, this);
@@ -2171,14 +2171,14 @@ void CB3PostEventComponent::AddNextCarRows(int mode)
     case 2: {
         lim = prof->crashDamage;
         int r = req->m_prevCrashTotal;
-        FeGoalRow(this, lim, r, 0x9d8);
+        FeGoalRow(this, lim, r, TEXT_GLOBAL_CRASH_CASH_TOTAL);
         cls = FindNextCarInl(req->m_prevCrashTotal, lim, 10);
         break;
     }
     case 1: {
         lim = prof->onlineTakedowns + g_calculatedData.m_offlineTakedowns;
         int r = req->m_prevTakedowns;
-        FeGoalRow(this, lim, r, 0x9e2);
+        FeGoalRow(this, lim, r, TEXT_GLOBAL_TAKEDOWN_TOTAL);
         cls = FindNextCarInl(req->m_prevTakedowns, lim, 5);
         break;
     }
@@ -2187,7 +2187,7 @@ void CB3PostEventComponent::AddNextCarRows(int mode)
     case 0: {
         lim = prof->burnoutPoints;
         int r = req->m_prevPoints;
-        FeGoalRow(this, lim, r, 0x9d9);
+        FeGoalRow(this, lim, r, TEXT_GLOBAL_BURNOUT_POINTS_TOTAL);
         cls = FindNextCarInl(req->m_prevPoints, lim, 4);
         break;
     }
@@ -2195,7 +2195,7 @@ void CB3PostEventComponent::AddNextCarRows(int mode)
     FeRowRefreshItem(m_numItems, this);
     m_numItems++;
     if (cls > 0) {
-        FeRowCarItem(this, cls, cls, m_numItems, 0xb, 0x9e0);
+        FeRowCarItem(this, cls, cls, m_numItems, 0xb, TEXT_WIN_CAR_AT);
         FeRowRefreshItem(m_numItems, this);
         if (cls <= lim)
             m_nextCarRow = (signed char)m_numItems;
@@ -2246,10 +2246,10 @@ void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
         }
     } else if (g_frontEndRequest.m_crashParty) {
         int id = g_frontEndRequest.m_player;
-        second = g_textBank->strings[id + 0x2f4];
+        second = g_textBank->strings[id + TEXT_PLAYER1];
         if (g_frontEndRequest.m_twoPlayers) {
             first = second;
-            second = g_textBank->strings[id + 0x2f5];
+            second = g_textBank->strings[id + TEXT_PLAYER2];
         }
     } else {
         second = g_raceState.racerPool[0].progress.name;
@@ -2335,7 +2335,7 @@ void CB3PostEventComponent::AnimateNewRecordPrompt(float *slidePos, float *angle
     float fadeInDelayed = ClampF(remaining - 0.02f, 0.0f, krRowFadeTime);
     fadeIn = 1.0f - krInvRowInSeconds * fadeIn;
     if (fadeIn == 0.0f && 1.0f - krInvRowInSeconds * fadeInDelayed > 0.0f && !g_sfx.m_busy) {
-        SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, kFifth);
+        SfxPlayInline(0, SOUND_SELECT, 1.0f, 1.5f, false, kFifth);
         g_sfx.m_busy = 5;
     }
     *angle = krResultTurnRate * fadeIn;
@@ -2384,8 +2384,8 @@ void CB3PostEventComponent::SlideRowsIn(float dt)
 {
     float prevTime;
     switch (g_feFade.m_phase) {
-    case 2 :
-    case 5 :
+    case CFeFade::PHASE_FADE_IN :
+    case CFeFade::PHASE_SHOWN :
         if (!m_finished) {
             float slideScale = krInvRowSpan;
             prevTime = m_clock;
@@ -2425,8 +2425,8 @@ void CB3PostEventComponent::SlideRowsIn(float dt)
             m_finished = m_clock > rowStart ? 1 : 0;
         }
         break;
-    case 3 :
-    case 4 :
+    case CFeFade::PHASE_FORWARD :
+    case CFeFade::PHASE_BACK :
         FadeTable();
         break;
     }
@@ -2470,7 +2470,7 @@ void CB3PostEventComponent::FindNextRowToMove(int count)
             if (m_places[j] == pos) {
                 if (j != pos) {
                     if (g_sfx.m_cooldown == 0) {
-                        SfxPlayInline(g_sfx.m_gameBank, 0xB9A33E7654300000ui64, 0.4f, 2.0f, true, 0.0f);
+                        SfxPlayInline(g_sfx.m_gameBank, SOUND_SWOOSH, 0.4f, 2.0f, true, 0.0f);
                         g_sfx.m_cooldown = 5;
                     }
                     m_movingRow = (signed char)j;
@@ -2605,7 +2605,7 @@ void CB3PostEventComponent::UpdateStandings(float dt)
     if (g_feFade.m_phase < 2)
         return;
     if (g_feFade.m_phase > 4) {
-        if (g_feFade.m_phase != 5)
+        if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
             return;
     } else {
         FadeTable();
@@ -2709,8 +2709,8 @@ void CB3PostEventComponent::UpdateStandings(float dt)
         int i1 = m_movingRow;
         int i0 = i1 - 1;
         if (big) {
-            FeRowUpdateText(i1, g_textBank->strings[i0 + 0x24b], 0.0f, this, 0);
-            FeRowUpdateText(i0, g_textBank->strings[i1 + 0x24b], 0.0f, this, 0);
+            FeRowUpdateText(i1, g_textBank->strings[i0 + TEXT_1ST], 0.0f, this, 0);
+            FeRowUpdateText(i0, g_textBank->strings[i1 + TEXT_1ST], 0.0f, this, 0);
             SwapRows(i1, i0);
             CentreItemY(i1, 0.0f);
             CentreItemY(i0, 0.0f);
@@ -2724,8 +2724,8 @@ void CB3PostEventComponent::UpdateStandings(float dt)
             float s = cr * krIconInversePulseRampDuration;
             float d = (y1 - y0) * s;
             if (s >= 0.5f) {
-                FeRowUpdateText(i1, g_textBank->strings[i0 + 0x24b], 0.0f, this, 0);
-                FeRowUpdateText(i0, g_textBank->strings[i1 + 0x24b], 0.0f, this, 0);
+                FeRowUpdateText(i1, g_textBank->strings[i0 + TEXT_1ST], 0.0f, this, 0);
+                FeRowUpdateText(i0, g_textBank->strings[i1 + TEXT_1ST], 0.0f, this, 0);
             }
             CentreItemY(i1, 0.0f - d);
             CentreItemY(i0, d);
@@ -2819,7 +2819,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
     if (g_feFade.m_phase < 2)
         return;
     if (g_feFade.m_phase > 4) {
-        if (g_feFade.m_phase != 5)
+        if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
             return;
     } else {
         FadeTable();
@@ -2959,9 +2959,9 @@ void CB3PostEventComponent::UpdateSummary(int arg)
             }
             if (f2 > 0.0f && b2 == 0.0f) {
                 if (m_page == 6)
-                    SfxPlayInline(g_sfx.m_frontEndBank, 0xA8B667C926300000ui64, 1.0f, 1.0f, false, kFifth);
+                    SfxPlayInline(g_sfx.m_frontEndBank, SOUND_P_CASH, 1.0f, 1.0f, false, kFifth);
                 else
-                    SfxPlayInline(g_sfx.m_frontEndBank, 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
+                    SfxPlayInline(g_sfx.m_frontEndBank, SOUND_P_TOTAL, 0.6f, 1.0f, true, 0.0f);
             }
         }
         *(float **)&item->m_sprites[1]->drawParam = fade;
@@ -2987,7 +2987,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
         }
         float h = ClampF(clock - (cursor - kSummaryRowStep), 0.0f, krLargeFactorValue);
         if (h > 0.0f && h <= 0.03f &&!g_sfx.m_busy) {
-            SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, kFifth);
+            SfxPlayInline(0, SOUND_SELECT, 1.0f, 1.5f, false, kFifth);
             g_sfx.m_busy = 5;
         }
         h *= krIconRate;
@@ -3054,7 +3054,7 @@ void CB3PostEventComponent::UpdateFrame(int arg)
     }
     if (g_feFade.m_phase >= 2) {
         if (g_feFade.m_phase > 4) {
-            if (g_feFade.m_phase == 5)
+            if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
                 m_finished = true;
         } else
             FadeTable();

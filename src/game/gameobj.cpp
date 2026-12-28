@@ -840,10 +840,10 @@ bool CB3Game::LoadStep()
     g_eaTraxDisplay.m_album = 0;
     slot0Entry = g_onlinePlayersTable + (int)g_activePadTable[(int)(char)slot0Pad] * 0x188;
     slot0Time = g_audioTime;
-    CopyName(slot0Name, (const short *)g_textBank->strings[0x1A4]);
+    CopyName(slot0Name, (const short *)g_textBank->strings[TEXT_P1]);
     slot1Entry = g_onlinePlayersTable + (int)g_activePadTable[(int)(char)slot1Pad] * 0x188;
     slot1Time = g_audioTime;
-    CopyName(slot1Name, (const short *)g_textBank->strings[0x1A5]);
+    CopyName(slot1Name, (const short *)g_textBank->strings[TEXT_P2]);
     pauseRequest = -1;
     resumeRequest = -1;
     pausedBy = -1;
@@ -1294,8 +1294,8 @@ bool CB3Game::IsCrashMode()
     CB3StageLogic *rules = current->mode;
     if (!rules)
         return false;
-    if (rules->GetOfflineGameModeType() == 6 || rules->GetOnlineGameModeType() == 3
-        || rules->GetOnlineGameModeType() == 4 || rules->GetOnlineGameModeType() == 5)
+    if (rules->GetOfflineGameModeType() == OFFLINETYPE_CRASH || rules->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS
+        || rules->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || rules->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)
         return true;
     return false;
 }

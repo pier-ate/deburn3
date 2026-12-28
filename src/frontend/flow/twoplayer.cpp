@@ -76,7 +76,7 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                 FlowStepD(self);
                 return;
             case 2:
-                if (g_twoPlayerMode == 2 || g_twoPlayerMode == 3) {
+                if (g_twoPlayerMode == MULTI_TEAM_CRUSH || g_twoPlayerMode == MULTI_DOUBLE_IMPACT) {
                     CgsID event = GetPickedCrashEvent((const SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
                     g_tourTrack = GetEventTrack(event);
                     g_tourEvent = event;
@@ -99,25 +99,25 @@ void CB3TwoPlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                 g_netComms.SetVoicePort(c);
                 switch (g_screenMgr.m_multiplayerModeSelect.m_cursor) {
                 case 1:
-                    g_twoPlayerMode = 1;
+                    g_twoPlayerMode = MULTI_ROAD_RAGE;
                     break;
                 case 2:
-                    g_twoPlayerMode = 2;
+                    g_twoPlayerMode = MULTI_TEAM_CRUSH;
                     g_tourSetup.players = 2;
                     g_tourSetup.rounds = 1;
                     g_tourPairs = true;
                     break;
                 case 3:
-                    g_twoPlayerMode = 3;
+                    g_twoPlayerMode = MULTI_DOUBLE_IMPACT;
                     g_tourSetup.players = 2;
                     g_tourSetup.rounds = 1;
                     g_tourPairs = true;
                     break;
                 case 4:
-                    g_twoPlayerMode = 4;
+                    g_twoPlayerMode = MULTI_PARTY_CRASH;
                     break;
                 default:
-                    g_twoPlayerMode = 0;
+                    g_twoPlayerMode = MULTI_RACE;
                     break;
                 }
                 FlowStepC(self);
@@ -185,7 +185,7 @@ void FlowStepD(CB3TwoPlayerModeSelectState *self)
     g_screenMgr.m_partyCrashSetup.m_randomChoice = 0;
     g_screenMgr.m_partyCrashSetup.m_severalPads = true;
     s->m_count = 5;
-    s->m_titleId = 0x149;
+    s->m_titleId = TEXT_SELECT_MODE;
     s->m_textIds[0] = 0x14A;
     s->m_alwaysDisabled[0] = false;
     s->m_multiOnly[0] = true;
@@ -202,19 +202,19 @@ void FlowStepD(CB3TwoPlayerModeSelectState *self)
     s->m_alwaysDisabled[4] = false;
     s->m_multiOnly[4] = false;
     switch (g_twoPlayerMode) {
-    case 1:
+    case MULTI_ROAD_RAGE:
         s->m_cursor = 1;
         s->Activate();
         break;
-    case 2:
+    case MULTI_TEAM_CRUSH:
         s->m_cursor = 2;
         s->Activate();
         break;
-    case 3:
+    case MULTI_DOUBLE_IMPACT:
         s->m_cursor = 3;
         s->Activate();
         break;
-    case 4:
+    case MULTI_PARTY_CRASH:
         s->m_cursor = 4;
         s->Activate();
         break;
@@ -248,7 +248,7 @@ void FlowStepDEnter(CB3TwoPlayerModeSelectState *self)
     g_screenMgr.m_partyCrashSetup.m_randomChoice = 0;
     g_screenMgr.m_partyCrashSetup.m_severalPads = true;
     s->m_count = 5;
-    s->m_titleId = 0x149;
+    s->m_titleId = TEXT_SELECT_MODE;
     s->m_textIds[0] = 0x14A;
     s->m_alwaysDisabled[0] = false;
     s->m_multiOnly[0] = true;
@@ -265,19 +265,19 @@ void FlowStepDEnter(CB3TwoPlayerModeSelectState *self)
     s->m_alwaysDisabled[4] = false;
     s->m_multiOnly[4] = false;
     switch (g_twoPlayerMode) {
-    case 1:
+    case MULTI_ROAD_RAGE:
         s->m_cursor = 1;
         s->Activate();
         break;
-    case 2:
+    case MULTI_TEAM_CRUSH:
         s->m_cursor = 2;
         s->Activate();
         break;
-    case 3:
+    case MULTI_DOUBLE_IMPACT:
         s->m_cursor = 3;
         s->Activate();
         break;
-    case 4:
+    case MULTI_PARTY_CRASH:
         s->m_cursor = 4;
         s->Activate();
         break;
@@ -293,11 +293,11 @@ void FlowStepDEnter(CB3TwoPlayerModeSelectState *self)
 void FlowStepC(CB3TwoPlayerModeSelectState *self)
 {
     switch (g_twoPlayerMode) {
-    case 4:
+    case MULTI_PARTY_CRASH:
         g_menuFlow.SetState(kMenuStatePartyCrashSetup, 0);
         return;
-    case 2:
-    case 3:
+    case MULTI_TEAM_CRUSH:
+    case MULTI_DOUBLE_IMPACT:
         self->m_step = 2;
         g_screenMgr.m_crashJunctionSelect.Start(true, -1, 0, 0);
         return;

@@ -1506,7 +1506,7 @@ bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
     if (!SESSION_MODE()->IsCrashBattle())
         return false;
     CRacerEndBlock *other = &g_raceState.racers[racer->progress.slot == 0]->progress.finalScore;
-    if (SESSION_MODE()->GetOnlineGameModeType() != 4 || force || ((CModeCStates *)SESSION_MODE())->m_resultsSent) {
+    if (SESSION_MODE()->GetOnlineGameModeType() != ONLINETYPE_CRASH_COMPETITIVE || force || ((CModeCStates *)SESSION_MODE())->m_resultsSent) {
         if (other->finishReason) {
             if (scoreStolen || other->scoreStolen) {
                 int t = crashDamage;
@@ -2554,8 +2554,8 @@ void DetectAndScoreNearMiss(CRaceProgress *p)
             do {                                                            // (MvpInlineBoost's form)
                 if (g_session) {
                     CB3StageLogic *m = SessionMode();
-                    if (m && (m->GetOfflineGameModeType() == 6 || m->GetOnlineGameModeType() == 3 || m->GetOnlineGameModeType() == 4 ||
-                              m->GetOnlineGameModeType() == 5))
+                    if (m && (m->GetOfflineGameModeType() == OFFLINETYPE_CRASH || m->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || m->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE ||
+                              m->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE))
                         break;
                 }
                 float add = (p->boostBar.m_bonus + p->boostBar.m_multiplier) * boost;
@@ -2603,7 +2603,7 @@ static __forceinline bool MvpModePaysBoost()
 {
     if (g_session) {
         CB3StageLogic *m = SessionMode();
-        if (m && (m->GetOfflineGameModeType() == 6 || m->GetOnlineGameModeType() == 3 || m->GetOnlineGameModeType() == 4 || m->GetOnlineGameModeType() == 5))
+        if (m && (m->GetOfflineGameModeType() == OFFLINETYPE_CRASH || m->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || m->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || m->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE))
             return false;
     }
     return true;
@@ -2958,7 +2958,7 @@ void ScoreUpdate(CRaceProgress *progress)
     }
     switch (p->state) {
     case RACESTATE_GRID: {                              // the countdown
-        bool turns = SessionMode()->GetOnlineGameModeType() == 2;
+        bool turns = SessionMode()->GetOnlineGameModeType() == ONLINETYPE_ROAD_RAGE;
         float now = g_worldTime;
         if ((turns && p->finished && p->startTime >= 0.0f && 3.0f >= p->startTime - now)
             || ((!turns || !p->finished) && p->startTime >= 0.0f)) {
@@ -3170,7 +3170,7 @@ void ScoreUpdate(CRaceProgress *progress)
     p->MoveFrom() = p->MoveTo();
     if (g_session && SessionMode()) {
         CB3StageLogic *m = SessionMode();
-        if (m->GetOfflineGameModeType() == 6 || m->GetOnlineGameModeType() == 3 || m->GetOnlineGameModeType() == 4 || m->GetOnlineGameModeType() == 5) {
+        if (m->GetOfflineGameModeType() == OFFLINETYPE_CRASH || m->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || m->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || m->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE) {
             racer = p->racer;
             if (ScoreBreakersLeft(racer->progress.slot) <= 0 && !p->crashBreakerUsed) {
                 racer = p->racer;

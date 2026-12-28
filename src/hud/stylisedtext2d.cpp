@@ -987,9 +987,9 @@ bool CEventRequest::Reset()
     const int zero = 0;
     m_state = 0;
     m_mode = 0;
-    m_rules[0] = 0;
-    m_rules[1] = 0;
-    m_rules[2] = 0;
+    m_rules[0] = SINGLE_RACE;
+    m_rules[1] = MULTI_RACE;
+    m_rules[2] = MULTI_RACE;
     w[6] = 5;
     NumPlayers() = 0;
     m_numCars = 4;

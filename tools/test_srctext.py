@@ -49,4 +49,20 @@ for raw in ("x = *(int *)((char *)p + 0x10);", "float *f = (float *)((char *)(ca
     assert qualitymap.flags("src/hud/speedometer.cpp", raw + "\n")["raw offsets"] == [1], raw
 Q = "// 0..255 -> 0..120 degrees\n// as QUICK MATCH it joins the first\n// 0..3 -> 5\n// MATCH\n// 10 -> 0..2\n"
 assert qualitymap.flags("src/hud/speedometer.cpp", Q)["work notes"] == [3, 4, 5]
+for bare in ("    case 0x1A:", "case 3: x = 1;", "if (m_state == 3)", "if (g_feFade.m_phase != 5 && a)", "if (g_game.mode == 5)", "if (r->m_rules[1] == 4)", "x = m->GetOnlineGameModeType() == 5;",
+             "p = b->strings[0x3A7];", "p = b->strings[0xE9C / 4];", "p = b->strings[0x24A + rank];", "textId = 0x371;", "if (textId == 0xF90)"):
+    assert qualitymap.flags("src/hud/speedometer.cpp", bare + "\n")["bare numbers"] == [1], bare
+for clean in ("case MODE_RACE:", "if (m_state == STATE_RUN)", "if (state == 3.0f)", "if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)", "p = b->strings[TEXT_DASH];", "p = b->strings[TEXT_1ST + rank];",
+              "p = b->strings[ids[i]];", "if (m_count == 3)", "m_steps[3] == x;", "// case 3: m_state == 3", "textId = TEXT_NONE;",
+              "typedef char Stage_check[(unsigned)&((Stage *)0)->mode == 0x1B8 ? 1 : -1];"):
+    assert not qualitymap.flags("src/hud/speedometer.cpp", clean + "\n")["bare numbers"], clean
+
+assert qualitymap.listed("a, *b = f(1, 2), c[3], &d2") == ["a", "b", "c", "d2"] and qualitymap.listed("const CVec4 &p, int n, float") == ["p", "n", "float"]
+Q = "// f\nint Sum(int a, int b)\n{\n    float c = 1.0f, d2;\n    if (a)\n        return b;\n    for (int e = 0; e < b; e++) { CCar *f = &g; f->h(); }\n}\nint Two(int a, int b) { return a * b; }\n"
+assert qualitymap.short_names(Q) == [(2, ["a", "b", "c", "d2", "e", "f"])], qualitymap.short_names(Q)
+assert qualitymap.flags("src/hud/speedometer.cpp", Q)["short names"] == [2]
+for clean in ("void F(int i, int j, int k, float x, float y, float z, float x0, float y1)\n{\n    int n;\n}\n", "void F(int a, int b)\n{\n    G(a * c, b * d);\n    e = f * h;\n    return p;\n}\n",
+              "#define M(a, b, c, d, e) { int f; }\nint a, b, c, d, e;\nint t[] = { a, b };\n", "struct S\n{\n    int a, b, c, d, e;\n    void F(int a) { }\n    void G(int b) { }\n};\n",
+              "void F(int slot, int car, int track, int lap, int place)\n{\n}\n"):
+    assert not qualitymap.flags("src/hud/speedometer.cpp", clean)["short names"], clean
 print("test_srctext: ok")

@@ -275,13 +275,13 @@ void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused,
         if (g_session) {
             CB3StageLogic *mode = g_session->mode;
             if (mode) {
-                if (mode->GetOfflineGameModeType() == 6)
+                if (mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH)
                     return;
-                if (mode->GetOnlineGameModeType() == 3)
+                if (mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS)
                     return;
-                if (mode->GetOnlineGameModeType() == 4)
+                if (mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE)
                     return;
-                if (mode->GetOnlineGameModeType() == 5)
+                if (mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)
                     return;
             }
         }
@@ -357,7 +357,7 @@ void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
         if (!mode) {
             skip = false;
         } else {
-            if (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)
+            if (mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)
                 skip = true;
             else
                 skip = false;

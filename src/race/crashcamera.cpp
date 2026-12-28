@@ -512,7 +512,7 @@ void CB3CrashCameraDirector::UpdateCrashMode(float dt)
     bool flag = true;
     CB3StageLogic *mode = g_game.current->mode;
     if (g_onlineStage) {
-        if (mode->GetOnlineGameModeType() != 3) {
+        if (mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_TURNS) {
             flag = false;
             goto noted;
         }
@@ -975,7 +975,7 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
         CStageBase *cur = g_game.current;
         CB3StageLogic *mode;
         if ((cur == 0 || (mode = cur->mode) == 0 ||
-             (mode->GetOfflineGameModeType() != 6 && mode->GetOnlineGameModeType() != 3 && mode->GetOnlineGameModeType() != 4 && mode->GetOnlineGameModeType() != 5)) &&
+             (mode->GetOfflineGameModeType() != OFFLINETYPE_CRASH && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_TURNS && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_COMPETITIVE && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_COOPERATIVE)) &&
             !m_record->m_racerClose) {
             m_magicA = (m_magicA << 16) + ((int)m_magicA >> 16);
             m_magicA += m_magicB;

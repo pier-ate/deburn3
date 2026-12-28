@@ -771,7 +771,7 @@ bool CB3NetworkPlayer::Prepare(const char *addr, int a28, int a4, int playerId, 
     for (int slot = 0; slot < self->m_numMsgSlots; slot++)
         if (self->m_sendSlots[slot].type == 6)
             goto haveSlot;
-    RegisterMessageType(self, 6, &self->m_connectMsg, 0, 0x10, (int)NullFunction, (int)HandleConnectStamp, (int)&g_netSession);
+    RegisterMessageType(self, NETMSGTYPE_CONNECT, &self->m_connectMsg, 0, 0x10, (int)NullFunction, (int)HandleConnectStamp, (int)&g_netSession);
 haveSlot:
     strncpy(m_addr, addr, sizeof(m_addr));
     int a, b, c, d;
@@ -986,22 +986,22 @@ void CNetPlayer::RegisterMessages()
 {
     void *joinPeer = (void *)m_headset;
     if (joinPeer) {
-        RegisterMessageType(this, 3, &m_talkControlMsg, 0, 0x20, (int)HeadsetControlMessageArrivedCallback, 0, (int)joinPeer);
-        RegisterMessageType(this, 2, &m_voiceMsg, &m_voiceMsgIn, 0x70, 0, 0, 0);
+        RegisterMessageType(this, NETMSGTYPE_HEADSET, &m_talkControlMsg, 0, 0x20, (int)HeadsetControlMessageArrivedCallback, 0, (int)joinPeer);
+        RegisterMessageType(this, NETMSGTYPE_VOICE, &m_voiceMsg, &m_voiceMsgIn, 0x70, 0, 0, 0);
     }
-    RegisterMessageType(this, 8, &m_carMsg, &m_carMsgIn, 0x240, 0, 0, 0);
-    RegisterMessageType(this, 0xb, &m_startMsg, 0, 0x38, (int)HandleStartCountdown, 0, (int)&g_netSession);
-    RegisterMessageType(this, 0xa, &m_helloMsg, 0, 0x10, (int)HandleHello, 0, (int)&g_netSession);
-    RegisterMessageType(this, 0xc, &m_resultMsg, 0, 0x48, (int)HandlePlayerResult, 0, (int)&g_netSession);
-    RegisterMessageType(this, 0xd, &m_pingMsg, &m_pingMsgIn, 0x14, 0, 0, 0);
-    RegisterMessageType(this, 0xe, &m_pongMsg, &m_pongMsgIn, 0x14, 0, 0, 0);
-    RegisterMessageType(this, 9, &m_peersMsg, 0, 0x50, (int)NATDataMessageArrivedCallback, 0, (int)&g_netSession);
-    RegisterMessageType(this, 0x11, &m_voiceStateMsg, &m_voiceStateMsgIn, 0x14, 0, 0, 0);
-    RegisterMessageType(this, 0xf, &m_keepAliveMsg, &m_keepAliveMsgIn, 0x14, 0, 0, 0);
-    RegisterMessageType(this, 0x10, &m_newHostMsg, &m_newHostMsgIn, 0x34, 0, 0, 0);
-    RegisterMessageType(this, 0x12, &m_snapHeaderMsg, 0, 0x70, (int)HandleSnapHeader, (int)HandleSnapHeaderDelivered, (int)&g_netSession);
-    RegisterMessageType(this, 0x13, &m_snapChunkMsg, 0, 0x400, (int)HandleSnapBlock, (int)HandleSnapBlockDelivered, (int)&g_netSession);
-    RegisterMessageType(this, 0x14, &m_modeMsg, 0, 0x14, (int)HandleModeValue, (int)HandleModeValueDelivered, (int)&g_netSession);
+    RegisterMessageType(this, NETMSGTYPE_CAR, &m_carMsg, &m_carMsgIn, 0x240, 0, 0, 0);
+    RegisterMessageType(this, NETMSGTYPE_START, &m_startMsg, 0, 0x38, (int)HandleStartCountdown, 0, (int)&g_netSession);
+    RegisterMessageType(this, NETMSGTYPE_HELLO, &m_helloMsg, 0, 0x10, (int)HandleHello, 0, (int)&g_netSession);
+    RegisterMessageType(this, NETMSGTYPE_RESULT, &m_resultMsg, 0, 0x48, (int)HandlePlayerResult, 0, (int)&g_netSession);
+    RegisterMessageType(this, NETMSGTYPE_PING, &m_pingMsg, &m_pingMsgIn, 0x14, 0, 0, 0);
+    RegisterMessageType(this, NETMSGTYPE_PONG, &m_pongMsg, &m_pongMsgIn, 0x14, 0, 0, 0);
+    RegisterMessageType(this, NETMSGTYPE_PEERS, &m_peersMsg, 0, 0x50, (int)NATDataMessageArrivedCallback, 0, (int)&g_netSession);
+    RegisterMessageType(this, NETMSGTYPE_VOICE_STATE, &m_voiceStateMsg, &m_voiceStateMsgIn, 0x14, 0, 0, 0);
+    RegisterMessageType(this, NETMSGTYPE_KEEP_ALIVE, &m_keepAliveMsg, &m_keepAliveMsgIn, 0x14, 0, 0, 0);
+    RegisterMessageType(this, NETMSGTYPE_NEW_HOST, &m_newHostMsg, &m_newHostMsgIn, 0x34, 0, 0, 0);
+    RegisterMessageType(this, NETMSGTYPE_SNAP_HEADER, &m_snapHeaderMsg, 0, 0x70, (int)HandleSnapHeader, (int)HandleSnapHeaderDelivered, (int)&g_netSession);
+    RegisterMessageType(this, NETMSGTYPE_SNAP_BLOCK, &m_snapChunkMsg, 0, 0x400, (int)HandleSnapBlock, (int)HandleSnapBlockDelivered, (int)&g_netSession);
+    RegisterMessageType(this, NETMSGTYPE_MODE_STATUS, &m_modeMsg, 0, 0x14, (int)HandleModeValue, (int)HandleModeValueDelivered, (int)&g_netSession);
 }
 
 // FUNCTION: 0x00100e80
@@ -1218,13 +1218,13 @@ void CNetPlayer::ApplyRaceCarData(const SCarPoseMsg *msg)
     if (m_car)
         DealWithShuntsAndSlams(this, &tail);
     switch (g_session->mode->GetOnlineGameModeType()) {
-    case 0:
-    case 3:
-    case 4:
-    case 5:
+    case ONLINETYPE_RACE:
+    case ONLINETYPE_CRASH_TURNS:
+    case ONLINETYPE_CRASH_COMPETITIVE:
+    case ONLINETYPE_CRASH_COOPERATIVE:
         ((SNetRaceRec *)m_race)->carState = (float)tail.carState * (1.0f / 255.0f);
         break;
-    case 2:
+    case ONLINETYPE_ROAD_RAGE:
         ((SNetRaceRec *)m_race)->carState = (float)tail.carState * (1.0f / 255.0f);
         ((SNetRaceRec *)m_race)->playerFinished = 0;
         unsigned char bits = tail.finishFlags;
@@ -1286,13 +1286,13 @@ void CNetPlayer::ApplyRaceCarDataForPrediction(CNetMsgHeader *m, unsigned short 
     if (m_car)
         DealWithShuntsAndSlams(this, &tail);
     switch (g_session->mode->GetOnlineGameModeType()) {
-    case 0:
-    case 3:
-    case 4:
-    case 5:
+    case ONLINETYPE_RACE:
+    case ONLINETYPE_CRASH_TURNS:
+    case ONLINETYPE_CRASH_COMPETITIVE:
+    case ONLINETYPE_CRASH_COOPERATIVE:
         RACE->carState = (float)tail.carState * (1.0f / 255.0f);
         break;
-    case 2:
+    case ONLINETYPE_ROAD_RAGE:
         RACE->carState = (float)tail.carState * (1.0f / 255.0f);
         RACE->playerFinished = 0;
         if (tail.finishFlags & 1)
@@ -1740,7 +1740,7 @@ void CNetPlayer::SendCarPose()
     unsigned stamp;
     if (!IsOurTurnToSend(&stamp))
         return;
-    if (g_session->mode->GetOnlineGameModeType() == 3)
+    if (g_session->mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS)
         return;
     CVec4 pos;
     pos.v = ((const CVec4 *)&car->m_velocityX)->v;
@@ -1752,14 +1752,14 @@ void CNetPlayer::SendCarPose()
     bool gate = car->m_crashed && BandwidthIsAvailableForCrashingTraffic(this);
     SPoseTailPack tail;
     switch (g_session->mode->GetOnlineGameModeType()) {
-    case 0:
-    case 3:
-    case 4:
-    case 5:
+    case ONLINETYPE_RACE:
+    case ONLINETYPE_CRASH_TURNS:
+    case ONLINETYPE_CRASH_COMPETITIVE:
+    case ONLINETYPE_CRASH_COOPERATIVE:
         tail.carState = (int)(((SNetRaceRec *)&LOCAL_RACER)->carState * 255.0f);
         tail.finishFlags = 0;
         break;
-    case 2:
+    case ONLINETYPE_ROAD_RAGE:
         tail.carState = (int)(((SNetRaceRec *)&LOCAL_RACER)->carState * 255.0f);
         tail.finishFlags = 0;
         if (((SNetRaceRec *)&LOCAL_RACER)->playerFinished)
@@ -2080,7 +2080,7 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
                 combo->m_showAward = true;
             }
             // must go through the inline helper, not call Play directly
-            SfxPlayInline(g_sfx.m_gameBank, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_gameBank, SOUND_STEAL, 1.0f, 1.0f, false, 0.0f);
         }
     }
     p->m_explodedTrafficIn = tail->explodedTraffic;

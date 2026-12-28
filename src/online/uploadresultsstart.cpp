@@ -94,17 +94,17 @@ bool __stdcall FeStatsScreenStart(void *screen)
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x4DB]);
-    const unsigned short *help = g_textBank->strings[0x4DC];
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_UPDATE_RANKINGS]);
+    const unsigned short *help = g_textBank->strings[TEXT_UPDATING_YOUR_RANKINGS];
     g_feHelp.list.pos = 0;
     g_feHelp.text = help;
     g_feHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_feHelp, krPopupTop, &g_feHelp.list, 1);
     ShowCaptionPanel(&g_widgetMgr.m_text, 3, &s_textAnchor, &s_textPivot, &s_panelAnchor, &g_statsPanelPivot, &s_panelSize,
-                     g_textBank->strings[0x4DB], krStatsTextHeight);
+                     g_textBank->strings[TEXT_UPDATE_RANKINGS], krStatsTextHeight);
     g_menuFlow.m_onlineLoginToLobby.m_uploadResults = false;
     ((CB3OnlineUploadResultsPage *)screen)->State() = 0;
     return true;

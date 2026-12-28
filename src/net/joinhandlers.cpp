@@ -215,11 +215,11 @@ void HandleStartCountdown(CNetMsgStartCountdown *msg, int unused, CNetSession *s
             g_feFade.Reset();
         g_menuFlow.m_onlineLoginToLobby.m_uploadResults = false;
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
-        g_initialMenuState = 0x94414018F8506BD2ui64;
-        g_menuFlow.SetState(0x94413FA737AAA797ui64, 0);
-        if (g_game.mode == 5) {
+        g_initialMenuState = kMenuStateOnlineLoginToLobby;
+        g_menuFlow.SetState(kMenuStateLoading, 0);
+        if (g_game.mode == GAMESTATE_RUN) {
             g_game.nextTask = &g_frontEnd;
-            g_game.state = 6;
+            g_game.state = GAMESTATE_LEAVE_STAGE;
         }
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
     }

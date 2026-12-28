@@ -207,7 +207,7 @@ void CSfxPlayer::Update()
     if (m_paint2Delay) {
         m_paint2Delay--;
         if (!m_paint2Delay)
-            SfxPlayInline(m_frontEndBank, 0xA4F3B88DDAB40000ui64, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(m_frontEndBank, SOUND_PAINT2, 1.0f, 1.0f, false, 0.0f);
     }
     if (m_satNavDelay)
         m_satNavDelay--;
@@ -342,10 +342,10 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
 {
     switch (kind) {
     case 9:
-        SfxPlayInline(m_gameBank, 0x5370D087C0000000ui64, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_BAD, 1.0f, 1.0f, false, 0.0f);
         return;
     case 14:
-        SfxPlayInline(m_gameBank, 0xBEBB1CDB8DB40000ui64, 0.9f, 1.0f, false, 0.75f);
+        SfxPlayInline(m_gameBank, SOUND_TROPHY, 0.9f, 1.0f, false, 0.75f);
         return;
     case 4:
         if (award >= 0xAA && award <= 0xAE) {
@@ -353,9 +353,9 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
             return;
         }
         if (award >= 0xAF && award <= 0xC2) {
-            SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
-            SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
-            SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
+            SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
             g_engineDuckTime = g_worldTime + 0.5f;
             return;
         }
@@ -395,13 +395,13 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
             return;
         }
     case 10:
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);   // DING
+        SfxPlayInline(m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);   // DING
         break;
     case 11:
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
     case 12:
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
     case 5:
         break;
@@ -416,47 +416,47 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
     }
     switch (award) {
     case 0x38: case 0x3B: case 0x3E: case 0x41: case 0x46: case 0x4E: case 0x56: case 0x5E: case 0x77: case 0x7C:
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 0.6f, 1.1224600076675415f, true, 0.25f);
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_DING, 0.6f, 1.1224600076675415f, true, 0.25f);
         break;
     case 0x39: case 0x3C: case 0x3F: case 0x47: case 0x4F: case 0x57: case 0x5F: case 0x78: case 0x7D:
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 0.7f, 1.189210057258606f, true, 0.25f);
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_DING, 0.7f, 1.189210057258606f, true, 0.25f);
         break;
     case 0x48: case 0x50: case 0x58: case 0x60: case 0x7E:
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 0.8f, 1.2599200010299683f, true, 0.25f);
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_DING, 0.8f, 1.2599200010299683f, true, 0.25f);
         break;
     case 0x83:
         PlaySpeedUp();
         return;
     case 0x88:
-        SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
-        SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
         g_engineDuckTime = g_worldTime + 0.5f;
         return;
     case 0xC5:
         g_engineDuckTime = g_worldTime + 0.25f;
-        SfxPlayInline(m_gameBank, 0x940D6B9284900000ui64, 1.0f, 0.9438700079917908f, false, 0.0f);
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_MEDAL1, 1.0f, 0.9438700079917908f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);
         return;
     case 0xC6:
         g_engineDuckTime = g_worldTime + 0.25f;
-        SfxPlayInline(m_gameBank, 0x940D6B9284900000ui64, 1.0f, 1.0f, false, 0.0f);
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_MEDAL1, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);
         return;
     case 0xC7:
         g_engineDuckTime = g_worldTime + 0.25f;
-        SfxPlayInline(m_gameBank, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_MEDAL2, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);
         return;
     case 0x71: case 0x72: case 0x73: case 0x74: case 0x75:
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.3f, 1.0f, true, 0.0f);
-        SfxPlayInline(m_gameBank, 0xB9267F8F66000000ui64, 0.4f, 1.0f, true, 0.25f);
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.3f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_STAR, 0.4f, 1.0f, true, 0.25f);
         if (extra >= 2)
-            SfxPlayInline(m_gameBank, 0xB9267F8F66000000ui64, 0.5f, 1.0f, true, 0.5f);
+            SfxPlayInline(m_gameBank, SOUND_STAR, 0.5f, 1.0f, true, 0.5f);
         if (extra == 3) {
-            SfxPlayInline(m_gameBank, 0xB9267F8F66000000ui64, 1.0f, 1.0f, true, 0.75f);
+            SfxPlayInline(m_gameBank, SOUND_STAR, 1.0f, 1.0f, true, 0.75f);
             return;
         }
         break;
@@ -464,8 +464,8 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
         if (kind != 1 && kind != 2 && kind != 5 && kind != 6 && kind != 7 && kind != 8)
             break;
     case 0x37: case 0x3A: case 0x3D: case 0x40: case 0x45: case 0x4D: case 0x55: case 0x5D: case 0x76: case 0x7A: case 0x7B:
-        SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.75f, 1.0f, true, 0.0f);
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 0.5f, 1.0f, true, 0.25f);
+        SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_DING, 0.5f, 1.0f, true, 0.25f);
         break;
     }
 }
@@ -493,8 +493,8 @@ void CSfxPlayer::PlayTakedownHit(int level)
         pitch = 1.41421f;
         break;
     }
-    SfxPlayInline(m_gameBank, 0xBCB1BCEECD400000ui64, m_takenDown, pitch, false, 0.0f);          // TDOWN
-    SfxPlayInline(m_gameBank, 0xBCB1BCEECD400000ui64, m_takenDown * 0.5f, pitch, false, 0.0f);
+    SfxPlayInline(m_gameBank, SOUND_TDOWN, m_takenDown, pitch, false, 0.0f);          // TDOWN
+    SfxPlayInline(m_gameBank, SOUND_TDOWN, m_takenDown * 0.5f, pitch, false, 0.0f);
     g_engineDuckTime = g_worldTime + 0.5f;
 }
 
@@ -538,7 +538,7 @@ void CSfxPlayer::PlayBoostLoss()
 void CSfxPlayer::PlayCount()
 {
     if (!m_countBusy) {
-        SfxPlayInline(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);   // COUNT
+        SfxPlayInline(0, SOUND_COUNT, 0.25f, 1.0f, false, 0.0f);   // COUNT
         m_countBusy = 2;
     }
 }
@@ -595,11 +595,11 @@ void CSfxPlayer::PlayTakedown(int level)
         break;
     case 99:
         pitch = 1.0f;
-        SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, 1.0f, false, 0.0f);   // TDOWNSP
+        SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);   // TDOWNSP
         break;
     }
-    SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, pitch, false, 0.0f);
-    SfxPlayInline(m_gameBank, 0xBCB1BD0D08820000ui64, 1.0f, pitch, false, 0.0f);
+    SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, pitch, false, 0.0f);
+    SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, pitch, false, 0.0f);
     g_engineDuckTime = g_worldTime + 0.5f;
 }
 
@@ -607,37 +607,37 @@ void CSfxPlayer::PlayTakedown(int level)
 void CSfxPlayer::PlayMedal(int medal, bool ding)
 {
     if (ding) {
-        SfxPlayInline(m_gameBank, 0x6048D35D03000000ui64, 1.0f, 1.0f, false, 0.0f);   // DING
+        SfxPlayInline(m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);   // DING
         return;
     }
     g_engineDuckTime = g_worldTime + 0.25f;
     if (medal == 2)
-        SfxPlayInline(m_gameBank, 0x940D6B9284900000ui64, 1.0f, 0.94387f, false, 0.0f);   // MEDAL1
+        SfxPlayInline(m_gameBank, SOUND_MEDAL1, 1.0f, 0.94387f, false, 0.0f);   // MEDAL1
     else if (medal == 1)
-        SfxPlayInline(m_gameBank, 0x940D6B9284900000ui64, 1.0f, 1.0f, false, 0.0f);
+        SfxPlayInline(m_gameBank, SOUND_MEDAL1, 1.0f, 1.0f, false, 0.0f);
     else if (medal == 0)
-        SfxPlayInline(m_gameBank, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);     // MEDAL2
+        SfxPlayInline(m_gameBank, SOUND_MEDAL2, 1.0f, 1.0f, false, 0.0f);     // MEDAL2
     else
         return;
-    SfxPlayInline(m_gameBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);         // SWOOSH
+    SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);         // SWOOSH
 }
 
 // FUNCTION: 0x00141370
 void CSfxPlayer::PlayKbDelete()
 {
-    SfxPlayInline(m_frontEndBank, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);   // KBDEL
+    SfxPlayInline(m_frontEndBank, SOUND_KBDEL, 0.3f, 1.0f, false, 0.0f);   // KBDEL
 }
 
 // FUNCTION: 0x001413a0
 void CSfxPlayer::PlayKbMove()
 {
-    SfxPlayInline(m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);   // KBMOVE
+    SfxPlayInline(m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);   // KBMOVE
 }
 
 // FUNCTION: 0x001413d0
 void CSfxPlayer::PlayKbSelect()
 {
-    SfxPlayInline(m_frontEndBank, 0x88077E0F66D38000ui64, 0.3f, 1.0f, false, 0.0f);   // KBSELECT
+    SfxPlayInline(m_frontEndBank, SOUND_KBSELECT, 0.3f, 1.0f, false, 0.0f);   // KBSELECT
 }
 
 // FUNCTION: 0x00141400
@@ -646,9 +646,9 @@ void CSfxPlayer::PlayVertical()
     if (!m_verticalStarted) {
         m_verticalStarted = true;
         if (m_enabled)
-            SfxPlayInline(m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);    // VERTICAL
+            SfxPlayInline(m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);    // VERTICAL
         else
-            SfxPlayInline(m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+            SfxPlayInline(m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
     }
 }
 
@@ -658,9 +658,9 @@ void CSfxPlayer::PlaySelect()
     if (!m_started) {
         m_started = true;
         if (m_enabled)
-            SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);    // SELECT
+            SfxPlayInline(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);    // SELECT
         else
-            SfxPlayInline(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            SfxPlayInline(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
     }
 }
 
@@ -670,34 +670,34 @@ void CSfxPlayer::PlayBack()
     if (!m_backStarted) {
         m_backStarted = true;
         if (m_enabled)
-            SfxPlayInline(m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);    // BACK
+            SfxPlayInline(m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);    // BACK
         else
-            SfxPlayInline(m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            SfxPlayInline(m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
     }
 }
 
 // FUNCTION: 0x001414c0
 void CSfxPlayer::PlayGTurn()
 {
-    SfxPlayInline(m_frontEndBank, 0x735FBF1658400000ui64, kPoint06, 1.0f, false, 0.0f);    // GTURN
+    SfxPlayInline(m_frontEndBank, SOUND_GTURN, kPoint06, 1.0f, false, 0.0f);    // GTURN
 }
 
 // FUNCTION: 0x001414f0
 void CSfxPlayer::PlayRoadshow()
 {
-    SfxPlayInline(m_frontEndBank, 0xB299CF5E2352B000ui64, 0.6f, 1.0f, false, 0.0f);   // ROADSHOW
+    SfxPlayInline(m_frontEndBank, SOUND_ROADSHOW, 0.6f, 1.0f, false, 0.0f);   // ROADSHOW
 }
 
 // FUNCTION: 0x00141520
 void CSfxPlayer::PlayGlobeHigh()
 {
-    SfxPlayInline(m_frontEndBank, 0x722FC1FF9B963800ui64, 0.02f, 1.0f, false, 0.0f);   // GLOBEHIGH
+    SfxPlayInline(m_frontEndBank, SOUND_GLOBEHIGH, 0.02f, 1.0f, false, 0.0f);   // GLOBEHIGH
 }
 
 // FUNCTION: 0x00141550
 void CSfxPlayer::PlayResolve()
 {
-    SfxPlayInline(m_frontEndBank, 0xB1364C0B2E8A8000ui64, 0.4f, 1.0f, false, 0.0f);   // RESOLVE
+    SfxPlayInline(m_frontEndBank, SOUND_RESOLVE, 0.4f, 1.0f, false, 0.0f);   // RESOLVE
 }
 
 // FUNCTION: 0x00141580
@@ -705,50 +705,50 @@ void CSfxPlayer::PlayIconHilite()
 {
     if (!m_busy) {
         m_busy = 5;
-        SfxPlayInline(m_frontEndBank, 0x7C84FEBD5F43FA40ui64, 0.4f, 1.0f, false, 0.0f);   // ICONHILITE
+        SfxPlayInline(m_frontEndBank, SOUND_ICONHILITE, 0.4f, 1.0f, false, 0.0f);   // ICONHILITE
     }
 }
 
 // FUNCTION: 0x001415b0
 void CSfxPlayer::PlayGSweep()
 {
-    SfxPlayInline(m_frontEndBank, 0x733C0C755C900000ui64, 0.24f, 1.0f, false, 0.0f);   // GSWEEP
+    SfxPlayInline(m_frontEndBank, SOUND_GSWEEP, 0.24f, 1.0f, false, 0.0f);   // GSWEEP
 }
 
 // FUNCTION: 0x001415e0
 void CSfxPlayer::PlayGameMade()
 {
-    SfxPlayInline(m_frontEndBank, 0x709430088FB41000ui64, 0.5f, 1.0f, false, 0.0f);   // GAMEMADE
+    SfxPlayInline(m_frontEndBank, SOUND_GAMEMADE, 0.5f, 1.0f, false, 0.0f);   // GAMEMADE
 }
 
 // FUNCTION: 0x00141610
 void CSfxPlayer::PlayGameShut()
 {
-    SfxPlayInline(m_frontEndBank, 0x709430F4887C8000ui64, 0.35f, 1.0f, false, 0.0f);   // GAMESHUT
+    SfxPlayInline(m_frontEndBank, SOUND_GAMESHUT, 0.35f, 1.0f, false, 0.0f);   // GAMESHUT
 }
 
 // FUNCTION: 0x00141640
 void CSfxPlayer::PlayJoinedGame()
 {
-    SfxPlayInline(m_frontEndBank, 0x84108E6819EC2440ui64, 0.5f, 1.0f, false, 0.0f);   // JOINEDGAME
+    SfxPlayInline(m_frontEndBank, SOUND_JOINEDGAME, 0.5f, 1.0f, false, 0.0f);   // JOINEDGAME
 }
 
 // FUNCTION: 0x00141670
 void CSfxPlayer::PlayPlayerJoin()
 {
-    SfxPlayInline(m_frontEndBank, 0xA6864CCE3352D480ui64, 0.5f, 1.0f, false, 0.0f);   // PLAYERJOIN
+    SfxPlayInline(m_frontEndBank, SOUND_PLAYERJOIN, 0.5f, 1.0f, false, 0.0f);   // PLAYERJOIN
 }
 
 // FUNCTION: 0x001416a0
 void CSfxPlayer::PlayPlayerLeft()
 {
-    SfxPlayInline(m_frontEndBank, 0xA6864CCE3DFE6C00ui64, 0.5f, 1.0f, false, 0.0f);   // PLAYERLEFT
+    SfxPlayInline(m_frontEndBank, SOUND_PLAYERLEFT, 0.5f, 1.0f, false, 0.0f);   // PLAYERLEFT
 }
 
 // FUNCTION: 0x001416d0
 void CSfxPlayer::PlayGameStart()
 {
-    SfxPlayInline(m_frontEndBank, 0x709430FF7FEBA000ui64, 0.5f, 1.0f, false, 0.0f);   // GAMESTART
+    SfxPlayInline(m_frontEndBank, SOUND_GAMESTART, 0.5f, 1.0f, false, 0.0f);   // GAMESTART
 }
 
 
@@ -761,26 +761,26 @@ void CSfxPlayer::PlayShuntAtCar(CCarEntity *other, CCarEntity *car)
 // FUNCTION: 0x00141750
 void CSfxPlayer::PlayMulti()
 {
-    SfxPlayInline(m_gameBank, 0x96695B9936200000ui64, 1.0f, 1.0f, false, 0.0f);   // MULTI
+    SfxPlayInline(m_gameBank, SOUND_MULTI, 1.0f, 1.0f, false, 0.0f);   // MULTI
 }
 
 // FUNCTION: 0x00141780
 void CSfxPlayer::PlayNMulti()
 {
-    SfxPlayInline(m_gameBank, 0x9B19A72E3AF40000ui64, 1.0f, 1.0f, false, 0.0f);   // NMULTI
+    SfxPlayInline(m_gameBank, SOUND_NMULTI, 1.0f, 1.0f, false, 0.0f);   // NMULTI
 }
 
 // FUNCTION: 0x001417b0
 void CSfxPlayer::PlaySteal()
 {
-    SfxPlayInline(m_gameBank, 0xB929D77B9C000000ui64, 1.0f, 1.0f, false, 0.0f);   // STEAL
+    SfxPlayInline(m_gameBank, SOUND_STEAL, 1.0f, 1.0f, false, 0.0f);   // STEAL
 }
 
 // FUNCTION: 0x001417e0
 void CSfxPlayer::PlayCashBonus()
 {
     if (!m_busy) {
-        SfxPlayInline(m_gameBank, 0x59515DBEAC000000ui64, 1.0f, 1.0f, false, 0.0f);   // CASH
+        SfxPlayInline(m_gameBank, SOUND_CASH, 1.0f, 1.0f, false, 0.0f);   // CASH
         m_busy = 1;
     }
 }
@@ -789,7 +789,7 @@ void CSfxPlayer::PlayCashBonus()
 void CSfxPlayer::PlayHBreak()
 {
     if (!m_busy) {
-        SfxPlayInline(m_gameBank, 0x769034D7F95C0000ui64, 1.0f, 1.0f, false, 0.0f);   // HBREAK
+        SfxPlayInline(m_gameBank, SOUND_HBREAK, 1.0f, 1.0f, false, 0.0f);   // HBREAK
         m_busy = 1;
     }
 }
@@ -797,20 +797,20 @@ void CSfxPlayer::PlayHBreak()
 // FUNCTION: 0x00141840
 void CSfxPlayer::PlayCBreak()
 {
-    SfxPlayInline(m_gameBank, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);   // CBREAK
+    SfxPlayInline(m_gameBank, SOUND_CBREAK, 1.0f, 1.0f, false, 0.0f);   // CBREAK
 }
 
 // FUNCTION: 0x00141870
 void CSfxPlayer::PlaySpeedUp()
 {
-    SfxPlayInline(m_gameBank, 0xB894EB49168A0000ui64, 1.0f, 1.0f, false, 0.0f);   // SPEEDUP
+    SfxPlayInline(m_gameBank, SOUND_SPEEDUP, 1.0f, 1.0f, false, 0.0f);   // SPEEDUP
 }
 
 // FUNCTION: 0x001419f0
 // Plays the "FLASH" sound. The id must be declared in front of the parameters.
 void PlayFlash()
 {
-    CgsID id = 0x6C51001C37800000ui64;
+    CgsID id = SOUND_FLASH;
     CSoundParams params;
     params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
     if (params.m_sound) {
@@ -905,9 +905,9 @@ void CSfxPlayer::PlayTallySwoosh(float volume, float pitch)
 {
     if (m_cooldown == 0) {
         if (pitch < 2.0f)
-            Play(m_gameBank, 0xB9A33E7654300000ui64, volume, pitch, true, 0.15f);
+            Play(m_gameBank, SOUND_SWOOSH, volume, pitch, true, 0.15f);
         else
-            Play(m_gameBank, 0xB9A33E7654300000ui64, volume, pitch, true, 0.0f);
+            Play(m_gameBank, SOUND_SWOOSH, volume, pitch, true, 0.0f);
         m_cooldown = 5;
     }
 }
@@ -916,7 +916,7 @@ void CSfxPlayer::PlayTallySwoosh(float volume, float pitch)
 void CSfxPlayer::PlayCountLoop()
 {
     if (!m_busy) {
-        Play(0, 0x5B5CED8476000000ui64, 0.6f, 1.0f, true, 0.0f);
+        Play(0, SOUND_COUNT, 0.6f, 1.0f, true, 0.0f);
         m_busy = 2;
     }
 }
@@ -968,41 +968,41 @@ void CSfxPlayer::PlayIntro()
 void CSfxPlayer::PlaySwoosh()
 {
     if (m_swooshAlt)
-        Play(m_frontEndBank, 0xA8C5D19D149A0000ui64, 1.0f, 1.0f, true, 0.15f);    // "P_SWSH1"
+        Play(m_frontEndBank, SOUND_P_SWSH1, 1.0f, 1.0f, true, 0.15f);    // "P_SWSH1"
     else
-        Play(m_frontEndBank, 0xA8C5D19D1AB48000ui64, 1.0f, 1.0f, true, 0.15f);    // "P_SWSH2"
+        Play(m_frontEndBank, SOUND_P_SWSH2, 1.0f, 1.0f, true, 0.15f);    // "P_SWSH2"
     m_swooshAlt = !m_swooshAlt;
 }
 
 // FUNCTION: 0x00142390
 void CSfxPlayer::PlayCash()
 {
-    Play(m_frontEndBank, 0xA8B667C926300000ui64, 1.0f, 1.0f, false, 0.2f);         // "P_CASH"
+    Play(m_frontEndBank, SOUND_P_CASH, 1.0f, 1.0f, false, 0.2f);         // "P_CASH"
 }
 
 // FUNCTION: 0x001423c0
 void CSfxPlayer::PlayPointsMulti()
 {
-    Play(m_frontEndBank, 0xA8C02E2F34AC8000ui64, 1.0f, 1.0f, false, 0.2f);          // "P_MULTI"
+    Play(m_frontEndBank, SOUND_P_MULTI, 1.0f, 1.0f, false, 0.2f);          // "P_MULTI"
 }
 
 // FUNCTION: 0x001423f0
 void CSfxPlayer::PlayTrophy()
 {
-    Play(m_frontEndBank, 0xBEBB1CDB8DB40000ui64, 0.45f, 1.0f, false, 0.0f);         // "TROPHY"
+    Play(m_frontEndBank, SOUND_TROPHY, 0.45f, 1.0f, false, 0.0f);         // "TROPHY"
 }
 
 // FUNCTION: 0x00142420
 void CSfxPlayer::PlayDing()
 {
-    Play(m_frontEndBank, 0x6048D35D03000000ui64, 0.7f, 1.0f, false, 0.0f);          // "DING"
+    Play(m_frontEndBank, SOUND_DING, 0.7f, 1.0f, false, 0.0f);          // "DING"
 }
 
 // FUNCTION: 0x00142450
 void CSfxPlayer::PlayPaint()
 {
     if (!m_busy) {
-        Play(m_frontEndBank, 0xA4F3B88CE6900000ui64, 1.0f, 1.0f, false, 0.0f);      // "PAINT1"
+        Play(m_frontEndBank, SOUND_PAINT1, 1.0f, 1.0f, false, 0.0f);      // "PAINT1"
         m_busy = 8;
         m_paint2Delay = 0x10;
     }
@@ -1011,5 +1011,5 @@ void CSfxPlayer::PlayPaint()
 // FUNCTION: 0x00142480
 void CSfxPlayer::PlayTickBox()
 {
-    Play(m_frontEndBank, 0xBD608E178EA1C000ui64, 1.0f, 1.0f, false, 0.0f);          // "TICK_BOX"
+    Play(m_frontEndBank, SOUND_TICK_BOX, 1.0f, 1.0f, false, 0.0f);          // "TICK_BOX"
 }

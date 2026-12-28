@@ -113,7 +113,7 @@ void CB3MultiplayerModeSelectPage::Update()
             }
         }
     }
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         CPad *pads[kNumPads];
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
@@ -122,7 +122,7 @@ void CB3MultiplayerModeSelectPage::Update()
                     g_feFade.m_result = 0x3E;
                     g_feFade.m_startFlag = false;
                     g_feFade.m_timer = g_feFadeDuration;
-                    g_feFade.m_phase = 3;
+                    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                     PlayFeStartSound();
                     return;
                 }
@@ -137,7 +137,7 @@ void CB3MultiplayerModeSelectPage::Update()
                     g_feFade.m_result = 0;
                     g_feFade.m_startFlag = false;
                     g_feFade.m_timer = g_feFadeDuration;
-                    g_feFade.m_phase = 3;
+                    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                     PlayFeStartSound();
                 }
             }
@@ -147,7 +147,7 @@ void CB3MultiplayerModeSelectPage::Update()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
             return;
         }

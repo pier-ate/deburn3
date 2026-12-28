@@ -134,7 +134,7 @@ static __forceinline bool IsLerpState(const int &s)
 #pragma inline_depth()
 void CB3ConnectionAnimationComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CVec4 zero;
     m_time += g_timeStep;

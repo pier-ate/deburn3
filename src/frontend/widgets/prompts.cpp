@@ -120,7 +120,7 @@ void CB3PromptsComponent::AddHint(int textId, int slot, float scale)
     float pivotX = 0.0f;
     float buttonX = (krRightLeft - krLeftBaseX) * scale + krLeftBaseX;
     float posY = krHiddenRowInsetY;
-    if (g_feFade.m_phase == 5)
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
         posY = krHiddenRowInsetY + krHelpShift;
     float textX;
     float halfWidth = 0.5f * g_feButtonSizes[slot].x + 5.0f;
@@ -222,7 +222,7 @@ void BuildChatPrompt(CB3PromptsComponent *w)
     if (!w->m_texts[3])
         w->m_texts[3] = g_feFade.m_texDict.Alloc(texId, layer);
     CVec2 pivot(1.0f, 0.5f);
-    const unsigned short *text = g_textBank->strings[0xBFA];
+    const unsigned short *text = g_textBank->strings[TEXT_CHAT_PROMPT];
     CVec2 textPos(x, y);
     w->m_texts[3]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.m_promptColour, text, (PFN_FeSpriteDraw)Draw2DTextB);
     if (!w->m_buttons[3])
@@ -243,12 +243,12 @@ void CB3PromptsComponent::CreateTalkPrompt(bool useAltLayout)
         m_upperTexts[1] = g_feFade.m_texDict.Alloc(texId, layer);
     float textOffsetX = g_feButtonSizes[5].x * 0.5f + 5.0f;
     if (useAltLayout) {
-        const unsigned short *label = g_textBank->strings[0x14];
+        const unsigned short *label = g_textBank->strings[TEXT_CHANGE_VOICE_OUTPUT];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(kSlideAnchor.x + textOffsetX, kSlideAnchor.y);
         m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.m_promptColour, label, (PFN_FeSpriteDraw)Draw2DTextB);
     } else {
-        const unsigned short *label = g_textBank->strings[0x14];
+        const unsigned short *label = g_textBank->strings[TEXT_CHANGE_VOICE_OUTPUT];
         CVec2 textPivot(0.0f, 0.5f);
         CVec2 textPos(kFlagAnchor.x + textOffsetX, kFlagAnchor.y);
         m_upperTexts[1]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &textPivot, &g_feFade.colour, label, (PFN_FeSpriteDraw)Draw2DTextB);
@@ -274,7 +274,7 @@ void BuildSwitchTeamsPrompt(CB3PromptsComponent *w)
     x += kBackAnchor.x;
     if (!w->m_upperTexts[2])
         w->m_upperTexts[2] = g_feFade.m_texDict.Alloc(texId, layer);
-    const unsigned short *text = g_textBank->strings[0x147];
+    const unsigned short *text = g_textBank->strings[TEXT_SWITCH_TEAMS];
     CVec2 pivot(0.0f, 0.5f);
     CVec2 textPos(x, kBackAnchor.y);
     w->m_upperTexts[2]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &textPos, &pivot, &g_feFade.colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
@@ -293,7 +293,7 @@ void BuildNextSoundtrackPrompt(CB3PromptsComponent *prompts)
     float labelX = kLowerRightAnchor.x - (g_feButtonSizes[3].x * 0.5f + 5.0f);
     if (!prompts->m_upperTexts[4])
         prompts->m_upperTexts[4] = g_feFade.m_texDict.Alloc(texId, layer);
-    const unsigned short *labelText = g_textBank->strings[0x1C7];
+    const unsigned short *labelText = g_textBank->strings[TEXT_NEXT_SOUNDTRACK];
     CVec2 labelPivot(1.0f, 0.5f);
     CVec2 labelPos(labelX, kLowerRightAnchor.y);
     prompts->m_upperTexts[4]->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &labelPos, &labelPivot, &g_feFade.colour, labelText, (PFN_FeSpriteDraw)Draw2DTextB);
@@ -334,7 +334,7 @@ void CB3PromptsComponent::AddFlagBoxHint(int textId, bool flag)
     float anchorY = krHiddenRowInsetY;
     if (!flag)
         anchorX = krMiddleHintMiddle;
-    if (g_feFade.m_phase == 5)
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
         anchorY = krHelpShift + krHiddenRowInsetY;
     if (!m_flagBoxText)
         m_flagBoxText = g_feFade.m_texDict.Alloc(texDictId, layer);
@@ -374,10 +374,10 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int extra)
     m_hidden = false;
     float fadeAlpha;
     switch (g_feFade.m_phase) {
-    case 2: case 3: case 4:
+    case CFeFade::PHASE_FADE_IN: case CFeFade::PHASE_FORWARD: case CFeFade::PHASE_BACK:
         fadeAlpha = g_feFade.m_progress * 0.4f;
         break;
-    case 5:
+    case CFeFade::PHASE_SHOWN:
         fadeAlpha = 0.4f;
         break;
     default:
@@ -472,7 +472,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int extra)
     if (m_prompts & 0x10000)
         PromptsAddHint(this,0x411, 4, -1.0f);
     if (m_prompts & 0x100)
-        PromptsFlagBox(this, 0x141,(m_prompts & 0x80000000) != 0);
+        PromptsFlagBox(this, TEXT_PROMPT_CHANGE,(m_prompts & 0x80000000) != 0);
     if (m_prompts & 0x80000000)
         PromptsAddHint(this,0x9CF, 7, -1.0f);
     if (m_prompts & 0x100000000ULL)
@@ -510,7 +510,7 @@ static __forceinline int FindPrevHint(CB3PromptsComponent *w, int i)
 // registers of FindSound (0x1C9E50).
 static __forceinline void PromptsNotifyCue()
 {
-    g_sfx.Play(g_sfx.m_frontEndBank, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_frontEndBank, SOUND_MAILGOT, 0.5f, 1.0f, false, 0.0f);
 }
 static __forceinline int FindNextHint(CB3PromptsComponent *w, int i)
 {
@@ -719,12 +719,12 @@ void CB3PromptsComponent::UpdateFrame(int arg)
     float &timer = m_slideTime;
     bool slideOut;
     switch (g_feFade.m_phase) {
-    case 2:
-    case 5:
+    case CFeFade::PHASE_FADE_IN:
+    case CFeFade::PHASE_SHOWN:
         slideOut = m_hidden;
         break;
-    case 3:
-    case 4:
+    case CFeFade::PHASE_FORWARD:
+    case CFeFade::PHASE_BACK:
         slideOut = true;
         break;
     default:

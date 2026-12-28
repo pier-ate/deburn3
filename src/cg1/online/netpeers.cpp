@@ -242,9 +242,9 @@ void __stdcall RegisterNATMessageTypes(SPeerTable *table, int newId)
     CNetPlayer *player = FindPlayerInline(session, newId);        // a missing player is dereferenced as is
     SPeerSlot *slot = table->Find(newId);                   // so is a missing peer slot
     if (!HasInSlot(player, 5))
-        RegisterMessageType(player, 5, &slot->m_msgs[0], 0, 0x10, (int)NullFunction, 0, (int)table);
+        RegisterMessageType(player, NETMSGTYPE_NAT_5, &slot->m_msgs[0], 0, 0x10, (int)NullFunction, 0, (int)table);
     if (!HasInSlot(player, 4))
-        RegisterMessageType(player, 4, &slot->m_msgs[2], 0, 0x10, (int)NATTestConnectionMessageArrivedCallback, (int)NATTestConnectionMessageDeliveredCallback, (int)table);
+        RegisterMessageType(player, NETMSGTYPE_NAT_TEST, &slot->m_msgs[2], 0, 0x10, (int)NATTestConnectionMessageArrivedCallback, (int)NATTestConnectionMessageDeliveredCallback, (int)table);
 }
 
 // FUNCTION: 0x001b6cd0
@@ -1179,7 +1179,7 @@ void CNetClockSync::Start()
     CNetSession *session = m_session;
     CNetPlayer *player = FindPlayerInline(session, session->m_hostPlayerId);   // a missing player is dereferenced as is
     if (!HasInSlot(player, 1))
-        RegisterMessageType(player, 1, &m_request.m_hdr, &m_reply.m_hdr, 0x20, 0, 0, 0);
+        RegisterMessageType(player, NETMSGTYPE_CLOCK, &m_request.m_hdr, &m_reply.m_hdr, 0x20, 0, 0, 0);
     m_lastStamp = 0xFFFF;
     m_roundTripIndex = 0;
     m_replies = 0;
@@ -1205,7 +1205,7 @@ void SNetMsgPair::Unregister()
                 return;
             for (int j = 0; j < p->m_numMsgSlots; j++) {
                 if (p->m_sendSlots[j].type == 1) {
-                    UnRegisterMessageType(p, 1);
+                    UnRegisterMessageType(p, NETMSGTYPE_CLOCK);
                     return;
                 }
             }

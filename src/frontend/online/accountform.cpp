@@ -109,7 +109,7 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool nameFixed)
     g_feFade.m_screen = s;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     s->m_nameFixed = nameFixed;
     {
         unsigned short *t = g_feFade.m_strings.m_next;
@@ -139,7 +139,7 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool nameFixed)
     g_widgetMgr.m_prompts.Prepare(0x101, 3);
     g_widgetMgr.m_promptBar.Refresh();
     s->m_account = (SEaAccount *)&g_menuFlow.m_onlineCreateAccount.m_month;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x3CD]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_NEW_ACCOUNT_STEP_1]);
     s->m_confirm[0] = 0;
     Utf8ToUnicode(s->m_account->name, s->m_texts[0], 0x20);
     unsigned i;
@@ -153,13 +153,13 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool nameFixed)
     SMenuHeader *header = (SMenuHeader *)&s->m_list;
     header->row = 0;
     header->numRows = 7;
-    FillBody(&s->m_rows[0], g_textBank->strings[0x3CE], s->m_texts[0], 1, OPTION_FIELD, false);
-    FillBody(&s->m_rows[1], g_textBank->strings[0x3CF], s->m_texts[1], 1, OPTION_FIELD, false);
-    FillBody(&s->m_rows[2], g_textBank->strings[0x3D0], s->m_texts[2], 1, OPTION_FIELD, false);
-    FillBody(&s->m_rows[3], g_textBank->strings[0x3D1], s->m_texts[3], 1, OPTION_FIELD, false);
-    FillBody(&s->m_rows[4], g_textBank->strings[0x3D2], 0, 0, OPTION_YES_NO, false);
-    FillBody(&s->m_rows[5], g_textBank->strings[0x3D3], 0, 0, OPTION_YES_NO, false);
-    FillBodyHead(&s->m_rows[6], s->m_nameFixed ? g_textBank->strings[0x3F9] : g_textBank->strings[0x11E], 0, 0, OPTION_ACTION, true);
+    FillBody(&s->m_rows[0], g_textBank->strings[TEXT_ACCOUNT_NAME], s->m_texts[0], 1, OPTION_FIELD, false);
+    FillBody(&s->m_rows[1], g_textBank->strings[TEXT_ACCOUNT_PASSWORD], s->m_texts[1], 1, OPTION_FIELD, false);
+    FillBody(&s->m_rows[2], g_textBank->strings[TEXT_CONFIRM_PASSWORD], s->m_texts[2], 1, OPTION_FIELD, false);
+    FillBody(&s->m_rows[3], g_textBank->strings[TEXT_EMAIL], s->m_texts[3], 1, OPTION_FIELD, false);
+    FillBody(&s->m_rows[4], g_textBank->strings[TEXT_FORM_CONTACT_ME], 0, 0, OPTION_YES_NO, false);
+    FillBody(&s->m_rows[5], g_textBank->strings[TEXT_FORM_SHARE_MY_INFO], 0, 0, OPTION_YES_NO, false);
+    FillBodyHead(&s->m_rows[6], s->m_nameFixed ? g_textBank->strings[TEXT_SUBMIT] : g_textBank->strings[TEXT_CONTINUE], 0, 0, OPTION_ACTION, true);
     s->m_rows[6].shortened = 0;
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, s->m_rows);
     {
@@ -193,7 +193,7 @@ void CB3CreateAccount1MenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
     CB3CreateAccount1MenuPage *s = this;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)s->m_state) {
@@ -227,7 +227,7 @@ void CB3CreateAccount1MenuPage::Update()
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
-                w.SetAllowableCharacters(0x280);
+                w.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
                 w.SetTextUtf8(s->m_account->name, false);
                 w.m_maxLength = 0x11;
                 return;
@@ -236,7 +236,7 @@ void CB3CreateAccount1MenuPage::Update()
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
-                w.SetAllowableCharacters(0xC43);
+                w.SetAllowableCharacters(TEXT_LETTERS_MAIL);
                 g_widgetMgr.m_onScreenKeyboard.m_masked = true;
                 w.SetTextUtf8(s->m_account->password, false);
                 w.m_maxLength = 0x11;
@@ -246,7 +246,7 @@ void CB3CreateAccount1MenuPage::Update()
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
-                w.SetAllowableCharacters(0xC43);
+                w.SetAllowableCharacters(TEXT_LETTERS_MAIL);
                 g_widgetMgr.m_onScreenKeyboard.m_masked = true;
                 w.SetTextUtf8(s->m_confirm, false);
                 w.m_maxLength = 0x11;
@@ -256,7 +256,7 @@ void CB3CreateAccount1MenuPage::Update()
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
-                w.SetAllowableCharacters(0x281);
+                w.SetAllowableCharacters(TEXT_LETTERS_EMAIL);
                 w.SetTextUtf8(s->m_account->email, false);
                 return;
             case 4:
@@ -279,7 +279,7 @@ void CB3CreateAccount1MenuPage::Update()
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = g_game.input.acceptPad;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
@@ -294,7 +294,7 @@ void CB3CreateAccount1MenuPage::Update()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
         }
         return;
@@ -375,7 +375,7 @@ void CB3CreateAccount1MenuPage::Update()
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
@@ -424,11 +424,11 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         if (strlen(s->m_account->name) <= 16 && strlen(s->m_account->name) >= 4) {
             if (s->m_account->name[0] < '0' || s->m_account->name[0] > '9')
                 goto ok;
-            BadEntry(s, 0x3D5);
+            BadEntry(s, TEXT_ACCOUNT_NAME_INVALID);
             CheckForm();
             return;
         } else {
-            BadEntry(s, 0x3D4);
+            BadEntry(s, TEXT_ACCOUNT_NAME_LENGTH);
             CheckForm();
             return;
         }
@@ -450,11 +450,11 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
                 goto ok;
             if (_stricmp(s->m_account->password, s->m_confirm) == 0)
                 goto ok;
-            BadEntry(s, 0x3D7);
+            BadEntry(s, TEXT_PASSWORDS_DIFFER);
             CheckForm();
             return;
         }
-        BadEntry(s, 0x3D6);
+        BadEntry(s, TEXT_PASSWORD_LENGTH);
         g_widgetMgr.m_vOptionsSelect.SetItemEnabled(6, IsFormValid());   // CheckForm, written out
         return;
     }
@@ -475,11 +475,11 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
                 goto ok;
             if (_stricmp(s->m_account->password, s->m_confirm) == 0)
                 goto ok;
-            BadEntry(s, 0x3D7);
+            BadEntry(s, TEXT_PASSWORDS_DIFFER);
             CheckForm();
             return;
         }
-        BadEntry(s, 0x3D6);
+        BadEntry(s, TEXT_PASSWORD_LENGTH);
         g_widgetMgr.m_vOptionsSelect.SetItemEnabled(6, IsFormValid());   // CheckForm, written out
         return;
     }
@@ -488,18 +488,18 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         WStrNCpy(s->m_texts[3], g_widgetMgr.m_onScreenKeyboard.m_text, 0x40);
         g_widgetMgr.m_vOptionsSelect.SetItemOn(3, false);
         if (strlen(s->m_account->email) < 6) {
-            BadEntry(s, 0x3D8);
+            BadEntry(s, TEXT_EMAIL_LENGTH);
             CheckForm();
             return;
         }
         if (!strchr(s->m_account->email, '.') || !strchr(s->m_account->email, '@')) {
-            BadEntry(s, 0x3D9);
+            BadEntry(s, TEXT_EMAIL_INVALID);
             CheckForm();
             return;
         }
         if (s->m_account->email[strlen(s->m_account->email) - 1] != '.' && s->m_account->email[strlen(s->m_account->email) - 1] != '@')
             goto ok;
-        BadEntry(s, 0x3D9);
+        BadEntry(s, TEXT_EMAIL_INVALID);
         CheckForm();
         return;
     }

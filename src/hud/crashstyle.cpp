@@ -171,7 +171,7 @@ void CB3HUDCrashStyle::SetLabel(bool bonus)
     CVec4 colour2 = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
     CVec2 pivot(0.0f, krBreakerPivotY);
     CVec2 pos(x, krBreakerRowY);
-    m_label->SetText(&pos, &pivot, &colour, &colour2, 27.0f, krBreakerTextScale, g_textBank->strings[bonus ? 0x8A5 : 0x8A4], 1, FLT_MAX);
+    m_label->SetText(&pos, &pivot, &colour, &colour2, 27.0f, krBreakerTextScale, g_textBank->strings[bonus ? TEXT_CRASHBREAKER : TEXT_CRASHBREAKER_IN], 1, FLT_MAX);
 }
 
 // Must stay a wrapper: a direct call from SetCount changes how IntToWStr takes its arguments.

@@ -46,9 +46,9 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID crashEvent)
     int index = FindCrashEventIndex(crashEvent);
     int text;
     if (index >= 0)
-        text = index + 0x549;
+        text = index + TEXT_CRASH_EVENT_NAME_CAPITALS;
     else
-        text = 0x47B;
+        text = TEXT_LOBBY_INVALID_GAME_ID;
     g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[text]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x145, 3);
@@ -57,10 +57,10 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID crashEvent)
     m_list.count = 2;
     // The first entry must be written through a pointer.
     CMenuItem *item = m_items;
-    item->text = g_textBank->strings[0x29C];
+    item->text = g_textBank->strings[TEXT_RANKING_CRASH];
     item->disabled = false;
     item->isNew = false;
-    m_items[1].text = g_textBank->strings[0x29D];
+    m_items[1].text = g_textBank->strings[TEXT_RANKING_TEAM_CRUSH];
     m_items[1].disabled = false;
     m_items[1].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, krScreenWidth, false);
@@ -71,7 +71,7 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID crashEvent)
 // Accept fades to the next screen, back leaves, Y opens the friends list.
 void CB3OnlineCrashRecordsMenuPage::Update()
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         if (g_game.input.MenuAccept(0)) {
             OnlineScreenAccept();
             return;

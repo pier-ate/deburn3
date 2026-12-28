@@ -116,9 +116,9 @@ static __forceinline void ProfileCopyName(unsigned short *dst, const unsigned sh
 void ResetProfileRecord(SProfileRecord *record)
 {
     record->playTime = 0.0f;
-    ProfileCopyName(record->name, g_textBank->strings[0xC8], 8);
-    ProfileCopyName(record->playerNames[0], g_textBank->strings[0x1A4], 8);
-    ProfileCopyName(record->playerNames[1], g_textBank->strings[0x1A5], 8);
+    ProfileCopyName(record->name, g_textBank->strings[TEXT_BURNOUT], 8);
+    ProfileCopyName(record->playerNames[0], g_textBank->strings[TEXT_P1], 8);
+    ProfileCopyName(record->playerNames[1], g_textBank->strings[TEXT_P2], 8);
     for (int i = 0; i < 2; i++)
         record->counters[i] = 0;
     for (int i = 0; i < NUM_CARS; i++)

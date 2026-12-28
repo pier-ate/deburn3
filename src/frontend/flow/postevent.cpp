@@ -58,18 +58,18 @@ void FlowStepA(CB3PostEventState *self, int code)
     switch (code) {
     case 11:
         if (g_frontEndRequest.m_grandPrix)
-            textId = 0xB1D;
+            textId = TEXT_ASK_QUIT_GRAND_PRIX;
         else
-            textId = g_frontEndRequest.m_online ? 0x137 : 0x138;
+            textId = g_frontEndRequest.m_online ? TEXT_ASK_LEAVE_ONLINE_GAME : TEXT_ASK_QUIT_EVENT;
         break;
     default:
-        textId = g_frontEndRequest.m_grandPrix ? 0xB1C : 0xB1E;
+        textId = g_frontEndRequest.m_grandPrix ? TEXT_ASK_RETRY_RACE : TEXT_ASK_RETRY;
         break;
     case 8:
-        textId = g_frontEndRequest.m_grandPrix ? 0xB1C : 0xB1E;
+        textId = g_frontEndRequest.m_grandPrix ? TEXT_ASK_RETRY_RACE : TEXT_ASK_RETRY;
         break;
     case 7:
-        textId = 0x13C;
+        textId = TEXT_ASK_RESTART_GRAND_PRIX;
         break;
     }
     g_screenMgr.m_confirm.Show(code, textId);
@@ -102,9 +102,9 @@ void __stdcall FlowStepB(CB3PostEventState *self, bool a, signed char code)
     }
     g_menuFlow.SetState(kMenuStateLoading, 0);
     g_initialMenuState = kMenuStateAutoSave;
-    if (g_game.mode == 5) {
+    if (g_game.mode == GAMESTATE_RUN) {
         g_game.nextTask = &g_frontEnd;
-        g_game.state = 6;
+        g_game.state = GAMESTATE_LEAVE_STAGE;
     }
 }
 
@@ -119,7 +119,7 @@ static __forceinline void FlowRestartEvent()
         }
     }
     g_menuFlow.SetState(kMenuStateLoading, 0);
-    g_game.state = 7;
+    g_game.state = GAMESTATE_START_STAGE;
     g_replayRunning = false;
 }
 

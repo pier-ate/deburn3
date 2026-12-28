@@ -58,7 +58,7 @@ bool CB3EventFinishedPage::Activate()
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 0;
+    g_feFade.m_phase = CFeFade::PHASE_START;
 
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
@@ -73,7 +73,7 @@ bool CB3EventFinishedPage::Activate()
     }
 
     CB3StageLogic *mode = g_session->mode;
-    if (mode->GetOnlineGameModeType() == 0) {
+    if (mode->GetOnlineGameModeType() == ONLINETYPE_RACE) {
         view->m_commitTime = g_audioTime + krShowDelaySeconds;
         return true;
     }
@@ -160,15 +160,15 @@ void CB3EventFinishedPage::Update()
         return;
     }
     if (view->m_leaveTime > 0.0f) {
-        if (g_feFade.m_phase != 5)
+        if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
             return;
         if (g_audioTime > view->m_leaveTime)
             BeginScreenExit(false);
         return;
     }
     switch (g_feFade.m_phase) {
-    case 2:
-    case 5:
+    case CFeFade::PHASE_FADE_IN:
+    case CFeFade::PHASE_SHOWN:
         if (g_widgetMgr.m_postEvent.m_finished) {
             if (g_game.input.MenuAccept(0)) {
                 BeginScreenExit(false);

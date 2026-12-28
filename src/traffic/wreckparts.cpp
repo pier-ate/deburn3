@@ -216,7 +216,7 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
     out[1] = kick.y;
     out[2] = kick.z;
     c->m_damage->ramKick[3] = g_worldTime;
-    bool state1 = (unsigned char)c->m_driverKind == 1;
+    bool state1 = (unsigned char)c->m_driverKind == DRIVERKIND_LOCAL;
     c->m_atRest = 0;
     g_trackAudio.PlayAirRam((const CVec3f *)&pt, scale, state1);
 }
@@ -416,12 +416,12 @@ void CB3VehiclePhysics::Arm(char value, int)
         m_atRest = false;
         if (g_flowRecords[0].m_active && value == g_flowRecords[0].m_slot) {
             g_flowRecords[0].m_numCrashed++;
-            if (m_driverKind != 1 && m_driverKind != 2 && m_driverKind != 3)
+            if (m_driverKind != DRIVERKIND_LOCAL && m_driverKind != DRIVERKIND_AI && m_driverKind != DRIVERKIND_NETWORK)
                 g_flowRecords[0].AddCollidingBody((CCarEntity *)this);
         }
         if (g_flowRecords[1].m_active && m_racerIndex == g_flowRecords[1].m_slot) {
             g_flowRecords[1].m_numCrashed++;
-            if (m_driverKind != 1 && m_driverKind != 2 && m_driverKind != 3)
+            if (m_driverKind != DRIVERKIND_LOCAL && m_driverKind != DRIVERKIND_AI && m_driverKind != DRIVERKIND_NETWORK)
                 g_flowRecords[1].AddCollidingBody((CCarEntity *)this);
         }
         m_crashSteering = 0;
@@ -778,7 +778,7 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
     }
     if (clamped) {
         mom *= 0.0f - g_crashPartBounce;
-        if (c->m_driverKind == 1)
+        if (c->m_driverKind == DRIVERKIND_LOCAL)
             PartBangSound(&body->Matrix()->row[3], kPartBangVolume);
     }
     }

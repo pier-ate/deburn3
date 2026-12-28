@@ -321,7 +321,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     WHEEL.m_landed = 1;
                     hits++;
                     // 0x1243DB: a crashed player car's hard landing on a front wheel damages its parts.
-                    if (m_crashed && m_driverKind == 1 && w < 2 && j > 2000.0f) {
+                    if (m_crashed && m_driverKind == DRIVERKIND_LOCAL && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
                         ImpactVehicleDeformInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
                     }
@@ -470,7 +470,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
 // the box hull pointed at the tables inside the object.
 void ConstructProp(CCrashObj *s)
 {
-    s->m_driverKind = 0;
+    s->m_driverKind = DRIVERKIND_NONE;
     s->m_matrix = 0;
     s->m_contacts = (CContactList *)&g_contactStore;
     g_contactStore.m_count = 0;
@@ -478,7 +478,7 @@ void ConstructProp(CCrashObj *s)
     g_contactStore.m_idList = g_contactStoreIds;
     PrepareCollidingBody(s);
     s->m_prop = 0;
-    s->m_driverKind = 6;
+    s->m_driverKind = DRIVERKIND_PROP;
     s->m_endTime = -1.0f;
     CPropContacts *a = &s->m_contactBuffer;
     memset(a, 0, sizeof(CPropContacts));

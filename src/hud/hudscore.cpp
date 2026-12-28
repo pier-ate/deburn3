@@ -83,8 +83,8 @@ const float krGapMessageTime     = 5.0f;
 const float krLongMessageTime    = 30.0f;
 const float krBoostPromptTime    = 4.0f;
 const float krLowBoostTime       = 4.0f;
-const int kRankText[3] = { 0x889, 0x88A, 0x88B };
-const int kRankGainText[3] = { 0x886, 0x887, 0x888 };
+const int kRankText[3] = { TEXT_ONE_MORE_TO_BRONZE, TEXT_ONE_MORE_TO_SILVER, TEXT_ONE_MORE_TO_GOLD };
+const int kRankGainText[3] = { TEXT_BRONZE_AT_TAKEDOWNS, TEXT_SILVER_AT_TAKEDOWNS, TEXT_GOLD_AT_TAKEDOWNS };
 const float krGapBehindLimit     = -300.0f;
 const float krGapAheadLimit      = 500.0f;
 const float krNoGapMessage       = -5.0f;
@@ -404,7 +404,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
                         float diff = mine - ahead;
                         if (diff >= 2.0f) {
                             int whole = (int)diff;
-                            FormatInt(&whole, buf, BarText(0x87A));
+                            FormatInt(&whole, buf, BarText(TEXT_SECONDS_BEHIND));
                             gapMsg = true;
                             if (twoRacer && whole > 3) {
 #pragma inline_depth(0)
@@ -412,7 +412,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
 #pragma inline_depth()
                             }
                         } else if (diff >= 1.0f) {
-                            WStrNCpy(buf, BarText(0x87C), 0x40);
+                            WStrNCpy(buf, BarText(TEXT_A_SECOND_BEHIND), 0x40);
                             gapMsg = true;
                         }
                     }
@@ -434,7 +434,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
                             float diff = behind - mine;
                             if (diff >= 2.0f) {
                                 int whole = (int)diff;
-                                FormatInt(&whole, buf, BarText(0x879));
+                                FormatInt(&whole, buf, BarText(TEXT_SECONDS_AHEAD));
                                 gapMsg = true;
                                 if (twoRacer && whole <= 5 && 0.0f < widget->m_progress->LapFraction()) {
 #pragma inline_depth(0)
@@ -443,7 +443,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
                                 }
                             } else {
                                 if (diff >= 1.0f) {
-                                    WStrNCpy(buf, BarText(0x87B), 0x40);
+                                    WStrNCpy(buf, BarText(TEXT_A_SECOND_AHEAD), 0x40);
                                     gapMsg = true;
                                 }
                                 if (twoRacer) {
@@ -500,7 +500,7 @@ afterRank:
             widget->m_lastTakedownDelay -= g_frameTime;
             if (widget->m_lastTakedownDelay <= 0.0f) {
                 splitMsg = true;
-                WStrNCpy(buf, BarText(0x309), 0x40);
+                WStrNCpy(buf, BarText(TEXT_ONE_MORE_TAKEDOWN_TO_WIN), 0x40);
                 widget->m_lastTakedownDelay = -1.0f;
             }
         }
@@ -510,7 +510,7 @@ afterRank:
         if (widget->m_progress->boostBar.m_fill >= widget->m_progress->boostBar.m_minFill && !widget->m_progress->boostBar.m_boosting) {
             widget->m_boostPromptDelay -= g_frameTime;
             if (widget->m_boostPromptDelay <= 0.0f) {
-                bonusText = BarText(0x89);
+                bonusText = BarText(TEXT_HOLD_A_TO_BOOST);
                 widget->m_boostPromptDelay = krPromptMargin;
                 bonusMsg = true;
                 widget->m_messageShown[4] = true;
@@ -519,7 +519,7 @@ afterRank:
             widget->m_boostPromptDelay = 5.0f;
     }
 
-    if (g_game.current->mode->GetOnlineGameModeType() == 2) {
+    if (g_game.current->mode->GetOnlineGameModeType() == ONLINETYPE_ROAD_RAGE) {
         CRaceProgress *local = &g_raceState.racerPool[0].progress;
         bool front = true;
         bool rear = true;
@@ -551,18 +551,18 @@ afterRank:
                     }
                     if (g_language == 0 || g_language == 1) {
                         d *= 0.0006213712f;
-                        unitText = BarText(0x7DA);
+                        unitText = BarText(TEXT_TO_GO_MILES);
                     } else {
                         d *= 0.001f;
-                        unitText = BarText(0x7D9);
+                        unitText = BarText(TEXT_TO_GO_KM);
                     }
                     if (0.0f < widget->m_nextDistance && d < widget->m_nextDistance) {
                         int shownDist = (int)widget->m_nextDistance;
                         distMsg = true;
                         if (shownDist == 1)     // singular and plural share one text in the game (its dead `cmp eax,1`)
-                            FormatIntUnit(&shownDist, buf, BarText(0x89F), &unitText);
+                            FormatIntUnit(&shownDist, buf, BarText(TEXT_BLUE_TEAM_HAVE_TO_GO), &unitText);
                         else
-                            FormatIntUnit(&shownDist, buf, BarText(0x89F), &unitText);
+                            FormatIntUnit(&shownDist, buf, BarText(TEXT_BLUE_TEAM_HAVE_TO_GO), &unitText);
                         widget->m_nextDistance -= 1.0f;
                     }
                 }
@@ -600,7 +600,7 @@ afterRank:
     int lapsLeft = g_game.current->GetNumLaps();
 
     if (allDone) {
-        shown = BarText(0xC44);
+        shown = BarText(TEXT_LOST_CONNECTION);
         type = 0x18;
         fresh = true;
         show = false;
@@ -610,7 +610,7 @@ afterRank:
 #pragma inline_depth(0)
         int secs = Max((int)(widget->m_finishCountdown + 0.9f), 0);
 #pragma inline_depth()
-        const UTF16 *fmt = BarText(0xC42);
+        const UTF16 *fmt = BarText(TEXT_EXITING_TO_LOBBY_IN);
         arg.heap = 0;
         sprintf(num, "%d", secs);
         Utf8ToUnicode(num, arg.text, 30);
@@ -621,12 +621,12 @@ afterRank:
         show = false;
     } else if (heavyDamage && BarWindow(widget, entry, widget->m_progress->time)) {
         widget->m_messageShown[3] = true;
-        shown = BarText(0x88C);
+        shown = BarText(TEXT_DAMAGE_CRITICAL);
         type = 9;
-        g_sfx.Play(g_sfx.m_gameBank, 0xB894EB49168A0000ULL, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_SPEEDUP, 1.0f, 1.0f, false, 0.0f);
     } else if (widget->m_showFinalLap && widget->m_progress->lap + 1 == lapsLeft &&
                BarWindow(widget, entry, widget->m_progress->lapStartTime)) {
-        shown = BarText(0x7F1);
+        shown = BarText(TEXT_FINAL_LAP);
         show = true;
     } else if (widget->m_showGaps && gapMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         shown = buf;
@@ -637,13 +637,13 @@ afterRank:
         show = false;
         shown = bonusText;
     } else if (frontMsg && BarWindow(widget, entry, widget->m_progress->time)) {
-        shown = BarText(0x89D);
+        shown = BarText(TEXT_BLUE_TEAM_BEHIND_YOU);
     } else if (rearMsg && BarWindow(widget, entry, widget->m_progress->time)) {
-        shown = BarText(0x89E);
+        shown = BarText(TEXT_BLUE_TEAM_ESCAPING);
     } else if (distMsg && BarWindow(widget, entry, widget->m_progress->time)) {
         shown = buf;
     } else if (lastMsg && BarWindow(widget, entry, widget->m_progress->time)) {
-        shown = BarText(0x8A0);
+        shown = BarText(TEXT_ONE_BLUE_TO_CATCH);
     }
 
     ShowBarEntry(shown, entry, widget, type, dt, fresh);
@@ -652,10 +652,10 @@ afterRank:
 
     switch (type) {
     case 9:
-        g_sfx.Play(g_sfx.m_gameBank, 0x5370D087C0000000ULL, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_BAD, 1.0f, 1.0f, false, 0.0f);
         return;
     case 14:
-        g_sfx.Play(g_sfx.m_gameBank, 0xBEBB1CDB8DB40000ULL, 0.9f, 1.0f, false, 0.75f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_TROPHY, 0.9f, 1.0f, false, 0.75f);
         return;
     case 4: {
         int diff = 0;
@@ -680,18 +680,18 @@ afterRank:
         return;
     }
     case 10:                            // cases 10-12 must stay three copies
-        g_sfx.Play(g_sfx.m_gameBank, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
     case 11:
-        g_sfx.Play(g_sfx.m_gameBank, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
     case 12:
-        g_sfx.Play(g_sfx.m_gameBank, 0x6048D35D03000000ULL, 1.0f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
     }
     if (type == 1 || type == 2 || type == 5 || type == 6 || type == 7 || type == 8) {
-        g_sfx.Play(g_sfx.m_gameBank, 0xB9A33E7654300000ULL, 0.75f, 1.0f, true, 0.0f);
-        g_sfx.Play(g_sfx.m_gameBank, 0x6048D35D03000000ULL, 0.5f, 1.0f, true, 0.25f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
+        g_sfx.Play(g_sfx.m_gameBank, SOUND_DING, 0.5f, 1.0f, true, 0.25f);
     }
 }
 
@@ -945,7 +945,7 @@ void CB3HUDScore::UpdateScoreObject(float dt)
         {
             CVec2 pivot(1.0f, 0.5f);
             CVec2 pos(krRankTextInset, krRankRowTop - 22.0f);
-            ((CHudSprite *)m_scoreLabel)->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krHudPanelGap, 1.0f, g_textBank->strings[0x7DB], 9, FLT_MAX);
+            ((CHudSprite *)m_scoreLabel)->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krHudPanelGap, 1.0f, g_textBank->strings[TEXT_SCORE], 9, FLT_MAX);
         }
         CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
         CVec2 size(krRankBarSizeX, krSafeMarginHeight);     // krRankBarSizeX is at 0x003897A8

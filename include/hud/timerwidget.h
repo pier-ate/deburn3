@@ -23,8 +23,6 @@ public:
     wchar_t        m_text[8];           // 0x36
 };
 
-enum { TEXT_TIMER_LABEL = 0x7DD };
-
 // 0x0005A920 (hud/titletext.cpp). Copies `src` into `dst` (at most `size` characters) with codes for
 // the letter size: "\4" before the first letter of a word, digits, '!' and '?', and "\3" before the
 // rest; with `lastWord` only the last word gets these, the words before it the smaller \2 and \1.

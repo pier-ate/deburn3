@@ -6,6 +6,7 @@
 #include "core/inobject.h"
 #include "core/defs.h"
 #include "app/stagebase.h"              // CStageBase, whose `setup` is filled here
+#include "game/gamemodes.h"             // GAMEMODE_, SINGLE_, MULTI_, EVENTSTATE_
 #include "game/racesetup.h"             // SCarId
 
 enum { kMaxEventCars = 8 };
@@ -25,12 +26,9 @@ public:
     // there is any.
     CgsID PickCar(int cls);
 
-    int   m_state;                      // +0x00 (2 = started; flow.h's g_eventState)
-    // +0x04 0 World Tour, 1 single event, 2 several players at this console, 3 online, 4 car viewer (netsnapshot.h's g_gameMode
-    // 0x463AF4)
-    int   m_mode;
-    // +0x08 the kind of event, [0] for mode 1: 0 race, 1 burning lap, 2 road rage, 3 crash; [1] for mode 2 and [2] for mode 3:
-    // 0 race, 1 road rage, 2 Team Crush, 3 Double Impact, 4 Crash Party
+    int   m_state;                      // +0x00 EVENTSTATE_ (flow.h's g_eventState)
+    int   m_mode;                       // +0x04 GAMEMODE_ (netsnapshot.h's g_gameMode 0x463AF4)
+    // +0x08 the kind of event: [0] a single event's, SINGLE_; [1] with several players at this console and [2] online, MULTI_
     int   m_rules[3];
     int   m_used;                       // +0x14
     int   m_numOpponents;               // +0x18 (race modes: second-team cars)

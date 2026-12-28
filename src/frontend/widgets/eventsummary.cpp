@@ -116,7 +116,7 @@ extern SVec2Init g_summaryTextScaleData;  // 0x00407010 (1.2, 1.2): for the scal
 static const signed char kRowIcon[4] = { 14, 15, 16, 0 };          // 0x396668
 static const signed char kRacerOrder[4] = { 2, 1, 0, 0 };          // 0x39666C
 static const signed char kRowPrompt[4] = { 1, 2, 3, 0 };           // 0x396670
-static const int kRowString[6] = { 0x2e4, 0x2e5, 0x2e6, 0xc1c, 0xc1d, 0xc1e };   // 0x396674 "GOLD!", "SILVER!", "BRONZE!"; from 0x396680 "st PLACE", "nd PLACE", "rd PLACE"
+static const int kRowString[6] = { TEXT_TARGET_GOLD, TEXT_TARGET_SILVER, TEXT_TARGET_BRONZE, TEXT_TARGET_1ST_PLACE, TEXT_TARGET_2ND_PLACE, TEXT_TARGET_3RD_PLACE };   // 0x396674 "GOLD!", "SILVER!", "BRONZE!"; from 0x396680 "st PLACE", "nd PLACE", "rd PLACE"
 extern const wchar_t kRowBlanks[] = L"            ";                // 0x0039668C
 extern const wchar_t kRowBlank[] = L" ";                            // 0x003966A8
 
@@ -385,8 +385,8 @@ bool CB3EventSummaryComponent::Show(int mode)
     switch (mode) {
     case 3:                             // beat the rival, win the car
         m_rows = 0;
-        text[0] = g_textBank->strings[0x2590 / 4];
-        text[1] = g_textBank->strings[0x2594 / 4];
+        text[0] = g_textBank->strings[TEXT_GOAL_BEAT_YOUR_RIVAL];
+        text[1] = g_textBank->strings[TEXT_GOAL_BLANK];
         extra = 0;
         break;
     case 4:                             // the last one of each lap is out
@@ -397,8 +397,8 @@ bool CB3EventSummaryComponent::Show(int mode)
             FeWriteSigned(buf, i + 1);
             BuildRow(i, buf, g_textBank->strings[kRowString[3 + i]], false);
         }
-        text[0] = g_textBank->strings[0x25a0 / 4];
-        text[1] = g_textBank->strings[0x25a4 / 4];
+        text[0] = g_textBank->strings[TEXT_GOAL_ELIMINATOR_1];
+        text[1] = g_textBank->strings[TEXT_GOAL_ELIMINATOR_2];
         extra = 0;
         break;
     case 5:                             // race series
@@ -409,8 +409,8 @@ bool CB3EventSummaryComponent::Show(int mode)
             FeWriteSigned(buf, i + 1);
             BuildRow(i, buf, g_textBank->strings[kRowString[3 + i]], false);
         }
-        text[0] = g_textBank->strings[0x25a8 / 4];
-        text[1] = g_textBank->strings[0x25ac / 4];
+        text[0] = g_textBank->strings[TEXT_GOAL_GRAND_PRIX_1];
+        text[1] = g_textBank->strings[TEXT_GOAL_GRAND_PRIX_2];
         extra = 0;
         break;
     case 2:                             // takedowns
@@ -420,9 +420,9 @@ bool CB3EventSummaryComponent::Show(int mode)
             g_feFade.m_strings.m_next += 10;
             int v = g_raceState.racerPool[0].progress.takedownTargets[kRacerOrder[i]];
             FeWriteSigned(buf, v);
-            BuildRow(i, buf, g_textBank->strings[0x3090 / 4], true);
+            BuildRow(i, buf, g_textBank->strings[TEXT_TARGET_TAKEDOWNS], true);
         }
-        FeSplitTitleText(g_textBank->strings[0x258c / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        FeSplitTitleText(g_textBank->strings[TEXT_GOAL_WIN_TAKEDOWNS], (unsigned short **)&text[0], (unsigned short **)&text[1]);
         extra = 0;
         break;
     case 1:                             // medal time on a single lap
@@ -433,7 +433,7 @@ bool CB3EventSummaryComponent::Show(int mode)
             unsigned short *s = g_feFade.m_strings.AddTime(t);
             BuildRow(i, s, kRowBlanks, false);
         }
-        FeSplitTitleText(g_textBank->strings[0x2588 / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        FeSplitTitleText(g_textBank->strings[TEXT_GOAL_BEAT_MEDAL_TIME], (unsigned short **)&text[0], (unsigned short **)&text[1]);
         extra = 0;
         break;
     case 6:                             // crash event: three amounts of money, "CRASHBREAKER IN %1 WRECKS"
@@ -450,27 +450,27 @@ bool CB3EventSummaryComponent::Show(int mode)
             FormatMoney(buf, stats[i]);
             BuildRow(i, buf, kRowBlank, false);
         }
-        text[0] = g_textBank->strings[0x25b0 / 4];
-        text[1] = g_textBank->strings[0x25b4 / 4];
+        text[0] = g_textBank->strings[TEXT_GOAL_CRASH_1];
+        text[1] = g_textBank->strings[TEXT_GOAL_CRASH_2];
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
-        FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
+        FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
         break;
     case 7:
     case 11:
     case 16:                            // race through traffic
-        FeSplitTitleText(g_textBank->strings[0x2584 / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        FeSplitTitleText(g_textBank->strings[TEXT_GOAL_WIN_THE_RACE], (unsigned short **)&text[0], (unsigned short **)&text[1]);
         extra = 0;
         m_rows = 0;
         break;
     case 9:                             // the track's takedown record
         m_rows = 0;
-        text[0] = g_textBank->strings[0x25c0 / 4];
-        text[1] = g_textBank->strings[0x25c4 / 4];
+        text[0] = g_textBank->strings[TEXT_GOAL_TAKEDOWN_RECORD_1];
+        text[1] = g_textBank->strings[TEXT_GOAL_TAKEDOWN_RECORD_2];
         extra = 0;
         break;
     case 12: {                          // the last one left, or the first with g_takedownTarget takedowns
-        const unsigned short *s = g_textBank->strings[0x306c / 4];
+        const unsigned short *s = g_textBank->strings[TEXT_LAST_STANDING_OR_TAKEDOWNS];
         int len = 0;
         while (s[len])
             len++;
@@ -484,46 +484,46 @@ bool CB3EventSummaryComponent::Show(int mode)
     }
     case 17:                            // team takedowns: blue races, red chases
         m_rows = 0;
-        text[0] = g_textBank->strings[0x25e8 / 4];
-        text[1] = g_textBank->strings[0x25ec / 4];
+        text[0] = g_textBank->strings[TEXT_GOAL_ONLINE_ROAD_RAGE_1];
+        text[1] = g_textBank->strings[TEXT_GOAL_ONLINE_ROAD_RAGE_2];
         extra = 0;
         break;
     case 8:                             // the track's lap record
         m_rows = 0;
-        text[0] = g_textBank->strings[0x25b8 / 4];
-        text[1] = g_textBank->strings[0x25bc / 4];
+        text[0] = g_textBank->strings[TEXT_GOAL_LAP_RECORD_1];
+        text[1] = g_textBank->strings[TEXT_GOAL_LAP_RECORD_2];
         extra = 0;
         break;
     case 10:                            // the junction's record in crash money
         m_rows = 0;
-        text[0] = g_textBank->strings[0x25c8 / 4];
-        text[1] = g_textBank->strings[0x25cc / 4];
+        text[0] = g_textBank->strings[TEXT_GOAL_CRASH_RECORD_1];
+        text[1] = g_textBank->strings[TEXT_GOAL_CRASH_RECORD_2];
         count = g_currentEvent->crashBreakerCars;
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
-        FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
+        FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
         big = true;
         break;
     case 13:
     case 18:                            // crash event as a team
         m_rows = 0;
-        text[0] = g_textBank->strings[0x25d0 / 4];
-        text[1] = g_textBank->strings[0x25d4 / 4];
+        text[0] = g_textBank->strings[TEXT_GOAL_TEAM_CRUSH_1];
+        text[1] = g_textBank->strings[TEXT_GOAL_TEAM_CRUSH_2];
         count = g_currentEvent->crashBreakerCars;
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
-        FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
+        FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
         big = true;
         break;
     case 14:
     case 19:                            // crash event against each other
         m_rows = 0;
-        text[0] = g_textBank->strings[0x25d8 / 4];
-        text[1] = g_textBank->strings[0x25dc / 4];
+        text[0] = g_textBank->strings[TEXT_GOAL_DOUBLE_IMPACT_1];
+        text[1] = g_textBank->strings[TEXT_GOAL_DOUBLE_IMPACT_2];
         count = g_currentEvent->crashBreakerCars;
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
-        FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
+        FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
         big = true;
         break;
     case 15:
@@ -547,10 +547,10 @@ bool CB3EventSummaryComponent::Show(int mode)
             }
             text[0] = g_textBank->strings[id];
         }
-        text[1] = g_textBank->strings[0x1294 / 4];
+        text[1] = g_textBank->strings[TEXT_GET_READY];
         extra = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 20;
-        FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
+        FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
         big = true;
         break;
     }
@@ -562,7 +562,7 @@ bool CB3EventSummaryComponent::Show(int mode)
             FeWriteSigned(buf, i + 1);
             BuildRow(i, buf, g_textBank->strings[kRowString[3 + i]], false);
         }
-        FeSplitTitleText(g_textBank->strings[0x2584 / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        FeSplitTitleText(g_textBank->strings[TEXT_GOAL_WIN_THE_RACE], (unsigned short **)&text[0], (unsigned short **)&text[1]);
         extra = 0;
         break;
     }

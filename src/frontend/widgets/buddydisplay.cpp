@@ -257,13 +257,13 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     m_titles[0].height = krNameHeaderSize;
     m_titles[0].font = g_graphicsManager.m_fontSmall;
     m_titles[0].style = 0;
-    m_titles[0].text = g_textBank->strings[0x26];
+    m_titles[0].text = g_textBank->strings[TEXT_FRIEND_NAME];
     m_titles[0].pivot = CVec2(0.0f, 0.5f);
     m_titles[1].colour = g_feFade.m_highlight;
     m_titles[1].height = krStateHeaderSize;
     m_titles[1].font = g_graphicsManager.m_fontSmall;
     m_titles[1].style = 0;
-    m_titles[1].text = g_textBank->strings[0x27];
+    m_titles[1].text = g_textBank->strings[TEXT_FRIEND_PRESENCE];
     m_titles[1].pivot = CVec2(0.0f, 0.5f);
     m_hdrRow.cell[2].draw = (void *)DrawFeCellFitB;
     m_hdrRow.cell[2].measure = (void *)FeGetCellTextSize;
@@ -442,7 +442,7 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
         }
     }
     if (!m_hadMsg && newMsg)
-        SfxPlayInline(g_sfx.m_frontEndBank, 0x937D5199EDFC0000ui64, 0.5f, 1.0f, false, 0.0f);
+        SfxPlayInline(g_sfx.m_frontEndBank, SOUND_MAILGOT, 0.5f, 1.0f, false, 0.0f);
     m_hadMsg = newMsg;
 }
 
@@ -539,11 +539,11 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
 
     if (m_numOffline >= 0) {
         if (numOffline < m_numOffline && !g_sfx.m_busy) {
-            SfxPlayInline(g_sfx.m_frontEndBank, 0x565A446C20BEF600ui64, 0.3f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, SOUND_BUDDY_POS, 0.3f, 1.0f, false, 0.0f);
             g_sfx.m_busy = 0x3C;
         }
         if (numOffline > m_numOffline && !g_sfx.m_busy) {
-            SfxPlayInline(g_sfx.m_frontEndBank, 0x565A446C12F79E00ui64, 0.5f, 1.0f, false, 0.0f);
+            SfxPlayInline(g_sfx.m_frontEndBank, SOUND_BUDDY_NEG, 0.5f, 1.0f, false, 0.0f);
             g_sfx.m_busy = 0x3C;
         }
     }
@@ -564,18 +564,18 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
             BuddyGetFlag(&g_buddyClient, name, &pending);
             m_rows[i - m_scroll].cell[1].draw = 0;
             if (pending) {
-                m_states[i - m_scroll].text = g_textBank->strings[0x64 / 4];
+                m_states[i - m_scroll].text = g_textBank->strings[TEXT_BLOCKED];
             } else if (state != 0) {
                 if (state > 0 && state <= 5) {
                 if (known) {
                     Utf8ToUnicode(text, m_stateText[i - m_scroll], 0x64);
                     m_states[i - m_scroll].text = m_stateText[i - m_scroll];
                 } else {
-                    m_states[i - m_scroll].text = g_textBank->strings[0x58 / 4];
+                    m_states[i - m_scroll].text = g_textBank->strings[TEXT_ONLINE];
                 }
                 }
             } else {
-                m_states[i - m_scroll].text = g_textBank->strings[0x54 / 4];
+                m_states[i - m_scroll].text = g_textBank->strings[TEXT_OFFLINE];
             }
             Utf8ToUnicode(name, m_nameText[i - m_scroll], 0x10);
             bool selected = i - m_scroll == m_list.pos;

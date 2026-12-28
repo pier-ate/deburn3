@@ -275,20 +275,6 @@ bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 extern bool g_autoImpactTime;  // 0x004AE1DC
 #endif
 
-// Localised strings: g_textBank->strings[id] (include/core/textbank.h).
-
-enum
-{
-    TEXT_UNIT_KMH       = 0x7C2,
-    TEXT_UNIT_MPH       = 0x7C3,
-    TEXT_UNIT_KM        = 0x7C7,
-    TEXT_UNIT_MILES     = 0x7C8,
-    TEXT_LAP            = 0x7D3,        // lap counter label
-    TEXT_BUTTON_PROMPT  = 0x88F,        // "IMPACT TIME" (hud/buttonprompt)
-    TEXT_DISTANCE       = 0x89A,        // "BLUE TEAM GOAL" (hud/escapedistance)
-    TEXT_BONUS_EVENT    = 0xBE1         // "STEER INTO RIVALS TO SCORE AFTERTOUCH TAKEDOWNS" (hud/buttonprompt)
-};
-
 // CFont (baseline at 0x10, glyph buckets): include/cg1/font.h, shared with render/eatrax.h.
 
 extern int     g_language;            // 0x0045B9BC (0 and 1 use miles)

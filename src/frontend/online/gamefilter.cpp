@@ -39,9 +39,9 @@ inline float UnplacedConstants265(float r) { return r * krPopupWidth; }
 extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // The text ids of the three rows' choices and the language numbers of the third row's (0 = any).
-static const int kRowChoices0[6] = { 0x2C5, 0x2C8, 0x2CA, 0x2C6, 0x2C9, 0xC4F };                                        // 0x003942A4
-static const int kRowChoices1[4] = { 0xC4F, 0x3C1, 0x3C2, 0x3C3 };                                                      // 0x003942BC
-static const int kRowChoices2[11] = { 0xC4F, 0x3EF, 0x3F3, 0x3F1, 0x3F0, 0x3F6, 0x3F2, 0x3F4, 0x3F5, 0x3EE, 0x3F7 };    // 0x003942CC
+static const int kRowChoices0[6] = { TEXT_MODE_SINGLE_RACE, TEXT_MODE_ROAD_RAGE, TEXT_MODE_TEAM_CRUSH, TEXT_MODE_DOUBLE_IMPACT, TEXT_MODE_PARTY_CRASH, TEXT_FILTER_ANY };                                        // 0x003942A4
+static const int kRowChoices1[4] = { TEXT_FILTER_ANY, TEXT_RANK_WITHIN_1000, TEXT_RANK_WITHIN_2000, TEXT_RANK_WITHIN_5000 };                                                      // 0x003942BC
+static const int kRowChoices2[11] = { TEXT_FILTER_ANY, TEXT_LANGUAGE_ENGLISH, TEXT_LANGUAGE_JAPANESE, TEXT_LANGUAGE_GERMAN, TEXT_LANGUAGE_FRENCH, TEXT_LANGUAGE_SPANISH, TEXT_LANGUAGE_ITALIAN, TEXT_LANGUAGE_KOREAN, TEXT_LANGUAGE_PORTUGUESE, TEXT_LANGUAGE_DUTCH, TEXT_LANGUAGE_SWEDISH };    // 0x003942CC
 static const int kRowValues2[11] = { 0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11 };                                               // 0x003942F8
 
 // FUNCTION: 0x000ab320 ?Prepare@CB3OnlineOptimatchOptionsPage@@QAE_NPBUSLobbyFilter@@@Z
@@ -58,30 +58,30 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     view->m_filter = filter;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[3141]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_OPTIMATCH]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x10000000041ULL, 0);
     g_widgetMgr.m_promptBar.Refresh();
     view->m_list.pos = 0;
     view->m_list.count = 3;
     COption *body = &view->m_rows[0];
-    body->label = g_textBank->strings[697];
+    body->label = g_textBank->strings[TEXT_OPTION_GAME_MODE];
     body->choices = kRowChoices0;
     body->count = 6;
     body->kind = OPTION_CHOICE;
     body->disabled = false;
     body->choiceDisabled = 0;
     body->shortened = 0;
-    view->m_rows[1].label = g_textBank->strings[955];
+    view->m_rows[1].label = g_textBank->strings[TEXT_RANK_LIMIT];
     view->m_rows[1].choices = kRowChoices1;
     view->m_rows[1].count = 4;
     view->m_rows[1].kind = OPTION_CHOICE;
     view->m_rows[1].disabled = false;
     view->m_rows[1].choiceDisabled = 0;
     view->m_rows[1].shortened = 0;
-    view->m_rows[2].label = g_textBank->strings[1005];
+    view->m_rows[2].label = g_textBank->strings[TEXT_LANGUAGE];
     view->m_rows[2].choices = kRowChoices2;
     view->m_rows[2].count = 11;
     view->m_rows[2].kind = OPTION_CHOICE;
@@ -116,19 +116,19 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
 void CB3OnlineOptimatchOptionsPage::Update()
 {
     CB3OnlineOptimatchOptionsPage *view = this;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (!g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         }
         return;
     }
@@ -136,7 +136,7 @@ void CB3OnlineOptimatchOptionsPage::Update()
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
         return;
     }
@@ -149,7 +149,7 @@ void CB3OnlineOptimatchOptionsPage::Update()
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
         return;
     }
@@ -189,9 +189,9 @@ void CB3OnlineOptimatchOptionsPage::UpdateScroll()
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
         }
         if (--*value < 0)
             *value = count - 1;

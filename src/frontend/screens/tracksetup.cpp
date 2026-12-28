@@ -150,7 +150,7 @@ bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     screen->m_minOpponents = 0;
     screen->m_maxOpponents = 4;
     if (screen->m_opponents > 4)
@@ -162,9 +162,9 @@ bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
     do {        // must stay a do-while
         if (!IsLocked(i)) {
             screen->m_crashEvents[screen->m_numCrashEvents] = g_crashEventIds[i];
-            int text = i + 0x5AD;
+            int text = i + TEXT_CRASH_EVENT_NAME;
             if (i < 0)
-                text = 0x47B;
+                text = TEXT_LOBBY_INVALID_GAME_ID;
             screen->m_crashEventTexts[screen->m_numCrashEvents] = text;
             screen->m_numCrashEvents++;
         }
@@ -185,9 +185,9 @@ bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
                 screen->m_regions[screen->m_numRegions] = region;
                 int text;
                 switch (region) {
-                case REGION_US: text = 0x2CC; break;
-                case REGION_EU: text = 0x2CD; break;
-                case REGION_AS: text = 0x2CE; break;
+                case REGION_US: text = TEXT_USA; break;
+                case REGION_EU: text = TEXT_EUROPE; break;
+                case REGION_AS: text = TEXT_FAR_EAST; break;
                 default:        text = 0;     break;
                 }
                 screen->m_regionTexts[screen->m_numRegions] = text;
@@ -250,7 +250,7 @@ bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
 void CB3MultiplayerGameOptionsPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (m_state) {
         case STATE_MENU:
             UpdateMenu();
@@ -283,13 +283,13 @@ void CB3MultiplayerGameOptionsPage::UpdateMenu()
         g_feFade.m_result = 0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -297,13 +297,13 @@ void CB3MultiplayerGameOptionsPage::UpdateMenu()
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -476,18 +476,18 @@ static __forceinline void OpenOptions(const CFeListPos *list, const COption *row
 void CB3MultiplayerGameOptionsPage::ShowMenuThreeRows(unsigned short count)
 {
     CONV_STACK(count);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14A]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_RACE]);
     CFeListPos *list = &m_cursor;
     list->pos = count;
     list->count = 3;
     COption *rows = m_options;
-    InitChoiceInl(rows, g_textBank->strings[685], m_regionTexts, (char)m_numRegions, 0, 0);
+    InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
     int numTracks = m_numTracks;
     if (numTracks > 1)
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 0, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 0, 0);
     else
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
-    InitRangeInl(&m_options[2], (const COptionRange *)&m_minOpponents, g_textBank->strings[0x2B3], 0, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 1, 0);
+    InitRangeInl(&m_options[2], (const COptionRange *)&m_minOpponents, g_textBank->strings[TEXT_OPTION_RIVALS], 0, 0);
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
@@ -505,17 +505,17 @@ void CB3MultiplayerGameOptionsPage::ShowMenuThreeRows(unsigned short count)
 void CB3MultiplayerGameOptionsPage::ShowMenuTwoRows(unsigned short count)
 {
     CONV_STACK(count);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14B]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_ROAD_RAGE]);
     CFeListPos *list = &m_cursor;
     list->pos = count;
     list->count = 2;
     COption *rows = m_options;
-    InitChoiceInl(rows, g_textBank->strings[685], m_regionTexts, (char)m_numRegions, 0, 0);
+    InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
     int numTracks = m_numTracks;
     if (numTracks > 1)
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 0, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 0, 0);
     else
-        InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
+        InitChoiceInl(&m_options[1], g_textBank->strings[TEXT_OPTION_TRACK], m_trackTexts, (char)numTracks, 1, 0);
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
@@ -535,18 +535,18 @@ void CB3MultiplayerGameOptionsPage::ShowMenuOneRow(unsigned short count)
     case 2:
         goto plain;
     case 3:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14E]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_DOUBLE_IMPACT]);
         break;
     default:
     plain:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x14D]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_TEAM_CRUSH]);
         break;
     }
     CFeListPos *list = &m_cursor;
     list->pos = count;
     list->count = 1;
     COption *rows = m_options;
-    InitChoiceInl(rows, g_textBank->strings[0x2BB], m_crashEventTexts, (char)m_numCrashEvents, 0, 0);
+    InitChoiceInl(rows, g_textBank->strings[TEXT_OPTION_JUNCTION], m_crashEventTexts, (char)m_numCrashEvents, 0, 0);
     OpenOptions(list, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
@@ -676,7 +676,7 @@ void CMenuScreen::Reset()
 {
     m_cursor = 0;
     m_count = 0;
-    m_titleId = 0x128;
+    m_titleId = TEXT_PLACEHOLDER;
     for (int i = 0; i < 10; i++) {
         m_textIds[i] = 0x128;
         m_alwaysDisabled[i] = true;

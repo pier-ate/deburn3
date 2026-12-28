@@ -263,7 +263,7 @@ bool CB3CarStatsComponent::Open(bool showLocked)
     // meets it; the game's code is that of the later times throughout. Both the text and the picture are needed here.
     if (0) {
         CursorSetupTextAt(m_labels[0], g_graphicsManager.m_fontSmall, g_carCursorPos[0] * kCursorScale + kCursorTextOffset,
-                          &kCursorTextPivot, &kCursorArrowColourA, g_textBank->strings[0x16E],
+                          &kCursorTextPivot, &kCursorArrowColourA, g_textBank->strings[TEXT_TOP_SPEED],
                           (PFN_FeSpriteDraw)Draw2DTextA, krCursorTextSize);
         CVec2 size = kCursorArrowSize * kCursorScale;
         CVec2 anchor = g_carCursorPos[0] * kCursorScale + kCursorArrowOffset;
@@ -272,12 +272,12 @@ bool CB3CarStatsComponent::Open(bool showLocked)
     }
     CVec4 colour(g_feFade.colour.v);
     {
-        const unsigned short *text = g_textBank->strings[0x16E];
+        const unsigned short *text = g_textBank->strings[TEXT_TOP_SPEED];
         CursorSetupTextAt(m_labels[0], g_graphicsManager.m_fontSmall, CursorPlus(g_carCursorPos[0] * kCursorScale, kCursorTextOffset),
                           &kCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, krCursorTextSize);
     }
     {
-        const unsigned short *text = g_textBank->strings[0x170];
+        const unsigned short *text = g_textBank->strings[TEXT_WEIGHT];
         CursorSetupTextAt2(m_labels[1], g_graphicsManager.m_fontSmall, g_carCursorPos[1] * kCursorScale + kCursorTextOffset,
                           &kCursorTextPivot, &colour, text, (PFN_FeSpriteDraw)Draw2DTextA, krCursorTextSize);
     }
@@ -374,7 +374,7 @@ __declspec(selectany) void *volatile g_linkEscapeFe578[] = { &g_feFade.m_progres
 // Slot 0: the bars rise into their strip while the menu opens (2) and sink while it closes (3). `arg` holds a float.
 void CB3CarStatsComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase == 2 || g_feFade.m_phase == 3) {
+    if (g_feFade.m_phase == CFeFade::PHASE_FADE_IN || g_feFade.m_phase == CFeFade::PHASE_FORWARD) {
         CVec2 p(kCursorRootPosition.x, (1.0f - g_feFade.m_progress) * kCursorRootSize.y);
         m_rootPos->pos = p;
     }

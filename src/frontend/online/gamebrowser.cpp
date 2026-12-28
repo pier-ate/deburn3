@@ -114,7 +114,7 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
     unsigned short *workText = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
     m_workText = workText;
-    const unsigned short *joinCaption = g_textBank->strings[0x72];
+    const unsigned short *joinCaption = g_textBank->strings[TEXT_JOINING_GAME];
     int captionLen = 0;
     while (joinCaption[captionLen] != 0)
         captionLen++;
@@ -124,21 +124,21 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
     m_mode = mode;
     m_filter = filter;
     if (mode == 1)
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0xC46]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_QUICK_MATCH]);
     else
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0xC45]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_OPTIMATCH]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x41, 0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     OnlineInitTable(this);
-    const unsigned short *helpText = g_textBank->strings[0x6F];
+    const unsigned short *helpText = g_textBank->strings[TEXT_RETRIEVING_GAMES];
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = helpText;
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_gameBrowserPanelPivot,
-                                      &kPanelSize, (int)g_textBank->strings[0x6F], krMessageTextHeight, true,
+                                      &kPanelSize, (int)g_textBank->strings[TEXT_RETRIEVING_GAMES], krMessageTextHeight, true,
                                       krTextExtentX, 0x67, 0);
     m_state = STATE_SEARCHING;
     m_cursor.pos = 0;
@@ -371,7 +371,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         if (g_widgetMgr.m_scrollBar.m_active)
             g_widgetMgr.m_scrollBar.Release();
         g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_gameBrowserPanelPivot,
-                                          &kPanelSize, (int)g_textBank->strings[0x74], krMessageTextHeight, false, 0.0f, 0, 0);
+                                          &kPanelSize, (int)g_textBank->strings[TEXT_NO_GAMES_FOUND], krMessageTextHeight, false, 0.0f, 0, 0);
         CFeWidget *prompt = &g_widgetMgr.m_prompts;
         if (prompt->m_active)
             prompt->Release();
@@ -523,7 +523,7 @@ bool CB3OnlineOptimatchMenuPage::ShowJoinProgress(int row)
     // Must be one struct.
     struct { UTF16 empty[0x1E]; UTF16 *name; UTF16 buf[0x20]; } nameStr;
     Utf8ToUnicode(m_name, nameStr.buf, 0x20);
-    const UTF16 *format = g_textBank->strings[0x72];
+    const UTF16 *format = g_textBank->strings[TEXT_JOINING_GAME];
     UTF16 *text = m_statusText;
     nameStr.empty[0] = 0;
     nameStr.name = nameStr.buf;
@@ -575,9 +575,9 @@ static __forceinline void JoinPlayBack()
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
-            JoinSfxPlay(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            JoinSfxPlay(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
-            JoinSfxPlay(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            JoinSfxPlay(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
     }
 }
 static __forceinline void JoinSfxMove() { g_sfx.PlayVertical(); }
@@ -588,7 +588,7 @@ static __forceinline void JoinSfxJoined() { g_sfx.PlayJoinedGame(); }
 // game was found: NO_GAMES, LISTING_ROOMS, TRYING_ROOMS, and result 0x2D opens the screen that makes a game.
 void CB3OnlineOptimatchMenuPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CLobbyClient *lobby = &g_netSession.m_lobby;       // the status query is a virtual call
     switch (m_state) {
@@ -621,7 +621,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             JoinPlayBack();
             return;
         }
@@ -629,14 +629,14 @@ void CB3OnlineOptimatchMenuPage::Update()
             g_feFade.m_result = 0x24;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled) {
-                    JoinSfxPlay(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    JoinSfxPlay(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                     return;             // must stay, though there is nothing left to skip
                 }
-                JoinSfxPlay(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                JoinSfxPlay(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
             }
             return;
         }
@@ -673,14 +673,14 @@ void CB3OnlineOptimatchMenuPage::Update()
             g_feFade.m_result = 0x24;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 // ONLY-MATCHING: the volatile reads stop the compiler from merging these calls with case 1's.
                 if (g_sfx.m_enabled)
-                    JoinSfxPlay(*(void *MATCH_VOLATILE *)&g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    JoinSfxPlay(*(void *MATCH_VOLATILE *)&g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
-                    JoinSfxPlay(*(void *MATCH_VOLATILE *)&g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    JoinSfxPlay(*(void *MATCH_VOLATILE *)&g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
             }
             return;
         }
@@ -706,8 +706,8 @@ void CB3OnlineOptimatchMenuPage::Update()
             return;
         m_state = STATE_BROWSING;
         g_widgetMgr.m_messageBox.DoRelease();
-        g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x6F], false, false, 80.0f);
-        JoinShowTextPanel(g_textBank->strings[0x6F]);
+        g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_RETRIEVING_GAMES], false, false, 80.0f);
+        JoinShowTextPanel(g_textBank->strings[TEXT_RETRIEVING_GAMES]);
         return;
     }
     case STATE_JOIN_CHOSEN:
@@ -729,7 +729,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             JoinSfxJoined();
@@ -755,7 +755,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             startTail:
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
                 return;
             }
@@ -886,19 +886,19 @@ void CB3OnlineOptimatchMenuPage::SetRowMode(int row, int headerKind)
     Cell(row * 5 + 7).draw = (PTableCellCb)DrawFeCellFitB;
     switch (headerKind) {
     case 0:
-        Label(row * 5 + 7).text = g_textBank->strings[0x2c5];
+        Label(row * 5 + 7).text = g_textBank->strings[TEXT_MODE_SINGLE_RACE];
         break;
     case 1:
-        Label(row * 5 + 7).text = g_textBank->strings[0x2c8];
+        Label(row * 5 + 7).text = g_textBank->strings[TEXT_MODE_ROAD_RAGE];
         break;
     case 4:
-        Label(row * 5 + 7).text = g_textBank->strings[0x2c9];
+        Label(row * 5 + 7).text = g_textBank->strings[TEXT_MODE_PARTY_CRASH];
         break;
     case 3:
-        Label(row * 5 + 7).text = g_textBank->strings[0x2c6];
+        Label(row * 5 + 7).text = g_textBank->strings[TEXT_MODE_DOUBLE_IMPACT];
         break;
     case 2:
-        Label(row * 5 + 7).text = g_textBank->strings[0x2ca];
+        Label(row * 5 + 7).text = g_textBank->strings[TEXT_MODE_TEAM_CRUSH];
         break;
     case 5:
         Label(row * 5 + 7).text = 0;
@@ -945,7 +945,7 @@ void CB3OnlineOptimatchMenuPage::SetRowCount(int cur, int max, int row)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 extern const int g_onlineRowTexts[16] = {                // 0x00394158 11 car categories, then ([11 + col]) the table's captions
-    914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358, 3984, 907, 908, 910, 911,
+    TEXT_CLASS_NONE, TEXT_CLASS_OF_HOST, TEXT_COMPACT, TEXT_MUSCLE, TEXT_COUPE, TEXT_SPORT, TEXT_SUPER, TEXT_RACE_SPECIAL, TEXT_HEAVYWEIGHT, TEXT_SUPER_HEAVYWEIGHT, TEXT_HEAVYWEIGHT_SPECIAL, TEXT_NONE, TEXT_GAME_LIST_NAME, TEXT_GAME_LIST_MODE, TEXT_GAME_LIST_SERIES, TEXT_GAME_LIST_PLAYERS,
 };
 CVec2 g_gameBrowserPanelPivot(0.0f, 0.0f);                           // 0x004A3050
 // ==== end of data ====

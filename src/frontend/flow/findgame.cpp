@@ -62,18 +62,18 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
             case 0:
                 g_tourTrack = *(CgsID *)&Lobby().m_trackLo;
                 g_onlineRaceType = Lobby().m_gameMode;
-                g_menuFlow.SetState(0x94414018F8506AFEui64, 0);
+                g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
                 return;
             }
             return;
         case 3:
             switch (self->m_screen) {
             case 1:
-                g_menuFlow.SetState(0x94414018F8512871ui64, 0);
+                g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
                 return;
             case 0:
                 if (self->m_searchMode == 1) {
-                    g_menuFlow.SetState(0x94414018F8512871ui64, 0);
+                    g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
                     return;
                 }
                 g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
@@ -83,17 +83,17 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
             return;
         case 0x18:
             if (self->m_searchMode == 1) {
-                g_menuFlow.SetState(0x94414018F8512871ui64, 0);
+                g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
                 return;
             }
             g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
             self->m_screen = 1;
             return;
         case 0x2D:
-            g_menuFlow.SetState(0x94414018F84B7CB7ui64, 0);
+            g_menuFlow.SetState(kMenuStateOnlineGameCreate, 0);
             return;
         case 0x24:
-            g_menuFlow.SetState(0x94413E2F8A91F137ui64, 1);
+            g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
             return;
         }
         return;

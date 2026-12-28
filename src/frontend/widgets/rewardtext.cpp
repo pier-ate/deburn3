@@ -56,7 +56,7 @@ static const float kLayoutFadeTime[5] = { 0.3f, 0.3f, 0.3f, 0.25f, 0.6f };
 extern const float krCarStayTimes[5] = { 2.5f, 2.0f, 2.0f, -1.0f, -1.0f }; // the same for mode 7
 static const unsigned char kLayoutLayer[5] = { 0, 0, 0, 1, 1 };
 extern const int g_tourInviteTexts[3][2] = { { 2871, 2872 }, { 2873, 2874 }, { 2875, 2876 } }; // 0x00395710 mode 3: invited to an event in the USA, Europe, the Far East
-extern const int g_tourCompletedTexts[3] = { 3126, 3127, 3984 };   // 0x00395728 mode 8: Race Tour or Crash Tour completed
+extern const int g_tourCompletedTexts[3] = { TEXT_RACE_TOUR_COMPLETED, TEXT_CRASH_TOUR_COMPLETED, TEXT_NONE };   // 0x00395728 mode 8: Race Tour or Crash Tour completed
 
 const CVec2 kTitlePosition(320.0f, 180.0f);                             // 0x004065A0
 const CVec2 kFirstLinePosition(320.0f, 220.0f);                         // 0x004065A8
@@ -277,7 +277,7 @@ void CB3AwardTextComponent::BuildTexts()
     {
         CFeSpriteDef *spr = m_sprites[0];
         FeInlinePromptText(spr, (CPromptTextView *)&spr->invSize, g_graphicsManager.m_font,
-                           (const wchar_t *)g_textBank->strings[0x389], &kTitlePosition, CVec2(0.5f, 0.5f),
+                           (const wchar_t *)g_textBank->strings[TEXT_CONGRATULATIONS], &kTitlePosition, CVec2(0.5f, 0.5f),
                            &g_feFade.m_white, 1, 1, 1, krTitleTextSize, krTitleTextSize, 0, FLT_MAX);
     }
     PromptTextRef((CHudSprite *)m_sprites[1], (const wchar_t *)g_textBank->strings[v0], kFirstLinePosition, CVec2(0.5f, 0.5f),
@@ -300,7 +300,7 @@ void CB3AwardTextComponent::BuildTexts()
         m_sprites[4] = g_feFade.m_texDict.Alloc(root, m_layer + 1);
         m_sprites[3] = g_feFade.m_texDict.Alloc(root, m_layer + 1);
         TitleTextRef((CFeSprite *)m_sprites[4], kCarNamePosition, CVec2(1.0f, 1.0f), g_textBank->strings[v2]);
-        PromptTextRef((CHudSprite *)m_sprites[3], (const wchar_t *)g_textBank->strings[0xB26], kUnlockedPosition,
+        PromptTextRef((CHudSprite *)m_sprites[3], (const wchar_t *)g_textBank->strings[TEXT_UNLOCKED], kUnlockedPosition,
                       CVec2(0.5f, 0.5f), 1, krUnlockedTextSize);
         CVec2 p = kUnlockedPosition;
         CFeSpriteDef *s = m_sprites[3];
@@ -368,7 +368,7 @@ void CB3AwardTextComponent::Layout()
         case 3:
             m_sprites[i]->drawParam = krMessageBlinkScale * inv;
             if (!m_played[i]) {
-                SfxPlayInline(g_sfx.m_frontEndBank, 0xB9A33E7654300000ui64, 0.7f, 1.0f, false, 0.0f);
+                SfxPlayInline(g_sfx.m_frontEndBank, SOUND_SWOOSH, 0.7f, 1.0f, false, 0.0f);
                 m_played[i] = true;
             }
             break;

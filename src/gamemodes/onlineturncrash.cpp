@@ -380,7 +380,7 @@ const UTF16 *CB3OnlineTurnBasedCrashLogic::GetResultsPageString()
 {
     switch (m_state) {
     case 9:
-        return g_textBank->strings[0x10A0 / 4];
+        return g_textBank->strings[TEXT_SYNCHRONIZING_SCORE];
     case 10: {
         CNetPlayer *player = g_netSession.FindPlayer(m_replayPlayers[0]);
         bool allReady;
@@ -395,30 +395,30 @@ const UTF16 *CB3OnlineTurnBasedCrashLogic::GetResultsPageString()
             }
         }
         if (allReady)
-            return g_textBank->strings[0x10A4 / 4];
-        return g_textBank->strings[0x1518 / 4];
+            return g_textBank->strings[TEXT_SYNCHRONIZING_REPLAY];
+        return g_textBank->strings[TEXT_WAITING_FOR_PLAYERS_SPACED];
     }
     default:
         if (!g_worldReady)
-            return g_textBank->strings[0x10A8 / 4];
+            return g_textBank->strings[TEXT_LOADING_REPLAY];
         if (m_firstContinueDone) {
             CUtf8Text playerName;
             if (m_replayPlayers[0] == g_netSession.m_localPlayerId) {
-                const UTF16 *format = g_textBank->strings[0xBB8 / 4];
+                const UTF16 *format = g_textBank->strings[TEXT_WINNING_REPLAY];
                 playerName.text = (const char *)&g_localPlayerKey;
                 FormatWithText(playerName, (UTF16 *)&m_pad74, format);
             } else {
                 CNetPlayer *player = g_netSession.FindPlayer(m_replayPlayers[0]);
                 if (player) {
                     playerName.text = ((CB3NetworkPlayer *)player)->GetName();
-                    FormatWithText(playerName, (UTF16 *)&m_pad74, g_textBank->strings[0xBB8 / 4]);
+                    FormatWithText(playerName, (UTF16 *)&m_pad74, g_textBank->strings[TEXT_WINNING_REPLAY]);
                 } else {
                     *(UTF16 *)&m_pad74 = 0;
                 }
             }
             return (UTF16 *)&m_pad74;
         }
-        return g_textBank->strings[0x950 / 4];
+        return g_textBank->strings[TEXT_YOUR_REPLAY];
     }
 }
 

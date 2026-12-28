@@ -240,7 +240,7 @@ void __stdcall ResetVehicleBank(CVehicleBank *bank)
         car->m_numWheels = 4;
         car->m_numWheelsCopy = 4;
         car->m_tuning = 0;
-        car->m_driverKind = 2;
+        car->m_driverKind = DRIVERKIND_AI;
         if (g_aiPhysicsMonitorId == -1)
             g_aiPhysicsMonitorId = 0;
         if (!g_aiPhysicsRegistered)
@@ -252,12 +252,12 @@ void __stdcall ResetVehicleBank(CVehicleBank *bank)
         car->m_numWheels = 4;
         car->m_numWheelsCopy = 4;
         car->m_tuning = 0;
-        car->m_driverKind = 3;
+        car->m_driverKind = DRIVERKIND_NETWORK;
     }
     for (int i = 0; i < 0x40; i++) {
         CVehicle *extraCar = (CVehicle *)&bank->m_extra[i];
         ConstructVehiclePhysics(extraCar);
-        extraCar->m_driverKind = 4;
+        extraCar->m_driverKind = DRIVERKIND_TRAFFIC;
     }
     for (int i = 0; i < 0x20; i++)
         ConstructProp(&bank->m_looseProps[i]);
@@ -486,8 +486,8 @@ bool ResetEntityTable(CVehicleBank *bank)
         CB3StageLogic *mode = g_session ? g_session->mode : 0;
         int start;
         int n;                          // sections to walk
-        if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4
-                     || mode->GetOnlineGameModeType() == 5)) {
+        if (mode && (mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE
+                     || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)) {
             CLocalSlot *local = LocalCarAt(0);
             n = 19;
             int id = ((CVehicle *)local)->m_streamSection;
@@ -1263,7 +1263,7 @@ void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
         }
         // A bounce. A car that also touches the world (a wall) goes straight to the crash below, however slow the hit and
         // without asking canCrash; not so a network player's car.
-        if (!car->m_touching || car->m_driverKind == 3) {
+        if (!car->m_touching || car->m_driverKind == DRIVERKIND_NETWORK) {
             if (plain) {
                 float overlap = 0.0f - sep;     // must be a local
                 CVec4 &shift = car->m_pushOut;
@@ -2026,8 +2026,8 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
     t->m_numCars[3]++;
     if (g_session) {
         CB3StageLogic *mode = g_session->mode;
-        if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4
-                     || mode->GetOnlineGameModeType() == 5))
+        if (mode && (mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE
+                     || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE))
             BreakerAddTracked(&g_breakerState, (char *)other->obj, (char *)old, *(bool *)&a);
     }
     if ((char)c && old->m_trailer) {
@@ -2317,7 +2317,7 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
     CVec4 myPos = ((const CCarEntity *)carIn)->Matrix().row[3];
     CVec4 d, rv;                           // push direction (cars and pools) and random offset (pools), see BlastObject
     int nearCount = 0;
-    if (((CCarEntity *)carIn)->m_driverKind == 4) {
+    if (((CCarEntity *)carIn)->m_driverKind == DRIVERKIND_TRAFFIC) {
         unsigned char cid = ((CPoolCar *)carIn)->m_driver;
         int i = 0;
         do {

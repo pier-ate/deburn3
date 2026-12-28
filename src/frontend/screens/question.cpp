@@ -47,12 +47,7 @@ inline float UnplacedConstants198(float r) { return r * krPopupWidth; }
 #include <stdio.h>
 #include "core/startvalue.h"
 
-enum
-{
-    TEXT_PROMPT_BUTTON1 = 0x8B,
-    TEXT_PROMPT_BUTTON2 = 0x13E,
-    PROMPT_CUSTOM = 9,
-};
+enum { PROMPT_CUSTOM = 9 };
 
 // FUNCTION: 0x00075db0 ?Show@CB3ErrorPage@@
 // The message screen (g_screenMgr+0xF0C) used by the flow states for errors and confirmations.
@@ -66,8 +61,8 @@ bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[titleId]);
     if (prompt == PROMPT_CUSTOM)
         g_widgetMgr.m_messageBox.SetPromptTexts(prompt, g_textBank->strings[messageId],
-                                            g_textBank->strings[TEXT_PROMPT_BUTTON1],
-                                            g_textBank->strings[TEXT_PROMPT_BUTTON2], 0xE, false);
+                                            g_textBank->strings[TEXT_START_TROUBLESHOOTER],
+                                            g_textBank->strings[TEXT_PROMPT_CANCEL], 0xE, false);
     else
         g_widgetMgr.m_messageBox.SetPrompt(prompt, g_textBank->strings[messageId], 0xF, false);
     return true;
@@ -77,7 +72,7 @@ bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 // A yes/no prompt: confirming starts the fade-out (phase 3), backing out the "back" fade (4).
 void CB3ErrorPage::Update()
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
         case 0:
         case 3:
@@ -87,7 +82,7 @@ void CB3ErrorPage::Update()
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
             break;
@@ -100,7 +95,7 @@ void CB3ErrorPage::Update()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
             break;
         }

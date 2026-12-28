@@ -483,7 +483,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     WHEEL.m_landed = 1;
                     hits++;
                     // A crashed car's hard landing on a front wheel damages the parts.
-                    if (m_crashed && m_driverKind == 1 && w < 2 && j > 2000.0f) {
+                    if (m_crashed && m_driverKind == DRIVERKIND_LOCAL && w < 2 && j > 2000.0f) {
                         CgsID id = m_racer->progress.CarId();
                         ImpactVehicleDeformInl(m_damage, 0, (CPartDyn *)&m_damage->fx, this, m_def, id, 2, 2, &pos, &nrm, j * 0.5f, false);
                     }
@@ -733,12 +733,12 @@ void CVehicle::ResetNetState()
     m_numWheels = 4;
     m_numWheelsCopy = 4;
     m_tuning = 0;
-    m_driverKind = 2;
+    m_driverKind = DRIVERKIND_AI;
     if (lead == -1)
         g_aiPhysicsMonitorId = 0;
     if (!g_aiPhysicsRegistered)
         g_aiPhysicsRegistered = true;
-    m_driverKind = 1;
+    m_driverKind = DRIVERKIND_LOCAL;
     m_numWallQuads = 0;
     m_numWallVerts = 0;
     m_numWallTris = 0;
@@ -1077,7 +1077,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     bool music = false;
     if (!g_onlineStage) {
         music = true;
-    } else if (g_session->mode->GetOnlineGameModeType() == 3) {
+    } else if (g_session->mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS) {
         music = true;
     }
     if (music && g_raceState.numLocal == 1) {
@@ -1342,7 +1342,7 @@ void CVehicle::ActivateCrashBreaker()
         *(int *)&combo->m_awardTime = *(int *)&combo->m_racer->progress.time;       // copied as an integer
         combo->m_showAward = true;
     }
-    g_sfx.Play(g_sfx.m_gameBank, 0x5975A035F95C0000ui64, 1.0f, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_gameBank, SOUND_CBREAK, 1.0f, 1.0f, false, 0.0f);
 }
 #pragma inline_depth()
 

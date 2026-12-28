@@ -330,7 +330,7 @@ void CFeFade::Update()
         } else if (g_widgetMgr.m_controllerRemoved.m_active) {
             FeTickPrompt(*(int *)&dt);
         }
-        if (!g_input.ActivePadsConnected() && m_screen != &g_screenMgr.m_loadingScreen && g_game.state != 4) {
+        if (!g_input.ActivePadsConnected() && m_screen != &g_screenMgr.m_loadingScreen && g_game.state != GAMESTATE_LOAD_WORLD) {
             if (!g_onlineStage) {
                 if (!g_widgetMgr.m_controllerRemoved.m_active) {
                     g_widgetMgr.m_controllerRemoved.m_active = true;
@@ -351,7 +351,7 @@ void CFeFade::Update()
     }
     if (m_loading) {
         if (m_screen == 0) {
-            CgsID menu = 0x94413FA737AAA797ui64;
+            CgsID menu = kMenuStateLoading;
             FeFadeEnterMenu(menu);
         }
         m_loading = false;
@@ -372,9 +372,9 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
     }
 }
 
@@ -392,9 +392,9 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
     }
 }
 

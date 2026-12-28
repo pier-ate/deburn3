@@ -56,14 +56,14 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
     l->pos = 0;
     l->count = 2;
     COption *body = &v->m_body0;
-    body->label = g_textBank->strings[2430];        // +0x25F8
+    body->label = g_textBank->strings[TEXT_TAKEDOWN_CAMERA];        // +0x25F8
     body->choices = g_onOffTextIds;
     body->count = 2;
     body->kind = OPTION_CHOICE;
     body->disabled = false;
     body->choiceDisabled = 0;
     body->shortened = 0;
-    v->m_body1.label = g_textBank->strings[2431];   // +0x25FC
+    v->m_body1.label = g_textBank->strings[TEXT_CRASH_IMPACT_TIME];   // +0x25FC
     v->m_body1.choices = g_manualAutomaticTextIds;
     v->m_body1.count = 2;
     v->m_body1.kind = OPTION_CHOICE;
@@ -77,7 +77,7 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(1, (int)(*(char *)&g_autoImpactTime != 0), krItemTextCentreX[type]);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[2429]);    // +0x25F4
+    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[TEXT_GAMEPLAY]);    // +0x25F4
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x10a, 0xf);
     g_widgetMgr.m_promptBar.Refresh();
@@ -88,7 +88,7 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
 // Idle input: up/down move the cursor, left/right flip the option under it, accept and back leave.
 void CB3MyBurnoutSettingsGameplayPage::Update()
 {
-    if (g_feFade.m_phase != 5) {
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN) {
         return;
     }
     CB3MyBurnoutSettingsGameplayPage *v = this;
@@ -113,7 +113,7 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
                 g_feFade.m_pad = g_game.input.acceptPad;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 4;
+                g_feFade.m_phase = CFeFade::PHASE_BACK;
                 PlayFeBackSound();
                 return;
             } else if (pad->menu.rep[MENU_BACK].pressed) {
@@ -121,15 +121,15 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
                 g_feFade.m_result = 3;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 4;
+                g_feFade.m_phase = CFeFade::PHASE_BACK;
                 if (g_sfx.m_backStarted) {
                     return;
                 }
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled) {
-                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 } else {
-                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
                 }
                 return;
             }
@@ -157,6 +157,6 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-int g_onOffTextIds[2] = { 395, 394 };                       // 0x003EAFE4
-int g_manualAutomaticTextIds[2] = { 2433, 2432 };                     // 0x003EAFEC
+int g_onOffTextIds[2] = { TEXT_GAMEPLAY_OFF, TEXT_GAMEPLAY_ON };                       // 0x003EAFE4
+int g_manualAutomaticTextIds[2] = { TEXT_MANUAL, TEXT_AUTOMATIC };                     // 0x003EAFEC
 // ==== end of data ====

@@ -40,7 +40,7 @@ void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c)
         case 1:
             switch (g_screenMgr.m_myBurnoutTraining.m_selection) {
             case 0:
-                g_flowFilm.heading = 0x982;
+                g_flowFilm.heading = TEXT_RACE_TRAINING;
                 g_flowFilm.length = krLongMovieLength;
                 switch (g_language) {
                 case 10: g_flowFilm.film = 0x12; break;
@@ -56,7 +56,7 @@ void CB3MyBurnoutTrainingState::OnMessage(int msg, int a, int b, int c)
                 break;
 
             case 1:
-                g_flowFilm.heading = 0x983;
+                g_flowFilm.heading = TEXT_CRASH_TRAINING;
                 g_flowFilm.length = krShortMovieSeconds;
                 switch (g_language) {
                 case 10: g_flowFilm.film = 0x0A; break;

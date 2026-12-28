@@ -85,33 +85,33 @@ extern const float g_k39CC00    = 0.85f;                 // 0x0039CC00 (the copy
 const float krSoundRange50      = 50.0f;
 const float krCarAlarmVolume    = 0.55f;
 static const CgsID kCratePayloadSounds[17] = {
-    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
-    0x0000000000000000ui64, 0xCFC16BCBACFD55A6ui64,
-    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
-    0xCFC16BCBACFD55A6ui64, 0x941C524F385610A6ui64,
-    0xCFC16BCBACFD55A6ui64, 0x9643AE7D4DB8A626ui64,
-    0x5B568999817AD900ui64, 0x5B568999817AD900ui64,
-    0x5B568999817AD900ui64, 0xCFC16BCBACFD55A6ui64,
-    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
-    0xCFC16BCBACFD55A6ui64,
+    SOUND_WOODENBOXH13, SOUND_WOODENBOXH13,
+    0x0000000000000000ui64, SOUND_WOODENBOXH13,
+    SOUND_WOODENBOXH13, SOUND_WOODENBOXH13,
+    SOUND_WOODENBOXH13, SOUND_METALBOXHT13,
+    SOUND_WOODENBOXH13, SOUND_MTLBARRIER13,
+    SOUND_CONTAINERH, SOUND_CONTAINERH,
+    SOUND_CONTAINERH, SOUND_WOODENBOXH13,
+    SOUND_WOODENBOXH13, SOUND_WOODENBOXH13,
+    SOUND_WOODENBOXH13,
 };   // 0x0039CC10
 static const CgsID kBarrelPayloadSounds[17] = {
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0x0000000000000000ui64, 0x941C524F385610A6ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0x0000000000000000ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    0x0000000000000000ui64, SOUND_METALBOXHT13,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    0x0000000000000000ui64, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT,
 };   // 0x0039CC98
 static const CgsID kBoatPayloadSounds[17] = {
-    0x557852A3504B0A00ui64, 0x557852A3504B0A00ui64,
-    0x557852A3504B0A00ui64, 0x0000000000000000ui64,
-    0x0000000000000000ui64, 0x557852A3504B0A00ui64,
+    SOUND_BOATPAYHIT, SOUND_BOATPAYHIT,
+    SOUND_BOATPAYHIT, 0x0000000000000000ui64,
+    0x0000000000000000ui64, SOUND_BOATPAYHIT,
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x0000000000000000ui64, 0x557852A3504B0A00ui64,
+    0x0000000000000000ui64, SOUND_BOATPAYHIT,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
@@ -119,9 +119,9 @@ static const CgsID kBoatPayloadSounds[17] = {
 };   // 0x0039CD20
 static const CgsID kLogPayloadSounds[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0xCFC16CD7C5E60A00ui64, 0x0000000000000000ui64,
+    SOUND_WOODLOGHIT, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0xCFC16CD7C5E60A00ui64, 0x0000000000000000ui64,
+    SOUND_WOODLOGHIT, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
@@ -130,9 +130,9 @@ static const CgsID kLogPayloadSounds[17] = {
 };   // 0x0039CDA8
 static const CgsID kHayBalePayloadSounds[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x767167278D650A00ui64, 0x0000000000000000ui64,
+    SOUND_HAYBALEHIT, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x767167278D650A00ui64, 0x0000000000000000ui64,
+    SOUND_HAYBALEHIT, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
@@ -151,26 +151,26 @@ static const CgsID kHayDrumPayloadSounds[17] = {
     0x0000000000000000ui64,
 };   // 0x0039CEB8
 static const CgsID kCableDrumPayloadSounds[17] = {
-    0x537E906654C18AA6ui64, 0x5941A311061CF700ui64,
-    0x0000000000000000ui64, 0x5941A311061CF700ui64,
-    0x5941A311061CF700ui64, 0x0000000000000000ui64,
-    0x0000000000000000ui64, 0x5941A311061CF700ui64,
+    SOUND_BARRIERHIT13, SOUND_CABLEDRUMH,
+    0x0000000000000000ui64, SOUND_CABLEDRUMH,
+    SOUND_CABLEDRUMH, 0x0000000000000000ui64,
+    0x0000000000000000ui64, SOUND_CABLEDRUMH,
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x5941A311061CF700ui64, 0x5941A311061CF700ui64,
-    0x5941A311061CF700ui64, 0xCFC16BCBACFD55A6ui64,
-    0xCFC16BCBACFD55A6ui64, 0xCFC16BCBACFD55A6ui64,
-    0x5941A311061CF700ui64,
+    SOUND_CABLEDRUMH, SOUND_CABLEDRUMH,
+    SOUND_CABLEDRUMH, SOUND_WOODENBOXH13,
+    SOUND_WOODENBOXH13, SOUND_WOODENBOXH13,
+    SOUND_CABLEDRUMH,
 };   // 0x0039CF40
 static const CgsID kContainerPayloadSounds[17] = {
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x0000000000000000ui64, 0x5B568999817AD900ui64,
-    0x5B568999817AD900ui64, 0x5B568999817AD900ui64,
-    0x0000000000000000ui64, 0x5B568999817AD900ui64,
-    0x941C524F385610A6ui64, 0x0000000000000000ui64,
+    0x0000000000000000ui64, SOUND_CONTAINERH,
+    SOUND_CONTAINERH, SOUND_CONTAINERH,
+    0x0000000000000000ui64, SOUND_CONTAINERH,
+    SOUND_METALBOXHT13, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64,
-    0x0000000000000000ui64, 0xA04E303B8D1D0A00ui64,
-    0xA04E303B8D1D0A00ui64, 0xA04E303B8D1D0A00ui64,
-    0x5B568999817AD900ui64,
+    0x0000000000000000ui64, SOUND_OILDRUMHIT,
+    SOUND_OILDRUMHIT, SOUND_OILDRUMHIT,
+    SOUND_CONTAINERH,
 };   // 0x0039CFC8
 const float krCrashStreamFront  = 0.71f;
 const float krCrashStreamRear   = 0.6f;
@@ -709,8 +709,8 @@ bool CAudioGame1150::Prepare()
     {
         CStageBase *cur = g_game.current;
         CB3StageLogic *mode = cur ? cur->mode : 0;
-        if (!mode || !(mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 ||
-                       mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
+        if (!mode || !(mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS ||
+                       mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)) {
             t->m_prepareState = 0x17;
             return true;
         }
@@ -879,7 +879,7 @@ void CTrackAudio::Update()
     Tick(m_propCooldown[7]);
     if (currentLink) {
         CB3StageLogic *mode = g_game.current->mode;
-        if (mode && mode->GetOfflineGameModeType() == 3)
+        if (mode && mode->GetOfflineGameModeType() == OFFLINETYPE_ROAD_RAGE)
             boostModeActive = true;
     }
     for (int playerIdx = 0; playerIdx < g_raceState.numLocal; playerIdx++) {
@@ -1325,37 +1325,37 @@ void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
     params.m_y = pos->y;
     params.m_z = pos->z;
     switch (key) {
-    case 0x55784E69E8000000ui64:
+    case SOUND_BOAT:
         id = kBoatPayloadSounds[m_trackIndex];
         params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_BOAT]);
         break;
-    case 0x537E8FD3B1000000ui64:
+    case SOUND_BARREL:
         id = kBarrelPayloadSounds[m_trackIndex];
         params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_BARREL]);
         break;
-    case 0x5970064FC9FA8000ui64:
+    case SOUND_CBLDRUM:
         id = kCableDrumPayloadSounds[m_trackIndex];
         params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_CABLE_DRUM]);
         break;
-    case 0x5B568999817A5C00ui64:
+    case SOUND_CONTAINER:
         id = kContainerPayloadSounds[m_trackIndex];
         params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_CONTAINER]);
         break;
-    case 0x5BBA30EB90C68000ui64:
+    case SOUND_CRATE1M:
         id = kCratePayloadSounds[m_trackIndex];
         params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_CRATE]);
         break;
-    case 0x8FB24F74B8000000ui64:
+    case SOUND_LOG:
         id = kLogPayloadSounds[m_trackIndex];
         if (m_payloads[PAYLOAD_LOG].minImpulse >= t)
             return;
         params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_LOG]);
         break;
-    case 0x76716724D9535000ui64:
+    case SOUND_HAYBAIL2:
         id = kHayDrumPayloadSounds[m_trackIndex];
         params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_HAY_DRUM]);
         break;
-    case 0x76716724D92C4000ui64:
+    case SOUND_HAYBAIL1:
         id = kHayBalePayloadSounds[m_trackIndex];
         params.m_volume = ImpactVolume(t, m_payloads[PAYLOAD_HAY_BALE]);
         break;
@@ -2347,7 +2347,7 @@ void CTrackAudio::StartCrashStream(const CVec4 *soundPos)
         CgsID stateId = 0;              // 0 when there is no state (both halves in registers)
         if (state)
             stateId = state->m_id;
-        if (stateId == 0xBA38E7C8878337FFui64)      // "S_PCOUTRO___"
+        if (stateId == CAMSTATE_OUTRO)      // "S_PCOUTRO___"
             return;
     }
     CVec4 offset = Vec4Sub(*soundPos, m_listenerMatrix[0].row[3]);

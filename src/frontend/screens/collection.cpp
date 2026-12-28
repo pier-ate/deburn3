@@ -54,7 +54,7 @@ bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     SetCollection(mode);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x103, 3);
@@ -69,19 +69,19 @@ bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
 // Per-frame update (phase 5 only): back leaves, up/down step the row by one entry.
 void CB3MyBurnoutRewardsHeadlinesPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -118,13 +118,13 @@ void CB3MyBurnoutRewardsHeadlinesPage::SetCollection(int mode)
     m_collection = mode;
     switch (mode) {
     case 2:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[1753]);    // +0x1B64
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SIGNATURE_TAKEDOWNS]);    // +0x1B64
         break;
     case 1:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[1752]);    // +0x1B60
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SPECIAL_EVENT_POSTCARD]);    // +0x1B60
         break;
     case 0:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[1751]);    // +0x1B5C
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_NEW_CRASH_HEADLINE]);    // +0x1B5C
         break;
     }
 }

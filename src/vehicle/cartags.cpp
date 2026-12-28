@@ -183,7 +183,7 @@ void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
                     Set2DStateB(0);
                     Set2DZTest(true);
                 }
-                DrawTagSprite(&pos, results, (unsigned short *)g_textBank->strings[1993 + place], s, (int)other,
+                DrawTagSprite(&pos, results, (unsigned short *)g_textBank->strings[TEXT_CAR_TAG_1ST + place], s, (int)other,
                               (int)self, 0.0f, 0, 0, krHalfFrame);
             }
             if (begun) {
@@ -255,12 +255,12 @@ void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
     unsigned short *text = ((CTagTexts *)tags)->text[idx];
     FormatMoney(text, money);
     int nameId;
-    if (car->m_driverKind == 1) {
+    if (car->m_driverKind == DRIVERKIND_LOCAL) {
         int i = FindCarIndex(car->m_racer->progress.CarId());
-        nameId = i > -1 ? g_hudCarText[i] : 0x4E9;
+        nameId = i > -1 ? g_hudCarText[i] : TEXT_UNKNOWN_TRACK;
     } else {
         int i = FindTrafficIndex(g_trafficCarIds[((CPoolCar *)car)->m_modelIndex]);
-        nameId = i > -1 ? g_hudTrafficText[i] : 0x4E9;
+        nameId = i > -1 ? g_hudTrafficText[i] : TEXT_UNKNOWN_TRACK;
     }
     const unsigned short *s = g_textBank->strings[nameId];
     unsigned short *d = g_hudTagName;

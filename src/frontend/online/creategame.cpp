@@ -40,7 +40,7 @@
 #include "core/conv.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
-extern const int kInviteChoiceTextIds[4] = { 0x3C0, 0x3C1, 0x3C2, 0x3C3 };   // 0x00393524
+extern const int kInviteChoiceTextIds[4] = { TEXT_RANK_NO_RESTRICTION, TEXT_RANK_WITHIN_1000, TEXT_RANK_WITHIN_2000, TEXT_RANK_WITHIN_5000 };   // 0x00393524
 const float krHelpTextHeight = 26.0f;
 
 const CVec2 kHelpPosition(320.0f, 352.0f);                              // 0x00405170
@@ -91,7 +91,7 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     {
         unsigned short *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
@@ -122,7 +122,7 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
         g_feFade.m_strings.m_next += 0x80;
         m_helpText = text;
     }
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x417]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CREATE_GAME]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x111, 3);
     g_widgetMgr.m_promptBar.Refresh();
@@ -147,12 +147,12 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     SMenuHeader *header = (SMenuHeader *) & m_row;
     header->row = 0;
     header->numRows = 4;
-    SetMenuBody(&m_bodies[0], g_textBank->strings[0x3B9], m_nameText, 1, OPTION_FIELD);
+    SetMenuBody(&m_bodies[0], g_textBank->strings[TEXT_GAME_NAME], m_nameText, 1, OPTION_FIELD);
     m_bodies[0].shortened = m_nameItemText;
-    SetMenuBody(&m_bodies[1], g_textBank->strings[0x3BA], m_passwordText, 1, OPTION_FIELD);
+    SetMenuBody(&m_bodies[1], g_textBank->strings[TEXT_GAME_PASSWORD], m_passwordText, 1, OPTION_FIELD);
     m_bodies[1].shortened = m_passwordItemText;
-    SetMenuBody(&m_bodies[2], g_textBank->strings[0x3BB], kInviteChoiceTextIds, 4, OPTION_CHOICE);   // 0x393524
-    SetMenuRange(&m_bodies[3], g_textBank->strings[0x3BC], &m_minPlayers, OPTION_RANGE);
+    SetMenuBody(&m_bodies[2], g_textBank->strings[TEXT_RANK_LIMIT], kInviteChoiceTextIds, 4, OPTION_CHOICE);   // 0x393524
+    SetMenuRange(&m_bodies[3], g_textBank->strings[TEXT_PLAYER_LIMIT], &m_minPlayers, OPTION_RANGE);
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, &m_bodies[0]);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
     if (type != 0) {
@@ -174,7 +174,7 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
 // Each state must have its own call, also where two are the same.
 void CB3OnlineGameCreateOptionsPage::Update()
 {
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (m_state) {
         case 0:
             UpdateMenu();
@@ -221,13 +221,13 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -235,13 +235,13 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -263,14 +263,14 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         case 0:
             m_state = 1;
             w.Show(true, 0);
-            w.SetAllowableCharacters(0x282);
+            w.SetAllowableCharacters(TEXT_LETTERS_GAME_NAME);
             w.m_maxLength = 0x20;
             w.SetTextUtf8(m_nameUtf8, true);
             break;
         case 1:
             m_state = 2;
             w.Show(true, 0);
-            w.SetAllowableCharacters(0xC43);
+            w.SetAllowableCharacters(TEXT_LETTERS_MAIL);
             w.m_maxLength = 0x11;
             w.SetTextUtf8(m_passwordUtf8, false);
             break;
@@ -300,10 +300,10 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
     }
     if (g_game.input.MenuLeft(0)) {
         w.SelectNextLeft();
-        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuRight(0)) {
         w.SelectNextRight();
-        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
         w.SelectNextUp();
         g_sfx.PlayKbMove();
@@ -374,9 +374,9 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
         }
         if (--*cursor < lo)
             *cursor = hi - 1;
@@ -417,7 +417,7 @@ void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
     } else if (m_row == 1) {
         UnicodeToUtf8(KBD_TEXT, utf8, 0x11);
         if ((length < 4 || length > 0x11) && length != 0) {
-            FeSetPrompt(2, g_textBank->strings[0x3C5], 0, false);
+            FeSetPrompt(2, g_textBank->strings[TEXT_GAME_PASSWORD_LENGTH], 0, false);
             m_state = 5;
         } else {
             if (length != 0) {
@@ -475,20 +475,20 @@ __declspec(noinline) void CB3OnlineGameCreateOptionsPage::BuildHelpText()
     sep[0] = ',';
     sep[1] = ' ';
     sep[2] = 0;
-    WStrNCat(m_helpText, 0x80, g_textBank->strings[0x3C6]);
+    WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_AVAILABLE_GAME_MODES]);
     if (m_numPlayers <= 6) {
-        WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C5]);
+        WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_MODE_SINGLE_RACE]);
         WStrNCat(m_helpText, 0x80, sep);
-        WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C8]);
+        WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_MODE_ROAD_RAGE]);
         WStrNCat(m_helpText, 0x80, sep);
         if (m_numPlayers == 2) {
-            WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2CA]);
+            WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_MODE_TEAM_CRUSH]);
             WStrNCat(m_helpText, 0x80, sep);
-            WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C6]);
+            WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_MODE_DOUBLE_IMPACT]);
             WStrNCat(m_helpText, 0x80, sep);
         }
     }
-    WStrNCat(m_helpText, 0x80, g_textBank->strings[0x2C9]);
+    WStrNCat(m_helpText, 0x80, g_textBank->strings[TEXT_MODE_PARTY_CRASH]);
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

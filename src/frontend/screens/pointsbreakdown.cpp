@@ -39,7 +39,7 @@ bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     int style, text;
     switch (mode) {
     case 0:
@@ -73,7 +73,7 @@ void CB3EventPointsPage::Update()
 {
     bool b = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_finished;
     g_widgetMgr.m_prompts.m_hidden = b;
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         if (b) {
             if (g_game.input.MenuAccept(0))
                 g_widgetMgr.m_postEvent.m_clock = krPopupWidth;

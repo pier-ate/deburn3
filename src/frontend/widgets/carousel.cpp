@@ -143,13 +143,13 @@ void CB3CarouselComponent::Init()
 int FeLobbyPageTextId(int page)
 {
     switch (page) {
-    case 0: return 0xBDA;
-    case 1: return 0xBDB;
-    case 2: return 0xBDC;
-    case 3: return 0xBDD;
-    case 4: return 0xBDE;
-    case 6: return 0xBDF;
-    default: return 0xBE0;
+    case 0: return TEXT_COMPACT_SERIES;
+    case 1: return TEXT_MUSCLE_SERIES;
+    case 2: return TEXT_COUPE_SERIES;
+    case 3: return TEXT_SPORTS_SERIES;
+    case 4: return TEXT_SUPER_SERIES;
+    case 6: return TEXT_HEAVYWEIGHTS;
+    default: return TEXT_SPECIAL_SERIES;
     }
 }
 
@@ -191,7 +191,7 @@ void CB3CarouselComponent::ShowCarName()
         if (idx > -1)
             textId = g_carTextIds[idx];
         else
-            textId = 0x4EA;
+            textId = TEXT_UNKNOWN_TRACK_CAPITALS;
         const UTF16 *text = g_textBank->strings[textId];
         {
             CVec2 pivot(1.0f, 1.0f);
@@ -494,7 +494,7 @@ void CB3CarouselComponent::Update(int dt)
 // Slot 0: update only while the screen is idle.
 void CB3CarouselComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase == 5)
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)
         Update(arg);
 }
 

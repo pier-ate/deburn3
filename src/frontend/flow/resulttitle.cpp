@@ -33,7 +33,7 @@ void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_ENTER:
         if (g_game.IsCrashMode()) {
-            g_eventState = 3;
+            g_eventState = EVENTSTATE_ENDED;
             g_menuFlow.SetState(kMenuStateLoading, 0);
         } else {
             g_screenMgr.m_eventFinished.Activate();
@@ -53,7 +53,7 @@ void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
 void FlowCheckSessionEnd()
 {
     if (g_frontEndRequest.m_canReplay && g_feFade.m_loading) {
-        g_eventState = 3;
+        g_eventState = EVENTSTATE_ENDED;
         g_menuFlow.SetState(kMenuStateLoading, 0);
         return;
     }

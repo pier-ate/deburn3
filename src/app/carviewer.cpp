@@ -569,9 +569,9 @@ void CCarViewer::Update()
             for (int k = 0; k < 6; k++)
                 r->partFlags[k] = 0;
         }
-        if (g_game.mode == 5) {
+        if (g_game.mode == GAMESTATE_RUN) {
             g_game.nextTask = &g_frontEnd;
-            g_game.state = 6;
+            g_game.state = GAMESTATE_LEAVE_STAGE;
         }
     }
 }

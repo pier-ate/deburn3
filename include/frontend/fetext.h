@@ -4,17 +4,11 @@
 #define FRONTEND_FETEXT_H
 
 #include "cg1/wstring.h"
+#include "core/textids.h"
 #include "frontend/fecommon.h"          // g_textBank
 
 extern int   g_language;                // 0x0045B9BC
 // g_thousandSep and g_minusSign are in include/cg1/wstring.h.
-
-enum
-{
-    TEXT_TIME_FORMAT  = 0x988,          // "%1:%2.%3"-style format used by FormatTime
-    TEXT_UNIT_METRES  = 0x7C4,
-    TEXT_UNIT_FEET    = 0x7C5
-};
 
 void   FormatMoney(UTF16 *out, int value);                      // 0x63F50 (out=EAX, value=EDX)
 void   FormatTime(UTF16 *out, float seconds);                   // 0x63FD0 (seconds=XMM0, out on the stack)

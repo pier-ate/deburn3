@@ -621,7 +621,7 @@ void CB3HelpBarComponent::SetAmount(int pos, bool last)
     CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
     FormatMoney(text, pos);
     if (!g_sfx.m_countBusy) {
-        SfxPlayInline(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);
+        SfxPlayInline(0, SOUND_COUNT, 0.25f, 1.0f, false, 0.0f);
         g_sfx.m_countBusy = 2;
     }
     g_engineDuckTime = g_worldTime + kTen;
@@ -684,7 +684,7 @@ void CB3HelpBarComponent::UpdateFrame(int arg)
     if (!box || g_feFade.m_phase < 2)
         return;
     if (g_feFade.m_phase > 4) {
-        if (g_feFade.m_phase != 5)
+        if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
             return;
         float half = krHelpSlideDuration;
         CB3HelpBarComponent *v = this;  // the pulse must go through a pointer

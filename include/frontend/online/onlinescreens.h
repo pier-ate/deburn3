@@ -20,7 +20,7 @@ __forceinline void OnlineScreenAccept()
     g_feFade.m_startFlag = false;
     g_feFade.m_pad = g_game.input.acceptPad;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     PlayFeStartSound();
 }
 
@@ -30,7 +30,7 @@ __forceinline void OnlineScreenBack(int result)
     g_feFade.m_result = result;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 4;
+    g_feFade.m_phase = CFeFade::PHASE_BACK;
     PlayFeBackSound();
 }
 

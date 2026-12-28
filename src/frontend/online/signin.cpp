@@ -119,7 +119,7 @@ bool CB3OnlineSignInPage::Activate()
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     for (int i = 0; i < 0x28; i++) {
         unsigned short *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
@@ -131,7 +131,7 @@ bool CB3OnlineSignInPage::Activate()
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    const unsigned short *help = g_textBank->strings[0xA5];
+    const unsigned short *help = g_textBank->strings[TEXT_RETRIEVING_GAMERTAG];
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = help;
     g_singleHelp.list.count = 1;
@@ -148,15 +148,15 @@ bool CB3OnlineSignInPage::Activate()
         m_state = 0;
         if (g_widgetMgr.m_heading.m_active)
             g_widgetMgr.m_heading.Release();
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x76]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_GAMERTAG]);
     }
     view->m_passcodeFailures = 0;
     if (!g_sfx.m_verticalStarted) {
         g_sfx.m_verticalStarted = true;
         if (g_sfx.m_enabled)
-            g_sfx.Play(g_sfx.m_gameBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+            g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
         else
-            g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
     }
     return true;
 }
@@ -166,7 +166,7 @@ bool CB3OnlineSignInPage::Activate()
 // updates), 3 passcode, 4 a prompt that goes back to the list, 5 error message, 6 "really leave?" prompt.
 void CB3OnlineSignInPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     switch (m_state) {
     case 0:
@@ -181,13 +181,13 @@ void CB3OnlineSignInPage::Update()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
             }
         } else {
             PollUserState();
@@ -221,7 +221,7 @@ void CB3OnlineSignInPage::ShowAccountList()
     if (g_widgetMgr.m_heading.m_active) {
         g_widgetMgr.m_heading.Release();
     }
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x76]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_GAMERTAG]);
     m_state = 1;
     if (g_widgetMgr.m_scrollVSelect.m_active) {
         g_widgetMgr.m_scrollVSelect.DoRelease();
@@ -256,12 +256,12 @@ void CB3OnlineSignInPage::ShowAccountList()
         list->count = 1;
     }
     CMenuItem *items = m_items;
-    items->text = g_textBank->strings[0x57];
+    items->text = g_textBank->strings[TEXT_CREATE_NEW_ACCOUNT];
     items->disabled = false;
-    m_items[1].text = g_textBank->strings[0x8D];
+    m_items[1].text = g_textBank->strings[TEXT_MANAGE_ACCOUNTS];
     m_items[1].disabled = false;
     g_widgetMgr.m_scrollVSelect.Setup(list, items);
-    g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x76], false, false, 80.0f);
+    g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_SELECT_GAMERTAG], false, false, 80.0f);
 }
 
 // 0xB4100: polls the pads for a typed character (0 when none); 0xB3840: continues once the passcode is sent.
@@ -294,10 +294,10 @@ void CB3OnlineSignInPage::UpdateAccountList()
             v->m_list.count = 1;
         }
         CMenuItem &back = v->m_items[0];
-        back.text = g_textBank->strings[0x57];
+        back.text = g_textBank->strings[TEXT_CREATE_NEW_ACCOUNT];
         back.disabled = false;
         CMenuItem &signOut = v->m_items[1];
-        signOut.text = g_textBank->strings[0x8D];
+        signOut.text = g_textBank->strings[TEXT_MANAGE_ACCOUNTS];
         signOut.disabled = false;
         g_widgetMgr.m_scrollVSelect.Setup(&v->m_list, v->m_items);
     }
@@ -329,9 +329,9 @@ void CB3OnlineSignInPage::UpdateAccountList()
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         if (list->pos == 0 || list->pos == 1) {
             m_exitAction = list->pos != 0;
@@ -359,13 +359,13 @@ void CB3OnlineSignInPage::UpdateAccountList()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
             }
             break;
         }
@@ -399,7 +399,7 @@ void OnlineEnterWait()
         g_widgetMgr.m_text.m_text = 0;
     }
     // ShowTextPanel (frontend/textpanel.h) written out; the texture must be read twice (`texture`, `root`).
-    const unsigned short *text = g_textBank->strings[0x12];
+    const unsigned short *text = g_textBank->strings[TEXT_SIGNING_IN_TO_LIVE];
     int texture = g_feFade.m_texDict.m_textureId;
     g_widgetMgr.m_text.m_active = true;
     g_widgetMgr.m_text.m_0B = false;
@@ -418,10 +418,10 @@ void OnlineEnterWait()
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
     g_widgetMgr.m_text.m_panel = panel;
     panel->SetupPanelEx(&kPanelAnchor, &g_signInWaitPanelPivot, &kPanelSize, 0x1b, 0);
-    g_widgetMgr.m_helpBar.SetText(g_textBank->strings[0x12], false, false, 80.0f);
+    g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_SIGNING_IN_TO_LIVE], false, false, 80.0f);
     if (g_widgetMgr.m_heading.m_active)
         g_widgetMgr.m_heading.Release();
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x76]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_GAMERTAG]);
     if (g_widgetMgr.m_scrollVSelect.m_active)
         g_widgetMgr.m_scrollVSelect.DoRelease();
     if (g_widgetMgr.m_passCode.m_active) {
@@ -474,8 +474,8 @@ void CB3OnlineSignInPage::PollUserState()
             g_widgetMgr.m_messageBox.DoRelease();
         int prompt = g_onlineMessages[m_error].prompt;
         if (prompt == 9)
-            g_widgetMgr.m_messageBox.SetPromptTexts(prompt, text, g_textBank->strings[0x8B],
-                                               g_textBank->strings[0x13E], 0xE, false);
+            g_widgetMgr.m_messageBox.SetPromptTexts(prompt, text, g_textBank->strings[TEXT_START_TROUBLESHOOTER],
+                                               g_textBank->strings[TEXT_PROMPT_CANCEL], 0xE, false);
         else
             g_widgetMgr.m_messageBox.SetPrompt(prompt, text, 0xF, false);
         m_state = 5;
@@ -503,13 +503,13 @@ void CB3OnlineSignInPage::PollErrorPrompt()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
             }
         }
         return;
@@ -550,13 +550,13 @@ void CB3OnlineSignInPage::PollErrorPrompt()
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -576,8 +576,8 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
 {
     CONV_STACK_THIS();
     CB3OnlineSignInPage *view = this;
-    const unsigned short *format = g_textBank->strings[12];
-    const unsigned short *title = g_textBank->strings[13];
+    const unsigned short *format = g_textBank->strings[TEXT_ENTER_PASS_CODE_FOR];
+    const unsigned short *title = g_textBank->strings[TEXT_ENTER_PASS_CODE];
     unsigned short *buffer = view->m_promptText;
     struct { unsigned short empty[0x1E]; const unsigned short *name; } s;   // must be one struct
     s.empty[0] = 0;
@@ -715,13 +715,13 @@ back:
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                    g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
             }
         }
     }
@@ -746,7 +746,7 @@ void OnlineShowBackPrompt()
 {
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0x86], 5, false);
+    FE_SET_PROMPT_DIRECT(7, g_textBank->strings[TEXT_DASHBOARD_LOSES_GAME], 5, false);
 }
 
 // FUNCTION: 0x000b4590 ?PollExitPrompt@CB3OnlineSignInPage@@

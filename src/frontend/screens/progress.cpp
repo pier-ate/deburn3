@@ -46,20 +46,20 @@ static __forceinline void ShowBuildMenu(CB3MyBurnoutProgressPage *screen)
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     screen->m_list.pos = (unsigned short)screen->m_selection;
     screen->m_list.count = 4;
     CMenuItem *items = screen->m_items;
-    items->text = g_textBank->strings[0x9E7];
+    items->text = g_textBank->strings[TEXT_PROGRESS_RACE];
     items->disabled = false;
     items->isNew = false;
-    screen->m_items[1].text = g_textBank->strings[0x9E8];
+    screen->m_items[1].text = g_textBank->strings[TEXT_PROGRESS_CRASH];
     screen->m_items[1].disabled = false;
     screen->m_items[1].isNew = false;
-    screen->m_items[2].text = g_textBank->strings[0x9E9];
+    screen->m_items[2].text = g_textBank->strings[TEXT_PROGRESS_TOTAL];
     screen->m_items[2].disabled = false;
     screen->m_items[2].isNew = false;
-    screen->m_items[3].text = g_textBank->strings[0x1B5];
+    screen->m_items[3].text = g_textBank->strings[TEXT_STATS];
     screen->m_items[3].disabled = false;
     screen->m_items[3].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &screen->m_list, items, false, krScreenWidth, false);
@@ -76,10 +76,10 @@ bool CB3MyBurnoutProgressPage::Show()
         g_feFade.m_loading = false;
     }
     ShowBuildMenu(this);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x1AF]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_PROGRESS]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
-    const unsigned short *help = g_textBank->strings[0x6EF];
+    const unsigned short *help = g_textBank->strings[TEXT_HELP_PROGRESS];
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = help;
     g_singleHelp.list.count = 1;
@@ -118,20 +118,20 @@ bool CB3MyBurnoutProgressPage::Show()
 // panel), accept on the last entry continues (phase 3).
 void CB3MyBurnoutProgressPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CPad *p = &g_onlinePlayers[g_onlineActivePlayer];
     if (p->menu.rep[kMenuBack].pressed) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        g_feFade.m_phase = 4;
+        g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(g_sfx.m_gameBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(g_sfx.m_frontEndBank, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -141,7 +141,7 @@ void CB3MyBurnoutProgressPage::Update()
         m_list.pos++;
     } else {
         if (p->menu.rep[kMenuAccept].pressed && m_list.pos == 3) {
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
             g_feFade.m_startFlag = false;
@@ -149,9 +149,9 @@ void CB3MyBurnoutProgressPage::Update()
             if (!g_sfx.m_started) {
                 g_sfx.m_started = true;
                 if (g_sfx.m_enabled)
-                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                    g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
             }
         }
         return;

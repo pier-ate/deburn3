@@ -101,7 +101,7 @@ static __forceinline void BoardUpdate(CB3OnlineCrashResultsPage *screen, CPad *p
 void CB3OnlineCrashResultsPage::Update()
 {
     CONV_ALIGN_OBJ();
-    if (g_feFade.m_phase == 5) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
         BoardUpdate(this, player);
         if (g_game.current && g_game.current->mode) {
@@ -223,23 +223,23 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
             draw = false;
             break;
         case 1:
-            g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2db];
+            g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_CRASH_SCORE];
             break;
         case 2:
-            g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2dd];
+            g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_BONUSES];
             break;
         case 3:
-            g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2dc];
+            g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_MULTIPLIER];
             break;
         case 4:
-            g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2de];
+            g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_TOTAL_SCORE];
             break;
         case 5:
-            g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2df];
+            g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_VEHICLES_TOTALED];
             break;
         case 6:
             if (screen->m_showTotal) {
-                g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2ef];
+                g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_COMBINED_SCORE];
             } else {
                 g_feBoardRecords[i][0].m_text = 0;
                 draw = false;
@@ -428,7 +428,7 @@ void __stdcall FillCrashBoardColumn(int row, int column)
                 g_feBoardCells[j][column].measure = 0;
             }
         } else if (j == 0) {
-            CopyBoardText(g_feBoardTexts[0][column], g_textBank->strings[0x256], 0x23);
+            CopyBoardText(g_feBoardTexts[0][column], g_textBank->strings[TEXT_PENDING], 0x23);
             FillBoardStyle(column, g_feBoardTexts[0][column], krStatsTextHeight);
             g_feBoardCells[0][column].draw = (PTableCellCb)DrawPromptText;
             g_feBoardCells[0][column].measure = (PTableCellCb)FeTextBoxSize;
@@ -512,7 +512,7 @@ void CB3OnlineCrashResultsPage::Refresh()
         g_feFade.m_strings.m_next += 0x40;
         {
             CUtf8Text name = { (const char *)key };
-            BoardNameText(name, text, g_textBank->strings[0x2F0]);
+            BoardNameText(name, text, g_textBank->strings[TEXT_WINS]);
         }
         {
             // The two blocks must stay. With these flags BuildText makes a prompt text and does not use a8 and a9.

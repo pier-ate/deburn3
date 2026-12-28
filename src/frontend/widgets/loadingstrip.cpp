@@ -143,7 +143,7 @@ bool CB3LoadingBarComponent::Prepare(int arg)
         c2.w = 0.0f;
         textY = krPictureY;
         CVec2 textPos(320.0f, textY);
-        ((CFeSprite *)m_label)->SetText(&textPos, &kHalfPivot, &c1, &c2, krTextSize, 1.0f, g_textBank->strings[0xC1], 0, FLT_MAX);
+        ((CFeSprite *)m_label)->SetText(&textPos, &kHalfPivot, &c1, &c2, krTextSize, 1.0f, g_textBank->strings[TEXT_LOADING_TITLE], 0, FLT_MAX);
     }
     {
         c1 = g_feFade.m_white;

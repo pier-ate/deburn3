@@ -23,6 +23,7 @@
 
 #include <stddef.h>
 #include "cg1/statemachine.h"
+#include "frontend/menustates.h"
 
 // The loading screen is up. This state picks no next state itself: whoever has finished loading moves the machine on.
 class CB3LoadingState : public CState       // +0x18, size <= 0x18

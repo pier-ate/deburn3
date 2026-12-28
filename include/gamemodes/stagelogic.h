@@ -1,12 +1,14 @@
 // CB3StageLogic: the rules of a game mode, the one class through which the rest of the program asks what kind of event is
 // running and tells it what has happened. The stage that runs points at it (CStageBase::mode, app/stagebase.h).
 // The classes of the sixteen modes are in gamemodes/gamemode.h (online) and gamemodes/offlinemodes.h.
-// This header needs no other, so that a file which only calls the rules can include it.
+// This header needs no other but a list of constants, so that a file which only calls the rules can include it.
 //
 // "Folded into 0x..." and "ICF" (identical code folding): the linker keeps one copy of functions with the same code, so
 // unrelated functions can have the same address.
 #ifndef GAMEMODES_STAGELOGIC_H
 #define GAMEMODES_STAGELOGIC_H
+
+#include "game/gamemodes.h"             // OFFLINETYPE_, ONLINETYPE_
 
 struct CCarEntity;                      // a car (vehicle/carentity.h)
 struct CB3TrafficVehicle;
@@ -57,8 +59,8 @@ public:
     virtual bool ClearUpCrash(int racerIndex);          // slot 33: a racer's crash ends; true = put the crashed cars back at once (false in the crash modes)
     virtual bool PlayerCarShouldResetAtFrontOfPack();   // slot 34 (false in every mode)
     virtual bool CarsBecomeFragileAfterBeingSlammed();  // slot 35 (true in the road rages with several players)
-    virtual int  GetOfflineGameModeType();              // slot 36 (+0x90), base: 6 = crash; 7 online
-    virtual int  GetOnlineGameModeType();               // slot 37 (+0x94), 0x15600 (base: 6 = offline): 0 race, 2 road rage, 3 crash in turns, 4 competitive, 5 co-operative crash
+    virtual int  GetOfflineGameModeType();              // slot 36 (+0x90): OFFLINETYPE_, base: the crash mode
+    virtual int  GetOnlineGameModeType();               // slot 37 (+0x94), 0x15600: ONLINETYPE_, base: offline
     virtual bool IsTurnBased();                         // slot 38 (+0x98)
     virtual bool IsCooperative();                       // slot 39 (+0x9C)
     virtual bool IsCrashBattle();                       // slot 40 (+0xA0)

@@ -128,7 +128,7 @@ bool CB3CrashNavPage::Prepare(int a, int mode, int b)
     CONV_STACK_THIS();
     SProfileRecord *profile = g_profile;
     SetCurrentScreen(this);
-    g_sfx.Play(g_sfx.m_frontEndBank, 0x733C0C755C900000ui64, 0.24f, 1.0f, false, 0.0f);
+    g_sfx.Play(g_sfx.m_frontEndBank, SOUND_GSWEEP, 0.24f, 1.0f, false, 0.0f);
     g_musicPlayer.SetModeForwarded(1);
     m_region = a;
     m_mapPrepared = false;
@@ -140,7 +140,7 @@ bool CB3CrashNavPage::Prepare(int a, int mode, int b)
         bool locked = !IsRegionAvailable(i);
         bool hasContent = RegionHasNewEvent(true, profile, i) || RegionHasNewEvent(false, profile, i);
         SItem &item = m_items[i];
-        item.text = g_textBank->strings[379 + i];
+        item.text = g_textBank->strings[TEXT_REGION_USA + i];
         item.locked = locked;
         item.hasContent = hasContent;
         if (m_region == i && locked)
@@ -189,7 +189,7 @@ static __forceinline void LeaveScreen(int code, bool pad)
         g_feFade.m_pad = g_game.input.acceptPad;
     g_feFade.m_result = code;
     g_feFade.m_timer = g_feFadeDuration;
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
 }
 
 // Restarts the full-screen fader (g_widgetMgr.m_background) in `style` on its two heap layers: the block every
@@ -220,7 +220,7 @@ void CB3CrashNavPage::Update()
 {
     // ONLY-MATCHING: the game stores g_profile here and never reads it; without volatile the store goes away.
     SProfileRecord *MATCH_VOLATILE profile = g_profile;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     m_region = g_widgetMgr.m_globe.m_region;
     switch (m_page) {
@@ -262,7 +262,7 @@ void CB3CrashNavPage::Update()
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
             return;
         }
@@ -271,7 +271,7 @@ void CB3CrashNavPage::Update()
             g_feFade.m_result = 0x49;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
             return;
         }
@@ -343,7 +343,7 @@ void CB3CrashNavPage::Update()
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 g_feFade.m_pad = g_game.input.acceptPad;
                 PlayFeStartSound();
                 return;
@@ -398,7 +398,7 @@ void CB3CrashNavPage::Update()
             g_feFade.m_result = 0x49;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
         }
         return;
@@ -425,7 +425,7 @@ void CB3CrashNavPage::Update()
             g_feFade.m_startFlag = false;
             g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
@@ -452,7 +452,7 @@ void CB3CrashNavPage::Update()
             g_feFade.m_result = 0x49;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
         }
         return;
@@ -464,7 +464,7 @@ void CB3CrashNavPage::Update()
 #if 0   // an earlier, wrong version of Update (ShowTexts's first argument the other way round); not compiled
 void CB3CrashNavPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     m_region = g_widgetMgr.m_globe.m_region;
     switch (m_page) {
@@ -588,11 +588,11 @@ void CB3CrashNavPage::Update()
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 if (g_sfx.m_started) {
                     g_frontEnd.m_movie.m_worldMapMoving = false;   // 0x004D423A
                     g_feFade.m_timer = g_feFadeDuration;
-                    g_feFade.m_phase = 3;
+                    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                     g_feFade.m_result = 0;
                     g_feFade.m_startFlag = false;
                     return;
@@ -658,7 +658,7 @@ void CB3CrashNavPage::Update()
         g_feFade.m_timer = g_feFadeDuration;
         if (g_sfx.m_backStarted) {
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             g_feFade.m_startFlag = false;
             return;
         }
@@ -669,10 +669,10 @@ void CB3CrashNavPage::Update()
                 g_feFade.m_timer = g_feFadeDuration;
             }
             g_feFade.m_startFlag = false;
-            g_feFade.m_phase = 4;
+            g_feFade.m_phase = CFeFade::PHASE_BACK;
             g_sfx.m_backStarted = true;
             g_feFadeDuration = g_feFade.m_timer;
-            g_sfx.Play(0, 0x53706B33CF000000ui64, 0.2f, 1.0f, loop, 0.0f);
+            g_sfx.Play(0, SOUND_BACK, 0.2f, 1.0f, loop, 0.0f);
         }
         return;
     case 2:
@@ -693,10 +693,10 @@ void CB3CrashNavPage::Update()
             g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             if (g_sfx.m_started) {
                 g_feFade.m_timer = g_feFadeDuration;
-                g_feFade.m_phase = 3;
+                g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 return;
@@ -710,7 +710,7 @@ void CB3CrashNavPage::Update()
         startTail:
             g_feFade.m_startFlag = false;
             g_feFade.m_result = 0;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_sfx.m_started = true;
             g_feFade.m_timer = g_feFadeDuration;
             g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);

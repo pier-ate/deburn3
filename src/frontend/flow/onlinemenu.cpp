@@ -96,8 +96,8 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
             OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, -1, 0);
             char sameGame[104];
             char otherGame[104];
-            UnicodeToUtf8(g_textBank->strings[0x16], sameGame, 100);
-            UnicodeToUtf8(g_textBank->strings[0xBF3], otherGame, 100);
+            UnicodeToUtf8(g_textBank->strings[TEXT_ONLINE], sameGame, 100);
+            UnicodeToUtf8(g_textBank->strings[TEXT_PLAYING_BURNOUT_3], otherGame, 100);
             g_buddyClient.SetStatusTexts(sameGame, otherGame,g_onlineLocales[g_language]);
             FeBuddySendPresence(&g_buddyClient);
             return;

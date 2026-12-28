@@ -172,11 +172,11 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
 
     int idx = FindCarIndex(car);
-    int nameId = idx > -1 ? g_carNameIds[idx] : 0x4EA;
-    int descId = 0x4EA;
+    int nameId = idx > -1 ? g_carNameIds[idx] : TEXT_UNKNOWN_TRACK_CAPITALS;
+    int descId = TEXT_UNKNOWN_TRACK_CAPITALS;
     if (idx > -1)
         descId = g_carDescIds[idx];
 
@@ -233,7 +233,7 @@ void CB3CarAwardPage::Update()
             v->m_stream->m_volume = s_movieGainData.movieGain;
         }
     }
-    if (g_feFade.m_phase == 5 && g_widgetMgr.m_awardText.m_time > g_widgetMgr.m_awardText.m_length) {
+    if (g_feFade.m_phase == CFeFade::PHASE_SHOWN && g_widgetMgr.m_awardText.m_time > g_widgetMgr.m_awardText.m_length) {
         CB3PromptsComponent &w = g_widgetMgr.m_prompts;
         unsigned __int64 bits = 0x10;
         if ((w.m_prompts & bits) != bits) {
@@ -246,7 +246,7 @@ void CB3CarAwardPage::Update()
             g_feFade.m_result = 2;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeStartSound();
         }

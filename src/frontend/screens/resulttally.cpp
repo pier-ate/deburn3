@@ -103,7 +103,7 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     g_feFade.m_screen = screen;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     rows->splitScreen = g_session && g_session == &g_special;
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
@@ -127,9 +127,9 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
         textOffset = 0;
     if (rows->splitScreen) {
         textOffset *= 2;
-        g_widgetMgr.m_helpBar.CrashScorePrepare(g_textBank->strings[0x2F4 + textOffset], g_textBank->strings[0x2F5 + textOffset]);
+        g_widgetMgr.m_helpBar.CrashScorePrepare(g_textBank->strings[TEXT_PLAYER1 + textOffset], g_textBank->strings[TEXT_PLAYER2 + textOffset]);
     } else
-        g_widgetMgr.m_helpBar.CrashScorePrepare(g_textBank->strings[0x2F4 + textOffset], 0);
+        g_widgetMgr.m_helpBar.CrashScorePrepare(g_textBank->strings[TEXT_PLAYER1 + textOffset], 0);
 
     rows->m_170 = -1.0f;
     rows->phase = 0;
@@ -246,7 +246,7 @@ void CB3CrashAftermathPage::Update()
             g_feFade.m_result = 0x40;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_phase = 3;
+            g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             g_widgetMgr.m_aftermath.ResetTally();
             rows->started = true;

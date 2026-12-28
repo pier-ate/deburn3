@@ -84,7 +84,7 @@ bool CB3MyBurnoutSettingsEATraxPage::Activate()
     g_feFade.m_screen = this;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_player = &g_musicPlayer;
     m_preset = (CSoundtrackInfo *)&((CMusicPlayerImpl *)&g_musicPlayer)->m_soundtrack;
     int mode;
@@ -98,7 +98,7 @@ bool CB3MyBurnoutSettingsEATraxPage::Activate()
     m_soundtrack = *(int *)g_musicPlayer.m_soundtrackIndex;
     m_song = 0;
     if (g_musicPlayer.m_isBuiltIn) {
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x184]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_EA_TRAX]);
         g_widgetMgr.m_prompts.Prepare(PromptMask(g_soundtrackModeTextIds[mode], 0), 0xF);
     } else {
         g_widgetMgr.m_heading.SetText(0xE, (const unsigned short *)&g_musicPlayer.m_soundtrackData[4]);
@@ -269,7 +269,7 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
 {
     CONV_ALIGN_NEED();
     int style = 0xF;
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (g_game.input.MenuAccept(0)) {
         g_options.playAtRandom = (m_playOrder == 2);
@@ -331,7 +331,7 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
         FillSongRows(this);
         return;
     }
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     g_feFade.m_result = 3;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
@@ -558,7 +558,7 @@ void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen)
         g_widgetMgr.m_heading.Release();
         int style;
         if (screen->m_preset->m_isBuiltIn) {
-            g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x184]);
+            g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_EA_TRAX]);
             style = 0xF;
         } else {
             g_widgetMgr.m_heading.SetText(0xE, screen->m_preset->m_name);
@@ -591,7 +591,7 @@ void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen)
             e = preset.entries[i];
         } else {
             XGetSoundtrackSongInfo(preset.id, i, (PDWORD)&e.songId, (PDWORD)&e.length, 0, 0);
-            e.titleId = 0xF90;
+            e.titleId = TEXT_NONE;
             e.albumNameId = 0xF90;
             e.artistNameId = 0xF90;
         }
@@ -620,7 +620,7 @@ void ApplySongOptions()
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-extern const int g_songChoiceTextIds[4] = { 449, 450, 451, 452 }; // 0x00391840
+extern const int g_songChoiceTextIds[4] = { TEXT_SONG_ALL, TEXT_SONG_RACE_ONLY, TEXT_SONG_MENU_ONLY, TEXT_SONG_OFF }; // 0x00391840
 extern const int g_soundtrackModeTextIds[2] = { 671088906, 805306634 }; // 0x00391850
 UTF16 g_lineBreak[2] = { 0xa, 0 };                       // 0x003EAFE0
 // ==== end of data ====

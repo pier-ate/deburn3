@@ -98,7 +98,7 @@ void CB3ServerDisconnectState::OnMessage(int msg, int a, int b, int c)
             text = 0x8A;
             prompt = 9;
         }
-        g_screenMgr.m_error.Show(0xB20, text, prompt);
+        g_screenMgr.m_error.Show(TEXT_DISCONNECTED, text, prompt);
         break;
     }
     }

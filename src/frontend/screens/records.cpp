@@ -82,13 +82,13 @@ bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b)
     screen->m_index = b;
     switch (a) {
     case 1:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0xA40 / 4]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CRASH_RECORDS]);
         break;
     case 2:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0xA74 / 4]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_RANKING_TEAM_CRUSH]);
         break;
     case 0:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x3278 / 4]);
+        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_RACE_RECORDS]);
         style = 15;
         break;
     }
@@ -126,20 +126,20 @@ bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b)
 // for the screen's kind, up/down move the list's highlight.
 void CB3MyBurnoutRecordsPage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CgsID id;
     if (g_game.input.MenuBack(0)) {
         g_feFade.m_result = 3;
-        g_feFade.m_phase = 3;
+        g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
-                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         return;
     }
@@ -228,7 +228,7 @@ bool CB3MyBurnoutRewardsCarPage::Show()
     int hi = lo ? layer + 2 : layer + 2;        // ONLY-MATCHING: the equal arms
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
-    g_feFade.m_phase = 2;
+    g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     // CB3BackgroundComponent::Open (0xB9620), mode 11, expanded.
     g_widgetMgr.m_background.m_loadingShown = g_feFade.m_loading;
     g_widgetMgr.m_background.m_active = true;
@@ -246,7 +246,7 @@ bool CB3MyBurnoutRewardsCarPage::Show()
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
     g_widgetMgr.m_prompts.Prepare(0x101, 0xF);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x1B3]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_YOUR_GARAGE]);
     CarViewerFillList();
     g_widgetMgr.m_carView.Prepare(false, true);     // 0xBFCB0: opens the showroom view
     g_widgetMgr.m_helpBar.Prepare();

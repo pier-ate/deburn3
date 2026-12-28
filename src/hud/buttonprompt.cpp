@@ -96,7 +96,7 @@ void CB3HUDLap::Update(float dt)
     if (!m_sprites[LABEL]) {
         m_sprites[LABEL] = view->AllocSprite(pool, root);
         m_sprites[ICON] = view->AllocSprite(pool, root);
-        const unsigned short *text = g_textBank->strings[TEXT_BUTTON_PROMPT];
+        const unsigned short *text = g_textBank->strings[TEXT_IMPACT_TIME];
         m_sprites[LABEL]->SetText(TempVec2(CVec2(0.0f, krLapLabelRowY)), TempVec2(CVec2(1.0f, 0.5f)), &g_hudManager.lightBlue, &g_hudManager.lightBlue, krLapTextLineHeight, 1.0f, text, 0xB, 124.0f);
     }
 
@@ -127,7 +127,7 @@ void CB3HUDLap::Update(float dt)
     if (m_bonusEvent && g_raceState.numActiveRacers > 1) {
         if (!m_sprites[BONUS]) {
             m_sprites[BONUS] = view->AllocSprite(pool, root);
-            const unsigned short *text = g_textBank->strings[TEXT_BONUS_EVENT];
+            const unsigned short *text = g_textBank->strings[TEXT_STEER_INTO_RIVALS];
             m_sprites[BONUS]->SetText(TempVec2(CVec2(0.0f, 404.0f)), TempVec2(CVec2(1.0f, 0.0f)), &g_hudManager.lightBlue, &g_hudManager.lightBlue, krLapBonusTextHeight, 1.0f, text, 0xB, krScreenRight - 30.0f);
         }
     } else if (m_sprites[BONUS]) {

@@ -62,7 +62,7 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
                 task->OnChallengeRestart();
                 break;
             }
-            g_game.state = 7;
+            g_game.state = GAMESTATE_START_STAGE;
             g_replayRunning = false;
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;

@@ -53,10 +53,10 @@ bool CB3MyBurnoutProfileRenamePage::Show()
     SetCurrentScreen(this);
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x194]);
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_RENAME_PROFILE]);
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
-    g_widgetMgr.m_onScreenKeyboard.m_allowedTextId = 0x27E;
+    g_widgetMgr.m_onScreenKeyboard.m_allowedTextId = TEXT_LETTERS_CHAT;
     g_widgetMgr.m_onScreenKeyboard.SetupKeys(g_widgetMgr.m_onScreenKeyboard.m_capsLock ^ g_widgetMgr.m_onScreenKeyboard.m_shift,
                                     g_widgetMgr.m_onScreenKeyboard.m_symbols, g_widgetMgr.m_onScreenKeyboard.m_accents);
     g_widgetMgr.m_onScreenKeyboard.SetText(g_profile->name, true);
@@ -72,14 +72,14 @@ bool CB3MyBurnoutProfileRenamePage::Show()
 // pages and back leaves the screen. Must stay one if / else if chain without `return` in its arms.
 void CB3MyBurnoutProfileRenamePage::Update()
 {
-    if (g_feFade.m_phase != 5)
+    if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (g_game.input.MenuLeft(0)) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
-        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuRight(0)) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextRight();
-        g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
     } else if (g_game.input.MenuUp(0)) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextUp();
         g_sfx.PlayKbMove();
@@ -142,7 +142,7 @@ void CB3MyBurnoutProfileRenamePage::OnKeyboardDone()
     PlayFeStartSound();
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     g_feFade.m_result = 3;
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
     PlayFeStartSound();
@@ -155,7 +155,7 @@ void CB3MyBurnoutProfileRenamePage::OnKeyboardCancel()
     PlayFeBackSound();
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     g_feFade.m_result = 3;
-    g_feFade.m_phase = 3;
+    g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
     PlayFeStartSound();
