@@ -1,7 +1,7 @@
 // AssignRef(dst, v) is exactly `dst = v`. It is there for the order of the instructions only.
 //
 // The reference it returns is never used, but the compiler still counts it when it orders the instructions around it
-// (docs/research/ltcg-matching.md "esc631", "esc633"). Use it only where nothing else gives the game's order, and say so
+// (docs/research/ltcg-matching-4.md, the two sections on dead tuples). Use it only where nothing else gives the game's order, and say so
 // at the use.
 #ifndef CORE_ASSIGN_H
 #define CORE_ASSIGN_H

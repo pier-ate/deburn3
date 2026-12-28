@@ -903,7 +903,7 @@ void ReceiveSnapshot()
 struct CSessionSnapView
 {
     char       pad00[8];
-    int        f08, f0c;                // +0x08 the snapshot's trackLo/f1c
+    int        trackLo, trackHi;        // +0x08
     CSnapRacer racers[kMaxRacers];      // +0x10
     char       pad40[0x78 - 0x40];
     int        flags[kMaxRacers];       // +0x78 per-racer flag (sign-extended)
@@ -913,7 +913,7 @@ struct CSessionSnapView
     int        fB0;                     // +0xB0
 };
 
-// The 8-byte ids of the snapshot header and the session mirror (trackLo/f1c, f08/f0c, a racer's a/b pair) are
+// The 8-byte ids of the snapshot header and the session mirror (the track, a racer's a/b pair) are
 // compared and copied as 64-bit integers, which must stay.
 #define SNAPID(p) (*(__int64 *)(p))
 // FUNCTION: 0x0002af10 SyncSnapshotToSession
@@ -932,9 +932,9 @@ void SyncSnapshotToSession()
         s->numRemote = numRemote;
         s->fB0 = 0;
     }
-    if (SNAPID(&s->f08) != SNAPID(&g_snapshot.hdr.trackLo)) {
+    if (SNAPID(&s->trackLo) != SNAPID(&g_snapshot.hdr.trackLo)) {
         changed = true;
-        SNAPID(&s->f08) = SNAPID(&g_snapshot.hdr.trackLo);
+        SNAPID(&s->trackLo) = SNAPID(&g_snapshot.hdr.trackLo);
     }
     for (int i = 0; i < numLocal; i++) {
         if (SNAPID(&s->racers[i]) != SNAPID(&g_snapshot.hdr.racers[i]) || s->flags[i] != g_snapshot.hdr.racerFlag[i]) {

@@ -309,7 +309,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
                 w->m_icons[slot] = AllocRowSprite(w, dict, w->m_root);
             }
             CHudSprite *icon = w->m_icons[slot];
-            SHudImageCtx *ctx = (SHudImageCtx *)((char *)icon + 0x20);
+            SHudImageCtx *ctx = (SHudImageCtx *)&icon->u;
             ctx->texture = g_strikePipTexture;
             ctx->uv0 = CVec2(0.0f, 0.0f);
             ctx->uv1 = CVec2(1.0f, 1.0f);

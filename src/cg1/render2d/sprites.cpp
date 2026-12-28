@@ -308,7 +308,7 @@ void CGt2dFrame::Sync(const CVec2 *clip)
     // clip is a parent's {pos, size, colour} block (the savedPos/savedSize/savedColour of CGt2dFrame)
     savedPos = clip[0] + clip[1] * pos;
     savedSize = clip[1] * size;
-    savedColour = colour * *(const CVec4 *)(clip + 2);
+    savedColour = colour * *(const CVec4 *)&clip[2];
     for (CFeBlock *k = kids.used; k; k = k->next)
         ((CGt2dFrame *)(k + 1))->Sync(&savedPos);
 }
@@ -400,7 +400,7 @@ int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft)
     SView2DRoot *root = (SView2DRoot *)size;
     v->m_root = root;
     root->a.SetUnit();
-    char *poolMem = (char *)root + 0x50;
+    char *poolMem = (char *)&root[1];
     v->m_root->b.SetUnit();
     v->m_root->m_link.Init(v);
     v->m_root->m_48 = 0;
@@ -630,6 +630,9 @@ void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx)
     }
 }
 
+// A shadowed text's part of the sprite: the shadow's offset (the sprite's textScale, in text sizes) is behind the text.
+struct SFeShadowTextCtx { CFeTextCtx text; int pad; CVec2 offset; };
+
 // FUNCTION: 0x001c2110
 // Draw callback of a text with a drop shadow: the string in black at the shadow's offset, then in its own colour.
 void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx)
@@ -637,13 +640,13 @@ void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx)
     int n = FeTextRectsA(spr, ctx);
     if (n > 0) {
         const CFont *font = ctx->font;
-        const float *scale = (const float *)ctx;
+        const SFeShadowTextCtx *shadowCtx = (const SFeShadowTextCtx *)ctx;
         CVec4 shadow;
         shadow.x = 0.0f;
         shadow.y = 0.0f;
         shadow.z = 0.0f;
         shadow.w = spr->colour.w;
-        DrawTexStrip(&shadow, spr->size * *(const CVec2 *)(scale + 4), n, font->texture);
+        DrawTexStrip(&shadow, spr->size * shadowCtx->offset, n, font->texture);
         DrawStripRef(&spr->colour, CVec2(0.0f, 0.0f), n);
     }
 }
@@ -978,8 +981,8 @@ void MeasureSpriteGrid(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=ES
 // Sets the sprite up as the grid `data` (SFeGridLayout) at anchor - pivot * size.
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
-    *(const void **)&vehicleId = data;
-    *(int *)((char *)this + 0x34) = *(int *)&nodeBytes[0];
+    source = data;
+    sourceArg = *(int *)&nodeBytes[0];
     invSize = *anchor;
     *(CVec2 *)&drawData = *pivot;       // must be one CVec2 copy
     CVec2 off = *pivot * *size;
@@ -1537,7 +1540,7 @@ struct SFeMeasureGrid
     SFeMeasureMetric *colv;                                // +0x14
     SFeMeasureCell   *cells;                               // +0x18
 };
-#define FE_GRID(s) (*(SFeMeasureGrid **)((char *)(s) + 0x30))
+#define FE_GRID(s) (*(SFeMeasureGrid **)&(s)->source)
 
 // FUNCTION: 0x001c4a60
 // Lays out the cells' sizes: every flexible row/column takes the largest cell it holds, the totals are
@@ -1561,7 +1564,7 @@ void MeasureSpriteGrid(CFeSpriteDef *spr)
         for (c = 0; c < cols; c++) {
             if (FE_GRID(spr)->cells[r * cols + c].measure) {
                 CVec2 size;
-                grid->cells[r * cols + c].measure(&size, *(int *)((char *)spr + 0x34), grid->cells[r * cols + c].cellArg);
+                grid->cells[r * cols + c].measure(&size, spr->sourceArg, grid->cells[r * cols + c].cellArg);
                 if (grid->rowv[r].flexible)
                     grid->rowv[r].extent = MaxF(grid->rowv[r].extent, size.y);
                 if (grid->colv[c].flexible)
@@ -1675,13 +1678,13 @@ void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
     int n = FeTextRectsB(spr, ctx);
     if (n > 0) {
         const CFont *font = ctx->font;
-        const float *scale = (const float *)ctx;
+        const SFeShadowTextCtx *shadowCtx = (const SFeShadowTextCtx *)ctx;
         CVec4 shadow;
         shadow.x = 0.0f;
         shadow.y = 0.0f;
         shadow.z = 0.0f;
         shadow.w = spr->colour.w;
-        DrawTexRects(&shadow, spr->size * *(const CVec2 *)(scale + 4), n, font->texture);
+        DrawTexRects(&shadow, spr->size * shadowCtx->offset, n, font->texture);
         DrawRectsRef(&spr->colour, CVec2(0.0f, 0.0f), n);
     }
 }

@@ -1,10 +1,10 @@
-// The handshake of joining an online game: a small state machine driven by lobby packets
-// through the callback 0x1BEA60 (registered by the net session code at 0x100CD0), with a
-// five-entry event queue for the front end.
+// Who may talk over the headsets in an online game (push to talk): a small state machine driven by the talk control
+// messages (type 3) that the players send each other, with a queue of five statuses to send. One object lies at the start
+// of the session's voice part (session +0xFAC, CNetComms in net/netvoice.h). In the PS2 version: CGtNetworkHeadset.
 //
 // The session and player views below are minimal: the full classes are CNetSession/CNetPlayer
-// (include/net/netsession_min.h); these only name what the join code touches, at the offsets it
-// uses (the message slot's state word sits 8 bytes before its message pointer).
+// (include/net/netsession_min.h); these only name what this code touches, at the offsets it
+// uses (the message slot's type sits 8 bytes before its message pointer).
 #ifndef CG1_PEERJOIN_H
 #define CG1_PEERJOIN_H
 
@@ -13,7 +13,7 @@ enum { PEERJOIN_MAX_PLAYERS = 8, PEERJOIN_MAX_EVENTS = 5 };
 // A message slot of a player.
 struct SJoinMsgSlot
 {
-    int            m_state;             // +0x00 (2: in use)
+    int            m_state;             // +0x00 the message type (2: voice)
     int            size;
     unsigned char *m_msg;               // +0x08 bit 0 of the first byte: send pending
     int            m_pad[3];
@@ -39,56 +39,56 @@ struct SJoinSessionView
     int              m_localPlayerId;   // +0x78
 };
 
-// A lobby packet as the callback receives it.
+// The talk control message as it comes (CNetMsgHeader, then the status and its value).
 struct SJoinPacket
 {
     unsigned char  m_flags;             // +0x00 bit 0: unhandled
     char           m_pad01[3];
     int            m_from;              // +0x04
     char           m_pad08[4];
-    unsigned short m_value;             // +0x0C
+    unsigned short m_value;             // +0x0C the network clock when it was sent
     char           m_pad0e[2];
     int            m_type;              // +0x10 EJoinPacket
-    unsigned short m_port;              // +0x14
+    unsigned short m_port;              // +0x14 JOINPKT_RESTART: the time the player may talk
 };
 
 enum EJoinPacket
 {
-    JOINPKT_REQUEST = 1,
-    JOINPKT_ACCEPT  = 2,
-    JOINPKT_ACK     = 3,
-    JOINPKT_REFUSE  = 4,
-    JOINPKT_LEAVE   = 5,
-    JOINPKT_RESTART = 6,
+    JOINPKT_REQUEST = 1,                // may I talk?
+    JOINPKT_ACCEPT  = 2,                // no
+    JOINPKT_ACK     = 3,                // yes
+    JOINPKT_REFUSE  = 4,                // the player stopped talking
+    JOINPKT_LEAVE   = 5,                // the player gave the request up
+    JOINPKT_RESTART = 6,                // the player talks
 };
 
 enum EJoinState
 {
-    JOINSTATE_IDLE,
-    JOINSTATE_HOSTING,
-    JOINSTATE_STARTING,
-    JOINSTATE_JOINING,
-    JOINSTATE_RESTARTING,
+    JOINSTATE_IDLE,                     // nobody talks
+    JOINSTATE_HOSTING,                  // we asked and wait for the answers
+    JOINSTATE_STARTING,                 // we talk
+    JOINSTATE_JOINING,                  // another player asked and we accepted
+    JOINSTATE_RESTARTING,               // another player talks
 };
 
 // The state machine.
 class CPeerJoin
 {
 public:
-    void OnPacket(int from, unsigned short port, unsigned short value, int type);  // 0x1BED00
-    void OnIdle(int type, int from, unsigned short port);                          // 0x1BEA90
-    void OnHosting(int type, int from, unsigned short port);                       // 0x1BEAE0
-    void OnJoining(int type, int from, unsigned short port);                       // 0x1BEC20
-    void OnRestarting(int type, int from, unsigned short port);                    // 0x1BEC90
-    void Restart(int host, unsigned short port);                                   // 0x1BED80 (this=ESI)
-    void QueueEvent(int type, int arg);                                            // 0x1BEDF0 (this=EBX)
+    void OnPacket(int from, unsigned short value, unsigned short stamp, int status);  // 0x1BED00
+    void OnIdle(int status, int from, unsigned short value);                       // 0x1BEA90
+    void OnHosting(int status, int from, unsigned short value);                    // 0x1BEAE0
+    void OnJoining(int status, int from, unsigned short value);                    // 0x1BEC20
+    void OnRestarting(int from, int status, unsigned short value);                 // 0x1BEC90
+    void Restart(int playerId, unsigned short talkTime);                           // 0x1BED80 (this=ESI)
+    void QueueEvent(int eventType, int eventArg);                                  // 0x1BEDF0 (this=EBX)
 
     char              m_pad0000[8];
     int               m_state;          // +0x0008 EJoinState
     char              m_pad000c[0x81c - 0xc];
     int               m_81c;            // +0x081C
     int               m_820;            // +0x0820
-    int               m_port;           // +0x0824 0xFFFF: none
+    int               m_port;           // +0x0824 the value that came when the talker stopped, 0xFFFF: none
     bool              m_started;        // +0x0828
     bool              m_829;            // +0x0829
     char              m_pad082a[0x811c - 0x82a];
@@ -100,24 +100,24 @@ public:
     char              m_pad8168[2];
     bool              m_816a;           // +0x816A
     char              m_pad816b[0x8178 - 0x816b];
-    float             m_restartValue;   // +0x8178
-    float             m_817c;           // +0x817C
+    float             m_restartValue;   // +0x8178 of the player who talks
+    float             m_817c;           // +0x817C what we get when we begin to talk
     char              m_pad8180[4];
     float             m_stateTime;      // +0x8184
-    int               m_host;           // +0x8188 -1: none
-    int               m_acked[PEERJOIN_MAX_PLAYERS];  // +0x818C
+    int               m_host;           // +0x8188 the other player who asked to talk, -1: none
+    int               m_acked[PEERJOIN_MAX_PLAYERS];  // +0x818C the players that accepted our request
     int               m_numAcked;       // +0x81AC
     char              m_pad81b0[0x81d4 - 0x81b0];
-    int               m_target;         // +0x81D4
+    int               m_target;         // +0x81D4 the player who talks
     SJoinSessionView *m_session;        // +0x81D8
-    int               m_events[PEERJOIN_MAX_EVENTS];     // +0x81DC 0: empty
-    int               m_eventArgs[PEERJOIN_MAX_EVENTS];  // +0x81F0
+    int               m_events[PEERJOIN_MAX_EVENTS];     // +0x81DC EJoinPacket, 0: empty
+    int               m_eventArgs[PEERJOIN_MAX_EVENTS];  // +0x81F0 who gets them
     bool              m_clearPending;   // +0x8204
 };
 
-// Lobby packet callback (0x1BEA60), address registered by 0x100CD0.
+// The handler of message type 3 (0x1BEA60), registered by CNetPlayer::RegisterMessages.
 void JoinPacketCallback(SJoinPacket *packet, int unused, CPeerJoin *join);
-// Clears the send-pending flag of every player's first live in/out message (0x1BE9B0).
+// Clears the send-pending flag of every player's voice message, out and in (0x1BE9B0).
 void __stdcall ClearPendingSends(CPeerJoin *join);
 
 // The buddy client at 0x57C1CC, seen from this file (cg1/buddyclient.h has the full class), over EA's BuddyApi.

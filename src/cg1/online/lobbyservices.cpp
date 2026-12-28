@@ -107,15 +107,14 @@ int CLobbyClient::LockGame()
 }
 
 // FUNCTION: 0x001bd970
-// Looks an id up in the list at m_playerList (entries start with the id) and returns the entry's
-// record at +0x198, or 0.
+// The machine address of the player `id` in the lobby's list, or 0.
 void *CLobbyClient::FindListEntry(int id)
 {
     LobbyListUpdate(m_playerList);
     for (int i = 0; i < LobbyListCount(m_playerList); i++) {
-        int *entry = (int *)LobbyListGet(m_playerList, i);
-        if (entry && *entry == id)
-            return (char *)entry + 0x198;
+        SLobbyUser *user = (SLobbyUser *)LobbyListGet(m_playerList, i);
+        if (user && user->m_id == id)
+            return user->m_machineAddress;
     }
     return 0;
 }

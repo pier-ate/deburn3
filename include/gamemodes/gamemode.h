@@ -50,7 +50,8 @@ public:
     // carry a value). Read by the score combo (0x199D60, 0x199E10, 0x199EB0).
     virtual int  GetScoreModeFlags();
     virtual const unsigned short *GetResultsPageString();                            // slot 17 (0x3A98A0: 0x2BCB0 status text; base 0x24B90: NULL)
-    // slot 18, 0x27CC0 in 0x3A93E8 and 0x3A9C40: a racer's result arrives (`this` unused, ret 8).
+    // slot 18, 0x27CC0 in 0x3A93E8 and 0x3A9C40: a crash starts (`this` unused, ret 8). The callers of slots 18 and 21 pass the
+    // car (a CCarEntity), not its racer; slot 21's second argument is the traffic vehicle.
     virtual void OnCrashStart(CRacer *racer, const struct CRaceResult *result);
     virtual void OnPreCrashReset(CCarEntity *car);                              // slot 19, 0x29D10 (base; ret 4)
     virtual void OnPostCrashReset(CCarEntity *car) = 0;                          // slot 20 (ret 4; 0x29D30 online; 0x24960/0x26B50 read it as a racer)

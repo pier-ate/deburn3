@@ -97,6 +97,19 @@ struct SLobbyUser
     int      m_rank;                         // +0x24 probably; shown under "RANK" (GetPlayerRank). EA's code calls it the room
     char     m_pad28[0x130 - 0x28];
     int      m_gameId;                     // +0x130 0 = in no game
+    char     m_pad134[0x198 - 0x134];
+    char     m_machineAddress[0x14];       // +0x198 what SocketLookupNew takes
+};
+
+// A room of the lobby: the beginning of EA's LobbyApiRoomInfoT.
+struct SLobbyRoom
+{
+    int  m_id;                             // +0x00
+    int  m_pad04[2];
+    int  m_limit;                          // +0x0C the record's "L", probably the most players
+    int  m_numPlayers;                     // +0x10
+    char m_pad14[8];
+    char m_name[0x24];                     // +0x1C
 };
 
 // A game in the lobby.

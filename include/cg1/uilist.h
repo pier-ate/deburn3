@@ -21,7 +21,7 @@ struct SUiState
 {
     float m_originX, m_originY;         // +0x00 (SUiPanel::m_origin)
     float m_extentX, m_extentY;         // +0x08 (SUiPanel::m_extent)
-    char m_10[1];                       // +0x10 sub-object handed to the item draw
+    float m_colour[4];                  // +0x10 (SUiPanel's colour)
 };
 
 struct SUiView

@@ -174,7 +174,7 @@ void CModeSlotsBase::UpdateCameras()
 }
 
 // FUNCTION: 0x000278a0 ?IsUsingTakedownCamera@CB3StageLogic@@UAEEH@Z
-unsigned char CB3StageLogic::IsUsingTakedownCamera(int i) { return ((unsigned char *)this)[i * 16 + 0x2e]; }
+unsigned char CB3StageLogic::IsUsingTakedownCamera(int i) { return ((CModeSlotsBase *)this)->m_takedownCameras[i].active; }
 
 // FUNCTION: 0x000278b0 ?OnTakedown@CModeSlotsBase@@UAEXPAUCRacer@@0@Z
 // Slot 23: racer b has taken a down. Counts it for the goals and, if the option is on, starts showing it to b's player.

@@ -339,7 +339,7 @@ void ProtoAriesUpdate(ProtoAriesT *pAries)
             pAries->iRecvTotal = 12;
             pAries->iRecvGot = 0;
         }
-        iResult = SslRecv(pAries->pSsl, (char *)&pAries->aHead[pAries->iRecvGot],pAries->iRecvTotal - pAries->iRecvGot);
+        iResult = SslRecv(pAries->pSsl, (char *)&pAries->aHead[pAries->iRecvGot], pAries->iRecvTotal - pAries->iRecvGot);
         if (iResult < 0)
         {
             SslDestroy(pAries->pSsl);

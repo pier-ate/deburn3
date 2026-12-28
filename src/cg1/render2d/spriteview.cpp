@@ -219,7 +219,7 @@ void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, i
     char *poolEnd = (char *)mem + poolBytes;
     int rest = totalSize - poolBytes;
     view->pools = mem;
-    CPool *pool = (CPool *)((char *)view + 0x18);   // the view's node pool
+    CPool *pool = (CPool *)view->blockPool;
     pool->Init(0x40, 16, nodeCount, 0, poolEnd, rest);
     InitPoolView2D((int)(poolEnd + nodeBytes), layers, view, rest - nodeBytes);
     for (int i = 0; i < numPools; i++) {
@@ -272,7 +272,7 @@ void CSpriteView::Reset()
     ResetNodeRect((CGt2dFrame *)root);
     ResetNodeRect((CGt2dFrame *)((char *)root + 0x20));    // the saved copy of the rectangle
     ((CPool *)this)->RebuildFreeList();
-    ((CPool *)((char *)this + 0x18))->RebuildFreeList();
+    ((CPool *)blockPool)->RebuildFreeList();
 }
 void Flush2D();
 

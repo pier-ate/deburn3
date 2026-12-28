@@ -5,7 +5,8 @@
 
 struct CTextBank
 {
-    char                    pad[0xc];
+    char                    pad[8];
+    int                     count;      // +0x08 of the strings
     const unsigned short  **strings;    // +0x0C (UTF-16)
 };
 #include "core/inobject.h"

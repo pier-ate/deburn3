@@ -151,13 +151,13 @@ void SPeerLink::Init()
 }
 
 // FUNCTION: 0x001b6a20
-bool SPeerLink::Attach(SPeerOwner *owner, int arg, int unused)
+bool SPeerLink::Attach(CXNetLink *link, CNetSession *session, int time)
 {
-    CONV_STACK(unused);
+    CONV_STACK(time);
     if (m_owner == 0) {
-        m_owner = owner;
-        m_arg = arg;
-        strncpy(m_addrText, owner->address, 16);
+        m_owner = link;
+        m_arg = session;
+        strncpy(m_addrText, link->m_addrText, 16);
         m_ip = IpFromString(m_addrText);
         table.ResetAll();
     }
@@ -169,7 +169,7 @@ bool SPeerLink::Attach(SPeerOwner *owner, int arg, int unused)
 bool SPeerLink::Close()
 {
     if (m_owner)
-        m_owner->Detach();
+        m_owner->Vfn07();
     m_owner = 0;
     m_arg = 0;
     m_580 = -1.0f;
@@ -189,9 +189,9 @@ void OnPeerMsg(const CNetMsgHeader *msg, int unused, SPeerTable *table)
 }
 
 // FUNCTION: 0x001b6b40
-void PeerMsgSetFlag(bool set, const CNetMsgHeader *msg, SPeerTable *table)
+void PeerMsgSetFlag(bool delivered, const CNetMsgHeader *msg, SPeerTable *table)
 {
-    if (set) {
+    if (delivered) {
         int id = msg->ack;
         SPeerSlot *slot = table->Find(id);          // a missing peer is dereferenced as is
         slot->m_acked = 1;
@@ -223,11 +223,11 @@ static __forceinline CNetPlayer *FindPlayerInline(CNetSession *session, int id)
     return 0;
 }
 
-// True when the player already has an in-slot for message `state` (inlined at every use).
-static __forceinline bool HasInSlot(CNetPlayer *player, int state)
+// True when the player already has an in-slot for message `type` (inlined at every use).
+static __forceinline bool HasInSlot(CNetPlayer *player, int type)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++)
-        if (player->m_inSlots[i].state == state)
+        if (player->m_inSlots[i].state == type)
             return true;
     return false;
 }
@@ -238,7 +238,7 @@ void __stdcall NetPeerAssign(SPeerTable *table, int newId)
 {
     CONV_STACK(table);
     SPeerLink *link = (SPeerLink *)table;
-    CNetSession *session = (CNetSession *)link->m_arg;
+    CNetSession *session = link->m_arg;
     CNetPlayer *player = FindPlayerInline(session, newId);        // a missing player is dereferenced as is
     SPeerSlot *slot = table->Find(newId);                   // so is a missing peer slot
     if (!HasInSlot(player, 5))
@@ -248,14 +248,14 @@ void __stdcall NetPeerAssign(SPeerTable *table, int newId)
 }
 
 // FUNCTION: 0x001b6cd0
-bool SPeerLink::Open(SPeerOwner *owner, int arg)
+bool SPeerLink::Open(CXNetLink *link, CNetSession *session)
 {
     if (m_owner == 0) {
-        m_owner = owner;
+        m_owner = link;
         m_584 = 8;
         m_574 = 0;
-        m_arg = arg;
-        strncpy(m_addrText, owner->address, 16);
+        m_arg = session;
+        strncpy(m_addrText, link->m_addrText, 16);
         m_ip = IpFromString(m_addrText);
         table.ResetAll();
         m_AA4 = 0;
@@ -521,20 +521,20 @@ void CNetPlayer::UnRegisterAllMessages()
 }
 
 // FUNCTION: 0x001b73f0
-void CNetPlayer::UpdateSendMessageLength(int state, int value)
+void CNetPlayer::UpdateSendMessageLength(int type, int size)
 {
     for (int i = 0; i < m_numMsgSlots; i++) {
-        if (m_inSlots[i].state == state) {
-            m_inSlots[i].size = value;
+        if (m_inSlots[i].state == type) {
+            m_inSlots[i].size = size;
             return;
         }
     }
 }
 
 // FUNCTION: 0x001b7420
-void SetPeerValue(SPeerTable *table, int id, int value)
+void SetPeerValue(SPeerTable *table, int id, int port)
 {
-    table->Find(id)->m_port = value;     // a missing peer is dereferenced as is
+    table->Find(id)->m_port = port;     // a missing peer is dereferenced as is
 }
 
 // FUNCTION: 0x001b7450
@@ -669,7 +669,7 @@ bool CNetSession::PrepareManager(CXNetLink *link, int a, int b, float time)
         m_state0 = 2;
         // fall through
     case 2:
-        if (!m_peerLink.Attach((SPeerOwner *)link, (int)this, *(int *)&time))
+        if (!m_peerLink.Attach(link, this, *(int *)&time))
             return false;
         m_state0 = 0x17;
     }
@@ -708,15 +708,6 @@ void CNetSession::SetGameID(int id)
     }
 }
 
-struct SPeerOwnerTimer                  // SPeerOwner as seen by the session: slot 4 takes a timeout
-{
-    virtual void Disconnect();
-    virtual void SendTo();
-    virtual void RecvFrom();
-    virtual void Slot3();
-    virtual void Start(int ms);         // slot 4
-};
-
 // FUNCTION: 0x001b7cc0
 void CNetSession::ClearAllPlayers()
 {
@@ -728,7 +719,7 @@ void CNetSession::ClearAllPlayers()
                     SPeerSlot *slot = &m_peerLink.table.slots[j];
                     unsigned char *flag = &slot->m_tellOwner;
                     if (*flag) {
-                        ((SPeerOwnerTimer *)m_peerLink.m_owner)->Start(1000);
+                        m_peerLink.m_owner->Vfn04(1000);
                         *flag = 0;
                     }
                     slot->Reset(-1);
@@ -1157,7 +1148,7 @@ void CNetSession::FinalisePlayerList()
                     SPeerSlot *slot = &m_peerLink.table.slots[j];
                     unsigned char *flag = &slot->m_tellOwner;
                     if (*flag) {
-                        ((SPeerOwnerTimer *)m_peerLink.m_owner)->Start(1000);
+                        m_peerLink.m_owner->Vfn04(1000);
                         *flag = 0;
                     }
                     slot->Reset(-1);

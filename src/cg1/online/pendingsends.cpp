@@ -1,4 +1,4 @@
-// Part of the handshake that joins an online game (CPeerJoin, peerjoin.cpp).
+// Part of the talk control over the headsets (CPeerJoin, peerjoin.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -6,7 +6,7 @@
 #include "cg1/peerjoin.h"
 #include "core/conv.h"
 
-// The player's first message slot in use, or 0.
+// The voice message that is sent to the player, and the one that comes in; 0 if they are not registered.
 static inline unsigned char *FirstLiveIn(const SJoinPlayerView *player)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++)

@@ -42,20 +42,18 @@ extern CFeStreamBuffer *g_memHookOwner;                 // 0x004A1ED8
 // FUNCTION: 0x001c9600
 void CFeStreamBuffer::Release()
 {
-    struct View { char m_flag; char pad01[3]; void *m_buf; int m_08, m_0c, m_10; };
-    View *v = (View *)this;
     if (this == g_memHookOwner) {
         *GetOnlineMemHooks() = g_defaultMemHooks;
         g_memHookOwner = 0;
     }
-    if (v->m_buf) {
-        g_onlineFree(v->m_buf);
-        v->m_buf = 0;
+    if (m_buf) {
+        g_onlineFree(m_buf);
+        m_buf = 0;
     }
-    v->m_08 = 0;
-    v->m_0c = 0;
-    v->m_10 = 0;
-    v->m_flag = 0;
+    m_base = 0;
+    m_end = 0;
+    m_cur = 0;
+    m_used = 0;
 }
 
 // The bank loader's owner (the sound-bank list's first dword): RenderWare-side loader state.
@@ -457,6 +455,9 @@ bool CSoundMgr::OpenEngine(int a, int b, int c, int d)
     return false;
 }
 
+// A CVoiceNode with the voice behind its links.
+struct SStreamVoiceNode { SStreamVoiceNode *next, *prev; CStreamVoice voice; };
+
 // FUNCTION: 0x001ca530
 void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
 {
@@ -464,7 +465,7 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
     for (unsigned i = 0; i < listeners->m_count; i++)
         listeners->m_listeners[i]->Update();
     for (CVoiceNode *n = ((CVoiceList *)&m_voicePool)->m_head; n; n = n->m_next)
-        ((CStreamVoice *)((char *)n + 8))->Update();
+        ((SStreamVoiceNode *)n)->voice.Update();
     ((CAudioStreamPool *)&m_streams)->Update();
     m_player.Update(b, sfxVolume, time, d);
 }
@@ -495,7 +496,7 @@ void CSoundMgr::ReleaseEngine()
     }
     RwListDestroy(((CBankSlots *)&m_banks)->m_loader);
     for (CVoiceNode *n = ((CVoiceList *)&m_voicePool)->m_head; n; n = n->m_next)
-        ((CStreamVoice *)((char *)n + 8))->Release();
+        ((SStreamVoiceNode *)n)->voice.Release();
     ((CAudioStreamPool *)&m_streams)->Shutdown();
 }
 
@@ -1011,7 +1012,7 @@ struct SPoolElem
     int   m_handle[2];                  // +0x144
     int   m_info[2];                    // +0x14C
     char  m_pad154[8];
-    float m_15c, m_160;
+    float m_levels[2];                  // +0x15C volumes of the stream's voices
     int   m_164;
     char  m_pad168[4];
     int   m_stream;                        // +0x16C RwaStreamCreate result
@@ -1035,8 +1036,8 @@ void PoolElemInit(int effects, int scaled, SPoolElem *elem)
 {
     int *effectsOut = &elem->m_stream;
     *effectsOut = RwaStreamCreate(effects, 0, 0, 0, 0);
-    elem->m_15c = 0.0f;
-    elem->m_160 = 0.0f;
+    elem->m_levels[0] = 0.0f;
+    elem->m_levels[1] = 0.0f;
     elem->m_table = g_onlineAlloc(0x38 * scaled, 0);
     elem->m_count = scaled;
     elem->m_open = false;
@@ -1665,7 +1666,7 @@ struct SPoolSoundRaw
 {
     char          pad00[0x60];
     void         *handle;               // +0x60
-    int           m_64;                 // +0x64
+    int           mix;                  // +0x64 its mix levels, 0 = none
     char          pad68[4];
     int           value;                // +0x6C
     char          pad70[8];
@@ -2259,7 +2260,7 @@ void PoolVoiceUpdate(CPoolVoice *voice)
         {
             SPoolSoundRaw *done = v->sound;
             int value;
-            if (done->m_64) {
+            if (done->mix) {
                 v->flags |= 8;
                 if (done->handle && (done->flags & 2))
                     value = RwSoundGetParam(done->handle, 9, 2, 0);

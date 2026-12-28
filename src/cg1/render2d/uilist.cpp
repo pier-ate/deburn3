@@ -100,7 +100,7 @@ void UpdateUiList(SUiState *state, SUiView *view)
 {
     g_uiClock.Update();
     for (int i = 0; i < view->m_list->m_count; i++)
-        DrawUiItem(state, view, &view->m_list->m_items[i], view->m_texture, state->m_10, view->m_list->m_flatness, view->m_list->m_thickness);
+        DrawUiItem(state, view, &view->m_list->m_items[i], view->m_texture, state->m_colour, view->m_list->m_flatness, view->m_list->m_thickness);
 }
 
 // FUNCTION: 0x001c07f0
@@ -108,13 +108,13 @@ void UpdateUiList(SUiState *state, SUiView *view)
 void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *a, void *sub, float c, float d)
 {
     if (UiItemIsLeaf(item, c)) {
-        UiItemDrawLeaf(item, view, a, state, state->m_10, d);
+        UiItemDrawLeaf(item, view, a, state, state->m_colour, d);
         return;
     }
     SUiItem second, first;
     UiItemSplit(&first, item, &second);
-    DrawUiItem(state, view, &first, a, state->m_10, c, d);
-    DrawUiItem(state, view, &second, a, state->m_10, c, d);
+    DrawUiItem(state, view, &first, a, state->m_colour, c, d);
+    DrawUiItem(state, view, &second, a, state->m_colour, c, d);
 }
 
 // FUNCTION: 0x001c0890

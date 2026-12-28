@@ -22,11 +22,11 @@ int __cdecl Crt_214910(void *blk, int *outA, int *outB)         // 0x214910
     return n4_sink;
 }
 
-void __cdecl Crt_214840(void *blk, int ms, void *entry)         // 0x214840
+void __cdecl Crt_214840(void *blk, int port, void *entry)       // 0x214840
 {
     n4_esc = blk;
     n4_esc2 = entry;
-    n4_sink = ms;
+    n4_sink = port;
     n4_fp();
 }
 

@@ -428,9 +428,9 @@ struct SD3DWaitView
     int  fence;                                         // +0x1DC0
 };
 
-// CRT/RW library code (non-LTCG): free() of a block, and a second release function.
-void __cdecl Crt_2425D0(void *p);                       // 0x002425D0
-void __cdecl Crt_214820(void *p);                       // 0x00214820
+// EA's library, called with plain pointers: the end of the voice chat and of an address look-up.
+void __cdecl Crt_2425D0(void *voip);                    // 0x002425D0
+void __cdecl Crt_214820(void *lookup);                  // 0x00214820
 
 // FUNCTION: 0x000fc9f0
 // Tears the session down: frees the lobby and player buffers, releases players, closes the peer
@@ -491,8 +491,8 @@ void CNetSession::Release()
 }
 
 // FUNCTION: 0x000fcb30
-// Clears every player record's slot count and, for those with a pending connection (+0x1654), drops
-// message slots 3 and 2; then resets the player tables.
+// Clears every player record's slot count and, for those with a headset, drops the message types 3 and 2 (talk control
+// and voice); then resets the player tables.
 void CNetSession::Destruct()
 {
     for (int i = 0; i < 8; i++) {
@@ -700,7 +700,7 @@ static __forceinline void QueueOrderMsg(CNetMsgHeader *msg, unsigned short clock
     msg->flags |= NETMSG_PENDING;
 }
 
-// Queues the order message (a player id and a list of eight ids) unless one is still waiting.
+// Queues the message that names a new host (its player id, and the ids of the players that were told) unless one is still waiting.
 static __forceinline void SendOrder(CNetPlayer *p, int first, const SNetIdBlock &list)
 {
     if (p->m_orderMsg.flags & NETMSG_PENDING)
@@ -713,9 +713,9 @@ static __forceinline void SendOrder(CNetPlayer *p, int first, const SNetIdBlock 
 }
 
 // FUNCTION: 0x000fce80
-// Collects the rank votes and order messages the players sent: works out which of the two newest
-// ranks wins, forwards the id list to every player that is not in it, and falls back to the next
-// player in rank order when nobody reported.
+// Reads the hosts' keep-alive messages (candA) and the messages that name a new host (candB), passes the latter on to every
+// player that was not told yet, takes the winner of the two in rank order, and falls back to the next player in
+// rank order when nobody reported.
 void CNetSession::UpdateHostKeepAlive(bool b)
 {
     bool notified = false;
@@ -843,7 +843,6 @@ static __forceinline void CopyText(char *dst, const char *src)
 }
 
 // FUNCTION: 0x000fd490
-// (formerly not matching:  register homes and address folding: the game keeps the session (arg 9) in EBP and the strcpy destinations as `lea edx,[ebp+K]; sub edx,src`, ours keeps it in EDI and adds K after the subtraction; the flags bits compile with the right operations; tried: index-form and pointer-difference copy loops, byte-3 read through &flags, !(flags & 1) vs == 0)
 // Lobby callback for a player entering the room (9 stack arguments, address-taken: the 0xFD6B0 listener).
 // `isLocal`: the local player (fills the session's own record at +0x9A18); otherwise a remote player (takes
 // a pending player for `playerId`, fills its record at +0x4B8 and remembers the name in the recent list).
@@ -958,10 +957,11 @@ void CNetSession::ParseLobbyAddress()
     m_lobbyAddressParsed = 1;
 }
 
-// CRT/RW library code (non-LTCG) used by the lobby peer sync below.
+// EA's address look-up as the game calls it: three more arguments for the first one, which nothing reads, and plain pointers
+// (eaonline/dirtynetxbox.h has the library's own declarations).
 void *__cdecl Crt_2147A0(void *entry, int a, int b, int c);     // 0x002147A0
-int __cdecl Crt_214910(void *blk, int *outA, int *outB);        // 0x00214910
-void __cdecl Crt_214840(void *blk, int ms, void *entry);        // 0x00214840
+int __cdecl Crt_214910(void *lookup, int *address, int *port);  // 0x00214910 0 = still busy, 1 = ended (address 0: not found)
+void __cdecl Crt_214840(void *lookup, int port, void *entry);   // 0x00214840 `port` only comes back from the poll
 void __cdecl OnNetBlockFreed(void *blk);                       // 0x00020CD0 (ICF'd empty function)
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 #define g_inLobbyGame IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
@@ -989,10 +989,9 @@ static __forceinline void QueueReliableMsg(CNetMsgHeader *m, char type)
 
 // FUNCTION: 0x000fd830 ProcessNATData
 // (The message header must be filled by the inline helper, and the 15 s test must read `dt < 15.0f`.)
-// Lobby peer sync, once a frame: while no voice peer is being resolved it
-// looks for a player still at state 0 (+0x4F0), asks the lobby's list entry for it through the
-// +0x30E1C block and waits (state 1); when the block reports an address the player gets it (state 2) and
-// the voice peer is connected, otherwise (or after 15 s) the player is failed (state 4).
+// Finds the addresses of the players, once a frame and one player at a time: takes a player still at state 0, looks up the
+// address text of the lobby's list entry and waits (state 1). When the address is found the player gets it (state 2), a
+// connect message is sent and the voice chat connected; otherwise, or after 15 s, the player has failed (state 4).
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 
 // FUNCTION: 0x000fdac0

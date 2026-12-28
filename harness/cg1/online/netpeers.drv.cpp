@@ -82,10 +82,10 @@ extern "C" __declspec(dllexport) void HarnessPlayerReset(CNetPlayer *p, int owne
 }
 
 // 0x1B7A8D: `lea ecx,[esi+0x4e0]; mov eax,edi; push [esp+0xc]; push esi; call`.
-extern "C" __declspec(dllexport) int HarnessAttach(char *obj, SPeerOwner *owner, int b)
+extern "C" __declspec(dllexport) int HarnessAttach(char *obj, CXNetLink *link, int b)
 {
     SPeerLink *l = (SPeerLink *)(obj + 0x4e0);
-    l->Attach(owner, (int)obj, b);
+    l->Attach(link, (CNetSession *)obj, b);
     g_clob();
     return g_sink[6];
 }

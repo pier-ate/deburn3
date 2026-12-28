@@ -21,7 +21,7 @@ enum
 // Entry of a player's message tables (0x18 bytes; cg1/peerjoin.h's SJoinMsgSlot is the same).
 struct SNetMsgSlot
 {
-    int            state;       // +0x00 (2: in use)
+    int            state;       // +0x00 the message type, -1 = free
     int            size;
     CNetMsgHeader *msg;         // +0x08
     // Of the messages that arrive only (m_outSlots); functions and argument as RegisterMessageType got them.
@@ -229,7 +229,7 @@ struct CNetPlayer
     bool PostTick();                            // 0x0FC300 (this=EAX): queue the clock tick message
     bool TakeGrid(int *first, int *grid);       // 0x0FC360 (this=EAX, grid=ECX, first=ESI)
     void SendMessages();                         // 0x1B6E10 (this=ESI)
-    void UpdateSendMessageLength(int state, int value);     // 0x1B73F0 (this=ESI, state=EDI, value on the stack, ret 4): sets m_inSlots[i].m_04 of the slot in `state`
+    void UpdateSendMessageLength(int type, int size);     // 0x1B73F0 (this=ESI, type=EDI, size on the stack, ret 4): the size of the messages of that type
     void Reset(int owner);                      // 0x1B6DB0 (this=ESI, owner=EAX): clears the record, strncpy "0.0.0.0" into +0x14
     void ResetForGame();                         // 0x100440 (this=ESI): clears the record
     void Construct(int owner, int value);      // 0x0FFF00 (this=ECX, owner=EAX forwarded to Reset, value on the stack, ret 4): constructs a record in place

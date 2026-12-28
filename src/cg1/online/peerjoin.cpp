@@ -1,4 +1,5 @@
-// Buddy presence queries and the online game join handshake.
+// Who may talk over the headsets: one player at a time, after the others agreed (push to talk). A console asks with a request;
+// when all others accept, it sends "talking" and the time it has.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -8,30 +9,31 @@
 void __stdcall ClearPendingSends(CPeerJoin *join);
 
 // FUNCTION: 0x001bea60
-// Hands a packet of the handshake to its CPeerJoin.
-// ONLY-MATCHING: type, value (as an int) and port must be read volatile, in this order, before the flag is stored.
+// A talk control message (type 3) has come.
+// ONLY-MATCHING: status, stamp (as an int) and value must be read volatile, in this order, before the flag is stored.
 void __cdecl JoinPacketCallback(SJoinPacket *packet, int unused, CPeerJoin *join)
 {
     if (!(packet->m_flags & 1))
         return;
     // matching: the three fields are loaded before the flag byte is stored; plain reads move past the store
-    int type = *(MATCH_VOLATILE int *)&packet->m_type;
-    int value = *(MATCH_VOLATILE unsigned short *)&packet->m_value;
-    unsigned short port = *(MATCH_VOLATILE unsigned short *)&packet->m_port;
+    int status = *(MATCH_VOLATILE int *)&packet->m_type;
+    int stamp = *(MATCH_VOLATILE unsigned short *)&packet->m_value;
+    unsigned short value = *(MATCH_VOLATILE unsigned short *)&packet->m_port;
     packet->m_flags &= ~1;
-    join->OnPacket(packet->m_from, port, value, type);
+    join->OnPacket(packet->m_from, value, stamp, status);
 }
 
 // FUNCTION: 0x001bea90
-void CPeerJoin::OnIdle(int type, int from, unsigned short port)
+// Nobody talks.
+void CPeerJoin::OnIdle(int status, int from, unsigned short value)
 {
-    switch (type) {
+    switch (status) {
     case JOINPKT_RESTART:
-        Restart(from, port);
+        Restart(from, value);
         break;
     case JOINPKT_REQUEST:
         m_host = from;
-        QueueEvent(3, from);
+        QueueEvent(JOINPKT_ACK, from);
         m_state = JOINSTATE_JOINING;
         m_stateTime = 0.0f;
         break;
@@ -39,17 +41,17 @@ void CPeerJoin::OnIdle(int type, int from, unsigned short port)
 }
 
 // FUNCTION: 0x001beae0
-// Host side of the join handshake: handles a join packet from a peer (request, accept, ack, restart);
-// once every session player has acked, the host starts the session.
-void CPeerJoin::OnHosting(int type, int from, unsigned short port)
+// We asked to talk: others that ask are refused, one refusal ends our request, and when every player of the session has
+// accepted we talk.
+void CPeerJoin::OnHosting(int status, int from, unsigned short value)
 {
     int ackIdx;
-    switch (type) {
+    switch (status) {
     case JOINPKT_REQUEST :
-        QueueEvent(2, from);
+        QueueEvent(JOINPKT_ACCEPT, from);
         return;
     case JOINPKT_ACCEPT :
-        QueueEvent(5, -1);
+        QueueEvent(JOINPKT_LEAVE, -1);
         m_state = JOINSTATE_IDLE;
         m_stateTime = 0.0f;
         return;
@@ -85,23 +87,24 @@ void CPeerJoin::OnHosting(int type, int from, unsigned short port)
             m_target = localId;
             m_restartValue = m_817c;
             m_816a = true;
-            QueueEvent(6, -1);
+            QueueEvent(JOINPKT_RESTART, -1);
             m_state = JOINSTATE_STARTING;
             m_stateTime = 0.0f;
             return;
         }
     case JOINPKT_RESTART :
-        Restart(from, port);
+        Restart(from, value);
         return;
     }
 }
 
 // FUNCTION: 0x001bec20
-void CPeerJoin::OnJoining(int type, int from, unsigned short port)
+// Another player asked to talk and we accepted.
+void CPeerJoin::OnJoining(int status, int from, unsigned short value)
 {
-    switch (type) {
+    switch (status) {
     case JOINPKT_REQUEST:
-        QueueEvent(2, from);
+        QueueEvent(JOINPKT_ACCEPT, from);
         break;
     case JOINPKT_REFUSE:
     case JOINPKT_LEAVE:
@@ -112,19 +115,20 @@ void CPeerJoin::OnJoining(int type, int from, unsigned short port)
         }
         break;
     case JOINPKT_RESTART:
-        Restart(from, port);
+        Restart(from, value);
         break;
     }
 }
 
 // FUNCTION: 0x001bec90
-void CPeerJoin::OnRestarting(int from, int type, unsigned short port)
+// Another player talks.
+void CPeerJoin::OnRestarting(int from, int status, unsigned short value)
 {
-    switch (type) {
+    switch (status) {
     case JOINPKT_REFUSE:
         if (m_target == from) {
             if (m_8164 != -1 && m_8120 != 0) {
-                m_port = port;
+                m_port = value;
                 return;
             }
             m_target = -1;
@@ -136,50 +140,50 @@ void CPeerJoin::OnRestarting(int from, int type, unsigned short port)
         }
         break;
     case JOINPKT_REQUEST:
-        QueueEvent(2, from);
+        QueueEvent(JOINPKT_ACCEPT, from);
         break;
     }
 }
 
 // FUNCTION: 0x001bed00
-// The order of the parameters must stay (caller: 0x1BEA60); value (packet +0xC) is not used.
-void CPeerJoin::OnPacket(int from, unsigned short port, unsigned short value, int type)
+// The order of the parameters must stay (caller: 0x1BEA60); stamp is not used.
+void CPeerJoin::OnPacket(int from, unsigned short value, unsigned short stamp, int status)
 {
     {
-        const void *valueAddr = &value;
-        (void) valueAddr;
+        const void *stampAddr = &stamp;
+        (void) stampAddr;
     }
     if (0 > m_session->m_localPlayerId) {
         return;
     }
     switch (m_state) {
     case JOINSTATE_IDLE :
-        OnIdle(type, from, port);
+        OnIdle(status, from, value);
         return;
     case JOINSTATE_HOSTING :
-        OnHosting(type, from, port);
+        OnHosting(status, from, value);
         return;
     case JOINSTATE_STARTING :
-        switch (type) {
+        switch (status) {
         case JOINPKT_REQUEST :
-            QueueEvent(2, from);
+            QueueEvent(JOINPKT_ACCEPT, from);
             break;
         }
         return;
     case JOINSTATE_JOINING :
-        OnJoining(type, from, port);
+        OnJoining(status, from, value);
         return;
     case JOINSTATE_RESTARTING :
-        OnRestarting(from, type, port);
+        OnRestarting(from, status, value);
         return;
     }
 }
 
 // FUNCTION: 0x001bed80
-// Starts the handshake again. The 60 bytes must be cleared by a loop over bytes.
-void CPeerJoin::Restart(int host, unsigned short port)
+// Another player begins to talk, for `talkTime`. The 60 bytes must be cleared by a loop over bytes.
+void CPeerJoin::Restart(int playerId, unsigned short talkTime)
 {
-    m_target = host;
+    m_target = playerId;
     m_host = -1;
     for (int i = 0; i < (int)sizeof(m_8128); i++)
         ((char *)m_8128)[i] = 0;
@@ -188,14 +192,14 @@ void CPeerJoin::Restart(int host, unsigned short port)
     m_8120 = 0;
     m_port = 0xffff;
     m_829 = false;
-    m_restartValue = port;
+    m_restartValue = talkTime;
     ClearPendingSends(this);
     m_state = JOINSTATE_RESTARTING;
     m_stateTime = 0.0f;
 }
 
 // FUNCTION: 0x001bedf0
-// Appends an event to the queue; if the queue has leading empty slots it is first shifted
+// Queues a status for player `eventArg` (-1: probably for all). If the queue has leading empty slots it is first shifted
 // down so the oldest entry is at the front.
 void CPeerJoin::QueueEvent(int eventType, int eventArg)
 {
