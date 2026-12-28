@@ -287,7 +287,7 @@ void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused,
     CVec4 contact = car->m_direction;
     if (table->rec[index].f[6] > 0.1f) {
         if (g_session) {
-            CB3StageLogic *mode = g_session->m_mode;
+            CB3StageLogic *mode = g_session->mode;
             if (mode) {
                 if (mode->GetOfflineGameModeType() == 6)
                     return;
@@ -367,7 +367,7 @@ void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
     if (!g_session) {
         skip = false;
     } else {
-        CB3StageLogic *mode = g_session->m_mode;
+        CB3StageLogic *mode = g_session->mode;
         if (!mode) {
             skip = false;
         } else {
@@ -641,10 +641,10 @@ bool __stdcall DebugCrashEffect(int flags, const CVec4 *pts, SCrashModeObj *obj,
 void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {
     CONV_STACK(car);
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     if (!mode->IsCrashBattle()) {
         if (g_session) {
-            void *m = g_session->m_mode;
+            void *m = g_session->mode;
             if (m == g_game.teamCrashLogic || m == g_game.crashRules2P || m == g_modeA)
                 goto usePlayerSlot;
         }
@@ -712,7 +712,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
         return;
     bool replay = g_game.IsCrashMode();
     CRacer *racer = c->m_racer;
-    g_session->m_mode->OnCrashStart((CCarEntity *)c, (const CRaceResult *)zeroA);
+    g_session->mode->OnCrashStart((CCarEntity *)c, (const CRaceResult *)zeroA);
     ((IMvpCrashCar *)c)->S2(slot, (void *)zeroA);
     SMvpCrashRec *rec = &((SMvpCrashTable *)table)->recs[slot];
     rec->kind = 0;

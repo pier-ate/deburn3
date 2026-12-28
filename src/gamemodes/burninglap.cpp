@@ -100,9 +100,9 @@ void CModeSlots::Release() { m_finished = false; m_state = 0; m_worldPrepared = 
 // FUNCTION: 0x000247d0
 int CB3OfflineBurningLapLogic::GetTitleType()
 {
-    CTaskView *owner = (CTaskView *)g_game.current->owner;
+    CTask *owner = g_game.current->owner;
     if (owner) {
-        switch (owner->m_state) {
+        switch (owner->type) {
         case 0:
             return 8;
         case 1:
@@ -186,7 +186,7 @@ bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity
 // Outside a series, the drive ends after 1500 seconds.
 void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 {
-    if (g_session && ((CStageBase *)g_session)->owner == (CTask *)&g_game.series)
+    if (g_session && g_session->owner == (CTask *)&g_game.series)
         return;
     if (krEventTimeLimit > 1800.0f - g_worldTime) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
@@ -209,13 +209,13 @@ void CB3OfflineBurningLapLogic::OnWorldPrepared()
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *racer = &g_raceState.racerPool[i];
         CBoostBar &bar = racer->progress.boostBar;
-        CSnapSession *session = g_session;
+        CStageBase *session = g_session;
         bar.m_level = 3;
         bar.m_size = g_boostBarSizes[bar.m_level];
         bar.m_rate = g_boostRate[bar.m_level];
         bar.m_multiplier = g_boostEarningMult[bar.m_level];
         bar.m_minFill = bar.m_rate * g_minBoostTime;
-        if (session && ((CStageBase *)session)->owner == (CTask *)&g_game.series) {
+        if (session && session->owner == (CTask *)&g_game.series) {
             racer->progress.lapTimeTargets = g_lapMedalPercent;
         } else {
             racer->progress.lapTimeTargets = 0;

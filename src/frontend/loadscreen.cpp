@@ -576,7 +576,7 @@ void FillFaceOffResults(CFrontEndRequest *block)
     block->m_recordRows = 13;
     block->m_statRows = 9;
     block->m_statsTextId = 0xB19;
-    CLinkSetup *setup = ((CStageBase *)g_session)->Setup();
+    SRaceSetupData *setup = &g_session->setup;
     if (setup)
         block->m_carColour = (char)setup->colours[2];
     int t0, t1, t2;
@@ -1289,7 +1289,7 @@ void __stdcall OnRaceFinished(const void *request)
                      || m2 == &g_crashBattleLogic);
     req->m_countsForProfile = counted;
     if (counted) {
-        CgsID track = cur->Setup()->track;
+        CgsID track = cur->setup.track;
         int before = g_calculatedData.m_numEventsUnlocked + g_calculatedData.m_numCrashesUnlocked;
         CRacer *racer = &g_raceState.racerPool[0];
         const CRacerEndBlock *score = &racer->progress.finalScore;

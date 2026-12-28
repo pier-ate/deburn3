@@ -96,7 +96,7 @@ extern int   g_youWereLuckyPoints;             // 0x003F7488 (15)
 extern int   g_takedownDeniedPoints;             // 0x003F748C (10)
 
 // The rules of the session's game mode, read from g_session rather than g_game.current (the same variable).
-#define SESSION_MODE() (((CStageBase *)g_session)->mode)
+#define SESSION_MODE() (g_session->mode)
 #define g_trafficCarIds IN_OBJECT(g_world, 0x39170, CgsID (*)[])  // 0x00647B70 the traffic models' ids
 
 extern int g_positionPoints[];                  // 0x003F74F4

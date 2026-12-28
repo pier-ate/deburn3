@@ -7,11 +7,16 @@
 #ifndef APP_STAGEBASE_H
 #define APP_STAGEBASE_H
 
+#include "core/inobject.h"
 #include "core/defs.h"                  // CgsID
+#include "game/racesetup.h"             // which track, cars and files
 #include "gamemodes/stagelogic.h"       // the rules of a game mode
 
 class CTask;                            // gamemodes/task.h
+class CEventRequest;                    // game/eventrequest.h
 
+// pack(4): the ids in `setup` are 64 bits wide but the class is only 4-aligned, with no gap behind the vptr.
+#pragma pack(push, 4)
 class CStageBase
 {
 public:
@@ -25,16 +30,19 @@ public:
     virtual bool StartReplay() { return false; }        // slot 5, 0x23C10: starts the replay; false = there is none
     virtual int  GetNumLaps() { return 3; }             // slot 6 (+0x18), 0x17740
 
-    // +0x08: the track, the cars and the files of the race (track/series.h). Not a member: its __int64 would make the class
-    // 8-aligned, pad the vptr to 8 bytes and move every field. The same holds for the id.
-    __forceinline struct CLinkSetup *Setup() { return (struct CLinkSetup *)(pad004 + 8 - 4); }
-    // +0x70: the crash event's id (passed to FindCrashEventIndex by 0x73AE0).
-    CgsID      VehicleId() const { return *(const CgsID *)(pad004 + 0x70 - 4); }
+    // Gives the car slots (g_carSlots) the cars that were chosen.
+    void ApplyCars(CEventRequest *request);             // 0x5EA00 (this=EAX, request on the stack; game/eventrecords.cpp)
 
-    char       pad004[0x1B8 - 4];
+    int        m_id;                                    // +0x04
+    SRaceSetupData setup;                               // +0x08 the race it runs (the front end has none)
     CB3StageLogic *mode;                                // +0x1B8
     CTask     *owner;                                   // +0x1BC the series of races this race belongs to (CB3Game::series), or 0
     bool       reset;                                   // +0x1C0 the next Prepare sets the race up anew
 };
+#pragma pack(pop)
+typedef char CStageBase_check[(sizeof(CStageBase) == 0x1C4 && (unsigned)&((CStageBase *)0)->mode == 0x1B8) ? 1 : -1];
+
+// The stage that runs: the same variable as g_game.current, for files that do not include game/raceobj.h.
+#define g_session IN_OBJECT(g_game, 0x2e1d0, CStageBase **)  // 0x004D5370
 
 #endif

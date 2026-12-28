@@ -167,7 +167,7 @@ bool CB3AICar::Prepare()
     // Must be cleared byte by byte.
     for (int i = 0; i < 0x20; i++)
         ((unsigned char *)v->m_checkpointTimes)[i] = 0;
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     if (mode)
         v->m_attackMode = mode->GetAIMode();
     else
@@ -503,7 +503,7 @@ bool CB3AICar::PrepareSound()
         return true;
     if (car->m_voice == 0) {
         CVehicleAudioAI *found = 0;
-        if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
+        if (g_session != &g_tracker && g_session != &g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
             for (unsigned i = 0; i < 5; i++) {
                 if (!((CAIVoiceFlag *)&set->m_ai[i])->m_inUse) {

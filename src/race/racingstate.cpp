@@ -28,15 +28,14 @@
 #include "race/flowrecord.h"
 #include "core/conv.h"
 #include "app/racetask.h"
+#include "game/eventrequest.h"          // g_special
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
 #include "gamemodes/memorytable.h"
 
 // CB3Game +0x2E210 (include/game/raceobj.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
-// The stage that runs, the split-screen stage it is compared with, and the two players' scores.
-#define g_activeStage IN_OBJECT(g_game, 0x2e1d0, CStageBase **)  // 0x004D5370 (g_game.current)
-#define g_splitScreenStage IN_OBJECT(g_game, 0x2d5f8, CStageBase *)  // 0x004D4798
+// The two players' scores.
 #define g_score0 IN_OBJECT(g_world, 0x129d48, int *)  // 0x00738748
 #define g_score1 IN_OBJECT(g_world, 0x12ad98, int *)  // 0x00739798
 
@@ -44,7 +43,7 @@
 // Tells the two flows which player leads in split-screen (flow 0 gets message 0xC alone otherwise).
 void NotifyLeader()
 {
-    if (g_activeStage && g_activeStage == &g_splitScreenStage) {
+    if (g_session && g_session == &g_special) {
         int lead = g_score0 <= g_score1;
         ((CStateMachine *)&g_playerFlows[lead])->Notify(0xC, 0);
         ((CStateMachine *)&g_playerFlows[lead != 1])->Notify(0xE, 0);

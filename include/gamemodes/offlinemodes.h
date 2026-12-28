@@ -8,13 +8,6 @@
 #include "gamemodes/gamemode.h"
 #include "gamemodes/modec.h"
 
-// A task object (CStageBase::owner) seen as data: +0x04 is its mode/state number.
-struct CTaskView
-{
-    void *vptr;
-    int   m_state;                      // +0x04
-};
-
 // 0x00197920. Probably a CRaceProgress member in the game; __fastcall passes the arguments the same way.
 void __fastcall HandleNonFatalCollision(CRaceProgress *progress, int arg);
 

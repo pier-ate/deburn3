@@ -120,7 +120,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3AICar *d)
 }
 extern "C" __declspec(dllexport) void HarnessEntry2(CB3AICar *d) { d->Release(); }
 extern "C" __declspec(dllexport) void HarnessEntry3(CB3AICar *d) { d->StopCrashing(); }
-extern "C" __declspec(dllexport) bool HarnessEntry4(CB3AICar *d, CSnapSession *sess)
+extern "C" __declspec(dllexport) bool HarnessEntry4(CB3AICar *d, CStageBase *sess)
 {
     g_session = sess;
     return d->PrepareSound();

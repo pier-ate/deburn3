@@ -108,7 +108,7 @@ void CB3CollidingBody::CollectSurfaces()
     BeginSurfaceProbe(&p, mat, m_boundRadius);
     const CVec4 *pos = &mat->row[3];
     m_section = WorldSectionAt(&g_worldStreams[stream], pos);
-    if (m_section == -1 && m_control != 1 && (void *)g_session == (void *)&g_game.crashSetup2P) {
+    if (m_section == -1 && m_control != 1 && g_session == &g_special) {
         stream = 1 - stream;
         m_stream = stream;
         m_section = WorldSectionAt(&g_worldStreams[stream], pos);

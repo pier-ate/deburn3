@@ -293,9 +293,9 @@ void CB3OfflineSingleCrashLogic::Release() { m_finished51 = false; m_state = 0; 
 // FUNCTION: 0x000268a0
 int CB3OfflineSingleCrashLogic::GetTitleType()
 {
-    CTaskView *owner = (CTaskView *)g_game.current->owner;
+    CTask *owner = g_game.current->owner;
     if (owner) {
-        switch (owner->m_state) {
+        switch (owner->type) {
         case 0:
             return 10;
         case 1:
@@ -445,8 +445,8 @@ void CB3OfflineSingleCrashLogic::EndEvent()
     g_game.runWorldRequest = true;
     bool paused = g_noFrontEndReturn;
     if (!paused) {
-        void *session = (void *)g_session;
-        CTask *owner = ((CStageBase *)session)->owner;
+        CStageBase *session = g_session;
+        CTask *owner = session->owner;
 #if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
         // ONLY-MATCHING: owner->OnChallengeFinishDriving() (slot 7) through the vtable, with an argument that the callee does not
         // read.
@@ -458,7 +458,7 @@ void CB3OfflineSingleCrashLogic::EndEvent()
         OnRaceFinished(&g_raceRequest);
         g_menuFlow.SetState(kEventFinishedStateId, 0);
     }
-    if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P)
+    if (g_session && g_session == &g_special)
         g_graphicsManager.SetSplitViews();
     g_crashSceneActive = false;
     g_aftermathTint = false;

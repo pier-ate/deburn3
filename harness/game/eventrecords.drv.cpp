@@ -52,8 +52,8 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
 CB3Game g_game;
 
 // ---- SetupMultiRace (0x5F4A0) / SetupTeamRace (0x5F7B0).
-CRaceSetup *SetupMultiRace(CEventRequest *request);
-CRaceSetup *SetupTeamRace(CEventRequest *request);
+CStageBase *SetupMultiRace(CEventRequest *request);
+CStageBase *SetupTeamRace(CEventRequest *request);
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
 #include "world/worldenv.h"

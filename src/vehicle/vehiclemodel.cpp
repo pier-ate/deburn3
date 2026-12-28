@@ -365,8 +365,8 @@ void CB3PlayerCar::Update()
         ((CB3AICar *)this)->CB3AICar::Update();
         if (!m_crashing && ((CModelSlot1View *)this)->m_speedSpread < 0.5f
             && 5.0f > s->m_car->m_speed * 2.2369363f
-            && g_session && g_session->m_mode
-            && g_session->m_mode->IsUsingTakedownCamera(m_playerIndex)) {
+            && g_session && g_session->mode
+            && g_session->mode->IsUsingTakedownCamera(m_playerIndex)) {
             if (s->m_stuckTime == -1.0f) {
                 s->m_stuckTime = 0.25f;
                 return;
@@ -433,7 +433,7 @@ bool CB3PlayerCar::PrepareSound()
     CVoiceHolderView *self = (CVoiceHolderView *)this;
     if (self->m_voice == 0) {
         CVehicleSound *found;
-        if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
+        if (g_session != &g_tracker && g_session != &g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
             for (unsigned i = 0; i < 2; i++) {
                 if (!((CPlayerVoiceView *)&set->m_player[i])->m_inUse) {
@@ -956,8 +956,8 @@ bool CB3RaceCar::Prepare()
     case 24: {
         v->m_19a9 = false;
         int idx;
-        if (g_session && g_session->m_mode)
-            idx = g_session->m_mode->AssignStartPositionIndex(v->m_slot);
+        if (g_session && g_session->mode)
+            idx = g_session->mode->AssignStartPositionIndex(v->m_slot);
         else
             idx = v->m_slot;
         v->m_carSlot = (CMatrix **)&g_vehicleModelSet.m_startPlaces[idx];
@@ -968,7 +968,7 @@ bool CB3RaceCar::Prepare()
             v->m_numIndicators = g_vehicleModelSet.GetAltValue();
             v->m_indicators = &g_vehicleModelSet.m_indicators;
         }
-        v->m_numLaps = ((CStageBase *)g_session)->GetNumLaps();
+        v->m_numLaps = g_session->GetNumLaps();
         v->m_loadStep = 2;
     }
     // fall through
@@ -1519,7 +1519,7 @@ void CRacer::Retire(int reason)
 {
     CONV_STACK(reason);     // ONLY-MATCHING: keeps the parameter on the stack
     CRacerView *r = (CRacerView *)this;
-    g_session->m_mode->OnRaceCarFinished(this, reason);
+    g_session->mode->OnRaceCarFinished(this, reason);
     r->m_retiredSlice = r->m_slice;
     r->m_retiredSection = ((CSlotCarView *)g_slotCars[r->m_slot].car)->m_streamSection;
     progress.SetFinished(reason);    // 0x1986A0, score.cpp

@@ -76,8 +76,6 @@ struct SRacerRankView
     char  slot;                         // +0x19BC
 };
 
-struct SRaceNetView { char pad[0x1B8]; CB3StageLogic *peer; };     // g_session+0x1B8
-
 // Whether racer `b` places ahead of racer `a` in the network ranking.
 static inline bool RankAhead(const SRacerRankView *b, const SRacerRankView *a)
 {
@@ -111,8 +109,8 @@ void __stdcall UpdateRaceResults(CRaceResults *r)
         qsort(buf.p, n, sizeof(CRacer *), CompareRacers);
         for (int i = 0; i < n; i++)
             buf.p[i]->rank = (short)(i + 1);
-        SRaceNetView *s = (SRaceNetView *)g_session;
-        CB3StageLogic *gm = s ? s->peer : 0;
+        CStageBase *s = g_session;
+        CB3StageLogic *gm = s ? s->mode : 0;
         if (s && gm && gm->IsRoadRage())
         {
             for (int i = 0; i < n; i++)

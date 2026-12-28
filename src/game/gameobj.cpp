@@ -1290,7 +1290,7 @@ int CB3Game::IsRunning()
 
 // FUNCTION: 0x000172f0
 // Ends the running task and goes on with `t`, in the next frame. Does nothing while something is still loading.
-void CB3Game::LeaveFor(CB3FrontEnd *t)
+void CB3Game::LeaveFor(CStageBase *t)
 {
     if (mode == 5) {
         nextTask = t;
@@ -1410,24 +1410,22 @@ static __forceinline void FillCarSlot(SCarSlotView *slot, const SCarId &car, con
 // FUNCTION: 0x00017450 ?Prepare@CStageBase@@UAE_NXZ
 // Prepare the race a task was set up for: copy the set-up's cars into the car slots, hand the track
 // and event to the world environment and entity manager, then start the mode and its owner.
-// (this is a CRaceSetup: the task classes derive from the set-up's layout.)
 // The base class's own slot 1: the stage classes' Prepare overrides call it qualified.
 bool CStageBase::Prepare()
 {
     if (reset) {
-        CRaceSetup *setup = (CRaceSetup *)this;
-        SRaceSetupData *data = setup->Data();
+        SRaceSetupData *data = &setup;
         SetWorldCarNumbers(&g_world, data->numB, data->numOpponents, data->numA);
         // must stay: the cars and colours read as the set-up's own members, not through `data`
         SCarSlot<0x27E0> *racers = (SCarSlot<0x27E0> *)g_raceState.racerPool;
         for (int i = 0; i < data->numA; i++)
-            FillCarSlot(&racers[i], setup->m_cars[i], setup->m_colours[i]);
+            FillCarSlot(&racers[i], setup.cars[i], setup.colours[i]);
         SCarSlot<0x2470> *drivers = (SCarSlot<0x2470> *)g_raceState.aiDrivers;
         for (int i = 0; i < data->numB; i++)
-            FillCarSlot(&drivers[i], setup->m_cars[2 + i], setup->m_colours[2 + i]);
+            FillCarSlot(&drivers[i], setup.cars[2 + i], setup.colours[2 + i]);
         SCarSlot<0x1AB0> *opponents = g_opponentSlots;
         for (int i = 0; i < data->numOpponents; i++)
-            FillCarSlot(&opponents[i], setup->m_cars[7 + i], setup->m_colours[7 + i]);
+            FillCarSlot(&opponents[i], setup.cars[7 + i], setup.colours[7 + i]);
         if (data->track != 0) {
             strncpy(g_gameData.m_filePath, data->trackPath, 0x100);
             g_gameData.m_trackSet = true;

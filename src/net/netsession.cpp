@@ -48,10 +48,9 @@ inline float UnplacedConstants351(float r) { return r * krSessionPollStep + r * 
 extern bool g_pal50Hz;                                  // 0x0045B9C0 (input/options.h)
 #define g_lobbyAddrText IN_OBJECT(g_netSession, 0x9778, char (*)[])  // 0x0057C0F8
 #define g_lobbyAddr IN_OBJECT(g_netSession, 0xa5c, unsigned *)  // 0x005733DC
-#define g_activeScreen IN_OBJECT(g_game, 0x2e1d0, char **)  // 0x004D5370
-// ONLY-MATCHING: this array makes the compiler believe that others may change g_activeScreen, so that it reads 0x4D5370 again
+// ONLY-MATCHING: this array makes the compiler believe that others may change g_session, so that it reads 0x4D5370 again
 // after the host-id store (SetNewHost), as the game does. The linker drops it (/OPT:REF).
-__declspec(selectany) void *volatile g_linkEscapeNetScreen[] = { &g_activeScreen };
+__declspec(selectany) void *volatile g_linkEscapeNetScreen[] = { &g_session };
 
 #include "cg1/xnetlink.h"
 #include "cg1/netconn.h"
@@ -608,9 +607,9 @@ void CNetSession::SetNewHost(int newHostId)
         ((SNetMsgPair *)(base + 0x30D10))->Unregister();
     int oldHostId = g_onlineStage ? g_netSession.m_hostPlayerId : lobby->GetHostPlayerId();
     m_hostPlayerId = newHostId;
-    char *screen = g_activeScreen;                      // 0x4D5370, also named g_session (CSnapSession *)
-    if (screen) {                                       // (reloaded after the host-id store: escaped in the driver)
-        CB3StageLogic *mode = ((CStageBase *)screen)->mode;
+    CStageBase *stage = g_session;
+    if (stage) {                                        // (reloaded after the host-id store: escaped in the driver)
+        CB3StageLogic *mode = stage->mode;
         if (mode)
             mode->OnGameOwnerChanged(oldHostId, newHostId);
     }
@@ -920,7 +919,7 @@ bool PlayerListChangedCallback(void *, CNetSession *session)
 bool NotifyLobbyEvent(int value, CNetSession *session)
 {
     CONV_STACK(session);
-    if (g_activeScreen == (char *)&g_frontEnd) {
+    if (g_session == &g_frontEnd) {
         session->ClearAllPlayers();
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x28, value);

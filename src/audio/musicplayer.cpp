@@ -39,6 +39,7 @@
 #include "input/options.h"
 #include "cg1/unicode.h"
 #include "audio/musicpreset.h"
+#include "track/series.h"               // CB3ChampionshipChallenge
 #include "vehicle/netsnapshot.h"
 #include "render/eatrax.h"
 #include "core/textbank.h"
@@ -622,13 +623,6 @@ void CMusicPlayer::Init()
     p->m_djVolume = 0.0f;
     p->m_identVolume = 0.0f;
 }
-
-// FUNCTION: 0x00153be0 ?PrepareStep@CMusicPlayer@@QAE_NH@Z (this=EAX, a on the stack, ret 4)
-// Gets the music ready for mode `a`: 1 when the menus start (CB3FrontEnd::Prepare), 5 for an event (CAudioGame::PrepareStep 0x13EA20);
-// called until it returns true. m_prepareState: 1, 0x18, 0x19 begin; 2 loads the next ident (not in the menus); 4 stops the
-// old song and takes over which songs are switched on; 6, 0x17 wait a random time for the DJ and choose a song; 7 waits until
-// the song can play; at the end sets the mode and the volumes. The body is further down.
-#define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
 
 // FUNCTION: 0x00153e50
 // CMusicPlayer::Update (this=EAX), every frame: the Black button goes on to the next song in an event (StartPressed is a wrong
@@ -1283,19 +1277,6 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path)
             g_bankRegion[GetTrackRegion(FindTrackIndex(track))], g_bankExt);
 }
 
-// Network session objects as read by 0x1551E0 (placeholders; the real layout is in the session code).
-struct CSessionModeObj
-{
-    char pad00[0x38];
-    int  m_numRaces;                          // +0x38
-};
-struct CSessionRec
-{
-    char             pad00[4];
-    int              m_state;              // +0x04
-    CSessionModeObj *m_series;              // +0x08
-};
-
 // FUNCTION: 0x001550b0
 // Builds the bank path "tracks\<id[0..1]>\<id[3..4]>_<id[6]>1\<lang><djrace>.xwb" of a track and returns the
 // two slot ranges (b, a) its banks occupy: kind 0 / flag 0 = {0, 0x16}, kind 0 / flag 1 = {0x1e, 0x26},
@@ -1334,8 +1315,8 @@ void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind,
 void __stdcall BuildEventDjBankPath(char *path)
 {
     CONV_STACK(path);
-    CSnapSession *session = g_session;
-    CB3StageLogic *mode = session->m_mode;
+    CStageBase *session = g_session;
+    CB3StageLogic *mode = session->mode;
     int kind = mode->GetOfflineGameModeType();
     if (kind == 7) {
         switch (mode->GetOnlineGameModeType()) {
@@ -1351,10 +1332,10 @@ void __stdcall BuildEventDjBankPath(char *path)
         if (g_raceState.numRemote == 1) {
             name = "djmfo";
         } else {
-            CSessionRec *rec = (CSessionRec *)g_session->m_owner;
+            CB3ChampionshipChallenge *series = (CB3ChampionshipChallenge *)g_session->owner;
             bool multi = false;
-            if (rec->m_state == 1)
-                multi = rec->m_series->m_numRaces > 1;
+            if (series->m_type == 1)
+                multi = series->m_info->numStages > 1;
             if (multi)
                 name = "djmgp";
             else
@@ -1499,10 +1480,15 @@ void CMusicPlayerImpl::PickTrackBank(char *path, int *b, int *a)
 void ShuffleBytes(unsigned count, unsigned char *bytes);
 extern float g_breakerRandScale;                // 0x0054F46C
 
+// FUNCTION: 0x00153be0 ?PrepareStep@CMusicPlayer@@QAE_NH@Z (this=EAX, a on the stack, ret 4)
+// Gets the music ready for mode `a`: 1 when the menus start (CB3FrontEnd::Prepare), 5 for an event (CAudioGame::PrepareStep 0x13EA20);
+// called until it returns true. m_prepareState: 1, 0x18, 0x19 begin; 2 loads the next ident (not in the menus); 4 stops the
+// old song and takes over which songs are switched on; 6, 0x17 wait a random time for the DJ and choose a song; 7 waits until
+// the song can play; at the end sets the mode and the volumes.
 bool CMusicPlayer::PrepareStep(int a)
 {
     CMusicPlayer *mp = this;
-    void *mode = g_currentTask;
+    CStageBase *stage = g_session;
 #define IMPL ((CMusicPlayerImpl *)mp)
     int &state = IMPL->m_prepareState;
     switch (state) {
@@ -1510,13 +1496,13 @@ bool CMusicPlayer::PrepareStep(int a)
         mp->m_state = 0xD;
         state = 2;
     case 2:
-        if (mode != (void *)&g_frontEnd &&!((CMusicPlayerImpl *)mp)->LoadIdentBank())
+        if (stage != &g_frontEnd && !((CMusicPlayerImpl *)mp)->LoadIdentBank())
             return false;
         state = 3;
     case 3:
         state = 4;
     case 4:
-        if (mode != (void *)&g_special &&!((CMusicPlayerImpl *)mp)->ResetSongFlags())
+        if (stage != &g_special && !((CMusicPlayerImpl *)mp)->ResetSongFlags())
             return false;
         state = 5;
     case 5:

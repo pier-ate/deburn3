@@ -337,9 +337,9 @@ void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
 // FUNCTION: 0x00025930
 int CB3OfflineRoadRageLogic::GetTitleType()
 {
-    CTaskView *owner = (CTaskView *)((CStageBase *)g_session)->owner;
+    CTask *owner = g_session->owner;
     if (owner) {
-        switch (owner->m_state) {
+        switch (owner->type) {
         case 0:
             return (((g_raceState.numLocal <= 1) - 1U) & 3) + 9;
         case 1:
@@ -441,7 +441,7 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
         localRacer->progress.combo.m_14C = 0x87;
         m_lockedBoostTakedown[playerIdx] = 0;
         if (g_session) {
-            if (((CStageBase *)g_session)->owner == (CTask *)& g_game.series) {
+            if (g_session->owner == (CTask *)& g_game.series) {
                 localRacer->progress.takedownTargets = targets;
                 localRacer->progress.timeLimit = krEventTime;
             }
@@ -526,7 +526,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
                 step = 0;
                 break;
             }
-            CB3StageLogic *mode = ((CStageBase *)g_session)->mode;
+            CB3StageLogic *mode = g_session->mode;
             amount = g_roadRageTakedownPoints[step];
             if (mode->GetScoreModeFlags() & 2) {
                 int d = (int)(float) amount;
@@ -546,7 +546,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
             continue;
         }
         if (r->progress.combo.m_award > 0x85) {
-            if (((CStageBase *)g_session)->mode->GetScoreModeFlags() & 2) {
+            if (g_session->mode->GetScoreModeFlags() & 2) {
                 r->progress.combo.m_awardValue = Max(amount, r->progress.combo.m_awardValue);
             }
         } else {
@@ -556,7 +556,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
                     continue;
                 }
             }
-            if (!(((CStageBase *)g_session)->mode->GetScoreModeFlags() & 2)) {
+            if (!(g_session->mode->GetScoreModeFlags() & 2)) {
                 amount = 0;
             }
             r->progress.combo.m_award = 0x85;

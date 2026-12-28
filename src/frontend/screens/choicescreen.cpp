@@ -326,7 +326,7 @@ void CB3ReplayPage::Update()
         if (g_game.input.MenuAccept(0)) {
             BeginScreenExit(false);
         } else if (view->m_showText) {
-            CB3StageLogic *mode = g_session->m_mode;
+            CB3StageLogic *mode = g_session->mode;
             const unsigned short *text = mode->GetResultsPageString();
             if (view->m_shownText != text) {
                 view->m_shownText = text;

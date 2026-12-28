@@ -82,17 +82,16 @@ struct CNetPlayerNameView
 };
 
 // The rules of the game mode that runs; in the online crash modes, whose results come here, a CModeCStates.
-static __forceinline CModeCStates *Mode() { return (CModeCStates *)((CStageBase *)g_session)->mode; }
-// The stage's track, the first thing in its race set-up (CStageBase +8), as the two halves ApplyPendingProfile gets.
-struct SStageTrackView { int pad00[2]; int trackLo, trackHi; };
-static __forceinline const SStageTrackView *StageTrack() { return (const SStageTrackView *)g_session; }
+static __forceinline CModeCStates *Mode() { return (CModeCStates *)g_session->mode; }
+// The stage's track, as the two halves ApplyPendingProfile gets.
+static __forceinline const int *StageTrack() { return (const int *)&g_session->setup.track; }
 static __forceinline int ModeKind(CB3StageLogic *m) { return m->GetOnlineGameModeType(); }
 static __forceinline void ModeAddScore(CB3StageLogic *m, int v) { m->IncrementTotalScore(v); }
 // Takes `sub` off the mode's score and adds `add`. Both values must be read before the first AddScore, so they must be
 // parameters by value.
 static __forceinline void ModeMoveScore(int sub, int add)
 {
-    const CStageBase *session = (const CStageBase *)g_session;      // must be a local for the first call only
+    const CStageBase *session = g_session;      // must be a local for the first call only
     session->mode->IncrementTotalScore(-sub);
     ModeAddScore(Mode(), add);
 }
@@ -172,7 +171,7 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
     if (ModeKind(Mode()) == 4 || ModeKind(Mode()) == 5) {
         bool flag = ModeKind(Mode()) == 4 ? Mode()->m_resultsSent : Mode()->m_crashResultsSent;
         if (flag) {
-            int trackLo = StageTrack()->trackLo, trackHi = StageTrack()->trackHi;
+            int trackLo = StageTrack()[0], trackHi = StageTrack()[1];
             int delta;
             if (ModeKind(Mode()) == 5)
                 delta = ns->crashTotal + g_localCrashScore;

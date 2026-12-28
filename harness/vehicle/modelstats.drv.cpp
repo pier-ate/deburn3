@@ -225,7 +225,7 @@ static __declspec(noinline) void FindFreeCalls(CRoadSeg *seg, int node, CRacer *
         return;
     g_sink = seg->FindFreeRoadNode((unsigned short)(node + 1), r, flag, os, on);
 }
-extern "C" __declspec(dllexport) void HarnessEntry_vehiclemodel_18C2C0(CB3PlayerCar *a,CB3AICar *b, CRacer *r, int id, short stamp, CgsID cid, CB3NetworkCar *c, bool flag, CSnapSession *sess)
+extern "C" __declspec(dllexport) void HarnessEntry_vehiclemodel_18C2C0(CB3PlayerCar *a,CB3AICar *b, CRacer *r, int id, short stamp, CgsID cid, CB3NetworkCar *c, bool flag, CStageBase *sess)
 {
     g_session = sess;
     g_snapshotReplaying = flag;

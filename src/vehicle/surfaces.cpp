@@ -489,8 +489,8 @@ bool ResetEntityTable(CVehicleBank *bank)
         ((CNetPlayer *)g_netPlayers[net->m_player])->m_car = (CCarEntity *)&bank->m_groupB[i];
         bank->m_numSlots++;
     }
-    if (!g_session->m_mode->IsRoadRage()) {
-        CB3StageLogic *mode = g_session ? g_session->m_mode : 0;
+    if (!g_session->mode->IsRoadRage()) {
+        CB3StageLogic *mode = g_session ? g_session->mode : 0;
         int start;
         int n;                          // sections to walk
         if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4
@@ -1336,7 +1336,7 @@ static __forceinline float BoxFront(const CEntitySlot *slot)
 // run the response of a crashed pair (BodyBodyResponse 0x113960).
 void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
 {
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     CVehicle *car = (CVehicle *)pair->a->obj;
     CEntitySlot *slotB = pair->b;
     bool plain = false;
@@ -1568,7 +1568,7 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
     static float g_carCarSwipeAngle = 40.0f;    // 0x0041A4CC heading difference (degrees) for the low threshold
     static float g_carCarSwipeMphLow = 20.0f;   // 0x0041A4C8
     static float g_carCarSwipeMph = 35.0f;      // 0x0041A4C4 any side contact faster than this counts
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     CCollisionPair work;
     bool hit = SetupPair(&work, false, (CCollisionBody *)carA, (CCollisionBody *)carB);
     pair->hit = hit;
@@ -2220,7 +2220,7 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
     other->box = &((CVehicle *)t->m_cars[t->m_numCars])->m_boxMax;
     t->m_numCars++;
     if (g_session) {
-        CB3StageLogic *mode = g_session->m_mode;
+        CB3StageLogic *mode = g_session->mode;
         if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4
                      || mode->GetOnlineGameModeType() == 5))
             BreakerAddTracked(&g_breakerState, (char *)other->obj, (char *)old, *(bool *)&a);
@@ -2289,7 +2289,7 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
 // racer's car in the crash (OnPreCrashReset, OnPostCrashReset).
 void __stdcall ClearCrashingBodies(CEntityTable *table, int racerIndex)
 {
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     bool released[kMaxRacers];
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CCarObject *car = table->slots[i].obj;
@@ -2807,7 +2807,7 @@ void CSlotContact::CollideAndRespond(void *world)
     if (!OBJ(a)->m_crashed || !OBJ(b)->m_crashed)
         return;
     bool replay = g_game.IsCrashMode();
-    bool scoreHeat = replay ? g_session->m_mode->UseCrashBattleScoring() : false;
+    bool scoreHeat = replay ? g_session->mode->UseCrashBattleScoring() : false;
     CVec4 dir;
     dir.v = _mm_sub_ps(a->model->row[3].v, b->model->row[3].v);
     SlotNormalise(&dir);

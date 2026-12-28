@@ -90,8 +90,6 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "world/trackbloom.h"
 #include "cg1/unicode.h"
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
-#define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
-#define g_carViewerStage IN_OBJECT(g_game, 0x2d0f0, char (*)[])  // 0x004D4290
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
 #include "world/worldenv.h"
 #include "hud/hudwidget.h"
@@ -384,7 +382,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
         state = 6;
     case 6:
         if (w->m_trackId == 0) {
-            if (g_currentTask != (void *)g_carViewerStage) {
+            if (g_session != &g_tracker) {
                 CB3AICar *a = &w->m_aiCars[0], *b = &w->m_aiCars[1];
                 w->m_racers[1] = b;
                 w->m_racers[0] = a;
