@@ -12,5 +12,5 @@ IsSessionHost (esc41)
 
 ## 0x0008A060 COnlineScreen3ABF84::SetMask
 
-`#define g_fe_56D870 (*(SFeStyle *)&g_fe_56D850.m_20)`
+`#define g_fe_56D870 (*(SFeStyle *)&g_feBoardRecordTemplate.m_20)`
 its style part, 0x56D870 (m15w: one object, not two)

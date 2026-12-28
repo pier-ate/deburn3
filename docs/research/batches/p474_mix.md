@@ -8,7 +8,7 @@ Batch p474_mix report
 Counts: matched 0, attempted 3, assigned 3. No regressions (race_001 19 matched incl. Update; ABF84 3; ABECC 3).
 
 NEW MATCHING RULES / OBSERVATIONS
-- 0x96FE0: the board cell text is one 3-D array g_fe_467A28[9][5][35] (row, column, 35 wchar; stride 0x46); records g_fe_56C850[9][5] (0x50), steps g_fe_467760[9][5] (12), name-cell styles g_fe_56D6B0[5] (0x40 apart). Stack arg is the column (1 or 3), EAX the board row.
+- 0x96FE0: the board cell text is one 3-D array g_feBoardTexts[9][5][35] (row, column, 35 wchar; stride 0x46); records g_feBoardRecords[9][5] (0x50), steps g_feBoardCells[9][5] (12), name-cell styles g_feBoardStyles[5] (0x40 apart). Stack arg is the column (1 or 3), EAX the board row.
 - 0x9AFE0: a switch on j with the compiler folding j into each case (add eax, const per case) and a post-switch `if (j == 0) style else if (show) record else clear` reproduces the jump-threaded layout (`ja default: test esi,esi; jne record`).
 - 0x1659A0: the game's `jp` after `ucomiss; lahf; test ah,0x44` is `m_18 == 0.0f` taken when NOT equal; `comiss 0, x; jb` is `!(0.0f >= x)`.
 - 0x1659A0: inlined FlowTimerStart (already in race_001.cpp) covers both timer arms; i180 = 0 / 1 distinguishes them.
@@ -24,15 +24,15 @@ FILES CHANGED
 - src/frontend/online/C_vt_003ABECC.cpp (Func_9AFE0 real source)
 - src/race/race_001.cpp (Func_1659A0 under B3_MVP, helper structs, extra includes)
 - include/frontend/online/screens_C_vt_003ABF84.h
-- harness/frontend/online/C_vt_003ABF84.refresh.cpp (96FE0 stand-in replaced by data/callee stand-ins: g_fe_467A28, g_fe_56D6B0, g_fe_56D660, Utf8ToUnicode, CFeTextRecord::operator=, DrawPromptText, FeTextBoxSize)
+- harness/frontend/online/C_vt_003ABF84.refresh.cpp (96FE0 stand-in replaced by data/callee stand-ins: g_feBoardTexts, g_feBoardStyles, g_feBoardStyleTemplate, Utf8ToUnicode, CFeTextRecord::operator=, DrawPromptText, FeTextBoxSize)
 - harness/frontend/online/C_vt_003ABF84.snprintf.nogl.cpp (new: _snprintf)
 - harness/frontend/online/C_vt_003ABECC.drv.cpp (Func_9AFE0 stand-in removed)
 - harness/race/race_001.standins.cpp (stand-in unchanged in effect, comment added)
 - harness/race/race_001.timer.cpp (new: Progress, WorldSectionAt, CShotTree::Cast, g_worldStreams, g_fe_5A3759, g_session, g_crashSetup2P, g_app for the B3_MVP body; unused while B3_MVP is off)
 
 PROPOSED config/symbols.csv ROWS
-0x00467A28,g_fe_467A28,data,none,medium,p474_mix,board cell text UTF16[9][5][35] (row column 35 wchar)
-0x0056D6B0,g_fe_56D6B0,data,none,medium,p474_mix,per-column SBoardStyle[5] 0x40 apart
+0x00467A28,g_feBoardTexts,data,none,medium,p474_mix,board cell text UTF16[9][5][35] (row column 35 wchar)
+0x0056D6B0,g_feBoardStyles,data,none,medium,p474_mix,per-column SBoardStyle[5] 0x40 apart
 0x0044D0CC,g_trackOpen,data,none,medium,p474_mix,per track variant open flag (already declared in C_vt_003ABECC.cpp)
 
 CONTEXT PACK GAPS

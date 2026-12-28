@@ -35,6 +35,6 @@ static void (*volatile g_commitFp)();
 static volatile int g_commitSink;
 extern int g_dspJitterBase;
 extern unsigned g_dspJitterRange;
-extern CRandom g_rand47A078;
+extern CRandom g_dspJitterRandom;
 void RwDspPushParam(int handle, SDspParam *param) { g_commitSink = handle; g_commitSink = (int)param; g_commitSink = *(int *)param->data; g_commitFp(); }
 PIN_FUNC(RwDspPushParam);

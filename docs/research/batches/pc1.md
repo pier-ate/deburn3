@@ -24,7 +24,7 @@
 modellights.cpp; the car's slots in crashpickups.cpp after vehicle/playercar.h (`StartCrashing`, `DoCrashBreaker`); four size checks named after their class.
 
 **Left**
-- render, camera, fx: globals (`g_549280`, `g_4A1D10`, `g_45B9B8`, `g_3EAD54` ..: no renames of globals), `func_00011000` (finallink.py knows it by name), unread tables
+- render, camera, fx: globals (`g_549280`, `g_4A1D10`, `g_progressiveScan`, `g_3EAD54` ..: no renames of globals), `func_00011000` (finallink.py knows it by name), unread tables
   (`g_unread413CC0`), the macros for `g_raceKfsLoad`'s fields in cameratuning.h (meaning not certain), car slot 5 (`V05`: playercar.h has no name either).
 - port/web/f2u_fixes.json finds its places by source text: the four of fe3d.cpp and the one of networkplayer.cpp name `g_k..`. Run `python tools/webscan.py --write-fixes`
   before the next web build (the table was behind already: its networkplayer row has a name that is gone).

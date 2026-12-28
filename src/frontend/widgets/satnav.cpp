@@ -2185,7 +2185,7 @@ void CB3SatNavComponent::UpdateTrackIcons()
     }
 }
 
-extern CVec2 g_fe57173C_4, g_fe57173C_14;   // 0x00571740 / 0x00571750
+extern CVec2 g_junctionMarkerPos, g_junctionMovieAnchor;   // 0x00571740 / 0x00571750
 extern float g_junctionMovieStartTime;                // 0x004A1D5C (the audio clock when the picker panel opened)
 extern CVec2 g_satNavPanelOffsets[4];         // 0x004131C8 per picker kind: (120, 180)-style panel offset
 
@@ -2207,8 +2207,8 @@ static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SPickList5 *p
     quot = CVec2(unit->x / w->m_zoomScale.x, unit->y / w->m_zoomScale.y);
     anchor2 += quot;
     // The game copies both pairs as CVec2s (integer moves).
-    g_fe57173C_14 = anchor2;
-    g_fe57173C_4 = pl->Position();
+    g_junctionMovieAnchor = anchor2;
+    g_junctionMarkerPos = pl->Position();
     if (!g_junctionMovieSprite)
         g_junctionMovieSprite = g_feFade.m_texDict.Alloc((int)w->m_root, l8);
     CVec2 zero(0.0f, 0.0f);
@@ -2343,7 +2343,7 @@ static __forceinline void SatNavOutRest(CB3SatNavComponent *w, const CVec2 &sc, 
 {
     CVec2 size = sc * g_satNavMovieSize / w->m_zoomScale;
     CVec2 half(0.5f, 0.5f);
-    SatNavSetupScaled(&g_fe57173C_14, &half, &size);
+    SatNavSetupScaled(&g_junctionMovieAnchor, &half, &size);
 }
 
 static __forceinline void SatNavInRest(CB3SatNavComponent *w, const CVec2 &box, CVec2 &sc, const CVec2 &)
@@ -2388,8 +2388,8 @@ static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SPickList5 *pl, 
 {
     CVec2 b = at;
     b += g_satNavPanelOffsets[pl->moviePlace] / w->m_zoomScale;
-    g_fe57173C_14 = b;
-    g_fe57173C_4 = pl->Position();
+    g_junctionMovieAnchor = b;
+    g_junctionMarkerPos = pl->Position();
     return sc;
 }
 
@@ -2451,7 +2451,7 @@ void CB3SatNavComponent::UpdateEntryView()
             return;
         float tt;
         CVec2 box;
-        bool same = (g_movieNumber == 0x1A || g_movieNumber == mode) && g_fe57173C_4 == pl->Position();
+        bool same = (g_movieNumber == 0x1A || g_movieNumber == mode) && g_junctionMarkerPos == pl->Position();
         if (!same && !g_junctionChanging) {
             m_outlineChanged = 1;
             g_junctionChanging = true;
@@ -2472,7 +2472,7 @@ void CB3SatNavComponent::UpdateEntryView()
                 m_outline->m_color = c;
             }
             FeBlend(g_entryViewTime - 0.5f, 0);
-            FePulseRect((CFeFlashSprite *)g_junctionMarkerSprite, &g_fe57173C_4, &size, 1.0f - tt / T);
+            FePulseRect((CFeFlashSprite *)g_junctionMarkerSprite, &g_junctionMarkerPos, &size, 1.0f - tt / T);
             // The lower bound must be tested in every arm.
             SatNavOutRest(this, sc,
                 tt < 0.5f ? (sc = CVec2(1.0f, 1.0f))

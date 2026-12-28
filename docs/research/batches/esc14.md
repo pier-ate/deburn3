@@ -191,7 +191,7 @@ Proposed config/symbols.csv rows (placed globals whose address isn't in the file
 0x0056ECCC,g_fe_56ECCC,data,,likely,esc14 datadefs,owner src/frontend/online/C_vt_003AC08C.cpp
 0x0056ECD8,g_fe_56ECD8,data,,likely,esc14 datadefs,owner src/frontend/online/C_vt_003AC08C.cpp
 0x0056ED58,g_fe_56ED58,data,,likely,esc14 datadefs,owner src/frontend/online/C_vt_003AC08C.cpp
-0x0056FD58,g_fe_56FD58,data,,likely,esc14 datadefs,owner src/frontend/widgets/widgets_002.cpp
+0x0056FD58,g_feBackgroundWidth,data,,likely,esc14 datadefs,owner src/frontend/widgets/widgets_002.cpp
 0x00570D40,g_fe_570D40,data,,likely,esc14 datadefs,owner src/frontend/widgets/C_vt_003AB5A0.cpp
 0x00571318,g_fe_571318,data,,likely,esc14 datadefs,owner src/frontend/widgets/C_vt_003AB4A0.cpp
 0x00571348,g_fe_571348,data,,likely,esc14 datadefs,owner src/frontend/widgets/C_vt_003AB4A0.cpp
@@ -209,5 +209,5 @@ Proposed config/symbols.csv rows (placed globals whose address isn't in the file
 0x0055A296,g_tagsHidden,data,,likely,esc14 datadefs,owner src/frontend/screenmgr.cpp
 0x00408F10,g_unitX,data,,likely,esc14 datadefs,owner src/frontend/render/fe3d.cpp
 0x00408F20,g_unitY,data,,likely,esc14 datadefs,owner src/frontend/render/fe3d.cpp
-0x00479EC0,g_vehicleTuned479EC0,data,,likely,esc14 datadefs,owner src/audio/vehicleaudio.cpp
+0x00479EC0,g_boostLoopVolume,data,,likely,esc14 datadefs,owner src/audio/vehicleaudio.cpp
 0x0039D158,kAmbientSoundA,data,,likely,esc14 datadefs,owner src/audio/audio_017.cpp

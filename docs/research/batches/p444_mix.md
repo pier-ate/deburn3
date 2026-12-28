@@ -23,7 +23,7 @@ Harness changes
 - new harness/frontend/online/C_vt_003ABF84.refresh.cpp (widgetMgr storage, Alloc, ED140/ED6C0/96BA0/96FE0/FormatWithText/IntToWStr/SetPromptText stand-ins and globals); drv.cpp lost its Refresh stand-in.
 - Not done: no other driver that includes these src files was grepped beyond the include scan; progress.py run for C_vt_003ABF84 (3/4), C_vt_003AB4D0 (10/30), C_vt_003AC150 (8/14), C_vt_003AC084 (1/2), screens_026 (17/22): all build.
 
-Globals used by the new code that have no declaration in include/ (declared locally in the src files): g_feTexture464514 (0x464514, g_carSlots+0x4FC), g_feCaptionColour (0x557A00 inside g_feFade: second copy in an MVP link, should become a member name), g_fe_56D250 / g_fe_56D850 (CFeTextRecord), g_fe_4682E8 (UTF16 buffer), g_fe_4678E0 (3-pointer cell-draw record). The static s_pos in Func_E0740 is 0x7547F0.
+Globals used by the new code that have no declaration in include/ (declared locally in the src files): g_feTexture464514 (0x464514, g_carSlots+0x4FC), g_feCaptionColour (0x557A00 inside g_feFade: second copy in an MVP link, should become a member name), g_fe_56D250 / g_feBoardRecordTemplate (CFeTextRecord), g_fe_4682E8 (UTF16 buffer), g_fe_4678E0 (3-pointer cell-draw record). The static s_pos in Func_E0740 is 0x7547F0.
 
 Proposed symbols.csv rows
 0x00096BA0,Func_96BA0,function,stdcall,low,p444_mix,COnlineScreen3ABF84 helper: takes the screen on the stack (ret 4); called by Refresh

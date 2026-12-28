@@ -468,7 +468,7 @@ extern bool         g_is60Hz;       // 0x003F7B14
 extern int          g_frameInterval;    // 0x0049C11C ms per frame: 20 (50 Hz) or 16 (60 Hz)
 extern int          g_499E48;           // 0x00499E48
 extern int          g_profileResets;    // 0x0044CFC0 (g_profile+4)
-extern char         g_profileBuf44CB20[];       // 0x0044CB20 the storage of the current profile
+extern char         g_profileStorage[];       // 0x0044CB20 the storage of the current profile
 extern char         g_eaTraxMem[];      // 0x0045B9E0
 #define g_stateClock IN_OBJECT(g_game, 0x7040, CStateClock *)  // 0x004AE1E0
 void FillInvalidIds(int *p);            // 0x13B20 (src/app/mathcopies.cpp)
@@ -567,7 +567,7 @@ void CB3Game::Init()
     *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_menuFlow) + 0x968) = 0;
     g_menuFlow.CStateMachine::Init((int)this, CB3MenuFlowFSM::ms_states, &g_stateClock);
     g_profileResets = 0;
-    g_profile = reinterpret_cast<SProfileRecord *>(g_profileBuf44CB20);
+    g_profile = reinterpret_cast<SProfileRecord *>(g_profileStorage);
     g_saveJob.Setup();
     {
         CValueDB *db = reinterpret_cast<CValueDB *>(p + 0x83E0);
@@ -786,8 +786,8 @@ bool CB3Game::LoadStep()
         LoadWaterTextures((CTexture **)&g_graphicsManager.m_trailPS + 0x28 / 4);
         if (!InitGlassOverlay(&g_graphicsManager))
             return false;
-        ResetProfile((SProfileRecord *)g_profileBuf44CB20);
-        reinterpret_cast<SCurrentProfile *>(g_profileBuf44CB20)->MakeCurrent();
+        ResetProfile((SProfileRecord *)g_profileStorage);
+        reinterpret_cast<SCurrentProfile *>(g_profileStorage)->MakeCurrent();
         if (!ResetRecords(reinterpret_cast<SRecords *>(&g_progress)))
             return false;
         RaceField<int>(this, 0x2E1E8) = 9;
@@ -829,7 +829,7 @@ bool CB3Game::LoadStep()
     // must stay: the clock's address written at both uses
     InitClockInline(reinterpret_cast<CRaceClock *>(p + 0x7040));
     StartClockInline(reinterpret_cast<CRaceClock *>(p + 0x7040));
-    g_420C60 = 0;
+    g_debugVertexCount = 0;
     g_app.m_2609 = 0;
     g_app.m_260c = 0;
     g_app.pauseLatched = false;
@@ -1470,7 +1470,7 @@ int CB3StageLogic::GetCheckpointMarkerFlags() { return 3; }
 int g_idBlock[31];                                       // 0x00420BE0 (in the game an earlier file holds it)
 CSaveGame g_saveGame;                                    // 0x00420C88
 CSaveJob g_saveJob;                                      // 0x0044CAA8
-char g_profileBuf44CB20[1180];                           // 0x0044CB20
+char g_profileStorage[1180];                           // 0x0044CB20
 SProfileRecord *g_profile;                               // 0x0044CFBC
 int g_profileResets;                                     // 0x0044CFC0
 int g_499E48;                                            // 0x00499E48 (in the game a later file holds it)

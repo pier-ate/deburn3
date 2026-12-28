@@ -25,7 +25,7 @@ height at which a name tag hangs (`cartags.cpp`); the debug draw makes the box l
 called slots 7 and 43 not provable; `gamemode.h` already names both. "Probably" was added to the comments of a few of them only: the list has the evidence.
 
 **Held: real `.bss` objects whose place is the hash of the name** (blocks D and G of tools/datalayout.py). The final link moves its objects to the game's
-addresses afterwards (tools/placerun.py), so these may be harmless, but only a full link shows it:
+addresses afterwards (tools/placerun.py), so these may be harmless, but only a full link shows it (applied on 2026-12-28 to be tried in link i58; PROGRESS.md has the result):
 
 | now | name to try | address |
 |---|---|---|

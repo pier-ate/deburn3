@@ -46,7 +46,7 @@ symbols.csv rows
 0x0047A028,g_boostChainVolume,data,,medium,p164_aud,ValueDB "Boost Chain Volume"
 0x0047A02C,g_aiBoostInVolume,data,,medium,p164_aud,ValueDB "AI Boost In Volume"
 0x0047A018,g_aiBoostLoopVolume,data,,medium,p164_aud,ValueDB "AI Boost Loop Volume"
-(g_vehicleTuned479EC0 = "Boost Loop Volume", g_audio47A020 = "AI Boost Out Volume": already named)
+(g_boostLoopVolume = "Boost Loop Volume", g_aiBoostOutVolume = "AI Boost Out Volume": already named)
 
 Context pack gaps
 - BankRead: pack said "no decl" for callees 0x1F6D40/0x1F70C0/0x1F6890; the TU already had a forward declaration and a driver stand-in of BankRead itself that had to be removed (the pack did not list that the driver defines the target).

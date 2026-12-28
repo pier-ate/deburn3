@@ -47,7 +47,7 @@ C. BLOCK_BORDER (rule 70): no gain in the 4 functions tried here (0xDF960, 0xE02
 
 NOTES
 0xDB4E0, what is left: SatNavArrive's box and two temporaries exchange slots (box shared with the zoom-in 99, own box 101);
-the event page's two zero points are stored in the other order; `g_fe57173C_4.x == x` copies x first in the game (0xDB641);
+the event page's two zero points are stored in the other order; `g_junctionMarkerPos.x == x` copies x first in the game (0xDB641);
 two loop pads that follow the size.
 0xE5B90: the slot rows are explained: with the first 0x100 arm storing the tag by index and leaving through `break` all slots
 are right (64, one instruction more); with `return` there VC merges the two arms (97). The scratch rotation in 0x40's arm stays.

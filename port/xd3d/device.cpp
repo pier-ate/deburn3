@@ -430,7 +430,7 @@ bool PortVirtualClock() { return VirtualClock() != 0; }
 
 // $B3_FIXEDTIME=1 with the virtual clock (a test aid, pc-port.md "High refresh rate"): 2004-09-07 12:00:00 UTC plus
 // the game time, instead of the system's date and time. CAudioEngine's init seeds the sound player's random
-// generator g_rand4A1BE0 from the time in seconds, so two runs of one script differed from the boot on.
+// generator g_soundRandom from the time in seconds, so two runs of one script differed from the boot on.
 extern "C" void WINAPI PortGetSystemTime(LPSYSTEMTIME out)
 {
     static int s_fixed = -1;

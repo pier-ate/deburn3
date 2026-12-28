@@ -2501,7 +2501,7 @@ Offline front-end set-up functions (0 MATCH change, tree stays 3333).
   into XMM4-7. A local view struct (`SBoardRecordBits`: int fields, float +0x40, CVec4 vectors)
   copied in the game's emission order gives the game's split; CVec4 `operator=` (returns by value)
   keeps the `and esp,-16` frame, `.v = .v` loses it. 241 -> 223 (view) -> 166 (operator=) -> 153
-  (order) -> 139 (`g_fe_467760[0][row].a` direct stores: absolute base per store, not a pointer local)
+  (order) -> 139 (`g_feBoardCells[0][row].a` direct stores: absolute base per store, not a pointer local)
   -> 91 (the corner points as four float locals feeding CVec2 temporaries: the game loads the four
   globals once into XMM1-4 and builds both the screen copies and Func_ECB60's points from them) -> 86.
   The row's +0x30 pair: a `CVec2 zeroPair(0,0)` declared inside the loop body lands after the loop
@@ -3112,7 +3112,7 @@ a per-function compare; classify.py/classify2.py: the full-link unresolved-symbo
    Draw2DSprite (hud/letterbox.cpp:17 declares it on CHudSprite*; render2d/sprites defines the CFeSprite* one),
    CVehicle::Func_109560(int) (rigidbody.cpp:63; the definition takes float: the esc53 merge item) and
    CB3VOptionsSelectComponent::SetItem(int,int,float) (C_vt_003ABE54's calls; 0xEF600's definition is still a
-   guarded draft). Two globals are declared with two types: g_fe_467760 (SFeStep026 / SFeStep) and
+   guarded draft). Two globals are declared with two types: g_feBoardCells (SFeStep026 / SFeStep) and
    D3D_DestroyResource (D3DResource* / void*). The rest are undecompiled functions (vtable slots of
    undecompiled classes, Slot0/Slot1/Vfn/V0x), guarded drafts (PickEventCar, SetItem) and data owned by
    undecompiled TUs (2073 data symbols, mostly in .cpp-local `extern`s the data stand-in pass doesn't cover).
@@ -3162,7 +3162,7 @@ Report build/reports/esc490.txt; scratch build/agent_esc490/ (t.py: TU build + p
 - A TU-local declaration with another type (CHudSprite* vs CFeSprite*, int vs float, SFeStep026/SCellCb vs SFeStep)
   mangles to another symbol: every harness still matches (the driver defines whatever the TU names), but the final
   link leaves it unresolved. Declare once in the header all users include; cast at the use when a TU has its own
-  view of the type (`top->draw = (HudDrawFn)Draw2DSprite`, `g_fe_467760[0][2].a = (int)DrawFeCellFitB`): no
+  view of the type (`top->draw = (HudDrawFn)Draw2DSprite`, `g_feBoardCells[0][2].a = (int)DrawFeCellFitB`): no
   MATCH lost in the 7 TUs (progress.py per TU against the snapshot; 0x106D00 stays MATCH).
 - The esc53 "calling the float Func_109560 costs 0x106D00" no longer holds in the harness (0x106D00 MATCH with the
   real float body), but holds in ltcgfull: the opaque unresolved int call kept the caller's thiscall set-up

@@ -191,7 +191,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
 // players joining or leaving a lobby (session 0x4D4008 with the menu-flow event sink in its state).
 void CSfxPlayer::Update()
 {
-    g_rand4A1BE0.Int();
+    g_soundRandom.Int();
     if (g_session && (char *)((CLink *)g_session)->mode == g_onlineCrashRulesMode)
         PlayCountdownTick10(g_raceState.racerPool[0].progress.timeLimit - g_raceState.racerPool[0].progress.time);
     int &cooldownA = m_cooldown;

@@ -180,9 +180,9 @@ extern CB3EffectsManager g_effectsManager;                                  // 0
 extern D3DVertexBuffer *g_effectVB;                     // 0x004A1CF8
 extern int   g_skyDomeUpperIndexData;                           // 0x004A1CFC
 extern int   g_skyDomeLowerIndexData;                          // 0x004A1D00
-extern char  g_45BC18[];                                // 0x0045BC18 (placeholder)
-extern char  g_45C698[];                                // 0x0045C698 (placeholder)
-extern int   g_45D120;                                  // 0x0045D120 (placeholder)
+extern char  g_skyDomeUpperIndices[];                                // 0x0045BC18 (placeholder)
+extern char  g_skyDomeLowerIndices[];                                // 0x0045C698 (placeholder)
+extern int   g_skyDomeIndexCount;                                  // 0x0045D120 (placeholder)
 extern int   g_45D124;                                  // 0x0045D124 (placeholder)
 
 // FUNCTION: 0x001a9c50 ?Construct@CB3World@@QAEXXZ
@@ -291,11 +291,11 @@ void CB3World::Construct()
     w->m_unread[3] = -1;
     w->m_unread[4] = -1;
     g_effectsManager.Construct();
-    g_45D120 = 0x540;
+    g_skyDomeIndexCount = 0x540;
     g_45D124 = 0;
     g_effectVB = D3DDevice_CreateVertexBuffer2(0x41C0);
-    g_skyDomeUpperIndexData = (int)g_45BC18;
-    g_skyDomeLowerIndexData = (int)g_45C698;
+    g_skyDomeUpperIndexData = (int)g_skyDomeUpperIndices;
+    g_skyDomeLowerIndexData = (int)g_skyDomeLowerIndices;
     BuildSkyDome(1);
     BuildSkyDome(0);
     g_effectTarget = D3DDevice_CreateSurface2(0x40, 0x20, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8);

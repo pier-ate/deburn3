@@ -14,11 +14,11 @@ volatile int g_mpSink;
 const void *volatile g_mpEscape;
 volatile CgsID g_mpTrack;
 
-CRandom g_rand4A1BE0;
+CRandom g_soundRandom;
 extern const char *g_bankDjWww;  extern const char *g_bankDjRace;  extern const char *g_bankDjGen;
 extern const char *g_bankRegion[];  extern const char *g_bankLanguage[];  extern const char *g_bankExt;  extern const char *g_bankDir;
 int g_language;
-void *volatile harness_escape_mp[] = {&g_audioStreamPool, &g_rand4A1BE0};
+void *volatile harness_escape_mp[] = {&g_audioStreamPool, &g_soundRandom};
 
 // 0x1CB210: this=ECX, returns AL (a jump-table leaf).
 bool CSoundHandle::IsActive() { bool r = ((char *)this)[0x2e] != 0; g_mpFp(); return r; }

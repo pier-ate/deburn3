@@ -31,9 +31,9 @@ bool CCarSlots::UpdateLoadPicture()
 }
 // ---- 0x77BC0 callees ----
 #define g_feRandom IN_OBJECT(g_game, 0x2ae38, CRandom *)  // 0x004D1FD8
-float g_fe_56FD58;
+float g_feBackgroundWidth;
 CFeUVRect g_iconRects[16];
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FD58
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feBackgroundWidth
 // esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_p19Escape2[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_white, &g_iconRects, &g_feRandom, &g_feFade.m_loading };
 // 0xBA990 Close: this=EAX.

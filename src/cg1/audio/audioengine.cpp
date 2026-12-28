@@ -204,7 +204,7 @@ static __forceinline CgsID VariantBaseId(CgsID id)
 {
     return id - id % 1600;
 }
-extern CRandom g_rand4A1BE0;            // 0x004A1BE0
+extern CRandom g_soundRandom;            // 0x004A1BE0
 bool HexDigitValue(char c, unsigned char *out);
 
 // FUNCTION: 0x001c99d0
@@ -234,7 +234,7 @@ CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
                 CgsIDToTrimmedString(index->entries[mid].id, name);
                 if (HexDigitValue(name[11], (unsigned char *)&flags) && HexDigitValue(name[10], &base)) {
                     unsigned char variants = (unsigned char)flags;
-                    mid += (g_rand4A1BE0.Int() + variants) % variants - base + 1;
+                    mid += (g_soundRandom.Int() + variants) % variants - base + 1;
                 }
             }
             return (CSound *)&index->entries[mid];
@@ -426,8 +426,8 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
     SYSTEMTIME st;
     GetSystemTime(&st);
     unsigned seed = ((st.wDay * 60 + st.wHour) * 60 + st.wMinute) * 60 + st.wSecond;
-    g_rand4A1BE0.b = seed;
-    g_rand4A1BE0.a = ~seed;
+    g_soundRandom.b = seed;
+    g_soundRandom.a = ~seed;
     m_openState = 1;
     m_pad2E05[0] = 0;
     if (g_audio3F7B84 == -1) g_audio3F7B84 = 0;
@@ -1545,7 +1545,7 @@ static __forceinline bool HexDigitValueInline(char c, unsigned char *out)
 // FUNCTION: 0x001cc130
 // Copies `name` to `buf` and replaces its character at index `a` (a base-36 digit d) by a variant
 // digit: the count is the digit at index `b` (0 counts as 1); mode 1 = (d + 1) % count, mode 2 = a
-// random variant (g_rand4A1BE0) % count, else d. d > count forces mode 0. An invalid digit at `a`
+// random variant (g_soundRandom) % count, else d. d > count forces mode 0. An invalid digit at `a`
 // writes `a` itself; an invalid one at `b` keeps d. Digits >= 36 leave the character as it is.
 void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
 {
@@ -1563,7 +1563,7 @@ void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name,
                 d = (unsigned char)((d + 1) % c);
                 break;
             case 2:
-                d = (unsigned char)((unsigned)g_rand4A1BE0.Int() % c);
+                d = (unsigned char)((unsigned)g_soundRandom.Int() % c);
                 break;
             }
         }
@@ -2605,7 +2605,7 @@ unsigned char g_audioLangA = 6;                          // 0x003F7BD4
 unsigned char g_audioLangB = 7;                          // 0x003F7BD5
 unsigned char g_audioLangC = 10;                         // 0x003F7BD6
 SOnlineMemHooks g_defaultMemHooks;                       // 0x004A1BC0
-CRandom g_rand4A1BE0;                                    // 0x004A1BE0
+CRandom g_soundRandom;                                    // 0x004A1BE0
 // 16 groups, as CSoundPlayer::Init sets them (0x1CD490). Group 13 is the music's (g_musicVolumeScale,
 // include/audio/musicstream.h).
 SStreamGroupLevel g_streamGroupLevels[16];               // 0x004A1BE8

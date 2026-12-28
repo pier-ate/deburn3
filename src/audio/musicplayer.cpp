@@ -533,7 +533,7 @@ void CMusicPlayerImpl::BuildOrder(int count)
     for (int i = 0; i < count; i++)
         m_songOrder[i] = (unsigned short)i;
     ShuffleShorts(count, m_songOrder);
-    m_songOrderPos = g_rand4A1BE0.Int() % count;
+    m_songOrderPos = g_soundRandom.Int() % count;
 }
 
 // FUNCTION: 0x001539b0
@@ -586,7 +586,7 @@ bool CMusicPlayer::IsReady()
 void ShuffleShorts(unsigned count, unsigned short *items)
 {
     for (unsigned i = 0; i < count; i++) {
-        unsigned j = g_rand4A1BE0.Int() % (count - i) + i;
+        unsigned j = g_soundRandom.Int() % (count - i) + i;
         unsigned short t = items[i];
         unsigned short u = items[j];
         items[j] = t;
@@ -634,7 +634,7 @@ void CMusicPlayer::Init()
 void CMusicPlayer::Update()
 {
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
-    g_rand4A1BE0.Int();
+    g_soundRandom.Int();
     int mode = m_mode;
     p->m_skipped = false;
     bool allowStart;
@@ -1038,7 +1038,7 @@ void CMusicPlayerImpl::UpdatePreRaceMusic()
         }
         {
             unsigned range = m_djEnd - m_djFirst;
-            m_djSong = m_djFirst + (g_rand4A1BE0.Int() % range);
+            m_djSong = m_djFirst + (g_soundRandom.Int() % range);
             m_state = 6;
         }
     case 6 :
@@ -1156,7 +1156,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         }
         if (m_state != 0xB) {
             if (GetPlayTime() < 20000) {
-                m_djWait = g_rand4A1BE0.Float() * kTen + krMusicWaitSeconds;
+                m_djWait = g_soundRandom.Float() * kTen + krMusicWaitSeconds;
                 return;
             }
             Pause();
@@ -1230,7 +1230,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         m_state = 9;
     case 9:
         PlayIdent();
-        m_djWait = g_rand4A1BE0.Float() * kTen + krMusicWaitSeconds;
+        m_djWait = g_soundRandom.Float() * kTen + krMusicWaitSeconds;
         if (!IsStreamReady()) {
             if (!(m_flags618 & 0x80) && (((CMusicPlayer *)this)->IsIdle() || !((CMusicPlayer *)this)->IsReady()))
                 ((CMusicPlayer *)this)->Restart();
@@ -1420,7 +1420,7 @@ void CMusicPlayer::StopAll()
 void CMusicPlayer::ShuffleDjOrder()
 {
     CMusicPlayerImpl *self = (CMusicPlayerImpl *)this;
-    self->m_djOrderPos = (unsigned char)(g_rand4A1BE0.Int() % sizeof(self->m_order));
+    self->m_djOrderPos = (unsigned char)(g_soundRandom.Int() % sizeof(self->m_order));
     ShuffleBytes(sizeof(self->m_order), self->m_order);
 }
 
@@ -1450,7 +1450,7 @@ void CMusicPlayer::Restart()
 void CMusicPlayerImpl::PickRaceDjBank(char *path, int *b, int *a)
 {
     CONV_STACK_THIS();
-    int pick = g_rand4A1BE0.Int() & 0xF;
+    int pick = g_soundRandom.Int() & 0xF;
     if (pick == 0) {
         *b = 0;
         *a = 0;
@@ -1481,7 +1481,7 @@ void CMusicPlayerImpl::PickIntroDjBank(char *MATCH_VOLATILE path, int *b, int *a
         LoadTrackBank(b, a, track, path, 1, 0);
         return;
     }
-    if (g_rand4A1BE0.Int() & 1) {
+    if (g_soundRandom.Int() & 1) {
         BuildEventDjBankPath(path);
         *b = 0;
         *a = 0;
@@ -1496,7 +1496,7 @@ void CMusicPlayerImpl::PickTrackBank(char *path, int *b, int *a)
     CONV_STACK_THIS();
     CgsID track = g_widgetMgr.m_satNav.CurrentTrack();
     if (!g_widgetMgr.m_satNav.m_isCrashJunction) {
-        if ((g_rand4A1BE0.Int() & 7) == 0) {
+        if ((g_soundRandom.Int() & 7) == 0) {
             BuildTrackBankPath(track, path);
             *b = 0;
             *a = 0;
@@ -1534,7 +1534,7 @@ bool CMusicPlayer::PrepareStep(int a)
         state = 6;
     case 6: case 0x17: {
         mp->StopAll();
-        unsigned r = g_rand4A1BE0.Int();
+        unsigned r = g_soundRandom.Int();
         IMPL->m_djWait = (float)r * g_breakerRandScale * kTen + krMusicWaitSeconds;
         if (IMPL->m_musicEnabled && mp->m_state) {
             if (a == 5)

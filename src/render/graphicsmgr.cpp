@@ -358,7 +358,7 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
     m_displayWidth = 640;
     m_displayHeight = 480;
     g_pal50Hz = m_pal50 = false;
-    g_45B9B8 = 0;
+    g_progressiveScan = 0;
     m_safeAreaLeft = 0;
     m_safeAreaRight = 0;
     m_safeAreaTop = 16;
@@ -390,7 +390,7 @@ void CGraphicsManager::OpenRenderWare(int videoFlags, int widescreen)
             videoMode.flags |= 0x20;
         } else {
             videoMode.flags |= 0x40;
-            g_45B9B8 = 1;
+            g_progressiveScan = 1;
         }
         videoMode.refreshRate = 60;
     }

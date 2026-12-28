@@ -55,6 +55,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int player, CFxParams *p, flo
 // 0x152CC0 Commit: 0x20A1B0 (RW DSP, cdecl) and the globals it reads.
 extern int g_dspJitterBase;
 extern unsigned g_dspJitterRange;
-extern CRandom g_rand47A078;
+extern CRandom g_dspJitterRandom;
 // RwDspPushParam: non-LTCG stand-in in dspfilter.rwdsp.nogl.cpp.
 extern "C" __declspec(dllexport) void HarnessCommit(CDspFilter *f) { f->Commit(); }

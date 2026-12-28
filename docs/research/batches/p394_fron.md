@@ -21,7 +21,7 @@ Split corrections
 Merge items (header owners)
 - include/frontend/online/screens_C_vt_003ABECC.h: ADDED Func_9AFE0() (this on stack, ret 4), Func_9B530() (same), Func_9BBA0() (this EAX) to COnlineScreen3ABECC. 0x9AFE0/0x9B530 are still undecompiled (driver stand-ins with CONV_STACK_THIS).
 - Wanted: C_vt_003AB4C8::SetItemOn int overload (or change `bool on` to int) so 0x9A8D0 pushes the dword as is.
-- Placeholder externs introduced in src (need real owners/definitions before ltcgfull): g_fe_393758 (0x393758 .rdata int table), SCellCb g_fe_46779C[8][5], UTF16 g_fe_467B86[8][5][35], CFeTextRecord g_fe_56C850[9][5], g_fe_56D850 (template, 0x56D850; overlaps g_fe_56D870's first 0x20 bytes as declared in C_vt_003ABF04.cpp), g_feCaptionColour (0x557A00), 0x759F0 LayoutResultCells (declared __stdcall(C_vt_003ABFC4*), undecompiled).
+- Placeholder externs introduced in src (need real owners/definitions before ltcgfull): g_fe_393758 (0x393758 .rdata int table), SCellCb g_fe_46779C[8][5], UTF16 g_fe_467B86[8][5][35], CFeTextRecord g_feBoardRecords[9][5], g_feBoardRecordTemplate (template, 0x56D850; overlaps g_fe_56D870's first 0x20 bytes as declared in C_vt_003ABF04.cpp), g_feCaptionColour (0x557A00), 0x759F0 LayoutResultCells (declared __stdcall(C_vt_003ABFC4*), undecompiled).
 - Functions 0x4052F0.. statics in C_vt_003ABECC.cpp: s_textPos(320,352) s_textPivot(.5,.5) s_panelSize(64,304) s_panelAnchor(512,96) at 0x4052F0/F8/300/308.
 
 Proposed symbols.csv rows (only new addresses)
@@ -32,8 +32,8 @@ Proposed symbols.csv rows (only new addresses)
 0x00393758,g_fe_393758,data,,medium,p394_fron,.rdata int table (first 0x2c5) used as body items by 0x9BBA0
 0x0046779C,g_fe_46779C,data,,low,p394_fron,results board cell callback table 8 rows x 5 cells x 12 bytes
 0x00467B86,g_fe_467B86,data,,low,p394_fron,results board cell text buffers 8x5x35 wchar
-0x0056C850,g_fe_56C850,data,,low,p394_fron,CFeTextRecord[9][5] results board records
-0x0056D850,g_fe_56D850,data,,medium,p394_fron,CFeTextRecord template (m_text at 0x56D898 gets the dst buffer)
+0x0056C850,g_feBoardRecords,data,,low,p394_fron,CFeTextRecord[9][5] results board records
+0x0056D850,g_feBoardRecordTemplate,data,,medium,p394_fron,CFeTextRecord template (m_text at 0x56D898 gets the dst buffer)
 (0x8AC70 and 0x755E0 already named by tu rows? 0x000755E0,Slot2_C_vt_003ABFC4 is the result-board add-row slot)
 
 Context pack gaps

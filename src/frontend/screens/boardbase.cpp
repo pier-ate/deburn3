@@ -76,12 +76,12 @@ void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
 }
 
 // The two text-layout tables of the board (0x56D810 and 0x56D660 / 0x56D870), laid out by 0x8A0E0.
-// SFeCell, SFeStyle, SFeStep, g_fe_467980, g_fe_56D660: frontend/online/boardinput.h
-// g_fe_467760 0x00467760 (SFeStep[9][5]): frontend/online/boardinput.h
-extern char    g_fe_468678[];                           // 0x00468678
+// SFeCell, SFeStyle, SFeStep, g_feBoardTracks, g_feBoardStyleTemplate: frontend/online/boardinput.h
+// g_feBoardCells 0x00467760 (SFeStep[9][5]): frontend/online/boardinput.h
+extern char    g_feBoardWorkText[];                           // 0x00468678
 extern const float krBoardTextScale;                    // 0x003925A4 1.4 (boardinput.cpp)
-extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
-#define g_boardTemplateStyle (*(SFeStyle *)&g_fe_56D850.m_colour)    // its style part, 0x56D870 (must not be an object of its own)
+extern CFeTextRecord g_feBoardRecordTemplate;                       // 0x0056D850 the board's text record template
+#define g_boardTemplateStyle (*(SFeStyle *)&g_feBoardRecordTemplate.m_colour)    // its style part, 0x56D870 (must not be an object of its own)
 
 // FUNCTION: 0x0008a0e0
 // Sets up the board's layout tables: the grid (cells, rows and columns empty) and the two text
@@ -91,31 +91,31 @@ void InitBoardLayout()
     SFeGrid *grid = &g_feBoardGrid;
     grid->maxSize = CVec2(-1.0f, -1.0f);
     grid->numCols = BOARD_COLS;
-    grid->workText = (UTF16 *)g_fe_468678;
+    grid->workText = (UTF16 *)g_feBoardWorkText;
     for (int i = 0; i < BOARD_MAX_ROWS; i++) {
-        g_fe_467980[i].flexible = true;
-        g_fe_467980[i].size = 0.0f;
-        g_fe_467980[i].gap = 0.0f;
+        g_feBoardTracks[i].flexible = true;
+        g_feBoardTracks[i].size = 0.0f;
+        g_feBoardTracks[i].gap = 0.0f;
         for (int j = 0; j < BOARD_COLS; j++) {
-            g_fe_467760[i][j].draw = 0;
-            g_fe_467760[i][j].record = 0;
-            g_fe_467760[i][j].measure = 0;
+            g_feBoardCells[i][j].draw = 0;
+            g_feBoardCells[i][j].record = 0;
+            g_feBoardCells[i][j].measure = 0;
         }
     }
     for (int i = BOARD_MAX_ROWS; i < BOARD_MAX_ROWS + BOARD_COLS; i++) {
-        g_fe_467980[i].flexible = false;
-        g_fe_467980[i].size = 0.0f;
-        g_fe_467980[i].gap = 0.0f;
+        g_feBoardTracks[i].flexible = false;
+        g_feBoardTracks[i].size = 0.0f;
+        g_feBoardTracks[i].gap = 0.0f;
     }
 
-    g_fe_56D660.colour = g_feFade.m_white;
-    g_fe_56D660.pivot = CVec2(0.0f, 0.0f);
-    g_fe_56D660.scale = CVec2(krBoardTextScale, krBoardTextScale);
-    g_fe_56D660.height = kTwentyFive;
-    g_fe_56D660.font = g_graphicsManager.m_font;
-    g_fe_56D660.text = 0;
-    g_fe_56D660.style = 1;
-    g_fe_56D660.colourStyle = 1;
+    g_feBoardStyleTemplate.colour = g_feFade.m_white;
+    g_feBoardStyleTemplate.pivot = CVec2(0.0f, 0.0f);
+    g_feBoardStyleTemplate.scale = CVec2(krBoardTextScale, krBoardTextScale);
+    g_feBoardStyleTemplate.height = kTwentyFive;
+    g_feBoardStyleTemplate.font = g_graphicsManager.m_font;
+    g_feBoardStyleTemplate.text = 0;
+    g_feBoardStyleTemplate.style = 1;
+    g_feBoardStyleTemplate.colourStyle = 1;
 
     g_boardTemplateStyle.colour = g_feFade.m_selected;
     g_boardTemplateStyle.pivot = CVec2(0.5f, 0.5f);
@@ -125,9 +125,9 @@ void InitBoardLayout()
     g_boardTemplateStyle.text = 0;
     g_boardTemplateStyle.style = 2;
 
-    grid->rows = g_fe_467980;
+    grid->rows = g_feBoardTracks;
     grid->cols = &BOARD_COLUMN(0);
-    grid->cells = &g_fe_467760[0][0];
+    grid->cells = &g_feBoardCells[0][0];
 }
 
 // FUNCTION: 0x0008a2b0
@@ -143,6 +143,6 @@ void CB3OnlineCrashResultsPage::StoreRow(int arg)
         }
     }
 }
-extern SFeStep g_fe_467760[9][5];
-extern char g_fe_468678[72];
-extern CFeTextRecord g_fe_56D850;
+extern SFeStep g_feBoardCells[9][5];
+extern char g_feBoardWorkText[72];
+extern CFeTextRecord g_feBoardRecordTemplate;

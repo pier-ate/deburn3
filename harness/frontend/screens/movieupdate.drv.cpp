@@ -16,7 +16,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3Game   g_game;                      // 0x004A71A0 (input at +0x706C)
-float      g_fe_56FD58;
+float      g_feBackgroundWidth;
 int        g_sink[8];
 
 static void (*volatile g_efOp)();

@@ -880,8 +880,8 @@ bool NetAllPlayersFinished();                                       // 0xFEEE0
 void FormatDistance(UTF16 *out, float metres);                      // 0x640B0
 extern UTF16 g_minusSign;               // 0x003F7B0C
 extern UTF16 g_noTimeText[];                // 0x003EBDA0 L"-" (no time)
-extern CgsID g_45B9B0;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
-extern CgsID g_44D678;                  // 0x0044D678 the car of the race (FindCrashEventIndex)
+extern CgsID g_recordsTrackId;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
+extern CgsID g_recordsCrashEventId;                  // 0x0044D678 the car of the race (FindCrashEventIndex)
 #define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 money of the race (single player)
 #define g_numNetResults IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400 net result records
 #define g_netResults IN_OBJECT(g_netSession, 0x30800, SNetSlot (*)[])  // 0x005A3180 the players' results (CNetSession::m_slots)
@@ -944,7 +944,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
     }
     CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
     if (flag & 0xF) {
-        STrackRecords *track = (STrackRecords *)&g_progress + FindTrackIndex(g_45B9B0);
+        STrackRecords *track = (STrackRecords *)&g_progress + FindTrackIndex(g_recordsTrackId);
         int kind;
         switch (flag) {
         case 1:
@@ -1006,7 +1006,7 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
         }
         *found = RecordHeldBy(&track->tables[kind], mode);
     } else {
-        SEventRecords *car = ((SRecords *)&g_progress)->events + FindCrashEventIndex(g_44D678);
+        SEventRecords *car = ((SRecords *)&g_progress)->events + FindCrashEventIndex(g_recordsCrashEventId);
         switch (flag) {
         default:                        // must be the first case
             return 0;

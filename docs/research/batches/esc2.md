@@ -23,7 +23,7 @@ va | size | status | attempts | note
 0x001A5DC0 | - | MATCH | 1 | trafficmodels RandomTime: open-coded step -> g_trafficRandom.Int()
 0x001A6590 | - | MATCH | 1 | trafficmodels PickSlot: same
 0x001553D0 | - | MATCH | 1 | audio_020, random.h change only
-0x001556C0 | - | MATCH | 1 | audio_020 ShuffleBytes: local NextRand() -> g_rand4A1BE0.Int()
+0x001556C0 | - | MATCH | 1 | audio_020 ShuffleBytes: local NextRand() -> g_soundRandom.Int()
 0x00153AA0 | - | MATCH | 1 | audio_020 ShuffleShorts: same
 0x00153950 | - | MATCH | 1 | audio_020 BuildOrder: same
 0x001A9040 | - | MATCH | 1 | traffic_004, random.h change only
@@ -38,7 +38,7 @@ Matched 10 newly (attempted 12 RNG-touching functions, assigned 10 listed + foun
 COPIES SWITCHED TO THE CANONICAL FORM (no match lost; each TU re-run)
 - include/core/random.h CRandom::Int (the canonical step), src/core/random.cpp CRandom::Float -> Int()
 - include/frontend/eventcars.h: FeRandInt deleted; src/frontend/frontend_001.cpp uses g_feRandom.Int()
-- src/audio/audio_020.cpp: static NextRand deleted; uses g_rand4A1BE0.Int()
+- src/audio/audio_020.cpp: static NextRand deleted; uses g_soundRandom.Int()
 - src/world/trafficmodels.cpp: 0x1A5DC0/0x1A6590 use g_trafficRandom.Int(); CTrafficWorld::RandomLane
   (0x1A30B0, separate m_seedA/m_seedB members) and harness/world/trafficmodels.standins.cpp CarCheckLane
   rewritten to the two-statement form

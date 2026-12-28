@@ -164,7 +164,7 @@ void CWaveBank::Init()
     g_esmRegistered = true;
 }
 #define g_racerModelTable IN_OBJECT(g_world, 0x12b7a8, char *(*)[])  // 0x0073A1A8 per racer slot: the car model view (+0x50 the loaded model data)
-extern CRandom g_rand4A1BE0;            // 0x004A1BE0
+extern CRandom g_soundRandom;            // 0x004A1BE0
 void GetVehicleModelPath(CgsID id, bool high, char *out);
 // LoadSet reads the offroad tuning CWaveBank::Init registers (g_offroadLerpTime 0x3EC31C, g_slotStepPeriodMin/Max
 // 0x3EC320/0x3EC324).
@@ -205,9 +205,9 @@ bool CVehicleSoundSet::LoadSet(char kind, CgsID id, int c)
         m_offroadTime = 0.0f;
         m_shiftShakeTime = 0.0f;
         m_offroadBlend = g_offroadLerpTime;
-        float r = (float)g_rand4A1BE0.Int() * g_breakerRandScale;
+        float r = (float)g_soundRandom.Int() * g_breakerRandScale;
         m_offroadPeriod = r * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin + 0.001f;
-        r = (float)g_rand4A1BE0.Int() * g_breakerRandScale;
+        r = (float)g_soundRandom.Int() * g_breakerRandScale;
         m_offroadPrevPeriod = r * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin + 0.001f;
         m_gear = 0;
         m_boosting = 0;
@@ -239,7 +239,7 @@ void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer)
     CCarEntity *car = (CCarEntity *)g_slotCars[r->m_slot].car;
     if (car->m_engineOff) {
         if (car->m_gear > (signed char)set->m_gear) {
-            float rnd = (float)(unsigned)g_rand4A1BE0.Int() * g_breakerRandScale;
+            float rnd = (float)(unsigned)g_soundRandom.Int() * g_breakerRandScale;
             set->m_shiftShakeTime = g_rpmModulationTime - rnd * (g_rpmModulationTime * 0.5f);
         }
     }
@@ -319,7 +319,7 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
         wob = sinCur;
         st->m_offroadPrevPeriod = st->m_offroadPeriod;
         st->m_offroadBlend = g_offroadLerpTime;
-        float rnd = (float)(unsigned)g_rand4A1BE0.Int() * g_breakerRandScale;
+        float rnd = (float)(unsigned)g_soundRandom.Int() * g_breakerRandScale;
         st->m_offroadPeriod = rnd * (g_offroadPeriodMax - g_offroadPeriodMin) + g_offroadPeriodMin;
     }
     float gw = g_offroadMaxAmplitude * w;

@@ -35,13 +35,13 @@ bool SubmitEventResult(int mode, int player, SEventRecords *ev);
 void ClearRecordPlayers(SRecords *records);
 bool __stdcall SubmitTrackResult(STrackRecords *tracks, int player, unsigned char flags);
 
-CgsID g_45B9B0;                                          // 0x0045B9B0
-CgsID g_44D678;                                          // 0x0044D678
-#define g_45B9B0 (*(int *)&g_45B9B0)
-#define g_recordsTrackIdHi (((int *)&g_45B9B0)[1])
-#define g_44D678 (*(int *)&g_44D678)
-#define g_recordsCrashEventIdHi (((int *)&g_44D678)[1])
-extern int g_44D670;                    // 0x0044D670
+CgsID g_recordsTrackId;                                          // 0x0045B9B0
+CgsID g_recordsCrashEventId;                                          // 0x0044D678
+#define g_recordsTrackId (*(int *)&g_recordsTrackId)
+#define g_recordsTrackIdHi (((int *)&g_recordsTrackId)[1])
+#define g_recordsCrashEventId (*(int *)&g_recordsCrashEventId)
+#define g_recordsCrashEventIdHi (((int *)&g_recordsCrashEventId)[1])
+extern int g_recordsKind;                    // 0x0044D670
 
 // A wide result row (0x30 bytes) with its ranking value at +0x18.
 struct SResultRowV
@@ -375,11 +375,11 @@ bool ResetRecords(SRecords *records)
 {
     ResetTrackRecords(records);
     ResetEventRecords(records);
-    g_45B9B0 = 0;
+    g_recordsTrackId = 0;
     g_recordsTrackIdHi = 0;
-    g_44D678 = 0;
+    g_recordsCrashEventId = 0;
     g_recordsCrashEventIdHi = 0;
-    g_44D670 = 3;
+    g_recordsKind = 3;
     return true;
 }
 
@@ -390,27 +390,27 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
 {
     CONV_STACK(twoPlayers);
     ClearRecordPlayers(records);
-    g_44D670 = 3;
+    g_recordsKind = 3;
     if (!flags)
         return false;
     bool ranked = false;
     CLink *session = (CLink *)g_session;
     if (flags & 0x30) {
         CgsID id = session->Setup()->event;
-        g_44D678 = (int)id;
+        g_recordsCrashEventId = (int)id;
         g_recordsCrashEventIdHi = (int)(id >> 32);
         SEventRecords *ev = &records->events[FindCrashEventIndex(id)];
         if (flags & 0x10) {
-            g_44D670 = 1;
+            g_recordsKind = 1;
             ranked = SubmitEventResult(0, 0, ev);
         } else {
-            g_44D670 = 2;
+            g_recordsKind = 2;
             ranked = SubmitEventResult(1, 0, ev);
         }
     } else {
         CgsID track = session->Setup()->track;
-        g_44D670 = 0;
-        g_45B9B0 = (int)track;
+        g_recordsKind = 0;
+        g_recordsTrackId = (int)track;
         g_recordsTrackIdHi = (int)(track >> 32);
         STrackRecords *tracks = &records->tracks[FindTrackIndex(track)];
         ranked = SubmitTrackResult(tracks, 0, (unsigned char)flags);
@@ -569,7 +569,7 @@ void __stdcall MergeRecords(SRecords *saved, const SRecords *live)
 UTF16 g_defaultRecordName[5] = { '#', '@', '|', '^', 0 }; // 0x003C83D4 must not be const
 extern UTF16 g_3C83E0[];
 UTF16 g_3C83E0[2] = { '-', 0 };                          // 0x003C83E0 (nothing reads it)
-int g_44D670;                                            // 0x0044D670
+int g_recordsKind;                                            // 0x0044D670
 #include "game/savegame.h"
 SGameProgress g_progress;                            // 0x0044D680
 // Used by profiles.cpp only, but they must be here, with their zeros written out: that decides where they lie in memory.

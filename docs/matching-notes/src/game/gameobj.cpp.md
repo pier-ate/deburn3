@@ -67,7 +67,7 @@ vtables (CB3Game::Init calls their Reset).
 q1x: the call of atexit is the first start-up function LTCG cannot run at link time. It stands in front of every other file's, so
 the header constants of all files stay start-up code, as in the game (docs/research/header-constants.md rule 5).
 
-`extern char         g_profileBuf44CB20[];`
+`extern char         g_profileStorage[];`
 0x0044CB20 (esc287: was misnamed g_saveJob.m_clustersFree = 0x44CB18)
 
 ## 0x00015A60 CB3Game::Init
@@ -122,7 +122,7 @@ stores keep the game's schedule here; the tail below uses the members (201 -> 19
 
 h5h: the header is reached through the file twice, which keeps the constant 7 in a register
 
-`reinterpret_cast<SCurrentProfile *>(g_profileBuf44CB20)->MakeCurrent();`
+`reinterpret_cast<SCurrentProfile *>(g_profileStorage)->MakeCurrent();`
 t2x
 
 esc482: both arms store g_frameCountNext first (0x163B0 / 0x163C4).
@@ -197,7 +197,7 @@ before its car pointer (6 -> MATCH).
 (frontend/carslots), g_frameStep and its neighbours (cg1/timer/raceclock), g_netClock (net/netsession), g_valueDB (cg1/valuedb/valuedb).
 
 `int g_idBlock[31];`
-0x00420BE0 (b6x: 31, g_420C5C follows; the game has it in a file of rows 0 to 5)
+0x00420BE0 (b6x: 31, g_debugVertexMax follows; the game has it in a file of rows 0 to 5)
 
 `CSaveGame g_saveGame;`
 0x00420C88 (q33x: from game/savegame.cpp)

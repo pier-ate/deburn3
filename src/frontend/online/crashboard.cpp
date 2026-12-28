@@ -153,22 +153,22 @@ int __cdecl CompareOnlineRows(const void *a, const void *b)
 
 void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen);        // 0x96BA0
 
-extern CFeTextRecord g_fe_56D850;               // 0x0056D850 (template)
-extern UTF16 g_fe_467A28[9][5][35];             // 0x00467A28
-extern CFeTextRecord g_fe_56C850[9][5];         // 0x0056C850
+extern CFeTextRecord g_feBoardRecordTemplate;               // 0x0056D850 (template)
+extern UTF16 g_feBoardTexts[9][5][35];             // 0x00467A28
+extern CFeTextRecord g_feBoardRecords[9][5];         // 0x0056C850
 // The caption uses a cell of the board.
-#define g_boardCaptionRecord (g_fe_56C850[6][COL_TOTAL])         // 0x0056D250 (the caption's record)
-#define g_boardCaptionText (g_fe_467A28[6][COL_TOTAL])         // 0x004682E8 (the caption's text buffer)
-extern struct SFeStep g_fe_467760[][5];  // 0x00467760
-#define g_boardCaptionDraw (g_fe_467760[6][COL_TOTAL])  // 0x004678E0
+#define g_boardCaptionRecord (g_feBoardRecords[6][COL_TOTAL])         // 0x0056D250 (the caption's record)
+#define g_boardCaptionText (g_feBoardTexts[6][COL_TOTAL])         // 0x004682E8 (the caption's text buffer)
+extern struct SFeStep g_feBoardCells[][5];  // 0x00467760
+#define g_boardCaptionDraw (g_feBoardCells[6][COL_TOTAL])  // 0x004678E0
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);                    // 0x1C3DB0 (callback; only its address is stored)
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850 (callback; only its address is stored)
 
 // The board's cell and step tables (same layouts as src/frontend/screens/boardinput.cpp).
-// g_fe_467760 0x00467760 (SFeStep[9][5]), g_fe_467980 0x00467980: frontend/online/boardinput.h
-extern CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
-extern char g_fe_467738[16];                                    // 0x00467738
+// g_feBoardCells 0x00467760 (SFeStep[9][5]), g_feBoardTracks 0x00467980: frontend/online/boardinput.h
+extern CFeTextRecord g_feBoardRecords[9][5];                         // 0x0056C850
+extern char g_feBoardBars[16];                                    // 0x00467738
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
 
 // FUNCTION: 0x00096ba0 ?LayoutCrashBoard@@YGXPAVCB3OnlineCrashResultsPage@@@Z
@@ -178,7 +178,7 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
 {
     InitBoardLayout();
     for (int i = 0; i < 7; i++)
-        g_fe_467980[i].gap = krCellGap;
+        g_feBoardTracks[i].gap = krCellGap;
     g_feBoardGrid.numRows = 7;
     // Both layouts must be written out in full, their equal stores included.
     CVec4 colour;
@@ -204,8 +204,8 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
     }
     for (int i = 0; i < 7; i++) {
         // Copy of the template, field by field: CopyRowRecord of boardinput.cpp (used in 0x8B440) written out.
-        CFeTextRecord &rec = g_fe_56C850[i][0];
-        const CFeTextRecord &tmpl = g_fe_56D850;
+        CFeTextRecord &rec = g_feBoardRecords[i][0];
+        const CFeTextRecord &tmpl = g_feBoardRecordTemplate;
         rec.m_00 = tmpl.m_00;
         rec.m_10 = tmpl.m_10;
         rec.m_18 = tmpl.m_18;
@@ -219,45 +219,45 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
         bool draw = true;
         switch (i) {
         case 0:
-            g_fe_56C850[i][0].m_text = 0;
+            g_feBoardRecords[i][0].m_text = 0;
             draw = false;
             break;
         case 1:
-            g_fe_56C850[i][0].m_text = g_textBank->strings[0x2db];
+            g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2db];
             break;
         case 2:
-            g_fe_56C850[i][0].m_text = g_textBank->strings[0x2dd];
+            g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2dd];
             break;
         case 3:
-            g_fe_56C850[i][0].m_text = g_textBank->strings[0x2dc];
+            g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2dc];
             break;
         case 4:
-            g_fe_56C850[i][0].m_text = g_textBank->strings[0x2de];
+            g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2de];
             break;
         case 5:
-            g_fe_56C850[i][0].m_text = g_textBank->strings[0x2df];
+            g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2df];
             break;
         case 6:
             if (screen->m_showTotal) {
-                g_fe_56C850[i][0].m_text = g_textBank->strings[0x2ef];
+                g_feBoardRecords[i][0].m_text = g_textBank->strings[0x2ef];
             } else {
-                g_fe_56C850[i][0].m_text = 0;
+                g_feBoardRecords[i][0].m_text = 0;
                 draw = false;
             }
             break;
         }
         if (draw) {
             CVec2 centre(0.0f, 0.5f);
-            g_fe_56C850[i][0].m_pivot = centre;
-            g_fe_56C850[i][0].m_colour = colour;
-            g_fe_56C850[i][0].m_height = 20.0f;
-            g_fe_467760[i][0].draw = (PTableCellCb)DrawFeCellFitA;
-            g_fe_467760[i][0].measure = (PTableCellCb)FeDrawCellTextA;
-            g_fe_467760[i][0].record = &rec;
+            g_feBoardRecords[i][0].m_pivot = centre;
+            g_feBoardRecords[i][0].m_colour = colour;
+            g_feBoardRecords[i][0].m_height = 20.0f;
+            g_feBoardCells[i][0].draw = (PTableCellCb)DrawFeCellFitA;
+            g_feBoardCells[i][0].measure = (PTableCellCb)FeDrawCellTextA;
+            g_feBoardCells[i][0].record = &rec;
         } else {
-            g_fe_467760[i][0].draw = 0;
-            g_fe_467760[i][0].measure = 0;
-            g_fe_467760[i][0].record = 0;
+            g_feBoardCells[i][0].draw = 0;
+            g_feBoardCells[i][0].measure = 0;
+            g_feBoardCells[i][0].record = 0;
         }
     }
     if (screen->m_twoPlayers) {
@@ -268,7 +268,7 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
         CVec2 size(v3, v4);
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, &g_feBoardGrid, g_fe_467738);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, &g_feBoardGrid, g_feBoardBars);
         g_widgetMgr.m_table.FitToText();
     } else {
         float v1 = krRankStatsX, v2 = krStatsTopY, v3 = krTotalsPanelWidthInPixels, v4 = krStatsHeight;
@@ -278,14 +278,14 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
         CVec2 size(v3, v4);
         CVec2 zero(0.0f, 0.0f);
         CVec2 anchor(v1, v2);
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, &g_feBoardGrid, g_fe_467738);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, &g_feBoardGrid, g_feBoardBars);
         g_widgetMgr.m_table.FitToText();
     }
 }
 
 // The board's cell text (row, column), the per-column prompt styles, and the first style they copy.
-extern UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
-extern SBoardStyle g_fe_56D6B0[5];                              // 0x0056D6B0 (0x40 bytes apart)
+extern UTF16 g_feBoardTexts[9][5][35];                             // 0x00467A28
+extern SBoardStyle g_feBoardStyles[5];                              // 0x0056D6B0 (0x40 bytes apart)
 struct SPromptOwner;
 struct SPromptText;
 void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf, const SPromptOwner *owner,
@@ -307,11 +307,11 @@ static __forceinline void CopyBoardStyle(SBoardStyle &s, const SBoardStyle &t)
 // fields after it through the full table path.
 static __forceinline void FillBoardStyle(int column, const UTF16 *text, float size)
 {
-    CopyBoardStyle(g_fe_56D6B0[column], g_fe_56D660);
+    CopyBoardStyle(g_feBoardStyles[column], g_feBoardStyleTemplate);
     CVec2 centre(1.0f, 0.5f);
-    g_fe_56D6B0[column].pivot = centre;
-    g_fe_56D6B0[column].height = size;
-    g_fe_56D6B0[column].text = text;
+    g_feBoardStyles[column].pivot = centre;
+    g_feBoardStyles[column].height = size;
+    g_feBoardStyles[column].text = text;
 }
 
 static __forceinline void CopyBoardRecord(CFeTextRecord &rec, const CFeTextRecord &tmpl)
@@ -377,13 +377,13 @@ void __stdcall FillCrashBoardColumn(int row, int column)
             switch (j) {
             case 0:
                 _snprintf(text, 0x23, "%s", r.m_player);
-                Utf8ToUnicode(text, g_fe_467A28[0][column], 0x23);
+                Utf8ToUnicode(text, g_feBoardTexts[0][column], 0x23);
                 break;
             case 1:
-                BoardNumber(g_fe_467A28[1][column], r.m_crashScore);
+                BoardNumber(g_feBoardTexts[1][column], r.m_crashScore);
                 break;
             case 2:
-                BoardNumber(g_fe_467A28[2][column], r.m_bonus);
+                BoardNumber(g_feBoardTexts[2][column], r.m_bonus);
                 break;
             case 3:
                 value = r.m_multiplier;
@@ -394,51 +394,51 @@ void __stdcall FillCrashBoardColumn(int row, int column)
                 } else {
                     _snprintf(text, 0x23, "x%d", value);
                 }
-                Utf8ToUnicode(text, g_fe_467A28[3][column], 0x23);
+                Utf8ToUnicode(text, g_feBoardTexts[3][column], 0x23);
                 break;
             case 4:
                 if (r.m_multiplier == 0) {
                     show = false;
                     break;
                 }
-                BoardNumber(g_fe_467A28[4][column], r.m_score);
+                BoardNumber(g_feBoardTexts[4][column], r.m_score);
                 break;
             case 5:
                 _snprintf(text, 0x23, "%d", r.m_numTotaled);
-                Utf8ToUnicode(text, g_fe_467A28[5][column], 0x23);
+                Utf8ToUnicode(text, g_feBoardTexts[5][column], 0x23);
                 break;
             }
             if (j == 0) {
-                FillBoardStyle(column, g_fe_467A28[0][column], krHeadingTextHeight);
-                g_fe_467760[0][column].draw = (PTableCellCb)DrawPromptText;
-                g_fe_467760[0][column].measure = (PTableCellCb)FeTextBoxSize;
-                g_fe_467760[0][column].record = &g_fe_56D6B0[column];
+                FillBoardStyle(column, g_feBoardTexts[0][column], krHeadingTextHeight);
+                g_feBoardCells[0][column].draw = (PTableCellCb)DrawPromptText;
+                g_feBoardCells[0][column].measure = (PTableCellCb)FeTextBoxSize;
+                g_feBoardCells[0][column].record = &g_feBoardStyles[column];
             } else if (show) {
-                g_fe_56C850[j][column] = g_fe_56D850;
-                g_fe_56C850[j][column].m_text = g_fe_467A28[j][column];
-                g_fe_56C850[j][column].m_colour = g_feFade.m_caption;
+                g_feBoardRecords[j][column] = g_feBoardRecordTemplate;
+                g_feBoardRecords[j][column].m_text = g_feBoardTexts[j][column];
+                g_feBoardRecords[j][column].m_colour = g_feFade.m_caption;
                 CVec2 centre(1.0f, 0.5f);
-                g_fe_56C850[j][column].m_pivot = centre;
-                g_fe_467760[j][column].draw = (PTableCellCb)DrawFeCellFitA;
-                g_fe_467760[j][column].measure = (PTableCellCb)FeDrawCellTextA;
-                g_fe_467760[j][column].record = &g_fe_56C850[j][column];
+                g_feBoardRecords[j][column].m_pivot = centre;
+                g_feBoardCells[j][column].draw = (PTableCellCb)DrawFeCellFitA;
+                g_feBoardCells[j][column].measure = (PTableCellCb)FeDrawCellTextA;
+                g_feBoardCells[j][column].record = &g_feBoardRecords[j][column];
             } else {
-                g_fe_467760[j][column].draw = 0;
-                g_fe_467760[j][column].record = 0;
-                g_fe_467760[j][column].measure = 0;
+                g_feBoardCells[j][column].draw = 0;
+                g_feBoardCells[j][column].record = 0;
+                g_feBoardCells[j][column].measure = 0;
             }
         } else if (j == 0) {
-            CopyBoardText(g_fe_467A28[0][column], g_textBank->strings[0x256], 0x23);
-            FillBoardStyle(column, g_fe_467A28[0][column], krStatsTextHeight);
-            g_fe_467760[0][column].draw = (PTableCellCb)DrawPromptText;
-            g_fe_467760[0][column].measure = (PTableCellCb)FeTextBoxSize;
-            g_fe_467760[0][column].record = &g_fe_56D6B0[column];
+            CopyBoardText(g_feBoardTexts[0][column], g_textBank->strings[0x256], 0x23);
+            FillBoardStyle(column, g_feBoardTexts[0][column], krStatsTextHeight);
+            g_feBoardCells[0][column].draw = (PTableCellCb)DrawPromptText;
+            g_feBoardCells[0][column].measure = (PTableCellCb)FeTextBoxSize;
+            g_feBoardCells[0][column].record = &g_feBoardStyles[column];
         } else {
-            CopyBoardRecord(g_fe_56C850[j][column], g_fe_56D850);
-            g_fe_56C850[j][column].m_text = 0;
-            g_fe_467760[j][column].draw = 0;
-            g_fe_467760[j][column].measure = 0;
-            g_fe_467760[j][column].record = &g_fe_56C850[j][column];
+            CopyBoardRecord(g_feBoardRecords[j][column], g_feBoardRecordTemplate);
+            g_feBoardRecords[j][column].m_text = 0;
+            g_feBoardCells[j][column].draw = 0;
+            g_feBoardCells[j][column].measure = 0;
+            g_feBoardCells[j][column].record = &g_feBoardRecords[j][column];
         }
     }
 #undef r
@@ -490,7 +490,7 @@ void CB3OnlineCrashResultsPage::Refresh()
         }
         BoardDigits(dst, total, g_thousandSep);
         CFeTextRecord &rec = g_boardCaptionRecord;
-        const CFeTextRecord &tmpl = g_fe_56D850;
+        const CFeTextRecord &tmpl = g_feBoardRecordTemplate;
         // The order and the types of the copies must stay.
         rec.m_00 = tmpl.m_00;
         rec.m_10 = tmpl.m_10;
@@ -528,9 +528,9 @@ done:
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 // The table's cells and rows, used by the other online score tables too.
-SFeCell g_fe_467980[14];                                 // 0x00467980
-UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
-extern char g_fe_468678[];
-char g_fe_468678[72];                                    // 0x00468678
+SFeCell g_feBoardTracks[14];                                 // 0x00467980
+UTF16 g_feBoardTexts[9][5][35];                             // 0x00467A28
+extern char g_feBoardWorkText[];
+char g_feBoardWorkText[72];                                    // 0x00468678
 SOnlineBoardRow g_onlineBoard[8];                        // 0x004686C0
 // ==== end of data ====

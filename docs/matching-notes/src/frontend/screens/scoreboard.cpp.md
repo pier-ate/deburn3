@@ -7,13 +7,13 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 `#define OWN_g_textBank`
 (b6x) config/inobject_keep.txt
 
-g_fe_467760 0x00467760 (SFeStep[9][5], the board's cell callbacks): frontend/online/boardinput.h
-(esc491: was `SCellCb g_fe_467760[]` here, a third mangling in the full link).
+g_feBoardCells 0x00467760 (SFeStep[9][5], the board's cell callbacks): frontend/online/boardinput.h
+(esc491: was `SCellCb g_feBoardCells[]` here, a third mangling in the full link).
 The board's cell texts, 9 rows x 5 cells x 35 characters; row 0 is the header row. f40b: the score cell's
-text 0x467AB4 is g_fe_467A28[0][2] (it had its own extern name: two objects for one in the full link).
+text 0x467AB4 is g_feBoardTexts[0][2] (it had its own extern name: two objects for one in the full link).
 
-The results board's per-row cell tables: five cells of {draw, text size, record} per row in g_fe_467760
-(boardinput.h), their text buffers (35 characters) in g_fe_467A28 and the records at 0x56C850.
+The results board's per-row cell tables: five cells of {draw, text size, record} per row in g_feBoardCells
+(boardinput.h), their text buffers (35 characters) in g_feBoardTexts and the records at 0x56C850.
 Row 0 is the header row in all three, so board row r uses row r + 1. f40b: Slot2 0x755E0 used to index
 row-1 views at 0x46779C / 0x467B86 with `n - 1`; with the real 9-row tables indexed `[n]` the three
 loop walkers are created in the game's order (4 -> MATCH), and the two extra names for the grids are gone.
@@ -32,7 +32,7 @@ FUNCTION: 0x000755e0 ?Slot2@C_vt_003ABFC4@@UAEXH@Z
 f40b 31 -> MATCH in two steps. (1) 31 -> 4, harness: the driver's opaque IntToWStr stand-in replaced by the real
 body as an `extern inline` COMDAT (as wstring.cpp defines it, esc514): the score is loaded into EAX and copied
 to ECX after the separator push, as in the whole-program link. The same body as a plain (non-inline) function
-scored 136. (2) 4 -> MATCH, source: the cell and text tables are the 9-row grids g_fe_467760 / g_fe_467A28
+scored 136. (2) 4 -> MATCH, source: the cell and text tables are the 9-row grids g_feBoardCells / g_feBoardTexts
 indexed `[n]` like the records, not row-1 views indexed `[n - 1]`; that is what orders the three loop walkers'
 pre-header loads (cells, texts, records). esc251: CResultEntry view, the template's m_text set before the copy,
 CVec2 size stored as a pair; Slot2 pinned (vtable slot), _snprintf in a .nogl.cpp.
@@ -54,7 +54,7 @@ called FormatInt 0x589E0 and FormatWithText 0x2C080 directly.
 
 FUNCTION: 0x000759f0 (m13w 27 -> MATCH, 35 forms: the count stored in each arm, the session's table read before the score is stored, the score
 read back volatile in equal arms on `(int)mode > 0`; m15w: the link's 21 came from 0x56D890 as a global of its own; it is
-g_fe_56D850.m_40, an object whose address is taken). Older: m3c 27 unchanged, 35 forms: the first score taken in equal arms on `screen` gives all 194 instructions with ESI / EDI
+g_feBoardRecordTemplate.m_40, an object whose address is taken). Older: m3c 27 unchanged, 35 forms: the first score taken in equal arms on `screen` gives all 194 instructions with ESI / EDI
 swapped (35). The link's 41 is the same rows, plus the place of one cell store / constant load pair and the scratch rotation going on for
 one more call: not a separate source problem. m1c 43 -> 27, ~105 forms: the score's first store volatile in place of CONV_EXPOSE(score), the name's
 format read in the call. Left: the count in EAX (game ECX, one step of the scratch rotation from there to the first score call)
@@ -92,7 +92,7 @@ and a `?:` condition (both keep a sete bool, 355/359). Left: the first score rea
 its slot (the game stores the call result straight to [esp+0x18]), the frame 8 smaller than the game's, the
 g_session reload hoisted above the 0x467980 stores. Before: 148 of ~290 diff lines; the calls, prologue, vcalls and callee conventions agree; differs: the game lays the main (FormatInt) arm right after the score test and puts the FormatWithText arm last, ours has them swapped; the player count is built in ECX and the g_session reload hoisted above the 0x467980 stores; the cell stores are scheduled differently (game: 40.0/200.0/50.0/5.0/22.0 loads interleaved); tried: one attempt only (|| form with the main arm first))
 
-`*(float *)&g_fe_56D850.m_40 = 22.0f;`
+`*(float *)&g_feBoardRecordTemplate.m_40 = 22.0f;`
 m15w: 0x56D890 is the text record template's +0x40 (its height)
 
 esc473: the score is read again only when it is below the session's (game 0x75B4A); with the board

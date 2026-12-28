@@ -19,15 +19,15 @@
 void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos);
 
 extern bool g_reqShow;  extern bool g_reqPauseState;  extern bool g_reqPauseOn;  extern bool g_reqPauseOff;  extern bool g_reqPauseHold;  extern bool g_reqPause;
-extern int g_420C60, g_420C5C;
+extern int g_debugVertexCount, g_debugVertexMax;
 AppCallback g_appCallback;
 CAppState g_app;                        // 0x004A4B90
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;
 CGraphicsManager g_graphicsManager;
-extern struct SDebugVertex g_debugVerts4A4390[];
-void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_trafficSystem, &g_graphicsManager, g_debugVerts4A4390 };
+extern struct SDebugVertex g_debugVertices[];
+void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_trafficSystem, &g_graphicsManager, g_debugVertices };
 // Debug passes called by 0x13FB0 (stand-ins; conventions per the original).
 void CDebugDisplay::DrawSkeletons() { CONV_STACK_THIS(); g_sink = (int)this; g_opaque(); }
 void CDebugDisplay::DrawCollisionTris() { CONV_STACK_THIS(); g_sink = (int)this + 1; g_opaque(); }

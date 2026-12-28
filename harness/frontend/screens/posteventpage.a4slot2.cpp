@@ -17,13 +17,13 @@ static volatile int g_a4Sink[16];
 static void *volatile g_a4Esc[8];
 
 SFeGrid g_feBoardGrid;
-CFeTextRecord g_fe_56D850;
-CFeTextRecord g_fe_56C850[9][5];
-SFeStep g_fe_467760[9][5];              // esc491: the shared type (frontend/online/boardinput.h)
-extern UTF16 g_fe_467A28[][5][35];
+CFeTextRecord g_feBoardRecordTemplate;
+CFeTextRecord g_feBoardRecords[9][5];
+SFeStep g_feBoardCells[9][5];              // esc491: the shared type (frontend/online/boardinput.h)
+extern UTF16 g_feBoardTexts[][5][35];
 UTF16 g_minusSign = '-';
-void *volatile g_a4Escape[] = { &g_widgetMgr.m_table.m_active, g_feBoardGridBytes, &g_feFade.m_caption, &g_fe_56D850, g_fe_56C850, g_fe_467760,
-                                g_fe_467A28, &g_feFade.m_selected };
+void *volatile g_a4Escape[] = { &g_widgetMgr.m_table.m_active, g_feBoardGridBytes, &g_feFade.m_caption, &g_feBoardRecordTemplate, g_feBoardRecords, g_feBoardCells,
+                                g_feBoardTexts, &g_feFade.m_selected };
 
 // 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -51,8 +51,8 @@ bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, 
     g_a4Sink[10] = (int)c + (int)d + flag + (int)e + (int)f;
     return true;
 }
-SFeCell g_fe_467980[14];
-char g_fe_467738[16];
+SFeCell g_feBoardTracks[14];
+char g_feBoardBars[16];
 
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
 extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))

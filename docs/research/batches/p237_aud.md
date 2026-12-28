@@ -26,7 +26,7 @@ Merge items (include/)
 - include/audio/audio014.h: added `void UpdateParamsC(float level);` to CAmbientSlot (0x1481A0).
 - src/audio/C_vt_003AD188.cpp now includes net/netsession_min.h and audio/sound3d.h; src/audio/audio_020.cpp includes cg1/audioengine.h and declares `extern bool g_fe_5A3759;` locally (also in app/racetask.h).
 - harness: harness/audio/audio_020.standins.cpp: removed the Func_154800 stand-in (now real), g_sfxScaleDefaults[10] -> [11], added g_fe_5A3759, g_gameMode, CVoiceList::CountKind1 (pinned), CAudioStream::LoadBank stand-ins; Play stand-in reordered. Anyone including audio_020.cpp as a callee (harness/frontend/flow/flow_013.*) gets the real Func_154800 body, which now needs g_fe_5A3759/g_gameMode/g_numLocalRacers/g_audioStreamPool/CountKind1/LoadBank/SetMixVolumes/Resume: not checked by me (grep harness for '#include .*audio_020.cpp').
-- harness/audio/C_vt_003AD188.drv.cpp: added g_mode_4D4C28, g_netEventSink/Arg, g_netSession raw storage, g_rand4A1BE0, CVoice::Stop, CSfxPlayer::PlayCountdownTick10 stand-ins.
+- harness/audio/C_vt_003AD188.drv.cpp: added g_mode_4D4C28, g_netEventSink/Arg, g_netSession raw storage, g_soundRandom, CVoice::Stop, CSfxPlayer::PlayCountdownTick10 stand-ins.
 - harness/audio/audio_014.drv.cpp: calls UpdateParamsC.
 
 symbols.csv rows (not already present, to be checked by coordinator)

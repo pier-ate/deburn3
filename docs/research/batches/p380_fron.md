@@ -4,7 +4,7 @@ va | size | status | attempts | note
 0x000BA6A0 | 0x2bb (batch said 0x2df; disassembly ends 0xBA95B) | NONMATCHING | 1 | C_vt_003AB4F0::Slot0 (virtual, float dt passed as the int arg). Flow decoded fully (jump table: style 0,1,8,9,10). Game has `and esp,-8` frame (EBX this); ours EBP frame with ESI. Needs alignment-provider stand-ins (ALIGN_NEED in Start/Update/FadeTo/Setup stand-ins + provider driver) - not done.
 0x00079590 | 0x2e8 | NONMATCHING | 6 | C_vt_003AC0F8::Func_79590. Everything matches except one dead load: game loads g_goalSet (0x44CFBC) and stores it into the `lo` slot [esp+0x34] right before PickRandomTrackAInRegion; ours eliminates it. Good candidate for the permuter.
 0x00085AC0 | 0x2e8 | NONMATCHING | 1 | C_vt_003AC0E0::Func_85AC0. Body shape matches; game saves EBX/EBP/ESI (EBP unused) and calls Func_85880 with this in EAX; Func_85880 (already NONMATCHING, this on stack) makes the call site differ (push edi vs mov eax,edi, ret 8). Fix 0x85880's this-in-EAX first.
-0x000B9D10 | 0x3e9 | NONMATCHING | 1 | C_vt_003AB4F0::FadeTo. Frame, alloc loop, SetImage call and the 4 sprite fills match structurally; scheduling differs (g_fe_56FD58 hoisted into XMM2 in the game, target in XMM5 vs our XMM4).
+0x000B9D10 | 0x3e9 | NONMATCHING | 1 | C_vt_003AB4F0::FadeTo. Frame, alloc loop, SetImage call and the 4 sprite fills match structurally; scheduling differs (g_feBackgroundWidth hoisted into XMM2 in the game, target in XMM5 vs our XMM4).
 
 New matching rules / findings
 - 0x79590: `switch (mode) { case 2: case 3: ...; default: ...; case 1: ...; }` reproduces the game's block order (2-3 inline first, default, then mode 1) for a 3-way table pick; a plain if/else chain gives the opposite layout.

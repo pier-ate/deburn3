@@ -18,7 +18,7 @@ New matching rules
 Split corrections: none.
 
 Merge items (headers; additions only)
-- include/audio/dspfilter.h: added struct SDspParam, RwDspPushParam (0x20A1B0, cdecl), g_dspJitterBase (0x3EC430), g_dspJitterRange (0x3EC434), g_rand47A078 (0x47A078; struct CRandom fwd-declared).
+- include/audio/dspfilter.h: added struct SDspParam, RwDspPushParam (0x20A1B0, cdecl), g_dspJitterBase (0x3EC430), g_dspJitterRange (0x3EC434), g_dspJitterRandom (0x47A078; struct CRandom fwd-declared).
 - include/cg1/audioengine.h: added SListenerObj, AudioCreateListenerObj (0x1F7A90), AudioAttachEffects (0x20A1F0), SPlayerInit, CListenerRef::Update (0x1C9F10), StartChannel (0x1CAE30, stdcall ret 8).
 - include/audio/soundparams.h: added CSoundBankList::Init(int a, void *effects, const void *table) 0x1C9B30 (this EDI, a EAX, effects ECX, table EDX) and CSoundPlayer::Init(SPlayerInit *) 0x1CD200 (init EAX, this on stack, ret 4); neither defined yet.
 - include/audio/musicplayerdata.h: added g_eaTraxMatch (0x3EC440, "EATraxD") and CMusicPlayerImpl::Func_153390.
@@ -40,7 +40,7 @@ Proposed symbols.csv rows
 0x003EC440,g_eaTraxMatch,data,-,high,p137_aud,"EATraxD" needle
 0x003EC430,g_dspJitterBase,data,-,medium,p137_aud,0xF
 0x003EC434,g_dspJitterRange,data,-,medium,p137_aud,0xA
-0x0047A078,g_rand47A078,data,-,high,p137_aud,CRandom used by CDspFilter::Commit
+0x0047A078,g_dspJitterRandom,data,-,high,p137_aud,CRandom used by CDspFilter::Commit
 0x003F7B84,g_audio3F7B84,data,-,low,p137_aud,-1 = unset (InitEngine resets to 0); also 3F7B88 and 3F7B8C
 
 Context pack errors/gaps

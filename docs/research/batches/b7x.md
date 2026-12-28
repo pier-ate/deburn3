@@ -60,7 +60,7 @@ va | size | status | attempts | note
   g_graphicsManager (racetask.h), ten profile names in g_carUnlocked[0x162], g_feBox* in g_2dScratch, event request fields,
   g_flareCorners, g_shadowQuad, g_modelBlur*, g_streamGroupVolumes, g_vehicleStatsBytes, g_awardRows, g_seriesPoints.
 - Types corrected: g_feTextBoxPos/Size/Align (float [2], were const char []), g_scoreEvtVt* (float category minima, not vtables),
-  g_rsDefault93 (unsigned long), g_45B9B0 / g_44D678 (one 64-bit CgsID each; g_45B9B4 / g_44D67C were separate objects before).
+  g_rsDefault93 (unsigned long), g_recordsTrackId / g_recordsCrashEventId (one 64-bit CgsID each; g_45B9B4 / g_44D67C were separate objects before).
 - Found by tools/tablesize.py: my own first g_feIconUVs had 9 entries while src/ reads [13], [14], [19], [20]. It has 21 now.
 
 5. STILL UNDEFINED (65)
@@ -90,8 +90,8 @@ va | size | status | attempts | note
  - C_vt_003AB5D0.cpp:475, C_vt_003AB4F0.cpp:320, backgroundopen.h:20 (m59x): g_feUnitUV5576B0 = g_feIconUVs + 0. Not measured.
  - g_fe_557740 (C_vt_003ABE74, C_vt_003ABE7C) and g_feTitleLogoUV (C_vt_003AB510) are g_feIconUVs[9] and [11]. Both are defined twice
    now with equal values, which behaves the same but cannot stay for the byte-exact link.
- - Second decorated names that stay undefined: g_fe_467980 (SFeCell / SFeCellRaw / SFeCell026), g_fe_56D660 (SFeStyle / SResultStyle /
-   SBoardStyle), g_fe_406C60 ([4] in C_vt_003AB540, scalar in online_004), g_feCaptionColour [2] and g_fe_56C850 [9] in screens_030.cpp.
+ - Second decorated names that stay undefined: g_feBoardTracks (SFeCell / SFeCellRaw / SFeCell026), g_feBoardStyleTemplate (SFeStyle / SResultStyle /
+   SBoardStyle), g_fe_406C60 ([4] in C_vt_003AB540, scalar in online_004), g_feCaptionColour [2] and g_feBoardRecords [9] in screens_030.cpp.
  - render_006.cpp:313 g_flareGhostUV[8]: only 4 sets are the table's; from +0x80 it is other files' unit vectors.
  - Profile block 0x44CFC8 goes on behind g_carUnlocked[0x162] (0x1B5C0 copies 0x278); g_unlocked 0x44D068, g_trackOpen 0x44D0CC and
    g_profileStats 0x44D0F0 even lie INSIDE it and are still objects of their own. tablesize.py reports this. A batch of its own; until

@@ -133,7 +133,7 @@ byte BL (45), but then the loop stands twice. h12a unchanged, 26 forms; the copy
 p4=EAX, name=ESI, buf/a/b on the stack (cdecl).
 Copies `name` to `buf` and replaces its character at index `a` (a base-36 digit d) by a variant
 digit: the count is the digit at index `b` (0 counts as 1); mode 1 = (d + 1) % count, mode 2 = a
-random variant (g_rand4A1BE0) % count, else d. d > count forces mode 0. An invalid digit at `a`
+random variant (g_soundRandom) % count, else d. d > count forces mode 0. An invalid digit at `a`
 writes `a` itself; an invalid one at `b` keeps d. Digits >= 36 leave the character as it is.
 
 MATCH_VOLATILE: only this re-read of the index param matched (score 62 -> 22); tried: plain

@@ -17,8 +17,8 @@ va | size | status | attempts | note
 
 0x8B440 notes (for a future attempt)
   - 0x8B440-0x8B48A: counts racers in g_raceState.racers[0..numRacers) by byte [racer+0x1170] (finished -> [esp+0x24], not finished -> [esp+0x18], edi).
-  - 0x8B492-0x8B50D: fills g_fe_467980 (SFeCell[14], 12 bytes): cell0.x=0, cell0+0xC=6.5 (0x3B16B0 is 8.0? see pack: 0x3B16B0 float 8, 0x3B1E28 float 6.5), rows 1..n get 6.5 (0x467998 + 0xC*k), etc.
-  - 0x8B50F-0x8B8C8: unrolled x4 loop copying the g_fe_56D850 CFeTextRecord / g_fe_56D870 SFeStyle templates into g_fe_56C850[row][col] (stride 0x190 per row, 0x50 per record), setting m_text from g_textBank->strings[table 0x3926E0..0x3926EC + col*4], callbacks 0x1C3A80 (DrawFeCellFitA) and 0x1C4850 (FeDrawCellTextA) into g_fe_467760 SFeStep (0xC per record, 0x3C per row).
+  - 0x8B492-0x8B50D: fills g_feBoardTracks (SFeCell[14], 12 bytes): cell0.x=0, cell0+0xC=6.5 (0x3B16B0 is 8.0? see pack: 0x3B16B0 float 8, 0x3B1E28 float 6.5), rows 1..n get 6.5 (0x467998 + 0xC*k), etc.
+  - 0x8B50F-0x8B8C8: unrolled x4 loop copying the g_feBoardRecordTemplate CFeTextRecord / g_fe_56D870 SFeStyle templates into g_feBoardRecords[row][col] (stride 0x190 per row, 0x50 per record), setting m_text from g_textBank->strings[table 0x3926E0..0x3926EC + col*4], callbacks 0x1C3A80 (DrawFeCellFitA) and 0x1C4850 (FeDrawCellTextA) into g_feBoardCells SFeStep (0xC per record, 0x3C per row).
   - 0x8B8CC and 0x8B9D9: the two remainder loops (rows up to unfinished+1, then up to g_fe_56D818); 0x8BAF9: jump table at 0x8BCEC on (unfinished-1) in 0..4 selecting 0/1/2 for the last row; then a final record (text from strings[0xBA0/4]).
 
 New matching rules

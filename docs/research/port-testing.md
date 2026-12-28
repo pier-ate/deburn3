@@ -599,7 +599,7 @@ same game step, and five of the seven are real comparisons.
    pinned through the car select and the load on both sides; xemurun's pin is written after Update's own step of it,
    so the original's pin holds the stepped value (0x2BC0D43E / 0x2E7AAB36 for the port's 0xFD462907 / 0x02B9D6F8).
    The other generators (B3_RNGLOG's columns, the same addresses peeked in xemu) are equal at race steps 60-600:
-   g_aiRandom, g_trafficRandom, g_fxRng, g_trailRng, g_random64ACE8, the music / DSP ones; g_rand4A1BE0 (seeded from
+   g_aiRandom, g_trafficRandom, g_fxRng, g_trailRng, g_random64ACE8, the music / DSP ones; g_soundRandom (seeded from
    GetSystemTime: the music shuffle and the sound player's jitter) and g_random40FBB8 (g_soundMgr) differ, audio
    only. B3_RNGLOG's `scrape` column reads 0 in the port: the port's g_scrapeRandom is not at the Xbox address
    0x460768 (deburn3.map: .bss 0xA3EE70, sparks.cpp's own), a column of the log, not a game difference.

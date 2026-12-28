@@ -6,7 +6,7 @@
 #include "frontend/screens/backgroundopen.h"
 
 #ifndef BGO_NO_SCREENW
-float g_fe_56FD58;
+float g_feBackgroundWidth;
 #endif
 static volatile float s_krBackgroundMenuExtentY[1]; extern const float krBackgroundMenuExtentY = s_krBackgroundMenuExtentY[0];
 #ifndef BGO_NO_4D4248

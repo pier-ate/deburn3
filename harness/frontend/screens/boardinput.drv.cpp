@@ -36,24 +36,24 @@ int            g_buttonTextIds[10];
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssSink[25] = m_localPlayerId; return m_active; }
 SOnlineBoardRow g_onlineBoard[8];
 // g_feBoardGridBytes: defined in src/frontend/screens/boardinput.cpp (tools/datadefs.py)
-extern char g_fe_467738[];
+extern char g_feBoardBars[];
 // 0x8A0E0's tables (defined here: the layouts are in src/frontend/screens/boardinput.cpp).
 // SFeCell, SFeStyle, SFeStep: frontend/online/boardinput.h (esc491)
-extern char g_fe_468678[];
-char g_fe_468678[72];                   // q33x: boardbase.cpp's
+extern char g_feBoardWorkText[];
+char g_feBoardWorkText[72];                   // q33x: boardbase.cpp's
 char g_gapB[64] = { 1 };
-SFeCell g_fe_467980[14];
+SFeCell g_feBoardTracks[14];
 char g_gapA[64] = { 1 };
-extern SFeStep g_fe_467760[][5];
+extern SFeStep g_feBoardCells[][5];
 // 0x8B440 BoardRowText: the board records, the template, the row text ids and the two callbacks.
-extern CFeTextRecord g_fe_56C850[9][5];
-extern CFeTextRecord g_fe_56D850;
+extern CFeTextRecord g_feBoardRecords[9][5];
+extern CFeTextRecord g_feBoardRecordTemplate;
 extern float g_fe_56DF94;
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssSink[20] = 1; g_ssClob(); }
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[21] = 1; g_ssClob(); }
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56DF94
-void *volatile g_bdEscape[] = { g_fe_56C850, &g_fe_56D850, &g_feFade.m_caption, &g_raceState,
+void *volatile g_bdEscape[] = { g_feBoardRecords, &g_feBoardRecordTemplate, &g_feFade.m_caption, &g_raceState,
                                 (void *)DrawFeCellFitA, (void *)FeDrawCellTextA };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
@@ -166,7 +166,7 @@ void CB3RoadRageResultsPage::Release() {}
 CB3RoadRageResultsPage g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
 void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_table.m_active, g_netSessionStorage, &g_session, &g_feFade.m_strings.m_next,
-                              g_feBoardGridBytes, g_fe_467738, g_onlinePlayers, &g_onlineStage, &g_onlineMenus, &g_textBank };
+                              g_feBoardGridBytes, g_feBoardBars, g_onlinePlayers, &g_onlineStage, &g_onlineMenus, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).
 __declspec(noinline) void AlignedCallerA(CB3RoadRageResultsPage *s, int n)

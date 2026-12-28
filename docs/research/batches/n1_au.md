@@ -30,11 +30,11 @@ SPLIT CORRECTIONS
 none. (0x1552E0 is flagged mid-instruction in wave4's candidate list, but it is a real function start: push ebp ... ret 4, and it matches.)
 
 MERGE ITEMS
-- New headers (mine): include/audio/musicplayerdata.h (CMusicPlayerImpl full field layout + methods 0x1538D0, 0x153580, 0x153890, 0x1532D0, 0x154370; CSoundHandle at 0x1CB1C0/0x1CB210; externs g_audioStreamPool 0x40B318, g_rand4A1BE0 0x4A1BE0, ShuffleBytes 0x1556C0, BuildTrackBankPath 0x155060, path tables 0x3EC8D8-0x3EC918, g_language 0x45B9BC) and include/audio/audio014.h (CWaveBank, CVehicleSoundSlot, CAmbientLoop, CAmbientSlot, CAmbientAudio overlay).
+- New headers (mine): include/audio/musicplayerdata.h (CMusicPlayerImpl full field layout + methods 0x1538D0, 0x153580, 0x153890, 0x1532D0, 0x154370; CSoundHandle at 0x1CB1C0/0x1CB210; externs g_audioStreamPool 0x40B318, g_soundRandom 0x4A1BE0, ShuffleBytes 0x1556C0, BuildTrackBankPath 0x155060, path tables 0x3EC8D8-0x3EC918, g_language 0x45B9BC) and include/audio/audio014.h (CWaveBank, CVehicleSoundSlot, CAmbientLoop, CAmbientSlot, CAmbientAudio overlay).
 - audio/musicplayer.h (not mine): CMusicPlayer should gain the fields in CMusicPlayerImpl and the five new methods; CMusicPlayerImpl overlays the same object. Func_1552E0 and Func_1553D0 are defined as CMusicPlayer members through a cast to the Impl.
 - audio/audiogame.h: CAudioGame1A90 / CVehicleSoundBanks are still m_pad blobs; CAmbientAudio (audio014.h) is the +0x1A90 object (slots +0xF0 x16 stride 0x130, loops +0x13F0 x16 stride 0x5C); CVehicleSoundBanks holds a CWaveBank at +8 and five CVehicleSoundSlot at +0xD0.
 - 0x40B318 (g_audioStreamPool) = g_soundMgr+8 = CSoundMgr::m_streams (CSoundStreams); declare once in soundmgr.h as CAudioStreamPool.
-- ambientaudio.h already has g_audioRandom (0x40F790); 0x4A1BE0 is a different CRandom, named g_rand4A1BE0 here.
+- ambientaudio.h already has g_audioRandom (0x40F790); 0x4A1BE0 is a different CRandom, named g_soundRandom here.
 - 0x1CB210/0x1CB1C0: CSoundHandle (a stream/voice handle object with +0x14 handle, +0x2E type). Identify it.
 - Harness stand-ins: harness/audio/audio_014.{drv,standins}.cpp, audio_020.{drv,standins}.cpp (new). harness/audio/C_vt_003AD188.audiogame.cpp has its own CVehicleSoundBanks::Init stand-in; replace it with the real one at ltcgfull time.
 
@@ -57,5 +57,5 @@ PROPOSED config/symbols.csv ROWS (only addresses not already present; 0x0014A490
 0x00146280,CAmbientAudio::ReleaseAll,func,this=eax,matched,src/audio/audio_014.cpp,
 0x00146480,CAmbientAudio::IsAnyAudible,func,this=eax,nonmatching,src/audio/audio_014.cpp,
 0x0040B318,g_audioStreamPool,data,,likely,src/audio/audio_020.cpp,CSoundMgr+8
-0x004A1BE0,g_rand4A1BE0,data,,likely,src/audio/audio_020.cpp,CRandom used by the music shuffle
+0x004A1BE0,g_soundRandom,data,,likely,src/audio/audio_020.cpp,CRandom used by the music shuffle
 0x005A8A08,kSongSizeScale,data,,likely,src/audio/audio_020.cpp,46.4399 float copied by XCU 0x2BE780

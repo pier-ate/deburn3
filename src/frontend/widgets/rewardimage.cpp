@@ -211,5 +211,5 @@ void CB3RewardImageComponent::Release()
 }
 
 #include "core/startvalue.h"
-CVec2 g_fe57173C_4;                                      // 0x00571740
-CVec2 g_fe57173C_14;                                     // 0x00571750
+CVec2 g_junctionMarkerPos;                                      // 0x00571740
+CVec2 g_junctionMovieAnchor;                                     // 0x00571750

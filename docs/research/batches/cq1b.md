@@ -11,7 +11,7 @@ Comments only; nothing was built. Names below marked `?` are inferred, the other
 - `ExtrasList().Close()` (0x813B0) opens the menu. `SFlowState174::m_fromMain`: true when coming from +0x90, the pause menu -> `m_fromPause`. Pause menu `m_local` is set for the online form.
 - `ResetMenuSelection` (0x62B40) is given `g_carSlots`; its parameter type `CFrontEndRequest *` is wrong. `StartDelete`, `FeDeleteScreenStart` (C_vt_003AC0B0) probably load a profile. `SaveStreamReady` (C_vt_003AC06C) is a wrong name.
 - `ExtrasCredits` = C_vt_003ABF5C is the car viewer. online_004 `STATE_GAMELIST` is the list of players. `names` / `descs` are swapped in `RefreshGoalTexts` (C_vt_003ABEB4). `CLobbyClient::ListBuddies` as called in C_vt_003AC08C fills the list of lobby rooms (the choice goes to `SelectRoom`).
-- C_vt_003AC0D8.cpp has about 280 lines of an old wrong `Slot0` in `#if 0`: delete in a code step. Doubled includes or externs: carslots, C_vt_003AC0B0, AC150, AC10C, screens/C_vt_003ABF84 (`g_fe_56D850` three times).
+- C_vt_003AC0D8.cpp has about 280 lines of an old wrong `Slot0` in `#if 0`: delete in a code step. Doubled includes or externs: carslots, C_vt_003AC0B0, AC150, AC10C, screens/C_vt_003ABF84 (`g_feBoardRecordTemplate` three times).
 - Unused: `TrackAvailable` (AC0F8), `FindCar` (flow_003), `SetColourF/P/I` (loadscreen), one `AutosaveBackToAsk` overload (ABE4C).
 - Oddities to keep (original): 0x93F40 tests `r` unset; `FormatGoalText` case 13 overwrites its number; `FeTextDrawB` (0xF6DC0) crosses left and right colours; EA test addresses as default URLs.
 

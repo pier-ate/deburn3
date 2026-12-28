@@ -680,7 +680,7 @@ void CMaskScreenView::UpdateAutoLeave()
     }
 }
 
-extern UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
+extern UTF16 g_feBoardTexts[9][5][35];                             // 0x00467A28
 
 // Layout constants of the online score table.
 extern float g_boardCellSizes[9];  // 0x003EAFF4

@@ -27,7 +27,7 @@ call is `push 1` (11). h1l 82 -> 17: full member paths instead of the rec / dst 
 pairs, b before a in every cell constant pair, the corner block with its own locals. SUPERSEDED history: f43b: eight orders of the last six member copies (m_44 m_48 m_38 m_3c m_40 m_4c) give 82-89, none makes the loop hoist m_38 / m_3c and reload m_4c as the game does; f10d: the game hoists only m_38/m_3c (EDI/ESI) and m_40 (XMM1) and reloads m_4c per row through EBX, ours hoists m_4c too (ESI) and takes EBX for m_38; the cell constants: the game loads 110/120/140 up front and 5.0/80 when XMM1/XMM2 are free again, ours loads 110, 5.0, 80 first (same store order). Tried f10d: the record as sub-structs (quad +0x10, pair +0x30, triple +0x44) with `*dst = *src` (134) or per-member struct copies (139: block copies through lea, m_38/m_3c no longer hoisted), 110/120/140 as float locals (86), the 9.b/11.b/12.b stores first (86, the other loads still lead). Older draft note:frame (and esp,-16; sub esp,0x24) matches; the game hoists the template loads (esi/edi/xmm1-3) and copies the record in a different order, the cell constants are stored in a different order, and the three CVec2 temporaries behind Func_ECB60's pointers are guessed; tried: split names for the row fields (g_fe_56C880/84/98) to stop store forwarding, flat SFeStep stride.
 esc472: 241 -> 86: the record copy through SBoardRecordBits (dword fields, float +0x40, CVec4 operator= for the vectors,
 game emission order), the row's +0x30 pair as a CVec2 local declared inside the loop (hoisted after the guard),
-g_fe_467760[0][row] direct stores, the corner values as float locals feeding CVec2 temporaries, cell 13 b before a.
+g_feBoardCells[0][row] direct stores, the corner values as float locals feeding CVec2 temporaries, cell 13 b before a.
 Left: every temp/zero-pair slot is 8 lower than the game's (an 8-byte object below them in the game's frame), the loop
 hoists m_38/m_3c/m_4c into EBX/EDI/ESI (game: m_3c ESI, m_38 EDI, EBX temp) and 5.0 loads before 120/140)
 Lays the results board out: the grid constants, one record per row copied from the template (rows
@@ -61,7 +61,7 @@ and the score cell (column 4), each a copy of the record template plus its draw 
 
 m59x: written once behind the two arms; the compiler copies these two statements into both.
 
-`g_fe_467760[idx][3].a = (int)BoardIconStrip;`
+`g_feBoardCells[idx][3].a = (int)BoardIconStrip;`
 m59x: callback, record field, context, as in the other arm
 
 ## 0x0008C670 BoardIconStrip
@@ -97,5 +97,5 @@ each through the placement `tint` (position, scale and a colour multiplied in, c
 `float index = ((float)i);`
 the parentheses decide the load order of the tint sum below (h1l)
 
-`SBoardIconSlot g_fe_56DB60[8];`
+`SBoardIconSlot g_feBoardIconRows[8];`
 0x0056DB60 (q33x: from core/zerodata.cpp)

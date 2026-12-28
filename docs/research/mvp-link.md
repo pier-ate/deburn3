@@ -213,7 +213,7 @@ Facts learned:
 
 ## Round 5 (mvp_loop5, 2026-10-07): first visible pixels
 
-- **Src-defined globals with dynamic initialisers.** datadefs emits plain `.bss` definitions (`float g_fe_56FD58;`)
+- **Src-defined globals with dynamic initialisers.** datadefs emits plain `.bss` definitions (`float g_feBackgroundWidth;`)
   for globals whose original value came from a dropped `.CRT$XCU` body (0x2A2340: `movss xmm0,[0x3B1F00]`
   (640.0); `movss [0x56FD58],xmm0`). `xcu_overlay` only patches the `.data` blob copies, so these stayed 0.
   - Symptom: the full-screen movie quad had width 0 (all x = 0 in the DrawVerticesUP vertices), so the screen was black.
@@ -226,7 +226,7 @@ Facts learned:
       spilled into other src globals and broke CStateMachine::Init.
     - The `.CRT$XCY` section must carry the CRT's `.CRT$XC*` flags (`Coff.DATA`). With `RDATA` the linker
       put it outside `___xc_a..___xc_z`, so it never ran.
-  - The faithful src fix is to write the initialisers (`float g_fe_56FD58 = <640 constant>;`) in the owning TUs.
+  - The faithful src fix is to write the initialisers (`float g_feBackgroundWidth = <640 constant>;`) in the owning TUs.
     That is a merge item for datadefs.
 - **g_menuFlow is a hull** (0x567170). g_netEventSink (0x567174) is its `m_current`, and g_netEventArg
   (0x567178) is its `m_context`.
@@ -2403,7 +2403,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 Report: build/reports/dataaudit1.txt. The 54 "ours only" functions of the first run (mvp_96) split into: 4 real bugs, 1 duplicate-name symbols.csv row, and the rest tool artefacts that the tool now drops (list in its docstring).
 - **Real: `CB3FrontEnd::Reset` 0x14760** stored `g_frontEndRequest.m_dirty` (+0x39C = 0x464014) where the original stores the byte 0x464015 (`g_fe_464015`, flow/awards's "award entered" flag). Fixed.
 - **Real: the HUD two-player widget pairs** were declared `T g_x[2]`, but the original's two instances are not `sizeof(T)` apart (message widgets 0x3FE4B8/0x3FF190 = 0xCD8, crash breakers 0x3FDF10/0x3FEF88 = 0x1078, strike widgets 0x3FE268/0x3FEFE8 = 0xD80). `g_messageWidgets[1]` landed on the player-1 position widget 0x3FE5F0 and `g_strikeArgs[1]` (0x3FDC00+0x20) was neither 0x3FED50. Split into `g_messageWidget0/1`, `g_crashBreaker0/1`, `g_strikeWidget0/1`; the strike `arg` is `&g_barWidget0/1` (same addresses).
-- **Real: `g_feTextLimit`** was two symbols.csv rows (0x571BC8 box width, 0x570E18 right edge) with one name, so `CB3OnScreenKeyboardComponent::Func_CFCC0` and its FeFitText callers read 0x571BC8 where the original reads 0x570E18. The 0x570E18 row is now `g_feTextRightEdge`. Also renamed the other duplicates: `g_feIconTextures` 0x4646D4 (a sub-array of 0x464418: `g_feIconSlotTextures`), `g_splineBasis` 0x417390 (`g_splineBasisFrame`), `g_saveSpaceFree` 0x44CB20 (`g_profileBuf44CB20`).
+- **Real: `g_feTextLimit`** was two symbols.csv rows (0x571BC8 box width, 0x570E18 right edge) with one name, so `CB3OnScreenKeyboardComponent::Func_CFCC0` and its FeFitText callers read 0x571BC8 where the original reads 0x570E18. The 0x570E18 row is now `g_feTextRightEdge`. Also renamed the other duplicates: `g_feIconTextures` 0x4646D4 (a sub-array of 0x464418: `g_feIconSlotTextures`), `g_splineBasis` 0x417390 (`g_splineBasisFrame`), `g_saveSpaceFree` 0x44CB20 (`g_profileStorage`).
 - **Artefacts** (now filtered): offsets past the end of a src global that are really header statics (`kRandScale`, `kScreenWidth` copies), immediates that look like addresses (0x5C3A78, 0x2A002A), indexed-vs-absolute access of one symbol, functions.csv sizes cut at a branch, aliases of one address mapping to different originals. Still listed, harmless: callee inlined in the original and called out of line in ours (`CNetSession::FindSlot` in Func_2B4C0/Func_E59A0, `g_feTexDict.Free` in C_vt_003AB5B0::Release).
 - Method: a symbols.csv name that appears twice with different addresses is a wrong-global trap (`python build/agent_dataaudit/dupnames.py`-style check); an `extern T g_x[N]` with a comment listing several addresses must have those addresses `sizeof(T)` apart.
 - Smoke-test items: 2-player HUD layouts 2/8/14 (message, crash breaker, strike widgets), front-end loader Reset (the dirty flag is no longer set there: check a menu to race transition and back), widgets using FeFitText/Func_CFCC0 text limits (online/menu captions).

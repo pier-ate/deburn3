@@ -826,5 +826,5 @@ void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
     }
 }
 
-extern float g_fe_56FD58;
-float g_fe_56FD58 = 640.0f;                              // 0x0056fd58 (initialiser 0x2A2340)
+extern float g_feBackgroundWidth;
+float g_feBackgroundWidth = 640.0f;                              // 0x0056fd58 (initialiser 0x2A2340)

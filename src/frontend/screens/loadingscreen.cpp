@@ -73,7 +73,7 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
     g_feFade.m_texDict.m_layers[lo].mode = 8;
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(texId, layer);
     w->m_handle = (int)spr;
-    float size[2] = { g_fe_56FD58, krBackgroundMenuExtentY };
+    float size[2] = { g_feBackgroundWidth, krBackgroundMenuExtentY };
     float pivot[2] = { 0.0f, 0.0f };
     float anchor[2] = { 0.0f, 0.0f };
     spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feFade.m_black);
@@ -176,7 +176,7 @@ void ShowLoadPicture()
     CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
     CVec4 tint;                         // ONLY-MATCHING: unused, 16-aligns the stack
     tint = g_feFade.m_white;
-    CVec2 size(g_fe_56FD58, 384.0f);
+    CVec2 size(g_feBackgroundWidth, 384.0f);
     CVec2 pivot(0.0f, 0.0f);
     w->m_handle = (int)spr;
     CVec2 pos(0.0f, 64.0f);

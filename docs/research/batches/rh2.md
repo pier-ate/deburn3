@@ -17,7 +17,7 @@ Lines flagged by `tools/qualitymap.py` in my 16 folders of `src/` and `include/`
 - Raw offsets that are members now: `CReplaySlot` (described by the names InitSlot registers), the boost bar's messages, the score combo, `letterbox`, ..
 
 **Left, and why**
-- About 450 of the name lines read held `.bss` globals (nn_apply.md; `g_fe_467760` and the other board tables alone 296). One full link decides them.
+- About 450 of the name lines read held `.bss` globals (nn_apply.md; `g_feBoardCells` and the other board tables alone 296). One full link decides them.
 - `m_0B` and `m_68` of the widgets (about 130 lines), `CNetSession`, `CTrackAudio`, `SPeerSlot`, `CPeerJoin`: only cleared or written.
 - About 77 work notes are the marker lines of `tools/defdata.py` / `tools/datadefs.py`; tools search for them. qualitymap should skip those, `m_fade0..3`, `m_fe` and
   notes like `0 -> 1`.

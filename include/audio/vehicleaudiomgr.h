@@ -166,7 +166,7 @@ extern float g_slipLimitHi;                     // 0x003EC21C (20.0)
 extern float g_slipLimitLo;                     // 0x003EC220 (20.0)
 extern bool g_surroundTuned;                    // 0x004A1DC4
 extern bool g_skidTuned;                        // 0x004A1DC6 the skid-layer tuning (Sound/Skids.cfg) is registered (Clear 0x13B480)
-extern float g_vehicleTuned479EC0;              // 0x00479EC0 (ValueDB, Sound/Misc.cfg)
+extern float g_boostLoopVolume;              // 0x00479EC0 (ValueDB, Sound/Misc.cfg)
 extern int g_numVehicleCfgs;                    // 0x004A1DC0 blocks in use     // 0x003EC108
 extern const char *g_genericBankPath;           // 0x003EC100 ("sound\generic.awd", 0x3AD1E8)
 
@@ -257,7 +257,7 @@ extern float g_aiBoostLoopVolume;       // 0x0047A018
 extern const char *g_miscSoundCfgPath;  // 0x003EC080 "../export/ValueDB/Sound/Misc.cfg" (not audio/trafficaudio's g_boostCfgPath 0x3EC284)
 extern const char *g_boostGroupA;       // 0x003EC084 (ValueDB group of "Boost Volume")
 extern const char *g_boostGroupB;       // 0x003EC088 (ValueDB group of the other boost volumes)
-extern float g_audio47A020;             // 0x0047A020 (volume of the timed loop on a non-player racer)
+extern float g_aiBoostOutVolume;             // 0x0047A020 (volume of the timed loop on a non-player racer)
 
 // The sounds of an AI car (vtable 0x3AD15C; vehicleaudioai.cpp): like a player's, plus an idling engine.
 class CVehicleAudioAI : public CVehicleSound

@@ -131,7 +131,7 @@ void CB3ProgressComponent::UpdateFrame(int) {}
 // definition here: they are fields of g_widgetMgr's widgets.
 // ==== end datadefs ====
 
-extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
+extern char g_feSpriteViewMemory[];               // 0x00464730 (the front-end sprite view's memory)
 extern const CVec4F kColourScale;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 // Links a widget into the front-end widget list and gives it `layers` sprite layers (CFeWidget::Register, always
 // expanded).
@@ -1193,7 +1193,7 @@ void SetChallengeMedalPending(int level, SProfileRecord *record);               
 void __stdcall IncreaseTakeDownTotal(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);  // 0x1B820
 void IncreaseBurnoutPointTotal(SProfileRecord *record, int amount);                                   // 0x1B6F0
 void MarkGoals(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
-extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result code)
+extern int g_recordsKind;                    // 0x0044D670 (SubmitRaceRecords' result code)
 void __stdcall RefreshMenuLists(CFrontEndRequest *request);
 
 // FUNCTION: 0x00061fc0
@@ -1262,7 +1262,7 @@ void __stdcall OnRaceFinished(const void *request)
     }
     bool submitted = SubmitRaceRecords((SRecords *)&g_progress, req->m_recordRows, req->m_twoPlayers);
     req->m_newRecord = (submitted || req->m_newRecord) ? 1 : 0;
-    req->m_recordResult = g_44D670;
+    req->m_recordResult = g_recordsKind;
     if (req->m_inSeries) {
         int v = req->m_grandPrix ? req->m_seriesMedal : req->m_medal;
         int level;

@@ -30,7 +30,7 @@ MATCH kept): the four leave stores of the close arm sit inside EACH result arm w
 m_handle = 0`, which made the caller's `m_active = false` before it a dead store (and put the later zero stores through a
 `xor dl,dl` register); the real 0xBA990 reads +8 and writes +0x65..+0x67 only, so the stand-in is opaque (reads m_layer, calls
 g_efOp) and the game's immediate `mov byte [m_active], 0` before the call is back (103 -> 75); (2) the camera rect set up as
-`r.max.x = g_fe_56FD58; offset = {0,0}; r.min.x = 0; r.max.y = 352; r.min.y = 64` (the game's store order, 0x78A0E..) 75 -> 67;
+`r.max.x = g_feBackgroundWidth; offset = {0,0}; r.min.x = 0; r.max.y = 352; r.min.y = 64` (the game's store order, 0x78A0E..) 75 -> 67;
 separate CVec2f locals instead of CFeRect lose the `and esp` frame (301). Left: the inlined SetMode(3) copies the old mode to ESI
 (`mov esi,eax` / `lea eax,[esi-1]`, musicplayer.h: merge item), the three camera locals' slots (game: r at +0x18, offset at +0x28;
 ours offset below r). Before w25d: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py); esc281: g_feFade.m_result = 0 before the m_b38 copy, 146 -> 140; esc502 tried: `MenuAccept(0) || ButtonAPressed(true, 0)` in a static __forceinline helper gives ButtonAPressed 0x179D0 the game's edge=EBX (conv SAME, and the game's `mov [esp+0x18],ebx` this spill appears) but 93 -> 103 (the case-1 fader stores then go through a `xor dl,dl` zero register); a plain `inline` helper was not expanded (111); not kept)

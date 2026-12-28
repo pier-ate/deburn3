@@ -343,10 +343,10 @@ m33x: with `place` below the plain copy gives the game's slots
 
 FUNCTION: 0x000db4e0 ?Func_DB4E0@CB3SatNavComponent@@QAEXXZ (m49x 91 -> MATCH, 20 builds: the entry's place comes from one inline getter (SPickList5::Position) at all five places, the two point comparisons from CVec2's member operator==; the copy of x at 0xDB641 is the getter's second, equal result. The rest is history. m33x 159 -> 91 with the real GetTrackValue (0x158770, camera/tracktables: writes through a pointer, so its call stays in place). The entry's place is a point of its own (`place`), the box in SatNavArrive copied plainly: every slot is the game's now (89 with the old fitted copy, slots wrong). Left: the first sum loads the box before the place (0xDB5E4), the copy of x (0xDB641), one loop pad. No gain: the x compare through helpers (91-118), the sum written out 111-252. Older, against a wrong stand-in: m20w 95 -> 89, 35 builds: SatNavArrive's own box copied by component; left: its sum lands in a temporary's slot, `b = at` in place gets the quotient's slot (97), a struct of both 91; the copy of x. m9w 95 unchanged, 10 more forms of the x compare (a multiply by one, equal arms, x reassigned, compare helpers) 95-122. m6x 99 -> 95: the panel's two zero points in the
 other order. A box of its own in SatNavArrive puts two other slots right but exchanges it with the quotient: 97; ten forms
-of `x == g_fe57173C_4.x` never copy x. m5x 223 -> 99: both zoom chains are one long
+of `x == g_junctionMarkerPos.x` never copy x. m5x 223 -> 99: both zoom chains are one long
 expression handed to a helper that covers the rest (SatNavOutRest / SatNavInRest), and the out arm has a size of its own:
 frame 0x74 as in the game, 864 instructions of 867. Left: the box of SatNavArrive and two temporaries exchange slots,
-`g_fe57173C_4.x == x` copies x in the game (0xDB641), and two
+`g_junctionMarkerPos.x == x` copies x in the game (0xDB641), and two
 loop pads that follow the size. Older: m4x 237 -> 223: SatNavZoomIn above, the first box
 position used without a name, one CVec4 per colour store. Left: 8 rows and the slots (frame 0x64, game 0x74): the Lerp results still
 share one slot. Older: l1x 282 -> 237:EventFirstId written out with a

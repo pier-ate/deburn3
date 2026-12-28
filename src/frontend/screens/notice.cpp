@@ -119,7 +119,7 @@ bool CB3PlayVideoPage::Show(int textId, int style, bool arg, float value)
         int layer = FeFaderBegin(w, 3);
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, layer);
         w->m_handle = (int)spr;
-        float size[2] = { g_fe_56FD58, krBackgroundMenuExtentY };
+        float size[2] = { g_feBackgroundWidth, krBackgroundMenuExtentY };
         float pivot[2] = { 0.0f, 0.0f };
         float anchor[2] = { 0.0f, 0.0f };
         spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feFade.m_black);
@@ -173,7 +173,7 @@ void CB3PlayVideoPage::Update()
             w->m_fade = 0.0f;
             CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(textureId, layer);
             w->m_handle = (int)spr;
-            CVec2 size(g_fe_56FD58, 352.0f);
+            CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
             FeCameraSetup(spr, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);

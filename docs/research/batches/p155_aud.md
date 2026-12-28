@@ -18,10 +18,10 @@ New matching rules
 Split corrections: none.
 
 Merge items (headers, additions only)
-- include/audio/vehicleaudiomgr.h: added VehicleAudioFunc137600 decl (0x137600, racer=EAX, va on stack, ret 4) and `extern float g_audio47A020;`
+- include/audio/vehicleaudiomgr.h: added VehicleAudioFunc137600 decl (0x137600, racer=EAX, va on stack, ret 4) and `extern float g_aiBoostOutVolume;`
 - include/audio/audio014.h: added AmbientLoopStartSkid (0x142CD0), `struct CRandom; extern CRandom g_random40FBB8;`
 - include/audio/trackaudio.h: added Func_14F690, Func_14F3E0, `extern float g_audio3EC410;`; CHANGED Func_150480 last param int -> bool (all other callers are stand-ins/removed; src callers pass literals).
-- Definitions needed in ltcgfull: g_audio47A020 (0x47A020), g_random40FBB8 (0x40FBB8, inside g_soundMgr), g_audio3EC410 (0x3EC410); harness drivers define them.
+- Definitions needed in ltcgfull: g_aiBoostOutVolume (0x47A020), g_random40FBB8 (0x40FBB8, inside g_soundMgr), g_audio3EC410 (0x3EC410); harness drivers define them.
 
 Proposed symbols.csv rows
 0x00137460,VehicleAudioFunc137460,function,stdcall,high,p155_aud,starts timed voice pair (va and racer on stack)
@@ -30,7 +30,7 @@ Proposed symbols.csv rows
 0x00142CD0,AmbientLoopStartSkid,function,stdcall,high,p155_aud,starts skid voice for CAmbientLoop
 0x0014F3E0,CTrackAudio::Func_14F3E0,function,custom(eax pos; ecx this; xmm0 t),low,p155_aud,not decompiled
 0x0014F690,CTrackAudio::Func_14F690,function,custom(eax pos; stack this,t; ret 8),low,p155_aud,not decompiled
-0x0047A020,g_audio47A020,data,,medium,p155_aud,float volume used by 0x137950 for non-player racers
+0x0047A020,g_aiBoostOutVolume,data,,medium,p155_aud,float volume used by 0x137950 for non-player racers
 0x0040FBB8,g_random40FBB8,data,,medium,p155_aud,CRandom (a,b) inside g_soundMgr
 0x003EC410,g_audio3EC410,data,,medium,p155_aud,float 0.8 track loop volume
 0x0039CBE0,kFadeSoundId,data,,medium,p155_aud,CgsID 0x5950A10FDA1B4380 bank sound id used by 0x150480

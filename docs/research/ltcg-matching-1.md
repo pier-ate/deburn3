@@ -3917,7 +3917,7 @@ Report build/reports/esc116.txt. +1 MATCH (0x1706A0); 0x97520 94 -> 15, 0xFDE90 
    where the game has `mov eax,[0x73A190 = f0c]; or eax,[f10]`. Writing `(f10 | f0c)` fixes it. Masked-address
    diffs can't see this; read the DATA? lines on every MATCH.
 3. **A 4-byte field the game copies with movss is a float.** COnlineScreen3ABF84::Refresh 0x97520: the template
-   copy of CFeTextRecord (`g_fe_56D850` -> `g_fe_56D250`) moves m_40 by `movss xmm0,[0x56D890]`, the other dwords by
+   copy of CFeTextRecord (`g_feBoardRecordTemplate` -> `g_fe_56D250`) moves m_40 by `movss xmm0,[0x56D890]`, the other dwords by
    integer registers. CFeTextRecord declares `int m_40`. `*(float *)&rec.m_40 = *(const float *)&tmpl.m_40;`
    plus the game's store order (m_00, m_10, m_40, m_14, m_18, m_1c, m_38, m_3c, m_44, m_4c, m_text, m_30, m_34,
    m_20) gives 94 -> 23 -> 15. BoardShow 0x8BD20 also moves m_40 by movss (`movss xmm1,[0x56D890]; movss

@@ -24,7 +24,7 @@ struct CSoundHandle
 // 0x0040B318 = g_soundMgr + 8: the audio engine's stream pool (CSoundStreams, audio/soundmgr.h).
 #define g_audioStreamPool IN_OBJECT(g_soundMgr, 0x8, CAudioStreamPool *)  // 0x0040B318
 
-extern CRandom g_rand4A1BE0;           // 0x004A1BE0 (the Int() step is inlined everywhere)
+extern CRandom g_soundRandom;           // 0x004A1BE0 (the Int() step is inlined everywhere)
 
 // Shuffles `count` bytes in place (0x001556C0, this-like pointer in ESI and count in EDI).
 void ShuffleBytes(unsigned count, unsigned char *bytes);

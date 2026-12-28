@@ -41,5 +41,5 @@ Clears the detail text box of the screen when the player pressed back.
 
 ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 
-`CFeTextRecord g_fe_56C850[9][5];`
-0x0056C850 (q33x: this and g_fe_56D660 from core/zerodata.cpp)
+`CFeTextRecord g_feBoardRecords[9][5];`
+0x0056C850 (q33x: this and g_feBoardStyleTemplate from core/zerodata.cpp)

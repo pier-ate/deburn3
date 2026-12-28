@@ -96,8 +96,8 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
     RwVoiceSetChannelLevel((void *)m_levels, m_channel, 1.0f);
     m_period = g_dspJitterBase;
     m_count = 0;
-    g_rand47A078.b = 0x2B9D6F8;
-    g_rand47A078.a = 0xFD462907;
+    g_dspJitterRandom.b = 0x2B9D6F8;
+    g_dspJitterRandom.a = 0xFD462907;
     return m_voice;
 }
 
@@ -182,7 +182,7 @@ void CDspFilter::Commit()
         b.p.id = 0x1C;
         RwDspPushParam(v->m_effects, &b.p);
         v->m_period = g_dspJitterBase;
-        v->m_period += g_rand47A078.Int() % g_dspJitterRange;
+        v->m_period += g_dspJitterRandom.Int() % g_dspJitterRange;
     }
     v->m_count++;
 }
@@ -190,5 +190,5 @@ void CDspFilter::Commit()
 // ==== data this file owns (values and order from the XBE) ====
 int g_dspJitterBase = 15;                                // 0x003EC430
 unsigned int g_dspJitterRange = 10;                      // 0x003EC434
-CRandom g_rand47A078;                                    // 0x0047A078
+CRandom g_dspJitterRandom;                                    // 0x0047A078
 // ==== end of data ====

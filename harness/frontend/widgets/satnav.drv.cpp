@@ -80,13 +80,13 @@ void *volatile g_drvEscapeE12D0[] = { 0  };
 // 0xDAED0 / 0xDB4E0: this on the stack, ret 4, realign the stack. 0xDD9C0: this=EAX.
 // 0xDAED0 is the real body in src now; its externs:
 extern float g_junctionMovieStartTime;
-CVec2 g_fe57173C_4, g_fe57173C_14;
+CVec2 g_junctionMarkerPos, g_junctionMovieAnchor;
 extern bool g_junctionChanging;
 CVec2 g_satNavPanelOffsets[8];
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_junctionChanging, g_junctionMovieStartTime
 // esc312: re-escaped g_movieNumber (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_drvEscapeDAED0[] = { &g_fe57173C_4, &g_fe57173C_14, g_satNavPanelOffsets, &g_movieNumber };
+void *volatile g_drvEscapeDAED0[] = { &g_junctionMarkerPos, &g_junctionMovieAnchor, g_satNavPanelOffsets, &g_movieNumber };
 extern CB3SatNavComponent g_picker;
 static __declspec(noinline) void CallDAED0()
 {

@@ -85,7 +85,7 @@ extern const float krScreenExitSlope = 1.0f / krScreenRestartTime;      // 0x005
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants125(float r) { return r * krByteToUnit + r * krPopupWidth; }
 
-extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
+extern char g_feSpriteViewMemory[];               // 0x00464730 (the front-end sprite view's memory)
 void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 void ResetFrontEndRequest(CFrontEndRequest *request);
 void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots);
@@ -110,7 +110,7 @@ static inline void MulColour(CVec4 &c, const CVec4 &scale)
 // by kColourScale), the glyph UVs and the widgets.
 void CFeFade::Init()
 {
-    InitSpriteView(0x64, 0x3000, (CSpriteView *)&m_texDict, 0x77, 0xF, g_feViewMem464730);
+    InitSpriteView(0x64, 0x3000, (CSpriteView *)&m_texDict, 0x77, 0xF, g_feSpriteViewMemory);
     m_phase = PHASE_NONE;
     SetColour(colour, 175.0f, 210.0f, 255.0f, 1.0f);
     m_timer = 0.0f;
@@ -397,6 +397,6 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 }
 
 // ==== data this file owns (from loadscreen.cpp, q10x) ====
-char g_feViewMem464730[12288];                           // 0x00464730
+char g_feSpriteViewMemory[12288];                           // 0x00464730
 CFeFade g_feFade;                                        // 0x00557880 (0x1A00 bytes)
 // ==== end of data ====

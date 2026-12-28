@@ -71,6 +71,6 @@ void RwDspPushParam(int handle, SDspParam *param);
 struct CRandom;
 extern int      g_dspJitterBase;        // 0x003EC430 (0xF)
 extern unsigned g_dspJitterRange;       // 0x003EC434 (0xA)
-extern CRandom  g_rand47A078;           // 0x0047A078
+extern CRandom  g_dspJitterRandom;           // 0x0047A078
 
 #endif

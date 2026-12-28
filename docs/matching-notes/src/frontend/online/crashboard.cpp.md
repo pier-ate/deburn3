@@ -84,4 +84,4 @@ online screens expand it; a8/a9 are unused on that arm.
 ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 
 (q33x: the leaderboard's cells and rows, from core/zerodata.cpp, posteventpage.cpp, boardinput.cpp and lapboard.cpp. g_fe_4682E8 was a
-second name for the inside of g_fe_467A28.)
+second name for the inside of g_feBoardTexts.)

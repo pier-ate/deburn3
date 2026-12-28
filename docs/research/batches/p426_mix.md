@@ -22,7 +22,7 @@ Merge items (header owners)
 Proposed symbols.csv rows
 0x000E9C50,Func_E9C50,function,stdcall,medium,p426_mix,RACE RESULTS: re-lays out value text of rows whose tag word lacks 0x400 (w on stack ret 4)
 0x00079B20,C_vt_003AC0F8::ShowMenuOneCol,function,thiscall-edi,high,p426_mix,one-column options menu for modes 2 and 3 (count on stack ret 4)
-0x00014090,CLine3D::Draw,function,thiscall-edi,high,p426_mix,queues a debug line into g_debugVerts4A4390 (flushes when full)
+0x00014090,CLine3D::Draw,function,thiscall-edi,high,p426_mix,queues a debug line into g_debugVertices (flushes when full)
 
 Context pack gaps
 - ctxpack listed 0x8E800 with 0xd0 bytes although its extent warning showed it is a false start: fine, but the batch generator should drop such entries.

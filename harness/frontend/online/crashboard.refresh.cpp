@@ -48,13 +48,13 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 CTextBank *g_textBank;
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
-CFeTextRecord g_fe_56D850;
-extern CFeTextRecord g_fe_56C850[9][5];
-extern UTF16 g_fe_467A28[9][5][35];
+CFeTextRecord g_feBoardRecordTemplate;
+extern CFeTextRecord g_feBoardRecords[9][5];
+extern UTF16 g_feBoardTexts[9][5][35];
 struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_boardCaptionDraw;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boardCaptionDraw
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56C850[6][2], g_fe_467A28[6][2],&g_localPlayerKey, &g_feFade.m_caption,
+void *volatile g_rfEscape2[] = { &g_feBoardRecordTemplate, &g_feBoardRecords[6][2], g_feBoardTexts[6][2],&g_localPlayerKey, &g_feFade.m_caption,
                                  &g_widgetMgr.m_table.m_active, &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_feFade.m_strings.m_next };
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -101,20 +101,20 @@ bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, 
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[15] = 3; }
 // The board tables 0x96BA0 fills (owned by other TUs).
 // SFeCell, SFeStyle, SFeStep: frontend/online/boardinput.h (esc491)
-SFeStep g_fe_467760[9][5];
-CFeTextRecord g_fe_56C850[9][5];
+SFeStep g_feBoardCells[9][5];
+CFeTextRecord g_feBoardRecords[9][5];
 SFeGrid g_feBoardGrid;
-char g_fe_467738[16];
+char g_feBoardBars[16];
 static volatile float g_rfSeed = 3.0f;
 
 
 
-void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_feBoardGridBytes, &g_feFade.m_selected };
+void *volatile g_rfEscape3[] = { g_feBoardTracks, g_feBoardCells, g_feBoardRecords, g_feBoardGridBytes, &g_feFade.m_selected };
 // 0x96FE0 is real source now; its data and callees (p474_mix):
-SBoardStyle g_fe_56D6B0[5];
-SFeStyle g_fe_56D660;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56D660
-void *volatile g_rfEscape4[] = { g_fe_467A28, g_fe_56D6B0 };
+SBoardStyle g_feBoardStyles[5];
+SFeStyle g_feBoardStyleTemplate;
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feBoardStyleTemplate
+void *volatile g_rfEscape4[] = { g_feBoardTexts, g_feBoardStyles };
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall RfUtf8Sink(int a, const char *src) { g_rfSink[16] += *src + a; }
 PIN_FUNC(RfUtf8Sink);

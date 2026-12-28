@@ -67,7 +67,7 @@ void CB3MoviePage::Update()
         fader.m_fade = 0.0f;
         fader.m_handle = (int)g_feFade.m_texDict.Alloc(texture, layer);
         MovieFaderFrame();
-        CVec2 size(g_fe_56FD58, 352.0f);
+        CVec2 size(g_feBackgroundWidth, 352.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
         FeCameraSetup((CFeSpriteDef *)fader.m_handle, &anchor, &g_feFade.m_white, &pivot, &size, &g_feCamera);

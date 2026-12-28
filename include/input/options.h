@@ -32,7 +32,7 @@ struct CGameOptions
 
 // Globals the options set.
 extern bool  g_pal50Hz;                 // 0x0045B9C0 PAL-I console without the 60 Hz flag
-extern char  g_45B9B8;                  // 0x0045B9B8
+extern char  g_progressiveScan;                  // 0x0045B9B8
 extern int   g_language;                // 0x0045B9BC (also declared in hud/hudwidget.h)
 #include "core/inobject.h"
 #define g_viewModeA IN_OBJECT(g_game, 0x295bc, int *)  // 0x004D075C 2 or 5

@@ -1796,8 +1796,8 @@ static void RngLog()
         {0x478A38, "r478A38"},   // g_random478A38
         {0x478A40, "r478A40"},   // g_random478A40
         {0x40FBB8, "r40FBB8"},   // g_trafficSoundRandom (in g_soundMgr)
-        {0x47A078, "r47A078"},   // g_rand47A078 (the DSP filters)
-        {0x4A1BE0, "r4A1BE0"},   // g_rand4A1BE0 (the music shuffle, the sound player)
+        {0x47A078, "r47A078"},   // g_dspJitterRandom (the DSP filters)
+        {0x4A1BE0, "r4A1BE0"},   // g_soundRandom (the music shuffle, the sound player)
         {0x60E2F0, "fx"},        // g_fxRng (the effects)
         {0x45D1A0, "trail"},     // g_trailRng (the particle trails)
         {0x478A10, "slot"},      // g_slotRand

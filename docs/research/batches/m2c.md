@@ -35,7 +35,7 @@ va | status | before -> now | builds | note
 Over the 40-build limit: 0x15F10 (~65), 0x80BD0 (~45), 0x8C920 (~45, falling).
 
 ITEM 1 (0x15F10): THE MERGE ITEM IS WRONG, DROP IT
-h7d's scratch score 0 came from the driver, not from the C++. harness/game/gameobj.init.cpp defines g_profileBuf44CB20 with
+h7d's scratch score 0 came from the driver, not from the C++. harness/game/gameobj.init.cpp defines g_profileStorage with
 0x400 bytes, so the store at +0x49C was past its end. With 0x49C, 0x4A0 or 0x800 bytes the same form scores 34, and so does a
 real struct { record; current; } with g_profile as a macro on its member. The other 52 functions of the TU did not change.
 The other TUs that name g_profile were not scored, because there was no gain to keep. No header was changed.

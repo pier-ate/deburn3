@@ -42,7 +42,7 @@ const float krHintTextCentreLineX = krMenuCentreX;                      // 0x005
 const float krHintY = krTilePixels * 17.0f;                             // 0x0056FF00 272
 extern SVec2Init g_readMailPositionData;  // 0x00406850 the upper left corner (288, 112)
 #define g_readMailPosition ((CVec2 &)g_readMailPositionData)
-extern CFeTextBoxParams g_fe_56FF58;    // 0x0056FF58 how the text is set
+extern CFeTextBoxParams g_readMailTextParams;    // 0x0056FF58 how the text is set
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
 static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
@@ -148,12 +148,12 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
         s3->SetupFontText(height, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_selected, m_date, g_2dTextDrawB[1]);
         SetTextScale(s3);
     }
-    g_fe_56FF58.offset = CVec2(0.0f, 0.0f);
-    g_fe_56FF58.scale = 1.0f;
-    g_fe_56FF58.font = g_graphicsManager.m_fontSmall;
-    g_fe_56FF58.size = krMessageTextSize;
-    g_fe_56FF58.a = -1;
-    g_fe_56FF58.b = -1;
+    g_readMailTextParams.offset = CVec2(0.0f, 0.0f);
+    g_readMailTextParams.scale = 1.0f;
+    g_readMailTextParams.font = g_graphicsManager.m_fontSmall;
+    g_readMailTextParams.size = krMessageTextSize;
+    g_readMailTextParams.a = -1;
+    g_readMailTextParams.b = -1;
     if (*c)
         Utf8ToUnicodeChecked(c, m_message, 200);
     else
@@ -162,7 +162,7 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
     {
         CVec2 pivot(0.0f, 0.0f);
         CVec2 pos(16.0f, m_items[0]->pos.y + 25.0f);
-        s4->SetupTextBox(krHintTextCentreLineX - 32.0f, &pos, &pivot, &g_feFade, m_message, &g_fe_56FF58, 0x65, 0);
+        s4->SetupTextBox(krHintTextCentreLineX - 32.0f, &pos, &pivot, &g_feFade, m_message, &g_readMailTextParams, 0x65, 0);
     }
     {
         CFeSpriteDef *box = m_items[4];
@@ -202,4 +202,4 @@ void CB3BuddyReadMailComponent::Release()
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 SVec2Init g_readMailPositionData(288.0f, 112.0f);       // 0x00406850
-CFeTextBoxParams g_fe_56FF58;                            // 0x0056FF58
+CFeTextBoxParams g_readMailTextParams;                            // 0x0056FF58

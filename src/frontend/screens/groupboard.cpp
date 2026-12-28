@@ -60,7 +60,7 @@ const float krGroupHeadingHeightInPixels = krColumnGap * 6.5f;          // 0x005
 inline float UnplacedConstants242(float r) { return r * krBoardRowPitch + r * krPopupWidth; }
 
 // The two text-layout tables of the board (0x56D810 and 0x56D660 / 0x56D870), laid out by 0x8A0E0.
-extern CFeTextRecord g_fe_56D850;                       // 0x0056D850 the board's text record template
+extern CFeTextRecord g_feBoardRecordTemplate;                       // 0x0056D850 the board's text record template
 
 // The columns of the board.
 enum { COL_TEAM, COL_RANK, COL_NAME, COL_STATUS, COL_SCORE };
@@ -170,7 +170,7 @@ int __cdecl CompareBoardRows(const void *pa, const void *pb)
     return 0;
 }
 
-extern CFeTextRecord g_fe_56C850[9][5];         // 0x0056C850 the results board records
+extern CFeTextRecord g_feBoardRecords[9][5];         // 0x0056C850 the results board records
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                          // 0x1C3A80
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850
@@ -194,13 +194,13 @@ static __forceinline void CopyRowRecord(CFeTextRecord &rec, const CFeTextRecord 
 // registered with the row's cell callbacks.
 static __forceinline void FillBoardCell(int row, int col, int textId, const CVec4 &caption)
 {
-    CopyRowRecord(g_fe_56C850[row][col], g_fe_56D850);
-    g_fe_56C850[row][col].m_text = g_textBank->strings[textId];
-    g_fe_56C850[row][col].m_pivot = CVec2(0.0f, 0.5f);
-    g_fe_56C850[row][col].m_colour.v = caption.v;
-    g_fe_467760[row][col].draw = (PTableCellCb)DrawFeCellFitA;
-    g_fe_467760[row][col].record = &g_fe_56C850[row][col];
-    g_fe_467760[row][col].measure = (PTableCellCb)FeDrawCellTextA;
+    CopyRowRecord(g_feBoardRecords[row][col], g_feBoardRecordTemplate);
+    g_feBoardRecords[row][col].m_text = g_textBank->strings[textId];
+    g_feBoardRecords[row][col].m_pivot = CVec2(0.0f, 0.5f);
+    g_feBoardRecords[row][col].m_colour.v = caption.v;
+    g_feBoardCells[row][col].draw = (PTableCellCb)DrawFeCellFitA;
+    g_feBoardCells[row][col].record = &g_feBoardRecords[row][col];
+    g_feBoardCells[row][col].measure = (PTableCellCb)FeDrawCellTextA;
 }
 
 // FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ
@@ -217,14 +217,14 @@ void BoardRowText()
         else
             nA++;
     }
-    g_fe_467980[1].gap = krBoardTopMargin;
-    g_fe_467980[0].gap = 0.0f;
+    g_feBoardTracks[1].gap = krBoardTopMargin;
+    g_feBoardTracks[0].gap = 0.0f;
     // Row nA + 1 is the first of the second group.
     for (int c = 2; c < nA + 1; c++)
-        g_fe_467980[c].gap = 6.5f;
-    g_fe_467980[nA + 1].gap = krGroupHeadingHeightInPixels;
+        g_feBoardTracks[c].gap = 6.5f;
+    g_feBoardTracks[nA + 1].gap = krGroupHeadingHeightInPixels;
     for (int c = nA + 2; c < nA + 1 + nB; c++)
-        g_fe_467980[c].gap = 6.5f;
+        g_feBoardTracks[c].gap = 6.5f;
 
     CVec4 caption;
     caption = g_feFade.m_caption;
@@ -262,8 +262,8 @@ void BoardRowText()
     }
     FillBoardCell(nA + 1 + i, COL_TEAM, 0x2E9, caption);    // "RED TEAM"
 }
-SFeStep g_fe_467760[9][5];                               // 0x00467760
-extern CFeTextRecord g_fe_56D850;
+SFeStep g_feBoardCells[9][5];                               // 0x00467760
+extern CFeTextRecord g_feBoardRecordTemplate;
 void BoardRowText();                                 // 0x8B440 (no arguments)
 
 // The same copy again, for BoardShow and BoardApply.
@@ -301,18 +301,18 @@ void __stdcall BoardShow(CB3RoadRageResultsPage *screen)
     BOARD_COLUMN(COL_SCORE).size = krScoreColumnWidth;
     BOARD_COLUMN(COL_SCORE).gap = krColumnGap;
     for (int col = COL_NAME; col < g_feBoardGrid.numCols; col++) {
-        CopyBoardRecord(g_fe_56C850[0][col], g_fe_56D850);
+        CopyBoardRecord(g_feBoardRecords[0][col], g_feBoardRecordTemplate);
         if (col == COL_STATUS)
-            g_fe_56C850[0][col].m_text = g_textBank->strings[0x2E7];    // "STATUS"
+            g_feBoardRecords[0][col].m_text = g_textBank->strings[0x2E7];    // "STATUS"
         else if (col == COL_SCORE)
-            g_fe_56C850[0][col].m_text = g_textBank->strings[0x2EB];    // "BONUS"
+            g_feBoardRecords[0][col].m_text = g_textBank->strings[0x2EB];    // "BONUS"
         else
-            g_fe_56C850[0][col].m_text = 0;
-        g_fe_56C850[0][col].m_pivot = CVec2(0.0f, 0.0f);
-        if (g_fe_56C850[0][col].m_text) {
-            g_fe_467760[0][col].draw = (PTableCellCb)DrawFeCellFitA;
-            g_fe_467760[0][col].record = &g_fe_56C850[0][col];
-            g_fe_467760[0][col].measure = (PTableCellCb)FeDrawCellTextA;
+            g_feBoardRecords[0][col].m_text = 0;
+        g_feBoardRecords[0][col].m_pivot = CVec2(0.0f, 0.0f);
+        if (g_feBoardRecords[0][col].m_text) {
+            g_feBoardCells[0][col].draw = (PTableCellCb)DrawFeCellFitA;
+            g_feBoardCells[0][col].record = &g_feBoardRecords[0][col];
+            g_feBoardCells[0][col].measure = (PTableCellCb)FeDrawCellTextA;
         }
     }
     // The points must be made twice from the same four values.
@@ -324,7 +324,7 @@ void __stdcall BoardShow(CB3RoadRageResultsPage *screen)
         CVec2 size(x2, y2);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(x0, y0);
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, false, &g_feBoardGrid, g_fe_467738);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, false, &g_feBoardGrid, g_feBoardBars);
     }
     g_widgetMgr.m_table.FitToText();
     BoardApply(true);
@@ -354,8 +354,8 @@ struct SBoardTint                              // the placement it is drawn into
 typedef SBoardIconCtx SBoardIconSlot;           // 0x50 apart (16-aligned), from 0x0056DB60
 typedef char CheckSize_SBoardIconSlot[sizeof(SBoardIconSlot) == 0x50 ? 1 : -1];
 
-extern UTF16 g_fe_467A28[9][5][35];             // 0x00467A28 (shared with 0x96FE0)
-extern SBoardIconSlot g_fe_56DB60[8];           // 0x0056DB60 the icon-strip contexts
+extern UTF16 g_feBoardTexts[9][5][35];             // 0x00467A28 (shared with 0x96FE0)
+extern SBoardIconSlot g_feBoardIconRows[8];           // 0x0056DB60 the icon-strip contexts
 extern int g_strikePipLayers[17];               // 0x004608F0 the HUD's icon textures
 #define g_strikePipTexture ((struct CTexture *)g_strikePipLayers[1])   // 0x004608F4 the icon texture
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                          // 0x1C3750
@@ -363,7 +363,7 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
                             const SBoardIconCtx *ctx);
 
 // The board's text cells (5 per row). They and g_onlineBoard must be indexed in full at every use.
-#define BOARD_CELLS g_fe_56C850
+#define BOARD_CELLS g_feBoardRecords
 
 // Bounded copy of a UTF-16 string (the body of WStrNCpy 0x1B2E20).
 static __forceinline UTF16 *CopyCellText(UTF16 *dst, const UTF16 *src, int size)
@@ -414,7 +414,7 @@ void __stdcall BoardApply(bool flag)
     int pos;
     pos = 0;
     for (idx = 1; idx < g_feBoardGrid.numRows; idx++) {
-        UTF16 *name = g_fe_467A28[idx - 1][1];
+        UTF16 *name = g_feBoardTexts[idx - 1][1];
         if (idx <= n) {
             CopyCellText(name, g_textBank->strings[0x256], 0x23);       // "Pending"
         } else if (g_onlineBoard[pos].m_used) {
@@ -423,24 +423,24 @@ void __stdcall BoardApply(bool flag)
         } else {
             CopyCellText(name, g_textBank->strings[0x256], 0x23);
         }
-        CopyBoardRecord(BOARD_CELLS[idx][COL_NAME], g_fe_56D850);
-        BOARD_CELLS[idx][COL_NAME].m_text = g_fe_467A28[idx - 1][1];
+        CopyBoardRecord(BOARD_CELLS[idx][COL_NAME], g_feBoardRecordTemplate);
+        BOARD_CELLS[idx][COL_NAME].m_text = g_feBoardTexts[idx - 1][1];
         BOARD_CELLS[idx][COL_NAME].m_colour = g_feFade.m_selected;
         BOARD_CELLS[idx][COL_NAME].m_pivot = CVec2(0.0f, 0.5f);
-        g_fe_467760[idx][COL_NAME].draw = (PTableCellCb)DrawFeCellFitA;
-        g_fe_467760[idx][COL_NAME].record = &BOARD_CELLS[idx][COL_NAME];
+        g_feBoardCells[idx][COL_NAME].draw = (PTableCellCb)DrawFeCellFitA;
+        g_feBoardCells[idx][COL_NAME].record = &BOARD_CELLS[idx][COL_NAME];
     }
     pos = 0;
     for (idx = 1; idx < g_feBoardGrid.numRows; idx++) {
         if (idx > n && g_onlineBoard[pos].m_used) {
-            UTF16 *text = g_fe_467A28[idx - 1][2];
+            UTF16 *text = g_feBoardTexts[idx - 1][2];
             if (!g_onlineBoard[pos].m_showTakedowns) {
-                CopyBoardRecord(BOARD_CELLS[idx][COL_STATUS], g_fe_56D850);
+                CopyBoardRecord(BOARD_CELLS[idx][COL_STATUS], g_feBoardRecordTemplate);
                 BOARD_CELLS[idx][COL_STATUS].m_pivot = CVec2(0.5f, 0.0f);
                 if (g_onlineBoard[pos].m_showTime) {
                     BoardApplyTime(text, g_onlineBoard[pos].m_time);
                     BOARD_CELLS[idx][COL_STATUS].m_colour = g_feFade.m_selected;
-                    g_fe_467760[idx][COL_STATUS].draw = (PTableCellCb)DrawFeCellFitB;
+                    g_feBoardCells[idx][COL_STATUS].draw = (PTableCellCb)DrawFeCellFitB;
                 } else {
                     if (g_onlineBoard[pos].m_eliminated) {
                         CopyCellText(text, g_textBank->strings[0xB18], 0x23);   // "ELIMINATED"
@@ -449,21 +449,21 @@ void __stdcall BoardApply(bool flag)
                         CopyCellText(text, g_textBank->strings[0x2EA], 0x23);   // "SURVIVED"
                         BOARD_CELLS[idx][COL_STATUS].m_colour = g_feFade.m_caption;
                     }
-                    g_fe_467760[idx][COL_STATUS].draw = (PTableCellCb)DrawFeCellFitA;
+                    g_feBoardCells[idx][COL_STATUS].draw = (PTableCellCb)DrawFeCellFitA;
                 }
                 // Must stand here once, not in each arm.
-                BOARD_CELLS[idx][COL_STATUS].m_text = g_fe_467A28[idx - 1][2];
-                g_fe_467760[idx][COL_STATUS].record = &BOARD_CELLS[idx][COL_STATUS];
+                BOARD_CELLS[idx][COL_STATUS].m_text = g_feBoardTexts[idx - 1][2];
+                g_feBoardCells[idx][COL_STATUS].record = &BOARD_CELLS[idx][COL_STATUS];
             } else {
-                g_fe_56DB60[idx - 1].count = Min_114E0(5, g_onlineBoard[pos].m_takedowns);
-                g_fe_56DB60[idx - 1].texture = g_strikePipTexture;
-                g_fe_56DB60[idx - 1].size = CVec2(28.0f, 28.0f);
-                g_fe_56DB60[idx - 1].colour = g_feFade.m_selected;
-                g_fe_56DB60[idx - 1].uv0 = CVec2(0.0f, 0.0f);
-                g_fe_56DB60[idx - 1].uv1 = CVec2(1.0f, 1.0f);
-                g_fe_467760[idx][COL_STATUS].draw = (PTableCellCb)BoardIconStrip;    // must stand before the pivot
-                g_fe_56DB60[idx - 1].pivot = CVec2(0.0f, 0.5f);
-                g_fe_467760[idx][COL_STATUS].record = &g_fe_56DB60[idx - 1];
+                g_feBoardIconRows[idx - 1].count = Min_114E0(5, g_onlineBoard[pos].m_takedowns);
+                g_feBoardIconRows[idx - 1].texture = g_strikePipTexture;
+                g_feBoardIconRows[idx - 1].size = CVec2(28.0f, 28.0f);
+                g_feBoardIconRows[idx - 1].colour = g_feFade.m_selected;
+                g_feBoardIconRows[idx - 1].uv0 = CVec2(0.0f, 0.0f);
+                g_feBoardIconRows[idx - 1].uv1 = CVec2(1.0f, 1.0f);
+                g_feBoardCells[idx][COL_STATUS].draw = (PTableCellCb)BoardIconStrip;    // must stand before the pivot
+                g_feBoardIconRows[idx - 1].pivot = CVec2(0.0f, 0.5f);
+                g_feBoardCells[idx][COL_STATUS].record = &g_feBoardIconRows[idx - 1];
             }
             pos++;
         }
@@ -471,7 +471,7 @@ void __stdcall BoardApply(bool flag)
     pos = 0;
     for (idx = 1; idx < g_feBoardGrid.numRows; idx++) {
         if (idx > n && g_onlineBoard[pos].m_used) {
-            UTF16 *text = g_fe_467A28[idx - 1][3];
+            UTF16 *text = g_feBoardTexts[idx - 1][3];
             UTF16 *digits = text;
             int score = g_onlineBoard[pos].m_score;
             if (score < 0) {
@@ -480,11 +480,11 @@ void __stdcall BoardApply(bool flag)
                 digits++;
             }
             BoardApplyDigits(digits, score);
-            CopyBoardRecord(BOARD_CELLS[idx][COL_SCORE], g_fe_56D850);
-            BOARD_CELLS[idx][COL_SCORE].m_text = g_fe_467A28[idx - 1][3];
+            CopyBoardRecord(BOARD_CELLS[idx][COL_SCORE], g_feBoardRecordTemplate);
+            BOARD_CELLS[idx][COL_SCORE].m_text = g_feBoardTexts[idx - 1][3];
             BOARD_CELLS[idx][COL_SCORE].m_colour = g_feFade.m_caption;
-            g_fe_467760[idx][COL_SCORE].draw = (PTableCellCb)DrawFeCellFitB;
-            g_fe_467760[idx][COL_SCORE].record = &BOARD_CELLS[idx][COL_SCORE];
+            g_feBoardCells[idx][COL_SCORE].draw = (PTableCellCb)DrawFeCellFitB;
+            g_feBoardCells[idx][COL_SCORE].record = &BOARD_CELLS[idx][COL_SCORE];
             pos++;
         }
     }
@@ -521,4 +521,4 @@ void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused,
         spr.draw((CFeSprite *)&out, spr.context);
     }
 }
-SBoardIconSlot g_fe_56DB60[8];                           // 0x0056DB60
+SBoardIconSlot g_feBoardIconRows[8];                           // 0x0056DB60

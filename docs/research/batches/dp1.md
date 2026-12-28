@@ -32,7 +32,7 @@ E  g_fe_4A1D2B, g_fe_4A1D2C -> render/shadow
 F  g_iconCycleRate 0x4A3624 is the y of CVec2 g_iconCycle(0, rate) at 0x4A3620
 G  g_netSession 0x572980: real constructor CNetSession::CNetSession() = 0xFC3D0 (was Func_FC3D0 + a helper object); CXNetLink is a member at +0x92A8
 G  g_game: empty constructor (the real one, 0x15790, stays ConstructRaceObj: 83 harness files define g_game)
-G  g_fxFireSys 0x60E200: real spark members, -> world/world_001; SFeGrid g_feBoardGrid 0x56D810 (was char[32]); g_2dVerts and g_debugVerts4A4390 (constructor)
+G  g_fxFireSys 0x60E200: real spark members, -> world/world_001; SFeGrid g_feBoardGrid 0x56D810 (was char[32]); g_2dVerts and g_debugVertices (constructor)
 G  g_flareQuad, g_flareVerts, g_flareSunVerts -> render/render_005
 K  g_k3A2928 0x3A2928 -> ai/aituning
 
@@ -68,7 +68,7 @@ Without new pads start-up function 0x2BF270 (assets_011) differs too.
 - The guessed zero vectors in hud_012 (18), C_vt_003ABE9C and four others leave 144 + 64 bytes in .bss that the game does not have. No replacement found; kept because the
   order of G's constants needs their numbers.
 - Left alone: g_blurSlotTable (type unknown, 5 files declare it), g_textBank and the five stand-ins inside g_world (IN_OBJECT cost matches in earlier batches), g_minusSign,
-  g_hudSafeBottom/Right, g_breakerRandScale, g_fe_56FD58 (an alias costs a match), g_graphicsManager, g_streakVerts, krInvFadeStep and D's 21 moves (a range of files only),
+  g_hudSafeBottom/Right, g_breakerRandScale, g_feBackgroundWidth (an alias costs a match), g_graphicsManager, g_streakVerts, krInvFadeStep and D's 21 moves (a range of files only),
   D's 57 renames (not wanted).
 
 7. Where it stops saying something about the original

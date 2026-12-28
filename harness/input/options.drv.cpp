@@ -6,7 +6,7 @@ extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
 
 CB3Game g_game;                        // 0x004A71A0 (the options are at +0x7000)
 bool  g_pal50Hz;
-extern char g_45B9B8;
+extern char g_progressiveScan;
 int   g_language;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };

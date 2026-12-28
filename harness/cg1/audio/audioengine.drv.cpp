@@ -21,7 +21,7 @@ extern const float g_k395D58;     // 0x00395D58 (rdataconst.h)
 static void (*volatile g_fp)();
 volatile int g_sink;
 void *volatile g_esc;
-extern CRandom g_rand4A1BE0;
+extern CRandom g_soundRandom;
 
 extern "C" {
 void RwSoundStop(RwSound *s, int f) { g_esc = s; g_sink = f; g_fp(); }

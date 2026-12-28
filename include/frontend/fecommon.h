@@ -43,7 +43,7 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
 
 // CFeTexDict / g_feFade.m_texDict (0x557A20) are in include/frontend/feheap.h.
 
-extern float     g_fe_56FD58;           // 0x0056FD58 (shared by many front-end TUs)
+extern float     g_feBackgroundWidth;           // 0x0056FD58 (shared by many front-end TUs)
 #define g_movieFinished IN_OBJECT(g_game, 0x2d099, bool *)  // 0x004D4239
 extern float     g_feFadeDuration;           // 0x00557838 (the screen timer's restart value)
 

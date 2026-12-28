@@ -29,9 +29,9 @@ D3DVertexBuffer *g_effectVB;                   // 0x004A1CF8 (these and g_effect
 int g_skyDomeUpperIndexData;                           // 0x004A1CFC
 int g_skyDomeLowerIndexData;                          // 0x004A1D00
 D3DSurface *g_effectTarget;                    // 0x004A1D04
-extern char g_45BC18[];                       // 0x0045BC18
-extern char g_45C698[];                       // 0x0045C698
-extern int g_45D120;                           // 0x0045D120
+extern char g_skyDomeUpperIndices[];                       // 0x0045BC18
+extern char g_skyDomeLowerIndices[];                       // 0x0045C698
+extern int g_skyDomeIndexCount;                           // 0x0045D120
 extern int g_45D124;                           // 0x0045D124
 
 // ---- callees ----

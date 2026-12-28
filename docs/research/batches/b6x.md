@@ -19,7 +19,7 @@ TABLE SIZES (coordinator's two messages): in the real tree, harness 0 lost
     0x4131C8 g_fe4131C8Data       359 -> 4
     0x407EB0 g_feLayoutPosData     68 -> 7
     0x3FCB60 g_boostFlameParamsB   32 -> 20   (as A)
-    0x420BE0 g_idBlock             32 -> 31   its [31] is g_420C5C
+    0x420BE0 g_idBlock             32 -> 31   its [31] is g_debugVertexMax
   second names of a table's entry (two objects before, so the write never reached the table)
     0x3EB098 g_fe_3EB098 = g_settingsCaptionIds[1];  0x420C18 g_420C18 = g_idBlock[14]
   open, no owner known (nothing in the game's code but start-up code names them)

@@ -64,8 +64,8 @@ g_blendWaves 3F7140     | our own type, 8 x 0x18| 0x15B750 -> 0x15BC50 reads ele
 ARGUABLE
 g_raceKfsLoad 47A0D0    | our own type (0x48)  | no access through a pointer to these places | 6     | g_47A0D4, 47A100, g_flow47A104, 47A105, 47A10C, 47A110: absolute writes in race_003. Our sizeof says one object
 g_aiTuning 47A140       | our own type (0x180) | none                                        | 1     | g_trailMemory 0x47A270: m_rest is probably 0x50 bytes too long (the header says "size unknown")
-g_fe_467A28             | our own array (0xC4E)| none                                        | 1     | g_fe_4682E8: the array [9][5][35] is probably [8][4][35] (0x8C0 bytes = the distance)
-g_fe_56C850             | our own array (0xE10)| none                                        | 1     | g_fe_56D250: the same, [8][4] (0xA00 bytes = the distance)
+g_feBoardTexts             | our own array (0xC4E)| none                                        | 1     | g_fe_4682E8: the array [9][5][35] is probably [8][4][35] (0x8C0 bytes = the distance)
+g_feBoardRecords             | our own array (0xE10)| none                                        | 1     | g_fe_56D250: the same, [8][4] (0xA00 bytes = the distance)
 g_fe_56FD98             | our own int[4]       | 0x50A70 passes 0x56FDA0 alone               | 1     | g_uvBottomRight: two CVec2 one behind the other, read as one array by C_vt_003AB4F0.cpp
 g_fxFireSys 60E200      | ..60E2F8             | 0x181780 -> 0x189D50 at 0x189D6E            | 1     | g_fxRng (+0xF0): the pointer is stepped in the caller; may be two neighbours
 g_app (+0x2609)         | our own type         | none reaches the byte                       | 1     | g_app2609, only written (0x15F10)

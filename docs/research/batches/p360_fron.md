@@ -29,7 +29,7 @@ Proposed config/symbols.csv rows (addresses not yet in the file, check before ap
 0x000C1970,Func_C1970,func,custom(eax)+stack,low,p360_fron,C_vt_003AB540 set-up (this=EAX; mode on the stack; tail-jumps into 0xC1BD0); not decompiled
 0x000CB5F0,Func_CB5F0,func,custom(ebx)+stack,low,p360_fron,C_vt_003AB5C0 (g_widgetMgr+0xF08) set-up; this=EBX; ret 4; not decompiled
 0x00557980,g_feListColour,data,-,medium,p360_fron,CVec4 colour used by SetupRect/SetupAnchoredRect
-0x0056FDE8,g_fe_56FDE8,data,-,low,p360_fron,float screen-height static (480 at run time) used with g_fe_56FD58
+0x0056FDE8,g_fe_56FDE8,data,-,low,p360_fron,float screen-height static (480 at run time) used with g_feBackgroundWidth
 
 Pack gaps
 - The pack gave no Ghidra pseudo-C; the 0xA6EE0 name-buffer layout (60-byte buffer followed by a pointer slot) was only readable from build/decomp/frontend/online/online_004.c.

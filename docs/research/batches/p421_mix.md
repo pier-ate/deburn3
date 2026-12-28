@@ -26,14 +26,14 @@ Merge items for header owners
 Proposed symbols.csv rows
 0x0008B440,BoardRowText,function,cdecl,low,p421_mix,called first by BoardShow 0x8BD20 after InitBoardLayout; no arguments (same TU as 0x8A0E0; text rows of the board)
 0x0003EAFD8,g_fe_3EAFD8,data,,low,p421_mix,vibration menu item records (SMenuBody.items of C_vt_003AC0D0::Func_82FC0)
-0x0056D850,g_fe_56D850,data,,medium,p421_mix,CFeTextRecord template copied per row by BoardShow 0x8BD20
-0x0056C850,g_fe_56C850,data,,medium,p421_mix,CFeTextRecord[9] results board records (0x50 each)
+0x0056D850,g_feBoardRecordTemplate,data,,medium,p421_mix,CFeTextRecord template copied per row by BoardShow 0x8BD20
+0x0056C850,g_feBoardRecords,data,,medium,p421_mix,CFeTextRecord[9] results board records (0x50 each)
 
 Context pack gaps (for tools/ctxpack.py)
 - OpenDetail's convention line did not say this/a/b roles; the caller's set-up (eax=a, ebx=b, stack=screen) had to be read from the caller site.
 - 0x82FC0: the pack lists callees' alignment but not which stand-in to give a 16-aligned object; the SS_OPEN stand-in has no aligned local for the realign16 frame.
 - 0x8C670: no caller and no hint of its argument types; the pack could list the function-pointer table or the 0x1C3750 DrawFeCellFit* twins that take it as a callback (the pack's own globals list names 0x1C3A80/0x1C4850 as such callbacks).
-- Several data globals in BoardShow are listed with no declaration ("?") although they are fields of g_fe_467980 (cells 9..13) already declared in C_vt_003ABF04.cpp; the pack could resolve them by interior address.
+- Several data globals in BoardShow are listed with no declaration ("?") although they are fields of g_feBoardTracks (cells 9..13) already declared in C_vt_003ABF04.cpp; the pack could resolve them by interior address.
 - ctxpack printed a non-existent state for screens_020/022/030 "src: MISSING" correctly, but did not say that screens_030's 0x8BFF0 (BoardApply) and 0x8B440 are undecompiled neighbours needed as stand-ins.
 
 Files written

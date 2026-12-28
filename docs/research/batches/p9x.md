@@ -44,8 +44,8 @@ TWO NAMES FOR ONE ADDRESS (not joined; p5x / p8x)
 0x406C60 g_fe_406C60 (CVec2, CVec2[]) | 0x44CFC0 g_fe44CFC0_, g_profileResets | 0x460770 g_boostGlowTex, g_signA
 0x4607C4 g_boostSpriteTex, g_signCore | 0x4607C8 g_boostTileTex, g_signTex | 0x460848 g_boostFlameTexTable, g_signMem
 0x460938 g_boostFlameTex, g_signBits | 0x46093C g_hudBarTexture, g_signElement | 0x460940 g_boostPipTex, g_signStars
-0x467980 g_fe_467980 (3 types) | 0x5576B0 g_feIconUVs, g_feUnitUV5576B0 | 0x557A00 g_feCaptionColour (CVec4, CVec4[])
-0x56D660 g_fe_56D660 (3 types) | 0x56FD98 g_fe_56FD98, g_uvTopLeft | 0x75DB70 g_2dBoundTexture, g_rwBoundTexture | 0x3ABFFC two vtables
+0x467980 g_feBoardTracks (3 types) | 0x5576B0 g_feIconUVs, g_feUnitUV5576B0 | 0x557A00 g_feCaptionColour (CVec4, CVec4[])
+0x56D660 g_feBoardStyleTemplate (3 types) | 0x56FD98 g_fe_56FD98, g_uvTopLeft | 0x75DB70 g_2dBoundTexture, g_rwBoundTexture | 0x3ABFFC two vtables
 
 LEADS
 - MERGE ITEM, wrong values: g_streakDefs 0x4182A0 (src/core/gamedata.cpp:763, in HEAD too). The entry gives no values for the two padding arrays, so

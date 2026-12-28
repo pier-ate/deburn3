@@ -1333,7 +1333,7 @@ build/agent_esc489/classify.py (-> unres_classified.tsv):
   defines `(CFeSprite *, void *)`); CVehicle::Func_109560 0x109560 (rigidbody.cpp:63 calls the int view, the
   definition takes float: esc53 merge item); CB3VOptionsSelectComponent::SetItem(int,int,float) 0xEF600 (called
   by frontend/online/creategame; the definition is a guarded draft, esc487). Two globals with two types:
-  g_fe_467760 (`SFeStep026[5]` and `SFeStep[5]`), D3D_DestroyResource (`D3DResource *` and `void *`).
+  g_feBoardCells (`SFeStep026[5]` and `SFeStep[5]`), D3D_DestroyResource (`D3DResource *` and `void *`).
 - **Guarded drafts referenced from compiled code:** PickEventCar 0x5EC40, SetItem 0xEF600 (above); Func_D2020
   0xD2020 is compiled now (esc489: 0xD1660 MATCH in the full link too).
 - **Undecompiled code:** ~250 code symbols, most of them vtable slots of classes not decompiled yet (Slot0/Slot1,
@@ -1365,10 +1365,10 @@ Fixed (each now one type everywhere; harness: 0 MATCH lost in the 7 changed TUs)
   `this`. The harness driver escapes its address (g_esc109560), which pins thiscall; nothing does in src. The game
   keeps thiscall with 5 direct callers and no address taken: the cause is in 0x109560 itself (NONMATCHING 6: the
   game keeps `this` in EBX, aligned frame) or in the callers we lack; the opaque int call had hidden it.
-- **g_fe_467760 0x467760**: `struct SFeStep { int a, b, c; }` + `extern SFeStep g_fe_467760[9][5]` in
+- **g_feBoardCells 0x467760**: `struct SFeStep { int a, b, c; }` + `extern SFeStep g_feBoardCells[9][5]` in
   include/frontend/online/boardinput.h (all five users include it); screens/posteventpage's SFeStep026 and
-  screens/scoreboard's `SCellCb g_fe_467760[]` (now `[0][2].a = (int)DrawFeCellFitB`) removed. screens/scoreboard's
-  `SCellCb g_fe_46779C[8][5]` (= &g_fe_467760[1][0]) is still a second name for the same table.
+  screens/scoreboard's `SCellCb g_feBoardCells[]` (now `[0][2].a = (int)DrawFeCellFitB`) removed. screens/scoreboard's
+  `SCellCb g_fe_46779C[8][5]` (= &g_feBoardCells[1][0]) is still a second name for the same table.
 - **D3D_DestroyResource 0x34C750**: NOT changed: lensflare.cpp (`void *`) belonged to a concurrent agent;
   render2d/batch2d/radialblur use `D3DResource *`. Merge item: lensflare.cpp:270 -> `D3DResource *` + cast at 400.
 
@@ -3284,7 +3284,7 @@ from word lists; they say nothing about the original), 33 plain globals got `= 0
 | E | 42 -> 48 of 55 | 34 -> 42 | 40 -> 56 of 100 |
 | F | 1 -> 3 of 3 | 0 -> 2 | 1 -> 9 of 30 |
 
-In D all 121 neighbours of one of our files stand as the buckets say; the 16 that are not in the game's order belong to other files (`move`), or are g_420C60, which needs another form. So the plan does what it says. The cost: 4,255 of 4,257 functions
+In D all 121 neighbours of one of our files stand as the buckets say; the 16 that are not in the game's order belong to other files (`move`), or are g_debugVertexCount, which needs another form. So the plan does what it says. The cost: 4,255 of 4,257 functions
 (0x30150 and 0x33740 lost, not looked into). Eight `CVec4 x;` of block F could not get their form: our CVec4 has no constructor with four numbers. Nothing of the sample is in src/.
 
 **8. The library bytes.** What each run of finallink_i42own came from, and what tools/finallink.py does now:
@@ -3362,7 +3362,7 @@ So an array that lies in G needs `T() {}` in its struct, even when nothing const
 drivers changes with the definition. A matrix with numbers is `CVec4F xRows[4]` and a macro.
 
 **2. Several "globals" are parts of one object.** The save flow (0x44BD5C.., `g_saveFlow`, 0xA8 bytes) and the profile's save flow (`g_saveFlowMaster`, 0xD0) are whole objects with their five and six states inside; the states, the pending flag and the
-two results had been objects of their own. Two texts were cells of tables (`g_fe_4682E8` = `g_fe_467A28[6][2]`, `g_fe_56D250` = `g_fe_56C850[6][2]`). The harness cannot tell; the plan shows two objects that want one address, or a gap of the missing size.
+two results had been objects of their own. Two texts were cells of tables (`g_fe_4682E8` = `g_feBoardTexts[6][2]`, `g_fe_56D250` = `g_feBoardRecords[6][2]`). The harness cannot tell; the plan shows two objects that want one address, or a gap of the missing size.
 
 **3. A number that a file's own `kr` constant has at that address.** Each float value has one place among the constants; the file whose row holds the address usually has it under its own name (0x38875C hud/crashstyle's krBreakerWidth, 0x395BF0 C_vt_003AB4E0's
 krFirstRowY, 0x395D54 / 58 C_vt_003AB578's, 0x39697C C_vt_003AB490's krRowIconWidth, 0x399654 render_008's krTabLeftWidth, 0x3A1234 C_vt_003A975C's krShotFovWidest). Another file's `extern const float g_k..` with the same value is then a second
@@ -3798,7 +3798,7 @@ Known contradictions, not solved:
 
 **Where this stops saying anything about the original.** What is left of dataplan's list, by block: D's 57 renames (only a name whose hash fits), the order inside
 G and D (names again), S's vtable order (the front end's memory) and P's order (link line), 4-byte roundings in A, gaps in E that no code reads (0x4A1D18, 0x4A1D90,
-0x4A1E98, ..), and second copies that exist because an alias costs a match (g_hudSafeBottom/Right, g_breakerRandScale, g_fe_56FD58, g_minusSign). Of the
+0x4A1E98, ..), and second copies that exist because an alias costs a match (g_hudSafeBottom/Right, g_breakerRandScale, g_feBackgroundWidth, g_minusSign). Of the
 objects still in a wrong form or file, those worth a look are g_snapshot, g_slotCars, g_localSlotA, g_fxContactCount and g_pickupState (parts of g_world), g_textBank
 (part of g_game), g_blurSlotTable's type, and about 20 `move` rows of D and G, which name a range of files at best.
 

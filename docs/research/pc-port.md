@@ -1854,7 +1854,7 @@ own frames; the port presents frames drawn for the display's times in their plac
 **Evidence.**
 - *The simulation is unchanged.* Scripted runs were not reproducible run to run, before any of this: the game's DVD
   thread completes reads whenever the host gets to it, the null audio thread completes stream packets on its own
-  sleeps, and CAudioEngine's init seeds g_rand4A1BE0 from GetSystemTime. Three test aids make a scripted run exactly
+  sleeps, and CAudioEngine's init seeds g_soundRandom from GetSystemTime. Three test aids make a scripted run exactly
   repeatable (all off by default, virtual clock only): `B3_DVDSYNC=1` (port/src/cg1/fs/filedevice.cpp: no I/O thread,
   requests served on the game's thread at each Swap and inside CDvdFile::Update's wait), `B3_AUDIO_NULLSYNC=1`
   (port/audio/mixer.cpp: the null output mixed on the game's thread at each Swap, and the RenderWare Audio streams'
@@ -1958,7 +1958,7 @@ hashes of the camera target's and car 0's placement (`same` = unchanged since th
 of 30 samples and the extra / widgets hashes at every sample (positions still identical). B3_STATEDUMP at
   t 20 (inside the crash cameras): the per-Swap code runs twice as often with the option, so the particle and
   streak pools (g_effectsManager, g_streakVerts, g_scrapeVerts), the player flows' cameras, the shared random
-  generators they draw from (g_rand4A1BE0, g_random40FBB8, g_random47A078, g_feRandom) and the results screen's
+  generators they draw from (g_soundRandom, g_random40FBB8, g_random47A078, g_feRandom) and the results screen's
   clock (0x550C8C, 0x5563F4: 222.4 vs 223.0 s) differ; positions and score do not. Off runs of two builds also
   differ in the widgets hash (other work in the tree), so compare the widgets field within one build only.
 
@@ -3305,7 +3305,7 @@ the particle pools and the audio did not.
 **Finding it.** New test aid `B3_RNGLOG=1` (interp.cpp `RngLog`, `=<a>-<b>` for a step range): at every timer hook a
 line with the step count, the world clock and the state of 15 global generators in 16 columns (CRandom {a, b}:
 g_feRandom, g_aiRandom, g_audioRandom, g_scrapeRandom, g_trafficRandom, g_musicRandom, g_random64ACE8 / 478A38 /
-478A40 / 40FBB8, g_rand47A078, g_rand4A1BE0, g_fxRng, g_trailRng, g_slotRand, and `race`, the race object's
+478A40 / 40FBB8, g_dspJitterRandom, g_soundRandom, g_fxRng, g_trailRng, g_slotRand, and `race`, the race object's
 CRandomGen at g_game + 0x2AE38, which turned out to be g_feRandom itself). `python tools/rnglogcmp.py A/err.log B/err.log [--all]` pairs two runs by step count (the 30 Hz mode logs
 every second step) and prints each generator's first differing step. The race scene (Impact Time at t 27-30 s and a
 second crash at t 36-38 s), old option vs off (build/a48/before_race_rng.txt):
@@ -3316,9 +3316,9 @@ second crash at t 36-38 s), old option vs off (build/a48/before_race_rng.txt):
     end's random picks (PickEventCar 0x5EC40, CEventCars::PickRandomCars 0x5FFD0, PickRandomTrackA 0x79BF0 /
     PickRandomTrackB 0x9AC40, PickRandomUnlocked 0x8D630, SetupSingleRace, the loading hints Func_EDDC0): with the
     old option every event car / track / hint picked after a crash camera differed from the original's.
-  - g_rand47A078: CDspFilter::Commit **0x152CC0** (a filter wobble every m_5c-th call, period 15 + rand % 10), called
+  - g_dspJitterRandom: CDspFilter::Commit **0x152CC0** (a filter wobble every m_5c-th call, period 15 + rand % 10), called
     from g_soundMgr.Service in CB3Game::FrameService **0x170B0** (once per Swap).
-  - g_rand4A1BE0: the sound player's (AccumulateVoiceJitter 0x149150, VehicleSlotEngineStep 0x149270,
+  - g_soundRandom: the sound player's (AccumulateVoiceJitter 0x149150, VehicleSlotEngineStep 0x149270,
     CSfxPlayer::Func_1401F0), also from the per-Swap sound service.
 - Then g_audioRandom (step 11597), g_random64ACE8 (14063, after the second crash), g_fxRng (one sample at 13771)
   and g_trafficRandom (14290, t 44.95: the traffic picks after the second crash); 2500+ of 13827 samples differ.

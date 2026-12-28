@@ -45,13 +45,13 @@ struct SFeGrid : STable {};
 enum { BOARD_MAX_ROWS = 9, BOARD_COLS = 5 };            // row 0 is the captions
 extern SFeGrid g_feBoardGrid;                           // 0x0056D810
 #define g_feBoardGridBytes ((char *)&g_feBoardGrid)            // the same address, for the harness
-extern char g_fe_467738[16];                            // 0x00467738
-extern SFeStep g_fe_467760[BOARD_MAX_ROWS][BOARD_COLS]; // 0x00467760 the cells
-extern SFeCell g_fe_467980[BOARD_MAX_ROWS + BOARD_COLS];    // 0x00467980 the rows' heights, then the columns' widths
-#define BOARD_COLUMN(i) g_fe_467980[BOARD_MAX_ROWS + (i)]
+extern char g_feBoardBars[16];                            // 0x00467738
+extern SFeStep g_feBoardCells[BOARD_MAX_ROWS][BOARD_COLS]; // 0x00467760 the cells
+extern SFeCell g_feBoardTracks[BOARD_MAX_ROWS + BOARD_COLS];    // 0x00467980 the rows' heights, then the columns' widths
+#define BOARD_COLUMN(i) g_feBoardTracks[BOARD_MAX_ROWS + (i)]
 
-struct SFeStyle : SBoardStyle {};                       // also the style part of g_fe_56D850 (0x56D870)
-extern SFeStyle g_fe_56D660;                            // 0x0056D660 the template of the player names' style
+struct SFeStyle : SBoardStyle {};                       // also the style part of g_feBoardRecordTemplate (0x56D870)
+extern SFeStyle g_feBoardStyleTemplate;                            // 0x0056D660 the template of the player names' style
 
 // 0x8A700 (ret 0xC): formats the number `value + 1` into dst using text `textId` as the format.
 void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value);

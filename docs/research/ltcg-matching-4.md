@@ -3958,7 +3958,7 @@ FULL-MATCH or FULL-BETTER rows of esc673's tools/fullscore.py, i.e. harness repa
    around a call to a modelled leaf: try the real body first.
 5. (0x2C140 140 -> MATCH; 0x156F20 64 -> 29; 0x116E30 96 unchanged) The real CLine3D::Draw (shared
    harness/app/line3d_real.h, which #includes src/app/appstate.cpp; each TU needs its own two-line case file
-   because harness.py reads HARNESS-LINK lines from case files only). Do not escape g_420C60 / g_420C5C in the
+   because harness.py reads HARNESS-LINK lines from case files only). Do not escape g_debugVertexCount / g_debugVertexMax in the
    harness: with their address in a volatile array the body re-stores the count between the vertices instead of
    keeping it in EBX. 0x2C140 then needed one statement moved (`count = g_numNearTraffic[0]` before
    `corner[3].z = ..`).

@@ -34,17 +34,17 @@ struct SDebugVertex
     float          pad1C;
     SDebugVertex() {}                   // must stay: it decides where the buffer lies in memory
 };
-SDebugVertex g_debugVerts4A4390[64];                     // 0x004A4390
-int g_420C5C;                                            // 0x00420C5C
-int g_420C60;                                            // 0x00420C60
+SDebugVertex g_debugVertices[64];                     // 0x004A4390
+int g_debugVertexMax;                                            // 0x00420C5C
+int g_debugVertexCount;                                            // 0x00420C60
 
 
 
 // FUNCTION: 0x00013eb0
 void CAppState::Init()
 {
-    g_420C60 = 0;
-    g_420C5C = 0x40;
+    g_debugVertexCount = 0;
+    g_debugVertexMax = 0x40;
     ResetDebugDisplay(&debug);
     showNearTrafficBounds = false;
     showRoadDebug = false;
@@ -120,15 +120,15 @@ void CAppState::DrawDebug()
         if (showRoadDebug)
             DrawRoadDebug();
     }
-    if (g_420C60 % 2 > 0)
-        g_420C60--;
-    if (g_420C60 > 0) {
+    if (g_debugVertexCount % 2 > 0)
+        g_debugVertexCount--;
+    if (g_debugVertexCount > 0) {
         BeginDebugDraw();
         BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
-        RwXbDrawWithState(2, g_420C60, (int)g_debugVerts4A4390, 0x20);
+        RwXbDrawWithState(2, g_debugVertexCount, (int)g_debugVertices, 0x20);
         ResetAlphaBlend();
-        g_420C60 = 0;
+        g_debugVertexCount = 0;
     }
 }
 
@@ -140,29 +140,29 @@ void CAppState::DrawDebug()
 void CLine3D::Draw(const CColourF *colour)
 {
     CONV_ALIGN16_OBJ();            // the game's `and esp,-16` frame (the out-of-line CRGBA::Set is a realign16 callee)
-    if (g_420C60 > g_420C5C - 1) {
-        if (g_420C60 % 2 > 0)
-            g_420C60--;
+    if (g_debugVertexCount > g_debugVertexMax - 1) {
+        if (g_debugVertexCount % 2 > 0)
+            g_debugVertexCount--;
         BeginDebugDraw();
         BindDrawTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
-        RwXbDrawWithState(2, g_420C60, (int)g_debugVerts4A4390, 0x20);
+        RwXbDrawWithState(2, g_debugVertexCount, (int)g_debugVertices, 0x20);
         ResetAlphaBlend();
-        g_420C60 = 0;
+        g_debugVertexCount = 0;
     }
     CRGBA rgba;
     rgba.Set(*(const CVec4 *)colour);
-#define DV g_debugVerts4A4390
-    DV[g_420C60].x = a.x;
-    DV[g_420C60].y = a.y;
-    DV[g_420C60].z = a.z;
-    DV[g_420C60].colour = *(unsigned int *)&rgba;
-    g_420C60++;
-    DV[g_420C60].x = b.x;
-    DV[g_420C60].y = b.y;
-    DV[g_420C60].z = b.z;
-    DV[g_420C60].colour = *(unsigned int *)&rgba;
-    g_420C60++;
+#define DV g_debugVertices
+    DV[g_debugVertexCount].x = a.x;
+    DV[g_debugVertexCount].y = a.y;
+    DV[g_debugVertexCount].z = a.z;
+    DV[g_debugVertexCount].colour = *(unsigned int *)&rgba;
+    g_debugVertexCount++;
+    DV[g_debugVertexCount].x = b.x;
+    DV[g_debugVertexCount].y = b.y;
+    DV[g_debugVertexCount].z = b.z;
+    DV[g_debugVertexCount].colour = *(unsigned int *)&rgba;
+    g_debugVertexCount++;
 #undef DV
 }
 #pragma inline_depth()

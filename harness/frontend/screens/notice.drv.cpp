@@ -15,8 +15,8 @@
 
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248
 static volatile float s_krBackgroundMenuExtentY[1]; extern const float krBackgroundMenuExtentY = s_krBackgroundMenuExtentY[0];
-float g_fe_56FD58;
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56FD58
+float g_feBackgroundWidth;
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feBackgroundWidth
 void *volatile g_ac06cEscape[] = { &g_movieNumber, (void *)&krBackgroundMenuExtentY,&g_feFade.m_black, &g_frontEnd };
 
 // 0x1C57C0 CFeCamera::Setup: the real body (render2d/batch2d, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI,

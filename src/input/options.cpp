@@ -27,7 +27,7 @@ void CGameOptions::Reset()
         g_pal50Hz = !((unsigned char)XGetVideoFlags() & XC_VIDEO_FLAGS_PAL_60Hz);
     else
         g_pal50Hz = false;
-    g_45B9B8 = 0;
+    g_progressiveScan = 0;
     screenX = 0;
     screenY = 0;
     m_33 = 0;
@@ -92,5 +92,5 @@ void CGameOptions::ApplySound()
 }
 
 // ==== data this file owns (values and order from the XBE) ====
-char g_45B9B8;                                           // 0x0045B9B8
+char g_progressiveScan;                                           // 0x0045B9B8
 // ==== end of data ====

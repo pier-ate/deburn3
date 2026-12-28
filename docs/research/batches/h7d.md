@@ -45,7 +45,7 @@ MERGE ITEMS
    the TU (scratch). `python build/agent_h5h/apply_order.py FormatScoreLine 4 1203 --apply`
 2. 0x44CB20 (record) and g_profile 0x44CFBC (= record + 0x49C) as ONE object, e.g. struct { SProfileRecord record;
    SProfileRecord *current; }. 0x15F10 then scores 0 in scratch (build/agent_h7d/g2.py "feM", g3.py "mmix"): the store must go to that
-   object's member. Do NOT land only the gameobj.cpp half: g_profileBuf44CB20 and g_profile are separate storage in our builds, so
+   object's member. Do NOT land only the gameobj.cpp half: g_profileStorage and g_profile are separate storage in our builds, so
    the store would miss g_profile and the port would run with a null profile. 51 files name g_profile (include/game/savegame.h:169,
    harness definitions, port/). Storing the value as g_saveJob + 0x78 scores 2 but is a second name for one address: not used.
 

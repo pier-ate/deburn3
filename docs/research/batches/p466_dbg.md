@@ -16,7 +16,7 @@ Files changed
 - include/debug/entitymgr.h (added: class CWorldStream fwd, void __stdcall RenderStreamDecals(CWorldStream *))
 - harness/debug/entitymgr.drv.cpp (SCrashPropTable g_crashPropTable; RenderStreamDecals(ws) call in HarnessEntry; new HarnessEntry4 calling Func_1A9C50)
 - harness/debug/entitymgr.setup.cpp (new: CLightVolume::Setup 0x3A740 stand-in, this=EDI vb=EAX mode=ECX rotate=BL, ret 0x14; confirmed with --dump)
-- harness/debug/entitymgr.world.cpp (new: stand-ins and data for Func_1A9C50: CWorldStream::Reset, CTrafficWorld::ResetAll, CLock::TryAcquire, Func_110280, CWorldEnv::Reset, CFlowRecord::Setup, ResetAIDriver, ResetModelState, BuildEffectDome (PIN_FUNC), D3DDevice_CreateSurface2, InitFlareQuad, CCoronaFx::Construct, CHud::Construct; data g_snapBufferLock, g_fx, g_hud, g_effectVB, g_effectDrawArg, g_effectDrawArg2, g_45BC18, g_45C698, g_45D120, g_45D124)
+- harness/debug/entitymgr.world.cpp (new: stand-ins and data for Func_1A9C50: CWorldStream::Reset, CTrafficWorld::ResetAll, CLock::TryAcquire, Func_110280, CWorldEnv::Reset, CFlowRecord::Setup, ResetAIDriver, ResetModelState, BuildEffectDome (PIN_FUNC), D3DDevice_CreateSurface2, InitFlareQuad, CCoronaFx::Construct, CHud::Construct; data g_snapBufferLock, g_fx, g_hud, g_effectVB, g_effectDrawArg, g_effectDrawArg2, g_skyDomeUpperIndices, g_skyDomeLowerIndices, g_skyDomeIndexCount, g_45D124)
 
 New matching rules / observations
 - A real-Setup callee only reads EBX/EDI/rotate: the caller is allowed to keep values in them, but RenderStreamDecals needs them for Setup arguments (BL=rotate, EDI=this) anyway; the game spills g_streamIndex to a stack slot (re-read per type: `mov edi,[esp+0x14]`) rather than keeping it in a register. Re-reading the table pointer per use (`Field<char*>(index,0x38)+i*0x70` written at every access, material as an int offset `matIdx*0x28` added to index->8 at each use) moved ours toward the game (offset-walking addressing, [index+0x38] reloads), so keep that form.
@@ -31,9 +31,9 @@ Merge items for header owners
 
 Proposed symbols.csv rows (addresses not yet in the file)
 0x00737674,g_crashPropTable,data,,medium,p466_dbg,SCrashPropTable (mats +4, loose count +0xC, type count +0x12, per-section counts/lists +0x14/+0x18); this of 0x1ACE00 SCrashPropTable::Draw
-0x0045BC18,g_45BC18,data,,low,p466_dbg,stored in g_effectDrawArg by 0x1A9C50 (placeholder)
-0x0045C698,g_45C698,data,,low,p466_dbg,stored in g_effectDrawArg2 (0x4A1D00) by 0x1A9C50 (placeholder)
-0x0045D120,g_45D120,data,,low,p466_dbg,set to 0x540 by 0x1A9C50 (placeholder)
+0x0045BC18,g_skyDomeUpperIndices,data,,low,p466_dbg,stored in g_effectDrawArg by 0x1A9C50 (placeholder)
+0x0045C698,g_skyDomeLowerIndices,data,,low,p466_dbg,stored in g_effectDrawArg2 (0x4A1D00) by 0x1A9C50 (placeholder)
+0x0045D120,g_skyDomeIndexCount,data,,low,p466_dbg,set to 0x540 by 0x1A9C50 (placeholder)
 0x0045D124,g_45D124,data,,low,p466_dbg,set to 0 by 0x1A9C50 (placeholder)
 0x004A1D00,g_effectDrawArg2,data,,low,p466_dbg,second index buffer pointer set by 0x1A9C50
 (Rows already present in the file are not repeated: 0x1ADD60 RenderStreamDecals, 0x1A9C50 CB3World::Construct; for 0x1ADD60 the convention note is `stack ret 4`, ok.)

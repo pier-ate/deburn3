@@ -48,7 +48,7 @@ CB3Game g_game;                        // 0x004A71A0 (the game takes its address
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
 #pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
-int g_44D670;                           // 0x0044D670
+int g_recordsKind;                           // 0x0044D670
 const int g_goalCarTable[20] = { 1, 2 };
 static void (*volatile g_ldClob)();
 static void *volatile g_ldSink;
@@ -147,11 +147,11 @@ void __stdcall OnRaceFinished(const void *request);
 void InitFrontEndWidgets(CWidgetMgr *mgr);
 // CFeFade::Init 0x63050: data owned by other TUs.
 #include "core/vec4init.h"
-extern char g_feViewMem464730[];        // 0x00464730
+extern char g_feSpriteViewMemory[];        // 0x00464730
 extern const CVec4F kColourScale;  // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 #define g_fe559668 IN_OBJECT(g_screenMgr, 0x2d8, int *)  // 0x00559668
 #define g_fe55966C IN_OBJECT(g_screenMgr, 0x2dc, int *)  // 0x0055966C
-void *volatile g_ldEsc63050[] = { g_feViewMem464730, (void *)&kColourScale, &g_fe559668, &g_fe55966C };
+void *volatile g_ldEsc63050[] = { g_feSpriteViewMemory, (void *)&kColourScale, &g_fe559668, &g_fe55966C };
 // InitFrontEndWidgets: the widget list (owned by the widgets TU; every widget's Init writes them).
 void *volatile g_ldEsc60570[] = { &g_feFade.m_nextLayer, &g_feFade.m_widgets };
 // 0x1C6660 InitSpriteView: totalSize=ECX, nodeCount=EDX, four on the stack, ret 0x10. Unpinned LTCG-custom

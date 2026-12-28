@@ -58,7 +58,7 @@ inline float UnplacedConstants411(float r) { return r * krMusicFront + r * krMus
 void ShuffleBytes(unsigned count, unsigned char *bytes)
 {
     for (unsigned i = 0; i < count; i++) {
-        unsigned j = g_rand4A1BE0.Int() % (count - i) + i;
+        unsigned j = g_soundRandom.Int() % (count - i) + i;
         unsigned char t = bytes[i];
         unsigned char u = bytes[j];
         bytes[j] = t;

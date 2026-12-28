@@ -69,13 +69,13 @@ PIN_FUNC(qsort);
 // AddRow (0x755E0) callees and data.
 SOnlineBoardRow g_onlineBoard[8];
 SFeGrid g_feBoardGrid;
-// f40b: AddRow indexes the real 9-row grids g_fe_467760 (cells, defined further down) / g_fe_467A28 (texts) by
+// f40b: AddRow indexes the real 9-row grids g_feBoardCells (cells, defined further down) / g_feBoardTexts (texts) by
 // `[n]`; the row-1 views g_fe_46779C / g_fe_467B86 are gone.
-UTF16 g_fe_467A28[9][5][35];
-CFeTextRecord g_fe_56C850[9][5];
-CFeTextRecord g_fe_56D850;
+UTF16 g_feBoardTexts[9][5][35];
+CFeTextRecord g_feBoardRecords[9][5];
+CFeTextRecord g_feBoardRecordTemplate;
 UTF16 g_thousandSep;
-void *volatile g_p394e[] = { g_feBoardGridBytes, g_onlineBoard, &g_widgetMgr.m_table.m_active, &g_fe_56D850, g_fe_56C850, g_fe_467A28, g_fe_467760 };
+void *volatile g_p394e[] = { g_feBoardGridBytes, g_onlineBoard, &g_widgetMgr.m_table.m_active, &g_feBoardRecordTemplate, g_feBoardRecords, g_feBoardTexts, g_feBoardCells };
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[1] = 1; }
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] = 2; }

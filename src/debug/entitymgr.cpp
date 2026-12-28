@@ -135,9 +135,9 @@ extern CB3EffectsManager g_effectsManager;                                  // 0
 extern D3DVertexBuffer *g_effectVB;                     // 0x004A1CF8
 extern int   g_skyDomeUpperIndexData;                           // 0x004A1CFC
 extern int   g_skyDomeLowerIndexData;                          // 0x004A1D00
-extern char  g_45BC18[];                                // 0x0045BC18 (placeholder)
-extern char  g_45C698[];                                // 0x0045C698 (placeholder)
-extern int   g_45D120;                                  // 0x0045D120 (placeholder)
+extern char  g_skyDomeUpperIndices[];                                // 0x0045BC18 (placeholder)
+extern char  g_skyDomeLowerIndices[];                                // 0x0045C698 (placeholder)
+extern int   g_skyDomeIndexCount;                                  // 0x0045D120 (placeholder)
 extern int   g_45D124;                                  // 0x0045D124 (placeholder)
 #define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
@@ -1540,9 +1540,9 @@ void LinkOnly_MusicStreamUpdate(CMusicStream *stream)
     stream->Update();
 }
 #endif
-char g_45BC18[2688];                                     // 0x0045BC18
-char g_45C698[2688];                                     // 0x0045C698
-int g_45D120;                                            // 0x0045D120
+char g_skyDomeUpperIndices[2688];                                     // 0x0045BC18
+char g_skyDomeLowerIndices[2688];                                     // 0x0045C698
+int g_skyDomeIndexCount;                                            // 0x0045D120
 int g_45D124;                                            // 0x0045D124
 extern CB3World g_world;                                 // 0x0060EA00 (b3world.cpp)
 #define g_netWorldMin IN_OBJECT(g_world, 0x144360, CVec4 *)  // 0x00752D60

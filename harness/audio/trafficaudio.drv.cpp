@@ -46,14 +46,14 @@ float g_breakerRandScale;
 extern float g_rpmModulationPeriod;
 extern float g_rpmModulationTime;
 extern float g_rpmModulationAmplitude;
-CRandom g_rand4A1BE0;
+CRandom g_soundRandom;
 // 0x148EE0 CVehicleSoundSet::Load's data.
 #define g_racerModelTable IN_OBJECT(g_world, 0x12b7a8, char *(*)[8])  // 0x0073A1A8
 // esc644: it reads g_slotStepBlend/PeriodMin/PeriodMax (defined and escaped below, harness_escape_step), once the
 // alias names g_vehSnd*.
 void *volatile harness_escape_load[] = { g_racerModelTable };
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
-void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_rpmModulationAmplitude, &g_rpmModulationPeriod, &g_rpmModulationTime, &g_rand4A1BE0, &g_trafficSoundRandom, &g_slotCars, &g_trafficRacerDist};
+void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_rpmModulationAmplitude, &g_rpmModulationPeriod, &g_rpmModulationTime, &g_soundRandom, &g_trafficSoundRandom, &g_slotCars, &g_trafficRacerDist};
 extern const char *g_esmGroup;  extern const char *g_esmCfgPath;
 extern int g_esmId2;  extern int g_esmId1;
 extern bool g_esmRegistered;
