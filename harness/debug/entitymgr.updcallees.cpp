@@ -46,7 +46,7 @@ void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)    // 0x1803C0 (ESI, ma
     USE_ESI(this, 6);
     g_uc[7] = (int)fx;
 }
-void FxCrashUpdate(CB3EffectsManager *fx, SFxCrashCar *car) // 0x180520 (EAX, ESI)
+void FxCrashUpdate(CB3EffectsManager *fx, SFxCrashCarEx *car) // 0x180520 (EAX, ESI)
 {
     g_uc[7] = (int)fx;
     USE_ESI(car, 8);

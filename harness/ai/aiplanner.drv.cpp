@@ -204,7 +204,7 @@ extern "C" __declspec(dllexport) void HarnessEntry17(CAILaneView *v, unsigned sh
 {
     bool b = AILaneRight2(v, i, out);
     g_fp();
-    g_sink = b + v->m_00;
+    g_sink = b + *(int *)v;
     g_fsink = out->x;
     g_fsink = out->y + (float)(int)(size_t)v;
 }
@@ -214,7 +214,7 @@ extern "C" __declspec(dllexport) void HarnessEntry20(CAILaneView *v, unsigned sh
 {
     bool b = AILaneRight3(i, v, out);
     g_fp();
-    g_sink = b + v->m_00;
+    g_sink = b + *(int *)v;
     g_fsink = out->x;
     g_fsink = out->y + (float)(int)(size_t)v;
 }

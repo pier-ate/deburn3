@@ -153,7 +153,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     float          m_maxLean;               // +0x15C
     float          m_pos;               // +0x160
     float          m_nextScan;          // +0x164 g_worldTime of the next racer scan
-    float          m_168;               // +0x168
+    float          m_mass;              // +0x168 kg (CVehicleSprings::mass of its model)
     int            m_slot;               // +0x16C
     signed char    m_hornRacer;         // +0x170 racer honked at, -1 = none
     unsigned char  m_payload;           // +0x171 which of the model's loads it carries (SCarPartModel::payloads)

@@ -43,7 +43,7 @@ void *volatile g_racerSectionEscapes[] = {&g_crashSceneActive, g_flowPool, &g_nu
 // 0x1AD4A0
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
-    if (!stream->m_18)
+    if (!stream->m_flush)
         return -1;
     int first = stream->m_lightSection - 4;
     if (first < 0)

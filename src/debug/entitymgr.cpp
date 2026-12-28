@@ -1,6 +1,6 @@
 // CB3World, the object at 0x0060EA00, second part (b3world.cpp has the first): drawing one view of the world (the track,
-// its scenery, the crash props, the water, the cars) and the coloured walls beside the road. Most of the object's layout
-// is not known yet; members are reached through Field<T>(this, offset).
+// its scenery, the crash props, the water, the cars) and the coloured walls beside the road. The object's members are in
+// debug/entitylayout.h, reached through WorldMembers().
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,6 +29,7 @@
 #include "core/conv.h"
 #include "debug/entitymgr.h"
 #include "debug/entitymgr_types.h"
+#include "debug/entitylayout.h"
 #include <new>
 #include "app/racetask.h"
 #include "assets/idlist.h"
@@ -66,73 +67,11 @@ const float krDebugWallLongest = 15.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants520(float r) { return r * krDebugWallLow + r * krDebugWallValue30 + r * krDebugWallValue20; }
 
-template <class T>
-static __forceinline T &Field(void *base, int offset)
-{
-    return *(T *)((char *)base + offset);
-}
-
-// Offsets inside the entity manager (0x60EA00).
-enum
-{
-    kMgrName        = 0x1984,       // wchar_t[16]
-    kMgrNumRacers   = 0x12B7C0,
-    kMgrRacers      = 0x12B7D0,     // CRacer[], stride 0x27E0
-    kMgrNumViews    = 0x12B79C,
-    kMgrViews       = 0x12B7A8,     // pointers to per-view records (+0x18F8 = begin-frame flag)
-};
-
 // Called from the functions below.
 void __stdcall RenderWorldView(CB3World *mgr, int flag);   // 0x1AE340 (mgr on the stack, ret 4, flag=EBX)
 void Render_Begin();                                            // 0x38D10
 void ResetBlurPassStates();                                     // 0x39140 (src/render/trackmesh.cpp; tail-called)
 #define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (g_flowRecords[2])
-// The object at g_session+0x1B8 (an interface; only slot 41 is used).
-struct ISessionObj
-{
-    virtual void S00();
-    virtual void S01();
-    virtual void S02();
-    virtual void S03();
-    virtual void S04();
-    virtual void S05();
-    virtual void S06();
-    virtual void S07();
-    virtual void S08();
-    virtual void S09();
-    virtual void S10();
-    virtual void S11();
-    virtual void S12();
-    virtual void S13();
-    virtual void S14();
-    virtual void S15();
-    virtual void S16();
-    virtual void S17();
-    virtual void S18();
-    virtual void S19();
-    virtual void S20();
-    virtual void S21();
-    virtual void S22();
-    virtual void S23();
-    virtual void S24();
-    virtual void S25();
-    virtual void S26();
-    virtual void S27();
-    virtual void S28();
-    virtual void S29();
-    virtual void S30();
-    virtual void S31();
-    virtual void S32();
-    virtual void S33();
-    virtual void S34();
-    virtual void S35();
-    virtual void S36();
-    virtual void S37();
-    virtual void S38();
-    virtual void S39();
-    virtual void S40();
-    virtual char IsCrashIntroPlaying();
-};
 
 #include "render/water.h"
 #include "gamemodes/gamemode.h"
@@ -309,19 +248,6 @@ typedef char CheckOff_WallCount[offsetof(SDebugWallBuffer, count) == 0x24C8 ? 1 
 typedef char CheckOff_WallTri[offsetof(SDebugWallBuffer, tri) == 0xA80 ? 1 : -1];
 typedef char CheckOff_WallQuadCount[offsetof(SDebugWallBuffer, quadCount) == 0x24C0 ? 1 : -1];
 typedef char CheckOff_WallLast[offsetof(SDebugWallBuffer, lastSplit) == 0x24D4 && offsetof(SDebugWallBuffer, nearPlayer) == 0x24D9 ? 1 : -1];
-
-// The racer record fields GatherWalls reads: the road position (segment, node, fraction) and the split.
-struct SRacerRoadView
-{
-    char           pad0000[0x18C4];
-    CRoadSeg      *seg;                 // +0x18C4
-    unsigned short node;                // +0x18C8
-    float          frac;                // +0x18CC fraction from the previous split to the next
-    int            split;               // +0x18D0
-    char           pad18D4[0x18FA - 0x18D4];
-    bool           m_crashing;
-};
-typedef char CheckOff_RacerRoad[offsetof(SRacerRoadView, m_crashing) == 0x18FA ? 1 : -1];
 
 // A CVec4 built from four stores (the wall colours are set up by the function, not by data).
 struct SWallColour : CVec4
@@ -543,15 +469,15 @@ void SDebugWallBuffer::GatherWalls(int player)
     CVec4 d, e1, e2;
     quadCount = 0;
     vertCount = 0;
-    SRacerRoadView *rec = (SRacerRoadView *)((char *)&g_raceState.racerPool[0] + player * 0x27E0);
-    CRoadSeg *rseg = rec->seg;
+    CRacer *racer = &g_raceState.racerPool[player];
+    CRoadSeg *rseg = racer->progress.roadSegment;
     if (rseg == 0)
         return;
     if (g_raceState.numSplits <= 0)
         return;
-    int cur = rec->split;
+    int cur = racer->progress.slice;
     int prev = lastSplit;
-#define WALL_ANCHOR() do { seg = rseg; node = rec->node; lastSplit = rec->split; } while (0)
+#define WALL_ANCHOR() do { seg = rseg; node = racer->progress.roadNode; lastSplit = racer->progress.slice; } while (0)
     if (cur != prev) {
         if (prev < 0) {
             WALL_ANCHOR();
@@ -571,19 +497,19 @@ void SDebugWallBuffer::GatherWalls(int player)
     float anchor = idx == 0 ? 0.0f : g_raceState.splits[idx - 1].distance;
     int sp;
     if (g_raceState.pointToPoint) {
-        sp = rec->split - idx;
+        sp = racer->progress.slice - idx;
     } else {
-        sp = SplitsAhead(rec->split, idx);
+        sp = SplitsAhead(racer->progress.slice, idx);
     }
     if (sp < 6)
         nearPlayer = true;
     else
         nearPlayer = false;
-    int s2 = rec->split;
+    int s2 = racer->progress.slice;
     float lo = s2 == 0 ? 0.0f : g_raceState.splits[s2 - 1].distance;
     float hi = g_raceState.splits[s2].distance;
     float total = g_raceState.splits[g_raceState.numSplits - 1].distance;
-    float pos = (hi - lo) * rec->frac + lo;
+    float pos = (hi - lo) * racer->progress.sliceFrac + lo;
     float dist;
     if (g_raceState.pointToPoint) {
         if (s2 >= idx)
@@ -615,7 +541,7 @@ measured:
         fadeIn = false;
     } else {
         wallColour.w = ClampFi((20.0f - dist) * 0.05f, 0.0f, 0.2f);
-        fadeIn = rec->m_crashing == 0;
+        fadeIn = racer->progress.crashing == 0;
     }
     // Walk to the end of the first link chain, then back 15 nodes.
     CRoadSeg *rs = seg;
@@ -796,9 +722,9 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
 void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
 {
     CONV_ALIGN16_OBJ();
-    CB3StageLogic *obj = Field<CB3StageLogic *>(g_session, 0x1B8);
+    CB3StageLogic *mode = g_session->m_mode;
     SStreamIndex *index = g_streamIndex;
-    bool skip = obj && obj->IsRoadRage();       // must be a named bool
+    bool skip = mode && mode->IsRoadRage();     // must be a named bool
     if (skip)
         return;
     for (int t = 0; t < typeCount; t++) {
@@ -1041,17 +967,18 @@ void WorldStream_CullBlocks(void *self)
     memset(flags, 0, 17 * sizeof(unsigned short));
     SStreamBlock **blocks = ((CWorldStream *)self)->m_near[0];
     for (int n = 17; n != 0; n--, blocks++, flags++) {
-        char *b = (char *)*blocks;
-        if (b) {
+        SStreamBlock *block = *blocks;
+        if (block) {
+            const CVec4 *corners = (const CVec4 *)block->corners;
             CVec4 off;
             off.v = _mm_setzero_ps();
-            off.y = Field<float>(b, 0x1C);
+            off.y = block->corners[0][3];
             CVec4 c[8];
             CVec4 c0, c1, c2, c3;
-            c0 = Field<CVec4>(b, 0x10);
-            c1 = Field<CVec4>(b, 0x20);
-            c2 = Field<CVec4>(b, 0x30);
-            c3 = Field<CVec4>(b, 0x40);
+            c0 = corners[0];
+            c1 = corners[1];
+            c2 = corners[2];
+            c3 = corners[3];
             c[0] = c0;
             c[1] = c1;
             c[2] = c2;
@@ -1287,10 +1214,10 @@ void RenderBlurredSection(void *task)
     if (AheadGeometry(stream)->blurredList < 0)
         return;
     if (g_graphicsManager.m_56
-        && !(&g_hudHidden)[stream->m_owner * 0x27E0]
+        && !g_raceState.racerPool[stream->m_owner].progress.crashing
         && !g_noFrontEndReturn
         && (!g_game.IsCrashMode()
-            || !Field<ISessionObj *>(g_session, 0x1B8)->IsCrashIntroPlaying())) {
+            || !g_session->m_mode->IsCrashIntroPlaying())) {
         Render_Begin();
         CMeshGroupList *list = &index->listsD[AheadGeometry(stream)->blurredList];
         g_meshRenderer.RenderList(list);
@@ -1306,8 +1233,9 @@ void CB3World::BeginFrame()
         RenderWorldView(this, 0);
     else
         RenderWorldView(this, 1);
-    for (int i = 0; i < Field<int>(this, kMgrNumViews); i++)
-        (&Field<char *>(this, kMgrViews))[i][0x18F8] = true;
+    SEntityLayout *w = WorldMembers(this);
+    for (int i = 0; i < w->m_numRacers; i++)
+        RacerOf(w->m_racers[i])->progress.visible = true;
 }
 
 // FUNCTION: 0x001ae2f0 ?BeginReplayFrame@CB3World@@QAEXXZ
@@ -1315,8 +1243,9 @@ void CB3World::BeginReplayFrame()
 {
     RenderWorldView(this, false);
     RenderWorldView(this, true);
-    for (int i = 0; i < Field<int>(this, kMgrNumViews); i++)
-        (&Field<char *>(this, kMgrViews))[i][0x18F8] = true;
+    SEntityLayout *w = WorldMembers(this);
+    for (int i = 0; i < w->m_numRacers; i++)
+        RacerOf(w->m_racers[i])->progress.visible = true;
 }
 struct SBlurParams;
 bool BlurSetup(int player, SBlurParams *p);                         // 0x459C0 (blursetup.cpp)
@@ -1364,36 +1293,24 @@ static __forceinline bool IsCrashSetup2P(CSnapSession *session)
     return session && (void *)session == (void *)&g_game.crashSetup2P;
 }
 
-// The world's per-view records as RenderWorldView indexes them.
-struct SPrepareView  { char pad00[0x44]; bool drawTraffic; char pad45[0x1CC - 0x45]; };
-struct SPrepareRacer { CVec4 pos; char pad10[0x27E0 - 0x10]; };
-struct SPrepareWorld
-{
-    char          pad000000[0x12ADC8];
-    SPrepareView  views[2];             // +0x12ADC8 (a CWorldStream each)
-    char          pad12B160[0x12B810 - 0x12ADC8 - 2 * 0x1CC];
-    SPrepareRacer racers[2];            // +0x12B810
-};
-typedef char CheckSize_SPrepareView[sizeof(SPrepareView) == 0x1CC ? 1 : -1];
-typedef char CheckSize_SPrepareRacer[sizeof(SPrepareRacer) == 0x27E0 ? 1 : -1];
-
 // FUNCTION: 0x001ae340 RenderWorldView
 // Draws the whole 3D picture of view `flag`: the environment cube of its car, water and reflections, the track, the cars,
 // traffic, effects, sun flare and glow, then the blur of the finished picture. No object aligned to 16 bytes may be a
 // local here.
 void __stdcall RenderWorldView(CB3World *mgr, int flag)
 {
-    char *base = (char *)mgr;
-    SPrepareWorld *world = (SPrepareWorld *)mgr;
-    char *racer = (char *)world + flag * 0x27E0;
-    CWorldStream *stream = (CWorldStream *)&world->views[flag];
+    SEntityLayout *w = WorldMembers(mgr);
+    // ONLY-MATCHING: the world moved on by `flag` cars, so that its m_playerCars[0] is the car of this view; a pointer to the
+    // car itself adds the table's offset too early.
+    SEntityLayout *ownWorld = (SEntityLayout *)((char *)w + flag * (int)sizeof(CB3PlayerCar));
+    CWorldStream *stream = &w->m_streams[flag];
 
     stream->Link();
     g_environment.m_entry = flag;
     g_environment.RenderBackdropTexture();
-    // 0x3FA20 renders the six faces of the environment cube map from racer+0x12B810 when 0x73A190/94
-    // are set, and always ends by restoring the back buffer.
-    RenderEnvCube(&g_graphicsManager, &world->racers[flag].pos, flag);
+    // 0x3FA20 renders the six faces of the environment cube map from the player's car when a track is
+    // loaded, and always ends by restoring the back buffer.
+    RenderEnvCube(&g_graphicsManager, &RacerOf(&w->m_playerCars[flag])->Position(), flag);
     g_graphicsManager.RenderWater(flag + 1);
     g_graphicsManager.PushRenderTarget(1);
     PrepareReflect(stream);
@@ -1414,8 +1331,8 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     PrepareDrawStreamLit(stream);
     EnvDrawEffect();
     g_effectsManager.ResetAnchor();
-    if (world->views[flag].drawTraffic)
-        RenderTraffic((CB3TrafficSystem *)(base + 0x4DE0), flag);
+    if (w->m_streams[flag].m_flush)
+        RenderTraffic(&w->m_traffic, flag);
     RenderWorldRaceCars(mgr, flag, flag);
     g_effectsManager.ClearLists();
     RenderStreamDecals((CWorldStream *)stream);
@@ -1423,7 +1340,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     CB3EffectsManager *fx = &g_effectsManager;
     fx->Render(flag);
     CoronaFxDraw(fx, flag);
-    ((CVehicleModelSet *)(base + 0x1265C0))->UpdateLights(flag);
+    ((CVehicleModelSet *)&w->m_event)->UpdateLights(flag);
     RenderBlurredSection(stream);
     if (g_onlineStage) {
         // 0x1AE4E5: walks g_netSession's player slots up to the first empty one; nothing reads the result (the original keeps the loop)
@@ -1437,15 +1354,15 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
             } while (i < n);
         }
     }
-    if (!Field<bool>(base, 0x144333) && g_graphicsManager.m_viewHasWorld) {
+    if (!w->m_noFrontEndReturn && g_graphicsManager.m_viewHasWorld) {
         if (g_game.IsCrashMode())
-            ((CRacerTags *)(base + 0x12B260))->Render();
+            ((CRacerTags *)&w->m_crashScore)->Render();
         else
-            DrawResultTags((CRaceResults *)(base + 0x126B50), flag);
+            DrawResultTags(&w->m_results, flag);
     }
-    CB3StageLogic *mode = Field<CB3StageLogic *>(g_session, 0x1B8);
+    CB3StageLogic *mode = g_session->m_mode;
     if (mode && mode->DisplayDollarValuesAboveTraffic())
-        DrawHudCarTags(base + 0x126B50);
+        DrawHudCarTags(&w->m_results);
     if (flag < g_localCountA) {
         CLocalSlot *slot = &g_localSlotA + flag;
         if (slot)
@@ -1465,7 +1382,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     if (BlurSetup(flag, (SBlurParams *)((char *)g_graphicsManager.m_currentView2 + 0x60))) {
         // 0x1AE629-0x1AE698: while a 2P crash setup is current and a replay is showing with session slot 41
         // false, the original can skip the blur passes (its g_tracker compare there is a compiler artifact).
-        if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !Field<CB3StageLogic *>(g_session, 0x1B8)->IsCrashIntroPlaying() &&
+        if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !g_session->m_mode->IsCrashIntroPlaying() &&
               (void *)g_session == (void *)&g_tracker)) {
             const float *blur = (const float *)((char *)g_graphicsManager.m_currentView2 + 0x60);
             if (g_graphicsManager.m_feViewPasses && (void *)g_session != (void *)&g_game.crashSetup2P) {
@@ -1473,7 +1390,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
                 DrawScreenBlur2(blur);
             }
         }
-    } else if (!Field<bool>(racer, 0x12D0CA) && (void *)g_session != (void *)&g_tracker) {
+    } else if (!RacerOf(&ownWorld->m_playerCars[0])->progress.crashing && (void *)g_session != (void *)&g_tracker) {
         FeViewDrawPasses((CFeViewRecord *)g_graphicsManager.m_currentView2);
     }
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
@@ -1489,9 +1406,9 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
 // 0x1AD350 modes 0/1/2), and the selected car (entity `cursor`, -1 for none) drawn twice: first mirrored in y with
 // the reflection light set (the reflective floor), then upright with the main set, around SetupModelBlur. Ends
 // with the same glow and composite steps as Prepare. The light constants are the original's floats at 0x3B1900.
-static __forceinline void SetLobbyLight(char *car, bool mirror)
+static __forceinline void SetLobbyLight(CRacer *car, bool mirror)
 {
-    float *l = ((SCarDefinition *)(car + 0x10))->light;
+    float *l = ((SCarDefinition *)car->matrix)->light;
     if (mirror) {
         l[0] = 0.3125f;       l[1] = -0.247825757f; l[2] = -0.0931382477f;
         l[3] = 0.150000006f;  l[4] = 0.146874994f;  l[5] = 0.0851906464f;
@@ -1525,12 +1442,12 @@ static __forceinline void BeginLobbyView(CGraphicsManager *gm)
     gm->m_viewY = 0;
     RefreshLobbyViewBlock(gm, target);
 }
-// Turns the car upside down in place: its height and the y of its up axis (car + 0x10 is its SCarDefinition).
-static __forceinline void FlipLobbyCar(char *car)
+// Turns the car upside down in place: its height and the y of its up axis.
+static __forceinline void FlipLobbyCar(CRacer *car)
 {
-    // ONLY-MATCHING: through offsets, or the store of `visible` before the call moves.
-    Field<float>(car, 0x44) = 0.0f - Field<float>(car, 0x44);
-    Field<float>(car, 0x24) = 0.0f - Field<float>(car, 0x24);
+    // ONLY-MATCHING: through the plain floats, or the store of `visible` before the call moves.
+    car->matrix[13] = 0.0f - car->matrix[13];
+    car->matrix[5] = 0.0f - car->matrix[5];
 }
 struct SBlurTune;
 extern SBlurTune g_blurTune;                                        // 0x004D6FE0 (+0x25 a flag; render/radialblur.cpp)
@@ -1545,12 +1462,12 @@ static __forceinline void LobbyBloom(CGraphicsManager *gm, const float *view, un
 void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
 {
     CONV_STACK_ASM(mgr);    // keeps mgr on the stack, as in the game
-    char *base = (char *)mgr;
+    SEntityLayout *w = WorldMembers(mgr);
 
     g_environment.m_entry = 0;
     g_environment.RenderBackdropTexture();
     if (cursor >= 0)
-        RenderLobbyCube(&g_graphicsManager, &((SCarDefinition *)(Field<char *>(base, 0x12B7A8 + cursor * 4) + 0x10))->m.row[3]);
+        RenderLobbyCube(&g_graphicsManager, &((SCarDefinition *)RacerOf(w->m_racers[cursor])->matrix)->m.row[3]);
     else {
         CVec4 zero;
         zero.v = _mm_setzero_ps();
@@ -1574,15 +1491,14 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
         g_graphicsManager.m_feClearedFlag = false;
     }
     D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
-    // the world's own mesh renderer (+0x12ADB0), i.e. g_meshRenderer 0x7397B0
-    DrawTrackMeshLists((CMeshRenderer *)(base + 0x12ADB0), 0);
+    DrawTrackMeshLists(&w->TrackRenderer(), 0);
     EnvDrawEffect();
     g_effectsManager.ResetAnchor();
     SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
     if (cursor >= 0) {
-        char *car = Field<char *>(base, 0x12B7A8 + cursor * 4);
+        CRacer *car = RacerOf(w->m_racers[cursor]);
         SetLobbyLight(car, true);
-        ((SCarDefinition *)(car + 0x10))->visible = 1;
+        ((SCarDefinition *)car->matrix)->visible = 1;
         FlipLobbyCar(car);
         *((unsigned char *)&g_blurTune + 0x25) = 1;
         DrawModel((CModelDrawView *)car);
@@ -1593,8 +1509,8 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     }
     ResetBlurDeviceState();
     g_effectsManager.ClearLists();
-    DrawTrackMeshLists((CMeshRenderer *)(base + 0x12ADB0), 1);
-    DrawTrackMeshLists((CMeshRenderer *)(base + 0x12ADB0), 2);
+    DrawTrackMeshLists(&w->TrackRenderer(), 1);
+    DrawTrackMeshLists(&w->TrackRenderer(), 2);
     if (cursor >= 0)
         SetupScoreShadow((CScoreShadowView *)((char *)&g_environment + 0x640), cursor);
     g_environment.SpawnSunFlare();

@@ -1,4 +1,4 @@
-// The world's block of vehicle records as its constructor sets it up (0x1A99F0, this=EBX; 0xEE950 bytes at mgr+0x3C910).
+// The world's block of vehicle records as its constructor sets it up (0x1A99F0, this=EBX; 0xE9CB0 bytes at mgr+0x3C910).
 // Must stay out of debug/entitymgr.h, which many files include: there it changes the code of unrelated functions (0x5F4A0).
 // The block constructs 2 + 5 + 5 + 0x40 wheel-bearing vehicle records (base vtable 0x3B1188 while its arrays are
 // built; 0x1A9C40, return this, is the element constructor) and 0x20 + 0x40 vtable-only records.
@@ -6,6 +6,7 @@
 #define DEBUG_ENTITYMGR_TYPES_H
 
 #include "vehicle/cartables.h"          // the tables of the records' virtual functions
+#include "vehicle/entitytable.h"        // CEntitySlot
 #include "vehicle/vtcar.h"
 #include "vehicle/vehiclesim.h"
 #include "traffic/carview.h"
@@ -46,18 +47,26 @@ struct SEntCarC : SEntCarBase { char x[0x1560 - 0x1350]; SEntCarC() { vt.m_table
 struct SEntCarD : SEntCarBase { char x[0x2430 - 0x1350]; SEntCarD() { vt.m_table = &g_vtPoolCar; } };       // 0x3B11EC
 struct SEntSimple20 { SCarVptr vt; char d[0x780 - 4]; SEntSimple20() : vt(&g_vtPropCar20) {} };             // 0x3B1120
 struct SEntSimple40 { SCarVptr vt; char d[0x4E0 - 4]; SEntSimple40() : vt(&g_vtPropCar40) {} };             // 0x3B1108
-struct SEntTypeEBody
+struct SEntTypeEBody                    // CVehicleBank in src/vehicle/surfaces.cpp is the same block
 {
-    char          pad0000[0x1CB80];
+    char          pad0000[0x70];
+    CEntitySlot   m_slots[0x4C8];       // +0x70 everything that can be hit (g_entitySlots)
+    char          padE5F0[0x1CB70 - 0xE5F0];
+    int           m_numSlots;           // +0x1CB70
+    char          pad1CB74[0x1CB80 - 0x1CB74];
     SEntCarA      a[2];                 // +0x1CB80
     SEntCarB      b[5];                 // +0x26120
     SEntCarC      c[5];                 // +0x2CCA0
     SEntCarD      d[0x40];              // +0x33780
     SEntSimple20  e[0x20];              // +0xC4380
     SEntSimple40  f[0x40];              // +0xD3380
-    char          tail[0x12B260 - 0x3C910 - 0xE6B80];
+    struct CPoolCar *m_crashedCars[0x40];   // +0xE6B80 the traffic cars of d in use
+    int           m_numCars[3];         // +0xE6C80 used records of a, b and c
+    int           m_numCrashedCars;     // +0xE6C8C
+    char          padE6C90[0xE9CB0 - 0xE6C90];
     SEntTypeEBody();                    // 0x1A99F0
     static void *operator new(size_t, void *p) throw() { return p; }
 };
+typedef char CheckSize_SEntTypeEBody[sizeof(SEntTypeEBody) == 0xE9CB0 ? 1 : -1];
 
 #endif

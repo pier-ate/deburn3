@@ -171,7 +171,7 @@ struct CHitBoxCar
 struct CHitMassCar
 {
     char     pad00[0xA0];
-    CVec4    m_a0;                      // +0xA0
+    CVec4    m_position;                // +0xA0 row 3 of its copy of the world matrix (CB3CollidingBody::m_invMatrix)
     char     padB0[0x168 - 0xB0];
     float    m_mass;                    // +0x168
 };
@@ -217,7 +217,7 @@ float __stdcall ContactImpulseBox(CHitCar *carB, CHitCar *carA, const CVec4 *poi
         d = *Mat3Mul(&tmp, d, r);
         vn = normal->Dot(*vel);
         CVec4 ra = Vec4Sub(*point, m->row[3]);
-        CVec4 rb = Vec4Sub(*point, b->m_a0);
+        CVec4 rb = Vec4Sub(*point, b->m_position);
         CVec4 rxn;
         rxn = Vec4Cross(ra, *normal);
         CVec4 wa = HitRotate(a->m_invInertia, rxn);

@@ -265,6 +265,13 @@ extern unsigned short g_hudTagName[64]; // 0x00494E78 (the last character is for
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
                              float scale, int money, bool moneyTag, float flagScale);
 
+// What the `tags` pointers of this file are: the race results (world+0x126B50) and behind them a text for each car.
+struct CTagTexts : CRaceResults
+{
+    unsigned short text[1][64];         // +0x24 one for each of g_hudCars (more than one)
+};
+typedef char CheckSize_CTagTexts[offsetof(CTagTexts, text) == 0x24 ? 1 : -1];
+
 // FUNCTION: 0x0018ef10 ?DrawTag@CHudCar@@QAEXHPAXHM_N@Z
 // Draws the money tag of one car: the amount as text, and the name of the player's car or the traffic model
 // (cut to 63 characters).
@@ -277,7 +284,7 @@ void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
     g_hudTagHeight = h->m_model->m_boxMaxY;
     pos = car->m_matrix->row[3];
     pos.y += h->m_model->m_boxMaxY;
-    unsigned short *text = (unsigned short *)((char *)tags + idx * 0x80 + 0x24);
+    unsigned short *text = ((CTagTexts *)tags)->text[idx];
     FormatMoney(text, money);
     int nameId;
     if (car->m_control == 1) {
@@ -342,21 +349,6 @@ static SVec4Init kTagDimData(0.5f, 0.5f, 0.5f, 1.0f);                  // 0x4168
 #define TAG_BUMP(r)     TAG_PROGRESS(r)->carHealth
 #define TAG_FLAG(r)     TAG_PROGRESS(r)->kind
 
-// The view being rendered as the tags read it (g_graphicsManager.m_currentView, 0x4D6520): a CViewCamera (cg1/viewcamera.h)
-// followed by the screen size and the clip planes.
-struct CTagView
-{
-    CMatrix      matrix;                // +0x00 world -> view
-    CVec2        offset;                // +0x40
-    CVec2        viewWindow;            // +0x48
-    CVec2        invWindow;             // +0x50
-    char         pad58[0x78 - 0x58];
-    int          width;                 // +0x78 pixels
-    int          height;                // +0x7C
-    int          m_80;
-    float        nearZ;                 // +0x84
-    float        farZ;                  // +0x88
-};
 // g_graphicsManager + 0x580 (0x4D66F0): the camera's world -> clip matrix.
 #define TAG_CLIP_MATRIX (*(const CMatrix *)g_graphicsManager.m_viewProjMatrix)
 struct CTagV3 { float x, y, z; };       // a point without w (RwV3d-like)
@@ -426,19 +418,19 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 // FUNCTION: 0x0018f060
 // Draws one tag at world position *pos: a name tag (moneyTag false: a triangle marker when far, otherwise
 // the text, a bump bar, a name line), or the money tag (text, money line, backdrop).
-// `tags` is the per-car tag state block (state per car at [a], mode at +0x18, style at +0x20),
+// `tags` is the CRaceResults (enabled[a] = the racer's tag is drawn as a text, modeValue = the style),
 // `b` the racer the tag is for, `c` the local racer.
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
                              float scale, int money, bool moneyTag, float flagScale)
 {
-    CTagView *view = (CTagView *)g_graphicsManager.m_currentView;
+    CViewCamera *view = g_graphicsManager.m_currentView;
     // These must be declared in this order: it decides the operand order of the products below.
     CVec2 tri[3];               // the triangle marker
-    CVec2 window = view->viewWindow;
-    CVec2 invWindow = view->invWindow;
-    CMatrix viewM = view->matrix;
-    float w = (float)view->width;
-    float h = (float)view->height;
+    CVec2 window = view->m_viewWindow;
+    CVec2 invWindow = view->m_invWindow;
+    CMatrix viewM = view->m_texProj;
+    float w = (float)view->m_width;
+    float h = (float)view->m_height;
     float halfW = 0.0f, halfBar = 0.0f;     // half the marker's width, half the bar's height
     bool chevron = false;       // draw the bump bar
     bool name = false;          // draw the racer's name line
@@ -447,8 +439,8 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     CVec2 zero(0.0f, 0.0f);     // the triangle's origin
     CVec2 anchor;               // the text position
     CVec2 textScale;            // must be a local of its own
-    float nearZ = view->nearZ;
-    float farZ = view->farZ;
+    float nearZ = view->m_nearClip;
+    float farZ = view->m_farClip;
     CMatrix clipM = TAG_CLIP_MATRIX;
     CTagV3 p = *(CTagV3 *)pos;
     CTagV4 clip;
@@ -474,17 +466,17 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     if (moneyTag)
         box = false;
     else {
-        if (((int *)tags)[a] == 0) {
+        if (((CRaceResults *)tags)->enabled[a] == 0) {
             box = true;
-            if (z < krTagBarZ && ((int *)tags)[6] == 1) {
+            if (z < krTagBarZ && ((CRaceResults *)tags)->count == 1) {
                 box = false;
-                ((int *)tags)[a] = 1;
+                ((CRaceResults *)tags)->enabled[a] = 1;
             }
         } else {
             box = false;
-            if (krTagBarZ < z && ((int *)tags)[6] == 1) {
+            if (krTagBarZ < z && ((CRaceResults *)tags)->count == 1) {
                 box = true;
-                ((int *)tags)[a] = 0;
+                ((CRaceResults *)tags)->enabled[a] = 0;
             }
         }
     }
@@ -538,7 +530,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         name = false;
         col2.w = alpha;
     } else {
-        switch (((int *)tags)[8]) {
+        switch (((CRaceResults *)tags)->modeValue) {
         case 1:
             col1 = kTagBlue;
             box = true;

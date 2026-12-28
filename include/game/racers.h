@@ -14,7 +14,8 @@ struct CAIPlanner;
 struct CAIBehaviour;
 struct CRoadSeg;
 struct SCarDamage;
-struct CMatrix;                        // only declared: with core/matrix.h included here 0x5C380 and 0x5F4A0 change
+struct SCarDefinition;
+struct CMatrix;                       // only declared: with core/matrix.h included here 0x5C380 and 0x5F4A0 change
 struct CVec4;
 
 // The part of a racer's AI driver read here.
@@ -201,9 +202,12 @@ struct CRaceProgress : public CB3FinishedScore
     bool      hornOn;                   // 0x82D (racer+0x18FD) it sounds the horn (an AI driver flashes its headlights)
     char      pad82E;
     unsigned char lightFlags;           // 0x82F (racer+0x18FF) lights of the car model
-    char      pad830[0x850 - 0x830];
+    unsigned char sidedIndicators;      // 0x830 (racer+0x1900) the indicators of the front and the rear glow in two colours
+    bool      strongFlame;              // 0x831 (racer+0x1901) handed to CBoostBar::GetFlame for the boost flames' glow
+    char      pad832[0x850 - 0x832];
     int       kind;                     // 0x850 (racer+0x1920) ERacerKind
-    char      pad854[0x8A0 - 0x854];
+    char      pad854[0x860 - 0x854];
+    float     replayMatrix[16];         // 0x860 (racer+0x1930) where the replay draws the car, with atReplayPlace (ReplayMatrix())
     int       snapA;                    // 0x8A0 (racer+0x1970) the car's id, a CgsID (CarId())
     int       snapB;                    // 0x8A4 (racer+0x1974)
     char      pad8A8[0x8B0 - 0x8A8];
@@ -214,7 +218,7 @@ struct CRaceProgress : public CB3FinishedScore
     bool      atReplayPlace;            // 0x8DB (racer+0x19AB) drawn at the replay's place, not at the car's
     char      pad8DC[0x8EC - 0x8DC];
     char      slot;                     // 0x8EC (racer+0x19BC) index into g_racerSlots (signed)
-    char      m8ED;                     // 0x8ED (racer+0x19BD) cleared when a player opens the pause page online
+    char      controlsOn;               // 0x8ED (racer+0x19BD) the player's pad drives the car; cleared when a player opens the pause page online
     bool      m8EE;                     // 0x8EE (racer+0x19BE) the crash of its car ends (CVehicle::StopCrashing)
     char      pad8EF[0x900 - 0x8EF];
     float     lastDriveDir[4];          // 0x900 (racer+0x19D0)
@@ -239,7 +243,10 @@ struct CRaceProgress : public CB3FinishedScore
     char      pad1384[0x138C - 0x1384];
     signed char nextCheckpoint;         // 0x138C (racer+0x245C) AI drivers: index into the speed profile's entries
     bool      crashProtected;                    // 0x138D (racer+0x245D) the same; cleared when the showing ends
-    char      pad138E[0x1700 - 0x138E];
+    char      pad138E[0x13A0 - 0x138E];
+    struct CPad **pads;                 // 0x13A0 (racer+0x2470) local players: the player's entry at g_game+0x28930, which begins with its pad
+    unsigned char packedControls[3];    // 0x13A4 (racer+0x2474) for the network: throttle and brake, steering, buttons and gear
+    char      pad13A7[0x1700 - 0x13A7];
     int       playerIndex;              // 0x1700 (racer+0x27D0) local player index (indexes
                                         //        g_playerFlows; the game modes test it == 0)
     char      pad1704[0x1708 - 0x1704];
@@ -283,6 +290,7 @@ struct CRaceProgress : public CB3FinishedScore
     __forceinline CVec4 &MoveTo() { return *(CVec4 *)moveTo; }
     __forceinline CVec4 &RoadDirection() { return *(CVec4 *)roadDirection; }
     __forceinline CVec4 &LastDriveDir() { return *(CVec4 *)lastDriveDir; }
+    __forceinline const CMatrix &ReplayMatrix() const { return *(const CMatrix *)replayMatrix; }
     __forceinline CAIPlanner &Planner() { return *(CAIPlanner *)planner; }
     __forceinline CAIBehaviour &Behaviour() { return *(CAIBehaviour *)behaviour; }
     __forceinline const CgsID &CarId() const { return *(const CgsID *)&snapA; }
@@ -316,7 +324,8 @@ struct CRacer                           // 0x27E0 bytes
 
     void Retire(int reason);            // 0x0018E050 (this=EAX, ret 4); track/gamedata.cpp calls it
 
-    __forceinline CMatrix &Matrix() { return *(CMatrix *)matrix; }          // not a CMatrix: that would move the racers in CRaceState
+    __forceinline SCarDefinition &Definition() { return *(SCarDefinition *)matrix; }        // +0x10 (physics/cardamage.h): place, model, lights
+    __forceinline CMatrix &Matrix() { return *(CMatrix *)matrix; }        // not a CMatrix: that would move the racers in CRaceState
     __forceinline CVec4 &Right() { return *(CVec4 *)&matrix[0]; }          // +0x10
     __forceinline CVec4 &At() { return *(CVec4 *)&matrix[8]; }             // +0x30
     __forceinline const CVec4 &Position() const { return *(const CVec4 *)&matrix[12]; }    // +0x40
@@ -353,12 +362,14 @@ struct CRaceState
     CSplit  *splits;                    // 0x00 (0x73A184)
     int      numSplits;                 // 0x04 (0x73A188)
     int      numFinished;               // 0x08 (0x73A18C) racers that came to the end of the race; the next one's rank
-    int      f0c;                       // 0x0C (0x73A190) copied into the net snapshot header
+    int      f0c;                       // 0x0C (0x73A190) the loaded track, a CgsID, 0 for none (SetWorldTrackID 0x1AAE30)
     int      f10;                       // 0x10 (0x73A194)
     bool     pointToPoint;              // 0x14 (0x73A198) probably
-    char     pad15[0x18 - 0x15];
+    bool     trackNameHasM;             // 0x15 (0x73A199) the fourth letter of the track's name is an M
+    bool     roadDirection;             // 0x16 (0x73A19A) the way the road is driven
+    char     pad17;
     int      numRacers;                 // 0x18 (0x73A19C)
-    char     pad1C[0x20 - 0x1C];
+    int      numPrepared;               // 0x1C (0x73A1A0) while loading: racers whose car is loaded
     int      numActiveRacers;            // 0x20 (0x73A1A4) really all racers still in the race (0x24F10)
     CRacer  *racers[kMaxRacers];        // 0x24 (0x73A1A8)
     int      numLocal;                  // 0x3C (0x73A1C0) local racers

@@ -52,7 +52,7 @@ struct CLinkRing
 struct CRoadNode                        // 0x118 bytes
 {
     int             m_speeds[4];            // +0x00
-    float          *m_times[4];         // +0x10 per lane group: 11 floats
+    float          *m_times[4];         // +0x10 per link: vehicles per minute for each type (rates, not times: RandomTime divides a minute by them)
     CDistanceTable *m_tables[4];        // +0x20 per lane group
     int             m_schedules[4];            // +0x30
     CNodeLinks     *m_links;            // +0x40

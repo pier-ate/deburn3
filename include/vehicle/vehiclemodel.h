@@ -44,8 +44,11 @@ public:
     unsigned char m_lastCheckpoint;                       // +0x2410
     char    m_pad2411[0x2464 - 0x2411];
     int     m_loadState;                             // +0x2464
-    char    m_pad2468[0x27D0 - 0x2468];
-    int     m_playerIndex;                             // +0x27D0 local player index
+    char    m_pad2468[0x2470 - 0x2468];
+    struct CPad **m_pads;                        // +0x2470 the player's pads (an entry of 0x24 bytes at g_game+0x28930)
+    char    m_pad2474[0x2480 - 0x2474];
+    char    m_crashRecorder[0x27D0 - 0x2480];    // +0x2480 an SFxObj (fx/fxtypes.h): CRaceProgress::crashRecorder points here
+    int     m_playerIndex;                            // +0x27D0 local player index
     char    m_pad27D4[0x27D9 - 0x27D4];
     bool    m_watching;                             // +0x27D9
 };

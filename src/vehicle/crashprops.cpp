@@ -252,8 +252,8 @@ bool __stdcall PrepareCrashDirector(SCrashTableInit *table)
         RegisterFloatInl("Air Ram Low Speed Multiplier", "CAD Properties", &table->m_ramLowSpeed, g_cadCfgPath, 0.0f, 2.0f, 2, tag);
         table->m_registered = true;
     }
-    if (table->m_598 == 0)
-        table->m_598 = 1;
+    if (table->m_prepared == 0)
+        table->m_prepared = 1;
     table->m_0e = false;
     table->m_seedB = 0x2B9D6F8;
     table->m_seedA = (int)0xFD462907;

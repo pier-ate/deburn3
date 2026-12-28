@@ -8,7 +8,7 @@
 #include "audio/trackaudio.h"
 
 extern const float g_k39BF24 = 3.1415927f;      // 0x0039BF24 (rdataconst.h)
-SFxCarVec30 g_carVecs;                          // car+0x204 target (0x30 basis bytes + position)
+CMatrix g_carVecs;                              // car+0x204 target
 
 CB3EffectsManager g_effectsManager;                                 // 0x005A9A00
 float g_breakerRandScale = 2.3283064e-10f;      // 0x0054F46C

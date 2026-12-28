@@ -300,7 +300,7 @@ void CEnvironment::Update(float dt)
 {
     float t = m_skySpeed * dt + m_skyTime + 1.0f;
     m_skyTime = t - (float)(int)t;
-    bool tint = g_raceState.pad15[0] || g_raceState.pointToPoint;
+    bool tint = g_raceState.trackNameHasM || g_raceState.pointToPoint;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         if (tint)
             UpdateSunByPlace(this, i);
@@ -581,7 +581,7 @@ void UpdateSunByPlace(CEnvironment *env, int racer)
     CEnvEntry *entry = &env->m_entries[racer];
     CVec4 pos;
     pos = g_raceState.racerPool[racer].Position();
-    // f0c, f10: the track ID (must stay read in the call)
+    // The id of the track. It must stay read in the call.
     switch (g_game.trackList.GetRegion(*(const CgsID *)&g_raceState.f0c)) {
     case REGION_AS: {
         float t = (pos.z - 3290.0f) * 0.00714285718f;

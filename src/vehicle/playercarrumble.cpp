@@ -278,50 +278,6 @@ static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 #endif
 }
 
-// The racer a player car points at (+0x1580): the pad list and the "controls locked" flag.
-struct CCtlRacerView
-{
-    char    pad0000[0x19BC];
-    signed char m_slot;                 // +0x19BC racer slot (the AddAward argument)
-    char    pad19BD[0x2470 - 0x19BD];
-    CPad  **m_pads;                     // +0x2470
-    char    pad2474[0x27D0 - 0x2474];
-    int     m_playerIndex;                     // +0x27D0 player index
-    char    pad27D4[0x27D8 - 0x27D4];
-    char    m_aiControlled;                     // +0x27D8
-};
-
-// A player car as the control update reads it (the full class is in vehicle/playercar.h).
-class CCtlCarView
-{
-public:
-    virtual void Update(); virtual void Release(); virtual void StartCrashing(); virtual void StopCrashing(); virtual void PreStep();
-    virtual void V5(); virtual void SetInput(); virtual void SetUpCollisionBools();
-    virtual void DoCrashBreaker(int arg);           // +0x20
-    char            pad04[0xB0 - 0x04];
-    struct { float x, y, z, w; } m_velocity;  // +0xB0 (w = speed; plain floats: an aligned CVec4 here moves the whole view by 0x10)
-    struct { float x, y, z, w; } m_direction;  // +0xC0 velocity direction (CDragView::m_direction)
-    char            padD0[0x204 - 0xD0];
-    CMatrix        *m_matrix;           // +0x204
-    char            pad208[0x13FC - 0x208];
-    CCarControls    m_controls;         // +0x13FC
-    char            pad141C[0x1530 - 0x141C];
-    float           m_boost;            // +0x1530
-    char            pad1534[0x1540 - 0x1534];
-    char            m_1540;             // +0x1540
-    char            pad1541[0x1580 - 0x1541];
-    CCtlRacerView *m_racer;          // +0x1580
-    char            pad1584[0x3A74 - 0x1584];
-    float           m_lastBoost;        // +0x3A74
-    float           aftertouchRoll;             // +0x3A78
-    char            pad3A7C[0x4AC3 - 0x3A7C];
-    char            m_aftertouchAllowed;             // +0x4AC3
-    char            pad4AC4;
-    char            m_aftertouched;             // +0x4AC5
-    char            crashbreakerReady;             // +0x4AC6
-    char            slowMotion;             // +0x4AC7
-};
-
 // Members of the game's big objects. Must be reached through the object: as globals of their own they change the code of 0x11D460.
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)    // 0x005A3759 (app/racetask.h)
 #define g_modeA IN_OBJECT(g_game, 0x2de5c, char (*)[])          // 0x004D4FFC (app/racetask.h)
@@ -367,29 +323,6 @@ struct SGroundHit                       // QueryB result, 0x70 bytes (the rest i
     char  rest[0x50];
 };
 
-struct CCarResetView
-{
-    char    pad000[0xC0];
-    CVec4   m_direction;                       // +0xC0 copy of the matrix row 2
-    CVec4   m_angVelocity, m_angMomentum, m_impulse, m_angImpulse, m_force, m_torque, m_pushOut;
-    char    pad140[0x204 - 0x140];
-    CMatrix *m_matrix;                  // +0x204
-    char    pad208[0x215 - 0x208];
-    unsigned char m_driverKind;                // +0x215
-    char    m_streamSection;                      // +0x216
-    char    m_streamIndex;                      // +0x217
-    char    pad218[0x1390 - 0x218];
-    float   m_driftSlideMax;                     // +0x1390 the drift blend's start value
-    char    pad1394[0x141C - 0x1394];
-    float   m_lastThrottle, m_lastBrake, m_lastSteer, m_1428, m_slideTime;
-    float   m_lastSlideBlend;                     // +0x1430 = m_driftSlideMax
-    float   m_1434, m_fullSteerTime, m_airTime;
-    float   m_slideBlend;                     // +0x1440 = m_driftSlideMax
-    char    m_boosting, m_wasInAir, m_boostStart;
-    char    pad1447[0x1524 - 0x1447];
-    int     m_powerslide;                     // +0x1524
-};
-
 // FUNCTION: 0x0011f890 ?ResetOnTrack@CVehicle@@QAE_N_NH@Z
 // Puts the car back on the road: clears its forces, steering and spin, looks for the ground from 4 above to 5 below it and
 // stands it there, upright on the surface. `a`: also gives it a speed, that of car `b` less 9, at least 55 mph.
@@ -399,41 +332,40 @@ struct CCarResetView
 // _mm_store_ps stores (the compiler does not move other loads above them).
 bool CVehicle::ResetOnTrack(bool a, int b)
 {
-    CCarResetView *c = (CCarResetView *)this;
-    CMatrix *m = c->m_matrix;
-    c->m_lastThrottle = 0.0f;
-    c->m_lastBrake = 0.0f;
-    c->m_lastSteer = 0.0f;
-    c->m_1428 = 0.0f;
-    c->m_slideTime = 0.0f;
-    c->m_lastSlideBlend = c->m_driftSlideMax;
-    c->m_1434 = 0.0f;
-    c->m_fullSteerTime = 0.0f;
-    c->m_airTime = 0.0f;
-    c->m_slideBlend = c->m_driftSlideMax;
-    c->m_boosting = 0;
-    c->m_wasInAir = 0;
-    c->m_boostStart = 0;
-    c->m_powerslide = 0;
-    c->m_angVelocity.v = _mm_setzero_ps();
-    c->m_angMomentum.v = _mm_setzero_ps();
-    c->m_impulse.v = _mm_setzero_ps();
-    c->m_angImpulse.v = _mm_setzero_ps();
-    c->m_force.v = _mm_setzero_ps();
-    c->m_torque.v = _mm_setzero_ps();
+    CMatrix *m = m_matrix;
+    m_lastThrottle = 0.0f;
+    m_lastBrake = 0.0f;
+    m_lastSteer = 0.0f;
+    m_1428 = 0.0f;
+    m_slideTime = 0.0f;
+    m_lastSlideBlend = m_driftSlideMax;
+    m_1434 = 0.0f;
+    m_fullSteerTime = 0.0f;
+    m_airTime = 0.0f;
+    m_slideBlend = m_driftSlideMax;
+    m_boosting = 0;
+    m_wasInAir = 0;
+    m_boostStart = 0;
+    m_powerslide = 0;
+    m_angVelocity.v = _mm_setzero_ps();
+    m_angMomentum.v = _mm_setzero_ps();
+    m_impulse.v = _mm_setzero_ps();
+    m_angImpulse.v = _mm_setzero_ps();
+    m_force.v = _mm_setzero_ps();
+    m_torque.v = _mm_setzero_ps();
     CVec4 zero;
     zero.v = _mm_setzero_ps();
     CONV_EXPOSE(zero);
-    _mm_store_ps(&c->m_direction.x, m->row[2].v);
-    c->m_streamSection = WorldSectionAt(&g_worldStreams[c->m_streamIndex], &c->m_matrix->row[3]);
-    if (c->m_streamSection != -1 || (c->m_driverKind != 2 && c->m_driverKind != 3)) {
+    _mm_store_ps(&m_direction.x, m->row[2].v);
+    m_streamSection = WorldSectionAt(&g_worldStreams[m_streamIndex], &m_matrix->row[3]);
+    if (m_streamSection != -1 || (m_driverKind != 2 && m_driverKind != 3)) {
         CVec4 seg[2];
-        seg[0] = c->m_matrix->row[3];
-        seg[0].y = c->m_matrix->row[3].y + 4.0f;
-        seg[1] = c->m_matrix->row[3];
-        seg[1].y = c->m_matrix->row[3].y - 5.0f;
+        seg[0] = m_matrix->row[3];
+        seg[0].y = m_matrix->row[3].y + 4.0f;
+        seg[1] = m_matrix->row[3];
+        seg[1].y = m_matrix->row[3].y - 5.0f;
         SGroundHit hit;                 // hit position, surface normal
-        if (!g_worldStreams[c->m_streamIndex].QueryB(c->m_streamSection, seg, &hit)) {
+        if (!g_worldStreams[m_streamIndex].QueryB(m_streamSection, seg, &hit)) {
             CVec4 t0;
             t0.v = zero.v;
             SetVelocityRatios(t0);
@@ -441,20 +373,20 @@ bool CVehicle::ResetOnTrack(bool a, int b)
             CollideWheels();
             for (int i = 0; i < m_numWheels; i++)
                 m_wheels[i].m_lastRideHeight = m_wheels[i].m_rideHeight;
-            _mm_store_ps(&c->m_impulse.x, zero.v);
-            _mm_store_ps(&c->m_angImpulse.x, zero.v);
-            _mm_store_ps(&c->m_force.x, zero.v);
-            _mm_store_ps(&c->m_torque.x, zero.v);
-            _mm_store_ps(&c->m_pushOut.x, zero.v);
+            _mm_store_ps(&m_impulse.x, zero.v);
+            _mm_store_ps(&m_angImpulse.x, zero.v);
+            _mm_store_ps(&m_force.x, zero.v);
+            _mm_store_ps(&m_torque.x, zero.v);
+            _mm_store_ps(&m_pushOut.x, zero.v);
             UpdateSuspension(g_frameTime);
             return false;
         } else {
             float h = m_wheels[0].m_radius;
-            *c->m_matrix = LookAt(hit.normal, c->m_matrix->row[2]);
-            c->m_matrix->row[3].v = _mm_add_ps(hit.pos.v, _mm_mul_ps(hit.normal.v, _mm_load1_ps(&h)));
-            c->m_matrix->Orthonormalise();
-            SetCarMatrix((CB3CollidingBody *)this, c->m_matrix);
-            c->m_direction = c->m_matrix->row[2];
+            *m_matrix = LookAt(hit.normal, m_matrix->row[2]);
+            m_matrix->row[3].v = _mm_add_ps(hit.pos.v, _mm_mul_ps(hit.normal.v, _mm_load1_ps(&h)));
+            m_matrix->Orthonormalise();
+            SetCarMatrix((CB3CollidingBody *)this, m_matrix);
+            m_direction = m_matrix->row[2];
             if (a) {
                 float t = krLeadMinSpeed;
                 if (b)
@@ -469,11 +401,11 @@ bool CVehicle::ResetOnTrack(bool a, int b)
             CollideWheels();
             for (int i = 0; i < m_numWheels; i++)
                 m_wheels[i].m_lastRideHeight = m_wheels[i].m_rideHeight;
-            _mm_store_ps(&c->m_impulse.x, zero.v);
-            _mm_store_ps(&c->m_angImpulse.x, zero.v);
-            _mm_store_ps(&c->m_force.x, zero.v);
-            _mm_store_ps(&c->m_torque.x, zero.v);
-            _mm_store_ps(&c->m_pushOut.x, zero.v);
+            _mm_store_ps(&m_impulse.x, zero.v);
+            _mm_store_ps(&m_angImpulse.x, zero.v);
+            _mm_store_ps(&m_force.x, zero.v);
+            _mm_store_ps(&m_torque.x, zero.v);
+            _mm_store_ps(&m_pushOut.x, zero.v);
             UpdateSuspension(g_frameTime);
             return true;
         }
@@ -502,7 +434,6 @@ void CVehicle::SetVelocityRatios(const CVec4 &v)
 // The mesh surface record seen by the callback: type byte + flag byte (0x1000 = word bit 12).
 struct CSurfaceFlags { char pad00[4]; unsigned short word; };
 struct CContactItem { char pad00[0x10]; CVec4 normal; char pad20[0x60 - 0x20]; CSurfaceFlags *surface; };
-struct CContactCar { char pad00[0xB0]; CVec4 m_velocity; };
 
 // FUNCTION: 0x0011abb0
 // True when the two points lie within half a unit in height and close together on the ground plane.
@@ -529,7 +460,7 @@ bool PlayerContactCallback(CMeshItem *item, CB3CollidingBody *car)
     if (type != 0x23 && type != 0x22 && !(word & 0x1000)) {
         if (type >= 0x15 && type <= 0x20) {
             CVec4 n;
-            n.v = ((CContactCar *)car)->m_velocity.v;
+            n.v = ((const CVec4 *)&((CVehicle *)car)->m_velocityX)->v;      // Velocity() would be called here
             if (n.Dot(it->normal) > 0.5f)
                 return true;
         }
@@ -541,28 +472,6 @@ bool PlayerContactCallback(CMeshItem *item, CB3CollidingBody *car)
 }
 #pragma inline_depth()
 
-// The parts of the player car that 0x11BC60 touches beyond vehiclesim.h's CVehicle view.
-struct SPlayerCarView
-{
-    char          pad000[0xBC];
-    float         m_speed;                  // +0xBC
-    char          pad0C0[0x1D0 - 0xC0];
-    CVec4         m_vel;                    // +0x1D0 not a velocity: the maximum corner of the car's box (0x11A8F0 sets it)
-    char          pad1E0[0x200 - 0x1E0];
-    CContactList *m_contacts;               // +0x200
-    CMatrix      *m_matrix;                 // +0x204
-    char          pad208[0x216 - 0x208];
-    char          m_section;                // +0x216
-    char          m_stream;                 // +0x217
-    char          pad218[0x11D0 - 0x218];
-    CMatrix       m_hull[6];                // +0x11D0 the six hull corner poses
-    char          pad1350;
-    char          m_allFacesOn;                   // +0x1351 set while the hull poses are to be added
-    char          pad1352[0x13F4 - 0x1352];
-    struct CRacer *m_racer;                 // +0x13F4
-};
-typedef char CheckOffset_SPlayerCarView_racer[offsetof(struct SPlayerCarView, m_racer) == 0x13F4 ? 1 : -1];
-
 void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);      // 0x001AFF70
 extern char g_contactLock;              // 0x00478A30
 
@@ -573,43 +482,42 @@ extern char g_contactLock;              // 0x00478A30
 // Must stay: SetType in each arm of the if, and the stream looked up again for `ws`.
 void CVehicle::CacheWorldTriangles(int a)
 {
-    SPlayerCarView *v = (SPlayerCarView *)this;
     float step;
-    if (v->m_racer->progress.kind == 0)
-        step = v->m_speed * g_frameTime;
+    if (m_racer->progress.kind == 0)
+        step = m_speed * g_frameTime;
     else if (a > 0)
-        step = (float)a * v->m_speed * g_frameTime;
+        step = (float)a * m_speed * g_frameTime;
     else
         step = 0.0f;
-    CVec4 q;
-    CVec4 *pos = &v->m_matrix->row[3];
+    CVec4 q;                            // the query's sphere: centre and radius
+    CVec4 *pos = &m_matrix->row[3];
     q.x = pos->x;
     q.y = pos->y;
     q.z = pos->z;
-    float speed = v->m_vel.Length();    // must be read before the count is cleared
-    v->m_contacts->count = 0;
-    q.w = speed + step;
+    float reach = m_boxMax.Length();    // must be read before the count is cleared
+    m_contacts->count = 0;
+    q.w = reach + step;
     g_contactLock = 0;
-    v->m_section = WorldSectionAt(&g_worldStreams[v->m_stream], &v->m_matrix->row[3]);
-    CWorldStream *ws = &g_worldStreams[v->m_stream];
-    SStreamBlock *blk = ws->ReadyB(v->m_section);
+    m_streamSection = WorldSectionAt(&g_worldStreams[m_streamIndex], &m_matrix->row[3]);
+    CWorldStream *ws = &g_worldStreams[m_streamIndex];
+    SStreamBlock *blk = ws->ReadyB(m_streamSection);
     if (blk)
         WalkMesh(blk->collision, &q, (void *)PlayerContactCallback, this);
-    if (v->m_allFacesOn) {
-        if (v->m_contacts->count < 0x5A) {
+    if (m_allFacesOn) {
+        if (m_contacts->count < 0x5A) {
             int i = 0;
             do {
-                v->m_contacts->tris[v->m_contacts->count] = v->m_hull[i];
-                v->m_contacts->ids[v->m_contacts->count] = 0;
+                m_contacts->tris[m_contacts->count] = m_hullFaces[i];
+                m_contacts->ids[m_contacts->count] = 0;
                 if (i < 2)
-                    ((CSurfaceId &)v->m_contacts->ids[v->m_contacts->count]).SetType(0x26);
+                    ((CSurfaceId &)m_contacts->ids[m_contacts->count]).SetType(0x26);
                 else
-                    ((CSurfaceId &)v->m_contacts->ids[v->m_contacts->count]).SetType(0x1A);
-                v->m_contacts->count++;
+                    ((CSurfaceId &)m_contacts->ids[m_contacts->count]).SetType(0x1A);
+                m_contacts->count++;
                 i++;
             } while (i < 6);
         } else {
-            v->m_allFacesOn = 0;
+            m_allFacesOn = 0;
         }
     }
 }
@@ -640,9 +548,6 @@ void CVehicle::CopyDriveState()
     m_damage->boostStart = m_boostStart;
 }
 
-// Racer record fields read by AcquireTuning: the id at +0x1970.
-struct SRacerId { char pad000[0x1970]; CgsID m_id; };
-
 // FUNCTION: 0x0011a810
 // Finds the tuning record of the car's model in the bank (six slots) and copies it to the car. The first free slot gets a
 // new record if the model is not there yet; with the bank full it returns 0.
@@ -662,8 +567,8 @@ CVehicleTuning * __stdcall AcquireTuning(CTuningBank *bank, CVehicle *car)
             return bank->m_slots[i];
         }
         CVehicle *owner = *(CVehicle *MATCH_VOLATILE *)&car;
-        SRacerId *racer = (SRacerId *)((int)owner > (int)t ? owner->m_racer : owner->m_racer);   // equal arms (see above)
-        if (t->m_id == racer->m_id) {
+        CRacer *racer = (int)owner > (int)t ? owner->m_racer : owner->m_racer;   // equal arms (see above)
+        if (t->m_id == racer->progress.CarId()) {
             CopyTuning(bank->m_slots[i], owner);
             CVehicleTuning *slot = bank->m_slots[i];
             if ((int)owner > (int)slot)     // same value either way (see above)
@@ -733,7 +638,7 @@ void CVehicle::StartCrashing(int a, int b)
     if (g_game.IsCrashMode()) {
         BreakerAddCar(&g_breakerState, (char *)this);
         char name[13];
-        CgsIDToTrimmedString(((SRacerId *)m_racer)->m_id, name);
+        CgsIDToTrimmedString(m_racer->progress.CarId(), name);
         if (!strncmp(name, "HEVY", 4))
             m_mass *= 3.0f;
     }
@@ -781,7 +686,7 @@ void CVehicle::StopCrashing()
         ResetOnTrack(1, 0);
     if (g_game.IsCrashMode()) {
         char name[13];
-        CgsIDToTrimmedString(((SRacerId *)m_racer)->m_id, name);
+        CgsIDToTrimmedString(m_racer->progress.CarId(), name);
         if (!strncmp(name, "HEVY", 4))
             m_mass = m_tuning->m_springs.mass;
     }
@@ -915,7 +820,7 @@ void CVehicle::SetDrivingInertia()
     if (!m_racer)
         return;
     char name[13];
-    CgsIDToTrimmedString(((SRacerId *)m_racer)->m_id, name);
+    CgsIDToTrimmedString(m_racer->progress.CarId(), name);
     static float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };   // 0x0041A4EC (.data)
     if (strcmp(name, "HEVYCAR5") == 0 || strcmp(name, "HEVYCAR6") == 0)
         SetInertia(0.00075f, 0.0008f, 0.0011f);
@@ -927,15 +832,6 @@ void CVehicle::SetDrivingInertia()
 struct CZero4 { int a, b, c, d; void Clear() { a = 0; b = 0; c = 0; d = 0; } };
 
 // ---- 0x1205E0: impulse with the angular part dropped while the spin and the induced torque agree ----
-// What it reads of the car beyond CCarEntity.
-struct CCarSpinView
-{
-    char  pad000[0xD0];
-    CVec4 m_angVelocity;                         // +0xD0
-    char  pad0E0[0x1524 - 0xE0];
-    int   m_powerslide;                       // +0x1524 state (1 and 2 take the plain path)
-};
-
 // True when a and b have the same sign: each is turned into +-1 (the sign bit kept, the magnitude
 // bits of 1.0f forced) through one union that stays in memory, as the game does.
 static __forceinline bool SameSign(float a, float b)
@@ -971,7 +867,7 @@ float g_impulseCapSpin = 2.0f;          // 0x003EBF68
 // Must stay: `extern inline`, and `plain` as a bool.
 extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
 {
-    const CCarSpinView *v = (const CCarSpinView *)this;
+    const CVehicle *v = (const CVehicle *)this;
     CVec4 d = v->m_angVelocity;
     CVec4 t;
     TorqueAtOutOfLine(this, t, point, impulse);
@@ -1006,21 +902,9 @@ void CVehicle::SetForwardSpeed(float t)
 
 // ---- 0x1206D0: force with the angular part dropped while the spin and the induced torque agree ----
 // The force twin of 0x1205E0: the torque is taken about the matrix position.
-struct CCarForceView
-{
-    char     pad000[0xD0];
-    CVec4    m_angVelocity;                      // +0xD0 spin
-    char     padE0[0x110 - 0xE0];
-    CVec4    m_force;                   // +0x110
-    char     pad120[0x204 - 0x120];
-    CMatrix *m_matrix;                  // +0x204
-    char     pad208[0x1524 - 0x208];
-    int      m_powerslide;                    // +0x1524 state (1 and 2 take the plain path)
-};
-
 // FUNCTION: 0x001206d0
 // `plain` must stay a bool: the condition inside the if gives another order of the two arms.
-void ApplyForceCapped(CCarForceView *car, const CVec4 &point, const CVec4 &force)
+void ApplyForceCapped(CVehicle *car, const CVec4 &point, const CVec4 &force)
 {
     CVec4 d = car->m_angVelocity;
     CVec4 pos = car->m_matrix->row[3];
@@ -1086,7 +970,7 @@ bool CCarSlot9Base::PrepareCar(CPlayerInput *in)
     m_brake = 0.0f;
     m_steer = 0.0f;
     m_pedal = 0.0f;
-    m_1410 = 0;
+    m_packedCamera = 0;
     m_1418 = 0;
     m_lastThrottle = 0.0f;
     m_lastBrake = 0.0f;
@@ -1307,8 +1191,7 @@ static inline CVec4 MvpAdd(const CVec4 &a, const CVec4 &b) { CVec4 r; r.v = _mm_
 // point, +0x840 contact normal, +0x850/+0x860 the previous position and contact point, +0x870 radius, +0x878 spin angle, +0x87C spin rate, +0x880/+0x884 suspension height last/now,
 // +0x88C/+0x890 model scale, +0x894 rest height, +0x8D0 surface id, +0x8D2 bump flag, +0x8D3 contact,
 // +0x8D4 impulse flag). Per-axle tuning: +0xCA4 damping, +0xCA8 stiffness, +0xCAC travel (front), +0xCB4..+0xCBC (rear).
-struct CCtlCarView;
-void __stdcall GetCrashingDrivingControls(CCtlCarView *car);         // 0x00118410 (above)
+void __stdcall GetCrashingDrivingControls(CVehicle *car);            // 0x00118410 (vehicle/localplayercar.cpp)
 #define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (world/worldenv.h) per racer slot: the finish kind (2, 3: crash finishes)
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
                               float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/intersection.cpp)
@@ -1320,8 +1203,9 @@ void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00
 // compiler binds the call to that class's own 0x10F670, while a C_vt_003B1160 car needs 0x117F90 (the pad reader).
 struct CMvpCarSlots
 {
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
-    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+    virtual void Update(); virtual void Release(); virtual void StartCrashing(); virtual void StopCrashing(); virtual void GatherContacts();
+    virtual void Idle(); virtual void SetInput(); virtual void SetUpCollisionBools();
+    virtual void DoCrashBreaker(int arg); virtual void GetDrivingControls();
 };
 
 static inline CVec4 MvpTransformFull(const CMatrix *m, const CVec4 &p)
@@ -2041,7 +1925,7 @@ int CVehicle::DoDrivingWorldCollision()
                     CVec4 &f = c->m_force;
                     f = MvpAdd(f, tg * fr);
                 } else {
-                    ApplyForceCapped((CCarForceView *)this, point, tg * fr);
+                    ApplyForceCapped(this, point, tg * fr);
                 }
             }
             CMvpWallCrash rec;          // must be declared outside its if
@@ -2582,7 +2466,7 @@ struct MvpWheel
 {
     float radius;           // +0x50
     float torque;           // +0x54 this step's drive torque
-    float unk58;
+    float spinAngle;        // +0x58
     float spin;             // +0x5C
     void AddTorque(float t) { torque = t + torque; }
     // One factor per statement: the game multiplies by 0.04 first (0x11E245), which rounds differently.
@@ -3055,7 +2939,7 @@ void CCarSlot9Base::StepPhysics(int arg)
         }
         m_gearbox.Step(0.0f, 0.0f, 0, 0);
         if (m_racer->progress.kind == 0)
-            GetCrashingDrivingControls((CCtlCarView *)this);
+            GetCrashingDrivingControls(car);
         car->CrashStep(dt);
         car->CopyDriveState();
         return;
@@ -3067,7 +2951,7 @@ void CCarSlot9Base::StepPhysics(int arg)
             m_collisionOff |= 0x10;
     }
     car->CacheWorldTriangles(0);
-    ((CMvpCarSlots *)this)->S9();
+    ((CMvpCarSlots *)this)->GetDrivingControls();
     // Light flags at +0x58 of the definition: 0x10 while the car brakes, 0x80 in reverse, the rest from the racer's +0x18FF.
     // The definition (+0xCC0) and the racer (+0x13F4) must be read again in each statement.
     m_def->lights = 0;

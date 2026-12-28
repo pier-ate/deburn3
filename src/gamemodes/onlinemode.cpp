@@ -540,7 +540,7 @@ bool UpdateRacing()
         input->lastActive = const_cast<float &>(g_timeNow);
     if (stickValue > 0.0f && !g_feFade.m_screen) {
         *((char *)&g_soundMgr + 0x6B4D) = 1;
-        g_raceState.racerPool[0].progress.m8ED = 0;
+        g_raceState.racerPool[0].progress.controlsOn = 0;
         g_game.input.SetRumbleEnabled(true);
         g_game.input.rumbleOff = true;
         ((CB3PausePage *)g_pausePageStorage)->Activate(true, true);

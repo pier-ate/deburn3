@@ -108,7 +108,7 @@ struct SPartHitSlot                     // 0x30 bytes, four at CPartDyn +0x80
     unsigned char kind;                 // +0x20
     char          pad21[0x0F];
 };
-struct SPartModelDyn { char pad00[0xE8]; float m_e8; char pad0EC[0x1A8 - 0xEC]; float m_1a8; char pad1AC[0xAC0 - 0x1AC]; int m_canDeform; };
+struct SPartModelDyn { char pad00[0xAC0]; int m_canDeform; };
 struct SPartPoseDyn  { char pad00[0xF90]; float m_partWear[32]; char pad1010[6]; unsigned char m_pointMask; };
 struct SPartSrc
 {

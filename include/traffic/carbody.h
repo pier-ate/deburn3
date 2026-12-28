@@ -57,7 +57,7 @@ public:
     virtual void Update();
     virtual void Release();
     virtual void StartCrashing();
-    virtual void V03();
+    virtual void StopCrashingSlot();
     // The slots above are the interface only; the table (debug/entitymgr_types.h g_vtPoolCar) holds these two as slots 1 and 3.
     void ReleaseCrashed();                 // 0x1213A0 (this=ECX): calls slot 3 (jmp [eax+0xC])
     void StopCrashing();                 // 0x1213B0 (this=ECX): when armed, runs CB3VehiclePhysics::Reset

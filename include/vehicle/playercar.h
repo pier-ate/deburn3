@@ -99,8 +99,8 @@ public:
     void AdvanceSteps(int a, int b);     // 0x11C490 (this=EDI, two stack arguments, ret 8; src/vehicle/playercarrumble.cpp)
     // 0x10F200 (stdcall, car/arg/out on the stack): restores the car after a reset, stepping toward the saved matrix.
     static bool __stdcall PredictCorrection(CPlayerCar *car, int arg, CMatrix *out);
-    // 0x1204C0 (this=EAX, t=XMM0; holds an aligned frame): CVehicle::SetForwardSpeed (playercarrumble.cpp).
-    void Func_1204C0(float t) { ((CVehicle *)this)->SetForwardSpeed(t); }
+    // 0x1204C0 (this=EAX, t=XMM0; holds an aligned frame): defined as CVehicle::SetForwardSpeed (playercarrumble.cpp).
+    void SetForwardSpeed(float t) { ((CVehicle *)this)->SetForwardSpeed(t); }
     void EnterFullPhysics();                 // 0x106290 (this=EAX): racer-driver reset, then the matrix/force clear
     void LeaveFullPhysics();                 // 0x106150 (this=EAX; aicarphysics.cpp): car reset (timer/slot, forces, wheel flags)
     void SetSpeedAlongRoad();                 // 0x105AA0 (this=ESI; aicarphysics.cpp): re-aims the velocity along the car, re-selects the gear

@@ -40,33 +40,33 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 #include "traffic/trafficcar.h"
 
 // FUNCTION: 0x001a1000 ?CarCheckLane@@YG_NPAUCTrafficCar@@HPAE1PBUCLaneEntry@@@Z
-// Draws one of the three ways out of a lane by the percentages in the entry's table (columns v-1, v+5, v+11) and multiplies the
-// car's m_24 by the share of that way. *p48 = whether the car leaves the lane, *p4c = to which of the two sides.
-// The caller 0x1A0B00 passes p4c = &car->m_4c and p48 = &car->m_48.
-// Must stay: `p` and `sum` as they are, the `speed` pointer behind the first percentage, and `p * *speed` turned round at the end.
-bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry)
+// Draws one of the three ways out of a lane by the percentages in the entry's table and multiplies the car's flow by the share
+// of that way. *exits = whether the car leaves the lane, *side = to which of the two sides (the caller UpdateLaneLink 0x1A0B00
+// passes the car's exitOffset and exitSide).
+// Must stay: `p` and `sum` as they are, the `flow` pointer behind the first percentage, and `p * *flow` turned round at the end.
+bool __stdcall CarCheckLane(CTrafficCar *car, int type, unsigned char *side, unsigned char *exits, const CLaneEntry *entry)
 {
     float r = (float)g_trafficRandom.Int() * g_breakerRandScale;
-    const int *tbl = *(const int **)entry;
+    const int *percents = entry->percents;
     float sum = 0.0f;
-    float p = (float)tbl[v - 1] * 0.01f;
+    float p = (float)percents[type - 1] * 0.01f;
     sum += p;
-    float *speed = &car->m_24;
+    float *flow = &car->flow;
     if (r < sum) {
-        *speed = *speed * p;
-        *p48 = 0;
+        *flow = *flow * p;
+        *exits = 0;
         return false;
     }
-    p = (float)tbl[v + 5] * 0.01f;
+    p = (float)percents[type + 5] * 0.01f;
     if (r < p + sum) {
-        *speed = *speed * p;
-        *p48 = 1;
-        *p4c = 1;
+        *flow = *flow * p;
+        *exits = 1;
+        *side = 1;
         return true;
     }
-    p = (float)tbl[v + 11] * 0.01f;
-    *speed = p * *speed;
-    *p48 = 1;
-    *p4c = 0;
+    p = (float)percents[type + 11] * 0.01f;
+    *flow = p * *flow;
+    *exits = 1;
+    *side = 0;
     return true;
 }

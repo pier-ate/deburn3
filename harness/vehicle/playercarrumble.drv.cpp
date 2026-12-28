@@ -179,9 +179,8 @@ extern "C" __declspec(dllexport) void HarnessEntry6(CVehicle *car)
 }
 
 // 0x1206D0: car=EDX, force=ECX, point=ESI (caller 0x11B904).
-struct CCarForceView;
-void ApplyForceCapped(CCarForceView *car, const CVec4 &point, const CVec4 &force);
-extern "C" __declspec(dllexport) void HarnessEntry7(CCarForceView *car)
+void ApplyForceCapped(CVehicle *car, const CVec4 &point, const CVec4 &force);
+extern "C" __declspec(dllexport) void HarnessEntry7(CVehicle *car)
 {
     ApplyForceCapped(car, g_impB, g_impA);
 }
@@ -276,9 +275,8 @@ typedef void (CVehicle::*PFN_v429)(int);
 PIN_METHOD(CVehicle, DoCrashBreaker, PFN_v429);
 
 // 0x118410 (caller 0x11BEEC in 0x11BE50: push ebx; call): the car on the stack, ret 4.
-class CCtlCarView;
-void __stdcall GetCrashingDrivingControls(CCtlCarView *car);
-extern "C" __declspec(dllexport) void HarnessEntry61(CCtlCarView *car)
+void __stdcall GetCrashingDrivingControls(CVehicle *car);
+extern "C" __declspec(dllexport) void HarnessEntry61(CVehicle *car)
 {
     GetCrashingDrivingControls(car);
 }

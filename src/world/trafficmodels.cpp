@@ -58,7 +58,7 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
     c->type = 0;
     c->speedChange = 0.0f;
     c->m_owner = 0xFF;
-    c->m_24 = 0.0f;
+    c->flow = 0.0f;
     c->exitSide = 0;
     c->exitOffset = 0;
     c->sidePathA = 0xFF;
@@ -374,7 +374,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
         return;
     case 5 :
         for (i = 0; i < rec->numLaneInfos; i++) {
-            world->m_laneEntries[rec->laneIndex[i]].percents = (int)(rec->laneInfos + i * 0x48);
+            world->m_laneEntries[rec->laneIndex[i]].percents = (const int *)(rec->laneInfos + i * 0x48);
         }
         world->m_stage++;
         return;
@@ -480,7 +480,7 @@ static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *c
 // key0/key1, places it on the path at pathParam, and adds the vehicles behind it: one or two more of the same model for types
 // 7 to 9, and one with the model e2/e3 if `mask` (its type) is set. Returns 0 if a pool is empty or a step fails.
 CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
-                                           float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2)
+                                           float nodeValue, float flow, unsigned char a0, unsigned char a1, unsigned char a2)
 {
     CTrafficCar *route;
     CB3TrafficVehicle *d;
@@ -534,7 +534,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     d->m_speed = route->speedMps;
     route->driverIndex = d->m_index;
     route->type = (unsigned char)type;
-    route->m_24 = timeValue;
+    route->flow = flow;
     if (d->m_body != 0) {
         route->frontZ = d->m_body->boxMax.z;
         route->rearZ = d->m_body->boxMin.z;
@@ -788,10 +788,10 @@ typedef char CheckSize_CLanePoint[sizeof(CLanePoint) == 0x12 ? 1 : -1];
 // What the world's m_data (+0x00) points to for the section table (the level's traffic description).
 struct CTrafficSection                  // 0x18 bytes
 {
-    int            spans;
+    const CLaneSpan *spans;             // +0x00 numLinks lane spans
     int            lo;                  // +0x04 first value (a racer's section key) in the section
     int            hi;                  // +0x08 last value in the section
-    char           m_pad0C[4];
+    const unsigned short *offsets;      // +0x0C per node: added to the lane points of its links (CRoadNode::StepLink)
     unsigned char *nodes;               // +0x10 indices into the world's nodes
     unsigned char  numLinks;            // +0x14
     unsigned char  numNodes;            // +0x15
@@ -901,7 +901,7 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
                 world->m_spansLeft[r] = s->numLinks;
                 while (world->m_spansLeft[r] > 0) {
                     int racerIndex = r;
-                    StepLaneSpan(world, &((CLaneSpan *) s->spans)[world->m_spansLeft[racerIndex] - 1], a, b, racerIndex);
+                    StepLaneSpan(world, &s->spans[world->m_spansLeft[racerIndex] - 1], a, b, racerIndex);
                     world->m_spansLeft[r]--;
                 }
             }
@@ -1066,18 +1066,18 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
     }
     sec = &world->m_data->sections[world->m_section[idx]];
     if (world->m_spansLeft[idx] > 0) {
-        StepLaneSpan(world, &((const CLaneSpan *)sec->spans)[world->m_spansLeft[idx] - 1], 0, 0, idx);
+        StepLaneSpan(world, &sec->spans[world->m_spansLeft[idx] - 1], 0, 0, idx);
         world->m_spansLeft[idx]--;
         return;
     }
     // The world's mode bytes must stay passed straight through as the bool arguments, without a test.
     for (unsigned char n = 0; n < sec->numNodes; n++) {
         CRoadNode *node = &world->m_nodes[sec->nodes[n]];
-        node->UpdateLinks(*(bool *)&world->m_flushMode, idx, (*(unsigned short **)sec->m_pad0C)[n], t, *(bool *)&world->m_stepMode);
+        node->UpdateLinks(*(bool *)&world->m_flushMode, idx, sec->offsets[n], t, *(bool *)&world->m_stepMode);
     }
     // Traffic cars that would be left ahead of the racer's span: remove them (unless scripted).
     for (int i = 0; i < sec->numLinks; i++) {
-        const CLaneSpan *span = &((const CLaneSpan *)sec->spans)[i];
+        const CLaneSpan *span = &sec->spans[i];
         if (span->b < span->a)
             continue;
         const CTrafficPath *path = &g_trafficPaths[span->path];

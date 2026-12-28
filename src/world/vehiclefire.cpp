@@ -168,9 +168,6 @@ struct SFxFireSlot
 };
 typedef char CheckSize_SFxFireSlot[sizeof(SFxFireSlot) == 0x30 ? 1 : -1];
 
-// The car's basis: three axes and the position (SFxCarVec30 as the game sees it).
-struct SFxCarBasis { CVec4 row[3]; CVec4 pos; };
-
 // (sin yaw, cos yaw, sin pitch, cos pitch). Must stay returned by value.
 static __forceinline CVec4 SinCosPair(float yaw, float pitch)
 {
@@ -214,14 +211,14 @@ static __forceinline CVec4 CombineAxes(const CVec4 &a, const CVec4 &b, const CVe
     return r;
 }
 
-// FUNCTION: 0x0018a170 ?StartExplosionFire@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z
+// FUNCTION: 0x0018a170 ?StartExplosionFire@SFxCarRows@@QAEXPAUSFxFireSys@@PBUCMatrix@@PAUCVec4@@@Z
 // The burst of fire when a vehicle crashes, called by CB3EffectsManager::UpdateCrashingVehicleEffectsPoints 0x181900. `this` holds
-// two corners of the car's box, `vecs` its axes and position, `v` its velocity. Builds the box in the world, fills five streaks
+// two corners of the car's box, `place` its axes and position, `v` its velocity. Builds the box in the world, fills five streaks
 // with segments on a shell inside it, puts 1-4 sparks into the fire object's five slots and tells the track audio.
 // This form is fragile: the locals, their scopes and the order of the statements must stay.
-void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
+void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4 *v)
 {
-    CONV_STACK(vecs);           // ONLY-MATCHING: keeps vecs on the stack
+    CONV_STACK(place);          // ONLY-MATCHING: keeps place on the stack
     static SFxCarFireRec g_fxCarFireRecs[5] =   // 0x0041A5C0 (.data)
     {
         { 0x15, 0x78, 0.0f,   0.125f, 0.3f, 3.0f,  0.5f,  0.4f,  0.5f,  0.2f, 0.25f, 0.1f, 1.0f, 0.0f },
@@ -231,7 +228,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const SFxCarVec30 *vecs, CV
         { 0x0E, 0x64, 0.0f,   0.12f, 0.5f, 3.5f,  0.75f, 0.5f,  0.3f,  1.0f, 0.25f, 1.0f, 1.0f, 0.0f },
     };
     static bool s_evenInside = true;            // 0x0041A5B8: a segment starts even inside the list's interval
-    const SFxCarBasis *m = (const SFxCarBasis *)vecs;
+    const CMatrix *m = place;
 
     // box centre and half extents in car space
     CVec4 wgt;                          // weights of box row a
@@ -261,7 +258,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const SFxCarVec30 *vecs, CV
     CVec4 oy = axes.y * centre.y;
     axes.x = m->row[0];
     CVec4 ox = axes.x * centre.x;
-    box.row[3] = Vec4Add(Vec4Add(Vec4Add(m->pos, ox), oy), oz);
+    box.row[3] = Vec4Add(Vec4Add(Vec4Add(m->row[3], ox), oy), oz);
     box.row[0] = axes.x * half.x;
     box.row[1] = axes.y * half.y;
     box.row[2] = axes.z * half.z;
@@ -374,7 +371,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const SFxCarVec30 *vecs, CV
         pick->life = 1.0f;
         pick->dead = false;
     }
-    g_trackAudio.PlayExplosion(&m->pos);
+    g_trackAudio.PlayExplosion(&m->row[3]);
 }
 
 SFxFireSys g_fxFireSys;                                  // 0x0060E200

@@ -274,7 +274,7 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
     c->type = 0;
     c->speedChange = 0.0f;
     c->m_owner = 0xFF;
-    c->m_24 = 0.0f;
+    c->flow = 0.0f;
     c->exitSide = 0;
     c->exitOffset = 0;
     c->sidePathA = 0xFF;
@@ -318,7 +318,7 @@ static __forceinline float DotCall(const CVec4 &a, const CVec4 &b) { return a.Do
 
 // Has the car manager brake for a racer in front of this driver's car.
 static __forceinline void BrakeForRacer(CRacer *racer, CB3TrafficVehicle *by) { InduceTrafficVehicleCrash(&g_carMgr, (CRacer *)by, racer, 1); }
-bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry);
+bool __stdcall CarCheckLane(CTrafficCar *car, int type, unsigned char *side, unsigned char *exits, const CLaneEntry *entry);
 
 // One point of a traffic path's lane table (0x12 bytes, CDistanceTable::lanePoints): per side (0..3) the
 // offset into the next path and which path it leads to.
@@ -335,7 +335,7 @@ struct CRouteView
 {
     float           m_laneSpeed;               // +0x00
     char            m_pad04[0x24 - 4];
-    float           m_24;               // +0x24
+    float           m_flow;             // +0x24 (CTrafficCar::flow)
     char            m_pad28[0x30 - 0x28];
     float           m_pathParam;               // +0x30 path parameter
     char            m_pad34[4];
@@ -1014,7 +1014,7 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, bool flags)
             continue;
         }
         if (!scripted && !flags) {
-            int offset = node->PickOffset((unsigned char *) & r->m_exitSide, r->m_type, junction->links[LINK_POINT][i], &r->m_24);
+            int offset = node->PickOffset((unsigned char *) & r->m_exitSide, r->m_type, junction->links[LINK_POINT][i], &r->m_flow);
             r->m_exitOffset = offset;
             r->m_gapTable = node->NextTable(r->m_exitSide, junction->links[LINK_POINT][i], offset, &r->m_gapTableSlot);
         }

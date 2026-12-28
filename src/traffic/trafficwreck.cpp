@@ -251,7 +251,7 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 // FUNCTION: 0x001213a0 ?ReleaseCrashed@CB3TrafficPhysics@@QAEXXZ
 void CB3TrafficPhysics::ReleaseCrashed()
 {
-    V03();
+    StopCrashingSlot();
 }
 
 // FUNCTION: 0x001213b0 ?StopCrashing@CB3TrafficPhysics@@QAEXXZ
