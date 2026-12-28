@@ -582,6 +582,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
             cur = t;
         }
     }
+    // The trailer of a truck: a vehicle of another type and model, hitched to `d`.
     if (mask == 0)
         return d;
     CB3TrafficVehicle *t = PopPending();

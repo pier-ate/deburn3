@@ -1,5 +1,6 @@
-// The online team mode with a time limit (CB3OnlineRoadRageRaceLogic): one team (the players whose key has m_onRedTeam set) races against the clock,
-// the other tries to wreck its cars. `progress.boost` here is the state of the car: 1 is whole, 0 is wrecked.
+// The online team mode with a time limit (CB3OnlineRoadRageRaceLogic): one team, the runners, races against the clock, the other,
+// the pursuers (the red team: m_onRedTeam in a player's key), tries to wreck its cars. In this mode `progress.finished` is true
+// for the pursuers from the start.
 // The base class shared with the other online modes is in onlinemode.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -146,8 +147,9 @@ bool CB3OnlineRoadRageRaceLogic::Prepare()
 }
 
 // FUNCTION: 0x000289d0 ?Update@CB3OnlineRoadRageRaceLogic@@UAEXXZ
-// Per-frame state machine of the online race mode (state at +0x60): 0 start, 1 music up,
-// 2 net clock, 3/4 owner/guest sync, 5 idle lobby, 6 racing (retire/finish logic), 7 front end ready.
+// The mode's state machine (per frame; state at +0x60): 0 start, 1 load the track, 2 start the clock synchronisation, 3/4 agree
+// on the start time, 5 wait for it, 6 the race, 7 send my result, 8 over. In the race: as
+// soon as a player reaches the goal the runners have won, and once every runner is out the pursuers have (Retire).
 void CB3OnlineRoadRageRaceLogic::Update()
 {
     g_netSession.UpdateHostKeepAlive(0);
@@ -261,7 +263,8 @@ void CB3OnlineRoadRageRaceLogic::Update()
 }
 
 // FUNCTION: 0x00028d70
-// Slot 3 (shared by four modes): while the mode is in state 6 the first player's pad leaves it.
+// Slot 3 (shared by four modes): while the player drives (state 6), the pad's camera buttons: message 8 to the player flow looks
+// back, 7 goes to the next view (race/incamerastate.cpp).
 void CModeCRun::UpdateCameras()
 {
     if (!g_feFade.m_inGameMenu && m_state == 6) {

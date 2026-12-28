@@ -725,9 +725,10 @@ struct SMvpCrashTable
 // FUNCTION: 0x0010dd20 ?StartRaceCarCrashing@CSlotCar@@
 // The crash start of a racer's car (zeroB = the contact pair with another car, or 0; zeroA = the crash). Tells the
 // game mode (slot 18) and the car (slot 2: crashed state, flow message 0x15, jolt), then fills the slot's crash
-// record: a car pair (pair != 0) picks a kick from the contact quadrants (FireAirRam + FireAirRamWithDirection up the car), a
-// wall hit (pair == 0) kicks a head-on car (fwd . wall normal < -0.707) twice by table+0x590. Then the crash time
-// (3 s in a race) and message 0x13 to the player's flow (the crash camera and HUD).
+// record (rec->kind says which way was chosen). After a hit with another car (pair) it works out where both cars were hit, how
+// fast this one was and of what type the other is, and gives the car a push that fits (FireAirRam, and one straight up); some
+// of it by chance, and a player below 120 mph gets none one time in four. After a hit with a wall only a
+// head-on car (fwd . wall normal < -0.707) is pushed. Then the crash time (3 s in a race) and message 0x13 to the player's flow (the crash camera and HUD).
 void CSlotCar::StartRaceCarCrashing(void *table, int zeroB, int slot, int zeroA)
 {
     CVehicle *c = (CVehicle *)this;

@@ -382,9 +382,10 @@ static __forceinline CLocalSlot *LocalCarAt(int i)
 
 // The cue rows, counts, records and matrices read here are fields of g_crashPropTable 0x737674 (debug/entitymgr.h).
 // FUNCTION: 0x00110420 ResetEntityTable
-// Resets the whole entity table of the world: clears the net stamps, the car records and the slot pools, binds
-// every racer's slot and adds the crash-cue slots: in some modes those of the 19 sections from just behind the local
-// player on, else those of all sections.
+// Resets the whole entity table of the world: clears the net stamps, the car records and the slot pools, binds every racer's
+// car to a slot and gives each prop at the roadside one (type 5; the g_cue... tables are those of the crash props): in the
+// crash modes the props of the 19 sections from just behind the player on, in Road Rage none (Active() is slot 44 of the game
+// mode, IsRoadRage), else those of all sections.
 bool ResetEntityTable(CVehicleBank *bank)
 {
     EntityTableAlign16();
@@ -2613,8 +2614,9 @@ static __forceinline float BlastForceOf(CgsID id)
 
 // FUNCTION: 0x00115130 DoCrashBreakerBlast
 // The shock wave of a crash: crashes nearby traffic and pushes the crashed cars, manager objects and crash-pool objects
-// around the car; the four nearest racers' wrecks also get a part target. Every local here must stay as it is (also
-// `dist` in the traffic loop): any edit above the two pool loops can change their code.
+// around the car, the harder the nearer; the place and the time also go into the damage records of the car itself and of the
+// four nearest wrecks of rivals. Every local here must stay as it is (also `dist` in the traffic loop): any edit above the two
+// pool loops can change their code.
 void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, bool narrow)
 {
     SMgrBlast *mgr = (SMgrBlast *)mgrIn;

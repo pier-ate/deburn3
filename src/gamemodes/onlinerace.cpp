@@ -92,8 +92,8 @@ bool CB3OnlineSingleRaceLogic::Prepare()
 }
 
 // FUNCTION: 0x00029970
-// Per-frame state machine of the online lobby/race mode: starts music, syncs the net clock,
-// waits in the lobby, runs the race, then returns to the front end.
+// The mode's state machine (per frame): loads the track (MUSIC_UP), agrees with the other players on the start time (NET_CLOCK
+// and the two SYNC states), waits for it (LOBBY_IDLE), runs the race, and sends the result (FRONT_END_READY).
 void CB3OnlineSingleRaceLogic::Update()
 {
     g_netSession.UpdateHostKeepAlive(0);

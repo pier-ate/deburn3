@@ -1,5 +1,5 @@
-// CEnvChannel: a box of six corner points round an object on the road, by the kind of the object; it finds the nearest one to
-// each racer's car. CModelFx2 draws the box with a texture.
+// CEnvChannel: a crash ramp on the road, as a wedge of six corner points; Update finds the one nearest to each racer's car and
+// gives the car the ramp's faces to collide with. CModelFx2 draws the box with a texture.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

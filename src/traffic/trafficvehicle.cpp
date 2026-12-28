@@ -167,6 +167,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
             i++;
         }
     }
+    // `route` is the car's entry in the traffic flow (CTrafficCar), which knows its lane, its place on it and its speed.
     CTrafficCar *route = (CTrafficCar *)m_route;
     if (!route)
         return;
@@ -187,6 +188,8 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
             if (!(m_flags & 4) && !g_trafficFrozen)
                 DoTrafficBehaviour(racers, count);
             Drive();
+            // The brake lights (0x10 in m_lights, half a second from the last braking), then the indicators (0x20 and 0x40,
+            // until the change of lane is done) and the horn (2, flashing in the rhythm of krHornTimes).
             route = (CTrafficCar *)m_route;
             if (0.0f >= route->speedChange) {
                 if (0.5f > m_speed)
@@ -245,12 +248,12 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
                 m_hornState = 1;
                 m_hornTime = -1.0f;
             }
-        } else {
+        } else {                        // no racer near: just carry it along with the flow
             m_placeFlags |= 1;
             m_matrix = g_trafficFrames[m_route->m_index].m;
             m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_wheelRadius);
         }
-    } else {
+    } else {                            // the flow has given the car up: free its entry, its trailer and the car
         m_placeFlags |= 1;
         route->Unlink();
         m_route->Clear();

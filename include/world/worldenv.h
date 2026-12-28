@@ -129,7 +129,7 @@ struct CEnvPair
 struct CSlotCar;
 #include "core/inobject.h"
 #ifndef OWN_g_envSlotValue
-#define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (per racer slot; g_vehicleModelSet+0x428; read as the finish kind by 0x11BE50: 2, 3 = crash finishes)
+#define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (g_vehicleModelSet+0x428) per racer slot: the kind of the crash ramp nearest to the car (fx/roadboxes.cpp); 2 and 3 throw it to one side
 #else
 extern int g_envSlotValue[];  // 0x007353E8
 #endif

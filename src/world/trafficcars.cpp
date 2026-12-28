@@ -519,8 +519,8 @@ bool CTrafficCar::SettleOnLane()
 
 // FUNCTION: 0x0019f560
 // The car's speed for this frame. It brakes for wrecks and racers in front (speedChange = the change of speed, speedMps = the speed in
-// m/s, laneSpeed = the lane's speed in mph), keeps its distance to the next car of the lane (`behind`) and to the vehicle m_owner,
-// and otherwise does what `mode` says: 2 stop at stopDistance, 6 and 7 drive at 55% / 145% of the lane's speed.
+// m/s, laneSpeed = the lane's speed in mph), keeps its distance to the car in front on the lane (`behind`!) and to the vehicle
+// m_owner, and otherwise does what `mode` says: 2 stop at stopDistance, 6 and 7 drive at 55% / 145% of the lane's speed.
 void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
 {
     if (mode == 0)

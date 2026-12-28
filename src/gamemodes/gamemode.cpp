@@ -1,5 +1,5 @@
 // The base class of the game modes (CB3StageLogic): how much damage each kind of hit does, the parts a damaged car loses, and
-// the goals of an event. A racer's `progress.boost` here is the state of the car: 1 is whole, 0 is wrecked.
+// the goals of an event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

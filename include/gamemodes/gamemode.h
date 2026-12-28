@@ -9,6 +9,7 @@
 //            0x3A9FB8 CB3Offline2PRaceLogic          0x3AA130 CB3OfflineCrashBattleLogic
 //   online   0x3A9280 CB3OnlineCompCrashLogic        0x3A9528 CB3OnlineSingleRaceLogic      0x3A98A0 CB3OnlineTurnBasedCrashLogic
 //            0x3A9EA0 CB3OnlineCoOpCrashLogic        0x3AA240 CB3OnlineRoadRageRaceLogic
+// "Group C" and the CModeC... class names mean the online modes.
 //
 // app/racetask.h declares this class again as CTaskMode, with other names for a few slots.
 // "Folded into 0x..." and "ICF" (identical code folding): the linker keeps one copy of functions with the same code, so

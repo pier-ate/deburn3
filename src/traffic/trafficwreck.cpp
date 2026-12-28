@@ -339,6 +339,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
     float shiftUp = m_limit * 0.10471976f;
     if (gear == 0)
         w = pedal * (revCur * 0.10471976f);
+    // Change gear (0.10471976 turns revolutions per minute into radians per second).
     if (m_shifting != 0) {
         float t = m_shiftTime - g_frameTime;
         m_shiftTime = t;
@@ -384,6 +385,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             limit *= 1.05f;
     }
     float load;
+    // The engine speed: at the limit it is cut back and the pedal brakes; else it follows `w` by at most `up` and `dn`.
     if (m_engineSpeed >= limit - 0.001f) {
         if (revCur == revMax && !boost) {
             if (gear == 0)
@@ -432,6 +434,7 @@ float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
             }
         }
     }
+    // How much of its torque the engine gives at this speed.
     if (m_engineSpeed < m_knee1)
         load = (m_engineSpeed / m_knee1 + 1.0f) * 0.5f;
     else if (m_knee2 < m_engineSpeed)

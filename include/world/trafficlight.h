@@ -37,9 +37,10 @@ struct CTrafficCar
     unsigned char path;                 // +0x41 index into g_paths
     unsigned char sidePathA;                 // +0x42
     unsigned char sidePathB;                 // +0x43
-    unsigned char behind;               // +0x44 previous car on the lane, 0xFF = none
-    unsigned char ahead;                // +0x45 next car on the lane, 0xFF = none
-    unsigned char mode;                 // +0x46 1 = driving, 2 = stopping at a light
+    unsigned char behind;               // +0x44 the car in FRONT on the lane (further along it), 0xFF = none
+    unsigned char ahead;                // +0x45 the car that FOLLOWS on the lane, 0xFF = none
+    unsigned char mode;                 // +0x46 1 driving, 2 stopping at a line, 3 held up by the car in front, 4 frightened
+                                        //       by a racer or a wreck, 5 held up by m_owner, 6 slower, 7 faster than the lane
     unsigned char gapTableSlot;                 // +0x47
     unsigned char exitOffset;                 // +0x48
     unsigned char index;                 // +0x49 index of this car (g_trafficFrames)
