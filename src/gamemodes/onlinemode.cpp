@@ -129,7 +129,7 @@ int CNetSession::GetHostId()
 
 // FUNCTION: 0x00029b40
 // Clears the state of an online mode: no times, no lobby slots, the players in their own order without points. Every concrete
-// mode's Construct and V51 call it.
+// mode's Construct and LeaveLobby call it.
 void CModeCOnline::Construct()
 {
     m_waitStartTime = -1.0f;

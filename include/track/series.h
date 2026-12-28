@@ -1,5 +1,5 @@
-// A series of races with points for the places, probably a Grand Prix: the task that runs it (vtable 0x003A962C; one instance at
-// g_game+0x2E070) and its list of stages. src/track/gamedata.cpp.
+// CB3ChampionshipChallenge: a series of races with points for the places, probably a Grand Prix. It decides what follows each race
+// (one instance, g_game.series, vtable 0x003A962C); also its list of stages. src/track/gamedata.cpp.
 #ifndef TRACK_SERIES_H
 #define TRACK_SERIES_H
 

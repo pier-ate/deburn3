@@ -15,19 +15,19 @@
 #include "gamemodes/task.h"
 #include "app/stagebase.h"
 
-// The rules of the game mode as the stages see them: the same class as gamemodes/gamemode.h's CB3StageLogic, with names and
-// return types for the slots the stages use.
+// The rules of the game mode as the stages see them: the same class as gamemodes/gamemode.h's CB3StageLogic. Where a slot has
+// another name here, the name there ("= ...") is the better one.
 class CTaskMode
 {
 public:
     virtual void Construct(); virtual void Prepare();
     virtual void Update();                              // slot 2 (+0x08)
-    virtual void Render();                              // slot 3 (+0x0C)
-    virtual void Stop();                                // slot 4 (+0x10)
+    virtual void Render();                              // slot 3 (+0x0C) = UpdateCameras
+    virtual void Stop();                                // slot 4 (+0x10) = Release
     virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit();
-    virtual bool WantsExit();                           // slot 8 (+0x20)
-    virtual bool IsFinished();                          // slot 9 (+0x24)
-    virtual int  HudLayout();                           // slot 10 (+0x28) -> CB3HUDManager::hudLayout
+    virtual bool WantsExit();                           // slot 8 (+0x20) = HasStageFinished
+    virtual bool IsFinished();                          // slot 9 (+0x24) = StartReplay: sets the replay up, false if there is none
+    virtual int  HudLayout();                           // slot 10 (+0x28) = GetHUDType, for CB3HUDManager::hudLayout
     virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
     virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart();
     virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit();
@@ -35,15 +35,15 @@ public:
     virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath();
     virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack();
     virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType();
-    virtual int  ReplayType();                          // slot 37 (+0x94; 3 = no ghost link)
+    virtual int  ReplayType();                          // slot 37 (+0x94; 3 = no ghost link) = GetOnlineGameModeType
     virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle();
-    virtual bool ShowsReplayWorld();                    // slot 41 (+0xA4)
+    virtual bool ShowsReplayWorld();                    // slot 41 (+0xA4) = IsCrashIntroPlaying
     virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType();
     virtual bool CanRestart();                          // slot 46 (+0xB8)
     virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived();
     virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();
     virtual void SetSecondResultsPageContinuePressed();
-    virtual bool IsPaused(int player);                  // slot 56 (+0xE0)
+    virtual bool IsPaused(int player);                  // slot 56 (+0xE0) = IsUsingTakedownCamera
 };
 
 // The common base of the race stages.
@@ -53,7 +53,7 @@ public:
     // slot 1, 0x00017450 (base, game/gameobj.cpp): starts the race the task was set up for. Must stay
     // virtual, although no vtable holds it: the overrides call it qualified (`CTaskLink::Start()`).
     virtual bool Start();
-    virtual bool IsFinished();                          // slot 5, 0x0001A8B0 (base)
+    virtual bool IsFinished();                          // slot 5, 0x0001A8B0 (base): not a question; it starts the replay and sets g_raceOver
     virtual int  GetLapCount();                         // slot 6, 0x0001A8D0 (base)
     virtual void StartReplay() = 0;                           // slot 7 (NullFunction 0x20CD0 in most)
 };

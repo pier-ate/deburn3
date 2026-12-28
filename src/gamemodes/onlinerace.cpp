@@ -57,7 +57,7 @@
 #include "gamemodes/gamemode.h"
 
 // FUNCTION: 0x000298d0
-// Shared by 0x3A9528, 0x3A9EA0 and 0x3AA240. The game may have another owner now: whoever waits as owner (state 3) or as guest
+// Shared by the online race, road rage and co-op crash. The game may have another owner now: whoever waits as owner (state 3) or as guest
 // (state 4) changes over. A different selection clears the mark.
 void CModeCRun::OnGameOwnerChanged(int, int selected)
 {

@@ -2029,6 +2029,8 @@ void CCarSlot9Base::GetDrivingControls()
     bool nearA = false;
     bool useAlt = false;
     float spd = c->m_speed;
+    // The largest steering angle. After a slam the car steers away by itself for a time (nearB), then the angle goes back to
+    // its normal value (nearA); after traded paint the same with 0.6 of the times (useAlt).
     if (c->m_driverKind != 3) {
         CRacer *racer = c->m_racer;
         if (!InGap(racer, &CRaceProgress::slammedTime, cc)) {
@@ -2075,6 +2077,7 @@ void CCarSlot9Base::GetDrivingControls()
 haveLock:
     CRacer *racer = c->m_racer;
     if (racer->progress.driveStage == 1) {
+        // Racing: full throttle for the first 3 s of a boost start, then reverse or first gear, then manual shifts.
         if (c->m_boostStart) {
             c->m_brake = 0.0f;
             c->m_throttle = 1.0f;
@@ -2149,11 +2152,13 @@ haveLock:
         vel[2] = 0.0f;
         vel[3] = 0.0f;
     }
+    // In reverse the two pedals change places.
     if (c->m_gearbox.m_gear < 0) {
         float t = c->m_brake;
         c->m_brake = c->m_throttle;
         c->m_throttle = t;
     }
+    // The wheel angle: less at speed, and no faster than m_steerResponse per frame.
     float lock = c->m_steerMaxVelocity - (spd - c->m_steerMinVelocity) * 1.4f;
     if (lock < c->m_steerMinAngle)
         lock = c->m_steerMinAngle;
@@ -2173,6 +2178,7 @@ haveLock:
     float turn = c->m_steer;
     turn *= lock;
     c->m_steerAngle = 0.0f - turn;
+    // The drive force, from the faster of the back wheels; none above the car's top speed with boost.
     CGearbox *gearbox = &c->m_gearbox;  // must be declared here, not at the top
     if (c->m_wheels[2].m_spinRate > c->m_wheels[3].m_spinRate)
         c->m_driveForce = gearbox->Step(c->m_throttle - c->m_brake, c->m_wheels[2].m_spinRate,
@@ -2196,6 +2202,8 @@ haveLock:
     if (c->m_racer->progress.state != 3
         && (brakeTh < c->m_brake || (c->m_throttle > kFifth && c->m_brake > kFifth)))
         slide = 1;
+    // The powerslide (m_powerslide: 0 none, 1 left, 2 right): its blend while it lasts, or else its start, by the brake
+    // (slide) or by full steering for long enough (held).
     float blend;
     int st = c->m_powerslide;
     if (st == 2 || st == 1) {

@@ -152,8 +152,8 @@ struct __declspec(align(16)) CAIPlanner
     void PointAlong(unsigned short node, float dist, CVec4 *out);   // 0x1781C0 (ai/aiplanner; this=EDI, node=ESI, ret 8)
     void SetAheadPoint(unsigned short node, CVec4 *out);            // 0x178100 (ai/aiplanner; this=EAX, node=ESI, ret 4)
     void ApplyLaneChoice();             // 0x1769E0 (ai/aiplanner; this=EAX)
-    void UpdateRoadSpeed();         // 0x176150 (ai/aiplanner; this=EDI; called from CB3AITarget::Update 0x175B10)
-    void CalculateNearEdgePosition(unsigned short node, int side, CVec4 *out, unsigned char *outSeg, unsigned short *outNode);   // 0x1778C0 (CB3AITarget; node=EAX, this on the stack; ret 0x14)
+    void UpdateRoadSpeed();         // 0x176150 (ai/aiplanner; this=EDI; called from UpdateTarget 0x175B10)
+    void CalculateNearEdgePosition(unsigned short node, int side, CVec4 *out, unsigned char *outSeg, unsigned short *outNode);   // 0x1778C0 (node=EAX, this on the stack; ret 0x14)
     void CalculateNextTargetPosition(); // 0x176AF0 (this on the stack, ret 4; not in the vtable)
     void CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
                                unsigned char *outSeg, unsigned short *outNode);   // 0x177B90 (this on the stack, ret 0x1C)

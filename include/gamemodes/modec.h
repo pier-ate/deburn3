@@ -227,7 +227,7 @@ struct SBlock200 { int m_d[50]; };
 #define g_ambientMuted IN_OBJECT(g_soundMgr, 0x4970, bool *)  // 0x0040FC80
 int __stdcall PlaceByScoreF(float key, int id);   // 0x0002B4C0 (ret 8): the local player's place among the lobby, 7 if absent
 
-// Score functions called by the online modes' V25 (0x29F30); they are in score.cpp.
+// Score functions called by the online modes' OnRaceCarCollision (0x29F30); they are in score.cpp.
 bool ConfirmGrinding(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; returns AL)
 bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag);       // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
 bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
@@ -239,7 +239,7 @@ void ScoreUpdate(CRaceProgress *progress);   // 0x001935F0 (progress=EAX; CB3Sco
 void SyncSnapshotToSession();           // 0x0002AF10: copies the received snapshot's header into the session, then restarts the race clock
 
 
-// Used by the state machines (V02) of the online crash modes.
+// Used by the state machines (Update) of the online crash modes.
 bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode);  // 0x0002A180 (mode on the stack, ret 4): per-frame lobby step, returns true to advance
 bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode);   // 0x0002AD10 (mode in EBX): snapshot received?
 bool UpdateSendResults();                      // 0x0002A720: returns true when the front end is ready to continue

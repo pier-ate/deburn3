@@ -23,12 +23,12 @@ public:
     void PollDialog10();                // 0x93B60 (this on the stack, ret 4): state 0xA, the typed-name check and the page keys
     void PollDialog14();                // 0x95EE0 (this on the stack, ret 4): state 0x14
     void PollBrowseInput();             // 0x931B0 (this EDI): the browse list's accept / back / up / down keys
-    void PollBlockPrompt();             // 0x94690 (this EBX): state with a block-confirm prompt (BlockEx mode 2)
-    void PollInvitePrompt0();           // 0x94860 (this EBX): BlockEx mode 0
-    void PollInvitePrompt1();           // 0x94A30 (this EBX): BlockEx mode 1
-    void PollUninvitePrompt();          // 0x944B0 (this on the stack, ret 4): Unmute confirm prompt
-    void PollMarkPrompt();              // 0x942B0 (this on the stack, ret 4): named-request confirm prompt
-    void PollInvitePrompt2();           // 0x94C00 (this EBX): BlockEx mode 3
+    void PollBlockPrompt();             // 0x94690 (this EBX): state 14: about a player we asked to be a friend; yes sends answer 2
+    void PollInvitePrompt0();           // 0x94860 (this EBX): state 15: answers 0 to a player who asked us to be a friend
+    void PollInvitePrompt1();           // 0x94A30 (this EBX): state 16: answers 1
+    void PollUninvitePrompt();          // 0x944B0 (this on the stack, ret 4): state 13: "unmute this player?"
+    void PollMarkPrompt();              // 0x942B0 (this on the stack, ret 4): state 12: "mute this player?"
+    void PollInvitePrompt2();           // 0x94C00 (this EBX): state 17: answers 3
     void RunMenuEntry();                  // 0x932B0 (this EAX): the accept action
     void PollNameEntry();               // 0x92B30 (this EAX): states 6, 7 and 9: the typed name is confirmed / sent
     void PollRosterList();              // 0x92EA0 (this EBX): the roster list's accept / back / pad keys
@@ -63,7 +63,7 @@ public:
     bool   m_answered;                  // +0x153
 
     int    m_numEntries;                // +0x154
-    void  *m_buf158;                    // +0x158 (0x8A8 bytes from the screen heap, g_fe_559278)
+    void  *m_buf158;                    // +0x158 (0x8A8 bytes from the screens' text memory, g_feFade.m_strings)
     int    m_textBase;                  // +0x15C
 };
 

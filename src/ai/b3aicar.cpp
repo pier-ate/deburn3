@@ -1,5 +1,5 @@
 // CB3AICar (vtable 0x3B1204): a computer driver's car: its update, the simple movement while it is far away, and putting it
-// back on the road. Names are placeholders.
+// back on the road.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

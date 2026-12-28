@@ -1090,10 +1090,10 @@ static __forceinline bool IsQuietFlowState(const CState *s)
 }
 
 // FUNCTION: 0x00154a70 ?UpdateRaceMusic@CMusicPlayerImpl@@QAEXXZ
-// Mode 5 (race music from the EATrax banks: the in-race soundtrack) step of CMusicPlayer::Update. More than one local racer, a replay or a track-flagged event stops the player; with every local racer's
-// HUD hidden the stream is torn down (state 9). Otherwise m_state steps: 0 wait for the stream, 1 resume it, 2/0xB
-// count down to the next song change, 3/4 pick the bank, 5 load it and pick a song, 6 play, 7 hand over to the
-// volume/mix and start, 8 wait for the stream to stop, 9 re-arm, 0xC wait for the cue handle.
+// The part of CMusicPlayer::Update for mode 5, the music of a race: songs, and between them the DJ, whose pieces come from a bank
+// of their own and play on a second stream (m_streamObj2). A short "ident" sound (m_handle) covers each change. Nothing plays
+// in split screen and in crash events. Online, in a replay or with the DJ switched off (m_djOff) the song goes on without a
+// break. m_state steps through the cases below, from 2 round to 1.
 void CMusicPlayerImpl::UpdateRaceMusic()
 {
     CONV_STACK_THIS();
@@ -1118,7 +1118,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         for (int i = 0; i < g_numLocalRacers; i++)
             all = all && *((const char *)&g_hudHidden + i * 0x27E0);
         bool shutdown = all;
-        if (shutdown) {
+        if (shutdown) {                 // no local player sees the HUD: silence, begin again at 9 later
             ReleaseHandle();
             if (!(m_flags618 & 0x80)) {
                 Pause();
@@ -1138,7 +1138,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         stopped = true;
     }
     switch (m_state) {
-    case 2:
+    case 2:                             // a song plays, until its end or the DJ's next turn (m_djWait)
         if (IsPlaying() || m_skipped) {
             if (m_skipped && !IsPlaying())
                 Play();
@@ -1172,13 +1172,13 @@ void CMusicPlayerImpl::UpdateRaceMusic()
     case 3:
         PlayIdent();
         m_state = 4;
-    case 4:
+    case 4:                             // a stream for the DJ, and the bank to take a piece from
         m_streamObj2 = g_audioStreamPool.Allocate();
         if (!m_streamObj2)
             return;
         PickRaceDjBank(m_djBankPath, &m_djFirst, &m_djEnd);
         m_state = 5;
-    case 5:
+    case 5:                             // load the bank, then choose the piece: the next in m_order, not the last one again
         {
             CAudioStream *s = m_streamObj2;
             if (!s->IsLoading() && (unsigned)((CVoiceList *)&g_soundMgr.m_voicePool)->CountKind1() > 0)
@@ -1206,7 +1206,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         if (!m_streamObj2->Play(m_djBankPath, m_djSong, 0))
             return;
         m_state = 7;
-    case 7:
+    case 7:                             // the ident is over: load the next one, and let the DJ speak
         if (HandleActive())
             return;
         ReleaseHandle();
@@ -1220,7 +1220,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
             m_streamObj2->m_volume = m_djVolume * g_sfxScaleDefaults[8];
         m_streamObj2->m_group = 14;
         m_state = 8;
-    case 8:
+    case 8:                             // the DJ speaks
         if (!m_streamObj2->IsNotPlaying())
             return;
         m_streamObj2->Close();
@@ -1228,7 +1228,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         g_audioStreamPool.Free(m_streamObj2);
         m_streamObj2 = 0;
         m_state = 9;
-    case 9:
+    case 9:                             // another ident, and get the next song ready
         PlayIdent();
         m_djWait = g_soundRandom.Float() * kTen + krMusicWaitSeconds;
         if (!IsStreamReady()) {
@@ -1245,7 +1245,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         if (!IsStreamReady())
             return;
         m_state = 1;
-    case 1:
+    case 1:                             // the ident is over: start the song, or go on with the one that was held
         if (HandleActive())
             return;
         ReleaseHandle();
@@ -1261,7 +1261,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         m_flags618 |= 1;
         m_state = 2;
         return;
-    case 0xC:
+    case 0xC:                           // no song is chosen for this mode: idents and the DJ only
         if (HandleActive())
             return;
         ReleaseHandle();

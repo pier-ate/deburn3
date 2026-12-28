@@ -222,7 +222,7 @@ bool CVehicle::InitRacerSlotBase(void *racer)
     return true;
 }
 
-// The racer record as 0x104D30 and 0x106290 read it (beyond CPlayerRacer).
+// The racer (CRacer, game/racers.h) as 0x104D30 and 0x106290 below read it.
 struct CRacerRoute { char pad00[4]; struct CRouteTable *table; };
 struct CRouteTable { char pad00[8]; unsigned char *entries; };
 struct CRacerLink
@@ -703,6 +703,7 @@ void CPlayerCar::GetRacingDrivingControls()
         BackOutOfTrouble(this, c);
         return;
     }
+    // Stuck: it wants to move but does not. After a second it backs out, for two seconds.
     if (!(krLowThrottle > drv->m_speedSpread) || !(drv->m_desiredSpeed > 0.0f) || !((c->m_speed * 2.2369363f) < 5.0f)) {
         c->m_stuckTime = -1.0f;
     } else if (c->m_stuckTime == -1.0f) {
@@ -722,6 +723,7 @@ void CPlayerCar::GetRacingDrivingControls()
             return;
         }
     }
+    // Steering: the driver's angle (degrees) as a share of the lock.
     float lock;
     if (drv->m_wantsDrift && (drv->m_driftRight || drv->m_driftLeft))
         lock = drv->m_steerAngle * g_aiTuning.m_driftMaxLock180XDegrees;
@@ -730,6 +732,7 @@ void CPlayerCar::GetRacingDrivingControls()
     float steer = ClampF(lock * -0.0055555557f, -1.0f, 1.0f);
     drv = c->m_driver;
     CAiRacer *r = c->m_racer;
+    // Just hit by a player: easier to crash, and on the first two settings of m_difficultyType no control over the steering.
     if (drv->m_difficultyType != 2) {
         CAiProgress *p = (CAiProgress *)&((CRacer *)r)->progress;
         CAiRacer *met;
@@ -759,6 +762,7 @@ void CPlayerCar::GetRacingDrivingControls()
             c->m_crashResistance = kTenth;
     }
     c->m_steer = steer;
+    // Pedals, from the difference to the speed the driver wants: throttle, brake (`reverse`), or hold the revs.
     if (drv->m_wantsDrift) {
         if (drv->m_driftRight) {
             if (drv->m_driftHeld) {

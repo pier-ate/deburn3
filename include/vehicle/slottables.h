@@ -1,3 +1,4 @@
+// Small tables with an entry per car slot, kept outside the cars (src/vehicle/aicarphysics.cpp sets them up).
 #ifndef VEHICLE_SLOTTABLES_H
 #define VEHICLE_SLOTTABLES_H
 

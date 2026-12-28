@@ -33,7 +33,9 @@ struct CGameOptions
 // Globals the options set.
 extern bool  g_pal50Hz;                 // 0x0045B9C0 PAL-I console without the 60 Hz flag
 extern char  g_progressiveScan;                  // 0x0045B9B8
-extern int   g_language;                // 0x0045B9BC (also declared in hud/hudwidget.h)
+extern int   g_language;                // 0x0045B9BC (many headers declare it again)
+    // The console's language (cg1/timer/datetime.cpp): 0 English, 1 American English, 2 Japanese, 3 German, 4 French,
+    // 5 Spanish, 6 Italian, 7 Korean, 8 traditional Chinese, 9 Portuguese; the locale tables go on with 10 Dutch, 11 Swedish.
 #include "core/inobject.h"
 #define g_viewModeA IN_OBJECT(g_game, 0x295bc, int *)  // 0x004D075C 2 or 5
 #define g_viewModeB IN_OBJECT(g_game, 0x2a20c, int *)  // 0x004D13AC 2 or 5

@@ -1,4 +1,4 @@
-// A state of a player's camera flow (vtable 0x003A94F8) that steps the camera key track while g_47A100 is 2 or 3.
+// CB3PlayerCameraStateEditor, a state of a player's camera (vtable 0x003A94F8): steps the camera key track while g_47A100 is 2 or 3.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

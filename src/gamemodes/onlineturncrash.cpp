@@ -1,4 +1,4 @@
-// An online race mode (vtable 0x3A98A0): its state machine from the start line to the results and the way back to the lobby or on
+// CB3OnlineTurnBasedCrashLogic, the online crash event in turns: its state machine from the start line to the results and the way back to the lobby or on
 // to the next event. The base class it shares with the other online modes is in onlinemode.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

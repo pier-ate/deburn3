@@ -211,7 +211,7 @@ struct CRaceProgress : public CB3FinishedScore
     int       snapA;                    // 0x8A0 (racer+0x1970) the car's id, a CgsID (CarId())
     int       snapB;                    // 0x8A4 (racer+0x1974)
     char      pad8A8[0x8B0 - 0x8A8];
-    int       carCategory;              // 0x8B0 (racer+0x1980) the car's category: CModelBase's m_carCategory (vehicle/vehiclemodel.h)
+    int       carCategory;              // 0x8B0 (racer+0x1980) the car's category (m_carCategory in vehicle/vehiclemodel.h)
     unsigned short name[18];            // 0x8B4 (racer+0x1984) the player's name; its length is not certain
     bool      active;                   // 0x8D8 (racer+0x19A8) takes part: its car is stepped
     char      pad8D9[0x8DB - 0x8D9];

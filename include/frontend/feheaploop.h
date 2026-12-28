@@ -1,3 +1,4 @@
+// A second form of the menus' "free one block", for the loops that free many (see frontend/feheap.h for the heap).
 #ifndef FRONTEND_FEHEAPLOOP_H
 #define FRONTEND_FEHEAPLOOP_H
 

@@ -950,7 +950,7 @@ struct SScreenBlurVertex               // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DIF
     float t[4][2];
 };
 
-// The speed-blur record (g_graphicsManager.m_currentView2) as FeViewPassA/B read it (CFeViewRecord is opaque in this TU).
+// The speed-blur record (g_graphicsManager.m_currentView2) as FeViewPassA/B read it: the CFeViewRecord of their declarations.
 struct SFeViewBlurRec
 {
     float centreX, centreY;             // +0x00 mask centre (0.5)

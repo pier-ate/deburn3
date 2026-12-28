@@ -945,7 +945,7 @@ static __forceinline bool WithinRange(float x, float k)
 // FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ
 // Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road position
 // (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_cornerStage (0 -> 1 -> 2 -> 4) when the car passes the lane
-// nodes m_cornerStartNode/m_cornerApexNode/m_218 (or is close to / level with its target point), and refreshes the target offset (+0x280),
+// nodes m_cornerStartNode/m_cornerApexNode/m_cornerEndNode (or is close to / level with its target point), and refreshes the target offset (+0x280),
 // distance (+0x1E0), brake distance, spline vectors and behaviour. Without UpdateCurrentSegment the node would not follow
 // the car and the rivals would steer for a point behind them.
 // Must stay as they are: both sides of the segment compare read in place and dseg only behind it; the position as members

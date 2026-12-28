@@ -807,7 +807,8 @@ void CNetSession::UpdateHostKeepAlive(bool b)
     }
 }
 
-// FUNCTION: 0x000fd400 (g_netClock32 must escape in the driver: the game loads it after the two stores)
+// FUNCTION: 0x000fd400
+// Counts dropped frames from now on: takes the difference between the network clock and the picture's clock as the zero.
 void CNetSession::ResetNumFramesDropped()
 {
     m_countFramesDropped = true;

@@ -296,7 +296,7 @@ bool CModeRaceSlots::StartReplay()
 }
 
 // FUNCTION: 0x00027250 ?OnCrashStart@CModeRaceSlots@@UAEXPAUCRacer@@PBUCRaceResult@@@Z
-// Slot 18 (shared by 0x3A9B18/0x3A9770/0x3A9D50): the racer of the crashed car (`racer` is really the car, CCarEntity) gets
+// Slot 18 of two-player road rage, the single race and the eliminator: the racer of the crashed car (`racer` is really the car, CCarEntity) gets
 // the result, and their boost bar goes to level 0 when both flags are set, else down one level.
 void CModeRaceSlots::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {

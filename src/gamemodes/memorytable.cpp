@@ -220,7 +220,7 @@ void CB3MemoryManagerXBox::ReleaseBlock(int type, int index)
 
 // FUNCTION: 0x00023ab0
 // Slot 5: for type 0xD, the id of the first record of the current mode's group when that group
-// is unowned or owned by the current mode; 0 otherwise. Non-virtual here: the base declares slot 5 as void V05().
+// is unowned or owned by the current mode; 0 otherwise. Non-virtual here: the base declares slot 5 as void QueryBlock().
 // Must stay: the early `return 0`s and the local copy of mode.
 int CB3MemoryManagerXBox::GetOwnerValue(int type, int index)
 {

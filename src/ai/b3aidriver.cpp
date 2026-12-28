@@ -268,13 +268,14 @@ struct CSpeedMatchDriver
     CSpeedMatchRacer  *m_racer;         // +0x7A0
 };
 
-// 0x00171E30 CB3AIDriver::CalculateSteerAngle (called from Update 0x171A10). Sets the steering angle m_9c0 from
-// the angle between the wanted direction m_7b0 and the car's heading.
-// - Slow powerslide (car +0x1550 set and below +0x13AC mph, or state +0x1524 1/2): the heading is the velocity
-//   (+ the forward row unless m_cornerStage == 1); the angle (radians) / m_9c8 against the yaw rate +0xD4 gives a
-//   counter-steer m_9c0 = (angle - yawRate) * speed^2 * k, clamped to +-90, with m_9d4 = yawRate - angle, m_9cc = 0.
+// 0x00171E30 CB3AIDriver::CalculateSteerAngle (called from Update 0x171A10). Sets m_steerAngle from
+// the angle between the wanted direction (+0x7B0) and the car's heading.
+// - Slow powerslide (car +0x1550 set and below +0x13AC mph, or m_powerslide 1/2): the heading is the velocity
+//   (+ the forward row unless m_cornerStage == 1); the angle (radians) / m_steerDist against the yaw rate +0xD4 gives a
+//   counter-steer m_steerAngle = (angle - yawRate) * speed^2 * k, clamped to +-90, with m_yawRateError = yawRate - angle
+//   and m_lastSteerAngle = 0.
 // - Otherwise: the heading is velocity * (1 - t) + forward * t (t = g_aiTuning "How much carAt affects
-//   steering"); m_9c0 = the angle in degrees, signed by the right row, slewed against the last value m_9cc by
+//   steering"); m_steerAngle = the angle in degrees, signed by the right row, held against m_lastSteerAngle to a change of
 //   at most 2.4 deg away from / 8.1 deg back towards zero per call.
 struct CAISteerCar
 {
