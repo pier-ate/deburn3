@@ -1,4 +1,4 @@
-// A menu screen of four entries (CB3MyBurnoutSettingsPage).
+// The SETTINGS screen (CB3MyBurnoutSettingsPage), a menu of four entries: gameplay, audio, controllers, EA Games Trax.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

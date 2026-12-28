@@ -1198,9 +1198,9 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *request);
 
 // FUNCTION: 0x00061fc0
 // The race is over (called by the Update of the race modes, request = g_frontEndRequest):
-// resets the request block, picks the results layout by the mode's kind (slot 12) and the block's flags,
-// submits the race to the records, and (unless the race is the special link or a no-goals mode) credits the
-// finished race (racerPool[0]'s result copy at +0x16D0) to the profile, then rebuilds the menu lists.
+// clears the request, fills in the results by the kind of page (0 crash event, 1 race, 2 laps, 3 road rage, 4 eliminator)
+// and enters the race in the records. Unless the event doesn't count (m_countsForProfile) it adds what the first racer
+// did to the profile and works out what that unlocks. Last it rebuilds the menu lists.
 // `track` must be declared before `before`.
 void __stdcall OnRaceFinished(const void *request)
 {

@@ -195,6 +195,8 @@ struct CListenerSet
     struct CListenerRef *Find(const float *pos);   // 0x001CA270 (pos=ECX, this=EDX): the listener nearest to pos
 };
 
+// Plays the short sounds from the sound banks (not the streamed music and speech): it owns their voices. There is one, in
+// the sound manager (g_soundMgr.m_player).
 struct CSoundPlayer
 {
     // 0x1CD200 (init EAX, this on the stack, ret 4): attaches the effects and listener set.

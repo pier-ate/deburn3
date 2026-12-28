@@ -1,5 +1,5 @@
-// Helpers of the online session: the player slot table at
-// session+0x30800, error/event text ids and the clock-sync checks.
+// Helpers of the online session (CNetSession): the table of the player slots, the texts for the lobby server's error codes,
+// and the checks of the clock.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -141,6 +141,7 @@ void CNetSession::ResetNetworkTime()
 }
 
 // FUNCTION: 0x000fe4d0
+// Forgets the messages under way of every player, and the slots; `full` = also which reliable messages have already come in.
 void CNetSession::ClearPendingMessages(bool full)
 {
     for (int i = 0; i < m_numPlayers; i++) {
@@ -196,6 +197,7 @@ SNetSlot *CNetSession::FindSlot(int id)
 }
 
 // FUNCTION: 0x000fe5c0
+// Every player's next three messages about the car go out at once, whoever's turn it is.
 void CNetSession::StartSendBurst()
 {
     for (int n = m_numPlayers, i = 0; i < n; i++) {
@@ -300,7 +302,9 @@ int LobbyEventTextId(int kind)
 int LobbyErrorTextIdLow(int code);
 
 // FUNCTION: 0x000fe7d0
-// Text id for a lobby error code (code in EAX, this on the stack, ret 4).
+// Text id for a lobby error code (code in EAX, this on the stack, ret 4). Among them: -2 can't play online now, -5 failed to
+// sign in, -7 the name exists, -8 / -19 the game has started, -10 / -11 / -37 the name is not acceptable, -12 timeout,
+// -17 no slots, -18 / -20 wrong password, -23 unknown room, -31 unknown machine, -43 not connected, -55 server busy.
 int CNetSession::ErrorTextId(int code)
 {
     CONV_STACK_THIS();
@@ -581,6 +585,8 @@ int LobbyErrorTextId(int code)
 }
 
 // FUNCTION: 0x000fed70
+// True for the types 8, 12 and 20, probably those that must arrive. It is only used as g_netTypeHook, whose callers do
+// nothing with the answer.
 bool IsReliableMsgType(int type)
 {
     switch (type) {

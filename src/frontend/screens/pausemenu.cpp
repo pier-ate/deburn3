@@ -253,7 +253,8 @@ bool CB3PausePage::Activate(bool a, bool instant)
     return true;
 }
 
-// The same fields again, for 0x863F0. m_state is the prompt that is open, 6 for none.
+// The same fields again, for 0x863F0. m_state is the prompt that is open: "Are you sure you want to ..." 0 quit, 1 retire,
+// 2 restart the event, 3 restart the Grand Prix, 4 end the session; 6 for none.
 struct CExitMenuView
 {
     void       *vptr;                   // +0x00

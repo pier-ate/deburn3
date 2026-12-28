@@ -1,4 +1,5 @@
-// An options menu with two on/off rows (CB3MyBurnoutSettingsGameplayPage), the second one for an icon of the in-race display.
+// The GAMEPLAY settings screen (CB3MyBurnoutSettingsGameplayPage; no display options, in spite of the file's name) with two
+// rows: "Takedown camera" on or off, and "Crash mode impact time" manual or automatic.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -38,8 +39,8 @@ inline float UnplacedConstants230(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
-#define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
-extern int   g_onOffTextIds[];             // 0x003EAFE4 the item records of the first menu
+#define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC the second row: impact time comes on by itself
+extern int   g_onOffTextIds[];             // 0x003EAFE4 the texts of the first row
 extern int   g_manualAutomaticTextIds[];             // 0x003EAFEC and of the second
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 4, MENU_BACK = 6 };

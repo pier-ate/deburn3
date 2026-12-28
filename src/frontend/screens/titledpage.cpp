@@ -1,4 +1,5 @@
-// A screen of one page with one of four titles (CB3AwardPresentationPage, g_screenMgr+0xD88).
+// The screen after an event that says a takedown trophy was won (CB3AwardPresentationPage): "EASY TAKEDOWN ACHIEVED", and
+// the same for advanced, expert and champion.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

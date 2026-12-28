@@ -265,6 +265,7 @@ bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 #define g_playerInputs IN_OBJECT(g_world, 0x12dc40, CPad ***)  // 0x0073C640
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200 (= g_timeNow, the pad activity clock)
 // g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).
+// The setting "Crash mode impact time" is automatic: slow motion without holding the button (the name is wrong).
 #ifndef OWN_g_hudShowIcon
 #define g_hudShowIcon IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC
 #else

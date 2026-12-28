@@ -1,4 +1,4 @@
-// The 2D drawing library, first part (0x1BF760 on).
+// Searching a tree of bounding spheres (cg1/spheretree.h): calls a function for every leaf that the query's volume touches.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "cg1/spheretree.h"

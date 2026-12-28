@@ -35,6 +35,7 @@ struct SPackedEntry
     char *m_data;                   // +0x08 offset from the table until fixed up
     int   m_pad0C;
 };
+// A file of several blocks as it is loaded, such as the front end's textures: a table of entries that point into it.
 struct CPackedTable
 {
     int           m_pad00, m_pad04;
@@ -75,6 +76,7 @@ struct __declspec(align(16)) SSphereNode
     char         m_pad34[0x0C];
 };
 
+// Finds things near a place: leaves with a position and a radius, grouped under nodes whose sphere holds them all.
 class CSphereTree
 {
 public:
