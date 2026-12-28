@@ -75,6 +75,7 @@ For a first change take something of the size of `src/hud/speedo.cpp`, not `src/
 | `CONV_STACK(x)`, `CONV_EXPOSE(x)`, `MATCH_VOLATILE`, `LOOP_UNROTATED()` | no effect on what the game does. They make the compiler choose the same registers as in 2004 (`include/core/conv.h`) |
 | `extern inline`, `__forceinline` on a helper | says whether the game has a separate copy of it. Do not tidy it away |
 | `ONLY-MATCHING` in a comment | an unnatural form that is the only one found that gives the right bytes |
+| `g_textBank->strings[0x4A5]` | a text of the game by number. `python tools/gametext.py 0x4A5` prints it, `--find word` finds its number (needs the disc image) |
 | a value read twice, a strange order of statements | often needed for the bytes. Try the natural form; if the check fails, put it back |
 
 ## Style

@@ -1,6 +1,9 @@
 import struct, sys
 import os, glob
-ISO = os.environ.get("B3_ISO") or glob.glob(os.path.join(os.path.dirname(__file__), "..", "*.iso"))[0]
+import repo_paths                   # a worktree reads the disc image of its main checkout
+ISO = os.environ.get("B3_ISO") or next(iter(glob.glob(os.path.join(glob.escape(repo_paths.INPUT_ROOT), "*.iso"))), None)
+if not ISO:
+    sys.exit("no disc image: put the .iso into " + repo_paths.INPUT_ROOT + " or set B3_ISO")
 BASE = 0x18300000
 f = open(ISO, 'rb')
 # a trimmed XISO (tools/webpack_game.py) or another layout: the partition starts where the signature is
