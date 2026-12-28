@@ -28,7 +28,7 @@ static __forceinline void MovieFaderFrame()
 }
 
 // FUNCTION: 0x000787c0 ?Update@CB3MoviePage@@UAEXXZ
-// Per-frame update: 0 load the movie, 1 fade in, 2 play until skipped or done, 3/4 leave.
+// Per-frame update: 0 load the movie, 1 fade in, 2 play, 3 leave at its end (result 2), 4 leave when skipped (result 0).
 void CB3MoviePage::Update()
 {
     if (g_feFade.m_phase != 5)

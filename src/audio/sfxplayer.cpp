@@ -330,9 +330,11 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 }
 
 // FUNCTION: 0x001407b0
-// The award/cue sound for a result kind (and, for kind 4, the takedown level from the award id).
-// Kinds 9, 14 and 10-12 play one cue; kind 4 plays the takedown sting; then the award id picks the
-// bonus cue chain (CASH/DING pairs by medal, speed-up, count cues). The one PlayTakedownHit call behind the `hit:` label must stay.
+// The sound of an award message (kind and award: a row of g_awardRowTab, hud/primarymessage.cpp). By kind: 9 (bad news) BAD, 14 (a
+// target reached) TROPHY, 4 the sounds of a takedown, higher for a double, triple.. or a row of them (a signature takedown has
+// its own), 10 to 12 (medals) a DING first. Otherwise by the award: a SWOOSH and a DING that is higher for the better grades
+// of rubbing, tailgating, slams.. and for the lead; MEDAL1/2; for boost skills one STAR for each level (`extra`).
+// The one PlayTakedownHit call behind the `hit:` label must stay.
 void CSfxPlayer::PlayAward(int kind, int award, int extra)
 {
     switch (kind) {

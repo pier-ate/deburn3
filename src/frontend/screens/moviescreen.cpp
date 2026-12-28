@@ -129,7 +129,7 @@ void CB3MainMenuPage::Update()
 }
 
 // Per-movie tables of the movie screen (rdata 0x38FE70-0x38FFC0, 0x39DDF0-0x39E978, 0x39FB50), indexed by the
-// movie id; the mode `a` of Play picks the table (the flow steps FlowStepA 0x64BD0 pass 1..6 and 8..11).
+// movie's number within its kind; "mode" below is the kind, `a` of Play.
 // kPlayTextSep must be defined in this file: the compiler must see in Play that it is not empty.
 extern const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };             // 0x0038FE70 mode 6
 extern const int kPlayTextB[5] = { 0xCA5, 0xCA6, 0xCA7, 0xCA8, 0xCA9 };         // 0x0038FE84 mode 6: caption texts
@@ -177,9 +177,11 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 }
 
 // FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z
-// Starts movie `movie` of kind `a` (1..6, 8..11) on the movie screen (g_screenMgr.m_movie): makes it the
-// current screen, stops the loader's movie, picks the title/help texts and fade time of the kind, restarts the
-// full-screen fader and sets up the caption widgets. b = the button is not needed.
+// Starts movie `movie` of kind `a` on the movie screen (g_screenMgr.m_movie): makes it the current screen, stops the
+// loader's movie, picks the title/help texts and fade time (seconds) of the kind, restarts the full-screen fader and
+// sets up the caption widgets. b = the player may skip the movie.
+// Kinds: 1 trophy for takedown targets, 2 signature takedown, 3 new special event, 4 postcard of a special event,
+// 5 crash headline, 6 race series, 8 video (number 2 runs the credits), 9 Burnout World Tour, 10 and 11 Burnout Crash Tour.
 bool CMovieScreen::Play(int movie, int a, bool b)
 {
     int  textId = 0x547;                // no title text

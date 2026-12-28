@@ -100,9 +100,12 @@ CFeUVRect g_iconRects[21] = {                          // 0x005576B0
 #include "frontend/feicons.h"
 #include "frontend/widgetmgr.h"
 
+// NextList0 to NextList6 walk through what the race just won, one list for each kind of award: they return the entry after
+// `cur` (-1 for the first one), or -1 at the end. `plain` (the debug menu's g_showAllAwards) goes through every award of
+// the kind instead of the list.
+
 // FUNCTION: 0x00062830
-// Menu list 0: the entry after `cur` (cur -1 = the first; -1 result = none).
-// `plain` set: a plain counter below 4 instead of the list.
+// The groups of takedown targets that are now complete (a trophy each).
 int NextList0(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
@@ -119,8 +122,7 @@ int NextList0(CFrontEndRequest *req, int cur, bool plain)
 }
 
 // FUNCTION: 0x00062880
-// Menu list 1: the entry after `cur` (cur -1 = the first; -1 result = none).
-// `plain` set: a plain counter below 20 instead of the list.
+// The signature takedowns.
 int NextList1(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
@@ -137,8 +139,8 @@ int NextList1(CFrontEndRequest *req, int cur, bool plain)
 }
 
 // FUNCTION: 0x000628d0
-// Menu list 2: the entry after `cur` (cur -1 = the first; -1 result = none).
-// `plain` set: a plain counter below 10 instead of the list.
+// The special events that are now open. The loop uses the length of the next list (m_count[4]) instead of its own
+// (m_count[3]), probably a mistake of the original: with several new events, those after the first can be left out.
 int NextList2(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
@@ -155,8 +157,7 @@ int NextList2(CFrontEndRequest *req, int cur, bool plain)
 }
 
 // FUNCTION: 0x00062920
-// Menu list 3: the entry after `cur` (cur -1 = the first; -1 result = none).
-// `plain` set: a plain counter below 10 instead of the list.
+// The special events won with gold (a postcard each).
 int NextList3(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
@@ -173,8 +174,7 @@ int NextList3(CFrontEndRequest *req, int cur, bool plain)
 }
 
 // FUNCTION: 0x00062970
-// Menu list 6: the entry after `cur` (cur -1 = the first; -1 result = none).
-// `plain` set: a plain counter below 3 instead of the list.
+// The videos: race events, crash events, credits.
 int NextList6(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
@@ -191,8 +191,7 @@ int NextList6(CFrontEndRequest *req, int cur, bool plain)
 }
 
 // FUNCTION: 0x000629c0
-// Menu list 4: the entry after `cur` (cur -1 = the first; -1 result = none).
-// `plain` set: a plain counter below 10 instead of the list.
+// The headlines won in crash events.
 int NextList4(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
@@ -209,8 +208,7 @@ int NextList4(CFrontEndRequest *req, int cur, bool plain)
 }
 
 // FUNCTION: 0x00062a10
-// Menu list 5: the entry after `cur` (cur -1 = the first; -1 result = none).
-// `plain` set: a plain counter below 5 instead of the list.
+// The race series of a car class (compact, muscle, coupe, sports, super).
 int NextList5(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {

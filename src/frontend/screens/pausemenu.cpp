@@ -137,10 +137,10 @@ static __forceinline bool ActivateModeFlag38()
 }
 
 // FUNCTION: 0x00085f70?Activate@CB3PausePage@@QAE_N_N0@Z
-// Makes the screen current and builds its menu: the online form lists seven fixed captions, the other
-// builds the action table (the third row only in a running series, the last caption by session state),
-// captions the title (in the two-player crash game with the local player's number), lays the list out,
-// opens the fader and, for the online form, rebuilds the voice row and reads the voice state.
+// Makes the screen current and builds its menu. The online form (`a`) has seven fixed rows. The other one has RESUME,
+// restart (not in Crash Party), restart the Grand Prix (in a series, after its first race), audio, controllers and a last
+// row that retires, ends the session or quits. The title is "PAUSED", in the two-player crash game with the number
+// of the player who paused. The online form also builds the voice row and reads the voice state.
 bool CB3PausePage::Activate(bool a, bool instant)
 {
     CActivateView *v = (CActivateView *)this;
@@ -269,8 +269,8 @@ struct CExitMenuView
     int         m_voiceMode;            // +0x64
     bool        m_headset;              // +0x68
 };
-// The pad record of the active online player (COnlinePlayerInput): the pad state pointer (+0x04), the
-// up/down/accept words and the activity stamp.
+// The pad record of the active online player (COnlinePlayerInput): the pad's state (+0x04), the up/down/accept words and
+// the activity stamp. Of the pad's state only the START button is read here: it closes the menu.
 struct SExitPad
 {
     char  m_pad00[8];
@@ -280,7 +280,7 @@ struct SExitPad
     char  m_pad16[0x31 - 0x16];
     bool  m_isDown;                        // +0x31
     char  m_pad32[0x74 - 0x32];
-    float m_pressure;                        // +0x74 stick value
+    float m_pressure;                        // +0x74 how far START is pressed
 };
 struct SExitPlayer
 {
@@ -314,7 +314,7 @@ void ToggleOnlinePresence(CB3PausePage *screen);
 // FUNCTION: 0x000863f0
 // The menu's input while no prompt is open (state 6). On accept it runs the row's action (leave, change
 // the voice mode or buddy presence, or open a prompt with the two button captions); otherwise up/down move
-// the cursor, a changed headset state rebuilds the voice row, and the control behind m_pressure backs out.
+// the cursor, a changed headset state rebuilds the voice row, and START closes the menu.
 // The rows online (m_local): 0 resume, 1 retire, 2 audio, 3 controllers, 4 quit to the lobby, 5 the voice's output,
 // 6 appear offline. Otherwise m_action says it: 0 resume, 1 restart, 2 restart the Grand Prix, 3 audio, 4 controllers,
 // 5 end the session or quit.

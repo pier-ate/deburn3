@@ -14,14 +14,15 @@ extern "C" void RwSoundSetPosition(void *handle, int pos);       // 0x0020BD30
 extern "C" int  RwSoundGetPosition(void *handle);                // 0x0020BDB0 (handle+0xA8)
 extern "C" void AudioSetListenerMode(int mode);                  // 0x001F7800
 
-// Linked list of voices at +0x18 of the voice pool (CSoundMgr+0x2DC4).
+// A voice for a streamed file in the engine's list of them (CSoundMgr::m_voicePool): the CStreamVoice begins at +8.
 struct CVoiceNode
 {
     CVoiceNode *m_next;                 // +0x000
     char        m_pad04[0x178 - 4];
-    int         m_kind;                 // +0x178
+    int         m_kind;                 // +0x178 the CStreamVoice's state; 1 = its file is being opened
 };
 
+// CSoundMgr::m_voicePool, as the engine walks through the voices in use.
 struct CVoiceList
 {
     char        m_pad00[0x18];
@@ -29,7 +30,7 @@ struct CVoiceList
     int CountKind1();                   // 0x001CC110 (this=ECX)
 };
 
-// Per-channel level table (0x1CB9E0).
+// A CStreamVoice (audio/trackaudio.h) as the function sees it that sets the volume of its two channels.
 struct CChannelLevels
 {
     char  m_pad00[0x15C];
@@ -38,7 +39,7 @@ struct CChannelLevels
     void SetLevel(int channel, float level);
 };
 
-// Slot table (0x1CBF00): `count` 8-byte entries {offset, used}.
+// A block of audio memory cut into slots of one size (Layout), with a mark for each slot in use.
 struct CSlotEntry
 {
     int  m_offset;
@@ -149,6 +150,7 @@ void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out
 void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4);  // 0x001CC130 (p4=EAX, name=ESI)
 struct SPoolElem;                                                // a voice-pool element (opaque)
 void PoolElemInit(int effects, int scaled, SPoolElem *elem);     // 0x001CB480 (effects=EAX, scaled=ECX, elem=ESI)
+// The name is wrong: starts the open stream, or lets a paused one go on; `flag` makes it repeat.
 void FadeOutStream(CStreamVoice *voice, int unused, bool flag);              // 0x001CBA10 (voice=EAX, flag=DL)
 
 // ---- sound banks ----

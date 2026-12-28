@@ -33,7 +33,7 @@ struct CB3ProfileCalculatedData : SProfileUnlocks
     float m_oncomingDistance;           // +0x16C
     int   m_driftTrack;                 // +0x170 and of the longest drift
     float m_driftDistance;              // +0x174
-    int   m_onlineSlamPercent;          // +0x178 slams that became takedowns
+    int   m_onlineSlamPercent;          // +0x178 the slams' share of slams and takedowns together, in per cent (50 if equal)
     int   m_offlineSlamPercent;         // +0x17C
     int   m_numSignatures;              // +0x180 set flags of m_signatureDone
     int   m_offlineTakedowns;           // +0x184

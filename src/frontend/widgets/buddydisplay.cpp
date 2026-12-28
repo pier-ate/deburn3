@@ -509,6 +509,7 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 // Fills the page anew: name, text and colour of the nine visible friends, one sound when a friend has come online and another
 // when one has gone, and the cursor. With `keepCursor` false the cursor follows the friend it was on, by name. `i - m_scroll`
 // must be written out at every use, and the order of the tests must stay.
+// `online` and m_online really count the friends who are offline (state 0): fewer of them = one has come online.
 void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
 {
     int newPos = m_list.pos;

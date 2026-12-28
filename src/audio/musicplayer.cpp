@@ -624,13 +624,15 @@ void CMusicPlayer::Init()
 }
 
 // FUNCTION: 0x00153be0 ?PrepareStep@CMusicPlayer@@QAE_NH@Z (this=EAX, a on the stack, ret 4)
-// The music player's start step, polled by CB3FrontEnd::Start (state 9, a=0) and 0x13EC1D (a=5). Its m_prepareState:
-// 1/0x18/0x19 restart; 2 cue-bank load tail (unless the race mode is 0x4D4008); 4 stop/reset (unless 0x4D4798);
-// 6/0x17 pick a random start offset and restart the stream; 7 play; then (8+) apply the mode and the volume.
+// Gets the music ready for mode `a`: 1 when the menus start (CB3FrontEnd::Start), 5 for an event (CAudioGame::PrepareStep 0x13EA20);
+// called until it returns true. m_prepareState: 1, 0x18, 0x19 begin; 2 loads the next ident (not in the menus); 4 stops the
+// old song and takes over which songs are switched on; 6, 0x17 wait a random time for the DJ and choose a song; 7 waits until
+// the song can play; at the end sets the mode and the volumes. The body is further down.
 #define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)
 
 // FUNCTION: 0x00153e50
-// CMusicPlayer::Update (this=EAX): per-frame control: Start restarts the playlist, then the mode's step.
+// CMusicPlayer::Update (this=EAX), every frame: the Black button goes on to the next song in an event (StartPressed is a wrong
+// name; not while the DJ speaks), then the mode's step.
 void CMusicPlayer::Update()
 {
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
@@ -894,8 +896,9 @@ extern float g_musicCueVolume;              // 0x003EC95C, defined at the end of
 extern float g_musicCueVolumeSurround;      // 0x003EC960
 
 // FUNCTION: 0x001544c0 ?UpdateMenuMusic@CMusicPlayerImpl@@QAEXXZ
-// Mode 1/2 (menu music from the stream pool) step of CMusicPlayer::Update: modes 0-2 reset the stream,
-// 3/4 pick the bank of the current track and start a song of it, then m_state steps the resume request.
+// The menus' part of CMusicPlayer::Update (modes 1 and 2). First the DJ: when the world map shows an event (m_djMenuMode 3) or
+// the cars are up (4) one piece about the chosen track plays on m_streamObj2, elsewhere the DJ is silent. Then the song, by
+// m_state: 0 wait until it can play, 1 start it or go on with the one that was held, 2 play the next when it is over.
 void CMusicPlayerImpl::UpdateMenuMusic()
 {
     CONV_STACK_THIS();
@@ -1001,9 +1004,10 @@ step:
 
 // FUNCTION: 0x00154800 ?UpdatePreRaceMusic@CMusicPlayerImpl@@QAEXXZ
 // The `stream` locals of the cases 5 and 8 must stay as they are.
-// Mode 4 (race soundtrack from the DJ banks) step of CMusicPlayer::Update: m_state 0/0xB stop and reset,
-// 4 allocate a stream and pick the bank, 5 load it and pick the start song, 6 play it, 7 start the
-// cue and wait for the stream, 8 hand over once the stream runs; any other state is left alone.
+// The part of CMusicPlayer::Update for mode 4, before a race: an ident, then the DJ says something about the event. m_state:
+// 0, 0xB stop the music; 4 the ident, a stream and the bank of pieces; 5 load the bank and choose a piece; 6 open it; 7 wait
+// for the ident to end and let the DJ speak; 8 wait for the end; 0xD nothing more. With the DJ switched off, in split screen
+// and online there is nothing at all.
 void CMusicPlayerImpl::UpdatePreRaceMusic()
 {
     if (m_djOff || g_numLocalRacers > 1 || g_onlineStage || g_gameMode != 0) {

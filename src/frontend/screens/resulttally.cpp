@@ -175,7 +175,7 @@ bool FlowsPaused();                     // 0x167DC0
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
 struct SModeTimer { float value; float limit; int state; };
-#define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's takedown flags (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
+#define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's crash pickups (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
 
 // FUNCTION: 0x00072cc0 ?Update@CB3CrashAftermathPage@@UAEXXZ
 // Per-frame update of the results screen: a pad press skips ahead to the last rows; while waiting it
@@ -450,7 +450,8 @@ static __forceinline unsigned char RacerFlags(int i)
     return g_raceState.racerPool[i].progress.finalScore.crashPickups;
 }
 
-// The row a player's takedown flags select (4..6, or 9 for none); `m` = the breaker state flag.
+// What a player's crash pickups do to the total: 4 = half, 5 = twice, 6 = four times, 9 = nothing. In a game of two
+// against each other (`m`) the pickups `c` of the other player count too.
 static __forceinline int PickRow(unsigned char a, unsigned char c, bool m)
 {
     if (a & 1)
@@ -499,8 +500,9 @@ static __forceinline void SetRowAll(void *s, unsigned char a, int start, int kin
 }
 
 // FUNCTION: 0x00073490 ?QueueTakedownRows@CB3CrashAftermathPage@@QAEX_N@Z
-// Queues the takedown rows (flags 1/2/4 of each player's racer, swapped when `flag`), then the rows
-// that name the winning combinations (kinds 0xB, 3, 0xC, 0xD).
+// The name misleads: queues a row for each crash pickup a player collected (twice, four times, half), then the rows of
+// the multiplier that comes out of them (kinds 0xB, 0xC, 3, 0xD). With `flag` (a score stealer was picked up) the two
+// players change places.
 // The equal SetRowArg calls in both arms of the split-screen test must stay.
 void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
 {

@@ -2214,7 +2214,7 @@ CVehicleStats g_vehicleStats[12];                        // 0x00479560
 // FUNCTION: 0x00120ba0
 // Turns a free pool car into the crashed copy of `old` (a traffic car hit by a racer): copies its definition (0x120EC0),
 // the model's part and wheel matrices and the wheel radii, binds the car to them (0x122830), and sets its matrices, the
-// audio record, the moments of inertia (0x109BB0) and the speed and velocity along +Z.
+// mass and suspension (SetTrafficAudioParams, a wrong name), the moments of inertia (0x109BB0) and the speed and velocity along +Z.
 bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
 {
     // The parameter must be cast at each use (CAR), not copied; `i` must be declared after CopySnapshot.

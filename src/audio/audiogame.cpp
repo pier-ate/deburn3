@@ -227,9 +227,10 @@ static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
 }
 
 // FUNCTION: 0x0013ea20
-// The staged audio prepare step (called by CB3World::Prepare): switches the music
-// player to mode 5, then runs the load stages 1..11 in turn (a state machine in m_prepareStage), returning true when
-// the last stage is done and false whenever a stage is still busy or failed.
+// Gets all sounds ready for an event; CB3World::Prepare calls it until it returns true. With no track chosen it only runs through
+// the stages. m_prepareStage: 1 the music player, 2 lets go of the ident and the crash streams, 3 the banks of the effects,
+// 4 the track's and the game's bank, 5 stops all voices and sets the number of listeners, 8 clears the times of the proximity
+// sounds, 9 the world's sounds (trackaudio.cpp), 10 the traffic's (trafficaudio.cpp), 11 and 23 done.
 bool CAudioGame::PrepareStep()
 {
     CONV_STACK_THIS();

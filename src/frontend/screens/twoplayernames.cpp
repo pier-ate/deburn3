@@ -142,9 +142,9 @@ enum { NAME_CAPACITY = 9 };
 #define g_viewSlots IN_OBJECT(g_game, 0x28930, CViewSlot (*)[2])  // 0x004CFAD0 (stride 0x24)
 
 // FUNCTION: 0x0007a6c0
-// Slot 0 (phase 5): drives the on-screen keyboard (widget g_widgetMgr+0xF40) while it is up,
-// else the two name fields: up/down choose the field, accept starts editing it (or, on the last
-// one, copies the names into the view slots and the profile and leaves), back leaves.
+// Per-frame update while the screen is shown: the pad works the on-screen keyboard while it is up,
+// else the list of the two names: up/down choose the row, accept starts to edit the name (or, on the last
+// row, stores the names for the two players and in the profile and leaves), back leaves.
 // `fieldMoved` must stay.
 void CB3MultiplayerNamesPage::Update()
 {

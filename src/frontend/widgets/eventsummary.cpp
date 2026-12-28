@@ -484,7 +484,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         text[1] = g_textBank->strings[0x25c4 / 4];
         extra = 0;
         break;
-    case 12: {
+    case 12: {                          // the last one left, or the first with g_takedownTarget takedowns
         const unsigned short *s = g_textBank->strings[0x306c / 4];
         int len = 0;
         while (s[len])
@@ -497,19 +497,19 @@ bool CB3EventSummaryComponent::Show(int mode)
         FeSplitTitleText(dst, (unsigned short **)&text[0], (unsigned short **)&text[1]);
         break;
     }
-    case 17:
+    case 17:                            // team takedowns: blue races, red chases
         m_rows = 0;
         text[0] = g_textBank->strings[0x25e8 / 4];
         text[1] = g_textBank->strings[0x25ec / 4];
         extra = 0;
         break;
-    case 8:
+    case 8:                             // the track's lap record
         m_rows = 0;
         text[0] = g_textBank->strings[0x25b8 / 4];
         text[1] = g_textBank->strings[0x25bc / 4];
         extra = 0;
         break;
-    case 10:
+    case 10:                            // the junction's record in crash money
         m_rows = 0;
         text[0] = g_textBank->strings[0x25c8 / 4];
         text[1] = g_textBank->strings[0x25cc / 4];
@@ -520,7 +520,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         big = true;
         break;
     case 13:
-    case 18:                            // team takedowns: blue races, red chases
+    case 18:                            // crash event as a team
         m_rows = 0;
         text[0] = g_textBank->strings[0x25d0 / 4];
         text[1] = g_textBank->strings[0x25d4 / 4];
@@ -531,7 +531,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         big = true;
         break;
     case 14:
-    case 19:
+    case 19:                            // crash event against each other
         m_rows = 0;
         text[0] = g_textBank->strings[0x25d8 / 4];
         text[1] = g_textBank->strings[0x25dc / 4];
@@ -542,7 +542,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         big = true;
         break;
     case 15:
-    case 20: {
+    case 20: {                          // Crash Party: whose turn it is, "Get Ready!"
         m_rows = 0;
         int kind = g_turnBasedChallenge.m_race;
         if (g_onlineStage) {

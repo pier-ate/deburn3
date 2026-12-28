@@ -38,6 +38,7 @@ struct CSound
 
 struct CSoundParams;
 
+// The audio code's position or direction in the world: three plain floats.
 struct CVec3f
 {
     float x, y, z;

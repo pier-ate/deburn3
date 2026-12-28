@@ -758,7 +758,7 @@ void __stdcall BuildEventListEntry(void *entryPtr, float alpha, bool selected)
     }
 end:
     if (show) {
-        // Status icon: from the profile (locked / new / played / ...), else from the unlock flag.
+        // The icon: the medal the profile has here (1 bronze, 2 silver, 3 gold), else locked or open.
         int index = e->index;
         int status;
         if (index == -1)

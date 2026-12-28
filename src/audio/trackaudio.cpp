@@ -565,11 +565,11 @@ static __forceinline void TrkStopSfxVoice(CSfxVoice *v)
 }
 
 // FUNCTION: 0x0014b600 Prepare
-// The track audio load step (g_trackAudio, polled until it returns true). State (+0x00) 1/0x17/0x18 loads
-// the prop bank into +0x880 ("sound\crashmod.awd" in a replay, else MakeSoundPath("g_crsh04")), registers the
-// prop impulse/volume values from "Sound/Tracks/<track>.cfg", finds the track sounds, resets the voices,
-// the six loops and the crash stream (+0x884, "tracks\crash%d.rws"); state 2 opens the road-rage/crash-mode
-// stream (+0x888) for mode type 6 or sub-type 3..5; state 3 waits for it. Other states return true.
+// Gets the world's sounds ready for an event (g_trackAudio, called until it returns true). State 1, 0x17 or 0x18: loads the bank
+// of crash sounds ("sound\crashmod.awd" in a crash event, "g_crsh04" otherwise), registers how loud each kind of prop is on this
+// track ("Sound/Tracks/<track>.cfg"), finds the sounds, stops the voices and loops of the last event and names the next crash
+// stream ("tracks\crash%d.rws"). State 2: takes a stream for crash3.rws in crash events, offline (type 6) or online (3 to 5);
+// state 3 opens it. Other states return true.
 bool CAudioGame1150::Prepare()
 {
     CONV_STACK_THIS();

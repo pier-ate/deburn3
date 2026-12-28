@@ -322,8 +322,11 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt);
 void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 **unit);
 
 // FUNCTION: 0x00057040 ?UpdateSmallMessage@@YGXPAVCB3HUDScore@@M@Z
-// Per-frame step of the message line under the race HUD: picks the message of the frame (gap to the next rival, rank reached,
-// boost low, bonus, distance to go, countdown), shows it and plays its sound.
+// Per-frame step of the message line under the race HUD. First it finds out which messages are due: the gap to the next rival at
+// a gate (gapMsg), how many takedowns the next medal or the win needs (splitMsg), heavy damage (boostLow: a wrong name), how to
+// boost (bonusMsg), in online road rage where the blue team is (frontMsg: all behind, rearMsg: all escaping, distMsg: miles to go,
+// lastMsg: one left), and online lost players and the way out to the lobby. The first due one in that order of the chain below is
+// shown, the network's before all others and the final lap after the damage; then its sound plays.
 // Must stay: `#pragma inline_depth(0)` around Post and Max only (the game calls these two), RaceLength in both arms of each
 // point-to-point test, and `entry` declared before `fresh`.
 void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)

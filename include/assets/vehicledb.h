@@ -21,7 +21,9 @@ struct CChallengeInfo                   // 0x40 bytes; track/series.h's CSeriesI
     char          pad18[0x1C - 0x18];
     unsigned      flags;                // +0x1C 0 = always open; 1 = the previous one played; 2 = the
                                         //       record's burnoutPoints reach `need`; 8 = by keys (0x10: any, else all); 4 = "played"
-                                        //       means won; 0x20 = no earlier sibling played; 0x1C00 = mark won
+                                        //       means won with gold; 0x20 = by the earlier challenges of its group: with 4 all must
+                                        //       be won with gold, without 4 none may have a medal (probably a mistake of the
+                                        //       original); 0x1C00 = mark won with gold
     unsigned      need;                 // +0x20
     unsigned char keys[4];              // +0x24 the keys of other challenges (0xFF = none)
     int           key;                  // +0x28 its own key (FindEventIdByKey)

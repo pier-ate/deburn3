@@ -2,7 +2,7 @@
 // CB3Game::current (0x4D5370).
 //
 //   vtable 0x3A9ACC  CB3OnePlayerStage             g_game+0x2D430 (src/app/worldtime.cpp)     one player
-//   vtable 0x3A9E5C  CB3OnlineStage                g_game+0x2D7C8 (src/app/worldtime.cpp)     online
+//   vtable 0x3A9E5C  CB3OnlineStage                g_game+0x2D7C8 (src/app/onlinestage.cpp)   online
 //   vtable 0x3A939C  CB3TwoPlayerSplitScreenStage  g_game+0x2D5F8 (src/app/splitscreenstage.cpp) split screen
 //
 // Slots 5 (0x1A8B0) and 6 (0x1A8D0) are the base class's, defined in worldtime.cpp. game/raceobj.h's CLink is the same
@@ -39,7 +39,7 @@ public:
     virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle();
     virtual bool ShowsReplayWorld();                    // slot 41 (+0xA4) = IsCrashIntroPlaying
     virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType();
-    virtual bool CanRestart();                          // slot 46 (+0xB8)
+    virtual bool CanRestart();                          // slot 46 (+0xB8); such a mode also shows "Get Ready!" instead of a countdown (DrawRaceMessages)
     virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived();
     virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();
     virtual void SetSecondResultsPageContinuePressed();
@@ -79,13 +79,13 @@ public:
     virtual void Update();                              // 0x0001AC30
     virtual void Render();                              // 0x0001AD00
     virtual void Stop();                                // 0x0001ADF0
-    virtual int  GetLapCount();                         // 0x0001AF30 (worldtime.cpp; returns m_lapCount)
+    virtual int  GetLapCount();                         // 0x0001AF30
     virtual void StartReplay();                               // 0x0001AF20
 
     char  pad1c4[4];
     int   m_1c8;                                        // +0x1C8 cleared by Start
     int   m_lapCount;                                   // +0x1CC
-    int   step;                                         // +0x1D0 start-up step (1..0x19)
+    int   step;                                         // +0x1D0 step of Start; 0x17 running, 0x18 stopped, 0x19 after StartReplay
 };
 
 // 0x3A939C: the two-player split-screen race.
