@@ -1,6 +1,13 @@
-"""Tiny XBE disassembly helper: xbedis.py <xbe> <va> [count] | --callers <va>"""
-import struct, sys, capstone
-d = open(sys.argv[1], 'rb').read()
+"""Tiny XBE disassembly helper: xbedis.py <xbe> <va> [count] | --callers <va>
+A worktree has no orig/: `orig/default.xbe` then means the one of the main checkout."""
+import os, struct, sys, capstone
+import repo_paths
+if len(sys.argv) < 3:
+    sys.exit(__doc__)
+path = sys.argv[1]
+if not os.path.exists(path) and path.replace("\\", "/") == "orig/default.xbe":
+    path = repo_paths.orig("default.xbe")
+d = open(path, 'rb').read()
 base = struct.unpack_from('<I', d, 0x104)[0]
 nsec, secha = struct.unpack_from('<II', d, 0x11C)
 secs = []
