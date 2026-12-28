@@ -37,7 +37,7 @@ typedef struct SocketLookupT
     XnKeyT xnKeyOut;            // +0x94
     OnlineUserT userText;       // +0xA4 parsed from the entry text
     OnlineUserT userStatus;     // +0xB0 NetConnStatus('xuid')
-    int iDoneArg;               // +0xBC
+    int iPort;               // +0xBC
     unsigned char bResolved;    // +0xC0
     char aUnkC1[3];
 } SocketLookupT;                // 0xC4 bytes
@@ -83,8 +83,8 @@ void SocketLookupFree(SocketLookupT *pLookup)
 }
 
 // FUNCTION: 0x00214840 _SocketLookupStart
-// starts the session lookup of the user named by pEntry (8 hex digits), iDoneArg is returned by the poll
-void SocketLookupStart(SocketLookupT *pLookup, int iDoneArg, const char *pEntry)
+// starts the session lookup of the user named by pEntry (8 hex digits), iPort is returned by the poll
+void SocketLookupStart(SocketLookupT *pLookup, int iPort, const char *pEntry)
 {
     const OnlineUserT *pUser;
     OnlineUserT *pStatus;
@@ -94,7 +94,7 @@ void SocketLookupStart(SocketLookupT *pLookup, int iDoneArg, const char *pEntry)
         return;
     }
     BuddyHexParse((__int64 *)&pLookup->userText, 8, (const unsigned char *)pEntry);
-    pLookup->iDoneArg = iDoneArg;
+    pLookup->iPort = iPort;
     pStatus = &pLookup->userStatus;
     NetConnStatus('xuid', pStatus, sizeof(pLookup->userStatus));
     if (!pLookup->bResolved)
@@ -120,8 +120,8 @@ void SocketLookupStart(SocketLookupT *pLookup, int iDoneArg, const char *pEntry)
 }
 
 // FUNCTION: 0x00214910 _SocketLookupPoll
-// 1 when the lookup ended (*pAddr = resolved address in network order, *pDoneArg = the start's iDoneArg), else 0
-int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pDoneArg)
+// 1 when the lookup ended (*pAddr = resolved address in network order, *pPort = the start's iPort), else 0
+int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pPort)
 {
     unsigned int uInAddr;
     XnKidT *pKid;
@@ -148,9 +148,9 @@ int SocketLookupPoll(SocketLookupT *pLookup, unsigned int *pAddr, int *pDoneArg)
     }
     XNetXnAddrToInAddr(&pLookup->xnAddr, &pLookup->xnKidOut, &uInAddr);
     *pAddr = SocketHtonl(uInAddr);
-    if (pDoneArg != 0)
+    if (pPort != 0)
     {
-        *pDoneArg = pLookup->iDoneArg;
+        *pPort = pLookup->iPort;
     }
     pLookup->iPending = 0;
     return 1;
