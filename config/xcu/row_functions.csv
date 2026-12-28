@@ -15,7 +15,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 13,0x019FB0,0x01A8D0,10,high,1.00,1.00,,another vtable class (0x3A9ACC); header-inline copies start; rule: CB3OnePlayerStage (PS2 B3OnePlayerStage.cpp),0x3A9ACC,app/oneplayerstage.cpp:10,B3OnePlayerStage.cpp,high,src/app/oneplayerstage.cpp
 14,0x01A8F0,0x01AF30,8,high,1.00,1.00,,another vtable class (0x3A9E5C); header-inline copies start; rule: CB3OnlineStage (PS2 B3OnlineStage.cpp); a header inline copy starts it,0x3A9E5C,app/onlinestage.cpp:8,B3OnlineStage.cpp,high,src/app/onlinestage.cpp
 15,0x01AF40,0x01E4C0,46,high,1.00,0.55,,header-inline copies start; rule: the profile; one file of the PS2 build (B3Profile.cpp),CRaceStats SProfileRecord,profile/profile.cpp:46,,,src/profile/profile.cpp
-16,0x01E5C0,0x01E5C0,1,low,0.07,0.89,,rule: the profile; one file of the PS2 build (B3Profile.cpp),,profile/profile.cpp:1,,,src/profile/profile_r016.cpp
+16,0x01E5C0,0x01E5C0,1,low,0.07,0.89,,rule: the profile; one file of the PS2 build (B3Profile.cpp),,profile/profile.cpp:1,,,src/profile/headerconstants.cpp
 17,0x01E5F0,0x01E5F0,1,medium,0.79,0.67,,no call or data joins the two sides,,profile/records.cpp:1,,,src/profile/recordrow.cpp
 18,0x01E6B0,0x01F680,17,low,0.23,0.31,,,,profile/records.cpp:17,,,src/profile/records.cpp
 19,0x01F6F0,0x01F6F0,1,low,0.26,0.32,,,,profile/records.cpp:1,,,src/profile/mergerecords.cpp
@@ -67,9 +67,9 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 65,0x032810,0x032810,1,low,0.21,0.52,,,,render/skydome.cpp:1,,,src/render/flareghosts.cpp
 66,0x0328B0,0x033F20,10,medium,0.74,0.83,B1 T1 W8,header-inline copies start,,render/flarevertices.cpp:2 render/lensflare.cpp:8,,,src/render/lensflare.cpp
 67,0x0340E0,0x035D00,6,low,0.33,0.35,,header-inline copies start,CStreak,render/streaks.cpp:6,,,src/render/streaks.cpp
-68,0x035EA0,0x035EA0,1,low,0.36,0.31,,,,render/streaks.cpp:1,,,src/render/render_r068.cpp
+68,0x035EA0,0x035EA0,1,low,0.36,0.31,,,,render/streaks.cpp:1,,,src/render/unreadconstants.cpp
 69,0x035F40,0x036070,2,low,0.44,0.30,,,,render/streaks.cpp:2,,,src/render/trailstyles.cpp
-70,0x036220,0x036220,1,low,0.34,0.31,,another vtable class (0x3AA0E0),0x3AA0E0,render/streaks.cpp:1,,,src/render/C_vt_003AA0E0.cpp
+70,0x036220,0x036220,1,low,0.34,0.31,,another vtable class (0x3AA0E0),0x3AA0E0,render/streaks.cpp:1,,,src/render/gravityconstants.cpp
 71,0x036250,0x0389E0,8,low,0.34,0.73,,another class,CTrailPool CTrail,render/streaks.cpp:5 render/lensflare.cpp:2 render/trailend.cpp:1,,,src/render/trails.cpp
 72,0x038BC0,0x03AAD0,12,low,0.42,0.70,B1,header-inline copies start,CInstancedMesh,render/trailend.cpp:2 render/trackmesh.cpp:8 render/meshinstances.cpp:2,,,src/render/trackmesh.cpp
 73,0x03B060,0x03B920,10,low,0.57,0.33,W1,header-inline copies start,CSkidMgr CSkid,render/isnearzero.cpp:1 render/skids.cpp:9,,,src/render/skids.cpp
@@ -90,7 +90,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 88,0x043FC0,0x043FC0,1,low,0.51,0.26,,,CSparkPool,render/addspark.cpp:1,,,src/render/addspark.cpp
 89,0x044170,0x044A20,4,low,0.51,0.29,,,,render/sparkpool.cpp:4,,,src/render/sparkpool.cpp
 90,0x044BF0,0x0453F0,11,low,0.50,0.58,T1,,CScrapeMgr CScrape,render/sparks.cpp:11,,,src/render/sparks.cpp
-91,0x0458C0,0x0458C0,1,medium,0.79,0.64,,,CVec4,render/blursetup.cpp:1,,,src/render/render_r091.cpp
+91,0x0458C0,0x0458C0,1,medium,0.79,0.64,,,CVec4,render/blursetup.cpp:1,,,src/render/inchinmetres.cpp
 92,0x045910,0x0459C0,2,low,0.53,0.79,B1 W1,,,render/blursetup.cpp:2,,,src/render/blursetup.cpp
 93,0x045EE0,0x045EE0,1,medium,0.68,0.58,,,,render/zoomblur.cpp:1,,,src/render/screenblurstates.cpp
 94,0x0461C0,0x0474D0,2,low,0.54,0.49,,,,render/zoomblur.cpp:2,B3DirectionalBlurPS2.cpp,high,src/render/zoomblur.cpp
@@ -334,7 +334,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 332,0x0F67B0,0x0F67B0,1,medium,0.81,0.71,,no call or data joins the two sides,,frontend/render/textwidth.cpp:1,,,src/frontend/render/textwidth.cpp
 333,0x0F68E0,0x0F8B90,9,low,0.48,0.92,B3 V2 W6,,CFeSprite,frontend/render/textsprites.cpp:9,,,src/frontend/render/textsprites.cpp
 334,0x0F9170,0x0F9170,1,medium,0.85,0.76,,no call or data joins the two sides,,frontend/render/iconsprite.cpp:1,,,src/frontend/render/vehicleicon.cpp
-335,0x0F91D0,0x0F91D0,1,low,0.36,0.33,,,,frontend/render/iconsprite.cpp:1,,,src/frontend/render/render_r335.cpp
+335,0x0F91D0,0x0F91D0,1,low,0.36,0.33,,,,frontend/render/iconsprite.cpp:1,,,src/frontend/render/headerconstants.cpp
 336,0x0F9240,0x0F9850,7,low,0.35,0.51,B4 W10,,CFeSpriteDef,frontend/render/iconsprite.cpp:3 frontend/render/listbar.cpp:4,,,src/frontend/render/listbar.cpp
 337,,,0,,,,,no function found: constants only or inlined,,,,,
 338,0x0F9C00,0x0F9CE0,2,high,1.00,1.00,B1 W5,rule: same,CFeSpriteDef,frontend/render/boxsprite.cpp:2,,,src/frontend/render/boxsprite.cpp
@@ -399,7 +399,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 397,0x142550,0x142E70,9,high,0.98,0.33,,another class,CB3SoundCrashedTraffic,audio/trafficaudio.cpp:9,,,src/audio/ambientloop.cpp
 398,0x143190,0x1434E0,3,medium,0.74,0.36,,another class,CSoundCurve CAudioGame1A90,audio/soundcurve.cpp:3,,,src/audio/soundcurve.cpp
 399,0x145F00,0x145F00,1,low,0.45,0.30,,another class,CAmbientSlots,audio/trafficaudio.cpp:1,,,src/audio/ambientslots.cpp
-400,0x145F60,0x145F60,1,low,0.29,0.37,,another class,CAudioGame1A90,audio/trafficaudio.cpp:1,,,src/audio/audio_r400.cpp
+400,0x145F60,0x145F60,1,low,0.29,0.37,,another class,CAudioGame1A90,audio/trafficaudio.cpp:1,,,src/audio/headerconstants.cpp
 401,0x146280,0x1489B0,22,low,0.20,0.87,T3,another class,CAmbientSlots CAmbientVoice CAmbientSlot,audio/trafficaudio.cpp:22,,,src/audio/trafficaudio.cpp
 402,0x148C10,0x149DB0,11,medium,0.78,0.96,T1,another vtable class (0x3AD148),CWaveBank CVehicleSoundSet 0x3AD148,audio/vehiclesoundset.cpp:11,,,src/audio/vehiclesoundset.cpp
 403,0x149FE0,0x14A490,6,high,0.91,0.81,,another vtable class (0x3AD190),0x3AD190 CVehicleSoundBanks,audio/vehiclesoundslots.cpp:6,,,src/audio/vehiclesoundslots.cpp
@@ -462,7 +462,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 460,0x168CF0,0x168CF0,1,high,0.97,0.22,,another vtable class (0x3A9044),0x3A9044,race/requestcamerastate.cpp:1,,,src/race/requestcamerastate.cpp
 461,0x168D60,0x168E50,2,high,0.97,0.19,,another vtable class (0x3A964C),0x3A964C,race/replaycamerastate.cpp:2,,,src/race/replaycamerastate.cpp
 462,0x168FC0,0x168FC0,1,high,0.97,0.17,,another vtable class (0x3A94F4),0x3A94F4,race/rollingstartcamerastate.cpp:1,,,src/race/rollingstartcamerastate.cpp
-463,0x169390,0x169390,1,low,0.39,0.26,,,,race/rollingstartcamerastate.cpp:1,,,src/ai/ai_r463.cpp
+463,0x169390,0x169390,1,low,0.39,0.26,,,,race/rollingstartcamerastate.cpp:1,,,src/ai/headerconstants.cpp
 464,0x169490,0x169490,1,high,0.98,0.25,,no call or data joins the two sides,CAIBehaviour,ai/aibehaviourstart.cpp:1,,,src/ai/aibehaviourstart.cpp
 465,0x169540,0x16A950,14,low,0.16,0.35,,,CAIBehaviour,ai/aibehaviour.cpp:14,,,src/ai/aibehaviour.cpp
 466,0x16A9F0,0x16A9F0,1,medium,0.65,0.31,,,,ai/aiarbitrator.cpp:1,,,src/ai/aireset.cpp
@@ -481,7 +481,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 479,0x17CE70,0x17D1F0,3,medium,0.86,0.59,W1,another class,CB3CrashRamp CRampMarker,fx/roadboxes.cpp:3,,,src/fx/roadboxes.cpp
 480,0x17D790,0x17E0C0,14,low,0.40,0.74,,another vtable class (0x3B122C),0x3B122C CBreakerState,fx/crashcount.cpp:14,,,src/fx/crashcount.cpp
 481,0x17E100,0x188720,58,low,0.33,0.95,B10 T9 W7,no call or data joins the two sides,CB3CrashScore CB3EffectsManager SFxCrashCarEx SFxHitCar,fx/crashtags.cpp:4 physics/corona.cpp:53 render/lensflare.cpp:1,,,src/physics/corona.cpp
-482,0x188750,0x188750,1,low,0.53,0.62,,no call or data joins the two sides,CScreenFlash,world/environment.cpp:1,,,src/world/world_r482.cpp
+482,0x188750,0x188750,1,low,0.53,0.62,,no call or data joins the two sides,CScreenFlash,world/environment.cpp:1,,,src/world/headerconstants.cpp
 483,0x188880,0x18AF90,20,medium,0.60,0.84,B2 T4,another class,CEnvironment CEnvHeader SFxFireSys,world/environment.cpp:16 world/vehiclefire.cpp:2 physics/corona.cpp:1 world/firesparks.cpp:1,,,src/world/environment.cpp
 484,0x18B150,0x18BF50,6,low,0.54,0.51,,no call or data joins the two sides,CB3GameData,world/gamedatareset.cpp:1 world/eventdata.cpp:5,B3GameData.cpp,high,src/world/eventdata.cpp
 485,0x18BF70,0x18BF70,1,low,0.46,0.36,,no call or data joins the two sides,CEventMarkers,vehicle/eventmarkers.cpp:1,,,src/vehicle/eventmarkers.cpp

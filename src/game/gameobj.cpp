@@ -612,7 +612,7 @@ void CB3Game::Init()
 // ---- The load state machine (LoadStep, 0x15F10) and the per-frame step (Update, 0x165F0) -----------------
 // What they use from files without a header (partly placeholder names).
 #define g_netConnecting IN_OBJECT(g_netSession, 0x30dc9, bool *)  // 0x005A3749 (frontend/online/connecting.h)
-extern float g_3EAD58;                  // 0x003EAD58 (render/graphicsmgr.cpp)
+extern float g_unusedCountdown;         // 0x003EAD58 (render/graphicsmgr.cpp)
 #define g_padPromptActive IN_OBJECT(g_widgetMgr, 0x5e2a, bool *)  // 0x00555D5A (g_widgetMgr+0x5E2A)
 extern char        *g_slotData;         // 0x003C838C (profile/profiles.cpp)
 // g_raceClock is the clock at the start of g_world (0x60EA00). This file uses both, so here the clock must be a view of
@@ -1044,8 +1044,8 @@ void CB3Game::Update()
                     UpdateDebugMaxima();
                     if (!g_app.m_trafficEnabled)
                         g_trafficActive = 0;
-                    if (g_3EAD58 >= 0.0f)
-                        g_3EAD58 = g_3EAD58 - g_timeStep * 24.0f;
+                    if (g_unusedCountdown >= 0.0f)
+                        g_unusedCountdown = g_unusedCountdown - g_timeStep * 24.0f;
                     // the race goes on only while no player has paused it
                     if (pausedBy == -1 && g_app.running)
                         UpdateCurrent();

@@ -120,7 +120,8 @@ static struct SNetSessionInit
 
 class __single_inheritance Unk;
 struct SVehicleFlags { SVehicleFlags *EmptyConstructor(); };
-void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callback)());
+// 0x00011000: the compiler's own helper for arrays of objects (??_H); runs the constructor over `count` elements of `stride` bytes.
+void __stdcall ConstructArray(Unk *base, int stride, int count, void (Unk::*constructor)());
 
 // One of the 24 message entries of a player record (0xC0 bytes); its constructor 0x1A9C40 only returns this.
 struct SNetMsgEntry
@@ -140,7 +141,7 @@ CNetSession::CNetSession()
     CNetPlayer *rec = m_playerPool;
     for (int n = 8; n != 0; n--) {
         ((CB3NetworkPlayer *)rec)->CB3NetworkPlayer::CB3NetworkPlayer();
-        func_00011000((Unk *)rec->m_trafficPoses, 0xC0, 0x18, (void (Unk::*)())&SVehicleFlags::EmptyConstructor);
+        ConstructArray((Unk *)rec->m_trafficPoses, 0xC0, 0x18, (void (Unk::*)())&SVehicleFlags::EmptyConstructor);
         rec++;
     }
 }
@@ -835,6 +836,7 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
         g_netSession.m_active = true;
         session->m_localPlayer.id = playerId;
         strcpy(session->m_localPlayer.address, address);
+        // The top byte. Must be read as a byte, here and below: a shift gives other code.
         session->m_localPlayer.flagsHigh = *((unsigned char *)&flags + 3);
         strcpy(session->m_localPlayer.name, playerName);
         session->m_localPlayer.voiceState = 0;

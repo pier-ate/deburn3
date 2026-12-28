@@ -41,4 +41,12 @@ K = ("extern const float g_k3A1248;   // 0x003A1248\nextern const float g_k3B168
 assert not any(qualitymap.flags("src/hud/speedometer.cpp", K).values())
 for use in ("x *= g_k3A1248;", "f(g_k3B168C[0]);", "extern const float g_k3A1248 = g_k3B1684;", "#define TWICE (g_k3A1248 * 2)", "extern int g_4A1D10;"):
     assert qualitymap.flags("src/hud/speedometer.cpp", K + use + "\n")["names"] == [8], use
+for clean in ("iSize = (int)strlen((const char *)pData) + 1;", "p = (unsigned char *)malloc(n + 1);", "char *dst = (char *)(node + 1);", "p += racer->At() * 10.0f;",
+              "CAR_AT(float, m_slideTime) = 0.0f;", "CAR_AT(float, m_wheels[2].m_driveTorque) += drive * 0.5f;", "if (TagFieldSetRaw(pRecord, iLength, pField) > 0)"):
+    assert not qualitymap.flags("src/hud/speedometer.cpp", clean + "\n")["raw offsets"], clean
+for raw in ("x = *(int *)((char *)p + 0x10);", "float *f = (float *)((char *)(car) + 4);", "q = (char *)Car(i, Slot(j)) + 0x40;", "RawAt<int>(p, 0x40) = 1;", "x = NET_FIELD(int, 0x5dc);",
+            "RAWF((char *)p, 0x40) = 0.0f;", "CAR_AT(float, i * 4 + 0x40) = 0.0f;", "x = *(int *)(rec + 8);"):
+    assert qualitymap.flags("src/hud/speedometer.cpp", raw + "\n")["raw offsets"] == [1], raw
+Q = "// 0..255 -> 0..120 degrees\n// as QUICK MATCH it joins the first\n// 0..3 -> 5\n// MATCH\n// 10 -> 0..2\n"
+assert qualitymap.flags("src/hud/speedometer.cpp", Q)["work notes"] == [3, 4, 5]
 print("test_srctext: ok")

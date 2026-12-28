@@ -31,7 +31,6 @@
   "src/render/flarevertices.cpp",
   "src/render/pushrendertarget.cpp",
   "src/render/createshape.cpp",
-  "src/render/render_017.cpp",
   "src/render/addspark.cpp",
   "src/render/addshape.cpp",
   "src/render/glowstates.cpp",

@@ -114,7 +114,7 @@ bool __stdcall NameEntryActivate(void *screen)
     g_widgetMgr.m_promptBar.Refresh();
     CopyName(view->m_names[0], g_playerNames[0], 9);
     CopyName(view->m_names[1], g_playerNames[1], 9);
-    SMenuHeader *header = (SMenuHeader *)((char *)screen + 0x48);   // view->m_list; ONLY-MATCHING: through `screen`
+    SMenuHeader *header = (SMenuHeader *)&((CB3MultiplayerNamesPage *)screen)->m_list;  // ONLY-MATCHING: through `screen`, not `view`
     header->row = 0;
     header->numRows = 3;
     SetMenuBody(&view->m_rows[0], g_textBank->strings[420], view->m_names[0], 1, OPTION_TEXT);

@@ -57,7 +57,8 @@ public:
     CgsID m_firstEvent;                 // +0x140 (g_tourEvent)
     int   m_pad148;                        // +0x148
     int   m_worldEnv;                   // +0x14C (CB3GameData::Configure's value)
-    char  pad150[0x170 - 0x150];        // +0x158 flow.h's g_flowFilm
+    char  pad150[0x164 - 0x150];        // +0x158 flow.h's g_flowFilm
+    float m_unread[3];                  // +0x164 set to 1 by Reset, no reader found
     unsigned char m_takedownTarget;     // +0x170 10 by default (g_takedownTarget)
     bool  m_trafficOn;                        // +0x171
     bool  m_pad172;                        // +0x172

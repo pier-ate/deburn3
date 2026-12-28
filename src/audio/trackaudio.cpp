@@ -241,7 +241,7 @@ float g_crashStreamScale = 0.7f;                              // 0x003EC418
 float g_crashStreamScaleStart = 2.0f;                              // 0x003EC41C
 float g_audio3EC420 = 1.0f;                              // 0x003EC420 (nothing reads it)
 float g_sfxGainCScale = 0.3f;                            // 0x003EC424
-int g_audio3EC428 = 1;                                   // 0x003EC428
+int g_audio3EC428 = 1;                                   // 0x003EC428 (nothing reads it)
 int g_crashSoundMonitorId = -1;                                  // 0x003EC42C
 
 // FUNCTION: 0x0014a6a0
@@ -613,7 +613,7 @@ bool CAudioGame1150::Prepare()
 #undef TRK_REG_GROUP
         t->m_tuningRegistered = true;
         t->SelectTrackIndex();
-        int *seed = (int *)((char *)this + 0x520);     // &m_randA, see below
+        int *seed = &((CTrackAudio *)this)->m_randA;
         seed[1] = 0x02B9D6F8;
         seed[0] = (int)0xFD462907;
         // The game seeds the same pair twice. Must go through two pointers: the compiler drops the first pair otherwise.

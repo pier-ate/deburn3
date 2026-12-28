@@ -324,7 +324,7 @@ bool CLobbyClient::Prepare(int port, void (*cbA)(void *), void *userA, void (*cb
     m_4a4 = 0;
     m_4a8 = 0;
     for (int i = 0; i < 8; i++)
-        m_slot[i][0] = 0;
+        m_playerParams[i][0] = 0;
     m_lastPlayerCount = -1;
     m_listedInGame = false;
     m_roomId = -1;
@@ -396,24 +396,19 @@ int CLobbyClient::GetMemoryRequirements(int unused)
 
 
 // FUNCTION: 0x001b98a0
-// Mirrors the players' names into the client's 8 slots of 0x24 bytes; true when the set changed.
+// True when the number of players in the game or the settings of one of them have changed since the last call; keeps a copy of the
+// settings.
 bool CLobbyClient::PlayersChanged()
 {
     int count = 0;
     bool changed = false;
-    char *cache = m_slot[0];
-    {
-        int offset = 0;
-        while (offset < 800) {
-            if (((const int *)((char *)m_game + offset))[0x1c0 / 4]) {
-                count++;
-                const char *name = (const char *)((const int *)((char *)m_game + offset)) + 0x200;
-                if (strcmp(name, cache) != 0) {
-                    strncpy(cache, name, 0x24);
-                    changed = true;
-                }
+    for (int i = 0; i < 8; i++) {
+        if (m_game->m_players[i].m_id) {
+            count++;
+            if (strcmp(m_game->m_players[i].m_params, m_playerParams[i]) != 0) {
+                strncpy(m_playerParams[i], m_game->m_players[i].m_params, 0x24);
+                changed = true;
             }
-            offset += 0x64, cache += 0x24;
         }
     }
     if ((count != 0 && count != m_lastPlayerCount) || changed) {
@@ -1181,7 +1176,7 @@ int CLobbyClient::Join(const SLobbyRequest *request)
         LobbyApiRequest(lobby, 'gjoi', rec, LobbyJoinCallback, this);
     }
     for (int i = 0; i < 8; i++)
-        m_slot[i][0] = 0;
+        m_playerParams[i][0] = 0;
     m_lastPlayerCount = -1;
     m_listedInGame = false;
     return GetLobbyStatus();

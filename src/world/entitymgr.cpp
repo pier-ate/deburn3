@@ -135,7 +135,7 @@ extern int   g_skyDomeLowerIndexData;                          // 0x004A1D00
 extern char  g_skyDomeUpperIndices[];                                // 0x0045BC18 (placeholder)
 extern char  g_skyDomeLowerIndices[];                                // 0x0045C698 (placeholder)
 extern int   g_skyDomeIndexCount;                                  // 0x0045D120 (placeholder)
-extern int   g_45D124;                                  // 0x0045D124 (placeholder)
+extern int   g_45D124;                                  // 0x0045D124 only cleared, by CB3World::Construct
 #define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08

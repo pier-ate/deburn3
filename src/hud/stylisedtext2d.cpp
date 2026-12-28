@@ -1030,9 +1030,9 @@ bool CEventRequest::Reset()
     m_twoPlayers = false;
     m_leaveLobby = false;
     float one = 1.0f;
-    *(float *)((char *)this + 0x164) = one;
-    *(float *)((char *)this + 0x168) = one;
-    *(float *)((char *)this + 0x16c) = one;
+    m_unread[0] = one;
+    m_unread[1] = one;
+    m_unread[2] = one;
     return true;
 }
 

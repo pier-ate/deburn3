@@ -19,7 +19,7 @@ va,name,from,to,row,confidence,kind
 0x011E50,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
 0x011F10,HEADER_INLINE,src/core/vec4.cpp,src/app/carviewer.cpp,2,low,inline copy
 0x013B20,ResetCpuMonitors,src/app/mathcopies.cpp,src/app/invalidids.cpp,3,low,split
-0x01E5C0,OtherRegionHasNewEvent,src/profile/profile.cpp,src/profile/profile_r016.cpp,16,low,split
+0x01E5C0,OtherRegionHasNewEvent,src/profile/profile.cpp,src/profile/headerconstants.cpp,16,low,split
 0x01E5F0,FillRecordRow,src/profile/records.cpp,src/profile/recordrow.cpp,17,low,split
 0x01F6F0,MergeRecords,src/profile/records.cpp,src/profile/mergerecords.cpp,19,low,split
 0x020930,LoadTextBank,src/app/splitscreenstage.cpp,src/app/loadtextbank.cpp,22,low,split
@@ -44,10 +44,10 @@ va,name,from,to,row,confidence,kind
 0x032810,PushEffectTarget,src/render/skydome.cpp,src/render/flareghosts.cpp,65,low,split
 0x0328B0,HEADER_INLINE,src/render/flarevertices.cpp,src/render/lensflare.cpp,66,low,inline copy
 0x0328F0,HEADER_INLINE,src/render/flarevertices.cpp,src/render/lensflare.cpp,66,low,inline copy
-0x035EA0,ResetTrailBlend,src/render/streaks.cpp,src/render/render_r068.cpp,68,low,split
+0x035EA0,ResetTrailBlend,src/render/streaks.cpp,src/render/unreadconstants.cpp,68,low,split
 0x035F40,BeginTrails,src/render/streaks.cpp,src/render/trailstyles.cpp,69,low,split
 0x036070,EndTrails,src/render/streaks.cpp,src/render/trailstyles.cpp,69,low,split
-0x036220,CB3PlayerCameraManager::TestFlag,src/render/streaks.cpp,src/render/C_vt_003AA0E0.cpp,70,low,split
+0x036220,CB3PlayerCameraManager::TestFlag,src/render/streaks.cpp,src/render/gravityconstants.cpp,70,low,split
 0x036250,CTrailPool::Init,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
 0x0363C0,CTrailPool::Clear,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
 0x036450,CTrail::Init,src/render/streaks.cpp,src/render/trails.cpp,71,low,split
@@ -71,7 +71,7 @@ va,name,from,to,row,confidence,kind
 0x043DF0,DrawDebugTriStrip,src/render/shadow.cpp,src/render/debugtristrip.cpp,85,low,split
 0x043EC0,DrawShadowConst5,src/track/roaddebug.cpp,src/track/shadowconst.cpp,86,low,inline copy
 0x043EF0,DrawDebugLines,src/render/shadow.cpp,src/render/carvertexformat.cpp,87,low,split
-0x0458C0,CVec4::operator/=,src/render/blursetup.cpp,src/render/render_r091.cpp,91,low,split
+0x0458C0,CVec4::operator/=,src/render/blursetup.cpp,src/render/inchinmetres.cpp,91,low,split
 0x045EE0,SetScreenBlurStates,src/render/zoomblur.cpp,src/render/screenblurstates.cpp,93,low,split
 0x0485F0,Lerp,src/render/hudbar.cpp,src/render/hudboostbar.cpp,97,low,inline copy
 0x0526C0,CB3HUDManager::Construct,src/hud/timewidget.cpp,src/hud/hudmanager.cpp,109,medium,split
@@ -81,7 +81,7 @@ va,name,from,to,row,confidence,kind
 0x064490,CB3MenuFlowFSM::EnterFromGame,src/frontend/flow/enterfromgame.cpp,src/frontend/flow/menuflow.cpp,128,low,merge
 0x0787C0,CB3MoviePage::Update,src/frontend/screens/movieupdate.cpp,src/frontend/screens/moviescreen.cpp,206,low,merge
 0x0F9170,GetVehicleIcon,src/frontend/render/iconsprite.cpp,src/frontend/render/vehicleicon.cpp,334,low,split
-0x0F91D0,GetFeIcon,src/frontend/render/iconsprite.cpp,src/frontend/render/render_r335.cpp,335,low,split
+0x0F91D0,GetFeIcon,src/frontend/render/iconsprite.cpp,src/frontend/render/headerconstants.cpp,335,low,split
 0x0F9240,CFeSpriteDef::SetupIcon,src/frontend/render/iconsprite.cpp,src/frontend/render/listbar.cpp,336,low,split
 0x0F9320,CFeSpriteDef::SetupVehicleIcon,src/frontend/render/iconsprite.cpp,src/frontend/render/listbar.cpp,336,low,split
 0x0F9410,DrawFeIconSprite,src/frontend/render/iconsprite.cpp,src/frontend/render/listbar.cpp,336,low,split
@@ -163,7 +163,7 @@ va,name,from,to,row,confidence,kind
 0x142CD0,AmbientLoopStartSkid,src/audio/trafficaudio.cpp,src/audio/ambientloop.cpp,397,medium,split
 0x142E70,CB3SoundCrashedTraffic::UpdateSkid,src/audio/trafficaudio.cpp,src/audio/ambientloop.cpp,397,medium,split
 0x145F00,CAmbientSlots::Reset,src/audio/trafficaudio.cpp,src/audio/ambientslots.cpp,399,low,split
-0x145F60,CAudioGame1A90::Update,src/audio/trafficaudio.cpp,src/audio/audio_r400.cpp,400,low,split
+0x145F60,CAudioGame1A90::Update,src/audio/trafficaudio.cpp,src/audio/headerconstants.cpp,400,low,split
 0x14A6A0,CSoundMgr::DisableEffects,src/audio/trackaudio.cpp,src/audio/b3xboxfx.cpp,404,low,split
 0x14A6B0,CTrackAudio::Jitter,src/audio/trackaudio.cpp,src/audio/b3xboxfx.cpp,404,low,split
 0x151EC0,CTrackAudio::AddCarAlarm,src/audio/caralarms.cpp,src/audio/trackaudio.cpp,405,low,merge
@@ -177,7 +177,7 @@ va,name,from,to,row,confidence,kind
 0x163C90,CCamPathObj::PosAt,src/camera/cameratuning.cpp,src/camera/campath.cpp,444,low,split
 0x163D60,CKey::Tangent,src/camera/cameratuning.cpp,src/camera/camerakey.cpp,445,low,split
 0x166EE0,CPlacement::GetMatrix,src/race/placement.cpp,src/race/placementmatrix.cpp,450,low,split
-0x169390,BeginRollingStart,src/race/rollingstartcamerastate.cpp,src/ai/ai_r463.cpp,463,low,split
+0x169390,BeginRollingStart,src/race/rollingstartcamerastate.cpp,src/ai/headerconstants.cpp,463,low,split
 0x16A9F0,AIResetShared,src/ai/aiarbitrator.cpp,src/ai/aireset.cpp,466,low,split
 0x16AFD0,CAITuning::Init,src/ai/aituning.cpp,src/ai/aiarbitrator.cpp,467,low,merge
 0x179760,CAIPlanner::Reset,src/ai/aiplannerreset.cpp,src/ai/aiplanner.cpp,473,low,merge
@@ -186,7 +186,7 @@ va,name,from,to,row,confidence,kind
 0x17E2C0,CompareTagDistance,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
 0x17E2F0,CB3CrashScore::Draw,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
 0x17F7E0,CoronaFxDraw,src/render/lensflare.cpp,src/physics/corona.cpp,481,low,split
-0x188750,CScreenFlash::Update,src/world/environment.cpp,src/world/world_r482.cpp,482,low,split
+0x188750,CScreenFlash::Update,src/world/environment.cpp,src/world/headerconstants.cpp,482,low,split
 0x189D50,SFxFireSys::Spawn,src/world/vehiclefire.cpp,src/world/environment.cpp,483,low,merge
 0x18A170,?,src/world/vehiclefire.cpp,src/world/environment.cpp,483,low,merge
 0x18AB50,SFxFireSys::SpawnFireBurst,src/physics/corona.cpp,src/world/environment.cpp,483,low,split

@@ -16,7 +16,7 @@ order,row,src,present,note
 13,13,src/app/oneplayerstage.cpp,src/app/oneplayerstage.cpp,
 14,14,src/app/onlinestage.cpp,src/app/onlinestage.cpp,
 15,15,src/profile/profile.cpp,src/profile/profile.cpp,
-16,16,src/profile/profile_r016.cpp,src/profile/profile.cpp,
+16,16,src/profile/headerconstants.cpp,src/profile/profile.cpp,
 17,17,src/profile/recordrow.cpp,src/profile/records.cpp,
 18,18,src/profile/records.cpp,src/profile/records.cpp,
 19,19,src/profile/mergerecords.cpp,src/profile/records.cpp,
@@ -40,7 +40,7 @@ order,row,src,present,note
 37,37,src/gamemodes/roadrage2p.cpp,src/gamemodes/roadrage2p.cpp,
 38,38,src/gamemodes/burninglap.cpp,src/gamemodes/burninglap.cpp,
 39,39,src/gamemodes/eliminator.cpp,src/gamemodes/eliminator.cpp,
-40,40,src/gamemodes/gamemodes_r040.cpp,src/gamemodes/gamemodes_r040.cpp,a file of the game without code of its own: header constants only
+40,40,src/gamemodes/headerconstants.cpp,src/gamemodes/headerconstants.cpp,a file of the game without code of its own: header constants only
 41,41,src/gamemodes/roadrage.cpp,src/gamemodes/roadrage.cpp,
 42,42,src/gamemodes/crashmode.cpp,src/gamemodes/crashmode.cpp,
 43,43,src/gamemodes/raceslots.cpp,src/gamemodes/raceslots.cpp,
@@ -68,9 +68,9 @@ order,row,src,present,note
 65,65,src/render/flareghosts.cpp,src/render/skydome.cpp,
 66,66,src/render/lensflare.cpp,src/render/lensflare.cpp src/render/flarevertices.cpp,
 67,67,src/render/streaks.cpp,src/render/streaks.cpp,
-68,68,src/render/render_r068.cpp,src/render/streaks.cpp,
+68,68,src/render/unreadconstants.cpp,src/render/streaks.cpp,
 69,69,src/render/trailstyles.cpp,src/render/streaks.cpp,
-70,70,src/render/C_vt_003AA0E0.cpp,src/render/streaks.cpp,
+70,70,src/render/gravityconstants.cpp,src/render/streaks.cpp,
 71,71,src/render/trails.cpp,src/render/streaks.cpp src/render/lensflare.cpp src/render/trailend.cpp,
 72,72,src/render/trackmesh.cpp,src/render/trackmesh.cpp src/render/trailend.cpp src/render/meshinstances.cpp,
 73,73,src/render/skids.cpp,src/render/skids.cpp src/render/isnearzero.cpp,
@@ -91,7 +91,7 @@ order,row,src,present,note
 88,88,src/render/addspark.cpp,src/render/addspark.cpp,
 89,89,src/render/sparkpool.cpp,src/render/sparkpool.cpp,
 90,90,src/render/sparks.cpp,src/render/sparks.cpp,
-91,91,src/render/render_r091.cpp,src/render/blursetup.cpp,
+91,91,src/render/inchinmetres.cpp,src/render/blursetup.cpp,
 92,92,src/render/blursetup.cpp,src/render/blursetup.cpp,
 93,93,src/render/screenblurstates.cpp,src/render/zoomblur.cpp,
 94,94,src/render/zoomblur.cpp,src/render/zoomblur.cpp,
@@ -273,7 +273,7 @@ order,row,src,present,note
 270,270,src/frontend/online/rankings.cpp,src/frontend/online/rankings.cpp,
 271,271,src/frontend/online/rankingchoice.cpp,src/frontend/online/rankingchoice.cpp,
 272,272,src/frontend/online/signin.cpp,src/frontend/online/signin.cpp,
-273,273,src/frontend/online/online_r273.cpp,src/frontend/online/online_r273.cpp,a file of the game without code of its own: header constants only
+273,273,src/frontend/online/panelconstants.cpp,src/frontend/online/panelconstants.cpp,a file of the game without code of its own: header constants only
 274,274,src/online/trackrankings.cpp,src/online/trackrankings.cpp,
 275,275,src/online/uploadresultsstart.cpp,src/online/uploadresultsstart.cpp,
 276,276,src/online/uploadresults.cpp,src/online/uploadresults.cpp,
@@ -335,9 +335,9 @@ order,row,src,present,note
 332,332,src/frontend/render/textwidth.cpp,src/frontend/render/textwidth.cpp,
 333,333,src/frontend/render/textsprites.cpp,src/frontend/render/textsprites.cpp,
 334,334,src/frontend/render/vehicleicon.cpp,src/frontend/render/iconsprite.cpp,
-335,335,src/frontend/render/render_r335.cpp,src/frontend/render/iconsprite.cpp,
+335,335,src/frontend/render/headerconstants.cpp,src/frontend/render/iconsprite.cpp,
 336,336,src/frontend/render/listbar.cpp,src/frontend/render/listbar.cpp src/frontend/render/iconsprite.cpp,
-337,337,src/frontend/render/render_r337.cpp,src/frontend/render/render_r337.cpp,a file of the game without code of its own: header constants only
+337,337,src/frontend/render/iconwindows.cpp,src/frontend/render/iconwindows.cpp,a file of the game without code of its own: header constants only
 338,338,src/frontend/render/boxsprite.cpp,src/frontend/render/boxsprite.cpp,
 339,339,src/frontend/render/metersprite.cpp,src/frontend/render/metersprite.cpp,
 340,340,src/frontend/render/panelsprite.cpp,src/frontend/render/panelsprite.cpp,
@@ -400,7 +400,7 @@ order,row,src,present,note
 397,397,src/audio/ambientloop.cpp,src/audio/trafficaudio.cpp,
 398,398,src/audio/soundcurve.cpp,src/audio/soundcurve.cpp,
 399,399,src/audio/ambientslots.cpp,src/audio/trafficaudio.cpp,
-400,400,src/audio/audio_r400.cpp,src/audio/trafficaudio.cpp,
+400,400,src/audio/headerconstants.cpp,src/audio/trafficaudio.cpp,
 401,401,src/audio/trafficaudio.cpp,src/audio/trafficaudio.cpp,
 402,402,src/audio/vehiclesoundset.cpp,src/audio/vehiclesoundset.cpp,
 403,403,src/audio/vehiclesoundslots.cpp,src/audio/vehiclesoundslots.cpp,
@@ -464,7 +464,7 @@ order,row,src,present,note
 460,460,src/race/requestcamerastate.cpp,src/race/requestcamerastate.cpp,
 461,461,src/race/replaycamerastate.cpp,src/race/replaycamerastate.cpp,
 462,462,src/race/rollingstartcamerastate.cpp,src/race/rollingstartcamerastate.cpp,
-463,463,src/ai/ai_r463.cpp,src/race/rollingstartcamerastate.cpp,
+463,463,src/ai/headerconstants.cpp,src/race/rollingstartcamerastate.cpp,
 464,464,src/ai/aibehaviourstart.cpp,src/ai/aibehaviourstart.cpp,
 465,465,src/ai/aibehaviour.cpp,src/ai/aibehaviour.cpp,
 466,466,src/ai/aireset.cpp,src/ai/aiarbitrator.cpp,
@@ -479,11 +479,11 @@ order,row,src,present,note
 475,475,src/score/boostbar.cpp,src/score/boostbar.cpp,
 476,476,src/fx/crashrecorder.cpp,src/fx/crashrecorder.cpp,
 477,477,src/fx/crashpickups.cpp,src/fx/crashpickups.cpp,
-478,478,src/fx/fx_r478.cpp,src/fx/fx_r478.cpp,a file of the game without code of its own: header constants only
+478,478,src/fx/headerconstants.cpp,src/fx/headerconstants.cpp,a file of the game without code of its own: header constants only
 479,479,src/fx/roadboxes.cpp,src/fx/roadboxes.cpp,
 480,480,src/fx/crashcount.cpp,src/fx/crashcount.cpp,
 481,481,src/physics/corona.cpp,src/physics/corona.cpp src/fx/crashtags.cpp src/render/lensflare.cpp,
-482,482,src/world/world_r482.cpp,src/world/environment.cpp,
+482,482,src/world/headerconstants.cpp,src/world/environment.cpp,
 483,483,src/world/environment.cpp,src/world/environment.cpp src/world/vehiclefire.cpp src/physics/corona.cpp src/world/firesparks.cpp,
 484,484,src/world/eventdata.cpp,src/world/eventdata.cpp src/world/gamedatareset.cpp,
 485,485,src/vehicle/eventmarkers.cpp,src/vehicle/eventmarkers.cpp,
@@ -593,4 +593,3 @@ order,row,src,present,note
 589,,src/core/gamedata.cpp,src/core/gamedata.cpp,no function of the game: place not known
 591,,src/core/pooldata.cpp,src/core/pooldata.cpp,no function of the game: place not known
 593,,src/core/zerodata.cpp,src/core/zerodata.cpp,no function of the game: place not known
-594,,src/render/render_017.cpp,src/render/render_017.cpp,no function of the game: place not known

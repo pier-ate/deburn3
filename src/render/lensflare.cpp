@@ -59,6 +59,7 @@ extern const float g_k395BE0;  // 0x00395BE0
 #include "render/sparkpool.h"
 #include "render/glowpool.h"
 #include "game/racers.h"
+#include "vehicle/vehiclesim.h"             // CVehicle
 #include "game/b3game.h"
 #include "core/ftoi.h"                      // FloatToInt (DrawLightTrails' colour packing)
 #include "vehicle/collisionhull.h"          // Vec4Min (DrawLightTrails' 255 clamp)
@@ -300,8 +301,6 @@ extern float g_flareFade;               // 0x0045D180 (fade, scaled by the visib
 extern bool  g_flareNoZ;                // 0x0045D188
 extern CTexture *g_rwXbStageTexture1;   // 0x0075DB74
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (environment.cpp)
-class __single_inheritance Unk;
-void __stdcall func_00011000(Unk *base, int stride, int count, void (Unk::*callback)());  // `vector constructor iterator'
 
 // FUNCTION: 0x00033130
 // The sun's occlusion test: draws the sun's screen rectangle (set up by SetupFlareA 0x32DC0) at the far
@@ -878,20 +877,18 @@ void ResetEffectStates();               // 0x000389E0 (trailend.cpp)
 void __fastcall BeginTrailParticles(int view, int, bool sparksOn);
 
 #define g_player1Crashing IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (the first racer's byte; stride 0x27E0)
-struct CCarEntity;
-#define g_playerCar IN_OBJECT(g_world, 0x12dc10, CCarEntity **)  // 0x0073C610 (the first racer's car; stride 0x27E0)
 extern const float g_k3A69C4;  // 0x003A69C4
 
-// When the view's player car last started the screen flash (0 = no flash).
-static __forceinline float PlayerFlashTime(int view)
+// When the wreck of the view's player last exploded (-1 = never).
+static __forceinline float PlayerExplosionTime(int view)
 {
-    return *(const float *)(*(char **)((char *)&g_playerCar + view * 0x27E0) + 0x3A74);
+    return static_cast<const CVehicle *>(g_raceState.racerPool[view].progress.car)->m_lastExplosionTime;
 }
 
 // FUNCTION: 0x0017f7e0 CoronaFxDraw
 // Draws all effects of one view after CB3EffectsManager::Render: the small debris of a crash (only while the view's player is
 // crashing), the 24 types of smoke, fire, dust and glass, the glows of the lamps, the flying sparks, then full-screen tints: a
-// short flash after the player's car started one, and blue while g_aftermathTint is set.
+// short flash when the player's wreck explodes, and blue while g_aftermathTint is set.
 void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
 {
     CB3EffectsManager *f = fx;          // must stay: without the copy other functions change in the whole-program link
@@ -934,9 +931,9 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
         DrawLightTrails(&fx->trails[i]);
     ResetEffectStates();
     if (sparksOn && !(*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 0x2000)) {
-        // The flash's time must be read twice, not kept in a local.
-        if (PlayerFlashTime(view) > 0.0f) {
-            float d = g_worldTime - PlayerFlashTime(view) - 0.025f;
+        // The explosion's time must be read twice, not kept in a local.
+        if (PlayerExplosionTime(view) > 0.0f) {
+            float d = g_worldTime - PlayerExplosionTime(view) - 0.025f;
             if (!(0.0f > d) && !(d >= 0.12f)) {
                 float a = (0.12f - d) * 8.333334f;
                 CVec4 col;

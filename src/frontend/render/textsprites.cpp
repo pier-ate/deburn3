@@ -38,19 +38,6 @@
 #include "cg1/twod.h"
 float MeasureFeText(const unsigned short *text, unsigned char flags);
 
-// The text-sprite fields SetText fills after the common ones (+0x20 .. +0x37).
-struct SFeTextTail
-{
-    const unsigned short *text;         // +0x20
-    float                 invWidth;     // +0x24 1 / the string's width (0 when it has none)
-    float                 invX;         // +0x28
-    float                 invY;         // +0x2C
-    unsigned char         colour[3];    // +0x30 colour clamped to 1, as bytes
-    unsigned char         flags;        // +0x33
-    unsigned char         colour2[3];   // +0x34
-    unsigned char         zero;         // +0x37
-};
-
 void FeTextDrawA(CFeSprite *spr, void *ctx);            // 0xF7C20 (flags & 0x10)
 void FeTextDrawB(CFeSprite *spr, void *ctx);            // 0xF6DC0
 void NullFunction();                                    // 0x20CD0
@@ -126,7 +113,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
     t->colour2[1] = (unsigned char)b.y;
     t->colour2[2] = (unsigned char)b.z;
     t->flags = flags;
-    t->zero = 0;
+    t->glow = 0;
 }
 
 // CFont::Find with the character as an int. BuildFeTextRects must use this one.
@@ -300,10 +287,10 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
             } while (r > g_2dCorners);
         }
     }
-    if (tail->zero) {
+    if (tail->glow) {
         CVec4 glow;
         glow.v = spr->colour.v;
-        glow.w = (float)tail->zero * (0.2f / 255.0f);
+        glow.w = (float)tail->glow * (0.2f / 255.0f);
         glow.w *= spr->colour.w;
         // The statements and the order of the factors must stay.
         scale = scale * spr->size;
@@ -485,10 +472,10 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
             } while (q > g_2dCorners);
         }
     }
-    if (tail->zero) {
+    if (tail->glow) {
         CVec4 glow;
         glow.v = spr->colour.v;
-        glow.w = (float)tail->zero * (0.2f / 255.0f);
+        glow.w = (float)tail->glow * (0.2f / 255.0f);
         glow.w *= spr->colour.w;
         // The statements and the order of the factors must stay.
         scale = scale * spr->size;

@@ -4699,7 +4699,7 @@ address,name,kind,convention,confidence,source,notes
 0x003FFA60,g_strikeColours,data,CVec4[2],guess,p308_game,colour pair of prompt type 5 (read by StrikeSpriteDraw)
 0x0054FE0C,g_strikeSlide,data,float[2],guess,p308_game,StrikeSpriteDraw fade slide constants
 0x004D6B2C,g_graphicsManager.m_netClock,data,int,guess,p308_game,was g_netClock32; copied to g_frameCountNext each frame
-0x003EAD58,g_3EAD58,data,float,guess,p308_game,countdown (-1 = off), decremented by audio step * 24 per tick in FrameStep
+0x003EAD58,g_unusedCountdown,data,float,likely,p308_game,"countdown (-1 = off), decremented by audio step * 24 per tick in CB3Game::Update; nothing starts it"
 0x0015A970,CCamRig::Prepare,function,thiscall,medium,p309_came,"this=EDI ret 4; float dt; per-frame version of Resume with Orthonormalise"
 0x00160080,CB3BehaviourTrackSide::Update,function,thiscall,medium,p309_came,"vtable 0x3A9AB8 slot 4; ret 8 (CCamOut*, float dt); aims out at racer m_10"
 0x0015E550,CB3BehaviourRaceCarFollow::Update,function,thiscall,medium,p309_came,"vtable 0x3A9C28 slot 4; ret 8 (CCamOut*, float dt); damped Fill"

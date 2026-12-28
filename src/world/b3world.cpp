@@ -181,7 +181,7 @@ extern int   g_skyDomeLowerIndexData;                          // 0x004A1D00
 extern char  g_skyDomeUpperIndices[];                                // 0x0045BC18 (placeholder)
 extern char  g_skyDomeLowerIndices[];                                // 0x0045C698 (placeholder)
 extern int   g_skyDomeIndexCount;                                  // 0x0045D120 (placeholder)
-extern int   g_45D124;                                  // 0x0045D124 (placeholder)
+extern int   g_45D124;                                  // 0x0045D124 only cleared, by Construct
 
 // FUNCTION: 0x001a9c50 ?Construct@CB3World@@QAEXXZ
 // Puts the world and everything in it into the starting state (once, from CB3Game::Init). The stores through `late`,

@@ -2416,7 +2416,7 @@ void *g_junctionMovieSprite = 0;                                    // 0x004A1D5
 float g_junctionMovieStartTime = 0.0f;                                 // 0x004A1D5C
 float g_junctionChangeTime = 0.0f;                                 // 0x004A1D60
 float g_entryViewTime = 0.0f;                                 // 0x004A1D64
-float g_fe4A1D68 = 0.0f;                                 // 0x004A1D68
+float g_fe4A1D68 = 0.0f;                                 // 0x004A1D68 only cleared; nothing reads it
 bool g_junctionChanging = false;                                 // 0x004A1D6C
 
 // FUNCTION: 0x000db4e0 ?UpdateEntryView@CB3SatNavComponent@@QAEXXZ
@@ -2656,7 +2656,7 @@ extern const int           g_pickTitleText[];   // 0x0039F9B0 (per layout row: c
 // FUNCTION: 0x000dc3e0 ?OpenEventList@CB3SatNavComponent@@QAEXXZ
 // Opens the list of the location's events: builds its rows, selects the last open event that has not been done yet (six
 // rows are shown; it scrolls with two arrows when a location has more crash junctions), then the list's background, title
-// and the bar behind the selected row. l0f must be the first of the layer sums.
+// and the bar behind the selected row. The sum layer + 0xF must stand first.
 void CB3SatNavComponent::OpenEventList()
 {
     int root = g_feFade.m_texDict.m_textureId;

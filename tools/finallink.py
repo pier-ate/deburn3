@@ -338,7 +338,7 @@ class FinalBlobs(mvplink.Blobs):
 
 
 def compiler_helper(name, own):
-    """(q29x) A name of ours for one of the compiler's own functions, with the same calling convention: `func_00011000` (netsession.cpp) for the vector
+    """(q29x) A name of ours for one of the compiler's own functions, with the same calling convention: `ConstructArray` (netsession.cpp) for the vector
     constructor iterator ??_H 0x11000. mvplink.decorated_conv() cannot read `??_H@YG..`, which has no `@@`, so the call in 0xFC3D0 went to a trap byte"""
     a, b = re.match(r"\?\w+@@(Y[AGI])", name), re.match(r"\?\?_[A-Z]@(Y[AGI])", own)
     return bool(a and b and a.group(1) == b.group(1))
@@ -1158,7 +1158,7 @@ def main():
         mvplink.LIB_DATA = mvplink.LIB_DATA + own_rw.data_names()
         print(f"RenderWare: {len(own_rw.files)} files of our own, {own_rw.summary()['code']} bytes of code and {own_rw.summary()['data']} of data", flush=True)
     fnames, dnames = mvplink.load_name_maps()
-    fnames.setdefault("func_00011000", 0x11000)      # (q26x) src's name for the compiler's vector constructor iterator ??_H (one call, 0xFC40B)
+    fnames.setdefault("ConstructArray", 0x11000)     # (q26x) src's name for the compiler's vector constructor iterator ??_H (one call, 0xFC40B)
     gfuncs = game_functions()
     annotated = {int(v, 16) for s, _ in objs for v, _n in harness.find_targets([s])}
     known = {}

@@ -80,11 +80,14 @@ enum { LOBBY_RECORD_SIZE = 0x400 };
 // The buffer the lobby client builds its records in.
 extern char        *g_lobbyRecord;         // 0x49F548, LOBBY_RECORD_SIZE bytes
 
-struct SLobbyPlayer                        // a player in a lobby game, 0x64 bytes
+struct SLobbyPlayer                        // a player in a lobby game, 0x64 bytes: EA's LobbyApiOppT (eaonline/lobbyroom.h)
 {
     int  m_id;                             // +0x00
-    char m_name[0x60];                     // +0x04
+    char m_name[0x10];                     // +0x04
+    char m_pad14[0x40 - 0x14];
+    char m_params[0x24];                   // +0x40 the player's own settings as text
 };
+typedef char CheckSize_SLobbyPlayer[sizeof(SLobbyPlayer) == 0x64 ? 1 : -1];
 
 // A player as the lobby library knows it: EA's LobbyApiUserT (eaonline/lobbyapi.h).
 struct SLobbyUser
@@ -354,7 +357,7 @@ public:
     int         m_noHostPolls;          // +0x34 polls in which the game had no owner
     SLobbyGame *m_game;                 // +0x38
     int         m_lastPlayerCount;                   // +0x3C
-    char        m_slot[8][0x24];        // +0x40: 8 entries of 0x24 (first byte cleared by 0x1B9480)
+    char        m_playerParams[8][0x24];    // +0x40 each player's SLobbyPlayer::m_params as last seen (PlayersChanged)
     char       *m_room;                 // +0x160
     int         m_roomId;               // +0x164 id of the room to move into, -1 = none
     bool        m_168;                // +0x168 no reader found

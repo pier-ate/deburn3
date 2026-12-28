@@ -245,7 +245,7 @@ RwUInt8  _rwaLowestBit(RwUInt32 value);
 extern RwInt8 _rwaBitCount[256];
 
 /* o = a x b. One spelling for all seven functions that use it (rwalistener.c, rwaphyslistener.c). Every pair of brackets around a float operation
-   counts: it is a step of its own for the compiler, though it leaves no code (docs/research/renderware-matching.md, "rwaH"), so this macro says
+   counts: it is a step of its own for the compiler, though it leaves no code (docs/research/renderware-matching.md, "Rules from the last open functions of audio's core"), so this macro says
    how many the library's had: two around a product, one around the difference. */
 #define RwaV3dCrossProduct(o, a, b)                                                     \
     do {                                                                                \

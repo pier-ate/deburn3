@@ -97,7 +97,7 @@ D3DGAMMARAMP g_gammaRamp;                                // 0x0045D1A8
 // Vertex shader microcode and pixel shader definitions, and what stands behind them in memory.
 #include "shaderdata.inc"
 unsigned g_3EAD54 = 0xFF80C0FF;                          // 0x003EAD54 a colour (nothing reads it)
-float g_3EAD58 = -1.0f;                                  // 0x003EAD58
+float g_unusedCountdown = -1.0f;                         // 0x003EAD58 counts down in CB3Game::Update, 24 per second; nothing starts it
 float g_3EAD5C = 0.3f;                                   // 0x003EAD5C (nothing reads it)
 unsigned long g_blurVSProgram[34] = {                    // 0x003EAD60 (created by InitBlurEffects, viewsetup.cpp)
     0x00082078, 0x00000000, 0x00EE001B, 0x08361800, 0x20B08800, 0x00000000, 0x00EE201B, 0x08363800, 0x20B04800,

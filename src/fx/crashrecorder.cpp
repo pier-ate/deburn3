@@ -45,6 +45,7 @@
 #include "vehicle/carentity.h"
 #include "physics/cardamage.h"          // SCarDamage
 #include "vehicle/poolcar.h"
+#include "traffic/trafficcar.h"
 #include "camera/cartables.h"
 #include "core/textbank.h"
 #include <stdio.h>
@@ -153,8 +154,6 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 // ==== end of data ====
-
-template <class T> static inline T &FxRawAt(void *base, int off) { return *(T *)((char *)base + off); }
 
 struct CCarView;
 struct CRaceResult;
@@ -329,7 +328,7 @@ void FxListAdd(CFxList *l, int v)
 // FUNCTION: 0x0017abb0
 // Starts the crash summary: reset, the car and its start position, the crash time;
 // a first record of type 2, "Hit A Ramp", for a car that used a ramp (no slide is tested for the first 0.1 s); else one of
-// type 0, "Into The Wall", when the result says so, and the id of the car hit, if any, at +0x12C.
+// type 0, "Into The Wall", when the result says so, and the type of the traffic car hit, if any.
 void FxBeginResult(const CRaceResult *result, void *effect)
 {
     char *fx = (char *)effect;
@@ -358,8 +357,8 @@ void FxBeginResult(const CRaceResult *result, void *effect)
         return;
     }
     if (result) {
-        const char *res = (const char *)result;
-        if (res[0]) {
+        const CAwardTracker *hit = (const CAwardTracker *)result;
+        if (hit->m_hitWall) {
             o->m_hitWall = true;
             CFxRecord *r = FxNewRecord(fx);
             r->a = 0;
@@ -367,9 +366,9 @@ void FxBeginResult(const CRaceResult *result, void *effect)
             r->c = 0;
             r->d = 0.0f;
         }
-        char *other = *(char *const *)(res + 8);
+        const CB3TrafficVehicle *other = (const CB3TrafficVehicle *)hit->m_hitter;
         if (other)
-            o->m_otherModel = FxRawAt<signed char>(other, 0x173);
+            o->m_otherModel = other->m_type;
     }
 }
 
@@ -672,7 +671,7 @@ void UpdateComboSkids(char *fx)
     }
     CVec4 diff;
     float dt = g_frameTime;
-    FxRawAt<float>(fx, 0x1FC) = dt + FxRawAt<float>(fx, 0x1FC);     // ONLY-MATCHING: m_slideTime, written through its offset
+    ((SFxObj *)fx)->m_slideTime = dt + ((SFxObj *)fx)->m_slideTime;     // ONLY-MATCHING: through `fx`, not `o`
     diff.v = _mm_sub_ps(o->m_lastPos.v, FX_CARPOS.v);
     float d = diff.Length();
     o->m_slideLying[o->m_orientation] += d;

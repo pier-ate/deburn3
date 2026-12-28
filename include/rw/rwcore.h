@@ -32,7 +32,7 @@ struct RwRaster
 struct RwCamera
 {
     char      m_pad[4];
-    void     *parentFrame;              // +0x04 (RwObjectGetParent)
+    RwFrame  *parentFrame;              // +0x04 (RwObjectGetParent)
     char      m_pad08[0x60 - 8];
     RwRaster *frameBuffer;              // +0x60 (RwCameraSetRaster is a field store in release builds)
     RwRaster *zBuffer;                  // +0x64 (RwCameraSetZRaster)
@@ -89,6 +89,13 @@ struct RwMatrix
     RwUInt32 pad3;
 };
 
+// The place of a camera or a model; what hangs on it moves with it.
+struct RwFrame
+{
+    char     m_pad[0x10];
+    RwMatrix modelling;                 // +0x10
+};
+
 enum { rwMATRIXTYPEORTHONORMAL = 3 };
 
 extern "C" {
@@ -98,8 +105,8 @@ RwCamera *RwCameraSetViewWindow(RwCamera *camera, const RwV2d *viewWindow); // 0
 }
 
 // rwObjectGetParent / RwFrameGetMatrix (macros in release RenderWare).
-#define RwCameraGetFrame(camera) (*(RwFrame **)((char *)(camera) + 4))
-#define RwFrameGetMatrix(frame)  ((RwMatrix *)((char *)(frame) + 0x10))
+#define RwCameraGetFrame(camera) ((camera)->parentFrame)
+#define RwFrameGetMatrix(frame)  (&(frame)->modelling)
 
 // ---------------------------------------------------------------------------------------------
 // Vectors and RenderWare's Xbox driver.

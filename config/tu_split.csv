@@ -15,7 +15,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 13,src/app/oneplayerstage.cpp,0x019FB0,0x01A8F0,10,2262,6,m:3a9acc m:3a9e5c,app tasks: world time / per-frame processes,high,row 13; a file of the game; PS2 B3OnePlayerStage.cpp (high); start high 1.00: another vtable class (0x3A9ACC); header-inline copies start; rule: CB3OnePlayerStage (PS2 B3OnePlayerStage.cpp)
 14,src/app/onlinestage.cpp,0x01A8F0,0x01AF40,8,1553,7,,app tasks: world time / per-frame processes,high,row 14; a file of the game; PS2 B3OnlineStage.cpp (high); start high 1.00: another vtable class (0x3A9E5C); header-inline copies start; rule: CB3OnlineStage (PS2 B3OnlineStage.cpp); a header inline copy starts it
 15,src/profile/profile.cpp,0x01AF40,0x01E5C0,46,13621,8,,player profiles / controller slots (support),high,row 15; a file of the game; start high 1.00: header-inline copies start; rule: the profile; one file of the PS2 build (B3Profile.cpp)
-16,src/profile/profile.cpp,0x01E5C0,0x01E5F0,1,47,9,,player profiles / controller slots (support),low,row 16; goes to src/profile/profile_r016.cpp; start low 0.07: rule: the profile; one file of the PS2 build (B3Profile.cpp)
+16,src/profile/profile.cpp,0x01E5C0,0x01E5F0,1,47,9,,player profiles / controller slots (support),low,row 16; goes to src/profile/headerconstants.cpp; start low 0.07: rule: the profile; one file of the PS2 build (B3Profile.cpp)
 17,src/profile/records.cpp,0x01E5F0,0x01E6B0,1,179,10,,player profiles / controller slots (support),medium,row 17; goes to src/profile/recordrow.cpp; start medium 0.79: no call or data joins the two sides
 18,src/profile/records.cpp,0x01E6B0,0x01F6F0,17,4033,11,,player profiles / controller slots (support),low,row 18; a file of the game; start low 0.23
 19,src/profile/records.cpp,0x01F6F0,0x01F7C0,1,193,12,,player profiles / controller slots (support),low,row 19; goes to src/profile/mergerecords.cpp; start low 0.26
@@ -69,9 +69,9 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 67,src/render/skydome.cpp,0x032810,0x0328B0,1,145,57,,rendering + effects,low,row 65; goes to src/render/flareghosts.cpp; start low 0.21
 68,src/render/lensflare.cpp,0x0328B0,0x0340E0,10,6113,58,,rendering + effects,medium,row 66; a file of the game; start medium 0.74: header-inline copies start
 69,src/render/streaks.cpp,0x0340E0,0x035EA0,6,7572,,,rendering + effects,low,row 67; a file of the game; start low 0.33: header-inline copies start
-70,src/render/streaks.cpp,0x035EA0,0x035F40,1,156,,,rendering + effects,low,row 68; goes to src/render/render_r068.cpp; start low 0.36
+70,src/render/streaks.cpp,0x035EA0,0x035F40,1,156,,,rendering + effects,low,row 68; goes to src/render/unreadconstants.cpp; start low 0.36
 71,src/render/streaks.cpp,0x035F40,0x036220,2,708,59,,rendering + effects,low,row 69; goes to src/render/trailstyles.cpp; start low 0.44
-72,src/render/streaks.cpp,0x036220,0x036250,1,37,,,rendering + effects,low,row 70; goes to src/render/C_vt_003AA0E0.cpp; start low 0.34: another vtable class (0x3AA0E0)
+72,src/render/streaks.cpp,0x036220,0x036250,1,37,,,rendering + effects,low,row 70; goes to src/render/gravityconstants.cpp; start low 0.34: another vtable class (0x3AA0E0)
 73,src/render/streaks.cpp,0x036250,0x0367C0,4,1353,60,,rendering + effects,low,row 71; goes to src/render/trails.cpp; start low 0.34: another class
 74,src/render/lensflare.cpp,0x0367C0,0x0380D0,1,6411,,,rendering + effects,low,row 71; goes to src/render/trails.cpp
 75,src/render/streaks.cpp,0x0380D0,0x038200,1,301,,,rendering + effects,low,row 71; goes to src/render/trails.cpp
@@ -100,7 +100,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 98,src/render/addspark.cpp,0x043FC0,0x044170,1,426,,,rendering + effects,low,row 88; a file of the game; start low 0.51
 99,src/render/sparkpool.cpp,0x044170,0x044BF0,4,2661,76,,rendering + effects,low,row 89; a file of the game; start low 0.51
 100,src/render/sparks.cpp,0x044BF0,0x0458C0,11,3214,77,,rendering + effects,low,row 90; a file of the game; start low 0.50
-101,src/render/blursetup.cpp,0x0458C0,0x045910,1,66,78,,rendering + effects,medium,row 91; goes to src/render/render_r091.cpp; start medium 0.79
+101,src/render/blursetup.cpp,0x0458C0,0x045910,1,66,78,,rendering + effects,medium,row 91; goes to src/render/inchinmetres.cpp; start medium 0.79
 102,src/render/blursetup.cpp,0x045910,0x045EE0,2,1480,79,,rendering + effects,low,row 92; a file of the game; start low 0.53
 103,src/render/zoomblur.cpp,0x045EE0,0x0461C0,1,726,80,,rendering + effects,medium,row 93; goes to src/render/screenblurstates.cpp; start medium 0.68
 104,src/render/zoomblur.cpp,0x0461C0,0x048090,2,7884,81,,rendering + effects,low,row 94; a file of the game; PS2 B3DirectionalBlurPS2.cpp (high); start low 0.54
@@ -349,7 +349,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 347,src/frontend/render/textwidth.cpp,0x0F67B0,0x0F68E0,1,301,318,,frontend 3D / render helpers,medium,row 332; a file of the game; start medium 0.81: no call or data joins the two sides
 348,src/frontend/render/textsprites.cpp,0x0F68E0,0x0F9170,9,10298,319,,frontend 3D / render helpers,low,row 333; a file of the game; start low 0.48
 349,src/frontend/render/iconsprite.cpp,0x0F9170,0x0F91D0,1,90,320,,frontend 3D / render helpers,medium,row 334; goes to src/frontend/render/vehicleicon.cpp; start medium 0.85: no call or data joins the two sides
-350,src/frontend/render/iconsprite.cpp,0x0F91D0,0x0F9240,1,108,321,,frontend 3D / render helpers,low,row 335; goes to src/frontend/render/render_r335.cpp; start low 0.36
+350,src/frontend/render/iconsprite.cpp,0x0F91D0,0x0F9240,1,108,321,,frontend 3D / render helpers,low,row 335; goes to src/frontend/render/headerconstants.cpp; start low 0.36
 351,src/frontend/render/iconsprite.cpp,0x0F9240,0x0F9650,3,1017,,,frontend 3D / render helpers,low,row 336; goes to src/frontend/render/listbar.cpp; start low 0.35
 352,src/frontend/render/listbar.cpp,0x0F9650,0x0F9C00,4,1435,322,,frontend 3D / render helpers,low,row 336
 353,src/frontend/render/boxsprite.cpp,0x0F9C00,0x0FA4E0,2,2254,324,,frontend 3D / render helpers,high,row 338; a file of the game; start high 1.00: rule: same
@@ -438,7 +438,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 436,src/audio/trafficaudio.cpp,0x142550,0x143190,9,3072,382,m:3ad148 m:3ad190,"audio (sound manager, SFX, music)",high,row 397; goes to src/audio/ambientloop.cpp; start high 0.98: another class
 437,src/audio/soundcurve.cpp,0x143190,0x145F00,3,11602,383,,"audio (sound manager, SFX, music)",medium,row 398; a file of the game; start medium 0.74: another class
 438,src/audio/trafficaudio.cpp,0x145F00,0x145F60,1,85,384,,"audio (sound manager, SFX, music)",low,row 399; goes to src/audio/ambientslots.cpp; start low 0.45: another class
-439,src/audio/trafficaudio.cpp,0x145F60,0x146280,1,794,385,,"audio (sound manager, SFX, music)",low,row 400; goes to src/audio/audio_r400.cpp; start low 0.29: another class
+439,src/audio/trafficaudio.cpp,0x145F60,0x146280,1,794,385,,"audio (sound manager, SFX, music)",low,row 400; goes to src/audio/headerconstants.cpp; start low 0.29: another class
 440,src/audio/trafficaudio.cpp,0x146280,0x148C10,22,10476,386,,"audio (sound manager, SFX, music)",low,row 401; a file of the game; start low 0.20: another class
 441,src/audio/vehiclesoundset.cpp,0x148C10,0x149FE0,11,4987,387,,"audio (sound manager, SFX, music)",medium,row 402; a file of the game; start medium 0.78: another vtable class (0x3AD148)
 442,src/audio/vehiclesoundslots.cpp,0x149FE0,0x14A4E0,6,1246,388,,"audio (sound manager, SFX, music)",high,row 403; a file of the game; start high 0.91: another vtable class (0x3AD190)
@@ -507,7 +507,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 505,src/race/requestcamerastate.cpp,0x168CF0,0x168D60,1,110,442,,AI drivers,high,row 460; a file of the game; start high 0.97: another vtable class (0x3A9044)
 506,src/race/replaycamerastate.cpp,0x168D60,0x168FC0,2,598,443,m:3a964c,AI drivers,high,row 461; a file of the game; start high 0.97: another vtable class (0x3A964C)
 507,src/race/rollingstartcamerastate.cpp,0x168FC0,0x169390,1,968,444,m:3a94f4,AI drivers,high,row 462; a file of the game; start high 0.97: another vtable class (0x3A94F4)
-508,src/race/rollingstartcamerastate.cpp,0x169390,0x169490,1,256,445,,AI drivers,low,row 463; goes to src/ai/ai_r463.cpp; start low 0.39
+508,src/race/rollingstartcamerastate.cpp,0x169390,0x169490,1,256,445,,AI drivers,low,row 463; goes to src/ai/headerconstants.cpp; start low 0.39
 509,src/ai/aibehaviourstart.cpp,0x169490,0x169540,1,173,446,,AI drivers,high,row 464; a file of the game; start high 0.98: no call or data joins the two sides
 510,src/ai/aibehaviour.cpp,0x169540,0x16A9F0,14,5237,447,,AI drivers,low,row 465; a file of the game; start low 0.16
 511,src/ai/aiarbitrator.cpp,0x16A9F0,0x16AA50,1,82,448,,AI drivers,medium,row 466; goes to src/ai/aireset.cpp; start medium 0.65
@@ -530,7 +530,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 528,src/physics/corona.cpp,0x17E490,0x17F7E0,13,4825,463,,collision response / crash detection,low,row 481
 529,src/render/lensflare.cpp,0x17F7E0,0x17FB10,1,802,,,collision response / crash detection,low,row 481; goes to src/physics/corona.cpp
 530,src/physics/corona.cpp,0x17FB10,0x188750,40,35603,,,collision response / crash detection,low,row 481
-531,src/world/environment.cpp,0x188750,0x188880,1,302,,,world environment + pickups,low,row 482; goes to src/world/world_r482.cpp; start low 0.53: no call or data joins the two sides
+531,src/world/environment.cpp,0x188750,0x188880,1,302,,,world environment + pickups,low,row 482; goes to src/world/headerconstants.cpp; start low 0.53: no call or data joins the two sides
 532,src/world/environment.cpp,0x188880,0x189D50,16,5235,464,,world environment + pickups,medium,row 483; start medium 0.60: another class
 533,src/world/vehiclefire.cpp,0x189D50,0x18AB50,2,3563,,,world environment + pickups,medium,row 483; goes to src/world/environment.cpp
 534,src/physics/corona.cpp,0x18AB50,0x18AF90,1,1078,,,world environment + pickups,medium,row 483; goes to src/world/environment.cpp

@@ -195,7 +195,7 @@ void CB3PlayerCameraManager::Setup(int index)
         g_cameraBuffer = 0;
         g_cameraEditor.m_file = 0;
         g_cameraEditor.m_state = 0;
-        g_47A0D4 = 1;
+        g_cameraEditor.m_04 = 1;
         g_cameraLoadStep = 0;
     }
     ((CFlowCameraTrack *)&m_camera)->flow = this;
@@ -411,8 +411,8 @@ typedef char CheckOfs_CPlayerFlowMembers[offsetof(CPlayerFlowMembers, m_aftermat
                                          && offsetof(CPlayerFlowMembers, m_timer) == 0x920
                                          && offsetof(CPlayerFlowMembers, m_states) == 0x2A0 ? 1 : -1];
 
-// Not read by anything, but g_flow47A104 must have its address taken, or its store in 0x1674B0 moves.
-__declspec(selectany) void *volatile g_linkEscapeFlowReset[] = { &g_flow47A104 };
+// Not read by anything, but g_cameraEditor.m_34 must have its address taken, or its store in 0x1674B0 moves.
+__declspec(selectany) void *volatile g_linkEscapeFlowReset[] = { &g_cameraEditor.m_34 };
 
 // FUNCTION: 0x001674b0
 // Per-player race start (called by PrepareWorld 0x1AA640 for each player): clears the clocks, resets the sub-states, points the
@@ -424,7 +424,7 @@ bool PreparePlayerCamera(void *flowp)
     flow->m_timeNoSlowMo = 0.0f;
     flow->m_time = 0.0f;
     flow->m_keyCursor = 0;
-    g_flow47A104 = false;
+    g_cameraEditor.m_34 = false;
     g_cameraPausedByKey = false;
     flow->m_racer = g_raceState.racerPool[flow->m_index].progress.slot;
     // Slot 0 (reset) of each plain sub-state. Must be called through the member's address, without a pointer variable, here

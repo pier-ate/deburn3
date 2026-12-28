@@ -109,7 +109,7 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
             // result 0: the picked event
             g_eventRequest.m_region = g_screenMgr.m_crashNav.m_region;
             CgsID want = g_widgetMgr.m_satNav.SelectedId();
-            // ONLY-MATCHING: the search reads CB3ProgressionDataStruct (groups, classes, vehicles[].info->id) and the found entry by offsets, and
+            // ONLY-MATCHING: the search reads CB3ProgressionDataStruct (sets, groups, challenges[].stages->id) and the found entry by offsets, and
             // the stage's two ids through one pointer; with the members, two loads of the outer loop change places.
             char *db = (char *)g_progressionData;
             int i, k, j;                        // k, j unset when the list is empty (the game reads i's slot)

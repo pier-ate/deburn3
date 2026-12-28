@@ -204,7 +204,7 @@ struct RwaVoice {
 
 #define rwaVOICEFLAG3DMASK          0x00000007  /* positional; which bit is what is not known */
 #define rwaVOICEFLAGHEADRELATIVE    0x00000008
-#define rwaVOICEFLAG3DDIRTY         0x00000010  /* ds3d has changed */
+#define rwaVOICEFLAG3DDIRTY         0x00000010  /* the voice's DirectSound 3D settings have changed */
 #define rwaVOICEFLAG3D              0x00000020  /* is played as a positional voice */
 #define rwaVOICEFLAGREVERBDIRTY     0x00000040
 #define rwaVOICEFLAGFREQUENCYDIRTY  0x00000080

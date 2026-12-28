@@ -150,7 +150,7 @@ struct SFxObj
     float       m_startTime;        // +0x120 world time, -1 = not started
     float       m_endTime;          // +0x124
     float       m_slideTestTime;    // +0x128 no slide before this world time
-    int         m_otherModel;       // +0x12C the other vehicle's +0x173
+    int         m_otherModel;       // +0x12C CB3TrafficVehicle::m_type of the traffic car hit
     CVec4       m_startPos;         // +0x130
     CVec4       m_lastPos;          // +0x140 position in the last frame
     CVec4       m_turn;             // +0x150 the last frame's turn about each of the car's axes (radians)
@@ -220,7 +220,7 @@ struct SFxContactRec { int m_stamp; SFxEnt *e0, *e1; bool active; char pad[0x30 
 // One record seen from +4 (each view record ends with the next record's stamp).
 struct SFxContact { SFxEnt *e[2]; bool active; char pad[0x30 - 9]; };
 // 0x00731FC4: not a separate object, the table's +4 view.
-#define g_fxContacts ((SFxContact *)((char *)g_fxContactTable + 4))
+#define g_fxContacts ((SFxContact *)&g_fxContactTable[0].e0)
 #ifndef OWN_g_fxContactCount
 #define g_fxContactCount IN_OBJECT(g_world, 0x1265a0, int *)  // 0x00734FA0
 #else

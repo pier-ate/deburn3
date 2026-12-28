@@ -395,7 +395,7 @@ void CB3AwardTextComponent::Layout()
                 LayoutCueB();
                 m_played[4] = true;
             }
-            *((unsigned char *)m_sprites[i] + 0x37) = (unsigned char)(inv * 255.0f + 0.5f);
+            ((SFeTextTail *)((CFeSprite *)m_sprites[i])->context)->glow = (unsigned char)(inv * 255.0f + 0.5f);
             break;
         }
         if (m_stayTime[i] != -1.0f) {

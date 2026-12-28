@@ -160,7 +160,7 @@ static __forceinline void FeLoadProfileExit(int r)
     PlayFeStartSound();
 }
 
-// Loads profile slot `slot` and shows the "profile loaded" box (state 4 -> 6).
+// Loads profile slot `slot` and shows the "profile loaded" box (state 4, then 6).
 static __forceinline void FeLoadProfileSlot(int &state, int slot)
 {
     if (state == 4) {

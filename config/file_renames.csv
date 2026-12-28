@@ -688,3 +688,15 @@ include/eaonline/hostlookup,include/eaonline/protoping,the list of running pings
 src/renderware/audio/stream/rwamixer,src/renderware/audio/stream/rwastreamfanout,splits a buffer among the substreams (rwastreamfanout on the PS2),sure
 src/renderware/audio/xbox/rwaeffectparam,src/renderware/audio/xbox/rwadevicevoices,the device's list of voices,sure
 src/renderware/audio/core/rwanamed,src/renderware/audio/core/rwatypelist,_rwaTypeList*: the list of types,sure
+src/profile/profile_r016,src/profile/headerconstants,only the constants of headers are left of this source file,sure
+src/audio/audio_r400,src/audio/headerconstants,only the constants of headers are left of this source file,sure
+src/gamemodes/gamemodes_r040,src/gamemodes/headerconstants,only the constants of headers are left of this source file,sure
+src/ai/ai_r463,src/ai/headerconstants,only the constants of headers are left of this source file,sure
+src/frontend/render/render_r335,src/frontend/render/headerconstants,only the constants of headers are left of this source file,sure
+src/fx/fx_r478,src/fx/headerconstants,only the constants of headers are left of this source file,sure
+src/world/world_r482,src/world/headerconstants,only the constants of headers are left of this source file,sure
+src/frontend/online/online_r273,src/frontend/online/panelconstants,the places and sizes of an upper and a lower panel,sure
+src/frontend/render/render_r337,src/frontend/render/iconwindows,two windows of a 32x32 icon texture,sure
+src/render/render_r091,src/render/inchinmetres,its one constant of its own: 0.0254,sure
+src/render/render_r068,src/render/unreadconstants,seven constants that nothing is known to read,sure
+src/render/C_vt_003AA0E0,src/render/gravityconstants,a gravity (-29.4) and numbers without a known reader,sure

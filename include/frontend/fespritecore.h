@@ -44,6 +44,19 @@ struct CFeSprite
     void SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth);
 };
 
+// The context of a text (SetText).
+struct SFeTextTail
+{
+    const unsigned short *text;         // +0x20
+    float                 invWidth;     // +0x24 1 / the string's width (0 when it has none)
+    float                 invX;         // +0x28
+    float                 invY;         // +0x2C
+    unsigned char         colour[3];    // +0x30 colour clamped to 1, as bytes
+    unsigned char         flags;        // +0x33
+    unsigned char         colour2[3];   // +0x34
+    unsigned char         glow;         // +0x37 how strong the glow around the letters is, 0 = none
+};
+
 // 0x1C1930 (2D library, render2d/sprites): the plain coloured-quad draw callback of the front
 // end and the HUD.
 void Draw2DSprite(CFeSprite *spr, void *ctx);

@@ -132,7 +132,7 @@ def write(m):
     src = sorted(os.path.relpath(p, ROOT).replace("\\", "/") for p in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True) if "_variant_" not in p)
     left = [p for p in src if p not in n_in and not p.startswith("src/eaonline")]
     behind = {}
-    named = {}                  # (q25x) rows without a function: the file name given by hand (gamemodes_r040.cpp, online_r273.cpp ..) stays
+    named = {}                  # (q25x) rows without a function: the file name given by hand (gamemodes/headerconstants.cpp, panelconstants.cpp ..) stays
     with open(os.path.join(CFG, "link_order.csv"), encoding="utf-8") as f:
         for q in csv.DictReader(f):
             if q["row"] and q["src"] and q["note"].startswith("a file of the game without code"):

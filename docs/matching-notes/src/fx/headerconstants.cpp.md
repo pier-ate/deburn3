@@ -1,8 +1,8 @@
-# Matching notes: src/fx/fx_r478.cpp
+# Matching notes: src/fx/headerconstants.cpp
 
 How this file was matched, copied from its comments by tools/matchnotes.py. A record of work, not a description of the code.
 
 ## File
 
-fx_r478: the game's source file of row 478 of config/xcu/header_profiles.csv. Nothing but its header constants and their start-up functions
+fx/headerconstants: the game's source file of row 478 of config/xcu/header_profiles.csv. Nothing but its header constants and their start-up functions
 (0x2C6A20 on) is left of it in the game (q25x; the folder is that of its neighbours).

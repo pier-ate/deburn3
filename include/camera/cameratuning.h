@@ -255,10 +255,8 @@ struct CB3CameraEditor
     int     m_size;             // +0x44 byte size of the clip's data
 };
 extern CB3CameraEditor g_cameraEditor;          // 0x0047A0D0
-// Names for some of its fields; CB3PlayerCameraManager::Setup resets the loader through them.
-#define g_47A0D4      (g_cameraEditor.m_04)
+// Names for two of its fields.
 #define g_cameraEditorMode      (g_cameraEditor.m_mode)
-#define g_flow47A104  (g_cameraEditor.m_34)
 #define g_cameraPausedByKey  (g_cameraEditor.m_pausedByKey)
 // mode (1 intro, 3 after, else replay) in EAX, loader and 0x800-byte directory/clip buffer on the stack (ret 8).
 // Returns 0 on failure, 1 while working, 2 when done.
