@@ -43,7 +43,7 @@
 #include "hud/hudwidget.h"                              // SetPromptText
 #include "frontend/textpanel.h"                         // CB3TextComponent::BuildText
 #include "frontend/online/onlinescreens.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.

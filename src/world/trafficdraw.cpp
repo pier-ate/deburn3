@@ -56,7 +56,7 @@ extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 #include "app/racetask.h"
 #include "game/locks.h"
 #include "physics/vehiclestats.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "game/eventrequest.h"
 #include "assets/events.h"
@@ -384,7 +384,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                 // The model's box. Must stay a struct: a CVec4[2] would call the array constructor.
                 struct SModelBox { CVec4 hi, lo; } bb;
                 CVec4 lp;
-                const CVec4 *box = &d->m_body->anchorA;
+                const CVec4 *box = &d->m_body->boxMax;
                 bb.hi.v = box[0].v;
                 bb.lo.v = box[1].v;
                 lp = TransformPoint(m, eye);

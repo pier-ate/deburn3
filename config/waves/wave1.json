@@ -9,7 +9,7 @@
   "src/cg1/string/unicode.cpp",
   "src/cg1/online/rankrequests.cpp",
   "src/cg1/render2d/render2d_003.cpp",
-  "src/cg1/movie/lightrig.cpp",
+  "src/cg1/movie/viewfrustum.cpp",
   "src/cg1/online/rankresults.cpp",
   "src/cg1/valuedb/cgsid.cpp",
   "src/cg1/timer/timer.cpp",
@@ -43,7 +43,7 @@
  ],
  "C_net": [
   "src/net/netmsgvoicestate.cpp",
-  "src/net/netmsgcarevent.cpp",
+  "src/net/netmsggamemodestatus.cpp",
   "src/net/normalisefast.cpp",
   "src/net/acosdeg.cpp",
   "src/net/netmsgblocks.cpp",

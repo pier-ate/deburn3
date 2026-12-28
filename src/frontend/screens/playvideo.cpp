@@ -41,7 +41,7 @@ inline float UnplacedConstants235(float r) { return r * krPopupWidth; }
 #include "app/feloader.h"
 #include "audio/musicplayer.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/textbank.h"
 
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the film, an index into the names in app/feloadtask.cpp)

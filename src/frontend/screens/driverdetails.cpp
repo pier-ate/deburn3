@@ -34,7 +34,7 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #include "score/scoremessage.h"
 #include "frontend/fescreen.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/conv.h"
 extern int g_feArrowsEnabled;           // 0x004A1D70 (widgets/table)
 

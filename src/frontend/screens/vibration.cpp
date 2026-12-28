@@ -38,7 +38,7 @@ inline float UnplacedConstants228(float r) { return r * krPopupWidth; }
 #include "frontend/voptionsselect.h"
 #include "frontend/menudesc.h"
 #include "frontend/feheap.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/textbank.h"
 
 extern char g_vibrationTextIds[];              // 0x003EAFD8 the item records of the vibration menu

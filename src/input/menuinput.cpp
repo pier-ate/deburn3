@@ -23,7 +23,7 @@
 #include "core/conv.h"
 #include "frontend/fefade.h"
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 
 // FUNCTION: 0x00017750
@@ -274,7 +274,7 @@ bool CInput::UpdateRumble(char player)
     if (g_game.current && g_game.current != (CStageBase *)&g_frontEnd) {
         if (g_raceState.numLocal > player) {
             CRacer *racer = &g_raceState.racerPool[player];
-            if (racer && (racer->progress.out || racer->progress.state == 3))
+            if (racer && (racer->progress.aiControlled || racer->progress.state == 3))
                 stop[player] = true;
             if (g_crashSceneActive || g_noFrontEndReturn || racer->progress.state == 0)
                 stop[player] = true;

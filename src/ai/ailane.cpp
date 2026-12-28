@@ -34,7 +34,7 @@
 #include "world/eventdata.h"
 #include "camera/cameratuning.h"
 #include "vehicle/netsnapshot.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/vec2.h"
 #include "core/assign.h"
 #include "ai/aispline.h"
@@ -42,11 +42,8 @@
 #include "audio/sound3d.h"
 #include <math.h>
 
-// An entry of a track's point list: two indices into the road point table.
-struct SRoadPtPair { unsigned short m_a, m_b; };
-
-// A CRoadSegView is a road segment (CRoadSeg). For each node its data has the numbers of the two points at the edges of the road.
-struct CRoadEdgePoints { unsigned short m_a, m_b; };
+// A CRoadSegView is a road segment (CRoadSeg). For each node its data has the numbers of the two points at the edges of the road
+// (CAILaneLink).
 // A road segment (CRoadSeg), of which only the list of its nodes is read.
 struct CRoadSegNodes
 {
@@ -103,7 +100,7 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
 // All arms must use the same four locals a, b, c, d (their meaning differs per arm) and RoadCrossAdd for the sum.
 float CRoadSegView::GetFwdFrac(unsigned short idx, CWorldPos *ctx)
 {
-    const CRoadEdgePoints *e = (const CRoadEdgePoints *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
+    const CAILaneLink *e = (const CAILaneLink *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
     const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     unsigned short ia = e[0].m_a, ib = e[0].m_b, ic = e[1].m_a, id = e[1].m_b;
     CVec2 A, B, C, D, pos;
@@ -144,7 +141,7 @@ float CRoadSegView::GetFwdFrac(unsigned short idx, CWorldPos *ctx)
 // middles at the two nodes, held to 0..1 (0 when they coincide).
 float CRoadSegView::GetFwdFracByMiddle(unsigned short idx, CWorldPos *ctx)
 {
-    const CRoadEdgePoints *e = (const CRoadEdgePoints *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
+    const CAILaneLink *e = (const CAILaneLink *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
     const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
     CVec4 hi = Vec4Add(pts[e[1].m_b], pts[e[1].m_a]) * 0.5f;
     CVec4 lo = Vec4Add(pts[e[0].m_b], pts[e[0].m_a]) * 0.5f;
@@ -205,7 +202,7 @@ void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNod
             if ((seg->m_track->m_nodes[0].m_flags & 7) == 5)
                 continue;
             for (int i = 0; i < seg->m_track->m_count; i++) {
-                const CRoadEdgePoints *e = (const CRoadEdgePoints *)seg->m_track->m_points + i;
+                const CAILaneLink *e = (const CAILaneLink *)seg->m_track->m_points + i;
                 const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
                 float q = 0.25f;
                 CVec4 sum = Vec4Add(Vec4Add(Vec4Add(pts[e[0].m_a], pts[e[0].m_b]), pts[e[1].m_a]), pts[e[1].m_b]);
@@ -322,13 +319,13 @@ float __stdcall AILaneLength(unsigned short from, CRoadSeg *lane, unsigned short
     CONV_STACK(to);
     CRoadSeg *s = lane;
     int n = to - from;
-    unsigned short a = ((const SRoadPtPair *)s->m_track->m_points)[from + n].m_a;
-    unsigned short b = ((const SRoadPtPair *)s->m_track->m_points)[from + n].m_b;
+    unsigned short a = ((const CAILaneLink *)s->m_track->m_points)[from + n].m_a;
+    unsigned short b = ((const CAILaneLink *)s->m_track->m_points)[from + n].m_b;
     unsigned char id = s->m_track->m_nodes[from].m_seg[0];
     unsigned short node = s->m_track->m_nodes[from].m_next[0];
     while (SegNodeClearInline(id, node)) {
         CRoadSeg *w = &g_roadSegs[id];
-        a = ((const SRoadPtPair *)w->m_track->m_points)[node + n].m_a;
+        a = ((const CAILaneLink *)w->m_track->m_points)[node + n].m_a;
         id = w->m_track->m_nodes[node].m_seg[0];
         node = w->m_track->m_nodes[node].m_next[0];
     }
@@ -336,7 +333,7 @@ float __stdcall AILaneLength(unsigned short from, CRoadSeg *lane, unsigned short
     node = s->m_track->m_nodes[from].m_next[1];
     while (SegNodeClearInline(id, node)) {
         CRoadSeg *w = &g_roadSegs[id];
-        b = ((const SRoadPtPair *)w->m_track->m_points)[node + n].m_b;
+        b = ((const CAILaneLink *)w->m_track->m_points)[node + n].m_b;
         id = w->m_track->m_nodes[node].m_seg[1];
         node = w->m_track->m_nodes[node].m_next[1];
     }

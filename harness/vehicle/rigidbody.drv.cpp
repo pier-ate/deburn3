@@ -10,7 +10,7 @@ extern const float g_k3A69C4 = 0.1f;        // 0x003A69C4 (rdataconst.h)
 #include "vehicle/vehiclesim.h"
 #include "vehicle/netsnapshot.h"
 #include "game/eventrequest.h"
-#include "game/raceobj.h"               // g_race.crashSetup2P
+#include "game/b3game.h"                // g_race.crashSetup2P
 #include "vehicle/playercar.h"
 #include "traffic/carview.h"
 

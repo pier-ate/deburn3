@@ -24,7 +24,7 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 // The colours sit inside the front-end object at 0x557880, whose address escapes (recipe 7).
 void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_highlight };
-extern const int g_onlineRowTexts2[]; extern const int g_onlineRowTexts2[];
+extern const int g_joinGameCarClassTexts[]; extern const int g_joinGameCarClassTexts[];
 extern const int g_onlineColCaptions[]; extern const int g_onlineColCaptions[];
 static void *volatile g_crtEsc[8];
 extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...)

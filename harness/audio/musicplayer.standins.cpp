@@ -6,7 +6,7 @@
 #include "audio/musicplayerdata.h"
 #include "camera/tracktables.h"
 #include "audio/soundmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/widgetmgr.h"
 
 static void (*volatile g_mpFp)();

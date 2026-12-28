@@ -6,9 +6,9 @@
 
 struct SUiItem { float x0, y0, x1, y1, x2, y2, x3, y3, t0, t1; };       // a Bezier segment and its part of the path's time
 // A crash junction: its place on the map, its film and its path.
-struct SPickList5 { short x, y; int moviePlace, movie; SUiItem *items; int count; };
+struct SCrashEventPath { short x, y; int moviePlace, movie; SUiItem *items; int count; };
 // The path of a race event.
-struct SPickList2 { SUiItem *items; int count; };
+struct SEventPath { SUiItem *items; int count; };
 
 #include "../../src/core/uipathdecls.inc"
 

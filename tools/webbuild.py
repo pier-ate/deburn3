@@ -65,7 +65,7 @@ WEB_EXCLUDE = {
 # out differently (tools/weblayout.py). src/ and include/ themselves are never edited.
 WEB_SUBST = {
     # MSVC's __m128 is a union with m128_f32[]; on WebAssembly __m128 is a vector type, indexed directly
-    "src/cg1/movie/lightrig.cpp": [("    return v.m128_f32[i];", "    return v[i];")],
+    "src/cg1/movie/viewfrustum.cpp": [("    return v.m128_f32[i];", "    return v[i];")],
     # the address of a member of a returned temporary (MSVC accepts it; the temporary's storage lives to the end of
     # the statement there): a named local with the same lifetime as the pointer's use
     "src/physics/partdamage.cpp": [

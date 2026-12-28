@@ -678,7 +678,7 @@ the intro shots KNOWN. Found with `determinism --env` (new: diagnostics in both 
 - `B3_STATEDUMP=9767` of two runs that differed, diffed past the port-side heap pointers (they differ in every run):
   besides g_playerFlows' pose records, three bytes **CPlayerFlow +0x408 / +0x448 / +0x488 = 0 vs 11**, the dvd device's
   counters and g_frameTimer+8 (the counter's absolute value).
-- The writer: **EnterCrash 0x169390** (src/race/crashcamerastate.cpp; the flow state C_vt_003A94F4's ENTER, run at every
+- The writer: **EnterCrash 0x169390** (src/race/rollingstartcamerastate.cpp; the flow state C_vt_003A94F4's ENTER, run at every
   race start): `QueryPerformanceCounter`, a CRandom seeded with `~low, low`, `variant = rnd.Int() % 12` into those
   three bytes: the flow cameras' variant. The port's virtual counter (device.cpp, `$B3_VCLOCK`) was the host's real
   counter at its first read plus the vertical blanks, so its low dword differed in every run. On the console it
@@ -687,7 +687,7 @@ the intro shots KNOWN. Found with `determinism --env` (new: diagnostics in both 
 Fixes (test aids only, inert in normal play; pc-port.md "Deterministic race intros"):
 - `B3_FIXEDTIME=1` also starts the virtual counter at 1000 s (device.cpp PortQueryPerformanceCounter), so every
   absolute read of it is the same run to run.
-- `B3_CRASHSEED=<n>` (port/src/race/crashcamerastate.cpp, a partial override): EnterCrash's read returns n as its low dword.
+- `B3_CRASHSEED=<n>` (port/src/race/rollingstartcamerastate.cpp, a partial override): EnterCrash's read returns n as its low dword.
   porttest sets `B3_CRASHSEED=0` in every virtual-clock run; the original gets the same with a one-time code patch
   (below).
 

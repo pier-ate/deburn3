@@ -197,7 +197,7 @@ def port_env(cfg, scene, rundir, gfx, extra_env=None, real_clock=False):
     # (pc-port.md "MULTIPLAYER: LOCAL / ONLINE (the merged main menu)")
     env["B3_CLASSIC_MENU"] = str(int(scene.get("classic_menu", st.get("classic_menu", 1))))
     if not real_clock:
-        # B3_CRASHSEED=0 (agent 50): the flow cameras' variant EnterCrash 0x169390 draws at every race start, as the
+        # B3_CRASHSEED=0 (agent 50): the flow cameras' variant BeginRollingStart 0x169390 draws at every race start, as the
         # original's with the xemu_crash_seed0 code patch (the race intros' fly-by); port-testing.md "Synchronised
         # intros, turntables and movies"
         env.update({"B3_FPS": "0", "B3_VCLOCK": "1", "B3_DVDSYNC": "1", "B3_AUDIO_NULLSYNC": "1",

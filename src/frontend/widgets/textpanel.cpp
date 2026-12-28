@@ -60,7 +60,7 @@ bool CB3TextComponent::ShowText(bool mode, const CVec2 *textPos, const CVec2 *te
     int root = g_feFade.m_texDict.m_textureId;
     if (mode) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
-        g_feTextBoxParams.scale = 1.0f;
+        g_feTextBoxParams.lineGap = 1.0f;
         g_feTextBoxParams.font = g_graphicsManager.m_font;
         g_feTextBoxParams.size = height;
         g_feTextBoxParams.firstLine = -1;

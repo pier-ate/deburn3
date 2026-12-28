@@ -49,7 +49,7 @@
 #include "render/water.h"
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "world/eventdata.h"
 #include <stddef.h>
 #include <string.h>
@@ -72,11 +72,11 @@
 HEADER_INLINE(int CEventMarkers::NumSplitMarkers() const)
 
 // FUNCTION: 0x0018c280
-void CEventMarkers::GetStats(int *a, int *b, int *c) const
+void CEventMarkers::GetMedalLimits(int *a, int *b, int *c) const
 {
-    *a = (int)m_header->m_stat[2];
-    *b = (int)m_header->m_stat[1];
-    *c = (int)m_header->m_stat[0];
+    *a = (int)m_header->m_medalLimits[2];
+    *b = (int)m_header->m_medalLimits[1];
+    *c = (int)m_header->m_medalLimits[0];
 }
 
 // FUNCTION: 0x0018c2c0

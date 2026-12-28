@@ -33,7 +33,7 @@
 #include "world/entitymgr.h"
 #include <string.h>
 #include <stddef.h>
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "vehicle/netsnapshot.h"
 #include "cg1/cgsid.h"
@@ -134,7 +134,7 @@ static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDy
             return;
         d.Normalise();
     }
-    float length = def->model->anchorA.z - def->model->anchorB.z;
+    float length = def->model->boxMax.z - def->model->boxMin.z;
     if (c >= 6 && c <= 10) {
         D->m_weightClass = 3;
     } else {
@@ -647,12 +647,12 @@ void CVehicle::CollidePropWithWorld()
 
 #pragma inline_depth(0)
 // FUNCTION: 0x0011a720
-// A rotation matrix from two axes: `fwd` becomes row 1 and `up` row 2, in spite of their names.
-CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
+// A rotation matrix from two axes: `up` stays as it is (row 1), `fwd` is turned until it is at a right angle to it (row 2).
+CMatrix LookAt(const CVec4 &up, const CVec4 &fwd)
 {
     CMatrix m;
-    m.row[1].v = fwd.v;
-    m.row[2].v = up.v;
+    m.row[1].v = up.v;
+    m.row[2].v = fwd.v;
     CROSS(m.row[0].v, m.row[1].v, m.row[2].v);
     m.row[0].Normalise();
     CROSS(m.row[2].v, m.row[0].v, m.row[1].v);

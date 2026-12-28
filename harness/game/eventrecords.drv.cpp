@@ -5,7 +5,7 @@
 // in g_game, as in the game: no objects of their own here.)
 #include "core/inobject.h"
 #include "game/eventrequest.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/menuflow.h"
 #include "common/conv.h"
 #include "common/pin.h"

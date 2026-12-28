@@ -36,7 +36,7 @@ extern const CConstVector kXAxis, kYAxis, kZAxis;       // 0x003F8110, 0x003F812
 #include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView.m_slotB
 #include "audio/musicplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "app/appstate.h"
 #include "render/graphicsmgr.h"
 #include "cg1/audioengine.h"
@@ -50,7 +50,7 @@ extern const CConstVector kXAxis, kYAxis, kZAxis;       // 0x003F8110, 0x003F812
 #include "gamemodes/memorytable.h"
 #include "game/locks.h"
 #include "world/environment.h"
-#include "world/trackbloom.h"
+#include "world/statictrack.h"
 #include "net/netsession_min.h"
 #include "game/statustable.h"
 #include "audio/sfxplayer.h"

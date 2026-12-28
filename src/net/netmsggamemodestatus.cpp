@@ -11,21 +11,21 @@
 
 // Despite its name it says nothing about a car: it carries a step of the online game mode, which the receiver hands to
 // CB3StageLogic::SetGameModeStatusMessageArrived.
-struct CNetMsgCarEvent : CNetMsgHeader
+struct CNetMsgGameModeStatus : CNetMsgHeader
 {
-    unsigned char event;        // +0x10
+    unsigned char status;        // +0x10
 
     void Post(unsigned char ev);
 };
 
 // FUNCTION: 0x000FBD50
-void CNetMsgCarEvent::Post(unsigned char ev)
+void CNetMsgGameModeStatus::Post(unsigned char ev)
 {
     unsigned char f = flags;
     if (f & NETMSG_PENDING)
         return;
 
-    event = ev;
+    status = ev;
     unsigned short clock = (unsigned short)g_netClock;
     if (clock == 0xFFFF)
         clock = 0;

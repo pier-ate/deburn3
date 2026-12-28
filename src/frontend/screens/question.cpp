@@ -37,7 +37,7 @@ inline float UnplacedConstants198(float r) { return r * krPopupWidth; }
 #include "frontend/online/lobbypage.h"
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
 #include "score/scoremessage.h"

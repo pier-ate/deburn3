@@ -442,11 +442,11 @@ class CSaveFlowSlaveObject : public CB3MemCardSlaveFSM
 {
 public:
     CNullState m_idle;               // +0x18
-    CB3MCSlaveCheckForCardState m_cancel;             // +0x30
-    CB3MCSlaveExistingDataSizeCheckState m_find;               // +0x50
+    CB3MCSlaveCheckForCardState m_checkForCard;             // +0x30
+    CB3MCSlaveExistingDataSizeCheckState m_existingSizeCheck;               // +0x50
     CB3MCSlaveSavingState m_saving;             // +0x70
-    CB3MCSlaveLoadingState m_load;               // +0x90
-    CB3MCSlaveFormattingState m_check;              // +0xB0
+    CB3MCSlaveLoadingState m_loading;               // +0x90
+    CB3MCSlaveFormattingState m_formatting;              // +0xB0
 };
 typedef char CheckSize_CSaveFlowSlaveObject[sizeof(CSaveFlowSlaveObject) == 0xD0 ? 1 : -1];
 CSaveFlowSlaveObject g_saveFlowSlaveObject;            // 0x003F9A30

@@ -45,7 +45,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "cg1/cgsid.h"
 #include "cg1/raceclock.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "render/graphicsmgr.h"
 #include "cg1/viewcamera.h"
@@ -54,7 +54,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "vehicle/netsnapshot.h"
 #include "race/flowrecord.h"
 #include "world/environment.h"
-#include "render/lightvolume.h"
+#include "render/instancedmesh.h"
 #include "cg1/intersection.h"
 #include "physics/physicsdebug.h"
 #include "physics/cardamage.h"          // SCarDefinition, SCarDamage
@@ -86,15 +86,15 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "hud/hudwidget.h"
 #include <math.h>
 #include "audio/audiogame.h"
-#include "vehicle/raceresults.h"
-#include "world/trackbloom.h"
+#include "vehicle/raceposition.h"
+#include "world/statictrack.h"
 #include "cg1/unicode.h"
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
 #include "world/eventdata.h"
 #include "hud/hudwidget.h"
 #include "audio/audiogame.h"
-#include "world/trackbloom.h"
+#include "world/statictrack.h"
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 #include "vehicle/entitycontacts.h"
@@ -102,7 +102,7 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "world/texanim.h"
 #include "physics/corona.h"
 #include "render/water.h"
-#include "fx/racertags.h"
+#include "fx/crashtags.h"
 #include "world/eventmarkers.h"
 #include "app/appstate.h"
 #include "cg1/twod.h"
@@ -390,7 +390,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
             }
             goto finish;
         }
-        w->m_results.Init();
+        w->m_racePosition.Prepare();
         if (w->m_crashSceneActive) {
             w->m_playerCars[0].m_watching = true;
             w->m_playerCars[1].m_watching = true;
@@ -415,7 +415,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
         state = 9;
     }
     case 9:                             // "<track>static.dat"
-        if (!UpdateTrackBloom(&w->m_track))
+        if (!PrepareStaticTrack(&w->m_track))
             return false;
         state = 0xA;
     case 0xA:
@@ -585,7 +585,7 @@ void CB3World::Update()
         return;
     for (int i = 0; i < w->m_numRacers; i++)
         w->m_racers[i]->Update();
-    UpdateRaceResults(&w->m_results);
+    UpdateRacePosition(&w->m_racePosition);
     UpdateTrafficSystem(&w->m_traffic);
     w->m_event.Update();
     UpdateEntityPhysics(&w->m_cars, w->m_clock.m_tickTime);
@@ -634,7 +634,7 @@ extern int   g_cameraLoadStep;                                     // 0x0047A12C
 
 // FUNCTION: 0x001aa990 ReleaseWorld (CB3World::Release; mgr=EAX)
 // Releases the world: stops the clock, releases the live entities and the environment; with a track loaded
-// also the player flows, the race camera data, the track bloom, the streams, the entity pools and traffic,
+// also the player flows, the race camera data, the track's fixed part, the streams, the entity pools and traffic,
 // the lighting, the HUD and the game audio.
 void ReleaseWorld(CB3World *mgr)
 {
@@ -674,7 +674,7 @@ void ReleaseWorld(CB3World *mgr)
     w->m_crashProps.looseCount = 0;
     w->m_crashProps.lists = 0;
     w->m_crashProps.counts = 0;
-    ResetTrackBloom(&w->m_track);
+    ReleaseStaticTrack(&w->m_track);
     w->m_streams[0].Stop();
     w->m_streams[1].Stop();
     w->m_streamPool.Close();

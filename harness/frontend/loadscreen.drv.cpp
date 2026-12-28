@@ -13,7 +13,7 @@
 #include "frontend/online/lobbypage.h"
 #include "frontend/online/signin.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/modec.h"
 #include "core/textbank.h"
 #include "app/racetask.h"

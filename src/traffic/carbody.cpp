@@ -43,10 +43,10 @@ const float krTrailerUp        = 1.0f;
 inline float UnplacedConstants377(float r) { return r * krTrailerMaxAngle + r * krTrailerAngleStep; }
 
 // FUNCTION: 0x00121bc0
-CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up)
+CMatrix MakeMatrix(const CVec4 &up, const CVec4 &pos, const CVec4 &fwd)
 {
-    CONV_STACK_ASM(fwd);
-    CMatrix m = LookAt(fwd, up);
+    CONV_STACK_ASM(up);
+    CMatrix m = LookAt(up, fwd);
     m.row[3] = pos;
     return m;
 }
@@ -146,7 +146,7 @@ void CWheelRec::Reset()
 }
 
 // FUNCTION: 0x00122c20
-CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src)
+CCarHull *__stdcall CopyCarHull(CCarHull *dst, const CCarHull *src)
 {
     dst->m_hdr = src->m_hdr;
     for (int i = 0; i < 40; i++)
@@ -321,7 +321,7 @@ bool PrepareVehiclePhysics(CVehicle *car)
 {
     bool ok = PrepareCollidingBody((CB3CollidingBody *)car);
     if (ok) {
-        memset(CAR_HULL(car), 0, sizeof(CTrailState));
+        memset(CAR_HULL(car), 0, sizeof(CCarHull));
         memset(car->m_wheels, 0, sizeof(car->m_wheels));
         memset(&car->m_attachHeightFront, 0, 0x20);     // the suspension, front and rear
         car->m_def = 0;
@@ -356,7 +356,7 @@ static __forceinline void BindPartFx(SCarDamage *dmg, SCarDefinition *def)
 
 // FUNCTION: 0x00122830 ?BindModel@CVehicle@@
 // Binds the car to its definition (def: +0x40 the model data) and damage state: wheels, part records, the
-// part effects, the inertia box and the trail state.
+// part effects, the inertia box and the hull.
 bool CVehicle::BindModel(const void *defp, const void *damagep)
 {
     SCarDefinition *def = (SCarDefinition *)defp;
@@ -395,11 +395,11 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     _mm_store_ss(&m_boundCentreY, zero);
     _mm_store_ss(&m_boundCentreZ, zero);
     *(int *)&m_boundRadius = *(int *)&def->model->boundRadius;
-    const CVec4 *box = &def->model->anchorA;
+    const CVec4 *box = &def->model->boxMax;
     m_boxMax = box[0];
     m_boxMin = box[1];
-    CTrailState *trail = &m_hullStorage;
-    CopyTrailState(trail, (const CTrailState *)def->model->hull);
+    CCarHull *trail = &m_hullStorage;
+    CopyCarHull(trail, (const CCarHull *)def->model->hull);
     trail->m_hdr.arr[1] = trail->m_b;
     trail->m_hdr.arr[0] = trail->m_a;
     trail->m_hdr.arr[2] = trail->m_c;

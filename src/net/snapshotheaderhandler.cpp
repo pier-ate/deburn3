@@ -32,7 +32,7 @@
 #include "audio/sound3d.h"   // g_slotCars, CSlotCar
 #include "vehicle/vehiclesim.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "race/flowrecord.h"
 #include "app/racetask.h"
 #include "cg1/netclock.h"

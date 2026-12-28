@@ -34,7 +34,7 @@
 #include "game/racers.h"
 #include "audio/sfxplayer.h"
 #include "frontend/scrollbar.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "track/racetasks.h"            // g_turnBasedChallenge
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"           // Draw2DTextA / Draw2DTextOutlineA

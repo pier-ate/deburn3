@@ -9,7 +9,7 @@ extern const float g_k3A3408;   // 0x003A3408
 extern const float g_k3A340C;  // 0x003A340C
 extern const float g_k3A35E4 = 20000.0f;  // 0x003A35E4 (q37x: no longer defined in crashcount.cpp)
 #include "common/pin.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "app/racetask.h"
 

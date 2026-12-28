@@ -5,7 +5,7 @@
 #ifndef GAME_TEAMCRASHTALLY_H
 #define GAME_TEAMCRASHTALLY_H
 
-#include "game/raceobj.h"               // g_game.crashSetup2P
+#include "game/b3game.h"                // g_game.crashSetup2P
 #include "app/racetask.h"               // CB3TwoPlayerSplitScreenStage
 
 #define g_teamCrashWins (((CB3TwoPlayerSplitScreenStage *)&g_game.crashSetup2P)->m_wins)

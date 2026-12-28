@@ -1,20 +1,20 @@
 // HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 // Harness driver for src/render/meshinstances.cpp (run with meshinstances.shaderconst.cpp).
-// Call site shaped like 0x1ACF6F (DrawCrashProps): push all, mats, count, &g_lightVolume.
-// p557: 0x3AAD0 LightVolumeDrawInstancesLit is visible too (callers 0x1ACF7F / 0x1ADD12); its callees
+// Call site shaped like 0x1ACF6F (DrawCrashProps): push all, mats, count, &g_instancedMesh.
+// p557: 0x3AAD0 DrawMeshInstancesLit is visible too (callers 0x1ACF7F / 0x1ADD12); its callees
 // (FrustumTest, XGMatrix*, CVec4::Normalise, the raw shader-constant setter) stay unresolved.
 #include <xtl.h>
 #include "common/pin.h"
-#include "render/lightvolume.h"
+#include "render/instancedmesh.h"
 #include "render/graphicsmgr.h"
 
-void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all);
-void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all);
+void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m, char all);
+void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *lv, char all);
 
 CGraphicsManager g_graphicsManager;     // 0x004D6170
-CLightVolume g_lightVolume;             // 0x00549E50
+CInstancedMesh g_instancedMesh;             // 0x00549E50
 // h16b: own storage (undefined, both shared one address under /FORCE:UNRESOLVED)
-void *volatile g_escape010[] = { &g_graphicsManager, &g_lightVolume };
+void *volatile g_escape010[] = { &g_graphicsManager, &g_instancedMesh };
 static void (*volatile g_fpDraw)();
 static volatile int g_sinkDraw;
 extern "C" void LightDraw(int a, int b, int c) { g_sinkDraw = a + b + c; g_fpDraw(); }   // 0x1D7D10 (cdecl)
@@ -25,15 +25,15 @@ volatile char g_count, g_all;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    LightVolumeDrawInstances(&g_lightVolume, g_count, g_mats, g_all);
+    DrawMeshInstances(&g_instancedMesh, g_count, g_mats, g_all);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntryLit()
 {
-    LightVolumeDrawInstancesLit(1, g_mats, &g_lightVolume, 0);
+    DrawMeshInstancesLit(1, g_mats, &g_instancedMesh, 0);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntryLit2()
 {
-    LightVolumeDrawInstancesLit(g_count, g_mats, &g_lightVolume, g_all);
+    DrawMeshInstancesLit(g_count, g_mats, &g_instancedMesh, g_all);
 }

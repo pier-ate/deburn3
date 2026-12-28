@@ -34,7 +34,7 @@
 #include "core/textbank.h"
 #include "core/conv.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "assets/vehicledb.h"
 #include "frontend/barsprites.h"
 #include "frontend/online/terms.h"
@@ -711,7 +711,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
             g_widgetMgr.m_text.m_0B = false;
             int texture = g_feFade.m_texDict.m_textureId;
             PanelTextBoxOffset();
-            g_feTextBoxParams.scale = 1.0f;
+            g_feTextBoxParams.lineGap = 1.0f;
             g_feTextBoxParams.font = g_graphicsManager.m_font;
             g_feTextBoxParams.size = krHelpTextHeight;
             g_feTextBoxParams.firstLine = -1;
@@ -828,7 +828,7 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
             g_widgetMgr.m_text.m_0B = false;
             int texture = g_feFade.m_texDict.m_textureId;
             PanelTextBoxOffset();
-            g_feTextBoxParams.scale = 1.0f;
+            g_feTextBoxParams.lineGap = 1.0f;
             g_feTextBoxParams.font = g_graphicsManager.m_font;
             g_feTextBoxParams.size = krHelpTextHeight;
             g_feTextBoxParams.firstLine = -1;

@@ -30,7 +30,7 @@
 #include "net/netsession_min.h"
 #include "gamemodes/offlinemodes.h"
 #include "audio/sound3d.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "app/racetask.h"
 #include "vehicle/netsnapshot.h"
 #include "core/conv.h"

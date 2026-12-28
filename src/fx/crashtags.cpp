@@ -1,8 +1,7 @@
-// The amounts of money that appear over the cars hit in a crash: the last eight cars, drawn from far to near. CRacerTags is
-// the same object as CB3CrashScore.
+// The amounts of money that appear over the cars hit in a crash (CB3CrashScore): the last eight cars, drawn from far to near.
 #include "core/inobject.h"
-#include "fx/racertags.h"
-#include "game/raceobj.h"
+#include "fx/crashtags.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "cg1/twod.h"
 #include "core/conv.h"
@@ -17,7 +16,7 @@
 #include "render/graphicsmgr.h"
 
 // FUNCTION: 0x0017e100
-void CRacerTags::Render()
+void CB3CrashScore::Render()
 {
     CONV_STACK_THIS();
     if (g_game.current->mode->IsAftermathPlaying() && !g_tagsHidden) {
@@ -101,12 +100,12 @@ struct CHudCar
 #define g_tagText IN_OBJECT(g_world, 0x126b50, char (*)[])  // 0x00735550 (text/tag block handed to DrawTag)
 struct CTagViewRaw { char pad[0x68]; CMatrix *m_matrix; };    // CViewCamera: its world matrix
 
-// FUNCTION: 0x0017e2f0 ?Draw@CRacerTags@@QAE_NXZ
+// FUNCTION: 0x0017e2f0 ?Draw@CB3CrashScore@@QAE_NXZ
 // Draws the amounts from 100 on, the farthest car first; true if there was one. Must stay: m_recentCars[k] read twice, and
 // distance stored before car.
-bool CRacerTags::Draw()
+bool CB3CrashScore::Draw()
 {
-    CB3CrashScore *s = (CB3CrashScore *)this;
+    CB3CrashScore *s = this;
     CTagEntry ents[0x42];               // one per tracked car (m_cars[0x42]); the game's frame is sized for 0x42
     float now = g_audioTime;
     CVec4 viewPos;

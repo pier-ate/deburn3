@@ -68,8 +68,8 @@ bool CSnapshotBuffer::FillHeader()
         CSnapRacer &out = hdr.racers[i];
         if (i < g_raceState.numRacers) {
             CRacer *r = g_raceState.racers[i];
-            out.a = r->progress.snapA;
-            out.b = r->progress.snapB;
+            out.a = r->progress.carIdLow;
+            out.b = r->progress.carIdHigh;
             hdr.racerFlag[i] = r->snapFlag;
         } else {
             out.a = 0;

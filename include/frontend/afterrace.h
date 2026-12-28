@@ -8,7 +8,7 @@
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fescreen.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 // The class CB3OnlineEndOfRaceState itself lives in menuflow.h (it is a member of CB3MenuFlowFSM).
 

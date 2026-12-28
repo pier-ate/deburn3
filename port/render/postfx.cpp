@@ -8,19 +8,19 @@
 //   frame's bloom) is unchanged, so the bloom keeps its shape and only its strength follows the slider.
 // - Motion blur: port/src/render/water.cpp (the race's speed blur, FeViewPassB's strength) and
 //   port/src/render/zoomblur.cpp (the boost zoom blur, DrawScreenBlur2's alpha) read PortMotionBlurScale.
-// - Scenery detail: CLightVolume::Setup 0x3A740 (renamed in port/src/render/trackmesh.cpp) gets the instanced
+// - Scenery detail: CInstancedMesh::Setup 0x3A740 (renamed in port/src/render/trackmesh.cpp) gets the instanced
 //   scenery's switch distance between its detailed (mode 1) and far (mode 2) model; High doubles it (4x squared),
 //   Ultra moves it to the type's draw distance (the detailed model everywhere it is drawn, the far one never). The
 //   draw distance itself is the game's.
 #include "render/graphicsmgr.h"
-#include "render/lightvolume.h"
+#include "render/instancedmesh.h"
 
 #include <port/settings.h>
 
 #include <stdio.h>
 
 void PortCompositeViewXbox(CGraphicsManager *gm, const float *view);   // port/src/render/water.cpp
-void PortLightVolumeSetupXbox(CLightVolume *lv, void *vb, int mode, const CLightBox &box, int *type, float nearSq,
+void PortInstancedMeshSetupXbox(CInstancedMesh *lv, void *vb, int mode, const SMeshBox &box, int *type, float nearSq,
                               float farSq, float turnsPerSecond, bool rotate);   // port/src/render/trackmesh.cpp
 
 float PortMotionBlurScale()
@@ -50,7 +50,7 @@ void CGraphicsManager::CompositeView(const float *view)
     PortCompositeViewXbox(this, v);
 }
 
-void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, float nearSq, float farSq, float spin,
+void CInstancedMesh::Setup(void *vb, int mode, const SMeshBox &box, int *type, float nearSq, float farSq, float spin,
                          bool rotate)
 {
     int detail = PortSettingsGet().sceneryDetail;
@@ -58,5 +58,5 @@ void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, fl
         float n = detail == DETAIL_HIGH ? nearSq * 4.0f : farSq;   // squared distances: 2x the distance
         nearSq = n < farSq ? n : farSq;
     }
-    PortLightVolumeSetupXbox(this, vb, mode, box, type, nearSq, farSq, spin, rotate);
+    PortInstancedMeshSetupXbox(this, vb, mode, box, type, nearSq, farSq, spin, rotate);
 }

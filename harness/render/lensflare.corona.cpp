@@ -4,6 +4,7 @@
 #include "render/trails.h"
 #include "render/graphicsmgr.h"
 #include "world/environment.h"
+#include "fx/screenflash.h"
 #include "common/conv.h"
 
 static void (*volatile g_cfClob)();
@@ -19,8 +20,8 @@ void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)
     g_cfSink[1] = (int)colour + mode;
 }
 // 0x35A80 CStreak::Update, 0x34130 CStreak::DrawList, BeginTrails and EndTrails: the real bodies, lensflare.streak.cpp (h18b).
-// 0x188750 CScreenFade::Update: this=EAX.
-void CScreenFade::Update()
+// 0x188750 CScreenFlash::Update: this=EAX.
+void CScreenFlash::Update()
 {
     g_cfSink[7] = (int)this;
     g_cfClob();

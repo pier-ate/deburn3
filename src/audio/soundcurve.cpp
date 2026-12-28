@@ -45,7 +45,7 @@ extern const float g_k39C514 = 1360.0f;                                 // 0x003
 #include "cg1/raceclock.h"
 #include "world/entitymgr.h"
 #include "audio/musicplayerdata.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include "camera/emitterspec.h"

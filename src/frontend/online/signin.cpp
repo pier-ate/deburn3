@@ -37,7 +37,7 @@
 #include "frontend/online/lobbypage.h"                 // g_onlinePlayers
 #include "frontend/online/creategame.h"
 #include "frontend/fecommon.h"
-#include "game/raceobj.h"                // g_game.input
+#include "game/b3game.h"                 // g_game.input
 #include "cg1/xnetlink.h"
 #include "frontend/felist.h"           // CFeListPos
 #include "frontend/screenmgr.h"         // CMenuItem
@@ -406,7 +406,7 @@ void OnlineEnterWait()
     g_widgetMgr.m_text.m_0B = false;
     int root = g_feFade.m_texDict.m_textureId;
     WaitTextBoxOffset();
-    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.lineGap = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = krMessageTextHeight;
     g_feTextBoxParams.firstLine = -1;
@@ -603,7 +603,7 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
     g_widgetMgr.m_text.m_active = true;
     g_widgetMgr.m_text.m_0B = false;
     ClearTextBoxOffset();
-    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.lineGap = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = krErrorTextHeight;
     g_feTextBoxParams.firstLine = -1;

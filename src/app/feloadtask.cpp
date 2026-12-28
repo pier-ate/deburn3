@@ -36,7 +36,7 @@
 #include "frontend/carpictures.h"
 #include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView.m_slotB
 #include "audio/musicplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "app/appstate.h"
 #include "render/graphicsmgr.h"
 #include "cg1/audioengine.h"
@@ -51,7 +51,7 @@
 
 #include "game/locks.h"
 #include "world/environment.h"
-#include "world/trackbloom.h"
+#include "world/statictrack.h"
 #include "net/netsession_min.h"
 
 #include "game/statustable.h"
@@ -176,7 +176,7 @@ extern int g_rsCount;                       // 0x0075DB60
 extern int g_rsList[];                      // 0x0075DE20
 extern int g_rsQueuedTab[];                 // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
-#define g_worldTrackBloom IN_OBJECT(g_world, 0x12adb0, CTrackBloom *)  // 0x007397B0
+#define g_worldStaticTrack IN_OBJECT(g_world, 0x12adb0, CB3StaticTrack *)  // 0x007397B0
 
 #define g_loadQueue IN_OBJECT(g_game, 0x7c3c, CLoadQueue *)  // 0x004AEDDC (g_game+0x7C3C)
 #define g_rumbleStop IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89 (g_game+0x7BE9, two bytes set to 1)
@@ -307,7 +307,7 @@ bool CB3FrontEnd::Prepare()
             return false;
         state = 8;
     case 8:
-        if (!UpdateTrackBloom(&g_worldTrackBloom))
+        if (!PrepareStaticTrack(&g_worldStaticTrack))
             return false;
         state = 9;
     case 9:
@@ -402,7 +402,7 @@ void CB3FrontEnd::Release()
     d->m_stageHeaders = 0;
     d->m_stageHeadersLoaded = false;
     g_environment.ResetLighting();
-    ResetTrackBloom(&g_worldTrackBloom);
+    ReleaseStaticTrack(&g_worldStaticTrack);
     if (!g_rsQueuedTab[0x7F]) {     // RwXbSetRenderState's order (rw/rwcore.h)
         g_rsQueuedTab[0x7F] = 1;
         g_rsList[g_rsCount] = 0x7F;

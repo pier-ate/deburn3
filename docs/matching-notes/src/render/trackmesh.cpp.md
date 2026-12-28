@@ -5,7 +5,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 ## 0x00038C60 HEADER_INLINE
 
 FUNCTION: 0x00038c60
-A header inline (include/render/lightvolume.h): the game's Setup (0x3A740) keeps `rotate` in BL
+A header inline (include/render/instancedmesh.h): the game's Setup (0x3A740) keeps `rotate` in BL
 across the call, which needs the callee to be an out-of-line COMDAT copy (esc31).
 
 ## 0x00038D10 Render_Begin

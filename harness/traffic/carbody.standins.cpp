@@ -16,12 +16,12 @@ static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
 static CVec4 *volatile g_esc;
 
-// 0x11A720: fwd=EAX, up=ECX, out matrix on the stack; builds a matrix in an aligned frame.
-CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
+// 0x11A720: up=EAX, fwd=ECX, out matrix on the stack; builds a matrix in an aligned frame.
+CMatrix LookAt(const CVec4 &up, const CVec4 &fwd)
 {
     CMatrix r, out;
-    g_s = (int)&fwd;
-    g_s2 = (int)&up;
+    g_s = (int)&up;
+    g_s2 = (int)&fwd;
     g_esc = &r.row[0];
     g_clob(1);
     out.row[0] = r.row[0];

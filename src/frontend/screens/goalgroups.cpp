@@ -33,7 +33,7 @@
 #include "score/scoremessage.h"
 #include "frontend/fescreen.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/conv.h"
 #include "game/savegame.h"
 #include "profile/calculateddata.h"

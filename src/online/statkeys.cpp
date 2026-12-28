@@ -36,7 +36,7 @@ inline float UnplacedConstants277(float r) { return r * krPopupTop + r * krPopup
 #include "assets/vehicledb.h"
 #include "frontend/online/lobbypage.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/savegame.h"
 
 // FUNCTION: 0x000b4a90

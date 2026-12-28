@@ -211,9 +211,9 @@ void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
         void *o = dbg->m_owner;
         CVec4 a = PartAnchorAt(o, m, 3, 7, true, centre);
         CVec4 b = PartAnchorAt(o, m, 0, 6, false, centre);
-        dbg->DrawRect(ModelOf(m)->anchorB.x, ModelOf(m)->anchorB.y, a.z, ModelOf(m)->anchorA.x, ModelOf(m)->anchorA.y, a.z, &green);
+        dbg->DrawRect(ModelOf(m)->boxMin.x, ModelOf(m)->boxMin.y, a.z, ModelOf(m)->boxMax.x, ModelOf(m)->boxMax.y, a.z, &green);
         m = dbg->m_model;
-        dbg->DrawRect(ModelOf(m)->anchorB.x, ModelOf(m)->anchorB.y, b.z, ModelOf(m)->anchorA.x, ModelOf(m)->anchorA.y, b.z, &green);
+        dbg->DrawRect(ModelOf(m)->boxMin.x, ModelOf(m)->boxMin.y, b.z, ModelOf(m)->boxMax.x, ModelOf(m)->boxMax.y, b.z, &green);
     }
 
     DrawSuspensionTick(dbg, 1, 4, &red2, centre, dir);

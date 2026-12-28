@@ -35,7 +35,7 @@
 #define HAVE_M98_OnQuit
 #define OWN_g_snapshot            // (b6x) config/inobject_keep.txt
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/modec.standins.h"
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorytable.h"

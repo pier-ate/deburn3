@@ -131,7 +131,7 @@ extern CEventRequest g_eventRequest;    // 0x00463AF0
 extern CCarSlots     g_carSlots;        // 0x00464018
 #define g_eventList IN_OBJECT(g_game, 0x2d034, SEventList **)  // 0x004D41D4
 
-// The stages that the Setup.. functions prepare, places in g_game (game/raceobj.h; the classes are in app/racetask.h):
+// The stages that the Setup.. functions prepare, places in g_game (game/b3game.h; the classes are in app/racetask.h):
 #define g_tracker IN_OBJECT(g_game, 0x2d0f0, CStageBase *)  // 0x004D4290 the car viewer (CCarViewer, app/carviewer.h)
 #define g_crashSetup1P IN_OBJECT(g_game, 0x2d430, CStageBase *)  // 0x004D45D0 any race of one player
 #define g_special IN_OBJECT(g_game, 0x2d5f8, CStageBase *)  // 0x004D4798 split screen: any race of two players

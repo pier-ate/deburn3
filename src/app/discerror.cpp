@@ -68,7 +68,7 @@ static __forceinline float DiscErrorCentreX(const wchar_t *text)
 }
 
 // ---- the start-up step that brings up input, the file devices and sound (0x21790) ----------------------------
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "cg1/filedevice.h"
 #include "audio/soundmgr.h"
 

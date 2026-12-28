@@ -399,7 +399,7 @@ the native exe headless (596 frames/s): **about 86 % of native**. The native bui
    parameters are locals): `(const CFeIdPair *)&type` in CB3OnScreenKeyboardComponent::Func_CF2E0 (the name keyboard's
    Done key did nothing: the boot scene stopped there), FormatBankText's `&out + 1` varargs. Web substitutions; 
    tools/webparamaddr.py lists the candidates (22, these two real).
-7. MSVC extensions clang rejects: `__m128::m128_f32` (movie/lightrig), the address of a returned temporary's member
+7. MSVC extensions clang rejects: `__m128::m128_f32` (movie/viewfrustum), the address of a returned temporary's member
    (physics/partdamage `&PartMatrix(3).row[3]`), a string literal passed as `void *` (buddyclient), Emscripten's xmmintrin.h
    naming a struct `__unaligned` (an MS keyword under -fms-extensions: renamed in the prelude), em_asm.h specialising
    both `wchar_t` and `unsigned short` (pre-included with wchar_t standing for its own type).

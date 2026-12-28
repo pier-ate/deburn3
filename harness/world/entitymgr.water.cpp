@@ -2,7 +2,7 @@
 #include <xtl.h>
 #include "world/entitymgr.h"
 #include "render/graphicsmgr.h"
-#include "render/lightvolume.h"
+#include "render/instancedmesh.h"
 #include "render/water.h"
 #include "core/conv.h"
 #include "common/pin.h"
@@ -36,13 +36,13 @@ PIN_FUNC(SetViewTransforms);
 PIN_FUNC(D3DDevice_SetVertexShaderConstant1);   // keep the real ECX/EDX fastcall (esc253, from ddc)
 
 // 0x3A840 (stdcall, ret 0x10) and 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8).
-void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all)
+void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m, char all)
 {
     CONV_STACK(lv); CONV_STACK(count); CONV_STACK(m); CONV_STACK(all);   // esc77: all four pushed (ret 0x10)
     g_wF = (int)lv + count + (int)m + all;
     g_wFp();
 }
-void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all)
+void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *lv, char all)
 {
     CONV_STACK(lv);
     CONV_STACK(all);

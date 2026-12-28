@@ -2,7 +2,7 @@
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "game/savegame.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "input/options.h"
 #include "common/conv.h"
 #include "w4a_align.h"

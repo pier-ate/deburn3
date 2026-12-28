@@ -40,7 +40,7 @@
 #include "cg1/frametimer.h"
 #include "cg1/raceclock.h"
 #include "cg1/viewcamera.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "app/racetask.h"
 #include "app/appstate.h"
 #include "world/entitymgr.h"
@@ -1409,7 +1409,7 @@ void StepDiff()
 // accumulates from one render to the next, so that the game's own render continues from what it left last frame:
 // the EA Trax panel's clock, the sun flare's fades, the particle list, the HUD's boost pips and icon flags, the
 // boost blur view, the texture animation ticks, the flare quad / sun / projection, the spark trails' camera history
-// and stamps, the light volume, the effects manager (timer, spark / streak / trail pools), the name tags' range.
+// and stamps, g_instancedMesh, the effects manager (timer, spark / streak / trail pools), the name tags' range.
 // Not put back:
 //   - what every render recomputes from the state it draws (the views and the camera blocks, the cars' and traffic
 //     cars' light samples and world sections, the world streams' visibility): the game's own render writes them
@@ -1444,7 +1444,7 @@ const struct { size_t lo, hi; } kPutBack[] = {
     {0x4D9430, 0x4E1430},   // g_streakVerts (streaks.cpp: the light streaks' vertex scratch, 0x20 a vertex;
                             // declared [256], used past it: up to 0x4DD9A0 seen; nothing named up to 0x549280)
     {0x5492B0, 0x549DF0},   // g_trailCamHist (both views: split screen's second at 0x549850)
-    {0x549E50, 0x549F30},   // g_lightVolume
+    {0x549E50, 0x549F30},   // g_instancedMesh
     {0x5A9A00, 0x60E000},   // g_effectsManager (timer, pools)
     {0x60E680, 0x60E6B0},   // g_tagRangeB
     {0x73A184, 0x74A7C0},   // g_raceState (g_racers, the AI drivers): a 36-byte block at +0x68 of the racers and

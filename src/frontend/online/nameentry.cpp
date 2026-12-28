@@ -33,7 +33,7 @@
 #include "frontend/fescreen.h"
 #include "frontend/felist.h"
 #include "net/netsession_min.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "frontend/screenmgr.h"
 #include "frontend/textpanel.h"
@@ -205,7 +205,7 @@ static __forceinline bool BuildPromptText(CB3TextComponent *w, const CVec2 *text
     int root = g_feFade.m_texDict.m_textureId;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.font = g_graphicsManager.m_font;
-    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.lineGap = 1.0f;
     g_feTextBoxParams.size = height;
     g_feTextBoxParams.firstLine = -1;
     g_feTextBoxParams.lastLine = -1;

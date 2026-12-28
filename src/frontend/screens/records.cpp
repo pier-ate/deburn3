@@ -34,7 +34,7 @@ inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
 #include "frontend/fecommon.h"
 #include "frontend/flowscreens.h"       // CB3MyBurnoutRewardsCarPage
 #include "frontend/carpictures.h"       // g_carousel
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "frontend/online/boardinput.h"                 // RawAt
 #include "core/inobject.h"

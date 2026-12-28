@@ -37,7 +37,7 @@ extern __declspec(selectany) const float g_k3A340C = 10000.0f;
 #include "core/rdataconst.h"
 #include "net/netsession_min.h"
 #include "core/conv.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "physics/cardamage.h"
 #include "traffic/trafficcar.h"
@@ -141,8 +141,8 @@ void BreakerAddCar(CBreakerState *state, char *car)
     int n = state->m_numCars;
     CRacer *racer = ((SFxCar *)car)->m_racer;
     int side = racer->progress.slot;
-    int lo = racer->progress.snapA;     // the id of the racer's car
-    int hi = racer->progress.snapB;
+    int lo = racer->progress.carIdLow;     // the id of the racer's car
+    int hi = racer->progress.carIdHigh;
     for (int i = 0; i < 128; i++) {
         if (lo == g_trafficVehicleIds[i].lo && hi == g_trafficVehicleIds[i].hi) {
             state->m_hit[n] = true;

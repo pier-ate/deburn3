@@ -25,7 +25,7 @@
 #include "gamemodes/offlinemodes.h"
 #include "core/rdataconst.h"
 #include "gamemodes/racestats.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "gamemodes/modec.h"
 #include "race/playerflow.h"
@@ -73,9 +73,9 @@ inline float UnplacedConstants44(float r) { return r * krAiDriveTime + r * krSlo
 // ONLY-MATCHING: the arm for `on` never runs, but must stay.
 static __forceinline void SetModelOutInline(CRacer *racer, bool on)
 {
-    if (on == racer->progress.out)
+    if (on == racer->progress.aiControlled)
         return;
-    racer->progress.out = on;
+    racer->progress.aiControlled = on;
     if (on) {
         ((CB3AICar *)racer)->m_lastDriveDir = CVec4(_mm_setzero_ps());
         ((CB3AICar *)racer)->m_planner.Reset();
@@ -266,7 +266,7 @@ void SModeSlot::Update()
     bool beforeWindowEnd = time < krSlotWindowTime;
     bool beforeEarlyEnd = krEarlyEndTime > time;
     bool aiMode = krEarlyEndTime > time;
-    if (racer->progress.out && !beforeEarlyEnd) {
+    if (racer->progress.aiControlled && !beforeEarlyEnd) {
         CCarEntity *car = (CCarEntity *)g_slotCars[racer->progress.slot].car;
         if (car->m_powerslide == 4)
             car->m_powerslide = 0;

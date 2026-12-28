@@ -1,7 +1,7 @@
 // The race-results block in the world object (world+0x126B50) and the racer ordering used to
-// fill it (src/vehicle/raceresults.cpp).
-#ifndef VEHICLE_RACERESULTS_H
-#define VEHICLE_RACERESULTS_H
+// fill it (src/vehicle/raceposition.cpp).
+#ifndef VEHICLE_RACEPOSITION_H
+#define VEHICLE_RACEPOSITION_H
 
 #include "game/racers.h"
 
@@ -10,17 +10,17 @@
 bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a);
 
 // The tags over the rivals' cars during the race, not the results behind it: who gets a text, and which style is used.
-struct CRaceResults                     // world+0x126B50
+struct CB3RacePosition                     // world+0x126B50
 {
-    int  enabled[6];                    // +0x00 the rival's tag is near enough for a text (by order of distance, DrawResultTags)
+    int  enabled[6];                    // +0x00 the rival's tag is near enough for a text (by order of distance, DrawRacePositions)
     int  count;                         // +0x18 frames 0 to 29; at 0 the order is worked out again
     int  localSlot;                     // +0x1C the best placed local player
-    int  modeValue;                     // +0x20 the style of the tags, 0 = none: the game mode's slot 11
+    int  positionType;                     // +0x20 the style of the tags, 0 = none: the game mode's slot 11
 
-    bool Init();                        // 0x0018E820 (this=ESI)
+    bool Prepare();                        // 0x0018E820 (this=ESI)
 };
 
 int CompareRacers(const void *a, const void *b);    // 0x0018E860 (qsort callback)
-void __stdcall UpdateRaceResults(CRaceResults *r);   // 0x0018E890 (per-frame; ret 4)
+void __stdcall UpdateRacePosition(CB3RacePosition *r);   // 0x0018E890 (per-frame; ret 4)
 
 #endif

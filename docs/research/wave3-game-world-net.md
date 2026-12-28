@@ -194,7 +194,7 @@ Totals: **53 functions matched out of 61 attempted.**
    |---|---|
    | `SProfileRecord` | `racestats.h`'s `CGoalSet` (`goalCounts` = `values`, +0x344) |
    | `g_goalSet` | the live profile record (0x44CFBC) |
-   | `g_options` | `g_game+0x7000` (raceobj.h's `padSwitch` at +0x702C lies inside it) |
+   | `g_options` | `g_game+0x7000` (b3game.h's `padSwitch` at +0x702C lies inside it) |
    | `MergeProgress` | profile/records's `MergeRecords` (0x1F6F0) |
    | `SGameProgress` | `SRecords` |
 3. `SCarId`: the car-slot code passes car ids as `{lo, hi}` structs. Decide whether CgsID

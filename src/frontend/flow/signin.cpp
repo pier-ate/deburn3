@@ -30,7 +30,7 @@
 #include "frontend/online/signin.h"
 #include "frontend/online/connecting.h"
 #include "net/netsession_min.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/conv.h"
 
 // 0xA52F0: terms screen show (screen, name, password, flag).

@@ -1,7 +1,7 @@
 // Stand-ins for CStageBase::Prepare (0x17450): the entity manager entry points, the tables the
 // car-slot loops read and the objects they write.
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "app/racetask.h"
 #include "world/entitymgr.h"

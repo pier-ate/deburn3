@@ -12,7 +12,7 @@
 #include "audio/sfxplayer.h"
 #include "core/textbank.h"
 #include "fx/fxtypes.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "game/eventrequest.h"
 #include "vehicle/netsnapshot.h"

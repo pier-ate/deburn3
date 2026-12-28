@@ -85,7 +85,7 @@ static __forceinline void SetMaskItem(CMenuItem *it, const unsigned short *text)
 #include "frontend/drivermenu.h"        // FormatTextArgs
 #include "frontend/feheap.h"            // CFeWidget
 #include "game/racers.h"                // g_raceState
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 
 // FUNCTION: 0x00087600

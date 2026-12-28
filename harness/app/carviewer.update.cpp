@@ -10,7 +10,7 @@
 #include "common/align.h"
 #include "app/racetask.h"
 #include "app/feloadtask.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "physics/partfx.h"
 #include "traffic/carview.h"

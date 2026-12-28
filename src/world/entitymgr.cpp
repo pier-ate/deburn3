@@ -36,7 +36,7 @@
 #include "cg1/cgsid.h"
 #include "cg1/raceclock.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "render/graphicsmgr.h"
 #include "cg1/viewcamera.h"
@@ -45,7 +45,7 @@
 #include "vehicle/netsnapshot.h"
 #include "race/flowrecord.h"
 #include "world/environment.h"
-#include "render/lightvolume.h"
+#include "render/instancedmesh.h"
 #include "cg1/intersection.h"
 #include "physics/physicsdebug.h"
 #include "rw/rwcore.h"
@@ -95,8 +95,8 @@ void ResetBlurPassStates();                                     // 0x39140 (src/
 #include "hud/hudwidget.h"
 #include <math.h>
 #include "audio/audiogame.h"
-#include "vehicle/raceresults.h"
-#include "world/trackbloom.h"
+#include "vehicle/raceposition.h"
+#include "world/statictrack.h"
 #include "cg1/unicode.h"
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
@@ -104,7 +104,7 @@ void ResetBlurPassStates();                                     // 0x39140 (src/
 #include "world/eventdata.h"
 #include "hud/hudwidget.h"
 #include "audio/audiogame.h"
-#include "world/trackbloom.h"
+#include "world/statictrack.h"
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 #include "vehicle/entitycontacts.h"
@@ -114,7 +114,7 @@ void ResetBlurPassStates();                                     // 0x39140 (src/
 #include "physics/corona.h"
 
 #include "render/water.h"
-#include "fx/racertags.h"
+#include "fx/crashtags.h"
 #include "world/eventmarkers.h"
 #include "app/appstate.h"
 #include "cg1/twod.h"
@@ -128,7 +128,7 @@ void ResetBlurPassStates();                                     // 0x39140 (src/
 // The embedded objects the constructor 0x1A9930 sets up (placeholders: only their vtables are known;
 // the classes are CB3CrashScore, CB3PlayerCar, CB3AICar and CB3NetworkCar).
 
-// ---- the scenery's box models (light volumes) and the debug triangles (names are ours) ----
+// ---- the scenery's box models (CInstancedMesh) and the debug triangles (names are ours) ----
 extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/skydome.cpp)
 
 extern CB3EffectsManager g_effectsManager;                                  // 0x005A9A00
@@ -676,24 +676,24 @@ void DrawDebugTriBuffer(SDebugWallBuffer *walls)
     }
 }
 
-extern CLightVolume g_lightVolume;              // 0x00549E50
-extern CLightVolume g_lightVolume;              // 0x00549E50
+extern CInstancedMesh g_instancedMesh;              // 0x00549E50
+extern CInstancedMesh g_instancedMesh;              // 0x00549E50
 
-// Instanced light-volume draws (render/meshinstances): 0x3A840 for plain volumes, 0x3AAD0 for spinning ones and type 9.
-void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all);   // 0x3A840
-void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all); // 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8)
+// The draws of instanced meshes (render/meshinstances): 0x3A840 for plain meshes, 0x3AAD0 for spinning ones and type 9.
+void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m, char all);   // 0x3A840
+void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *lv, char all); // 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8)
 
 static __forceinline void DrawCrashProp(const CMatrix *mat)
 {
-    if (!g_lightVolume.hasMatrix && *g_lightVolume.type != 9)
-        LightVolumeDrawInstances(&g_lightVolume, 1, (const float *)mat, 0);
+    if (!g_instancedMesh.hasMatrix && *g_instancedMesh.type != 9)
+        DrawMeshInstances(&g_instancedMesh, 1, (const float *)mat, 0);
     else
-        LightVolumeDrawInstancesLit(1, (const float *)mat, &g_lightVolume, 0);
+        DrawMeshInstancesLit(1, (const float *)mat, &g_instancedMesh, 0);
 }
 
-// CLightVolume::Setup (0x3A740) without the spin, as the game expands it here.
-static __forceinline void SetupVolume(CLightVolume &lv, void *vb, int mode, float nearSq, float farSq, bool rotate,
-                                      const CLightBox &box, int *type)
+// CInstancedMesh::Setup (0x3A740) without the spin, as the game expands it here.
+static __forceinline void SetupVolume(CInstancedMesh &lv, void *vb, int mode, float nearSq, float farSq, bool rotate,
+                                      const SMeshBox &box, int *type)
 {
     lv.vertexBuffer = vb;
     lv.rangeMode = mode;
@@ -707,16 +707,16 @@ static __forceinline void SetupVolume(CLightVolume &lv, void *vb, int mode, floa
 // ---- 0x1ADA40: the stream's environment-cube pass ----
 // Called per cube face by 0x3FA20 (render/water.cpp). Culls the blocks against the face frustum, sets
 // RS 0x43 (wrap) = 0x10101 and stage-0 address states 3/4 = 2, 5 = 1, then draws the second block row's
-// light chains (0x1AD5E0, block at stream+0xC4) [0, +0x71) when gm+0x58, and the light-volume instances
-// (gm+0x5A): per record of g_streamIndex (+0x38, 0x70 bytes) with flag 2, set up its volume and draw the
-// instances of every visible row-2 block whose link offset is within 2 (CLightVolume::Setup 0x3A740,
+// light chains (0x1AD5E0, block at stream+0xC4) [0, +0x71) when gm+0x58, and the instanced meshes
+// (gm+0x5A): per record of g_streamIndex (+0x38, 0x70 bytes) with flag 2, set up its mesh and draw the
+// instances of every visible row-2 block whose link offset is within 2 (CInstancedMesh::Setup 0x3A740,
 // 0x3A840 / 0x3AAD0). See RenderStreamCube below.
-extern CLightVolume g_lightVolume;              // 0x00549E50
-void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all);   // 0x3A840
-void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all); // 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8)
+extern CInstancedMesh g_instancedMesh;              // 0x00549E50
+void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m, char all);   // 0x3A840
+void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *lv, char all); // 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8)
 
 // FUNCTION: 0x001ace00
-// The crash props (gm+0x5B): per light-volume type of the stream, the props still standing in the 17 linked
+// The crash props (gm+0x5B): per type of instanced mesh of the stream, the props still standing in the 17 linked
 // sections (state 2 = knocked loose, drawn as an object) and the loose ones. None are drawn in
 // Road Rage. numLinks, base, offs: the number of linked sections, the first one, the others from it.
 void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
@@ -729,14 +729,14 @@ void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
         return;
     for (int t = 0; t < typeCount; t++) {
 #define PROP_REC (&((CStaticWorld *)index)->materialsB[t])    // written out at each use
-        SetupVolume(g_lightVolume, &PROP_REC->slots[0], 0, PROP_REC->nearDistance * PROP_REC->nearDistance,
-                    PROP_REC->farDistance * PROP_REC->farDistance, false, *(const CLightBox *)PROP_REC->box,
+        SetupVolume(g_instancedMesh, &PROP_REC->slots[0], 0, PROP_REC->nearDistance * PROP_REC->nearDistance,
+                    PROP_REC->farDistance * PROP_REC->farDistance, false, *(const SMeshBox *)PROP_REC->box,
                     &((CStaticWorld *)index)->instances[PROP_REC->meshMaterial[0]].type);
 #undef PROP_REC
-        if (*g_lightVolume.type == 9)
-            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)g_lightVolume.vertexBuffer, 0x18);
+        if (*g_instancedMesh.type == 9)
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)g_instancedMesh.vertexBuffer, 0x18);
         else
-            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)g_lightVolume.vertexBuffer, 0x14);
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)g_instancedMesh.vertexBuffer, 0x14);
         for (int k = 0; k < numLinks; k++) {
             short sec = (short)(offs[k] + base);
             if (sec < 0)
@@ -783,7 +783,7 @@ void CMeshRenderer::RenderGroup(CMeshGroup *group)
         for (int i = 0; i < group->batch.numParts; i++) {
             CMeshPart *part = &group->batch.parts[i];
             short idx = ((short *)group->data)[i];
-            g_lightVolume.SetType(&world->instances[idx].type);
+            g_instancedMesh.SetType(&world->instances[idx].type);
             LightDraw(part->primitive, part->count, (int)part->data);
         }
     }
@@ -854,7 +854,7 @@ void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList 
 }
 
 // FUNCTION: 0x001ad350
-// Draws every mesh group of the lists [first, last) selected by mode (0, 1, else) whose light-volume type isn't 2.
+// Draws every mesh group of the lists [first, last) selected by mode (0, 1, else) whose shader type isn't 2.
 void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
 {
     Render_Begin();
@@ -883,7 +883,7 @@ void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
                 short idx = ((short *)group->data)[k];
                 int *type = &renderer->world->instances[idx].type;
                 if (*type != 2) {
-                    g_lightVolume.SetTypeB(type);
+                    g_instancedMesh.SetTypeB(type);
                     LightDraw(part->primitive, part->count, (int)part->data);
                 }
             }
@@ -929,7 +929,7 @@ void __stdcall DrawLightChainA(CWorldStream *ws, int a, int b, bool all)
         if (all || FrustumTest(Frustum(), part)) {
             if (!started) {
                 short idx = CurGeometry(ws)->materials[b];
-                g_lightVolume.SetType(&((CStaticWorld *)g_streamIndex)->instances[idx].type);
+                g_instancedMesh.SetType(&((CStaticWorld *)g_streamIndex)->instances[idx].type);
                 started = true;
             }
             LightDraw(part->primitive, part->count, (int)part->data);
@@ -949,7 +949,7 @@ void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all)
         if (all || FrustumTest(Frustum(), part)) {
             if (!started) {
                 short idx = CurGeometry(ws)->materials[b];
-                g_lightVolume.SetTypeB(&((CStaticWorld *)g_streamIndex)->instances[idx].type);
+                g_instancedMesh.SetTypeB(&((CStaticWorld *)g_streamIndex)->instances[idx].type);
                 started = true;
             }
             LightDraw(part->primitive, part->count, (int)part->data);
@@ -1052,13 +1052,13 @@ void __stdcall RenderTrackStream(CWorldStream *stream)
 
 static __forceinline void DrawInstanceBlock(char count, const float *m, bool all)
 {
-    if (!g_lightVolume.hasMatrix && *g_lightVolume.type != 9)
-        LightVolumeDrawInstances(&g_lightVolume, count, m, all);
+    if (!g_instancedMesh.hasMatrix && *g_instancedMesh.type != 9)
+        DrawMeshInstances(&g_instancedMesh, count, m, all);
     else
-        LightVolumeDrawInstancesLit(count, m, &g_lightVolume, all);
+        DrawMeshInstancesLit(count, m, &g_instancedMesh, all);
 }
 
-// A row-2 block of the stream (+0x10C): the instance count and the matrices of each light-volume type. Always read
+// A row-2 block of the stream (+0x10C): the instance count and the matrices of each type of instanced mesh. Always read
 // through the full expression: the game loads the block pointer and the count again for the call's arguments.
 struct SInstanceBlock { char *counts; float **mats; };
 #define INST_BLOCK(k) ((SInstanceBlock *)stream->m_near[2][k])
@@ -1110,7 +1110,7 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
                 spin = CUBE_REC->spin;
             }
             if (CUBE_REC->flagsWord & MATERIAL_SLOT2) {
-                g_lightVolume.Setup(&CUBE_REC->slots[2], 0, *(const CLightBox *)CUBE_REC->box,
+                g_instancedMesh.Setup(&CUBE_REC->slots[2], 0, *(const SMeshBox *)CUBE_REC->box,
                                     &index->instances[CUBE_REC->meshMaterial[2]].type,
                                     CUBE_REC->nearDistance * CUBE_REC->nearDistance,
                                     CUBE_REC->farDistance * CUBE_REC->farDistance * 0.25f, spin, rotate);
@@ -1177,15 +1177,15 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
                 spin = DECAL_REC->spin;
             }
             // matching: equal arms, see the note above
-            g_lightVolume.Setup(&DECAL_REC->slots[0], (index ? (int)DECAL_REC->flagsSigned
+            g_instancedMesh.Setup(&DECAL_REC->slots[0], (index ? (int)DECAL_REC->flagsSigned
                                                              : (int)DECAL_REC->flagsSigned) & MATERIAL_SLOT1,
-                                *(const CLightBox *)DECAL_REC->box, &index->instances[material].type,
+                                *(const SMeshBox *)DECAL_REC->box, &index->instances[material].type,
                                 DECAL_REC->nearDistance * DECAL_REC->nearDistance,
                                 DECAL_REC->farDistance * DECAL_REC->farDistance, spin, rotate);
             DrawTypeBlocks(stream, i, index, material);
             if (DECAL_REC->flags & MATERIAL_SLOT1) {
                 material = DECAL_REC->meshMaterial[1];
-                g_lightVolume.Setup(&DECAL_REC->slots[1], 2, *(const CLightBox *)DECAL_REC->box,
+                g_instancedMesh.Setup(&DECAL_REC->slots[1], 2, *(const SMeshBox *)DECAL_REC->box,
                                     &index->instances[material].type,
                                     DECAL_REC->nearDistance * DECAL_REC->nearDistance,
                                     DECAL_REC->farDistance * DECAL_REC->farDistance, spin, rotate);
@@ -1250,13 +1250,13 @@ void CB3World::BeginReplayFrame()
 #define g_scoreShadowView IN_OBJECT(g_environment, 0x640, CScoreShadowView *)    // 0x0060E680
 bool BlurSetup(int player, SBlurParams *p);                         // 0x459C0 (blursetup.cpp)
 void FlushFlareC();                                                  // 0x33740 (lensflare.cpp)
-void __stdcall DrawHudCarTags(void *arg);                           // 0x18EE10 (cartags.cpp)
+void __stdcall DrawTrafficValues(void *arg);                           // 0x18EE10 (cartags.cpp)
 void PushEffectTarget();                                           // 0x00032810 (skydome.cpp)
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (environment.cpp)
 extern int g_sunTexA;                                               // 0x0045BC10 (texture pointer)
 extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0C
 void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view);               // 0x0017F7E0 (render/lensflare.cpp)
-void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; cartags.cpp)
+void __stdcall DrawRacePositions(CB3RacePosition *results, int view);     // 0x0018EA50 (view=EAX; cartags.cpp)
 extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 
 static inline void Mvp_ViewComposite(const float *view) { g_graphicsManager.CompositeView(view); }
@@ -1356,13 +1356,13 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     }
     if (!w->m_noFrontEndReturn && g_graphicsManager.m_viewHasWorld) {
         if (g_game.IsCrashMode())
-            ((CRacerTags *)&w->m_crashScore)->Render();
+            w->m_crashScore.Render();
         else
-            DrawResultTags(&w->m_results, flag);
+            DrawRacePositions(&w->m_racePosition, flag);
     }
     CB3StageLogic *mode = g_session->mode;
     if (mode && mode->DisplayDollarValuesAboveTraffic())
-        DrawHudCarTags(&w->m_results);
+        DrawTrafficValues(&w->m_racePosition);
     if (flag < g_localCountA) {
         CLocalSlot *slot = &g_localSlotA + flag;
         if (slot)

@@ -60,7 +60,7 @@ Remaining:
 | audio_005 | 0/1 | sound-parameter defaults and the FindSound stand-in (id must be EBX) |
 | audio_009 | 0/1 | same, plus the audio RNG |
 | net/votecount | 2/2 | player count callback + query |
-| vehicle/raceresults | 1/2 | `CRaceResults::Init`; comparator differs in load order only. `0x18E890` not attempted |
+| vehicle/raceposition | 1/2 | `CRaceResults::Init`; comparator differs in load order only. `0x18E890` not attempted |
 | vehicle/carcontrols | 2/3 | control packing; Unpack differs by a byte vs dword `shr`. `0x18FFB0` not attempted |
 | camera/tracklookup | 6/6 | event/track tables (not camera code) |
 | camera/tracktables | 3/3 | track info lookups |
@@ -219,8 +219,8 @@ audio/enginedspupdate. Observations for the next agent:
 0x000FEE80,CountPlayer,func,cdecl,matched,src/net/votecount.cpp,"QueryPlayers callback"
 0x000FEEA0,FewerThanHalfFlagged,func,"ctx=ecx id=edx ret=al",matched,src/net/votecount.cpp,
 0x001BB6B0,CLobbyClient::QueryPlayers,func,"thiscall ret 0x18",likely,disasm,
-0x0018E820,CRaceResults::Init,func,"this=esi ret=al",matched,src/vehicle/raceresults.cpp,"world+0x126B50"
-0x0018E860,CompareRacers,func,cdecl,guess,src/vehicle/raceresults.cpp,NONMATCHING
+0x0018E820,CRaceResults::Init,func,"this=esi ret=al",matched,src/vehicle/raceposition.cpp,"world+0x126B50"
+0x0018E860,CompareRacers,func,cdecl,guess,src/vehicle/raceposition.cpp,NONMATCHING
 0x00194200,CRaceProgress::IsAhead,func,"b=ecx a=edx ret=al",likely,disasm,
 0x0018FE20,CCarControls::Pack,func,"this=edi out=esi ret 4",matched,src/vehicle/carcontrols.cpp,
 0x0018FE80,CCarControls::PackFull,func,"this=edi out=esi ret 4",matched,src/vehicle/carcontrols.cpp,
@@ -249,7 +249,7 @@ audio/enginedspupdate. Observations for the next agent:
   - 009 (and 007, 008) is vehicle engine audio.
 - **gamemodes_015 (0x2C080) is a text formatter** called from the front end and the HUD (7 callers),
   not game-mode rules.
-- **vehicle/raceresults's `0x18E860` is a qsort callback** of `0x18E890` (same TU); fine as is.
+- **vehicle/raceposition's `0x18E860` is a qsort callback** of `0x18E890` (same TU); fine as is.
 
 ## Merge items
 
@@ -261,10 +261,10 @@ audio/enginedspupdate. Observations for the next agent:
 
   Also add the members 0x197750 `SetResult(const CRaceResult*)` (result=EAX, `this` on the stack)
   and 0x194200 `IsAhead`. They are currently free `__stdcall`/`__fastcall` stand-ins of the same
-  interface in `gamemodes/racestats.h` and `vehicle/raceresults.h`.
+  interface in `gamemodes/racestats.h` and `vehicle/raceposition.h`.
 - **`include/game/input.h` (not owned).** `CPad::Button16` behaves like an inline at 0x51230 (rule 1).
   Making it an in-class inline fixes the clamp block of `CB3HUDLap::Update`.
-- **`include/game/raceobj.h` (not owned).**
+- **`include/game/b3game.h` (not owned).**
   - `g_saveDevice` (+0x2A220) and `g_saveMode` (+0x2AE20) are `CB3Game` members.
   - `g_raceState.racerPool[0].progress.slot` is the `0x73BB8C` byte read by 0x18E820.
 - **`include/core/random.h` (not owned):** add `CRandom::Int()`; see `RandomInt` in `audio/ambientaudio.h`.

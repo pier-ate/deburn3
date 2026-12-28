@@ -1,7 +1,7 @@
 // Stand-ins for race/crashcamera's callees outside the TU.
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/pin.h"
 #include "common/conv.h"
 #include "common/align.h"

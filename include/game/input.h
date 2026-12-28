@@ -338,7 +338,7 @@ struct CInput
     void InitDevices();
 };
 
-// The instance is CB3Game::input (g_game+0x706C, 0x004AE20C; include/game/raceobj.h).
+// The instance is CB3Game::input (g_game+0x706C, 0x004AE20C; include/game/b3game.h).
 #define g_padDevices IN_OBJECT(g_game, 0x7104, CPadDevice (*)[kNumPads])  // 0x004AE2A4 (= g_game.input+0x98; addressed absolutely)
 
 #define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (rumble blocked: probably "paused")

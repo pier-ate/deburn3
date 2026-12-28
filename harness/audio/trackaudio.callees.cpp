@@ -101,7 +101,7 @@ __declspec(noinline) float ClampedDot(const CVec4 &a, const CVec4 &b)
 }
 
 // 0x17310 CB3Game::IsCrashMode (this=EAX, ret AL), as in harness/audio/caralarms.drv.cpp.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 CB3Game g_game;
 void *volatile harness_escape_race[] = {&g_game};
 int (*volatile g_replayModeSlot)(void *mode);

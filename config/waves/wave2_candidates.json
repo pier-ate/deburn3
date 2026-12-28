@@ -21,7 +21,7 @@
   "src/cg1/movie/xmvmovie.cpp",
   "src/cg1/online/rankrequests.cpp",
   "src/cg1/render2d/render2d_003.cpp",
-  "src/cg1/movie/lightrig.cpp",
+  "src/cg1/movie/viewfrustum.cpp",
   "src/cg1/online/rankresults.cpp",
   "src/cg1/valuedb/cgsid.cpp",
   "src/cg1/timer/raceclock.cpp",
@@ -143,7 +143,7 @@
  ],
  "vehicle": [
   "src/vehicle/hulldebugdraw.cpp",
-  "src/vehicle/raceresults.cpp",
+  "src/vehicle/raceposition.cpp",
   "src/vehicle/trackdebugdraw.cpp",
   "src/vehicle/carcontrols.cpp"
  ],

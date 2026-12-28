@@ -24,7 +24,7 @@
 #include "core/consts/layout.h"
 #include "core/inobject.h"
 #include "frontend/toursetup.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/gameobj.h"
 #include "core/conv.h"
 #include "app/racetask.h"
@@ -47,7 +47,7 @@
 #include "race/playerflow.h"
 #include "race/flowstates.h"
 #include "race/incamerastate.h"
-#include "race/crashcamerastate.h"
+#include "race/rollingstartcamerastate.h"
 #include "cg1/childgroup.h"
 #include "cg1/xinputpad.h"
 #include "track/series.h"
@@ -82,7 +82,7 @@
 #include "game/locks.h"
 #include "frontend/screenload.h"
 #include "app/feloadtask.h"
-#include "camera/relocdata.h"
+#include "assets/vehicledb.h"
 #include "render/water.h"
 #include "render/radialblur.h"
 #include "cg1/viewcamera.h"
@@ -113,7 +113,7 @@ extern CB3Game g_game;                 // 0x004A71A0
 // Runs the constructor of the object that lies at offset `off` of p.
 #define CONSTRUCT(off, T)   (reinterpret_cast<T *>(p + (off))->T::T())
 
-// Raw field access for CB3Game members that are still padding in game/raceobj.h.
+// Raw field access for CB3Game members that are still padding in game/b3game.h.
 template <typename T> static inline T &RaceField(CB3Game *race, unsigned off)
 {
     return *reinterpret_cast<T *>(reinterpret_cast<char *>(race) + off);
@@ -291,7 +291,7 @@ bool CB3OnlineTurnBasedCrashLogic::AllResultsAreIn() { return m_allResultsAreIn;
 
 // FUNCTION: 0x00015750
 // The called copy of RenderWare's render-state setter (rw/rwcore.h's inline). Must stay `extern inline`:
-// CLightVolume::SetTypeB 0x3A3C0, a caller, needs it.
+// CInstancedMesh::SetTypeB 0x3A3C0, a caller, needs it.
 extern inline __declspec(noinline) void RwXbSetRenderStateOOL(unsigned state, unsigned value)
 {
     RwXbSetRenderState(state, value);
@@ -564,7 +564,7 @@ void CB3Game::Init()
     current = 0;
     nextTask = 0;
     globalTxdBuf = 0;
-    // the stages, the rules of the game modes and the challenges (game/raceobj.h)
+    // the stages, the rules of the game modes and the challenges (game/b3game.h)
     RESET_PART(frontEnd);
     RESET_PART(carViewer);
     RESET_PART(crashSetup1P);
@@ -756,12 +756,12 @@ bool CB3Game::LoadStep()
         if (!RaceField<bool>(this, 0x2AE4E))
             return false;
         RaceField<int>(this, 0x2AE48) = RaceField<int>(this, 0x2E204);
-        ((CRelocSet *)RaceField<int>(this, 0x2AE48))->Relocate((char *)RaceField<int>(this, 0x2AE48));   // base = the loaded file itself
+        ((CB3ProgressionDataStruct *)RaceField<int>(this, 0x2AE48))->Relocate((char *)RaceField<int>(this, 0x2AE48));   // base = the loaded file itself
         {
             // must stay: the header is reached through the file twice
-            CRelocSet *file = (CRelocSet *)RaceField<int>(this, 0x2AE48);
-            if (file->groups->numItems >= 7)
-                file->groups->numItems--;
+            CB3ProgressionDataStruct *file = (CB3ProgressionDataStruct *)RaceField<int>(this, 0x2AE48);
+            if (file->sets->numGroups >= 7)
+                file->sets->numGroups--;
         }
         CountCourseEvents();
         CheckProgressionData();
@@ -872,7 +872,7 @@ bool CB3Game::LoadStep()
 
 // FUNCTION: 0x000165f0
 // One frame of the game, front end and race alike: draws a random number, applies the pause requests, runs the program's state
-// (`mode`; the list of its values is at CB3Game::state in game/raceobj.h) and finishes the picture. State 5 is the normal
+// (`mode`; the list of its values is at CB3Game::state in game/b3game.h) and finishes the picture. State 5 is the normal
 // one: it runs as many simulation steps as the frame timer asks for and then draws once.
 // Must stay: the order of the cases, with `case 5:` inside case 4's else arm.
 void CB3Game::Update()
@@ -1371,7 +1371,7 @@ static inline int FindCarIndexInline(CgsID id)
 // One racer: the id of its car, the car's category and the colour's low byte.
 static __forceinline void FillCarSlot(CRacer *slot, const SCarId &car, const int &colour)
 {
-    *(CgsID *)&slot->progress.snapA = *(const CgsID *)&car;
+    *(CgsID *)&slot->progress.carIdLow = *(const CgsID *)&car;
     int index = FindCarIndexInline(slot->progress.CarId());
     if (index == -1)
         slot->progress.carCategory = 0;

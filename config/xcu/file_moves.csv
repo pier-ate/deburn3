@@ -58,8 +58,8 @@ va,name,from,to,row,confidence,kind
 0x0389E0,ResetEffectStates,src/render/trailend.cpp,src/render/trails.cpp,71,low,split
 0x038BC0,HEADER_INLINE,src/render/trailend.cpp,src/render/trackmesh.cpp,72,low,inline copy
 0x038C00,TransformPointsSSE,src/render/trailend.cpp,src/render/trackmesh.cpp,72,low,inline copy
-0x03A840,LightVolumeDrawInstances,src/render/meshinstances.cpp,src/render/trackmesh.cpp,72,low,merge
-0x03AAD0,LightVolumeDrawInstancesLit,src/render/meshinstances.cpp,src/render/trackmesh.cpp,72,low,merge
+0x03A840,DrawMeshInstances,src/render/meshinstances.cpp,src/render/trackmesh.cpp,72,low,merge
+0x03AAD0,DrawMeshInstancesLit,src/render/meshinstances.cpp,src/render/trackmesh.cpp,72,low,merge
 0x03B060,HEADER_INLINE,src/render/isnearzero.cpp,src/render/skids.cpp,73,low,inline copy
 0x03BA10,DrawSkids,src/render/skids.cpp,src/render/drawskids.cpp,74,low,split
 0x03C0D0,CShapeParticlePool::AddParticle,src/render/addshape.cpp,src/render/shapeparticles.cpp,76,low,merge
@@ -177,16 +177,16 @@ va,name,from,to,row,confidence,kind
 0x163C90,CCamPathObj::PosAt,src/camera/cameratuning.cpp,src/camera/campath.cpp,444,low,split
 0x163D60,CKey::Tangent,src/camera/cameratuning.cpp,src/camera/camerakey.cpp,445,low,split
 0x166EE0,CPlacement::GetMatrix,src/race/placement.cpp,src/race/placementmatrix.cpp,450,low,split
-0x169390,EnterCrash,src/race/crashcamerastate.cpp,src/ai/ai_r463.cpp,463,low,split
+0x169390,BeginRollingStart,src/race/rollingstartcamerastate.cpp,src/ai/ai_r463.cpp,463,low,split
 0x16A9F0,AIResetShared,src/ai/aiarbitrator.cpp,src/ai/aireset.cpp,466,low,split
 0x16AFD0,CAITuning::Init,src/ai/aituning.cpp,src/ai/aiarbitrator.cpp,467,low,merge
 0x179760,CAIPlanner::Reset,src/ai/aiplannerreset.cpp,src/ai/aiplanner.cpp,473,low,merge
-0x17E100,CRacerTags::Render,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
+0x17E100,CB3CrashScore::Render,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
 0x17E150,BreakerAddHit,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
 0x17E2C0,CompareTagDistance,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
-0x17E2F0,CRacerTags::Draw,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
+0x17E2F0,CB3CrashScore::Draw,src/fx/crashtags.cpp,src/physics/corona.cpp,481,low,merge
 0x17F7E0,CoronaFxDraw,src/render/lensflare.cpp,src/physics/corona.cpp,481,low,split
-0x188750,CScreenFade::Update,src/world/environment.cpp,src/world/world_r482.cpp,482,low,split
+0x188750,CScreenFlash::Update,src/world/environment.cpp,src/world/world_r482.cpp,482,low,split
 0x189D50,SFxFireSys::Spawn,src/world/vehiclefire.cpp,src/world/environment.cpp,483,low,merge
 0x18A170,?,src/world/vehiclefire.cpp,src/world/environment.cpp,483,low,merge
 0x18AB50,SFxFireSys::SpawnFireBurst,src/physics/corona.cpp,src/world/environment.cpp,483,low,split

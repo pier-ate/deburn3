@@ -43,7 +43,7 @@ int  CB3MemoryManager::GetBlockSize(int type) { g_fp(); return m_globalText.size
 
 #include "gamemodes/saveflow.h"         // CB3MemCardMasterFSM
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/racestats.h"
 #include "game/savegame.h"
 #include "common/pin.h"

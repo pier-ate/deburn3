@@ -32,7 +32,7 @@
 #include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
 #include "gamemodes/memorytable.h"
 
-// CB3Game +0x2E210 (include/game/raceobj.h).
+// CB3Game +0x2E210 (include/game/b3game.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
 // The two players' scores.
@@ -133,7 +133,7 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
         return;
     }
 }
-#include "game/raceobj.h"       // g_gameRunning (0x4A4B90)
+#include "game/b3game.h"        // g_gameRunning (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 #include "camera/cameratuning.h"    // AcquireSlot 0x160690
 #include "camera/players.h"         // CB3BehaviourFlyAround::Init 0x15BFF0

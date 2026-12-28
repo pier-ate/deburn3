@@ -40,7 +40,7 @@ inline float UnplacedConstants209(float r) { return r * krPopupWidth; }
 #include "frontend/felist.h"
 #include "game/gameobj.h"
 #include "game/input.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/menuoption.h"
 #include "frontend/screenmgr.h"
 #include "frontend/menudesc.h"

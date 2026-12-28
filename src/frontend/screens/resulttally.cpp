@@ -29,7 +29,8 @@
 #include "game/racers.h"
 #include "gamemodes/modec.h"
 #include "fx/fxtypes.h"
-#include "game/raceobj.h"
+#include "fx/screenflash.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "vehicle/netsnapshot.h"
 #include "frontend/fescreen.h"
@@ -166,9 +167,7 @@ static inline RowColumn *Columns(void *s) { return (RowColumn *)Q(s)->kind; }
 
 bool FlowsPaused();                     // 0x167DC0
 struct CB3EffectsManager;
-extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
-// The timer at the start of g_effectsManager.
-struct SModeTimer { float value; float limit; int state; };
+extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is the screen flash)
 #define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's crash pickups (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
 
 // FUNCTION: 0x00072cc0 ?Update@CB3CrashAftermathPage@@UAEXXZ
@@ -199,14 +198,15 @@ void CB3CrashAftermathPage::Update()
             UpdateCrashScore();
             return;
         }
-        SModeTimer *timer = (SModeTimer *)&g_effectsManager;
-        if (timer->state == 0) {
-            timer->value = 0.0f;
-            timer->state = 1;
-            timer->limit = 0.5f;
+        // a white flash; the rows begin when it is at its brightest
+        CScreenFlash *flash = (CScreenFlash *)&g_effectsManager;
+        if (flash->m_mode == 0) {
+            flash->m_time = 0.0f;
+            flash->m_mode = 1;
+            flash->m_duration = 0.5f;
             return;
         }
-        if (timer->state == 1 && !(timer->value > timer->limit * 0.5f))
+        if (flash->m_mode == 1 && !(flash->m_time > flash->m_duration * 0.5f))
             return;
         if (g_onlineStage) {
             rows->phase = 2;

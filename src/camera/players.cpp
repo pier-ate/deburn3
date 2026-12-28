@@ -22,7 +22,7 @@
 #include "core/consts/fardistance.h"
 #include <string.h>
 #include "camera/players.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "audio/soundmgr.h"

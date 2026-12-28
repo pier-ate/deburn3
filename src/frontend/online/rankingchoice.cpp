@@ -34,7 +34,7 @@ inline float UnplacedConstants271(float r) { return r * krPopupWidth; }
 #include "core/textbank.h"
 #include "core/conv.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "assets/trackregion.h"         // TrackIndexOf (FindTrackIndex 0x158640 expanded)
 #include "assets/idlist.h"
 #include "assets/events.h"

@@ -1,7 +1,7 @@
 // The incoming race snapshot of an online game: two pointers inside g_game (0x004A71A0), +0x2DFA4 and +0x2DFA8.
 // They must be places in g_game, not globals of their own (ReceiveSnapshot, 0x2AEC0 / 0x2AEC6).
 #pragma once
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 struct CSnapHeader;                 // vehicle/netsnapshot.h
 

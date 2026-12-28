@@ -28,7 +28,7 @@ const float krStartCountdown = 30.0f;
 #include "core/inobject.h"
 #include "net/sessionhost.h"         // IsSessionHost
 #include "gamemodes/modec.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/musicplayer.h"
 #include "app/racetask.h"
 #include "frontend/online/lobbypage.h"
@@ -178,7 +178,7 @@ void CB3OnlineCompCrashLogic::Update()
         for (int i = 0; i < n; i++) {
             CNetPlayer *p = g_netSession.m_players[i];
             if (p)
-                ((CNetMsgCarEvent *)&p->m_modeMsg)->Post(8);
+                ((CNetMsgGameModeStatus *)&p->m_modeMsg)->Post(8);
         }
         m_state = 11;
         break;
@@ -204,7 +204,7 @@ void CB3OnlineCompCrashLogic::Update()
                 for (int i = 0; i < n; i++) {
                     CNetPlayer *p = g_netSession.m_players[i];
                     if (p)
-                        ((CNetMsgCarEvent *)&p->m_modeMsg)->Post(0x10);
+                        ((CNetMsgGameModeStatus *)&p->m_modeMsg)->Post(0x10);
                 }
                 m_state = 13;
             }

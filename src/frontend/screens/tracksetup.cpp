@@ -41,7 +41,7 @@ inline float UnplacedConstants207(float r) { return r * krPopupWidth; }
 #include "assets/events.h"
 #include "cg1/cgsid.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/savegame.h"                           // SProfileRecord, g_profile
 #include "frontend/fecommon.h"
 #include "frontend/online/lobbypage.h"               // g_onlinePlayers

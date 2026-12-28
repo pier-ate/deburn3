@@ -39,7 +39,7 @@ const float krTextLineScale = 0.6f;
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
 #include "cg1/raceclock.h"              // CDateTime
-#include "game/raceobj.h"                // g_game.input
+#include "game/b3game.h"                 // g_game.input
 #include "core/conv.h"
 #include "gamemodes/savestate.h"      // g_saveDevice
 #include "score/scoremessage.h"          // FormatInt
@@ -230,7 +230,7 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned sho
     }
     m_textParams.offset = CVec2(0.0f, 0.0f);
     m_textParams.font = g_graphicsManager.m_font;
-    m_textParams.scale = 1.0f;
+    m_textParams.lineGap = 1.0f;
     m_textParams.size = kThirty;
     m_textParams.firstLine = -1;
     m_textParams.lastLine = -1;

@@ -47,7 +47,7 @@ const float krSteepSlopeY     = -0.7f;
 #include "world/entitymgr.h"
 #include <string.h>
 #include <stddef.h>
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "vehicle/netsnapshot.h"
 #include "cg1/cgsid.h"
@@ -1421,7 +1421,7 @@ static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDy
             return;
         d.Normalise();
     }
-    float length = def->model->anchorA.z - def->model->anchorB.z;
+    float length = def->model->boxMax.z - def->model->boxMin.z;
     if (c >= 6 && c <= 10) {
         D->m_weightClass = 3;
     } else {
@@ -2970,7 +2970,7 @@ void CCarSlot9Base::StepPhysics(int arg)
         if (m_gearbox.m_gear != 0) {
             racer = m_racer;
             int rs = racer->progress.kind;
-            if (rs != 1 && (rs != 0 || !racer->progress.out)) {
+            if (rs != 1 && (rs != 0 || !racer->progress.aiControlled)) {
                 if (m_lastBrake > 0.1f)
                     m_def->lights |= 0x10;
             } else if (car->m_brakingHard) {

@@ -19,12 +19,12 @@ void *volatile harness_escape_s7[] = { &g_raceState, &g_graphicsManager, &g_envi
 // 0x43850 SetAlphaBlendStages and 0x43570 ShadowDrawSegments: the real bodies (src/render/shadow.cpp), linked by
 // scoreshadow.shadow.cpp (esc673). The old ShadowDrawSegments stand-in stored its pointer arguments into a global,
 // which made the callers' segment/matrix locals escape (0x19A7C0 scored 27 here while matching in ltcgfull).
-// 0x11A720: fwd=EAX, up=ECX, hidden return pointer on the stack.
-CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
+// 0x11A720: up=EAX, fwd=ECX, hidden return pointer on the stack.
+CMatrix LookAt(const CVec4 &up, const CVec4 &fwd)
 {
     CMatrix r;
-    g_s = (int)&fwd;
     g_s = (int)&up;
+    g_s = (int)&fwd;
     g_esc = &r.row[0];
     g_fp();
     return r;
@@ -41,7 +41,7 @@ static __declspec(noinline) void DrawCaller(float h)
 void *volatile harness_escape_p226c[] = { &g_caster, &g_fwdVec };
 
 // DrawBlobShadows (0x19A580): racer flows, traffic world, world streams and the HUD car list.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "race/playerflow.h"
 #include "world/trafficnet.h"
 #include "world/worldstream.h"

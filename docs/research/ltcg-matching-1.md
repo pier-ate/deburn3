@@ -1016,7 +1016,7 @@ later parameter takes EAX has an out-of-line call in its body; check the callee'
 **COMDAT callees clobber every scratch register (integer too).** CLightVolume::Setup (0x3A740) gets
 `rotate` in BL (the caller does `mov bl, dl`) and keeps it across `call 0x38C60` SetBox, a leaf that never
 touches EDX. Ours kept it in DL, since the compiler knew SetBox's real clobbers. Moving SetBox into
-include/render/lightvolume.h as an `inline` member (src keeps `HEADER_INLINE`) makes the call target an
+include/render/instancedmesh.h as an `inline` member (src keeps `HEADER_INLINE`) makes the call target an
 out-of-line COMDAT copy, which callers treat as clobbering EAX/ECX/EDX: rotate goes to BL and 0x3A740
 MATCHes (SetBox still MATCHes). Same rule as R8's XMM case. A parameter in a callee-saved register where
 ours keeps it in a scratch register across a leaf callee = that callee was a header inline in the game.
@@ -3102,7 +3102,7 @@ register-param callee, entry pushes, harness status).
 - **A byte store through a char*-derived address blocks load hoisting.** CB3Game::ShutdownRace 0x16D00: the game
   loads the flow's vptr (`mov eax,[edi+0x28980]`) above the byte store `[edi+0x2E1D8]`; with
   `*(bool *)((char *)this + 0x2E1D8) = false` (RaceField) ours kept the store first (it was hoisted above the two
-  following dword member stores only). Declaring `bool quit` at +0x2E1D8 in include/game/raceobj.h (padding
+  following dword member stores only). Declaring `bool quit` at +0x2E1D8 in include/game/b3game.h (padding
   replaced, same layout) and writing `quit = false` matched. The other RaceField<bool> stores in gameobj.cpp
   (Init 0x15A60 etc.) are candidates for the same change.
 - Negative results: the free-list push tie (game `mov ecx,[list]; mov ecx,[ecx+0x10]` ... `mov edx,[list]`) is
@@ -4444,9 +4444,9 @@ tree via $B3_SRC_ROOT; before/ = HEAD's sources, exp/ = the g_game experiments).
    with 1P on g_game the two hoisted loop-invariant loads swap (hi first), whatever the trackList base, the
    FindTrackIndexInList form (pointer local, const&, macro helper), a real SRaceSetupData member for Data(), or
    escaping &g_game.trackList in the driver. 0x5F4A0 with 1P on g_game and everything else separate is still 2
-   (so it is local to the function, not whole-TU). Note 0x4D4798 (2P) is also raceobj.h's g_special CStageBase, so
+   (so it is local to the function, not whole-TU). Note 0x4D4798 (2P) is also b3game.h's g_special CStageBase, so
    the game reaches that set-up as part of g_game; how it reaches 1P (0x4D45D0, inside the same extent) is not
-   known. Not applied tree-wide (budget; ~30 TUs, and raceobj.h would need eventrequest.h's CRaceSetup, which
+   known. Not applied tree-wide (budget; ~30 TUs, and b3game.h would need eventrequest.h's CRaceSetup, which
    clashes with track/series.h's struct CRaceSetup in the TUs including both): recipe in the report.
    (Applied by esc131, below.)
 
@@ -4455,15 +4455,15 @@ tree via $B3_SRC_ROOT; before/ = HEAD's sources, exp/ = the g_game experiments).
 Report build/reports/esc131.txt; scratch build/agent_esc131/ (before/ = HEAD sources, sc_*.json = `harness
 --score all` per TU via build/agent_esc130/score.py, cmpscore.py compares them).
 
-1. **Applied esc130's recipe.** include/game/raceobj.h: `CIdList trackList` at +0x2BE60 (0x4D3000, was
+1. **Applied esc130's recipe.** include/game/b3game.h: `CIdList trackList` at +0x2BE60 (0x4D3000, was
    `char trackList[0x1000]` plus the separate global g_trackList) and `CRaceSetup crashSetup2P` at +0x2D5F8
-   (0x4D4798), with layout checks; raceobj.h now includes assets/idlist.h and game/eventrequest.h. The
+   (0x4D4798), with layout checks; b3game.h now includes assets/idlist.h and game/eventrequest.h. The
    externs `g_trackList` (idlist.h) and `g_crashSetup2P` (eventrequest.h) are gone; g_crashSetup1P,
    g_tracker and g_onlineSetup stay separate symbols. track/series.h's placeholder `struct CRaceSetup`
    (the bytes at CB3Game::current + 8) is now `CLinkSetup`. 30 src TUs and 31 harness files converted
    with tools/renameident.py (harness definitions -> `CB3Game g_game;`, then by hand: 9 files where a shared
    stand-in header or another case file already defined g_game lost the inserted definition; 9 src/harness
-   files gained `#include "game/raceobj.h"`).
+   files gained `#include "game/b3game.h"`).
 2. **Result: +2 MATCH, none lost** (full progress, 2885 -> 2887 of 4250 attempted): 0x5FB20 SetupTeamCrash
    (8 -> 0, as esc130 predicted) and **0x2D5B0 CSeries::LoadStage (20 -> 0, not predicted)**: the game keeps
    `current + 8` in ECX (`add ecx,8`) and uses small offsets; with g_trackList as its own symbol ours folded

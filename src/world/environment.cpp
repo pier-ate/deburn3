@@ -1,5 +1,5 @@
 // The sky and the sun of a track (CEnvironment): loading enviro.dat, the sky picture, the sun flare, the sun's direction by
-// the place on the track; and the white flash over the whole screen (CScreenFade).
+// the place on the track; and the white flash over the whole screen (CScreenFlash).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -24,6 +24,7 @@
 #include "core/rdataconst.h"
 #include "world/environment.h"
 #include "world/envlight.h"
+#include "fx/screenflash.h"
 #include "assets/idlist.h"
 #include "game/racers.h"
 #include "core/conv.h"
@@ -40,7 +41,7 @@
 // The block at m_sunTexA is a packed texture: CPackedTexture::Fixup (0x001C8E20) relocates it.
 #include "cg1/packedtexture.h"
 #include "render/radialblur.h"
-#include "game/raceobj.h"               // g_game.trackList
+#include "game/b3game.h"                // g_game.trackList
 #include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
@@ -69,7 +70,7 @@ CEnvironment g_environment;                              // 0x0060e040
 
 // FUNCTION: 0x00188750
 // A flash over the whole screen. Mode 1: white, up and down again; mode 2: bluish, at full strength at first, then fading out.
-void CScreenFade::Update()
+void CScreenFlash::Update()
 {
     m_time += (float)g_lastStepFrames * g_timeStep;
     if (m_mode == 1) {

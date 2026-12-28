@@ -11,7 +11,7 @@
 #include "game/racers.h"
 #include "gamemodes/modec.h"
 #include "fx/fxtypes.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "vehicle/netsnapshot.h"
 #include "gamemodes/moderules.standins.h"

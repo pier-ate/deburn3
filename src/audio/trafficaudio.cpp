@@ -60,7 +60,7 @@ inline float UnplacedConstants401(float r) { return r * krHornShare + r * krEngi
 #include "cg1/raceclock.h"
 #include "world/entitymgr.h"
 #include "audio/musicplayerdata.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 #include <stdio.h>
 #include <stdlib.h>

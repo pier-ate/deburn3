@@ -1770,7 +1770,7 @@ three reverted. Per-function scores: build/agent_esc189/base1.json, base2.json, 
    matched body from carstatbars.cpp + LEAF_CLOBBER took this=ESI, slot=EDX in the C_vt_003AC044 harness
    (0x717B0 459 -> 469, 0x71AF0 90 -> 111); reverted to the shift-pinned opaque form.
 4. **False positives of the CALLS-PLAIN flag** (no fix needed): a real body whose 64-bit shift calls the CRT
-   `__allshl` (CPlayerFlow::TestFlag 0x36220, race/crashcamerastate.statemachine.cpp and score/boostfx: `--dump` equals the game's
+   `__allshl` (CPlayerFlow::TestFlag 0x36220, race/rollingstartcamerastate.statemachine.cpp and score/boostfx: `--dump` equals the game's
    bytes); a body that makes virtual calls (CB3Game::IsShowingReplay in score/replay.standins.h); a helper that
    follows a comment naming another function's VA (FmSink170 under "0x63F50 FormatMoney", cartags.p170.cpp; the
    FormatMoney stand-in itself calls out).

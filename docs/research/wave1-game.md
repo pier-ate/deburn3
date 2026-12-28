@@ -123,7 +123,7 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
   - Suggest one `include/input/pad.h`; `CInput` in `include/game/input.h` would join it.
   - `MaxF` belongs in `include/core/maths.h`, before any user. Its out-of-line copy is at the
     start of `input/menurepeat`.
-- **`include/game/raceobj.h`** (not edited):
+- **`include/game/b3game.h`** (not edited):
   - `CLapCounter` (`include/track/crashtournament.h`) is a `CB3Game` member at +0x2E0D0.
   - `CInput` is at +0x706C.
   - `g_timeStep`/`g_timeNow` (0x4AE1FC/0x4AE200) are probably members too, of a timer at about

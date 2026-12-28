@@ -116,7 +116,7 @@ with headers in `include/frontend/` and drivers in `harness/frontend/`.
   - `+0x10` text ids, `+0x38`/`+0x42` enable flags, `+0x4C` "fewer than 2 pads".
   - `+0x54` items `{text, enabled, highlight}`.
 - **`C_vt_003ABEFC`** (`g_screenMgr+0x37E4`): the intro/attract movie screen. A phase machine
-  `0..4` at `+4`, driven by `0x14FB0`/`0x151D0` (loader `0x4D4008`, which `raceobj.h` calls `g_thing`).
+  `0..4` at `+4`, driven by `0x14FB0`/`0x151D0` (loader `0x4D4008`, which `b3game.h` calls `g_thing`).
 - **Music player** `0x4115E8` (audio, `0x153000`–`0x155720`):
   - `+0x5F8` mode, `+0x5F4` state, `+0x564` flag bits, `+4` fade (`0.455`);
   - `0x153A20`/`0x153A40` predicates (this in EAX/ESI).
@@ -169,7 +169,7 @@ with headers in `include/frontend/` and drivers in `harness/frontend/`.
 - `include/frontend/fecommon.h`:
   - `CInput`/`CPadSlot` (with `include/game` input work);
   - `CTextBank`;
-  - `CB3FrontEnd` (`0x4D4008`, which `include/game/raceobj.h` calls `CThing g_thing`; the name and type need
+  - `CB3FrontEnd` (`0x4D4008`, which `include/game/b3game.h` calls `CThing g_thing`; the name and type need
     unifying);
   - the H5 `kScreenWidth`.
 - `include/frontend/flow.h`: the H2 constants `kH2_A`/`kH2_B`.

@@ -24,7 +24,7 @@
 #include "core/consts/highlightfade.h"
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/conv.h"
 #include "core/textbank.h"
 #include "app/feloader.h"

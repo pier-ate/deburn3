@@ -1,6 +1,6 @@
 // Harness driver for src/audio/engineslew.cpp.
 #include "audio/engineaudio.h"
-#include "camera/relocdata.h"
+#include "assets/vehicledb.h"
 
 struct CEngineAudioState
 {
@@ -13,7 +13,7 @@ struct CEngineAudioState
 CEngineAudioParams g_out;
 void Consume(const CEngineAudioParams *p) { g_out = *p; }
 
-struct CRaceData { char pad[0x2E204]; CRelocSet *set; };
+struct CRaceData { char pad[0x2E204]; CB3ProgressionDataStruct *file; };
 
 extern "C" __declspec(dllexport) void HarnessEntry(CEngineAudioState *st, CEngineAudioParams *in,
                                                    CRaceData *race)
@@ -26,6 +26,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEngineAudioState *st, CEngin
     LimitParamChange(&st->prev, &q, st->limits);
     Consume(&q);
     // 0x16170: mov eax,[ebp+0x2E204]; mov esi,eax; call
-    CRelocSet *set = race->set;
-    set->Relocate((char *)set);
+    CB3ProgressionDataStruct *file = race->file;
+    file->Relocate((char *)file);
 }

@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "frontend/replaysymbol.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"
 #include "core/vec4.h"

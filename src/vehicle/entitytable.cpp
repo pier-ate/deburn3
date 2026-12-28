@@ -52,7 +52,7 @@ const float krNearContactSq = 256.0f;
 #include "world/trafficlight.h"
 #include "gamemodes/modec.h"
 #include "physics/carphyscallees.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 // The file's own constants, in the original's order; keep the names. Both tables go by CEntitySlot::Category. The first:
 // whether a car of the row's category crashes when it hits one of the column's. The second is explained at CollideKind.
@@ -1152,7 +1152,7 @@ extern float g_carTrafficDepthScale;    // 0x003EBE74
 #define TOWED(car) ((CVehicle *)((CCarView *)(car))->m_towed)   // the trailer, or the truck of a trailer
 #define OBJ(slot)  ((CVehicle *)(slot)->obj)
 // CRaceProgress::CarId(). ONLY-MATCHING: as a call it changes the block order of VehicleTrafficResponse.
-#define RACER_CAR_ID(racer) (*(const CgsID *)&(racer)->progress.snapA)
+#define RACER_CAR_ID(racer) (*(const CgsID *)&(racer)->progress.carIdLow)
 
 // The ends of a traffic car's core segment along its length: its box pulled in by the radius (box[0]). They must be
 // called again for each component (0x1130FC, 0x113115).

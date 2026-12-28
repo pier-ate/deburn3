@@ -47,7 +47,7 @@ const float krQueueReach = 0.8f;                                        // a car
 #include "app/racetask.h"
 #include "game/locks.h"
 #include "physics/vehiclestats.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "game/eventrequest.h"
 #include "assets/events.h"
@@ -520,7 +520,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
             dist = d.Length();
             along = d.Dot(fr->m.row[2]);
             if (dist < reach && along > 0.0f) {
-                float gap = dist - (c->m_ownDef.model->anchorA.z + frontZ + 2.0f);
+                float gap = dist - (c->m_ownDef.model->boxMax.z + frontZ + 2.0f);
                 gap = MaxF(gap, 0.0f);
                 if (speedMps > gap * 0.5f && (mode == 1 || stopDistance < 0.5f)) {
                     if (!(skipA || skipB)) {
@@ -555,7 +555,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
                     dist = LengthCall(d);
                     along = d.Dot(fr->m.row[2]);
                     if (dist < reach && along > 0.0f) {
-                        float gap = dist - (r->Definition().model->anchorA.z + frontZ + 2.0f);
+                        float gap = dist - (r->Definition().model->boxMax.z + frontZ + 2.0f);
                         gap = MaxF(gap, 0.0f);
                         if (speedMps > gap * 0.5f && (mode == 1 || stopDistance < 0.5f)) {
                             if (!(skipA || skipB)) {
@@ -962,7 +962,7 @@ void CTrafficCar::Reset()
     ResetCarFields(this);
 }
 
-// When the car passes a road node: picks the offset and the distance table for the way ahead and takes over that link's speed
+// When the car passes a road node: picks the offset and the gaps to other cars for the way ahead and takes over that link's speed
 // (in free traffic without a table with a random change of up to 15%).
 // `path` is really the junction the route attaches to (its links list nodes and the points along them).
 // FUNCTION: 0x001a09f0
@@ -983,7 +983,7 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, bool flags)
         if (!scripted && !flags) {
             int offset = node->PickOffset(&r->exitSide, r->type, junction->links[LINK_POINT][i], &r->flow);
             r->exitOffset = offset;
-            r->gapTable = (CLaneLimits *) node->NextTable(*(bool *) &r->exitSide, junction->links[LINK_POINT][i], offset, &r->gapTableSlot);
+            r->gapTable = node->NextTable(*(bool *) &r->exitSide, junction->links[LINK_POINT][i], offset, &r->gapTableSlot);
         }
         bool minus = r->exitSide != 0;
         int pt = junction->links[LINK_POINT][i];
@@ -1078,11 +1078,11 @@ float TrafficCarLaneOffset(CTrafficCar *car)
                 int other;
                 unsigned char lane;
                 if (k == 0) {
-                    lim2 = car->gapTable->behind[car->gapTableSlot];
+                    lim2 = car->gapTable->sideLimitA[car->gapTableSlot];
                     other = car->sidePointA;
                     lane = car->sidePathA;
                 } else {
-                    lim2 = car->gapTable->ahead[car->gapTableSlot];
+                    lim2 = car->gapTable->sideLimitB[car->gapTableSlot];
                     other = car->sidePointB;
                     lane = car->sidePathB;
                 }
@@ -1094,15 +1094,15 @@ float TrafficCarLaneOffset(CTrafficCar *car)
                             CTrafficCar *n2 = p2->CarNear(param);
                             if (n2) {
                                 float d2 = path->curve.DistanceBetween(n2->pathParam, param);
-                                if (car->gapTable->tolerance > Abs(d2)) {
+                                if (car->gapTable->sideRange > Abs(d2)) {
                                     count++;
                                     float m2;
                                     CLaneLimits *nl = n2->gapTable;
                                     if (nl && (0xFF != n2->gapTableSlot)) {
                                         if (!k) {
-                                            m2 = ((nl->ahead)[n2->gapTableSlot] + lim2) * 0.5f;
+                                            m2 = ((nl->sideLimitB)[n2->gapTableSlot] + lim2) * 0.5f;
                                         } else {
-                                            m2 = ((nl->behind)[n2->gapTableSlot] + lim2) * 0.5f;
+                                            m2 = ((nl->sideLimitA)[n2->gapTableSlot] + lim2) * 0.5f;
                                         }
                                     } else {
                                         m2 = lim2;

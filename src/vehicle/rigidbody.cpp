@@ -30,7 +30,7 @@ const float krMetresPerSecondToMph = 2.2369363f;
 #include "cg1/intersection.h"
 #include "vehicle/carentity.h"
 #include "physics/cardamage.h"
-#include "game/raceobj.h"               // g_game
+#include "game/b3game.h"                // g_game
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krMinSeparation = 0.005f;

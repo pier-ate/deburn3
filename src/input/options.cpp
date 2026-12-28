@@ -8,7 +8,7 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 #include "input/options.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/rdataconst.h"
 
 #include <string.h>

@@ -43,7 +43,7 @@ const float krPartHiddenAngle = 1000.0f;                                // bent 
 #include "camera/pathcamera.h"
 #include "physics/physicsdebug.h"
 #include "vehicle/collisionhull.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "traffic/carview.h"
 #include "render/water.h"
 
@@ -1926,7 +1926,7 @@ void CPartDyn::WearByHit(float a)
             m_pose->partWear[i] += MinF(a * 0.002f, 0.1f);
         src = m_owner->model;
     }
-    if ((m_owner->model->anchorB.y + m_owner->model->anchorA.y) * krPartHalf > m_hitPos.y) {
+    if ((m_owner->model->boxMin.y + m_owner->model->boxMax.y) * krPartHalf > m_hitPos.y) {
         int i = 0;
         if (i < m_owner->model->numWheels) {
             do {
@@ -2593,11 +2593,11 @@ void CPartDyn::WorkInHit()
         }
         // CSkinData::flags bit 1, tested as a byte after the shift
         if ((unsigned char)(*(unsigned int *)&fx->def->model->hull[0x14] >> 1) & 1) {
-#define OWN_HULL (((CB3VehiclePhysics *)fx->car)->Trail())  // the car's own hull
+#define OWN_HULL (((CB3VehiclePhysics *)fx->car)->OwnHull())  // the car's own hull
             fx->hullRefitted = 1;
             SkinPoints((CSkinData *)fx->def->model->hull, fx->damage->partResult);
-            CTrailState *owner = OWN_HULL;
-            CopyTrailState(owner, (const CTrailState *)fx->def->model->hull);
+            CCarHull *owner = OWN_HULL;
+            CopyCarHull(owner, (const CCarHull *)fx->def->model->hull);
             ((CVehicleTables *)OWN_HULL)->Init();
             PartMeshRefit((CPartBoxProbe *)fx, (SPartRefitHull *)OWN_HULL, g_partSkinPoints);
 #undef OWN_HULL
@@ -2833,7 +2833,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
         d.Normalise();
     }
     const SCarDefinition *dd = (const SCarDefinition *)def;
-    float height = dd->model->anchorA.z - dd->model->anchorB.z;   // the car's length; must be read through def
+    float height = dd->model->boxMax.z - dd->model->boxMin.z;   // the car's length; must be read through def
     if (c >= 6 && c <= 10) {
         fx->weightClass = 3;
     } else {
@@ -3148,8 +3148,8 @@ float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVe
 void CPartProbe::FindPointNearestTo(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out)
 {
     CVec4 pt;
-    pt.v = _mm_add_ps(m_owner->model->anchorB.v,
-                      _mm_mul_ps(t->v, _mm_sub_ps(m_owner->model->anchorA.v, m_owner->model->anchorB.v)));
+    pt.v = _mm_add_ps(m_owner->model->boxMin.v,
+                      _mm_mul_ps(t->v, _mm_sub_ps(m_owner->model->boxMax.v, m_owner->model->boxMin.v)));
     if (type == 8) {
         MeshClosest(mesh, verts, &pt, out);
         return;
@@ -3183,7 +3183,7 @@ static __forceinline CVec4 ProbeEdgePoint(const CVec4 &o, const CVec4 &d, float 
 // Half of z as a share of the car's length dz, from the rear. The division must be made here.
 static __forceinline float ProbeUnitZ(const SCarDefinition *owner, float z, float dz)
 {
-    return (z * krPartHalf - owner->model->anchorB.z) * (1.0f / dz);
+    return (z * krPartHalf - owner->model->boxMin.z) * (1.0f / dz);
 }
 
 // a - b; must stay one expression, without a named result as in Vec4Sub.
@@ -3247,7 +3247,7 @@ void CPartBoxProbe::GetHullPoints(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CV
     e1->y = MinF(cap, e1->y);
     e3->y = MinF(cap, e3->y);
 
-    float dz = m_owner->model->anchorA.z - m_owner->model->anchorB.z;
+    float dz = m_owner->model->boxMax.z - m_owner->model->boxMin.z;
     SCarPartModel *c = m_model;
     const SCarDamage *box = m_pose;
     // front's height difference must go through m_model, not through c.
@@ -3274,7 +3274,7 @@ void CPartBoxProbe::GetHullPoints(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CV
         probe->FindPointNearestTo(&q2, mesh, verts, 8, c2);
         probe->FindPointNearestTo(&r, mesh, verts, 8, c3);
         probe->FindPointNearestTo(&s, mesh, verts, 8, c4);
-        float y = m_owner->model->anchorA.y;
+        float y = m_owner->model->boxMax.y;
         c1->y = y;
         c2->y = y;
         c3->y = y;

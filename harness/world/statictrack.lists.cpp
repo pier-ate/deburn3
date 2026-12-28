@@ -1,4 +1,4 @@
-// Real callees for src/world/trackbloom.cpp: CgsIDToTrimmedString, and
+// Real callees for src/world/statictrack.cpp: CgsIDToTrimmedString, and
 // CIdList::Find / GetTrackPath.
 #include "assets/crtstr.h"
 #include "../../src/cg1/valuedb/cgsid.cpp"

@@ -7,8 +7,8 @@
 #include "vehicle/vtcar.h"
 #include "gamemodes/carparts.h"
 
-// 0x00122C20 (stdcall, dst then src, returns dst): copies a car's hull (CTrailState, vehicle/carfields.h).
-CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src);
+// 0x00122C20 (stdcall, dst then src, returns dst): copies a car's hull (CCarHull, vehicle/carfields.h).
+CCarHull *__stdcall CopyCarHull(CCarHull *dst, const CCarHull *src);
 
 // A car that moves by the physics: wheels, damage and a body that others can hit. Every racer has one all the time; a traffic car
 // gets one only when it is hit (CPoolCar).
@@ -20,7 +20,7 @@ public:
     void Arm(char value, int unused);
     void Reset();
 
-    CTrailState   m_hullStorage;        // +0x220 the car's own hull
+    CCarHull   m_hullStorage;        // +0x220 the car's own hull
     char          pad820[0xCA0 - 0x820];
     int           m_attachHeightFront;  // +0xCA0 the bits of a float: the wheels' m_restHeight
     char          padCA4[0xCB0 - 0xCA4];
@@ -34,7 +34,7 @@ public:
     char          m_crashSteering;               // +0x116B
     float         m_crashStartHeight;               // +0x116C
 
-    CTrailState *Trail() { return &m_hullStorage; }
+    CCarHull *OwnHull() { return &m_hullStorage; }
 };
 
 // The traffic car, vtable 0x3B11EC (6 slots; 64 instances of 0x2430 bytes at 0x60EA00+0x70090). In the game it derives from

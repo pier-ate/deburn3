@@ -186,7 +186,7 @@ No assigned row's evidence column says "not a TU" or "header-inline copies".
   - consider the FeFree inline form of rule 1 for `harness/frontend/widgets/feheap.standins.h`.
     It doesn't fix 0xEEFD0 on its own: same `+4` hoist.
 - **`audio/sfxplayer.h`:** add `CSfxPlayer::Func_141480` (`this=EAX`), now `SfxFunc_141480`.
-- **`game/raceobj.h`:** CStageBase `+0x70` vehicle CgsID (`FeLinkVehicleId` in `screenext.h`).
+- **`game/b3game.h`:** CStageBase `+0x70` vehicle CgsID (`FeLinkVehicleId` in `screenext.h`).
 - **`femisc.h`:** `g_fe_411C18` (music player `+0x630`) and `g_fe_4D4244` (`g_frontEnd+0x23C`)
   need owners.
 

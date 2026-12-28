@@ -8,7 +8,7 @@
 #include "common/align.h"
 #include "w4a_align.h"
 #include "game/input.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/loadscreen.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/screenmgr.h"

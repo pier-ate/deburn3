@@ -45,10 +45,10 @@ enum
 
 // A kind of scenery that is drawn many times (world/entitymgr.cpp): its box and up to three meshes. The names
 // CMaterial and CTexSlot are ours and wrong: a slot is a vertex buffer with the arguments of its draw
-// (SMeshBuffer, render/lightvolume.h), and the materials are the CStaticInstance records.
+// (SMeshBuffer, render/instancedmesh.h), and the materials are the CStaticInstance records.
 struct CMaterial                        // 0x70 bytes
 {
-    float         box[8];               // +0x00 a CLightBox: max, min
+    float         box[8];               // +0x00 a SMeshBox: max, min
     CTexSlot      slots[3];             // +0x20 near mesh, +0x34 far mesh, +0x48 mesh in reflections
     short         meshMaterial[3];      // +0x5C the material of each mesh (index into CStaticWorld::instances)
     union
@@ -104,7 +104,7 @@ struct CMeshGroup
 };
 
 struct CStaticWorld;
-// The renderer for static meshes (0x7397B0): the same object as CTrackBloom (world/trackbloom.h), which loads what is drawn here.
+// The renderer for static meshes (0x7397B0): the same object as CB3StaticTrack (world/statictrack.h), which loads what is drawn here.
 struct CMeshRenderer
 {
     int           pad00;
@@ -134,7 +134,7 @@ enum
     STATIC_MATERIAL_SCROLLS = 0x200,    // the texture moves (water)
 };
 
-// A material of the track: the shader type and its textures (CLightVolume::SetType takes one).
+// A material of the track: the shader type and its textures (CInstancedMesh::SetType takes one).
 struct CStaticInstance                  // 0x28 bytes
 {
     int    type;                        // +0x00

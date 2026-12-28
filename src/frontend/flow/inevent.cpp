@@ -29,7 +29,7 @@
 #include "input/options.h"
 #include "game/savegame.h"
 #include "game/input.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/loadscreen.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/screenmgr.h"

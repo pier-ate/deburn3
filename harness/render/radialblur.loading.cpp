@@ -8,7 +8,7 @@
 #include "common/align.h"
 #include "core/vec2.h"
 #include "core/vec4.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "render/graphicsmgr.h"
 

@@ -1,7 +1,7 @@
 // Harness driver for src/game/gameobj.cpp: call sites shaped like the originals.
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/gameobj.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"

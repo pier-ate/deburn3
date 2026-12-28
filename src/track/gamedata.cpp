@@ -25,7 +25,7 @@
 #include <string.h>
 #include "assets/idlist.h"
 #include "frontend/menuflow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "track/series.h"
 

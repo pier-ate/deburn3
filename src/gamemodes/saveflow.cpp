@@ -369,11 +369,11 @@ void CB3MCMasterBootCheckState::OnMessage(int msg, int context, int a, int b)
 class CSaveFlowObject : public CB3MemCardMasterFSM
 {
 public:
-    CB3MCMasterIdleState m_reset;              // +0x18
-    CB3MCMasterPreSaveCheckState m_load;               // +0x30 (+0x48, +0x4C: read by savegame.cpp)
+    CB3MCMasterIdleState m_idle;              // +0x18
+    CB3MCMasterPreSaveCheckState m_preSaveCheck;               // +0x30 (+0x48, +0x4C: read by savegame.cpp)
     CB3MCMasterSavingState m_saving;             // +0x50
-    CB3MCMasterLoadingState m_delete;             // +0x68 (+0x80: read by savegame.cpp)
-    CB3MCMasterBootCheckState m_idle;               // +0x88
+    CB3MCMasterLoadingState m_loading;             // +0x68 (+0x80: read by savegame.cpp)
+    CB3MCMasterBootCheckState m_bootCheck;               // +0x88
 };
 typedef char CheckSize_CSaveFlowObject[sizeof(CSaveFlowObject) == 0xA8 ? 1 : -1];
 CSaveFlowObject g_saveFlowObject;                        // 0x003F9BA0

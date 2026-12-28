@@ -206,7 +206,7 @@ It didn't match before or after.
 
 ## Merge items
 
-- **`include/game/raceobj.h` (game owner):**
+- **`include/game/b3game.h` (game owner):**
   - add the CB3Game fields `+0x2E1DC`/`+0x2E1E4`, declared in `flow.h` as `g_fe_4D537C`/`g_fe_4D5384`;
   - add the per-pad switch array at `+0x702C` (0x4AE1CC).
 - **`include/gamemodes/gamemode.h` (gamemodes owner):** add the low CB3GameMode slots 7 (`OnQuit`),

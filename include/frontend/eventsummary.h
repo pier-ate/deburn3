@@ -7,13 +7,13 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 
 // The two text sprites of a row: the target and what stands after it ("st PLACE", "TAKEDOWNS").
-struct CFePair480 { int a, b; void Clear() { a = 0; b = 0; } };
+struct CEventSummaryTexts { int a, b; void Clear() { a = 0; b = 0; } };
 
 // The sprites of one row: the medal with its name ("GOLD!") and, on a bar, the target for it.
-struct CFeItem480                       // 0x14 bytes
+struct CEventSummaryRow                       // 0x14 bytes
 {
     void      *sprite;                  // +0x00
-    CFePair480 pair;                    // +0x04 (cleared with its own zero register)
+    CEventSummaryTexts pair;                    // +0x04 (cleared with its own zero register)
     void      *medal;                    // +0x0C
     void      *bar;                    // +0x10
 };
@@ -29,7 +29,7 @@ public:
     // a value bar, the arrow icon and the prompt text.
     void BuildRow(int index, const unsigned short *caption, const unsigned short *value, bool wide);
 
-    CFeItem480    m_items[3];           // +0x0C
+    CEventSummaryRow    m_items[3];           // +0x0C
     void         *m_texts[6];              // +0x48
     CFeSpriteDef *m_root;                 // +0x60
     int           m_rows;               // +0x64 number of rows BuildRow fills (0 or 3)

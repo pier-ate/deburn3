@@ -4,7 +4,7 @@
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 // Harness driver for src/input/menuinput.cpp (menu queries + GetPads). Call sites load the input
 // object (0x4AE20C) into EDX or ESI and the player into AL, then test AL.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/fefade.h"
 #include "core/inobject.h"
 #include "game/input.h"

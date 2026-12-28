@@ -73,8 +73,8 @@ static void SetCurrentCamera(void *camera) { RWSRCGLOBAL(curCamera) = camera; }
 // ---- the camera's frame sync: view matrix, frustum corners, planes and bounding box ----
 // RwCamera's frustum block (rwcore.h RwFrustumPlane: an RwPlane {normal, distance} + closestX/Y/Z): six planes at
 // +0x94 (far, near, then the four sides), the bounding box {sup, inf} at +0x10C, the eight corners (near 0..3, far
-// 0..3) at +0x124. The game reads the planes directly: 0x1C8F70 (src/cg1/movie/lightrig.cpp, named
-// CLightRig::GetShaderLighting there) copies them into the SSE frustum at g_graphicsManager+0x680 that every world
+// 0..3) at +0x124. The game reads the planes directly: 0x1C8F70 (src/cg1/movie/viewfrustum.cpp,
+// CCameraPlanes::GetFrustumPlanes) copies them into the SSE frustum at g_graphicsManager+0x680 that every world
 // culling test (FrustumTest 0x1B23F0) uses; without this sync the main view culled everything.
 struct RwV3dP { float x, y, z; };
 struct RwFrustumPlaneP {

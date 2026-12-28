@@ -425,7 +425,7 @@ void CCarViewer::Update()
         damage->payload = &list[d->m_payload];
     SCarPartModel *model = car->model;
     if (d->m_needsSetup) {
-        d->m_cameraDistance = (model->anchorA.z - model->anchorB.z) * krBootLengthScale;
+        d->m_cameraDistance = (model->boxMax.z - model->boxMin.z) * krBootLengthScale;
         CGtCamera *sub = &m_camera;
         if (m_camera.Prepare()) {
             d->m_viewFov = krBootStartFov;
@@ -586,7 +586,7 @@ struct SBtVertex
     SBtVertex() {}
 };
 
-// ONLY-MATCHING: this call must stand in a function of its own; CLightVolume::Setup 0x3A740, which it reaches, depends on it.
+// ONLY-MATCHING: this call must stand in a function of its own; CInstancedMesh::Setup 0x3A740, which it reaches, depends on it.
 static __forceinline void BtBeginFrame()
 {
     g_world.BeginFrame();

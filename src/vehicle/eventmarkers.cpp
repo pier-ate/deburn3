@@ -22,7 +22,7 @@
 #include "core/consts/fardistance.h"
 #include "world/eventmarkers.h"
 #include "core/vec4.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "score/combo.h"
 

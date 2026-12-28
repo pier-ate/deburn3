@@ -184,7 +184,7 @@ No row's evidence column said "not a TU" or "header-inline copies".
   same 2D-library node. `SetupFontText`/`SetFontText` (0x1C1B20) and `SetImage` (0x1C19A0) are declared twice.
 - **`include/frontend/fecommon.h`/`hudwidget.h`:** `g_hudFont` (hudwidget.h) and `g_font` (render/eatrax.h) are
   both 0x4D6180; feicons.h now forward-declares `g_font` too.
-- **`include/game/raceobj.h`:** `CSub` at g_game+0x2E070 is `CSeries` (track/series.h); its `m_stage`
+- **`include/game/b3game.h`:** `CSub` at g_game+0x2E070 is `CSeries` (track/series.h); its `m_stage`
   (0x4D5220) is declared as `g_seriesStage` in screens/cheatmenu.cpp.
 - **`include/frontend/randomunlock.h` vs `assets/vehicledb.h`:** 0x39D870 is `g_unlockableIds` and
   `g_vehicleIds`.

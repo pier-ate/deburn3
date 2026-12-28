@@ -1,6 +1,6 @@
 // Stand-ins for the callees of src/game/gameobj.cpp that live in other TUs, shaped to the game's
 // conventions (see docs/research/ltcg-conventions.md).
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/gameobj.h"
 #include "app/racetask.h"
 #include "audio/soundmgr.h"

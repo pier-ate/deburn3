@@ -1,5 +1,5 @@
 // CInput menu queries for 0x931B0 / 0x938C0: the real bodies (matching callees in game_001/input/menuinput).
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "../../../src/input/menuinput.cpp"     // GetPads, MenuRight, MenuPressed12/13
 static void (*volatile g_inClobC)();
 static volatile int g_inSinkC;

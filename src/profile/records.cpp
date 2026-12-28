@@ -15,7 +15,7 @@
 #include "app/racetask.h"
 #include "vehicle/netsnapshot.h"
 #include "camera/cartables.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "track/series.h"
 #include "cg1/wstring.h"
 #include <xtl.h>

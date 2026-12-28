@@ -298,7 +298,7 @@ static __declspec(noinline) void CallBurst186E70(SFxBurstRec *rec, int slot)
     g_burstReq.slot = (signed char)slot;
     FxBurstRequest(&g_effectsManager, &g_burstReq);
 }
-extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, CRacer *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
+extern "C" __declspec(dllexport) void HarnessEntry(CScreenFlash *t, CRacer *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
     CallConstruct();
     CallBurst186E70((SFxBurstRec *)a, arg);

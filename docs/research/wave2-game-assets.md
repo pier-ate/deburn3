@@ -144,7 +144,7 @@ The driver now passes the game object as a parameter (the game reaches the queue
 - **`include/game/statustable.h`**:
   - `Update` (0x18BD0) and `TryLock` (0x19110) are virtual in the game, so the base vtable needs them.
   - The records really start one word later. `CLock` (busy, owner, pad, value) = `CStatusRec` + 4.
-- **`include/game/raceobj.h`**:
+- **`include/game/b3game.h`**:
   - `CB3Game::Set2f0` is inlined by 0x2D270, so it must be a header inline too.
   - `CStageBase + 8` is a race set-up block (`CRaceSetup` in `track/series.h`: track +0, race ids +8,
     event +0x68, race args +0x70, path +0xAC).

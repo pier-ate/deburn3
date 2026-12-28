@@ -245,13 +245,13 @@ struct CEngineAudioParams;
 // 0x00149270 (src=EAX, slot=EDI, params=EBX): one step of a vehicle sound slot's engine update.
 void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src);
 
-// 0x00149DB0 (src=EAX, gainOut=EBX, pitchOut=EDI, slot on the stack, ret 4; called from 0x149730): the
-// Doppler/distance response of a vehicle sound slot: the listener's position, facing and velocity against
-// the source's give a pitch factor (*pitchOut) and a gain factor (*gainOut) through the slot's curve at
-// +0x9C; both are 1 while the listener control is inactive.
-class CVehicleSoundSlot;
+// 0x00149DB0 (src=EAX, gainOut=EBX, pitchOut=EDI, bank on the stack, ret 4; called from 0x149730): the
+// Doppler/distance response of the player's own car: the listener's position, facing and velocity against
+// the source's give a pitch factor (*pitchOut) and a gain factor (*gainOut) through the curve of the sound
+// bank (CVehicleSoundBank::m_curve); both are 1 while the listener control is inactive.
+class CVehicleSoundBank;
 // Must keep src as the first parameter: its caller sets it up first.
-void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundSlot *slot);
+void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundBank *bank);
 
 // The model-file suffixes (pointers in .data, 0x003EC2D4 ".l" and 0x003EC2D8 ".h").
 extern const char *g_modelSuffixLow;    // 0x003EC2D4

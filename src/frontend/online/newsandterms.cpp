@@ -27,7 +27,7 @@
 #include "frontend/online/terms.h"                     // g_termsBuffer
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "cg1/unicode.h"
 

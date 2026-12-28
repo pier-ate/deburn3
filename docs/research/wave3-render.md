@@ -232,7 +232,7 @@ W3E `run.sh`/`fn.py`/`mkvar.py`, plus `rs.py`, which names D3DRS values from the
   - particle trails (0x36250-0x367C0);
   - the trail-memory sizing loop 0x380D0.
 - `render/trackmesh` and `render_010` share one object, the projected-light volume at 0x549E50
-  (`include/render/lightvolume.h`). They may be one file.
+  (`include/render/instancedmesh.h`). They may be one file.
 - `C_vt_003AB368` starts with three maths helpers (0x48680, 0x486E0, CRandom::Float 0x48760) and
   0x487A0 (a 2D-library pool helper), then the boost-bar widget. The widget code
   (0x488A0-0x4D990) belongs with the HUD. `0x4D990` CUVRect::CUVRect belongs to the widget TU too.

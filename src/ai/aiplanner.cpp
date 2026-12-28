@@ -45,7 +45,7 @@ const float krBrakeMargin    = 1.02f;
 #include "world/eventdata.h"
 #include "camera/cameratuning.h"
 #include "vehicle/netsnapshot.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/vec2.h"
 #include "core/assign.h"
 #include "ai/aispline.h"
@@ -75,16 +75,13 @@ void CRoadSeg::GetRightVector(unsigned short node, CVec4 *out)
     *out = Vec4Cross(g_vecUp, v);
 }
 
-// The two edges of a lane at a node, as indices into the table of all road points (g_trackDataTables[4]).
-struct SRoadPtPair { unsigned short m_a, m_b; };
-
 // FUNCTION: 0x00174740 ?GetRoadDirection@CRoadSeg@@QAEXGPAUCVec4@@@Z
 // The direction of the lane at `node` (not a point), not normalised: the edge points of the second and third node ahead minus
 // those of this node and the next. A track that loops goes on at its start, an open one repeats its last pair of points.
 void CRoadSeg::GetRoadDirection(unsigned short node, CVec4 *out)
 {
     CONV_STACK_THIS();      // none on `out`: it would change the callers' code (0x1772A0)
-#define PTS ((const SRoadPtPair *)m_track->m_points)
+#define PTS ((const CAILaneLink *)m_track->m_points)
     unsigned e0, e1, e2, e3;
     if (node == m_track->m_count - 2) {
         if (m_track->m_loops) {
@@ -113,7 +110,7 @@ void CRoadSeg::GetRoadDirection(unsigned short node, CVec4 *out)
         e3 = PTS[node + 3].m_b;
     }
     // Must stay uneven: this entry is indexed through the track at each use, only the next one goes through a pointer.
-    const SRoadPtPair *next = PTS + node + 1;
+    const CAILaneLink *next = PTS + node + 1;
 #define T ((const CVec4 *)g_trackDataTables[4])    // must be read again at each use: a local gives other code
     CVec4 lo = Vec4Add(Vec4Add(T[PTS[node].m_a], T[PTS[node].m_b]), T[next->m_a]);
     CVec4 hi = Vec4Add(Vec4Add(T[e0], T[e1]), T[e2]);
@@ -163,9 +160,7 @@ CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
     return &g_roadSegs[id];
 }
 
-// The same pair of edge points under the name that the position search uses. Its CRoadSegView is a road segment (CRoadSeg), its
-// CWorldPos a position (CVec4).
-struct CRoadEdgePoints { unsigned short m_a, m_b; };
+// In the position search a CRoadSegView is a road segment (CRoadSeg), a CWorldPos a position (CVec4).
 bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short start);
 
 // ONLY-MATCHING: ClearAhead for UpdateCurrentSegment 0x176290 and UpdateTarget 0x175B10. The game reads the planner's and the
@@ -1087,10 +1082,10 @@ void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVe
     unsigned pt;
     int link;
     if (side == 1) {
-        pt = ((const SRoadPtPair *)((CRoadSeg *)lane)->m_track->m_points)[node].m_a;
+        pt = ((const CAILaneLink *)((CRoadSeg *)lane)->m_track->m_points)[node].m_a;
         link = 0;
     } else {
-        pt = ((const SRoadPtPair *)((CRoadSeg *)lane)->m_track->m_points)[node].m_b;
+        pt = ((const CAILaneLink *)((CRoadSeg *)lane)->m_track->m_points)[node].m_b;
         link = 1;
     }
     CRoadSeg *w = (CRoadSeg *)lane;
@@ -1099,9 +1094,9 @@ void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVe
     while (SegNodeClearInline(id, next)) {      // id and next must be read in front of the loop and again at its end
         w = &g_roadSegs[id];
         if (side == 1)
-            pt = ((const SRoadPtPair *)w->m_track->m_points)[next].m_a;
+            pt = ((const CAILaneLink *)w->m_track->m_points)[next].m_a;
         else
-            pt = ((const SRoadPtPair *)w->m_track->m_points)[next].m_b;
+            pt = ((const CAILaneLink *)w->m_track->m_points)[next].m_b;
         id = w->m_track->m_nodes[next].m_seg[link];
         next = w->m_track->m_nodes[next].m_next[link];
     }
@@ -1993,7 +1988,7 @@ float CRoadSeg::DistanceAlongLink(CVec4 *pos, unsigned short node)
     else
         len = m_track->m_distances[node].m_atEnd;
     CVec4 diff;
-    diff.v = _mm_sub_ps(pos->v, ((const CVec4 *)g_trackDataTables[4])[((const SRoadPtPair *)m_track->m_points)[node].m_a].v);
+    diff.v = _mm_sub_ps(pos->v, ((const CVec4 *)g_trackDataTables[4])[((const CAILaneLink *)m_track->m_points)[node].m_a].v);
     CVec4 right;
     if (!AILaneRight2((CAILaneView *)this, node, &right))
         GetRoadDirection(node, &right);
@@ -2022,7 +2017,7 @@ void FindClosestAILaneSegment(CRoadSegView **out, unsigned short *idx, unsigned 
         for (int s = 0; s < g_trackDataTables[5]; s++) {
             CRoadSeg *seg = &g_roadSegs[s];
             for (int i = 0; i < seg->m_track->m_count; i++) {
-                const CRoadEdgePoints *e = (const CRoadEdgePoints *)seg->m_track->m_points + i;
+                const CAILaneLink *e = (const CAILaneLink *)seg->m_track->m_points + i;
                 const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
                 float quarter = 0.25f;
                 CVec4 sum = Vec4Add(Vec4Add(Vec4Add(pts[e[0].m_a], pts[e[0].m_b]), pts[e[1].m_a]), pts[e[1].m_b]);
@@ -2376,10 +2371,10 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
     // m_seg, the point pairs and the point table must be read again at each use, without locals.
     unsigned startPt;
     if (side == 1) {
-        startPt = ((const SRoadPtPair *)m_seg->m_track->m_points)[node].m_a;
+        startPt = ((const CAILaneLink *)m_seg->m_track->m_points)[node].m_a;
         lane = 0;
     } else {
-        startPt = ((const SRoadPtPair *)m_seg->m_track->m_points)[node].m_b;
+        startPt = ((const CAILaneLink *)m_seg->m_track->m_points)[node].m_b;
     }
     unsigned short rnode = node;
     // MATCH_VOLATILE: the only form found (ONLY-MATCHING); the game reads m_seg once more here
@@ -2402,7 +2397,7 @@ void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 
     }
     *outSeg = rid;
     *outNode = rnode;
-#define EP ((const SRoadPtPair *)rseg->m_track->m_points)
+#define EP ((const CAILaneLink *)rseg->m_track->m_points)
     short b = EP[rnode].m_b;
     short a = EP[rnode].m_a;
     if (b == a) {
@@ -2660,7 +2655,7 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
         dist = m_driver->progress.carWidth + dist;
     if (m_takeDrifting)
         dist = g_aiTuning.m_farAwayFromTrueApexMove + dist;
-#define PP ((const SRoadPtPair *)curSeg->m_track->m_points)
+#define PP ((const CAILaneLink *)curSeg->m_track->m_points)
     if (PP[cur].m_b == PP[cur].m_a) {
         if (cur > 0)
             cur--;

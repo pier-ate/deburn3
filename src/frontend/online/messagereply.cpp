@@ -36,7 +36,7 @@ inline float UnplacedConstants269(float r) { return r * krPopupWidth; }
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
 #include "core/conv.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "audio/sfxplayer.h"
 #include "cg1/buddyclient.h"

@@ -28,7 +28,7 @@
 #include "camera/pathcamera.h"
 #include "physics/physicsdebug.h"
 #include "vehicle/collisionhull.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "traffic/carview.h"
 #include "render/water.h"
 #include "core/vec4init.h"

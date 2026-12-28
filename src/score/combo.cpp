@@ -21,7 +21,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 #include "score/combo.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "core/maths.h"
 #include "core/defs.h"
@@ -47,7 +47,7 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "core/conv.h"
 #include "core/valuedb.h"
 #include "ai/aibehaviour.h"
-#include "vehicle/raceresults.h"
+#include "vehicle/raceposition.h"
 #include <float.h>
 #include "world/entitymgr.h"
 #include "core/vec4.h"

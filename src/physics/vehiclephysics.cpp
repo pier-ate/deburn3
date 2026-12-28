@@ -45,12 +45,12 @@ void RegisterTuning(CVehicleTuning *t, CVehicle *car)
 {
     char name[16];
     char key[0x80];
-    // snapA/snapB (racer+0x1970/0x1974) form the car's id; it must be read from the racer at each use.
-    CgsIDToString(*(CgsID *)&((CRacer *)car->m_racer)->progress.snapA, name);
+    // carIdLow/carIdHigh (racer+0x1970/0x1974) form the car's id; it must be read from the racer at each use.
+    CgsIDToString(*(CgsID *)&((CRacer *)car->m_racer)->progress.carIdLow, name);
     for (char *p = &name[CGSID_MAX_CHARS - 1]; *p == ' ' && p >= name; p--)
         *p = 0;
     sprintf(t->m_stats.m_cfg, "../Export/ValueDB/VehiclePhysics/%s.cfg", name);
-    t->m_id = *(CgsID *)&((CRacer *)car->m_racer)->progress.snapA;
+    t->m_id = *(CgsID *)&((CRacer *)car->m_racer)->progress.carIdLow;
 
     TuneFloat(t, name, TG_VEHICLE, "Mass (Kg)", &t->m_springs.mass);
     TuneFloat(t, name, TG_SUSP_F, "Attatch Height", &t->m_springs.frontAttachHeight);

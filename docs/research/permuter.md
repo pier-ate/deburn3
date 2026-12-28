@@ -589,7 +589,7 @@ disk:
 - Before 2026-10-03, 20–50% of variants failed to compile. With the type-aware mutators it is 0–4%; see
   below. Small functions saturate quickly: on 0x2AEA0, 1493 of 4057 proposals were duplicates, and on 0x2D530
   942 of 1387.
-- **A `/Zs` (syntax-only) pre-compile doesn't pay.** On `vehicle/raceresults` under load, `/Zs` takes about 0.19–0.2 s
+- **A `/Zs` (syntax-only) pre-compile doesn't pay.** On `vehicle/raceposition` under load, `/Zs` takes about 0.19–0.2 s
   against 0.45–0.7 s for the full `/c /GL` compile, and the link adds about 0.5 s on top. Under `/GL`, the
   compile step is mostly the front end anyway, and a failing variant never reaches the link. So `/Zs` would add
   about 0.2 s to every good variant to save about 0.3 s on each bad one. It only breaks even at a failure rate
@@ -770,7 +770,7 @@ statistics added. Both ran while a 24-worker batch was using the same machine, s
 |---|---|---|---|---|---|
 | 0x1B2DF0 | `cg1/string/wstring` | 230 / 554 (41.5%) | 8 → 8 | 0 / 175 (0%) | 8 → 8 |
 | 0x2D530 | `track/gamedata` | 122 / 259 (47.1%) | 4 → 4 | 0 / 182 (0%) | 4 → 4 |
-| 0x18E860 | `vehicle/raceresults` | 60 / 214 (28.0%) | 6 → 6 | 0 / 321 (0%) | 6 → 6 |
+| 0x18E860 | `vehicle/raceposition` | 60 / 214 (28.0%) | 6 → 6 | 0 / 321 (0%) | 6 → 6 |
 | **total** | | **412 / 1027 (40.1%)** | | **0 / 678 (0%)** | |
 | 0x1BC310 | `cg1/online/lobbyclient` | 70 / 357 (19.6%) | 26 → 26 | 16 / 435 (3.7%) ¹ | 26 → 23 |
 | 0x14FC30 | `audio/trackaudio` | 97 / 495 (19.6%) | 22 → 13 | 0 / 417 (0%) | 22 → 11 |

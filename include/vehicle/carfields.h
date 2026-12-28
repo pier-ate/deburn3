@@ -174,7 +174,7 @@ typedef char CheckSize_CRigidBodyFields[sizeof(CRigidBodyFields<CCarVtbl>) == 0x
 
 // A car's own hull (0x600 bytes): the head of a CHull (vehicle/collisionhull.h) and the arrays it points to, with room for 40
 // triangles and 22 vertices. The name is wrong: it has nothing to do with a trail. 0x122C20 copies it member by member.
-struct CTrailState
+struct CCarHull
 {
     struct Hdr { void *arr[5]; int a, b; } m_hdr;   // +0x00 five pointers to the arrays below, two counters
     struct E3 { char a, b, c; } m_a[40];            // +0x1C
@@ -184,13 +184,13 @@ struct CTrailState
     short m_d[60];                      // +0x480
     struct E12 { float x, y, z; } m_e[22];          // +0x4F8
 };
-typedef char CheckSize_CTrailState[sizeof(CTrailState) == 0x600 ? 1 : -1];
+typedef char CheckSize_CCarHull[sizeof(CCarHull) == 0x600 ? 1 : -1];
 
 // The data that a driven car and the wreck of a traffic car (vehicle/poolcar.h) share.
 template <class CBefore>
 struct CBodyFieldsAfter : public CRigidBodyFields<CBefore>
 {
-    CTrailState   m_hullStorage;    // +0x220 the car's own hull; m_hull points here
+    CCarHull   m_hullStorage;    // +0x220 the car's own hull; m_hull points here
     CWheelRec     m_wheels[6];      // +0x820
     float         m_attachHeightFront;  // +0xCA0 suspension of the front wheels
     float         m_dampingFront;       // +0xCA4

@@ -1,6 +1,6 @@
 // Harness driver for src/app/discerror.cpp.
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "cg1/filedevice.h"
 #include "core/rdataconst.h"
 extern const float g_k3A7964 = 30.0f;

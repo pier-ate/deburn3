@@ -6,7 +6,7 @@
 #include "common/conv.h"
 #include "common/align.h"
 #include "common/leafclob.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "render/graphicsmgr.h"
 
 static void (*volatile g_lyClob)();

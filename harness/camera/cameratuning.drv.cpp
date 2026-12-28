@@ -21,7 +21,7 @@ extern const float g_k3B03EC;    // 0x003B03EC
 #include "camera/pathcamera.h"
 #include "common/align.h"
 #include "vehicle/vehiclesim.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "ai/aiavoidance.h"
 #include "ai/airoad.h"
 #include "camera/orbitcamera.h"

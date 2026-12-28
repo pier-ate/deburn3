@@ -9,7 +9,7 @@ extern const float g_k387C04 = 0.06f;       // (q37x: no longer defined in sfxpl
 extern const float g_k3A69BC = 0.05f;
 #include "world/entitymgr.h"
 #include "vehicle/carentity.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/audiogame.h"
 #include "audio/listener.h"
 #include "cg1/audioengine.h"

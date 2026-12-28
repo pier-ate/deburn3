@@ -1,6 +1,6 @@
 // Harness driver for src/assets/vehiclelist.cpp: call sites shaped like the originals.
 #include "assets/idlist.h"
-#include "game/raceobj.h"               // g_race.trackList
+#include "game/b3game.h"                // g_race.trackList
 
 CB3Game g_game;
 volatile int g_sink;

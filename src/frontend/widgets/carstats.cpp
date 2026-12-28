@@ -437,7 +437,7 @@ void CB3CarViewComponent::UpdateLoadState()
         else
             m_cameraAngle = 0.0f;
         mi = car->m_model;
-        CVec4 ext = Vec4Sub(mi->anchorA, mi->anchorB);
+        CVec4 ext = Vec4Sub(mi->boxMax, mi->boxMin);
         m_cameraHeight = ext.y * krHeightShare;
         m_lookAt = ext * krTargetShare;
         m_lookAt.x = 0.0f;
@@ -528,7 +528,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     case 1: {
         CVec4 a, c;
         float u = m_shotTime * krSwingRate;
-        float *b = &g_feShowCars[m_slotB].m_model->anchorA.x;   // and anchorB in b[4]..
+        float *b = &g_feShowCars[m_slotB].m_model->boxMax.x;   // and boxMin in b[4]..
         float h = b[1] - b[5];
         float bz = b[2];
         float lim = krFarthestDistance;
@@ -556,7 +556,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     case 2: {
         CVec4 a, c;
         float u = m_shotTime * krSwingRate;
-        float *b = &g_feShowCars[m_slotB].m_model->anchorA.x;   // and anchorB in b[4]..
+        float *b = &g_feShowCars[m_slotB].m_model->boxMax.x;   // and boxMin in b[4]..
         float h = b[1] - b[5];
         float bz = b[6];
         float lim = krFarthestDistance;
@@ -584,7 +584,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     case 3: {
         CVec4 a, c;
         float u = m_shotTime * 0.5f;
-        float *b = &g_feShowCars[m_slotB].m_model->anchorA.x;   // and anchorB in b[4]..
+        float *b = &g_feShowCars[m_slotB].m_model->boxMax.x;   // and boxMin in b[4]..
         float h = b[1] - b[5];
         float bx = b[0];
         float lim = 6.5f;
@@ -606,7 +606,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
         break;
     }
     case 4: {
-        float *b = &g_feShowCars[m_slotB].m_model->anchorA.x;   // and anchorB in b[4]..
+        float *b = &g_feShowCars[m_slotB].m_model->boxMax.x;   // and boxMin in b[4]..
         m_cameraAngle = m_cameraAngle - ft * krSpinSpeed;
         if (m_cameraAngle > 360.0f)
             m_cameraAngle = m_cameraAngle - 360.0f;

@@ -28,7 +28,7 @@
 #include "frontend/online/connecting.h"
 #include "cg1/xnetlink.h"
 #include "net/netsession_min.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/conv.h"
 
 // 0xFE760: the text id for an event of the lobby link.

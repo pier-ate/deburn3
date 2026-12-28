@@ -44,7 +44,7 @@ const float krSixTenths = 0.6f;         // must stand in front of layout.h; prob
 #include "net/netsession_min.h"
 #include "app/feloader.h"
 #include "frontend/femisc.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "camera/screenlayout.h"     // GetLayoutPoint
 #include "camera/tracktables.h"       // GetTrackPoint
 #include "camera/trackpointslot.h"
@@ -1593,8 +1593,8 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
         // The track record of the starting row. ONLY-MATCHING: a byte offset, and equal arms on e.
         int e = m_id;
         int off = (PickRegionBase(m_region) + (e ? e : e)) * sizeof(g_eventPaths[0]);
-        m_outlineList.m_items = ((SPickList2 *)((char *)g_eventPaths + off))->items;
-        m_outlineList.m_count = ((SPickList2 *)((char *)g_eventPaths + off))->count;
+        m_outlineList.m_items = ((SEventPath *)((char *)g_eventPaths + off))->items;
+        m_outlineList.m_count = ((SEventPath *)((char *)g_eventPaths + off))->count;
         m_outlineList.m_flatness = 1.0f;
         m_outlineList.m_thickness = 10.0f;
         m_outline = (SUiPanel *)PickAlloc((int)m_root, l5);
@@ -2198,7 +2198,7 @@ static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pi
 
 // Places and shows the panel with the crash junction's preview film, still at size zero: the layout box's position plus the entry's offset over
 // the widget's scale. `box` must be a const reference that gets the call's result directly, and SatNavInitList a helper of its own.
-static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SPickList5 *pl, const CVec2 &box, int l8)
+static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SCrashEventPath *pl, const CVec2 &box, int l8)
 {
     CVec2 anchor2;
     anchor2 = box;
@@ -2245,7 +2245,7 @@ void CB3SatNavComponent::OpenEntryView()
     CVec2 pt;
     if (m_isCrashJunction) {
         int entry = m_entries[g_widgetMgr.m_satNav.m_sel].index;
-        SPickList5 *pl = &g_crashEventPaths[FindCrashEventIndex(g_crashEventIds[entry])];
+        SCrashEventPath *pl = &g_crashEventPaths[FindCrashEventIndex(g_crashEventIds[entry])];
         {
             pt = pl->Position();
             pt += GetLayoutBoxPosAt(region, pos);
@@ -2385,7 +2385,7 @@ static __forceinline void SatNavOutDone(int mode, CVec2 &sc)
 }
 
 // ... and take the new entry's place (`at` = the layout call's result).
-static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SPickList5 *pl, CVec2 &sc, CVec2 &box, const CVec2 &at)
+static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SCrashEventPath *pl, CVec2 &sc, CVec2 &box, const CVec2 &at)
 {
     CVec2 b = at;
     b += g_satNavPanelOffsets[pl->moviePlace] / w->m_zoomScale;
@@ -2396,7 +2396,7 @@ static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SPickList5 *pl, 
 
 // Steady state of a crash junction: the film's panel zooms in at its place (`at` must be a reference, as in
 // SatNavShowPreview); sc = the panel's size.
-static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, const CVec2 &at, CVec2 &sc, float &tt,
+static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SCrashEventPath *pl, const CVec2 &at, CVec2 &sc, float &tt,
                                        CVec2 &box)
 {
     box = at;
@@ -2439,7 +2439,7 @@ void CB3SatNavComponent::UpdateEntryView()
     CVec2 sc;
     if (m_isCrashJunction) {
         int entry = m_entries[g_widgetMgr.m_satNav.m_sel].index;
-        SPickList5 *pl = &g_crashEventPaths[FindCrashEventIndex(g_crashEventIds[entry])];
+        SCrashEventPath *pl = &g_crashEventPaths[FindCrashEventIndex(g_crashEventIds[entry])];
         CVec2 place;                // the entry's place on the map
         place = pl->Position();
         place += GetLayoutBoxPosAt(region, pos);
@@ -2579,9 +2579,9 @@ void CB3SatNavComponent::UpdateEntryView()
         CgsID firstId = eventId < kNumEventGroups ? g_eventGroups[eventId][0] : eventId;
         CgsID tr = GetEventTrack(firstId);
         int index = m_id;
-        int off = (PickRegionBase(m_region) + index) * sizeof(SPickList2);      // must stay a byte offset
-        m_outlineList.m_items = ((SPickList2 *)((char *)g_eventPaths + off))->items;
-        m_outlineList.m_count = ((SPickList2 *)((char *)g_eventPaths + off))->count;
+        int off = (PickRegionBase(m_region) + index) * sizeof(SEventPath);      // must stay a byte offset
+        m_outlineList.m_items = ((SEventPath *)((char *)g_eventPaths + off))->items;
+        m_outlineList.m_count = ((SEventPath *)((char *)g_eventPaths + off))->count;
         m_outlineList.m_thickness = 10.0f;
         m_outlineList.m_flatness = 1.0f;
         CVec4 tint;
@@ -4277,15 +4277,15 @@ void CB3SatNavComponent::UpdateTrackOutline(float dt)
     SUiItemList *list;
     // each arm must store the count itself, through `this`
     if (m_isCrashJunction && m_viewState == 3) {
-        SPickList5 *pl = &g_crashEventPaths[FindCrashEventIndex(g_crashEventIds[m_entries[g_widgetMgr.m_satNav.m_sel].index])];
+        SCrashEventPath *pl = &g_crashEventPaths[FindCrashEventIndex(g_crashEventIds[m_entries[g_widgetMgr.m_satNav.m_sel].index])];
         list = &m_outlineList;
         list->m_items = pl->items;
         m_outlineList.m_count = pl->count;
     } else {
-        int off = (PickRegionBase(m_region) + id) * sizeof(SPickList2);
+        int off = (PickRegionBase(m_region) + id) * sizeof(SEventPath);
         list = &m_outlineList;
-        list->m_items = ((SPickList2 *)((char *)g_eventPaths + off))->items;
-        m_outlineList.m_count = ((SPickList2 *)((char *)g_eventPaths + off))->count;
+        list->m_items = ((SEventPath *)((char *)g_eventPaths + off))->items;
+        m_outlineList.m_count = ((SEventPath *)((char *)g_eventPaths + off))->count;
     }
     // these must go through `this` too, not through `list`
     m_outlineList.m_flatness = 1.0f;

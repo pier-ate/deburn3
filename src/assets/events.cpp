@@ -98,8 +98,8 @@ extern const CgsID g_bonusEvents[] = {                  // 0x0039E828
 #include "bonusevents.inc"
 };
 // The marker's path to each event on the satellite navigation screen (frontend/widgets/satnav.cpp).
-extern SPickList2 g_eventPaths[28];
-SPickList2 g_eventPaths[28] = {                          // 0x0041A360
+extern SEventPath g_eventPaths[28];
+SEventPath g_eventPaths[28] = {                          // 0x0041A360
 #include "eventpaths.inc"
 };
 #endif

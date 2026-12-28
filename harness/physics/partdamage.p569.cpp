@@ -27,11 +27,11 @@ void CVehicleTables::Init()
 // defined by another physics/partdamage harness file.
 
 // 0x122C20: stdcall, returns dst.
-CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src)
+CCarHull *__stdcall CopyCarHull(CCarHull *dst, const CCarHull *src)
 {
     CONV_STACK(dst);
     CONV_STACK(src);
     g_p569S = (int)dst;
     g_p569Fp();
-    return (CTrailState *)g_p569S;
+    return (CCarHull *)g_p569S;
 }

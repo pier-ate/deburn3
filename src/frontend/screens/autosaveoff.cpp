@@ -37,7 +37,7 @@ inline float UnplacedConstants210(float r) { return r * krPopupWidth; }
 #include "frontend/felist.h"
 #include "game/gameobj.h"
 #include "game/input.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 // FUNCTION: 0x0007ac40
 // Becomes the current screen: the title, the message box with the question and the button prompts.

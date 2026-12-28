@@ -74,10 +74,10 @@ PIN_FUNC(D3DDevice_SetPalette);
 // The game stores FeEndView's address as a sprite draw callback in aligned-mode code (CB3SatNavComponent), so it
 // keeps the declared stack convention and gets an aligned entry (R7c; esc160: saves EBX at entry).
 void *volatile g_feEndViewTaken;
-extern "C" __declspec(dllexport) void HarnessEndView(int a, const CFeBounds *b)
+extern "C" __declspec(dllexport) void HarnessEndView(int a, const CSpeedBlurSettings *b)
 {
     ALIGN_TAKE(g_feEndViewTaken = (void *)&FeEndView);
-    ((void (*)(int, const CFeBounds *))g_feEndViewTaken)(a, b);
+    ((void (*)(int, const CSpeedBlurSettings *))g_feEndViewTaken)(a, b);
 }
 
 // Panel draw callback dependencies.

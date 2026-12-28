@@ -29,7 +29,7 @@ const float krFlowSpeedScale = 2.0f;
 #include "core/rdataconst.h"
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "fx/fxtypes.h"
 #include "game/racers.h"
 #include "core/matrix.h"

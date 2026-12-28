@@ -45,7 +45,7 @@ const float krTableTextHeight = 24.0f;
 #include "frontend/online/friendslist.h"               // LobbyMuteDone
 #include "frontend/barsprites.h"
 #include "frontend/feheap.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "render/graphicsmgr.h"
 

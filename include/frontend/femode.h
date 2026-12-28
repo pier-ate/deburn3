@@ -4,7 +4,7 @@
 #define FRONTEND_FEMODE_H
 
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 
 inline CB3StageLogic *FeCurrentMode() { return g_game.current->mode; }

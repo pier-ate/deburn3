@@ -35,7 +35,7 @@
 #include "audio/sfxplayer.h"
 #include "audio/musicplayerdata.h"      // g_language
 #include "world/entitymgr.h"            // g_frameTime
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "game/eventrequest.h"          // g_special
 #include "gamemodes/gamemode.h"

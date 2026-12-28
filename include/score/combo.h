@@ -23,7 +23,7 @@ inline int  &ProgressPointsB(CRaceProgress *p) { return p->eventPoints; }
 inline int  &ProgressAttackPoints(CRaceProgress *p) { return p->attackPoints; }
 inline bool RacerNoAwards(const CRacer *r) { return r->progress.crashing != 0; }
 
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "core/maths.h"
 #include "core/conv.h"

@@ -170,7 +170,7 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
         v->m_gridRows[i].flexible = false;
     }
     v->m_textParams.offset = CVec2(2.0f, 2.0f);
-    v->m_textParams.scale = -2.0f;
+    v->m_textParams.lineGap = -2.0f;
     v->m_textParams.size = 22.0f;
     v->m_textParams.font = g_graphicsManager.m_fontSmall;
     v->m_textParams.firstLine = -1;

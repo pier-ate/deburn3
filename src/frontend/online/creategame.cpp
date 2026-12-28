@@ -27,7 +27,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/textpanel.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "frontend/feheap.h"

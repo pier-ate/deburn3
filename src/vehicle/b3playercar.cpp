@@ -48,7 +48,7 @@
 #include "render/water.h"
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "world/eventdata.h"
 #include <stddef.h>
 #include <string.h>

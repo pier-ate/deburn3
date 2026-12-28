@@ -9,14 +9,15 @@
 
 struct CTrafficFrame;
 
-// The gaps that the cars of a lane keep, indexed by the car's gapTableSlot. CRoadNode::NextTable, which picks them, calls this a
-// CDistanceTable; that name is wrong.
+// The gaps that the cars of a lane keep: `count` sets of them, of which each car has one (gapTableSlot). CRoadNode::NextTable
+// deals them out in turn.
 struct CLaneLimits
 {
-    float *limit;                       // +0x00 gap limit
-    float *behind;                      // +0x04 limit toward the car behind
-    float *ahead;                       // +0x08 limit toward the car ahead
-    float  tolerance;                   // +0x0C
+    float *limit;                       // +0x00 gap to the car in front
+    float *sideLimitA;                      // +0x04 gap to a car on the neighbouring lane A (CTrafficCar::sidePathA)
+    float *sideLimitB;                       // +0x08 gap to a car on the neighbouring lane B
+    float  sideRange;                   // +0x0C a car on a neighbouring lane counts only when it is nearer than this
+    int    count;                       // +0x10
 };
 
 // CTrafficCar::m_flags

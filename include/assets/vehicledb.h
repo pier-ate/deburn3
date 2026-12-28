@@ -46,14 +46,20 @@ struct CChallengeSet                    // 8 bytes
 {
     CChallengeGroup *groups;           // +0x00
     int            numGroups;          // +0x04
+
+    void Relocate(char *base);         // 0x1596B0 (this=EBX, base=EDI; src/audio/engineslew.cpp)
 };
 
-// The head of PrgData.bin; g_progressionData points at the loaded file.
+// The head of PrgData.bin; g_progressionData points at the loaded file. In the file all pointers are offsets from its start;
+// Relocate turns them into pointers, once, right after loading (CB3Game::LoadStep).
 struct CB3ProgressionDataStruct
 {
     int            f00;
     CChallengeSet *sets;              // +0x04 [1]: the crash events
     int            numSets;           // +0x08
+    char          *extra;             // +0x0C what it points to is unknown
+
+    void Relocate(char *base);        // 0x159710 (this=ESI, base=EAX)
 };
 
 enum

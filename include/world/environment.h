@@ -1,5 +1,4 @@
-// The sky and the sun of a track (g_environment, 0x0060E040), loaded from "enviro.dat"; and the white flash over the whole
-// screen (src/world/environment.cpp).
+// The sky and the sun of a track (g_environment, 0x0060E040), loaded from "enviro.dat" (src/world/environment.cpp).
 #ifndef WORLD_ENVIRONMENT_H
 #define WORLD_ENVIRONMENT_H
 
@@ -66,14 +65,6 @@ public:
     void RenderBackdropTexture();                 // 0x001891F0 (this=EAX): draws the sky-gradient picture for the view
     // 0x001888F0 (this=EBX): per-frame state machine that streams and installs "enviro.dat".
     bool LoadStep();
-};
-// A full-screen timed fade (0x00188750 Update, called from 0x17F7E0). mode 1 = white pulse, mode 2 = fast-in cubic-out blue-white flash.
-struct CScreenFade
-{
-    float m_time;                       // +0x00
-    float m_duration;                   // +0x04
-    int   m_mode;                       // +0x08 (0 = idle)
-    void Update();                      // 0x00188750 (this=EAX)
 };
 
 extern CEnvironment g_environment;      // 0x0060E040

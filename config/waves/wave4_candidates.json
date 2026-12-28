@@ -111,7 +111,7 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/world/trackbloom.cpp",
+   "tu": "src/world/statictrack.cpp",
    "level": 5,
    "code_bytes": 919,
    "n_funcs": 2
@@ -1153,7 +1153,7 @@
    "n_funcs": 3
   },
   {
-   "tu": "src/race/crashcamerastate.cpp",
+   "tu": "src/race/rollingstartcamerastate.cpp",
    "level": 13,
    "code_bytes": 1224,
    "n_funcs": 2

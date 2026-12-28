@@ -30,7 +30,7 @@ extern const float g_k3A5600;
 #include "world/worldstream.h"
 #include "game/locks.h"
 #include "game/statustable.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"

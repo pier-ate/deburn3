@@ -76,7 +76,7 @@ static const int kScreenQuadModes[] = { 0, 1, 5, 2 };                         //
 #include "app/racetask.h"                    // g_graphicsManager.m_currentView
 #include "app/racetask.h"
 #include "cg1/fenode.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "render/graphicsmgr.h"
 #include "cg1/intersection.h"               // SphereInFrustum, CFrustumPlanes
 bool ResetBlurSlotTable(void *table);

@@ -3,8 +3,8 @@
 // game-mode objects and the stage that runs (`current`, a CStageBase of app/stagebase.h): the front end or a race.
 // src/game/gameobj.cpp has its functions; the name of this file is from a time when it was taken for the race.
 // Many member names are still offsets or guesses.
-#ifndef GAME_RACEOBJ_H
-#define GAME_RACEOBJ_H
+#ifndef GAME_B3GAME_H
+#define GAME_B3GAME_H
 
 #include "core/inobject.h"
 #include "core/defs.h"                 // CgsID

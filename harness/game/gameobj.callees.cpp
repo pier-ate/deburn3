@@ -3,7 +3,7 @@
 // opaque cdecl call). Register homes per tools/convprobe.py and RULES "Stand-in recipes": a scratch register (EAX)
 // = the param used first, before any call; ESI = used twice after a call; EDI = a local takes ESI; EBX = recipe 5
 // (used after a call and twice after a loop, never inside it); stack = CONV_STACK. Leaves = the real bodies.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/gameobj.h"
 #include "core/conv.h"
 #include "common/pin.h"
@@ -17,7 +17,7 @@
 #include "core/valuedb.h"
 #include "frontend/loadscreen.h"
 #include "game/locks.h"
-#include "camera/relocdata.h"
+#include "assets/vehicledb.h"
 #include "ai/aituning.h"
 #include "cg1/savedevice.h"
 #include "cg1/spriteview.h"
@@ -102,7 +102,7 @@ bool CValueDB::Load(CFileDevice *dev, const char *path)
 // 0x21B40 (this=EDI)
 void CInput::OutputRumble() BODY_EDI(20, this)
 // 0x159710 (this=ESI, base=EAX)
-void CRelocSet::Relocate(char *base)
+void CB3ProgressionDataStruct::Relocate(char *base)
 {
     g_cS[22] = (int)base;
     g_cOp();

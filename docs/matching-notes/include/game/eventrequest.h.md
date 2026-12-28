@@ -18,5 +18,5 @@ in the headers of their users: never define them as globals of their own, SetupO
 +0x176 set when a language is picked (0x463C66: languageselect.cpp; m18w)
 
 The team-crash set-ups for one and two local players (0x004D45D0; 0x004D4798, which is also
-game/raceobj.h's g_special) and their rules objects; the online set-up (0x004D4968).
-The two-player set-up is the member g_game.crashSetup2P (game/raceobj.h, esc131); all three are places in g_game (n16x).
+game/b3game.h's g_special) and their rules objects; the online set-up (0x004D4968).
+The two-player set-up is the member g_game.crashSetup2P (game/b3game.h, esc131); all three are places in g_game (n16x).

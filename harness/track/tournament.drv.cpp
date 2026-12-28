@@ -1,6 +1,6 @@
 // Harness driver for src/track/tournament.cpp. The task's slots are virtual; an instance
 // keeps the vtable, and the calls below go through it like the game's.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "track/crashtournament.h"
 
 #include "track/racetasks.h"

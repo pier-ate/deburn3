@@ -1,6 +1,6 @@
-// CLightVolume (include/render/lightvolume.h): sets the shaders, constants and render states for a mesh of the track by the
-// type of its material. Also the states of a frame's start and of the blur and trail passes. The class name is ours and
-// doubtful: the meshes are ordinary scenery.
+// CInstancedMesh (include/render/instancedmesh.h): sets the shaders, constants and render states for a mesh of the track by the
+// type of its material. Also the states of a frame's start and of the blur and trail passes. The class name is ours:
+// the meshes are ordinary scenery, drawn many times.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include "core/consts/screen.h"
 #include "core/rdataconst.h"
 #include <xtl.h>
-#include "render/lightvolume.h"
+#include "render/instancedmesh.h"
 #include "render/graphicsmgr.h"
 #include "rw/rwcore.h"
 #include "cg1/twod.h"                     // g_2dBoundTexture
@@ -43,8 +43,8 @@ inline float UnplacedConstants72(float r) { return r * krLightVolumeScale + r * 
 
 
 // FUNCTION: 0x00038c60
-// Must stay an inline function of the header (include/render/lightvolume.h) that Setup calls.
-HEADER_INLINE(void CLightVolume::SetBox(const CLightBox &box))
+// Must stay an inline function of the header (include/render/instancedmesh.h) that Setup calls.
+HEADER_INLINE(void CInstancedMesh::SetBox(const SMeshBox &box))
 
 extern D3DResource *g_blurPassResource;           // 0x004A1D10 (a D3D resource released by 0x39140)
 
@@ -143,12 +143,12 @@ struct SLightTypeA
     unsigned short flags;               // +0x24 (1, 2, 0x10, 0x18, 0x20, 0x40, 0x80; bit 10: 0x40 off)
 };
 
-// FUNCTION: 0x000393c0 ?SetType@CLightVolume@@QAEXPAH@Z
+// FUNCTION: 0x000393c0 ?SetType@CInstancedMesh@@QAEXPAH@Z
 // Binds the shaders, constants, texture and render states of a type for the track's meshes (DrawLightChainA 0x1AD510,
 // CMeshRenderer::RenderGroup 0x1AD050). Kinds: 1 and 7 tinted by the light, 2 the same relative to the camera, 3 in screen
 // space with the off-screen scene as second texture, 4 additive (returns early), 5 nothing, the others the plain lit shaders.
 // Must stay: each case and each arm sends its constant itself, and `target` in case 2 comes first.
-void CLightVolume::SetType(int *t)
+void CInstancedMesh::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;
     type = t;
@@ -411,10 +411,10 @@ struct SLightTypeB
 
 struct SRgba { float x, y, z, w; };
 
-// FUNCTION: 0x0003a3c0 ?SetTypeB@CLightVolume@@QAEXPAH@Z
-// Binds the vertex/pixel shaders, pixel-shader constant, texture and render state for a light-volume
+// FUNCTION: 0x0003a3c0 ?SetTypeB@CInstancedMesh@@QAEXPAH@Z
+// Binds the vertex/pixel shaders, pixel-shader constant, texture and render state for a mesh's
 // type record (sibling of SetType). The scroll constant must be built and sent in each arm of the flag test.
-void CLightVolume::SetTypeB(int *typeRecord)
+void CInstancedMesh::SetTypeB(int *typeRecord)
 {
     SLightTypeB *rec = (SLightTypeB *)typeRecord;
     type = typeRecord;
@@ -498,9 +498,9 @@ void CLightVolume::SetTypeB(int *typeRecord)
 }
 
 // FUNCTION: 0x0003a740
-// Sets the volume up for one draw: geometry, range test, an optional spin about z driven by the
+// Sets the mesh up for one draw: geometry, range test, an optional spin about z driven by the
 // world clock (`turnsPerSecond` turns per second), the type's state, and the vertex stream.
-void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, float nearDist,
+void CInstancedMesh::Setup(void *vb, int mode, const SMeshBox &box, int *type, float nearDist,
                          float farDist, float turnsPerSecond, bool rotate)
 {
     vertexBuffer = vb;
@@ -527,5 +527,5 @@ void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, fl
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 D3DResource *g_blurPassResource = 0;                               // 0x004A1D10
-CLightVolume g_lightVolume;                              // 0x00549E50
+CInstancedMesh g_instancedMesh;                              // 0x00549E50
 // ==== end of data ====

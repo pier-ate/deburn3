@@ -4,7 +4,7 @@
 #include <string.h>
 #include "frontend/buddydisplay.h"
 #include "cg1/buddyclient.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "common/conv.h"
 #include "common/pin.h"

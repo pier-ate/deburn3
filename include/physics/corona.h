@@ -12,6 +12,7 @@
 #include "core/inobject.h"
 #include "core/vec4.h"
 #include "core/random.h"
+#include "fx/screenflash.h"
 #include "render/shapeparticles.h"
 #include "render/skids.h"
 #include "render/sparks.h"
@@ -38,15 +39,7 @@ struct SFxList
     int            m_08;                // +0x08
 };
 
-// The screen flash at the head of the effects manager (CScreenFade, world/environment.h).
-struct SFxTimer
-{
-    float value;                        // +0x00 time since it began
-    float limit;                        // +0x04 how long it lasts
-    int   state;                        // +0x08 0 = none
-};
-
-void ArmTimer(SFxTimer *t);           // 0x188720 (t in EAX) starts the flash
+void ArmTimer(CScreenFlash *t);       // 0x188720 (t in EAX) starts the bluish white flash
 
 struct CB3EffectsManager;
 // 0x187C70: fx=EDI, def=ESI, sidedIndicators=EBX, caller-pop.
@@ -55,7 +48,7 @@ void DrawCarLightGlow(CB3EffectsManager *fx, SCarDefinition *def, unsigned char 
 // All driving and crash effects of the race: its particle pools, skid marks, scrapes and trails.
 struct CB3EffectsManager
 {
-    SFxTimer            m_flash;        // +0x00 the screen flash
+    CScreenFlash        m_flash;        // +0x00 the flash over the whole screen
     SFxList             lists[3];       // +0x0C the glows of lamps and boost flames
     CShapeParticlePool  pools[4];       // +0x30 (stride 0x18) solid pieces of debris
     CStreak             streaks[24];    // +0x90 the types of smoke, fire, dust, glass, ..

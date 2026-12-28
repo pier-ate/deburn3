@@ -1764,7 +1764,7 @@ B back to SETTINGS).
 - **Scenery detail**: the address takedawn's notes name (0x1ADE86 / 0x1AE00F) is RenderStreamDecals 0x1ADD60 reading
   the instanced-scenery type record's +0x64 (switch distance) and +0x68 (draw distance) for CLightVolume::Setup
   0x3A740; DrawInstanceBlock 0x3A840 draws mode 1 (the detailed model of a type that has a far model) within the
-  switch distance, mode 2 (the far model) beyond it, nothing beyond the draw distance (lightvolume.h's comment on
+  switch distance, mode 2 (the far model) beyond it, nothing beyond the draw distance (instancedmesh.h's comment on
   rangeMode has the two modes the wrong way round; meshinstances.cpp is right). Setup is renamed by a partial override of
   trackmesh.cpp; the real member (postfx.cpp) multiplies nearSq by 4 (High: 2x distance) or sets it to farSq (Far),
   never beyond farSq, for modes 1 and 2 only. The draw distance is unchanged. Effect in the race: +18 % vertices
@@ -3403,7 +3403,7 @@ with the flag as before).
 ### Deterministic race intros: the flow cameras' seed (agent 50, 2026-11-28)
 
 The "noise floor" of the off / on comparisons above (the intro fly-by's camera in a race's first 4 s, different in
-two runs of one script) was not noise: **EnterCrash 0x169390** (src/race/crashcamerastate.cpp, the ENTER of the flow state
+two runs of one script) was not noise: **EnterCrash 0x169390** (src/race/rollingstartcamerastate.cpp, the ENTER of the flow state
 CB3PlayerCameraStateRollingStart, at every race start) seeds a CRandom from `QueryPerformanceCounter`'s low dword and stores
 `rnd.Int() % 12` into CB3PlayerCameraManager +0x408 / +0x448 / +0x488, the flow cameras' variant: which intro fly-by (and crash
 camera) the race plays. The port's virtual game clock (device.cpp PortQueryPerformanceCounter) added the vertical
@@ -3414,7 +3414,7 @@ original picks a random fly-by per race too (its counter is the console's). Foun
 Port changes (test aids; normal play reads the clock as before):
 - device.cpp PortQueryPerformanceCounter: with `$B3_FIXEDTIME` (and the virtual clock) the counter starts at 1000 s
   instead of the host's uptime: every absolute read is the same run to run.
-- port/src/race/crashcamerastate.cpp (new partial override: `QueryPerformanceCounter` redefined around the src/ TU):
+- port/src/race/rollingstartcamerastate.cpp (new partial override: `QueryPerformanceCounter` redefined around the src/ TU):
   `$B3_CRASHSEED=<n>` makes EnterCrash's read return n as its low dword, so a scripted run plays the variant the
   original plays with porttest's code patch `xemu_crash_seed0` (n = 0). Unset, the read is the game's own.
 - testscript.cpp: the script command `peek <va>[/size]` (logs a value; the backdrop movie's clock was found with it).

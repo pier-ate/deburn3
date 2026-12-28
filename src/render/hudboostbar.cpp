@@ -24,7 +24,7 @@
 #include "render/boostwidget.h"
 #include "core/random.h"
 #include "core/conv.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "cg1/twod.h"
 #include "core/textbank.h"
 #include "game/racers.h"

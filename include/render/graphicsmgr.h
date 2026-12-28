@@ -111,7 +111,7 @@ public:
     int         m_displayWidth;                 // +0x3BC 640
     int         m_displayHeight;                // +0x3C0 480
     char        _pad3C4[0x3D0 - 0x3C4];
-    // Shader handles, made by Construct. For the track, "kind" is that of CLightVolume::SetType (trackmesh.cpp).
+    // Shader handles, made by Construct. For the track, "kind" is that of CInstancedMesh::SetType (trackmesh.cpp).
     DWORD       m_carVS;                        // +0x3D0
     DWORD       m_carSkinnedVS;                 // +0x3D4 with a palette of matrices
     DWORD       m_carGlassPS;                   // +0x3D8 parts drawn twice: the first pass,

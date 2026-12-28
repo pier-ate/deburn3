@@ -8,7 +8,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/menuflow.h"
 #include "frontend/online/onlinefe.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 static void (*volatile g_fp)();
 volatile int g_peersSink;

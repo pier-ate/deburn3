@@ -194,10 +194,10 @@ void SyncSnapshotToSession();           // 0x0002AF10: copies the received snaps
 bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode);  // 0x0002A180 (mode on the stack, ret 4): per-frame lobby step, returns true to advance
 bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode);   // 0x0002AD10 (mode in EBX): snapshot received?
 bool UpdateSendResults();                      // 0x0002A720: returns true when the front end is ready to continue
-// Net message at +0x1640 of a network player: one event byte (src/net/netmsgcarevent.cpp has the same definition).
-struct CNetMsgCarEvent : CNetMsgHeader
+// Net message at +0x1640 of a network player: one event byte (src/net/netmsggamemodestatus.cpp has the same definition).
+struct CNetMsgGameModeStatus : CNetMsgHeader
 {
-    unsigned char event;        // +0x10
+    unsigned char status;        // +0x10
 
     void Post(unsigned char ev);        // 0x000FBD50 (this=EAX, ev=DL)
 };

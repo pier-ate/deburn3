@@ -289,12 +289,12 @@ extern const int g_courseVehicles[10] = {                // 0x0039DD88 probably 
 };
 #ifndef FRONTEND_SATNAV_H                         // a harness that includes this file and the picker's header has no use for the paths
 #include "assets/uipaths.h"
-extern SPickList2 g_satNavPaths[46];
-SPickList2 g_satNavPaths[46] = {                       // 0x00419A20 paths on the navigation screen; no reader found
+extern SEventPath g_satNavPaths[46];
+SEventPath g_satNavPaths[46] = {                       // 0x00419A20 paths on the navigation screen; no reader found
 #include "uipathlist.inc"
 };
-extern SPickList5 g_crashEventPaths[kNumCrashEventIds];
-SPickList5 g_crashEventPaths[kNumCrashEventIds] = {               // 0x00419B90 the marker's path to each crash event (frontend/widgets/satnav.cpp)
+extern SCrashEventPath g_crashEventPaths[kNumCrashEventIds];
+SCrashEventPath g_crashEventPaths[kNumCrashEventIds] = {               // 0x00419B90 the marker's path to each crash event (frontend/widgets/satnav.cpp)
 #include "vehiclepaths.inc"
 };
 #endif

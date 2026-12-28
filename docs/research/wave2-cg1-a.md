@@ -10,7 +10,7 @@ The string/wstring convention recipe was also applied.
 | `src/cg1/movie/xmvmovie.cpp` | **1/1** | `CXmvMovie::Close` 0x1C9480. Inlined `D3DResource_Release` (d3d8ltcg) via a force-inline + address-taken stand-in (`harness/cg1/movie/d3drelease.h`) |
 | `src/cg1/online/rankrequests.cpp` | **5/5** | `CLobbyClient` rank-query wrappers 0x1BD0E0-0x1BD2D0 |
 | `src/cg1/render2d/render2d_003.cpp` | **skipped: not a TU** | 0x1C01C0 is the tail of 0x1BF760 (see split corrections) |
-| `src/cg1/movie/lightrig.cpp` | 0/1 | `CLightRig::GetShaderLighting` 0x1C8F70 (not movie code). Scheduling only: the game hoists three loads of each colour before the stores into the temporary |
+| `src/cg1/movie/viewfrustum.cpp` | 0/1 | `CLightRig::GetShaderLighting` 0x1C8F70 (not movie code). Scheduling only: the game hoists three loads of each colour before the stores into the temporary |
 | `src/cg1/online/rankresults.cpp` | **5/5** | rank fields, own entry, ranking submission, leave game, move to lobby |
 | `src/cg1/valuedb/cgsid.cpp` | 2/3 | `CgsIDFromString` and `CgsIDToTrimmedString` match; `CgsIDToString` differs only in which register holds id's high half |
 | `src/cg1/timer/raceclock.cpp` | 4/6 | `CRaceClock` Update/ApplyRate, `GetGameLanguage`, `CDateTime::ToLocalTime` match. Init has a constant-register swap; FromSeconds has `imul -c; add` where the game has `imul c; sub` |
@@ -48,7 +48,7 @@ online/peerjoin OnPacket) with `CONV_STACK`.
 0x004D41D8,g_frontEndMovie,data,,likely,disasm,"CXmvMovie; app's is at app+0x1D0"
 0x0034C8A0,D3DResource_Release,func,"stdcall ret 4 (recursive)",likely,disasm,"d3d8ltcg; inlined into game code"
 0x0034C750,D3D_DestroyResource,func,"res=edi",likely,disasm,d3d8ltcg
-0x001C8F70,CLightRig::GetShaderLighting,func,"this=eax out=ecx",guess,src/cg1/movie/lightrig.cpp,"water constants (caller 0x40660)"
+0x001C8F70,CLightRig::GetShaderLighting,func,"this=eax out=ecx",guess,src/cg1/movie/viewfrustum.cpp,"water constants (caller 0x40660)"
 0x001BD0A0,CLobbyClient::OpenRankQuery,func,"this=esi ret 4",matched,src/cg1/online/openrankquery.cpp,"'PS2.en'"
 0x001BD0E0,CLobbyClient::CloseRankQuery,func,"this=esi",matched,src/cg1/online/rankrequests.cpp,
 0x001BD150,CLobbyClient::RequestRankRange,func,"this=esi ret 0x14",matched,src/cg1/online/rankrequests.cpp,
@@ -131,7 +131,7 @@ online/peerjoin OnPacket) with `CONV_STACK`.
 - **online/openrankquery (tu 535)** starts at 0x1BD0A0. 0x1BCDD0-0x1BD098 is the tail of 0x1BCA20 (a lobby
   error-code switch in C_vt_003AC6F8). Its only function, 0x1BD0A0, probably shares a file with
   tu 536.
-- **movie/lightrig (tu 556)** isn't movie code. It is the light-rig → shader-constant packer used by
+- **movie/viewfrustum (tu 556)** isn't movie code. It is the light-rig → shader-constant packer used by
   the water renderer.
 - **timer/raceclock (tu 530)** holds two groups: the race clock (0x1B5A80-0x1B5BB2) and the date/language
   helpers (0x1B5BC0-0x1B5D88). They may be separate files.
@@ -149,7 +149,7 @@ online/peerjoin OnPacket) with `CONV_STACK`.
   `SJoinPlayerView`). They show the player's message slot as `{state, ?, msg*}` starting at +0x2C,
   so **`CNetPlayer::m_inSlots` in netsession_min.h is 8 bytes off** (the slot begins at +0x2C, not
   +0x34).
-- The new headers are `cg1/cgsid.h`, `cg1/raceclock.h`, `cg1/lightconsts.h`, `cg1/lobbyclient.h`,
+- The new headers are `cg1/cgsid.h`, `cg1/raceclock.h`, `cg1/viewfrustum.h`, `cg1/lobbyclient.h`,
   `cg1/peerjoin.h` and `cg1/xmvmovie.h`.
 
 ## New rules

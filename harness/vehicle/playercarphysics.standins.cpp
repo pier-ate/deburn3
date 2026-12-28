@@ -12,7 +12,7 @@
 #include "world/entitymgr.h"
 #include <string.h>
 #include "common/xmmparam.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "cg1/cgsid.h"
 #include "common/align.h"

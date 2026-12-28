@@ -31,7 +31,7 @@ const float krFinishedScoreTime = 7.0f;
 #include "core/inobject.h"
 #include "net/sessionhost.h"         // IsSessionHost
 #include "gamemodes/modec.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/rdataconst.h"
 #include <string.h>
 #include <stdlib.h>

@@ -4,7 +4,7 @@
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"
 #include "assets/idlist.h"
-#include "game/raceobj.h"               // g_race.trackList
+#include "game/b3game.h"                // g_race.trackList
 
 int       g_feIconRemap[64];
 CB3Game g_game;

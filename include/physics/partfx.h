@@ -174,7 +174,7 @@ struct SPartMesh                        // the mesh block the queries walk
     unsigned char        edgeCount;     // +0x18 the number of vertices
     unsigned char        triCount;      // +0x19
 };
-// The view for the closest-point queries. Places are given as shares (0..1) of the car's box, from anchorB to anchorA.
+// The view for the closest-point queries. Places are given as shares (0..1) of the car's box, from boxMin to boxMax.
 struct CPartProbe
 {
     char              pad00[0x10];

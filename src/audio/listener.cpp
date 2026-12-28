@@ -31,7 +31,7 @@
 #include "audio/soundmgr.h"
 #include "world/entitymgr.h"            // g_worldTime
 #include "vehicle/carentity.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/audiogame.h"
 #include "audio/vehicleaudiomgr.h"
 #include "audio/listener.h"

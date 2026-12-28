@@ -5,7 +5,7 @@ extern const float g_k3A7F34 = 10.0f;       // 0x003A7F34 (rdataconst.h)
 #include "race/flowrecord.h"
 #include "camera/camerarig.h"
 #include "race/playerflow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/pin.h"
 #include "common/conv.h"
 #include "common/align.h"

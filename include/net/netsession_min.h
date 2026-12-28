@@ -94,7 +94,7 @@ struct SLobbyPlayerInfo
 };
 
 struct SCarPoseMsg;             // src/net/networkplayer.cpp: a car's pose as it is sent
-struct SRingEntry;              // the same file: a received message that waits for its time
+struct SReceivedCarMessage;              // the same file: a received message that waits for its time
 
 // A player in the online game (0x4DB0 bytes; eight live in the session at +0x9A60): the address, the messages to and from this
 // player and their state.
@@ -194,7 +194,7 @@ struct CNetPlayer
     int          m_snapSendChunk;               // +0x1764 chunk that is being sent
     unsigned short m_snapSendClock;             // +0x1768 clock when it was sent
     char         pad176a[2];
-    char         m_carMsgQueue[16][0x240];      // +0x176C car messages that wait for their time (SRingEntry)
+    char         m_carMsgQueue[16][0x240];      // +0x176C car messages that wait for their time (SReceivedCarMessage)
     int          m_numQueued;                   // +0x3B6C
     char         m_trafficPoses[24][0xc0];      // +0x3B70 the crashed traffic cars the player moves (SMatPair)
     int          m_numTrafficPoses;             // +0x4D70
@@ -237,7 +237,7 @@ struct CNetPlayer
     void SendCarPose();                         // 0x1020A0 (this on the stack, ret 4; net/networkplayer.cpp)
     void ApplyRaceCarData(const SCarPoseMsg *msg);  // 0x101120 (this=ESI, msg=EDI)
     void UpdateReceive();                         // 0x101C90 (this=EAX)
-    void ApplyBufferedUpdate(SRingEntry *e);    // 0x101790 (e=EAX, this=ECX)
+    void ApplyBufferedUpdate(SReceivedCarMessage *e);    // 0x101790 (e=EAX, this=ECX)
     void UpdatePing();                         // 0x100950 (this=ESI)
     void RegisterMessages();                    // 0x100CD0 (this=EAX): installs the message slots (join, peer list, hello, blocks, stamps...)
     void CheckForNewMessages(unsigned short id);                        // 0x100BB0 (id=EAX, this=ECX)

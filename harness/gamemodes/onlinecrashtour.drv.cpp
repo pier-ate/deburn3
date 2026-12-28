@@ -18,7 +18,7 @@
 #define HAVE_MODEC_V52
 #define HAVE_MODEC_ResetState
 #define HAVE_MODEC_Func_29BF0
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/modec.standins.h"
 extern "C" char g_frontEndFlowStorage[0x100];
 char g_frontEndFlowStorage[0x100];

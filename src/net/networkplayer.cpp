@@ -39,7 +39,7 @@
 #include "audio/sound3d.h"   // g_slotCars, CSlotCar
 #include "vehicle/vehiclesim.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "race/flowrecord.h"
 #include "app/racetask.h"
 #include "cg1/netclock.h"
@@ -455,7 +455,7 @@ void CVehicle::SetVelocity(const CVec4 &v)
 }
 
 // Ring of sixteen 0x240-byte entries at +0x176C with the count after them (+0x3B6C).
-struct SRingEntry
+struct SReceivedCarMessage
 {
     char           data[0x26];
     unsigned short m_stamp;     // +0x26
@@ -465,11 +465,11 @@ struct SRingEntry
     char           pad2d[3];
     char           m_poses[0x18][0x16];     // +0x30 SCarPoseMsg records
 };
-typedef char CheckSize_SRingEntry[sizeof(SRingEntry) == 0x240 ? 1 : -1];
+typedef char CheckSize_SReceivedCarMessage[sizeof(SReceivedCarMessage) == 0x240 ? 1 : -1];
 
 // FUNCTION: 0x000ffd20
 // Wrapped 16-bit comparison of the message's stamp with `stamp` (0x5555/0xAAAA window).
-bool IsStampNewer(const SRingEntry *entry, unsigned short stamp)
+bool IsStampNewer(const SReceivedCarMessage *entry, unsigned short stamp)
 {
     unsigned short mine = entry->m_stamp;
     if (mine < 0x5555 && stamp > 0xaaaa)
@@ -906,17 +906,17 @@ static inline bool StampNewer(unsigned short s, unsigned short o)
 }
 
 // The part of a CNetPlayer that keeps received messages until their time has come. Not a ring: a plain list of up to sixteen.
-struct SEntryRing
+struct SReceivedMessages
 {
     char       pad[0x5dc];
     int        m_appliedStamp;           // +0x5DC (-1 = none)
     char       pad5e0[0x176c - 0x5e0];
-    SRingEntry m_e[16];         // +0x176C
+    SReceivedCarMessage m_e[16];         // +0x176C
     int        m_count;         // +0x3B6C
 
-    void Push(const SRingEntry *e);
-    SRingEntry *FindAndPrune(unsigned short stamp);
-    __forceinline SRingEntry *FindStamp(unsigned short stamp)
+    void Push(const SReceivedCarMessage *e);
+    SReceivedCarMessage *FindAndPrune(unsigned short stamp);
+    __forceinline SReceivedCarMessage *FindStamp(unsigned short stamp)
     {
         for (int i = 0; i < m_count; i++)
             if (m_e[i].m_stamp == stamp)
@@ -943,7 +943,7 @@ void CNetPlayer::CheckForNewMessages(unsigned short id)
         d = 0;
     CNetMsgHeader *m = &self->m_carMsgIn;
 // ONLY-MATCHING: a macro, so that the message is reached from the player and not through a second pointer.
-#define ENTRY ((SRingEntry *)&self->m_carMsgIn)
+#define ENTRY ((SReceivedCarMessage *)&self->m_carMsgIn)
     if (m->flags & NETMSG_PENDING) {
         unsigned short clock = (unsigned short)g_netClock;
         if (clock == 0xffff)
@@ -954,7 +954,7 @@ void CNetPlayer::CheckForNewMessages(unsigned short id)
         if (self->m_appliedStamp == -1 || StampNewer(ENTRY->m_stamp, *(unsigned short *)&self->m_appliedStamp)) {
             if (!StampNewer(d, ENTRY->m_stamp)) {
                 if (self->m_car->m_crashed && (ENTRY->m_flags & 4))
-                    ((SEntryRing *)self)->Push((SRingEntry *)m);
+                    ((SReceivedMessages *)self)->Push((SReceivedCarMessage *)m);
             }
             if (!(self->m_car->m_crashed && (ENTRY->m_flags & 4)))
                 self->ApplyRaceCarDataForPrediction(m, id);
@@ -1005,7 +1005,7 @@ void CNetPlayer::RegisterMessages()
 
 // FUNCTION: 0x00100e80
 // Appends an entry unless it is older than the stamp at +0x5DC (16-bit wrapped compare).
-void SEntryRing::Push(const SRingEntry *e)
+void SReceivedMessages::Push(const SReceivedCarMessage *e)
 {
     if (m_appliedStamp != -1) {
         unsigned short mine = (unsigned short)m_appliedStamp;
@@ -1026,15 +1026,15 @@ void SEntryRing::Push(const SRingEntry *e)
 // FUNCTION: 0x00100f00
 // Finds the entry with the given stamp, drops every entry older than it (RemoveEntry inlined),
 // then looks the stamp up again.
-SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
+SReceivedCarMessage *SReceivedMessages::FindAndPrune(unsigned short stamp)
 {
-    SRingEntry *e = FindStamp(stamp);
+    SReceivedCarMessage *e = FindStamp(stamp);
     if (!e)
         return 0;
     unsigned short ref = e->m_stamp;
     for (int j = 0; j < m_count; j++) {
         if (StampNewer(ref, m_e[j].m_stamp)) {
-            SRingEntry *p = &m_e[j];
+            SReceivedCarMessage *p = &m_e[j];
             int idx = (int)(p - m_e);
             if (idx == m_count - 1) {
                 m_count = m_count - 1;
@@ -1045,7 +1045,7 @@ SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
             j--;
         }
     }
-    SRingEntry *result = 0;             // the second search must be written out, not FindStamp again
+    SReceivedCarMessage *result = 0;             // the second search must be written out, not FindStamp again
     for (int i = 0; i < m_count; i++) {
         if (m_e[i].m_stamp == ref) {
             result = &m_e[i];
@@ -1057,7 +1057,7 @@ SRingEntry *SEntryRing::FindAndPrune(unsigned short stamp)
 
 // FUNCTION: 0x00101080
 // Removes an entry by moving the last one into its place. The parameter order must stay.
-void RemoveEntry(SEntryRing *r, SRingEntry *e)
+void RemoveEntry(SReceivedMessages *r, SReceivedCarMessage *e)
 {
     int idx = (int)(e - r->m_e);
     if (idx == r->m_count - 1) {
@@ -1319,13 +1319,13 @@ static __forceinline bool UnpackPose(CPoseMatrix *m, const SCarPoseMsg *msg, cha
     return m->Unpack(msg, tag, out1, out2);
 }
 
-// FUNCTION: 0x001014f0 ?ApplyCarPose@@YGXHPAUCNetPlayer@@PAUSRingEntry@@@Z
+// FUNCTION: 0x001014f0 ?ApplyCarPose@@YGXHPAUCNetPlayer@@PAUSReceivedCarMessage@@@Z
 // The indexing at each use and the reference for the snap byte must stay.
 // Applies pose n of a received snapshot entry (poses are 0x16 bytes each from +0x30): unpacks it
 // into a scratch matrix pair, finds the traffic car it names (assigning it to this player's racer
 // slot when it is not a trailer), checks the car belongs to this player and stores the pair in the
 // player's pose ring (+0x3B70, index +0x4D70) with the step transform towards it.
-void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e)
+void __stdcall ApplyCarPose(int n, CNetPlayer *p, SReceivedCarMessage *e)
 {
     CONV_STACK(p);
     CONV_STACK(e);
@@ -1396,7 +1396,7 @@ static __forceinline CCarObject *DriverCar(int id)
 // Applies a decoded car-pose ring entry: runs the car update, queues the pose
 // records, then un-validates the poses of any two cars that tow each other and nudges the
 // scripted car (id at +0x4D9D).
-void CNetPlayer::ApplyBufferedUpdate(SRingEntry *e)
+void CNetPlayer::ApplyBufferedUpdate(SReceivedCarMessage *e)
 {
     // matching: the two arms are the same on purpose (`e` was read just before, so it is never null). No test is left in
     // the code, but the extra temporary gives the peer pointer EAX and its byte CL.
@@ -1550,8 +1550,8 @@ void CNetPlayer::UpdateReceive()
         if (d == 0xffff)
             d = 0;
         CheckForNewMessages(now);
-        SEntryRing *ring = (SEntryRing *)this;
-        SRingEntry *e = ring->FindAndPrune(d);
+        SReceivedMessages *ring = (SReceivedMessages *)this;
+        SReceivedCarMessage *e = ring->FindAndPrune(d);
         if (e) {
             if (m_appliedStamp == -1 || IsStampNewer(e, *(unsigned short *)&m_appliedStamp))
                 ApplyBufferedUpdate(e);

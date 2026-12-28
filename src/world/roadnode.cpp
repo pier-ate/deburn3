@@ -40,7 +40,7 @@ inline float UnplacedConstants516(float r) { return r * krSpawnJitter + r * krJu
 
 // 0x004D2408 (pairs) / 0x004D2A08: lookup of a lane value by a two-word key.
 #define g_roadNet IN_OBJECT(g_world, 0x4de0, CRoadNetwork *)  // 0x006137E0's network view
-#define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
+#define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 #include "game/gameobj.h"
 #include "hud/racestate.h"
 #include "vehicle/entitytable.h"
@@ -121,7 +121,7 @@ static inline int LinksScripted(const CNodeLinks *l)
     return (l->m_pad0C & 1) || (l->m_pad0C & 2);
 }
 
-static __forceinline CDistanceTable *TakeTable(CRoadNode *node, int link, CTrafficCar *car)
+static __forceinline CLaneLimits *TakeTable(CRoadNode *node, int link, CTrafficCar *car)
 {
     if (node->m_tables[link]->count <= 0) {
         car->gapTableSlot = 0xFF;
@@ -142,7 +142,7 @@ static __forceinline CDistanceTable *TakeTable(CRoadNode *node, int link, CTraff
 #include "app/racetask.h"
 #include "game/locks.h"
 #include "physics/vehiclestats.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "game/eventrequest.h"
 #include "assets/events.h"
@@ -161,7 +161,6 @@ static __forceinline CDistanceTable *TakeTable(CRoadNode *node, int link, CTraff
 #include <stdlib.h>
 #include "core/vec4init.h"
 #include "world/trafficjunction.h"
-#define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
 #include "core/startvalue.h"
 #include "core/vec4init.h"
 extern unsigned char g_edgeBits[4000];
@@ -222,7 +221,7 @@ void CRoadNode::UpdateLinks(bool all, int a, unsigned short b, float c, bool fla
 {
     if (all) {
         for (int i = 0; i < m_links->numLinks; i++) {
-            if (g_trafficFrozenFlag) {
+            if (g_crashSceneActive) {
                 AdvanceLink(this, i, 45.0f);            // must stay a number (0x003B1770)
             } else {
                 AdvanceLink(this, i, c);
@@ -236,7 +235,7 @@ void CRoadNode::UpdateLinks(bool all, int a, unsigned short b, float c, bool fla
 }
 
 // Free traffic on one link: the kinds whose time has come are put into the link's ring; if the start of the lane is free, the
-// oldest of them becomes a vehicle (SpawnOnLink) and gets its distance table.
+// oldest of them becomes a vehicle (SpawnOnLink) and gets its set of gaps to other cars.
 // FUNCTION: 0x001a5910
 __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b, float c)
 {
@@ -313,7 +312,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
     if (d && !(d->m_flags & 4)) {
         CTrafficCar *route = (CTrafficCar *)d->m_route;
         unsigned char *out = &route->gapTableSlot;
-        CDistanceTable *t;
+        CLaneLimits *t;
         if (m_tables[link]->count <= 0) {
             *out = 0xFF;
             t = 0;
@@ -325,7 +324,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
                 *out = 0xFF;
             t = m_tables[link];
         }
-        ((CTrafficCar *)d->m_route)->gapTable = (CLaneLimits *)t;
+        ((CTrafficCar *)d->m_route)->gapTable = t;
     }
 }
 
@@ -576,7 +575,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
         if (!d)
             return;
         unsigned char *cursor = &((CTrafficCar *)d->m_route)->gapTableSlot;
-        CDistanceTable *t;
+        CLaneLimits *t;
         if (m_tables[link]->count <= 0) {
             *cursor = 0xFF;
             t = 0;
@@ -588,7 +587,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
                 *cursor = 0xFF;
             t = m_tables[link];
         }
-        ((CTrafficCar *)d->m_route)->gapTable = (CLaneLimits *)t;
+        ((CTrafficCar *)d->m_route)->gapTable = t;
         ((CTrafficCar *)d->m_route)->laneSpeed = *(float *)m_speeds[link];
         CTrafficCar *car = (CTrafficCar *)d->m_route;
         if (!car->gapTable && !g_trafficTimedSections && !g_trafficScripted) {
@@ -691,7 +690,7 @@ int CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
 }
 
 // FUNCTION: 0x001a6860
-CDistanceTable *CRoadNode::NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor)
+CLaneLimits *CRoadNode::NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor)
 {
     int i = minus ? base - offset : base + offset;
     if (m_tables[i]->count <= 0) {
@@ -707,7 +706,7 @@ CDistanceTable *CRoadNode::NextTable(bool minus, int base, unsigned char offset,
 }
 
 // FUNCTION: 0x001a68d0
-// Assigns the node's link (and its distance table) to every car queued on the path of `linkIndex`, up to
+// Assigns the node's link (and its table of gaps) to every car queued on the path of `linkIndex`, up to
 // the node's position. Must stay a member function.
 void CRoadNode::AssignLinkCars(int linkIndex)
 {
@@ -728,7 +727,7 @@ void CRoadNode::AssignLinkCars(int linkIndex)
             if (endPosF < car->pathParam)
                 break;
             if (car->exitOffset == 0) {
-                car->gapTable = (CLaneLimits *)TakeTable(node, linkIndex, car);
+                car->gapTable = TakeTable(node, linkIndex, car);
             } else {
                 car->gapTableSlot = 0xFF;
                 car->gapTable = 0;

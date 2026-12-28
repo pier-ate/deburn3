@@ -85,8 +85,8 @@ bool CB3AICar::Prepare()
     m_lastDriveDir.v = _mm_setzero_ps();
     r->progress.skipNextUpdate = false;
     r->progress.crashProtected = false;
-    r->progress.carLength = r->Definition().model->anchorA.z - r->Definition().model->anchorB.z;
-    r->progress.carWidth = r->Definition().model->anchorA.x - r->Definition().model->anchorB.x;
+    r->progress.carLength = r->Definition().model->boxMax.z - r->Definition().model->boxMin.z;
+    r->progress.carWidth = r->Definition().model->boxMax.x - r->Definition().model->boxMin.x;
     r->progress.roadHeight = 0.0f;
     r->progress.nextCheckpoint = -1;
     r->progress.framesBelowRoad = 0;

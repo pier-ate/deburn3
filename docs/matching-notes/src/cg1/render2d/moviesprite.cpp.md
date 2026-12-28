@@ -1,10 +1,10 @@
-# Matching notes: src/cg1/render2d/fecamera.cpp
+# Matching notes: src/cg1/render2d/moviesprite.cpp
 
 How this file was matched, copied from its comments by tools/matchnotes.py. A record of work, not a description of the code.
 
 ## File
 
-render2d/fecamera: the game's source file of row 565 of config/xcu/header_profiles.csv. Part of batch2d.cpp until q2x (tools/filesplit.py; the evidence is in
+render2d/moviesprite: the game's source file of row 565 of config/xcu/header_profiles.csv. Part of batch2d.cpp until q2x (tools/filesplit.py; the evidence is in
 config/xcu/row_functions.csv).
 
 ## 0x001C57C0 FeCameraSetup

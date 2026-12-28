@@ -28,7 +28,7 @@
 #include "frontend/online/connecting.h"
 #include "audio/sfxplayer.h"
 #include "audio/soundmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/textbank.h"
 #include "frontend/fetitle.h"
 #include "audio/musicplayer.h"

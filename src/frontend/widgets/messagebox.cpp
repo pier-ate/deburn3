@@ -32,7 +32,7 @@ const float krPromptScale = 0.6f;
 #include "frontend/fecommon.h"
 #include "frontend/feicons.h"
 #include "frontend/barsprites.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
 
@@ -115,7 +115,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     m_textParams.font = g_graphicsManager.m_font;
     m_textParams.firstLine = -1;
     m_textParams.lastLine = -1;
-    m_textParams.scale = 1.0f;
+    m_textParams.lineGap = 1.0f;
     m_textParams.size = kThirty;
     // each must go through its own pointer
     CFeSpriteDef **labels = m_labels;

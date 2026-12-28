@@ -29,7 +29,7 @@
 #include "core/maths.h"
 #include "core/rdataconst.h"
 
-// CB3Game +0x2E210 (include/game/raceobj.h).
+// CB3Game +0x2E210 (include/game/b3game.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
 inline float RacerSpeed(const CRacer *r)

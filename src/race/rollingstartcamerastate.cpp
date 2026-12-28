@@ -20,15 +20,15 @@
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
 #include "core/inobject.h"
-#include "race/crashcamerastate.h"
+#include "race/rollingstartcamerastate.h"
 #include "core/rdataconst.h"            // kOnePoint4
 #include "game/racers.h"
 #include "core/random.h"
 #include <xtl.h>
 
-// CB3Game +0x2E210 (include/game/raceobj.h).
+// CB3Game +0x2E210 (include/game/b3game.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
-void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self);
+void BeginRollingStart(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self);
 
 // FUNCTION: 0x00168FC0
 // Rolling start state handler: on notifications it switches the player flow to the matching state; on
@@ -45,7 +45,7 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
         m_restartDelay = -1.0f;
         return;
     case STATEMSG_ENTER:
-        EnterCrash(flow, this);
+        BeginRollingStart(flow, this);
         return;
     case STATEMSG_NOTIFY:
         switch (notification)
@@ -84,7 +84,7 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
             flow->SetState(0xBA38E6DC828A38A1ui64, param);
             return;
         case 0x10:
-            EnterCrash(flow, this);
+            BeginRollingStart(flow, this);
             return;
         }
         return;
@@ -143,7 +143,7 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
 // FUNCTION: 0x00169390
 // Enters the state: seeds a random generator from the performance counter, picks a random place on the car (0-11) for the
 // three start cameras, and starts the blend from the first (0x11) to the second (0x12).
-void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self)
+void BeginRollingStart(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self)
 {
     __declspec(align(8)) LARGE_INTEGER now;
     QueryPerformanceCounter(&now);

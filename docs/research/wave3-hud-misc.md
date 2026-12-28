@@ -163,7 +163,7 @@ header edits (`CFileDevice::OpenFile` return type; `screens/modeselect`'s `m_dat
 
 ## Merge items
 
-- `include/game/raceobj.h`: `padSwitch[0x40]` at +0x702C is `CGameOptions::rumble` (options at
+- `include/game/b3game.h`: `padSwitch[0x40]` at +0x702C is `CGameOptions::rumble` (options at
   +0x7000, `include/input/options.h`); 0x4D075C/0x4D13AC are `g_game` members.
 - `include/game/input.h`: declare `CInput` member 0x218A0 (device reset; this=ESI) and
   `CPadDevice` member 0x1B5000 (this=EDX) so discerror can be written.

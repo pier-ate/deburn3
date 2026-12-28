@@ -4,4 +4,4 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-The track list 0x004D3000 is the member g_game.trackList (game/raceobj.h, esc131).
+The track list 0x004D3000 is the member g_game.trackList (game/b3game.h, esc131).

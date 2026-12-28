@@ -37,7 +37,7 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/fecommon.h"
 #include "frontend/felist.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include <string.h>
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.

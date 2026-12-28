@@ -1,7 +1,7 @@
 // Harness driver for src/input/options.cpp (game options).
 extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
 #include "input/options.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "render/graphicsmgr.h"
 
 CB3Game g_game;                        // 0x004A71A0 (the options are at +0x7000)

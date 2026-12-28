@@ -14,6 +14,10 @@ public:
     virtual void Release() {}
     virtual void Destruct() {}
 
+    // The amounts of money over the last eight cars hit (src/fx/crashtags.cpp).
+    void Render();                                  // 0x0017E100 (this on the stack, ret 4): only while the camera shows the wrecks
+    bool Draw();                                    // 0x0017E2F0 (this=EAX)
+
     int            m_pad04, m_08;
     int            m_override;                   // +0x0C (-1: none)
     int            m_randA, m_randB;                   // +0x10 / +0x14 (constants set by Prepare)

@@ -51,7 +51,7 @@ inline float UnplacedConstants35(float r) { return r * krTimerBStart + r * krTim
 // The derived status table (0x3F9CC0): gamemodes/memorytable.h.
 #include "gamemodes/memorytable.h"
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "gamemodes/task.h"
 #include "core/rdataconst.h"
@@ -161,7 +161,7 @@ void DetachNextPart(CRacer *racer)
         if (part >= 0 && CarDamage(car)->m_partState[part] == PART_ATTACHED) {
             if (car->m_driverKind == 1)
                 CarEffects(car)->FlashPart(car, part, 1.0f, krPartEffectTime);
-            CarEffects(car)->PlayEffect(car, *(const CgsID *)&racer->progress.snapA, 1.0f, krPartEffectTime);
+            CarEffects(car)->PlayEffect(car, *(const CgsID *)&racer->progress.carIdLow, 1.0f, krPartEffectTime);
             char &state = CarDamage(car)->m_partState[part];
             if (state == PART_ATTACHED || state == PART_LOOSE)
                 state = PART_DETACHED;
@@ -216,7 +216,7 @@ void UpdateCarDamage()
                         if (car->m_driverKind == 1) {
                             CarEffects(car)->FlashPart(car, part, 1.0f, krPartEffectTime);
                         }
-                        CarEffects(car)->PlayEffect(car, *(const CgsID *)&car->m_racer->progress.snapA, 1.0f, krPartEffectTime);
+                        CarEffects(car)->PlayEffect(car, *(const CgsID *)&car->m_racer->progress.carIdLow, 1.0f, krPartEffectTime);
                         if (CarDamage(car)->m_partState[part] == PART_ATTACHED || CarDamage(car)->m_partState[part] == PART_LOOSE) {
                             CarDamage(car)->m_partState[part] = PART_DETACHED;
                         }
@@ -258,7 +258,7 @@ void UpdateCarDamage()
                         if (car->m_driverKind == 1) {
                             CarEffects(car)->FlashPart(car, part, 1.0f, krPartEffectTime);
                         }
-                        CarEffects(car)->PlayEffect(car, *(const CgsID *)&car->m_racer->progress.snapA, 1.0f, krPartEffectTime);
+                        CarEffects(car)->PlayEffect(car, *(const CgsID *)&car->m_racer->progress.carIdLow, 1.0f, krPartEffectTime);
                         if (CarDamage(car)->m_partState[part] == PART_ATTACHED || CarDamage(car)->m_partState[part] == PART_LOOSE) {
                             CarDamage(car)->m_partState[part] = PART_DETACHED;
                         }

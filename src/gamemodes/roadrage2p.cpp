@@ -24,7 +24,7 @@
 #include "gamemodes/offlinemodes.h"
 #include "core/rdataconst.h"
 #include "gamemodes/racestats.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "gamemodes/modec.h"
 #include "race/playerflow.h"

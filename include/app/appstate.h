@@ -1,11 +1,11 @@
-// The application object at 0x004A4B90: the run and display flags, and the debug display. raceobj.h's g_gameRunning is its first
+// The application object at 0x004A4B90: the run and display flags, and the debug display. b3game.h's g_gameRunning is its first
 // byte; assets/skeldebug.h uses the same address as the font of the debug text, so its real type is not certain.
 #ifndef APP_APPSTATE_H
 #define APP_APPSTATE_H
 
 #include "vehicle/debugdisplay.h"       // CDebugDisplay
 
-// The one object is g_app. The game's own state is not here but in g_game (game/raceobj.h), which follows it in memory.
+// The one object is g_app. The game's own state is not here but in g_game (game/b3game.h), which follows it in memory.
 struct CAppState
 {
     bool  running;                       // 0x00 true while the game runs, false while it is held
@@ -32,7 +32,7 @@ struct CAppState
 };
 typedef char CheckSize_CAppState[sizeof(CAppState) == 0x2610 ? 1 : -1];     // g_game 0x4A71A0 follows
 
-// The instance (raceobj.h's g_gameRunning is its first byte). The race stages run the game mode's Update only while `running` is set and its Render only while `showA` is set.
+// The instance (b3game.h's g_gameRunning is its first byte). The race stages run the game mode's Update only while `running` is set and its Render only while `showA` is set.
 extern CAppState g_app;                 // 0x004A4B90
 
 // Requests for the flags above, consumed once per frame by ApplyPauseRequests (0x13F10): PauseOn holds the game and the picture,

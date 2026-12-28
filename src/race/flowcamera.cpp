@@ -42,7 +42,7 @@ const float krFlowCameraValue10  = 10.0f;
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants451(float r) { return r * krFlowCameraValue500 + r * krFlowCameraValue60 + r * krFlowCameraValue20 + r * krFlowCameraValue15 + r * krFlowCameraValue20B + r * krFlowCameraValue10; }
 
-// Members of CB3Game (include/game/raceobj.h).
+// Members of CB3Game (include/game/b3game.h).
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 #define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
 #define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
@@ -52,7 +52,7 @@ inline float UnplacedConstants451(float r) { return r * krFlowCameraValue500 + r
 #include "core/vec4.h"
 #include <string.h>
 #include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
-#include "game/raceobj.h"       // g_gameRunning (0x4A4B90)
+#include "game/b3game.h"        // g_gameRunning (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 #include "camera/cameratuning.h"    // AcquireSlot 0x160690
 #include "camera/players.h"         // CB3BehaviourFlyAround::Init 0x15BFF0

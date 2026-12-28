@@ -36,7 +36,7 @@
 #include "score/scoremessage.h"
 #include "gamemodes/savestate.h"
 #include "game/locks.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "frontend/loadscreen.h"                // FeStartScreenForward (0x63A80)
 #include "frontend/online/signin.h"                     // FeStartScreenBack (0x63B00)

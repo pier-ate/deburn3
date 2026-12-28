@@ -53,7 +53,7 @@ tol = 40
 # ------------------------------------------------------------------------------------------- state noise
 # Known state differences (porttest options / determinism / check): [[known_state]] entries (kind, fields, max_time,
 # why). None since agent 50: the race intro fly-by's first 4 s that differed run to run (pc-port.md 'High refresh
-# rate': the noise floor) were the flow cameras' variant EnterCrash 0x169390 draws from the performance counter's low
+# rate': the noise floor) were the flow cameras' variant BeginRollingStart 0x169390 draws from the performance counter's low
 # dword; the virtual counter now starts at a fixed value under B3_FIXEDTIME and B3_CRASHSEED pins that draw
 # (port-testing.md "Synchronised intros, turntables and movies").
 
@@ -405,7 +405,7 @@ poke 0x4AE218/2 0
 
 # Synchronised intros, turntables and movies (agent 50, port-testing.md). The ORIGINAL's side as one-time code
 # patches (xemu pokes; written once, kept for the run):
-# - the flow cameras' variant: EnterCrash 0x169390 seeds a CRandom from the performance counter's low dword at every
+# - the flow cameras' variant: BeginRollingStart 0x169390 seeds a CRandom from the performance counter's low dword at every
 #   race start and picks the race intro fly-by / crash camera variant (CB3PlayerCameraManager +0x408, 0..11) from it. 0x1693A6
 #   `mov edx,[esp+8]` (8B 54 24 08) -> `xor edx,edx; nop; nop`: the low dword is 0, as the port's B3_CRASHSEED=0
 #   (porttest sets it in every virtual-clock run).
@@ -950,7 +950,7 @@ crash_results = "the same crash difference (CLOSE so far: the layout matches, on
 # CRASH RESULTS' A written on the port's Swaps (pad 1 in memory, stepK+fN after the screens' anchors), the shots
 # 2 Swaps late (xemu's display); crash_results counts from its own screen (+0xD28: the port's 150 frames from the
 # loading fader = +23 after it). (agent 52) xemu_crash_seed0 as in every other race scene: the port runs every
-# virtual-clock scene with B3_CRASHSEED=0 (agent 50), so the original's EnterCrash variant is the port's here too
+# virtual-clock scene with B3_CRASHSEED=0 (agent 50), so the original's BeginRollingStart variant is the port's here too
 [scene.xemu]
 keys = "config/porttest/xemu/crash.keys"
 timeout_s = 480

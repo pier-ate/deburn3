@@ -1,12 +1,12 @@
-// Harness driver for src/vehicle/raceresults.cpp.
+// Harness driver for src/vehicle/raceposition.cpp.
 #define NEED_GETQUERYVALUE
 #define NEED_SLOT63
 #define NEED_BOTHKINDZERO
 #include "gamemodes/moderules.standins.h"
 #include "common/pin.h"
 #include <stdlib.h>
-#include "game/raceobj.h"
-#include "vehicle/raceresults.h"
+#include "game/b3game.h"
+#include "vehicle/raceposition.h"
 #include "vehicle/netsnapshot.h"
 
 CB3Game   g_game;
@@ -39,13 +39,13 @@ extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *c
 }
 PIN_FUNC(qsort);
 
-struct CWorldStub { char pad[0x126B50]; CRaceResults results; };
+struct CWorldStub { char pad[0x126B50]; CB3RacePosition results; };
 CWorldStub g_worldStub;
 int g_sink;
 extern "C" __declspec(dllexport) void HarnessEntry(CRacer **list, int n)
 {
-    if (g_worldStub.results.Init())         // 0x1AA279: lea esi,[ebp+0x126B50]
+    if (g_worldStub.results.Prepare())         // 0x1AA279: lea esi,[ebp+0x126B50]
         g_sink++;
     qsort(list, n, 4, CompareRacers);
-    UpdateRaceResults(&g_worldStub.results);    // 0x1AA834: lea ecx,[ebp+0x126B50]; push ecx
+    UpdateRacePosition(&g_worldStub.results);    // 0x1AA834: lea ecx,[ebp+0x126B50]; push ecx
 }

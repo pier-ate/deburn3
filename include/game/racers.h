@@ -127,7 +127,7 @@ struct CRaceProgress : public CB3FinishedScore
         int   count;                    // +0x00
         float total;                    // +0x04 of g_slamBoost
         float when;                     // +0x08 the last one (racer+0x1598), -1 for none
-        bool  flag;                     // +0x0C (racer+0x159C) the last slam, given or taken, was a shunt, not from the side (UpdateWobble)
+        bool  lastWasShunt;                     // +0x0C (racer+0x159C) the last slam, given or taken, was a shunt, not from the side (UpdateWobble)
         char  pad0D[3];
     };
     union
@@ -220,8 +220,8 @@ struct CRaceProgress : public CB3FinishedScore
     CVehicleSound *voice;               // 0x854 (racer+0x1924) the sounds of its car, 0 for none: a CVehicleAudio or CVehicleAudioAI
     char      pad858[0x860 - 0x858];
     float     replayMatrix[16];         // 0x860 (racer+0x1930) where the car is drawn while a slam shakes it (UpdateWobble; no replay)
-    int       snapA;                    // 0x8A0 (racer+0x1970) the car's id, a CgsID (CarId())
-    int       snapB;                    // 0x8A4 (racer+0x1974)
+    int       carIdLow;                    // 0x8A0 (racer+0x1970) the car's id, a CgsID (CarId())
+    int       carIdHigh;                    // 0x8A4 (racer+0x1974)
     int       loadStep;                 // 0x8A8 (racer+0x1978) CB3RaceCar::Prepare's: 1, 0x18 = start, 2, 3 = wait for the file, 0x17
     int       m8AC;                     // 0x8AC (racer+0x197C) set to 0, no reader known
     int       carCategory;              // 0x8B0 (racer+0x1980) the car's category (m_carCategory in vehicle/vehiclemodel.h)
@@ -277,7 +277,7 @@ struct CRaceProgress : public CB3FinishedScore
     int       playerIndex;              // 0x1700 (racer+0x27D0) local player index (indexes
                                         //        g_playerFlows; the game modes test it == 0)
     float     stuckTime;                // 0x1704 (racer+0x27D4) until a car that the AI drives and that stands still is put back, -1 = no
-    bool      out;                      // 0x1708 (racer+0x27D8) the AI drives the car (rumble stops)
+    bool      aiControlled;                      // 0x1708 (racer+0x27D8) the AI drives the car (rumble stops)
     bool      watching;                 // 0x1709 (racer+0x27D9)
     char      pad170A[0x1710 - 0x170A];
 
@@ -297,7 +297,7 @@ struct CRaceProgress : public CB3FinishedScore
     // Must stay a second definition; all others use the inline LapProgress.
     float GetLapProgress();
     // 0x00194200 (this=EDX, b=ECX): whether this is ahead of b. Same function as the
-    // __fastcall RaceProgressAhead(b, a) in vehicle/raceresults.h.
+    // __fastcall RaceProgressAhead(b, a) in vehicle/raceposition.h.
     bool IsAheadOf(const CRaceProgress *b) const;
     // 0x001942F0 (score.cpp): whether this racer is ahead of y by split, split fraction, then slot.
     // Must be a member, not a free function.
@@ -325,7 +325,7 @@ struct CRaceProgress : public CB3FinishedScore
     __forceinline CB3AIDriver &Driver() { return *(CB3AIDriver *)planner; }     // derived from the planner, in effect: the same address
     __forceinline SFxObj &CrashRecorder() { return *(SFxObj *)crashRecorderMemory; }
     __forceinline CAIBehaviour &Behaviour() { return *(CAIBehaviour *)behaviour; }
-    __forceinline const CgsID &CarId() const { return *(const CgsID *)&snapA; }
+    __forceinline const CgsID &CarId() const { return *(const CgsID *)&carIdLow; }
 };
 // The virtual functions of the same object (vehicle/modelbase.h).
 class CB3RaceCar;

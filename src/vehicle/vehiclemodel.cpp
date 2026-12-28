@@ -37,7 +37,7 @@
 #include "render/water.h"
 #include "core/matrix.h"
 #include "gamemodes/offlinemodes.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "world/eventdata.h"
 #include <stddef.h>
 #include <string.h>
@@ -92,7 +92,7 @@ bool CB3PlayerCar::Prepare()
     if (ok && r->progress.startPlace && *r->progress.startPlace)
         (&g_streamPool.m_section)[r->progress.playerIndex] = (*r->progress.startPlace)->m_streamSection;
     r->progress.stuckTime = -1.0f;
-    r->progress.out = false;
+    r->progress.aiControlled = false;
     r->progress.watching = false;
     SFxObj *fx = &r->progress.CrashRecorder();
     fx->m_racer = r;
@@ -127,7 +127,7 @@ void CB3PlayerCar::Update()
         UpdateCrashCombo((char *)fx);
         fx->m_itemsLeft = 0;
     }
-    if (r->progress.out) {
+    if (r->progress.aiControlled) {
         ((CB3AICar *)this)->CB3AICar::Update();
         if (!m_crashing && r->progress.speedSpread < 0.5f
             && 5.0f > r->progress.car->m_speed * 2.2369363f
@@ -154,8 +154,8 @@ void CB3PlayerCar::Update()
         CB3RaceCar::Update();
         ((CB3AICar *)this)->UpdateAICheckpoint();
         if (r->progress.state == RACESTATE_FINISHED) {
-            if (r->progress.out != true) {
-                r->progress.out = true;
+            if (r->progress.aiControlled != true) {
+                r->progress.aiControlled = true;
                 ZeroModelDir(r);
                 r->progress.Planner().Reset();
             }
@@ -236,7 +236,7 @@ void CB3PlayerCar::StopCrashing()
         slot = 0;
     // The byte at 0x73A19A is g_raceState.roadDirection, not pointToPoint.
     ResetCarInAILanes(this, *((bool *)&g_raceState + 0x16));
-    if (RacerOf(this)->progress.out) {
+    if (RacerOf(this)->progress.aiControlled) {
         CB3AICar *ai = (CB3AICar *)this;
         CB3AICar::PutBackOnRoad(ai, *((bool *)&g_raceState + 0x16));
         m_crashing = false;
@@ -343,9 +343,9 @@ int RacerSection(CRacer *r)
 void SetAIControlled(CB3AICar *self, bool on)
 {
     CRacer *r = RacerOf(self);
-    if (on == r->progress.out)
+    if (on == r->progress.aiControlled)
         return;
-    r->progress.out = on;
+    r->progress.aiControlled = on;
     if (on) {
         self->m_lastDriveDir = CVec4(_mm_setzero_ps());
         self->m_planner.Reset();
@@ -508,8 +508,8 @@ out:
 void ResetModelState(CB3AICar *self)
 {
     CRacer *r = RacerOf(self);
-    r->progress.snapA = 0;
-    r->progress.snapB = 0;
+    r->progress.carIdLow = 0;
+    r->progress.carIdHigh = 0;
     r->progress.carCategory = 8;
     r->Definition().model = 0;
     r->Damage().fx.wreckOnWall = 0;
@@ -608,7 +608,7 @@ bool CB3RaceCar::Prepare()
             return false;
         char path[0x28];
 #pragma inline_depth(1)                 // for this statement only
-        ModelVehiclePath((CgsID *)&r->progress.snapA, path);
+        ModelVehiclePath((CgsID *)&r->progress.carIdLow, path);
 #pragma inline_depth(0)
         strcat(path, ".bgv");
         int size;
@@ -671,8 +671,8 @@ bool CB3RaceCar::Prepare()
         float *gaps = r->progress.gaps;
         for (int i = 0; i < 6; i++)
             gaps[i] = 0.0f;
-        int idLo = r->progress.snapA;
-        int idHi = r->progress.snapB;
+        int idLo = r->progress.carIdLow;
+        int idHi = r->progress.carIdHigh;
         DEFINITION.speed = 0.0f;
         DEFINITION.lights = 0;
         DEFINITION.streamSection = -1;
@@ -875,9 +875,9 @@ void UpdateWobble(CRacer *r)
     pivot.y = 0.0f;
     pivot.z = 0.0f;
     float t, w;
-    if (!r->progress.slamsTaken.flag) {
+    if (!r->progress.slamsTaken.lastWasShunt) {
         if (ShakeMarkWithin(&r->progress, &CRaceProgress::slammedTime, kShakeDur)) {
-            pivot.z = r->Definition().model->anchorA.z;
+            pivot.z = r->Definition().model->boxMax.z;
             r->progress.ReplayMatrix().row[0] = r->Matrix().row[0];
             CMatrix *place = &r->progress.ReplayMatrix();
             place->row[1] = r->Matrix().row[1];
@@ -899,7 +899,7 @@ void UpdateWobble(CRacer *r)
             r->progress.atReplayPlace = true;
         }
     }
-    if (r->progress.slamsTaken.flag != 1)
+    if (r->progress.slamsTaken.lastWasShunt != 1)
         return;
     if (!ShakeMarkWithin(&r->progress, &CRaceProgress::slamTime, kShakeDurB))
         return;

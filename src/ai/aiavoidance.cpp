@@ -454,9 +454,6 @@ static __forceinline bool ClearAheadSeen(CRoadTrack *t, unsigned short from, uns
     return clear;
 }
 
-// An entry of a track's point list: two indices into the road point table.
-struct SSweepPtPair { unsigned short m_a, m_b; };
-
 // AIAddSweptBox's walks must stay inlined helpers that work on their own copy of the (segment, node) pair and hand the
 // result out through pointers at the end, like WalkLanesToFindPosition 0x175570.
 
@@ -687,7 +684,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
     // width at the racer. E0 and E1: half the width that the turned box takes up at each end.
     if (found) {
     {
-        const SSweepPtPair *lk = (const SSweepPtPair *)seg->m_track->m_points;
+        const CAILaneLink *lk = (const CAILaneLink *)seg->m_track->m_points;
         pt.v = ((const CVec4 *)g_trackDataTables[4])[lk[node].m_b].v;
     }
     seg->GetRightVector(node, &cr);
@@ -975,7 +972,7 @@ void CB3AIAvoidanceMap::CheckTraffic()
         if (m_racer->progress.time > kTen) {
             if (o == m_racer->progress.Planner().m_chasedRacer)
                 continue;
-            if (!o->progress.crashing && o->progress.kind == RACERKIND_PLAYER && !o->progress.out)
+            if (!o->progress.crashing && o->progress.kind == RACERKIND_PLAYER && !o->progress.aiControlled)
                 continue;
         }
         if (o->progress.crashing && o->progress.takenDownBy == m_racer)
@@ -983,7 +980,7 @@ void CB3AIAvoidanceMap::CheckTraffic()
         if (Abs(m_racer->Position().y - o->Position().y) > g_aiTuning.m_vertDistDiscardTrafficRacecars)
             continue;
         AddBox(&o->Matrix(), CVec4(g_slotCars[o->progress.slot].car->Velocity().v), o->progress.crashing, 1, o->progress.crashing ? 5 : 6,
-               &((SCarPartModel *)o->model)->anchorA);
+               &((SCarPartModel *)o->model)->boxMax);
     }
 }
 
@@ -1005,7 +1002,7 @@ void CB3AIAvoidanceMap::AddTrafficCars()
             vel = g_trafficFrames[d->m_route->m_index].m.row[2] * d->m_route->m_speed;
         if (d->m_flags & 2)
             continue;
-        AddBox(&d->m_matrix, vel, false, 0, 4, &d->m_body->anchorA);
+        AddBox(&d->m_matrix, vel, false, 0, 4, &d->m_body->boxMax);
     }
 }
 
@@ -1073,7 +1070,7 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
         m2.row[3] = Vec4Add(m1.row[3], v1);
         float s2 = dir.Dot(Vec4Sub(m1.row[3], racerPos));
         AIAddSweptBox(this, 3, s2, dist, cover, &m1.row[3], &m2.row[3], &m1.row[2], &m2.row[2],
-                      &g_trafficDrivers[car->m_slot].m_body->anchorA);
+                      &g_trafficDrivers[car->m_slot].m_body->boxMax);
         }
     }
 }

@@ -5,7 +5,7 @@
 #include "net/netsession_min.h"
 #include "gamemodes/modec.h"
 #include "gamemodes/gamemode.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "../../gamemodes/moderules.standins.h"
 
 extern "C" char g_netSessionStorage[0x30E00];

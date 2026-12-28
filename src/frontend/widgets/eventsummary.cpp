@@ -43,7 +43,7 @@
 #include "vehicle/netsnapshot.h"          // g_session
 #include "gamemodes/gamemode.h"           // CB3StageLogic::IsCooperative
 #include "game/racers.h"                  // g_raceState
-#include "game/raceobj.h"                 // g_game
+#include "game/b3game.h"                  // g_game
 #include "app/racetask.h"                 // g_currentEvent, g_onlineStage
 #include "track/racetasks.h"              // g_turnBasedChallenge
 #include "render/graphicsmgr.h"
@@ -94,14 +94,14 @@ void CB3EventSummaryComponent::Init()
     Register(3);
     for (int i = 0; i < 3; i++) {
         // must go through a pointer
-        CFeItem480 *it = &m_items[i];
+        CEventSummaryRow *it = &m_items[i];
         it->sprite = 0;
         it->medal = 0;
         memset(&it->pair, 0, sizeof(it->pair));
         it->bar = 0;
     }
-    // m_texts[0..1] is probably a CFePair480 of its own; it must be cleared as one
-    ((CFePair480 *)m_texts)->Clear();
+    // m_texts[0..1] is probably a CEventSummaryTexts of its own; it must be cleared as one
+    ((CEventSummaryTexts *)m_texts)->Clear();
     m_texts[2] = 0;
     m_texts[3] = 0;
     m_texts[4] = 0;
@@ -149,7 +149,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     int layer = m_layer;
     int layer1 = m_layer + 1;
     int layer2 = m_layer + 2;
-    CFeItem480 *item = &m_items[index];
+    CEventSummaryRow *item = &m_items[index];
     float y = (float)index * krTitleEntryStepYPixels + krFirstRowY;
     item->bar = g_feFade.m_texDict.Alloc((int)m_root, layer);
     item->medal = g_feFade.m_texDict.Alloc((int)m_root, layer1);
@@ -437,7 +437,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         extra = 0;
         break;
     case 6:                             // crash event: three amounts of money, "CRASHBREAKER IN %1 WRECKS"
-        g_eventMarkers.GetStats(&stats[2], &stats[1], &stats[0]);
+        g_eventMarkers.GetMedalLimits(&stats[2], &stats[1], &stats[0]);
         gm = g_game.current->mode;
         if (gm->IsCooperative())
             count = g_currentEvent->crashBreakerCars;
@@ -633,7 +633,7 @@ void CB3EventSummaryComponent::Release()
         m_texts[2] = 0;
         m_items[0].medal = 0;
     } else {
-        CFeItem480 *item = m_items;
+        CEventSummaryRow *item = m_items;
         for (int n = 3; n != 0; n--, item++) {
             if (item->sprite) {
                 g_feFade.m_texDict.Free(layerA, item->sprite);

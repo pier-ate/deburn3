@@ -25,7 +25,7 @@ extern const float g_k3A7950 = 20.0f;
 #include "net/netsession_min.h"
 #include "app/feloader.h"
 #include "frontend/femisc.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/align.h"
 #include "audio/sfxplayer.h"
 #include "camera/screenlayout.h"
@@ -177,8 +177,8 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     g_sink[7] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 // 0x1C0520 SUiPanel::Init: the real body, satnav.uipanel.cpp (i4w).
-SPickList5 g_crashEventPaths[4];
-SPickList2 g_eventPaths[32];
+SCrashEventPath g_crashEventPaths[4];
+SEventPath g_eventPaths[32];
 float g_trackOutlineSides[8];
 CCarSlots g_carSlots;
 void *volatile g_drvEscapeE1CA0[] = { &g_carSlots, g_crashEventPaths, g_eventPaths };

@@ -3,7 +3,7 @@
 #include "frontend/newprofile.h"
 #include "frontend/onscreenkeyboard.h"
 #include "frontend/online/signin.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/savegame.h"
 #include "audio/sfxplayer.h"
 #include "common/conv.h"

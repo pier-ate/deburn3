@@ -8,7 +8,7 @@
 #include "common/pin.h"
 #include "core/conv.h"
 #include "common/align.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "app/racetask.h"
 #include "audio/sfxplayer.h"

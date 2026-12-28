@@ -162,7 +162,7 @@ extern const SFxListInfo g_fxListInfo[3] = { { 126, "coronaglow" }, { 72, "coron
 #include "game/racers.h"
 #include "race/playerflow.h"
 #include "core/matrix.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/maths.h"
 #include "world/entitymgr.h"
 #include "ai/airoad.h"
@@ -338,9 +338,9 @@ void CB3EffectsManager::Construct()
     skidMgr.buffer = 0;
     ScrapeMgr()->CScrapeMgr::CScrapeMgr();
     int n = g_fxListNext;
-    m_flash.state = 0;
-    m_flash.value = 0.0f;
-    m_flash.limit = 0.0f;
+    m_flash.m_mode = 0;
+    m_flash.m_time = 0.0f;
+    m_flash.m_duration = 0.0f;
     for (int k = 0; k < 3; k++)
         FxAllocList(lists[k], n, g_fxListInfo[k].count);
     g_fxListNext = n;
@@ -648,7 +648,7 @@ void __stdcall FxWreckedCarSmoke(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg
     CVec4 pos, dir, pt, old, step;      // must be shared by both arms
     if (state == 1) {
         const SCarPartModel *block = def->model;    // `racer` and `block` must stay named
-        const float *e = &block->anchorA.x;         // the body's box: e[0..2] one corner, e[4..6] the other (anchorB)
+        const float *e = &block->boxMax.x;         // the body's box: e[0..2] one corner, e[4..6] the other (boxMin)
         dir = car->vel;
         if (dir.Length() < 0.01f)
             dir = m.row[2];
@@ -724,7 +724,7 @@ void __stdcall SpawnWreckedSparkTrail(CB3EffectsManager *fxArg, SFxCrashCarEx *c
         float n = fx->m_frameTime * k;
         CVec4 p;
         m = car->def->m;
-        const CVec4 *q = &car->def->model->anchorA;
+        const CVec4 *q = &car->def->model->boxMax;
         k = q[1].z * kPoint95;
         float py = q[1].y;
         p.x = q[1].x;
@@ -3414,13 +3414,13 @@ void __stdcall SpawnImpactSparks(void *arg, const CVec4 *p, const CVec4 *vel1, C
 }
 
 // FUNCTION: 0x00188720
-// Starts the bluish white flash (0.8 s) at the head of the effects manager, a CScreenFade (world/environment.h), if none runs.
-void ArmTimer(SFxTimer *t)
+// Starts the bluish white flash over the whole screen (0.8 s) if none runs.
+void ArmTimer(CScreenFlash *t)
 {
-    if (t->state == 0) {
-        t->value = 0.0f;
-        t->state = 2;
-        t->limit = 0.8f;
+    if (t->m_mode == 0) {
+        t->m_time = 0.0f;
+        t->m_mode = 2;
+        t->m_duration = 0.8f;
     }
 }
 

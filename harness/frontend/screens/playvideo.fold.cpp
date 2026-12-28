@@ -15,7 +15,7 @@
 #include "frontend/fecommon.h"
 #include "app/feloader.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/flow/training.music.cpp"
 
 static void (*volatile g_c6Op)();

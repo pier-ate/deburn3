@@ -9,7 +9,7 @@ extern const float g_k3A7964 = 30.0f;
 #include "frontend/feicons.h"
 #include "frontend/barsprites.h"
 #include "render/eatrax.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"

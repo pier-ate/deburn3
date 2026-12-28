@@ -3,7 +3,7 @@
 #define FRONTEND_FLOW_H
 
 #include "core/inobject.h"
-#include "game/raceobj.h"             // feLocalPlayer, resumeRequest
+#include "game/b3game.h"              // feLocalPlayer, resumeRequest
 
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"

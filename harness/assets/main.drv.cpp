@@ -5,7 +5,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/align.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/soundmgr.h"
 #include "render/graphicsmgr.h"
 #include "gamemodes/memorytable.h"

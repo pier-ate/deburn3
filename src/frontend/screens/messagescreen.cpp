@@ -37,7 +37,7 @@ inline float UnplacedConstants192(float r) { return r * krPopupWidth; }
 #include "frontend/loadscreen.h"
 #include "frontend/helpbar.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 extern const float krBarTitleSlidePixels;  // 0x005707B0
 extern const float krBarTitleOutY;  // 0x005707EC

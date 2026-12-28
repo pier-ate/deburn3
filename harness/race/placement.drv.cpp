@@ -1,7 +1,7 @@
 // Harness driver for src/race/placement.cpp: call sites shaped like the originals.
 #include "race/playerflow.h"
 #include "race/placement.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "../common/conv.h"
 
 // Stand-ins for globals owned by other TUs.

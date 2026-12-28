@@ -9,7 +9,7 @@
 #include "app/feloader.h"
 #include "frontend/feheap.h"           // g_feHeapLayers
 #include "audio/sfxplayer.h"         // g_sfx
-#include "game/raceobj.h"            // g_game.input (CInput)
+#include "game/b3game.h"             // g_game.input (CInput)
 
 // CB3FrontEnd (g_frontEnd, 0x4D4008) is in include/app/feloader.h.
 
@@ -24,7 +24,7 @@ struct CVec4;
 
 // Sprites that show the picture of a movie, in the menus always g_frontEnd.m_movie. Both functions must stay free
 // __stdcall functions with the parameters in this order, the movie last.
-// 0x1C58A0 (render2d/fecamera): SetupMovieSprite plus scale/size at +0x28; movie=ESI, size=ECX,
+// 0x1C58A0 (render2d/moviesprite): SetupMovieSprite plus scale/size at +0x28; movie=ESI, size=ECX,
 // scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC).
 void __stdcall SetupMovieSpriteWithBorder(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                                    const CVec2 *size, const CVec2 *scale, const CXmvMovie *movie);

@@ -27,7 +27,7 @@ struct CB3MemoryManager
     CLock m_loadingScreen[9];                  // +0x074 the loading screen's textures; [8] (+0x0F4) its packed table
     CLock m_raceCarModels[6];                  // +0x104 vehicle models by slot, mode 1
     CLock m_rec164;                     // +0x164
-    CLock m_raceBloom;                     // +0x174 bloom, mode 1
+    CLock m_raceStaticTrack;                     // +0x174 the track's fixed part, mode 1
     CLock m_raceStreamBlocksA[10];                 // +0x184 world stream blocks A, mode 1
     CLock m_raceStreamBlocksB[18];                 // +0x224 world stream blocks B, mode 1
     CLock m_racePickups;                     // +0x344 pickups / splines, mode 1
@@ -35,7 +35,7 @@ struct CB3MemoryManager
     CLock m_raceTrafficModels[12];                 // +0x364 traffic models, mode 1
     CLock m_crashCarModels[6];                  // +0x424 vehicle models by slot, mode 2
     CLock m_rec484;                     // +0x484
-    CLock m_crashBloom;                     // +0x494 bloom, mode 2
+    CLock m_crashStaticTrack;                     // +0x494 the track's fixed part, mode 2
     CLock m_crashStreamBlocksA[19];                 // +0x4A4 world stream blocks A, mode 2
     CLock m_crashStreamBlocksB[35];                 // +0x5D4 world stream blocks B, mode 2
     CLock m_crashPickups;                     // +0x804 pickups / splines, mode 2
@@ -45,7 +45,7 @@ struct CB3MemoryManager
     CLock m_globeData;                     // +0x904 the globe / scratch buffer
     CLock m_rec914;                     // +0x914
     CLock m_menuEnvironment;                     // +0x924 type 4, mode 0: the environment
-    CLock m_menuBloom;                     // +0x934 bloom, mode 0
+    CLock m_menuStaticTrack;                     // +0x934 the track's fixed part, mode 0
     CLock m_frontEndTextures;                     // +0x944 Data/Frontend.txd (feloadtask)
     CLock m_rec954;                     // +0x954
     CLock m_moviePackets;                     // +0x964 the loader's packet buffer

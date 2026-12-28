@@ -1,12 +1,12 @@
 // Harness driver for src/fx/crashtags.cpp (racer score tags).
-#include "fx/racertags.h"
+#include "fx/crashtags.h"
 #include "fx/fxtypes.h"
 #include "audio/soundmgr.h"
 #include "gamemodes/modec.h"
 #include "game/eventrequest.h"
 #include "game/racers.h"
 #include "vehicle/netsnapshot.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "cg1/twod.h"
 #include "common/pin.h"
@@ -59,7 +59,7 @@ CTagEntry g_entries[2];
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     // 0x1AE531: lea edx,[edi+0x12B260]; push edx; call
-    ((CRacerTags *)(g_worldStub + 0x12B260 + i))->Render();
+    ((CB3CrashScore *)(g_worldStub + 0x12B260 + i))->Render();
     g_sink = g_compare(&g_entries[0], &g_entries[1]);
     // 0x165441: mov ecx,[esi+0x40]; mov eax,0x739C60; call
     BreakerAddHit(&g_breakerObj, g_hitCar + i);

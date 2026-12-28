@@ -41,7 +41,7 @@ const float krStateTextSize    = 24.0f;
 #include <string.h>
 #include "cg1/buddyclient.h"
 #include "frontend/fetextpos.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 
 #include "core/textbank.h"

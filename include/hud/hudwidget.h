@@ -25,7 +25,7 @@
 #include "cg1/fenode.h"                 // CGt2dFrame (CreateNode below calls its AddChildAt)
 #include "core/textbank.h"
 #include "game/racers.h"                 // not hud/racestate.h: the whole car class changes the code of StrikeSpriteDraw (0x5C380)
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 
 struct CHudSprite;
@@ -261,7 +261,7 @@ CUVRect MakeUVRect(const CVec2 &topLeft, const CVec2 &size, const CVec2 &texSize
 // ---- globals that belong to other files ----
 
 // The current mode (g_game.current, a CStageBase), g_game.series (event at +0xC) and
-// CB3Game::IsCrashMode are in include/game/raceobj.h.
+// CB3Game::IsCrashMode are in include/game/b3game.h.
 bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 
 // The player's input device: the CPad (include/game/input.h) of each local player.

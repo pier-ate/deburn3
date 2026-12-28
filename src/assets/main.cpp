@@ -22,7 +22,7 @@
 #include "core/inobject.h"
 #include <float.h>
 #include <xtl.h>                        // Direct3D_SetPushBufferSize
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/soundmgr.h"
 #include "core/vec2.h"
 #include "core/conv.h"

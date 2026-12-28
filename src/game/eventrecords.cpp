@@ -29,7 +29,7 @@
 #include "game/eventrequest.h"
 #include "core/conv.h"
 #include "cg1/statemachine.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/menuflow.h"
 #include "assets/idlist.h"
 #include "assets/events.h"

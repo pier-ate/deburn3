@@ -28,7 +28,7 @@
 #include "frontend/online/rankings.h"
 #include "net/netsession_min.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "assets/vehicledb.h"          // FindCrashEventIndex
 #include "camera/tracktables.h"         // FindTrackIndex
 #include "frontend/fetext.h"            // FormatMoney, FormatTime

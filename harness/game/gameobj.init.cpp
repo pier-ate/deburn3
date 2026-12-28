@@ -1,5 +1,5 @@
 // p245: stand-ins for the callees of CB3Game::Init (0x15A60) and the globals it touches.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/statustable.h"
 #include "gamemodes/memorytable.h"
 #include "game/savegame.h"

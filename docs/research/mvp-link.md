@@ -132,7 +132,7 @@ the XISO with `tools/xisopatch.py`, runs xemu under its GDB stub and kills xemu 
 
 - **The XBE loads.** The kernel accepts it, maps it and reaches `mainCRTStartup` about 1.5 s after power-on.
 - The CRT runs the src static initialisers, and **`_main` is reached**.
-- The first trap is in an initialiser: `??0CUVRect@@QAE@ABUCVec2@@00@Z`, from `_$E13` in vehicle/raceresults. The
+- The first trap is in an initialiser: `??0CUVRect@@QAE@ABUCVec2@@00@Z`, from `_$E13` in vehicle/raceposition. The
   constructor is declared in `include/hud/hudwidget.h` but has no body and no address. MakeUVRect `0x4D990`
   takes its arguments in a different order, so it is not an alias.
 - In `main`, `CB3Game::Init` (0x15A60, decompiled) runs. It hits the traps `CStatusTable::V00` (no VA),

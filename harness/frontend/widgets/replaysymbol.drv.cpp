@@ -8,7 +8,7 @@
 #define FE_WIDGETMGR
 static volatile int g_slideSink;
 #include "frontend/widgets/widget_standins.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/fesprite.h"
 #include "frontend/scrollbar.h"
 #include "vehicle/netsnapshot.h"

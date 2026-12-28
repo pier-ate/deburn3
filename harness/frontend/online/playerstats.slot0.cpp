@@ -3,7 +3,7 @@
 #include "frontend/online/lobbypage.h"
 #include "frontend/widgetmgr.h"
 #include "net/netsession_min.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "common/conv.h"
 #include "common/pin.h"

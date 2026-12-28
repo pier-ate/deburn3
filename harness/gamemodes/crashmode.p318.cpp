@@ -3,7 +3,7 @@
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "common/align.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "hud/hudplayer_min.h"
 #include "fx/fxtypes.h"
 #include "app/racetask.h"

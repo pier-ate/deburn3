@@ -3,7 +3,7 @@
 #include "frontend/online/newsandterms.h"
 #include "frontend/online/terms.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "cg1/unicode.h"
 #include "common/conv.h"
 #include "common/pin.h"

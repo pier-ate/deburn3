@@ -39,7 +39,7 @@ inline float UnplacedConstants222(float r) { return r * krPopupWidth; }
 #include "frontend/fecommon.h"
 #include "frontend/fescreen.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C

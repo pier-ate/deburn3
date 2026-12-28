@@ -1,7 +1,7 @@
 // Stand-ins for the callees of DrawBoostFlames (0x4AE40): its sub-draws 0x48C00..0x4A740, the 2D state
 // setters, IsCrashMode and the data it reads.
 #include "render/boostwidget.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "cg1/twod.h"
 #include "core/conv.h"
 #include "common/align.h"

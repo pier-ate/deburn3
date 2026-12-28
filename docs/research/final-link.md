@@ -1330,7 +1330,7 @@ Two lessons:
 
 Left (linkctx on finallink_esc230): traps D3D_DestroyResource (0x31800, 0x1C6B30: the XDK's
 `?DestroyResource@D3D@@YGXPAUD3DResource@@@Z`, resource in EDI), CLobbyScreenView::Activate (0x6F0E0, is
-COnlineScreen3ABE74::Activate), CRaceProgress::IsAheadOf (0x106370; vehicle/raceresults too: the game's 0x194200 is
+COnlineScreen3ABE74::Activate), CRaceProgress::IsAheadOf (0x106370; vehicle/raceposition too: the game's 0x194200 is
 score.cpp's RaceProgressAhead, and a free-function view at the call site schedules differently, so the member
 form should become the definition, as esc229 did for CSoundPlayer::Play). Kind 4 (15 pinned members): not
 attempted. Non-trap swaps left: atol -> atoi (0xB23F0, 0x1B8EF0), MmFreeContiguousMemory -> XPhysicalFree

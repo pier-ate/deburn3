@@ -2,7 +2,7 @@
 // selectors and cursor moves, and the keyboard sound cues.
 #include "frontend/online/nameentry.h"
 #include "frontend/onscreenkeyboard.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "common/conv.h"
 #include "common/pin.h"

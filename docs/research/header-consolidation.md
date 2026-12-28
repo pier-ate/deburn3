@@ -152,7 +152,7 @@ Harness matches per subsystem:
 `m_banks` (+0x4E4, was `g_soundBanks`) and `m_player` (+0x534, was `g_soundPlayer`) are members now.
 The types stay in `audio/soundparams.h`.
 
-### raceobj (`include/game/raceobj.h`)
+### raceobj (`include/game/b3game.h`)
 
 - **New members** of `CB3Game`:
   - `input` (+0x706C), replacing `g_input` everywhere;

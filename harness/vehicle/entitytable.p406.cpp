@@ -4,7 +4,7 @@
 #include "common/align.h"
 #include "core/conv.h"
 #include "core/defs.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "traffic/carview.h"
 #include "vehicle/entitycontacts.h"
 #include "vehicle/crashprops.h"

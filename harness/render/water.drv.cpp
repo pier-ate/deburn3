@@ -16,11 +16,11 @@
 #include "vehicle/netsnapshot.h"
 #include "world/environment.h"
 #include "game/racers.h"
-#include "game/raceobj.h"               // g_race.crashSetup2P
+#include "game/b3game.h"                // g_race.crashSetup2P
 #include "vehicle/vehiclesim.h"
 
 // 0x1C8F70 (real callee, this=EAX, out=ECX)
-#include "../../src/cg1/movie/lightrig.cpp"
+#include "../../src/cg1/movie/viewfrustum.cpp"
 
 CGraphicsManager g_graphicsManager;
 CB3Game g_game;

@@ -39,7 +39,7 @@ const float krLargeMotorShare = 0.9f;
 #include "world/entitymgr.h"
 #include <string.h>
 #include <stddef.h>
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "vehicle/netsnapshot.h"
 #include "cg1/cgsid.h"
@@ -297,7 +297,7 @@ static __forceinline void SpawnDebrisPieceInl(SCarDamage *damage, int c, CPartDy
             return;
         d.Normalise();
     }
-    float length = def->model->anchorA.z - def->model->anchorB.z;
+    float length = def->model->boxMax.z - def->model->boxMin.z;
     if (c >= 6 && c <= 10) {
         D->m_weightClass = 3;
     } else {
@@ -789,7 +789,7 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
         ((SDebugWallBuffer *)c->m_wallQuads)->GatherWalls(slot);
     else
         c->m_numWallQuads = 0;
-    if (c->m_playerRacer->progress.out)
+    if (c->m_playerRacer->progress.aiControlled)
         ((CAICarSlots *)car)->Update(arg);
     else
         ((CCarSlot9Base *)car)->CCarSlot9Base::StepPhysics(arg);
@@ -877,7 +877,7 @@ void CVehicle::GetDrivingControls()
         ((CCarSlot9Base *)this)->CCarSlot9Base::GetDrivingControls();
         return;
     }
-    if (r->progress.out) {
+    if (r->progress.aiControlled) {
         ((CAICarSlots *)this)->Controls();
         return;
     }
@@ -1020,7 +1020,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     }
     CRacer *racer = car->m_playerRacer;
     CPad *pad = *racer->progress.pads;
-    if (racer->progress.out)
+    if (racer->progress.aiControlled)
         return;
     float accel = pad->Value(23);
     if (accel > 1.0f)

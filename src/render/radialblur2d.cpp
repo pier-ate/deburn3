@@ -32,19 +32,19 @@ CVec2 g_feViewHeader(0.5f, 0.5f);               // 0x00409710
 // Closes the view that is open: draws what is still waiting, hands over the view's bounds, lets the view go and shows the
 // picture. (This function's code also depends on FeEndViewQuad in frontend/widgets/satnav.cpp, which takes its
 // address for OpenIntro.)
-void FeEndView(int unused, const CFeBounds *bounds)
+void FeEndView(int unused, const CSpeedBlurSettings *bounds)
 {
     CFeViewRecord *rec = g_feViewRecord;
     if (g_2dBatchCount > 0)
         Flush2D();
     HudEndBatch();
     *(CVec2 *)rec->header = g_feViewHeader;
-    rec->bounds.v[0] = bounds->v[0];
-    rec->bounds.v[1] = bounds->v[1];
-    rec->bounds.v[2] = bounds->v[2];
-    rec->bounds.v[3] = bounds->v[3];
-    rec->bounds.v[4] = bounds->v[4];
-    rec->bounds.v[5] = bounds->v[5];
+    rec->blur.v[0] = bounds->v[0];
+    rec->blur.v[1] = bounds->v[1];
+    rec->blur.v[2] = bounds->v[2];
+    rec->blur.v[3] = bounds->v[3];
+    rec->blur.v[4] = bounds->v[4];
+    rec->blur.v[5] = bounds->v[5];
     rec->m_20 = 0.0f;
     rec->m_24 = 0.0f;
     rec->m_28 = 0.0f;

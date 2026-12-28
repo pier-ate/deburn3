@@ -360,7 +360,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 358,src/frontend/render/panelexdraw.cpp,0x0FAE00,0x0FB810,1,2566,,,online game session / networking,high,row 342; goes to src/frontend/render/panelexsprite.cpp
 359,src/frontend/render/barsprite.cpp,0x0FB810,0x0FBCE0,2,1208,329,,online game session / networking,high,row 343; a file of the game; start high 1.00: rule: same
 360,src/net/netmsgblocks.cpp,0x0FBCE0,0x0FBD50,1,110,330,,online game session / networking,high,row 344; a file of the game; start high 0.97: no call or data joins the two sides
-361,src/net/netmsgcarevent.cpp,0x0FBD50,0x0FBD90,1,55,331,,online game session / networking,medium,row 345; a file of the game; start medium 0.86: another class
+361,src/net/netmsggamemodestatus.cpp,0x0FBD50,0x0FBD90,1,55,331,,online game session / networking,medium,row 345; a file of the game; start medium 0.86: another class
 362,src/net/netmsgvoicestate.cpp,0x0FBD90,0x0FBDD0,1,51,332,,online game session / networking,medium,row 346; a file of the game; start medium 0.86: another class
 363,src/net/ipaddress.cpp,0x0FBDD0,0x0FBE60,2,131,333,,online game session / networking,medium,row 347; a file of the game; start medium 0.73: no call or data joins the two sides
 364,src/net/playeraddress.cpp,0x0FBE60,0x0FBED0,2,96,334,,online game session / networking,medium,row 348; a file of the game; start medium 0.70: no call or data joins the two sides
@@ -506,8 +506,8 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 504,src/race/watchownstate.cpp,0x168BF0,0x168CF0,1,244,441,,AI drivers,high,row 459; a file of the game; start high 0.97: another vtable class (0x3AA0DC)
 505,src/race/requestcamerastate.cpp,0x168CF0,0x168D60,1,110,442,,AI drivers,high,row 460; a file of the game; start high 0.97: another vtable class (0x3A9044)
 506,src/race/watchotherstate.cpp,0x168D60,0x168FC0,2,598,443,m:3a964c,AI drivers,high,row 461; a file of the game; start high 0.97: another vtable class (0x3A964C)
-507,src/race/crashcamerastate.cpp,0x168FC0,0x169390,1,968,444,m:3a94f4,AI drivers,high,row 462; a file of the game; start high 0.97: another vtable class (0x3A94F4)
-508,src/race/crashcamerastate.cpp,0x169390,0x169490,1,256,445,,AI drivers,low,row 463; goes to src/ai/ai_r463.cpp; start low 0.39
+507,src/race/rollingstartcamerastate.cpp,0x168FC0,0x169390,1,968,444,m:3a94f4,AI drivers,high,row 462; a file of the game; start high 0.97: another vtable class (0x3A94F4)
+508,src/race/rollingstartcamerastate.cpp,0x169390,0x169490,1,256,445,,AI drivers,low,row 463; goes to src/ai/ai_r463.cpp; start low 0.39
 509,src/ai/aibehaviourstart.cpp,0x169490,0x169540,1,173,446,,AI drivers,high,row 464; a file of the game; start high 0.98: no call or data joins the two sides
 510,src/ai/aibehaviour.cpp,0x169540,0x16A9F0,14,5237,447,,AI drivers,low,row 465; a file of the game; start low 0.16
 511,src/ai/aiarbitrator.cpp,0x16A9F0,0x16AA50,1,82,448,,AI drivers,medium,row 466; goes to src/ai/aireset.cpp; start medium 0.65
@@ -543,7 +543,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 541,src/vehicle/vehiclemodel.cpp,0x18DE00,0x18E670,10,2102,469,,vehicle models + entity classes,medium,row 488; goes to src/vehicle/modelbase.cpp; start medium 0.82: another vtable class (0x3B1204)
 542,src/vehicle/b3playercar.cpp,0x18E670,0x18E6B0,1,64,470,,vehicle models + entity classes,high,row 489; a file of the game; start high 0.90: another vtable class (0x3B11A0)
 543,src/vehicle/vehiclemodel.cpp,0x18E6B0,0x18E820,2,355,471,,vehicle models + entity classes,high,row 490; goes to src/vehicle/networkcar.cpp; start high 0.90: another vtable class (0x3B11C8)
-544,src/vehicle/raceresults.cpp,0x18E820,0x18EA50,3,550,472,,vehicle models + entity classes,low,row 491; a file of the game; start low 0.47: no call or data joins the two sides
+544,src/vehicle/raceposition.cpp,0x18E820,0x18EA50,3,550,472,,vehicle models + entity classes,low,row 491; a file of the game; start low 0.47: no call or data joins the two sides
 545,src/vehicle/cartags.cpp,0x18EA50,0x18FE20,4,5036,473,,vehicle models + entity classes,low,row 492; a file of the game; start low 0.43: no call or data joins the two sides
 546,src/vehicle/carcontrols.cpp,0x18FE20,0x190110,4,738,474,,vehicle models + entity classes,low,row 493; a file of the game; start low 0.33
 547,src/vehicle/netsnapshot.cpp,0x190110,0x190220,1,264,475,,vehicle models + entity classes,medium,row 494; start medium 0.75: another class
@@ -553,7 +553,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 551,src/score/scoreshadow.cpp,0x19A3E0,0x19A9E0,3,1514,478,,scoring: burnout points + boost earning,medium,row 497; a file of the game; start medium 0.68: no call or data joins the two sides
 552,src/score/scoregate.cpp,0x19A9E0,0x19AAC0,1,223,479,,scoring: burnout points + boost earning,medium,row 498; a file of the game; start medium 0.68: no call or data joins the two sides
 553,src/world/markerboard.cpp,0x19AAC0,0x19AE10,1,833,480,,track bloom / static world,high,row 499; a file of the game; start high 0.96: no call or data joins the two sides
-554,src/world/trackbloom.cpp,0x19AE10,0x19B1B0,2,919,481,,track bloom / static world,medium,row 500; a file of the game; start medium 0.70: no call or data joins the two sides
+554,src/world/statictrack.cpp,0x19AE10,0x19B1B0,2,919,481,,track bloom / static world,medium,row 500; a file of the game; start medium 0.70: no call or data joins the two sides
 555,src/world/meshrenderer.cpp,0x19B1B0,0x19B1E0,1,48,482,,track bloom / static world,low,row 501; a file of the game; start low 0.53: no call or data joins the two sides
 556,src/world/texanim.cpp,0x19B1E0,0x19B440,1,599,483,,track bloom / static world,medium,row 502; a file of the game; start medium 0.78: another class
 557,src/world/meshbatch.cpp,0x19B440,0x19B4A0,1,90,484,,track bloom / static world,medium,row 503; a file of the game; start medium 0.78: another class
@@ -626,7 +626,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 624,src/cg1/render2d/sprites.cpp,0x1C3750,0x1C4750,6,4055,,,2D / UI rendering library,low,row 562; goes to src/cg1/render2d/celldraw.cpp; start low 0.37
 625,src/cg1/render2d/sprites.cpp,0x1C4750,0x1C4FA0,7,2075,,,2D / UI rendering library,low,row 563; goes to src/cg1/render2d/celltext.cpp; start low 0.14
 626,src/cg1/render2d/sprites.cpp,0x1C4FA0,0x1C57C0,5,2028,,,2D / UI rendering library,low,row 564; goes to src/cg1/render2d/captiontext.cpp; start low 0.20
-627,src/cg1/render2d/fecamera.cpp,0x1C57C0,0x1C6020,5,2101,,,2D / UI rendering library,low,row 565; a file of the game; start low 0.44
+627,src/cg1/render2d/moviesprite.cpp,0x1C57C0,0x1C6020,5,2101,,,2D / UI rendering library,low,row 565; a file of the game; start low 0.44
 628,src/cg1/render2d/spriteview.cpp,0x1C6020,0x1C6850,8,2031,,,2D / UI rendering library,low,row 566; a file of the game; start low 0.36
 629,src/cg1/render2d/batch2d.cpp,0x1C6850,0x1C8650,21,7507,,,2D / UI rendering library,low,row 567; a file of the game; start low 0.49: another class
 630,src/cg1/render2d/texelbias.cpp,0x1C8650,0x1C8690,1,50,,,2D / UI rendering library,low,row 568; a file of the game; start low 0.48: no call or data joins the two sides
@@ -635,7 +635,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 633,src/cg1/render2d/viewcamera.cpp,0x1C8870,0x1C8C10,2,908,509,,2D / UI rendering library,high,row 571; a file of the game; start high 0.95: no call or data joins the two sides
 634,src/cg1/movie/rendertarget.cpp,0x1C8C10,0x1C8DA0,2,385,510,,movie playback (XMV) + misc,medium,row 572; a file of the game; start medium 0.80: another class
 635,src/cg1/movie/packedtexture.cpp,0x1C8DA0,0x1C8F70,4,445,511,,movie playback (XMV) + misc,medium,row 573; a file of the game; start medium 0.75: another class
-636,src/cg1/movie/lightrig.cpp,0x1C8F70,0x1C9200,1,642,512,,movie playback (XMV) + misc,medium,row 574; a file of the game; start medium 0.75: another class
+636,src/cg1/movie/viewfrustum.cpp,0x1C8F70,0x1C9200,1,642,512,,movie playback (XMV) + misc,medium,row 574; a file of the game; start medium 0.75: another class
 637,src/cg1/movie/movieframe.cpp,0x1C9200,0x1C92C0,1,189,513,,movie playback (XMV) + misc,medium,row 575; a file of the game; start medium 0.75: another class
 638,src/cg1/movie/moviectl.cpp,0x1C92C0,0x1C9480,2,429,514,,movie playback (XMV) + misc,medium,row 576; start medium 0.64: another class
 639,src/cg1/movie/xmvmovie.cpp,0x1C9480,0x1C9500,1,119,,,movie playback (XMV) + misc,medium,row 576; goes to src/cg1/movie/moviectl.cpp

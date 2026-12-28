@@ -10,7 +10,7 @@ extern const float g_k398CC0 = 240.0f;
 #include "common/xmmparam.h"
 #include "common/pin.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "assets/events.h"
 #include "frontend/fecommon.h"
 

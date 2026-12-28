@@ -555,7 +555,7 @@ Rows 281-284 288-291 293 296 303 304 312 316 319 320 323 326 327 are complete (s
    name that a header has shows as "no fit".
 9. **Zero dwords between small tables are unused first entries.** g_comboRepeatMsg starts at 0x3A4AEC with 4 zero bytes (kinds 0 and 1), g_slamMsgOwn at 0x3A4B14 (slam kind 0); byte tables are aligned to 4 only.
 10. **More than 100 compile errors after `filemerge.py --move` can be one lost macro** (row 496: `RAWF`, moved as an empty #define / #undef pair). `--keep`, compile, read the first line.
-11. **After a split of a shared source, look at its include headers** (`render2d006_real.h` brings in batch2d.cpp, whose 0x1C58A0 and 0x1C5F40 are in fecamera.cpp now): two functions of C_vt_003AB4D0 and
+11. **After a split of a shared source, look at its include headers** (`render2d006_real.h` brings in batch2d.cpp, whose 0x1C58A0 and 0x1C5F40 are in moviesprite.cpp now): two functions of C_vt_003AB4D0 and
     one of widgets/recordlist differed until the harness had the second file.
 
 ## q18x: the files that were left (2026-12-26)
@@ -601,7 +601,7 @@ tools/hdrlink.py forces nothing in front of a file any more; it only passes `-DB
 1. **A split needs the game's link order in the harness.** The file cut off stands in front of the rest in the game, and LTCG's ties (which of two equal blocks comes first, which register) follow
    the object order. `// HARNESS-ORDER: link-first` in a harness file (`<old>.<new>_src.cpp`) links its object in front of the source under test (tools/harness.py `link_order`). Rows 370 and 519 were
    refused by `filesplit.py --try` (0x112E70, 0x1A9930) and hold with it.
-2. **A tie can also hang on the headers of the other object**: 0x112E70 (entitytable.cpp) matches when contactimpulse.cpp includes game/raceobj.h or gamemodes/modec.h and differs without them,
+2. **A tie can also hang on the headers of the other object**: 0x112E70 (entitytable.cpp) matches when contactimpulse.cpp includes game/b3game.h or gamemodes/modec.h and differs without them,
    though contactimpulse.cpp uses nothing of either.
 3. **filesplit.py can leave an annotation behind its function** ("symbol not found" for 0x1ACE00) and a helper in the wrong half (EntityMgr_InitBuffers, called only through a header, 0x1A9930).
    Look at both before blaming the compiler.

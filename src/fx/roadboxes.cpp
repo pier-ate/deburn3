@@ -24,7 +24,7 @@
 #include "core/rdataconst.h"
 #include "net/netsession_min.h"
 #include "core/conv.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "app/racetask.h"
 #include "audio/sfxplayer.h"

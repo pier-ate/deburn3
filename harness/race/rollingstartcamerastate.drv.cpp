@@ -1,7 +1,7 @@
-// Harness driver for src/race/crashcamerastate.cpp.
+// Harness driver for src/race/rollingstartcamerastate.cpp.
 extern const float krBoardTextScale = 1.4f;        // g_k3925A40x003925A4 (rdataconst.h)
 #include "core/inobject.h"
-#include "race/crashcamerastate.h"
+#include "race/rollingstartcamerastate.h"
 #include "game/racers.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -43,7 +43,7 @@ CB3PlayerCameraStateRollingStart g_state;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *st)
 {
-    EnterCrash(flow, st);
+    BeginRollingStart(flow, st);
 }
 extern "C" __declspec(dllexport) void HarnessMsg(int msg, int ctx, int a, int b)
 {

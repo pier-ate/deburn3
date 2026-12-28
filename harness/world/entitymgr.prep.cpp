@@ -7,14 +7,14 @@
 #include "world/entitymgr.h"
 #include "app/appstate.h"
 #include "app/racetask.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "render/graphicsmgr.h"
 #include "render/water.h"
 #include "world/environment.h"
 #include "world/worldstream.h"
 #include "world/trafficnet.h"
 #include "physics/corona.h"
-#include "fx/racertags.h"
+#include "fx/crashtags.h"
 #include "world/eventmarkers.h"
 #include "score/scoreshadow.h"
 #include "core/conv.h"
@@ -25,7 +25,7 @@ static void (*volatile g_pFp)();
 static volatile int g_pA, g_pB, g_pC;
 
 struct SBlurParams;
-struct CRaceResults;
+struct CB3RacePosition;
 struct CFeViewRecord;
 
 // 0x19D100: this=ESI.
@@ -67,7 +67,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     ALIGN_NEED();
     CONV_STACK(fx); CONV_STACK(view);
     g_pA = (int)fx + view + 1;      // esc330: the `+ k`s below keep identical bodies apart (the linker folded
-                                    // CoronaFxDraw/RenderTraffic/DrawBlobShadows/DrawResultTags: tools/foldaudit.py)
+                                    // CoronaFxDraw/RenderTraffic/DrawBlobShadows/DrawRacePositions: tools/foldaudit.py)
     g_pFp();
 }
 PIN_FUNC(CoronaFxDraw);
@@ -104,9 +104,9 @@ void CEventMarkers::DrawMarkers(int player)
     s_player = player;
 }
 // 0x17E100: this pushed, ret 4.
-void CRacerTags::Render() { CONV_STACK_THIS(); ALIGN_NEED(); g_pA = (int)this + 5; g_pFp(); }   // esc330: != DrawHudCarTags
+void CB3CrashScore::Render() { CONV_STACK_THIS(); ALIGN_NEED(); g_pA = (int)this + 5; g_pFp(); }   // esc330: != DrawTrafficValues
 // 0x18EA50: view=EAX, results pushed, ret 4. 0x18EE10: arg pushed, ret 4.
-void __stdcall DrawResultTags(CRaceResults *results, int view)
+void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
 {
     ALIGN_NEED();
     CONV_STACK(results);
@@ -114,8 +114,8 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
     g_pFp();
     g_pA = (int)results;
 }
-void __stdcall DrawHudCarTags(void *arg) { ALIGN_NEED(); CONV_STACK(arg); g_pA = (int)arg; g_pFp(); }
-PIN_FUNC(DrawHudCarTags);
+void __stdcall DrawTrafficValues(void *arg) { ALIGN_NEED(); CONV_STACK(arg); g_pA = (int)arg; g_pFp(); }
+PIN_FUNC(DrawTrafficValues);
 // 0x13FB0: this=EDI.
 void CAppState::DrawDebug()
 {

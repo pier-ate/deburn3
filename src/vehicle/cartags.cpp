@@ -38,7 +38,7 @@ const float krTagFullScale    = 1.25f;
 #include "core/textbank.h"
 #include "core/conv.h"
 #include "game/racers.h"
-#include "vehicle/raceresults.h"
+#include "vehicle/raceposition.h"
 #include "audio/sound3d.h"
 #include "vehicle/poolcar.h"
 #include "vehicle/carentity.h"
@@ -98,7 +98,7 @@ static __forceinline void Set2DZTestOff()
     }
 }
 
-// ---- 0x18EA50: the tags above the rivals (DrawResultTags) ----
+// ---- 0x18EA50: the tags above the rivals (DrawRacePositions) ----
 void Set2DZTest(bool enable);         // 0x001C8690 (state2d.cpp)
 void Set2DStateB(int index);            // 0x001C83D0
 
@@ -106,7 +106,7 @@ void Set2DStateB(int index);            // 0x001C83D0
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
                              float scale, int money, bool moneyTag, float flagScale);
 
-// DrawResultTags calls CVec4::Length (0x13C10); it must do so through this wrapper, which must be inline and never
+// DrawRacePositions calls CVec4::Length (0x13C10); it must do so through this wrapper, which must be inline and never
 // expanded.
 inline __declspec(noinline) float ResultLengthOf(const CVec4 &v) { return v.Length(); }
 
@@ -114,10 +114,10 @@ inline __declspec(noinline) float ResultLengthOf(const CVec4 &v) { return v.Leng
 // Draws a tag with the place in the race above every other racer's car, as local racer `view` sees them, while that one is
 // neither crashing nor out of the race. Sorts the cars by their distance from the camera and draws the nearest last. The place
 // is the racer's rank; in Road Rage it is one more than the number of racers still racing that are ahead.
-void __stdcall DrawResultTags(CRaceResults *results, int view)
+void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
 {
     bool begun = false;
-    if (results->modeValue && g_session != &g_tracker) {
+    if (results->positionType && g_session != &g_tracker) {
         CRacer *self = &g_raceState.racerPool[view];
         int selfSlot = self->progress.slot;
         if (!self->progress.crashing && !self->progress.finishReason) {
@@ -175,7 +175,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                     continue;
                 CCarEntity *car = (CCarEntity *)g_slotCars[idx].car;
                 CVec4 pos = car->m_matrix->row[3];
-                pos.y = car->m_def->model->anchorA.y + pos.y;       // the top of its body
+                pos.y = car->m_def->model->boxMax.y + pos.y;       // the top of its body
                 if (!begun) {
                     begun = true;
                     HudBeginBatch();
@@ -197,7 +197,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
 
 // FUNCTION: 0x0018ee10
 // Draws the money tag of every crashed car.
-void __stdcall DrawHudCarTags(void *arg)
+void __stdcall DrawTrafficValues(void *arg)
 {
     bool begun = false;
     if (g_session != &g_tracker) {
@@ -233,8 +233,8 @@ extern unsigned short g_hudTagName[64]; // 0x00494E78 (the last character is for
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
                              float scale, int money, bool moneyTag, float flagScale);
 
-// What the `tags` pointers of this file are: the race results (world+0x126B50) and behind them a text for each car.
-struct CTagTexts : CRaceResults
+// What the `tags` pointers of this file are: the race positions (world+0x126B50) and behind them a text for each car.
+struct CTagTexts : CB3RacePosition
 {
     unsigned short text[1][64];         // +0x24 one for each of g_flowCarTags (more than one)
 };
@@ -249,9 +249,9 @@ void CHudCar::DrawTag(int idx, void *tags, int money, float scale, bool flag)
     CCarEntity *car = (CCarEntity *)this;       // or a wreck, a CPoolCar
     SCarDefinition *h = car->m_def;
     CVec4 pos;
-    g_hudTagHeight = h->model->anchorA.y;
+    g_hudTagHeight = h->model->boxMax.y;
     pos = car->m_matrix->row[3];
-    pos.y += h->model->anchorA.y;
+    pos.y += h->model->boxMax.y;
     unsigned short *text = ((CTagTexts *)tags)->text[idx];
     FormatMoney(text, money);
     int nameId;
@@ -390,11 +390,11 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 // - Chooses its colour, how far it has faded, and what to draw:
 //   a money tag (moneyTag) is the amount, the car's name under it and an upright line beside both. It takes its colour from the
 //   amount; as `scale` grows it fades in up to 0.5 and out from 1.25 to 1.75, but the one caller always passes 0.5;
-//   a rival's tag is a triangle when far away and `text` when near, as `enabled` and the style (modeValue, from the game mode)
+//   a rival's tag is a triangle when far away and `text` when near, as `enabled` and the style (positionType, from the game mode)
 //   say, with a bar for the car's health (style 3) and the racer's name (styles 4 and 5, or a local player). It is red for
 //   a racer with a revenge due and orange for the one just hit.
 // - Draws the triangle or the text, then the money tag's name and line, the health bar, the racer's name.
-// `tags` is the CRaceResults, `a` the tag's place in the drawing order, `b` the racer it is for, `c` the local racer who sees
+// `tags` is the CB3RacePosition, `a` the tag's place in the drawing order, `b` the racer it is for, `c` the local racer who sees
 // it. `flagScale` is where the text lies: 0 = to the right of the point, 0.5 = its middle on it.
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
                              float scale, int money, bool moneyTag, float flagScale)
@@ -442,17 +442,17 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     if (moneyTag)
         box = false;
     else {
-        if (((CRaceResults *)tags)->enabled[a] == 0) {
+        if (((CB3RacePosition *)tags)->enabled[a] == 0) {
             box = true;
-            if (z < krTagBarZ && ((CRaceResults *)tags)->count == 1) {
+            if (z < krTagBarZ && ((CB3RacePosition *)tags)->count == 1) {
                 box = false;
-                ((CRaceResults *)tags)->enabled[a] = 1;
+                ((CB3RacePosition *)tags)->enabled[a] = 1;
             }
         } else {
             box = false;
-            if (krTagBarZ < z && ((CRaceResults *)tags)->count == 1) {
+            if (krTagBarZ < z && ((CB3RacePosition *)tags)->count == 1) {
                 box = true;
-                ((CRaceResults *)tags)->enabled[a] = 0;
+                ((CB3RacePosition *)tags)->enabled[a] = 0;
             }
         }
     }
@@ -506,7 +506,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         name = false;
         col2.w = alpha;
     } else {
-        switch (((CRaceResults *)tags)->modeValue) {
+        switch (((CB3RacePosition *)tags)->positionType) {
         case 1:
             col1 = kTagBlue;
             box = true;

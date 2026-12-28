@@ -40,7 +40,7 @@
 #include "cg1/buddyclient.h"
 #include "net/netsession_min.h"
 #include "core/textbank.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/conv.h"
 #include "render/graphicsmgr.h"
 

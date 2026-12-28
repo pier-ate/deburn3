@@ -2,7 +2,7 @@
 // did not have while the body was an MVP-only draft.
 #include "core/conv.h"
 #include "game/gameobj.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "render/water.h"
 
 static void (*volatile g_e685fp)();

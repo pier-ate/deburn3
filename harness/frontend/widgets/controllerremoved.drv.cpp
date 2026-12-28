@@ -1,7 +1,7 @@
 // Harness driver for src/frontend/widgets/controllerremoved.cpp.
 #include "frontend/controllerremoved.h"
 #include "frontend/fecommon.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "common/conv.h"
 #include "common/pin.h"

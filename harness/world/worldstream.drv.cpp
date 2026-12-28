@@ -8,7 +8,7 @@
 #include "game/statustable.h"
 #include "common/conv.h"
 #include "common/pin.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "cg1/hddfile.h"
 #include "core/loadqueue.h"

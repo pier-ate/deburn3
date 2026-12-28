@@ -829,7 +829,7 @@ void ProgressStartLap(CRaceProgress *p)
         p->burnoutLap = true;
 }
 
-#include "vehicle/raceresults.h"
+#include "vehicle/raceposition.h"
 #include "vehicle/carentity.h"
 #include "fx/fxtypes.h"
 #include <float.h>
@@ -2022,7 +2022,7 @@ void DetectAndScoreTailgating(CRaceProgress *p)
 #include "camera/cameratuning.h"
 #include "world/eventdata.h"
 #include "gamemodes/gamemode.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 // The category minima of the score-event slots ("Vt" in the names is wrong: they are floats, not vtables).
 extern float g_airMinima[];     // 0x003F7550
@@ -2148,7 +2148,7 @@ bool CB3Score::Prepare(int slot)
     slamsTaken.count = 0;
     slamsTaken.total = 0.0f;
     slamsTaken.when = -1.0f;
-    slamsTaken.flag = false;
+    slamsTaken.lastWasShunt = false;
     slamKind = 0;
     lastTakedown = 0;
     contactRacer = 0;
@@ -2964,8 +2964,8 @@ void ScoreUpdate(CRaceProgress *progress)
                 CCarEntity *car = SLOT_CAR(p->racer->progress.slot);
                 ((CVehicle *)car)->SetForwardSpeed(kr50MilesPerHour);
                 CRacer *racer = p->racer;
-                if (racer->progress.kind == RACERKIND_PLAYER && racer->progress.out != 1) {
-                    racer->progress.out = true;
+                if (racer->progress.kind == RACERKIND_PLAYER && racer->progress.aiControlled != 1) {
+                    racer->progress.aiControlled = true;
                     racer->progress.LastDriveDir().v = _mm_setzero_ps();
                     racer->progress.Planner().Reset();
                 }
@@ -2976,8 +2976,8 @@ void ScoreUpdate(CRaceProgress *progress)
             if (now > p->startTime) {                   // the start time has passed: GO
                 CRacer *racer = p->racer;
                 if (racer->progress.kind == RACERKIND_PLAYER) {
-                    if (racer->progress.out) {
-                        racer->progress.out = false;
+                    if (racer->progress.aiControlled) {
+                        racer->progress.aiControlled = false;
                         racer->progress.car->m_crashResistance = 1.0f;
                         if (racer->progress.car->m_powerslide == 4)
                             racer->progress.car->m_powerslide = 0;
@@ -3361,7 +3361,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool flag)
     rO->progress.slams = given + 1;
     rO->progress.slamBoost = total;
     rO->progress.slamTime = when;
-    rO->progress.slamsTaken.flag = flag;
+    rO->progress.slamsTaken.lastWasShunt = flag;
     float fill = g_boostBarSizes[0] / (float)(rO->progress.boostBar.m_level + 1);
     if (!g_game.IsCrashMode()) {
         fill = (rO->progress.boostBar.m_bonus + rO->progress.boostBar.m_multiplier) * fill;
@@ -3387,7 +3387,7 @@ bool SlamImpl(CSlotCar *other, CSlotCar *mine, float strength, bool flag)
     tally->count = slammed + 1;
     tally->total = pts + tally->total;
     tally->when = raceTime;
-    tally->flag = flag;
+    tally->lastWasShunt = flag;
     if (!pM->boostBar.m_full && !pM->boostBar.m_infinite) {
         float unit = g_boostBarSizes[0] / (float)(pM->boostBar.m_level + 1);
         float v = pM->boostBar.m_fill - unit * pM->boostBar.m_multiplier;

@@ -86,9 +86,9 @@ static char g_slotObjStorage[0xD0];
 static CVehicleSoundSlot *volatile g_slotObj;
 
 // 0x149906: push ebp; lea edi,[esp+0x28]; lea ebx,[esp+0x34]; mov eax,esi (a frame with float locals, no vector locals).
-__declspec(noinline) void DopplerCaller(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundSlot *slot)
+__declspec(noinline) void DopplerCaller(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundBank *bank)
 {
-    EngineListenerResponse(src, gainOut, pitchOut, slot);
+    EngineListenerResponse(src, gainOut, pitchOut, bank);
 }
 // 0x13E980 CAudioGame::Init's call at 0x13E9A6: lea eax,[ebx+0x1a90] (member of the parent object, no aligned locals).
 __declspec(noinline) void AudioGameInitCaller(CAudioGame *g)
@@ -143,7 +143,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     r += (int)((CSoundCurve *)slot)->Eval(*g_updVol, g_curveB);   // 0x148BEC (this=ESI, a=XMM0, b pushed)
     {
         float gainOut = 0.0f, pitchOut = 0.0f;
-        DopplerCaller((CEngineAudioSource *)slot, &gainOut, &pitchOut, (CVehicleSoundSlot *)audio);   // 0x149906
+        DopplerCaller((CEngineAudioSource *)slot, &gainOut, &pitchOut, (CVehicleSoundBank *)audio);   // 0x149906
         r += (int)(gainOut + pitchOut);
     }
     {

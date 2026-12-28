@@ -10,7 +10,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/carpictures.h"
 #include "audio/musicplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "app/appstate.h"
 #include "cg1/audioengine.h"
 #include "core/valuedb.h"

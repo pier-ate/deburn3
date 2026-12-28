@@ -106,8 +106,8 @@ struct SCarPartModel
     char           padb74[0xB80 - 0xB74];
     CMatrix        wheelRest[6];         // +0xB80 copied to damage +0x000 (0x12FEE0)
     CMatrix        partBase[CAR_MAX_PARTS]; // +0xD00 copied to damage +0x180; row 3 read by 0x12B590
-    CVec4          anchorA;             // +0xE80 the greatest corner of the car's box (0x130B40, 0x12C670, 0x18EF10)
-    CVec4          anchorB;             // +0xE90 the smallest
+    CVec4          boxMax;             // +0xE80 the greatest corner of the car's box (0x130B40, 0x12C670, 0x18EF10)
+    CVec4          boxMin;             // +0xE90 the smallest
     CVec4          partBox[CAR_MAX_PARTS][2]; // +0xEA0 per part: box corners (0x122830, 0x126D40)
     CVec4          payloadBox[8][2];    // +0xF60 the same for the payload parts (0x1069C0)
     char           hull[0x1664 - 0x1060]; // +0x1060 the car's hull, copied to car +0x220 (0x122C20)
@@ -127,7 +127,7 @@ CARDAMAGE_OFFSET_CHECK(SCarPartModel, partKind, 0xADC);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, hingeLimit, 0xAFC);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, wheelRest, 0xB80);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, partBase, 0xD00);
-CARDAMAGE_OFFSET_CHECK(SCarPartModel, anchorA, 0xE80);
+CARDAMAGE_OFFSET_CHECK(SCarPartModel, boxMax, 0xE80);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, pointLists, 0x1664);
 CARDAMAGE_OFFSET_CHECK(SCarPartModel, pointCounts, 0x16AC);
 

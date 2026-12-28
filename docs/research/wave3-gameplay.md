@@ -186,7 +186,7 @@ is a header-inline copy (see the split corrections).
    is the set-up at 0x22F60 and slot 1 frees the buffers.
 6. `include/core/maths.h`: add `ClampF(x, lo, hi)` (one asm block: `maxss` then `minss`, used by
    0x168D60; local copy in watchotherstate.cpp). MinF's copy is 0x23BB0.
-7. `include/game/raceobj.h`: `float` at +0x2E210 (0x4D53B0, the race frame time).
+7. `include/game/b3game.h`: `float` at +0x2E210 (0x4D53B0, the race frame time).
 8. `include/game/racers.h` / `include/vehicle/carentity.h`:
    - `CRacer +0x64` speed (float);
    - `+0x1650` target racer index, `+0x18FD` headlight-flash bool, `+0x2450` int (`ai/aibehaviour.h`'s `CAIOwner` view);

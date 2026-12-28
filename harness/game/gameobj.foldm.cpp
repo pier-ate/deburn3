@@ -1,7 +1,7 @@
 // esc333: member-function callees of 0x15F10 / 0x165F0 that were undefined under /FORCE:UNRESOLVED and so shared
 // one address (tools/foldaudit.py FOLD/CALL/unres). Opaque bodies (the game's call out).
 #include "frontend/toursetup.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/gameobj.h"
 #include "core/conv.h"
 #include "app/racetask.h"
@@ -25,7 +25,7 @@
 #include "game/locks.h"
 #include "frontend/screenload.h"
 #include "app/feloadtask.h"
-#include "camera/relocdata.h"
+#include "assets/vehicledb.h"
 #include "ai/aituning.h"
 #include "cg1/savedevice.h"
 #include "cg1/spriteview.h"
@@ -53,7 +53,7 @@ void CAudioStreamPool::StopAll() GM_BODY(11, this)
 void CGameOptions::Apply() GM_BODY(12, this)
 void CInput::OutputRumble() GM_BODY(13, this)
 void CMusicPlayer::Stop() GM_BODY(15, this)
-void CRelocSet::Relocate(char *base) GM_BODY(16, (int)this + (int)base)
+void CB3ProgressionDataStruct::Relocate(char *base) GM_BODY(16, (int)this + (int)base)
 void CSoundMgr::ApplyOptions(const CGameOptions *o) GM_BODY(17, (int)this + (int)o)
 void CSoundMgr::Init() GM_BODY(18, this)
 void CSoundPlayer::StopAll() GM_BODY(19, this)

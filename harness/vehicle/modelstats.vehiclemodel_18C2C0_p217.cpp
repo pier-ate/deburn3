@@ -3,7 +3,7 @@
 #include "core/conv.h"
 #include "ai/airoad.h"
 #include "camera/cameratuning.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "vehicle/crashprops.h"
 #include "gamemodes/offlinemodes.h"
 #include "world/eventdata.h"

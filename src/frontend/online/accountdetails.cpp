@@ -40,7 +40,7 @@
 #include "core/conv.h"
 #include "frontend/fescreen.h"
 #include "frontend/felist.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "frontend/onscreenkeyboard.h"
 
@@ -80,7 +80,7 @@ static const int s_languageIds[10] = { 0x3ee, 0x3ef, 0x3f0, 0x3f1, 0x3f2, 0x3f3,
 static const char s_languageCodes[10][3] = { "nl", "en", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
 static const unsigned s_daysOfMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };    // 0x00392CF8 by month - 1
 static const int s_monthIds[12] = { 0x3ff, 0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40a };
-static const int s_dayIds[2] = { 0x3df, 0x3e0 };        // not days: "Male", "Female"
+static const int s_genderTexts[2] = { 0x3df, 0x3e0 };        // not days: "Male", "Female"
 
 void StartEaTosDownload();
 
@@ -135,7 +135,7 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
     s->m_maxYear = 2004;
     FillRangeBody(&s->m_rows[1], g_textBank->strings[0x3DC], &s->m_minDay);
     FillRangeBody(&s->m_rows[2], g_textBank->strings[0x3DD], &s->m_minYear);
-    FillBody(&s->m_rows[3], g_textBank->strings[0x3DE], s_dayIds, 2, OPTION_CHOICE, false);
+    FillBody(&s->m_rows[3], g_textBank->strings[0x3DE], s_genderTexts, 2, OPTION_CHOICE, false);
     FillBody(&s->m_rows[4], g_textBank->strings[0x3E1], s_countryIds, 11, OPTION_CHOICE, false);
     FillBody(&s->m_rows[5], g_textBank->strings[0x3ED], s_languageIds, 10, OPTION_CHOICE, false);
     FillBody(&s->m_rows[6], g_textBank->strings[0x3C9], 0, 0, OPTION_ACTION, false);
@@ -226,7 +226,7 @@ static __forceinline void RebuildDobMenu(CB3CreateAccount2MenuPage *s)
     s->m_rows[0].InitChoice(0x3DB, s_monthIds, 12, false, 0);
     s->m_rows[1].InitRange((const COptionRange *)&s->m_minDay, 0x3DC, false, 0);
     s->m_rows[2].InitRange((const COptionRange *)&s->m_minYear, 0x3DD, false, 0);
-    s->m_rows[3].InitChoice(0x3DE, s_dayIds, 2, false, 0);
+    s->m_rows[3].InitChoice(0x3DE, s_genderTexts, 2, false, 0);
     s->m_rows[4].InitChoice(0x3E1, s_countryIds, 11, false, 0);
     s->m_rows[5].InitChoice(0x3ED, s_languageIds, 10, false, 0);
     s->m_rows[6].InitAction(0x3C9, false, 0);

@@ -61,12 +61,12 @@ void CAudioGame::StartTakeLoop()
     g_u98Sink[12] = (int)this;
 }
 // 0x188720: t=EAX, a leaf (the real body, src/physics/corona.cpp).
-void ArmTimer(SFxTimer *t)
+void ArmTimer(CScreenFlash *t)
 {
-    if (t->state == 0) {
-        t->value = 0.0f;
-        t->state = 2;
-        t->limit = 0.8f;
+    if (t->m_mode == 0) {
+        t->m_time = 0.0f;
+        t->m_mode = 2;
+        t->m_duration = 0.8f;
     }
 }
 // 0x1419F0: no params.

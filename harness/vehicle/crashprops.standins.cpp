@@ -5,7 +5,7 @@
 #include "common/align.h"
 #include "traffic/carview.h"
 #include "audio/sound3d.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 static int g_s, g_s2;
 static int Sink(int x) { return g_s += x; }

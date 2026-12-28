@@ -1,14 +1,14 @@
-// Stand-in for CLightVolume::Setup (0x3A740) for src/world/entitymgr.cpp (batch p466_dbg):
+// Stand-in for CInstancedMesh::Setup (0x3A740) for src/world/entitymgr.cpp (batch p466_dbg):
 // this=EDI, vb=EAX, mode=ECX, rotate=BL, box/type/nearDist/farDist/spin on the stack (ret 0x14).
 #include <xtl.h>
-#include "render/lightvolume.h"
+#include "render/instancedmesh.h"
 #include "core/conv.h"
 
 static void (*volatile g_setupFp)();
 static volatile int g_setupSink;
 static volatile bool g_setupFlag;
 
-void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, float nearDist, float farDist,
+void CInstancedMesh::Setup(void *vb, int mode, const SMeshBox &box, int *type, float nearDist, float farDist,
                          float spin, bool rotate)
 {
     CONV_STACK(box);

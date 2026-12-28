@@ -4,12 +4,12 @@
 #include "app/racetask.h"
 #include "cg1/raceclock.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "world/staticworld.h"
 #include "world/worldstream.h"
 #include "common/conv.h"
 #include "common/pin.h"
-#include "render/lightvolume.h"
+#include "render/instancedmesh.h"
 #include "cg1/intersection.h"
 
 static void (*volatile g_fp)();
@@ -47,8 +47,8 @@ bool CB3Game::IsCrashMode() { g_sink = (int)this; g_fp(); return g_sink != 0; }
 #include "../../src/cg1/valuedb/cgsid.cpp"
 #include "../../src/assets/vehiclelist.cpp"
 
-// ---- light-volume / debug-draw callees ----
-CLightVolume g_lightVolume;             // 0x00549E50
+// ---- instanced-mesh / debug-draw callees ----
+CInstancedMesh g_instancedMesh;             // 0x00549E50
 // 0x1B23F0 (cdecl, outside LTCG): frustum vs 8 corners.
 static const void *volatile g_fCorners;
 int FrustumTest(void *frustum, const void *corners)
@@ -64,14 +64,14 @@ extern "C" void LightDraw(int a, int b, int c) { g_sink = a + b + c; g_fp(); }
 PIN_FUNC(LightDraw);
 // 0x393C0 / 0x3A3C0: this in EAX (used first), type in ESI (used twice after a call, never written).
 static void (*volatile g_typeHook)(int);
-void CLightVolume::SetType(int *t)
+void CInstancedMesh::SetType(int *t)
 {
     this->type = t;
     g_typeHook(0);
     g_typeHook(*t);
     g_typeHook(t[1]);
 }
-void CLightVolume::SetTypeB(int *t)
+void CInstancedMesh::SetTypeB(int *t)
 {
     this->vertexBuffer = t;
     g_typeHook(1);

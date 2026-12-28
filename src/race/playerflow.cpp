@@ -40,7 +40,7 @@
 
 #include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
 
-#include "game/raceobj.h"       // g_gameRunning (0x4A4B90)
+#include "game/b3game.h"        // g_gameRunning (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 
 #include "camera/cameratuning.h"    // AcquireSlot 0x160690
@@ -231,7 +231,7 @@ struct CMvpFlowContext                  // +0x250: slots 0, 2, 4
 
 static inline unsigned __int64 MvpRacerId(int racer)
 {
-    return *(unsigned __int64 *)&g_raceState.racers[racer]->progress.snapA;    // +0x1970 (a CgsID)
+    return *(unsigned __int64 *)&g_raceState.racers[racer]->progress.carIdLow;    // +0x1970 (a CgsID)
 }
 
 // Sub-states of the flow that follow one racer (the full classes are in the camera files).

@@ -17,10 +17,10 @@ Agent A_cg1. TUs from `build/wave1.json` "A_cg1". Flags `/O2 /Ob1 /G6 /GF /Gy /a
 | `src/cg1/string/wstring.cpp` | 2/7 | WStrCat and WStrFormat match; the rest are convention or register issues |
 | `src/cg1/timer/timer.cpp` | 1/2 | `CFrameTimer::Init` matches; Update is a first draft |
 
-These weren't started (the session ran out): movie/lightrig, movie/xmvmovie, online_003/004/005/006/008/009,
+These weren't started (the session ran out): movie/viewfrustum, movie/xmvmovie, online_003/004/005/006/008/009,
 C_vt_003AC7CC, render2d_002/003, valuedb/cgsid, timer/raceclock, geometry, pad, filedevice and savedevice.
 Leads for the next agent:
-- **movie/lightrig** (`0x1C8F70`, this/src=EAX, dst=ECX): copies two vec4 rows (src+0x94/+0xA8) and
+- **movie/viewfrustum** (`0x1C8F70`, this/src=EAX, dst=ECX): copies two vec4 rows (src+0x94/+0xA8) and
   transposes four 0x14-stride rows (src+0xBC…0xF8) into a 4x4 at dst+0x20. Its frame is 16-aligned,
   with CVec4 temporaries.
 - **movie/xmvmovie** (`0x1C9480`): XMV decoder close plus an inlined `D3DResource_Release` on two textures.

@@ -8,7 +8,7 @@
 #include "race/playerflow.h"
 #include "race/placement.h"
 #include "core/matrix.h"         // CQuat
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 // The file's own constant.
 extern const float g_k3A1A00 = 120.0f;                   // 0x003A1A00 other files read this copy, this file does not

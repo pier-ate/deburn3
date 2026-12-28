@@ -217,12 +217,14 @@ extern inline __declspec(noinline) bool CB3TrafficSystem::TestEdgeBit(int side, 
     return false;
 }
 
+#define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759 (app/racetask.h)
+
 // FUNCTION: 0x001a3970
 // Gives a vehicle back to the pool, online only after 120 frames (QueueRemoved). With `restart` it also leaves the entity table,
 // unless it is a special type (flag 4: 6 to 10), which is not in the table, but for type 8, or has crashed (flag 2).
 void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 {
-    if (g_trafficFrozen2)
+    if (g_onlineStage)
         QueueRemoved(car);
     else
         QueueFreeDriver(car);
@@ -266,7 +268,7 @@ struct CLoadSection
     char          *times;               // +0x10 stage 3: 7 floats each, vehicles per minute (CRoadNode::m_flows)
     unsigned char *timesNode;           // +0x14
     unsigned char *timesGroup;          // +0x18
-    CDistanceTable *tables;             // +0x1C stage 4 (CRoadNode::m_tables)
+    CLaneLimits   *tables;              // +0x1C stage 4: the gaps between cars (CRoadNode::m_tables)
     unsigned char *tableNode;           // +0x20
     unsigned char *tableGroup;          // +0x24
     char          *laneInfos;           // +0x28 stage 5: 0x48 bytes each, which way out cars take (CLaneEntry::percents)
@@ -440,7 +442,6 @@ void CB3TrafficSystem::QueueRemoved(CB3TrafficVehicle *d)
     if (++m_removedRingPos >= 0x20)
         m_removedRingPos = 0;
 }
-#define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
 #define g_trafficVehicleIds IN_OBJECT(g_game, 0x2b268, int (*)[128][2])  // 0x004D2408
 #define g_vehicleCrashValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08
 // The id of a vehicle (CgsID) as its two halves.
@@ -535,8 +536,8 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     route->type = (unsigned char)type;
     route->flow = flow;
     if (d->m_body != 0) {
-        route->frontZ = d->m_body->anchorA.z;
-        route->rearZ = d->m_body->anchorB.z;
+        route->frontZ = d->m_body->boxMax.z;
+        route->rearZ = d->m_body->boxMin.z;
     }
     d->m_wheelAngle = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);     // must stay `& 0xFF`, not a cast
     d->m_placeFlags |= 1;
@@ -570,7 +571,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
             t->m_speed = cur->m_speed;
             t->m_colour = a0;
             if (t->m_body != 0)
-                route->rearZ = t->m_frontHitch + (t->m_body->anchorB.z + cur->m_rearHitch);
+                route->rearZ = t->m_frontHitch + (t->m_body->boxMin.z + cur->m_rearHitch);
             t->m_wheelAngle = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);
             t->m_placeFlags |= 1;
             t->m_matrix = cur->m_matrix;
@@ -608,7 +609,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     t->m_leader = d;
     t->m_speed = d->m_speed;
     if (t->m_body != 0)
-        route->rearZ = t->m_body->anchorB.z + t->m_frontHitch + d->m_rearHitch;
+        route->rearZ = t->m_body->boxMin.z + t->m_frontHitch + d->m_rearHitch;
     CRandom *rng = (CRandom *)&m_seedA;
     rng->a = (rng->a << 16) + (rng->a >> 16);
     rng->a += rng->b;
@@ -1149,7 +1150,7 @@ bool CB3TrafficSystem::UpdateModelLoad()
 // State 4 stays, so a call for the next race on the same track does only that.
 #include "game/locks.h"
 #include "physics/vehiclestats.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "game/eventrequest.h"
 #include "assets/events.h"
@@ -1493,7 +1494,6 @@ extern SVec4Init g_glowVecsData[];  // 0x00417620 (glow colours red / amber / gr
 // ---------------------------------------------------------------------------------------------
 // The traffic's update per frame.
 #include "vehicle/carfields.h"
-#define g_trafficFrozenFlag IN_OBJECT(g_world, 0x144380, unsigned char *)  // 0x00752D80
 #define g_trafficFrozenView IN_OBJECT(g_game, 0x28bf0, CQuatPos *)  // 0x004CFD90
 
 // The racer's virtual calls Update makes.
@@ -1659,8 +1659,8 @@ void UpdateTrafficSystem(void *traffic)
             velocity = ent->Velocity();
             view[i].m_hornOn = car->progress.hornOn;
             const SCarPartModel *phys = (const SCarPartModel *)car->model;
-            int x = *(const int *)&phys->anchorA.x;
-            int z = *(const int *)&phys->anchorA.z;
+            int x = *(const int *)&phys->boxMax.x;
+            int z = *(const int *)&phys->boxMax.z;
             // ONLY-MATCHING: both arms do the same.
             if ((int)ent > 3)
                 view[i].m_velocity = velocity;
@@ -1669,7 +1669,7 @@ void UpdateTrafficSystem(void *traffic)
             view[i].m_boxZ = z;
             view[i].active = 1;
             view[i].m_boxX = x;
-            if (g_trafficFrozenFlag) {
+            if (g_crashSceneActive) {
                 view[i].m_matrix = g_trafficFrozenView.ToMatrix();
                 view[i].m_rangePos = g_trafficFrozenView.pos;
             } else {
@@ -1680,8 +1680,8 @@ void UpdateTrafficSystem(void *traffic)
             CVec4 velocity;
             const SCarPartModel *phys = (const SCarPartModel *)car->model;    // must stay read before velocity in this arm
             velocity = ent->Velocity();
-            int x = *(const int *)&phys->anchorA.x;
-            int z = *(const int *)&phys->anchorA.z;
+            int x = *(const int *)&phys->boxMax.x;
+            int z = *(const int *)&phys->boxMax.z;
             view[i].active = 0;
             view[i].m_velocity = velocity;
             view[i].m_boxX = x;

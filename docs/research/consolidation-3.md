@@ -119,7 +119,7 @@ New matches:
   | `g_fe_55AB64` | `C_vt_003ABE5C::m_selection` |
   | `PollPromptBar` | `C_vt_003AB5A0::Poll(player, accept)` |
   | `SfxFunc_141480` | `CSfxPlayer::Func_141480` (sfxplayer.h) |
-  | `FeLinkVehicleId` | `CStageBase::VehicleId()` (raceobj.h; see the `__int64` rule below) |
+  | `FeLinkVehicleId` | `CStageBase::VehicleId()` (b3game.h; see the `__int64` rule below) |
 
   screens/crasheventtitle 0x73AE0 is now `C_vt_003AC00C::Activate()`, with `this` on the stack as in the game.
   It still differs only in the documented `and esp,-8` frame.
@@ -143,7 +143,7 @@ New matches:
   - `CBuddyClient::GetBuddyName(int index, …)`, `GetBuddyState(const char *name, …)` and
     `GetBuddyFlag(const char *name, …)`;
   - online_007/008 and their drivers are updated. All online functions keep their status.
-- **`CSub` → `CSeriesView`** (raceobj.h, member `series`). It adds `stage` (+0x10, 0x4D5220), which
+- **`CSub` → `CSeriesView`** (b3game.h, member `series`). It adds `stage` (+0x10, 0x4D5220), which
   replaces screens/cheatmenu's separate `g_seriesStage` global. hud/buttonprompt and gameobj are updated. It is a
   data view, not `CSeries` itself (see the polymorphic-member rule below).
 - **0x39D870 is `g_vehicleIds`** (assets/vehicledb.h). randomunlock.h's `g_unlockableIds` is gone,

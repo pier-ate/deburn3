@@ -1,7 +1,7 @@
-// PC port partial override of src/race/crashcamerastate.cpp (docs/research/pc-port.md "Port build": a partial override
+// PC port partial override of src/race/rollingstartcamerastate.cpp (docs/research/pc-port.md "Port build": a partial override
 // includes the src/ TU through PORT_ORIGINAL_TU). Nothing of the original is replaced.
 //
-// EnterCrash 0x169390 seeds a CRandom from the performance counter's low dword and picks the player flow cameras'
+// BeginRollingStart 0x169390 seeds a CRandom from the performance counter's low dword and picks the player flow cameras'
 // variant (0..11, CB3PlayerCameraManager +0x408 / +0x448 / +0x488) from it. Its ENTER runs at every race start, so the variant
 // decides the race intro's fly-by and the crash cameras. On the console and in normal play it follows the clock.
 // Test aid (agent 50, docs/research/port-testing.md "Synchronised intros, turntables and movies"):

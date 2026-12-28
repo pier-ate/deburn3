@@ -31,7 +31,7 @@ inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 #include "frontend/flow.h"
 #include "game/eventrequest.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/conv.h"
 #include "frontend/randomunlock.h"      // g_feRandom
 #include "frontend/feheap.h"

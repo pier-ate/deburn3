@@ -171,7 +171,7 @@ These are placeholders unless noted. `config/symbols.csv` rows are proposed belo
   `include/render/vec2.h` (an `align(8)` `CVec2` with named-local operators) and
   `include/render/vec4.h` (a `CVec4` union of `__m128` and `x,y,z,w`) should be replaced by those
   once they're checked to give the same code.
-- `game/raceobj.h`: `CStageBase::owner` (`+0x1BC`) should be a `CTask*` (the I05 interface, 8 slots with
+- `game/b3game.h`: `CStageBase::owner` (`+0x1BC`) should be a `CTask*` (the I05 interface, 8 slots with
   no arguments). `gamemodes_002.cpp` casts it for now. `CTask` is in `include/gamemodes/task.h`
   and belongs in a shared header.
 - `include/gamemodes/statemachine.h` (`CStateMachine`, `CState`, `CgsID`) is shared with the

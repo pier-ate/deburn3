@@ -1,7 +1,7 @@
 // Harness driver for src/frontend/flow/yesno.cpp.
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/conv.h"
 
 static void (*volatile g_clob)();

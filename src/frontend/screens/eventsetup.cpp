@@ -39,7 +39,7 @@ inline float UnplacedConstants243(float r) { return r * krPopupWidth; }
 #include "core/conv.h"
 #include "frontend/fecommon.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "assets/events.h"
 #include "assets/idlist.h"
 #include "assets/trackregion.h"         // inline twins (Start expands Find/FindTrackIndex/GetRegion)

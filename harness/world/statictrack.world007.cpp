@@ -1,5 +1,5 @@
 // The real static-world relocation (CStaticWorld::Relocate 0x19B4E0, this=EDI, and its callees
-// CMeshGroupList/CMeshBatch::Relocate), so the linker gives UpdateTrackBloom's call the game's registers.
+// CMeshGroupList/CMeshBatch::Relocate), so the linker gives PrepareStaticTrack's call the game's registers.
 #include "common/pin.h"
 #include "world/staticworld.h"
 #include "../../src/world/staticworld.cpp"

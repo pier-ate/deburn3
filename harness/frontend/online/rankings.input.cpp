@@ -1,7 +1,7 @@
 // Stand-ins for the CInput menu queries and the 0xB08A0 tail call used by
 // CB3OnlineRecordsDisplayMenuPage::UpdateMenu (0xB1080), p129_hot.
 #include "frontend/online/rankings.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/conv.h"
 #include "common/pin.h"
 

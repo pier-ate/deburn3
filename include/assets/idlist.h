@@ -49,6 +49,6 @@ struct CIdList
 int GetVehicleClass(CgsID id);                          // 0x00157300 (cdecl)
 
 #define g_vehicleList IN_OBJECT(g_game, 0x2ae60, CIdList *)  // 0x004D2000
-// The track list 0x004D3000 is the member g_game.trackList (game/raceobj.h).
+// The track list 0x004D3000 is the member g_game.trackList (game/b3game.h).
 
 #endif

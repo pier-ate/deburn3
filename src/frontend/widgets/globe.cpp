@@ -34,7 +34,7 @@
 #include "assets/trackregion.h"          // EventTrackRegion (Prepare)
 #include "assets/vehicledb.h"
 #include "game/savegame.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"
 #include "frontend/screenmgr.h"          // g_feFade

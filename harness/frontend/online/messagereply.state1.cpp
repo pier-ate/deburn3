@@ -2,7 +2,7 @@
 #include "frontend/online/messagereply.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/onscreenkeyboard.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "audio/sfxplayer.h"
 #include "cg1/buddyclient.h"

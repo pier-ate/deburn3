@@ -39,7 +39,7 @@ void SetupBlobShadow();                 // 0x00043350 (shadow.cpp)
 void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, const CMatrix *m, float a, float b, float c);   // 0x00043570 (the first pointer arrives in ECX, the second in EAX: callers pass (seg1, seg2) = (ECX, EAX))
 void SetAlphaBlendStages();             // 0x00043850 (shadow.cpp)
 
-// 0x0011A720: forward vector in EAX, up in ECX, the matrix returned through a hidden pointer on the stack.
-CMatrix LookAt(const CVec4 &fwd, const CVec4 &up);
+// 0x0011A720: up vector in EAX, forward in ECX, the matrix returned through a hidden pointer on the stack.
+CMatrix LookAt(const CVec4 &up, const CVec4 &fwd);
 
 #endif

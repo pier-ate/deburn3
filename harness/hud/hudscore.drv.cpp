@@ -26,7 +26,7 @@ void *volatile g_escTextBank = &g_textBank;     // esc521 test
 #include "hud/strikeout.h"
 #include "game/racers.h"
 #include "frontend/feicons.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/xmmparam.h"
 #include "audio/sfxplayer.h"
 #include "core/textbank.h"

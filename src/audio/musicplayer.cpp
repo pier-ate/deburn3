@@ -32,7 +32,7 @@
 #include "audio/soundmgr.h"
 #include "cg1/audioengine.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "frontend/widgetmgr.h"
 #include "core/conv.h"
 #include "app/feloadtask.h"

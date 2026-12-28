@@ -665,3 +665,16 @@ src/debug/vehicleflags,src/vehicle/vehicleflags,slot 5 of the vehicle classes' v
 include/debug/entitylayout,include/world/entitylayout,the members of CB3World,sure
 include/debug/entitymgr,include/world/entitymgr,the clock and functions of CB3World,sure
 include/debug/entitymgr_types,include/world/entitytypes,the cars of CB3World,sure
+src/cg1/movie/lightrig,src/cg1/movie/viewfrustum,the planes of the view frustum (0x1C8F70),sure
+include/cg1/lightconsts,include/cg1/viewfrustum,the types of the same function,sure
+src/race/crashcamerastate,src/race/rollingstartcamerastate,CB3PlayerCameraStateRollingStart,sure
+include/race/crashcamerastate,include/race/rollingstartcamerastate,CB3PlayerCameraStateRollingStart,sure
+src/vehicle/raceresults,src/vehicle/raceposition,CB3RacePosition: B3RacePosition.cpp on the PS2,sure
+include/vehicle/raceresults,include/vehicle/raceposition,CB3RacePosition,sure
+include/fx/racertags,include/fx/crashtags,the declarations of src/fx/crashtags.cpp,sure
+include/game/raceobj,include/game/b3game,CB3Game: B3Game.cpp on the PS2,sure
+src/cg1/render2d/fecamera,src/cg1/render2d/moviesprite,SetupMovieSprite and DrawMovieSprite,sure
+src/world/trackbloom,src/world/statictrack,CB3StaticTrack: B3StaticTrack.cpp on the PS2,sure
+include/world/trackbloom,include/world/statictrack,CB3StaticTrack,sure
+src/net/netmsgcarevent,src/net/netmsggamemodestatus,CNetMsgGameModeStatus,sure
+include/render/lightvolume,include/render/instancedmesh,CInstancedMesh,likely

@@ -6,7 +6,7 @@ machine-readable source of truth. This page explains the bigger picture.
 
 ## From power-on to a race
 
-`main()` 0x156400 (src/assets/main.cpp) does everything with one object, the game, `CB3Game g_game` at 0x4A71A0 (include/game/raceobj.h, src/game/gameobj.cpp):
+`main()` 0x156400 (src/assets/main.cpp) does everything with one object, the game, `CB3Game g_game` at 0x4A71A0 (include/game/b3game.h, src/game/gameobj.cpp):
 
 1. Before `main`, the C runtime runs 13,959 start-up functions ("Dynamic initialisers" below). They compute constants and construct the big global objects;
    the first one constructs `g_game` (`ConstructRaceObj` 0x15790), which holds the stages and the game modes.

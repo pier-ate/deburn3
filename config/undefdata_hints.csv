@@ -4,7 +4,7 @@ address,name,count,owner,reason
 0x003A4B18,g_slamMsgOwn,16,,"b5x: slam kind * 4 + weak + bonus * 2, kinds 0-3"
 0x003A4B28,g_slamMsgVictim,16,,"b5x: as g_slamMsgOwn"
 0x00394158,g_onlineRowTexts,16,,"q3x: 0xAAD00 reads [11 + column], the five captions 3984 907 908 910 911 behind the row texts; the file constants follow"
-0x003938C4,g_onlineRowTexts2,11,,"b5x: ends at g_onlineColCaptions 0x3938F0"
+0x003938C4,g_joinGameCarClassTexts,11,,"b5x: ends at g_onlineColCaptions 0x3938F0"
 0x003B03C0,g_fxMsgTable,7,,"b5x: the string ""%.1f"" follows"
 0x00395C34,g_feLockGlyph,2,,"b5x: the text ""?""; header constants follow"
 0x003AC6C8,g_feKbCursor,2,,"b5x: the text ""|""; other strings follow"

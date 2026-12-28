@@ -16,7 +16,7 @@ extern const float g_k3A7964 = 30.0f;
 #include "common/pin.h"
 #include "common/align.h"
 #include "common/xmmparam.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/savestate.h"
 #include "score/scoremessage.h"
 #include "cg1/fenode.h"

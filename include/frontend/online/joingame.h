@@ -12,7 +12,7 @@
 
 #include "net/netsession_min.h"                // 0x004D617E (a region/language flag the list filter reads)
 
-extern const int g_onlineRowTexts2[];   // 0x003938C4 text ids of the table's captions
+extern const int g_joinGameCarClassTexts[];   // 0x003938C4 text ids of the table's captions
 extern const int g_onlineColCaptions[]; // 0x003938F0 text ids of the five-column table's header row (by column; [0] unused)
 
 // One game of the lobby list, as the callback 0x9C910 appends it to the screen's first table.

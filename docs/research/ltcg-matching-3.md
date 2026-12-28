@@ -3769,7 +3769,7 @@ after).
 
 Re-attack of ten 106-114 near-misses (0x53ED0, 0x175390, 0x1C8510, 0x19AAC0, 0x393C0, 0x13F840, 0x4F220,
 0x1C8F70, 0x21A50, 0x720B0). 0x21A50 already matched at the start (someone matched it before this round). Four
-moved; no MATCH changed (hud/crashstyle 3/6, hud_010 5/7, world/markerboard 0/1, C_vt_003AC044 2/6, movie/lightrig 0/1 before and
+moved; no MATCH changed (hud/crashstyle 3/6, hud_010 5/7, world/markerboard 0/1, C_vt_003AC044 2/6, movie/viewfrustum 0/1 before and
 after; sibling NONMATCHING scores 0x542D0 23, 0x4F520 11, 0x4F020 115, 0x717B0 426 unchanged).
 
 - **The game loads a global AFTER a run of stores through `this`, ours hoists the load above them = the global's

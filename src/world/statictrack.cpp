@@ -10,13 +10,13 @@
 #include "frontend/screenload.h"
 #include "core/valuedb.h"
 #include "app/racetask.h"
-#include "world/trackbloom.h"
+#include "world/statictrack.h"
 #include "world/staticworld.h"
 #include "world/texanim.h"
 #include "assets/idlist.h"
 #include "game/locks.h"
 #include "game/racers.h"
-#include "game/raceobj.h"               // g_game.trackList
+#include "game/b3game.h"                // g_game.trackList
 #include "cg1/cgsid.h"
 #include <string.h>
 #include "gamemodes/memorytable.h"
@@ -25,16 +25,16 @@
 const char *g_cfgPathPrefix = "../export/ValueDB/TrackBloom/"; // 0x003F762C
 char g_cfgPath[100] = { 0 };                             // 0x004A1E30
 
-// The three per-owner lock/buffer slots (g_memoryManager.m_menuBloom, g_memoryManager.m_crashBloom, g_memoryManager.m_raceBloom are their first words).
+// The three per-owner lock/buffer slots (g_memoryManager.m_menuStaticTrack, g_memoryManager.m_crashStaticTrack, g_memoryManager.m_raceStaticTrack are their first words).
 static inline CLock *BloomLock()
 {
-    return g_memoryManager.mode == 0 ? &g_memoryManager.m_menuBloom : g_memoryManager.mode == 2 ? &g_memoryManager.m_crashBloom : &g_memoryManager.m_raceBloom;
+    return g_memoryManager.mode == 0 ? &g_memoryManager.m_menuStaticTrack : g_memoryManager.mode == 2 ? &g_memoryManager.m_crashStaticTrack : &g_memoryManager.m_raceStaticTrack;
 }
 
 // FUNCTION: 0x0019ae10
-// Per-frame state machine of the track bloom: registers the settings, claims the owner's buffer,
+// Loads the track's fixed part, one step a frame: registers the bloom settings, claims the owner's buffer,
 // streams "<track>static.dat" and relocates it. Returns true when the state is settled.
-bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
+bool __stdcall PrepareStaticTrack(CB3StaticTrack *bloom)
 {
     char trimmed[20];
     char path[256];
@@ -47,21 +47,21 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
         strcpy(g_cfgPath, g_cfgPathPrefix);
         strcat(g_cfgPath, trimmed);
         strcat(g_cfgPath, ".cfg");
-        bloom->m_value0 = 0.75f;
-        bloom->m_value1 = 1.0f;
-        g_valueDB->m_registry.RegisterFloat("Threshold", "Bloom Parameters", &bloom->m_value0, g_cfgPath, 0.0f, 1.0f, 0, 2);
-        g_valueDB->m_registry.RegisterFloat("Intensity", "Bloom Parameters", &bloom->m_value1, g_cfgPath, 0.0f, 1.0f, 0, 2);
+        bloom->m_bloomThreshold = 0.75f;
+        bloom->m_bloomIntensity = 1.0f;
+        g_valueDB->m_registry.RegisterFloat("Threshold", "Bloom Parameters", &bloom->m_bloomThreshold, g_cfgPath, 0.0f, 1.0f, 0, 2);
+        g_valueDB->m_registry.RegisterFloat("Intensity", "Bloom Parameters", &bloom->m_bloomIntensity, g_cfgPath, 0.0f, 1.0f, 0, 2);
         bloom->pad01[0] = 0;
         bloom->m_loaded = false;
         bloom->m_state = 2;
         // fall through
     case 2: {
         if (g_memoryManager.mode == 0)
-            bloom->m_data = g_memoryManager.m_menuBloom.TryAcquire(g_memoryManager.mode);
+            bloom->m_data = g_memoryManager.m_menuStaticTrack.TryAcquire(g_memoryManager.mode);
         else if (g_memoryManager.mode == 2)
-            bloom->m_data = g_memoryManager.m_crashBloom.TryAcquire(g_memoryManager.mode);
+            bloom->m_data = g_memoryManager.m_crashStaticTrack.TryAcquire(g_memoryManager.mode);
         else
-            bloom->m_data = g_memoryManager.m_raceBloom.TryAcquire(g_memoryManager.mode);
+            bloom->m_data = g_memoryManager.m_raceStaticTrack.TryAcquire(g_memoryManager.mode);
         if (!bloom->m_data)
             return false;
         if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)
@@ -71,11 +71,11 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
         strcat(path, "static.dat");
         int size;
         if (g_memoryManager.mode == 0)
-            size = g_memoryManager.m_menuBloom.size;
+            size = g_memoryManager.m_menuStaticTrack.size;
         else if (g_memoryManager.mode == 2)
-            size = g_memoryManager.m_crashBloom.size;
+            size = g_memoryManager.m_crashStaticTrack.size;
         else
-            size = g_memoryManager.m_raceBloom.size;
+            size = g_memoryManager.m_raceStaticTrack.size;
         bloom->m_loadId = g_loadQueue.Load(path, &bloom->m_loaded, (void *)bloom->m_data, size);
         bloom->m_state = 3;
         return false;
@@ -108,7 +108,7 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
 }
 
 // FUNCTION: 0x0019b110
-void __stdcall ResetTrackBloom(CTrackBloom *bloom)
+void __stdcall ReleaseStaticTrack(CB3StaticTrack *bloom)
 {
     if (bloom->m_loadId > 0) {
         g_loadQueue.Cancel(bloom->m_loadId);
@@ -117,12 +117,12 @@ void __stdcall ResetTrackBloom(CTrackBloom *bloom)
     bloom->m_loaded = false;
     bloom->m_data = 0;
     if (g_memoryManager.mode == 0)
-        g_memoryManager.m_menuBloom.busy = 2;
+        g_memoryManager.m_menuStaticTrack.busy = 2;
     else if (g_memoryManager.mode == 2)
-        g_memoryManager.m_crashBloom.busy = 2;
+        g_memoryManager.m_crashStaticTrack.busy = 2;
     else
-        g_memoryManager.m_raceBloom.busy = 2;
-    UnregisterValue(&bloom->m_value0);
-    UnregisterValue(&bloom->m_value1);
+        g_memoryManager.m_raceStaticTrack.busy = 2;
+    UnregisterValue(&bloom->m_bloomThreshold);
+    UnregisterValue(&bloom->m_bloomIntensity);
     bloom->m_state = 0x18;
 }

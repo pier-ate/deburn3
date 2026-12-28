@@ -3,7 +3,7 @@
 #include "core/conv.h"
 #include "core/vec4.h"
 #include "game/locks.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/eventrequest.h"
 #include "assets/events.h"
 #include "physics/vehiclestats.h"

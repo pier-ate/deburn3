@@ -30,7 +30,7 @@ const float krStartCountdown  = 3.0f;
 #include "gamemodes/offlinemodes.h"
 #include "core/rdataconst.h"
 #include "gamemodes/racestats.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "gamemodes/modec.h"
 #include "race/playerflow.h"
@@ -59,6 +59,7 @@ const float krStartCountdown  = 3.0f;
 #include "audio/musicplayerdata.h"
 #include "input/options.h"
 #include "fx/fxtypes.h"
+#include "fx/screenflash.h"
 #include "traffic/trafficcar.h"
 #include "core/conv.h"
 #include <string.h>
@@ -109,9 +110,7 @@ static __forceinline void SetMusicMode6()
 }
 
 struct CB3EffectsManager;
-extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is a timer: value, limit, state)
-// The timer at the start of g_effectsManager.
-struct SModeTimer { float value; float limit; int state; };
+extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is the screen flash)
 #define g_crashAftermathPage IN_OBJECT(g_screenMgr, 0xd90, char (*)[])  // 0x0055A120 (passed to 0x72A30)
 int  NoFlowActive();                    // 0x00167DF0
 void FeExitScreen();                    // 0x00073C60
@@ -208,16 +207,16 @@ void CB3OfflineSingleCrashLogic::Update()
                 if (r->progress.state != RACESTATE_FINISHED)
                     allDone = false;
             }
-            // everybody has finished: wait for the fade (SModeTimer) before going on
+            // everybody has finished: a white flash, and at its brightest the game goes on
             bool finish = allDone;
             if (allDone && !g_noFrontEndReturn) {
-                SModeTimer *t = reinterpret_cast<SModeTimer *>(&g_effectsManager);
-                if (t->state == 0) {
-                    t->value = 0.0f;
-                    t->state = 1;
-                    t->limit = 0.5f;
+                CScreenFlash *t = reinterpret_cast<CScreenFlash *>(&g_effectsManager);
+                if (t->m_mode == 0) {
+                    t->m_time = 0.0f;
+                    t->m_mode = 1;
+                    t->m_duration = 0.5f;
                     finish = false;
-                } else if (t->state == 1 && !(t->value > t->limit * 0.5f)) {
+                } else if (t->m_mode == 1 && !(t->m_time > t->m_duration * 0.5f)) {
                     finish = false;
                 }
             }

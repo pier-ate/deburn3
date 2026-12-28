@@ -96,7 +96,7 @@ void CB3MemoryManager::Update()
     CountDown(m_headText.busy);
     CountDown(m_progressionData.busy);
     CountDown(m_racePickups.busy);
-    CountDown(m_raceBloom.busy);
+    CountDown(m_raceStaticTrack.busy);
     CountDown(m_rec164.busy);
     CountDown(m_raceSharedCarData.busy);
     CountDown(m_raceStreamBlocksA[0].busy);
@@ -112,7 +112,7 @@ void CB3MemoryManager::Update()
     for (int i = 0; i < 18; i++)
         CountDown(m_raceStreamBlocksB[i].busy);
     CountDown(m_crashPickups.busy);
-    CountDown(m_crashBloom.busy);
+    CountDown(m_crashStaticTrack.busy);
     CountDown(m_rec484.busy);
     CountDown(m_crashSharedCarData.busy);
     for (int i = 0; i < 19; i++)
@@ -141,7 +141,7 @@ void CB3MemoryManager::Update()
     CountDown(m_menuCarModels[1].busy);
     CountDown(m_menuEnvironment.busy);
     CountDown(m_rec914.busy);
-    CountDown(m_menuBloom.busy);
+    CountDown(m_menuStaticTrack.busy);
     CountDown(m_frontEndTextures.busy);
     CountDown(m_moviePackets.busy);
     CountDown(m_stageHeaders.busy);
@@ -188,11 +188,11 @@ int CB3MemoryManager::AcquireBlock(int type, int index)
             return m_rec164.TryAcquire(mode);
     case 5:
         if (mode == 0)
-            return m_menuBloom.TryAcquire(mode);
+            return m_menuStaticTrack.TryAcquire(mode);
         else if (mode == 2)
-            return m_crashBloom.TryAcquire(mode);
+            return m_crashStaticTrack.TryAcquire(mode);
         else
-            return m_raceBloom.TryAcquire(mode);
+            return m_raceStaticTrack.TryAcquire(mode);
     case 6:
         if (mode == 2)
             return m_crashStreamBlocksA[index].TryAcquire(mode);
@@ -275,11 +275,11 @@ void CB3MemoryManager::ReleaseBlock(int type, int index)
         break;
     case 5:
         if (mode == 0)
-            m_menuBloom.busy = kStatusDone;
+            m_menuStaticTrack.busy = kStatusDone;
         else if (mode == 2)
-            m_crashBloom.busy = kStatusDone;
+            m_crashStaticTrack.busy = kStatusDone;
         else
-            m_raceBloom.busy = kStatusDone;
+            m_raceStaticTrack.busy = kStatusDone;
         break;
     case 6:
         if (mode == 2)
@@ -372,10 +372,10 @@ int CB3MemoryManager::GetBlockSize(int type)
         return m_rec164.size;
     case 5:
         if (mode == 0)
-            return m_menuBloom.size;
+            return m_menuStaticTrack.size;
         if (mode == 2)
-            return m_crashBloom.size;
-        return m_raceBloom.size;
+            return m_crashStaticTrack.size;
+        return m_raceStaticTrack.size;
     case 6:
         if (mode == 2)
             return m_crashStreamBlocksA[0].size;

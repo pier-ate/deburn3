@@ -229,7 +229,7 @@ void  FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size
 
 struct SUiItem;
 // A crash junction on the map: its place, its film and the path (Bezier segments) that is drawn for it.
-struct SPickList5
+struct SCrashEventPath
 {
     short           x, y;       // +0x00 the entry's place on the map
     int             moviePlace, movie;
@@ -239,9 +239,9 @@ struct SPickList5
     CVec2 Position() const { return CVec2((float)x, (float)y); }    // must be called anew at every use (0xDB4E0)
 };
 // The path of a race event on the map.
-struct SPickList2 { struct SUiItem *items; int count; };
-extern SPickList5 g_crashEventPaths[];        // 0x00419B90
-extern SPickList2 g_eventPaths[];        // 0x0041A360
+struct SEventPath { struct SUiItem *items; int count; };
+extern SCrashEventPath g_crashEventPaths[];        // 0x00419B90
+extern SEventPath g_eventPaths[];        // 0x0041A360
 extern float g_trackOutlineSides[];             // 0x0039F530 per track (const data in the game)
 
 typedef char CheckSize_CB3SatNavComponent[sizeof(CB3SatNavComponent) == 0x9F0 ? 1 : -1];

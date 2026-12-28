@@ -6,10 +6,10 @@
 #include "world/trafficnet.h"
 #include "world/worldstream.h"
 #include "world/environment.h"
-#include "world/trackbloom.h"
+#include "world/statictrack.h"
 #include "hud/hudwidget.h"
 #include "audio/audiogame.h"
-#include "vehicle/raceresults.h"
+#include "vehicle/raceposition.h"
 #include "cg1/raceclock.h"
 #include "cg1/unicode.h"
 #include "common/conv.h"
@@ -52,7 +52,7 @@ bool CB3GameData::Prepare()
 bool CAudioGame::PrepareStep() { CONV_STACK_THIS(); g_pv4 = (int)this; g_pvFp(); return g_pv4 != 0; }
 
 // 0x18E820: this=ESI.
-bool CRaceResults::Init() { g_pvFp(); g_pv5 = (int)this; g_pvFp(); g_pv6 = (int)this; return true; }
+bool CB3RacePosition::Prepare() { g_pvFp(); g_pv5 = (int)this; g_pvFp(); g_pv6 = (int)this; return true; }
 
 // 0x1888F0: this=EBX.
 static int g_pvArr2[8], g_pvArr3[8], g_pvArr4[8];
@@ -68,8 +68,8 @@ bool CEnvironment::LoadStep()   // esc77: recipe 5 (this=EBX)
 }
 
 // 0x19AE10: bloom pushed, ret 4.
-bool __stdcall UpdateTrackBloom(CTrackBloom *bloom) { CONV_STACK(bloom); g_pv8 = (int)bloom; g_pvFp(); return g_pv8 != 0; }
-PIN_FUNC(UpdateTrackBloom);
+bool __stdcall PrepareStaticTrack(CB3StaticTrack *bloom) { CONV_STACK(bloom); g_pv8 = (int)bloom; g_pvFp(); return g_pv8 != 0; }
+PIN_FUNC(PrepareStaticTrack);
 
 // 0x10C5F0: table pushed, ret 4.
 bool __stdcall PrepareCrashDirector(SCrashTableInit *table) { CONV_STACK(table); g_pv9 = (int)table; g_pvFp(); return g_pv9 != 0; }

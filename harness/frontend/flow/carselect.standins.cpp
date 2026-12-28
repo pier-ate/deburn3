@@ -5,7 +5,7 @@
 #include "frontend/flow.h"
 #include "game/eventrequest.h"
 #include "game/input.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/conv.h"
 
 static void (*volatile g_c1b8Clob)();

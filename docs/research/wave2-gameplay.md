@@ -110,7 +110,7 @@ No rows were "not a TU" or "header-inline copies". But see the split corrections
 
 ## Merge items (headers I couldn't edit)
 
-- `include/game/raceobj.h`:
+- `include/game/b3game.h`:
   - add `CPlayerFlow players[2]` at +0x28980 (from `include/race/playerflow.h`);
   - add a `bool` at +0x2E21E (0x4D53BE, `g_race2E21E` in race/placement).
 - `include/game/racers.h`, `CRaceProgress` (racer+0x10D0):

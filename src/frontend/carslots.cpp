@@ -66,7 +66,7 @@ CFeUVRect g_iconRects[21] = {                          // 0x005576B0
 #include "frontend/fecommon.h"
 #include "frontend/online/lobbypage.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/modec.h"
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"

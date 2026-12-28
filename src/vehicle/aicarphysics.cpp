@@ -34,7 +34,7 @@ const float krFullLevel = 1.0f;
 #include "vehicle/vtcar.h"
 #include "world/entitymgr.h"
 #include "vehicle/slottables.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "ai/aidriver.h"
 #include "ai/airoad.h"
@@ -72,7 +72,7 @@ inline float UnplacedConstants363(float r) { return r * krFullLevel + r * krFull
 
 #include "core/maths.h"
 #include "traffic/carview.h"
-#include "vehicle/raceresults.h"
+#include "vehicle/raceposition.h"
 
 #include "vehicle/entitytable.h"
 #include "vehicle/cartables.h"          // CAICarSlots, g_vtAICar

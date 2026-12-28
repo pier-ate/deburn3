@@ -58,7 +58,7 @@ inline float UnplacedConstants471(float r)
 #include "camera/cameratuning.h"
 #include "camera/trackdata.h"
 #include "vehicle/netsnapshot.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/vec2.h"
 #include "core/assign.h"
 #include "ai/aispline.h"

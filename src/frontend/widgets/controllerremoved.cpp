@@ -24,7 +24,7 @@
 #include "core/consts/layout.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "core/conv.h"
 #include "core/textbank.h"
@@ -137,7 +137,7 @@ void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char car)
     params->offset.x = 1.1f;
     params->offset.y = 1.1f;
     all[slot].size = 28.8f;
-    all[slot].scale = 0.0f;
+    all[slot].lineGap = 0.0f;
     all[slot].font = g_graphicsManager.m_font;
     all[slot].firstLine = -1;
     all[slot].lastLine = -1;

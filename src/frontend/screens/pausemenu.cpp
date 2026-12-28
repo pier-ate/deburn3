@@ -38,7 +38,7 @@ inline float UnplacedConstants234(float r) { return r * krPopupWidth; }
 #include "audio/soundmgr.h"
 #include "frontend/online/lobbypage.h"
 #include "vehicle/netsnapshot.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "net/netvoice.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next

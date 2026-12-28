@@ -734,7 +734,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 {
     const CFeTextBoxParams *p = (const CFeTextBoxParams *)params;
     float scale = height / p->size;
-    float boxH = 0.0f - p->scale;
+    float boxH = 0.0f - p->lineGap;
     const unsigned short *cursor = text;
     const unsigned short *next;
     do {
@@ -742,7 +742,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
         FeWrapLine(p->font, cursor, &cursor, scale, &next, full);
         if (cursor == next)
             break;
-        boxH = (p->size + p->scale) + boxH;
+        boxH = (p->size + p->lineGap) + boxH;
         cursor = next;
     } while (*next != 0);
     CVec2 sz(height, boxH);
@@ -854,7 +854,7 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     CVec2 scale2 = spr->size * ctx->invSize;
     C2DTexture *tex = font->texture;
     float align = g_2dTextAlign[ctx->flags & 3];
-    float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
+    float lineH = (ctx->params->lineGap + ctx->params->size) * scale2.y;
     float y = 0.0f;
     int line = 0;
     int first = ctx->params->firstLine;
@@ -891,7 +891,7 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     const CFeTextBoxParams *p = ctx->params;
     CFont *font = ctx->params->font;                  // must stand before size, and tex after scale2
     float size = p->size;
-    float lineH = p->scale + p->size;       // the sum must stand before the scale2 product
+    float lineH = p->lineGap + p->size;       // the sum must stand before the scale2 product
     CVec2 scale2 = spr->size * ctx->invSize;
     C2DTexture *tex = font->texture;
     lineH = lineH * scale2.y;
@@ -939,7 +939,7 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
     CVec2 scale2;
     scale2 = spr->size * ctx->invSize;
     C2DTexture *tex = font->texture;
-    float lineH = (ctx->params->scale + ctx->params->size) * scale2.y;
+    float lineH = (ctx->params->lineGap + ctx->params->size) * scale2.y;
     float align = g_2dTextAlign[ctx->flags & 3];
     CVec2 off;
     off = CVec2(scale2.x * ctx->params->offset.x, scale2.y * ctx->params->offset.y);    // must be written per component

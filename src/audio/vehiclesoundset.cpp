@@ -54,7 +54,7 @@ inline float UnplacedConstants402(float r) { return r * krSoundSetSilence + r * 
 #include "cg1/raceclock.h"
 #include "world/entitymgr.h"
 #include "audio/musicplayerdata.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 #include <stdio.h>
 #include <stdlib.h>
@@ -411,7 +411,7 @@ void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float load
     ((CEngineSoundEval *)0)->EvaluateCurves(m_cfg, &params.rpm, out);
     float gain, pitch;
     int dspCount = 0;
-    EngineListenerResponse(src, &gain, &pitch, (CVehicleSoundSlot *)this);
+    EngineListenerResponse(src, &gain, &pitch, this);
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
         switch (m_cfg->groups[i].kind & 0xF) {
         case LAYER_CHANNEL:
@@ -525,13 +525,12 @@ void CVehicleSoundBank::Stop()
 }
 
 // FUNCTION: 0x00149db0
-// Doppler/distance response of a vehicle sound slot (see trafficaudio.h). The listener control at the
+// Doppler/distance response of the player's own car (see trafficaudio.h). The listener control at the
 // manager's first listener slot gives the listener's position (+0x30), velocity (+0x3C) and facing
-// (+0x54); the pitch side uses |relative velocity| x cos(angle), the gain side the slot's curve at +0x9C.
-void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundSlot *slot)
+// (+0x54); the pitch side uses |relative velocity| x cos(angle), the gain side the bank's curve.
+void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, float *pitchOut, CVehicleSoundBank *bank)
 {
     struct SrcView { char pad00[0x30]; CVec4 m_vel; CVec4 m_pos; char pad50[0x64 - 0x50]; float m_speed; };
-    struct SlotView { char pad00[0x9C]; CSoundCurve m_curve; };
 #define SRC ((const SrcView *)src)
     CB3SoundListener *ctl = (CB3SoundListener *)g_soundMgr.m_listeners.m_listeners[0];
     if (!ctl->m_followsCamera) {
@@ -565,7 +564,7 @@ void __stdcall EngineListenerResponse(CEngineAudioSource *src, float *gainOut, f
     rel.v = _mm_sub_ps(rel.v, listenerVel.v);
     float relSpeed = rel.Length();
     float speed = SRC->m_speed;                 // read again after the length (the game loads m_speed twice)
-    CSoundCurve *curve = &((SlotView *)slot)->m_curve;
+    CSoundCurve *curve = (CSoundCurve *)bank->m_curve;
     curve->m_level = 1.0f;
     *pitchOut = curve->EvalPitch(relSpeed * cosAngle, along);
     *gainOut = curve->Eval(Abs(along), Abs(speed));

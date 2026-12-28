@@ -14,11 +14,11 @@
 #include "world/trafficlight.h"         // CTrafficPath
 #include "world/trafficnet.h"           // CB3TrafficSystem
 #include "world/eventdata.h"            // CB3GameData
-#include "world/trackbloom.h"
+#include "world/statictrack.h"
 #include "world/worldstream.h"
 #include "vehicle/crashprops.h"         // SCrashTableInit
 #include "vehicle/netsnapshot.h"
-#include "vehicle/raceresults.h"
+#include "vehicle/raceposition.h"
 #include "vehicle/vehiclemodel.h"       // CB3PlayerCar 0x3B11A0, CB3NetworkCar
 #include "ai/aidriver.h"                // CB3AICar 0x3B1204
 #include "fx/breakerstate.h"            // CB3CrashScore
@@ -55,11 +55,11 @@ struct SEntityLayout
     CSnapshotBuffer  m_snapshot;        // +0x3C888 (g_snapshot)
     CEntTypeE        m_cars;            // +0x3C910 the cars and what has come off them (Cars())
     CB3GameData      m_event;           // +0x1265C0 (g_gameData)
-    CRaceResults     m_results;         // +0x126B50
+    CB3RacePosition     m_racePosition;         // +0x126B50
     char             pad126B74[0x128C74 - 0x126B74];
     SCrashPropTable  m_crashProps;      // +0x128C74 (g_crashPropTable)
     CB3CrashAnalyser m_crashAnalysers[2];   // +0x128D10 one per local player (g_flowRecords)
-    CTrackBloom      m_track;           // +0x12ADB0 the track's fixed part; the drawing code sees it as a CMeshRenderer (TrackRenderer())
+    CB3StaticTrack      m_track;           // +0x12ADB0 the track's fixed part; the drawing code sees it as a CMeshRenderer (TrackRenderer())
     CWorldStream     m_streams[2];      // +0x12ADC8 one per view (g_worldStreams)
     CStreamPool      m_streamPool;      // +0x12B160 (g_streamPool)
     CB3CrashScore    m_crashScore;      // +0x12B260 (g_breakerState 0x739C60)
@@ -68,11 +68,11 @@ struct SEntityLayout
     // The tables of the track's data, from here to m_numSplits: g_trackDataTables.
     CTrackData      *m_trackData;       // +0x12B764
     CRoadTrack      *m_roadTracks;      // +0x12B768 m_numRoadTracks of them
-    struct SCornerEntry *m_laneSteps; // +0x12B76C (src/ai/aiplanner.cpp)
+    struct SCornerEntry *m_corners; // +0x12B76C (src/ai/aiplanner.cpp)
     void            *m_speedProfiles;   // +0x12B770 the AI's (src/world/eventdata.cpp)
     CVec4           *m_roadPoints;      // +0x12B774
     int              m_numRoadTracks;   // +0x12B778
-    int              m_numLaneSteps;    // +0x12B77C
+    int              m_numCorners;    // +0x12B77C
     int              m_numSpeedProfiles;    // +0x12B780
     // The race, from here to the end of m_aiCars: CRaceState (game/racers.h, g_raceState).
     CSplit          *m_splits;          // +0x12B784
@@ -121,7 +121,7 @@ ENTITYLAYOUT_CHECK(m_crashDirector, 0x3C2E8);
 ENTITYLAYOUT_CHECK(m_snapshot, 0x3C888);
 ENTITYLAYOUT_CHECK(m_cars, 0x3C910);
 ENTITYLAYOUT_CHECK(m_event, 0x1265C0);
-ENTITYLAYOUT_CHECK(m_results, 0x126B50);
+ENTITYLAYOUT_CHECK(m_racePosition, 0x126B50);
 ENTITYLAYOUT_CHECK(m_crashProps, 0x128C74);
 ENTITYLAYOUT_CHECK(m_crashAnalysers, 0x128D10);
 ENTITYLAYOUT_CHECK(m_track, 0x12ADB0);

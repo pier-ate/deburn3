@@ -143,7 +143,7 @@ struct SFlowStartShot
     char          pad09[0x40 - 0x09];
 };
 
-// The camera director. CB3Game holds two at +0x28980 (game/raceobj.h).
+// The camera director. CB3Game holds two at +0x28980 (game/b3game.h).
 struct CB3PlayerCameraManager : CStateMachine
 {
     CPlayerFlowPart  m_part;            // +0x18

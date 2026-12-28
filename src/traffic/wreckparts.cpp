@@ -68,7 +68,7 @@ inline float UnplacedConstants378(float r) { return r * krWreckGravity + r * krW
 #include "world/eventdata.h"
 #include "core/matrix.h"                    // TransformPointsInline
 #include "core/basis.h"                     // LookBasisCall / MakeBasisCall
-CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up);
+CMatrix MakeMatrix(const CVec4 &up, const CVec4 &pos, const CVec4 &fwd);
 
 // A cross product as a macro: 0x125790 is compiled with inline_depth(0), so that CVec4::Normalise (0x11640) stays a
 // call there, and an inline function would become a call too.
@@ -444,8 +444,8 @@ void CB3VehiclePhysics::Reset()
     }
     CPartEffects *fx = (CPartEffects *)&((SCarDamage *)m_damage)->fx;
     fx->Reset(m_def, m_damage);
-    CTrailState *t = Trail();
-    CopyTrailState(t, (CTrailState *)((SCarDefinition *)m_def)->model->hull);
+    CCarHull *t = OwnHull();
+    CopyCarHull(t, (CCarHull *)((SCarDefinition *)m_def)->model->hull);
     CInertiaView *b = ((CVehicle *)this)->m_partBodies;
     for (int i = 0; i < m_def->m_layout->m_numParts; b++, i++) {
         b->m_lastVelocity.v = _mm_setzero_ps();

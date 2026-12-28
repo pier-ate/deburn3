@@ -64,7 +64,7 @@ inline float UnplacedConstants62(float r)
 #include "app/racetask.h"                    // g_graphicsManager.m_currentView
 #include "app/racetask.h"
 #include "cg1/fenode.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "render/graphicsmgr.h"
 #include "cg1/intersection.h"               // SphereInFrustum, CFrustumPlanes
 void SetPartMode(SBlurSet *s, int mode);

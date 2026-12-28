@@ -35,7 +35,7 @@ inline float UnplacedConstants223(float r) { return r * krPopupWidth; }
 #include "frontend/carousel.h"
 #include "frontend/fecommon.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 // 0xD6160 / 0xD61E0 (rewardimage.cpp): the text for entry `index` in `mode`, when it is won / not won yet.
 const unsigned short *ModeTextOn(int index, int mode);

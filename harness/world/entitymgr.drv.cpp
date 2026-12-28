@@ -9,7 +9,7 @@
 #include "app/racetask.h"
 #include "assets/idlist.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/input.h"
 #include "render/graphicsmgr.h"
 #include "world/staticworld.h"

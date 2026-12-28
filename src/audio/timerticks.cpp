@@ -1,7 +1,7 @@
 // The ticking of the race timer (CSfxPlayer).
 #include "core/inobject.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 
 static const CgsID kTimerSound = 0xBD69B91E81C00000ui64;   // "TIMER"

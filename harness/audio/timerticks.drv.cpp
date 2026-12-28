@@ -1,7 +1,7 @@
 // Harness driver for src/audio/timerticks.cpp.
 #include "core/inobject.h"
 #include "sfxplayer.standins.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 
 #define g_lapEliminatorLogic IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8

@@ -29,12 +29,12 @@ struct CTrackData
     int          pad00;
     int          numEntries;            // +0x04
     int          numSplits;             // +0x08 (CRaceState::numSplits)
-    int          numLaneSteps;          // +0x0C entries of table1C (SCornerEntry, src/ai/aiplanner.cpp)
+    int          numCorners;          // +0x0C entries of corners (SCornerEntry, src/ai/aiplanner.cpp)
     unsigned     numCheckpoints;        // +0x10 entries of checkpoints
     CTrackEntry *entries;               // +0x14 (relative to the block, like the next three)
-    char        *table18;               // +0x18 the splits (CSplit, game/racers.h)
-    char        *table1C;               // +0x1C
-    char        *table20;               // +0x20 the points of the road (CVec4)
+    char        *splits;               // +0x18 the splits (CSplit, game/racers.h)
+    char        *corners;               // +0x1C
+    char        *roadPoints;               // +0x20 the points of the road (CVec4)
     CTrackCheckpoint checkpoints[1];    // +0x24 as many as numCheckpoints says
 
     void Relocate();

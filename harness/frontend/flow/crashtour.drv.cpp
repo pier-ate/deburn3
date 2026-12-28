@@ -3,7 +3,7 @@
 #include "frontend/toursetup.h"
 #include "frontend/screenmgr.h"
 #include "frontend/loadscreen.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "app/racetask.h"
 #include "app/feloader.h"
 #include "gamemodes/task.h"

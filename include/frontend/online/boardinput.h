@@ -25,7 +25,7 @@ template <class T> inline T &RawAt(void *base, int offset) { return *(T *)((char
 #define BUTTON_CONTINUE_TO_LOBBY 0x200000ui64           // accept: "Continue To Lobby"
 #define BUTTON_QUIT_TO_LOBBY     0x800000ui64           // back: "Quit To Lobby"
 
-// The online mode asks to leave the event. Needs gamemodes/gamemode.h and game/raceobj.h.
+// The online mode asks to leave the event. Needs gamemodes/gamemode.h and game/b3game.h.
 #define g_quitRequested (((CModeCOnline *)g_game.current->mode)->m_quitRequested)
 
 // qsort callback of CB3RoadRageResultsPage's board (cdecl): 0x8B370.

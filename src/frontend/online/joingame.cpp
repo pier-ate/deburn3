@@ -45,7 +45,7 @@ const float krArrowIconHeight = 14.0f;
 #include "frontend/felist.h"
 #include "frontend/barsprites.h"
 #include "frontend/menuflow.h"
-#include "game/raceobj.h"                               // g_game.input (CInput menu queries)
+#include "game/b3game.h"                                // g_game.input (CInput menu queries)
 #include "frontend/screenmgr.h"                         // g_feFade.m_phase, g_feFade
 #include "frontend/widgetmgr.h"
 #include "frontend/textpanel.h"
@@ -666,7 +666,7 @@ static __forceinline void BrowseSfxJoined() { g_sfx.PlayJoinedGame(); }
 static __forceinline void BrowseTextBoxParams()
 {
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
-    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.lineGap = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = krMessageTextHeight;
     g_feTextBoxParams.firstLine = -1;
@@ -1189,7 +1189,7 @@ void CB3OnlineJoinGamePage::SetRowCarClass(int row, int textIndex)
         Cell(row * 5 + 5 + COL_CAR_CLASS).draw = 0;
         return;
     }
-    Label(row * 5 + 5 + COL_CAR_CLASS).text = g_textBank->strings[g_onlineRowTexts2[textIndex]];
+    Label(row * 5 + 5 + COL_CAR_CLASS).text = g_textBank->strings[g_joinGameCarClassTexts[textIndex]];
     Cell(row * 5 + 5 + COL_CAR_CLASS).measure = (PTableCellCb)FeDrawCellText;
     Cell(row * 5 + 5 + COL_CAR_CLASS).draw = (PTableCellCb)DrawFeCellFitB;
     char ok = IsEntryJoinable(row);
@@ -1269,7 +1269,7 @@ void CB3OnlineJoinGamePage::HideDialog()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-extern const int g_onlineRowTexts2[11] = { 914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358 }; // 0x003938C4
+extern const int g_joinGameCarClassTexts[11] = { 914, 913, 350, 351, 352, 353, 354, 355, 356, 357, 358 }; // 0x003938C4
 extern const int g_onlineColCaptions[5] = { 3984, 907, 908, 910, 911 }; // 0x003938F0
 CVec2 g_feJoinPivot(0.0f, 0.0f);                         // 0x004A2FB0
 // ==== end of data ====

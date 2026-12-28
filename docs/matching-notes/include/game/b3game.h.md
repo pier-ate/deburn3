@@ -1,4 +1,4 @@
-# Matching notes: include/game/raceobj.h
+# Matching notes: include/game/b3game.h
 
 How this file was matched, copied from its comments by tools/matchnotes.py. A record of work, not a description of the code.
 

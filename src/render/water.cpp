@@ -15,8 +15,8 @@
 #include "core/conv.h"
 #include "core/ftoi.h"                  // FloatToInt (BloomRect's scissor truncation)
 #include "core/matrix.h"
-#include "game/raceobj.h"               // g_game.crashSetup2P
-#include "cg1/lightconsts.h"
+#include "game/b3game.h"                // g_game.crashSetup2P
+#include "cg1/viewfrustum.h"
 #include "game/eventrequest.h"
 #include "render/graphicsmgr.h"
 #include "render/water.h"
@@ -67,7 +67,7 @@ struct SViewConstBlock
     int            farPlane;            // +0x170 the distance of the far plane (a float, copied as an integer)
 };
 
-// The RwFrame of the view's camera: its world matrix. (GetShaderLighting reads the RwCamera's frustum planes, as a CLightRig.)
+// The RwFrame of the view's camera: its world matrix. (GetFrustumPlanes reads the RwCamera's frustum planes, as a CCameraPlanes.)
 struct SCameraFrame
 {
     char  pad0[0x50];
@@ -405,7 +405,7 @@ void __stdcall RenderStreamCube(CWorldStream *stream);                  // 0x1AD
 void __stdcall SetScreenSpaceOffsetCall(float x, float y);              // 0x34E4E0 (D3DDevice_SetScreenSpaceOffset, called out of line here)
 
 // Draws the world stream of one view. Must stay a wrapper, for the same reason: a direct call changes RenderStreamCube, 0x1ADD60
-// and CLightVolume::Setup 0x3A740.
+// and CInstancedMesh::Setup 0x3A740.
 static __forceinline void DrawViewStream(int view)
 {
     RenderStreamCube((CWorldStream *)((char *)g_worldStreams + view * 0x1CC));
@@ -676,7 +676,7 @@ void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *blockArg)
         cam.row[i].z = src[i][2];
     }
     BuildTexProjMatrix(&cam, gm, &b->texMatrix);
-    ((CLightRig *)camera)->GetShaderLighting((CShaderLighting *)gm->m_viewFrustum);
+    ((CCameraPlanes *)camera)->GetFrustumPlanes((CFrustumPlanes *)gm->m_viewFrustum);
 }
 
 // The per-level swizzle: always on, except in a test link without the C runtime, which the XG calls crash.

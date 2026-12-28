@@ -38,7 +38,7 @@
 #include "core/valuedb.h"
 #include "cg1/cgsid.h"
 #include "vehicle/vehiclesim.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "ai/aiavoidance.h"
 #include "ai/airoad.h"
 #include "cg1/hddfile.h"

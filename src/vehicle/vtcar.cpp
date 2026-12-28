@@ -57,7 +57,7 @@ inline float UnplacedConstants366(float r) { return r * krFrontProbe + r * krRea
 #include "cg1/intersection.h"
 #include "vehicle/carentity.h"
 #include "traffic/trafficcar.h"
-#include "game/raceobj.h"               // g_game.crashSetup2P
+#include "game/b3game.h"                // g_game.crashSetup2P
 
 extern char g_contactLock;              // 0x00478A30
 #include "core/rdataconst.h"

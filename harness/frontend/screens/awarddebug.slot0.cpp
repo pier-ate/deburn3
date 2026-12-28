@@ -7,7 +7,7 @@
 #include "game/savegame.h"
 #include "common/conv.h"
 #include "common/pin.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 static void (*volatile g_s0Clob)();
 static volatile int g_s0Sink[8];

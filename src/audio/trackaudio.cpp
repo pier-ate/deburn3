@@ -34,7 +34,7 @@
 #include "cg1/cgsid.h"
 #include "world/entitymgr.h"
 #include "game/racers.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/matrix.h"
 #include "core/maths.h"
 #include "cg1/audioengine.h"

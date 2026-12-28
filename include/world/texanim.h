@@ -46,7 +46,7 @@ struct CTexAnimSet
     short    *active;                   // +0x10 indices into anims
 };
 
-// The loader of the track's fixed part (CTrackBloom, world/trackbloom.h): its data begins with this set.
+// The loader of the track's fixed part (CB3StaticTrack, world/statictrack.h): its data begins with this set.
 struct CTexAnimOwner                    // world object +0x12ADB0
 {
     int          m_00;

@@ -25,6 +25,6 @@ void CSfxPlayer::PlayKbMove() { g_pqSink[9] = (int)this; g_pqClob(); }
 void CSfxPlayer::PlayKbSelect() { g_pqSink[10] = (int)this; g_pqClob(); }
 void CSfxPlayer::PlayKbDelete() { g_pqSink[12] = (int)this; g_pqClob(); }
 // CInput menu queries for 0x98680: the real bodies (matching callees in game_001/input/menuinput).
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "../../../src/input/menuinput.cpp"
 bool CPad::IsComboHeld() { g_pqClob(); return g_pqSink[13] != 0; }

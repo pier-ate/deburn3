@@ -549,7 +549,7 @@ static __forceinline void JoinShowTextPanel(const unsigned short *text)
     g_widgetMgr.m_text.m_0B = false;
     int root = g_feFade.m_texDict.m_textureId;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
-    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.lineGap = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = krMessageTextHeight;
     g_feTextBoxParams.firstLine = -1;

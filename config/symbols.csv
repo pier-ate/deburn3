@@ -92,7 +92,7 @@ address,name,kind,convention,confidence,source,notes
 0x004AEDDC,g_loadQueue,data,,likely,core/loadqueue,CB3Game+0x7C3C
 0x004AED9C,g_fileDevice,data,,guess,core/loadqueue,CFileDevice*
 0x000FBCE0,CNetMsgNATData::Receive,func,this=eax outA=edx outB=ecx ret=al,matched,net/netmsgblocks,
-0x000FBD50,CNetMsgCarEvent::Post,func,this=eax ev=dl,matched,net/netmsgcarevent,car+0x1640; type 0x14
+0x000FBD50,CNetMsgGameModeStatus::Post,func,this=eax ev=dl,matched,net/netmsggamemodestatus,car+0x1640; type 0x14
 0x000FBD90,CNetMsgVoiceState::Post,func,this=eax st=dl,matched,net/netmsgvoicestate,type 0x11
 0x000FBDD0,IpFromString,func,text on stack (caller pops),matched,net/ipaddress,sscanf %d.%d.%d.%d
 0x000FBE20,IpToString,func,cdecl,likely,net/ipaddress,
@@ -117,7 +117,7 @@ address,name,kind,convention,confidence,source,notes
 0x001BBB70,CLobbyClient::GetHostPlayerId,func,thiscall,guess,net/sortplayerids,vtable 0x3AC6F8 slot 30
 0x00572980,g_netSession,data,,likely,net/sortplayerids,
 0x0057392C,g_netComms,data,,likely,net/netmsgdata,= g_netSession+0xFAC
-0x004A1D84,g_netClock,data,,likely,net/netmsgcarevent,"16-bit, 0xFFFF = stopped"
+0x004A1D84,g_netClock,data,,likely,net/netmsggamemodestatus,"16-bit, 0xFFFF = stopped"
 0x003EBDB0,s_sortPivot,data,,matched,net/sortplayerids,initialised -1
 0x004AED45,g_activePad,data,,guess,net/netmsgdata,pad index; +2 = valid flag
 0x00214C90,SocketInTextGetAddr,func,cdecl,likely,disasm,DirtySock; parses a.b.c.d via 0x214A30
@@ -172,7 +172,7 @@ address,name,kind,convention,confidence,source,notes
 0x00106500,CCarEntity::ApplyImpulse,func,this=eax imp=ecx pt=stack ret 4,matched,src/vehicle/applyforce.cpp,
 0x00106590,CCarEntity::TorqueAt,func,"this=eax out,pt,f=stack ret 0xC",matched,src/vehicle/applyforce.cpp,
 0x0018C260,CEventMarkers::NumSplitMarkers,func,this=ecx,matched,src/vehicle/modelstats.cpp,set at 0x734FC0
-0x0018C280,CEventMarkers::GetStats,func,this=eax ret 0xC,matched,src/vehicle/modelstats.cpp,
+0x0018C280,CEventMarkers::GetMedalLimits,func,this=eax ret 0xC,matched,src/vehicle/modelstats.cpp,
 0x00190110,CSnapshotBuffer::FillHeader,func,this=eax ret=al,matched,src/vehicle/netsnapshot.cpp,
 0x001354A0,CSoundMgr::Service,func,this=esi,guess,src/audio/soundmgrservice.cpp,
 0x001CA530,CSoundMgr::UpdateEngine,func,this=eax stack4 ret 0x10,likely,disasm,
@@ -186,8 +186,8 @@ address,name,kind,convention,confidence,source,notes
 0x00159470,CEngineSoundCfg::Relocate,func,this=edi,matched,src/audio/enginesoundcfg.cpp,
 0x001594E0,CEngineAudioSource::GetEngineParams,func,this=eax out=edx f=stack ret 4,matched,src/audio/enginesoundcfg.cpp,
 0x001595A0,LimitParamChange,func,cur=ecx prev=edx limits=eax,matched,src/audio/engineslew.cpp,
-0x001596B0,CRelocGroup::Relocate,func,this=ebx base=edi,matched,src/audio/engineslew.cpp,
-0x00159710,CRelocSet::Relocate,func,this=esi base=eax,matched,src/audio/engineslew.cpp,block at g_game+0x2E204
+0x001596B0,CChallengeSet::Relocate,func,this=ebx base=edi,matched,src/audio/engineslew.cpp,
+0x00159710,CB3ProgressionDataStruct::Relocate,func,this=esi base=eax,matched,src/audio/engineslew.cpp,g_progressionData (g_game+0x2E204)
 0x001587E0,GetLayoutPointAt,func,layout=ecx ret=eax idx=stack,likely,src/camera/screenlayout.cpp,plain twin of the header inline GetLayoutPoint (R6e; 0xE0080 keeps xmm1/xmm7 across it; esc41)
 0x00158840,GetLayoutBoxPosAt,func,layout=ecx ret=eax idx=stack,matched,src/camera/screenlayout.cpp,plain twin of the header inline GetLayoutBoxPos
 0x001588A0,GetLayoutBoxEnd,func,layout=ecx idx=edx ret=eax,guess,src/camera/screenlayout.cpp,
@@ -336,7 +336,7 @@ address,name,kind,convention,confidence,source,notes
 0x004D41D8,g_frontEndMovie,data,,likely,disasm,CXmvMovie; app's is at app+0x1D0
 0x0034C8A0,D3DResource_Release,func,stdcall ret 4 (recursive),likely,disasm,_D3DResource_Release@4 d3d8ltcg; inlined into game code
 0x0034C750,D3D_DestroyResource,func,res=edi,likely,disasm,d3d8ltcg
-0x001C8F70,CLightRig::GetShaderLighting,func,this=eax out=ecx,guess,src/cg1/movie/lightrig.cpp,water constants (caller 0x40660)
+0x001C8F70,CCameraPlanes::GetFrustumPlanes,func,this=eax out=ecx,matched,src/cg1/movie/viewfrustum.cpp,the six frustum planes of an RwCamera (caller 0x40660)
 0x001BD0A0,CLobbyClient::OpenRankQuery,func,this=esi ret 4,matched,src/cg1/online/openrankquery.cpp,'PS2.en'
 0x001BD0E0,CLobbyClient::CloseRankQuery,func,this=esi,matched,src/cg1/online/rankrequests.cpp,
 0x001BD150,CLobbyClient::RequestRankRange,func,this=esi ret 0x14,matched,src/cg1/online/rankrequests.cpp,
@@ -591,8 +591,8 @@ address,name,kind,convention,confidence,source,notes
 0x000FEE80,CountPlayer,func,cdecl,matched,src/net/votecount.cpp,QueryPlayers callback
 0x000FEEA0,FewerThanHalfFlagged,func,ctx=ecx id=edx ret=al,matched,src/net/votecount.cpp,
 0x001BB6B0,CLobbyClient::ForAllPlayers,func,thiscall ret 0x18,likely,disasm,
-0x0018E820,CRaceResults::Init,func,this=esi ret=al,matched,src/vehicle/raceresults.cpp,world+0x126B50
-0x0018E860,CompareRacers,func,cdecl,guess,src/vehicle/raceresults.cpp,
+0x0018E820,CB3RacePosition::Prepare,func,this=esi ret=al,matched,src/vehicle/raceposition.cpp,world+0x126B50
+0x0018E860,CompareRacers,func,cdecl,guess,src/vehicle/raceposition.cpp,
 0x00194200,CRaceProgress::IsAheadOf,method,"this(a)=edx b=ecx ret=al",matched,src/score/score.cpp,whether this is ahead of b (was the free RaceProgressAhead(b, a))
 0x0018FE20,CCarControls::Pack,func,this=edi out=esi ret 4,matched,src/vehicle/carcontrols.cpp,
 0x0018FE80,CCarControls::PackFull,func,this=edi out=esi ret 4,matched,src/vehicle/carcontrols.cpp,
@@ -778,9 +778,9 @@ address,name,kind,convention,confidence,source,notes
 0x00135740,CSoundMgr::SetSfxVolume,func,this=esi ret 4,likely,src/audio/soundmgrpause.cpp,input/options called it SetMusicVolume
 0x00013EB0,CAppState::Init,func,this=esi,matched,src/app/appstate.cpp,object 0x4A4B90
 0x00013F10,ApplyPauseRequests,func,app=eax,matched,src/app/appstate.cpp,
-0x0017E100,CRacerTags::Render,func,this=stack ret 4,matched,src/fx/crashtags.cpp,world+0x12B260
+0x0017E100,CB3CrashScore::Render,func,this=stack ret 4,matched,src/fx/crashtags.cpp,world+0x12B260
 0x0017E2C0,CompareTagDistance,func,cdecl,matched,src/fx/crashtags.cpp,qsort callback of 0x17E2F0
-0x0017E2F0,CRacerTags::Draw,func,this=eax ret=al,guess,harness/fx/crashtags.drv.cpp,
+0x0017E2F0,CB3CrashScore::Draw,func,this=eax ret=al,guess,harness/fx/crashtags.drv.cpp,
 0x0004E100,CB3HUDComponent::Init,func,this+4 stack nPools=cx player=al ret 0x14,guess,src/hud/hudsigns.cpp,"ps2name=CB3HUDComponent::Prepare(int,int,int,int,EHUDAlign,int)"
 0x0004E1B0,CB3HUDComponent::UpdateTransition,func,virtual slot 1,guess,src/hud/hudsigns.cpp,
 0x0004E2F0,CB3HUDComponent::StartTransition,func,"virtual slot 2 (bool,int,int)",matched,src/hud/hudsigns.cpp,
@@ -1236,9 +1236,9 @@ address,name,kind,convention,confidence,source,notes
 0x000363C0,CTrailPool::Clear,func,this=stack ret 4,matched,src/render/streaks.cpp,
 0x00036450,CTrail::Init,func,this=esi type=eax,matched,src/render/streaks.cpp,
 0x000365D0,CTrail::AddPoint,func,this=stack big=al height=xmm5 3 stack ret 0x10,guess,src/render/streaks.cpp,
-0x00038C60,CLightVolume::SetBox,func,this=eax box=ecx,matched,src/render/trackmesh.cpp,
-0x000393C0,CLightVolume::SetType,func,this=eax type=esi,likely,disasm,
-0x0003A740,CLightVolume::Setup,func,this=edi vb=eax mode=ecx rotate=bl 5 stack ret 0x14,guess,src/render/trackmesh.cpp,
+0x00038C60,CInstancedMesh::SetBox,func,this=eax box=ecx,matched,src/render/trackmesh.cpp,
+0x000393C0,CInstancedMesh::SetType,func,this=eax type=esi,likely,disasm,
+0x0003A740,CInstancedMesh::Setup,func,this=edi vb=eax mode=ecx rotate=bl 5 stack ret 0x14,guess,src/render/trackmesh.cpp,
 0x00048430,DrawSplitBar,func,cdecl spr ctx,likely,src/render/hudbar.cpp,"HUD split-bar draw callback (CHudSprite *spr = the element, void *ctx = const float fill[2]); one name tree-wide since g5 (was HudDrawBar)"
 0x00048680,SinCosVec,func,ret=eax angle=stack,matched,src/render/hudboostbar.cpp,
 0x000486E0,SinCosVec2,func,"ret=eax a,b=stack",matched,src/render/hudboostbar.cpp,
@@ -1267,7 +1267,7 @@ address,name,kind,convention,confidence,source,notes
 0x00418EA0,g_trailDefs,data,CTrailDef[] stride 0x7C,likely,disasm,
 0x0047A270,g_trailMemory,data,char[] trail point groups,likely,disasm,
 0x003F7318,g_trailMemoryUsed,data,int (starts at -1),likely,disasm,
-0x00549E50,g_lightVolume,data,CLightVolume,likely,disasm,
+0x00549E50,g_instancedMesh,data,CInstancedMesh,likely,disasm,
 0x003FD550,g_boostBarWidgets,data,"CB3HUDBoostBar[2] (0x3FD550, 0x3FE6A0)",guess,config/vtables.csv,
 0x003FCAA0,g_boostFlameSize,data,"CVec2 (360,28)",likely,disasm,
 0x003FCBE0,g_boostGlowSize,data,"CVec2 (210,26)",likely,disasm,
@@ -1694,7 +1694,7 @@ address,name,kind,convention,confidence,source,notes
 0x004D2408,g_trafficVehicleIds,data,,likely,src/world/trafficmodels.cpp,128 pairs of ints
 0x004D2A08,g_vehicleCrashValues,data,,likely,src/world/trafficmodels.cpp,128 ints
 0x00625BAC,g_laneEntries,data,,likely,src/world/trafficmodels.cpp,8-byte lane entries {int; CLaneInfo*}
-0x00752D80,g_trafficFrozenFlag,data,,guess,src/world/trafficmodels.cpp,byte; selects the fixed step in UpdateLinks
+0x00752D80,g_crashSceneActive,data,,guess,src/world/trafficmodels.cpp,byte; selects the fixed step in UpdateLinks
 0x00118E10,CVehicle::MarkRacerFlag,func,this=ecx (virtual),matched,vehicle/playercarphysics,racer+0x1171 -> flags1353|=2
 0x00104770,CNetComms::SetVoicePort,func,this=eax port=ecx,matched,vehicle/aicarphysics,"VoipControl(voip,'port',port); net code in vehicle split"
 0x0011A470,CVehicle::ClearTarget,func,this=ecx (virtual),matched,vehicle/playercarphysics,+0x220=0 +0x224=-1.0
@@ -1882,7 +1882,7 @@ address,name,kind,convention,confidence,source,notes
 0x000FF090,AbsVec,function,custom(stack a; ret slot EAX),medium,p2_net,componentwise fabs of CVec4
 0x000FFBF0,SetMasterMatrix,function,custom(ECX=src EDX=holder),medium,p2_net,copy 4x4 to holder+0x204 master then to +0x70 then NormaliseLook
 0x000FFD50,SMatPair::Init,function,custom(EAX=this),medium,p2_net,identity pair + zero rows 0xC0-byte record
-0x00100E80,SEntryRing::Push,function,custom(EAX=this ECX=entry),medium,p2_net,ring of 16 0x240-byte entries at +0x176C count +0x3B6C
+0x00100E80,SReceivedMessages::Push,function,custom(EAX=this ECX=entry),medium,p2_net,ring of 16 0x240-byte entries at +0x176C count +0x3B6C
 0x00101080,RemoveEntry,function,custom(EAX=entry EBX=ring),medium,p2_net,swap-remove from ring
 0x00102B80,PackPeer,function,custom(EAX=msg ECX=rec),medium,p2_net,0x30-byte peer message pack
 0x00102C00,UnpackPeer,function,custom(EAX=rec ECX=msg),medium,p2_net,peer message unpack
@@ -2173,7 +2173,7 @@ address,name,kind,convention,confidence,source,notes
 0x0010F770,CNetworkCarSlots::ApplyInput,func,thiscall this=ecx (vtable slot 7),matched,vehicle/networkcarphysics,placeholder name; calls 0x104840 (edx=car) up to twice
 0x0010F7E0,CPlayerCar::Reset,func,this=ecx tail-jmp slot 7,matched,vehicle/networkcarphysics,placeholder name
 0x0010F8A0,CPlayerCar::ResetForces,func,this=ecx tail-jmp slot 7,matched,vehicle/networkcarphysics,placeholder name; zero m_impulse..m_130
-0x0018EE10,DrawHudCarTags,func,stdcall arg stack ret 4,matched,vehicle/cartags,"placeholder name; loops 0x731E90[0x731F9C], CrashedCarValue + 0x18EF10"
+0x0018EE10,DrawTrafficValues,func,stdcall arg stack ret 4,matched,vehicle/cartags,"loops 0x731E90[0x731F9C], CrashedCarValue + 0x18EF10"
 0x0018EF10,CHudCar::DrawTag,func,this=esi idx=eax 4 stack args ret 0x10,matched,vehicle/cartags,placeholder name
 0x00104840,CPlayerCar_ResetState,func,car=edx,matched,vehicle/aicarphysics,"placeholder; flags1353|=4, zeroes +0x160..0x1C0, +0x190 word, +0x194 float, +0x198, +0x212"
 0x0011A8F0,CCarSlot9Base::PrepareCar,func,thiscall this=ecx arg stack ret 4,matched,vehicle/playercarphysics,car base virtual slot 6 (esc681); called by SetInput
@@ -2207,7 +2207,7 @@ address,name,kind,convention,confidence,source,notes
 0x00125A50,DetachPart,function,custom(esi;stack),medium,p1_trf,part state 2 -> 3 then looks the part's car up (0x111340) and plays a sound
 0x00125AC0,CCarView::ReleasePayload,function,custom(edi),medium,p1_trf,one-shot loop over the pending parts at damage+0x1024
 0x00125CF0,CCarView::IsTouchingHorizontalSurface,function,custom(esi;stack),low,p1_trf,true if the car or one of its wheels is within limit 0x20
-0x0011A720,LookAt,function,custom(eax;ecx;stack out),medium,p1_trf,builds a matrix from forward/up into the stack-passed out pointer
+0x0011A720,LookAt,function,custom(eax;ecx;stack out),medium,p1_trf,builds a matrix from up (eax) and forward (ecx) into the stack-passed out pointer
 0x00111340,AddBodyPart,function,stdcall,medium,p1_trf,g_carMgr lookup (mgr; car; index; flag) returns the other car
 0x00115130,DoCrashBreakerBlast,function,stdcall,low,p1_trf,g_carMgr call (mgr; car; 0; arg)
 0x00106F20,CCarView::StartLoosePart,function,custom(eax),low,p1_trf,called on the car AddBodyPart returned
@@ -2255,7 +2255,7 @@ address,name,kind,convention,confidence,source,notes
 0x001AD6B0,WorldStream_CullBlocks,func,self=eax,likely,p2_dbg,entitymgr; per-block frustum bits into ushort[17] at +0x58
 0x001B23F0,FrustumTest,func,"cdecl frustum,corners8",likely,p2_dbg,math/intersection; g_graphicsManager+0x680 vs 8 corners; returns 0..3
 0x001D7D10,LightDraw,func,cdecl 3 ints,likely,p2_dbg,RW; light volume draw
-0x0003A3C0,CLightVolume::SetTypeB,func,this=eax type=esi,likely,p2_dbg,render/trackmesh sibling of SetType
+0x0003A3C0,CInstancedMesh::SetTypeB,func,this=eax type=esi,likely,p2_dbg,render/trackmesh sibling of SetType
 0x0006DD70,LobbyFlowApplyResult,func,state=edx result=eax,likely,p10_fe,CLobbyFlowState::ApplyResult
 0x0006DE20,LobbyFlowBackToLobby,func,result=eax,likely,p10_fe,SetState(kMenuStateOnlineOpenLobby)
 0x0006E060,CLobbyFlowState::JoinResult,func,result=eax this on stack ret 4,likely,p10_fe,
@@ -2351,10 +2351,10 @@ address,name,kind,convention,confidence,source,notes
 0x0073F190,g_raceState.aiDrivers,data,,likely,include/game/racers.h,5 x 0x2470 AI drivers (vtable 0x3B1204) = 0x73A184+0x500C = 0x60EA00+0x130790; frontend g_feShowCars
 0x00125D70,IsTouchingLevelSurface,func,stdcall,medium,p3_trf,car tilt check (car; flag; limit): AngleBetween(m_170 or a wheel vec; up) < limit
 0x00125B30,CB3VehiclePhysics::Arm,func,thiscall,medium,p3_trf,slot 2; arms the car and notifies g_flowRecords[0/1] via AddCollidingBody
-0x00125BF0,CB3VehiclePhysics::Reset,func,thiscall,medium,p3_trf,slot 3; Reset + wheel slots + trail state copy from the car definition +0x1060
+0x00125BF0,CB3VehiclePhysics::Reset,func,thiscall,medium,p3_trf,slot 3; Reset + wheel slots + hull copy from the car definition +0x1060
 0x00121EB0,CInertiaView::Init,func,custom(eax xmm0 xmm1 stack),medium,p3_trf,diagonal inertia (a b c) and world tensor R*I*R^T
 0x00121C90,CWheelRec::Reset,func,custom(edx),medium,p3_trf,memset 0xC0 wheel record and set up vector/-1
-0x00122C20,CopyTrailState,func,stdcall,high,p3_trf,member-wise copy of the 0x600 trail state block; returns dst
+0x00122C20,CopyCarHull,func,stdcall,high,p3_trf,member-wise copy of a car's 0x600 hull (CCarHull); returns dst
 0x001214A0,CGearbox::Init,func,custom(eax stack),medium,p3_trf,clears gearbox state and counts ratios>0; stores owner at +0x90
 0x00120AA0,DampPitch,func,custom(ecx eax),medium,p3_trf,removes velocity component along each car's matrix row0 (x1.5)
 0x00108F90,Mat3Transpose,func,custom(eax),low,p3_trf,in-place 3x3 transpose
@@ -2565,7 +2565,7 @@ address,name,kind,convention,confidence,source,notes
 0x0016EB60,CB3AIAvoidanceMap::AddTrafficCars,func,custom(eax),low,p24_ai,adds near traffic cars as boxes (kind 4) via AddBox; placeholder name
 0x0016E5E0,CB3AIAvoidanceMap::AddBox,func,custom(esi stack6) ret 0x18,low,p24_ai,"(matrix,vel,flag,1/0,kind,box); placeholder"
 0x001705F0,ResetAIDriver,func,custom(esi),medium,p24_ai,resets AI driver links and calls AIResetShared/ResetModelState; callers 0x1A9EC0 0x1A9F00
-0x00169390,EnterCrash,func,custom(flow=eax state=edi),medium,p24_ai,CB3PlayerCameraStateRollingStart state 0 helper; picks random camera variant and starts partner flow substate 10
+0x00169390,BeginRollingStart,func,custom(flow=eax state=edi),medium,p24_ai,CB3PlayerCameraStateRollingStart state 0 helper; picks random camera variant and starts partner flow substate 10
 0x001742F0,AILaneLength,func,custom(from=eax lane+to stack) ret 8,low,p24_ai,float result XMM0; placeholder
 0x00175390,AILanePoint,func,custom(seg=eax lane=ecx side+out stack) ret 8,low,p24_ai,placeholder
 0x00174880,AILaneRight,func,custom(lane=ecx seg+out stack) ret 8,low,p24_ai,cross(up; tangent) via 0x174740; placeholder
@@ -2627,7 +2627,7 @@ address,name,kind,convention,confidence,source,notes
 0x000FF830,MatrixSlerp,function,cdecl,likely,p28_net,hidden result slot + a b t angleOut* on the stack; returns the slot
 0x00100BB0,CNetPlayer::CheckForNewMessages,function,custom,likely,p28_net,this=ECX id=EAX; pending received message at +0x938 -> sample ring / entry ring
 0x001002F0,CNetPlayer::ClearPendingMessages,function,custom,confirmed,p28_net,this=ESI; resets message slots
-0x00100F00,SEntryRing::FindAndPrune,function,custom,likely,p28_net,ring=EBX stamp=EDX; returns entry
+0x00100F00,SReceivedMessages::FindAndPrune,function,custom,likely,p28_net,ring=EBX stamp=EDX; returns entry
 0x001012B0,CNetPlayer::ApplyRaceCarDataForPrediction,function,custom,guess,p28_net,this=ESI m=EDI id stack ret 4
 0x00102610,SendPlayerList,function,custom,likely,p28_net,p=EDX; builds (id,state) table at +0x500; posts type 9 msg at +0xC80
 0x00102FD0,BuildRotationBytes,function,custom,likely,p28_net,a=AL b=CL c stack out=ESI; rotation from 3 angle bytes
@@ -2682,7 +2682,7 @@ address,name,kind,convention,confidence,source,notes
 0x0057087C,g_fe_57087C,data,float,tentative,p33_fe,help box width
 0x0046889C,g_singleHelp,data,CFeHelpText,likely,p33_fe,single help entry (text, list pos/count at +4)
 0x005578B0,g_feFade.m_colour30,data,CVec4,tentative,p33_fe,was g_fe_5578B0; g_feColourHighlight+0x10
-0x0010DD20,CSlotCar::StartRaceCarCrashing,function,custom(this=EBX crashInfo=EAX slot=ECX table/zeroB stack ret 8),medium,esc685,crash start of a racer's car (src/vehicle/crashprops.cpp; declared (table; contactPair; slot; crashInfo)); 0x7df bytes
+0x0010DD20,CSlotCar::StartRaceCarCrashing,function,custom(this=EBX crashInfo=EAX slot=ECX table/contactPair stack ret 8),medium,esc685,crash start of a racer's car (src/vehicle/crashprops.cpp; declared (table; contactPair; slot; crashInfo)); 0x7df bytes
 0x001066A0,CPlayerCar::VelocityAt,function,custom(this=ECX out=EAX ret 4),medium,p34_veh,m_B0 + m_D0 x (p - pos)
 0x00106630,RemoveRollMomentum,function,custom(eax=car),medium,p34_veh,removes component of m_E0 along matrix row 2
 0x00186BB0,SFxHitCar::HitSound,func,"this=EDI,type=ESI,arg stack ret 4",likely,p35_phys,plays track-audio hit sound via 0x14E510; types 3,5,6 also call 0x187E40
@@ -3123,7 +3123,7 @@ address,name,kind,convention,confidence,source,notes
 0x000B4A90,ShowLobbyError,function,stdcall,high,p61_new,code on stack
 0x000B4B10,CB3OnlineUploadResultsPage::SubmitRanking,function,custom(eax=this),low,p61_new,
 0x000F67B0,MeasureFeText,function,custom(eax=text; flags stack),medium,p61_new,
-0x0019B110,ResetTrackBloom,function,stdcall,high,p61_new,
+0x0019B110,ReleaseStaticTrack,function,stdcall,high,p61_new,
 0x003FA5F4,g_memoryManager.m_rec934,data,,guess,p61_new,was g_3FA5F4; per-owner light changed word (g_3FA5E4+0x10)
 0x003FA154,g_memoryManager.m_rec494,data,,guess,p61_new,was g_3FA154; per-owner light changed word
 0x003F9E34,g_memoryManager.m_rec174,data,,guess,p61_new,was g_3F9E34; per-owner light changed word
@@ -3904,7 +3904,7 @@ address,name,kind,convention,confidence,source,notes
 0x007547C4,g_rumbleExplosionJolt2Fade,data,float,medium,w43b,"0.0: fade of the second +0x1015&8 rumble set (0x117870)"
 0x007547C8,g_rumbleExplosionJolt2Type,data,int,medium,w43b,"jolt type of the second set; 0 in the image"
 0x007547CC,g_fxSparkFlags,data,,medium,p165_phys,"char[3] flags for 0x186D50 sparks"
-0x00188750,CScreenFade::Update,function,custom(eax=this),medium,p167_world,per-frame screen fade pulse (modes 1,2); calls CGraphicsManager::DrawScreenQuad
+0x00188750,CScreenFlash::Update,function,custom(eax=this),medium,p167_world,per-frame flash over the whole screen (modes 1,2); calls CGraphicsManager::DrawScreenQuad
 0x001A5680,CRoadNode::Init,function,custom(eax=this edx=links),medium,p167_world,zeroes schedule/cursor state then RefreshTimes(0,false)
 0x001A68D0,AssignLinkCars,function,custom(edi=node esi=link),medium,p167_world,assigns node link+distance table to queued cars up to the node position
 0x001A4540,AxisAlignedRotation,function,cdecl(eax=ret slot; stack axis*,radians),medium,p167_world,axis-angle matrix without cross terms
@@ -4049,7 +4049,7 @@ address,name,kind,convention,confidence,source,notes
 0x002439E9,atol,function,cdecl,high,esc666,CRT atol (non-LTCG); target of atoi's jmp
 0x00243A41,atoi,function,cdecl,high,esc666,CRT atoi (non-LTCG; jmp atol 0x2439E9); was named atol
 0x00116CB0,DrawStreamDebug,function,custom(eax=CDebugDisplay*),likely,decomp,debug pass: walks the streamed mesh under racer 0 with callbacks 0x116A10/0x116520 then draws queued verts
-0x0018E890,UpdateRaceResults,function,stdcall,likely,decomp,every 30th call recomputes racer ranks (+0x10D0/+0x10D4) and localSlot; ret 4
+0x0018E890,UpdateRacePosition,function,stdcall,likely,decomp,every 30th call recomputes racer ranks (+0x10D0/+0x10D4) and localSlot; ret 4
 0x001AFF70,WalkMesh,function,stdcall,likely,decomp,(mesh pos fn ctx) ret 0x10; walks a streamed block mesh calling fn
 0x00116A10,StreamDebugCallbackTris,function,cdecl,guess,disasm,WalkMesh callback of DrawStreamDebug (uses CRandom 0x478A38)
 0x00116520,StreamDebugCallbackLines,function,cdecl,guess,disasm,WalkMesh callback of DrawStreamDebug (ctx = CDebugDisplay+0x14)
@@ -4119,7 +4119,7 @@ address,name,kind,convention,confidence,source,notes
 0x003FE268,g_strikeWidget0,data,,likely,src/hud/hudmanager.cpp,CB3HUDPrimaryMessage player 0; player 1 is g_strikeWidget1 at 0x3FEFE8 (not an array)
 0x0013F3F0,CAudioGame::UpdateTakeLoop,function,thiscall-edi,medium,p201_aud,take-loop timer +0x3D30 fades the take cue volume and g_soundPitchScale duck
 0x00151490,CTrackAudio::PlayAirRam,function,custom-pos-eax-flag-cl-stack-this-t,high,p201_aud,starts the car-alarm style one-shot (bank sound 0x4ED677740EA40000)
-0x00149DB0,EngineListenerResponse,function,stdcall-eax-ebx-edi,medium,p201_aud,doppler/distance pitch+gain of a vehicle sound slot via curve at slot+0x9C
+0x00149DB0,EngineListenerResponse,function,stdcall-eax-ebx-edi,medium,p201_aud,doppler/distance pitch+gain of the player's own car via CVehicleSoundBank::m_curve (+0x9C)
 0x001432A0,CSoundCurve::EvalPitch,function,custom-edx-xmm0-stack,low,p201_aud,called by 0x149DB0
 0x005A8558,krTakeFade,data,,medium,p201_aud,q18x: const float worked out at start-up (3.0 - g_takeFadeSeconds); second at which the take loop's fade starts (was g_audio5A8558)
 0x003EC22C,g_takeFadeSeconds,data,,low,p201_aud,.data float 2.0 take-loop fade length
@@ -4331,7 +4331,7 @@ address,name,kind,convention,confidence,source,notes
 0x0005F0A0,SetupSingleRace,func,stdcall request=ebx stage=stack ret 4,guess,src/game/eventrecords.cpp,single event set-up
 0x004D4BD8,g_lapEliminatorLogic,data,CB3StageLogic,guess,src/audio/timerticks.cpp,rules object of the single-race set-up case 1
 0x00244BB1,_strnicmp,func,cdecl,guess,libcmt,called by 0x5EC40 (crtstr.h labels it strncmp)
-0x0019AE10,UpdateTrackBloom,func,__stdcall,guess,p240_world,per-frame state machine of the track bloom (states 1/2/3/0x16/0x17/0x18)
+0x0019AE10,PrepareStaticTrack,func,__stdcall,guess,p240_world,loads the track's fixed part, one step a frame (states 1/2/3/0x16/0x17/0x18)
 0x0019D400,CWorldStream::SampleLight,func,thiscall(ecx) slot=eax,guess,p240_world,lighting sampled by a ray down through a B block
 0x001888F0,CEnvironment::LoadStep,func,this=ebx,guess,p240_world,streams and installs enviro.dat (state machine at +0x140)
 0x003F762C,g_cfgPathPrefix,data,,guess,p240_world,char * prefix of the bloom config path
@@ -5197,7 +5197,7 @@ address,name,kind,convention,confidence,source,notes
 0x00392CB0,s_languageIds,data,none,medium,p412_fron,10 text ids of the language list
 0x00392CD8,s_languageCodes,data,none,medium,p412_fron,10 x 3 char language codes nl en fr de it ja ko pt es sv
 0x00392D28,s_monthIds,data,none,medium,p412_fron,12 month text ids 0x3FF-0x40A
-0x00392D58,s_dayIds,data,none,medium,p412_fron,2 text ids 0x3DF 0x3E0 (date order list)
+0x00392D58,s_genderTexts,data,none,medium,p412_fron,2 text ids 0x3DF 0x3E0 (date order list)
 0x003EB094,g_settingsCaptionIds,data,,likely,p411_fron,text ids of the five settings column captions (0x3EB098 is element 1)
 0x00570064,g_fe_570064,data,,likely,p411_fron,float caption y used by CB3CarouselComponent::Prepare (g_fe_57004C+0x18)
 0x00406900,g_carouselPivot,data,,likely,p411_fron,CVec2 arrow pivot used by Prepare
@@ -5259,11 +5259,11 @@ address,name,kind,convention,confidence,source,notes
 0x003E23B8,g_smallFontData,data,,likely,q31x,CFont of font 1 (artwork: named only); g_fontSmall points at it
 0x003A03C8,g_rateTable3A03C8,data,int[11],medium,mvp_loop39,0 then 1e6 2e6 5e6 1e7 15e6 2e7 3e7 5e7 7e7 9e7
 0x003A8280,g_pushWords3A8280,data,,low,mvp_loop39,NV2A push-buffer method words 0x0004xxxx (count 1)
-0x0003A840,CLightVolume::DrawInstances,func,stdcall lv count mats all ret 0x10,likely,mvp_loop38,"per instance (4x4 world matrix, w column = PS c2): eye range test (gm+0x660), half-space test (gm+0x690) unless all, VS 0x70 = gm+0x5C0 rows x matrix, LightDraw(6)"
-0x0003AAD0,CLightVolume::DrawInstancesLit,func,count=AL mats=ECX lv/all on stack ret 8,likely,mvp_loop38,"0x3A840 for spinning (lv+0xC0) or type-9 volumes: spin matrix premultiply, box frustum test 0x1B23F0, VS 0x70 = transpose(W*gm+0x580); type 9 sets VS raw 0x64..0x66 from the environment light"
+0x0003A840,CInstancedMesh::DrawInstances,func,stdcall lv count mats all ret 0x10,likely,mvp_loop38,"per instance (4x4 world matrix, w column = PS c2): eye range test (gm+0x660), half-space test (gm+0x690) unless all, VS 0x70 = gm+0x5C0 rows x matrix, LightDraw(6)"
+0x0003AAD0,CInstancedMesh::DrawInstancesLit,func,count=AL mats=ECX lv/all on stack ret 8,likely,mvp_loop38,"0x3A840 for spinning (lv+0xC0) or type-9 volumes: spin matrix premultiply, box frustum test 0x1B23F0, VS 0x70 = transpose(W*gm+0x580); type 9 sets VS raw 0x64..0x66 from the environment light"
 0x001ACE00,DrawCrashProps,func,table=EDI 3 stack args ret 0xC,likely,mvp_loop38,"crash props of the table 0x737674 per linked section (types g_streamIndex+0x3C); state-2 entries skipped; gm+0x5B"
 0x001ADD60,RenderStreamDecals,func,stream on stack ret 4,likely,mvp_loop38,"second stream pass: light chains [t+0x73,t+0x71) blocks 16..0, then the instanced scenery (g_streamIndex+0x38 types x stream+0x10C blocks, gm+0x59), then 0x1ACE00 (gm+0x5B)"
-0x0017F7E0,FxDrawEffects,func,stdcall(fx;view) ret 8,likely,mvp_loop45,"effects draw after CB3EffectsManager::Render: sparks, trails, glow pools, 0x38200/0x367C0 light trails, screen flashes, CScreenFade::Update"
+0x0017F7E0,FxDrawEffects,func,stdcall(fx;view) ret 8,likely,mvp_loop45,"effects draw after CB3EffectsManager::Render: sparks, trails, glow pools, 0x38200/0x367C0 light trails, screen flashes, CScreenFlash::Update"
 0x0019A580,DrawBlobShadows,func,stdcall(view;viewIndex) ret 8,likely,mvp_loop45,"blob shadows of racers, near traffic and HUD cars via CScoreShadowCaster::DrawShadow 0x19A7C0"
 0x001839E0,FxUpdateHits,func,fx=ebx+stack ret 4,likely,mvp_loop45,"contact cues and hit events -> sparks/sounds"
 0x00034130,DrawStreakList,func,streak=edi list=stack,guess,mvp_loop45,"draws one CStreakList (called x2 per streak from 0x17F7E0)"
@@ -5471,7 +5471,7 @@ address,name,kind,convention,confidence,source,notes
 0x00120990,DampRoll,function,custom(ecx=a;eax=b),medium,p418_mix,DampPitch twin for matrix row 2 x1.5
 0x001AD350,DrawTrackMeshLists,function,stdcall,medium,p418_mix,draws mesh groups of g_meshRenderer lists selected by mode 0/1/2 (type!=2 -> SetTypeB + LightDraw)
 0x001AB650,AddDebugQuad,function,custom(edi=buf;ecx=colour0)+stack ret 0x1c,medium,p418_mix,appends 2 coloured triangles (6 verts) to debug triangle buffer at +0x1500 count +0x24C4
-0x00735550,g_tagText,data,,low,p419_mix,tag text block passed to CHudCar::DrawTag by CRacerTags::Draw
+0x00735550,g_tagText,data,,low,p419_mix,tag text block passed to CHudCar::DrawTag by CB3CrashScore::Draw
 0x0055A288,g_breakerTotals,data,,medium,p419_mix,int[2] running crash breaker totals (player 0/1) capped at racerPool[p]+0x1754
 0x007353E8,g_nearRampKinds,data,,low,p419_mix,int per racer slot written by CB3CrashRamp::Update (same address as g_finishKind bytes)
 0x0017D790,CB3CrashScore::Prepare,func,thiscall,medium,p419_mix,vtable 0x3B122C slot 1; resets the crash breaker object
@@ -5548,7 +5548,7 @@ address,name,kind,convention,confidence,source,notes
 0x000D8530,CB3SatNavComponent::Prepare,function,thiscall this=EBX 3 stack ret 0xC,medium,p446_play,opens the picker for a page (kind 0/1; sel; b); callers 0x74BBF/0x74C03
 0x000C5B20,CB3GlobeComponent::Prepare,function,thiscall this=EBX 1 stack ret 4,medium,p446_play,page 0 region-list widget set-up (sel); caller 0x74B98
 0x00571E20,g_fe_571E20,data,float,medium,p446_play,right edge for the loading hint lines (clip in ShowHintPanel)
-0x0018EA50,DrawResultTags,func,stdcall(results;view=eax) ret 4,likely,p447_play,"name tags above rival cars: sorts by camera distance, ranks via CB3StageLogic::IsRoadRage or racer rank, DrawTagSprite"
+0x0018EA50,DrawRacePositions,func,stdcall(results;view=eax) ret 4,likely,p447_play,"name tags above rival cars: sorts by camera distance, ranks via CB3StageLogic::IsRoadRage or racer rank, DrawTagSprite"
 0x0001EFE0,ResetEventRecords,func,stdcall(records) ret 4,likely,p447_play,"resets the 100 event leaderboards (5 time rows + 5 result rows each)"
 0x004075D0,g_fePivotHalf,data,CVec2 (0.5;0.5),likely,p447_play,"shared pivot passed to SetImage/SetText by CB3LoadingBarComponent::Prepare"
 0x00570AE8,s_cb5f0_iconX,data,float 90,likely,p447_play,"CB3LoadingBarComponent TU-local initialised static"
@@ -5557,7 +5557,7 @@ address,name,kind,convention,confidence,source,notes
 0x00570B3C,s_cb5f0_textY,data,float 413,likely,p447_play,"CB3LoadingBarComponent TU-local initialised static"
 0x00125E20,UpdateCrashSteering,func,thiscall-esi,low,p448_play,crash step wheel friction forces (car=ESI; src/traffic/carbody.cpp)
 0x003EBF84,g_crashWheelLever,data,,low,p448_play,float 0.1 lever above the ground for the wheel friction forces (0x125E20)
-0x000AF090,CB3OnlinePlayerStatsPage::ShowWholeList,function,thiscall-esi,medium,p449_mix,builds the 7-row list layout (CListState at +0xAB0) and shows it; calls ED140/ECB60/UpdateList
+0x000AF090,CB3OnlinePlayerStatsPage::ShowWholeList,function,thiscall-esi,medium,p449_mix,builds the 7-row list layout (CFeGrid at +0xAB0) and shows it; calls ED140/ECB60/UpdateList
 0x004A1D70,g_feArrowsEnabled,data,,medium,p449_mix,int: arrows wanted by the last PrepareRowBackgrounds
 0x0056F228,g_fe_56F228,data,,medium,p449_mix,float: text cell height of the online list rows
 0x004085A8,g_fe_4085A8,data,,medium,p449_mix,CVec2 (24,12) arrow size
@@ -5670,7 +5670,7 @@ address,name,kind,convention,confidence,source,notes
 0x004A1D6C,g_junctionChanging,data,none,low,p488_fe,byte flag cleared by OpenEntryView
 0x00571740,g_junctionMarkerPos,data,CVec2,low,p488_fe,the picked point written by OpenEntryView (pl short[0] / short[1]); one CVec2 since h8w
 0x00571750,g_junctionMovieAnchor,data,CVec2,low,p488_fe,anchor2 written by OpenEntryView; one CVec2 since h8w
-0x004131C8,g_satNavPanelOffsets,data,none,low,p488_fe,stride-8 float pairs (120,180..) panel offsets indexed by SPickList5::moviePlace
+0x004131C8,g_satNavPanelOffsets,data,none,low,p488_fe,stride-8 float pairs (120,180..) panel offsets indexed by SCrashEventPath::moviePlace
 0x004080E8,g_fe4080E8,data,none,low,p488_fe,CVec2 scale (2.0 ...) passed to SetupMovieSpriteWithBorder
 0x00571940,g_fe_571940,data,,low,p489_fe,slide-in stagger window of CB3ScrollVSelectComponent Slot0
 0x005718B4,g_fe_5718B4,data,,low,p489_fe,slide-in scale of CB3ScrollVSelectComponent Slot0
@@ -5944,7 +5944,7 @@ address,name,kind,convention,confidence,source,notes
 0x0073A19C,g_numRacers,data,,likely,takedawn,"CRaceState::numRacers (+0x18, include/game/racers.h); takedawn autopilot.c: number of cars racing"
 0x0073BACA,g_hudHidden,data,,likely,takedawn,"include/app/racetask.h; takedawn crash60.md: player 1 'a crash camera is on' byte inside the player car record (P2 0x73E2AA)"
 0x004D5338,g_frameTimer,data,,likely,takedawn,"CFrameTimer (Update 0x1B58E0) = g_game+0x2E198; takedawn race-clock.md: the simulation stepper"
-0x004D5370,g_gameCurrent,data,,likely,takedawn,"CB3Game::current (g_game+0x2E1D0, include/game/raceobj.h); takedawn controls.c: current game module pointer (vtable 0x3A9ACC in game, 0x3A9E7C front end)"
+0x004D5370,g_gameCurrent,data,,likely,takedawn,"CB3Game::current (g_game+0x2E1D0, include/game/b3game.h); takedawn controls.c: current game module pointer (vtable 0x3A9ACC in game, 0x3A9E7C front end)"
 0x004D53B4,g_gameModuleStep,data,,guess,takedawn,"g_game+0x2E214; takedawn controls.c: module switch step (4/5 coming up, 6 leaving)"
 0x004D0738,g_playerRaceRecord,data,,guess,takedawn,"takedawn controls.c/controls.md: player 1 race record (stride 0xC50); its byte = results up"
 0x004D0767,g_introRunning1,data,,guess,takedawn,"include/gamemodes/modec.h; takedawn controls.md: crash-event fly-by/captions up"
@@ -5964,7 +5964,7 @@ address,name,kind,convention,confidence,source,notes
 0x004D61D4,g_graphicsManager.m_coronaPassOn,data,unsigned char,guess,esc243,"was g_4D61D4; CoronaFxDraw 0x17F7E0 returns at once when zero (fx pass enabled)"
 0x00549280,g_549280,data,CVec4,guess,esc243,"just before g_trailCamHist; dotted with the camera's third row in 0x38200 (result unused)"
 0x0060E0F0,g_60E0F0,data,CVec4[],guess,esc243,"per environment view light direction (stride 0x40, indexed by g_envView), negated for CStreak::Update in 0x17F7E0"
-0x003938C4,g_onlineRowTexts2,data,,medium,esc273,const int[] text ids of the online table captions (read by 0x9E740 SetRowLabel)
+0x003938C4,g_joinGameCarClassTexts,data,,medium,esc273,const int[] text ids of the online table captions (read by 0x9E740 SetRowLabel)
 0x003938F0,g_onlineColCaptions,data,,high,esc273,const int[5] text ids of the five-column friends table header row by column (0xF90 0x38B 0x38C 0x38E 0x38F); read by 0x9E160 at 0x9E3F5
 0x00570E28,kPanelX,data,,high,esc294,float 48: on-screen keyboard side panel x (0xCDAD0); kBarX = it + 4
 0x00570E6C,kPanelY,data,,high,esc294,float 200: side panel y (192 with arg: 0x570DE4)

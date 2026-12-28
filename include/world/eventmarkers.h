@@ -63,7 +63,7 @@ struct CEventHeader
 {
     char  profiles[6 * 0x98];           // +0x000 per AI driver (CAIProfileRec, src/ai/b3aidriver.cpp)
     char  pad390[0x3A0 - 0x390];
-    float m_stat[3];                    // +0x3A0 the limits of the three medals: in a crash event money, in a lap race percent of a time
+    float m_medalLimits[3];                    // +0x3A0 the limits of the three medals: in a crash event money, in a lap race percent of a time
     char  pad3AC[0x3B4 - 0x3AC];
     int   numProfiles;                  // +0x3B4
     int   m_3B8;
@@ -216,7 +216,7 @@ struct CEventMarkers
     // Draws the markers for one local player. 0x0018BF70 (vehicle/eventmarkers; this=ESI, player on the stack, ret 4).
     void DrawMarkers(int player);
     // The money for the three medals of a crash event.
-    void GetStats(int *a, int *b, int *c) const;
+    void GetMedalLimits(int *a, int *b, int *c) const;
 };
 typedef char CheckSize_CEventMarkers[sizeof(CEventMarkers) == 0x590 ? 1 : -1];
 

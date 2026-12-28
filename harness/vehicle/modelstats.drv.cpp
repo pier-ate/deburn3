@@ -41,7 +41,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCarRecord *rec)
     rec->altName = 0x735388;
     // 0xC4E01: three lea/push of locals; mov eax,0x734FC0; call
     int a, b, c;
-    g_eventMarkers.GetStats(&a, &b, &c);
+    g_eventMarkers.GetMedalLimits(&a, &b, &c);
     UseStats(a, b, c);
 }
 #pragma inline_depth()

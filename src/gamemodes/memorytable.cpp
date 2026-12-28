@@ -23,7 +23,7 @@ extern "C" void __stdcall XPhysicalFree(void *address);
 static const CgsID kSaveFlowIdle = 0x93CB4D00AA95607Fui64;
 #include "gamemodes/memorytable.h"
 #include "core/inobject.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 #include "gamemodes/task.h"
 #include "core/rdataconst.h"

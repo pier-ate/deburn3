@@ -5,7 +5,7 @@
 #include "world/eventdata.h"
 #include "world/worldstream.h"
 #include "world/environment.h"
-#include "world/trackbloom.h"
+#include "world/statictrack.h"
 #include "hud/hudwidget.h"
 #include "audio/audiogame.h"
 #include "camera/cameratuning.h"
@@ -42,9 +42,9 @@ __declspec(noinline) void CPlayerFlow_Stop(CB3PlayerCameraManager *f) { g_rfp();
 static volatile int g_r1, g_r2, g_r3, g_r4, g_r5;
 __declspec(noinline) void UnregisterCamTuning(char *p) { g_r1 = (int)p; g_rfp(); }
 
-// 0x19B110 ResetTrackBloom: bloom pushed, ret 4.
-void __stdcall ResetTrackBloom(CTrackBloom *bloom) { CONV_STACK(bloom); g_rs = (int)bloom; g_rfp(); }
-PIN_FUNC(ResetTrackBloom);
+// 0x19B110 ReleaseStaticTrack: bloom pushed, ret 4.
+void __stdcall ReleaseStaticTrack(CB3StaticTrack *bloom) { CONV_STACK(bloom); g_rs = (int)bloom; g_rfp(); }
+PIN_FUNC(ReleaseStaticTrack);
 
 // 0x19CA30 CWorldStream::Stop: this pushed, ret 4.
 __declspec(noinline) void CWorldStream::Stop() { CONV_STACK_THIS(); g_r2 = (int)this; g_rfp(); }

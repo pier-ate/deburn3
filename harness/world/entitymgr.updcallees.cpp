@@ -4,10 +4,10 @@
 #include "world/entitymgr.h"
 #include "ai/aiavoidance.h"
 #include "assets/idlist.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "physics/corona.h"
 #include "race/flowrecord.h"
-#include "vehicle/raceresults.h"
+#include "vehicle/raceposition.h"
 #include "world/eventdata.h"
 #include "core/conv.h"
 
@@ -66,7 +66,7 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)       // 0x1839E0
     g_ucFp();
 }
 void FxContactsAddAll() { g_uc[13] = 1; g_ucFp(); }         // 0x17AAC0
-void __stdcall UpdateRaceResults(CRaceResults *r)           // 0x18E890
+void __stdcall UpdateRacePosition(CB3RacePosition *r)           // 0x18E890
 {
     CONV_STACK(r);
     g_uc[14] = (int)r;

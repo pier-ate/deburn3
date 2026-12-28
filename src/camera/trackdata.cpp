@@ -19,9 +19,9 @@ extern const int g_trackNumbers3A0A68[45] = { 3, 4, 5, 3, 2, 2, 2, 4, 3, 2, 3, 3
 void CTrackData::Relocate()
 {
     entries = (CTrackEntry *)((char *)this + (int)entries);
-    table18 += (int)this;
-    table1C += (int)this;
-    table20 += (int)this;
+    splits += (int)this;
+    corners += (int)this;
+    roadPoints += (int)this;
     for (int i = 0; i < numEntries; i++) {
         CTrackEntry *e = &entries[i];
         e->a = (char *)e + (int)e->a;

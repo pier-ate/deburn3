@@ -165,7 +165,7 @@ bool CNetComms::VoiceInit()
 }
 
 // p378: PollTermsText (0xA5AA0) callees.
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/conv.h"
 // 0xD03D0 CB3PageTextComponent::Release (slot 1, called directly): this=ECX, calls out.
 void CB3PageTextComponent::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[20] = 1; }

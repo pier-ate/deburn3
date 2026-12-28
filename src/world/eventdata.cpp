@@ -250,12 +250,12 @@ bool CB3GameData::Prepare()
         e->m_file = 0;
         e->m_trackData->Relocate();
         g_trackDataTables[0] = (int)e->m_trackData;
-        g_trackDataTables[4] = (int)e->m_trackData->table20;
+        g_trackDataTables[4] = (int)e->m_trackData->roadPoints;
         g_trackDataTables[1] = (int)e->m_trackData->entries;
-        g_trackDataTables[2] = (int)e->m_trackData->table1C;
-        g_trackDataTables[8] = (int)e->m_trackData->table18;
+        g_trackDataTables[2] = (int)e->m_trackData->corners;
+        g_trackDataTables[8] = (int)e->m_trackData->splits;
         g_trackDataTables[5] = e->m_trackData->numEntries;
-        g_trackDataTables[6] = e->m_trackData->numLaneSteps;
+        g_trackDataTables[6] = e->m_trackData->numCorners;
         g_trackDataTables[9] = e->m_trackData->numSplits;
         for (int i = 0; i < e->m_trackData->numEntries; i++)
             g_roadSegs[i].m_track = (CRoadTrack *)(g_trackDataTables[1] + i * 0x10);

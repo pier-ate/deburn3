@@ -1,5 +1,5 @@
 // A source file of the game of which only the header constants with their start-up functions (0x2C52A0 on) are known.
-// Function 0x169390 (in crashcamerastate.cpp) may belong here.
+// Function 0x169390 (in rollingstartcamerastate.cpp) may belong here.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

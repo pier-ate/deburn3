@@ -102,7 +102,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     char           m_axles[0x60];       // +0x000 two CTrafficAxle (world/trafficaxle.h): front and rear
     CVec4          m_lanePos;                // +0x060
     CMatrix        m_matrix;            // +0x070 (at +0x90, pos +0xA0)
-    SCarPartModel *m_body;              // +0x0B0 its model, which has the box (anchorA and anchorB)
+    SCarPartModel *m_body;              // +0x0B0 its model, which has the box (boxMax and boxMin)
     float          m_rollSin;                // +0x0B4
     float          m_rollCos;                // +0x0B8 (1)
     float          m_pitchSin;                // +0x0BC

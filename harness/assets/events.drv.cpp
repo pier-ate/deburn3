@@ -3,8 +3,8 @@
 
 volatile int g_sink;
 volatile CgsID g_id;
-struct SPickList2 { struct SUiItem *items; int count; };
-extern SPickList2 g_eventPaths[28];                      // the picker reads it (q7x: without a reader its start-up function goes)
+struct SEventPath { struct SUiItem *items; int count; };
+extern SEventPath g_eventPaths[28];                      // the picker reads it (q7x: without a reader its start-up function goes)
 bool IsBonusEvent(CgsID id);
 int  GetEventTextId(int type, bool title);
 struct CMenu { char pad[0x254]; int region; char pad2[0x300 - 0x258]; int event; };

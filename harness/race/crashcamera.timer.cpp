@@ -2,7 +2,7 @@
 // the world-stream section lookup, the shot-tree cast and the globals it reads (all owned by other TUs).
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/netsnapshot.h"
 #include "game/eventrequest.h"

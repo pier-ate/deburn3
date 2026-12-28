@@ -26,7 +26,7 @@
 #include "world/environment.h"
 #include "core/maths.h"
 #include "core/conv.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "race/playerflow.h"
 #include "world/trafficnet.h"
 #include "world/worldstream.h"
@@ -91,13 +91,13 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
             *(CRows3 *)&m = *(const CRows3 *)&LookAt(dir2, racer->At());
         }
         SCarPartModel *car = (SCarPartModel *)racer->model;
-        __m128 from = car->anchorA.v;
+        __m128 from = car->boxMax.v;
         m.row[3].v = _mm_setzero_ps();
         m.row[3].y = 0.005f;
 
         {
             CMoveSegment a;
-            a.to = car->anchorB;
+            a.to = car->boxMin;
             int i = ((SCarPartModel *)racer->model)->numWheels;
             SCarPartModel *base = (SCarPartModel *)racer->model;
             a.to.y = 0.0f;
@@ -190,9 +190,9 @@ void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
         // must stay: the points through the local `c`, the wheel's position through the member
         SCarPartModel *c = model;
         CMoveSegment a;
-        a.to = c->anchorB;
+        a.to = c->boxMin;
         a.to.y = 0.0f;
-        a.from = c->anchorA;
+        a.from = c->boxMax;
         a.from.y = 0.0f;
         CMoveSegment b;
         b.to = a.to;

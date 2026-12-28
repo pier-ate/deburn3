@@ -190,7 +190,6 @@ typedef char CheckSize_TrafficWorldEnd[offsetof(CB3TrafficSystem, m_movingForwar
 
 // 0x00111680: eax = 0x0064B310, ebx = the car.
 void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car);
-#define g_trafficFrozen2 IN_OBJECT(g_netSession, 0x30dd9, char *)  // 0x005A3759 g_onlineStage: a race against other consoles
 #define g_driverMgr IN_OBJECT(g_world, 0x3c910, char (*)[])  // 0x0064B310
 
 // Qsort comparators of 0x1A4710.

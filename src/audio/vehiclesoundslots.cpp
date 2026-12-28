@@ -38,7 +38,7 @@
 #include "cg1/raceclock.h"
 #include "world/entitymgr.h"
 #include "audio/musicplayerdata.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include "camera/emitterspec.h"

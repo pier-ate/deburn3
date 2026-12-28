@@ -5,7 +5,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/fe3d.h"
 #include "game/savegame.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "common/conv.h"
 #define FE_FONTTEXT
 #define FE_FONTTEXT_GAMEBODY

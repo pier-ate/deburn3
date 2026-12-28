@@ -27,7 +27,7 @@ extern const float g_k3A69C0 = 0.9f;
 #include "gamemodes/offlinemodes.h"
 #include "audio/soundmgr.h"
 #include "score/scoreshadow.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "vehicle/netsnapshot.h"
 

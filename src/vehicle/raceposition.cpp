@@ -22,9 +22,9 @@
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
-#include "vehicle/raceresults.h"
+#include "vehicle/raceposition.h"
 #include "vehicle/netsnapshot.h"
 #include <string.h>
 #include <stdlib.h>
@@ -38,13 +38,13 @@ extern const CgsID kResultCarIds[7] = { 0x961647D181EB4000ui64, 0x961647D182AE90
 inline float UnplacedConstants491(float r) { return r * krResultRow + r * krResultScale; }
 
 // FUNCTION: 0x0018e820
-bool CRaceResults::Init()
+bool CB3RacePosition::Prepare()
 {
     count = 0;
     localSlot = g_raceState.racerPool[0].progress.slot;
     for (int i = 0; i < 6; i++)
         enabled[i] = 1;
-    modeValue = g_game.current->mode->GetRacePositionType();
+    positionType = g_game.current->mode->GetRacePositionType();
     return true;
 }
 
@@ -55,10 +55,10 @@ int CompareRacers(const void *a, const void *b)
     return (*(CRacer *const *)a)->progress.IsAheadOf(&(*(CRacer *const *)b)->progress) ? -1 : 1;
 }
 
-// FUNCTION: 0x0018e890 UpdateRaceResults
+// FUNCTION: 0x0018e890 UpdateRacePosition
 // Called every frame with the results block; works out the order again every 30th call: `rank` by IsAheadOf, and, if the
 // session's mode asks for it, `takedownRank`: those who take part first, then most takedowns, fewest crashes, highest slot. localSlot becomes the best placed racer of kind 0.
-void __stdcall UpdateRaceResults(CRaceResults *r)
+void __stdcall UpdateRacePosition(CB3RacePosition *r)
 {
     if (r->count == 0)
     {

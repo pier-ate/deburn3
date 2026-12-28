@@ -1,16 +1,16 @@
-// Harness driver for src/net/netmsgcarevent.cpp. this in EAX (car + 0x1640), event in DL.
+// Harness driver for src/net/netmsggamemodestatus.cpp. this in EAX (car + 0x1640), event in DL.
 #include "net/netmsg.h"
 
-struct CNetMsgCarEvent : CNetMsgHeader
+struct CNetMsgGameModeStatus : CNetMsgHeader
 {
-    unsigned char event;
+    unsigned char status;
     void Post(unsigned char ev);
 };
 
 struct CCarStandIn
 {
     char            pad[0x1640];
-    CNetMsgCarEvent msg;        // +0x1640
+    CNetMsgGameModeStatus msg;        // +0x1640
 };
 
 int          g_netClock;

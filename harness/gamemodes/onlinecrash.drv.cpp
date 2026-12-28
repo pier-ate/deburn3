@@ -8,7 +8,7 @@
 #define HAVE_MODEC_ResetState
 #define HAVE_MODEC_V33
 #define HAVE_RESETFORRACE_C
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/modec.standins.h"
 #include "gamemodes/modec.v02.standins.h"
 

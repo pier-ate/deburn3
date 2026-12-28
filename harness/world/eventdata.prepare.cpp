@@ -183,9 +183,9 @@ void CTrackSplines::Relocate(int base)
 void CTrackData::Relocate()
 {
     entries = (CTrackEntry *)((char *)this + (int)entries);
-    table18 += (int)this;
-    table1C += (int)this;
-    table20 += (int)this;
+    splits += (int)this;
+    corners += (int)this;
+    roadPoints += (int)this;
     for (int i = 0; i < numEntries; i++) {
         CTrackEntry *e = &entries[i];
         e->a = (char *)e + (int)e->a;

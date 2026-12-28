@@ -3,7 +3,7 @@
 #ifndef WORLD_ROADNET_H
 #define WORLD_ROADNET_H
 
-struct CDistanceTable;
+struct CLaneLimits;                     // world/trafficlight.h
 
 // What CRoadNode::m_links points to.
 struct CNodeLinks
@@ -53,7 +53,7 @@ struct CRoadNode                        // 0x118 bytes
 {
     int             m_speeds[4];            // +0x00
     float          *m_flows[4];         // +0x10 per link: vehicles per minute for each type (rates, not times: RandomTime divides a minute by them)
-    CDistanceTable *m_tables[4];        // +0x20 per lane group
+    CLaneLimits    *m_tables[4];        // +0x20 per link: the gaps that its cars keep
     int             m_schedules[4];            // +0x30
     CNodeLinks     *m_links;            // +0x40
     CLinkRing       m_ring[4];          // +0x44 per link: due-slot ring
@@ -69,7 +69,7 @@ struct CRoadNode                        // 0x118 bytes
     float RandomTime(int group, int slot, float add);               // 0x1A5DC0 (this=EDX, ret 0xC)
     int PickSlot(int group, float scale);                           // 0x1A6590
     bool CanUse(int link, int side, int point);                     // 0x1A6610 (this=EDX, point=ECX, ret 8)
-    CDistanceTable *NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor);  // 0x1A6860 (this=ESI)
+    CLaneLimits *NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor);  // 0x1A6860 (this=ESI)
     void StepLinks(int a, int b);                                   // 0x1A5FE0 (this on the stack, ret 0xC)
     // 0x1A6070 (this=EDI, link=EBX, pos=EAX, point=EDX, four stack arguments, ret 0x10): spawns the traffic of one link.
     // Must stay a member, not a free function, for its caller StepLaneSpan 0x1A3470.

@@ -78,12 +78,12 @@ bool UpdateSendResults() { g_fp(); return g_v02s != 7; }
 #ifndef HAVE_V02_RETIRE
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_v02s = (int)this + 9; g_fp(); }
 #endif
-void CNetMsgCarEvent::Post(unsigned char ev)        // this=EAX, ev=DL (a leaf: the real body)
+void CNetMsgGameModeStatus::Post(unsigned char ev)        // this=EAX, ev=DL (a leaf: the real body)
 {
     unsigned char f = flags;
     if (f & NETMSG_PENDING)
         return;
-    event = ev;
+    status = ev;
     unsigned short clock = (unsigned short)g_netClock;
     if (clock == 0xFFFF)
         clock = 0;

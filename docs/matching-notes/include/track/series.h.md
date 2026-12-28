@@ -4,9 +4,9 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-The race set-up block at CB3Game::current + 8 (placeholder; CStageBase in game/raceobj.h keeps
+The race set-up block at CB3Game::current + 8 (placeholder; CStageBase in game/b3game.h keeps
 these bytes opaque). esc131: was `struct CRaceSetup`, renamed because that name is the set-up
-class of game/eventrequest.h, which game/raceobj.h now includes (g_game.crashSetup2P).
+class of game/eventrequest.h, which game/b3game.h now includes (g_game.crashSetup2P).
 
 The race-task base the series (vtable 0x3A962C) and single-race (0x3A987C) tasks share; only the slot
 the game calls by name is declared. Never instantiated, so its vtable is discarded, but its slot 6

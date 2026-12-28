@@ -8,11 +8,11 @@
 #include "core/inobject.h"
 #include "cg1/twod.h"
 #include "render/graphicsmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 
 // What FeEndView puts into the record: the settings of the speed blur (mask size, distances of the samples, strength), not a
 // rectangle.
-struct CFeBounds
+struct CSpeedBlurSettings
 {
     float v[6];
 };
@@ -22,7 +22,7 @@ struct CFeBounds
 struct CFeViewRecord
 {
     unsigned int header[2];             // +0x00 copied from g_feViewHeader
-    CFeBounds    bounds;                // +0x08
+    CSpeedBlurSettings    blur;                // +0x08
     float        m_20, m_24, m_28;      // +0x20 cleared
     int          m_2C;                  // +0x2C
     bool         m_oneQuad;             // +0x30 blur with one quad over the whole picture (SFeViewBlurRec in render/water.cpp)
@@ -43,6 +43,6 @@ void RwObjectRelease(int obj);
 void Set2DRenderStates();
 
 // 0xFAC70: closes the open view with its bounds (the first argument is unused).
-void FeEndView(int unused, const CFeBounds *bounds);
+void FeEndView(int unused, const CSpeedBlurSettings *bounds);
 
 #endif

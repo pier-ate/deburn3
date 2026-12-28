@@ -1,6 +1,6 @@
 // A player's camera state during the rolling start of a race (vtable 0x3A94F4, race/playerflow.h). It has nothing to do with crashes.
-#ifndef RACE_CRASHCAMERASTATE_H
-#define RACE_CRASHCAMERASTATE_H
+#ifndef RACE_ROLLINGSTARTCAMERASTATE_H
+#define RACE_ROLLINGSTARTCAMERASTATE_H
 
 #include "cg1/statemachine.h"
 #include "race/playerflow.h"
@@ -21,6 +21,6 @@ public:
 
 // 0x169390 (flow=EAX, state=EDI; caller-pop): the state's method with its owner passed in EAX. Begins the rolling start (the name
 // is wrong).
-void EnterCrash(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self);
+void BeginRollingStart(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self);
 
 #endif

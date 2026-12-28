@@ -334,7 +334,7 @@ bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
     }
     if (!candidate)
         return false;
-    if (candidate == behaviour->m_owner || (candidate->progress.kind == RACERKIND_PLAYER && candidate->progress.out))
+    if (candidate == behaviour->m_owner || (candidate->progress.kind == RACERKIND_PLAYER && candidate->progress.aiControlled))
         return false;
     if (behaviour->m_owner->progress.attackMode == 0) {
         float targetLap = candidate->progress.LapDistance();

@@ -7,6 +7,7 @@ extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 #include "core/conv.h"
 #include "world/environment.h"
 #include "world/envlight.h"
+#include "fx/screenflash.h"
 #include "assets/idlist.h"
 #include "game/racers.h"
 #include "race/playerflow.h"
@@ -14,7 +15,7 @@ extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 #include "common/align.h"
 #include "audio/soundmgr.h"
 #include "game/statustable.h"
-#include "game/raceobj.h"               // g_race.trackList
+#include "game/b3game.h"                // g_race.trackList
 #include "frontend/screenload.h"
 #include "track/texdict.h"
 #include "render/flare.h"
@@ -99,7 +100,7 @@ void *volatile harness_escape_flare[] = { &s_flareBehind, &s_flareSizeX, &s_flar
     &s_flareHeight, &s_flareSunA, &s_flareSunB, s_flareQuad };
 
 // g_environment: defined in src/world/environment.cpp (tools/datadefs.py)
-CScreenFade g_screenFade;
+CScreenFlash g_screenFade;
 CGraphicsManager g_graphicsManager;
 CB3Game g_game;
 extern float g_flareGreenLift;

@@ -1,7 +1,7 @@
 // Car alarms that go off in replays (CTrackAudio).
 #include "audio/trackaudio.h"
 #include "audio/soundmgr.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/conv.h"
 
 extern const CgsID kCarAlarm;           // 0x0039CBE8 "CARALARMLP" (trackaudio.cpp)

@@ -9,7 +9,7 @@ the harness with the fixed flags.
 | TU | Functions | Match | What it is |
 |---|---|---|---|
 | `net/netmsgblocks` | `0xFBCE0` | 1/1 | message receive (two 8-word blocks) |
-| `net/netmsgcarevent` | `0xFBD50` | 1/1 | post a car event message (type `0x14`) |
+| `net/netmsggamemodestatus` | `0xFBD50` | 1/1 | post a car event message (type `0x14`) |
 | `net/netmsgvoicestate` | `0xFBD90` | 1/1 | post a voice-state message (type `0x11`) |
 | `net/ipaddress` | `0xFBDD0` `0xFBE20` `0xFBE60` `0xFBE80` | 2/4 | dotted-quad IP helpers and 16-bit sequence difference |
 | `net/resetmessages` | `0xFBED0` `0xFBF50` | 1/2 | message reset for a player and for the session |
@@ -70,7 +70,7 @@ the harness with the fixed flags.
 
 ```
 0x000FBCE0,CNetMsgBlocks::Receive,func,"this=eax outA=edx outB=ecx ret=al",matched,net/netmsgblocks,
-0x000FBD50,CNetMsgCarEvent::Post,func,"this=eax ev=dl",matched,net/netmsgcarevent,"car+0x1640; type 0x14"
+0x000FBD50,CNetMsgCarEvent::Post,func,"this=eax ev=dl",matched,net/netmsggamemodestatus,"car+0x1640; type 0x14"
 0x000FBD90,CNetMsgVoiceState::Post,func,"this=eax st=dl",matched,net/netmsgvoicestate,"type 0x11"
 0x000FBDD0,IpFromString,func,"text on stack (caller pops)",matched,net/ipaddress,"sscanf %d.%d.%d.%d"
 0x000FBE20,IpToString,func,"cdecl",likely,net/ipaddress,"NONMATCHING (register schedule)"
@@ -95,7 +95,7 @@ the harness with the fixed flags.
 0x001BBB70,CLobbyClient::GetHostPlayerId,func,thiscall,guess,net/sortplayerids,"vtable 0x3AC6F8 slot 30"
 0x00572980,g_netSession,data,,likely,net/sortplayerids,
 0x0057392C,g_netComms,data,,likely,net/netmsgdata,"= g_netSession+0xFAC"
-0x004A1D84,g_netClock,data,,likely,net/netmsgcarevent,"16-bit, 0xFFFF = stopped"
+0x004A1D84,g_netClock,data,,likely,net/netmsggamemodestatus,"16-bit, 0xFFFF = stopped"
 0x003EBDB0,s_sortPivot,data,,matched,net/sortplayerids,"initialised -1"
 0x004AED45,g_activePad,data,,guess,net/netmsgdata,"pad index; +2 = valid flag"
 0x00214C90,SocketInTextGetAddr,func,cdecl,likely,disasm,"DirtySock; parses a.b.c.d via 0x214A30"
@@ -178,7 +178,7 @@ Name evidence for the voice module:
   So `VoiceInit` and `net/voicepeers`/`net/voicemode` are probably one voice TU (`netvoice.cpp`?), and the boundary
   at `0x1044C0` is likely wrong: the module would start at `0x104440`, or `HasHeadset` belongs to
   another header order.
-- **`net/netmsgcarevent`/`net/netmsgvoicestate`/`net/netmsgblocks` are one-function "message" files.** That's plausible for per-message
+- **`net/netmsggamemodestatus`/`net/netmsgvoicestate`/`net/netmsgblocks` are one-function "message" files.** That's plausible for per-message
   sources, but the `hdr H1 H2` evidence is weak.
 
 ## Merge items

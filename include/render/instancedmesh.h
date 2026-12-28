@@ -1,21 +1,21 @@
 // The drawing of one mesh of the track many times: street furniture, near trees and the props a crash knocks over
 // (src/render/trackmesh.cpp, meshinstances.cpp). A box turned into eight
 // corners, a matrix, and the parameters 0x3A840/0x3AAD0 use to cull and draw the meshes.
-// One instance at 0x00549E50 (filled by 0x1ACE70). The names with "Light" are ours and doubtful: the meshes are plain scenery.
-#ifndef RENDER_LIGHTVOLUME_H
-#define RENDER_LIGHTVOLUME_H
+// One instance at 0x00549E50 (filled by 0x1ACE70). The names of the class and of its functions are ours.
+#ifndef RENDER_INSTANCEDMESH_H
+#define RENDER_INSTANCEDMESH_H
 
 #include "core/vec4.h"
 #include "core/matrix.h"
 
 // The bounding box of a mesh.
-struct CLightBox
+struct SMeshBox
 {
     CVec4 max;                          // +0x00
     CVec4 min;                          // +0x10
 };
 
-// A mesh's vertex buffer with the arguments of its draw (CLightVolume::vertexBuffer points to one).
+// A mesh's vertex buffer with the arguments of its draw (CInstancedMesh::vertexBuffer points to one).
 struct SMeshBuffer
 {
     int resource[3];                    // +0x00 the D3DVertexBuffer
@@ -24,7 +24,7 @@ struct SMeshBuffer
 };
 
 // The mesh to draw, with its box and its distances.
-struct __declspec(align(16)) CLightVolume
+struct __declspec(align(16)) CInstancedMesh
 {
     CVec4  corners[8];                  // +0x00 min, +z, +x+z, +x, then the same +y
     CMatrix matrix;                     // +0x80 spin about z (when hasMatrix)
@@ -36,16 +36,16 @@ struct __declspec(align(16)) CLightVolume
     float  nearSq;                      // +0xD0
     float  farSq;                       // +0xD4
 
-    void SetBox(const CLightBox &box);  // 0x38C60 (this in EAX, box in ECX)
+    void SetBox(const SMeshBox &box);  // 0x38C60 (this in EAX, box in ECX)
     void SetType(int *type);            // 0x393C0 (this in EAX, type in ESI)
     void SetTypeB(int *type);           // 0x3A3C0 (this in EAX, type in ESI; sibling of SetType)
-    void Setup(void *vb, int mode, const CLightBox &box, int *type, float nearSq, float farSq,
+    void Setup(void *vb, int mode, const SMeshBox &box, int *type, float nearSq, float farSq,
                float spin, bool rotate);  // 0x3A740 (this=EDI vb=EAX mode=ECX rotate=BL, ret 0x14)
 };
 
 // 0x00038C60 (src/render/trackmesh.cpp). Must stay inline in this header, for Setup.
 // The box's eight corners: the bottom face min, +z, +x+z, +x, then the top face (+y).
-inline void CLightVolume::SetBox(const CLightBox &box)
+inline void CInstancedMesh::SetBox(const SMeshBox &box)
 {
     CVec4 size = Vec4Sub(box.max, box.min);
     __m128 zero = _mm_setzero_ps();

@@ -22,7 +22,7 @@
 #include "score/boostbar.h"
 #include "core/valuedb.h"
 #include "core/rdataconst.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "game/racers.h"
 #include "world/entitymgr.h"           // g_frameTime
 #include "core/conv.h"                 // MATCH_VOLATILE

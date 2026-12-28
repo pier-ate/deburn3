@@ -33,7 +33,7 @@ inline float UnplacedConstants251(float r) { return r * krPopupWidth; }
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "frontend/online/crashboard.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "gamemodes/gamemode.h"
 
 // FUNCTION: 0x000967d0 ?Activate@CB3OnlineCrashRecordsMenuPage@@

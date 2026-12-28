@@ -8,7 +8,7 @@
 #include "core/inobject.h"
 #include <xtl.h>
 #include <string.h>
-#include "render/lightvolume.h"
+#include "render/instancedmesh.h"
 #include "render/graphicsmgr.h"
 #include "world/worldstream.h"
 #include "vehicle/entitycontacts.h"                 // g_loosePropTable (0x737680, inside the 0x737674 table)
@@ -19,13 +19,13 @@
 int FrustumTest(void *frustum, const void *corners);   // 0x1B23F0: gm+0x680 vs 8 corners
 
 extern "C" void LightDraw(int a, int b, int c);    // 0x1D7D10 (RenderWare)
-extern CLightVolume g_lightVolume;                  // 0x00549E50
+extern CInstancedMesh g_instancedMesh;                  // 0x00549E50
 // FUNCTION: 0x0003A840
-// Draws `count` instances of the volume's mesh, one 4x4 world matrix each. Range test against the eye gm+0x660 (rangeMode 1:
+// Draws `count` instances of the mesh, one 4x4 world matrix each. Range test against the eye gm+0x660 (rangeMode 1:
 // only within near, 2: only beyond near; always within far), unless `all` also a test for being in front of the eye (view
 // axis gm+0x690). The matrix's w column is the instance's colour (pixel-shader constant 2); the rest times the
 // view-projection gm+0x5C0 goes to the vertex shader. The products must stay an array, a[4], with this sum.
-void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all)
+void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m, char all)
 {
     CVec4 negDir;
     {
@@ -81,7 +81,7 @@ static __forceinline void NormaliseOutOfLine(CVec4 &v)
 }
 #pragma inline_depth()
 
-// core/matrix.h's TransformPointsInline, always expanded: that one would become a call in LightVolumeDrawInstancesLit.
+// core/matrix.h's TransformPointsInline, always expanded: that one would become a call in DrawMeshInstancesLit.
 // HAND-ASM: Criterion's inline asm, as in core/matrix.h.
 static __forceinline void TransformPointsForced(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
 {
@@ -121,11 +121,11 @@ static __forceinline void TransformPointsForced(const CMatrix *m, CVec4 *dst, co
 
 // FUNCTION: 0x0003AAD0
 // The same draw for kinds that spin (lv+0xC0) and for type 9 (24-byte vertices, lit). Differences from 0x3A840: rangeMode 1
-// tests only the near distance; a spinning volume multiplies its spin matrix (lv+0x80) in; unless `all`, the volume's box is
+// tests only the near distance; a spinning mesh multiplies its spin matrix (lv+0x80) in; unless `all`, the mesh's box is
 // tested against the view (0x1B23F0); type 9 sends the light of the environment turned into the instance's axes, and its
 // colour times 0.5 and 0.25, to the vertex shader, the others the colour to the pixel shader.
 // Must stay: C copied in both arms of hasMatrix, three separate axes, litZ and litY named in front of lit.
-void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all)
+void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *lv, char all)
 {
     const float *eye = g_graphicsManager.m_eye;
     int n = count;

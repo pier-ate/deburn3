@@ -20,7 +20,7 @@
 #include "net/netsession_min.h"
 #include "core/conv.h"
 #include "core/defs.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "app/feloader.h"
 #include "cg1/statemachine.h"
 #include "app/racetask.h"

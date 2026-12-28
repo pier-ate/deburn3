@@ -11,4 +11,4 @@ config/xcu/row_functions.csv).
 
 ---- track_003.cpp until q2x (tools/filemerge.py) ----
 FUNCTION: 0x0002dd30
-In the g_special mode (0x4D4798, see raceobj.h) the race lasts half the laps.
+In the g_special mode (0x4D4798, see b3game.h) the race lasts half the laps.

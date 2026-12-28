@@ -149,7 +149,7 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
         SetTextScale(s3);
     }
     g_readMailTextParams.offset = CVec2(0.0f, 0.0f);
-    g_readMailTextParams.scale = 1.0f;
+    g_readMailTextParams.lineGap = 1.0f;
     g_readMailTextParams.font = g_graphicsManager.m_fontSmall;
     g_readMailTextParams.size = krMessageTextSize;
     g_readMailTextParams.firstLine = -1;

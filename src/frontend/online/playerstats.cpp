@@ -35,7 +35,7 @@
 #include "net/netsession_min.h"
 #include "frontend/online/lobbypage.h"
 #include "audio/sfxplayer.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "cg1/cgsid.h"
 #include "cg1/fenode.h"
 #include "frontend/fedraw.h"
@@ -364,26 +364,26 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
     FORMAT_SIGNED(m_buf[4], m_takedowns);
     m_caption[5] = g_textBank->strings[0x4BE];
     StatTotalText(m_crashEventsCompleted + m_raceEventsCompleted, m_buf[5], g_textBank->strings[0x3B5], 0xAD);
-    m_list6.count = 6;
-    m_list6.items = m_list6.itemArr;
-    m_list6.footer = &m_list6.footerObj;
-    m_list6.mode = 2;
-    m_list6.rows = m_list6.rowArr;
-    m_list6.workText = m_workText;
-    *(CVec2 *)&m_list6.posX = CVec2(-1.0f, -1.0f);
-    m_list6.footerObj.b = 144.0f;
-    m_list6.footerObj.a = 40.0f;
-    m_list6.footerObj.c = false;
-    m_list6.footerObj.d = 8.0f;
-    m_list6.footerObj.e = 144.0f;
-    m_list6.footerObj.f = false;
-    m_list6.itemArr[0].x = 0.0f;
-    m_list6.itemArr[0].flag = false;
-    m_list6.itemArr[0].y = 80.0f;
+    m_summaryGrid.rows = 6;
+    m_summaryGrid.rowMetrics = m_summaryRowSizes;
+    m_summaryGrid.colMetrics = m_summaryColSizes;
+    m_summaryGrid.cols = 2;
+    m_summaryGrid.cells = m_summaryGridCells[0];
+    m_summaryGrid.textBuffer = m_workText;
+    m_summaryGrid.maxSize = CVec2(-1.0f, -1.0f);
+    m_summaryColSizes[0].size = 144.0f;
+    m_summaryColSizes[0].gap = 40.0f;
+    m_summaryColSizes[0].flexible = false;
+    m_summaryColSizes[1].gap = 8.0f;
+    m_summaryColSizes[1].size = 144.0f;
+    m_summaryColSizes[1].flexible = false;
+    m_summaryRowSizes[0].gap = 0.0f;
+    m_summaryRowSizes[0].flexible = false;
+    m_summaryRowSizes[0].size = 80.0f;
     for (int i = 1; i < 6; i++) {
-        m_list6.itemArr[i].x = 8.0f;
-        m_list6.itemArr[i].y = 32.0f;
-        m_list6.itemArr[i].flag = false;
+        m_summaryRowSizes[i].gap = 8.0f;
+        m_summaryRowSizes[i].size = 32.0f;
+        m_summaryRowSizes[i].flexible = false;
     }
     for (int i = 0; i < 6; i++) {
         for (int j = 0; j < 2; j++) {
@@ -403,12 +403,12 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         }
     }
     for (char i = 0; i < 6; i++) {
-        m_list6.rowArr[i].draw0 = (void *)DrawFeCellFitB;
-        m_list6.rowArr[i].text0 = (void *)FeDrawCellText;
-        m_list6.rowArr[i].cell0 = &m_cells[i * 2];
-        m_list6.rowArr[i].draw1 = (void *)DrawFeCellFitB;
-        m_list6.rowArr[i].text1 = (void *)FeDrawCellText;
-        m_list6.rowArr[i].cell1 = &m_cells[i * 2 + 1];
+        m_summaryGridCells[i][0].draw = (void *)DrawFeCellFitB;
+        m_summaryGridCells[i][0].measure = (void *)FeDrawCellText;
+        m_summaryGridCells[i][0].data = &m_cells[i * 2];
+        m_summaryGridCells[i][1].draw = (void *)DrawFeCellFitB;
+        m_summaryGridCells[i][1].measure = (void *)FeDrawCellText;
+        m_summaryGridCells[i][1].data = &m_cells[i * 2 + 1];
     }
     {
         char name[13];
@@ -426,9 +426,9 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         m_title.flags = 1;
         m_title.drawKind = 0;
         m_title.mark = &m_titleMark;
-        m_list6.rowArr[0].draw0 = (void *)DrawFeCellTextFit;
-        m_list6.rowArr[0].text0 = (void *)FeTextCellSize;
-        m_list6.rowArr[0].cell0 = (CListCell *)&m_title;
+        m_summaryGridCells[0][0].draw = (void *)DrawFeCellTextFit;
+        m_summaryGridCells[0][0].measure = (void *)FeTextCellSize;
+        m_summaryGridCells[0][0].data = &m_title;
         CgsID id = 0;
         if (m_favouriteCar != -1 && m_favouriteCar < NUM_CARS)
             id = g_carIds[m_favouriteCar];
@@ -443,9 +443,9 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         m_icon.uv0 = CVec2(0.0f, 0.0f);
         m_icon.uv1 = CVec2(1.0f, 1.0f);
         m_iconTex = g_feTextures->Find(name);
-        m_list6.rowArr[0].draw1 = (void *)DrawFeIcon;
-        m_list6.rowArr[0].text1 = (void *)FeDrawIconTextAt;
-        m_list6.rowArr[0].cell1 = (CListCell *)&m_icon;
+        m_summaryGridCells[0][1].draw = (void *)DrawFeIcon;
+        m_summaryGridCells[0][1].measure = (void *)FeDrawIconTextAt;
+        m_summaryGridCells[0][1].data = &m_icon;
     }
     if (g_widgetMgr.m_table.m_active)
         g_widgetMgr.m_table.DoRelease();
@@ -457,7 +457,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         pivot.y = 0.0f;
         anchor.x = 256.0f;
         anchor.y = 96.0f;
-        g_widgetMgr.m_table.OpenHeadingAndBars(&m_list6, &anchor, &pivot, &size, m_numRows, m_sprites6);
+        g_widgetMgr.m_table.OpenHeadingAndBars(&m_summaryGrid, &anchor, &pivot, &size, m_numRows, m_sprites6);
     }
 }
 
@@ -600,24 +600,24 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C47
 bool CB3OnlinePlayerStatsPage::ShowWholeList()
 {
     m_state = 2;
-    m_list.mode = 2;
-    m_list.count = 7;
-    m_list.items = m_list.itemArr;
-    m_list.rows = m_list.rowArr;
-    m_list.footer = &m_list.footerObj;
+    m_listGrid.cols = 2;
+    m_listGrid.rows = 7;
+    m_listGrid.rowMetrics = m_listRowSizes;
+    m_listGrid.cells = m_listGridCells[0];
+    m_listGrid.colMetrics = m_listColSizes;
     CVec2 start(-1.0f, -1.0f);
-    m_list.workText = m_workText;
-    *(CVec2 *)&m_list.posX = start;
-    m_list.footerObj.a = 48.0f;
-    m_list.footerObj.b = 304.0f;
-    m_list.footerObj.e = 176.0f;
-    m_list.footerObj.c = false;
-    m_list.footerObj.d = 0.0f;
-    m_list.footerObj.f = false;
+    m_listGrid.textBuffer = m_workText;
+    m_listGrid.maxSize = start;
+    m_listColSizes[0].gap = 48.0f;
+    m_listColSizes[0].size = 304.0f;
+    m_listColSizes[1].size = 176.0f;
+    m_listColSizes[0].flexible = false;
+    m_listColSizes[1].gap = 0.0f;
+    m_listColSizes[1].flexible = false;
     for (int i = 0; i < 7; i++) {
-        m_list.itemArr[i].x = 8.0f;
-        m_list.itemArr[i].y = 24.0f;
-        m_list.itemArr[i].flag = false;
+        m_listRowSizes[i].gap = 8.0f;
+        m_listRowSizes[i].size = 24.0f;
+        m_listRowSizes[i].flexible = false;
     }
     for (int i = 0; i < 7; i++) {
         CVec4 colour;
@@ -639,12 +639,12 @@ bool CB3OnlinePlayerStatsPage::ShowWholeList()
         m_cellB[i].height = krValueRise;
         m_cellB[i].font = g_graphicsManager.m_fontSmall;
         m_cellB[i].style = 0;
-        m_list.rowArr[i].draw0 = (void *)DrawFeCellFitB;
-        m_list.rowArr[i].text0 = (void *)FeDrawCellText;
-        m_list.rowArr[i].cell0 = &m_cellA[i];
-        m_list.rowArr[i].draw1 = (void *)DrawFeCellFitB;
-        m_list.rowArr[i].text1 = (void *)FeDrawCellText;
-        m_list.rowArr[i].cell1 = &m_cellB[i];
+        m_listGridCells[i][0].draw = (void *)DrawFeCellFitB;
+        m_listGridCells[i][0].measure = (void *)FeDrawCellText;
+        m_listGridCells[i][0].data = &m_cellA[i];
+        m_listGridCells[i][1].draw = (void *)DrawFeCellFitB;
+        m_listGridCells[i][1].measure = (void *)FeDrawCellText;
+        m_listGridCells[i][1].data = &m_cellB[i];
     }
     if (g_widgetMgr.m_table.m_active)
         g_widgetMgr.m_table.DoRelease();
@@ -656,7 +656,7 @@ bool CB3OnlinePlayerStatsPage::ShowWholeList()
         pivot.y = 0.0f;
         anchor.x = 40.0f;
         anchor.y = 128.0f;
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, true, &m_list, m_sprites);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, true, &m_listGrid, m_sprites);
     }
     UpdateList();
     return true;

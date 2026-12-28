@@ -329,8 +329,8 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_pitchSin = 0.0f;
     m_pitchCos = 1.0f;
     if (body) {
-        m_pitchGain = krAxleSpeed / body->anchorA.x;
-        m_rollGain = krAxleSpeed / body->anchorA.z;
+        m_pitchGain = krAxleSpeed / body->boxMax.x;
+        m_rollGain = krAxleSpeed / body->boxMax.z;
     } else {
         m_pitchGain = 0.2f;
         m_rollGain = 0.2f;

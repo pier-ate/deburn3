@@ -83,7 +83,7 @@ drivers include `cg1/hddfile.h` themselves.
   `HEADER_INLINE`; its driver forces the out-of-line call with `#pragma inline_depth(0)`.
 
 ### Game object, racers, cars
-- `CB3Game` (`game/raceobj.h`) gained:
+- `CB3Game` (`game/b3game.h`) gained:
   - `padSwitch` +0x702C (0x4AE1CC, was the front end's `g_fe_4AE1CC`);
   - `feLocalPlayer` +0x2E1DC and `fe2E1E4` +0x2E1E4 (were `g_fe_4D537C`/`g_fe_4D5384`);
   - `b2E21E` +0x2E21E (was race/placement's `g_race2E21E`).
@@ -208,7 +208,7 @@ end of the TU that absorbs them. No rows were moved or deleted.
   - `g_playerFlows` (+0x28980): `CPlayerFlow` is polymorphic, so every driver that defines
     `g_game` would need the whole `CStateMachine` vtable.
   - `g_saveDevice` (+0x2A220): `cg1/savedevice.h` includes `<xtl.h>`, which clashes with the
-    HUD's own D3D declarations once `raceobj.h` includes it. That was tried, and five HUD files
+    HUD's own D3D declarations once `b3game.h` includes it. That was tried, and five HUD files
     stopped compiling.
 - **Members still declared as free functions:**
   - `CRaceProgress::SetResult` (0x197750, still the `__stdcall` `SetRaceResult`) and `IsAhead`

@@ -29,8 +29,8 @@ extern const float g_k3A7ED8 = 0.01f;
 
 struct SRec16 { int a, b, c, d; };
 struct SObjD0 { char pad[0xd0]; SRec16 rec; SRec16 GetRec() const; };
-struct SRingEntry;
-bool IsStampNewer(const SRingEntry *entry, unsigned short stamp);
+struct SReceivedCarMessage;
+bool IsStampNewer(const SReceivedCarMessage *entry, unsigned short stamp);
 unsigned short NetClockSinceBase();
 void PostMsg08(CNetMsgHeader *m);
 void PostMsg0A(CNetMsgHeader *m);
@@ -97,9 +97,9 @@ struct SMat4 { CVec4 r[4]; };
 struct SMatHolder { char pad[0x70]; SMat4 m_cur; char pad_b0[0x204 - 0xb0]; SMat4 *m_master; };
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src);
 struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char driverId; unsigned char blend; void Init(); SMatPair &operator=(const SMatPair &o); };
-struct SRingEntry { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
-struct SEntryRing { char pad[0x5dc]; int m_appliedStamp; char pad5e0[0x176c - 0x5e0]; SRingEntry m_e[16]; int m_count; void Push(const SRingEntry *e); SRingEntry *FindAndPrune(unsigned short stamp); };
-void RemoveEntry(SEntryRing *r, SRingEntry *e);
+struct SReceivedCarMessage { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
+struct SReceivedMessages { char pad[0x5dc]; int m_appliedStamp; char pad5e0[0x176c - 0x5e0]; SReceivedCarMessage m_e[16]; int m_count; void Push(const SReceivedCarMessage *e); SReceivedCarMessage *FindAndPrune(unsigned short stamp); };
+void RemoveEntry(SReceivedMessages *r, SReceivedCarMessage *e);
 struct SPeerRec { char pad[0xa3]; };
 struct SPeerMsg { char pad[0x30]; };
 void PackPeer(SPeerMsg *m, const SPeerRec *r);
@@ -126,7 +126,7 @@ static volatile float g_fa, g_fb, g_fc;
 
 // 0x101E10 callees: CRT ceil (0x243373, non-LTCG), IsCrashMode (0x17310), globals.
 #include <math.h>
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "race/flowrecord.h"
 bool __stdcall BandwidthIsAvailableForCrashingTraffic(CNetPlayer *p);
 static volatile double g_ceilBox;
@@ -248,7 +248,7 @@ extern "C" int __cdecl sscanf(const char *s, const char *f, ...) { g_escape = s;
 PIN_FUNC(sscanf);
 
 void *volatile harness_escape_pose[] = {&g_trafficDrivers, &g_trafficSystem, &g_carMgr};
-void __stdcall ApplyCarPose(int n, CNetPlayer *p, SRingEntry *e);
+void __stdcall ApplyCarPose(int n, CNetPlayer *p, SReceivedCarMessage *e);
 // 0x114910 (online/vehicle surfaces; this=ECX, six stack args, ret 0x18): stand-in.
 void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
 {
@@ -291,20 +291,20 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
 {
     SRec16 r = ((SObjD0 *)obj)->GetRec();
     g_sink = r.a + r.b + r.c + r.d;
-    if (IsStampNewer((const SRingEntry *)p, s))
+    if (IsStampNewer((const SReceivedCarMessage *)p, s))
         g_sink++;
     g_sink += NetClockSinceBase();
     PostMsg08(m);
     PostMsg0A(&h->msg);
     PostSnapshotMsg(m, &g_snapshot);
     p->ResetEventFlags();
-    p->ApplyBufferedUpdate((SRingEntry *)h);
+    p->ApplyBufferedUpdate((SReceivedCarMessage *)h);
     p->ApplyRaceCarDataForPrediction(m, s);
     p->ResetForGame();
     g_sink += ((CB3NetworkPlayer *)p)->CB3NetworkPlayer::Prepare((const char *)m, s, *(int *)(obj + 4), *(int *)(obj + 8), (CNetRaceState *)h);
     p->RegisterMessages();
     p->UpdatePing();
-    ApplyCarPose(s, p, (SRingEntry *)h);
+    ApplyCarPose(s, p, (SReceivedCarMessage *)h);
     MatrixAxisAngle((CMatrix *)obj, (CVec4 *)h, (float *)(obj + 0x80), (CVec4 *)(obj + 0x40));
     g_sink += ((CPoseMatrix *)obj)->Unpack((SCarPoseMsg *)m, (char *)p, (float *)h, (float *)(obj + 0x100));
     p->UpdateReceive();
@@ -324,9 +324,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     AlignedCalls(obj, p);
     SetMasterMatrix((SMatHolder *)p, (SMat4 *)obj);
     ((SMatPair *)obj)->Init();
-    SEntryRing *ring = (SEntryRing *)obj;
-    ring->Push((SRingEntry *)p);
-    RemoveEntry(ring, (SRingEntry *)h);
+    SReceivedMessages *ring = (SReceivedMessages *)obj;
+    ring->Push((SReceivedCarMessage *)p);
+    RemoveEntry(ring, (SReceivedCarMessage *)h);
     g_sink += ring->m_count;
     g_sink += (int)ring->FindAndPrune(s);
     SPeerMsg msg;

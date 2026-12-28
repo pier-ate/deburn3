@@ -19,7 +19,7 @@ extern const float g_k395E88;    // 0x00395E88
 #include "common/pin.h"
 #include "gamemodes/offlinemodes.h"
 #include "gamemodes/racestats.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "gamemodes/modec.h"
 #include "race/playerflow.h"

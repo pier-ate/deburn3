@@ -26,7 +26,7 @@
 #include "core/inobject.h"
 #include "net/sessionhost.h"         // IsSessionHost
 #include "gamemodes/modec.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "core/rdataconst.h"
 #include <string.h>
 #include <stdlib.h>
@@ -99,28 +99,28 @@ void CB3OnlineSingleRaceLogic::Update()
     g_netSession.UpdateHostKeepAlive(0);
     switch (m_state) {
     case MODE_STATE_START:
-        m_state = MODE_STATE_MUSIC_UP;
+        m_state = MODE_STATE_LAUNCH;
         return;
-    case MODE_STATE_MUSIC_UP:
+    case MODE_STATE_LAUNCH:
         g_musicPlayer.SetModeOol(4);
         if (UpdateLaunch(false, true))
-            m_state = MODE_STATE_NET_CLOCK;
+            m_state = MODE_STATE_PREPARE_COUNTDOWN;
         return;
-    case MODE_STATE_NET_CLOCK:
+    case MODE_STATE_PREPARE_COUNTDOWN:
         m_waitStartTime = g_audioTime;
         g_netSession.UpdateHostKeepAlive(1);
         BeginCountdownSync();
-        m_state = g_netSession.IsGameOwner() ? MODE_STATE_SYNC_OWNER : MODE_STATE_SYNC_GUEST;
+        m_state = g_netSession.IsGameOwner() ? MODE_STATE_WAIT_INIT_HOST : MODE_STATE_WAIT_INIT_CLIENT;
         return;
-    case MODE_STATE_SYNC_OWNER:
+    case MODE_STATE_WAIT_INIT_HOST:
         if (UpdateWaitInitCountdownHost(this))
-            m_state = MODE_STATE_LOBBY_IDLE;
+            m_state = MODE_STATE_WAIT_COUNTDOWN;
         return;
-    case MODE_STATE_SYNC_GUEST:
+    case MODE_STATE_WAIT_INIT_CLIENT:
         if (UpdateWaitInitCountdownClient(this))
-            m_state = MODE_STATE_LOBBY_IDLE;
+            m_state = MODE_STATE_WAIT_COUNTDOWN;
         return;
-    case MODE_STATE_LOBBY_IDLE:
+    case MODE_STATE_WAIT_COUNTDOWN:
         UpdateWaitCountdown();
         return;
     case MODE_STATE_RACING:
@@ -130,12 +130,12 @@ void CB3OnlineSingleRaceLogic::Update()
             playerFlow.Notify(0x12, 0);
             g_raceState.racerPool[0].progress.watching = true;
             ReturnToFrontEndIfNeeded();
-            m_state = MODE_STATE_FRONT_END_READY;
+            m_state = MODE_STATE_SEND_RESULTS;
         } else {
             QuitIfRequested();
         }
         return;
-    case MODE_STATE_FRONT_END_READY:
+    case MODE_STATE_SEND_RESULTS:
         g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
         if (UpdateSendResults()) {
             g_keptFinishedScore = g_localFinishedScore;

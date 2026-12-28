@@ -47,7 +47,7 @@ inline float UnplacedConstants246(float r) { return r * krPopupWidth; }
 #include "core/conv.h"
 #include "frontend/fescreen.h"
 #include "frontend/felist.h"
-#include "game/raceobj.h"
+#include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "frontend/onscreenkeyboard.h"
 

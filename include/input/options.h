@@ -1,5 +1,5 @@
 // The game options the player can change (g_game+0x7000 = 0x004AE1A0, 0x40 bytes), and the functions that reset and apply them
-// (src/input/options.cpp). CB3Game's `padRumble` at +0x702C (game/raceobj.h) is this object's `rumble[4]`.
+// (src/input/options.cpp). CB3Game's `padRumble` at +0x702C (game/b3game.h) is this object's `rumble[4]`.
 #ifndef INPUT_OPTIONS_H
 #define INPUT_OPTIONS_H
 

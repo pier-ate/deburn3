@@ -155,7 +155,7 @@
   "src/world/markerboard.cpp",
   "src/world/trafficaxle.cpp",
   "src/world/trafficjunction.cpp",
-  "src/world/trackbloom.cpp",
+  "src/world/statictrack.cpp",
   "src/world/eventdata.cpp",
   "src/world/vehiclefire.cpp",
   "src/world/worldstream.cpp"

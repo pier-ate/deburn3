@@ -6,6 +6,7 @@
 
 #include "frontend/online/onlinescreens.h"
 #include "cg1/wstring.h"
+#include "frontend/fegrid.h"            // CFeGrid
 
 struct CFont;
 
@@ -22,51 +23,6 @@ struct CListCell
     unsigned int          style;        // +0x4C
 };
 typedef char CheckSize_CListCell[sizeof(CListCell) == 0x50 ? 1 : -1];
-
-// The table of the whole list (at screen+0xAB0) in the layout of CFeGrid, with its rows and cells behind it.
-// A row's measures: x the gap above it, y its height.
-struct CListItem { float x, y; bool flag; };                        // 0xC
-// Not a footer: the measures of the two columns, the gap in front of each (a, d) and its width (b, e).
-struct CListFooter { float a, b; bool c; float d, e; bool f; };     // 0x18
-struct CListRow                                                     // 0x18: two (draw, text, cell) triples
-{
-    void *draw0, *text0;
-    CListCell *cell0;
-    void *draw1, *text1;
-    CListCell *cell1;
-};
-// The table of the whole list: seven rows around the selected value, each with a name and a number. `mode` is the number of
-// columns.
-struct CListState
-{
-    float        posX, posY;            // +0x00 (-1, -1)
-    int          count;                 // +0x08
-    int          mode;                  // +0x0C
-    CListItem   *items;                 // +0x10
-    CListFooter *footer;                // +0x14
-    CListRow    *rows;                  // +0x18
-    UTF16       *workText;              // +0x1C
-    CListItem    itemArr[7];            // +0x20
-    CListFooter  footerObj;             // +0x74
-    CListRow     rowArr[7];             // +0x8C
-};
-typedef char CheckSize_CListState[sizeof(CListState) == 0x134 ? 1 : -1];
-
-// The 0xAE800 layout: the same state as CListState with six items and six rows (0x110 bytes).
-struct CListState6
-{
-    float        posX, posY;            // +0x00 (-1, -1)
-    int          count;                 // +0x08
-    int          mode;                  // +0x0C
-    CListItem   *items;                 // +0x10
-    CListFooter *footer;                // +0x14
-    CListRow    *rows;                  // +0x18
-    UTF16       *workText;              // +0x1C
-    CListItem    itemArr[6];            // +0x20
-    CListFooter  footerObj;             // +0x68
-    CListRow     rowArr[6];             // +0x80
-};
-typedef char CheckSize_CListState6[sizeof(CListState6) == 0x110 ? 1 : -1];
 
 struct CTitleMark                       // 0x18, referenced by the title cell
 {
@@ -112,7 +68,7 @@ public:
     int     m_score, m_money, m_favouriteCar, m_takedowns, m_trackDistance, m_distanceTrack, m_carDistance, m_distanceCar;   // +0x04 the values from the server, read by FormatValue
     int     m_onlineRaces, m_onlineCrashes, m_raceEventsCompleted, m_crashEventsCompleted, m_goldMedals, m_signatureTakedowns, m_takedownTargets, m_gameComplete;   // +0x24
     // +0x44..0x608: the first layout (0xAE800): six captions and value buffers, six rows of two cells,
-    // a title cell, an icon cell, and a six-row list state (the same records as m_list below).
+    // a title cell, an icon cell, and a table of six rows and two columns.
     const UTF16 *m_caption[6];          // +0x44 text bank strings
     UTF16  *m_buf[6];                   // +0x5C value text buffers
     char    m_pad74[0x80 - 0x74];
@@ -125,7 +81,10 @@ public:
     CIconCell m_icon;                   // +0x4A0
     CTexture *m_iconTex;                // +0x4D0
     char    m_pad4d4[0x4e0 - 0x4d4];
-    CListState6 m_list6;                // +0x4E0
+    CFeGrid m_summaryGrid;              // +0x4E0 the table of the summary
+    CFeGridMetric m_summaryRowSizes[6]; // +0x500
+    CFeGridMetric m_summaryColSizes[2]; // +0x548
+    CFeGridCell m_summaryGridCells[6][2];   // +0x560
     CFeSpriteDef *m_sprites6[6];        // +0x5F0
     int     m_numRows;                      // +0x608 the row count handed to the text box
     UTF16  *m_other[7];                 // +0x60C
@@ -134,7 +93,10 @@ public:
     UTF16  *m_text[7];                  // +0x860 row captions
     char    m_pad87c[0x880 - 0x87c];
     CListCell m_cellA[7];               // +0x880 the caption cells
-    CListState m_list;                  // +0xAB0
+    CFeGrid m_listGrid;                 // +0xAB0 the table of the whole list
+    CFeGridMetric m_listRowSizes[7];    // +0xAD0
+    CFeGridMetric m_listColSizes[2];    // +0xB24
+    CFeGridCell m_listGridCells[7][2];  // +0xB3C
     CFeSpriteDef *m_sprites[7];         // +0xBE4 the rows' text sprites
     int     m_index;                    // +0xC00 the selected caption
     CFeListPos m_pos;                   // +0xC04 (0xAE320: up/down/accept through Prev/Next)
