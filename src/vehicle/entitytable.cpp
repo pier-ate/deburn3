@@ -238,7 +238,7 @@ void __stdcall ResetVehicleBank(CVehicleBank *bank)
         CVehicle *car = (CVehicle *)&bank->m_groupA[i];
         ConstructVehiclePhysics(car);
         car->m_numWheels = 4;
-        car->m_116A = 4;
+        car->m_numWheelsCopy = 4;
         car->m_tuning = 0;
         car->m_driverKind = 2;
         if (g_aiPhysicsMonitorId == -1)
@@ -250,7 +250,7 @@ void __stdcall ResetVehicleBank(CVehicleBank *bank)
         CVehicle *car = (CVehicle *)&bank->m_groupB[i];
         ConstructVehiclePhysics(car);
         car->m_numWheels = 4;
-        car->m_116A = 4;
+        car->m_numWheelsCopy = 4;
         car->m_tuning = 0;
         car->m_driverKind = 3;
     }
@@ -276,7 +276,7 @@ void __stdcall ResetVehicleBank(CVehicleBank *bank)
     bank->m_usedBits[1] = 0;
     bank->m_usedBits[2] = 0;
     bank->m_usedBits[3] = 0;
-    CVehicleTuning **slot = g_tuningBank.m_af8;                 // must be declared before `record`
+    CVehicleTuning **slot = g_tuningBank.m_unusedSlots;                 // must be declared before `record`
     CVehicleTuning *record = g_tuningBank.m_records;
     for (int left = 6; left; left--) {
         record->SetDefaults();

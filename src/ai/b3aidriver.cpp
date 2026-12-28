@@ -78,7 +78,7 @@ struct CAIProfileRec
     char          pad00[0x10];
     float         m_wA[16];             // +0x10
     float         m_wB[16];             // +0x50
-    unsigned char m_aggression, m_maxAggression, m_aggressionGain, m_catchupEnd, m_94;
+    unsigned char m_aggression, m_maxAggression, m_aggressionGain, m_catchupEnd, m_94;   // +0x90; m_94 is never used
     signed char   m_difficultyType;
     unsigned char m_flags, m_difficulty;
 };

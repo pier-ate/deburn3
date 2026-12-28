@@ -133,14 +133,14 @@ struct CAwardTracker
     bool    m_hitWall;                  // +0x00 the car hit a wall, no racer (vehicle/playercarphysics.cpp CMvpWallCrash)
     bool    m_byTraffic;                // +0x01 the hit came from a traffic car
     char    m_pad02[2];
-    int     m_04;                       // +0x04 the wall's surface when m_hitWall
+    int     m_wallSurface;              // +0x04 the wall's surface when m_hitWall, no reader found
     char   *m_hitter;                   // +0x08 the traffic car's CB3TrafficVehicle record when m_byTraffic
     CRacer *m_racer;                    // +0x0C the other racer
 
     void Credit(CScoreCombo *combo, CRacer *racer, unsigned char flagA, unsigned char flagB);
 };
 
-// One entry of the history that only ScoreComboReset writes.
+// One entry of the history that only ScoreComboReset writes; no reader found.
 struct SComboSlot
 {
     float    m_00;
@@ -207,7 +207,7 @@ struct CScoreCombo
     int     m_nextAward;                // +0x140 award to post when m_nextAwardTimer runs out
     float   m_nextAwardTimer;           // +0x144 seconds, -1 for none
     CRacer *m_racer;                    // +0x148
-    int     m_14C;                      // +0x14C 0xC4, never read here
+    int     m_unusedAward;                      // +0x14C 0xC4, never read here
     int     m_variant;                  // +0x150 cycles the variant messages of an event (0..1000)
 
     int  CurrentEvent() const;          // 0x19A030 (this=EAX): the last victim (a CRacer *) while a combo runs, else 0

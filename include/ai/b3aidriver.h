@@ -27,7 +27,7 @@ struct CB3AIDriver
     float   m_catchupAllowedTime;                      // +0xA0C
     unsigned char m_checkpoint;         // +0xA10 CRaceProgress::nextCheckpoint as last seen, 0xFF = none
     unsigned char m_difficulty;         // +0xA11 CalcDifficultyIndex result
-    bool    m_goodStart, m_driftRight, m_driftLeft, m_driftHeld, m_a16;   // +0xA12..0xA16
+    bool    m_goodStart, m_driftRight, m_driftLeft, m_driftHeld, m_a16;   // +0xA12..0xA16; m_a16 is written, never read
     bool    m_wantsBoost;                      // +0xA17
     bool    m_boostGranted;                      // +0xA18
     bool    m_boostHeld;                      // +0xA19

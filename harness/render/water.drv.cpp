@@ -24,8 +24,7 @@
 
 CGraphicsManager g_graphicsManager;
 CB3Game g_game;
-struct CFeViewRecord { char pad[0x2C]; int m_2C; };
-#define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentView2, 0, CFeViewRecord **)  // 0x004D6524
+#define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentView2, 0, SBlurView **)  // 0x004D6524
 void *volatile g_pinWater[] = { &g_graphicsManager, &g_session, &g_game.crashSetup2P, &g_feViewRecord,
                                 &g_graphicsManager.m_feViewPasses };
 

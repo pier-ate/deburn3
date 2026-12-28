@@ -11,7 +11,7 @@ enum EMultiplierPickup { MULTIPLIER_HEARTBREAKER = 0, MULTIPLIER_1 = 1, MULTIPLI
 // Indexed by a "slot" (a racer index 0..4 or a tracked car 0..0x41).
 struct CBreakerState
 {
-    int            m_pad00, m_04, m_08;
+    int            m_pad00, m_04, m_08;     // never used
     int            m_override;              // +0x0C (-1: none)
     int            m_randA, m_randB;
     int            m_cars[0x42];            // +0x018 tracked cars
@@ -154,7 +154,7 @@ struct SFxObj
     CVec4       m_startPos;         // +0x130
     CVec4       m_lastPos;          // +0x140 position in the last frame
     CVec4       m_turn;             // +0x150 the last frame's turn about each of the car's axes (radians)
-    char        m_160[3];
+    char        m_160[3];           // +0x160 no reader found
     int         m_halfTurns[3];     // +0x164 per axis (0 end over end, 1 spin, 2 roll), since its last record
     int         m_allHalfTurns[3];  // +0x170 per axis, in the whole crash
     int         m_numHalfTurns;     // +0x17C all axes
@@ -176,11 +176,11 @@ struct SFxObj
     float       m_landingSpeed;     // +0x1D8 and the one not yet recorded (AddLandingRecord)
     char        pad1dc[4];
     CVec4       m_slideStart;       // +0x1E0
-    char        m_1F0;
+    char        m_1F0;              // +0x1F0 no reader found
     bool        m_slideEnded;       // +0x1F1
     bool        m_sliding;          // +0x1F2
     char        m_wreckRecorded;    // +0x1F3
-    char        m_1F4;
+    char        m_1F4;              // +0x1F4 no reader found
     float       m_slideLength;      // +0x1F8 of the present slide
     float       m_slideTime;        // +0x1FC
     float       m_allSlides;        // +0x200 length of all slides

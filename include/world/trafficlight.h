@@ -121,7 +121,7 @@ struct CLightLanes
 {
     int          *approachParam;            // +0x00 per lane: path parameter where the way up to the line begins (the names are crossed)
     int          *stopParam;        // +0x04 per lane: path parameter of the stop line (QueueCars measures the distance to it)
-    int           m_08;
+    int           m_08;                 // +0x08 never used
     int          *path;                 // +0x0C per lane: index into g_paths
     unsigned char glows[4];             // +0x10 its lamps: index into CB3TrafficSystem's glow points
     unsigned char numGlows;             // +0x14
@@ -131,7 +131,7 @@ struct CLightLanes
 // How long each phase of a light lasts.
 struct CLightTiming
 {
-    int   m_00;
+    int   m_00;                         // +0x00 never used
     float phaseTime[3];                 // +0x04 red, +0x08 green, +0x0C amber: seconds, 0 = the light leaves the phase out
 };
 

@@ -309,16 +309,16 @@ void HullPointsBounds(CVec4 *centre, CVec4 *mn, CVec4 *mx, const CVec4 *pts, int
 struct CManifoldWork
 {
     char            pad0000[0x1360];
-    int             m_1360;             // +0x1360
-    int             m_1364;             // +0x1364
+    int             m_1360;             // +0x1360 written, never read
+    int             m_1364;             // +0x1364 written, never read
     CCollisionPair *m_worldPair;             // +0x1368
     char            pad136C[4];
     CCollisionPair *m_pair;             // +0x1370
     char            pad1374[4];
     CHull          *m_hull;             // +0x1378
     char            pad137C[4];
-    int             m_1380;             // +0x1380
-    int             m_1384;             // +0x1384
+    int             m_1380;             // +0x1380 written, never read
+    int             m_1384;             // +0x1384 written, never read
 };
 typedef char CheckSize_CManifoldWork[sizeof(CManifoldWork) <= sizeof(g_contactScratch) ? 1 : -1];
 

@@ -416,12 +416,12 @@ void CAudioGame1150::LoadTuningDefaults()
     t->m_glassDebrisFadeIn = 0.0035f;
     t->m_glassDebrisDecay = 0.7f;
     t->m_glassDebrisFadeOut = 0.04f;
-    t->m_718.min = 15.0f;
-    t->m_718.max = 8e+01f;
-    t->m_718.minVolume = 0.5f;
-    t->m_718.maxVolume = 0.75f;
-    t->m_718.minPitch = 0.9f;
-    t->m_718.maxPitch = 1.1f;
+    t->m_unusedCueWindow.min = 15.0f;
+    t->m_unusedCueWindow.max = 8e+01f;
+    t->m_unusedCueWindow.minVolume = 0.5f;
+    t->m_unusedCueWindow.maxVolume = 0.75f;
+    t->m_unusedCueWindow.minPitch = 0.9f;
+    t->m_unusedCueWindow.maxPitch = 1.1f;
     t->m_trafficWorldHit.min = 5e+03f;
     t->m_trafficWorldHit.max = 1e+04f;
     t->m_trafficWorldHit.minPitch = 0.7f;
@@ -643,8 +643,8 @@ bool CAudioGame1150::Prepare()
         t->m_heartSound = FindBankSound(t->m_bank, &kHeartSound, 0);
         TrkStopSfxVoice(SFX_VOICE(t->m_hornVoice));
         TrkStopSfxVoice(SFX_VOICE(t->m_radiatorSteamVoice));
-        TrkStopSfxVoice(SFX_VOICE(t->m_870));
-        TrkStopSfxVoice(SFX_VOICE(t->m_86c));
+        TrkStopSfxVoice(SFX_VOICE(t->m_unusedVoiceB));
+        TrkStopSfxVoice(SFX_VOICE(t->m_unusedVoiceA));
         CVoice *airRam = t->m_airRamVoice;
         if (airRam && airRam->m_id == t->m_airRamVoiceId && airRam->IsPlaying())
             t->m_airRamVoice->Stop();
@@ -653,8 +653,8 @@ bool CAudioGame1150::Prepare()
         t->m_airRamVoice = 0;
         t->m_hornVoice = 0;
         t->m_radiatorSteamVoice = 0;
-        t->m_870 = 0;
-        t->m_86c = 0;
+        t->m_unusedVoiceB = 0;
+        t->m_unusedVoiceA = 0;
         t->m_carFireVoice = 0;
         t->m_heartbeatVoice = 0;
         t->m_loopStarted = false;

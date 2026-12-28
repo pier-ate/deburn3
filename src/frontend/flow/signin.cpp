@@ -202,7 +202,7 @@ void FlowState170_Mode4(int result)
         } else {
             g_netSession.Release();
             g_game.quit = true;
-            reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
+            g_netSession.m_quitting = true;
         }
         break;
     }

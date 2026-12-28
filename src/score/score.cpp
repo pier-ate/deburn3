@@ -602,7 +602,7 @@ void __stdcall HandleCrashStart(const CRaceResult *result, CRaceProgress *progre
     if (result == 0) {
         hit->m_hitWall = false;
         progress->lastHit.m_byTraffic = false;
-        progress->lastHit.m_04 = 0;
+        progress->lastHit.m_wallSurface = 0;
         progress->lastHit.m_hitter = 0;
         progress->lastHit.m_racer = 0;
     } else {
@@ -676,7 +676,7 @@ void ScoreComboAttach(CScoreCombo *combo, CRacer *racer)
     combo->m_awardLevel = 0;
     combo->m_showAward = false;
     combo->m_forced = false;
-    combo->m_14C = 0xC4;
+    combo->m_unusedAward = 0xC4;
     combo->m_variant = 0;
     CScoreCombo *c = ScoreComboReset(combo);
     c->m_nextAward = AWARD_NEXT_NONE;
@@ -2096,7 +2096,7 @@ bool CB3Score::Prepare(int slot)
     ClearLapTable(gateTimes);
     lastHit.m_hitWall = false;
     lastHit.m_byTraffic = false;
-    lastHit.m_04 = 0;
+    lastHit.m_wallSurface = 0;
     lastHit.m_hitter = 0;
     lastHit.m_racer = 0;
     ClearLapTable(crashesPerLap);

@@ -52,7 +52,7 @@ class CB3MCMasterPreSaveCheckState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
-    int m_18;                           // +0x18
+    int m_checkPending;                 // +0x18 1 from the start until the slots are read or a question is asked; no reader found
     int m_retry;                        // +0x1C
 };
 
@@ -77,8 +77,8 @@ class CB3MCMasterBootCheckState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
-    int m_18;                           // +0x18
-    int m_1c;                           // +0x1C
+    int m_checkPending;                 // +0x18 no reader found, like the next
+    int m_retry;                        // +0x1C
 };
 
 // CStateMachine::Notify for the menu flow, inlined.
@@ -146,7 +146,7 @@ void CB3MCMasterPreSaveCheckState::OnMessage(int msg, int context, int a, int b)
     switch (msg) {
     case STATEMSG_ENTER:
         g_memCardSlave.SetState(kSlaveCheckForCard, 0);
-        m_18 = 1;
+        m_checkPending = 1;
         m_retry = 0;
         break;
     case STATEMSG_UPDATE:
@@ -171,7 +171,7 @@ void CB3MCMasterPreSaveCheckState::OnMessage(int msg, int context, int a, int b)
             break;
         case 5:
             g_memCardSlave.SetState(kSlaveLoading, 0);
-            m_18 = 0;
+            m_checkPending = 0;
             break;
         case 6:
             NotifyMenuFlow(0x2E, 0);
@@ -185,25 +185,25 @@ void CB3MCMasterPreSaveCheckState::OnMessage(int msg, int context, int a, int b)
             break;
         case 9:
             m_retry = 1;
-            m_18 = 0;
+            m_checkPending = 0;
             NotifyMenuFlow(0x3A, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
         case 0x10:
             m_retry = 1;
-            m_18 = 0;
+            m_checkPending = 0;
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             NotifyMenuFlow(0x38, 0);
             break;
         case 0x11:
             m_retry = 1;
-            m_18 = 0;
+            m_checkPending = 0;
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             NotifyMenuFlow(0x39, 0);
             break;
         case 0x12:
             m_retry = 1;
-            m_18 = 0;
+            m_checkPending = 0;
             NotifyMenuFlow(0x3A, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
@@ -329,8 +329,8 @@ void CB3MCMasterBootCheckState::OnMessage(int msg, int context, int a, int b)
     switch (msg) {
     case STATEMSG_ENTER:
         g_memCardSlave.SetState(kSlaveCheckForCard, 0);
-        m_18 = 1;
-        m_1c = 0;
+        m_checkPending = 1;
+        m_retry = 0;
         break;
     case STATEMSG_UPDATE:
         UpdateSaveScreens();

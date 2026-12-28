@@ -151,7 +151,7 @@ void CFeFade::Init()
     m_inGameMenu = false;
     g_screenMgr.m_carSelect.m_shownClass = 0;
     g_screenMgr.m_carSelect.m_shownIndex = 0;
-    m_1f4 = 1;
+    m_setupStage = 1;
 }
 
 bool HudLoadSignTextures();             // 0x4DD00 (src/hud/hudsigns.cpp; the result is unused here)
@@ -179,7 +179,7 @@ bool CFeFade::Restart()
     LoadHudSlotTextures((SCarSlotTextures *)&g_carSlots);
     HudLoadSignTextures();
     m_phase = PHASE_NONE;
-    m_1f4 = 0x17;
+    m_setupStage = 0x17;
     CFeStringPool *pool = &m_strings;
     pool->m_next = pool->m_buf;
     memset(pool->m_buf, 0, sizeof(pool->m_buf));

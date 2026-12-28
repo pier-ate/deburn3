@@ -70,8 +70,8 @@ void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
         FlowState17C_ShowEventPrompt(state);
         break;
     case 0x1C:
-        reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                      // 0x4D5378
-        reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;                // 0x5A374B
+        g_game.quit = true;
+        g_netSession.m_quitting = true;
         break;
     case 0x29:
         g_xnetLink.CXNetLink::Release();
@@ -93,8 +93,8 @@ void ConnectEventPromptResult(int result)
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         MATCH_VOLATILE int *kind = &g_xnetLink.m_errorKind;   // ONLY-MATCHING: volatile
         if (*kind == 4 || *kind == 3 || *kind == 5) {
-            reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                  // 0x4D5378
-            reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
+            g_game.quit = true;
+            g_netSession.m_quitting = true;
         }
         g_xnetLink.CXNetLink::Release();
         break;

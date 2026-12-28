@@ -11,7 +11,7 @@
 struct CRoadNode
 {
     short          m_slice;             // +0x00 the slice of the track it lies in (CRaceProgress::slice)
-    unsigned char  m_02;                // +0x02 not known; an AI driver blocks, and overtakes in corners, only where it is 0xFF
+    unsigned char  m_corner;                // +0x02 the corner the node lies in (index of a SCornerEntry, ai/aiplanner.cpp), 0xFF = none
     unsigned char  m_flags;           // +0x03 low three bits = kind: 5 blocked, 1 and 3 oncoming lanes, 4 only with permission
     unsigned char  m_seg[2];            // +0x04 the lane beside it on side 0/1 (0xFF = none)
     unsigned short m_next[2];           // +0x06 the node there that lies beside this one

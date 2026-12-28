@@ -34,21 +34,21 @@ CVec2 g_feViewHeader(0.5f, 0.5f);               // 0x00409710
 // address for OpenIntro.)
 void FeEndView(int unused, const CSpeedBlurSettings *bounds)
 {
-    CFeViewRecord *rec = g_feViewRecord;
+    SBlurView *rec = g_feViewRecord;
     if (g_2dBatchCount > 0)
         Flush2D();
     HudEndBatch();
-    *(CVec2 *)rec->header = g_feViewHeader;
-    rec->blur.v[0] = bounds->v[0];
-    rec->blur.v[1] = bounds->v[1];
-    rec->blur.v[2] = bounds->v[2];
-    rec->blur.v[3] = bounds->v[3];
-    rec->blur.v[4] = bounds->v[4];
-    rec->blur.v[5] = bounds->v[5];
-    rec->m_20 = 0.0f;
-    rec->m_24 = 0.0f;
-    rec->m_28 = 0.0f;
-    rec->m_oneQuad = true;
+    *(CVec2 *)&rec->centreX = g_feViewHeader;
+    rec->sizeW = bounds->v[0];
+    rec->sizeH = bounds->v[1];
+    rec->tapX = bounds->v[2];
+    rec->tapY = bounds->v[3];
+    rec->f18 = bounds->v[4];
+    rec->strength = bounds->v[5];
+    rec->dir.x = 0.0f;
+    rec->dir.y = 0.0f;
+    rec->dir.z = 0.0f;
+    rec->oneQuad = true;
     if (g_graphicsManager.m_feViewPasses && g_game.current != &g_special) {
         FeViewPassA(rec);
         FeViewPassB(rec);

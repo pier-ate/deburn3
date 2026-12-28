@@ -90,15 +90,11 @@ void CMeshBatch::Relocate()
     g_fp();
 }
 volatile int g_sink2;
-void CFixupHeader::Fixup()
+void CCollMesh::Fixup()
 {
     g_sink2 = g_one << (int)this;
     g_fp();
 }
-struct CCollMesh
-{
-    int Query(const void *a, void *b);
-};
 // 0x1AF980 (this=EDI, a and b on the stack, ret 8)
 volatile int g_q1, g_q2;
 int CCollMesh::Query(const void *a, void *b)

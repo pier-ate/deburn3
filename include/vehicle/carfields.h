@@ -39,7 +39,7 @@ struct CWheelRec
     float          m_spinRate;          // +0x5C rad/s: speed / m_radius while the wheel rolls
     float          m_lastRideHeight;    // +0x60 m_rideHeight of the step before
     float          m_rideHeight;        // +0x64
-    float          m_68;                // +0x68
+    float          m_68;                // +0x68 no reader found
     float          m_scaleY;            // +0x6C of the wheel's model
     float          m_scaleX;            // +0x70
     float          m_restHeight;        // +0x74
@@ -48,7 +48,7 @@ struct CWheelRec
     int            m_skid;                // +0x90
     float          m_skidTime;                // +0x94
     char           pad98[8];
-    unsigned char  m_smoke, m_dust, m_dirt, m_A3, m_fxFrac0, m_fxFrac1, m_fxFrac2, m_fxFrac3;
+    unsigned char  m_smoke, m_dust, m_dirt, m_A3, m_fxFrac0, m_fxFrac1, m_fxFrac2, m_fxFrac3;   // +0xA0; m_A3 is never used
     char           padA8[8];
     unsigned short m_surface;           // +0xB0 surface type in the low byte
     unsigned char  m_bump;              // +0xB2
@@ -75,7 +75,7 @@ struct CInertiaView
     float    m_hingeAngle;              // +0xB0 degrees; its limit is SCarPartModel::hingeLimit
     float    m_mass;                    // +0xB4 260 for every part
     CMat3   *m_basis;                   // +0xB8 the part's matrix, a CMatrix in SCarDamage::partBase
-    int      m_BC;                      // +0xBC
+    int      m_BC;                      // +0xBC no reader found
     // 0x00121EB0 (this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4).
     void Init(float a, float b, float c);
     // 0x00122090 (this=EAX, point=EDX, impulse on the stack, ret 4): adds the angular impulse of a push at a point.
@@ -209,10 +209,10 @@ struct CBodyFieldsAfter : public CRigidBodyFields<CBefore>
     float         m_steerAngle;     // +0x1164 of the front wheels, degrees
     char          m_inAir;          // +0x1168
     signed char   m_numWheels;      // +0x1169
-    char          m_116A;           // +0x116A set to 4 with m_numWheels
+    char          m_numWheelsCopy;  // +0x116A always set with m_numWheels; written, never read
     char          m_crashSteering;           // +0x116B
     float         m_crashStartHeight;           // +0x116C
-    char          m_1170[0x40];     // +0x1170
+    char          m_1170[0x40];     // +0x1170 written, never read
     char          m_scrapeEmitter[0x20];     // +0x11B0
     CMatrix       m_hullFaces[6];   // +0x11D0
     char          m_rampFacesOn;   // +0x1350
@@ -278,11 +278,11 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
     float         m_stickY;           // +0x140C CCarControls::stickY
     int           m_packedCamera;   // +0x1410 CCarControls::packedCamera: during a crash the camera's rotation (PackQuat), for aftertouch
     float         m_pedal;           // +0x1414
-    int           m_1418;           // +0x1418
+    int           m_1418;           // +0x1418 written, never read
     float         m_lastThrottle;   // +0x141C
     float         m_lastBrake;      // +0x1420
     float         m_lastSteer;      // +0x1424
-    float         m_1428;           // +0x1428
+    float         m_1428;           // +0x1428 written, never read
     float         m_slideTime;      // +0x142C
     float         m_lastSlideBlend; // +0x1430
     float         m_1434;           // +0x1434

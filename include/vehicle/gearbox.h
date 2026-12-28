@@ -30,7 +30,7 @@ struct CGearbox
     unsigned m_randomA;                      // +0x68 state of the random numbers for the engine's jitter (a CRandom)
     unsigned m_randomB;                      // +0x6C
     int   m_manual;                         // +0x70 manual box
-    int   m_74;                         // +0x74
+    int   m_74;                         // +0x74 no reader found
     int   m_shiftUpHeld;                         // +0x78
     int   m_shiftDownHeld;                         // +0x7C
     int   m_gear;                         // +0x80 -1 = reverse

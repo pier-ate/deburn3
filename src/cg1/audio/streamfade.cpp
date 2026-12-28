@@ -12,6 +12,7 @@
 #include "audio/sfxplayer.h"
 #include "audio/trackaudio.h"
 #include "audio/soundmgr.h"
+#include "audio/listener.h"             // SStreamGroupSlot
 #include <stdio.h>
 #include <string.h>
 #include <float.h>
@@ -37,36 +38,28 @@ const float krMinDistance = 10.0f;                                      // no re
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants586(float r) { return r * krMaxDistance + r * krMinDistance; }
 
-// A fade of one stream group's level towards a target pair (0x1CDBC0).
-struct SGroupFade
-{
-    float        from[2];               // +0x00
-    const float *target;                // +0x08
-    float        duration;              // +0x0C
-    float        time;                  // +0x10
-};
-
-static __forceinline void StepGroupFade(SGroupFade *fade, SStreamGroupLevel *out, float d)
+// The fade of one stream group's volumes towards the chosen ones.
+static __forceinline void StepGroupFade(SStreamGroupSlot *fade, SStreamGroupLevel *out, float d)
 {
     if (fade->time >= 0.0f && fade->duration > 0.0f) {
         float k = 1.0f - fade->time / fade->duration;
-        const float *t = fade->target;
-        float f0 = fade->from[0];
-        out->master = (t[0] - f0) * k + f0;
-        float f1 = fade->from[1];
-        out->volume = (t[1] - f1) * k + f1;
+        const SStreamGroupOut *t = fade->out;
+        float f0 = fade->level;
+        out->master = (t->level - f0) * k + f0;
+        float f1 = fade->volume;
+        out->volume = (t->volume - f1) * k + f1;
         fade->time -= d;
-    } else if (const float *t = fade->target) {
-        out->master = t[0];
-        out->volume = t[1];
+    } else if (const SStreamGroupOut *t = fade->out) {
+        out->master = t->level;
+        out->volume = t->volume;
     }
 }
 
 // FUNCTION: 0x001cdbc0
 // Advances the 16 stream-group level fades by d seconds. The counter must be `unsigned`, and the target pointer and each
-// `from` must be read into locals.
+// start volume must be read into locals.
 void CSoundPlayer::UpdateGroupFades(float d)
 {
     for (unsigned i = 0; i < 16; i++)
-        StepGroupFade((SGroupFade *)(m_pad + 0x2644) + i, &g_streamGroupLevels[i], d);
+        StepGroupFade((SStreamGroupSlot *)(m_pad + 0x2644) + i, &g_streamGroupLevels[i], d);
 }

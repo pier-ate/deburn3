@@ -17,7 +17,7 @@ struct SFxSparkDef
     float       size;               // +0x10
     float       colA[4];            // +0x14 colour at the start and
     float       colB[4];            // +0x24 at the end, 0 to 1
-    float       m_34[4];            // +0x34
+    float       m_34[4];            // +0x34 never used
     float       fadeDistance;         // +0x44 the z at which a spark has faded away: meant as a distance, but the world's z is taken
     float       gravity;            // +0x48 (negative: y up)
     float       restitution;        // +0x4C share of the speed that is left after the bounce

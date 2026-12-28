@@ -75,10 +75,10 @@ public:
     CVec2       m_screenLast;                   // +0x030 its last value
     struct CTexture *m_glassTextures[3];        // +0x038 unbroken, cracked, smashed
     struct CTexture *m_undersideTexture;        // +0x044 "VehicleUnderside"
-    unsigned char m_48;                         // +0x048 cleared by InitGlassOverlay
+    unsigned char m_48;                         // +0x048 cleared by InitGlassOverlay, no reader found
     unsigned char m_pad49;                         // +0x049 cleared by InitBlurEffects
     char        _pad04A[2];
-    int         m_4c;                           // +0x04C cleared by InitGlassOverlay
+    int         m_4c;                           // +0x04C cleared by InitGlassOverlay, no reader found
     int         m_splitMode;                    // +0x050 0 full screen, 1 one of the half views, 2 both of them set up
     bool        m_viewHasWorld;                 // +0x054
     unsigned char m_drawWorld, m_drawBlurredWorld;                   // +0x055 set to 1 by InitGlassOverlay, like all switches here
@@ -87,11 +87,11 @@ public:
     unsigned char m_sceneryOn;                  // +0x059 the instanced scenery in the picture,
     unsigned char m_meshInstancesOn;            // +0x05A and in the cube map
     unsigned char m_crashPropsOn;               // +0x05B
-    unsigned char m_5c;                         // +0x05C (the one that starts at 0)
+    unsigned char m_5c;                         // +0x05C (the one that starts at 0), no reader found
     unsigned char m_trafficDrawOn;              // +0x05D
     unsigned char m_carsDrawOn;                 // +0x05E DrawModel (vehicle/vehiclemodel.cpp)
     unsigned char m_blobShadowsOn;              // +0x05F the shadows under the cars (DrawBlobShadows)
-    unsigned char m_60, m_61;                   // +0x060
+    unsigned char m_60, m_61;                   // +0x060 no reader found
     bool        m_feViewPasses;                 // +0x062 the blur at speed
     unsigned char m_hudOn;                      // +0x063 the display in a race
     unsigned char m_coronaPassOn;               // +0x064 corona / fx pass enabled
@@ -99,15 +99,15 @@ public:
     float       m_carLodDistances[3];           // +0x068 15, 30, 60: up to here a car has its finest, second, third model
     float       m_trafficLodFar;                // +0x074
     float       m_trafficLodNear;               // +0x078
-    int         m_7c;                           // +0x07C cleared by InitGlassOverlay
+    int         m_7c;                           // +0x07C cleared by InitGlassOverlay, no reader found
     int         m_setupStage;                           // +0x080 1, then 0x17 (InitGlassOverlay)
     char        _pad084[0x90 - 0x84];
     SRenderView m_halfViews[2];                 // +0x090 player 1 (or the one view of the race), player 2
-    char        m_blurViews[2][0xA0];           // +0x1D0 a SBlurView (render/radialblur.h) of each
+    char        m_blurViews[2][0xA0];           // +0x1D0 a SBlurView (render/blurview.h) of each
     SRenderView m_fullView;                     // +0x310 the whole screen (the front end)
     CViewCamera *m_currentView;                 // +0x3B0
-    void       *m_currentView2;                 // +0x3B4 the view's effect record (CFeViewRecord, CBoostFx), 0 = none
-    int         m_3b8;                          // +0x3B8 cleared by Construct
+    void       *m_currentView2;                 // +0x3B4 the view's effects, a SBlurView, 0 = none
+    int         m_3b8;                          // +0x3B8 cleared by Construct, never read
     int         m_displayWidth;                 // +0x3BC 640
     int         m_displayHeight;                // +0x3C0 480
     char        _pad3C4[0x3D0 - 0x3C4];

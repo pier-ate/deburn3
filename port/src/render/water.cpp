@@ -21,7 +21,7 @@ float PortMotionBlurScale();   // port/render/postfx.cpp: the Motion blur settin
 
 void PortCompositeViewXbox(CGraphicsManager *gm, const float *view) { gm->CompositeView_Xbox(view); }
 
-void (FeViewDrawPasses)(CFeViewRecord *rec)
+void (FeViewDrawPasses)(SBlurView *rec)
 {
     float k = PortMotionBlurScale();
     if (k >= 1.0f) {
@@ -31,9 +31,8 @@ void (FeViewDrawPasses)(CFeViewRecord *rec)
     if (k <= 0.0f || !g_graphicsManager.m_feViewPasses || (void *)g_session == (void *)&g_game.crashSetup2P)
         return;
     FeViewPassA(rec);
-    SFeViewBlurRec *r = (SFeViewBlurRec *)rec;
-    float saved = r->strength;
-    r->strength = saved * k;
+    float saved = rec->strength;
+    rec->strength = saved * k;
     FeViewPassB(rec);
-    r->strength = saved;
+    rec->strength = saved;
 }

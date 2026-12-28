@@ -156,7 +156,7 @@ struct SLobbyGameParams
 {
     int         m_gameId;               // +0x00 (out of slot 44)
     const char *m_name;                 // +0x04
-    int         m_08;                   // +0x08 (written 0 by slot 44)
+    int         m_08;                   // +0x08 (written 0 by slot 44), no reader found
     int         m_params[3];            // +0x0C three integers ("USERPARAMS")
     LobbyListenerT m_playersCb;         // +0x18
     int         m_playersArg;           // +0x1C
@@ -357,7 +357,7 @@ public:
     char        m_slot[8][0x24];        // +0x40: 8 entries of 0x24 (first byte cleared by 0x1B9480)
     char       *m_room;                 // +0x160
     int         m_roomId;               // +0x164 id of the room to move into, -1 = none
-    bool        m_168;                // +0x168
+    bool        m_168;                // +0x168 no reader found
     char        m_pad169[0x274 - 0x169];
     char        m_alternateNames[5][0x10];       // +0x274
     char        m_sessionKey[0x348 - 0x2c4];  // +0x2C4
@@ -365,7 +365,7 @@ public:
     char        m_gamePassword[0x20];   // +0x368
     char        m_loginName[0x20];      // +0x388 the name the login was sent with
     char        m_userName[0x20];       // +0x3A8
-    char        m_3C8;                  // +0x3C8 the fourth parameter of the game we made
+    char        m_3C8;                  // +0x3C8 the fourth parameter of the game we made; written, never read
     char        m_pad3c9[0x3d4 - 0x3c9];
     LobbyListenerT m_playersCb;         // +0x3D4 the game's players changed
     int         m_playersArg;           // +0x3D8
@@ -389,15 +389,15 @@ public:
     int         m_newsId;                  // +0x46C
     LobbyNewHookT m_newsCb;             // +0x470
     int         m_newsArg;              // +0x474
-    int         m_478;                  // +0x478
+    int         m_478;                  // +0x478 written, never read
     int         m_searchCount;                  // +0x47C
     LobbyListenerT m_searchDoneCb;      // +0x480
     int         m_searchDoneArg;                  // +0x484
     int         m_chatCb[2];           // +0x488
     int         m_handlers[4];               // +0x490 (-1 = none)
     RankQueryT *m_rankQuery;            // +0x4A0
-    int         m_4a4;                  // +0x4A4
-    int         m_4a8;                  // +0x4A8
+    int         m_4a4;                  // +0x4A4 written, never read
+    int         m_4a8;                  // +0x4A8 written, never read
     char        m_pad4ac[0x4b0 - 0x4ac];
     void       *m_statsTracker;                  // +0x4B0
     bool        m_statsPending;                  // +0x4B4

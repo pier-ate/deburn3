@@ -181,36 +181,7 @@ struct SBlurTune
     SBlurTune() {}                      // must stay: it decides where the object lies in memory
 };
 
-// The zoom blur that BlurSetup works out for a frame and DrawScreenBlur draws.
-struct SBlurParams
-{
-    CVec4 pos;                          // +0x00 view position + 10 * forward
-    CVec2 centre;                       // +0x10 blur centre (0.5 +- offset)
-    float scaleX, scaleY;               // +0x18
-    float strength;                     // +0x20
-    float time;                         // +0x24 g_audioTime when it was worked out
-};
-
-// The screen effects of one player's view, with the defaults InitBlurView gives them (0xA0 bytes at graphics manager +0x1D0 and
-// +0x270). SetupBoostFx writes the same object as a CBoostFx (score/boostfx.h), FeViewDrawPasses draws from it.
-struct SBlurView
-{
-    float          f00, f04, f08, f0c;                  // +0x00 0.5
-    float          f10, f14;                            // +0x10 0.99
-    float          f18;                                 // +0x18 1.0
-    float          f1c, f20, f24, f28;                  // +0x1C 0
-    char           pad2c[4];
-    unsigned char  b30;                                 // +0x30
-    char           pad31[0x40 - 0x31];
-    CTexture      *mask;                                // +0x40 "radialblurmask"
-    char           pad44[0x50 - 0x44];
-    float          bloom[4];                            // +0x50 the `view` of RenderBloom and CompositeView (render/water.cpp)
-    SBlurParams    blur;                                // +0x60
-    float          fogEnd;                              // +0x90 the environment's, each frame
-    float          f94;                                 // +0x94 0
-    float          f98;                                 // +0x98 1.0
-};
-typedef char CheckSize_SBlurView[sizeof(SBlurView) == 0xA0 ? 1 : -1];
+#include "render/blurview.h"            // SBlurView, the screen effects of one view
 bool InitBlurView(SBlurView *view);                                             // 0x2EBE0 (view in EDI)
 
 void __stdcall CreateEffectTargets(CGraphicsManager *gm);   // 0x2ECC0 (gm on the stack, ret 4)

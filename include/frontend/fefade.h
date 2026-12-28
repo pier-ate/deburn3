@@ -144,7 +144,7 @@ struct CFeFade
     int            m_result;            // +0x1E8 what the fade leads to (FeStartScreenForward / Back)
     int            m_pad;               // +0x1EC the pad that started it (g_game.input.acceptPad)
     void          *m_screen;            // +0x1F0 the current screen
-    int            m_1f4;               // +0x1F4
+    int            m_setupStage;        // +0x1F4 1, then 0x17 (as CGraphicsManager's); no reader found
     CFeStringPool  m_strings;           // +0x1F8
     bool           m_carSlotsWait;      // +0x19FC set while the car slots wait to be applied
     bool           m_loading;              // +0x19FD

@@ -287,7 +287,7 @@ void ConstructVehiclePhysics(CVehicle *car)
     float limitA = *(const MATCH_VOLATILE float *)&kFifth;          // 0.2
     car->m_wheelMounts[5] = 0;
     car->m_numWheels = 0;
-    car->m_116A = 0;
+    car->m_numWheelsCopy = 0;
     _mm_store_ss(&car->m_attachHeightFront, zero);
     _mm_store_ss(&car->m_attachHeightRear, zero);
     _mm_store_ss(&car->m_steerAngle, zero);
@@ -332,7 +332,7 @@ bool PrepareVehiclePhysics(CVehicle *car)
         car->m_surface = 0;
         car->m_inAir = 0;
         car->m_numWheels = 0;
-        car->m_116A = 0;
+        car->m_numWheelsCopy = 0;
         car->m_crashSteering = 0;
         car->m_crashStartHeight = 9999.0f;
         memset(car->m_1170, 0, sizeof(car->m_1170));
@@ -416,7 +416,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
         m_partBodies[k].m_BC = 0;
         SetPartInertia(&m_partBodies[k], &m_def->model->partBox[k][0].x);
     }
-    m_116A = m_numWheels;
+    m_numWheelsCopy = m_numWheels;
     m_damage->level = 0;
     float *f1164 = &m_steerAngle;    // these two must be stored through pointers
     *f1164 = 0.0f;

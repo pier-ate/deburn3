@@ -91,7 +91,7 @@ public:
     bool  m_secondHitPossible;                         // +0x45
     bool  m_slamCount;                         // +0x46 a number: how often the player has been slammed (0x27500)
     char  m_pad47;
-    float m_48;                         // +0x48
+    float m_48;                         // +0x48 no reader found
 };
 
 // The defaults of the six modes other than crash; some modes override some of them.
@@ -255,7 +255,7 @@ public:
     virtual void UpdatePlayingState();
 
     bool  m_playerCanBeWrecked;                                         // +0x4C
-    bool  m_4d;                                         // +0x4D
+    bool  m_4d;                                         // +0x4D no reader found
     char  m_pad4E[0x50 - 0x4E];
     float m_nextResetTime[6];                           // +0x50 per racer slot: not before this may a rival be put back near the player
     char  m_lockedBoostTakedown[2];                                      // +0x68 per player: made a takedown while boostBar.m_locked; at the player's

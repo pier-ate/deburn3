@@ -40,7 +40,7 @@ struct CFeArrowCell
     CVec2 size;                         // +0x18
     CVec4 tint;                         // +0x20
     CVec2 arrowScale;                   // +0x30 the arrow's offset in units of size
-    char  m_38;
+    char  m_38;                         // +0x38 no reader found
     bool  visible;                      // +0x39
     bool  pointsRight;                  // +0x3A
 };

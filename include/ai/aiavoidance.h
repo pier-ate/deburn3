@@ -103,7 +103,7 @@ struct __declspec(align(16)) CB3AIAvoidance : CB3AIAvoidanceMap
 {
     CVec4          m_target;               // +0x460
     CVec4          m_targetDir;               // +0x470
-    float          m_480;               // +0x480
+    float          m_480;               // +0x480 written, never read
     float          m_timeToTarget;               // +0x484
     float          m_targetSpeed;               // +0x488
     float          m_48c;               // +0x48C the planner's m_73c, always 20: below 50 racers count for the speed too

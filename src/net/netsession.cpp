@@ -160,7 +160,7 @@ bool ConnectionDropped(int unused, CNetSession *session);  // 0x000FE5F0
 void CNetSession::Construct()
 {
     char *self = (char *)this;
-    m_30DCB = false;
+    m_quitting = false;
     CXNetLink *link = &m_link;
     link->Reset();
     link->m_recvBuf = g_linkRecvBuffer;

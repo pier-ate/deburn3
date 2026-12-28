@@ -56,19 +56,19 @@ public:
     char              m_pad0000[8];
     int               m_state;          // +0x0008 EHeadsetState
     char              m_pad000c[0x81c - 0xc];
-    int               m_81c;            // +0x081C
-    int               m_820;            // +0x0820
+    int               m_81c;            // +0x081C written, never read
+    int               m_820;            // +0x0820 written, never read
     int               m_finishedTalkValue;           // +0x0824 the value that came when the talker stopped, 0xFFFF: none
     bool              m_started;        // +0x0828
-    bool              m_829;            // +0x0829
+    bool              m_829;            // +0x0829 written, never read
     char              m_pad082a[0x811c - 0x82a];
-    int               m_811c;           // +0x811C
+    int               m_811c;           // +0x811C written, never read
     int               m_8120;           // +0x8120
     char              m_pad8124[4];
-    int               m_8128[15];       // +0x8128
+    int               m_8128[15];       // +0x8128 written, never read
     int               m_8164;           // +0x8164
     char              m_pad8168[2];
-    bool              m_816a;           // +0x816A
+    bool              m_816a;           // +0x816A written, never read
     char              m_pad816b[0x8178 - 0x816b];
     float             m_talkTimeLeft;   // +0x8178 of the player who talks
     float             m_maxTalkTime;           // +0x817C what we get when we begin to talk

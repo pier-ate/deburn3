@@ -53,7 +53,8 @@ class CXNetLink;                        // cg1/xnetlink.h
 struct CNetSession;                     // net/netsession_min.h
 
 // Gets the consoles behind address translating routers (NAT) to reach each other: the peer table at +0, the game's
-// link and the state of the work. Sits at +0x4E0 of the session (this = ECX/ESI).
+// link and the state of the work. Sits at +0x4E0 of the session (this = ECX/ESI). The members without a name are written,
+// never read.
 struct CNATDataManager
 {
     SPeerTable   table;                 // +0x000

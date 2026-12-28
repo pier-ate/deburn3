@@ -143,7 +143,7 @@ public:
     int    m_region;                    // +0x254
     int    m_pad258;
     int    m_index;                     // +0x25C current event / junction
-    int    m_260;
+    int    m_260;                       // +0x260 written, never read
     int    m_id;                        // +0x264
     int    m_regionId[3];               // +0x268
     bool   m_regionIsCrashJunction[3];        // +0x274

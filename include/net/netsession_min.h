@@ -265,7 +265,7 @@ struct SNetSlot
     char           pad3E[2];
     int            crashTotal;            // +0x40
     int            scoreChange;            // +0x44
-    int            m_48;            // +0x48
+    int            m_48;            // +0x48 no reader found
     unsigned char  hasResult, resultShown;      // +0x4C
     char           pad4E[2];
 };
@@ -322,11 +322,11 @@ struct CNetSession
     char         m_buddies[0x9a18 - 0x937c - sizeof(CLobbyClient)];   // +0x984C a CBuddyClient, CRecentPlayers at +0x9970
     SLobbyPlayerInfo m_localPlayer;                // +0x9A18 what the lobby says about the local player
     int          m_lobbyAddressParsed;                        // +0x9A50 (1 = address parsed)
-    bool         m_9A54;                        // +0x9A54
+    bool         m_9A54;                        // +0x9A54 written, never read
     bool         m_liveWarningShown;                        // +0x9A55
     bool         m_becameOwner;                 // +0x9A56 the local player owns the game that was entered
     char         pad9a57;
-    unsigned short m_9A58;                      // +0x9A58
+    unsigned short m_9A58;                      // +0x9A58 written, never read
     char         pad9a5a[6];
     CNetPlayer   m_playerPool[NET_MAX_PLAYERS]; // +0x9A60
     CNetPlayer  *m_freePlayers[NET_MAX_PLAYERS];    // +0x307E0 pointers to them
@@ -349,9 +349,9 @@ struct CNetSession
     unsigned short m_hostHeardStamp;                     // +0x30DC6
     bool         m_restartHostTimeout;                       // +0x30DC8
     bool         m_connecting;                  // +0x30DC9 the link is being brought up (g_netConnecting)
-    bool         m_30DCA;                       // +0x30DCA
-    bool         m_30DCB;                       // +0x30DCB
-    bool         m_30DCC;                       // +0x30DCC
+    bool         m_30DCA;                       // +0x30DCA written, never read
+    bool         m_quitting;                    // +0x30DCB set together with g_game.quit; written, never read
+    bool         m_30DCC;                       // +0x30DCC written, never read
     char         pad30dcd[3];
     unsigned     m_frameClockOffset;                       // +0x30DD0
     int          m_numFramesDropped;                       // +0x30DD4
@@ -366,13 +366,13 @@ struct CNetSession
     bool         m_startReceived;                       // +0x30DEC a start message was accepted
     // The object has at least 0x30E28 bytes.
     char         pad30ded[0x30e02 - 0x30ded];
-    bool         m_30E02;                       // +0x30E02 cleared at the start and end of a session
+    bool         m_30E02;                       // +0x30E02 cleared at the start and end of a session, never read
     bool         m_30E03;                       // +0x30E03 the same
     char         pad30e04[4];
-    int          m_30E08;                       // +0x30E08
-    int          m_30E0C;                       // +0x30E0C
+    int          m_30E08;                       // +0x30E08 written, never read
+    int          m_30E0C;                       // +0x30E0C written, never read
     char         pad30e10[8];
-    int          m_30E18;                       // +0x30E18 starts at 0x3C
+    int          m_30E18;                       // +0x30E18 starts at 0x3C, never read
     void        *m_lookup;                       // +0x30E1C the block of the look-up that is running (SocketLookupNew), 0 = none
     int          m_lookupPlayerId;               // +0x30E20 the player it asks about, -1 = none
     float        m_lookupTime;                   // +0x30E24 its time, for the limit of 15 seconds

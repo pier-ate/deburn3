@@ -22,11 +22,14 @@ struct CWaveBank
     char  m_pad00[8];
     float m_prevParams[7];                      // +0x08..0x20 zeroed by Init
     char  m_pad24[0x30 - 0x24];
-    int   m_bank, m_cfg, m_loadState, m_3c;       // zeroed by Init
+    int   m_bank, m_cfg, m_loadState, m_3c;       // zeroed by Init; m_3c has no reader found
     char  m_pad40[0x5D - 0x40];
     char  m_inUse;                         // +0x5D (zeroed by Init)
     bool m_isHighDetail;                          // +0x5E
-    char m_5f[0x98 - 0x5F];
+    bool m_started;                        // +0x5F these three as in CVehicleSoundSet; Init clears the first two
+    bool m_updateStopped;                  // +0x60
+    unsigned char m_boosting;              // +0x61
+    char m_pad62[0x98 - 0x62];
     int  m_voice;                          // +0x98
     char m_pad9C[0xC8 - 0x9C];
 };
@@ -270,8 +273,8 @@ struct CAmbientSlots
     bool IsAnyAudible();                // 0x00146480 (this=EAX)
     void ReleaseAll();                  // 0x00146280 (this=EAX)
 
-    char          m_00[8];
-    unsigned      m_randA, m_randB;     // +0x08 g_trafficSoundRandom's two seeds
+    char          m_00[8];              // +0x00 never used
+    unsigned     m_randA, m_randB;     // +0x08 g_trafficSoundRandom's two seeds
     // The tuning values, under their names in Sound/Traffic.cfg.
     float         m_busVolume, m_lorryVolume, m_vanVolume, m_carVolume;                         // +0x10
     float         m_busPitch, m_lorryPitch, m_vanPitch, m_carPitch;                             // +0x20

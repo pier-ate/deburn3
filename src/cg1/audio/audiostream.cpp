@@ -200,9 +200,9 @@ void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
     SetMixVolumes(1.0f, 0.708f, 0.0f, 0.125f);
     m_packets = buffer + STREAM_HEADER_SIZE;
     int dataSize = bufferSize - STREAM_RING_SIZE - STREAM_HEADER_SIZE;
-    m_224 = STREAM_HEADER_SIZE;
+    m_headerSize = STREAM_HEADER_SIZE;
     m_ring = m_packets + dataSize;
-    m_1C = STREAM_HEADER_SIZE;
+    m_wrapSize = STREAM_HEADER_SIZE;
     m_available = 0;
     m_writeOffset = 0;
     m_readOffset = 0;

@@ -148,8 +148,8 @@ public:
     int            m_player;            // +0x20
     CRaceProgress   *m_progress;        // +0x24
     int            m_arg;               // +0x28 (Init's last parameter)
-    int            m_2c;                // +0x2C
-    int            m_30;                // +0x30 (-1 until the first award)
+    int            m_2c;                // +0x2C no reader found
+    int            m_30;                // +0x30 (-1 until the first award) no reader found
     float          m_timer;             // +0x34
     int            m_award;             // +0x38 the award message last posted
     char           m_pad3C[0x40 - 0x3C];

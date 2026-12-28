@@ -41,7 +41,7 @@ struct CDspFilter
     int      m_gainB;                   // +0x40
     int      m_driveFixed;              // +0x44
     int      m_mixFixed;                // +0x48 m_mix in fixed point
-    int      m_4C;                      // +0x4C 0x100
+    int      m_4C;                      // +0x4C 0x100, no reader found
     unsigned m_sampleRate;              // +0x50 (48000)
 
     // 0x00152B00 (ret 4). Must stay an inline member, although it does not use `this`.

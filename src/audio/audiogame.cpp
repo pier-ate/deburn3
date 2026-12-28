@@ -644,8 +644,8 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
         slots[g].level = src->master;
         slots[g].volume = src->volume;
         slots[g].out = &set->m_out[g];
-        slots[g].m_0c = 0.1f;
-        slots[g].m_10 = 0.1f;
+        slots[g].duration = 0.1f;
+        slots[g].time = 0.1f;
     }
 }
 

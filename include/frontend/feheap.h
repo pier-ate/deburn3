@@ -33,7 +33,7 @@ public:
     CFeWidget *m_next;                  // +0x04
     short      m_layer;                 // +0x08
     bool       m_active;                // +0x0A
-    bool       m_0B;                    // +0x0B
+    bool       m_0B;                    // +0x0B no reader found
 };
 
 #endif

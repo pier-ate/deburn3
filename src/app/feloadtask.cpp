@@ -163,7 +163,7 @@ void CB3FrontEnd::Construct()
     d->m_stream = 0;
     d->m_stageHeaders = 0;
     d->m_stageHeadersLoaded = false;
-    d->m_263 = false;
+    d->m_raceSetupPlayer = 0;
     d->m_profileResetPending= true;
     ResetFrontEndRequest(&g_frontEndRequest);
     g_frontEndRequest.m_awardsShown = true;     // the byte at 0x464015, not m_dirty 0x464014
@@ -420,7 +420,7 @@ void CB3FrontEnd::Release()
         g_musicPlayer.m_djMenuMode = 0;
     }
     g_musicPlayer.SetMode(0);
-    d->m_263 = false;
+    d->m_raceSetupPlayer = 0;
     d->m_loadState = 0x18;
     g_game.series.totalPoints = 0;
     g_game.series.totalTakedowns = 0;

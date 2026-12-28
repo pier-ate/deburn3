@@ -123,11 +123,11 @@ struct __declspec(align(16)) CB3TrafficVehicle
     float          m_wheelRadius;               // +0x120
     float          m_dodgeTime;         // +0x124
     float          m_wheelAngle;               // +0x128
-    float          m_12c;               // +0x12C
+    float          m_12c;               // +0x12C no reader found
     float          m_steerAngle;        // +0x130 of the front wheels
     float          m_rearHitch;               // +0x134
     float          m_frontHitch;               // +0x138
-    float          m_13c;               // +0x13C
+    float          m_13c;               // +0x13C no reader found
     float          m_blinkTime;         // +0x140 (-1 = off)
     float          m_hornTime;          // +0x144 (-1 = off)
     float          m_brakeTime;         // +0x148 (-1 = off)

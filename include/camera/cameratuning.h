@@ -233,7 +233,7 @@ struct CChaseState
     float m_lookHeight;                 // +0x68
     int   m_racerSlot;                 // +0x6C racer slot
     char  pad70[4];
-    bool  m_74;                 // +0x74
+    bool  m_74;                 // +0x74 no reader found
     void Setup(int slot, int mode);                         // 0x15EF20
 };
 
@@ -247,7 +247,7 @@ struct CB3CameraEditor
     int     m_04;               // +0x04 1 after CB3PlayerCameraManager::Setup; no reader known
     char    pad08[0x30 - 0x08];
     int     m_mode;               // +0x30 2/3 = the flow camera runs; nothing known writes it
-    bool    m_34;               // +0x34 cleared with the flow (0x1674B0)
+    bool    m_34;               // +0x34 cleared with the flow (0x1674B0), no reader found
     bool    m_pausedByKey;               // +0x35 cleared with the flow, kept by its tick (0x167940)
     char    pad36[0x3C - 0x36];
     CFile  *m_file;             // +0x3C the open .kfs file

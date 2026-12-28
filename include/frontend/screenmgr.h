@@ -402,7 +402,7 @@ public:
     void Release();
 
     int         m_cursor;               // +0x04 the selected entry
-    int         m_08;                   // +0x08 set to -1 when the screen opens
+    int         m_08;                   // +0x08 set to -1 when the screen opens, no reader found
     CFeListPos  m_list;                 // +0x0C
     CMenuItem   m_items[5];             // +0x10
 };
@@ -522,7 +522,7 @@ public:
     struct CFeSprite *m_rowSprites[3];  // +0x92C the rows' backgrounds
     int  m_song;                        // +0x938 (cleared on entry; the song previewed)
     int  m_soundtrack;                  // +0x93C option values, cleared by state CB3MyBurnoutSettingsEATraxState
-    int  m_940;                         // +0x940
+    int  m_940;                         // +0x940 written, never read
     char m_pad944[4];
     CMusicEntry  m_entry;               // +0x948 the selected song; its flags change with SetSongChoice
     CMusicPreset m_soundtrackCopy;      // +0x960
@@ -578,7 +578,7 @@ public:
     CFeGridMetric  m_statGridCols[3];   // +0x71C
     CFeGridCell    m_statGridCells[15]; // +0x740 (row * 3 + column)
     struct CFeSpriteDef *m_statBars[5]; // +0x7F4 the rows' backgrounds
-    int  m_808;                         // +0x808 (-1 after Activate)
+    int  m_808;                         // +0x808 (-1 after Activate) written, never read
     CFeListPos m_list;                  // +0x80C the entry list
     CMenuItem  m_items[7];              // +0x810 seven entries (8 bytes each)
     char m_pad848[8];
@@ -798,7 +798,7 @@ public:
     void ShowCarName();                  // 0x80FF0 (this=ESI): shows the selected car's name once the row stands still
 
     int  m_numCars;                     // +0x04 cars in the row; none: Update does nothing
-    int  m_08, m_0C;                    // +0x08 cleared by Show
+    int  m_08, m_0C;                    // +0x08 cleared by Show, no reader found
     bool m_showName;                    // +0x10 the car's name has to be shown again
     char m_pad11[0x18 - 0x11];
 };
@@ -848,7 +848,7 @@ public:
     int             m_startPos;         // +0x04 the row picked, and the one to start on; 2 and 3 show awards
     int             m_target;           // +0x08
     int             m_goal;             // +0x0C
-    int             m_10;               // +0x10 (-1 on activation)
+    int             m_10;               // +0x10 (-1 on activation), no reader found
     CFeListPos      m_list;             // +0x14
     CMenuItem       m_menu[9];          // +0x18
     unsigned short *m_texts[9];         // +0x60 (64 UTF-16 units each, from g_feFade.m_strings.m_next)

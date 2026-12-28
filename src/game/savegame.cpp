@@ -64,7 +64,7 @@ static const CgsID kStateSlaveCheckForCard  = 0x93D12267661960F7ui64;
 static const CgsID kStateSlaveFormatting   = 0x93D1226778721623ui64;
 
 // Fields of the save flow's states (saveflow.cpp, CSaveFlowObject) read here.
-#define g_saveLoadPending IN_OBJECT(g_memCardMaster, 0x48, int *)    // 0x003F9BE8 (m_preSaveCheck.m_18)
+#define g_saveLoadPending IN_OBJECT(g_memCardMaster, 0x48, int *)    // 0x003F9BE8 (m_preSaveCheck.m_checkPending)
 #define g_saveLoadResult IN_OBJECT(g_memCardMaster, 0x4c, int *)     // 0x003F9BEC (m_preSaveCheck.m_retry)
 #define g_loadRetry IN_OBJECT(g_memCardMaster, 0x80, int *)   // 0x003F9C20 (m_loading.m_retry)
 

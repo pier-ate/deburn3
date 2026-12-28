@@ -44,14 +44,9 @@ const float krUnitRange = krUnitScale / krFarDistance;                  // 0x006
 // The collision/geometry helpers the blocks hand off to (world_00x, cg1).
 struct SBlockGeometry;
 // The geometry block is a CMeshBatch (Relocate 0x19B440; world/staticworld.h) and collision a
-// CFixupHeader (Fixup 0x1B02B0; cg1/intersection.h).
+// CCollMesh (cg1/intersection.h).
 #include "world/staticworld.h"
 #include "cg1/intersection.h"
-// The collision triangles of a piece of the track; the whole class is in cg1/math/intersection.cpp.
-struct CCollMesh
-{
-    int Query(const void *a, void *b);                          // 0x1AF980
-};
 void __stdcall WalkMesh(int mesh, void *fn, void *a, void *b);  // 0x1AFF70
 
 // FUNCTION: 0x0019c640
@@ -757,7 +752,7 @@ void SStreamBlock::Fixup(int count)
         lightTable += (int)this;
     if (collision) {
         collision += (int)this;
-        ((CFixupHeader *)collision)->Fixup();
+        ((CCollMesh *)collision)->Fixup();
     }
     FixupTable(m_table, count);
 }

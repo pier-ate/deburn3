@@ -147,7 +147,7 @@ void CBoostBar::UpdateEffects(CRacer *racer)
 // FUNCTION: 0x00179c90 ?ComputeBoostFx@@
 // The blur for a car in motion: grows with its speed (m_speedBlur), and its centre moves sideways by how far the car's
 // heading points away from the camera's (the previous frame's direction of travel while the camera's sub-state 5 is on).
-void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRacer *racer, CBoostFx *fx,
+void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRacer *racer, SBlurView *fx,
                               CB3PlayerCameraManager *flow)
 {
     CONV_ALIGN_NEED();
@@ -155,15 +155,15 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRa
     float b = LerpF(krBlurIdleFade, 0.985f, bar->m_speedBlur);
     float v = LerpF(krBlurIdleAmount, 1.0f, bar->m_speedBlur);
     // MATCH_VOLATILE (ONLY-MATCHING): the game reads the blur scales again after the CQuat::ToMatrix calls below.
-    MATCH_VOLATILE float *scale = &fx->m_scaleX;
-    fx->m_centreX = krBlurCentreX;
-    fx->m_centreY = krBlurCentreY;
+    MATCH_VOLATILE float *scale = &fx->sizeW;
+    fx->centreX = krBlurCentreX;
+    fx->centreY = krBlurCentreY;
     scale[0] = a;
     scale[1] = a;
-    fx->m_fade0 = b;
-    fx->m_fade1 = fx->m_fade0;
-    fx->m_18 = 1.0f;
-    fx->m_amount = v;
+    fx->tapX = b;
+    fx->tapY = fx->tapX;
+    fx->f18 = 1.0f;
+    fx->strength = v;
 
     if (flow->m_flags & 0x20) {
         CQuat q = *(const CQuat *)flow->m_pose.m_orientation;
@@ -171,36 +171,36 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRa
         CCarEntity *car = g_playerSlots[racer->progress.slot].car;
         CVec4 dir = car->m_direction;
         unsigned short state = car->m_surface;
-        fx->m_30 = (state & 0x200) || (state & 0x2000);
-        float d = fx->m_dir.Dot(m.row[0]);
+        fx->oneQuad = (state & 0x200) || (state & 0x2000);
+        float d = fx->dir.Dot(m.row[0]);
         if (d > 0.49f)
             d = 0.49f;
         else if (d < -0.49f)
             d = -0.49f;
-        fx->m_centreX = d + 0.5f;
-        fx->m_scaleX += fabs(d) * krBlurLeanGain;
-        fx->m_dir = dir;
+        fx->centreX = d + 0.5f;
+        fx->sizeW += fabs(d) * krBlurLeanGain;
+        fx->dir = dir;
     } else {
         CQuat q = *(const CQuat *)flow->m_pose.m_orientation;
         CMatrix m = q.ToMatrix();
         CCarEntity *car = g_playerSlots[racer->progress.slot].car;
         CVec4 dir = car->m_matrix->row[2];
         unsigned short state = car->m_surface;
-        fx->m_30 = (state & 0x200) || (state & 0x2000);
+        fx->oneQuad = (state & 0x200) || (state & 0x2000);
         float d = m.row[0].Dot(dir) * -1.0f;
         if (d > 0.49f)
             d = 0.49f;
         else if (d < -0.49f)
             d = -0.49f;
-        fx->m_centreX = d + 0.5f;
-        fx->m_scaleX += fabs(d) * krBlurBackGain;
-        fx->m_dir = dir;
+        fx->centreX = d + 0.5f;
+        fx->sizeW += fabs(d) * krBlurBackGain;
+        fx->dir = dir;
     }
 
     float inv = 1.0f / view->m_windowScale;
     float s = view->m_aspect * inv * 0.75f;
-    fx->m_scaleX *= inv;
-    fx->m_scaleY *= s;
+    fx->sizeW *= inv;
+    fx->sizeH *= s;
 }
 
 // FUNCTION: 0x00179f30
@@ -235,29 +235,29 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 // FUNCTION: 0x00179fd0
 // Speed blur parameters for a racer: the live values while one of the sub-states 2 to 5 of the player's camera is on,
 // boosting or not, the neutral ones otherwise. The pointer locals `scale` and `fade` must stay (store order).
-void SetupBoostFx(const CViewCamera *view, CRacer *racer, CBoostFx *fx)
+void SetupBoostFx(const CViewCamera *view, CRacer *racer, SBlurView *fx)
 {
     // Must stay for the whole-program link: it makes the callers (0x1A6A0, 0x1AD00, 0x20B30) align the stack.
     CONV_ALIGN_NEED();
-    fx->m_50 = g_boostFxA;
-    fx->m_54 = g_boostFxB;
+    fx->bloom[0] = g_boostFxA;
+    fx->bloom[1] = g_boostFxB;
     CB3PlayerCameraManager *flow;
     if (racer && (flow = &g_playerFlows[racer->progress.playerIndex],
                   (flow->m_flags & 4) || (flow->m_flags & 8) || (flow->m_flags & 0x10) || flow->TestFlag(5))) {
-        fx->m_strength = racer->progress.boostBar.m_blurStrength * 0.399999976f + 0.5f;   // not 0.4f: 0x3B1844 holds 0x3ECCCCCC
+        fx->bloom[2] = racer->progress.boostBar.m_blurStrength * 0.399999976f + 0.5f;   // not 0.4f: 0x3B1844 holds 0x3ECCCCCC
         ComputeBoostFx(&racer->progress.boostBar, view, racer, fx, flow);
     } else {
-        fx->m_strength = 0.5f;
-        fx->m_centreX = krBlurCentreX;
-        fx->m_centreY = krBlurCentreY;
-        float *scale = &fx->m_scaleX;
+        fx->bloom[2] = 0.5f;
+        fx->centreX = krBlurCentreX;
+        fx->centreY = krBlurCentreY;
+        float *scale = &fx->sizeW;
         scale[0] = krBlurIdleScale;
         scale[1] = krBlurIdleScale;
-        float *fade = &fx->m_fade0;
+        float *fade = &fx->tapX;
         fade[0] = krBlurIdleFade;
         fade[1] = fade[0];
-        fx->m_18 = 1.0f;
-        fx->m_amount = 0.0f;
+        fx->f18 = 1.0f;
+        fx->strength = 0.0f;
     }
-    fx->m_94 = 0.0f;
+    fx->f94 = 0.0f;
 }

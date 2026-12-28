@@ -20,6 +20,7 @@
 #include "game/eventrequest.h"
 #include "render/graphicsmgr.h"
 #include "render/water.h"
+#include "render/blurview.h"
 #include "rw/rwcore.h"
 #include "vehicle/netsnapshot.h"
 #include "track/texdict.h"
@@ -35,9 +36,8 @@ const float krCubeProbeFar  = 10000.0f;
 #define g_hudTextures IN_OBJECT(g_game, 0x2ae40, CTexDict **)  // 0x004D1FE0
 
 // From include/frontend/feview.h, which can't be included next to <xtl.h> (cg1/twod.h clash).
-struct CFeViewRecord;
-void FeViewPassA(CFeViewRecord *rec);                            // 0x41480
-void FeViewPassB(CFeViewRecord *rec);                            // 0x41EC0
+void FeViewPassA(SBlurView *rec);                                // 0x41480
+void FeViewPassB(SBlurView *rec);                                // 0x41EC0
 
 struct SViewMat { float f[16]; };
 struct SViewRec { int d[6]; };          // the viewport (D3DVIEWPORT8)
@@ -919,7 +919,7 @@ void SetPlainTexturedPassStates()
 
 // ---- The blur at speed: FeViewPassA (0x41480) and FeViewPassB (0x41EC0) ----
 // FeViewDrawPasses 0x42AD0 runs them on frames where BlurSetup gives no zoom blur (in the race, every frame). The record is
-// g_graphicsManager.m_currentView2 (0x4D6340 in the race), see SFeViewBlurRec.
+// g_graphicsManager.m_currentView2 (0x4D6340 in the race), a SBlurView.
 extern "C" void RwXbDrawWithState(int mode, int count, int verts, int stride);   // 0x001D7D50 (cdecl)
 
 struct SScreenBlurVertex               // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX4
@@ -928,22 +928,6 @@ struct SScreenBlurVertex               // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DIF
     DWORD diffuse;
     float t[4][2];
 };
-
-// The speed-blur record (g_graphicsManager.m_currentView2) as FeViewPassA/B read it: the CFeViewRecord of their declarations.
-struct SFeViewBlurRec
-{
-    float centreX, centreY;             // +0x00 mask centre (0.5)
-    float sizeW, sizeH;                 // +0x08 mask size (~0.45)
-    float tapX, tapY;                   // +0x10 tap scale (0.985)
-    float pad18;                        // +0x18
-    float strength;                     // +0x1C (1.0 in the race)
-    char  pad20[0x10];                  // +0x20
-    unsigned char oneQuad;              // +0x30 selects the one-quad variant (set in the race under cover, e.g. in tunnels)
-    char  pad31[0x0F];                  // +0x31
-    void *mask;                         // +0x40 mask texture
-};
-typedef char CheckSize_SFeViewBlurRec_oneQuad[offsetof(SFeViewBlurRec, oneQuad) == 0x30 ? 1 : -1];
-typedef char CheckSize_SFeViewBlurRec_mask[offsetof(SFeViewBlurRec, mask) == 0x40 ? 1 : -1];
 
 static __forceinline void BlurVertex(SScreenBlurVertex *v, float x, float y, DWORD diffuse)
 {
@@ -990,11 +974,11 @@ static __forceinline void BlurBottomQuadPos(SScreenBlurVertex *q, int w, int h, 
 // First pass of the speed blur: the back buffer is drawn into gm+0x8A8 (320x240) with four taps per pixel, shifted inward
 // (vertically only at the outer edge), so the picture is smeared towards the centre, the more the nearer a pixel is to the edge
 // of the screen. Two quads (top and bottom half), or one when rec->oneQuad is set. Pixel shader gm+0x474 averages the taps.
-void FeViewPassA(CFeViewRecord *recp)
+void FeViewPassA(SBlurView *recp)
 {
     CONV_ALIGN16_OBJ();                 // must stay: the game aligns the stack here to 16 bytes
     CONV_ALIGN_NEED();                  // must stay: FeViewDrawPasses 0x42AD0 aligns the stack for this call
-    const SFeViewBlurRec *rec = (const SFeViewBlurRec *)recp;
+    const SBlurView *rec = recp;
     // Tap k lies o<k> / p[k - 1] texels inside the edge. p0 must be a variable: it gives the copies of y0 and y1 that the game
     // makes for tap 0 (0x41868, 0x41B16).
     float p0 = 0.0f;
@@ -1115,10 +1099,10 @@ static __forceinline void SetBlurTaps(SScreenBlurVertex *v, float u0, float v0, 
 // 6/12/18 x tapX texels plus the D3D half-texel constant 0.53125, stage 3 = the mask in normalised coordinates.
 // One quad when rec->oneQuad is set, otherwise two (top and bottom halves). The mask's top coordinate is 0.5 - centreY / mv
 // with one quad (0x4209D), but 0.5 with two: the upper half of the screen then gets one row of the mask.
-void FeViewPassB(CFeViewRecord *recp)
+void FeViewPassB(SBlurView *recp)
 {
     CONV_ALIGN16_OBJ();                 // must stay: the game aligns the stack here to 16 bytes
-    const SFeViewBlurRec *rec = (const SFeViewBlurRec *)recp;
+    const SBlurView *rec = recp;
     int w2 = g_graphicsManager.m_blurSourceWidth / 2, h2i = g_graphicsManager.m_blurSourceHeight / 2;
     float hw = (float)(g_graphicsManager.m_blurSourceWidth / 2);
     float hh = (float)(g_graphicsManager.m_blurSourceHeight / 2);
@@ -1225,7 +1209,7 @@ void FeViewPassB(CFeViewRecord *recp)
 
 // FUNCTION: 0x00042ad0 FeViewDrawPasses
 // Runs the two passes of the speed blur, unless they are switched off or this is the two-player crash mode.
-void FeViewDrawPasses(CFeViewRecord *rec)
+void FeViewDrawPasses(SBlurView *rec)
 {
     if (g_graphicsManager.m_feViewPasses && g_session != &g_special) {
         FeViewPassA(rec);

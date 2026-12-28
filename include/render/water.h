@@ -5,8 +5,8 @@
 
 #include "render/graphicsmgr.h"
 
-struct CFeViewRecord;
-void FeViewDrawPasses(CFeViewRecord *rec);                // 0x42AD0 (record in EAX)
+struct SBlurView;                       // render/blurview.h
+void FeViewDrawPasses(SBlurView *rec);               // 0x42AD0 (record in EAX)
 void __stdcall SetViewTransforms(CGraphicsManager *gm);     // 0x405F0 (ret 4)
 void __stdcall NormaliseLook(struct CMatrix *m);        // 0x40AE0 (ret 4)
 void __stdcall RestoreBackBuffer(class CGraphicsManager *gm);   // 0x402C0 (ret 4)

@@ -62,7 +62,7 @@ static inline void ClearTimer(CLineMarker *t)
 // The start of the track's event file: which events it holds and where.
 struct CEventIndex
 {
-    int     m_00[2];
+    int     m_00[2];                    // +0x000 never used
     __int64 ids[50];                    // +0x008 (CgsID)
     int     offsets[50];                // +0x198 of each event's CEventHeader
     int     count;                      // +0x260

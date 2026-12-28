@@ -50,7 +50,7 @@ public:
     int             m_state;        // +0x20 EFileState
     int             m_error;        // +0x24
     int             m_async;        // +0x28 (DVD)
-    int             m_2C;
+    int             m_2C;               // +0x2C no reader found
     HANDLE          m_handle;       // +0x30
 };
 

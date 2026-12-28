@@ -63,20 +63,6 @@ struct SKdWalkEntry
     unsigned int    mask;
 };
 
-// The surfaces that cars can touch in one section of the track. It is loaded and thrown away with the section.
-struct CCollMesh
-{
-    CAabb                m_box;         // +0x00 upper corner, +0x10 lower corner
-    const unsigned char *m_nodes;       // +0x20
-    const unsigned char *m_leaves;      // +0x24 16-byte meshes
-    unsigned char        m_rootKind;    // +0x28 the root's kind when it is a leaf
-    char                 m_pad29;
-    unsigned short       m_rootInner;   // +0x2A non-zero when the root is an inner node
-    int                  m_quant;       // +0x2C leaves are quantised (SQuantMesh), else SFloatMesh
-    int Query(const void *a, void *b);  // 0x001AF980 (this=EDI, ret 8)
-};
-typedef char CheckSize_CCollMesh[sizeof(CCollMesh) == 0x30 ? 1 : -1];
-
 // One coordinate passed by value: the game copies `to` through a stack slot in front of each SlabClip call.
 struct SAxisValue { float f; };
 static __forceinline const SAxisValue &AxisValue(const float &v)
@@ -115,8 +101,8 @@ int CCollMesh::Query(const void *a, void *b)
         break;
     SKdChild root;
     root.index = 0;
-    if (m_rootInner == 0)
-        root.kind = m_rootKind;
+    if (m_numNodes == 0)
+        root.kind = (unsigned char)m_numLeaves;
     else
         root.kind = 0xFF;
     CVec4 dir, from, invDir;
@@ -208,8 +194,8 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
         return;
     SKdChild root;
     root.index = 0;
-    if (tree->m_rootInner == 0)
-        root.kind = tree->m_rootKind;
+    if (tree->m_numNodes == 0)
+        root.kind = (unsigned char)tree->m_numLeaves;
     else
         root.kind = 0xFF;
     CVec4 dir, from, invDir;
@@ -310,8 +296,8 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
         return;
     SKdChild root;
     root.index = 0;
-    if (mesh->m_rootInner == 0)
-        root.kind = mesh->m_rootKind;
+    if (mesh->m_numNodes == 0)
+        root.kind = (unsigned char)mesh->m_numLeaves;
     else
         root.kind = 0xFF;
     SKdWalkEntry stack[64];
@@ -381,32 +367,32 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
 }
 
 // FUNCTION: 0x001b02b0
-// Turns the header's stored offsets into pointers.
-void CFixupHeader::Fixup()
+// Turns the stored offsets into pointers: the two of the head, and the two of each mesh.
+void CCollMesh::Fixup()
 {
-    if (m_20)
-        m_20 += (int)this;
-    if (m_records)
-        m_records = (CFixupRecord *)((int)m_records + (int)this);
+    if (m_nodes)
+        m_nodes += (int)this;
+    if (m_leaves)
+        m_leaves += (int)this;
     unsigned short i = 0;
-    if (m_2C != 0) {
-        if (i < m_count) {
+    if (m_quant != 0) {
+        if (i < m_numLeaves) {
             do {
-                CFixupRecord *r = &m_records[i];
+                CFixupRecord *r = &((CFixupRecord *)m_leaves)[i];
                 r->a += (int)r;
                 i++;
                 r->b += (int)r;
-            } while (i < m_count);
+            } while (i < m_numLeaves);
         }
         return;
     }
-    if (m_count > 0) {
+    if (m_numLeaves > 0) {
         do {
-            CFixupRecord *r = &m_records[i];
+            CFixupRecord *r = &((CFixupRecord *)m_leaves)[i];
             r->a += (int)r;
             i++;
             r->b += (int)r;
-        } while (i < m_count);
+        } while (i < m_numLeaves);
     }
 }
 

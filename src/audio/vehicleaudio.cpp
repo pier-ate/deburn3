@@ -210,7 +210,7 @@ bool CVehicleSound::Init(CgsID id, int c)
         StopLoop(voice);
     voice = self->m_boostOutVoice;
     self->m_boostFireVoice = 0;
-    self->m_7c = 0;
+    self->m_unusedVoice = 0;
     if (voice)
         StopLoop(voice);
     voice = self->m_hornVoice;

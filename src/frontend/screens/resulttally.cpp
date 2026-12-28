@@ -80,13 +80,13 @@ struct CRowQueue
     int  value[29];                     // +0x0EC
     int  pos[2];                        // +0x160
     int  limit[2];                      // +0x168 (the pair is indexed 0/1 with pos)
-    float m_170;                        // +0x170 -1 at the start
+    float m_170;                        // +0x170 -1 at the start, no reader found
     unsigned char count;                // +0x174 rows queued
     unsigned char next;                 // +0x175 next row to start
     unsigned char phase;                // +0x176 0 = waiting, 1 = playing the rows out, 2 = done
     bool started;                       // +0x177
     char splitScreen;                   // +0x178 (not a bool: 0x72A30 sets it with byte moves)
-    char m_179;                         // +0x179
+    char m_179;                         // +0x179 no reader found
 };
 static inline CRowQueue *Q(void *s) { return (CRowQueue *)s; }
 

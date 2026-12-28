@@ -71,7 +71,7 @@ struct SStreamGroupSlot                      // 0x14 bytes, 0x0040DE88 (g_soundM
 {
     float            level, volume;          // +0x00 copied from g_streamGroupLevels[group]
     SStreamGroupOut *out;                    // +0x08
-    float            m_0c, m_10;             // +0x0C/+0x10 reset to 0.1
+    float            duration, time;         // +0x0C how long the way there takes, +0x10 what is left of it; both start at 0.1
 };
 extern SStreamGroupDef g_streamGroupDefs[];  // 0x004191B0
 void SelectStreamGroupLevels(SStreamGroupSet *set);   // 0x0013F840 (set=EAX)

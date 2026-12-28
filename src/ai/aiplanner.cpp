@@ -1055,7 +1055,7 @@ void CAIPlanner::ResetLanes()
     *(unsigned short *)& m_cornerStartNode = 0xFFFF;
     m_targetNode = m_node;
     *(unsigned short *)& m_cornerApexNode = 0xFFFF;
-    *(unsigned short *)& m_2a4 = 0xFFFF;
+    *(unsigned short *)& m_unusedCornerNode = 0xFFFF;
     *(unsigned short *)& m_cornerSearchNode = 0xFFFF;
     m_cornerStart.v = _mm_setzero_ps();
     m_cornerApex.v = _mm_setzero_ps();
@@ -1249,7 +1249,7 @@ void CAIPlanner::CalculateNextTargetPosition()
             m_cornerEndNode = m_seg->m_track->m_count - 1;
             m_cornerApexNode = (short)(((unsigned short)m_cornerEndNode + (unsigned short)m_cornerStartNode) / 2);
             m_cornerSpeed = 5000.0f;
-            m_29c = 5000.0f;
+            m_unusedCornerSpeed = 5000.0f;
             m_cornerAngle = 0.1f;
             m_cornerSide = 0;
             m_cornerKind = 1;
@@ -1336,7 +1336,7 @@ void CAIPlanner::CalculateNextTargetPosition()
                         m_cornerEndNode = c;
                         m_cornerSide = g;
                         m_cornerSpeed = d;
-                        m_29c = e;
+                        m_unusedCornerSpeed = e;
                         m_cornerAngle = f;
                         m_cornerKind = h;
                         m_takeDrifting = i;
@@ -1372,10 +1372,10 @@ bool CAIPlanner::FindNextCorner()
 {
     if ((unsigned short)m_targetNode == 0xFFFF) {
         return AIFindNextCorner(this, m_seg, (unsigned short)m_node, &m_cornerStartNode, &m_cornerApexNode, &m_cornerEndNode,
-                          &m_cornerSpeed, &m_29c, &m_cornerAngle, &m_cornerSide, &m_cornerKind, &m_takeDrifting, &m_wideApex);
+                          &m_cornerSpeed, &m_unusedCornerSpeed, &m_cornerAngle, &m_cornerSide, &m_cornerKind, &m_takeDrifting, &m_wideApex);
     }
     return AIFindNextCorner(this, m_seg, (unsigned short)m_targetNode, &m_cornerStartNode, &m_cornerApexNode, &m_cornerEndNode,
-                      &m_cornerSpeed, &m_29c, &m_cornerAngle, &m_cornerSide, &m_cornerKind, &m_takeDrifting, &m_wideApex);
+                      &m_cornerSpeed, &m_unusedCornerSpeed, &m_cornerAngle, &m_cornerSide, &m_cornerKind, &m_takeDrifting, &m_wideApex);
 }
 
 // A corner of the track: an entry of the corner table (g_trackDataTables[2], 12 bytes, sorted by m_seg; count g_trackDataTables[6]).
@@ -1386,9 +1386,9 @@ struct SCornerEntry
     unsigned short m_endNode;                 // +0x04
     unsigned short m_speed;                 // +0x06 (a float for the caller)
     unsigned char  m_seg;               // +0x08
-    unsigned char  m_09;
+    unsigned char  m_09;                // +0x09 255 - m_speed / 20; never used
     unsigned char  m_flags;             // +0x0A low two bits: 0 = has no side, 1 = m_cornerSide 2, else 4; bit 4: m_wideApex
-    unsigned char  m_0b;
+    unsigned char  m_pad0b;
 };
 #define CORNER_TABLE ((SCornerEntry *)g_trackDataTables[2])
 
@@ -1417,7 +1417,7 @@ static __forceinline unsigned short CornerStepNode(const CRoadSeg *seg, unsigned
 // Finds the next corner of a lane in the corner table. It is the nearest one whose apex is ahead of `node`; its start and end
 // are moved outwards by a number of nodes that grows with the car's speed (other values when the corner is one to drift).
 // Without one, a corner whose end is still ahead is taken as it is. False when there is neither.
-// Out: *a, *b, *c = start, apex and end node, *d = speed, *e = 0 (m_29c), *g = m_cornerSide, *h = m_cornerKind,
+// Out: *a, *b, *c = start, apex and end node, *d = speed, *e = 0 (m_unusedCornerSpeed), *g = m_cornerSide, *h = m_cornerKind,
 // *i = m_takeDrifting, *j = m_wideApex. The angle always goes into self->m_cornerAngle, from self's own start and end.
 bool __stdcall AIFindNextCorner(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
                           float *d, float *e, float *f, int *g, int *h, char *i, char *j)
@@ -1848,11 +1848,11 @@ bool CAIPlanner::Prepare()
     m_kind4Allowed = 0;
     m_294 = 0;
     m_295 = 0;
-    m_2a4 = 0;
+    m_unusedCornerNode = 0;
     m_cornerSearchNode = 0;
     m_wideApex = 0;
     m_cornerSpeed = 0.0f;
-    m_29c = 0.0f;
+    m_unusedCornerSpeed = 0.0f;
     m_cornerAngle = 0.0f;
     m_oncomingWait = 0.0f;
     m_oncomingTimeLeft = 0.0f;

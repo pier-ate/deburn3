@@ -21,7 +21,7 @@ public:
     char         m_pad34[0xB4 - 0x34];
     float        m_messageUntil;                  // +0xB4
     char         m_padB8[0xC0 - 0xB8];
-    int          m_c0;                  // +0xC0
+    int          m_c0;                  // +0xC0 no reader found
     short        m_messagePool;                  // +0xC4 the pool id
     char         m_padC6[2];
     struct CRacer *m_racer;             // +0xC8
@@ -42,13 +42,13 @@ public:
     char         m_pad128[0x130 - 0x128];
     float        m_nextDistance;                 // +0x130
     int          m_racersLeft;                 // +0x134
-    int          m_138;                 // +0x138
-    short        m_13c;                 // +0x13C
+    int          m_138;                 // +0x138 no reader found
+    short        m_13c;                 // +0x13C no reader found
     bool         m_on;                  // +0x13E
-    bool         m_13f;                 // +0x13F
+    bool         m_13f;                 // +0x13F no reader found
     bool         m_showFinalLap;                 // +0x140
     bool         m_showGaps;                 // +0x141
-    bool         m_142;                 // +0x142
+    bool         m_142;                 // +0x142 no reader found
 };
 
 // The sprite holder of a bar gauge (0x583B0 reads its slide time at +0x8C and moves the sprite at +4).

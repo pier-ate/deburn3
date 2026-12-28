@@ -118,7 +118,7 @@ struct CTrackAudio
     float         m_loopFadeOutGain[2];     // +0x568
     float         m_loopFadeInGain[2];      // +0x570
     char          pad578[0x594 - 0x578];
-    float         m_594;                    // +0x594
+    float         m_594;                    // +0x594 written, never read
     // The three glass cues, each a window as in SCueWindow.
     float         m_glassFrontMin, m_glassWindscreenMin, m_glassSidesMin;                           // +0x598
     float         m_glassFrontMax, m_glassWindscreenMax, m_glassSidesMax;                           // +0x5A4
@@ -138,14 +138,14 @@ struct CTrackAudio
     SCueWindow    m_carNudge;               // +0x6D0
     SCueWindow    m_worldCrash;             // +0x6E8
     SCueWindow    m_carCrash;               // +0x700
-    SCueWindow    m_718;                    // +0x718 (this file only sets it)
+    SCueWindow    m_unusedCueWindow;                    // +0x718 (this file only sets it)
     SImpactWindow m_payloads[8];            // +0x730 EPayloadSound
     float         m_propVolumeSpread;       // +0x7B0 the largest random share taken off a prop's volume
     char          pad7B4[0x7B8 - 0x7B4];
     float         m_crashCopyPitchA;        // +0x7B8 of the two copies that follow a car crash
     char          pad7BC[0x7C0 - 0x7BC];
     float         m_crashCopyPitchB;        // +0x7C0
-    float         m_7c4, m_7c8;             // +0x7C4
+    float         m_7c4, m_7c8;             // +0x7C4 written, never read
     float         m_glassDebrisVolume;      // +0x7CC
     char          pad7D0[0x7D4 - 0x7D0];
     int           m_glassDebrisVoiceId;     // +0x7D4
@@ -169,7 +169,7 @@ struct CTrackAudio
     CVoice       *m_radiatorSteamVoice;     // +0x860
     CVoice       *m_glassDebrisVoice;               // +0x864
     CVoice       *m_hornVoice;              // +0x868
-    CVoice       *m_86c, *m_870;            // +0x86C voices that nothing in this file starts
+    CVoice       *m_unusedVoiceA, *m_unusedVoiceB;            // +0x86C voices that nothing in this file starts
     CVoice       *m_airRamVoice;            // +0x874
     CVoice       *m_carFireVoice;           // +0x878
     CVoice       *m_heartbeatVoice;         // +0x87C
@@ -182,7 +182,7 @@ struct CTrackAudio
     unsigned char m_trackStreamCount;       // +0x892 picks one of the track's two
     char          pad893;
     float         m_loadTime;                    // +0x894 set to the time at the load
-    float         m_898;                    // +0x898
+    float         m_898;                    // +0x898 written, never read
     float         m_airRamMinVolume;        // +0x89C
     float         m_airRamMaxVolume;        // +0x8A0
     float         m_crashStreamLevel;       // +0x8A4 fades the crash stream in a crash event
@@ -214,7 +214,7 @@ struct CTrackAudio
     char          pad8D4;
     signed char   m_carFireRacer;           // +0x8D5
     bool          m_loopStarted;            // +0x8D6 horn, steam, fire or air ram
-    bool          m_8d7;                    // +0x8D7
+    bool          m_8d7;                    // +0x8D7 written, never read
     bool          m_tuningRegistered;       // +0x8D8 the prop values are in the value database
     bool          m_glassDebrisPeaked;      // +0x8D9
     bool          m_hornSkipped;            // +0x8DA this crash gets no horn
@@ -226,7 +226,7 @@ struct CTrackAudio
     bool          m_crashStreamPlaying;     // +0x8E0
     bool          m_bankLoading;            // +0x8E1
     bool          m_crash3StreamPending;    // +0x8E2 open, not yet playing
-    bool          m_8e3;                    // +0x8E3
+    bool          m_8e3;                    // +0x8E3 written, never read
     bool          m_heartbeatStarted;       // +0x8E4
     char          pad8E5[3];
     float         m_heartbeatTime;          // +0x8E8
@@ -235,7 +235,7 @@ struct CTrackAudio
     CCarEntity   *m_alarmCars[kMaxCarAlarms];       // +0x92C
     unsigned char m_alarmTick;              // +0x93C
     unsigned char m_numAlarms;              // +0x93D
-    bool          m_93e;                    // +0x93E
+    bool          m_93e;                    // +0x93E written, never read
     char          pad93F;
 
     float Jitter(float amount);             // 0x0014A6B0 (this=EAX, amount on the stack, ret 4)

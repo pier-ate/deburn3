@@ -261,7 +261,7 @@ struct SBootState
     CVec4 m_viewPosition;               // +0x200
     char  m_pad210[0x10];
     float m_cameraPitch, m_cameraYaw, m_wheelSpin, m_cameraDistance;
-    bool  m_debrisAButton, m_debrisBButton, m_colourButton, m_payloadButton, m_234;     // the button is held
+    bool  m_debrisAButton, m_debrisBButton, m_colourButton, m_payloadButton, m_234;     // the button is held; m_234 is written, never read
     char  m_pad235[3];
     int   m_payload, m_needsSetup;      // +0x238 which load the lorry carries
     float m_debrisStrength;
@@ -273,8 +273,8 @@ struct SBootState
     int   m_partsState;                  // +0x254 0 shut, 1 opening, 2 open, 3 shutting
     char  m_pad258[8];
     float m_hingeAxes[3][4];            // +0x260 x, y and z axis, by SCarPartModel::partKind
-    float m_290;
-    int   m_294;
+    float m_290;                        // written, never read
+    int   m_294;                        // written, never read
     char  m_pad298[0x320 - 0x298];
     float m_partAngle[6];
 };

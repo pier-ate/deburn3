@@ -66,7 +66,7 @@ struct CEventHeader
     float m_medalLimits[3];                    // +0x3A0 the limits of the three medals: in a crash event money, in a lap race percent of a time
     char  pad3AC[0x3B4 - 0x3AC];
     int   numProfiles;                  // +0x3B4
-    int   m_3B8;
+    int   m_3B8;                        // +0x3B8 never used
     int   dataSize, dataOffset;         // +0x3BC, +0x3C0 the CEventPlaces
     int   trafficSize, trafficOffset;   // +0x3C4, +0x3C8 the CTrackScene
     int   splinesSize, splinesOffset;   // +0x3CC, +0x3D0 the CTrackSplines
@@ -84,7 +84,7 @@ struct CEventPlaces
     CScoreGate   m_splitMarkers[12];    // +0x260 the checkpoints
     CB3CrashModePickupStruct *m_pickups;    // +0x3E0 (an offset in the file, like the next)
     CB3CrashModeRampStruct   *m_ramps;      // +0x3E4
-    int          m_3E8;
+    int          m_3E8;                 // +0x3E8 never used
     int          m_numChecks;           // +0x3EC
     int          m_numFinishes;         // +0x3F0
     int          m_numSplitMarkers;     // +0x3F4
@@ -185,7 +185,7 @@ struct CEventMarkers
     int             m_kind;             // +0x57C 0..5 (see CB3GameData::Configure)
     int             m_value;            // +0x580
     int             m_mode;             // +0x584 step of CB3GameData::Prepare: 1..0x18
-    bool            m_588;
+    bool            m_588;              // +0x588 written, never read
     bool            m_trackSet;         // +0x589
     bool            m_eventSet;         // +0x58A
     bool            m_sharedTraffic;    // +0x58B

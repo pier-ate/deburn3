@@ -1131,7 +1131,7 @@ struct SNetRaceRec
 // Decoded tail of a received car message (filled by 0x103FB0 through its fourth stack argument).
 struct SPoseTail
 {
-    int           m_00;
+    int           m_00;                 // never used
     int           carState;             // scaled by 1/255 into the race record's carState
     unsigned char finishFlags;             // flag bits (1, 2)
     char          pad09[3];

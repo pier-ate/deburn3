@@ -16,11 +16,11 @@ struct CAppState
     CDebugDisplay debug;                // 0x710 (its b12 switches the box / triangle contacts on, b13 the car / car boxes)
     bool  showNearTrafficBounds;
     bool  showRoadDebug;
-    bool  m_25f2;
-    bool  m_25f3;
+    bool  m_25f2;                       // written, never read
+    bool  m_25f3;                       // written, never read
     bool  m_trafficEnabled;                       // 0x25F4 while clear, CB3Game::Update keeps g_trafficActive at 0
     char  pad25f5[0x25FC - 0x25F5];
-    int   m_25fc;                       // 0x25FC
+    int   m_25fc;                       // 0x25FC written, never read
     float m_textX;                      // 0x2600 the cursor of the debug readout (0x14470)
     float m_textY;                      // 0x2604
     bool  m_showRatioBars;                       // 0x2608

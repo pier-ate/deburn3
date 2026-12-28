@@ -200,7 +200,7 @@ public:
     CVehicleAudioCfg  *m_cfg;                       // +0x70 ValueDB block (0x479EC8 + n * 0x38)
     CSfxVoice         *m_boostLoopVoice;                    // +0x74
     CSfxVoice         *m_boostFireVoice;                    // +0x78
-    int                m_7c;                        // +0x7C
+    CSfxVoice         *m_unusedVoice;               // +0x7C cleared with its neighbours, no reader found
     CSfxVoice         *m_boostOutVoice;                    // +0x80
     CSfxVoice         *m_hornVoice;                    // +0x84
     int                m_id88;                      // +0x88
@@ -216,7 +216,7 @@ public:
     CSound            *m_boostOutSound;                   // +0xB0
     char               padB4[4];
     char               padB8[4];
-    int                m_bc;                        // +0xBC
+    int                m_bc;                        // +0xBC no reader found
     char               padC0[4];
     bool               m_boostInReady;                        // +0xC4
     bool               m_inUse;                     // +0xC5 a racer has claimed it (CB3PlayerCar::PrepareSound)

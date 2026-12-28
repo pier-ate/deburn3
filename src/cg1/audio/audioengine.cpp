@@ -1016,7 +1016,7 @@ struct SPoolElem
     int   m_info[2];                    // +0x14C
     char  m_pad154[8];
     float m_levels[2];                  // +0x15C volumes of the stream's voices
-    int   m_164;
+    int   m_164;                        // +0x164 no reader found
     char  m_pad168[4];
     int   m_stream;                        // +0x16C RwaStreamCreate result
     int   m_state;

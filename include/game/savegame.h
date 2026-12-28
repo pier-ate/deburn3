@@ -170,7 +170,7 @@ public:
     void      *m_blocksEnd;                    // +0x5C
     void      *m_block;                    // +0x60
     int        m_maxSize;                    // +0x64
-    int        m_68;                    // +0x68
+    int        m_68;                    // +0x68 no reader found
     int        m_clustersNeeded;        // +0x6C disk clusters a save needs; the prompts tell how many are missing
     int        m_clustersFree;          // +0x70 free clusters of the device when Setup ran or the last prompt was built
     int        m_clusterSize;           // +0x74 bytes

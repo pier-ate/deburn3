@@ -38,7 +38,7 @@ struct __declspec(align(16)) CAIBehaviour
                                              // 0x105BD0 switches that off (m_collisionOff bits 0x18)
     bool   m_hit;                        // +0x24 set only on the racer of a player that was hit (src/score/score.cpp)
     char   m_pad25[0x28 - 0x25];
-    float  m_28;                        // +0x28 (-1)
+    float  m_28;                        // +0x28 (-1) no reader found
     union
     {
         CAITimer m_timer;               // +0x2C the current state's run-until timer

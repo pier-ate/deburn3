@@ -95,8 +95,8 @@ public:
     int               m_mode;                       // +0x1928
     unsigned          m_ownRank;                   // +0x192C
     int               m_cur;                        // +0x1930 the entry to fill next
-    int               m_1934;
-    int               m_1938;
+    int               m_1934;                       // written, never read
+    int               m_1938;                       // written, never read
     char              m_pad193C[4];
     bool              m_done;                       // +0x1940 the query finished
     char              m_roomListDone;                   // +0x1941

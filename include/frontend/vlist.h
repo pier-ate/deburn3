@@ -12,7 +12,7 @@ public:
     void Release();                     // 0xEEFD0
 
     int   m_count;                      // +0x0C
-    int   m_10;
+    int   m_10;                         // +0x10 no reader found
     void *m_items[9];                   // +0x14 blocks on layer m_layer
 };
 

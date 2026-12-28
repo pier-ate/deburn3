@@ -49,7 +49,7 @@ void CB3NFSConfirmState::OnMessage(int msg, int a, int b, int c)
         case 0:
         case 2:
             reinterpret_cast<char *>(&g_game)[0x2E21F] = 1;                 // 0x4D53BF
-            reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                 // 0x4D5378
+            g_game.quit = true;
             break;
         case 3:
             g_menuFlow.SetState(kMenuStateMyBurnoutExtras, 0);

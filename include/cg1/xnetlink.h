@@ -84,7 +84,7 @@ public:
     int         m_status;                   // +0x14 link status, 2 once connected (1 busy, 3 failed; 0x57BC3C)
     int         m_errorKind;                   // +0x18
     char        m_addrText[0x10];       // +0x1C "a.b.c.d"
-    int         m_2c[4];                // +0x2C
+    int         m_2c[4];                // +0x2C no reader found
     SendHook    m_sendHook;             // +0x3C
     bool        m_connected;                   // +0x40 set by CNetSession once UpInterface is done
     char        m_pad41[3];

@@ -731,7 +731,7 @@ void CVehicle::ResetNetState()
     ConstructVehiclePhysics(this);
     int lead = g_aiPhysicsMonitorId;
     m_numWheels = 4;
-    m_116A = 4;
+    m_numWheelsCopy = 4;
     m_tuning = 0;
     m_driverKind = 2;
     if (lead == -1)

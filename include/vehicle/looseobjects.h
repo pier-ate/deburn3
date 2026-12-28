@@ -15,7 +15,7 @@ struct CBoxHull
     char *m_planes;                     // +0x04 = m_planeStore
     char *m_verts;                      // +0x08 = m_vertStore
     char *m_edges;                      // +0x0C = m_edgeStore
-    char *m_10;                         // +0x10 = m_store10
+    char *m_10;                         // +0x10 = m_store10, no reader found
     char  m_counts[8];                  // +0x14
     char  m_triStore[0x40 - 0x1C];      // +0x1C
     char  m_planeStore[0x100 - 0x40];   // +0x40

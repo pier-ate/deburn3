@@ -263,8 +263,8 @@ struct CInput
     bool  rumbleOff;                    // +0xB7C global switch (pause etc.)
     bool  stop[kNumPlayers];            // +0xB7D request: clear this player's rumble
     char  padB7F;
-    float m_b80[kNumPlayers];           // +0xB80 (-1 when idle)
-    float m_b88[kNumPlayers];           // +0xB88 (-1 when idle)
+    float m_b80[kNumPlayers];           // +0xB80 (-1 when idle) written, never read
+    float m_b88[kNumPlayers];           // +0xB88 (-1 when idle) written, never read
 
     // Menu queries (input/menuinput.cpp, 0x17750-0x17C4F). `player` is a local player (0/1) or -1
     // for any pad; it arrives in AL and is passed straight on to GetPads.

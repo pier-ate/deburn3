@@ -1446,7 +1446,7 @@ address,name,kind,convention,confidence,source,notes
 0x00043EF0,DrawDebugLines,func,matrix=eax a/b stack (g1: was DrawShadowMatrix2; physics/physicsdebug.h name),guess,src/render/shadow.cpp,
 0x00043BF0,BindDrawTexture,func,texture=eax,likely,src/render/shadow.cpp,
 0x00096A90,CB3OnlineCrashResultsPage::Update,func,this=esi,guess,src/frontend/online/crashboard.cpp,belongs with CB3OnlineCrashResultsPageStorage
-0x004D6524,g_feViewRecord,data,,guess,src/frontend/render/panelsprite.cpp,CFeViewRecord*
+0x004D6524,g_feViewRecord,data,,guess,src/frontend/render/panelsprite.cpp,SBlurView*
 0x004D6520,g_feView,data,,guess,src/frontend/render/panelsprite.cpp,CViewCamera* (+0x58 handle)
 0x004A1D30,g_blendMode,data,,guess,src/render/shadow.cpp,int
 0x0064AE18,g_racerTimers,data,stride 0x3c,guess,src/hud/crashtimer.cpp,float timeLeft first
@@ -2013,7 +2013,7 @@ address,name,kind,convention,confidence,source,notes
 0x001C1C50,CFeSpriteDef_SetupCaptionText,func,text=eax colour=ecx this=stack height=xmm2 ret0x14,likely,p5_cg1,render2d/sprites; draw 0x1C23E0
 0x001C4EE0,CFeSpriteDef_SetupStyledTextB,func,style=eax text=edx scale=edi this=stack height=xmm2 ret0x14,likely,p5_cg1,render2d/sprites; g_2dTextDrawB[style]
 0x001C4F40,CFeSpriteDef_SetupCaptionTextB,func,text=eax colour=ecx this=stack height=xmm2 ret0x14,likely,p5_cg1,render2d/sprites; draw 0x1C5500
-0x001B02B0,CFixupHeader_Fixup,func,this=ecx,likely,p5_cg1,"math/intersection; offsets to pointers (+0x20,+0x24 and records)"
+0x001B02B0,CCollMesh::Fixup,func,this=ecx,likely,p5_cg1,"math/intersection; offsets to pointers (+0x20,+0x24 and records)"
 0x001B0C00,ClipTriangleToBox,func,tri=eax out=edi box=esi ret=eax,likely,p5_cg1,"math/intersection; clip a triangle to an AABB on x,z,y"
 0x001B0EA0,CBoxCorners_Build,func,this=ecx box=stack ret4,likely,p5_cg1,math/intersection; 8 corners of a parallelepiped
 0x001B0FE0,TriangleNormal,func,a=eax b=ecx c=stack ret=esi-slot,likely,p5_cg1,math/intersection; unit normal of a triangle

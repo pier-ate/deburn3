@@ -130,7 +130,7 @@ struct CPartDyn                         // SCarPartFx (physics/cardamage.h)
     signed char    m_nearestPartA;               // +0x184 the point nearest to the hit
     signed char    m_nearestPartB;               // +0x185 the second nearest
     char           pad186[2];
-    int            m_188;               // +0x188
+    int            m_188;               // +0x188 no reader found
 };
 
 // 0x12F9B0 (dir=EDI, hits=ESI, pos and t on the stack, ret 8): free function, as `this` would not take ESI.

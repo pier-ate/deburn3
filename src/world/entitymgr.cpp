@@ -1394,7 +1394,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
             }
         }
     } else if (!RacerOf(&ownWorld->m_playerCars[0])->progress.crashing && g_session != &g_tracker) {
-        FeViewDrawPasses((CFeViewRecord *)g_graphicsManager.m_currentView2);
+        FeViewDrawPasses((SBlurView *)g_graphicsManager.m_currentView2);
     }
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;

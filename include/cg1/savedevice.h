@@ -44,7 +44,7 @@ struct CSaveUnit                    // one storage unit, 0x154 bytes
     char        m_path[MAX_PATH];   // +0x026 save-game directory from XCreateSaveGame
     char        m_port;             // +0x12A (-1 for the hard disk)
     char        m_slot;             // +0x12B
-    int         m_12C;
+    int         m_12C;              // +0x12C no reader found
     int         m_state;            // +0x130 ESaveState
     int         m_error;            // +0x134 ESaveError
     OVERLAPPED  m_overlapped;       // +0x138

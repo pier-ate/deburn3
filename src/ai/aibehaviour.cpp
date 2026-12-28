@@ -569,7 +569,7 @@ bool __fastcall AIBehaviour_CanAimAtTarget(int unused, CAIBehaviour *b)
     } else {
         CRacer *r = o->progress.racer;
         if (r->progress.slamsTaken.when < 0.0f || r->progress.slamsTaken.when + 2.0f < r->progress.time) {
-            if (b->m_owner->progress.roadSegment->Node(b->m_owner->progress.roadNode)->m_02 == 0xFF)
+            if (b->m_owner->progress.roadSegment->Node(b->m_owner->progress.roadNode)->m_corner == 0xFF)
                 return true;
             return o->progress.Planner().m_driftCorner ? false : true;
         }
@@ -582,7 +582,7 @@ static __forceinline float SpeedMph(const CCarEntity *car)
     return car->m_speed * kMpsToMph;
 }
 
-// The target is behind the owner by less than the blocking distance and the owner is on a road node with 0xFF at +0x02.
+// The target is behind the owner by less than the blocking distance and the owner is not in a corner.
 // The owner must be read through the behaviour at each use.
 static __forceinline bool JustBehind(CAIBehaviour *b)
 {
@@ -591,7 +591,7 @@ static __forceinline bool JustBehind(CAIBehaviour *b)
         return false;
     if (!(d > b->m_owner->progress.carLength + g_aiTuning.m_maxDistanceAheadBlockingMeters))
         // MATCH_VOLATILE: the only form found (ONLY-MATCHING); CRoadSeg::Node written out for the same reason.
-        return b->m_owner->progress.roadSegment->m_track->m_nodes[*(MATCH_VOLATILE unsigned short *)&b->m_owner->progress.roadNode].m_02 == 0xFF;
+        return b->m_owner->progress.roadSegment->m_track->m_nodes[*(MATCH_VOLATILE unsigned short *)&b->m_owner->progress.roadNode].m_corner == 0xFF;
     return false;
 }
 

@@ -427,7 +427,7 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
     }
     for (int playerIdx = 0; playerIdx < g_raceState.numLocal; playerIdx++) {
         CRacer *localRacer = &g_raceState.racerPool[playerIdx];
-        localRacer->progress.combo.m_14C = 0x87;
+        localRacer->progress.combo.m_unusedAward = 0x87;
         m_lockedBoostTakedown[playerIdx] = 0;
         if (g_session) {
             if (g_session->owner == (CTask *)& g_game.series) {

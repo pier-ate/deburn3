@@ -11,12 +11,12 @@ struct CGameOptions
     signed char    screenX;             // 0x30 screen position adjust (* 0.0075)
     signed char    screenY;             // 0x31 (* -0.0075)
     char           m_pad32;
-    char           m_33;
+    char           m_33;                // 0x33 no reader found
     signed char    sfxVolume;         // 0x34 0..100 (default 90)
     signed char    musicVolume;           // 0x35 0..100 (default 90)
-    char           m_36;                // 0x36 (default 90)
-    char           m_37;
-    char           m_38;
+    char           unusedVolume;        // 0x36 probably a third volume (default 90), no reader found
+    char           m_37;                // 0x37 no reader found
+    char           m_38;                // 0x38 no reader found
     bool           djOn;                // 0x39 the DJ talks; off sets g_djOff and lets the song repeat
     bool           playAtRandom;    // 0x3A
     bool           takedownCamera;      // 0x3B

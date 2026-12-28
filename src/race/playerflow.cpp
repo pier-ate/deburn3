@@ -243,7 +243,7 @@ struct CFlowChaseShot : CFlowState
     char             m_pad18[8];
     int              m_racer;           // +0x20
     bool             m_pad24;
-    bool             m_25;              // +0x25
+    bool             m_25;              // +0x25 no reader found
     bool             m_second;              // +0x26 the second shot of the pair
 
     void Setup(int racer, bool second)

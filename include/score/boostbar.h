@@ -43,7 +43,7 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
     float      m_onsetPulse;
     float      m_startTime;             // +0x24 race time the current boost started (-1)
     float      m_endTime;               // +0x28 race time the last boost ended (-1)
-    int        m_2c;
+    int        m_2c;                    // +0x2C no reader found
     int        m_level;
     float      m_size;                  // +0x34 capacity (g_boostBarSizes[level])
     float      m_fill;                  // +0x38
@@ -56,7 +56,7 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
     bool       m_infinite;              // +0x51 keeps the bar full too
     bool       m_boosting;              // +0x52
     bool       m_boostRelease;          // +0x53 the boost is to end, but not before g_minBoostTime
-    bool       m_54;
+    bool       m_54;                    // +0x54 no reader found
     bool       m_locked;
     bool       m_usedWhileLocked;
     char       m_pad57;

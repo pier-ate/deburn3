@@ -33,7 +33,7 @@ struct CBoostFlames
     float       m_time;                 // +0x520 front particles that are due (16 a second)
     float       m_level;                // +0x524 only cleared
     int         m_frontIndex;                  // +0x528
-    int         m_52c;                  // +0x52C
+    int         m_52c;                  // +0x52C written, never read
 
     void Reset();                       // 0x4BF10 (this=EAX)
 };
@@ -100,7 +100,7 @@ public:
     CRandom      m_rng;                 // +0x550 (seeded 0xFD462907, 0x02B9D6F8 by Init)
     CVec2        m_flamePos;            // +0x558 copy of the flame sprite's position
     CHudSprite  *m_flame;               // +0x560 moved between this widget's and the partner's pools
-    bool         m_564, m_565, m_566, m_567, m_568, m_569;   // +0x564 cleared by Init
+    bool         m_564, m_565, m_566, m_567, m_568, m_569;   // +0x564 cleared by Init, never read
     bool         m_glow;                // +0x56A the pop-up messages are shown (Update)
     unsigned char m_lastLevel;                // +0x56B segment count last seen (0 = none yet; cleared by Init)
     float        m_baseY;               // +0x56C

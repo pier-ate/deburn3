@@ -49,7 +49,7 @@ public:
     virtual void Destruct();                            // 0x0001AF20
 
     char  pad1c4[4];
-    int   m_1c8;                                        // +0x1C8 cleared by Prepare
+    int   m_1c8;                                        // +0x1C8 cleared by Prepare, no reader found
     int   m_lapCount;                                   // +0x1CC
     int   step;                                         // +0x1D0 step of Start; 0x17 running, 0x18 stopped, 0x19 after StartReplay
 };
@@ -126,14 +126,14 @@ extern CGraphicsManager g_graphicsManager;  // 0x004D6170 (render/graphicsmgr.h)
 // The two views' cameras are places in the graphics manager, not objects of their own
 #define g_viewCamera IN_OBJECT(g_graphicsManager, 0x90, CViewCamera *)              // 0x004D6200
 #define g_invViewWidth IN_OBJECT(g_graphicsManager, 0x120, float *)                 // 0x004D6290
-struct CBoostFx;                                                                    // score/boostfx.h
-#define g_boostEffectView IN_OBJECT(g_graphicsManager, 0x1D0, CBoostFx *)           // 0x004D6340
+struct SBlurView;                                                                   // render/blurview.h
+#define g_boostEffectView IN_OBJECT(g_graphicsManager, 0x1D0, SBlurView *)          // 0x004D6340
 struct CRacer;
 // 0x00179FD0 SetupBoostFx (score/boostfx, score/boostfx.h): racer=EAX, view=EBX, fx on the stack (cdecl).
 // Must keep the order (view, racer, fx): its callers set up racer first.
 // The race tasks pass the view camera and the boost effect block; this is that call.
-void SetupBoostFx(const CViewCamera *view, CRacer *racer, CBoostFx *fx);
-inline void UpdateBoostEffects(CRacer *racers, CViewCamera *camera, CBoostFx *fx)
+void SetupBoostFx(const CViewCamera *view, CRacer *racer, SBlurView *fx);
+inline void UpdateBoostEffects(CRacer *racers, CViewCamera *camera, SBlurView *fx)
 {
     SetupBoostFx(camera, racers, fx);
 }
@@ -154,7 +154,7 @@ extern CB3World g_world;          // 0x0060EA00
 
 #define g_viewCamera2 IN_OBJECT(g_graphicsManager, 0x130, CViewCamera *)            // 0x004D62A0 (split screen)
 #define g_invViewWidth2 IN_OBJECT(g_graphicsManager, 0x1C0, float *)                // 0x004D6330
-#define g_boostEffectView2 IN_OBJECT(g_graphicsManager, 0x270, CBoostFx *)  // 0x004D63E0
+#define g_boostEffectView2 IN_OBJECT(g_graphicsManager, 0x270, SBlurView *)  // 0x004D63E0
 
 void HudBeginBatch();                   // 0x001C72F0 (2D library)
 void HudEndBatch();                     // 0x001C6F30 (2D library)

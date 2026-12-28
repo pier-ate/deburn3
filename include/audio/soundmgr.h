@@ -201,10 +201,10 @@ public:
     void         *m_bank;               // +0x6B50 the loaded generic bank (0x1C9C80)
     int           m_bankMemory;               // +0x6B54
     int           m_voiceMemory;               // +0x6B58
-    int           m_6b5c;               // +0x6B5C
-    int           m_6b60;               // +0x6B60
+    int           m_6b5c;               // +0x6B5C written, never read
+    int           m_6b60;               // +0x6B60 written, never read
     unsigned char m_sfxVolume;          // +0x6B64 (0..255)
-    bool          m_6b65;               // +0x6B65
+    bool          m_6b65;               // +0x6B65 written, never read
     char          m_pad6b66[0x6B70 - 0x6B66];   // the next object stands at 0x411E80; no code reads the last 8 bytes
 };
 #pragma pack(pop)

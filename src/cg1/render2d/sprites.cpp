@@ -378,14 +378,14 @@ struct SView2DLink
     int   m_next;
     void Init(void *owner) { m_owner = owner; m_next = 0; }
 };
-// The root of a 2D view: two unit rectangles, then the list links of the node pool.
+// The root of a 2D view, a CGt2dFrame (cg1/fenode.h) with the view behind it. Its rectangles stay SRect2D for SetUnit's loops.
 struct SView2DRoot
 {
     SRect2D     a;                      // +0x00
-    SRect2D     b;                      // +0x20
+    SRect2D     b;                      // +0x20 the saved rectangle
     SView2DLink m_link;                 // +0x40
-    int         m_48;
-    void       *view;
+    struct CGt2dFrame *parent;          // +0x48 none
+    void       *view;                   // +0x4C no reader found
 };
 // A view (CSpriteView) as its set-up sees it: the pool of its sprites, and the root they hang from.
 struct SPoolView2D : CPool
@@ -407,7 +407,7 @@ int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft)
     char *poolMem = (char *)&root[1];
     v->m_root->b.SetUnit();
     v->m_root->m_link.Init(v);
-    v->m_root->m_48 = 0;
+    v->m_root->parent = 0;
     v->m_root->view = v;
     int bytes = layers * 0x60 + 0x10;
     v->Init(0x50, 0x10, layers, v->m_root, poolMem, bytes);

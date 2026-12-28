@@ -35,18 +35,18 @@ void *volatile harness_escape_view[] = { &g_graphicsManager.m_feViewPasses, &g_f
 // 0x41480: record in EBX (used twice after the opaque call, so it arrives in a callee-saved register)
 static int g_passArr[8];
 static int g_passN;
-void FeViewPassA(CFeViewRecord *rec)
+void FeViewPassA(SBlurView *rec)
 {
     ALIGN_NEED();
     g_clob();
     int *p = g_passArr;
     for (int n = g_passN; n; n--, p++) { g_clob(); *p = n; }
     g_sink2 = (int)rec;
-    g_sink2 += rec->m_2C;
+    g_sink2 += *(int *)&rec->dir.w;
 }
 // 0x41EC0: record in ESI
 // esc160: 0x41480 and 0x41EC0 are NEED in the game (0x42AD0 pads for them), so FeEndView is NEED too.
-void FeViewPassB(CFeViewRecord *rec) { ALIGN_NEED(); g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += rec->m_2C; }
+void FeViewPassB(SBlurView *rec) { ALIGN_NEED(); g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += *(int *)&rec->dir.w; }
 void RwObjectRelease(int handle) { g_sink2 = handle; g_clob(); }     // esc230: was FeReleaseHandle
 PIN_FUNC(RwObjectRelease);
 // esc676: Set2DRenderStates = the real batch2d.cpp body (r2d6 case file).

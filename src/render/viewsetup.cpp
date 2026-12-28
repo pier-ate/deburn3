@@ -85,19 +85,19 @@ bool ResetBlurSlotTable(void *table);
 // Resets a blur view to its defaults and looks up its mask texture.
 bool InitBlurView(SBlurView *view)
 {
-    view->f00 = 0.5f;
-    view->f04 = 0.5f;
-    view->f08 = 0.5f;
-    view->f0c = 0.5f;
-    view->f10 = 0.99f;
-    view->f14 = 0.99f;
+    view->centreX = 0.5f;
+    view->centreY = 0.5f;
+    view->sizeW = 0.5f;
+    view->sizeH = 0.5f;
+    view->tapX = 0.99f;
+    view->tapY = 0.99f;
     view->f18 = 1.0f;
-    AssignRef(view->f1c, 0.0f);         // ONLY-MATCHING: a plain store comes one instruction too late
+    AssignRef(view->strength, 0.0f);    // ONLY-MATCHING: a plain store comes one instruction too late
     CTexDict *textures;
-    view->f20 = 0.0f;
-    view->f24 = 0.0f;
-    view->f28 = 0.0f;
-    view->b30 = 0;
+    view->dir.x = 0.0f;
+    view->dir.y = 0.0f;
+    view->dir.z = 0.0f;
+    view->oneQuad = false;
     textures = g_hudTextures;
     view->mask = textures->Find("radialblurmask");
     CVec4 zero;

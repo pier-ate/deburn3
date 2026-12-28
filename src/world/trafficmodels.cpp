@@ -651,23 +651,34 @@ extern SFxGlowOwner g_fxGlowOwner;                      // 0x005A9A00 (the coron
 
 extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 
+// A stretch of the track, in the track's traffic data (CTrafficData::stretches).
+struct CTrafficSection                  // 0x18 bytes
+{
+    const struct CLaneSpan *spans;      // +0x00 numLinks pieces of lanes to fill or empty when a player comes here
+    int            lo;                  // +0x04 first slice of the track that belongs to it
+    int            hi;                  // +0x08 last one
+    const unsigned short *offsets;      // +0x0C per node: added to the lane points of its links (CRoadNode::StepLink)
+    unsigned char *nodes;               // +0x10 indices into the world's nodes
+    unsigned char  numLinks;            // +0x14
+    unsigned char  numNodes;            // +0x15
+    char           m_pad16[2];
+};
+
 // FUNCTION: 0x001a33b0
 // Moves the stretch of the track that local player `idx` is in (m_racerSection) one step towards the one that holds track slice
 // `value`. The track is a loop: the last stretch and the first are neighbours. Returns whether it moved.
 bool CB3TrafficSystem::StepLaneChoice(int value, int idx)
 {
-    struct SSeg { int m_00, lo, hi, m_0C, m_10, m_14; };
-    struct SSegData { char m_pad[0xA4]; SSeg *segs; int numSegs; };
-    unsigned char &cur = ((unsigned char *)this)[0x363A7 + idx];
-    SSegData *d = (SSegData *)m_data;
+    unsigned char &cur = m_racerSection[idx];
+    CTrafficData *d = m_data;
     unsigned char b = cur;
-    SSeg *s = &d->segs[b];
-    if (b == d->numSegs - 1 && value == 0) {
+    CTrafficSection *s = &d->stretches[b];
+    if (b == d->numStretches - 1 && value == 0) {
         cur = 0;
         return true;
     }
-    if (b == 0 && value == d->segs[d->numSegs - 1].hi) {
-        cur = (unsigned char)(d->numSegs - 1);
+    if (b == 0 && value == d->stretches[d->numStretches - 1].hi) {
+        cur = (unsigned char)(d->numStretches - 1);
         return true;
     }
     if (value > s->hi) {
@@ -787,19 +798,6 @@ typedef char CheckSize_CLanePoint[sizeof(CLanePoint) == 0x12 ? 1 : -1];
 // ---------------------------------------------------------------------------------------------
 // Which stretch of the track has traffic: filled at the start of the race (UpdateTrafficSections, called from
 // CB3World::Prepare, 0x1AA5C1), then moved on with each local player (UpdateRacerSection).
-
-// A stretch of the track, in the track's traffic data (CTrafficData, +0xA4).
-struct CTrafficSection                  // 0x18 bytes
-{
-    const CLaneSpan *spans;             // +0x00 numLinks pieces of lanes to fill or empty when a player comes here
-    int            lo;                  // +0x04 first slice of the track that belongs to it
-    int            hi;                  // +0x08 last one
-    const unsigned short *offsets;      // +0x0C per node: added to the lane points of its links (CRoadNode::StepLink)
-    unsigned char *nodes;               // +0x10 indices into the world's nodes
-    unsigned char  numLinks;            // +0x14
-    unsigned char  numNodes;            // +0x15
-    char           m_pad16[2];
-};
 
 // A local player's racer: slot 6 (GetSlice, vehicle/modelbase.h) is the slice of the track it is in.
 struct CPlayerRacerSlots

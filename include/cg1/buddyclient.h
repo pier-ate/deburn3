@@ -159,7 +159,7 @@ public:
     BuddyDoneT    m_askDone;          // +0x0D8
     void         *m_askUser;          // +0x0DC
     union {
-        int       m_E0[6];              // +0x0E0
+        int       m_findToMutePairs[6];              // +0x0E0
         struct {
             BuddyDoneT m_findDone;       // +0x0E0
             void      *m_findUser;       // +0x0E4
@@ -171,16 +171,16 @@ public:
     };
     BuddyDoneT    m_unmuteDone;             // +0x0F8 events 3 and 4 (passed itself as the user value)
     int           m_unmuteUser;
-    int           m_100[2];             // +0x100
+    int           m_unusedPair[2];      // +0x100 a callback and its argument like the others; only cleared
     union {
-        int       m_108[2];
+        int       m_respondPair[2];
         struct {
             BuddyDoneT m_respondDone;   // +0x108
             void      *m_respondUser;   // +0x10C
         };
     };
     union {
-        int       m_110[2];             // +0x110
+        int       m_sendPair[2];             // +0x110
         struct {
             BuddyErrorT m_sendDone;      // +0x110 event 7
             void       *m_sendUser;      // +0x114

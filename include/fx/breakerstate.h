@@ -18,14 +18,14 @@ public:
     void Render();                                  // 0x0017E100 (this on the stack, ret 4): only while the camera shows the wrecks
     bool Draw();                                    // 0x0017E2F0 (this=EAX)
 
-    int            m_pad04, m_08;
+    int            m_pad04, m_08;                // m_08 is never used
     int            m_override;                   // +0x0C (-1: none)
     int            m_randA, m_randB;                   // +0x10 / +0x14 (constants set by Prepare)
     int            m_cars[0x42];                 // +0x018
     int            m_carValues[0x42];                  // +0x120
     float          m_shares[2][0x42];             // +0x228
     int            m_cashBonuses[2][5];               // +0x438
-    int            m_460[2];                     // +0x460
+    int            m_460[2];                     // +0x460 written, never read
     int            m_recentCars[8];              // +0x468 ring of the last eight hits
     float          m_recentTimes[8];             // +0x488
     unsigned char  m_recentHead;                 // +0x4A8

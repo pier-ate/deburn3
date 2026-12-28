@@ -36,7 +36,7 @@ struct SFxList
     SFxParticle   *items;               // +0x00
     unsigned short end;                 // +0x04 how many it can hold
     unsigned short start;               // +0x06 how many it holds (the first free one)
-    int            m_08;                // +0x08
+    int            m_08;                // +0x08 never used
 };
 
 void ArmTimer(CScreenFlash *t);       // 0x188720 (t in EAX) starts the bluish white flash
@@ -341,7 +341,7 @@ void __stdcall FxHitCars(const SFxHitSrcB *src, SCarBody *carA, CB3EffectsManage
 
 // What one kind of ground gives (stride 0x10): how much tyre smoke, light dust and dirt a wheel makes, and a fourth kind of
 // particle (sel, an index of g_fxSteamKinds; 26 = none). The bytes behind it: SFxSurface in corona.cpp.
-struct SFxSurfaceKind { float t0, t1, t2; signed char sel; unsigned char m_0d; char pad0e[2]; };
+struct SFxSurfaceKind { float t0, t1, t2; signed char sel; unsigned char bodySparks; char pad0e[2]; };
 extern SFxSurfaceKind g_fxSurfaceKinds[];       // 0x003A3BF8
 
 struct SFxGlassKind { int pool; float spread; float rise; };    // 12 bytes: spark pool index and the cone of the spray

@@ -38,13 +38,13 @@ bool CB3PlayerCameraManager::TestFlag(int bit) const
     return (m_flags & ((unsigned __int64)1 << bit)) != 0;
 }
 
-CBoostFx   g_effectsManager[2];
+SBlurView  g_effectsManager[2];
 // The game's Render call sites (CB3TwoPlayerSplitScreenStage::Render+0x5D: push 0x4d6340;
 // mov eax, 0x73a1d0; mov ebx, 0x4d6200; CB3OnePlayerStage/CB3OnlineStage::Render: mov ebx, edi)
 // pass the racers, the view camera and the boost effect block, all globals.
 #define g_racers IN_OBJECT(g_world, 0x12b7d0, CRacer (*)[2])  // 0x0073A1D0
 CViewCamera g_viewCamera;                // 0x004D6200
-CBoostFx   g_boostEffectView;           // 0x004D6340
+SBlurView  g_boostEffectView;          // 0x004D6340
 // The renderer also keeps the fx block's address in a global pointer (g_graphicsManager.m_currentView2,
 // render/water.cpp): an address escape, as in the game.
 void *volatile g_escapeBoostFx[] = { &g_boostEffectView };

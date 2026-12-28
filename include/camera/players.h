@@ -17,7 +17,7 @@ public:
     virtual void Release(int) {}            // 0x249B0
     virtual void Update(CCamOut *out, float dt);   // 0x15C130 (callee-pop 8)
 
-    bool   m_04;                        // +0x04
+    bool   m_04;                        // +0x04 no reader found
     char   pad05[0x10 - 0x05];
     char   m_carMatrix[0x40];                  // +0x10 the car's matrix of the last frame (a CMatrix member would
                                         //       align the class to 16 and move the fields)

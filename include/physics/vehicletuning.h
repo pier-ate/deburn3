@@ -87,7 +87,7 @@ struct CTuningBank
 {
     CVehicleTuning  m_records[6];           // +0x000
     CVehicleTuning *m_slots[6];             // +0xAE0 the records in use
-    CVehicleTuning *m_af8[6];               // +0xAF8 only cleared (the type is a guess)
+    CVehicleTuning *m_unusedSlots[6];               // +0xAF8 only cleared (the type is a guess)
     void Release(CVehicleTuning *tuning);   // 0x11A8B0 (this=EDI, tuning=ECX)
 };
 typedef char CheckSize_CTuningBank[sizeof(CTuningBank) == 0xB10 ? 1 : -1];      // g_vehicleStats 0x479560 follows

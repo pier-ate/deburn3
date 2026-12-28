@@ -16,7 +16,7 @@ struct __declspec(align(16)) CGlowSprite
     float pushDistance;                         // +0x14
     char  _pad18[8];
     RwV3d colour;                          // +0x20 its colour, not a direction (times 64)
-    int   m_2C;                         // +0x2C (0 when added)
+    int   m_2C;                         // +0x2C (0 when added), no reader found
 };
 
 // A pool of them, drawn with one texture.

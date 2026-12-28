@@ -267,7 +267,7 @@ struct SHullBlock
     CVec4         *pts;                     // +0x08
     unsigned char *edges;                   // +0x0C: index pairs, low index first
     char           pad10[4];                // +0x10
-    int            m_14;                    // +0x14
+    int            m_14;                    // +0x14 no reader found
     char           count;                   // +0x18: points in use
     unsigned char  numTris;                 // +0x19
     char           m_numEdges;                    // +0x1A

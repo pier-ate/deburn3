@@ -136,8 +136,8 @@ void CWaveBank::Init()
     m_bank = 0;
     m_loadState = 0;
     m_isHighDetail = false;
-    m_5f[0] = 0;
-    m_5f[1] = 0;
+    m_started = false;
+    m_updateStopped = false;
     m_3c = 0;
     for (int i = 0; i < 7; i++)
         m_prevParams[i] = 0.0f;

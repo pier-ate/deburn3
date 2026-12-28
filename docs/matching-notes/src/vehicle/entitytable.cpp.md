@@ -25,7 +25,7 @@ Registers: R in ECX, S in EDX, outB in ESI, outA in EDI; P, Q, tA, tB on the sta
 
 ## 0x00110280 Func_110280
 
-`CVehicleTuning **slot = g_tuningBank.m_af8;`
+`CVehicleTuning **slot = g_tuningBank.m_unusedSlots;`
 (p8x) the second row's pointer first, then the records': 0 (else 2)
 
 m3v: an object of its own. Indexed from the single int g_netStampLead8 0x3EBDC0 it ran over whatever the link puts behind

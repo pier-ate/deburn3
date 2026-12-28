@@ -201,7 +201,7 @@ struct SCarPartFx
     signed char     pairA;              // +0x184 the point nearest to the hit, 0..6 (0x12BEB0, 0x12D640)
     signed char     pairB;              // +0x185 the second nearest
     char            pad186[0x18C - 0x186];
-    int             m_18c;              // +0x18C
+    int             m_18c;              // +0x18C no reader found
     // 0x1318F0 (physics/partdamage; this=EAX, def and damage on the stack, ret 8): bind to the definition's model,
     // measure meshExtents, part2Pos and part3Pos, then Reset (0x12FEE0). Returns true.
     bool Prepare(SCarDefinition *def, SCarDamage *damage);
@@ -379,9 +379,7 @@ struct SCarBody
     char           pad2b8[2];
     unsigned char  partKind;            // +0x2BA ELoosePartKind
     char           trailCarry;          // +0x2BB the fraction of a spark carried to the next frame
-    char           pad2bc[0x730 - 0x2BC];
-    float          m_730[0x80 / 4];     // +0x730 per-wheel suspension floats (0x730..0x7AC, four groups of 4)
-    char           pad7b0[0x820 - 0x7B0];
+    char           pad2bc[0x820 - 0x2BC];
     SCarWheel      wheels[CAR_MAX_WHEELS]; // +0x820
     char           padb20[0xCA0 - 0xB20];
     float          wheelFront[4];       // +0xCA0 (CTrafficBodyView::m_front)
@@ -412,7 +410,6 @@ CARDAMAGE_OFFSET_CHECK(SCarBody, crashed, 0x210);
 CARDAMAGE_OFFSET_CHECK(SCarBody, fixedAxis, 0x214);
 CARDAMAGE_OFFSET_CHECK(SCarBody, slotNumber, 0x218);
 CARDAMAGE_OFFSET_CHECK(SCarBody, trailOwner, 0x2B0);
-CARDAMAGE_OFFSET_CHECK(SCarBody, m_730, 0x730);
 CARDAMAGE_OFFSET_CHECK(SCarBody, wheels, 0x820);
 CARDAMAGE_OFFSET_CHECK(SCarBody, wheelFront, 0xCA0);
 CARDAMAGE_OFFSET_CHECK(SCarBody, def, 0xCC0);

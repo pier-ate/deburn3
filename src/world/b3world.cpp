@@ -712,7 +712,7 @@ void DestructWorld(CB3World *mgr)
 {
     for (int i = 0; i < 6; i++) {
         g_tuningBank.m_slots[i] = 0;
-        g_tuningBank.m_af8[i] = 0;
+        g_tuningBank.m_unusedSlots[i] = 0;
     }
     SEntityLayout *w = WorldMembers(mgr);
     w->m_event.m_trackSet = false;

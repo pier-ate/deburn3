@@ -119,7 +119,7 @@ public:
     int                 m_available;        // +0x010
     BYTE               *m_ring;             // +0x014
     BYTE               *m_wrap;             // +0x018 contiguous copy of a wrapping request
-    DWORD               m_1C;               // +0x01C 0x800
+    DWORD               m_wrapSize;         // +0x01C 0x800, probably the size of the buffer behind the ring; no reader found
     int                 m_packetsDone;      // +0x020
     int                 m_state;            // +0x024 EStreamState
     DWORD               m_flags;            // +0x028
@@ -135,7 +135,7 @@ public:
     char                m_path[0x100];      // +0x11C
     float               m_volume;           // +0x21C
     DWORD               m_decoded;          // +0x220
-    DWORD               m_224;              // +0x224 0x800
+    DWORD               m_headerSize;       // +0x224 0x800; written, never read
     int                 m_packetsSize;              // +0x228
     int                 m_dataStart;        // +0x22C
     int                 m_playStart;          // +0x230 where in the file Play was asked to begin; nothing reads it

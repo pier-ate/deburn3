@@ -49,7 +49,7 @@ struct CTexAnimSet
 // The loader of the track's fixed part (CB3StaticTrack, world/statictrack.h): its data begins with this set.
 struct CTexAnimOwner                    // world object +0x12ADB0
 {
-    int          m_00;
+    int          m_00;                  // +0x00 never used
     CTexAnimSet *set;                   // +0x04
 };
 

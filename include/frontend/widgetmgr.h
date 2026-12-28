@@ -163,7 +163,7 @@ public:
     bool   m_movieBoxPending;                        // +0x65
     bool   m_movieLoaded;                        // +0x66
     bool   m_movieStarted;                        // +0x67
-    bool   m_68;                        // +0x68
+    bool   m_68;                        // +0x68 no reader found
     char   m_style;                     // +0x69
     char   m_pad6A[6];
 };

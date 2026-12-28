@@ -32,7 +32,7 @@ struct CSpawnEntry
     int keyB;                           // +0x04
     unsigned char colourPercent[8];     // +0x08 how often each colour, in percent
     int weight;                         // +0x10 how often among its kind (PickSpawnEntry)
-    int m_14;
+    int m_pad14;
 
     unsigned char PickColour();         // 0x1A5F90 (this=ESI): a random colour by these percentages
 };
@@ -149,8 +149,8 @@ public:
     unsigned char   m_spawnStopped;                // +0x363BE
     char            m_pad363BF;
     char            m_drawPose[0x1040];     // +0x363C0 SCarDamage (physics/cardamage.h): filled for each car as it is drawn
-    int             m_37400;                // +0x37400
-    int             m_37404;                // +0x37404
+    int             m_37400;                // +0x37400 written, never read
+    int             m_37404;                // +0x37404 written, never read
     float           m_paintLevels[26];            // +0x37408 three rows of eight, then two more
     char            m_pad37470[0x374F0 - 0x37470];
     bool            m_modelRead;            // +0x374F0 set by the load queue when a model is in

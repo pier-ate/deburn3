@@ -24,33 +24,35 @@ struct CBoxCorners
 // 0x001B0FE0 (a=EAX, b=ECX, c on the stack, return slot ESI): unit normal of the triangle abc.
 CVec4 TriangleNormal(const CVec4 *a, const CVec4 *b, const CVec4 *c);
 
-// A relocatable block header (SStreamBlock's fixup): +0x20 and +0x24 are offsets from the block
-// start turned into pointers; +0x24 points at `count` 16-byte records of two offsets each.
-struct CFixupRecord
-{
-    int a;                              // +0x00 offset relative to the record
-    int b;                              // +0x04
-    int c;
-    int d;
-};
-// The head of the collision data of one section of the track as it comes from the disc; Fixup runs once after loading.
-struct CFixupHeader
-{
-    char           m_pad00[0x20];
-    int            m_20;                // +0x20
-    CFixupRecord  *m_records;                // +0x24
-    unsigned short m_count;             // +0x28
-    short          m_pad2A;
-    int            m_2C;                // +0x2C
-    void Fixup();                       // 0x001B02B0 (this=ECX)
-};
-
 // An axis-aligned box. The clipper takes the slab bounds (lo, hi) = (b, a) per axis, so +0x10 is
 // the lower bound and +0x00 the upper one.
 struct CAabb
 {
     CVec4 a;                            // +0x00
     CVec4 b;                            // +0x10
+};
+
+// The surfaces that cars can touch in one section of the track: a kd-tree of small triangle meshes. It is loaded and thrown
+// away with the section. In the file the pointers are offsets from the start of this head; Fixup runs once after loading.
+struct CCollMesh
+{
+    CAabb                m_box;         // +0x00 upper corner, +0x10 lower corner
+    const unsigned char *m_nodes;       // +0x20 the tree's inner nodes, 16 bytes each (SKdNode)
+    const unsigned char *m_leaves;      // +0x24 the meshes, 16 bytes each (SQuantMesh or SFloatMesh)
+    unsigned short       m_numLeaves;   // +0x28 without inner nodes its low byte serves as the kind of the root
+    unsigned short       m_numNodes;    // +0x2A one less than m_numLeaves
+    int                  m_quant;       // +0x2C the meshes are SQuantMesh, else SFloatMesh
+    void Fixup();                       // 0x001B02B0 (this=ECX)
+    int Query(const void *a, void *b);  // 0x001AF980 (this=EDI, ret 8)
+};
+typedef char CheckSize_CCollMesh[sizeof(CCollMesh) == 0x30 ? 1 : -1];
+// A mesh in the file, as Fixup sees it: two offsets from the start of the mesh.
+struct CFixupRecord
+{
+    int a;                              // +0x00
+    int b;                              // +0x04
+    int c;
+    int d;
 };
 
 // 0x001B09C0 (lo=XMM6, hi=XMM7, the rest on the stack): clips the polygon src
