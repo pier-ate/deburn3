@@ -1,5 +1,6 @@
-// The car light streaks (CStreak: rings of glowing quads, drawn from the effects pass at 0x17F871-0x17F98C) and the storage of
-// the particle trails (CTrail, CTrailPool; lensflare.cpp draws them).
+// The particles of the effects: CStreak, one type of smoke, fire, dust, glass or debris, drawn as quads that face the camera,
+// and the storage of the flying sparks (CTrail, CTrailPool; lensflare.cpp draws them). render/trails.h says what the misleading
+// names mean; the settings of the types are in lensflare.cpp (g_streakDefs, g_trailDefs).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/unitscale.h"
@@ -37,9 +38,9 @@ struct CStreakView
     void            *texture;           // +0x38
     const CStreakDef *def;              // +0x3C
     CVec4            colour[3];         // +0x40
-    CVec4            one;               // +0x70
-    CVec4            zero;              // +0x80
-    float            dir[3];            // +0x90
+    CVec4            one;               // +0x70 ColourA: light on the dark side; 1 only until the first Update
+    CVec4            zero;              // +0x80 ColourB: light on the side in the sun
+    float            dir[3];            // +0x90 the direction to the sun
     float            minHalf;               // +0x9C
     float            accelX;               // +0xA0
     float            accelY;               // +0xA4
@@ -96,19 +97,19 @@ static __forceinline void StreakByteColour(CVec4 &dst, const unsigned char *src)
 }
 
 // ---- CStreak::DrawList (0x34130) ----------------------------------------------------------------
-// One camera-facing quad per live segment of a streak ring, drawn as a quad list through RenderWare.
+// One camera-facing quad per live particle of a ring, drawn as a quad list through RenderWare.
 // Xbox specific: vertex shader constants 0x61/0x62 (D3DDevice_SetVertexShaderConstant1) and the
 // pre-transformed vertex format (x, y, z, 1/w, diffuse, u, v) that RwXbDrawWithState draws.
 // The views below hold only the fields that this function reads.
 struct CStreakDrawView                  // the CStreak (this)
 {
     char   _pad00[0x40];
-    CVec4  colour[3];                   // +0x40 colour keys over the segment's life
-    CVec4  one;                         // +0x70
-    CVec4  zero;                        // +0x80
+    CVec4  colour[3];                   // +0x40 colours at the start, the peak and the end of a particle's life
+    CVec4  one;                         // +0x70 light on the dark side (CStreakView)
+    CVec4  zero;                        // +0x80 light on the side in the sun
     float  dir[3];                      // +0x90 (a 16-byte CVec4 with minHalf)
     float  minHalf;                     // +0x9C smallest half size that is still drawn
-    CVec4  accel;                       // +0xA0 acceleration of a segment's position
+    CVec4  accel;                       // +0xA0 half the acceleration of a particle: rise or fall, and the wind
     int    mode;                        // +0xB0 0..5
     float  life;                        // +0xB4
     float  peakFrac;                    // +0xB8 fraction of the life where the colour reaches key 1
@@ -205,9 +206,10 @@ static __forceinline float StreakLerp(float a, float b, float t)
 }
 
 // FUNCTION: 0x00034130
-// Draws one ring of a streak: every live segment moves on with its velocity and the streak's acceleration, is projected to the
-// screen, sized and coloured by its age, faded near the clip planes and turned into one quad. The mode decides how the quad is
-// shaped and lit: 0 plain, 1 spinning, 2 lit by the angle to `dir`, 3 = 1 + 2, 4 spinning with a light per corner, 5 flickering.
+// Draws one ring of a type of particle: every live one moves on with its velocity and the type's acceleration, is projected to
+// the screen, sized and coloured by its age, faded near the clip planes and turned into one quad. The mode decides how the quad
+// is shaped and lit: 0 plain, 1 spinning, 2 lit by the angle to the sun, 3 = 1 + 2, 4 spinning with a light per corner, so
+// that it looks round, 5 flickering.
 void CStreak::DrawList(CStreakList *list)
 {
     CStreakDrawView *s = (CStreakDrawView *)this;
@@ -281,8 +283,7 @@ void CStreak::DrawList(CStreakList *list)
         do
         {
             const CStreakSegment *seg = list->segs + i;
-            // seg: pos(+0x00), time(+0x0C), velocity(+0x10), spin(+0x1C), colour scale(+0x20),
-            // cone(+0x24), size(+0x28), alpha(+0x2C)
+            // Position now (seg->colour is the velocity), in the view; off the screen: skipped.
             float age = s->time - seg->time;
             if (age >= s->life || age <= 0.0f)
                 continue;
@@ -294,6 +295,7 @@ void CStreak::DrawList(CStreakList *list)
                 pos.x >= pos.z + halfX || pos.y >= pos.z + halfY)
                 continue;
 
+            // Size and colour by age (seg->u scales the size); too small, too near or too far: skipped.
             float peak = s->peakFrac * s->life;
             float size;
             CVec4 segColour;
@@ -336,6 +338,7 @@ void CStreak::DrawList(CStreakList *list)
             pos.y = (float)view->rowObject->yOffset + pos.y;
             float zb = cam->zScale * inv + cam->zShift;
 
+            // The four corners around the centre, turned and lit by the mode.
             CVec4 off[4];
             off[0].x = 0.0f - sz.x;
             off[0].y = 0.0f - sz.y;
@@ -517,9 +520,9 @@ void CStreak::DrawList(CStreakList *list)
 }
 
 // FUNCTION: 0x00035740
-// Sets up a streak (trail) effect from the definition table entry `defIndex`: allocates its two segment
-// lists, copies the colours (times 0.5 if the definition is `brighter`, else 0.25) and the shape parameters, and
-// picks the render mode from the definition's mode and second-list flag.
+// Sets up a type of particle from entry `defIndex` of g_streakDefs: allocates its two rings, copies the colours (times 0.5 if
+// the entry is `brighter`, else 0.25) and the shape parameters, and picks the mode of DrawList from the entry's mode and
+// `spins`. The owner sets the texture.
 void CStreak::Init(int defIndex)
 {
     CStreakView *streak = (CStreakView *)this;
@@ -593,7 +596,8 @@ void CStreak::Init(int defIndex)
 }
 
 // FUNCTION: 0x00035a80
-// Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.
+// Per frame: the light on the dark and on the light side of the particles, from the light of the place (`colour`), and the
+// direction to the sun (`dir`), which is made flatter or steeper first.
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 {
     CVec4 d;
@@ -630,8 +634,9 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 }
 
 // FUNCTION: 0x00035c00
-// Adds a segment at the head of one of the streak's rings unless the last one is too recent
-// (`force` skips that check). Called by the car light-trail code (0x182072, 0x18249B, 0x182909).
+// Adds a particle to the first or the second ring. When the ring is full, that is when even the oldest particle is still
+// alive, it adds nothing and returns false, unless `force`. The parameters have the misleading names of CStreakSegment
+// (render/trails.h): colour = velocity, inner and width = brightness, u = size, v = opacity, alpha = spin.
 bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, float inner,
                          float width, float u, float v, float alpha, bool force, bool second)
 {
@@ -666,7 +671,7 @@ bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, f
 }
 
 // FUNCTION: 0x00035d00
-// Sets the texture and D3D blend render states for a trail style (alpha, subtract or additive); called by the ribbon draw (0x34130) before flushing states.
+// Sets the texture and the blend states for a type of particle (alpha, subtract or additive).
 void SetTrailBlend(const CStreak *trailStyle)
 {
     g_rwXbStageTexture[0] = trailStyle->texture;
@@ -690,7 +695,7 @@ void SetTrailBlend(const CStreak *trailStyle)
 }
 
 // FUNCTION: 0x00035ea0
-// Back to normal alpha blending after a non-default style; unbinds the texture.
+// Back to normal alpha blending after a type that uses another; unbinds the texture.
 void ResetTrailBlend(const CStreak *style)
 {
     if (style->blend != TRAILBLEND_ALPHA) {
@@ -702,9 +707,9 @@ void ResetTrailBlend(const CStreak *style)
 }
 
 // FUNCTION: 0x00035f40
-// Sets up render states and shaders for the trail pass: alpha blending on, alpha test configured (alpha > 2) but
-// disabled, no z-write, dither on, plus the graphics manager's trail vertex/pixel shaders. The two flags choose
-// which halves of each trail get drawn later.
+// Sets up render states and shaders for the particles and sparks: alpha blending on, alpha test configured (alpha > 2) but
+// disabled, no z-write, dither on. passB: the player of the view is crashing, so the second rings are drawn too; passA: the
+// camera looks back, so the types without f5D (the exhaust) are not drawn.
 void BeginTrails(bool passB, bool passA)
 {
     RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
@@ -720,7 +725,7 @@ void BeginTrails(bool passB, bool passA)
 }
 
 // FUNCTION: 0x00036070
-// Ends the trail render pass: disables texture stage 0 and restores default wrap, depth, blend and dither states.
+// Ends that pass: disables texture stage 0 and restores default wrap, depth, blend and dither states.
 void EndTrails()
 {
     RwXbSetStageState(0, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
@@ -754,8 +759,8 @@ static __forceinline CTrailGroup *AllocTrailGroups(int bytes)
 }
 
 // FUNCTION: 0x00036250
-// Splits the def's point budget over the four rings by weight (rounded up to whole groups) and
-// carves each ring's groups out of the shared trail memory, 16-byte aligned. The four rings must stay written out: a loop is
+// Splits the type's budget of sparks over the four rings, in proportion to how long each ring's sparks live (rounded up to
+// whole groups), and carves each ring's groups out of the shared trail memory, 16-byte aligned. The four rings must stay written out: a loop is
 // not unrolled.
 void CTrailPool::Init(bool big, const CTrailDef *def)
 {
@@ -811,8 +816,7 @@ static inline CVec4 ToVec4(float x, float y, float z, float w)
 }
 
 // FUNCTION: 0x00036450
-// Binds the trail to its definition and initialises the two point pools; the four colours are the
-// definition's colours scaled by a shared factor.
+// Sets up a type of spark from entry `trailType` of g_trailDefs: its two pools and its colours, scaled from 1 to 128.
 void CTrail::Init(int trailType)
 {
     def = &g_trailDefs[trailType];
@@ -833,7 +837,7 @@ static __forceinline void SetPointVec(CVec4 *out, float x, float y, float z, flo
 }
 
 // FUNCTION: 0x000365d0
-// Emits one point into the next ring of the normal or big pool. A point that would hit the
+// Adds one spark to the next ring of the normal or big pool. A spark that would hit the
 // ground (`height` above it, falling under the def's gravity) within the ring's lifetime gets its
 // bounce worked out now: w of the position holds the height at the bounce and w of the velocity
 // the damped vertical speed after it. Otherwise both w hold the plain y values.
@@ -896,8 +900,8 @@ static inline int RingPoints(float life, float scale)
 }
 
 // FUNCTION: 0x000380d0
-// Sizes and allocates the trail point memory: for every trail def, the points of its normal and big
-// pools are split over its four lifetimes; each point takes 48 trails * 0x24 bytes.
+// Allocates 0x6C0 bytes for every spark that the types of g_trailDefs can have (counted as CTrailPool::Init does). What the
+// 0x6C0 bytes are for is not known; 0x24 bytes is a quarter of a CTrailGroup.
 void AllocTrailMemory()
 {
     int totalPoints = 0;

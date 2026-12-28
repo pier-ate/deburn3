@@ -1,6 +1,6 @@
 // Two things: the radial blur of the screen at speed and in a crash (SBlurView; blursetup.cpp, zoomblur.cpp), and the meshes
 // of a car model (radialblur.cpp, carmodel.cpp). For the second the names with "Blur" are ours and mislead: a "blur set" is a
-// mesh of the model, a "blur part" one of its pieces with one material, a "blur file" the loaded model.
+// mesh of the model, a "blur part" one of its pieces with one material, a "blur file" one level of detail of the model.
 #ifndef RENDER_RADIALBLUR_H
 #define RENDER_RADIALBLUR_H
 
@@ -32,7 +32,7 @@ inline float CosF(float a)
 struct SBlurPart
 {
     int            f0;
-    float          f4;                  // +0x04 blend/level, set by SetPartMode
+    float          f4;                  // +0x04 opacity, set by SetPartMode
     float          f8;                  // +0x08 default level
     int            off_c;               // +0x0C file offset until Relocate, then a pointer
     int            f10, f14;            // +0x10 number of indices (low 16 bits), +0x14 blended
@@ -51,8 +51,8 @@ struct SBlurSet
     void Relocate();                                // 0x30120 (this in ECX)
 };
 
-// A loaded model: a main mesh plus three tables of meshes (6, 3 and 8 entries), all file offsets until
-// RelocateBlurFile (0x31010, file in EBX) turns them into pointers.
+// The meshes of one level of detail: the body without its panels, the 6 panels, the wheel at 3 speeds and 8 pieces of load.
+// All are file offsets until RelocateBlurFile (0x31010, file in EBX) turns them into pointers.
 struct SBlurFile
 {
     union { int mainOff; SBlurSet *mainSet; };      // +0x00
@@ -62,7 +62,8 @@ struct SBlurFile
 };
 void RelocateBlurFile(SBlurFile *file);                     // 0x31010 (file in EBX)
 
-// One level of detail of a car model as loaded: SBlurFile, its two vertex buffers and the body without its panels.
+// One level of detail of a car model as loaded: SBlurFile, its two vertex buffers and the whole undamaged body as
+// one mesh.
 struct SModelBlurFile : SBlurFile
 {
     struct SData                        // a D3DVertexBuffer
@@ -71,7 +72,7 @@ struct SModelBlurFile : SBlurFile
         unsigned int data;              // +0x4C / +0x58 offset from the file, then an address
         char         pad[4];
     } blob[2];                          // stream 0 (0x18 bytes per vertex), stream 1 (8 bytes)
-    SBlurSet     set60;                 // +0x60 embedded set
+    SBlurSet     set60;                 // +0x60 body and panels together
 };
 
 struct CPackedTexture;

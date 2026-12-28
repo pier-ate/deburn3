@@ -1,5 +1,5 @@
-// The fire effects: the flames of a burning vehicle (SFxFireSys::Spawn, called while it burns) and the burst of fire and sparks
-// from a crashing one (SFxCarRows::StartExplosionFire).
+// The fire effects: the flames of a burning vehicle (SFxFireSys::Spawn, called while it burns) and the explosion of one
+// (SFxCarRows::StartExplosionFire). Both add particles to the types of g_effectsManager.streaks (render/trails.h).
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/random.h"
@@ -13,21 +13,21 @@
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
 extern float g_breakerRandScale;        // 0x0054F46C (include/fx/fxtypes.h, which clashes with corona.h)
 
-// One flame kind of SFxFireSys::Spawn (0x40 bytes each, three of them at 0x0041A6D8, .data). Each kind adds
-// segments to the second list of one streak of the effects object (g_effectsManager + 0x90 + (streak << 8)).
+// One layer of the flames of SFxFireSys::Spawn (0x40 bytes each, three of them at 0x0041A6D8, .data). Each adds particles to
+// the second ring of one of the particle types g_effectsManager.streaks (a "streak" is a type of particle: render/trails.h).
 struct SFxFireSpawnKind
 {
-    int   streak;                       // +0x00 0xF, 0x10, 0x11
-    float rate;                         // +0x04 segments per (random * intensity * dt)
+    int   streak;                       // +0x00 0xF smoke, 0x10 fire, 0x11 smoke
+    float rate;                         // +0x04 particles per second at intensity 1
     float boxHalf;                      // +0x08 start offset: +-x/z of the box
     float boxYLo, boxYHi;               // +0x0C, +0x10 start offset y range
     float dirScale;                     // +0x14 x/z scale of the start offset in the velocity
     float velHalf;                      // +0x18 velocity jitter +-x/z
     float velYLo, velYHi;               // +0x1C, +0x20
-    float alphaHalf;                    // +0x24 alpha = +-this
-    float wX0, wY0, wZ0;                // +0x28, +0x2C, +0x30 low end of the (u, v, inner width, time) range
-    float wZ1;                          // +0x34 high end of the third
-    float wW0, wW1;                     // +0x38, +0x3C low and high end of the fourth
+    float alphaHalf;                    // +0x24 spin, turns per second = +-this
+    float wX0, wY0, wZ0;                // +0x28, +0x2C, +0x30 least size, opacity and brightness on the dark side
+    float wZ1;                          // +0x34 most brightness on the dark side (the most of size and opacity is 1)
+    float wW0, wW1;                     // +0x38, +0x3C how much brighter the side in the light is: least and most
 };
 
 static __forceinline float FxRand(CRandom *r) { return (float)(unsigned)r->Int() * g_breakerRandScale; }
@@ -48,9 +48,9 @@ static __forceinline void SetPair(CVec4 &a, CVec4 &b, __m128 av, const CVec4 &bv
 }
 
 // FUNCTION: 0x00189d50 ?Spawn@SFxFireSys@@QAEXPAUCVec4@@MM@Z
-// The flames of a burning vehicle, called every frame by CB3EffectsManager::DoVehicleFire 0x181780. Per kind: the segment count
-// is the fractional accumulator plus rate * random * intensity * dt; each segment starts at pos plus a random box point and flies
-// with that point scaled per axis plus a random push, with a random alpha and a random (u, v, width, time) vector.
+// The flames at one fire point of a vehicle, called every frame by CB3EffectsManager::DoVehicleFire 0x181780. Each layer adds
+// particles in a square around `pos`; they drift inwards (dirScale is negative) and up, with random spin, size, opacity and
+// brightness. The part of a particle that is left over is kept in g_fxFireAcc for the next call.
 // The named intermediate values and their order must stay.
 void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
 {
@@ -60,7 +60,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
         { 0x10, 60.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.05f, 0.0f, 0.5f, 0.8f, 0.4f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f },
         { 0x11, 15.5f, 1.0f, 0.0f, 0.0f, -0.6f, 0.4f,  0.3f, 2.0f, 0.5f, 1.0f, 1.0f, 0.0f, 0.0f, 0.2f, 1.0f },
     };
-    static float g_fxFireAcc[3];                // 0x007547E4: fractional segment counts carried between calls
+    static float g_fxFireAcc[3];                // 0x007547E4: shared by all burning points
     float epoch = g_fxEpoch;
     CRandom *rng = &m_rng;
     CVec4 dirScale;
@@ -101,7 +101,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
         hiD.z = k->wZ1;
         hiD.w = k->wW1;
         loD.x = k->wX0; loD.y = k->wY0; loD.z = k->wZ0; loD.w = k->wW0;
-        SFxRandRange rangeD;            // (u, v, inner width, time)
+        SFxRandRange rangeD;            // size, opacity, dark brightness, extra brightness in the light
         rangeD.base = loD;
         rangeD.scale.v = _mm_sub_ps(hiD.v, loD.v);
         CStreak *streak = (CStreak *)g_effectsManager.streaks[k->streak];
@@ -120,7 +120,7 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
             seg->pos[1] = q1.y;
             seg->pos[2] = q1.z;
             seg->time = epoch;
-            float *colour = seg->colour;
+            float *colour = seg->colour;    // holds the velocity
             colour[0] = vel.x;
             colour[1] = vel.y;
             colour[2] = vel.z;
@@ -140,19 +140,20 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
     }
 }
 
-// One burst kind of StartExplosionFire (0x38 bytes, five of them at 0x0041A5C0, .data): segments of one streak of the
-// effects object placed on a spherical shell around the car's box, plus its speed/time ramps.
+// One burst of StartExplosionFire (0x38 bytes, five of them at 0x0041A5C0, .data): particles of one type in the upper half
+// of a ball around the car that grows (or shrinks) in the first moments, from ramp 0 to 1.
 struct SFxCarFireRec
 {
-    int   streak;                       // +0x00 which streak of g_effectsManager (fx + 0x90 + (n << 8))
-    int   count;                        // +0x04 segments laid out along the ramp
-    float timeBase, timeScale;          // +0x08, +0x0C segment time = epoch + base + scale * ramp
-    float radLo, radHi;                 // +0x10, +0x14 shell radius at ramp 0 and 1
+    int   streak;                       // +0x00 the type of particle: 0x15 fire, 0x16 smoke, 0x17 flash, 0x0E smoke
+    int   count;                        // +0x04 particles laid out along the ramp
+    float timeBase, timeScale;          // +0x08, +0x0C a particle begins at now + base + scale * ramp
+    float radLo, radHi;                 // +0x10, +0x14 radius of the ball at ramp 0 and 1, in units of the box's `half`
     float ySquash;                      // +0x18 vertical squash of the direction
     float velScale;                     // +0x1C outward speed per radius
-    float a20, a24;                     // +0x20, +0x24 the second range: lo.y, hi.x
-    float maxZ;                         // +0x28 upper end of the third angle range
-    float b2C, b30;                     // +0x2C, +0x30 the second range: lo.x, hi.x
+    float a20;                          // +0x20 spin, turns per second = +-this
+    float a24;                          // +0x24 least size (the most is 1)
+    float maxZ;                         // +0x28 the most of the car's velocity that a particle keeps (a share)
+    float b2C, b30;                     // +0x2C, +0x30 least and most brightness
     float pad34;
 };
 typedef char CheckSize_SFxCarFireRec[sizeof(SFxCarFireRec) == 0x38 ? 1 : -1];
@@ -212,9 +213,9 @@ static __forceinline CVec4 CombineAxes(const CVec4 &a, const CVec4 &b, const CVe
 }
 
 // FUNCTION: 0x0018a170 ?StartExplosionFire@SFxCarRows@@QAEXPAUSFxFireSys@@PBUCMatrix@@PAUCVec4@@@Z
-// The burst of fire when a vehicle crashes, called by CB3EffectsManager::UpdateCrashingVehicleEffectsPoints 0x181900. `this` holds
-// two corners of the car's box, `place` its axes and position, `v` its velocity. Builds the box in the world, fills five streaks
-// with segments on a shell inside it, puts 1-4 sparks into the fire object's five slots and tells the track audio.
+// The explosion of a vehicle, called by CB3EffectsManager::UpdateCrashingVehicleEffectsPoints 0x181900. `this` holds the two
+// corners of the car's box, `place` its axes and position, `v` its velocity. Works out a flattened copy of the box, adds five
+// bursts of fire and smoke around the car, throws up 1-4 sparks and plays the sound of the explosion.
 // This form is fragile: the locals, their scopes and the order of the statements must stay.
 void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4 *v)
 {
@@ -227,10 +228,11 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
         { 0x17, 0x10, 0.0f,   0.02f, 0.1f, 4.0f,  1.0f,  1.0f,  0.0f,  1.0f, 0.25f, 1.0f, 1.0f, 0.0f },
         { 0x0E, 0x64, 0.0f,   0.12f, 0.5f, 3.5f,  0.75f, 0.5f,  0.3f,  1.0f, 0.25f, 1.0f, 1.0f, 0.0f },
     };
-    static bool s_evenInside = true;            // 0x0041A5B8: a segment starts even inside the list's interval
+    static bool s_evenInside = true;            // 0x0041A5B8: overwrite particles that are still alive when the ring is full
     const CMatrix *m = place;
 
-    // box centre and half extents in car space
+    // In the car's space: the middle of the box's floor, and a quarter of the box's width and length (evened out by
+    // `skew`) with half its height.
     CVec4 wgt;                          // weights of box row a
     CVec4 out;                          // scaled direction, velocity; the sparks' direction
     wgt.x = 0.5f; wgt.z = 0.5f; wgt.y = 0.0f;
@@ -267,7 +269,8 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
     CVec4 up;
     up.x = 0.0f; up.y = 1.0f; up.z = 0.0f;
 
-    CVec4 hi1;                          // angle range 1: yaw, pitch, radius-ish
+    // range1: yaw, pitch, share of the car's velocity; range2: brightness, size, spin
+    CVec4 hi1;
     hi1.x = kPiRadians; hi1.y = kPiRadians;  // pi; must stay read from the constant at 0x39BF24
     axes.y = box.row[1];
     axes.z = box.row[2];
@@ -277,7 +280,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
     range1.base = lo1;
     CVec4 hi2;
     hi2.y = 1.0f;
-    CVec4 p;                            // a segment's direction, then its world position
+    CVec4 p;                            // a particle's direction, then its world position
     CVec4 q1, q2;
     CVec4 trig;                         // both loops' sin / cos vector (must stay shared)
     for (int r = 0; r < 5; r++) {
@@ -320,7 +323,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
             seg->pos[1] = p.y;
             seg->pos[2] = p.z;
             seg->time = time;
-            float *colour = seg->colour;    // must stay a pointer, as in Spawn 0x189D50
+            float *colour = seg->colour;    // the velocity; must stay a pointer, as in Spawn 0x189D50
             colour[0] = vel.x;
             colour[1] = vel.y;
             colour[2] = vel.z;
@@ -336,7 +339,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
         }
     }
 
-    // 1-4 free-flying sparks from the box centre
+    // 1-4 sparks thrown up from the same point (q1: yaw, pitch, speed), each into a free slot or the one with the least life left
     static float s_pitchLo = kPiRadians / 10.0f;        // 0x754B70 pi/10 (0x3B1DAC)
     static float s_pitchHi = kPiRadians * 2.0f / 5.0f;  // 0x754B6C 2pi/5 (0x3B1DA8)
     CRandom *sparkRng = FireRng(sys);

@@ -1815,9 +1815,10 @@ static inline bool SlotKindIsLow(const unsigned char *kind)
 
 // FUNCTION: 0x00113960 ?BodyBodyResponse@@
 // Two bodies that touch, of which at least one is crashed or loose. The contact comes from the box test
-// BodiesTouch (0x108EF0) when m_hullReady (+0x20C) is 1 on both and g_app.debug.b13 is set, else from the hull pair (SetupPair). The bodies are pushed apart by mass (one of collide kind 2 and a racer still
-// driving do not move; a truck and its trailer move together), the normal is bent towards the closing velocity, and the
-// two-body impulse (ContactImpulse2 0x10F8D0) is applied as a force. A racer still driving that gets more than 5000 (a rival
+// BodiesTouch (0x108EF0) when m_hullReady (+0x20C) is 1 on both and g_app.debug.b13 is set, else from the hull pair
+// (SetupPair). The bodies are pushed apart by mass (one of collide kind 2 and a racer still driving do not
+// move; a truck and its trailer move together), the normal is bent towards the closing velocity, and the two-body
+// impulse (ContactImpulse2 0x10F8D0) is applied as a force. A racer still driving that gets more than 5000 (a rival
 // on a local player's wreck: 2500) is crashed too (StartCrashOfRaceCar 0x10DCA0), unless the collide table or a flagged
 // traffic car forbids it, or it hits the wreck of a racer it took down less than 1.5 s ago. Loose props are told when a
 // wreck hits them.
