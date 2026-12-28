@@ -110,6 +110,8 @@ struct CCarFieldsAfter : public CBefore
     CVec4         m_direction;             // +0xC0 the velocity's direction
     CVec4         m_angVelocity;             // +0xD0
     CVec4         m_angMomentum;             // +0xE0
+    // The names of these four are crossed: Integrate multiplies the first two by the time step, so they are a force and a
+    // torque; the other two change the momentum at once, so they are impulses.
     CVec4         m_impulse;        // +0xF0
     CVec4         m_angImpulse;     // +0x100
     CVec4         m_force;          // +0x110
