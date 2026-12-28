@@ -213,7 +213,7 @@ end of the TU that absorbs them. No rows were moved or deleted.
 - **Members still declared as free functions:**
   - `CRaceProgress::SetResult` (0x197750, still the `__stdcall` `SetRaceResult`) and `IsAhead`
     (0x194200): converting them changes the stand-in conventions in two harnesses;
-  - `CB3Game`'s `CLink+8` race set-up block (`CRaceSetup` in `track/series.h`).
+  - `CB3Game`'s `CStageBase+8` race set-up block (`CRaceSetup` in `track/series.h`).
 - **One `CFrontEnd` object at 0x557880:**
   - it should absorb `g_feFade`, `g_feScreenPhase`, `g_feCurrentScreen`, `g_feWidgets`,
     `g_feHeapLayers`, `g_feStrings` and `g_feTexDict`;

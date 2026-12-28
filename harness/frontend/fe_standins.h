@@ -66,7 +66,7 @@ void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3Game   g_game;
 extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
-#pragma comment(linker, "/alternatename:?g_special@@3VCLink@@A=_g_specialStorage")
+#pragma comment(linker, "/alternatename:?g_special@@3VCStageBase@@A=_g_specialStorage")
 float      g_feFadeDuration;
 #define g_sfx IN_OBJECT(g_soundMgr, 0x6250, CSfxPlayer *)  // 0x00411560
 // In the game these globals sit inside objects whose addresses escape, so LTCG may not reorder

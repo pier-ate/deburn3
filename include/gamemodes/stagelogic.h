@@ -1,0 +1,102 @@
+// CB3StageLogic: the rules of a game mode, the one class through which the rest of the program asks what kind of event is
+// running and tells it what has happened. The stage that runs points at it (CStageBase::mode, app/stagebase.h).
+// The classes of the sixteen modes are in gamemodes/gamemode.h (online) and gamemodes/offlinemodes.h.
+// This header needs no other, so that a file which only calls the rules can include it.
+//
+// "Folded into 0x..." and "ICF" (identical code folding): the linker keeps one copy of functions with the same code, so
+// unrelated functions can have the same address.
+#ifndef GAMEMODES_STAGELOGIC_H
+#define GAMEMODES_STAGELOGIC_H
+
+struct CCarEntity;                      // a car (vehicle/carentity.h)
+struct CB3TrafficVehicle;
+struct CRacer;                          // who drives it (game/racers.h)
+struct CRaceResult;
+struct CRaceEvent;
+struct CB3FinishedScore;
+
+class CB3StageLogic
+{
+public:
+    // All 65 slots in order. A slot that every mode overrides is pure; most of the other defaults stand in game/gameobj.cpp.
+    virtual void Construct() = 0;                       // slot 0
+    virtual bool Prepare() = 0;                         // slot 1: the stage begins (called by the base's CStageBase::Prepare)
+    virtual void Update() = 0;                          // slot 2: per frame, the mode's state machine
+    virtual void UpdateCameras() = 0;                   // slot 3: per frame, from the stage's Render
+    virtual void Release() = 0;                         // slot 4: the stage ends
+    virtual void Destruct();                            // slot 5
+    virtual void StartLoadingTrack();                   // slot 6
+    virtual void OnQuit() = 0;                          // slot 7 (+0x1C): the intro is over: the clock runs and the players' cameras take over
+    virtual bool HasStageFinished();                    // slot 8, 0x2BC90 (most modes: m_finished): the stage may go on to the replay
+    virtual bool StartReplay();                         // slot 9, 0x23C10 (base): sets the mode up for the replay; false = there is none
+    virtual int  GetHUDType() = 0;                      // slot 10: which set of widgets CB3HUDManager shows (its hudLayout)
+    virtual int  GetRacePositionType();                 // slot 11 (+0x2C): how the racers are ranked (0x18E820)
+    virtual int  GetResultsPageType();                  // slot 12: how OnRaceFinished (frontend/loadscreen.cpp) fills the results page
+    virtual int  GetTitleType() = 0;                    // slot 13 (+0x34): the name of the event the front end shows
+    virtual int  GetAIMode();                           // slot 14, 0x24B90 (base: 0): how the AI drives; 1 in road rage
+    virtual int  GetCheckpointMarkerFlags();            // slot 15, 0x17740 (base: 3): which model lights are shown (vehicle/modellights.cpp)
+    virtual int  GetScoreModeFlags();                   // slot 16 (+0x40), 0x15590 (base: -1): bit 0: score events give points, bit 1: takedowns do
+    virtual const unsigned short *GetResultsPageString();   // slot 17, 0x24B90 (base: 0): the line of text over the results
+    virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result);              // slot 18: a car starts to crash
+    virtual void OnPreCrashReset(CCarEntity *car);      // slot 19, 0x29D10 (base): the crash is over, the car is about to be put back on the road
+    virtual void OnPostCrashReset(CCarEntity *car) = 0; // slot 20: the car is back on the road
+    virtual void OnNonFatalCollision(CCarEntity *car, CB3TrafficVehicle *vehicle);      // slot 21, 0x273D0 (base): a car has hit traffic and goes on
+    virtual void OnPropHit(CCarEntity *car);            // slot 22, 0x249B0 (nothing in every mode)
+    virtual void OnTakedown(CRacer *victim, CRacer *attacker) = 0;                      // slot 23
+    virtual void OnBoostStart(CCarEntity *car);         // slot 24, 0x249B0 (nothing in every mode)
+    // slot 25: two racers' cars touch. kind: 1 plain bump, 2 grinding, 3 / 5 light / hard side swipe, 4 / 6 light / hard shunt
+    // from behind. `strength` holds the bits of a float. Returns whether the hit counts.
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength) = 0;
+    virtual void OnRaceCarStartNewLap(CRacer *racer);   // slot 26
+    virtual void OnWorldPrepared();                     // slot 27, 0x241E0 (base): the world is loaded: resets the players' timers and the race's counters
+    virtual void UpdateLoading();                       // slot 28: per frame while the world loads
+    virtual void OnPlayerCarDeath(CRacer *racer);       // slot 29: road rage: a local player's car is wrecked for good
+    virtual void OnNetworkCarDeath(CRacer *racer);      // slot 30: the same for a player on another console
+    virtual void OnRaceCarFinished(CRacer *racer, int reason);                          // slot 31, 0x24BA0 (base): `reason` is a FINISH_ value
+    virtual void OnGameOwnerChanged(int oldOwner, int newOwner);                        // slot 32: the host of an online game has changed (player ids)
+    virtual bool ClearUpCrash(int racerIndex);          // slot 33: a racer's crash ends; true = put the crashed cars back at once (false in the crash modes)
+    virtual bool PlayerCarShouldResetAtFrontOfPack();   // slot 34 (false in every mode)
+    virtual bool CarsBecomeFragileAfterBeingSlammed();  // slot 35 (true in the road rages with several players)
+    virtual int  GetOfflineGameModeType();              // slot 36 (+0x90), base: 6 = crash; 7 online
+    virtual int  GetOnlineGameModeType();               // slot 37 (+0x94), 0x15600 (base: 6 = offline): 0 race, 2 road rage, 3 crash in turns, 4 competitive, 5 co-operative crash
+    virtual bool IsTurnBased();                         // slot 38 (+0x98)
+    virtual bool IsCooperative();                       // slot 39 (+0x9C)
+    virtual bool IsCrashBattle();                       // slot 40 (+0xA0)
+    virtual bool IsCrashIntroPlaying();                 // slot 41 (+0xA4)
+    virtual bool UseCrashBattleScoring();               // slot 42 (+0xA8)
+    virtual float GetBoostEarnScale();                  // slot 43 (+0xAC), 0x155A0 (base: 1.0): used by CBoostBar::Add
+    virtual bool IsRoadRage();                          // slot 44 (+0xB0)
+    virtual bool IsCrashType();                         // slot 45 (+0xB4)
+    virtual bool CanRestart();                          // slot 46 (+0xB8): races and road rage, which begin with a countdown; false for crash and online
+    virtual bool DisplayDollarValuesAboveTraffic();     // slot 47
+    virtual bool DoAfterTouchNotSlowMo();               // slot 48
+    virtual void SetGameModeStatusMessageDelivered(int stamp, int playerId);            // slot 49 (online): a player has got our message
+    virtual void SetGameModeStatusMessageArrived(int playerId, unsigned char status);   // slot 50 (online)
+    virtual void LeaveLobby();                          // slot 51 (online): called when an online game is set up; resets the rounds and scores
+    virtual bool AllowRestartButton();                  // slot 52 (online): this console may start the next round or a new game
+    virtual bool CanEndEarly();                         // slot 53 (+0xD4): the pause menu offers a row to stop here (burning lap)
+    virtual void SetFirstResultsPageContinuePressed();  // slot 54 (online)
+    virtual void SetSecondResultsPageContinuePressed(); // slot 55 (online)
+    virtual unsigned char IsUsingTakedownCamera(int player);    // slot 56, 0x278A0 (offline: SModeSlot::active); 0 online
+    virtual void GetGameModeScore(int playerId, const CB3FinishedScore *score, int *out);   // slot 57, 0x241D0 (base): the number the mode ranks by
+    virtual int  GetTotalScore();                       // slot 58 (online crash): the score of all rounds
+    virtual void IncrementTotalScore(int value);        // slot 59
+    virtual int  AssignStartPositionIndex(int racerIndex);      // slot 60, 0x242D0 (base: the same number): a racer's place on the grid
+    virtual bool AllResultsAreIn();                     // slot 61 (+0xF4)
+    virtual int  GetNumRoundsPlayed();                  // slot 62 (+0xF8)
+    virtual bool IsAftermathPlaying();                  // slot 63, 0x23C10 (base: false)
+    virtual void DamageRaceCar(CRacer *racer, CRacer *attacker, int reason);            // slot 64, 0x23C20 (base): `reason` is an EDamageType
+    // The online modes' tables end here; the offline modes have two more (CModeSlotsBase, offlinemodes.h).
+
+    bool  m_finished;                   // +0x04
+    bool  m_worldPrepared;              // +0x05
+    bool  m_scoresSwapped;              // +0x06 a score stealer has swapped the crash scores (CRacerEndBlock::SwapStolenScores)
+    char  m_pad07;
+    float m_timerA[2];                  // +0x08 (0x241E0: 0 per local player)
+    float m_timerB[2];                  // +0x10 (10.0)
+    float m_timerC[2];                  // +0x18 (4.0)
+
+    void RecordGoals(const CRaceEvent *event, CRacer *racer);   // 0x000242E0 (this=ECX, ret 8)
+};
+
+#endif

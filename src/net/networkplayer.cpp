@@ -1223,7 +1223,7 @@ void CNetPlayer::ApplyRaceCarData(const SCarPoseMsg *msg)
         r->boosting = 1;
     if (m_car)
         DealWithShuntsAndSlams(this, &tail);
-    switch (((CStageBase *)g_session)->mode->ReplayType()) {
+    switch (((CStageBase *)g_session)->mode->GetOnlineGameModeType()) {
     case 0:
     case 3:
     case 4:
@@ -1291,7 +1291,7 @@ void CNetPlayer::ApplyRaceCarDataForPrediction(CNetMsgHeader *m, unsigned short 
         RACE->boosting = 1;
     if (m_car)
         DealWithShuntsAndSlams(this, &tail);
-    switch (((CStageBase *)g_session)->mode->ReplayType()) {
+    switch (((CStageBase *)g_session)->mode->GetOnlineGameModeType()) {
     case 0:
     case 3:
     case 4:
@@ -1752,7 +1752,7 @@ void CNetPlayer::SendCarPose()
     unsigned stamp;
     if (!IsOurTurnToSend(&stamp))
         return;
-    if (((CStageBase *)g_session)->mode->ReplayType() == 3)
+    if (((CStageBase *)g_session)->mode->GetOnlineGameModeType() == 3)
         return;
     CVec4 pos;
     pos.v = car->velocity.v;
@@ -1763,7 +1763,7 @@ void CNetPlayer::SendCarPose()
         extra = 0;
     bool gate = ((SCrashCar *)car)->m_crashed && BandwidthIsAvailableForCrashingTraffic(this);
     SPoseTailPack tail;
-    switch (((CStageBase *)g_session)->mode->ReplayType()) {
+    switch (((CStageBase *)g_session)->mode->GetOnlineGameModeType()) {
     case 0:
     case 3:
     case 4:

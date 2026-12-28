@@ -193,7 +193,7 @@ bool CB3HUDScore::Prepare(int anchor, int flags, int player, int mask)
     m_bonus = false;
     if (g_game.current && g_game.current->owner == reinterpret_cast<CTask *>(&g_game.series) && g_game.series.event)
         m_bonus = IsBonusEvent(g_game.series.event->id);
-    int laps = g_game.current->GetLapCount();   // must be called before the test of pointToPoint
+    int laps = g_game.current->GetNumLaps();   // must be called before the test of pointToPoint
     if (g_raceState.pointToPoint || laps <= 1)
         m_showFinalLap = false;
     m_scoreTimeLeft = -1.0f;
@@ -479,7 +479,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
     }
 afterRank:
 
-    if (!g_game.current || g_game.current != (CLink *)&g_game.crashSetup2P ||
+    if (!g_game.current || g_game.current != (CStageBase *)&g_game.crashSetup2P ||
         g_game.current->mode == &g_roadRage2PLogic) {
         bool low = widget->m_progress->carHealth < 0.1f;
         if (low != widget->m_messageShown[3]) {
@@ -594,7 +594,7 @@ afterRank:
             widget->m_finishCountdown = 20.0f;
         }
     }
-    int lapsLeft = g_game.current->GetLapCount();
+    int lapsLeft = g_game.current->GetNumLaps();
 
     if (allDone) {
         shown = BarText(0xC44);

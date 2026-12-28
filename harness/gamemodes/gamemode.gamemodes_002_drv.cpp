@@ -27,13 +27,13 @@ public:
     virtual void Construct() {} virtual bool Prepare() { return true; } virtual void Update() {} virtual void UpdateCameras() {} virtual void Release() {} virtual void OnQuit() {}
     virtual int GetHUDType() { return 10; } virtual int GetTitleType() { return 13; } virtual void OnPostCrashReset(CCarEntity *) {} virtual void OnTakedown(CRacer *, CRacer *) {}
     virtual bool OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return false; }
-    virtual void DamageRaceCar(CRacer *racer, int unused, int reason);
+    virtual void DamageRaceCar(CRacer *racer, CRacer *attacker, int reason);
 };
 
-void CModeStub::DamageRaceCar(CRacer *racer, int unused, int reason)
+void CModeStub::DamageRaceCar(CRacer *racer, CRacer *attacker, int reason)
 {
     if (!racer->progress.finished)
-        CB3StageLogic::DamageRaceCar(racer, unused, reason);
+        CB3StageLogic::DamageRaceCar(racer, attacker, reason);
 }
 
 CModeStub g_mode;

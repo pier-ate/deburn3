@@ -271,7 +271,7 @@ bool CInput::UpdateRumble(char player)
         return false;
 
     // Stop rumbling outside the race, or when this player is out of it.
-    if (g_game.current && g_game.current != (CLink *)&g_frontEnd) {
+    if (g_game.current && g_game.current != (CStageBase *)&g_frontEnd) {
         if (g_raceState.numLocal > player) {
             CRacer *racer = &g_raceState.racerPool[player];
             if (racer && (racer->progress.out || racer->progress.state == 3))

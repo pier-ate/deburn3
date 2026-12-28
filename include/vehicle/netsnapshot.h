@@ -62,7 +62,7 @@ struct CSnapSession                     // the running stage (CB3Stage, game/eve
     int     m_numPlayerCars;            // +0xA8 cars of local players (SRaceSetupData::numA)
     char    padAC[0x1B8 - 0xAC];
     class CB3StageLogic *m_mode;        // +0x1B8 the mode's rules object
-    struct CTask *m_owner;              // +0x1BC the owning task, the series for one (CLink::owner)
+    struct CTask *m_owner;              // +0x1BC the owning task, the series for one (CStageBase::owner)
 };
 #define g_session IN_OBJECT(g_game, 0x2e1d0, CSnapSession **)  // 0x004D5370
 

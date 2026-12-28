@@ -29,7 +29,7 @@
 #include "app/stagebase.h"              // CStageBase::mode
 
 // The game-mode object the running session task points at (g_session+0x1B8); its slots 49 and 50
-// take (player id, value) and are not named in app/racetask.h's CTaskMode.
+// take (player id, value) and are not named in app/racetask.h's CB3StageLogic.
 struct CModeObj { void Slot(int playerId, int value); };
 typedef void (CModeObj::*ModeSlotFn)(int playerId, int value);
 struct CModeObjS { void Slot(unsigned short stamp, int playerId); };

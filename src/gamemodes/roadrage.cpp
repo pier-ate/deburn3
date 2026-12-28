@@ -317,9 +317,9 @@ void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
     if (racer->progress.takenDown && racer->progress.takenDownBy)
-        DamageRaceCar(racer, (int)racer->progress.takenDownBy, 7);
+        DamageRaceCar(racer, racer->progress.takenDownBy, BOOSTDRAIN_7);
     else
-        DamageRaceCar(racer, 0, 8);
+        DamageRaceCar(racer, 0, BOOSTDRAIN_8);
     if (racer->progress.livesLeft && racer->progress.carHealth == 0.0f && racer->progress.kind == 0)
         OnCarWrecked(racer, 0);
     if (car->m_racer->progress.crashRecorder)
@@ -337,7 +337,7 @@ void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
 // FUNCTION: 0x00025930
 int CB3OfflineRoadRageLogic::GetTitleType()
 {
-    CTaskView *owner = (CTaskView *)((CLink *)g_session)->owner;
+    CTaskView *owner = (CTaskView *)((CStageBase *)g_session)->owner;
     if (owner) {
         switch (owner->m_state) {
         case 0:
@@ -350,31 +350,31 @@ int CB3OfflineRoadRageLogic::GetTitleType()
 }
 
 // FUNCTION: 0x00025970 ?OnRaceCarCollision@CB3OfflineRoadRageLogic@@UAE_NHPAUCCarEntity@@0H@Z
-// Slot 25: racer A has hit racer B in the way `kind`; B's car takes the damage for it, and hard hits also knock a part off.
-bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *racerA, CCarEntity *racerB, int c)
+// Slot 25: `attacker` has hit `victim` in the way `kind`; the victim takes the damage for it, and hard hits also knock a part off.
+bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength)
 {
-    bool ok = CModeRaceSlots::OnRaceCarCollision(kind, racerA, racerB, c);
+    bool ok = CModeRaceSlots::OnRaceCarCollision(kind, attacker, victim, strength);
     if (ok) {
         switch (kind) {
         case 1:
-            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 5);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_5);
             break;
         case 2:
-            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 4);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_4);
             break;
         case 3:
-            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 2);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_2);
             break;
         case 4:
-            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 3);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_3);
             break;
         case 5:
-            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 0);
-            DetachNextPart(racerB->m_racer);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_0);
+            DetachNextPart(victim->m_racer);
             break;
         case 6:
-            DamageRaceCar(racerB->m_racer, (int)racerA->m_racer, 1);
-            DetachNextPart(racerB->m_racer);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_1);
+            DetachNextPart(victim->m_racer);
             break;
         }
     }
@@ -382,15 +382,15 @@ bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *racerA, C
 }
 
 // FUNCTION: 0x00025a30 ?OnTakedown@CB3OfflineRoadRageLogic@@UAEXPAUCRacer@@0@Z
-void CB3OfflineRoadRageLogic::OnTakedown(CRacer *a, CRacer *b)
+void CB3OfflineRoadRageLogic::OnTakedown(CRacer *victim, CRacer *attacker)
 {
-    CModeSlots::OnTakedown(a, b);
-    if (b->progress.boostBar.m_locked && b->progress.kind == 0)
-        m_lockedBoostTakedown[b->progress.playerIndex] = 1;
-    if (a->progress.kind == 1 && b->progress.kind == 0)
-        OnCarWrecked(a, b);
-    if (a->progress.kind == 0 && 0.3f > a->progress.carHealth)
-        OnCarWrecked(a, b);
+    CModeSlots::OnTakedown(victim, attacker);
+    if (attacker->progress.boostBar.m_locked && attacker->progress.kind == 0)
+        m_lockedBoostTakedown[attacker->progress.playerIndex] = 1;
+    if (victim->progress.kind == 1 && attacker->progress.kind == 0)
+        OnCarWrecked(victim, attacker);
+    if (victim->progress.kind == 0 && 0.3f > victim->progress.carHealth)
+        OnCarWrecked(victim, attacker);
 }
 
 // FUNCTION: 0x00025ab0 ?OnWorldPrepared@CB3OfflineRoadRageLogic@@UAEXXZ
@@ -441,7 +441,7 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
         localRacer->progress.combo.m_14C = 0x87;
         m_lockedBoostTakedown[playerIdx] = 0;
         if (g_session) {
-            if (((CLink *)g_session)->owner == (CTask *)& g_game.series) {
+            if (((CStageBase *)g_session)->owner == (CTask *)& g_game.series) {
                 localRacer->progress.takedownTargets = targets;
                 localRacer->progress.timeLimit = krEventTime;
             }
@@ -526,7 +526,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
                 step = 0;
                 break;
             }
-            CB3StageLogic *mode = ((CLink *)g_session)->mode;
+            CB3StageLogic *mode = ((CStageBase *)g_session)->mode;
             amount = g_roadRageTakedownPoints[step];
             if (mode->GetScoreModeFlags() & 2) {
                 int d = (int)(float) amount;
@@ -546,7 +546,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
             continue;
         }
         if (r->progress.combo.m_award > 0x85) {
-            if (((CLink *)g_session)->mode->GetScoreModeFlags() & 2) {
+            if (((CStageBase *)g_session)->mode->GetScoreModeFlags() & 2) {
                 r->progress.combo.m_awardValue = Max(amount, r->progress.combo.m_awardValue);
             }
         } else {
@@ -556,7 +556,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
                     continue;
                 }
             }
-            if (!(((CLink *)g_session)->mode->GetScoreModeFlags() & 2)) {
+            if (!(((CStageBase *)g_session)->mode->GetScoreModeFlags() & 2)) {
                 amount = 0;
             }
             r->progress.combo.m_award = 0x85;
@@ -568,12 +568,12 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
 }
 
 // FUNCTION: 0x00025f40 ?ClearUpCrash@CB3OfflineRoadRageLogic@@UAE_NH@Z
-bool CB3OfflineRoadRageLogic::ClearUpCrash(int id)
+bool CB3OfflineRoadRageLogic::ClearUpCrash(int racerIndex)
 {
     if (m_playerCanBeWrecked) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CRacer *racer = &g_raceState.racerPool[i];
-            if (racer && racer->progress.car->m_racerIndex == id) {
+            if (racer && racer->progress.car->m_racerIndex == racerIndex) {
                 if (racer->progress.carHealth == 0.0f || racer->progress.livesLeft == 0)
                     return false;
             }
@@ -582,8 +582,8 @@ bool CB3OfflineRoadRageLogic::ClearUpCrash(int id)
     return true;
 }
 
-// FUNCTION: 0x00025fb0 ?GetGameModeScore@CB3OfflineRoadRageLogic@@UAEXHPBUCModeQuery@@PAH@Z
-void CB3OfflineRoadRageLogic::GetGameModeScore(int, const CModeQuery *query, int *out)
+// FUNCTION: 0x00025fb0 ?GetGameModeScore@CB3OfflineRoadRageLogic@@UAEXHPBUCB3FinishedScore@@PAH@Z
+void CB3OfflineRoadRageLogic::GetGameModeScore(int, const CB3FinishedScore *score, int *out)
 {
-    *out = query->takedowns;
+    *out = score->takedowns;
 }

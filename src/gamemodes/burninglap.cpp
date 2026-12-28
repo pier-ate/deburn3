@@ -165,9 +165,9 @@ void CModeCStated::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 // FUNCTION: 0x00024960
 void CModeSlots::OnPostCrashReset(CCarEntity *car)
 {
-    CRacer *other = car->m_racer;
-    if (other->progress.kind == 0) {
-        int player = other->progress.playerIndex;
+    CRacer *racer = car->m_racer;
+    if (racer->progress.kind == 0) {
+        int player = racer->progress.playerIndex;
         m_timerB[player] = 4.0f;
         m_timerC[player] = 4.0f;
     }
@@ -176,8 +176,8 @@ void CModeSlots::OnPostCrashReset(CCarEntity *car)
 
 // Small functions shared by several modes (classes: gamemodes/gamemode.h, offlinemodes.h)
 
-// FUNCTION: 0x000249b0 ?OnPropHit@CB3StageLogic@@UAEXH@Z
-void CB3StageLogic::OnPropHit(int) {}
+// FUNCTION: 0x000249b0 ?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z
+void CB3StageLogic::OnPropHit(CCarEntity *) {}
 
 // FUNCTION: 0x000249c0 ?OnRaceCarCollision@CB3OfflineBurningLapLogic@@UAE_NHPAUCCarEntity@@0H@Z
 bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return false; }
@@ -186,7 +186,7 @@ bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity
 // Outside a series, the drive ends after 1500 seconds.
 void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 {
-    if (g_session && ((CLink *)g_session)->owner == (CTask *)&g_game.series)
+    if (g_session && ((CStageBase *)g_session)->owner == (CTask *)&g_game.series)
         return;
     if (krEventTimeLimit > 1800.0f - g_worldTime) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
@@ -215,7 +215,7 @@ void CB3OfflineBurningLapLogic::OnWorldPrepared()
         bar.m_rate = g_boostRate[bar.m_level];
         bar.m_multiplier = g_boostEarningMult[bar.m_level];
         bar.m_minFill = bar.m_rate * g_minBoostTime;
-        if (session && ((CLink *)session)->owner == (CTask *)&g_game.series) {
+        if (session && ((CStageBase *)session)->owner == (CTask *)&g_game.series) {
             racer->progress.lapTimeTargets = g_lapMedalPercent;
         } else {
             racer->progress.lapTimeTargets = 0;

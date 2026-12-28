@@ -993,7 +993,7 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
         return 1;
     }
     if (allOk) {
-        CLink *cur = g_game.current;
+        CStageBase *cur = g_game.current;
         CB3StageLogic *mode;
         if ((cur == 0 || (mode = cur->mode) == 0 ||
              (mode->GetOfflineGameModeType() != 6 && mode->GetOnlineGameModeType() != 3 && mode->GetOnlineGameModeType() != 4 && mode->GetOnlineGameModeType() != 5)) &&

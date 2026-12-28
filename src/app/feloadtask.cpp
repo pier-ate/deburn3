@@ -137,7 +137,7 @@ void FixupTextureTable(CPackedTable *table)
 }
 
 // FUNCTION: 0x00014760
-void CB3FrontEnd::Reset()
+void CB3FrontEnd::Construct()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
     static bool s_gainRegistered;       // 0x004A1C7B
@@ -185,7 +185,7 @@ extern int g_language;                      // 0x0045B9BC
 bool PlayerListChangedCallback(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
 
-// CMusicPlayer::SetMode (audio/musicplayer.h) once more for Start alone. ONLY-MATCHING: it must read m_mode through a
+// CMusicPlayer::SetMode (audio/musicplayer.h) once more for Prepare alone. ONLY-MATCHING: it must read m_mode through a
 // plain reference, not the header's volatile one.
 static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
 {
@@ -248,19 +248,19 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
     }
 }
 
-// FUNCTION: 0x00014860 ?Start@CB3FrontEnd@@
+// FUNCTION: 0x00014860 ?Prepare@CB3FrontEnd@@
 // Front-end loader start (virtual slot 1): status table mode 0, stop the sounds, then the steps
 // (+0x238) 1..0xC: the buffers for Data/Frontend.txd and Data/stagehed.bin, the environment,
 // the bloom, the music player and the SFX banks; then the online lobby hookup, the menu flow's first
 // state, the race task start and the view. Returns true when the front end can run.
-bool CB3FrontEnd::Start()
+bool CB3FrontEnd::Prepare()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
     if (g_feFade.m_carSlotsWait)
         return false;
     int &state = d->m_step;
     switch (state) {
-    case 0x18:                          // left by Stop (0x14D80): begin again
+    case 0x18:                          // left by Release (0x14D80): begin again
     case 1:
         if (!g_memoryManager.SetMode(0))
             return false;
@@ -330,7 +330,7 @@ bool CB3FrontEnd::Start()
     if (g_netSession.m_state0 == 0x17)
         g_netSession.ClearAllPlayers();
     ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)d->m_menuState, 0);
-    ((CTaskLink *)this)->CTaskLink::Start();
+    CStageBase::Prepare();
     g_frameTimerMode = 1;
     g_frameSaverOn = false;
     if (!g_rsQueuedTab[0x7F]) {
@@ -385,7 +385,7 @@ void CB3FrontEnd::Render()
 // (+0x25C, Frontend.txd +0x1C8, stagehed.bin +0x1CC), releases the stream buffer and the lobby, resets the
 // lighting and the bloom, stops the owner and the mode, puts the music player back to mode 0
 // and clears the menu-selection block.
-void CB3FrontEnd::Stop()
+void CB3FrontEnd::Release()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
     CloseMovie();
@@ -409,12 +409,11 @@ void CB3FrontEnd::Stop()
         g_rsCount++;
     }
     g_rsValueTab[0x7F] = 0x80000001;
-    CTaskLink *task = (CTaskLink *)this;
-    task->reset = true;
-    if (task->owner)
-        task->owner->Release();
-    if (task->mode)
-        task->mode->Stop();
+    reset = true;
+    if (owner)
+        owner->Release();
+    if (mode)
+        mode->Release();
     g_memoryManager.m_modeHold = 2;
     if (g_musicPlayer.m_djMenuMode) {
         g_musicPlayer.m_djDone = false;
@@ -592,7 +591,7 @@ void CB3FrontEnd::CloseMovie()
 
 // FUNCTION: 0x00015500
 // Puts the loader into the step 0x19; what that means is not known.
-void CB3FrontEnd::StartReplay()
+void CB3FrontEnd::Destruct()
 {
     ((SFeLoaderData *)this)->m_step = 0x19;
 }

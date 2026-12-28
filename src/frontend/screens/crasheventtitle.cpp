@@ -40,7 +40,7 @@ inline float UnplacedConstants194(float r) { return r * krPopupWidth; }
 bool CB3CrashIntroPage::Activate()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    CLink *link = g_game.current;
+    CStageBase *link = g_game.current;
     link->mode->GetTitleType();
     SetCurrentScreen(this);
 

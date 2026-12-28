@@ -4,7 +4,7 @@
 
 | va | size | before -> after | status | note |
 |---|---|---|---|---|
-| 0x17450 | 745 | 6 -> 0 | MATCH | CTaskLink::Start: car/colour arrays read as the set-up's own members (`this`-based), not through `Data()` |
+| 0x17450 | 745 | 6 -> 0 | MATCH | CRaceStage::Start: car/colour arrays read as the set-up's own members (`this`-based), not through `Data()` |
 | 0x109190 | 213 | 2 -> 0 | MATCH | diagonal rows written by three `SetRow3(CVec4 &, x, y, z)` helper calls |
 | 0x109560 | 1610 | 6 -> 6 | NONMATCHING | one `push ecx` / `lea edx` order at the first Mat3Mul; source tidied (same score) |
 | 0x11A8F0 | 693 | 6 -> 6 | NONMATCHING | the `mov ecx,eax` copy before the +0x1440 store; 7 new forms, none better |
@@ -13,7 +13,7 @@
 
 ## What worked
 
-### 0x17450 CTaskLink::Start (src/game/gameobj.cpp), 6 -> MATCH
+### 0x17450 CRaceStage::Start (src/game/gameobj.cpp), 6 -> MATCH
 The only difference was the first loop's pointer-increment order (`add edx,8` / `add eax,0x27E0`); about 40
 loop / helper forms had been tried (esc187, esc323, esc660). Experiments, 5 s per build:
 - loop 1 with `cars[2 + i]` (wrong offsets on purpose): the increment order becomes the game's. So the order
@@ -61,7 +61,7 @@ form restored (6).
   helper form gives the same score: check the BASE of each array's address. A member reached through a
   sub-object pointer (`data = this + 8; data->cars[i]`) and the same member reached from `this`
   (`setup->m_cars[i]`) fold to one operand but give different induction-pointer orders when the index has no
-  constant term (0x17450 CTaskLink::Start 6 -> MATCH; diagnostic: a deliberately wrong index constant
+  constant term (0x17450 CRaceStage::Start 6 -> MATCH; diagnostic: a deliberately wrong index constant
   `cars[2 + i]` gave the game's order).
 - (f2c) A run of scalar stores that fills a vector / matrix row by row, where plain member stores let VC
   hoist a later load above them or the permuter's pointer copies were needed: one
@@ -74,7 +74,7 @@ form restored (6).
 ## Merge items
 
 - include/game/eventrequest.h: `CRaceSetup::m_cars` / `m_colours` are declared `[kMaxEventCars]` (8) but the
-  set-up holds 12 (SRaceSetupData `cars[12]` / `colours[12]`; CTaskLink::Start reads `m_cars[7 + i]`). Make
+  set-up holds 12 (SRaceSetupData `cars[12]` / `colours[12]`; CRaceStage::Start reads `m_cars[7 + i]`). Make
   them `[12]` and shrink `pad50` / `pad98`; the header's own TODO says m_08..padB0 are SRaceSetupData.
 - src/traffic/C_vt_003B1188.cpp 0x121EB0: try the SetRow3 form to replace the pointer-copy body (keep only if
   it still MATCHes).

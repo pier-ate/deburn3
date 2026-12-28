@@ -722,7 +722,7 @@ bool CAudioGame1150::Prepare()
         return true;
     }
     {
-        CLink *cur = g_game.current;
+        CStageBase *cur = g_game.current;
         CTrkModeTypes *mode = cur ? (CTrkModeTypes *)cur->mode : 0;
         if (!mode || !(mode->GetType() == 6 || mode->GetSubType() == 3 || mode->GetSubType() == 4 ||
                        mode->GetSubType() == 5)) {
@@ -873,7 +873,7 @@ static __forceinline void TrackLoopUpdate(CLayeredLoop *loop, bool active)
 // byte at racer +0x18FA is set (g_hudHidden: crash, Impact Time, replay), except in mode type 3 with no boost left.
 void CTrackAudio::Update()
 {
-    CLink *currentLink = g_game.current;
+    CStageBase *currentLink = g_game.current;
     bool active = false;
     bool boostModeActive = false;
     bool boostEmpty = false;

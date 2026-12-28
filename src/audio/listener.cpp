@@ -92,7 +92,7 @@ bool CB3SoundListener::Reset(int player)
     return true;
 }
 
-// The rules of the game mode (CLink::mode), for slot 44 (+0xB0).
+// The rules of the game mode (CStageBase::mode), for slot 44 (+0xB0).
 class CSessionSlots
 {
 public:
@@ -155,7 +155,7 @@ void CB3SoundListener::Update()
         pos.v = _mm_sub_ps(FLOW_POS(flow).v, local.row[2].v);
         m_followsCamera = true;
         time = m_flow->m_time;
-        if (id == kCameraStateOutro && ((CSessionSlots *)((CLink *)g_session)->mode)->IsSet()) {
+        if (id == kCameraStateOutro && ((CSessionSlots *)((CStageBase *)g_session)->mode)->IsSet()) {
             pos.y = m_outroRise + pos.y;
             if (krListenerMaxHeight > pos.y)
                 m_outroRise = m_outroRise + 1.0f;

@@ -146,7 +146,7 @@ The driver now passes the game object as a parameter (the game reaches the queue
   - The records really start one word later. `CLock` (busy, owner, pad, value) = `CStatusRec` + 4.
 - **`include/game/raceobj.h`**:
   - `CB3Game::Set2f0` is inlined by 0x2D270, so it must be a header inline too.
-  - `CLink + 8` is a race set-up block (`CRaceSetup` in `track/series.h`: track +0, race ids +8,
+  - `CStageBase + 8` is a race set-up block (`CRaceSetup` in `track/series.h`: track +0, race ids +8,
     event +0x68, race args +0x70, path +0xAC).
 - **`include/assets/vehicledb.h`**: `g_vehicleIds` (0x39D870) entries are named like `1G0000USC3V1`
   (region at [6], course at [8]); assets_010 uses them as course entries. The name may be wrong.

@@ -10,7 +10,7 @@ List: `build/names2/nn2.csv` (439 rows: 278 members, 149 methods, 7 globals, 5 f
 - `SCarWheel::lastRideHeight` / `rideHeight` are floats, not ints. `CModeSlots` +0x46 is a counter, not a bool. `CCarSlotState` +0x1554 is `bool` in one view and `signed char` in another.
 - `CTrafficBody::boxMin` / `boxMax` are swapped (`boxMin.z` is the front). This needs an exchange of both names, so it is not in the list.
 
-**Doubtful names, no better one proven**: `krBootStartSpin` (a field of view), `kBurntOut` (a height limit), `AddStreamUnitToCache`, `CGlowModelRef`, `CB3TrafficSystem::m_racerFlag` (holds vehicle indices), `CLink::VehicleId` (a crash event id), `CAIPlanner::m_state` (the racer that owns it), `CAIProfileEntry::m_speed` (looks like a length or time), `active` in trafficcars' `SRacerView`, `m_muteAudio` in vehicleaudioai.
+**Doubtful names, no better one proven**: `krBootStartSpin` (a field of view), `kBurntOut` (a height limit), `AddStreamUnitToCache`, `CGlowModelRef`, `CB3TrafficSystem::m_racerFlag` (holds vehicle indices), `CStageBase::VehicleId` (a crash event id), `CAIPlanner::m_state` (the racer that owns it), `CAIProfileEntry::m_speed` (looks like a length or time), `active` in trafficcars' `SRacerView`, `m_muteAudio` in vehicleaudioai.
 
 **Left unnamed**:
 - Fields that are only cleared or set once: `CInput` +0xB80 and +0xB88, `CB3GameData` +0x428, +0x564 and +0x588, `CSaveJob` +0x64 and +0x68, several of `CTrafficBody` and `SCarPartFx`.

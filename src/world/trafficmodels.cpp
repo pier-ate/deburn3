@@ -1326,7 +1326,7 @@ bool CB3TrafficSystem::UpdateLoad()
         tw->m_maxDrivers = 0xFE;
         if (tw->m_data) {
             if (tw->m_data->flags & TRAFFICDATA_TIMED_SECTIONS) {
-                CLink *cur = g_game.current;
+                CStageBase *cur = g_game.current;
                 if (cur) {
                     CB3StageLogic *mode = cur->mode;
                     if (mode && mode->GetOfflineGameModeType() != 6 && mode->GetOnlineGameModeType() != 3 && mode->GetOnlineGameModeType() != 4)

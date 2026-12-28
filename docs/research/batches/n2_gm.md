@@ -27,7 +27,7 @@ Split corrections: none.
 Merge items (header owners):
 - include/gamemodes/modes007.h is new (C_vt_003A9048, C_vt_003A9170, C_vt_003A9B18, C_vt_003A9D50, CTaskView, Func_197920 __fastcall).
 - CRaceProgress: +0x08 (0x73B2A8, compared ==2 by 0x24EE0) and CCarEntity +0x218 (signed char; compared with an id) are raw casts; name them.
-- g_session (netsnapshot.h, CSnapSession*) at 0x4D5370 is the same address as g_race.current (CLink*); used g_race.current.
+- g_session (netsnapshot.h, CSnapSession*) at 0x4D5370 is the same address as g_race.current (CStageBase*); used g_race.current.
 - g_raceState.numLocal == the symbol "g_numLocalRacers" (0x73A1C0).
 - 0x197920 is a CRaceProgress member (ecx=this, edx=arg); 0x26CC0 is a bool member of C_vt_003A9B18 (this=ECX); neither decompiled.
 - CGameMode slots V20 (racer arg, ret 4) and V21 (racer,int arg, ret 8) need signatures; here they are non-virtual OnV20/OnV21; slot 53 returns bool.
@@ -37,4 +37,4 @@ symbols.csv rows (new):
 0x00026CC0,C_vt_003A9B18::Func_26CC0,func,"this=ecx ret al",likely,harness/gamemodes/gamemodes_007.drv.cpp,called by 0x243D0
 (function rows for the 12 matched addresses: names as in the table, kind func, convention per class: virtual thiscall; OnV20 = racer in EAX ... pinned in harness)
 
-Pack gaps: pack did not tie g_session (0x4D5370) to g_race.current / CLink::owner, nor 0x73B570/0x73B2A8/0x73B2B4 to racerPool[0].progress fields (startTimer / +8 / lap); had to compute by hand. Callee 0x197920 had "no decl"; vcall slot 3 on g_playerFlows = CStateMachine::Notify not noted.
+Pack gaps: pack did not tie g_session (0x4D5370) to g_race.current / CStageBase::owner, nor 0x73B570/0x73B2A8/0x73B2B4 to racerPool[0].progress fields (startTimer / +8 / lap); had to compute by hand. Callee 0x197920 had "no decl"; vcall slot 3 on g_playerFlows = CStateMachine::Notify not noted.

@@ -123,7 +123,7 @@ struct CSessionTaskView
 
 static inline CSessionTaskView *SessionTask()
 {
-    return (CSessionTaskView *)((CLink *)g_session)->mode;
+    return (CSessionTaskView *)((CStageBase *)g_session)->mode;
 }
 
 // FUNCTION: 0x00028950
@@ -289,31 +289,31 @@ void CModeCStated::OnQuit()
 }
 
 // FUNCTION: 0x00028e50
-// Slot 25: racer a has hit racer b in the way `kind`; b's car takes the damage for it, and hard hits also knock a part off.
-bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int kind, CCarEntity *a, CCarEntity *b, int d)
+// Slot 25: `attacker` has hit `victim` in the way `kind`; the victim takes the damage for it, and hard hits also knock a part off.
+bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength)
 {
-    bool ok = CModeCOnline::OnRaceCarCollision(kind, a, b, d);
+    bool ok = CModeCOnline::OnRaceCarCollision(kind, attacker, victim, strength);
     if (ok) {
         switch (kind) {
         case 1:
-            DamageRaceCar(b->m_racer, (int)a->m_racer, 5);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_5);
             break;
         case 2:
-            DamageRaceCar(b->m_racer, (int)a->m_racer, 4);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_4);
             break;
         case 3:
-            DamageRaceCar(b->m_racer, (int)a->m_racer, 2);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_2);
             break;
         case 4:
-            DamageRaceCar(b->m_racer, (int)a->m_racer, 3);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_3);
             break;
         case 5:
-            DamageRaceCar(b->m_racer, (int)a->m_racer, 0);
-            DetachNextPart(b->m_racer);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_0);
+            DetachNextPart(victim->m_racer);
             break;
         case 6:
-            DamageRaceCar(b->m_racer, (int)a->m_racer, 1);
-            DetachNextPart(b->m_racer);
+            DamageRaceCar(victim->m_racer, attacker->m_racer, BOOSTDRAIN_1);
+            DetachNextPart(victim->m_racer);
             break;
         }
     }
@@ -358,9 +358,9 @@ void CB3OnlineRoadRageRaceLogic::OnPreCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
     if (racer->progress.takenDown && racer->progress.takenDownBy)
-        DamageRaceCar(racer, (int)racer->progress.takenDownBy, 7);
+        DamageRaceCar(racer, racer->progress.takenDownBy, BOOSTDRAIN_7);
     else
-        DamageRaceCar(racer, 0, 8);
+        DamageRaceCar(racer, 0, BOOSTDRAIN_8);
     racer = car->m_racer;
     if (racer->progress.kind == 0 && !racer->progress.finished && racer->progress.carHealth == 0.0f)
         ModeIface(this).OnPlayerCarDeath(racer);
@@ -474,33 +474,33 @@ void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
 }
 
 // FUNCTION: 0x000296c0
-// Slot 23 (racer a, racer b): when the player at this console is taken down by a car of the other team, the
-// player's car is wrecked at once; b gets 2000 points for a takedown of the racing team.
-void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *a, CRacer *b)
+// Slot 23: when the player at this console is taken down by a car of the other team, the
+// player's car is wrecked at once; the attacker gets 2000 points for a takedown of the racing team.
+void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *victim, CRacer *attacker)
 {
-    if (a == &g_raceState.racerPool[0]) {
-        if (!a->progress.finished && b->progress.finished) {
-            a->progress.carHealth -= 1.0f;
-            if (a->progress.carHealth < 0.0f)
-                a->progress.carHealth = 0.0f;
-            DamageRaceCar(a, (int)b, 7);
+    if (victim == &g_raceState.racerPool[0]) {
+        if (!victim->progress.finished && attacker->progress.finished) {
+            victim->progress.carHealth -= 1.0f;
+            if (victim->progress.carHealth < 0.0f)
+                victim->progress.carHealth = 0.0f;
+            DamageRaceCar(victim, attacker, BOOSTDRAIN_7);
             ModeIface(this).OnPlayerCarDeath(&g_raceState.racerPool[0]);
         }
     }
-    if (!a->progress.finished && b->progress.finished) {
+    if (!victim->progress.finished && attacker->progress.finished) {
         if (g_game.current->mode->GetScoreModeFlags()) {
-            AddPoints(b->progress.points, 2000);
-            AddPoints(b->progress.takedownPoints, 2000);
+            AddPoints(attacker->progress.points, 2000);
+            AddPoints(attacker->progress.takedownPoints, 2000);
         }
     }
-    CModeCOnline::OnTakedown(a, b);
+    CModeCOnline::OnTakedown(victim, attacker);
 }
 
 // FUNCTION: 0x00029780
 // Slot 31: a player of the racing team who has crossed the line gets 3000 driving points.
-void CB3OnlineRoadRageRaceLogic::OnRaceCarFinished(CRacer *racer, int event)
+void CB3OnlineRoadRageRaceLogic::OnRaceCarFinished(CRacer *racer, int reason)
 {
-    if (racer->progress.kind == 0 && event == FINISH_FINISHED && !racer->progress.finished) {
+    if (racer->progress.kind == 0 && reason == FINISH_FINISHED && !racer->progress.finished) {
         if (g_game.current->mode->GetScoreModeFlags()) {
             AddPoints(racer->progress.points, 3000);
             AddPoints(racer->progress.drivingPoints, 3000);
@@ -529,19 +529,19 @@ bool ModeReturnTrue()
 
 // FUNCTION: 0x00029810
 // Only the cars of the racing team take damage.
-void CB3OnlineRoadRageRaceLogic::DamageRaceCar(CRacer *racer, int unused, int reason)
+void CB3OnlineRoadRageRaceLogic::DamageRaceCar(CRacer *racer, CRacer *attacker, int reason)
 {
     if (!racer->progress.finished)
-        CB3StageLogic::DamageRaceCar(racer, unused, reason);
+        CB3StageLogic::DamageRaceCar(racer, attacker, reason);
 }
 
 // FUNCTION: 0x00029830
-// Slot 60 (value = the racer index): hands out the next entry of a fixed order, counting up in
+// Slot 60: hands out the next entry of a fixed order, counting up in
 // m_numPursuersPlaced for a human racer whose record has m_onRedTeam set (reading the table from its end), else in m_numRunnersPlaced.
-int CB3OnlineRoadRageRaceLogic::AssignStartPositionIndex(int value)
+int CB3OnlineRoadRageRaceLogic::AssignStartPositionIndex(int racerIndex)
 {
     int order[6] = { 5, 4, 3, 0, 1, 2 };
-    CRacer *racer = g_raceState.racers[value];
+    CRacer *racer = g_raceState.racers[racerIndex];
     const CPlayerKey *key;
     if (racer->progress.kind != 2)
         key = &g_localPlayerKey;

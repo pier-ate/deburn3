@@ -53,7 +53,7 @@ bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
         m_sprites[i] = view->AllocSprite(pool, root);
     }
 
-    m_totalText[1] = (wchar_t)(g_game.current->GetLapCount() + '0');
+    m_totalText[1] = (wchar_t)(g_game.current->GetNumLaps() + '0');
     m_totalText[0] = '/';
     m_totalText[2] = 0;
     m_currentText[1] = 0;
@@ -136,7 +136,7 @@ void CB3HUDLapTimer::Refresh()
         pivot.x = 1.0f;
         height = krHudIconHeight;
     }
-    int last = g_game.current->GetLapCount() - 1;
+    int last = g_game.current->GetNumLaps() - 1;
     m_shownLap = MinInt(MaxInt(0, m_progress->lap), last);
     m_currentText[0] = (wchar_t)(m_shownLap + '1');
     {

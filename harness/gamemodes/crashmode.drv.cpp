@@ -260,7 +260,7 @@ float g_takedownBoost = 720.0f;
 int (*volatile g_replayModeSlot)(void *mode);
 bool CB3Game::IsCrashMode()
 {
-    CLink *cur = current;
+    CStageBase *cur = current;
     if (!cur)
         return false;
     CB3StageLogic *m = cur->mode;
@@ -366,7 +366,7 @@ static volatile int g_slotSink;
 extern "C" __declspec(dllexport) void KeepSlots(CB3StageLogic *m, CB3OfflineBurningLapLogic *c48, CB3OfflineSingleCrashLogic *c170,
     CB3Offline2PCrashPartyLogic *e8, CB3OfflineSingleRaceLogic *c770, CModeSlots *sl, CB3OfflineRoadRageLogic *a8, CRacer *racer, CCarEntity *car)
 {
-    m->CB3StageLogic::OnPropHit(g_slotSink);
+    m->CB3StageLogic::OnPropHit(car);
     g_slotSink += m->CB3StageLogic::GetAIMode();
     m->CB3StageLogic::OnRaceCarFinished(racer, g_slotSink);
     g_slotSink += m->CB3StageLogic::IsUsingTakedownCamera(g_slotSink);

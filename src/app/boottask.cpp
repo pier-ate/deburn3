@@ -242,7 +242,7 @@ float OnlinePadLeftStickY()
 }
 
 // FUNCTION: 0x00012760
-void CCarViewer::Reset()
+void CCarViewer::Construct()
 {
     mode = 0;
     owner = 0;
@@ -281,7 +281,7 @@ struct SBootState
 
 // FUNCTION: 0x00012790
 // Starts the viewer once the mode has settled. The `return false` must stay the else arm.
-bool CCarViewer::Start()
+bool CCarViewer::Prepare()
 {
     SBootState *d = (SBootState *)this;
     switch (d->m_step) {
@@ -321,7 +321,7 @@ bool CCarViewer::Start()
         d->m_234 = false;
         } else return false;
     case 2:
-        ((CTaskLink *)this)->CTaskLink::Start();
+        CStageBase::Prepare();
         d->m_debrisAButton = false;
         d->m_debrisBButton = false;
         d->m_colourButton = false;
@@ -673,13 +673,13 @@ void CCarViewer::Render()
 }
 
 // FUNCTION: 0x00013ad0
-void CCarViewer::Stop()
+void CCarViewer::Release()
 {
     reset = true;
     if (owner)
         owner->Release();
     if (mode)
-        mode->Stop();
+        mode->Release();
     m_camera.Release();
     int *delay = &g_memoryManager.m_modeHold;
     *delay = 2;

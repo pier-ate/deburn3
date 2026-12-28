@@ -58,7 +58,7 @@ PIN_METHOD(SVehicleFlags, EmptyConstructor, PFN_Self);
 PIN_FUNC(VehicleDistanceQSortCallback);
 PIN_FUNC(WorldSectionAt);
 
-// 0x1AACB0 SetWorldCarNumbers: called by CTaskLink::StartRace 0x17450 with the counts read from its data
+// 0x1AACB0 SetWorldCarNumbers: called by CStageBase::Prepare 0x17450 with the counts read from its data
 // (numA [esi+0xA8] on the stack, numOpponents [esi+0xB0] in ECX, numB [esi+0xAC] in EDX).
 void __stdcall SetWorldCarNumbers(CB3World *mgr, int numB, int numOpponents, int numA);
 #define g_racerNameEntries IN_OBJECT(g_game, 0x28930, char (*)[6 * 0x24])  // 0x004CFAD0

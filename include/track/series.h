@@ -30,7 +30,7 @@ struct CSeriesInfo
     int           numStages;            // +0x38
 };
 
-// The set-up of the race at CB3Game::current + 8 (CLink::Setup in game/raceobj.h). game/eventrequest.h's SRaceSetupData is the
+// The set-up of the race at CB3Game::current + 8 (CStageBase::Setup in app/stagebase.h). game/eventrequest.h's SRaceSetupData is the
 // same record. The cars: [0] and [1] the local players', from [2] on the AI's, from [7] on those of the online opponents.
 struct CLinkSetup
 {

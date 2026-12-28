@@ -47,7 +47,7 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 
 extern bool g_showRacePosition;       // 0x004A1D47
 extern bool g_showLtMessages;       // 0x004A1D48
 extern bool g_showLtCrash;       // 0x004A1D49
-#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CLink::mode)
+#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CStageBase::mode)
 #define g_roadRageCanEnd IN_OBJECT(g_game, 0x2dad4, bool *)  // 0x004D4C74 (its +0x4C)
 #define g_localFinishReason IN_OBJECT(g_world, 0x12c8a8, int *)  // 0x0073B2A8 (non-zero: no action entry)
 

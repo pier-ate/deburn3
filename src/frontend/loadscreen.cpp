@@ -320,7 +320,7 @@ void FillCrashPartyResults(CFrontEndRequest *block)
     if (block->m_online) {
         CB3StageLogic *mode = g_game.current->mode;
         block->m_round = (signed char)mode->GetNumRoundsPlayed();
-        signed char total = (signed char)g_game.current->GetLapCount();
+        signed char total = (signed char)g_game.current->GetNumLaps();
         block->m_numRounds = total;
         block->m_roundOver = true;
         block->m_moreRounds = block->m_round < total;
@@ -576,7 +576,7 @@ void FillFaceOffResults(CFrontEndRequest *block)
     block->m_recordRows = 13;
     block->m_statRows = 9;
     block->m_statsTextId = 0xB19;
-    CLinkSetup *setup = ((CLink *)g_session)->Setup();
+    CLinkSetup *setup = ((CStageBase *)g_session)->Setup();
     if (setup)
         block->m_carColour = (char)setup->colours[2];
     int t0, t1, t2;
@@ -1205,7 +1205,7 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *request);
 void __stdcall OnRaceFinished(const void *request)
 {
     CFrontEndRequest *req = (CFrontEndRequest *)request;
-    CLink *cur = g_game.current;
+    CStageBase *cur = g_game.current;
     CB3StageLogic *mode = cur->mode;
     ResetFrontEndRequest(req);
     req->CacheSessionFlags();
@@ -1283,7 +1283,7 @@ void __stdcall OnRaceFinished(const void *request)
         SetChallengeMedalPending(level, g_profile);
     }
     SProfileRecord *prof = g_profile;
-    CLink *link = g_game.current;
+    CStageBase *link = g_game.current;
     CB3StageLogic *m2 = link->mode;
     bool counted = !(link == &g_special || m2 == &g_teamCrashLogic || m2 == &g_modeNoGoalsB
                      || m2 == &g_crashBattleLogic);

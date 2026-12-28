@@ -220,34 +220,34 @@ void CModeCOnline::OnPostCrashReset(CCarEntity *car)
 // Slot 23 of the online modes: the race-event bookkeeping, then the boost bar steps up a level
 // (at the top level it is filled and an award is posted instead) and earns boost for the event.
 // CBoostBar::Add (0x17A530) is inlined for the 720-unit earning, so it is written out.
-void CModeCOnline::OnTakedown(CRacer *a, CRacer *b)
+void CModeCOnline::OnTakedown(CRacer *victim, CRacer *attacker)
 {
-    RecordGoals((const CRaceEvent *)a, b);
-    if (b->progress.boostBar.m_level < 3) {
+    RecordGoals((const CRaceEvent *)victim, attacker);
+    if (attacker->progress.boostBar.m_level < 3) {
         // Must stay: written through `bar`, the level read back through the racer.
-        CBoostBar *bar = &b->progress.boostBar;
+        CBoostBar *bar = &attacker->progress.boostBar;
         int lvl = ++bar->m_level;
         bar->m_size = g_boostBarSizes[lvl];
-        bar->m_rate = g_boostRate[b->progress.boostBar.m_level];
-        bar->m_multiplier = g_boostEarningMult[b->progress.boostBar.m_level];
+        bar->m_rate = g_boostRate[attacker->progress.boostBar.m_level];
+        bar->m_multiplier = g_boostEarningMult[attacker->progress.boostBar.m_level];
         // ONLY-MATCHING: the volatile read, as in CBoostBar::Reset 0x17A3C0
-        b->progress.boostBar.m_minFill = *(MATCH_VOLATILE float *)&g_minBoostTime * b->progress.boostBar.m_rate;
-    } else if (!b->progress.boostBar.m_full) {
-        b->progress.combo.PostAwardC3();
-        CBoostBar *bar = &b->progress.boostBar;
+        attacker->progress.boostBar.m_minFill = *(MATCH_VOLATILE float *)&g_minBoostTime * attacker->progress.boostBar.m_rate;
+    } else if (!attacker->progress.boostBar.m_full) {
+        attacker->progress.combo.PostAwardC3();
+        CBoostBar *bar = &attacker->progress.boostBar;
         bar->m_full = true;
         bar->Add(bar->m_size);
     }
     float earn = g_takedownBoost;
     if (!g_game.IsCrashMode()) {
-        earn = (b->progress.boostBar.m_bonus + b->progress.boostBar.m_multiplier) * earn;
+        earn = (attacker->progress.boostBar.m_bonus + attacker->progress.boostBar.m_multiplier) * earn;
         CB3StageLogic *mode;
         if (g_game.current && (mode = g_game.current->mode) != 0)
             earn = mode->GetBoostEarnScale() * earn;
-        b->progress.boostBar.m_earned += earn;
-        b->progress.boostBar.m_fill += earn;
-        if (b->progress.boostBar.m_fill > b->progress.boostBar.m_size)
-            b->progress.boostBar.m_fill = b->progress.boostBar.m_size;
+        attacker->progress.boostBar.m_earned += earn;
+        attacker->progress.boostBar.m_fill += earn;
+        if (attacker->progress.boostBar.m_fill > attacker->progress.boostBar.m_size)
+            attacker->progress.boostBar.m_fill = attacker->progress.boostBar.m_size;
     }
 }
 
@@ -255,24 +255,24 @@ void CModeCOnline::OnTakedown(CRacer *a, CRacer *b)
 // Online mode's reaction to a car-vs-car event (virtual slot 25): the event kind picks one score
 // callee (1 = mutual "met" marks, 2 = racer check, 3/4 and 5/6 = trade/slam variants); false for an
 // unknown kind. GAME BUG (0x29F30, kept for matching): kind 1 returns `result` without setting it.
-bool CModeCOnline::OnRaceCarCollision(int eventKind, CCarEntity *carA, CCarEntity *carB, int extra)
+bool CModeCOnline::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength)
 {
     bool result;
-    switch (eventKind) {
+    switch (kind) {
     case 1:
-        ScoreMarkTouching(&carA->m_racer->progress, carB->m_racer);
-        ScoreMarkTouching(&carB->m_racer->progress, carA->m_racer);
+        ScoreMarkTouching(&attacker->m_racer->progress, victim->m_racer);
+        ScoreMarkTouching(&victim->m_racer->progress, attacker->m_racer);
         break;
     case 2:
-        return ConfirmGrinding(carA->m_racer, carB->m_racer);
+        return ConfirmGrinding(attacker->m_racer, victim->m_racer);
     case 3:
-        return ConfirmTradePaint(carA, carB, extra, 0);
+        return ConfirmTradePaint(attacker, victim, strength, 0);
     case 4:
-        return ConfirmTradePaint(carA, carB, extra, 1);
+        return ConfirmTradePaint(attacker, victim, strength, 1);
     case 5:
-        return ConfirmSlam(carA, false, carB, extra);
+        return ConfirmSlam(attacker, false, victim, strength);
     case 6:
-        return ConfirmSlam(carA, true, carB, extra);
+        return ConfirmSlam(attacker, true, victim, strength);
     default:
         return false;
     }
@@ -586,7 +586,7 @@ public:
     virtual int  Key();                                 // slot 58 (+0xE8)
     virtual void AddScore(int v);                       // slot 59 (+0xEC)
 };
-static __forceinline CGmLinkView *GmLink() { return (CGmLinkView *)((CLink *)g_session)->mode; }
+static __forceinline CGmLinkView *GmLink() { return (CGmLinkView *)((CStageBase *)g_session)->mode; }
 
 // The lobby slot of a peer (0 if none).
 static __forceinline SNetSlot *FindPeerSlot(int id)
@@ -692,7 +692,7 @@ bool UpdateSendResults()
         int score[2] = { g_localCrashScore, prog->crashTotal };     // the first racer's and the other one's
         slot->scoreChange += score[1] - score[0];
         int old = g_localCrashScore;
-        ((CGmLinkView *)((CLink *)g_session)->mode)->AddScore(-prog->crashTotal);
+        ((CGmLinkView *)((CStageBase *)g_session)->mode)->AddScore(-prog->crashTotal);
         GmLink()->AddScore(old);
         PackPeer((SPeerMsg *)&slot->m_tag, (const SPeerRec *)prog);
     }
@@ -730,7 +730,7 @@ bool UpdateSendResults()
     if (GmLink()->Kind() == 4 || GmLink()->Kind() == 5) {
         SNetSlot *slot = FindLocalSlot();
         if (slot) {
-            const int *track = (const int *)&((CLink *)g_session)->Setup()->track;
+            const int *track = (const int *)&((CStageBase *)g_session)->Setup()->track;
             int a = track[0];
             int b = track[1];
             int v = GmLink()->Kind() == 5 ? slot->crashTotal + g_localCrashScore : g_localCrashScore;
@@ -967,24 +967,24 @@ void ReturnToFrontEndIfNeeded()
 }
 
 // FUNCTION: 0x0002b0c0
-// Default of slot 33 (shared by six modes): accept.
+// Default of slot 33 (shared by six modes): the crashed cars go back on the road.
 bool CB3StageLogic::ClearUpCrash(int)
 {
     return true;
 }
 
 // FUNCTION: 0x0002b0d0
-void CModeCStated::SetGameModeStatusMessageArrived(int selected, unsigned char flags)
+void CModeCStated::SetGameModeStatusMessageArrived(int playerId, unsigned char status)
 {
-    if (flags & 1) {
-        m_statusPlayer = selected;
+    if (status & 1) {
+        m_statusPlayer = playerId;
         m_statusArrived = true;
     }
-    if (flags & 2) {
+    if (status & 2) {
         m_statusPlayer = -1;
         m_quitRequested = true;
     }
-    if (flags & 4) {
+    if (status & 4) {
         m_statusPlayer = -1;
         m_statusArrived = false;
     }

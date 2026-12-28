@@ -361,7 +361,7 @@ void CB3CrashAftermathPage::QueueRows()
         Value(this)[queue->count] = 0;
         queue->count++;
     }
-    CLink *session = (CLink *)g_session;
+    CStageBase *session = (CStageBase *)g_session;
     if (queue->splitScreen) {
         if (session->mode->IsCrashBattle()) {
             QueueTwoPlayerRows(anyFlag8);
@@ -589,7 +589,7 @@ void CB3CrashAftermathPage::QueueTakedownRows(bool flag)
         }
         rb = RowArg(PickRow((&g_localCrashPickups)[idxB * 0x27e0], (&g_localCrashPickups)[idxA * 0x27e0], m));
     }
-    CB3StageLogic *mode = ((CLink *)g_session)->mode;     // must be read before the split-screen test (0x737A7)
+    CB3StageLogic *mode = ((CStageBase *)g_session)->mode;     // must be read before the split-screen test (0x737A7)
     if (q->splitScreen && mode->IsCooperative()) {
         Kind(this)[q->count] = 0xB;
         if (ra == 0 && rb == 0) {

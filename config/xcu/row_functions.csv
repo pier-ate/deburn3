@@ -7,7 +7,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 5,0x013EB0,0x014470,7,medium,0.78,0.37,,another class,CAppState CLine3D CText3D,app/appstate.cpp:7,,,src/app/appstate.cpp
 6,0x0146E0,0x0146E0,1,low,0.47,0.49,,no call or data joins the two sides,CStateMachine,app/setstate.cpp:1,,,src/app/setstate.cpp
 7,0x014730,0x015500,11,low,0.47,0.96,T6,another vtable class (0x3A9E7C),0x3A9E7C,app/feloadtask.cpp:11,B3FrontEnd.cpp,high,src/app/feloadtask.cpp
-8,0x015510,0x017740,53,medium,0.88,1.00,C1,header-inline copies start; rule: g_game's file: its constructor makes every game-mode vtable so the inline virtuals stand here,CViewSlot CPlayerFlowStorage CB3Game CTaskLink,game/gameobj.cpp:53,B3Game.cpp,high,src/game/gameobj.cpp
+8,0x015510,0x017740,53,medium,0.88,1.00,C1,header-inline copies start; rule: g_game's file: its constructor makes every game-mode vtable so the inline virtuals stand here,CViewSlot CPlayerFlowStorage CB3Game CRaceStage,game/gameobj.cpp:53,B3Game.cpp,high,src/game/gameobj.cpp
 9,0x017750,0x018280,29,high,1.00,1.00,,no call or data joins the two sides; rule: one class (CInput); rows 9-12 = CInput / save job / locks and status table / menu input; row 12 fixed by its table,CInput,input/menuinput.cpp:29,,,src/input/menuinput.cpp
 10,0x0182E0,0x018AC0,14,high,1.00,1.00,,header-inline copies start; rule: save job; between CInput and the locks,CSaveGame CSaveJob,game/savegame.cpp:14,,,src/game/savegame.cpp
 11,0x018B30,0x0196F0,8,high,1.00,1.00,,no call or data joins the two sides; rule: locks and CB3MemoryManager (g_memoryManager); row 12 is fixed by its table,CB3MemoryManager,game/locks.cpp:8,,,src/game/locks.cpp

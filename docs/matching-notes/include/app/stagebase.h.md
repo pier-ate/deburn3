@@ -5,4 +5,4 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 ## File
 
 The common base of the objects CB3Game::current runs (q30x): seven slots. The boot task (table 0x3A9154) has only these; the front-end loader
-(0x3A9E7C) and the race tasks (CTaskLink, app/racetask.h) add slot 7.
+(0x3A9E7C) and the race tasks (CRaceStage, app/racetask.h) add slot 7.

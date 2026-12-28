@@ -506,6 +506,6 @@ Methods (unique identifiers only): `CRaceObj::FrameStep` -> `CB3Game::Update` (`
 The "qualified edit only" method rows of `class_map.csv` (Init/Prepare, Refresh, Slot1, Slot2, Start/Stop/Reset,
 Setup, Render, Shutdown, AddChild/AddChildAt, SetRowLabel/SetRowIcon) and every `review` row (CLetterboxWidget,
 CMessageWidget, C_vt_003B11C8, C_vt_003AB478, C_vt_003AB590, C_vt_003AB5A0, CRaceProgress, CAIPlanner,
-SFxCrashCarEx, the AI lane/spline structs, CLobbyClient, CGraphicsManager, CWorldStream, CModeCOnline, CTaskLink,
+SFxCrashCarEx, the AI lane/spline structs, CLobbyClient, CGraphicsManager, CWorldStream, CModeCOnline, CRaceStage,
 CHudCar) were not applied.
 <!-- /renameclasses: keep -->

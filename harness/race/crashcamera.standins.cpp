@@ -24,7 +24,7 @@ int (*volatile g_replayModeSlot)(void *mode);
 // 0x17310 CB3Game::IsCrashMode: this=EAX, ret AL.
 bool CB3Game::IsCrashMode()
 {
-    CLink *cur = current;
+    CStageBase *cur = current;
     if (!cur)
         return false;
     CB3StageLogic *m = cur->mode;

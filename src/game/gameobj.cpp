@@ -184,7 +184,7 @@ int CB3StageLogic::GetRacePositionType() { return 0; }
 int CB3StageLogic::GetResultsPageType() { return 0; }
 const unsigned short *CB3StageLogic::GetResultsPageString() { return 0; }
 void CB3StageLogic::OnCrashStart(CCarEntity *, const CRaceResult *) {}
-void CB3StageLogic::OnBoostStart(int) {}
+void CB3StageLogic::OnBoostStart(CCarEntity *) {}
 void CB3StageLogic::OnRaceCarStartNewLap(CRacer *) {}
 void CB3StageLogic::UpdateLoading() {}
 void CB3StageLogic::OnPlayerCarDeath(CRacer *) {}
@@ -376,13 +376,6 @@ CB3Game *ConstructRaceObj(CB3Game *self)
     reinterpret_cast<SSeriesSlot *>(p + 0x2E070)->SSeriesSlot::SSeriesSlot();
     CONSTRUCT(0x2E0D0, CB3TurnBasedCrashChallenge);
     return self;
-}
-
-// The current task seen through the typed interface of app/racetask.h (raceobj.h's CLink declares
-// its slot 1 as void).
-static inline CTaskLink *TaskOf(CB3Game *race)
-{
-    return reinterpret_cast<CTaskLink *>(race->current);
 }
 
 // FUNCTION: 0x00015900 ?Construct@CPlayerFlowStorage@@
@@ -921,7 +914,7 @@ void CB3Game::Update()
         reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
         g_raceClock.Update();
         g_feFade.m_loading = true;
-        current = reinterpret_cast<CLink *>(nextTask);
+        current = nextTask;
         nextTask = 0;
         reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
         g_feFade.Update();
@@ -942,8 +935,8 @@ void CB3Game::Update()
         }
         ReleaseWorld(&g_world);
         loading = false;
-        current->Stop();
-        current = reinterpret_cast<CLink *>(nextTask);
+        current->Release();
+        current = nextTask;
         nextTask = 0;
         saverOn = false;
         saverRequest = false;
@@ -959,7 +952,7 @@ void CB3Game::Update()
         g_soundMgr.StopAll();
         ReleaseWorld(&g_world);
         loading = false;
-        *(reinterpret_cast<char *>(current) + 0x1C0) = 1;
+        current->reset = true;
         state = 11;
         mode = 11;
     case 11:
@@ -981,7 +974,7 @@ void CB3Game::Update()
         g_soundMgr.StopAll();
         ReleaseWorld(&g_world);
         loading = false;
-        *(reinterpret_cast<char *>(current) + 0x1C0) = 1;
+        current->reset = true;
         state = 9;
         mode = 9;
         break;
@@ -993,7 +986,7 @@ void CB3Game::Update()
         }
         break;
     case 12:
-        current->IsFinished();
+        current->StartReplay();
         state = 4;
         mode = 4;
     case 4:
@@ -1130,20 +1123,20 @@ void CB3Game::ShutdownRace()
 }
 
 // FUNCTION: 0x00016e00
-// Runs the current task's Start until it says that it is ready, then sets the frame timer: the front end and two of the
+// Runs the current task's Prepare until it says that it is ready, then sets the frame timer: the front end and two of the
 // online crash modes (co-operative at +0x2DE5C, competitive at +0x2DED0) run at 30 frames a second (25 on a 50 Hz television),
 // everything else at 60 (50). Traffic is on if the task's set-up says so (+0x1B4).
 bool CB3Game::StartTask()
 {
     g_soundMgr.Service();
-    if (!TaskOf(this)->Start())
+    if (!current->Prepare())
         return false;
 
     char *self = reinterpret_cast<char *>(this);
     CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(reinterpret_cast<char *>(&g_game) + 0x2e198);
-    if (current == reinterpret_cast<CLink *>(self + 0x2ce68)
-        || (TaskOf(this)->mode && (TaskOf(this)->mode == reinterpret_cast<CTaskMode *>(self + 0x2de5c)
-                                   || TaskOf(this)->mode == reinterpret_cast<CTaskMode *>(self + 0x2ded0)))) {
+    if (current == reinterpret_cast<CStageBase *>(self + 0x2ce68)
+        || (current->mode && (current->mode == reinterpret_cast<CB3StageLogic *>(self + 0x2de5c)
+                              || current->mode == reinterpret_cast<CB3StageLogic *>(self + 0x2ded0)))) {
         if (g_pal50Hz)
             timer->Init(40.0f, 0.0f);
         else
@@ -1154,7 +1147,7 @@ bool CB3Game::StartTask()
         else
             timer->Init(16.666666f, 0.0f);
     }
-    g_trafficActive = *(reinterpret_cast<char *>(TaskOf(this)) + 0x1b4);
+    g_trafficActive = *(reinterpret_cast<char *>(current) + 0x1b4);
     return true;
 }
 
@@ -1232,7 +1225,7 @@ void CB3Game::UpdateCurrent()
     g_netSession.Update();
     if (g_game.worldRunning && g_paused)
         g_world.Update();
-    TaskOf(this)->Update();
+    current->Update();
     g_netSession.PostUpdate();
 }
 
@@ -1264,7 +1257,7 @@ void CB3Game::RenderCurrent()
         g_graphicsManager.m_screenAccumY += d.y;
         g_graphicsManager.m_screenLast = g_graphicsManager.m_screenOffset;
     }
-    TaskOf(this)->Render();
+    current->Render();
 }
 
 // FUNCTION: 0x00017250
@@ -1305,28 +1298,17 @@ void CB3Game::LeaveFor(CB3FrontEnd *t)
     }
 }
 
-// A view of the game mode's vtable with slot 36 (+0x90) as it really is: it returns an int.
-struct CModeSlot36
-{
-#define S4(n) virtual void V##n##a(); virtual void V##n##b(); virtual void V##n##c(); virtual void V##n##d();
-    S4(0) S4(1) S4(2) S4(3) S4(4) S4(5) S4(6) S4(7) S4(8)
-#undef S4
-    virtual int GetOfflineGameModeType();
-};
-
 // FUNCTION: 0x00017310
-// True while the current task's game mode is a crash mode: its offline type is 6 or its online type 3, 4 or 5
-// (ReplayType is GetOnlineGameModeType of gamemodes/gamemode.h).
+// True while the current task's game mode is a crash mode: its offline type is 6 or its online type 3, 4 or 5.
 bool CB3Game::IsCrashMode()
 {
     if (!current)
         return false;
-    CTaskMode *rules = TaskOf(this)->mode;
+    CB3StageLogic *rules = current->mode;
     if (!rules)
         return false;
-    CModeSlot36 *slots = reinterpret_cast<CModeSlot36 *>(rules);
-    if (slots->GetOfflineGameModeType() == 6
-        || rules->ReplayType() == 3 || rules->ReplayType() == 4 || rules->ReplayType() == 5)
+    if (rules->GetOfflineGameModeType() == 6 || rules->GetOnlineGameModeType() == 3
+        || rules->GetOnlineGameModeType() == 4 || rules->GetOnlineGameModeType() == 5)
         return true;
     return false;
 }
@@ -1425,12 +1407,12 @@ static __forceinline void FillCarSlot(SCarSlotView *slot, const SCarId &car, con
     slot->flag = (char)colour;
 }
 
-// FUNCTION: 0x00017450 ?Start@CTaskLink@@UAE_NXZ
-// Start the race a task was set up for: copy the set-up's cars into the car slots, hand the track
+// FUNCTION: 0x00017450 ?Prepare@CStageBase@@UAE_NXZ
+// Prepare the race a task was set up for: copy the set-up's cars into the car slots, hand the track
 // and event to the world environment and entity manager, then start the mode and its owner.
 // (this is a CRaceSetup: the task classes derive from the set-up's layout.)
-// The base class's own slot 1: the stage classes' Start overrides call it qualified.
-bool CTaskLink::Start()
+// The base class's own slot 1: the stage classes' Prepare overrides call it qualified.
+bool CStageBase::Prepare()
 {
     if (reset) {
         CRaceSetup *setup = (CRaceSetup *)this;

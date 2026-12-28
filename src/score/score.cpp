@@ -836,7 +836,7 @@ void ProgressStartLap(CRaceProgress *p)
 
 // The rules of the session's game mode. A macro for the code below that is compiled with inline_depth(0), and a function,
 // which some places need to match.
-#define SESSION_MODE() (((CLink *)g_session)->mode)
+#define SESSION_MODE() (((CStageBase *)g_session)->mode)
 static inline CB3StageLogic *&SessionMode() { return SESSION_MODE(); }
 
 extern int g_positionPoints[];                  // 0x003F74F4

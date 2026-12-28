@@ -177,7 +177,7 @@ struct CB3HUDManager
     CVec4      colourLo;        // 0x150 0x54FA50 (249, 240, 40) yellow
     CVec4      shadowColour;       // 0x160 (0, 0, 0, 0.75) shadow
     int        layoutMode;      // 0x170 number of player views (2 = split screen: widgets scale to 0.75)
-    int        hudLayout;           // 0x174 the game mode's HUD layout (CTaskMode::HudLayout)
+    int        hudLayout;           // 0x174 the game mode's HUD layout (CB3StageLogic::GetHUDType)
     int        setupStage;           // 0x178 set-up stage (0x17 once CB3HUDManager::Setup has run)
 
     void Update(float dt);      // 0x000535E0 (this=EBX, ret 4): updates each view (0x53970)
@@ -257,7 +257,7 @@ CUVRect MakeUVRect(const CVec2 &topLeft, const CVec2 &size, const CVec2 &texSize
 
 // ---- globals that belong to other files ----
 
-// The current mode (g_game.current, a CLink), g_game.series (event at +0xC) and
+// The current mode (g_game.current, a CStageBase), g_game.series (event at +0xC) and
 // CB3Game::IsCrashMode are in include/game/raceobj.h.
 bool IsBonusEvent(unsigned __int64 id); // 0x001585A0 (cdecl)
 

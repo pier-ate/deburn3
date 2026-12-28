@@ -65,7 +65,7 @@ struct CNetRaceCar
 HEADER_INLINE(CPlayerCar *CCarMgr::GetPlayerCar(int player))
 
 // FUNCTION: 0x0001a910
-void CB3OnlineStage::Reset()
+void CB3OnlineStage::Construct()
 {
     reset = true;
     mode = 0;
@@ -73,17 +73,17 @@ void CB3OnlineStage::Reset()
     step = 1;
 }
 
-// FUNCTION: 0x0001a930 ?Start@CB3OnlineStage@@UAE_NXZ
-// Start-up state machine (step 1..6 fall through one another, anything else finishes): link the
+// FUNCTION: 0x0001a930 ?Prepare@CB3OnlineStage@@UAE_NXZ
+// Prepare-up state machine (step 1..6 fall through one another, anything else finishes): link the
 // net players to cars, sort the players, log the buddy client in, then the race view set-up of
-// CB3OnePlayerStage::Start. The `started` flag, the empty steps and the `goto` must stay.
-bool CB3OnlineStage::Start()
+// CB3OnePlayerStage::Prepare. The `started` flag, the empty steps and the `goto` must stay.
+bool CB3OnlineStage::Prepare()
 {
     bool started = false;
     if (g_memoryManager.m_modeHold <= 0) {
         if (g_memoryManager.mode != 1)
             g_memoryManager.mode = 1;
-        if (!CTaskLink::Start())
+        if (!CStageBase::Prepare())
             return false;
         started = true;
     }
@@ -106,7 +106,7 @@ bool CB3OnlineStage::Start()
             } else {
                 CNetRaceCar *slot = &g_netRaceCars[i];
                 CNetRaceCar *car = noHost ? slot - 1 : slot;
-                if (((CTaskLink *)g_game.current)->mode->ReplayType() != 3) {
+                if (g_game.current->mode->GetOnlineGameModeType() != 3) {
                     player->m_race = (CNetRaceState *)car;
                     car->ai = player;
                 }
@@ -148,7 +148,7 @@ bool CB3OnlineStage::Start()
         g_raceStartTime = g_audioTime;
         g_raceViewFlag = false;
         g_graphicsManager.SetView(0);
-        int hudLayout = mode->HudLayout();
+        int hudLayout = mode->GetHUDType();
         g_hudManager.players[0].rectMin.x = kThirty;
         g_hudManager.players[0].rectMin.y = 22.0f;
         g_hudManager.players[0].rectMax.x = g_hudSafeRight;
@@ -173,12 +173,12 @@ void CB3OnlineStage::Update()
             mode->Update();
         if (owner)
             owner->Update();
-        if (mode->WantsExit() && g_game.mode == 5) {
+        if (mode->HasStageFinished() && g_game.mode == 5) {
             g_game.nextTask = &g_frontEnd;
             g_game.state = 6;
         }
         g_hudManager.Update(g_timeStep);
-        if (mode != (CTaskMode *)g_modeA && mode != (CTaskMode *)g_modeB) {
+        if (mode != (CB3StageLogic *)g_modeA && mode != (CB3StageLogic *)g_modeB) {
             if (g_hudHidden) {
                 if (!g_screenSaverOn)
                     g_frameSaverOn = true;
@@ -188,7 +188,7 @@ void CB3OnlineStage::Update()
         }
     }
     if (g_app.showA)
-        mode->Render();
+        mode->UpdateCameras();
 }
 
 // FUNCTION: 0x0001ad00
@@ -220,14 +220,14 @@ void CB3OnlineStage::Render()
     g_graphicsManager.m_currentView2 = 0;
 }
 
-// FUNCTION: 0x0001adf0 ?Stop@CB3OnlineStage@@UAEXXZ
-void CB3OnlineStage::Stop()
+// FUNCTION: 0x0001adf0 ?Release@CB3OnlineStage@@UAEXXZ
+void CB3OnlineStage::Release()
 {
     reset = true;
     if (owner)
         owner->Release();
     if (mode)
-        mode->Stop();
+        mode->Release();
     CLobbyClient *lobby = &g_netSession.m_lobby;
     CNetMsgPairTable *pairTable = (CNetMsgPairTable *)g_netSession.m_clockPairTable;
     SNetMsgPair *pair = (SNetMsgPair *)g_netSession.m_clockPair;
@@ -253,10 +253,10 @@ void CB3OnlineStage::Stop()
 }
 
 // FUNCTION: 0x0001af20
-void CB3OnlineStage::StartReplay()
+void CB3OnlineStage::Destruct()
 {
     step = 0x19;
 }
 
-// FUNCTION: 0x0001af30 ?GetLapCount@CB3OnlineStage@@UAEHXZ
-int CB3OnlineStage::GetLapCount() { return m_lapCount; }
+// FUNCTION: 0x0001af30 ?GetNumLaps@CB3OnlineStage@@UAEHXZ
+int CB3OnlineStage::GetNumLaps() { return m_lapCount; }

@@ -147,19 +147,19 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     } else if (m_secondContinuePressed && !m_secondContinueDone) {
         if (m_state != 11) {
             m_secondContinueDone = true;
-            CLink *mode = g_game.current;
-            // ONLY-MATCHING: the first half (GetLapCount is slot 6 of the vtable). The #else is the meaning.
+            CStageBase *mode = g_game.current;
+            // ONLY-MATCHING: the first half (GetNumLaps is slot 6 of the vtable). The #else is the meaning.
 #if defined(_M_IX86) && _MSC_VER < 1400
             int reached = GetNumRoundsPlayed();
             void **vt = *(void ***)mode;
             value = reached;
-            int laps = ((int (__fastcall *)(CLink *))vt[6])(mode);
+            int laps = ((int (__fastcall *)(CStageBase *))vt[6])(mode);
             int stored = *(MATCH_VOLATILE int *)&value;
             BLOCK_BORDER(laps_read)
             if (stored >= laps) {
 #else
             value = GetNumRoundsPlayed();
-            if (value >= mode->GetLapCount()) {
+            if (value >= mode->GetNumLaps()) {
 #endif
                 m_state = 14;
             } else if (g_netSession.IsGameOwner()) {
@@ -226,7 +226,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
                 return;
             }
             if (!g_noFrontEndReturn) {
-                GetGameModeScore(g_netSession.m_localPlayerId, (const CModeQuery *) & g_localFinishedScore, &value);
+                GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *) & g_localFinishedScore, &value);
                 ModeIface(this).IncrementTotalScore(value);
             }
             if (g_localFinishState == 1) {
@@ -284,7 +284,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
                     }
                 }
                 if (all) {
-                    m_state = GetNumRoundsPlayed() >= g_game.current->GetLapCount() ? 14 : 13;
+                    m_state = GetNumRoundsPlayed() >= g_game.current->GetNumLaps() ? 14 : 13;
                 }
             }
             break;
@@ -446,32 +446,32 @@ bool CB3OnlineTurnBasedCrashLogic::ClearUpCrash(int)
 }
 
 // FUNCTION: 0x0002be50
-void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageArrived(int selected, unsigned char flags)
+void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageArrived(int playerId, unsigned char status)
 {
-    if (flags & 1) {
-        m_statusPlayer = selected;
+    if (status & 1) {
+        m_statusPlayer = playerId;
         m_statusArrived = true;
     }
-    if (flags & 2) {
+    if (status & 2) {
         m_statusPlayer = -1;
         m_quitRequested = true;
     }
-    if (flags & 4) {
+    if (status & 4) {
         m_statusPlayer = -1;
         m_statusArrived = false;
     }
-    if (flags & 8)
+    if (status & 8)
         m_nextRoundOrdered = true;
 }
 
 // FUNCTION: 0x0002be90
-void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered(int, int id)
+void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered(int, int playerId)
 {
     for (int i = 0; i < 8; i++) {
-        if (m_deliveredIds[i] == id)
+        if (m_deliveredIds[i] == playerId)
             break;
         if (m_deliveredIds[i] == -1) {
-            m_deliveredIds[i] = id;
+            m_deliveredIds[i] = playerId;
             m_delivered[i] = true;
         }
     }
@@ -497,7 +497,7 @@ bool CB3OnlineTurnBasedCrashLogic::AllowRestartButton()
         } else if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId) {
             return false;
         }
-        int laps = g_game.current->GetLapCount();
+        int laps = g_game.current->GetNumLaps();
         if (GetNumRoundsPlayed() >= laps)
             return true;
         if (m_state >= 12 && m_state <= 13)
@@ -510,9 +510,9 @@ bool CB3OnlineTurnBasedCrashLogic::AllowRestartButton()
 }
 
 // FUNCTION: 0x0002bf70
-void CModeCRacing::GetGameModeScore(int, const CModeQuery *query, int *out)
+void CModeCRacing::GetGameModeScore(int, const CB3FinishedScore *score, int *out)
 {
-    *out = query->crashTotal;
+    *out = score->crashTotal;
 }
 
 // FUNCTION: 0x0002bf90
@@ -540,7 +540,7 @@ void CModeCRacing::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 }
 
 // FUNCTION: 0x0002c020
-void CB3OnlineTurnBasedCrashLogic::OnGameOwnerChanged(int, int selected)
+void CB3OnlineTurnBasedCrashLogic::OnGameOwnerChanged(int, int newOwner)
 {
     switch (m_state) {
     case 3:
@@ -552,7 +552,7 @@ void CB3OnlineTurnBasedCrashLogic::OnGameOwnerChanged(int, int selected)
         break;
     }
     m_helloSent = false;
-    if (selected != m_statusPlayer)
+    if (newOwner != m_statusPlayer)
         m_statusArrived = false;
 }
 

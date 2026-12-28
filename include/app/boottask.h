@@ -16,18 +16,18 @@ struct SCarDamage;
 class CCarViewer : public CStageBase
 {
 public:
-    virtual void Reset();               // 0x00012760
-    virtual bool Start();
+    virtual void Construct();               // 0x00012760
+    virtual bool Prepare();
     virtual void Update();
     virtual void Render();
-    virtual void Stop();                // 0x00013AD0
+    virtual void Release();                // 0x00013AD0
 
     void UpdateMovingParts(SCarDefinition *car, SCarDamage *damage);    // 0x00012930 (this=ESI, car=EAX, damage on the stack, ret 4)
 
     char     pad1c4[0x1D0 - 0x1C4];
     CGtCamera m_camera;                  // +0x1D0 (g_game+0x2D2C0); m_40 = the view camera
     char     pad_sub[0x74 - sizeof(CGtCamera)];
-    int      m_step;                    // +0x244 start-up step (1 after Reset, 0x18 after Stop)
+    int      m_step;                    // +0x244 start-up step (1 after Construct, 0x18 after Release)
 };
 
 extern int g_bootKeepView;              // 0x004A1C70 (non-zero keeps the camera preset)

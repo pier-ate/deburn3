@@ -175,9 +175,9 @@ real early-out on +0xC44.
 Per-frame service of the race object: reports the frame to the net listener, services the audio
 engine and, while no local player has paused, advances both player flows by the frame time.
 
-## 0x00017450 CTaskLink::Start
+## 0x00017450 CStageBase::Prepare
 
-FUNCTION: 0x00017450 ?Start@CTaskLink@@UAE_NXZ
+FUNCTION: 0x00017450 ?Prepare@CStageBase@@UAE_NXZ
 (f2c 6 -> MATCH: the first loop's `add edx,8` / `add eax,0x27E0` order follows the base the car array is
 read from: `this` + member offset, not the Data() sub-object pointer; esc187/esc323/esc660 tried ~40 loop
 and helper forms on the data-pointer base, all 6 or worse.)

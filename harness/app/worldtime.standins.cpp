@@ -15,8 +15,8 @@ CGraphicsManager g_graphicsManager;
 CB3World       g_world;
 struct CBoostEffectView { int x[4]; };
 
-// 0x17450 CTaskLink::StartRace: this=ECX (copied to ESI), returns AL.
-bool CTaskLink::Start()                 // the base's own virtual slot 1 (esc681): no pin needed
+// 0x17450: this=ECX (copied to ESI), returns AL.
+bool CStageBase::Prepare()                // the base's own virtual slot 1 (esc681): no pin needed
 {
     g_op();
     g_sink = reset;
@@ -214,9 +214,9 @@ __declspec(naked) RwCamera *RwCameraEndUpdate(RwCamera *camera)
     __asm ret
 }
 
-// CB3OnlineStage::GetLapCount (0x1AF30) is defined in src/app/worldtime.cpp.
+// CB3OnlineStage::GetNumLaps (0x1AF30) is defined in src/app/worldtime.cpp.
 
-// ---- p129_hot: CB3OnlineStage::Stop (0x1ADF0) callees ----
+// ---- p129_hot: CB3OnlineStage::Release (0x1ADF0) callees ----
 #include "cg1/netclock.h"
 #include "cg1/buddyclient.h"
 static void *volatile g_wtEsc[8];
@@ -232,7 +232,7 @@ extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *u
 PIN_FUNC(BuddyApiLogin);
 PIN_FUNC(BuddyApiPresence);
 
-// ---- p134_app: CB3OnlineStage::Start callees ----
+// ---- p134_app: CB3OnlineStage::Prepare callees ----
 // 0xFEDF0 CNetSession::SortPlayerIds: this=ESI (used after calls, never written).
 void CNetSession::SortPlayerIds()
 {

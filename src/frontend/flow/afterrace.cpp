@@ -692,7 +692,7 @@ unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskA(CFlowModeView *mode)
         break;
     case 1:
         if (mode->AllowRestartButton()) {
-            if (mode->GetNumRoundsPlayed() >= g_game.current->GetLapCount())
+            if (mode->GetNumRoundsPlayed() >= g_game.current->GetNumLaps())
                 result = 0x200001;
             else
                 result = 0x8000000001;
@@ -722,7 +722,7 @@ unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskB(CFlowModeView *mode)
         if (!g_worldReady)
             result = 0;
         else if (mode->AllowRestartButton()) {
-            if (mode->GetNumRoundsPlayed() >= g_game.current->GetLapCount())
+            if (mode->GetNumRoundsPlayed() >= g_game.current->GetNumLaps())
                 result = 0x280000;
             else
                 result = 0x8000080000;

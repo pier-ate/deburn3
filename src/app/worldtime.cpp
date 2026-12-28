@@ -80,23 +80,23 @@ int g_3C83D0 = 1;                                        // 0x003C83D0 nothing r
 HEADER_INLINE(bool IsNearZero(float x))
 
 // FUNCTION: 0x00019fe0
-void CB3OnePlayerStage::Reset()
+void CB3OnePlayerStage::Construct()
 {
     reset = true;
     mode = 0;
     owner = 0;
 }
 
-// FUNCTION: 0x0001a000 ?Start@CB3OnePlayerStage@@
+// FUNCTION: 0x0001a000 ?Prepare@CB3OnePlayerStage@@
 // Starts the race and sets up the HUD for one player; false while it is not ready. The flag `raceStarted` must stay.
-bool CB3OnePlayerStage::Start()
+bool CB3OnePlayerStage::Prepare()
 {
     g_onlineStage = false;
     bool raceStarted = false;
     if (g_memoryManager.m_modeHold <= 0) {
         if (g_memoryManager.mode != 1)
             g_memoryManager.mode = 1;
-        if (!CTaskLink::Start())
+        if (!CStageBase::Prepare())
             return false;
         raceStarted = true;
     }
@@ -107,7 +107,7 @@ bool CB3OnePlayerStage::Start()
     g_raceStartTime = g_timeNow;
     g_raceViewFlag = false;
     g_graphicsManager.SetView(0);
-    int layout = mode->HudLayout();
+    int layout = mode->GetHUDType();
     g_hudManager.players[0].rectMin.x = kThirty;
     g_hudManager.players[0].rectMin.y = 22.0f;
     g_hudManager.players[0].rectMax.x = g_hudSafeRight;
@@ -132,7 +132,7 @@ void CB3OnePlayerStage::Update()
             mode->Update();
         if (owner)
             owner->Update();
-        if (mode->WantsExit())
+        if (mode->HasStageFinished())
             g_game.state = 12;
         if (g_hudHidden) {
             if (!g_screenSaverOn) {
@@ -146,7 +146,7 @@ void CB3OnePlayerStage::Update()
     }
     g_hudManager.Update(g_timeStep);
     if (g_app.showA)
-        mode->Render();
+        mode->UpdateCameras();
 }
 
 // The factors from the 640x480 layout to the screen. Both numbers must be read before either is multiplied.
@@ -222,7 +222,7 @@ void DrawRaceMessages(CRacer *racer)
     CVec4 colour;   // 0 to 255 until the end
     const UTF16 *msg;
     float height = 60.0f;
-    if (!((CTaskLink *)g_game.current)->mode->CanRestart() && racer->progress.startTime >= g_worldTime) {
+    if (!g_game.current->mode->CanRestart() && racer->progress.startTime >= g_worldTime) {
         int n = (int)ceil((double)(racer->progress.startTime - g_worldTime));
         UTF16 *p = buf;
         if (n < 0) {
@@ -235,7 +235,7 @@ void DrawRaceMessages(CRacer *racer)
         colour.v = RaceMsgColour(255.0f);
     } else {
         float d;
-        if (((CTaskLink *)g_game.current)->mode->CanRestart() && (d = racer->progress.startTime - g_worldTime) <= 1.2f && d >= 0.0f) {
+        if (g_game.current->mode->CanRestart() && (d = racer->progress.startTime - g_worldTime) <= 1.2f && d >= 0.0f) {
             height = 50.0f;
             float a = (1.2f - d) * 1.0526316f;
             msg = (const UTF16 *)g_textBank->strings[0x4A5];
@@ -305,9 +305,9 @@ void CB3OnePlayerStage::Render()
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
     UpdateBoostEffects(g_raceState.racerPool, camera, &g_boostEffectView);
     g_world.BeginFrame();
-    CTaskMode *currentMode = mode;
+    CB3StageLogic *currentMode = mode;
     bool paused;
-    if (currentMode && currentMode->IsPaused(0))
+    if (currentMode && currentMode->IsUsingTakedownCamera(0))
         paused = true;
     else
         paused = false;
@@ -349,13 +349,13 @@ void CB3OnePlayerStage::Render()
 }
 
 // FUNCTION: 0x0001a830
-void CB3OnePlayerStage::Stop()
+void CB3OnePlayerStage::Release()
 {
     reset = true;
     if (owner)
         owner->Release();
     if (mode)
-        mode->Stop();
+        mode->Release();
     float now = g_timeNow;
     g_raceViewReset = true;
     g_raceViewFlag = true;
@@ -368,9 +368,9 @@ void CB3OnePlayerStage::Stop()
 }
 
 // FUNCTION: 0x0001a8b0
-bool CTaskLink::IsFinished()
+bool CRaceStage::StartReplay()
 {
-    if (mode->IsFinished()) {
+    if (mode->StartReplay()) {
         g_raceOver = true;
         return true;
     }
@@ -378,7 +378,7 @@ bool CTaskLink::IsFinished()
 }
 
 // FUNCTION: 0x0001a8d0
-int CTaskLink::GetLapCount()
+int CRaceStage::GetNumLaps()
 {
     int laps = 0;
     if (g_gameDataLoaded)

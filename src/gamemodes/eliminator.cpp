@@ -88,20 +88,20 @@ void CB3OfflineLapEliminatorLogic::Update()
             CRacer *racer = g_raceState.racers[i];
             if (racer->progress.state != RACESTATE_RACING)
                 continue;
-            ((CLink *)g_session)->mode->OnRaceCarFinished(racer, FINISH_WON);
+            ((CStageBase *)g_session)->mode->OnRaceCarFinished(racer, FINISH_WON);
             racer->progress.retiredSlice = racer->progress.slice;
             racer->progress.retiredSection = ((CCarEntity *)g_slotCars[racer->progress.slot].car)->m_streamSection;
             CRaceProgress *progress = &racer->progress;
             progress->finishReason = FINISH_WON;
             progress->state = RACESTATE_FINISHED;
             if (g_session) {
-                CB3StageLogic *mode = ((CLink *)g_session)->mode;
+                CB3StageLogic *mode = ((CStageBase *)g_session)->mode;
                 if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
                     if (!g_snapshotReplaying)
                         ProgressReplayHook(progress);
                 }
                 if (g_session) {
-                    mode = ((CLink *)g_session)->mode;
+                    mode = ((CStageBase *)g_session)->mode;
                     if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
                         if (g_snapshotReplaying)
                             break;
@@ -164,9 +164,9 @@ void CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap(CRacer *racer)
 }
 
 // FUNCTION: 0x00024ee0
-bool CB3OfflineLapEliminatorLogic::ClearUpCrash(int id)
+bool CB3OfflineLapEliminatorLogic::ClearUpCrash(int racerIndex)
 {
-    if (g_playerCar->m_racerIndex == id && g_raceState.racerPool[0].progress.finishReason == FINISH_OUT)
+    if (g_playerCar->m_racerIndex == racerIndex && g_raceState.racerPool[0].progress.finishReason == FINISH_OUT)
         return false;
     return true;
 }

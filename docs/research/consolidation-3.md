@@ -119,7 +119,7 @@ New matches:
   | `g_fe_55AB64` | `C_vt_003ABE5C::m_selection` |
   | `PollPromptBar` | `C_vt_003AB5A0::Poll(player, accept)` |
   | `SfxFunc_141480` | `CSfxPlayer::Func_141480` (sfxplayer.h) |
-  | `FeLinkVehicleId` | `CLink::VehicleId()` (raceobj.h; see the `__int64` rule below) |
+  | `FeLinkVehicleId` | `CStageBase::VehicleId()` (raceobj.h; see the `__int64` rule below) |
 
   screens/crasheventtitle 0x73AE0 is now `C_vt_003AC00C::Activate()`, with `this` on the stack as in the game.
   It still differs only in the documented `and esp,-8` frame.
@@ -189,7 +189,7 @@ These are also in `ltcg-matching.md`.
    into registers. `sm.m_current && sm.m_current->m_id == id` compares memory (locks 0x18B30).
 3. **An `__int64` member in a class that introduces its own vptr pads the vptr to 8 bytes** and
    moves every field by 4 (the same effect hddfile.h notes for `IFile`). Reach such fields through an
-   accessor (`CLink::VehicleId()`). Adding a `CgsID` member to `CLink` broke C_vt_003AC124 and
+   accessor (`CStageBase::VehicleId()`). Adding a `CgsID` member to `CStageBase` broke C_vt_003AC124 and
    screens/cheatmenu until it was removed.
 4. **Don't put polymorphic members in globally-defined aggregates.** `g_game` is defined in dozens of
    harness drivers. A virtual member gives it a constructor and a vtable reference.

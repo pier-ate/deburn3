@@ -1,6 +1,6 @@
 // CB3Game: the game itself, one global object g_game at 0x004A71A0 (over 0x2E220 bytes). It is constructed by
 // 0x00015790 at start-up and owns the input, the frame clock, the start-up loading, the race set-ups, the 16
-// game-mode objects and the active task (`current`): the front end or a race.
+// game-mode objects and the stage that runs (`current`, a CStageBase of app/stagebase.h): the front end or a race.
 // src/game/gameobj.cpp has its functions; the names of this file and of "ConstructRaceObj" are from a time when it was taken for the race.
 // Many member names are still offsets or guesses.
 #ifndef GAME_RACEOBJ_H
@@ -15,34 +15,6 @@
 #include "gamemodes/task.h"
 #include "track/lapcounter.h"
 
-class CB3StageLogic;                        // the rules of a game mode (include/gamemodes/gamemode.h)
-
-// What CB3Game::current points at: the active task, a race or the front end (0x004D4798 g_special is
-// one, and the front-end loader g_frontEnd is stored there too). Its `mode` (+0x1B8) holds the rules of the
-// game mode being played; +0x1BC is the owning task. The same class as CStageBase (app/stagebase.h), seen from outside.
-class CLink
-{
-public:
-    virtual void Reset();
-    virtual void Start();
-    virtual void Update();
-    virtual void Render();
-    virtual void Stop();
-    virtual void IsFinished();
-    virtual int  GetLapCount();         // slot 6 (+0x18)
-
-    // +0x70: the vehicle's CgsID (passed to FindCrashEventIndex by 0x73AE0). Not a CgsID member: an
-    // __int64 would make the class 8-aligned and pad the vptr to 8 bytes, moving every field.
-    CgsID      VehicleId() const { return *(const CgsID *)(pad004 + 0x70 - 4); }
-
-    // +0x08: the track, the cars and the files of the race (track/series.h). Not a member for the same reason.
-    __forceinline struct CLinkSetup *Setup() { return (struct CLinkSetup *)(pad004 + 8 - 4); }
-
-    char       pad004[0x1B8 - 4];
-    CB3StageLogic *mode;                    // +0x1B8
-    CTask     *owner;                   // +0x1BC (e.g. CB3Game::series), or 0
-};
-
 // The event being played in a series; only its id is known.
 struct CEventInfo
 {
@@ -51,7 +23,7 @@ struct CEventInfo
 };
 
 // +0x2E070: the task that runs a series of events, track/series.h's CB3ChampionshipChallenge (vtable 0x3A962C). This is a view
-// of its data only, so that CB3Game does not need the class; comparisons with CLink::owner cast its address.
+// of its data only, so that CB3Game does not need the class; comparisons with CStageBase::owner cast its address.
 struct CSeriesView
 {
     char        pad[8];                 // vptr, m_04
@@ -122,7 +94,7 @@ struct CB3Game
     bool        pollWhileLoading;                 // 0x2CE62
     char        pad2CE63[5];
     // The program's tasks, then the rules of the game modes, then the challenges. Only their place is declared: other files
-    // reach them by IN_OBJECT macros (g_frontEnd, g_tracker, g_onlineSetup, g_singleRaceLogic ...). g_special (CLink,
+    // reach them by IN_OBJECT macros (g_frontEnd, g_tracker, g_onlineSetup, g_singleRaceLogic ...). g_special (CStageBase,
     // 0x004D4798) is crashSetup2P's address.
     char        frontEnd[0x2D0F0 - 0x2CE68];            // 0x2CE68 CB3FrontEnd
     char        carViewer[0x2D430 - 0x2D0F0];           // 0x2D0F0 CCarViewer (g_tracker, g_carViewerStage)
@@ -158,7 +130,7 @@ struct CB3Game
     char        pad2E194[0x2e1c8 - 0x2e194];
     int         netStampJumped;         // 0x2e1c8 set to 1 when a network player's stamp jumps by more than 4; no reader known
     char        pad2E1CC[4];
-    CLink      *current;                // 0x2e1d0 (0x004D5370)
+    CStageBase      *current;                // 0x2e1d0 (0x004D5370)
     CB3FrontEnd  *nextTask;                  // 0x2e1d4 (pending task; set to &g_frontEnd)
     bool        quit;                   // 0x2e1d8 (0x004D5378; main() ends when it is set)
     char        pad5[0x2e1dc - 0x2e1d9];
@@ -241,7 +213,7 @@ typedef char CRaceObj_check_state[((unsigned)&((CB3Game *)0)->state == 0x2e214) 
 
 extern struct CAppState g_app;  // 0x004A4B90
 #define g_paused IN_OBJECT(g_app, 0, bool *)  // 0x004A4B90 (first byte of another global)
-#define g_special IN_OBJECT(g_game, 0x2d5f8, CLink *)  // 0x004D4798
+#define g_special IN_OBJECT(g_game, 0x2d5f8, CStageBase *)  // 0x004D4798
 extern CB3Game g_game;                 // 0x004A71A0
 
 #endif

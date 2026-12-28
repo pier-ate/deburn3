@@ -277,7 +277,7 @@ bool CSnapshotBuffer::Prepare()
 int (*volatile g_replayModeSlot)(void *mode);
 bool CB3Game::IsCrashMode()
 {
-    CLink *cur = current;
+    CStageBase *cur = current;
     if (!cur)
         return false;
     CB3StageLogic *m = cur->mode;
@@ -645,7 +645,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     g_modeAA240.GetHUDType();
     g_modeAA240.GetRacePositionType();
     g_modeAA240.OnNetworkCarDeath(racer);
-    g_modeAA240.DamageRaceCar(racer, a, b);
+    g_modeAA240.DamageRaceCar(racer, (CRacer *)a, b);
     mode->OnQuit();
     g_mode9528.ResetState();
     r += g_mode9528.UpdateStartWait();

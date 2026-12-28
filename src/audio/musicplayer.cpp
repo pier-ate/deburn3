@@ -624,7 +624,7 @@ void CMusicPlayer::Init()
 }
 
 // FUNCTION: 0x00153be0 ?PrepareStep@CMusicPlayer@@QAE_NH@Z (this=EAX, a on the stack, ret 4)
-// The music player's start step, polled by CB3FrontEnd::Start (state 9, a=0) and 0x13EC1D (a=5). Its m_prepareState:
+// The music player's start step, polled by CB3FrontEnd::Prepare (state 9, a=0) and 0x13EC1D (a=5). Its m_prepareState:
 // 1/0x18/0x19 restart; 2 cue-bank load tail (unless the race mode is 0x4D4008); 4 stop/reset (unless 0x4D4798);
 // 6/0x17 pick a random start offset and restart the stream; 7 play; then (8+) apply the mode and the volume.
 #define g_currentTask IN_OBJECT(g_game, 0x2e1d0, void **)  // 0x004D5370 (g_game's current mode)

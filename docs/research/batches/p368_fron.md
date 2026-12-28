@@ -40,6 +40,6 @@ Proposed config/symbols.csv rows
 
 Context-pack gaps / errors
 - 0xE3F20 size 0x274 in the batch vs real 0x25f (jump table follows).
-- The pack did not list that 0x73060's callee 0x73490 is undecompiled (it did) but gave no hint that `g_session+0x1B8` is CLink::mode (V40) and +0x1BC CLink::owner; found via grep of raceobj.h.
+- The pack did not list that 0x73060's callee 0x73490 is undecompiled (it did) but gave no hint that `g_session+0x1B8` is CStageBase::mode (V40) and +0x1BC CStageBase::owner; found via grep of raceobj.h.
 - Pack lists struct field names from the this-type only; the g_profile+0x40/0x44/0x200 fields and g_frontEndRequest +0x78/+0x7c/+0x80 have no named members (raw offsets used).
 - ctxpack did not say SetRowType/Func_E7640 had existing stand-ins in stubs.cpp that must be deleted when the real body goes in (it only listed the stand-in file).

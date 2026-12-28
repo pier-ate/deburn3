@@ -24,7 +24,7 @@ unsigned int g_2dBatchCount;
 #define g_textBank2 IN_OBJECT(g_game, 0x2e190, CTextBank **)  // 0x004D5330
 
 CB3TwoPlayerSplitScreenStage g_splitTask;             // g_game+0x2D5F8
-CTaskLink *volatile g_task = &g_splitTask;
+CRaceStage *volatile g_task = &g_splitTask;
 char *g_blocks[2];
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
@@ -32,11 +32,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     // 0x1609C: mov eax,[ebp+0x2e1fc]; lea ecx,[ebp+0x2e18c]; call (result unused)
     LoadTextBank((CTextBank *)g_blocks[0], &g_textBank);
     LoadTextBank((CTextBank *)g_blocks[1], &g_textBank2);
-    CTaskLink *t = g_task;
-    t->Reset();
-    if (t->Start())
+    CRaceStage *t = g_task;
+    t->Construct();
+    if (t->Prepare())
         t->Update();
     t->Render();
-    t->Stop();
-    t->StartReplay();
+    t->Release();
+    t->Destruct();
 }
