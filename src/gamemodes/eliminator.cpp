@@ -88,20 +88,20 @@ void CB3OfflineLapEliminatorLogic::Update()
             CRacer *racer = g_raceState.racers[i];
             if (racer->progress.state != RACESTATE_RACING)
                 continue;
-            ((CStageBase *)g_session)->mode->OnRaceCarFinished(racer, FINISH_WON);
+            g_session->mode->OnRaceCarFinished(racer, FINISH_WON);
             racer->progress.retiredSlice = racer->progress.slice;
             racer->progress.retiredSection = ((CCarEntity *)g_slotCars[racer->progress.slot].car)->m_streamSection;
             CRaceProgress *progress = &racer->progress;
             progress->finishReason = FINISH_WON;
             progress->state = RACESTATE_FINISHED;
             if (g_session) {
-                CB3StageLogic *mode = ((CStageBase *)g_session)->mode;
+                CB3StageLogic *mode = g_session->mode;
                 if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
                     if (!g_snapshotReplaying)
                         ProgressReplayHook(progress);
                 }
                 if (g_session) {
-                    mode = ((CStageBase *)g_session)->mode;
+                    mode = g_session->mode;
                     if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
                         if (g_snapshotReplaying)
                             break;

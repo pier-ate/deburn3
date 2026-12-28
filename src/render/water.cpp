@@ -146,7 +146,7 @@ void __stdcall RestoreBackBuffer(CGraphicsManager *gm);
 void CGraphicsManager::CompositeView(const float *view)
 {
     RestoreBackBuffer(this);
-    bool split = (void *)g_session == (void *)&g_game.crashSetup2P && !g_crashSceneActive;
+    bool split = g_session == &g_special && !g_crashSceneActive;
     g_rwXbStageTexture[0] = m_blurSurfaces[0];
     RwXbSetStageState(0, 0, 3);
     CvStageState(0, 1, 3);
@@ -1248,7 +1248,7 @@ void FeViewPassB(CFeViewRecord *recp)
 // Runs the two passes of the speed blur, unless they are switched off or this is the two-player crash mode.
 void FeViewDrawPasses(CFeViewRecord *rec)
 {
-    if (g_graphicsManager.m_feViewPasses && (void *)g_session != (void *)&g_game.crashSetup2P) {
+    if (g_graphicsManager.m_feViewPasses && g_session != &g_special) {
         FeViewPassA(rec);
         FeViewPassB(rec);
     }

@@ -59,7 +59,7 @@ bool CB3ReplaySymbolComponent::Prepare()
     int layer = m_layer;
     int root = g_feFade.m_texDict.m_textureId;
     int top = layer + 1;
-    if (!(g_session && (void *)g_session == &g_game.crashSetup2P)) {
+    if (!(g_session && g_session == &g_special)) {
         m_barA = g_feFade.m_texDict.Alloc(root, layer);
         m_barB = g_feFade.m_texDict.Alloc(root, layer);
     }
@@ -87,7 +87,7 @@ bool CB3ReplaySymbolComponent::Prepare()
 // Places the two bars: `phase` 0 = just outside the screen, 1 = fully in.
 void CB3ReplaySymbolComponent::SlideBars(float phase)
 {
-    if (g_session && (void *)g_session == &g_game.crashSetup2P)
+    if (g_session && g_session == &g_special)
         return;
     float w;
     {

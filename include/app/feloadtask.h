@@ -35,7 +35,7 @@ struct CFeStreamBuffer
 struct SFeLoaderData
 {
     char            m_pad000[8];
-    char            m_setup[0x1B8 - 8]; // +0x008 the set-up of a race in the other stages (track/series.h's CLinkSetup)
+    char            m_setup[0x1B8 - 8]; // +0x008 the set-up of a race in the other stages (track/series.h's SRaceSetupData)
     char            m_pad1B8[0x1C8 - 0x1B8];    // CStageBase's mode, owner and reset
     int             m_frontEndTextures; // +0x1C8 the buffer with Data/Frontend.txd, a CPackedTable *
     int             m_stageHeaders;     // +0x1CC the buffer with Data/stagehed.bin

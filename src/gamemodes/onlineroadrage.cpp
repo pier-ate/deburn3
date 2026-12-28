@@ -105,7 +105,7 @@ static __forceinline void AddPoints(int &total, int points) { total += points; }
 
 static inline CB3StageLogic *SessionMode()
 {
-    return ((CStageBase *)g_session)->mode;
+    return g_session->mode;
 }
 
 // FUNCTION: 0x00028950

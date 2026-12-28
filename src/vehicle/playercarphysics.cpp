@@ -1796,7 +1796,7 @@ struct CMvpWallCrash
 int CVehicle::DoDrivingWorldCollision()
 {
     CVehicle *c = this;
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     if (!(c->m_collisionOff & 5)) {
         int i = 0;                      // must be set first and used as the counts' zero
         CContactAccum acc;
@@ -2744,7 +2744,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
             if (c->m_boostStart && lonF > 0.0f) {
                 // Boost start: the tyres pull harder (4 times in the two online crash modes, else 8). Two heavy cars do not
                 // turn in the first moment.
-                void *mode = g_onlineStage ? g_session->m_mode : 0;
+                void *mode = g_onlineStage ? g_session->mode : 0;
                 if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
                     lonF *= krLaunchPullSpecial;
                 else
@@ -2909,10 +2909,10 @@ tail:
 // racer `slot`, or by its own racer in the modes in which several players crash together.
 static __forceinline void StartCrashInline(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo)
 {
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     if (!mode->IsCrashBattle()) {
         if (g_session) {
-            void *m = g_session->m_mode;
+            void *m = g_session->mode;
             if (m == (void *)&g_teamCrashLogic || m == (void *)&g_crashRules2P || m == (void *)g_modeA)
                 goto usePlayerSlot;
         }
@@ -2930,7 +2930,7 @@ static __forceinline bool StepsInHalves(CCarSlot9Base *car, bool &half)
     if (car->m_racer->progress.kind == 0)
         half = true;
     if (car->m_racer->progress.kind == 2) {
-        void *mode = g_session->m_mode;
+        void *mode = g_session->mode;
         if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
             return half = true;
     }
@@ -3049,7 +3049,7 @@ void CCarSlot9Base::StepPhysics(int arg)
         CrashStartRacer(this, racer->progress.slot, 0, 0);
     if (!g_session)
         return;
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     if (!mode)
         return;
     if (!(mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5))
@@ -3207,7 +3207,7 @@ void CVehicle::CrashStep(float dt)
     CVehicle *c = this;
     bool half = false;
     if (g_onlineStage) {
-        void *mode = g_session->m_mode;
+        void *mode = g_session->mode;
         if (mode && (mode == g_modeA || mode == g_modeB))
             half = true;
     }

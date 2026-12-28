@@ -186,13 +186,13 @@ void CB3ChampionshipChallenge::OnChallengeFinishDriving()
 // builds the track's gamedata path and switches the menu flow and game to the loading state.
 void CB3ChampionshipChallenge::LoadStage(int stage)
 {
-    CLinkSetup *linkSetup = g_game.current->Setup();
+    SRaceSetupData *linkSetup = &g_game.current->setup;
     m_stage = stage;
     CSeriesStage *stageInfo = &m_info->stages[stage];
     linkSetup->track = stageInfo->track;
     linkSetup->event = stageInfo->event;
-    g_game.trackList.GetTrackPath(linkSetup->path, g_game.trackList.ids[g_game.trackList.Find(stageInfo->track)]);
-    strcat(linkSetup->path, g_gameDataFile);
+    g_game.trackList.GetTrackPath(linkSetup->trackPath, g_game.trackList.ids[g_game.trackList.Find(stageInfo->track)]);
+    strcat(linkSetup->trackPath, g_gameDataFile);
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = 8;
     g_replayRunning = false;

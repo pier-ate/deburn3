@@ -139,7 +139,6 @@ static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
     g_rwXbRenderState[state] = value;
 }
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
-struct CModelBlurState;
 
 static __forceinline void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, SModelDrawState *state, int pass, unsigned short mask, unsigned short arg)
 {
@@ -193,9 +192,8 @@ void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, 
 // panels', partResult[] the skin matrices of a dented body, partPairA[] those of a dented panel.
 // visible: 0 = outside the view, 1 = wholly in it, else partly. An undamaged car is one mesh, body and panels together (set60).
 // Must stay: fields and loop limits read again at each use, one counter `i` for all loops, products assigned to locals.
-void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, void *block, int lod)
+void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *block, int lod)
 {
-#define state ((SModelDrawState *)stateArg)
 #define blk ((SCarDamage *)block)
 #define pl ((SCarDefinition *)placement)
 #define anyPartOff (blk->partFlags[6])                              // +0x1022 PrepareTrafficView's result
@@ -381,7 +379,6 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
             }
         }
     }
-#undef state
 #undef blk
 #undef pl
 #undef anyPartOff

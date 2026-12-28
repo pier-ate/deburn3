@@ -31,7 +31,7 @@
 // The rules of the game mode that runs, or 0.
 static __forceinline CB3StageLogic *SessionMode()
 {
-    return g_session ? ((CStageBase *)g_session)->mode : 0;
+    return g_session ? g_session->mode : 0;
 }
 
 // 0x2425D0, EA's voice chat library: ends the voice chat (session +0x91B8).

@@ -121,7 +121,7 @@ bool CB3PromptBarComponent::Refresh()
         CVec2 textAnchor(0.0f, krLayoutSizeY);
         ((CFeSpriteSetup *)m_lowerPanel)->SetupPanel(&textAnchor, &textPivot, &textSize);
     }
-    if ((void *)g_session != (void *)&g_frontEnd) {
+    if (g_session != &g_frontEnd) {
         m_upperPanelCopy = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
         FeCopySprite(m_upperPanel, m_upperPanelCopy);
     }

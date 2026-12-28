@@ -57,81 +57,9 @@ const float krGapBehind   = 5.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants469(float r) { return r * krFarGap + r * krFarthestGap + r * krFullPace + r * krFastGap + r * krMediumGap; }
 
-// The road position of the AI driver (+0x18C4 segment, +0x18C8 node), as 0x1709F0 reads it.
-struct CAIDriverRoadView
-{
-    char           pad00[0x18C4];
-    CRoadSeg      *m_seg;               // +0x18C4
-    unsigned short m_node;              // +0x18C8
-};
 extern void __stdcall RepositionCarInLane(CB3PlayerCar *self);     // 0x18E3E0 (vehiclemodel.cpp)
 
-// The driver fields Update (0x170820) touches.
-struct CAIDriverUpdateView
-{
-    char           pad00[0x16C8];
-    int            m_livesLeft;              // +0x16C8
-    char           pad16CC[0x18C4 - 0x16CC];
-    CRoadSeg      *m_seg;               // +0x18C4
-    char           pad18C8[0x18D0 - 0x18C8];
-    int            m_slice;              // +0x18D0
-    char           pad18D4[0x1904 - 0x18D4];
-    int            m_framesOffRoad;              // +0x1904
-    char           pad1908[0x1BE4 - 0x1908];
-    float          m_oncomingWait;              // +0x1BE4
-    float          m_oncomingTimeLeft;              // +0x1BE8
-    char           pad1BEC[4];
-    bool           m_oncomingAllowed;              // +0x1BF0
-    char           pad1BF1[0x2440 - 0x1BF1];
-    void          *m_car;               // +0x2440
-    char           pad2444[0x244C - 0x2444];
-    float          m_roadHeight;              // +0x244C
-    char           pad2450[0x245A - 0x2450];
-    unsigned short m_lastGoodSlice;              // +0x245A
-    char           pad245C[2];
-    bool           m_skipNextUpdate;              // +0x245E
-    char           pad245F;
-    int            m_framesBelowRoad;              // +0x2460
-};
 extern void ResetCarInSlice(int value, void *carField, CRacer *driver);    // 0x1714F0 (below)
-// Only slot 9 is called (jmp [vtable+0x24]); never instantiated, so no vtable is emitted.
-struct CAIDriverSlotView
-{
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
-    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
-};
-
-// The driver fields Prepare (0x1706A0) sets up.
-struct CAIDriverStartView
-{
-    char           pad00[0x50];
-    SCarPartModel *m_model;             // +0x50 the car's model (SCarDefinition::model)
-    char           pad54[0x19E0 - 0x54];
-    float          m_checkpointTimes[8];           // +0x19E0
-    char           pad1A00[0x1BE4 - 0x1A00];
-    float          m_oncomingWait;              // +0x1BE4
-    float          m_oncomingTimeLeft;              // +0x1BE8
-    float          m_driftCornerSpeed;              // +0x1BEC
-    unsigned char  m_oncomingAllowed;              // +0x1BF0
-    char           pad1BF1;
-    unsigned char  m_1bf2;              // +0x1BF2
-    char           pad1BF3[0x213C - 0x1BF3];
-    float          m_213c;              // +0x213C
-    char           pad2140[0x2444 - 0x2140];
-    float          m_carWidth;              // +0x2444
-    float          m_carLength;              // +0x2448
-    float          m_roadHeight;              // +0x244C
-    int            m_attackMode;             // +0x2450
-    float          m_lastCheckpointTime;              // +0x2454
-    unsigned short m_lastSlice;              // +0x2458
-    unsigned short m_lastGoodSlice;              // +0x245A
-    signed char    m_nextCheckpoint;              // +0x245C
-    bool           m_crashProtected;              // +0x245D
-    bool           m_skipNextUpdate;              // +0x245E
-    char           pad245F;
-    int            m_framesBelowRoad;              // +0x2460
-    int            m_loadState;              // +0x2464
-};
 
 // FUNCTION: 0x001706a0 ?Prepare@CB3AICar@@UAE_NXZ
 // Loads the model, then (once a race is set up) resets the driver's steering state and the
@@ -142,7 +70,7 @@ bool CB3AICar::Prepare()
         return false;
     if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)
         goto done;
-    CAIDriverStartView *v = (CAIDriverStartView *)this;
+    CRacer *r = RacerOf(this);
     switch (m_loadState) {
     case 1:
     case 0x18:
@@ -154,85 +82,85 @@ bool CB3AICar::Prepare()
     }
     m_driveDir.v = _mm_setzero_ps();
     m_lastDriveDir.v = _mm_setzero_ps();
-    v->m_skipNextUpdate = false;
-    v->m_crashProtected = false;
-    v->m_carLength = v->m_model->anchorA.z - v->m_model->anchorB.z;
-    v->m_carWidth = v->m_model->anchorA.x - v->m_model->anchorB.x;
-    v->m_roadHeight = 0.0f;
-    v->m_nextCheckpoint = -1;
-    v->m_framesBelowRoad = 0;
-    v->m_lastCheckpointTime = 0.0f;
-    v->m_lastSlice = 0xFFFF;
-    v->m_lastGoodSlice = 0xFFFF;
+    r->progress.skipNextUpdate = false;
+    r->progress.crashProtected = false;
+    r->progress.carLength = r->Definition().model->anchorA.z - r->Definition().model->anchorB.z;
+    r->progress.carWidth = r->Definition().model->anchorA.x - r->Definition().model->anchorB.x;
+    r->progress.roadHeight = 0.0f;
+    r->progress.nextCheckpoint = -1;
+    r->progress.framesBelowRoad = 0;
+    r->progress.lastCheckpointTime = 0.0f;
+    r->progress.lastSlice = 0xFFFF;
+    r->progress.lastGoodSlice = 0xFFFF;
     // Must be cleared byte by byte.
     for (int i = 0; i < 0x20; i++)
-        ((unsigned char *)v->m_checkpointTimes)[i] = 0;
-    CB3StageLogic *mode = g_session->m_mode;
+        ((unsigned char *)r->progress.checkpointTimes)[i] = 0;
+    CB3StageLogic *mode = g_session->mode;
     if (mode)
-        v->m_attackMode = mode->GetAIMode();
+        r->progress.attackMode = mode->GetAIMode();
     else
-        v->m_attackMode = 0;
-    if (!((CB3AIDriver *)&m_planner)->Prepare())
+        r->progress.attackMode = 0;
+    if (!r->progress.Driver().Prepare())
         return false;
-    v->m_213c = 20.0f;
-    v->m_oncomingWait = krStartGap;
-    v->m_oncomingTimeLeft = 0.0f;
-    v->m_1bf2 = 1;
-    v->m_oncomingAllowed = 0;
-    v->m_driftCornerSpeed = 170.0f;
+    m_planner.m_73c = 20.0f;
+    m_planner.m_oncomingWait = krStartGap;
+    m_planner.m_oncomingTimeLeft = 0.0f;
+    m_planner.m_1f2 = true;
+    m_planner.m_oncomingAllowed = false;
+    m_planner.m_driftCornerSpeed = 170.0f;
 done:
     return true;
 }
 
 // FUNCTION: 0x00170820
-// Per-frame driver update: runs the two-phase (down, then up) timer pair at +0x1BE4/+0x1BE8, steps the shared model,
-// then, once the car is on the road and the driver is active, keeps the spline position (rebasing the car when the
-// position drifts past 200) and runs the planner; a driver that is not flagged finished re-enters slot 9.
+// Per-frame driver update: runs the two-phase (down, then up) timer pair of the oncoming lanes, steps the shared model,
+// then, once the car is on the road and the driver is active, puts a car back that has been off the road for 200 frames
+// and runs the planner; a car without full physics is moved by UpdateOutOfRange.
 void CB3AICar::Update()
 {
-    CAIDriverUpdateView *v = (CAIDriverUpdateView *)this;
-    if (v->m_oncomingAllowed) {
-        v->m_oncomingTimeLeft -= g_frameTime;
-        if (v->m_oncomingTimeLeft < 0.0f) {
-            v->m_oncomingAllowed = false;
-            v->m_oncomingWait = krStartGap;
+    CRacer *r = RacerOf(this);
+    if (m_planner.m_oncomingAllowed) {
+        m_planner.m_oncomingTimeLeft -= g_frameTime;
+        if (m_planner.m_oncomingTimeLeft < 0.0f) {
+            m_planner.m_oncomingAllowed = false;
+            m_planner.m_oncomingWait = krStartGap;
         }
     } else {
-        v->m_oncomingWait -= g_frameTime;
-        if (v->m_oncomingWait < 0.0f) {
-            v->m_oncomingAllowed = true;
-            v->m_oncomingTimeLeft = krStartGap;
+        m_planner.m_oncomingWait -= g_frameTime;
+        if (m_planner.m_oncomingWait < 0.0f) {
+            m_planner.m_oncomingAllowed = true;
+            m_planner.m_oncomingTimeLeft = krStartGap;
         }
     }
     CB3RaceCar::Update();
-    if (!v->m_seg || !v->m_car || !m_active)
+    if (!r->progress.roadSegment || !m_car || !m_active)
         return;
-    if (v->m_skipNextUpdate) {
-        v->m_skipNextUpdate = false;
+    if (r->progress.skipNextUpdate) {
+        r->progress.skipNextUpdate = false;
         return;
     }
-    if (v->m_livesLeft == 0) {
+    if (r->progress.livesLeft == 0) {
         UpdateDead();
         return;
     }
     UpdateAICheckpoint();
-    if (v->m_framesOffRoad > 200) {
-        ResetCarInSlice(v->m_lastGoodSlice - 8, 0, (CRacer *)this);
-        ((CVehicle *)v->m_car)->SetForwardSpeed(g_aiTuning.m_minSpeedMps * 0.44704f);
-        v->m_framesOffRoad = 0;
-        v->m_framesBelowRoad = 0;
+    if (r->progress.framesOffRoad > 200) {
+        ResetCarInSlice(r->progress.lastGoodSlice - 8, 0, r);
+        ((CVehicle *)m_car)->SetForwardSpeed(g_aiTuning.m_minSpeedMps * 0.44704f);
+        r->progress.framesOffRoad = 0;
+        r->progress.framesBelowRoad = 0;
         return;
     }
     if (!m_crashing) {
-        ((CB3AIDriver *)&m_planner)->Update();
+        r->progress.Driver().Update();
         CheckSunkBelowRoad();
         if (!((CAIDriver *)this)->IsCarFlag1550())
-            ((CAIDriverSlotView *)this)->S9();
+            UpdateOutOfRange();
         return;
     }
-    v->m_lastGoodSlice = (unsigned short)v->m_slice;
-    v->m_roadHeight = 0.0f;
-    v->m_framesBelowRoad = 0;
+    r->progress.lastGoodSlice = (unsigned short)r->progress.slice;
+    r->progress.roadHeight = 0.0f;
+    r->progress.framesBelowRoad = 0;
 }
 
 // FUNCTION: 0x00170990
@@ -257,16 +185,16 @@ void CB3AICar::StopCrashing()
 // FUNCTION: 0x001709f0 ?PutBackOnRoad@CB3AICar@@SGXPAV1@_N@Z
 // Puts the car back on the road after a restart: walks the road links (link 1 when `toPoint`, else link 0) to the
 // end of the road, then searches backwards from three nodes before it for the first free node (FindFreeRoadNode
-// stores it in the driver's +0x18C4/+0x18C8) and re-bases the model there (0x18E3E0).
+// stores it in the racer) and re-bases the model there (0x18E3E0).
 void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint)
 {
-    CAIDriverRoadView *v = (CAIDriverRoadView *)d;
-    CRoadSeg *seg = v->m_seg;
+    CRacer *r = RacerOf(d);
+    CRoadSeg *seg = r->progress.roadSegment;
     if (!seg)
         return;
     int side = toPoint != 0;
     CRoadNode *nodes = seg->m_track->m_nodes;
-    unsigned short *pnode = &v->m_node;
+    unsigned short *pnode = &r->progress.roadNode;
     int node = *pnode;
     unsigned char id = nodes[node].m_seg[side];
     unsigned short next = nodes[node].m_next[side];
@@ -285,8 +213,8 @@ void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint)
         else
             node = 0;
     }
-    CRoadSeg **pseg = &v->m_seg;
-    bool ok = seg->FindFreeRoadNode(node, (CRacer *)d, toPoint, pseg, pnode) ? true : found;
+    CRoadSeg **pseg = &r->progress.roadSegment;
+    bool ok = seg->FindFreeRoadNode(node, r, toPoint, pseg, pnode) ? true : found;
     int start = node;
     while (!ok) {
         node--;
@@ -296,7 +224,7 @@ void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint)
             else
                 node = start;
         }
-        if (seg->FindFreeRoadNode(node, (CRacer *)d, toPoint, pseg, pnode) || node == start)
+        if (seg->FindFreeRoadNode(node, r, toPoint, pseg, pnode) || node == start)
             break;
     }
     if ((*pseg)->m_track->m_nodes[*pnode].m_flags & 0xC0)
@@ -317,54 +245,7 @@ struct CAISplineTable
     char            pad14[0x30 - 0x14];
     CAISplineEntry  m_e[1];             // +0x30
 };
-// The driver fields 0x1711B0 touches.
-struct CAIDriverSplineView
-{
-    char            pad00[0x10DC];
-    float           m_time;             // +0x10DC
-    char            pad10E0[0x18D0 - 0x10E0];
-    int             m_slice;             // +0x18D0
-    char            pad18D4[0x19E0 - 0x18D4];
-    float           m_checkpointTimes[8];          // +0x19E0
-    char            pad1A00[0x2454 - 0x1A00];
-    float           m_lastCheckpointTime;             // +0x2454
-    unsigned short  m_lastSlice;             // +0x2458
-    char            pad245A[2];
-    signed char     m_nextCheckpoint;             // +0x245C
-};
-
 static inline CAISplineTable *SplineTable() { return (CAISplineTable *)g_trackDataTables[0]; }
-// The driver fields CPlannedCar::UpdateOutOfRange touches: the model matrix (rows right, up, at, position) at +0x10, the road
-// position, the wanted direction and its previous value, and the car (the tuning/physics object at +0x2440).
-struct CAIMoveCar
-{
-    char  pad00[0xBC];
-    float m_speed;                         // +0xBC
-    char  padC0[0x870 - 0xC0];
-    float m_wheelRadius;                        // +0x870
-    char  pad874[0x13D4 - 0x874];
-    float m_maxSpeedInBoost;                       // +0x13D4
-};
-struct CAIDriverMoveView
-{
-    char           pad00[0x10];
-    CMatrix        m_mat;               // +0x10
-    char           pad50[0x18C4 - 0x50];
-    CRoadSeg      *m_seg;               // +0x18C4
-    unsigned short m_node;              // +0x18C8
-    char           pad18CA[0x19C0 - 0x18CA];
-    CVec4          m_driveDir;              // +0x19C0 direction
-    CVec4          m_lastDriveDir;              // +0x19D0 previous direction
-    char           pad19E0[0x21B0 - 0x19E0];
-    CVec4          m_wantedDir;              // +0x21B0 desired direction
-    char           pad21C0[0x23C4 - 0x21C0];
-    float          m_desiredSpeed;              // +0x23C4
-    char           pad23C8[0x2440 - 0x23C8];
-    CAIMoveCar    *m_car;               // +0x2440
-    float          m_carWidth;              // +0x2444
-    char           pad2448[0x244C - 0x2448];
-    float          m_roadHeight;              // +0x244C
-};
 
 // The game calls Normalise (0x11640), Rotation (0x11900) and TransformPoint (0x13CA0) out of line here and expands the
 // other CVec4 helpers: only this wrapper may stand under inline_depth(0).
@@ -381,45 +262,45 @@ static __forceinline bool AiIsZero(const CVec4 &d)
 // Slot 9 of the driver/model vtables (called through the vtable only): the simple movement of a car without real physics.
 // Aims the model matrix along the road (the previous direction turned towards the wanted one by at most the tuning angle),
 // moves the car on, keeps it inside the lane edges, writes the matrix to the car and steps its speed towards the wanted one.
-// Must stay: v->m_node read a second time for `p`, seg->m_track read again in the edge arms, one Rotation call per arm.
+// Must stay: roadNode read a second time for `p`, seg->m_track read again in the edge arms, one Rotation call per arm.
 void CPlannedCar::UpdateOutOfRange()
 {
-    CAIDriverMoveView *v = (CAIDriverMoveView *)this;
-    CMatrix &m = v->m_mat;
-    CRoadSeg *seg = v->m_seg;
-    unsigned short node = v->m_node;
+    CRacer *r = RacerOf(this);
+    CMatrix &m = r->Matrix();
+    CRoadSeg *seg = r->progress.roadSegment;
+    unsigned short node = r->progress.roadNode;
     const CAILaneLink *pts = (const CAILaneLink *)seg->m_track->m_points;
-    const CAILaneLink *p = &pts[v->m_node];     // this lane point and the next (p[1])
-    CVec4 &prev = v->m_lastDriveDir;
+    const CAILaneLink *p = &pts[r->progress.roadNode];     // this lane point and the next (p[1])
+    CVec4 &prev = r->progress.LastDriveDir();
     unsigned p0 = p[0].m_a, p1 = p[1].m_a;
-    prev.v = v->m_driveDir.v;
-    if (!AiIsZero(prev) && AngleBetween(&v->m_wantedDir, &prev) > g_aiTuning.m_maxDesDirAngleChangeOOR) {
+    prev.v = r->progress.DriveDir().v;
+    if (!AiIsZero(prev) && AngleBetween(&r->progress.Driver().m_wantedDir, &prev) > g_aiTuning.m_maxDesDirAngleChangeOOR) {
         CVec4 want;
-        want.v = v->m_wantedDir.v;
+        want.v = r->progress.Driver().m_wantedDir.v;
         CVec4 c;
-        c = Vec4Cross(v->m_lastDriveDir, g_vecUp);
+        c = Vec4Cross(r->progress.LastDriveDir(), g_vecUp);
         float side = c.Dot(want);
         CMatrix rot;
         if (side > 0.0f)
             rot = CMatrix::Rotation(g_vecUp, 0.0f - g_aiTuning.m_maxDesDirAngleChangeOOR);
         else
             rot = CMatrix::Rotation(g_vecUp, g_aiTuning.m_maxDesDirAngleChangeOOR);
-        v->m_driveDir.v = TransformPoint(rot, v->m_lastDriveDir).v;
+        r->progress.DriveDir().v = TransformPoint(rot, r->progress.LastDriveDir()).v;
     } else {
-        v->m_driveDir.v = v->m_wantedDir.v;
+        r->progress.DriveDir().v = r->progress.Driver().m_wantedDir.v;
     }
     CVec4 dir = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[p1], ((const CVec4 *)g_trackDataTables[4])[p0]);   // must be used again below as the lane's right vector
     AiNormalise(dir);
-    m.row[2].v = v->m_driveDir.v;
+    m.row[2].v = r->progress.DriveDir().v;
     m.row[2].y = m.row[2].y + dir.y;
     CVec4 &pos = m.row[3];
-    pos.y = (pos.y - v->m_roadHeight) + v->m_car->m_wheelRadius;
+    pos.y = (pos.y - r->progress.roadHeight) + r->progress.car->m_wheelRadius;
     m.row[1].v = g_vecUp.v;
     m.row[0].v = Vec4Cross(m.row[1], m.row[2]).v;
     AiNormalise(m.row[0]);
     m.row[1].v = Vec4Cross(m.row[2], m.row[0]).v;
     AiNormalise(m.row[1]);
-    m.row[3] += v->m_driveDir * (v->m_car->m_speed * g_frameTime);
+    m.row[3] += r->progress.DriveDir() * (r->progress.car->m_speed * g_frameTime);
     {
         unsigned short n = node;
         unsigned short cnt = 1;
@@ -427,11 +308,11 @@ void CPlannedCar::UpdateOutOfRange()
         do {
             cnt--;
             if ((track->m_nodes[n].m_flags & 7) == 5) {
-                CRoadSeg *s = v->m_seg;
-                node = v->m_node;
+                CRoadSeg *s = r->progress.roadSegment;
+                node = r->progress.roadNode;
                 seg = s->FollowLink((unsigned short *)&node, 0);
                 if (!seg) {
-                    node = v->m_node;
+                    node = r->progress.roadNode;
                     seg = s->FollowLink((unsigned short *)&node, 1);
                     if (!seg)
                         seg = s;
@@ -447,7 +328,7 @@ void CPlannedCar::UpdateOutOfRange()
         } while (cnt);
     }
     seg = WalkDrivableLanesToFindPosition(0, seg, (unsigned short *)&node, (CWorldPos *)&m.row[3]);
-    unsigned flags = ((CAILaneView *)seg)->SideFlags(&m.row[3], node, v->m_carWidth * -0.5f);
+    unsigned flags = ((CAILaneView *)seg)->SideFlags(&m.row[3], node, r->progress.carWidth * -0.5f);
     CRoadTrack *track;                  // must be a local kept over ClearAhead
     if (flags & 1) {
         track = seg->m_track;
@@ -455,7 +336,7 @@ void CPlannedCar::UpdateOutOfRange()
         if (nd->m_seg[0] == 0xFF || !g_roadSegs[nd->m_seg[0]].m_track->ClearAhead(nd->m_next[0], 1)) {
             ((CAILaneView *)seg)->Right0(node, &dir);
             AiNormalise(dir);
-            m.row[3] += dir * (0.0f - (v->m_carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_trackDataTables[4])[((const unsigned short *)track->m_points)[node * 2]]))));
+            m.row[3] += dir * (0.0f - (r->progress.carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_trackDataTables[4])[((const unsigned short *)track->m_points)[node * 2]]))));
             goto placed;
         }
     }
@@ -466,14 +347,14 @@ void CPlannedCar::UpdateOutOfRange()
         if (nd->m_seg[1] == 0xFF || !g_roadSegs[nd->m_seg[1]].m_track->ClearAhead(nd->m_next[1], 1)) {
             ((CAILaneView *)seg)->Right1(node, &dir);
             AiNormalise(dir);
-            m.row[3] += dir * (0.0f - (v->m_carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_trackDataTables[4])[((const unsigned short *)track->m_points)[n * 2 + 1]]))));
+            m.row[3] += dir * (0.0f - (r->progress.carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_trackDataTables[4])[((const unsigned short *)track->m_points)[n * 2 + 1]]))));
         }
     }
 placed:
     m.Orthonormalise();
-    SetCarMatrix((CB3CollidingBody *)v->m_car, &m);
-    CAIMoveCar *car = v->m_car;
-    float diff = car->m_speed - v->m_desiredSpeed;
+    SetCarMatrix((CB3CollidingBody *)r->progress.car, &m);
+    CCarEntity *car = r->progress.car;
+    float diff = car->m_speed - r->progress.Driver().m_desiredSpeed;
     float lim = g_aiTuning.m_outRangeSpeedDecreaseRate;
     float k = car->m_maxSpeedInBoost * 0.0010309279f;
     if (diff > lim) {
@@ -481,17 +362,9 @@ placed:
     } else if (diff < 0.0f - k) {
         ((CVehicle *)car)->SetForwardSpeed(car->m_speed + k);
     } else {
-        ((CVehicle *)car)->SetForwardSpeed(v->m_desiredSpeed);
+        ((CVehicle *)car)->SetForwardSpeed(r->progress.Driver().m_desiredSpeed);
     }
 }
-
-// The in-use flag at +0xC5 of an AI engine voice (as in vehiclemodel.cpp).
-struct CAIVoiceFlag
-{
-    char pad00[0xC5];
-    bool m_inUse;
-    char pad_c6[0x168 - 0xC6];
-};
 
 // FUNCTION: 0x00171100 ?PrepareSound@CB3AICar@@UAE_NXZ
 // Claims an AI engine voice (as the shared CB3NetworkCar::PrepareSound does) and starts it; nothing to do
@@ -503,11 +376,11 @@ bool CB3AICar::PrepareSound()
         return true;
     if (car->m_voice == 0) {
         CVehicleAudioAI *found = 0;
-        if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
+        if (g_session != &g_tracker && g_session != &g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
             for (unsigned i = 0; i < 5; i++) {
-                if (!((CAIVoiceFlag *)&set->m_ai[i])->m_inUse) {
-                    ((CAIVoiceFlag *)&set->m_ai[i])->m_inUse = true;
+                if (!set->m_ai[i].m_inUse) {
+                    set->m_ai[i].m_inUse = true;
                     found = &set->m_ai[i];
                     goto have;
                 }
@@ -526,79 +399,55 @@ bool CB3AICar::PrepareSound()
 }
 
 // FUNCTION: 0x001711b0
-// Tracks which spline entry the car is at: if the car's position (+0x18D0) has not moved on from the remembered
-// entry (+0x245C) by more than one, keep it, else search for the last entry before the position; when the entry is
-// valid store the float change (+0x10DC - +0x2454) at +0x19E0[entry] and advance the entry round the table.
+// Tracks which spline entry the car is at: if the car's slice has not moved on from the last one by more than one, keep
+// nextCheckpoint, else search for the last entry before the position; when the car is at the entry store the time since the
+// checkpoint before in checkpointTimes and advance the entry round the table.
 void CB3AICar::UpdateAICheckpoint()
 {
-    CAIDriverSplineView *v = (CAIDriverSplineView *)this;
+    CRacer *r = RacerOf(this);
     if (!SplineTable() || !SplineTable()->m_count)
         return;
-    int pos = v->m_lastSlice;
+    int pos = r->progress.lastSlice;
     int diff;
-    if (pos > v->m_slice)
-        diff = AbsInt(pos - SplineTable()->m_numSlices - v->m_slice);
+    if (pos > r->progress.slice)
+        diff = AbsInt(pos - SplineTable()->m_numSlices - r->progress.slice);
     else
-        diff = AbsInt(pos - v->m_slice);
-    if (v->m_nextCheckpoint != -1 && diff <= 1) {
-        if (SplineTable()->m_e[v->m_nextCheckpoint].m_pos != v->m_slice)
+        diff = AbsInt(pos - r->progress.slice);
+    if (r->progress.nextCheckpoint != -1 && diff <= 1) {
+        if (SplineTable()->m_e[r->progress.nextCheckpoint].m_pos != r->progress.slice)
             goto done;
     } else {
         for (unsigned i = 0; i < SplineTable()->m_count; i++) {
-            if (SplineTable()->m_e[i].m_pos < v->m_slice)
-                v->m_nextCheckpoint = (signed char)i;
+            if (SplineTable()->m_e[i].m_pos < r->progress.slice)
+                r->progress.nextCheckpoint = (signed char)i;
         }
-        if (v->m_nextCheckpoint == -1)
+        if (r->progress.nextCheckpoint == -1)
             goto done;
     }
     {
-        int slot = v->m_nextCheckpoint;
-        v->m_checkpointTimes[slot] = v->m_time - v->m_lastCheckpointTime;
-        v->m_lastCheckpointTime = v->m_time;
-        v->m_nextCheckpoint = (signed char)((unsigned)(v->m_nextCheckpoint + 1) % SplineTable()->m_count);
+        int slot = r->progress.nextCheckpoint;
+        r->progress.checkpointTimes[slot] = r->progress.time - r->progress.lastCheckpointTime;
+        r->progress.lastCheckpointTime = r->progress.time;
+        r->progress.nextCheckpoint = (signed char)((unsigned)(r->progress.nextCheckpoint + 1) % SplineTable()->m_count);
     }
 done:
-    v->m_lastSlice = (unsigned short)v->m_slice;
+    r->progress.lastSlice = (unsigned short)r->progress.slice;
 }
-
-// The driver fields 0x1712E0 touches (the road position, the lane fraction and the progress counters).
-struct CAIDriverFollowView
-{
-    char           pad00[0x44];
-    float          m_posY;                // +0x44 height of the car
-    char           pad48[0x18C4 - 0x48];
-    CRoadSeg      *m_seg;               // +0x18C4
-    unsigned short m_node;              // +0x18C8
-    char           pad18CA[6];
-    unsigned short m_slice;              // +0x18D0
-    char           pad18D2[0x1BD8 - 0x18D2];
-    unsigned short m_plannerNode;              // +0x1BD8 (0xFFFF = none)
-    char           pad1BDA[6];
-    float          m_carAlong;              // +0x1BE0
-    char           pad1BE4[0x2440 - 0x1BE4];
-    CAIMoveCar    *m_car;               // +0x2440
-    char           pad2444[0x244C - 0x2444];
-    float          m_roadHeight;              // +0x244C
-    char           pad2450[0x245A - 0x2450];
-    unsigned short m_lastGoodSlice;              // +0x245A
-    char           pad245C[4];
-    int            m_framesBelowRoad;              // +0x2460
-};
 
 // FUNCTION: 0x001712e0
 // Checks how far the car has sunk below the road point it is following (the height of the point at the planner's
-// distance and the lane fraction minus the car's height, relative to the car's own offset +0x870): above the
-// threshold the progress is remembered (+0x245A), far below it for long enough the driver is put back (0x1714F0).
+// distance and the lane fraction minus the car's height, relative to the radius of its wheels): above the
+// threshold the slice is remembered (lastGoodSlice), far below it for long enough the driver is put back (0x1714F0).
 // Must stay: the order in which n, pts, p, a, c, b, d, ya and yb are declared, and `p` as a pointer.
 void CB3AICar::CheckSunkBelowRoad()
 {
-    CAIDriverFollowView *v = (CAIDriverFollowView *)this;
-    if (v->m_seg && v->m_node != 0xFFFF && v->m_plannerNode != 0xFFFF) {
-        unsigned n = v->m_node;
-        const CAILaneLink *pts = (const CAILaneLink *)v->m_seg->m_track->m_points;
+    CRacer *r = RacerOf(this);
+    if (r->progress.roadSegment && r->progress.roadNode != 0xFFFF && (unsigned short)m_planner.m_node != 0xFFFF) {
+        unsigned n = r->progress.roadNode;
+        const CAILaneLink *pts = (const CAILaneLink *)r->progress.roadSegment->m_track->m_points;
         const CAILaneLink *p = &pts[n];         // this lane point and the next (p[1])
         unsigned a = p[0].m_a, c = p[1].m_a, b = p[0].m_b, d = p[1].m_b;
-        float t1 = ClampF(v->m_carAlong, 0.0f, 1.0f);
+        float t1 = ClampF(m_planner.m_carAlong, 0.0f, 1.0f);
         float t2 = ClampF(m_planner.DistanceToCarSegFwd(), 0.0f, 1.0f);
         const CVec4 *T = (const CVec4 *)g_trackDataTables[4];
         float ya = T[a].y;
@@ -606,23 +455,23 @@ void CB3AICar::CheckSunkBelowRoad()
         float bd = (T[d].y - yb) * t1 + yb;
         float ac = (T[c].y - ya) * t1 + ya;
         float y = (ac - bd) * t2 + bd;
-        v->m_roadHeight = v->m_posY - y;
-        float diff = v->m_roadHeight - v->m_car->m_wheelRadius;
+        r->progress.roadHeight = r->Position().y - y;
+        float diff = r->progress.roadHeight - r->progress.car->m_wheelRadius;
         if (diff > -krGapAhead) {
-            v->m_lastGoodSlice = v->m_slice;
-            v->m_framesBelowRoad = 0;
+            r->progress.lastGoodSlice = (unsigned short)r->progress.slice;
+            r->progress.framesBelowRoad = 0;
         } else if (-krGapBehind > diff) {
-            if (++v->m_framesBelowRoad > 60) {
-                ResetCarInSlice(v->m_lastGoodSlice - 8, 0, (CRacer *)this);
-                v->m_framesBelowRoad = 0;
+            if (++r->progress.framesBelowRoad > 60) {
+                ResetCarInSlice(r->progress.lastGoodSlice - 8, 0, r);
+                r->progress.framesBelowRoad = 0;
             }
         } else
-            v->m_framesBelowRoad = 0;
+            r->progress.framesBelowRoad = 0;
         return;
     }
-    v->m_roadHeight = 0.0f;
-    v->m_lastGoodSlice = v->m_slice;
-    v->m_framesBelowRoad = 0;
+    r->progress.roadHeight = 0.0f;
+    r->progress.lastGoodSlice = (unsigned short)r->progress.slice;
+    r->progress.framesBelowRoad = 0;
 }
 
 // FUNCTION: 0x001714c0
@@ -635,24 +484,6 @@ void CB3AICar::UpdateDead()
     }
 }
 
-// The driver fields 0x1714F0 touches, and the car's force accumulators it clears.
-struct CAICarForces
-{
-    char  pad00[0xF0];
-    CVec4 m_force, m_torque, m_impulse, m_angImpulse, m_pushOut; // +0xF0..+0x13F
-};
-struct CAIDriverPlaceView
-{
-    char           pad00[0x18C4];
-    CRoadSeg      *m_seg;               // +0x18C4
-    unsigned short m_node;              // +0x18C8
-    char           pad18CA[6];
-    int            m_slice;              // +0x18D0
-    char           pad18D4[0x2440 - 0x18D4];
-    CAICarForces  *m_car;               // +0x2440
-    char           pad2444[0x245A - 0x2444];
-    short          m_lastGoodSlice;              // +0x245A
-};
 extern void StopImmediately(CPlayerCar *car);       // 0x10A960 (src/vehicle/rigidbody.cpp)
 
 // FUNCTION: 0x001714f0 ?ResetCarInSlice@@YAXHPAXPAUCRacer@@@Z
@@ -661,19 +492,18 @@ extern void StopImmediately(CPlayerCar *car);       // 0x10A960 (src/vehicle/rig
 // state, replans, and re-places the car on the road. `carField` is the matrix to apply first, when given.
 void ResetCarInSlice(int value, void *carField, CRacer *driver)
 {
-    CAIDriverPlaceView *d = (CAIDriverPlaceView *)driver;
     if (carField)
-        SetMasterMatrix((SMatHolder *)d->m_car, (const SMat4 *)carField);
-    d->m_slice = value;
+        SetMasterMatrix((SMatHolder *)driver->progress.car, (const SMat4 *)carField);
+    driver->progress.slice = value;
     if (value >= g_raceState.numSplits) {
         if (g_raceState.pointToPoint)
-            d->m_slice = g_raceState.numSplits - 1;
+            driver->progress.slice = g_raceState.numSplits - 1;
         else
-            d->m_slice = value % g_raceState.numSplits;
+            driver->progress.slice = value % g_raceState.numSplits;
     }
-    d->m_lastGoodSlice = (short)d->m_slice;
-    CRoadSeg *seg = d->m_seg;
-    int node = d->m_node;
+    driver->progress.lastGoodSlice = (unsigned short)driver->progress.slice;
+    CRoadSeg *seg = driver->progress.roadSegment;
+    int node = driver->progress.roadNode;
     unsigned char id = seg->m_track->m_nodes[node].m_seg[0];
     unsigned short next = seg->m_track->m_nodes[node].m_next[0];
     while (id != 0xFF) {
@@ -683,8 +513,8 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
         next = seg->m_track->m_nodes[node].m_next[0];
     }
     int start = seg->m_track->m_nodes[node].m_slice;
-    d->m_seg = seg;
-    int delta = d->m_slice - start;
+    driver->progress.roadSegment = seg;
+    int delta = driver->progress.slice - start;
     bool loops = seg->m_track->m_loops;
     node += delta;
     if (loops) {
@@ -698,8 +528,8 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
         if (node > seg->m_track->m_count)
             node = seg->m_track->m_count - 1;
     }
-    d->m_node = (unsigned short)node;
-    CAICarForces *car = d->m_car;
+    driver->progress.roadNode = (unsigned short)node;
+    CCarEntity *car = driver->progress.car;
     car->m_force.v = _mm_setzero_ps();
     car->m_torque.v = _mm_setzero_ps();
     car->m_impulse.v = _mm_setzero_ps();
@@ -710,7 +540,7 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
     a->m_lastDriveDir.v = _mm_setzero_ps();
     a->m_planner.Reset();
     CB3AICar::PutBackOnRoad(a, g_raceState.roadDirection);
-    StopImmediately((CPlayerCar *)d->m_car);
+    StopImmediately((CPlayerCar *)driver->progress.car);
 }
 
 // FUNCTION: 0x00171650

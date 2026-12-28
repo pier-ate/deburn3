@@ -96,12 +96,12 @@ struct SEnvCar                          // the slot car's vtable (slots 2 and 8;
     {                                                                                               \
         CScoreCombo *combo = &(racer)->progress.combo;                                              \
         if (!g_game.IsCrashMode() && combo->m_award > (level)) {                                    \
-            CB3StageLogic *mode = g_session->m_mode;                                                \
+            CB3StageLogic *mode = g_session->mode;                                                \
             if (mode->GetScoreModeFlags())                                                          \
                 combo->m_awardValue = Max(0, combo->m_awardValue);                                  \
         } else {                                                                                    \
             (&combo->m_showAward)[1] = true;    /* +0x11: posted by force */                        \
-            CB3StageLogic *mode = g_session->m_mode;                                                \
+            CB3StageLogic *mode = g_session->mode;                                                \
             mode->GetScoreModeFlags();                                                              \
             combo->m_award = (level);                                                               \
             combo->m_awardValue = Max(0, combo->m_awardValue);                                      \
@@ -158,12 +158,12 @@ void CB3CrashPickup::Update(float time)
 #pragma inline_depth()
                 if ((int)m_rec->kind == PICKUP_HEARTBREAKER)
                     sphere.w = krEnvRadiusA;
-                else if (!(g_session && (void *)g_session == (void *)&g_game.crashSetup2P) && !g_onlineStage)
+                else if (!(g_session && g_session == &g_special) && !g_onlineStage)
                     sphere.w = krEnvRadiusB;
                 else
                     sphere.w = krEnvRadiusC;
                 if (SphereBoxClass(&sphere, &box)) {
-                    CB3StageLogic *mode = g_session->m_mode;
+                    CB3StageLogic *mode = g_session->mode;
                     bool battle = mode->IsCrashBattle();
                     bool cooperative = mode->IsCooperative();
                     m_taken = 1;

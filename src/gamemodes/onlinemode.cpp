@@ -564,7 +564,7 @@ struct SPeerBuf { int d[14]; };                         // the 0x38-byte peer me
 struct SLocalPeerRef { char pad[8]; int id; };
 #define g_localPeerRef IN_OBJECT(g_world, 0x13d858, SLocalPeerRef **)  // 0x0074C258 (+8: the local player's id)
 
-static __forceinline CB3StageLogic *SessionMode() { return ((CStageBase *)g_session)->mode; }
+static __forceinline CB3StageLogic *SessionMode() { return g_session->mode; }
 
 // The lobby slot of a peer (0 if none).
 static __forceinline SNetSlot *FindPeerSlot(int id)
@@ -670,7 +670,7 @@ bool UpdateSendResults()
         int score[2] = { g_localCrashScore, prog->crashTotal };     // the first racer's and the other one's
         slot->scoreChange += score[1] - score[0];
         int old = g_localCrashScore;
-        ((CStageBase *)g_session)->mode->IncrementTotalScore(-prog->crashTotal);
+        g_session->mode->IncrementTotalScore(-prog->crashTotal);
         SessionMode()->IncrementTotalScore(old);
         PackPeer((SPeerMsg *)&slot->m_tag, (const SPeerRec *)prog);
     }
@@ -708,7 +708,7 @@ bool UpdateSendResults()
     if (SessionMode()->GetOnlineGameModeType() == 4 || SessionMode()->GetOnlineGameModeType() == 5) {
         SNetSlot *slot = FindLocalSlot();
         if (slot) {
-            const int *track = (const int *)&((CStageBase *)g_session)->Setup()->track;
+            const int *track = (const int *)&g_session->setup.track;
             int a = track[0];
             int b = track[1];
             int v = SessionMode()->GetOnlineGameModeType() == 5 ? slot->crashTotal + g_localCrashScore : g_localCrashScore;
@@ -877,48 +877,34 @@ void ReceiveSnapshot()
         g_snapshot.highWater = end;
 }
 
-// The session object's snapshot mirror (g_session = 0x004D5370): the part 0x2AF10 touches.
-struct CSessionSnapView
-{
-    char       pad00[8];
-    int        trackLo, trackHi;        // +0x08
-    CSnapRacer racers[kMaxRacers];      // +0x10
-    char       pad40[0x78 - 0x40];
-    int        flags[kMaxRacers];       // +0x78 per-racer flag (sign-extended)
-    char       pad90[0xA8 - 0x90];
-    int        numLocal;                // +0xA8
-    int        numAIDrivers;               // +0xAC
-    int        fB0;                     // +0xB0
-};
-
-// The 8-byte ids of the snapshot header and the session mirror (the track, a racer's a/b pair) are
-// compared and copied as 64-bit integers, which must stay.
+// The 8-byte ids of the snapshot header (the track, a racer's a/b pair, which is the id of its car) are compared and copied as
+// 64-bit integers, which must stay.
 #define SNAPID(p) (*(__int64 *)(p))
 // FUNCTION: 0x0002af10 SyncSnapshotToSession
-// Mirrors the buffered snapshot's header into the session; whether anything changed decides the game's next
+// Copies the buffered snapshot's header into the set-up of the stage: cars and their colours; whether anything changed decides the game's next
 // state (10 = changed, start the stage again first; 12 = unchanged; see CB3Game::state). The race clock is restarted on the way out.
 void SyncSnapshotToSession()
 {
     g_netSession.UpdateHostKeepAlive(0);
-    CSessionSnapView *s = (CSessionSnapView *) g_session;
+    CStageBase *s = g_session;
     int numLocal = g_snapshot.hdr.numLocal;
     int numAIDrivers = g_snapshot.hdr.numAIDrivers;
     bool changed = false;
-    if (s->numLocal != numLocal || s->numAIDrivers != numAIDrivers || 0 != s->fB0) {
+    if (s->setup.numA != numLocal || s->setup.numB != numAIDrivers || 0 != s->setup.numOpponents) {
         changed = true;
-        s->numLocal = numLocal;
-        s->numAIDrivers = numAIDrivers;
-        s->fB0 = 0;
+        s->setup.numA = numLocal;
+        s->setup.numB = numAIDrivers;
+        s->setup.numOpponents = 0;
     }
-    if (SNAPID(&s->trackLo) != SNAPID(&g_snapshot.hdr.trackLo)) {
+    if (SNAPID(&s->setup.track) != SNAPID(&g_snapshot.hdr.trackLo)) {
         changed = true;
-        SNAPID(&s->trackLo) = SNAPID(&g_snapshot.hdr.trackLo);
+        SNAPID(&s->setup.track) = SNAPID(&g_snapshot.hdr.trackLo);
     }
     for (int i = 0; i < numLocal; i++) {
-        if (SNAPID(&s->racers[i]) != SNAPID(&g_snapshot.hdr.racers[i]) || s->flags[i] != g_snapshot.hdr.racerFlag[i]) {
+        if (SNAPID(&s->setup.cars[i]) != SNAPID(&g_snapshot.hdr.racers[i]) || s->setup.colours[i] != g_snapshot.hdr.racerFlag[i]) {
             changed = true;
-            SNAPID(&s->racers[i]) = SNAPID(&g_snapshot.hdr.racers[i]);
-            s->flags[i] = g_snapshot.hdr.racerFlag[i];
+            SNAPID(&s->setup.cars[i]) = SNAPID(&g_snapshot.hdr.racers[i]);
+            s->setup.colours[i] = g_snapshot.hdr.racerFlag[i];
         }
     }
     g_raceClockHeld = false;

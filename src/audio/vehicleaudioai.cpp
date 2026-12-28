@@ -50,21 +50,6 @@ struct CCarIdleView
     bool  m_wheel3;                     // +0xB13
 };
 
-// The racer fields read here (TODO(merge): game/racers.h).
-struct CRacerAudioView
-{
-    char        pad0000[0x40];
-    CVec3f      m_soundPos;             // +0x40
-    char        pad004C[0x18FA - 0x4C];
-    bool        m_crashing;            // +0x18FA (also silences the race timer, audio/timerticks)
-    char        pad18FB[0x1920 - 0x18FB];
-    int         m_kind;                 // +0x1920 1 = local human
-    char        pad1924[0x19BC - 0x1924];
-    signed char m_slot;                 // +0x19BC
-    char        pad19BD[0x2440 - 0x19BD];
-    CCarEntity *m_car;                  // +0x2440
-};
-
 // FUNCTION: 0x001357e0
 // Loads the generic bank, looks up the two idle sounds and takes a free sound slot.
 bool CVehicleAudioAI::Init(CgsID id, int c)
@@ -111,12 +96,12 @@ void CVehicleAudioAI::Update(int a)
     UpdateCommon(racer);
     int numLocal = g_raceState.numLocal;
     for (int i = 0; i < numLocal; i++)
-        muted = muted || ((const CRacerAudioView *)&g_raceState.racerPool[i])->m_crashing;
+        muted = muted || g_raceState.racerPool[i].progress.crashing;
     if (muted) {
         m_idleFrames = 0;
         StopIdle();
     } else {
-        const CCarIdleView *car = (const CCarIdleView *)g_playerSlots[((const CRacerAudioView *)racer)->m_slot].car;
+        const CCarIdleView *car = (const CCarIdleView *)g_playerSlots[racer->progress.slot].car;
         int wheels = 0;
         if (car->m_wheel0)
             wheels++;
@@ -242,16 +227,15 @@ void CVehicleAudioAI::StartIdle()
 // the velocity must be copied in each arm.
 void CVehicleAudioAI::UpdateIdle(CRacer *racer)
 {
-    const CRacerAudioView *r = (const CRacerAudioView *)racer;
     CSoundParams params;
-    params.m_x = r->m_soundPos.x;
-    params.m_y = r->m_soundPos.y;
-    params.m_z = r->m_soundPos.z;
+    params.m_x = racer->Position().x;
+    params.m_y = racer->Position().y;
+    params.m_z = racer->Position().z;
     CVec4 vel;
-    if (r->m_kind == 1)
-        vel.v = ((const CSlotCar *)r->m_car)->velocity.v;
+    if (racer->progress.kind == RACERKIND_AI)
+        vel.v = ((const CSlotCar *)racer->progress.car)->velocity.v;
     else
-        vel.v = ((const CSlotCar *)g_playerSlots[r->m_slot].car)->velocity.v;
+        vel.v = ((const CSlotCar *)g_playerSlots[racer->progress.slot].car)->velocity.v;
     params.m_vx = vel.x;
     params.m_vy = vel.y;
     params.m_vz = vel.z;

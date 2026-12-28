@@ -34,7 +34,7 @@ bool CSnapshotBuffer::FillHeader()
     hdr.numAIDrivers = g_raceState.numAIDrivers;
     hdr.trackLo = g_raceState.trackIdLo;
     hdr.trackHi = g_raceState.trackIdHi;
-    hdr.sessionId = g_session->id;
+    hdr.sessionId = g_session->setup.event;
 
     // Must be a switch with case 1 written out.
     bool online;

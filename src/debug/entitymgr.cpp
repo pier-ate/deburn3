@@ -143,8 +143,8 @@ extern int   g_45D124;                                  // 0x0045D124 (placehold
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
 extern char g_blurSlotTable[];                                      // 0x004D6C90
-struct CModelDrawView;
-void DrawModel(CModelDrawView *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
+struct CRacer;
+void DrawModel(CRacer *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view);
 
@@ -722,7 +722,7 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
 void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
 {
     CONV_ALIGN16_OBJ();
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     SStreamIndex *index = g_streamIndex;
     bool skip = mode && mode->IsRoadRage();     // must be a named bool
     if (skip)
@@ -1217,7 +1217,7 @@ void RenderBlurredSection(void *task)
         && !g_raceState.racerPool[stream->m_owner].progress.crashing
         && !g_noFrontEndReturn
         && (!g_game.IsCrashMode()
-            || !g_session->m_mode->IsCrashIntroPlaying())) {
+            || !g_session->mode->IsCrashIntroPlaying())) {
         Render_Begin();
         CMeshGroupList *list = &index->listsD[AheadGeometry(stream)->blurredList];
         g_meshRenderer.RenderList(list);
@@ -1288,9 +1288,9 @@ static __forceinline void PrepareReflect(CWorldStream *stream)
     g_graphicsManager.ReflectView(GroundReflectionHeight(stream));
 }
 
-static __forceinline bool IsCrashSetup2P(CSnapSession *session)
+static __forceinline bool IsCrashSetup2P(CStageBase *session)
 {
-    return session && (void *)session == (void *)&g_game.crashSetup2P;
+    return session && session == &g_special;
 }
 
 // FUNCTION: 0x001ae340 RenderWorldView
@@ -1360,7 +1360,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
         else
             DrawResultTags(&w->m_results, flag);
     }
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     if (mode && mode->DisplayDollarValuesAboveTraffic())
         DrawHudCarTags(&w->m_results);
     if (flag < g_localCountA) {
@@ -1382,15 +1382,15 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     if (BlurSetup(flag, &((SBlurView *)g_graphicsManager.m_currentView2)->blur)) {
         // 0x1AE629-0x1AE698: while a 2P crash setup is current and a replay is showing with session slot 41
         // false, the original can skip the blur passes (its g_tracker compare there is a compiler artifact).
-        if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !g_session->m_mode->IsCrashIntroPlaying() &&
-              (void *)g_session == (void *)&g_tracker)) {
+        if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !g_session->mode->IsCrashIntroPlaying() &&
+              g_session == &g_tracker)) {
             const float *blur = (const float *)&((SBlurView *)g_graphicsManager.m_currentView2)->blur;
-            if (g_graphicsManager.m_feViewPasses && (void *)g_session != (void *)&g_game.crashSetup2P) {
+            if (g_graphicsManager.m_feViewPasses && g_session != &g_special) {
                 DrawScreenBlur(blur);
                 DrawScreenBlur2(blur);
             }
         }
-    } else if (!RacerOf(&ownWorld->m_playerCars[0])->progress.crashing && (void *)g_session != (void *)&g_tracker) {
+    } else if (!RacerOf(&ownWorld->m_playerCars[0])->progress.crashing && g_session != &g_tracker) {
         FeViewDrawPasses((CFeViewRecord *)g_graphicsManager.m_currentView2);
     }
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
@@ -1500,12 +1500,12 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
         ((SCarDefinition *)car->matrix)->visible = 1;
         FlipLobbyCar(car);
         g_blurTune.cullCCW = 1;         // the mirrored car's faces turn the other way
-        DrawModel((CModelDrawView *)car);
+        DrawModel((CRacer *)car);
         // ONLY-MATCHING: a store to the plain member moves down between the light's stores.
         ((unsigned char *)&g_blurTune)[offsetof(SBlurTune, cullCCW)] = 0;
         SetLobbyLight(car, false);
         FlipLobbyCar(car);
-        DrawModel((CModelDrawView *)car);
+        DrawModel((CRacer *)car);
     }
     ResetBlurDeviceState();
     g_effectsManager.ClearLists();

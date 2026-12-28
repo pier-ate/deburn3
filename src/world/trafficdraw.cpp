@@ -75,12 +75,12 @@ extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 #include "physics/cardamage.h"
 #include "vehicle/poolcar.h"
 #include "vehicle/carfields.h"
-struct CModelBlurState;
+struct SModelDrawState;
 struct SModelBlurLights;
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (0x1CC each, by view)
 #define g_viewRacerSlots IN_OBJECT(g_world, 0x12d18c, char (*)[])  // 0x0073BB8C (0x27E0 per view: the view's racer)
 extern char g_blurSlotTable[];  // 0x004D6C90
-#define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, CModelBlurState *)  // 0x004D6C90
+#define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, SModelDrawState *)  // 0x004D6C90
 #include "race/playerflow.h"
 #include "core/vec4init.h"
 extern SVec4Init g_axisXData;  // 0x004175F0 (1, 0, 0, 0)
@@ -92,7 +92,7 @@ extern SVec4Init g_glowVecsData[];  // 0x00417620 (glow colours red / amber / gr
 #define g_glowVecs ((CVec4 *)g_glowVecsData)
 void SetupModelBlur(SModelBlurLights *s);                // 0x31690
 void ResetBlurDeviceState();                             // 0x31800
-void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *block, int lod);   // 0x303D0
+void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *block, int lod);   // 0x303D0
 
 // A drawn traffic car: sorted by distance (CompareByFloat4), then by model (CompareByKeyByte9).
 struct STrafficDraw

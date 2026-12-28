@@ -698,7 +698,7 @@ address,name,kind,convention,confidence,source,notes
 0x00158400,GetRegionCourseStatus,func,cdecl,guess,assets/events,
 0x004D2000,g_vehicleList,data,,likely,vehiclelist,CIdList (pveh/vlist.bin)
 0x004D3000,g_game.trackList,data,,likely,vehiclelist,CIdList (Tracks/tlist.bin); CB3Game+0x2BE60 (esc131; was g_trackList)
-0x004D4798,g_game.crashSetup2P,data,,likely,src/game/eventrecords.cpp,CRaceSetup at CB3Game+0x2D5F8; two-player team-crash set-up (also g_special CStageBase) (esc131)
+0x004D4798,g_game.crashSetup2P,data,,likely,src/game/eventrecords.cpp,CStageBase at CB3Game+0x2D5F8: the two-player team-crash stage (also g_special) (esc131)
 0x0039DF38,g_events,data,,likely,assets/events,73 x CgsID or group index
 0x003ED0F8,g_eventGroups,data,,likely,assets/events,7 pointers
 0x0039E778,g_eventGroupSizes,data,,likely,assets/events,
@@ -959,7 +959,7 @@ address,name,kind,convention,confidence,source,notes
 0x00420C88,g_saveGame,data,,likely,src/game/savegame.cpp,3 x 0xEA00 save slots at +0x1C
 0x0044D680,g_progress,data,,likely,src/game/savegame.cpp,0xE330 bytes; SRecords (profile/records.h)
 0x0005E8C0,CEventRequest::Start,func,this=EAX,matched,src/game/eventrecords.cpp,
-0x0005EA00,CRaceSetup::ApplyCars,func,this=EAX request stack ret 4,likely,src/game/eventrecords.cpp,NONMATCHING
+0x0005EA00,CStageBase::ApplyCars,func,this=EAX request stack ret 4,likely,src/game/eventrecords.cpp,
 0x0005EB90,IsTeamEvent,func,ret AL,matched,src/game/eventrecords.cpp,
 0x0005EBE0,FindEvent,func,key=ESI,matched,src/game/eventrecords.cpp,
 0x00062DE0,CCarSlots::Set,func,all on stack ret 0x14,guess,,

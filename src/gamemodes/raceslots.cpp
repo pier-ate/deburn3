@@ -257,9 +257,9 @@ void CModeRaceSlots::Update()
 // FUNCTION: 0x00027170
 int CB3OfflineSingleRaceLogic::GetTitleType()
 {
-    CTaskView *owner = (CTaskView *)((CStageBase *)g_session)->owner;
+    CTask *owner = g_session->owner;
     if (owner) {
-        switch (owner->m_state) {
+        switch (owner->type) {
         case 0:
             return g_raceState.numLocal > 1 ? 11 : 7;
         case 1:

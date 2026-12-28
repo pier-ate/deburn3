@@ -462,7 +462,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
                 g_helpBar.SetAmount(g_raceState.racerPool[side.player].progress.finalScore.crashDamage + count, idx == 1);
         }
         CFeTallyObj *t = TallyOf(w);
-        if (g_session && (void *)g_session == (void *)&g_game.crashSetup2P) {
+        if (g_session && g_session == &g_special) {
             int parent = t->m_root;
             TallySetParent(t, parent);
             TallyShowPair(t, parent, 0, 0);

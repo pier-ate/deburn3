@@ -9,7 +9,7 @@
 #include "core/inobject.h"
 #include "core/defs.h"                 // CgsID
 #include "assets/idlist.h"              // CIdList (trackList)
-#include "game/eventrequest.h"          // CRaceSetup (crashSetup2P)
+#include "game/eventrequest.h"
 #include "app/feloader.h"
 #include "game/input.h"
 #include "gamemodes/task.h"
@@ -86,21 +86,20 @@ struct CB3Game
     bool        icoLoaded;              // 0x2AE4F Data/EALogin.ico
     char        pad2AE50[0x10];
     char        vehicleList[0x1000];    // 0x2AE60 pveh/vlist.bin
-    // The list of tracks. It and crashSetup2P must be members here (0x5FB20).
+    // The list of tracks. It must be a member here (0x5FB20).
     CIdList     trackList;              // 0x2BE60 (0x004D3000) Tracks/tlist.bin
     char        pad2CA68[0x2CE60 - 0x2BE60 - sizeof(CIdList)];
     bool        vehicleListLoaded;      // 0x2CE60
     bool        trackListLoaded;        // 0x2CE61
     bool        pollWhileLoading;                 // 0x2CE62
     char        pad2CE63[5];
-    // The program's tasks, then the rules of the game modes, then the challenges. Only their place is declared: other files
-    // reach them by IN_OBJECT macros (g_frontEnd, g_tracker, g_onlineSetup, g_singleRaceLogic ...). g_special (CStageBase,
-    // 0x004D4798) is crashSetup2P's address.
+    // The program's stages, then the rules of the game modes, then the challenges. Only their place is declared: other files
+    // reach them by IN_OBJECT macros. For the stages these are g_frontEnd (app/feloader.h), g_tracker, g_crashSetup1P, g_special
+    // (crashSetup2P) and g_onlineSetup (game/eventrequest.h).
     char        frontEnd[0x2D0F0 - 0x2CE68];            // 0x2CE68 CB3FrontEnd
-    char        carViewer[0x2D430 - 0x2D0F0];           // 0x2D0F0 CCarViewer (g_tracker, g_carViewerStage)
-    char        crashSetup1P[0x2D5F8 - 0x2D430];        // 0x2D430 the race of one player
-    CRaceSetup  crashSetup2P;           // 0x2D5F8 (0x004D4798) two-player team-crash set-up
-    char        pad2D7B8[0x2D7C8 - 0x2D5F8 - sizeof(CRaceSetup)];
+    char        carViewer[0x2D430 - 0x2D0F0];           // 0x2D0F0 CCarViewer (g_tracker)
+    char        crashSetup1P[0x2D5F8 - 0x2D430];        // 0x2D430 CB3OnePlayerStage: any race of one player
+    char        crashSetup2P[0x2D7C8 - 0x2D5F8];        // 0x2D5F8 (0x004D4798) CB3TwoPlayerSplitScreenStage: any race of two players
     char        onlineSetup[0x2D9A0 - 0x2D7C8];         // 0x2D7C8 CB3OnlineStage
     char        singleRaceLogic[0x2D9EC - 0x2D9A0];     // 0x2D9A0
     char        burningLapLogic[0x2DA38 - 0x2D9EC];     // 0x2D9EC
@@ -130,8 +129,8 @@ struct CB3Game
     char        pad2E194[0x2e1c8 - 0x2e194];
     int         netStampJumped;         // 0x2e1c8 set to 1 when a network player's stamp jumps by more than 4; no reader known
     char        pad2E1CC[4];
-    CStageBase      *current;                // 0x2e1d0 (0x004D5370)
-    CB3FrontEnd  *nextTask;                  // 0x2e1d4 (pending task; set to &g_frontEnd)
+    CStageBase *current;                // 0x2e1d0 (0x004D5370) the stage that runs, or 0; g_session is the same variable
+    CStageBase *nextTask;               // 0x2e1d4 the stage that comes next (`state` 6), or 0
     bool        quit;                   // 0x2e1d8 (0x004D5378; main() ends when it is set)
     char        pad5[0x2e1dc - 0x2e1d9];
     int         pausedBy;          // 0x2e1dc (0x004D537C; -1 = none)
@@ -169,7 +168,7 @@ struct CB3Game
     bool        runWorldRequest;                 // 0x2e21e (0x004D53BE; set by flow handlers)
 
     int  IsHeld();
-    void LeaveFor(CB3FrontEnd *t);
+    void LeaveFor(CStageBase *t);
     bool IsCrashMode();             // 0x00017310 (this=EAX, ret AL)
     bool IsInSeries();
     bool IsTeamCrashTwoPlayer();
@@ -213,7 +212,6 @@ typedef char CRaceObj_check_state[((unsigned)&((CB3Game *)0)->state == 0x2e214) 
 
 extern struct CAppState g_app;  // 0x004A4B90
 #define g_gameRunning IN_OBJECT(g_app, 0, bool *)  // 0x004A4B90 (first byte of another global)
-#define g_special IN_OBJECT(g_game, 0x2d5f8, CStageBase *)  // 0x004D4798
 extern CB3Game g_game;                 // 0x004A71A0
 
 #endif

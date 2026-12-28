@@ -127,7 +127,7 @@ struct SBlurTuneTab
 struct SModelDrawState
 {
     int           m_slots[6];           // +0x000
-    bool          m_blur;               // +0x018 (CModelBlurState::m_blur)
+    bool          m_blur;               // +0x018 (SModelDrawState::m_blur)
     char          pad019[0x334 - 0x19];
     CTexture     *textures[5];          // +0x334 by SBlurPart::mode: the car's own, the underside, whole, cracked and smashed glass
     char          pad348[0x350 - 0x348];

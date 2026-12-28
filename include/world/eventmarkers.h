@@ -4,7 +4,7 @@
 #ifndef WORLD_EVENTMARKERS_H
 #define WORLD_EVENTMARKERS_H
 
-struct CVec4;
+#include "core/matrix.h"
 
 // Two blocks of the event's file in one struct: the header (m_data, CEventHeader), of which only m_stat is read, and the
 // CEventPlaces (m_places), of which only the numbers are.
@@ -58,12 +58,20 @@ struct CRampMarker                // 0x70 bytes; 0x17D1F0 (this=EDI, arg pushed,
     void Update(int arg);
 };
 
+// A place on the start grid, in the event's file (CEventPlaces::m_grid).
+struct CStartPlace              // 0x50 bytes
+{
+    CMatrix m_place;            // +0x00
+    int     m_streamSection;    // +0x40 the track section it lies in
+    char    pad44[0x50 - 0x44];
+};
+
 // The event's data (CB3GameData).
 struct CEventMarkers
 {
     CPickupMarker      m_pickupMarkers[20]; // +0x000 the pickups
     CRampMarker        m_rampMarkers[5];    // +0x140 the ramps
-    void              *m_startPlaces[6];    // +0x370 the places on the start grid: a matrix each (row 3 = position)
+    CStartPlace       *m_startPlaces[6];    // +0x370 the places on the start grid, by racer slot or as the mode deals them out
     CLineMarkerSlot    m_checkMarkers[2];   // +0x388 the start markers
     CLineMarkerSlot    m_finishMarkers[2];  // +0x3A8 the finish markers
     CSplitMarkerSlot   m_splitMarkers[4];   // +0x3C8 the first of the checkpoint markers (CB3GameData::m_splitMarkers)

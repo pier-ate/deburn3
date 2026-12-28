@@ -157,7 +157,7 @@ bool CB3NetworkCar::PrepareSound()
     if (m_voice == 0) {
         // The voice must be taken inside the loop, i must be unsigned, and `set` must be a local.
         CVehicleAudioAI *found;
-        if (g_session != (CSnapSession *)&g_tracker && g_session != (CSnapSession *)&g_frontEnd) {
+        if (g_session != &g_tracker && g_session != &g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
             for (unsigned i = 0; i < 5; i++) {
                 if (!((CAIVoiceView *)&set->m_ai[i])->m_inUse) {

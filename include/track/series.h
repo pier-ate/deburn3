@@ -30,18 +30,6 @@ struct CSeriesInfo
     int           numStages;            // +0x38
 };
 
-// The set-up of the race at CB3Game::current + 8 (CStageBase::Setup in app/stagebase.h). game/eventrequest.h's SRaceSetupData is the
-// same record. The cars: [0] and [1] the local players', from [2] on the AI's, from [7] on those of the online opponents.
-struct CLinkSetup
-{
-    CgsID track;                        // +0x00 (link +0x08)
-    CgsID cars[12];                     // +0x08
-    CgsID event;                        // +0x68 (link +0x70) the crash event
-    int   colours[12];                  // +0x70 of the cars
-    char  padA0[0xAC - 0xA0];           // the counts of the cars
-    char  path[0x80];                   // +0xAC (link +0xB4) "tracks/US/C1_V1/Gamedata.bgd"
-};
-
 struct CRacer;
 
 // The base class of the series (vtable 0x3A962C) and the single race (0x3A987C). Only the slot the game calls by name is declared:

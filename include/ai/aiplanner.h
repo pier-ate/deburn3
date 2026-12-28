@@ -115,7 +115,7 @@ struct __declspec(align(16)) CAIPlanner
     char            m_pad730[0x734 - 0x730];
     float           m_cruiseDist;       // +0x734
     float           m_avoidSpeed;              // +0x738
-    char            m_pad73C[0x740 - 0x73C];
+    float           m_73c;                     // +0x73C set to 20 (CB3AICar::Prepare), no reader known
     float           m_leftRisk;              // +0x740 (side 1)
     float           m_rightRisk;              // +0x744 (side 2)
     float           m_leftRiskSum;              // +0x748 (side 1)

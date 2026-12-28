@@ -5,17 +5,10 @@
 
 #include "core/inobject.h"
 #include "core/defs.h"
+#include "app/stagebase.h"              // CStageBase, whose `setup` is filled here
+#include "game/racesetup.h"             // SCarId
 
 enum { kMaxEventCars = 8 };
-
-class CRaceSetup;
-
-// A car id as the car slots take it: two words, passed by value (CgsID's layout).
-struct SCarId
-{
-    unsigned lo;
-    unsigned hi;
-};
 
 // What the player chose in the menus. One object of 0x178 bytes; Reset 0x5E6C0 clears it. The front end's names for its parts
 // (g_gameMode, g_gameSubMode, g_tourSetup, g_tourTrack, g_tourEvent, g_tourPairs, g_onlineCarId, g_flowFilm, ..) are IN_OBJECT
@@ -71,47 +64,6 @@ public:
     int  &WorldEnvValue() { return m_worldEnv; }
 };
 typedef char CheckSize_CEventRequest[sizeof(CEventRequest) == 0x178 ? 1 : -1];
-
-// The data part of a race set-up (CRaceSetup+0x08, 0x1B0 bytes), cleared as a whole and filled
-// through a pointer by the mode handlers (0x5FB20, 0x5FD30, 0x5FF80).
-struct SRaceSetupData
-{
-    CgsID  track;                       // +0x000 (set-up +0x08)
-    SCarId cars[12];                    // +0x008 (+0x10)
-    CgsID  event;                       // +0x068 (+0x70)
-    int    colours[12];                 // +0x070 (+0x78)
-    int    numA;                        // +0x0A0 (+0xA8)
-    int    numB;                        // +0x0A4 (+0xAC)
-    int    numOpponents;                // +0x0A8 (+0xB0)
-    char   trackPath[0x1AC - 0xAC];     // +0x0AC (+0xB4) "tracks/../Gamedata.bgd"
-    bool   flag;                        // +0x1AC (+0x1B4)
-};
-typedef char CheckSize_SRaceSetupData[sizeof(SRaceSetupData) == 0x1B0 ? 1 : -1];
-
-// A race set-up the mode handlers fill (the tracker 0x4D4290 is one). +0x00 is a vtable in the
-// game; only the data is declared here.
-class CRaceSetup
-{
-public:
-    void ApplyCars(CEventRequest *request);     // 0x5EA00 (this=EAX, request on the stack)
-
-    int   m_vtbl;                       // +0x00
-    int   m_id;                         // +0x04
-    int   m_trackLo;                         // +0x08
-    int   m_trackHi;                         // +0x0C
-    SCarId m_cars[12];                  // +0x10 team A from [0], team B from [2] (12 as SRaceSetupData: 0x17450 reads [7 + i])
-    int   m_eventLo;                         // +0x70
-    int   m_eventHi;                         // +0x74
-    int   m_colours[12];                // +0x78
-    int   m_numA;                       // +0xA8
-    int   m_numB;                       // +0xAC
-    char  padB0[0x1B8 - 0xB0];
-    // Added for 0x5FB20/0x5FD30 (the set-ups are stages: CStageBase, app/stagebase.h).
-    class CB3StageLogic *m_mode;            // +0x1B8 the mode's rules object
-    void       *m_owner;                // +0x1BC the owning task
-    // m_trackLo..padB0 are an SRaceSetupData.
-    SRaceSetupData *Data() { return (SRaceSetupData *)&m_trackLo; }
-};
 
 // One entry of the directory of Data\LoadScrn.bin, the pictures of the loading screen.
 struct SLoadScrnEntry
@@ -169,20 +121,19 @@ struct SEventKey
 extern CEventRequest g_eventRequest;    // 0x00463AF0
 extern CCarSlots     g_carSlots;        // 0x00464018
 #define g_eventList IN_OBJECT(g_game, 0x2d034, SEventList **)  // 0x004D41D4
-#define g_tracker IN_OBJECT(g_game, 0x2d0f0, CRaceSetup *)  // 0x004D4290 (= g_game+0x2D0F0)
 
-// The team-crash set-ups for one and two local players (0x004D45D0; 0x004D4798, which is also
-// game/raceobj.h's g_special) and their rules objects; the online set-up (0x004D4968).
-// The two-player set-up is the member g_game.crashSetup2P (game/raceobj.h); all three are places in g_game.
-#define g_crashSetup1P IN_OBJECT(g_game, 0x2d430, CRaceSetup *)  // 0x004D45D0
-#define g_onlineSetup IN_OBJECT(g_game, 0x2d7c8, CRaceSetup *)  // 0x004D4968
+// The stages that the Setup.. functions prepare, places in g_game (game/raceobj.h; the classes are in app/racetask.h):
+#define g_tracker IN_OBJECT(g_game, 0x2d0f0, CStageBase *)  // 0x004D4290 the car viewer (CCarViewer, app/carviewer.h)
+#define g_crashSetup1P IN_OBJECT(g_game, 0x2d430, CStageBase *)  // 0x004D45D0 any race of one player
+#define g_special IN_OBJECT(g_game, 0x2d5f8, CStageBase *)  // 0x004D4798 split screen: any race of two players
+#define g_onlineSetup IN_OBJECT(g_game, 0x2d7c8, CStageBase *)  // 0x004D4968 online
 extern const char *g_gameDataFile;      // 0x003EAF30 "Gamedata.bgd"
 
-CRaceSetup  *SetupTeamCrash(CEventRequest *request);    // 0x5FB20 (request=EAX)
-CRaceSetup  *SetupOnlineRace(CEventRequest *request);   // 0x5FD30 (request=EAX)
+CStageBase  *SetupTeamCrash(CEventRequest *request);    // 0x5FB20 (request=EAX)
+CStageBase  *SetupOnlineRace(CEventRequest *request);   // 0x5FD30 (request=EAX)
 
 bool         IsTeamEvent();                             // 0x5EB90
 SEventEntry *FindEvent(const SEventKey *key);           // 0x5EBE0 (key=ESI)
-CRaceSetup  *SetupTracker(CEventRequest *request);      // 0x5FF80 (request=EDX)
+CStageBase  *SetupTracker(CEventRequest *request);      // 0x5FF80 (request=EDX)
 
 #endif

@@ -374,16 +374,16 @@ bool CB3GameData::Prepare()
         }
         e->numPickups = 0;
         {
-            CSnapSession *session = g_session;
+            CStageBase *session = g_session;
             if (!session)
                 return true;
-            CB3StageLogic *mode = session->m_mode;
+            CB3StageLogic *mode = session->mode;
             if (!mode)
                 return true;
             if (mode->GetOfflineGameModeType() != 6 && mode->GetOnlineGameModeType() != 3 && mode->GetOnlineGameModeType() != 4
                 && mode->GetOnlineGameModeType() != 5)
                 return true;
-            mode = g_session->m_mode;
+            mode = g_session->mode;
             bool battle = mode->IsCrashBattle();
             bool cooperative = mode->IsCooperative();
             bool plain = !battle && !cooperative;

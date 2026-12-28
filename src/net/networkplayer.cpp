@@ -1223,7 +1223,7 @@ void CNetPlayer::ApplyRaceCarData(const SCarPoseMsg *msg)
         r->boosting = 1;
     if (m_car)
         DealWithShuntsAndSlams(this, &tail);
-    switch (((CStageBase *)g_session)->mode->GetOnlineGameModeType()) {
+    switch (g_session->mode->GetOnlineGameModeType()) {
     case 0:
     case 3:
     case 4:
@@ -1291,7 +1291,7 @@ void CNetPlayer::ApplyRaceCarDataForPrediction(CNetMsgHeader *m, unsigned short 
         RACE->boosting = 1;
     if (m_car)
         DealWithShuntsAndSlams(this, &tail);
-    switch (((CStageBase *)g_session)->mode->GetOnlineGameModeType()) {
+    switch (g_session->mode->GetOnlineGameModeType()) {
     case 0:
     case 3:
     case 4:
@@ -1752,7 +1752,7 @@ void CNetPlayer::SendCarPose()
     unsigned stamp;
     if (!IsOurTurnToSend(&stamp))
         return;
-    if (((CStageBase *)g_session)->mode->GetOnlineGameModeType() == 3)
+    if (g_session->mode->GetOnlineGameModeType() == 3)
         return;
     CVec4 pos;
     pos.v = car->velocity.v;
@@ -1763,7 +1763,7 @@ void CNetPlayer::SendCarPose()
         extra = 0;
     bool gate = ((SCrashCar *)car)->m_crashed && BandwidthIsAvailableForCrashingTraffic(this);
     SPoseTailPack tail;
-    switch (((CStageBase *)g_session)->mode->GetOnlineGameModeType()) {
+    switch (g_session->mode->GetOnlineGameModeType()) {
     case 0:
     case 3:
     case 4:
@@ -2107,12 +2107,12 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
             CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
             SShuntBlock *r = (SShuntBlock *)(((SLocalSlotView *)a)->m_racer + 0x11f4);
             if (!g_game.IsCrashMode() && r->m_award > 0xd0) {
-                CSnapSession *session = g_session;
-                if (session->m_mode->GetScoreModeFlags())
+                CStageBase *session = g_session;
+                if (session->mode->GetScoreModeFlags())
                     r->m_awardValue = Max(0, r->m_awardValue);
             } else {
                 r->m_forced = 1;
-                g_session->m_mode->GetScoreModeFlags();
+                g_session->mode->GetScoreModeFlags();
                 r->m_award = 0xd0;
                 r->m_awardValue = Max(0, r->m_awardValue);
                 r->m_awardTime = r->m_racer->progress.time;

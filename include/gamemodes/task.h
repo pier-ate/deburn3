@@ -15,6 +15,8 @@ public:
     virtual void OnEndOfChallenge() = 0;
     virtual void OnChallengeRestart() = 0;
     virtual void OnChallengeFinishDriving() = 0;
+
+    int type;                           // +0x04 0 a single event, 1 a series, 2 the crash tournament
 };
 
 #endif

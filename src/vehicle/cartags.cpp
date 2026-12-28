@@ -132,7 +132,7 @@ struct CResultCar
 void __stdcall DrawResultTags(CRaceResults *results, int view)
 {
     bool begun = false;
-    if (results->modeValue && (void *)g_session != (void *)&g_tracker) {
+    if (results->modeValue && g_session != &g_tracker) {
         CResultRacer *self = (CResultRacer *)&g_raceState.racerPool[view];
         int selfSlot = self->progress.slot;
         if (!self->progress.crashing && !self->progress.finishReason) {
@@ -175,7 +175,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
                 if (other->progress.crashing)
                     continue;
                 int place;
-                CB3StageLogic *mode = g_session ? g_session->m_mode : 0;
+                CB3StageLogic *mode = g_session ? g_session->mode : 0;
                 if (mode && mode->IsRoadRage()) {
                     place = 0;
                     for (int j = 0; j < n; j++) {
@@ -215,7 +215,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
 void __stdcall DrawHudCarTags(void *arg)
 {
     bool begun = false;
-    if ((void *)g_session != (void *)&g_tracker) {
+    if (g_session != &g_tracker) {
         int n = g_numFlowCars;
         for (int i = 0; i < n; i++) {
             CHudCar *car = g_flowCarTags[i];

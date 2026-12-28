@@ -69,8 +69,8 @@ void FillRecordRow(int player, SRecordRow *row)
     } else {
         CopyName(row->name, g_playerNames[player]);
     }
-    CLinkSetup *setup = ((CStageBase *)g_session)->Setup();
-    row->car = (char)FindCarIndex(setup->cars[player]);
+    SRaceSetupData *setup = &g_session->setup;
+    row->car = (char)FindCarIndex(setup->CarId(player));
     row->colour = (char)setup->colours[player];
     row->player = (char)player;
     SYSTEMTIME st;
@@ -85,14 +85,14 @@ void FillResultRow(SResultRow *row, int player)
     FillRecordRow(player, (SRecordRow *)row);
     int local = g_raceState.racerPool[player].progress.slot == 0;
     CopyName(row->name2, g_raceState.racers[local]->progress.name);
-    CStageBase *session = (CStageBase *)g_session;
+    CStageBase *session = g_session;
     if (g_onlineStage) {
-        CgsID id = session->Setup()->cars[7];
-        row->colour2 = (char)session->Setup()->colours[7];
+        CgsID id = session->setup.CarId(7);
+        row->colour2 = (char)session->setup.colours[7];
         row->car2 = (char)FindCarIndex(id);
     } else {
-        CgsID id = session->Setup()->cars[local];
-        row->colour2 = (char)session->Setup()->colours[local];
+        CgsID id = session->setup.CarId(local);
+        row->colour2 = (char)session->setup.colours[local];
         row->car2 = (char)FindCarIndex(id);
     }
 }
@@ -369,9 +369,9 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
     if (!flags)
         return false;
     bool ranked = false;
-    CStageBase *session = (CStageBase *)g_session;
+    CStageBase *session = g_session;
     if (flags & 0x30) {
-        CgsID id = session->Setup()->event;
+        CgsID id = session->setup.event;
         g_recordsCrashEventId = (int)id;
         g_recordsCrashEventIdHi = (int)(id >> 32);
         SEventRecords *ev = &records->events[FindCrashEventIndex(id)];
@@ -383,7 +383,7 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
             ranked = SubmitEventResult(1, 0, ev);
         }
     } else {
-        CgsID track = session->Setup()->track;
+        CgsID track = session->setup.track;
         g_recordsKind = 0;
         g_recordsTrackId = (int)track;
         g_recordsTrackIdHi = (int)(track >> 32);

@@ -47,6 +47,7 @@ const float krNearContactSq = 256.0f;
 #include "render/water.h"
 #include "vehicle/netsnapshot.h"
 #include "vehicle/carentity.h"
+#include "world/eventmarkers.h"         // CStartPlace
 #include "vehicle/crashprops.h"
 #include "world/trafficlight.h"
 #include "gamemodes/modec.h"
@@ -489,8 +490,8 @@ bool ResetEntityTable(CVehicleBank *bank)
         ((CNetPlayer *)g_netPlayers[net->m_player])->m_car = (CCarEntity *)&bank->m_groupB[i];
         bank->m_numSlots++;
     }
-    if (!g_session->m_mode->IsRoadRage()) {
-        CB3StageLogic *mode = g_session ? g_session->m_mode : 0;
+    if (!g_session->mode->IsRoadRage()) {
+        CB3StageLogic *mode = g_session ? g_session->mode : 0;
         int start;
         int n;                          // sections to walk
         if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4
@@ -923,54 +924,42 @@ void CEntityTable::AddCrashedCar(CCrashCar *car)
     slotCount += 1;
 }
 
-// What 0x111230 reads of a racer: the pose it copies (+0x1798), its kind (+0x1920) and slot (+0x19BC).
-struct CRacerPoseView
-{
-    char            pad0000[0x1798];
-    CMatrix       **m_pose;             // +0x1798
-    char            pad179C[0x1920 - 0x179C];
-    int             m_kind;             // +0x1920 0 local player, 1 AI, 2 network player
-    char            pad1924[0x19BC - 0x1924];
-    signed char     m_slot;             // +0x19BC
-};
-
 // FUNCTION: 0x00111230
-// Gives a racer car number `index` of the pool for its kind (m_kind) and the entity slot of its number, and places the car
+// Gives a racer car number `index` of the pool for its kind and the entity slot of its number, and places the car
 // where the racer's record says.
 // The matrix `look` (the inverse of the pose) must be copied row by row through a pointer local.
 void CEntityTable::InitRacerSlot(CRacer *racer, int index)
 {
     CONV_STACK(racer);
     CONV_STACK(index);
-    CRacerPoseView *r = (CRacerPoseView *)racer;
     CB3CollidingBody *vehicle;
-    switch (r->m_kind) {
-    case 0:
+    switch (racer->progress.kind) {
+    case RACERKIND_PLAYER:
         vehicle = (CB3CollidingBody *)((CVehicleBank *)this)->m_primary[index];
         break;
-    case 1:
+    case RACERKIND_AI:
         vehicle = (CB3CollidingBody *)&((CVehicleBank *)this)->m_groupA[index];
         break;
-    case 2:
+    case RACERKIND_NETWORK:
         vehicle = (CB3CollidingBody *)&((CVehicleBank *)this)->m_groupB[index];
         break;
     }
     ((CPlayerCar *)vehicle)->SetInput((CPlayerInput *)racer);
-    CEntitySlot *slot = &slots[r->m_slot];
-    switch (r->m_kind) {
-    case 0:
+    CEntitySlot *slot = &slots[racer->progress.slot];
+    switch (racer->progress.kind) {
+    case RACERKIND_PLAYER:
         slot->type = 2;
         break;
-    case 1:
+    case RACERKIND_AI:
         slot->type = 0;
         break;
-    case 2:
+    case RACERKIND_NETWORK:
         slot->type = 1;
         break;
     }
     slot->obj = (CCarObject *)vehicle;
     CMatrix pose;
-    pose = **r->m_pose;
+    pose = (*racer->progress.startPlace)->m_place;
     CMatrix *matrix = vehicle->m_matrix;
     *matrix = pose;
     CMatrix *look = &vehicle->m_invMatrix;
@@ -1336,7 +1325,7 @@ static __forceinline float BoxFront(const CEntitySlot *slot)
 // run the response of a crashed pair (BodyBodyResponse 0x113960).
 void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
 {
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     CVehicle *car = (CVehicle *)pair->a->obj;
     CEntitySlot *slotB = pair->b;
     bool plain = false;
@@ -1568,7 +1557,7 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
     static float g_carCarSwipeAngle = 40.0f;    // 0x0041A4CC heading difference (degrees) for the low threshold
     static float g_carCarSwipeMphLow = 20.0f;   // 0x0041A4C8
     static float g_carCarSwipeMph = 35.0f;      // 0x0041A4C4 any side contact faster than this counts
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     CCollisionPair work;
     bool hit = SetupPair(&work, false, (CCollisionBody *)carA, (CCollisionBody *)carB);
     pair->hit = hit;
@@ -2220,7 +2209,7 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
     other->box = &((CVehicle *)t->m_cars[t->m_numCars])->m_boxMax;
     t->m_numCars++;
     if (g_session) {
-        CB3StageLogic *mode = g_session->m_mode;
+        CB3StageLogic *mode = g_session->mode;
         if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4
                      || mode->GetOnlineGameModeType() == 5))
             BreakerAddTracked(&g_breakerState, (char *)other->obj, (char *)old, *(bool *)&a);
@@ -2289,7 +2278,7 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
 // racer's car in the crash (OnPreCrashReset, OnPostCrashReset).
 void __stdcall ClearCrashingBodies(CEntityTable *table, int racerIndex)
 {
-    CB3StageLogic *mode = g_session->m_mode;
+    CB3StageLogic *mode = g_session->mode;
     bool released[kMaxRacers];
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CCarObject *car = table->slots[i].obj;
@@ -2807,7 +2796,7 @@ void CSlotContact::CollideAndRespond(void *world)
     if (!OBJ(a)->m_crashed || !OBJ(b)->m_crashed)
         return;
     bool crashMode = g_game.IsCrashMode();
-    bool scoreHeat = crashMode ? g_session->m_mode->UseCrashBattleScoring() : false;
+    bool scoreHeat = crashMode ? g_session->mode->UseCrashBattleScoring() : false;
     CVec4 dir;
     dir.v = _mm_sub_ps(a->model->row[3].v, b->model->row[3].v);
     SlotNormalise(&dir);

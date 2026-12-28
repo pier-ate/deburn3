@@ -297,7 +297,7 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
 }
 PIN_FUNC(UpdateHingedPart);
 // 0x18DA00: racer=ESI, aligned frame.
-void UpdateWobble(void *racer)
+void UpdateWobble(CRacer *racer)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     ALIGN_NEED();
     g_clob(1);

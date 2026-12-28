@@ -137,7 +137,7 @@ void CB3SoundListener::Update()
         pos.v = _mm_sub_ps(FLOW_POS(flow).v, local.row[2].v);
         m_followsCamera = true;
         time = m_flow->m_time;
-        if (id == kCameraStateOutro && g_session->m_mode->IsRoadRage()) {
+        if (id == kCameraStateOutro && g_session->mode->IsRoadRage()) {
             pos.y = m_outroRise + pos.y;
             if (krListenerMaxHeight > pos.y)
                 m_outroRise = m_outroRise + 1.0f;
