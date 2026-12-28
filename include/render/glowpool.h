@@ -1,6 +1,5 @@
-// Glow sprites (the glow of a car's boost flames): camera-facing quads queued by the car code
-// (0x1871E0) into three pools and drawn by 0x42BC0 (called three times from 0x17F9AB between
-// BeginGlowSprites and EndGlowSprites).
+// Glow sprites: the glow of the cars' lamps and boost flames, as quads that face the camera. src/physics/corona.cpp queues them
+// for every view into three pools, one per texture; CoronaFxDraw draws them.
 #ifndef RENDER_GLOWPOOL_H
 #define RENDER_GLOWPOOL_H
 
@@ -16,7 +15,7 @@ struct __declspec(align(16)) CGlowSprite
     float halfSize;                     // +0x10
     float pushDistance;                         // +0x14
     char  _pad18[8];
-    RwV3d dir;                          // +0x20 (scaled by 64)
+    RwV3d dir;                          // +0x20 its colour, not a direction (times 64)
     int   m_2C;                         // +0x2C (0 when added)
 };
 

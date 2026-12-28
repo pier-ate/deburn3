@@ -150,8 +150,7 @@ struct SFxCarFireRec
     float radLo, radHi;                 // +0x10, +0x14 radius of the ball at ramp 0 and 1, in units of the box's `half`
     float ySquash;                      // +0x18 vertical squash of the direction
     float velScale;                     // +0x1C outward speed per radius
-    float a20;                          // +0x20 spin, turns per second = +-this
-    float a24;                          // +0x24 least size (the most is 1)
+    float a20, a24;                     // +0x20 spin, turns per second = +-this; +0x24 least size (the most is 1)
     float maxZ;                         // +0x28 the most of the car's velocity that a particle keeps (a share)
     float b2C, b30;                     // +0x2C, +0x30 least and most brightness
     float pad34;
