@@ -641,7 +641,7 @@ struct SFxWobbleView
     float         m_wobbleA, m_wobbleB, m_time, m_dt;                   // +0x64570..+0x6457C
 };
 
-// A car body's box (SCarBody::boxMax and boxMin): lo is the largest corner, hi the smallest.
+// A car body's box (SCarBody::boxMax and boxMin): max is the largest corner, min the smallest.
 struct SFxBodyBox { CVec4 max, min; };
 
 static __forceinline void FxSetRange(SFxRandRange &r, const CVec4 &lo, const CVec4 &hi)
