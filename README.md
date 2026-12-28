@@ -44,12 +44,12 @@ tool, not the linker, puts much of the data at its address.
 <!-- quality: written by tools/readmestatus.py -->
 | Check | Files where it finds nothing |
 |---|---|
-| The file is named after what is in it | 1,258 of 1,271 (98.9%) |
-| No functions, classes or globals named by address | 1,245 of 1,271 (97.9%) |
-| No fields named by offset | 1,029 of 1,271 (80.9%) |
-| No memory read through a cast and a number | 1,239 of 1,271 (97.4%) |
-| No matching diary in the comments | 1,262 of 1,271 (99.2%) |
-| **All five** | **981 of 1,271 (77.1%)** |
+| The file is named after what is in it | 1,260 of 1,273 (98.9%) |
+| No functions, classes or globals named by address | 1,247 of 1,273 (97.9%) |
+| No fields named by offset | 1,034 of 1,273 (81.2%) |
+| No memory read through a cast and a number | 1,240 of 1,273 (97.4%) |
+| No matching diary in the comments | 1,264 of 1,273 (99.2%) |
+| **All five** | **986 of 1,273 (77.4%)** |
 <!-- /quality -->
 
 ![Source quality: one square per source file, coloured by how many lines a reader would stumble over](docs/images/quality.svg)

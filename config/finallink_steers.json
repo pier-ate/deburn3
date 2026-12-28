@@ -1378,16 +1378,16 @@
 "icf": {
 ".text": [
 [
-35,
+52,
 1
 ],
 [
 43,
-4096
+26
 ],
 [
-57,
-48
+52,
+1024
 ]
 ],
 "XONLINE": [
@@ -1420,5 +1420,5 @@
 ]
 },
 "pad": 0,
-"tie_pads": "35@app/feloadtask,45@game/eventrecords"
+"tie_pads": "17@app/feloadtask,13@gamemodes/onlinemode,26@game/eventrecords"
 }
