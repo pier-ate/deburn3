@@ -45,8 +45,8 @@ inline float UnplacedConstants216(float r) { return r * krPopupWidth; }
 #include <string.h>
 
 // FUNCTION: 0x0007dee0
-// The keyboard was closed with a name (state 0x11): stores it in the profile, unless it is empty, and asks the
-// autosave question.
+// The keyboard was closed with a name (state 0x11): stores it in the profile, unless it is empty, and asks "Would you like
+// to save your profile?".
 void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     int &state = screen->m_state;
@@ -67,8 +67,8 @@ void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
 }
 
 // FUNCTION: 0x0007dfa0
-// The keyboard was closed without a name, probably (called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620):
-// in state 0x11 it either leaves the screen (profile reset) or goes back to the normal state 1.
+// The keyboard was cancelled (called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): leaves the screen when no
+// profile is in use yet, else goes back to state 1, the warning that progress that is not saved will be lost.
 void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     int &state = screen->m_state;
@@ -94,7 +94,8 @@ void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen)
 
 // FUNCTION: 0x0007e0d0
 // Opens the LOAD PROFILE screen (called with g_screenMgr.m_myBurnoutProfileLoad from 0x68980): makes it current and
-// opens its widgets, in state 0 (asks first) or 1 (the profile was reset: looks for the profiles at once).
+// opens its widgets, in state 0 (warns that progress that is not saved will be lost) or 1 (no profile in use yet: looks for
+// the profiles at once).
 bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -137,7 +138,7 @@ bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
 #include "audio/sfxplayer.h"
 void __stdcall LoadGame(int slot, int *loaded);     // 0x18910 (savegame.cpp)
 
-// Shows the "loading" message box and starts the slave delete/load flow (states 0, 8, 9 below).
+// Shows the "loading" message box and starts to look for the profiles (states 0, 8, 9 below).
 static __forceinline void FeLoadProfileBusy(int &state)
 {
     state = 1;
@@ -176,10 +177,10 @@ static __forceinline void FeLoadProfileSlot(int &state, int slot)
 }
 
 // FUNCTION: 0x0007e230 ?Update@CB3MyBurnoutProfileLoadPage@@
-// Per-frame update of the LOAD PROFILE screen (menu-flow state CB3MyBurnoutProfileLoadState), only in front-end phase 5: polls the message box and acts on the choice.
-// 9..11 = profile slot 0..2 (in state 4: LoadGame, "profile loaded" box, state 6); 0/3/4 in states
-// 0/8/9 restart the load flow; 1/2 leave forward (2 in state 6: result 4 after a profile reset);
-// 12 = B leaves back.
+// Per-frame update of the LOAD PROFILE screen (menu-flow state CB3MyBurnoutProfileLoadState), only in front-end phase 5: polls the
+// message box and acts on the choice. 9..11 = profile slot 0..2 (in state 4: LoadGame, "Load successful", state 6); YES,
+// RETRY and 4 (0/3/4) in states 0/8/9 look for the profiles again; NO and CONTINUE (1/2) leave forward (CONTINUE in state 6
+// with result 4 when no profile was in use before); 12 = B leaves back.
 void CB3MyBurnoutProfileLoadPage::Update()
 {
     if (g_feFade.m_phase != 5)

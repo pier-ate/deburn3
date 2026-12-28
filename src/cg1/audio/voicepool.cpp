@@ -62,6 +62,8 @@ static __forceinline SPoolNode *PopFreeNode(CVoicePool *p)
     p->m_active = node;
     return node;
 }
+
+// Takes a voice from the pool with one slot of audio memory, or (`all`) with the memory of all slots for this one voice.
 // FUNCTION: 0x001cbf30 ?Acquire@CFeVoicePool@@QAEPAUCStreamVoice@@_N@Z
 CStreamVoice *CFeVoicePool::Acquire(bool all)
 {

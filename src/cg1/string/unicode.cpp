@@ -60,8 +60,8 @@ void UnicodeToUtf8(const UTF16 *src, char *dst, int size)
 }
 
 // FUNCTION: 0x001b2c60 ?Utf8ToUnicode@@YAXPBDPAGH@Z
-// Converts at most `size` characters, without checking the text. Must not be `inline` (two callers depend on it:
-// 0x8BFF0, 0xA1AC0); the table must be indexed with `*src` itself, not with a copy.
+// Writes at most `size` characters with the terminator, without checking the text. Must not be `inline`
+// (two callers depend on it: 0x8BFF0, 0xA1AC0); the table must be indexed with `*src` itself, not with a copy.
 void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);

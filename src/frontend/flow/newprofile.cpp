@@ -31,9 +31,10 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x00068620 ?OnMessage@CB3MyBurnoutProfileCreateNewState@@UAEXHHHH@Z
-// Enter: starts the profile screen. Update: runs the save system. Results: 3 = back (to state 0x338, or 0x4F0 after
-// a profile reset), 4 = on to state 0xC0 (clears the reset flag), 0x1A / 0x1B = the keyboard was left / the name
-// typed, 0x2E..0x3C = events of the save system; 0x31 also closes the message box. The order of the cases must stay.
+// Enter: starts the profile screen. Update: runs the save system. Results: 3 = back (to the profile menu 0x338, or to the
+// search for saved games 0x4F0 when no profile is in use yet), 4 = on to the main menu 0xC0 with the profile, 0x1A / 0x1B =
+// the keyboard was left / the name typed, 0x2E..0x3C = events of the save system; 0x31 also closes the message box.
+// The order of the cases must stay.
 void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
 {
     CB3MyBurnoutProfileCreateNewPage *screen = &g_screenMgr.m_myBurnoutProfileCreateNew;

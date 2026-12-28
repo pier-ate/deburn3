@@ -1,5 +1,5 @@
-// The online game browser: asks the lobby server for games, shows the nine best ones as a table and joins the chosen
-// one. Also used to join the best game found without asking (mode 1).
+// The online game browser: asks the lobby server for games, shows up to nine that fit as a table and joins the chosen
+// one. Also used to join the first game that fits without asking (mode 1, "quick match").
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -78,7 +78,7 @@ const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants264(float r) { return r * krHeadingIndent + r * krPopupHeight + r * krPopupWidth; }
 
-extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the table's captions
+extern const int g_onlineRowTexts[];            // 0x00394158 text ids: the kinds of cars a game allows, then the table's captions
 #include "frontend/fetextures.h"                // g_lobbyIconsTexture
 
 // FUNCTION: 0x000a9560 ?IsBelowLimit@CB3OnlineOptimatchMenuPage@@
@@ -237,7 +237,8 @@ union SOnlineTrackRef
 
 // FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NPBDHHIHHHHHHHHHEPAVCB3OnlineOptimatchMenuPage@@@Z
 // Callback of the game-list query: filters one found session (video format, whom its owner lets in, full, flags,
-// the player's own wishes) and inserts it into the table, keeping the tenth slot as the "worst" for the sort.
+// the player's own wishes) and adds it to the entries. After nine it compares with a tenth that does not exist: it lies in
+// m_cursor and the first labels, which a further game can overwrite. Mode 1 joins the first game that gets this far.
 // `distance` is the player's own rank, `diff` how far the game's is from it.
 // Returns false once the join progress is shown (stop listing), true to continue.
 // `kind` must be signed for the shift, the entry written as full member paths.
@@ -348,9 +349,9 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 
 #pragma inline_depth(1)     // must stay: the helpers above are inlined, SetRowMode/Label/Count are not
 // FUNCTION: 0x000a9d10 ?ShowResults@CB3OnlineOptimatchMenuPage@@
-// Called when the game-list query has results to show. With none it shows the "no games" text box and
+// Called when the game-list query has finished. Without games it shows the "no games" text box and goes to
 // state 2; otherwise (unless the screen is in mode 1) it sorts the entries, fills the nine rows,
-// opens the list and scroll bar, highlights the selected row and prompts "join" or "full".
+// opens the list and scroll bar and highlights the selected row. The "Select" prompt is only there when that game has room.
 bool CB3OnlineOptimatchMenuPage::ShowResults()
 {
     CONV_STACK_THIS();
@@ -878,8 +879,7 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
 }
 
 // FUNCTION: 0x000ab130 ?SetRowMode@CB3OnlineOptimatchMenuPage@@
-// Sets the third cell of a table row, the game's race type: one of five texts from the text bank, or nothing
-// (kind 5 clears the text and the draw callbacks too).
+// Sets the third cell of a table row, the name of the game's mode; any other number (5 = none) empties the cell.
 void CB3OnlineOptimatchMenuPage::SetRowMode(int row, int headerKind)
 {
     Cell(row * 5 + 7).measure = (PTableCellCb)FeDrawCellText;

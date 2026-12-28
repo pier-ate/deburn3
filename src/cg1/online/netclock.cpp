@@ -3,8 +3,8 @@
 #include "cg1/netclock.h"
 
 // FUNCTION: 0x001b8960
-// Folds a pending reply into the round-trip and offset averages (moving the local clock to the
-// remote one plus half the round trip), and sends a new request every six clock ticks.
+// Takes a pending reply: moves the local clock to the remote one plus half the average of the last four round trips
+// (the last four offsets are kept too). Then sends a new request every six clock ticks.
 void CNetClockSync::Update(float *localClock, unsigned short nowTick)
 {
     float roundTripSum = 0.0f;
@@ -70,7 +70,7 @@ void CNetMsgPairTable::Init(SNetMsgPair *pairs, CNetSession *session, int count)
 }
 
 // FUNCTION: 0x001b8ce0
-// Registers a pair with every player that doesn't have message slot 1 yet.
+// Registers a pair with every player that doesn't have message type 1 (the clock message) yet.
 void CNetMsgPairTable::RegisterAll()
 {
     int k = 0;

@@ -1,4 +1,4 @@
-// The online sign-in screen with the terms of service (CB3OnlineLoginToLobbyPageStorage): logs in to the lobby and, when the server asks for
+// The online sign-in screen with the terms of service (CB3OnlineLoginToLobbyPage): logs in to the lobby and, when the server asks for
 // it, downloads the terms, shows them and reports the answers.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -56,8 +56,8 @@ char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesi
 
 
 // FUNCTION: 0x000a52f0 ?OnlineTermsShow@@YG_NPAVCB3OnlineLoginToLobbyPageStorage@@PBD1_N@Z
-// Opens the terms-of-service screen for a persona: resets the front-end transition state, sets up
-// the entry widgets (title, help text, text box and panel) and logs in to the lobby.
+// Becomes the current screen, sets up its widgets (title, help text, text box and panel) and logs in to the lobby
+// as `name`.
 bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const char *name, const char *tag, bool flag)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -94,8 +94,8 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
 }
 
 // FUNCTION: 0x000a5500 ?Update@CB3OnlineLoginToLobbyPage@@
-// Per-frame update of the terms-of-service screen: runs the state machine in m_state (lobby
-// connect, download, text, accept prompt) while the screen is showing (phase 5).
+// Per-frame update while the screen is showing (phase 5), by m_state (listed in terms.h): waits for the lobby, the download
+// or an answer. Leaves with result 0x13 when the player is logged in, 0x17 when not.
 void CB3OnlineLoginToLobbyPage::Update()
 {
     if (g_feFade.m_phase != 5)
@@ -246,7 +246,7 @@ void CB3OnlineLoginToLobbyPage::PollDownload()
 }
 
 // FUNCTION: 0x000a59a0 ?ShowTermsText@CB3OnlineLoginToLobbyPage@@
-// The text arrived: close the entry widget, lay the text out in the text box and add the scroll bar.
+// The text arrived: close the message, lay the text out in the text box and add the scroll bar.
 void CB3OnlineLoginToLobbyPage::ShowTermsText()
 {
     g_widgetMgr.m_text.ReleaseInline();
@@ -265,8 +265,8 @@ void CB3OnlineLoginToLobbyPage::ShowTermsText()
 }
 
 // FUNCTION: 0x000a5aa0 ?PollTermsText@CB3OnlineLoginToLobbyPage@@
-// State 10, the terms text on screen: accept closes the text and asks for the lobby's TOS
-// acknowledgement, back returns to the previous screen, up/down scroll the text.
+// State 10, the terms text on screen: accept closes the text, tells the lobby that the terms are accepted (TOS = 1) and waits
+// for it again; back leaves without logging in, up/down scroll the text.
 void CB3OnlineLoginToLobbyPage::PollTermsText()
 {
     if (g_game.input.MenuAccept(0)) {

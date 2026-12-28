@@ -24,6 +24,7 @@ Words that all pages use:
 |---|---|
 | [CONTRIBUTING.md](CONTRIBUTING.md) | **Reading and changing the source** (start here): setting up, where things are, what the odd-looking parts mean, style, comments, names, what to check before a commit |
 | [research/game-architecture.md](research/game-architecture.md) | How the game is built: code layout, the global objects, start-up and frame, save format, maths library |
+| [research/original-bugs.md](research/original-bugs.md) | Likely mistakes of the original game, found by reading its code; `src/` keeps them, the PC version may correct them |
 | [DECOMP_WORKFLOW.md](DECOMP_WORKFLOW.md) | How to rework a function so that it still matches: layout, annotations, the loop, stand-ins |
 | [../PROGRESS.md](../PROGRESS.md) | Current status and the dated log |
 | [PLAN.md](PLAN.md) | The original plan in phases, with what became of it |

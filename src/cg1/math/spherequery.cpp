@@ -1,4 +1,5 @@
-// Searching a tree of bounding spheres (cg1/spheretree.h): calls a function for every leaf that the query's volume touches.
+// Searching a tree of bounding spheres (cg1/spheretree.h): calls a function for every leaf that lies at
+// least partly between the query's six planes.
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "cg1/spheretree.h"

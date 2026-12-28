@@ -45,7 +45,7 @@ inline float UnplacedConstants229(float r) { return r * krPopupWidth; }
 #include "core/vec4.h"
 #include "render/graphicsmgr.h"
 
-extern const int g_soundtrackModeTextIds[2];     // 0x00391850 (.rdata, indexed by the soundtrack mode 0/1)
+extern const int g_soundtrackModeTextIds[2];     // 0x00391850 button prompts (not texts): songs in order / at random
 void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *screen);
 void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int song);
 extern const int g_songChoiceTextIds[4];        // 0x00391840 (.rdata, text ids by song choice)
@@ -74,7 +74,7 @@ static __forceinline void ResetSoundtrackFader()
 
 // FUNCTION: 0x00083500
 // Entering the soundtrack screen: sets up the caption, the hints and the fader, switches the music
-// player to mode 3 and starts the preview of the current soundtrack.
+// player to mode 3 and starts the preview of the current soundtrack. g_options.customSoundtrack means "play at random".
 bool CB3MyBurnoutSettingsEATraxPage::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -263,8 +263,8 @@ static __forceinline bool AnyPadJustPressed(int button)
 }
 
 // FUNCTION: 0x00084260
-// Per-frame update of the soundtrack screen: accept/back leave it, up/down pick the song, left/right
-// the song's setting, the shoulder buttons switch soundtrack or the mode.
+// Per-frame update of the soundtrack screen: accept keeps the settings, back undoes them (both leave), up/down pick the
+// song, left/right the song's setting, X goes to the next soundtrack, Y switches between playing in order and at random.
 void CB3MyBurnoutSettingsEATraxPage::Update()
 {
     CONV_ALIGN_NEED();
@@ -384,8 +384,8 @@ static __forceinline void ClearSongRow(CB3MyBurnoutSettingsEATraxPage *screen, i
 
 // FUNCTION: 0x00084570
 // Refreshes the three visible rows of the soundtrack list (the selected song m_song and its
-// neighbours): the row number, the "album/title/artist" lines, the second line with the song's
-// menu/race setting, and the row colour fading out with the distance from the selected row.
+// neighbours): the song's number, the lines with artist, title and album, the song's menu/race setting, and the row's
+// background, fainter for the neighbours. A custom soundtrack has only titles.
 __declspec(noinline) void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen)
 {
     for (int i = 0; i < 3; i++) {
@@ -444,7 +444,8 @@ void CB3MyBurnoutSettingsEATraxPage::Release()
 enum { SONG_FLAG_MASK = 0xF, CHOICE_ALL = 0, CHOICE_MENUS = 1, CHOICE_RACE = 2, CHOICE_NONE = 3 };
 
 // FUNCTION: 0x000849d0 SongFlagsToChoice
-// Which of the four settings a song's flags (bits 1, 2, 4) correspond to.
+// Which of the four settings a song's flags (bits 1, 2, 4) correspond to. The texts of the settings say it the other way
+// round than CHOICE_MENUS and CHOICE_RACE: 1 is shown as "RACE ONLY", 2 as "MENU ONLY".
 int SongFlagsToChoice(unsigned flags)
 {
     switch (flags & 7) {
@@ -579,9 +580,8 @@ void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen)
 }
 
 // FUNCTION: 0x00084cf0
-// Fills the song flag bytes of g_options from the chosen soundtrack (the game's table copy, or the
-// custom soundtrack's per-song info from the dashboard), then restarts the player in the mode the
-// saved option selects.
+// Accept: saves the settings of the game's own songs in g_options (its first bytes, one per song), then lets the player go
+// on in order (1) or at random (2, g_options +0x3A).
 void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen)
 {
     CMusicPreset preset = g_musicPreset;
@@ -608,7 +608,7 @@ void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen)
 }
 
 // FUNCTION: 0x00084dd0 ApplySongOptions
-// Copies the saved per-song flags (the first bytes of the options block) into the table.
+// Back: copies the saved per-song flags (the first bytes of the options block) into the table again.
 void ApplySongOptions()
 {
     CMusicPreset preset = g_musicPreset;

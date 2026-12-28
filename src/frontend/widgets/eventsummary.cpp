@@ -664,8 +664,8 @@ void CB3EventSummaryComponent::Release()
 }
 
 // FUNCTION: 0x000c5a20
-// Puts the font codes into a text and splits it in two lines: at the last space of its first `len` characters, or else at
-// the next space after them.
+// Puts the font codes into a text and splits it in two lines: at the last space of its first `len` characters. Without a
+// space there it is cut after them if a space follows somewhere (the character at the cut is lost), else not at all.
 void __stdcall FeSplitTitleText(const unsigned short *text, unsigned short **start, unsigned short **end)
 {
     int len = 0;

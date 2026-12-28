@@ -148,7 +148,7 @@ struct SFloatMesh
 };
 
 // 0x001B1050 (b=ECX, a=EDX, box=EDI, c and out on the stack, caller-pop): does the
-// triangle (a, b, c) touch the box; out receives its normal.
+// triangle (a, b, c) touch the sphere (`box` really is one: centre xyz, radius w); out receives its normal.
 // Must keep the order of the parameters, for its caller 0x1073E0.
 bool TriangleBoxTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVec4 *a, CVec4 *out);
 
@@ -158,7 +158,7 @@ bool TriangleBoxTest(const CAabb *box, const CVec4 *c, const CVec4 *b, const CVe
 int CastSegmentFloatMesh(const CMoveSegment *seg, const SFloatMesh *mesh, PFN_MeshHit cb, void *user);
 
 // 0x001B1D40 (mesh=EAX, box=ECX, cb and user on the stack, caller-pop): calls cb for every triangle of
-// the mesh that touches the box; stops (0) when cb returns false, else returns whether any was hit.
+// the mesh that touches the sphere (`box` really is one); stops (0) when cb returns false, else returns whether any was hit.
 int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *user);
 
 // 0x001B2940 (sphere=EAX, mesh, cb and user on the stack, caller-pop): the
@@ -175,7 +175,7 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
 int CastSegmentMeshNearest(const CMoveSegment *seg, const SQuantMesh *mesh, SMeshHit *out);
 
 // 0x001B1370 (mesh=ECX, seg and out on the stack, caller-pop): the SFloatMesh counterpart
-// of CastSegmentMeshNearest.
+// of CastSegmentMeshNearest, but it does not look at out->t: it keeps this mesh's nearest hit.
 int CastSegmentFloatMeshNearest(const CMoveSegment *seg, const SFloatMesh *mesh, SMeshHit *out);
 
 #endif

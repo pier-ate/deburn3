@@ -1,5 +1,5 @@
-// The "creating game" screen (CB3OnlineGameCreatePage, g_screenMgr+0x4CEC): asks the lobby to make the game, joins it and logs the
-// friends client in.
+// The "creating game" screen (CB3OnlineGameCreatePage, g_screenMgr+0x4CEC): asks the lobby to make the game, joins it and
+// tells the friends which game the player is in.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -166,7 +166,7 @@ void CB3OnlineGameCreatePage::ShowLobbyError(int code)
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
 
-// Logs the buddy client in under the name kept in this screen. The format string must be a parameter.
+// Logs the buddy client in with "Playing <game's name>" as what friends see. The format string must be a parameter.
 static __forceinline void BuddyLoginAs(const char *name, const UTF16 *fmt)
 {
     unsigned short wideUser[100];
@@ -202,7 +202,7 @@ void CB3OnlineGameCreatePage::Update()
             ShowLobbyError(lobby->m_resultCount);
             return;
         case LOBBYREQ_DONE: {
-            // Joins the lobby with the "password" request.
+            // Joins the game just made.
             SLobbyRequest request;
             request.slot = -1;
             request.a = g_onlineCarId;

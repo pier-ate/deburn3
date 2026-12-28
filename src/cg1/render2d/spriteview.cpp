@@ -69,7 +69,7 @@ void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx)
 }
 
 // FUNCTION: 0x001c61a0
-// The same two-tone rectangle with the colours interleaved (left, right, left, right per corner order).
+// The same two-tone rectangle, but the first colour is at the top and the second at the bottom.
 // cols[2]/[3] must be copied from cols[0]/[1].
 void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
 {

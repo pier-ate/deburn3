@@ -25,7 +25,7 @@ struct SCarSlotTextures
 
 // 0x1B760 (profile=ESI, delta=EDI, two stack args, ret 8).
 void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b);
-// 0x62470 (ret 4): rebuilds the menu lists of the request block.
+// 0x62470 (ret 4): lists in the request what the race just won.
 void __stdcall FindNewAwards(CFrontEndRequest *req);
 
 void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int b);   // 0x61E00

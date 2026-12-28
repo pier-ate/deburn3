@@ -61,7 +61,7 @@ struct SBankOwner
 {
     void *list;                         // +0x00 the loaded RenderWare sound list
     char  pad04[0x2C - 0x04];
-    int   status;                       // +0x2C 1 = failed, 2 = done
+    int   status;                       // +0x2C 1 = idle, 2 = waiting for the file, higher = reading
 };
 extern "C" void RwBankOpen(const char *name, void *handle, int size, int a, int b, int c, int flags, SBankOwner *owner);   // 0x001F6D40 (cdecl, outside LTCG)
 extern "C" int  RwBankPoll(SBankOwner *owner);                   // 0x001F70C0
@@ -75,7 +75,7 @@ struct SBankRaw
     void         *list;                 // +0x398 (CSoundBank::m_list)
     void         *handle;               // +0x39C (CSoundBank::m_slotHandle) slot handle
     int           size;                 // +0x3A0 the size argument
-    int           state;                // +0x3A4 (0x100 = just built / a load is pending)
+    int           state;                // +0x3A4 1 = empty, 2 = waiting for the file, 0x10 = being read, 0x100 = loaded
     unsigned char refs;                 // +0x3A8
     char          pad3a9;
     char          flag;                 // +0x3AA the load flags argument
@@ -83,7 +83,7 @@ struct SBankRaw
 };
 
 // FUNCTION: 0x001c9660
-// Reads the bank file `name` into the slot that CBankSlots::Mark gave.
+// One step of reading the bank file `name` into the slot that CBankSlots::Mark gave; true once the bank is loaded.
 bool __stdcall BankRead(const char *name, int slot, SBankOwner *owner, SBankRaw *bank, int size)
 {
     switch (bank->state) {
@@ -208,8 +208,8 @@ bool HexDigitValue(char c, unsigned char *out);
 // FUNCTION: 0x001c99d0
 // Looks a sound up in a bank. Entries are 16 bytes (CgsID first) sorted by id with the variant
 // number (id % 1600) removed; the count is the signed byte at +0x3A9. With `flags` set the
-// trimmed name's last characters (hex digits) give a variant count and a base, and a random
-// variant is picked.
+// name's last two characters (0-9, A-Z = 0 to 35) give this variant's number and the number of variants,
+// and a random variant is picked.
 CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)
 {
     CSoundBank *index = (CSoundBank *)bank;
@@ -472,6 +472,7 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
     m_player.Update(b, sfxVolume, time, d);
 }
 
+// Despite its name: undoes OpenEngine (stops everything, empties the bank and voice slots) and is always true.
 // FUNCTION: 0x001ca5a0 ?IsIdle@CSoundMgr@@QAE_NXZ
 bool CSoundMgr::IsIdle()
 {
@@ -578,7 +579,7 @@ extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level);  
 // FUNCTION: 0x001ca820
 // Reads one layer of a sound object (two dwords: kind, parameter) into the channel's out-fields:
 // opens it, wires the six channel levels (the sixth only when the kind is non-zero) and hands back the
-// handle, the voice, the stream object and the extra level.
+// handle, the voice, the stream object and the number of the extra channel.
 void LoadChannelLayer(void **handle, int *a, const unsigned char *obj, int *b, char *c, int p)
 {
     struct SLayerParams { unsigned int flags; unsigned int param; int m08; const SVoiceMixBins *mixBins; float scale; };
@@ -768,8 +769,8 @@ void CPlayerChannel::Update()
 }
 
 // FUNCTION: 0x001cae30
-// Starts the cue `params` on the channel: detaches what the handles played, sets the pitch, gain, ranges,
-// velocity and start offset on both handles (a stereo cue has a second one) and leaves the channel idle.
+// Starts the cue `params` on the channel: gives both handles (a stereo cue has a second one) the cue's sound, its
+// loop, pitch, gain, ranges, velocity, start offset and position, and plays them.
 void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params, int unused)
 {
     SChannelRaw *ch = (SChannelRaw *)channel;
@@ -2477,9 +2478,9 @@ CPoolVoice *CVoiceSlotPool::Alloc()
 
 #pragma inline_depth(0)     // LengthSq is called out of line here
 // FUNCTION: 0x001cd8d0
-// Starts a one-shot voice: sounds with the distance flag that are further than their maximum
-// distance from the listener (and are not UI cues) are dropped; otherwise a free voice is popped
-// from the player's stack and started. Returns the voice (0 if none).
+// Starts a sound on a free voice from the player's stack and returns the voice (0 if none). Of the sounds that don't
+// repeat, silent ones and those with the distance flag that are further than their maximum distance from the
+// listener are dropped.
 CVoice *CSoundPlayer::Play(const CSoundParams *params)
 {
     CVoiceSlotPool *self = (CVoiceSlotPool *)this;
@@ -2517,8 +2518,8 @@ CVoice *CSoundPlayer::Play(const CSoundParams *params)
 #pragma inline_depth(0)
 // FUNCTION: 0x001cd9f0
 // Starts a looped/streamed voice on one of the player's channels (16 at +0x2304, free ones on the
-// byte stack at +0x2870): sounds with the distance flag further than 50 units from the listener
-// are dropped; the channel's levels are set to full on the first handle, silent on the second.
+// byte stack at +0x2870). Of the sounds that don't repeat, silent ones and those with the distance flag further than
+// 50 units from the listener are dropped. The channel's levels are set to full on the first handle, silent on the second.
 CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
 {
     CONV_STACK(params);

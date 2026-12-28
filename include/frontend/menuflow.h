@@ -2,15 +2,15 @@
 // with one state per step of the menus. A state's OnMessage opens a screen (frontend/screenmgr.h), waits for its
 // result and picks the next state. A state is a file of its own in src/frontend/flow/, not named after its class:
 //
-//   the start      BootMemoryCard savesearch, LogoVideos legal, TitleSequence titlemessage, TitleScreen title,
+//   the start      BootMemoryCard savesearch, LogoVideos logovideos, TitleSequence titlesequence, TitleScreen title,
 //                  LanguageSelect language, MainMenu mainmenu
 //   the choice     OnePlayerModeSelect singleevent, TwoPlayerModeSelect twoplayer, PartyCrashSetup crashtour,
-//   of an event    CrashNav worldmap (the World Tour), CarSelect carselect, PreEventVideos eventhint (training film)
+//   of an event    CrashNav worldmap (the World Tour), CarSelect carselect, PreEventVideos preeventvideos
 //   the event      Loading loading, ChallengeInfo raceintro, CrashIntro crasheventtitle, Event pausewait, Pause pause,
-//                  Game inevent, InGameCheat cheatmenu, EventFinished resulttitle, Replay modetext
+//                  Game inevent, InGameCheat cheatmenu, EventFinished resulttitle, Replay replay
 //   after it       PostEvent postevent, AwardPresentation awards, AutoSave autosave, OnlineEndOfRace afterrace
 //   the driver     MyBurnout drivermenu; Progress progress, Stats driverdetails, Rewards extras, Extras films,
-//   details        NFSConfirm yesno, Records records, Training noticechoice, Videos message (plays a training film),
+//   details        NFSConfirm yesno, Records records, Training training, Videos trainingvideo,
 //   (MyBurnout..)  Development debugunlock
 //   the profile    Profile profilemenu; ProfileLoad loadprofile, ProfileSave saveprofile, ProfileRename renameprofile,
 //                  ProfileCreateNew newprofile, AutoSave autosaveoff
@@ -56,7 +56,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-// The main menu. Leaving it sets g_gameMode and gives the players their names from the profile. After the profile was reset
+// The main menu. Leaving it sets g_gameMode and gives the players their names from the profile. While no profile is in use
 // it goes to CB3BootMemoryCardState instead of opening the menu.
 class CB3MainMenuState : public CState       // +0xc0, size <= 0x20
 {
@@ -145,7 +145,7 @@ public:
     void OnResultButton(int a);             // 0x6AE80 (a=EAX, this=ECX)
     void AddRaceTimes(class CScreenItemI14 *screen, bool flag);   // 0x6A480 (this on the stack, ret 0xC)
 
-    int   m_mode;                       // +0x18 0 / 1 (online step), 2 / 3 after AdvanceMode
+    int   m_mode;                       // +0x18 0 / 1 first / second page of the results, 2 / 3 the replay opened from it
     float m_timer;                      // +0x1C seconds in the current step
     unsigned char m_sent[8];            // +0x20 per-player "sent" flags
     bool  m_28;                         // +0x28
@@ -204,7 +204,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     const unsigned char *m_sequence;          // +0x18 the screen codes of the current sequence (ends with 3)
-    bool m_asking;                          // +0x1C a sequence is running
+    bool m_asking;                          // +0x1C the question whether to leave or start again is open
     char m_data1D[0x8 - 5];
 };
 
@@ -268,7 +268,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class CB3MyBurnoutRewardsState : public CState       // +0x318, size <= 0x20: the extras menu
+class CB3MyBurnoutRewardsState : public CState       // +0x318, size <= 0x20: the REWARDS menu
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
@@ -288,7 +288,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 };
 
-class CB3MyBurnoutProfileLoadState : public CState       // +0x350, size <= 0x18: loads (or deletes) a saved profile
+class CB3MyBurnoutProfileLoadState : public CState       // +0x350, size <= 0x18: loads a saved profile
 {
 public:
     void OnMessage(int msg, int a, int b, int c);

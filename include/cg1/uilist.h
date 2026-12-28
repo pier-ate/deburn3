@@ -76,7 +76,7 @@ struct __declspec(align(16)) SUiPanel
     CVec2        m_extent;              // +0x08 size of the list (max - min)
     CVec4        m_color;               // +0x10
     CVec2        m_invExtent;           // +0x20 1 / extent
-    int          m_count;               // +0x28
+    int          m_count;               // +0x28 not a number: the texture (SUiView::m_texture)
     SUiItemList *m_list;                // +0x2C
     float        m_speed;                  // +0x30
     char         m_pad34[8];            // +0x34

@@ -301,7 +301,7 @@ void FeFreeRootSprite(CFeSpriteDef *def)
 }
 
 // FUNCTION: 0x001c1670
-// Clips a node into its parent's saved rectangle: the saved position, size and colour become this
+// Places a node in its parent's saved rectangle: the saved position, size and colour become this
 // node's values scaled into `clip` (a parent's savedPos/savedSize/savedColour block), then the
 // children follow with this node's saved block.
 void CGt2dFrame::Sync(const CVec2 *clip)
@@ -682,8 +682,8 @@ void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 }
 
 // FUNCTION: 0x001c23e0
-// Caption text with an outline: the rectangles drawn eight times around the text in the style colour,
-// then four times black at the centre ring, then once in the sprite colour.
+// Caption text with a shadow and an outline: the rectangles drawn four times in the style colour (around its
+// offset), four times in black around the text, then once in the sprite colour.
 void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
 {
     CFeCaptionCtx *ctx = (CFeCaptionCtx *)vctx;
@@ -988,7 +988,7 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
     MeasureSpriteGrid(this);
 }
 
-// One line or column: its size and the gap behind it (their sum leads to the next one).
+// One line or column: the gap in front of it (a) and its size (b); their sum leads to the next one.
 struct CFeTextMetric { float a, b, c; };
 // Laid-out text of a text sprite (kept at CFeSpriteDef +0x30): per-line and per-column metrics.
 struct CFeTextLayout
@@ -1376,7 +1376,7 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
 }
 
 // FUNCTION: 0x001c4510
-// Draws an image box placed at pos + size * pivot (minus box size * pivot), transformed by xf like
+// Draws a plain coloured box placed at pos + size * pivot (minus box size * pivot), transformed by xf like
 // DrawFeIcon; the sprite fields are written directly. ONLY-MATCHING forms: `box`, `tmp1` and the repeated sum.
 void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const CVec2 *pos, const CVec2 *size)
 {
@@ -1486,6 +1486,7 @@ void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell)
     *out = spr.size;
 }
 
+// Draws nothing: gives the size of a cell with a picture (the measure callback).
 // FUNCTION: 0x001c4a00
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data)
 {

@@ -1,5 +1,5 @@
-// The screen that picks one of the 100 crash junctions from a list ("1. <name>" ...), used by multiplayer crash modes.
-// The code calls the junctions "vehicles" (g_crashEventIds, GetPickedCrashEvent).
+// The screen that picks one of the 100 crash junctions from a list ("1. <name>" ...): for a single crash event, for the crash
+// games of two players and for each round of a crash party.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -207,7 +207,7 @@ static __forceinline void SetItem(CB3CrashJunctionSelectPage::Item *item, const 
 
 // FUNCTION: 0x00073ce0 ?Start@CB3CrashJunctionSelectPage@@QAE_N_NHHH@Z
 // Opens the screen: the 100 junctions (after an optional "random" row) with their texts and lock flags, the title
-// (one of three, or with the number a + 1 in it), the menu bar and the prompts.
+// (one of three, or "SELECT JUNCTION <a + 1>" for a round of a crash party), the menu bar and the prompts.
 // `flag` adds the "random" row; (b, c) are the halves of the id that gets the cursor.
 bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
 {

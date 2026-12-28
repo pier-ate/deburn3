@@ -44,7 +44,7 @@ inline float UnplacedConstants271(float r) { return r * krPopupWidth; }
 #include "frontend/felist.h"
 
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // TrackIdRegion (trackregion.h), but with a buffer of 13 bytes; that size must stay.
 static __forceinline int TrackIdRegion13(CgsID id)
@@ -155,7 +155,7 @@ void CB3OnlineSelectTrackPage::Update()
 
 // FUNCTION: 0x000b2860 ?UpdateMenu@CB3OnlineSelectTrackPage@@QAEXXZ
 // The menu's input. Accept on an enabled row stores the choice (a track or a crash event) and leaves the screen; back
-// and MenuPressedY leave too; up/down move the cursor and switch the accept prompt; left/right change the row's
+// leaves too, Y opens the friends list; up/down move the cursor and switch the accept prompt; left/right change the row's
 // value (0xB2B90).
 // The locals `timer` and `eventIdHigh` must stay, and the two ways back must be written differently.
 void CB3OnlineSelectTrackPage::UpdateMenu()

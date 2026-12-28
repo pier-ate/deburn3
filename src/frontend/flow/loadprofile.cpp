@@ -1,5 +1,5 @@
-// Menu-flow state of loading a profile (CB3MyBurnoutProfileLoadState, g_menuFlow+0x350; screen CB3MyBurnoutProfileLoadPage, g_screenMgr.m_myBurnoutProfileLoad). The
-// names with "delete" are probably wrong.
+// Menu-flow state of loading a profile (CB3MyBurnoutProfileLoadState, g_menuFlow+0x350; screen CB3MyBurnoutProfileLoadPage,
+// g_screenMgr.m_myBurnoutProfileLoad).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -33,9 +33,10 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x00068980 ?OnMessage@CB3MyBurnoutProfileLoadState@@UAEXHHHH@Z
-// Enter: opens the screen. Update: runs the save system. Results: 3 = back (to state 0x338, or 0x4F0 after a
-// profile reset), 4 = on to state 0xC0 (clears the reset flag), then as event 0x31 (no `break`), 0x2E..0x3A = events
-// of the save system (ProcessLoadPageCardEvent); 0x30 in the screen's state 2 changes the message and calls StartLoad (0x18790).
+// Enter: opens the screen. Update: runs the save system. Results: 3 = back (to the profile menu 0x338, or to the search for
+// saved games 0x4F0 when no profile is in use yet), 4 = on to the main menu 0xC0 with the profile, then as event 0x31 (no
+// `break`), 0x2E..0x3A = events of the save system (ProcessLoadPageCardEvent); 0x30 in the screen's state 2
+// changes the message and calls StartLoad (0x18790).
 // The order of the cases must stay, and in case 0x30 `return` for 1/4/5/8 but `break` for 3/6/7.
 void CB3MyBurnoutProfileLoadState::OnMessage(int msg, int a, int b, int c)
 {

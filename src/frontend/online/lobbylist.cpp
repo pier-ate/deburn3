@@ -1,5 +1,5 @@
 // The list of online lobbies to choose from (CB3OnlineLobbySelectPage). Opened with a lobby's number it only goes there.
-// "Buddies" and "room" in the names mean the lobbies.
+// "Room" in the names means a lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -54,7 +54,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 
 // FUNCTION: 0x000a4900 ?Activate@CB3OnlineLobbySelectPage@@
 // Makes this the current screen: the row text buffers and title, then the list of the lobbies (a = -1), or
-// the way to lobby `a`: at once (c set) or after leaving the game that is running.
+// the way to lobby `a`: at once, to a friend who is there (c set), or after leaving the game that is running.
 bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -134,7 +134,8 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
 }
 
 // FUNCTION: 0x000a4bc0 ?OnlineListEntryCb@@YA_NHPBDHH_NPAX@Z
-// ForAllLobbys callback: appends one entry; stops (false) when the list is full. The pointer `l` must stay.
+// ForAllLobbys callback: appends one entry; stops (false) when the list is full. After the last one the list is asked for
+// again in 60 frames. The pointer `l` must stay.
 bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *ctx)
 {
     CB3OnlineLobbySelectPage *s = (CB3OnlineLobbySelectPage *)ctx;
@@ -162,8 +163,8 @@ bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *
     return true;
 }
 
-// The lobby failed (or refused) the request: close the prompt bar, clear the lobby flags and show
-// the lobby error text of the result count.
+// The lobby failed (or refused) the request: close the message box, clear the lobby flags and show
+// the text of the lobby's error code (m_resultCount).
 static __forceinline void OnlineListLobbyFailed(CB3OnlineLobbySelectPage *s)
 {
     s->m_state = 3;

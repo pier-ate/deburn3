@@ -1,4 +1,4 @@
-// The extras screen with all cars in a row (CB3MyBurnoutRewardsCarPage). g_carousel is that row, not a lobby.
+// The REWARDS menu's garage, all cars in a row (CB3MyBurnoutRewardsCarPage). g_carousel is that row, not a lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -47,7 +47,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 
 // FUNCTION: 0x00080de0
 // The per-frame update: back leaves, the pad moves the selection (step / page) and the
-// selected car (when its slot is usable) goes to the car-stats widget.
+// selected car, when it is unlocked, is shown in the showroom view.
 void CB3MyBurnoutRewardsCarPage::Update()
 {
     if (g_feFade.m_phase != 5)

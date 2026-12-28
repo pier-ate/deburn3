@@ -77,8 +77,8 @@ static __forceinline void SetMenuItem(CMenuItem &item, const unsigned short *tex
 
 // FUNCTION: 0x000977d0 ?Activate@CB3OnlineFeedbackPage@@
 // Makes this the current screen for `persona` (a UTF-8 name): the title "<caption> - <persona>", the
-// list of report reasons (just the one entry in mode 1, 7 in mode 0, else 8) with the help text of the first, and the
-// text box on its panel. ONLY-MATCHING: the setters and the odd `X ? X : 0`.
+// list of report reasons (mode 1, after a message was read: only "offensive message"; mode 0: the 7 others; else all 8) with
+// the help text of the first, and the warning against misuse on its panel. ONLY-MATCHING: the setters and the odd `X ? X : 0`.
 bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
 {
     CONV_STACK_THIS();
@@ -146,8 +146,8 @@ void CB3OnlineFeedbackPage::Update()
 }
 
 // FUNCTION: 0x00097b40 ?PollList@CB3OnlineFeedbackPage@@
-// The list of reasons: up / down move and change the help text, accept sends the first two at once and asks before the
-// others, back leaves.
+// The list of reasons: up / down move and change the help text, accept sends the first two ("good attitude", "great
+// session") at once and asks before the others, which are complaints; back leaves.
 void CB3OnlineFeedbackPage::PollList()
 {
     CONV_STACK_THIS();
@@ -198,7 +198,7 @@ void CB3OnlineFeedbackPage::PollList()
 }
 
 // FUNCTION: 0x00097e30 ?PollDone@CB3OnlineFeedbackPage@@
-// "Thank you" is on screen: accept leaves. Each arm must do all of its own stores.
+// "Feedback has been sent" is on screen: accept leaves. Each arm must do all of its own stores.
 void CB3OnlineFeedbackPage::PollDone()
 {
     if (g_game.input.MenuAccept(0)) {
@@ -222,7 +222,7 @@ static __forceinline void TagFieldStartString(char *buf, int size, const char *t
 }
 
 // FUNCTION: 0x00097ee0 ?PollPrompt@CB3OnlineFeedbackPage@@
-// The "send report?" prompt: 4 sends the report (by hand for mode 1), 5 goes back to the list.
+// The question before a complaint: 4 (yes) sends it (for mode 1 with the type "language"), 5 (no) goes back to the list.
 void CB3OnlineFeedbackPage::PollPrompt()
 {
     CONV_ALIGN_NEED();

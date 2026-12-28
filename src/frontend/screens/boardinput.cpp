@@ -167,9 +167,8 @@ void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 }
 
 // FUNCTION: 0x0008a730
-// The boards' shared per-frame update. While the board is
-// up (g_onlineStage) it runs the screen's state and then the auto-leave time;
-// otherwise the pad's back / confirm / the 115 s timeout leave the screen (phase 3 or 4).
+// The boards' shared per-frame update. In an online event (g_onlineStage) it runs the screen's state and then the auto-leave
+// time; otherwise the pad's back / confirm / the 115 s timeout leave the screen (phase 3 or 4).
 void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 {
     if (g_onlineStage) {
@@ -261,8 +260,8 @@ void CB3OnlineCrashResultsPage::PollPrompts()
 void BoardShow2();
 
 // FUNCTION: 0x0008aa40
-// Like PollPrompts, but answer 4 starts the countdown prompt (state 3, 20 seconds) and flags the
-// players.
+// "Are you sure you want to leave? Not all racers have finished": answer 5 shows the board again, answer 4 starts the
+// countdown (state 3, 20 seconds) and tells the players.
 void CB3OnlineCrashResultsPage::PollPromptsReady()
 {
     if (g_quitRequested)
@@ -288,9 +287,8 @@ void CB3OnlineCrashResultsPage::PollPromptsReady()
 void BoardShow2();
 
 // FUNCTION: 0x0008ab50
-// The countdown: answer 1 re-opens the mask and flags the players, else the timer runs down and
-// the screen is left when it expires or everyone is ready; otherwise the remaining time is
-// formatted into the prompt.
+// "Leaving in %1 seconds": answer 1 (cancel) shows the board again and tells the players that nobody leaves; otherwise the
+// screen is left when the time is up or everyone has finished.
 void CB3OnlineCrashResultsPage::PollCountdown()
 {
     int answer = g_widgetMgr.m_messageBox.Poll(0, true);
@@ -395,8 +393,7 @@ void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
 }
 
 // FUNCTION: 0x0008aff0
-// Leaves the screen (phase 3, state 0x41): the session controller flags the players first, then
-// the confirm jingle plays once.
+// Leaves the screen (phase 3, result 0x41); on the host's console all players are told to leave for the menus.
 void BoardShow2()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -410,8 +407,7 @@ void BoardShow2()
 }
 
 // FUNCTION: 0x0008b0b0
-// The countdown (115 s) ends the screen when every player is ready (state 0x41 via BoardShow2, or
-// the confirm state 1 with the pad of the active player).
+// Leaves the screen by itself 115 s after every player has finished (result 0x41 via BoardShow2, or 1 as with accept).
 void CB3OnlineCrashResultsPage::UpdateAutoLeave()
 {
     if (!AllPlayersReady())

@@ -135,7 +135,7 @@ static __forceinline void SetupSetImage(CFeSprite *spr, const CVec2 &pos, const 
 
 // FUNCTION: 0x000e2d80 ?Setup@CB3ScrollVSelectComponent@@QAE_NPAUCFeListPos@@PAUCMenuItem@@@Z
 // Opens the vertical menu: one label sprite per row (7), the up/down arrows at the ends and the
-// highlight bar under the selected row. The order of the arrows' `y`, `colour` and tests must stay, and their positions
+// highlight bar behind the selected row. The order of the arrows' `y`, `colour` and tests must stay, and their positions
 // and sizes must be written inside the calls.
 bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
 {

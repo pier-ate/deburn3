@@ -145,7 +145,7 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
         return;
     }
     case 5:
-        switch (b) {   // the message was closed (0x6BFB1)
+        switch (b) {   // the film is over (0x6BFB1)
         case 0:
         case 2:
             g_eventRequest.Start();

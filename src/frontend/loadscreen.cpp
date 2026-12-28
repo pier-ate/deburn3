@@ -313,7 +313,8 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
 }
 
 // FUNCTION: 0x00060dc0
-// Fills in the load screen block's lap/progress counters (current, total, flags) and layout offsets.
+// The results of one turn of a crash party: which round of how many it was, whose turn, whether the round and the whole game
+// are over, and which rows and titles that needs ("STANDINGS" or "FINAL STANDINGS").
 void FillCrashPartyResults(CFrontEndRequest *block)
 {
     block->m_canReplay = true;
@@ -351,7 +352,7 @@ void FillCrashPartyResults(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x00060ee0
-// Fixed layout values, and in a series the heading and the medal by the player's crash medal.
+// A crash event for one player: the rows, and in the World Tour the heading and the medal by the player's crash medal.
 void FillCrashResults(CFrontEndRequest *block)
 {
     block->m_canReplay = true;
@@ -380,8 +381,8 @@ void FillCrashResults(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x00060f60
-// Result layout of the versus/online block: how the local score compares with the other side picks the
-// flags (m_wins[0]/m_wins[1], added to g_game's win counters) and, offline with one side done, the state byte.
+// A crash event of two players. Against each other: who won (m_wins, added to the two sides' win counters) and the title won,
+// lost or draw; online the title waits for the other's result (FillOnlineTeamResult). As a team: only the rows.
 void FillTwoPlayerCrashResults(CFrontEndRequest *block)
 {
     CRacerEndBlock *opponentResult = 0;
@@ -443,9 +444,8 @@ void FillTwoPlayerCrashResults(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x000610d0
-// Sets up the result screen layout for the race outcome: in a ranked/online result (m_inSeries) the heading
-// and caption texts and the mode follow the player's rank; otherwise they depend on whether the race
-// time beats the track's best.
+// The results of a burning lap: in the World Tour (m_inSeries) the heading, the caption and the medal follow the medal won
+// with the lap time; in a single event they say whether the best lap beats the first row of the track's records.
 void FillLapResults(CFrontEndRequest *screen)
 {
     screen->m_recordRows = 0xD;
@@ -504,8 +504,8 @@ void FillLapResults(CFrontEndRequest *screen)
 }
 
 // FUNCTION: 0x000611f0
-// Fills the series results screen: the stage reached against the series length picks the title, caption
-// and button texts (ids below 0xF90 are looked up in the text bank).
+// The results of one race of a Grand Prix: the place and the points it brought. After the last race also the place in the
+// whole Grand Prix and its medal. (Here and below text 0xF90 stands for no text.)
 void FillGrandPrixResults(CFrontEndRequest *block)
 {
     block->m_roundOver = true;
@@ -569,8 +569,8 @@ void FillGrandPrixResults(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x00061370
-// Layout and texts for a series event of type 8, a race with only a winner and a loser: they depend on the finishing
-// place (g_localFinishedScore's first word). Must stay a switch, although it has one case.
+// The results of a Face-Off (World Tour event of kind 8), a race with only a winner and a loser: they depend on the
+// finishing place (g_localFinishedScore's first word). Must stay a switch, although it has one case.
 void FillFaceOffResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 13;
@@ -599,8 +599,8 @@ void FillFaceOffResults(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x00061420
-// Sets up the result screen layout for the lobby/online outcome: picks the title, heading and
-// caption text ids and the mode by the lobby state (g_localFinishState 2/3) or by the finishing place in g_localFinishedScore.
+// The results of a normal race, also online: the title, heading, caption and medal by how it ended (g_localFinishState 2 timed
+// out, 3 retired) or by the finishing place in g_localFinishedScore.
 void FillRaceResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 0xD;
@@ -692,9 +692,9 @@ static __forceinline void FormatCaption(const UTF16 *text, const UTF16 *fmt, UTF
 }
 
 // FUNCTION: 0x000615d0
-// Sets up the result screen layout for an online Road Rage: the three texts and the mode
-// by how the race ended (g_localFinishState) and whether every racer has finished; the 0x359 caption is a format
-// string filled with a racer's name. Each arm at the end must call FormatCaption itself.
+// The results of an online Road Rage, the blue team against the red: the three texts and the heading's style by how the race
+// ended for the local player (g_localFinishState) and whether it is over for everybody; heading 0x359, "%1 FINISHED", is
+// filled in with a racer's name. Each arm at the end must call FormatCaption itself.
 void FillOnlineRoadRageResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 0xE;
@@ -787,9 +787,9 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x000617d0
-// Fills the request with the result layout of a Road Rage: the first text by how the race
-// ended (g_localFinishState); then, for a ranked result (m_inSeries), heading/caption/mode by the player's rank,
-// otherwise by whether the race value beats the track record.
+// The results of a Road Rage for one player: the title by how it ended (g_localFinishState), "TOTALED!", "NICE WORK!" or "OUT
+// OF TIME!"; then in the World Tour (m_inSeries) heading, caption and medal by the medal won, in a single event by whether
+// the takedowns beat the first row of the track's records.
 void FillRoadRageResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 2;
@@ -864,8 +864,8 @@ void FillRoadRageResults(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x00061930
-// Layout and caption ids for the mode that ranks the local racer (first-place / last-place texts):
-// the rank (1.. numRacers, or 1 when the racer has no place yet) picks the mode pair and the three ids.
+// The results of an Eliminator: the place (racers put out earlier are further down; 1 for who was never put out) picks the
+// medal and the three texts, "CONGRATULATIONS!" for the winner and "ELIMINATED!" for the others.
 void FillEliminatorResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 13;
@@ -911,7 +911,7 @@ void FillEliminatorResults(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x00061a20
-// Result layout for the mode that compares the first two scores (the lower side wins).
+// The results of a race of two players on one console: the better (lower) place wins.
 void FillTwoPlayerRaceResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 13;
@@ -937,7 +937,7 @@ void FillTwoPlayerRaceResults(CFrontEndRequest *block)
 }
 
 // FUNCTION: 0x00061aa0
-// Result layout for the mode where a side wins by reaching 5.
+// The results of a Road Rage of two players: a side has won when its race ended with FINISH_WON (5).
 void FillTwoPlayerRoadRageResults(CFrontEndRequest *block)
 {
     block->m_recordRows = 12;
@@ -996,8 +996,8 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
 }
 
 // FUNCTION: 0x00061bf0
-// Resets the request's per-session state (only when the reset flag at +0x39D is set): the two
-// seven-entry tables, the profile counters, the -1 list heads and the twelve "unlocked" slots.
+// Empties the lists of what was won, once the award screens have shown them (m_awardsShown, +0x39D), and the totals of a match
+// of several races, and notes the profile's counts as they are before the next race.
 void ResetAwardState(CFrontEndRequest *request)
 {
     if (!request->m_awardsShown)
@@ -1047,8 +1047,8 @@ void ResetAwardState(CFrontEndRequest *request)
 }
 
 // FUNCTION: 0x00061cf0
-// Refreshes the load screen block's running totals: from the race state when `fromRace`, else
-// shifts the previous totals and adds the new increments from the race state.
+// Takes the player's score into the request. After a crash event (`fromRace`): the damage, the cash bonuses and the factor of
+// the multipliers picked up. After a race: adds the points and takedowns to the totals of the rounds so far.
 void UpdateResultTotals(bool fromRace, CFrontEndRequest *block)
 {
     if (fromRace) {
@@ -1141,7 +1141,7 @@ static inline bool IsTeamModeSession_61E40()
 }
 
 // FUNCTION: 0x00061e40
-// Caches session-dependent flags in the request block.
+// Notes in the request what kind of event is running: World Tour, two players, online, crash party, teams.
 void CFrontEndRequest::CacheSessionFlags()
 {
     CB3StageLogic *mode = g_game.current->mode;
@@ -1200,7 +1200,7 @@ void __stdcall FindNewAwards(CFrontEndRequest *request);
 // The race is over (called by the Update of the race modes, request = g_frontEndRequest):
 // clears the request, fills in the results by the kind of page (0 crash event, 1 race, 2 laps, 3 road rage, 4 eliminator)
 // and enters the race in the records. Unless the event doesn't count (m_countsForProfile) it adds what the first racer
-// did to the profile and works out what that unlocks. Last it rebuilds the menu lists.
+// did to the profile. Last it lists what that has won (FindNewAwards).
 // `track` must be declared before `before`.
 void __stdcall OnRaceFinished(const void *request)
 {

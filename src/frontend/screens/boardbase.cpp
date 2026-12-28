@@ -85,7 +85,7 @@ extern CFeTextRecord g_feBoardRecordTemplate;                       // 0x0056D85
 
 // FUNCTION: 0x0008a0e0
 // Sets up the board's layout tables: the grid (cells, rows and columns empty) and the two text
-// styles (selected colour and the camera target colour, font g_graphicsManager.m_font).
+// styles (white and the selected colour, font g_graphicsManager.m_font).
 void InitBoardLayout()
 {
     SFeGrid *grid = &g_feBoardGrid;

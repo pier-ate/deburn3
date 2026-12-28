@@ -1,4 +1,4 @@
-// Menu-flow state of the choice in front of the driver's records (CB3MyBurnoutProgressState, g_menuFlow+0x2E8).
+// Menu-flow state of the PROGRESS screen, a part of the driver details (CB3MyBurnoutProgressState, g_menuFlow+0x2E8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

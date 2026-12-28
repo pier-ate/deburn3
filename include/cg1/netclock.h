@@ -21,7 +21,7 @@ struct SNetTimeMsg
     }
 };
 
-// One player's request/reply pair (0x50 bytes), registered with the player as message slot 1.
+// One player's request/reply pair (0x50 bytes), registered with the player as message type 1.
 struct SNetMsgPair
 {
     SNetTimeMsg m_out;              // +0x00

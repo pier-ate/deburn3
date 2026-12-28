@@ -55,7 +55,7 @@ const float krPromptTextSize  = 24.0f;
 const float krButtonGap       = 5.0f;
 const float krHalfShown       = 0.5f;
 const float krIconGap         = 3.0f;
-extern const float krHintScales[11] = { 0.0f, 1.0f, 0.84f, 0.75f, 0.25f, 0.0f, 0.24f, 0.24f, 0.0f, 0.17f, 0.8f }; // 0x00397AF8: default scale per hint slot
+extern const float krHintScales[11] = { 0.0f, 1.0f, 0.84f, 0.75f, 0.25f, 0.0f, 0.24f, 0.24f, 0.0f, 0.17f, 0.8f }; // 0x00397AF8: default place of each slot along the bar (0 = left end, 1 = right end)
 // Hint placement order (0x397B24, .rdata): the slots in the order the layout pass visits them.
 extern const int kHintOrder[11] = { 5, 8, 0, 9, 6, 7, 4, 3, 10, 2, 1 };
 const float krHiddenScale     = 0.24f;
@@ -108,8 +108,9 @@ void CB3PromptsComponent::Init()
 }
 
 // FUNCTION: 0x000d3f30 ?AddHint@CB3PromptsComponent@@QAEXHHM@Z
-// Adds a button hint to the prompts bar: a button sprite plus its text label for the given slot, placed by
-// scale (negative = use the slot's default); the label goes left or right of the button depending on the side.
+// Adds a button hint to the prompts bar: a button sprite plus its text label for the given slot. `scale` is the place
+// along the bar, 0 = left end, 1 = right end (negative = the slot's default); the label goes left or right of the
+// button depending on the side.
 void CB3PromptsComponent::AddHint(int textId, int slot, float scale)
 {
     int layer = m_layer;
@@ -205,6 +206,7 @@ void BuildPromptLabelRight(CB3PromptsComponent *w);             // 0xD43D0
 // Prompt labels: a text sprite and a button glyph beside it, each allocated on first use in the
 // layer of the widget. Only called from Prepare.
 
+// "Chat" (text 0xBFA) with button 3, at the right end of the bar.
 // FUNCTION: 0x000d4080 BuildPromptLabelAlt
 void BuildPromptLabelAlt(CB3PromptsComponent *w)
 {
@@ -231,7 +233,7 @@ void BuildPromptLabelAlt(CB3PromptsComponent *w)
 }
 
 // FUNCTION: 0x000d4180 ?CreateTalkPrompt@CB3PromptsComponent@@QAEX_N@Z
-// The prompt with text 0x14 beside button 5: in the bar (`useAltLayout`) or at the left above it.
+// The prompt "CHANGE VOICE OUTPUT" (text 0x14) beside button 5: in the bar (`useAltLayout`) or at the left above it.
 // The pivots must be declared in each arm.
 void CB3PromptsComponent::CreateTalkPrompt(bool useAltLayout)
 {
@@ -262,6 +264,7 @@ void CB3PromptsComponent::CreateTalkPrompt(bool useAltLayout)
     }
 }
 
+// "SWITCH TEAMS" (text 0x147) with button 3, at the left above the bar.
 // FUNCTION: 0x000d42e0
 void BuildPromptLabelLeft(CB3PromptsComponent *w)
 {
@@ -282,7 +285,7 @@ void BuildPromptLabelLeft(CB3PromptsComponent *w)
 }
 
 // FUNCTION: 0x000d43d0
-// The lower of the two prompts at the upper right of the screen: text and button icon.
+// The lower of the two prompts at the upper right of the screen: "NEXT SOUNDTRACK" (text 0x1C7) with button 3.
 void BuildPromptLabelRight(CB3PromptsComponent *prompts)
 {
     int layer = prompts->m_layer;
@@ -321,8 +324,8 @@ void BuildPromptLabelFlag(CB3PromptsComponent *prompts, bool flag)
 }
 
 // FUNCTION: 0x000d45e0
-// Lays out one prompt entry: its label text sprite (offset 21 right of the anchor) and the
-// flag box sprite at the anchor, creating the sprites on first use.
+// Adds the prompt with the direction pad: four small arrows (the bits of m_flagBoxFlags say which light up: 1 = up,
+// 2 = down, 4 = left, 8 = right) and the text 21 to their right. `flag` moves both to the right of the middle.
 void CB3PromptsComponent::AddFlagBoxHint(int textId, bool flag)
 {
     int layer = m_layer;
@@ -357,8 +360,8 @@ static __forceinline void PromptsFlagBox(CB3PromptsComponent *w, int textId, boo
 }
 
 // FUNCTION: 0x000d4700 ?Prepare@CB3PromptsComponent@@QAE_N_KH@Z
-// Opens the bar for the 64-bit prompt mask: adds a prompt for each bit that is set. `extra` goes to SetupFlagBox
-// (AddFlagBoxHint). `? true : false` on the three questions at the end must stay.
+// Opens the bar for the 64-bit prompt mask: adds a prompt for each bit that is set. `extra` says which arrows
+// of the direction pad light (AddFlagBoxHint; 3 = up and down). `? true : false` on the three questions at the end must stay.
 bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int extra)
 {
     CONV_STACK_THIS();

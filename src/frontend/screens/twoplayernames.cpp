@@ -88,7 +88,7 @@ static inline void SetMenuBody(COption *body, const unsigned short *label, const
 
 // FUNCTION: 0x0007a4f0 ?NameEntryActivate@@YG_NPAX@Z
 // Makes the name entry screen (g_screenMgr+0x3194) the current one: allocates the two name
-// buffers, fills them with the first two player names and sets up the three-body menu.
+// buffers, fills them with the first two player names and sets up the menu: the two names and CONTINUE.
 bool __stdcall NameEntryActivate(void *screen)
 {
     CB3MultiplayerNamesPage *view = (CB3MultiplayerNamesPage *)screen;

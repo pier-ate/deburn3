@@ -1,7 +1,7 @@
 // The online / Xbox Live front-end screens (src/frontend/online/, 0x8DC60-0xB4650).
 //
-// Every screen lives in g_screenMgr (include/frontend/screenmgr.h), which only keeps its place, as a class
-// "<name>Storage" without members. The classes with the members are here and in the other headers of this folder.
+// Every screen lives in g_screenMgr (include/frontend/screenmgr.h), which only keeps its place, as a CScreenPlace without
+// members. The classes with the members are here and in the other headers of this folder.
 #ifndef FRONTEND_ONLINE_ONLINESCREENS_H
 #define FRONTEND_ONLINE_ONLINESCREENS_H
 
@@ -24,7 +24,7 @@ __forceinline void OnlineScreenAccept()
     PlayFeStartSound();
 }
 
-// Back out with `result` (3: back, 0x24: the online "home" button).
+// Back out with `result` (3: back, 0x24: to the friends list, the Y button).
 __forceinline void OnlineScreenBack(int result)
 {
     g_feFade.m_result = result;

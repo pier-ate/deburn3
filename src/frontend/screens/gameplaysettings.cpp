@@ -38,7 +38,7 @@ inline float UnplacedConstants230(float r) { return r * krPopupWidth; }
 #include "game/savegame.h"
 #include "core/textbank.h"
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 #define g_autoImpactTime IN_OBJECT(g_game, 0x703c, bool *)  // 0x004AE1DC the second row: impact time comes on by itself
 extern int   g_onOffTextIds[];             // 0x003EAFE4 the texts of the first row
 extern int   g_manualAutomaticTextIds[];             // 0x003EAFEC and of the second

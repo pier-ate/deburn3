@@ -17,8 +17,8 @@ enum
     FLOW_MSG_RESULT = STATEMSG_NOTIFY   // b = the screen's result code
 };
 
-// Menu-flow state ids (64-bit hashes; the source names are unknown). Named after the state's
-// member offset in CB3MenuFlowFSM (table 0x38A8F0; the id of +0x610 is listed twice there).
+// Menu-flow state ids (64-bit hashes of unknown texts). Named after the state's
+// class (table 0x38A8F0 of CB3MenuFlowFSM; the id of +0x610 is listed twice there).
 const unsigned __int64 kMenuStateLoading = 0x94413FA737AAA797ui64;   // CB3LoadingState
 const unsigned __int64 kMenuStateGame = 0x94413EDB6B01A028ui64;   // CB3GameState
 const unsigned __int64 kMenuStatePause = 0x94413EE6EE66CE78ui64;   // CB3PauseState
@@ -88,7 +88,7 @@ struct CFlowFilm
 
 extern int g_language;                  // 0x0045B9BC
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
-#define g_eventState IN_OBJECT(g_eventRequest, 0, int *)  // 0x00463AF0 (3 = the race ended with a result to show?)
+#define g_eventState IN_OBJECT(g_eventRequest, 0, int *)  // 0x00463AF0 0 the game starts, 1 the menus, 2 an event was started, 3 it has ended
 
 // CStateMachine::Update (0x15570, vtable slot 2) for the flow states, where the game has it inlined
 // on g_memCardMaster.

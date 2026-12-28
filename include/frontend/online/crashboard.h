@@ -71,13 +71,13 @@ public:
     void StoreRow(int arg);
     void ApplyIncrease(int arg);
     void PollPromptsReady();            // 0x8AA40 (this EAX): answer 4 starts the 20 s countdown prompt
-    void PollCountdown();               // 0x8AB50 (this EAX): answer 1 accepts, else counts the timer down
-    void UpdateAutoLeave();                  // 0x8B0B0 (this ESI): the countdown (115 s) ends the screen
-    void PollPrompts();                 // 0x8A940 (this EAX): the board's two prompts (answer 5 re-opens the mask, 4 leaves)
-    const unsigned short *m_shownTitle; // +0x40 the title text that is up (CB3StageLogic::GetResultsPageString)
+    void PollCountdown();               // 0x8AB50 (this EAX): "leaving in ... seconds"; answer 1 cancels it
+    void UpdateAutoLeave();                  // 0x8B0B0 (this ESI): leaves by itself 115 s after all have finished
+    void PollPrompts();                 // 0x8A940 (this EAX): "quit?" (answer 5 shows the board again, 4 leaves)
+    const unsigned short *m_shownTitle; // +0x40 the help text that is up (CB3StageLogic::GetResultsPageString)
     char m_pad44[0x48 - 0x44];
-    bool m_showTotal;                         // +0x48 (Refresh shows the total in the caption when set)
-    bool m_twoPlayers;                          // +0x49 (Refresh highlights the local player's row when set)
+    bool m_showTotal;                         // +0x48 with two players: a last row with the sum of their scores
+    bool m_twoPlayers;                          // +0x49 the first two entries side by side; else only the local player's
     char m_pad4A[0x50 - 0x4A];
 };
 typedef char CheckSize_COnlineScreen3ABF84[sizeof(CB3OnlineCrashResultsPage) == 0x50 ? 1 : -1];

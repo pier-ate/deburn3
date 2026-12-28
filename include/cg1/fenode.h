@@ -33,7 +33,7 @@ struct CGt2dFrame
 struct CFeSpriteDef;
 void FeFreeRootSprite(CFeSpriteDef *node);  // 0x001C1610 (node=EAX)
 
-// The owner of a root node (+0x14): 0x1C17A0 saves the node's rectangle and clips its children.
+// The owner of a root node (+0x14): 0x1C17A0 saves the node's rectangle and places its children in it.
 struct CGt2dScene
 {
     char     m_pad00[0x14];
@@ -52,7 +52,7 @@ struct CFeIconXform
 
 struct SFeIconRect { CVec2 pos; CVec2 size; CVec4 colour; };    // the transformed rectangle handed to the sprite's draw callback
 
-// Image box of the text-or-plain draw (0xCF510 passes its +0x50 view); only the fields used by 0x1C4510.
+// The plain coloured box of the text-or-plain draw (0xCF510 passes its +0x50 view); only the fields used by 0x1C4510.
 struct CFeImageBox
 {
     CVec4 colour;                       // +0x00
@@ -62,7 +62,7 @@ struct CFeImageBox
 // 0x001C4510 (icon=EAX, xf=ECX, pos and anchor on the stack): see sprites.cpp.
 // Must keep xf before icon.
 void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const CVec2 *pos, const CVec2 *size);
-// 0x001C4A00: cell text draw callback; out gets the size the icon sprite ended up with.
+// 0x001C4A00: measure callback of a cell with a picture; draws nothing, out gets the size of the picture.
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data);
 
 // 0x001C0FE0 (font=EDI, text=EDX, result XMM0): the summed glyph advances of a zero-terminated
@@ -81,8 +81,8 @@ void FontEqualiseDigits(CFont *font);
 struct CFeTextCell;
 void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell);
 
-// The cell draw callbacks of sprites.cpp (cdecl; the screens store their addresses in cell
-// tables).
+// The cell callbacks of sprites.cpp (cdecl; the screens store their addresses in cell tables). The last two draw
+// nothing: they give a cell's size.
 struct CFeStyledCell;
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);      // 0x001C3750
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);      // 0x001C3A80

@@ -1,5 +1,5 @@
-// Two screens: CB3MainMenuPage (a list or a prompt, its Start is elsewhere) and CB3MoviePage::Play, which shows one of the
-// front-end's movies with a title and help text.
+// Two screens: the input of the main menu (CB3MainMenuPage, opened in mainmenu.cpp) and CB3MoviePage::Play, which shows one of
+// the front-end's movies with a title and help text.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -48,7 +48,7 @@ extern const float krIntroMovieSeconds = 510.0f * krSecondsPerFrame;    // 0x005
 inline float UnplacedConstants206(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x000780d0
-// Waits for the button prompt (g_widgetMgr+0xE70) to be dismissed, then leaves the screen.
+// Waits for OK on the message about XBOX LIVE (g_widgetMgr+0xE70), then leaves the screen for the chosen entry.
 bool CB3MainMenuPage::PollPrompt()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
@@ -63,8 +63,8 @@ bool CB3MainMenuPage::PollPrompt()
 }
 
 // FUNCTION: 0x00078160 ?UpdateMenu@CB3MainMenuPage@@QAE_NXZ
-// Accept picks the selected entry (if it may be picked; the first time a warning is shown for XBOX LIVE), up / down
-// move the selection.
+// Accept picks the selected entry (if it may be picked; the first time a message is shown for XBOX LIVE: games of players with
+// another television standard can't be joined), up / down move the selection.
 bool CB3MainMenuPage::UpdateMenu()
 {
     if (g_game.input.MenuAccept(0)) {
@@ -113,7 +113,7 @@ bool CB3MainMenuPage::UpdateMenu()
 }
 
 // FUNCTION: 0x000782c0
-// Per-frame update (slot 0): phase 0 polls the prompt, phase 1 runs 0x78160.
+// Per-frame update (slot 0): state 0 the message about XBOX LIVE, state 1 the menu (0x78160).
 void CB3MainMenuPage::Update()
 {
     if (g_feFade.m_phase == 5) {

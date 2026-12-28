@@ -1,5 +1,5 @@
-// Bounding-sphere hierarchy and fixed-size pools, src/cg1/math/spheretree.cpp.
-// Despite the file's place in the online folder, nothing here is online code: the pool is used by the 2D and audio libraries (callers
+// Bounding-sphere hierarchy (src/cg1/math/spheretree.cpp) and fixed-size pools (src/cg1/online/pool.cpp).
+// Nothing here is online code: the pool is used by the 2D and audio libraries (callers
 // 0x1C188E, 0x1C66AB, 0x1C9B6A, 0x1CBE32) and the sphere tree by the traffic code (0x163EC5,
 // 0x1650B0).
 #ifndef CG1_SPHERETREE_H
@@ -103,13 +103,13 @@ public:
 int SphereClassify(const CVec4 &inner, const CVec4 &outer);
 
 // Query callback (cg1/math/spherequery.cpp, 0x1BF640): called (cdecl) for every leaf whose
-// bounds meet the query sphere. result is SphereTest's value (1 overlapping, 2 inside); box is the
-// scratch output of the test.
+// sphere is at least partly between the query's six planes. result is SphereTest's value (1 crossing, 2 inside); box
+// is what the test wrote.
 struct SSphereHit { CVec4 a, b, c; };   // SphereTest scratch output (48 bytes, 16-aligned, on the callers' frames)
 typedef void (*SphereQueryFn)(SSphereNode *node, int result, SSphereHit *box, void *ctx);
 
 // 0x001B0820 (node=EAX, query=ESI, out on the stack; caller-pop): classifies a node's sphere
-// against the query sphere and fills `out`; 0 = no overlap.
+// against the query's six planes (two planes, then four transposed) and fills `out`; 0 = outside.
 int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out);
 
 // The tree as the traffic queries use it: +0x44.. holds the query state.

@@ -46,7 +46,7 @@ static __forceinline void SetItem(CMenuItem *item, const unsigned short *text, b
 
 // FUNCTION: 0x000a6140 ?Activate@CB3OnlineMenuPage@@
 // Called by the online flow states at 0x6E90A, 0x6EA8D and 0x6EAE1. Builds the menu (the sixth entry only
-// while g_numFriends > 0), logs the friends' client in and leaves any lobby game still open. Every entry must
+// while g_numFriends > 0), shows the player to friends as online again and leaves any lobby game still open. Every entry must
 // be filled through SetItem.
 bool CB3OnlineMenuPage::Activate()
 {
@@ -87,7 +87,7 @@ bool CB3OnlineMenuPage::Activate()
 }
 
 // FUNCTION: 0x000a63d0 ?Update@CB3OnlineMenuPage@@
-// Per-frame update: 0 waits until the old game is left, 1 the menu, 2 the leave question.
+// Per-frame update: 0 waits until the old game is left (the menu's input is read meanwhile), 1 the menu, 2 the sign-out question.
 void CB3OnlineMenuPage::Update()
 {
     if (g_feFade.m_phase != 5)
@@ -141,7 +141,7 @@ void CB3OnlineMenuPage::Update()
 }
 
 // FUNCTION: 0x000a65b0 ?PollLeavePrompt@CB3OnlineMenuPage@@
-// The "leave?" prompt: 4 leaves the online session, 5 dismisses the prompt.
+// The "sign out?" prompt: 4 (yes) ends the online session, 5 (no) goes back to the menu.
 bool CB3OnlineMenuPage::PollLeavePrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);

@@ -1,5 +1,5 @@
-// The settings screen of a game for several players on one console (CB3PartyCrashSetupPage, g_screenMgr+0xB40; probably the crash
-// party): five rows with a value each.
+// The settings screen of a PARTY CRASH, a game for several players on one console (CB3PartyCrashSetupPage, g_screenMgr+0xB40): five
+// rows with a value each, party type, players, rounds, lock car type and random junctions.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -46,7 +46,7 @@ static const int kFourthTextIds[2] = { 0x1A0, 0x1A1 };  // 0x391CAC YES, NO (RAN
 static const int kValues[3] = { 4, 6, 8 };       // 0x391CB4 the numbers of players of the co-op game
 
 // FUNCTION: 0x00085700 ?Activate@CB3PartyCrashSetupPage@@
-// Activation (called from the flow state at 0x6B590): formats the three numbers,
+// Activation (called from the flow state at 0x6B590): writes the three numbers of players of the co-op game as texts,
 // counts the connected pads and opens the title and widgets.
 bool CB3PartyCrashSetupPage::Activate()
 {
@@ -87,7 +87,7 @@ bool CB3PartyCrashSetupPage::Activate()
 }
 
 // FUNCTION: 0x00085840 ?Update@CB3PartyCrashSetupPage@@
-// Idle update: state 0 and 1 hand over to their handlers once the screen is up.
+// The per-frame update once the screen is up. Nothing sets state 1.
 void CB3PartyCrashSetupPage::Update()
 {
     CONV_ALIGN_NEED();
@@ -104,7 +104,7 @@ void CB3PartyCrashSetupPage::Update()
     }
 }
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 static __forceinline void SetRowItem(int row, int on)
 {
@@ -186,8 +186,8 @@ void CB3PartyCrashSetupPage::LayoutRows(int a)
 }
 
 // FUNCTION: 0x00085AC0 ?UpdateMenu@CB3PartyCrashSetupPage@@QAEXXZ
-// Idle input of the row list: tracks the pad count, accept/back leave the screen, up/down move the
-// highlighted row, left/right change its value.
+// The input of the row list: accept takes the settings over and leaves, back leaves, up/down move the highlighted row,
+// left/right change its value. With one controller the party type is SOLO and can't be changed.
 void CB3PartyCrashSetupPage::UpdateMenu()
 {
     CONV_ALIGN_NEED();

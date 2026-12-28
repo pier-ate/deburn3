@@ -1,5 +1,5 @@
 // The screen on which a new EA account is made (CB3CreateAccount2MenuPage): date of birth, gender, country, language, the terms
-// of service (downloaded) and, for children, a parent's e-mail address.
+// of service (downloaded). A form for a parent's e-mail address is here too, but the game never opens it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -60,7 +60,7 @@ const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants247(float r) { return r * krPopupWidth; }
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 static __forceinline void FillBody(COption *b, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
 {
@@ -495,7 +495,7 @@ void CB3CreateAccount2MenuPage::Update()
             g_widgetMgr.m_text.Release();
         s->m_state = 0;
         return;
-    case 4:                             // waiting for the terms
+    case 4:                             // waiting for the terms (a failed download leaves m_termsUtf8 0, which is read below)
         if (g_game.input.MenuBack(0)) {
             RefreshDobMenu(s);
             s->m_state = 0;
@@ -758,7 +758,7 @@ static __forceinline void ShowEmailPromptId(int id)
 }
 
 // FUNCTION: 0x00090c50 ?OnKeyboardDone@CB3CreateAccount2MenuPage@@
-// The e-mail was typed: copies it into the date record and checks it. Too short, no '.' or '@', or ending
+// The parent's e-mail address was typed: copies it into the account record and checks it. Too short, no '.' or '@', or ending
 // in one of them shows a message; otherwise the form can go on. Every arm must end in its own check and return.
 void CB3CreateAccount2MenuPage::OnKeyboardDone()
 {
@@ -807,7 +807,7 @@ void CB3CreateAccount2MenuPage::OnKeyboardDone()
 }
 
 // FUNCTION: 0x00090eb0 ?FinishEmail@CB3CreateAccount2MenuPage@@
-// The keyboard was left without accepting: back to the parent's e-mail list.
+// The keyboard was left without accepting: back to the form for the parent's e-mail address.
 void CB3CreateAccount2MenuPage::FinishEmail()
 {
     if (m_state == 1) {
@@ -819,7 +819,7 @@ void CB3CreateAccount2MenuPage::FinishEmail()
 }
 
 // FUNCTION: 0x00090f00 ?CheckEmail@CB3CreateAccount2MenuPage@@
-// Opens the list's second row only when the address is valid.
+// SUBMIT, the second row, can be chosen only when the address is acceptable.
 void CB3CreateAccount2MenuPage::CheckEmail()
 {
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, IsEmailValid());

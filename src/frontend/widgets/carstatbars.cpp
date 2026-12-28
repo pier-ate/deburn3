@@ -236,9 +236,9 @@ static __forceinline CVec2 CursorPlus(const CVec2 &t, const CVec2 &o)
 }
 
 // FUNCTION: 0x000bec10 ?Open@CB3CarStatsComponent@@
-// Opens the two bars, hidden at first: labels "TOP SPEED" and "WEIGHT" (texts 0x16E / 0x170), dark and white arrows, all
-// under one node (m_rootPos, which slides) and cut off by another (m_root: the strip at y = 384, 32 high). `b` keeps them
-// hidden for good.
+// Opens the two bars: labels "TOP SPEED" and "WEIGHT" (texts 0x16E / 0x170), dark and white arrows, all
+// under one node (m_rootPos, which slides) and cut off by another (m_root: the strip at y = 384, 32 high). With `b`
+// they are shown for locked cars too.
 bool CB3CarStatsComponent::Open(bool b)
 {
     m_active = true;
@@ -299,8 +299,8 @@ bool CB3CarStatsComponent::Open(bool b)
 }
 
 // FUNCTION: 0x000bf4c0
-// Takes the values of the shown car (0.1 to 1; 0.1 while there is none), and whether the bars should be seen at all: only
-// for an entry whose flag is 0 (probably a car the player owns).
+// Takes the values of the shown car (0.1 to 1; 0.1 while there is none), and whether the bars should be
+// hidden (m_want): they are for a locked car.
 void CB3CarStatsComponent::RefreshTargets()
 {
     int cur = g_widgetMgr.m_carView.m_slotB;

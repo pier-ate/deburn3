@@ -1,5 +1,5 @@
 // CB3GlobeComponent (g_widgetMgr+0x5D60): the globe of the World Tour, which turns to the chosen region (US, Europe or
-// the Far East), and the strip below it with the events finished in the region and in the whole game.
+// the Far East), and the strip below it: how many of all events are won with gold, in the region and in the whole game.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -325,7 +325,7 @@ bool CB3GlobeComponent::Show()
 }
 
 // The globe sprite record as the update below sets it (a CSprite from +0x2C, see frontend/fe3d.h): the position at
-// +0x20 and the four bytes at +0x34 (alpha/tint of the plate).
+// +0x20 and the four bytes at +0x34 (the globe's alpha, how much of it is revealed, the highlight and its region).
 struct SGlobeVec3 { float x, y, z; };
 struct SGlobeData                       // the record at sprite + 0x20, which the update passes on as a pointer
 {

@@ -186,7 +186,7 @@ struct SLobbyAccount
     bool        m_spamB;                // +0x21
 };
 
-// The game CLobbyClient::CreateGame (slot 43, 0x1BC480) hosts.
+// The settings of a game: CLobbyClient::CreateIdentGame (slot 11) makes it, CreateGame (slot 43, 0x1BC480) changes it.
 struct SLobbyCreateParams
 {
     const char *m_name;                 // +0x00
@@ -223,7 +223,7 @@ public:
     virtual void SetMemoryBuffer(int a, int b) {} // slot 7: empty (0x24BA0, ret 8)
     virtual int  ConnectToServer(const char *name, int port);   // slot 8, 0x1BA970 (ret 8)
     virtual int  DisconnectFromServer();              // slot 9, 0x1BAA40
-    virtual void LogInToServer(const char *name, const char *pass, int unused);     // slot 10, 0x1BA7E0 (ret 0xC): 'NAME'/'PASS'/'TOS' then the 'GTAG' session send
+    virtual void LogInToServer(const char *name, const char *pass, int unused);     // slot 10, 0x1BA7E0 (ret 0xC): sends the session request with GTAG
     virtual int  CreateIdentGame(const SLobbyCreateParams *params);   // slot 11, 0x1BAAF0 (ret 4): 'gcre' (same parameters as CreateGame)
     virtual int  Join(const struct SLobbyRequest *request);     // slot 12, 0x1BAD70 (ret 4; frontend/online/onlinefe.h has SLobbyRequest)
     virtual void LeaveCurrentGame();         // slot 13, 0x1BAF70
@@ -250,7 +250,7 @@ public:
     virtual bool RegisterServerDisconnectCallback(int a, int b); // slot 34, 0x1BBD00
     virtual void *GetSessionKey();        // slot 35, 0x1BC7C0 (+0x2C4)
     virtual void GetRoomUserIn(const char *persona, int a, int b);   // slot 36, 0x1BBD20 ('onln')
-    virtual void ForAllLobbys(BuddyListCb cb, void *ctx);    // slot 37, 0x1BC090 (ret 8): reports each buddy-list entry to `cb`
+    virtual void ForAllLobbys(BuddyListCb cb, void *ctx);    // slot 37, 0x1BC090 (ret 8): reports each room with flag 8 to `cb`
     virtual int  SelectRoom(int id);    // slot 38, 0x1BC150 (ret 4): 'move' to room `id`
     virtual void RequestNews(int id, NewsHookT hook, int arg);  // slot 39, 0x1BC250 (ret 0xC): fetches the news record `id` ('news')
     virtual void *GetAlternateAccountName(int index);   // slot 40, 0x1BC380 (+0x274, 16 bytes each)
@@ -264,7 +264,7 @@ public:
     virtual int  ListGames(void *callback, void *user);
     virtual bool SendChat(const char *text);    // slot 48, 0x1BC820 (ret 4): 'mesg' with TEXT/ATTR
     virtual bool RegisterChatMessageCallback(int a, int b);    // slot 49, 0x1BC8C0
-    virtual void KickPlayer(const void *record, int mode);     // slot 50, 0x1BC900 (ret 8): sends the game's state record
+    virtual void KickPlayer(const void *record, int mode);     // slot 50, 0x1BC900 (ret 8): 'gset' with KICK
     virtual void *GetCurrentLobbyName();        // slot 51, 0x1BC9F0 (m_room + 0x1C)
     virtual bool AmIInGame();         // slot 52, 0x1BC7F0
 
@@ -372,8 +372,8 @@ public:
     LobbyListenerT m_leaveCb;           // +0x3DC we are out of the game; its first argument is the reason (3: thrown out)
     int         m_leaveArg;             // +0x3E0
     void       *m_roomList;                  // +0x3E4
-    void       *m_searchList;              // +0x3E8 pending request handle (0x1BB020)
-    void       *m_joinedGameList;                  // +0x3EC
+    void       *m_searchList;              // +0x3E8 a list of games (kind 5 of EA's library), the one our own game is looked up in
+    void       *m_joinedGameList;                  // +0x3EC a list of games (kind 4): what StartListGames searches for
     void       *m_playerList;                  // +0x3F0
     char        m_pad3f4[0x3fc - 0x3f4];
     char        m_errorText[0x40c - 0x3fc]; // +0x3FC
@@ -417,7 +417,7 @@ typedef char CheckSize_CLobbyClient[sizeof(CLobbyClient) == 0x4D0 ? 1 : -1];   /
 // rank queries) and the game-leave one (0x1BAF10).
 void LobbyCallback(LobbyApiRefT *lobby, int event, void *user);
 void LobbyGameCallback(LobbyApiRefT *lobby, int event, void *user);
-void LobbyOptsCallback(LobbyApiRefT *lobby, int event, void *user);       // 0x1BA230 (reply of the 'accc' request, OPTS room names)
+void LobbyOptsCallback(LobbyApiRefT *lobby, int event, void *user);       // 0x1BA230 (reply of the 'accc' request, OPTS = other names to choose from)
 
 // An event as the lobby library hands it to the callbacks (the `event` argument is its address).
 struct SLobbyEvent
@@ -433,7 +433,7 @@ int  LobbyTranslateError(int code);     // 0x1BCA20 (code=ECX): lobby error code
 void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBF20
 void LobbyOnlineInfoCallback(LobbyApiRefT *lobby, int event, void *user);   // 0x1BBD90 (reply of the follow-up gget)
 void LobbyPlayCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1B9210
-void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user);      // 0x1B9230 (queues 'T' number lists / hands text to the buddy callback)
+void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user);      // 0x1B9230 (queues 'T' number lists / hands text to the chat callback)
 void LobbyEventTrace(LobbyApiRefT *lobby, const SLobbyEvent *ev);       // 0x020CD0 (the same empty function, called with two arguments here; debug output that was taken out)
 void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BA4B0 (reply with 'ROOM')
 void LobbyJoinCallback(LobbyApiRefT *lobby, int event, void *user);     // 0x1BAD10 (reply with 'NAME')
@@ -478,7 +478,7 @@ typedef int (*LobbyListFilterT)(void *ctx, void *list, const int *entry);
 void LobbyListSetFilter(void *list, int a, int b, LobbyListFilterT filter);   // 0x21C2A0
 void *LobbyListGet(void *list, int index);                      // 0x21C240 (0 when out of range)
 int  LobbyListAdvance(void *list, int advance);                 // 0x21C2D0 (bumps list+8 if `advance`; list+8 > 0)
-int  LobbyRequestGetId(void *request);                          // 0x1B35F0 (request+0x18; same address as LobbyApiCancel)
+int  LobbyRequestGetId(void *request);                          // 0x1B35F0 (+0x18, the number of entries of a list; same address as LobbyApiCancel)
 // The server's last answer to the log in or to another request: the error code, and the text with the values it sent (+0x10).
 struct SSessionError { int m_w[5]; };                           // 0x14 bytes; +0x0C = error code
 void LobbySessionGetInfo(void *session, SSessionError *out);   // 0x21B100

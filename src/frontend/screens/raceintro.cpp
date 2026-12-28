@@ -1,5 +1,5 @@
 // The screen that names the kind of event, or the crash event, and shows the panel for it (CB3ChallengeInfoPage,
-// g_screenMgr+0xC0C); probably the one before the start.
+// g_screenMgr+0xC0C), before the start.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -119,7 +119,7 @@ void FeExitScreenWhenIdle()
 
 // FUNCTION: 0x00072500
 // While idle: with m_canRestart the front-end is reset after three seconds in the flow's state; with m_waitForAccept pad 0's
-// confirm closes the screen, or pad 1's while g_special is running.
+// confirm closes the screen, or pad 1's in a split-screen race (g_special).
 void CB3ChallengeInfoPage::Update()
 {
     if (g_feFade.m_phase == 5) {

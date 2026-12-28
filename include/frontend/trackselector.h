@@ -1,5 +1,5 @@
 // Widget CB3HSelectComponent (g_widgetMgr+0x6EF0 = 0x556E20, size 0x690): a "< name >" selector that
-// cycles through the tracks of a region (mode 0) or the vehicles of a region (modes 1 and 2),
+// cycles through the tracks of a region (mode 0) or its crash junctions (modes 1 and 2),
 // drawn as two "CarArrow" sprites around a text sprite. Code in
 // src/frontend/widgets/trackselector.cpp (0xCAE70-0xCB37F). Driven by the screen at 0x80790.
 #ifndef FRONTEND_TRACKSELECTOR_H
@@ -27,7 +27,7 @@ public:
     // the number of entries.
     int   BuildList();
 
-    int    m_mode;                      // +0x0C 0 = tracks, 1/2 = vehicles
+    int    m_mode;                      // +0x0C 0 = tracks, 1/2 = crash junctions
     int    m_region;                    // +0x10
     int    m_count;                     // +0x14
     int    m_index;                     // +0x18

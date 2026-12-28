@@ -1,5 +1,5 @@
 // CB3SatNavComponent (g_widgetMgr+0x70): the World Tour map of one region, with its locations, the list of a location's
-// events, and the flash sprites that mark them. The code calls the crash junctions "vehicles" (m_isCrashJunction, g_crashEventIds).
+// events, and the flash sprites that mark them. A location has race events (g_events) or crash junctions (g_crashEventIds).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -306,8 +306,8 @@ static __forceinline void WidgetStreamPoll()
 int GetCourseStatus(int region, int course, SProfileRecord *profile);   // 0x00157B40 (profile EBX)
 void FeDrawFlash(CFeFlashSprite *spr, void *ctx);                 // 0x000D77A0
 
-// The per-region entry counts: how many entries the region lists (9 / 12 / 7) and how many of
-// them are courses (6 / 8 / 4).
+// How many locations a region has on the map (9 / 12 / 7), and how many of them, the first ones, are race tracks (6 / 8 / 4);
+// the others are places of crash junctions.
 static __forceinline int RegionEntryCount(int region)
 {
     switch (region) {
@@ -353,7 +353,7 @@ static __forceinline void RegionCounts(int region, int &count, int &full)
 #include "core/vec4init.h"
 
 // FUNCTION: 0x000d6600
-// Fades the two sprites of a pair: 0.35 and 0.15 of the given alpha over the base colour.
+// Fades a line of the map's cursor and its shade: white with 0.35 and 0.15 of the given alpha.
 void FeSetPairAlpha(CFeSpritePair *pair, float alpha)
 {
     CVec4 c = kFadedColour;
@@ -370,9 +370,9 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
 extern const float g_k396EB0;                            // 0x00396EB0 320 (loadingstrip.cpp)
 
 // FUNCTION: 0x000d6670 ?FeSlotSlideTo@@YAXPAUCPickSlot@@PBUCVec2@@M@Z
-// Slides the panel with a name out beside a place on the map (u 0..1 = how far): beside the layout point p (a fraction of
-// the reference sprite), its width grows from the widest follower, both followers sit on it and
-// everything fades with the unit alpha. The mirror of FeSlotSlideFrom.
+// Opens the panel with a name beside the point p of the map (in units of the map's node), u 0..1 = how far. The panel is
+// 20 wider than its longest text and grows downwards in the first 0.3 of u, to 30 high with one line of text and 50 with two;
+// in the rest the texts fade in. FeSlotSlideFrom does the same for the other panel.
 void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
 {
     if (!slot->spr0)
@@ -423,9 +423,8 @@ void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
 }
 
 // FUNCTION: 0x000d6980 ?FeSlotSlideFrom@@YGXPBUCVec2@@PAUCPickSlot@@M_N@Z
-// The same for the panel with the counts or the badge (u 0..1 = how far): the text is placed beside the layout
-// point p (a fraction of the reference sprite), its two labels follow it, and the bar behind it
-// is centred on it; everything fades in with the unit alpha.
+// The same for the panel with the counts "won / unlocked" and their icon, or with the icon alone: 50 wide, and 50 high or, with
+// `flag`, 30. The two numbers stand side by side in its lower half, the icon in its middle (7 higher above numbers).
 void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag)
 {
     CPickCountSlot *s = (CPickCountSlot *)slot;
@@ -877,8 +876,8 @@ static __forceinline void FlashSpriteInit(CFeFlashSprite *s, const CVec2 *anchor
 }
 
 // FUNCTION: 0x000d7730 ?SetPhase@CFeFlashSprite@@QAEXMM@Z
-// Two triangle waves of the time t: m_pulse goes 0 -> 1 -> -1 -> 0 over each unit (-1 before 0),
-// m_outlinePhase ramps 0 -> 1 over the first half.
+// The blink at time t: m_pulse goes 0 -> 1 -> 0 over each unit (it is -1 before 0); m_outlinePhase goes 0 -> 1 once, over the
+// first half unit, and then stays 1 (no outline).
 void CFeFlashSprite::SetPhase(float unused, float t)
 {
     float f = t - (float)(int)t;
@@ -927,8 +926,8 @@ static __forceinline void FlashNumber(UTF16 *p, int n, int digits)
 }
 
 // FUNCTION: 0x000d77a0 ?FeDrawFlash@@YAXPAUCFeFlashSprite@@PAX@Z
-// Draws a flash sprite: an optional outline pass (fading with m_outlinePhase), the icon, and its number. The
-// quad is spr's rectangle scaled about its centre, turned by the angle, as a textured strip.
+// Draws a flash sprite: its outline, if it has one, which grows and fades with m_outlinePhase, the icon (1.3 times its size,
+// shrinking to 1 with m_pulse; 0.8 when m_pulse is negative), and its number. Everything is scaled and turned about the centre.
 void FeDrawFlash(CFeFlashSprite *spr, void *context)
 {
     const CFeFlashParams *ctx = (const CFeFlashParams *)context;
@@ -1013,7 +1012,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     }
 }
 // FUNCTION: 0x000d7e00 ?FeSetPulseRect@@YAXPAUCFeFlashSprite@@PBUCVec2@@1M@Z
-// A pulsing rectangle: scaled by 0.2 + 0.8 * t about its centre at `anchor`, white with alpha t.
+// A marker that opens (t = 0..1): it grows from 0.2 to its full `size` about `anchor` and fades in with t.
 // The colour copy must be the first statement.
 void FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t)
 {
@@ -1029,7 +1028,7 @@ void FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size,
 }
 
 // FUNCTION: 0x000d7f00 ?Init@CB3SatNavComponent@@QAEXXZ
-// Clears the sprite pointers and the cached region state. The groups at +0x30 and +0x1F0 must stay loops.
+// Clears the sprite pointers and, for each region, the location last chosen. The groups at +0x30 and +0x1F0 must stay loops.
 void CB3SatNavComponent::Init()
 {
     Register(0x15);
@@ -1089,7 +1088,7 @@ void CB3SatNavComponent::Init()
 }
 CChallengeInfo *FindCrashEventChallenge(int index);     // 0x157760 (assets_008)
 
-// A profile entry's state byte (3 = done); entry -1 counts as done.
+// The profile's medal for an event (3 = gold); entry -1 counts as gold.
 static __forceinline int ProfileEntryState(const signed char *profile, int base, int entry)
 {
     if (entry == -1)
@@ -1188,7 +1187,8 @@ int CB3SatNavComponent::CountEvents(int region, int slot)
 }
 
 // FUNCTION: 0x000d8400 ?RefreshStatus@CB3SatNavComponent@@QAEXXZ
-// Reads the profile's status of every location of the current region again.
+// Works out the status of every location of the current region again: 0 nothing is unlocked there, 1 something is still to be
+// done, 2 a new event ("NEW"), 3 (races only) an open event of kind 2, also marked "NEW", 4 all done.
 void CB3SatNavComponent::RefreshStatus()
 {
     CONV_STACK_THIS();
@@ -1288,7 +1288,7 @@ struct SPickImage
     PFN_FeSpriteFn draw;                // +0x3C
 };
 
-// The set-up of one image / text / panel sprite of the page. All arguments are formed before the first store, last one first.
+// The set-up of one image sprite of the map. All arguments are formed before the first store, last one first.
 static __forceinline void PickPlaceImage(SPickImage *img, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size, const CVec4 &colour,
                                          struct CTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
 {
@@ -1970,7 +1970,7 @@ static __forceinline int RegionFirstTag(int region)
     return region == 1 ? 7 : (region == 2 ? 15 : 1);
 }
 
-// An entry without a status gives back both its sprites (flash and caption).
+// A location with nothing unlocked (status 0) gives back both its sprites, icon and "NEW".
 static __forceinline void ReleaseEntrySlots(CFeSpriteDef **slot, CFeSpriteDef **slot2, int l8, int l9)
 {
     if (*slot) {
@@ -1986,10 +1986,9 @@ static __forceinline void ReleaseEntrySlots(CFeSpriteDef **slot, CFeSpriteDef **
 extern const unsigned char g_pickReverse[];     // 0x0039FA20 (per layout row: slot direction flag)
 
 // FUNCTION: 0x000da0b0 ?PrepareTrackIcons@CB3SatNavComponent@@QAEXXZ
-// Rebuilds the entries' flash sprites (+0x18C) and caption sprites (+0x1C0) for the current region:
-// each listed entry with a status gets a flash sprite at its layout point (the byte triple depends
-// on the status and on whether the entry is a course), statuses 2 and 3 also get the caption;
-// entries without a status free both. The unused slots up to 12 are freed.
+// Makes the icons of the region's locations (+0x18C) and their "NEW" captions (+0x1C0) again: a location with something
+// unlocked gets an icon at its place on the map (which one depends on the status, and on whether it is a race track, which has
+// a number, or a place of crash junctions); statuses 2 and 3 also get the caption. The others up to 12 are freed.
 void CB3SatNavComponent::PrepareTrackIcons()
 {
     CONV_STACK_THIS();
@@ -2024,9 +2023,9 @@ void CB3SatNavComponent::PrepareTrackIcons()
 }
 
 // FUNCTION: 0x000da910 ?UpdateTrackIconsAnim@CB3SatNavComponent@@QAEXM@Z
-// Updates the region's entry sprites for blend t: releases the flash block of the last selection,
-// then for each entry with a sprite picks its scale / colour index from its status (the selected
-// entry grows with t, the previous one shrinks) and places it on its layout point, size 40 / box.
+// The locations' icons while the cursor moves on (t = 0..1) or the map zooms: frees the blinking copy and the panels of the
+// last selection, then sets every icon's size: statuses 1 and 4 are half as large, the selected one grows to full size with t
+// and the one left shrinks. An icon stays 40 units wide however far the map is zoomed.
 void CB3SatNavComponent::UpdateTrackIconsAnim(float t)
 {
     CVec4 col = g_feFade.m_white;
@@ -2138,9 +2137,8 @@ static __forceinline void FlashWave(CFeFlashParams *pp, float t)
 }
 
 // FUNCTION: 0x000dac70 ?UpdateTrackIcons@CB3SatNavComponent@@QAEXXZ
-// Drives the blink of the region's entry sprites: the selected one gets the flash copy and the triangle
-// waves of the clock, the others rest at 0 with a brighter value while their status is 2 or 3. Cues
-// a sound once when the clock is in 0.6-0.8.
+// Blinks the icon of the selected location, together with a copy of it in a layer above (m_flash); the others stand still, at
+// full size with status 2 or 3 and half size otherwise. Plays a sound in the first blink, between 0.6 and 0.8 of it.
 void CB3SatNavComponent::UpdateTrackIcons()
 {
     SatNavAlign16();
@@ -2216,7 +2214,7 @@ static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SCrashEventPa
     SatNavSetupScaled(&anchor2, &half, &zero);
 }
 
-// Starts the point list panel invisible (tint alpha 0) on the entry's list.
+// Sets up the junction's outline from its path `list`, still invisible (alpha 0).
 static __forceinline void SatNavInitList(CB3SatNavComponent *w, SUiItemList *list)
 {
     CVec4 tint;
@@ -2355,7 +2353,7 @@ static __forceinline void SatNavInRest(CB3SatNavComponent *w, const CVec2 &box, 
     SatNavSetupScaled(&box, &half, &sc);
 }
 
-// The panel has gone: stop the old movie, wait for the stream and clear the panel's colour.
+// The film's panel has gone: start the new junction's film (number `mode`), wait until it is open, and hide the marker.
 static __forceinline void SatNavOutDone(int mode, CVec2 &sc)
 {
     sc = CVec2(0.0f, 0.0f);
@@ -2628,7 +2626,7 @@ extern const int g_pickTitleText[];             // 0x0039F9B0
 extern "C" int __cdecl Min_114E0(int a, int b);
 #pragma comment(linker, "/alternatename:_Min_114E0=?Min@@YAHHH@Z")
 
-// The profile's per-entry status byte (signed); "no entry" (-1) reads as locked (above every threshold).
+// The profile's medal for an event; "no entry" (-1) gives 99, better than gold, so that it is never chosen as one still to do.
 static __forceinline int PickStatus(const signed char *profile, int base, int id)
 {
     if (id == -1)
@@ -2833,8 +2831,8 @@ struct SPickRange
 };
 
 // FUNCTION: 0x000dd250 ?Rebuild@CB3SatNavComponent@@QAEXXZ
-// Rebuilds the entry sprites: frees every entry's blocks, builds all twelve entries fresh (so
-// their bars are set up), then frees the extra six again and restores the selection.
+// Makes the rows of the list again after it has scrolled (m_nextJunction is the first one to show): frees them, builds all
+// twelve, then frees the six that are not shown and restores the selection.
 void CB3SatNavComponent::Rebuild()
 {
     SatNavAlign16();
@@ -2924,7 +2922,8 @@ void CB3SatNavComponent::PlaceBar(float t)
 }
 
 // FUNCTION: 0x000dd740
-// Fades each entry's bar by how far t has run through its slice of [0, 0.9], then places the bar.
+// The rows of the list slide in from the right one after the other while t goes 0..1, and the highlight bar with them.
+// (BuildEventListEntry's parameter `alpha` is how far to the right a row still is.)
 void CB3SatNavComponent::UpdateBars(float t)
 {
     CVec2 dead(0.0f, 0.0f); (void)dead;
@@ -2945,8 +2944,8 @@ void CB3SatNavComponent::UpdateBars(float t)
 }
 
 // FUNCTION: 0x000dd850 ?UpdateListCursor@CB3SatNavComponent@@QAEXM@Z
-// Moves the highlight to the newly selected entry (cue sound once), resets the entry flash colours
-// and, while the intro timer runs, ramps the selected entry's +0x2C value.
+// Moves the highlight to the newly selected row, with a sound, keeps the badges invisible, and uncovers the selected row's
+// name in the first 0.4 seconds (its clip start, the sprite's +0x2C).
 void CB3SatNavComponent::UpdateListCursor(float dt)
 {
     signed char &cur = m_shownEntry;
@@ -2989,9 +2988,8 @@ void CB3SatNavComponent::UpdateListCursor(float dt)
 }
 
 // FUNCTION: 0x000dd9c0 ?CloseEventList@CB3SatNavComponent@@QAEXXZ
-// Tears down the sprites of the page that OpenEventList opens: clears the layer modes, frees the root sprite and the
-// heap blocks of the bar, flash and entry sprites, then (once) stops the movie and waits for the
-// loader to reach state 0x17.
+// Closes the list that OpenEventList opened: frees its sprites and rows, and if a junction's preview film was playing goes
+// back to the menus' background movie (0x1A) and waits until that is open (loader state 0x17).
 void CB3SatNavComponent::CloseEventList()
 {
     int l13 = m_layer + 0x13;
@@ -3523,7 +3521,7 @@ void CB3SatNavComponent::EndIntro()
 #define g_winCarIconTexture IN_OBJECT(g_carSlots, 0x4fc, struct CTexture **)  // 0x00464514 (g_carSlots+0x4FC)
 #define g_goldTickTexture IN_OBJECT(g_carSlots, 0x4ec, struct CTexture **)  // 0x00464504 (g_carSlots+0x4EC)
 
-// The profile's status byte of an event (3 for the id -1, "no event").
+// The profile's medal for an event (3, gold, for the id -1, "no event").
 static __forceinline int EventStatusOf(const signed char *profile, int id)
 {
     if (id == -1)
@@ -3904,8 +3902,8 @@ void CB3SatNavComponent::FreeSlots()
 
 // FUNCTION: 0x000e0ca0 ?OpenLocation@CB3SatNavComponent@@QAEXXZ
 // Opens a location: the map zooms in on it (state 5) and its list of events is made.
-// Scales the map so that the location's box is 416 units wide, puts the offset at the box origin
-// and resets the scroll / flash state. The scale and the offset must be stored through pointers.
+// Works out the scale and the offset of the map at which the location's box fills the 416 units left of the list, and
+// starts the list at its top. The scale and the offset must be stored through pointers.
 void CB3SatNavComponent::OpenLocation()
 {
     float s = krLayoutViewWidth / (float)g_layoutBoxes[LayoutBase(m_region) + m_pos].w;
@@ -3940,8 +3938,8 @@ static __forceinline void PickStoreActive(CVec2 *act, float x)
 }
 
 // FUNCTION: 0x000e0e80
-// Leaves the location: the map starts to zoom out again (m_viewState = 6). Frees the slot blocks (E09F0), resets the status
-// and the active marker, plays the cue and hands every heap block of the picker back.
+// Leaves the location: the map starts to zoom out again (m_viewState = 6), with its sound. Makes the locations' icons again and
+// frees the panels, the junction's marker and film and the track's markers; CloseEventList frees the list after the zoom.
 void CB3SatNavComponent::LeaveLocation()
 {
     CONV_STACK_THIS();
@@ -4096,7 +4094,7 @@ static __forceinline void SetBoxSprite(CFeSpriteDef *box, const CVec2 &boxPos, c
     box->draw = (PFN_FeSpriteDraw)Draw2DSprite;
 }
 
-// Places the two edge sprites of a corner: the upright at p.x, the bar at p.y, less a share `off` of the 12 x 6 margin.
+// Places a pair of lines, the upright one at p.x and the level one at p.y, less a share `off` of their thickness (12 and 6).
 static __forceinline void PlaceCorner(CFeSpritePair *pair, const CVec2 &p, float off)
 {
     CFeSpriteDef **spr = (CFeSpriteDef **)pair;
@@ -4214,8 +4212,8 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
 }
 
 // FUNCTION: 0x000e1af0 ?MoveCursorLines@CB3SatNavComponent@@QAEXM@Z
-// Blends the box corner at +0x28 towards the layout point of the current entry by t and puts the
-// two edge sprites (+0x30, +0x34) on the blended x / y, then updates the rest (DA910).
+// The cursor's two lines (+0x30, +0x34) on their way from the last location (+0x28) to the selected one, t = 0..1; then the
+// icons (0xDA910).
 void CB3SatNavComponent::MoveCursorLines(float t)
 {
     float x, y;
@@ -4235,7 +4233,8 @@ void CB3SatNavComponent::MoveCursorLines(float t)
 }
 
 // FUNCTION: 0x000e1ca0 ?UpdateTrackOutline@CB3SatNavComponent@@QAEXM@Z
-// Blinks the panel's colour (state 2) and points the panel at the list of the current entry.
+// The outline on the map: it blinks once a second while a location is chosen (state 2), is full in the list of events (3), and
+// has the alpha `dt` otherwise. When m_outlineChanged is set it gets the path of the selected location, junction or track.
 void CB3SatNavComponent::UpdateTrackOutline(float dt)
 {
     CONV_STACK_THIS();

@@ -293,7 +293,7 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
     PFN_MeshHit cb = (PFN_MeshHit)fnArg;
     if (!SphereTouchesBox(&mesh->m_box, sphere))
         return;
-    CVec4 q[4];                         // the sphere's box: upper, lower, then the two 0.577-radius corners
+    CVec4 q[4];                         // the sphere's box: upper, lower, then two corners 0.577 / radius from its centre
     CVec4 &hi = q[0], &lo = q[1], &inner = q[2], &outer = q[3];
     CVec4 c;
     c = *sphere;
@@ -970,8 +970,8 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 
 // FUNCTION: 0x001b1370
 // Casts the segment against every triangle of a float-vertex mesh (a quad's second triangle is p2 p1 p3) and
-// keeps the nearest hit closer than the best so far: out receives the point, the normal, t/u/v, the index
-// record, whether it is the second triangle and the vertex array.
+// keeps this mesh's nearest hit (it does not look at the hit that `out` already holds): out receives the point,
+// the normal, t/u/v, the index record, whether it is the second triangle and the vertex array.
 // The vectors must be declared in the blocks that use them, and the order of the statements must stay.
 int CastSegmentFloatMeshNearest(const CMoveSegment *seg, const SFloatMesh *mesh, SMeshHit *out)
 {
@@ -1121,7 +1121,8 @@ int CastSegmentFloatMesh(const CMoveSegment *seg, const SFloatMesh *mesh, PFN_Me
 
 // FUNCTION: 0x001b1d40
 // Walks the index records of a float-vertex mesh; a record of three indices is one triangle, a fourth
-// index below 0xFF makes it a quad (second triangle p1 p2 p3). Calls cb for every triangle that touches the box.
+// index below 0xFF makes it a quad (second triangle p2 p1 p3). Calls cb for every triangle that touches the sphere
+// (`box` really is one).
 int WalkMeshBox(const SFloatMesh *mesh, const CAabb *box, PFN_MeshHit cb, void *user)
 {
     int hit = 0;
@@ -1489,7 +1490,7 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
 
 // FUNCTION: 0x001b2940
 // Walks the leaf's index records (m_dimB records of m_dimA bytes): each is a triangle (i0 i1 i2) and, unless i3 is
-// 0xFF, a second one (i2' = previous i2 -> i0, i1, i3). Every triangle that touches the sphere is reported to cb
+// 0xFF, a second one (i2 i1 i3). Every triangle that touches the sphere is reported to cb
 // with its normal and index record.
 int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit cb, void *user)
 {

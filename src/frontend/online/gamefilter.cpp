@@ -1,4 +1,5 @@
-// The screen for what kind of online game to look for (CB3OnlineOptimatchOptionsPage, g_screenMgr+0xAEA0): three rows of choices.
+// The OPTIMATCH screen: what kind of online game to look for (CB3OnlineOptimatchOptionsPage, g_screenMgr+0xAEA0), by game
+// mode, rank limit and language.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,9 +36,9 @@ inline float UnplacedConstants265(float r) { return r * krPopupWidth; }
 #include "core/conv.h"
 #include "frontend/online/lobbypage.h"               // g_onlinePlayers
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
-// The text ids of the three rows' choices and the values the third row stands for.
+// The text ids of the three rows' choices and the language numbers of the third row's (0 = any).
 static const int kRowChoices0[6] = { 0x2C5, 0x2C8, 0x2CA, 0x2C6, 0x2C9, 0xC4F };                                        // 0x003942A4
 static const int kRowChoices1[4] = { 0xC4F, 0x3C1, 0x3C2, 0x3C3 };                                                      // 0x003942BC
 static const int kRowChoices2[11] = { 0xC4F, 0x3EF, 0x3F3, 0x3F1, 0x3F0, 0x3F6, 0x3F2, 0x3F4, 0x3F5, 0x3EE, 0x3F7 };    // 0x003942CC
@@ -110,7 +111,7 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
 }
 
 // FUNCTION: 0x000ab520 ?Update@CB3OnlineOptimatchOptionsPage@@UAEXXZ
-// Per-frame input of the screen once it is fully shown (phase 5): back / the home button leave, accept
+// Per-frame input of the screen once it is fully shown (phase 5): back leaves, Y opens the friends list, accept
 // writes the three rows back into the filter, up / down move the selected row, left / right change it.
 void CB3OnlineOptimatchOptionsPage::Update()
 {

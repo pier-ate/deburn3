@@ -263,6 +263,7 @@ bool CNATDataManager::PreparePortMap(CXNetLink *link, CNetSession *session)
     return true;
 }
 
+// True if the buffered reliable message `index` for player `id` was never sent, or last sent more than ten ticks ago.
 // FUNCTION: 0x001b6d40 ?NetPeerStampStale@@YG_NHPAUCNetSession@@H@Z
 bool __stdcall NetPeerStampStale(int index, CNetSession *session, int id)
 {
@@ -348,8 +349,8 @@ static __forceinline CNetSession *PlayerSession(CNetPlayer *p)
 }
 
 // FUNCTION: 0x001b6e10
-// Transmit pass of one player: sends every in-slot message that is waiting, then every out-queue entry
-// whose peer stamp is stale, through the player's transport.
+// Transmit pass of one player: sends every message that is waiting (reliable ones go into the resend buffer),
+// then again every buffered one that is due (NetPeerStampStale), through the player's transport.
 void CNetPlayer::SendMessages()
 {
     int i;                      // one counter for both loops (one stack slot in the game)
@@ -678,9 +679,9 @@ bool CNetSession::PrepareManager(CXNetLink *link, int a, int b, float time)
 }
 
 // FUNCTION: 0x001b7ab0
-// Sets the session's destination id and clears its twenty header-only messages. The second loop tests message
-// 10 + i but clears the pending bit of message i: the original's own slip (0x1B7BD2 tests [eax-8], 0x1B7BD7
-// clears [eax-0xA8]), so a pending message of the second ten stays pending.
+// Sets the id of the game (messages with another id are refused) and clears the twenty header-only messages.
+// The second loop tests message 10 + i but clears the pending bit of message i: the original's own slip
+// (0x1B7BD2 tests [eax-8], 0x1B7BD7 clears [eax-0xA8]), so a pending message of the second ten stays pending.
 void CNetSession::SetGameID(int id)
 {
     unsigned char b = (unsigned char)id;
@@ -797,12 +798,12 @@ void CNetSession::SendMessages()
 // ---- 0x001B7EF0 receive pump -----------------------------------------------------------------
 void (*g_netTypeHook)(int) = 0;     // 0x004A1EC0 in front of the counters, as in the game
 int g_netRxPackets = 0; // 0x004A1EC4 datagrams taken off the transport (debug counter)
-int g_netRxEchoes = 0;  // 0x004A1EC8 datagrams from a known player address that were echoed
+int g_netRxEchoes = 0;  // 0x004A1EC8 datagrams from a known player address that were accepted
 
 // FUNCTION: 0x001b7ef0
-// Drains the transport's receive queue and routes each datagram: acknowledgements, messages
-// addressed to another slot (relayed), messages from known players (echoed, filtered, stored)
-// and messages from unknown senders.
+// Drains the transport's receive queue and routes each datagram: acknowledgements; messages
+// of another game or from an unknown sender, which are refused (a NACK goes back); and messages from known players,
+// which are acknowledged, checked for repeats and handed to the player.
 void CNetSession::ReceiveMessages()
 {
     CONV_STACK_THIS();

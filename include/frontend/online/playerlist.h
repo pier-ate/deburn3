@@ -28,7 +28,7 @@ public:
     void PollMailSent();                 // 0xABB20 (this on the stack, ret 4)
     void PollFriendPrompt();                    // 0xAC720 (this on the stack, ret 4)
     void OnKeyboardCancel();            // 0xADEE0 (this EAX)
-    void OnKeyboardDone();                  // 0xADD60 (this EAX): state 3 resume with a prompt
+    void OnKeyboardDone();                  // 0xADD60 (this EAX): sends the message typed in state 3
     void BuildMenu();                   // 0xABE10 (this EAX)
     // State handlers reached from Update.
     void UpdatePlayerList();                  // 0xAC170 (this EAX), state 0
@@ -38,7 +38,7 @@ public:
     void PollFriendRequestPrompt();                  // 0xAC760 (this on the stack, ret 4), state 7
     void LayoutTable();                  // 0xACB90 (this ESI)
 
-    char       m_name[0x14];            // +0x04 the persona being looked at (strncpy'd, 0x10 bytes)
+    char       m_name[0x14];            // +0x04 the chosen player (at most 0x10 characters)
     // The table of the names, built by LayoutTable: a row of captions, then one row per player. The columns: a friend request
     // has been sent, there is a message, the name, a second text (its cells are set up, but not drawn).
     STable        m_table;              // +0x018
@@ -53,12 +53,12 @@ public:
     SOnlineIconCtx m_messageIcon;       // +0xC60
 
     CFeListPos m_menuList;              // +0xCA0 (pos, count) of the menu below
-    CFeListPos m_nameList;              // +0xCA4 the persona list shown first
+    CFeListPos m_nameList;              // +0xCA4 the same of the list of players shown first
     CMenuItem  m_items[6];              // +0xCA8
     int        m_values[6];             // +0xCD8 what each entry does
     unsigned char m_numItems;           // +0xCF0
     char       m_padcf1[3];
-    UTF16     *m_names[10];             // +0xCF4 the persona names, 0x10 characters each
+    UTF16     *m_names[10];             // +0xCF4 the players' names, 0x10 characters each
     UTF16     *m_extra[10];             // +0xD1C the texts of the second column; nothing fills them
     UTF16     *m_workText;              // +0xD44 0x10 characters, for the table
     UTF16     *m_unusedText;            // +0xD48 0x20 characters
@@ -74,7 +74,7 @@ typedef char CheckLayout_CB3OnlinePlayersMenuPage[sizeof(CB3OnlinePlayersMenuPag
 void FriendAddedCallback(char flag, void *user);     // cb(ok, user) of the buddy client
 void FriendRevokedCallback(char flag, void *user);
 
-// 0x550E34: the prompt bar's state (g_widgetMgr+0xE70 +0x94); 2 = a prompt is showing.
+// 0x550E34: the kind of message box shown (g_widgetMgr+0xE70 +0x94); 2 = one with an OK button.
 inline int PromptState() { return g_widgetMgr.m_messageBox.m_mode; }
 
 // The text box layout constants passed to g_widgetMgr.m_table.PrepareSplitBackground (0x405AA0, 0x4A3080,

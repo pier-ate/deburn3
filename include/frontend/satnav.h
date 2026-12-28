@@ -1,6 +1,5 @@
 // CB3SatNavComponent (g_widgetMgr+0x70, size 0x9F0): the World Tour map of one region (0 = US, 1 = EU, 2 = AS), on
-// which the player chooses a location and there a race event (g_events) or a crash junction (g_crashEventIds; the
-// members that say "vehicle" mean a crash junction).
+// which the player chooses a location and there a race event (g_events) or a crash junction (g_crashEventIds).
 #ifndef FRONTEND_SATNAV_H
 #define FRONTEND_SATNAV_H
 
@@ -101,7 +100,7 @@ public:
         struct CFeSpriteDef *label;     // +0x00
         struct CFeSpriteDef *icon;      // +0x04
         struct CFeSpriteDef *badge;     // +0x08
-        int  index;                     // +0x0C event or vehicle index, -1 = none
+        int  index;                     // +0x0C number of the event or junction, -1 = none
     };
 
     char   m_pad0C[4];
@@ -143,7 +142,7 @@ public:
     unsigned short m_count;             // +0x252 entries in the list
     int    m_region;                    // +0x254
     int    m_pad258;
-    int    m_index;                     // +0x25C current event / vehicle
+    int    m_index;                     // +0x25C current event / junction
     int    m_260;
     int    m_id;                        // +0x264
     int    m_regionId[3];               // +0x268

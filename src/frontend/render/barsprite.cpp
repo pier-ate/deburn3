@@ -1,4 +1,5 @@
-// A sprite of the front end: a horizontal bar that ends in an arrow tip. (Not network code.)
+// A sprite of the front end: two horizontal arrows that point at each other from both sides, with a gap for the text
+// between them, and fade away towards the outer ends.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -21,6 +22,7 @@ const float krBarTextureHeight = 32.0f;
 const CTexRect kBarUV(13.5f / krBarTextureWidth, 1.0f / krBarTextureHeight, 14.5f / krBarTextureWidth, (g_barHeight + 1.0f) / krBarTextureHeight); // 0x00572848 ? ? ? ? the last column of the arrow, for the body
 const CTexRect kTipUV(1.0f / krBarTextureWidth, 1.0f / krBarTextureHeight, (g_barTipWidth + 1.0f) / krBarTextureWidth, (g_barHeight + 1.0f) / krBarTextureHeight); // 0x00572868 ? ? ? ?
 
+// Sets up the pair of arrows, `width` wide in all: `a` = where the left arrow's tip ends, `b` = the gap between the tips.
 // FUNCTION: 0x000fb810 ?SetupBar@CFeSpriteSetup@@
 void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float width, float a, float b, const CVec4 *colour)
 {
@@ -53,9 +55,9 @@ static __forceinline CVec2 ArrowSize(const CVec2 &s)
 }
 
 // FUNCTION: 0x000fb900 ?DrawFeBar@@YAXPAUCFeSpriteDef@@PAX@Z
-// Draw callback of the bar sprite: a fading strip of the arrow texture along the bar, drawn twice
-// (the second time with the strip moved to the right edge). Which corners are set as a whole, which field by field and
-// in which order must stay.
+// Draw callback of the bar sprite: the left arrow from the left edge (transparent there) to its tip, then the right
+// one, whose tip points left, to the right edge. Which corners are set as a whole, which field by field and in which
+// order must stay.
 void DrawFeBar(CFeSpriteDef *spr, void *ctx)
 {
     const float *c = (const float *)ctx;

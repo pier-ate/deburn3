@@ -6,7 +6,7 @@
 #include "cg1/xnetlink.h"                // SXlUserList
 #include "frontend/online/onlinescreens.h"
 
-// Maps a lobby error category to the screen's message group (0xB2FB0, kind in EAX).
+// Maps a kind of sign-in error to the screen's message (0xB2FB0, kind in EAX).
 int OnlineMessageGroup(unsigned kind);
 
 class CB3OnlineSignInPage : public CScreen
@@ -39,14 +39,14 @@ public:
     int  m_account;                     // +0x374 the chosen user
     int  m_passcodeFailures;                         // +0x378 retry count
     int  m_exitResult;                         // +0x37C the screen result to leave with
-    int  m_exitAction;                         // +0x380 the exit action (0/1: launch the dashboard, 2: log off)
+    int  m_exitAction;                         // +0x380 the exit action (0/1: launch the dashboard, 2: get the title update, 3: see PollExitPrompt)
     char m_passcode[8];                 // +0x384 the passcode text ("0000")
     int  m_passcodeLength;                         // +0x38C
     int  m_waitFrames;                         // +0x390
 };
 typedef char CheckSize_COnlineScreen3ABE34[sizeof(CB3OnlineSignInPage) == 0x394 ? 1 : -1];
 
-// The "go back" prompt shared by the screen's states (0xB4520, no arguments).
+// The question before leaving for the dashboard (0xB4520, no arguments).
 void OnlineShowBackPrompt();
 
 // 0x63B00 (this=EAX: g_feFade, result=ECX, flag=DL): starts the fade-out with `result`.

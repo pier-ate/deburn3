@@ -64,7 +64,7 @@ void BuddyUnmuteCallback(BuddyApiRefT *ref, int event, int error, void *user)
 }
 
 // FUNCTION: 0x001be060
-// Invites a buddy into the game, unless they are already in one or already invited.
+// Takes a player off the list of friends, unless he is muted (local `online`) or only in the roster (local `inGame`).
 int CBuddyClient::RemoveFriend(const char *name, BuddyDoneT done, void *user)
 {
     m_inviteDone = done;

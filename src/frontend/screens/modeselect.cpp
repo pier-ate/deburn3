@@ -1,4 +1,4 @@
-// A menu screen that its flow state fills in (CB3GenericVSelectPage). Entries can be for one controller only.
+// A menu screen that its flow state fills in (CB3GenericVSelectPage). Entries can need more than one controller.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -64,7 +64,7 @@ bool CB3GenericVSelectPage::Activate()
 }
 
 // FUNCTION: 0x00076740 ?Update@CB3GenericVSelectPage@@UAEXXZ
-// The per-frame update (as CB3MultiplayerModeSelectPage::Release 0x7A1C0, without the exit for pad 20): re-enables the multi-pad items
+// The per-frame update (as CB3MultiplayerModeSelectPage::Update 0x7A1C0, without the exit for button 20): re-enables the multi-pad items
 // when the pad count changes, then in phase 5 handles accept (leave forward with m_cursor = the item, unless it is
 // disabled), back and up/down.
 void CB3GenericVSelectPage::Update()

@@ -1,4 +1,4 @@
-// Menu-flow state of the menu of options: display, sound, vibration, songs (CB3MyBurnoutSettingsState, g_menuFlow+0x3C8).
+// Menu-flow state of the menu of options: gameplay, audio, controllers, songs (CB3MyBurnoutSettingsState, g_menuFlow+0x3C8).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

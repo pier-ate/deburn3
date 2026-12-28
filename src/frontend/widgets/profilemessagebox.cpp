@@ -823,7 +823,7 @@ static __forceinline void PanelBehindTable(CB3TableComponent &t, bool panel, con
 }
 
 // FUNCTION: 0x000d2020
-// Shows save slot `pos` below the list: for an empty or damaged slot, or one there is no room for, just a line that says so
+// Shows save slot `pos` above the list: for an empty or damaged slot, or one there is no room for, just a line that says so
 // (texts "Empty", "Unusable Burnout 3 Profile", "Not enough free blocks to save new profile"); otherwise the profile's
 // name, date of save, playing time, events unlocked and gold medals, in a table with a panel behind it.
 void CB3ProfileMessageBoxComponent::ShowSaveSlot(int pos)

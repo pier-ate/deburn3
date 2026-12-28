@@ -1,5 +1,5 @@
 // CB3PostEventComponent: the results table after an event. Up to eight rows that slide in one after the other, each with a
-// bar and up to five texts or icons: standings, points, takedowns, bonuses, medals, what was unlocked.
+// bar and up to five texts or icons: standings, points, takedowns, crash money, what was unlocked, the next car to win.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -379,8 +379,8 @@ struct CHudSprite;
 void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst);  // 0xD3CB0 (bottompanel.cpp)
 
 // FUNCTION: 0x000e3f20 ?SetRowType@CB3PostEventComponent@@QAEXHHH@Z
-// Makes item `index` a row of kind `b` (a is its type): a centre node under the row's root and a
-// background bar sprite (width by kind), plus a dimmed copy for types from 6 up.
+// Makes item `index` a row of type `a`: the row's node under the table's root and a bar whose width goes by `b`. Types from 6 up,
+// which can be highlighted, have a greyer bar and a black copy behind it as its shadow.
 void CB3PostEventComponent::SetRowType(int index, int a, int b)
 {
     int layer = m_layer + 1;
@@ -447,7 +447,8 @@ void CB3PostEventComponent::SetRowType(int index, int a, int b)
 }
 
 // FUNCTION: 0x000e41a0
-// Gives item `index` a 22 high text sprite (slot `slot`) in the selected colour, `scale` as the pivot x.
+// Gives item `index` a 22 high text (slot `slot`) in the selected colour. `scale` is its place along the bar, 0 = from the left
+// end, 1 = up to the right end; `y` is an offset to the right.
 void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, const unsigned short *text, float scale, float y)
 {
     int layer = w->m_layer + 2;
@@ -465,7 +466,7 @@ void __fastcall FeRowSetText(CB3PostEventComponent *w, int index, int slot, cons
 }
 
 // FUNCTION: 0x000e4270 ?FeRowSetCaption@@YIXPAVCB3PostEventComponent@@HHH@Z
-// Gives item `index` a 28 high caption sprite (text id `textId`) at its left edge + 20.
+// Gives item `index` its place, 28 high, 20 from the bar's left end: `textId` 0..7 = "1st" to "8th".
 void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, int textId)
 {
     int layer = w->m_layer + 2;
@@ -484,8 +485,8 @@ void __fastcall FeRowSetCaption(CB3PostEventComponent *w, int index, int slot, i
 }
 
 // FUNCTION: 0x000e4340 ?FeRowSetLabel@@YIXPAVCB3PostEventComponent@@HPBGHMM@Z
-// Gives item `index` a 36 high text sprite (slot `slot`) right of its first sprite. `text` must stay the third
-// parameter.
+// Gives item `index` a 36 high text (slot `slot`), mostly its value, `offset` right of the bar's right end (the callers' offsets
+// are mostly negative, so it stands on the bar). `scale` is the pivot. `text` must stay the third parameter.
 void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, const unsigned short *text, int slot, float scale, float offset)
 {
     if (!text)
@@ -506,7 +507,8 @@ void __fastcall FeRowSetLabel(CB3PostEventComponent *w, int index, const unsigne
 }
 
 // FUNCTION: 0x000e4410 ?FeAddPromptSprite@@YGX_NPAVCB3PostEventComponent@@HHH@Z
-// If flag is set, adds a prompt text sprite (slot `dst`) at the right end of sprite `src` of item `index`.
+// If `flag` is set (the value is a record), adds the word "RECORD" as sprite `dst` beside the value, sprite `src` of item
+// `index`; it ends 50 before the value's right end.
 void __stdcall FeAddPromptSprite(bool flag, CB3PostEventComponent *w, int index, int dst, int src)
 {
     if (!flag)
@@ -608,7 +610,8 @@ void CB3PostEventComponent::AddTargetAchievedText(int index, int slot, int refSl
 
 
 // FUNCTION: 0x000e46d0 ?AddPromptText@CB3PostEventComponent@@QAEXHMHH@Z
-// Gives item `index` a 36 high prompt text sprite (slot `a`, text `b`, pivot x `v`) right of its first sprite.
+// Gives item `index` a 36 high prompt text on its bar (slot `a`, text number `b`); `v` is its place along the bar, 0 = left,
+// 1 = right, 30 from either end.
 void CB3PostEventComponent::AddPromptText(int index, float v, int a, int b)
 {
     int layer = 2 + m_layer;
@@ -627,7 +630,7 @@ void CB3PostEventComponent::AddPromptText(int index, float v, int a, int b)
 }
 
 // FUNCTION: 0x000e47b0
-// Gives item `index` a 64x64 image sprite (uv rectangle `uv`) under its first sprite, as slot `slot`.
+// Gives item `index` a 64x64 picture centred on the left end of its bar, as slot `slot`; `uv` is its part of the texture.
 void CB3PostEventComponent::AddImage(const CFeUVRect *uv, int index, int slot)
 {
     int layer = m_layer + 2;
@@ -643,7 +646,7 @@ void CB3PostEventComponent::AddImage(const CFeUVRect *uv, int index, int slot)
 }
 
 // FUNCTION: 0x000e4840
-// Gives item `index` its 128x128 icon sprite (the first icon uv rectangle) and plays the intro cue.
+// The 128x128 globe at the left of the summary (pages 5 and 6), as the shadow sprite of item `index`; plays the intro sound.
 void CB3PostEventComponent::AddMainIcon(int index)
 {
     int layer = m_layer;
@@ -689,8 +692,8 @@ static __forceinline void FeRowPrompt(bool flag, int index, CB3PostEventComponen
 }
 
 // FUNCTION: 0x000e4990 ?SetupRecordRow@CB3PostEventComponent@@QAEXHHHPBG0_N1@Z
-// Sets item `index` up with a type, a caption and a value (plus a prompt text), and an optional
-// second value with its own prompt text.
+// Sets item `index` up with a caption and a value, and an optional second value left of it, each with "RECORD" beside it when
+// its flag is set. `a` is the kind of bar.
 void CB3PostEventComponent::SetupRecordRow(int a, int index, int textIndex, const unsigned short *value,
                                const unsigned short *value2, bool flag1, bool flag2)
 {
@@ -867,7 +870,7 @@ void FormatDistance(UTF16 *out, float metres);                      // 0x640B0
 extern UTF16 g_minusSign;               // 0x003F7B0C
 extern UTF16 g_noTimeText[];                // 0x003EBDA0 L"-" (no time)
 extern CgsID g_recordsTrackId;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
-extern CgsID g_recordsCrashEventId;                  // 0x0044D678 the car of the race (FindCrashEventIndex)
+extern CgsID g_recordsCrashEventId;                  // 0x0044D678 the crash event (FindCrashEventIndex)
 #define g_secondCrashScore IN_OBJECT(g_world, 0x12f718, int *)  // 0x0073E118 money of the race (single player)
 #define g_numNetResults IN_OBJECT(g_netSession, 0x30a80, int *)  // 0x005A3400 net result records
 #define g_netResults IN_OBJECT(g_netSession, 0x30800, SNetSlot (*)[])  // 0x005A3180 the players' results (CNetSession::m_slots)
@@ -1048,8 +1051,8 @@ int FeTextIdForFlag(int flag)
 }
 
 // FUNCTION: 0x000e5270 ?AddRecordRows@CB3PostEventComponent@@QAEXXZ
-// Adds a row for every flag bit (1..0x20) set in the front end request: type, text, sprite label and
-// prompt sprite(s), and the second player's value beside it in a two-player game.
+// Adds a row for every bit (1..0x20) set in the front end request's m_recordRows: caption, value, "RECORD" beside a record,
+// and in a two-player game the second player's value.
 void CB3PostEventComponent::AddRecordRows()
 {
     CONV_ALIGN_OBJ();
@@ -1098,8 +1101,8 @@ bool CB3PostEventComponent::PrepareRaceStats()
 void FeRowRefreshItem(int index, CB3PostEventComponent *widget);
 
 // FUNCTION: 0x000e53e0 ?PrepareStandingsEntry@CB3PostEventComponent@@QAEXHHH@Z
-// Fills the row item `row` for the racer `racer` shown in the slot `slot`: place in the series, caption, name
-// and the three sprites; the local player's item is selected.
+// Fills row `row` for `racer`, who was number `slot` before this race: that place, his name, his points of then (they count up
+// later) and his icon. The local player's row (racer 0) is the one that pulses.
 void CB3PostEventComponent::PrepareStandingsEntry(int row, int racer, int slot)
 {
     SetRowType(row, 6, 3);
@@ -1163,7 +1166,7 @@ static __forceinline SNetSlot *LobbyFindSlotInline(int id)
 }
 
 // SetRowType (0xE3F20) again, for the full-width bar (b = 4): the row's node, its bar and, for the types from 6 up, the
-// dimmed second bar.
+// bar's shadow.
 static __forceinline void SetRowTypeSplit(CB3PostEventComponent *w, int index, int a, int b)
 {
     int layer = w->m_layer + 1;
@@ -1202,7 +1205,7 @@ static __forceinline void SetRowTypeSplit(CB3PostEventComponent *w, int index, i
     }
 }
 
-// The racer's index in the race's finishing order (0 when he isn't in it).
+// The player's place in the crash tournament's order (0 when he isn't in it).
 static __forceinline int RacerPlace(int racer)
 {
     int count = g_turnBasedChallenge.m_numRaces;
@@ -1213,9 +1216,9 @@ static __forceinline int RacerPlace(int racer)
 }
 
 // FUNCTION: 0x000e5570 ?SetupResultRow@CB3PostEventComponent@@QAGXHHH@Z
-// Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
-// default row width and a second (copied) sprite, the racer's place and score from the lobby (online) or the
-// race (offline), then the caption, the name text, the label and the place/score figures.
+// Fills row `row` for player or team `racer`, who was number `slot` before this event: a full-width bar, that place, the name,
+// the money, which counts from the old total to the new one, and his icon (a team has two). The money and the new place come
+// from the session (online) or from the crash tournament on one console.
 void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int racer)
 {
     SetRowTypeSplit(this, row, 6, 4);
@@ -1291,8 +1294,8 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
 }
 
 // FUNCTION: 0x000e59a0 ?ShowResultStandings@@YA_NPAVCB3PostEventComponent@@@Z
-// Page 2: one row per racer in the order of the result (the lobby's players for an online race; one row per team in a
-// team game), then puts the online players in the order of their total scores for the next time.
+// Page 2: one row per player (per team in a team game) in the order before this event; UpdateStandings then moves the rows into
+// the new order. Afterwards puts the online players in the order of their total scores for the next time.
 bool ShowResultStandings(CB3PostEventComponent *component)
 {
     component->Clear();
@@ -1344,7 +1347,7 @@ bool ShowResultStandings(CB3PostEventComponent *component)
 }
 
 // FUNCTION: 0x000e5b10 ?SetupFigureRow@CB3PostEventComponent@@QAEXHHHPBG0@Z
-// Sets item `index` up with a caption and one or two values, as SetupRecordRow without the prompts.
+// Sets item `index` up with a caption and one or two values, as SetupRecordRow but without "RECORD".
 void CB3PostEventComponent::SetupFigureRow(int a, int index, int textIndex, const unsigned short *value,
                                            const unsigned short *value2)
 {
@@ -1637,8 +1640,8 @@ int FeTextIdForBit(unsigned bit)
 
 
 // FUNCTION: 0x000e6200 ?AddRaceResultRows@CB3PostEventComponent@@QAEXXZ
-// The row-adding pass for the second front-end request word: a names row first when the session
-// has two players, then a row per set bit (type, text, sprite label, or the two-sprite variant).
+// Adds the event's figures: with two players or in Crash Party a row with the names first, then a row for every bit set in the
+// front end request's m_statRows, with one value or both players' values.
 void CB3PostEventComponent::AddRaceResultRows()
 {
     if (g_frontEndRequest.m_twoPlayers || g_frontEndRequest.m_crashParty) {
@@ -1695,9 +1698,8 @@ static __forceinline void SetSplitBar(CFeSpriteDef *spr, const CVec2 &anchor, co
 }
 
 // FUNCTION: 0x000e6320 ?AddUnlockRow@CB3PostEventComponent@@QAEXHHHH@Z
-// Adds a tally row ("NEW CAR UNLOCKED", "%1 NEW .."): a centre node and a bar sprite of the default row width,
-// then the text (a plain string for a count of 1, else textB with the count formatted in) centred
-// at x=320 in a text sprite, and the bar resized to wrap that text (60 wider, 30 left of it).
+// Adds a row that says what is new: text `textA` for one thing, `textB` with the number in it for several, centred on the
+// screen, on a bar 30 longer than the text at each end.
 void CB3PostEventComponent::AddUnlockRow(int index, int textA, int textB, int count)
 {
     CFeRowItem *item = &m_items[index];
@@ -1762,8 +1764,8 @@ void CB3PostEventComponent::AddUnlockRows()
 }
 
 // FUNCTION: 0x000e6780 ?ShowRaceResults@@YA_NPAVCB3PostEventComponent@@@Z
-// Page 3, RACE RESULTS: the rows for what is new and the rows of the race's figures, in two blocks one above the other.
-// In the crash modes the last row (the total) stands apart below the others.
+// Page 3, the results of one event, in two blocks one above the other: with one player what is new, then the event's figures;
+// with two the figures, then those that can be records. In a crash event for two and in Crash Party the last row stands apart.
 bool ShowRaceResults(CB3PostEventComponent *comp)
 {
     comp->Clear();
@@ -1805,7 +1807,7 @@ static __forceinline void FeRowPromptText(CB3PostEventComponent *w, int index, f
 }
 
 // FUNCTION: 0x000e68f0 ?AddTotalWinsRow@CB3PostEventComponent@@QAEXHMM@Z
-// Adds the row "TOTAL WINS" at `n`, with a figure for each side: SetRowType(n, 4, 4) written out (a centre node and a
+// Adds the row "TOTAL WINS" at `n`, with a figure for each side: SetRowType(n, 4, 4) written out (the row's node and a
 // full-width bar), then the two signed figures g_teamCrashWins[1] and [0] as labels at offsets `b` and `a`.
 void CB3PostEventComponent::AddTotalWinsRow(int n, float b, float a)
 {
@@ -1909,8 +1911,8 @@ static __forceinline void FeRowSetup(CB3PostEventComponent *w, int type, int ind
 }
 
 // FUNCTION: 0x000e6cb0
-// Sets item `index` up as a row whose number counts from a to b, then type and text; a type-0xB item gets
-// two more coloured texts, "TARGET ACHIEVED" and "YOU HAVE WON A CAR!" (sprites 3 and 4).
+// Sets item `index` up as a row whose number counts from a to b. A row of type 0xB (the next car) also has "TARGET ACHIEVED"
+// and "YOU HAVE WON A CAR!" (sprites 3 and 4), invisible until the car is won.
 void CB3PostEventComponent::AddCountingRow(int a, int b, int index, int type, int textIndex)
 {
     m_oldValues[index] = a;
@@ -1983,8 +1985,8 @@ static __forceinline void FeRowReparent(CFeRowItem *item, CFeSpriteDef *s)
 }
 
 // FUNCTION: 0x000e6d40 ?FeRowRefreshItem@@YAXHPAVCB3PostEventComponent@@@Z
-// Gives item `index` a centre node (at the middle of its first sprite) under its parent and makes
-// the item's seven sprites its children.
+// Gives item `index` a node at the middle of its bar and hangs all its sprites under it, so that HighlightItem can make the row
+// grow about its middle.
 void FeRowRefreshItem(int index, CB3PostEventComponent *widget)
 {
     CFeRowItem *item = &widget->m_items[index];
@@ -2228,8 +2230,8 @@ bool CB3PostEventComponent::PrepareSummary(int mode)
 static __forceinline void FeCopyColour(CVec4 *d, const CVec4 *s) { *d = *s; }
 
 // FUNCTION: 0x000e79a0 ?FeRowSetNames@@YAXPAVCB3PostEventComponent@@HH@Z
-// Sets item `index` up as a two-line entry: line 0 (slot 0, only when there are two) and line 1
-// (slot 1) take the racers' names, or the front-end's two strings.
+// Sets item `index` up as the row with the names above the columns of figures: slot 1 the right column, slot 0 the left one, only
+// with two players (the first player is then on the left). In Crash Party they are "PLAYER1".."PLAYER8". The bar is invisible.
 void FeRowSetNames(CB3PostEventComponent *w, int a, int index)
 {
     w->SetRowType(index, 2, a);
@@ -2323,8 +2325,9 @@ void CB3PostEventComponent::UpdateCountingNumber(float t, int index)
 }
 
 // FUNCTION: 0x000e7c40
-// Row slide-in: derives the row's two fade values from how far `*slidePos` is behind the row's
-// target (m_clock), plays the first-arrival cue once, and advances `*slidePos`.
+// The word "RECORD" appears once the rows are in: from the time since `*slidePos` works out its angle in radians (*outFade, it
+// turns to 0 in 0.25 seconds) and its alpha (*outOffset, 0..1 in 0.2 seconds), plays a sound when it stands still, and moves
+// `*slidePos` 0.25 seconds on.
 void CB3PostEventComponent::AnimateNewRecordPrompt(float *slidePos, float *outFade, float *outOffset)
 {
     float remaining = m_clock - *slidePos;
@@ -2343,7 +2346,7 @@ void CB3PostEventComponent::AnimateNewRecordPrompt(float *slidePos, float *outFa
 }
 
 // FUNCTION: 0x000e7db0
-// Sets the alpha and the angle (+0x2C) of the two "new record" prompts of every type-0 row, in white.
+// Sets the alpha and the angle (`scale`, sprite +0x2C) of the words "RECORD" of every type-0 row, in white.
 void CB3PostEventComponent::SetNewRecordPrompts(float alpha, float scale)
 {
     CVec4 c = g_feFade.m_white;
@@ -2557,8 +2560,8 @@ void CB3PostEventComponent::CentreItemY(int index, float y)
 }
 
 // FUNCTION: 0x000e8420 ?SwapRows@CB3PostEventComponent@@QAEXHH@Z
-// Swaps rows `a` and `b`: their places, the 8 bytes their target positions (m_node) point at, the whole
-// items, and m_playerRow when it names one of them. The order `a + (int)this` must stay.
+// Swaps rows `a` and `b`: their places, the positions of their nodes, the items themselves, and m_playerRow when it names one
+// of them. The order `a + (int)this` must stay.
 void CB3PostEventComponent::SwapRows(int a, int b)
 {
     CFeRowItem *pa = &m_items[a];
@@ -3181,4 +3184,4 @@ void __stdcall RefreshMissingResults(CB3PostEventComponent *w)
 #include "core/startvalue.h"
 #include "core/vec2init.h"
 #include "core/vec4init.h"
-CVec4F g_zeroRowColour(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A3490 the colour of the name rows and of a target that is reached
+CVec4F g_zeroRowColour(0.0f, 0.0f, 0.0f, 0.0f);              // 0x004A3490 invisible: the bar behind the names, and texts not shown now

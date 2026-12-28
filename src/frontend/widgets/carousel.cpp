@@ -1,6 +1,7 @@
 // CB3CarouselComponent (g_widgetMgr+0x61C0, also g_carousel): the scrolling list of the car select screens. Up and down
 // move through the cars of a class, left and right change the class, and a car can have several colours. The same list
-// shows the pictures of the EXTRAS screens. Locked entries are dark, a locked car has a "?".
+// shows the pictures of the collected rewards (headlines, special events, goals). Locked entries are dark, a locked car
+// has a "?".
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"

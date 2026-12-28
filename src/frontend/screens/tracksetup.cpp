@@ -1,6 +1,6 @@
-// An event set-up screen (CB3MultiplayerGameOptionsPage, g_screenMgr+0x2A08): region, track and a number, or a crash event, much like
-// CB3SingleEventGameOptionsPage but with another choice of tracks. Also the initialisers of menu options, two random picks of a track,
-// and CMenuScreen::Reset.
+// The set-up of an event for two players on one console (CB3MultiplayerGameOptionsPage, g_screenMgr+0x2A08): region, track and, in a
+// race, the number of rivals, or a crash junction. Much like CB3SingleEventGameOptionsPage, but without the point-to-point
+// tracks. Also the initialisers of menu options, two random picks of a track, and CMenuScreen::Reset.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -117,8 +117,8 @@ static __forceinline int TrackIdRegion13(CgsID id)
     return name[0] == 'U' ? REGION_US : REGION_NONE;
 }
 
-// The track filter both loops of 0x78DD0 share: skip names with an 'M' in the fourth character, tracks
-// that are enabled already or not in the list, and variants that are not open.
+// The tracks offered here: not those with an 'M' as the fourth character of the name, not the point-to-point ones
+// (CIdList::IsEnabled), and only those in the list and open in the profile.
 static __forceinline bool TrackAvailable(CgsID id)
 {
     char name[16];
@@ -136,9 +136,9 @@ CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 
 // FUNCTION: 0x00078dd0 ?Prepare@CB3MultiplayerGameOptionsPage@@QAE_NH@Z
-// Sets the screen up for `mode`: lists the unlocked crash events, the regions (US, EU, AS) that have a track to
-// offer and the tracks of the chosen region, then builds the menu for the mode. "Random" (text 0x2CB) is the first
-// entry of each list. Each of the two track loops must have its own counter.
+// Sets the screen up for `mode` (0 race, 1 road rage, 2 team crush, 3 double impact): lists the unlocked
+// crash events, the regions (US, EU, AS) that have a track to offer and the tracks of the chosen region, then builds the menu
+// for the mode. "Random" (text 0x2CB) is the first entry of each list. Each of the two track loops must have its own counter.
 bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
 {
     CB3MultiplayerGameOptionsPage *screen = this;
@@ -246,7 +246,7 @@ bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
 }
 
 // FUNCTION: 0x00079320
-// Slot 0: while the screen is idle, run the state's update.
+// Slot 0: while the screen is shown (phase 5), run the state's update.
 void CB3MultiplayerGameOptionsPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
@@ -323,7 +323,7 @@ void CB3MultiplayerGameOptionsPage::UpdateMenu()
         UpdateScroll();
 }
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // COption::InitChoice / InitRange as the game inlines them into the menu builders below.
 static __forceinline void InitChoiceInl(COption *o, const unsigned short *label, const void *choices, char count, bool disabled, const bool *choiceDisabled)
@@ -472,7 +472,7 @@ static __forceinline void OpenOptions(const CFeListPos *list, const COption *row
 
 // FUNCTION: 0x00079880
 // The second option must get a whole InitChoiceInl in each arm, although only disabled differs.
-// Sets the three-column options menu up (header, three options) and applies the three items' values.
+// The menu of a race, three rows: region, track and number of rivals. `count` is the selected row.
 void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
 {
     CONV_STACK(count);
@@ -501,7 +501,7 @@ void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
 }
 
 // FUNCTION: 0x00079a00
-// The two-column variant of ShowMenuThreeCols (no third option, two items).
+// The menu of a road rage, two rows: region and track.
 void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
 {
     CONV_STACK(count);
@@ -526,8 +526,8 @@ void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
 }
 
 // FUNCTION: 0x00079b20
-// The one-column variant of ShowMenuThreeCols for modes 2 and 3 (header text 0x14D, or 0x14E in mode 3):
-// a single choice option, one item. Caller 0x78DD0 passes count 0.
+// The menu of the crash modes 2 and 3 (header text 0x14D, or 0x14E in mode 3), one row: the junction. Caller 0x78DD0
+// passes count 0.
 void CB3MultiplayerGameOptionsPage::ShowMenuOneCol(unsigned short count)
 {
     CONV_STACK(count);
@@ -554,8 +554,7 @@ void CB3MultiplayerGameOptionsPage::ShowMenuOneCol(unsigned short count)
 }
 
 // FUNCTION: 0x00079bf0
-// Picks a random track id among the listed tracks that are not enabled yet but are in the list and
-// open in the profile (names with an 'M' in the fourth character are skipped). Callers 0x790B8, 0x796E1.
+// Picks a random track id among the tracks this screen offers (see TrackAvailable). Callers 0x790B8, 0x796E1.
 CgsID PickRandomTrackA()
 {
     CgsID id;

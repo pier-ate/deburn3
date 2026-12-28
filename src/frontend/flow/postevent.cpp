@@ -108,7 +108,7 @@ void __stdcall FlowStepB(CB3PostEventState *self, bool a, signed char code)
     }
 }
 
-// The end of a sequence: the running task's slot 6 if there is one, else back to the state at +0x18.
+// Starts the event again: through the task it belongs to if there is one, else by loading it anew.
 static __forceinline void FlowEndSequence()
 {
     if (g_game.current) {

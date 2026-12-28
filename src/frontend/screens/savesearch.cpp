@@ -60,8 +60,9 @@ bool CB3BootMemoryCardPage::Show()
 }
 
 // FUNCTION: 0x00070cb0 ?Update@CB3BootMemoryCardPage@@UAEXXZ
-// Per-frame update while the popup is up (phase 5): polls the prompt widget for the pressed button
-// and advances the prompt (m_result) or leaves the screen.
+// Per-frame update (phase 5 only): acts on the answer to the message m_result. Message 2: 4 (load a profile) and 5 (make one)
+// leave the screen, the flow state picks the next by the answer. Too little space (3): YES asks whether to start the
+// dashboard (4), and YES there starts it with the space that is needed; NO goes one message back.
 void CB3BootMemoryCardPage::Update()
 {
     CB3BootMemoryCardPage *self = this;

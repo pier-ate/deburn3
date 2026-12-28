@@ -10,9 +10,9 @@
 #include "cg1/fenode.h"                 // FeDrawIconTextAt (0x1C4A00)
 #include "frontend/fedraw.h"            // DrawFeIcon (0x1C4320)
 
-#include "net/netsession_min.h"                // 0x004D617E (a region/language flag the list filter reads)
+#include "net/netsession_min.h"                // (the list also reads 0x004D617E, g_graphicsManager.m_pal50)
 
-extern const int g_joinGameCarClassTexts[];   // 0x003938C4 text ids of the table's captions
+extern const int g_joinGameCarClassTexts[];   // 0x003938C4 text ids of the column of the cars allowed, by m_carClass
 extern const int g_onlineColCaptions[]; // 0x003938F0 text ids of the five-column table's header row (by column; [0] unused)
 
 // One game of the lobby list, as the callback 0x9C910 appends it to the screen's first table.
@@ -26,9 +26,9 @@ struct SOnlineListEntry1                // 0x48 bytes
     int  m_numPlayers;                          // +0x34 (the largest value seen)
     int  m_maxPlayers;                          // +0x38
     int  m_gameId;                          // +0x3C
-    int  m_carClass;                          // +0x40 (-1 when unused)
+    int  m_carClass;                          // +0x40 the game's series lock (SLobbyGameInfo::m_seriesLock; -1 when unused)
     unsigned char m_flags;                 // +0x44 1 and 4: unusable; 2: needs a password; 0x10: only when g_graphicsManager.m_pal50, 0x20: only when not
-    unsigned char valid;                // +0x45
+    unsigned char valid;                // +0x45 the player's rank is within the game's limit
     char m_pad46[2];
 };
 typedef char CheckSize_SOnlineListEntry1[sizeof(SOnlineListEntry1) == 0x48 ? 1 : -1];
@@ -52,7 +52,7 @@ public:
         STATE_PASSWORD                  // 5 the on-screen keyboard is up for the password
     };
 
-    void Update();                       // 0x9DDD0
+    void Update();                       // 0x9D580
     void Release();                       // 0x20CD0 (the shared empty function)
     void ShowLobbyError(int code);      // 0x9C790 (this EAX, code ECX): closes the widgets, prompts the error
     void HideDialog();                  // 0x9EA00 (this EAX)
@@ -107,7 +107,7 @@ typedef char CheckLayout_CB3OnlineJoinGamePage[offsetof(CB3OnlineJoinGamePage, m
                                                offsetof(CB3OnlineJoinGamePage, m_state) == 0x1B15 ? 1 : -1];
 
 // 0x9C910: the game-list callback (LobbyGameListCb layout, cdecl, `user` = the screen): adds one lobby
-// game of the "fles" kind to the screen's table. Always returns true (keeps the walk going).
+// game to the screen's table. Always returns true (keeps the walk going).
 bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int players, int d, int e,
                       unsigned char kind, unsigned int g, int idHi, int i, int j, int flags,
                       CB3OnlineJoinGamePage *screen);

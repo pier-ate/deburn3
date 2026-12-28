@@ -1,5 +1,5 @@
 // The controller vibration screen (CB3MyBurnoutSettingsControllerPage, g_screenMgr+0x22C0): on / off for each player's controller, or in the
-// pause menu for the local player's only.
+// pause menu only for that of the player who paused.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -41,9 +41,9 @@ inline float UnplacedConstants228(float r) { return r * krPopupWidth; }
 #include "game/b3game.h"
 #include "core/textbank.h"
 
-extern char g_vibrationTextIds[];              // 0x003EAFD8 the item records of the vibration menu
+extern char g_vibrationTextIds[];              // 0x003EAFD8 two text numbers (as ints): vibration on, vibration off
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45 (the first of a per-player array)
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // The three fields every controller's entry sets first. The loop below must use this helper.
 static inline void SetPadMenuBody(COption *b, int style)
@@ -144,8 +144,8 @@ char g_vibrationTextIds[8] = { -84, 0, 0, 0, -83, 0, 0, 0 };    // 0x003EAFD8
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 5, MENU_BACK = 6 };
 
 // FUNCTION: 0x00083270
-// Per-frame input: up / down move, left / right switch the vibration (and let the flow state know), select, back and
-// button 12 leave. The order of the stores in each arm and the casts to char must stay.
+// Per-frame input: up / down move, left / right switch the vibration (and let the flow state know); A, B
+// and, in the pause menu, START leave. The order of the stores in each arm and the casts to char must stay.
 void CB3MyBurnoutSettingsControllerPage::Update()
 {
     char player = 0;
@@ -216,7 +216,7 @@ void CB3MyBurnoutSettingsControllerPage::Update()
 }
 
 // FUNCTION: 0x000834f0
-// The screen is released.
+// When the screen was left with START, the menus over the game (m_inGameMenu) are over too.
 void CB3MyBurnoutSettingsControllerPage::Release()
 {
     if (!m_accepted)

@@ -1,5 +1,5 @@
 // The online leaderboards CB3OnlineRecordsDisplayMenuPage (src/frontend/online/rankings.cpp,
-// 0xB0460-0xB2520): the best players on a track or with a car, those around the player, or the player's friends.
+// 0xB0460-0xB2520): the best players of a board, those around the player, or the player's friends.
 #ifndef FRONTEND_ONLINE_RANKINGS_H
 #define FRONTEND_ONLINE_RANKINGS_H
 
@@ -18,7 +18,7 @@ public:
     // The boards (m_board), by their titles.
     enum EBoard
     {
-        BOARD_TOP_DRIVERS,              // 0 "world's top drivers": the total score
+        BOARD_TOP_DRIVERS,              // 0 "world's top drivers": the Burnout points
         BOARD_CRASH_MASTERS,            // 1 the crash total
         BOARD_ONLINE_TAKEDOWNS,         // 2 "aggressive online racers"
         BOARD_ONCOMING,                 // 3 the longest way in the oncoming lane
@@ -45,7 +45,7 @@ public:
 
     void Update();                       // 0xB0A30: dispatches on m_phase
     void Release();                       // 0x20CD0 (the shared empty function)
-    // 0xB2350 (this EAX, `second` on the stack, ret 4): shows the lobby result prompt.
+    // 0xB2350 (this EAX, `second` on the stack, ret 4): shows the failure prompt.
     void ShowResultPrompt(int second);
     // Phase handlers of Update (m_phase 0..5).
     void UpdateMenu();                  // 0xB1080 (this EDI)
@@ -57,7 +57,7 @@ public:
     void SetupTableData();                  // 0xB08A0 (this EAX)
     void OpenMenu();                  // 0xB06F0 (this EAX)
     void BuildTable();                  // 0xB1660 (this EAX)
-    void PollBack();                    // 0xB15A0 (this ESI): waits for the back prompt
+    void PollBack();                    // 0xB15A0 (this ESI): waits for the OK of the failure prompt
 
     // The table's cells and texts by row * 5 + column. Must be indexed with one number where these are used.
     STableCell    &Cell(int i)  { return m_cells[0][i]; }
@@ -74,7 +74,7 @@ public:
     STableCell       m_cells[ROWS][COLS];       // +0xD38
     CFeListPos m_view;                  // +0xEDC the cursor in the visible rows
     CFeListPos m_list;                  // +0xEE0 the position in the whole list (the scroll bar's)
-    CgsID m_key;                        // +0xEE8 the track or vehicle the board is about
+    CgsID m_key;                        // +0xEE8 the track or crash junction the board is about
     int  m_first;                       // +0xEF0 the first visible entry
     char m_padef4[0xef8 - 0xef4];
     int  m_start;                       // +0xEF8 the list position of entry 0

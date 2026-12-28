@@ -109,7 +109,7 @@ void __stdcall LayoutResultCells(CB3CrashResultsPage *screen);
 
 // FUNCTION: 0x000755e0 ?AddRow@CB3CrashResultsPage@@UAEXH@Z
 // Takes in a change of the board (StoreRow), re-sorts it and rebuilds the first and third cell of every
-// row (name or "Pending", and the score or the "no score" text) with the board's text styles.
+// row (name or "Pending", and the score, or "OUT" when it is negative) with the board's text styles.
 // All three tables must be indexed with the same `[n]`.
 void CB3CrashResultsPage::AddRow(int arg)
 {
@@ -231,7 +231,7 @@ static __forceinline void ResultNameText(const CUtf8Text &name, UTF16 *dst, cons
 
 // FUNCTION: 0x000759f0
 // Lays the board out: the number of rows, the column widths and gaps, the panel, and the header's last cell. That cell
-// shows the score to beat, or the leader's name once the first row has reached it.
+// shows "ROUND n", or after the last round "<name> WINS!" with the leader's name.
 // The arm order (the name arm last, behind `if (0)`) and the store order of the columns must stay.
 void __stdcall LayoutResultCells(CB3CrashResultsPage *screen)
 {

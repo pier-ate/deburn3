@@ -34,8 +34,8 @@ struct CMovieFrame
     bool Create(CFeStreamBuffer *heap, unsigned width, unsigned height);
 };
 
-// While one of the two pictures is shown, the next one is decoded into the other. The memory of both is taken from the
-// heap in Open; Close does not give it back.
+// The two pictures take turns: the one shown is always the older, and the next one is decoded over it.
+// The memory of both is taken from the heap in Open; Close does not give it back.
 struct CXmvMovie
 {
     // 0x1C92C0 (this=EDI, heap=EAX, flags=ECX; ret 8)
@@ -47,7 +47,7 @@ struct CXmvMovie
     const CMovieFrame *Picture() const { return m_finished ? 0 : &m_frames[m_current]; }
 
     CMovieFrame  m_frames[2];           // +0x00
-    int          m_current;             // +0x40 frame being shown
+    int          m_current;             // +0x40 frame being shown, which the next picture is decoded into
     float        m_wantedFrameTime;     // +0x44 the frame time asked for
     unsigned long m_flags;              // +0x48 (1: loop, 2: fixed frame rate)
     int          m_state;               // +0x4C EMovieState

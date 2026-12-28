@@ -103,7 +103,7 @@ static __forceinline int CarShowNumCars()
     return g_widgetMgr.m_carousel.m_count;                         // 0x556338
 }
 
-// The car the view shows (0 = none) and its lobby slot.
+// The car the view shows (0 = none) and its colour (`slot`).
 static __forceinline void CarShowSetCar(CgsID id, int slot)
 {
     g_widgetMgr.m_carView.m_vehicle = id;
@@ -195,8 +195,8 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *s, int shade, CgsID owner, bool isT
 }
 
 // FUNCTION: 0x00071af0 ?Update@CB3CarSelectPage@@UAEXXZ
-// The screen's per-frame step: back leaves (remembering the page and vehicle), accept picks the
-// car under the cursor, the d-pad moves the cursor, steps or pages the list.
+// The screen's per-frame step: back leaves (remembering the class and car), accept picks the selected car, up/down go to
+// the next car, left/right to the next class, X changes the car's colour.
 void CB3CarSelectPage::Update()
 {
     CONV_ALIGN_NEED();

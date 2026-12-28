@@ -96,7 +96,7 @@ static __forceinline bool ActivateModeFlag38()
 // FUNCTION: 0x00085f70?Activate@CB3PausePage@@QAE_N_N0@Z
 // Makes the screen current and builds its menu. The online form (`a`) has seven fixed rows. The other one has RESUME,
 // restart (not in Crash Party), restart the Grand Prix (in a series, after its first race), audio, controllers and a last
-// row that retires, ends the session or quits. The title is "PAUSED", in the two-player crash game with the number
+// row that ends the session or quits. The title is "PAUSED", in the two-player crash game with the number
 // of the player who paused. The online form also builds the voice row and reads the voice state.
 bool CB3PausePage::Activate(bool a, bool instant)
 {
@@ -392,7 +392,7 @@ padCheck:
 }
 
 // FUNCTION: 0x00086800
-// The answer to prompt 1: "back" (5) returns to the menu (state 6), "accept" (4) leaves with result 9.
+// The answer to question 1 (retire, online only): NO (5) returns to the menu (state 6), YES (4) leaves with result 9.
 void CB3PausePage::UpdateRestartPrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -425,7 +425,7 @@ void CB3PausePage::UpdateRestartPrompt(int player)
 }
 
 // FUNCTION: 0x00086910
-// The answer to prompt 0 (leave the event): as UpdateRestartPrompt, but "accept" leaves with result 0xB.
+// The answer to question 0 (quit the event): as UpdateRestartPrompt, but YES leaves with result 0xB.
 void CB3PausePage::UpdateLeavePrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -458,8 +458,8 @@ void CB3PausePage::UpdateLeavePrompt(int player)
 }
 
 // FUNCTION: 0x00086a20
-// The answer to prompts 2 and 3 (start again): "accept" leaves with result 8 for prompt 2 in a series that has
-// passed its first stage, else with 7.
+// The answer to questions 2 and 3 (start again): YES leaves with result 8 (this race once more) for question 2 in a series
+// that has passed its first stage, else with 7 (from the start).
 void CB3PausePage::UpdateStartAgainPrompt(int player)
 {
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
@@ -495,8 +495,8 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
 }
 
 // FUNCTION: 0x00086b50
-// The answer to prompt 4 (retire): "accept" (4) retires the first racer and leaves with result 6,
-// "back" (5) returns to the menu.
+// The answer to question 4 (end the session): YES (4) retires the first racer, which ends the event, and closes the menu
+// (result 6), NO (5) returns to the menu.
 void CB3PausePage::UpdateRetirePrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -532,8 +532,8 @@ void CB3PausePage::UpdateRetirePrompt(int player)
 }
 
 // FUNCTION: 0x00086c60
-// Per-frame update: once the screen is idle (phase 5) the pad's answer is dispatched on the screen state;
-// without a local player (-1) the back cue plays and the screen leaves (phase 4).
+// Per-frame update while the screen is shown (phase 5): the menu, or the question that is open (m_state). The menu closes by
+// itself when nobody holds the pause any more (pausedBy -1).
 void CB3PausePage::Update()
 {
     const CB3PausePage *view = this;

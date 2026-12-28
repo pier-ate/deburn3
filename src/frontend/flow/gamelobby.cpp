@@ -123,8 +123,8 @@ static __forceinline void FormatUserName(CUtf8Text name, UTF16 *dst, const UTF16
 // Message handler of the state. NOTIFY: result 0x28 means the game is gone, a message says why (c); any other result (b)
 // goes to the handler of the open screen, m_done (+0x18). ENTER: opens the lobby screen for the
 // game that was joined (picking a new random track or crash junction when that is set, after a race the player's own
-// game), or its car choice, and logs the buddy client in. UPDATE: opens the lobby screen once flag 0x80000 of the game
-// is set. The `return` of the c == 2 arm must stay.
+// game), or its car choice, and logs the buddy client in. UPDATE: goes back to the lobby screen from any other
+// once flag 0x80000 of the game is set (probably: the game is starting). The `return` of the c == 2 arm must stay.
 void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING

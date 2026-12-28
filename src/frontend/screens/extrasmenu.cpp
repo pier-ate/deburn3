@@ -1,4 +1,5 @@
-// The menu of five kinds of extras, with a picture for each (CB3MyBurnoutRewardsPage, g_screenMgr+0x1030).
+// The REWARDS menu: trophies, garage, signature takedowns, special events, crash headlines, with a picture for each
+// (CB3MyBurnoutRewardsPage, g_screenMgr+0x1030).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -112,8 +113,8 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
 }
 
 // FUNCTION: 0x00081550
-// Extras list screen update while idle: back leaves (phase 4), up/down move the selection (and rebuild
-// the icon row), accept leaves through the fade-out (phase 3).
+// The update while idle: back leaves (phase 4), up/down move the selection (and change the
+// picture), accept leaves through the fade-out (phase 3).
 void CB3MyBurnoutRewardsPage::Update()
 {
     CB3MyBurnoutRewardsPage *listView = this;
@@ -148,7 +149,7 @@ void CB3MyBurnoutRewardsPage::Update()
 }
 
 // FUNCTION: 0x000816d0
-// Rebuilds the icon row of the extras screen for a list entry (0..4): one icon, whose id is 0x89..0x8D.
+// Shows the picture of a list entry (0..4), texture 0x89..0x8D.
 void ShowExtrasPicture(int entry)
 {
     if (g_widgetMgr.m_imageRow.m_active)

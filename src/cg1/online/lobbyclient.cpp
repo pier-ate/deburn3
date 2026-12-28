@@ -212,7 +212,8 @@ void LobbyPlayCallback(LobbyApiRefT *lobby, int event, void *user)
 
 // FUNCTION: 0x001b9230
 // Chat/presence message callback: 'N' and 'T' of the reply record; either queues a comma separated list of
-// numbers into g_lobbyMessages (flag 0x8000000, at most 8 queued) or hands the text to the buddy callback.
+// numbers into g_lobbyMessages (flag 0x8000000, at most 8 queued) or hands the text to the chat callback.
+// Flag 0x20000000: the game's owner has kicked us.
 void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
@@ -265,7 +266,8 @@ void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
 
 // FUNCTION: 0x001b9480 ?Prepare@CLobbyClient@@UAE_NHP6AXPAX@Z010H@Z
 // Opens the lobby connection: builds the tagged startup record, creates the library handle, registers
-// the push/message/disconnect/play handlers and the five lists, and resets every piece of session state.
+// the push/message/disconnect/play handlers and the four lists (rooms, two of games, players), and resets every piece of
+// session state.
 bool CLobbyClient::Prepare(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *), void *userB,
                                int language)
 {
@@ -468,7 +470,7 @@ bool CLobbyClient::PollPlugState()
 }
 
 // FUNCTION: 0x001b9a60
-// Once the session has dropped: forgets the game, tells the presence callback and frees the session.
+// Once the session has dropped: forgets the game, calls the disconnect callback and frees the session.
 bool CLobbyClient::HandleSessionDrop()
 {
     if (m_resultReady) {
@@ -494,7 +496,7 @@ bool CLobbyClient::HandleSessionDrop()
 }
 
 // FUNCTION: 0x001b9ad0
-// Polls the 'self' info: after 200 polls without a host the client leaves the game.
+// Polls the 'self' info: after 200 polls in which the server says that we are in no game, the client leaves the game.
 bool CLobbyClient::CheckSelfPresent()
 {
     const SLobbyUser *info = (const SLobbyUser *)LobbyApiGetInfo(m_lobby, 'self');
@@ -546,7 +548,7 @@ bool CLobbyClient::CheckKicked()
 }
 
 // FUNCTION: 0x001b9c10
-// Calls the pending list-done callback once the awaited request has finished.
+// Calls the search's callback once the list holds as many games as the server announced (COUNT).
 bool CLobbyClient::DispatchListDone()
 {
     if (m_searchCount > -1) {
@@ -801,7 +803,7 @@ int CLobbyClient::Update()
 }
 
 // FUNCTION: 0x001ba230
-// Reply to the 'acct' request: on 'dupl' the OPTS field lists the five room names.
+// Reply to the 'acct' request: on 'dupl' (the name is taken) the OPTS field lists five other names to choose from.
 void LobbyOptsCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
@@ -962,7 +964,8 @@ void CLobbyClient::GetBuddyServer(char *host, int size, int *port)
 }
 
 // FUNCTION: 0x001ba7e0
-// Slot 10: logs in as `name` (the NAME/PASS/TOS record, then the GTAG session request).
+// Slot 10: logs in as `name`. The NAME/PASS/TOS record is built but overwritten before anything is sent: only the
+// session request with GTAG goes out.
 void CLobbyClient::LogInToServer(const char *name, const char *pass, int unused)
 {
     char *record = g_lobbyRecord;
@@ -1009,7 +1012,7 @@ void LobbySessionCallback(int a, int b, int status, CLobbyClient *client)
 }
 
 // FUNCTION: 0x001ba970
-// Slot 8: opens a lobby session for `name` on `port` (the session's callback is LobbySessionCallback).
+// Slot 8: opens a lobby session with the server `name` on `port` (the session's callback is LobbySessionCallback).
 int CLobbyClient::ConnectToServer(const char *name, int port)
 {
     m_busy = true;
@@ -1138,7 +1141,7 @@ void LobbyJoinCallback(LobbyApiRefT *lobby, int event, void *user)
 }
 
 // FUNCTION: 0x001bad70
-// Joins (request->slot >= 0) or creates (slot < 0) a game: the 'gset'/'gjoi' request.
+// Joins a game ('gjoi', request->slot >= 0), or only sends our USERPARAMS for the game we are in ('gset', slot < 0).
 int CLobbyClient::Join(const SLobbyRequest *request)
 {
     int values[3];
@@ -1427,8 +1430,8 @@ struct SLobbyGameRow
 };
 
 // FUNCTION: 0x001bb6b0
-// Slot 19: reports the players of game `id` to `cb` (the callback of ForAllPlayersInLobby). While connected
-// that is our own game, otherwise the game with that id in the request's or the buddy's list.
+// Slot 19: reports the players of game `id` to `cb` (the callback of ForAllPlayersInLobby). While we are in
+// a game that is our own, otherwise the game with that id in either list of games.
 // The searches must leave by `break`, and "no game" must return on its own.
 void CLobbyClient::ForAllPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx)
 {
@@ -1696,7 +1699,8 @@ void LobbyOnlineInfoCallback(LobbyApiRefT *lobby, int event, void *user)
 }
 
 // FUNCTION: 0x001bbf20
-// Reply of the 'onln' request: the persona's game id, its rank and name; with a game id a 'gget' follows.
+// Reply of the 'onln' request: the persona's game id (G), RI and the name of its room (RM); with a game
+// id a 'gget' follows.
 void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
@@ -1738,7 +1742,7 @@ void LobbyOnlineCallback(LobbyApiRefT *lobby, int event, void *user)
 }
 
 // FUNCTION: 0x001bc090
-// Slot 37: reports each buddy-list entry to `cb`, stopping when it returns false.
+// Slot 37: reports each room with flag 8 to `cb`, stopping when it returns false.
 void CLobbyClient::ForAllLobbys(BuddyListCb cb, void *ctx)
 {
     LobbyListSetFilter(m_roomList, 0, 1, LobbyEntryIsBuddy);
@@ -1869,7 +1873,7 @@ void CLobbyClient::SetGameParams(const SLobbyGameParams *params)
 }
 
 // FUNCTION: 0x001bc480
-// Slot 43: hosts a new game ('gset' with ROOM/MAXSIZE/MINSIZE/PARAMS).
+// Slot 43: the owner changes the settings of the game ('gset' with ROOM/MAXSIZE/MINSIZE/PARAMS).
 int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
 {
     int values[9];
@@ -2014,7 +2018,7 @@ int LobbyCompareEntries(void *ctx, void *list, const char *a, const char *b)
 }
 
 // FUNCTION: 0x001bc900
-// Slot 50: the owner kicks a player (`record` is its name): 'mesg' tells the room when mode is 3, then
+// Slot 50: the owner kicks a player (`record` is its name): 'mesg' (PRIV) tells the player when mode is 3, then
 // 'gset' with KICK.
 void CLobbyClient::KickPlayer(const void *record, int mode)
 {

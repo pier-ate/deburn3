@@ -331,10 +331,10 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
 }
 
 // FUNCTION: 0x000919f0 ?Update@CB3OnlineDupNameMenuPage@@UAEXXZ
-// Per-frame update in phase 5. State 0: the keyboard cursor (up/down move, accept on the last entry opens
-// the keyboard, back leaves); 1: the keyboard (d-pad moves, accept selects, the shoulder buttons change
-// page, back closes it); 2: waits for the lobby request (success leaves, failure shows the error prompt);
-// 3: the error prompt.
+// Per-frame update in phase 5. State 0: the list (up/down move, accept on the last entry opens the keyboard but does
+// nothing on the five names, back leaves); 1: the keyboard (d-pad moves, accept presses the key, the triggers are shift and
+// caps lock, Black and White change page, back closes it); 2: waits for the lobby request (success leaves, failure shows the
+// error prompt); 3: the error prompt.
 void CB3OnlineDupNameMenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
@@ -475,7 +475,7 @@ void CB3OnlineDupNameMenuPage::Update()
 }
 
 // FUNCTION: 0x00091f10 ?ConfirmName@CB3OnlineDupNameMenuPage@@
-// The name was typed (state 1): converts it, checks its length (4..16) and that it does not start with
+// The name was typed (state 1): converts it, checks its length (4..16; `name` holds only 15) and that it does not start with
 // a digit, then registers the account (when the form was filled in) and waits (state 2), or shows the
 // error prompt (state 3).
 void CB3OnlineDupNameMenuPage::ConfirmName()

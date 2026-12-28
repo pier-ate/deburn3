@@ -1,5 +1,5 @@
-// The results board of an online event with lap times (class CB3RaceResultsPage): a row per player with rank, name, two times
-// and score.
+// The results board of an online race (class CB3RaceResultsPage): a row per player with rank, name, best lap, total time and
+// takedowns.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

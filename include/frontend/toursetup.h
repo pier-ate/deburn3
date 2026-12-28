@@ -16,7 +16,7 @@ struct STourSetup
     int   m_pad14;                         // +0x14 0x463B24
     int   m_pad18;                         // +0x18 0x463B28 (g_startDamagePercent in symbols.csv: a handicap-ish scale read by 0x25AB0)
     int   cls[45];                      // +0x1C 0x463B2C
-    CgsID tracks[10];                   // +0xD0 0x463BE0 the vehicle picked for each round
+    CgsID tracks[10];                   // +0xD0 0x463BE0 the crash event picked for each round
 };
 #define g_tourSetup IN_OBJECT(g_eventRequest, 0x20, STourSetup *)  // 0x00463B10
 

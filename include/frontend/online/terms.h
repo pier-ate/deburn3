@@ -27,7 +27,7 @@ public:
     void HandleLobbyStatus();           // 0xA6030 (this EAX): lobby ready -> start the download / connect the buddy client
     void PollDownload();                // 0xA5890 (this EAX): the terms text arrived or failed
     void ShowTermsText();               // 0xA59A0 (this EAX): the text box with the scroll bar
-    void PollShareInfoQuestion(); // 0xA5EE0 (this on the stack): the accept / decline prompt answer
+    void PollShareInfoQuestion(); // 0xA5EE0 (this on the stack): the answer to the second question
     void PollTermsText();               // 0xA5AA0 (this EAX): scrolls the terms text, state 10
 
     unsigned short *m_unusedText;               // +0x04 this screen's slice of the front-end text heap

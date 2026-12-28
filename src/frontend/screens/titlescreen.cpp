@@ -1,4 +1,4 @@
-// The title screen (CB3TitleScreenPage): waits for the A button, and leaves by itself after 90 s without input.
+// The title screen (CB3TitleScreenPage): waits for START, and leaves by itself after 90 s without input.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -118,8 +118,8 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
 
 // FUNCTION: 0x0008da30 ?Update@CB3TitleScreenPage@@
 // The title screen's update (phase 5 only): after 90 s without input it leaves with the back cue; in
-// state 0 accept (any pad, edge) after a 2 s delay either asks the link prompt (a pending link
-// event) or leaves forward; in state 1 accept does the forward exit directly.
+// state 0 START on any pad, two seconds after the screen opened at the earliest, leaves forward, or first shows a message when
+// the game was started to accept a friend's invitation; in state 1, that message, accept leaves.
 void CB3TitleScreenPage::Update()
 {
     if (g_feFade.m_phase != 5)

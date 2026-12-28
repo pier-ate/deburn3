@@ -98,7 +98,7 @@ void FlowState170_Mode0(int result, CB3OnlineLoginToLobbyState *state)
 }
 
 // FUNCTION: 0x0006e1b0
-// Sub-state 1, the sign-in screen: connect (or go to the state that asks for a name first), or back.
+// Sub-state 1, the sign-in screen: connect (or make an account first when there is no name), or back.
 void __stdcall FlowState170_Mode1(int result, CB3OnlineLoginToLobbyState *state)
 {
     CONV_STACK(state);
@@ -228,7 +228,7 @@ void FlowState170_Mode5(int result)
 }
 
 // FUNCTION: 0x0006e410
-// Sub-state 4, the screen started by FeStatsScreenStart: on to a waiting game or to the list screen.
+// Sub-state 4, the results are sent to the rankings (FeStatsScreenStart): on to a waiting game or to the list of lobbies.
 void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state)
 {
     CB3OnlineLoginToLobbyState *s = state;
@@ -246,7 +246,7 @@ void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state)
 }
 
 // FUNCTION: 0x0006e480
-// Sub-state 5, the list screen.
+// Sub-state 5, the list of lobbies.
 void FlowState170_Mode7(int result)
 {
     switch (result) {
@@ -262,8 +262,8 @@ void FlowState170_Mode7(int result)
 #define g_signInTermsFlag IN_OBJECT(g_screenMgr, 0x68b4, char *)  // 0x55FC44 cleared when the flow starts
 
 // FUNCTION: 0x0006e4c0 ?OnMessage@CB3OnlineLoginToLobbyState@@UAEXHHHH@Z
-// The state's message handler (slot 0). msg 0 resets the flow flags, msg 3 (`a` = the state being
-// left for) picks the first sub-state, msg 5 (`a` = the result code) dispatches to the handler of
+// The state's message handler (slot 0). msg 0 resets the flow flags, msg 3 (`a` = the state that was
+// left, in spite of the local's name) picks the first sub-state, msg 5 (`a` = the result code) dispatches to the handler of
 // the current sub-state (jump table 0x6E660).
 void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
 {
@@ -328,7 +328,7 @@ void FlowState170_ShowLobbyError(CB3OnlineLoginToLobbyState *state)
 }
 
 // FUNCTION: 0x0006e6d0
-// Sub-state 6: shows the lobby event prompt (a retry prompt for the link-state events 3..6).
+// Sub-state 6: shows what is wrong with the link (for 3 to 6 as a question with YES and NO, else with OK).
 void FlowState170_ShowEventPrompt(CB3OnlineLoginToLobbyState *state)
 {
     state->m_sub = 6;

@@ -8,7 +8,7 @@
 #include "cg1/twod.h"
 #include "core/conv.h"
 
-// RenderWare Xbox driver render-state slot 0x8F (value at 0x75D6DC). Its D3D meaning isn't known.
+// RenderWare Xbox driver render-state slot 0x8F (value at 0x75D6DC). It is D3DRS_ZENABLE (143), the z test.
 enum { RWXB_RS_ZENABLE = 0x8F };
 
 bool g_2dZTest;                       // 0x004A1B98 (extern in cg1/twod.h; read by vehicle/cartags and render2d/batch2d)

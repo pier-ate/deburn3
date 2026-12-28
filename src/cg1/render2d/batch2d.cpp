@@ -27,7 +27,7 @@
 const float krColourScale = 255.0f;                                     // no reader found
 inline float UnplacedConstants567(float r) { return r * krColourScale; }
 
-// The 2D library's helpers as the camera sprite draw expands them (forward copies of the declarations below).
+// The 2D library's tables and state, defined at the end of the file.
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
 extern const int     g_2dPrimTable[][3];        // 0x003A7C28
 extern int           g_2dPrim;                  // 0x004A1AD0

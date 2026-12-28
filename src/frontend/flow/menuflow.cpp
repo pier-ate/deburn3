@@ -34,7 +34,7 @@ static struct SMenuFlowMvpInit
 } s_menuFlowMvpInit;
 #endif
 
-// 0x0038A8F0: state ids (64-bit hashes, names unknown) and where each state lives. One id
+// 0x0038A8F0: state ids (64-bit hashes of names that are not known) and where each state lives. One id
 // (0x94414018F847A2EA, the state at +0x610) appears twice.
 const CStateEntry CB3MenuFlowFSM::ms_states[] =
 {

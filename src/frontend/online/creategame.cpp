@@ -1,5 +1,5 @@
-// The online screen that makes a game (CB3OnlineGameCreateOptionsPage): its name and password, typed on the on-screen keyboard, a choice
-// of four and the number of players (2 to 8), with a help text below.
+// The online screen that makes a game (CB3OnlineGameCreateOptionsPage): its name and password, typed on the on-screen keyboard, how far
+// the rank of other players may differ and the number of players (2 to 8), with a help text below.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -51,7 +51,7 @@ const CVec2 kHelpPanelSize(512.0f, 96.0f);                              // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants254(float r) { return r * krPopupWidth; }
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // One menu entry's fields; the order of the stores must stay.
 static inline void SetMenuBody(COption *body, const unsigned short *label, const void *choices, unsigned char count,
@@ -349,7 +349,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
 }
 
 // FUNCTION: 0x000988d0 ?UpdateScroll@CB3OnlineGameCreateOptionsPage@@
-// Left/right on the two list entries (2: the choice of four, 3: the number of players): moves the cursor
+// Left/right on the two list entries (2: the rank limit, 3: the number of players): moves the cursor
 // with wrap-around, plays the vertical-move cue and refreshes the item and the help text.
 void CB3OnlineGameCreateOptionsPage::UpdateScroll()
 {
@@ -397,8 +397,8 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
 #define KBD_TEXT (g_widgetMgr.m_onScreenKeyboard.m_text)
 
 // FUNCTION: 0x000989f0 ?OnKeyboardDone@CB3OnlineGameCreateOptionsPage@@QAEXXZ
-// Takes what was typed in the keyboard widget: page 0 is the name (copied as UTF-16 and UTF-8), page 1
-// the password (4..17 characters, else a prompt asks again). Then refreshes the page's menu item.
+// Takes what was typed in the keyboard widget: on row 0 the name (copied as UTF-16 and UTF-8; an empty one is ignored), on row 1
+// the password (empty = none, else 4..17 characters or a message says so). Then refreshes the row.
 // Each path must have its own `m_state = 0`.
 void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
 {

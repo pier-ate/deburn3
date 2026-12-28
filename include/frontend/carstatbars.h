@@ -26,8 +26,8 @@ public:
     CFeSpriteDef *m_labels[2];               // +0x1C (layer)
     float         m_cur[2];             // +0x24 eased values
     float         m_target[2];          // +0x2C targets
-    CFeSpriteDef *m_rootPos;            // +0x34 root node (its position follows the lobby)
-    CFeSpriteDef *m_root;               // +0x38 root node
+    CFeSpriteDef *m_rootPos;            // +0x34 the node the sprites hang on, which slides
+    CFeSpriteDef *m_root;               // +0x38 root node, cuts the sprites off
     bool          m_want;               // +0x3C
     bool          m_shown;              // +0x3D
     bool          m_hidden;                 // +0x3E

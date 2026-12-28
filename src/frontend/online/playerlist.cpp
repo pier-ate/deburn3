@@ -176,7 +176,7 @@ void CB3OnlinePlayersMenuPage::PollMailSent()
 
 // FUNCTION: 0x000abb90 ?UpdateKeyboard@CB3OnlinePlayersMenuPage@@QAEXXZ
 // State 3, the keyboard for a message: back returns to the menu (state 1), the d-pad moves its cursor,
-// accept presses the key, and the page buttons of the active player (or of any pad, page 4) switch pages.
+// accept presses the key, the triggers are shift and caps lock, Black shows the symbols and White (of any pad) the accents.
 // Must be one if / else if chain without returns in the arms.
 void CB3OnlinePlayersMenuPage::UpdateKeyboard()
 {
@@ -235,7 +235,7 @@ void CB3OnlinePlayersMenuPage::UpdateKeyboard()
 }
 
 // FUNCTION: 0x000abd70 ?CloseWidgets@CB3OnlinePlayersMenuPage@@
-// Back to state 0: closes the widgets and shows the persona list again.
+// Back to state 0: closes the widgets and shows the list of players again.
 void CB3OnlinePlayersMenuPage::CloseWidgets()
 {
     m_state = STATE_PLAYERS;
@@ -345,7 +345,7 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
 
 // FUNCTION: 0x000ac170 ?UpdatePlayerList@CB3OnlinePlayersMenuPage@@
 // State 0: the list of players. Up/down move the cursor, accept copies the player's name and builds the menu,
-// back/home leave the screen.
+// back leaves the screen, Y opens the friends list.
 void CB3OnlinePlayersMenuPage::UpdatePlayerList()
 {
     CPad *nav = &g_onlinePlayers[g_onlineActivePlayer];
@@ -398,8 +398,8 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
 }
 
 // FUNCTION: 0x000ac440 ?UpdatePlayerMenu@CB3OnlinePlayersMenuPage@@
-// State 1: the persona's menu. Up/down move the cursor; accept runs the entry's action (block /
-// text / report prompts, or leaves with a result code); back returns to the persona list.
+// State 1: the menu of the chosen player. Up/down move the cursor; accept runs the entry's action (0 ask to be a friend, 1 take
+// that request back, 2 write a message, 3 statistics, 4 block messages, 5 feedback); back returns to the list of players.
 void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
 {
     CPad *nav = &g_onlinePlayers[g_onlineActivePlayer];
@@ -475,8 +475,8 @@ void CB3OnlinePlayersMenuPage::PollFriendPrompt()
 void FriendRevokedCallback(char flag, void *user);
 
 // FUNCTION: 0x000ac760 ?PollFriendRequestPrompt@CB3OnlinePlayersMenuPage@@
-// State 7, the prompt about a player we asked to be a friend: yes sends answer 2 (probably takes the request back),
-// back/other keys return to the menu. The repeated prompts must stay written out.
+// State 7, "revoke the friend request?": yes sends answer 2, which takes our request back; no, and OK on the message about the
+// result, return to the menu. The repeated prompts must stay written out.
 void CB3OnlinePlayersMenuPage::PollFriendRequestPrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
@@ -559,8 +559,8 @@ void FriendRevokedCallback(char flag, void *user)
 }
 
 // FUNCTION: 0x000ac9a0 ?PollMutePrompt@CB3OnlinePlayersMenuPage@@
-// State 5, "mute this player?": yes sends the request (its callback shows the result), back/other keys return to the
-// menu.
+// State 5, "block messages from this person?": yes sends the request (its callback shows the result); no, and OK on that
+// message, return to the menu.
 void CB3OnlinePlayersMenuPage::PollMutePrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, !OnlineIsController());
@@ -629,7 +629,8 @@ static __forceinline int WasAskedAsFriend(const char *name, bool *out)
 }
 // FUNCTION: 0x000acb90 ?LayoutTable@CB3OnlinePlayersMenuPage@@QAEXXZ
 // Lays the 11 x 4 table out: the sizes of the rows and columns, the captions, two texts and an icon for each player, the
-// message icon, and what each cell draws (rows 1.. show the icons when the friends library knows the name).
+// message icon, and what each cell draws: the first icon only for a player we asked to be a friend, the second only when there
+// is a message from them.
 // ONLY-MATCHING: the order of the statements and the form of the tests must stay.
 void CB3OnlinePlayersMenuPage::LayoutTable()
 {
@@ -688,7 +689,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
     t->m_tableRows[10].size = krTableTextHeight;
     t->m_tableRows[10].flexible = false;
 
-    // The title and the caption.
+    // The captions of the names and of the second text (that one is not drawn).
     t->m_nameCaption.colour = g_feFade.colour;
     t->m_nameCaption.pivot = CVec2(0.0f, 0.0f);
     t->m_nameCaption.height = krTableTextHeight;
@@ -798,7 +799,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
 }
 
 // FUNCTION: 0x000add60 ?OnKeyboardDone@CB3OnlinePlayersMenuPage@@
-// State 3 resume with the entered text: sends it to the buddy being looked at and waits on the
+// The text typed in state 3 was confirmed: sends it to the chosen player and waits on the
 // result prompt (state 4); an empty text rebuilds the menu.
 void CB3OnlinePlayersMenuPage::OnKeyboardDone()
 {

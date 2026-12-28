@@ -245,8 +245,9 @@ static __forceinline CGt2dFrame *FeAddRootInline(CFeBlockList *list, CGt2dFrame 
 
 // FUNCTION: 0x000e9da0 ?Setup@CB3TabbedDisplayComponent@@QAE_NHHHHHH@Z
 // Opens the list for `mode`: 0 = the records of a track (four rows: lap times, takedowns, drift, oncoming), 1 = the Crash
-// records of a car, 2 = its Team Crush records (one row each), 3 = the trophies (four rows), 4 = the trophies after an
-// event, with a second root and the first new target that is shown as met. `a`, `b` = the id of the track or car.
+// records of a crash junction, 2 = its Team Crush records (one row each), 3 = the trophies (four rows), 4 = the trophies
+// after an event, with a second root and the first new target that is shown as met. `a`, `b` = the two halves of the id of
+// the track or crash event.
 bool CB3TabbedDisplayComponent::Setup(int mode, int a, int b, int selected, int useHeap, int f)
 {
     CONV_STACK_THIS();

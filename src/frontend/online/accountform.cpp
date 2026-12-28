@@ -51,7 +51,7 @@ inline float UnplacedConstants246(float r) { return r * krPopupWidth; }
 #include "audio/sfxplayer.h"
 #include "frontend/onscreenkeyboard.h"
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 static __forceinline void FillBody(COption *b, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
 {

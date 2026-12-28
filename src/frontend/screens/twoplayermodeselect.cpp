@@ -81,7 +81,7 @@ bool CB3MultiplayerModeSelectPage::Activate()
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 // ==== end datadefs ====
 
-enum { PAD_BUTTON_MENU20 = 20 };        // menu repeat slot 20: pad+0x100
+enum { PAD_BUTTON_MENU20 = 20 };        // menu repeat slot 20: pad+0x100, "Change": the players' names
 
 // FUNCTION: 0x0007a1c0
 // Re-enables the items that depend on the number of pads when a pad is plugged in or out, then

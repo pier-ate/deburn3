@@ -74,8 +74,7 @@ extern int g_language;                          // 0x0045B9BC
 
 
 
-// The request the password screen hands the lobby client (0x1BAD70; `this` in ECX, the
-// request on the stack).
+// The request to join a game, for CLobbyClient::Join (0x1BAD70; `this` in ECX, the request on the stack).
 struct SLobbyRequest                    // 0x28 bytes
 {
     int         slot;                   // +0x00 -1: a new game (otherwise an existing slot)

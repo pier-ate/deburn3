@@ -28,8 +28,9 @@ inline float UnplacedConstants545(float r) { return r * krTickRange + r * krLink
 
 
 // FUNCTION: 0x001be780
-// Roster order: online buddies first, then pending, blocked, those with a state, the rest, and
-// invited/in-game ones last; ties by name.
+// Roster order: first those who asked to be our friend or are only in the roster, then friends online, friends offline,
+// those we asked, and muted players last; ties (those online first) by name. The locals' names mislead: Online = muted,
+// Invited = asked us, Blocked = asked by us, InGame = only in the roster.
 int BuddyCompareEntries(BuddyApiRefT *ref, void *user, const char *a, const char *b)
 {
     const char *a_0 = a;

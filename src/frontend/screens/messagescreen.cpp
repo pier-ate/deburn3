@@ -50,7 +50,7 @@ static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, 
 
 // FUNCTION: 0x00072600 ?Show@CB3ConfirmPage@@QAE_NHH@Z
 // Makes the message screen (g_screenMgr.m_confirm) current (phase 2), shows the title backdrop and
-// the fader, and asks the prompt widget for the text `textId` with the two pad buttons. `code` is the result of a yes.
+// the fader, and asks the question `textId` with YES and NO. `code` is the result of a yes.
 bool CB3ConfirmPage::Show(int code, int textId)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -132,9 +132,10 @@ static __forceinline void MsgStartScreenForward(int result)
 }
 
 // FUNCTION: 0x00072810 ?Update@CB3ConfirmPage@@UAEXXZ
-// Per-frame update of the message screen (phase 5 only). While the fader flag is up it shows a
-// one-line help instead of the prompt; otherwise it polls the prompt: button 4 leaves with the
-// stored code, 5 or a back press leaves with the back sound. m_loadingShown and the flag must be read again at every use.
+// Per-frame update of the message screen (phase 5 only). While something is loading
+// (g_feFade.m_loading) it shows "LOADING" instead of the question; otherwise it polls the question: YES (4)
+// leaves with the stored code, NO (5) or a back press leaves with the back sound.
+// m_loadingShown and the flag must be read again at every use.
 void CB3ConfirmPage::Update()
 {
     CB3ConfirmPage *view = this;

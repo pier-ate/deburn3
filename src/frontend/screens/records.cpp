@@ -1,7 +1,6 @@
 // The screen of the records (CB3MyBurnoutRecordsPage), RACE RECORDS, CRASH RECORDS or TEAM CRUSH: a < name > selector
 // (g_widgetMgr.m_hSelect) steps through the tracks or crash junctions, and a list (m_tabbedDisplay) shows the records of the
-// chosen one. Also the opening of
-// the extras menu's car viewer (CB3MyBurnoutRewardsCarPage).
+// chosen one. Also the opening of the REWARDS menu's car viewer (CB3MyBurnoutRewardsCarPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -43,7 +42,7 @@ inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
 #include "gamemodes/modec.h"
 #include "core/textbank.h"
 
-// Sets the preview widget up for the id the list widget has selected (tracks, vehicles or nothing).
+// Fills the list of records for the entry the selector is on (a track, a crash junction or nothing).
 static __forceinline void PickSetup(int first)
 {
     int lo, hi;
@@ -213,7 +212,7 @@ static __forceinline void CreditsSetCar(CgsID car, int index)
 }
 
 // FUNCTION: 0x00080BD0 ?Show@CB3MyBurnoutRewardsCarPage@@
-// Opens the extras menu's car viewer (g_screenMgr+0x1078, 0x55A408; not the credits, as the name says):
+// Opens the car viewer YOUR GARAGE (g_screenMgr+0x1078, 0x55A408; not the credits, as the helpers' names say):
 // becomes the current screen, shows the title and the row of cars and puts the selected one on show.
 bool CB3MyBurnoutRewardsCarPage::Show()
 {

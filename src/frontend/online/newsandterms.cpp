@@ -1,5 +1,5 @@
-// The screen for reading one of two texts that are downloaded (CB3OnlineNewsMenuPage, g_screenMgr+0x9518): the second one
-// is EA's terms of service; the first is probably the news.
+// The screen for reading one of two texts that are downloaded (CB3OnlineNewsMenuPage, g_screenMgr+0x9518): the news or
+// EA's terms of service.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -79,8 +79,7 @@ static __forceinline bool CancelDownload()
     return false;
 }
 
-// Re-opens the text box on `text` (the text just changed): the cursor widget is released, the box
-// is set up again, the scroll list restarts and the prompt shows `prompt`.
+// Opens the text box again on `text`, a message shown while the other text is downloaded, and starts its scroll list at the top.
 static __forceinline void ReopenTextBox(CB3OnlineNewsMenuPage *s, const unsigned short *text)
 {
     g_widgetMgr.m_pageText.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,text, 0x65);
@@ -292,7 +291,7 @@ void CB3OnlineNewsMenuPage::Release()
 }
 
 // FUNCTION: 0x000a6e50
-// Starts downloading the first text: from the URL in the lobby configuration, or the default (a test address of
+// Starts downloading the first text, the news: from the URL in the lobby configuration, or the default (a test address of
 // EA's, also in the original).
 void StartTextDownload()
 {

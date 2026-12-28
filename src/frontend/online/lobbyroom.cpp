@@ -58,7 +58,7 @@ const float krItemExtentX = krTilePixels * 12.0f;                       // 0x005
 inline float UnplacedConstants263(float r) { return r * krPopupWidth; }
 
 
-// Sets the lobby's name callback. ONLY-MATCHING: must be a helper of its own, or OnPlayerName 0x9F790 changes.
+// Has the lobby's chat lines sent to this screen's chat box. ONLY-MATCHING: must be a helper of its own, or OnPlayerName 0x9F790 changes.
 static __forceinline void SetNameCallback(void *screen)
 {
     g_netSession.m_lobby.m_chatCb[0] = (int)OnPlayerName;
@@ -68,8 +68,8 @@ static __forceinline void SetNameCallback(void *screen)
 
 // FUNCTION: 0x000a6ee0 ?Open@CB3OnlineOpenLobbyPage@@QAE_NXZ
 // Becomes the current screen: reserves the row texts, shows the lobby's name and the page widgets,
-// resets the menu and (unless the buddy client is in state 6) logs the player in to the buddy service
-// under the lobby name.
+// resets the menu and (unless the buddy client is in state 6) tells the player's friends where they are: the texts
+// "In room <name>" and "Playing Burnout 3: Takedown".
 bool CB3OnlineOpenLobbyPage::Open()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -227,8 +227,8 @@ void CB3OnlineOpenLobbyPage::UpdateMenu()
 }
 
 // FUNCTION: 0x000a7410 ?UpdateChat@CB3OnlineOpenLobbyPage@@QAEXXZ
-// State 1, typing a chat line: moves over the on-screen keyboard and presses its keys; back (any pad's sixth repeat)
-// restores the saved state, MenuPressedY leaves the screen.
+// State 1, typing a chat line: moves over the on-screen keyboard and presses its keys; back returns to where the player
+// was, Y opens the friends list.
 void CB3OnlineOpenLobbyPage::UpdateChat()
 {
     CONV_STACK_THIS();
@@ -348,7 +348,7 @@ static __forceinline void LobbyBackSound(bool loud)
 
 // FUNCTION: 0x000a76d0 ?UpdateViewPlayers@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 2 (the list of players): refreshes the nine rows from the lobby list, then handles the pads: up/down
-// move the cursor (scrolling at the ends), accept asks for the picked name, back returns to the menu.
+// move the cursor (scrolling at the ends), accept opens the menu of the picked player, back returns to the main menu.
 void CB3OnlineOpenLobbyPage::UpdateViewPlayers()
 {
     CPad *pads[kNumPads];
@@ -439,8 +439,8 @@ done:
 }
 
 // FUNCTION: 0x000a7a00 ?UpdatePlayerSelected@CB3OnlineOpenLobbyPage@@QAEXXZ
-// State 3 (the menu of the picked player): greys the accept hint for a disabled item, and on accept runs it (ask as a
-// friend, write a message, mute, ...; the player's own row has another first item); back returns to the list of players.
+// State 3 (the menu of the picked player): no "Select" prompt on a disabled item; accept runs the others (ask as a
+// friend, write a message, block messages, ...; the player's own row has another first item); back returns to the list of players.
 void CB3OnlineOpenLobbyPage::UpdatePlayerSelected()
 {
     unsigned __int64 hintFlags = g_widgetMgr.m_prompts.m_prompts;
@@ -808,8 +808,7 @@ void CB3OnlineOpenLobbyPage::LayoutPlayerTable()
 }
 
 // FUNCTION: 0x000a8b80 ?CloseMenuWidget@@YAXXZ
-// Closes the menu widget (g_widgetMgr+0xAC4) if it is open. Inlined in most callers; this is the
-// out-of-line copy (a tail jump to the widget's Release).
+// Closes the menu widget (g_widgetMgr+0xAC4) if it is open.
 inline void CloseMenuWidget()
 {
     if (g_widgetMgr.m_vSelect.m_active)
@@ -893,7 +892,7 @@ void CB3OnlineOpenLobbyPage::PollFriendPrompt()
 }
 
 // FUNCTION: 0x000a8ea0 ?PollLobbyRequest@CB3OnlineOpenLobbyPage@@
-// State 8 (waiting for the lobby while leaving): any answer backs out of the screen.
+// State 8 (waiting for the lobby while leaving the room): once it has answered, with success or not, backs out of the screen.
 // The equal ends must be written in each case.
 void CB3OnlineOpenLobbyPage::PollLobbyRequest()
 {
@@ -935,8 +934,8 @@ void CB3OnlineOpenLobbyPage::PollLobbyRequest()
 void LobbyBanBuddyCallback(char flag, void *user);
 
 // FUNCTION: 0x000a8f80 ?PollMutePrompt@CB3OnlineOpenLobbyPage@@QAEXXZ
-// State 7: the "mute this player?" prompt. Accept (4) sends the request for the picked name
-// and shows the matching result prompt; 5 goes back to state 3; 0 (cancel) leaves for the main menu.
+// State 7, "block messages from this person?": yes (4) sends the request for the picked name and shows its result; no (5)
+// goes back to state 3; 0 is the OK of the result's message, which leads to the main menu.
 void CB3OnlineOpenLobbyPage::PollMutePrompt()
 {
     int answer = g_widgetMgr.m_messageBox.Poll(0, true);
@@ -986,7 +985,7 @@ void CB3OnlineOpenLobbyPage::PollMutePrompt()
 
 // FUNCTION: 0x000a9120 ?UpdateSendingMail@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 5, typing a message to the picked player: moves over the on-screen keyboard and presses its keys;
-// back (any pad's sixth repeat) returns to the player's menu.
+// back returns to the player's menu.
 void CB3OnlineOpenLobbyPage::UpdateSendingMail()
 {
     CONV_STACK_THIS();

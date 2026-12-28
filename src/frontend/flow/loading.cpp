@@ -26,7 +26,7 @@
 #include "frontend/flow.h"
 
 // FUNCTION: 0x00067840
-// The load screen (CB3LoadingScreenPage, g_screenMgr+0xBFC).
+// Shows the loading screen (CB3LoadingScreenPage, g_screenMgr+0xBFC). When the state is left, g_eventState becomes 1.
 void CB3LoadingState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

@@ -45,7 +45,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 extern const unsigned short kFeBlankText[] = L"  ";     // 0x0038E8A8 (flow/autosave.cpp reads it too)
 
-// Back to the autosave question (the load-confirm prompt with the 0x8BC text): EnterAutoSaveState(6)'s body, inline.
+// Back to "Would you like to save your profile?" (text 0x8BC): EnterAutoSaveState(6)'s body, inline.
 __forceinline void AutosaveBackToAsk()
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
@@ -101,9 +101,9 @@ static __forceinline void LeaveScreen(bool flag)
     g_feFade.m_pad = g_game.input.acceptPad;
     PlayFeStartSound();
 }
-#define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D set when the screen is left from step 0 by the box's result 0
+#define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, char *)  // 0x004D423D the player wants to save (YES in step 0)
 
-// The step-1/3/9 reset: back to step 0 with the 'save failed, continue?' box (text 0x8BC).
+// Back to step 0 with its question (text 0x8BC).
 static inline void AutosaveBackToAsk(CB3AutoSavePage *s)
 {
     s->m_state = 0;
@@ -232,8 +232,8 @@ void CB3AutoSavePage::OnSaveEvent(int key)
 void EnterAutoSaveState(int state);
 
 // FUNCTION: 0x000707e0
-// Enters sub-state `subState` of the load-confirm screen: tears down the message box, help line and the
-// widget at +0xD80, then rebuilds them for that state.
+// Shows message `subState` (not a number of m_state): 0 and 5 "Autosaving", 1 go on without autosave?, 2 only the button
+// prompts (at +0xD80), 6 "Would you like to save your profile?", 7 "Autosave successful", 8 failed, retry?
 void EnterAutoSaveState(int subState)
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
@@ -291,8 +291,8 @@ void EnterAutoSaveState(int subState)
 }
 
 // FUNCTION: 0x000709e0 ?Restart@CB3AutoSavePage@@
-// Resets the load prompt to its first state: with autosave on, shows the "loading" message box (state 2) and starts the load;
-// otherwise shows the autosave question (state 0) with its confirm widget.
+// Starts with the first step: with autosave on, shows "Autosaving" (state 2) and looks at the save device; otherwise asks
+// whether to save (state 0).
 void CB3AutoSavePage::Restart()
 {
     const int kStateAsk = 0, kStateLoading = 2;

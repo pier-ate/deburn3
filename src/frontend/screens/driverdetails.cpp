@@ -1,5 +1,5 @@
 // The driver details page (CB3MyBurnoutRewardsStatsPage): a scrolling list of 30 figures from the profile (takedowns, distances,
-// medals, favourite car ...), called "goals" in the code. Also the opening of the extras slides (CB3MyBurnoutRewardsTrophiesPage).
+// medals, favourite car ...), called "goals" in the code. Also the opening of the trophies page (CB3MyBurnoutRewardsTrophiesPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -470,8 +470,8 @@ static __forceinline bool GroupGoalsMet(int group)
 }
 
 // FUNCTION: 0x00082350 ?Show@CB3MyBurnoutRewardsTrophiesPage@@QAE_NXZ
-// Opens the extras slides: makes the screen current, shows the background, the header, one icon per goal group
-// (invisible while a goal of the group is still open) and the help bar.
+// Opens the trophies page: makes the screen current, shows the background, the header, one trophy per group of five targets
+// (invisible while a target of the group is still open) and the help bar.
 // The order of the table stores must stay (pivots between positions[0] and [1]), and the group must be read back
 // from m_group.
 bool CB3MyBurnoutRewardsTrophiesPage::Show()

@@ -10,7 +10,7 @@
 
 inline CMaskScreenView *View(CB3PostEventPage *s) { return s; }
 
-// 0x87830 (no arguments): reset of the widgets of the screen.
+// 0x87830 (no arguments): fills in results that came after the screen was opened.
 void RefreshLateResults();
 
 // Functions of other files called from here.

@@ -441,7 +441,8 @@ void CB3OnlineBuddiesMenuPage::PollNameEntry()
 }
 
 // FUNCTION: 0x00092e70 ?CloseBusyDialog@CB3OnlineBuddiesMenuPage@@
-// Closes the keyboard without using the text. Each case must have its own copy.
+// Closes the keyboard without using the text. Each case must have its own copy. State 6 (the password of a friend's game) also
+// calls it for back, but has no case here: that keyboard cannot be left without a password.
 void CB3OnlineBuddiesMenuPage::CloseBusyDialog()
 {
     switch (m_state) {
@@ -1150,7 +1151,7 @@ void CB3OnlineBuddiesMenuPage::PollUnmutePrompt()
 }
 
 // FUNCTION: 0x00094690 ?PollRevokePrompt@CB3OnlineBuddiesMenuPage@@
-// State 14, the prompt about a player we asked to be a friend: yes sends answer 2 (probably takes the request back).
+// State 14, "revoke the friend request?": yes sends answer 2, which takes our request back.
 void CB3OnlineBuddiesMenuPage::PollRevokePrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
@@ -1198,7 +1199,7 @@ void CB3OnlineBuddiesMenuPage::PollRevokePrompt()
 }
 
 // FUNCTION: 0x00094860 ?PollAcceptPrompt@CB3OnlineBuddiesMenuPage@@
-// States 15-17 answer a player who asked us to be a friend: this one sends answer 0, the next two 1 and 3.
+// States 15-17 answer a player who asked us to be a friend: this one accepts (answer 0), the next two reject (1) and block (3).
 void CB3OnlineBuddiesMenuPage::PollAcceptPrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);

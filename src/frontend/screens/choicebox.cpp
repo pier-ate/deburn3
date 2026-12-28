@@ -1,4 +1,4 @@
-// A screen that only shows a choice in the message box (CB3MyBurnoutProfilePage); also how the screen at 0x55AB68
+// The PROFILE menu, load, save, autosave or new, shown in the message box (CB3MyBurnoutProfilePage); also how the screen at 0x55AB68
 // (loadprofile.cpp, loading a profile) answers the save system, and FormatUnsigned.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

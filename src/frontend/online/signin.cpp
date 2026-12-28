@@ -107,9 +107,8 @@ int OnlineMessageGroup(unsigned kind)
 }
 
 // FUNCTION: 0x000b3020 ?Activate@CB3OnlineSignInPage@@
-// Makes this the current screen: text buffers, the title widgets and help line, then either
-// continues the connection (a session message is pending) or shows the sign-in text, and plays the
-// front-end cue once.
+// Makes this the current screen: text buffers, the title widgets and help line, then the list of accounts when the console is
+// connected already, else only the title until it is (state 0).
 bool CB3OnlineSignInPage::Activate()
 {
     CB3OnlineSignInPage *view = this;
@@ -213,9 +212,9 @@ void CB3OnlineSignInPage::Update()
 }
 
 // FUNCTION: 0x000b3340 ?ShowAccountList@CB3OnlineSignInPage@@
-// Starts the sign-in list: closes the open widgets, makes sure the Live user is in state 2 (not 3),
-// fetches the accounts into +0x6C and builds the menu (two fixed entries then one per account,
-// texts at +0x2D0, items at +0x17C, the list position at +0x2CC) before showing it.
+// Starts the sign-in list: closes the open widgets, puts the Live user in state 2 (unless it is in 3),
+// fetches the accounts into +0x6C and builds the menu: "create new account", "manage accounts", then one entry per account
+// (texts at +0x2D0, items at +0x17C, the list position at +0x2CC). Without accounts only the first can be reached.
 // `list` must be set in each arm.
 void CB3OnlineSignInPage::ShowAccountList()
 {
@@ -384,8 +383,8 @@ static __forceinline void WaitTextBoxOffset()
 }
 
 // FUNCTION: 0x000b3840 ?OnlineEnterWait@@YAXXZ
-// Leaves the open prompts and the passcode widget for the waiting state: replaces the help text
-// box and its panel, and shows the wait text (0x12) with the title bar (0x76).
+// Closes the open prompts and the passcode widget for the waiting state: replaces the text box and its panel
+// by "signing in to Xbox Live" (0x12), under the title "select gamertag" (0x76).
 void OnlineEnterWait()
 {
     if (g_widgetMgr.m_messageBox.m_active)
@@ -486,8 +485,8 @@ void CB3OnlineSignInPage::PollUserState()
 }
 
 // FUNCTION: 0x000b3c40 ?PollErrorPrompt@CB3OnlineSignInPage@@
-// The error message was answered, by the message at +0x114: accept asks whether to leave for the group's exit
-// action, or signs in again, or types the passcode again; back leaves the screen.
+// The error message was answered. What follows depends on the message (+0x114): a prompt before leaving the game for the
+// dashboard (the troubleshooter, the title update, a Live message), signing in again, typing the passcode again (6), or back.
 void CB3OnlineSignInPage::PollErrorPrompt()
 {
     int r = g_widgetMgr.m_messageBox.Poll(0, true);
@@ -650,7 +649,8 @@ static __forceinline bool AnyPadPressed(int slot)
 }
 
 // FUNCTION: 0x000b4100 ?OnlineReadPadChar@@YAHXZ
-// The character the pads type on the passcode screen (the menu slots 23-30 of any pad), 0 for none.
+// The character the pads type on the passcode screen (the menu slots 23-30 of any pad), 0 for none. The values are the XDK's
+// XONLINE_PASSCODE_TYPE: 1-4 d-pad up, down, left, right, 5 X, 6 Y, 9 and 10 the left and right trigger.
 int OnlineReadPadChar()
 {
     if (AnyPadPressed(23))
@@ -740,7 +740,8 @@ void CB3OnlineSignInPage::UpdateSessionStart()
 }
 
 // FUNCTION: 0x000b4520 ?OnlineShowBackPrompt@@
-// Shows the prompt before leaving (accept / back), see PollExitPrompt. Must use FE_SET_PROMPT_DIRECT, not FeSetPrompt.
+// Asks "continuing to the Xbox Dashboard will lose the game's progress, are you sure?", see PollExitPrompt.
+// Must use FE_SET_PROMPT_DIRECT, not FeSetPrompt.
 void OnlineShowBackPrompt()
 {
     if (g_widgetMgr.m_messageBox.m_active)
@@ -749,8 +750,8 @@ void OnlineShowBackPrompt()
 }
 
 // FUNCTION: 0x000b4590 ?PollExitPrompt@CB3OnlineSignInPage@@
-// Polls the exit prompt: confirming (4) runs the screen's exit action (restart into one of two pages of the
-// dashboard, or fetch the title update ...), 5 leaves the screen with the stored result.
+// Polls the exit prompt: yes (4) runs the screen's exit action: 0 the dashboard's page for a new account, 1 the one that
+// manages accounts, 2 the title update, 3 a helper of the library; no (5) leaves the screen with the stored result.
 void CB3OnlineSignInPage::PollExitPrompt()
 {
     int r = g_widgetMgr.m_messageBox.Poll(0, true);

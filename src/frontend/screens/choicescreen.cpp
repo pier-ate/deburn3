@@ -1,5 +1,5 @@
-// Two front-end screens: a two-page choice of three entries each (CB3RecordsSelectPage, g_screenMgr+0x3294) and a plain screen
-// with the game mode's text line (CB3ReplayPage).
+// Two front-end screens: RECORDS (CB3RecordsSelectPage, g_screenMgr+0x3294), a choice in two pages, first racing, crash or team
+// crash, then USA, Europe or Asia; and the screen over a replay (CB3ReplayPage), with the game mode's text line.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

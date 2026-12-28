@@ -1,4 +1,5 @@
-// A screen that asks one yes/no question (CB3NFSConfirmPage; title text 0xBE3, question 0x8C4).
+// A screen that asks one yes/no question (CB3NFSConfirmPage; title text 0xBE3 "EXTRAS", question 0x8C4: progress that is not
+// saved will be lost, continue?).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -88,7 +89,7 @@ void CB3NFSConfirmPage::Update()
 }
 
 // FUNCTION: 0x0007b8d0
-// Rebuilds the prompt bar (prompt 7, style 5) with the two button names and shows the panel.
+// Shows the question in the message box with YES and NO (kind 7).
 void ShowPromptBar()     // must not be static: the linker's order file names it
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)

@@ -334,7 +334,7 @@ public:
     void Restart();                  // 0x709E0 (this=EAX)
     void OnSaveEvent(int key);           // 0x70400 (this=ESI, key=ECX: 0x2E..0x3C of the save-confirm flow)
 
-    int   m_state;                      // +0x04 the step: 0 asks for autosave, 2 loads, ... (Update)
+    int   m_state;                      // +0x04 the step: 0 asks whether to save, 2 looks at the device, 6 saves ... (Update)
     float m_stateTime;                  // +0x08 seconds since the step began
     unsigned short *m_text;             // +0x0C 0x100 characters
 };
@@ -528,7 +528,7 @@ public:
     CMusicPreset m_soundtrackCopy;      // +0x960
     class CMusicPlayer     *m_player;   // +0x9B8 0 while the screen is closed
     struct CSoundtrackInfo *m_preset;   // +0x9BC the soundtrack shown: the player's or m_soundtrackCopy
-    int  m_playOrder;                   // +0x9C0 1 or 2 (g_options.customSoundtrack)
+    int  m_playOrder;                   // +0x9C0 1 in order, 2 at random (g_options.customSoundtrack)
     char m_pad9C4[0x9D0 - 0x9C4];
 
     // The soundtrack helpers (0x849D0..0x84DD0). The song's flags choose one of four settings.
@@ -1011,7 +1011,7 @@ private:
 };
 
 // size <= 0x94
-// The language select screen (g_screenMgr+0x3200, languageselect.cpp): picks English, German (Du) or
+// The language select screen (g_screenMgr+0x3200, languageselect.cpp): picks English, Dutch (Du) or
 // Spanish and loads Data/Global??.bin and Data/Head??.bin into the two text-bank buffers.
 class CB3LanguageSelectPage : public CScreen
 {
@@ -1274,9 +1274,9 @@ public:
     void Release();                       // 0x755D0
     void ShowTexts(bool state, bool title);   // 0x74750 (this=EAX, state=CL, title on the stack, ret 4)
     bool Prepare(int a, int mode, int b);   // 0x74940 (this and 3 arguments on the stack, ret 0x10)
-    int  m_page;                          // +0x04 the page (0-4)
+    int  m_page;                          // +0x04 0 the globe, 1 a region's map, 2 a junction's events, 4 a track's
     int  m_region;                          // +0x08
-    int  m_mapState;                          // +0x0C (the picker's state, set by 0x74940)
+    int  m_mapState;                          // +0x0C the map's state in the last frame (m_satNav.m_viewState)
     bool m_mapPrepared;                          // +0x10 (cleared by Release)
     char m_regionMenuShown;                          // +0x11
     bool m_textBlank;                          // +0x12
@@ -1287,7 +1287,7 @@ public:
     struct SItem {
         const unsigned short *text;     // +0x00 region name
         bool locked;                    // +0x04 region not available
-        bool hasContent;                // +0x05 vehicles or events in it
+        bool hasContent;                // +0x05 a race or crash event in it is new
         short pad06;
     } m_items[3];                       // +0x18..0x30
 };
@@ -1343,8 +1343,8 @@ public:
     void Notify(int id);                // 0x70E60 (this=ECX, id on the stack, ret 4)
     void Start();                       // 0x70ED0 (this on the stack, ret 4)
 
-    int  m_page;                        // +0x04 which prompt is showing (4 / 5 lead to other states)
-    int  m_result;                      // +0x08 0 = open, 2 / 3 = a choice was made
+    int  m_page;                        // +0x04 the message box's last answer (4 load a profile, 5 make a new one)
+    int  m_result;                      // +0x08 the message shown: 0 / 1 searching, 2 the result, 3 too little space, 4 start the dashboard?
     int  m_saveCount;                   // +0x0C saves found on the selected unit (set by Show)
 };
 typedef char CheckSize_CB3BootMemoryCardPage[sizeof(CB3BootMemoryCardPage) == 0x10 ? 1 : -1];
@@ -1359,9 +1359,9 @@ public:
     bool Prepare(int mode);             // 0x78DD0 (this=EBX, mode=EAX): becomes the current screen; returns true
     void UpdateMenu();                  // 0x79360 (this=EDI)
     void UpdateScroll();                  // 0x79590 (this on the stack, ret 4)
-    void ShowMenuTwoCols(unsigned short count);   // 0x79A00 (this=EDI, count on the stack, ret 4): two columns, 2 items
-    void ShowMenuThreeCols(unsigned short count); // 0x79880 (this=EDI, count on the stack, ret 4): three columns, 3 items
-    void ShowMenuOneCol(unsigned short count);    // 0x79B20 (this=EDI, count on the stack, ret 4): one column, 1 item (modes 2 and 3)
+    void ShowMenuTwoCols(unsigned short count);   // 0x79A00 (this=EDI, count on the stack, ret 4): two rows (mode 1)
+    void ShowMenuThreeCols(unsigned short count); // 0x79880 (this=EDI, count on the stack, ret 4): three rows (mode 0)
+    void ShowMenuOneCol(unsigned short count);    // 0x79B20 (this=EDI, count on the stack, ret 4): one row (modes 2 and 3)
 };
 
 #include "core/vec4.h"
@@ -1472,7 +1472,7 @@ public:
     ONLINE_SCREEN(CB3CreateAccount2MenuPage, 0xE8)  m_createAccount2Menu;
     ONLINE_SCREEN(CB3OnlineDupNameMenuPage, 0x58)  m_onlineDupNameMenu;
     ONLINE_SCREEN(CB3OnlineOpenLobbyPage, 0x470)  m_onlineOpenLobby;
-    ONLINE_SCREEN(CB3OnlineGameOptionsPage, 0x708)  m_onlineGameOptions;        // for setting a game up or searching for one
+    ONLINE_SCREEN(CB3OnlineGameOptionsPage, 0x708)  m_onlineGameOptions;        // for setting a game up or changing it in the lobby
     CB3OnlineWaitPage  m_onlineWait;
     CB3OnlineWaitingForPlayersPage  m_onlineWaitingForPlayers;
     ONLINE_SCREEN(CB3OnlineCrashResultsPage, 0x50)  m_onlineCrashResults;       // the score table during an online crash game

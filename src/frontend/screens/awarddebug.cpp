@@ -1,5 +1,5 @@
-// A debug menu left in the game (CB3MyBurnoutDevelopmentPage): unlocks or locks everything, shows all awards, and changes the points,
-// the money and single goals of the profile.
+// A debug menu left in the game (CB3MyBurnoutDevelopmentPage): unlocks or locks everything, shows all awards, and changes the
+// points, the crash damage, single takedown targets and signature takedowns of the profile.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -223,8 +223,8 @@ void CB3MyBurnoutDevelopmentPage::Update()
     }
 }
 
-extern const int g_modeTextIds3[];      // 0x0039FB60 text id per mode
-extern const int g_goalTextIds[];       // 0x0039EA18 text id per goal
+extern const int g_modeTextIds3[];      // 0x0039FB60 text id per takedown target
+extern const int g_goalTextIds[];       // 0x0039EA18 text id per signature takedown
 
 static __forceinline void Fill(CMenuItem *m, unsigned short *t)
 {
@@ -234,8 +234,8 @@ static __forceinline void Fill(CMenuItem *m, unsigned short *t)
 }
 
 // FUNCTION: 0x0007b320 ?BuildItems@CB3MyBurnoutDevelopmentPage@@QAEXXZ
-// Fills the debug menu's text lines (two profile counters, the mode and goal descriptions with
-// their locked/unlocked tag, the DNAS error) and copies the nine texts into the menu items.
+// Fills the debug menu's text lines (two profile counters, the takedown target and signature takedown with "UL" for won or
+// "L", the DNAS error) and copies the nine texts into the menu items.
 void CB3MyBurnoutDevelopmentPage::BuildItems()
 {
     char text[0x40];
@@ -266,8 +266,8 @@ extern const int g_goalTypes[20];       // 0x0039FBB0 profile counter picked by 
 extern const int g_goalTargets[20];     // 0x0039FC00
 
 // FUNCTION: 0x0007b4d0 ?RaiseGoalCounter@@YAXH@Z
-// Debug unlock of one goal: raises the profile counter the goal tests to at least its target
-// (unless the saved goal flag is already set), re-applies the profile and refreshes the copy.
+// Debug unlock of one takedown target: raises the profile counter it tests to at least the target
+// (unless it is met already), re-applies the profile and refreshes the copy.
 #pragma inline_depth(0)             // must stay: Max (0x11510) is a call here
 void RaiseGoalCounter(int goal)
 {

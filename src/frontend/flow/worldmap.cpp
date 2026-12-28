@@ -92,10 +92,10 @@ static __forceinline void EnterState(CStateMachine *sm, CState *next, int arg)
 
 // FUNCTION: 0x00066c40 ?OnMessage@CB3CrashNavState@@UAEXHHHH@Z
 // The event-select state (g_menuFlow+0x1A8, screen g_screenMgr+0xCE0). ENTER: puts the profile name on view slot 0
-// and shows the event list (its mode depends on the state it came from). No UPDATE arm. Results: 0 = an event was
+// and shows the map (its page depends on the state it came from). No UPDATE arm. Results: 0 = an event was
 // picked: find it in the event database (by the list's selected id), record it and its tracks in g_eventRequest
-// and go to the car selection (a crash junction: straight to the videos before the event); 2 = refresh the list;
-// 3 = back to the main menu; 0x49 = remember the page and go to My Burnout.
+// and go to the car selection (a crash junction: straight to the videos before the event); 2 = show the map again;
+// 3 = back to the main menu; 0x49 = remember the page and go to the driver details.
 // Each arm must have its own whole state change, and the flags and pointers must be read again at each use.
 void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
 {

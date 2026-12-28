@@ -6,9 +6,9 @@
 #include "audio/soundparams.h"
 
 // RenderWare Audio (cdecl); so are all functions declared extern "C" below.
-extern "C" void RwSoundStopHandle(void *handle, int flags);      // 0x0020BCE0
-extern "C" void RwSoundDetachHandle(void *handle, int flags);    // 0x0020BEB0
-extern "C" int  RwSoundHandleBusy(void *handle);                 // 0x0020BD20
+extern "C" void RwSoundStopHandle(void *handle, int flags);      // 0x0020BCE0 RwaVoicePlay: flags 1 = play, 0 = stop
+extern "C" void RwSoundDetachHandle(void *handle, int flags);    // 0x0020BEB0 RwaVoiceSetWave: flags = the sound, 0 = none
+extern "C" int  RwSoundHandleBusy(void *handle);                 // 0x0020BD20 RwaVoiceIsPlaying
 extern "C" float RwSoundGetGain(void *handle);                   // 0x0020BCD0 (handle+0x54)
 extern "C" void RwSoundSetPosition(void *handle, int pos);       // 0x0020BD30
 extern "C" int  RwSoundGetPosition(void *handle);                // 0x0020BDB0 (handle+0xA8)
@@ -60,7 +60,7 @@ struct CSlotTable
     bool Layout(int base, int stride);
 };
 
-// Hex digit to value (0x1CC230: c=AL, out=ECX).
+// A digit or letter to its value, 0-9 and A-Z = 0 to 35 (0x1CC230: c=AL, out=ECX).
 bool HexDigitValue(char c, unsigned char *out);
 
 // A piece of audio memory that holds one sound bank.
@@ -137,7 +137,7 @@ struct CVoiceSlotPool
 
 typedef char CheckSize_CVoiceSlotPool[sizeof(CVoiceSlotPool) == 0x2890 ? 1 : -1];
 
-// A sound (audio/soundparams.h's CSound) with the function that works out its length.
+// A sound (audio/soundparams.h's CSound) with the function that works out its length in samples.
 struct CSoundFormatHolder
 {
     char          m_pad00[8];
@@ -173,7 +173,7 @@ struct CSoundBank
     void      *m_list;                  // +0x398 RenderWare-side sound list
     void      *m_slotHandle;                   // +0x39C
     char       pad3a0[4];
-    int        m_state;                 // +0x3A4 (0x100 = just built, 1 = released)
+    int        m_state;                 // +0x3A4 1 = empty, 2 = waiting for the file, 0x10 = being read, 0x100 = loaded
     char       pad3a8;
     signed char m_count;                // +0x3A9 entries in use
     void BuildEntries();                 // 0x001C9840 (this on the stack, ret 4): fills the entries from m_list
@@ -221,7 +221,7 @@ __forceinline CVoice *PlayVoice(const CSoundParams *params, CSoundPlayer *player
     return player->Play(params);
 }
 
-// A one-shot channel of the player (16 at +0x2304, 0x34 bytes each).
+// A channel of the player, for the sounds of PlayLooped (16 at +0x2304, 0x34 bytes each).
 struct CPlayerChannel
 {
     int           sound;                // +0x00 the CSound it plays

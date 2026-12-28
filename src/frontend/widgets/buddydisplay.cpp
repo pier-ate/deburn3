@@ -99,13 +99,13 @@ static inline void ResetSprite(CFeSpriteDef *s)
 // The pictures for the state of a friend, in g_feIconTextures.
 enum
 {
-    BUDDY_ICON_PENDING = 124,
-    BUDDY_ICON_INVITED = 125,
-    BUDDY_ICON_JOIN = 126,
-    BUDDY_ICON_MESSAGE = 127,
-    BUDDY_ICON_BLOCKED = 128,
-    BUDDY_ICON_ONLINE = 130,
-    BUDDY_ICON_INVITE = 131,
+    BUDDY_ICON_PENDING = 124,           // texture "Blocked": a friend who is blocked, despite the name
+    BUDDY_ICON_INVITED = 125,           // "Gotfriendrequest"
+    BUDDY_ICON_JOIN = 126,              // "Invitation"
+    BUDDY_ICON_MESSAGE = 127,           // "Mail"
+    BUDDY_ICON_BLOCKED = 128,           // "Sentfriendrequest": a request of ours without an answer, despite the name
+    BUDDY_ICON_ONLINE = 130,            // "Friendonline"
+    BUDDY_ICON_INVITE = 131,            // "GotInvitation"
 };
 static inline int BuddyIcon(int icon) { return (int)g_feIconTextures[icon]; }
 // Gives entry i the picture `icon`. Each statement must look the row up again.

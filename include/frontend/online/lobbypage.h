@@ -94,8 +94,8 @@ struct SLobbyGameInfo
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30
 #define g_tourTrack IN_OBJECT(g_eventRequest, 0xe8, CgsID *)  // 0x00463BD8
 #define g_onlineRaceType IN_OBJECT(g_eventRequest, 0x10, int *)  // 0x00463B00 the game's mode
-#define g_redTeamInfiniteBoost IN_OBJECT(g_eventRequest, 0x175, bool *)  // 0x00463C65 ranked
-#define g_onlineNumLaps IN_OBJECT(g_game, 0x2d994, int *)  // 0x004D4B34 set when the chosen track is available
+#define g_redTeamInfiniteBoost IN_OBJECT(g_eventRequest, 0x175, bool *)  // 0x00463C65
+#define g_onlineNumLaps IN_OBJECT(g_game, 0x2d994, int *)  // 0x004D4B34 laps or rounds
 
 void OnlineLoadGameInfo();              // 0xA3AA0
 
@@ -103,10 +103,10 @@ void OnlineLoadGameInfo();              // 0xA3AA0
 struct LobbyInfoT { char m_pad00[0x24]; int m_rank; };
 extern "C" LobbyInfoT *LobbyApiGetInfo(LobbyApiRefT *lobby, int tag);   // 0x216460
 unsigned OnlineAverageRank();           // 0xA4800
-bool OnlineConfirmPressed();
-void OnlineCheckLobbyReady();           // 0xA19B0            // 0xA41B0
-bool OnPlayerListEvent(int id, char valid, CB3OnlineLobbyPage *screen);   // 0x9FA30 (callback, cdecl)
-bool OnPlayerName(const char *tag, const char *name);                           // 0x9F790 (callback, cdecl)
+bool OnlineConfirmPressed();            // 0xA41B0
+void OnlineCheckLobbyReady();           // 0xA19B0
+bool OnPlayerListEvent(int id, char valid, CB3OnlineLobbyPage *screen);   // 0x9FA30 (callback of ForEachTalker, cdecl)
+bool OnPlayerName(const char *tag, const char *name);                           // 0x9F790 (chat callback, cdecl: sender, text)
 #ifndef OWN_g_fe_5A3759
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)  // 0x005A3759
 #else
@@ -195,7 +195,7 @@ public:
     };
 
     void Update();                      // 0x9EE60
-    void Release();                       // 0xA1AB0 (clears the lobby's buddy callback)
+    void Release();                       // 0xA1AB0 (clears the lobby's chat callback)
     bool Open(int arg);                 // 0x9EA20 (this=EAX, arg (a UTF-8 title) on the stack, ret 4; returns true)
     void LayoutScreen();                  // 0xA1AC0 (this=ESI)
     void UpdateHints();                 // 0xA30D0 (this on the stack, ret 4)
@@ -206,7 +206,7 @@ public:
 
     void SetRowStyle(int row, unsigned char flags);   // 0xA28F0 (row EAX, this ECX, flags EBX)
     void SetRowIcon(int row, CgsID id, int param);  // 0xA2A20 (row EAX, this EDX, id and param on the stack, ret 0xC)
-    void ShowDetail();                  // 0xA3000 (this EAX)
+    void ShowDetail();                  // 0xA3000 (this EAX): opens the keyboard for a chat line
     void BuildGameOptionsText();        // 0xA3D80 (this on the stack, ret 4): the joined game's one-line options text at +0x1384
     int  GetCarClass(CgsID id);        // 0xA3B30 (ret 8; this is unused): the class index of a vehicle id, else the id's low word
     void ScrollBack();                  // 0xA3420 (this ECX)
@@ -219,17 +219,17 @@ public:
     void RebuildList();                 // 0xA3460 (this=EAX)
     void ShowLobbyMenu();                  // 0x9FE30 (this=EAX)
     void UpdateNormalPageMode();        // 0xA07F0 (this=EAX): the pop-up list's input
-    void ShowPlayerMenu();                  // 0xA01F0 (this EAX): runs the chosen pop-up entry
+    void ShowPlayerMenu();                  // 0xA01F0 (this EAX): opens the menu of the chosen player
     void SetRowCallbacks(int row);      // 0xA29C0 (row EAX, this ECX)
     void PollKickPrompt();                  // 0xA1450 (this=EAX)
     void UpdateConfirmLeave();                  // 0xA1870 (this=EAX)
     void UpdateLaunchGame();                  // 0xA1560 (this=EAX)
-    void UpdateKeyboard();                  // 0x9F7D0 (this=EAX): menu buttons of the lobby
+    void UpdateKeyboard();                  // 0x9F7D0 (this=EAX): the on-screen keyboard's buttons
     void UpdateNATData();               // 0xA05B0 (this on the stack, ret 4): lobby readiness and NAT link checks between the peers
     void UpdateVoIP();                  // 0x9FA60 (this on the stack, ret 4): per-frame voice chat upkeep
     void HandleError(int code);          // 0x9ED10 (this=ECX, code=EAX): closes the open widgets and shows lobby error `code` (state 0x10)
     bool CheckCarClassLimit(CgsID id, bool flag);   // 0xA3C40 (this=EAX, id and flag on the stack, ret 0xC): whether the vehicle `id` fits the game's class limits
-    void UpdateBuddyBanningMode();                  // 0xA1250 (this=EAX): state 5 prompt poll (ban/block the buddy at +0x50)
+    void UpdateBuddyBanningMode();                  // 0xA1250 (this=EAX): state 7, "block messages from this person?"
     void OnKeyboardDone();                  // 0xA2DC0 (this=EAX): the text entry was confirmed (state 2: chat line, state 5: message)
     void UpdateLatency();                  // 0xA16E0 (this on the stack, ret 4): refreshes every row's signal bars
     // Per-row helpers: `row` is a list row; rows outside the visible window are ignored.
@@ -258,7 +258,7 @@ public:
     SOnlineCarIcon m_carIcons[ONLINE_VISIBLE_ROWS];             // +0x7D0
     SOnlineIconCtx m_headingIcons[PLAYER_COLS]; // +0x890 by column (1 and 2 are texts and not used)
     SOnlineIconCtx m_voiceIcons[ONLINE_VISIBLE_ROWS][3];        // +0xA10 VOICE_ICON_..
-    CFeStyledCell  m_talkText;                  // +0xE90 (m_talkBuffer, blank)
+    CFeStyledCell  m_talkText;                  // +0xE90 (m_talkBuffer) only measured, for the width of the voice column
     SOnlineIconCtx m_talkIcon;                  // +0xEE0 in place of the voice icon of a player who talks
     SOnlineIconRow m_signalBars[ONLINE_VISIBLE_ROWS];           // +0xF20
     SOnlineIconCtx m_friendIcons[ONLINE_VISIBLE_ROWS];          // +0x1100
@@ -306,7 +306,7 @@ public:
 typedef char CheckSize_COnlineScreen3ABF34[sizeof(CB3OnlineLobbyPage) == 0x13B0 ? 1 : -1];
 typedef char CheckSize_SLobbyGameInfo[sizeof(SLobbyGameInfo) == 0x3C ? 1 : -1];
 
-// A network player's connection quality (probably seconds of lag, +0x5D8).
+// A network player's lag in milliseconds (+0x5D8).
 inline float &OnlinePlayerLag(CNetPlayer *p) { return p->m_ping; }
 
 // A player's voice-state message (+0xC58 in the player object; src/net/netmsgvoicestate.cpp).
@@ -326,12 +326,12 @@ inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)&p->m_lobbyIn
 #define g_numEventPlayers IN_OBJECT(g_eventRequest, 0x1c, int *)  // 0x00463B0C
 #define g_hostPlayerId IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (the lobby's host id)
 
-// Colours of the list rows (0x4054B0: normal, highlighted, own). The front end's item
+// Colours of the red team's rows (0x4054B0: normal, selected, may not race). The front end's item
 // colours are g_feFade.colour (0x557880), g_feFade.m_selected (+0x10) and g_feFade.m_highlight (+0x20).
 extern CVec4F g_feRowColours[3];                // 0x004054B0
 
-// Text-size callback of an icon (stored at +0x15C of the screen's rows by Update): the icon's
-// size in pixels, doubled in x plus two (0xA4790).
+// Size callback of the signal column's heading (+0x15C of the screen): the size of two icons with two pixels between them
+// (0xA4790).
 void OnlineIconSize(CVec2 *out, int unused, SOnlineIconCtx *ctx);
 
 // The placement a row's icons are drawn into (position, scale and a colour multiplied in).
@@ -342,7 +342,7 @@ struct SOnlineTint
     CVec2 size;                         // +0x28
     CVec4 colour;                       // +0x30
 };
-// Draw callback of a row's arrow pair (cdecl, 0xA4220): a left and a right icon around the cell centre.
+// Draw callback of the signal column's heading (cdecl, 0xA4220): a left and a right icon around the cell's centre.
 void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, const SOnlineTint *tint);
 
 #endif

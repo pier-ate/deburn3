@@ -275,8 +275,9 @@ bool CAudioStream::LoadBank(const char *path)
 }
 
 // FUNCTION: 0x001ce6a0
-// Starts song `song` of the bank at `path`, `offset` bytes in (one step per call; true once the
-// stream is primed). The entry must be read through m_entry, not through a local.
+// Starts song `song` of the bank at `path` (one step per call; true once the stream is primed). It probably should
+// start `offset` bytes in, but that only sets m_dataEnd, which nothing reads: the song starts at its beginning.
+// The entry must be read through m_entry, not through a local.
 bool CAudioStream::Play(const char *path, int song, int offset)
 {
     switch (m_state) {
@@ -418,6 +419,7 @@ void CAudioStream::Stop()
     ApplyStop();
 }
 
+// Despite its name, the number of packets that are free (not waiting to be played).
 // FUNCTION: 0x001cead0
 int CAudioStream::CountQueuedPackets()
 {

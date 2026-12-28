@@ -105,7 +105,7 @@ bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
 }
 void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);
 
-// 0x80170: replaces the message box with prompt 6 (style off).
+// 0x80170: shows the choice of the three slots.
 void ShowPrompt6Off();
 void ShowHintForKind(int kind);         // 0x801D0
 void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s);     // 0x800C0
@@ -406,8 +406,7 @@ void CB3BootMemoryCardPage::Release()
 }
 
 // FUNCTION: 0x0007f9d0
-// Shows the message box (and hint) for save-flow `kind` (0..15): the text from the text bank, the
-// space shortfall formatted in for kind 2; most kinds end with the hint at 0x109.
+// Shows message `kind` (0..15) with its button prompts; kind 2 says how many blocks are missing.
 void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind)
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
@@ -704,7 +703,7 @@ void ShowPrompt6Off()
 }
 
 // FUNCTION: 0x000801d0
-// Shows the hint widget's text for `kind` (0..4) after releasing it.
+// Shows the button prompts for `kind` (0..4) of message.
 void ShowHintForKind(int kind)
 {
     if (g_widgetMgr.m_prompts.m_active)

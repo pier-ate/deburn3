@@ -81,8 +81,9 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
 
 // FUNCTION: 0x000778d0 ?Activate@CB3LoadingScreenPage@@QAE_NXZ
 // Becomes the current screen and sets up the loading overlay for the front-end's load mode
-// (g_eventState): 0 only picks the race music, 1/3 show the fader with a backdrop, 2 also starts the
-// wait for the next picture. The locals `current` and `mode` must stay.
+// (g_eventState): 0, the start of the game, only makes the menus begin with the logo films; 1 / 3 show the
+// background with a backdrop; 2, an event is loaded, also starts to read the next picture.
+// The locals `current` and `mode` must stay.
 bool CB3LoadingScreenPage::Activate()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -118,7 +119,8 @@ bool CB3LoadingScreenPage::Activate()
 }
 
 // FUNCTION: 0x00077b20
-// Per-frame update: shows the picture once it has been read, draws the loading frame, frees the entry widget.
+// Per-frame update: shows the picture once it has been read, draws the progress while the game starts, and takes a
+// "controller removed" message down.
 void CB3LoadingScreenPage::Update()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING

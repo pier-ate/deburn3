@@ -57,7 +57,7 @@ bool CB3CrashIntroPage::Activate()
 }
 
 // FUNCTION: 0x00073ba0
-// Waits for player 0 to confirm, or player 1 while the special event link is the current one.
+// Waits for player 0 to confirm, or player 1 in split screen (g_special).
 void CB3CrashIntroPage::Update()
 {
     if (g_feFade.m_phase == 5 &&

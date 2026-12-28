@@ -1,5 +1,5 @@
-// Helpers of a menu-flow state in src/frontend/flow/gamelobby.cpp (0x6D100-0x6E0C0) that apply the
-// result of an online lobby request to the lobby screen (g_screenMgr+0x3810, 0x55CBA0).
+// Helpers of a menu-flow state in src/frontend/flow/gamelobby.cpp (0x6D100-0x6E0C0) that act on the
+// results of the lobby screen (g_screenMgr+0x3810, 0x55CBA0) and of the screens opened from it.
 #ifndef FRONTEND_ONLINE_LOBBYFLOW_H
 #define FRONTEND_ONLINE_LOBBYFLOW_H
 
@@ -14,7 +14,7 @@
 struct CLobbyFlowState
 {
     char m_pad00[0x18];
-    char m_done;                        // +0x18 set once the result was applied
+    char m_done;                        // +0x18 the open screen: 0 car choice, 1 lobby, 2 game options, 3 message, 4 / 5 a player's card or statistics
     void ApplyResult(int result);       // 0x6DD70 (this EDX, result EAX)
     void JoinResult(int result);        // 0x6E060 (result EAX, this on the stack, ret 4)
     void RejoinResult(int result);      // also 0x6E060: does the same as JoinResult, but must stay a function of its own (OnMessage 0x6D4C0)

@@ -43,7 +43,7 @@ struct SBankOwner
 {
     void *list;                         // +0x00 the loaded RenderWare sound list
     char  pad04[0x2C - 0x04];
-    int   status;                       // +0x2C 1 = failed, 2 = done
+    int   status;                       // +0x2C 1 = idle, 2 = waiting for the file, higher = reading
 };
 
 // The bank object (SBankNode::bank) as 0x1C9C80 / 0x1C9660 sees it.
@@ -54,7 +54,7 @@ struct SBankRaw
     void         *list;                 // +0x398 (CSoundBank::m_list)
     void         *handle;               // +0x39C (CSoundBank::m_slotHandle) slot handle
     int           size;                 // +0x3A0 the size argument
-    int           state;                // +0x3A4 (0x100 = just built / a load is pending)
+    int           state;                // +0x3A4 1 = empty, 2 = waiting for the file, 0x10 = being read, 0x100 = loaded
     unsigned char refs;                 // +0x3A8
     char          pad3a9;
     char          flag;                 // +0x3AA the load flags argument
@@ -86,6 +86,8 @@ bool CBankSlots::Layout(int base)
 
 static inline SBankRaw *BankOfNode(SBankNode *node) { return node ? (SBankRaw *)&node->bank : 0; }
 
+// One step of loading the bank `name` into a free slot of `size` bytes: gives the bank once it is loaded, until then 0
+// (call it again). Only one bank is read at a time; a bank that is there already gets one more user.
 // FUNCTION: 0x001c9c80 ?Load@CSoundBankList@@QAEPAXPBDHH@Z
 void *CSoundBankList::Load(const char *name, int flags, int size)
 {

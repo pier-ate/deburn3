@@ -90,7 +90,7 @@ void CB3OnlineGameOptionsPage::BuildOptionList()
         }
     } while (++cat < 7);
 }
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // The lobby game's track.
 static __forceinline CgsID OnlGameTrack(const SLobbyGameInfo *game)
@@ -110,8 +110,8 @@ static __forceinline CgsID OnlGameCrashEvent(const SLobbyGameInfo *game)
     return u.id;
 }
 
-// The tail shared by the first-open paths: the row of the laps, which can't be changed on a track that IsEnabled says
-// yes to.
+// The tail shared by the first-open paths: the row of the laps. On a track that IsEnabled says yes to (probably: a
+// point-to-point one) it shows 1 and can't be changed.
 static __forceinline void OpenScreenPickTail(CB3OnlineGameOptionsPage *screen)
 {
     enum { ROW_LAPS = CB3OnlineGameOptionsPage::ROW_LAPS };
@@ -553,9 +553,9 @@ CgsID PickRandomTrackB();
 CgsID __stdcall PickRandomTrackInRegion(int region);
 
 // FUNCTION: 0x0009a3a0 ?ChangeTrackOption@CB3OnlineGameOptionsPage@@
-// Left/right on one option of the track page (the row picked by m_list.pos, seven of them): steps the
-// value with wrap-around, redraws the item and, on the first two rows, rebuilds the dependent track
-// list. For a race type that cannot be chosen it shows the text box saying so and takes the select hint away.
+// Left/right on one row of the menu of a race or a road rage (the row picked by m_list.pos, up to seven): steps the
+// value with wrap-around and redraws the row. A new mode builds the menu for that mode, a new region its list of tracks. For
+// a mode that needs a lower player limit it shows a text box saying so and takes the "Continue" prompt away.
 // The `profile` local must come before `region`.
 void CB3OnlineGameOptionsPage::ChangeTrackOption()
 {
@@ -732,7 +732,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
 CgsID PickRandomTrackB();
 
 // FUNCTION: 0x0009a8d0 ?ChangeCrashOption@CB3OnlineGameOptionsPage@@
-// Left/right on one option of the event page (modes 2-4, four rows): as ChangeTrackOption, but on the second row the
+// Left/right on one row of the menu of the crash modes (modes 2-4, four rows): as ChangeTrackOption, but on the second row the
 // value 0 ("random") rolls a new random event.
 void CB3OnlineGameOptionsPage::ChangeCrashOption()
 {
@@ -967,8 +967,8 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
 }
 
 // FUNCTION: 0x0009afe0 ?SetupRaceOptions@CB3OnlineGameOptionsPage@@
-// Rebuilds the five-row option menu of a single race: the region list (one entry per region that
-// has an open track), the cursor and the five rows, then redraws the item values and sets the hint.
+// Rebuilds the five-row option menu of a single race: the region list ("random", then each region that has an open
+// track), the cursor and the five rows, then redraws the values and sets the button prompts.
 // Row 0 must be written through the member and read through a pointer (`body`), here and in the two builders below.
 void CB3OnlineGameOptionsPage::SetupRaceOptions()
 {
@@ -1282,7 +1282,8 @@ static __forceinline int TrackTextId(CgsID id)
 // FUNCTION: 0x0009bf20 ?SelectOnlineTrack@@YGXPAVCB3OnlineGameOptionsPage@@_K@Z
 // Selects the screen's entries for one id. In a race or a road rage it is a track: finds the track's region (m_region),
 // then rebuilds the list of listed, open tracks of that region and selects the entry holding `id`. In the other modes
-// it is a crash event.
+// it is a crash event. On a one-lap track the row of the laps gets the wrong state here (enabled when the mode is disabled);
+// OpenScreenPickTail puts it right.
 void __stdcall SelectOnlineTrack(CB3OnlineGameOptionsPage *screen, CgsID id)
 {
     if (screen->m_mode != CB3OnlineGameOptionsPage::MODE_RACE && screen->m_mode != CB3OnlineGameOptionsPage::MODE_ROAD_RAGE) {

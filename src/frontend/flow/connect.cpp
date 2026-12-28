@@ -102,7 +102,8 @@ void ConnectEventPromptResult(int result)
 }
 
 // FUNCTION: 0x0006ee00 ?OnMessage@CB3OnlineOpenConnectionState@@
-// Message handler: msg 3 -> state 630; msg 5 -> per-sub-state result handler (result in a).
+// Message handler: entering (3) goes straight on to the sign-in (g_menuFlow+0x630); a screen's result (5, in `a`) goes to
+// the handler of the sub-state.
 void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
@@ -128,7 +129,7 @@ void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x0006ee90
-// Sub-state 2: shows the lobby event prompt (a retry prompt for the link-state events 3..5).
+// Sub-state 2: shows what is wrong with the link (for 3 to 5 as a question with YES and NO, else with OK).
 void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state)
 {
     state->m_mode = 2;

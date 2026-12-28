@@ -72,7 +72,7 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 
 // FUNCTION: 0x000adfe0 ?OnlineListOpenOn@@YG_NPAXPBD@Z
-// Opens the screen for the player `name`: menu of two entries, help bar, button hints and a "please wait" prompt, and
+// Opens the screen for the player `name`: menu ("stats", "continue"), help bar, button hints, "retrieving profile data", and
 // asks the server for the player's values; the prompt becomes an error message when that fails at once.
 bool __stdcall OnlineListOpenOn(void *screen, const char *name)
 {
@@ -337,7 +337,7 @@ static __forceinline void StatTotalText(int total, unsigned short *out, const un
 }
 
 // FUNCTION: 0x000ae800 ?ShowSummary@CB3OnlinePlayerStatsPage@@QAEXXZ
-// Fills the six caption/value texts of the summary (favourite car, name, score, money, takedowns, events), builds
+// Fills the six captions and values of the summary (favourite car, name, Burnout points, crash damage, takedowns, events), builds
 // its six-row table (the first row shows the car's picture) and opens the table widget over it.
 // The part from the title mark to the icon must stay a block of its own.
 void CB3OnlinePlayerStatsPage::ShowSummary()
@@ -675,8 +675,8 @@ static __forceinline void OptionCaption(int index, UTF16 *dst)
 }
 
 // FUNCTION: 0x000af380 ?UpdateList@CB3OnlinePlayerStatsPage@@
-// Fills the seven rows around the selected value: the texts, and a colour that fades with the
-// distance from the middle row; rows outside the list are cleared.
+// Fills the seven rows around the selected value: the texts, and for the bar behind each a colour that fades with the
+// distance from the middle row; rows outside the list are empty.
 // `index` must be declared before `sp`.
 void CB3OnlinePlayerStatsPage::UpdateList()
 {

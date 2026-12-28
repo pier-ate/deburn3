@@ -1,4 +1,4 @@
-// The online rankings' menu of two entries for a crash event (CB3OnlineCrashRecordsMenuPage).
+// The online records' menu for a crash event: CRASH or TEAM CRUSH (CB3OnlineCrashRecordsMenuPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -68,7 +68,7 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID vehicle)
 }
 
 // FUNCTION: 0x000968f0 ?Update@CB3OnlineCrashRecordsMenuPage@@
-// Accept fades to the next screen; back, or the online home button (MenuPressedY), backs out.
+// Accept fades to the next screen, back leaves, Y opens the friends list.
 void CB3OnlineCrashRecordsMenuPage::Update()
 {
     if (g_feFade.m_phase == 5) {

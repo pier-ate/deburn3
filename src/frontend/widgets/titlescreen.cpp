@@ -1,5 +1,5 @@
 // The contents of the title screen (g_widgetMgr+0x4AD0): the logo of the game, the lines of the makers above and below, and
-// the blinking text near the bottom (text 0, probably "press START").
+// the pulsing text near the bottom (text 0, "Press START to continue").
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -243,7 +243,7 @@ bool CB3TitleScreenComponent::Prepare()
 
 // FUNCTION: 0x000eed30
 // Slot 0: fades everything with the screen while it opens or closes, and slides the text near the bottom in or out. When the
-// screen is open that text blinks once a second, beginning 2 s after the screen was opened.
+// screen is open that text swells and fades once a second (it never goes out), beginning 2 s after the screen was opened.
 void CB3TitleScreenComponent::UpdateFrame(int arg)
 {
     CVec4 cam = g_feFade.m_white;

@@ -59,8 +59,8 @@ public:
 // The second argument is really a UTF-8 name. Returns true.
 bool __stdcall OnlineListOpenOn(void *list, const char *settings);
 
-// 0xB0460: opens the settings screen g_screenMgr+0x6E40 (mode 5 or 6) for a vehicle. All on the
-// stack (ret 0x10).
+// 0xB0460: opens the leaderboard screen g_screenMgr+0x6E40 on board `mode` (0 to 8), for some with a track or crash junction
+// (`vehicle`). All on the stack (ret 0x10).
 bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle);   // returns true
 
 // 0xAB850: g_screenMgr+0xD020 (CB3OnlinePlayersMenuPage) activation (this EAX, no stack arguments).

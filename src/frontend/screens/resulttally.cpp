@@ -1,4 +1,4 @@
-// The results screen that counts up what an event earned (g_screenMgr+0xD90), for one player or two on one console:
+// The screen right after a crash event that counts up what it earned (g_screenMgr+0xD90), for one player or two on one console:
 // it queues rows (kind / argument / value triples) and plays them out through the tally widget g_widgetMgr+0x6468.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -92,8 +92,7 @@ static inline CRowQueue *Q(void *s) { return (CRowQueue *)s; }
 
 // FUNCTION: 0x00072a30 PrepareCrashAftermathPage
 // Makes the results screen (g_screenMgr.m_crashAftermath) current (phase 2), opens the fader and the prompt
-// widgets, shows the caption for the local result (a second one in split screen) and clears the row
-// queue.
+// widgets, shows the score bar with the player's name (both names in split screen) and clears the row queue.
 bool __stdcall PrepareCrashAftermathPage(void *screen)
 {
     CRowQueue *rows = Q(screen);
@@ -171,8 +170,8 @@ extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its h
 #define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's crash pickups (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
 
 // FUNCTION: 0x00072cc0 ?Update@CB3CrashAftermathPage@@UAEXXZ
-// Per-frame update of the results screen: a pad press skips ahead to the last rows; while waiting it
-// starts the row play-out, then steps the tally rows until they are done.
+// Per-frame update of the results screen. Phase 0: the crash score still counts up; accept, or the pause of the flows, ends
+// that with a white flash. Phase 1: the rows are shown one by one; accept skips to the last two. Phase 2: leaves.
 void CB3CrashAftermathPage::Update()
 {
     CRowQueue *rows = Q(this);
@@ -300,8 +299,8 @@ bool CB3CrashAftermathPage::StartNextRow()
 }
 
 // FUNCTION: 0x00073060
-// Queues the result rows of the screen: the crash-breaker awards (when any were earned), the
-// per-player takedown rows, then the mode's closing rows.
+// Queues the result rows of the screen (the kinds are listed at TallyStartRow, widgets/crashtally.cpp): the cash bonuses
+// (when any were earned), the multipliers picked up, then the mode's closing rows. `anyFlag8`: a score was stolen.
 void CB3CrashAftermathPage::QueueRows()
 {
     CRowQueue *queue = Q(this);
@@ -380,9 +379,9 @@ void CB3CrashAftermathPage::QueueRows()
 }
 
 // FUNCTION: 0x000732e0 ?QueueCrashBreakerRows@CB3CrashAftermathPage@@QAEXXZ
-// Queues the crash-breaker award rows: one header row per award of the player with the most awards
-// (kind 3), then as many rows (kind 4, or 5 in split screen), whose arguments are each player's
-// award kinds (player 0 in the arg column, player 1 in the value column).
+// Queues the rows of the cash bonuses: one with the icon per bonus of the player who has most of them (kind 3), then as
+// many that count its points (kind 4, or 5 in split screen). Their arguments are each player's kinds of bonus (player 0 in
+// the arg column, player 1 in the value column).
 void CB3CrashAftermathPage::QueueCrashBreakerRows()
 {
     CRowQueue *queue = Q(this);
@@ -494,7 +493,7 @@ static __forceinline void SetRowAll(void *s, unsigned char a, int start, int kin
 }
 
 // FUNCTION: 0x00073490 ?QueueMultiplierRows@CB3CrashAftermathPage@@QAEX_N@Z
-// The name misleads: queues a row for each crash pickup a player collected (twice, four times, half), then the rows of
+// Queues a row for each crash pickup a player collected (twice, four times, half), then the rows of
 // the multiplier that comes out of them (kinds 0xB, 0xC, 3, 0xD). With `flag` (a score stealer was picked up) the two
 // players change places.
 // The equal SetRowArg calls in both arms of the split-screen test must stay.
@@ -622,7 +621,7 @@ void CB3CrashAftermathPage::QueueMultiplierRows(bool flag)
 }
 
 // FUNCTION: 0x00073950
-// Queues the closing row of a series event (kind 0x11), by the first racer's result; none for result 4.
+// Queues the row with the medal of a world tour event (kind 0x11); none without a medal (4).
 void CB3CrashAftermathPage::QueueSeriesRow()
 {
     CRowQueue *q = Q(this);

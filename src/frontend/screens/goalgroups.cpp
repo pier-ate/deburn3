@@ -1,5 +1,5 @@
-// The screen for choosing one of four groups of goals (CB3MyBurnoutRewardsTrophiesPage); a group can be entered when all its five goals
-// are met.
+// The trophies screen (CB3MyBurnoutRewardsTrophiesPage): four groups of five takedown targets. When all five of a group are
+// met, accept plays the film of its trophy.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -60,8 +60,8 @@ static __forceinline bool GroupGoalsMet(int group)
 }
 
 // FUNCTION: 0x000826f0 ?Update@CB3MyBurnoutRewardsTrophiesPage@@UAEXXZ
-// Goal group chooser's per-frame input (only while the front end is in phase 5): up/down
-// changes the group, accept/back leaves the screen, back in phase 1 returns to phase 0.
+// The per-frame input (only while the front end is in phase 5): up/down changes the group, accept leaves for the film of a
+// won trophy (result 2), back leaves (3); back in phase 1 returns to phase 0.
 // The local `zero` must stay.
 void CB3MyBurnoutRewardsTrophiesPage::Update()
 {

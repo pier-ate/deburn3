@@ -53,8 +53,8 @@ const CVec2 kPictureSize(350.0f, 280.0f);                               // 0x004
 inline float UnplacedConstants215(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x0007cd40
-// Makes this the current screen. Without a profile in use it starts with the prompt "new profile?" (state 1), else it
-// clears the profile and opens the name keyboard (state 0x11).
+// Makes this the current screen. With a profile in use it first warns that progress that is not saved will be lost (state 1),
+// else it clears the profile and opens the name keyboard at once (state 0x11).
 bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {

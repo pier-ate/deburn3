@@ -1,4 +1,4 @@
-// Two black bars that slide in at the top and the bottom of the screen, with a small picture and a word (text 0x1AE) in the
+// Two black bars that slide in at the top and the bottom of the screen, with a circle and an "R" (text 0x1AE) in the
 // upper left corner. In the crash events for two players there are no bars.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

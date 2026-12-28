@@ -1,6 +1,6 @@
 // The menu-flow state CB3OnlineEndOfRaceState (g_menuFlow+0x178, size 0x30) as the functions of
-// src/frontend/flow/afterrace.cpp see it: the online results step, which follows the game
-// mode's replay/ghost type and shows a status mask on the screen at g_screenMgr+0xD28.
+// src/frontend/flow/afterrace.cpp see it: the results after an online event, whose screens
+// depend on the kind of online game (0 race, 2 Road Rage, 3 to 5 crash; those use the post-event screen, g_screenMgr+0xD28).
 #ifndef FRONTEND_AFTERRACE_H
 #define FRONTEND_AFTERRACE_H
 
@@ -12,13 +12,14 @@
 
 // The class CB3OnlineEndOfRaceState itself lives in menuflow.h (it is a member of CB3MenuFlowFSM).
 
-// 0x6B110: starts a step (kind 0..2: 2 enters step 1 with Enter0, the others Enter1); this in ECX,
-// kind in EAX.
+// 0x6B110: the replay was left (kind = its result, 0..2): opens the page again it was started from, the first (m_mode 2,
+// Enter0) or the second (Enter1). this in ECX, kind in EAX.
 void FlowStartStep(int kind, CB3OnlineEndOfRaceState *self);
-// 0x6B200: tells the lobby to refresh ownership when the screen is online; returns a fixed mask.
+// 0x6B200: the button prompts of the Road Rage results, always the same: whether the player owns the game is asked, but the
+// answer isn't used.
 unsigned __int64 FlowLobbyMask();
 
-// 0x877D0 (screens/posteventpage): sets the status mask of a screen (screen=EAX, mask on the stack, ret 8).
+// 0x877D0 (screens/posteventpage): sets the button prompts of a screen (screen=EAX, mask on the stack, ret 8).
 // 0x89DC0 (screens/choicescreen): flag=AL, screen on the stack (ret 4).
 void __stdcall ScreenSetMask(CB3PostEventPage *screen, unsigned __int64 mask);
 // 0x89DC0 is CB3ReplayPage::Prepare (screenmgr.h, screens/choicescreen).

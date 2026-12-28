@@ -56,7 +56,7 @@ extern SFeStyle g_feBoardStyleTemplate;                            // 0x0056D660
 // 0x8A700 (ret 0xC): formats the number `value + 1` into dst using text `textId` as the format.
 void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value);
 
-// 0x8A6B0: true when every connected player is ready.
+// 0x8A6B0: true when every connected player has finished.
 bool AllPlayersReady();
 
 // 0x8A610 (cdecl, address taken): text-box size callback: the size of the box's prompt text.

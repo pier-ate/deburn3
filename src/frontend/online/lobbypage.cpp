@@ -86,7 +86,7 @@ const float krHostPixelWidthPixels = krTilePixels + 2.0f;               // 0x005
 const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x00405490
 const CVec2 kHintPosition(krMenuPageCentreX, 176.0f);                   // 0x00405498 320
 const CVec2 kHintPivot(0.5f, 0.5f);                                     // 0x004054A0
-// Row colours of the players whose flag +0x32 is set (in mode 1, probably the second team): plain, selected, may not race.
+// Row colours of the red team's players in a road rage: plain, selected, may not race.
 // Must stay at this place in the file.
 extern CVec4F g_feRowColours[3];
 CVec4F g_feRowColours[3] = {                                            // 0x004054B0
@@ -118,7 +118,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C47
 #include "core/vec2init.h"
 extern CVec2 g_lobbyListPivot;               // 0x004A2FD0
 
-// Sets the lobby's name callback. Must be a helper: with the address taken in Open itself OnPlayerName 0x9F790 gets
+// Sets the lobby's chat callback. Must be a helper: with the address taken in Open itself OnPlayerName 0x9F790 gets
 // another stack frame.
 static __forceinline void SetNameCallback(void *screen)
 {
@@ -127,8 +127,8 @@ static __forceinline void SetNameCallback(void *screen)
 }
 
 // FUNCTION: 0x0009ea20 ?Open@CB3OnlineLobbyPage@@QAE_NH@Z
-// Opens the lobby screen: allocates its text blocks, shows the widgets, registers the buddy callback,
-// loads the game info and builds the rows, and shows the title (`arg` is the title as UTF-8).
+// Opens the lobby screen: allocates its text buffers, shows the widgets, registers the chat callback, loads the game info and
+// builds the rows. `arg` is the game's name as UTF-8: it becomes the title, and the chat opens with "Welcome to game ..".
 bool CB3OnlineLobbyPage::Open(int arg)
 {
     CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
@@ -218,8 +218,8 @@ bool CB3OnlineLobbyPage::Open(int arg)
 }
 
 // FUNCTION: 0x0009ed10 ?HandleError@CB3OnlineLobbyPage@@
-// Shows the lobby error `code` (state 0x10): closes the screen's open widgets and the entry
-// blocks, then raises the prompt (like creatinggame.cpp's ShowLobbyError).
+// Shows the lobby error `code` (state 0x10): closes the screen's open widgets, then shows the message with an OK
+// (like creatinggame.cpp's ShowLobbyError).
 void CB3OnlineLobbyPage::HandleError(int code)
 {
     m_state = STATE_ERROR;
@@ -500,7 +500,7 @@ void CB3OnlineLobbyPage::Update()
 }
 
 // FUNCTION: 0x0009f790 ?OnPlayerName@@
-// Lobby callback: shows a player's name in the detail box.
+// The lobby's chat callback: adds a line to the chat. `tag` is the sender's name, `name` the text.
 bool OnPlayerName(const char *tag, const char *name)
 {
     UTF16 text[0x80];
@@ -511,8 +511,9 @@ bool OnPlayerName(const char *tag, const char *name)
 bool OnlineConfirmPressed();
 
 // FUNCTION: 0x0009f7d0
-// The on-screen keyboard's buttons (typing a chat line or a message): back, the four directions, select, page changes,
-// then any pad's page-4 button. Must stay one if / else-if chain without returns: the compiler merges its equal ends.
+// The on-screen keyboard's buttons (typing a chat line or a message): back, the four directions, select, the left trigger
+// for shift, the right one for caps lock, then any pad's White button for the accents.
+// Must stay one if / else-if chain without returns: the compiler merges its equal ends.
 void CB3OnlineLobbyPage::UpdateKeyboard()
 {
     CPad *in = &g_onlinePlayers[g_onlineActivePlayer];
@@ -565,7 +566,7 @@ void CB3OnlineLobbyPage::UpdateKeyboard()
 }
 
 // FUNCTION: 0x0009f9c0 ?PollPrompt@CB3OnlineLobbyPage@@
-// Polls the prompt: once it is answered "yes" (0) runs the chosen pop-up entry.
+// STATE_MAIL_SENT: OK (0) on the message about the sent mail goes back to the chosen player's menu.
 void CB3OnlineLobbyPage::PollPrompt()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
@@ -576,7 +577,7 @@ void CB3OnlineLobbyPage::PollPrompt()
 }
 
 // FUNCTION: 0x0009fa30 ?OnPlayerListEvent@@
-// Lobby callback (the library calls it cdecl): a player's row changes.
+// Callback of CNetComms::ForEachTalker (cdecl): shows the "talking" icon in the row of player `id`.
 bool OnPlayerListEvent(int id, char valid, CB3OnlineLobbyPage *screen)
 {
     if (valid)
@@ -586,8 +587,8 @@ bool OnPlayerListEvent(int id, char valid, CB3OnlineLobbyPage *screen)
 
 // FUNCTION: 0x0009fa60 ?UpdateVoIP@CB3OnlineLobbyPage@@
 // Per-frame voice chat upkeep: routes the voice to the TV speakers while no headset is plugged
-// in (and back when one is), reports the talkers, cycles the voice mode on request and posts every
-// player's voice state about once a second.
+// in (and back when one is), marks the rows of those who talk, changes the voice mode with the White button, takes over the
+// others' voice states and sends them our own about once a second.
 void CB3OnlineLobbyPage::UpdateVoIP()
 {
     CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
@@ -655,8 +656,8 @@ void CB3OnlineLobbyPage::UpdateVoIP()
 }
 
 // FUNCTION: 0x0009fc20 ?ShowRows@CB3OnlineLobbyPage@@QAEXXZ
-// Back to the row list (state 1): closes the pop-up widgets and the heap block of the box widget, then
-// measures the text "20" next to the row icon to get the width of that column, and shows the list and its scroll bar.
+// Back to the player table (state 1): closes the pop-up widgets, then measures the text "20" next to the "talking" icon to
+// get the width of the voice column, and shows the table and its scroll bar.
 // The block around the measuring and the volatile read of sz.x must stay: they decide which locals share a stack slot.
 void CB3OnlineLobbyPage::ShowRows()
 {
@@ -920,7 +921,7 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
     panel->SetupPanelEx(&kPopupAnchor, &g_lobbyPopupPivot, &kPopupSize, 0x1F, 0);
 }
 
-// Reports the player (its vtable slot 2: the lobby id) to the lobby with reason 3.
+// Has the lobby remove the player (its vtable slot 2 gives the lobby name), with reason 3.
 static __forceinline void NatReportPlayer(CNetPlayer *p)
 {
     g_netSession.m_lobby.KickPlayer(((PFN_PlayerSlot2)((void **)p->vtable)[2])(p), 3);
@@ -929,7 +930,7 @@ static __forceinline void NatReportPlayer(CNetPlayer *p)
 // FUNCTION: 0x000a05b0 ?UpdateNATData@CB3OnlineLobbyPage@@
 // Per-frame NAT check of the lobby: sends every player the player list, notes (+0x13A4) whether
 // all are ready, and when this machine is the host and not everyone is, looks for pairs of players whose link has
-// state 4 (probably: failed) and reports the later one to the lobby. An empty slot is the local player. The tables
+// state 4 (probably: failed) and kicks the one who joined later. An empty slot is the local player. The tables
 // are eight player ids (+0x500, m_receivedPeerIds +0x580) and eight link states (+0x520, m_receivedPeerStates +0x5A0).
 void CB3OnlineLobbyPage::UpdateNATData()
 {
@@ -1104,7 +1105,7 @@ bool OnlineConfirmPressed();
 // FUNCTION: 0x000a0bf0 ?UpdateSelectPlayerPageMode@CB3OnlineLobbyPage@@
 // The player list's input: the active player's up / down move the selection (scrolling the window
 // at the ends), accept copies the chosen player's name and opens that player's pop-up, back asks whether to leave,
-// and another button opens the lobby menu; then sets the scroll bar's position.
+// and Y opens the lobby menu; then sets the scroll bar's position.
 void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
 {
     CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
@@ -1189,7 +1190,8 @@ void FriendAddedCallback(char flag, void *user);        // 0xADF10 (src/frontend
 
 // FUNCTION: 0x000a0ea0 ?UpdateBuddyDetailsPageMode@CB3OnlineLobbyPage@@
 // The input of one player's pop-up (the player's name is at +0x50): up / down move the selection,
-// accept runs the entry (ask to be friends, write a message, mute, kick, ...). Without a name it goes back to the rows.
+// accept runs the entry (ask to be friends, write a message, block messages, kick, ...). Without a name (the player has left)
+// it goes back to the rows.
 void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
 {
     SLobbyGameParams params;
@@ -1264,7 +1266,7 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
 bool OnlineConfirmPressed();
 
 // FUNCTION: 0x000a1220 ?ConfirmPrompt@CB3OnlineLobbyPage@@
-// Confirm on a waiting prompt: dismisses it, rebuilds the rows and plays the confirm sound.
+// STATE_ADDING_FRIEND: accept on the message that tells how it went (box kind 2, OK) goes back to the rows.
 void CB3OnlineLobbyPage::ConfirmPrompt()
 {
     if (FePromptState() == 2 && OnlineConfirmPressed()) {
@@ -1275,7 +1277,7 @@ void CB3OnlineLobbyPage::ConfirmPrompt()
 }
 
 // FUNCTION: 0x000a1250 ?UpdateBuddyBanningMode@CB3OnlineLobbyPage@@
-// State 7 (the "mute this player?" prompt is up): yes (4) sends the mute request for the name at +0x50 and shows the
+// State 7 (the "block messages from this person?" prompt is up): yes (4) sends the request for the name at +0x50 and shows the
 // waiting or the error prompt (the buddy callback shows the result); no (5) goes back to the player's pop-up; 0 (the
 // result was confirmed) goes back to the rows.
 void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
@@ -1331,8 +1333,8 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
 }
 
 // FUNCTION: 0x000a1450 ?PollKickPrompt@CB3OnlineLobbyPage@@
-// State 8 (the "kick this player?" prompt is up): yes (4) reports the name at +0x50 to the lobby with reason 0 and goes
-// back to the rows, no (5) goes back to the player's pop-up.
+// State 8 (the "kick this player?" prompt is up): yes (4) has the lobby remove the player named at +0x50 (reason 0) and
+// goes back to the rows, no (5) goes back to the player's pop-up.
 void CB3OnlineLobbyPage::PollKickPrompt()
 {
     bool controller = OnlineIsController();
@@ -1486,7 +1488,7 @@ void OnlineCheckLobbyReady()
 }
 
 // FUNCTION: 0x000a1ab0 ?Release@CB3OnlineLobbyPage@@
-// Slot 1: forgets the lobby client's buddy callback.
+// Slot 1: takes the chat callback back.
 void CB3OnlineLobbyPage::Release()
 {
     g_netSession.m_lobby.m_chatCb[0] = 0;
@@ -1724,10 +1726,9 @@ static __forceinline void OnlineCopyColour(CVec4 *dst, const CVec4 &src)
 #pragma inline_depth()
 
 // FUNCTION: 0x000a2640 ?SetRowName@CB3OnlineLobbyPage@@
-// Sets the label of the visible row `row` to `name` and its colour: the highlighted row of the
-// list state, else by `flagA` (the player may not race: no car, or one the game does not allow) and `flagB` (the
-// second side's row colours). Two of the six colour copies are expanded in the game, the others are calls: hence the
-// two forms.
+// Sets the name in the visible row `row` and its colour: that of the chosen row while the table takes the input, else by
+// `flagA` (the player may not race: no car, or one the game does not allow); `flagB` = the red team's colours.
+// Two of the six colour copies are expanded in the game, the others are calls: hence the two forms.
 inline void CB3OnlineLobbyPage::SetRowName(int row, const char *name, bool flagA, bool flagB)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
@@ -1774,8 +1775,8 @@ static __forceinline void LobbyValueDigits(UTF16 *p, unsigned n)
 }
 
 // FUNCTION: 0x000a2760 ?SetRowRank@CB3OnlineLobbyPage@@
-// Sets the value text of the visible row `row` (-1: none; 0: a dash; negative values get a minus
-// sign) and its colour like SetRowName's.
+// Sets the rank in the visible row `row` (-1: none; 0: a dash; other negative values get a minus sign) and its colour like
+// SetRowName's.
 inline void CB3OnlineLobbyPage::SetRowRank(int row, int value, bool flagA, bool flagB)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
@@ -1817,8 +1818,7 @@ inline void CB3OnlineLobbyPage::SetRowRank(int row, int value, bool flagA, bool 
 }
 
 // FUNCTION: 0x000a28f0 ?SetRowStyle@CB3OnlineLobbyPage@@
-// Gives the visible row `row` its draw callbacks and the colour block for `flags` (4, 2 or 1; none
-// clears the callbacks).
+// Shows the voice icon of the visible row `row`: 4 voice off, 2 through the speakers, 1 through a headset, 0 no icon.
 void CB3OnlineLobbyPage::SetRowStyle(int row, unsigned char flags)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
@@ -1847,7 +1847,7 @@ void CB3OnlineLobbyPage::SetRowStyle(int row, unsigned char flags)
 }
 
 // FUNCTION: 0x000a29c0 ?SetRowCallbacks@CB3OnlineLobbyPage@@
-// Blanks the title and gives the visible row `row` its draw callbacks.
+// The player in the visible row `row` is talking: shows m_talkIcon in place of the voice icon.
 void CB3OnlineLobbyPage::SetRowCallbacks(int row)
 {
     char blank[4];
@@ -1861,7 +1861,7 @@ void CB3OnlineLobbyPage::SetRowCallbacks(int row)
 }
 
 // FUNCTION: 0x000a2a20 ?SetRowIcon@CB3OnlineLobbyPage@@
-// Gives the visible row `row` the icon `id` (0: the blank icon, -1: none).
+// Shows the picture of car `id` in the colour `param` in the visible row `row` (0: "?", no car chosen yet; -1: nothing).
 inline void CB3OnlineLobbyPage::SetRowIcon(int row, CgsID id, int param)
 {
     if (row >= m_top) {
@@ -1900,8 +1900,8 @@ static inline CVec4 OnlineColour(float r, float g, float b, float a)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x000a2ae0 ?SetRowBars@CB3OnlineLobbyPage@@
-// Gives the visible row `row` its signal bars: `level` 0..3 picks the colour (a negative level
-// has none).
+// Gives the visible row `row` as many signal bars as `level` says (0..4; -1: nothing): one is red, two or three yellow, four
+// have the menu's colour.
 inline void CB3OnlineLobbyPage::SetRowBars(int row, int level)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
@@ -1943,9 +1943,9 @@ static __forceinline void OnlineClearStyle(CB3OnlineLobbyPage *s, int row)
 }
 
 // FUNCTION: 0x000a2c20 ?ClearRow@CB3OnlineLobbyPage@@
-// Empties the row `row`: no label, value, icon, bars or draw callbacks (the helpers above, inlined
-// with constant arguments). The last two clears are the callbacks of the buddy icon.
-// The label colour's CVec4::operator= is a call in the game: OnlineCopyColour and the pragma keep it one.
+// Empties the row `row`: no name, rank, car, voice icon, signal bars or friend icon (the helpers above, inlined with
+// constant arguments).
+// The CVec4::operator= of the name's colour is a call in the game: OnlineCopyColour and the pragma keep it one.
 #pragma inline_depth(1)
 void CB3OnlineLobbyPage::ClearRow(int row)
 {
@@ -2016,7 +2016,7 @@ void CB3OnlineLobbyPage::OnKeyboardDone()
 }
 
 // FUNCTION: 0x000a2fc0 ?ClosePopup@CB3OnlineLobbyPage@@
-// Closes the pop-up: from the list state back to the rows, from the answered state to state 3.
+// Leaves the on-screen keyboard: from a chat line back to the rows, from a message to the chosen player's menu.
 void CB3OnlineLobbyPage::ClosePopup()
 {
     if (m_state == STATE_CHAT) {
@@ -2050,9 +2050,9 @@ void CB3OnlineLobbyPage::ShowDetail()
 
 // FUNCTION: 0x000a30d0 ?UpdateHints@CB3OnlineLobbyPage@@
 // Chooses the button hints (a 64-bit button mask and a caption kind) for the lobby's state and shows them on the hint
-// widget at g_widgetMgr+0xD80 (rebuilt only when they changed). When the game can start, the host reads "PRESS START BUTTON
+// widget at g_widgetMgr+0xD80 (rebuilt only when they changed). When the game can start, the owner reads "PRESS START BUTTON
 // TO START GAME" and, a moment after the screen has opened (krHintDelay), the Start entry works; otherwise the caption
-// says what is missing.
+// tells the owner what is missing. The others get no caption.
 void CB3OnlineLobbyPage::UpdateHints()
 {
     SLobbyGameInfo info;
@@ -2429,8 +2429,9 @@ int CB3OnlineLobbyPage::GetCarClass(CgsID id)
 }
 
 // FUNCTION: 0x000a3c40 ?CheckCarClassLimit@CB3OnlineLobbyPage@@
-// Whether the vehicle `id` is acceptable for the joined game: the game's class limit (0: any, 1:
-// the host's vehicle class, n: class n - 2), against the vehicle's class.
+// Whether a player with the car `id` may race in the joined game: the game's series lock (0: any, 1: the class of the host's
+// car, n: class n - 2), against the car's class. `flag` = the player is in the red team, which has a lock of its own in a road
+// rage. Also false, once, for a guest when a lock has just been lifted: that sends the guest to the choice of a car.
 bool CB3OnlineLobbyPage::CheckCarClassLimit(CgsID id, bool flag)
 {
     if (id == 0)
@@ -2519,8 +2520,8 @@ static __forceinline void AppendLimitText(UTF16 *p, int limit)
 }
 
 // FUNCTION: 0x000a3d80 ?BuildGameOptionsText@CB3OnlineLobbyPage@@
-// Builds the one-line description of the joined game in the text buffer at +0x1384 (mode, track
-// or vehicle, laps, vehicle limit) and shows it in the info widget.
+// Builds the one-line description of the joined game in the text buffer at +0x1384 (own team, mode, track or crash event, laps
+// or rounds, series lock) and shows it in the help bar.
 void CB3OnlineLobbyPage::BuildGameOptionsText()
 {
     CONV_STACK_THIS();
@@ -2610,8 +2611,7 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
 }
 
 // FUNCTION: 0x000a41b0 ?OnlineConfirmPressed@@
-// Confirm button for the lobby: the "select" input when the pad may act on the session (connected
-// or in a game, and the host or the owner), else the plain accept input.
+// The confirm button of the lobby: only A for the game's owner, whose START button starts the game, A or START for the others.
 bool OnlineConfirmPressed()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -2621,7 +2621,7 @@ bool OnlineConfirmPressed()
 }
 
 // FUNCTION: 0x000a4220 ?OnlineArrowsDraw@@YAXPBUCVec2@@0HPBUSOnlineTint@@@Z
-// Draw callback (cdecl) of a row's arrow pair: two 9x11 icons (UV rectangles 2 and 3 of the icon sheet) just
+// Draw callback (cdecl) of the signal column's heading: two 9x11 icons (UV rectangles 2 and 3 of the icon sheet) just
 // left and right of the cell centre, each laid out by SetImage and passed through the cell's placement
 // (position, scale and a colour multiplied in, clamped to 1) to the sprite's draw callback.
 // The blocks and the order of the stores must stay: they decide the stack slots.
@@ -2686,8 +2686,7 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
 }
 
 // FUNCTION: 0x000a4790 ?OnlineIconSize@@
-// Text-size callback (cdecl) of a row icon: lays the icon out at the origin and reports its size,
-// doubled in x plus a two-pixel margin.
+// Size callback (cdecl) of the signal column's heading: the size of two icons side by side with two pixels between them.
 void OnlineIconSize(CVec2 *out, int unused, SOnlineIconCtx *ctx)
 {
     CFeSprite spr;

@@ -1,5 +1,5 @@
-// The results board of an online race in two groups: a row per racer with rank, name, time (or a status text, or a
-// strip of icons) and score. The class CB3RoadRageResultsPage owns it.
+// The results board of an online Road Rage, in two groups, the blue and the red team: a row per racer with rank, name, status (a
+// time, "ELIMINATED" or "SURVIVED", or an icon per takedown) and score, headed "BONUS". The class CB3RoadRageResultsPage owns it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -190,8 +190,7 @@ static __forceinline void CopyRowRecord(CFeTextRecord &rec, const CFeTextRecord 
     rec.m_style = t.m_style;
 }
 
-// One board cell: the template record with its text, left aligned half-height size and the caption colour,
-// registered with the row's cell callbacks.
+// One board cell: the template record with its text, at the left and halfway up the cell, in the caption colour.
 static __forceinline void FillBoardCell(int row, int col, int textId, const CVec4 &caption)
 {
     CopyRowRecord(g_feBoardRecords[row][col], g_feBoardRecordTemplate);
@@ -395,7 +394,7 @@ static __forceinline void BoardApplyTime(UTF16 *out, float seconds)
 }
 
 // FUNCTION: 0x0008bff0 ?BoardApply@@YGX_N@Z
-// Fills the results board's cells. The first `n` rows belong to racers still driving and stay blank; the others show
+// Fills the results board's cells. The first `n` rows belong to racers still driving and only say "Pending"; the others show
 // the board entries in order: name (column 2), time, status text or icon strip (column 3) and score (column 4), each
 // a copy of the record template plus its draw callback.
 // One `idx` and one `pos` must serve all loops, and the texts must be copied where they are written twice.

@@ -1,4 +1,4 @@
-// The playing time that follows from a sound's format (CSoundFormatHolder).
+// The length of a sound in samples, from its size and format (CSoundFormatHolder).
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/worldaxes.h"

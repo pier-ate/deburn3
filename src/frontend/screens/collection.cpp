@@ -1,4 +1,4 @@
-// A screen of the driver details that shows one of three collections as a row of pictures with a text
+// A screen of the REWARDS menu that shows one of three collections as a row of pictures with a text
 // (CB3MyBurnoutRewardsHeadlinesPage, g_screenMgr+0x1090). m_collection says which. g_carousel is that row, not a lobby.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -130,7 +130,7 @@ void CB3MyBurnoutRewardsHeadlinesPage::SetCollection(int mode)
 }
 
 // FUNCTION: 0x00081320
-// Shows the picture and the text of entry `index`; both depend on the entry's flag (probably: already won).
+// Shows the picture and the text of entry `index`; both depend on whether it is won already.
 void CB3MyBurnoutRewardsHeadlinesPage::ShowEntry(int index)
 {
     unsigned char flag;

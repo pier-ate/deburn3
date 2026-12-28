@@ -1,5 +1,6 @@
 // The large picture of a collected reward on the screens CB3MyBurnoutRewardsHeadlinesPage and CB3MyBurnoutRewardsTrophiesPage: bright if the player has it, dark
-// if not. Also the texts that go with it. There are three kinds of rewards (`mode` 0 to 2) with ten entries each.
+// if not. Also the texts that go with it. There are three kinds of rewards (`mode` 0 to 2): ten headlines, ten special events
+// and twenty goals.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"

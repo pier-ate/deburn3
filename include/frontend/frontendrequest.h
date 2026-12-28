@@ -16,7 +16,7 @@ struct CFrontEndRequest
     int  m_headingStyle;                // +0x0C 1..3 = the medal, 4 = none
     int  m_resultTextId;                // +0x10 title of the series event screen (0x87AD0)
     int  m_statsTextId;                 // +0x14 title of the prompt screens (0x87B40, 0x87C30)
-    int  m_placeTextId;                 // +0x18 arrow text 0x87DE0 passes to ShowMedal
+    int  m_placeTextId;                 // +0x18 the place in the whole Grand Prix ("1st PLACE"), which 0x87DE0 passes to ShowMedal
     unsigned m_recordRows;              // +0x1C bits of the record rows shown and submitted (0xE5270 walks 1..0x20)
     unsigned m_statRows;                // +0x20 bits of the rows of this race (0xE6200 walks 1..0x200)
     unsigned m_promptRows;              // +0x24 rows of the prompt list (0x87600 tests 1/2/4/8)
@@ -38,7 +38,7 @@ struct CFrontEndRequest
     int  m_prevCrashTotal;              // +0x80
     unsigned short m_headingText[32];   // +0x84 the heading with a name filled in
     int  m_medal;                       // +0xC4 0 gold, 1 silver, 2 bronze, 3 none
-    int  m_seriesMedal;                 // +0xC8 the same for the whole series (0x87DE0 picks the arrow by it)
+    int  m_seriesMedal;                 // +0xC8 the same for the whole Grand Prix (0x87DE0 shows it)
     int  m_recordResult;                          // +0xCC copy of 0x44D670
     bool m_inSeries;                    // +0xD0 the race belongs to g_game.series
     bool m_grandPrix;                   // +0xD1 series event of several races: show the series totals

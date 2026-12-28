@@ -165,7 +165,7 @@ void CB3MyBurnoutPage::Update()
 // ---- 0x7C210: the screen's stats list (five rows of three cells) ----
 struct CTexture;
 
-extern CVec4F g_driverStatsHiddenColour;              // 0x004A2C70 shadow colour
+extern CVec4F g_driverStatsHiddenColour;              // 0x004A2C70 transparent: the middle column, in the summary the same text as the right one
 // The picture row the widget at 0x556E00 (CB3ImageRowComponent::Setup) gets from 0x7CB90.
 extern CVec4F g_driverPictureColour;
 extern CVec2 g_driverPicturePos, g_driverPicturePivot, g_driverPictureSize, g_driverPictureUV0, g_driverPictureUV1;
@@ -246,8 +246,8 @@ static __forceinline void FormatStat(UTF16 *dst, int value, UTF16 separator)
 
 // FUNCTION: 0x0007c210 ?ShowStats@CB3MyBurnoutPage@@QAEXH@Z
 // Fills the five label/value rows of the stats list for entry `sel`: 0 is the
-// profile summary (percent complete, events, score, takedowns, money), 1 what has been collected (cars, signature
-// takedowns, headlines ...) with an icon in the middle column; then shows the list (g_widgetMgr+0x49D0).
+// profile summary (percent complete, events, Burnout points, takedowns, crash damage), 1 what has been collected (trophies,
+// cars, signature takedowns ...) with an icon in the middle column; then shows the list (g_widgetMgr+0x49D0).
 // Cells and calls must be indexed as row * 3 + col at every use, and one `row` must serve all loops.
 void CB3MyBurnoutPage::ShowStats(int sel)
 {
@@ -358,8 +358,8 @@ void CB3MyBurnoutPage::ShowStats(int sel)
 }
 
 // FUNCTION: 0x0007cb90
-// Rebuilds the panel beside the menu for entry `sel` (0..7): closes the two widgets and, for the entries
-// that show a picture (2..5), sets that up; 0, 1 and 7 go to the stats list (0x7C210).
+// Rebuilds the panel beside the menu for entry `sel`: closes the two widgets, then shows figures for PROGRESS and REWARDS
+// (0 and 1, by 0x7C210), a picture for 2 to 5 and nothing for EXTRAS (6). There is no entry 7.
 void CB3MyBurnoutPage::ShowPanel(int sel)
 {
     if (g_widgetMgr.m_table.m_active)

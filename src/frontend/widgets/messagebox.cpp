@@ -560,7 +560,7 @@ void CB3MessageBoxComponent::PlaceIcon(int index, float x, bool held)
 }
 
 // FUNCTION: 0x000cd0a0
-// Slides the highlight bar to the cursor row (t = 0..1 between the bar's edge and the row's width).
+// Puts the highlight bar on the cursor row; `t` (0..1) closes its two arrows from the full width to the answer's width.
 void CB3MessageBoxComponent::MoveBar(float t)
 {
     int row = m_list.pos;

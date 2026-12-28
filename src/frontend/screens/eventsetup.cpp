@@ -45,7 +45,7 @@ inline float UnplacedConstants243(float r) { return r * krPopupWidth; }
 #include "assets/trackregion.h"         // inline twins (Start expands Find/FindTrackIndex/GetRegion)
 #include "game/input.h"
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 #include "profile/calculateddata.h"
 
@@ -114,7 +114,7 @@ static __forceinline int TrackIdRegion8(CgsID id)
 // FUNCTION: 0x0008c920 ?Start@CB3SingleEventGameOptionsPage@@
 // Opens the event set-up screen: three pick lists, each
 // with a random entry (text 0x2CB) first: the open crash events, the regions that have an open track and the open tracks
-// of the chosen region; then the menu for the mode (two or three rows), the title (text 0x181) and the help bar.
+// of the chosen region; then the menu for the mode (two or three rows), the title (text 0x181) and the button prompts.
 bool CB3SingleEventGameOptionsPage::Start(int mode)
 {
     m_mode = mode;

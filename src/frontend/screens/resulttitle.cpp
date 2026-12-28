@@ -141,8 +141,8 @@ void CB3EventFinishedPage::ShowResult()
 }
 
 // FUNCTION: 0x00076270
-// While waiting: commits the race result when the commit time has passed (the local player's
-// place, then the next front-end request), leaves when the leave timer runs out, or on accept.
+// After an online race first waits a moment, then works out the local player's place and fills in the results. Leaves when the
+// leave timer runs out, or on accept; an accept while the numbers still count only hurries them to their end.
 void CB3EventFinishedPage::Update()
 {
     CB3EventFinishedPage *view = this;

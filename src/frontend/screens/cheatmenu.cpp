@@ -43,13 +43,13 @@ inline float UnplacedConstants202(float r) { return r * krPopupWidth; }
 
 enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4 };
 
-// Debug switches the menu writes (placeholders).
+// The debug switches the menu writes.
 extern bool g_showRacePosition;       // 0x004A1D47
 extern bool g_showLtMessages;       // 0x004A1D48
 extern bool g_showLtCrash;       // 0x004A1D49
-#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CStageBase::mode)
+#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 the rules of the offline Road Rage (CStageBase::mode)
 #define g_roadRageCanEnd IN_OBJECT(g_game, 0x2dad4, bool *)  // 0x004D4C74 (its +0x4C)
-#define g_localFinishReason IN_OBJECT(g_world, 0x12c8a8, int *)  // 0x0073B2A8 (non-zero: no action entry)
+#define g_localFinishReason IN_OBJECT(g_world, 0x12c8a8, int *)  // 0x0073B2A8 (non-zero: the player's race is over, no FORCE COMPLETION)
 
 // The event descriptors g_seriesTable points at (only the type is read here).
 struct CFeEventDef

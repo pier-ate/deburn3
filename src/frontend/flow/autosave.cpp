@@ -67,7 +67,8 @@ static void FlowSaveNop()
 {
 }
 
-// The shared tail of results 0x31/0x32: sets state 3, tears down the message/help widgets and opens both save flows.
+// The shared tail of results 0x31/0x32: sets state 3, closes the message, the help line and the prompts, and sets both state
+// machines of the save system to their idle state.
 static __forceinline void OpenSaveFlows()
 {
     g_flowSaveScrState = 3;
@@ -88,7 +89,7 @@ static __forceinline void OpenSaveFlows()
 
 // FUNCTION: 0x00064580 ?OnMessage@CB3AutoSaveState@@UAEXHHHH@Z
 // ENTER opens the autosave screen (g_screenMgr+0x3174), unless nothing was won that has to be saved. While it is up, the
-// state runs the save system and hands its events (0x2E to 0x3C) to the screen; the actual save starts in OpenSaveFlows.
+// state runs the save system and hands its events (0x2E to 0x3C) to the screen.
 void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

@@ -1,4 +1,4 @@
-// The language screen (CB3LanguageSelectPage, g_screenMgr+0x3200). Picks English, German or Spanish and loads that language's
+// The language screen (CB3LanguageSelectPage, g_screenMgr+0x3200). Picks English, Dutch or Spanish and loads that language's
 // Data/Global??.bin (the text bank) and Data/Head??.bin.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

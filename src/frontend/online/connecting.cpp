@@ -68,7 +68,8 @@ static __forceinline void ShowHelpOne(const unsigned short *text)
 }
 
 // FUNCTION: 0x00095F10 ?Activate@CB3OnlineConnectingPage@@
-// Makes this the current screen, shows the title, and the text box on a panel (the screen without a connect).
+// Makes this the current screen with "CONNECTING..." in a box; Update then starts the net session first and connects after
+// that (Activate2 connects at once).
 bool CB3OnlineConnectingPage::Activate()
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -124,7 +125,8 @@ bool CB3OnlineConnectingPage::Activate2()
 }
 
 // FUNCTION: 0x000962C0 ?StartConnect@CB3OnlineConnectingPage@@
-// Rebuilds the text box and panel, opens the lobby session and creates the buddy client for the login.
+// Rebuilds the text box and panel, starts connecting to the lobby server and creates the friends' client. Its `user` and
+// `password` are what friends see: "Online" and "Playing Burnout 3: Takedown".
 bool CB3OnlineConnectingPage::StartConnect()
 {
     if (g_widgetMgr.m_text.m_active) {
@@ -195,8 +197,8 @@ static __forceinline int PollLinkDrop()
 }
 
 // FUNCTION: 0x00096520 ?PollAuth@CB3OnlineConnectingPage@@QAEXXZ
-// Authentication: phase 0 waits for the Xbox Live link and starts the lobby connection, 1 starts
-// the session and waits for it, 2 waits for the lobby connection.
+// Before the connection, by m_phase: 0 waits for the Xbox Live link and prepares the lobby client, 2 prepares the net
+// session, 1 starts its manager and then connects to the lobby server. Activate begins with 1.
 void CB3OnlineConnectingPage::PollAuth()
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
@@ -236,6 +238,7 @@ void CB3OnlineConnectingPage::PollAuth()
     }
 }
 
+// Waits for the lobby server: leaves with result 1 when connected, 0x15 when that failed.
 // FUNCTION: 0x000966f0 ?PollConnected@CB3OnlineConnectingPage@@
 void CB3OnlineConnectingPage::PollConnected()
 {

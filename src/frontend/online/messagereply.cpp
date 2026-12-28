@@ -136,7 +136,8 @@ void SentMailCallback(bool online, int index, int mode, void *user);
 
 // FUNCTION: 0x000af9e0
 // The answer was typed (called by the flow): in state 1 sends the text to the selected player, then waits on
-// the prompt (state 5); an empty text goes back to state 0.
+// the prompt (state 5); an empty text goes back to state 0. The two texts are the wrong way round: "sending the mail" (without a
+// button) when it could not be sent, "not delivered" while it is under way (SentMailCallback then replaces it).
 void CB3OnlineReadMailMenuPage::SendEnteredText()
 {
     switch (m_state) {

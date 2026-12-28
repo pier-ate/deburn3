@@ -40,7 +40,8 @@ void UpdateUiList(SUiState *state, SUiView *view);
 void UiListExtent(const SUiItemList *list, CVec2 *out);
 
 // FUNCTION: 0x001c0520
-// Sets the panel up: places the list's extent on the screen around `origin` and starts the clock that moves the texture.
+// Sets the panel up: places the list's extent on the screen around `origin` and starts the clock that moves the
+// texture. `count` is not a number but that texture (or 0).
 void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color, float f, int count, SUiItemList *list)
 {
     CVec2 ext;
@@ -118,7 +119,7 @@ void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *a, void
 }
 
 // FUNCTION: 0x001c0890
-// True when both side edges of the quad lie within `tolerance` of the p0-p3 edge line (the item is
+// True when both inner control points of the curve lie within `tolerance` of the line from p0 to p3 (the curve is
 // flat enough to draw as one piece). dir must be scaled y first, with the 1.0f from kUnity.
 bool UiItemIsLeaf(SUiItem *item, float tolerance)
 {

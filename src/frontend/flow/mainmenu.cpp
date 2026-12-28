@@ -38,7 +38,7 @@ void MainMenuNextPage(int c);                                 // 0x00067B40, bel
 bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr);             // 0x00077DC0 (screens/mainmenu.cpp): opens the main menu; returns true
 
 // FUNCTION: 0x00067a90
-// On enter, stamps the time and either goes on to the memory card check (the profile was reset) or
+// On enter, stamps the time and either goes on to the search for saved games (no profile in use yet) or
 // releases the pads, enables all the entries and opens the main menu.
 void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
 {

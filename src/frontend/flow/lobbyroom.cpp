@@ -82,7 +82,7 @@ void CB3OnlineOpenLobbyState::OnMessage(int msg, int a, int b, int c)
 
 // FUNCTION: 0x0006ef70
 // The lobby menu's result codes while the menu itself is up (mode 0): picks the next flow state
-// or opens one of the prompts (modes 1 and 2).
+// or opens the report or the statistics of a player (modes 1 and 2).
 void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
 {
     switch (result) {

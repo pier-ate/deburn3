@@ -1,5 +1,5 @@
-// The strip at the bottom of the loading screen (g_widgetMgr+0xF08): a text (0xC1) in the middle and a small picture at each
-// side. The two pictures step towards the middle, become one large picture there, and begin again.
+// The strip at the bottom of the loading screen (g_widgetMgr+0xF08): "LOADING" (text 0xC1) in the middle and a small
+// picture at each side. The two pictures step towards the middle, become one large picture there, and begin again.
 // All code reads this file's copy of the 320 from layout.h (0x00396EB0), under this name:
 #define krMenuCentreX g_k396EB0
 extern const float g_k396EB0;

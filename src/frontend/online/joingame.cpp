@@ -231,7 +231,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
 }
 
 // FUNCTION: 0x0009c790 ?ShowLobbyError@CB3OnlineJoinGamePage@@
-// Closes the list's widgets and shows the lobby error `code` as a prompt (-0x26: the "full" text).
+// Closes the list's widgets and shows the lobby error `code` as a prompt (-0x26: "This game is locked").
 void CB3OnlineJoinGamePage::ShowLobbyError(int code)
 {
     m_state = STATE_ERROR;
@@ -264,10 +264,11 @@ void CB3OnlineJoinGamePage::ShowLobbyError(int code)
 }
 
 // FUNCTION: 0x0009c910
-// Lobby game-list callback (cdecl; `screen` = the user pointer): for a game of kind 4 (the low three
-// bits of `kind`) on a known track, appends an entry to the screen's first table. The entry is usable
-// (valid) unless its value (probably the host's rating) is too far from the player's own (the lobby's "self" record) for
-// the game's limit (g & 0xFF: 1, 2, 3 = 1000, 2000, 5000; other values: no limit).
+// Lobby game-list callback (cdecl; `screen` = the user pointer): appends a game on a known track to the screen's first
+// table. `kind` is SLobbyGameInfo::m_videoFormat: its low three bits must be 4, 0x10 = the host runs at 50 Hz. The entry can be
+// joined (valid) unless its rank `value` (the mean of its players' ranks) is too far from the player's own (the lobby's
+// "self" record) for the game's limit (g & 0xFF, m_invite: 1, 2, 3 = 1000, 2000, 5000; other values: no limit). A player
+// without a rank cannot join a game with a limit.
 bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int players, int d, int e,
                       unsigned char kind, unsigned int g, int idHi, int i, int j, int flags,
                       CB3OnlineJoinGamePage *screen)
@@ -440,7 +441,7 @@ static __forceinline void ListCaptionPanel(CB3TextComponent *w, int flags, const
 // Per-frame refresh of the game list: once the lobby request has delivered its entries (the
 // callback 0x9C910 filled the first table), copies them to the second table, rebuilds the rows,
 // colours them by whether they can be joined, moves the selection highlight and the scroll
-// markers and shows the help text. After 60 frames without entries it asks the lobby again.
+// bar and shows the help text. Every 60 frames it asks the lobby again.
 bool CB3OnlineJoinGamePage::UpdateList()
 {
     // Once a second (Update sets m_ticks to 0x3D to have it now): empty the first table and ask the lobby again.
@@ -607,7 +608,7 @@ bool CB3OnlineJoinGamePage::UpdateList()
 
 // FUNCTION: 0x0009d490
 // Joins the lobby game shown in list entry `index`: copies the entry's ids and name into the screen, resets the session
-// and sends the lobby the request (new game slot, name, password).
+// and sends the lobby the request to join it (its number, name and password).
 bool CB3OnlineJoinGamePage::JoinEntry(int index)
 {
     if (index >= m_count)
@@ -1222,8 +1223,8 @@ void CB3OnlineJoinGamePage::SetRowCount(int cur, int row, int max)
 
 
 // FUNCTION: 0x0009e880 ?JoinWithPassword@CB3OnlineJoinGamePage@@
-// Confirms the typed password (state 5): joins the entry, then swaps the dialog for the "joining"
-// message (the typed name formatted into the text, plus a panel behind it).
+// Confirms the typed password (state 5): joins the selected game, then swaps the keyboard for "JOINING GAME ..", a text with
+// a panel behind it.
 void CB3OnlineJoinGamePage::JoinWithPassword()
 {
     if (m_state == STATE_PASSWORD) {

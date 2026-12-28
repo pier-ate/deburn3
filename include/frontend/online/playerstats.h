@@ -32,7 +32,7 @@ struct CTitleMark                       // 0x18, referenced by the title cell
     CFont       *font;                  // +0x10
     short        firstLine, lastLine;                  // +0x14
 };
-struct CTitleCell                       // 0x30: the car name cell drawn by 0x1C4030
+struct CTitleCell                       // 0x30: the cell with the caption "favorite car", drawn by 0x1C4030
 {
     CVec4        colour;                // +0x00
     CVec2        pivot;                 // +0x10
@@ -97,9 +97,9 @@ public:
     CFeGridMetric m_listRowSizes[7];    // +0xAD0
     CFeGridMetric m_listColSizes[2];    // +0xB24
     CFeGridCell m_listGridCells[7][2];  // +0xB3C
-    CFeSpriteDef *m_sprites[7];         // +0xBE4 the rows' text sprites
-    int     m_index;                    // +0xC00 the selected caption
-    CFeListPos m_pos;                   // +0xC04 (0xAE320: up/down/accept through Prev/Next)
+    CFeSpriteDef *m_sprites[7];         // +0xBE4 the bars behind the rows
+    int     m_index;                    // +0xC00 the selected value, 0 to 14
+    CFeListPos m_pos;                   // +0xC04 the cursor of the menu
     CMenuItem m_items[2];               // +0xC08 the menu
     UTF16  *m_name;                     // +0xC18 the player's name
     signed char m_state;                  // +0xC1C 0 waiting for the server, 1 summary and menu, 2 whole list, 3 error message

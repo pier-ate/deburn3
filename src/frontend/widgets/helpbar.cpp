@@ -87,7 +87,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctx);     // 0x000C9990
 
 // FUNCTION: 0x000c9870
 // Puts a help text into the bar: `c` is the gap before it repeats, `a` starts the scrolling again, and with `b` a short
-// text begins centred.
+// text begins at the left edge of the bar instead of coming in from the right.
 void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
 {
     CONV_STACK(text);

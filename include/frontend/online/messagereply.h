@@ -28,11 +28,11 @@ public:
 };
 typedef char CheckSize_COnlineScreen3ABE14[sizeof(CB3OnlineReadMailMenuPage) == 0x2c ? 1 : -1];
 
-// 0xB01F0: sets the two-button prompt (accept / back, or the variant texts); a callback stored in
-// the lobby's handler slot (0x57C2BC) by 0xB0270.
+// 0xB01F0: says whether the sender's messages are blocked now (`variant` = it worked); a callback stored in
+// the buddy client's m_muteDone (0x57C2BC) by 0xB0270.
 void MailBanBuddyCallback(bool variant, void *user);    // cb(ok, user) of the buddy client
 
-// 0xAFC00 (cdecl callback, no direct callers): shows the two-button prompt 2 (the texts 0x2D, or
+// 0xAFC00 (cdecl callback, no direct callers): says whether a message was sent (`online`: text 0x2D, else
 // 0xBB / 0xBA by `mode`) and clears the mark of the roster row `index` when it is visible.
 void SentMailCallback(bool online, int index, int mode, void *user);
 

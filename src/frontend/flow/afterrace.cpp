@@ -155,8 +155,8 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
 
 // FUNCTION: 0x0006a480 ?AddRaceTimes@CB3OnlineEndOfRaceState@@
 // Posts the peers of the online session to the results screen once each: every player slot that
-// is ready and not yet sent, and (flag clear) the racers of the race. m_20 + n is the per-player
-// "sent" byte. As in 0x6A130, each racer arm must have its own tail and the second one read the kind again.
+// is ready and not yet sent, and (flag clear) the racers of the race. m_sent[n] says who was sent. As in 0x6A130, each racer
+// arm must have its own tail and the second one read the kind again.
 __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *screen, bool flag)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -236,8 +236,8 @@ __declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *
 void FlowStartStep(int kind, CB3OnlineEndOfRaceState *self);
 
 // FUNCTION: 0x0006a7c0 ?OnMessage@CB3OnlineEndOfRaceState@@
-// Lobby flow state: on enter clears the per-slot sent flags and timer, on notify dispatches the
-// button/result by mode, on update ticks the session screen for the current mode.
+// Enter: opens the first page of the results. Notify: a screen's result goes to the handler of m_mode (0 first page, 1 second
+// page, 2 / 3 the replay opened from page 0 / 1). Update: the time limits, and results that arrived since the last frame.
 // Here and below m_sent must be cleared in a loop, not with memset.
 void CB3OnlineEndOfRaceState::OnMessage(int msg, int context, int a, int b)
 {
@@ -283,8 +283,9 @@ void CB3OnlineEndOfRaceState::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x0006a8f0 ?UpdateSessionScreen@CB3OnlineEndOfRaceState@@
-// The online step's per-frame screen update: shows the status mask and, once everyone finished
-// in replay type 4, hands over to 0x6A130.
+// The first page's update per frame, in a crash game only (kind of online game 3: players take turns, 4: all at once): the
+// button prompts and, in kind 4, the results (0x6A130) once everyone has finished. The kinds of online game used below: 0
+// race, 2 Road Rage, 3 and 4 as here, 5 crash as a team of two.
 void CB3OnlineEndOfRaceState::UpdateSessionScreen()
 {
     CB3StageLogic *mode = g_game.current->mode;
@@ -303,9 +304,8 @@ void CB3OnlineEndOfRaceState::UpdateSessionScreen()
 unsigned __int64 FlowLobbyMask();
 
 // FUNCTION: 0x0006a970 ?UpdateResultScreen@CB3OnlineEndOfRaceState@@
-// The online step's first-form refresh (mode 1): shows the status mask the session's replay type
-// calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask screen, 5: the
-// status mask plus the finished flag) and hands over to 0x6A130 / 0x6A480.
+// The second page's update per frame (m_mode 1): sets the button prompts and adds the results that have arrived (0x6A130 /
+// 0x6A480) on the screen of the kind of online game (0: race results, 2: Road Rage results, 3 to 5: the post-event screen).
 void CB3OnlineEndOfRaceState::UpdateResultScreen()
 {
     CB3StageLogic *flowMode = g_game.current->mode;
@@ -342,8 +342,8 @@ void CB3OnlineEndOfRaceState::UpdateResultScreen()
 }
 
 // FUNCTION: 0x0006aac0 ?Enter0@CB3OnlineEndOfRaceState@@
-// Starts the online results step: clears the per-player flags and opens the screen the mode's
-// replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
+// Opens the first page: the title of the result after a race or a Road Rage (kinds 0 and 2), the statistics page of the
+// post-event screen after a crash game (3 to 5; kind 5 has no second page, so it counts as that one).
 void CB3OnlineEndOfRaceState::Enter0()
 {
     CB3StageLogic *mode = g_game.current->mode;
@@ -392,8 +392,8 @@ static __forceinline void ShowMask(CB3OnlineEndOfRaceState *self, CB3StageLogic 
 void AddMissingPlayers();
 
 // FUNCTION: 0x0006ac10 ?Enter1@CB3OnlineEndOfRaceState@@
-// Starts the online step in its second form: clears the per-player flags and opens the screen the
-// session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
+// Opens the second page, everybody's results: the race results (kind 0), the Road Rage results (2) or the results page of
+// the post-event screen (3 and 4).
 void CB3OnlineEndOfRaceState::Enter1()
 {
     CB3StageLogic *mode = g_game.current->mode;
@@ -444,7 +444,7 @@ void CB3OnlineEndOfRaceState::AdvanceMode()
 }
 
 // FUNCTION: 0x0006ade0 ?Tick@CB3OnlineEndOfRaceState@@
-// The time limits in replay type 3: 60 s for the other players to finish, then 120 s on the results.
+// The time limits when the players take turns at crashing (kind 3): 60 s on the first page, then 120 s on the results.
 void CB3OnlineEndOfRaceState::Tick()
 {
     m_timer = g_timeStep + m_timer;
@@ -471,8 +471,8 @@ void CB3OnlineEndOfRaceState::Tick()
 }
 
 // FUNCTION: 0x0006ae80 ?OnResultButton@CB3OnlineEndOfRaceState@@
-// The step's button handler while in mode 0: pad codes 0..2 restart the step in its second form,
-// 3 advances the mode, 0x41 / 0x42 leave the step (back to the loading state).
+// A result of the first page: 0..2 (accept) opens the second page, 3 (back) the replay, 0x41 / 0x42 leave for the front-end,
+// 0x41 to come back into the game's lobby.
 void CB3OnlineEndOfRaceState::OnResultButton(int padCode)
 {
     CB3StageLogic *modeView = g_game.current->mode;
@@ -511,9 +511,10 @@ void CB3OnlineEndOfRaceState::OnResultButton(int padCode)
 }
 
 // FUNCTION: 0x0006af90 ?OnButton@CB3OnlineEndOfRaceState@@
-// Button handler of the post-race step: 0x41-0x47 drive the status screen prompts or leave to the
-// front end (0x41/0x42 set the m_returnToLobby flag first); pad codes 0..3 leave the step or advance the
-// game mode depending on its replay type.
+// A result of the second page: 0x43 to 0x47 open the questions and pages of the post-event screen, 0x41 / 0x42 leave for the
+// front-end (0x41 back into the game's lobby). 0..2 (accept) and 3 (back) depend on the kind of online game: after a race or
+// a Road Rage both leave; in a crash game accept says that this player is ready to go on, and back goes to the first page
+// (kind 4), the replay (3) or the front-end (5).
 void CB3OnlineEndOfRaceState::OnButton(int button)
 {
     switch (button) {
@@ -601,7 +602,7 @@ static __forceinline SNetSlot *FindSlotInline(int id)
 }
 
 // FUNCTION: 0x0006b130
-// Adds a lobby slot (id, name, flags set, +0x40/+0x44 = -1) for every connected player that has none.
+// Adds a result slot without a score (+0x40/+0x44 = -1) for every connected player that has none.
 void AddMissingPlayers()
 {
     int n = g_netSession.m_numPlayers;
@@ -632,7 +633,7 @@ unsigned __int64 FlowLobbyMask()
 }
 
 // FUNCTION: 0x0006b240 ?StatusMaskA@CB3OnlineEndOfRaceState@@
-// The button prompts shown for the current step. For any other m_mode the result is unset, in the original too.
+// The button prompts of the current page in kind 4. For any other m_mode the result is unset, in the original too.
 unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskA(CB3StageLogic *mode)
 {
     unsigned __int64 result;
@@ -658,7 +659,7 @@ unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskA(CB3StageLogic *mode)
 }
 
 // FUNCTION: 0x0006b2d0 ?StatusMaskB@CB3OnlineEndOfRaceState@@
-// The same for replay type 3; no prompts while g_worldReady is clear.
+// The same for kind 3; no prompts while g_worldReady is clear.
 unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskB(CB3StageLogic *mode)
 {
     unsigned __int64 result;

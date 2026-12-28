@@ -1,5 +1,5 @@
-// The score table shown during an online crash game (crash inferred from its multiplier row, x0.5 and up): one column
-// of figures per player and, when two players are shown, their total or their two names.
+// The results of an online crash game: one column of figures with captions for the own player, or two for both players and
+// then their total or the name of the better one.
 #define OWN_g_textBank            // must stay
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -79,7 +79,7 @@ struct CPad;
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
 void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player);   // 0x8A730
 
-// The columns of the board: the captions, the first player's figures, the total's caption and the second player's figures.
+// The columns of the board: the captions, the first player's figures, the total of both and the second player's figures.
 enum { COL_CAPTION, COL_PLAYER, COL_TOTAL, COL_PLAYER_2 };
 
 static inline void SetTitleText(const unsigned short *title)
@@ -96,8 +96,8 @@ static __forceinline void BoardUpdate(CB3OnlineCrashResultsPage *screen, CPad *p
 }
 
 // FUNCTION: 0x00096a90
-// The screen's update: updates the table, then re-sets the title text when the game mode's title (mode slot 17)
-// changes.
+// The screen's update: the part all online result boards share, then a new help text when the game mode (mode slot 17) gives
+// another one than the one shown.
 void CB3OnlineCrashResultsPage::Update()
 {
     CONV_ALIGN_OBJ();
@@ -156,9 +156,9 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen);        // 0x
 extern CFeTextRecord g_feBoardRecordTemplate;               // 0x0056D850 (template)
 extern UTF16 g_feBoardTexts[9][5][35];             // 0x00467A28
 extern CFeTextRecord g_feBoardRecords[9][5];         // 0x0056C850
-// The caption uses a cell of the board.
-#define g_boardCaptionRecord (g_feBoardRecords[6][COL_TOTAL])         // 0x0056D250 (the caption's record)
-#define g_boardCaptionText (g_feBoardTexts[6][COL_TOTAL])         // 0x004682E8 (the caption's text buffer)
+// The cell of the total of both players.
+#define g_boardCaptionRecord (g_feBoardRecords[6][COL_TOTAL])         // 0x0056D250 (its record)
+#define g_boardCaptionText (g_feBoardTexts[6][COL_TOTAL])         // 0x004682E8 (its text buffer)
 extern struct SFeStep g_feBoardCells[][5];  // 0x00467760
 #define g_boardCaptionDraw (g_feBoardCells[6][COL_TOTAL])  // 0x004678E0
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
@@ -173,7 +173,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 
 // FUNCTION: 0x00096ba0 ?LayoutCrashBoard@@YGXPAVCB3OnlineCrashResultsPage@@@Z
 // Lays the board's seven text rows out (a copy of the template record per row, its text id by row, the
-// cell and step tables), then places the board's panel (two layouts, by the totals flag) and refreshes it.
+// cell and step tables), then places the board's panel (wider for two players) and refreshes it.
 void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
 {
     InitBoardLayout();
@@ -362,9 +362,9 @@ static __forceinline void BoardNumber(UTF16 *dst, int value)
 }
 
 // FUNCTION: 0x00096fe0 ?FillCrashBoardColumn@@YGXHH@Z
-// Lays out column `column` of the board for seven rows: the player's name (a prompt-styled cell), then
-// the numbers (kills, ..., score) as fit-to-cell text records. An unused entry gets the placeholder text
-// (row 0) or an empty record.
+// Fills column `column` of the board with entry `row` of g_onlineBoard: the player's name (a prompt-styled cell), then
+// crash score, bonus, multiplier, total score and number of cars totaled as fit-to-cell text records. An unused entry gets
+// the text 0x256 as its name and no figures.
 void __stdcall FillCrashBoardColumn(int row, int column)
 {
     // Must be the full path at every use, not a reference local.
@@ -451,8 +451,8 @@ static __forceinline void BoardNameText(const CUtf8Text &name, UTF16 *dst, const
 }
 
 // FUNCTION: 0x00097520 ?Refresh@CB3OnlineCrashResultsPage@@QAEXXZ
-// Lays the sorted table out: the local player's row is shown first, and with the totals flag the
-// caption gets the sum of the first two scores, otherwise the first two players' names.
+// Lays the sorted table out. For one player: only the local player's figures. For two: the first two entries side by side, and
+// with m_showTotal the sum of their scores, otherwise a line below with the name of the first (text 0x2F0).
 void CB3OnlineCrashResultsPage::Refresh()
 {
     if (g_widgetMgr.m_table.m_active) {

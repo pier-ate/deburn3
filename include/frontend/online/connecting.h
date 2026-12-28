@@ -18,8 +18,8 @@ public:
     void PollAuth();                    // 0x96520 (this EBX): m_phase 0..2
     static void PollConnected();        // 0x966F0 (no this: tail-jumped from Update)
 
-    char m_state;                       // +0x04 (0: authenticating, 1: connected)
-    char m_phase;                       // +0x05
+    char m_state;                       // +0x04 0: starting the net session (PollAuth), 1: connecting to the lobby server (PollConnected)
+    char m_phase;                       // +0x05 the step of PollAuth
     char m_pad06[2];
     const unsigned short *m_text;       // +0x08 the help bar's text
 };

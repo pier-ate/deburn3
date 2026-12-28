@@ -55,7 +55,7 @@
 #include "frontend/widgetmgr.h"
 
 // FUNCTION: 0x00064920
-// Leaves the award state for the menu state that fits the event: the series, the online menu, two players or one.
+// Leaves the award state for the menu state that fits the event: the World Tour map, the online menu, two players or one.
 void FlowRequestState(CB3AwardPresentationState *state)
 {
     if (state->m_toMainMenu) {
@@ -256,7 +256,7 @@ static __forceinline void FlowBTitle(int text)
 }
 
 // CB3MoviePage::Play (0x782F0) for the two kinds the step machines show themselves: 8 = the unlock movies, 9 = the
-// profile's list. The kind is a constant at every call; the switch must stay all the same.
+// film of a World Tour region (0 to 2). The kind is a constant at every call; the switch must stay all the same.
 static __forceinline void FlowBMovie(int movie, int kind)
 {
     int text = 0x547;                   // no title text
@@ -294,7 +294,7 @@ extern const int kPlayMovieB[5];        // 0x0038FE70
 extern const int kPlayTextB[5];         // 0x0038FE84
 extern const float krIntroMovieSeconds; // 0x0056B0F4 (510 frames)
 
-// FlowBBegin with the second fade-in time (FlowStepA case 1).
+// FlowBBegin with the longer of the two movie lengths (FlowStepA case 1).
 static __forceinline void FlowABeginB()
 {
     CB3MoviePage &scr = g_screenMgr.m_movie;

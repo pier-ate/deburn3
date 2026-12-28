@@ -26,8 +26,8 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x00076430
-// Opens the screen: the mode (0..2) picks the title style and text and the row layout of the
-// widget at g_widgetMgr+0x6620.
+// Opens the screen: the mode (0 BURNOUT POINTS, 1 TAKEDOWN BREAKDOWN, 2 CRASH $) picks the title style and text and the
+// row layout of the widget at g_widgetMgr+0x6620.
 bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
 {
     CONV_STACK(screen);     // ONLY-MATCHING, both

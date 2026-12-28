@@ -80,25 +80,25 @@ typedef char CheckLayout_COnlineScreen3ABDF4[sizeof(CB3OnlineOpenLobbyPage) == 0
                                              offsetof(CB3OnlineOpenLobbyPage, m_labels) == 0x160 &&
                                              offsetof(CB3OnlineOpenLobbyPage, m_scroll) == 0x460 ? 1 : -1];
 
-// Closes the arrows widget (g_widgetMgr+0xAC4) if open (0xA8B80, lobbyroom.cpp). Must stay inline.
+// Closes the menu widget (g_widgetMgr+0xAC4) if open (0xA8B80, lobbyroom.cpp). Must stay inline.
 inline void CloseMenuWidget();
 
 void CloseChatKeyboard();                      // 0xA8BA0
 
-// Closes the entry widgets (0xA8D70).
+// Closes the list of players: the table, its cursor bar and the scroll bar (0xA8D70).
 void CloseEntryWidgets();
 
 #define g_screenBDF4 IN_OBJECT(g_screenMgr, 0xb100, CB3OnlineOpenLobbyPage *)  // 0x00564490 (g_screenMgr+0xB100)
 
-// Callback of the lobby library's player/game enumeration (0x1BB4B0): remembers the first name.
+// Callback of CLobbyClient::GetPlayerInLobby (0x1BB4B0): remembers the name of the picked player.
 bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6,
                             int a7, CB3OnlineOpenLobbyPage *menu);    // 0xA8E40
 
 
-// Row callback (0x1BB5B0, user = the menu): converts the name into the next row.
+// Callback of ForAllPlayersInLobby (0x1BB5B0): writes the name into the next row; `first` = it is this console's player.
 bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4, int a5, int a6,
                            int a7, CB3OnlineOpenLobbyPage *menu);     // 0xA8DD0
-// Prompt callbacks (cdecl, called through pointers): 0xA9420 and 0xA94C0.
+// The server's answers to "add friend" (0xA9420) and "block messages" (0xA94C0): show the matching message box.
 void LobbyAddUserCallback(char flag, void *user);   // cb(ok, user) of the buddy client
 void LobbyBanBuddyCallback(char flag, void *user);
 

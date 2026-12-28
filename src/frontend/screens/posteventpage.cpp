@@ -74,7 +74,7 @@ static __forceinline void SetPromptBar(int textId, int style)
     g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, style, false);
 }
 
-// One row of the menu: text, not enabled, not highlighted. Must be a helper.
+// One row of the menu: text, not disabled, not marked as new. Must be a helper.
 static __forceinline void SetMaskItem(CMenuItem *it, const unsigned short *text)
 {
     it->text = text;
@@ -507,7 +507,7 @@ void CMaskScreenView::UpdateInput(CPad *player)
 void LeavePostEventPage();
 
 // FUNCTION: 0x00088170
-// The "select" prompt: answer 5 goes back to the results, answer 4 leaves.
+// "Are you sure you want to quit?": answer 5 (no) goes back to the results, answer 4 (yes) leaves.
 void __stdcall PollSelectPrompt(CMaskScreenView *view)
 {
     if (g_quitRequested)
@@ -527,9 +527,8 @@ void __stdcall PollSelectPrompt(CMaskScreenView *view)
 void LeavePostEventPage();
 
 // FUNCTION: 0x00088230
-// The "confirm" prompt (`view` is not used): leaves (LeavePostEventPage) when
-// the session flag is set or everyone finished; answer 5 goes to phase 4 (back sound), answer 4
-// to phase 3 (start sound).
+// "Are you sure you want to leave? Not all racers have finished" (`view` is not used): the question answers itself when the
+// mode ends the event or everyone has finished; else 5 (no) goes back with 0x45, 4 (yes) on with 0x44.
 void __stdcall PollConfirmPrompt(SMaskViewArg view)
 {
     if (g_quitRequested)
@@ -553,9 +552,8 @@ void __stdcall PollConfirmPrompt(SMaskViewArg view)
 void LeavePostEventPage();
 
 // FUNCTION: 0x00088380
-// The countdown prompt: answer 1 leaves for phase 3 (state 0x45); otherwise the timer runs down
-// and the screen is left (LeavePostEventPage) when it expires or every player finished, else the
-// remaining time is formatted into the prompt text.
+// "Leaving in %1 seconds": answer 1 (cancel) takes the leaving back (result 0x45); otherwise everybody leaves when the time
+// is up or all have finished.
 void CMaskScreenView::PromptCountdown()
 {
     CONV_ALIGN_NEED();                  // must stay: the caller 0x87F40 aligns the stack for it
@@ -643,8 +641,8 @@ void CMaskScreenView::UpdateResults(CPad *player)
 }
 
 // FUNCTION: 0x00088720
-// Leaves the screen: in a mode of online type 5, or on the game owner's console, the players are flagged; then the
-// fade-out phase starts and the confirm jingle plays once.
+// Leaves the screen with result 0x41; in a mode of online type 5, or on the game owner's console, all players are told to
+// leave for the menus.
 void LeavePostEventPage()
 {
     CB3StageLogic *mode = g_game.current->mode;

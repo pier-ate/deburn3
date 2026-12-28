@@ -1,5 +1,5 @@
-// The sound-options screen (g_screenMgr+0x185C): the volumes of the effects and the music and a two-way choice, with a
-// sound test while the cursor is on the first row.
+// The sound-options screen (g_screenMgr+0x185C): the volumes of the effects and the music ("radio") and the DJ on or off, with
+// a sound test while the cursor is on the first row.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -46,7 +46,7 @@ inline float UnplacedConstants227(float r) { return r * krPopupWidth; }
 #include "frontend/flow.h"
 #include "net/netsession_min.h"
 
-extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
+extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 int g_soundMenuTexts[2] = { 414, 413 };   // 0x003EAFD0 text numbers of the third row's two choices
 
 // Leaving the screen: where to go next (g_feFade.m_result), its flag, and the restarted timer in the
@@ -70,7 +70,7 @@ static __forceinline void SoundScreenAlign16()
 // FUNCTION: 0x000828f0 ?Prepare@CB3MyBurnoutSettingsAudioPage@@
 // Opens the screen: lays out the option rows (in a replay or a two-player crash game one row, with
 // g_onlineStage set two, else three), opens the header widgets, starts the speaker or effects test and shows
-// the value of every row. `x` probably says that the screen was opened from the pause menu.
+// the value of every row. `x`: the screen was opened from the pause menu.
 // The walked `row` pointer and the locals `list`, `rows` and `shown` must stay.
 bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
 {
@@ -169,7 +169,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
 // FUNCTION: 0x00082bb0 ?Update@CB3MyBurnoutSettingsAudioPage@@UAEXXZ
 // Input of the sound options screen. The rows: 0 effects volume (its sound test runs while the cursor is on it),
 // 1 music volume, 2 the DJ on or off. Up/down move the cursor, left/right change the row's value (volumes by 5 of 100),
-// back, START and one more button leave.
+// A keeps the changes, B takes them back; START, from the pause menu, goes straight on with the event.
 void CB3MyBurnoutSettingsAudioPage::Update()
 {
     CB3MyBurnoutSettingsAudioPage *v = this;
@@ -287,8 +287,8 @@ void CB3MyBurnoutSettingsAudioPage::Update()
 }
 
 // FUNCTION: 0x00082f10
-// Restarts the sound-test countdown; the screen's "busy" flag is cleared again unless it is
-// being left.
+// Ends the sound test in the next frame. Unless A or B closed the screen, the menus over the game (m_inGameMenu) are over
+// too.
 void CB3MyBurnoutSettingsAudioPage::Release()
 {
     g_sfx.m_testTimer = 1;

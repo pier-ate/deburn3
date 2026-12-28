@@ -6,10 +6,10 @@
 
 // 0x7DEE0 (screen=ESI; called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): when the screen is in
 // state 0x11 and the name entry (g_widgetMgr+0x4014) is not empty, stores it in the profile and
-// shows the confirmation box.
+// asks whether to save the profile.
 void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen);
 
-// 0x7DFA0 (screen=EAX; called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): confirm on the name screen.
+// 0x7DFA0 (screen=EAX; called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): the keyboard was cancelled.
 void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen);
 
 // 0x7DBD0 (event=EAX, screen=ECX; called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): hands

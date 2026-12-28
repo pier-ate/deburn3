@@ -23,7 +23,7 @@ struct SEaAccount
     char     name[0x20];                // +0x0C
     char     password[0x20];            // +0x2C
     char     email[0x40];               // +0x4C
-    char     parentEmail[0x40];         // +0x8C asked for when the player is a child
+    char     parentEmail[0x40];         // +0x8C meant for children; the game never asks for it
     char     country[3];                // +0xCC e.g. "us"
     char     language[3];               // +0xCF e.g. "en"
     bool     spamA;                     // +0xD2 the two "may we write to you" answers
@@ -40,7 +40,7 @@ public:
     void ClampMonth();                  // 0x90B80 (this ECX)
     void ClampDay();                    // 0x90AD0 (this EAX)
     bool IsEmailValid();                // 0x90F20 (this EAX)
-    void CheckEmail();                  // 0x90F00 (this EAX): shows whether the e-mail is acceptable
+    void CheckEmail();                  // 0x90F00 (this EAX): enables SUBMIT when the e-mail address is acceptable
     void FinishEmail();                 // 0x90EB0 (this EAX)
     void OnKeyboardDone();                  // 0x90C50 (this EAX): validates the typed e-mail address
 
@@ -74,7 +74,7 @@ public:
     void Update();                       // 0x8E0C0
     void Release();                       // 0x20CD0 (the shared empty function)
     bool IsFormValid();                 // 0x8EF30 (this EBX)
-    void CheckForm();                   // 0x8EF10 (this EAX): shows whether the form is acceptable
+    void CheckForm();                   // 0x8EF10 (this EAX): enables CONTINUE when the form is acceptable
     void FinishForm();                  // 0x8EEC0 (this EAX)
     void OnKeyboardDone();                  // 0x8E8D0 (this EAX)
 
@@ -89,7 +89,7 @@ public:
 typedef char CheckLayout_CB3CreateAccount1MenuPage[sizeof(CB3CreateAccount1MenuPage) == 0xCC &&
                                                    offsetof(CB3CreateAccount1MenuPage, m_account) == 0xC4 ? 1 : -1];
 
-// The two screen openers (src/frontend/online/accountdetails.cpp), called by the account flow state 0x6CC60.
+// The two screen openers (accountform.cpp and accountdetails.cpp), called by the account flow state 0x6CC60.
 bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool nameFixed); // 0x8DCA0
 bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen);                 // 0x8F080
 

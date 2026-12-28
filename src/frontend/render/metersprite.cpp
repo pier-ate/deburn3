@@ -1,4 +1,5 @@
-// A sprite of the front end: a meter of four rows of six cells, which light up. (Not network code.)
+// A sprite of the front end: the pile of a region's medals on the map (CB3MedalProgress), six per line: gold, silver,
+// bronze and then the missing ones.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,8 +32,8 @@ const float krSegmentPitch  = 11.0f;                                    // no re
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants339(float r) { return r * krSegmentPitch; }
 
-// Meter draw callback context (the sprite from +0x20): the inverse size, how many segments each
-// of the four rows lights, and the number of rows the sprite is divided into.
+// What the draw callback reads (the sprite from +0x20): the inverse size, how many medals there are of each of the four
+// kinds (3 = gold, 2 = silver, 1 = bronze, 0 = missing), and the number of lines.
 struct SFeMeterCtx
 {
     CVec2       invSize;        // +0x00 (sprite +0x20)
@@ -41,9 +42,9 @@ struct SFeMeterCtx
 };
 
 // FUNCTION: 0x000fa4e0 ?SetupMedalPile@CFeSpriteSetup@@
-// Sets up a meter sprite 66 wide and 11 high per segment; the segment count is the average of
-// the four values (+5) / 6, stored with the four values in the bytes at +0x28..+0x2C.
-// They must be written through the meter's own structure.
+// Sets up a pile of `a` gold, `b` silver, `c` bronze and `d` missing medals: 66 wide, 11 high per line, six medals
+// per line (the last line may be shorter). The four numbers and the number of lines go to the bytes at +0x28..+0x2C.
+// They must be written through the sprite's own structure.
 void CFeSpriteSetup::SetupMedalPile(const CVec2 *anchor, const CVec2 *pivot, int a, int b, int c, int d)
 {
     SFeMeterCtx *ctx = (SFeMeterCtx *)&invSize;
@@ -62,12 +63,12 @@ void CFeSpriteSetup::SetupMedalPile(const CVec2 *anchor, const CVec2 *pivot, int
     draw = DrawFeMeter;
 }
 
-#define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, C2DTexture *(*)[])  // 0x004645EC (one texture per row; the meter uses [4])
-CVec2 g_meterUV0[4] = { CVec2(0.1875f, 0.734375f), CVec2(0.1875f, 0.5f), CVec2(0.1875f, 0.296875f), CVec2(0.1875f, 0.0625f) };  // 0x00409590 (top-left UV of each row's segment)
+#define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, C2DTexture *(*)[])  // 0x004645EC ([4] = the medals, four pictures below each other)
+CVec2 g_meterUV0[4] = { CVec2(0.1875f, 0.734375f), CVec2(0.1875f, 0.5f), CVec2(0.1875f, 0.296875f), CVec2(0.1875f, 0.0625f) };  // 0x00409590 (top-left UV of each kind's picture)
 CVec2 g_meterUV1[4] = { CVec2(0.8125f, 0.90625f), CVec2(0.8125f, 0.671875f), CVec2(0.8125f, 0.46875f), CVec2(0.8125f, 0.234375f) }; // 0x004095B0 (bottom-right UV)
 
 // FUNCTION: 0x000fa5f0 ?DrawFeMeter@@
-// Draw callback of the meter sprite: lights counts[row] six-per-line cells, rows 3..0 in turn.
+// Draw callback of the medal pile: draws the medals of each kind (3 down to 0), one after another, six per line.
 // The inner loop must stay an `if` with a do..while.
 void DrawFeMeter(CFeSpriteDef *spr, void *ctx)
 {

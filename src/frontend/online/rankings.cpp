@@ -377,7 +377,7 @@ extern int g_settingsCaptionIds[5];     // 0x003EB094
 #define g_rankingsValueCaptionId g_settingsCaptionIds[1]     // 0x003EB098 the caption of the value column, set for each board
 
 // FUNCTION: 0x000b0460 PrepareRecordsDisplayPage
-// Makes the leaderboard screen the current screen: the 7x5 text slots and the name buffer come from the
+// Makes the leaderboard screen the current screen: the 7x5 text slots and the table's work text come from the
 // text heap, the title text and the value column's caption are picked by the board `mode` (0..8), then the first
 // menu is built. `vehicle` is the board's track or crash junction, where it has one.
 bool __stdcall PrepareRecordsDisplayPage(void *screen, int mode, CgsID vehicle)
@@ -517,7 +517,7 @@ void CB3OnlineRecordsDisplayMenuPage::OpenMenu()
 
 // FUNCTION: 0x000b08a0 ?SetupTableData@CB3OnlineRecordsDisplayMenuPage@@
 // From phase 0 to 1: closes whatever widgets are open, lays out the table and its scroll bar, and
-// shows the "please wait" prompt.
+// shows "retrieving ranking list".
 void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
 {
     if (g_widgetMgr.m_table.m_active)
@@ -565,9 +565,9 @@ void CB3OnlineRecordsDisplayMenuPage::SetupTableData()
 
 // FUNCTION: 0x000b0ac0 ?RequestRows@CB3OnlineRecordsDisplayMenuPage@@QAEXXZ
 // Phase 2 (waiting for the lobby): when the request has finished, asks for the leaderboard rows
-// of the current board (boards 5/6 are per track, 7/8 per crash junction): the top, a range, or (page 2
-// with a buddy list) the friends of the buddy list (`pending` is IsFriend's answer); moves on to phase 3, or shows the failure
-// prompt when the request fails (or on a page above 2).
+// of the current board (boards 5/6 are per track, 7/8 per crash junction): those around the player ("my leaderboard"), those
+// from the top, or the player's friends (`pending` is IsFriend's answer); moves on to phase 3, or shows the failure
+// prompt when the request fails.
 // Each arm must test its own request, and `i` must be declared before `count`.
 void CB3OnlineRecordsDisplayMenuPage::RequestRows()
 {
@@ -662,8 +662,8 @@ void CB3OnlineRecordsDisplayMenuPage::RequestOwnRank()
 
 // FUNCTION: 0x000b0e50 ?UpdateWaitRanks@CB3OnlineRecordsDisplayMenuPage@@
 // Phase 3 (waiting for the rank list): a failed request shows the result prompt; a finished one
-// centres the view on the player's own rank (when on the first page), loads the rows and opens the
-// list.
+// centres the view on the player's own rank (for "my leaderboard"), loads the rows and opens the
+// list. The cursor gets the own row's number less 2: the top row, or below 0 when the player is one of the first two.
 void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -728,8 +728,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateWaitRanks()
 }
 
 // FUNCTION: 0x000b1080 ?UpdateMenu@CB3OnlineRecordsDisplayMenuPage@@QAEXXZ
-// Phase 0 (the menu): accept starts the query, back / the 0x10 button leaves with a sound, up/down move
-// the selection.
+// Phase 0 (the menu): accept starts the query, back leaves, Y opens the friends list, up/down move the selection.
 void CB3OnlineRecordsDisplayMenuPage::UpdateMenu()
 {
     unsigned short *selectedIndex = &m_page.pos;
@@ -780,8 +779,8 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
 }
 
 // FUNCTION: 0x000b1190 ?UpdateNormal@CB3OnlineRecordsDisplayMenuPage@@
-// Phase 4 (browsing the rank list): accept stores the highlighted entry and leaves, back returns
-// to the start phase, the 0x10 button leaves with a sound, up/down/page keys move the view and
+// Phase 4 (browsing the rank list): accept opens the highlighted player's statistics, back returns
+// to the menu, Y opens the friends list, up/down and the triggers (five ranks at a time) move the view and
 // refill the rows (SetupRankingData) when it scrolls past the first or last row.
 // The equal ends of the branches must be written out in each.
 void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()

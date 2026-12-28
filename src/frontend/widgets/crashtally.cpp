@@ -758,7 +758,7 @@ void CB3AftermathComponent::AddTallyRow(bool first, int count, int points)
 }
 
 // FUNCTION: 0x000b6dc0
-// The texture of bonus `mode` (1-7), despite the name.
+// The texture of bonus `mode` (1-7).
 int CB3AftermathComponent::BonusTexture(int mode)
 {
     int *textures = (int *)m_textures;

@@ -1,5 +1,5 @@
 // The screen that finds a game to join, CB3OnlineOptimatchMenuPage (0xA9560-0xAB320). As OPTIMATCH it shows a table of up to nine games
-// that fit the player's wishes, those of players of a similar rank first; as QUICK MATCH it joins the best one at once.
+// that fit the player's wishes, those of players of a similar rank first; as QUICK MATCH it joins the first one that fits.
 #ifndef FRONTEND_ONLINE_GAMEBROWSER_H
 #define FRONTEND_ONLINE_GAMEBROWSER_H
 
@@ -94,7 +94,7 @@ public:
     void             *m_filter;                     // +0x1924 a SLobbyFilter (frontend/screenviews.h): which games to show
     int               m_mode;                       // +0x1928
     unsigned          m_ownRank;                   // +0x192C
-    int               m_cur;                        // +0x1930 entries filled / selected
+    int               m_cur;                        // +0x1930 the entry to fill next
     int               m_1934;
     int               m_1938;
     char              m_pad193C[4];
