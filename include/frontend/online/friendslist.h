@@ -39,7 +39,7 @@ public:
     struct SEntry
     {
         const unsigned short *text;     // +0x00
-        bool                  disabled;  // +0x04 the other way round: true = the entry cannot be chosen
+        bool                  disabled;  // +0x04 the entry cannot be chosen
         char                  pad[3];
     };
 

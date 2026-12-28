@@ -137,7 +137,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
 
 // FUNCTION: 0x0007cf30 ?Update@CB3MyBurnoutProfileCreateNewPage@@
 // Per-frame update, only while the front end is in phase 5. State 0x11 is the name keyboard (g_widgetMgr.m_onScreenKeyboard):
-// the pad moves its cursor and A presses the event under it. Every other state polls the message
+// the pad moves its cursor and A presses the key under it. Every other state polls the message
 // box (m_profileMessageBox) and acts on the chosen item: 0 = the first item, 1 = the second, 2/3 = back,
 // 9..11 = save slot 0..2, 12 = B. State 6 counts the save time, 7 waits 1 s then shows the result (mode 4).
 // The repeated blocks (state 16, the ways back to the menu, the three save slots) must stay written out one by one.

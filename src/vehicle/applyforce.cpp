@@ -33,20 +33,20 @@ const float krSnapshotLead     = -0.5f;
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants364(float r) { return r * krSteerLeft + r * krSteerRight + r * krSnapshotTime + r * krSnapshotDistance + r * krSnapshotBlend + r * krSnapshotLead; }
 
-// FUNCTION: 0x001064b0 ?ApplyImpulse@CCarEntity@@
-HEADER_INLINE(void CCarEntity::ApplyImpulse(const CVec4 &impulse, const CVec4 &point))
+// FUNCTION: 0x001064b0 ?ApplyForce@CCarEntity@@
+HEADER_INLINE(void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point))
 
 // FUNCTION: 0x00106500
 // Must be `extern inline`, or its callers change.
-extern inline void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
+extern inline void CCarEntity::ApplyImpulse(const CVec4 &impulse, const CVec4 &point)
 {
-    m_impulse = Vec4Add(m_impulse, force);
-    CVec4 t = Vec4Cross(Vec4Sub(point, GetPosition()), force);
+    m_impulse = Vec4Add(m_impulse, impulse);
+    CVec4 t = Vec4Cross(Vec4Sub(point, GetPosition()), impulse);
     m_angImpulse = Vec4Add(m_angImpulse, t);
 }
 
 // FUNCTION: 0x00106590
-// Must be `extern inline` like ApplyForce (for 0x125E20), and noinline because ApplyImpulse (0x1064B0) must call it.
+// Must be `extern inline` like ApplyImpulse (for 0x125E20), and noinline because ApplyForce (0x1064B0) must call it.
 extern inline __declspec(noinline) void CCarEntity::TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) const
 {
     out = Vec4Cross(Vec4Sub(point, GetPosition()), force);

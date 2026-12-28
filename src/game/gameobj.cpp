@@ -1161,7 +1161,7 @@ bool CB3Game::StartTask()
 // FUNCTION: 0x00016ef0
 // Pausing: starts or stops the race clock with the race, hands the screen-saver flag to the graphics chip, and carries out
 // a player's request to pause (pauseRequest: also stops the voices, the music and the rumble) or to go on (resumeRequest:
-// only from the player who paused). Beware: g_gameRunning is true while the game RUNS, see app/appstate.h.
+// only from the player who paused).
 void CB3Game::UpdatePreSimulation()
 {
     // must stay: g_gameRunning read at each test, not kept in a local
@@ -1225,8 +1225,8 @@ void CB3Game::UpdatePreSimulation()
 static inline bool Differs(const CVec2 &a, const CVec2 &b) { return a.x != b.x || a.y != b.y; }
 
 // FUNCTION: 0x00017060
-// One simulation step: the online session's receive part, the world (unless it is held; g_gameRunning is true while the game
-// runs), the current task, then the session's send part.
+// One simulation step: the online session's receive part, the world (unless it is held),
+// the current task, then the session's send part.
 void CB3Game::UpdateCurrent()
 {
     g_netSession.Update();
@@ -1287,7 +1287,7 @@ bool CB3Game::BeginTask()
 }
 
 // FUNCTION: 0x000172d0
-// The name is the wrong way round: 0 while the world runs, 1 while it is held (g_gameRunning is true while the game runs).
+// 0 while the world runs, 1 while it is held.
 int CB3Game::IsHeld()
 {
     if (worldRunning && g_gameRunning)

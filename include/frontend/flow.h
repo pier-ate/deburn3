@@ -77,7 +77,7 @@ const unsigned __int64 kMenuStateOnlineCreateAccount = 0x94413E52D9756028ui64;  
 const unsigned __int64 kMenuStateOnlineOpenLobby = 0x94414018F8535FC2ui64;   // CB3OnlineOpenLobbyState
 const unsigned __int64 kMenuStateServerDisconnect = 0x94413E70BF8E74AFui64;   // CB3ServerDisconnectState
 
-// 0x463C48: the training film to play (CB3PlayVideoPage::Show), filled in by the flow states. Not a message.
+// 0x463C48: the training film to play (CB3PlayVideoPage::Show), filled in by the flow states.
 struct CFlowFilm
 {
     int   film;                        // +0x0 the film's number, one per language

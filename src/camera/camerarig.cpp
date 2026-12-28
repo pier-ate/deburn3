@@ -79,7 +79,7 @@ void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float f, float g)
 
 #pragma inline_depth()
 
-// The key line's point under ctx (NearestPointOnRoad returns the result slot it is given).
+// The cross line's point under ctx (NearestPointOnRoad returns the result slot it is given).
 static __forceinline __m128 CrossLinePoint(CRacerRoadPlace *o, CVec4 *ctx)
 {
     CVec4 t;
@@ -89,7 +89,7 @@ static __forceinline __m128 CrossLinePoint(CRacerRoadPlace *o, CVec4 *ctx)
 // FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXHPAUCRigOwner@@PBUCVec4@@HMHH_N@Z
 // Starts the rig on a subject: stores the mode, owner and look point, builds the basis through the
 // camera control (Select), puts the rig matrix at the transformed look point, and drops that point to
-// the ground (through the key line when `flag` is set); then hands `b` on.
+// the ground (through the cross line when `flag` is set); then hands `b` on.
 struct CRigCar                          // the car the rig looks at
 {
     char     pad00[0x204];
@@ -232,10 +232,10 @@ void CCamRig::Resume(float aspect)
 // FUNCTION: 0x00159e80 FlowShotSetup
 // Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
 // distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
-// dropped to the ground (through the key line when d0 is set) unless `noGround`; then hands `x74` on.
+// dropped to the ground (through the cross line when d0 is set) unless `noGround`; then hands `x74` on.
 // fov: really the angle round the car, out: the rig, six: what it looks at (ERigAim), e: the entry of its car, a: height,
 // b: distance, c: field of view, d: distance of the point looked at, ctl: the shot's basis, x74: the lens's aspect ratio (raw
-// bits), idx: the crash record, one1: use the key line, one2: `noGround`.
+// bits), idx: the crash record, one1: use the cross line, one2: `noGround`.
 void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CB3ChildBody *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
                               int x74, int idx, bool one1, bool one2)
@@ -318,8 +318,8 @@ extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
 
 // FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ
 // Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
-// position; the look point and the rig position follow, and the rig is dropped onto the ground (the key
-// line in mode 0 when m_onCrossLine is set, snapped otherwise); in mode 1 the drop below the key line is capped
+// position; the look point and the rig position follow, and the rig is dropped onto the ground (the cross
+// line in mode 0 when m_onCrossLine is set, snapped otherwise); in mode 1 the drop below the cross line is capped
 // (45 for the last of the 100 crash events, 25 otherwise).
 #pragma inline_depth()
 void CCamRig::Refresh()

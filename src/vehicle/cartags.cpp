@@ -388,7 +388,7 @@ static __forceinline void TagTransformPoint(CTagV4 *out, const CTagV3 *v, const 
 // inline_depth(0) here keeps CVec4::operator= (0x116A0) a call in these helpers, while they are expanded themselves.
 #pragma inline_depth(0)
 
-// A colour that is set member by member at first use (the bump bar's black frame).
+// A colour that is set member by member at first use (the health bar's black frame).
 struct CTagColour : CVec4
 {
     CTagColour(float r, float g, float b, float a)
@@ -399,7 +399,7 @@ struct CTagColour : CVec4
         w = a;
     }
 };
-// The bump bar's left offset in bar units (0x3B1F44). Must be a function: the original sets its static at first use.
+// The health bar's left offset in bar units (0x3B1F44). Must be a function: the original sets its static at first use.
 static __forceinline float TagBarLeft() { return 16.5f; }
 
 // Hands a set-up sprite to its draw callback.
@@ -412,12 +412,12 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 }
 #pragma inline_depth()
 
-// Must stay as they are: tri at the top of the function, the bar's height written out twice, `inv` as the bump bar's unit,
+// Must stay as they are: tri at the top of the function, the bar's height written out twice, `inv` as the health bar's unit,
 // `bar * 2.0f` again in the money line's call, `name = true` in both cases of case 5, `mine` set in two cases (it keeps
 // the CurrentEvent call in front of CheckIfNeedRevenge), TransformPoint called directly.
 // FUNCTION: 0x0018f060
 // Draws one tag at world position *pos: a name tag (moneyTag false: a triangle marker when far, otherwise
-// the text, a bump bar, a name line), or the money tag (text, money line, backdrop).
+// the text, a health bar, a name line), or the money tag (text, money line, backdrop).
 // `tags` is the CRaceResults (enabled[a] = the racer's tag is drawn as a text, modeValue = the style),
 // `b` the racer the tag is for, `c` the local racer.
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
@@ -432,9 +432,9 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     float w = (float)view->m_width;
     float h = (float)view->m_height;
     float halfW = 0.0f, halfBar = 0.0f;     // half the marker's width, half the bar's height
-    bool healthBar = false;       // draw the bump bar
+    bool healthBar = false;       // draw the health bar
     bool name = false;          // draw the racer's name line
-    float inv = invWindow.y / w;                      // later 1 / z, then the bump bar's unit
+    float inv = invWindow.y / w;                      // later 1 / z, then the health bar's unit
     float aspect = inv * window.x * h;                // the bar-height scale
     CVec2 zero(0.0f, 0.0f);     // the triangle's origin
     CVec2 anchor;               // the text position
@@ -662,7 +662,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     }
 
     if (healthBar) {
-        // The bump bar: a black frame, filled to the racer's bump amount.
+        // The health bar: a black frame, filled to the health of the racer's car.
         static float s_scale = TagBarLeft();       // 0x754BB0 (guard bit 1 of 0x754BB4)
         static CTagColour s_black(0.0f, 0.0f, 0.0f, 1.0f);    // 0x754BA0 (guard bit 2)
         inv = cw * 0.015625f;   // the bar's unit

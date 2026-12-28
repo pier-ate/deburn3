@@ -1449,7 +1449,7 @@ void CTrackAudio::PlayPropHit(int idx, const CVec4 *pos, bool one, float f)
 }
 
 // FUNCTION: 0x0014e780
-// Dispatches on the cue type (0,1,4,5 one handler; 2,3,6 the other). Must stay a chain of tests: a switch gives a jump table.
+// Dispatches on the kind of the part (0,1,4,5 one handler; 2,3,6 the other). Must stay a chain of tests: a switch gives a jump table.
 void CTrackAudio::PlayBodyPartHit(char flag, int type, const CVec4 *pos, float t)
 {
     CONV_STACK_THIS();
@@ -1495,15 +1495,15 @@ struct CCueCarLoop
 };
 
 // FUNCTION: 0x0014e7d0
-// Starts the layered loop of each car (type-2 emitter) taking part in a cue, at the cue position, 2.5 times as loud
-// when the other side is a type 0/1/2 emitter; then the plain start for a type 3/4 pair.
-void CTrackAudio::PlayCarHit(const CVec4 *pos, const CCollidingPair *cue, float t)
+// Starts the layered loop of each car of type 2 in the pair, at the place of the contact, 2.5 times as loud
+// when the other side is of type 0/1/2; then the plain start for a pair of types 3/4.
+void CTrackAudio::PlayCarHit(const CVec4 *pos, const CCollidingPair *pair, float t)
 {
     float scale = 1.0f;
-    if (cue->m_a->m_type == 2) {
-        CCueCarLoop *car = (CCueCarLoop *)cue->m_a->m_car;
+    if (pair->m_a->m_type == 2) {
+        CCueCarLoop *car = (CCueCarLoop *)pair->m_a->m_car;
         int slot = car->m_racer->m_slot;
-        signed char otherType = cue->m_b->m_type;
+        signed char otherType = pair->m_b->m_type;
         float level = car->m_speed;
         if (otherType == 0 || otherType == 1 || otherType == 2)
             scale *= 2.5f;
@@ -1520,10 +1520,10 @@ void CTrackAudio::PlayCarHit(const CVec4 *pos, const CCollidingPair *cue, float 
         else
             PlayCarNudge(pos, t);
     }
-    if (cue->m_b->m_type == 2) {
-        CCueCarLoop *car = (CCueCarLoop *)cue->m_b->m_car;
+    if (pair->m_b->m_type == 2) {
+        CCueCarLoop *car = (CCueCarLoop *)pair->m_b->m_car;
         int slot = car->m_racer->m_slot;
-        signed char otherType = cue->m_a->m_type;
+        signed char otherType = pair->m_a->m_type;
         float level = car->m_speed;
         if (otherType == 0 || otherType == 1 || otherType == 2)
             scale *= 2.5f;
@@ -1543,9 +1543,9 @@ void CTrackAudio::PlayCarHit(const CVec4 *pos, const CCollidingPair *cue, float 
         else
             PlayCarNudge(pos, t);
     }
-    signed char typeA = cue->m_a->m_type;
+    signed char typeA = pair->m_a->m_type;
     if (typeA == 3 || typeA == 4) {
-        signed char typeB = cue->m_b->m_type;
+        signed char typeB = pair->m_b->m_type;
         if (typeB == 3 || typeB == 4)
             PlayCarCrash(pos, t);
     }
@@ -1564,27 +1564,27 @@ static __forceinline void CallPropHit(CTrackAudio *ta, int idx, const CVec4 *pos
 }
 
 // FUNCTION: 0x0014e960
-// Starts the sound of a cue from the types of its two emitters (0-4 / 5-6 / car).
-void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *cue)
+// Starts the sound of two objects that touch, by their types (0-4 a car, 5-6 a prop, 7 a loose part of a car).
+void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
 {
-    signed char typeA = cue->m_a->m_type;
+    signed char typeA = pair->m_a->m_type;
     CVec4 pos;
-    pos = cue->m_pos;
+    pos = pair->m_pos;
     switch (typeA) {
     case 0: case 1: case 2: case 3: case 4:
-        switch (cue->m_b->m_type) {
+        switch (pair->m_b->m_type) {
         case 0: case 1: case 2: case 3: case 4:
-            PlayCarHit(&pos, cue, cue->m_t);
+            PlayCarHit(&pos, pair, pair->m_t);
             return;
         case 5: case 6:
             if (typeA != 0) {
-                CCollidingBody *carB = cue->m_b->m_car;
+                CCollidingBody *carB = pair->m_b->m_car;
                 if (carB->m_prop)
-                    CallPropHit(this, g_propKinds[carB->m_prop[2]], &pos, cue->m_t);
+                    CallPropHit(this, g_propKinds[carB->m_prop[2]], &pos, pair->m_t);
             }
             return;
         case 7: {
-            CCollidingBody *carB = cue->m_b->m_car;
+            CCollidingBody *carB = pair->m_b->m_car;
             if (!carB->m_partKind)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else
@@ -1594,19 +1594,19 @@ void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *cue)
         }
         break;
     case 5: case 6:
-        switch (cue->m_b->m_type) {
+        switch (pair->m_b->m_type) {
         case 0: case 1: case 2: case 3: case 4:
-            PlayCarHit(&pos, cue, cue->m_t);
+            PlayCarHit(&pos, pair, pair->m_t);
             return;
         case 5: case 6:
-            if (cue->m_b->m_type != 0) {
-                CCollidingBody *carB = cue->m_b->m_car;
+            if (pair->m_b->m_type != 0) {
+                CCollidingBody *carB = pair->m_b->m_car;
                 if (carB->m_prop)
-                    CallPropHit(this, g_propKinds[carB->m_prop[2]], &pos, cue->m_t);
+                    CallPropHit(this, g_propKinds[carB->m_prop[2]], &pos, pair->m_t);
             }
             return;
         case 7: {
-            CCollidingBody *carB = cue->m_b->m_car;
+            CCollidingBody *carB = pair->m_b->m_car;
             if (!carB->m_partKind)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else

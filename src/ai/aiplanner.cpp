@@ -117,7 +117,7 @@ void CRoadSeg::GetRoadDirection(unsigned short node, CVec4 *out)
 }
 
 // FUNCTION: 0x00174a50
-// True when node a is ahead of node b along the track (within half its length on a loop).
+// True when node a is at or ahead of node b along the track (within half its length on a loop).
 // Must stay free of stores through pointers or references: the callers' code depends on it (0x176AF0).
 bool CRoadSeg::IsAtOrAhead(unsigned short a, unsigned short b)
 {
@@ -219,7 +219,7 @@ void CAIPlanner::UpdateRoadDistance()
 }
 
 // FUNCTION: 0x00178aa0
-// The path's current direction (m_divertedPosition when m_diverted is set, else m_targetPosition).
+// The place the path heads for (m_divertedPosition when m_diverted is set, else m_targetPosition).
 CVec4Raw CAIPathState::GetTargetPosition()
 {
     if (m_diverted) {
@@ -1184,8 +1184,8 @@ static __forceinline void UpdateRoadDistanceInl(CAIPlanner *p)
     p->m_targetAcross = p->m_seg->Distance(p->m_targetNode, &p->m_targetPoint, 0.0f);
 }
 
-// The lane's three edge points (current, middle, far) on the side the lane step picked (1 = left, 2 = right).
-// The side and the first node must be parameters: after the lane step the game tests its own copies (0x177075, 0x1770A6).
+// The lane's three edge points (current, middle, far) on the side of the corner found (1 = left, 2 = right).
+// The side and the first node must be parameters: after the search the game tests its own copies (0x177075, 0x1770A6).
 static __forceinline void LaneEdgeSetup(CAIPlanner *p, const int &side, const unsigned short &first)
 {
     if (side == 2) {
@@ -1228,7 +1228,7 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned shor
 }
 
 // FUNCTION: 0x00176af0
-// Moves the planner's target on to the next lane step and chooses which of its three nodes (m_cornerStartNode near, m_cornerApexNode middle,
+// Moves the planner's target on to the next corner and chooses which of its three nodes (m_cornerStartNode near, m_cornerApexNode middle,
 // m_cornerEndNode far) to head for. The repeated ends, the two whole AIFindNextCorner calls and the order of the stores must stay.
 void CAIPlanner::CalculateNextTargetPosition()
 {
@@ -1237,7 +1237,7 @@ void CAIPlanner::CalculateNextTargetPosition()
 
     if (m_cornerKind != 0 && m_cornerKind != 1) {
         // Lane following is off (or being re-acquired): step the lanes, hopping to the linked segments until
-        // one has a lane step (link 0 first, then link 1).
+        // one has a corner (link 0 first, then link 1).
         if (!FindNextCorner()) {
             CRoadSeg *startSeg = SegOf(this);
             int startNode = (unsigned short)m_node;
@@ -1268,7 +1268,7 @@ void CAIPlanner::CalculateNextTargetPosition()
             } while (!FindNextCorner());
             goto stepped;
         noStep:
-            // no lane step found: start from the node itself, half way along its track
+            // no corner found: start from the node itself, half way along its track
             m_cornerSide = 0;
             m_cornerStartNode = m_node;
             m_cornerEndNode = SegOf(this)->m_track->m_count - 1;
@@ -1390,7 +1390,7 @@ void CAIPlanner::CalculateNextTargetPosition()
 }
 
 // FUNCTION: 0x001771d0
-// Steps the planner's lane state: from its lane-following node (+0x210) or, when that is unset,
+// Finds the next corner of the road: from the planner's lane-following node (+0x210) or, when that is unset,
 // from the planner's node (+0x1D8). The two calls differ only in that argument.
 bool CAIPlanner::FindNextCorner()
 {
@@ -1402,7 +1402,7 @@ bool CAIPlanner::FindNextCorner()
                       &m_cornerSpeed, &m_29c, &m_cornerAngle, &m_cornerSide, &m_cornerKind, &m_takeDrifting, &m_wideApex);
 }
 
-// An entry of the lane-step table (g_trackDataTables[2], 12 bytes, sorted by m_seg; count g_trackDataTables[6]).
+// An entry of the table of corners (g_trackDataTables[2], 12 bytes, sorted by m_seg; count g_trackDataTables[6]).
 struct SCornerEntry
 {
     unsigned short m_startNode;                 // +0x00
@@ -1434,12 +1434,12 @@ static __forceinline unsigned short CornerStepNode(const CRoadSeg *seg, unsigned
     return CornerWrapNode(seg, node + delta);
 }
 
-// The tail of the lane step: the angle (degrees) between the directions at the two nodes.
+// The end of the search: the corner's angle (degrees) between the directions at the two nodes.
 #define CORNER_ANGLE(self, seg)     do {         (seg)->GetRoadDirection((self)->m_cornerStartNode, &p0);         (seg)->GetRoadDirection((self)->m_cornerEndNode, &p1);         p0.Normalise();         p1.Normalise();         (self)->m_cornerAngle = AIAcosf(p0.Dot(p1)) * 57.29578f;     } while (0)
 
 // FUNCTION: 0x001772a0
-// Looks the segment up in the lane table (sorted by segment): the nearest corner entry ahead of `node` gives the lane
-// state, and its first and last nodes are moved outwards by the corner distance, which grows with the speed (more when
+// Looks the segment up in the table of corners (sorted by segment): the nearest entry ahead of `node` gives the results,
+// and its first and last nodes are moved outwards by the corner distance, which grows with the speed (more when
 // drifting). Without one, a corner whose last node is still ahead is taken as it is. *f = the corner's angle in degrees.
 bool __stdcall AIFindNextCorner(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
                           float *d, float *e, float *f, int *g, int *h, char *i, char *j)

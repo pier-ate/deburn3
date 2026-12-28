@@ -1,6 +1,6 @@
 // esc464: callees of PoolCarUpdate's tow link (0x120F30, 0x121051-0x121383): the out-of-line vector helpers
 // (operator- 0x11570, operator*= 0x115C0, Normalise 0x11640, TransformPoint 0x13CA0, Dot 0x13C60) as the real
-// bodies, TorqueAt 0x106590 (ApplyImpulse 0x1064B0's callee), VelocityAt 0x1066A0 and ContactImpulse2 as the real
+// bodies, TorqueAt 0x106590 (ApplyForce 0x1064B0's callee), VelocityAt 0x1066A0 and ContactImpulse2 as the real
 // bodies. Same pattern as carbody.wheels.cpp.
 #include "common/pin.h"
 #include "core/conv.h"

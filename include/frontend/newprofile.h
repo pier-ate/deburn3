@@ -12,8 +12,8 @@ void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen);
 // 0x7DFA0 (screen=EAX; called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): confirm on the name screen.
 void FeProfileNameConfirm(CB3MyBurnoutProfileCreateNewPage *screen);
 
-// 0x7DBD0 (event=EAX, screen=ECX; called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): profile/save menu
-// event handler.
+// 0x7DBD0 (event=EAX, screen=ECX; called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): hands
+// an event of the save system to the NEW PROFILE screen.
 void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int event);
 // 0x7D8B0 (mode=EDI, screen=ESI): opens the prompt for a state.
 void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen);

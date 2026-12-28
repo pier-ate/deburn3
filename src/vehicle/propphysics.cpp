@@ -92,7 +92,7 @@ struct CDragView
 // stays a call there, and an inline function would become a call too.
 #define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
 
-// ---- 0x119F40: resets one 0x780-byte slot record (the 0x20-entry array walked by 0x110280) ----
+// ---- 0x119F40: resets one loose prop (0x780 bytes; 0x110280 walks the array of 0x20) ----
 // The two work areas inside the record: the prop's own contact list (+0x230) and its hull (+0x570).
 struct CPropContacts                      // a contact list (vehicle/contactstore.h) with room for 8 triangles
 {
@@ -119,8 +119,7 @@ struct CPropHull                      // a CHull (vehicle/collisionhull.h) with 
     char  m_store10[0x210 - 0x1A4];     // +0x1A4
 };
 typedef char CheckSize_CPropHull[sizeof(CPropHull) == 0x210 ? 1 : -1];
-// A prop of the track that a crash has knocked loose (0x780 bytes, 32 of them in the car manager). Nothing to do with the rumble
-// of the pads.
+// A prop of the track that a crash has knocked loose (0x780 bytes, 32 of them in the car manager).
 struct CLooseProp
 {
     char         pad000[0x200];
@@ -436,7 +435,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     dirv *= s;
                     if (!drv && !m_damage->deformed)
                         dirv *= 0.5f;
-                    ((CCarEntity *)this)->ApplyImpulse(dirv, *cp);
+                    ((CCarEntity *)this)->ApplyForce(dirv, *cp);
                 }
             }
         } else {
@@ -468,7 +467,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             CWheelRec *wheel = &m_wheels[w];
             if (wheel->m_landed) {
                 force *= 1.0f / (float)hits;
-                ((CCarEntity *)this)->ApplyForce(force, wheel->m_pos);
+                ((CCarEntity *)this)->ApplyImpulse(force, wheel->m_pos);
             }
         }
     }
@@ -556,7 +555,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
 #include "vehicle/crashprops.h"
 
 // FUNCTION: 0x00119f40
-// Initialises a prop object: a cleared rigid body of kind 6, no prop, no life time, an empty contact list of its own, and
+// Initialises a prop object: a cleared rigid body of kind 6, no place in the prop table, no life time, an empty contact list of its own, and
 // the box hull pointed at the tables inside the object.
 void ConstructProp(CLooseProp *s)
 {
@@ -589,7 +588,7 @@ void ConstructProp(CLooseProp *s)
 
 // FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z
 // Turns a prop into a loose object: model = its matrix (moved in place from now on), vec = the two corners of its box,
-// prop = the prop's own flags. Works out its mass from the ground area, lets it live for 10 seconds, and throws it off
+// prop = its entry in the prop table (g_loosePropTable). Works out its mass from the ground area, lets it live for 10 seconds, and throws it off
 // at random. Each random component must be scaled and shifted in two statements.
 bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
 {

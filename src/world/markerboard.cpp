@@ -1,4 +1,4 @@
-// The glow of a light that hangs on a model.
+// The textured board over a check, finish or split line (world/eventmarkers.h).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -34,14 +34,14 @@ inline float UnplacedConstants499(float r) { return r * krHalfFrame; }
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50
 extern float g_debugQuadAlpha;         // 0x004A1D34 (the float after g_blendMode 0x4A1D30)
 
-// The pose a model light hangs on: position and facing.
+// The place of a marker in the event's data: position and facing.
 struct SMarkerPose
 {
     CVec4 pos;                          // +0x00
     CVec4 dir;                          // +0x10
 };
 
-// A vertex of the light's quad: the RW immediate-mode layout (0x20 bytes).
+// A vertex of the board: the RW immediate-mode layout (0x20 bytes).
 struct SMarkerVert
 {
     float        x, y, z;               // +0x00
@@ -61,9 +61,9 @@ static __forceinline void PackColour(CRGBA *c, const CVec4 *colour)
 #pragma inline_depth()
 
 // FUNCTION: 0x0019aac0
-// Draws the light's glow: a camera-facing-ish quad of 10 x 5 units around the light (centre lifted
-// by 11 on Y), textured with `material` and tinted with `colour`, as a four-vertex triangle strip
-// through the debug-draw state. `this` is a slot whose first field points to the light's pose.
+// Draws the board: a quad of 20 x 10 units across the marker's facing, its centre 11 above the marker,
+// textured with `material` and tinted with `colour`, as a four-vertex triangle strip
+// through the debug-draw state. `this` is a slot whose first field points to the marker's place.
 // Must stay: `posv` and `liftv` as __m128 locals, and the position read again before the last corner.
 void CMarkerBoard::Draw(int material, const CVec4 *colour)
 {

@@ -11,8 +11,8 @@
 
 enum { kMaxCarAlarms = 4 };
 
-// A world sound cue (0x30 bytes): a position, a time and two emitter references (0x14E960 picks the
-// sound by their types).
+// Two objects that touch (CCollidingPair, 0x30 bytes): the place, the strength and the two entity slots. 0x14E960 picks the
+// sound by the types of the slots.
 struct CCollidingBody
 {
     char     pad000[0x194];
@@ -282,10 +282,10 @@ struct CTrackAudio
     void PlayGlassWindscreen(const CVec4 *pos, void *x, bool flag);      // this=EAX, ret 0xC
     void PlayGlassSides(const CVec4 *pos, void *x, bool zero);      // this=EAX, ret 0xC
     void PlayLargePartDeform(const CVec4 *pos, float t);                // this=EAX, pos=EDX, t=XMM0
-    // 0x0014E960 (this=EAX, cue=ECX): starts the sound for a cue from its two emitter types.
-    void DealWithObjectObjectCollision(const CCollidingPair *cue);
-    // 0x0014E7D0 (this and t on the stack, ret 8; cue=ESI, pos=EDI).
-    void PlayCarHit(const CVec4 *pos, const CCollidingPair *cue, float t);
+    // 0x0014E960 (this=EAX, pair=ECX): starts the sound of two objects that touch, by their types.
+    void DealWithObjectObjectCollision(const CCollidingPair *pair);
+    // 0x0014E7D0 (this and t on the stack, ret 8; pair=ESI, pos=EDI).
+    void PlayCarHit(const CVec4 *pos, const CCollidingPair *pair, float t);
     // 0x00150480 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4). Must keep flag first: the callers push it last.
     void PlayWheelHit(bool flag, const CVec4 *pos, float t);
     void PlayCarCrash(const CVec4 *pos, float t);                // 0x14F690 pos=EAX, this and t on the stack, ret 8

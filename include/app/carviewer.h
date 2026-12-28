@@ -1,6 +1,5 @@
 // The developers' car viewer (CCarViewer, vtable 0x3A9154, g_game+0x2D0F0; src/app/carviewer.cpp): one car on an empty stage, with a camera
-// that the pad turns round it. The menus of the retail game never start it; SetupTracker (game/eventrequest.h) would. The
-// name of this file is wrong: it has nothing to do with booting.
+// that the pad turns round it. The menus of the retail game never start it; SetupTracker (game/eventrequest.h) would.
 // Also the viewer's reads of the pad (0x11FB0-0x126A0). "OnlinePad" is a misnomer too: they read the active player's pad, an
 // entry of g_onlinePlayers, which is the array of all CPads (0x188 bytes each).
 #ifndef APP_CARVIEWER_H

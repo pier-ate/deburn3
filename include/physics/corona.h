@@ -371,6 +371,6 @@ extern CB3EffectsManager g_effectsManager;
 void __stdcall FxScrapeSparks(CB3EffectsManager *fx, SCarBody *car);
 struct CCollidingBody;
 void __stdcall FxSlidingCar(CB3EffectsManager *fx, CCollidingBody *car);        // 0x186030 (fx=EBX, car on the stack, ret 4)
-// 0x183BD0 (fx and cue on the stack, ret 8; caller 0x183A16 in 0x1839E0): the contact dispatcher.
-void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *cue);
+// 0x183BD0 (fx and pair on the stack, ret 8; caller 0x183A16 in 0x1839E0): the contact dispatcher.
+void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair);
 #endif

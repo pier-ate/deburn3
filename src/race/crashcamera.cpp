@@ -1022,8 +1022,8 @@ bool CB3CrashCameraDirector::IsPlaceOnRoad(CWorldPos *ctx)
     return (7 & ((CFlowSegInfo *)WalkLanesToFindPosition(idx, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_road, &idx, ctx))->m_table->m_rows[idx].m_flags) != 5 ? true : false;
 }
 
-// Views for 0x166C90: the key table behind a WalkLanesToFindPosition handle also carries the point indices (+0x00)
-// and one 10-byte row per key (+0x08) whose bytes +4/+5 are 0xFF while the key is unused.
+// Views for 0x166C90: the node table of the road segment that WalkLanesToFindPosition returns also has the point indices
+// (+0x00) and one 10-byte row per node (+0x08) whose bytes +4/+5 are 0xFF while the node has no segment on that side.
 struct CFlowNodeRow2
 {
     char          pad00[4];
@@ -1048,7 +1048,7 @@ struct CWorldPosY
     float m_y;                          // +0x04
 };
 
-// The point of key `idx`, blended by t towards the next key's (GetPositionAtParam 0x163440, written out). Must be __forceinline;
+// The point of node `idx`, blended by t towards the next node's (GetPositionAtParam 0x163440, written out). Must be __forceinline;
 // the point table must be read again for each point and the first point stored through a reference.
 static __forceinline CVec4 FlowPositionAtParam(float t, unsigned short idx, CFlowNodeTable2 *table, int base)
 {
@@ -1070,8 +1070,8 @@ static __forceinline bool FlowAboveNode(unsigned short idx, CWorldPos *ctx, CFlo
 }
 
 // FUNCTION: 0x00166c90
-// True while the place at `ctx` is no lower than 3 m (kMinusThree) below the second road point of the key it is on; false
-// for keys that are unused.
+// True while the place at `ctx` is no lower than 3 m (kMinusThree) below the second road point of the node it is on; false
+// for nodes that have no segment beside them.
 bool CB3CrashCameraDirector::IsAboveGround(CWorldPos *ctx)
 {
     CFlowDriver *d;

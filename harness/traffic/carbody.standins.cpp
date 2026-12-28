@@ -42,8 +42,8 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int a, int b)
 void CCarView::StartLoosePart() { g_s = (int)this; g_clob(1); }
 
 // 0x125100 CSlotCar::FireAirRamWithDirection is the real body (src, m15); its callees:
-// 0x106500 CCarEntity::ApplyForce: this=EAX, force=ECX, point on the stack, ret 4.
-__declspec(noinline) void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
+// 0x106500 CCarEntity::ApplyImpulse: this=EAX, force=ECX, point on the stack, ret 4.
+__declspec(noinline) void CCarEntity::ApplyImpulse(const CVec4 &force, const CVec4 &point)
 {
     CONV_STACK(point);
     g_s = (int)this;

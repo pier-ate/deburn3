@@ -29,7 +29,7 @@ struct CDebugArrow
     void Set(const CVec4 &colour, const CVec4 &tail, const CVec4 &tip, const CVec4 &head1, const CVec4 &head2);
 };
 
-// An axis-aligned box (min, max), as returned by 0x128D40.
+// An axis-aligned box, its upper corner first, as returned by 0x128D40.
 struct CDebugBox
 {
     CVec4 max;

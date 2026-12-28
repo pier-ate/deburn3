@@ -1,5 +1,5 @@
 // The camera that a view is drawn with (CViewCamera, cg1/viewcamera.h): its per-frame update and its texture-projection
-// matrix. No movie player here, in spite of the file's name.
+// matrix.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

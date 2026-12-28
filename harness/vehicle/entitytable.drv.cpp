@@ -282,8 +282,8 @@ bool GenerateContactsFor(CHullPairBlock *block)
     return g_s != 0;
 }
 // 0x10A490 and 0x1066A0 CPlayerCar::VelocityAt: the real bodies (entitytable.bind.cpp).
-// 0x106500 CCarEntity::ApplyForce: this=EAX, force=ECX, point on the stack, ret 4, aligned frame.
-void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
+// 0x106500 CCarEntity::ApplyImpulse: this=EAX, force=ECX, point on the stack, ret 4, aligned frame.
+void CCarEntity::ApplyImpulse(const CVec4 &force, const CVec4 &point)
 {
     CONV_STACK(point);
     ALIGN_NEED();

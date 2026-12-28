@@ -55,7 +55,7 @@ struct CCarView
     CVec4         m_direction;          // +0xC0 the velocity's direction
     char          padD0[0xE0 - 0xD0];
     CVec4         m_angMomentum;                 // +0xE0 (0x120AA0 removes the part along the matrix's first row)
-    CVec4         m_force[5];           // +0xF0 impulse, angular impulse, force, torque, +0x130
+    CVec4         m_force[5];           // +0xF0 force, torque, impulse, angular impulse, +0x130
     char          pad140[0x170 - 0x140];
     CVec4         m_contactNormal;                // +0x170
     char          pad180[0x190 - 0x180];

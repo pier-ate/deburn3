@@ -163,8 +163,8 @@ extern float g_crashWheelLever;
 // FUNCTION: 0x00125100 ?FireAirRamWithDirection@CSlotCar@@
 // The crash kick of a car: an impulse dir * 10 * mass (+0x1F0) * scale at a body point picked by the flags
 // (8/4: the side box extents +0x1D0/+0x1E0 along -right; 0x21/0x42: front/back +0x1D8/+0x1E8 along fwd, scale
-// x1.2; upside down: +0x1D4 * 0.8 along up). Flags 0x90 add the impulse to the force +0x110, otherwise only its
-// torque is applied (ApplyForce, then +0x110 restored). Sets the damage block's kick state (+0xCC4 -> +0xFF0,
+// x1.2; upside down: +0x1D4 * 0.8 along up). Flags 0x90 add it to the impulse sum +0x110, otherwise only its
+// turn is applied (ApplyImpulse, then +0x110 restored). Sets the damage block's kick state (+0xCC4 -> +0xFF0,
 // +0xFFC time, +0x1015 |= 6 for flags without 0xE0) and plays the crash sound.
 void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
 {
@@ -193,7 +193,7 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
     if (0.0f > m[1].y)
         pt = Vec4Add(pt, m[1] * c->m_boxMax.y * 0.8f);
     CVec4 iv = dir * g_crashKickScale * c->m_mass * scale;
-    CVec4 imp;                          // must be a copy for ApplyForce; the force add uses iv
+    CVec4 imp;                          // must be a copy for ApplyImpulse; the plain add uses iv
     imp.v = iv.v;
     if (!(flags & 0xE0)) {
         kick.x = 0.0f;
@@ -207,7 +207,7 @@ void CSlotCar::FireAirRamWithDirection(int flags, float scale, void *dirp)
     if (!(flags & 0x90)) {
         CVec4 saved;
         saved.v = c->m_impulse.v;
-        ((CCarEntity *)c)->ApplyForce(imp, pt);
+        ((CCarEntity *)c)->ApplyImpulse(imp, pt);
         c->m_impulse.v = saved.v;
     } else {
         CCarEntity *e = (CCarEntity *)c;
@@ -630,13 +630,13 @@ void UpdateCrashSteering(CVehicle *car)
         CCarEntity *e = (CCarEntity *)c;
         CVec4 up = c->m_matrix->row[1] * g_crashWheelLever;
         CVec4 at = Vec4Add(up, P);
-        e->ApplyImpulse(imp, at);
+        e->ApplyForce(imp, at);
         imp = fwd * (G * slip);
         CMatrix *bm = c->m_matrix;
         up = bm->row[1] * g_crashWheelLever;
         CVec4 pivot = bm->row[3];
         at = Vec4Add(pivot, up);
-        e->ApplyImpulse(imp, at);
+        e->ApplyForce(imp, at);
     }
 }
 

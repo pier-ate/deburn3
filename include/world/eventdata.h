@@ -1,6 +1,6 @@
 // The data of the event about to be played (CB3GameData): the start grid, checkpoints, pickups, ramps, traffic, road splines and
 // track data, read from the track's file in steps (src/world/eventdata.cpp). The object lives at +0x1265C0 inside the world
-// object, which 0x1A99F0 constructs. The "Env" in the names here is misleading: the sky and the sun are world/environment.h.
+// object, which 0x1A99F0 constructs; world/eventmarkers.h is another view of it.
 #ifndef WORLD_EVENTDATA_H
 #define WORLD_EVENTDATA_H
 
@@ -167,7 +167,7 @@ public:
     bool Prepare();                     // 0x0018B250 (this EDI): the load state machine
 
     // For Update (0x18BC90); +0x428, +0x42C and +0x56C are fields inside the unnamed parts above.
-    unsigned char m_numPickups;           // +0x58C slots updated per frame
+    unsigned char m_numPickups;           // +0x58C pickups updated per frame
     CEventPlaces *&Data() { return *(CEventPlaces **)&m_564[0x56C - 0x564]; }
     int      &NearRampKinds() { return *(int *)&m_nearRampKinds[0]; }
     int      &NearRampKind1() { return *(int *)&m_nearRampKinds[4]; }
@@ -176,7 +176,7 @@ public:
 
 // The tables of the loaded track's data, nothing about pickups; pointers are kept as ints. The named members are in SEntityLayout
 // (debug/entitylayout.h, from m_trackData on). The indices:
-//   0 the block they lie in (CTrackData)    1 road segments (CRoadTrack), 5 how many    2 lane steps, 6 how many
+//   0 the block they lie in (CTrackData)    1 road segments (CRoadTrack), 5 how many    2 corners, 6 how many
 //   3 speed profiles of the AI, 7 how many  4 the points of the road (CVec4)            8 the splits, 9 how many
 #ifndef OWN_g_trackDataTables
 #define g_trackDataTables IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164

@@ -98,8 +98,8 @@ enum { OFFLINE_SINGLE_RACE = 0, OFFLINE_LAP_ELIMINATION = 2, OFFLINE_ROAD_RAGE =
 extern char g_offlineEvents[14][9];     // 0x003EC978 (assets/main.cpp)
 extern char g_onlineEvents[12][9];      // 0x003EC9F8
 
-// The event list of the lap counter (g_game.crashTournament, 0x004D5270; track/crashtournament.h), whose count[0] counts the events and count[1] takes the
-// request's car count here.
+// The event list of the crash tournament (g_game.crashTournament, 0x004D5270; track/crashtournament.h): count[0] counts the
+// events and count[1] takes the request's number of cars.
 struct CCrashTournamentEvents
 {
     char  pad00[0x08];

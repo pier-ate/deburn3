@@ -1,4 +1,4 @@
-// CCrashTournamentTurn: not laps, but the round and the turn of the crash tournament. It is a second view of the tournament task,
+// CCrashTournamentTurn: the round and the turn of the crash tournament. It is a second view of the tournament task,
 // CB3TurnBasedCrashChallenge (track/racetasks.h), in the same memory: CB3Game::crashTournament (g_game+0x2E0D0, 0x004D5270).
 #ifndef TRACK_CRASHTOURNAMENT_H
 #define TRACK_CRASHTOURNAMENT_H

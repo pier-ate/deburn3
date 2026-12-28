@@ -87,7 +87,7 @@ inline bool CEntitySlot::CanCollide(const CEntitySlot *other) const
     return g_collideTable[Category()][other->Category()];
 }
 
-// ---- 0x110280: the vehicle bank (all per-race car and rumble records) reset ----
+// ---- 0x110280: the vehicle bank (all per-race records of cars, loose props and body parts) reset ----
 struct CLooseProp;
 struct CLooseBodyPart;
 void ConstructProp(CLooseProp *s);           // 0x00119F40 (src/vehicle/propphysics.cpp)
@@ -230,7 +230,7 @@ float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *t
 }
 
 // FUNCTION: 0x00110280
-// Resets a vehicle bank to its initial state: all car slots, rumble slots, net counters and the per-slot tuning/cull totals.
+// Resets a vehicle bank to its initial state: all cars, loose props and body parts, net counters and the per-slot tuning/cull totals.
 void __stdcall ResetVehicleBank(CVehicleBank *bank)
 {
     for (int i = 0; i < 2; i++)
@@ -296,7 +296,7 @@ typedef char CheckH[offsetof(CVehicleBank, m_groupB) == 0x2CCA0 ? 1 : -1];
 typedef char CheckE[offsetof(CVehicleBank, m_numContacts) == 0xE9C90 ? 1 : -1];
 typedef char CheckI[offsetof(CVehicleBank, m_numCars) == 0xE6C80 ? 1 : -1];
 
-// What 0x110420 reaches through the network session and the crash-cue lists (partial layouts).
+// What 0x110420 reaches through the network session and the prop lists (partial layouts).
 struct CSessionPeerView { char pad00[4]; };
 struct CPeerView
 {
@@ -380,10 +380,10 @@ static __forceinline CLocalSlot *LocalCarAt(int i)
     return i < g_localCountA ? &g_localSlotA + i : 0;
 }
 
-// The cue rows, counts, records and matrices read here are fields of g_crashPropTable 0x737674 (debug/entitymgr.h).
+// The prop types, counts, records and matrices read here are fields of g_crashPropTable 0x737674 (debug/entitymgr.h).
 // FUNCTION: 0x00110420 ResetEntityTable
 // Resets the whole entity table of the world: clears the net stamps, the car records and the slot pools, binds every racer's
-// car to a slot and gives each prop at the roadside one (type 5; the g_cue... tables are those of the crash props): in the
+// car to a slot and gives each prop at the roadside one (type 5): in the
 // crash modes the props of the 19 sections from just behind the player on, in Road Rage none (Active() is slot 44 of the game
 // mode, IsRoadRage), else those of all sections.
 bool ResetEntityTable(CVehicleBank *bank)
@@ -720,12 +720,12 @@ void RetireFinishedSlots(CRetireView *t)
             } else if (s->type == 6) {
                 CCrashObj *o = (CCrashObj *)s->obj;
                 SLoosePropTable *ct = &g_loosePropTable;
-                unsigned *cue = o->m_prop;
+                unsigned *prop = o->m_prop;
                 int c = 0;
                 if (ct->count > 0) {
                     unsigned *p = ct->props;
                     do {
-                        if (cue == p)
+                        if (prop == p)
                             break;
                         c++;
                         p++;
@@ -1287,7 +1287,7 @@ void __stdcall HandleCarContact(void *world, CSlotContact *pair)
     CVec4 force;
     float strength = ContactImpulseBox(carB, carA, &res->point, &vel, &res->normal, g_netClockTick, &force);
     if (strength > 0.0f) {
-        ((CCarEntity *)carA)->ApplyForce(force, res->point);
+        ((CCarEntity *)carA)->ApplyImpulse(force, res->point);
         res->depth = strength;
     } else {
         res->depth = 0.0f;
@@ -1487,7 +1487,7 @@ void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
                 pos.y = car->m_matrix->row[3].y + g_carTrafficLift;
                 pos.z = outA.y - car->m_boxMax.x * d.y;
                 n *= MinF(car->m_mass, g_carTrafficImpulseCap) * g_carTrafficImpulseScale;
-                ((CCarEntity *)car)->ApplyImpulseCapped(n, pos);
+                ((CCarEntity *)car)->ApplyForceCapped(n, pos);
                 rules->CarHitTraffic(car, objB);
                 res->point.v = pos.v;
                 return;
@@ -1675,12 +1675,12 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
         float mB = MinF(carB->m_mass, g_carTrafficImpulseCap);
         CVec4 push = pair->normal * mB * (0.0f - g_carCarPushScale) * (spinB + 1.0f);
         carA->m_force.v = _mm_add_ps(carA->m_force.v, push.v);
-        ((CCarEntity *)carA)->ApplyImpulseCapped(push, pair->point);
+        ((CCarEntity *)carA)->ApplyForceCapped(push, pair->point);
         float spinA = Abs(carA->m_steer);
         float mA = MinF(carA->m_mass, g_carTrafficImpulseCap);
         push = pair->normal * mA * g_carCarPushScale * (spinA + 1.0f);
         carB->m_force.v = _mm_add_ps(carB->m_force.v, push.v);
-        ((CCarEntity *)carB)->ApplyImpulseCapped(push, pair->point);
+        ((CCarEntity *)carB)->ApplyForceCapped(push, pair->point);
     }
     pair->depth = (carB->m_mass + carA->m_mass) * mph * g_carTrafficDepthScale * 0.5f;
     if (mph > g_carCarCrashMph) {
@@ -1911,13 +1911,13 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
         if (j > 0.0f) {
             if (kA == 2) {
                 imp *= -1.0f;
-                ((CCarEntity *)carB)->ApplyForce(imp, ptB);
+                ((CCarEntity *)carB)->ApplyImpulse(imp, ptB);
             } else if (kB == 2) {
-                ((CCarEntity *)carA)->ApplyForce(imp, ptA);
+                ((CCarEntity *)carA)->ApplyImpulse(imp, ptA);
             } else {
-                ((CCarEntity *)carA)->ApplyForce(imp, ptA);
+                ((CCarEntity *)carA)->ApplyImpulse(imp, ptA);
                 SlotAssign(imp, -imp);
-                ((CCarEntity *)carB)->ApplyForce(imp, ptB);
+                ((CCarEntity *)carB)->ApplyImpulse(imp, ptB);
             }
             pair->depth = j;
         } else {
@@ -2048,8 +2048,8 @@ bool CanSlotsInteract(const CEntitySlot *slotA, const CEntitySlot *slotB)
 }
 
 // FUNCTION: 0x00114730
-// Gives the slot a crash-effect object: the first free one of the 16 (marked in the 64-bit mask), else the
-// oldest stealable one, whose slot is freed (kind 8) and whose cue handle (in the SLoosePropTable 0x737680) is reused.
+// Gives the slot a loose-prop object: the first free one of the 16 (marked in the 64-bit mask), else the
+// oldest stealable one, whose slot is freed (kind 8) and whose entry in the SLoosePropTable (0x737680) is reused.
 bool DynamisePropBody(void *world, CEntitySlot *slot)
 {
 #define CRASH_OBJS ((CCrashObj *)((CVehicleBank *)world)->m_looseProps)
@@ -2093,11 +2093,11 @@ bool DynamisePropBody(void *world, CEntitySlot *slot)
         }
         CCrashObj *o = CRASH_OBJS + pick;
         o->Release();
-        unsigned *cue = &ct->props[c];
-        *cue = *handle;
+        unsigned *prop = &ct->props[c];
+        *prop = *handle;
         ((char *)handle)[3] = 2;
-        ((char *)cue)[3] = 1;
-        o->Init(s->model, s->vec, cue);
+        ((char *)prop)[3] = 1;
+        o->Init(s->model, s->vec, prop);
         s->obj = o;
         s->index = (char)pick;
         return true;
@@ -2106,12 +2106,12 @@ bool DynamisePropBody(void *world, CEntitySlot *slot)
     s->type = 6;
     ((CVehicleBank *)world)->m_usedA |= bit;
     ct->props[ct->count] = *handle;
-    unsigned *cue = &ct->props[ct->count];
+    unsigned *prop = &ct->props[ct->count];
     ct->count++;
     ((char *)handle)[3] = 2;
-    ((char *)cue)[3] = 1;
+    ((char *)prop)[3] = 1;
     CCrashObj *n = CRASH_OBJS + i;
-    n->Init(s->model, s->vec, cue);
+    n->Init(s->model, s->vec, prop);
     s->obj = n;
     return true;
 }
@@ -2554,7 +2554,7 @@ extern float g_blastDebrisScale;        // 0x003EBE98 35
 extern float g_blastSpinScale;          // 0x003EBE9C 0.35
 struct CSlotCar;
 
-// One manager or crash-pool object inside the radius: a random push, applied with ApplyForce.
+// One manager or crash-pool object inside the radius: a random push, applied with ApplyImpulse.
 // d (the push direction) and rv (the random offset) must be DoCrashBreakerBlast's own locals.
 static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float range, CVec4 &d, CVec4 &rv)
 {
@@ -2587,7 +2587,7 @@ static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float ra
         CVec4 at =o->m_matrix->row[3];
         CVec4 p;
         p.v = _mm_add_ps(at.v, rv.v);
-        ((CCarEntity *)o)->ApplyForce(d, p);
+        ((CCarEntity *)o)->ApplyImpulse(d, p);
         o->m_atRest = false;
     }
 }
@@ -2825,9 +2825,9 @@ struct CSessionRules
 struct CSessionRulesOwner { char pad[0x1B8]; CSessionRules *m_rules; };     // +0x1B8
 
 // 0x111CD0 must call these two functions through wrappers.
-static __forceinline void CallReleasePayloads(CCarView *car, bool replay, CCarDamageView *dmg, char *player)
+static __forceinline void CallReleasePayloads(CCarView *car, bool hit, CCarDamageView *dmg, char *player)
 {
-    car->ReleasePayloads(replay, dmg, player);
+    car->ReleasePayloads(hit, dmg, player);
 }
 
 static __forceinline void CrashedPairCall(void *world, CSlotContact *pair)
@@ -2884,8 +2884,8 @@ void CSlotContact::CollideAndRespond(void *world)
         return;
     if (!OBJ(a)->m_crashed || !OBJ(b)->m_crashed)
         return;
-    bool replay = g_game.IsCrashMode();
-    bool scoreHeat = replay ? ((CSessionRulesOwner *)g_session)->m_rules->IsNetworkReplay() : false;
+    bool crashMode = g_game.IsCrashMode();
+    bool scoreHeat = crashMode ? ((CSessionRulesOwner *)g_session)->m_rules->IsNetworkReplay() : false;
     CVec4 dir;
     dir.v = _mm_sub_ps(a->model->row[3].v, b->model->row[3].v);
     SlotNormalise(&dir);
@@ -2899,9 +2899,9 @@ void CSlotContact::CollideAndRespond(void *world)
         owner = g_trafficCarIds[((CPoolCar *)carA)->m_modelIndex];
         cval = ((CPoolCar *)carA)->m_type;
         if (CrashKindIsLow((const unsigned char *)b))
-            CallReleasePayloads(carA, replay, dmgA, (char *)b->obj);
+            CallReleasePayloads(carA, crashMode, dmgA, (char *)b->obj);
         else
-            CallReleasePayloads(carA, replay, dmgA, 0);
+            CallReleasePayloads(carA, crashMode, dmgA, 0);
     } else {
         owner = RACER_CAR_ID(((CVehicle *)carA)->m_racer);
         cval = 1;
@@ -2921,9 +2921,9 @@ void CSlotContact::CollideAndRespond(void *world)
         owner = g_trafficCarIds[((CPoolCar *)carB)->m_modelIndex];
         cval = ((CPoolCar *)carB)->m_type;
         if (CrashKindIsLow((const unsigned char *)a))
-            CallReleasePayloads(carB, replay, dmgB, (char *)a->obj);
+            CallReleasePayloads(carB, crashMode, dmgB, (char *)a->obj);
         else
-            CallReleasePayloads(carB, replay, dmgB, 0);
+            CallReleasePayloads(carB, crashMode, dmgB, 0);
     } else {
         owner = RACER_CAR_ID(((CVehicle *)carB)->m_racer);
         cval = 1;

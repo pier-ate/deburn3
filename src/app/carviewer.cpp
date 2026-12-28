@@ -1,4 +1,4 @@
-// CCarViewer (vtable 0x3A9154), the developers' car viewer (not a boot task, in spite of the file's name): a camera that the pad
+// CCarViewer (vtable 0x3A9154), the developers' car viewer: a camera that the pad
 // turns round one car, whose wheels it spins and whose parts it swings and damages. include/app/carviewer.h describes the class.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

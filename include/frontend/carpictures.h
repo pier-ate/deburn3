@@ -1,5 +1,5 @@
 // The row of car pictures on SELECT CAR and on the cars' screen of the extras (widget g_carousel at 0x5560F0): another view of
-// the widget class in widgetmgr.h. It has nothing to do with the online lobby, in spite of the file's name.
+// the widget class in widgetmgr.h.
 #ifndef FRONTEND_CARPICTURES_H
 #define FRONTEND_CARPICTURES_H
 

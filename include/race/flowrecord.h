@@ -132,7 +132,7 @@ struct __declspec(align(16)) CB3ClusterRig
     int           m_stream;         // +0xC4 index of the world stream and of the crash record
     int           m_aim;            // +0xC8 what the camera looks at (2 = chases the car)
     int           m_mode;           // +0xCC how the camera moves with the car
-    bool          m_onCrossLine;      // +0xD0 the height comes from the road's key line instead of the ground
+    bool          m_onCrossLine;      // +0xD0 the height comes from the road's cross line instead of the ground
     char          padD1[0xE0 - 0xD1];
 
     void Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf);   // 0x165750 (this=EDI, ret 8)

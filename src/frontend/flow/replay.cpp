@@ -1,4 +1,4 @@
-// The menu flow's state of a replay (CB3ReplayState; the file's name is wrong): shows the replay screen
+// The menu flow's state of a replay (CB3ReplayState): shows the replay screen
 // (g_screenMgr.m_replay). While the front-end is loading it goes on to the loading state, and on the screen's result 2 to
 // the state after an event.
 #include "core/consts/barrier.h"

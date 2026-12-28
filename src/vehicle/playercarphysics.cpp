@@ -196,7 +196,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
     CVec4 imp;
     float j = ContactImpulse((CImpulseBody *)c, &n, &point, &v, c->m_restitution, &imp);
     if (j > 0.0f) {
-        ((CCarEntity *)c)->ApplyForce(imp, point);
+        ((CCarEntity *)c)->ApplyImpulse(imp, point);
         c->m_hitStrength = j;
         c->m_pushedBack = 1;
     } else {
@@ -210,7 +210,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
     CVec4 &vel = c->Velocity();
     if (driven) {
         if (LengthSq(v) > 1.0f) {
-            ((CCarEntity *)c)->ApplyImpulse(v, point);
+            ((CCarEntity *)c)->ApplyForce(v, point);
         } else {
             float k = 0.95f;
             v = vel * k;
@@ -218,7 +218,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
             c->m_speed *= k;
         }
     } else if (LengthSq(v) > krSkidMinSq) {
-        ((CCarEntity *)c)->ApplyImpulse(v, point);
+        ((CCarEntity *)c)->ApplyForce(v, point);
     } else {
         float k;
         if (c->m_driverKind == 6)
@@ -845,39 +845,39 @@ static __forceinline bool SameSign(float a, float b)
     return sa == s.f;
 }
 
-// TorqueAt and ApplyImpulse (0x1064B0) must be called in 0x1205E0, not expanded: these wrappers under inline_depth(0) do that.
+// TorqueAt and ApplyForce (0x1064B0) must be called in 0x1205E0, not expanded: these wrappers under inline_depth(0) do that.
 #pragma inline_depth(0)
 static __forceinline void TorqueAtOutOfLine(CCarEntity *e, CVec4 &out, const CVec4 &point, const CVec4 &force)
 {
     e->TorqueAt(out, point, force);
 }
-static __forceinline void ApplyImpulseOutOfLine(CCarEntity *e, const CVec4 &impulse, const CVec4 &point)
+static __forceinline void ApplyForceOutOfLine(CCarEntity *e, const CVec4 &force, const CVec4 &point)
 {
-    e->ApplyImpulse(impulse, point);
+    e->ApplyForce(force, point);
 }
 #pragma inline_depth()
 
 // The spin (rad/s) above which a push adds no more turn.
-float g_forceCapSpin = 3.0f;            // 0x003EBF64
-float g_impulseCapSpin = 2.0f;          // 0x003EBF68
+float g_impulseCapSpin = 3.0f;            // 0x003EBF64
+float g_forceCapSpin = 2.0f;          // 0x003EBF68
 
 // FUNCTION: 0x001205e0
-// ApplyImpulse, but only the straight push when the car drifts (+0x1524 is 1 or 2), or when it already turns faster than
-// g_impulseCapSpin the way the impulse would turn it.
+// ApplyForce, but only the straight push when the car drifts (+0x1524 is 1 or 2), or when it already turns faster than
+// g_forceCapSpin the way the force would turn it.
 // Must stay: `extern inline`, and `plain` as a bool.
-extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
+extern inline void CCarEntity::ApplyForceCapped(const CVec4 &force, const CVec4 &point)
 {
     const CVehicle *v = (const CVehicle *)this;
     CVec4 d = v->m_angVelocity;
     CVec4 t;
-    TorqueAtOutOfLine(this, t, point, impulse);
+    TorqueAtOutOfLine(this, t, point, force);
     bool plain = v->m_powerslide == 2 || v->m_powerslide == 1;
     if (!plain)
-        plain = Abs(d.y) > g_impulseCapSpin && SameSign(d.y, t.y);
+        plain = Abs(d.y) > g_forceCapSpin && SameSign(d.y, t.y);
     if (plain)
-        m_force.v = _mm_add_ps(m_force.v, impulse.v);
+        m_force.v = _mm_add_ps(m_force.v, force.v);
     else
-        ApplyImpulseOutOfLine(this, impulse, point);
+        ApplyForceOutOfLine(this, force, point);
 }
 
 // ---- 0x1204C0: set the velocity along the up row, refresh the wheel ratios and the gear ----
@@ -900,21 +900,21 @@ void CVehicle::SetForwardSpeed(float t)
     m_gearbox.m_shifting = 0;
 }
 
-// ---- 0x1206D0: force with the angular part dropped while the spin and the induced torque agree ----
-// The force twin of 0x1205E0: the torque is taken about the matrix position.
+// ---- 0x1206D0: an impulse with its turn dropped while the car already spins that way ----
+// The impulse twin of 0x1205E0; the turn is taken about the matrix position.
 // FUNCTION: 0x001206d0
 // `plain` must stay a bool: the condition inside the if gives another order of the two arms.
-void ApplyForceCapped(CVehicle *car, const CVec4 &point, const CVec4 &force)
+void ApplyImpulseCapped(CVehicle *car, const CVec4 &point, const CVec4 &impulse)
 {
     CVec4 d = car->m_angVelocity;
     CVec4 pos = car->m_matrix->row[3];
     int state = car->m_powerslide;
-    CVec4 t = Vec4Cross(Vec4Sub(point, pos), force);
-    bool plain = state == 2 || state == 1 || (Abs(d.y) > g_forceCapSpin && SameSign(d.y, t.y));
+    CVec4 t = Vec4Cross(Vec4Sub(point, pos), impulse);
+    bool plain = state == 2 || state == 1 || (Abs(d.y) > g_impulseCapSpin && SameSign(d.y, t.y));
     if (plain)
-        car->m_impulse = Vec4Add(car->m_impulse, force);
+        car->m_impulse = Vec4Add(car->m_impulse, impulse);
     else
-        ((CCarEntity *)car)->ApplyForce(force, point);
+        ((CCarEntity *)car)->ApplyImpulse(impulse, point);
 }
 
 // Writes the identity matrix. Must go through a CVec4 temporary: it gives the caller its aligned stack frame.
@@ -1636,7 +1636,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     dirv *= s;
                     if (!drv && !m_damage->deformed)
                         dirv *= 0.5f;
-                    ((CCarEntity *)this)->ApplyImpulse(dirv, *cp);
+                    ((CCarEntity *)this)->ApplyForce(dirv, *cp);
                 }
             }
         } else {
@@ -1668,7 +1668,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             CWheelRec *wheel = &m_wheels[w];
             if (wheel->m_landed) {
                 force *= 1.0f / (float)hits;
-                ((CCarEntity *)this)->ApplyForce(force, wheel->m_pos);
+                ((CCarEntity *)this)->ApplyImpulse(force, wheel->m_pos);
             }
         }
     }
@@ -1924,7 +1924,7 @@ int CVehicle::DoDrivingWorldCollision()
                     CVec4 &f = c->m_impulse;
                     f = MvpAdd(f, tg * fr);
                 } else {
-                    ApplyForceCapped(this, point, tg * fr);
+                    ApplyImpulseCapped(this, point, tg * fr);
                 }
             }
             CMvpWallCrash rec;          // must be declared outside its if
@@ -2659,7 +2659,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
             pt = ent->GetPosition();
         }
         fl = MvpScale(c->m_direction, fA);
-        ent->ApplyImpulse(fl, pt);
+        ent->ApplyForce(fl, pt);
         // The front wheels' frame: the car rotated about its up axis by the wheel angle (+0x14E0..+0x151C).
         c->m_steerMatrix.row[0].v = M.row[0].v;     // must be copied before `steered` is declared
         CMatrix &steered = c->m_steerMatrix;
@@ -2789,7 +2789,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
                 } else if (wheel->m_onGround)
                     pt = MvpScale(M.row[1], CAR_AT(float, m_rollSteerForceHeight));
                 MvpAddTo(pt, p);
-                ent->ApplyImpulse(fl, pt);
+                ent->ApplyForce(fl, pt);
                 MvpAddTo(sumLat, fl);
             }
             fl = MvpScale(fwd, lonF);
@@ -3090,7 +3090,7 @@ extern CVec4 g_contactScratch[];                                    // 0x005A62D
 
 // FUNCTION: 0x00122d00 CarGatherContacts
 // The contact gather of a crashed car (slot 4 of the car vtable, while +0x210 and not (+0x1353 & 5)): collects the
-// world triangles into the rumble list, adds the car's own front (+0x1350: 4) / full (+0x1351: 6) triangles at
+// world triangles into the contact list, adds the triangles of a ramp (+0x1350: 4) or a crash ramp (+0x1351: 6) at
 // +0x11D0 (surface 0x26) and, while +0x215 == 1, the extra lists +0x1590 (+0x3A50) and +0x2010 (+0x3A58) up to 0x60
 // (surface 0x21); then the contact pass 0x109EA0, the broken parts (state 2) 0x126D40, the wheels 0x1239C0 and
 // (+0x212) the part target 0x10ED30.

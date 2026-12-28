@@ -78,19 +78,19 @@ struct CCarEntity
     char     pad1560[0x18E0 - 0x1560];
     CVec4    m_velocity;        // +0x18E0 (player-car class, 0x4AD0 bytes)
 
-    // Header inline; out-of-line copy at 0x001064B0 (this=ESI, impulse=EAX, point on the stack).
-    void ApplyImpulse(const CVec4 &impulse, const CVec4 &point)
+    // Header inline; out-of-line copy at 0x001064B0 (this=ESI, force=EAX, point on the stack).
+    void ApplyForce(const CVec4 &force, const CVec4 &point)
     {
-        m_force = Vec4Add(m_force, impulse);
+        m_force = Vec4Add(m_force, force);
         CVec4 t;
-        TorqueAt(t, point, impulse);
+        TorqueAt(t, point, force);
         m_torque = Vec4Add(m_torque, t);
     }
 
-    void  ApplyForce(const CVec4 &force, const CVec4 &point);
-    // 0x001205E0 (this=EAX, impulse=EDI, point on the stack, ret 4; playercarphysics.cpp): adds the impulse
-    // linearly while the car is in state 1/2 or its spin (+0xD0) and the induced torque agree in sign.
-    void  ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point);
+    void  ApplyImpulse(const CVec4 &impulse, const CVec4 &point);
+    // 0x001205E0 (this=EAX, force=EDI, point on the stack, ret 4; playercarphysics.cpp): adds the force
+    // without its torque while the car is in state 1/2 or its spin (+0xD0) and the torque agree in sign.
+    void  ApplyForceCapped(const CVec4 &force, const CVec4 &point);
     void  TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) const;
     // Header inline; out-of-line copy at 0x00106600 (this=ECX, return slot=EAX).
     CVec4 GetPosition() const { return m_matrix->row[3]; }

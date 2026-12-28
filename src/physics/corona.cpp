@@ -758,7 +758,7 @@ struct SFxLineFx
 };
 
 // FUNCTION: 0x0017fb10 FxWreckedCarSmoke
-// Sparks along the lines a car's wheels sweep this frame: three anchors transformed by the car matrix for
+// The smoke of a car whose health is below 0.1, along the lines its smoke points sweep this frame: three anchors transformed by the car matrix for
 // the car in state 1, else one per listed point.
 void __stdcall FxWreckedCarSmoke(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg)
 {
@@ -839,7 +839,7 @@ struct SFxTrailFx
 };
 
 // FUNCTION: 0x0017fff0 SpawnWreckedSparkTrail
-// The crash smoke trail of a fast car: from the transformed trail anchor, a point per generator
+// The spark trail of a fast car whose health is below 0.1: from the transformed trail anchor, a point per generator
 // round is added to the fx trail pool, drifting along the car's row 0 with a random velocity
 // that carries the car's own.
 void __stdcall SpawnWreckedSparkTrail(CB3EffectsManager *fxArg, SFxCrashCarEx *car)
@@ -2045,7 +2045,7 @@ void __stdcall FxBodyPartBurst(CB3EffectsManager *fx, const CVec4 *pos, const CV
     }
 }
 
-// The cue table's sound kind for a car (by its record's byte +2).
+// The kind of a loose prop (g_propKinds, by byte +2 of its record).
 static __forceinline int PropKind(const CCollidingBody *car)
 {
     return g_propKinds[car->m_prop[2]];
@@ -2054,7 +2054,7 @@ static __forceinline int PropKind(const CCollidingBody *car)
 // ---- 0x1839E0: the effects' per-frame hit update ----
 // The entity slots (0x64B380, 0x30 each) as this pass reads them: kind, dead flag, the car at +0xC.
 struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCollidingBody *car; char pad10[0x20]; };
-// The contact cues (0x731FA0, 0x30 each = CCollidingPair): the two slots at +0x24/+0x28, live flag +0x2C.
+// The pairs that touch (0x731FA0, 0x30 each = CCollidingPair): the two slots at +0x24/+0x28, live flag +0x2C.
 struct SFxCollidingPair { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
 #define g_fxCollidingPairs IN_OBJECT(g_world, 0x1235a0, SFxCollidingPair (*)[])  // 0x00731FA0
 #define g_fxContactCount IN_OBJECT(g_world, 0x1265a0, int *)  // 0x00734FA0
@@ -2064,13 +2064,13 @@ struct SFxCollidingPair { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool l
 void __stdcall FxRacerEffects(CCollidingBody *car, CB3EffectsManager *fx, bool player);   // 0x185360
 void FxTrailSparks(CB3EffectsManager *fx, SCarBody *car);
 void __stdcall FxScrapeSparks(CB3EffectsManager *fxArg, SCarBody *car);
-void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *cue);
+void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair);
 void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCollidingBody *carArg);
 void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req);
 
 // FUNCTION: 0x001839e0 ?FxUpdateContacts@@YGXPAUCB3EffectsManager@@@Z
-// Contact cues -> FxHitContact; every live car slot of kind 0..2/4/6/7 with
-// car+0x198 set -> its effect by kind (7 also gets the cue sound and the scrape sparks; 7 always the
+// The pairs that touch -> FxHitContact; every live car slot of kind 0..2/4/6/7 with
+// car+0x198 set -> its effect by kind (7 also gets the sound of its hit and the scrape sparks; 7 always the
 // trail sparks); then the pending burst requests.
 void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
 {
@@ -2153,7 +2153,7 @@ static __forceinline void FxImpactSpray(int kind, SCarBody *car, void *arg, cons
     }
 }
 
-// The cue sound for a car by its contact state (0: steady at the car's position, 2: crash cue, else the typed one).
+// The sound of a loose part that hits something, by what it is (m_partKind).
 static __forceinline void HitCarSound(CCollidingBody *car, const float &t)
 {
     unsigned char state = *(unsigned char *)&car->m_partKind;
@@ -2204,12 +2204,12 @@ struct SFxPhysicsFlag
 // FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCB3EffectsManager@@PAUCCollidingPair@@@Z
 // Picks the lower-kind emitter of a contact as primary and spawns the effect for the pair: kinds 0..2 with
 // 0..2 (FxHitCars), with 3/4 (FxHitEffects), with 6 (FxImpact), with 7 (a spray at the contact);
-// primary kind 6 with a car (7) only plays the cue sound. Every path then updates the track audio cue.
-void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *cue)
+// primary kind 6 with 7 only plays the sound of the hit. Every path then starts the pair's sound in the track audio.
+void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair)
 {
-    CCollidingSlot *b = cue->m_b;
+    CCollidingSlot *b = pair->m_b;
     signed char tb = b->m_type;
-    CCollidingSlot *a = cue->m_a;
+    CCollidingSlot *a = pair->m_a;
     CCollidingSlot *p, *s;
     if (a->m_type < tb) {
         p = a;
@@ -2243,19 +2243,19 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *cue)
         case 2:
             if (((SCarBody *)s->m_car)->racer->progress.stoppedCrashing != 0)
                 return;
-            CallFxHitCars((const SFxHitSrcB *)cue, pc, fx, (SCarBody *)s->m_car);
+            CallFxHitCars((const SFxHitSrcB *)pair, pc, fx, (SCarBody *)s->m_car);
             break;
         case 3:
         case 4:
-            CallFxHitEffects((const SFxHitSrc *)cue, pc, fx, (SFxHitEnt *)s);
+            CallFxHitEffects((const SFxHitSrc *)pair, pc, fx, (SFxHitEnt *)s);
             break;
         case 5:
             break;
         case 6:
-            FxImpact(pc, fx, (const CPlayerCar *)s->m_car, &cue->m_pos, PropKind(s->m_car));
+            FxImpact(pc, fx, (const CPlayerCar *)s->m_car, &pair->m_pos, PropKind(s->m_car));
             break;
         case 7:
-            FxImpactBody(pc, fx, (const CPlayerCar *)s->m_car, &cue->m_pos, 8);
+            FxImpactBody(pc, fx, (const CPlayerCar *)s->m_car, &pair->m_pos, 8);
             HitCarSound(s->m_car, s->m_car->m_hitStrength);
             break;
         default:
@@ -2270,24 +2270,24 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *cue)
     case 6:
         switch (s->m_type) {
         case 6: {
-            float t = cue->m_t;
+            float t = pair->m_t;
             break;
         }
         case 7:
-            HitCarSound(s->m_car, cue->m_t);
+            HitCarSound(s->m_car, pair->m_t);
             break;
         default:
             break;
         }
         break;
     case 7: {
-        float t = cue->m_t;
+        float t = pair->m_t;
         break;
     }
     default:
         break;
     }
-    g_trackAudio.DealWithObjectObjectCollision(cue);
+    g_trackAudio.DealWithObjectObjectCollision(pair);
 }
 
 // CInput::JoltSmall / JoltLarge as the game expands them (header inlines; src/input/menuinput.cpp).
@@ -2899,7 +2899,7 @@ static __forceinline float FxRandAt(CRandom &rng)
 // FUNCTION: 0x00186030 ?FxSlidingCar@@YGXPAUCB3EffectsManager@@PAUCCollidingBody@@@Z
 // A car sliding on its roof/side: a scrape point on the ground
 // (when fast and upright), the spark / smoke / dust streaks along the movement (kinds 0, then 4 or 3),
-// the glass spray when it is hit from above hard (car+0x194 > 3500), then the body sparks and the cue sound.
+// the glass spray when it is hit from above hard (car+0x194 > 3500), then the body sparks and the sound of the hit.
 void __stdcall FxSlidingCar(CB3EffectsManager *fxArg, CCollidingBody *carArg)
 {
     SCarBody *car = (SCarBody *)carArg;

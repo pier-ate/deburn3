@@ -69,8 +69,7 @@ struct CKey
 };
 
 // ---- the road under a camera ----
-// "Key" in this file means a node of the road (ai/airoad.h). The "key line" is the line straight across the road at a place
-// between two nodes: a camera that keeps to it takes its height from the road, not from what lies on it.
+// The "cross line" is the line straight across the road at a place between two nodes (ai/airoad.h): a camera that keeps to it takes its height from the road, not from what lies on it.
 
 // The start of a road segment's data (CRoadTrack): for each node the numbers of its two edge points in the road's points,
 // g_trackDataTables[4].
@@ -182,13 +181,14 @@ struct CRacerRoadPlace
     float          m_roadFraction;      // +0x18CC
 };
 
-// WalkLanesToFindPosition walks from a known segment and node to the ones under the position, FindClosestAILaneSegment searches all of them, UpdateCurrentAILaneSegment
-// does either and scores the result. NearestPointOnRoad gives the point of the key line nearest the position.
+// WalkLanesToFindPosition walks from a known segment and node to the ones under the position, FindClosestAILaneSegment
+// searches all of them, UpdateCurrentAILaneSegment does either and scores the result. NearestPointOnRoad gives the point of
+// the cross line nearest the position.
 CRoadSegView * __fastcall WalkLanesToFindPosition(unsigned short idxHint, unsigned id, unsigned short *idx, CWorldPos *ctx);  // 0x175570
 unsigned NearestPointAcrossRoad(CRoadSegView *h, unsigned arg, CWorldPos *ctx, unsigned short idx, float f);           // 0x1632E0
 unsigned NearestPointOnRoad(CRacerRoadPlace *o, unsigned arg, CWorldPos *ctx);
 // 0x174CF0 (four stack args, caller-pop) and 0x174960 (idxp=EAX, ctx=ESI,
-// four stack args, caller-pop; false when ctx is the zero vector or the key table is empty).
+// four stack args, caller-pop; false when ctx is the zero vector or the table of the road segments is empty).
 void FindClosestAILaneSegment(CRoadSegView **out, unsigned short *idx, unsigned char *flag, CWorldPos *ctx);
 bool UpdateCurrentAILaneSegment(CRoadSegView **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CWorldPos *ctx);                                  // 0x1633F0
 

@@ -1,5 +1,4 @@
-// View camera with a texture-projection matrix, src/cg1/render2d/viewcamera.cpp
-// (the file's name is wrong: it holds this camera code, not a movie player).
+// View camera with a texture-projection matrix, src/cg1/render2d/viewcamera.cpp.
 // The graphics manager's instance is at 0x4D6200 (g_graphicsManager + 0x90). Update() is called
 // with this=EDI from the frame set-up code (0x134D0, 0x1A6A0, 0x1AD00, 0x20B3F, 0xC093A, 0xC1215).
 #ifndef CG1_VIEWCAMERA_H

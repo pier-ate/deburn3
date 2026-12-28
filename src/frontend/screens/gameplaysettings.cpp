@@ -1,4 +1,4 @@
-// The GAMEPLAY settings screen (CB3MyBurnoutSettingsGameplayPage; no display options, in spite of the file's name) with two
+// The GAMEPLAY settings screen (CB3MyBurnoutSettingsGameplayPage) with two
 // rows: "Takedown camera" on or off, and "Crash mode impact time" manual or automatic.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"

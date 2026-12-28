@@ -512,7 +512,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     dirv *= s;
                     if (!drv && !m_damage->deformed)
                         dirv *= 0.5f;
-                    ((CCarEntity *)this)->ApplyImpulse(dirv, *cp);
+                    ((CCarEntity *)this)->ApplyForce(dirv, *cp);
                 }
             }
         } else {
@@ -544,7 +544,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             CWheelRec *wheel = &m_wheels[w];
             if (wheel->m_landed) {
                 force *= 1.0f / (float)hits;
-                ((CCarEntity *)this)->ApplyForce(force, wheel->m_pos);
+                ((CCarEntity *)this)->ApplyImpulse(force, wheel->m_pos);
             }
         }
     }
@@ -999,11 +999,11 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     up.x = 0.0f;
     up.y = 1.0f;
     up.z = 0.0f;
-    bool replay = g_game.IsCrashMode();
+    bool crashMode = g_game.IsCrashMode();
     char hold = false;                // must be a char
     bool twoPlayerCrash = g_session && (void *)g_session == (void *)&g_game.crashSetup2P;
     bool showIcon;
-    if (replay) {
+    if (crashMode) {
         if (car->m_boost < krMinBoostToShow) {      // must stay nested ifs
             if ((car->m_buttons & 4) || g_autoImpactTime)
                 showIcon = true;
@@ -1085,14 +1085,14 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     }
     if (music && g_raceState.numLocal == 1) {
         // Slow the music down while the player holds the slow motion (`hold`), and set it back afterwards.
-        if (replay)
+        if (crashMode)
             hold = showIcon;
         else if (car->m_buttons & 4)
             hold = true;
         else
             hold = false;
         if (hold) {
-            if (replay) {
+            if (crashMode) {
                 if (car->m_lastBoost < 0.0f)
                     g_timeScaleMode = 3;
                 else
@@ -1108,7 +1108,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
             car->m_slowMotion = 0;
         }
     }
-    if (car->m_crashbreakerReady && replay && (car->m_buttons & 1)) {
+    if (car->m_crashbreakerReady && crashMode && (car->m_buttons & 1)) {
         ((CMvpCarSlots *)car)->DoCrashBreaker(0);
         car->m_lastBoost = g_worldTime;
         g_breakerState.AddAward(car->m_playerRacer->progress.slot, 1);

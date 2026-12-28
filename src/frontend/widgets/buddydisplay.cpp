@@ -525,7 +525,7 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
     char name[0x10];
     int state;
     int count = BuddyApiRosterCount(g_buddyClient.m_ref);
-    int online = 0;
+    int numOffline = 0;
     int i;
     for (i = 0; i < count; i++) {
         BuddyRosterT *e = BuddyApiGetRoster(g_buddyClient.m_ref, i);
@@ -533,20 +533,20 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
             strncpy(name, BuddyRosterName(e), 0x10);
         g_buddyClient.GetBuddyState(name, &state);
         if (state == 0)
-            online++;
+            numOffline++;
     }
 
     if (m_numOffline >= 0) {
-        if (online < m_numOffline && !g_sfx.m_busy) {
+        if (numOffline < m_numOffline && !g_sfx.m_busy) {
             SfxPlayInline(g_sfx.m_frontEndBank, 0x565A446C20BEF600ui64, 0.3f, 1.0f, false, 0.0f);
             g_sfx.m_busy = 0x3C;
         }
-        if (online > m_numOffline && !g_sfx.m_busy) {
+        if (numOffline > m_numOffline && !g_sfx.m_busy) {
             SfxPlayInline(g_sfx.m_frontEndBank, 0x565A446C12F79E00ui64, 0.5f, 1.0f, false, 0.0f);
             g_sfx.m_busy = 0x3C;
         }
     }
-    m_numOffline = online;
+    m_numOffline = numOffline;
 
     char text[0x64];
     i = m_scroll;

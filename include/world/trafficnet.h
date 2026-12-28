@@ -99,8 +99,8 @@ public:
     unsigned char   m_aiNearCarIds[6][0x19];       // +0x36218
     unsigned char   m_nearCarIds[6][8];          // +0x362AE
     char            m_pad362DE[0x362E0 - 0x362DE];
-    unsigned        m_usedDrivers[8];       // +0x362E0 bitmap by CB3TrafficVehicle::m_index: set = idle
-    unsigned        m_usedRoutes[8];        // +0x36300 bitmap by CTrafficRoute::m_index: set = free
+    unsigned        m_usedDrivers[8];       // +0x362E0 bitmap by CB3TrafficVehicle::m_index: set = in use
+    unsigned        m_usedRoutes[8];        // +0x36300 bitmap by CTrafficRoute::m_index: set = in use
     unsigned        m_controlledGlows[8];             // +0x36320
     unsigned        m_sectionWindow;                // +0x36340
     char            m_pad36344[0x36348 - 0x36344];
@@ -110,7 +110,7 @@ public:
     unsigned char   m_numAiNearCars[6];             // +0x36356
     unsigned char   m_numNearCars[6];             // +0x3635C
     char            m_pad36362[0x36364 - 0x36362];
-    CB3TrafficVehicle *m_freeHead;          // +0x36364 queue of drivers waiting to be placed
+    CB3TrafficVehicle *m_freeHead;          // +0x36364 queue of the free drivers
     CB3TrafficVehicle *m_freeTail;          // +0x36368
     CTrafficCar    *m_routeCursor;          // +0x3636C head of the free route list (linked through CTrafficCar::carInFront)
     CB3TrafficVehicle *m_removedHead;          // +0x36370 queue of removed drivers

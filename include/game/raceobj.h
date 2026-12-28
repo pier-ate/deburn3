@@ -1,7 +1,7 @@
 // CB3Game: the game itself, one global object g_game at 0x004A71A0 (over 0x2E220 bytes). It is constructed by
 // 0x00015790 at start-up and owns the input, the frame clock, the start-up loading, the race set-ups, the 16
 // game-mode objects and the active task (`current`): the front end or a race.
-// src/game/gameobj.cpp has its functions; the names of this file and of "ConstructGame" are from a time when it was taken for the race.
+// src/game/gameobj.cpp has its functions; the name of this file is from a time when it was taken for the race.
 // Many member names are still offsets or guesses.
 #ifndef GAME_RACEOBJ_H
 #define GAME_RACEOBJ_H

@@ -1,13 +1,13 @@
-// 0x1205E0 CCarEntity::ApplyImpulseCapped for src/vehicle/entitytable.cpp (w49r): a copy of the matching body in
+// 0x1205E0 CCarEntity::ApplyForceCapped for src/vehicle/entitytable.cpp (w49r): a copy of the matching body in
 // src/vehicle/playercarphysics.cpp, so RaceCarRaceCarResponse / VehicleTrafficResponse see the game's convention (this=EAX, impulse=EDI,
-// point on the stack, ret 4) instead of a g_tFp stand-in that took the impulse in ECX. Its callees ApplyImpulse
+// point on the stack, ret 4) instead of a g_tFp stand-in that took the impulse in ECX. Its callees ApplyForce
 // 0x1064B0 / TorqueAt 0x106590 are the real bodies (applyforce.cpp).
 #include "core/defs.h"
 #include "core/conv.h"
 #include "core/maths.h"
 #include "vehicle/carentity.h"
 
-// 0x106590 (copy of applyforce.cpp's body; ApplyImpulse 0x1064B0 is the header inline in carentity.h)
+// 0x106590 (copy of applyforce.cpp's body; ApplyForce 0x1064B0 is the header inline in carentity.h)
 extern inline __declspec(noinline) void CCarEntity::TorqueAt(CVec4 &out, const CVec4 &point, const CVec4 &force) const
 {
     out = Vec4Cross(Vec4Sub(point, GetPosition()), force);
@@ -22,7 +22,7 @@ struct CCarSpinView
 };
 
 #pragma inline_depth(0)
-extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CVec4 &point)
+extern inline void CCarEntity::ApplyForceCapped(const CVec4 &impulse, const CVec4 &point)
 {
     const CCarSpinView *v = (const CCarSpinView *)this;
     CVec4 d = v->m_angVelocity;
@@ -42,6 +42,6 @@ extern inline void CCarEntity::ApplyImpulseCapped(const CVec4 &impulse, const CV
     if (plain)
         m_force.v = _mm_add_ps(m_force.v, impulse.v);
     else
-        ApplyImpulse(impulse, point);
+        ApplyForce(impulse, point);
 }
 #pragma inline_depth()

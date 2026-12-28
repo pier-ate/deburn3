@@ -1,4 +1,4 @@
-// The lights and effects of a vehicle's model, each frame (0x18BF70).
+// Draws the markers of the event for one player's view (0x18BF70): the check, finish and split lines, the pickups and the ramps.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,7 +32,7 @@ const float krModelFxScale = 2.1f;
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants485(float r) { return r * krModelFxTime + r * krModelFxScale; }
 
-// The game-mode rules object's slot 15 (+0x3C): which model lights to show. gamemode.h declares
+// The game-mode rules object's slot 15 (+0x3C): which markers to show. gamemode.h declares
 // the slot as `void V15()`.
 class CMarkerRules
 {
@@ -46,10 +46,10 @@ public:
 
 enum
 {
-    kMarkerCheck     = 0x01,
-    kMarkerFinishLastLap   = 0x02,
-    kMarkerSplit = 0x04,
-    kMarkerLapLine       = 0x18
+    kMarkerCheck         = 0x01,        // the check lines before the first lap
+    kMarkerFinishLastLap = 0x02,        // the finish line in the last lap
+    kMarkerSplit         = 0x04,        // the split lines
+    kMarkerLapLine       = 0x18         // the finish line in the other laps, with its second texture
 };
 
 // DrawMarkers must call CPickupMarker::Update through this wrapper, or both change.
@@ -59,8 +59,7 @@ static __forceinline void UpdatePickupMarker(CPickupMarker *fx, int player)
 }
 
 // FUNCTION: 0x0018bf70
-// Sets the colours of the brake, rear and indicator lights for the given player's car and
-// updates the model's effects.
+// Draws the boards over the lines that the game mode wants to show the given player, then the pickups and the ramps.
 void CEventMarkers::DrawMarkers(int player)
 {
     bool crashMode = g_game.IsCrashMode();
@@ -89,7 +88,7 @@ void CEventMarkers::DrawMarkers(int player)
                 colour.z = 0.5f;
                 colour.w = 1.0f;
                 if (m_checkMarkers[i].on)
-                    m_checkMarkers[i].light.Draw(m_checkMarkers[i].material, &colour);
+                    m_checkMarkers[i].board.Draw(m_checkMarkers[i].material, &colour);
             }
         }
     }
@@ -110,7 +109,7 @@ void CEventMarkers::DrawMarkers(int player)
             if (m_finishMarkers[i].on) {
                 if (flags & kMarkerLapLine)
                     material = m_finishMarkers[i].altMaterial;
-                m_finishMarkers[i].light.Draw(material, &colour);
+                m_finishMarkers[i].board.Draw(material, &colour);
             }
         }
     }
@@ -122,7 +121,7 @@ indicators:
             colour.y = 0.125f;
             colour.z = 0.125f;
             colour.w = 1.0f;
-            m_splitMarkers[i].light.Draw(m_splitMarkers[i].material, &colour);
+            m_splitMarkers[i].board.Draw(m_splitMarkers[i].material, &colour);
         }
     }
     if (g_game.current->mode) {

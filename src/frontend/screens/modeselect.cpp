@@ -32,7 +32,7 @@ inline float UnplacedConstants201(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"
 
 // FUNCTION: 0x000765e0
-// Becomes the current screen: counts the connected pads, fills in the entries (`disabled` really means locked), then
+// Becomes the current screen: counts the connected pads, fills in the entries, then
 // sets up the list, the title and the prompts. Called by the flow states after they set m_cursor (e.g. 0x6A0A0).
 bool CB3GenericVSelectPage::Activate()
 {

@@ -738,7 +738,7 @@ void CB3TrafficSystem::ResetAll()
 }
 
 // FUNCTION: 0x001a2770
-// Looks up the bodies of the level's traffic models by their ids: those of the first spawn table, then the fixed ones.
+// Looks up the crash value of the level's traffic models by their ids: those of the first spawn table, then the fixed ones.
 // The ids must stay passed by value as SVehicleKey.
 void CB3TrafficSystem::SetModelCrashValues()
 {
@@ -1542,7 +1542,7 @@ static __forceinline void TrafficUpdateNodeLinks(CRoadNode *node, bool frozen, i
     node->UpdateLinks(frozen, racer, 0, now, loading);
 }
 
-// Removed drivers whose ring counter runs out go back to the pending queue (inlined in Update).
+// Removed drivers whose ring counter runs out go back to the queue of free drivers (inlined in Update).
 static __forceinline void TrafficDrainRemoved(CB3TrafficSystem *ts)
 {
     CB3TrafficVehicle *d = ts->m_removedHead;
@@ -1602,7 +1602,7 @@ struct __declspec(align(16)) CRacerViewRec
     unsigned char m_hornOn;
 };
 
-// 0x1A20F0 CB3TrafficSystem::Update: drains the removed-driver ring into the pending queue, reads the
+// 0x1A20F0 CB3TrafficSystem::Update: drains the removed-driver ring into the queue of free drivers, reads the
 // racers' progress, decides when the section load starts (m_loadingSection), builds the racers' view of themselves
 // (CTrafficRacer x count), then updates the lane cars (speed, advance, settle), the drivers, junctions, lights and
 // the racers' sections or the road nodes' links.

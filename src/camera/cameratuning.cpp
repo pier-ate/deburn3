@@ -1,5 +1,6 @@
 // Helpers of the cameras: tuning values registered with the ValueDB, loading of the keyframe clips (intro, aftermath, replay),
-// keeping a camera out of the scenery, the road under a camera (its "key line"), walking along the road graph, and smooth Hermite paths.
+// keeping a camera out of the scenery, the road under a camera (its "cross line"), walking along the road graph, and smooth
+// Hermite paths.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -629,7 +630,7 @@ struct CRoadSegTable
     CRoadTrackNodes *m_tbl;           // +0x04
 };
 
-// The point nearest ctx on the line straight across the road (the "key line", camera/cameratuning.h), `f` of the way from node
+// The point nearest ctx on the line straight across the road (the "cross line", camera/cameratuning.h), `f` of the way from node
 // idx to the next. a and b are where that line meets the two edges of the road (two GetPositionAtParam, inlined).
 // The table must be read from the handle in both calls, not kept in a local (0x162D70, 0x1632E0).
 static __forceinline CVec4 ProjectOnCrossLine(CRoadSegView *h, unsigned short idx, float f, const CVec4 *ctx)
@@ -712,7 +713,7 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
 }
 
 // FUNCTION: 0x00162d70 SubjectEye
-// The place of a car for a camera: a racer's car, except in the crash mode, is put onto the road under it (the key line), so
+// The place of a car for a camera: a racer's car, except in the crash mode, is put onto the road under it (the cross line), so
 // that bumps and jumps do not move the camera. For driver kind 1 the racer's stored fraction is used, for 2 and 3 it is
 // worked out. m_mode is SCarBody::driverKind.
 void SubjectEye(CShotSubject *s, CVec4 *out)
@@ -844,7 +845,7 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
 }
 
 // FUNCTION: 0x001632e0
-// The point on the key line nearest ctx; `arg` is a CVec4 * that takes the result, and is returned.
+// The point on the cross line nearest ctx; `arg` is a CVec4 * that takes the result, and is returned.
 unsigned NearestPointAcrossRoad(CRoadSegView *h, unsigned arg, CWorldPos *ctx, unsigned short idx, float f)
 {
     *(CVec4 *)arg = ProjectOnCrossLine(h, idx, f, (const CVec4 *)ctx);

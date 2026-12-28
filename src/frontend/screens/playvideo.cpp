@@ -1,5 +1,5 @@
 // The screen that plays a film (CB3PlayVideoPage, g_screenMgr+0x37F8, 0x55CB88): the logos and the title film at the start, and
-// the training films. The names here call it a "notice" or "message", but both kinds are films:
+// the training films:
 //  - with text 0xF90 (no text) the film fills the screen;
 //  - with any other text ("RACE TRAINING", "CRASH TRAINING") the film is 352 lines high, with the text as heading.
 #include "core/consts/barrier.h"

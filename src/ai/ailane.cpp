@@ -268,7 +268,7 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 #pragma inline_depth()
 
 // FUNCTION: 0x00174050
-// Classifies the key node `node` of the segment against the position `ctx` (a CVec4): returns a mask: 4 = continue
+// Classifies the node `node` of the segment against the position `ctx` (a CVec4): returns a mask: 4 = continue
 // forwards along the node list, 8 = backwards, 1 / 2 = leave the segment through link 0 / 1. Each bit is the
 // side of a lane edge (the edge's flat right vector against the offset from its start point) the position is on.
 unsigned CRoadSeg::OutsideFlags(unsigned short node, CWorldPos *ctx)

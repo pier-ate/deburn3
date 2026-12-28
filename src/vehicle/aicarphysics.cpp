@@ -230,7 +230,7 @@ struct CRacerLink
     char          pad0000[0x134C];
     int           m_raceState;               // +0x134C
     char          pad1350[0x16D8 - 0x1350];
-    int           m_finishReason;               // +0x16D8 (2 = crashModeOver-capable mode)
+    int           m_finishReason;               // +0x16D8 (CRacer's finishReason)
     char          pad16DC[0x179C - 0x16DC];
     int           m_driveStage;               // +0x179C
     char          pad17A0[0x18C4 - 0x17A0];

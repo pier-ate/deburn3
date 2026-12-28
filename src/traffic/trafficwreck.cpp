@@ -196,7 +196,7 @@ void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
             float damp = va.y / dt * -1000.0f;
             float spring = (d - krTowSlack) * -80000.0f;
             imp.y = damp + spring;
-            ((CCarEntity *)self)->ApplyImpulse(imp, pa);
+            ((CCarEntity *)self)->ApplyForce(imp, pa);
         } else {
             d = pa.y - pb.y;
         }

@@ -655,4 +655,7 @@ src/hud/lap,src/hud/buttonprompt,CB3HUDLap: the prompt for a button,sure
 src/cg1/render2d/movieplayer,src/cg1/render2d/viewcamera,CViewCamera,sure
 src/world/pickups,src/world/eventdata,CB3GameData: the data of the event,sure
 include/world/worldenv,include/world/eventdata,CB3GameData,sure
+src/vehicle/modellights,src/vehicle/eventmarkers,CEventMarkers::DrawMarkers: the event's lines and pickups and ramps,sure
+src/world/modellight,src/world/markerboard,CMarkerBoard::Draw: a board over a line,sure
+include/vehicle/vehiclemodelset,include/world/eventmarkers,CEventMarkers,sure
 src/frontend/widgets/promptbox,src/frontend/widgets/messagebox,CB3MessageBoxComponent (after its old holder of the name moved),sure

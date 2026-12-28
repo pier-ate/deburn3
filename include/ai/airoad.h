@@ -54,7 +54,7 @@ struct CRoadSeg
     void      GetRightVector(unsigned short node, CVec4 *out);  // 0x1746F0 (this=ECX, ret 8)
     CRoadSeg *Step(unsigned short *node, int link);         // 0x175360 (this=EAX, node=ECX, link on the stack; ret 4)
 
-    // 0x174740: node=EAX, this and out on the stack (ret 8).
+    // 0x174740: node=EAX, this and out on the stack (ret 8). Not normalised.
     void GetRoadDirection(unsigned short node, CVec4 *out);
     // 0x175930: this=EDI, node=ESI, pos and a float on the stack (ret 8); returns XMM0.
     float Distance(unsigned short node, CVec4 *pos, float f);
@@ -72,7 +72,7 @@ struct CRoadSeg
     float     DistanceAlongLink(CVec4 *pos, unsigned short node);       // 0x174AF0 (this=EAX, pos and node on the stack; ret 8; result XMM0)
     int       GetLaneUseFlags(unsigned short from, CAIPlanner *pl, unsigned short to);  // 0x178310 (this=ECX, from=EDX; pl, to on the stack; ret 8)
     // 0x174050 (ai/ailane): node=ECX, this=EDX, ctx on the stack (ret 4); mask of the lane edges the position ctx (a CVec4)
-    // is beyond. "Key" here and in WalkLanesToFindPosition is a node of the road.
+    // is beyond.
     // Must stay a member without a calling convention: the callers set up node before this.
     unsigned  OutsideFlags(unsigned short node, CWorldPos *ctx);
     // 0x18E2F0 (vehiclemodel): node=ECX, this=EDX, self/flag/outSeg/outNode on the stack (ret 0x10); the

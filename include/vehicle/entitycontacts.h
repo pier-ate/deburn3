@@ -114,8 +114,8 @@ void ReleasePools(CPoolTableView *table);
 bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);
 
 
-// The crash-effect pool: 16 objects of 0x780 bytes at +0xC4380 of the world, a 64-bit in-use mask at +0xE9CA0,
-// and a table of 4-byte prop handles (count at 0x737680, entries from 0x737690; byte 3 of a handle is its state).
+// The pool of the props that a crash has knocked loose: 16 objects of 0x780 bytes at +0xC4380 of the world, a 64-bit in-use
+// mask at +0xE9CA0, and a table of 4-byte prop records (count at 0x737680, entries from 0x737690; byte 3 is the state).
 struct CCrashObj
 {
     virtual void v0();
@@ -123,14 +123,14 @@ struct CCrashObj
     char          pad04[0x210 - 0x04];
     char          m_crashed;                // +0x210 nonzero = not stealable
     char          pad211[0x220 - 0x211];
-    unsigned     *m_prop;                // +0x220 the prop handle it owns
+    unsigned     *m_prop;                // +0x220 its entry in the prop table
     float         m_endTime;                // +0x224 age (smaller = steal first)
     char          pad228[0x780 - 0x228];
     // 0x0011A020 (this=EAX, model=EDI, vec=EBX, prop on the stack, ret 4).
     bool Init(const CMatrix *model, const float *vec, unsigned *prop);   // returns true
 };
-// The prop table: the count at +0x00, the handles from +0x10. Must stay one object. It lies inside the 0x737674 g_crashPropTable (debug/entitymgr.h: +0xC looseCount,
-// +0x1C loose[]; the +0x06/+0x08/+0x0C bytes are entitytable.cpp's g_numPropTypes / g_propCounts / g_propLists).
+// The prop table: the count at +0x00, the records from +0x10. Must stay one object. It lies inside the 0x737674
+// g_crashPropTable (debug/entitymgr.h: +0xC looseCount, +0x1C loose[]; the +0x06/+0x08/+0x0C bytes are entitytable.cpp's g_numPropTypes / g_propCounts / g_propLists).
 struct SLoosePropTable { int count; char pad04[12]; unsigned props[16]; };
 #define g_loosePropTable IN_OBJECT(g_world, 0x128c80, SLoosePropTable *)  // 0x00737680 (the handles at 0x737690)
 

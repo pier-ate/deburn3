@@ -470,7 +470,7 @@ void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind)
 }
 
 // FUNCTION: 0x0007fc60
-// An event of the save system (`event`, not a event press): each step shows the message and the prompts that belong
+// An event of the save system (`event`): each step shows the message and the prompts that belong
 // to it and moves on.
 void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
 {

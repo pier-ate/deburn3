@@ -18,7 +18,7 @@ public:
     struct SItem
     {
         const unsigned short *text;
-        bool disabled;                   // really "disabled": this is a CMenuItem
+        bool disabled;                   // the layout of a CMenuItem
         char pad[3];
     };
     SItem m_items[6];                   // +0x18 the list: the five names, then "CHOOSE A NEW NAME"

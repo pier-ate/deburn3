@@ -108,7 +108,7 @@ extern inline float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *nor
     return impulse;
 }
 
-// ---- 0x1068A0: resets one 0x4E0-byte slot record (the 0x40-entry array walked by 0x110280) ----
+// ---- 0x1068A0: resets one loose body part (0x4E0 bytes; 0x110280 walks the array of 0x40) ----
 // Sibling of ConstructProp (0x119F40, propphysics.cpp) with the +0x220 block set to the unit axes.
 struct CLooseProp;
 bool __stdcall PrepareCollidingBody(CLooseProp *s);     // 0x00109270
@@ -634,7 +634,7 @@ void __stdcall CollideWheelWithWorld(CB3CollidingBody *carIn)
         v = ((CPlayerCar *) car)->VelocityAt(&car->m_point);
         float j = ContactImpulse((CImpulseBody *) car, &car->m_normal, &car->m_point, &v, car->m_restitution, &imp);
         if (j > 0.0f) {
-            ((CCarEntity *) car)->ApplyForce(imp, car->m_point);
+            ((CCarEntity *) car)->ApplyImpulse(imp, car->m_point);
             car->m_hitStrength = j;
             car->m_pushedBack = true;
         } else {
@@ -1235,7 +1235,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
         float arm = b->m_arm;
         CVec4 point;
         point.v = _mm_add_ps(_mm_mul_ps(up, _mm_load1_ps(&arm)), pos);
-        ((CCarEntity *)b)->ApplyImpulse(g, point);
+        ((CCarEntity *)b)->ApplyForce(g, point);
     }
     if (b->m_atRest) {
         b->m_w.v = _mm_setzero_ps();

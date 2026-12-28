@@ -140,14 +140,14 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CCarEntity *car, float f)
     CVec4 n = g_impA * f;
     CVec4 pos = g_impB;
     pos.y = f;
-    car->ApplyImpulseCapped(n, pos);
+    car->ApplyForceCapped(n, pos);
 }
 extern "C" __declspec(dllexport) void HarnessEntry4i(CCarEntity *carA, CCarEntity *carB, float f, const CVec4 *at)
 {
     CVec4 push = g_impA * f;
-    carA->ApplyImpulseCapped(push, *at);
+    carA->ApplyForceCapped(push, *at);
     push = g_impB * f;
-    carB->ApplyImpulseCapped(push, *at);
+    carB->ApplyForceCapped(push, *at);
 }
 
 // 0x1178xx (slot 0 of C_vt_003B1160): this=ECX, dt bits pushed (ret 4); p564 promoted draft.
@@ -179,10 +179,10 @@ extern "C" __declspec(dllexport) void HarnessEntry6(CVehicle *car)
 }
 
 // 0x1206D0: car=EDX, force=ECX, point=ESI (caller 0x11B904).
-void ApplyForceCapped(CVehicle *car, const CVec4 &point, const CVec4 &force);
+void ApplyImpulseCapped(CVehicle *car, const CVec4 &point, const CVec4 &force);
 extern "C" __declspec(dllexport) void HarnessEntry7(CVehicle *car)
 {
-    ApplyForceCapped(car, g_impB, g_impA);
+    ApplyImpulseCapped(car, g_impB, g_impA);
 }
 
 #include "race/placement.h"
