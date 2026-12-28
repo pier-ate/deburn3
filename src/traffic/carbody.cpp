@@ -71,11 +71,11 @@ CMatrix MakeBasis(const CVec4 &a, const CVec4 &b)
 #pragma inline_depth()
 
 // FUNCTION: 0x00122090
-void CBodyView::AddTorqueAt(const CVec4 &point, const CVec4 &force)
+void CInertiaView::AddTorqueAt(const CVec4 &point, const CVec4 &impulse)
 {
-    CVec4 r = Vec4Sub(point, m_matrix->row[3]);
-    CVec4 t = Vec4Cross(r, force);
-    m_torque = Vec4Add(m_torque, t);
+    CVec4 r = Vec4Sub(point, Matrix()->row[3]);
+    CVec4 t = Vec4Cross(r, impulse);
+    m_angImpulse = Vec4Add(m_angImpulse, t);
 }
 
 // FUNCTION: 0x00121eb0
@@ -166,10 +166,8 @@ CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src)
 #include "physics/cardamage.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/collisionhull.h"
-struct CLooseProp;
-bool __stdcall PrepareCollidingBody(CLooseProp *s);     // 0x00109270 (src/vehicle/rigidbody.cpp)
-// The car's own hull, a CTrailState at +0x220 (the arrays of the CHull stand behind it).
-#define CAR_HULL(car) ((CHull *)&(car)->m_prop)
+// The car's own hull (the arrays of the CHull stand behind it).
+#define CAR_HULL(car) ((CHull *)&(car)->m_hullStorage)
 #include "vehicle/contactstore.h"       // g_contactStore 0x005A3AA0
 #include "core/vec4init.h"
 extern CVec4F g_carVecZero;          // 0x004A3830 (zero vector)
@@ -264,7 +262,7 @@ void ConstructVehiclePhysics(CVehicle *car)
     g_contactStore.m_count = 0;
     g_contactStore.m_triList = g_contactStoreTris;
     g_contactStore.m_idList = g_contactStoreIds;
-    PrepareCollidingBody((CLooseProp *)car);
+    PrepareCollidingBody((CB3CollidingBody *)car);
     // The six wheels. The first and the last must be written out, not done in the loop.
     car->m_wheels[0].m_scaleY = 1.0f;
     car->m_wheels[0].m_scaleX = 1.0f;
@@ -321,7 +319,7 @@ void ConstructVehiclePhysics(CVehicle *car)
 // result (the caller 0x110420 ignores it).
 bool PrepareVehiclePhysics(CVehicle *car)
 {
-    bool ok = PrepareCollidingBody((CLooseProp *)car);
+    bool ok = PrepareCollidingBody((CB3CollidingBody *)car);
     if (ok) {
         memset(CAR_HULL(car), 0, sizeof(CTrailState));
         memset(car->m_wheels, 0, sizeof(car->m_wheels));
@@ -363,7 +361,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
 {
     SCarDefinition *def = (SCarDefinition *)defp;
     SCarDamage *dmg = (SCarDamage *)damagep;
-    PrepareCollidingBody((CLooseProp *)this);
+    PrepareCollidingBody((CB3CollidingBody *)this);
     m_damage = dmg;
     m_def = def;
     m_matrix = &def->m;
@@ -400,7 +398,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     const CVec4 *box = &def->model->anchorA;
     m_boxMax = box[0];
     m_boxMin = box[1];
-    CTrailState *trail = (CTrailState *)CAR_HULL(this);
+    CTrailState *trail = &m_hullStorage;
     CopyTrailState(trail, (const CTrailState *)def->model->hull);
     trail->m_hdr.arr[1] = trail->m_b;
     trail->m_hdr.arr[0] = trail->m_a;
@@ -636,7 +634,7 @@ void CVehicle::CollideHingedPartWithWorld(int part)
     pushv = TransformDirection(carInv, pushv);
     imp = TransformDirection(carInv, imp);
     if (j > 0.0f)
-        ((CBodyView *)body)->AddTorqueAt(point, imp);
+        body->AddTorqueAt(point, imp);
     CVec4 axis;                         // x, y, z are written below (w is never read as a value)
 
     // Each arm must write the whole axis.

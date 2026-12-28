@@ -384,7 +384,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                 // The model's box. Must stay a struct: a CVec4[2] would call the array constructor.
                 struct SModelBox { CVec4 hi, lo; } bb;
                 CVec4 lp;
-                const CVec4 *box = &d->m_body->boxMax;
+                const CVec4 *box = &d->m_body->anchorA;
                 bb.hi.v = box[0].v;
                 bb.lo.v = box[1].v;
                 lp = TransformPoint(m, eye);

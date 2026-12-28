@@ -825,7 +825,7 @@ void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList 
         g_graphicsManager.ReflectView(fov);
         for (i = 0; i < refl->count; i++)
             RenderReflGroup(&g_meshRenderer, &refl->groups[i]);
-        SetViewTransforms((SWaterView *)&g_graphicsManager);
+        SetViewTransforms(&g_graphicsManager);
     }
     SetWaterPassStates();
     for (i = 0; i < list->count; i++) {
@@ -1315,7 +1315,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     g_graphicsManager.PushRenderTarget(1);
     PrepareReflect(stream);
     g_environment.DrawEffectsAndFlare();
-    SetViewTransforms((SWaterView *)&g_graphicsManager);
+    SetViewTransforms(&g_graphicsManager);
     D3DDevice_SetRenderTarget(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
     D3DDevice_SetViewport((D3DVIEWPORT8 *)g_graphicsManager.m_viewport);
     D3DResource_Release((D3DResource *)g_graphicsManager.m_savedRenderTarget);
@@ -1477,7 +1477,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     view->PushRenderTarget(1);
     view->ReflectView(0.0f);
     g_environment.DrawEffectsAndFlare();
-    SetViewTransforms((SWaterView *)view);
+    SetViewTransforms(view);
     D3DDevice_SetRenderTarget(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
     D3DDevice_SetViewport((D3DVIEWPORT8 *)g_graphicsManager.m_viewport);
     D3DResource_Release((D3DResource *)g_graphicsManager.m_savedRenderTarget);

@@ -29,7 +29,6 @@ void *volatile harness_escape_prep[] = { g_carViewerStage, g_localOnlineName, &g
                                          g_racerNameTexts, &g_currentTask, &g_feFade.m_carSlotsWait };
 
 struct SCrashTableInit;
-struct SStreamCopy;
 struct CTrafficWorldView;
 struct CVehicleBank;
 struct CB3EffectsManager;
@@ -107,7 +106,7 @@ bool CWorldStream::Start(bool flag, int owner)
 }
 
 // 0x18CBC0: self=EAX.
-__declspec(noinline) bool CopyWorldStreamIndex(SStreamCopy *self) { g_pv2 = (int)self; g_pvFp(); return g_pv2 != 0; }
+__declspec(noinline) bool CopyWorldStreamIndex(SCrashPropTable *self) { g_pv2 = (int)self; g_pvFp(); return g_pv2 != 0; }
 
 // 0x110420: bank=EBX.
 __declspec(noinline) bool ResetEntityTable(CVehicleBank *bank)   // esc77: recipe 5 (bank=EBX); returns true (esc319: mov al,1)

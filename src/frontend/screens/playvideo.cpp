@@ -166,7 +166,7 @@ void CB3PlayVideoPage::Update()
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            FeCameraSetup(spr, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
+            SetupMovieSprite(spr, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
             w->FadeTo(-1.0f);
             w->LayPattern();
             w->m_fadeTime = s->m_length;

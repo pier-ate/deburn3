@@ -128,8 +128,8 @@ void CB3MyBurnoutDevelopmentPage::Update()
     if (g_feFade.m_phase != 5) {
         return;
     }
-    COnlinePlayerInput *input = (g_onlinePlayers + g_onlineActivePlayer);
-    if (input->m_accept) {
+    CPad *input = (g_onlinePlayers + g_onlineActivePlayer);
+    if (input->menu.rep[kMenuAccept].pressed) {
         m_startPos = m_list.pos;
         switch (m_list.pos) {
         case 0 :
@@ -162,24 +162,24 @@ void CB3MyBurnoutDevelopmentPage::Update()
         }
         return;
     }
-    if (input->m_back) {
+    if (input->menu.rep[kMenuBack].pressed) {
         StartBack(3, false);
         return;
     }
-    if (input->m_up) {
+    if (input->menu.rep[kMenuUp].pressed) {
         if (m_list.pos) {
             m_list.pos -= 1;
             return;
         }
     }
-    if (input->m_down) {
+    if (input->menu.rep[kMenuDown].pressed) {
         if (m_list.Next()) {
             return;
         }
     }
-    unsigned short left = input->m_left;
+    unsigned short left = input->menu.rep[kMenuLeft].pressed;
     if (!left) {
-        if (!input->m_right) {
+        if (!input->menu.rep[kMenuRight].pressed) {
             return;
         }
     }
@@ -188,35 +188,35 @@ void CB3MyBurnoutDevelopmentPage::Update()
     case 4 :
         if (left && *(unsigned *)&profile->burnoutPoints > 0)
             ((CAwardCounter *)&profile->burnoutPoints)->Adjust(-1);
-        else if (input->m_right && ((CAwardCounter *)&profile->burnoutPoints)->m_value < 0xFFFFFFFF)
+        else if (input->menu.rep[kMenuRight].pressed && ((CAwardCounter *)&profile->burnoutPoints)->m_value < 0xFFFFFFFF)
             ((CAwardCounter *)&profile->burnoutPoints)->Adjust(1);
         BuildItems();
         break;
     case 5 :
         if (left && *(unsigned *)&profile->crashDamage > 0)
             ((CAwardCounter *)&profile->crashDamage)->Adjust(-1);
-        else if (input->m_right && ((CAwardCounter *)&profile->crashDamage)->m_value < 0xFFFFFFFF)
+        else if (input->menu.rep[kMenuRight].pressed && ((CAwardCounter *)&profile->crashDamage)->m_value < 0xFFFFFFFF)
             ((CAwardCounter *)&profile->crashDamage)->Adjust(1);
         BuildItems();
         break;
     case 6 :
         if (left && m_target > 0)
             m_target--;
-        else if (input->m_right && m_target < 19)
+        else if (input->menu.rep[kMenuRight].pressed && m_target < 19)
             m_target++;
         BuildItems();
         break;
     case 7 :
         if (left && m_goal > 0)
             m_goal--;
-        else if (input->m_right && m_goal < 19)
+        else if (input->menu.rep[kMenuRight].pressed && m_goal < 19)
             m_goal++;
         BuildItems();
         break;
     case 8 :
         if (left && g_dnasError > 0)
             --g_dnasError;
-        else if (input->m_right && g_dnasError < 1000)
+        else if (input->menu.rep[kMenuRight].pressed && g_dnasError < 1000)
             g_dnasError++;
         BuildItems();
         break;

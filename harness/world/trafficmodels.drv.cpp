@@ -31,8 +31,8 @@ CVehicleStats g_vehicleStats[8];            // 0x479560
 static volatile int g_unregSink;
 static void (*volatile g_unregFp)();
 void CVehicleStats::Unregister() { g_unregSink = (int)this; g_unregFp(); }   // 0x134DA0: this=EAX
-struct CLoadWorld;
-void __stdcall StepSectionLoad(CLoadWorld *world, float t);   // 0x1A3AE0
+struct CTrafficWorldView;
+void __stdcall StepSectionLoad(CTrafficWorldView *world, float t);   // 0x1A3AE0
 static void (*volatile g_fp)();
 static volatile float g_fsink;
 volatile int g_sink;
@@ -83,7 +83,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     UpdateTrafficSystem(&g_trafficSystem);  // 0x1AA83F: traffic=EBX
     g_trafficSystem.ResetAll();   // 0x1A9CF9: this=ESI
     g_trafficSystem.Init();       // 0x1A1A1A: mov eax,esi
-    StepSectionLoad((CLoadWorld *)&g_trafficSystem, 0.0f);   // 0x1A1B43: push 0; push esi
+    StepSectionLoad((CTrafficWorldView *)&g_trafficSystem, 0.0f);   // 0x1A1B43: push 0; push esi
     g_sink += (int)g_trafficSystem.SpawnOnLink(side, idx, side + 1, side + 2, idx + 3, side + 4, g_findLink, (float)idx, g_findDist, g_findPos,
                                               (unsigned char)side, (unsigned char)idx, (unsigned char)(side + 5));
     c->UpdateFrame();
@@ -116,8 +116,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     CRoadNode *node = (CRoadNode *)d;
     unsigned __int64 ti = node->GetTypeInfo();
     g_sink += (int)ti + (int)(ti >> 32);
-    CSpawnWeights *sw = (CSpawnWeights *)c;
-    g_sink += sw->Pick();
+    CSpawnEntry *sw = (CSpawnEntry *)c;
+    g_sink += sw->PickColour();
     node->Clear();
     node->m_speeds[0] = node->GetTypeInfo() != 0;
     g_sink += node->PickSlot(side, (float)idx);

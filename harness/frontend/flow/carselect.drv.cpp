@@ -53,16 +53,17 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *screen, int shade, CgsID owner, boo
 }
 
 CB3CarSelectState g_state120;
-// esc329: re-escaped g_pickedSeriesSlot (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape[] = { &g_eventRequest, &g_pickedSeriesSlot };
+// esc329: re-escaped g_eventRequest.m_series (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile g_escape[] = { &g_eventRequest, &g_eventRequest.m_series };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int idx, int msg)
 {
     // 0x66511: mov eax,[0x463b20]; ecx=[eax*4+0x463bb0]; edx,eax=[eax*8+0x463b70/74]; push ecx edx eax; call
-    CEventView &ev = EventView();
-    g_state120.ShowCar(ev.m_cars[ev.m_slot], ev.m_colours[ev.m_slot]);
+    CEventRequest &ev = g_eventRequest;
+    CgsID *cars = (CgsID *)ev.m_cars;
+    g_state120.ShowCar(cars[ev.m_slot], ev.m_colours[ev.m_slot]);
     // 0x6672d: the first slot
-    g_state120.ShowCar(ev.m_cars[0], ev.m_colours[0]);
-    g_state120.ShowCar(ev.m_cars[idx], ev.m_colours[idx]);
+    g_state120.ShowCar(cars[0], ev.m_colours[0]);
+    g_state120.ShowCar(cars[idx], ev.m_colours[idx]);
 }
 // OnMessage 0x66490 is the real draft body now (src/frontend/flow/carselect.cpp, p563).

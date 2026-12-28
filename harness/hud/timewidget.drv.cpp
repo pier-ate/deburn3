@@ -82,8 +82,7 @@ void __stdcall InitSpriteView(int nodeCount, int totalSize, CSpriteView *view, i
     g_sink = numPools + layers + (int)mem;
 }
 
-struct SRaceTimeView;
-void __stdcall UpdateRaceTimeView(SRaceTimeView *w);
+void __stdcall UpdateRaceTimeView(CTimeWidget *w);
 CTimeWidget g_timeWidget;
 volatile bool g_timeFlag;
 // esc674: 0x51FE0 CTimeWidget::Update is reached only through the vtable. A direct `g_timeWidget.Update(t)` here
@@ -94,7 +93,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, UTF16 *dst)
 {
     FormatRaceTime(t, dst);             // 0x520E8 from 0x520D0
     g_twp->Update(t);                   // esc674: virtual dispatch, as the game (0x51FE0 has no direct call site)
-    UpdateRaceTimeView((SRaceTimeView *)&g_timeWidget);      // 0x521F0 from 0x520D0
+    UpdateRaceTimeView(&g_timeWidget);      // 0x521F0 from 0x520D0
     g_hudObj.Construct();               // 0x526C0 from 0x1AA0E0             // 0x51FE0 is only reached through the vtable
     g_timeWidget.Init(0, 1, 1, true, g_timeFlag);    // 0x52FD6 from CB3HUDManager::PrepareNormalComponents
 }

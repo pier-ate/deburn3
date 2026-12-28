@@ -93,7 +93,7 @@ typedef void (CB3VehiclePhysics::*PFN_Reset)();
 PIN_METHOD(CB3VehiclePhysics, Arm, PFN_Arm);
 PIN_METHOD(CB3VehiclePhysics, Reset, PFN_Reset);
 
-extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CBodyView *body, CCarEntity *ent, CVec4 *a, CVec4 *b, CVec4 *c,
+extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CInertiaView *body, CCarEntity *ent, CVec4 *a, CVec4 *b, CVec4 *c,
                                                    int flags, float f, int part, CB3VehiclePhysics *vt, CInertiaView *inertia,
                                                    CWheelRec *wheel, float fa, float fb, float fc)
 {

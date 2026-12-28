@@ -45,6 +45,7 @@
 #include "core/random.h"                 // CRandom::Int (0x14F690's in-line steps on the pair at +0x520)
 #include "audio/ambientaudio.h"
 #include "race/playerflow.h"
+#include "vehicle/looseobjects.h"       // CCollidingBody
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
 const float krCueRepeatTime     = 3.0f;
@@ -1084,7 +1085,7 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
         return;
     if (m_trafficHitCooldown)
         return;
-    float cueTime = ((CCollidingBody *)car)->m_hitStrength;
+    float cueTime = car->m_hitStrength;
     if (m_trafficWorldHit.min > cueTime)
         return;
     CVec4 carPos = car->m_matrix->row[3];
@@ -1307,7 +1308,8 @@ static __forceinline bool ListenerFaces(CTrackAudio *audio, int racer, const CVe
 void CTrackAudio::PlayPayloadHit(CCarEntity *car, float t)
 {
     CONV_STACK_ASM(car);
-    const SCarPayloadPart *rec = ((CCollidingBody *)car)->m_ownerCar->m_damage->payload->parts + ((CCollidingBody *)car)->m_partIndex;
+    // `car` is the loose piece, not a car.
+    const SCarPayloadPart *rec = ((CLooseBodyPart *)car)->m_ownerCar->m_damage->payload->parts + ((CLooseBodyPart *)car)->m_partIndex;
     unsigned __int64 key = *(const unsigned __int64 *)rec;
     if (krCueRepeatTime > t || m_payloadCooldown)
         return;
@@ -1552,14 +1554,14 @@ void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
             return;
         case 5: case 6:
             if (typeA != 0) {
-                CCollidingBody *carB = pair->m_b->m_car;
-                if (carB->m_prop)
-                    CallPropHit(this, g_propKinds[carB->m_prop[2]], &pos, pair->m_t);
+                const CCrashObj *prop = pair->m_b->m_car->Prop();
+                if (prop->m_prop)
+                    CallPropHit(this, g_propKinds[prop->PropType()], &pos, pair->m_t);
             }
             return;
         case 7: {
-            CCollidingBody *carB = pair->m_b->m_car;
-            if (!carB->m_partKind)
+            const CLooseBodyPart *carB = pair->m_b->m_car->Part();
+            if (carB->m_partKind == LOOSEPART_WHEEL)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else
                 CallBodyPartHit(this, 0, carB->m_partIndex, &carB->m_matrix->row[3], carB->m_hitStrength);
@@ -1574,14 +1576,14 @@ void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
             return;
         case 5: case 6:
             if (pair->m_b->m_type != 0) {
-                CCollidingBody *carB = pair->m_b->m_car;
-                if (carB->m_prop)
-                    CallPropHit(this, g_propKinds[carB->m_prop[2]], &pos, pair->m_t);
+                const CCrashObj *prop = pair->m_b->m_car->Prop();
+                if (prop->m_prop)
+                    CallPropHit(this, g_propKinds[prop->PropType()], &pos, pair->m_t);
             }
             return;
         case 7: {
-            CCollidingBody *carB = pair->m_b->m_car;
-            if (!carB->m_partKind)
+            const CLooseBodyPart *carB = pair->m_b->m_car->Part();
+            if (carB->m_partKind == LOOSEPART_WHEEL)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
             else
                 CallBodyPartHit(this, 0, carB->m_partIndex, &carB->m_matrix->row[3], carB->m_hitStrength);

@@ -368,14 +368,15 @@ struct SCarBody
     char           streamer;            // +0x217 world streamer index (CVehicle::m_streamIndex)
     signed char    slotNumber;          // +0x218 (CSlotRacer::m_racerIndex)
     char           pad219[0x220 - 0x219];
-    int            prop;               // +0x220 (CVehicle::m_prop)
+    // From here to +0x2BC the members of a loose prop or part (vehicle/looseobjects.h); a car has its own hull here.
+    int            prop;               // +0x220 (CCrashObj::m_prop)
     float          endTime;               // +0x224 (-1 = none)
     char           pad228[0x290 - 0x228];
     char           trailScrape[0x20];   // +0x290 a prop's scrape emitter (CScrapeEmitter, 0x1868A0)
     SCarBody      *trailOwner;          // +0x2B0 a loose part: the car it came from
-    float          trailTime;           // +0x2B4 how long it has left a trail (0..1.5 s)
+    float          trailTime;           // +0x2B4 seconds since it came off (CLooseBodyPart::m_age); it smokes for 1.5
     char           pad2b8[2];
-    unsigned char  partKind;            // +0x2BA (CCarFields::m_partKind)
+    unsigned char  partKind;            // +0x2BA ELoosePartKind
     char           trailCarry;          // +0x2BB the fraction of a spark carried to the next frame
     char           pad2bc[0x730 - 0x2BC];
     float          m_730[0x80 / 4];     // +0x730 per-wheel suspension floats (0x730..0x7AC, four groups of 4)

@@ -50,12 +50,11 @@ CB3OnlineCrashRecordsMenuPage g_screen6E20;
 CB3OnlineCrashResultsPage g_screen9500;
 extern "C" char g_widgetMgrStorage[0x8000];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-struct COnlinePlayerInput { char pad[0x188]; };
-void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player);
 extern const float g_k395D54 = 140.0f;  // 0x00395D54
 // 0x8A730: this=EAX, player=EDI (used twice after the opaque call)
 volatile int g_sinkP;
-void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 {
     ALIGN_NEED();
     g_sinkP = (int)screen;

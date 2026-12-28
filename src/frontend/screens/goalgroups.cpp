@@ -28,7 +28,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
-#include "frontend/flowscreens.h"       // CExtrasSlide
+#include "frontend/flowscreens.h"       // CB3MyBurnoutRewardsTrophiesPage
 #include "cg1/wstring.h"
 #include "score/scoremessage.h"
 #include "frontend/fescreen.h"
@@ -49,14 +49,6 @@ const float krPortraitHeightPixels = 128.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants226(float r) { return r * krPortraitWidthPixels + r * krPortraitHeightPixels + r * krPopupTop + r * krPopupWidth; }
 
-// The group select screen's fields (the class declares only m_data[0xc] after the vtable).
-struct SGroupScreen : CScreen
-{
-    int  m_group;                       // +0x04 selected goal group 0..3
-    int  m_phase;                       // +0x08 0 = choosing, 1 = viewing
-    bool m_allMet;                      // +0x0C every goal of the selected group is done
-};
-
 // Whether every goal of goal group `group` (five per group) has been met.
 static __forceinline bool GroupGoalsMet(int group)
 {
@@ -74,7 +66,7 @@ static __forceinline bool GroupGoalsMet(int group)
 void CB3MyBurnoutRewardsTrophiesPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
-    SGroupScreen *screen = static_cast<SGroupScreen *>(static_cast<CScreen *>(this));
+    CB3MyBurnoutRewardsTrophiesPage *screen = this;
     if (g_feFade.m_phase != 5)
         return;
     int zero = 0;
@@ -137,6 +129,6 @@ void CB3MyBurnoutRewardsTrophiesPage::Update()
 // FUNCTION: 0x000828c0
 bool CB3MyBurnoutRewardsTrophiesPage::AllGoalsMet()
 {
-    return GroupGoalsMet(*(int *)&m_data[0]);
+    return GroupGoalsMet(m_group);
 }
 #include "core/startvalue.h"

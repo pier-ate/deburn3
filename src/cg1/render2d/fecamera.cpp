@@ -1,4 +1,4 @@
-// A movie as a 2D sprite: its picture is drawn as a textured rectangle. (The names say "camera": it was once taken for one.)
+// A movie as a 2D sprite: its picture is drawn as a textured rectangle. (The file's name says "camera": the movie was once taken for one.)
 #include "core/consts/barrier.h"
 #include "core/consts/mathconsts.h"
 #include "core/consts/smallranges.h"
@@ -44,7 +44,7 @@ void Draw2DFlatRects(const CVec4 *colour, const CVec2 *origin, const CVec2 *rect
 // Sets up a sprite that shows the movie: pos = anchor - pivot * size, the part of the picture to show (all of it: its size
 // divided by itself), draw callback 0x1C59A0. The movie must not have ended: its picture is read without a test.
 // Must stay a free function with this order of parameters (movie last).
-void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                              const CVec2 *size, const CXmvMovie *movie)
 {
     CONV_STACK(anchor);
@@ -56,13 +56,13 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
     out->colour = *colour;
-    out->draw = DrawFeCameraSprite;
+    out->draw = DrawMovieSprite;
 }
 
 // FUNCTION: 0x001c58a0
-// The movie with a border behind it: like FeCameraSetup, but the sprite also keeps scale / size at +0x28 and a flag byte 1.
-// Must stay a free function with the movie last, as FeCameraSetup; `out` needs CONV_STACK_ASM, not CONV_STACK.
-void __stdcall FeCameraSetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+// The movie with a border behind it: like SetupMovieSprite, but the sprite also keeps scale / size at +0x28 and a flag byte 1.
+// Must stay a free function with the movie last, as SetupMovieSprite; `out` needs CONV_STACK_ASM, not CONV_STACK.
+void __stdcall SetupMovieSpriteWithBorder(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                                    const CVec2 *size, const CVec2 *scale, const CXmvMovie *movie)
 {
     CONV_STACK_ASM(out);
@@ -77,12 +77,12 @@ void __stdcall FeCameraSetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const
     out->pos = *anchor - scaled;
     out->size = *size;
     out->colour = *colour;
-    out->draw = DrawFeCameraSprite;
+    out->draw = DrawMovieSprite;
 }
 
 // What SetupScaled / Setup stored in the sprite at +0x20 (the draw callback's context): the part of the picture to show, the
 // width of the border as a part of the sprite's size, the movie, and whether the border is wanted.
-struct CFeCameraCtx
+struct SMovieSpriteData
 {
     CVec2      invSize;                 // +0x00 (sprite +0x20)
     CVec2      pivot;                   // +0x08 (sprite +0x28)
@@ -90,7 +90,7 @@ struct CFeCameraCtx
     bool       backdrop;                // +0x14 (sprite +0x34)
 };
 
-// The 2D library's helpers as the camera sprite draw expands them (forward copies of the declarations below).
+// The 2D library's helpers as DrawMovieSprite expands them (forward copies of the declarations below).
 extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
 extern const int     g_2dPrimTable[][3];        // 0x003A7C28
 extern int           g_2dPrim;                  // 0x004A1AD0
@@ -133,7 +133,7 @@ static __forceinline void Set2DZTestInline(bool enable)
 }
 
 // A rectangle's two corners (a struct: in the whole-program link a local `CVec2 rect[2]` is constructed through the
-// vector constructor iterator 0x11000, which DrawFeCameraSprite does not call in the game).
+// vector constructor iterator 0x11000, which DrawMovieSprite does not call in the game).
 struct SRectCorners
 {
     CVec2 lo, hi;
@@ -208,9 +208,9 @@ extern int g_rsValueTab[];              // 0x0075D4A0 + id * 4
 // Draws the movie's picture as a textured rectangle over the sprite's area (optionally on a flat, larger rectangle
 // first), then restores the 2D library's texel bias and render state 0x8F. Draws nothing once the movie has ended.
 // The order of the locals and the blocks around the products must stay.
-void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
+void DrawMovieSprite(CFeSpriteDef *spr, void *vctx)
 {
-    CFeCameraCtx *ctx = (CFeCameraCtx *)vctx;
+    SMovieSpriteData *ctx = (SMovieSpriteData *)vctx;
     CXmvMovie *movie = ctx->movie;
     const CMovieFrame *frame = movie->Picture();
     if (frame) {

@@ -59,5 +59,5 @@ static __declspec(noinline) void AlignedPart(CCarView *car, CCarView *other, int
     DampPitch(other, car);                       // 0x12133E: eax = edi, ecx = esi
     DampYaw(other, car);                       // 0x1212f9: eax = edi, ecx = esi
     DampRoll(other, car);                       // 0x121345
-    CopySnapshot((CCarSnapshot *)((char *)other + 0x70), (CCarSnapshot *)((char *)car + 0x1360));   // 0x120BCB
+    CopySnapshot((SCarDefinition *)((char *)other + 0x70), (SCarDefinition *)((char *)car + 0x1360));   // 0x120BCB
 }

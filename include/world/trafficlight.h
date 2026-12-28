@@ -9,6 +9,16 @@
 
 struct CTrafficFrame;
 
+// The gaps that the cars of a lane keep, indexed by the car's gapTableSlot. CRoadNode::NextTable, which picks them, calls this a
+// CDistanceTable; that name is wrong.
+struct CLaneLimits
+{
+    float *limit;                       // +0x00 gap limit
+    float *behind;                      // +0x04 limit toward the car behind
+    float *ahead;                       // +0x08 limit toward the car ahead
+    float  tolerance;                   // +0x0C
+};
+
 // CTrafficCar::m_flags
 enum { CARFLAG_PENDING_LINK = 4, CARFLAG_USED = 8 };    // CARFLAG_USED: set while the record is out of the pool
 
@@ -30,7 +40,7 @@ struct CTrafficCar
     float         speedMps;                 // +0x2C
     float         pathParam;            // +0x30
     float         laneOffset;                 // +0x34
-    int           gapTable;                 // +0x38
+    CLaneLimits  *gapTable;                 // +0x38 the gaps to other cars that it keeps, or 0
     unsigned short sidePointA;                // +0x3C
     unsigned short sidePointB;                // +0x3E
     unsigned char m_owner;              // +0x40 vehicle that claimed this car's lane slot, 0xFF = none

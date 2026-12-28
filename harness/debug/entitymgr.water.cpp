@@ -25,7 +25,7 @@ void CGraphicsManager::ReflectView(float h)
 }
 
 // 0x405F0 (ret 4).
-void __stdcall SetViewTransforms(SWaterView *view)
+void __stdcall SetViewTransforms(CGraphicsManager *view)
 {
     g_wE = (int)view;
     g_wFp();

@@ -21,7 +21,7 @@ void *volatile g_ac06cEscape[] = { &g_movieNumber, (void *)&krBackgroundMenuExte
 
 // 0x1C57C0 CFeCamera::Setup: the real body (render2d/batch2d, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI,
 // anchor/colour on the stack, ret 8). Unresolved, the call took the default all-stack convention (esc209).
-void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                              const CVec2 *size, const CXmvMovie *movie)
 {
     CONV_STACK(anchor);
@@ -33,7 +33,7 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
     out->colour = *colour;
-    out->draw = DrawFeCameraSprite;
+    out->draw = DrawMovieSprite;
 }
 
 // 0x154A0 CB3FrontEnd::CloseMovie: this=EDI, calls out.

@@ -80,34 +80,6 @@ extern void SessionHelper_210CC0(int seq, int arg);
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
-// The fields of the screen Activate fills (CB3OnlineSignInPage keeps them as padding).
-struct CSignInScreenView
-{
-    void           *m_vptr;             // +0x00
-    bool            m_accountName;               // +0x04
-    char            m_pad05[0x36 - 0x05];
-    bool            m_password;               // +0x36
-    char            m_pad37[0x114 - 0x37];
-    int             m_error;              // +0x114
-    char            m_pad118[0x2d0 - 0x118];
-    unsigned short *m_texts[0x28];      // +0x2D0 forty text buffers of 0x20 bytes
-    unsigned short *m_promptText;              // +0x370 the 0x400-byte text buffer
-    int             m_account;
-    int             m_passcodeFailures;              // +0x378
-};
-
-// The sign-in list's fields. UpdateAccountList must reach them as members.
-struct CSignInListView
-{
-    void           *m_vptr;             // +0x00
-    char            m_pad04[0x6c - 0x04];
-    SXlUserList     m_users;            // +0x6C the signed-in users (count, names)
-    const char     *m_moreNames[0x42];  // +0x74 (m_users.m_names runs on into these)
-    CMenuItem       m_items[0x2a];      // +0x17C two fixed entries, then one per user
-    CFeListPos      m_list;             // +0x2CC
-    unsigned short *m_texts[0x28];      // +0x2D0
-};
-
 // FUNCTION: 0x000b2fb0 ?OnlineMessageGroup@@
 // The message (entry of g_onlineMessages) for a kind of sign-in error.
 int OnlineMessageGroup(unsigned kind)
@@ -140,7 +112,7 @@ int OnlineMessageGroup(unsigned kind)
 // front-end cue once.
 bool CB3OnlineSignInPage::Activate()
 {
-    CSignInScreenView *view = (CSignInScreenView *)this;
+    CB3OnlineSignInPage *view = this;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -166,8 +138,8 @@ bool CB3OnlineSignInPage::Activate()
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
     view->m_error = -1;
-    view->m_accountName = false;
-    view->m_password = false;
+    view->m_accountName[0] = 0;
+    view->m_password[0] = 0;
     m_waitFrames = 0;
     m_exitAction = 3;
     if (g_netSession.m_link.m_connected) {
@@ -265,16 +237,16 @@ void CB3OnlineSignInPage::ShowAccountList()
     if (XlUserGetState(ref) != 3) {
         XlUserSetState(ref, 2);
     }
-    m_userCount = 0;
-    g_xnetLink.UpdateUsers((SXlUserList *)&m_userCount);
+    m_users.m_count = 0;
+    g_xnetLink.UpdateUsers(&m_users);
     CFeListPos *list;
-    if (m_userCount > 0) {
-        int count = m_userCount + 2;
+    if (m_users.m_count > 0) {
+        int count = m_users.m_count + 2;
         list = &m_list;
         list->pos = 2;
         list->count = count;
-        for (int i = 0; i < m_userCount; i++) {
-            Utf8ToUnicode(m_userNames[i], m_texts[i], 0x32);
+        for (int i = 0; i < m_users.m_count; i++) {
+            Utf8ToUnicode(m_users.m_names[i], m_texts[i], 0x32);
             CMenuItem *item = &m_items[i + 2];
             item->text = m_texts[i];
             item->disabled = false;
@@ -304,7 +276,7 @@ void OnlineEnterWait();
 // The names must be read through `v`, the count through `users`, and `flags` before the stores.
 void CB3OnlineSignInPage::UpdateAccountList()
 {
-    CSignInListView *v = (CSignInListView *)this;
+    CB3OnlineSignInPage *v = this;
     SXlUserList *users = &v->m_users;
     if (!g_xnetLink.UpdateUsers(users)) {
         g_widgetMgr.m_scrollVSelect.DoRelease();
@@ -437,8 +409,8 @@ void OnlineEnterWait()
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = krMessageTextHeight;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
+    g_feTextBoxParams.firstLine = -1;
+    g_feTextBoxParams.lastLine = -1;
     // Must be stored and then called through the member, no local.
     g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
     g_widgetMgr.m_text.m_text->SetupTextBox(krMessageBoxPixelWidth, &kMessagePosition, &kMessagePivot, &g_feFade,
@@ -604,7 +576,7 @@ static __forceinline void ClearTextBoxOffset()
 __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
 {
     CONV_STACK_THIS();
-    CSignInScreenView *view = (CSignInScreenView *)this;
+    CB3OnlineSignInPage *view = this;
     const unsigned short *format = g_textBank->strings[12];
     const unsigned short *title = g_textBank->strings[13];
     unsigned short *buffer = view->m_promptText;
@@ -634,8 +606,8 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = krErrorTextHeight;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
+    g_feTextBoxParams.firstLine = -1;
+    g_feTextBoxParams.lastLine = -1;
     g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId,
                                                                        g_widgetMgr.m_text.m_layer + 1);
     g_widgetMgr.m_text.m_text->SetupTextBox(krMessageBoxPixelWidth, &kErrorPosition, &kErrorPivot, &g_feFade,

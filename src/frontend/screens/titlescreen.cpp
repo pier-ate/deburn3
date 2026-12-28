@@ -81,12 +81,12 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 0;
-    COnlinePlayerInput *players[4];
+    CPad *players[4];
     for (char i = 0; i < 4; i++)
         players[i] = &g_onlinePlayers[i];
     for (char i = 0; i < 4; i++) {
         if (players[i])
-            ((CPad *)players[i])->lastActive = g_audioTime;
+            players[i]->lastActive = g_audioTime;
     }
     CB3HeadingComponent &w = g_widgetMgr.m_heading;
     int layer = w.m_layer;

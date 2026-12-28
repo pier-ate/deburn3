@@ -286,37 +286,14 @@ struct CLoadSection
     unsigned char  numLights;           // +0x55
     char           m_pad56[2];
 };
-struct CLoadSectionTable
+// CB3TrafficSystem with its records typed. The class itself has them as bytes, because the header with CRoadNode cannot be
+// included together with ai/airoad.h, which has another class of that name.
+struct CTrafficWorldView : public CB3TrafficSystem
 {
-    char          m_pad00[0x4C];
-    CLoadSection *sections;             // +0x4C
-    int           numSections;          // +0x50
+    CRoadNode  &Node(int i) { return ((CRoadNode *)m_nodes)[i]; }
+    CLaneEntry &LaneEntry(int i) { return ((CLaneEntry *)m_laneEntries)[i]; }
 };
-// CB3TrafficSystem with typed records, for StepSectionLoad.
-struct CLoadWorld
-{
-    CLoadSectionTable *m_data;          // +0x000000
-    CRoadNode          m_nodes[1];      // +0x000004 (0x118 each)
-    char               m_pad11C[0x117CC - 0x11C];
-    CTrafficLight      m_lights[1];     // +0x0117CC
-    char               m_pad117E4[0x123CC - 0x117E4];
-    CLaneEntry         m_laneEntries[1];// +0x0123CC
-    char               m_pad123D4[0x363A0 - 0x123D4];
-    float              m_nextSectionTime;
-    unsigned short     m_nextSectionSlice;         // +0x363A4
-    unsigned char      m_nextSectionLap;         // +0x363A6
-    char               m_pad363A7[0x363B1 - 0x363A7];
-    unsigned char      m_section;       // +0x363B1 section being loaded
-    unsigned char      m_stage;         // +0x363B2
-    unsigned char      m_sub;           // +0x363B3
-    char               m_pad363B4[3];
-    unsigned char      m_timedSections;         // +0x363B7
-    unsigned char      m_scripted;         // +0x363B8
-    unsigned char      m_hasEdgeBits;   // +0x363B9
-    char               m_pad363BA[3];
-    unsigned char      m_loadingSection;         // +0x363BD
-};
-struct CTrafficWorldView;
+// 0x1A3470. The order of the parameters must stay.
 void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
@@ -325,7 +302,7 @@ void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int
 // 2 speeds, 3 amounts of vehicles, 4 the tables of the gaps between cars, 5 the ways out, 6 planned vehicles; stage 7 finds
 // out when the set after it begins. Must stay: the stage stepped in both arms of case 1, and one `i` shared
 // by cases 4 and 5 only.
-void __stdcall StepSectionLoad(CLoadWorld *world, float t)
+void __stdcall StepSectionLoad(CTrafficWorldView *world, float t)
 {
     int i;
     CLoadSection *rec = &world->m_data->sections[world->m_section];
@@ -351,7 +328,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
     case 1 :
         if (world->m_section != 0) {
             if (world->m_sub < rec->numSpans) {
-                StepLaneSpan((CTrafficWorldView *) world, &rec->spans[world->m_sub], 0, 0, 0);
+                StepLaneSpan(world, &rec->spans[world->m_sub], 0, 0, 0);
                 world->m_sub++;
                 return;
             }
@@ -362,13 +339,13 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
         }
     case 2 :
         for (int i = 0; i < rec->numValues; i++) {
-            world->m_nodes[rec->valueNode[i]].m_speeds[rec->valueLink[i]] = (int) & rec->nodeValues[i];
+            world->Node(rec->valueNode[i]).m_speeds[rec->valueLink[i]] = (int) & rec->nodeValues[i];
         }
         ++world->m_stage;
         return;
     case 3 :
         for (int i = 0; i < rec->numTimes; i++) {
-            CRoadNode *node = &world->m_nodes[rec->timesNode[i]];
+            CRoadNode *node = &world->Node(rec->timesNode[i]);
             node->m_flows[rec->timesGroup[i]] = (float *)(rec->times + i * 0x1C);
             if (world->m_section) {
                 node->RefreshTimes(t, false);
@@ -378,7 +355,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
         return;
     case 4 :
         for (i = 0; i < rec->numTables; i++) {
-            CRoadNode *node = &world->m_nodes[rec->tableNode[i]];
+            CRoadNode *node = &world->Node(rec->tableNode[i]);
             node->m_tables[rec->tableGroup[i]] = &rec->tables[i];
             if (world->m_section) {
                 node->AssignLinkCars(rec->tableGroup[i]);
@@ -388,7 +365,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
         return;
     case 5 :
         for (i = 0; i < rec->numLaneInfos; i++) {
-            world->m_laneEntries[rec->laneIndex[i]].percents = (const int *)(rec->laneInfos + i * 0x48);
+            world->LaneEntry(rec->laneIndex[i]).percents = (const int *)(rec->laneInfos + i * 0x48);
         }
         world->m_stage++;
         return;
@@ -396,7 +373,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
         if (world->m_scripted) {
             for (int i = 0; i < rec->numEvents; i++) {
                 char *ev = rec->events + i * 12;
-                CRoadNode *node = &world->m_nodes[(unsigned char) ev[0xA]];
+                CRoadNode *node = &world->Node((unsigned char) ev[0xA]);
                 node->m_schedules[(unsigned char) ev[0xB]] = (int) ev;
                 if (world->m_section > 0) {
                     node->FlushLink((unsigned char) ev[0xB]);
@@ -529,7 +506,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     for (int i = 0; i < m_numModels; i++) {
         const int *keys = (const int *)&m_modelIds[i];
         if (key0 == keys[0] && key1 == keys[1]) {
-            d->m_body = (CTrafficBody *)m_models[i];
+            d->m_body = (SCarPartModel *)m_models[i];
             d->m_modelIndex = (unsigned char)i;
             break;
         }
@@ -557,8 +534,8 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     route->type = (unsigned char)type;
     route->flow = flow;
     if (d->m_body != 0) {
-        route->frontZ = d->m_body->boxMax.z;
-        route->rearZ = d->m_body->boxMin.z;
+        route->frontZ = d->m_body->anchorA.z;
+        route->rearZ = d->m_body->anchorB.z;
     }
     d->m_wheelAngle = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);     // must stay `& 0xFF`, not a cast
     d->m_placeFlags |= 1;
@@ -592,7 +569,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
             t->m_speed = cur->m_speed;
             t->m_colour = a0;
             if (t->m_body != 0)
-                route->rearZ = t->m_frontHitch + (t->m_body->boxMin.z + cur->m_rearHitch);
+                route->rearZ = t->m_frontHitch + (t->m_body->anchorB.z + cur->m_rearHitch);
             t->m_wheelAngle = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);
             t->m_placeFlags |= 1;
             t->m_matrix = cur->m_matrix;
@@ -615,7 +592,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     for (int j = 0; j < m_numModels; j++) {
         const int *keys = (const int *)&m_modelIds[j];
         if (e2 == keys[0] && e3 == keys[1]) {
-            t->m_body = (CTrafficBody *)m_models[j];
+            t->m_body = (SCarPartModel *)m_models[j];
             t->m_modelIndex = (unsigned char)j;
             break;
         }
@@ -630,7 +607,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     t->m_leader = d;
     t->m_speed = d->m_speed;
     if (t->m_body != 0)
-        route->rearZ = t->m_body->boxMin.z + t->m_frontHitch + d->m_rearHitch;
+        route->rearZ = t->m_body->anchorB.z + t->m_frontHitch + d->m_rearHitch;
     CRandom *rng = (CRandom *)&m_seedA;
     rng->a = (rng->a << 16) + (rng->a >> 16);
     rng->a += rng->b;
@@ -821,33 +798,6 @@ struct CTrafficSection                  // 0x18 bytes
     unsigned char  numNodes;            // +0x15
     char           m_pad16[2];
 };
-struct CTrafficSections
-{
-    char              m_pad00[0xA4];
-    CTrafficSection  *sections;         // +0xA4
-    int               numSections;      // +0xA8 (read as a dword by the loop, as a byte by the neighbours)
-};
-
-// CB3TrafficSystem as the functions on stretches (0x1A28B0) read it. m_stepMode is its m_timedSections, m_flushMode its
-// m_scripted.
-struct CTrafficWorldView
-{
-    CTrafficSections *m_data;           // +0x00
-    CRoadNode         m_nodes[1];       // +0x04
-    char              m_pad11C[0x363A7 - 0x11C];
-    unsigned char     m_section[2];     // +0x363A7 per local player: the stretch it is in
-    unsigned char     m_spansLeft[2];   // +0x363A9 per local player: its pieces of lanes still to do
-    char              m_pad363AB[2];
-    unsigned char     m_numNodes;       // +0x363AD
-    char              m_pad363AE[0x363B7 - 0x363AE];
-    unsigned char     m_stepMode;       // +0x363B7
-    unsigned char     m_flushMode;      // +0x363B8
-    char              m_pad363B9[0x363BB - 0x363B9];
-    unsigned char     m_active;         // +0x363BB
-};
-
-// 0x1A3470. The order of the parameters must stay.
-void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
 
 // A local player's racer: slot 6 (GetSlice, vehicle/modelbase.h) is the slice of the track it is in.
 struct CPlayerRacerSlots
@@ -863,17 +813,17 @@ struct CPlayerRacerSlots
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 #define g_racers IN_OBJECT(g_world, 0x12b7d0, char (*)[])  // 0x0073A1D0 (0x27E0 bytes each)
 
-// Puts the first traffic on the road before a race starts, on one of three ways: all vehicles of the plan (m_flushMode), every
-// lane filled once (m_stepMode), or for each local player the stretch it is in and the two before it. `a` and `b` are the
+// Puts the first traffic on the road before a race starts, on one of three ways: all vehicles of the plan (m_scripted), every
+// lane filled once (m_timedSections), or for each local player the stretch it is in and the two before it. `a` and `b` are the
 // event's start markers and their number, handed on to RunLink, which keeps 160 m round them free.
-// Must stay: m_section[r] read again in every arm, and the copy racerIndex.
+// Must stay: m_racerSection[r] read again in every arm, and the copy racerIndex.
 // FUNCTION: 0x001a28b0
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
 {
     if (world->m_active) {
-        if (world->m_flushMode) {
+        if (world->m_scripted) {
             for (int i = 0; i < world->m_numNodes; i++) {
-                CRoadNode *node = &world->m_nodes[i];
+                CRoadNode *node = &world->Node(i);
                 {
                     int link = 0;
                     while (link < node->m_links->numLinks) {
@@ -884,9 +834,9 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
             }
             return;
         }
-        if (world->m_stepMode) {
+        if (world->m_timedSections) {
             for (int i = 0; i < world->m_numNodes; i++) {
-                world->m_nodes[i].StepLinks(a, b);
+                world->Node(i).StepLinks(a, b);
             }
             return;
         }
@@ -894,34 +844,34 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
             char *racer = g_racers + r * 0x27E0;
             int key = ((CPlayerRacerSlots *) racer)->GetSlice();
             CTrafficSection *list[3];
-            int count = world->m_data->numSections;
+            int count = world->m_data->numStretches;
             for (int k = 0; k < count; k++) {
-                list[0] = &world->m_data->sections[k];
+                list[0] = &world->m_data->stretches[k];
                 if (key > list[0]->hi) {
                     continue;
                 } else if (key < list[0]->lo) {
                     continue;
                 }
-                world->m_section[r] = k;
+                world->m_racerSection[r] = k;
                 break;
             }
             CTrafficSection *sec = list[0];
             for (unsigned char n = 0; n < sec->numNodes; n++) {
-                world->m_nodes[sec->nodes[n]].RefreshTimes(0.0f, false);
+                world->Node(sec->nodes[n]).RefreshTimes(0.0f, false);
             }
             unsigned char prev, prev2;
-            if (world->m_section[r] == 0) {
-                prev = world->m_data->numSections - 1;
-                prev2 = world->m_data->numSections - 2;
-            } else if (world->m_section[r] == 1) {
-                prev = world->m_section[r] - 1;
-                prev2 = world->m_data->numSections - 1;
+            if (world->m_racerSection[r] == 0) {
+                prev = world->m_data->numStretches - 1;
+                prev2 = world->m_data->numStretches - 2;
+            } else if (world->m_racerSection[r] == 1) {
+                prev = world->m_racerSection[r] - 1;
+                prev2 = world->m_data->numStretches - 1;
             } else {
-                prev = world->m_section[r] - 1;
-                prev2 = world->m_section[r] - 2;
+                prev = world->m_racerSection[r] - 1;
+                prev2 = world->m_racerSection[r] - 2;
             }
-            list[1] = &world->m_data->sections[prev];
-            list[2] = &world->m_data->sections[prev2];
+            list[1] = &world->m_data->stretches[prev];
+            list[2] = &world->m_data->stretches[prev2];
             for (int j = 0; j < 3; j++) {
                 CONV_EXPOSE(j);         // ONLY-MATCHING
                 CTrafficSection *s = list[j];
@@ -1074,26 +1024,26 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
 {
     CONV_STACK(world);
     CB3TrafficSystem *tw = (CB3TrafficSystem *)world;
-    unsigned char prev = world->m_section[idx];
+    unsigned char prev = world->m_racerSection[idx];
     CTrafficSection *sec;
     if (tw->StepLaneChoice(key, idx)) {
-        CTrafficSections *data = world->m_data;
-        if (prev != data->numSections - 1 && prev != 0)
-            tw->m_movingForward = prev < world->m_section[idx];
-        else if (world->m_section[idx] == 0 || world->m_section[idx] == 1)
+        CTrafficData *data = world->m_data;
+        if (prev != data->numStretches - 1 && prev != 0)
+            tw->m_movingForward = prev < world->m_racerSection[idx];
+        else if (world->m_racerSection[idx] == 0 || world->m_racerSection[idx] == 1)
             tw->m_movingForward = 1;
         else
             tw->m_movingForward = 0;
-        sec = &data->sections[world->m_section[idx]];
+        sec = &data->stretches[world->m_racerSection[idx]];
         world->m_spansLeft[idx] = sec->numLinks;
         for (unsigned char n = 0; n < sec->numNodes; n++) {
-            CRoadNode *node = &world->m_nodes[sec->nodes[n]];
+            CRoadNode *node = &world->Node(sec->nodes[n]);
             if (!(node->m_links->m_pad0C & 2))
                 node->RefreshTimes(t, true);
         }
         return;
     }
-    sec = &world->m_data->sections[world->m_section[idx]];
+    sec = &world->m_data->stretches[world->m_racerSection[idx]];
     if (world->m_spansLeft[idx] > 0) {
         StepLaneSpan(world, &sec->spans[world->m_spansLeft[idx] - 1], 0, 0, idx);
         world->m_spansLeft[idx]--;
@@ -1101,8 +1051,8 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
     }
     // The world's mode bytes must stay passed straight through as the bool arguments, without a test.
     for (unsigned char n = 0; n < sec->numNodes; n++) {
-        CRoadNode *node = &world->m_nodes[sec->nodes[n]];
-        node->UpdateLinks(*(bool *)&world->m_flushMode, idx, sec->offsets[n], t, *(bool *)&world->m_stepMode);
+        CRoadNode *node = &world->Node(sec->nodes[n]);
+        node->UpdateLinks(*(bool *)&world->m_scripted, idx, sec->offsets[n], t, *(bool *)&world->m_timedSections);
     }
     // Removes the vehicle at the end of each piece, unless the other player has that place too or its type is special.
     for (int i = 0; i < sec->numLinks; i++) {
@@ -1210,7 +1160,7 @@ bool CB3TrafficSystem::UpdateModelLoad()
 
 #define g_worldTrackData IN_OBJECT(g_world, 0x12b764, int **)  // 0x0073A164 (a CTrackData)
 extern const unsigned char g_trackVariantLanes[][3];    // 0x0039EE90 per track (g_trackVariants): the three loads that its trailers carry
-void __stdcall StepSectionLoad(CLoadWorld *world, float t);
+void __stdcall StepSectionLoad(CTrafficWorldView *world, float t);
 
 static __forceinline void TrafficLoad_AddId(CB3TrafficSystem *tw, CgsID id)
 {
@@ -1262,7 +1212,7 @@ static __forceinline void TrafficLoad_AddMasked(CB3TrafficSystem *tw, int bit, i
 static __forceinline bool TrafficLoad_ModelLoad(CB3TrafficSystem *tw) { return tw->UpdateModelLoad(); }
 static __forceinline void TrafficLoad_Init(CB3TrafficSystem *tw) { tw->Init(); }
 static __forceinline void TrafficLoad_SetCrashValues(CB3TrafficSystem *tw) { tw->SetModelCrashValues(); }
-static __forceinline void TrafficLoad_Section(CB3TrafficSystem *tw) { StepSectionLoad((CLoadWorld *)tw, 0.0f); }
+static __forceinline void TrafficLoad_Section(CB3TrafficSystem *tw) { StepSectionLoad((CTrafficWorldView *)tw, 0.0f); }
 static __forceinline bool TrafficLoad_NodeInit(CRoadNode *node, const CNodeLinks *links) { return node->Init(links); }
 static __forceinline void TrafficLoad_RegisterStats(CVehicleStats *s, CgsID id) { s->Register(id); }
 
@@ -1560,7 +1510,7 @@ struct CRacerCalls
 // ONLY-MATCHING: the update has aligned locals, so it must call these functions of the file through wrappers.
 static __forceinline void TrafficStepSectionLoad(void *tw, float now)
 {
-    StepSectionLoad((CLoadWorld *)tw, now);
+    StepSectionLoad((CTrafficWorldView *)tw, now);
 }
 static __forceinline void TrafficUpdateRacerSection(int key, void *tw, float now, int idx)
 {
@@ -1707,9 +1657,9 @@ void UpdateTrafficSystem(void *traffic)
             CVec4 velocity;
             velocity = ent->Velocity();
             view[i].m_hornOn = car->progress.hornOn;
-            const CTrafficBody *phys = (const CTrafficBody *)car->model;
-            int x = *(const int *)&phys->boxMax.x;
-            int z = *(const int *)&phys->boxMax.z;
+            const SCarPartModel *phys = (const SCarPartModel *)car->model;
+            int x = *(const int *)&phys->anchorA.x;
+            int z = *(const int *)&phys->anchorA.z;
             // ONLY-MATCHING: both arms do the same.
             if ((int)ent > 3)
                 view[i].m_velocity = velocity;
@@ -1727,10 +1677,10 @@ void UpdateTrafficSystem(void *traffic)
             }
         } else {
             CVec4 velocity;
-            const CTrafficBody *phys = (const CTrafficBody *)car->model;    // must stay read before velocity in this arm
+            const SCarPartModel *phys = (const SCarPartModel *)car->model;    // must stay read before velocity in this arm
             velocity = ent->Velocity();
-            int x = *(const int *)&phys->boxMax.x;
-            int z = *(const int *)&phys->boxMax.z;
+            int x = *(const int *)&phys->anchorA.x;
+            int z = *(const int *)&phys->anchorA.z;
             view[i].active = 0;
             view[i].m_velocity = velocity;
             view[i].m_boxX = x;

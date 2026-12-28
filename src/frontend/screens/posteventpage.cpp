@@ -451,7 +451,7 @@ void CB3PostEventPage::Update()
 // mask allows it), and with the menu showing the pad moves the selection or confirms it (its result code
 // is in m_results), without it accept starts the fade-out.
 // In the back branch the two reads and the four stores must keep their order.
-void CMaskScreenView::UpdateInput(COnlinePlayerInput *player)
+void CMaskScreenView::UpdateInput(CPad *player)
 {
     if (g_onlineStage) {
         switch (m_promptKind) {
@@ -586,14 +586,14 @@ void LeavePostEventPage();
 
 // FUNCTION: 0x00088490 ?UpdateResults@CMaskScreenView@@
 // Back and accept while the results are up online: the button prompts that are shown decide what they do.
-void CMaskScreenView::UpdateResults(COnlinePlayerInput *player)
+void CMaskScreenView::UpdateResults(CPad *player)
 {
     unsigned __int64 mask = m_mask;
     bool quit = false, quitToLobby = false, continueToLobby = false;
     if ((mask & BUTTON_QUIT) == BUTTON_QUIT) quit = true;
     if ((mask & BUTTON_QUIT_TO_LOBBY) == BUTTON_QUIT_TO_LOBBY) quitToLobby = true;
     if ((mask & BUTTON_CONTINUE_TO_LOBBY) == BUTTON_CONTINUE_TO_LOBBY) continueToLobby = true;
-    if (m_canGoBack && player->m_back) {
+    if (m_canGoBack && player->menu.rep[kMenuBack].pressed) {
         if (quit) {
             g_feFade.m_result = 0x46;
             g_feFade.m_startFlag = false;
@@ -620,7 +620,7 @@ void CMaskScreenView::UpdateResults(COnlinePlayerInput *player)
     }
     if (g_quitRequested)
         LeavePostEventPage();
-    if (m_canAccept && player->m_accept) {
+    if (m_canAccept && player->menu.rep[kMenuAccept].pressed) {
         if (continueToLobby) {
             if (NetAllPlayersFinished()) {
                 LeavePostEventPage();

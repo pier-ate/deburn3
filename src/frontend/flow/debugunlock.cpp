@@ -34,16 +34,16 @@ void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        UnlockMenu().choice = 0;
-        UnlockMenu().m_goal = 0;
-        UnlockMenu().m_modeGoal = 0;
+        g_screenMgr.m_myBurnoutDevelopment.m_startPos = 0;
+        g_screenMgr.m_myBurnoutDevelopment.m_target = 0;
+        g_screenMgr.m_myBurnoutDevelopment.m_goal = 0;
         g_screenMgr.m_myBurnoutDevelopment.Activate();
         break;
 
     case FLOW_MSG_RESULT:
         switch (b) {
         case 2:
-            switch (UnlockMenu().choice) {
+            switch (g_screenMgr.m_myBurnoutDevelopment.m_startPos) {
             case 2:
                 g_frontEndRequest.m_crashEvent = false;
                 g_frontEndRequest.m_countsForProfile = true;

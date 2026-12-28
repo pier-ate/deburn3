@@ -23,7 +23,7 @@
 #include "core/consts/distances.h"
 #include <stddef.h>                     // wchar_t
 
-// The file's own constants, in the game's order. SetBlurTimes has the numbers 15 to 80 in another order.
+// The file's own constants, in the game's order. SetLodDistances has the numbers 15 to 80 in another order.
 const float krBlurNearClip = 0.5f;
 const float krBlurFarClip  = 10000.0f;
 const float krBlurTime0    = 15.0f;
@@ -208,32 +208,14 @@ void Init2DState();                                                             
 void FontEqualiseDigits(CFont *font);                                           // 0x1C1480
 
 struct SVec2f { float x, y; };
-// The manager's blur-effect fields as InitBlurEffects 0x2EF90 sees them.
-struct SBlurEffectsView
-{
-    char     pad00[0x0C];
-    unsigned char b0c;                      // +0x0C
-    char     pad0d[2];
-    unsigned char b0f;                      // +0x0F
-    CFont   *fonts[3];                      // +0x10 the three bitmap fonts
-    SVec2f   v1c;                           // +0x1C
-    char     pad24[4];
-    SVec2f   v28;                           // +0x28
-    SVec2f   v30;                           // +0x30
-    int      i38[4];                        // +0x38
-    char     pad48;
-    unsigned char b49;                      // +0x49
-    char     pad4a[0x68 - 0x4A];
-    float    t68[5];                        // +0x68 15 30 60 20 80
-};
 
-static __forceinline void SetBlurTimes(SBlurEffectsView *v)
+static __forceinline void SetLodDistances(CGraphicsManager *v)
 {
-    v->t68[0] = 15.0f;
-    v->t68[1] = kThirty;
-    v->t68[2] = 60.0f;
-    v->t68[3] = kTwenty;                    // 20. Must be the named constant, not a literal
-    v->t68[4] = 80.0f;
+    v->m_carLodDistances[0] = 15.0f;
+    v->m_carLodDistances[1] = kThirty;
+    v->m_carLodDistances[2] = 60.0f;
+    v->m_trafficLodFar = kTwenty;           // 20. Must be the named constant, not a literal
+    v->m_trafficLodNear = 80.0f;
 }
 
 // The last part of InitBlurView's defaults (+0x90, +0x94, +0x98).
@@ -271,26 +253,26 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     CONV_STACK(gm);
     CGraphicsManager *gm_0 = gm;
     char *self = (char *) gm_0;
-    SBlurEffectsView *v = (SBlurEffectsView *) gm_0;
+    CGraphicsManager *v = gm_0;
     Init2DState();
     D3DDevice_CreateVertexShader(g_blurVSDecl, g_blurVSProgram, &g_debugVertexShader, 0);
     g_blurEffectsOn = true;
     CreateEffectTargets(gm_0);
-    v->i38[0] = 0;
-    v->i38[1] = 0;
-    v->i38[2] = 0;
-    v->i38[3] = 0;
+    v->m_glassTextures[0] = 0;
+    v->m_glassTextures[1] = 0;
+    v->m_glassTextures[2] = 0;
+    v->m_undersideTexture = 0;
     {
-        SVec2f &origin = ((SBlurEffectsView *)gm)->v1c;     // through gm, not v (see above)
+        SVec2f &origin = *(SVec2f *)&gm->m_screenAccumX;     // through gm, not v (see above)
         origin.x = 0.0f;
         origin.y = 0.0f;
     }
-    v->v28 = v->v1c;
+    *(SVec2f *)&v->m_screenOffset = *(SVec2f *)&v->m_screenAccumX;
     ((CGraphicsManager *)self)->m_currentView = 0;
     ((CGraphicsManager *)self)->m_currentView2 = 0;
-    v->b0c = 0;
-    v->b0f = 0;
-    v->v30 = v->v28;
+    v->m_mirrored = 0;
+    v->m_hudWideBar = 0;
+    *(SVec2f *)&v->m_screenLast = *(SVec2f *)&v->m_screenOffset;
     // must be set group by group, the second group first
     g_blurTune.f10 = 0.18357098f;
     g_blurTune.f14 = 0.816429f;
@@ -308,19 +290,19 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
             i++;
         }
     }
-    SetBlurTimes(v);
+    SetLodDistances(v);
     // the two blur views (as in InitGlassOverlay)
     ResetBlurScale((SBlurView *)((CGraphicsManager *)self)->m_blurViews[0]);
     ResetBlurScale((SBlurView *)((CGraphicsManager *)self)->m_blurViews[1]);
-    CFont **fonts = v->fonts;               // must stay a pointer of its own
+    CFont **fonts = &v->m_font;             // must stay a pointer of its own
     fonts[0] = g_fontGlobal.font;
-    ((SBlurEffectsView *)gm)->b49 = 0;      // through gm, not v (see above)
+    gm->m_pad49 = 0;                        // through gm, not v (see above)
     fonts[1] = g_fontHead.font;
     fonts[2] = g_fontSmall.font;
-    LoadBlurFont(&v->fonts[0], g_fontGlobal.dict, g_globalFontName);
-    LoadBlurFont(&v->fonts[1], g_fontHead.dict, g_headFontName);
-    LoadBlurFont(&v->fonts[2], g_fontSmall.dict, "SmallFont");
-    SetBlurTimes(v);
+    LoadBlurFont(&v->m_font, g_fontGlobal.dict, g_globalFontName);
+    LoadBlurFont(&v->m_fontTitle, g_fontHead.dict, g_headFontName);
+    LoadBlurFont(&v->m_fontSmall, g_fontSmall.dict, "SmallFont");
+    SetLodDistances(v);
     gm_0->SetView(0);
     ((CGraphicsManager *)self)->m_fullView.fov = -1.0f;
     ((CGraphicsManager *)self)->m_halfViews[0].fov = -1.0f;

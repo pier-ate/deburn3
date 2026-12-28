@@ -28,7 +28,7 @@
 #include "core/vec4.h"
 #include "core/maths.h"
 
-// The timer's owner is its CB3PlayerCameraManager (SFlowView names the fields used here).
+// The timer's owner is its CB3PlayerCameraManager.
 static inline CB3PlayerCameraManager *OwnerOf(CFlowTimer *t) { return (CB3PlayerCameraManager *)t->owner; }
 
 // The two clocks of the owner that the modes 0 and 1 count from.

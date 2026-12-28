@@ -119,107 +119,10 @@ bool CB3MyBurnoutSettingsEATraxPage::Activate()
     return true;
 }
 
-// The soundtrack screen's layout (0x837F0). The screen's storage (0x04..0x938) is a set of three identical row
-// groups, each a text label (0x40/0x90/0xE0), a row record (0x410/0x440/0x470, text buffer at
-// 0x110/0x210/0x310), a bar (0x4C0/0x500/0x540), a second label (0x660/0x6B0/0x700) and a second bar
-// (0x730/0x770/0x7B0); the 15 draw/layout cells at 0x878.. point at them and the table at 0x7F8 (three
-// rows and five columns at 0x818, the cells, their end at 0x92C) is handed to the table
-// widget m_table (PrepareRowBackgrounds) together with the 560x240 box; then 0x84570 fills in the texts.
-struct SSongLabel                       // 0x30
-{
-    CVec4  colour;                      // +0x00
-    CVec2  scale;                       // +0x10
-    char   pad18[8];
-    float  height;                      // +0x20
-    CFont *font;                        // +0x24
-    void  *parent;                      // +0x28
-    int    mode;                        // +0x2C
-};
-struct SSongRow                         // 0x30
-{
-    CVec4  colour;                      // +0x00
-    CVec2  anchor;                      // +0x10
-    float  width;                       // +0x18
-    float  pad1c;
-    void  *text;                        // +0x20
-    void  *style;                       // +0x24
-    int    flags, drawKind;
-};
-struct SSongBar                         // 0x34
-{
-    CVec4     colour;                   // +0x00
-    CVec2     size;                     // +0x10
-    CVec2     scale;                    // +0x18
-    CVec2     uv0, uv1;                 // +0x20 the arrow's corners in the icon sheet
-    CTexture *icon;                     // +0x30
-};
-struct SSongStyle                       // 0x18
-{
-    CVec2  shadow;                      // +0x00
-    float  size;                        // +0x08
-    float  gap;                         // +0x0C
-    CFont *font;                        // +0x10
-    short  firstLine, lastLine;
-};
-struct SSongCol                         // 0xC
-{
-    float a, b;
-    bool  c;
-};
-typedef void (*FeCellFn)();
-struct SSongCell                        // 0xC
-{
-    FeCellFn draw;
-    FeCellFn layout;
-    void    *obj;
-};
-struct SSongTable                       // +0x7F8
-{
-    CVec2     origin;                   // +0x00
-    int       fixedCols, scrollCols;    // +0x08
-    SSongCol *cols;                     // +0x10
-    SSongCol *scrollFirst;              // +0x14
-    SSongCell *cells;                   // +0x18
-    int       workText;                     // +0x1C copy of screen +0x7F0
-};
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                      // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);               // 0x001C4030
-
-template <class T> static __forceinline T &SongFld(CB3MyBurnoutSettingsEATraxPage *s, int off)
-{
-    return *(T *)((char *)s + off);
-}
-
-// The layout's view of the screen storage (offsets from the screen, vtable at 0). The layout must write every field
-// through it, no pointers to rows or cells.
-struct SSongLabelCell                   // 0x50: a cell object; its label record starts at +0x20
-{
-    char       hdr[0x20];
-    SSongLabel lab;
-};
-struct SSongView
-{
-    void          *vt;                  // +0x000
-    char           m_pad04[0x20 - 0x04];
-    SSongLabelCell label[3];            // +0x020 (labels at 0x40/0x90/0xE0)
-    unsigned short text[3][0x80];       // +0x110
-    SSongRow       row[3];              // +0x410
-    SSongStyle     style;               // +0x4A0
-    char           m_pad4B8[8];
-    SSongBar       bar[3];              // +0x4C0 (stride 0x40)
-    char           parent2[3][0x40];    // +0x580
-    SSongLabelCell label2[3];           // +0x640 (labels at 0x660/0x6B0/0x700)
-    SSongBar       bar2[3];             // +0x730
-    int            workText, m_pad7F4;        // +0x7F0
-    SSongTable     table;               // +0x7F8
-    SSongCol       cols[8];             // +0x818
-    SSongCell      cells[3][5];         // +0x878 [row group][column]; must have two dimensions
-    char           m_pad92C[0x938 - 0x92C];
-    int            m_song;               // +0x938
-};
-typedef char CheckSongView[sizeof(SSongBar) == 0x40 && (int)&((SSongView *)0)->cells == 0x878 && (int)&((SSongView *)0)->m_song == 0x938 ? 1 : -1];
 
 static __forceinline CVec4 SongZero()
 {
@@ -230,51 +133,49 @@ static __forceinline CVec4 SongZero()
     zero.w = 0.0f;
     return zero;
 }
-void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);
-
 void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);      // 0x84570
 
 // FUNCTION: 0x000837f0
-// Lays the song list out: three visible songs, the middle one selected (see the note above SSongLabel).
+// Lays the song list out as a table of three songs, the middle one selected, and lets the table widget show it.
+// It must write every field through `v`, no pointers to rows or cells.
 void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
 {
-    SSongView *v = (SSongView *)s;
+    CB3MyBurnoutSettingsEATraxPage *v = s;
     v->m_song = 0;
-    v->table.fixedCols = 3;
-    v->table.scrollCols = 5;
-    v->table.cols = v->cols;
-    v->table.scrollFirst = &v->cols[3];
-    v->table.cells = v->cells[0];
-    v->table.workText = v->workText;
-    v->table.origin = CVec2(-1.0f, -1.0f);
-    v->cols[3].a = 64.0f;
-    v->cols[3].b = 2.0f;
-    v->cols[3].c = false;
-    v->cols[4].a = 36.8f;
-    v->cols[4].b = 288.0f;
-    v->cols[4].c = false;
-    v->cols[5].a = 3.2f;
-    v->cols[5].b = 16.0f;
-    v->cols[5].c = false;
-    v->cols[6].a = 1.6f;
-    v->cols[6].b = 112.0f;
-    v->cols[6].c = false;
-    v->cols[7].a = 1.6f;
-    v->cols[7].b = 16.0f;
-    v->cols[7].c = false;
+    v->m_grid.rows = 3;
+    v->m_grid.cols = 5;
+    v->m_grid.rowMetrics = v->m_gridRows;
+    v->m_grid.colMetrics = v->m_gridCols;
+    v->m_grid.cells = v->m_gridCells[0];
+    v->m_grid.textBuffer = v->m_workText;
+    v->m_grid.maxSize = CVec2(-1.0f, -1.0f);
+    v->m_gridCols[0].gap = 64.0f;
+    v->m_gridCols[0].size = 2.0f;
+    v->m_gridCols[0].flexible = false;
+    v->m_gridCols[1].gap = 36.8f;
+    v->m_gridCols[1].size = 288.0f;
+    v->m_gridCols[1].flexible = false;
+    v->m_gridCols[2].gap = 3.2f;
+    v->m_gridCols[2].size = 16.0f;
+    v->m_gridCols[2].flexible = false;
+    v->m_gridCols[3].gap = 1.6f;
+    v->m_gridCols[3].size = 112.0f;
+    v->m_gridCols[3].flexible = false;
+    v->m_gridCols[4].gap = 1.6f;
+    v->m_gridCols[4].size = 16.0f;
+    v->m_gridCols[4].flexible = false;
     for (int i = 0; i < 3; i++) {
-        v->cols[i].a = 8.0f;
-        v->cols[i].b = 80.0f;
-        v->cols[i].c = false;
+        v->m_gridRows[i].gap = 8.0f;
+        v->m_gridRows[i].size = 80.0f;
+        v->m_gridRows[i].flexible = false;
     }
-    v->style.shadow = CVec2(2.0f, 2.0f);
-    v->style.gap = -2.0f;
-    v->style.size = 22.0f;
-    v->style.font = g_graphicsManager.m_fontSmall;
-    v->style.firstLine = -1;
-    v->style.lastLine = -1;
-    // The three row groups: label, row, bar, second label, second bar and the group's five cells.
-    // The second group is the selected one. The loop must stay a loop.
+    v->m_textParams.offset = CVec2(2.0f, 2.0f);
+    v->m_textParams.scale = -2.0f;
+    v->m_textParams.size = 22.0f;
+    v->m_textParams.font = g_graphicsManager.m_fontSmall;
+    v->m_textParams.firstLine = -1;
+    v->m_textParams.lastLine = -1;
+    // Each row: the number, the text, an arrow, the choice and the other arrow. The loop must stay a loop.
     for (int g = 0; g < 3; g++) {
         CVec4 colour, bar;
         if (g == 1) {
@@ -284,57 +185,57 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
             colour.v = g_feFade.colour.v;
             bar = SongZero();
         }
-        v->label[g].lab.scale = CVec2(1.0f, 0.5f);
-        v->label[g].lab.colour = colour;
-        v->label[g].lab.parent = s->m_rowNumber[g];
-        v->label[g].lab.height = 40.0f;
-        v->label[g].lab.font = g_graphicsManager.m_font;
-        v->label[g].lab.mode = 2;
-        v->row[g].anchor = CVec2(0.0f, 0.5f);
-        v->row[g].colour = colour;
-        v->row[g].width = 336.0f;
-        v->row[g].style = &v->style;
-        v->row[g].text = v->text[g];
-        v->row[g].drawKind = 1;
-        v->row[g].flags = 1;
-        v->bar[g].colour = bar;
-        v->bar[g].size = CVec2(12.0f, 21.0f);
-        v->bar[g].scale = CVec2(0.5f, 0.5f);
-        v->bar[g].uv0 = g_iconRects[19].uv0;
-        v->bar[g].uv1 = g_iconRects[19].uv1;
-        v->bar[g].icon = g_feSelectArrowTexture;
-        v->label2[g].lab.scale = CVec2(0.5f, 0.5f);
-        v->label2[g].lab.colour = colour;
-        v->label2[g].lab.parent = v->parent2[g];
-        v->label2[g].lab.height = 22.0f;
-        v->label2[g].lab.font = g_graphicsManager.m_fontSmall;
-        v->label2[g].lab.mode = 3;
-        v->bar2[g].colour = bar;
-        v->bar2[g].size = CVec2(12.0f, 21.0f);
-        v->bar2[g].scale = CVec2(0.5f, 0.5f);
-        v->bar2[g].uv0 = g_iconRects[20].uv0;
-        v->bar2[g].uv1 = g_iconRects[20].uv1;
-        v->bar2[g].icon = g_feSelectArrowTexture;
-        v->cells[g][0].draw = (FeCellFn)DrawFeCellFitB;
-        v->cells[g][0].layout = (FeCellFn)FeDrawCellText;
-        v->cells[g][0].obj = &v->label[g];
-        v->cells[g][1].draw = (FeCellFn)DrawFeCellTextFit;
-        v->cells[g][1].layout = (FeCellFn)FeTextCellSize;
-        v->cells[g][1].obj = &v->row[g];
-        v->cells[g][2].draw = (FeCellFn)DrawFeIcon;
-        v->cells[g][2].layout = (FeCellFn)FeDrawIconTextAt;
-        v->cells[g][2].obj = &v->bar[g];
-        v->cells[g][3].draw = (FeCellFn)DrawFeCellFitB;
-        v->cells[g][3].layout = (FeCellFn)FeDrawCellText;
-        v->cells[g][3].obj = &v->label2[g];
-        v->cells[g][4].draw = (FeCellFn)DrawFeIcon;
-        v->cells[g][4].layout = (FeCellFn)FeDrawIconTextAt;
-        v->cells[g][4].obj = &v->bar2[g];
+        v->m_numberCells[g].pivot = CVec2(1.0f, 0.5f);
+        v->m_numberCells[g].colour = colour;
+        v->m_numberCells[g].text = s->m_rowNumber[g];
+        v->m_numberCells[g].height = 40.0f;
+        v->m_numberCells[g].font = g_graphicsManager.m_font;
+        v->m_numberCells[g].style = 2;
+        v->m_textCells[g].pivot = CVec2(0.0f, 0.5f);
+        v->m_textCells[g].colour = colour;
+        v->m_textCells[g].width = 336.0f;
+        v->m_textCells[g].params = &v->m_textParams;
+        v->m_textCells[g].text = v->m_rowText[g];
+        v->m_textCells[g].drawKind = 1;
+        v->m_textCells[g].flags = 1;
+        v->m_leftArrows[g].colour = bar;
+        v->m_leftArrows[g].size = CVec2(12.0f, 21.0f);
+        v->m_leftArrows[g].pivot = CVec2(0.5f, 0.5f);
+        v->m_leftArrows[g].uv0 = g_iconRects[19].uv0;
+        v->m_leftArrows[g].uv1 = g_iconRects[19].uv1;
+        v->m_leftArrows[g].texture = g_feSelectArrowTexture;
+        v->m_choiceCells[g].pivot = CVec2(0.5f, 0.5f);
+        v->m_choiceCells[g].colour = colour;
+        v->m_choiceCells[g].text = v->m_rowChoice[g];
+        v->m_choiceCells[g].height = 22.0f;
+        v->m_choiceCells[g].font = g_graphicsManager.m_fontSmall;
+        v->m_choiceCells[g].style = 3;
+        v->m_rightArrows[g].colour = bar;
+        v->m_rightArrows[g].size = CVec2(12.0f, 21.0f);
+        v->m_rightArrows[g].pivot = CVec2(0.5f, 0.5f);
+        v->m_rightArrows[g].uv0 = g_iconRects[20].uv0;
+        v->m_rightArrows[g].uv1 = g_iconRects[20].uv1;
+        v->m_rightArrows[g].texture = g_feSelectArrowTexture;
+        v->m_gridCells[g][0].draw = (void *)DrawFeCellFitB;
+        v->m_gridCells[g][0].measure = (void *)FeDrawCellText;
+        v->m_gridCells[g][0].data = &v->m_numberCells[g];
+        v->m_gridCells[g][1].draw = (void *)DrawFeCellTextFit;
+        v->m_gridCells[g][1].measure = (void *)FeTextCellSize;
+        v->m_gridCells[g][1].data = &v->m_textCells[g];
+        v->m_gridCells[g][2].draw = (void *)DrawFeIcon;
+        v->m_gridCells[g][2].measure = (void *)FeDrawIconTextAt;
+        v->m_gridCells[g][2].data = &v->m_leftArrows[g];
+        v->m_gridCells[g][3].draw = (void *)DrawFeCellFitB;
+        v->m_gridCells[g][3].measure = (void *)FeDrawCellText;
+        v->m_gridCells[g][3].data = &v->m_choiceCells[g];
+        v->m_gridCells[g][4].draw = (void *)DrawFeIcon;
+        v->m_gridCells[g][4].measure = (void *)FeDrawIconTextAt;
+        v->m_gridCells[g][4].data = &v->m_rightArrows[g];
     }
     CVec2 box(560.0f, 240.0f);
     CVec2 origin(0.0f, 0.0f);
     CVec2 corner(40.0f, 128.0f);
-    g_widgetMgr.m_table.PrepareRowBackgrounds(&corner, &box, 0, &origin, true, &v->table, v->cells[3]);
+    g_widgetMgr.m_table.PrepareRowBackgrounds(&corner, &box, 0, &origin, true, &v->m_grid, v->m_rowSprites);
     FillSongRows(s);
 }
 

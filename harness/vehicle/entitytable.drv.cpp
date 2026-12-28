@@ -89,8 +89,6 @@ void HandlePropHit(CRaceProgress *p)
 // 0x11A020 (this=EAX, model=EDI, vec=EBX, prop on the stack, ret 4; aligned frame): not decompiled.
 static CVec4 *volatile g_v4Sink;
 // CCrashObj::Init 0x11A020: the real body (with its callees) in entitytable.crashobj.cpp.
-void CCrashObj::v0() {}
-void CCrashObj::Release() { g_clob(9); }
 // 0x113960: the real body (src/vehicle/entitytable.cpp, p567; was an aligned-frame stand-in).
 PIN_FUNC(CarPropResponse);
 PIN_FUNC(BodyBodyResponse);
@@ -126,7 +124,7 @@ extern int g_aiPhysicsMonitorId;                   // 0x003EBDC0
 extern int g_physicsMonitorIds[];           // 0x003EBDCC
 extern bool g_aiPhysicsRegistered;                        // 0x004A1D8C
 // 0x117730 (this=EAX), 0x122500 (car=ESI), 0x119F40 (slot=ESI), 0x1068A0 (slot=ESI).
-void CVehicle::ResetNetState() { m_endTime = -1.0f; g_clob(5); }
+void CVehicle::ResetNetState() { m_speed = -1.0f; g_clob(5); }
 void ConstructVehiclePhysics(CVehicle *car)
 {
     g_clob(1);
@@ -134,9 +132,7 @@ void ConstructVehiclePhysics(CVehicle *car)
     g_clob(2);
     g_s += (int)car;
 }
-struct CLooseProp;
-struct CLooseBodyPart;
-void ConstructProp(CLooseProp *s)
+void ConstructProp(CCrashObj *s)
 {
     g_clob(7);
     g_t2 += (int)s;
@@ -298,7 +294,6 @@ extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CSlotContact *
 }
 
 // ---- p236_veh: 0x111340 AddBodyPart (callers 0x1231F1, 0x125A7B, 0x125AFF: push b; push a; push car; push g_carMgr) ----
-struct CMgrObj;
 // 0x1069C0: part=EAX, car=ECX, obj=ESI (callee-saved, used after an opaque call), kind on the stack, ret 4.
 // esc508 tried: an aligned local (ebx/esi/edi direct, 249) and an aligned PrepareCollidingBody stand-in called first with the
 // game's stores (esi/edi + ret 8, 156); esc510: the real body (matched in src/vehicle/rigidbody.cpp) is in
@@ -328,21 +323,21 @@ void *volatile harness_escape_114910[] = { &g_trafficTimedSections, &g_trafficSy
 struct CPoolCar;
 // 0x120BA0 InitCrashRecord is the real body now (src/vehicle/entitytable.cpp, p552); its callees:
 // 0x120EC0 CopySnapshot (src=ECX, dst=EAX in the game): the real body (src/traffic/trafficwreck.cpp).
-void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
+void CopySnapshot(const SCarDefinition *src, SCarDefinition *dst)
 {
-    CCarSnapshot &r = *dst;
-    const CCarSnapshot *p = src;
-    r.m_vec[0] = p->m_vec[0];
-    r.m_vec[1] = p->m_vec[1];
-    r.m_vec[2] = p->m_vec[2];
-    r.m_vec[3] = p->m_vec[3];
+    SCarDefinition &r = *dst;
+    const SCarDefinition *p = src;
+    r.m.row[0] = p->m.row[0];
+    r.m.row[1] = p->m.row[1];
+    r.m.row[2] = p->m.row[2];
+    r.m.row[3] = p->m.row[3];
     for (int i = 0; i < 6; i++)
-        r.m_modelAndTilt[i] = p->m_modelAndTilt[i];
-    r.m_lights = p->m_lights;
-    r.m_colour = p->m_colour;
-    r.m_streamSection = p->m_streamSection;
-    r.m_visible = p->m_visible;
-    memcpy(r.m_light, p->m_light, sizeof(r.m_light));
+        ((int *)&r.model)[i] = ((const int *)&p->model)[i];
+    r.lights = p->lights;
+    r.colour = p->colour;
+    r.streamSection = p->streamSection;
+    r.visible = p->visible;
+    memcpy(r.light, p->light, sizeof(r.light));
 }
 // 0x122830: this=ESI, two stack arguments, ret 8, aligned frame.
 bool CVehicle::BindModel(const void *a, const void *b)
@@ -460,7 +455,7 @@ extern "C" __declspec(dllexport) void HarnessEntry30(CSlotContact *c)
 // ---- p406_veh: 0x111CD0 (caller 0x110DF4: lea edi,[table+0xE6C90]; push table; mov eax,edi): entry and stand-ins in
 // entitytable.p406.cpp (re-enabled esc44).
 // 0x1A9xxx second CopySnapshot caller (InitCrashRecord's site shape: src in ECX, dst in EAX).
-extern "C" __declspec(dllexport) void HarnessEntryCopySnap(const CCarSnapshot *src, CCarSnapshot *dst)
+extern "C" __declspec(dllexport) void HarnessEntryCopySnap(const SCarDefinition *src, SCarDefinition *dst)
 {
     CopySnapshot(src, dst);
 }

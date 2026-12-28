@@ -67,7 +67,7 @@ void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 void CB3ChampionshipChallenge::OnEndOfChallenge() {
     W4A_NEEDS_ALIGNED(); g_sink[0] = (int)this; g_clob(); }
 // 0x72600: this=EBX, two stack args.
-bool CScreenView0D78::Show(int code, int textId)
+bool CB3ConfirmPage::Show(int code, int textId)
 {
     CONV_STACK(code);
     CONV_STACK(textId);
@@ -84,7 +84,7 @@ bool CScreenView0D78::Show(int code, int textId)
     return true;
 }
 // 0x78DD0: this=EBX, value=EAX.
-bool CScreenView2A08::Prepare(int value)
+bool CB3MultiplayerGameOptionsPage::Prepare(int value)
 {
     g_sink[6] = value;
     W4A_NEEDS_ALIGNED();
@@ -186,7 +186,7 @@ CgsID GetPickedCrashEvent(const SCrashEventPick *picker) { g_sinkId = picker->m_
 CgsID GetEventTrack(CgsID event) { g_sinkId = event; g_clob(); return g_sinkId; }
 void CNetComms::SetVoicePort(int port) { g_sink[1] = (int)this; g_sink[5] = port; g_clob(); }
 bool __stdcall NameEntryActivate(void *screen) { CONV_STACK(screen); g_clob(); g_sink[2] = (int)screen; return true; }
-void CB3MultiplayerNamesPage::StoreName() { g_clob(); g_sink[3] = m_keyboard; g_clob(); g_sink[6] = m_field; }
+void CB3MultiplayerNamesPage::StoreName() { g_clob(); g_sink[3] = m_keyboard; g_clob(); g_sink[6] = m_list.pos; }
 void CB3MultiplayerNamesPage::HideKeyboard() { g_sink[4] = (int)this; g_clob(); }
 // 0x219C0: this=EDI, player=BL.
 void CInput::ReleasePlayer(char player)

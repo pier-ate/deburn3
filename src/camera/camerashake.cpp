@@ -39,11 +39,11 @@ void CB3BehaviourEffect::Reset()
 // FUNCTION: 0x0015b690 ?Start@CB3BehaviourEffect@@
 void CB3BehaviourEffect::Start(int mode, int a)
 {
-    SFlowView *owner = m_owner;
+    CB3PlayerCameraManager *owner = m_owner;
     m_mode = mode;
     m_clockKind = a;
     if (owner->m_live)
-        owner->m_shakeState->Prepare(owner->m_pose);
+        owner->m_states[15]->Enter(owner->m_context);   // the shake's own sub-state
     owner->m_flags |= 0x8000;
 }
 

@@ -170,7 +170,7 @@ void __stdcall FormatTextNumber(UTF16 *dst, int textId, float value)
 // The boards' shared per-frame update. While the board is
 // up (g_onlineStage) it runs the screen's state and then the auto-leave time;
 // otherwise the pad's back / confirm / the 115 s timeout leave the screen (phase 3 or 4).
-void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 {
     if (g_onlineStage) {
         switch (screen->m_state) {
@@ -194,14 +194,14 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *p
         return;
     }
 
-    if (screen->m_canGoBack && player->m_back != 0) {
+    if (screen->m_canGoBack && player->menu.rep[kMenuBack].pressed != 0) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 4;
         PlayFeBackSound();
     }
-    if (screen->m_canAccept && player->m_accept != 0) {
+    if (screen->m_canAccept && player->menu.rep[kMenuAccept].pressed != 0) {
         g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
@@ -332,7 +332,7 @@ void BoardShow2();
 // FUNCTION: 0x0008ac70 ?UpdateInput@CB3OnlineCrashResultsPage@@
 // The board's per-frame input in STATE_BOARD: back and accept. The button prompts that are up decide whether a
 // question comes first; "continue to lobby" asks the session owner, the others wait for the other players.
-void CB3OnlineCrashResultsPage::UpdateInput(const COnlinePlayerInput *player)
+void CB3OnlineCrashResultsPage::UpdateInput(const CPad *player)
 {
     unsigned __int64 mask = m_buttons;
     bool askStart = false;
@@ -344,7 +344,7 @@ void CB3OnlineCrashResultsPage::UpdateInput(const COnlinePlayerInput *player)
         askStart = true;
     if ((mask & BUTTON_CONTINUE_TO_LOBBY) == BUTTON_CONTINUE_TO_LOBBY)
         askConfirm = true;
-    if (m_canGoBack && player->m_back != 0) {
+    if (m_canGoBack && player->menu.rep[kMenuBack].pressed != 0) {
         if (askBack) {
             m_state = STATE_ASK_QUIT;
             g_widgetMgr.m_table.DoRelease();
@@ -365,7 +365,7 @@ void CB3OnlineCrashResultsPage::UpdateInput(const COnlinePlayerInput *player)
     }
     if (g_quitRequested)
         BoardShow2();
-    if (m_canAccept && player->m_accept != 0) {
+    if (m_canAccept && player->menu.rep[kMenuAccept].pressed != 0) {
         if (askConfirm) {
             if (g_netSession.IsGameOwner()) {
                 if (AllPlayersReady()) {
@@ -433,11 +433,11 @@ void CB3OnlineCrashResultsPage::UpdateAutoLeave()
 
 // FUNCTION: 0x0008b180
 // State 4, the prompt for a player who does not own the game: its button closes it and shows the table again.
-void CB3OnlineCrashResultsPage::ResetDetail(const COnlinePlayerInput *player)
+void CB3OnlineCrashResultsPage::ResetDetail(const CPad *player)
 {
     if (g_quitRequested)
         BoardShow2();
-    if (player->m_accept != 0)
+    if (player->menu.rep[kMenuAccept].pressed != 0)
         ShowBoardAgain(this);
 }
 

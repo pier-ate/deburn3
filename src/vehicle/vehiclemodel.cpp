@@ -360,7 +360,7 @@ void SetAIControlled(CB3AICar *self, bool on)
 
 // ---- the table of the track's props (0x18CBC0) ----
 // The game's own copy of the track's props (lamp posts, signs ...), which it changes as they are knocked over: the table
-// SCrashPropTable (debug/entitymgr.h), called SStreamCopy here. Its arrays are carved out of one block of memory by the
+// SCrashPropTable (debug/entitymgr.h). Its arrays are carved out of one block of memory by the
 // allocator SStreamArena, a CFeStreamBuffer.
 extern CFeStreamBuffer *g_memHookOwner;    // 0x004A1ED8
 struct SStreamArena
@@ -417,75 +417,47 @@ struct SStreamArena
         }
     }
 };
-struct SStreamRun { unsigned short value; unsigned char index; unsigned char zero; };     // SCrashProp: matrix, type, state
-struct SStreamCopy
-{
-    unsigned     base;                  // +0x00 the locked block's address (TryAcquire's value)
-    CMatrix     *matrices;              // +0x04
-    unsigned char *bytes;               // +0x08
-    int          m_0c;                  // +0x0C
-    unsigned short m_numMatrices;                // +0x10
-    unsigned char  m_numKinds;                // +0x12
-    char         pad13;
-    unsigned char **counts;             // +0x14 [section][type] number of props
-    SStreamRun ***lists;                // +0x18 [section][type] -> props
-    int          m_1c[0x20];            // +0x1C the props that are loose, none yet
-};
-// The same tables in the track's file.
-struct SStreamIndexView
-{
-    char            pad00[0x36];
-    unsigned char   m_numKinds;               // +0x36
-    char            pad37[0x40 - 0x37];
-    unsigned short  m_numMatrices;               // +0x40
-    char            pad42[2];
-    unsigned char  *m_bytes;               // +0x44
-    CMatrix        *m_matrices;               // +0x48
-    unsigned char **m_counts;               // +0x4C
-    SStreamRun ***m_lists;               // +0x50
-    short           m_numSections;               // +0x54
-};
 // FUNCTION: 0x0018cbc0
 // Fills the table of props from the track's (g_streamIndex), all standing. False only if there is no memory block yet; if
 // the block is too small it gives up and still returns true. In the original `a` is a CFeStreamBuffer (app/feloadtask.h)
 // whose destructor releases it again; here those second calls are written out by hand.
-bool CopyWorldStreamIndex(SStreamCopy *self)
+bool CopyWorldStreamIndex(SCrashPropTable *self)
 {
     SStreamArena a;
     a.buf = 0;
     a.used = 0;
     a.align = 4;
-    if (self->base == 0) {
+    if (self->lock == 0) {
         unsigned held;
         if (g_memoryManager.mode == 2)
             held = g_memoryManager.m_crashSharedCarData.TryAcquire(g_memoryManager.mode);
         else
             held = g_memoryManager.m_raceSharedCarData.TryAcquire(g_memoryManager.mode);
-        self->base = held;
-        if (self->base == 0) {
+        self->lock = held;
+        if (self->lock == 0) {
             a.Release();
             return false;
         }
     }
     unsigned lockSize = g_memoryManager.mode == 2 ? g_memoryManager.m_crashSharedCarData.size : g_memoryManager.m_raceSharedCarData.size;
-    a.Init(self->base, lockSize);
-    SStreamIndexView *idx = (SStreamIndexView *)g_streamIndex;
-    unsigned short count = idx->m_numMatrices;
-    unsigned char nbytes = idx->m_numKinds;
-    self->matrices = (CMatrix *)a.Alloc(count * 0x40, 0x10);
-    if (!self->matrices) { a.Release(); a.Release(); return true; }
+    a.Init(self->lock, lockSize);
+    SStreamIndex *idx = g_streamIndex;
+    unsigned short count = idx->m_numPropMatrices;
+    unsigned char nbytes = idx->m_numPropTypes;
+    self->mats = (CMatrix *)a.Alloc(count * 0x40, 0x10);
+    if (!self->mats) { a.Release(); a.Release(); return true; }
     for (int i = 0; i < count; i++) {
-        const CMatrix *s = &idx->m_matrices[i];
-        CMatrix *d = &self->matrices[i];
+        const CMatrix *s = &idx->m_propMatrices[i];
+        CMatrix *d = &self->mats[i];
         d->row[0] = s->row[0];
         d->row[1] = s->row[1];
         d->row[2] = s->row[2];
         d->row[3] = s->row[3];
     }
-    self->bytes = (unsigned char *)a.AllocBytes(nbytes);
-    if (!self->bytes) { a.Release(); a.Release(); return true; }
+    self->kinds = (unsigned char *)a.AllocBytes(nbytes);
+    if (!self->kinds) { a.Release(); a.Release(); return true; }
     for (int i = 0; i < nbytes; i++)
-        self->bytes[i] = idx->m_bytes[i];
+        self->kinds[i] = idx->m_propKinds[i];
     self->counts = (unsigned char **)a.Alloc(idx->m_numSections * 4, 4);
     if (!self->counts) { a.Release(); a.Release(); return true; }
     for (int j = 0; j < idx->m_numSections; j++) {
@@ -497,18 +469,18 @@ bool CopyWorldStreamIndex(SStreamCopy *self)
     }
     for (int j = 0; j < idx->m_numSections; j++)
         for (int i = 0; i < nbytes; i++)
-            self->counts[j][i] = idx->m_counts[j][i];
-    self->lists = (SStreamRun ***)a.Alloc(idx->m_numSections * 4, 4);
+            self->counts[j][i] = idx->m_propCounts[j][i];
+    self->lists = (SCrashProp ***)a.Alloc(idx->m_numSections * 4, 4);
     if (!self->lists)
         goto out;
     for (int j = 0; j < idx->m_numSections; j++) {
-        self->lists[j] = (SStreamRun **)a.Alloc(nbytes * 4, 0x10);
+        self->lists[j] = (SCrashProp **)a.Alloc(nbytes * 4, 0x10);
         if (!self->lists[j]) {
             a.ReleaseHooks();
             return true;
         }
         for (int i = 0; i < nbytes; i++) {
-            self->lists[j][i] = (SStreamRun *)a.Alloc(self->counts[j][i] * 4, 2);
+            self->lists[j][i] = (SCrashProp *)a.Alloc(self->counts[j][i] * 4, 2);
             if (!self->lists[j][i])
                 goto out;
         }
@@ -516,14 +488,14 @@ bool CopyWorldStreamIndex(SStreamCopy *self)
     for (int j = 0; j < idx->m_numSections; j++)
         for (int i = 0; i < nbytes; i++)
             for (int k = 0; k < self->counts[j][i]; k++) {
-                self->lists[j][i][k].value = idx->m_lists[j][i][k].value;
-                self->lists[j][i][k].index = (unsigned char)i;
-                self->lists[j][i][k].zero = 0;
+                self->lists[j][i][k].matrix = idx->m_propLists[j][i][k].matrix;
+                self->lists[j][i][k].type = (unsigned char)i;
+                self->lists[j][i][k].state = 0;
             }
-    self->m_numMatrices = count;
-    self->m_numKinds = nbytes;
-    self->m_0c = 0;
-    memset(self->m_1c, 0, sizeof(self->m_1c));
+    self->numMats = count;
+    self->typeCount = nbytes;
+    self->looseCount = 0;
+    memset(self->loose, 0, sizeof(self->loose));
 out:
     a.ReleaseHooks();
     return true;

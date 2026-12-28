@@ -26,6 +26,7 @@ const float krGraphicsScale = 0.75f;                                    // no re
 #include <xtl.h>
 #include <xgraphics.h>
 #include "render/graphicsmgr.h"
+#include "render/water.h"               // SCubeView
 #include "input/options.h"
 #include "gamemodes/memorytable.h"
 
@@ -85,9 +86,7 @@ const float krGammaPower       = 0.95f;                                 // the e
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants77(float r) { return r * krGraphicsScale + r * krGraphicsNearClip + r * krGraphicsFarClip + r * krGraphicsAspect; }
 
-struct SCubeProbe;
 void __stdcall InitBlurEffects(CGraphicsManager *gm);   // 0x2EF90 (render/radialblur.h)
-void __stdcall InitCubeProbe(SCubeProbe *probe);         // 0x40B90 (render/water.h)
 void Reset2DRenderState();                               // 0x1BF760 (cg1/twod.h, which clashes with <xtl.h>)
 
 // The packed images of the three linked-in fonts (render/bitmapfonts.h). Construct copies them, back to back, into the block of the
@@ -241,9 +240,9 @@ void CGraphicsManager::Construct()
     GM_PS(g_psTrackScreenSpaceDef, m_trackScreenSpacePS);
     GM_VS(g_vsDeclTrack, g_vsTrackScreenSpaceCode, m_trackScreenSpaceVS);
 
-    m_rsDefault93 = 0x900;
+    m_cullMode = D3DCULL_CW;
     m_netClock = 0;
-    InitCubeProbe((SCubeProbe *)((char *)this + 0x9D0));    // behind the declared members, see render/water.h
+    InitCubeProbe(&((SCubeView *)this)->probe);
     m_texAnimPhase = 0;
     m_texAnimTick = 0;
     RwRaster *raster = RwRasterCreate(640, 480, 32, 0x85);

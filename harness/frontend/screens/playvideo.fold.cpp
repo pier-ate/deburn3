@@ -21,7 +21,7 @@
 static void (*volatile g_c6Op)();
 static volatile int g_c6Sink[16];
 
-void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_c6Sink[0] = (int)spr + (int)ctx; }
+void DrawMovieSprite(CFeSpriteDef *spr, void *ctx) { g_c6Sink[0] = (int)spr + (int)ctx; }
 
 // 0x14FB0: this on the stack, ret 4.
 bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_c6Sink[1] = (int)this; g_c6Op(); return g_c6Sink[2] != 0; }

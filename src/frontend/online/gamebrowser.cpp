@@ -552,8 +552,8 @@ static __forceinline void JoinShowTextPanel(const unsigned short *text)
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = krMessageTextHeight;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
+    g_feTextBoxParams.firstLine = -1;
+    g_feTextBoxParams.lastLine = -1;
     g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(root, g_widgetMgr.m_text.m_layer + 1);
     g_widgetMgr.m_text.m_text->SetupTextBox(krTextExtentX, &kMessagePosition, &kMessagePivot,
                                                                  &g_feFade, text, &g_feTextBoxParams, 0x67, 0);

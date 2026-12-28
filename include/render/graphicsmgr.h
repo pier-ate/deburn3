@@ -206,7 +206,8 @@ public:
     int         m_safeAreaTop;                  // +0x9B8 16
     int         m_netClock;                     // +0x9BC the clock CB3Game::Update copies to g_frameCountNext
     bool        m_feClearedFlag;                // +0x9C0
-    DWORD       m_rsDefault93;                  // +0x9C4 value of render state 0x93 outside the passes that change it
+    DWORD       m_cullMode;                     // +0x9C4 which triangles are left out (render state 0x93, D3DRS_CULLMODE): 0x900 =
+                                                //        D3DCULL_CW, 0x901 = D3DCULL_CCW while a mirrored view or the cube map is drawn
 };
 typedef char CheckSize_CGraphicsManager[sizeof(CGraphicsManager) == 0x9C8 ? 1 : -1];     // ReflectView 0x40500 reaches +0x9C7
 typedef char CheckOff_gm_view[(int)&((CGraphicsManager *)0)->m_currentView == 0x3B0 ? 1 : -1];

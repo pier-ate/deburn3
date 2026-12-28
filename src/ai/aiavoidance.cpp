@@ -983,7 +983,7 @@ void CB3AIAvoidanceMap::CheckTraffic()
         if (Abs(m_racer->Position().y - o->Position().y) > g_aiTuning.m_vertDistDiscardTrafficRacecars)
             continue;
         AddBox(&o->Matrix(), CVec4(g_slotCars[o->progress.slot].car->Velocity().v), o->progress.crashing, 1, o->progress.crashing ? 5 : 6,
-               &((CTrafficBody *)o->model)->boxMax);
+               &((SCarPartModel *)o->model)->anchorA);
     }
 }
 
@@ -1005,7 +1005,7 @@ void CB3AIAvoidanceMap::AddTrafficCars()
             vel = g_trafficFrames[d->m_route->m_index].m.row[2] * d->m_route->m_speed;
         if (d->m_flags & 2)
             continue;
-        AddBox(&d->m_matrix, vel, false, 0, 4, &d->m_body->boxMax);
+        AddBox(&d->m_matrix, vel, false, 0, 4, &d->m_body->anchorA);
     }
 }
 
@@ -1073,7 +1073,7 @@ void CB3AIAvoidanceMap::CheckCrashingTraffic()
         m2.row[3] = Vec4Add(m1.row[3], v1);
         float s2 = dir.Dot(Vec4Sub(m1.row[3], racerPos));
         AIAddSweptBox(this, 3, s2, dist, cover, &m1.row[3], &m2.row[3], &m1.row[2], &m2.row[2],
-                      &g_trafficDrivers[car->m_slot].m_body->boxMax);
+                      &g_trafficDrivers[car->m_slot].m_body->anchorA);
         }
     }
 }

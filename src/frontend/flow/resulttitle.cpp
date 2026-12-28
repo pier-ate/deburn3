@@ -36,7 +36,7 @@ void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
             g_eventState = 3;
             g_menuFlow.SetState(kMenuStateLoading, 0);
         } else {
-            Screen0D10().Activate();
+            g_screenMgr.m_eventFinished.Activate();
         }
         return;
     case FLOW_MSG_RESULT:

@@ -138,8 +138,8 @@ void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char car)
     all[slot].size = 28.8f;
     all[slot].scale = 0.0f;
     all[slot].font = g_graphicsManager.m_font;
-    all[slot].a = -1;
-    all[slot].b = -1;
+    all[slot].firstLine = -1;
+    all[slot].lastLine = -1;
     int number = car + 1;
     UTF16 *text = m_texts[slot];
     EntryFormatInt(&number, text, (const UTF16 *)g_textBank->strings[1]);

@@ -320,33 +320,8 @@ struct CNetMsgVoiceState : CNetMsgHeader
 inline CgsID OnlinePlayerVehicle(CNetPlayer *p) { return *(CgsID *)&p->m_lobbyInfo.vehicleIdLow; }
 // 0x0057C3CA is g_localPlayerKey.m_32 (gamemodes/modec.h).
 
-// The online players' input records (0x4AE724, stride 0x188; the active one is selected by the
-// signed byte at 0x4AED45). Only the fields the lobby screen reads. These are the pads g_game.input.pads (CPad, game/input.h):
-// every pair of shorts is one of the menu inputs CPad::menu.rep[], from +0x10 on, 12 bytes each.
-struct COnlinePlayerInput
-{
-    char  m_pad00[0x10];
-    short m_left;                       // +0x10 left
-    char  m_pad12[0x1c - 0x12];
-    short m_right;                      // +0x1C right
-    char  m_pad1e[0x28 - 0x1e];
-    short m_up;                         // +0x28 up (0xA0BF0)
-    char  m_pad2a[0x34 - 0x2a];
-    short m_down;                         // +0x34 down
-    char  m_pad36[0x40 - 0x36];
-    short m_accept;                         // +0x40 accept (0xAE320)
-    short m_acceptHeld;                     // +0x42 the same input is down
-    char  m_pad44[0x58 - 0x44];
-    short m_back;                         // +0x58 (0xA0BF0: the kick prompt request)
-    char  m_pad5a[0x72 - 0x5a];
-    short m_cycleVoice;                         // +0x72 (cleared when the screen reads it, 0x9FA60)
-    char  m_pad74[0x7c - 0x74];
-    short m_start;                         // +0x7C nonzero while the player may start the game
-    char  m_pad7e[0x88 - 0x7e];
-    short m_openMenu;                         // +0x88 (0xA0BF0)
-    char  m_pad8a[0x188 - 0x8a];
-};
-#define g_onlinePlayers IN_OBJECT(g_game, 0x7584, COnlinePlayerInput (*)[])  // 0x004AE724
+// The pads g_game.input.pads (game/input.h), and which of them player 0 uses (g_game.input.padOfPlayer[0], signed).
+#define g_onlinePlayers IN_OBJECT(g_game, 0x7584, CPad (*)[])  // 0x004AE724
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
 #define g_numEventPlayers IN_OBJECT(g_eventRequest, 0x1c, int *)  // 0x00463B0C
 #define g_hostPlayerId IN_OBJECT(g_netSession, 0x30dc0, int *)  // 0x005A3740 (the lobby's host id)

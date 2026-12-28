@@ -23,7 +23,7 @@ bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_feSink[14] = (int)this; g_f
 bool CB3FrontEnd::StreamReady() { g_feSink[11] = (int)this; g_feClob(); g_feSink[13] = (int)this; return g_feSink[12] != 0; }
 // 0x1C57C0 Setup: this=ESI, out=EAX, size=ECX, pivot=EDI, anchor/colour on the stack (ret 8).
 // The real body (render2d/batch2d, MATCH): a sink body gave regs[eax ecx] + 3 stack args (esc209 standinaudit).
-void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                              const CVec2 *size, const CXmvMovie *movie)
 {
     CONV_STACK(anchor);
@@ -35,7 +35,7 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
     out->colour = *colour;
-    out->draw = DrawFeCameraSprite;
+    out->draw = DrawMovieSprite;
 }
 void *volatile g_escape4F0[] = { &g_gridTexture, &g_feFade.m_colourF0, &g_feFade.m_texDict.m_textureId, &g_backdropTexture, &g_feFade.m_white };
 

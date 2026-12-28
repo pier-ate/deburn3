@@ -10,16 +10,6 @@
 #include "core/matrix.h"
 #include "traffic/trafficcar.h"
 
-// A weight table: eight percentage weights at +8 (spawn mix).
-struct CSpawnWeights
-{
-    int           m_00;
-    int           m_04;
-    unsigned char weight[8];            // +0x08
-
-    unsigned char Pick();               // 0x1A5F90 (this=ESI)
-};
-
 // 0x30 bytes: three rows of a CMatrix (right, up, at).
 struct CMatrix3
 {

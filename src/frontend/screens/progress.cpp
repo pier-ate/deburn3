@@ -120,8 +120,8 @@ void CB3MyBurnoutProgressPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
-    COnlinePlayerInput *p = &g_onlinePlayers[g_onlineActivePlayer];
-    if (p->m_back) {
+    CPad *p = &g_onlinePlayers[g_onlineActivePlayer];
+    if (p->menu.rep[kMenuBack].pressed) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -135,12 +135,12 @@ void CB3MyBurnoutProgressPage::Update()
         }
         return;
     }
-    if (p->m_up && m_list.pos) {
+    if (p->menu.rep[kMenuUp].pressed && m_list.pos) {
         m_list.pos--;
-    } else if (p->m_down && m_list.pos + 1 < m_list.count) {
+    } else if (p->menu.rep[kMenuDown].pressed && m_list.pos + 1 < m_list.count) {
         m_list.pos++;
     } else {
-        if (p->m_accept && m_list.pos == 3) {
+        if (p->menu.rep[kMenuAccept].pressed && m_list.pos == 3) {
             g_feFade.m_phase = 3;
             g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_result = 0;

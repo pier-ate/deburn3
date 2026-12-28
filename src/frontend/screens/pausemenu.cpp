@@ -232,13 +232,13 @@ void ToggleOnlinePresence(CB3PausePage *screen);
 // The rows online (m_online): 0 resume, 1 retire, 2 audio, 3 controllers, 4 quit to the lobby, 5 the voice's output,
 // 6 appear offline. Otherwise m_action says it: 0 resume, 1 restart, 2 restart the Grand Prix, 3 audio, 4 controllers,
 // 5 end the session or quit.
-void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
+void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
-    CPad *pl = (CPad *)player;
+    CPad *pl = player;
     CB3PausePage *s = screen;
     const unsigned short **strings;
-    if (pl->menu.rep[5].pressed != 0) {     // A, like slot 4
+    if (pl->menu.rep[kMenuSelect].pressed != 0) {
         int idx = s->m_list.pos;
         if (s->m_items[idx].disabled)
             return;

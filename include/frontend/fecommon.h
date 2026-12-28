@@ -1,4 +1,4 @@
-// Declarations used all over the front end: the camera sprites, the text formatting and the headers of the text bank,
+// Declarations used all over the front end: the sprites that show a movie, the text formatting and the headers of the text bank,
 // the sprite pool, the sounds and the input.
 #ifndef FRONTEND_FECOMMON_H
 #define FRONTEND_FECOMMON_H
@@ -21,16 +21,16 @@ struct CFeSpriteDef;
 struct CVec2;
 struct CVec4;
 
-// Sprites that show the picture of a movie, in the menus always g_frontEnd.m_movie. (The names say "camera" because the movie
-// was once taken for one.) Both functions must stay free __stdcall functions with the parameters in this order, the movie last.
-// 0x1C58A0 (render2d/fecamera): FeCameraSetup plus scale/size at +0x28; movie=ESI, size=ECX,
+// Sprites that show the picture of a movie, in the menus always g_frontEnd.m_movie. Both functions must stay free
+// __stdcall functions with the parameters in this order, the movie last.
+// 0x1C58A0 (render2d/fecamera): SetupMovieSprite plus scale/size at +0x28; movie=ESI, size=ECX,
 // scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC).
-void __stdcall FeCameraSetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+void __stdcall SetupMovieSpriteWithBorder(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                                    const CVec2 *size, const CVec2 *scale, const CXmvMovie *movie);
 
 // 0x1C57C0: movie=ESI, out=EAX, size=ECX, pivot=EDI, anchor and colour on the stack (ret 8).
 // Fills `out` as a sprite at anchor - pivot * size, drawn by 0x1C59A0.
-void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                              const CVec2 *size, const CXmvMovie *movie);
 
 // CFeTexDict / g_feFade.m_texDict (0x557A20) are in include/frontend/feheap.h.

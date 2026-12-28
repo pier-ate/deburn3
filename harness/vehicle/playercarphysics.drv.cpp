@@ -117,15 +117,14 @@ extern "C" __declspec(dllexport) void HarnessEntry2(CVehicle *car)
 }
 
 // 0x119F40: this=ESI (callers 0x110370 / 0x110764: lea esi,[ebp+0xc4380]; loop over 0x20 slots of 0x780).
-struct CLooseProp;
-void ConstructProp(CLooseProp *s);
+#include "vehicle/looseobjects.h"
 #include "vehicle/contactstore.h"
 CContactStore g_contactStore;                   // 0x005A3AA0
 void *volatile harness_escape_rumble[] = { &g_contactStore, g_contactStoreTris, g_contactStoreIds };
 extern "C" __declspec(dllexport) void HarnessEntry3(char *base)
 {
     for (int i = 0; i < 0x20; i++)
-        ConstructProp((CLooseProp *)(base + 0xc4380 + i * 0x780));
+        ConstructProp((CCrashObj *)(base + 0xc4380 + i * 0x780));
 }
 
 // 0x1121F0 / 0x112E70: car in EAX, impulse in EDI, point on the stack.

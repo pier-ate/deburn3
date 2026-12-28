@@ -12,20 +12,7 @@
 enum { kMaxCarAlarms = 4 };
 
 // The car or the loose part behind one side of a contact (CCollidingPair), with the fields the sounds look at.
-struct CCollidingBody
-{
-    char     pad000[0x194];
-    float    m_hitStrength;             // +0x194
-    char     pad198[0x204 - 0x198];
-    CMatrix *m_matrix;                  // +0x204 world matrix (row 3 = position)
-    char     pad208[0x220 - 0x208];
-    unsigned char *m_prop;               // +0x220 record whose byte +2 indexes g_propKinds (0x0073767C)
-    char     pad224[0x2B0 - 0x224];
-    struct CCarEntity *m_ownerCar;      // +0x2B0 of a loose part: the car it came off
-    char     pad2B4[4];
-    short    m_partIndex;               // +0x2B8 of a loose part: which one of m_partKind it is
-    bool     m_partKind;                     // +0x2BA
-};
+struct CCollidingBody;                  // vehicle/looseobjects.h
 // One side of a contact. DealWithObjectObjectCollision picks the sound by the types of the two.
 struct CCollidingSlot
 {

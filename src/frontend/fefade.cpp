@@ -337,7 +337,7 @@ void CFeFade::Update()
                     g_widgetMgr.m_controllerRemoved.m_0B = false;
                 }
                 if (g_game.pausedBy == -1 && m_screen == 0) {
-                    const CPadDevice *device = ((CPad *)&g_onlinePlayers[g_onlineActivePlayer])->device;
+                    const CPadDevice *device = g_onlinePlayers[g_onlineActivePlayer].device;
                     // 0x4D5380, not feLocalPlayer (0x4D537C), which is only tested above
                     g_game.pauseRequest = IsPadAttached(device);
                 }

@@ -57,8 +57,7 @@ void HudResetSigns();                   // 0x0004DA90 (hudsigns.cpp)
 
 #define NO_TIME 3.40282347e+38f
 
-struct SRaceTimeView;
-void __stdcall UpdateRaceTimeView(SRaceTimeView *w);    // 0x521F0 (below)
+void __stdcall UpdateRaceTimeView(CTimeWidget *w);      // 0x521F0 (below)
 
 extern int g_strikePipLayers[];         // 0x004608F0 (the HUD's icon textures, filled at run time)
 void __stdcall ShowRaceTime(CTimeWidget *w, float time);
@@ -74,7 +73,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     int pool = m_poolId;
     int pool2 = pool + 1;
     float k19 = 19.0f;
-    m_racer = (CTimeRacer *)&g_raceState.racerPool[player].progress;
+    m_racer = &g_raceState.racerPool[player].progress;
     m_hasTarget = hasBar;
     m_inSeries = b;
     m_barY = 14.0f;
@@ -112,7 +111,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     uv2[1] = k19 / ((g_hudGridBottom - g_hudGridTop) * 32.0f) * (27.0f / 200.0f);
     bar2->Place(pos2, pivot2, size2, g_hudManager.barColour, DrawSplitBar);
 
-    float raw = m_racer->time;
+    float raw = m_racer->lapTime;
     float t;
     if (raw == NO_TIME || raw == 0.0f) {
         t = raw;
@@ -133,8 +132,8 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time);
 // for krTimeHoldSeconds.
 void CTimeWidget::Update(float dt)
 {
-    CTimeRacer *r = m_racer;
-    float raw = r->time;
+    CRaceProgress *r = m_racer;
+    float raw = r->lapTime;
     float t;
     if (raw == NO_TIME || raw == 0.0f) {
         t = raw;
@@ -150,32 +149,6 @@ void CTimeWidget::Update(float dt)
     if (m_shown != t || (m_hasTarget && m_shownTargets != r->lapTimeTargets))
         ShowRaceTime(this, t);
 }
-
-// The race-time widget's racer and widget seen through the fields 0x521F0 reads.
-struct SRaceTimeRacer
-{
-    char   pad00[0x3C];
-    float  best;                        // +0x3C
-    char   pad40[0x70 - 0x40];
-    int    mode;                        // +0x70
-    char   pad74[0x7C - 0x74];
-    float *marks;                       // +0x7C three thresholds (also read as ints)
-};
-struct SRaceTimeView
-{
-    char            pad00[0x28];
-    CHudSprite     *label;               // +0x28
-    CHudSprite     *targetText;               // +0x2C
-    CHudSprite     *targetBar;               // +0x30
-    SRaceTimeRacer *racer;              // +0x34
-    float           shown;              // +0x38
-    int             markValue;          // +0x3C
-    char            pad40[0x80 - 0x40];
-    UTF16           text[32];           // +0x80
-    int             icons[5];           // +0xC0 (overlaps text's tail in this view; only read)
-    int             shownMarks;               // +0xD4
-};
-
 
 // FUNCTION: 0x000520d0 ?ShowRaceTime@@YGXPAVCTimeWidget@@M@Z
 // Shows a time: formats it into the widget's text at +0x40, lays that text out in the first sprite beside the bar and, with
@@ -195,7 +168,7 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time)
         }
     }
     if (w->m_hasTarget)
-        UpdateRaceTimeView((SRaceTimeView *)w);
+        UpdateRaceTimeView(w);
 }
 
 // The two sounds. Must stay wrappers: direct calls from UpdateRaceTimeView change how FindSound 0x1C9E50 takes its argument.
@@ -210,22 +183,23 @@ static __forceinline void RaceTimeMarkCue()
 void __stdcall FormatRaceTime(float time, UTF16 *dst);
 
 // FUNCTION: 0x000521f0
-// Refreshes the second bar. While the shown time can still reach one of the three marks (medal times), it shows that mark
-// with its icon and plays the sounds as the time comes near and passes it; otherwise the best time with its label.
-// Must stay: the blocks around the locals (they share stack slots), and the lap time put together in four steps.
-void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
+// Refreshes the lower bar. While the shown time can still reach one of the three medal times, it shows that time with the
+// medal and plays the sounds as the time comes near and passes it; otherwise the best time with its label.
+// Must stay: the blocks around the locals (they share stack slots), the target copied as an int, and the lap time put
+// together in four steps.
+void __stdcall UpdateRaceTimeView(CTimeWidget *w)
 {
-    SRaceTimeRacer *r = w->racer;
-    w->shownMarks = (int)r->marks;            // the marks pointer itself (Update 0x51FE0 compares it with racer+0x7C)
+    CRaceProgress *r = w->m_racer;
+    w->m_shownTargets = r->lapTimeTargets;    // Update compares the pointers
     int state = 2;
-    if (r->marks && w->shown != NO_TIME) {
-        state = r->mode;
+    if (r->lapTimeTargets && w->m_shown != NO_TIME) {
+        state = r->lapTimeMedal;
         int i = 3;
         while (i--) {
-            if (r->marks[i] >= w->shown && (i > state || state == 4)) {
-                w->markValue = ((int *)r->marks)[i];
+            if (r->lapTimeTargets[i] >= w->m_shown && (i > state || state == 4)) {
+                *(int *)&w->m_target = ((const int *)r->lapTimeTargets)[i];
                 state = i;
-                RaceTimeMarkTick(r->marks[i] - w->shown);
+                RaceTimeMarkTick(r->lapTimeTargets[i] - w->m_shown);
                 break;
             }
         }
@@ -237,11 +211,11 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
         if (state == 4)
             state = 0;
     }
-    r = w->racer;
+    r = w->m_racer;
     bool showText;
     float time;
-    if (r->marks && state != 4 && r->mode != 2) {
-        time = *(float *)&w->markValue;
+    if (r->lapTimeTargets && state != 4 && r->lapTimeMedal != 2) {
+        time = w->m_target;
         showText = false;
     } else {
         float best = NO_TIME;
@@ -249,7 +223,7 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
         const STrackRecords *rec = &((const SRecords *)&g_progress)->tracks[FindTrackIndex(*(CgsID *)&g_raceState.trackIdLo)];
         if (rec)
             best = *(const float *)&rec->tables[0].rows[0].value;
-        float lap = r->best;
+        float lap = r->bestLapTime;
         if (lap != NO_TIME && lap != 0.0f) {
             // Rounded to hundredths, as in Update; tmp2 must stay.
             float tmp2 = lap;
@@ -265,8 +239,8 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
         time = MinF(lap, best);
         showText = true;
     }
-    FormatRaceTime(time, w->text);
-    float x = w->targetBar->size.x + w->targetBar->pos.x - krTimeTextInset;
+    FormatRaceTime(time, w->m_lowerText);
+    float x = w->m_targetBar->size.x + w->m_targetBar->pos.x - krTimeTextInset;
     float y;
     {
         CVec4 colour = Lerp(g_hudManager.colourLo, g_hudManager.colourHi, 0.75f);
@@ -276,14 +250,14 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
             pos.x = x;
             y = krHudTextTop - krBottomMargin;
             pos.y = y;
-            w->targetText->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, krTimeTextScale, w->text, 0x61, FLT_MAX);
+            w->m_targetText->SetText(&pos, &pivot, &g_hudManager.colourLo, &colour, 30.0f, krTimeTextScale, w->m_lowerText, 0x61, FLT_MAX);
         }
     }
     if (showText) {
         // The label: left edge, the time's line, clipped 2 short of the time text.
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, y);
-        w->label->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[0x7E7], 0x49, x - 2.0f);
+        w->m_label->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[0x7E7], 0x49, x - 2.0f);
     } else {
         // The countdown icon: 40 x 40, left edge, centred on y = 13.5.
         CVec2 uv1(1.0f, 1.0f);
@@ -296,7 +270,7 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
         CVec2 size(krTimeMedalSize, krTimeMedalSize);
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(0.0f, 13.5f);
-        w->label->SetImage(&pos, &pivot, &size, &white, (CTexture *)w->icons[state], &uv0, &uv1, 0);
+        w->m_label->SetImage(&pos, &pivot, &size, &white, (CTexture *)w->m_icons[state], &uv0, &uv1, 0);
     }
 }
 

@@ -73,7 +73,6 @@ CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up);
 // A cross product as a macro: 0x125790 is compiled with inline_depth(0), so that CVec4::Normalise (0x11640) stays a
 // call there, and an inline function would become a call too.
 #define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
-CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src);
 void __stdcall PartIntegrate(char *rec, float dt);
 
 // Six collision planes (three vertices and a unit normal each) that 0x125490 and 0x125790 write into a car.
@@ -410,18 +409,18 @@ void CCarView::ReleasePayload()
 // counts the car and is told about it. Remembers the height the crash started at.
 void CB3VehiclePhysics::Arm(char value, int)
 {
-    if (!m_armed) {
-        m_armValue = value;
-        m_armed = true;
+    if (!m_crashed) {
+        m_racerIndex = value;
+        m_crashed = true;
         m_atRest = false;
         if (g_flowRecords[0].m_active && value == g_flowRecords[0].m_slot) {
             g_flowRecords[0].m_numCrashed++;
-            if (m_control != 1 && m_control != 2 && m_control != 3)
+            if (m_driverKind != 1 && m_driverKind != 2 && m_driverKind != 3)
                 g_flowRecords[0].AddCollidingBody((CCarEntity *)this);
         }
-        if (g_flowRecords[1].m_active && m_armValue == g_flowRecords[1].m_slot) {
+        if (g_flowRecords[1].m_active && m_racerIndex == g_flowRecords[1].m_slot) {
             g_flowRecords[1].m_numCrashed++;
-            if (m_control != 1 && m_control != 2 && m_control != 3)
+            if (m_driverKind != 1 && m_driverKind != 2 && m_driverKind != 3)
                 g_flowRecords[1].AddCollidingBody((CCarEntity *)this);
         }
         m_crashSteering = 0;

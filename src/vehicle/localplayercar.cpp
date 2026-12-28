@@ -164,9 +164,6 @@ static __forceinline void CrashStartRacer(void *car, int slot, int contactPair, 
     StartCrashOfRaceCar(g_crashActionDirector, (CSlotCar *)car, slot, contactPair, crashInfo);
 }
 
-struct CImpulseBody;
-float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
-
 void __stdcall GetCrashingDrivingControls(CVehicle *car);            // 0x00118410 (below)
 
 // The car's virtual functions. Must be called through this interface: called on CPlayerCar, GetDrivingControls would be bound to that
@@ -480,7 +477,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 CVec4 v;
                 v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
                 // The impulse is along the car's up axis, not the wheel's contact normal.
-                float j = ContactImpulse((CImpulseBody *)this, up, &pos, &v, 0.0f, &imp[w]);
+                float j = ContactImpulse((CB3CollidingBody *)this, up, &pos, &v, 0.0f, &imp[w]);
                 if (j > 0.0f) {
                     WHEEL.m_landed = 1;
                     hits++;

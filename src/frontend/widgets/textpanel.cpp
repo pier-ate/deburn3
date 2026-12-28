@@ -63,8 +63,8 @@ bool CB3TextComponent::ShowText(bool mode, const CVec2 *textPos, const CVec2 *te
         g_feTextBoxParams.scale = 1.0f;
         g_feTextBoxParams.font = g_graphicsManager.m_font;
         g_feTextBoxParams.size = height;
-        g_feTextBoxParams.a = -1;
-        g_feTextBoxParams.b = -1;
+        g_feTextBoxParams.firstLine = -1;
+        g_feTextBoxParams.lastLine = -1;
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer + 1);
         m_text = spr;
         spr->SetupTextBox(a8, textPos, textPivot, &g_feFade, text,

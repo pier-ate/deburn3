@@ -565,7 +565,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
     count = 0;
     if (ctx->phase >= 0x80) {
         g_globeTexturedPass = 1;
-        RwXbSetRenderState(0x93, g_graphicsManager.m_rsDefault93);
+        RwXbSetRenderState(0x93, g_graphicsManager.m_cullMode);
         int rowLim;
         if (ctx->phase < 0xFF)
             rowLim = ((0x80 - (int)ctx->phase) * 0x21) / 0x7F + 0x21;

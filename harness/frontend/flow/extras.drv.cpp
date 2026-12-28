@@ -16,15 +16,15 @@ static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
 // 0x813B0: this on the stack, ret 4.
-bool __stdcall PrepareExtrasPage(CExtrasList *list) { CONV_STACK(list); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[0] = list->m_cursor; return true; }
+bool __stdcall PrepareExtrasPage(CExtrasList *list) { CONV_STACK(list); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[0] = ((CB3MyBurnoutRewardsPage *)list)->m_cursor; return true; }
 // 0x82350: this=EAX, no stack arguments.
-bool CExtrasSlide::Show() { g_sink[1] = m_movie; g_clob(); return true; }
+bool CB3MyBurnoutRewardsTrophiesPage::Show() { g_sink[1] = m_group; g_clob(); return true; }
 // 0x80BD0: this on the stack, ret 4.
-bool CRewardsCarView::Show() { CONV_STACK_THIS(); g_clob(); g_sink[3] = (int)this; return true; }
+bool CB3MyBurnoutRewardsCarPage::Show() { CONV_STACK_THIS(); g_clob(); g_sink[3] = (int)this; return true; }
 // 0x81090: this and mode on the stack, ret 8.
 bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode) { CONV_STACK_THIS(); CONV_STACK(mode); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[4] = mode; return true; }
 // 0x782F0: this and two flags on the stack, movie in EAX, ret 0xC.
-bool CMovieScreen::Play(int movie, int a, bool b)
+bool CB3MoviePage::Play(int movie, int a, bool b)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b);
     g_sink[5] = movie;

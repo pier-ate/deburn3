@@ -1,5 +1,5 @@
 // The driver details page (CB3MyBurnoutRewardsStatsPage): a scrolling list of 30 figures from the profile (takedowns, distances,
-// medals, favourite car ...), called "goals" in the code. Also the opening of the extras slides (CExtrasSlide).
+// medals, favourite car ...), called "goals" in the code. Also the opening of the extras slides (CB3MyBurnoutRewardsTrophiesPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -29,7 +29,7 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
-#include "frontend/flowscreens.h"       // CExtrasSlide
+#include "frontend/flowscreens.h"       // CB3MyBurnoutRewardsTrophiesPage
 #include "cg1/wstring.h"
 #include "score/scoremessage.h"
 #include "frontend/fescreen.h"
@@ -350,148 +350,99 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     return true;
 }
 
-// The goal list screen's data as BuildGoalList lays it out (CB3MyBurnoutRewardsStatsPage keeps it as padding):
-// five name cells and five description cells (0x50-byte rows whose sprite starts 0x20 in), the
-// column table and the list layout the 0xECB60 widget takes.
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 
-struct SGoalCell                        // 0x30 bytes
-{
-    float          colour[4];           // +0x00 (a CVec4 stored through a cast: the screen is only 4-aligned here)
-    float          pivot[2];            // +0x10
-    char           m_pad18[8];
-    float          scale;               // +0x20
-    CFont         *font;                // +0x24
-    const UTF16   *text;                // +0x28
-    int            style;                // +0x2C
-};
-struct SGoalRow                         // 0x50 bytes
-{
-    char           m_pad00[0x20];
-    SGoalCell      cell;                // +0x20
-};
-struct SGoalColumn { float x; float y; bool flag; };       // 0xC bytes
-struct SGoalHook   { void (*draw)(); void (*drawText)(); void *row; };    // 0xC bytes
-struct SGoalScreenView
-{
-    void          *m_vptr;              // +0x000
-    UTF16          names[5][30];        // +0x004
-    SGoalRow       nameRows[5];         // +0x130
-    UTF16          descs[5][44];        // +0x2C0
-    char           m_pad478[0x480 - 0x478];
-    SGoalRow       descRows[5];         // +0x480
-    int            workText;               // +0x610
-    int            m_pad614;
-    float          gridExtent[2];            // +0x618 (a CVec2)
-    int            gridRows;               // +0x620 rows shown
-    int            gridCols;               // +0x624
-    SGoalColumn   *gridRowCells;               // +0x628
-    float         *gridColCells;               // +0x62C
-    SGoalHook     *gridHooks;               // +0x630
-    int            gridWorkText;               // +0x634
-    SGoalColumn    columns[5];          // +0x638
-    float          col0Gap;               // +0x674
-    float          col0Size;               // +0x678
-    bool           col0Flexible;               // +0x67C
-    float          col1Gap;               // +0x680
-    float          col1Size;               // +0x684
-    bool           col1Flexible;               // +0x688
-    SGoalHook      hooks[5][2];         // +0x68C per row: the description's, the name's; must have two dimensions
-    char           m_pad704[0x72C - 0x704];
-};
-typedef char CheckSize_SGoalScreenView[sizeof(SGoalScreenView) == 0x72C ? 1 : -1];
-
 #include "core/rdataconst.h"
 
 // FUNCTION: 0x00082010 ?BuildGoalList@CB3MyBurnoutRewardsStatsPage@@QAE_NXZ
-// Builds the goal list: the column table, the name and description cells and the list widget.
+// Builds the table: its rows and columns, the cells with the names and the figures, and the widget that shows it.
 // The second loop must use full member paths, no row pointers.
 bool CB3MyBurnoutRewardsStatsPage::BuildGoalList()
 {
-    SGoalScreenView *v = (SGoalScreenView *) this;
+    CB3MyBurnoutRewardsStatsPage *v = this;
     CVec4 colour;
     colour.v = g_feFade.m_selected.v;
-    v->gridRows = 5;
-    v->gridCols = 2;
-    v->gridRowCells = v->columns;
-    v->gridColCells = &v->col0Gap;
-    v->gridHooks = v->hooks[0];
-    v->gridWorkText = v->workText;
-    *(CVec2 *)v->gridExtent = CVec2(-1.0f, -1.0f);
-    v->col0Gap = 48.0f;
-    v->col0Flexible = false;
-    v->col0Size = 304.0f;
-    v->col1Size = 136.0f;
-    v->col1Gap = 0.0f;
-    v->col1Flexible = false;
+    v->m_grid.rows = 5;
+    v->m_grid.cols = 2;
+    v->m_grid.rowMetrics = v->m_gridRows;
+    v->m_grid.colMetrics = v->m_gridCols;
+    v->m_grid.cells = v->m_gridCells[0];
+    v->m_grid.textBuffer = v->m_workText;
+    v->m_grid.maxSize = CVec2(-1.0f, -1.0f);
+    v->m_gridCols[0].gap = 48.0f;
+    v->m_gridCols[0].flexible = false;
+    v->m_gridCols[0].size = 304.0f;
+    v->m_gridCols[1].size = 136.0f;
+    v->m_gridCols[1].gap = 0.0f;
+    v->m_gridCols[1].flexible = false;
     for (int i = 0; i < 5; i++) {
         if (i == 0)
-            v->columns[i].x = 0.0f;
+            v->m_gridRows[i].gap = 0.0f;
         else
-            v->columns[i].x = kTwentyFour;
-        v->columns[i].y = krGoalTextSize;
-        v->columns[i].flag = false;
+            v->m_gridRows[i].gap = kTwentyFour;
+        v->m_gridRows[i].size = krGoalTextSize;
+        v->m_gridRows[i].flexible = false;
     }
     CVec2 left(0.0f, 0.5f);
     CVec2 right(1.0f, 0.5f);
     for (int i = 0; i < 5; i++) {
-        *(CVec2 *)v->descRows[i].cell.pivot = left;
-        *(CVec4 *)v->descRows[i].cell.colour = colour;
-        v->descRows[i].cell.text = v->descs[i];
-        v->descRows[i].cell.scale = krGoalTextSize;
-        v->descRows[i].cell.font = g_graphicsManager.m_fontSmall;
-        v->descRows[i].cell.style = 0;
-        *(CVec2 *)v->nameRows[i].cell.pivot = right;
-        *(CVec4 *)v->nameRows[i].cell.colour = colour;
-        v->nameRows[i].cell.text = v->names[i];
-        v->nameRows[i].cell.scale = krGoalTextSize;
-        v->nameRows[i].cell.font = g_graphicsManager.m_fontSmall;
-        v->nameRows[i].cell.style = 0;
-        v->hooks[i][0].draw = (void (*)())DrawFeCellFitB;
-        v->hooks[i][0].drawText = (void (*)())FeDrawCellText;
-        v->hooks[i][0].row = &v->descRows[i];
-        v->hooks[i][1].draw = (void (*)())DrawFeCellFitB;
-        v->hooks[i][1].drawText = (void (*)())FeDrawCellText;
-        v->hooks[i][1].row = &v->nameRows[i];
+        v->m_nameCells[i].pivot = left;
+        v->m_nameCells[i].colour = colour;
+        v->m_nameCells[i].text = v->m_nameTexts[i];
+        v->m_nameCells[i].height = krGoalTextSize;
+        v->m_nameCells[i].font = g_graphicsManager.m_fontSmall;
+        v->m_nameCells[i].style = 0;
+        v->m_valueCells[i].pivot = right;
+        v->m_valueCells[i].colour = colour;
+        v->m_valueCells[i].text = v->m_valueTexts[i];
+        v->m_valueCells[i].height = krGoalTextSize;
+        v->m_valueCells[i].font = g_graphicsManager.m_fontSmall;
+        v->m_valueCells[i].style = 0;
+        v->m_gridCells[i][0].draw = (void *)DrawFeCellFitB;
+        v->m_gridCells[i][0].measure = (void *)FeDrawCellText;
+        v->m_gridCells[i][0].data = &v->m_nameCells[i];
+        v->m_gridCells[i][1].draw = (void *)DrawFeCellFitB;
+        v->m_gridCells[i][1].measure = (void *)FeDrawCellText;
+        v->m_gridCells[i][1].data = &v->m_valueCells[i];
     }
     CVec2 zero(0.0f, 0.0f);
     CVec2 size(5.2e+02f, k240);
     CVec2 origin(4e+01f, k128);
-    g_widgetMgr.m_table.PrepareRowBackgrounds(&origin, &size, 1, &zero, true, v->gridExtent, &v->m_pad704[0]);
+    g_widgetMgr.m_table.PrepareRowBackgrounds(&origin, &size, 1, &zero, true, &v->m_grid, v->m_bars);
     RefreshGoalTextsW(this);
     return true;
 }
 
 // The empty row of RefreshGoalTexts. CONV_ALIGN16_OBJ must stand here, not in RefreshGoalTexts itself.
-static __forceinline void GoalRowClear(UTF16 *desc, UTF16 *name)
+static __forceinline void GoalRowClear(UTF16 *name, UTF16 *value)
 {
     CONV_ALIGN16_OBJ();
-    *desc = 0;
     *name = 0;
+    *value = 0;
 }
 
 // FUNCTION: 0x00082290
-// Fills the five visible rows. The goal's name goes into the left cells (`desc`), its value into the right ones (`name`).
+// Fills the five visible rows: the goal's name on the left, its value on the right.
 void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen)
 {
     int     row   = 0;
-    UTF16  *name  = ((SGoalScreenView *)screen)->names[0];
-    UTF16  *desc  = ((SGoalScreenView *)screen)->descs[0];
-    for (; row < 5; row++, name += 30, desc += 44) {
+    UTF16  *value = screen->m_valueTexts[0];
+    UTF16  *name  = screen->m_nameTexts[0];
+    for (; row < 5; row++, value += 30, name += 44) {
         int goal = screen->m_firstRow + row;
         if (goal < 0 || goal >= 30) {
-            GoalRowClear(desc, name);
+            GoalRowClear(name, value);
         } else {
             const UTF16 *text = g_textBank->strings[g_goalNameIds[goal]];
             if (text) {
-                WStrCpy(desc, text);
+                WStrCpy(name, text);
             } else {
-                desc[0] = '?';
-                desc[1] = 0;
+                name[0] = '?';
+                name[1] = 0;
             }
-            FormatGoalText(goal, 1, name);
+            FormatGoalText(goal, 1, value);
         }
     }
 }
@@ -518,12 +469,12 @@ static __forceinline bool GroupGoalsMet(int group)
     return true;
 }
 
-// FUNCTION: 0x00082350 ?Show@CExtrasSlide@@QAE_NXZ
+// FUNCTION: 0x00082350 ?Show@CB3MyBurnoutRewardsTrophiesPage@@QAE_NXZ
 // Opens the extras slides: makes the screen current, shows the background, the header, one icon per goal group
 // (invisible while a goal of the group is still open) and the help bar.
 // The order of the table stores must stay (pivots between positions[0] and [1]), and the group must be read back
-// from m_movie.
-bool CExtrasSlide::Show()
+// from m_group.
+bool CB3MyBurnoutRewardsTrophiesPage::Show()
 {
     int   ids[4];
     float sizes[8];
@@ -561,15 +512,15 @@ bool CExtrasSlide::Show()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
     g_widgetMgr.m_background.Open(0);
-    m_movie = 0;
+    m_group = 0;
     g_widgetMgr.m_prompts.Prepare(0, 3);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x1B2]);
     g_widgetMgr.m_tabbedDisplay.Setup(3, 0, 0, -1, 1, 1);
-    m_08 = 0;
+    m_phase = 0;
     for (int i = 0; i < 4; i++) {
-        m_movie = i;
-        if (!GroupGoalsMet(m_movie)) {
+        m_group = i;
+        if (!GroupGoalsMet(m_group)) {
             CVec4 *c = &colours[i];
             c->x = 1.0f;
             c->y = 1.0f;
@@ -577,7 +528,7 @@ bool CExtrasSlide::Show()
             c->w = 0.0f;
         }
     }
-    m_movie = 0;
+    m_group = 0;
     g_widgetMgr.m_imageRow.Setup(&colours[0].x, 4, ids, positions, pivots, sizes, zeros, uvs);
     ExtrasSetHelp(&g_singleHelp, g_textBank->strings[0xC29], 80.0f);
     return true;

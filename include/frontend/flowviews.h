@@ -1,5 +1,4 @@
-// The members of some menu screens and menu-flow states, as twoplayer.cpp, screens/savesearch.cpp, flow/resulttitle.cpp and
-// awarddebug.cpp use them: views of classes in screenmgr.h and menuflow.h, reached with a cast.
+// Functions shared by the menu-flow states after an event and of the two-player game, and a few globals they use.
 #ifndef FRONTEND_FLOWVIEWS_H
 #define FRONTEND_FLOWVIEWS_H
 
@@ -12,39 +11,8 @@
 
 extern unsigned short *g_postEventScratch[2]; // 0x00467730 (slot 1 = the popup's text block; the array is also the prompt list)
 
-// 0x72600 (this=EBX, two stack arguments, ret 8): the message screen g_screenMgr.m_confirm.
-struct CScreenView0D78
-{
-    void *vptr;
-    int   m_code;                         // +0x04 code (the result passed back to FeStartScreenForward)
-    int   m_textId;                         // +0x08 text id
-    bool  m_loadingShown;                         // +0x0C the prompt is showing
-    bool Show(int code, int textId);    // returns true (mov al,1)
-};
-inline CScreenView0D78 &Screen0D78() { return *(CScreenView0D78 *)&g_screenMgr.m_confirm; }
-
-// 0x78DD0 (this=EBX, value=EAX): the screen g_screenMgr.m_multiplayerGameOptions.
-struct CScreenView2A08
-{
-    void *vptr;
-    bool Prepare(int value);         // returns true (mov al,1); defined in src/frontend/screens/tracksetup.cpp
-};
-inline CScreenView2A08 &Screen2A08() { return *(CScreenView2A08 *)&g_screenMgr.m_multiplayerGameOptions; }
-
-// 0x76010 (this=ESI): the screen g_screenMgr.m_eventFinished (0x55A0A0) becomes current:
-// CB3EventFinishedPage::Activate (screenmgr.h, src/frontend/screens/resulttitle.cpp).
-struct CScreenView0D10
-{
-    void *vptr;
-    void Activate() { ((CB3EventFinishedPage *)this)->Activate(); }
-};
-inline CScreenView0D10 &Screen0D10() { return *(CScreenView0D10 *)&g_screenMgr.m_eventFinished; }
-
 // 0x8D790 (screen on the stack, ret 4).
 bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen);
-
-// Another name for CPopupView (flowscreens.h).
-typedef CPopupView CPopupViewEx;
 
 // 0x2D510 CB3ChampionshipChallenge::OnEndOfChallenge (this=ECX) called directly (track/series.h clashes with flowscreens.h).
 struct CSeriesNextView { void OnEndOfChallenge(); void Restart(bool undo); };   // Restart: 0x2D4B0 (undo=AL, this=EDX)

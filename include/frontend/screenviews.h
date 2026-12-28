@@ -1,5 +1,5 @@
-// The members of the screens at 0x76430..0x765D5, 0x813B0..0x817AF, 0x89950..0x89FD3
-// and 0xAB320..0xAB848: views of classes in screenmgr.h, which have no named members there, reached with a cast.
+// Functions of four menu screens of screenmgr.h that are not members of their classes, and the filter that the screen of
+// the optimatch options edits.
 #ifndef FRONTEND_SCREENVIEWS_H
 #define FRONTEND_SCREENVIEWS_H
 
@@ -24,10 +24,7 @@ void LayoutChoicePage(CChoiceView *self);
 // afterrace.h has ScreenRefresh(bool, CB3ReplayPage *) for it.
 
 // ---- CB3MyBurnoutRewardsPage (0x813B0-0x817AF) --------------------------------------------------------------
-// The extras list screen (g_screenMgr+0x1030).
-// 0x813B0 (this on the stack, ret 4; returns true): CExtrasList::Close in flowscreens.h, which declares
-// it void.
-bool __stdcall PrepareExtrasPage(CExtrasList *list);
+// The extras list screen (g_screenMgr+0x1030); PrepareExtrasPage (flowscreens.h) opens it.
 // 0x816D0 (page=ESI): rebuilds the icon row of the extras screen for a list entry 0..4.
 void ShowExtrasPicture(int page);
 
@@ -40,16 +37,6 @@ struct SLobbyFilter
     int   language;                         // +0x00 one of the 11 values of the third row
     short rankLimit;                            // +0x04 first value of the second row: 1..3 how far the rank may differ
     short gameMode;                            // +0x06 value of the first row, 5 = any
-};
-struct CScreenView0B8
-{
-    void         *vptr;                 // +0x00
-    int           m_languageRow;                 // +0x04 third row's index (0..10)
-    int           m_rankLimit;                 // +0x08 second row's value (0..3)
-    int           m_gameMode;                 // +0x0C first row's value (0..5)
-    SMenuHeader   m_header;             // +0x10 the selected row, of 3
-    COption       m_body[3];            // +0x14 the rows
-    const SLobbyFilter *m_filter;       // +0x50
 };
 
 #endif

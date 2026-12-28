@@ -70,7 +70,7 @@ void CB3MoviePage::Update()
         CVec2 size(g_feBackgroundWidth, 352.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        FeCameraSetup(fader.m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
+        SetupMovieSprite(fader.m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
         fader.FadeTo(-1.0f);
         fader.LayPattern();
         fader.m_fadeTime = m_fadeTime;

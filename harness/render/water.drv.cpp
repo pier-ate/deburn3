@@ -46,7 +46,7 @@ void CGraphicsManager::BeginView(int view)
     g_fp();
 }
 
-SWaterView g_views[2];
+CGraphicsManager g_views[2];
 CMatrix g_mats[4];
 
 // The game's caller (0x1AE340) is an aligned context: a provider of four aligned callees (R7b).

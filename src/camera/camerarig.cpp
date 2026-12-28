@@ -528,17 +528,6 @@ void CCameraBase::Construct()
     ((char *)this)[4] = 0;
 }
 
-// The 0xD1 bytes of a CB3ClusterRig as FlowSnapCopy (0x0015B170, at the end of the file) copies them.
-struct SSnapView
-{
-    CVec4 v[8];                 // +0x00
-    int   i80, i84;             // +0x80
-    char  pad88[8];
-    struct { int a, b, c, d; } q;   // +0x90
-    CVec4 w;                    // +0xA0
-    int   t[8];                 // +0xB0
-    char  last;                 // +0xD0
-};
 // FUNCTION: 0x0015b320 ?CamReseed@@YAXPAVCB3BehaviourCluster@@M@Z
 // Critically damped step (Game Programming Gems 4's SmoothCD) of the rig's distance, angle, height and field of view towards
 // those of m_goal, with velocity m_glideVelocity; without a goal the movement dies away. The angle goal is wrapped to within
@@ -634,17 +623,18 @@ void CB3BehaviourCluster::Update(CCamOut *out, float dt)
 // depends on it.
 extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CB3ClusterRig *src)
 {
-    const SSnapView *s = (const SSnapView *)src;
-    SSnapView *d = (SSnapView *)dst;
-    for (int i = 0; i < 8; i++)
-        d->v[i] = s->v[i];
-    d->i80 = s->i80;
-    d->i84 = s->i84;
-    d->q = s->q;
-    d->w = s->w;
-    for (int i = 0; i < 8; i++)
-        d->t[i] = s->t[i];
-    d->last = s->last;
+    // Must stay: m_carPos and the eight numbers from m_angle on are copied as integers.
+    struct SFourInts { int a, b, c, d; };
+    CB3ClusterRig *d = (CB3ClusterRig *)dst;
+    for (int i = 0; i < 8; i++)                             // m_look and m_mat
+        (&d->m_look.row[0])[i] = (&src->m_look.row[0])[i];
+    d->m_80 = src->m_80;
+    d->m_owner = src->m_owner;
+    *(SFourInts *)&d->m_carPos = *(const SFourInts *)&src->m_carPos;
+    d->m_offset = src->m_offset;
+    for (int i = 0; i < 8; i++)                             // m_angle to m_mode
+        ((int *)&d->m_angle)[i] = ((const int *)&src->m_angle)[i];
+    d->m_onCrossLine = src->m_onCrossLine;
     return dst;
 }
 

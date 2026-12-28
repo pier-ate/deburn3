@@ -492,26 +492,6 @@ bool CModeCOnline::UpdateWaitCountdown()
     return false;
 }
 
-// The online players' input record (g_onlinePlayers, stride 0x188): the pad it reads and the time it was last used. `stick`
-// is really the pause button, with b31 and b15 for down now and down before.
-struct SOnlinePad
-{
-    char  pad00[8];
-    bool  connected;                    // +0x08
-    char  pad09[0x15 - 0x09];
-    bool  b15;                          // +0x15
-    char  pad16[0x31 - 0x16];
-    bool  b31;                          // +0x31
-    char  pad32[0x74 - 0x32];
-    float stick;                        // +0x74
-};
-struct SOnlineInputView
-{
-    char       pad00[4];
-    SOnlinePad *pad;                    // +0x04
-    char       pad08[0x184 - 8];
-    float      lastActive;              // +0x184
-};
 #define g_pausePageStorage IN_OBJECT(g_screenMgr, 0x54, char (*)[])  // 0x005593E4 (a CB3PausePage screen; raw storage: it has virtuals)
 
 // FUNCTION: 0x0002a5d0
@@ -521,7 +501,7 @@ bool UpdateRacing()
 {
     CONV_ALIGN_NEED();
     g_netSession.UpdateHostKeepAlive(0);
-    SOnlineInputView *input = (SOnlineInputView *)&g_onlinePlayers[g_onlineActivePlayer];
+    CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
     for (int racerIdx = 0; racerIdx < g_raceState.numRacers; racerIdx++) {
         CRacer *racer = g_raceState.racers[racerIdx];
         float *startTime = &racer->progress.startTime;
@@ -529,16 +509,17 @@ bool UpdateRacing()
             *startTime = racer->progress.finished ? krFinishedScoreTime : krScoreTime;
         ScoreUpdate(&racer->progress);
     }
-    SOnlinePad *pad = input->pad;
-    float stickValue = 0.0f;
+    // CPad::PressValue(kPadStart, true), written out.
+    CPadDevice *pad = input->device;
+    float startValue = 0.0f;
     if (pad->connected) {
-        stickValue = pad->stick;
-        if (!pad->b31 || pad->b15)
-            stickValue = 0.0f;
+        startValue = pad->value[kPadStart];
+        if (!pad->isDown[kPadStart] || pad->wasDown[kPadStart])
+            startValue = 0.0f;
     }
-    if (Abs(stickValue) > 0.15f)
+    if (Abs(startValue) > 0.15f)
         input->lastActive = const_cast<float &>(g_timeNow);
-    if (stickValue > 0.0f && !g_feFade.m_screen) {
+    if (startValue > 0.0f && !g_feFade.m_screen) {
         g_soundMgr.m_quiet = 1;
         g_raceState.racerPool[0].progress.controlsOn = 0;
         g_game.input.SetRumbleEnabled(true);

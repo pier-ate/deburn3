@@ -40,9 +40,9 @@ inline float UnplacedConstants188(float r) { return r * krPopupWidth; }
 
 void StopSaveFlow();                            // 0x00018810 (src/game/savegame.cpp)
 
-// FUNCTION: 0x00070bf0 ?Show@CPopupView@@QAE_NXZ
+// FUNCTION: 0x00070bf0 ?Show@CB3BootMemoryCardPage@@QAE_NXZ
 // Opens the prompt: the first page, with the number of saves found on the selected unit.
-bool CPopupView::Show()
+bool CB3BootMemoryCardPage::Show()
 {
     SetCurrentScreen(this);
     g_widgetMgr.m_background.Open(1);
@@ -64,7 +64,7 @@ bool CPopupView::Show()
 // and advances the prompt (m_result) or leaves the screen.
 void CB3BootMemoryCardPage::Update()
 {
-    CPopupView *self = (CPopupView *)this;
+    CB3BootMemoryCardPage *self = this;
     if (g_feFade.m_phase != 5)
         return;
     int r = g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1);
@@ -129,7 +129,7 @@ void CB3BootMemoryCardPage::Update()
 
 // FUNCTION: 0x00070e60
 // An event of the save system while the search runs: 0x2F too little space, 0x2E, 0x37 and 0x3A the search is over.
-void CPopupView::Notify(int id)
+void CB3BootMemoryCardPage::Notify(int id)
 {
     if (m_result == 0) {
         switch (id) {
@@ -149,10 +149,10 @@ void CPopupView::Notify(int id)
     }
 }
 
-// FUNCTION: 0x00070ed0 ?Start@CPopupView@@QAEXXZ
+// FUNCTION: 0x00070ed0 ?Start@CB3BootMemoryCardPage@@QAEXXZ
 // Shows the message for m_result in the message box: 0 and 1 the search, 2 its result, 3 too little space with the
 // missing number of blocks, 4 the question before the dashboard is started.
-void CPopupView::Start()
+void CB3BootMemoryCardPage::Start()
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();

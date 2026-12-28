@@ -1,4 +1,4 @@
-// Harness driver for src/frontend/screens/messagescreen.cpp (0x72600 CScreenView0D78::Show).
+// Harness driver for src/frontend/screens/messagescreen.cpp (0x72600 CB3ConfirmPage::Show).
 #define SS_GLOBALS
 #define SS_FADE
 #define SS_R7B
@@ -60,7 +60,7 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 
 extern "C" __declspec(dllexport) bool HarnessEntry(int a, int b)
 {
-    return Screen0D78().Show(a, b);
+    return g_screenMgr.m_confirm.Show(a, b);
 }
 
 // ---- the driver of C_vt_003ABEDC.cpp until q2x (tools/filemerge.py) ----

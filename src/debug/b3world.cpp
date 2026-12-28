@@ -320,9 +320,8 @@ void CB3World::Construct()
     g_hudManager.Construct();
     w->m_loadStep = 1;
 }
-struct SStreamCopy;                     // SCrashPropTable as src/vehicle/vehiclemodel.cpp fills it
 struct CTrafficWorldView;
-bool CopyWorldStreamIndex(SStreamCopy *self);                            // 0x0018CBC0 (self=EAX)
+bool CopyWorldStreamIndex(SCrashPropTable *self);                           // 0x0018CBC0 (self=EAX)
 bool ResetEntityTable(CVehicleBank *bank);                      // 0x00110420 (bank=EBX; returns true)
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);   // 0x001A28B0
 bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx);                     // 0x0017EE00
@@ -454,7 +453,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
         w->m_streamPool.m_open = false;
         state = 0x12;
     case 0x12:
-        if (!CopyWorldStreamIndex((SStreamCopy *)&w->m_crashProps))
+        if (!CopyWorldStreamIndex(&w->m_crashProps))
             return false;
         state = 0x13;
     default:

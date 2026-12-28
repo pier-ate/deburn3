@@ -49,7 +49,7 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING, both
     CONV_STACK(filter);
-    CScreenView0B8 *view = (CScreenView0B8 *)this;
+    CB3OnlineOptimatchOptionsPage *view = this;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -63,9 +63,9 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x10000000041ULL, 0);
     g_widgetMgr.m_promptBar.Refresh();
-    view->m_header.row = 0;
-    view->m_header.numRows = 3;
-    COption *body = &view->m_body[0];
+    view->m_list.pos = 0;
+    view->m_list.count = 3;
+    COption *body = &view->m_rows[0];
     body->label = g_textBank->strings[697];
     body->choices = kRowChoices0;
     body->count = 6;
@@ -73,21 +73,21 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     body->disabled = false;
     body->choiceDisabled = 0;
     body->shortened = 0;
-    view->m_body[1].label = g_textBank->strings[955];
-    view->m_body[1].choices = kRowChoices1;
-    view->m_body[1].count = 4;
-    view->m_body[1].kind = OPTION_CHOICE;
-    view->m_body[1].disabled = false;
-    view->m_body[1].choiceDisabled = 0;
-    view->m_body[1].shortened = 0;
-    view->m_body[2].label = g_textBank->strings[1005];
-    view->m_body[2].choices = kRowChoices2;
-    view->m_body[2].count = 11;
-    view->m_body[2].kind = OPTION_CHOICE;
-    view->m_body[2].disabled = false;
-    view->m_body[2].choiceDisabled = 0;
-    view->m_body[2].shortened = 0;
-    g_widgetMgr.m_vOptionsSelect.OpenList(&view->m_header, k240, body);
+    view->m_rows[1].label = g_textBank->strings[955];
+    view->m_rows[1].choices = kRowChoices1;
+    view->m_rows[1].count = 4;
+    view->m_rows[1].kind = OPTION_CHOICE;
+    view->m_rows[1].disabled = false;
+    view->m_rows[1].choiceDisabled = 0;
+    view->m_rows[1].shortened = 0;
+    view->m_rows[2].label = g_textBank->strings[1005];
+    view->m_rows[2].choices = kRowChoices2;
+    view->m_rows[2].count = 11;
+    view->m_rows[2].kind = OPTION_CHOICE;
+    view->m_rows[2].disabled = false;
+    view->m_rows[2].choiceDisabled = 0;
+    view->m_rows[2].shortened = 0;
+    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&view->m_list, k240, body);
     view->m_rankLimit = view->m_filter->rankLimit;
     view->m_languageRow = 0;
     view->m_gameMode = view->m_filter->gameMode;
@@ -114,7 +114,7 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
 // writes the three rows back into the filter, up / down move the selected row, left / right change it.
 void CB3OnlineOptimatchOptionsPage::Update()
 {
-    CScreenView0B8 *view = (CScreenView0B8 *)this;
+    CB3OnlineOptimatchOptionsPage *view = this;
     if (g_feFade.m_phase != 5)
         return;
     if (g_game.input.MenuBack(0)) {
@@ -152,9 +152,9 @@ void CB3OnlineOptimatchOptionsPage::Update()
         PlayFeStartSound();
         return;
     }
-    if (g_game.input.MenuUp(0) && ((CFeListPos *)&view->m_header)->Prev())
+    if (g_game.input.MenuUp(0) && view->m_list.Prev())
         return;
-    if (g_game.input.MenuDown(0) && ((CFeListPos *)&view->m_header)->Next())
+    if (g_game.input.MenuDown(0) && view->m_list.Next())
         return;
     UpdateScroll();
 }
@@ -163,10 +163,10 @@ void CB3OnlineOptimatchOptionsPage::Update()
 // Left / right changes the value of the selected row (wrapping) and refreshes that item.
 void CB3OnlineOptimatchOptionsPage::UpdateScroll()
 {
-    CScreenView0B8 *view = (CScreenView0B8 *)this;
+    CB3OnlineOptimatchOptionsPage *view = this;
     int *value;
     int count;
-    switch (view->m_header.row) {
+    switch (view->m_list.pos) {
     case 0:
         value = &view->m_gameMode;
         count = 6;
@@ -201,8 +201,8 @@ void CB3OnlineOptimatchOptionsPage::UpdateScroll()
     }
     int now = *value;
     if (now != old) {
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[view->m_header.row].kind;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[view->m_list.pos].kind;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(view->m_header.row, now, krItemTextCentreX[type]);
+            g_widgetMgr.m_vOptionsSelect.SetItem(view->m_list.pos, now, krItemTextCentreX[type]);
     }
 }

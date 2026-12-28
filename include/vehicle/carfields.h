@@ -62,7 +62,7 @@ struct CWheelRec
 typedef char CheckSize_CWheelRec[sizeof(CWheelRec) == 0xC0 ? 1 : -1];
 
 // The body of a part that hangs on its hinge (a door, the bonnet): 0xC0 bytes, six from car+0xCE0, one per part
-// (UpdateHingedPart 0x126520). CBodyView (traffic/carview.h) is the same record.
+// (UpdateHingedPart 0x126520).
 struct CInertiaView
 {
     CMat3    m_local;                   // +0x00 inverse inertia along the part's own axes
@@ -78,6 +78,8 @@ struct CInertiaView
     int      m_BC;                      // +0xBC
     // 0x00121EB0 (this=EAX, a=XMM0, b=XMM1, c on the stack, ret 4).
     void Init(float a, float b, float c);
+    // 0x00122090 (this=EAX, point=EDX, impulse on the stack, ret 4): adds the angular impulse of a push at a point.
+    void AddTorqueAt(const CVec4 &point, const CVec4 &impulse);
     CMatrix *&Matrix() { return *(CMatrix **)&m_basis; }
 };
 typedef char CheckSize_CInertiaView[sizeof(CInertiaView) == 0xC0 ? 1 : -1];
@@ -93,12 +95,13 @@ enum EWheelSkid
     WHEEL_REPLAY = 6                    // a slam shakes the drawn car (CRaceProgress::atReplayPlace)
 };
 
-// The data that a driven car and the wreck of a traffic car (vehicle/poolcar.h) share. CBefore is what lies in front of it:
-// CCarVtbl, or nothing (CCarFields) for a class with virtual functions, whose table pointer the compiler puts there. A template and not two bases of CVehicle, because pointers to
-// the member functions of a class with two bases take 8 bytes, and the cars' tables (vehicle/cartables.h) hold 4.
+// The data of every rigid body: a car, a prop knocked loose or a part that came off a car (vehicle/looseobjects.h). CBefore is
+// what lies in front of it: CCarVtbl, or nothing (CCarFields) for a class with virtual functions, whose table pointer the
+// compiler puts there. A template and not two bases of CVehicle, because pointers to the member functions of a class with
+// two bases take 8 bytes, and the cars' tables (vehicle/cartables.h) hold 4.
 struct CNoCarVtbl {};
 template <class CBefore>
-struct CBodyFieldsAfter : public CBefore
+struct CRigidBodyFields : public CBefore
 {
     CMat3         m_invInertiaBody; // +0x10 inverse inertia along the car's own axes
     CMat3         m_invInertia;     // +0x40 the same along the world's axes
@@ -134,29 +137,60 @@ struct CBodyFieldsAfter : public CBefore
     float         m_mass;           // +0x1F0
     float         m_comHeight;      // +0x1F4 height of the centre of mass
     float         m_restitution;    // +0x1F8
-    char          pad1FC[4];
-    CContactList *m_contacts;       // +0x200 the world's triangles near the car
+    float         m_1FC;            // +0x1FC set to -0.75, no reader found
+    CContactList *m_contacts;       // +0x200 the world's triangles near the body
     CMatrix      *m_matrix;         // +0x204 (row 3 = position)
     CHull        *m_hull;           // +0x208
     char          m_hullReady;      // +0x20C
     unsigned char m_debugSlot;      // +0x20D
     bool          m_atRest;            // +0x20E
-    char          pad20F[1];
-    char          m_crashed;            // +0x210
+    char          m_20F;            // +0x20F only cleared
+    char          m_crashed;           // +0x210
     char          m_touchingCar;            // +0x211
     char          m_touching;            // +0x212
     char          m_pushedBack;     // +0x213
     char          m_fixedAxis;      // +0x214
-    char          m_driverKind;     // +0x215 1 = local human player, 3 = network player
-    char          m_streamSection;  // +0x216
-    char          m_streamIndex;            // +0x217 index of the world streamer this car uses
-    char          m_racerIndex;     // +0x218
+    char          m_driverKind;     // +0x215 1 a local player's car, 2 an AI racer's, 3 a network player's, 4 a crashed traffic car, 6 a prop, 7 a part
+    char          m_streamSection;  // +0x216 section of the track the body is in, -1 = none that is loaded
+    char          m_streamIndex;            // +0x217 index of the world streamer this body uses
+    char          m_racerIndex;     // +0x218 of the wreck, prop or part: the racer that crashed it, -1 = none
     char          pad219[0x220 - 0x219];
-    int           m_prop;            // +0x220
-    float         m_endTime;        // +0x224 (-1 = none)
-    char          pad228[0x2BA - 0x228];
-    char          m_partKind;       // +0x2BA
-    char          pad2BB[0x820 - 0x2BB];
+
+    // Velocity and speed as one vector: the members are four floats, because some functions must see them so.
+    CVec4       &Velocity() { return *(CVec4 *)&m_velocityX; }
+    const CVec4 &Velocity() const { return *(const CVec4 *)&m_velocityX; }
+    const CMatrix &Matrix() const { return *m_matrix; }     // must be used in 0x115130
+
+    void ZeroForces()
+    {
+        m_force = CVec4(_mm_setzero_ps());
+        m_torque = CVec4(_mm_setzero_ps());
+        m_impulse = CVec4(_mm_setzero_ps());
+        m_angImpulse = CVec4(_mm_setzero_ps());
+        m_pushOut = CVec4(_mm_setzero_ps());
+    }
+};
+typedef char CheckSize_CRigidBodyFields[sizeof(CRigidBodyFields<CCarVtbl>) == 0x220 ? 1 : -1];
+
+// A car's own hull (0x600 bytes): the head of a CHull (vehicle/collisionhull.h) and the arrays it points to, with room for 40
+// triangles and 22 vertices. The name is wrong: it has nothing to do with a trail. 0x122C20 copies it member by member.
+struct CTrailState
+{
+    struct Hdr { void *arr[5]; int a, b; } m_hdr;   // +0x00 five pointers to the arrays below, two counters
+    struct E3 { char a, b, c; } m_a[40];            // +0x1C
+    char  pad94[0xA0 - 0x94];
+    struct E16 { int a, b, c, d; } m_b[40];         // +0xA0
+    CVec4 m_c[22];                      // +0x320
+    short m_d[60];                      // +0x480
+    struct E12 { float x, y, z; } m_e[22];          // +0x4F8
+};
+typedef char CheckSize_CTrailState[sizeof(CTrailState) == 0x600 ? 1 : -1];
+
+// The data that a driven car and the wreck of a traffic car (vehicle/poolcar.h) share.
+template <class CBefore>
+struct CBodyFieldsAfter : public CRigidBodyFields<CBefore>
+{
+    CTrailState   m_hullStorage;    // +0x220 the car's own hull; m_hull points here
     CWheelRec     m_wheels[6];      // +0x820
     float         m_attachHeightFront;  // +0xCA0 suspension of the front wheels
     float         m_dampingFront;       // +0xCA4
@@ -187,20 +221,6 @@ struct CBodyFieldsAfter : public CBefore
     unsigned char m_collisionOff;      // +0x1353
     signed char   m_settleFrames;   // +0x1354
     char          pad1355[0x1360 - 0x1355];
-
-    // Velocity and speed as one vector: the members are four floats, because some functions must see them so.
-    CVec4       &Velocity() { return *(CVec4 *)&m_velocityX; }
-    const CVec4 &Velocity() const { return *(const CVec4 *)&m_velocityX; }
-    const CMatrix &Matrix() const { return *m_matrix; }     // must be used in 0x115130
-
-    void ZeroForces()
-    {
-        m_force = CVec4(_mm_setzero_ps());
-        m_torque = CVec4(_mm_setzero_ps());
-        m_impulse = CVec4(_mm_setzero_ps());
-        m_angImpulse = CVec4(_mm_setzero_ps());
-        m_pushOut = CVec4(_mm_setzero_ps());
-    }
 };
 typedef char CheckSize_CBodyFieldsAfter[sizeof(CBodyFieldsAfter<CCarVtbl>) == 0x1360 ? 1 : -1];
 

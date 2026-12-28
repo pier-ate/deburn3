@@ -114,10 +114,6 @@ inline float UnplacedConstants375(float r) { return r * krGroundProbeY + r * krM
 // Raw field access for the parts of the player car that vehiclesim.h doesn't name yet.
 template <class T> static inline T &CarAt(void *base, int offset) { return *(T *)((char *)base + offset); }
 
-struct CImpulseBody;
-// Impulse at a contact point (normal n, velocity vel, restitution e): the vector goes to `out`, its size is returned.
-float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
-
 #include "core/vec4init.h"
 extern CVec4F g_gravity4;                                   // 0x0040A8A0 (0, -20, 0, 0), .data
 // 0x00107950 (src/traffic/carbody.cpp). Used only for +0x20C == 1 while the debug flag g_app.debug.b12 (0x4A52B2) is set.
@@ -190,7 +186,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
     CVec4 v;
     v.v = ((CPlayerCar *)c)->VelocityAt(&point).v;
     CVec4 imp;
-    float j = ContactImpulse((CImpulseBody *)c, &n, &point, &v, c->m_restitution, &imp);
+    float j = ContactImpulse((CB3CollidingBody *)c, &n, &point, &v, c->m_restitution, &imp);
     if (j > 0.0f) {
         ((CCarEntity *)c)->ApplyImpulse(imp, point);
         c->m_hitStrength = j;
@@ -220,7 +216,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
         if (c->m_driverKind == 6)
             k = 0.7f;
         else if (c->m_driverKind == 7)
-            k = c->m_partKind == 2 ? 0.6f : 0.9f;
+            k = ((CLooseBodyPart *)c)->m_partKind == LOOSEPART_PAYLOAD ? 0.6f : 0.9f;
         else
             k = 0.875f;
         v = vel * k;
@@ -1607,7 +1603,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 CVec4 v;
                 v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
                 // The impulse goes along the car's up row, not along the wheel's contact normal.
-                float j = ContactImpulse((CImpulseBody *)this, up, &pos, &v, 0.0f, &imp[w]);
+                float j = ContactImpulse((CB3CollidingBody *)this, up, &pos, &v, 0.0f, &imp[w]);
                 if (j > 0.0f) {
                     WHEEL.m_landed = 1;
                     hits++;
@@ -1907,7 +1903,7 @@ int CVehicle::DoDrivingWorldCollision()
             CVec4 pv;
             point.v = TransformPoint(*m_matrix, s).v;
             pv.v = ((CPlayerCar *)this)->VelocityAt(&point).v;
-            float jm = ContactImpulse((CImpulseBody *)this, &n, &point, &pv, 0.0f, &imp) / c->m_mass;
+            float jm = ContactImpulse((CB3CollidingBody *)this, &n, &point, &pv, 0.0f, &imp) / c->m_mass;
             if (jm > 0.0f) {
                 float spd = MinF(c->m_speed, 89.408f);
                 float g = MinF(0.9f, along * 1.75f);
@@ -1973,7 +1969,7 @@ int CVehicle::DoDrivingWorldCollision()
             CVec4 vel;
             vel.v = ((CPlayerCar *)this)->VelocityAt(&c->m_contactPoint).v;
             CVec4 imp;
-            c->m_hitStrength = ContactImpulse((CImpulseBody *)this, &n, &c->m_contactPoint, &vel, 0.0f, &imp);
+            c->m_hitStrength = ContactImpulse((CB3CollidingBody *)this, &n, &c->m_contactPoint, &vel, 0.0f, &imp);
             return acc.countSteep;
         }
         return *(MATCH_VOLATILE int *)&acc.countSteep;   // always 0 here, but must be this read, not `return 0`

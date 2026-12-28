@@ -204,7 +204,7 @@ void CB3OnlinePlayerStatsPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
-    COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
     switch (m_state) {
     case 0: {
         CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -267,7 +267,7 @@ void CB3OnlinePlayerStatsPage::Update()
         PlayFeBackSound();
         return;
     case 1:
-        if (player->m_accept) {
+        if (player->menu.rep[kMenuAccept].pressed) {
             if (m_pos.pos == 0) {
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
@@ -283,7 +283,7 @@ void CB3OnlinePlayerStatsPage::Update()
             PlayFeStartSound();
             return;
         }
-        if (player->m_back) {
+        if (player->menu.rep[kMenuBack].pressed) {
             g_feFade.m_result = 3;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
@@ -291,9 +291,9 @@ void CB3OnlinePlayerStatsPage::Update()
             PlayFeBackSound();
             return;
         }
-        if (player->m_up && m_pos.Prev())
+        if (player->menu.rep[kMenuUp].pressed && m_pos.Prev())
             return;
-        if (player->m_down)
+        if (player->menu.rep[kMenuDown].pressed)
             m_pos.Next();
         return;
     case 2:

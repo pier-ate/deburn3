@@ -1,4 +1,4 @@
-// Two screens: CB3MainMenuPage (a list or a prompt, its Start is elsewhere) and CMovieScreen::Play, which shows one of the
+// Two screens: CB3MainMenuPage (a list or a prompt, its Start is elsewhere) and CB3MoviePage::Play, which shows one of the
 // front-end's movies with a title and help text.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -176,13 +176,13 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
     g_feFade.m_texDict.m_layers[outer].mode = 8;
 }
 
-// FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z
+// FUNCTION: 0x000782f0 ?Play@CB3MoviePage@@QAE_NHH_N@Z
 // Starts movie `movie` of kind `a` on the movie screen (g_screenMgr.m_movie): makes it the current screen, stops the
 // loader's movie, picks the title/help texts and fade time (seconds) of the kind, restarts the full-screen fader and
 // sets up the caption widgets. b = the player may skip the movie.
 // Kinds: 1 trophy for takedown targets, 2 signature takedown, 3 new special event, 4 postcard of a special event,
 // 5 crash headline, 6 race series, 8 video (number 2 runs the credits), 9 Burnout World Tour, 10 and 11 Burnout Crash Tour.
-bool CMovieScreen::Play(int movie, int a, bool b)
+bool CB3MoviePage::Play(int movie, int a, bool b)
 {
     int  textId = 0x547;                // no title text
     int  style = 5;
@@ -194,13 +194,13 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
-    m_fade = krEventMovieSeconds;
-    int arg = movie;                    // must stand after the m_fade store
+    m_fadeTime = krEventMovieSeconds;
+    int arg = movie;                    // must stand after the m_fadeTime store
     switch (a) {
     case 6:
         textId = kPlayTextB[movie];
         v = kPlayMovieB[movie];
-        m_fade = krIntroMovieSeconds;
+        m_fadeTime = krIntroMovieSeconds;
         show = false;
         break;
     case 1:
@@ -213,7 +213,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         textId = 0x6D9;
         style = 9;
         g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_messageTextIds[movie]]);
-        m_fade = krClassTakedownMovieTimeInSeconds;
+        m_fadeTime = krClassTakedownMovieTimeInSeconds;
         v = kPlayMovie2[movie];
         break;
     case 3:
@@ -221,7 +221,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         textId = 0x9A8;
         style = 6;
         arg = kPlayArg3[movie];
-        m_fade = krHeadlineMoviePlayTime;
+        m_fadeTime = krHeadlineMoviePlayTime;
         break;
     case 4:
         textId = 0x6D8;
@@ -272,7 +272,7 @@ bool CMovieScreen::Play(int movie, int a, bool b)
         v = kPlayMovieA[movie];
         if (movie == 2) {
             m_keepMusic = true;
-            m_fade = -1.0f;
+            m_fadeTime = -1.0f;
             show = false;
         } else if (!b) {
             g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[kPlayHelpA[movie]], 0, 80.0f);

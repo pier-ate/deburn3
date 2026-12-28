@@ -156,6 +156,7 @@ extern const SFxListInfo g_fxListInfo[3] = { { 126, "coronaglow" }, { 72, "coron
 #include "core/rdataconst.h"
 #include "audio/trackaudio.h"
 #include "vehicle/playercar.h"
+#include "vehicle/looseobjects.h"       // CCollidingBody
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"              // g_slotCars
 #include "game/racers.h"
@@ -2051,7 +2052,7 @@ void __stdcall FxBodyPartBurst(CB3EffectsManager *fx, const CVec4 *pos, const CV
 // What a prop is made of, for its sound and its sparks (EPropSound: 3 a metal box, 5 a metal barrier, 6 a signpost).
 static __forceinline int PropKind(const CCollidingBody *car)
 {
-    return g_propKinds[car->m_prop[2]];
+    return g_propKinds[car->Prop()->PropType()];
 }
 
 // ---- 0x1839E0: the effects' per-frame hit update ----
@@ -2107,15 +2108,15 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
                     ((SFxHitCar *)car)->HitSound(fx, PropKind(car));
                     break;
                 case 7: {
-                    unsigned char state = *(unsigned char *)&car->m_partKind;
-                    if (state == 0) {               // a wheel: the sound only (0x183B08)
+                    unsigned char kind = car->Part()->m_partKind;
+                    if (kind == LOOSEPART_WHEEL) {  // the sound only (0x183B08)
                         g_trackAudio.PlayWheelHit(true, &car->m_matrix->row[3], car->m_hitStrength);
                         break;
                     }
-                    if (state == 2)
+                    if (kind == LOOSEPART_PAYLOAD)
                         g_trackAudio.PlayPayloadHit((CCarEntity *)car, car->m_hitStrength);
                     else
-                        g_trackAudio.PlayBodyPartHit(1, car->m_partIndex, &car->m_matrix->row[3], car->m_hitStrength);
+                        g_trackAudio.PlayBodyPartHit(1, car->Part()->m_partIndex, &car->m_matrix->row[3], car->m_hitStrength);
                     FxScrapeSparks(fx, (SCarBody *)car);
                     break;
                 }
@@ -2158,16 +2159,16 @@ static __forceinline void FxImpactSpray(int kind, SCarBody *car, void *arg, cons
     }
 }
 
-// The sound of a loose car part (`car`) that something hit: a wheel (0), a piece of a truck's load (2) or a body part.
+// The sound of a loose car part (`car`) that something hit: a wheel, a piece of a truck's load or a body part.
 static __forceinline void HitCarSound(CCollidingBody *car, const float &t)
 {
-    unsigned char state = *(unsigned char *)&car->m_partKind;
-    if (state == 0)
+    unsigned char kind = car->Part()->m_partKind;
+    if (kind == LOOSEPART_WHEEL)
         g_trackAudio.PlayWheelHit(false, &car->m_matrix->row[3], t);
-    else if (state == 2)
+    else if (kind == LOOSEPART_PAYLOAD)
         g_trackAudio.PlayPayloadHit((CCarEntity *)car, t);
     else
-        g_trackAudio.PlayBodyPartHit(0, car->m_partIndex, &car->m_matrix->row[3], t);
+        g_trackAudio.PlayBodyPartHit(0, car->Part()->m_partIndex, &car->m_matrix->row[3], t);
 }
 
 // FxHitContact must call the hit effects through these two wrappers.

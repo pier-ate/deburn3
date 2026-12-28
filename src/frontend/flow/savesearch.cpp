@@ -34,7 +34,7 @@ void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER:
-        PopupScreen().Show();
+        g_screenMgr.m_bootMemoryCard.Show();
         break;
 
     case STATEMSG_UPDATE:
@@ -44,7 +44,7 @@ void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT:
         switch (b) {
         case 0:
-            switch (PopupScreen().m_page) {
+            switch (g_screenMgr.m_bootMemoryCard.m_page) {
             case 4:
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileLoad, 0);
                 return;
@@ -54,12 +54,12 @@ void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
             }
             break;
         case 0x2E:
-            PopupScreen().Notify(0x2E);
+            g_screenMgr.m_bootMemoryCard.Notify(0x2E);
             return;
         case 0x2F:
-            if (PopupScreen().m_result == 0) {
-                PopupScreen().m_result = 3;
-                PopupScreen().Start();
+            if (g_screenMgr.m_bootMemoryCard.m_result == 0) {
+                g_screenMgr.m_bootMemoryCard.m_result = 3;
+                g_screenMgr.m_bootMemoryCard.Start();
                 ResetSaveFlows();
                 return;
             }
@@ -71,9 +71,9 @@ void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
             return;
         case 0x37:
         case 0x3A:
-            if (PopupScreen().m_result == 0) {
-                PopupScreen().m_result = 2;
-                PopupScreen().Start();
+            if (g_screenMgr.m_bootMemoryCard.m_result == 0) {
+                g_screenMgr.m_bootMemoryCard.m_result = 2;
+                g_screenMgr.m_bootMemoryCard.Start();
                 ResetSaveFlows();
                 return;
             }

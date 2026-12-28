@@ -155,7 +155,7 @@ bool PointsClose(const CVec4 *b, const CVec4 *a);
 
 // 0x0011BBE0 (item and car on the stack, caller-pop): world-mesh callback of the player car.
 struct CMeshItem;
-struct CB3CollidingBody;
+class CB3CollidingBody;
 bool PlayerContactCallback(CMeshItem *item, CB3CollidingBody *car);
 
 // 0x00122500 (car=ESI).
@@ -170,11 +170,19 @@ CVehicleTuning * __stdcall AcquireTuning(CTuningBank *bank, CVehicle *car);
 void RegisterTuning(CVehicleTuning *record, CVehicle *car);
 void CopyTuning(CVehicleTuning *record, CVehicle *car);   // record=ECX, car=EAX
 
-// 0x00107E90 (matrix=EAX, axis=ECX, two float out-pointers on the stack, caller-pop): projects a box onto an axis (min, max).
-void ProjectBox(const CMatrix *box, const CVec4 *axis, float *lo, float *hi);
+// A box that is turned and moved, as the box against box test (0x1084E0) makes it.
+struct COrientedBox
+{
+    CVec4 m_corner[2];                  // +0x00 the largest and the smallest corner before the turn
+    CVec4 m_axis[3];                    // +0x20
+    CVec4 m_centre;                     // +0x50
+    CVec4 m_half;                       // +0x60 half its size along each axis
+};
+// 0x00107E90 (box=EAX, axis=ECX, two float out-pointers on the stack, caller-pop): projects a box onto an axis (min, max).
+void ProjectBox(const COrientedBox *box, const CVec4 *axis, float *lo, float *hi);
 // 0x00107FD0 (axis=ESI, boxes a and b and the overlap out-pointer on the stack, caller-pop): true if the projections are
 // separated on the axis, else stores the overlap length and returns false.
-bool IsSeparatingAxis(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap);
+bool IsSeparatingAxis(const CVec4 *axis, const COrientedBox *a, const COrientedBox *b, float *overlap);
 
 // 0x001084E0 (matrix copy=EAX, b=EDX, c=ECX, three stack arguments, caller-pop, returns AL): box-box test
 // (src/vehicle/rigidbody.cpp).
@@ -195,15 +203,8 @@ void UpdateWobble(CRacer *racer);
 extern float g_propAnchorPad;         // 0x003EBF5C (.data, 0.5)
 extern int   g_raceCarPhysicsMonitorId;                  // 0x003EBF60 (.data, init -1)
 
-// A box with a basis/position matrix at +0x20 and the three half-extents at +0x60 (0x00108240's `this`).
-struct CBoxLimits
-{
-    char    pad00[0x20];
-    CMatrix m_frame;                    // +0x20 (rows 0-2 axes, row 3 centre)
-    float   m_limit[3];                 // +0x60
-};
 // 0x00108240 (box=ECX, out6=EDX, res and in on the stack, caller-pop, returns res): pushes the centre out along each
 // axis whose projection of `in` is beyond +-0.001, and writes the (lo, hi) pairs to out6.
-CVec4 *SnapToBoxFace(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *in);
+CVec4 *SnapToBoxFace(const COrientedBox *box, float *out6, CVec4 *res, const CVec4 *in);
 
 #endif

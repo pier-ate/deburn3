@@ -62,7 +62,7 @@ inline float UnplacedConstants2(float r) { return r * krBootValue30; }
 // The active online player's pad.
 static __forceinline CPad *ActiveOnlinePad()
 {
-    return (CPad *)&g_onlinePlayers[g_onlineActivePlayer];
+    return &g_onlinePlayers[g_onlineActivePlayer];
 }
 
 // The viewer's questions to the pad; the numbers are the inputs of include/game/input.h (kPadUp ..). The "...Pressed" ones are

@@ -4,6 +4,7 @@
 #ifndef RENDER_TRAILS_H
 #define RENDER_TRAILS_H
 
+#include <stddef.h>
 #include "rw/rwcore.h"
 #include "core/vec4.h"
 
@@ -38,17 +39,6 @@ struct CStreakList
     float           lastTime;           // +0x18 when the newest began
 };
 
-// The end of a CStreakDef (CStreak+0x3C points to one), as Update and the drawing read it.
-struct CStreakStyle
-{
-    char  _pad00[0x50];
-    float scaleA;                       // +0x50 brightness of the side away from the sun (ColourA)
-    float scaleB;                       // +0x54 brightness of the side in the sun (ColourB)
-    float dirY;                         // +0x58 vertical squash of the direction to the sun
-    bool  bright;                       // +0x5C clamps the colours at 1.99 instead of 1
-    bool  f5D;                          // +0x5D also drawn when the player looks back (CoronaFxDraw 0x17F7E0); only the exhaust is not
-};
-
 // The settings of a type of particle (g_streakDefs, 0x004182A0, stride 0x80; read by CStreak::Init 0x35740).
 struct CStreakDef
 {
@@ -63,9 +53,10 @@ struct CStreakDef
     float         startSize, peakSize, endSize, nearFadeStart, farLimit, nearFadeRange, farFadeRange;
     float         accelY, f48;          // +0x44; f48: how much the wind sways it (CB3EffectsManager::Update)
     float         cornerNormalZ;                  // +0x4C
-    float         unlitColourScale, litColourScale;     // +0x50 CStreakStyle::scaleA, scaleB
-    float         dirY;                  // +0x58
-    unsigned char bright, f5D;             // +0x5C
+    float         unlitColourScale, litColourScale;     // +0x50 brightness of the side away from the sun and of the side in the sun
+    float         dirY;                  // +0x58 vertical squash of the direction to the sun
+    bool          bright;               // +0x5C clamps the light at 1.99 instead of 1
+    bool          drawLookingBack;      // +0x5D also drawn when the player looks back (CoronaFxDraw 0x17F7E0); only the exhaust is not
     int           count0;               // +0x60 particles of the first ring
     int           count1;               // +0x64 particles of the second ring
     int           f68;
@@ -83,9 +74,24 @@ struct CStreak
 {
     CStreakList lists[2];               // +0x00, +0x1C
     void       *texture;                // +0x38 (D3D texture bound to stage 0)
-    char        _pad3C[0xBC - 0x3C];
-    float       time;                   // +0xBC
-    char        _padC0[0xF8 - 0xC0];
+    const CStreakDef *def;              // +0x3C its settings
+    CVec4       colour[3];              // +0x40 colours at the start, the peak and the end of a particle's life
+    CVec4       darkLight;              // +0x70 light on the side away from the sun; 1 until the first Update
+    CVec4       sunLight;               // +0x80 light on the side in the sun; 0 until the first Update
+    float       dir[3];                 // +0x90 the direction to the sun
+    float       minHalf;                // +0x9C smallest half size that is still drawn
+    CVec4       accel;                  // +0xA0 half the acceleration of a particle: rise or fall, and the wind
+    int         mode;                   // +0xB0 0..5, see DrawList
+    float       life;                   // +0xB4 seconds
+    float       peakFrac;               // +0xB8 share of the life after which the colour is colour[1]
+    float       time;                   // +0xBC the world's time
+    float       nearFadeRange, farFadeRange, nearFadeStart, farLimit;       // +0xC0
+    float       maxPixelSize, startSize, peakSize, endSize;                 // +0xD0
+    float       cornerNormalZ, cornerNormalXY;      // +0xE0 the normal of a corner in mode 4
+    float       dirY;                   // +0xE8 squash of the direction to the sun
+    char        _padEC[0xF0 - 0xEC];
+    float       fF0;                    // +0xF0
+    float       fF4;                    // +0xF4 the life again
     int         blend;                  // +0xF8 ETrailBlend
 
     // colour = velocity, inner = brightness of the dark side, width = how much brighter the light side is, u = size,
@@ -93,15 +99,11 @@ struct CStreak
     bool AddSegment(const CVec4 &pos, const CVec4 &colour, float time, float inner, float width,
                     float u, float v, float alpha, bool force, bool second);    // 0x35C00
 
-    // Fields inside _pad3C, for Update (0x35A80).
-    CStreakStyle *&Style() { return *(CStreakStyle **)_pad3C; }                       // +0x3C
-    CVec4 &ColourA() { return *(CVec4 *)(_pad3C + (0x70 - 0x3C)); }                   // +0x70 light on the dark side
-    CVec4 &ColourB() { return *(CVec4 *)(_pad3C + (0x80 - 0x3C)); }                   // +0x80 light on the side in the sun
-    float *Dir() { return (float *)(_pad3C + (0x90 - 0x3C)); }                        // +0x90 the direction to the sun
     void DrawList(CStreakList *list);                       // 0x34130 (this in EDI, list pushed, ret 4)
     void Init(int type);                                    // 0x35740 (this in ESI, type in EAX)
     void Update(const CVec4 &colour, const CVec4 &dir);     // 0x35A80 (this on the stack, colour=ECX, dir=EDX, ret 4)
 };
+typedef char CheckOfs_CStreak[(offsetof(CStreak, darkLight) == 0x70 && offsetof(CStreak, accel) == 0xA0 && offsetof(CStreak, time) == 0xBC && offsetof(CStreak, dirY) == 0xE8 && offsetof(CStreak, blend) == 0xF8 && sizeof(CStreak) == 0x100) ? 1 : -1];
 
 // One spark: where it began and its velocity; the two w are for its bounce (CTrail::AddPoint).
 struct CTrailPoint

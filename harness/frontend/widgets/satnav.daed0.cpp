@@ -3,7 +3,7 @@
 // the per-track value table (const data in the game), g_feCamera, g_audioTime, g_movieState.
 #include "core/inobject.h"
 #include "frontend/fecommon.h"
-#include "frontend/feicons.h"             // CFeSpriteDef, DrawFeCameraSprite (SetupScaled's real body)
+#include "frontend/feicons.h"             // CFeSpriteDef, DrawMovieSprite (SetupScaled's real body)
 #include "camera/tracktables.h"
 #include "assets/events.h"
 #include "common/conv.h"
@@ -32,5 +32,5 @@ void *volatile g_daEscTrackInfo[] = { g_trackInfoStorage };
 
 // 0x1C58A0: this=ESI, size=ECX, scale=EDI, pivot=EBX; out/anchor/colour on the stack, ret 0xC.
 // The real body (render2d/batch2d, 16): the sink body built as regs[ecx eax] + 5 stack args (esc209 standinaudit).
-// esc676: DrawFeCameraSprite = the real batch2d.cpp body (r2d6 case file).
-// esc676: FeCameraSetupScaled = the real batch2d.cpp body (r2d6 case file).
+// esc676: DrawMovieSprite = the real batch2d.cpp body (r2d6 case file).
+// esc676: SetupMovieSpriteWithBorder = the real batch2d.cpp body (r2d6 case file).

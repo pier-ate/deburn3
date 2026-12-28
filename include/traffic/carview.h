@@ -35,18 +35,6 @@ struct CCarDamageView
     signed char  *m_payload;            // +0x1024 a SCarPayload (first byte = the number of loose bodies)
 };
 
-// A SCarDefinition (physics/cardamage.h) as 0x120EC0 copies it, from a traffic car's +0x70 to a crashed car's +0x1360.
-struct CCarSnapshot
-{
-    CVec4         m_vec[4];             // +0x00
-    int           m_modelAndTilt[6];              // +0x40
-    char          m_lights;                 // +0x58
-    char          m_colour;                 // +0x59
-    char          m_streamSection;                 // +0x5A
-    char          m_visible;                 // +0x5B
-    int           m_light[9];              // +0x5C
-};
-
 // The car.
 struct CCarView
 {
@@ -120,16 +108,6 @@ void DampYaw(CCarView *a, CCarView *b);
 void DampRoll(CCarView *a, CCarView *b);
 
 #define g_carMgr IN_OBJECT(g_world, 0x3c910, CCarMgr *)  // 0x0064B310
-// A rigid body with a torque accumulator (+0x80) and a matrix pointer (+0xB8).
-struct CBodyView
-{
-    char     pad00[0x80];
-    CVec4    m_torque;                  // +0x80
-    char     pad90[0xB8 - 0x90];
-    CMatrix *m_matrix;                  // +0xB8
-    // 0x00122090 (this=EAX, point=EDX, force on the stack, ret 4): torque of a force at a point.
-    void AddTorqueAt(const CVec4 &point, const CVec4 &force);
-};
 
 // 0x00121BC0 (hidden return slot, then two stack arguments; up=ECX forwarded to 0x11A720).
 CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up);
@@ -148,8 +126,9 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int a, int b);
 // 0x00115130 (entitytable.cpp; the manager, then three stack arguments, ret 0x10).
 void __stdcall DoCrashBreakerBlast(CCarMgr *mgr, CCarView *car, bool wide, bool narrow);
 
-// 0x00120EC0 (dst=EAX, src=ECX).
-void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst);
+// 0x00120EC0 (dst=EAX, src=ECX): copies a traffic car's definition (+0x70) to that of its crashed car (+0x1360).
+struct SCarDefinition;                  // physics/cardamage.h
+void CopySnapshot(const SCarDefinition *src, SCarDefinition *dst);
 
 #include "vehicle/gearbox.h"            // CGearbox, at car+0x1448
 

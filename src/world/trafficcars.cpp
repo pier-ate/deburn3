@@ -287,15 +287,6 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 
-// The tables of a lane, which a car's gapTable points to: limits indexed by the car's gapTableSlot.
-struct CLaneLimits
-{
-    float *limit;                       // +0x00 gap limit
-    float *behind;                      // +0x04 limit toward the car behind
-    float *ahead;                       // +0x08 limit toward the car ahead
-    float  tolerance;                   // +0x0C
-};
-
 static __forceinline float UnitSignOf(float x)
 {
     union { float f; unsigned int u; } s;
@@ -323,25 +314,6 @@ struct CLanePoint
     char           m_pad08[4];
     unsigned char  link[4];             // +0x0C index into g_trafficPaths, 0xFF = none
     char           m_pad10[2];
-};
-
-// The lane record as 0x1A09F0 reads it (CTrafficRoute's declared view stops at +0x4C).
-struct CRouteView
-{
-    float           m_laneSpeed;               // +0x00
-    char            m_pad04[0x24 - 4];
-    float           m_flow;             // +0x24 (CTrafficCar::flow)
-    char            m_pad28[0x30 - 0x28];
-    float           m_pathParam;               // +0x30 path parameter
-    char            m_pad34[4];
-    CDistanceTable *m_gapTable;               // +0x38
-    char            m_pad3C[0x47 - 0x3C];
-    unsigned char   m_gapTableSlot;               // +0x47
-    unsigned char   m_exitOffset;               // +0x48
-    char            m_pad49[2];
-    unsigned char   m_flags;            // +0x4B
-    bool            m_exitSide;               // +0x4C direction (read as a byte, passed on as a bool)
-    unsigned char   m_type;               // +0x4D
 };
 
 // ONLY-MATCHING: Advance has aligned locals, so it must call these two functions through wrappers.
@@ -998,32 +970,32 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, bool flags)
 {
     CONV_STACK(path);
     const CJunction *junction = (const CJunction *) path;
-    CRouteView *r;
-    r = (CRouteView *) this;
+    CTrafficCar *r;
+    r = (CTrafficCar *) this;
     if (r->m_flags & ROUTEFLAG_PENDING) {
         return;
     }
     for (int i = 0; i < junction->numLinks; ++i) {
         CRoadNode *node = &g_roadNodes[junction->links[LINK_NODE][i]];
-        if (node->m_links->point[junction->links[LINK_POINT][i]] != (int) r->m_pathParam) {
+        if (node->m_links->point[junction->links[LINK_POINT][i]] != (int) r->pathParam) {
             continue;
         }
         if (!scripted && !flags) {
-            int offset = node->PickOffset((unsigned char *) & r->m_exitSide, r->m_type, junction->links[LINK_POINT][i], &r->m_flow);
-            r->m_exitOffset = offset;
-            r->m_gapTable = node->NextTable(r->m_exitSide, junction->links[LINK_POINT][i], offset, &r->m_gapTableSlot);
+            int offset = node->PickOffset(&r->exitSide, r->type, junction->links[LINK_POINT][i], &r->flow);
+            r->exitOffset = offset;
+            r->gapTable = (CLaneLimits *) node->NextTable(*(bool *) &r->exitSide, junction->links[LINK_POINT][i], offset, &r->gapTableSlot);
         }
-        bool minus = r->m_exitSide != 0;
+        bool minus = r->exitSide != 0;
         int pt = junction->links[LINK_POINT][i];
-        int off = r->m_exitOffset;
+        int off = r->exitOffset;
         const int k = minus ? pt - off : pt + off;
-        r->m_laneSpeed = *(float *) node->m_speeds[k];
-        CDistanceTable *table = r->m_gapTable;
+        r->laneSpeed = *(float *) node->m_speeds[k];
+        CLaneLimits *table = r->gapTable;
         if (0 == table && !g_trafficTimedSections) {
             if (!g_trafficScripted) {
                 const float j = g_trafficRandom.Float() - 0.5f;
-                float scaled = (j + j) * r->m_laneSpeed;
-                r->m_laneSpeed += scaled * 0.15f;
+                float scaled = (j + j) * r->laneSpeed;
+                r->laneSpeed += scaled * 0.15f;
             }
         }
         return;
@@ -1054,7 +1026,7 @@ void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
 float TrafficCarLaneOffset(CTrafficCar *car)
 {
     CTrafficPath *path = GetTrafficPath(car->path);
-    CLaneLimits *lim = (CLaneLimits *) car->gapTable;
+    CLaneLimits *lim = car->gapTable;
     float *limit = &lim->limit[car->gapTableSlot];
     if (0.0f > *limit) {
         return 0.0f;
@@ -1072,7 +1044,7 @@ float TrafficCarLaneOffset(CTrafficCar *car)
             if (va > Abs(n->speedMps - n->laneSpeed * krMphToMps)) {
                 count = 1;
                 float m;
-                CLaneLimits *nl = (CLaneLimits *) n->gapTable;
+                CLaneLimits *nl = n->gapTable;
                 if (!nl || (0xFF == n->gapTableSlot)) {
                     m = own;
                 } else {
@@ -1106,11 +1078,11 @@ float TrafficCarLaneOffset(CTrafficCar *car)
                 int other;
                 unsigned char lane;
                 if (k == 0) {
-                    lim2 = ((CLaneLimits *) car->gapTable)->behind[car->gapTableSlot];
+                    lim2 = car->gapTable->behind[car->gapTableSlot];
                     other = car->sidePointA;
                     lane = car->sidePathA;
                 } else {
-                    lim2 = ((CLaneLimits *) car->gapTable)->ahead[car->gapTableSlot];
+                    lim2 = car->gapTable->ahead[car->gapTableSlot];
                     other = car->sidePointB;
                     lane = car->sidePathB;
                 }
@@ -1122,10 +1094,10 @@ float TrafficCarLaneOffset(CTrafficCar *car)
                             CTrafficCar *n2 = p2->CarNear(param);
                             if (n2) {
                                 float d2 = path->curve.DistanceBetween(n2->pathParam, param);
-                                if (((CLaneLimits *) car->gapTable)->tolerance > Abs(d2)) {
+                                if (car->gapTable->tolerance > Abs(d2)) {
                                     count++;
                                     float m2;
-                                    CLaneLimits *nl = (CLaneLimits *) n2->gapTable;
+                                    CLaneLimits *nl = n2->gapTable;
                                     if (nl && (0xFF != n2->gapTableSlot)) {
                                         if (!k) {
                                             m2 = ((nl->ahead)[n2->gapTableSlot] + lim2) * 0.5f;

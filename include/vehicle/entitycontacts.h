@@ -6,6 +6,7 @@
 #include "core/inobject.h"
 #include "core/matrix.h"
 #include "vehicle/entitytable.h"
+#include "vehicle/looseobjects.h"       // CCrashObj, CLooseBodyPart
 
 // A driving traffic car (CB3TrafficVehicle) as AddCrashedCar sees it; it is not crashed, despite both names.
 struct CCrashCar
@@ -91,44 +92,10 @@ void ReleasePools(CVehicleBank *table);
 // 0x00114610 (a=EDI, b=ESI): whether two entity slots may interact.
 bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);
 
-
-// A prop knocked loose: 32 objects of 0x780 bytes at +0xC4380 of the entity table, of which DynamisePropBody uses the
-// first 16, with a 64-bit in-use mask at +0xE9CA0.
-struct CCrashObj
-{
-    virtual void v0();
-    virtual void Release();             // slot 1 (+4)
-    char          pad04[0x210 - 0x04];
-    char          m_crashed;                // +0x210 nonzero = part of a running crash: not taken over
-    char          pad211[0x220 - 0x211];
-    unsigned     *m_prop;                // +0x220 its record in SLoosePropTable
-    float         m_endTime;                // +0x224 when it disappears; the earliest is taken over first
-    char          pad228[0x780 - 0x228];
-    // 0x0011A020 (this=EAX, model=EDI, vec=EBX, prop on the stack, ret 4).
-    bool Init(const CMatrix *model, const float *vec, unsigned *prop);   // returns true
-};
 // The loose props of g_crashPropTable 0x737674 (debug/entitymgr.h: looseCount at +0xC, loose[] at +0x1C), one 4-byte SCrashProp
 // each, whose byte 3 is the state. Must stay one object. The bytes between are entitytable.cpp's g_numPropTypes, g_propCounts and
 // g_propLists.
 struct SLoosePropTable { int count; char pad04[12]; unsigned props[16]; };
 #define g_loosePropTable IN_OBJECT(g_world, 0x128c80, SLoosePropTable *)  // 0x00737680 (the handles at 0x737690)
-
-// A CEntitySlot as DynamisePropBody (0x114730) fills it in for a loose prop (type 6); vec is the box.
-struct CCrashSlot6
-{
-    char           type;                // +0x00
-    char           pad01;
-    char           index;               // +0x02
-    char           pad03;
-    const CMatrix *model;               // +0x04
-    const float   *vec;                 // +0x08
-    void          *obj;                 // +0x0C
-};
-// The world's entity slots as 0x114730 sees them.
-struct CCrashWorld
-{
-    char        pad000[0x70];
-    CEntitySlot slots[1];               // +0x70
-};
 
 #endif

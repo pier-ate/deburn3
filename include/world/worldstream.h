@@ -69,15 +69,28 @@ struct SStreamSection
     unsigned sizeA;                     // +0x08
     unsigned sizeB;                     // +0x0C
 };
+struct CMatrix;
+struct SCrashProp;                      // debug/entitymgr.h
+// The track's own tables. The props in them are copied to the SCrashPropTable (debug/entitymgr.h) by CopyWorldStreamIndex 0x18CBC0.
 struct SStreamIndex
 {
     char            pad00[0x34];
     short           m_tableCount;               // +0x34
-    char            pad36[0x54 - 0x36];
+    unsigned char   m_numPropTypes;     // +0x36
+    char            pad37[0x3C - 0x37];
+    char           *m_propBoxes;                // +0x3C records of 0x70 bytes that begin with the box of a prop (maximum, minimum)
+    unsigned short  m_numPropMatrices;  // +0x40
+    char            pad42[2];
+    unsigned char  *m_propKinds;        // +0x44 [type]
+    CMatrix        *m_propMatrices;     // +0x48
+    unsigned char **m_propCounts;       // +0x4C [section][type]
+    SCrashProp   ***m_propLists;        // +0x50 [section][type] -> props
     short           m_numSections;      // +0x54
     char            pad56[2];
     SStreamSection *m_sections;         // +0x58
 };
+typedef char CheckOffset_StreamIndex[offsetof(SStreamIndex, m_propBoxes) == 0x3C && offsetof(SStreamIndex, m_propLists) == 0x50 &&
+                                     offsetof(SStreamIndex, m_sections) == 0x58 ? 1 : -1];
 
 // A neighbour record in a block's link table (17 of them at SStreamBlock+0x12A, 0xA9 bytes each):
 // the section offset of a neighbouring block, and whether it is usable.

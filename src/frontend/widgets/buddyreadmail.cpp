@@ -152,8 +152,8 @@ bool CB3BuddyReadMailComponent::Prepare(const char *a, const char *b, const char
     g_readMailTextParams.scale = 1.0f;
     g_readMailTextParams.font = g_graphicsManager.m_fontSmall;
     g_readMailTextParams.size = krMessageTextSize;
-    g_readMailTextParams.a = -1;
-    g_readMailTextParams.b = -1;
+    g_readMailTextParams.firstLine = -1;
+    g_readMailTextParams.lastLine = -1;
     if (*c)
         Utf8ToUnicodeChecked(c, m_message, 200);
     else

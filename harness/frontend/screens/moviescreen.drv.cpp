@@ -57,7 +57,7 @@ PIN_FUNC(MenuSink);
 bool CInput::MenuUp(char player) { g_ssSink[16] = player; MenuSink(2, (int)this); return g_ssSink[18] != 0; }
 bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)this); return g_ssSink[19] != 0; }
 
-// ---- 0x782F0 (CMovieScreen::Play) callees ----
+// ---- 0x782F0 (CB3MoviePage::Play) callees ----
 static volatile int g_plSink[32];
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_plSink[0] = (int)this; g_ssClob(); }
@@ -213,5 +213,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CScreen *s = &g_screen;
     s->Update();
     s->Release();
-    ((CMovieScreen *)&g_screenMgr.m_movie)->Play(g_playMovie, g_playMode, g_playNoButton != 0);
+    g_screenMgr.m_movie.Play(g_playMovie, g_playMode, g_playNoButton != 0);
 }

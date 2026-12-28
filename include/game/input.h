@@ -118,10 +118,21 @@ struct CPadRepeat                       // 12 bytes
     }
 };
 
+// The menu inputs, the index of CMenuInput::rep. g_menuButtons says which pad input each one reads.
 enum
 {
     kMenuLeft, kMenuRight, kMenuUp, kMenuDown,
-    kMenuNumRepeats = 31,               // 0x18110 resets 31; slots 23-26 are the axes without repeat
+    kMenuAccept,                        // 4 A or Start
+    kMenuSelect,                        // 5 only A
+    kMenuBack,                          // 6 B or Back
+    kMenuWhiteRepeat = 8,               // White, the only button with auto-repeat
+    kMenuStart,                         // 9
+    kMenuY,                             // 10
+    kMenuLeftTrigger = 12,
+    kMenuRightTrigger,                  // 13
+    kMenuBlack,                         // 14
+    kMenuWhite,                         // 15
+    kMenuNumRepeats = 31,              // 0x18110 resets 31; slots 23-26 are the axes without repeat
 };
 
 struct CPad;

@@ -1614,7 +1614,7 @@ void EvaluateGameCounts(SProfileRecord *record)
 // `vehicle` and `index` must stay three variables.
 void SetChallengeMedalPending(int level, SProfileRecord *r)
 {
-    CgsID id = ((CChallengeInfo *)g_pickedSeriesSlot)->stages->id;
+    CgsID id = ((CChallengeInfo *)g_eventRequest.m_series)->stages->id;
     int index;
     int event = FindEvent(id);
     char isEvent;

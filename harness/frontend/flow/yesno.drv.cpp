@@ -103,8 +103,8 @@ bool CB3PromptBarComponent::Refresh()
     g_s7[20] = v;
     return true;
 }
-// 0x782F0 CMovieScreen::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
-bool CMovieScreen::Play(int movie, int a, bool b)
+// 0x782F0 CB3MoviePage::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
+bool CB3MoviePage::Play(int movie, int a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);

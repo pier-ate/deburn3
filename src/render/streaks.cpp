@@ -31,35 +31,6 @@ HEADER_INLINE(CVec4 LerpCall(const CVec4 &a, const CVec4 &b, float t))
 bool g_trailsPassB;                     // 0x0045D190
 bool g_trailsPassA;                     // 0x0045D191
 
-// Field view of a CStreak for Init (the header keeps the tail as padding); offsets checked below.
-struct CStreakView
-{
-    CStreakList      lists[2];          // +0x00, +0x1C
-    void            *texture;           // +0x38
-    const CStreakDef *def;              // +0x3C
-    CVec4            colour[3];         // +0x40
-    CVec4            one;               // +0x70 ColourA: light on the dark side; 1 only until the first Update
-    CVec4            zero;              // +0x80 ColourB: light on the side in the sun
-    float            dir[3];            // +0x90 the direction to the sun
-    float            minHalf;               // +0x9C
-    float            accelX;               // +0xA0
-    float            accelY;               // +0xA4
-    float            accelZ;               // +0xA8
-    float            accelW;               // +0xAC
-    int              mode;              // +0xB0
-    float            life;               // +0xB4
-    float            peakFrac;               // +0xB8
-    float            time;              // +0xBC
-    float            nearFadeRange, farFadeRange, nearFadeStart, farLimit, maxPixelSize, startSize, peakSize, endSize;   // +0xC0..+0xDC
-    float            cornerNormalZ, cornerNormalXY;          // +0xE0, +0xE4
-    float            dirY;               // +0xE8
-    char             _padEC[0xF0 - 0xEC];
-    float            fF0;               // +0xF0
-    float            fF4;               // +0xF4
-    int              blend;             // +0xF8
-};
-typedef char CheckOfs_CStreakView[(offsetof(CStreakView, def) == 0x3C && offsetof(CStreakView, one) == 0x70 && offsetof(CStreakView, mode) == 0xB0 && offsetof(CStreakView, blend) == 0xF8) ? 1 : -1];
-
 static inline CVec4 ToVec4(float x, float y, float z, float w);     // defined above CTrail::Init
 
 // A vector built by value with w left unset (the game's DrawList builds its shear constant this way).
@@ -100,43 +71,6 @@ static __forceinline void StreakByteColour(CVec4 &dst, const unsigned char *src)
 // One camera-facing quad per live particle of a ring, drawn as a quad list through RenderWare.
 // Xbox specific: vertex shader constants 0x61/0x62 (D3DDevice_SetVertexShaderConstant1) and the
 // pre-transformed vertex format (x, y, z, 1/w, diffuse, u, v) that RwXbDrawWithState draws.
-// The views below hold only the fields that this function reads.
-struct CStreakDrawView                  // the CStreak (this)
-{
-    char   _pad00[0x40];
-    CVec4  colour[3];                   // +0x40 colours at the start, the peak and the end of a particle's life
-    CVec4  one;                         // +0x70 light on the dark side (CStreakView)
-    CVec4  zero;                        // +0x80 light on the side in the sun
-    float  dir[3];                      // +0x90 (a 16-byte CVec4 with minHalf)
-    float  minHalf;                     // +0x9C smallest half size that is still drawn
-    CVec4  accel;                       // +0xA0 half the acceleration of a particle: rise or fall, and the wind
-    int    mode;                        // +0xB0 0..5
-    float  life;                        // +0xB4
-    float  peakFrac;                    // +0xB8 fraction of the life where the colour reaches key 1
-    float  time;                        // +0xBC
-    float  nearFadeRange, farFadeRange, nearFadeStart, farLimit, maxPixelSize, startSize, peakSize, endSize, cornerNormalZ, cornerNormalXY, dirY;   // +0xC0..+0xE8
-};
-typedef char CheckOfs_CStreakDrawView[(offsetof(CStreakDrawView, one) == 0x70 && offsetof(CStreakDrawView, accel) == 0xA0 && offsetof(CStreakDrawView, life) == 0xB4 && offsetof(CStreakDrawView, dirY) == 0xE8) ? 1 : -1];
-
-struct CStreakRwCameraView              // RwCamera fields read here
-{
-    char  _pad00[0x68];
-    float viewWindowX, viewWindowY;     // +0x68
-    char  _pad70[0x8C - 0x70];
-    float zScale, zShift;               // +0x8C
-};
-struct CStreakRowObject { char _pad[0x1E]; short yOffset; };
-struct CStreakViewCameraView            // CViewCamera (g_graphicsManager.m_currentView, 0x4D6520) fields read here
-{
-    char                  _pad00[0x50];
-    float                 invWindowX, invWindowY;       // +0x50
-    CStreakRwCameraView  *camera;                       // +0x58
-    char                  _pad5C[4];
-    CStreakRowObject     *rowObject;                    // +0x60
-    char                  _pad64[0x84 - 0x64];
-    float                 nearClip, farClip;            // +0x84
-};
-class CViewCamera;
 
 // One vertex of the streak quads (0x20 bytes, drawn by RwXbDrawWithState).
 struct CStreakVertex
@@ -212,7 +146,7 @@ static __forceinline float StreakLerp(float a, float b, float t)
 // that it looks round, 5 flickering.
 void CStreak::DrawList(CStreakList *list)
 {
-    CStreakDrawView *s = (CStreakDrawView *)this;
+    const CStreak *s = this;
     CVec4 sq2;
     CVec4 c62;
     CVec4 c61;
@@ -248,8 +182,8 @@ void CStreak::DrawList(CStreakList *list)
     CMatrix world;
     CVec4 q, pos;                       // q, pos, t and a must be declared here, once for all modes
     float t, a;                         // t: third LerpCall argument of every arm; a: spin angle of the four spinning modes
-    CStreakViewCameraView *view = (CStreakViewCameraView *)g_graphicsManager.m_currentView;
-    CStreakRwCameraView *cam = view->camera;
+    SRenderView *view = (SRenderView *)g_graphicsManager.m_currentView;
+    RwCamera *cam = view->camera;
     // m_texProjMatrix. ONLY-MATCHING: by its offset (the member's name turns a product further down round), and an assignment, not
     // an initialiser (world too).
     proj = *(CMatrix *)((char *)&g_graphicsManager + 0x620);
@@ -257,7 +191,7 @@ void CStreak::DrawList(CStreakList *list)
     CVec2 inv2 = *(const CVec2 *)&view->invWindowX;
     float invX = inv2.x;
     float zmin = MaxF(view->nearClip, s->nearFadeStart * invX * 1.25f);
-    float zmax = MinF(((CStreakViewCameraView *)g_graphicsManager.m_currentView)->farClip, s->farLimit * invX);
+    float zmax = MinF(((SRenderView *)g_graphicsManager.m_currentView)->farClip, s->farLimit * invX);
     float nearRange = 1.0f / (s->nearFadeRange * invX);
     float farRange = 1.0f / (s->farFadeRange * invX);
     float W = (float)g_graphicsManager.m_viewWidth;
@@ -335,7 +269,7 @@ void CStreak::DrawList(CStreakList *list)
 
             pos = pos * inv;
             pos = pos * scr;
-            pos.y = (float)view->rowObject->yOffset + pos.y;
+            pos.y = (float)view->raster->nOffsetY + pos.y;
             float zb = cam->zScale * inv + cam->zShift;
 
             // The four corners around the centre, turned and lit by the mode.
@@ -396,7 +330,7 @@ void CStreak::DrawList(CStreakList *list)
                 t = lobe + seg->outer;
                 off[2] = r[2] * sz;
                 off[3] = r[3] * sz;
-                colour *= LerpCall(s->one, s->zero, t);
+                colour *= LerpCall(s->darkLight, s->sunLight, t);
                 colour.w = seg->v * colour.w;
                 break;
             }
@@ -414,7 +348,7 @@ void CStreak::DrawList(CStreakList *list)
                 v.y = s->dirY * v.y;
                 v.Normalise();
                 t = q.Dot(v) * seg->inner + seg->outer;
-                colour *= LerpCall(s->one, s->zero, t);
+                colour *= LerpCall(s->darkLight, s->sunLight, t);
                 colour.w = seg->v * colour.w;
                 break;
             }
@@ -443,7 +377,7 @@ void CStreak::DrawList(CStreakList *list)
                 v.y = s->dirY * v.y;
                 v.Normalise();
                 t = q.Dot(v) * seg->inner + seg->outer;
-                colour *= LerpCall(s->one, s->zero, t);
+                colour *= LerpCall(s->darkLight, s->sunLight, t);
                 colour.w = seg->v * colour.w;
                 break;
             }
@@ -488,7 +422,7 @@ void CStreak::DrawList(CStreakList *list)
                 {
                     CVec4 tv = r[k] * sv;
                     t = tv.Dot(v) * seg->inner + seg->outer;
-                    CVec4 lit = colour * LerpCall(s->one, s->zero, t);
+                    CVec4 lit = colour * LerpCall(s->darkLight, s->sunLight, t);
                     float al = lit.w * seg->v * 0.5f;
                     al *= fade;
                     g_streakVerts[n + k].colour = StreakPackColour(lit.x, al, lit.y, lit.z);
@@ -525,7 +459,7 @@ void CStreak::DrawList(CStreakList *list)
 // `spins`. The owner sets the texture.
 void CStreak::Init(int defIndex)
 {
-    CStreakView *streak = (CStreakView *)this;
+    CStreak *streak = this;
     streak->def = &g_streakDefs[defIndex];
     streak->texture = 0;
     int count0 = streak->def->count0;
@@ -556,12 +490,12 @@ void CStreak::Init(int defIndex)
     streak->colour[0] *= scale;
     streak->colour[1] *= scale;
     streak->colour[2] *= scale;
-    SetVec4(streak->zero, 0.0f, 0.0f, 0.0f, 0.0f);
-    SetVec4(streak->one, 1.0f, 1.0f, 1.0f, 1.0f);
+    SetVec4(streak->sunLight, 0.0f, 0.0f, 0.0f, 0.0f);
+    SetVec4(streak->darkLight, 1.0f, 1.0f, 1.0f, 1.0f);
     SetVec3(streak->dir, 0.0f, 0.0f, 0.0f);
     streak->minHalf = streak->def->minHalf;
-    SetVec3(&streak->accelX, 0.0f, streak->def->accelY, 0.0f);
-    streak->accelW = streak->def->f74;
+    SetVec3(&streak->accel.x, 0.0f, streak->def->accelY, 0.0f);
+    streak->accel.w = streak->def->f74;
     streak->time = 0.0f;
     streak->life = streak->def->life;
     streak->peakFrac = streak->def->peakFrac;
@@ -602,7 +536,7 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 {
     CVec4 d;
     CVec4 limit;
-    if (Style()->bright) {
+    if (def->bright) {
         CVec4 max;
         max.x = 1.99f;
         max.y = 1.99f;
@@ -617,20 +551,20 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
         max.w = 1.0f;
         limit = max;
     }
-    ColourA() = colour * Style()->scaleA;
-    ColourB() = colour * Style()->scaleB;
-    ColourA().w = 1.0f;
-    ColourB().w = 1.0f;
-    ColourA() = Vec4Min(ColourA(), limit);
-    ColourB() = Vec4Min(ColourB(), limit);
+    darkLight = colour * def->unlitColourScale;
+    sunLight = colour * def->litColourScale;
+    darkLight.w = 1.0f;
+    sunLight.w = 1.0f;
+    darkLight = Vec4Min(darkLight, limit);
+    sunLight = Vec4Min(sunLight, limit);
     d = dir;
     d.x = dir.x;
-    d.y = Style()->dirY * dir.y;
+    d.y = def->dirY * dir.y;
     d.z = dir.z;
     d.Normalise();
-    Dir()[0] = d.x;
-    Dir()[1] = d.y;
-    Dir()[2] = d.z;
+    this->dir[0] = d.x;
+    this->dir[1] = d.y;
+    this->dir[2] = d.z;
 }
 
 // FUNCTION: 0x00035c00
@@ -709,7 +643,7 @@ void ResetTrailBlend(const CStreak *style)
 // FUNCTION: 0x00035f40
 // Sets up render states and shaders for the particles and sparks: alpha blending on, alpha test configured (alpha > 2) but
 // disabled, no z-write, dither on. passB: the player of the view is crashing, so the second rings are drawn too; passA: the
-// camera looks back, so the types without f5D (the exhaust) are not drawn.
+// camera looks back, so the types without drawLookingBack (the exhaust) are not drawn.
 void BeginTrails(bool passB, bool passA)
 {
     RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);

@@ -55,8 +55,8 @@ PIN_FUNC(FindCrashEventIndex);
 int HighestCrashEventRank();
 bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x);
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_trackOpenCount
-// esc329: re-escaped g_pickedSeriesSlot (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_progressionData, &g_profileCopyB, &g_raceState, &g_pickedSeriesSlot };
+// esc329: re-escaped g_eventRequest.m_series (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape[] = { &g_progressionData, &g_profileCopyB, &g_raceState, &g_eventRequest.m_series };
 void IncreaseBurnoutPointTotal(SProfileRecord *record, int amount);
 void UpdateCupFlags();
 bool AllGoalsDoneFor(int key);

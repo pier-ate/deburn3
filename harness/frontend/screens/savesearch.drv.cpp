@@ -106,14 +106,14 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int a, const unsigned short 
     return true;
 }
 
-CPopupView *volatile g_otherPopup;
+CB3BootMemoryCardPage *volatile g_otherPopup;
 
 void CB3BootMemoryCardPage::Release() { ResetSaveFlows(); }   // 0x7F9C0 (screens/saveprofile) stand-in
 static CB3BootMemoryCardPage s_ac0e8;           // emits the vtable (Update reached only through it)
 CB3BootMemoryCardPage *volatile g_ac0e8 = &s_ac0e8;
 extern "C" __declspec(dllexport) void HarnessEntry(int id)
 {
-    CPopupViewEx *p = (CPopupViewEx *)g_otherPopup;
+    CB3BootMemoryCardPage *p = g_otherPopup;
     p->Show();
     p->Notify(id);
     p->Start();

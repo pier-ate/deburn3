@@ -96,8 +96,8 @@ void CB3RecordsSelectPage::Update()
 {
     CB3RecordsSelectPage *view = this;
     if (g_feFade.m_phase == 5) {
-        COnlinePlayerInput *pad = &g_onlinePlayers[g_onlineActivePlayer];
-        if (pad->m_accept) {
+        CPad *pad = &g_onlinePlayers[g_onlineActivePlayer];
+        if (pad->menu.rep[kMenuAccept].pressed) {
             view->m_openRow = view->m_list.pos;
             switch (view->m_page) {
             case 1:
@@ -139,12 +139,12 @@ void CB3RecordsSelectPage::Update()
             }
         } else {
             CFeListPos *list = &view->m_list;
-            if ((pad->m_up && ChoiceListPrev(list))
-                || (pad->m_down && ChoiceListNext(list))) {
+            if ((pad->menu.rep[kMenuUp].pressed && ChoiceListPrev(list))
+                || (pad->menu.rep[kMenuDown].pressed && ChoiceListNext(list))) {
                 view->m_openRow = view->m_list.pos;
                 return;
             }
-            if (!pad->m_back)
+            if (!pad->menu.rep[kMenuBack].pressed)
                 return;
             switch (view->m_page) {
             case 1:

@@ -47,17 +47,6 @@ inline float UnplacedConstants516(float r) { return r * krSpawnJitter + r * krJu
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 
-// The node's four rings seen from the node base (the game indexes node + link * 20 and adds the field offsets).
-struct CLinkRingView
-{
-    char           m_pad00[0x44];
-    unsigned char *data;                // +0x44
-    int            count;               // +0x48
-    int            capacity;            // +0x4C
-    int            head;                // +0x50
-    int            tail;                // +0x54
-};
-
 // The body of TestEdgeBit 0x1A4150, inlined in StepLink. It must return the comparison, not two constants.
 static inline bool EdgeBitSet(int side, unsigned short index)
 {
@@ -281,7 +270,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
         return;
     if (m_ring[link].count <= 0)    // must stay read here, not through `ring`
         return;
-    CLinkRingView *ring = (CLinkRingView *)((int *)this + link * 5);
+    CLinkRing *ring = &m_ring[link];
     unsigned char *slot = ring->data + ring->head;
     ring->count--;
     ring->head = (ring->head + 1 >= ring->capacity) ? 0 : ring->head + 1;
@@ -305,7 +294,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
         CSpawnEntry *e = PickSpawnEntry(type);
         key.a = e->keyA;
         key.b = e->keyB;
-        weight = ((CSpawnWeights *)e)->Pick();
+        weight = e->PickColour();
     }
     int mask;
     if (type == 4) {
@@ -313,7 +302,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
         CSpawnEntry *e = PickSpawnEntry(mask);
         key2.a = e->keyA;
         key2.b = e->keyB;
-        weight2 = ((CSpawnWeights *)e)->Pick();
+        weight2 = e->PickColour();
     } else {
         mask = 0;
     }
@@ -336,7 +325,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int a, unsigned short b,
                 *out = 0xFF;
             t = m_tables[link];
         }
-        ((CTrafficCar *)d->m_route)->gapTable = (int)t;
+        ((CTrafficCar *)d->m_route)->gapTable = (CLaneLimits *)t;
     }
 }
 
@@ -448,13 +437,13 @@ unsigned __int64 CRoadNode::GetTypeInfo()
 }
 
 // FUNCTION: 0x001a5f90
-unsigned char CSpawnWeights::Pick()
+unsigned char CSpawnEntry::PickColour()
 {
     int sum = 0;
     unsigned r = g_trafficRandom.Int() % 100;
     unsigned char i = 0;
     do {
-        sum += weight[i];
+        sum += colourPercent[i];
         if ((int)r <= sum)
             return i;
         i++;
@@ -569,7 +558,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
             CSpawnEntry *se = PickSpawnEntry(slot);
             key.a = se->keyA;
             key.b = se->keyB;
-            weight = ((CSpawnWeights *)se)->Pick();
+            weight = se->PickColour();
         }
         int mask;
         if (slot == 4) {
@@ -577,7 +566,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
             CSpawnEntry *s2 = PickSpawnEntry(mask);
             key2.a = s2->keyA;
             key2.b = s2->keyB;
-            weight2 = ((CSpawnWeights *)s2)->Pick();
+            weight2 = s2->PickColour();
         } else {
             mask = 0;
         }
@@ -599,7 +588,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
                 *cursor = 0xFF;
             t = m_tables[link];
         }
-        ((CTrafficCar *)d->m_route)->gapTable = (int)t;
+        ((CTrafficCar *)d->m_route)->gapTable = (CLaneLimits *)t;
         ((CTrafficCar *)d->m_route)->laneSpeed = *(float *)m_speeds[link];
         CTrafficCar *car = (CTrafficCar *)d->m_route;
         if (!car->gapTable && !g_trafficTimedSections && !g_trafficScripted) {
@@ -739,7 +728,7 @@ void CRoadNode::AssignLinkCars(int linkIndex)
             if (endPosF < car->pathParam)
                 break;
             if (car->exitOffset == 0) {
-                car->gapTable = (int)TakeTable(node, linkIndex, car);
+                car->gapTable = (CLaneLimits *)TakeTable(node, linkIndex, car);
             } else {
                 car->gapTableSlot = 0xFF;
                 car->gapTable = 0;

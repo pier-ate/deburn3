@@ -74,10 +74,10 @@ const float krBoardStartY = krListTop + 10.0f;                          // 0x005
 inline float UnplacedConstants252(float r) { return r * krRankTextHeight + r * krPopupHeight + r * krPopupWidth; }
 
 // The online screens' shared per-frame update (0x8A730) and the title text box.
-struct COnlinePlayerInput;
-#define g_onlinePlayers IN_OBJECT(g_game, 0x7584, COnlinePlayerInput (*)[])  // 0x004AE724, stride 0x188
+struct CPad;
+#define g_onlinePlayers IN_OBJECT(g_game, 0x7584, CPad (*)[])  // 0x004AE724, stride 0x188
 #define g_onlineActivePlayer IN_OBJECT(g_game, 0x7ba5, signed char *)  // 0x004AED45
-void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);   // 0x8A730
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player);   // 0x8A730
 
 // The columns of the board: the captions, the first player's figures, the total's caption and the second player's figures.
 enum { COL_CAPTION, COL_PLAYER, COL_TOTAL, COL_PLAYER_2 };
@@ -90,7 +90,7 @@ static inline void SetTitleText(const unsigned short *title)
 
 // Update must call UpdateOnlineScreen through this helper: called directly, functions further down take their
 // parameters in other registers.
-static __forceinline void BoardUpdate(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
+static __forceinline void BoardUpdate(CB3OnlineCrashResultsPage *screen, CPad *player)
 {
     UpdateOnlineScreen(screen, player);
 }
@@ -102,7 +102,7 @@ void CB3OnlineCrashResultsPage::Update()
 {
     CONV_ALIGN_OBJ();
     if (g_feFade.m_phase == 5) {
-        COnlinePlayerInput *player = (COnlinePlayerInput *)((char *)g_onlinePlayers + g_onlineActivePlayer * 0x188);
+        CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
         BoardUpdate(this, player);
         if (g_game.current && g_game.current->mode) {
             CB3StageLogic *mode = g_game.current->mode;

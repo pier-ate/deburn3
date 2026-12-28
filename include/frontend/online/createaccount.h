@@ -7,6 +7,8 @@
 #include "core/inobject.h"
 #include "frontend/online/onlinescreens.h"
 #include "cg1/lobbyclient.h"
+#include "frontend/felist.h"            // CFeListPos
+#include "frontend/menuoption.h"        // COption
 
 #define g_termsBuffer IN_OBJECT(g_netSession, 0x9844, void **)  // 0x0057C1C4 a buffer from the online library's allocator (g_onlineFree)
 #define g_termsRequest IN_OBJECT(g_netSession, 0x9838, ProtoHttpRefT **)  // 0x0057C1B8 the terms download
@@ -42,20 +44,28 @@ public:
     void FinishEmail();                 // 0x90EB0 (this EAX)
     void OnKeyboardDone();                  // 0x90C50 (this EAX): validates the typed e-mail address
 
-    char      m_pad04[0xb8 - 0x04];
-    unsigned short m_phase;             // +0xB8 not a phase: the chosen row of the menu
-    char      m_padba[2];
+    COption    m_rows[9];               // +0x04 month, day, year, gender, country, language, terms, consent, done
+    CFeListPos m_list;                  // +0xB8 the chosen row and the number of rows
     SEaAccount *m_account;              // +0xBC
     unsigned short m_minDay;            // +0xC0
     unsigned short m_maxDay;            // +0xC2 days in the shown month
-    char      m_pad0c4[0xd0 - 0xc4];
+    unsigned short m_minYear;           // +0xC4
+    unsigned short m_maxYear;           // +0xC6
+    CFeListPos m_termsList;             // +0xC8 how far the terms are scrolled, and their number of lines
+    char      *m_termsUtf8;             // +0xCC the downloaded terms (UTF-8)
     unsigned short *m_typed;            // +0xD0 copy of the typed text
-    void     *m_text;                   // +0xD4 the downloaded terms text
+    unsigned short *m_termsText;        // +0xD4 the downloaded terms (UTF-16)
     char      m_padd8[0xdc - 0xd8];
     char      m_state;                  // +0xDC
-    char      m_messageState;                     // +0xDD
-    char      m_padde[0xe8 - 0xde];     // (up to the next screen of g_screenMgr)
+    char      m_messageState;           // +0xDD
+    char      m_padde[0xe4 - 0xde];
+    char      m_country;                // +0xE4 the chosen entries of the lists of countries and languages
+    char      m_language;               // +0xE5
+    char      m_termsArrived;           // +0xE6 the download of the terms is over (it may have failed)
 };
+typedef char CheckLayout_CB3CreateAccount2MenuPage[sizeof(CB3CreateAccount2MenuPage) == 0xE8 &&
+                                                   offsetof(CB3CreateAccount2MenuPage, m_list) == 0xB8 &&
+                                                   offsetof(CB3CreateAccount2MenuPage, m_termsArrived) == 0xE6 ? 1 : -1];
 
 
 class CB3CreateAccount1MenuPage : public CScreen
@@ -68,13 +78,19 @@ public:
     void FinishForm();                  // 0x8EEC0 (this EAX)
     void OnKeyboardDone();                  // 0x8E8D0 (this EAX)
 
-    char        m_confirm[0xc4 - 0x04]; // +0x04 the confirmation of the password
+    char        m_confirm[0x20];        // +0x04 the confirmation of the password
+    COption     m_rows[7];              // +0x24 name, password, confirmation, e-mail, two questions about mail, done
+    unsigned short *m_texts[4];         // +0xB0 what the first four rows show (the passwords as stars)
+    CFeListPos  m_list;                 // +0xC0 the chosen row and the number of rows
     SEaAccount *m_account;              // +0xC4
     char        m_state;                // +0xC8
+    bool        m_nameFixed;            // +0xC9 the name can't be changed; the game always passes false
 };
+typedef char CheckLayout_CB3CreateAccount1MenuPage[sizeof(CB3CreateAccount1MenuPage) == 0xCC &&
+                                                   offsetof(CB3CreateAccount1MenuPage, m_account) == 0xC4 ? 1 : -1];
 
 // The two screen openers (src/frontend/online/accountdetails.cpp), called by the account flow state 0x6CC60.
-bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag);     // 0x8DCA0
+bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool nameFixed); // 0x8DCA0
 bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen);                 // 0x8F080
 
 #endif

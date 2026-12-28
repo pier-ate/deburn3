@@ -79,66 +79,36 @@ void CEventMarkers::GetStats(int *a, int *b, int *c) const
     *c = (int)m_header->m_stat[0];
 }
 
-// The in-use flag at +0xC5 of an AI engine voice (vehicleaudiomgr.h pads it).
-struct CAIVoiceView
-{
-    char pad00[0xC5];
-    bool m_inUse;
-    char pad_c6[0x168 - 0xC6];
-};
-// What 0x18C2C0 resets of the model object: the input record at +0x19C0 (CPlayerInput's layout).
-struct CModelInputView
-{
-    char          pad0000[0x19C0];
-    CVec4         m_netMatrixRight, m_netMatrixUp, m_netMatrixAt, m_netMatrixPos;   // +0x19C0 basis and position
-    CVec4         m_netVelocity, m_netSpin;                   // +0x1A00
-    unsigned char m_throttle : 5, m_hi : 3;         // +0x1A20
-    signed char   m_steer;                          // +0x1A21
-    unsigned char m_gear : 3, m_f8 : 1, m_f10 : 1, m_top : 3; // +0x1A22
-    bool          m_shortUpdate, m_netCrashed, m_netGoodStart, m_netBoostStart;   // +0x1A23
-    int           m_netPowerslide;                           // +0x1A28
-    char          pad1A2C[4];
-    CVec4         m_posStep;                           // +0x1A30
-    bool          m_smoothCorrection;                           // +0x1A40
-    char          pad1A41[0x1A50 - 0x1A41];
-    CVec4         m_rotStepRight, m_rotStepUp, m_rotStepAt, m_rotStepPos;   // +0x1A50
-    int           m_correctionSteps;                           // +0x1A90
-    bool          m_fullUpdate, m_1a95;                   // +0x1A94
-    char          pad1A96[0x1AA0 - 0x1A96];
-    bool          m_localPhysics;                           // +0x1AA0
-};
-
 // FUNCTION: 0x0018c2c0
 // Resets the car: no state from the network yet, controls released, placed at the origin.
 bool CB3NetworkCar::Prepare()
 {
-    CModelInputView *v = (CModelInputView *)this;
+    CPlayerInput *v = (CPlayerInput *)this;
     v->m_fullUpdate = v->m_shortUpdate = false;
-    v->m_1a95 = false;
-    v->m_netMatrixRight = g_vecX;
-    v->m_netMatrixUp = g_vecY;
-    v->m_netMatrixAt = g_vecZ;
-    v->m_netMatrixPos = g_vecOrigin;
+    v->m_hasUpdate = false;
+    v->m_netMatrix.row[0] = g_vecX;
+    v->m_netMatrix.row[1] = g_vecY;
+    v->m_netMatrix.row[2] = g_vecZ;
+    v->m_netMatrix.row[3] = g_vecOrigin;
     v->m_netVelocity = CVec4(_mm_setzero_ps());
     v->m_netSpin = CVec4(_mm_setzero_ps());
-    // Clears m_gear, m_f8 and m_f10 but keeps m_top. Must be done through a byte pointer, read before the +0x1A20 and
-    // +0x1A21 stores and written after them.
-    unsigned char *flags = (unsigned char *)&v->m_steer + 1;
-    unsigned char keep = *flags;
-    v->m_throttle = 0;
-    v->m_hi = 0;
-    v->m_steer = 0;
-    *flags = keep & 0xE0;
+    // Clears the gear and the two flags but keeps the top three bits. Must be done through a byte pointer,
+    // read before the two stores and written after them.
+    unsigned char *buttons = &v->m_netButtons;
+    unsigned char keep = *buttons;
+    v->m_netPedals = 0;
+    v->m_netSteer = 0;
+    *buttons = keep & 0xE0;
     v->m_netCrashed = false;
     v->m_netGoodStart = false;
     v->m_netBoostStart = false;
     v->m_netPowerslide = 0;
     v->m_posStep = CVec4(_mm_setzero_ps());
     v->m_smoothCorrection = false;
-    v->m_rotStepRight = g_vecX;
-    v->m_rotStepUp = g_vecY;
-    v->m_rotStepAt = g_vecZ;
-    v->m_rotStepPos = g_vecOrigin;
+    v->m_rotStep.row[0] = g_vecX;
+    v->m_rotStep.row[1] = g_vecY;
+    v->m_rotStep.row[2] = g_vecZ;
+    v->m_rotStep.row[3] = g_vecOrigin;
     v->m_correctionSteps = 0;
     v->m_localPhysics = true;
     return CB3RaceCar::Prepare();
@@ -160,8 +130,8 @@ bool CB3NetworkCar::PrepareSound()
         if (g_session != &g_tracker && g_session != &g_frontEnd) {
             CVehicleAudioSet *set = &g_vehicleAudioMgr.m_set;
             for (unsigned i = 0; i < 5; i++) {
-                if (!((CAIVoiceView *)&set->m_ai[i])->m_inUse) {
-                    ((CAIVoiceView *)&set->m_ai[i])->m_inUse = true;
+                if (!set->m_ai[i].m_inUse) {
+                    set->m_ai[i].m_inUse = true;
                     found = &set->m_ai[i];
                     goto have;
                 }

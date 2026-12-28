@@ -1,6 +1,6 @@
 // The first page of making an EA account, "CREATE NEW ACCOUNT - STEP 1" (CB3CreateAccount1MenuPage): name, password, its
 // confirmation, e-mail address and two yes/no answers (may EA write to the player, may it pass the address on). The second page is
-// online/accountdetails.cpp, the menu-flow state of both flow/newaccount.cpp. `flag` marks an account that exists already: its name
+// online/accountdetails.cpp, the menu-flow state of both flow/newaccount.cpp. m_nameFixed marks an account that exists already: its name
 // can't be changed (the only caller passes false).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -53,20 +53,6 @@ inline float UnplacedConstants246(float r) { return r * krPopupWidth; }
 
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
-// The form's fields.
-struct SEaFormView
-{
-    char           m_pad00[4];
-    char           confirm[0x20];       // +0x04
-    COption        body[7];             // +0x24 the menu's rows
-    unsigned short *text[4];            // +0xB0 name, password, confirmation, e-mail (UTF-16)
-    unsigned short count;               // +0xC0 the menu's header: this is the chosen row, not a count
-    unsigned short columns;             // +0xC2 the number of rows
-    SEaAccount     *account;            // +0xC4
-    char           state;               // +0xC8 see Update
-    bool           flag;                // +0xC9
-};
-
 static __forceinline void FillBody(COption *b, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
 {
     b->label = label;
@@ -90,9 +76,9 @@ static __forceinline void FillBodyHead(COption *b, const unsigned short *label, 
 }
 
 // A field was refused: closes the keyboard and shows message `id`.
-static __forceinline void BadEntry(SEaFormView *s, int id)
+static __forceinline void BadEntry(CB3CreateAccount1MenuPage *s, int id)
 {
-    s->state = 2;
+    s->m_state = 2;
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     FeSetPrompt(2, g_textBank->strings[id], 0, false);
 }
@@ -113,9 +99,9 @@ void COption::InitYesNo(int textId, bool disabled, const bool *choiceDisabled)
 // FUNCTION: 0x0008dca0
 // Makes the form the current screen: text buffers for the name, the masked password and confirmation and the
 // e-mail, then the form's menu.
-bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
+bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool nameFixed)
 {
-    SEaFormView *s = (SEaFormView *)screen;
+    CB3CreateAccount1MenuPage *s = screen;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -124,62 +110,62 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    s->flag = flag;
+    s->m_nameFixed = nameFixed;
     {
         unsigned short *t = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
-        s->text[0] = t;
+        s->m_texts[0] = t;
         *t = 0;
     }
     {
         unsigned short *t = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
-        s->text[1] = t;
+        s->m_texts[1] = t;
         *t = 0;
     }
     {
         unsigned short *t = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
-        s->text[2] = t;
+        s->m_texts[2] = t;
         *t = 0;
     }
     {
         unsigned short *t = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x40;
-        s->text[3] = t;
+        s->m_texts[3] = t;
         *t = 0;
     }
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x101, 3);
     g_widgetMgr.m_promptBar.Refresh();
-    s->account = (SEaAccount *)&g_menuFlow.m_onlineCreateAccount.m_month;
+    s->m_account = (SEaAccount *)&g_menuFlow.m_onlineCreateAccount.m_month;
     g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x3CD]);
-    s->confirm[0] = 0;
-    Utf8ToUnicode(s->account->name, s->text[0], 0x20);
+    s->m_confirm[0] = 0;
+    Utf8ToUnicode(s->m_account->name, s->m_texts[0], 0x20);
     unsigned i;
-    for (i = 0; i < strlen(s->account->password); i++)
-        s->text[1][i] = '*';
-    s->text[1][i] = 0;
-    for (i = 0; i < strlen(s->confirm); i++)
-        s->text[2][i] = '*';
-    s->text[2][i] = 0;
-    Utf8ToUnicode(s->account->email, s->text[3], 0x40);
-    SMenuHeader *header = (SMenuHeader *)&s->count;
+    for (i = 0; i < strlen(s->m_account->password); i++)
+        s->m_texts[1][i] = '*';
+    s->m_texts[1][i] = 0;
+    for (i = 0; i < strlen(s->m_confirm); i++)
+        s->m_texts[2][i] = '*';
+    s->m_texts[2][i] = 0;
+    Utf8ToUnicode(s->m_account->email, s->m_texts[3], 0x40);
+    SMenuHeader *header = (SMenuHeader *)&s->m_list;
     header->row = 0;
     header->numRows = 7;
-    FillBody(&s->body[0], g_textBank->strings[0x3CE], s->text[0], 1, OPTION_FIELD, false);
-    FillBody(&s->body[1], g_textBank->strings[0x3CF], s->text[1], 1, OPTION_FIELD, false);
-    FillBody(&s->body[2], g_textBank->strings[0x3D0], s->text[2], 1, OPTION_FIELD, false);
-    FillBody(&s->body[3], g_textBank->strings[0x3D1], s->text[3], 1, OPTION_FIELD, false);
-    FillBody(&s->body[4], g_textBank->strings[0x3D2], 0, 0, OPTION_YES_NO, false);
-    FillBody(&s->body[5], g_textBank->strings[0x3D3], 0, 0, OPTION_YES_NO, false);
-    FillBodyHead(&s->body[6], s->flag ? g_textBank->strings[0x3F9] : g_textBank->strings[0x11E], 0, 0, OPTION_ACTION, true);
-    s->body[6].shortened = 0;
-    g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, s->body);
+    FillBody(&s->m_rows[0], g_textBank->strings[0x3CE], s->m_texts[0], 1, OPTION_FIELD, false);
+    FillBody(&s->m_rows[1], g_textBank->strings[0x3CF], s->m_texts[1], 1, OPTION_FIELD, false);
+    FillBody(&s->m_rows[2], g_textBank->strings[0x3D0], s->m_texts[2], 1, OPTION_FIELD, false);
+    FillBody(&s->m_rows[3], g_textBank->strings[0x3D1], s->m_texts[3], 1, OPTION_FIELD, false);
+    FillBody(&s->m_rows[4], g_textBank->strings[0x3D2], 0, 0, OPTION_YES_NO, false);
+    FillBody(&s->m_rows[5], g_textBank->strings[0x3D3], 0, 0, OPTION_YES_NO, false);
+    FillBodyHead(&s->m_rows[6], s->m_nameFixed ? g_textBank->strings[0x3F9] : g_textBank->strings[0x11E], 0, 0, OPTION_ACTION, true);
+    s->m_rows[6].shortened = 0;
+    g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, s->m_rows);
     {
         int on = 0;
         if (g_widgetMgr.m_vOptionsSelect.Items()[4].kind == 6) {
-            if (s->account->spamA == 0)
+            if (s->m_account->spamA == 0)
                 on = 1;
             g_widgetMgr.m_vOptionsSelect.SetItem(4, on, krItemTextCentreX[6]);
         }
@@ -187,13 +173,13 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     {
         int on = 0;
         if (g_widgetMgr.m_vOptionsSelect.Items()[5].kind == 6) {
-            if (s->account->spamB == 0)
+            if (s->m_account->spamB == 0)
                 on = 1;
             g_widgetMgr.m_vOptionsSelect.SetItem(5, on, krItemTextCentreX[6]);
         }
     }
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(6, screen->IsFormValid());   // CheckForm, written out
-    s->state = 0;
+    s->m_state = 0;
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     return true;
 }
@@ -206,23 +192,23 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
 void CB3CreateAccount1MenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
-    SEaFormView *s = (SEaFormView *)this;
+    CB3CreateAccount1MenuPage *s = this;
     if (g_feFade.m_phase != 5)
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
-    switch ((unsigned char)s->state) {
+    switch ((unsigned char)s->m_state) {
     case 2:                             // the message about a refused entry
         if (g_widgetMgr.m_messageBox.Poll(0, true) != 0)
             return;
         g_widgetMgr.m_messageBox.DoRelease();
-        s->state = 0;
+        s->m_state = 0;
         return;
     case 0:                             // the form
-        if (g_game.input.MenuUp(0) && ((CFeListPos *)&s->count)->Prev()
-            || g_game.input.MenuDown(0) && ((CFeListPos *)&s->count)->Next()) {
+        if (g_game.input.MenuUp(0) && s->m_list.Prev()
+            || g_game.input.MenuDown(0) && s->m_list.Next()) {
             g_sfx.PlayVertical();
             // The prompt for A only on CONTINUE, and only when the form is complete.
-            if (s->count == 6 && s->body[6].disabled == 0) {
+            if (s->m_list.pos == 6 && s->m_rows[6].disabled == 0) {
                 unsigned __int64 *d = &g_widgetMgr.m_prompts.m_prompts;
                 g_widgetMgr.m_prompts.SetPrompts(*d | 4, 3);
             } else {
@@ -233,62 +219,62 @@ void CB3CreateAccount1MenuPage::Update()
         }
         if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
             // Rows 0 to 3 open the keyboard (the password's rows masked), 4 and 5 are switched here.
-            switch (s->count) {
+            switch (s->m_list.pos) {
             case 0:
-                if (s->flag)
+                if (s->m_nameFixed)
                     return;
-                s->state = 1;
+                s->m_state = 1;
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
                 w.SetAllowableCharacters(0x280);
-                w.SetTextUtf8(s->account->name, false);
+                w.SetTextUtf8(s->m_account->name, false);
                 w.m_maxLength = 0x11;
                 return;
             case 1:
-                s->state = 1;
+                s->m_state = 1;
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
                 w.SetAllowableCharacters(0xC43);
                 g_widgetMgr.m_onScreenKeyboard.m_masked = true;
-                w.SetTextUtf8(s->account->password, false);
+                w.SetTextUtf8(s->m_account->password, false);
                 w.m_maxLength = 0x11;
                 return;
             case 2:
-                s->state = 1;
+                s->m_state = 1;
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
                 w.SetAllowableCharacters(0xC43);
                 g_widgetMgr.m_onScreenKeyboard.m_masked = true;
-                w.SetTextUtf8(s->confirm, false);
+                w.SetTextUtf8(s->m_confirm, false);
                 w.m_maxLength = 0x11;
                 return;
             case 3:
-                s->state = 1;
+                s->m_state = 1;
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
                 w.SetAllowableCharacters(0x281);
-                w.SetTextUtf8(s->account->email, false);
+                w.SetTextUtf8(s->m_account->email, false);
                 return;
             case 4:
-                s->account->spamA = s->account->spamA == 0;
-                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(4, s->account->spamA);
+                s->m_account->spamA = s->m_account->spamA == 0;
+                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(4, s->m_account->spamA);
                 return;
             case 5:
-                s->account->spamB = s->account->spamB == 0;
-                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(5, s->account->spamB);
+                s->m_account->spamB = s->m_account->spamB == 0;
+                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(5, s->m_account->spamB);
                 return;
             }
             return;
         }
         if (g_game.input.MenuAccept(0)) {
             g_sfx.PlaySelect();
-            if (s->count != 6)
+            if (s->m_list.pos != 6)
                 return;
-            if (((char *)s)[0xAA] != 0) // body[6].disabled: the form is not complete
+            if (s->m_rows[6].disabled != 0)     // the form is not complete
                 return;
             g_feFade.m_result = 1;
             g_feFade.m_startFlag = false;
@@ -403,7 +389,7 @@ void CB3CreateAccount1MenuPage::Update()
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
             g_netSession.m_lobby.m_aborted = true;
-            s->state = 2;
+            s->m_state = 2;
             g_widgetMgr.m_messageBox.DoRelease();
             const unsigned short **strings = g_textBank->strings;
             const unsigned short *text = strings[g_netSession.ErrorTextId(code)];
@@ -427,16 +413,16 @@ void CB3CreateAccount1MenuPage::Update()
 // Every error must end in its own check and return.
 void CB3CreateAccount1MenuPage::OnKeyboardDone()
 {
-    SEaFormView *s = (SEaFormView *)this;
-    if (s->state != 1)
+    CB3CreateAccount1MenuPage *s = this;
+    if (s->m_state != 1)
         return;
-    switch (s->count) {
+    switch (s->m_list.pos) {
     case 0:
-        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->account->name, 0x20);
-        WStrNCpy(s->text[0], g_widgetMgr.m_onScreenKeyboard.m_text, 0x20);
+        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->m_account->name, 0x20);
+        WStrNCpy(s->m_texts[0], g_widgetMgr.m_onScreenKeyboard.m_text, 0x20);
         g_widgetMgr.m_vOptionsSelect.SetItemOn(0, false);
-        if (strlen(s->account->name) <= 16 && strlen(s->account->name) >= 4) {
-            if (s->account->name[0] < '0' || s->account->name[0] > '9')
+        if (strlen(s->m_account->name) <= 16 && strlen(s->m_account->name) >= 4) {
+            if (s->m_account->name[0] < '0' || s->m_account->name[0] > '9')
                 goto ok;
             BadEntry(s, 0x3D5);
             CheckForm();
@@ -447,22 +433,22 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
             return;
         }
     case 1: {
-        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->account->password, 0x20);
+        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->m_account->password, 0x20);
         unsigned i;
-        for (i = 0; i < strlen(s->account->password); i++)
-            s->text[1][i] = '*';
-        s->text[1][i] = 0;
+        for (i = 0; i < strlen(s->m_account->password); i++)
+            s->m_texts[1][i] = '*';
+        s->m_texts[1][i] = 0;
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(1, false, krItemTextCentreX[type]);
         g_widgetMgr.m_onScreenKeyboard.m_masked = false;
-        if (strlen(s->account->password) <= 16 && strlen(s->account->password) >= 4) {
+        if (strlen(s->m_account->password) <= 16 && strlen(s->m_account->password) >= 4) {
             g_widgetMgr.m_onScreenKeyboard.m_masked = false;
-            if (strlen(s->account->password) == 0)
+            if (strlen(s->m_account->password) == 0)
                 goto ok;
-            if (strlen(s->confirm) == 0)
+            if (strlen(s->m_confirm) == 0)
                 goto ok;
-            if (_stricmp(s->account->password, s->confirm) == 0)
+            if (_stricmp(s->m_account->password, s->m_confirm) == 0)
                 goto ok;
             BadEntry(s, 0x3D7);
             CheckForm();
@@ -473,21 +459,21 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         return;
     }
     case 2: {
-        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->confirm, 0x20);
+        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->m_confirm, 0x20);
         unsigned i;
-        for (i = 0; i < strlen(s->confirm); i++)
-            s->text[2][i] = '*';
-        s->text[2][i] = 0;
+        for (i = 0; i < strlen(s->m_confirm); i++)
+            s->m_texts[2][i] = '*';
+        s->m_texts[2][i] = 0;
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(2, false, krItemTextCentreX[type]);
-        if (strlen(s->confirm) <= 16 && strlen(s->confirm) >= 4) {
+        if (strlen(s->m_confirm) <= 16 && strlen(s->m_confirm) >= 4) {
             g_widgetMgr.m_onScreenKeyboard.m_masked = false;
-            if (strlen(s->account->password) == 0)
+            if (strlen(s->m_account->password) == 0)
                 goto ok;
-            if (strlen(s->confirm) == 0)
+            if (strlen(s->m_confirm) == 0)
                 goto ok;
-            if (_stricmp(s->account->password, s->confirm) == 0)
+            if (_stricmp(s->m_account->password, s->m_confirm) == 0)
                 goto ok;
             BadEntry(s, 0x3D7);
             CheckForm();
@@ -498,20 +484,20 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         return;
     }
     case 3: {
-        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->account->email, 0x40);
-        WStrNCpy(s->text[3], g_widgetMgr.m_onScreenKeyboard.m_text, 0x40);
+        UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->m_account->email, 0x40);
+        WStrNCpy(s->m_texts[3], g_widgetMgr.m_onScreenKeyboard.m_text, 0x40);
         g_widgetMgr.m_vOptionsSelect.SetItemOn(3, false);
-        if (strlen(s->account->email) < 6) {
+        if (strlen(s->m_account->email) < 6) {
             BadEntry(s, 0x3D8);
             CheckForm();
             return;
         }
-        if (!strchr(s->account->email, '.') || !strchr(s->account->email, '@')) {
+        if (!strchr(s->m_account->email, '.') || !strchr(s->m_account->email, '@')) {
             BadEntry(s, 0x3D9);
             CheckForm();
             return;
         }
-        if (s->account->email[strlen(s->account->email) - 1] != '.' && s->account->email[strlen(s->account->email) - 1] != '@')
+        if (s->m_account->email[strlen(s->m_account->email) - 1] != '.' && s->m_account->email[strlen(s->m_account->email) - 1] != '@')
             goto ok;
         BadEntry(s, 0x3D9);
         CheckForm();
@@ -521,7 +507,7 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         goto ok;
     }
 ok:
-    s->state = 0;
+    s->m_state = 0;
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(6, IsFormValid());       // CheckForm, written out
 }

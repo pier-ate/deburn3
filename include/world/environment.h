@@ -5,18 +5,24 @@
 
 #include "core/vec4.h"
 
+// The fog and what else can change along the track.
+struct SEnvFog
+{
+    CVec4 m_colour;                     // +0x00 rgb, 0..1 (Render_Begin 0x38D10)
+    float m_end;                        // +0x10
+    float m_range;                      // +0x14 above 0 there is fog
+    float m_18;
+    float m_sunKeyValue;                // +0x1C the third value of the sun keys (g_envSunKeys), probably a scale
+    float m_flareAlpha;                 // +0x20 of the sun flare
+    float m_24, m_28, m_2C;
+};
+
 // The sun and the light at one place of the track (0x40 bytes, array at +0xB0).
 struct __declspec(align(16)) CEnvEntry
 {
     CVec4 m_sunDir;                     // +0x00 xyz = the sun's direction (BlendEnvSun 0x189C40 writes cos az * cos el,
                                         // sin el, sin az * cos el; SetupFlareA 0x32DC0 projects it)
-    CVec4 m_fogColour;                  // +0x10 rgb, 0..1 (Render_Begin 0x38D10)
-    float m_fogEnd;                     // +0x20
-    float m_fogRange;                   // +0x24 above 0 there is fog
-    float m_28;
-    float m_sunKeyValue;                // +0x2C the third value of the sun keys (g_envSunKeys), probably a scale
-    float m_flareAlpha;                         // +0x30
-    float m_34, m_38, m_3C;
+    SEnvFog m_fog;                      // +0x10
 };
 typedef char CheckSize_CEnvEntry[sizeof(CEnvEntry) == 0x40 ? 1 : -1];
 
@@ -25,10 +31,7 @@ class CEnvironment
 {
 public:
     // up to +0xB0 the head of enviro.dat, copied as a CEnvHeader (world/envlight.h)
-    CVec4      m_fogColour;             // +0x00 this and the next eight are the entries' start values
-    float      m_fogEnd;                // +0x10
-    float      m_fogRange;              // +0x14
-    float      m_18, m_sunKeyValue, m_flareAlpha, m_24, m_28, m_2C;
+    SEnvFog    m_fog;                   // +0x00 the entries' start values
     char       m_pad30[0x60 - 0x30];
     CVec4      m_lightColour;                    // +0x60 a colour the effects, the cars and the track's meshes are lit with
     float      m_sunColour[3];          // +0x70 the sun flare's rgb (SetupFlareA scales it by 128)

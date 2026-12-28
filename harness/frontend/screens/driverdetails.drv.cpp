@@ -179,9 +179,9 @@ CB3MyBurnoutRewardsStatsPage g_goalScreen;
 CB3MyBurnoutRewardsTrophiesPage g_groupScreen;
 
 // 0x6937C (CB3MyBurnoutRewardsState::ResultMenu): eax = &g_screenMgr.m_s1068; called from a plain helper (p458_fe).
-// CExtrasSlide::Show 0x82350 (p559): the real draft body; its callees are left unresolved.
+// CB3MyBurnoutRewardsTrophiesPage::Show 0x82350 (p559): the real draft body; its callees are left unresolved.
 #include "frontend/flowscreens.h"
-CExtrasSlide g_extrasSlide;
+CB3MyBurnoutRewardsTrophiesPage g_extrasSlide;
 extern "C" __declspec(dllexport) bool HarnessEntryExtras() { return g_extrasSlide.Show(); }
 
 extern "C" __declspec(dllexport) bool HarnessEntry(UTF16 *buf, int value, float metres)

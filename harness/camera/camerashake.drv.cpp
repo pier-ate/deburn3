@@ -9,9 +9,10 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 extern float g_blendFrom0;  // g_blendFrom1: defined in src/camera/camerashake.cpp (tools/datadefs.py)  // g_blendFrom3: defined in src/camera/camerashake.cpp (tools/datadefs.py)
 
-void CFlowSink::Construct() {}
-void CFlowSink::Destruct() {}
-void CFlowSink::Prepare(void *what) { g_sink = (int)what; g_fp(); }
+void CFlowState::v0() {}
+void CFlowState::v1() {}
+void CFlowState::Enter(void *what) { g_sink = (int)what; g_fp(); }
+void CFlowState::Leave(int) {}
 
 CB3BehaviourEffect g_blends[2];
 

@@ -11,6 +11,7 @@
 #include "core/vec2.h"
 #include "frontend/felist.h"
 #include "frontend/menuoption.h"        // COption
+#include "frontend/fegrid.h"            // CFeGrid
 #include "audio/musicpreset.h"          // CMusicEntry, CMusicPreset
 
 // The base of the screens. Update is the update of each frame, Release closes the screen.
@@ -303,8 +304,8 @@ struct CMaskScreenView : public CScreen
     bool PromptSelect();                // 0x87CB0
     void PromptCountdown();             // 0x88380 (this=EAX): counts the prompt down; ends it when everyone finished
     void UpdateAutoLeave();                  // 0x887C0 (this=ESI): the countdown (115 s) ends the screen
-    void UpdateInput(struct COnlinePlayerInput *player);   // 0x87F40 (this=EDI, player on the stack, ret 4)
-    void UpdateResults(struct COnlinePlayerInput *player);   // 0x88490 (this=ESI, player on the stack, ret 4)
+    void UpdateInput(struct CPad *player);   // 0x87F40 (this=EDI, player on the stack, ret 4)
+    void UpdateResults(struct CPad *player);   // 0x88490 (this=ESI, player on the stack, ret 4)
     bool PromptCountdownStart();                  // 0x87D30 (this=EAX)
 };
 typedef char CheckLayout_CMaskScreenView[sizeof(CMaskScreenView) == 0x50 && offsetof(CMaskScreenView, m_caption) == 0x28 &&
@@ -420,11 +421,22 @@ public:
     bool Show();                        // 0x818F0 (this in EAX): becomes the current screen
     bool BuildGoalList();                  // 0x82010 (this ESI)
 
-    char m_list[0x71C];                 // +0x004 the list's cells and texts (SGoalScreenView, driverdetails.cpp)
-    int  m_firstRow;                    // +0x720 the first goal shown
-    char m_pad724[0x730 - 0x724];
+    unsigned short m_valueTexts[5][30]; // +0x004 the texts of the five rows shown: the figure
+    CFeStyledCell  m_valueCells[5];     // +0x130
+    unsigned short m_nameTexts[5][44];  // +0x2C0 and what it counts
+    CFeStyledCell  m_nameCells[5];      // +0x480
+    void          *m_workText;          // +0x610 for texts that are too long; nothing sets it
+    CFeGrid        m_grid;              // +0x618 the table that shows them
+    CFeGridMetric  m_gridRows[5];       // +0x638
+    CFeGridMetric  m_gridCols[2];       // +0x674
+    CFeGridCell    m_gridCells[5][2];   // +0x68C name, figure
+    struct CFeSpriteDef *m_bars[5];     // +0x704 the rows' backgrounds
+    char           m_pad718[0x720 - 0x718];
+    int            m_firstRow;          // +0x720 the first goal shown
 };
-typedef char CheckSize_CB3MyBurnoutRewardsStatsPage[sizeof(CB3MyBurnoutRewardsStatsPage) == 0x730 ? 1 : -1];
+typedef char CheckLayout_CB3MyBurnoutRewardsStatsPage[sizeof(CB3MyBurnoutRewardsStatsPage) == 0x730 &&
+                                                      offsetof(CB3MyBurnoutRewardsStatsPage, m_gridCells) == 0x68C &&
+                                                      offsetof(CB3MyBurnoutRewardsStatsPage, m_firstRow) == 0x720 ? 1 : -1];
 // 0x82290: refreshes the five visible goal names and texts of a CB3MyBurnoutRewardsStatsPage (screen on the
 // stack, ret 4).
 void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen);
@@ -482,13 +494,22 @@ public:
     void Release();
     bool Activate();                    // 0x83500 (this=EBX, no stack arguments; returns true)
 
-    unsigned short m_rowNumber[3][3];   // +0x004 the texts of the three rows shown: the song's number,
-    char m_pad16[0x110 - 0x16];
-    unsigned short m_rowText[3][0x80];  // +0x110 its album, title and artist,
-    char m_pad410[0x580 - 0x410];
-    unsigned short m_rowChoice[3][0x20];    // +0x580 and where it may play
-    char m_pad640[0x92C - 0x640];
-    struct CFeSprite *m_rowSprites[3];  // +0x92C
+    // The three rows shown: the song's number, its album, title and artist, and where it may play between two arrows.
+    unsigned short m_rowNumber[3][3];   // +0x004
+    CFeStyledCell  m_numberCells[3];    // +0x020
+    unsigned short m_rowText[3][0x80];  // +0x110
+    CFeTextCell    m_textCells[3];      // +0x410
+    CFeTextBoxParams m_textParams;      // +0x4A0 how m_textCells are set
+    CFeIconData    m_leftArrows[3];     // +0x4C0
+    unsigned short m_rowChoice[3][0x20];    // +0x580
+    CFeStyledCell  m_choiceCells[3];    // +0x640
+    CFeIconData    m_rightArrows[3];    // +0x730
+    void          *m_workText;          // +0x7F0 for texts that are too long; nothing sets it
+    CFeGrid        m_grid;              // +0x7F8 the table that shows them
+    CFeGridMetric  m_gridRows[3];       // +0x818
+    CFeGridMetric  m_gridCols[5];       // +0x83C
+    CFeGridCell    m_gridCells[3][5];   // +0x878
+    struct CFeSprite *m_rowSprites[3];  // +0x92C the rows' backgrounds
     int  m_song;                        // +0x938 (cleared on entry; the song previewed)
     int  m_soundtrack;                  // +0x93C option values, cleared by state CB3MyBurnoutSettingsEATraxState
     int  m_940;                         // +0x940
@@ -503,17 +524,25 @@ public:
     // The soundtrack helpers (0x849D0..0x84DD0). The song's flags choose one of four settings.
     bool SetSongChoice(int song, int choice);   // 0x84A00 (this=EBX, song=EDX, choice on the stack, ret 4)
 };
-typedef char CheckSize_CB3MyBurnoutSettingsEATraxPage[sizeof(CB3MyBurnoutSettingsEATraxPage) == 0x9D0 ? 1 : -1];
+typedef char CheckLayout_CB3MyBurnoutSettingsEATraxPage[sizeof(CB3MyBurnoutSettingsEATraxPage) == 0x9D0 &&
+                                                        offsetof(CB3MyBurnoutSettingsEATraxPage, m_leftArrows) == 0x4C0 &&
+                                                        offsetof(CB3MyBurnoutSettingsEATraxPage, m_gridCells) == 0x878 &&
+                                                        offsetof(CB3MyBurnoutSettingsEATraxPage, m_rowSprites) == 0x92C ? 1 : -1];
 
 // size <= 0x10
+// A message with one button.
 class CB3ConfirmPage : public CScreen
 {
 public:
     void Update();
     void Release();
-private:
-    char m_data[0xc];
+    bool Show(int code, int textId);    // 0x72600 (this=EBX, two stack arguments, ret 8; returns true)
+
+    int  m_code;                        // +0x04 the result the screen is left with
+    int  m_textId;                      // +0x08
+    bool m_loadingShown;                // +0x0C the prompt is showing
 };
+typedef char CheckSize_CB3ConfirmPage[sizeof(CB3ConfirmPage) == 0x10 ? 1 : -1];
 
 // size <= 0x850
 class CB3MyBurnoutPage : public CScreen
@@ -535,9 +564,9 @@ public:
 typedef char CheckSize_CB3MyBurnoutPage[sizeof(CB3MyBurnoutPage) == 0x850 ? 1 : -1];
 
 // size <= 0x6c
-struct COnlinePlayerInput;
+struct CPad;
 class CB3PausePage;
-void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player);   // 0x863F0 (player=EAX, screen=ECX; screen must stay first)
+void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player);   // 0x863F0 (player=EAX, screen=ECX; screen must stay first)
 void BuildVoiceRow(CB3PausePage *screen);   // 0x86D90 (screen=EAX): rebuilds the voice-mode menu
 void ToggleOnlinePresence(CB3PausePage *screen);   // 0x86E70 (screen=EAX): toggles the buddy presence menu
 
@@ -594,9 +623,10 @@ class CB3MoviePage : public CScreen
 public:
     void Update();                       // 0x787C0
     void Release();                       // 0x20CD0 (empty)
+    bool Play(int movie, int a, bool b);    // 0x782F0 (this and two flags on the stack, movie=EAX, ret 0xC): starts a movie
 
     int   m_phase;                      // +0x04
-    float m_fadeTime;                   // +0x08
+    float m_fadeTime;                   // +0x08 the fade time of the kind of movie
     bool  m_streamReady;                // +0x0C
     bool  m_movieReady;                 // +0x0D
     bool  m_skippable;                  // +0x0E
@@ -732,6 +762,7 @@ class CB3MyBurnoutRewardsCarPage : public CScreen
 public:
     void Update();
     void Release();
+    bool __stdcall Show();              // 0x80BD0 (this on the stack, ret 4; returns true)
     void ShowCarName();                  // 0x80FF0 (this=ESI): shows the selected car's name once the row stands still
 
     int  m_numCars;                     // +0x04 cars in the row; none: Update does nothing
@@ -782,9 +813,9 @@ public:
     void Release();
     bool Activate();                    // 0x7ADF0 (this in EAX)
     void BuildItems();                  // 0x7B320 (this ESI)
-    int             m_startPos;               // +0x04 the choice (see CUnlockMenuView): the list's cursor
-    int             m_target;               // +0x08
-    int             m_goal;               // +0x0C
+    int             m_startPos;         // +0x04 the row picked, and the one to start on; 2 and 3 show awards
+    int             m_target;           // +0x08
+    int             m_goal;             // +0x0C
     int             m_10;               // +0x10 (-1 on activation)
     CFeListPos      m_list;             // +0x14
     CMenuItem       m_menu[9];          // +0x18
@@ -836,14 +867,12 @@ public:
     void StoreName();                   // 0x7AB90 (this=ESI): copies the typed name out and hides the keyboard
     void HideKeyboard();                // 0x7AC20 (this=EAX)
 
-    char            m_pad04[0x40 - 0x04];
-    unsigned short *m_name0;            // +0x40 destination of the first text
-    unsigned short *m_name1;            // +0x44 destination of the second text
-    unsigned short  m_field;            // +0x48 which text is being edited (0, 1; 2 = done)
-    char            m_pad4A[2];
+    COption         m_rows[3];          // +0x04 the two names and "done"
+    unsigned short *m_names[2];         // +0x40
+    CFeListPos      m_list;             // +0x48 the selected row and the number of rows
     char            m_keyboard;         // +0x4C 1 while the on-screen keyboard is up
-    char            m_pad4D[3];
 };
+typedef char CheckSize_CB3MultiplayerNamesPage[sizeof(CB3MultiplayerNamesPage) == 0x50 ? 1 : -1];
 
 // size <= 0x1c
 // A list with two entries to pick from.
@@ -913,10 +942,14 @@ class CB3MyBurnoutRewardsTrophiesPage : public CScreen
 public:
     void Update();
     void Release();
-    bool AllGoalsMet();                 // 0x828C0 (this EAX): all five goals of group m_data[0] done
-private:
-    char m_data[0xc];
+    bool Show();                        // 0x82350 (this=EAX; returns true)
+    bool AllGoalsMet();                 // 0x828C0 (this EAX): all five goals of group m_group done
+
+    int  m_group;                       // +0x04 the selected group of goals 0..3, and the number of its movie
+    int  m_phase;                       // +0x08 0 = choosing, 1 = viewing
+    bool m_allMet;                      // +0x0C every goal of the selected group is done
 };
+typedef char CheckSize_CB3MyBurnoutRewardsTrophiesPage[sizeof(CB3MyBurnoutRewardsTrophiesPage) == 0x10 ? 1 : -1];
 
 // size <= 0x4
 class CB3CrashIntroPage : public CScreen
@@ -965,7 +998,7 @@ class CB3MyBurnoutRewardsHeadlinesPage : public CScreen
 public:
     void Update();
     void Release();
-    bool Show(int mode);                // 0x81090 (this and mode on the stack, ret 8; was CExtrasMode::Show)
+    bool Show(int mode);                // 0x81090 (this and mode on the stack, ret 8)
     void SetCollection(int mode);          // 0x812A0 (this=ECX, mode=EAX): stores the mode, sets the title text
     void ShowEntry(int index);         // 0x81320 (this=EAX, index=ESI): shows the list entry's text
 
@@ -1132,9 +1165,15 @@ public:
     // 0xAB750 (this=EBX): the options-style game filter screen.
     bool Prepare(const struct SLobbyFilter *filter);
     void UpdateScroll();
-private:
-    char m_data[0x50];
+
+    int        m_languageRow;           // +0x04 the chosen language: an index into the third row's choices (0..10)
+    int        m_rankLimit;             // +0x08 the second row's value (0..3)
+    int        m_gameMode;              // +0x0C the first row's value (0..5)
+    CFeListPos m_list;                  // +0x10 the selected row and the number of rows
+    COption    m_rows[3];               // +0x14
+    const struct SLobbyFilter *m_filter;    // +0x50 (frontend/screenviews.h) where the result goes
 };
+typedef char CheckSize_CB3OnlineOptimatchOptionsPage[sizeof(CB3OnlineOptimatchOptionsPage) == 0x54 ? 1 : -1];
 
 // size <= 0x20
 // The place of CB3OnlineLoginToLobbyPage (frontend/online/terms.h). A class of its own and not a CScreenPlace, because the
@@ -1252,9 +1291,15 @@ class CB3BootMemoryCardPage : public CScreen
 public:
     void Update();                       // 0x70CB0
     void Release();                       // 0x7F9C0 (screens/saveprofile: tail jump to ResetSaveFlows)
-private:
-    char m_data[0xc];
+    bool Show();                        // 0x70BF0 (this=ESI; returns true)
+    void Notify(int id);                // 0x70E60 (this=ECX, id on the stack, ret 4)
+    void Start();                       // 0x70ED0 (this on the stack, ret 4)
+
+    int  m_page;                        // +0x04 which prompt is showing (4 / 5 lead to other states)
+    int  m_result;                      // +0x08 0 = open, 2 / 3 = a choice was made
+    int  m_saveCount;                   // +0x0C saves found on the selected unit (set by Show)
 };
+typedef char CheckSize_CB3BootMemoryCardPage[sizeof(CB3BootMemoryCardPage) == 0x10 ? 1 : -1];
 
 // size <= 0x6c8
 class CB3MultiplayerGameOptionsPage : public CEventOptionsScreen
@@ -1262,6 +1307,7 @@ class CB3MultiplayerGameOptionsPage : public CEventOptionsScreen
 public:
     void Update();
     void Release();
+    bool Prepare(int mode);             // 0x78DD0 (this=EBX, mode=EAX): becomes the current screen; returns true
     void UpdateMenu();                  // 0x79360 (this=EDI)
     void UpdateScroll();                  // 0x79590 (this on the stack, ret 4)
     void ShowMenuTwoCols(unsigned short count);   // 0x79A00 (this=EDI, count on the stack, ret 4): two columns, 2 items

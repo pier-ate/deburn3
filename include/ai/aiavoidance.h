@@ -12,7 +12,7 @@
 #include "ai/airoad.h"
 #include "ai/aispline.h"
 #include "game/racers.h"
-#include "traffic/trafficcar.h"         // CTrafficBody
+#include "traffic/trafficcar.h"
 #include "vehicle/carentity.h"
 
 // Road-lane queries: 0x1742F0 (ai/ailane) the width of the drivable road at a node, 0x175390 (ai/aiplanner) the point at its edge

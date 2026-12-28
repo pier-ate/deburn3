@@ -207,8 +207,8 @@ static __forceinline bool BuildPromptText(CB3TextComponent *w, const CVec2 *text
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.size = height;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
+    g_feTextBoxParams.firstLine = -1;
+    g_feTextBoxParams.lastLine = -1;
     w->m_text = NewSprite(root, w->m_layer + 1);
     w->m_text->SetupTextBox(width, textPos, textPivot, &g_feFade, text, &g_feTextBoxParams, a, b);
     w->m_panel = 0;

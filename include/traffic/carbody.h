@@ -7,20 +7,7 @@
 #include "vehicle/vtcar.h"
 #include "gamemodes/carparts.h"
 
-// A state block the car keeps at +0x220: five pointers into its own arrays, two counters and the
-// arrays themselves (0x600 bytes). 0x122C20 copies it member by member.
-struct CTrailState
-{
-    struct Hdr { void *arr[5]; int a, b; } m_hdr;   // +0x00 five pointers to the arrays below, two counters
-    struct E3 { char a, b, c; } m_a[40];            // +0x1C
-    char  pad94[0xA0 - 0x94];
-    struct E16 { int a, b, c, d; } m_b[40];         // +0xA0
-    CVec4 m_c[22];                      // +0x320
-    short m_d[60];                      // +0x480
-    struct E12 { float x, y, z; } m_e[22];          // +0x4F8
-};
-
-// 0x00122C20 (stdcall, dst then src, returns dst).
+// 0x00122C20 (stdcall, dst then src, returns dst): copies a car's hull (CTrailState, vehicle/carfields.h).
 CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src);
 
 // The base class.
@@ -32,7 +19,8 @@ public:
     void Arm(char value, int unused);
     void Reset();
 
-    char          pad4D0[0xCA0 - 0x4D0];
+    CTrailState   m_hullStorage;        // +0x220 the car's own hull
+    char          pad820[0xCA0 - 0x820];
     int           m_attachHeightFront;  // +0xCA0 the bits of a float: the wheels' m_restHeight
     char          padCA4[0xCB0 - 0xCA4];
     int           m_attachHeightRear;   // +0xCB0
@@ -45,7 +33,7 @@ public:
     char          m_crashSteering;               // +0x116B
     float         m_crashStartHeight;               // +0x116C
 
-    CTrailState *Trail() { return (CTrailState *)((char *)this + 0x220); }
+    CTrailState *Trail() { return &m_hullStorage; }
 };
 
 // The traffic car, vtable 0x3B11EC (6 slots; 64 instances of 0x2430 bytes at 0x60EA00+0x70090). In the game it derives from
@@ -63,7 +51,7 @@ public:
     void StopCrashing();                 // 0x1213B0 (this=ECX): when armed, runs CB3VehiclePhysics::Reset
 
     char m_pad04[0x210 - 4];
-    bool m_armed;                       // +0x210 (CB3CollidingBody::m_armed)
+    bool m_armed;                       // +0x210 (CB3CollidingBody::m_crashed)
 };
 
 #endif

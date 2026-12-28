@@ -6,6 +6,7 @@
 #include "core/defs.h"
 #include "core/matrix.h"
 #include "world/worldstream.h"
+#include "vehicle/carfields.h"
 
 // What the world-mesh callback sees of a triangle: its surface type, one byte at +4 of the record at +0x60.
 struct CMeshSurface { char pad00[4]; unsigned char type; };
@@ -24,67 +25,36 @@ struct CSurfaceId
 // A list of up to 0x60 contact triangles at +0x200: count, matrix array, surface ids.
 struct CContactList { int count; CMatrix *tris; short *ids; };
 
-class CB3CollidingBody
+// The members are CRigidBodyFields' (vehicle/carfields.h). Cars (CVehicle, CPlayerCar, CPoolCar ..) start with the same
+// members but are declared on their own; the props and parts of vehicle/looseobjects.h are derived from this class.
+class CB3CollidingBody : public CRigidBodyFields<CCarVtbl>
 {
 public:
     // In the game the functions marked "slot" are virtual and the object starts with a table pointer. Here they are
-    // not, because the 16-aligned members would pad that pointer to 16 bytes and shift every offset.
-    void UpdateBodyPart(float dt);                         // 0x106D00 (slot 0, this=ECX, ret 4)
-    bool &SkipUpdate() { return *(bool *)((char *)this + 0x4D0); }   // the next UpdateBodyPart does nothing; +0x4D0 lies in the derived object
-    void ResetTarget();                                 // 0x106EF0 (slot 1, this=ECX)
+    // not, because the 16-aligned members would pad that pointer to 16 bytes and shift every offset. To call the one of an
+    // object's own table, cast it to CBodySlots below.
+    void UpdateBodyPart(float dt);                         // 0x106D00 (slot 0 of the loose car parts, this=ECX, ret 4)
+    void ResetTarget();                                 // 0x106EF0 (slot 1 of the loose car parts, this=ECX)
     void Arm(char value, int unused);                   // 0x109E10 (slot 2, ret 8)
     void Reset();                                       // 0x109E40 (slot 3 of the loose props' table 0x3B1120, this=ECX)
     void SetFlagAndReset();                             // 0x107940 (slot 3 of the loose car parts' table 0x3B1108, this=ECX): sets +0x4D0, tail-jumps to Reset
 
     void CollectSurfaces();                             // 0x109D20 (this=EDI)
-    void CollideLoosePart();                                 // 0x1072A0 (slot 4, this=ECX; rigidbody.cpp): per-frame update
+    void CollideLoosePart();                                 // 0x1072A0 (slot 4 of the loose car parts, this=ECX; rigidbody.cpp): per-frame update
     void BodyContactStep();                             // 0x109EA0's body (forceinline, playercarphysics.cpp): the function is CVehicleBaseView::CollideWithWorld (vehiclesim.h)
-
-    void         *m_vtable;                             // +0x00
-    char          pad04[0x70 - 4];
-    CMatrix       m_invMatrix;                                 // +0x70 the inverse of the world matrix
-    char          padB0[0xBC - 0xB0];
-    float         m_speed;                                 // +0xBC
-    CVec4         m_direction;                                 // +0xC0
-    char          padD0[0xE0 - 0xD0];
-    CVec4         m_angMomentum;                                 // +0xE0
-    CVec4         m_force;                                 // +0xF0
-    char          pad100[0x150 - 0x100];
-    CVec4         m_carContactPoint;                                // +0x150
-    CVec4         m_contactPoint;                                // +0x160 (the 0x60 bytes from here are cleared)
-    CVec4         m_contactNormal;                                // +0x170
-    char          pad180[0x190 - 0x180];
-    short         m_contactSurface;                                // +0x190
-    char          pad192[2];
-    float         m_hitStrength;                                // +0x194
-    int           m_contactKind;                                // +0x198
-    char          pad19C[0x1CC - 0x19C];
-    float         m_boundRadius;                                // +0x1CC (copied into the query position's w)
-    char          pad1D0[0x200 - 0x1D0];
-    CContactList *m_contacts;                           // +0x200
-    CMatrix      *m_matrix;                             // +0x204 world matrix (row 3 = position)
-    char          pad208[0x20E - 0x208];
-    bool          m_atRest;                                // +0x20E
-    char          pad20F;
-    bool          m_armed;                              // +0x210
-    char          pad211;
-    bool          m_touching;                                // +0x212
-    char          pad213[0x215 - 0x213];
-    char          m_control;                            // +0x215 1 = local human player
-    char          m_section;                            // +0x216 section the car is in, -1 = none
-    char          m_stream;                             // +0x217 index of the world streamer used
-    char          m_armValue;                           // +0x218
-    char          pad219[0x260 - 0x219];
-    CVec4         m_centreOffset;                                // +0x260
-    char          pad270[0x2B0 - 0x270];
-    int           m_ownerCar;                                // +0x2B0
-    float         m_age;                                // +0x2B4
-    char          pad2B8[2];
-    char          m_partKind;                                // +0x2BA
-    char          m_2BB;                                // +0x2BB
-    char          pad2BC[0x4D0 - 0x2BC];
 };
-typedef char CheckSize_CVtCar[sizeof(CB3CollidingBody) == 0x4D0 ? 1 : -1];
+typedef char CheckSize_CVtCar[sizeof(CB3CollidingBody) == 0x220 ? 1 : -1];
+
+// The virtual functions that every body has, for a call through the object's own table (the tables: vehicle/cartables.h).
+struct CBodySlots
+{
+    virtual void Update(float dt);                      // slot 0
+    virtual void Release();                             // slot 1 forgets the car, prop or tuning record it belongs to
+    virtual void StartCrashing(int racerIndex, int unused);     // slot 2 CB3CollidingBody::Arm or what replaces it
+    virtual void StopCrashing();                        // slot 3
+    virtual void CollideWithWorld();                    // slot 4 before the bodies' contacts with each other
+};
+// A cast at each use and no helper function: 0x110AF0 changes with one.
 
 // 0x0010A440 (m=EAX, car=EDX): sets the car's world matrix and its copy at +0x70.
 void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m);
@@ -95,5 +65,11 @@ bool AddContactTri(CMeshItem *item, CB3CollidingBody *car);
 
 // 0x001073E0 (car on the stack, ret 4).
 void __stdcall CollideWheelWithWorld(CB3CollidingBody *car);
+
+// 0x00109270 (rigidbody.cpp, ret 4): puts a body in its start state: no speed, no forces, no contacts, mass 1. Returns true.
+bool __stdcall PrepareCollidingBody(CB3CollidingBody *body);
+// 0x00106720 (rigidbody.cpp, body=EAX, n=ECX, the rest on the stack, ret 0x10): the impulse at a contact point (normal n,
+// closing velocity vel, restitution e): the vector goes to `out`, its size is returned.
+float __stdcall ContactImpulse(CB3CollidingBody *body, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 
 #endif

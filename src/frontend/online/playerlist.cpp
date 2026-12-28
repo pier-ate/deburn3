@@ -65,15 +65,6 @@ const CVec2 kPanelSize(544.0f, 288.0f);                                 // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants266(float r) { return r * krColumnGap + r * krHeadingTextHeight + r * krPopupWidth; }
 
-// The fields OnlineFriendsActivate fills (CB3OnlinePlayersMenuPage keeps them as padding).
-struct CFriendsScreenView
-{
-    char     m_pad00[0xcf4];
-    UTF16   *m_names[10];               // +0xCF4 the persona names, 0x10 characters each
-    UTF16   *m_extra[10];               // +0xD1C
-    UTF16   *m_workText;                     // +0xD44 0x10 characters
-    UTF16   *m_unusedText;                     // +0xD48 0x20 characters
-};
 // The list record's position and count, as ints (the inline setter of the other online screens).
 static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
 {
@@ -81,7 +72,7 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
     list->count = count;
 }
 #include "core/vec2init.h"
-#define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
+#define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, CTexture **)  // 0x00464618 (g_carSlots+0x600)
 #include "frontend/fetextures.h"        // g_lobbyIconsTexture
 #include "net/recentplayers.h"
 #define g_recentPlayers IN_OBJECT(g_netSession, 0x9970, CRecentPlayers *)  // 0x0057C2F0 the players met online last
@@ -93,7 +84,6 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
 bool OnlineFriendsActivate(void *screen)
 {
     CB3OnlinePlayersMenuPage *self = (CB3OnlinePlayersMenuPage *)screen;
-    CFriendsScreenView *view = (CFriendsScreenView *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;
@@ -106,20 +96,20 @@ bool OnlineFriendsActivate(void *screen)
     do {
         UTF16 *text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
-        view->m_names[n] = text;
+        self->m_names[n] = text;
         text = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
-        view->m_extra[n] = text;
+        self->m_extra[n] = text;
         n++;
     } while (n < 10);
     UTF16 *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x10;
-    view->m_workText = text;
+    self->m_workText = text;
     text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    view->m_unusedText = text;
+    self->m_unusedText = text;
     for (int i = 0; i < g_numFriends; i++)
-        Utf8ToUnicode(g_recentPlayers.names[(unsigned char)i], view->m_names[i], 0x10);
+        Utf8ToUnicode(g_recentPlayers.names[(unsigned char)i], self->m_names[i], 0x10);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_prompts.Prepare(0x145, 3);
@@ -184,69 +174,46 @@ void CB3OnlinePlayersMenuPage::PollMailSent()
     }
 }
 
-// The button flags of a player's input record that the page menu reads (shorts; placeholders).
-struct COnlineMenuKeys
-{
-    char  m_pad00[0x10];
-    short m_left;                         // +0x10 left
-    char  m_pad12[0x1C - 0x12];
-    short m_right;                         // +0x1C right
-    char  m_pad1E[0x28 - 0x1E];
-    short m_up;                         // +0x28 up
-    char  m_pad2A[0x34 - 0x2A];
-    short m_down;                         // +0x34 down
-    char  m_pad36[0x40 - 0x36];
-    short m_accept;                         // +0x40 accept
-    char  m_pad42[0x58 - 0x42];
-    short m_back;                         // +0x58 back
-    char  m_pad5A[0xA0 - 0x5A];
-    short m_shiftPage;                         // +0xA0 page 1
-    char  m_padA2[0xAC - 0xA2];
-    short m_capsLock;                         // +0xAC page 2
-    char  m_padAE[0xB8 - 0xAE];
-    short m_symbols;                         // +0xB8 page 3
-};
-
 // FUNCTION: 0x000abb90 ?UpdateKeyboard@CB3OnlinePlayersMenuPage@@QAEXXZ
 // State 3, the keyboard for a message: back returns to the menu (state 1), the d-pad moves its cursor,
 // accept presses the key, and the page buttons of the active player (or of any pad, page 4) switch pages.
 // Must be one if / else if chain without returns in the arms.
 void CB3OnlinePlayersMenuPage::UpdateKeyboard()
 {
-    COnlineMenuKeys *in = (COnlineMenuKeys *)&g_onlinePlayers[g_onlineActivePlayer];
-    if (in->m_back) {
+    CPad *in = &g_onlinePlayers[g_onlineActivePlayer];
+    if (in->menu.rep[kMenuBack].pressed) {
         g_sfx.Play(g_sfx.m_frontEndBank, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
         if (m_state == STATE_TYPING_MAIL) {
             m_state = STATE_MENU;
             g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
         }
-    } else if (in->m_left) {
+    } else if (in->menu.rep[kMenuLeft].pressed) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
         g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-    } else if (in->m_right) {
+    } else if (in->menu.rep[kMenuRight].pressed) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextRight();
         g_sfx.Play(g_sfx.m_frontEndBank, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-    } else if (in->m_up) {
+    } else if (in->menu.rep[kMenuUp].pressed) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextUp();
         g_sfx.PlayKbMove();
-    } else if (in->m_down) {
+    } else if (in->menu.rep[kMenuDown].pressed) {
         g_widgetMgr.m_onScreenKeyboard.SelectNextDown();
         g_sfx.PlayKbMove();
-    } else if (in->m_accept) {
+    } else if (in->menu.rep[kMenuAccept].pressed) {
         CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
         w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
-    } else if (in->m_shiftPage) {
+    } else if (in->menu.rep[kMenuLeftTrigger].pressed) {
         g_widgetMgr.m_onScreenKeyboard.SelectShift();
         g_sfx.PlayKbSelect();
-    } else if (in->m_capsLock) {
+    } else if (in->menu.rep[kMenuRightTrigger].pressed) {
         g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
         g_sfx.PlayKbSelect();
     } else {
-        bool page3 = false;
+        bool symbols = false;
         if (in)
-            page3 = in->m_symbols != 0;
-        if (page3) {
+            symbols = in->menu.rep[kMenuBlack].pressed != 0;
+        if (symbols) {
             g_widgetMgr.m_onScreenKeyboard.SelectSymbols();
             g_sfx.PlayKbSelect();
         } else {
@@ -256,7 +223,7 @@ void CB3OnlinePlayersMenuPage::UpdateKeyboard()
                 CPad *p = pads[i];
                 bool hit = false;
                 if (p)
-                    hit = p->menu.rep[15].pressed != 0;
+                    hit = p->menu.rep[kMenuWhite].pressed != 0;
                 if (hit) {
                     g_sfx.PlayKbSelect();
                     g_widgetMgr.m_onScreenKeyboard.SelectAccents();
@@ -285,7 +252,7 @@ void CB3OnlinePlayersMenuPage::CloseWidgets()
     }
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    g_widgetMgr.m_table.PrepareSplitBackground(&kClosePanelAnchor, &g_feTextBoxSize,&kClosePanelSize, m_table);
+    g_widgetMgr.m_table.PrepareSplitBackground(&kClosePanelAnchor, &g_feTextBoxSize, &kClosePanelSize, &m_table);
     g_widgetMgr.m_table.FitToText();
 }
 
@@ -381,7 +348,7 @@ void CB3OnlinePlayersMenuPage::BuildMenu()
 // back/home leave the screen.
 void CB3OnlinePlayersMenuPage::UpdatePlayerList()
 {
-    COnlinePlayerInput *nav = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *nav = &g_onlinePlayers[g_onlineActivePlayer];
     CB3TableSelectComponent &bar = g_widgetMgr.m_tableSelect;
     if (!bar.m_active) {
         bar.m_active = true;
@@ -395,7 +362,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
     g_buddyClient.m_kicked = false;
     if (kicked)
         LayoutTable();
-    if (nav->m_up && m_nameList.pos) {
+    if (nav->menu.rep[kMenuUp].pressed && m_nameList.pos) {
         m_nameList.pos--;
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
@@ -405,7 +372,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
                 g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
         }
     }
-    if (nav->m_down && m_nameList.pos + 1 < m_nameList.count) {
+    if (nav->menu.rep[kMenuDown].pressed && m_nameList.pos + 1 < m_nameList.count) {
         m_nameList.pos++;
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
@@ -414,14 +381,14 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
         }
-    } else if (nav->m_accept) {
+    } else if (nav->menu.rep[kMenuAccept].pressed) {
         PlayFeStartSound();
         strncpy(m_name, g_recentPlayers.names[(unsigned char)m_nameList.pos], 0x10);
         BuildMenu();
     }
-    if (nav->m_back)
+    if (nav->menu.rep[kMenuBack].pressed)
         OnlineScreenBack(3);
-    else if (nav->m_openMenu) {
+    else if (nav->menu.rep[kMenuY].pressed) {
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -435,20 +402,20 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
 // text / report prompts, or leaves with a result code); back returns to the persona list.
 void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
 {
-    COnlinePlayerInput *nav = &g_onlinePlayers[g_onlineActivePlayer];
+    CPad *nav = &g_onlinePlayers[g_onlineActivePlayer];
     if (!m_name[0]) {
         CloseWidgets();
         return;
     }
-    if (nav->m_up && m_menuList.pos) {
+    if (nav->menu.rep[kMenuUp].pressed && m_menuList.pos) {
         m_menuList.pos--;
         return;
     }
-    if (nav->m_down && m_menuList.pos + 1 < m_menuList.count) {
+    if (nav->menu.rep[kMenuDown].pressed && m_menuList.pos + 1 < m_menuList.count) {
         m_menuList.pos++;
         return;
     }
-    if (nav->m_accept && !m_items[m_menuList.pos].disabled) {
+    if (nav->menu.rep[kMenuAccept].pressed && !m_items[m_menuList.pos].disabled) {
         g_sfx.PlaySelect();
         switch (m_values[m_menuList.pos]) {
         case 0:
@@ -484,9 +451,9 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerMenu()
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
-    } else if (nav->m_back) {
+    } else if (nav->menu.rep[kMenuBack].pressed) {
         CloseWidgets();
-    } else if (nav->m_openMenu) {
+    } else if (nav->menu.rep[kMenuY].pressed) {
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -648,73 +615,6 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
 extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (its name is a guess)
 struct CFont;
 
-// One axis entry of the table (a row or a column): the two extents and a flag (0xC bytes).
-struct SPersonaTableAxis
-{
-    float a, b;
-    bool  flag;
-};
-// One cell: the two draw callbacks and their context (0xC bytes; a row is four of them).
-struct SPersonaTableCell
-{
-    void (*draw)();
-    void (*drawText)();
-    void *data;
-};
-// The table's records, laid over the screen (CB3OnlinePlayersMenuPage keeps them as padding in m_table).
-struct SPersonaTableCellRow             // a row of the grid: four cells (0x30 bytes)
-{
-    SPersonaTableCell m_col[4];
-    SPersonaTableCell &operator[](int i) { return m_col[i]; }
-};
-struct SPersonaTableText             // 0x50 bytes: the label's sprite record
-{
-    char        m_pad00[0x20];
-    CVec4       colour;                 // +0x20
-    CVec2       pivot;                  // +0x30
-    char        m_pad38[8];
-    float       height;                 // +0x40
-    CFont      *font;                   // +0x44
-    const UTF16 *text;                  // +0x48
-    int         m_style;                   // +0x4C
-};
-struct SPersonaTableIcon             // 0x40 bytes: an icon's sprite record
-{
-    CVec4       colour;                 // +0x00
-    CVec2       size;                   // +0x10
-    CVec2       pivot;                  // +0x18
-    CFeUVRect   uv;                     // +0x20
-    int         texture;                // +0x30
-    char        m_pad34[0xC];
-};
-struct SPersonaTable               // the screen up to +0xD48 (16-aligned for the CVec4 colours)
-{
-    char        m_pad00[0x18];
-    CVec2       m_extent;               // +0x18
-    int         m_rowCount;             // +0x20
-    int         m_colCount;             // +0x24
-    SPersonaTableAxis *m_rowAxis;       // +0x28
-    SPersonaTableAxis *m_colAxis;       // +0x2C
-    SPersonaTableCell *m_cellTable;     // +0x30
-    UTF16      *m_textBuffer;           // +0x34 (the 0xD44 buffer)
-    SPersonaTableAxis m_rows[11];       // +0x38
-    SPersonaTableAxis m_cols[4];        // +0xBC
-    SPersonaTableCellRow m_cells[11];   // +0xEC
-    SPersonaTableText m_labelA[10];  // +0x300 the persona names
-    SPersonaTableText m_title;       // +0x620
-    SPersonaTableText m_labelB[10];  // +0x670 the second column of text
-    SPersonaTableText m_caption;     // +0x990
-    SPersonaTableIcon m_icons[10];   // +0x9E0
-    SPersonaTableIcon m_arrow;       // +0xC60
-    char        m_padCA0[0xCF4 - 0xCA0];
-    UTF16      *m_names[10];            // +0xCF4
-    UTF16      *m_extra[10];            // +0xD1C
-    UTF16      *m_workText;                  // +0xD44
-};
-typedef char CheckOffset_SPersonaTable_cells[offsetof(SPersonaTable, m_cells) == 0xEC ? 1 : -1];
-typedef char CheckOffset_SPersonaTable_labelA[offsetof(SPersonaTable, m_labelA) == 0x300 ? 1 : -1];
-typedef char CheckOffset_SPersonaTable_names[offsetof(SPersonaTable, m_names) == 0xCF4 ? 1 : -1];
-typedef char CheckOffset_SPersonaTable_workText[offsetof(SPersonaTable, m_workText) == 0xD44 ? 1 : -1];
 // Whether the named player was asked to be a friend. Returns 0, or 5 when the library does not know the player (as
 // CBuddyClient::IsMuted, 0x1BDD50).
 static __forceinline int WasAskedAsFriend(const char *name, bool *out)
@@ -728,148 +628,147 @@ static __forceinline int WasAskedAsFriend(const char *name, bool *out)
     return 0;
 }
 // FUNCTION: 0x000acb90 ?LayoutTable@CB3OnlinePlayersMenuPage@@QAEXXZ
-// Lays the 11 x 4 table out: the row and column extents, the title and caption labels, ten rows of
-// two labels and an icon, the arrow icon, and the 11 x 4 grid of cell callbacks (row 0 is the header;
-// rows 1.. show the player's icons when the friends library knows the name).
+// Lays the 11 x 4 table out: the sizes of the rows and columns, the captions, two texts and an icon for each player, the
+// message icon, and what each cell draws (rows 1.. show the icons when the friends library knows the name).
 // ONLY-MATCHING: the order of the statements and the form of the tests must stay.
 void CB3OnlinePlayersMenuPage::LayoutTable()
 {
-    SPersonaTable *t = (SPersonaTable *)this;
-    t->m_rowAxis = t->m_rows;
-    t->m_colAxis = t->m_cols;
-    t->m_cellTable = &t->m_cells[0][0];
-    t->m_textBuffer = t->m_workText;
-    t->m_rowCount = 11;
-    t->m_colCount = 4;
-    t->m_extent = CVec2(-1.0f, -1.0f);
-    t->m_cols[0].b = krTableTextHeight;
-    t->m_cols[0].a = 7.0f;
-    t->m_cols[0].flag = false;
-    t->m_cols[1].b = krArrowIconWidth;
-    t->m_cols[1].a = 10.0f;
-    t->m_cols[1].flag = false;
-    t->m_cols[2].flag = false;
-    t->m_cols[2].a = 10.0f;
-    t->m_cols[2].b = 464.0f;
-    t->m_cols[3].a = 0.0f;
-    t->m_cols[3].b = 0.0f;
-    t->m_cols[3].flag = false;
-    t->m_rows[0].b = krTableTextHeight;
-    t->m_rows[0].a = 0.0f;
-    t->m_rows[0].flag = false;
+    CB3OnlinePlayersMenuPage *t = this;
+    t->m_table.rows = t->m_tableRows;
+    t->m_table.cols = t->m_tableCols;
+    t->m_table.cells = &t->m_cells[0][0];
+    t->m_table.workText = t->m_workText;
+    t->m_table.numRows = 11;
+    t->m_table.numCols = 4;
+    t->m_table.maxSize = CVec2(-1.0f, -1.0f);
+    t->m_tableCols[0].size = krTableTextHeight;
+    t->m_tableCols[0].gap = 7.0f;
+    t->m_tableCols[0].flexible = false;
+    t->m_tableCols[1].size = krArrowIconWidth;
+    t->m_tableCols[1].gap = 10.0f;
+    t->m_tableCols[1].flexible = false;
+    t->m_tableCols[2].flexible = false;
+    t->m_tableCols[2].gap = 10.0f;
+    t->m_tableCols[2].size = 464.0f;
+    t->m_tableCols[3].gap = 0.0f;
+    t->m_tableCols[3].size = 0.0f;
+    t->m_tableCols[3].flexible = false;
+    t->m_tableRows[0].size = krTableTextHeight;
+    t->m_tableRows[0].gap = 0.0f;
+    t->m_tableRows[0].flexible = false;
     // must be written out, no loop or setter
-    t->m_rows[1].a = 1.0f;
-    t->m_rows[1].b = krTableTextHeight;
-    t->m_rows[1].flag = false;
-    t->m_rows[2].a = 1.0f;
-    t->m_rows[2].b = krTableTextHeight;
-    t->m_rows[2].flag = false;
-    t->m_rows[3].a = 1.0f;
-    t->m_rows[3].b = krTableTextHeight;
-    t->m_rows[3].flag = false;
-    t->m_rows[4].a = 1.0f;
-    t->m_rows[4].b = krTableTextHeight;
-    t->m_rows[4].flag = false;
-    t->m_rows[5].a = 1.0f;
-    t->m_rows[5].b = krTableTextHeight;
-    t->m_rows[5].flag = false;
-    t->m_rows[6].a = 1.0f;
-    t->m_rows[6].b = krTableTextHeight;
-    t->m_rows[6].flag = false;
-    t->m_rows[7].a = 1.0f;
-    t->m_rows[7].b = krTableTextHeight;
-    t->m_rows[7].flag = false;
-    t->m_rows[8].a = 1.0f;
-    t->m_rows[8].b = krTableTextHeight;
-    t->m_rows[8].flag = false;
-    t->m_rows[9].a = 1.0f;
-    t->m_rows[9].b = krTableTextHeight;
-    t->m_rows[9].flag = false;
-    t->m_rows[10].a = 1.0f;
-    t->m_rows[10].b = krTableTextHeight;
-    t->m_rows[10].flag = false;
+    t->m_tableRows[1].gap = 1.0f;
+    t->m_tableRows[1].size = krTableTextHeight;
+    t->m_tableRows[1].flexible = false;
+    t->m_tableRows[2].gap = 1.0f;
+    t->m_tableRows[2].size = krTableTextHeight;
+    t->m_tableRows[2].flexible = false;
+    t->m_tableRows[3].gap = 1.0f;
+    t->m_tableRows[3].size = krTableTextHeight;
+    t->m_tableRows[3].flexible = false;
+    t->m_tableRows[4].gap = 1.0f;
+    t->m_tableRows[4].size = krTableTextHeight;
+    t->m_tableRows[4].flexible = false;
+    t->m_tableRows[5].gap = 1.0f;
+    t->m_tableRows[5].size = krTableTextHeight;
+    t->m_tableRows[5].flexible = false;
+    t->m_tableRows[6].gap = 1.0f;
+    t->m_tableRows[6].size = krTableTextHeight;
+    t->m_tableRows[6].flexible = false;
+    t->m_tableRows[7].gap = 1.0f;
+    t->m_tableRows[7].size = krTableTextHeight;
+    t->m_tableRows[7].flexible = false;
+    t->m_tableRows[8].gap = 1.0f;
+    t->m_tableRows[8].size = krTableTextHeight;
+    t->m_tableRows[8].flexible = false;
+    t->m_tableRows[9].gap = 1.0f;
+    t->m_tableRows[9].size = krTableTextHeight;
+    t->m_tableRows[9].flexible = false;
+    t->m_tableRows[10].gap = 1.0f;
+    t->m_tableRows[10].size = krTableTextHeight;
+    t->m_tableRows[10].flexible = false;
 
     // The title and the caption.
-    t->m_title.colour = g_feFade.colour;
-    t->m_title.pivot = CVec2(0.0f, 0.0f);
-    t->m_title.height = krTableTextHeight;
-    t->m_title.font = g_graphicsManager.m_fontSmall;
-    t->m_title.m_style = 0;
-    t->m_title.text = g_textBank->strings[0x394];
-    t->m_title.pivot = CVec2(0.0f, 0.0f);
-    t->m_caption.colour = g_feFade.colour;
-    t->m_caption.height = krTableTextHeight;
-    t->m_caption.pivot = CVec2(0.0f, 0.0f);
-    t->m_caption.font = g_graphicsManager.m_fontSmall;
-    t->m_caption.m_style = 0;
-    t->m_caption.text = g_textBank->strings[0x2FBC / 4];
-    t->m_caption.pivot = CVec2(1.0f, 0.0f);
+    t->m_nameCaption.colour = g_feFade.colour;
+    t->m_nameCaption.pivot = CVec2(0.0f, 0.0f);
+    t->m_nameCaption.height = krTableTextHeight;
+    t->m_nameCaption.font = g_graphicsManager.m_fontSmall;
+    t->m_nameCaption.style = 0;
+    t->m_nameCaption.text = g_textBank->strings[0x394];
+    t->m_nameCaption.pivot = CVec2(0.0f, 0.0f);
+    t->m_extraCaption.colour = g_feFade.colour;
+    t->m_extraCaption.height = krTableTextHeight;
+    t->m_extraCaption.pivot = CVec2(0.0f, 0.0f);
+    t->m_extraCaption.font = g_graphicsManager.m_fontSmall;
+    t->m_extraCaption.style = 0;
+    t->m_extraCaption.text = g_textBank->strings[0x2FBC / 4];
+    t->m_extraCaption.pivot = CVec2(1.0f, 0.0f);
 
     // Ten rows: two labels and an icon each.
     for (int i = 0; i < 10; i++) {
-        t->m_labelA[i].colour = g_feFade.colour;
-        t->m_labelA[i].height = krTableTextHeight;
-        t->m_labelA[i].font = g_graphicsManager.m_fontSmall;
-        t->m_labelA[i].m_style = 0;
-        t->m_labelA[i].text = t->m_names[i];
-        t->m_labelA[i].pivot = CVec2(0.0f, 0.0f);
-        t->m_labelB[i].colour = g_feFade.colour;
-        t->m_labelB[i].height = krTableTextHeight;
-        t->m_labelB[i].font = g_graphicsManager.m_fontSmall;
-        t->m_labelB[i].m_style = 0;
-        t->m_labelB[i].text = t->m_extra[i];
-        t->m_labelB[i].pivot = CVec2(1.0f, 0.0f);
-        t->m_icons[i].size = CVec2(20.0f, 22.0f);
-        t->m_icons[i].colour = g_feFade.colour;
-        t->m_icons[i].texture = g_sentFriendRequestTexture;
-        t->m_icons[i].uv.uv0 = g_iconRects[0].uv0;
-        t->m_icons[i].uv.uv1 = g_iconRects[0].uv1;
-        t->m_icons[i].pivot = CVec2(0.5f, 0.5f);
+        t->m_nameTexts[i].colour = g_feFade.colour;
+        t->m_nameTexts[i].height = krTableTextHeight;
+        t->m_nameTexts[i].font = g_graphicsManager.m_fontSmall;
+        t->m_nameTexts[i].style = 0;
+        t->m_nameTexts[i].text = t->m_names[i];
+        t->m_nameTexts[i].pivot = CVec2(0.0f, 0.0f);
+        t->m_extraTexts[i].colour = g_feFade.colour;
+        t->m_extraTexts[i].height = krTableTextHeight;
+        t->m_extraTexts[i].font = g_graphicsManager.m_fontSmall;
+        t->m_extraTexts[i].style = 0;
+        t->m_extraTexts[i].text = t->m_extra[i];
+        t->m_extraTexts[i].pivot = CVec2(1.0f, 0.0f);
+        t->m_requestIcons[i].size = CVec2(20.0f, 22.0f);
+        t->m_requestIcons[i].colour = g_feFade.colour;
+        t->m_requestIcons[i].texture = g_sentFriendRequestTexture;
+        t->m_requestIcons[i].uv0 = g_iconRects[0].uv0;
+        t->m_requestIcons[i].uv1 = g_iconRects[0].uv1;
+        t->m_requestIcons[i].pivot = CVec2(0.5f, 0.5f);
     }
-    // The arrow icon: white, with its pivot on the left edge.
-    t->m_arrow.size = CVec2(krArrowIconWidth, krArrowIconHeight);
+    // The message icon: white, with its pivot on the left edge.
+    t->m_messageIcon.size = CVec2(krArrowIconWidth, krArrowIconHeight);
     {
         CVec4 white;
         white.x = 1.0f;
         white.y = 1.0f;
         white.z = 1.0f;
         white.w = 1.0f;
-        t->m_arrow.colour = white;
+        t->m_messageIcon.colour = white;
     }
-    t->m_arrow.texture = (int)g_lobbyIconsTexture;
-    t->m_arrow.uv.uv0 = g_iconRects[4].uv0;
-    t->m_arrow.uv.uv1 = g_iconRects[4].uv1;
-    t->m_arrow.pivot = CVec2(0.0f, 0.5f);
+    t->m_messageIcon.texture = g_lobbyIconsTexture;
+    t->m_messageIcon.uv0 = g_iconRects[4].uv0;
+    t->m_messageIcon.uv1 = g_iconRects[4].uv1;
+    t->m_messageIcon.pivot = CVec2(0.0f, 0.5f);
 
     // The grid of cell callbacks.
     for (int row = 0; row < 11; row++) {
         for (int col = 0; col < 4; col++) {
             if (row == 0 && col == 2) {
-                t->m_cells[row].m_col[col].draw = (void (*)())DrawFeCellFitB;
-                t->m_cells[row].m_col[col].drawText = (void (*)())FeDrawCellText;
-                t->m_cells[row].m_col[col].data = &t->m_title;
+                t->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
+                t->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                t->m_cells[row][col].record = &t->m_nameCaption;
             } else if (row == 0 && col == 0) {
-                t->m_cells[row].m_col[col].draw = 0;
-                t->m_cells[row].m_col[col].drawText = 0;
+                t->m_cells[row][col].draw = 0;
+                t->m_cells[row][col].measure = 0;
             } else if (row == 0 && col == 1) {
-                t->m_cells[row].m_col[col].draw = 0;
-                t->m_cells[row].m_col[col].drawText = 0;
+                t->m_cells[row][col].draw = 0;
+                t->m_cells[row][col].measure = 0;
             } else if (row == 0 && col == 3) {
-                t->m_cells[row].m_col[col].draw = 0;
-                t->m_cells[row].m_col[col].drawText = 0;
-                t->m_cells[row].m_col[col].data = &t->m_caption;
+                t->m_cells[row][col].draw = 0;
+                t->m_cells[row][col].measure = 0;
+                t->m_cells[row][col].record = &t->m_extraCaption;
             } else if (col == 0) {
                 bool blocked = false;
                 if (g_buddyClient.m_connected && row - 1 < g_numFriends)
                     WasAskedAsFriend(g_recentPlayers.names[(unsigned char)(row - 1)], &blocked);
                 if (!blocked) {
-                    t->m_cells[row].m_col[col].draw = 0;
-                    t->m_cells[row].m_col[col].drawText = 0;
+                    t->m_cells[row][col].draw = 0;
+                    t->m_cells[row][col].measure = 0;
                 } else {
-                    t->m_cells[row].m_col[col].draw = (void (*)())DrawFeIcon;
-                    t->m_cells[row].m_col[col].drawText = (void (*)())FeDrawIconTextAt;
+                    t->m_cells[row][col].draw = (PTableCellCb)DrawFeIcon;
+                    t->m_cells[row][col].measure = (PTableCellCb)FeDrawIconTextAt;
                 }
-                t->m_cells[row].m_col[col].data = &t->m_icons[row - 1];
+                t->m_cells[row][col].record = &t->m_requestIcons[row - 1];
             } else if (col == 1) {
                 int message = 0;
                 if (g_buddyClient.m_connected && row - 1 < g_numFriends) {
@@ -878,21 +777,21 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
                         message = BuddyRosterHasMessage(entry);
                 }
                 if (message == 0) {
-                    t->m_cells[row].m_col[col].draw = 0;
-                    t->m_cells[row].m_col[col].drawText = 0;
+                    t->m_cells[row][col].draw = 0;
+                    t->m_cells[row][col].measure = 0;
                 } else {
-                    t->m_cells[row].m_col[col].draw = (void (*)())DrawFeIcon;
-                    t->m_cells[row].m_col[col].drawText = (void (*)())FeDrawIconTextAt;
+                    t->m_cells[row][col].draw = (PTableCellCb)DrawFeIcon;
+                    t->m_cells[row][col].measure = (PTableCellCb)FeDrawIconTextAt;
                 }
-                t->m_cells[row].m_col[col].data = &t->m_arrow;
+                t->m_cells[row][col].record = &t->m_messageIcon;
             } else if (col == 2) {
-                t->m_cells[row].m_col[col].draw = (void (*)())DrawFeCellFitB;
-                t->m_cells[row].m_col[col].drawText = (void (*)())FeDrawCellText;
-                t->m_cells[row].m_col[col].data = &t->m_labelA[row - 1];
+                t->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
+                t->m_cells[row][col].measure = (PTableCellCb)FeDrawCellText;
+                t->m_cells[row][col].record = &t->m_nameTexts[row - 1];
             } else if (col == 3) {
-                t->m_cells[row].m_col[col].draw = 0;
-                t->m_cells[row].m_col[col].drawText = 0;
-                t->m_cells[row].m_col[col].data = &t->m_labelB[row - 1];
+                t->m_cells[row][col].draw = 0;
+                t->m_cells[row][col].measure = 0;
+                t->m_cells[row][col].record = &t->m_extraTexts[row - 1];
             }
         }
     }

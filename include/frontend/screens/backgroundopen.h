@@ -52,7 +52,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            FeCameraSetup(w->m_picture, &anchor, &tint, &pivot, &size, &g_frontEnd.m_movie);
+            SetupMovieSprite(w->m_picture, &anchor, &tint, &pivot, &size, &g_frontEnd.m_movie);
         } else {
             w->m_movieStarted = false;
             w->m_movieLoaded = false;
@@ -77,7 +77,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             CVec2 size(g_feBackgroundWidth, 352.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
-            FeCameraSetup(w->m_picture, &anchor, &tint, &pivot, &size, &g_frontEnd.m_movie);
+            SetupMovieSprite(w->m_picture, &anchor, &tint, &pivot, &size, &g_frontEnd.m_movie);
         } else {
             w->m_movieStarted = false;
             w->m_movieLoaded = false;
@@ -99,7 +99,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         CVec2 size(g_feBackgroundWidth, 352.0f);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 64.0f);
-        FeCameraSetup(w->m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
+        SetupMovieSprite(w->m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
         w->FadeTo(-1.0f);
         w->LayPattern();
         return true;
@@ -110,7 +110,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
             CVec2 size(g_feBackgroundWidth, 480.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 0.0f);
-            FeCameraSetup(w->m_picture, &anchor, &g_feFade.m_white, &pivot, &size,
+            SetupMovieSprite(w->m_picture, &anchor, &g_feFade.m_white, &pivot, &size,
                           &g_frontEnd.m_movie);
         }
         CFeSprite *mark = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, l2);

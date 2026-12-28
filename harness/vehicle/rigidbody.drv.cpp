@@ -39,14 +39,12 @@ CMat3 *volatile g_mat3;
 float *volatile g_overlapOut;
 volatile float g_f1, g_f2, g_f3;
 const CVec4 *volatile g_axis;
-const CMatrix *volatile g_boxA, *volatile g_boxB;
+const COrientedBox *volatile g_boxA, *volatile g_boxB;
+const CMatrix *volatile g_matB;
 void *volatile harness_escape[] = { &g_velOut,  &g_contactLock, &g_worldStreams, &g_session, &g_game.crashSetup2P };
 
-struct CImpulseBody;
-struct COrientedBox;
 CVec4 DeepestCorner(const COrientedBox *box, const CVec4 *p);
 COrientedBox *volatile g_obox;
-float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 extern "C" __declspec(dllexport) void HarnessEntry(CB3CollidingBody *car, const CMatrix *m, int n, CPlayerCar *pc, const CVec4 *p)
 {
     // 0x107357: edi = car
@@ -62,16 +60,15 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3CollidingBody *car, const 
     g_velOut = pc->VelocityAt(p);
     StopImmediately(pc);
     g_velOut = DeepestCorner(g_obox, g_pt);   // 0x108BFD (box=ECX, p on the stack)
-    g_f1 = ContactImpulse((CImpulseBody *)pc, g_axis, g_pt, g_dir, g_f1, g_pt);   // 0x10771C / 0x10A010
+    g_f1 = ContactImpulse((CB3CollidingBody *)pc, g_axis, g_pt, g_dir, g_f1, g_pt);   // 0x10771C / 0x10A010
     g_sepSink += IsSeparatingAxis(g_axis, g_boxA, g_boxB, g_overlapOut);   // 0x10869C
-    g_sepSink += BodiesTouch(g_boxA, g_m2, 1, g_boxB, g_m1, g_m1, g_pt, g_dir);   // 0x113A5D
+    g_sepSink += BodiesTouch(g_boxA, g_m2, 1, g_matB, g_m1, g_m1, g_pt, g_dir);   // 0x113A5D
     Mat3Transpose(g_mat3);                 // 0x10920B
     ((CVehicle *)pc)->SetInertia(g_f1, g_f2, g_f3);   // 0x109CC8 / 0x1203BA
 }
 
 // 0x1068A0: this=ESI (callers 0x110390 / 0x110780: lea esi,[ebp+0xd3380]; loop over 0x40 slots of 0x4E0).
-struct CLooseBodyPart;
-void ConstructBodyPart(CLooseBodyPart *s);
+#include "vehicle/looseobjects.h"
 #include "vehicle/contactstore.h"
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
@@ -91,7 +88,7 @@ extern "C" __declspec(dllexport) void HarnessEntry3(CVehicle *car)
 }
 
 // 0x108240: called from 0x1084E0 (box=ECX, out6=EDX, hidden return slot + in on the stack).
-CBoxLimits *volatile g_boxLim;
+COrientedBox *volatile g_boxLim;
 float *volatile g_out6;
 const CVec4 *volatile g_in108240;
 CVec4 g_res108240;
@@ -101,19 +98,14 @@ extern "C" __declspec(dllexport) void HarnessEntry4()
 }
 
 // 0x109270: called from 0x1068A0 / 0x119F40 / 0x11A020 / 0x122500 with the slot pushed.
-struct CLooseProp;
-bool __stdcall PrepareCollidingBody(CLooseProp *s);
-CLooseProp *volatile g_slot109270;
+CB3CollidingBody *volatile g_slot109270;
 extern "C" __declspec(dllexport) void HarnessEntry5()
 {
     g_sepSink += PrepareCollidingBody(g_slot109270);
 }
 
 // 0x1069C0 (callers 0x11148F, 0x1115B0 in AddBodyPart): part=EAX, car=ECX, kind pushed, obj=ESI.
-struct CCarObject;
-struct CMgrObj;
-bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CMgrObj *obj);
-extern "C" __declspec(dllexport) void HarnessEntryBind(int part, CCarObject *car, char kind, CMgrObj *obj)
+extern "C" __declspec(dllexport) void HarnessEntryBind(int part, CCarObject *car, char kind, CLooseBodyPart *obj)
 {
     BindMgrObj(car, part, kind, obj);
 }

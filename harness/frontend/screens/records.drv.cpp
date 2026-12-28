@@ -20,7 +20,7 @@
 #include "core/inobject.h"
 #include "frontend/trackselector.h"
 
-// ---- CRewardsCarView::Show 0x80BD0 (i1d) ----
+// ---- CB3MyBurnoutRewardsCarPage::Show 0x80BD0 (i1d) ----
 // The lobby is the carousel widget of g_widgetMgr: one storage, as in carselect.drv.cpp (esc527).
 // (b6x) g_carousel is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
 extern "C" __declspec(align(16)) char g_widgetMgrStorage[0x7640] = { 1 };
@@ -126,7 +126,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 // The callers (0x69340 and the flow code) pass `this` on the stack.
 extern "C" __declspec(dllexport) bool HarnessEntryShow()
 {
-    return RewardsCarPage().Show();
+    return g_screenMgr.m_myBurnoutRewardsCar.Show();
 }
 
 // ---- the driver of screens_020.cpp until q2x (tools/filemerge.py) ----

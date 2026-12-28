@@ -48,10 +48,10 @@ static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, 
     ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
 }
 
-// FUNCTION: 0x00072600 ?Show@CScreenView0D78@@QAE_NHH@Z
+// FUNCTION: 0x00072600 ?Show@CB3ConfirmPage@@QAE_NHH@Z
 // Makes the message screen (g_screenMgr.m_confirm) current (phase 2), shows the title backdrop and
 // the fader, and asks the prompt widget for the text `textId` with the two pad buttons. `code` is the result of a yes.
-bool CScreenView0D78::Show(int code, int textId)
+bool CB3ConfirmPage::Show(int code, int textId)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
@@ -137,7 +137,7 @@ static __forceinline void MsgStartScreenForward(int result)
 // stored code, 5 or a back press leaves with the back sound. m_loadingShown and the flag must be read again at every use.
 void CB3ConfirmPage::Update()
 {
-    CScreenView0D78 *view = (CScreenView0D78 *)this;
+    CB3ConfirmPage *view = this;
     g_widgetMgr.m_prompts.m_hidden = view->m_loadingShown;
     if (g_feFade.m_phase != 5)
         return;

@@ -42,7 +42,7 @@ public:
     int   m_padE4;                         // +0xE4
     CgsID m_track;                      // +0xE8 track of the first event
     CgsID m_events[5];                  // +0xF0 the crash events in order (m_numEvents)
-    struct CSeriesInfo *m_series;       // +0x118 the event picked on the map (series.h's g_seriesInfo, flowscreens.h's g_pickedSeriesSlot)
+    struct CSeriesInfo *m_series;       // +0x118 the event picked on the map (series.h's g_seriesInfo)
     int   m_pad11C[4];                     // +0x11C
     struct CSeriesStage *m_stages[5];   // +0x12C its stages (series.h's g_seriesTable)
     CgsID m_firstEvent;                 // +0x140 (g_tourEvent)

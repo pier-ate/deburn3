@@ -60,7 +60,7 @@ inline float UnplacedConstants51(float r) { return r * krStartCountdown; }
 // machines.
 static __forceinline void ClearOnlinePadShort()
 {
-    g_onlinePlayers[g_onlineActivePlayer].m_acceptHeld = 0;
+    g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
 }
 #include "frontend/frontendrequest.h"           // g_frontEndRequest
 extern class CB3MenuFlowFSM g_menuFlow;  // 0x00567170

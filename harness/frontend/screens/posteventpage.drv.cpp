@@ -38,7 +38,7 @@ int g_buttonTextIds[10];
 void *volatile g_026Escape[] = { &g_onlineStage, &g_frontEndRequest, &g_textBank, g_netSessionStorage, &g_session};   // esc284: g_promptButtons unescaped (game W0 A0)
 
 // 0x8A730: this=EAX, player=EDI (used twice after the opaque call)
-void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player)
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 {
     volatile int *p = &g_ssSink[g_ssSink[18]];
     p[0] = (int)screen;

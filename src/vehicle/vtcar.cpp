@@ -102,28 +102,28 @@ void CB3CollidingBody::CollectSurfaces()
 {
     m_contacts->count = 0;
     CMatrix *mat = m_matrix;
-    char stream = m_stream;
+    char stream = m_streamIndex;
     CVec4 p;
     BeginSurfaceProbe(&p, mat, m_boundRadius);
     const CVec4 *pos = &mat->row[3];
-    m_section = WorldSectionAt(&g_worldStreams[stream], pos);
-    if (m_section == -1 && m_control != 1 && g_session == &g_special) {
+    m_streamSection = WorldSectionAt(&g_worldStreams[stream], pos);
+    if (m_streamSection == -1 && m_driverKind != 1 && g_session == &g_special) {
         stream = 1 - stream;
-        m_stream = stream;
-        m_section = WorldSectionAt(&g_worldStreams[stream], pos);
+        m_streamIndex = stream;
+        m_streamSection = WorldSectionAt(&g_worldStreams[stream], pos);
     }
     // WalkB's 2nd and 3rd parameters are really the position and the callback (worldstream.h calls them fn and a).
-    if (m_section >= 0)
-        g_worldStreams[m_stream].WalkB(m_section, &p, (void *)CollectSurfaceCallback, this);
+    if (m_streamSection >= 0)
+        g_worldStreams[m_streamIndex].WalkB(m_streamSection, &p, (void *)CollectSurfaceCallback, this);
 }
 
 // FUNCTION: 0x00109e10
 // Marks the car as crashed; `value` is the racer that caused it.
 void CB3CollidingBody::Arm(char value, int)
 {
-    if (!m_armed) {
-        m_armValue = value;
-        m_armed = true;
+    if (!m_crashed) {
+        m_racerIndex = value;
+        m_crashed = true;
         m_atRest = false;
     }
 }
@@ -132,9 +132,9 @@ void CB3CollidingBody::Arm(char value, int)
 // Clears the crash state and the contact sums.
 void CB3CollidingBody::Reset()
 {
-    m_armed = false;
+    m_crashed = false;
     m_atRest = false;
-    m_armValue = -1;
+    m_racerIndex = -1;
     memset(&m_contactPoint, 0, 0x60);
     m_contactPoint.v = _mm_setzero_ps();
     m_contactNormal.v = _mm_setzero_ps();

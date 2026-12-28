@@ -176,8 +176,8 @@ struct SModeTimer { float value; float limit; int state; };
 void CB3CrashAftermathPage::Update()
 {
     CRowQueue *rows = Q(this);
-    COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
-    if (rows->phase == 1 && player->m_accept != 0 && rows->next < rows->count - 2) {
+    CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
+    if (rows->phase == 1 && player->menu.rep[kMenuAccept].pressed != 0 && rows->next < rows->count - 2) {
         rows->next = rows->count - 2;
         g_widgetMgr.m_aftermath.ResetTally();
         g_widgetMgr.m_aftermath.FreeRows();
@@ -192,7 +192,7 @@ void CB3CrashAftermathPage::Update()
     }
     switch (rows->phase) {
     case 0: {
-        if (player->m_accept != 0)
+        if (player->menu.rep[kMenuAccept].pressed != 0)
             rows->started = true;
         if (!rows->started && !FlowsPaused()) {
             UpdateCrashScore();

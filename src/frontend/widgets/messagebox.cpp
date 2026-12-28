@@ -113,8 +113,8 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     CVec2 *offset = &m_textParams.offset;   // must go through a pointer
     *offset = zero;
     m_textParams.font = g_graphicsManager.m_font;
-    m_textParams.a = -1;
-    m_textParams.b = -1;
+    m_textParams.firstLine = -1;
+    m_textParams.lastLine = -1;
     m_textParams.scale = 1.0f;
     m_textParams.size = kThirty;
     // each must go through its own pointer

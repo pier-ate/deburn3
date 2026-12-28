@@ -913,7 +913,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
             dir = -env;
         }
         s->Update(f->m_ambient, dir);
-        if (s->Style()->f5D || !g_trailsPassA) {
+        if (s->def->drawLookingBack || !g_trailsPassA) {
             float now = g_worldTime;
             if (now - s->lists[0].lastTime < s->lists[0].interval)
                 s->DrawList(&s->lists[0]);

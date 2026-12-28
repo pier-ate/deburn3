@@ -50,7 +50,7 @@ static const CgsID kFrontEndReturnState2 = 0x94413FA737AAA797ui64;
 // machines.
 static __forceinline void ClearOnlinePadShort()
 {
-    g_onlinePlayers[g_onlineActivePlayer].m_acceptHeld = 0;
+    g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
 }
 
 // FUNCTION: 0x00027d20

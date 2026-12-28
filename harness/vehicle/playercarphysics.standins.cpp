@@ -45,16 +45,7 @@ PIN_METHOD(CVehicle, StopCrashing, PFN_11FE90);
 // 0x123FD0 is real now (src/vehicle/playercarphysics.cpp, mvploop88). Its callee 0x106720 (car=EAX, n=ECX, the rest on
 // the stack, ret 0x10; src/vehicle/rigidbody.cpp) stays out of this TU:
 // esc218: the matched leaf body copied from there (R6h; the opaque stand-in took n in ESI, the game's is ECX).
-struct CImpulseBody
-{
-    char     pad00[0x40];
-    CMat3    m_invInertia;              // +0x40
-    char     pad70[0x1F0 - 0x70];
-    float    m_mass;                    // +0x1F0
-    char     pad1F4[0x204 - 0x1F4];
-    CMatrix *m_matrix;                  // +0x204
-};
-extern inline __declspec(noinline) float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
+extern inline __declspec(noinline) float __stdcall ContactImpulse(CB3CollidingBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
 {
     __m128 nv = n->v;
     float vn = n->Dot(*vel);
@@ -81,7 +72,7 @@ void CVehicle::SetVelocity(const CVec4 &v)
     g_clob(1);
     m_speed = x;
     g_clob(2);
-    m_prop = (int)this;
+    m_contactKind = (int)this;
 }
 
 // 0x122500 (car=ESI, no stack arguments): used twice after an opaque call.
@@ -190,9 +181,8 @@ void CVehicle::SetInertia(float a, float b, float c)
 }
 
 // 0x109270: this on the stack, ret 4 (__stdcall free function; rigidbody.cpp, not decompiled).
-struct CLooseProp;
 static void (*volatile g_fp109270)();
-bool __stdcall PrepareCollidingBody(CLooseProp *s)
+bool __stdcall PrepareCollidingBody(CB3CollidingBody *s)
 {
     CONV_STACK(s);
     g_fp109270();

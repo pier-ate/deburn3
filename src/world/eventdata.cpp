@@ -87,19 +87,7 @@ const char *g_pickupNames[9] = {
 };
 
 
-extern CB3World g_world;                            // 0x0060EA00
-// The parts of the world object the loader fills in. They are fields of g_world, not objects of their own: the
-// game re-reads trackDataTables[1] after every store into roadSegs.
-struct SWorldTrackView
-{
-    char      m_pad00[0x2C];
-    CRoadSeg  roadSegs[64];                         // +0x2C (g_roadSegs)
-    char      m_pad22C[0x12B760 - 0x22C];
-    int       numPaths;                             // +0x12B760 (0x73A160: the number of g_trafficPaths)
-    int       trackDataTables[10];                      // +0x12B764 (g_trackDataTables)
-};
-// Must stay an accessor that is called at each use, not a local pointer.
-static __forceinline SWorldTrackView *WorldTrack() { return (SWorldTrackView *)&g_world; }
+#define g_numTrafficPaths IN_OBJECT(g_world, 0x12b760, int *)  // 0x0073A160 how many of g_trafficPaths there are
 
 // Takes the next free slot for a pickup record. The three calls below must stay, not one call behind a joined test.
 static __forceinline void AddSlot(CB3GameData *e, CB3CrashModePickupStruct *rec)
@@ -243,7 +231,7 @@ bool CB3GameData::Prepare()
         e->m_splines->Relocate((int)e->m_splines);
         for (int i = 0; i < e->m_splines->numRecs; i++)
             *(char **)&g_trafficPaths[i] = (char *)e->m_splines->recs + i * 0x14;
-        WorldTrack()->numPaths = e->m_splines->numRecs;
+        g_numTrafficPaths = e->m_splines->numRecs;
         e->m_trackData = (CTrackData *)((char *)e->m_splines + e->m_header->splinesSize);
         {
             int off = e->m_header->trackOffset;
@@ -261,16 +249,16 @@ bool CB3GameData::Prepare()
         e->m_file->Close();
         e->m_file = 0;
         e->m_trackData->Relocate();
-        WorldTrack()->trackDataTables[0] = (int)e->m_trackData;
-        WorldTrack()->trackDataTables[4] = (int)e->m_trackData->table20;
-        WorldTrack()->trackDataTables[1] = (int)e->m_trackData->entries;
-        WorldTrack()->trackDataTables[2] = (int)e->m_trackData->table1C;
-        WorldTrack()->trackDataTables[8] = (int)e->m_trackData->table18;
-        WorldTrack()->trackDataTables[5] = e->m_trackData->numEntries;
-        WorldTrack()->trackDataTables[6] = e->m_trackData->numLaneSteps;
-        WorldTrack()->trackDataTables[9] = e->m_trackData->numSplits;
+        g_trackDataTables[0] = (int)e->m_trackData;
+        g_trackDataTables[4] = (int)e->m_trackData->table20;
+        g_trackDataTables[1] = (int)e->m_trackData->entries;
+        g_trackDataTables[2] = (int)e->m_trackData->table1C;
+        g_trackDataTables[8] = (int)e->m_trackData->table18;
+        g_trackDataTables[5] = e->m_trackData->numEntries;
+        g_trackDataTables[6] = e->m_trackData->numLaneSteps;
+        g_trackDataTables[9] = e->m_trackData->numSplits;
         for (int i = 0; i < e->m_trackData->numEntries; i++)
-            WorldTrack()->roadSegs[i].m_track = (CRoadTrack *)(WorldTrack()->trackDataTables[1] + i * 0x10);
+            g_roadSegs[i].m_track = (CRoadTrack *)(g_trackDataTables[1] + i * 0x10);
         e->m_mode = 0x17;
         return false;
     case 0x17:                          // everything is there: hand it out

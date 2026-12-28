@@ -668,8 +668,8 @@ static __forceinline void BrowseTextBoxParams()
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.size = krMessageTextHeight;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
+    g_feTextBoxParams.firstLine = -1;
+    g_feTextBoxParams.lastLine = -1;
 }
 
 // FUNCTION: 0x0009d580 ?Update@CB3OnlineJoinGamePage@@

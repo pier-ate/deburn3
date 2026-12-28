@@ -1,7 +1,7 @@
 // The screen of the records (CB3MyBurnoutRecordsPage), RACE RECORDS, CRASH RECORDS or TEAM CRUSH: a < name > selector
 // (g_widgetMgr.m_hSelect) steps through the tracks or crash junctions, and a list (m_tabbedDisplay) shows the records of the
 // chosen one. Also the opening of
-// the extras menu's car viewer (CRewardsCarView).
+// the extras menu's car viewer (CB3MyBurnoutRewardsCarPage).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,7 +32,7 @@ inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
-#include "frontend/flowscreens.h"       // CRewardsCarView
+#include "frontend/flowscreens.h"       // CB3MyBurnoutRewardsCarPage
 #include "frontend/carpictures.h"       // g_carousel
 #include "game/raceobj.h"
 #include "audio/sfxplayer.h"
@@ -212,12 +212,12 @@ static __forceinline void CreditsSetCar(CgsID car, int index)
     g_widgetMgr.m_carView.m_shot = 0;
 }
 
-// FUNCTION: 0x00080BD0 ?Show@CRewardsCarView@@
+// FUNCTION: 0x00080BD0 ?Show@CB3MyBurnoutRewardsCarPage@@
 // Opens the extras menu's car viewer (g_screenMgr+0x1078, 0x55A408; not the credits, as the name says):
 // becomes the current screen, shows the title and the row of cars and puts the selected one on show.
-bool CRewardsCarView::Show()
+bool CB3MyBurnoutRewardsCarPage::Show()
 {
-    CB3MyBurnoutRewardsCarPage *s = (CB3MyBurnoutRewardsCarPage *)this;
+    CB3MyBurnoutRewardsCarPage *s = this;
     // SetCurrentScreen(this), written out: the backdrop's layer must be read in the middle of it.
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();

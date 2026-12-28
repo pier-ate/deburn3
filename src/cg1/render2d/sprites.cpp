@@ -4,6 +4,7 @@
 #include "core/consts/mathconsts.h"
 #include "cg1/fenode.h"
 #include "frontend/fesprite.h"
+#include "frontend/fegrid.h"            // CFeStyledCell, CFeTextCell
 #include "frontend/scrollbar.h"
 #include "core/conv.h"
 #include "render/eatrax.h"      // CFont
@@ -711,22 +712,12 @@ void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
     }
 }
 
-struct CFeTextBoxLayout                 // the 0x571DA0 block's tail (CFeTextBoxParams)
-{
-    CVec2  offset;                      // +0x00
-    float  size;                        // +0x08
-    float  scale;                       // +0x0C
-    CFont *font;                        // +0x10
-    short  firstLine;                   // +0x14 first line drawn
-    short  lastLine;                    // +0x16 last line (-1: no limit; else relative to firstLine)
-};
-
 // What DrawTextBox reads from the sprite's own data (+0x20 .. +0x37).
 struct SFeTextBoxData
 {
     CVec2                 invSize;      // +0x20 (1 / size)
     const unsigned short *text;         // +0x28
-    const void           *params;       // +0x2C (CFeTextBoxLayout)
+    const void           *params;       // +0x2C (CFeTextBoxParams)
     int                   flags;        // +0x30
     float                 scale;        // +0x34
 };
@@ -737,7 +728,7 @@ struct SFeTextBoxData
 void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
                                 const unsigned short *text, const void *params, int a, int b)
 {
-    const CFeTextBoxLayout *p = (const CFeTextBoxLayout *)params;
+    const CFeTextBoxParams *p = (const CFeTextBoxParams *)params;
     float scale = height / p->size;
     float boxH = 0.0f - p->scale;
     const unsigned short *cursor = text;
@@ -770,7 +761,7 @@ struct CFeTextBoxCtx                    // = &sprite->invSize as SetupTextBox fi
 {
     CVec2                 invSize;      // +0x00
     const unsigned short *text;         // +0x08
-    const CFeTextBoxLayout *params;     // +0x0C
+    const CFeTextBoxParams *params;     // +0x0C
     int                   flags;        // +0x10
     float                 scale;        // +0x14
 };
@@ -893,7 +884,7 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 {
     const unsigned short *text = ctx->text;
-    const CFeTextBoxLayout *p = ctx->params;
+    const CFeTextBoxParams *p = ctx->params;
     CFont *font = ctx->params->font;                  // must stand before size, and tex after scale2
     float size = p->size;
     float lineH = p->scale + p->size;       // the sum must stand before the scale2 product
@@ -1116,19 +1107,6 @@ void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx)
     }
 }
 
-// A styled table cell (online lists): colour, scale, height, font, text and the style that picks the
-// sprite set-up.
-struct CFeStyledCell
-{
-    char                  m_pad[0x20];
-    CVec4                 colour;       // +0x20
-    CVec2                 pivot;        // +0x30 (0x1C3DB0)
-    CVec2                 scale;        // +0x38
-    float                 height;       // +0x40
-    CFont                *font;         // +0x44
-    const unsigned short *text;         // +0x48
-    unsigned int          style;        // +0x4C (0: plain font text, 1/2: styled text, 3: caption)
-};
 void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx);
 
 // FUNCTION: 0x001c3750
@@ -1299,19 +1277,6 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
 
-// What the 0x1C4950 callback receives: the cell's text-box parameters (placeholder layout).
-struct CFeTextCell
-{
-    char                  m_pad[0x10];
-    CVec2                 pivot;        // +0x10
-    float                 height;       // +0x18 (-1: use height2)
-    float                 height2;      // +0x1C
-    const unsigned short *text;         // +0x20
-    const void           *params;       // +0x24
-    int                   flags;            // +0x28
-    int                   drawKind;            // +0x2C
-};
-
 // FUNCTION: 0x001c4030
 // Draws a cell's text transformed by xf like DrawFeCellTextXformA, after fitting it to the width limit->x:
 // the cell's string is copied into buf and cut back (with an ellipsis) until it fits. buf may be null:
@@ -1330,17 +1295,17 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
         // cell->params must be read again after every call and store.
         WStrCopy(buf, cell->text);
         text = buf;
-        CFont *font = ((const CFeTextBoxLayout *)cell->params)->font;
-        float w = HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size;
+        CFont *font = cell->params->font;
+        float w = HudFontTextWidth(font, buf) * cell->params->size;
         if (w > limit->x) {             // w must stand before the test
             const unsigned short *ellipsis = g_2dEllipsis;  // .rdata 0x3A7B60
-            float dots = HudFontTextWidth(font, ellipsis) * ((const CFeTextBoxLayout *)cell->params)->size;
+            float dots = HudFontTextWidth(font, ellipsis) * cell->params->size;
             int n = WStrLen(buf);
-            w = HudFontTextWidth(font, buf) * ((const CFeTextBoxLayout *)cell->params)->size;
+            w = HudFontTextWidth(font, buf) * cell->params->size;
             while ((0 < n) && dots + w > limit->x) {
                 buf[--n] = 0;
-                w = HudFontTextWidth(((const CFeTextBoxLayout *)cell->params)->font, buf)
-                  * ((const CFeTextBoxLayout *)cell->params)->size;
+                w = HudFontTextWidth(cell->params->font, buf)
+                  * cell->params->size;
             }
             WStrCat(buf, ellipsis);
         }
@@ -1350,7 +1315,7 @@ void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf
     CVec2 off;                          // must be declared first and assigned after
     off = *limit * cell->pivot;
     CVec2 at = *pos + off;
-    float height = (cell->height == -1.0f) ? cell->height2 - pos->x : cell->height;
+    float height = (cell->width == -1.0f) ? cell->right - pos->x : cell->width;
     CFeSpriteDef spr;
     spr.SetupTextBox(height, &at, &cell->pivot, (const CFeFade *)cell, text, cell->params, cell->flags, cell->drawKind);
     SFeIconRect out;
@@ -1507,7 +1472,7 @@ void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell)
         *out = CVec2(0.0f, 0.0f);
         return;
     }
-    float height = (cell->height == -1.0f) ? cell->height2 : cell->height;
+    float height = (cell->width == -1.0f) ? cell->right : cell->width;
     CFeSpriteDef spr;
     spr.SetupTextBox(height, &pos, &pivot, (const CFeFade *)cell, text, cell->params, cell->flags, cell->drawKind);
     *out = spr.size;

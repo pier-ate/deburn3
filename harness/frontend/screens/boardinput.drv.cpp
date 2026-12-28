@@ -159,7 +159,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *volatile pos, const CVe
 }
 
 // 0x8AC70: this=EAX, player on the stack, ret 4; calls out.
-void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, COnlinePlayerInput *player);
+void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player);
 
 void CB3RoadRageResultsPage::Update() {}
 void CB3RoadRageResultsPage::Release() {}
@@ -203,7 +203,7 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     InitBoardLayout();
     BoardRowText();
     UpdateOnlineScreen(s, &g_onlinePlayers[g_onlineActivePlayer]);
-    s->ResetDetail((const COnlinePlayerInput *)row);
+    s->ResetDetail((const CPad *)row);
     FormatTextNumber(dst, n, v);
     if (!AllPlayersReady())
         g_ssSink[10] = 1;

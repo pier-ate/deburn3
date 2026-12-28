@@ -136,8 +136,8 @@ void CB3MyBurnoutPage::Update()
 {
     if (g_feFade.m_phase != 5)
         return;
-    COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
-    if (player->m_accept) {
+    CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
+    if (player->menu.rep[kMenuAccept].pressed) {
         m_selection = EntryList(this)->pos;
         g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_result = 1;
@@ -145,7 +145,7 @@ void CB3MyBurnoutPage::Update()
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = 3;
         PlayFeStartSound();
-    } else if (player->m_back) {
+    } else if (player->menu.rep[kMenuBack].pressed) {
         g_feFade.m_result = 3;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -154,8 +154,8 @@ void CB3MyBurnoutPage::Update()
     } else {
         // Up and down must share this one body, with `l` set inside each test.
         CFeListPos *l;
-        if ((player->m_up && ListPrev(l = EntryList(this))) ||
-            (player->m_down && (l = EntryList(this))->Next())) {
+        if ((player->menu.rep[kMenuUp].pressed && ListPrev(l = EntryList(this))) ||
+            (player->menu.rep[kMenuDown].pressed && (l = EntryList(this))->Next())) {
             m_selection = l->pos;
             ShowPanel(m_selection);
         }

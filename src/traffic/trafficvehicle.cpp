@@ -301,7 +301,7 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_link = 0;
     axles[0].Reset();
     axles[1].Reset();
-    SCarPartModel *body = (SCarPartModel *)m_body;
+    SCarPartModel *body = m_body;
     m_leader = 0;
     m_trailer = 0;
     m_rearAxle = 0.0f;
@@ -543,7 +543,7 @@ void CB3TrafficVehicle::Drive()
     m_matrix.row[1] = Vec4Cross(m_matrix.row[2], m_matrix.row[0]);
     if (m_matrix.row[1].NormaliseLength() == 0.0f)
         m_matrix.row[1].y = 1.0f;
-    if (((SCarPartModel *)m_body)->numWheels > 0) {
+    if (m_body->numWheels > 0) {
         m_wheelAngle = step / m_wheelRadius + m_wheelAngle;
         if (m_wheelAngle > 628.31854f)
             m_wheelAngle -= 628.31854f;
@@ -693,7 +693,7 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
         if (m_matrix.row[1].NormaliseLength() == 0.0f)
             m_matrix.row[1].y = 1.0f;
         float moved = Vec4Sub(ax[1].m_pos, old).Length();
-        if (((signed char *)m_body)[0xD] > 0) {
+        if (m_body->numWheels > 0) {
             m_wheelAngle += moved / m_wheelRadius;
             if (m_wheelAngle > 628.318542f)
                 m_wheelAngle -= 628.318542f;

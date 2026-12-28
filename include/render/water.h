@@ -3,25 +3,11 @@
 #ifndef RENDER_WATER_H
 #define RENDER_WATER_H
 
-// A render view as 0x405F0 sees it: a 0x174-byte block of camera state at +0x500 (view and
-// projection matrices first, then the vertex-shader constants at +0x5C0) with a saved copy of the
-// block at +0x6E0.
-struct SWaterView
-{
-    char  pad0[0x500];
-    float view[16];                     // +0x500
-    float proj[16];                     // +0x540
-    float viewProj[16];                 // +0x580
-    float vsConst[45];                  // +0x5C0 (to the end of the block at +0x674)
-    char  pad674[0x6E0 - 0x674];
-    char  saved[0x174];                 // +0x6E0 copy of the block
-    char  pad854[0x9C4 - 0x854];
-    int   dirty;                        // +0x9C4 set to 0x900 once the transforms are up to date
-};
+#include "render/graphicsmgr.h"
 
 struct CFeViewRecord;
 void FeViewDrawPasses(CFeViewRecord *rec);                // 0x42AD0 (record in EAX)
-void __stdcall SetViewTransforms(SWaterView *view);     // 0x405F0 (ret 4)
+void __stdcall SetViewTransforms(CGraphicsManager *gm);     // 0x405F0 (ret 4)
 void __stdcall NormaliseLook(struct CMatrix *m);        // 0x40AE0 (ret 4)
 void __stdcall RestoreBackBuffer(class CGraphicsManager *gm);   // 0x402C0 (ret 4)
 
@@ -48,6 +34,14 @@ struct SCubeProbe
     D3DSurface     *faces[6];           // +0xC8
 };
 void __stdcall InitCubeProbe(SCubeProbe *probe);        // 0x40B90 (ret 4)
+
+// The manager with the probe behind it. g_graphicsManager is declared without the probe.
+struct SCubeView : public CGraphicsManager
+{
+    char       pad9C8[8];
+    SCubeProbe probe;                   // +0x9D0
+};
+typedef char CheckOff_SCubeView[(int)&((SCubeView *)0)->probe == 0x9D0 ? 1 : -1];
 
 // 0x40CF0 (face in EAX, probe and position pushed, ret 8).
 struct CVec4;

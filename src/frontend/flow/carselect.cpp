@@ -29,6 +29,10 @@
 #include "frontend/eventcars.h"
 #include "assets/idlist.h"              // GetVehicleClass
 #include "game/input.h"
+#include "track/series.h"               // CSeriesInfo
+
+// The cars of the request as whole ids.
+static inline CgsID *RequestCars(CEventRequest &request) { return (CgsID *)request.m_cars; }
 
 // The car chosen on the car selection screen and its colour.
 static inline CgsID &CarShowCar() { return g_screenMgr.m_carSelect.m_car; }
@@ -71,10 +75,10 @@ static __forceinline int EventCarClass(CgsID car)
 // current slot and moves on (next slot, random opponents of the class, then CEventRequest::Start or the
 // videos before the event, kMenuStatePreEventVideos), result 3 steps back a slot or leaves to the mode's previous
 // state. c = the pad.
-// Where EventView() is written instead of `ev`, and the order of the cases, must stay.
+// Where g_eventRequest is written instead of `ev`, and the order of the cases, must stay.
 void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
 {
-    CEventView &ev = EventView();
+    CEventRequest &ev = g_eventRequest;
     CEventCars &cars = *(CEventCars *)&g_eventRequest;
     switch (msg) {
     case FLOW_MSG_RESULT:
@@ -84,7 +88,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                 ev.m_slot--;
                 if (ev.m_mode == 2 && ev.m_rules[1] != 4)
                     g_game.input.ReleasePlayer(1);
-                ShowCar(ev.m_cars[ev.m_slot], ev.m_colours[ev.m_slot]);
+                ShowCar(RequestCars(ev)[ev.m_slot], ev.m_colours[ev.m_slot]);
                 return;
             }
             switch (ev.m_mode) {
@@ -102,8 +106,8 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                 return;
             }
         case 0:
-            EventView().m_cars[EventView().m_slot] = CarShowCar();
-            EventView().m_colours[EventView().m_slot] = CarShowColour();
+            RequestCars(g_eventRequest)[g_eventRequest.m_slot] = CarShowCar();
+            g_eventRequest.m_colours[g_eventRequest.m_slot] = CarShowColour();
             switch (ev.m_mode) {
             case 1:
                 ev.m_slot = 1;
@@ -121,22 +125,22 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                         if (g_tourPairs) {
                             if (ev.m_slot == 0) {
                                 ev.m_slot = 1;
-                                ShowCar(ev.m_cars[0], ev.m_colours[0]);
+                                ShowCar(RequestCars(ev)[0], ev.m_colours[0]);
                                 return;
                             }
                             g_game.input.padOfPlayer[1] = (char)c;
                             g_game.input.padAssigned[1] = 1;
-                            for (int i = 2; i < EventView().m_numCars; i += 2) {
-                                EventView().m_cars[i] = EventView().m_cars[0];
-                                EventView().m_cars[i + 1] = EventView().m_cars[1];
+                            for (int i = 2; i < g_eventRequest.m_numCars; i += 2) {
+                                RequestCars(g_eventRequest)[i] = RequestCars(g_eventRequest)[0];
+                                RequestCars(g_eventRequest)[i + 1] = RequestCars(g_eventRequest)[1];
                             }
                             ev.m_slot = 0;
                             g_eventRequest.Start();
                             return;
                         }
-                        for (int i = 1; i < EventView().m_numCars; i++) {
-                            EventView().m_cars[i] = EventView().m_cars[0];
-                            EventView().m_colours[i] = EventView().m_colours[0];
+                        for (int i = 1; i < g_eventRequest.m_numCars; i++) {
+                            RequestCars(g_eventRequest)[i] = RequestCars(g_eventRequest)[0];
+                            g_eventRequest.m_colours[i] = g_eventRequest.m_colours[0];
                         }
                         g_eventRequest.Start();
                         return;
@@ -147,7 +151,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                     }
                     ev.m_slot++;
                     if (ev.m_slot < ev.m_numCars) {
-                        ShowCar(ev.m_cars[ev.m_slot - 1], ev.m_colours[ev.m_slot - 1]);
+                        ShowCar(RequestCars(ev)[ev.m_slot - 1], ev.m_colours[ev.m_slot - 1]);
                         return;
                     }
                     g_eventRequest.Start();
@@ -158,8 +162,8 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                     ev.m_slot = 2;
                     g_game.input.padAssigned[1] = 1;
                     g_game.input.padOfPlayer[1] = (char)c;
-                    int c0 = EventCarClass(ev.m_cars[0]);
-                    int c1 = EventCarClass(ev.m_cars[1]);
+                    int c0 = EventCarClass(RequestCars(ev)[0]);
+                    int c1 = EventCarClass(RequestCars(ev)[1]);
                     CEventRequest *req = &g_eventRequest;
                     if (c0 < c1)
                         ((CEventCars *)req)->PickRandomCars(c0);
@@ -169,7 +173,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                     return;
                 }
                 ev.m_slot++;
-                ShowCar(ev.m_cars[ev.m_slot], ev.m_colours[ev.m_slot]);
+                ShowCar(RequestCars(ev)[ev.m_slot], ev.m_colours[ev.m_slot]);
                 return;
             default:
                 ev.m_slot = 1;
@@ -180,7 +184,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
         return;
     case FLOW_MSG_ENTER:
         if (ev.m_mode > 0 && ev.m_mode <= 2)
-            ShowCar(ev.m_cars[0], ev.m_colours[0]);
+            ShowCar(RequestCars(ev)[0], ev.m_colours[0]);
         else
             ShowCar(0, 0);
         return;
@@ -188,22 +192,22 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x00066ac0
-// Shows the car chosen for the current slot on the car-selection screen. EventView() must be written out at
+// Shows the car chosen for the current slot on the car-selection screen. g_eventRequest must be written out at
 // every use.
 void CB3CarSelectState::ShowCar(CgsID car, int colour)
 {
     CgsID owner = 0;
     CarShow().m_player = 0;
-    switch (EventView().m_mode) {
+    switch (g_eventRequest.m_mode) {
     case 0:
-        if (g_pickedSeriesSlot && g_pickedSeriesSlot->type == 2)
-            owner = g_pickedSeriesSlot->id;
+        if (g_eventRequest.m_series && g_eventRequest.m_series->type == 2)
+            owner = g_eventRequest.m_series->id;
         break;
     case 2:
-        if (EventView().m_rules[1] != 4 || g_tourPairs)
-            CarShow().m_player = EventView().m_slot % 2;
+        if (g_eventRequest.m_rules[1] != 4 || g_tourPairs)
+            CarShow().m_player = g_eventRequest.m_slot % 2;
         break;
     }
-    bool flag = !(EventView().m_mode == 3 && EventView().m_rules[2] == 1);
-    OpenCarShow(&CarShow(), EventView().m_carClasses[EventView().m_slot], owner, IsTeamEvent(), flag, true, car, colour);
+    bool flag = !(g_eventRequest.m_mode == 3 && g_eventRequest.m_rules[2] == 1);
+    OpenCarShow(&CarShow(), g_eventRequest.m_carClasses[g_eventRequest.m_slot], owner, IsTeamEvent(), flag, true, car, colour);
 }

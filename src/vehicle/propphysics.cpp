@@ -69,98 +69,13 @@ inline float UnplacedConstants374(float r) { return r * krPropMinY + r * krPropM
 #include "vehicle/carentity.h"
 #include "app/appstate.h"
 
-// What 0x11A330 reads of the car: speed, the velocity direction (+0xC0), the spin (+0xD0) and the
-// impulse accumulators.
-struct CDragView
-{
-    char    pad000[0xBC];
-    float   m_speed;                       // +0xBC speed
-    CVec4   m_direction;                       // +0xC0 velocity direction
-    CVec4   m_angVelocity;                       // +0xD0 spin
-    char    padE0[0xF0 - 0xE0];
-    CVec4   m_force;                  // +0xF0
-    CVec4   m_torque;               // +0x100
-    char    pad110[0x204 - 0x110];
-    CMatrix *m_matrix;                  // +0x204
-    char    pad208[0x216 - 0x208];
-    char    m_streamSection;                      // +0x216 section, -1 = none
-};
-
 // A cross product as a macro: LookAt (0x11A720) is compiled with inline_depth(0), so that CVec4::Normalise (0x11640)
 // stays a call there, and an inline function would become a call too.
 #define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
 
-// ---- 0x119F40: resets one loose prop (0x780 bytes; 0x110280 walks the array of 0x20) ----
-// The two work areas inside the record: the prop's own contact list (+0x230) and its hull (+0x570).
-struct CPropContacts                      // a contact list (vehicle/contactstore.h) with room for 8 triangles
-{
-    int   m_head;                       // +0x00 number of contacts (-1 = not gathered)
-    char *m_triList;                    // +0x04 = m_tris
-    char *m_idList;                     // +0x08 = m_ids
-    char  pad0c[4];
-    char  m_tris[8][0x60];              // +0x10
-    char  m_ids[0x20];                  // +0x310
-};
-typedef char CheckSize_CPropContacts[sizeof(CPropContacts) == 0x330 ? 1 : -1];
-struct CPropHull                      // a CHull (vehicle/collisionhull.h) with the arrays of a box behind it
-{
-    char *m_tris;                       // +0x00 = m_triStore
-    char *m_planes;                     // +0x04 = m_planeStore
-    char *m_verts;                      // +0x08 = m_vertStore
-    char *m_edges;                      // +0x0C = m_edgeStore
-    char *m_10;                         // +0x10 = m_store10
-    char  m_counts[8];                  // +0x14
-    char  m_triStore[0x40 - 0x1C];      // +0x1C
-    char  m_planeStore[0x100 - 0x40];   // +0x40
-    char  m_vertStore[0x180 - 0x100];   // +0x100
-    char  m_edgeStore[0x1A4 - 0x180];   // +0x180
-    char  m_store10[0x210 - 0x1A4];     // +0x1A4
-};
-typedef char CheckSize_CPropHull[sizeof(CPropHull) == 0x210 ? 1 : -1];
-// A prop of the track that a crash has knocked loose (0x780 bytes, 32 of them in the car manager).
-struct CLooseProp
-{
-    char         pad000[0x200];
-    void        *m_contacts;                 // +0x200
-    void        *m_matrix;                 // +0x204
-    char         pad208[0x215 - 0x208];
-    char         m_driverKind;                 // +0x215
-    char         pad216[0x220 - 0x216];
-    int          m_prop;                 // +0x220
-    float        m_endTime;                 // +0x224
-    char         pad228[0x230 - 0x228];
-    CPropContacts  m_contactBuffer;                 // +0x230
-    CVec4        m_anchor;              // +0x560 where the triangles were gathered, w = the radius
-    CPropHull  m_hullStorage;                 // +0x570
-};
 #include "vehicle/contactstore.h"       // g_contactStore 0x005A3AA0
-bool __stdcall PrepareCollidingBody(CLooseProp *s);     // 0x00109270 (rigidbody.cpp)
 
-// ---- 0x11A020: CCrashObj::Init ----
-// What Init touches of the object (the class itself has a vtable; entitycontacts.h).
-struct CCrashObjView
-{
-    char         pad000[0x1CC];
-    float        m_boundRadius;                 // +0x1CC |vec[0]|
-    CVec4        m_boxMax;                 // +0x1D0 vec[0]
-    CVec4        m_boxMin;                 // +0x1E0 vec[1]
-    float        m_mass;                 // +0x1F0
-    float        m_comHeight;                 // +0x1F4
-    char         pad1f8[0x200 - 0x1F8];
-    CPropContacts *m_contacts;                 // +0x200
-    CMatrix     *m_matrix;                 // +0x204 the model matrix
-    CPropHull *m_hull;                 // +0x208
-    char         m_hullReady;           // +0x20C
-    char         pad20d[0x220 - 0x20D];
-    unsigned    *m_prop;                 // +0x220
-    float        m_endTime;                 // +0x224
-    char         pad228[0x230 - 0x228];
-    CPropContacts  m_contactBuffer;                 // +0x230
-    char         pad560[0x570 - 0x230 - sizeof(CPropContacts)];
-    CPropHull  m_hullStorage;                 // +0x570
-};
-
-// The box set-up of Init. Must be a helper, or MakeBox changes.
+// The box set-up of CCrashObj::Init. Must be a helper, or MakeBox changes.
 static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
 {
     h->MakeBox(*(const CHullVec *)&v[1], *(const CHullVec *)&v[0]);
@@ -168,8 +83,6 @@ static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
 #include "traffic/carview.h"
 
 // ---- SuspensionStep and its helpers ----
-struct CImpulseBody;
-float __stdcall ContactImpulse(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 #include "physics/partfx.h"         // CPartDyn / CPartFx (the part-damage object at +0xCC4 +0x300), AddHit
 #include "render/water.h"           // NormaliseLook 0x40AE0
 // The sine as a polynomial: P(x2) * (x2 * x) + x (0x124C3F, 0x124DF4). `x` must be a reference here.
@@ -403,7 +316,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                 CVec4 v;
                 v.v = ((CPlayerCar *)this)->VelocityAt(&pos).v;
                 // The impulse is along the car's up axis, not along the wheel's contact normal.
-                float j = ContactImpulse((CImpulseBody *)this, up, &pos, &v, 0.0f, &imp[w]);
+                float j = ContactImpulse((CB3CollidingBody *)this, up, &pos, &v, 0.0f, &imp[w]);
                 if (j > 0.0f) {
                     WHEEL.m_landed = 1;
                     hits++;
@@ -555,11 +468,11 @@ __forceinline void CVehicle::SuspensionStep(float dt)
 // FUNCTION: 0x00119f40
 // Initialises a prop object: a cleared rigid body of kind 6, no place in the prop table, no life time, an empty contact list of its own, and
 // the box hull pointed at the tables inside the object.
-void ConstructProp(CLooseProp *s)
+void ConstructProp(CCrashObj *s)
 {
     s->m_driverKind = 0;
     s->m_matrix = 0;
-    s->m_contacts = &g_contactStore;
+    s->m_contacts = (CContactList *)&g_contactStore;
     g_contactStore.m_count = 0;
     g_contactStore.m_triList = g_contactStoreTris;
     g_contactStore.m_idList = g_contactStoreIds;
@@ -570,8 +483,8 @@ void ConstructProp(CLooseProp *s)
     CPropContacts *a = &s->m_contactBuffer;
     memset(a, 0, sizeof(CPropContacts));
     memset(&s->m_anchor, 0, sizeof(s->m_anchor));
-    CPropHull *b = &s->m_hullStorage;
-    memset(b, 0, sizeof(CPropHull));
+    CBoxHull *b = &s->m_hullStorage;
+    memset(b, 0, sizeof(CBoxHull));
     b->m_planes = b->m_planeStore;
     b->m_tris = b->m_triStore;
     b->m_verts = b->m_vertStore;
@@ -581,7 +494,7 @@ void ConstructProp(CLooseProp *s)
     a->m_triList = a->m_tris[0];
     a->m_idList = a->m_ids;
     s->m_contactBuffer.m_head = -1;
-    s->m_contacts = a;
+    s->m_contacts = (CContactList *)a;
 }
 
 // FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z
@@ -590,8 +503,8 @@ void ConstructProp(CLooseProp *s)
 // at random. Each random component must be scaled and shifted in two statements.
 bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
 {
-    CCrashObjView *o = (CCrashObjView *)this;
-    PrepareCollidingBody((CLooseProp *)this);
+    CCrashObj *o = this;
+    PrepareCollidingBody(this);
     CMatrix m;
     m.row[0] = model->row[0];
     m.row[1] = model->row[1];
@@ -599,13 +512,13 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
     m.row[3] = model->row[3];
     o->m_prop = prop;
     o->m_matrix = (CMatrix *)model;
-    SetCarMatrix((CB3CollidingBody *)this, model);
+    SetCarMatrix(this, model);
     ((CMatrix *)model)->row[0].w = m.row[0].w;
     ((CMatrix *)model)->row[1].w = m.row[1].w;
     ((CMatrix *)model)->row[2].w = m.row[2].w;
     ((CMatrix *)model)->row[3].w = m.row[3].w;
-    CPropHull *b = &o->m_hullStorage;
-    o->m_hull = b;
+    CBoxHull *b = &o->m_hullStorage;
+    o->m_hull = (CHull *)b;
     const CVec4 *v = (const CVec4 *)vec;
     o->m_boxMax = v[0];
     o->m_boxMin = v[1];
@@ -622,8 +535,8 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
     o->m_endTime = g_worldTime + krPropLifeTime;
     CPropContacts *a = &o->m_contactBuffer;
     a->m_head = -1;
-    o->m_contacts = a;
-    CPropContacts *p = o->m_contacts;
+    o->m_contacts = (CContactList *)a;
+    CPropContacts *p = (CPropContacts *)o->m_contacts;
     p->m_head = 0;
     p->m_triList = p->m_tris[0];
     p->m_idList = p->m_ids;
@@ -648,16 +561,15 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
 // The w parts of the matrix rows are kept.
 void CVehicle::UpdateProp(int a)
 {
-    CDragView *c = (CDragView *)this;
-    if (c->m_streamSection == -1)
+    if (m_streamSection == -1)
         return;
-    CMatrix *m = c->m_matrix;
+    CMatrix *m = m_matrix;
     CMatrix saved;
     saved = *m;
-    float drag = c->m_speed * c->m_speed * -1.0f;
-    c->m_force += c->m_direction * drag;
-    float spin = c->m_angVelocity.Length() * -2.0f;
-    c->m_torque += c->m_angVelocity * spin;
+    float drag = m_speed * m_speed * -1.0f;
+    m_force += m_direction * drag;
+    float spin = m_angVelocity.Length() * -2.0f;
+    m_torque += m_angVelocity * spin;
     ((CVehicleBaseView *)this)->CVehicleBaseView::Integrate(*(float *)&a);     // the base's slot 0
     m->row[0].w = saved.row[0].w;
     m->row[1].w = saved.row[1].w;
@@ -666,10 +578,11 @@ void CVehicle::UpdateProp(int a)
 }
 
 // FUNCTION: 0x0011a470
+// Slot 1 of a loose prop: frees the object.
 void CVehicle::ClearTarget()
 {
-    m_prop = 0;
-    m_endTime = -1.0f;
+    ((CCrashObj *)this)->m_prop = 0;
+    ((CCrashObj *)this)->m_endTime = -1.0f;
 }
 
 // FUNCTION: 0x0011a490 ?CollidePropWithWorld@CVehicle@@
@@ -681,7 +594,7 @@ void CVehicle::CollidePropWithWorld()
 {
     int section = m_streamSection;
     CContactList *saved = m_contacts;
-    CLooseProp *prop = (CLooseProp *)this;
+    CCrashObj *prop = (CCrashObj *)this;
     int &head = prop->m_contactBuffer.m_head;
     CVec4 &anchor = prop->m_anchor;
     float &radius = m_boundRadius;

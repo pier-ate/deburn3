@@ -66,7 +66,7 @@ struct CFeSpriteDef
             const void *source;         // +0x30 what the sprite draws: a grid's layout, a CXmvMovie
             union {
                 int     sourceArg;      // +0x34 what a grid's cells get
-                unsigned char scaled;   // +0x34 a movie: 1 = FeCameraSetupScaled made it
+                unsigned char scaled;   // +0x34 a movie: 1 = SetupMovieSpriteWithBorder made it
             };
         };
     };
@@ -132,7 +132,7 @@ struct CFeSpriteDef
 // and passed as the "inverse size" dwords. c0=ECX, the rest on the stack (ret 0x18).
 void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
                                   const CVec2 *size, const CVec4 *c1, int style);
-void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx);  // 0x1C59A0
+void DrawMovieSprite(CFeSpriteDef *spr, void *ctx);  // 0x1C59A0
 void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx);   // 0x1C23E0
 void DrawFeCaptionTextB(CFeSpriteDef *spr, void *ctx);  // 0x1C5500
 

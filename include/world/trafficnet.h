@@ -30,10 +30,11 @@ struct CSpawnEntry
 {
     int keyA;                           // +0x00 the vehicle's id (a CgsID)
     int keyB;                           // +0x04
-    int m_08;                           // +0x08 eight bytes: how often each colour (CSpawnWeights, world/trafficnode.h)
-    int m_0C;
+    unsigned char colourPercent[8];     // +0x08 how often each colour, in percent
     int weight;                         // +0x10 how often among its kind (PickSpawnEntry)
     int m_14;
+
+    unsigned char PickColour();         // 0x1A5F90 (this=ESI): a random colour by these percentages
 };
 // The entries of one kind of vehicle.
 struct CSpawnTable
@@ -60,7 +61,9 @@ struct CTrafficData
     struct CLoadSection *sections;      // +0x4C sets of figures, one after the other in force (world/trafficmodels.cpp)
     int           numSections;          // +0x50
     CSpawnTable   tables[6];            // +0x54 kinds 1, 2, 5, 3, 4, 11
-    char          m_pad9C[0xAC - 0x9C];
+    char          m_pad9C[0xA4 - 0x9C];
+    struct CTrafficSection *stretches;  // +0xA4 which part of the track has traffic (world/trafficmodels.cpp)
+    int           numStretches;         // +0xA8
     struct CGlowPoint *glowPoints;      // +0xAC where they are (world/trafficnode.h)
     int           numGlows;             // +0xB0 lamps of the traffic lights
     unsigned char flags;                // +0xB4 TRAFFICDATA_*

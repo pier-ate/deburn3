@@ -55,15 +55,6 @@ struct SConst4
     SConst4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
 };
 
-// The fields of a CEnvEntry (include/world/environment.h) that 0x38D10 reads, laid over its padding.
-struct SEnvFogView                      // starts at entry +0x10
-{
-    float m_fogRGB[3];                  // +0x10 fog colour (0..1)
-    float m_pad1C;
-    float m_fogEnd;                     // +0x20
-    float m_fogRange;                   // +0x24 > 0 enables the fog states
-};
-
 // The negated colour of an environment entry.
 static inline CVec4 NegatedColour(const CVec4 &c)
 {
@@ -80,15 +71,15 @@ void Render_Begin()
 {
     CVec4 col = g_environment.m_entries[g_environment.m_entry].m_sunDir;      // the sun's direction
     CVec4 negCol = NegatedColour(col);
-    const SEnvFogView &e = *(const SEnvFogView *)((char *) & g_environment.m_entries[g_environment.m_entry] + 0x10);
+    const SEnvFog &e = g_environment.m_entries[g_environment.m_entry].m_fog;
     CVec4 lightB = *(CVec4 *)g_graphicsManager.m_eye;
     float m2 = -2.0f;
-    SConst4 fog(krOneOverFarDistance, 0.0f, e.m_fogEnd, 0.0f);
+    SConst4 fog(krOneOverFarDistance, 0.0f, e.m_end, 0.0f);
     float b;
-    if (0.0f < e.m_fogRange) {
-        float a = e.m_fogEnd * 0.05f;
-        b = (e.m_fogEnd - a) / e.m_fogRange + a;
-        RwXbSetRenderState(0x8A, ((((((int)(127.5f * e.m_fogRGB[0])) | 0xFFFFFF00) << 8 | (((int)(e.m_fogRGB[1] * 127.5f)) & 0xFF)) << 8) | (((int)(e.m_fogRGB[2] * 127.5f)) & 0xFF)));
+    if (0.0f < e.m_range) {
+        float a = e.m_end * 0.05f;
+        b = (e.m_end - a) / e.m_range + a;
+        RwXbSetRenderState(0x8A, ((((((int)(127.5f * e.m_colour.x)) | 0xFFFFFF00) << 8 | (((int)(e.m_colour.y * 127.5f)) & 0xFF)) << 8) | (((int)(e.m_colour.z * 127.5f)) & 0xFF)));
         RwXbSetRenderState(0x5E, *(RwUInt32 *) & a);
         RwXbSetRenderState(0x5F, *(RwUInt32 *) & b);
         RwXbSetRenderState(0x5D, 3);
@@ -325,7 +316,7 @@ void CLightVolume::SetType(int *t)
     if (ty->flags & 0x20)
         RwXbSetRenderState(0x93, 0);
     else
-        RwXbSetRenderState(0x93, g_graphicsManager.m_rsDefault93);
+        RwXbSetRenderState(0x93, g_graphicsManager.m_cullMode);
     if (ty->flags & 0x200) {
         CVec4 scrollConst;
         scrollConst.x = 1.0f - (ty->scroll - floor(ty->scroll));
@@ -490,7 +481,7 @@ void CLightVolume::SetTypeB(int *typeRecord)
     if (rec->flags & 0x20)
         RwXbSetRenderState(0x93, 0);
     else
-        RwXbSetRenderState(0x93, g_graphicsManager.m_rsDefault93);
+        RwXbSetRenderState(0x93, g_graphicsManager.m_cullMode);
     if (rec->flags & 0x200) {
         CVec4 scrollConst;
         scrollConst.x = 1.0f - (rec->scroll - floor(rec->scroll));

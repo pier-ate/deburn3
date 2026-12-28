@@ -170,7 +170,7 @@ CgsID PickRandomCrashEvent() { g_ssClob(); return g_unlockSink; }
 // 0x78DD0 (caller 0x6C8B0): this=EBX, mode=EAX; a plain helper keeps HarnessEntry unaligned.
 static __declspec(noinline) void CallSetup78DD0(int mode)
 {
-    Screen2A08().Prepare(mode);
+    g_screenMgr.m_multiplayerGameOptions.Prepare(mode);
 }
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
 {

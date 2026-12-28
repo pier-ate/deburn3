@@ -215,14 +215,14 @@ bool CEnvironment::LoadStep()
         m_sunTexC = 0;
         m_flareTex = 0;
         m_skySpeed = 0.00208333344f;    // 1/480 (0x3B2034)
-        // Must stay: the two vectors indexed on the member array, the eight floats (m_fogEnd and what follows it) copied as
+        // Must stay: the two vectors indexed on the member array, the eight floats (m_end and what follows it) copied as
         // ints through an entry pointer.
         for (int i = 0; i < 2; i++) {
             m_entries[i].m_sunDir.v = m_sunDir.v;
-            m_entries[i].m_fogColour.v = m_fogColour.v;
+            m_entries[i].m_fog.m_colour.v = m_fog.m_colour.v;
             CEnvEntry *e = &m_entries[i];
             for (int k = 0; k < 8; k++)
-                ((int *)&e->m_fogEnd)[k] = ((const int *)&m_fogEnd)[k];
+                ((int *)&e->m_fog.m_end)[k] = ((const int *)&m_fog.m_end)[k];
         }
         m_loadState = 0x17;
         return true;
@@ -304,7 +304,7 @@ void CEnvironment::Update(float dt)
     for (int i = 0; i < g_raceState.numLocal; i++) {
         if (tint)
             UpdateSunByPlace(this, i);
-        *(int *)&((SBlurView *)g_graphicsManager.m_blurViews[i])->fogEnd = *(const int *)&m_entries[i].m_fogEnd;
+        *(int *)&((SBlurView *)g_graphicsManager.m_blurViews[i])->fogEnd = *(const int *)&m_entries[i].m_fog.m_end;
     }
 }
 
@@ -342,7 +342,7 @@ void CEnvironment::SpawnFlareA()
         pos.x = m_sunColour[0];
         pos.y = m_sunColour[1];
         pos.z = m_sunColour[2];
-        pos.w = m_entries[m_entry].m_flareAlpha;
+        pos.w = m_entries[m_entry].m_fog.m_flareAlpha;
         CVec4 colour = m_entries[m_entry].m_sunDir;
         SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
         FlushFlareA();
@@ -357,7 +357,7 @@ void CEnvironment::SpawnFlareB()
         pos.x = m_sunColour[0];
         pos.y = m_sunColour[1];
         pos.z = m_sunColour[2];
-        pos.w = m_entries[m_entry].m_flareAlpha;
+        pos.w = m_entries[m_entry].m_fog.m_flareAlpha;
         CVec4 colour = m_entries[m_entry].m_sunDir;
         static float g_flareGreenLift = 0.3f;       // 0x0041A55C (.data)
         colour.y = g_flareGreenLift + colour.y;
@@ -395,7 +395,7 @@ void CEnvironment::DrawEffectsAndFlare()
             pos.x = m_sunColour[0];
             pos.y = m_sunColour[1];
             pos.z = m_sunColour[2];
-            pos.w = m_entries[m_entry].m_flareAlpha;
+            pos.w = m_entries[m_entry].m_fog.m_flareAlpha;
             CVec4 colour = m_entries[m_entry].m_sunDir;
             SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
             FlushFlareB();
@@ -413,7 +413,7 @@ void CEnvironment::SpawnSunFlare()
         pos.x = m_sunColour[0];
         pos.y = m_sunColour[1];
         pos.z = m_sunColour[2];
-        pos.w = m_entries[m_entry].m_flareAlpha;
+        pos.w = m_entries[m_entry].m_fog.m_flareAlpha;
         CVec4 colour = m_entries[m_entry].m_sunDir;
         SetupFlareA(&colour, &pos, krSunFlareSize, m_flareSize);
     }
@@ -700,7 +700,7 @@ void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
     entry->m_sunDir.x = cosAz * cosEl;
     entry->m_sunDir.y = sinEl;
     entry->m_sunDir.z = sinAz * cosEl;
-    entry->m_sunKeyValue = key.extra;
+    entry->m_fog.m_sunKeyValue = key.extra;
 }
 
 // ==== data this file owns ====

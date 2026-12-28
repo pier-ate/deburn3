@@ -264,9 +264,8 @@ extern "C" __declspec(dllexport) void HarnessEntryDraw(CRacer *m)
 // 0x18D790 keeps this=ECX in the game: it is the family base's own slot 1, virtual in the TU (esc680), so no pin.
 
 // 0x18CBC0: lea eax,[ebp+0x128c74]; call (this-like block in EAX); result tested (test al,al).
-struct SStreamCopy;
-bool CopyWorldStreamIndex(SStreamCopy *self);
-extern "C" __declspec(dllexport) void HarnessEntryArena(SStreamCopy *self)
+bool CopyWorldStreamIndex(SCrashPropTable *self);
+extern "C" __declspec(dllexport) void HarnessEntryArena(SCrashPropTable *self)
 {
     g_sink = CopyWorldStreamIndex(self);
 }

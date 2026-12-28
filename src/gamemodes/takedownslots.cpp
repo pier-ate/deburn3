@@ -156,7 +156,7 @@ void CModeSlotsBase::UpdateCameras()
         return;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         bool paused = g_noFrontEndReturn;
-        CPad *pad = (CPad *)&g_onlinePlayers[(&g_onlineActivePlayer)[(char)i]];
+        CPad *pad = &g_onlinePlayers[(&g_onlineActivePlayer)[(char)i]];
         if (!paused) {
             if (g_playerCars[i].m_buttons & 0x10) {
                 if (!m_takedownCameras[i].armed) {

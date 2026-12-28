@@ -101,7 +101,7 @@ static __forceinline void StartStep(CB3MyBurnoutExtrasState *s, int tag, int cap
 void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
 {
     CB3MyBurnoutExtrasState *s = this;
-    CMovieScreen *movie = reinterpret_cast<CMovieScreen *>(MOVIESCREEN);
+    CB3MoviePage *movie = MOVIESCREEN;
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {

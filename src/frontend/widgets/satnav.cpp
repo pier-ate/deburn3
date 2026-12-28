@@ -2189,10 +2189,10 @@ extern CVec2 g_junctionMarkerPos, g_junctionMovieAnchor;   // 0x00571740 / 0x005
 extern float g_junctionMovieStartTime;                // 0x004A1D5C (the audio clock when the film's panel opened)
 extern CVec2 g_satNavPanelOffsets[4];         // 0x004131C8 where the film's panel stands in the location's box, one of four corners
 
-// Must stay a wrapper: a direct call from OpenEntryView or UpdateEntryView changes the registers of FeCameraSetupScaled (0x1C58A0).
+// Must stay a wrapper: a direct call from OpenEntryView or UpdateEntryView changes the registers of SetupMovieSpriteWithBorder (0x1C58A0).
 static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size)
 {
-    FeCameraSetupScaled((CFeSpriteDef *)g_junctionMovieSprite, anchor, &g_feFade.m_white, pivot, size,
+    SetupMovieSpriteWithBorder((CFeSpriteDef *)g_junctionMovieSprite, anchor, &g_feFade.m_white, pivot, size,
                         &kEntryDoubleScale, &g_frontEnd.m_movie);
 }
 

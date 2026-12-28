@@ -11,6 +11,7 @@
 #include "core/matrix.h"
 #include "world/trafficlight.h"
 #include "core/random.h"
+#include "physics/cardamage.h"
 
 struct CTrafficFrame;
 
@@ -89,22 +90,6 @@ extern const float g_trafficDodgeTime[];                // 0x003A5EA4 (by CB3Tra
 
 struct CB3TrafficVehicle;
 
-// The collision body of a car (racer or traffic): only the local box is known (0x2C140).
-struct CTrafficBody
-{
-    char  m_pad000[0xE80];
-    CVec4 boxMax;                       // +0xE80 (x and z used; SCarPartModel::anchorA / B)
-    CVec4 boxMin;                       // +0xE90
-};
-
-// A racer's car as the near-traffic debug draw sees it (g_raceState.racers[0], 0x2C140).
-struct CTrafficBoundsView
-{
-    char          m_pad00[0x10];
-    CMatrix       world;                // +0x10
-    CTrafficBody *body;                 // +0x50
-};
-
 // The traffic update (traffic/trafficvehicle) lists, per racer, up to 8 traffic cars within 4 m.
 #define g_nearTraffic IN_OBJECT(g_world, 0x3b08e, unsigned char (*)[TRAFFIC_MAX_RACERS][8])  // 0x00649A8E (CB3TrafficVehicle::m_index)
 #define g_numNearTraffic IN_OBJECT(g_world, 0x3b13c, unsigned char (*)[TRAFFIC_MAX_RACERS])  // 0x00649B3C
@@ -117,7 +102,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     char           m_axles[0x60];       // +0x000 two CTrafficAxle (world/trafficaxle.h): front and rear
     CVec4          m_lanePos;                // +0x060
     CMatrix        m_matrix;            // +0x070 (at +0x90, pos +0xA0)
-    struct CTrafficBody *m_body;        // +0x0B0 collision body (box at +0xE80; 0x2C140)
+    SCarPartModel *m_body;              // +0x0B0 its model, which has the box (anchorA and anchorB)
     float          m_rollSin;                // +0x0B4
     float          m_rollCos;                // +0x0B8 (1)
     float          m_pitchSin;                // +0x0BC

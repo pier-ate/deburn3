@@ -45,7 +45,7 @@ inline float UnplacedConstants207(float r) { return r * krPopupWidth; }
 #include "game/savegame.h"                           // SProfileRecord, g_profile
 #include "frontend/fecommon.h"
 #include "frontend/online/lobbypage.h"               // g_onlinePlayers
-#include "frontend/flowviews.h"                      // CScreenView2A08 (0x78DD0)
+#include "frontend/flowviews.h"                      // CB3MultiplayerGameOptionsPage (0x78DD0)
 #include "assets/trackregion.h"                      // TrackIdRegion
 
 // FUNCTION: 0x00078d50
@@ -135,15 +135,14 @@ static __forceinline bool TrackAvailable(CgsID id)
 CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 
-// FUNCTION: 0x00078dd0 ?Prepare@CScreenView2A08@@QAE_NH@Z
-// Sets the screen up; `value` is the mode: lists the unlocked crash events, the regions (US, EU, AS) that have a track to
+// FUNCTION: 0x00078dd0 ?Prepare@CB3MultiplayerGameOptionsPage@@QAE_NH@Z
+// Sets the screen up for `mode`: lists the unlocked crash events, the regions (US, EU, AS) that have a track to
 // offer and the tracks of the chosen region, then builds the menu for the mode. "Random" (text 0x2CB) is the first
 // entry of each list. Each of the two track loops must have its own counter.
-// CScreenView2A08 is another view of the same object, g_screenMgr.m_multiplayerGameOptions.
-bool CScreenView2A08::Prepare(int value)
+bool CB3MultiplayerGameOptionsPage::Prepare(int mode)
 {
-    CB3MultiplayerGameOptionsPage *screen = (CB3MultiplayerGameOptionsPage *)this;
-    screen->m_mode = value;
+    CB3MultiplayerGameOptionsPage *screen = this;
+    screen->m_mode = mode;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
         g_feFade.m_loading = false;

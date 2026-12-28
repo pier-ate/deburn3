@@ -4,24 +4,7 @@
 #define CAMERA_FLOWBLEND_H
 #include "core/matrix.h"
 
-// The CB3PlayerCameraManager (race/playerflow.h) fields these objects touch: SFlowView, and what its m_shakeState points to.
-class CFlowSink
-{
-public:
-    virtual void Construct();
-    virtual void Destruct();
-    virtual void Prepare(void *what);    // slot 2
-};
-struct SFlowView
-{
-    char             pad000[0x250];
-    char             m_pose[0x2DC - 0x250];
-    CFlowSink       *m_shakeState;             // +0x2DC
-    char             pad2E0[0xC20 - 0x2E0];
-    unsigned __int64 m_flags;           // +0xC20
-    char             padC28[0xC44 - 0xC28];
-    bool             m_live;             // +0xC44
-};
+struct CB3PlayerCameraManager;           // race/playerflow.h
 
 // The interface.
 class CFlowBlend
@@ -34,7 +17,7 @@ public:
     virtual void Update(struct CFlowPoseObj *obj, float dt) = 0;    // slot 4
 
     bool       m_04;                    // +0x04
-    SFlowView *m_owner;                 // +0x08
+    CB3PlayerCameraManager *m_owner;    // +0x08
     float      m_time;                    // +0x0C
     float      m_from;                  // +0x10
     float      m_to;                    // +0x14

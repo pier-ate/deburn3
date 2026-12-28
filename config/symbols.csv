@@ -1677,7 +1677,7 @@ address,name,kind,convention,confidence,source,notes
 0x005A8A08,krStreamBlockTime,data,float,likely,src/audio/musicplayer.cpp,46.4399 float copied by XCU 0x2BE780 (kSongSizeScale before q28x)
 0x001A2860,CB3TrafficSystem::SetModelCrashValue,func,this on stack ret 0x10,matched,src/world/trafficmodels.cpp,g_trafficVehicleIds (0x4D2408 pairs) -> g_vehicleCrashValues (0x4D2A08) into world+0x34420[slot]
 0x001A5F40,CTrafficNode::GetTypeInfo,func,this=eax ret edx:eax,matched,src/world/roadnode.cpp,8-byte entry of g_trafficSystem.m_data chosen by links flags
-0x001A5F90,CSpawnWeights::Pick,func,this=esi ret al,likely,src/world/roadnode.cpp,NONMATCHING RNG step; weighted pick of 8 byte weights
+0x001A5F90,CSpawnEntry::PickColour,func,this=esi ret al,likely,src/world/roadnode.cpp,weighted pick of the vehicle's colour from 8 byte percentages
 0x001A5D70,CTrafficNode::Clear,func,this=esi,matched,src/world/roadnode.cpp,
 0x001A4420,AddStreamUnitToCache,func,cdecl 3 stack,likely,src/world/trafficdraw.cpp,NONMATCHING 3 lines; appends driver matrix rows 0-2 and an id to a batch (count at +0x9B0)
 0x001A6610,CTrafficNode::CanUse,func,"this=edx point=ecx stack link,side ret 8",matched,src/world/roadnode.cpp,
@@ -2202,7 +2202,7 @@ address,name,kind,convention,confidence,source,notes
 0x00120EC0,CopySnapshot,function,custom(eax=dst;ecx=src),medium,p1_trf,copies the 0x80-byte block at car+0x1360
 0x00121BC0,MakeMatrix,function,cdecl+ecx,medium,p1_trf,CMatrix from LookAt(0x11A720) plus a position row
 0x00121C00,MakeBasis,function,custom(eax;ecx;ebx slot),low,p1_trf,right/up/forward basis from two vectors; NONMATCHING
-0x00122090,CBodyView::AddTorqueAt,function,custom(eax;edx;stack),medium,p1_trf,torque of a force at a point added to +0x80
+0x00122090,CInertiaView::AddTorqueAt,function,custom(eax;edx;stack),medium,p1_trf,angular impulse of a push at a point added to +0x80
 0x00125380,CCarView::FireAirRam,function,custom(eax;ecx;stack),medium,p1_trf,picks a matrix row pointer from flags and calls 0x125100
 0x00125A50,DetachPart,function,custom(esi;stack),medium,p1_trf,part state 2 -> 3 then looks the part's car up (0x111340) and plays a sound
 0x00125AC0,CCarView::ReleasePayload,function,custom(edi),medium,p1_trf,one-shot loop over the pending parts at damage+0x1024
@@ -2548,7 +2548,7 @@ address,name,kind,convention,confidence,source,notes
 0x00089EE0,CB3ReplayPage::Update,func,thiscall virtual,matched,frontend/screens/choicescreen,
 0x000816D0,ShowExtrasPicture,func,page=esi,matched,frontend/screens/extrasmenu,rebuilds the extras icon row (0..4)
 0x00081550,CB3MyBurnoutRewardsPage::Update,func,thiscall virtual,matched,frontend/screens/extrasmenu,
-0x000813B0,PrepareExtrasPage,func,this-on-stack ret 4 returns true,nonmatching,frontend/screens/extrasmenu,CExtrasList::Close in flowscreens.h; scheduling differs
+0x000813B0,PrepareExtrasPage,func,this-on-stack ret 4 returns true,nonmatching,frontend/screens/extrasmenu,opens the list of extras (OpenExtrasList in flowscreens.h)
 0x000AB750,CB3OnlineOptimatchOptionsPage::UpdateScroll,func,this=ebx,nonmatching,frontend/online/gamefilter,ebp push placement differs
 0x000AB320,CB3OnlineOptimatchOptionsPage::Prepare,func,this-on-stack filter-on-stack ret 8 returns true,matched,frontend/online/gamefilter,
 0x00089C70,LayoutChoicePage,func,this=eax,unverified,frontend/screens/choicescreen,choice screen layout; shared body with 0x89A20 (not decompiled)
@@ -3174,12 +3174,12 @@ address,name,kind,convention,confidence,source,notes
 0x001084E0,BoxVsBox,function,custom,likely,p70_veh,box-box test (eax,ecx,edx + 3 stack args)
 0x00134710,CopyTuning,function,custom,likely,p70_veh,copies tuning values into the car's racer (eax=car ecx=record)
 0x0010ED30,HandleCrashingVehicleWorldCollision,function,custom,likely,p70_veh,randomly starts a breaking-part target (ecx=record table edx=car)
-0x001C57C0,CFeCamera::Setup,function,custom(esi=this eax=out ecx=size edi=pivot stack anchor colour ret 8),medium,p71_rend,fills the camera backdrop sprite
+0x001C57C0,SetupMovieSprite,function,custom(esi=movie eax=out ecx=size edi=pivot stack anchor colour ret 8),medium,p71_rend,sets up a sprite that shows a movie
 0x001C5F40,SetupGradientRect,function,custom(ecx=c0 ret 0x18),medium,p71_rend,SetupScaledRect with two packed colours as inverse size
 0x001C66F0,CSpriteView::Reset,function,custom(eax=this),medium,p71_rend,frees all pool blocks and clears the root node
 0x0002EBE0,InitBlurView,function,custom(edi=view),medium,p71_rend,resets a blur view and looks up radialblurmask
 0x00031010,RelocateBlurFile,function,custom(ebx=file),medium,p71_rend,offsets to pointers for a loaded blur file
-0x001C59A0,DrawFeCameraSprite,function,callback,low,p71_rend,draw callback set by CFeCamera::Setup (not decompiled)
+0x001C59A0,DrawMovieSprite,function,callback,low,p71_rend,draw callback set by SetupMovieSprite
 0x0075DC88,g_rsQueuedTab[0x42],data,int,low,p71_rend,was g_rsQueued; render-state queue flag for state id 0x42
 0x0075DB60,g_rsCount,data,int,low,p71_rend,render-state queue count
 0x0075DE20,g_rsList,data,int[],low,p71_rend,render-state queue ids (4-byte stride)
@@ -3196,7 +3196,7 @@ address,name,kind,convention,confidence,source,notes
 0x001807C0,FxWheelEffect,function,stdcall(7 stack dwords),low,p72_phys,per-wheel crash effect; not decompiled
 0x001462B0,FxSoundSub,function,custom(ebx snd; edi car),low,p72_phys,sound-mgr search on g_soundMgr+0x48A0; not decompiled
 0x001C81C0,Draw2DTriangles,function,custom(eax=tris;ecx=colour;stack origin pts uvs),medium,p73_rend,2D triangle batch (prim 6)
-0x001C58A0,CFeCamera::SetupScaled,function,thiscall-custom(esi=this;ecx=size;edi=scale;ebx=pivot;ret 0xC),medium,p73_rend,camera sprite with text scale at +0x28
+0x001C58A0,SetupMovieSpriteWithBorder,function,custom(esi=movie;ecx=size;edi=scale;ebx=pivot;ret 0xC),medium,p73_rend,movie sprite with a flat border behind it; border width / size at +0x28
 0x001C0430,BuildUiStrip,function,custom(eax=segs;ecx=corners;xmm3=thickness),medium,p73_rend,thick line quad corners/uvs
 0x001C0680,UiListExtent,function,custom(edx=list),high,p73_rend,max-min of 4 points per item
 0x0004D990,MakeUVRect,function,cdecl(hidden ret slot; ecx=texSize;edx=size),medium,p73_rend,UV rect from texel coords (not the ctor)
@@ -4076,7 +4076,7 @@ address,name,kind,convention,confidence,source,notes
 0x00737690,g_loosePropRecords,data,,low,p196_veh,array of the 4-byte prop records (byte 3 = state)
 0x000F2010,InitFeGlyphUvs,function,cdecl,likely,p194_fe,button glyph pixel rects -> UVs (11 entries; 128x64 texture); caller 0x63050
 0x000F2220,DrawFeButtonSprite,function,cdecl,likely,p194_fe,sprite draw callback (spr, ctx{scale,glyph})
-0x00070ED0,CPopupView::Start,function,thiscall,likely,p194_fe,this on stack ret 4; prompt text for m_result
+0x00070ED0,CB3BootMemoryCardPage::Start,function,thiscall,likely,p194_fe,this on stack ret 4; prompt text for m_result
 0x000C7AF0,CB3GlobeComponent::Release,function,thiscall,likely,p194_fe,vtable slot 1: frees globe mesh lock and sprite blocks
 0x00408BF8,g_feGlyphSizeA,data,,likely,p194_fe,CVec2[11] (= g_feButtonSizes[11])
 0x00408C50,g_feGlyphPosA,data,,likely,p194_fe,CVec2[11] glyph pixel positions
@@ -4760,7 +4760,7 @@ address,name,kind,convention,confidence,source,notes
 0x004D9300,g_flareSunB,data,CVec4,low,decomp p315_rend,
 0x004D9408,g_flareProjX,data,float,low,decomp p315_rend,
 0x004D940C,g_flareProjY,data,float,low,decomp p315_rend,
-0x004D6B34,g_graphicsManager.m_rsDefault93,data,DWORD,low,decomp p315_rend,was g_rsDefault93; default value of render state 0x93
+0x004D6B34,g_graphicsManager.m_cullMode,data,DWORD,high,decomp p315_rend,render state 0x93 (D3DRS_CULLMODE): 0x900 or 0x901 for a mirrored view
 0x001B2940,WalkQuantMeshSphere,function,"sphere=eax mesh,cb,user=stack",medium,p316_cg1,quantised-mesh sphere walk; caller-pop; aligned frame; not decompiled
 0x001CA9A0,PlaceVoice,function,stdcall,medium,p316_cg1,(channel; cue params) ret 8; re-places a playing channel
 0x0020BC20,RwSoundSetVelocity,function,cdecl,low,p316_cg1,(handle; const float *v) outside LTCG
@@ -5411,7 +5411,7 @@ address,name,kind,convention,confidence,source,notes
 0x0056B0E8,g_feMovieFadeA,data,,medium,mvploop65,"float, runtime-set 300/29.97 (0x41202901); movie screen fade time for FlowStepA case 0/0x13 unlock movies"
 0x0056B0F4,g_feMovieFadeB,data,,medium,mvploop65,"float, runtime-set 510/29.97 (0x418822DA); FlowStepA case 1"
 0x00022040,CB3MCSlaveSavingState::OnMessage,func,thiscall ret 0x10,medium,mvploop59,"save-master slot writer (g_memCardSlave+0x70): ENTER CreateSave mode 2 (or mode 4 after idle/error 9 when arg b set); Write/Close; m_60 to m_5C; g_saveGame.Load(job+4); Notify 0xC; 0xA on error; MVP draft profiles.cpp"
-0x000782F0,CMovieScreen::Play,func,"this+2 flags on stack ret 0xC",low,mvploop59,"CB3MoviePage 0x55CB74; FlowStepA cases 8 (4) / 0xE (2) / 0x10 (1) / 0x12 (3)"
+0x000782F0,CB3MoviePage::Play,func,"this+2 flags on stack ret 0xC",low,mvploop59,"CB3MoviePage 0x55CB74; FlowStepA cases 8 (4) / 0xE (2) / 0x10 (1) / 0x12 (3)"
 0x00071000,CCarUnlockScreen::Show,func,"this=eax (0x55CB60) + stack",low,mvploop59,"FlowStepA tail 0x652C8 after GetCarId; kind 6/8/9 and request byte 0x463D58 pushed"
 0x0006FDA0,CB3AutoSavePage::Update,function,thiscall,medium,mvp_loop55,"AUTOSAVE screen per-frame update (phase 5): save-device wait (step 0x10), message-box result steps, timed steps; MVP draft screens/autosave.cpp (B3_MVP_R55)"
 0x0015E040,CB3BehaviourOffset::Destruct,function,thiscall,high,mvp_loop55,"ReleaseSlot(*(u64*)(this+0x20)); called by CPlayerFlow_Stop; MVP draft cameratuning.cpp"
@@ -5463,7 +5463,7 @@ address,name,kind,convention,confidence,source,notes
 0x0054F47C,g_bf47C,data,,low,mvp_loop35,boost bar: width (bar fraction) of the notch at the bar end (DrawBoostBarTrack 0x488A0); dynamic init
 0x0054F4A0,g_bf4A0,data,,low,mvp_loop35,boost bar fill rate per second (CB3HUDBoostBar::Animate 0x4C390); dynamic init
 0x00737674,g_crashPropTable,data,,likely,mvp_loop38,"+4 matrices (0x40 each), +0xC loose count, +0x12 type count, +0x14/+0x18 per-section count/entry tables, +0x1C loose entries {ushort mat; byte type; byte state}"
-0x00072600,CScreenView0D78::Show,func,thiscall,medium,p417_fe,"this=EBX (g_screenMgr.m_s0D78 0x55A108), code+textId on the stack, ret 8; shows the message screen, returns true"
+0x00072600,CB3ConfirmPage::Show,func,thiscall,medium,p417_fe,"this=EBX (g_screenMgr.m_s0D78 0x55A108), code+textId on the stack, ret 8; shows the message screen, returns true"
 0x0006F0E0,CB3OnlineOptimatchState::OnMessage,func,thiscall,high,p417_fe,"CState::OnMessage override of the game-filter flow state; MATCH"
 0x00072810,CB3ConfirmPage::Update,func,thiscall,medium,p417_fe,"message-screen update (phase 5): help line / prompt poll, 4=forward, 5 or back=back cue"
 0x0055A108,g_screenMgr.m_s0D78,data,,medium,p417_fe,"message screen object (CB3ConfirmPage), this of 0x72600 via ebx"
@@ -5592,7 +5592,7 @@ address,name,kind,convention,confidence,source,notes
 0x0008E8D0,CB3CreateAccount1MenuPage::OnKeyboardDone,function,thiscall-eax,low,p457_flow,form-validate action of the account flow (0x6CC60 msg5 b=0x1B state 0)
 0x0003FEE0,RenderLobbyCube,func,stdcall,medium,p459_mix,lobby/car-select environment cube map (six faces + screen-space offset save/restore); caller 0x1AE6F0
 0x000759F0,LayoutResultCells,function,stdcall,medium,p458_fe,results board layout
-0x00082350,CExtrasSlide::Show,function,thiscall(eax),medium,p458_fe,returns true
+0x00082350,CB3MyBurnoutRewardsTrophiesPage::Show,function,thiscall(eax),medium,p458_fe,returns true
 0x00086C60,CB3PausePage::Update,func,thiscall,medium,p461_mix,already matched; calls UpdatePauseMakeChoice with (screen, player)
 0x0041A6D8,g_fxFireSpawnKinds,data,SFxFireSpawnKind[3],medium,p461_mix,three flame kinds of FxFireSys::Spawn 0x189D50 (stride 0x40)
 0x007547E4,g_fxFireAcc,data,float[3],medium,p461_mix,fractional segment counts of FxFireSys::Spawn
@@ -5652,7 +5652,7 @@ address,name,kind,convention,confidence,source,notes
 0x00467A28,g_feBoardTexts,data,-,low,p473_fe,results board cell text buffers (0x96FE0 wide-char strings stride 0x46)
 0x0039F830,kPickerBackTex,data,-,high,p473_fe,.rdata int[6] {0x45,0x46,0x51,0x52,0x5D,0x5E}: back image texture ids per region (C_vt_003AB4D0)
 0x0039F848,kPickerFrontTex,data,-,high,p473_fe,.rdata int[6] {0x42,0x43,0x4E,0x4F,0x5A,0x5B}: front image texture ids per region (C_vt_003AB4D0)
-0x00078DD0,CScreenView2A08::Prepare,function,custom(this=EBX;value=EAX),medium,p475_mix,screen setup: unlocked cars + per-region tracks + menu build
+0x00078DD0,CB3MultiplayerGameOptionsPage::Prepare,function,custom(this=EBX;value=EAX),medium,p475_mix,screen setup: unlocked cars + per-region tracks + menu build
 0x0056D6B0,g_feBoardStyles,data,none,medium,p474_mix,per-column SBoardStyle[5] 0x40 apart
 0x0044D0CC,g_trackOpen,data,none,medium,p474_mix,per track variant open flag (already declared in gameoptions.cpp)
 0x000A4220,OnlineArrowsDraw,function,cdecl,medium,p480_mix,row arrow-pair draw callback (two 9x11 icons; UV rects 2 and 3 of g_iconRects)
@@ -5671,7 +5671,7 @@ address,name,kind,convention,confidence,source,notes
 0x00571740,g_junctionMarkerPos,data,CVec2,low,p488_fe,the picked point written by OpenEntryView (pl short[0] / short[1]); one CVec2 since h8w
 0x00571750,g_junctionMovieAnchor,data,CVec2,low,p488_fe,anchor2 written by OpenEntryView; one CVec2 since h8w
 0x004131C8,g_satNavPanelOffsets,data,none,low,p488_fe,stride-8 float pairs (120,180..) panel offsets indexed by SPickList5::moviePlace
-0x004080E8,g_fe4080E8,data,none,low,p488_fe,CVec2 scale (2.0 ...) passed to CFeCamera::SetupScaled
+0x004080E8,g_fe4080E8,data,none,low,p488_fe,CVec2 scale (2.0 ...) passed to SetupMovieSpriteWithBorder
 0x00571940,g_fe_571940,data,,low,p489_fe,slide-in stagger window of CB3ScrollVSelectComponent Slot0
 0x005718B4,g_fe_5718B4,data,,low,p489_fe,slide-in scale of CB3ScrollVSelectComponent Slot0
 0x005718C0,g_fe_5718C0,data,,low,p489_fe,selected-label flash length (CB3ScrollVSelectComponent Slot0)

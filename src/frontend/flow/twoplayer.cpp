@@ -303,7 +303,7 @@ void FlowStepC(CB3TwoPlayerModeSelectState *self)
         return;
     }
     self->m_step = 2;
-    Screen2A08().Prepare(g_twoPlayerMode);
+    g_screenMgr.m_multiplayerGameOptions.Prepare(g_twoPlayerMode);
 }
 
 

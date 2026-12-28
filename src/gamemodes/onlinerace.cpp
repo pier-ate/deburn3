@@ -136,7 +136,7 @@ void CB3OnlineSingleRaceLogic::Update()
         }
         return;
     case MODE_STATE_FRONT_END_READY:
-        g_onlinePlayers[g_onlineActivePlayer].m_acceptHeld = 0;
+        g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
         if (UpdateSendResults()) {
             g_keptFinishedScore = g_localFinishedScore;
             m_state = MODE_STATE_DONE;

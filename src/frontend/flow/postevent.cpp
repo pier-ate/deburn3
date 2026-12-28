@@ -72,7 +72,7 @@ void FlowStepA(CB3PostEventState *self, int code)
         textId = 0x13C;
         break;
     }
-    Screen0D78().Show(code, textId);
+    g_screenMgr.m_confirm.Show(code, textId);
 }
 
 // FUNCTION: 0x0006b830

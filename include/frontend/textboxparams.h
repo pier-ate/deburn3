@@ -8,12 +8,12 @@ struct CFont;
 
 struct CFeTextBoxParams
 {
-    CVec2  offset;                      // +0x00
+    CVec2  offset;                      // +0x00 of the shadow
     float  size;                        // +0x08 height of the text
-    float  scale;                       // +0x0C 1.0
+    float  scale;                       // +0x0C room between two lines, added to `size`; not a scale
     CFont *font;                        // +0x10
-    short  a;                           // +0x14 -1
-    short  b;                           // +0x16 -1
+    short  firstLine;                   // +0x14 the first line drawn
+    short  lastLine;                    // +0x16 the last one, counted from firstLine (-1 = no limit)
 };
 
 #endif

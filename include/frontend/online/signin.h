@@ -3,6 +3,7 @@
 #ifndef FRONTEND_ONLINE_SIGNIN_H
 #define FRONTEND_ONLINE_SIGNIN_H
 
+#include "cg1/xnetlink.h"                // SXlUserList
 #include "frontend/online/onlinescreens.h"
 
 // Maps a lobby error category to the screen's message group (0xB2FB0, kind in EAX).
@@ -24,10 +25,11 @@ public:
     void PollErrorPrompt();                  // 0xB3C40 (this ESI)
     void UpdatePasscode();                  // 0xB4350 (this EDI)
 
-    char m_accountName[0x68];           // +0x004 the account that signs in; its real size is not known
-    int  m_userCount;                   // +0x06C the signed-in users: an SXlUserList (cg1/xnetlink.h)
-    const char *m_userNames[40];        // +0x070
-    int  m_state;                         // +0x110 0 to 6, listed at Update in signin.cpp
+    char m_accountName[0x32];           // +0x004 the account that signs in
+    char m_password[0x36];              // +0x036 only emptied, when the screen opens; its real size is not known
+    SXlUserList m_users;                // +0x06C the accounts on this console; its list of names runs on into the next member
+    const char *m_moreNames[39];        // +0x074
+    int  m_state;                        // +0x110 0 to 6, listed at Update in signin.cpp
     int  m_error;                         // +0x114 the message group (OnlineMessageGroup)
     char m_pad118[0x17C - 0x118];
     CMenuItem m_items[42];              // +0x17C the sign-in menu: two fixed entries, then one per user

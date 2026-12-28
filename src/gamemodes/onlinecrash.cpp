@@ -39,7 +39,7 @@ const float krStartCountdown = 30.0f;
 // The accept button of the active online player counts as released: on entry to state 7. The same in 0x27DE0 and 0x2B690.
 static __forceinline void ClearOnlinePadShort()
 {
-    g_onlinePlayers[g_onlineActivePlayer].m_acceptHeld = 0;
+    g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
 }
 
 // FUNCTION: 0x00028450

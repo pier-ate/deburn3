@@ -21,6 +21,9 @@ struct RwRaster
     RwInt32        width;               // +0x0C
     RwInt32        height;              // +0x10
     RwInt32        depth;               // +0x14
+    RwInt32        stride;              // +0x18
+    short          nOffsetX;            // +0x1C its place in its parent
+    short          nOffsetY;            // +0x1E
 };
 
 struct RwCamera

@@ -229,13 +229,13 @@ void CB3OnlineRoadRageRaceLogic::Update()
         if (!g_raceState.racerPool[0].progress.finished) {
             float raceTime = g_raceState.racerPool[0].progress.time;
             if (raceTime > 2.0f)
-                g_raceState.racerPool[0].progress.m284 = g_raceState.racerPool[0].progress.timeLimit - raceTime;
+                g_raceState.racerPool[0].progress.timeLeft = g_raceState.racerPool[0].progress.timeLimit - raceTime;
         }
         QuitIfRequested();
         return;
     }
     case 7:
-        g_onlinePlayers[g_onlineActivePlayer].m_acceptHeld = 0;
+        g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
         if (UpdateSendResults()) {
             g_keptFinishedScore = g_localFinishedScore;
             m_state = 8;

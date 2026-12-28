@@ -55,10 +55,10 @@ void CB3FrontEnd::CloseMovie()
 #endif
 // esc366: 0x152E0 takes this on the stack (ret 4) and calls out (0x1A1 bytes): LoadMovie's form (was this=EAX, leaf)
 void CB3FrontEnd::StopMovie() { CONV_STACK_THIS(); g_efOp(); ((char *)this)[8] = 0; }
-void DrawFeCameraSprite(CFeSpriteDef *spr, void *ctx) { g_sink[1] = (int)spr + (int)ctx; }
+void DrawMovieSprite(CFeSpriteDef *spr, void *ctx) { g_sink[1] = (int)spr + (int)ctx; }
 // 0x1C57C0: the real body (render2d/batch2d, MATCH; this=ESI, out=EAX, size=ECX, pivot=EDI, anchor/colour on the
 // stack, ret 8). A sink body gave regs[eax ecx] + 3 stack args (esc209 standinaudit).
-void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
+void __stdcall SetupMovieSprite(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot,
                              const CVec2 *size, const CXmvMovie *movie)
 {
     CONV_STACK(anchor);
@@ -70,7 +70,7 @@ void __stdcall FeCameraSetup(CFeSpriteDef *out, const CVec2 *anchor, const CVec4
     out->pos = *anchor - *size * *pivot;
     out->size = *size;
     out->colour = *colour;
-    out->draw = DrawFeCameraSprite;
+    out->draw = DrawMovieSprite;
 }
 // 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4), a leaf.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)

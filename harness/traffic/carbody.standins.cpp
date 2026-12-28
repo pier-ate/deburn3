@@ -112,9 +112,8 @@ CMat3 *__stdcall Mat3Mul(CMat3 *out, const CMat3 &b, const CMat3 &a)
 }
 
 // 0x109270: slot on the stack, ret 4; returns true (rigidbody.cpp, not decompiled).
-struct CLooseProp;
 static void (*volatile g_fp109270)();
-bool __stdcall PrepareCollidingBody(CLooseProp *s)
+bool __stdcall PrepareCollidingBody(CB3CollidingBody *s)
 {
     CONV_STACK(s);
     g_fp109270();

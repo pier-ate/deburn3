@@ -4,6 +4,7 @@
 #define FRONTEND_ONLINE_PLAYERLIST_H
 
 #include "frontend/online/onlinescreens.h"
+#include "frontend/online/onlinetable.h"
 
 class CB3OnlinePlayersMenuPage : public CScreen
 {
@@ -38,15 +39,36 @@ public:
     void LayoutTable();                  // 0xACB90 (this ESI)
 
     char       m_name[0x14];            // +0x04 the persona being looked at (strncpy'd, 0x10 bytes)
-    char       m_table[0xca0 - 0x18];      // +0x18
+    // The table of the names, built by LayoutTable: a row of captions, then one row per player. The columns: a friend request
+    // has been sent, there is a message, the name, a second text (its cells are set up, but not drawn).
+    STable        m_table;              // +0x018
+    STableTrack   m_tableRows[11];      // +0x038
+    STableTrack   m_tableCols[4];       // +0x0BC
+    STableCell    m_cells[11][4];       // +0x0EC
+    CFeStyledCell m_nameTexts[10];      // +0x300
+    CFeStyledCell m_nameCaption;        // +0x620
+    CFeStyledCell m_extraTexts[10];     // +0x670
+    CFeStyledCell m_extraCaption;       // +0x990
+    SOnlineIconCtx m_requestIcons[10];  // +0x9E0
+    SOnlineIconCtx m_messageIcon;       // +0xC60
+
     CFeListPos m_menuList;              // +0xCA0 (pos, count) of the menu below
     CFeListPos m_nameList;              // +0xCA4 the persona list shown first
     CMenuItem  m_items[6];              // +0xCA8
     int        m_values[6];             // +0xCD8 what each entry does
-    unsigned char m_numItems;           // +0xCF0 (0xCF1 on)
-    char       m_padcf1[0xd4d - 0xcf1];
+    unsigned char m_numItems;           // +0xCF0
+    char       m_padcf1[3];
+    UTF16     *m_names[10];             // +0xCF4 the persona names, 0x10 characters each
+    UTF16     *m_extra[10];             // +0xD1C the texts of the second column; nothing fills them
+    UTF16     *m_workText;              // +0xD44 0x10 characters, for the table
+    UTF16     *m_unusedText;            // +0xD48 0x20 characters
+    char       m_padd4c;
     char       m_state;                 // +0xD4D
 };
+typedef char CheckLayout_CB3OnlinePlayersMenuPage[sizeof(CB3OnlinePlayersMenuPage) == 0xD50 &&
+                                                  offsetof(CB3OnlinePlayersMenuPage, m_nameTexts) == 0x300 &&
+                                                  offsetof(CB3OnlinePlayersMenuPage, m_menuList) == 0xCA0 &&
+                                                  offsetof(CB3OnlinePlayersMenuPage, m_state) == 0xD4D ? 1 : -1];
 
 // Lobby completion callbacks (cdecl): 0xADF10 and 0xAC920.
 void FriendAddedCallback(char flag, void *user);     // cb(ok, user) of the buddy client

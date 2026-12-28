@@ -232,8 +232,8 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned sho
     m_textParams.font = g_graphicsManager.m_font;
     m_textParams.scale = 1.0f;
     m_textParams.size = kThirty;
-    m_textParams.a = -1;
-    m_textParams.b = -1;
+    m_textParams.firstLine = -1;
+    m_textParams.lastLine = -1;
     for (int i = 0; i < 5; i++)
         m_labels[i] = 0;
     int count = MsgBoxFillItems(this, (unsigned)sel);

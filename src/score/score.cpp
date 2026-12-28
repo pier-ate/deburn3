@@ -2073,7 +2073,7 @@ bool CB3Score::Prepare(int slot)
     ScoreComboAttach(&combo, racer);
     int notRestartable = !g_game.current->mode->CanRestart();
     startTime = -1.0f;
-    m284 = -1.0f;
+    timeLeft = -1.0f;
     cleanDistance = 0.0f;
     lapStart = -1.0f;
     lapTime = 0.0f;

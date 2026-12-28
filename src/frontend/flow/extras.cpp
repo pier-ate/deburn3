@@ -28,16 +28,15 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x000692b0
-// ExtrasList().Close() (0x813B0) opens the menu, in spite of its name.
 void CB3MyBurnoutRewardsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_INIT:
-        ExtrasList().m_cursor = 0;
+        g_screenMgr.m_myBurnoutRewards.m_cursor = 0;
         break;
 
     case FLOW_MSG_ENTER:
-        ExtrasList().Close();
+        OpenExtrasList();
         m_phase = 0;
         break;
 
@@ -69,21 +68,21 @@ void CB3MyBurnoutRewardsState::ResultMenu(int b)
         g_menuFlow.SetState(kMenuStateMyBurnout, 0);
         return;
     }
-    switch (ExtrasList().m_cursor) {
+    switch (g_screenMgr.m_myBurnoutRewards.m_cursor) {
     case 0:
-        ExtrasSlide().Show();
+        g_screenMgr.m_myBurnoutRewardsTrophies.Show();
         break;
     case 1:
-        RewardsCarPage().Show();
+        g_screenMgr.m_myBurnoutRewardsCar.Show();
         break;
     case 2:
-        ExtrasMode().Show(2);
+        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(2);
         break;
     case 3:
-        ExtrasMode().Show(1);
+        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(1);
         break;
     case 4:
-        ExtrasMode().Show(0);
+        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(0);
         break;
     }
     m_phase = 1;
@@ -95,13 +94,13 @@ void CB3MyBurnoutRewardsState::ResultSub(int b)
 {
     switch (b) {
     case 3:
-        ExtrasList().Close();
+        OpenExtrasList();
         m_phase = 0;
         return;
     case 0:
     case 2:
-        if (ExtrasList().m_cursor == 0) {
-            MovieScreen().Play(ExtrasSlide().m_movie, 1, 1);
+        if (g_screenMgr.m_myBurnoutRewards.m_cursor == 0) {
+            g_screenMgr.m_movie.Play(g_screenMgr.m_myBurnoutRewardsTrophies.m_group, 1, 1);
             m_phase = 2;
         }
         break;

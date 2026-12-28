@@ -5,6 +5,8 @@
 
 #include "core/vec2.h"
 #include "core/vec4.h"
+#include "cg1/feicondata.h"             // CFeIconData, the picture in a cell
+#include "frontend/textboxparams.h"     // CFeTextBoxParams
 
 struct CFont;
 
@@ -44,6 +46,19 @@ struct CFeStyledCell
     CFont                *font;         // +0x44
     const unsigned short *text;         // +0x48
     unsigned int          style;        // +0x4C (0: plain font text, 1/2: styled text, 3: caption)
+};
+
+// A text of several lines in a cell: what DrawFeCellTextFit (0x1C4030) and FeTextCellSize (0x1C4950) are given.
+struct CFeTextCell
+{
+    CVec4                 colour;       // +0x00
+    CVec2                 pivot;        // +0x10
+    float                 width;        // +0x18 of the box (-1: from the place of the cell to `right`)
+    float                 right;        // +0x1C
+    const unsigned short *text;         // +0x20
+    const CFeTextBoxParams *params;     // +0x24 how it is set
+    int                   flags;        // +0x28
+    int                   drawKind;     // +0x2C
 };
 
 #endif

@@ -5,7 +5,7 @@
 // CMat3 comes from traffic/carview.h, which has no include guard: include it first.
 
 // The world-space inverse inertia rows at +0x40, the mass at +0x1F0 and the body matrix pointer at +0x204
-// (the same layout as CImpulseBody in rigidbody.cpp).
+// (a CB3CollidingBody, vehicle/vtcar.h).
 struct CImpactBody
 {
     char     pad00[0x40];

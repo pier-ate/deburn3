@@ -1414,7 +1414,7 @@ void StepDiff()
 //   - what every render recomputes from the state it draws (the views and the camera blocks, the cars' and traffic
 //     cars' light samples and world sections, the world streams' visibility): the game's own render writes them
 //     again from S_n;
-//   - the render APIs' caches (RenderWare's render-state copy 0x41AA70, the 2D batch state, g_graphicsManager.m_rsDefault93, the
+//   - the render APIs' caches (RenderWare's render-state copy 0x41AA70, the 2D batch state, g_graphicsManager.m_cullMode, the
 //     model blur state, the vertex scratch buffers), which must stay coherent with the port's D3D state;
 //   - anything another thread writes: the game's DVD I/O thread (DvdIoThread, src/cg1/fs/filedevice.cpp) completes
 //     reads into g_dvdDevice 0x3F9040, the music player and the world streams while the extra frames draw. Putting

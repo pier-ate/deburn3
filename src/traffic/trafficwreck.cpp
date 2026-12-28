@@ -103,21 +103,21 @@ void DampPitch(CCarView *a, CCarView *b)
 }
 
 // FUNCTION: 0x00120ec0
-void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
+void CopySnapshot(const SCarDefinition *src, SCarDefinition *dst)
 {
-    CCarSnapshot &r = *dst;
-    const CCarSnapshot *p = src;
-    r.m_vec[0] = p->m_vec[0];
-    r.m_vec[1] = p->m_vec[1];
-    r.m_vec[2] = p->m_vec[2];
-    r.m_vec[3] = p->m_vec[3];
-    for (int i = 0; i < 6; i++)
-        r.m_modelAndTilt[i] = p->m_modelAndTilt[i];
-    r.m_lights = p->m_lights;
-    r.m_colour = p->m_colour;
-    r.m_streamSection = p->m_streamSection;
-    r.m_visible = p->m_visible;
-    memcpy(r.m_light, p->m_light, sizeof(r.m_light));
+    SCarDefinition &r = *dst;
+    const SCarDefinition *p = src;
+    r.m.row[0] = p->m.row[0];
+    r.m.row[1] = p->m.row[1];
+    r.m.row[2] = p->m.row[2];
+    r.m.row[3] = p->m.row[3];
+    for (int i = 0; i < 6; i++)                             // model to speed, as integers
+        ((int *)&r.model)[i] = ((const int *)&p->model)[i];
+    r.lights = p->lights;
+    r.colour = p->colour;
+    r.streamSection = p->streamSection;
+    r.visible = p->visible;
+    memcpy(r.light, p->light, sizeof(r.light));
 }
 
 // FUNCTION: 0x00120f30 ?PoolCarUpdate@@

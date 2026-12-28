@@ -255,7 +255,7 @@ static __forceinline void FlowBTitle(int text)
     scr.m_movieReady = false;
 }
 
-// CMovieScreen::Play (0x782F0) for the two kinds the step machines show themselves: 8 = the unlock movies, 9 = the
+// CB3MoviePage::Play (0x782F0) for the two kinds the step machines show themselves: 8 = the unlock movies, 9 = the
 // profile's list. The kind is a constant at every call; the switch must stay all the same.
 static __forceinline void FlowBMovie(int movie, int kind)
 {
@@ -308,7 +308,7 @@ static __forceinline void FlowABeginB()
     scr.m_fadeTime = krIntroMovieSeconds;
 }
 
-// The whole opening of the movie screen in one piece (CMovieScreen::Play 0x782F0 has the same body). Not used: a
+// The whole opening of the movie screen in one piece (CB3MoviePage::Play 0x782F0 has the same body). Not used: a
 // readable summary of the parts above. setupMode < 0: no CB3AwardTextComponent::Setup call; help NULL: no help line.
 static __forceinline void FlowStartMovie(int movie, int text, float fadeTime, bool keepMusic, const unsigned short *help,
                            int setupMode, int setupArg)
@@ -417,7 +417,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
     case 8:
         s->m_item = NextNewSpecialGold(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 4, 0);
+            g_screenMgr.m_movie.Play(s->m_item, 4, 0);
             return;
         }
         s->m_stepA = 9;
@@ -441,7 +441,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
     case 0xE:
         s->m_item = NextNewSignature(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 2, 0);
+            g_screenMgr.m_movie.Play(s->m_item, 2, 0);
             return;
         }
         s->m_stepA = 0xF;
@@ -457,7 +457,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
             }
             int cur = s->m_item;
             if (NextNewTargetGroup(req, cur, g_showAllAwards) == i) {
-                ((CMovieScreen *)&g_screenMgr.m_movie)->Play(i, 1, 0);
+                g_screenMgr.m_movie.Play(i, 1, 0);
                 s->m_item++;
                 s->m_groupShown = 0;
                 return;
@@ -476,7 +476,7 @@ void __stdcall FlowStepA(CB3AwardPresentationState *state)
         int prev = s->m_item;
         s->m_item = NextNewSpecialEvent(req, prev, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 3, 0);
+            g_screenMgr.m_movie.Play(s->m_item, 3, 0);
             return;
         }
         if (prev != -1)
@@ -544,7 +544,7 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
     case 6:
         s->m_item = NextNewSpecialGold(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 4, 0);
+            g_screenMgr.m_movie.Play(s->m_item, 4, 0);
             return;
         }
         s->m_stepB = 7;
@@ -562,7 +562,7 @@ void __stdcall FlowStepB(CB3AwardPresentationState *state)
         int prev = s->m_item;
         s->m_item = NextNewSpecialEvent(req, prev, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 3, 0);
+            g_screenMgr.m_movie.Play(s->m_item, 3, 0);
             return;
         }
         if (prev != -1)
@@ -636,7 +636,7 @@ void __stdcall FlowStepC(CB3AwardPresentationState *state)
     case 5:
         s->m_item = NextNewHeadline(req, s->m_item, g_showAllAwards);
         if (s->m_item >= 0) {
-            ((CMovieScreen *)&g_screenMgr.m_movie)->Play(s->m_item, 5, 0);
+            g_screenMgr.m_movie.Play(s->m_item, 5, 0);
             return;
         }
         s->m_stepC = 6;
