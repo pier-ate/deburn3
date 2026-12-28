@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1216" width="1100" height="1216" font-family="Segoe UI, Helvetica, Arial, sans-serif"><rect width="1100" height="1216" rx="12" fill="#0f141b"/><text x="33" y="52" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">Source quality</text>
 <text x="1067" y="52" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="end">Updated 2026-12-28</text>
-<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,269 source files and headers. In 797 of them (63%) none of five text checks finds a line to improve.</text>
+<text x="33" y="78" font-size="13" fill="#9aa3b2" font-weight="400" text-anchor="start">1,269 source files and headers. In 804 of them (63%) none of five text checks finds a line to improve.</text>
 <rect x="33" y="100" width="197" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">File name</text>
 <text x="47.0" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">99%</text>
@@ -10,24 +10,24 @@
 <rect x="242" y="100" width="197" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="256.2" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Names</text>
 <text x="256.2" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">90%</text>
-<text x="425.4" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">127 files to do</text>
+<text x="425.4" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">125 files to do</text>
 <text x="256.2" y="178" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">functions, classes and globals</text>
 <text x="256.2" y="192" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">named by address or slot</text>
 <rect x="451" y="100" width="197" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="465.4" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Members</text>
-<text x="465.4" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">72%</text>
-<text x="634.5999999999999" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">354 files to do</text>
+<text x="465.4" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">73%</text>
+<text x="634.5999999999999" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">348 files to do</text>
 <text x="465.4" y="178" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">fields named by offset</text>
 <rect x="661" y="100" width="197" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="674.5999999999999" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Raw offsets</text>
 <text x="674.5999999999999" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">94%</text>
-<text x="843.8" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">76 files to do</text>
+<text x="843.8" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">74 files to do</text>
 <text x="674.5999999999999" y="178" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">memory read through a cast and</text>
 <text x="674.5999999999999" y="192" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">a number</text>
 <rect x="870" y="100" width="197" height="104" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="883.8" y="125" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">Work notes</text>
 <text x="883.8" y="158" font-size="26" fill="#ffffff" font-weight="700" text-anchor="start">93%</text>
-<text x="1053.0" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">95 files to do</text>
+<text x="1053.0" y="158" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">92 files to do</text>
 <text x="883.8" y="178" font-size="11" fill="#7f8999" font-weight="400" text-anchor="start">the matching diary in a comment</text>
 <rect x="33" y="222" width="12" height="12" rx="2" fill="#4f9cf0"/>
 <text x="52" y="232" font-size="13" fill="#c5ccd8" font-weight="400" text-anchor="start">nothing found</text>
@@ -907,21 +907,21 @@
 <rect x="159" y="588" width="11" height="11" rx="2" fill="#8a93a3"><title>src/eaonline/xluserxbox.cpp: 2 raw offsets</title></rect>
 <rect x="382" y="528" width="335" height="90" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="552" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Vehicles</text>
-<text x="703.6666666666666" y="552" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">28 of 48 clear</text>
+<text x="703.6666666666666" y="552" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">30 of 48 clear</text>
 <rect x="396" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/carcontrols.h: nothing found</title></rect>
 <rect x="410" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/carentity.h: nothing found</title></rect>
-<rect x="424" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>include/vehicle/carfields.h: 9 members</title></rect>
+<rect x="424" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>include/vehicle/carfields.h: 8 members</title></rect>
 <rect x="438" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/carstate.h: nothing found</title></rect>
 <rect x="452" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/cartables.h: nothing found</title></rect>
 <rect x="466" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/collisionhull.h: nothing found</title></rect>
 <rect x="480" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/contactstore.h: nothing found</title></rect>
-<rect x="494" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>include/vehicle/crashprops.h: 3 members</title></rect>
+<rect x="494" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>include/vehicle/crashprops.h: 1 members</title></rect>
 <rect x="508" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/debugdisplay.h: nothing found</title></rect>
 <rect x="522" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/entitytable.h: nothing found</title></rect>
 <rect x="536" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>include/vehicle/gearbox.h: 2 members</title></rect>
 <rect x="550" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/modelbase.h: nothing found</title></rect>
 <rect x="564" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/netsnapshot.h: nothing found</title></rect>
-<rect x="578" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>include/vehicle/playercar.h: 2 names</title></rect>
+<rect x="578" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>include/vehicle/playercar.h: 1 names</title></rect>
 <rect x="592" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/poolcar.h: nothing found</title></rect>
 <rect x="606" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/raceresults.h: nothing found</title></rect>
 <rect x="620" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/slottables.h: nothing found</title></rect>
@@ -930,32 +930,32 @@
 <rect x="662" y="564" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/vehicle/vehiclemodelset.h: nothing found</title></rect>
 <rect x="676" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>include/vehicle/vehiclesim.h: 2 names, 4 members</title></rect>
 <rect x="690" y="564" width="11" height="11" rx="2" fill="#8a93a3"><title>include/vehicle/vtcar.h: 1 members, 1 raw offsets</title></rect>
-<rect x="396" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/aicarphysics.cpp: 4 names, 5 members</title></rect>
+<rect x="396" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/aicarphysics.cpp: 3 names, 5 members</title></rect>
 <rect x="410" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/applyforce.cpp: nothing found</title></rect>
 <rect x="424" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/b3playercar.cpp: nothing found</title></rect>
 <rect x="438" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/carcontrols.cpp: nothing found</title></rect>
-<rect x="452" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/cartags.cpp: 1 members, 1 raw offsets</title></rect>
+<rect x="452" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/cartags.cpp: nothing found</title></rect>
 <rect x="466" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/contactimpulse.cpp: nothing found</title></rect>
-<rect x="480" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/crashprops.cpp: 3 members, 1 raw offsets</title></rect>
+<rect x="480" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/crashprops.cpp: 1 members, 1 raw offsets</title></rect>
 <rect x="494" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/debugdisplay.cpp: 7 names, 3 members</title></rect>
 <rect x="508" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/getposition.cpp: nothing found</title></rect>
 <rect x="522" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/hullcollision.cpp: 8 members</title></rect>
 <rect x="536" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/hulldebugdraw.cpp: nothing found</title></rect>
-<rect x="550" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/localplayercar.cpp: 20 names, 11 members</title></rect>
+<rect x="550" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/localplayercar.cpp: 19 names, 8 members</title></rect>
 <rect x="564" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/modelbase.cpp: nothing found</title></rect>
 <rect x="578" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/modellights.cpp: nothing found</title></rect>
 <rect x="592" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/modelstats.cpp: 3 members, 1 raw offsets</title></rect>
 <rect x="606" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/netsnapshot.cpp: nothing found</title></rect>
 <rect x="620" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/networkcar.cpp: nothing found</title></rect>
-<rect x="634" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/networkcarphysics.cpp: 2 names</title></rect>
-<rect x="648" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/playercarrumble.cpp: 4 names, 12 members, 7 raw offsets</title></rect>
+<rect x="634" y="578" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/networkcarphysics.cpp: 1 names</title></rect>
+<rect x="648" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/playercarrumble.cpp: 3 names, 7 members, 7 raw offsets</title></rect>
 <rect x="662" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/propphysics.cpp: 4 members, 14 raw offsets</title></rect>
 <rect x="676" y="578" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/raceresults.cpp: nothing found</title></rect>
 <rect x="690" y="578" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/rigidbody.cpp: 14 members</title></rect>
-<rect x="396" y="592" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/surfaces.cpp: 3 names, 4 members, 1 raw offsets</title></rect>
+<rect x="396" y="592" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/surfaces.cpp: 3 names, 3 members, 1 raw offsets</title></rect>
 <rect x="410" y="592" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/trackdebugdraw.cpp: nothing found</title></rect>
 <rect x="424" y="592" width="11" height="11" rx="2" fill="#d9a13b"><title>src/vehicle/vehiclemodel.cpp: 3 names, 27 members, 1 raw offsets, 1 work notes</title></rect>
-<rect x="438" y="592" width="11" height="11" rx="2" fill="#8a93a3"><title>src/vehicle/vtcar.cpp: 2 members</title></rect>
+<rect x="438" y="592" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/vehicle/vtcar.cpp: nothing found</title></rect>
 <rect x="732" y="616" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="640" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">HUD</text>
 <text x="1053.0" y="640" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">28 of 44 clear</text>
@@ -1048,7 +1048,7 @@
 <rect x="285" y="676" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/camera/tracktables.cpp: nothing found</title></rect>
 <rect x="382" y="630" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="654" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">World</text>
-<text x="703.6666666666666" y="654" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">22 of 39 clear</text>
+<text x="703.6666666666666" y="654" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">25 of 39 clear</text>
 <rect x="396" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/world/distancetable.h: nothing found</title></rect>
 <rect x="410" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>include/world/environment.h: 3 members</title></rect>
 <rect x="424" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/world/envlight.h: nothing found</title></rect>
@@ -1059,16 +1059,16 @@
 <rect x="494" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/world/trackbloom.h: nothing found</title></rect>
 <rect x="508" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/world/trafficaxle.h: nothing found</title></rect>
 <rect x="522" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>include/world/trafficjunction.h: 1 members</title></rect>
-<rect x="536" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>include/world/trafficlight.h: 3 members</title></rect>
+<rect x="536" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>include/world/trafficlight.h: 2 members</title></rect>
 <rect x="550" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>include/world/trafficnet.h: 8 members</title></rect>
-<rect x="564" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>include/world/trafficnode.h: 2 members, 1 work notes</title></rect>
+<rect x="564" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>include/world/trafficnode.h: 2 members</title></rect>
 <rect x="578" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>include/world/worldenv.h: 6 members</title></rect>
-<rect x="592" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>include/world/worldstream.h: 2 members, 2 raw offsets</title></rect>
+<rect x="592" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>include/world/worldstream.h: 1 members, 2 raw offsets</title></rect>
 <rect x="606" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/distancepath.cpp: nothing found</title></rect>
-<rect x="620" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/environment.cpp: 1 work notes</title></rect>
+<rect x="620" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/environment.cpp: nothing found</title></rect>
 <rect x="634" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/firesparks.cpp: nothing found</title></rect>
 <rect x="648" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/gamedatareset.cpp: 2 members</title></rect>
-<rect x="662" y="666" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/laneend.cpp: 1 members, 2 work notes</title></rect>
+<rect x="662" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/laneend.cpp: nothing found</title></rect>
 <rect x="676" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/meshbatch.cpp: nothing found</title></rect>
 <rect x="690" y="666" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/meshrenderer.cpp: nothing found</title></rect>
 <rect x="396" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/modellight.cpp: nothing found</title></rect>
@@ -1080,14 +1080,14 @@
 <rect x="480" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/texanim.cpp: nothing found</title></rect>
 <rect x="494" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/trackbloom.cpp: nothing found</title></rect>
 <rect x="508" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/trafficaxle.cpp: nothing found</title></rect>
-<rect x="522" y="680" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/trafficcars.cpp: 3 members, 1 work notes</title></rect>
+<rect x="522" y="680" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/trafficcars.cpp: 1 work notes</title></rect>
 <rect x="536" y="680" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/trafficdraw.cpp: 3 names, 2 members</title></rect>
 <rect x="550" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/trafficjunction.cpp: nothing found</title></rect>
-<rect x="564" y="680" width="11" height="11" rx="2" fill="#d9a13b"><title>src/world/trafficmodels.cpp: 10 names, 10 members</title></rect>
+<rect x="564" y="680" width="11" height="11" rx="2" fill="#d9a13b"><title>src/world/trafficmodels.cpp: 10 names, 8 members</title></rect>
 <rect x="578" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/trafficpath.cpp: nothing found</title></rect>
 <rect x="592" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/vehiclefire.cpp: nothing found</title></rect>
 <rect x="606" y="680" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/world_r482.cpp: 1 file name</title></rect>
-<rect x="620" y="680" width="11" height="11" rx="2" fill="#8a93a3"><title>src/world/worldstream.cpp: 2 members</title></rect>
+<rect x="620" y="680" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/world/worldstream.cpp: nothing found</title></rect>
 <rect x="732" y="704" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="728" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Network play</text>
 <text x="1053.0" y="728" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">27 of 32 clear</text>
@@ -1159,14 +1159,14 @@
 <rect x="159" y="764" width="11" height="11" rx="2" fill="#8a93a3"><title>src/gamemodes/takedownslots.cpp: 1 raw offsets</title></rect>
 <rect x="382" y="718" width="335" height="76" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="396.3333333333333" y="742" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">AI drivers</text>
-<text x="703.6666666666666" y="742" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">11 of 23 clear</text>
+<text x="703.6666666666666" y="742" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">12 of 23 clear</text>
 <rect x="396" y="754" width="11" height="11" rx="2" fill="#8a93a3"><title>include/ai/aiavoidance.h: 2 members</title></rect>
 <rect x="410" y="754" width="11" height="11" rx="2" fill="#8a93a3"><title>include/ai/aibehaviour.h: 1 members</title></rect>
 <rect x="424" y="754" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/ai/aicar.h: nothing found</title></rect>
 <rect x="438" y="754" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/ai/aidriver.h: nothing found</title></rect>
 <rect x="452" y="754" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/ai/aigaps.h: nothing found</title></rect>
 <rect x="466" y="754" width="11" height="11" rx="2" fill="#8a93a3"><title>include/ai/aiplanner.h: 7 members</title></rect>
-<rect x="480" y="754" width="11" height="11" rx="2" fill="#8a93a3"><title>include/ai/airoad.h: 1 members</title></rect>
+<rect x="480" y="754" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/ai/airoad.h: nothing found</title></rect>
 <rect x="494" y="754" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/ai/aispline.h: nothing found</title></rect>
 <rect x="508" y="754" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/ai/aituning.h: nothing found</title></rect>
 <rect x="522" y="754" width="11" height="11" rx="2" fill="#8a93a3"><title>include/ai/b3aidriver.h: 1 members</title></rect>
@@ -1280,11 +1280,11 @@
 <rect x="760" y="916" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/physics/carphyscallees.h: nothing found</title></rect>
 <rect x="774" y="916" width="11" height="11" rx="2" fill="#8a93a3"><title>include/physics/corona.h: 5 members</title></rect>
 <rect x="788" y="916" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/physics/impactbody.h: nothing found</title></rect>
-<rect x="802" y="916" width="11" height="11" rx="2" fill="#8a93a3"><title>include/physics/partfx.h: 2 members</title></rect>
+<rect x="802" y="916" width="11" height="11" rx="2" fill="#8a93a3"><title>include/physics/partfx.h: 1 members</title></rect>
 <rect x="816" y="916" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/physics/physicsdebug.h: nothing found</title></rect>
 <rect x="830" y="916" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/physics/vehiclestats.h: nothing found</title></rect>
 <rect x="844" y="916" width="11" height="11" rx="2" fill="#8a93a3"><title>include/physics/vehicletuning.h: 1 members</title></rect>
-<rect x="858" y="916" width="11" height="11" rx="2" fill="#8a93a3"><title>src/physics/corona.cpp: 4 names, 3 members</title></rect>
+<rect x="858" y="916" width="11" height="11" rx="2" fill="#8a93a3"><title>src/physics/corona.cpp: 4 names, 2 members</title></rect>
 <rect x="872" y="916" width="11" height="11" rx="2" fill="#d9a13b"><title>src/physics/partdamage.cpp: 4 members, 38 raw offsets, 1 work notes</title></rect>
 <rect x="886" y="916" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/physics/partdebugdraw.cpp: nothing found</title></rect>
 <rect x="900" y="916" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/physics/partfit.cpp: nothing found</title></rect>
@@ -1360,13 +1360,13 @@
 <rect x="480" y="1064" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/input/rumbletuning.cpp: nothing found</title></rect>
 <rect x="732" y="1028" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="745.6666666666666" y="1052" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Traffic</text>
-<text x="1053.0" y="1052" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">2 of 7 clear</text>
-<rect x="746" y="1064" width="11" height="11" rx="2" fill="#8a93a3"><title>include/traffic/carbody.h: 1 names, 1 raw offsets</title></rect>
+<text x="1053.0" y="1052" font-size="12" fill="#9aa3b2" font-weight="400" text-anchor="end">3 of 7 clear</text>
+<rect x="746" y="1064" width="11" height="11" rx="2" fill="#8a93a3"><title>include/traffic/carbody.h: 1 raw offsets</title></rect>
 <rect x="760" y="1064" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/traffic/carview.h: nothing found</title></rect>
-<rect x="774" y="1064" width="11" height="11" rx="2" fill="#8a93a3"><title>include/traffic/trafficcar.h: 3 members</title></rect>
+<rect x="774" y="1064" width="11" height="11" rx="2" fill="#8a93a3"><title>include/traffic/trafficcar.h: 2 members</title></rect>
 <rect x="788" y="1064" width="11" height="11" rx="2" fill="#8a93a3"><title>src/traffic/carbody.cpp: 7 members</title></rect>
-<rect x="802" y="1064" width="11" height="11" rx="2" fill="#8a93a3"><title>src/traffic/trafficvehicle.cpp: 5 members</title></rect>
-<rect x="816" y="1064" width="11" height="11" rx="2" fill="#8a93a3"><title>src/traffic/trafficwreck.cpp: 1 names</title></rect>
+<rect x="802" y="1064" width="11" height="11" rx="2" fill="#8a93a3"><title>src/traffic/trafficvehicle.cpp: 2 members</title></rect>
+<rect x="816" y="1064" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/traffic/trafficwreck.cpp: nothing found</title></rect>
 <rect x="830" y="1064" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/traffic/wreckparts.cpp: nothing found</title></rect>
 <rect x="33" y="1038" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
 <text x="47.0" y="1062" font-size="14" fill="#e6e9ef" font-weight="600" text-anchor="start">Debug</text>
@@ -1374,7 +1374,7 @@
 <rect x="47" y="1074" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/debug/entitylayout.h: nothing found</title></rect>
 <rect x="61" y="1074" width="11" height="11" rx="2" fill="#8a93a3"><title>include/debug/entitymgr.h: 1 names</title></rect>
 <rect x="75" y="1074" width="11" height="11" rx="2" fill="#4f9cf0"><title>include/debug/entitymgr_types.h: nothing found</title></rect>
-<rect x="89" y="1074" width="11" height="11" rx="2" fill="#d9a13b"><title>src/debug/b3world.cpp: 14 names, 9 members, 2 raw offsets</title></rect>
+<rect x="89" y="1074" width="11" height="11" rx="2" fill="#d9a13b"><title>src/debug/b3world.cpp: 14 names, 1 members</title></rect>
 <rect x="103" y="1074" width="11" height="11" rx="2" fill="#d9a13b"><title>src/debug/entitymgr.cpp: 8 names, 3 members, 12 raw offsets</title></rect>
 <rect x="117" y="1074" width="11" height="11" rx="2" fill="#8a93a3"><title>src/debug/vehicleflags.cpp: 1 names</title></rect>
 <rect x="382" y="1102" width="335" height="62" rx="8" fill="#1a212b" stroke="#2c3542"/>
