@@ -370,7 +370,7 @@ void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool fl
 extern const float g_k396EB0;                            // 0x00396EB0 320 (loadingstrip.cpp)
 
 // FUNCTION: 0x000d6670 ?FeSlotSlideTo@@YAXPAUCPickSlot@@PBUCVec2@@M@Z
-// Slides the picker's text sprite out (u 0..1 = how far): beside the layout point p (a fraction of
+// Slides the panel with a name out beside a place on the map (u 0..1 = how far): beside the layout point p (a fraction of
 // the reference sprite), its width grows from the widest follower, both followers sit on it and
 // everything fades with the unit alpha. The mirror of FeSlotSlideFrom.
 void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
@@ -423,7 +423,7 @@ void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
 }
 
 // FUNCTION: 0x000d6980 ?FeSlotSlideFrom@@YGXPBUCVec2@@PAUCPickSlot@@M_N@Z
-// Slides the picker's text sprites in (u 0..1 = how far): the text is placed beside the layout
+// The same for the panel with the counts or the badge (u 0..1 = how far): the text is placed beside the layout
 // point p (a fraction of the reference sprite), its two labels follow it, and the bar behind it
 // is centred on it; everything fades in with the unit alpha.
 void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag)
@@ -579,7 +579,8 @@ static __forceinline void FreeLayerBlockAtOffset(void *mem, int off)
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 extern bool  g_eventListBuilt;                // 0x004A1D54
 
-// Whether any vehicle of the database has this event's id. `count` must be a variable of the caller (NextEvent below).
+// Whether the event database (its entries are called CVehicle) has this event's id. `count` must be a variable of the
+// caller (NextEvent below).
 static __forceinline bool VehicleInDb(CgsID id, int &count)
 {
     for (int g = 0; g < g_vehicleDb->numGroups; g++) {
@@ -644,7 +645,7 @@ static __forceinline void ReleaseEntrySlot(CFeSpriteDef *&slot, int layer)
     }
 }
 
-// The next event of the picker's region and course that has a vehicle in the database.
+// The next race event of the map's region and location (its "course") that is in the event database.
 // `count` belongs to the search of the database, but must be declared here, in front of n: that decides which of the two is read back first.
 static __forceinline bool NextEvent(CB3SatNavComponent &w, int &event)
 {
@@ -668,9 +669,9 @@ extern bool  g_eventListBuilt;                // 0x004A1D54 (a flag next to the 
 struct CTexture;
 
 // FUNCTION: 0x000d6d20
-// Builds the sprites of one list entry (the 0x10-byte record at `entryPtr`; its index is its offset
-// from the picker): finds the next event (or vehicle) to show, its status icon and label, sets the
-// icon, label and reward badge sprites; when nothing is left it frees the entry's sprites.
+// Builds the sprites of one row of the event list (`entryPtr`, one of m_entries): finds the location's next race event or
+// crash junction, sets the icon of its medal or lock, its name, and a badge for a race that still has a car to win.
+// When nothing is left it frees the row's sprites.
 void __stdcall BuildEventListEntry(void *entryPtr, float alpha, bool selected)
 {
     CB3SatNavComponent &w = g_widgetMgr.m_satNav;
@@ -718,7 +719,7 @@ void __stdcall BuildEventListEntry(void *entryPtr, float alpha, bool selected)
             if (w.m_viewState == 5)
                 w.m_kindCounts[kind]++;
         } else {
-            // Next vehicle that is in the picker's region and on its course.
+            // The next crash junction of the region that belongs to this location.
             int v = w.m_nextJunction;
             if (v < kNumCrashEventIds) {
                 int id = w.m_id;
@@ -1098,9 +1099,9 @@ static __forceinline int ProfileEntryState(const signed char *profile, int base,
 }
 
 // FUNCTION: 0x000d80e0 ?CountEvents@CB3SatNavComponent@@QAEHHH@Z
-// Fills the slot's list with the region's entries (events when the slot's course is one of the
-// region's first courses, vehicles otherwise) that run on the slot's course, counting how many of
-// them are unlocked, won (+0x7FC) and carry a reward (+0x86C). Returns the unlocked count.
+// Fills the slot's list with the events of its location (race events when it is one of the region's first ones, the race
+// tracks; crash junctions otherwise) and counts how many of them are unlocked, won with gold (+0x7FC) and still have a
+// car to win (+0x86C). Returns the unlocked count.
 int CB3SatNavComponent::CountEvents(int region, int slot)
 {
     CONV_STACK(slot);
@@ -1274,7 +1275,7 @@ static __forceinline CGt2dFrame *PickAddChild(CGt2dFrame *parent)
     return n;
 }
 
-// An image sprite of the picker: the CFeSprite rectangle, the uv rectangle at +0x20 and the texture at +0x30.
+// An image sprite of the map: the CFeSprite rectangle, the uv rectangle at +0x20 and the texture at +0x30.
 struct SPickImage
 {
     CVec2 pos;                          // +0x00
@@ -1299,7 +1300,7 @@ static __forceinline void PickPlaceImage(SPickImage *img, const CVec2 &anchor, c
     ((CFeSprite *)img)->Place(anchor, pivot, size, colour, (PFN_FeSpriteFn)Draw2DImage);
 }
 
-// The same for the picker's second panel image, where +0x34 must be stored after the two uv corners.
+// The same for the pattern of small tiles (m_grid, m_listGrid), where +0x34 must be stored after the two uv corners.
 static __forceinline void PickPlaceImageUvFirst(SPickImage *img, const CVec2 &anchor, const CVec2 &pivot, const CVec2 &size, const CVec4 &colour,
                                                 struct CTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
 {
@@ -1346,10 +1347,11 @@ extern const unsigned char g_pickKindIdx[];     // 0x0039F990 (per layout row: i
 extern const int           g_pickKindMode[];    // 0x0039F978 (0x2F = the row lists career events)
 
 // FUNCTION: 0x000d8530?Prepare@CB3SatNavComponent@@QAE_NHHH@Z
-// Opens the picker for a page: resets the state, numbers the region's rows (events first from 0, vehicles
-// from the region's first vehicle), picks the starting row (the page's remembered one, else the first row
-// the profile allows), then builds the backdrop (black rect, six tiles, two panel images, crosshair bars),
-// the track-record list panel and starts the first state. Returns true.
+// Opens the map of region `sel`: resets the state, numbers the region's locations (race tracks from 0, crash junctions
+// behind them), chooses the location to start on (that of a new event, of the kind last played), then
+// builds the sprites: the black ground, the six tiles of the map, the two bars, the lines of the cursor, the icons of
+// the locations and the outline. Returns true. `kind` 0 starts with the map and its intro, otherwise the location's list is
+// open at once; `b` == 2 keeps the location that was open before.
 bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
 {
     CONV_STACK(kind);
@@ -1664,11 +1666,10 @@ extern float g_fe4A1D68;                // 0x004A1D68
 extern void *g_junctionMovieSprite;                // 0x004A1D58 (a block of the texture heap, layer + 8)
 
 // FUNCTION: 0x000d9730 ?UpdateFrame@CB3SatNavComponent@@
-// Per-frame update (virtual slot 0; the argument is the frame time, a float in an int slot). Idle
-// until m_viewState; then by screen phase: 5 -> E1F10, 3/4 -> E0440 and, once, switches the background movie
-// back to 0x1A (D:\tracks\_FEMain.xmv): closes the current one (CloseMovie), stops its soundtrack, sets
-// the movie index and polls StreamReady until the loader reports the new movie open (state 0x17); then
-// (also phase 2) the fade colour's alpha at the entry's node is reset.
+// Per-frame update (the argument is the frame time, a float in an int slot). In m_viewState 0 the intro runs. After it,
+// while the screen is shown, Update; while the screen fades out, the panels fade and a junction's preview film is replaced by
+// the menus' background movie (number 0x1A, D:\tracks\_FEMain.xmv), waiting until that one is open (loader state 0x17). In
+// every fade the map's alpha follows the screen's.
 void CB3SatNavComponent::UpdateFrame(int arg)
 {
     if (!m_viewState) {
@@ -1718,9 +1719,9 @@ extern CFeStreamBuffer *g_memHookOwner;                // 0x004A1ED8
 extern void *g_junctionMarkerSprite;                // 0x004A1D50
 
 // FUNCTION: 0x000d9860 ?Release@CB3SatNavComponent@@UAEXXZ
-// Virtual slot 1: frees every heap block of the picker (texture heap and sprite layers), then
-// stops the loader's movie (CB3FrontEnd::CloseMovie and CFeStreamBuffer::Release expanded) and waits
-// for the loader to reach state 0x17. The order of the statements and declarations at the top must stay.
+// Closes the map: frees all its sprites, then stops the preview film of a crash junction (CB3FrontEnd::CloseMovie and
+// CFeStreamBuffer::Release expanded; film 0x1A is the menus' background movie) and waits until the background movie
+// runs again (loader state 0x17). The order of the statements and declarations at the top must stay.
 void CB3SatNavComponent::Release()
 {
     m_active = false;
@@ -2186,8 +2187,8 @@ void CB3SatNavComponent::UpdateTrackIcons()
 }
 
 extern CVec2 g_junctionMarkerPos, g_junctionMovieAnchor;   // 0x00571740 / 0x00571750
-extern float g_junctionMovieStartTime;                // 0x004A1D5C (the audio clock when the picker panel opened)
-extern CVec2 g_satNavPanelOffsets[4];         // 0x004131C8 per picker kind: (120, 180)-style panel offset
+extern float g_junctionMovieStartTime;                // 0x004A1D5C (the audio clock when the film's panel opened)
+extern CVec2 g_satNavPanelOffsets[4];         // 0x004131C8 where the film's panel stands in the location's box, one of four corners
 
 // Must stay a wrapper: a direct call from OpenEntryView or UpdateEntryView changes the registers of FeCameraSetupScaled (0x1C58A0).
 static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size)
@@ -2196,7 +2197,7 @@ static __forceinline void SatNavSetupScaled(const CVec2 *anchor, const CVec2 *pi
                         &kEntryDoubleScale, &g_feCamera);
 }
 
-// Places and shows the vehicle's preview panel, still at size zero: the layout box's position plus the entry's offset over
+// Places and shows the panel with the crash junction's preview film, still at size zero: the layout box's position plus the entry's offset over
 // the widget's scale. `box` must be a const reference that gets the call's result directly, and SatNavInitList a helper of its own.
 static __forceinline void SatNavShowPreview(CB3SatNavComponent *w, SPickList5 *pl, const CVec2 &box, int l8)
 {
@@ -2230,8 +2231,9 @@ static __forceinline void SatNavInitList(CB3SatNavComponent *w, SUiItemList *lis
 }
 
 // FUNCTION: 0x000daed0?OpenEntryView@CB3SatNavComponent@@QAEXXZ
-// Opens the picker's hand-over: for a vehicle entry a flash sprite and a scaled point list panel, for an
-// event entry the five track-record blink sprites at +0x1F0 (freed again when the record row is negative).
+// Prepares the map behind the list for the selected event. A crash junction: its marker, its outline and its preview film,
+// which this waits for. A race: up to five markers on the track (m_trackSprites), of which the first has an icon of its own
+// and a direction; a point with a negative x is unused.
 void CB3SatNavComponent::OpenEntryView()
 {
     CONV_STACK_THIS();
@@ -2393,7 +2395,7 @@ static __forceinline CVec2 &SatNavArrive(CB3SatNavComponent *w, SPickList5 *pl, 
     return sc;
 }
 
-// Steady state of a vehicle page: the preview panel zooms in at the entry's box (`at` must be a reference, as in
+// Steady state of a crash junction: the film's panel zooms in at its place (`at` must be a reference, as in
 // SatNavShowPreview); sc = the panel's size.
 static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, const CVec2 &at, CVec2 &sc, float &tt,
                                        CVec2 &box)
@@ -2409,7 +2411,7 @@ static __forceinline void SatNavZoomIn(CB3SatNavComponent *w, SPickList5 *pl, co
         : tt >= 0.5f && tt < krZoomOutGrowEnd ? (sc = Lerp(kZoomHoldScale, kEntryFullScale, (tt - krZoomOutHoldEnd) / (krZoomOutGrowEnd - krZoomOutHoldEnd)))
         : (sc = CVec2(1.0f, 1.0f)));
 }
-// The picker panel's state. The order and the written zeros must stay.
+// The state of the event list and the preview film. The order and the written zeros must stay.
 void *g_junctionMarkerSprite = 0;                                    // 0x004A1D50
 bool g_eventListBuilt = false;                                 // 0x004A1D54
 void *g_junctionMovieSprite = 0;                                    // 0x004A1D58
@@ -2420,10 +2422,10 @@ float g_fe4A1D68 = 0.0f;                                 // 0x004A1D68
 bool g_junctionChanging = false;                                 // 0x004A1D6C
 
 // FUNCTION: 0x000db4e0 ?UpdateEntryView@CB3SatNavComponent@@QAEXXZ
-// Per-frame step of state 3. A vehicle page scales the point list panel in from the previous entry's
-// position (time since the pick against 0.5 / the phase ends), and once the loader is ready fades the
-// panel and shows the entry's pulse rect; an event page blinks the track-record sprites (five rows at
-// +0x1F0) and re-targets the list panel when the entry changes.
+// Per-frame step of state 3, the map behind the list of a location's events. For a crash junction: a marker and a small
+// preview film at its place; when another one is selected both shrink at the old place (g_junctionChanging) and open at the
+// new one as soon as its film runs. For races: the markers of the track (m_trackSprites) and its outline, made
+// anew when the selected event is on another track.
 void CB3SatNavComponent::UpdateEntryView()
 {
     CONV_STACK_THIS();
@@ -2654,9 +2656,9 @@ static __forceinline void PickPlacePanel(CFeSpriteDef *box, const CVec2 &anchor,
 extern const int           g_pickTitleText[];   // 0x0039F9B0 (per layout row: caption text id)
 
 // FUNCTION: 0x000dc3e0 ?OpenEventList@CB3SatNavComponent@@QAEXXZ
-// Opens the picker's page: roots the node tree, builds the entries of the current row (selecting the entry to
-// show, scrolling to it when it is beyond the sixth), and allocates and fills the seven chrome sprites (strips,
-// panel images, title text, label box and the highlight bar). l0f must be the first of the layer sums.
+// Opens the list of the location's events: builds its rows, selects the last open event that has not been done yet (six
+// rows are shown; it scrolls with two arrows when a location has more crash junctions), then the list's background, title
+// and the bar behind the selected row. l0f must be the first of the layer sums.
 void CB3SatNavComponent::OpenEventList()
 {
     int root = g_feFade.m_texDict.m_textureId;
@@ -2813,7 +2815,7 @@ void CB3SatNavComponent::OpenEventList()
     PickPlaceImageUvFirst((SPickImage *)m_listGrid, CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(krListColumnWidth, krListColumnHeight), g_feFade.m_colourF0,
                    g_gridTexture, CVec2(krOneOverTilePixels, krOneOverTilePixels), CVec2(krListTileColumns - krOneOverTilePixels, krListTileRows - krOneOverTilePixels));
     // The text must be read into a local first.
-    const unsigned short *title = g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_screenMgr.m_crashNav.m_region)]];     // 0x55A078, the region the picker was opened for
+    const unsigned short *title = g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_screenMgr.m_crashNav.m_region)]];     // 0x55A078, the region the map was opened for
     PickSetText((CFeSprite *)m_titleText, CVec2(krListColumnWidth * 0.5f, 78.0f), CVec2(0.5f, 0.0f), 24.0f, title);
     PickPlacePanel(m_titlePanel, CVec2(krListColumnWidth, 75.0f), CVec2(1.0f, 0.0f), CVec2(krListColumnWidth - 10.0f, 30.0f), g_feFade.m_white);
     PlaceBar(1.0f);
@@ -3137,7 +3139,7 @@ struct CTexDictNodes : CFeTexDict
     CFeSpriteDef *AllocNode(int layer, int parent);
 };
 // FUNCTION: 0x000ddcf0 ?OpenIntro@CB3SatNavComponent@@QAEXXZ
-// Allocates the picker's five sprites (layers +0, +1, +2, +3 and +10), fills the four backdrop images for the
+// Allocates the intro's five sprites (layers +0, +1, +2, +3 and +10), fills the four backdrop images for the
 // current region and the quad that ends the 3D view, and clears the clocks. The pairs of sprites must stay loops of two,
 // and the quad's four points must all be built first, uv1 before uv0.
 void CB3SatNavComponent::OpenIntro()
@@ -3199,7 +3201,7 @@ static __forceinline void SetSpriteColour(CVec4 &c, CFeSprite *spr, float x, flo
     spr->colour = c;
 }
 
-// One full-screen backdrop image of the picker's intro, with the brightness and alpha a. The order of the locals must stay.
+// One full-screen backdrop image of the map's intro, with the brightness and alpha a. The order of the locals must stay.
 static __forceinline void SetBackdrop(CFeSprite *spr, C2DTexture *tex, CVec2 &uv0, CVec2 &uv1, float a)
 {
     CVec4 colour;
@@ -3483,8 +3485,8 @@ static __forceinline void FreeBlock(void *mem, int layer)
 }
 
 // FUNCTION: 0x000df6e0
-// The intro is over: hands its sprite blocks back to their heap layers (m_layer .. +3, +10) and puts the picker at the
-// current layout point, in state 2.
+// The intro is over: hands its sprite blocks back to their heap layers (m_layer .. +3, +10) and puts the cursor at the
+// current location, in state 2.
 void CB3SatNavComponent::EndIntro()
 {
     int layer = m_layer;
@@ -3546,7 +3548,7 @@ static __forceinline void SatNavCountText(const int *value, UTF16 *dst, const UT
 }
 
 // FUNCTION: 0x000df960 ?BuildSlots@CB3SatNavComponent@@QAEXXZ
-// Builds both slide slots of the picker for the current location. The first has the location's name and a line about its
+// Builds the two panels that slide out beside the current location. The first has the location's name and a line about its
 // events ("NEW RACE EVENT", "ALL EVENTS COMPLETE", "%1 EVENTS AVAILABLE"); the second "won / unlocked" as numbers with an
 // icon, or only an icon when the location has an event with a reward.
 void CB3SatNavComponent::BuildSlots()
@@ -3672,9 +3674,8 @@ static __forceinline void BuildSlotsWrapped(CB3SatNavComponent *picker)
 }
 
 // FUNCTION: 0x000e0080 ?UpdateLocationSlots@CB3SatNavComponent@@QAEXM@Z
-// Advances the picker's reveal timer (+0x708, clamped to 0..1.2): below 0.4 it only runs the
-// early phase (E09F0); after that both slide slots follow the current layout point, the first
-// one towards it and the second one away from it, by u = (t - 0.4) * 1.25.
+// Slides out the two panels beside the current location: m_slotTime (0..1.2) runs; below 0.4 there are none (FreeSlots),
+// after that they are out by u = (t - 0.4) * 1.25.
 void CB3SatNavComponent::UpdateLocationSlots(float dt)
 {
     float t = dt;                   // must be added in two steps
@@ -3710,9 +3711,8 @@ static __forceinline void PickE0740(CB3SatNavComponent *w)
 }
 
 // FUNCTION: 0x000e0250 ?UpdateEventSlots@CB3SatNavComponent@@QAEXM@Z
-// Advances the picker's reveal timer; before krPickStartTime only the early phase (E09F0) runs,
-// afterwards the two slide slots are moved to the current event's track point (the second one
-// beside the first slot's sprite), by u = clamp(t - start, 0, 0.8) * 1.25.
+// The same in the list of events: before krPickStartTime there are no panels (FreeSlots), afterwards the two slide out at
+// the track of the selected event, the second beside the first, by u = clamp(t - start, 0, 0.8) * 1.25.
 void CB3SatNavComponent::UpdateEventSlots(float dt)
 {
     CONV_STACK_THIS();
@@ -3758,8 +3758,7 @@ static __forceinline void FeFadeSpriteAlpha(CFeSpriteDef *spr, float k)
 }
 
 // FUNCTION: 0x000e0440 ?FadeOutSlots@CB3SatNavComponent@@QAEXH@Z
-// Fades out the picker's slot sprites: four slots of three sprites (+0x40, stride 0x10), then
-// the extra slot at +0x80 (sprites 1, 2, 3, 0); arg is the frame time (a float, on the stack).
+// Fades out the panels that slide out beside a location: m_nameSlots and m_countSlot; arg is the frame time (a float, on the stack).
 void CB3SatNavComponent::FadeOutSlots(int arg)
 {
     float k = krInvPickFadeTime * *(float *)&arg;
@@ -3778,8 +3777,8 @@ void CB3SatNavComponent::FadeOutSlots(int arg)
 }
 
 // FUNCTION: 0x000e0740 ?BuildEventSlots@CB3SatNavComponent@@QAEXXZ
-// Builds the picker's first slot for the selected event (cue, track point, event-kind caption), and the second slot's
-// badge when the event is unlocked and still has a reward to give.
+// Builds the two panels for the selected event: the first says what kind of event it is, the second has a badge when the
+// event is unlocked and still has a reward to give. Plays their sound.
 void CB3SatNavComponent::BuildEventSlots()
 {
     int layer = m_layer;
@@ -3862,7 +3861,7 @@ static __forceinline void FreeSlotBlock(void *mem, int layer)
 }
 
 // FUNCTION: 0x000e09f0
-// Hands the picker's slot sprite blocks (+0x40..+0x7C and +0x80..+0x88) back to their heap layers.
+// Frees the sprites of the panels beside a location (m_nameSlots, m_countSlot).
 void CB3SatNavComponent::FreeSlots()
 {
     int layer = m_layer;
@@ -3906,7 +3905,7 @@ void CB3SatNavComponent::FreeSlots()
 
 // FUNCTION: 0x000e0ca0 ?OpenLocation@CB3SatNavComponent@@QAEXXZ
 // Opens a location: the map zooms in on it (state 5) and its list of events is made.
-// Scales the picker so that the current layout box is 416 units wide, puts the offset at the box origin
+// Scales the map so that the location's box is 416 units wide, puts the offset at the box origin
 // and resets the scroll / flash state. The scale and the offset must be stored through pointers.
 void CB3SatNavComponent::OpenLocation()
 {
@@ -4087,7 +4086,7 @@ static __forceinline CVec2 CallLayoutBoxEndAt(int layout, int index)
     return GetLayoutBoxEndAt(layout, index);
 }
 
-// The picker's box sprite (+0x214): spans boxPos..boxEnd in the given colour. The game has two copies of it in UpdateZoom.
+// The location's box (m_box): spans boxPos..boxEnd in the given colour. The game has two copies of it in UpdateZoom.
 static __forceinline void SetBoxSprite(CFeSpriteDef *box, const CVec2 &boxPos, const CVec2 &boxEnd, const CVec4 &colour)
 {
     CVec2 d = boxEnd - boxPos;
@@ -4313,7 +4312,7 @@ static __forceinline void PickE0250(CB3SatNavComponent *w, float dt)
 }
 
 // FUNCTION: 0x000e1f10 ?Update@CB3SatNavComponent@@QAEXM@Z
-// Per-frame update of the picker, by state (+0x8E4): 5 zooms into a location and 6 out of it, 1 moves the cursor lines
+// Per-frame update of the map after its intro, by m_viewState: 5 zooms into a location and 6 out of it, 1 moves the cursor lines
 // to the next location, 2 is the map (choose a location), 3 the list of a location's events. dt is the frame time.
 void CB3SatNavComponent::Update(float dt)
 {
@@ -4391,7 +4390,7 @@ void CB3SatNavComponent::Update(float dt)
     }
 }
 
-// Puts the picker on entry `index` of the course `course` at list position `pos`.
+// Puts the cursor on event `index` of location `course`, which is number `pos` of the region.
 static __forceinline void SelectEntry(CB3SatNavComponent *w, int region, int pos, bool isVehicle, int index, int course)
 {
     w->m_pos = pos;

@@ -28,7 +28,7 @@
 #include "gamemodes/savestate.h"        // g_memCardMaster
 
 // FUNCTION: 0x00067d10
-// Screen CB3MyBurnoutAutoSavePage (g_screenMgr+0x2320) while the save system runs; result 1 goes to +0x338.
+// Screen CB3MyBurnoutAutoSavePage (g_screenMgr+0x2320) while the save system runs; then back to the profile menu.
 void CB3MyBurnoutAutoSaveState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

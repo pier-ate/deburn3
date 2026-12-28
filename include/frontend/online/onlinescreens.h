@@ -1,8 +1,7 @@
 // The online / Xbox Live front-end screens (src/frontend/online/, 0x8DC60-0xB4650).
 //
-// Every screen lives in g_screenMgr (include/frontend/screenmgr.h), which declares them
-// without their members under the names CB3OnlineCrashRecordsMenuPageStorage, ... The classes here have the members; they are called
-// COnlineScreen<address of the function table>.
+// Every screen lives in g_screenMgr (include/frontend/screenmgr.h), which only keeps its place, as a class
+// "<name>Storage" without members. The classes with the members are here and in the other headers of this folder.
 #ifndef FRONTEND_ONLINE_ONLINESCREENS_H
 #define FRONTEND_ONLINE_ONLINESCREENS_H
 
@@ -38,8 +37,8 @@ __forceinline void OnlineScreenBack(int result)
 // ---------------------------------------------------------------------------------------------
 // The screens.
 
-// g_screenMgr+0x6E20 and +0x9500 (CB3OnlineCrashRecordsMenuPageStorage, two instances): a two-entry menu headed by a
-// vehicle's name (activation 0x967D0, crashrankings.cpp).
+// g_screenMgr+0x6E20 and +0x9500 (two instances): a menu of two kinds of online records, CRASH and TEAM CRUSH, for one crash
+// event (activation 0x967D0, crashrankings.cpp).
 class CB3OnlineCrashRecordsMenuPage : public CScreen
 {
 public:
@@ -53,7 +52,7 @@ public:
 typedef char CheckSize_COnlineScreen3AC084[sizeof(CB3OnlineCrashRecordsMenuPage) == 0x18 ? 1 : -1];
 
 
-// g_screenMgr+0x6DBC (CB3OnlineRankingsMenuPageStorage): a six-entry online menu.
+// g_screenMgr+0x6DBC: the menu of the online records, with six kinds of ranking (rankingsmenu.cpp).
 class CB3OnlineRankingsMenuPage : public CScreen
 {
 public:
@@ -67,8 +66,8 @@ public:
 typedef char CheckSize_COnlineScreen3ABDEC[sizeof(CB3OnlineRankingsMenuPage) == 0x38 ? 1 : -1];
 
 
-// g_screenMgr+0x4BC0 (CB3OnlineMenuPageStorage): a six-entry online menu that first waits for a lobby
-// request (m_state 0), and asks before leaving (m_state 2).
+// g_screenMgr+0x4BC0: XBOX LIVE, the online main menu (quick match, optimatch, lobbies, records, news, players). It first
+// waits for a lobby request (m_state 0), and asks before leaving (m_state 2).
 class CB3OnlineMenuPage : public CScreen
 {
 public:
@@ -84,11 +83,11 @@ public:
 typedef char CheckSize_COnlineScreen3ABDFC[sizeof(CB3OnlineMenuPage) == 0x3C ? 1 : -1];
 
 
-// g_screenMgr+0x4CEC (CB3OnlineGameCreatePageStorage): the password screen. m_state: 0 asks the lobby client to
-// connect, 1 waits for the login, 2 shows the error prompt (password.cpp).
+// g_screenMgr+0x4CEC: "creating game", the wait until the server has made the player's game (password.cpp). It asks for no
+// password, in spite of the names.
 enum
 {
-    PASSWORD_STATE_WAIT_LOBBY = 0,      // waiting for the lobby client, then join with the password
+    PASSWORD_STATE_WAIT_LOBBY = 0,      // waiting until the game is made, then join it with its password
     PASSWORD_STATE_WAIT_LOGIN = 1,      // waiting for the join, then log the buddy client in
     PASSWORD_STATE_ERROR = 2            // error prompt is showing
 };

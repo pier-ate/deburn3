@@ -63,7 +63,7 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
 
 // FUNCTION: 0x00051230
 // The prompt shows the A button, or in its place the icon of HudDrawAftertouchDPad while the stick (ButtonA) is moved, for 0.9 s
-// after lastBoostTime, or in a replay with g_hudShowIcon. In a replay all goes away while the player has more boost than 2.
+// after lastBoostTime, or in crash mode when impact time is set to automatic (g_hudShowIcon). In crash mode all goes away while the player has more boost than 2.
 // The bonus line is there only for two players.
 void CB3HUDLap::Update(float dt)
 {

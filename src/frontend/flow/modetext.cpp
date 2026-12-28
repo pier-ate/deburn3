@@ -1,4 +1,6 @@
-// Menu-flow state that only shows the screen at g_screenMgr+0xD1C (CB3ReplayState, g_menuFlow+0x228).
+// The menu flow's state of a replay (CB3ReplayState; the file's name is wrong): shows the replay screen
+// (g_screenMgr.m_replay). While the front-end is loading it goes on to the loading state, and on the screen's result 2 to
+// the state after an event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

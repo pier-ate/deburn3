@@ -33,6 +33,7 @@ struct CCueEmitter
     char        pad01[0x0C - 0x01];
     CCueCar    *m_car;                  // +0x0C
 };
+// A contact between two things, m_a and m_b, that makes a sound; the crash effects read the same record.
 struct CTrackCue
 {
     CVec4        m_pos;                 // +0x00

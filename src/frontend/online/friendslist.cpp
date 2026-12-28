@@ -1,5 +1,6 @@
-// The online friends list (CB3OnlineBuddiesMenuPageStorage): the list itself, the menu of what can be done with one friend, the keyboard for
-// messages and for adding a friend by name, and the prompts of each request.
+// The online friends list (CB3OnlineBuddiesMenuPage): the list itself, the menu of what can be done with one friend, the keyboard for
+// messages and for adding a friend by name, and the prompts of each request. The states are listed at m_state in the header.
+// "Mute" in the names is what the game calls BLOCK MAIL: messages from that player are refused.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -194,7 +195,7 @@ void CB3OnlineBuddiesMenuPage::Update()
             m_view.pos = (unsigned short)(scroll + first);
     }
     switch (m_state) {
-    case 0:
+    case 0:     // "SIGNING IN" with a CANCEL, until the friends server answers
         if (g_buddyClient.m_connected) {
             g_widgetMgr.m_messageBox.DoRelease();
             EnterBrowse();
@@ -218,12 +219,12 @@ void CB3OnlineBuddiesMenuPage::Update()
             return;
         LeaveWithBackCue();
         break;
-    case 1:
+    case 1:     // the error message of a failed sign-in
         if (g_widgetMgr.m_messageBox.Poll(0, true) != 0)
             return;
         LeaveWithBackCue();
         break;
-    case 5:
+    case 5:     // JOIN: leave as soon as the lobby has nothing else to do
         {
             CLobbyClient *lobby = &g_netSession.m_lobby;    // must be called through a pointer (a virtual call)
             int status = lobby->GetLobbyStatus();
@@ -236,7 +237,7 @@ void CB3OnlineBuddiesMenuPage::Update()
             PlayFeStartSound();
         }
         return;
-    case 6:
+    case 6:     // the keyboard for the password of the friend's game
         if (g_game.input.MenuLeft(0)) {
             g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
             g_sfx.PlayKbMove();
@@ -351,7 +352,7 @@ void CB3OnlineBuddiesMenuPage::Update()
     case 17:
         PollInvitePrompt2();
         return;
-    case 18:
+    case 18:    // "You have invited your Friend to join you", or that it failed
         if (g_widgetMgr.m_messageBox.Poll(0, true))
             return;
         g_widgetMgr.m_messageBox.DoRelease();
@@ -589,19 +590,19 @@ static __forceinline void FormatPresence(CUtf8Text presence, unsigned short *out
 
 // FUNCTION: 0x000932b0 ?RunMenuEntry@CB3OnlineBuddiesMenuPage@@QAEXXZ
 // Runs the selected entry of a friend's menu: starts the friends or lobby request that belongs to its value and opens
-// its prompt.
+// its prompt. The values are given out in BuildFriendMenu.
 void CB3OnlineBuddiesMenuPage::RunMenuEntry()
 {
     bool joinable;
     switch (m_values[m_pos]) {
-    case 0:
+    case 0:     // JOIN: ask the lobby where the friend is; LobbyGameInfoCb goes on
         m_state = 4;
         g_netSession.m_lobby.GetRoomUserIn(m_name, (int)LobbyGameInfoCb, (int)this);
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(0, g_textBank->strings[0xA8 / 4], 0xF, false);
         return;
-    case 7:
+    case 7:     // INVITE FRIEND
         m_state = 0x12;
         if (g_buddyClient.InviteToGame(m_name, LobbyInviteDone, this) == 0) {
             if (g_widgetMgr.m_messageBox.m_active)
@@ -613,7 +614,7 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(2, g_textBank->strings[0x250 / 4], 0xF, false);
         return;
-    case 8:
+    case 8:     // ACCEPT GAME INVITE: join as with JOIN, or, if the friend plays another game, ask for its disc
         ((CBuddyList *)&g_buddyClient)->IsJoinable(m_name, &joinable);
         if (joinable) {
             g_buddyClient.Decline(m_name, 0, 0);
@@ -636,23 +637,23 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
             }
         }
         return;
-    case 9:
+    case 9:     // DECLINE GAME INVITE
         g_buddyClient.Decline(m_name, 0, 0);
         EnterBrowse();
         return;
-    case 10:
+    case 10:    // CANCEL GAME INVITE
         g_buddyClient.CancelInvite(m_name, 0, 0);
         EnterBrowse();
         return;
-    case 1:
+    case 1:     // SEND MAIL
         m_state = 7;
         g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
         g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(0x27E);
         return;
-    case 2:
+    case 2:     // READ MAIL: a screen of its own
         g_feFade.m_result = 0x25;
         goto startSound;
-    case 3:
+    case 3:     // VIEW PROFILE: the friend's statistics, also a screen of their own
         strncpy(m_friendName, m_name, 0x10);
         g_feFade.m_result = 0x2C;
     startSound:
@@ -667,37 +668,37 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
         else
             g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
         return;
-    case 4:
+    case 4:     // BLOCK MAIL. This and the next ones only ask "Are you sure ...?"; the states send the request.
         m_state = 0xC;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0x11C / 4], 5, false);
         return;
-    case 5:
+    case 5:     // UNBLOCK
         m_state = 0xD;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0x30AC / 4], 5, false);
         return;
-    case 12:
+    case 12:    // ACCEPT FRIEND REQUEST
         m_state = 0xF;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0xDC / 4], 5, false);
         return;
-    case 13:
+    case 13:    // REJECT FRIEND REQUEST
         m_state = 0x10;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0xEC / 4], 5, false);
         return;
-    case 14:
+    case 14:    // BLOCK FRIEND REQUEST
         m_state = 0x11;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0xFC / 4], 5, false);
         return;
-    case 15:
+    case 15:    // ADD AS FRIEND
         m_pad0f0 = 0;
         m_state = 0x13;
         if (g_buddyClient.AskFriend(m_name, (BuddyDoneT)LobbyAskDone, this)) {
@@ -708,8 +709,8 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(0, g_textBank->strings[0x144 / 4], 0xF, false);
         return;
-    case 6:
-    case 16:
+    case 6:     // REMOVE a friend
+    case 16:    // REMOVE any other entry of the list
         m_pad0f0 = 0;
         m_answer = false;
         m_state = 0xB;
@@ -717,7 +718,7 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
             g_widgetMgr.m_messageBox.DoRelease();
         FeSetPrompt(7, g_textBank->strings[0xCC / 4], 5, false);
         return;
-    case 11:
+    case 11:    // REVOKE FRIEND REQUEST
         m_state = 0xE;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
@@ -736,6 +737,7 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
 }
 
 // FUNCTION: 0x00093890 ?PollDialog4@CB3OnlineBuddiesMenuPage@@
+// State 4: OK on a message about joining goes back to the list. While the friend is looked up the box has no OK.
 void CB3OnlineBuddiesMenuPage::PollDialog4()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
@@ -814,6 +816,7 @@ void CB3OnlineBuddiesMenuPage::PollPageInput()
 }
 
 // FUNCTION: 0x00093af0 ?PollDialog8@CB3OnlineBuddiesMenuPage@@
+// State 8: OK on "The mail has been sent to your friend", or on the message that it was not.
 void CB3OnlineBuddiesMenuPage::PollDialog8()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
@@ -1440,7 +1443,7 @@ void LobbyBlockDone(bool ok, void *user)
 bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
                      unsigned flags, CB3OnlineBuddiesMenuPage *screen)
 {
-    bool alt = (flags >> 4) & 1;                // the message: 0xB28 = a 60 Hz-only game on a PAL50 box, 0xB27 the reverse
+    bool alt = (flags >> 4) & 1;                // the friend's game runs at 50 Hz; the two rates cannot play together
     if (!ok) {
         g_netSession.m_lobby.m_failed = false;
         g_netSession.m_lobby.m_busy = false;
@@ -1605,6 +1608,8 @@ static __forceinline void SlideBarHere(CB3ScrollVSelectComponent *w, float t)
 // Builds the menu for the friend named m_name: which actions apply (messages, invite, join, mute, remove, answer a
 // request, ...) become entries, then the list widget (g_widgetMgr+0xC8C) is set up over them. `arg`: the player was just
 // found by name. The mix of AddEntry, AddEntryHere and StoreEntryHere and the order in the set-up must stay.
+// Five of the locals have misleading names. They mean: online = the player's mail is blocked, invited = the player asked us to
+// be a friend, blocked = we asked and have no answer yet, inGame = only in the list for now, pending = is a friend.
 void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool arg)
 {
     if (g_widgetMgr.m_prompts.m_active) {
@@ -1642,14 +1647,14 @@ void CB3OnlineBuddiesMenuPage::BuildFriendMenu(bool arg)
     int state;
     g_buddyClient.GetBuddyState(m_name, &state);
 
-    bool canA = false;
+    bool canA = false;      // the player has invited us to a game
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry) {
         unsigned flags = BuddyRosterGetFlags(entry);
         if ((flags & 0x400000) && !(flags & 8))
             canA = true;
     }
-    bool canB = false;
+    bool canB = false;      // we have invited the player
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     if (entry) {
         unsigned flags = BuddyRosterGetFlags(entry);
@@ -1775,6 +1780,7 @@ void LobbyInviteDone(bool ok, void *user)
 }
 
 // FUNCTION: 0x00095ee0 ?PollDialog14@CB3OnlineBuddiesMenuPage@@
+// State 20: CANCEL on "Insert %1 disc".
 void CB3OnlineBuddiesMenuPage::PollDialog14()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == 1) {

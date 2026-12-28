@@ -1,5 +1,5 @@
-// Widget CB3ReplaySymbolComponent (g_widgetMgr+0x5B3C, size 0x1C): two icon sprites plus two sliding bars
-// that are hidden while the special-event link (g_special) is current.
+// Widget CB3ReplaySymbolComponent (g_widgetMgr+0x5B3C, size 0x1C): shown during a replay. A small picture and
+// a word in the corner, and two black bars that slide in at the top and the bottom (not in crash events for two players).
 #ifndef FRONTEND_REPLAYSYMBOL_H
 #define FRONTEND_REPLAYSYMBOL_H
 

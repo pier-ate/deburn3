@@ -1,4 +1,5 @@
-// Widget CB3AwardTextComponent (g_widgetMgr+0x6868, size 0x88).
+// Widget CB3AwardTextComponent (g_widgetMgr+0x6868, size 0x88): the text over the reward movies, "CONGRATULATIONS" and
+// what was won.
 #ifndef FRONTEND_REWARDTEXT_H
 #define FRONTEND_REWARDTEXT_H
 

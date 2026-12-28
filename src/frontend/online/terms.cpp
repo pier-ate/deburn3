@@ -305,7 +305,7 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
 }
 
 // FUNCTION: 0x000a5d80 ?ShowLoadFailedPrompt@CB3OnlineLoginToLobbyPage@@
-// The terms text could not be loaded: close the entry widget's blocks and say so.
+// The name is wrong: this asks the first of the two yes / no questions, "Contact me about EA products, news and events."
 void CB3OnlineLoginToLobbyPage::ShowLoadFailedPrompt()
 {
     m_state = 0xb;
@@ -314,8 +314,7 @@ void CB3OnlineLoginToLobbyPage::ShowLoadFailedPrompt()
 }
 
 // FUNCTION: 0x000a5e30 ?PollNewsQuestion@CB3OnlineLoginToLobbyPage@@
-// The first of two yes / no questions (4 = yes, 5 = no); the lobby gets both answers through SendSpam, so they are
-// probably about advertising mail.
+// The answer to the first question (4 = yes, 5 = no).
 void CB3OnlineLoginToLobbyPage::PollNewsQuestion()
 {
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
@@ -331,7 +330,7 @@ void CB3OnlineLoginToLobbyPage::PollNewsQuestion()
 }
 
 // FUNCTION: 0x000a5e70 ?AskShareInfo@CB3OnlineLoginToLobbyPage@@
-// Asks the second question.
+// Asks the second question, "Share my info with select EA partners."
 void CB3OnlineLoginToLobbyPage::AskShareInfo()
 {
     m_state = 0xc;
@@ -341,7 +340,7 @@ void CB3OnlineLoginToLobbyPage::AskShareInfo()
 }
 
 // FUNCTION: 0x000a5ee0 ?PollShareInfoQuestion@CB3OnlineLoginToLobbyPage@@
-// The second answer: reports both to the lobby, then shows the text box and its panel again.
+// The second answer: sends both to the lobby (SendSpam) and waits again (state 0).
 void CB3OnlineLoginToLobbyPage::PollShareInfoQuestion()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -363,7 +362,8 @@ void CB3OnlineLoginToLobbyPage::PollShareInfoQuestion()
 }
 
 // FUNCTION: 0x000a6030 ?HandleLobbyStatus@CB3OnlineLoginToLobbyPage@@
-// The lobby connection finished: connect the buddy client, start the download, or give up.
+// The lobby has answered, by what it still wants: 0 nothing, the player is logged in and the friends' client connects;
+// 1 the terms must be accepted, so they are downloaded; 2 the two questions must be answered.
 void CB3OnlineLoginToLobbyPage::HandleLobbyStatus()
 {
     switch (g_netSession.m_lobby.m_sessionStatus) {

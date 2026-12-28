@@ -1,4 +1,5 @@
-// Widget CB3TipComponent (g_widgetMgr+0x4AA0, size 0x30): seven sprites on two layers.
+// Widget CB3TipComponent (g_widgetMgr+0x4AA0, size 0x30): the hint on the loading screen, a title and two lines
+// of text with bars behind them.
 #ifndef FRONTEND_TIP_H
 #define FRONTEND_TIP_H
 

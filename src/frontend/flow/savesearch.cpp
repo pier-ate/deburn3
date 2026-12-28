@@ -29,7 +29,7 @@
 
 // FUNCTION: 0x00066310
 // Shows the screen at g_screenMgr+0x3184 while the save system runs and hands it the save system's events (0x2E on).
-// Leaves for state 0x350 or 0x398, by the button.
+// Leaves for loading a profile or making a new one, by the page that is up.
 void CB3BootMemoryCardState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

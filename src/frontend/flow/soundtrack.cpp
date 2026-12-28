@@ -27,7 +27,7 @@
 
 // FUNCTION: 0x00069660
 // Shows screen CB3MyBurnoutSettingsEATraxPage (g_screenMgr+0x18F0) with its options cleared; results 1 and 3
-// both lead back to state +0x3C8.
+// both lead back to the menu of options.
 void CB3MyBurnoutSettingsEATraxState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

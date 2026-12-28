@@ -1,6 +1,6 @@
-// The terms-of-service text screen CB3OnlineNewsMenuPageStorage (g_screenMgr+0x9518, src/frontend/online/
-// newsandterms.cpp, 0xA66A0-0xA6EE0): downloads the text with the lobby client's web transfer
-// and shows it in a scrolling text box.
+// CB3OnlineNewsMenuPage (g_screenMgr+0x9518, src/frontend/online/newsandterms.cpp, 0xA66A0-0xA6EE0): the NEWS screen. Its
+// menu has two entries, "READ NEWS" and "VIEW AGREEMENT" (EA's terms); the chosen text is downloaded with the lobby
+// client's web transfer and shown in a scrolling text box.
 #ifndef FRONTEND_ONLINE_NEWSANDTERMS_H
 #define FRONTEND_ONLINE_NEWSANDTERMS_H
 
@@ -19,7 +19,7 @@ public:
     char      *m_text;                  // +0x1C the downloaded text (the lobby client's buffer)
     unsigned short *m_wide;             // +0x20 its UTF-16 copy
     int        m_pad24;
-    int        m_state;                 // +0x28 0: reading, 1: text cursor, 2: downloading, 3: accepted
+    int        m_state;                 // +0x28 0: the menu, 1: scrolling the text, 2: loading the news, 3: loading the terms
     char       m_pad2c[0x38 - 0x2c];    // (up to the next screen of g_screenMgr)
 };
 

@@ -1,5 +1,5 @@
-// The online screen CB3OnlineJoinGamePageStorage (src/frontend/online/joingame.cpp, 0x9C330-0x9EA20): a list of games in the
-// lobby that the player can join. Two tables of nine 0x48-byte entries (m_listA, m_listB) drawn as rows of five cells.
+// CB3OnlineJoinGamePage, the online list of games ("ACTIVE RACES"): the games of the lobby that the player can join
+// (src/frontend/online/joingame.cpp, 0x9C330-0x9EA20). The lobby's callback fills m_listA; m_listB holds the nine rows shown.
 #ifndef FRONTEND_ONLINE_JOINGAME_H
 #define FRONTEND_ONLINE_JOINGAME_H
 
@@ -22,7 +22,7 @@ struct SOnlineListEntry1                // 0x48 bytes
     int   m_crashEventLo;                         // +0x08
     int   m_crashEventHi;                         // +0x0C
     char name[0x20];                    // +0x10
-    int  m_kind;                          // +0x30
+    int  m_kind;                          // +0x30 the game mode: 0 race, 1 road rage, 2 team crush, 3 double impact, 4 party crash; 5 = an empty row
     int  m_numPlayers;                          // +0x34 (the largest value seen)
     int  m_maxPlayers;                          // +0x38
     int  m_gameId;                          // +0x3C

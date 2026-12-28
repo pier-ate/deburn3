@@ -1,5 +1,6 @@
-// CB3OnlineCrashResultsPageStorage (g_screenMgr+0xBC80; 0x96B00-0x977D0): a leaderboard screen that sorts its eight
-// entries. Slots 2 and 3 apply a change (arg) and re-sort the table.
+// CB3OnlineCrashResultsPage (g_screenMgr+0xBC80; 0x96B00-0x977D0): the results of an online crash game, up to eight
+// players, highest score first. The functions that all four online result boards share are members of this class too.
+// Slots 2 and 3 (AddRow, ReplaceRow) take in a player's result and sort the table again.
 #ifndef FRONTEND_ONLINE_CRASHBOARD_H
 #define FRONTEND_ONLINE_CRASHBOARD_H
 

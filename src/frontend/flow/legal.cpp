@@ -1,4 +1,4 @@
-// Menu-flow state of the legal notice before the intro movies (CB3LogoVideosState, g_menuFlow+0x508).
+// Menu-flow state of the logo films at the start of the game (CB3LogoVideosState, g_menuFlow+0x508).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,7 +26,7 @@
 #include "frontend/screenmgr.h"
 #include "audio/musicplayer.h"
 
-// The notice's screen style for a language.
+// The number of the first film for a language (dutch, englis, french .. in the list of films in app/feloadtask.cpp).
 static __forceinline int NoticeStyle(int language)
 {
     switch (language) {                // the order of the cases must stay
@@ -42,9 +42,8 @@ static __forceinline int NoticeStyle(int language)
 }
 
 // FUNCTION: 0x00067880
-// Enter: stops the front-end music and shows the notice screen
-// (g_screenMgr+0x37F8, text 0xF90) in the style of the current language. A screen result of 0 or 2 shows
-// the notice's second page once (style 9), then moves on to state +0x568.
+// Stops the music and plays the film of the current language, which cannot be skipped; then film 9 (cri_rw, the makers'
+// logo by its name), which can; then goes on to the title film (CB3TitleSequenceState).
 void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

@@ -1,4 +1,5 @@
-// Widget CB3VListComponent (g_widgetMgr+0xE38, size 0x38): a list of up to 9 sprites.
+// Widget CB3VListComponent (g_widgetMgr+0xE38, size 0x38): a list of up to 9 sprites. No code is known that
+// fills it; menus use CB3VSelectComponent.
 #ifndef FRONTEND_VLIST_H
 #define FRONTEND_VLIST_H
 

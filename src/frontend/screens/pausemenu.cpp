@@ -253,7 +253,8 @@ bool CB3PausePage::Activate(bool a, bool instant)
     return true;
 }
 
-// The same fields again, for 0x863F0. m_state is the prompt that is open, 6 for none.
+// The same fields again, for 0x863F0. m_state is the prompt that is open: "Are you sure you want to ..." 0 quit, 1 retire,
+// 2 restart the event, 3 restart the Grand Prix, 4 end the session; 6 for none.
 struct CExitMenuView
 {
     void       *vptr;                   // +0x00
@@ -314,6 +315,9 @@ void ToggleOnlinePresence(CB3PausePage *screen);
 // The menu's input while no prompt is open (state 6). On accept it runs the row's action (leave, change
 // the voice mode or buddy presence, or open a prompt with the two button captions); otherwise up/down move
 // the cursor, a changed headset state rebuilds the voice row, and the control behind m_pressure backs out.
+// The rows online (m_local): 0 resume, 1 retire, 2 audio, 3 controllers, 4 quit to the lobby, 5 the voice's output,
+// 6 appear offline. Otherwise m_action says it: 0 resume, 1 restart, 2 restart the Grand Prix, 3 audio, 4 controllers,
+// 5 end the session or quit.
 void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING

@@ -1,4 +1,5 @@
-// The screen CB3MyBurnoutTrainingPage (g_screenMgr+0x2324): a menu of two entries. m_selection is the entry chosen last.
+// The TRAINING menu of the driver details (CB3MyBurnoutTrainingPage, g_screenMgr+0x2324): "RACE TRAINING" or "CRASH TRAINING",
+// a film each. m_selection is the entry chosen last.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

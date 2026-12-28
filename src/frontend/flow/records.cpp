@@ -1,4 +1,5 @@
-// Menu-flow state of a choice screen and the detail screen behind it (CB3MyBurnoutRecordsState, g_menuFlow+0x2C8).
+// Menu-flow state of the player's own records (CB3MyBurnoutRecordsState, g_menuFlow+0x2C8): the choice of a track or crash
+// event, and the screen with its records.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,8 +33,8 @@ inline float UnplacedConstants155(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x00069210
 // Shows the choice screen (g_screenMgr+0x3294); accepting it opens the detail screen
-// (g_screenMgr+0xFF8) for the two stored choices, "back" returns to state +0x138 or re-shows the
-// choice screen in mode 1. ChoiceViewShow (0x89950) must be called directly, not through CChoiceView::Show, and in
+// (g_screenMgr+0xFF8) for the two stored choices, "back" returns to the driver details, or from
+// the records to the choice screen. ChoiceViewShow (0x89950) must be called directly, not through CChoiceView::Show, and in
 // each arm by itself.
 void CB3MyBurnoutRecordsState::OnMessage(int msg, int a, int b, int c)
 {

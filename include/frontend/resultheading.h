@@ -1,5 +1,5 @@
-// Widget CB3EventFinishedComponent (g_widgetMgr+0x0A60, size 0x1C): two sprites under a root node that fade
-// and scale in while the screen opens or closes.
+// Widget CB3EventFinishedComponent (g_widgetMgr+0x0A60, size 0x1C): the large heading on the first screen
+// after the finish line, with a smaller line below it.
 #ifndef FRONTEND_RESULTHEADING_H
 #define FRONTEND_RESULTHEADING_H
 

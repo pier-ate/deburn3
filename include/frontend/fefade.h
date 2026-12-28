@@ -13,12 +13,14 @@ struct CFeBlock
     CFeBlock *prev;
 };
 
+// Where the sprites' blocks come from; only its list of free ones is used here.
 struct CFeHeap
 {
     char      m_pad00[0x10];
     CFeBlock *freeList;                 // +0x10
 };
 
+// The blocks that one layer has taken from a heap.
 struct CFeBlockList
 {
     CFeHeap  *heap;                     // +0x00 owner of the free list
@@ -88,6 +90,16 @@ class CFeWidget;
 struct CFeFade
 {
     enum { NUM_COLOURS = 26 };          // colour .. m_caption2
+
+    // A screen ends by putting a number into m_result and starting a fade; the menu-flow state gets it as `b` of
+    // STATEMSG_NOTIFY. What the numbers mean depends on the screen, but these are used by many:
+    //   0..2 done (1 is the usual one), 3 back
+    //   0x1A the on-screen keyboard was left, 0x1B its text was accepted (sent while the screen stays open)
+    // and on the online screens:
+    //   0x1D the game was left      0x1E choose a car             0x1F to the lobby a friend is in
+    //   0x20 to a friend's game     0x22 the name is taken        0x23 change the game's options
+    //   0x24 the friends list       0x25 read a message           0x26 report its sender
+    //   0x28 the game is gone       0x2A report a player          0x2C a player's statistics
 
     // The values of m_phase.
     enum EPhase

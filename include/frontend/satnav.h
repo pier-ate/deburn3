@@ -1,5 +1,6 @@
 // CB3SatNavComponent (g_widgetMgr+0x70, size 0x9F0): the World Tour map of one region (0 = US, 1 = EU, 2 = AS), on
-// which the player picks an event (g_events) or a vehicle (g_crashEventIds).
+// which the player chooses a location and there a race event (g_events) or a crash junction (g_crashEventIds; the
+// members that say "vehicle" mean a crash junction).
 #ifndef FRONTEND_SATNAV_H
 #define FRONTEND_SATNAV_H
 
@@ -175,7 +176,7 @@ public:
     int    m_numWithCar[28];            // +0x86C with a car still to win
     int    m_numJunctions;              // +0x8DC
     int    m_numLocations;              // +0x8E0
-    signed char m_viewState;                  // +0x8E4 state byte (0, 1, 2 blink, 3, 5, 6 parked)
+    signed char m_viewState;                  // +0x8E4 0 intro, 1 the cursor moves, 2 choose a location, 3 its events, 5 zooms in, 6 zooms out
     signed char m_shownEntry;           // +0x8E5 -1 = none
     bool   m_isCrashJunction;                 // +0x8E6
     bool   m_listBuilt;                 // +0x8E7

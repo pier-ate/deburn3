@@ -1,4 +1,5 @@
-// The car-class menu: a list of eight entries, five car classes, two entries that open with the videos, and one more.
+// The EXTRAS screen (CB3MyBurnoutExtrasPage; SClassMenu is the same object), a menu of films: the video of each of the five
+// car series, of all race events complete, of all crash events complete, and the credits.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -57,9 +58,9 @@ static __forceinline bool AnyUnlocked(int category)
 }
 
 // FUNCTION: 0x0007b970 ?PrepareVideosPage@@YA_NPAUSClassMenu@@@Z
-// Opens the car-class menu: makes the screen current, builds the eight menu items (a class is
-// open when it has an unlocked vehicle), lists them in the menu widget and shows the title. An entry is `disabled`
-// when it is locked. The button combination of AnyComboHeld opens the last entry.
+// Opens the screen: makes it current, builds the eight menu items, lists them in the menu widget and shows the title. An
+// entry is `disabled` when it is locked: a series' film opens with the first car of the series, the other three by
+// m_videoOpen. The button combination of AnyComboHeld opens the last entry, the credits.
 // The pointers `items`, `second` and `third` and the order of the stores must stay.
 bool PrepareVideosPage(SClassMenu *screen)
 {

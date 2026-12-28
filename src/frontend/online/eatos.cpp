@@ -80,7 +80,7 @@ static const int s_languageIds[10] = { 0x3ee, 0x3ef, 0x3f0, 0x3f1, 0x3f2, 0x3f3,
 static const char s_languageCodes[10][3] = { "nl", "en", "fr", "de", "it", "ja", "ko", "pt", "es", "sv" };
 static const unsigned s_daysOfMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };    // 0x00392CF8 by month - 1
 static const int s_monthIds[12] = { 0x3ff, 0x400, 0x401, 0x402, 0x403, 0x404, 0x405, 0x406, 0x407, 0x408, 0x409, 0x40a };
-static const int s_dayIds[2] = { 0x3df, 0x3e0 };
+static const int s_dayIds[2] = { 0x3df, 0x3e0 };        // not days: "Male", "Female"
 
 // Layout of the date-of-birth screen (CB3CreateAccount2MenuPage) as 0x8F080 fills it.
 struct SEaDobView
@@ -311,10 +311,11 @@ static __forceinline void RegisterEaAccount(SEaDobScreen *s, SLobbyAccount &acco
 }
 
 // FUNCTION: 0x0008f580 ?Update@CB3CreateAccount2MenuPage@@UAEXXZ
-// Per-frame update of the date-of-birth screen in phase 5. First the terms download is polled; then by
-// state: 0 the date list (up/down move, left/right edit the entry, accept on the last row creates the
-// account or opens the terms), 1 the keyboard, 2 waits for the account request, 3 the error prompt,
-// 4 waits for the terms, 5 shows them, 6 the parent's e-mail list.
+// Per-frame update while the screen is fully open (phase 5). First the terms download is polled; then by
+// state: 0 the form (up/down move, left/right change the row, accept opens the agreement on row 6 and sends
+// the account on row 8), 1 the keyboard, 2 waits for the lobby's answer, 3 the error message, 4 waits for the
+// terms, 5 shows them, 6 the form for the parent's e-mail address. States 1 and 6 lead only to each other: the
+// question for a parent's address is never asked.
 void CB3CreateAccount2MenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
@@ -322,7 +323,7 @@ void CB3CreateAccount2MenuPage::Update()
     if (g_feFade.m_phase != 5)
         return;
     if (s->m_termsArrived == 0) {
-        int length = g_netSession.m_lobby.ReceiveWebText();
+        int length = g_netSession.m_lobby.ReceiveWebText();     // 0 = not all here yet, below 0 = failed
         if (length < 0) {
             s->m_termsArrived = 1;
         } else if (length > 0) {
@@ -344,7 +345,7 @@ void CB3CreateAccount2MenuPage::Update()
     char born[9];
     char gender[2];
     switch (s->state) {
-    case 0:
+    case 0:                             // the form
         if (g_game.input.MenuUp(0) && s->list.Prev()
             || g_game.input.MenuDown(0) && s->list.Next()) {
             g_sfx.PlayVertical();
@@ -358,7 +359,7 @@ void CB3CreateAccount2MenuPage::Update()
         if (g_game.input.MenuAccept(0)) {
             g_sfx.PlaySelect();
             switch (s->list.pos) {
-            case 8: {
+            case 8: {                   // SUBMIT
                 if (s->body[8].disabled != 0)
                     return;
                 RegisterEaAccount(s, account, born, gender, false);
@@ -377,7 +378,7 @@ void CB3CreateAccount2MenuPage::Update()
                 s->m_messageState = 0;
                 return;
             }
-            case 6: {
+            case 6: {                   // VIEW AGREEMENT: the terms, or "retrieving" until they are here
                 g_widgetMgr.m_vOptionsSelect.Release();
                 if (s->m_termsArrived != 0) {
                     s->state = 5;
@@ -410,6 +411,7 @@ void CB3CreateAccount2MenuPage::Update()
             return;
         }
         if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
+            // Rows: month, day, year, gender, country, language, (the agreement), its acceptance.
             switch (s->list.pos) {
             case 0:
                 if (g_game.input.MenuLeft(0))
@@ -479,7 +481,7 @@ void CB3CreateAccount2MenuPage::Update()
             }
         }
         return;
-    case 2: {
+    case 2: {                           // the lobby's answer: 0 none yet, 1 an error, 2 the account is made
         CLobbyClient *lobby = &g_netSession.m_lobby;    // must stay a pointer: the call below stays virtual
         switch (lobby->GetLobbyStatus()) {
         case 0:
@@ -517,7 +519,7 @@ void CB3CreateAccount2MenuPage::Update()
                 g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
                 return;
             }
-            g_feFade.m_result = 0x22;
+            g_feFade.m_result = 0x22;   // the name is taken: on to the choice of another (nameentry.cpp)
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = 3;
@@ -533,7 +535,7 @@ void CB3CreateAccount2MenuPage::Update()
         }
         return;
     }
-    case 3:
+    case 3:                             // the error message; then the form again
         if (g_widgetMgr.m_messageBox.Poll(0, true) != 0)
             return;
         g_widgetMgr.m_messageBox.DoRelease();
@@ -543,7 +545,7 @@ void CB3CreateAccount2MenuPage::Update()
             g_widgetMgr.m_text.Release();
         s->state = 0;
         return;
-    case 4:
+    case 4:                             // waiting for the terms
         if (g_game.input.MenuBack(0)) {
             RefreshDobMenu(s);
             s->state = 0;
@@ -566,7 +568,7 @@ void CB3CreateAccount2MenuPage::Update()
             g_widgetMgr.m_prompts.SetPrompts(0x109, 3);
         }
         return;
-    case 5:
+    case 5:                             // reading them
         if (g_game.input.MenuBack(0) || g_game.input.MenuAccept(0)) {
             g_netSession.m_lobby.FreeWebText();
             RefreshDobMenu(s);
@@ -585,7 +587,7 @@ void CB3CreateAccount2MenuPage::Update()
             SetViewRows(&s->view, pos + 1, ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows());
         }
         return;
-    case 6:
+    case 6:                             // the parent's e-mail address and SUBMIT
         if (g_game.input.MenuUp(0) && s->list.Prev()
             || g_game.input.MenuDown(0) && s->list.Next()) {
             g_sfx.PlayVertical();
@@ -639,7 +641,7 @@ void CB3CreateAccount2MenuPage::Update()
             return;
         }
         return;
-    case 1: {
+    case 1: {                           // the keyboard
         if (g_game.input.MenuLeft(0)) {
             w.SelectNextLeft();
             g_sfx.PlayKbMove();

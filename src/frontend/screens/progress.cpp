@@ -1,5 +1,5 @@
-// The screen CB3MyBurnoutProgressPage (g_screenMgr+0x1004): a menu of four entries; the first three only show their page in the widget
-// g_widgetMgr+0x6548, the last one leads on.
+// The PROGRESS screen (CB3MyBurnoutProgressPage): a menu of four entries. The first three, race, crash and total, only show
+// their page in the widget g_widgetMgr.m_progress; the last one, stats, leads on.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

@@ -1,4 +1,4 @@
-// The "report player" screen CB3OnlineFeedbackPageStorage (g_screenMgr+0x6BE0; strings PERS, language, TYPE):
+// The "report player" screen CB3OnlineFeedbackPage (g_screenMgr+0x6BE0; strings PERS, language, TYPE):
 // a menu of report reasons for a player (m_mode 1: the lobby's "rept" record is built by hand,
 // otherwise CLobbyClient::ReportPlayer is used). Source: src/frontend/online/reportplayer.cpp.
 #ifndef FRONTEND_ONLINE_REPORTPLAYER_H

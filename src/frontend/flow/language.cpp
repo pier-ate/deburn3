@@ -29,8 +29,8 @@
 const float krLanguageScreenIdleSeconds = 10.0f;
 
 // FUNCTION: 0x000677b0
-// The language screen (CB3LanguageSelectPage, g_screenMgr+0x3200). Leaves for +0xC0 when a language is
-// picked or after ten idle seconds.
+// The language screen (CB3LanguageSelectPage, g_screenMgr+0x3200). Leaves for the main menu when a
+// language is picked or after ten idle seconds.
 void CB3LanguageSelectState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

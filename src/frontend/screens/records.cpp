@@ -1,5 +1,6 @@
-// The detail screen (g_screenMgr+0xFF8): a < name > selector (the CB3HSelectComponent widget at g_widgetMgr+0x6EF0) that steps
-// through tracks or crash events, and a list widget (+0x5B58) that is rebuilt for the shown entry. Also the opening of
+// The screen of the records (CB3MyBurnoutRecordsPage), RACE RECORDS, CRASH RECORDS or TEAM CRUSH: a < name > selector
+// (g_widgetMgr.m_hSelect) steps through the tracks or crash junctions, and a list (m_tabbedDisplay) shows the records of the
+// chosen one. Also the opening of
 // the extras menu's car viewer (CRewardsCarView).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -69,8 +70,8 @@ static __forceinline void PickSetup(int first)
 }
 
 // FUNCTION: 0x00080730 ?OpenDetail@@YG_NPAVCB3MyBurnoutRecordsPage@@HH@Z
-// Opens the detail screen for a choice: mode 0 = tracks, 1 and 2 = vehicles. Fills the list widget
-// with the id picked in the list widget (tracks, vehicles or nothing) and shows its caption.
+// Opens the screen: `a` 0 = race records (tracks), 1 = crash records, 2 = team crush (both crash junctions, which the code
+// calls vehicles), `b` = the entry to start on.
 bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b)
 {
     SetCurrentScreen(screen);

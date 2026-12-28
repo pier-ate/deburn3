@@ -1,4 +1,5 @@
-// Widget CB3MultiplayerWinsComponent (g_widgetMgr+0x6828, size 0x40): six sprites on the widget's own layer.
+// Widget CB3MultiplayerWinsComponent (g_widgetMgr+0x6828, size 0x40): the bar TOTAL WINS of the crash events
+// for two players, with the rounds each has won.
 #ifndef FRONTEND_TOTALWINS_H
 #define FRONTEND_TOTALWINS_H
 

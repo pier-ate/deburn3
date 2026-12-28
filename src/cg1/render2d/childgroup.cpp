@@ -1,4 +1,5 @@
-// Child group component, vtable 0x3A9AEC.
+// CChildGroup (vtable 0x3A9AEC): starts, updates and stops a list of objects together; used by the car viewer and by the
+// front end's 3D view of a car.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

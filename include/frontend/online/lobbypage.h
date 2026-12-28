@@ -1,5 +1,5 @@
-// CB3OnlineLobbyPage, the online lobby screen CB3OnlineLobbyPageStorage (src/frontend/online/lobbypage.cpp,
-// 0x9EA20-0xA4900, size 0x13B0): the player/game list with its detail rows.
+// The lobby of an online game, CB3OnlineLobbyPage (src/frontend/online/lobbypage.cpp, 0x9EA20-0xA4900): the table of the players who
+// have joined, where they chat, choose cars and wait until the game's owner starts the race.
 #ifndef FRONTEND_ONLINE_LOBBYPAGE_H
 #define FRONTEND_ONLINE_LOBBYPAGE_H
 

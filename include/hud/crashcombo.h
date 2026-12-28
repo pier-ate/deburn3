@@ -1,5 +1,5 @@
-// The crash combo display (vtable 0x3AB32C; src/hud/crashcombo.cpp: init 0x4EDC0, update 0x4EEE0): a
-// pop-up bar for a racer.
+// The crash combo display (vtable 0x3AB32C; src/hud/crashcombo.cpp: init 0x4EDC0, update 0x4EEE0): the
+// line of reasons under CRASHED!, such as "Into The Wall + ...".
 #ifndef HUD_CRASHCOMBO_H
 #define HUD_CRASHCOMBO_H
 

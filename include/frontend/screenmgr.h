@@ -568,6 +568,7 @@ public:
 typedef char CheckSize_CB3CrashJunctionSelectPage[sizeof(CB3CrashJunctionSelectPage) == 0x4cc ? 1 : -1];
 
 // size <= 0x58
+// EXTRAS, the menu of the films a profile has unlocked (screens/filmmenu.cpp).
 class CB3MyBurnoutExtrasPage : public CScreen
 {
 public:
@@ -821,6 +822,7 @@ private:
 };
 
 // size <= 0x2c
+// PROGRESS: race, crash and total on the screen itself, stats as a screen of its own.
 class CB3MyBurnoutProgressPage : public CScreen
 {
 public:
@@ -1185,7 +1187,7 @@ public:
 typedef char CheckSize_CB3CarSelectPage[sizeof(CB3CarSelectPage) == 0x38 ? 1 : -1];
 
 // size <= 0x3c
-// An options menu with two items.
+// The GAMEPLAY settings: takedown camera, crash mode impact time (screens/displayoptions.cpp).
 class CB3MyBurnoutSettingsGameplayPage : public CScreen
 {
 public:
@@ -1223,6 +1225,7 @@ private:
 };
 
 // size <= 0x8
+// After an event: "EASY TAKEDOWN ACHIEVED" and the three trophies above it (screens/titledpage.cpp).
 class CB3AwardPresentationPage : public CScreenI12
 {
 public:
@@ -1237,14 +1240,14 @@ public:
 extern const int g_feStepTextIds[];     // 0x0038E9BC
 
 // size <= 0x18
-// A notice: the legal text before the intro movies, or a message.
+// Plays a film: the logos and the title film at the start, the training films (screens/notice.cpp).
 class CB3PlayVideoPage : public CScreen
 {
 public:
     void Update();
     void Release();
     // 0x86F70 (this in ECX, textId in EAX, the rest on the stack, ret 0xC): becomes the
-    // current screen showing a message. Returns true (`mov al,1` on both exits; no caller tests it).
+    // current screen and plays film number `style`. Returns true (`mov al,1` on both exits; no caller tests it).
     bool Show(int textId, int style, bool arg, float value);
 private:
     char m_data[0x14];
@@ -1353,6 +1356,7 @@ private:
 };
 
 // size <= 0x28
+// SETTINGS: gameplay, audio, controllers, EA Games Trax (screens/optionsmenu.cpp).
 class CB3MyBurnoutSettingsPage : public CScreen
 {
 public:

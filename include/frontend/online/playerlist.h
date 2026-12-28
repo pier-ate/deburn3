@@ -1,6 +1,5 @@
-// CB3OnlinePlayersMenuPageStorage (g_screenMgr+0x5000; 0xAB850-0xADFE0): the online "friends / players" screen: a
-// six-entry menu built by BuildMenu (0xABE10) from what the buddy list reports, and a state
-// machine in m_state.
+// CB3OnlinePlayersMenuPage (g_screenMgr+0x5000; 0xAB850-0xADFE0): PLAYERS, the list of up to ten other players, and a menu of
+// what can be done with the chosen one. BuildMenu (0xABE10) puts the entries together from what the friends' client says.
 #ifndef FRONTEND_ONLINE_PLAYERLIST_H
 #define FRONTEND_ONLINE_PLAYERLIST_H
 

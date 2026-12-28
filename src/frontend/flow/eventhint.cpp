@@ -1,5 +1,5 @@
-// Menu-flow state between the choice of an event and its start (CB3PreEventVideosState): shows a hint before the first event of a
-// kind.
+// Menu-flow state between the choice of an event and its start (CB3PreEventVideosState): plays the
+// training film before the first event of a kind.
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -80,9 +80,9 @@ static __forceinline int TotalMedals(int kind)
 }
 
 // FUNCTION: 0x0006bc40 ?OnMessage@CB3PreEventVideosState@@
-// State at g_menuFlow+0x4B8, entered when an event starts: while the profile has no medal for that kind of event it
-// shows a hint message once (0x86F70) and waits for it; otherwise, and when the message is closed, it starts the
-// event (CEventRequest::Start). The order of the cases and of the stores to the flags must stay.
+// State at g_menuFlow+0x4B8, entered when an event starts. While the profile has no medal for that kind of event (races or
+// crash events), it plays the training film once, in the player's language; otherwise, and when the film is over, it starts
+// the event (CEventRequest::Start). The order of the cases and of the stores to the flags must stay.
 void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

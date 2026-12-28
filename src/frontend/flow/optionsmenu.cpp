@@ -25,8 +25,8 @@
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 
-// 0x3EAF34: the argument passed to state +0x400 for each item of screen CB3MyBurnoutSettingsPage (item 3
-// goes to state +0x3E0 instead).
+// 0x3EAF34: which option screen CB3MyBurnoutSettingsDetailState opens for each item of the menu (item 3, the songs, goes to
+// CB3MyBurnoutSettingsEATraxState instead).
 static int s_itemArg[] = { 0, 1, 3, 4 };
 
 // FUNCTION: 0x000696d0

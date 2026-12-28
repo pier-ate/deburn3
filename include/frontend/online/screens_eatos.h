@@ -1,6 +1,6 @@
-// The EA account terms / date-of-birth screens (src/frontend/online/eatos.cpp, 0x8DC60-0x90FC0):
-// CB3CreateAccount2MenuPageStorage (slot 0 0x8F580, slot 1 0x90A80) enters the player's date of birth, CB3CreateAccount1MenuPageStorage
-// (slot 0 0x8E0C0) is a second terms screen.
+// The two pages on which a new EA account is made (0x8DC60-0x90FC0). The first, CB3CreateAccount1MenuPage (accountform.cpp), asks for
+// name, password and e-mail address; the second, CB3CreateAccount2MenuPage (eatos.cpp), for date of birth, gender, country, language and
+// the consent to the terms.
 #ifndef FRONTEND_ONLINE_SCREENS_EATOS_H
 #define FRONTEND_ONLINE_SCREENS_EATOS_H
 
@@ -43,7 +43,7 @@ public:
     void OnKeyboardDone();                  // 0x90C50 (this EAX): validates the typed e-mail address
 
     char      m_pad04[0xb8 - 0x04];
-    unsigned short m_phase;             // +0xB8
+    unsigned short m_phase;             // +0xB8 not a phase: the chosen row of the menu
     char      m_padba[2];
     SEaAccount *m_account;              // +0xBC
     unsigned short m_minDay;            // +0xC0

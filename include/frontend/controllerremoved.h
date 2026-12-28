@@ -1,6 +1,5 @@
-// Widget CB3ControllerRemovedComponent (g_widgetMgr+0x5E20, size 0x258): the split-screen player badges. A dim
-// backdrop and, for each of the two local players whose controller has been unplugged, a pair of
-// sprites (frame and name text).
+// Widget CB3ControllerRemovedComponent (g_widgetMgr+0x5E20, size 0x258): the message for an unplugged
+// controller. The screen goes dark and, for each of the two local players without a controller, a framed text names it.
 #ifndef FRONTEND_CONTROLLERREMOVED_H
 #define FRONTEND_CONTROLLERREMOVED_H
 

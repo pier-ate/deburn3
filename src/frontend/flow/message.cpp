@@ -1,4 +1,4 @@
-// Menu-flow state that shows one message and goes back (CB3MyBurnoutVideosState).
+// Menu-flow state that plays one training film and goes back (CB3MyBurnoutVideosState).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -26,8 +26,8 @@
 #include "audio/musicplayer.h"
 
 // FUNCTION: 0x00069b90
-// State at g_menuFlow+0x490: shows the message prepared in g_flowMessage on screen 0x3AC06C
-// (g_screenMgr+0x37F8), then returns to the state that entered it.
+// State at g_menuFlow+0x490: plays the film that g_flowMessage names (screens/notice.cpp), then returns to the state that
+// entered it.
 void CB3MyBurnoutVideosState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {

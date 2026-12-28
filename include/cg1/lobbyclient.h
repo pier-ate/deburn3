@@ -333,7 +333,7 @@ public:
 
     LobbyApiRefT *m_lobby;              // +0x04
     void       *m_session;              // +0x08 destroyed by 0x21B0A0 on logout
-    int         m_sessionStatus;        // +0x0C of m_session: 1 connected, 2 failed (Update)
+    int         m_sessionStatus;        // +0x0C what the log-in still needs: 0 nothing, 1 the terms accepted, 2 the mail questions answered (terms.cpp)
     int         m_error;                // +0x10
     bool        m_busy;                 // +0x14
     bool        m_aborted;              // +0x15

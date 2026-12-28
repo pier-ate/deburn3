@@ -1,5 +1,5 @@
-// The score display (vtable 0x3AB380; src/hud/hudscore.cpp; instances 0x3FDC00 and 0x3FED50). Its update runs a
-// large state step (0x57040) and then a refresh (0x585B0).
+// The score display (vtable 0x3AB380; src/hud/hudscore.cpp; instances 0x3FDC00 and 0x3FED50): the counter with its bar at
+// the top and the message line below it. Its update first picks the message (0x57040), then redraws the counter (0x585B0).
 #ifndef HUD_BARWIDGET_H
 #define HUD_BARWIDGET_H
 

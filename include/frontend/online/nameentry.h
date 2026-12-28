@@ -1,5 +1,5 @@
-// The online account-entry screen CB3OnlineDupNameMenuPageStorage (g_screenMgr+0x4DF0..., src/frontend/online/
-// nameentry.cpp, 0x90FC0-0x92160).
+// CB3OnlineDupNameMenuPage (in g_screenMgr; src/frontend/online/nameentry.cpp, 0x90FC0-0x92160): asks for another player
+// name when an EA account is made. The list offers five names and an entry that opens the keyboard.
 #ifndef FRONTEND_ONLINE_NAMEENTRY_H
 #define FRONTEND_ONLINE_NAMEENTRY_H
 
@@ -14,19 +14,19 @@ public:
     void CloseCursor();                 // 0x92140 (this EAX): leaves the entry state
     void ConfirmName();                 // 0x91F10 (this EBX): checks the typed name and registers the account
 
-    unsigned short *m_text[5];          // +0x04 the five room names (UTF-16, from the text heap)
+    unsigned short *m_text[5];          // +0x04 the five names the server offers (UTF-16, from the text heap)
     struct SItem
     {
         const unsigned short *text;
-        bool enabled;
+        bool enabled;                   // really "disabled": this is a CMenuItem
         char pad[3];
     };
-    SItem m_items[6];                   // +0x18 the list the roster widget shows (five rooms + the "new" entry)
+    SItem m_items[6];                   // +0x18 the list: the five names, then "CHOOSE A NEW NAME"
     short m_pos;                        // +0x48
     short m_count;                      // +0x4A
     unsigned short *m_name;             // +0x4C the name as UTF-16 (filled from the entry widget's text)
-    char  m_state;                      // +0x50 0: browse, 1: confirm, 2: wait, 3: prompt
-    char  m_flag;                       // +0x51
+    char  m_state;                      // +0x50 0: the list, 1: the keyboard, 2: waiting for the lobby, 3: error message
+    char  m_flag;                       // +0x51 an account is being made: ConfirmName registers it
     char  m_pad52[0x58 - 0x52];         // (up to the next screen of g_screenMgr)
 };
 
