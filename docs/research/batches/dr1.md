@@ -6,10 +6,10 @@ Comments and documents only; no code. `commentcheck.py`: 0 files with other code
 
 - **Entry documents** (docs/README, CONTRIBUTING, DECOMP_WORKFLOW, PLAN, PLAYING, final-link): set-up, what looks odd in the code, a sorted index, today's status. `harness.py` as documented fails without the extra drivers; `tryfn.py` is the command to use.
 - **game-architecture.md**: from power-on to a race, today's memory map and objects; pc-port*.md with today's names.
-- **About 150 source files and headers**, some 35 of them read from the top, the others by searching for old names and jargon. Old names of files, classes, members; `CB3Game::state/mode`; the 16 game modes by vtable address and their slots (gamemode.h); the language numbers (options.h); the car viewer is not a boot stage; steps named in PrepareWorld, CB3GameData::Prepare, UpdateRaceMusic, the crash mode, the car controls, the satnav intro, the save screen, the unlock rules.
+- **About 140 source files and headers**, some 25 of them read from the top, the others by searching for old names and jargon. Old names of files, classes, members; `CB3Game::state/mode`; the 16 game modes by vtable address and their slots (gamemode.h); the language numbers (options.h); the car viewer is not a boot stage; steps named in PrepareWorld, CB3GameData::Prepare, UpdateRaceMusic, the crash mode, the car controls, the satnav intro, the save screen, the unlock rules.
 - **docrefs NAME rows** 474 -> 462. What is left is history: matching-notes, ltcg-matching, dated sections of final-link, PROGRESS, examples in RULES; the one in pc-port.md pairs an address with the wrong name of its line.
 
-Not done: about 25 of the 60 files; most of the 90 functions over 120 lines have few steps named, the online screens least; some 400 classes have no line on their role.
+Not done: about 35 of the 60 files to read from the top; most of the 90 functions over 120 lines have few steps named, the online screens least; some 400 classes have no line on their role.
 
 ## Hindering, worst first (not changed)
 
@@ -29,6 +29,6 @@ Not done: about 25 of the 60 files; most of the 90 functions over 120 lines have
 ## Outdated in CLAUDE.md
 
 - "Everything not yet matched stays as extracted code", EA SDK "keeps the b3ea.lib blob", RenderWare "is being decompiled": all are matched.
-- The goal "D3D12": the port uses Vulkan. The parts of ltcg-matching.md lack -4. conv.h is include/core/conv.h.
+- The goal "D3D12": the port uses Vulkan. The parts of ltcg-matching.md lack -4.
 - Most commands listed look for NONMATCHING functions, of which there are none; `tryfn.py`, `commentcheck.py` and `qualitymap.py` are what a newcomer needs.
 - `xbedis.py orig/default.xbe` fails in a worktree, which has no orig/.
