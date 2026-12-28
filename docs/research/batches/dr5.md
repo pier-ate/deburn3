@@ -1,6 +1,6 @@
 # dr5: long functions of the menus, HUD, audio and network; profile, core, input and app
 
-Comments only, continuing dr1 and dr3. About 60 comments were wrong and are corrected (app 12, input 5, profile 9, audio 9, hud 2, menus and cg1 about 25). `commentcheck.py`: 0 files with other code, no address gone. `progress.py` on 16 of the touched files: all 204 functions match.
+Comments only, continuing dr1 and dr3. About 60 comments were wrong and are corrected (app 12, input 5, profile 9, audio 9, hud 2, menus and cg1 about 25). `commentcheck.py`: 0 files with other code, no address gone. `progress.py` on 20 files, most of them touched: all 204 functions match.
 
 - **Done**: every function over about 95 lines in src/frontend (outside online), src/hud, src/audio, src/cg1 and src/net compared with its comments, the steps of the long state machines named; src/ and include/ of profile, core, input and app read from the top; a line on their role for the last audio and maths types.
 - **Left**: shorter functions of the first five folders (dr3 read their head comments); steps 2 and 3 of screens/autosave.cpp are not told apart; the `...PageStorage` twins in some file heads (dr3).
