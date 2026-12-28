@@ -106,7 +106,7 @@ static inline void SoundCurveSetDefaults(CSoundCurve *c)
     c->m_nearGain = 0.35f;
 }
 
-// Tuning constants of VehicleSlotEngineStep (.data at 0x003EC308..0x003EC324).
+// Tuning constants of VehicleSlotEngineStep: the shake of the engine note off the road (.data at 0x003EC308..0x003EC324).
 extern float g_offroadSaturationTime;           // 0x003EC308 2.0
 extern float g_offroadMaxAmplitude;            // 0x003EC310 250
 extern float g_offroadStartSpeed;          // 0x003EC314 0.3
@@ -365,8 +365,9 @@ bool CVehicleSoundBank::LoadSet(char kind, CgsID id, int c)
 
 // FUNCTION: 0x00149730
 // Per-frame engine sound of the wave-dictionary bank (the player's own car): the slot version
-// (0x14A0D0) plus the front-end rev display (the car's revs follow a randomised ramp) and the
-// listener Doppler response, driving each curve group by its kind (0 emitter, 1 DSP filter, 2 3D voice).
+// (0x14A0D0) plus revving at a standstill while the game is paused (made-up revs at random times; it probably never runs,
+// as UpdateGameAudio 0x13EF40 returns before the cars then) and the listener Doppler response, driving each
+// curve group by its kind (0 emitter, 1 DSP filter, 2 3D voice).
 // src = the engine audio source (the racer); `layer` scales the emitters. `rise` must be set in two statements, and
 // `startRpm` read last.
 void CVehicleSoundBank::Update(CEngineAudioSource *src, float volume, float load, float layer)

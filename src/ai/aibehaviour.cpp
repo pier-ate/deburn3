@@ -82,8 +82,8 @@ static __forceinline bool KeepsTarget(CAIBehaviour *b, float dur)
 {
     return (dur < 0.1f || b->m_owner->progress.attackMode != 0) && b->m_target && !b->m_target->progress.crashing;
 }
-// The steer-out step the states 1 and 2 share when the target is still lined up (m_linedUp): a long wait since the last
-// steer (m_sideGap > 2.5) goes straight to the slam (returns true), otherwise it enters state 3 with `dur` its time.
+// The steer-out step the states 1 and 2 share when the target is still lined up (m_linedUp): already more than 2.5 m
+// beside it (m_sideGap) it goes straight to the slam (returns true), otherwise it enters state 3 with `dur` its time.
 static __forceinline bool SteerOutGoesToSlam(CAIBehaviour *b, float &dur)
 {
     if (b->m_sideGap > 2.5f)
@@ -92,8 +92,9 @@ static __forceinline bool SteerOutGoesToSlam(CAIBehaviour *b, float &dur)
     b->m_state = 3;
     return false;
 }
-// The state machine: runs the attack / block state (0 idle, 1 pick, 2 wait, 3/4 steer out and slam, 5 cooling down, 6 steer
-// in, 7 line up). `expired` = the state's time is over. Returns true if the task is running whatever the local racers did.
+// The state machine: runs the attack / block state (0 idle: picks a target, 1 gets into position, 2 waits, 3 steers
+// out, 4 slams, 5 cooling down, 6 steers away after the hit, 7 blocks). `expired` = the state's time is over. Returns
+// true if the task is running whatever the local racers did.
 static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
 {
     float dur;
@@ -306,7 +307,7 @@ void CAIBehaviour::Update()
 
 // FUNCTION: 0x00169bd0
 // Picks the racer a new AI attack will target: the local racer with the smallest gap to the
-// owner, if it is within the attack distance window and fast enough. Returns false if none.
+// owner, if it is within the attack distance window and fast enough (neither is asked in attack mode). Returns false if none.
 bool AIBehaviour_PickTarget(CAIBehaviour *behaviour)
 {
     CRacer *owner = behaviour->m_owner;
@@ -394,8 +395,8 @@ bool IsLinedUp(CAIBehaviour *b)
 }
 
 // FUNCTION: 0x00169e80
-// The slam's steering (state 4): when flagged (m_hit) it steers back in (state 6); while the target is still on the same side
-// and lined up it aims just ahead of it; otherwise it waits (state 2) or cools down (state 5).
+// The slam's steering (state 4): when flagged (m_hit) it steers away again (state 6); while the target is still
+// on the same side and lined up it aims just ahead of it; otherwise it waits (state 2) or cools down (state 5).
 void AIBehaviour_Steer(CAIBehaviour *b)
 {
     CRacer *o = b->m_owner;
@@ -703,8 +704,8 @@ extern const unsigned g_flashPatterns[16];     // 0x003A2638
 extern int g_nextFlashPattern;                  // 0x004A1E24
 
 // FUNCTION: 0x0016a830
-// Starts flashing the lights for 0.5 to 3 s. Mode 1 (both callers) does so half the time, mode 0 one time in ten, any other
-// mode always.
+// Starts flashing the lights for 0.5 to 3 s. Mode 1 (both callers) does so half the time, mode 0 nine times in ten, any
+// other mode always.
 void CAIBehaviour::StartFlash(int mode)
 {
     if (m_flashing)
@@ -754,8 +755,8 @@ void CAIBehaviour::UpdateFlash()
 }
 
 // FUNCTION: 0x0016a950
-// Starts an attack on the racer that the owner rubs along, if it is AI-driven:
-// steer out (state 3) or, when already alongside, slam (state 4).
+// Starts an attack on the racer that the owner rubs along, if it is AI-driven (not in attack mode):
+// slam (state 4) when they are more than 1 m apart sideways, else steer out first (state 3).
 bool CAIBehaviour::TryAttack()
 {
     CRacer *owner = m_owner;

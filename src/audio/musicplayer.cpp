@@ -1,5 +1,5 @@
-// The music player (CMusicPlayer at 0x004115E8): the EA Trax songs, the player's own soundtracks, and the DJ and
-// cue streams played around them. The layout is include/audio/musicplayerdata.h.
+// The music player (CMusicPlayer at 0x004115E8): the EA Trax songs, the player's own soundtracks, and the DJ's
+// talk and the idents (jingles) between them. The layout is include/audio/musicplayerdata.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -566,7 +566,7 @@ __declspec(noinline) bool CMusicPlayer::IsIdle()
 }
 
 // FUNCTION: 0x00153a40
-// True if the current song is switched on for what is on screen (its flags: 4 menus, 1 race, 2 replay).
+// True if the current song is switched on for what is on screen (its flags: 4 menus, 1 race, 2 crash event).
 bool CMusicPlayer::IsReady()
 {
     if (m_song == -1)
@@ -671,7 +671,7 @@ void CMusicPlayer::Update()
 }
 
 // FUNCTION: 0x00153f80
-// Stops the player when the game's audio is released. Returns false while the cue bank is still busy.
+// Stops the player when the game's audio is released. Returns false while the ident's bank is still loading.
 bool CMusicPlayer::Release()
 {
     CMusicPlayerImpl *p = (CMusicPlayerImpl *)this;
@@ -764,8 +764,8 @@ static __forceinline void StopTrackOol(CMusicPlayer *self, int mode, bool stopA,
 }
 
 // FUNCTION: 0x00154110
-// The out-of-line SetMode for a run-time mode: the modes 5 (pause) and 6 set
-// the flag at 0x40FBAE, the modes 4 and 6 use the fast fade.
+// The out-of-line SetMode for a run-time mode. The modes 5 (the music of a race) and 6 set the flag at 0x40FBAE; the
+// modes 4 to 6 play the music at 0.6 of its volume, the others (the menus) at 0.455.
 void CMusicPlayer::SetModeOol(int mode)
 {
     int old = m_mode;
@@ -811,7 +811,7 @@ void CMusicPlayer::SetModeOol(int mode)
 }
 
 // FUNCTION: 0x00154270
-// Starts the looped cue voice once the cue's bank is loaded and no handle is held yet.
+// Plays the ident, the radio station's short jingle, once, if its bank is loaded and none is playing yet.
 void CMusicPlayerImpl::PlayIdent()
 {
     if (m_identBank && !m_handle) {
@@ -850,7 +850,7 @@ void CMusicPlayerImpl::ReleaseHandle()
 }
 
 // FUNCTION: 0x001543b0
-// Loads the cue sound bank (the .awd file) and picks the next cue sound.
+// Loads the bank of the next ident ("sound\ident0.awd" to "ident9.awd", in turn); true once it is there.
 bool CMusicPlayerImpl::LoadIdentBank()
 {
     if (!(m_flags618 & 0x10)) {
@@ -1075,8 +1075,8 @@ void CMusicPlayerImpl::UpdatePreRaceMusic()
 #define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (first racer's byte; records are 0x27E0 apart)
 
-// The two states of the first player's flow (g_playerFlows[0].m_current, 0x004CFB24) during which the race
-// soundtrack stays quiet, stopped like a replay: "S_PCREPLAY__" and "S_PCOUTRO___" (their ids are the names packed in base 40).
+// The two states of the first player's flow (g_playerFlows[0].m_current, 0x004CFB24) during which the DJ stays quiet and
+// the song goes on: "S_PCREPLAY__" and "S_PCOUTRO___" (their ids are the names packed in base 40).
 // The ternary decides nothing and leaves no code, but must stay: other registers otherwise.
 static __forceinline unsigned __int64 CurrentFlowStateId(const CState *s)
 {
@@ -1116,7 +1116,7 @@ void CMusicPlayerImpl::UpdateRaceMusic()
         for (int i = 0; i < g_numLocalRacers; i++)
             all = all && *((const char *)&g_hudHidden + i * 0x27E0);
         bool shutdown = all;
-        if (shutdown) {                 // no local player sees the HUD: silence, begin again at 9 later
+        if (shutdown) {                 // every local player is crashing: silence, begin again at 9 later
             ReleaseHandle();
             if (!(m_flags618 & 0x80)) {
                 Pause();
@@ -1278,9 +1278,9 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path)
 }
 
 // FUNCTION: 0x001550b0
-// Builds the bank path "tracks\<id[0..1]>\<id[3..4]>_<id[6]>1\<lang><djrace>.xwb" of a track and returns the
-// two slot ranges (b, a) its banks occupy: kind 0 / flag 0 = {0, 0x16}, kind 0 / flag 1 = {0x1e, 0x26},
-// kind 1 / flag 1 = {0x16, 0x1e}.
+// Builds the path of the DJ's bank about a track, "tracks\<id[0..1]>\<id[3..4]>_<id[6]>1\<lang><djrace>.xwb", and returns
+// which of its pieces to choose from (from b to a - 1): 0 to 0x15 about the track; for a crash event (kind) 0x16 to 0x1D in
+// the menus (flag) and 0x1E to 0x25 before the event.
 void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind, bool flag)
 {
     char idstr[CGSID_MAX_CHARS + 1];
@@ -1310,8 +1310,8 @@ void __stdcall LoadTrackBank(int *b, int *a, CgsID track, char *path, bool kind,
 }
 
 // FUNCTION: 0x001551e0
-// Builds the bank path of the DJ cue for the current kind of event ("djmfo", "djmgp", "djmra", "djmel",
-// "djmrr", "djmbl", "djmcr"; none for the kinds that have no cue).
+// Builds the path of the DJ's bank about the current kind of event: "djmfo" Face Off, "djmgp" Grand Prix, "djmra" race,
+// "djmel" Eliminator, "djmrr" Road Rage, "djmbl" Burning Lap, "djmcr" crash. The other kinds get no name.
 void __stdcall BuildEventDjBankPath(char *path)
 {
     CONV_STACK(path);
@@ -1415,8 +1415,8 @@ void CMusicPlayer::Restart()
 }
 
 // FUNCTION: 0x001554a0
-// Picks the bank of the next track: one time in 16 each of the "djwww" and "djgen" banks, one in 16
-// the 0x1551E0 path, otherwise the current track's bank.
+// Picks the bank for the DJ's next talk during a race: one time in 16 each "djwww", "djgen" (general talk) and the bank
+// about the kind of event (0x1551E0), otherwise the bank about the track.
 void CMusicPlayerImpl::PickRaceDjBank(char *path, int *b, int *a)
 {
     CONV_STACK_THIS();

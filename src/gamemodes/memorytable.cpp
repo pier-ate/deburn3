@@ -73,8 +73,8 @@ static inline void InitLockEntry(CLock &l, int owner, int size, unsigned char *p
 
 // FUNCTION: 0x00022f60
 // Slot 0: allocates the three physical buffers and lays the lock table out over them. Entries
-// are {busy, owner, size, ptr} (the CLock view, starting at +4): owner -1 = anyone, 1 and 2 = the
-// two modes.
+// are {busy, owner, size, ptr} (the CLock view, starting at +4): owner -1 = anyone, 0 = the front
+// end, 1 = the races of one player, 2 = the split screen; those three use buffer 1 in turn.
 void CB3MemoryManagerXBox::Construct()
 {
     CLock *L = reinterpret_cast<CLock *>(reinterpret_cast<char *>(this) + 4);
@@ -219,8 +219,8 @@ void CB3MemoryManagerXBox::ReleaseBlock(int type, int index)
 }
 
 // FUNCTION: 0x00023ab0
-// Slot 5: for type 0xD, the id of the first record of the current mode's group when that group
-// is unowned or owned by the current mode; 0 otherwise. Non-virtual here: the base declares slot 5 as void QueryBlock().
+// Slot 5: for type 0xD (the data that all cars share), the address of the current mode's buffer, without taking it; 0 for any
+// other type. Non-virtual here: the base declares slot 5 as void QueryBlock().
 // Must stay: the early `return 0`s and the local copy of mode.
 int CB3MemoryManagerXBox::GetOwnerValue(int type, int index)
 {

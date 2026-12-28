@@ -1,6 +1,7 @@
 // The streamed world: the track is read in blocks from "<track>streamed.dat" while the player drives. The pool (CStreamPool)
 // hands out the memory for the blocks; each streamer (CWorldStream, one per view) keeps a ring of geometry (A) and lighting (B)
-// blocks around its racer. A lighting block also gives the light at a point of the road (SampleLight).
+// blocks around its racer. A lighting block also holds geometry (all that is drawn of the sections further away), the collision
+// triangles, and the light at a point of the road (SampleLight).
 // This file's copy of the header's 0.8 (0x003A5600) under the name the other files read it by.
 #define krLightLimit g_k3A5600
 extern const float g_k3A5600;
@@ -463,9 +464,10 @@ static __forceinline void FindGeometrySlot(CWorldStream *stream, int lightSlot, 
 }
 
 // FUNCTION: 0x0019cf20
-// Keeps the streamer's ring following its racer: queues blocks while the racer is within eight
-// sections ahead, advances the ring once the block is loaded and the racer is past it, and picks
+// Keeps the streamer's ring following its racer: queues the next blocks while the racer is one to eight
+// sections ahead, moves the ring on by one once they are loaded, and picks
 // the lighting block (m_lightSection) and the geometry slot (m_geometrySlot) for the racer's section.
+// Returns false, so that the game waits, when the racer is more than four sections ahead of a block that still loads.
 bool CWorldStream::Follow()
 {
     if (*(unsigned __int64 *) & g_raceState.trackIdLo == 0) {

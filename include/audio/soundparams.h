@@ -67,7 +67,7 @@ struct CVoice
     char          pad2C[0x31 - 0x2C];
     unsigned char flags31;              // +0x31
     char          pad32[0x37 - 0x32];
-    unsigned char flags37;              // +0x37 bit 2: release, bit 4: owned by a cue
+    unsigned char flags37;              // +0x37 bit 2: release, bit 4: its pitch isn't lowered by g_soundPitchScale
 
     bool IsPlaying();                               // 0x001CCDD0 (this=EAX, ret AL)
     void Stop();                                    // 0x001CCDA0 (this=ESI)
@@ -96,12 +96,12 @@ struct CSoundParams
     float          m_pan;               // +0x28 -1 left .. 1 right (FLT_MIN = centred/unset)
     float          m_channelPan;
     float          m_gain;
-    float          m_fadeTime;                // +0x34
+    float          m_fadeTime;                // +0x34 seconds to wait before the sound starts (not a fade: 0x1CC700)
     float          m_maxDistance;       // +0x38
     float          m_minDistance;       // +0x3C
     unsigned int   m_voice;             // +0x40 start offset in samples (-1 = none); must stay unsigned
     unsigned char  m_priority;          // +0x44
-    bool           m_looped;            // +0x45 set by UI cues: Play (0x1CD8D0) skips its volume/range cull
+    bool           m_looped;            // +0x45 repeats; Play (0x1CD8D0) then starts it even when silent or far away
     bool           m_ignoreVolumeOption;
 
     // 0x00150AF0 (this=ECX, pos=EAX, four stack arguments, ret 0x10): fades the voice in
@@ -205,7 +205,7 @@ struct CSoundPlayer
     void Init(struct SPlayerInit *init);
     // 0x1CD8D0 (this ESI, params EDI): plays and returns the voice (0 if none).
     struct CVoice *Play(const CSoundParams *params);
-    // 0x1CD9F0 (this EAX, params on the stack, ret 4): the same for a looped/streamed voice.
+    // 0x1CD9F0 (this EAX, params on the stack, ret 4): the same on one of its 16 channels (the sound need not loop).
     struct CVoice *PlayLooped(const CSoundParams *params);
     // 0x1CD760 (this on the stack, ret 4): stops every voice.
     void StopAll();

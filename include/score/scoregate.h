@@ -9,7 +9,7 @@
 struct CScoreGate
 {
     CVec4 pos;                          // +0x00 centre, w = radius
-    CVec4 dir;                          // +0x10 the side the racer must come from
+    CVec4 dir;                          // +0x10 the way a racer goes through: it must end up on the side this points to
 };
 
 // 8-byte entries (arrays indexed `lea eax,[eax+edi*8]` in 0x1945A0).

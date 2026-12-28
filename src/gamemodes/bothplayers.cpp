@@ -22,7 +22,7 @@
 #include "gamemodes/offlinemodes.h"
 
 // FUNCTION: 0x000243a0
-// Slot 65.
+// Slot 65: on a split screen a takedown is only shown when both are players.
 bool CB3Offline2PRoadRageLogic::UseTakedownCamera(const CRacer *a, const CRacer *b)
 {
     return a->progress.kind == 0 && b->progress.kind == 0;

@@ -21,8 +21,8 @@ struct CB3StaticTrack
 // The three locks of the static data, one per mode, are g_memoryManager.m_menuStaticTrack (0x3FA5F4), m_crashStaticTrack and
 // m_raceStaticTrack.
 
-// 0x19B110 (bloom on the stack, ret 4): cancels the pending load, clears the record, marks the
-// lighting of the local owner as changed and drops the two registered values.
+// 0x19B110 (bloom on the stack, ret 4): cancels the pending load, clears the record, gives back the memory
+// of the mode's static data and drops the two registered values.
 void __stdcall ReleaseStaticTrack(CB3StaticTrack *bloom);
 
 // 0x19AE10 (bloom on the stack, ret 4): loads the fixed part, one step a frame; true when it is settled.

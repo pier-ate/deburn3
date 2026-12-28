@@ -1,4 +1,5 @@
-// The engine sound of a computer-driven car (CVehicleAudioAI, vtable 0x3AD15C): the bank of its model and two idle loops.
+// The engine sound of a computer-driven car (CVehicleAudioAI, vtable 0x3AD15C): the bank of its model, and two loops of
+// "crashescap" that sound while the car flies through the air (the members named "idle").
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -31,11 +32,10 @@
 #include <stdio.h>
 #include "cg1/cgsid.h"
 
-// The idle loops of an AI car: two layers of the generic bank's idle sound, faded in while the
-// car stands still.
+// The flight loops of an AI car: the generic bank's "crashescap" at two pitches, faded in while the car is in the air.
 
 // FUNCTION: 0x001357e0
-// Loads the generic bank, looks up the two idle sounds and takes a free sound slot.
+// Loads the generic bank, looks up the two flight sounds (the same one twice) and takes a free sound slot.
 bool CVehicleAudioAI::Init(CgsID id, int c)
 {
     if (!m_bank)
@@ -71,8 +71,8 @@ bool CVehicleAudioAI::Init(CgsID id, int c)
 }
 
 // FUNCTION: 0x00135900
-// a = the racer. Starts or updates the idle loop after five frames at rest; stops it while the car moves or its
-// audio is muted. StopIdle must be called in both arms.
+// a = the racer. Starts or updates the flight loops once no wheel and no part of the body has touched anything for five
+// frames; stops them when the car lands, and while a local player crashes. StopIdle must be called in both arms.
 void CVehicleAudioAI::Update(int a)
 {
     CRacer *racer = (CRacer *)a;
@@ -183,7 +183,7 @@ inline void CVehicleAudioAI::StopIdle()
 }
 
 // FUNCTION: 0x00135c80
-// Starts both idle layers silent; the second one 2.05 times higher.
+// Starts both flight loops silent; the second one 2.05 times higher.
 void CVehicleAudioAI::StartIdle()
 {
     CONV_STACK_THIS();
@@ -207,7 +207,7 @@ void CVehicleAudioAI::StartIdle()
 }
 
 // FUNCTION: 0x00135dc0
-// Follows the car and fades the idle in over 30 frames. The volume must be stored first and then clamped in place;
+// The flight loops follow the car and fade in over 30 frames. The volume must be stored first and then clamped in place;
 // the velocity must be copied in each arm.
 void CVehicleAudioAI::UpdateIdle(CRacer *racer)
 {

@@ -31,7 +31,7 @@ public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x167F50
 };
 
-// Picks another racer to watch every few seconds (src/race/watchotherstate.cpp).
+// The replay: watches the player's car from the side of the road, from a new place every few seconds (src/race/watchotherstate.cpp).
 class CB3PlayerCameraStateReplay : public CState
 {
 public:
@@ -39,11 +39,11 @@ public:
 
     void PickNext(CB3PlayerCameraManager *flow);   // 0x168D60 (this=ECX, flow=EAX)
 
-    float m_time;                       // +0x18 time since the last pick
-    float m_wait;                       // +0x1C time until the next pick
+    float m_time;                       // +0x18 time since the shot began
+    float m_wait;                       // +0x1C how long it lasts
 };
 
-// Keeps the replay camera moving (src/race/replaycamerastate.cpp).
+// The camera move in front of an event (src/race/replaycamerastate.cpp).
 class CB3PlayerCameraStateIntro : public CState
 {
 public:
@@ -61,7 +61,7 @@ public:
     CgsID m_next;                       // +0x18
 };
 
-// Remembers the state to return to and answers a few notifications (src/race/returnstate.cpp).
+// The developers' free camera; remembers the state to return to (src/race/returnstate.cpp).
 class CB3PlayerCameraStateDebug : public CState
 {
 public:
@@ -70,7 +70,7 @@ public:
     CgsID m_prevId;                     // +0x18
 };
 
-// Watches the player's own racer (src/race/watchownstate.cpp).
+// Watches the player's own racer from a place ahead on the road (src/race/watchownstate.cpp).
 class CB3PlayerCameraStateOutro : public CState
 {
 public:

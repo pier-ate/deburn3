@@ -104,7 +104,7 @@ enum
 {
     TEXT_UNIT_METRES = 0x7C4,
     TEXT_UNIT_FEET   = 0x7C5,
-    TEXT_UNIT_7C6    = 0x7C6,           // the unit after a decimal amount
+    TEXT_UNIT_7C6    = 0x7C6,           // "s", the seconds of a time in the air
 };
 
 // FUNCTION: 0x0017a720
@@ -328,8 +328,8 @@ void FxListAdd(CFxList *l, int v)
 
 // FUNCTION: 0x0017abb0
 // Starts the crash summary: reset, the car and its start position, the crash time;
-// a first record (type 2, re-armed 0.1 s later) for a car already flagged at +0x1540, else a type-0 record for
-// a takedown result and the other car's id at +0x12C.
+// a first record of type 2, "Hit A Ramp", for a car that used a ramp (no slide is tested for the first 0.1 s); else one of
+// type 0, "Into The Wall", when the result says so, and the id of the car hit, if any, at +0x12C.
 void FxBeginResult(const CRaceResult *result, void *effect)
 {
     char *fx = (char *)effect;
@@ -484,9 +484,8 @@ void FxTrackAir(char *fx);
 
 // FUNCTION: 0x0017af50
 // Per-frame step while the crash summary is active (+0x11A): classifies the car's orientation
-// from its matrix (car+0x204), runs the trackers, flushes queued takedown items, adds the "wrecked"
-// record (0x1B) once, closes an expired slide, and on +0x119 ends the summary. Keeps the car's
-// position at +0x140.
+// from its matrix (car+0x204), runs the trackers, adds records for the vehicles hit (FlushItems), "Exploded" (0x1B)
+// once and a landing, and on +0x119 ends the summary. Keeps the car's position at +0x140.
 void UpdateCrashCombo(char *fx)
 {
     SFxObj *o = (SFxObj *)fx;
@@ -545,8 +544,9 @@ static __forceinline float FxSum(const float &a, const float &b)
 
 // FUNCTION: 0x0017b0a0 ?UpdateComboSpins@@YAXPAD@Z
 // Counts half turns about the car's own axes: the turn rate is added up per axis until it reaches pi. When the rate changes
-// its sign, or the crash ends, the axis' count becomes a record: 0 end over end (types 6 / 7 by direction), 1 spins on the
-// roof or on the ground (9, 8, 0xD), 2 rolls (5 with the number of full ones, 3 / 4 for a half one).
+// its sign, or the crash ends, the axis' count becomes a record: 0 end over end (6 front flip, 7 back flip), 1 spins
+// (8 helicopter, 9 cartwheel, 0xD head spin), 2 rolls (5 barrel roll with the number of full ones; a half one: 3 rollover or
+// 4 rightsided).
 void UpdateComboSpins(char *fx)
 {
     const float kPi = 3.1415927f;

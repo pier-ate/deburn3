@@ -1,5 +1,5 @@
-// Net message: one-byte event (type 0x14, sent reliably). Embedded in every player car at +0x1640;
-// posted from the race-state code (0x27FF2, 0x280B2, 0x286D2, 0x2B7A2).
+// Net message: one-byte event (type 0x14, sent reliably). One in every CNetPlayer at +0x1640;
+// posted by the online game modes (0x27FF2, 0x280B2, 0x286D2, 0x2B7A2).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"

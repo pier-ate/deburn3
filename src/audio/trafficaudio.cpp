@@ -105,8 +105,8 @@ static inline void StopStreamVoice(void *voice)
 }
 
 // FUNCTION: 0x00142550
-// Resets the loop's fields, loads the menu bank and the generic bank, and looks up the crash and
-// traffic-skid sounds. Returns false when a bank fails to load.
+// Resets the loop's fields, loads the generic bank (through both of its names) and looks up the crash and
+// traffic-skid sounds. The result is always false, also when all went well; the caller does not look at it.
 bool CAmbientLoop::Init()
 {
     AmbientLoopResetFields(this);
@@ -142,9 +142,9 @@ bool CAmbientLoop::Init()
 #define g_hudHidden IN_OBJECT(g_world, 0x12d0ca, bool *)  // 0x0073BACA (field of the first racer record; records are 0x27E0 apart)
 
 // FUNCTION: 0x00142690
-// Per-frame step of an ambient loop. While its life counter runs down, the owner's wheels on the ground decide whether
-// the fade level rises (more than two) or falls; with none on the ground and the HUD hidden for some local racer the
-// voices run (started on the first frame, updated afterwards), otherwise they stop. The skid voice is started or
+// Per-frame step of the sounds of a sliding wreck. While its life counter runs down, the wreck's wheels on the ground decide
+// whether the skid gets louder (more than two) or quieter. While it is in the air and a local player is crashing, the two
+// crash voices run (started on the first frame, updated afterwards), otherwise they stop. The skid voice is started or
 // updated, and the two random countdowns re-arm each other with 30..59.
 // When the life counter has run out the loop stops its skid voice and its two voices.
 void CAmbientLoop::Update()
@@ -414,7 +414,7 @@ void CAmbientLoop::UpdateSkid()
 // Tuning tables of CSoundCurve::EvalPitch (0x0047A034, 0x0047A044, 0x0047A054; unnamed, next to g_boostInVolume).
 extern float g_pitchCurveGainA[4];      // 0x0047A034
 extern float g_pitchCurveGainB[4];      // 0x0047A044
-extern float g_pitchCurveSpeed[4];      // 0x0047A054 (descending thresholds)
+extern float g_pitchCurveSpeed[4];      // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
 
 // Slot lookup of CAudioGame1A90::Update: the first slot following `carId` for `racer`.
 static __forceinline int FindAmbientSlot(const CAmbientSlot *slots, int carId, signed char racer)
@@ -549,6 +549,7 @@ void CAmbientSlots::ReleaseAll()
     }
 }
 
+// A wreck slides over the road: keeps its loop going for five more frames, or gives it a free loop.
 // FUNCTION: 0x001462b0
 void FxSoundSub(char *snd, SCarBody *car)
 {
@@ -610,6 +611,7 @@ CgsID NextHornSoundId(bool high, CAmbientSlots *state)
     return CgsIDFromString(name);
 }
 
+// True while the whoosh of a passing car has just begun (its first 8 frames) and is louder than a quarter.
 // FUNCTION: 0x00146480
 bool CAmbientSlots::IsAnyAudible()
 {
@@ -992,7 +994,7 @@ void CAmbientSlot::UpdateSlot(float level)
                 if (w > horn)
                     horn = w;
             } else
-                horn = 0.0f;            // a slow car does not sound its horn
+                horn = 0.0f;            // nobody sounds the horn at a slow player
             unsigned flags = m_flags;
             if (!(flags & AMBIENT_HORN_STEADY) && dist > 5.0f) {
                 if (m_hornOffFrames != 0) {

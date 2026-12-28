@@ -6,10 +6,10 @@
 
 static const CgsID kTimerSound = 0xBD69B91E81C00000ui64;   // "TIMER"
 
-// The game-mode rules object whose single-player game skips the timer tick (placeholder).
+// The rules object of the Eliminator: its timer no longer ticks when only one racer is left.
 #define g_lapEliminatorLogic IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8
 
-// A racer's flag at +0x18FA (CRaceProgress + 0x82A) that silences the tick (placeholder).
+// The racer's flag at +0x18FA is CRaceProgress::crashing (+0x82A): no ticks while a local player crashes.
 // TODO(merge): a field of game/racers.h's CRaceProgress.
 static inline bool TickMuted(const CRacer &racer)
 {

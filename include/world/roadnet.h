@@ -9,22 +9,22 @@ struct CLaneLimits;                     // world/trafficlight.h
 struct CNodeLinks
 {
     int           *path;                // +0x00 per link: index into g_trafficPaths, 0xFF = none
-    int           *point;               // +0x04 per point: its position along the road (world/trafficcars)
+    int           *point;               // +0x04 per link: the point of that path at which the node lies
     int            numLinks;            // +0x08
     char           m_pad0C;
-    unsigned char  m_flags;             // +0x0D bit n selects pair n of g_trafficSystem.m_data
+    unsigned char  m_flags;             // +0x0D bit n selects CTrafficData::fixedKeys[n]
 };
 
 
 // One scheduled event of a node's per-link schedule (0x20 bytes; 0x1A5C70, 0x1A6A30).
 struct CLinkEvent
 {
-    int           key[2];               // +0x00
-    int           trailerIdLo;                 // +0x08
+    int           key[2];               // +0x00 the vehicle's id
+    int           trailerIdLo;                 // +0x08 and that of its trailer
     int           trailerIdHi;                 // +0x0C
-    float         param;                // +0x10 path parameter
+    float         param;                // +0x10 distance along the path (FlushLink)
     float         time;                 // +0x14 fires once the clock reaches this
-    unsigned char type;                 // +0x18 (4 = special; also indexes CRoadNode::m_flows)
+    unsigned char type;                 // +0x18 kind of vehicle (4 tows a trailer; also indexes CRoadNode::m_flows)
     unsigned char arg[3];               // +0x19
     char          m_pad1C[4];
 };
@@ -33,7 +33,7 @@ struct CLinkEvent
 struct CLinkSchedule
 {
     CLinkEvent    *events;              // +0x00
-    float          t;                   // +0x04
+    float          t;                   // +0x04 distance along the path at which AdvanceLink starts them
     unsigned char  numReady;            // +0x08 events the per-frame step may fire
     unsigned char  numAll;              // +0x09 events in total
 };
@@ -51,16 +51,16 @@ struct CLinkRing
 // A piece of road with up to four lanes ("links") on which traffic is started.
 struct CRoadNode                        // 0x118 bytes
 {
-    int             m_speeds[4];            // +0x00
+    int             m_speeds[4];            // +0x00 per link: pointer to its speed, a float in mph
     float          *m_flows[4];         // +0x10 per link: vehicles per minute for each type (rates, not times: RandomTime divides a minute by them)
     CLaneLimits    *m_tables[4];        // +0x20 per link: the gaps that its cars keep
-    int             m_schedules[4];            // +0x30
+    int             m_schedules[4];            // +0x30 per link: CLinkSchedule *, the planned traffic, or 0
     CNodeLinks     *m_links;            // +0x40
-    CLinkRing       m_ring[4];          // +0x44 per link: due-slot ring
+    CLinkRing       m_ring[4];          // +0x44 per link: the kinds of vehicle that wait for a free place to start (two at most)
     unsigned char   m_pad94[0x9C - 0x94];   // +0x94 the four 2-byte ring buffers
-    int             m_nextTimes[4][7];         // +0x9C
-    unsigned char   m_cursor[4];        // +0x10C
-    unsigned char   m_nextEvent[4];           // +0x110
+    int             m_nextTimes[4][7];         // +0x9C per link and kind: when the next one is due (floats)
+    unsigned char   m_cursor[4];        // +0x10C per link: the set of gaps that the next car gets
+    unsigned char   m_nextEvent[4];           // +0x110 per link: the next event of its schedule
     unsigned char   m_scripted;         // +0x114
     char            m_pad115[3];
 

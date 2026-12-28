@@ -29,7 +29,7 @@ struct __declspec(align(16)) CBoostFlame
 };
 
 // A racer's boost: how much is in the bar, whether it is being used, and the strength of the effects that go with it. A larger
-// bar (m_level) also fills and drains faster.
+// bar (m_level) also earns faster; all sizes drain at the same rate.
 struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
 {
     CBoostBar *m_self;                  // +0x00 points at itself after Reset
@@ -38,8 +38,8 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
     float      m_lateRamp;
     float      m_boostRamp;
     float      m_flame;                 // +0x14 flame strength: 2.0 when a boost starts, then decays
-    float      m_pending;               // +0x18 accumulated since the last boost
-    float      m_carried;               // +0x1C min(fill / max size, pending * 0.4)
+    float      m_pending;               // +0x18 seconds without boost since the last one started
+    float      m_carried;               // +0x1C strength of this boost's effects: min(fill / max size, m_pending * 0.4)
     float      m_onsetPulse;
     float      m_startTime;             // +0x24 race time the current boost started (-1)
     float      m_endTime;               // +0x28 race time the last boost ended (-1)
@@ -55,7 +55,7 @@ struct CBoostBar                        // CRacer+0x119C, 0x58 bytes
     bool       m_full;                  // +0x50 keeps the bar full
     bool       m_infinite;              // +0x51 keeps the bar full too
     bool       m_boosting;              // +0x52
-    bool       m_boostRelease;
+    bool       m_boostRelease;          // +0x53 the boost is to end, but not before g_minBoostTime
     bool       m_54;
     bool       m_locked;
     bool       m_usedWhileLocked;

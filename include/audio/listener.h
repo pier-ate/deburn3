@@ -1,4 +1,4 @@
-// The point in the world from which a local player hears it (vtable 0x3AD188, src/audio/sfxplayer.cpp). Two static
+// The point in the world from which a local player hears it (vtable 0x3AD188, src/audio/listener.cpp). Two static
 // instances at 0x00411E80 and 0x00411E9C (CAudioGame+0x3D60/+0x3D7C, audio/audiogame.h). Also the volumes of the groups of
 // streams.
 #ifndef AUDIO_LISTENER_H
@@ -13,7 +13,7 @@ class CB3PlayerCameraManager;                      // race/playerflow.h
 struct CSoundListener
 {
     char          pad00[0x68];
-    float         m_gain;               // +0x68 1 in a race, 0 during replays
+    float         m_gain;               // +0x68 set to 0 by a reset in a crash event, else 1
     char          pad6C[4];
     unsigned int  m_flags70;            // +0x70 bit 5: m_gain changed
 
@@ -40,9 +40,9 @@ public:
     float           m_lastTime;               // +0x04 time of the last update
     CListenerData  *m_listener;         // +0x08
     bool            m_followsCamera;               // +0x0C it follows a fixed camera, not the car
-    CB3PlayerCameraManager    *m_flow;             // +0x10 &g_playerFlows[player] (network races only)
+    CB3PlayerCameraManager    *m_flow;             // +0x10 &g_playerFlows[player] (only when a track is chosen)
     int             m_slot;             // +0x14 the player's racer slot
-    float           m_outroRise;               // +0x18
+    float           m_outroRise;               // +0x18 how far the listener has risen in an outro (at most 500)
 };
 
 extern CB3SoundListener g_listenerCtl[2];       // 0x00411E80, 0x00411E9C

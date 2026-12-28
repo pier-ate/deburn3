@@ -187,9 +187,9 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0
 
 // FUNCTION: 0x001653a0
-// Advances the record's timer and counts the live entries whose time lies inside [t0, t0 + dt);
-// the one closest to the start (or, failing that, with the highest weight) is flagged and reported
-// to the breaker state once the timer passes 0.25.
+// For the flight along the wrecks (camera/pathcamera.cpp): counts the live entries whose place along the path is between t0 and
+// t0 + dt. Every 0.25 s one of them that has not been counted is flagged and added to the crash score (BreakerAddHit): one in
+// the near half of that stretch, else the one furthest from the path.
 int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt)
 {
     int count = 0;
@@ -253,7 +253,7 @@ struct CFlowShotCtl
 {
     CMatrix m_look;
 };
-// 0x159E80: sets up a flow camera shot. `aspect` is the aspect ratio of the player's view, as its bits.
+// 0x159E80: sets up a flow camera shot. `distance` is really the height above the car and `height` the distance from it. `aspect` is the aspect ratio of the player's view, as its bits.
 void __fastcall FlowShotSetup(int one, const CVec4 *pos, float angle, CMatrix *out, int six, CB3ChildBody *e,
                               float distance, float height, float fov, float aimDistance, CFlowShotCtl *ctl, CMatrix *look,
                               int aspect, int idx, bool one1, bool one2);
@@ -262,8 +262,7 @@ void __fastcall FlowShotSetup(int one, const CVec4 *pos, float angle, CMatrix *o
 #define VIEW_ASPECT_BITS(director) (*(const int *)&(director)->m_context->m_view->m_aspect)
 
 // FUNCTION: 0x001654f0
-// Frames the entry's car for the flow camera: selects the shot, normalises its look matrix and
-// hands both to the shot setup. Must be a free function with the entry last, and must use the pointer `pc`.
+// The first shot of a crash: 7 m straight behind the car and 3.5 m above it, looking at a point 3 m in front of it. Must be a free function with the entry last, and must use the pointer `pc`.
 void __stdcall FlowStartShot(CB3CrashCameraDirector *part, CMatrix *out, CB3ChildBody *entry)
 {
     CONV_STACK(part);
@@ -301,8 +300,8 @@ static __forceinline void RigStart(CCamRig *rig, int mode, CRigOwner *owner, con
 }
 
 // FUNCTION: 0x001655a0
-// Restarts the camera rig in the next of the four shot modes: the
-// owner's speed-scaled range (clamped to 8..30) shapes the offset z of modes 0 and 2/3, and the mode advances.
+// A shot of a car that is about to hit another: the camera stands still beside it, in turn at one of four places. Three of them
+// lie ahead of the car by a share of the way it goes until the impact (times 1.5, held to 8..30 m), one lies 8 m behind.
 void CB3CrashCameraDirector::GetRigImpact(CCamRig *rig, CRigOwner *owner)
 {
     CONV_STACK(rig);
@@ -351,7 +350,7 @@ static __forceinline int PickShot(CB3CrashCameraDirector *part, CB3ClusterRig *s
 }
 
 // FUNCTION: 0x00165750
-// Frames the entry's car for the replay camera.
+// A still shot of the entry's car, from the side that shows most (GetMostInterestingRigRotate): 14 m away and 5.5 m up.
 void CB3ClusterRig::Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
 {
     CONV_STACK(part);
@@ -375,7 +374,7 @@ void CB3ClusterRig::Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
 }
 
 // FUNCTION: 0x00165840
-// Like Build, but starts the camera (mode 0, flag clear) and lets it chase the car (m_aim 2).
+// Like Build, but the camera moves with the car (mode 0) and turns after it (m_aim 2, RIGAIM_CHASE_FAST).
 void CB3ClusterRig::Build2(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
 {
     CONV_STACK(part);
@@ -442,7 +441,7 @@ static __forceinline void FlowTimerStart(CFlowTimer *t, int mode, int i170, floa
     o->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
-// Looks `ahead` route nodes on from `idx` for a type-5 node (stops at the end of an open route).
+// Whether one of the `ahead` route nodes from `idx` on is blocked (kind 5; stops at the end of an open route).
 static __forceinline bool FlowRouteHasType5(CRoadTrack *r, unsigned short idx, unsigned short ahead)
 {
     do {
@@ -501,10 +500,11 @@ struct CFlowCbObj
 bool FlowKindCallback(CFlowCbObj *obj, bool *out);
 
 // FUNCTION: 0x001659a0 ?UpdateCrashMode@CB3CrashCameraDirector@@QAEXM@Z
-// The cuts of the replay's camera: notes in g_game which states the player saw, then (first frame) starts the entry's
-// shot, or (the shot's time is over) re-aims at the fastest car or at the heaviest group, or (the player's own wreck
-// steers or explodes) builds a quick cut. The new shot is checked against the world with a segment cast and installed
-// with a timer blend. The early exits must not all jump to `done`.
+// The camera of a crash event while the crash goes on. First it asks g_game to stop the world in the middle of a move to a new
+// shot (not in split screen, and online only when the players crash in turns). Then the shots, m_shotState: 1 the first one,
+// behind the player's car; 2 the player's wreck when its crashbreaker is ready or has gone off; 3 when a shot's time is over,
+// the fastest car that is about to hit another; 4 after 10 s, if there is none, the largest group of cars. If scenery stands
+// between the old place and the new one it cuts, else it glides there. The early exits must not all jump to `done`.
 void CB3CrashCameraDirector::UpdateCrashMode(float dt)
 {
     CONV_STACK(dt);
@@ -629,7 +629,8 @@ done:
 }
 
 // FUNCTION: 0x00165ef0
-// Callback: flags *out unless the object is one of the excluded kinds.
+// Ray callback of UpdateCrashMode: sets *out if the triangle hides what is behind it: not the surface kinds 0x20 and
+// 0x22 to 0x24, nor a surface with the flags 0x400 or 0x800, which cameras see through.
 bool FlowKindCallback(CFlowCbObj *obj, bool *out)
 {
     CFlowObj60 *c0 = obj->m_poly;
@@ -648,8 +649,8 @@ bool FlowKindCallback(CFlowCbObj *obj, bool *out)
 }
 
 // FUNCTION: 0x00165f30
-// Replay flow: when the clock is at zero, picks the heaviest leaf and switches the flow to
-// sub-state 6.
+// The replay of a crash event: on the first frame takes the most interesting car of the largest group and shows it with the crash
+// camera (sub-state 6).
 void CB3CrashCameraDirector::UpdateReplay(float dt)
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING: Update (0x165940) needs it
@@ -668,11 +669,11 @@ void CB3CrashCameraDirector::UpdateReplay(float dt)
 }
 
 // FUNCTION: 0x00165fa0
-// The live camera (not in a replay). On the first frame it frames the record's
-// current entry (sub-state 6); later, once the clock has run out, a check of the camera may switch to 6
-// again. When the followed car is off the camera's key track (or the camera says so) it switches to the
-// hold state 5 for 1.5 s; in state 5, when the car's route reaches a type-5 node, it starts the flow's
-// timer blend (mode 1, 1 s) from the current pose into a pose 5 units wider and enters sub-state 10.
+// The camera of a crash in all other events. On the first frame it frames the record's
+// current entry (sub-state 6, m_shotState 6); later, once m_timeLeft has run out, it looks for a better shot (FindInterpRig).
+// When scenery came between the camera and the car, or the camera is over a blocked part of the road (kind 5), it stands still
+// and turns after the car for at least 1.5 s (m_shotState 5); if the car itself then is at a blocked node, the camera also rises
+// to 5 m above the ground, in a glide of 1 s (sub-state 10).
 void CB3CrashCameraDirector::UpdateCrash(float dt)
 {
     if (m_elapsed == 0.0f) {
@@ -765,9 +766,10 @@ static __forceinline int PickOtherShot(CB3CrashCameraDirector *part, CB3ClusterR
 }
 
 // FUNCTION: 0x001662a0 ?FindInterpRig@CB3CrashCameraDirector@@QAE_NPAX@Z
-// Re-frame test once the part's clock has run out (p = the part's camera block): scores the current shot, builds the best other candidate and switches to it when it scores
-// more than 1.25x better or the current one is no longer usable (the camera asks for it, or in sub-state
-// 6 the car left its key track). A first-choice candidate with no blend pending is taken outright;
+// Looks for a better shot of the same car (p = the crash camera): scores the current shot, builds the best other candidate and
+// switches to it when it scores more than 1.25x better or the current one is no longer usable (scenery hid the car from it, or in
+// m_shotState 6 the camera is over a blocked part of the road or inside a vehicle). A candidate that can be reached without
+// passing a blocked place (result 1) is set as the goal that the rig glides to round the car;
 // otherwise the flow blends to it over 0.75 s (timer mode 1, sub-state 10).
 bool CB3CrashCameraDirector::FindInterpRig(void *p)
 {
@@ -801,7 +803,7 @@ bool CB3CrashCameraDirector::FindInterpRig(void *p)
     return true;
 }
 
-// Whether `pos` has left the key track of the record's current car. The slot must go through an int local.
+// Whether `pos` is inside a vehicle near the record's current car (IsCameraInVehicle). The slot must go through an int local.
 static __forceinline bool FlowOffTrack(CB3CrashCameraDirector *part, const CVec4 &pos)
 {
     int slot = part->m_record->m_entries[part->m_record->m_cur].m_car->m_racer->progress.slot;
@@ -809,9 +811,9 @@ static __forceinline bool FlowOffTrack(CB3CrashCameraDirector *part, const CVec4
 }
 
 // FUNCTION: 0x001664e0
-// Final setup of the chosen shot: re-runs the shot setup
-// in mode 3 from the snapshot's own pose and distances (the near distance widens from 1.5 to 4.5 once the
-// part has seen the car leave its key track) and returns the flow weight inside the resulting frustum.
+// Final setup of the chosen shot: re-runs the shot setup with RIGAIM_CHASE_PITCH from the snapshot's own angle and distance
+// (at 1.5 m above the car, or 4.5 m once the camera has been inside a vehicle, or would be) and returns how much of interest the
+// resulting frustum holds.
 float CB3ClusterRig::FinishShot(CB3CrashCameraDirector *part)
 {
     CONV_STACK(part);
@@ -836,8 +838,9 @@ float CB3ClusterRig::FinishShot(CB3CrashCameraDirector *part)
 }
 
 // FUNCTION: 0x001666a0
-// Picks the distance triple for the part's state (close-ups while the flow is in an early state or
-// the replay is showing, wide otherwise) and forwards to GetBestFitRigRotate. Must be called through PickShot.
+// Picks height, distance and field of view (f1 to f3) by the number of cars that the crash has set off, and forwards to
+// GetBestFitRigRotate: above five cars, or once the camera has been inside a vehicle, 14 m away; below three (in a race only if
+// no racer comes close behind) 6 m; else 8 m. Must be called through PickShot.
 int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, void *ctl, CB3ChildBody *e, int a, bool b)
 {
     CONV_STACK(snap);
@@ -870,12 +873,12 @@ int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, voi
 
 // FUNCTION: 0x00166790
 // Builds 16 candidate shots of the entry's car, 22.5 degrees apart from 0 (or, with `keep`, 360/17
-// degrees apart starting one step past the current shot's angle), marks the ones whose key point is
-// not a type-5 key, scores those (ShotWeight; doubled near 180 degrees while a racer is close behind)
-// visiting them 0..8 then 15 down, and applies one to `snap`: the best; with `keep` the best of
-// those before the first unusable one if that scores at least as well; when every candidate is usable
-// (and the mode is not a 6/3/4/5 one and no racer is close) a random one. *out = the score;
-// returns 0 (none usable), 1 or 2.
+// degrees apart starting one step past the current shot's angle), marks the ones whose place is
+// not over a blocked part of the road (kind 5), scores those (ShotWeight; doubled within 25 degrees of straight behind the car
+// while a racer is close behind) visiting them 0..8 then 15 down, and applies one to `snap`: the best; with `keep` the best of
+// those before the first unusable one on its side if that scores at least as well; when every candidate is usable
+// (and it is no crash event, on or offline, and no racer is close) a random one. *out = the score;
+// returns 0 (none usable), 1 (reached without passing an unusable place) or 2.
 int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *snap, void *out, float f1, float f2, float f3,
                                 int keep, bool b)
 {
@@ -991,7 +994,7 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
 }
 
 // FUNCTION: 0x00166c30
-// Whether the place at `ctx`, looked up from the road node the record's current car is on, is not a type-5 node.
+// Whether the place at `ctx`, looked up from the road node the record's current car is on, is not a blocked node (kind 5).
 bool CB3CrashCameraDirector::IsPlaceOnRoad(CWorldPos *ctx)
 {
     unsigned short idx = m_record->m_entries[m_record->m_cur].m_car->m_racer->progress.roadNode;
@@ -1044,7 +1047,7 @@ bool CB3CrashCameraDirector::IsAboveGround(CWorldPos *ctx)
 }
 
 // FUNCTION: 0x00166d60
-// Whether the place at `p` has left the key track of the record's current car.
+// Whether the place at `p` is inside a vehicle near the record's current car (IsCameraInVehicle).
 bool CB3CrashCameraDirector::IsPointInsideVehicle(void *p)
 {
     int c = m_record->m_entries[m_record->m_cur].m_car->m_racer->progress.slot;
@@ -1058,8 +1061,8 @@ struct __declspec(align(16)) AlignedPlanes
 
 // FUNCTION: 0x00166da0
 // Builds the view frustum for a snapshot (from its field of view, or the view's own window when `a`
-// is false) and returns the flow weight of the entries inside it: through the step callback when
-// `b`, else through the sphere-tree query.
+// is false) and returns how much of interest is inside it: with
+// `b` the number of the record's cars in view, else their scores (GetFrustumInterest).
 float CB3CrashCameraDirector::ShotWeight(bool a, CB3ClusterRig *snap, bool b)
 {
     CONV_STACK(b);

@@ -210,7 +210,7 @@ int __stdcall ResetPartRecord(CInertiaView *rec)
 }
 
 // FUNCTION: 0x00121f80
-// The part's inverse inertia from its box (min at +0, max at +0x10) and mass (+0xB4).
+// The part's inverse inertia from its box (largest corner at +0, smallest at +0x10) and mass (+0xB4).
 void SetPartInertia(CInertiaView *rec, const float *box)
 {
     float hx = MaxF(box[0], 0.0f - box[4]);
@@ -607,8 +607,9 @@ extern float g_crashPartKnockOff;       // 0x003EBF80 (.data, 300.0)
 // A broken (state 2) part of a crashed car against the gathered triangles: its box (model +0xEA0 + part*0x20) in
 // the part's world matrix (part matrix * car matrix). No contact: the hinge angle +0xB0 opens toward the part's
 // limit (model +0xAFC) by 5% of it per step. Contact: the part's contact impulse (e = 0.1) at the car-local point
-// adds torque to the part; the hinge angle closes by the angle the push-out turns the hinge axis (kind model
-// +0xADC: 0 = z, 1 = -z, else x; the component along the axis's own hinge is dropped), not past zero; an impulse
+// adds torque to the part; the hinge angle closes, not past zero, by the angle the push-out turns the part, taken as a
+// direction at right angles to its hinge (hinge along x: z, along y: -z, along z: x; model +0xADC). The push-out along
+// the hinge itself is dropped. An impulse
 // above 300 sets the part load (damage +0xF90) to 1000, so 0x123000 knocks the part off (DetachPart).
 void CVehicle::CollideHingedPartWithWorld(int part)
 {

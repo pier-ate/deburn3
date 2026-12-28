@@ -67,8 +67,8 @@ void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session)
     }
 }
 
-// Receive handler (cdecl: unused, msg, session) for a message carrying a stamp: relays it to the
-// mode object (slot 49) for the sending player.
+// Handler (cdecl: unused, msg, session) for the confirmation of our game mode message: tells the
+// mode object (slot 49) which player has it.
 // FUNCTION: 0x000fe3a0
 void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
 {
@@ -195,7 +195,8 @@ static __forceinline void AbortLobbyRequest(CNetSession *session)
 }
 
 // FUNCTION: 0x000fe5f0
-// Leaves the online session screens (cdecl: unused, session); always succeeds.
+// The connection to the lobby server is lost (callback, cdecl: unused, session): cleans up and, for the host or in the
+// online menus, shows the screen that says so (MFS_DISCONNS). Always returns true.
 bool LeaveOnlineSession(int unused, CNetSession *session)
 {
     CBuddyClient *buddy = (CBuddyClient *)session->m_buddies;

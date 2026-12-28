@@ -146,7 +146,7 @@ struct SFxObj
     bool        m_endRequested;              // +0x119
     bool        m_active;           // +0x11A a crash is being recorded
     char        m_takenDown;        // +0x11B the crash is a rival's takedown (racer+0x15D6)
-    bool        m_takedownResult;   // +0x11C began with a takedown result
+    bool        m_takedownResult;   // +0x11C began with a hit into a wall, not a takedown (record 0, "Into The Wall")
     float       m_startTime;        // +0x120 world time, -1 = not started
     float       m_endTime;          // +0x124
     float       m_slideTestTime;    // +0x128 no slide before this world time

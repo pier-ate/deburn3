@@ -13,7 +13,7 @@ struct CMusicEntry                      // a song, 0x18 bytes
     int      titleId;                   // +0x08 text id of the song title
     int      albumNameId;                  // +0x0C
     int      artistNameId;                   // +0x10
-    unsigned flags;                     // +0x14 low nibble: 1/2/4 = may play in the menus / a race / by default
+    unsigned flags;                     // +0x14 may play in 1 a race, 2 a crash event, 4 the menus; 8 is cleared once it has played
 };
 
 // A soundtrack to choose: the 44 songs that come with the game, or one that the player copied to the console's hard disk.

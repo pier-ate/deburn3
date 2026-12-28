@@ -38,7 +38,7 @@ bool NetAllPlayersFinished()
     return true;
 }
 
-// Most-recent-first list of player names met online (session +0x9970), 10 entries.
+// The names of the last ten players met online (session +0x9970), the newest at the end.
 struct CRecentPlayers
 {
     enum { MAX = 10, NAME_LEN = 16 };

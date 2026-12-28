@@ -63,7 +63,7 @@ extern void __stdcall RepositionCarInLane(CB3PlayerCar *self);     // 0x18E3E0 (
 extern void ResetCarInSlice(int value, void *carField, CRacer *driver);    // 0x1714F0 (below)
 
 // FUNCTION: 0x001706a0 ?Prepare@CB3AICar@@UAE_NXZ
-// Loads the model, then (once a race is set up) resets the driver's steering state and the
+// Loads the model, then (once a track is chosen) resets the driver's steering state and the
 // lane/boost tuning. Returns false if the model failed or the planner could not start.
 bool CB3AICar::Prepare()
 {
@@ -114,9 +114,9 @@ done:
 }
 
 // FUNCTION: 0x00170820
-// Per-frame driver update: runs the two-phase (down, then up) timer pair of the oncoming lanes, steps the shared model,
-// then, once the car is on the road and the driver is active, puts a car back that has been off the road for 200 frames
-// and runs the planner; a car without full physics is moved by UpdateOutOfRange.
+// Per-frame driver update: the driver may use the oncoming lanes for 50 s, then not for 50 s, in turn. Steps the shared
+// model; then, for an active driver on the road, takes a car without lives out of the race, puts a car back that has been off
+// the road for 200 frames, and otherwise runs the driver; a car without full physics is moved by UpdateOutOfRange.
 void CB3AICar::Update()
 {
     CRacer *r = RacerOf(this);
@@ -184,9 +184,9 @@ void CB3AICar::StopCrashing()
 }
 
 // FUNCTION: 0x001709f0 ?PutBackOnRoad@CB3AICar@@SGXPAV1@_N@Z
-// Puts the car back on the road after a restart: walks the road links (link 1 when `toPoint`, else link 0) to the
-// end of the road, then searches backwards from three nodes before it for the first free node (FindFreeRoadNode
-// stores it in the racer) and re-bases the model there (0x18E3E0).
+// Puts the car back on the road after a restart, a crash or a drive off it: goes sideways from lane to lane (link 1 when
+// `toPoint`, else link 0) to the outermost one, then searches backwards from three nodes before for the first free node
+// (FindFreeRoadNode stores it in the racer) and re-bases the model there (0x18E3E0).
 void __stdcall CB3AICar::PutBackOnRoad(CB3AICar *d, bool toPoint)
 {
     CRacer *r = RacerOf(d);
@@ -291,6 +291,7 @@ void CPlannedCar::UpdateOutOfRange()
     m.row[1].v = Vec4Cross(m.row[2], m.row[0]).v;
     AiNormalise(m.row[1]);
     m.row[3] += r->progress.DriveDir() * (r->progress.car->m_speed * g_frameTime);
+    // Off a blocked lane, to the one beside it.
     {
         unsigned short n = node;
         unsigned short cnt = 1;
@@ -317,6 +318,7 @@ void CPlannedCar::UpdateOutOfRange()
             }
         } while (cnt);
     }
+    // Back inside where the lane has no drivable one beside it: half a car's width from its edge.
     seg = WalkDrivableLanesToFindPosition(0, seg, (unsigned short *)&node, (CWorldPos *)&m.row[3]);
     unsigned flags = ((CAILaneView *)seg)->SideFlags(&m.row[3], node, r->progress.carWidth * -0.5f);
     CRoadTrack *track;                  // must be a local kept over ClearAhead
@@ -358,7 +360,7 @@ placed:
 
 // FUNCTION: 0x00171100 ?PrepareSound@CB3AICar@@UAE_NXZ
 // Claims an AI engine voice (as the shared CB3NetworkCar::PrepareSound does) and starts it; nothing to do
-// until the race counters are set.
+// until a track is chosen.
 bool CB3AICar::PrepareSound()
 {
     CB3NetworkCar *car = (CB3NetworkCar *)this;
@@ -426,8 +428,8 @@ done:
 
 // FUNCTION: 0x001712e0
 // Checks how far the car has sunk below the road point it is following (the height of the point at the planner's
-// distance and the lane fraction minus the car's height, relative to the radius of its wheels): above the
-// threshold the slice is remembered (lastGoodSlice), far below it for long enough the driver is put back (0x1714F0).
+// distance and the lane fraction minus the car's height, relative to the radius of its wheels): down to 1 m below
+// the slice is remembered (lastGoodSlice); more than 5 m below for 60 frames and the driver is put back (0x1714F0).
 // Must stay: the order in which n, pts, p, a, c, b, d, ya and yb are declared, and `p` as a pointer.
 void CB3AICar::CheckSunkBelowRoad()
 {
@@ -465,7 +467,7 @@ void CB3AICar::CheckSunkBelowRoad()
 }
 
 // FUNCTION: 0x001714c0
-// Caller 0x1708E4 (Update) calls this before 0x1711B0.
+// Takes a car without lives left out of the race, once its crash is over (called at 0x1708E4 by Update).
 void CB3AICar::UpdateDead()
 {
     if (!m_crashing && m_kind == 1 && m_active) {
@@ -477,7 +479,7 @@ void CB3AICar::UpdateDead()
 extern void StopImmediately(CPlayerCar *car);       // 0x10A960 (src/vehicle/rigidbody.cpp)
 
 // FUNCTION: 0x001714f0 ?ResetCarInSlice@@YAXHPAXPAUCRacer@@@Z
-// Puts the AI driver at spline position `value` (wrapped round the lap count, or clamped on a point-to-point
+// Puts the AI driver at the road slice `value` (wrapped round the number of splits, or clamped on a point-to-point
 // track): re-bases the road node by the change in position, clears the car's force accumulators and the steering
 // state, replans, and re-places the car on the road. `carField` is the matrix to apply first, when given.
 void ResetCarInSlice(int value, void *carField, CRacer *driver)
@@ -534,8 +536,8 @@ void ResetCarInSlice(int value, void *carField, CRacer *driver)
 }
 
 // FUNCTION: 0x00171650
-// Slot 8: restart the (shared) vehicle model; on a restart the AI also clears its steering state,
-// otherwise the car's matrix is reset (+0x10) and the car's master matrix is re-applied.
+// Slot 8: the car comes into the race (`restart` true: the AI clears its steering state and is put on the road) or leaves it
+// (false: the car is moved 100 km below the track).
 void CPlannedCar::OnSetActive(bool restart)
 {
     CB3AICar *car = (CB3AICar *)this;

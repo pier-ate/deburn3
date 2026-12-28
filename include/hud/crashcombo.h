@@ -11,7 +11,7 @@ struct CScoreMessage;
 // The bar sprite's draw context lives in the sprite at +0x20 (CHudSprite::u, v, pad28).
 struct CPopupBarCtx
 {
-    float  timer;               // 0x00 seconds the bar stays highlighted
+    float  timer;               // 0x00 seconds left of the newest message's entry
     struct CFxSlot *owner;      // 0x04 the recorder of the racer's crash (fx/fxtypes.h)
     int    last;                // 0x08 its m_count last seen (-1 = none)
 };

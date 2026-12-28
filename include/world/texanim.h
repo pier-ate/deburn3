@@ -1,6 +1,6 @@
 // Animated textures of the track (0x0019B1E0). Frame textures are named
-// "<base><n>"; the number after the base name (the first frame's name) is read with atol and gives
-// how many ticks to hold.
+// "<base><n>"; the number after the base name (the first frame's name) is read with atoi and says at which
+// tick of the run the frame comes.
 #ifndef WORLD_TEXANIM_H
 #define WORLD_TEXANIM_H
 
@@ -26,7 +26,7 @@ struct CTexAnim                         // 0x28 bytes
     CAnimTexture **frames;              // +0x0C
     char           current;             // +0x10
     char           numFrames;           // +0x11
-    char           hold;                // +0x12 hold count of the current frame
+    char           hold;                // +0x12 the number in the name of the frame that comes next
     char           direction;           // +0x13 +1 / -1 when ping-ponging
     float          period;              // +0x14 time per tick
     float          delay;               // +0x18 time to hold the current frame

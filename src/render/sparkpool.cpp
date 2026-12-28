@@ -97,7 +97,7 @@ void DrawSparkList(CSparkPool *poolIn)
 
 // FUNCTION: 0x00044470
 // Point sprites on stage 3: texture * diffuse with alpha kill, blending on, z-test LESS without
-// writes, point scaling with only the constant term, identity world, FVF xyz|diffuse.
+// writes, points that shrink with the distance (only the linear term B, set by DrawSparks), identity world, FVF xyz|diffuse.
 void BeginSparks()
 {
     DWORD zero = FtoDW(0.0f);

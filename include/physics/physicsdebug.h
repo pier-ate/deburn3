@@ -1,5 +1,5 @@
-// Physics debug drawing (src/physics/partdebugdraw.cpp, 0x1319C0-0x132950): the boxes of a car's parts, its wheels
-// and suspension, drawn as triangles and lines with the helpers at 0x43920-0x43EF0 (render/shadow.cpp).
+// Physics debug drawing (src/physics/partdebugdraw.cpp, 0x1319C0-0x132950): the damage model of a car, its bones,
+// hinges and boxes, drawn as triangles and lines with the helpers at 0x43920-0x43EF0 (render/shadow.cpp).
 #ifndef PHYSICS_PHYSICSDEBUG_H
 #define PHYSICS_PHYSICSDEBUG_H
 
@@ -68,7 +68,7 @@ struct CPhysicsDebug
 
     // 0x00128D40 (physics/partdamage; this=ECX, part=EAX, out on the stack, ret 4).
     void GetBox(int part, CDebugBox *out);
-    // 0x00131A80 (this on the stack, ret 4): the seven part boxes as 0.6/1/0.6 wireframes.
+    // 0x00131A80 (this on the stack, ret 4): the boxes of the seven points as light green wire frames.
     void DrawBoxes();
     // 0x00131E30 (this on the stack, ret 0x20): a vertical quad (triangle strip)
     // (x0, y1, z0), (x0, y0, z0), (x1, y1, z1), (x1, y0, z1).
@@ -77,7 +77,7 @@ struct CPhysicsDebug
 
 
 // The vehicle physics block that owns the overlay (this = ECX, dbg and the drawn object's matrix on the
-// stack, ret 8): draws wheel arrows, suspension rects and the part boxes. DrawBoxes included.
+// stack, ret 8): draws arrows for the bones and the pieces of the parts, marks for the ends and sides, and the boxes.
 struct CPhysicsBody
 {
     void DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix);    // 0x00131F60

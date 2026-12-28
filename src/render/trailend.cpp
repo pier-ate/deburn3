@@ -1,4 +1,4 @@
-// The end of drawing the boost flame's trail particles (it begins with 0x38200 in lensflare.cpp), and two small vector
+// The end of drawing the flying sparks (CTrail; it begins with 0x38200 in lensflare.cpp), and two small vector
 // functions for the vehicle and world code.
 #include <xtl.h>
 #include "core/defs.h"

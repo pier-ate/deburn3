@@ -136,7 +136,7 @@ struct CHudView
 struct CB3HUD
 {
     float         fade;         // 0x00 seconds left of a state change (SetState queues meanwhile)
-    int           state;        // 0x04 HUD state (0..5; indexes g_hudStateMasks)
+    int           state;        // 0x04 HUD state (indexes g_hudStateMasks): 0 nothing, 1 driving, 2 crash, 3 takedown, 4 race over, 5 all
     int           prevState;    // 0x08
     int           pending;      // 0x0C queued state (6 = none)
     int           player;       // 0x10
@@ -284,9 +284,9 @@ enum
     TEXT_UNIT_KM        = 0x7C7,
     TEXT_UNIT_MILES     = 0x7C8,
     TEXT_LAP            = 0x7D3,        // lap counter label
-    TEXT_BUTTON_PROMPT  = 0x88F,        // hud/buttonprompt label next to the button
-    TEXT_DISTANCE       = 0x89A,        // distance widget label (hud/escapedistance)
-    TEXT_BONUS_EVENT    = 0xBE1         // hud/buttonprompt, shown in bonus events with 2+ players
+    TEXT_BUTTON_PROMPT  = 0x88F,        // "IMPACT TIME" (hud/buttonprompt)
+    TEXT_DISTANCE       = 0x89A,        // "BLUE TEAM GOAL" (hud/escapedistance)
+    TEXT_BONUS_EVENT    = 0xBE1         // "STEER INTO RIVALS TO SCORE AFTERTOUCH TAKEDOWNS" (hud/buttonprompt)
 };
 
 // CFont (baseline at 0x10, glyph buckets): include/cg1/font.h, shared with render/eatrax.h.

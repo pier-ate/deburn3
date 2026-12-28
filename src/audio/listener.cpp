@@ -69,7 +69,7 @@ static __forceinline void SetListenerLevel(float level)
 }
 
 // FUNCTION: 0x0013fa60 ?Reset@CB3SoundListener@@UAE_NH@Z
-// Stops the listener and binds the control to a player (the flow and slot only in network races).
+// Sets the listener's velocity to zero and binds it to a local player (his cameras and car only when a track is chosen).
 bool CB3SoundListener::Reset(int player)
 {
     CVec3f zero;

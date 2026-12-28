@@ -9,8 +9,8 @@
 #include "score/scoregate.h"
 
 // FUNCTION: 0x0019a9e0
-// True when this frame's movement reached the gate's sphere while heading against its direction.
-// A racer that hasn't moved only needs to be inside the sphere.
+// True when this frame's movement touched the gate's sphere (or, for a racer that hasn't moved, is inside it) and ended on
+// the far side of the gate, the one its direction points to.
 bool CrossedGate(const CScoreGateRef *ref, const CMoveSegment *seg)
 {
     CVec4 to;

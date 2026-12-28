@@ -76,7 +76,8 @@ extern inline CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const
 
 // FUNCTION: 0x00106720
 // Collision impulse along normal at `point` for a closing velocity `vel`: out = normal * |-(e + 1) (n.vel) /
-// (1/m + n.((I^-1 (r x n)) x r))|, r = point - position. Must be `extern inline`.
+// (1/m + n.((I^-1 (r x n)) x r))|, r = point - position. Returns the same size with its sign: > 0 when they are closing.
+// Must be `extern inline`.
 extern inline float __stdcall ContactImpulse(CB3CollidingBody *car, const CVec4 *normal, const CVec4 *point, const CVec4 *vel, float restitution, CVec4 *out)
 {
     __m128 normalV = normal->v;
@@ -217,8 +218,9 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, CLooseBod
 }
 
 // FUNCTION: 0x00106d00 ?UpdateBodyPart@CB3CollidingBody@@
-// Per-frame physics step of a loose part: adds quadratic air drag, damps the spin or stops it when the part is slow, runs
-// the rigid-body step, and moves a body part's matrix back from its centre of mass to its own origin.
+// Per-frame physics step of a loose part: adds quadratic air drag, damps the spin (a wheel that touches the ground
+// upright keeps only the spin about its axle, so that it rolls on, and none once it is slow), runs the
+// rigid-body step, and moves a body part's matrix back from its centre of mass to its own origin.
 void CB3CollidingBody::UpdateBodyPart(float dt)
 {
     CLooseBodyPart *part = (CLooseBodyPart *)this;
@@ -378,8 +380,8 @@ static __forceinline CVec4 AbsOf(const CVec4 &a)
 }
 
 // FUNCTION: 0x001073e0
-// Sphere-vs-contact-triangle response: accumulates the touching triangles, then pushes the car out
-// and applies the impulse along the averaged normal.
+// A wheel that came off, as a sphere, against the world: accumulates the triangles it touches, then pushes it out, applies
+// the impulse along the averaged normal and a friction, and lets it come to rest when it is slow.
 void __stdcall CollideWheelWithWorld(CB3CollidingBody *carIn)
 {
     CONV_STACK(carIn);
@@ -537,8 +539,8 @@ extern const float g_k3B1A54[];         // 0x003B1A54  -0.001f
 #define kMinusThousandth g_k3B1A54[0]
 
 // FUNCTION: 0x00108240
-// Moves the box centre to the face/edge side of the box that point `in` lies on, per axis
-// (written to `res`), and fills `out6` with the (min, max) offsets of each axis' limit.
+// Moves the box centre to the face, edge or corner of the box that looks away from the direction `in` (written to
+// `res`), and fills `out6` with how far the box reaches from there along each axis (min, max).
 CVec4 *SnapToBoxFace(const COrientedBox *box, float *out6, CVec4 *res, const CVec4 *in)
 {
     CONV_STACK(res);
@@ -1033,9 +1035,9 @@ __forceinline void CVehicle::IntegrateStep(float dt)
 // 0x000FF270 is CMatrix::Orthonormalise (core/matrix.h; src/net/networkplayer.cpp).
 
 // FUNCTION: 0x00109560 ?Integrate@CVehicleBaseView@@UAEXM@Z
-// One integration step of the rigid body: gravity and the accumulated impulses become force and torque,
-// the velocity (its upward part limited to 120 m/s) and the angular velocity move the position and rotate the matrix
-// rows, the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are set again.
+// One integration step of the rigid body: gravity and the accumulated forces become impulses, the impulses change
+// the velocity and the spin; the velocity (its upward part limited to 120 m/s) and the angular velocity move the position
+// and rotate the matrix rows, the world inverse inertia R*I*R^T is rebuilt, and the matrix copy and the velocity are set again.
 // Virtual slot 0 of the rigid-body base (vehiclesim.h CVehicleBaseView); the work is in IntegrateStep above.
 void CVehicleBaseView::Integrate(float dt)
 {

@@ -33,7 +33,7 @@ struct CSeriesInfo
 struct CRacer;
 
 // The base class of the series (vtable 0x3A962C) and the single race (0x3A987C). Only the slot the game calls by name is declared:
-// slot 6 "abandon", the same code as SeriesAbort 0x2D300. It must stay virtual, for CB3ChampionshipChallenge::OnChallengeRestart 0x2D530 and CB3SingleChallenge::OnChallengeRestart
+// slot 6, which restarts the race, the same code as SeriesAbort 0x2D300. It must stay virtual, for CB3ChampionshipChallenge::OnChallengeRestart 0x2D530 and CB3SingleChallenge::OnChallengeRestart
 // 0x2D7A0, which end in it.
 class CRaceTaskBase
 {
@@ -77,7 +77,7 @@ public:
 // The front-end flow's "loading" state.
 const CgsID kStateLoading = 0x94413FA737AAA797ui64;     // "MFS_LOADINGS"
 
-// Leave the series: back to the front end (0x2D270), or abandon it (0x2D300).
+// The series is over, back to the front end (0x2D270); or run the same race again (0x2D300, in spite of its name).
 void SeriesFinish();
 void SeriesAbort();
 

@@ -68,9 +68,9 @@ bool CB3BehaviourOffset::Prepare(CShotParams *p)
 }
 
 // FUNCTION: 0x0015dcb0
-// Places the shot for one of the in-car/chase views (m_slot): the car's matrix with its row 3 moved to the
-// eye point and, for the look-at views, turned towards the aim point; the result goes to out as a quaternion
-// and position.
+// A camera fixed to the car. m_slot: 0 the bumper view, whose field of view widens by up to 25 degrees with the boost, 1 looking
+// back, 2 and 3 a fixed point that looks at another one, 4 nothing, 5 to 7 the three shots of a rolling start. The result goes to
+// out as a quaternion and position.
 void CB3BehaviourOffset::Update(CCamOut *out, float dt)
 {
     if (m_slot == 4)

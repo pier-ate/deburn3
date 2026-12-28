@@ -1139,7 +1139,7 @@ bool CB3Game::StartTask()
 }
 
 // FUNCTION: 0x00016ef0
-// Pausing: starts or stops the race clock with the race, hands the screen-saver flag to the graphics chip, and carries out
+// Pausing: starts or stops the race clock with the race, sets the picture rate (30 or 60, `saverRequest`), and carries out
 // a player's request to pause (pauseRequest: also stops the voices, the music and the rumble) or to go on (resumeRequest:
 // only from the player who paused).
 void CB3Game::UpdatePreSimulation()

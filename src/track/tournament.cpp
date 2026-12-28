@@ -104,7 +104,7 @@ void CB3TurnBasedCrashChallenge::Update()
 }
 
 // FUNCTION: 0x0002d8f0
-// Scores the race (both players' results in split screen), then re-sorts the running order.
+// Scores the turn (both players' results in split screen) and, after the last turn of a round, re-sorts the running order.
 void CB3TurnBasedCrashChallenge::OnChallengeFinishDriving()
 {
     bool split = g_game.current && g_game.current == &g_special;
@@ -174,6 +174,7 @@ void CB3TurnBasedCrashChallenge::OnChallengeRestart()
     LoadRace();
 }
 
+// Starts loading the next turn: the round's event and track, with the car and colour the player (or the pair) has chosen.
 // FUNCTION: 0x0002db60
 void CB3TurnBasedCrashChallenge::LoadRace()
 {

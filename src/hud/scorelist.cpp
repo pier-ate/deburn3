@@ -1,5 +1,5 @@
-// The HUD's race standings: a title and one row for each racer who has not finished, in race order, with the name and the
-// distance to the finish.
+// The list of the online Road Rage: the name of the player's team as the title, and one row for each car of the blue team, in
+// race order, with the name and the distance to the finish. (The red team counts as finished from the start.)
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -50,7 +50,7 @@ struct CFeSprite;
 struct CFeImageCtx;
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A60 (image draw callback)
 extern int g_strikePipLayers[17];                                      // 0x004608F0 the HUD's icon textures
-#define g_strikePipTexture ((void *)g_strikePipLayers[1])                     // 0x004608F4 icon texture
+#define g_strikePipTexture ((void *)g_strikePipLayers[1])                     // 0x004608F4 "hud_sign_skull"
 
 // A copy of CFeTexDict::Alloc 0x1C6850 to be expanded: the game expands it in Init and calls it from RefreshScoreList.
 static __forceinline CHudSprite *InitAllocSprite(CHudView *view, int pool, CHudSprite *parent)
@@ -91,8 +91,8 @@ static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, cons
 }
 
 // FUNCTION: 0x00058ad0 ?Init@CB3HUDScoreList@@QAEXXZ
-// Creates the sprites: a bar, a name and a distance for each racer still on the road, and the title with its bar. The title
-// depends on whether the first racer (the player) has finished.
+// Creates the sprites: a bar, a name and a distance for each racer who has not finished, and the title with its bar. The title
+// is RED TEAM if the first racer (the player) counts as finished, else BLUE TEAM.
 void CB3HUDScoreList::Init()
 {
     CHudView *view = &m_owner->players[m_player].view;
@@ -268,9 +268,9 @@ static __forceinline CHudSprite *AllocRowSprite(CB3HUDScoreList *w, CFeTexDict *
 }
 
 // FUNCTION: 0x00058f80 ?RefreshScoreList@@YGXPAVCB3HUDScoreList@@@Z
-// Fills the rows, one per unfinished racer in position order: name left, right the distance to the finish (once the player
-// has finished, the gap to the player) or a retired icon. Must stay: w->m_distances[slot] written out at each use, not
-// through a local.
+// Fills the rows, one per unfinished racer in position order: name left, right the distance to the finish (for a player of
+// the red team the gap to the player) or, for a car that is out, a skull. Must stay:
+// w->m_distances[slot] written out at each use, not through a local.
 void __stdcall RefreshScoreList(CB3HUDScoreList *w)
 {
     CFeTexDict *dict = (CFeTexDict *)&w->m_owner->players[w->m_player].view;

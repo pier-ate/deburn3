@@ -40,7 +40,7 @@ class CVehicleSoundSet
 {
 public:
     // 0x00148EE0 (this=ECX, ret 0x10): loads the set's bank and sounds. Must stay virtual with a body: both LoadSet
-    // overrides call it qualified. Defined in trafficaudio.cpp.
+    // overrides call it qualified. Defined in vehiclesoundset.cpp.
     virtual bool LoadSet(char kind, CgsID id, int c);
     // Per-frame engine sound of `src`: the volume scale, the engine load and the layer (emitter) scale.
     virtual void Update(CEngineAudioSource *src, float volume, float load, float layer) = 0;
@@ -140,8 +140,8 @@ struct CVoiceRec
 #define g_freeVoiceList IN_OBJECT(g_soundMgr, 0x2cb8, unsigned char (*)[256])  // 0x0040DFC8
 #define g_numFreeVoices IN_OBJECT(g_soundMgr, 0x2db8, unsigned int *)  // 0x0040E0C8
 
-// Per-layer constants (3 x 0x48 bytes at 0x003EC108; the first two floats of the tail are tuned
-// through the ValueDB, 0x13DAA0).
+// Per-layer constants (3 x 0x48 bytes at 0x003EC108), all tuned through the ValueDB (0x13B480; 0x13DAA0): the points of the
+// curves that give volume and pitch by the slip.
 struct CEngineLayerCfg
 {
     CgsID id;                           // +0x00 sound looked up in the generic bank
@@ -158,7 +158,7 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
 // Tuning floats of UpdateLayerGroup (.data 0x003EC1E0-0x003EC220).
 extern float g_slipRateLo;                      // 0x003EC1E0 (-0.4) lowest slip change per frame
 extern float g_slipRateHi;                      // 0x003EC1E4 (1.0)
-extern float g_humanLayerScale;                 // 0x003EC1E8 (0.5) volume scale on a human car
+extern float g_humanLayerScale;                 // 0x003EC1E8 (0.5) volume scale while the car crashes
 extern float g_wheelSlipScale[7];               // 0x003EC1EC (1.0 each, indexed by CWheelRec::m_skidState)
 extern float g_layerPitchBase[2];               // 0x003EC210 (1000.0 for side 1, -1000.0 for side 0)
 extern float g_slipPositiveScale;               // 0x003EC218 (0.025)
@@ -257,9 +257,10 @@ extern float g_aiBoostLoopVolume;       // 0x0047A018
 extern const char *g_miscSoundCfgPath;  // 0x003EC080 "../export/ValueDB/Sound/Misc.cfg" (not audio/trafficaudio's g_boostCfgPath 0x3EC284)
 extern const char *g_boostGroupA;       // 0x003EC084 (ValueDB group of "Boost Volume")
 extern const char *g_boostGroupB;       // 0x003EC088 (ValueDB group of the other boost volumes)
-extern float g_aiBoostOutVolume;             // 0x0047A020 (volume of the timed loop on a non-player racer)
+extern float g_aiBoostOutVolume;             // 0x0047A020 (volume of "BoostOut" on every car but a local player's)
 
-// The sounds of an AI car (vtable 0x3AD15C; vehicleaudioai.cpp): like a player's, plus an idling engine.
+// The sounds of an AI car (vtable 0x3AD15C; vehicleaudioai.cpp): like a player's without the gears and turbo, plus loops
+// that sound while the car flies through the air (the members named "idle").
 class CVehicleAudioAI : public CVehicleSound
 {
 public:
@@ -290,7 +291,7 @@ public:
     char               padC6;
     bool               m_registered;                // +0xC7
     char               m_cfgPath[0x148 - 0xC8];     // +0xC8
-    int                m_idleFrames;                // +0x148 frames the car has been idle
+    int                m_idleFrames;                // +0x148 frames the car has been in the air
     void              *m_bank;                      // +0x14C sound/generic.awd
     CSound            *m_idleSounds[2];             // +0x150
     CVoice            *m_idleVoices[2];             // +0x158
@@ -336,7 +337,7 @@ public:
 };
 typedef char CheckSize_CVehicleSoundSlot[sizeof(CVehicleSoundSlot) == 0xD0 ? 1 : -1];
 
-// Per-surface response curves of UpdateEngine (10 rows each; 0x40E130 and 0x40E220).
+// The volume and pitch of the road noise by the speed, for each surface (UpdateEngine; 10 rows; 0x40E130 and 0x40E220).
 struct CEngineSurfaceCurves
 {
     float m_lo[10];                     // speed at which the curve starts
@@ -348,7 +349,7 @@ struct CEngineSurfaceCurves
 };
 typedef char CheckSize_CEngineSurfaceCurves[sizeof(CEngineSurfaceCurves) == 0xF0 ? 1 : -1];
 
-// Debug record of the four engine-sound voices of UpdateEngine (0x479DA0, 0x120 bytes).
+// Debug record of the four road-noise voices of UpdateEngine (0x479DA0, 0x120 bytes).
 struct CEngineSoundDebug
 {
     float m_freq[4];                    // +0x00
@@ -363,7 +364,7 @@ extern const CgsID g_engineSoundIds[];          // 0x0039BBF8 (8 bytes each, ind
 // The sounds of all cars, at manager+0x10 (constructor 0x134FE0).
 struct CVehicleAudioSet
 {
-    CEngineSurfaceCurves m_curves[2];               // +0x000 (0x40E130, 0x40E220): wheels 0/1 and 2/3 of UpdateEngine
+    CEngineSurfaceCurves m_curves[2];               // +0x000 (0x40E130, 0x40E220): of the tarmac voices and of the surface's own
     float           m_whooshPitch[2];               // +0x1E0 (0x40E310) per local player: the whoosh of the scenery is this plus 1 high
     signed char     m_row[0x28];                   // +0x1E8 (0x40E318) surface row per wheel kind
     CVehicleAudio   m_player[2];                    // +0x210, stride 0x1A0
@@ -379,7 +380,7 @@ struct CVehicleAudioMgr
 {
     char              m_pad0[8];
     int               m_numListeners;                         // +0x08 (app/racetask.h's g_audioNumPlayers)
-    float             m_engineDuckTime;             // +0x0C the count cue may retrigger after this time (g_engineDuckTime)
+    float             m_engineDuckTime;             // +0x0C the engines are quieter until this time (g_engineDuckTime)
     CVehicleAudioSet  m_set;                      // +0x10
     CVehicleSoundBank m_bank;                       // +0xC70
     CVehicleSoundSlot m_slots[5];                   // +0xD38, stride 0xD0

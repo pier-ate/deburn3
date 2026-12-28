@@ -175,7 +175,7 @@ void CDebugDisplay::DrawSkeletons()
 }
 
 // FUNCTION: 0x00116310
-// Debug pass: outlines each entity's bounding rectangle (white, or magenta when it appears in the
+// Debug pass: outlines each entity's bounding rectangle (magenta, or white when it appears in the
 // contact list).
 void DrawEntityBoxes()
 {

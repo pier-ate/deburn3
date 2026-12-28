@@ -41,7 +41,7 @@ const float krWhooshPitchSpread = krWhooshPitchHigh - krWhooshPitchLow; // 0x005
 
 
 // FUNCTION: 0x00155fd0 ?Update@CProximityAudio@@QAEXXZ
-// Per-frame proximity whoosh: for every local racer fast enough (25+) it casts a short ray from above the car
+// Per-frame proximity whoosh: for every local racer who boosts at 25 m/s or more it casts a short ray from above the car
 // upwards into the world, moved to the side a little by the steering: is it under something? Then the whoosh plays
 // once (m_nextTime keeps it from repeating) and the time is remembered; when the roof ends it plays once more if
 // the last hit is more than half a second old.

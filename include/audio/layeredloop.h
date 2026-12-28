@@ -1,4 +1,4 @@
-// A looped sound with a place in the world, in two layers: six of them, stride 0x40, at +0x10 of
+// The scraping of a racer's car along a wall or another car, a looped sound in two layers: six of them, stride 0x40, at +0x10 of
 // audio/trackaudio.h's CTrackAudio (updated from 0x14C930). Each layer fades in over its own range of m_value;
 // m_fade cross-fades between the layers. Code: layeredloop.cpp.
 #ifndef AUDIO_LAYEREDLOOP_H
@@ -15,7 +15,7 @@ struct CLayeredLoop                     // 0x40 bytes
     int     m_voiceIds[2];              // +0x18
     CSound *m_sounds[2];                // +0x20
     float   m_fade;                     // +0x28 0 = layer 0, 1 = layer 1 (steps of 0.1)
-    float   m_value;                    // +0x2C drives both layers (speed?)
+    float   m_value;                    // +0x2C drives both layers: the speed of the car
     float   m_volume;                   // +0x30
     char    pad34[4];
     int     m_life;                     // +0x38 frames left (volume x 0.04 per frame)

@@ -17,8 +17,8 @@
 struct CEATraxInfo
 {
     CTexture      *texture;             // 0x20 the "EATrax" panel texture
-    const wchar_t *lines[3];            // 0x24 the three text lines shown (artist, title, album?)
-    float          slide;               // 0x30 0 = hidden; slides up to kSlideMax while showing
+    const wchar_t *lines[3];            // 0x24 the three text lines shown (artist, title, album)
+    float          slide;               // 0x30 seconds into the opening: 0 = hidden, krPanelEnd = fully shown
 };
 
 struct CEATraxSprite;

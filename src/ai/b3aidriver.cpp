@@ -129,8 +129,8 @@ static inline float BoostMissing(const CBoostBar *bar)
 
 // 0x00171E30 CB3AIDriver::CalculateSteerAngle (called from Update 0x171A10). Sets m_steerAngle from
 // the angle between the wanted direction (+0x7B0) and the car's heading.
-// - Slow powerslide (car +0x1550 set and below +0x13AC mph, or m_powerslide 1/2): the heading is the velocity
-//   (+ the forward row unless m_cornerStage == 1); the angle (radians) / m_steerDist against the yaw rate +0xD4 gives a
+// - Near a player and slow (car +0x1550 set and below +0x13AC mph), or in a powerslide (m_powerslide 1/2): the heading is the
+//   velocity (+ the forward row unless m_cornerStage == 1); the angle (radians) / m_steerDist against the yaw rate +0xD4 gives a
 //   counter-steer m_steerAngle = (angle - yawRate) * speed^2 * k, clamped to +-90, with m_yawRateError = yawRate - angle
 //   and m_lastSteerAngle = 0.
 // - Otherwise: the heading is velocity * (1 - t) + forward * t (t = g_aiTuning "How much carAt affects
@@ -261,7 +261,7 @@ bool CB3AIDriver::Prepare()
 
 // FUNCTION: 0x00171a10
 // Per-frame update of the AI driver (the planner block at driver+0x1A00): target speed, steering,
-// lap-time bookkeeping against the racer's lap, drift, desired speed and the boost grant.
+// how early or late it was at the checkpoint just passed (m_timeError), drift, desired speed and the boost grant.
 void CB3AIDriver::Update()
 {
     unsigned char slot;
@@ -308,6 +308,8 @@ void CB3AIDriver::Update()
 // FUNCTION: 0x00171be0 ?CheckForDrift@CB3AIDriver@@QAEXXZ
 // Decides whether the AI should start a drift: the corner's outside is on road side 0 (m_cornerSide 4) with the steering angle
 // negative, or on side 1 (2) with it positive, and the target point is on the matching side of the car's heading.
+// The drift starts (m_driftHeld) close enough to the corner or at a large enough angle; the second test has no Abs, so it
+// can only pass for a right drift (probably a mistake in the original).
 void CB3AIDriver::CheckForDrift()
 {
     CAIPlanner *planner = (CAIPlanner *)this;
@@ -353,7 +355,8 @@ none:
 }
 
 // FUNCTION: 0x00171d90
-// Grants the boost the AI has been waiting for (m_boostGrantTime reached) and tracks the request flags.
+// Fills the AI's boost bar in every frame until m_boostGrantTime has passed (2 s from the request), or once when
+// m_boostGranted asks for it, and tracks the request flags.
 void CB3AIDriver::UpdateBoostGrant()
 {
     if (m_boostGrantTime != -1.0f) {
@@ -717,7 +720,8 @@ float CB3AIDriver::TargetSpeedB()
 
 // FUNCTION: 0x00172e80
 // Speed the driver wants given the road's speed `speed` (called from CalculateDesiredSpeed 0x1724F0): slower the
-// harder it steers, never above the road speed or the cap at +0xA08.
+// harder it steers (not in a powerslide), higher again for a corner it drifts through, never above the road speed or
+// m_targetSpeed (+0xA08).
 float CB3AIDriver::SpeedForSteering(float speed)
 {
     float k = MaxF(0.0f, 1.0f - Abs(m_steerAngle) / g_aiTuning.m_angleWantMinSpd);
@@ -736,8 +740,9 @@ float CB3AIDriver::SpeedForSteering(float speed)
 // FUNCTION: 0x00172fa0 ?CalcSpeedMatchSpeed@CB3AIDriver@@QAEMM@Z
 // The speed the driver aims for while matching another car's pace: the target car's speed adjusted by their
 // gap, the lap distances and the tuned thresholds. Sets the boost request (m_wantsBoost), the "ahead"
-// memory (m_wasTargetAhead) and the remembered target (m_matchedRacer). The planner's attack modes 1/2/3 simply follow the
-// target's speed or the road speed, mode 4 is the full catch-up logic, mode 5 clamps to +-1 of the own speed.
+// memory (m_wasTargetAhead) and the remembered target (m_matchedRacer). The planner's attack modes 1/2/3 take the
+// target's speed while it is ahead / while it is behind / always, else the road speed; mode 4
+// is the full catch-up logic, mode 5 clamps to +-1 of the own speed.
 float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
 {
     CAIPlanner *planner = (CAIPlanner *)this;
@@ -857,8 +862,8 @@ road:
 
 // FUNCTION: 0x001734c0
 // Rubber-band speed for the AI: speed + 45 when a human player is within a few places ahead (the
-// slack depends on the game mode; m_catchupAccel gets the boost scale then), otherwise the speed unchanged.
-// A driver past its lap-fraction trigger (m_catchupEndLap) resets its catch-up latch (m_timeError/m_catchupOver) instead.
+// slack depends on the category of the first player's car; m_catchupAccel is 17.9 to 35.8 then, more the farther the player),
+// otherwise the speed unchanged. Past the share of the race in m_catchupEndLap the catching up ends for good (m_catchupOver).
 float CB3AIDriver::CalcCatchupSpeed(float speed)
 {
     CONV_STACK_THIS();
@@ -906,7 +911,9 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
 }
 
 // FUNCTION: 0x00173690
-// Chooses the speed the driver aims for (m_targetSpeed).
+// Chooses the speed the driver aims for (m_targetSpeed). Near a player: the top speed, or once the catching up is over
+// 10 mph less than the player. Far away: what brings it to the checkpoint at the earliest time wanted, or at the latest
+// when it is ahead of the player.
 void CB3AIDriver::UpdateTargetSpeed()
 {
     CONV_STACK_THIS();

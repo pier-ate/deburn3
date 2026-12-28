@@ -187,6 +187,6 @@ void BeginTrails(bool passB, bool passA);           // 0x35F40 (cdecl)
 void EndTrails();                                   // 0x36070
 
 extern bool g_trailsPassB;              // 0x0045D190 the player of the view is crashing: draw the second rings and big pools too
-extern bool g_trailsPassA;              // 0x0045D191 the camera looks back: skip the types without f5D
+extern bool g_trailsPassA;              // 0x0045D191 the camera looks back: skip the types without drawLookingBack
 
 #endif

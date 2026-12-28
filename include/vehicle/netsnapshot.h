@@ -11,8 +11,8 @@ enum { SNAP_MAX_RACERS = kMaxRacers };
 
 struct CSnapRacer                       // 8 bytes per racer at header+0x28
 {
-    int a;                              // racer+0x1970
-    int b;                              // racer+0x1974
+    int a;                              // racer+0x1970 the car's id, low half
+    int b;                              // racer+0x1974 high half
 };
 
 // Says which race the data behind it belongs to: kind, track, and how many racers of each sort.

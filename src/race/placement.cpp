@@ -1,4 +1,4 @@
-// Two small parts of the player's camera flow (0x166EB0-0x166F80): the end of its race state, and a packed placement as a
+// Two small parts of the player's camera flow (0x166EB0-0x166F80): switching its crash camera off, and a packed placement as a
 // matrix.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
@@ -17,6 +17,8 @@ extern const float g_k3A1A00 = 120.0f;                   // 0x003A1A00 other fil
 // The original file has this constant too, but where it reads it is not known. This function only keeps it.
 inline float UnplacedConstants449(float r) { return r * krPlacementAngle; }
 
+// Switches the crash camera (CB3CrashCameraDirector) off; if it had stopped the world for a glide between two cameras, the world
+// runs again.
 // FUNCTION: 0x00166eb0
 void CPlayerFlowPart::Reset()
 {

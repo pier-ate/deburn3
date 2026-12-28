@@ -79,8 +79,9 @@ static __forceinline void SetPlainSprite(CHudSprite *spr, const CVec2 &at, const
 }
 
 // FUNCTION: 0x00050a70
-// Sets the sprites up for a mode: in mode 3 the bars show a texture and the text is the racer's message, else they are black
-// and there is no text. Which colours share one variable, and the blocks they stand in, must stay.
+// Sets the sprites up for a HUD state: in state 3 (a takedown) the bars show a texture and the text is the name of the
+// signature takedown, if it was one, else they are black and there is no text.
+// Which colours share one variable, and the blocks they stand in, must stay.
 void CLetterboxWidget::Rebuild(int mode)
 {
     CONV_STACK_THIS();

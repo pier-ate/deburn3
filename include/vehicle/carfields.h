@@ -218,7 +218,8 @@ struct CBodyFieldsAfter : public CRigidBodyFields<CBefore>
     char          m_rampFacesOn;   // +0x1350
     char          m_crashRampFacesOn;     // +0x1351
     char          m_wheelsCollided; // +0x1352
-    unsigned char m_collisionOff;      // +0x1353
+    unsigned char m_collisionOff;      // +0x1353 bits: 1 | 4 no contact with the world, 2 no hits with cars, 4 left out of the
+                                       // tests of pairs, 8 / 0x10 walls / traffic do not crash it
     signed char   m_settleFrames;   // +0x1354
     char          pad1355[0x1360 - 0x1355];
 };
@@ -269,7 +270,7 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
     CRacer       *m_racer;          // +0x13F4
     CVehicleTuning *m_tuning;       // +0x13F8 registered tuning record, released by 0x104C70
     // The controls: a CCarControls (vehicle/carcontrols.h).
-    unsigned char m_buttons;           // +0x13FC 1 change up, 2 change down, 4 boost
+    unsigned char m_buttons;           // +0x13FC 1 change up, 2 change down (0x10 the same button), 4 boost, 8 horn
     char          pad13FD[3];
     float         m_throttle;           // +0x1400
     float         m_brake;           // +0x1404
@@ -296,7 +297,7 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
     char          pad14DC[0x14E0 - 0x14DC];
     CMatrix       m_steerMatrix;    // +0x14E0 the front wheels' axes
     float         m_driveForce;     // +0x1520
-    int           m_powerslide;           // +0x1524 0 none, 1 left, 2 right, 3 along a wall
+    int           m_powerslide;           // +0x1524 0 none, 1 left, 2 right, 3 along a wall, 4 an AI car that does not drift
     char          m_goodStart;      // +0x1528 revving at the line
     char          m_wheelspin;      // +0x1529 the wheels spin at the start
     char          m_startStageA;    // +0x152A

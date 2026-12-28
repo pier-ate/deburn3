@@ -19,8 +19,7 @@ public:
     float   m_restartDelay;                       // +0x1C
 };
 
-// 0x169390 (flow=EAX, state=EDI; caller-pop): the state's method with its owner passed in EAX. Begins the rolling start (the name
-// is wrong).
+// 0x169390 (flow=EAX, state=EDI; caller-pop): the state's method with its owner passed in EAX. Begins the first glide.
 void BeginRollingStart(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self);
 
 #endif

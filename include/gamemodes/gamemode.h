@@ -19,11 +19,15 @@
 #include "game/racers.h"
 #include "gamemodes/stagelogic.h"
 
+// What damages a car in road rage, the index of krCrashCost (0x4D58D0). It has nothing to do with boost, in spite of the names.
 enum EDamageType
 {
+    // 0 slammed from the side, 1 shunted hard from behind, 2 and 3 the same but light
     BOOSTDRAIN_0, BOOSTDRAIN_1, BOOSTDRAIN_2, BOOSTDRAIN_3,
-    BOOSTDRAIN_4, BOOSTDRAIN_5, BOOSTDRAIN_6,                    // scaled by the frame time
-    BOOSTDRAIN_7, BOOSTDRAIN_8,                                  // never empty the bar completely
+    // per second: 4 grinding, 5 touching, 6 no user found
+    BOOSTDRAIN_4, BOOSTDRAIN_5, BOOSTDRAIN_6,
+    // 7 a crash by a takedown, 8 any other crash; neither wrecks a car that was not nearly wrecked before
+    BOOSTDRAIN_7, BOOSTDRAIN_8,
     BOOSTDRAIN_COUNT
 };
 
@@ -43,23 +47,23 @@ public:
     virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength);  // 0x29F30 (ret 0x10; slot 25 of the online modes)
     virtual void OnTakedown(CRacer *victim, CRacer *attacker);             // 0x29DF0 (ret 8; slot 23 of the online modes)
     bool UpdateLaunch(bool a, bool b);                    // 0x2A060 (this=ESI, a=AL, b on the stack, ret 4)
-    void PrepareToSyncReplay();                                  // 0x2AC30 (this=ESI): picks the lobby slot 0 player
+    void PrepareToSyncReplay();                                  // 0x2AC30 (this=ESI): picks the player with the best crash, whose replay all will see
     virtual int  GetOfflineGameModeType();                 // 0x000155E0: 7
     virtual unsigned char IsUsingTakedownCamera(int player);    // 0x000155B0: 0 (ret 4)
     virtual void SetFirstResultsPageContinuePressed();                 // 0x00015670: m_firstContinuePressed = true
     virtual void SetSecondResultsPageContinuePressed();                 // 0x00015680: m_secondContinuePressed = true
-    // 0x29D30 (slot 20 of all but the road rage): the car's racer is done with its boost level.
+    // 0x29D30 (slot 20 of all but the road rage): the car is back on the road, and its boost bar loses a level.
     virtual void OnPostCrashReset(CCarEntity *car);
 
     virtual void UpdateLoading();                                 // 0x2A040
 
-    int   m_replayPlayers[9];                                    // +0x20 -1 each (0x29B40)
+    int   m_replayPlayers[9];                                    // +0x20 [0] whose replay is shown, [1] to [8] who has got it already; -1: none
     int   m_statusPlayer;                                   // +0x44 (-1: none)
     bool  m_replayReceived;                                         // +0x48 (0x29B40 clears +0x48..0x4A)
     bool  m_firstContinuePressed;
     bool  m_secondContinuePressed;
     char  m_pad4b;
-    short m_numCrashes[2];                                      // +0x4C per local player (0x2BFE0)
+    short m_numCrashes[2];                                      // +0x4C per racer slot: the road node where the crash began (0x2BFE0), not a number of crashes
     bool  m_loadingTrack;                                         // +0x50
     bool  m_helloSent;                                         // +0x51
     char  m_pad52[2];
@@ -85,7 +89,7 @@ public:
     int   m_state;                                      // +0x60
 };
 
-// What the three online crash modes share. OnWorldPrepared sets every racer's +0x13A0 to 30 before the base reset.
+// What the three online crash modes share. OnWorldPrepared gives every racer a time limit of 30 seconds.
 class CModeCRacing : public CModeCRun
 {
 public:
@@ -152,7 +156,7 @@ public:
     char  m_pad64[0x74 - 0x64];
 };
 
-// The online road rage, probably (g_game+0x2DDD8; rule 1 of SetupOnlineRace 0x5FD30; no other rule starts without crash events).
+// The online road rage (g_game+0x2DDD8; rule 1 of SetupOnlineRace 0x5FD30): the red team hunts the other one.
 class CB3OnlineRoadRageRaceLogic : public CModeCStated
 {
 public:
@@ -181,7 +185,7 @@ public:
     int   m_numRunnersPlaced;                                         // +0x80
 };
 
-// An online crash mode in which all players drive at once (rule 3 of SetupOnlineRace 0x5FD30).
+// The online Double Impact: two players crash at the same time, against each other (rule 3 of SetupOnlineRace 0x5FD30).
 class CB3OnlineCompCrashLogic : public CModeCStates     // g_game+0x2DED0
 {
 public:
@@ -196,12 +200,12 @@ public:
     virtual bool IsAftermathPlaying();                              // 0x28440
     virtual int  GetHUDType();                                 // 0x00015640: 15 (gameobj)
     virtual int  GetTitleType();                              // 0x000156D0: 19 (gameobj)
-    virtual int  GetNumRoundsPlayed();                                 // 0x000156E0: m_modelBuffer2 (gameobj)
+    virtual int  GetNumRoundsPlayed();                                 // 0x000156E0: m_numRoundsPlayed (gameobj)
     virtual int  GetOnlineGameModeType() { return 4; }                    // folded into 0x1F30D0, 0x29800
     virtual bool IsCrashBattle() { return true; }
 };
 
-// Another online crash mode in which all players drive at once (rule 2).
+// The online Team Crush: two players crash at the same time for one common score (rule 2).
 class CB3OnlineCoOpCrashLogic : public CModeCStates   // g_game+0x2DE5C
 {
 public:
@@ -219,7 +223,7 @@ public:
     virtual int  GetHUDType();                                 // 0x00015630: 13 (gameobj)
 };
 
-// The online crash mode in which the players take turns (rule 4: no opponents on the track). Probably the online Crash Party.
+// The online Crash Party (rule 4): every player crashes alone, without opponents on the track, and the best replay is shown to all.
 class CB3OnlineTurnBasedCrashLogic : public CModeCRacing   // g_game+0x2DF44
 {
 public:
@@ -246,7 +250,7 @@ public:
     virtual void IncrementTotalScore(int value);                        // 0x00015730: m_totalScore += value (gameobj)
     virtual bool AllResultsAreIn();                                 // 0x00015740: m_allResultsAreIn (gameobj)
     virtual int  GetNumRoundsPlayed();                                 // 0x00015710: m_numRoundsPlayed (gameobj)
-    // 0x2BCB0 (slot 17): the status line for the lobby state.
+    // 0x2BCB0 (slot 17): the line above the results: what is being waited for, or whose replay runs.
     virtual const unsigned short *GetResultsPageString();
     virtual int  GetOnlineGameModeType() { return 3; }                    // folded into 0x17740, 0x29800
     virtual bool IsTurnBased() { return true; }
@@ -263,7 +267,7 @@ public:
     char  m_pad122[2];
 };
 
-// 0x241A0: refill a racer's boost bar and tell its car (used by the road rage, 0x25623, 0x256DD).
+// 0x241A0: makes a racer's car whole again (used by the road rage, 0x25623, 0x256DD).
 void ResetCarDamage(CRacer *racer);
 
 // A racer's car, seen through g_racerSlots. It is the CCarEntity: g_racerSlots is the g_playerSlots of
@@ -274,7 +278,7 @@ public:
     virtual void Update();
     virtual void Release();
     virtual void StartCrashing();
-    virtual void OnBoostRefilled();     // slot 3 (called by 0x241A0)
+    virtual void OnBoostRefilled();     // slot 3 (called by 0x241A0): the car is repaired; nothing to do with boost
 };
 
 // 0x0064B380: per-racer slot records, 0x30 bytes each, indexed by CRaceProgress::slot.

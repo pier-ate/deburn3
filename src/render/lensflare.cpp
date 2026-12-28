@@ -252,7 +252,7 @@ static __forceinline void SetFlareValue(float &out, float value) { out = value; 
 static __forceinline void SetFlareValue(int &out, int value) { out = value; }
 
 // FUNCTION: 0x00032dc0 ?SetupFlareA@@YAXPBUCVec4@@0MM@Z
-// Sets up the sun flare for FlushFlareA: projects the sun direction `p` into the view, fills the
+// Sets up the sun flare for FlushFlareA, B and C: projects the sun direction `p` into the view, fills the
 // screen-size globals and builds the four corner positions (right/up from p, far-plane offsets). a: the sun's colour.
 // p and a have the same type: do not exchange them, the sun turns blood red.
 void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size)
@@ -549,7 +549,8 @@ void FlushFlareC()
 void FlushFlareB();                     // 0x00033F20 (include/world/envlight.h)
 
 // FUNCTION: 0x00033f20
-// Draws the sun flare quad with the sun texture: additive-style render states, then restores blend states.
+// Draws the sun itself (the quad with the sun texture, added to the picture) into the cube map that the cars reflect and into the
+// mirrored sky of the water, then restores the blend states.
 void FlushFlareB()
 {
     g_2dBoundTexture = (C2DTexture *)g_flareSunTex;
@@ -672,7 +673,6 @@ void BeginTrailParticles(int view, bool sparksOn)
     D3DDevice_SetPixelShader(0);
 }
 
-// A trail point at `age`: pos + vel*age + g*age^2 (w carries the bounce height), y no lower than w.
 // CVec4 / scalar: divps by a splat (0x36BBD..0x36BD1; core/vec4.h has no operator/).
 static __forceinline CVec4 TrailVec4Div(const CVec4 &a, float s)
 {
@@ -682,6 +682,7 @@ static __forceinline CVec4 TrailVec4Div(const CVec4 &a, float s)
     return r;
 }
 
+// A trail point at `age`: pos + vel*age + g*age^2, y no lower than w (the height of the ground under it).
 // Packed SSE in the game (0x36D5B..0x36DB6): g*age*age first, then pos + vel*age + that; y = MaxF(y, w).
 // q is the caller's scratch vector: one for every call in both pools (see DrawLightTrails).
 static __forceinline void TrailPointAt(const CTrailPoint &p, float age, const CVec4 &g, CVec4 &out, CVec4 &q)

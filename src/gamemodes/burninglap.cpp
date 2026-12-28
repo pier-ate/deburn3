@@ -113,7 +113,8 @@ int CB3OfflineBurningLapLogic::GetTitleType()
 }
 
 // FUNCTION: 0x00024800 ?OnQuit@CModeSlots@@UAEXXZ
-// Slot 7 (of all six slot-pair modes): back to the front end's idle state.
+// Slot 7 (of all six modes that are not crash), called when the info screen closes: the event begins. The menus go to their state
+// for the game, the cameras start (0x10 with a countdown, else 0x11), and the race clock runs.
 void CModeSlots::OnQuit()
 {
     ChangeState(&g_menuFlow, kMenuStateGame, 0);
@@ -183,7 +184,7 @@ void CB3StageLogic::OnPropHit(CCarEntity *) {}
 bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return false; }
 
 // FUNCTION: 0x000249d0 ?OnRaceCarStartNewLap@CB3OfflineBurningLapLogic@@UAEXPAUCRacer@@@Z
-// Outside a series, the drive ends after 1500 seconds.
+// Outside a series there is no last lap, but the drive ends with the first lap that is finished after 1500 seconds.
 void CB3OfflineBurningLapLogic::OnRaceCarStartNewLap(CRacer *)
 {
     if (g_session && g_session->owner == (CTask *)&g_game.series)

@@ -1,5 +1,5 @@
 // Boost visual effects: the flame at the exhausts and the radial blur, both driven by the racer's boost bar
-// (include/score/boostbar.h; the bar itself is score/boostbar.cpp). No AI in here, despite the folder.
+// (include/score/boostbar.h; the bar itself is score/boostbar.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,7 +32,7 @@
 #include "core/conv.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
-const float krBlurIdleScale     = 1.0f;                                 // the radial blur without and with a full boost bar
+const float krBlurIdleScale     = 1.0f;                                 // the radial blur of a standing car and at speed (m_speedBlur 0 and 1)
 const float krBlurFullScale     = 0.45f;
 const float krBlurIdleAmount    = 0.0f;
 const float krBlurFullAmount    = 1.0f;
@@ -41,7 +41,7 @@ const float krBlurFullFade      = 0.985f;
 const float krBlurCentreX       = 0.5f;
 const float krBlurCentreY       = 0.5f;
 const float krBlurShare         = 0.9f;                                 // no reader is known
-const float krFlameSpeedLow     = 100.0f;                               // mph from which the flame grows and where it is full
+const float krFlameSpeedLow     = 100.0f;                               // mph from which the blur gets stronger (m_blurStrength) and where it is full
 const float krFlameSpeedHigh    = 165.0f;
 const float krFlameGrowth       = 1.75f;                                // no reader is known
 const float krFlameHeldLevel    = 1.0f;
@@ -145,9 +145,8 @@ void CBoostBar::UpdateEffects(CRacer *racer)
 }
 
 // FUNCTION: 0x00179c90 ?ComputeBoostFx@@
-// Steering lean of the boost blur: the blur centre follows how much the car turns against the
-// flow's orientation, scaled by the boost bar. Both branches measure the car's direction
-// (the matrix up row, or the previous direction while bit 5 of the flow's flags is set).
+// The blur for a car in motion: grows with its speed (m_speedBlur), and its centre moves sideways by how far the car's
+// heading points away from the camera's (the previous frame's direction of travel while the camera's sub-state 5 is on).
 void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRacer *racer, CBoostFx *fx,
                               CB3PlayerCameraManager *flow)
 {
@@ -234,8 +233,8 @@ void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
 }
 
 // FUNCTION: 0x00179fd0
-// Boost blur parameters for a racer: the live values while the racer is boosting (or its player
-// flow is in the right state), the neutral ones otherwise. The pointer locals `scale` and `fade` must stay (store order).
+// Speed blur parameters for a racer: the live values while one of the sub-states 2 to 5 of the player's camera is on,
+// boosting or not, the neutral ones otherwise. The pointer locals `scale` and `fade` must stay (store order).
 void SetupBoostFx(const CViewCamera *view, CRacer *racer, CBoostFx *fx)
 {
     // Must stay for the whole-program link: it makes the callers (0x1A6A0, 0x1AD00, 0x20B30) align the stack.

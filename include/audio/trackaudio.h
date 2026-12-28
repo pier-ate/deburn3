@@ -1,4 +1,4 @@
-// Track (world) audio: the object at 0x0040F270, owner of the ambience loops, car alarms, crash
+// Track (world) audio: the object at 0x0040F270, owner of the scraping loops, car alarms, crash
 // streams and per-track sound banks (trackaudio.cpp, caralarms.cpp, layeredloop.cpp).
 #ifndef AUDIO_TRACKAUDIO_H
 #define AUDIO_TRACKAUDIO_H
@@ -16,7 +16,7 @@ struct CCollidingBody;                  // vehicle/looseobjects.h
 // One side of a contact. DealWithObjectObjectCollision picks the sound by the types of the two.
 struct CCollidingSlot
 {
-    signed char m_type;                 // +0x00 0-4 and 5-6 and 7 (a car)
+    signed char m_type;                 // +0x00 0-4 a car (2 a racer's), 5-6 a prop, 7 a loose part of a car
     char        pad01[0x0C - 0x01];
     CCollidingBody    *m_car;                  // +0x0C
 };
@@ -104,7 +104,7 @@ struct CTrackAudio
     char          m_crash3StreamPath[0x514 - 0x4E2];    // +0x4E2 "tracks\us\c1_v1\crash3.rws"
     unsigned char m_propCooldown[8];        // +0x514 EPropSound
     char          pad51C[0x520 - 0x51C];
-    int           m_randA;                  // +0x520 alarm sound picker (additive generator)
+    int           m_randA;                  // +0x520 the random number generator of these sounds
     int           m_randB;                  // +0x524
     // Tuning of the two layers of a CLayeredLoop (layeredloop.cpp reads these as globals of its own).
     float         m_loopFadeInEnd[2];       // +0x528
@@ -161,7 +161,7 @@ struct CTrackAudio
     CSound       *m_radiatorSteamSound;     // +0x840
     CSound       *m_creakSound;             // +0x844
     CSound       *m_atmosSound;             // +0x848
-    CSound       *m_hornSound;            // +0x84C the second car alarm
+    CSound       *m_hornSound;            // +0x84C a car's horn: sticks after a crash; also every second car alarm
     char          pad850[0x854 - 0x850];
     CSound       *m_glassDebrisSound;       // +0x854
     CSound       *m_carFireSound;           // +0x858
@@ -186,7 +186,7 @@ struct CTrackAudio
     float         m_airRamMinVolume;        // +0x89C
     float         m_airRamMaxVolume;        // +0x8A0
     float         m_crashStreamLevel;       // +0x8A4 fades the crash stream in a crash event
-    float         m_playerSpeed;            // +0x8A8 set by the player's engine sounds (0x149730's file)
+    float         m_playerSpeed;            // +0x8A8 set by the engine sounds of the player (0x149730's file)
     int           m_airRamVoiceId;          // +0x8AC
     float         m_fadeOutStart;           // +0x8B0 of the crash stream
     float         m_fadeOutEnd;             // +0x8B4
@@ -260,7 +260,7 @@ struct CTrackAudio
     void GetTrackSoundDir(char *buf);                                // this unused, buf=EAX: "tracks\xx\yy_v1\\"
     void PlayAirRam(const CVec3f *pos, float t, bool flag);    // 0x151490 pos=EAX, flag=CL, this and t on the stack, ret 8
     void StartHeartbeat();                                         // this on the stack, ret 4
-    void PlayExplosion(const CVec4 *pos);                         // 0x1516C0 this and pos on the stack, ret 8: replay count cue
+    void PlayExplosion(const CVec4 *pos);                         // 0x1516C0 this and pos on the stack, ret 8
     bool IsInListenerCone(int idx, const CVec4 *pos, float cosLimit);    // idx=EAX, this=ECX, ret 8
     void StartLoop(const CVec3f *pos, CSound *sound, float volume, CSoundParams *params,
                      CVoice **voiceOut, float *timeOut);        // pos=EAX, sound=ECX, this on the stack, ret 0x14
@@ -293,7 +293,7 @@ typedef char CTrackAudio_offset_check[offsetof(CTrackAudio, m_bank) == 0x880 && 
                                       && sizeof(CTrackAudio) == 0x940 ? 1 : -1];
 
 #define g_trackAudio IN_OBJECT(g_soundMgr, 0x3f60, CTrackAudio *)  // 0x0040F270
-extern float g_carFireVolume;                 // 0x003EC410 (0.8f: volume of the track loops)
+extern float g_carFireVolume;                 // 0x003EC410 (0.8f: volume of a burning car)
 
 // A voice that plays a stream from disc; CTrackAudio +0x884/+0x888 are the two for crashes.
 struct CStreamVoice

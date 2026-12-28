@@ -6,7 +6,7 @@
 #include "ai/aicar.h"
 #include "game/racers.h"
 
-// 0x1716D0 (ai/aiavoidance; a in EAX, b in ECX, result XMM0): sibling of CarGapAhead (aicar.h).
+// 0x1716D0 (ai/aiavoidance; a in EAX, b in ECX, result XMM0): how far the two are apart sideways; CarGapAhead (aicar.h) is the distance along the road.
 float CarGapOther(const CRacer *a, const CRacer *b);
 
 // ai/aibehaviour helpers. 0x16A310 this=EAX; 0x16A360 behaviour in EDX;

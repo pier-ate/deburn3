@@ -279,7 +279,6 @@ static __forceinline int NetClockDelta(unsigned a, unsigned b)
     return -(int)NetClockSub(b, a);
 }
 
-// p561: the whole body, from the disassembly (it was a one-test draft calling a trap).
 float g_netXOffset;                                       // 0x00478928
 float g_netYOffset;                                       // 0x00468924
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC (frame time, seconds)
@@ -295,8 +294,8 @@ static inline int NetLinkPoll(CXNetLink *link)
     if (clock == 0xFFFF)
         clock = 0;
     NetConnIdle();
-    // MATCH_VOLATILE: the game loads m_status after NetConnIdle although Update drops the result (plain: the
-    // load is removed, 0xFC710 37; volatile 23).
+    // MATCH_VOLATILE: the game loads m_status after NetConnIdle although Update drops the result; with a plain
+    // read the load is removed (0xFC710).
     link->m_pollClock = clock;
     int status = *(MATCH_VOLATILE int *)&link->m_status;
     return status;
@@ -306,8 +305,8 @@ static inline int NetLinkPoll(CXNetLink *link)
 // FUNCTION: 0x000fc710 ?Update@CNetSession@@
 // Per-frame session service; everything happens only while a game is running (phase 0x17): the voice route
 // follows the headset (no headset: the TV speakers, headset back: the headset unless the player chose otherwise),
-// the clock offset to the shared 32-bit clock (+0x30DD4), the receive pump, the player ticks, the lobby client's
-// update, the buddy API's flush and the headset presence, and the lobby peer sync.
+// the count of dropped frames (+0x30DD4), the receive pump, the player ticks, the lobby client's
+// update, the buddy API's flush and the headset presence, and the search for the players' addresses (0xFD830).
 void CNetSession::Update()
 {
     static const float kNetDefaultRange = 50.0f;        // 0x003B16B8; must be a name of the function, not of the file
@@ -484,8 +483,8 @@ void CNetSession::Destruct()
 }
 
 // FUNCTION: 0x000fcb90
-// Per-state upkeep before leaving the race: the clock-sync pair table is dropped (owner) or the pair
-// at +0x30D10 is released, then registered again (owner) or the sync restarted; flags the pair table set up.
+// Starts to match the consoles' clocks for an event: the owner of the game registers its table of clock messages anew, the
+// others release their pair at +0x30D10 and start to ask again. The wait for the host starts anew too.
 bool CNetSession::PrepareSyncTime()
 {
     char *self = (char *)this;
@@ -505,7 +504,7 @@ bool CNetSession::PrepareSyncTime()
 }
 
 // FUNCTION: 0x000fcbf0
-// Every 10 frames (12 at 60 Hz) runs the periodic step of every player. The frame counter is 16 bits wide, hence the
+// Every 10 frames (12 at 60 Hz) tells every player that the host is still there. The frame counter is 16 bits wide, hence the
 // tests for its wrap-around.
 void CNetSession::SendHostKeepAlive()
 {
@@ -531,7 +530,7 @@ void CNetSession::SendHostKeepAlive()
 }
 
 // FUNCTION: 0x000fcc90
-// True while the last stamp is at most 60 frames (72 at 60 Hz) old. `b` chooses between two limits that are equal in the
+// True while the host was last heard at most 60 frames (72 at 60 Hz) ago. `b` chooses between two limits that are equal in the
 // original too. The result must be one bool set in both arms.
 bool CNetSession::IsHostAvailable(bool b)
 {
@@ -581,7 +580,7 @@ bool CNetSession::IsLastRanked()
 
 // FUNCTION: 0x000fcd60
 // Host change: stamps the clock, re-registers the pair table (or restarts the sync) around
-// the new host id, and tells the active screen's listener (slot 32) about the old and new host.
+// the new host id, and tells the game mode (slot 32, OnGameOwnerChanged) about the old and new host.
 void CNetSession::SetNewHost(int newHostId)
 {
     unsigned short clockStamp = (unsigned short)g_netClock;
@@ -688,6 +687,7 @@ static __forceinline void SendNewHost(CNetPlayer *p, int first, const SNetIdBloc
 }
 
 // FUNCTION: 0x000fce80
+// Keeps the game going when its host leaves: another player becomes the host.
 // Reads the hosts' keep-alive messages (candA) and the messages that name a new host (candB), passes the latter on to every
 // player that was not told yet, takes the winner of the two in rank order, and falls back to the next player in
 // rank order when nobody reported.
@@ -819,7 +819,7 @@ static __forceinline void CopyText(char *dst, const char *src)
 }
 
 // FUNCTION: 0x000fd490
-// Lobby callback for a player entering the room (9 stack arguments, address-taken: the 0xFD6B0 listener).
+// Lobby callback for each player in the lobby's list of the game (9 stack arguments, address-taken: the 0xFD6B0 listener).
 // `isLocal`: the local player (fills the session's own record at +0x9A18); otherwise a remote player (takes
 // a pending player for `playerId`, fills its record at +0x4B8 and remembers the name in the recent list).
 // Then, when `refreshHost`, re-derives the host id and marks the session as in a game if we own it.

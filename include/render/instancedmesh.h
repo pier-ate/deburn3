@@ -32,7 +32,7 @@ struct __declspec(align(16)) CInstancedMesh
     char   _padC1[3];
     int   *type;                        // +0xC4 (*type == 9: 24-byte vertices)
     void  *vertexBuffer;                // +0xC8
-    int    rangeMode;                   // +0xCC 1: beyond near only, 2: inside near only
+    int    rangeMode;                   // +0xCC 1: only up to the near distance, 2: only beyond it (the far mesh), 0: both
     float  nearSq;                      // +0xD0
     float  farSq;                       // +0xD4
 
@@ -65,7 +65,8 @@ inline void CInstancedMesh::SetBox(const SMeshBox &box)
     corners[7] = Vec4Add(corners[3], dy);
 }
 
-// The render states of the blur and trail passes and of a frame's start (trackmesh.cpp).
+// The render states for the track (trackmesh.cpp): Render_Begin before it is drawn, ResetBlurPassStates after it, and those of
+// the two passes of the water, the mirrored sky (SetBlurPassStates: the "Blur" in the names is wrong) and the waves.
 void ResetBlurPassStates();     // 0x39140
 void SetBlurPassStates();       // 0x39D60
 void SetWaterPassStates();      // 0x39F60

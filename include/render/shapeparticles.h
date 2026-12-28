@@ -7,7 +7,7 @@
 #include "rw/rwcore.h"
 #include "core/vec4.h"
 
-// One built-in shape (table at 0x00387358, 16 bytes each): a vertex list and a triangle list
+// One built-in shape (table at 0x00387358, 16 bytes each): a vertex list and a triangle strip
 // of byte indices into it.
 struct CShapeDef
 {

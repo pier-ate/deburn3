@@ -1,6 +1,6 @@
 // Race position widget (vtable 0x3AB3B0), src/hud/pos.cpp. Static instances at
-// 0x3FD4A0 (player 0) and 0x3FE5F0 (player 1). Shows the racer position "N/M" and flashes
-// when the racer takes the lead.
+// 0x3FD4A0 (player 0) and 0x3FE5F0 (player 1). Shows the racer position "N/M", which
+// swells when it changes and, in an eliminator, flashes while the racer is last.
 #ifndef HUD_POSITIONWIDGET_H
 #define HUD_POSITIONWIDGET_H
 
@@ -24,9 +24,9 @@ public:
     wchar_t        m_posText[2];        // 0x40 L"N"
     wchar_t        m_totalText[3];      // 0x44 L"/M"
     char           pad4A[2];
-    float          m_leadFlash;         // 0x4C
-    bool           m_flashLead;         // 0x50
-    bool           m_useSlot;           // 0x51 position from progress+4 instead of the rank
+    float          m_leadFlash;         // 0x4C seconds left of the current flash
+    bool           m_flashLead;         // 0x50 flash while the player is last (not in the lead)
+    bool           m_useSlot;           // 0x51 show the place by takedowns (progress+4, takedownRank) instead of the rank
     bool           m_compact;           // 0x52
 };
 

@@ -134,16 +134,16 @@ struct CB3Game
     bool        quit;                   // 0x2e1d8 (0x004D5378; main() ends when it is set)
     char        pad5[0x2e1dc - 0x2e1d9];
     int         pausedBy;          // 0x2e1dc (0x004D537C; -1 = none)
-    int         pauseRequest;                // 0x2e1e0 (0x004D5380; cleared by CModeSlots::Update 0x27700 after 300 s idle)
+    int         pauseRequest;                // 0x2e1e0 (0x004D5380; the player who asks for a pause, -1 = none; CModeSlots::Update 0x27700 asks for player 0 after 300 s idle)
     int         resumeRequest;               // 0x2e1e4 (0x004D5384)
-    // Start-up loading and the screen saver. Must be members: accesses through a cast compile differently (0x16D00).
+    // Start-up loading and the picture rate. Must be members: accesses through a cast compile differently (0x16D00).
     int         loadStep;               // 0x2e1e8 (0x004D5388) LoadStep 0x15F10 state
-    bool        loading;                // 0x2e1ec (0x004D538C) entity load in progress
-    bool        saverRequest;           // 0x2e1ed (0x004D538D) screen-saver request
-    bool        saverOn;                // 0x2e1ee (0x004D538E) screen-saver state mirrored to render state 0x7F
+    bool        loading;                // 0x2e1ec (0x004D538C) the world has been loaded, in spite of the name (PrepareWorld's result)
+    bool        saverRequest;           // 0x2e1ed (0x004D538D) asks for 30 pictures a second (split screen, crash); not a screen saver
+    bool        saverOn;                // 0x2e1ee (0x004D538E) the same once done: a picture every second vertical blank (render state 0x7F)
     char        pad2E1EF;
-    int         stepSaver;              // 0x2e1f0 (0x004D5390) frame step while the saver is on
-    int         stepNormal;             // 0x2e1f4 (0x004D5394)
+    int         stepSaver;              // 0x2e1f0 (0x004D5390) the frame timer's m_mode that the stage wants (g_frameTimerMode)
+    int         stepNormal;             // 0x2e1f4 (0x004D5394) overrides stepSaver unless it is 3
     int         bootState;              // 0x2e1f8 (0x004D5398)
     int         textBankBuf;            // 0x2e1fc (0x004D539C) Data/Global??.bin lock
     int         headBankBuf;            // 0x2e200 (0x004D53A0) Data/Head??.bin lock
@@ -160,11 +160,11 @@ struct CB3Game
     //   6  leave the stage for `nextTask`                  7     start the stage (BeginTask), then 4
     //   8  start the same stage with another track: 9 (BeginTask), then 4
     //   10 as 8 for an online replay with another track or other racers: 11 (BeginTask), then 12
-    //   12 the race is over: the stage sets up its replay (slot 5, IsFinished), then 4
+    //   12 the race is over: the stage sets up its replay (slot 5, StartReplay), then 4
     int         state;                  // 0x2e214
     int         mode;                   // 0x2e218
     bool        worldRunning;                   // 0x2e21c
-    bool        stopWorldRequest;                 // 0x2e21d (0x004D53BD; set by the flow camera 0x1659A0, cleared by 0x15F10)
+    bool        stopWorldRequest;                 // 0x2e21d (0x004D53BD; set by the flow camera 0x1659A0, cleared by Update 0x165F0)
     bool        runWorldRequest;                 // 0x2e21e (0x004D53BE; set by flow handlers)
 
     int  IsHeld();
@@ -175,7 +175,7 @@ struct CB3Game
 
     // src/game/gameobj.cpp.
     void Init();                        // 0x00015A60 (this on the stack, ret 4)
-    bool StartTask();                   // 0x00016E00 (this=EDI): sound service, current->Start(), frame step
+    bool StartTask();                   // 0x00016E00 (this=EDI): sound service, current->Prepare(), frame step
     void UpdateCurrent();               // 0x00017060 (this on the stack, ret 4): net session + current->Update()
     void RenderCurrent();               // 0x000171A0 (this on the stack, ret 4): screen offset, current->Render()
     bool BeginTask();                   // 0x00017250 (this=EAX)

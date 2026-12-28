@@ -19,10 +19,10 @@ public:
     bool       m_04;                    // +0x04
     CB3PlayerCameraManager *m_owner;    // +0x08
     float      m_time;                    // +0x0C
-    float      m_from;                  // +0x10
-    float      m_to;                    // +0x14
-    int        m_mode;                  // +0x18
-    int        m_clockKind;                    // +0x1C
+    float      m_from;                  // +0x10 how long it lasts, seconds
+    float      m_to;                    // +0x14 its strength, 0 to 1
+    int        m_mode;                  // +0x18 which waves it adds up, 0 to 3; 2 has no end
+    int        m_clockKind;                    // +0x1C 0 = the frame time (slow motion too), 1 = real time
 };
 
 // The camera shake (vtable 0x3AA118): each mode adds up some decaying sine waves.
@@ -51,7 +51,7 @@ struct CBlendWave
 struct CFlowPoseObj
 {
     char     pad00[0x10];
-    float    m_fov;                      // +0x10 (advanced by the blend)
+    float    m_fov;                      // +0x10 the field of view, which a shake can change too
     char     pad14[0x20 - 0x14];
     CQuatPos m_pose;                    // +0x20
 };

@@ -65,8 +65,8 @@ static __forceinline void CrashTimerTick()
 }
 
 // FUNCTION: 0x0004fa10
-// Shows the soonest finishing timer's last five seconds as a big digit: the string is rebuilt
-// every frame, and a tick plays when the second changes.
+// Shows the last five seconds as a big red digit that grows as it fades, with a tick at each new second. They are those of
+// the player's crash (with m_allRacers of the crash that ends first), and before any crash those of the event's time limit.
 void CB3HUDCrashTimer::Refresh()
 {
     bool any = false;

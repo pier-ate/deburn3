@@ -44,7 +44,8 @@ void CDebugArrow::Set(const CVec4 &colour, const CVec4 &tail, const CVec4 &tip, 
 }
 
 // FUNCTION: 0x00131a80
-// Draws the boxes of the seven parts as light green wire frames (12 edges, 24 points each).
+// Draws, as light green wire frames (12 edges, 24 vertices each), the boxes of the seven points that a hit can push
+// (physics/partfx.h).
 void CPhysicsDebug::DrawBoxes()
 {
     CVec4 colour;
@@ -124,7 +125,8 @@ static inline float &OwnerFloat(void *base, int off) { return *(float *)((char *
 // CPhysicsDebug.
 static inline SCarDamage *PoseOf(void *owner) { return (SCarDamage *)owner; }
 static inline SCarPartModel *ModelOf(void *model) { return (SCarPartModel *)model; }
-// A small marker rect where the segment between the rest places of the parts `lo` and `hi` passes part 3.
+// A small mark on one side of the car: where the line from its rear corner to its front corner (the rest places of the bones
+// `lo` and `hi`) passes bone 3.
 // `r` and `d` must be vectors of the caller, the same ones for both ticks.
 static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi, const CVec4 *colour, CVec4 &r, CVec4 &d)
 {
@@ -154,9 +156,9 @@ static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bo
 }
 
 // FUNCTION: 0x00131f60 ?DrawOverlay@CPhysicsBody@@
-// Draws the damage model of a car placed by `matrix`: a red arrow for each of the eight part poses, two green rectangles
-// at the anchors of parts 3 and 0, two red marks on the model's side lines, a yellow arrow for both ends of each hinge
-// pair, then the part boxes. The vectors at the top must be shared as they are.
+// Draws the damage model of a car placed by `matrix`: a red arrow for each of the eight bones, two green rectangles
+// where the front and the rear end begin (bones 3 and 0), two red marks on the model's sides, a yellow arrow for each of
+// the two pieces of every part, then the boxes of DrawBoxes. The vectors at the top must be shared as they are.
 void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
 {
     // These make no code, but must stay: the compiler numbers what follows differently without them.

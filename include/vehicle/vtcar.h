@@ -69,7 +69,8 @@ void __stdcall CollideWheelWithWorld(CB3CollidingBody *car);
 // 0x00109270 (rigidbody.cpp, ret 4): puts a body in its start state: no speed, no forces, no contacts, mass 1. Returns true.
 bool __stdcall PrepareCollidingBody(CB3CollidingBody *body);
 // 0x00106720 (rigidbody.cpp, body=EAX, n=ECX, the rest on the stack, ret 0x10): the impulse at a contact point (normal n,
-// closing velocity vel, restitution e): the vector goes to `out`, its size is returned.
+// closing velocity vel, restitution e): the vector goes to `out`, its size is returned,
+// negative (with the same vector) when the two are moving apart.
 float __stdcall ContactImpulse(CB3CollidingBody *body, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 
 #endif

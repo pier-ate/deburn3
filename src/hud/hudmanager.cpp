@@ -223,7 +223,8 @@ CB3HUDLap g_buttonWidget;                                // 0x003FF304
 CB3HUDCrashCombo g_popupBarWidget;                       // 0x003FF338
 
 // FUNCTION: 0x00052ce0
-// Prepares the score list and, in layout 9, the timer; once the race is finished the escape distance takes the timer's place.
+// Prepares the list of an online Road Rage (layout 9) once the teams are known, with the timer for a player of the blue
+// team; the red team (its racers count as finished from the start) sees how far the blue team still has to go instead.
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
 {
     g_scoreListWidget.Init();
@@ -240,8 +241,12 @@ void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
 }
 
 // FUNCTION: 0x00052d50
-// Sets up the components every HUD layout shows (score bar, boost bar, speedometer, position, lap
-// counter, time, awards, timer), chosen by the game mode's layout id (hudLayout, 1..15).
+// Sets up the components shown while driving (score, boost bar, speedometer, position, lap
+// counter, lap time, takedowns, timer), chosen by the game mode's layout id (hudLayout):
+//   1 race, 2 split-screen race, 3 online race           9 online Road Rage
+//   4 Burning Lap of the World Tour, 5 any other         10 crash event, 14 the same for two players
+//   6 eliminator                                         11 online crash in turns, 13 co-operative, 15 competitive
+//   7 Road Rage, 8 split-screen Road Rage                12 no mode asks for it
 void CB3HUDManager::PrepareNormalComponents()
 {
     switch (hudLayout) {
@@ -336,8 +341,8 @@ void CB3HUDManager::PrepareNormalComponents()
 }
 
 // FUNCTION: 0x00053300
-// Creates the widgets of the single-player HUD layouts (CB3HUDManager::hudLayout 1..15; the layout id selects a
-// letterbox / pop-up bar / button / crash breaker combination).
+// Sets up what a layout shows during a crash: the black bars with the line of reasons and the IMPACT TIME prompt, and in
+// crash events the crashbreaker. (2 and 8, the split-screen races, have none of these.)
 void HudInitLayoutWidgetsA(CB3HUDManager *hud)
 {
     switch (hud->hudLayout) {
@@ -373,7 +378,7 @@ void HudInitLayoutWidgetsA(CB3HUDManager *hud)
 }
 
 // FUNCTION: 0x00053420
-// The strike-out / countdown widgets of the same layouts.
+// The big award message of each layout, and in crash events the digit that counts down the last five seconds.
 void HudInitLayoutWidgetsB(CB3HUDManager *hud)
 {
     switch (hud->hudLayout) {

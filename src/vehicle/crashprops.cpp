@@ -249,9 +249,9 @@ bool __stdcall PrepareCrashDirector(SCrashTableInit *table)
 void __stdcall BlendPartSkin(void *record);
 
 // FUNCTION: 0x0010cd10
-// Extra kicks for a racer's crashed car while it slides on its wheels (three or more touching for over 0.1 s), each kind
+// Extra kicks for a racer's crashed car while it slides on its wheels (at most two of them off the ground for over 0.1 s), each kind
 // once per crash: a random one along its length or round its up axis if it still drives straight and fast, or a roll if
-// it slides sideways. Not in the game modes with number 6 or state 3 to 5.
+// it slides sideways. Not in the crash modes (offline type 6, online types 3 to 5).
 void __stdcall UpdateCrashingRaceCar(int index, CRecordTable *table, int unused, float dt)
 {
     CONV_STACK(table);
@@ -335,8 +335,8 @@ CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec);     // 0x00164830 (src/ra
 #pragma inline_depth(0)
 // FUNCTION: 0x0010d1c0
 // Per-frame update of the crash table (0x64ACE8): counts down every racer's crash time (f[0]), adds a second (at most
-// twice) while the car still moves or f[2] has not run out, and ends the crash at zero (0x114D10). Then updates the mark
-// of every traffic car.
+// twice, and not in the crash modes) while the car still moves or f[2] has not run out, and ends the crash at zero
+// (0x114D10). Then updates the mark of every crashed traffic car.
 void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
 {
     CRecordTable *tbl = table;
@@ -658,7 +658,7 @@ struct IMvpCrashFlow
 // One racer slot's crash record in the crash table (g_crashActionDirector + 0x110 + slot * 0x3C).
 struct SMvpCrashRec
 {
-    int   quadrant;     // +0x00 0..3 from the signs of the two local contact z
+    int   quadrant;     // +0x00 0 front to front, 1 its front to the other's back, 2 its back to the front, 3 back to back
     int   kind;         // +0x04 crash kind: 1..10 car pairs, 0xB wall, 0xC another slot's record
     int   quadA;        // +0x08 FindBoxSide of the own box
     int   edgeA;        // +0x0C
@@ -668,14 +668,14 @@ struct SMvpCrashRec
     char  hard;         // +0x19 the other is of type 3/4/5/8/11
     char  fast;         // +0x1A over 130 mph
     char  pad1B;
-    int   otherType;    // +0x1C
-    float time;         // +0x20 crash time left (0x10D1C0 counts it down, then 0x114D10)
-    float f24;          // +0x24
-    char  pad28[4];
+    int   otherType;    // +0x1C the traffic car's m_type; 1 for a racer's car
+    float time;         // +0x20 crash time left (0x10D1C0 counts it down, then 0x114D10); f[0] in CRecordTable
+    float f24;          // +0x24 seconds that were added to it so far (at most 2)
+    char  pad28[4];     // +0x28 f[2]: time for which the crash may not end yet
     float f2C;          // +0x2C 0.25
-    int   i30;          // +0x30
-    int   i34;          // +0x34
-    float f38;          // +0x38
+    int   i30;          // +0x30 1 = it had the extra kick along or round its up axis (0x10CD10)
+    int   i34;          // +0x34 1 = it had the extra roll
+    float f38;          // +0x38 how long no more than two wheels have been off the ground
 };
 // The crash table's per-slot records. Must be indexed as an array of this type.
 struct SMvpCrashTable
@@ -690,8 +690,9 @@ struct SMvpCrashTable
 // record (rec->kind says which way was chosen). After a hit with another car (pair) it works out where both cars were hit, how
 // fast this one was and of what type the other is, and gives the car a push that fits (FireAirRam, and one straight up); some
 // of it by chance, and a player below 120 mph gets none one time in four. After a hit with a wall only a
-// head-on car (fwd . wall normal < -0.707) is pushed. Then the crash time (3 s in a race) and message 0x13 to the
-// player's flow (the crash camera and HUD).
+// head-on car (fwd . wall normal < -0.707) is pushed. Then the crash time (3 s in a race, 15 s in the crash
+// modes, 17 s in the two-player team crash; 7 s and 15 s for a network player) and message 0x13 to the player's camera
+// manager.
 void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int crashInfo)
 {
     CVehicle *c = (CVehicle *)this;
@@ -933,6 +934,8 @@ void StopRaceCarCrashing(int index, CCrashRecords *records)
     ClearCrashingBodies(&g_carMgr, index);
 }
 
+// A traffic car starts to crash because of racer `index`, whose own crash then lasts at least another second. By chance
+// half of the traffic cars may roll over later (UpdateCrashingTraffic).
 // FUNCTION: 0x0010e580
 void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index)
 {
@@ -1102,8 +1105,8 @@ tail:
 }
 
 // FUNCTION: 0x0010ec10
-// Blows a traffic car up: last damage state, then a shock wave that pushes the cars around it, a message to the other
-// players and a kick along or up, by where it was hit. Lets go of its trailer.
+// Blows a traffic car up: last damage state. In the crash modes also a shock wave that pushes the cars around it, a
+// message to the other players and a kick along or up, by where it was hit (`limit`); a trailer comes off its truck.
 void CPoolCar::ExplodeVehicle(const CPartVec3 *vel, int unused, float limit, bool noNet)
 {
     CONV_STACK(unused);

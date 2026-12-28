@@ -1,4 +1,4 @@
-// The background sounds: two that fade into each other (CAmbientAudio), the start sound and the menu loop.
+// The two looped scraping sounds of a car (CAmbientAudio), the static noise and the "FLASH" sound.
 #ifndef AUDIO_AMBIENTAUDIO_H
 #define AUDIO_AMBIENTAUDIO_H
 
@@ -8,11 +8,11 @@
 #include "audio/soundparams.h"
 #include "audio/soundmgr.h"
 
-#define g_ambientBank IN_OBJECT(g_soundMgr, 0x47e0, void **)  // 0x0040FAF0 sound bank of the ambience sounds
+#define g_ambientBank IN_OBJECT(g_soundMgr, 0x47e0, void **)  // 0x0040FAF0 the bank of the scraping sounds
 extern const CgsID kCarScrapeLowSound;      // 0x0039D158
 extern const CgsID kCarScrapeHighSound;      // 0x0039D160
 
-// Two background sounds with their levels.
+// The low (A) and the high (B) scraping sound of one car, with their levels.
 struct CAmbientAudio
 {
     char       pad00[0x10];

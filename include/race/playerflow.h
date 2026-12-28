@@ -176,7 +176,7 @@ struct CB3PlayerCameraManager : CStateMachine
     char             m_padAC8[0xB70 - 0xAC8];
     int              m_trackSideRacer;             // +0xB70 racer index (copied from m_racer)
     char             m_padB74[0xB80 - 0xB74];
-    int              m_trackSideMode;             // +0xB80
+    int              m_trackSideMode;             // +0xB80 0 from the side of the road, 1 from ahead on it (camera/roadsidecamera.h)
     char             m_padB84[0xC18 - 0xB84];
     bool             m_aftermathReached;             // +0xC18
     bool             m_aftermathFixed;             // +0xC19
@@ -187,7 +187,7 @@ struct CB3PlayerCameraManager : CStateMachine
     int              m_index;           // +0xC30 (0x1680FF: stride 0x1050 records at 0x737710)
     int              m_racer;           // +0xC34 index into g_raceState.racers / g_racerSlots
     int              m_keyCursor;       // +0xC38 the next key of the replay camera's table (Tick)
-    int              m_viewState;       // +0xC3C the sub-state of the view the player drives with: 2 or 5
+    int              m_viewState;       // +0xC3C the sub-state of the view the player drives with: 2 (behind the car) or 5 (bumper)
     int              m_curState;             // +0xC40 current sub-state
     bool             m_live;             // +0xC44 sub-states are live (enter/leave are called)
     bool             m_fixedFov;        // +0xC45 the field of view is set back to 90 degrees each frame (only Setup's store, false, is known)
@@ -202,7 +202,7 @@ struct CB3PlayerCameraManager : CStateMachine
     // the vtable; the game's direct calls (0x167400) name the base explicitly.
     virtual void Init(int context, const CStateEntry *table, CStateClock *clock);
     virtual void Shutdown();            // 0x167BE0 (thunk to CStateMachine::Shutdown 0x1B41F0)
-    bool CanContinue();                 // 0x167BF0 (this=ESI)
+    bool CanContinue();                 // 0x167BF0 (this=ESI) really: whether the player's own car is drawn
     float ProgressPercent();            // 0x167E10 (this=EAX, result in XMM0)
     void Setup(int index);              // 0x1673E0 (this=ECX, index=EAX)
     void Tick(float dt);                // 0x167940 (this=ESI, dt on the stack, ret 4)

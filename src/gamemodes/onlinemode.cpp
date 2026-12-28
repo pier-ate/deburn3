@@ -1,5 +1,5 @@
-// What the online game modes share (CModeCOnline): waiting for the other players, the vote and start times, the race snapshot
-// that the host sends round, and handing out points and new lobby slots after a race.
+// What the online game modes share (CModeCOnline): waiting for the other players and agreeing on a common start time, the race
+// itself, sending the results round, passing the best replay (a race snapshot) to everybody, and the places.
 #define OWN_g_snapshot            // this file defines g_snapshot
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -128,8 +128,8 @@ int CNetSession::GetHostId()
 }
 
 // FUNCTION: 0x00029b40
-// Clears the state of an online mode: no times, no lobby slots, the players in their own order without points. Every concrete
-// mode's Construct and LeaveLobby call it.
+// Clears the state of an online mode: no times, no replay to show, the players in their own order without points. Every
+// concrete mode's Construct and LeaveLobby call it.
 void CModeCOnline::Construct()
 {
     m_waitStartTime = -1.0f;
@@ -154,9 +154,9 @@ static const CgsID kFrontEndState030 = 0x94413EDB6B01A028ui64;
 #define g_netClockBase IN_OBJECT(g_netSession, 0x30de0, int *)  // 0x005A3760 (the lobby clock base)
 
 // FUNCTION: 0x00029bf0
-// Leaving an online mode: restart the race clock, return the menu flow to its idle state, tell
-// the player flow whether the mode was restartable, flag every connected player and re-base the
-// network clock.
+// Slot 7, called when the info screen before the event closes: the event begins. The race clock runs, the menus go to
+// their state for the game (0x94413EDB6B01A028), the camera starts (0x10 or, in a mode without a restart, 0x11), every player
+// is sent our car each 5th tick, and the network clock starts from here.
 // Every concrete mode's OnQuit calls it.
 void CModeCOnline::OnQuit()
 {
@@ -217,9 +217,9 @@ void CModeCOnline::OnPostCrashReset(CCarEntity *car)
 }
 
 // FUNCTION: 0x00029df0 ?OnTakedown@CModeCOnline@@UAEXPAUCRacer@@0@Z
-// Slot 23 of the online modes: the race-event bookkeeping, then the boost bar steps up a level
-// (at the top level it is filled and an award is posted instead) and earns boost for the event.
-// CBoostBar::Add (0x17A530) is inlined for the 720-unit earning, so it is written out.
+// Slot 23 of the online modes: counts the takedown for the goals, then the attacker's boost bar gets longer by a level
+// (at the top level it is kept full instead, with a message) and earns 720 boost.
+// CBoostBar::Add (0x17A530) is inlined for the 720, so it is written out.
 void CModeCOnline::OnTakedown(CRacer *victim, CRacer *attacker)
 {
     RecordGoals((const CRaceEvent *)victim, attacker);
@@ -252,9 +252,9 @@ void CModeCOnline::OnTakedown(CRacer *victim, CRacer *attacker)
 }
 
 // FUNCTION: 0x00029f30 ?OnRaceCarCollision@CModeCOnline@@UAE_NHPAUCCarEntity@@0M@Z
-// Online mode's reaction to a car-vs-car event (virtual slot 25): the event kind picks one score
-// callee (1 = mutual "met" marks, 2 = racer check, 3/4 and 5/6 = trade/slam variants); false for an
-// unknown kind. GAME BUG (0x29F30, kept for matching): kind 1 returns `result` without setting it.
+// Slot 25: two racers' cars have touched in the way `kind`: 1 a bump, 2 grinding, 3 and 4 trading paint (from the side, from
+// behind), 5 and 6 a slam (from the side, from behind). The score functions decide whether it counts; false for an unknown
+// kind. GAME BUG (0x29F30, kept for matching): kind 1 returns `result` without setting it.
 bool CModeCOnline::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength)
 {
     bool result;
@@ -292,8 +292,9 @@ void CModeCStated::LeaveLobby()
 }
 
 // FUNCTION: 0x0002a060
-// Drives the online flow's "leave" handshake: m_loadingTrack requests it, and once the game's `loading` flag is
-// up the flow returns to the front end (when `finish`).
+// Loads the track, per frame until it returns true. Loading starts at once, or with `request` only when the player accepts or
+// the films before the event are over. When the world is there (g_game.loading, which means "loaded"), with `finish` the race
+// clock stops and the menus show the event's info screen (0x94413E497BA7576B), which waits for the common start.
 bool CModeCOnline::UpdateLaunch(bool request, bool finish)
 {
     g_netSession.UpdateHostKeepAlive(0);
@@ -339,8 +340,8 @@ void CModeCOnline::BeginCountdownSync()
 
 // FUNCTION: 0x0002a180 ?UpdateWaitInitCountdownHost@@YG_NPAVCModeCOnline@@@Z
 // Once per frame before the start, on the game owner's machine: the host answers the clients' clock requests and a
-// client syncs to the host, the player list is checked, and once everyone said hello (or the wait
-// timed out) every player gets a start message with the common timeout. Returns whether to go on.
+// client syncs to the host, and once everyone has said hello (or the wait took too long) every player gets a start message with
+// the common start time: 5 seconds from now, 10 in road rage. Returns whether the start time is settled.
 bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode)
 {
     if ((LobbyIface().IsConnected() || g_modeOnlineStage) && IsSessionHost(&LobbyIface())) {
@@ -440,10 +441,10 @@ waiting :
 }
 
 // FUNCTION: 0x0002a440 ?UpdateWaitInitCountdownClient@@YG_NPAVCModeCOnline@@@Z
-// Once per frame before the start, on the machines that do not own the game. Until the mode has flagged itself
-// (m_helloSent) the host side answers the clients' clock requests and a client syncs its clock to the host; then, when the clock
-// is stable and nothing has been heard for a second, the host is pinged once. Returns whether
-// the front end's flag is up and keeps m_raceStartTime in step with it.
+// Once per frame before the start, on the machines that do not own the game. Until we have said hello
+// (m_helloSent) the host side answers the clients' clock requests and a client syncs its clock to the host; when the clock
+// is stable, at the earliest a second after the wait began, the host gets our hello message. Returns whether
+// the start message has arrived, and takes the start time from it.
 bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode)
 {
     if (!mode->m_helloSent) {
@@ -480,6 +481,7 @@ bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode)
     return false;
 }
 
+// Waits for the common start time; then the info screen closes, which starts the event (OnQuit).
 // FUNCTION: 0x0002a580
 bool CModeCOnline::UpdateWaitCountdown()
 {
@@ -495,8 +497,9 @@ bool CModeCOnline::UpdateWaitCountdown()
 #define g_pausePageStorage IN_OBJECT(g_screenMgr, 0x54, char (*)[])  // 0x005593E4 (a CB3PausePage screen; raw storage: it has virtuals)
 
 // FUNCTION: 0x0002a5d0
-// The race online, once per frame: every racer gets a start time and its score is updated, the pause page opens when
-// the active player asks for it, and the result is whether every local racer has finished.
+// The race online, once per frame: every racer gets a start time (3 seconds, or 7 for the pursuers of the road rage, whose
+// `finished` is set from the start) and its score is updated, START opens the pause page (the race goes on), and the result is
+// whether every local racer has finished.
 bool UpdateRacing()
 {
     CONV_ALIGN_NEED();
@@ -607,9 +610,9 @@ static __forceinline int GmBreakerScale(int a, int mode, int b)
 }
 
 // FUNCTION: 0x0002a720 ?UpdateSendResults@@YA_NXZ
-// The online results.
-// Stamps every player's peer message and ping clock, folds the local racer's Crash Breaker result into the lobby
-// slot (kind -> scale -> score deltas sent through the link), then applies the pending profile. Always returns true.
+// After the event: sends our result to all players (message type 0xC). In the Double Impact a score stealer swaps the two
+// players' crash scores; in the Team Crush both players' pickups together make one multiplier (GmBreakerKind), and both totals
+// go up. In both the crash damage is then added to the profile, once. Always returns true.
 bool UpdateSendResults()
 {
     g_netSession.UpdateHostKeepAlive(false);
@@ -717,7 +720,7 @@ static __forceinline SNetSlot *FindSlotInline(int id)
 }
 
 // FUNCTION: 0x0002ab80
-// True once every player seen in the last minute has a lobby slot; then the pending block is kept.
+// True once the result of every player heard in the last minute is in (has a session slot); then our own is kept for the menus.
 bool UpdateSyncResults()
 {
     g_netSession.UpdateHostKeepAlive(0);
@@ -738,8 +741,8 @@ bool UpdateSyncResults()
 }
 
 // FUNCTION: 0x0002ac30
-// Clears the lobby slots and picks as slot 0 the connected player with the best value (ties:
-// lowest id), starting from the local player.
+// Before the winning replay: picks the player with the best crash score (ties: lowest id), whose replay everybody will see, and
+// stops the race clock.
 void CModeCOnline::PrepareToSyncReplay()
 {
     g_netSession.UpdateHostKeepAlive(0);
@@ -772,11 +775,10 @@ void CModeCOnline::PrepareToSyncReplay()
 }
 
 // FUNCTION: 0x0002ad10 ?UpdateSyncReplay@@YA_NPAVCB3OnlineTurnBasedCrashLogic@@@Z
-// Online host/client snapshot hand-off. A client waits for the host's snapshot and
-// receives it; the host offers its snapshot to every player that has not got it yet. Returns
-// true when the snapshot was received (client) or every live player has been served (host).
-// m_replayPlayers holds the host's player id and then the eight ids already served. The order of the statements must
-// stay, and the free slot must be stored through `mode`.
+// Passes the winning replay round, per frame until it returns true. The player whose replay it is (m_replayPlayers[0], here
+// `hostId`, which need not be the host) sends the recording to every player that has not got it yet and is done when all live
+// players have it (their ids are in m_replayPlayers[1..8]); the others wait until it has arrived. The order of the statements
+// must stay, and the free slot must be stored through `mode`.
 bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode)
 {
     g_netSession.UpdateHostKeepAlive(0);
@@ -903,8 +905,8 @@ void SyncSnapshotToSession()
 }
 
 // FUNCTION: 0x0002b030
-// Leaves for the front end: after any online event but a race (type 0) the front end's request takes the result
-// (OnRaceFinished), then the menu flow is switched to its state (SetState inlined).
+// The event is over: after any online event but a race (type 0) the front end's request takes the result (OnRaceFinished), then
+// the menus show the results of an online event (state 0x943D84EEB02101E9; SetState inlined).
 void ReturnToFrontEndIfNeeded()
 {
     if (g_game.current->mode->GetOnlineGameModeType())
@@ -936,7 +938,7 @@ void CModeCStated::SetGameModeStatusMessageArrived(int playerId, unsigned char s
     }
 }
 
-// Mark every connected player's send state as pending, stamped with the network clock.
+// Sends every player the game mode message (type 0x14) with the status `state`, unless one is still on its way.
 static __forceinline void MarkPlayers(unsigned char state)
 {
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
@@ -975,7 +977,7 @@ void MarkPlayersPending4()
 }
 
 // FUNCTION: 0x0002b2b0
-// Once the mode has been told to quit (m_quitRequested), return to the front end.
+// Once the mode has been told to quit (m_quitRequested): ends the player's race, closes the pause page and leaves for the lobby.
 bool CModeCOnline::QuitIfRequested()
 {
     if (m_quitRequested) {
@@ -997,7 +999,7 @@ bool CModeCOnline::QuitIfRequested()
 }
 
 // FUNCTION: 0x0002b330
-// qsort-style comparator: descending key, then descending tie-breaker.
+// qsort-style comparator: descending key, then ascending tie-breaker.
 int CompareRankEntries(const SRankEntry *a, const SRankEntry *b)
 {
     if (a->m_key < b->m_key)
@@ -1064,8 +1066,8 @@ int __stdcall PlaceByScore(int score, int playerId)
 }
 
 // FUNCTION: 0x0002b4c0
-// Returns the local player's place: every lobby player with a slot, plus the local one, is sorted by
-// score and the entry matching (score, playerId) is looked up; 7 if the pair is not found.
+// The 0-based place of a player in a race: every player whose result is in, and the local one, sorted by finish time (`score`
+// is one), the shortest first; 7 if the pair (time, player) is not found.
 int __stdcall PlaceByScoreF(float score, int playerId)
 {
     SRankEntryF entries[8];

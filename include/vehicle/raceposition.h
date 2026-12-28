@@ -1,5 +1,5 @@
-// The race-results block in the world object (world+0x126B50) and the racer ordering used to
-// fill it (src/vehicle/raceposition.cpp).
+// The order of the racers during a race, and the state of the tags over the rivals' cars (world+0x126B50;
+// src/vehicle/raceposition.cpp).
 #ifndef VEHICLE_RACEPOSITION_H
 #define VEHICLE_RACEPOSITION_H
 

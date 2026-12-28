@@ -438,7 +438,7 @@ void CB3OfflineSingleCrashLogic::OnWorldPrepared()
 bool CB3OfflineSingleCrashLogic::IsAftermathPlaying() { if (m_state == 4) return true; return false; }
 
 // FUNCTION: 0x00026c20 ?EndEvent@CB3OfflineSingleCrashLogic@@QAEXXZ
-// Ends the race and opens the menu behind it. The modes' Update have inlined copies (0x25271, 0x26F51).
+// The aftermath screen is left: the event is over, and unless a replay runs its results go to the menus.
 void CB3OfflineSingleCrashLogic::EndEvent()
 {
     m_finished51 = true;

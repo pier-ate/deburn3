@@ -148,8 +148,8 @@ public:
     int           m_numB;               // +0xEC (0x739C4C)
     int           m_state;              // +0xF0
     int           m_F4;                 // +0xF4
-    int           m_section;            // +0xF8 (0x739C58) the camera's section
-    int           m_unread;             // +0xFC set to 0 with m_section; no reader known
+    int           m_section;            // +0xF8 (0x739C58) the first player's section on the grid (CB3PlayerCar::Prepare)
+    int           m_unread;             // +0xFC the second player's, written as m_section[1]; no reader known
 };
 
 // The streamer of one view: its ring of geometry (A) and lighting (B) blocks.

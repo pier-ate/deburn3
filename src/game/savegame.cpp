@@ -55,7 +55,7 @@ extern const CStateEntry g_memCardSlaveStates[];  // 0x00384F68 (profile/profile
 // with MergeRecords (0x1F6F0, profile/records.h).
 
 static const CgsID kStateMasterBootCheck     = 0x93CB4D008244256Fui64;
-static const CgsID kStateMasterSaving   = 0x93CB4D00E7330B63ui64;   // "MCSLAVSAVING"
+static const CgsID kStateMasterSaving   = 0x93CB4D00E7330B63ui64;   // "MCMASTSAVING"
 static const CgsID kStateMasterPreSaveCheck     = 0x93CB4D00D778FCEFui64;
 static const CgsID kStateMasterLoading   = 0x93CB4D00BE87CA23ui64;
 static const CgsID kStateMasterIdle    = 0x93CB4D00AA95607Fui64;
@@ -64,9 +64,9 @@ static const CgsID kStateSlaveCheckForCard  = 0x93D12267661960F7ui64;
 static const CgsID kStateSlaveFormatting   = 0x93D1226778721623ui64;
 
 // Fields of the save flow's states (saveflow.cpp, CSaveFlowObject) read here.
-#define g_saveLoadPending IN_OBJECT(g_memCardMaster, 0x48, int *)    // 0x003F9BE8 (m_load.m_18)
-#define g_saveLoadResult IN_OBJECT(g_memCardMaster, 0x4c, int *)     // 0x003F9BEC (m_load.m_retry)
-#define g_loadRetry IN_OBJECT(g_memCardMaster, 0x80, int *)   // 0x003F9C20 (m_delete.m_retry)
+#define g_saveLoadPending IN_OBJECT(g_memCardMaster, 0x48, int *)    // 0x003F9BE8 (m_preSaveCheck.m_18)
+#define g_saveLoadResult IN_OBJECT(g_memCardMaster, 0x4c, int *)     // 0x003F9BEC (m_preSaveCheck.m_retry)
+#define g_loadRetry IN_OBJECT(g_memCardMaster, 0x80, int *)   // 0x003F9C20 (m_loading.m_retry)
 
 // FUNCTION: 0x000182e0 ?CurrentStateId@@
 // The compiler's own copy of the header inline (include/cg1/statemachine.h).
@@ -229,7 +229,7 @@ static inline void MarkSlotsEmpty()
 }
 
 // FUNCTION: 0x00018700
-// Start loading: hand over to the master flow if a load is already running.
+// Before a save: looks what is in the three slots (CB3MCMasterPreSaveCheckState), or starts anew if that already runs.
 void StartPreSaveCheck()
 {
     MarkSlotsEmpty();
@@ -254,6 +254,7 @@ void StartLoad()
     g_memCardMaster.SetState(kStateMasterLoading, 0);
 }
 
+// It stops nothing: it starts the check that the game makes at its start (CB3MCMasterBootCheckState).
 // FUNCTION: 0x00018810
 void StopSaveFlow()
 {

@@ -45,6 +45,7 @@ void SeriesFinish()
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
+// Restarts the race that was just run (state 7 of the game, game/b3game.h).
 // FUNCTION: 0x0002d300
 void SeriesAbort()
 {

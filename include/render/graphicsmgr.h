@@ -52,7 +52,7 @@ public:
     void SetView(int view);                     // 0x2F380 (radialblur; this in EDI, ret 4)
     void BeginView(int view);                   // 0x2F330 (radialblur; this in EAX, view in ECX)
     void SetSplitViews();                       // 0x2F480 (radialblur; this in ESI)
-    void RenderWater(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI)
+    void RenderWater(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI): begins a view, draws no water
     void FreeViewTargets();                          // 0x2EE70 (this in ESI)
     void ReflectView(float height);             // 0x40500 (water; this in ESI, height on the stack, ret 4)
     void CompositeView(const float *view);      // 0x3DA90 (water; this in EAX, view record on the stack, ret 4)
@@ -82,10 +82,10 @@ public:
     int         m_splitMode;                    // +0x050 0 full screen, 1 one of the half views, 2 both of them set up
     bool        m_viewHasWorld;                 // +0x054
     unsigned char m_drawWorld, m_drawBlurredWorld;                   // +0x055 set to 1 by InitGlassOverlay, like all switches here
-    unsigned char m_farLightChainsOn;           // +0x057 switches: what RenderStreamCube and its neighbours draw (world/entitymgr.cpp)
-    unsigned char m_nearLightChainsOn;          // +0x058
-    unsigned char m_sceneryOn;                  // +0x059 the instanced scenery
-    unsigned char m_meshInstancesOn;            // +0x05A
+    unsigned char m_farLightChainsOn;           // +0x057 the streamed part of the track in the picture (world/entitymgr.cpp),
+    unsigned char m_nearLightChainsOn;          // +0x058 and in the environment cube map
+    unsigned char m_sceneryOn;                  // +0x059 the instanced scenery in the picture,
+    unsigned char m_meshInstancesOn;            // +0x05A and in the cube map
     unsigned char m_crashPropsOn;               // +0x05B
     unsigned char m_5c;                         // +0x05C (the one that starts at 0)
     unsigned char m_trafficDrawOn;              // +0x05D
@@ -148,7 +148,7 @@ public:
     DWORD       m_sunPS;                        // +0x454
     DWORD       m_sunTestVS;                    // +0x458 the test how much of the sun is seen (FlushFlareA)
     DWORD       m_sunTestPS;                    // +0x45C
-    DWORD       m_blurVS;                       // +0x460 (0x004D65D0) vertex shader of the blur quads (0x39D60)
+    DWORD       m_blurVS;                       // +0x460 (0x004D65D0) the water's first pass, the mirrored sky (0x39D60)
     DWORD       m_blurPS;                       // +0x464 (0x004D65D4)
     DWORD       m_waterVS;                      // +0x468 (SetWaterPassStates 0x39F60: the pass with the water's bump maps)
     DWORD       m_waterPS;                      // +0x46C

@@ -108,7 +108,7 @@ struct SCarPartModel
     CMatrix        partBase[CAR_MAX_PARTS]; // +0xD00 copied to damage +0x180; row 3 read by 0x12B590
     CVec4          boxMax;             // +0xE80 the greatest corner of the car's box (0x130B40, 0x12C670, 0x18EF10)
     CVec4          boxMin;             // +0xE90 the smallest
-    CVec4          partBox[CAR_MAX_PARTS][2]; // +0xEA0 per part: box corners (0x122830, 0x126D40)
+    CVec4          partBox[CAR_MAX_PARTS][2]; // +0xEA0 per part: greatest and smallest corner of its box (0x122830, 0x126D40)
     CVec4          payloadBox[8][2];    // +0xF60 the same for the payload parts (0x1069C0)
     char           hull[0x1664 - 0x1060]; // +0x1060 the car's hull, copied to car +0x220 (0x122C20)
     SCarFxPoint   *pointLists[18];      // +0x1664 per ECarPoints: the points of that kind on the car

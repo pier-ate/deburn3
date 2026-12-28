@@ -130,10 +130,10 @@ struct CScoreCombo;
 // What caused a racer's crash. Credit (0x1994D0, combo.cpp) reads it for the takedown kind.
 struct CAwardTracker
 {
-    bool    m_byRacer;                  // +0x00 the hit came from a racer (signature takedown zones)
+    bool    m_byRacer;                  // +0x00 the car hit a wall, no racer (vehicle/playercarphysics.cpp CMvpWallCrash)
     bool    m_byTraffic;                // +0x01 the hit came from a traffic car
     char    m_pad02[2];
-    int     m_04;
+    int     m_04;                       // +0x04 the wall's surface when m_byRacer
     char   *m_hitter;                   // +0x08 the traffic car's CB3TrafficVehicle record when m_byTraffic
     CRacer *m_racer;                    // +0x0C the other racer
 
@@ -154,7 +154,7 @@ enum EComboStep
     COMBOSTEP_RUBBING      = 0,
     COMBOSTEP_GRINDING     = 1,
     COMBOSTEP_TRADE_PAINT  = 3,
-    COMBOSTEP_HEAD_ON      = 4,         // trading paint head-on
+    COMBOSTEP_HEAD_ON      = 4,         // a nudge from behind (message NUDGE!), not head-on
     COMBOSTEP_SLAM         = 5,
     COMBOSTEP_NONE         = 7,
 };
@@ -168,7 +168,7 @@ enum
 // Its functions are declared here and defined in score/combo.h (Post), score.cpp and combo.cpp.
 struct CScoreCombo
 {
-    int     m_slamKind;                 // +0x00 CarsMeeting's answer for the last slam
+    int     m_slamKind;                 // +0x00 CarsMeeting's answer for the last slam: 0 slam, 1 shunt, 2 sideswipe, 3 T-bone
     bool    m_slamWeakVictim;           // +0x04 the victim was slow, crashing or just back
     bool    m_slamBoosting;             // +0x05 the attacker was boosting
     bool    m_revenge;                  // +0x06 the last takedown: revenge
@@ -200,7 +200,7 @@ struct CScoreCombo
     int     m_revengeCount;             // +0x124
     int     m_numAftertouch;            // +0x128 aftertouch takedowns so far
     int     m_signature;                // +0x12C number of the last signature takedown, -1 for none
-    int     m_award;                    // +0x130 award message id shown (0xC3..0xC7 rank lowest)
+    int     m_award;                    // +0x130 award message shown (a row of g_awardRowTab, hud/primarymessage.cpp); a higher one replaces a lower
     int     m_awardValue;               // +0x134
     float   m_awardTime;                // +0x138 race time the award was posted
     int     m_awardLevel;               // +0x13C tracker level of an air, oncoming, drift or near-miss award

@@ -143,15 +143,15 @@ struct CB3CrashCameraDirector
     CB3PlayerCameraManager *m_flow;            // +0x0C
     SClusterCamera *m_camera;       // +0x10 CB3PlayerCameraManager::m_crashCamera
     struct SFlowPose *m_context;    // +0x14 CB3PlayerCameraManager::m_pose
-    float        m_elapsed;              // +0x18 elapsed
-    float        m_timeLeft;              // +0x1C
+    float        m_elapsed;              // +0x18 seconds since Start; 0 = the first frame
+    float        m_timeLeft;              // +0x1C seconds this shot stays at least
     int          m_numShots;              // +0x20
-    int          m_impactShot;              // +0x24
-    int          m_flowIndex;              // +0x28 flow index
-    int          m_shotState;              // +0x2C
-    bool         m_insideVehicle;              // +0x30
-    bool         m_replay;              // +0x31
-    bool         m_raised;          // +0x32 the camera has been raised because the road ahead has a type-5 node (UpdateCrash)
+    int          m_impactShot;              // +0x24 the next of GetRigImpact's four places
+    int          m_flowIndex;              // +0x28 the player's number: of the flow, the record and the world stream
+    int          m_shotState;              // +0x2C crash events 1 to 4 (UpdateCrashMode), else 5 and 6 (UpdateCrash)
+    bool         m_insideVehicle;              // +0x30 the camera was inside a vehicle once; it then stays further away
+    bool         m_replay;              // +0x31 the replay of a crash event
+    bool         m_raised;          // +0x32 the camera has been raised because the car is at a blocked road node (UpdateCrash)
     bool         m_active;              // +0x33
 
     bool Start(bool b);             // 0x1654C0 (this=EAX, ret 4)
@@ -169,8 +169,8 @@ struct CB3CrashCameraDirector
     void UpdateCrash(float dt);     // 0x165FA0 (this=EDI, ret 4)
     // 0x1662A0 (this=EAX, p on the stack, ret 4): re-frame test.
     bool FindInterpRig(void *p);
-    // 0x1666A0 (this=EAX, five stack args, ret 0x14): picks a camera distance triple for the part's
-    // state and forwards to GetBestFitRigRotate (returns its 0/1/2 in EAX; 0x1662A0 reads it).
+    // 0x1666A0 (this=EAX, five stack args, ret 0x14): picks height, distance and field of view by the size of
+    // the crash and forwards to GetBestFitRigRotate (returns its 0/1/2 in EAX; 0x1662A0 reads it).
     int  GetMostInterestingRigRotate(CB3ClusterRig *snap, void *ctl, CB3ChildBody *e, int a, bool b);
     // 0x166790 (this=EDI, e=EAX, seven stack args, ret 0x1C): builds 16 candidate
     // shots around the entry, scores them and applies the chosen one to `snap`; *out = its score.

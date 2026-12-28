@@ -125,7 +125,9 @@ extern int g_comboRepeatPoints[];                   // 0x003F75DC (20/30)
 extern int g_comboRepeatPointsSlam[];               // 0x003F7604 (40/50/30)
 #define COMBO_REPEAT(level, kind) ((level) + (kind) * 2 - 5)     // level 1-2, kind 2-4: entry 0-5 behind the four empty ones
 extern const unsigned char g_comboEventMsg[15] = { 55, 56, 57, 58, 59, 60, 61, 62, 63, 68, 68, 68, 64, 64, 64 }; // 0x003A4B04 (event + kind * 3, kind 0-4)
-extern const unsigned char g_slamMsgOwn[20] = {          // 0x003A4B14, slam kind 0 is empty
+// The message of a slam by CarsMeeting's kind (slam, shunt, sideswipe, T-bone), four each: plain, EXTREME (a weak victim), BOOST
+// (the attacker boosts), both. ScoreComboStep skips the first four of the attacker's.
+extern const unsigned char g_slamMsgOwn[20] = {          // 0x003A4B14
     0, 0, 0, 0,
     69, 70, 71, 72, 85, 86, 87, 88, 93, 94, 95, 96, 77, 78, 79, 80,
 };
@@ -151,9 +153,9 @@ extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown
 extern int   g_revengePoints;           // 0x003F7470 (350) the revenge bonus
 extern int   g_psycheOutPoints;        // 0x003F7474 (150) a Psyche Out (message 0xA9)
 extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown (flagB; message from g_slamMessages)
-extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns for the quick chain
-extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for the long chain
-extern int   g_takedownChainPoints[10];  // 0x003F7508 quick chain [0..], long chain [3..] (the game indexes up to 4)
+extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns for a double takedown
+extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for a takedown spree
+extern int   g_takedownChainPoints[10];  // 0x003F7508 [0..3] double takedown, [4..7] spree, [8..9] double revenge
 extern const unsigned char g_slamMessages[5] = { 170, 171, 172, 173, 174 }; // 0x003A4B38
 // { message, points, variants } of the scoring events (declared in score/combo.h).
 extern const SScoreEventInfo g_scoreEvents[30] = {       // 0x003A4B40
@@ -166,7 +168,7 @@ extern const SScoreEventInfo g_scoreEvents[30] = {       // 0x003A4B40
 const float krZoneWhole = 1.0f;                          // 0x003A4BB8, reader not known
 inline float UnplacedConstants496b(float r) { return r * krZoneWhole; }
 
-// A signature-takedown zone: a track section range where a racer takedown gets its own message (67 entries).
+// A signature-takedown zone: a track section range where a takedown into a wall gets its own message (67 entries).
 struct STakedownZone
 {
     CgsID         track;                // +0x00 the track id (compared with g_raceState.trackIdLo/Hi)
@@ -299,11 +301,11 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
 }
 
 // FUNCTION: 0x001994d0
-// Credits `combo`'s racer with a takedown of `victim`: picks the message (standard 0x93, the traffic kind 0x94..0x9C,
-// a racer 0x9D, a signature zone/car from the tables, flagA = Psyche Out 0xA9, or flagB = aftertouch), posts it with the
+// Credits `combo`'s racer with a takedown of `victim`: picks the message (standard 0x93, into traffic 0x94..0x9C by its type,
+// into a wall 0x9D (m_byRacer, in spite of the name), a signature zone/car from the tables, flagA = Psyche Out 0xA9, or flagB = aftertouch), posts it with the
 // points, counts the kind (aftertouch, signature or standard: the TAKEDOWN BREAKDOWN rows),
-// pays the quick chain (double takedown), the long chain (spree) and the revenge bonus, and adds the points to the racer's
-// totals. Must stay: m_hitter read again for `driver`, and the tables indexed at each use.
+// pays the double takedown, the spree and the revenge bonus, and adds the points to the racer's totals. A sixth takedown
+// within the short time takes the next table's first entries: 300 points and the message REVENGE!. Must stay: m_hitter read again for `driver`, and the tables indexed at each use.
 void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char flagA, unsigned char flagB)
 {
     float now = combo->m_racer->progress.time;
@@ -502,7 +504,7 @@ void ScoreComboPostC(CScoreCombo *combo)
     combo->Post(0x36, g_youWereLuckyPoints, 1, false);
 }
 // FUNCTION: 0x00199d60
-// Posts award 0xC3. One caller (0x29E68, game-mode rules).
+// Posts award 0xC3, BOOST LOCKED! One caller (0x29E68, game-mode rules).
 void CScoreCombo::PostAwardC3()
 {
     Post(0xC3, 0, -1, false);
@@ -533,7 +535,7 @@ void CScoreCombo::ScoreEvent(int event)
 }
 
 // FUNCTION: 0x00199eb0
-// Award 0xC5 + type (types 0..2) with a value. One caller (0x25E4B, game-mode rules).
+// Award 0xC5 + type (an EMedal: GOT BRONZE / SILVER / GOLD MEDAL!) with a value. One caller (0x25E4B, Road Rage).
 void CScoreCombo::PostAward(int type, int value)
 {
     switch (type) {
@@ -559,12 +561,12 @@ int CScoreCombo::CurrentEvent() const
 }
 
 // FUNCTION: 0x0019a050
-// One scoring event on a racer's combo (kind: 0 rubbing, 1 grinding, 3 / 4 Trading Paint (4 = head-on), 5 slam; victim the
-// other racer).
-// A repeat on the same victim within a second of the last step grows the combo count (kind 2, or 3 when the
+// One scoring event on a racer's combo (kind: 0 rubbing, 1 grinding, 3 Trading Paint, 4 a nudge from behind, 5 slam; victim
+// the other racer).
+// A repeat on the same victim more than a second after the count last changed grows the combo count (kind 2, or 3 when the
 // victim's own combo targets us and is newer; 4 for another victim) and posts the repeat message and points on
 // both sides. Otherwise the event's message: slams from the slam tables (own and victim), others from the event
-// table, where 0x40 is head-on Trading Paint (0x41/0x43 while the attacker boosts, else 0x40/0x42). Records the
+// table, where 0x40 is NUDGE! (0x41/0x43 BOOST NUDGE! while the attacker boosts, else 0x40/0x42). Records the
 // victim and the time on both. The repeated stores and table indices must stay.
 void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int value, int event)
 {

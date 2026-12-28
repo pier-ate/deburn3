@@ -311,8 +311,8 @@ int CB3StageLogic::AssignStartPositionIndex(int racerIndex)
 }
 
 // FUNCTION: 0x000242e0
-// Counts an event of the race (called by the slot-23 overrides 0x278B0 and 0x29DF0) and, in a player's own event, checks the
-// goals; when one is met for the first time, the player gets a message.
+// Counts a takedown (called by the slot-23 overrides 0x278B0 and 0x29DF0; `event` is its victim) and, for player 1 outside split
+// screen and the crash modes for several players, checks the goals; when one is met for the first time, the player gets a message.
 void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
     const CGoalSet *set = reinterpret_cast<const CGoalSet *>(g_profile);

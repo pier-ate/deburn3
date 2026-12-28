@@ -19,7 +19,7 @@ public:
 
     bool   m_04;                        // +0x04
     char   pad05[0x10 - 0x05];
-    char   m_carMatrix[0x40];                  // +0x10 the slot car's matrix at Begin (a CMatrix member would
+    char   m_carMatrix[0x40];                  // +0x10 the car's matrix of the last frame (a CMatrix member would
                                         //       align the class to 16 and move the fields)
     float  m_distance;                        // +0x50 distance to the followed car (Setup)
     float  m_yaw;                        // +0x54 yaw to it, degrees

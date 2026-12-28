@@ -63,7 +63,8 @@ CVec4 GetPositionAtParam(unsigned short i, CRoadTrackNodes *tbl, int base, float
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane);
 
 // FUNCTION: 0x0015f550
-// The field of view, in degrees, that shows a height of krShotViewHeight at distance d.
+// The field of view, in degrees, for a car at distance d: half the angle of the slope of krShotViewHeight (10 m) at that
+// distance, held between g_fovMin and g_fovMax.
 float __stdcall FovFromDist(float d)
 {
     float t = krShotViewHeight / d;
@@ -87,7 +88,7 @@ extern float g_camAimStep;              // 0x003F722C (0.3)
 // The numbers of Prepare 0x15F5E0.
 #define kShotMinDist    15.0f                   // 0x003B16B4
 #define kShotMaxDist    50.0f                   // 0x003B16B8
-#define kShotSide g_k3A7F34                     // 0x003A7F34 10.0f side offset of the far edge (mode 1)
+#define kShotSide g_k3A7F34                     // 0x003A7F34 10.0f to the side, where there is no lane beside the road (mode 1)
 #define kShotFovAhead   60.0f                   // 0x003B17E8 (mode 1)
 #define kShotFovRoadside g_k3A795C              // 0x003A795C 25.0f (mode 0)
 
@@ -107,10 +108,10 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
 // FUNCTION: 0x0015f5e0?Prepare@CB3BehaviourTrackSide@@UAE_NPAUCCamOut@@@Z
 // Activates the shot (CB3PlayerCameraManager::SetActiveBehaviour calls slot 2 with flow+0x250 when it switches to this camera; the
 // race finish switches to it). The shot follows racer m_racer's road position (m_road/m_node, m_fraction = how
-// far it is from that point to the next). Mode 1: a point 15..50 m (the racer's +0x64) ahead on the road, halfway to the
-// road's edge, looks further along the road from 4.25 m up (fov 60). Mode 0: the farther of the two neighbouring roads (or the side
-// the racer's road continues on) at 2 x speed (15..50 m) ahead, 2.5 m up at the lane edge, aimed at the racer
-// with capped steps (as Update), fov 25, then Place(out, 5).
+// far it is from that point to the next). Mode 1: a point one second (15..50 m) ahead on the road, halfway to
+// the lane beside it, looks further along the road from 4.25 m up (fov 60). Mode 0: the edge of the road that is farther from the
+// racer (or the edge of the racer's own lane if that is an outermost one), two seconds (15..50 m) ahead, 1 m off the lane and 2.5 m
+// up, turned until the racer is near the middle of the picture (as Update), fov 25, then Place(out, 5).
 bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
 {
     CRacer *racer = g_raceState.racers[m_racer];
@@ -260,8 +261,8 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
 }
 
 // FUNCTION: 0x00160080 ?Update@CB3BehaviourTrackSide@@UAEXPAUCCamOut@@M@Z
-// Re-aims the shot held in `out` at racer m_racer: the quat/pos in out give the current pose; the yaw and
-// pitch toward the racer are capped by steps scaled by out->m_fov, the roll is levelled, the
+// Re-aims the shot held in `out` at racer m_racer: the quat/pos in out give the current pose; the camera turns
+// only as far as the racer is out of a zone round the middle of the picture (shares of out->m_fov), the roll is levelled, the
 // fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
 void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
 {

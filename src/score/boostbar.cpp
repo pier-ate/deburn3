@@ -124,8 +124,8 @@ bool CBoostBar::Reset()
 }
 
 // FUNCTION: 0x0017a480
-// Drains the bar while boosting and ends the boost when it runs dry (or, for a minimum-length boost, once the minimum time
-// is over); then updates the effects. The stores that end the boost must stay written out in both arms.
+// Drains the bar while boosting and ends the boost when it runs dry or, if it was let go (m_boostRelease), once the minimum
+// time is over; then updates the effects. The stores that end the boost must stay written out in both arms.
 void CBoostBar::Update(CRacer *racer)
 {
     float now = racer->progress.time;
@@ -157,8 +157,8 @@ void CBoostBar::Update(CRacer *racer)
 }
 
 // FUNCTION: 0x0017a530
-// Adds earned boost, scaled by the bar's multiplier and the game mode's earning scale. Not while a
-// replay is showing. 13 callers (score handlers 0x1946D9.., game modes 0x29E7E, AI 0x171DEA).
+// Adds earned boost, scaled by the bar's multiplier and the game mode's earning scale. Not in
+// crash events. 13 callers (score handlers 0x1946D9.., game modes 0x29E7E, AI 0x171DEA).
 void CBoostBar::Add(float amount)
 {
     if (g_game.IsCrashMode())
@@ -175,7 +175,7 @@ void CBoostBar::Add(float amount)
 
 // FUNCTION: 0x0017a5b0
 // Starts a boost if the bar holds at least the minimum and the recovery time since the last boost
-// has passed. Part of the boost already earned towards the next bar carries over. Callers: the
+// has passed. The longer the car went without boost and the fuller the bar, the stronger the effects (m_carried). Callers: the
 // player car update (0x117F90) and the AI car update (0x105340).
 bool CBoostBar::TryStart(CCarEntity *car)
 {

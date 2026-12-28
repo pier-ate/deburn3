@@ -215,6 +215,8 @@ void CRoadNode::RefreshTimes(float t, bool onlyDue)
     }
 }
 
+// Each frame: starts the traffic that is due at the node. With `all` the planned traffic (AdvanceLink; while a crash scene runs
+// as if 45 seconds had passed), else the free traffic (StepLink). c is the time.
 // FUNCTION: 0x001a5880
 // The two AdvanceLink calls must stay, not one call with a ?: argument.
 void CRoadNode::UpdateLinks(bool all, int a, unsigned short b, float c, bool flag)
@@ -417,6 +419,7 @@ CSpawnEntry *PickSpawnEntry(int kind)
     return 0;
 }
 
+// The id of the one vehicle (CTrafficData::fixedKeys) that a node for special traffic starts, 0 = none.
 // FUNCTION: 0x001a5f40
 unsigned __int64 CRoadNode::GetTypeInfo()
 {
@@ -450,6 +453,7 @@ unsigned char CSpawnEntry::PickColour()
     return i;
 }
 
+// Fills each lane with cars from this node to the next one on it, or to its end (RunLink). a, b: the start markers and their number.
 // FUNCTION: 0x001a5fe0
 void CRoadNode::StepLinks(int a, int b)
 {
@@ -624,6 +628,8 @@ int CRoadNode::PickSlot(int group, float scale)
     return 1;
 }
 
+// Whether a car may start at this point of the lane: the lane is that long, and with two local players the point does not lie in
+// the stretch around the other one. `side` is the player.
 // FUNCTION: 0x001a6610
 bool CRoadNode::CanUse(int link, int side, int point)
 {
@@ -639,9 +645,9 @@ bool CRoadNode::CanUse(int link, int side, int point)
 }
 
 // FUNCTION: 0x001a6680
-// Picks how many points away from `point` a car moves: with the chance given by the node's times it
-// stays on the current point's time, otherwise it spreads the remainder over the neighbouring
-// points (below and above) and picks one, giving back its direction in *dir and the time left in *pos.
+// Which of the node's lanes a car of kind v that comes on lane `point` goes on with: returns how many lanes aside (0 = it stays)
+// and in *dir the side (1 = lower numbers). *pos is the flow the car belongs to, in vehicles per minute: as many stay as the lane
+// has flow after the node, the rest is spread over the lanes beside it by theirs. *pos becomes the flow of the lane chosen.
 // The two arms that set *pos = t must stay apart.
 int CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
 {
@@ -689,6 +695,7 @@ int CRoadNode::PickOffset(unsigned char *dir, int v, int point, float *pos)
     return k;
 }
 
+// The table of gaps of the lane `offset` lanes beside lane `base`; *outCursor = which set of it is this car's (dealt out in turn).
 // FUNCTION: 0x001a6860
 CLaneLimits *CRoadNode::NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor)
 {
@@ -706,8 +713,8 @@ CLaneLimits *CRoadNode::NextTable(bool minus, int base, unsigned char offset, un
 }
 
 // FUNCTION: 0x001a68d0
-// Assigns the node's link (and its table of gaps) to every car queued on the path of `linkIndex`, up to
-// the node's position. Must stay a member function.
+// Gives a set of the link's table of gaps to every car on the path of `linkIndex` from this node to the next one; cars that are
+// about to turn off get none. Must stay a member function.
 void CRoadNode::AssignLinkCars(int linkIndex)
 {
     CRoadNode *node = this;

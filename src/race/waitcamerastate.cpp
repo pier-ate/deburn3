@@ -1,6 +1,6 @@
 // A player's camera state (vtable 0x3A9D4C), one of the states of the per-player owners at g_game+0x28980 (race/playerflow.h),
 // installed by 0x15900 at owner+0x100. It remembers which state to go to next and switches
-// there when notified with 0x17. Names are placeholders.
+// there when notified with 0x17.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

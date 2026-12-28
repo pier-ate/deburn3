@@ -139,7 +139,7 @@ static inline void CreateTarget(CRenderTarget *target, int width, int height, in
 
 // FUNCTION: 0x0002ecc0
 // Creates the manager's render targets (the full-size one; the two half views are created empty) and gives the full-size one
-// a 15 degree view window, then sets near 0.5 / far 10000 on all three.
+// a view 30 degrees wide, then sets near 0.5 / far 10000 on all three.
 void __stdcall CreateEffectTargets(CGraphicsManager *gm)
 {
     float halfWidthCopy;
@@ -245,8 +245,9 @@ static __forceinline void LoadBlurFont(CFont **slot, CTexDict *dict, const char 
 }
 
 // FUNCTION: 0x0002ef90
-// Sets up the manager's blur effects: the debug vertex shader, the effect render targets, the view
-// defaults, the global blur tuning values and the three bitmap fonts, then selects view 0.
+// The manager's part of the start-up (the "Blur" in the name is ours and wrong): 2D drawing, the debug vertex shader, the
+// render targets of the views, the constants of the cars' reflections, the distances of the levels of detail and the three
+// bitmap fonts, then one view over the whole screen.
 // ONLY-MATCHING: which pointer a store goes through (v, gm, self, a view of its own) decides the order of the stores. The fonts
 // must stay three separate objects whose address nobody takes (render/bitmapfonts.h).
 void __stdcall InitBlurEffects(CGraphicsManager *gm)
@@ -312,9 +313,9 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
 }
 
 // FUNCTION: 0x0002f260
-// One-time set-up of the manager's glass overlay (windscreen damage) state: looks up its four
-// textures, resets the two blur views and the slot table and turns every layer on. Called by
-// the race start-up through g_graphicsManager.
+// The second part of the start-up, once the textures are loaded: looks up the textures that all cars share (their glass whole,
+// cracked and smashed, and the underside), sets the screen effects of the two views and the state of the car drawing to their
+// defaults, and turns every part of the picture on.
 bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
 {
     gm->m_7c = 0;
@@ -349,8 +350,8 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
 }
 
 // FUNCTION: 0x0002f330
-// Picks the view's camera/state pair for `view` (0 = full screen, 1 = top half, 2 = bottom half;
-// any other value keeps the current pair), then starts updating its RenderWare camera.
+// Picks the camera and the screen effects for `view` (0 = the whole screen for HUD and menus, 1 and 2 = the view of the first
+// and the second player; any other value keeps the current pair), then starts updating its RenderWare camera.
 void CGraphicsManager::BeginView(int view)
 {
     SRenderView *camera;
@@ -378,8 +379,8 @@ begin:
 }
 
 // FUNCTION: 0x0002f380
-// Sets up view `view`'s sub-rasters (the full back buffer, plus the second one if present) and
-// records its size, aspect ratios and depth value; remembers whether it is a split (non-zero) view.
+// Gives the view of player `view` (0 or 1) the whole screen: sub-rasters of the back buffer and the depth buffer, size, aspect
+// ratio and depth. m_splitMode then says whose view it is (0 or 1; SetSplitViews sets 2 for both).
 void CGraphicsManager::SetView(int view)
 {
     RwRect rect;
@@ -543,7 +544,7 @@ void __stdcall RenderLoadingFrame(float progress)
     g_graphicsManager.RenderWater(0);
     HudBeginBatch();
 
-    // "LOADING", centred at the top of the bar.
+    // "LOADING", centred between the two rules.
     dark.x = 0.36f;
     dark.y = 0.6f;
     dark.z = 0.75f;

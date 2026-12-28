@@ -179,8 +179,8 @@ typedef char CheckSize_CSaveJob[sizeof(CSaveJob) == 0x78 ? 1 : -1];      // the 
 
 // 0x189C0: puts both save flows back to idle (the front end calls it when it starts and on its way out).
 void ResetSaveFlows();
-void StartLoad();                       // 0x18790 (no arguments; starts the slave delete flow)
-void StartPreSaveCheck();                          // 0x18700 (no arguments)
+void StartLoad();                       // 0x18790 (no arguments): reads the three slots to load one
+void StartPreSaveCheck();                          // 0x18700 (no arguments): the same before a save
 
 extern CSaveGame       g_saveGame;      // 0x00420C88
 extern SGameProgress   g_progress;      // 0x0044D680

@@ -1,4 +1,4 @@
-// CB3HUDLap: despite its name the prompt for a button with its icon, and the line that says this is a bonus event.
+// CB3HUDLap: despite its name the IMPACT TIME prompt after a crash, and in a bonus event the line that says what scores.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -63,9 +63,10 @@ bool CB3HUDLap::Init(int player, int anchor, int flags)
 }
 
 // FUNCTION: 0x00051230
-// The prompt shows the A button, or in its place the icon of HudDrawAftertouchDPad while the stick (ButtonA) is moved, for 0.9 s
-// after the player last boosted, or in crash mode when impact time is set to automatic (g_autoImpactTime). In crash mode all goes away while the player has more boost than 2.
-// The bonus line is there only for two players.
+// "IMPACT TIME" with the A button; in place of the button the aftertouch arrows (HudDrawAftertouchDPad) while A is held, for
+// 0.9 s after the last explosion the player's wreck set off, and in crash mode when impact time is set to automatic
+// (g_autoImpactTime). In crash mode all goes away two seconds after the crash (m_boost counts them), except after such an
+// explosion. The bonus line ("STEER INTO RIVALS TO SCORE AFTERTOUCH TAKEDOWNS") is there only while there is a rival.
 void CB3HUDLap::Update(float dt)
 {
     CHudSprite *root = m_root;

@@ -16,7 +16,7 @@ struct CPromptTextView
     CFont         *font;                // +0x00
     const wchar_t *text;                // +0x04
     float          scale;               // +0x08 1 / the text's width factor
-    float          progress;            // +0x0C
+    float          progress;            // +0x0C type 1: the angle, radians; types 2 and 3: how much of it is there, 1 = plain text
     unsigned char  colourStyle;         // +0x10
     char           type;                // +0x11 selects the draw callback (0-3)
     unsigned char  whiteness;           // +0x12

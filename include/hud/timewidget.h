@@ -1,4 +1,4 @@
-// A HUD widget that shows a race time as text (vtable 0x3AB398, src/hud/timewidget.cpp).
+// The lap time of a Burning Lap, and above it the next medal's time or the best time (vtable 0x3AB398, src/hud/timewidget.cpp).
 #ifndef HUD_TIMEWIDGET_H
 #define HUD_TIMEWIDGET_H
 
@@ -23,13 +23,13 @@ public:
     float        m_shown;               // +0x38 the time currently shown
     float        m_target;              // +0x3C the medal time that can still be reached
     unsigned short m_text[0x20];        // +0x40 the time as text
-    unsigned short m_lowerText[0x20];   // +0x80 the text of the lower bar: m_target or the best time
+    unsigned short m_lowerText[0x20];   // +0x80 the text of the upper bar: m_target or the best time
     int          m_icons[3];            // +0xC0 textures of the medals: bronze, silver, gold
     bool         m_hasTarget;                  // +0xCC hasBar
     bool         m_inSeries;                  // +0xCD
     char         m_padce[0xD0 - 0xCE];
     float        m_barY;                  // +0xD0 running y of the bars
-    const float *m_shownTargets;        // +0xD4 the racer's lapTimeTargets when the lower bar was last refreshed
+    const float *m_shownTargets;        // +0xD4 the racer's lapTimeTargets when the upper bar was last refreshed
 };
 typedef char CheckSize_CTimeWidget[sizeof(CTimeWidget) == 0xD8 ? 1 : -1];
 

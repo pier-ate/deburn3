@@ -1,5 +1,5 @@
-// Road Rage (CB3OfflineRoadRageLogic): rivals are sent into the race one after another, every hit damages a car, a wrecked rival counts for
-// the player who did it, and the event ends when the time is up or the player's own car is wrecked.
+// Road Rage (CB3OfflineRoadRageLogic): rivals are sent into the race one after another, hard hits and crashes damage a car, a wrecked
+// rival counts for the player who did it, and the event ends when the time is up or the player's own car is wrecked.
 #define OWN_g_slotCars            // config/inobject_keep.txt
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -298,7 +298,9 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
 }
 
 // FUNCTION: 0x00025850 ?OnPreCrashReset@CB3OfflineRoadRageLogic@@UAEXPAUCCarEntity@@@Z
-// Slot 19 (shared by 0x3A9B18): a car has crashed. It takes the damage of a crash; a player whose car is then wrecked is out.
+// Slot 19 (shared by 0x3A9B18): a crash is over, before the car goes back on the road. It takes the damage of a crash; a player
+// whose car is then wrecked is out. All rivals get harder after the crash of a player who has made a takedown while their boost
+// bar was locked.
 void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
@@ -367,6 +369,7 @@ bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *attacker,
     return ok;
 }
 
+// Slot 23: a rival taken down by a player is wrecked at once, a player only if their car had less than 30% of its health left.
 // FUNCTION: 0x00025a30 ?OnTakedown@CB3OfflineRoadRageLogic@@UAEXPAUCRacer@@0@Z
 void CB3OfflineRoadRageLogic::OnTakedown(CRacer *victim, CRacer *attacker)
 {
@@ -380,8 +383,8 @@ void CB3OfflineRoadRageLogic::OnTakedown(CRacer *victim, CRacer *attacker)
 }
 
 // FUNCTION: 0x00025ab0 ?OnWorldPrepared@CB3OfflineRoadRageLogic@@UAEXXZ
-// Race-start reset (shared with 0x3A9B18): every car is whole (a player's less the damage carried over), the rivals wait, a
-// single player gets the medal targets and 180 seconds, and the players' flags and shown medals are cleared.
+// Race-start reset (shared with 0x3A9B18): every car is whole (a player's less the damage carried over), the rivals wait, in an
+// event of the World Tour the player gets the medal targets and 180 seconds, and the players' flags and shown medals are cleared.
 void CB3OfflineRoadRageLogic::OnWorldPrepared()
 {
     CB3StageLogic::OnWorldPrepared();

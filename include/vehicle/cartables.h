@@ -40,7 +40,7 @@ struct SPropCarTable { CarSlot slot[6]; };
 // The same six with names, for a car; the second one takes a plain function as its update (a crashed traffic car, a player's own car).
 struct SCarTable { CarSlot update, release, arm, reset; const void *contacts; CarSlot idle; };
 struct SPoolCarTable { const void *update; CarSlot release, arm, reset; const void *contacts; CarSlot idle; };
-// ... 6 input / racer taken over, 7 input applied, 8 crash jolt, 9 controls
+// ... 6 input / racer taken over, 7 input applied, 8 the crashed car explodes (DoCrashBreaker), 9 controls
 struct SRaceCarTable { SCarTable base; CarSlot setInput, applyInput, jolt, controls; };
 // The same for the car of a player on this console.
 struct SLocalCarTable { SPoolCarTable base; CarSlot setInput, applyInput, jolt, controls; };

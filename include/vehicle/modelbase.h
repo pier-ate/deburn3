@@ -19,7 +19,7 @@ public:
     virtual CVec4 GetPosition();                      // 0x18DFD0 (vehiclemodel.cpp; hidden result pointer on the stack, ret 4): the position +0x40
     virtual int  GetSlice();                       // 0x18E000 (vehiclemodel.cpp): the slice of the track it is in, +0x18D0
     virtual bool PrepareSound() = 0;
-    virtual void OnSetActive(bool restart) = 0;
+    virtual void OnSetActive(bool restart) = 0;       // the car comes into the race (true) or leaves it (false)
 };
 
 // The cars that a planner drives, or can take over: the AI's and the local players'.

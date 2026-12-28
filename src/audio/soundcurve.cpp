@@ -59,8 +59,8 @@ extern const float g_k39C514 = 1360.0f;                                 // 0x003
 #include <stdio.h>
 
 // FUNCTION: 0x00143190
-// The volume at the distance `a` and the engine speed `b`: a low, a middle and a high part are mixed by b, and each
-// fades with the distance in its own way. The steps must stay statements of their own.
+// The volume at the distance `a` when the racer drives at the speed `b` (miles per hour): a low, a middle and a high part
+// are mixed by b, and each fades with the distance in its own way. The steps must stay statements of their own.
 float CSoundCurve::Eval(float a, float b)
 {
     float x = a > m_maxDistance ? 0.0f : 1.0f - a / m_maxDistance;
@@ -86,10 +86,12 @@ float CSoundCurve::Eval(float a, float b)
 // Tuning tables of CSoundCurve::EvalPitch (0x0047A034, 0x0047A044, 0x0047A054; unnamed, next to g_boostInVolume).
 extern float g_pitchCurveGainA[4];      // 0x0047A034
 extern float g_pitchCurveGainB[4];      // 0x0047A044
-extern float g_pitchCurveSpeed[4];      // 0x0047A054 (descending thresholds)
+extern float g_pitchCurveSpeed[4];      // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
 
 // FUNCTION: 0x001432A0
-// Pitch-side response: blends the A/B gain pairs of the two table segments that bracket |b|.
+// The pitch of something that passes (the Doppler effect): a is the speed at which it goes away (below 0: it comes nearer),
+// b the distance. Blends the A/B gain pairs of the two entries of g_pitchCurveSpeed around the distance, which counts as
+// negative while it comes nearer: higher before it passes, lower after.
 float CSoundCurve::EvalPitch(float a, float b)
 {
     float x = a < 0.0f ? -b : b;
@@ -300,7 +302,7 @@ void CAudioGame1A90::Init()
     TUNE_OUT("Small Crashing Traffic Min Pitch", g_trafficGroupSmall, crashSmall.minPitch);
     TUNE_OUT("Small Crashing Traffic Max Pitch", g_trafficGroupSmall, crashSmall.maxPitch);
 
-    // The pitch curve of CSoundCurve::EvalPitch: speed thresholds and two gain sets.
+    // The pitch curve of CSoundCurve::EvalPitch: the distances and two gain sets.
     g_pitchCurveSpeed[0] = 50.0f;
     g_pitchCurveSpeed[1] = 2.5f;
     g_pitchCurveSpeed[2] = -2.5f;

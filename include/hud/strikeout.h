@@ -8,11 +8,11 @@
 #include "score/combo.h"
 
 // One row of the award table at 0x38915C (rows 1..0xCE of 4 bytes, indexed by row; row 0 unused): the award message id the row
-// is for, and the kind of award (3, 4, 0xA, 0xB, 0xC are the ones the widget shows).
+// is for, the kind of award (hud/primarymessage.cpp lists them) and the id of its text.
 struct SAwardRow
 {
     unsigned char award;                // +0
-    unsigned char kind;                 // +1
+    unsigned char kind;                 // +1 while the picture has black bars only 3, 4, 0xA, 0xB and 0xC are shown
     unsigned char textLow;
     unsigned char textHigh;
 };
@@ -73,21 +73,21 @@ struct CStrikePip
     void Setup(const CVec2 *origin, int count, int a, bool flag);
 };
 
-// A texture holder that plays through three timed stages, calling the stage callbacks stored at
-// +0x158..+0x160 (each takes the holder, cdecl, and returns true while still running).
+// One award message on the screen: title, icon and points. It plays through three timed stages (in, stay, out), calling the
+// stage callbacks stored at +0x158..+0x160 (each takes the message, cdecl, and returns true while still running).
 struct CB3HUDPrimaryMessageHandler
 {
     CFeTexDict *dict;                   // +0x00
     int         layerA;                 // +0x04
     int         layerB;                 // +0x08
-    void       *tex0;                   // +0x0C
-    void       *tex2;                   // +0x10 (layerB)
-    void       *tex1;                   // +0x14
-    CVec2       base;                   // +0x18 the icon's origin
-    float       width;                  // +0x20
+    void       *tex0;                   // +0x0C the title's sprite
+    void       *tex2;                   // +0x10 the icon's sprite (a CStrikePip; layerB), 0 for an award without one
+    void       *tex1;                   // +0x14 the points' sprite
+    CVec2       base;                   // +0x18 the title's centre
+    float       width;                  // +0x20 the title's full size
     float       height;                 // +0x24
-    CVec2       center;                 // +0x28 where the icon sits
-    CVec2       extent;                 // +0x30 its full size
+    CVec2       center;                 // +0x28 the icon's centre
+    CVec2       extent;                 // +0x30 the icon's full size
     int         score;                  // +0x38 (0 = none)
     char        pad03C[0x13C - 0x3C];
     wchar_t     text[8];                // +0x13C the score digits (CreateScoreObject)
@@ -114,7 +114,7 @@ struct CB3HUDPrimaryMessageHandler
     int  IsDone();                      // 0x00054610 (this=EAX, returns int)
     void Free();                        // 0x000561A0 (this=ESI)
     // 0x00056200 (ps2 name CB3HUDPrimaryMessageHandler::CreateScoreObject; score=EAX, this on the stack, ret 4):
-    // writes the score's digits to `text` and lays them out in a new text sprite right of the icon.
+    // writes the score's digits to `text` and lays them out in a new text sprite right of the title.
     void CreateScoreObject(int score);
     void Advance(float dt);             // 0x00056120 (this=EAX, dt=XMM0)
 };
@@ -126,8 +126,9 @@ bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon);                  // 0x00
 bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon);              // 0x00056B30 (stage callback, cdecl)
 bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon);              // 0x00056CF0 (stage callback, cdecl)
 
-// 0x00055C90: starts the award icon `icon` of animation
-// `mode` (0..16) at the normalised position *pos in `root`, with the award's text, bar slot and the two flags.
+// 0x00055C90: starts the award message `icon` of animation `mode` (0..16) at *pos in `root`, with the award's text. slot = its
+// points (0 = none), extra = number of icons in a row, zero = the icon is struck out, flagA = *pos is its left edge (medals),
+// flagB = centred on *pos also for the kinds that stand at the left edge (crashes, takedowns).
 void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, const CVec2 *pos, CHudSprite *root,
                                const unsigned short *text, int slot, int extra, bool flagB, bool zero, bool flagA);
 

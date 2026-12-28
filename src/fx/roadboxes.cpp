@@ -79,7 +79,7 @@ struct SModelFxVert                     // 0x20 bytes
 };
 
 // FUNCTION: 0x0017ce70
-// Lays out the channel's 6 corner points around the ramp's frame: the front/back
+// Works out the ramp's 6 corner points in its own frame: the front/back
 // pair at +-h along row 2 and +-w along row 0, then two raised points; the extents depend on the
 // ramp's kind. Kinds outside 0..3 leave them unset (the game reads uninitialised floats).
 // Always returns true.
@@ -113,6 +113,8 @@ bool CB3CrashRamp::Setup(const char *rec)
     return true;
 }
 
+// Gives this ramp's faces to each racer's car that is nearer to it than to the ramps before. `a` and `b` hold the smallest
+// distance so far: `a` the first racer's, `b` one for all others.
 // FUNCTION: 0x0017d0f0 ?Update@CB3CrashRamp@@QAEXPAM0H@Z
 void CB3CrashRamp::Update(float *a, float *b, int numRacers)
 {

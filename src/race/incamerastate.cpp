@@ -1,5 +1,5 @@
 // A player's camera state while racing (vtable 0x3A9398, race/playerflow.h): chooses between the player's two views,
-// look back, and the views at the start and for special moments. Names are placeholders.
+// look back, and the look at a car he has taken down.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -21,8 +21,8 @@ void Flow_PickSubState(CB3PlayerCameraManager *flow)
         flow->SetActiveBehaviour(5);
 }
 
-// The context of the messages is the CB3PlayerCameraManager. Sub-state numbers: 1 = the chase camera after the start, 2/5 =
-// the two views Flow_PickSubState picks from, 4 = look back (notify 8), 10 = the timer's blend view.
+// The context of the messages is the CB3PlayerCameraManager. Sub-state numbers: 1 = the camera that circles round the car taken
+// down, 2/5 = the two views Flow_PickSubState picks from, 4 = look back (notify 8), 10 = the glide between two cameras.
 #include "race/incamerastate.h"
 #include "cg1/statemachine.h"
 #include "camera/cameratuning.h"   // CChaseState::Setup 0x15EF20
@@ -74,7 +74,7 @@ static __forceinline void StartTimer(CFlowTimer *t, int i174, int i180, int i170
     flow->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
-// The start view's blend, effect timer and sound.
+// A picture of a signature takedown is taken: a jolt of the camera, the flash over the screen and its sound.
 static __forceinline void BeginStartView(CB3PlayerCameraManager *flow)
 {
     MvpBlend(flow)->Start(1, 1);
@@ -89,7 +89,8 @@ static __forceinline int MvpViewMode(CB3PlayerCameraManager *flow)
     return flow->TestFlag(5) ? 5 : 4;
 }
 
-// Notifies 9 and 0xB: the chase-camera take view (setupMode 2 / 1); two expanded copies in the game.
+// Notifies 9 and 0xB: glides to the car taken down, whose slot `b` points to (setupMode 2 circles round it, 1 stands behind it);
+// two expanded copies in the game.
 static __forceinline void MvpTakeView(CB3PlayerCameraStateInGame *self, CB3PlayerCameraManager *flow, int b, int setupMode)
 {
     if (flow->TestFlag(0xF))
@@ -102,8 +103,9 @@ static __forceinline void MvpTakeView(CB3PlayerCameraStateInGame *self, CB3Playe
 }
 
 // FUNCTION: 0x00168380 ?OnMessage@CB3PlayerCameraStateInGame@@UAEXHHHH@Z
-// Notify 7 changes the view (and remembers it in the options), 8 looks back, 9 and 0xB start a take view, 0xA ends it;
-// the others go to another state. Only notify 0xB restarts the start-view timer; notify 9 does not.
+// Notify 0 is the start of the boost (a shake), 7 changes the view (and remembers it in the options), 8 looks back, 9 shows a car
+// taken down and 0xB a signature takedown, 0xA ends either; the others go to another state. A signature takedown stops the world
+// for two pictures with a flash: the first when the camera has arrived, the second 1.5 s after the start, from the side.
 void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
 {
     CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)context;
@@ -174,7 +176,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
             return;
         case 0xB:
             MvpTakeView(this, flow, b, 1);
-            m_phase = 2;                    // only this copy restarts the start-view timer (game 0x168526)
+            m_phase = 2;                    // only this copy has the two pictures (game 0x168526)
             m_step = 0;
             m_time = 0.0f;
             return;

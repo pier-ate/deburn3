@@ -140,15 +140,17 @@ bool CModeSlots::StartReplay()
 
 // FUNCTION: 0x00027700 ?Update@CModeSlots@@UAEXXZ
 // CModeSlots's own slot 2, per frame; the modes' Update call it by its class name. When nobody has touched a pad for five minutes,
-// pauseRequest is set to 0.
+// the game pauses as if player 0 had pressed START.
 void CModeSlots::Update()
 {
     for (int i = 0; i < 2; i++)
         m_takedownCameras[i].Update();
     if (PadIdleTime(0) > krIdleTimeout && PadIdleTime(1) > krIdleTimeout && !g_noFrontEndReturn && !g_feFade.m_screen)
-        g_game.pauseRequest = 0;     // 0x4D5380, not feLocalPlayer (0x4D537C)
+        g_game.pauseRequest = 0;     // 0x4D5380: the player who asks for the pause
 }
 
+// Slot 3: the players' camera buttons: message 8 to the player flow looks back (not while a takedown is shown), 7 goes to the
+// next view (race/incamerastate.cpp).
 // FUNCTION: 0x000277e0 ?UpdateCameras@CModeSlotsBase@@UAEXXZ
 void CModeSlotsBase::UpdateCameras()
 {
@@ -190,6 +192,8 @@ void CModeSlotsBase::OnTakedown(CRacer *victim, CRacer *attacker)
     }
 }
 
+// Starts showing the player's last takedown: slow motion, the camera goes to the other car (message 9 to the player flow, 0xB
+// for a signature takedown), and the HUD changes to its takedown state.
 // FUNCTION: 0x00027920 ?Activate@SModeSlot@@QAEXXZ
 void SModeSlot::Activate()
 {
@@ -243,9 +247,9 @@ bool SModeSlot::Check()
 }
 
 // FUNCTION: 0x00027ad0 ?Update@SModeSlot@@QAEXXZ
-// Per-frame update of an active trigger slot: advances its timer and releases the slot when the
-// racer is out or the 4.8 s window has ended. Before 2.8 s the racer is AI-controlled; from 2.5 s
-// the target's slot is reported to the player flow and the HUD.
+// The showing of a takedown, per frame. After 2.5 s the camera (message 10) and the HUD go back to the player's own car; until
+// 2.8 s the AI drives it (boosting if the player was) and time runs slowly; until 4.8 s it is still safe from collisions. It
+// ends early when the player's race is over or they crash.
 void SModeSlot::Update()
 {
     if (!active)

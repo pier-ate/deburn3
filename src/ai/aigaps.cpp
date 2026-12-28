@@ -20,7 +20,7 @@
 #include "ai/aicar.h"
 #include "game/racers.h"
 
-// How many places a human player may be ahead of an AI racer, per game mode. The only reader is 0x1734C0 in b3aidriver.cpp.
+// How many places a human player may be ahead of an AI racer, per category of the first player's car. The only reader is 0x1734C0 in b3aidriver.cpp.
 extern const int kiRankSlack[7] = { 1, 1, 2, 2, 3, 3, 1 };              // 0x003A29EC
 
 // FUNCTION: 0x001717b0

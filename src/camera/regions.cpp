@@ -24,7 +24,8 @@
 #include "camera/tracktables.h"
 #include "assets/trackregion.h"         // TrackVariantRegion
 
-// The file's own constants, in the game's order: the twenty goals of the front end.
+// The file's own constants, in the game's order: the twenty takedown goals, five each of four kinds (the
+// texts of kPlayText1: "EASY TAKEDOWNS" ..), for example "2 WALL TAKEDOWNS IN A RACE".
 extern const int g_goalCarTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
 extern const int kPlayText1[4] = { 1754, 1755, 1756, 1757 };    // 0x0039FB50 text ids (frontend/screens/moviescreen.cpp)
 extern const int g_modeTextIds3[20] = {                  // 0x0039FB60

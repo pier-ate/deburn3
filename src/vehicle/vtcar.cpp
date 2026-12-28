@@ -97,7 +97,7 @@ static __forceinline void BeginSurfaceProbe(CVec4 *p, const CMatrix *mat, float 
 
 // FUNCTION: 0x00109d20 ?CollectSurfaces@CB3CollidingBody@@
 // Collects the world triangles near the car into m_contacts. If the car is outside the loaded part of its world stream,
-// it may move to the other stream (only for cars that player 1 does not drive, in one of the two-player Crash modes).
+// it may move to the other stream (only in split screen, and not a car that a local player drives).
 void CB3CollidingBody::CollectSurfaces()
 {
     m_contacts->count = 0;

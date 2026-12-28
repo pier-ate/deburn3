@@ -88,8 +88,8 @@ void CB3CrashAnalyser::Setup()
 }
 
 // FUNCTION: 0x00163f70
-// Starts the record for `owner`: clears the tree and state, then registers the owner's car, or (when
-// the owner's driver is not on this record's slot / is busy) every car on the slot.
+// Starts the record for the crash of `owner`: clears the tree and state, then registers in a crash event only the owner's car;
+// else the cars of all racers and, unless the owner is a player, the traffic cars it has already wrecked.
 bool CB3CrashAnalyser::Begin(CCarEntity *owner)
 {
     CSphereTree::Init();
@@ -119,6 +119,7 @@ bool CB3CrashAnalyser::Begin(CCarEntity *owner)
     return true;
 }
 
+// Registers the traffic wrecks that belong to the owner's crash.
 // FUNCTION: 0x00164040
 void CB3CrashAnalyser::ForCars()
 {
@@ -206,8 +207,9 @@ static __forceinline void FlowAlign16()
 
 // FUNCTION: 0x00164200
 // Scores how interesting an entry's car is for the camera: its speed in mph, three times that if it is about to come
-// close to another car, plus 100 for the owner's car. Racers count by how near they are in the race, not by speed;
-// traffic counts 50 and loose props 12.5 (probably: kinds 4 and 7). e->m_car must be read at each use.
+// close to another car, plus 100 for the owner's car. Outside crash events a racer counts 0,
+// except one that comes from behind within 500 m: up to 10000, and the more the further back it still is; such a one also sets
+// m_racerClose. Traffic counts 50 and loose props 12.5 (probably: kinds 4 and 7). e->m_car must be read at each use.
 float __stdcall FlowEntryScore(CB3ChildBody *e, CB3CrashAnalyser *rec)
 {
     FlowAlign16();
@@ -527,14 +529,14 @@ struct __declspec(align(16)) CFlowQueryCtx
     CVec4     m_pos;                    // +0x00 the owner's position
     CCarEntity *m_owner;                // +0x10
     float     m_best;                   // +0x14
-    bool      m_live;                   // +0x18
+    bool      m_live;                   // +0x18 m_racerClose, outside crash events
 };
 
 // FUNCTION: 0x00164ad0
 // `score` must be declared between the two tests of `live`: it keeps the compiler from merging them.
-// Sphere-query callback of GetFrustumInterest: adds a node's flow weight to ctx->m_best. The owner's own
-// car counts 10. Other entries weigh their +0x60 score, or 1000 for racing cars (kinds 1-3) outside live
-// play (in live play only racing cars count, with their score); outside live play the weight also falls
+// Sphere-query callback of GetFrustumInterest: adds a car's weight to ctx->m_best. The owner's own
+// car counts 10. While a racer comes from behind (m_live) only racers' cars (kinds 1-3) count, with their score. Otherwise
+// racers' cars count 1000 and the others their score, and the weight falls
 // off with the distance from the owner (x2 within 10, x1.5 within 20, x1 within 40, x0.25 within 100,
 // none beyond). A node fully inside the query (result 2) adds weight x1.2; a partly inside one adds it
 // in proportion to the overlap (box +0x20) over the node's diameter.
@@ -593,7 +595,7 @@ struct CFlowMsgArg
 };
 
 // FUNCTION: 0x00164c30
-// Callback: adds one flow step to *out.
+// Sphere-query callback of ShotWeight: counts the cars in view, 1 for a whole one and its visible share for one at the edge.
 bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out)
 {
     if (msg == 2) {
@@ -605,7 +607,7 @@ bool FlowStepCallback(CFlowMsgSrc *src, int msg, CFlowMsgArg *arg, float *out)
 }
 
 // FUNCTION: 0x00164c80
-// How much of interest a camera at `b` would see inside `query`. With IsCrashMode the attractors along the view
+// How much of interest a camera at `b` would see inside `query`. In a crash event the pickups along the view
 // come first: if there are any, their weight is the answer.
 // `dir` must be made from a copy of query[1].
 float CB3CrashAnalyser::GetFrustumInterest(const CVec4 *query, const void *b)
@@ -676,7 +678,7 @@ float CFlowRay::Reach(const void *dir, const void *pos)
     return total;
 }
 
-// A car as the flow record walks it: slot 5 of its vtable answers whether the car has left the flow.
+// A car as the flow record walks it: slot 5 of its vtable answers whether the car is outside the loaded part of the track.
 struct CFlowCarVt
 {
     virtual void Update() = 0;
@@ -692,7 +694,7 @@ struct CFlowCarVt
 };
 
 // FUNCTION: 0x00164fb0
-// Per-frame update of an active record: drops the entries whose cars left the flow, scores and
+// Per-frame update of an active record: drops the entries whose cars left the loaded part of the track, scores and
 // re-seats the leaves of the others, advances their timers by dt and refreshes the tree weights.
 // `car` must be read before the m_dead test.
 void CB3CrashAnalyser::UpdateAnalysis(float dt)

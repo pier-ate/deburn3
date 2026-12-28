@@ -51,7 +51,8 @@ float __stdcall ContactImpulse2(CImpactBody *a, CImpactBody *b, const CVec4 *pa,
 struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) : CVec3(a, b, c) {} };
 
 // FUNCTION: 0x00120800
-// The car blows up: a kick upwards, all parts break off, and a shock wave hits what is near. `arg` is really a bool.
+// The car blows up: a very hard hit on the roof crushes it, its parts break, and a shock wave hits what is near.
+// `arg` is really a bool.
 void CCarView::DoCrashBreaker(int arg)
 {
     CVec3A dir(0.0f, -1.0f, 0.0f);
@@ -321,7 +322,8 @@ static __forceinline float RandStep(CRandom *r)
 // FUNCTION: 0x00121560
 // Engine and gearbox for one frame: changes gear, moves the engine speed towards what the wheels turn it at (with the
 // rev limiter, and some jitter when idling), and returns the drive force. `pedal` is the throttle, `wheel` the wheels'
-// speed of rotation; boost gives more revs, and more force the later the last boost range was left.
+// speed of rotation; boost gives more revs, and a kick that is strongest when the boost starts and
+// is gone after m_boostRange seconds.
 // `w` must be made in two statements, products must have the parameter first, and the cases must keep their order.
 float CGearbox::Step(float pedal, float wheel, int boost, int autoBox)
 {

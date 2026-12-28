@@ -11,11 +11,12 @@
 // 0x00197920. Probably a CRaceProgress member in the game; __fastcall passes the arguments the same way.
 void __fastcall HandleNonFatalCollision(CRaceProgress *progress, int arg);
 
-// One of the two per-player trigger slots (0x10 bytes) of the modes at +0x20.
+// The showing of a takedown to one player (0x10 bytes; the modes have two at +0x20): the camera goes to the car that was taken
+// down and the AI drives the player's own meanwhile.
 struct SModeSlot
 {
-    struct CRacer *target;              // +0x00
-    float          time;                // +0x04 (-1 = unset)
+    struct CRacer *target;              // +0x00 the racer that was taken down
+    float          time;                // +0x04 seconds since the start (-1 = unset)
     int            player;              // +0x08 local player index
     bool           armed;               // +0x0C
     bool           targetShown;                // +0x0D
@@ -24,7 +25,7 @@ struct SModeSlot
     void Release();                     // 0x000279C0 (this=EDX)
     bool Check();                       // 0x00027A60 (this=EDX)
     void Activate();                    // 0x00027920 (this=ESI)
-    void Update();                  // 0x00027AD0 (this=ESI; per-frame slot update)
+    void Update();                  // 0x00027AD0 (this=ESI; once per frame)
 };
 
 #define g_timeScaleMode IN_OBJECT(g_world, 0x24, int *)  // 0x0060EA24
@@ -51,7 +52,7 @@ struct CCarMgr;
 // 0x00111750 (g_carMgr=ESI, racer=EBX, two stack arguments: other, 0): returns the slot car.
 CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);
 
-// The base of all eleven offline modes. It owns the pair of trigger slots at +0x20 and adds the virtuals 65 and 66, which
+// The base of all eleven offline modes. It owns the showing of takedowns (m_takedownCameras) and adds the virtuals 65 and 66, which
 // the online modes do not have. Every mode overrides OnTakedown and calls this one by its qualified name (0x26B90, 0x273F0), so
 // the base's own table is not in the game; OnTakedown must be virtual all the same.
 class CModeSlotsBase : public CB3StageLogic
@@ -59,20 +60,21 @@ class CModeSlotsBase : public CB3StageLogic
 public:
     virtual void UpdateCameras();                     // 0x000277E0 (slot 3 of all eleven)
     virtual void OnTakedown(CRacer *victim, CRacer *attacker); // 0x000278B0 (ret 8)
-    // slot 65: 0x155C0 returns true (9 modes); 0x243A0 (two-player race and road rage) is true when neither racer has a nonzero kind.
+    // slot 65: whether to show this takedown. 0x155C0 returns true (9 modes); 0x243A0 (two-player race and road rage) only when
+    // both racers are players.
     virtual bool UseTakedownCamera(const CRacer *a, const CRacer *b);
     virtual bool CanAdjustCameras() = 0;                 // slot 66 (0x155D0 / 0x155F0: m_state == 2 / 3)
     SModeSlot m_takedownCameras[2];               // +0x20
     int   m_state;                         // +0x40
 };
 
-// What the six modes other than crash share: resetting and updating the two trigger slots.
+// What the six modes other than crash share: running the showing of takedowns, and the pause when nobody plays.
 class CModeSlots : public CModeSlotsBase
 {
 public:
     // Prepare, Update and StartReplay are overridden by every mode, which calls these by their qualified names; they must stay virtual.
     virtual bool StartReplay();                 // 0x000276C0 (ResetSlots)
-    virtual void Update();                 // 0x00027700 (updates both slots, then resets the front end after 300 s idle)
+    virtual void Update();                 // 0x00027700 (updates both slots, and pauses the game when no pad was touched for 300 s)
     bool ResetSlots() { return CModeSlots::StartReplay(); }
     void UpdateSlots() { CModeSlots::Update(); }
     virtual bool Prepare();                 // 0x00027670 (this=ECX; resets both slots, also sets m_worldPrepared)
@@ -87,7 +89,7 @@ public:
 
     char  m_pad44;
     bool  m_secondHitPossible;                         // +0x45
-    bool  m_slamCount;                         // +0x46
+    bool  m_slamCount;                         // +0x46 a number: how often the player has been slammed (0x27500)
     char  m_pad47;
     float m_48;                         // +0x48
 };
@@ -158,7 +160,7 @@ public:
 
     float m_slowMotionStart;                                         // +0x44
     float m_finishTime;                                         // +0x48
-    short m_numCrashes[2];                                      // +0x4C per local player (0x2BFE0)
+    short m_numCrashes[2];                                      // +0x4C per player: the road node where the crash began (0x2BFE0), not a number of crashes
     bool  m_loadingTrack;                                         // +0x50
     bool  m_finished51;                                         // +0x51
     bool  m_slowMotionArmed;                                         // +0x52
@@ -186,7 +188,7 @@ public:
     virtual bool IsTurnBased();                                 // folded with CB3Offline2PCrashPartyLogic's 0x15650 (gameobj)
 };
 
-// Crash with two players at once, rule 2 of SetupTeamRace 0x5F7B0 (g_game+0x2DB54).
+// Team Crush: two players crash at once for one common score; rule 2 of SetupTeamRace 0x5F7B0 (g_game+0x2DB54).
 class CB3OfflineTeamCrashLogic : public CB3Offline2PCrashPartyLogic
 {
 public:
@@ -194,7 +196,7 @@ public:
     virtual bool IsTurnBased() { return false; }
 };
 
-// Crash with two players at once, rule 3 (g_game+0x2DC5C). Rules 2 and 3 are Double Impact and Team Crush; which is which is not known.
+// Double Impact: two players crash at once, against each other; rule 3 (g_game+0x2DC5C).
 class CB3OfflineCrashBattleLogic : public CB3OfflineSingleCrashLogic
 {
 public:
@@ -273,7 +275,7 @@ public:
     virtual void UpdatePlayingState();                                 // 0x24400 (slot 67; calls the base's 0x25500 on the same object)
 };
 
-// Eliminator, probably (g_game+0x2DA38): GetHUDType returns the eliminator's event type 6, and only events of a series use it.
+// Eliminator (g_game+0x2DA38; title 4 is the text "ELIMINATOR"): the last racer of each lap is out. Only events of a series use it.
 class CB3OfflineLapEliminatorLogic : public CModeRaceSlots
 {
 public:
@@ -293,7 +295,7 @@ public:
 };
 
 // 0x001714F0 (value=EAX, carField=ECX, driver=ESI: an AI driver, a racer-shaped object).
-// Sets the driver's +0x18D0 to `value`. Lives in src/ai/b3aicar.cpp.
+// Puts an AI car on the road at the track point `value`. Lives in src/ai/b3aicar.cpp.
 void ResetCarInSlice(int value, void *carField, CRacer *driver);
 
 #endif

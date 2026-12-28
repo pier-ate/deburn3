@@ -1,4 +1,4 @@
-// The co-operative online crash mode (CB3OnlineCoOpCrashLogic), like the competitive one in onlinecrashtour.cpp but without
+// The co-operative online crash mode, Team Crush (CB3OnlineCoOpCrashLogic), like the competitive one in onlinecrashtour.cpp but without
 // counting rounds.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -239,7 +239,7 @@ bool CB3OnlineCoOpCrashLogic::AllowRestartButton()
 }
 
 // FUNCTION: 0x00028900
-// Of the three online crash modes; the base's is 0x241E0.
+// Of the three online crash modes: every racer has 30 seconds; the base's is 0x241E0.
 void CModeCRacing::OnWorldPrepared()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)
@@ -247,6 +247,7 @@ void CModeCRacing::OnWorldPrepared()
     CB3StageLogic::OnWorldPrepared();
 }
 
+// Slot 63. This mode never gets into state 9, so always false.
 // FUNCTION: 0x00028940
 bool CB3OnlineCoOpCrashLogic::IsAftermathPlaying()
 {

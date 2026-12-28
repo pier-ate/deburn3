@@ -51,7 +51,7 @@ struct CCarDamage
     char m_pad00[0x300];
     char m_effects[0x4B2 - 0x300];      // CPartEffects at +0x300 (size not known)
     char m_partState[0x1014 - 0x4B2];   // +0x4B2 one state byte per part
-    char m_level;                       // +0x1014 0 = healthy, 1 = worn (boost < 0.95), 2 = worst (< 0.7)
+    char m_level;                       // +0x1014 0 = healthy, 1 = worn (car health < 0.95), 2 = worst (< 0.7)
 };
 
 // Part types the game modes shed in reverse priority; a "structural" part is one whose type is not

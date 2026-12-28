@@ -11,7 +11,7 @@
 #include "world/texanim.h"
 #include "render/graphicsmgr.h"
 
-// Hold count encoded in the name of frame `index` after the base name.
+// The number in the name of frame `index` after the base name: the tick at which the frame comes.
 static __forceinline char FrameHold(const CTexAnim *anim, int index)
 {
     unsigned length = strlen(anim->frames[0]->name);

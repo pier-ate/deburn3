@@ -32,7 +32,7 @@ const float krPieceFirstPieceEdgeU = krBarCapWidth / krBarTextureWidth; // 0x005
 const float krRightEdgeU = (krBarTextureWidth - krBarCapHeight) / krBarTextureWidth; // 0x0054F36C 0.703125
 const float krMiddleLeft = krPieceFirstPieceEdgeU;                      // 0x0054F380 0.59375
 const float krMiddleEnd = krRightEdgeU;                                 // 0x0054F37C 0.703125
-const CTexRect kBarFrameTexRect = CTexRect::OfPicture(kFrameOffset, kFrameSize, kFrameTextureSize); // 0x0054F358 ? ? ? ?
+const CTexRect kBarFrameTexRect = CTexRect::OfPicture(kFrameOffset, kFrameSize, kFrameTextureSize); // 0x0054F358
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants96(float r) { return r * krBarFirstPixel; }

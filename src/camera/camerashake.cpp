@@ -73,8 +73,8 @@ bool CB3BehaviourEffect::Begin(float t)
 }
 
 // FUNCTION: 0x0015b750 ?Update@CB3BehaviourEffect@@
-// Advances the blend clock (frame time, or the audio clock in mode 1 of m_clockKind), leaves the flow's
-// sub-state 15 once the blend is over, otherwise sums the wave values of the current mode into three
+// Advances the shake's clock (frame time, or real time without the slow motion with m_clockKind 1), leaves the flow's
+// sub-state 15 once the shake is over, otherwise sums the wave values of the current mode into three
 // turn angles and a shift, scales them by m_to, builds the turn matrix about its own axes and applies it
 // to the object's pose. A sixth value is added to m_fov, the camera's field of view.
 // Must stay: the order of the locals and of the products with m_to, shiftZ as a new local, and every matrix product through r.

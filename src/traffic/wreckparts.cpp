@@ -237,8 +237,8 @@ void CCarView::FireAirRam(int flags, float b, int unused)
 }
 
 // FUNCTION: 0x001253c0
-// Breaks all the parts of the types 0 to 6 and all the wheels. With arg they go to state 2 (broken, still hanging) at
-// once; without, the parts only get full wear.
+// Breaks all the parts of the types 0 to 6 and all the wheels. The wheels go to state 2 (broken, still hanging) at
+// once, and the parts too with arg; without, the parts only get full wear.
 void CCarView::DetachAll(bool arg)
 {
     for (int id = 0; id < 7; id++) {

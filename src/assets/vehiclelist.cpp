@@ -26,7 +26,8 @@
 #include "assets/vehicledb.h"
 #include "frontend/randomunlock.h"
 
-// A block of vehicle data with pointers to its five tables (0x157190 sets them, called on owner+0x220 at 0x12EB61).
+// A car's own copy of its collision hull (CHull, assets/hull.h) with room for the parts behind it: after the copy (0x12EB61,
+// physics/partdamage.cpp) Init points it at its own triangles, planes, vertices, edges and the fifth table.
 struct CVehicleTables
 {
     char *t0;                           // +0x00 -> +0x01C
@@ -273,7 +274,7 @@ extern const CgsID g_crashEventIds[kNumCrashEventIds] = {
 #include "vehicleids.inc"
 };
 // The rest of the file's own constants, in the game's order.
-extern const int g_vehicleRegion[kNumCrashEventIds] = {     // 0x0039DB90 region of each crash event, 1 US, 2 EU, 3 AS; no reader found
+extern const int g_vehicleRegion[kNumCrashEventIds] = {     // 0x0039DB90 1 for the first 40, 2, then 3; not the events' regions now, perhaps once; no reader found
 #include "vehicleregion.inc"
 };
 extern const signed char g_rankTable[20] = {             // 0x0039DD20
@@ -284,7 +285,7 @@ extern const CgsID g_courseIds[10] = {                   // 0x0039DD38 the crash
     0x67E5FE5A43200000ui64, 0x67E5FE8068C00000ui64, 0x67E5FEA68E600000ui64, 0x5053061BE8C00000ui64,
     0x505305CF9D800000ui64, 0x505305F5C3200000ui64,
 };
-extern const int g_courseVehicles[10] = {                // 0x0039DD88 probably the crash events on each course (their sum is 100); no reader found
+extern const int g_courseVehicles[10] = {                // 0x0039DD88 the number of crash events on each course (as g_crashEventIds has them); no reader found
     9, 10, 11, 11, 9, 10, 10, 11, 11, 8,
 };
 #ifndef FRONTEND_SATNAV_H                         // a harness that includes this file and the picker's header has no use for the paths

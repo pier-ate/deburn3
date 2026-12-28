@@ -344,7 +344,7 @@ bool CB3GameData::Prepare()
 }
 
 // FUNCTION: 0x0018bc90
-// Per-frame update: the slots get the world time, the channels the racer count.
+// Per-frame update: tests the pickups, and for each racer notes the kind of the nearest ramp within 20 m (4 = none).
 void CB3GameData::Update()
 {
     if (!m_places)
@@ -364,7 +364,7 @@ void CB3GameData::Update()
 }
 
 // FUNCTION: 0x0018bd60 ?Shutdown@CB3GameData@@
-// Once both halves have finished, clear everything and release the environment's lock.
+// The event is over: if a track and an event were set, clears everything and gives back the memory of the event's data.
 void CB3GameData::Shutdown()
 {
     if (!m_trackSet || !m_eventSet)
@@ -409,6 +409,7 @@ void CB3GameData::Shutdown()
         g_memoryManager.m_racePickups.busy = kStatusDone;
 }
 
+// Which traffic the next event gets: `flag` takes it from the shared table, by m_kind (from `kind`) and `value` (see Prepare).
 // FUNCTION: 0x0018bed0 ?Configure@CB3GameData@@
 void CB3GameData::Configure(int kind, int value, bool flag)
 {

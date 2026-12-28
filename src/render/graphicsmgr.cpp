@@ -166,7 +166,7 @@ static __forceinline void CopyResourceImage(CTexDict *dict, unsigned size, char 
 void __stdcall CreateBlurTargets(CGraphicsManager *gm);
 
 // FUNCTION: 0x0003c8a0
-// Brings up the graphics: RenderWare (OpenRenderWare), the blur targets, the packed shader images, every
+// Brings up the graphics: RenderWare (OpenRenderWare), the blur targets, the textures of the three fonts, every
 // vertex/pixel shader the game uses, the cube probe, the 640x480 frame target, and a 0.95 gamma ramp.
 void CGraphicsManager::Construct()
 {

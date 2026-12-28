@@ -185,7 +185,7 @@ extern float g_grindBoostRate, g_distanceMedals;
 
 // FUNCTION: 0x00190430
 // Registers the score tuning values (0x3F73A0..0x3F75D0) with the ValueDB while the game loads (CB3Game::LoadStep). The
-// strings tell what each value is; some of our names say something else (g_propHitBoost is the boost for hitting a prop).
+// strings tell what each value is.
 void RegisterScoreTuning()
 {
     RegisterScoreFloat(&g_airMinDistance, "Minimum Air Distance (Metres)", "Score/Boost/Air", 0.0f, 0.0f, 0, 0);
@@ -364,7 +364,7 @@ bool CSnapshotBuffer::Prepare()
 }
 
 // FUNCTION: 0x00190330
-// Flags the slot in every connected player's record (+0x4D8D).
+// A slam for the other consoles: bit 4 when `flag` (a shunt), else 2, in every connected player's record (+0x4D8D).
 void __stdcall NetFlagSet_A(CNetSession *session, int slot, bool flag)
 {
     for (int i = 0; i < session->m_numPlayers; i++)
@@ -684,7 +684,8 @@ void ScoreComboAttach(CScoreCombo *combo, CRacer *racer)
 }
 
 // FUNCTION: 0x001992f0
-// True for the awards that are not one of the listed special messages.
+// True for the everyday awards, which a quarter of a second after they were posted no longer keep a lower one off the screen
+// (ScoreComboUpdate). False for takedowns, places, laps, medals and eliminations.
 bool ScoreAwardIsPlain(int msg)
 {
     if (msg == 0xC5 || msg == 0xC6 || msg == 0xC7)
@@ -1092,8 +1093,7 @@ CScoreCombo *ScoreComboReset(CScoreCombo *combo)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00197ad0
-// Awards a Boost Start: boost, points (when the mode scores) and the pending message 0x79. ("Shunt" in our names is wrong:
-// g_boostStartBoost and g_boostStartPoints are registered as the Boost Start values.)
+// Awards a Boost Start: boost, points (when the mode scores) and the message 0x79, BOOST START!
 void HandleBoostStart(CRaceProgress *p)
 {
     if (p->state != RACESTATE_FINISHED) {
@@ -1459,8 +1459,9 @@ bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float strength, bool flag)
 static __forceinline CVec4 *CarMatrix(CCarEntity *car) { return car->m_matrix->row; }
 
 // FUNCTION: 0x00197f90 CarsMeeting
-// How two cars meet, from their orientation matrices: 1 = head-on and close (plays the cue),
-// 2/3 = side on, running opposite/parallel, 0 = neither.
+// How car b meets car a, from their orientation matrices, as the messages of a slam name it (g_slamMsgOwn, combo.cpp):
+// 1 = SHUNT, b runs into the back of a, both facing the same way (plays its sound); 2 = SIDESWIPE and 3 = T-BONE, the cars
+// about at right angles; 0 = a plain SLAM.
 int CarsMeeting(CCarEntity *b, CCarEntity *a, SMeetArg arg)
 {
     float ang = AngleBetween(&CarMatrix(b)[2], &CarMatrix(a)[2]);
@@ -1534,7 +1535,8 @@ bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
     return false;
 }
 
-// Crash Breaker kind -> scoring mode (the game expands this at three sites).
+// The racer's crash multiplier from BreakerKind's answer about the multiplier pickups: 4 half, 5 double, 6 four times, else
+// none (the game expands this at three sites).
 static __forceinline void SetBreakerMode(CRacerEndBlock *e, int kind)
 {
     switch (kind) {
@@ -1863,9 +1865,9 @@ extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_tradePointsBonus;               // 0x003F7444 (15)
 
 // FUNCTION: 0x001987a0
-// Pays out Trading Paint between the cars a and b: award and boost for `a`'s racer, boost for `b`'s too unless they met
-// head-on; an AI racer that trades paint with a human flashes its lights. `flag` is never read; it and `m` must stay
-// one-member structs passed by value.
+// Pays out Trading Paint between the cars a and b: award and boost for `a`'s racer, boost for `b`'s too unless a ran into the
+// back of b (`head`: that is a NUDGE for a alone); an AI racer that trades paint with a human flashes its lights. `flag` is
+// never read; it and `m` must stay one-member structs passed by value.
 bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
 {
     CRaceProgress *pa = &SLOT_RACER(a)->progress;
@@ -1937,8 +1939,8 @@ static __forceinline void ScoreTrackerClose(CThresholdTracker *t)
 
 // FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@
 // The nearest other racer ahead (1.5..15 m, faster than 60 mph, within 15 deg of its heading). Staying behind
-// the same one for 0.5 s pays boost dt*15 a frame (CBoostBar::Add); an AI tailgater flashes its lights (the
-// inlined CAIBehaviour::StartFlash), a player marks the car ahead as tailgated. Switching targets (0.3 s after the
+// the same one for 0.5 s pays boost dt*15 a frame (CBoostBar::Add); an AI tailgater of a player flashes its
+// lights (the inlined CAIBehaviour::StartFlash), any other car ahead is marked as tailgated. Switching targets (0.3 s after the
 // last switch) pays the tailgate award (0x199460) and restarts the tracker. The forms `!(limit >= x)` must stay.
 void DetectAndScoreTailgating(CRaceProgress *p)
 {
@@ -2024,7 +2026,7 @@ void DetectAndScoreTailgating(CRaceProgress *p)
 #include "gamemodes/gamemode.h"
 #include "game/b3game.h"
 
-// The category minima of the score-event slots ("Vt" in the names is wrong: they are floats, not vtables).
+// The category minima of the value trackers.
 extern float g_airMinima[];     // 0x003F7550
 extern float g_oncomingMinima[];     // 0x003F7560
 extern float g_driftMinima[];     // 0x003F7570
@@ -2240,7 +2242,7 @@ extern int   g_scoreAirPoints[];                  // 0x003A4A00 points per level
 // Tells a player's camera about something that happened (through a base reference, so the call stays virtual).
 #define NOTIFY_CAMERA(player, what, context) static_cast<CStateMachine &>(g_playerFlows[player]).Notify(what, context)
 
-// Tuning of the detectors below, from GetFwdFrac.cfg (in brackets the values in the game's image):
+// Tuning of the detectors below, from Score.cfg (in brackets the values in the game's image):
 extern float g_airMinDistance;        // 0x003F73A0 (5.0) air: tracker value before boost is paid
 extern float g_airBoostRate;        // 0x003F73A4 (2.0) air: boost per unit
 // 0x003F73C0 (2.0) near miss: clearance (m) between the two boxes = g_nearTrafficMargin (traffic/trafficcar.h)
@@ -2484,8 +2486,8 @@ static __forceinline void ThresholdUpdateInl(CThresholdTracker *t, float v)
 
 // FUNCTION: 0x00194ee0 DetectAndScoreNearMiss
 // Up to 8 traffic cars seen near. A car that was near
-// and has been left behind counts one near miss: boost g_nearMissBoost (the inlined CBoostBar::Add, no replay
-// test), points count*20, the chain's tracker steps up its level. The chain ends 5 s after the last one
+// and has been left behind counts one near miss: boost g_nearMissBoost (the inlined CBoostBar::Add),
+// points count*20, the chain's tracker steps up its level. The chain ends 5 s after the last one
 // or below 30 mph and pays g_nearMissAwards[level] (message 0x74). The gotos must stay.
 void DetectAndScoreNearMiss(CRaceProgress *p)
 {
@@ -2596,7 +2598,7 @@ struct SNearTrafficLists                      // the start of the entity table: 
 #define g_nearTrafficLists IN_OBJECT(g_world, 0x3c910, SNearTrafficLists *)  // 0x0064B310
 #define g_trafficCarsById IN_OBJECT(g_world, 0x123490, CPoolCar *(*)[])  // 0x00731E90 traffic cars by id
 
-// False in the modes that pay no boost. Must stay __forceinline.
+// False in the crash events (CB3Game::IsCrashMode written out), which pay no boost. Must stay __forceinline.
 static __forceinline bool MvpModePaysBoost()
 {
     if (g_session) {
@@ -3190,7 +3192,7 @@ extern int   g_lapAwardPointsA;         // 0x003F7468 (500)
 extern float g_lapAwardBoostB;          // 0x003F7428 (240.0) boost for a burnout lap
 extern int   g_lapAwardPointsB;         // 0x003F747C (1000)
 extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end of a lap (message 0x76)
-#define g_lapEliminatorLogic IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8 the single race's second rules object
+#define g_lapEliminatorLogic IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8 the eliminator's rules
 
 // One lap award (0x77 Perfect Lap, 0x78 Burnout Lap): a boost, points when the mode scores, and the message.
 static __forceinline void LapAward(CRaceProgress *p, float boost, const int *points, int msg)
@@ -3321,7 +3323,7 @@ static __forceinline void SlamAnnounce(CSlotCar *who, int kindFlag, int kindSide
 }
 
 // FUNCTION: 0x001989a0 SlamImpl
-// A slam by `other` (the attacker, slot 25 kinds 5/6 via ConfirmSlam) on `mine` (the victim): each human player
+// A slam by `other` (the attacker) on `mine` (the victim): each human player
 // gets the camera's reaction and the sound cue (0x140480 when flag, else 0x140610 with the hit side). The attacker's
 // combo gets a slam with points by how the cars met (more if the victim was weak: just hit, slow or crashing),
 // its slam counters and boost (the bar's unit over its segment count, scaled by the bar and the mode,
@@ -3431,7 +3433,7 @@ extern const unsigned char g_comboRepeatMsg[];      // 0x003A4AF0 (repeat combo 
 extern const unsigned char g_comboRepeatMsgSlam[];  // 0x003A4AFC (the same after a slam: 0x69..0x70)
 extern int g_comboRepeatPoints[];                   // 0x003F75DC (20/30)
 extern int g_comboRepeatPointsSlam[];               // 0x003F7604 (40/50/30)
-extern const unsigned char g_comboEventMsg[];       // 0x003A4B04 (event + kind * 3; 0x40 = head-on Trading Paint)
+extern const unsigned char g_comboEventMsg[];       // 0x003A4B04 (event + kind * 3; 0x40 = NUDGE!)
 extern const unsigned char g_slamMsgOwn[];          // 0x003A4B18 (slam kind * 4 + weak + bonus * 2)
 extern const unsigned char g_slamMsgVictim[];       // 0x003A4B28 (the victim's message for the same slam)
 
@@ -3524,12 +3526,12 @@ extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown
 extern int   g_revengePoints;           // 0x003F7470 (350) the revenge bonus
 extern int   g_psycheOutPoints;        // 0x003F7474 (150) a Psyche Out (message 0xA9)
 extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown (flagB; message from g_slamMessages)
-extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns for the quick chain
-extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for the long chain
-extern int   g_takedownChainPoints[10];  // 0x003F7508 quick chain [0..], long chain [3..] (the game indexes up to 4)
+extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns for a double takedown
+extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for a takedown spree
+extern int   g_takedownChainPoints[10];  // 0x003F7508 [0..3] double takedown, [4..7] spree, [8..9] double revenge
 extern const unsigned char g_slamMessages[5];   // 0x003A4B38
 
-// A signature-takedown zone: a track section range where a racer takedown gets its own message (67 entries).
+// A signature-takedown zone: a track section range where a takedown into a wall gets its own message (67 entries).
 struct STakedownZone
 {
     CgsID         track;                // +0x00 the track id (compared with g_raceState.trackIdLo/Hi)

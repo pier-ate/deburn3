@@ -1,4 +1,5 @@
-// CB3HUDCrashStyle: how many crash breakers a player has left, with an icon; when none is left, a button that pulses.
+// CB3HUDCrashStyle: "CRASHBREAKER in <n>", how many more cars have to crash before the player gets the crashbreaker; at 0
+// "CRASHBREAKER" with the B button, which pulses.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -94,8 +95,8 @@ static __forceinline int HudBreakersLeft(int slot)
 }
 
 // FUNCTION: 0x0004f220
-// Shows the number of crash breakers left; a new number starts large and shrinks. With none left the widget shows the button
-// and pulses. If the player cannot get any, the sprites are freed.
+// Shows how many cars the crashbreaker still needs; a new number starts large and shrinks. At 0 the widget shows the button
+// and pulses. Once the player has set the crashbreaker off, the sprites are freed.
 // Must stay: `grow` read through Get(), and m_counter read again at each use.
 void CB3HUDCrashStyle::Update(float dt)
 {

@@ -33,7 +33,7 @@ static const CgsID kCameraStateEditor      = 0xBA38E63A96099FBFui64;
 #include "race/flowstates.h"     // CB3PlayerCameraStateOutro
 
 // FUNCTION: 0x00168bf0
-// Watches the flow's own racer on ENTER (sub-state 8 with m_trackSideMode set), and maps the NOTIFY codes to camera states
+// Watches the flow's own racer from a place ahead on the road (sub-state 8, m_trackSideMode 1), and maps the NOTIFY codes to states
 // (the order of the inner cases must stay; jump table 0x168CC0).
 void CB3PlayerCameraStateOutro::OnMessage(int msg, int context, int a, int b)
 {

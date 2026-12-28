@@ -1,4 +1,4 @@
-// FormatTitleText: puts the font codes of a title into a text.
+// FormatTitleText: puts the codes for the letter sizes of a title into a text (hud/stylisedtext2d.cpp reads them).
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -23,8 +23,8 @@ const float krTitleThird = 0.33333334f;
 inline float UnplacedConstants119(float r) { return r * krTitleWords + r * krTitleThird; }
 
 // FUNCTION: 0x0005a920
-// Copies src and puts a code `\1`..`\4` in front of each change of font: the first letter of a word, digits, ! and ? get
-// another one (2, 4) than the rest (1, 3), and with lastWord the last word another pair (3, 4) than those before it.
+// Copies src and puts a code `\1`..`\4` in front of each change of the letter size: the first letter of a word, digits, ! and ?
+// are larger (4) than the rest (3), and with lastWord the words before the last one are smaller than it (2 and 1).
 // A text that has codes already is copied as it is.
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {

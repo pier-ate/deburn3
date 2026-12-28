@@ -64,8 +64,8 @@ const float krTakeLoopSeconds = 3.0f;
 float g_takeFadeSeconds = 2.0f;                                             // 0x003EC22C
 extern const float krTakeFade = krTakeLoopSeconds - g_takeFadeSeconds;      // 0x005A8558 1
 
-// [track * 15 + group] for the twelve tracks. The last two tracks' rows, from 0x004198B8, take a volume from a
-// variable: they are filled at start-up (0x2BC0F0).
+// [track * 15 + group] for the twelve "tracks", the bits of the mask that UpdateStreamGroupMask sets. The last two rows,
+// from 0x004198B8, take a volume from a variable: they are filled at start-up (0x2BC0F0).
 extern float g_duckedGroupVolumeA, g_duckedGroupVolumeB;
 SStreamGroupDef g_streamGroupDefs[180] = {               // 0x004191B0
     { 1.0f, 0.4f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.0f, 0 }, { 1.0f, 1.25f, 0 }, { 1.0f, 0.5f, 0 },
@@ -344,8 +344,9 @@ struct SI3DL2Listener
 extern "C" void AudioSetI3DL2Listener(void *effects, const SI3DL2Listener *params);
 
 // FUNCTION: 0x0013ef40
-// Per-frame update of the game audio (0x40E120): sfx cues, the stream-group mask, the sfx volume
-// fade-in, racer sounds, the track audio and, with players in a network session, the reverb room level.
+// Per-frame update of the game audio (0x40E120): sfx cues, the stream-group mask, the sfx volume fade-in, the sounds of
+// the traffic, the racers and the track, and the echo, which grows while a local player's car is on a surface with the flag
+// 0x200 (probably in a tunnel). A paused game updates only the cues.
 void CVehicleAudioMgr::UpdateGameAudio()
 {
     CAudioGame *audio = (CAudioGame *)this;
@@ -459,8 +460,8 @@ void CAudioGame::Release()
 }
 
 // FUNCTION: 0x0013f2c0
-// Restarts the looped "take" cue (the takedown camera's) at half volume in the front-end bank list,
-// stopping the previous voice; m_takeTime is set to three seconds.
+// Restarts the looped "take" cue (the takedown camera's) at half volume, stopping the previous voice;
+// m_takeTime is set to three seconds.
 void CAudioGame::StartTakeLoop()
 {
     CSoundParams params;
@@ -482,8 +483,8 @@ void CAudioGame::StartTakeLoop()
 
 // FUNCTION: 0x0013f3f0
 // Per frame while the take-loop timer (m_takeTime, seconds left) runs: sets the take loop's volume from a
-// smoothstep of the timer, ducks the global volume (g_soundPitchScale) with a second smoothstep, counts the
-// timer down and stops the handle once it is spent.
+// smoothstep of the timer, lowers the pitch of the other sounds (g_soundPitchScale, down to 0.08) and brings it back with
+// a second smoothstep, counts the timer down and stops the handle once it is spent.
 void CAudioGame::UpdateTakeLoop()
 {
     float *timer = &m_takeTime;
@@ -534,9 +535,11 @@ void CAudioGame::UpdateTakeLoop()
 extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 
 // FUNCTION: 0x0013f610
-// Rebuilds the stream-group track mask (the first dword of the game audio object) from the race
-// state, then reselects the group levels when it changed. Does nothing while the tracker session is
-// current; the front-end loader session keeps only the mask's tail rules (1, 0x400).
+// Notes what goes on in the race as the bits of the group mask (the first dword of the game audio object), and chooses the
+// volumes of the groups again when it changed. The bits: 1 always, 2 a local player boosts, 4 drives in the oncoming lanes,
+// 8 has crashed, 0x10 slow motion, 0x20 drifts, 0x40 is in the air, 0x80 an AI racer is within 10, 0x100 a traffic sound is
+// heard, 0x200 the engines are ducked, 0x400 a song plays; 0x800 alone (but for 0x400) while the race waits or is quiet.
+// In the front end only 1 and 0x400; nothing in the car viewer (g_tracker).
 void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
 {
     CAudioGame *a = audio;

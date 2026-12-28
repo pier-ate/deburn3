@@ -296,7 +296,7 @@ void InitCamTuning(char *p)
 }
 
 // FUNCTION: 0x00161990
-// Drops every ValueDB registration of the camera tuning block (52 variables, called from CB3World::Release).
+// Drops every ValueDB registration of the camera tuning block (34 variables, called from CB3World::Release).
 void UnregisterCamTuning(char *p)
 {
     UnregisterValue(p + 0x30);
@@ -411,7 +411,7 @@ static __forceinline int KfsRunState(CB3CameraEditor *ld, void *buf, int mode)
 
 // FUNCTION: 0x00161de0
 // One step of the clip loader: opens Data\{Intro,After,Replay}.kfs (mode 1, 3, other), reads its 0x800-byte directory into
-// buf, finds the record for the current event (or its car, or the track), seeks to it and reads the clip. Returns 1 while it
+// buf, finds the record (by the current event, the number of the crash event, or the track), seeks to it and reads the clip. Returns 1 while it
 // works, 2 when the clip is loaded, 0 when there is none.
 int __stdcall KfsLoadStep(CB3CameraEditor *ld, void *buf, int mode)
 {
@@ -493,8 +493,8 @@ static __forceinline bool InBox(const CVec4 &lp, const CVec4 &a, const CVec4 &b)
 static __forceinline CVec4 TransformPointInl(const CMatrix &m, const CVec4 &p) { return TransformPoint(m, p); }
 
 // FUNCTION: 0x00162440
-// True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: the flow cars of
-// the same slot, any racer, or the traffic cars listed near racer `slot`.
+// True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: when car `slot` has crashed, the other wrecks
+// of its crash (the flow cars), then any racer, or the traffic cars in range of racer `slot`.
 bool IsCameraInVehicle(const CVec4 &pos, int slot)
 {
     CVec4 box[2];                       // must be one array, not two vectors
@@ -553,8 +553,9 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
 }
 
 // FUNCTION: 0x001629a0
-// Hit filter of PlaceAt's rays: takes the hit's distance unless the surface is of a kind that cameras see through, and allows
-// some depth to surfaces with the flags 0x800 and 0x400. Always goes on to the next surface.
+// Hit filter of PlaceAt's rays: takes the hit's fraction of the ray (0..1) if it is smaller than the one so far, unless the
+// surface is of a kind that cameras see through. A surface with flag 0x800 counts only when it shortens the ray by less than
+// half; the limit of 10 for flag 0x400 can never be reached. Always goes on to the next surface.
 bool CameraRayFilter(CShotPick2 *p, float *range)
 {
     unsigned short flags = p->m_surface->m_flags;
@@ -586,7 +587,7 @@ static inline CVec4 SubjectPos(const CCarEntity *s)
 }
 
 // FUNCTION: 0x00162a30
-// Moves the camera's pose `s` along its view axis, then as PlaceAt. (m must be assigned, not initialised. ToMatrix is 0x13E50.)
+// PlaceAt for the point `s` metres in front of the camera. a: the lens, b: the stream. (m must be assigned, not initialised. ToMatrix is 0x13E50.)
 bool Place(CCamPath *p, int a, float s, int b)
 {
     CMatrix m;
@@ -627,7 +628,7 @@ static __forceinline CVec4 ProjectOnCrossLine(CRoadSegView *h, unsigned short id
 }
 
 // FUNCTION: 0x00162a90
-// Moves the pose forward along its view axis to the first surface the frustum's four corner rays hit: each
+// Moves the camera forward along its view axis until no scenery stands between it and `pos`; returns whether it moved. Each
 // corner (half-extents from the lens fov/aspect at the lens distance) is cast `depth` along the view axis
 // through the world block under `pos`; the shortest accepted hit fraction moves the pose's position.
 // Must stay: the order in which the lens fields are read, and ext.x built with one factor per statement.
@@ -703,6 +704,7 @@ void SubjectEye(CCarEntity *s, CVec4 *out)
 }
 void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *look);
 
+// The frame a camera is placed in: at the car (SubjectEye), facing the way it goes, level (Emit).
 // FUNCTION: 0x00162ef0
 void CCamCtl::Select(CCarEntity *s)
 {
@@ -758,7 +760,7 @@ bool GroundRayFilter(CShotPick *p, float *range)
 
 
 // FUNCTION: 0x001630d0
-// Snaps a position to the ground: casts a 60 m vertical segment (30 above to 30 below) through the lighting
+// Snaps a position to the ground: casts a 60 m vertical segment (30 above to 30 below) through the track
 // block holding it, taking the nearest hit GroundRayFilter accepts; y moves by that distance.
 // Must stay: FLT_MAX as kFloatMax (0x3B172C), not a literal, and the stream indexed in each call.
 CVec4 SnapToGround(const CVec4 *pos, int stream)
@@ -847,7 +849,7 @@ CVec4 GetPositionAtParam(unsigned short i, CRoadTrackNodes *tbl, int base, float
 // FUNCTION: 0x001634a0
 // Walks `dist` metres along a lane of the road graph from position *frac (0..1) of segment *idx of
 // *road. Forwards (dist > 0) whole segments are consumed by stepping to the next node, wrapping a
-// looped track or crossing onto the neighbouring road through the node's link for `lane`; backwards
+// looped track or, at the end, going over to the lane beside it (`lane` = the side, 0 or 1); backwards
 // (dist < 0) the same in reverse. The remainder moves *frac on.
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane)
 {

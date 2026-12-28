@@ -1,5 +1,5 @@
-// The competitive online crash mode (CB3OnlineCompCrashLogic): all players crash at the same time, each for a score of their own.
-// Its state machine (m_state) runs from loading the track to the results and the next round. What the online modes share is in
+// The competitive online crash mode, Double Impact (CB3OnlineCompCrashLogic): both players crash at the same time, each for a score
+// of their own. Its state machine (m_state) runs from loading the track to the results and the next round. What the online modes share is in
 // onlinemode.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -309,8 +309,8 @@ void CB3OnlineCompCrashLogic::LeaveLobby()
 }
 
 // FUNCTION: 0x00028310
-// True when this player may end the session: connected (or in a game), the host or the game's
-// owner, and either the lap target is reached or the mode is in its finish states (12, 13, 15).
+// True when this console may start the next round or a new game: it is online, the host or the game's owner, and either all
+// rounds are played or the next one is being ordered (states 12, 13, 15).
 bool CB3OnlineCompCrashLogic::AllowRestartButton()
 {
     if (LobbyIface().IsConnected() || g_modeOnlineStage) {
@@ -351,7 +351,7 @@ void CB3OnlineCompCrashLogic::OnGameOwnerChanged(int, int newOwner)
 }
 
 // FUNCTION: 0x00028440
-// Slot 63.
+// Slot 63. This mode never gets into state 8, so always false.
 bool CB3OnlineCompCrashLogic::IsAftermathPlaying()
 {
     if (m_state == 8)

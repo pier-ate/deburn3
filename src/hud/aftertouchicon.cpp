@@ -1,6 +1,6 @@
 // The icon of the aftertouch prompt. The names with "Boost" are ours and mislead: its texture is called "Aftertouch".
 // One function: the custom draw callback that hud/buttonprompt installs on its icon sprite. The icon is
-// four polygons (left/right/up/down arrows) that light up with the player's steering, pulsing
+// four polygons (the up, down, left and right arrow) that light up as the player moves the stick, pulsing
 // twice a second, then drawn a second time mirrored as a glow.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -55,8 +55,8 @@ static CVec4F s_boostTint(0.2764706f, 0.3627451f, 0.5f, 1.0f);      // 0x003FCF7
 static CVec4F s_boostGlow(0.8f, 0.7f, 0.6f, 1.0f);                  // 0x003FCF80
 
 // FUNCTION: 0x0004fca0
-// First the four arrows, brighter the further the player steers that way, then once more mirrored in the texture for the glow
-// of the lit ones. One `colour` and one `k` for both loops must stay.
+// First the four arrows, brighter the further the stick is moved that way, then once more mirrored in the texture for the glow
+// of the lit ones. `left` is the stick pulled down, not left (m_stickY). One `colour` and one `k` for both loops must stay.
 void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx)
 {
     CVec2 pos[4][4];

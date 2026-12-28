@@ -58,8 +58,9 @@ void CMessageWidget::Update(float dt)
 }
 
 // FUNCTION: 0x000508b0
-// Picks the text and its style by the mode hudLayout of the HUD: the text of the racer's place (2), or, once both players have
-// finished, one of three texts by which of the two finished for reason 5 (8). false = nothing to show.
+// Picks the text and its style by the mode hudLayout of the HUD: in a split-screen race (2) "YOU FINISHED 1st" and so on in
+// gold, silver, bronze or red; in a split-screen Road Rage (8), once both players are done, YOU WON, YOU LOST or, if both or
+// neither won, "Finished". false = nothing to show.
 bool CMessageWidget::ChooseMessage()
 {
     const wchar_t *text;

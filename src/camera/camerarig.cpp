@@ -39,7 +39,7 @@ void CB3BehaviourAftermath::Release(int)
 }
 
 // FUNCTION: 0x00159c10
-// The angle of a slope in degrees, held between g_camSlopeMin and g_camSlopeMax.
+// The field of view (degrees) that shows `rise` metres at the distance `run`, held between g_camSlopeMin and g_camSlopeMax.
 float __stdcall SlopeAngle(float rise, float run)
 {
     float deg = AtanDeg(rise / run);
@@ -87,9 +87,9 @@ static __forceinline __m128 CrossLinePoint(CRacer *o, CVec4 *ctx)
 }
 
 // FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXHPAUCRigOwner@@PBUCVec4@@HMHH_N@Z
-// Starts the rig on a subject: stores the mode, owner and look point, builds the basis through the
-// camera control (Select), puts the rig matrix at the transformed look point, and drops that point to
-// the ground (through the cross line when `flag` is set); then hands `b` on.
+// Starts the rig at a fixed place beside a car: pos: the place in the car's frame (Select), its y the height above the ground
+// (above the road's cross line when `flag` is set); a: what it looks at (ERigAim), f: field of view, b: the lens's aspect ratio
+// (raw bits), c: the stream and crash record. Then turns it to the car (Resume).
 struct CRigOwner { char pad00[0x40]; CCarEntity *m_car; };     // CB3ChildBody (race/flowrecord.h)
 // ONLY-MATCHING: CCamRig::m_owner as a volatile, so that it is read again where it is used.
 #define OWNER_READ_LATE (*(CRigOwner *MATCH_VOLATILE *)&m_owner)
@@ -225,10 +225,10 @@ void CCamRig::Resume(float aspect)
 // FUNCTION: 0x00159e80 FlowShotSetup
 // Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
 // distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
-// dropped to the ground (through the cross line when d0 is set) unless `noGround`; then hands `x74` on.
+// dropped to the ground (through the cross line when one1 is set) unless one2 is set; then the rig is turned (Resume).
 // fov: really the angle round the car, out: the rig, six: what it looks at (ERigAim), e: the entry of its car, a: height,
 // b: distance, c: field of view, d: distance of the point looked at, ctl: the shot's basis, x74: the lens's aspect ratio (raw
-// bits), idx: the crash record, one1: use the cross line, one2: `noGround`.
+// bits), idx: the crash record, one1: use the cross line, one2: leave the height as it is.
 void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CB3ChildBody *e,
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
                               int x74, int idx, bool one1, bool one2)
@@ -287,8 +287,8 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
 }
 
 // FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z
-// Re-aims the rig matrix at what m_aim says; the three chasing kinds turn after the car: the yaw is turned
-// toward it by a capped step, the pitch toward its slope, then the roll is levelled. (The body stands behind Start above.)
+// Points a rig that has just been placed at what m_aim says. The three chasing kinds turn until the car is a share of the field of
+// view (g_camLimitA/B, g_camStepA/B) from the middle of the picture, on the side it comes from, then level the roll. (The body stands behind Start above.)
 #pragma inline_depth()
 #pragma inline_depth(0)
 
@@ -312,7 +312,7 @@ extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
 // FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ
 // Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
 // position; the look point and the rig position follow, and the rig is dropped onto the ground (the cross
-// line in mode 0 when m_onCrossLine is set, snapped otherwise); in mode 1 the drop below the cross line is capped
+// line in mode 0 when m_onCrossLine is set, snapped otherwise); in mode 1 the height above the cross line is capped
 // (45 for the last of the 100 crash events, 25 otherwise).
 #pragma inline_depth()
 void CCamRig::Refresh()
@@ -358,8 +358,8 @@ void CCamRig::Refresh()
 
 // FUNCTION: 0x0015a970 ?Prepare@CCamRig@@QAEXM@Z
 // Brings the rig matrix up to date for this frame: the fixed kinds look at their point like Resume;
-// the chasing kinds turn after the car by steps: the yaw and pitch towards it are capped by shares of the
-// field of view, the roll is levelled, and the basis is re-orthonormalised (0xFF270).
+// the chasing kinds turn after the car only as far as it is out of a zone round the middle of the picture (shares of the
+// field of view); while it is inside, the pitch goes back to level. The roll is levelled, and the basis is re-orthonormalised (0xFF270).
 // Must stay: the products in blocks of their own, and the angles through q and ang.
 #pragma inline_depth()
 void CCamRig::Prepare(float aspect)
@@ -494,8 +494,8 @@ void CCamRig::Export(CCamOut *out)
 #pragma inline_depth(0)
 
 // FUNCTION: 0x0015b270
-// Fills the output record from the rig's pose; while the rig is not frozen, re-places the output
-// along its view direction by the distance to the target.
+// Fills the output record from the rig's pose. A rig that moves with the car (mode 0) is also moved forward if scenery hides
+// the car from it (Place).
 bool CB3BehaviourCluster::Prepare(CCamOut *out)
 {
     CMatrix *m = &m_rig.m_mat;
@@ -576,9 +576,8 @@ void CamReseed(CB3BehaviourCluster *cam, float dt)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x0015b540 ?Update@CB3BehaviourCluster@@UAEXPAUCCamOut@@M@Z
-// Updates the camera for one frame: exports the rig pose, re-places the output along its view
-// direction by the distance to the followed car's eye, and while following (mode 3) pulls
-// the rig position to the output position (0.1 m along the line to it unless it is already there).
+// Updates the camera for one frame: exports the rig pose, moves the output forward if scenery hides the followed car from it
+// (Place), and in mode 3 (the rig stands still) then moves the rig itself to 0.1 m past the place that Place found.
 // The maths is written out because the function stands under inline_depth(0): CVec4::Normalise and IsNearZero are called.
 void CB3BehaviourCluster::Update(CCamOut *out, float dt)
 {

@@ -54,8 +54,8 @@ const float krChaseLargestHeight = 5.5f;
 
 // FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z
 // Sets the camera up for the car of racer `slot`. The mode gives the angle from straight behind (0: 90 degrees, 1: 0, 2: 90 on
-// a road segment of type 5, else 35) and the speed it turns at (60 degrees a second in mode 2, else 0). The side is the one
-// with a free lane, or follows from the car's place across the road and whether a segment of type 5 comes next.
+// a blocked road node (kind 5), else 35) and the speed it turns at (60 degrees a second in mode 2, else 0). The side is the one
+// with a free lane, or follows from the car's place across its lane, the other way round on a blocked node.
 void CChaseState::Setup(int slot, int mode)
 {
     m_racerSlot = slot;

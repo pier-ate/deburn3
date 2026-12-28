@@ -12,7 +12,7 @@ struct CJunctionLaneSet                 // 0x58 bytes
     int path[6];                        // +0x00 per lane: index into g_trafficPaths
     int minParam[4];                    // +0x18 per lane
     int maxParam[4];                    // +0x28 per lane
-    int limit[6];                       // +0x38 per lane: cars past this parameter block the lane
+    int limit[6];                       // +0x38 per lane: a car between maxParam and this one is still in the junction
     int kind;                           // +0x50 4 = the junction has a second entry (lane 1 is used)
     int count;                          // +0x54 number of lanes
 };
@@ -26,11 +26,11 @@ public:
     float          m_lane3WaitStart;                // +0x08 time lane 3 started waiting
     float          m_lastReleaseTime;                // +0x0C time of the last state change
     unsigned char  m_queued[4];         // +0x10 per lane: car held at the line, 0xFF = none
-    unsigned char  m_state;             // +0x14
+    unsigned char  m_state;             // +0x14 0 the main lanes drive, 1 a car from lane 2 crosses, 2 one from lane 3
     unsigned char  m_lane2Car;                // +0x15 lane 2 candidate car
     unsigned char  m_lane3Car;                // +0x16 lane 3 candidate car
-    unsigned char  m_crossingCar;                // +0x17
-    unsigned char  m_secondCrossingCar;                // +0x18
+    unsigned char  m_crossingCar;                // +0x17 the car that crosses, 0xFF = none
+    unsigned char  m_secondCrossingCar;                // +0x18 a car of lane 0 that turns off meanwhile, 0xFF = none
     unsigned char  m_lane2Waiting;                // +0x19 lane 2 waiting
     unsigned char  m_lane3Waiting;                // +0x1A lane 3 waiting
     unsigned char  m_crossing;                // +0x1B

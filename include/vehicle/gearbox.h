@@ -11,7 +11,7 @@ struct CGearbox
 {
     float m_ratioReverse;               // +0x00
     float m_ratioNeutral;               // +0x04
-    float m_ratio[6];                   // +0x08 (the table runs on past +0x20 for m_count entries)
+    float m_ratio[6];                   // +0x08 first to sixth gear; 0 ends the list
     float m_final;                      // +0x20
     float m_idle;                       // +0x24 idle rpm
     float m_limit;                      // +0x28 the rpm at which it changes up
@@ -21,14 +21,14 @@ struct CGearbox
     float m_torque;                     // +0x3C
     float m_currentMaxRpm;              // +0x40
     float m_knee1, m_knee2;             // +0x44 / +0x48 torque curve knees
-    float m_boost, m_boostRange;        // +0x4C / +0x50 slipstream boost
+    float m_boost, m_boostRange;        // +0x4C / +0x50 the kick when a boost starts: extra torque, and seconds until it is gone
     float m_engineSpeed;                // +0x54 engine speed, rad/s
     float m_shiftTime;                         // +0x58
     int   m_shifting;                         // +0x5C
     int   m_wheelsSlipping;                         // +0x60 wheels slipping or in the air
     char  pad64[4];
-    unsigned m_randomA;                      // +0x68 low half of a 64-bit id
-    unsigned m_randomB;                      // +0x6C high half
+    unsigned m_randomA;                      // +0x68 state of the random numbers for the engine's jitter (a CRandom)
+    unsigned m_randomB;                      // +0x6C
     int   m_manual;                         // +0x70 manual box
     int   m_74;                         // +0x74
     int   m_shiftUpHeld;                         // +0x78
@@ -58,8 +58,8 @@ struct CGearbox
         z[2] = 0;
         z[3] = 0;
     }
-    // 0x00121B50 (this=ECX, one stack argument, ret 4; x = XMM2, y on the stack): picks the gear ratio into
-    // m_engineSpeed and returns the gear index it stopped at (EAX).
+    // 0x00121B50 (this=ECX, one stack argument, ret 4; x = XMM2, y on the stack): returns the gear for car speed x
+    // (EAX) and sets m_engineSpeed to the engine speed in it.
     int Select(float a, float b, float x, float y);
 };
 typedef char CheckSize_CGearbox[sizeof(CGearbox) == 0x94 ? 1 : -1];

@@ -1,7 +1,7 @@
 // Takedown counter widget (vtable 0x3AB344; src/hud/awards.cpp). Static instances at 0x3FDE70
 // (player 0) and 0x3FEEE8 (player 1).
-// Shows a label and the racer's count (progress+0x68), pulsing when one is added;
-// with m_icons set it also shows the next award ("<name> AWARDED AT <n>").
+// Shows "TAKEDOWNS" and the racer's count (progress+0x68); with m_icons set (it never is) it also shows
+// the next medal ("<medal> AWARDED AT <n>"), pulsing when a medal is reached.
 // Also here: the empty widget at 0x3FE460 (vtable 0x3AB2FC).
 #ifndef HUD_AWARDSWIDGET_H
 #define HUD_AWARDSWIDGET_H
@@ -14,11 +14,11 @@ struct CAwardProgress
     char  pad00[0x0C];
     float time;                         // 0x0C
     char  pad10[0x68 - 0x10];
-    int   awards;                       // 0x68 award count shown
+    int   awards;                       // 0x68 takedowns
     char  pad6C[0x74 - 0x6C];
-    int   level;                        // 0x74 award level (0..4; 2 and 4 are the last)
+    int   level;                        // 0x74 the medal reached so far (EMedal: 0 bronze, 1 silver, 2 gold, 4 none)
     char  pad78[0x80 - 0x78];
-    int  *thresholds;                   // 0x80 award count needed per level
+    int  *thresholds;                   // 0x80 takedowns needed for each medal
 };
 
 class CB3HUDTakedowns : public CB3HUDComponent
@@ -58,7 +58,7 @@ public:
 };
 
 #include "frontend/fetextures.h"        // g_lobbyIconsTexture
-extern const int g_awardNames[3];       // 0x00389B30 text ids of the award levels (awards.cpp)
+extern const int g_awardNames[3];       // 0x00389B30 text ids of the medals (awards.cpp)
 extern char  g_awardedAt[];             // 0x003AB3E8 " AWARDED AT " (.rdata)
 void HudDrawFontText(CHudSprite *spr, void *ctx);   // 0x001C5330 (via 0x3A7B88)
 extern HudDrawFn g_hudFontTextDraw;     // 0x003A7B88

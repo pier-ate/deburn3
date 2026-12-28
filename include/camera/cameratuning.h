@@ -53,7 +53,7 @@ struct CKey
     char  pad24[0x30 - 0x24];
 
     CVec4 Tangent(int i);       // 0x163D60 (this on the stack, i in ECX)
-    // 0x163630: the cubic segment from *prev to *this: this=ECX, prev=ESI, m1=EAX,
+    // 0x163630: the cubic segment from *this to *next: this=ECX, next=ESI, m1=EAX,
     // return slot=EDI, m0 and t on the stack (ret 8).
     CVec4 Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t);   // 0x163630 (this = the previous key)
 };
@@ -106,7 +106,7 @@ struct CReplayCam
 };
 
 
-// ---- keeping a camera out of the scenery (0x1633F0, 0x162A30, 0x162EF0) ----
+// ---- keeping a camera out of the scenery (0x162A30, 0x162EF0) ----
 
 // An object with a pose (quaternion + position) at +0x20.
 struct CCamPath
@@ -154,11 +154,11 @@ struct CRoadSegView
 // the cross line nearest the position.
 CRoadSegView * __fastcall WalkLanesToFindPosition(unsigned short idxHint, unsigned id, unsigned short *idx, CWorldPos *ctx);  // 0x175570
 unsigned NearestPointAcrossRoad(CRoadSegView *h, unsigned arg, CWorldPos *ctx, unsigned short idx, float f);           // 0x1632E0
-unsigned NearestPointOnRoad(CRacer *o, unsigned arg, CWorldPos *ctx);
+unsigned NearestPointOnRoad(CRacer *o, unsigned arg, CWorldPos *ctx);                  // 0x1633F0
 // 0x174CF0 (four stack args, caller-pop) and 0x174960 (idxp=EAX, ctx=ESI,
 // four stack args, caller-pop; false when ctx is the zero vector or the table of the road segments is empty).
 void FindClosestAILaneSegment(CRoadSegView **out, unsigned short *idx, unsigned char *flag, CWorldPos *ctx);
-bool UpdateCurrentAILaneSegment(CRoadSegView **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CWorldPos *ctx);                                  // 0x1633F0
+bool UpdateCurrentAILaneSegment(CRoadSegView **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CWorldPos *ctx);
 
 // Replay camera slots (0x160690, 0x160710; they call 0x160840 and 0x160AD0).
 CReplaySlot *AcquireSlot(unsigned __int64 id);                                // 0x160690

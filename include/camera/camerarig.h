@@ -31,7 +31,7 @@ typedef char CheckSize_CCamOut[sizeof(CCamOut) == 0x50 ? 1 : -1];
 enum ERigAim
 {
     RIGAIM_CAR_ONCE = 0,        // the car, when the rig is placed; the rig does not turn afterwards
-    RIGAIM_CHASE = 1,           // turns after the car by limited steps, and the field of view follows the distance
+    RIGAIM_CHASE = 1,           // turns only as far as keeps the car near the middle of the picture, and the field of view follows the distance
     RIGAIM_CHASE_FAST = 2,      // the same with other limits
     RIGAIM_CHASE_PITCH = 3,     // the same without the yaw and with a fixed field of view
     RIGAIM_CAR = 4,             // the car
@@ -103,12 +103,12 @@ extern float g_camDampTime;                                           // 0x3F713
 
 extern float g_camSlopeMin;                                           // 0x003F7128 (25.0)
 extern float g_camSlopeMax;                                           // 0x003F712C (90.0)
-extern float g_camLimitA;                                             // 0x3F7110 (0.3) Resume/Prepare: yaw step scale, modes 1, 3
-extern float g_camStepA;                                              // 0x3F7114 (0.1) Resume/Prepare: pitch step scale, modes 1, 3
-extern float g_camScanSpeedA;                                         // 0x3F7118 (15.0)
-extern float g_camLimitB;                                             // 0x3F711C (0.1) mode 2
-extern float g_camStepB;                                              // 0x3F7120 (0.1) mode 2
-extern float g_camScanSpeedB;                                         // 0x3F7124 (40.0)
+extern float g_camLimitA;                                             // 0x3F7110 (0.3) Resume/Prepare: how far to the side the car may be before the camera turns, as a share of the field of view; m_aim 1, 3
+extern float g_camStepA;                                              // 0x3F7114 (0.1) the same up and down
+extern float g_camScanSpeedA;                                         // 0x3F7118 (15.0) metres the picture shows at the car, m_aim 1
+extern float g_camLimitB;                                             // 0x3F711C (0.1) m_aim 2
+extern float g_camStepB;                                              // 0x3F7120 (0.1) m_aim 2
+extern float g_camScanSpeedB;                                         // 0x3F7124 (40.0) m_aim 2
 extern float g_camSlopeBlend;                                         // 0x3F7130 (0.2)
 // 0x159C90: basis=EAX, dir=ECX, f=XMM1, out/g on the stack, caller-pop. Transforms
 // (sin(f), g, cos(f)) * dir->w by the basis rows 0-2 with dir as the origin row, into *out.

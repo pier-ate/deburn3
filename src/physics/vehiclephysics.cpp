@@ -189,8 +189,9 @@ void CVehicleTuning::Unregister()
 }
 
 // FUNCTION: 0x00134710 CopyTuning
-// Copies the registered tuning record into the car's physics state. Engine speeds go from rpm to radians per second, two
-// angles from degrees to cosines. Fields are addressed by dword index (byte offset / 4).
+// Copies the registered tuning record into the car's physics state. The two engine speeds of the torque curve go from rpm to
+// radians per second, the greatest drift angle becomes its cosine and the least one in the air its sine.
+// Fields are addressed by dword index (byte offset / 4).
 void CopyTuning(CVehicleTuning *record, CVehicle *car)
 {
     int *d = (int *)car;

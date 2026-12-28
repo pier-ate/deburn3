@@ -43,7 +43,7 @@ struct CCarView
     float         m_speed;              // +0xBC
     CVec4         m_direction;          // +0xC0 the velocity's direction
     char          padD0[0xE0 - 0xD0];
-    CVec4         m_angMomentum;                 // +0xE0 (0x120AA0 removes the part along the matrix's first row)
+    CVec4         m_angMomentum;                 // +0xE0
     CVec4         m_force[5];           // +0xF0 force, torque, impulse, angular impulse, +0x130
     char          pad140[0x170 - 0x140];
     CVec4         m_contactNormal;                // +0x170
@@ -81,7 +81,7 @@ struct CCarView
     void DoCrashBreaker(int arg);
     // 0x001270D0 (vehicledamage.cpp; this=ESI, a=EAX, two stack arguments, ret 8).
     void HitAtBoxPoint(const CVec3 &a, const CVec3 *dir, float dist);
-    // 0x00127180 (vehicledamage.cpp; this=EAX; spawns five debris pieces).
+    // 0x00127180 (vehicledamage.cpp; this=EAX): five very hard hits, on all sides but the bottom.
     void HitAllSides();
     // 0x00121400 (this=EAX).
     void ReleaseTowed();
@@ -97,12 +97,15 @@ struct CCarView
     bool IsTouchingHorizontalSurface(bool flag);
     // 0x00125AC0 (this=EDI).
     void ReleasePayload();
-    // 0x00112170 (this=ECX, hit=AL, damage and player on the stack, ret 8): clears the towing flag on this car and its towed car, re-runs ReleasePayload.
+    // 0x00112170 (this=ECX, hit=AL, damage and player on the stack, ret 8): lights out and load off, for this
+    // car and the one it is coupled to.
     void ReleasePayloads(bool hit, CCarDamageView *damage, char *player);
     };
-// 0x00125D70 (stdcall, car, flag, limit): is the car or (with flag) a wheel tilted past `limit`?
+// 0x00125D70 (stdcall, car, flag, limit): does the car or (with flag) a wheel touch a surface tilted by less than
+// `limit` degrees?
 bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit);
-// 0x00120AA0 (a=ECX, b=EAX): removes from each car's m_angMomentum the part along its matrix's first row (x1.5).
+// 0x00120AA0 (a=ECX, b=EAX): takes 1.5 times the part of each car's m_angMomentum along its matrix's first row away, which
+// turns that part round at half strength.
 void DampPitch(CCarView *a, CCarView *b);
 // 0x00120880 / 0x00120990 (a=ECX, b=EAX): same as DampPitch for matrix rows 1 (x2.0) and 2 (x1.5).
 void DampYaw(CCarView *a, CCarView *b);

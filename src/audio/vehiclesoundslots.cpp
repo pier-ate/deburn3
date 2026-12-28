@@ -104,7 +104,7 @@ bool CVehicleSoundSlot::LoadSet(char kind, CgsID id, int c)
 }
 
 // FUNCTION: 0x0014a0d0
-// Per-frame engine sound of the slot: while the source car is audible, gathers its engine
+// Per-frame engine sound of the slot: while the racer takes part, gathers his engine
 // parameters, limits their change, evaluates the layer curves and drives every layer's voices.
 // src = the engine audio source (the racer); `layer` is unused here.
 void CVehicleSoundSlot::Update(CEngineAudioSource *src, float volume, float load, float layer)

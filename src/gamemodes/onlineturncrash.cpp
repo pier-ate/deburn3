@@ -360,7 +360,7 @@ void CB3OnlineTurnBasedCrashLogic::OnQuit()
 }
 
 // FUNCTION: 0x0002bc90
-// Slot 8 of most modes: whether the mode is armed.
+// Slot 8 of most modes: whether the event is over, so that the stage may go on to the replay.
 bool CB3StageLogic::HasStageFinished()
 {
     return m_finished;
@@ -373,8 +373,9 @@ int CB3OnlineTurnBasedCrashLogic::GetHUDType()
 }
 
 // FUNCTION: 0x0002bcb0 ?GetResultsPageString@CB3OnlineTurnBasedCrashLogic@@UAEPBGXZ
-// Slot 17: returns the status line for the online lobby's current state: a fixed text-bank string, or
-// the "<name> is choosing" line formatted into the mode's text buffer (+0x74).
+// Slot 17: the line above the results. State 9 "SYNCHRONIZING SCORE" (text 0x428); 10 "SYNCHRONIZING REPLAY" (0x429) or
+// "WAITING FOR OTHER PLAYERS" (0x546); after that "LOADING REPLAY" (0x42A) until the world is there, then "YOUR REPLAY" (0x254),
+// and once the first page is confirmed "<name> - WINNING REPLAY" (0x2EE), written into the mode's text buffer (+0x74).
 const UTF16 *CB3OnlineTurnBasedCrashLogic::GetResultsPageString()
 {
     switch (m_state) {
@@ -457,6 +458,8 @@ void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageArrived(int playerId,
         m_nextRoundOrdered = true;
 }
 
+// Slot 49: player `playerId` has got the order for the next round. GAME BUG (0x2BE90, kept for matching): the loop goes on after
+// it has written the id, so the first player fills all free entries and no other one is noted.
 // FUNCTION: 0x0002be90
 void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int playerId)
 {
@@ -480,7 +483,7 @@ void CB3OnlineTurnBasedCrashLogic::LeaveLobby()
 
 // FUNCTION: 0x0002bee0 ?AllowRestartButton@CB3OnlineTurnBasedCrashLogic@@
 // Slot 52: the online game is up (connected, or a local session) and either the host or the game
-// owner, and the lap count has been reached or the mode is past state 13.
+// owner, and all rounds are played, the next one is being ordered (states 12 and 13) or a replay runs.
 bool CB3OnlineTurnBasedCrashLogic::AllowRestartButton()
 {
     if (LobbyIface().IsConnected() || g_modeOnlineStage) {
@@ -550,7 +553,7 @@ void CB3OnlineTurnBasedCrashLogic::OnGameOwnerChanged(int, int newOwner)
 }
 
 // FUNCTION: 0x0002c070
-// Slot 63.
+// Slot 63. This mode never gets into state 8, so always false.
 bool CB3OnlineTurnBasedCrashLogic::IsAftermathPlaying()
 {
     if (m_state == 8)

@@ -1,7 +1,7 @@
 // CB3MemoryManager: the game's shared memory buffers. Slot 0 (0x22F60) of the derived CB3MemoryManagerXBox allocates three blocks and lays them
 // out as a list of CLock entries behind the vtable pointer; a loader takes an entry with TryAcquire(mode) and gets its buffer.
-// Entries are selected by (type, index) and by the table's mode (+0x984: 0, 1 or 2), so that the front end and the two race modes
-// share the same memory. Both methods are virtual and are reached only by tail jumps from derived overrides (0x23A64 and 0x23B6C).
+// Entries are selected by (type, index) and by the table's mode (+0x984: 0, 1 or 2), so that the front end, the races of one player
+// (also online) and the split screen (mode 2: the members named m_crash..) share the same memory. Both methods are virtual and are reached only by tail jumps from derived overrides (0x23A64 and 0x23B6C).
 // Types 1, 3 and 5 have one entry per mode; types 2, 6, 7, 9 and 13 one for mode 2 and one for the others; types 1, 2, 6, 7
 // and 21 are arrays indexed by the second argument.
 #ifndef GAME_STATUSTABLE_H
@@ -50,7 +50,7 @@ struct CB3MemoryManager
     CLock m_rec954;                     // +0x954
     CLock m_moviePackets;                     // +0x964 the loader's packet buffer
     CLock m_stageHeaders;                     // +0x974 Data/stagehed.bin
-    int   mode;                         // +0x984 -1 none, 0 front end, 1 race, 2 the other race task (owner id of the entries)
+    int   mode;                         // +0x984 -1 none, 0 front end, 1 race of one player, 2 split screen (owner id of the entries)
     int   m_modeHold;                   // +0x988 frames left before mode resets to -1 (Start fails while > 0; Stop sets 2)
 
     // The base vtable (never emitted in the game) as the derived one 0x3AAE48 shows it: slot 2

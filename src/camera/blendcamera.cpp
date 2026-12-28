@@ -213,8 +213,8 @@ static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
 #pragma inline_depth()
 
 // Mode 2 counts its own clock (ownTime); progress p runs from startTime over duration. The state at toState is asked for the
-// end pose (+0x60) every frame. Once p reaches 1 the end pose is taken over (mode-2 shots keep damping the
-// position towards it) and the states are released; before that p is eased by curve and the pose is blended from
+// end pose (+0x60) every frame. Once p reaches 1 the end pose is taken over (with curve 2 the position goes on
+// towards it as a spring) and the state at toState becomes the current one; before that p is eased by curve and the pose is blended from
 // the start record (+0x10) towards the end record (+0x60).
 __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
 {

@@ -186,7 +186,7 @@ bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
 
 // FUNCTION: 0x00173cb0
 // Walks every segment (g_trackDataTables[5] of them) that does not start on a kind-5 node, and every node of
-// its track: the centre of the four points of the lane edge starting there, scaled by 0.25, is compared
+// its track: the middle of the lane between it and the next node (the mean of the four corner points) is compared
 // with `pos` by squared distance. The best segment/node are written to the outputs (*outFlag = 0 with them).
 // `side` is never read (0x176290 passes the planner's +0x290 for it).
 void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNode, unsigned char *outFlag, const CVec4 *pos,
@@ -223,8 +223,8 @@ void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNod
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x00173e40
 // Which of the four lane edges around link `node` of the view the position `pos` is on the outer side of
-// (further than `thr` along the edge's normalised right vector): 4 = next link's start edge, 1 / 2 = this link's
-// start / end edges, 8 = the end edge's mirror. Caller 0x170b30.
+// (further than `thr` along the edge's normalised right vector): 4 = past the far end, 8 = behind the near
+// end, 1 / 2 = beyond the edge on side 0 / 1. Caller 0x170b30.
 unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 {
     CONV_STACK(node);

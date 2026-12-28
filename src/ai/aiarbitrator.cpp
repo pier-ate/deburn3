@@ -90,9 +90,9 @@ static __forceinline int RiskAlong(CB3AIAvoidanceMap *map, CAIPlanner *planner, 
 
 // FUNCTION: 0x0016aac0
 // Updates the target, the avoidance map and the heading, then decides between steering at the target and
-// cruising: the risk at the car's road position (or, while the path is diverted, along the path; else at the planner's
-// m_targetPoint) is compared with the tuned thresholds, less what the planner already accounts for (m_leftRisk .. m_rightRiskSum,
-// or the map's per-channel risk).
+// cruising. It cruises when the greatest risk where the car is now is over a threshold, or when steering at the target is
+// too much riskier than the way the avoidance chose: the risk at m_targetPoint (half of that along the path while it is
+// diverted) less the risk of the chosen side (m_leftRisk .. m_rightRiskSum, or the map's risk of the best channel).
 void CAIPlanner::UpdateSteering(bool keep)
 {
     CONV_STACK_THIS();
@@ -138,7 +138,7 @@ void CAIPlanner::UpdateSteering(bool keep)
         y = b;
         x = a;
     }
-    // Each side subtracts what the planner already accounts for.
+    // Less the risk of the side the avoidance chose.
     // ONLY-MATCHING: the equal arms on `corner` and the BLOCK_BORDERs are the only form found.
     if (m_side == 1) {
         if (corner)
@@ -255,7 +255,7 @@ void CAIPlanner::UpdateAheadOfPlayer()
 
 // FUNCTION: 0x0016af10
 // Picks the chased racer (m_chasedRacer) as the attack target when one of the two rubs along the other, this
-// racer is in attack mode, or the target goes at least 100 mph.
+// racer is in attack mode, or the target goes at least 100 mph. Outside attack mode a target that boosts is left alone.
 void CAIPlanner::UpdateAttack()
 {
     m_attackMode = 0;

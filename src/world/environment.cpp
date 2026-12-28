@@ -310,7 +310,8 @@ void CEnvironment::Update(float dt)
 }
 
 // FUNCTION: 0x00188e10
-// Draws the sky (two strips) for the current view. Two of the player flow's flags shift the animation by a quarter.
+// Draws the sky dome for the current view (mode 1; mode 0 draws nothing). In states 3 and 4 of the player's flow the sky's
+// animation is shifted by a quarter.
 void CEnvironment::DrawEffect()
 {
     if (m_loaded) {
@@ -335,6 +336,8 @@ void CEnvironment::DrawEffect()
     }
 }
 
+// Sets the sun flare up for the current view and tests how much of the sun is seen. The names of the locals `pos` and `colour`
+// are crossed here and below: `pos` is the sun's colour, `colour` its direction.
 // FUNCTION: 0x00188ee0
 void CEnvironment::SpawnFlareA()
 {
@@ -350,6 +353,7 @@ void CEnvironment::SpawnFlareA()
     }
 }
 
+// Draws the sun itself into a face of the environment cube map, a little higher than it stands.
 // FUNCTION: 0x00188f80
 void CEnvironment::SpawnFlareB()
 {
@@ -367,7 +371,7 @@ void CEnvironment::SpawnFlareB()
     }
 }
 
-// One effect strip between the pass set-up and restore. ONLY-MATCHING: DrawEffectsAndFlare must use this wrapper.
+// The sky dome between the pass set-up and restore. ONLY-MATCHING: DrawEffectsAndFlare must use this wrapper.
 static __forceinline void DrawEffectStripPass(int mode)
 {
     BeginEffectPass();
@@ -375,8 +379,8 @@ static __forceinline void DrawEffectStripPass(int mode)
     EndEffectPass();
 }
 
-// The mirrored sky for the water: a sky strip, the sun flare, a second strip. RenderWorldView calls it while the 128x128
-// reflection texture (CGraphicsManager::m_blurTextures[1]) is the render target; the water mask pass (SetBlurPassStates
+// The mirrored sky for the water: the sky dome (mode 6; mode 5 draws nothing) and the sun. RenderWorldView calls it while the
+// 128x128 texture m_blurTextures[1] of CGraphicsManager is the render target; the water's first pass (SetBlurPassStates
 // 0x39D60) then samples that texture in screen space.
 // FUNCTION: 0x00189040
 void CEnvironment::DrawEffectsAndFlare()
@@ -405,6 +409,7 @@ void CEnvironment::DrawEffectsAndFlare()
     }
 }
 
+// Only sets the sun flare up (where the sun is on the screen); it draws nothing.
 // In this function and the three above that set up the flare, m_entries[m_entry] must stay indexed directly.
 // FUNCTION: 0x00189150
 void CEnvironment::SpawnSunFlare()

@@ -505,8 +505,8 @@ void CB3HUDPrimaryMessageHandler::CreateScoreObject(int score)
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/hudboostbar.cpp)
 
 // FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCB3HUDPrimaryMessageHandler@@@Z
-// First stage of the icon: the back plate drops in while the icon spirals in (sin/cos of two
-// angles), and the score text fades in from half a second on. Runs until 1.5 s.
+// First stage of most awards: the title spirals in, turning (sin/cos of two angles), while the icons make their own
+// entrance, and the points fade in from half a second on. Runs until 1.5 s.
 bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon)
 {
     // ONLY-MATCHING: these have names instead of being literals, and the names must stay inside the function.
@@ -577,8 +577,8 @@ bool StrikeIconRunning(CB3HUDPrimaryMessageHandler *icon)
 }
 
 // FUNCTION: 0x00056570 StrikeIconHold
-// Last stage of most awards: from half a second after the icon's duration the plate squashes (width and height scale
-// by different curves) while its alpha byte ramps; the score text spins out and is freed at half a second.
+// Last stage of most awards: the points flash and fade within half a second and are freed; then title and icon stretch for a
+// moment and are squashed to a line, the title turning white.
 bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)
 {
     CVec4 c;
@@ -649,8 +649,8 @@ bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)
 }
 
 // FUNCTION: 0x000568a0
-// Burst-out stage: from half a second after the icon's duration the plate and back plate grow a
-// quarter while fading out; the score text pops and is freed at half a second.
+// Last stage of the boost skills (DRIFT, AIR ..): the points go as in StrikeIconHold; from half a second on title and icon
+// grow by a quarter while they fade out.
 bool StrikeIconBurstOut(CB3HUDPrimaryMessageHandler *icon)
 {
     CVec4 c;

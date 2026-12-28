@@ -46,8 +46,8 @@ struct CCollisionPair
     char           pad004[0x30 - 0x04];
     CMatrix        matrixA;             // +0x030
     CMatrix        invMatrixA;         // +0x070
-    // Results of BuildContactManifold (a car against the world). It also leaves the two ends of the contact in the first
-    // two rows of matrixB, which is not used for the world.
+    // Results of BuildContactManifold (a car against the world). It also leaves the bounds of the touching area (smallest
+    // and largest corner, in the car's space) in the first two rows of matrixB, which is not used for the world.
     CVec4          point;               // +0x0B0
     CVec4          normalLocal;         // +0x0C0
     CVec4          push;                // +0x0D0
@@ -85,8 +85,8 @@ float ClipRayToPlanes(int *plane, const CVec4 *start, const CVec4 *dir, unsigned
 // 0x0010BCC0: hull in EDX, start in EDI, plane index out and direction on the stack (caller-pop).
 float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4 *start);
 
-// Squared distance below which two bodies at the same place don't generate contacts (0.0009).
-// 0x0010ABC0: pair in EAX. Returns whether contact generation (0x0010AC20) ran and found a contact.
+// 0x0010ABC0: pair in EAX. Returns whether contact generation (0x0010AC20) ran and found a contact; it doesn't run for
+// two bodies less than 3 cm apart (squared distance 0.0009).
 bool GenerateContacts(CCollisionPair *pair);
 // 0x0010A9D0: pair and flag on the stack, body A in EDX, body B in ECX.
 bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *a, CCollisionBody *b);
@@ -101,7 +101,6 @@ void HullEdgesOnPositiveSide(int *count, const CVec4 *axis, CVec4 *out, const CH
 // The plane of `planes` that `pos` is closest to (0x0010C000: planes in EDX, pos in ESI, count on the stack).
 unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned char count);
 
-// Squared distance below which two bodies at the same place don't generate contacts (0.0009).
 // Bounds-centre of `count` points (0x0010B310: points in EAX, count in ECX, result on the stack).
 void HullPointsCentre(CVec4 *centre, const CVec4 *pts, int count);
 // Min, max and centre of `count` points (0x0010B400: points in EAX, count in ECX, 3 outputs on the stack).

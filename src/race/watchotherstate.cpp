@@ -1,6 +1,6 @@
 // A player's camera state (vtable 0x3A964C, race/playerflow.h), installed by 0x15900 at owner+0x1E0.
-// While active it re-picks a racer to watch every few seconds (sooner the faster the racer goes) and passes screen results
-// on to other states. Names are placeholders.
+// The replay: a camera at the side of the road watches the player's car and is put to a new place every few seconds, the sooner
+// the faster the car goes. Messages lead to other states.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -40,8 +40,8 @@ inline float RacerSpeed(const CRacer *r)
 #include "race/flowstates.h"     // CB3PlayerCameraStateReplay
 
 // FUNCTION: 0x00168d60
-// Re-arms the pick timer from the watched racer's speed (2*speed clamped to 15..50, divided by the speed,
-// at most 3 s) and watches the flow's own racer again (state 8, m_trackSideMode clear).
+// Works out from the racer's speed how long the next shot lasts (2 * speed, 15 to 50 m, divided by the speed, and one second
+// more; at most 3 s) and starts a new shot of the player's own racer from the side of the road (sub-state 8, m_trackSideMode 0).
 void CB3PlayerCameraStateReplay::PickNext(CB3PlayerCameraManager *flow)
 {
     const CRacer *racer = g_raceState.racers[flow->m_racer];

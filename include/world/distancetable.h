@@ -11,7 +11,7 @@
 struct CDistanceEntry
 {
     float distance;                     // +0 cumulative distance at parameter (index + 1)
-    float width;                         // +4 unknown
+    float width;                         // +4 probably the lane's width there (a car dodges by at most 28% of it, CTrafficCar::Advance)
 };
 
 struct CVec4;

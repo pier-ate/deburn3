@@ -304,7 +304,7 @@ bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int kind, CCarEntity *attack
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00028f10
-// Slot 29: a racer's car is wrecked. The racer retires and, unless a more important one is up, gets message 0x86.
+// Slot 29: a racer's car is wrecked. The racer is out and, unless a more important one is up, gets message 0x86 ("ELIMINATED!").
 // ONLY-MATCHING: Max (0x11510) must be called here, not inlined, hence the pragma and the steps of CScoreCombo::Post written out.
 void CB3OnlineRoadRageRaceLogic::OnPlayerCarDeath(CRacer *racer)
 {
@@ -335,7 +335,8 @@ void CB3OnlineRoadRageRaceLogic::OnNetworkCarDeath(CRacer *racer)
 }
 
 // FUNCTION: 0x00028ff0
-// Slot 19: a car has crashed. It takes the damage of a crash; a player whose car is then wrecked is out (slot 29).
+// Slot 19: a crash is over, before the car goes back on the road. It takes the damage of a crash; a runner whose car is then
+// wrecked is out (slot 29).
 void CB3OnlineRoadRageRaceLogic::OnPreCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
@@ -378,7 +379,7 @@ void CB3OnlineRoadRageRaceLogic::OnPostCrashReset(CCarEntity *car)
 }
 
 // FUNCTION: 0x00029140 ?OnWorldPrepared@CB3OnlineRoadRageRaceLogic@@UAEXXZ
-// Slot 27: the time limit follows from the track (by its id) and the number of laps. It goes to every racer of the racing team;
+// Slot 27: the time limit (`startTime`) follows from the track (by its id) and the number of laps. It goes to every runner;
 // the others have no end of their own, and their boost bar may be kept full. Then the base reset.
 void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
 {
@@ -518,8 +519,8 @@ void CB3OnlineRoadRageRaceLogic::DamageRaceCar(CRacer *racer, CRacer *attacker, 
 }
 
 // FUNCTION: 0x00029830
-// Slot 60: hands out the next entry of a fixed order, counting up in
-// m_numPursuersPlaced for a human racer whose record has m_onRedTeam set (reading the table from its end), else in m_numRunnersPlaced.
+// Slot 60: the places on the starting grid: the pursuers (red team) get 2, 1, 0 in turn, the runners 5, 4, 3; if a team has more
+// than three players it goes on with the other three.
 int CB3OnlineRoadRageRaceLogic::AssignStartPositionIndex(int racerIndex)
 {
     int order[6] = { 5, 4, 3, 0, 1, 2 };

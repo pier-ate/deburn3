@@ -165,8 +165,8 @@ bool CB3OfflineLapEliminatorLogic::ClearUpCrash(int racerIndex)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00024f10
-// Puts a racer out of the race: it gets the next number, retires, and its car is thrown off the road. The other players
-// see a message with the number of racers left.
+// Puts a racer out of the race: it gets the next number, retires, and its car crashes, thrown into the air. The players who
+// still race see which place is out ("6th PLACE ELIMINATED!" and so on, messages 0x89 to 0x8C).
 void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
 {
     finisher->progress.eliminationOrder = (short)++m_numEliminated;

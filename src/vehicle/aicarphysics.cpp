@@ -186,8 +186,8 @@ bool CVehicle::InitRacerSlotBase(void *racer)
 #pragma inline_depth(0)                 // must call IsNearZero (0x19FB0, 0x3B060) and the CVec4 operators (0x115C0, 0x116A0, 0x11640)
 // FUNCTION: 0x00104a90
 // Virtual slot 0 of the shared car interface: per-frame update of an AI car: how near it is to the players, then before
-// the start the engine note, or during the race the speed-up the driver asks for, then the physics (if the car is
-// simulated in full).
+// the start the engine note, or during the race the speed-up the driver asks for (only in a corner it drifts), then the
+// physics (if the car is simulated in full).
 void CAICarSlots::Update(int arg)
 {
     CPlayerCar *car = (CPlayerCar *)this;
@@ -500,9 +500,10 @@ static __forceinline void BackOutOfTrouble(CPlayerCar *self, CVehicle *c)
 // their two spellings, and the five redundant parentheses (`revving`, the 5 mph test, `ramp`, the krBigMinSpeed test,
 // the 13.4112f test) must stay: they decide the operand order of other sums.
 // FUNCTION: 0x00105340
-// Steering and throttle/brake for the AI-driven car (called from Controls when the racer's mode is 1): a
-// reverse/recover countdown (+0x157C), a standstill detector (+0x1578), the steering from the driver's angle
-// (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp timer at +0x1574.
+// Steering and throttle/brake for the AI-driven car (called from Controls when the racer's driveStage is 1): a
+// reverse/recover countdown (m_reverseTime, +0x157C), a standstill detector (m_stuckTime, +0x1578), the steering from the
+// driver's angle (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp
+// timer at +0x1574.
 void CPlayerCar::GetRacingDrivingControls()
 {
     static float g_hitSteerHoldFraction = 0.5f;       // 0x0041A4AC
@@ -803,9 +804,9 @@ void CPlayerCar::UpdateDetailLevel()
 static const float kNearBands[5] = { 0.0f, 0.1f, 0.4f, 0.5f, 1.0f };    // 0x0039A85C
 
 // FUNCTION: 0x00105fc0
-// Grades the squared distance to the nearest local racer against a range (140^2 or 125^2 by +0x1550): out->x when
-// inside it, out->a the ramp across the outer band (0.5-1.0 of the range), out->y inside 0.4, out->b/out->z the ramp
-// across 0.1-0.4.
+// Grades the squared distance to the nearest local racer against a range (140^2 when already simulated in full, +0x1550,
+// else 125^2): out->x when inside it, out->a the ramp across the outer band (0.5-1.0 of the range), out->y inside 0.5,
+// out->b/out->z the ramp across 0.1-0.4.
 void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best)
 {
     CONV_STACK(car);

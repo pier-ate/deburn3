@@ -1,5 +1,5 @@
 // The game's side of the sound system, at 0x0040E120 = CSoundMgr+0x2E10: the sounds of cars, traffic and the world, the sound
-// effects and the music. Set up by 0x0013E980 (src/audio/sfxplayer.cpp), which CSoundMgr's set-up (0x135040) calls.
+// effects and the music. Set up by 0x0013E980 (src/audio/audiogame.cpp), which CSoundMgr's set-up (0x135040) calls.
 //
 // It begins with audio/vehicleaudiomgr.h's g_vehicleAudioMgr (whose CVehicleAudioSet is 8 bytes too long: the sound-bank
 // container below starts at +0xC68) and holds g_sfx (+0x3440) and g_musicPlayer (+0x34C8).
@@ -46,7 +46,7 @@ struct CAudioGame
     unsigned int       m_groupMask;               // +0x00 what goes on in the race, a bit each: sets the volumes of the stream groups (0x13F610)
     int                m_prepareStage;           // +0x04 (1 after Init)
     int                m_numListeners;            // +0x08 (1 after Init)
-    float              m_duckTime;      // +0x0C (0x0040E12C, CB3SoundListener's g_engineDuckTime)
+    float              m_duckTime;      // +0x0C until this time the engines are quieter (0x0040E12C, g_engineDuckTime)
     char               m_vehicles[0xC68 - 0x10];   // +0x10 CVehicleAudioSet (Init 0x137F50, this=EDI)
     CVehicleSoundBanks m_banks;         // +0xC68
     CAudioGame1150     m_trackAudio;          // +0x1150
@@ -71,7 +71,7 @@ struct CAudioGame
     void Init();                        // 0x0013E980 (this=EBX)
     void Release();                     // 0x0013F1D0 (this=ESI)
     void StartTakeLoop();               // 0x0013F2C0 (this=EDI): starts the looped "take" cue, handle at +0x3D34
-    void UpdateTakeLoop();              // 0x0013F3F0 (this=EDI): fades the take loop's volume and the music duck, stops it at 0
+    void UpdateTakeLoop();              // 0x0013F3F0 (this=EDI): fades the take loop and lowers the pitch of all else, stops it at 0
     bool PrepareStep();                 // 0x0013EA20 (this on the stack, ret 4): the staged audio prepare step (CB3World::Prepare)
 };
 

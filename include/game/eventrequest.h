@@ -26,14 +26,18 @@ public:
     CgsID PickCar(int cls);
 
     int   m_state;                      // +0x00 (2 = started; flow.h's g_eventState)
-    int   m_mode;                       // +0x04 0..4 (netsnapshot.h's g_gameMode 0x463AF4)
-    int   m_rules[3];                   // +0x08 per-mode rule (the team modes test 2, 3 and 4)
+    // +0x04 0 World Tour, 1 single event, 2 several players at this console, 3 online, 4 car viewer (netsnapshot.h's g_gameMode
+    // 0x463AF4)
+    int   m_mode;
+    // +0x08 the kind of event, [0] for mode 1: 0 race, 1 burning lap, 2 road rage, 3 crash; [1] for mode 2 and [2] for mode 3:
+    // 0 race, 1 road rage, 2 Team Crush, 3 Double Impact, 4 Crash Party
+    int   m_rules[3];
     int   m_used;                       // +0x14
     int   m_numOpponents;               // +0x18 (race modes: second-team cars)
     int   m_numPlayers;                 // +0x1C (online)
     int   m_pad20;                         // +0x20
     int   m_numCars;                    // +0x24
-    int   m_numEvents;                  // +0x28 (team crash)
+    int   m_numEvents;                  // +0x28 (Crash Party)
     int   m_pad2C;                         // +0x2C
     int   m_slot;                       // +0x30 the car slot being picked (0x463B20)
     int   m_pad34;                         // +0x34
@@ -43,7 +47,6 @@ public:
     char  pad7C[0x80 - 0x7C];
     SCarId m_cars[kMaxEventCars];       // +0x80
     int   m_colours[kMaxEventCars];     // +0xC0
-    // Used by the team-crash and online set-ups (0x5FB20, 0x5FD30).
     int   m_region;                     // +0xE0 the region shown on the World Tour map
     int   m_padE4;                         // +0xE4
     CgsID m_track;                      // +0xE8 track of the first event
@@ -58,7 +61,7 @@ public:
     unsigned char m_takedownTarget;     // +0x170 10 by default (g_takedownTarget)
     bool  m_trafficOn;                        // +0x171
     bool  m_pad172;                        // +0x172
-    bool  m_sameCar;                    // +0x173 team crash: the car picked first is used in all rounds
+    bool  m_sameCar;                    // +0x173 Crash Party: the car picked first is used in all rounds
     bool  m_twoPlayers;                 // +0x174 a second local player
     bool  m_redTeamInfiniteBoost;       // +0x175
     bool  m_languagePicked;                        // +0x176 set when a language is picked (0x463C66)

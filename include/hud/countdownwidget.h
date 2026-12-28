@@ -1,5 +1,5 @@
-// Countdown widget (vtable 0x3AB350), src/hud/crashtimer.cpp. Static instances at 0x3FDF70. Shows the last five seconds of a timer as a large
-// pulsing digit and plays a tick per second.
+// Countdown widget (vtable 0x3AB350), src/hud/crashtimer.cpp. One static instance at 0x3FDF70.
+// Shows the last five seconds of a timer as a large pulsing digit and plays a tick per second.
 #ifndef HUD_COUNTDOWNWIDGET_H
 #define HUD_COUNTDOWNWIDGET_H
 
@@ -24,7 +24,7 @@ public:
     bool        m_allRacers;            // 0x30 earliest timer of all racers
 };
 
-// 0x0064AE18, stride 0x3C: per racer slot timers (the countdown reads the first float).
+// 0x0064AE18, stride 0x3C: the crash timer of each racer slot (the countdown reads the first float).
 struct CRacerTimer
 {
     float timeLeft;                     // +0x00
@@ -37,7 +37,7 @@ struct CRacerTimer
 struct CCountdownCar
 {
     char pad000[0x210];
-    bool m_crashed;                         // +0x210 the car is racing (timer valid)
+    bool m_crashed;                         // +0x210 the car has crashed; only then its timer counts
 };
 
 // The countdown's font text draw callback is DrawFeCaptionTextB 0x001C5500 (frontend/feicons.h); its text style is entry 1 of

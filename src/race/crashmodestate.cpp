@@ -40,7 +40,8 @@
 #define g_score1 IN_OBJECT(g_world, 0x12ad98, int *)  // 0x00739798
 
 // FUNCTION: 0x00167ec0
-// Tells the two flows which player leads in split-screen (flow 0 gets message 0xC alone otherwise).
+// The end of a crash event: starts the camera's flight over the wrecks (message 0xC). In split screen only for the player with
+// the higher score, whose view then is the one shown; the other player's cameras go to rest (0xE).
 void NotifyLeader()
 {
     if (g_session && g_session == &g_special) {

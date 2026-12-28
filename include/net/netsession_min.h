@@ -63,8 +63,8 @@ enum
     NET_PLAYER_MSG_SLOTS = 24,
 };
 
-// A peer id list: a peer, its clock time and up to eight ids (0x28 bytes). Sits in message payloads
-// at +0x10 and in CNetPlayer at +0xBE0 (HandleStartCountdown, 0xFDE90).
+// What the message that starts an event carries (type 0xB, 0x28 bytes): who started it, the time of the session's clock at
+// which it begins, and up to eight players who have been told. Also in CNetPlayer at +0xBE0 (HandleStartCountdown, 0xFDE90).
 struct SPeerList
 {
     int   id;                   // +0x00
@@ -108,7 +108,7 @@ struct CNetPlayer
     char         m_addressText[16];             // +0x14 "a.b.c.d"
     int          m_address;                     // +0x24 the same as a number, -1 = none
     int          m_port;                        // +0x28
-    SNetMsgSlot  m_inSlots[NET_PLAYER_MSG_SLOTS];   // +0x02C (was +0x34, 8 bytes off: wave2-cg1-a)
+    SNetMsgSlot  m_inSlots[NET_PLAYER_MSG_SLOTS];   // +0x02C
     SNetMsgSlot  m_outSlots[23];                // +0x26C
     char         pad494[0x4ac - 0x494];
     int          m_numMsgSlots;                 // +0x4AC
@@ -203,15 +203,15 @@ struct CNetPlayer
     char         m_sendBurst;                   // +0x4D79 car messages to send at once, whoever's turn it is
     char         pad4d7a[2];
     float        m_lastReceiveTime;             // +0x4D7C when the player was last heard
-    int          m_savedDriverKind;             // +0x4D80 the racer's kind before the connection was lost
+    int          m_savedDriverKind;             // +0x4D80 the racer's driveStage before the connection was lost
     unsigned short m_lastReceiveStamp;          // +0x4D84 the network clock then, 0xFFFF = never
     char         pad4d86[2];
     int          m_lostTicks;                   // +0x4D88 ticks since the connection was lost, 0..60
     bool         m_dropped;                     // +0x4D8C
     unsigned char m_eventFlagsA[6];             // +0x4D8D per racer slot: what that racer did to one of ours,
     unsigned char m_eventFlagsB[6];             // +0x4D93 and what one of ours did to that racer (score/scorenet.h)
-    unsigned char m_eventShunted;               // +0x4D99 our car was shunted (DealWithShuntsAndSlams)
-    bool         m_eventCrashBreaker;           // +0x4D9A our car took a crash breaker
+    unsigned char m_eventShunted;               // +0x4D99 not a shunt: our player set off his crashbreaker (0x1176F0)
+    bool         m_eventCrashBreaker;           // +0x4D9A our car took the pickup that blows up the others (HBREAK)
     bool         m_eventScoreStealer;           // +0x4D9B our car took a score stealer
     unsigned char m_explodedTraffic;            // +0x4D9C the traffic car our car blew up, 0xFF = none
     unsigned char m_explodedTrafficIn;          // +0x4D9D the traffic car the player blew up, 0xFF = none
@@ -301,7 +301,7 @@ struct CNetSession
     CNetTransport *m_transport;                 // +0x7C
     int            m_hostPlayerId;              // +0x80
     int            m_outMsgSize;                // +0x84 size of one message buffer of m_out
-    int            m_clockStart;                // +0x88 (low 16 bits of g_netClock when the game starts)
+    int            m_clockStart;                // +0x88 the network clock (its low 16 bits) at the last update
     unsigned char  m_gameId;                    // +0x8C stamped on every message; others are thrown away (SetGameID)
     char           pad8d[3];
     void         (*m_addressHook)(CNetPlayer *player, DWORD address, DWORD oldAddress);     // +0x90 a player's address changed
@@ -341,7 +341,7 @@ struct CNetSession
     unsigned char m_numClockSamples;                      // +0x30D85 number of samples in m_clockSamples
     char         pad30d86[0x30d90 - 0x30d86];
     char         m_clockPairTable[8];           // +0x30D90 a CNetMsgPairTable: the owner's pairs, one per player
-    float        m_sessionClock;                       // +0x30D98 (0xFDE90: compared with the peer list's time)
+    float        m_sessionClock;                       // +0x30D98 the session's clock in seconds; an event starts when it passes m_startTime (0xFDE90)
     int          m_numListed;                   // +0x30D9C players the lobby has named since the list was begun
     int          m_rankOrder[NET_MAX_PLAYERS];  // +0x30DA0 player ids, sorted; -1 = empty
     int          m_lobbyHostId;                 // +0x30DC0 the host's player id in the lobby, -1 = none (g_hostPlayerId)
@@ -361,9 +361,9 @@ struct CNetSession
     char         pad30ddb;
     int          m_numHello;                    // +0x30DDC players that sent their hello
     int          m_clockBase;                   // +0x30DE0 the network clock when the game began, -1 = not yet (g_netClockBase)
-    float        m_startTime;                       // +0x30DE4 time of the last accepted peer list (0xFDE90)
-    int          m_startOwner;                       // +0x30DE8 id of that list's peer
-    bool         m_startReceived;                       // +0x30DEC a peer list was accepted
+    float        m_startTime;                       // +0x30DE4 when the event begins, by the last accepted start message (0xFDE90)
+    int          m_startOwner;                       // +0x30DE8 the player who started it
+    bool         m_startReceived;                       // +0x30DEC a start message was accepted
     // The object has at least 0x30E28 bytes.
     char         pad30ded[0x30e02 - 0x30ded];
     bool         m_30E02;                       // +0x30E02 cleared at the start and end of a session
@@ -418,7 +418,7 @@ struct CNetSession
     void UpdateHostKeepAlive(bool b);                    // 0x0FCE80 (this and flag on the stack, ret 8)
     void SetNewHost(int id);                    // 0x0FCD60 (this=ESI, id=EAX)
     int  GetHostId();                           // 0x029B20 (this=EAX): the host's player id
-    bool PrepareSyncTime();                          // 0x0FCB90 (this=EAX; returns true): per-state session upkeep before leaving the race
+    bool PrepareSyncTime();                          // 0x0FCB90 (this=EAX; returns true): starts to match the consoles' clocks for an event
     void ResetNetworkTime();                          // 0x0FE410 (this=EAX): clears the clock/lobby state
     int  FindPlayerSlot(int id);                // 0x1B8650 (this=ECX, id=EDI): slot of a player id (the local id finds a free slot), -1 if none
     bool Prepare(int a);                     // 0x0FC5D0 (this=EAX, a on the stack, ret 4)

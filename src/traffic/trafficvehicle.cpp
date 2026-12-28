@@ -632,7 +632,7 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
 // Per frame: re-places a towed vehicle behind the vehicle it follows (m_leader): the hitch point
 // is the lead's position plus its forward row * m_rearHitch; the axles follow it, the matrix is rebuilt from them, the
 // wheel roll angle advances and the racer distance lists are refreshed. If the lead is not being driven (m_placeFlags & 1),
-// its matrix is just copied.
+// its matrix is just copied. (sic) For types 8 and 9 axle 1 is advanced twice and axle 0 never.
 // m must be taken before the five copies, and must not replace m_matrix where that is written.
 void CB3TrafficVehicle::UpdateTrailerPosition()
 {
@@ -910,9 +910,9 @@ __forceinline void CB3TrafficVehicle::StartHorn(int i)
 }
 
 // FUNCTION: 0x001a9170
-// How far ahead (or behind) each racer is, and every 0.4 or 0.8 seconds a look at the racers within 60 m: the vehicle moves
-// over for one that comes from behind or towards it, if it drives itself faster than 2. `rel` must be declared and set in
-// two statements, here and in the two functions below.
+// How far ahead (or behind) each racer is, and a look at the racers within 60 m: the vehicle moves over for one that comes
+// from behind or towards it, if it drives itself faster than 2 m/s. It looks every frame, but not again for 0.4 or 0.8
+// seconds once it has moved over. `rel` must be declared and set in two statements, here and in the two functions below.
 void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 {
     float now = g_worldTime;

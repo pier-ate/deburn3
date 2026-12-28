@@ -1,6 +1,6 @@
 // CB3World, the object at 0x0060EA00, second part (b3world.cpp has the first): drawing one view of the world (the track,
-// its scenery, the crash props, the water, the cars) and the coloured walls beside the road. The object's members are in
-// world/entitylayout.h, reached through WorldMembers().
+// its scenery, the crash props, the water, the cars) and the wall across the road behind a local player, which keeps the player
+// from driving back. The object's members are in world/entitylayout.h, reached through WorldMembers().
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -125,10 +125,7 @@ void ResetBlurPassStates();                                     // 0x39140 (src/
 #include "score/scoreshadow.h"
 #include "core/vec2.h"
 
-// The embedded objects the constructor 0x1A9930 sets up (placeholders: only their vtables are known;
-// the classes are CB3CrashScore, CB3PlayerCar, CB3AICar and CB3NetworkCar).
-
-// ---- the scenery's box models (CInstancedMesh) and the debug triangles (names are ours) ----
+// ---- the scenery's instanced meshes (CInstancedMesh) and the wall behind the player (names are ours) ----
 extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/skydome.cpp)
 
 extern CB3EffectsManager g_effectsManager;                                  // 0x005A9A00
@@ -148,27 +145,27 @@ void DrawModel(CRacer *m);                                  // 0x18DE00 (vehicle
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view);
 
-// The coloured triangles of the debug drawing (in a car at +0x1590).
-// Its wall table: 42 triangles (three corners and the normal, 64 bytes each) from +0xA80, their
-// count and the road position (segment, node) the walls start from. Filled by
-// BuildWalls for one local player's section of the track.
+// The wall across the road that keeps a local player from driving back (in the player's car at +0x1590). It is part of the game,
+// not a debug drawing, as the names say. Two tables of 42 triangles that the car can hit (three corners and the normal,
+// 64 bytes each): the wall behind the player (GatherWalls) and the track's fixed one (BuildWalls); the vertices that are
+// drawn; and the anchor, the place on the road (segment, node) that the wall follows.
 struct SWallTri
 {
     CVec4 p0, p1, p2, n;
 };
 struct SDebugWallBuffer
 {
-    SWallTri       quad[42];            // +0x000 the near-player quads (GatherWalls, two triangles each)
-    SWallTri       tri[42];             // +0xA80
-    char           vertices[0x24C0 - 0x1500];   // +0x1500 the debug vertex buffer (SDebugTriBuffer::v)
+    SWallTri       quad[42];            // +0x000 the wall behind the player (GatherWalls, two triangles each)
+    SWallTri       tri[42];             // +0xA80 the fixed wall (BuildWalls)
+    char           vertices[0x24C0 - 0x1500];   // +0x1500 what is drawn (SDebugTriBuffer::v)
     int            quadCount;           // +0x24C0 entries used in quad[]
     int            vertCount;           // +0x24C4 (SDebugTriBuffer::count)
-    int            count;               // +0x24C8
-    CRoadSeg      *seg;                 // +0x24CC
+    int            count;               // +0x24C8 entries used in tri[]
+    CRoadSeg      *seg;                 // +0x24CC the anchor
     unsigned short node;                // +0x24D0
-    int            lastSplit;           // +0x24D4 the split the walls were last anchored at
-    bool           fadeIn;              // +0x24D8 (the walls are drawn only while it is set)
-    bool           nearPlayer;          // +0x24D9 the player is within 6 splits of the anchor
+    int            lastSplit;           // +0x24D4 the track slice of the anchor
+    bool           fadeIn;              // +0x24D8 the wall is drawn
+    bool           nearPlayer;          // +0x24D9 the player is within 6 slices: the wall can be hit
 
     void GatherWalls(int player);       // 0x1AB820 (this=ECX, ret 4)
     void BuildWalls(int player);        // 0x1AC430 (this=ESI, ret 4)
@@ -192,7 +189,7 @@ bool ClearDebugTriBuffer(void *buf)
     return true;
 }
 
-// The debug triangle buffer (the 0x24DC-byte block cleared by ClearDebugTriBuffer): 126 vertices
+// The same object (0x24DC bytes) as what is drawn sees it: 126 vertices
 // of 32 bytes from +0x1500 (position, colour at +0x18), the vertex count at +0x24C4.
 struct SDebugVertex
 {
@@ -222,7 +219,7 @@ struct SDebugTriBuffer
 
 #pragma inline_depth(0)             // the game calls CRGBA::Set (0x11F10) out of line here
 // FUNCTION: 0x001ab650
-// Adds one coloured quad (two triangles p1 p2 p3 / p3 p2 p4) to the debug triangle buffer (this=EDI, first
+// Adds one coloured quad (two triangles p1 p2 p3 / p3 p2 p4) to what is drawn of the wall (this=EDI, first
 // colour in ECX) if six vertices still fit.
 void __stdcall AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0, const CVec4 *p1, const CVec4 *p2,
                                       const CVec4 *p3, const CVec4 *p4, const CVec4 *colour1,
@@ -255,11 +252,12 @@ struct SWallColour : CVec4
     __forceinline SWallColour(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
 };
 
-// Section ranges that switch the walls on, keyed by the race's two header words (0x3F7660, two entries).
+// The fixed walls of two tracks, by track id (0x3F7660): while the player is in the track sections lo to hi, a wall stands across
+// the road at slice a; b says which way it faces.
 struct SWallSection
 {
     CgsID key;                          // +0x00 compared with the id at g_raceState.trackIdLo / Hi
-    int lo1, hi1, a1, b1;               // +0x08 section range, node offset, flip flag
+    int lo1, hi1, a1, b1;               // +0x08 section range, slice of the wall, flip flag
     int lo2, hi2, a2, b2;               // +0x18
 };
 SWallSection g_wallSections[2] = {      // 0x003F7660
@@ -345,7 +343,7 @@ static __forceinline void AddWallAt(N how, SDebugWallBuffer *w, const CRoadSeg *
     AddWallQuad(how, w, q0, q1, q2, q3, flip);
 }
 
-// The section of the ready B block in `lane`, or -1.
+// The track section of the loaded instances in stream lane `lane`, or -1.
 static __forceinline int ReadySection(CWorldStream *ws, int lane)
 {
     if (lane >= 0) {
@@ -373,9 +371,9 @@ static __forceinline void AddNearTri(C, SDebugWallBuffer *w, const CVec4 &a, con
     w->quadCount++;
 }
 
-// One quad of the walls ahead of the player (node `nd` of segment `rs`): the node's two road points dropped 5 and
-// raised 20; if the player is near, two wall triangles; then one coloured debug quad, faded outwards (along the
-// edge, at most 15 long) on whichever sides continue the road. a, b: the node's two road points (the caller has
+// One lane's part of the wall behind the player (node `nd` of segment `rs`): the node's two road points dropped 5 and
+// raised 20; if the player is near, two triangles to collide with; then one red quad to draw, faded outwards (along the
+// edge, at most 15 long) on the sides where the road ends. a, b: the node's two road points (the caller has
 // tested that they differ); d, e1, e2: the caller's work vectors (one set for both quads).
 // The node index must be an int.
 template <class C>
@@ -432,14 +430,14 @@ static __forceinline void GatherQuad(C how, SDebugWallBuffer *w, const CRoadSeg 
     }
 }
 
-// The node after node `nd` of segment `rs` along the second link chain: its segment (0xFF: none) and index.
+// The node beside node `nd` of segment `rs`, in the next lane on side 1: its segment (0xFF: none) and index.
 static __forceinline void NextWallNode(const CRoadSeg *rs, int nd, unsigned short &seg, unsigned short &next)
 {
     seg = rs->m_track->m_nodes[nd].m_seg[1];
     next = rs->m_track->m_nodes[nd].m_next[1];
 }
 
-// Splits from `idx` to `c`, the shorter way round the circuit. The differences must stay written
+// The number of track slices from `idx` to `c`, the shorter way round the circuit. The differences must stay written
 // out at the returns, not in a local.
 static __forceinline int SplitsAhead(int c, int idx)
 {
@@ -454,11 +452,11 @@ static __forceinline int SplitsAhead(int c, int idx)
 }
 
 // FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z
-// Per frame for local player `player` (car+0x1590, from PlayerCar update 0x117870): anchors the wall window at
-// the player's road position (re-anchoring when the split changed by a sensible step), sets the fade of the
-// wall colour from the distance (in track length) to the anchor, then walks the road graph from 15 nodes before
-// the end of the first link chain and emits the near wall triangles and the debug quads along the second link
-// chain, and finally builds the wall triangles (BuildWalls).
+// The wall that keeps local player `player` from driving back, each frame (car+0x1590, from PlayerCar update 0x117870). Its anchor
+// goes forward with the player's place on the road and never back; the wall stands across the whole road some way behind it.
+// Within 6 slices of it the car can hit it (quad[], read by physics/playercarphysics.cpp); within 20 m, and not while crashing,
+// it is drawn, clearer the nearer the player is. To build it: from the anchor to the outermost lane, 15 nodes back, then
+// lane by lane across the road. BuildWalls adds the track's fixed wall.
 void SDebugWallBuffer::GatherWalls(int player)
 {
     CONV_STACK(player);
@@ -543,7 +541,7 @@ measured:
         wallColour.w = ClampFi((20.0f - dist) * 0.05f, 0.0f, 0.2f);
         fadeIn = racer->progress.crashing == 0;
     }
-    // Walk to the end of the first link chain, then back 15 nodes.
+    // Walk to the outermost lane on side 0, then back 15 nodes.
     CRoadSeg *rs = seg;
     unsigned short nd = node;
     CRoadNode *rn = &rs->m_track->m_nodes[nd];
@@ -588,9 +586,9 @@ measured:
 }
 
 // FUNCTION: 0x001ac430 ?BuildWalls@SDebugWallBuffer@@QAEXH@Z
-// Builds the wall triangles beside the road for local player `player`: finds the track section the player's
-// stream is in, looks it up in g_wallSections, walks the road graph to the end of its first link chain and
-// emits one quad per node along the second link chain from there (shifted by the section's node offset). The repeated
+// The fixed wall across the road that two tracks have, for local player `player`: if the track section the player's
+// stream is in lies in a range of g_wallSections, goes to the outermost lane at the wall's slice and
+// adds two triangles for each lane from there, 30 below the road to 2020 above it. Nothing is drawn. The repeated
 // code in the two arms must stay, and m_track must be read at each use.
 void SDebugWallBuffer::BuildWalls(int player)
 {
@@ -658,7 +656,7 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x1D7D
 void SetBlendMode(int mode);                                // 0x43D40 (mode=EAX), render/shadow.cpp
 
 // FUNCTION: 0x001acd20
-// Draws the buffered debug triangles when enabled.
+// Draws the red, half transparent wall behind the player while the player is near it (GatherWalls).
 void DrawDebugTriBuffer(SDebugWallBuffer *walls)
 {
     SDebugWallBuffer *buffer = walls;
@@ -705,11 +703,12 @@ static __forceinline void SetupVolume(CInstancedMesh &lv, void *vb, int mode, fl
 }
 
 // ---- 0x1ADA40: the stream's environment-cube pass ----
-// Called per cube face by 0x3FA20 (render/water.cpp). Culls the blocks against the face frustum, sets
-// RS 0x43 (wrap) = 0x10101 and stage-0 address states 3/4 = 2, 5 = 1, then draws the second block row's
-// light chains (0x1AD5E0, block at stream+0xC4) [0, +0x71) when gm+0x58, and the instanced meshes
+// Called per cube face by 0x3FA20 (render/water.cpp). Culls the blocks against the face frustum, leaves
+// alpha out of the colour writes (state 0x43 = 0x10101) and sets stage 0 to linear filters (3/4 = 2) and one mipmap (5 = 1),
+// then draws the coarser meshes of the track (the second block row, 0x1AD5E0, block at stream+0xC4; mesh parts are chained by
+// material, [0, +0x71)) when gm+0x58, and the instanced meshes
 // (gm+0x5A): per record of g_streamIndex (+0x38, 0x70 bytes) with flag 2, set up its mesh and draw the
-// instances of every visible row-2 block whose link offset is within 2 (CInstancedMesh::Setup 0x3A740,
+// instances of every visible row-2 block at most 2 sections away (CInstancedMesh::Setup 0x3A740,
 // 0x3A840 / 0x3AAD0). See RenderStreamCube below.
 extern CInstancedMesh g_instancedMesh;              // 0x00549E50
 void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m, char all);   // 0x3A840
@@ -796,9 +795,9 @@ static __forceinline void RenderReflGroup(CMeshRenderer *r, CMeshGroup *g)
 }
 
 // FUNCTION: 0x001ad120
-// The stream's water: frustum-tests the water groups (one bit each), draws the visible ones with the
-// blur-pass states, the reflected groups through ReflectView(fov)/SetViewTransforms, then the visible
-// water again with the trail-pass states and the type's UV scroll in VS constant 0x63. The type's flags at +0x24 are a
+// The stream's water; `fov` is really the height of its surface. Frustum-tests the water groups (one bit each), draws the visible
+// ones with the mirrored sky (SetBlurPassStates), then the reflected groups upside down (ReflectView at that height), then the
+// visible water again with its waves (SetWaterPassStates) and the type's UV scroll in VS constant 0x63. The type's flags at +0x24 are a
 // 16-bit word.
 void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList *refl)
 {
@@ -997,8 +996,8 @@ void WorldStream_CullBlocks(void *self)
 
 // ---- 0x1AD7A0: the track's lit stream ----
 // Culls the 17 stream blocks (0x1AD6B0), then for every visible block binds its vertex buffer and
-// draws its light chains (0x1AD510) with stage 0 address mode 3; then the 8 near mesh-group lists
-// (RenderGroup 0x1AD050) and the sky/backdrop group (0x1AD120) between Render_Begin/Render_End.
+// draws its opaque mesh parts, chained by material (0x1AD510), with anisotropic filtering; then the 8 near mesh-group lists
+// (RenderGroup 0x1AD050) and the water (0x1AD120) between Render_Begin/Render_End.
 static __forceinline float StreamWaterHeight(const SStreamGeometry *block)
 {
     if (!block)
@@ -1122,8 +1121,8 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
     ResetBlurPassStates();
 }
 
-// ---- 0x1ADD60: the stream's second pass (decals) ----
-// Light chains [t+0x73, t+0x71) of every visible block, walked from block 16 down to 0 (gm+0x57); then
+// ---- 0x1ADD60: the stream's second pass (blended materials and scenery) ----
+// The mesh parts with blended materials [t+0x73, t+0x71) of every visible block, from block 16 down to 0 (gm+0x57); then
 // the instanced scenery (gm+0x59): per type of g_streamIndex (+0x38 records) set up its near mesh (and its far
 // LOD when flags & 1) and draw the instances of every visible row-2 block (stream+0x10C): forward when the
 // material has flag 0x10, else from block 16 down; then the crash props (gm+0x5B).
@@ -1204,6 +1203,8 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
     ResetBlurPassStates();
 }
 
+// Draws a list of meshes of the current section after everything else of the track. RenderWorldView leaves it out while the
+// view's player crashes and during the intro of a crash mode.
 // FUNCTION: 0x001ae200 ?RenderBlurredSection@@YAXPAX@Z
 void RenderBlurredSection(void *task)
 {
@@ -1226,7 +1227,8 @@ void RenderBlurredSection(void *task)
 }
 
 // FUNCTION: 0x001ae2a0 ?BeginFrame@CB3World@@QAEXXZ
-// (formerly not matching:  M39: two Prepare calls in an if/else (`if (!g) Prepare(0) else Prepare(1)`) now give the branch/xor-mov ebx and the imm-1 store; left: the guard exit of the loop pops EBX before the jle (the game jumps to one shared pop/ret) and lacks the loop-top pad; tried (M39): while loop, guard+do-while, trailing return, flag local; earlier: bool/int/uchar flag, ternary, bool local, !=0)
+// Draws the frame of a game with one view: of player 0, or of player 1 when that one has the whole screen (m_splitMode, SetView).
+// Marks all racers visible for the next frame.
 void CB3World::BeginFrame()
 {
     if (!g_graphicsManager.m_splitMode)
@@ -1238,6 +1240,7 @@ void CB3World::BeginFrame()
         RacerOf(w->m_racers[i])->progress.visible = true;
 }
 
+// Draws both halves of a split screen; the "Replay" in the name is ours and wrong (caller: app/splitscreenstage.cpp).
 // FUNCTION: 0x001ae2f0 ?BeginReplayFrame@CB3World@@QAEXXZ
 void CB3World::BeginReplayFrame()
 {
@@ -1269,7 +1272,7 @@ static __forceinline void PrepareDrawStreamLit(CWorldStream *stream)
     RenderTrackStream(stream);
 }
 
-// The environment strips drawn after the scene (DrawSkyDome 0x32580).
+// The sky, drawn after the scene (DrawSkyDome 0x32580).
 static __forceinline void EnvDrawEffect()
 {
     g_environment.DrawEffect();
@@ -1380,8 +1383,8 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     g_environment.m_entry = -1;
     g_graphicsManager.CompositeView(((SBlurView *)g_graphicsManager.m_currentView2)->bloom);
     if (BlurSetup(flag, &((SBlurView *)g_graphicsManager.m_currentView2)->blur)) {
-        // 0x1AE629-0x1AE698: while a 2P crash setup is current and a replay is showing with session slot 41
-        // false, the original can skip the blur passes (its g_tracker compare there is a compiler artifact).
+        // 0x1AE629-0x1AE698: leaves the blur out in a crash mode of two players after its intro, but only when the session is
+        // also g_tracker, which it then cannot be: the test never has an effect.
         if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !g_session->mode->IsCrashIntroPlaying() &&
               g_session == &g_tracker)) {
             const float *blur = (const float *)&((SBlurView *)g_graphicsManager.m_currentView2)->blur;
@@ -1405,7 +1408,7 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
 // stream: the environment cube map from the lobby car (0x3FEE0), the garage scene (g_meshRenderer's mesh lists,
 // 0x1AD350 modes 0/1/2), and the selected car (entity `cursor`, -1 for none) drawn twice: first mirrored in y with
 // the reflection light set (the reflective floor), then upright with the main set, around SetupModelBlur. Ends
-// with the same glow and composite steps as Prepare. The light constants are the original's floats at 0x3B1900.
+// with the same bloom and composite steps as RenderWorldView. The light constants are the original's floats at 0x3B1900.
 static __forceinline void SetLobbyLight(CRacer *car, bool mirror)
 {
     float *l = ((SCarDefinition *)car->matrix)->light;

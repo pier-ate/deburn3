@@ -87,11 +87,11 @@ bool CFlowCameraTrack::Advance()
 extern int g_cameraBuffer;  // 0x0047A134
 extern int g_cameraLoadStep;               // 0x0047A12C 0 intro clip, 1 after clip, 2 done, 3 idle
 
-// The race camera data block (0x47A134 points at it; a CLock-managed buffer): the intro clip's camera
-// points, then the two .kfs clip buffers and the camera tuning block.
+// The race camera data block (0x47A134 points at it; a CLock-managed buffer): the camera points of the after
+// clip, then the two .kfs clip buffers and the camera tuning block.
 struct CRaceCamData
 {
-    int           m_count;            // +0x0 intro clip points
+    int           m_count;            // +0x0 number of the after clip's points, copied to m_points when it is loaded
     char          pad04[0xC];
     CVec4         m_points[0x32];     // +0x10
     int           m_introClip[400];   // +0x330 Data\Intro.kfs clip
@@ -258,7 +258,8 @@ struct CFlowChaseShot : CFlowState
     }
 };
 
-// The replay shots at +0x3C0, +0x4C0, +0x400, +0x440 and +0x480: kinds 0 and 1 read the racer's replay slot.
+// The cameras with a fixed place on the car (CB3BehaviourOffset), at +0x3C0, +0x4C0, +0x400, +0x440 and +0x480: kind 0 on the
+// bumper, kind 1 looking back, both placed by the car's tuning (CReplaySlot); 5 to 7 the shots of the rolling start.
 struct CFlowReplayShot : CFlowState
 {
     char             m_pad08[4];
@@ -605,8 +606,9 @@ void CB3PlayerCameraManager::Shutdown()
 }
 
 // FUNCTION: 0x00167bf0 ?CanContinue@CB3PlayerCameraManager@@QAE_NXZ
-// Whether the flow can go on: not while the replay shots (states 4 and 5) are on, and, while it moves between two
-// cameras (flag 0x400), not within 0.2 seconds of the start if it comes from one of them or of the end if it goes to one.
+// Whether the player's own car is to be drawn: not while the camera sits in it (states 5, on the bumper, and 4, looking back
+// from there), and, while the camera moves between two places (flag 0x400), not within 0.2 seconds of the start if it comes
+// from one of those or of the end if it goes to one.
 // There must be one result variable and one return.
 bool CB3PlayerCameraManager::CanContinue()
 {
@@ -659,6 +661,7 @@ void CB3PlayerCameraManager::SetActiveBehaviour(int what)
     m_cutThisFrame = true;
 }
 
+// False while an aftermath camera (sub-state 13) is on and has not reached its place yet, else true.
 // FUNCTION: 0x00167dc0
 bool FlowsPaused()
 {
@@ -667,6 +670,7 @@ bool FlowsPaused()
     return (g_playerFlows[1].m_flags & PLAYERFLOW_FLAG_2000) ? g_playerFlows[1].m_aftermathReached : true;
 }
 
+// 1 while neither player's m_introRunning is set.
 // FUNCTION: 0x00167df0
 int NoFlowActive()
 {
@@ -691,8 +695,8 @@ static inline float RaceDistance(CRaceProgress *p)
 }
 
 // FUNCTION: 0x00167e10
-// How far the flow's racer has come in the race: a hundredth of the distance within the current split
-// plus, for a circuit, the laps already completed. (Not a share of the whole race, in spite of the name.)
+// How far the flow's racer has come in the race: a hundredth of the distance covered, on a circuit
+// with the laps already completed. (Not a share of the whole race, in spite of the name.)
 float CB3PlayerCameraManager::ProgressPercent()
 {
     CRaceProgress *p = &g_entitySlots[m_racer].obj->racer->progress;

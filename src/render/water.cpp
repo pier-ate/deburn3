@@ -90,8 +90,8 @@ static __forceinline void RefreshViewBlock(CGraphicsManager *gm, const SRenderVi
 }
 
 // FUNCTION: 0x0003d9e0
-// Starts view `pass` (0 = full screen); for the full-screen pass the viewport is the screen minus
-// the letterbox bars. Then records the active render target's size, resets the view origin and
+// Starts drawing into a view; the name is wrong. `pass`: 0 = the whole screen (HUD and menus), 1 and 2 = the players' views.
+// For the whole screen the viewport is the safe area (no strips at the top and the bottom). Then records the active render target's size, resets the view origin and
 // refreshes the shader constants.
 void CGraphicsManager::RenderWater(int pass)
 {
@@ -137,10 +137,10 @@ static __forceinline void EndOutOfLine() { D3DDevice_End(); }
 void __stdcall RestoreBackBuffer(CGraphicsManager *gm);
 
 // FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z
-// Composites the view's off-screen scene (+0x890, stage 0) and its quarter-size copy (+0x8D8, stage 1)
+// Composites the view's off-screen scene (+0x890, stage 0) and its bloom, a quarter as large (+0x8D8, stage 1; RenderBloom),
 // into the back buffer through the manager's shaders (+0x494 / +0x4A4), pixel constant 0 =
-// (0, 0, 0, min(view[1] / 2, 1)). The two-player crash split draws one half of the screen per call
-// (top half on even g_compositeParity, bottom half on odd); every other case draws one full quad.
+// (0, 0, 0, min(view[1] / 2, 1)), the bloom's strength. The two-player split screen (g_special) draws one half of the screen
+// per call (top half on even g_compositeParity, bottom half on odd); every other case draws one full quad.
 // The stage/render states go through RenderWare's caches (RwXbSet*State). The mix of CvStageState and RwXbSetStageState, the
 // order of ih and texQ and the split arm in front must stay as they are.
 void CGraphicsManager::CompositeView(const float *view)
@@ -414,9 +414,9 @@ void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMat
 void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
 
 // FUNCTION: 0x0003fa20 ?RenderEnvCube@@YGXPAVCGraphicsManager@@PBUCVec4@@H@Z
-// The race version of RenderLobbyCube (0x3FEE0), called per view by RenderWorldView 0x1AE340 with
-// pos = racer + 0x12B810. When g_raceState+0x0C/+0x10 (0x73A190/94) are both zero only the back-buffer
-// target is restored. Otherwise it renders the six faces of the probe at gm+0x9D0 from `pos` raised by
+// The race version of RenderLobbyCube (0x3FEE0), called per view by RenderWorldView 0x1AE340 with pos = the position of the
+// view's player car. Without a track (the track id g_raceState+0x0C/+0x10, 0x73A190/94, is zero) only the scene is made the
+// render target again. Otherwise it renders the six faces of the probe at gm+0x9D0 from `pos` raised by
 // 0.5 (see RenderLobbyCube for the block layout); each face draws the view's world stream with the
 // stream cube pass 0x1ADA40 (g_worldStreams[view], stride 0x1CC) instead of the three mesh lists.
 // Here the screen-space offset is zeroed by an out-of-line call to 0x34E4E0 (the lobby inlines it).
@@ -511,9 +511,9 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
 // gm+0x500..0x674 is saved to gm+0x6E0, each face gets SetCubeFaceView, the device view (gm+0x500 =
 // probe+0x40), the probe projection (gm+0x540 read back from the device), the frustum planes
 // (gm+0x680), view*proj (gm+0x580, transposed to gm+0x5C0) and the texture-projection matrix
-// (gm+0x620); Clear(0x83, black), the three mesh lists of g_meshRenderer, the sky strips 4/5 when
-// g_environment.m_loaded, and the flare. Then the view block, the device view/projection, the
-// screen-space offset and the back-buffer target (gm+0x890/+0x868) are restored.
+// (gm+0x620); Clear(0x83, black), the three mesh lists of g_meshRenderer, the sky dome (mode 4; mode 5 draws nothing) when
+// g_environment.m_loaded, and the sun. Then the view block, the device view/projection, the
+// screen-space offset and the off-screen scene as render target (gm+0x890/+0x868) are restored.
 void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
 {
     SCubeView *gm = (SCubeView *)gmObj;
@@ -584,7 +584,8 @@ void __stdcall RestoreBackBuffer(CGraphicsManager *gm)
 }
 
 // FUNCTION: 0x00040310 ?BuildTexProjMatrix@@YGXPBUCMatrix@@PAVCGraphicsManager@@PAU1@@Z
-// Builds the 3x4 texture-projection matrix of the water view from a camera matrix: the x and y
+// Builds the 3x4 texture-projection matrix of the current view from its camera matrix, which gives a point of the world its
+// place on the screen as a texture coordinate (the water shows the mirrored sky with it): the x and y
 // columns are the camera's right/up axes scaled by -0.5/size plus half the look axis, the z
 // column the look axis, and the translation row is dotted against them (centred on 0.5). The
 // source is a matrix laid out as four rows; the output is assembled in a local and block-copied.
@@ -867,8 +868,9 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
 }
 
 // FUNCTION: 0x00040F90
-// Sets the render states and the four stages' first two texture-stage states of a screen-blur
-// style pass (through the RenderWare Xbox driver's queues) and selects its vertex and pixel shader.
+// The states of the blur at speed (FeViewPassA and B; the "Water" in the name is wrong): opaque, no depth, no culling, dither,
+// all four stages clamped, vertices in screen coordinates with four texture coordinates, and the pixel shader that averages
+// the four stages.
 void SetWaterBlurPassStates()
 {
     RwXbSetRenderState(0x3B, 0);
@@ -893,8 +895,8 @@ void SetWaterBlurPassStates()
 }
 
 // FUNCTION: 0x00041270
-// Sets the render states of a plain textured pass, unbinds the four stage textures and makes the
-// first two texture-stage states of every stage 1 (through the RenderWare Xbox driver's queues).
+// The end of a blur over the screen: depth test and writes and culling on again, no dither, no textures, and all four stages
+// back to wrapping.
 void SetPlainTexturedPassStates()
 {
     RwXbSetRenderState(0x8F, 1);

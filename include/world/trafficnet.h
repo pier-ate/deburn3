@@ -41,7 +41,7 @@ struct CSpawnTable
 {
     CSpawnEntry *entries;               // +0x00
     int          count;                 // +0x04
-    int          modulus;               // +0x08
+    int          modulus;               // +0x08 the sum of their weights
 };
 
 // What CB3TrafficSystem::m_data points to (the level's traffic description). camera/trackscene.h's CTrackScene, which turns

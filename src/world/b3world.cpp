@@ -603,6 +603,8 @@ void CB3World::Update()
     RetireLateRacers(this);
 }
 
+// Moves the streamed track along with the players. While a piece they need is not loaded yet the race's clock stands still
+// (m_waitsForTrack).
 // FUNCTION: 0x001aa920
 void UpdateWorldTrack(CB3World *mgr)
 {
@@ -705,7 +707,7 @@ extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
 
 // FUNCTION: 0x001aabd0
-// Frees the tuning slots and resets the effect render targets (this=ESI).
+// Closes the world for good: empties the tuning slots, forgets the event and releases the sky's render targets (this=ESI).
 void DestructWorld(CB3World *mgr)
 {
     for (int i = 0; i < 6; i++) {
@@ -820,9 +822,9 @@ struct SVec4Raw { int x, y, z, w; };   // dword-wise copy of the camera position
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 
 // FUNCTION: 0x001aaf00 ?RenderWorldRaceCars@@YGXPAVCB3World@@HH@Z
-// Draws the race cars for one view: picks the visible cars (the player's own car only while its flow can
-// continue), drops the ones in hidden world sections or not in view, sorts them by distance to the camera,
-// samples their section lighting and draws them with the model blur set up. `n = count` in the second loop's
+// Draws the race cars for one view: picks the visible cars (the player's own car only while the camera
+// is not in it), drops the ones in hidden world sections or not in view, sorts them by distance to the camera, farthest first,
+// samples their section lighting and draws them between SetupModelBlur and ResetBlurDeviceState (the states for cars). `n = count` in the second loop's
 // increment must stay.
 void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
 {
@@ -940,7 +942,7 @@ void SetUpTrackExtents(CB3World *mgr)
 }
 
 // FUNCTION: 0x001ab560
-// Late in a race (past 1800 s, 2400 s with the front-end flag) retires every racer that hasn't finished.
+// Late in a race (past 1800 s, online 2400 s) retires every player of this console who hasn't finished. Not in a replay.
 void RetireLateRacers(CB3World *mgr)
 {
     float limit = krRaceTimeLimit;

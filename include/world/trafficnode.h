@@ -16,7 +16,8 @@ struct CMatrix3
     CVec4 row[3];
 };
 
-// A batch of driver orientations (0x1A4420): up to nine matrices, their ids and the count.
+// The outlines of up to nine blocks of the track (0x1A4420), four edges each, with their ids and the count. The names with
+// "Driver" and "StreamUnit" are guesses.
 struct __declspec(align(16)) CDriverBatch
 {
     char     m_pad000[0x7D0];
@@ -36,7 +37,7 @@ CSpawnEntry *PickSpawnEntry(int kind);
 struct CLaneInfo
 {
     int path;                           // +0x00 index into g_trafficPaths
-    int key;                            // +0x04
+    int key;                            // +0x04 the point on it where the turn begins (UpdateLaneLink)
 };
 
 // A lane entry of the 0x00625BAC table (0x1A0B00).
@@ -64,8 +65,7 @@ void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car);
 struct SStreamBlock;                    // world/worldstream.h
 void AddStreamUnitToCache(SStreamBlock *block, int id, CDriverBatch *batch);
 
-// 0x001A4490 (pos=ECX, batch=ESI): id of the first matrix of the batch whose four plane tests pass for
-// pos (x, z), else -1.
+// 0x001A4490 (pos=ECX, batch=ESI): id of the first block of the batch that pos (x, z) lies in, else -1.
 int FindStreamUnitAt(const float *pos, CDriverBatch *batch);
 
 // The place of a traffic light's lamp (CTrafficData::glowPoints).
@@ -79,10 +79,10 @@ struct CGlowPoint
 // shortened for the car types 3, 4 and 5.
 float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other);
 
-// 0x0019FEC0 (this=EAX): m_1C when outside +-0.1, else a clamped random value.
+// 0x0019FEC0 (this=EAX): panicSpeedChange when outside +-0.1, else a clamped random value.
 float TrafficCarJitter(const CTrafficCar *car);
 
-// 0x001A0B70 (car=ESI, caller-pop): the car's steering offset toward the closest slower car on its lane / neighbouring lanes.
+// 0x001A0B70 (car=ESI, caller-pop): the change of speed that keeps the car's gaps to those on its lane and the lanes beside it.
 float TrafficCarLaneOffset(CTrafficCar *car);
 
 #endif

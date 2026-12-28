@@ -135,8 +135,8 @@ static __forceinline void StripAt(const CVec4 *colour, const CVec2 &origin, cons
 
 // FUNCTION: 0x0005c380 StrikeSpriteDraw
 // Draw callback of the text sprites that dissolve (prompt type 3): the glyph quads from MeasurePromptText are
-// drawn six times (a drop-shadow ring in black, then the text in its fading colour pair), each
-// quad skipped, or faded and slid down, by a random dissolve value.
+// drawn six times (a drop-shadow ring in black, then the text in its fading colour pair). Each letter leaves at a random
+// moment while `progress` falls from 1 to 0: it hops up a little, falls and fades, and is then no longer drawn.
 // Do not add or remove a local here: the number of locals decides where all of them lie.
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
 {
@@ -257,7 +257,7 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs,
                          const CVec4 *colours);
 // 0x003FFA80: styles 1 to 3 = gold, silver, bronze, four colour stops each (in the PS2 build twelve constants, kB3StylisedTextColourGoldA .. BronzeD; the white
-// behind them is kB3StylisedTextColourWhite, g_strikeColours kB3StylisedTextInfoColourL and R).
+// behind them is kB3StylisedTextColourWhite, kInfoColourLeft and Right are kB3StylisedTextInfoColourL and R).
 extern SVec4Init g_promptPaletteData[];
 #define g_promptPalette ((CVec4 (*)[4])g_promptPaletteData)
 
@@ -651,7 +651,7 @@ static __forceinline void PromptAxes(const CVec4 &sc, float k, CVec2 &xAxis, CVe
 // drop shadow (one half-alpha black copy offset by (2.78ex, 2.78ey), four black copies at the sheared
 // +-(ex, ey) corners), then the text itself: flat in the sprite colour (style 0, view +0x10), a
 // four-stop gradient (styles 1-3, DrawGradientQuads) or a two-colour fade (4: HUD mid/lo colours,
-// 5: g_strikeColours; DrawFadeQuads). Type 1 with an angle (view +0x0C) rotates the strip about the
+// 5: kInfoColourLeft/Right; DrawFadeQuads). Type 1 with an angle (view +0x0C) rotates the strip about the
 // sprite centre first.
 void PromptDrawA(CHudSprite *spr, void *ctx)
 {

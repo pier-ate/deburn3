@@ -1,4 +1,4 @@
-// Car alarms that go off in replays (CTrackAudio).
+// Car alarms that go off in crash events (CTrackAudio).
 #include "audio/trackaudio.h"
 #include "audio/soundmgr.h"
 #include "game/b3game.h"
@@ -7,7 +7,8 @@
 extern const CgsID kCarAlarm;           // 0x0039CBE8 "CARALARMLP" (trackaudio.cpp)
 
 // FUNCTION: 0x00151ec0
-// In replays, every eighth hit sets off an alarm on the car (up to four cars).
+// In a crash event every eighth hit sets off an alarm on the car (up to four cars): half the time the alarm sound, else
+// the horn. It goes on at the place where the car was hit.
 void CTrackAudio::AddCarAlarm(CCarEntity *car)
 {
     CONV_STACK_THIS();
@@ -40,7 +41,7 @@ void CTrackAudio::AddCarAlarm(CCarEntity *car)
 }
 
 // FUNCTION: 0x001520d0
-// Keeps the alarm voices at the cars' positions. The game's frame is 16-byte aligned although
+// Keeps the alarm voices at the places where the alarms began. The game's frame is 16-byte aligned although
 // nothing aligned survives: an unused CVec4 reproduces that (the original probably built one).
 void CTrackAudio::UpdateCarAlarms()
 {

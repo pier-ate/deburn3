@@ -1,4 +1,4 @@
-// CB3PlayerCameraStateDebug, a state of a player's camera (vtable 0x003AA0D8): remembers which state to go back to.
+// CB3PlayerCameraStateDebug, a state of a player's camera (vtable 0x003AA0D8): the developers' free camera, which remembers the state to go back to.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,6 +37,8 @@
 
 #include "race/flowstates.h"
 
+// Shows the free camera (sub-state 0). Message 7 or 13 goes back to the state before, 15 and 17 change which one that is, and 24
+// lets the free camera circle round its car.
 // FUNCTION: 0x00168170
 void CB3PlayerCameraStateDebug::OnMessage(int msg, int context, int a, int b)
 {

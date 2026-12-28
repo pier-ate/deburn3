@@ -1,5 +1,5 @@
 // A player's camera state (vtable 0x3A9C3C, race/playerflow.h), installed by 0x15900 at owner+0x120.
-// Two sister states, +0x190 (0x3AA0DC) and +0x238 (0x3A9044), have their own files. Names are placeholders.
+// The camera move in front of an event ("intro"). Two sister states, +0x190 (0x3AA0DC) and +0x238 (0x3A9044), have their own files.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -45,7 +45,7 @@ static const CgsID kCameraStateEditor      = 0xBA38E63A96099FBFui64;
 #include "race/flowstates.h"     // CB3PlayerCameraStateIntro
 
 // FUNCTION: 0x00168a40
-// Begins the view on entry, turns the notify codes into other states, and keeps the replay camera moving.
+// Begins the move on entry, turns the notify codes into other states, and keeps the intro's camera moving.
 void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
 {
     CONV_STACK_THIS();
@@ -87,7 +87,7 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x00168b80
-// Starts the replay camera when there is one, otherwise sub-state 2 (the normal view).
+// Starts the intro's camera move (up to 50 keys, by time) when it is loaded, otherwise sub-state 2 (the view behind the car).
 void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
 {
     if (g_crashSceneActive && g_introClipLoaded) {

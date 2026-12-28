@@ -135,11 +135,11 @@ bool CModeRaceSlots::Prepare()
 
 // FUNCTION: 0x00026d30 ?Update@CModeRaceSlots@@UAEXXZ
 // The per-frame state machine of a race: single race, burning lap and split-screen race (and the end of the eliminator's
-// Update). CB3OfflineRoadRageLogic::Update 0x25050 is the same with more steps. State 1 (intro): music
-// mode 4, then on the armed frame the menu flow goes to the in-race state 0x94413E497BA7576B (g_raceClockHeld set:
-// the loading overlay ends), the race clock restarts and racer timers are armed; afterwards state 2 once
-// g_worldTime passes racer 0's start time. State 2 (racing): music mode 5; when every local racer is out
-// (racer+0x134C == 3) state 3 and back to the front end, else a pad A press picks the local player.
+// Update). CB3OfflineRoadRageLogic::Update 0x25050 is the same with more steps. State 1 (before the start): music mode 4; once
+// the world is ready the menus go to the event's info screen (0x94413E497BA7576B), but a mode with a countdown (CanRestart)
+// closes it at once and gives the racers their start time of 4.5 seconds; state 2 when that has passed. State 2 (the race):
+// music mode 5; when every local racer has finished, state 3 and the menus' "event finished" state (0x94413EA3518C496C), else
+// a player's START button pauses the game.
 void CModeRaceSlots::Update()
 {
     CModeSlots *self = (CModeSlots *)this;
@@ -297,7 +297,7 @@ bool CModeRaceSlots::StartReplay()
 
 // FUNCTION: 0x00027250 ?OnCrashStart@CModeRaceSlots@@UAEXPAUCCarEntity@@PBUCRaceResult@@@Z
 // Slot 18 of two-player road rage, the single race and the eliminator (0x3A9B18, 0x3A9770, 0x3A9D50): the racer of the
-// crashed car gets the result, and their boost bar goes to level 0 when both flags are set, else down one level.
+// crashed car gets the result, and their boost bar loses a level, or all of them if boost was used while the bar was locked.
 void CModeRaceSlots::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
     HandleCrashStart(result, &car->m_racer->progress);
@@ -369,9 +369,9 @@ void CModeSlots::OnTakedown(CRacer *victim, CRacer *attacker)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00027500 ?OnRaceCarCollision@CModeRaceSlots@@UAE_NHPAUCCarEntity@@0M@Z
-// Rule check for slot 25's event kinds 1..6 (the jump table at 0x27658): kind 1 marks the two cars as touching,
-// 2 is grinding, 3/4 trading paint and 5/6 slams; for 5/6 the result also counts
-// towards the "second hit" bonus (m_slamCount reaching 2 posts message 0x90 to the combo of the victim's racer).
+// Slot 25: two racers' cars have touched in the way `kind` (jump table at 0x27658): 1 marks them as touching, 2 is grinding,
+// 3/4 trading paint and 5/6 slams. In a race of two, a player who is slammed twice without having slammed the rival gets the
+// message 0x90 ("TAKE HIM DOWN!"), once per race.
 bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength)
 {
     bool passed;

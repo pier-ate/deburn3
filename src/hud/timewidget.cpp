@@ -1,4 +1,4 @@
-// The HUD's race-time widget: the running time, and with a bar below it the next medal's time or the best time.
+// The HUD's time widget of a Burning Lap: the running lap time, and in a bar above it the next medal's time or the best time.
 // At the end the HUD manager's one-time set-up.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -128,7 +128,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
 void __stdcall ShowRaceTime(CTimeWidget *w, float time);
 
 // FUNCTION: 0x00051fe0 ?Update@CTimeWidget@@UAEXM@Z
-// Shows the racer's time, rounded to hundredths, when it has changed. After a new lap has begun the old, larger time stays
+// Shows the racer's lap time, cut to hundredths, when it has changed. After a new lap has begun the time of the last one stays
 // for krTimeHoldSeconds.
 void CTimeWidget::Update(float dt)
 {
@@ -183,7 +183,7 @@ static __forceinline void RaceTimeMarkCue()
 void __stdcall FormatRaceTime(float time, UTF16 *dst);
 
 // FUNCTION: 0x000521f0
-// Refreshes the lower bar. While the shown time can still reach one of the three medal times, it shows that time with the
+// Refreshes the upper bar. While the shown time can still reach one of the three medal times, it shows that time with the
 // medal and plays the sounds as the time comes near and passes it; otherwise the best time with its label.
 // Must stay: the blocks around the locals (they share stack slots), the target copied as an int, and the lap time put
 // together in four steps.
@@ -225,7 +225,7 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
             best = *(const float *)&rec->tables[0].rows[0].value;
         float lap = r->bestLapTime;
         if (lap != NO_TIME && lap != 0.0f) {
-            // Rounded to hundredths, as in Update; tmp2 must stay.
+            // Cut to hundredths, as in Update; tmp2 must stay.
             float tmp2 = lap;
             float rest = lap - ((int)(lap * (1.0f / 60.0f)) * 60.0f);
             int   secs = (int)rest;
@@ -259,7 +259,7 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
         CVec2 pos(0.0f, y);
         w->m_label->SetText(&pos, &pivot, &g_hudManager.lightBlue, &g_hudManager.lightBlue, krOverscanMarginY, 1.0f, g_textBank->strings[0x7E7], 0x49, x - 2.0f);
     } else {
-        // The countdown icon: 40 x 40, left edge, centred on y = 13.5.
+        // The medal: 40 x 40, left edge, centred on y = 13.5.
         CVec2 uv1(1.0f, 1.0f);
         CVec2 uv0(0.0f, 0.0f);
         CVec4 white;

@@ -98,9 +98,9 @@ struct __declspec(align(16)) CAIPlanner
     char            m_pad2B1[0x720 - 0x2B1];
     CVec4           m_cruiseDir;        // +0x720 direction when not steering at anything
     char            m_pad730[0x734 - 0x730];
-    float           m_cruiseDist;       // +0x734
+    float           m_cruiseDist;       // +0x734 seconds to the point, not a distance (CB3AIAvoidance::m_timeToTarget)
     float           m_avoidSpeed;              // +0x738
-    float           m_73c;                     // +0x73C set to 20 (CB3AICar::Prepare), no reader known
+    float           m_73c;                     // +0x73C set to 20 (CB3AICar::Prepare); read as CB3AIAvoidance::m_48c
     float           m_leftRisk;              // +0x740 (side 1)
     float           m_rightRisk;              // +0x744 (side 2)
     float           m_leftRiskSum;              // +0x748 (side 1)
@@ -112,12 +112,12 @@ struct __declspec(align(16)) CAIPlanner
     char            m_pad764[0x770 - 0x764];
     CVec4           m_steerDir;         // +0x770
     float           m_speedLimit;              // +0x780
-    float           m_steerDist;        // +0x784
+    float           m_steerDist;        // +0x784 seconds to the point it steers at (metres while nearly standing)
     char            m_wantsDrift;              // +0x788 (a byte copy of m_driftCorner in TargetSteering, not a bool)
     bool            m_steering;         // +0x789
     char            m_pad78A[0x78C - 0x78A];
-    int             m_aheadOfPlayer;    // +0x78C 0 = n/a, 1 = behind player 0, 2 = ahead
-    int             m_attackMode;       // +0x790 0 = none, 4/5 = attacking m_attackTarget
+    int             m_aheadOfPlayer;    // +0x78C 0 = n/a, 1 = ahead of player 0, 2 = behind; no reader found
+    int             m_attackMode;       // +0x790 0 = none, 4 = attacking m_attackTarget, 5 = also matching its speed
     CRacer         *m_attackTarget;     // +0x794
     bool            m_ignoreAvoidSpeed;              // +0x798
 

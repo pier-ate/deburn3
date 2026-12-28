@@ -776,8 +776,8 @@ bool CVehicle::InitRacerSlot(void *racer)
 
 // FUNCTION: 0x00117870 PlayerCarUpdate
 // Slot 0: the player car's per-frame update: the wall gather 0x1AB820, the AI's or the player's driving step, slot 7,
-// then the pad rumble: the kerb jolt (a wheel on a rumble strip above 20 mph), the boost jolt / boost-start hold, and two
-// more jolt sets while a flag of the damage block is set. `arg` holds the bits of the frame time.
+// then the pad rumble: the kerb jolt (a wheel's height jumped, m_bump, above 20 mph), the boost jolt / boost-start hold, and
+// two more jolts when the car explodes (pending & 8). `arg` holds the bits of the frame time.
 // (The boost jolt passes the variable named "time" as the amount and the one named "amount" as the time, as the
 // original does. The odd and even wheels' kerb jolts, and &g_game.input at each call, must be written out.)
 void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
@@ -833,7 +833,7 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
             }
         }
     }
-    // Two more jolt sets. Must be statics of this function, in this order.
+    // The two jolts of an explosion. Must be statics of this function, in this order.
     static int   g_rumbleExplosionJoltType = 1;            // 0x0041A4E8 jolt type
     static float g_rumbleExplosionJoltTime = 1.0f;         // 0x0041A4E4 time
     static float g_rumbleExplosionJoltAmount = 1.0f;         // 0x0041A4E0 amount
@@ -864,7 +864,8 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
 
 // FUNCTION: 0x00117f90
 // Slot 9: reads the player's pad while the player drives: pedals, steering and buttons; starts the boost; lets the
-// player crash the car on purpose where that is allowed (+0x4AC2); packs the controls into the racer's three bytes for
+// player crash the car on purpose where that is allowed (m_mayCrash, +0x4AC2), with a button for each corner of the car, of
+// which the last never works: buttons 2 and 0x10 are both the X button; packs the controls into the racer's three bytes for
 // the network; and sets how hard a hit the car takes before it counts as a crash (less right after a slam and in a locked
 // boost). An AI-driven car takes the AI's controls instead.
 void CVehicle::GetDrivingControls()
@@ -985,7 +986,8 @@ void CVehicle::GetDrivingControls()
 // FUNCTION: 0x00118410
 // The per-frame control update of a crashed player car: pad -> CCarControls (or the recorded packet of a replay), slow
 // motion with its music, the explosion when it is allowed, then aftertouch: the flying wreck's velocity is turned
-// towards the direction the player holds (as seen by the camera), and the car rolls with it, up to 17 degrees.
+// towards the direction the player holds (as seen by the camera), and after a crash ramp (m_usedRamp) the car rolls with it, up to 17
+// degrees.
 void __stdcall GetCrashingDrivingControls(CVehicle *car)
 {
     CVec4 up;
@@ -1174,6 +1176,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     }
 }
 
+// Slot 7: the car of a racer who has retired no longer hits other cars.
 // FUNCTION: 0x00118e10
 void CVehicle::MarkRacerFlag()
 {
@@ -1301,7 +1304,7 @@ CCarStateBlock &CCarStateBlock::operator=(const CCarStateBlock &o)
 
 // FUNCTION: 0x00119c00
 // Slot 3: the car drives on after a crash: undoes the crash state (0x11FE90), puts the game's speed and the music back
-// to normal and restores the damage saved by 0x118E30. Wheels that were gone (state 3) become state 4.
+// to normal and restores the damage saved by 0x118E30. Parts that were gone (state 3) become state 4.
 void CVehicle::StopCrashingPlayer()
 {
     if (m_playerRacer->progress.m8EE) {
@@ -1322,6 +1325,7 @@ void CVehicle::StopCrashingPlayer()
 
 // Max is called out of line here.
 #pragma inline_depth(0)
+// The player may use the Crashbreaker from now on: shows the award 0xCF for it and plays a sound.
 // FUNCTION: 0x00119c90
 void CVehicle::ActivateCrashBreaker()
 {
@@ -1349,9 +1353,9 @@ extern const SLocalCarTable g_vtLocalCar = {                                    
     CAR_SLOT(CVehicle::MarkRacerFlag), CAR_SLOT(CVehicle::DoCrashBreaker), CAR_SLOT(CVehicle::GetDrivingControls) };
 
 // FUNCTION: 0x00119d60 ?DoCrashBreaker@CVehicle@@QAEXH@Z
-// Slot 8: the wreck blows up (probably the Crashbreaker). Hits the car with a 'bump' impulse (0x10),
-// then a random one of four (1/2 | 4/8) along the up (or X) axis, tells the player's flow (state 6), resets the peer states,
-// runs the CCarView part (0x120800) and posts an award message (number 0) to the racer's score combo.
+// Slot 8: the Crashbreaker: the player blows the wreck up. Kicks the car straight up (0x10) and then at a random one of its
+// four corners (1/2 | 4/8), tells the player's camera manager (event 6) and the other players (ResetPeerStates),
+// runs the CCarView part (0x120800) and, outside the crash modes, posts award 0 to the racer's score combo.
 void CVehicle::DoCrashBreaker(int arg)
 {
     float amount = g_session && g_session == &g_special ? 1.0f : krSoftAmount;

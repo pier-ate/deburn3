@@ -49,7 +49,7 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
 
 // 0x3FEE0 (stdcall, ret 8): the lobby scene's environment cube map; caller 0x1AE6F0.
 void __stdcall RenderLobbyCube(class CGraphicsManager *gm, const CVec4 *pos);
-// 0x3FA20 (stdcall, ret 0xC): the race version, per view; caller 0x1AE340 (pos = racer + 0x12B810).
+// 0x3FA20 (stdcall, ret 0xC): the race version, per view; caller 0x1AE340 (pos = that player's car).
 void __stdcall RenderEnvCube(class CGraphicsManager *gm, const CVec4 *pos, int view);
 
 // 0x3E520 (stdcall, ret 0xC): the view's bloom texture; callers 0x1AE340 and 0x1AE6F0 (view = current view + 0x50).
@@ -59,8 +59,8 @@ void __stdcall RenderBloom(class CGraphicsManager *gm, const float *view, unsign
 struct CTexture;
 bool __stdcall LoadWaterTextures(CTexture **out);
 
-// The render states of two passes.
-void SetPlainTexturedPassStates();                   // 0x41270
-void SetWaterBlurPassStates();                       // 0x40F90
+// The render states after and for the blur at speed.
+void SetPlainTexturedPassStates();                   // 0x41270 after it: depth and culling on again, no textures
+void SetWaterBlurPassStates();                       // 0x40F90 for it (nothing to do with water)
 
 #endif

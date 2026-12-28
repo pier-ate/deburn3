@@ -11,7 +11,7 @@
 class CB3BehaviourRotate : public CCameraBase
 {
 public:
-    virtual bool Prepare(CCamOut *out);                     // 0x15F0A0 Enter: initial pose behind the car on its lane
+    virtual bool Prepare(CCamOut *out);                     // 0x15F0A0 Enter: the first pose, straight along the car's lane from it (m_angle is not used yet)
     virtual void Release(int) {}                            // 0x249B0
     virtual void Update(CCamOut *out, float dt);        // slot 4, 0x15F270
 

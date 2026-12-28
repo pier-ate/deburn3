@@ -77,11 +77,11 @@ static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, cons
 int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr);
 
 // FUNCTION: 0x0004e450 HudDrawCrashComboLine
-// Draws the score lines of the pop-up's message ring (CFxSlot ctx->owner, NextEntry 0x17AE50 from the slot's
+// Draws the messages of the crash's ring (CFxSlot ctx->owner, NextEntry 0x17AE50 from the slot's
 // newest entry) right to left from the sprite's right edge: each "[+ ]<msg> " (FormatScoreLine) is laid out
 // slanted (LayoutSlantedText), drawn four times as a black outline offset by +-(1.2 sx, 1.2 sy) and once in
-// the colour (white over the bar colour, faded in by the timer). The timer (ctx +0) first scales the newest line
-// in from 1.5x about its centre (t <= 0.5 s), then slides it in from the right (0.5..0.6 s).
+// light blue. The timer (ctx +0) runs down from 0.6 s for a new message: for the first 0.1 s it slides in from the
+// right, 1.5 times its size and white, then it shrinks to its size and turns light blue.
 void HudDrawCrashComboLine(CHudSprite *spr, void *ctxp)
 {
     CPopupBarCtx *ctx = (CPopupBarCtx *)ctxp;

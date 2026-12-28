@@ -29,8 +29,8 @@ const float krLayerFadeHigh = 0.75f;                                    // no re
 
 const float krLayerLow = 1.0f - krLayerFadeHigh;                        // 0x005A8890 0.25
 
-// Per-layer tuning (0x0040F798-0x0040F7E4, zero in the XBE; nothing in the game writes them).
-// They lie inside g_soundMgr (0x40B310-0x411E78), behind its random generator.
+// Per-layer tuning (0x0040F798-0x0040F7E4): members of g_trackAudio (m_loopFadeInEnd .. m_loopFadeInGain, +0x528 on), set by
+// CAudioGame1150::Init (0x14B3D0).
 #define s_fadeInEnd    IN_OBJECT(g_soundMgr, 0x4488, float (*)[2])      // 0x0040F798
 #define s_fadeInStart  IN_OBJECT(g_soundMgr, 0x4490, float (*)[2])      // 0x0040F7A0 also the start threshold
 #define s_bendEnd      IN_OBJECT(g_soundMgr, 0x4498, float (*)[2])      // 0x0040F7A8

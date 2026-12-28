@@ -17,7 +17,7 @@ struct CB3AIDriver
     CVec4   m_wantedDir;                      // +0x7B0 (Prepare clears it)
     float   m_earliestTimes[8][8];      // +0x7C0 [checkpoint][lap] seconds from the checkpoint before (GenerateProfile)
     float   m_latestTimes[8][8];        // +0x8C0 the same for the slowest wanted
-    float   m_steerAngle, m_desiredSpeed, m_steerDist, m_lastSteerAngle, m_roadTargetSpeed, m_yawRateError, m_matchedSpeed, m_catchupAccel;   // +0x9C0..0x9DC
+    float   m_steerAngle, m_desiredSpeed, m_steerDist, m_lastSteerAngle, m_roadTargetSpeed, m_yawRateError, m_matchedSpeed, m_catchupAccel;   // +0x9C0..0x9DC (m_steerDist in seconds)
     float   m_aggression, m_difficultyShare, m_catchupEndLap, m_startAggression, m_aggressionGain, m_maxAggression;                 // +0x9E0..0x9F4
     int     m_difficultyType;                      // +0x9F8
     float   m_latestTime;               // +0x9FC race time at which it should pass the checkpoint at the latest
@@ -34,7 +34,7 @@ struct CB3AIDriver
     char    m_padA1A[0xA1C - 0xA1A];
     CRacer *m_matchedRacer;             // +0xA1C the racer whose speed was matched last, 0 = none
     float   m_lastSpeed, m_lastTargetSpeed, m_nextGrantTime;        // +0xA20..0xA28
-    float   m_boostGrantTime;                      // +0xA2C world time at which the boost is granted (-1 = none)
+    float   m_boostGrantTime;                      // +0xA2C world time until which its boost bar is kept full (-1 = none)
     bool    m_wasTargetAhead;                      // +0xA30
     bool    m_catchupOver;                      // +0xA31
 

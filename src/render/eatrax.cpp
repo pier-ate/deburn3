@@ -48,7 +48,7 @@ const float krEndRightU      = 0.93359375f;
 const float krDiscCentreY    = 0.5f;
 const float krDiscHalfHeight = 0.5f;
 const float krPanelRate      = 1.2f;
-const float krDiscTime       = 0.375f;                                  // seconds of the four steps
+const float krDiscTime       = 0.375f;                                  // seconds of the four steps: disc, a pause, bar, text
 const float krBarTime        = 0.375f;
 const float krTextTime       = 0.25f;
 const float krHoldTime       = 0.25f;
@@ -77,7 +77,7 @@ const float krAlbumSize = 18.0f / krPanelHeight;                        // 0x004
 const float krBarDone = krDiscTime + krBarTime;                         // 0x004D6134 0.75
 const float krTextInFull = krBarDone + krTextTime;                      // 0x004D6118 1
 const float krPanelEnd = krTextInFull + krHoldTime;                     // 0x004D60E0 1.25
-const float krSwapSlide = krDiscTime + krBarTime * 0.5f;                // 0x004D6100 0.5625 a new song waits for this point
+const float krSwapSlide = krDiscTime + krBarTime * 0.5f;                // 0x004D6100 0.5625 in the pause: a new song's texts are swapped in here
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 // Where the code below has the same values, it must keep them as numbers.
@@ -114,7 +114,7 @@ static __forceinline CVec2 AddVec2(const CVec2 &a, const CVec2 &b) { return a + 
 
 // FUNCTION: 0x0002df00
 // The panel's draw callback. `slide` runs from 0 to krPanelEnd (seconds): first the disc grows and the logo pops in,
-// overshooting, then the bar grows to the right with an end piece, and the text fades in last.
+// overshooting; after a pause (from 0.75) the bar grows to the right with an end piece, and the text fades in last (from 1).
 // Must stay: spr->size read through Get(), and each value worked out in front of the vertex that uses it.
 void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
 {

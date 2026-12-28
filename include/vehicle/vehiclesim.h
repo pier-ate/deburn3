@@ -27,7 +27,7 @@ struct CVehicle : public CCarEntity
     bool          m_nearWalls;              // +0x3A69 the end of the SDebugWallBuffer
     char          pad3A6A[0x3A70 - 0x3A6A];
     float         m_3A70;                   // +0x3A70
-    float         m_lastBoost;              // +0x3A74 g_worldTime when the player last boosted, -1 = not yet
+    float         m_lastBoost;              // +0x3A74 g_worldTime of the last explosion this player's wreck set off, -1 = none
     float         m_aftertouchRoll;         // +0x3A78
     int           m_3A7C;                   // +0x3A7C
     char          m_savedSimState[0x1040];           // +0x3A80 sub-object passed to 0x118E60 (a CCarSimState)
@@ -59,14 +59,14 @@ struct CVehicle : public CCarEntity
     void SetVelocityRatios(const CVec4 &v);
     // 0x0011FC10 (this=EAX).
     void Refresh();
-    // 0x00117730 (this=EAX): resets the network/replay state after ConstructVehiclePhysics.
+    // 0x00117730 (this=EAX): sets up a local player's car: ConstructVehiclePhysics, then the fields of its own.
     void ResetNetState();
     // 0x0011F800 (this=EAX): removes the velocity component along the matrix's third row, scaled by +0x13D8.
     void ClipVelocity();
 
     // 0x00119C00 (this=ECX; virtual): leaves the crashed state: resets the part states and the audio gain.
     void StopCrashingPlayer();
-    // 0x00119C90 (this=EAX): marks the player car state (+0x4AC6) and updates the replay/crash timer in its racer.
+    // 0x00119C90 (this=EAX): allows the Crashbreaker (+0x4AC6) and shows the award for it, with a sound.
     void ActivateCrashBreaker();
     // 0x001203A0 (this=EBX): picks the suspension tuning by the racer's car id (the heavy cars get their own).
     void SetDrivingInertia();
@@ -98,7 +98,7 @@ struct CVehicle : public CCarEntity
     // 0x0011A490 (this=ECX; virtual slot 4 of the loose props): re-collects the contact triangles when the car left its anchor radius.
     void CollidePropWithWorld();
     void IntegrateStep(float dt);           // 0x00109560's body (forceinline, src/vehicle/rigidbody.cpp): see CVehicleBaseView
-    // 0x00117F90 (this=ECX; virtual slot 9 of the local player's car): pad -> controls, rumble, packed input; then the 0x11ECF0 all cars share.
+    // 0x00117F90 (this=ECX; virtual slot 9 of the local player's car): pad -> controls, packed input; then the 0x11ECF0 all cars share.
     void GetDrivingControls();
     void DoCrashBreaker(int arg);              // 0x00119D60 (this=ECX, one stack argument, ret 4; virtual slot 8 of the local player's car)
     int  DoDrivingWorldCollision();                     // 0x0011AEF0 (this=ECX)
@@ -128,23 +128,23 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);     // src
 // 0x00104800 (text=EAX): returns the start of the text block after the "%}" marker line.
 char *SkipBlockHeader(char *text);
 
-// 0x001176F0 (session=ESI): puts every connected player's car into state 5.
+// 0x001176F0 (session=ESI): has every connected player told, five times over, that this player's wreck exploded.
 struct CNetSession;
 void ResetPeerStates(CNetSession *session);
 
 extern struct CTuningBank g_tuningBank; // 0x00478A50 the six registered tuning records: physics/vehicletuning.h
 
-// A scroll position in a short list (the object at CVehicle+0x1448): index at +0x80, count at +0x84.
+// The gearbox (the CGearbox at CVehicle+0x1448, vehicle/gearbox.h) as the gear changes see it.
 struct CListCursor
 {
     char  pad00[0x58];
-    float m_shiftTime;                 // +0x58 repeat delay
-    int   m_shifting;                 // +0x5C changed flag
+    float m_shiftTime;                 // +0x58
+    int   m_shifting;                 // +0x5C a change is under way
     char  pad60[0x80 - 0x60];
-    int   m_index;              // +0x80
-    int   m_count;              // +0x84
-    void Next();                // 0x0011A7B0 (this=EAX)
-    void Prev();                // 0x0011A7E0 (this=EAX)
+    int   m_index;              // +0x80 the gear
+    int   m_count;              // +0x84 number of gears
+    void Next();                // 0x0011A7B0 (this=EAX) change up
+    void Prev();                // 0x0011A7E0 (this=EAX) change down
 };
 
 extern int  g_aiPhysicsMonitorId;            // 0x003EBDC0 (g_latencyOffset+0x8, init -1)
@@ -203,8 +203,8 @@ void UpdateWobble(CRacer *racer);
 extern float g_propAnchorPad;         // 0x003EBF5C (.data, 0.5)
 extern int   g_raceCarPhysicsMonitorId;                  // 0x003EBF60 (.data, init -1)
 
-// 0x00108240 (box=ECX, out6=EDX, res and in on the stack, caller-pop, returns res): pushes the centre out along each
-// axis whose projection of `in` is beyond +-0.001, and writes the (lo, hi) pairs to out6.
+// 0x00108240 (box=ECX, out6=EDX, res and in on the stack, caller-pop, returns res): moves the centre to the face,
+// edge or corner of the box that looks away from the direction `in`, and writes the (lo, hi) pairs to out6.
 CVec4 *SnapToBoxFace(const COrientedBox *box, float *out6, CVec4 *res, const CVec4 *in);
 
 #endif

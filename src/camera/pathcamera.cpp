@@ -126,8 +126,8 @@ bool CB3BehaviourAftermath::Prepare(CCamOut *out)
 #pragma inline_depth(0)
 
 // FUNCTION: 0x00159a80
-// Advances the camera along its path at a speed eased towards a target chosen by how many flow
-// entries lie ahead, then aims the camera at a point a little further along the path.
+// Advances the camera along its path, the slower the more crashed cars lie in the next 40 m (a fixed flight keeps its 25 m/s),
+// then aims it at a point 4 m below the path 40 m further on.
 void CB3BehaviourAftermath::Update(CCamOut *out, float dt)
 {
     CONV_STACK_ASM(out);

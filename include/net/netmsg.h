@@ -1,5 +1,5 @@
-// Network message slots: small fixed-layout records embedded in game objects (player cars at
-// +0x1640, the race object at +0xC58, ...). Byte 0 holds the slot flags; bit 0 means "a message
+// Network message slots: small fixed-layout records, most of them in the player's record (CNetPlayer, from
+// +0x5C0 on: +0x1640 the game mode's, +0xC58 the voice state's ...). Byte 0 holds the slot flags; bit 0 means "a message
 // is pending" (set by the poster, cleared once the message is consumed).
 #ifndef NET_NETMSG_H
 #define NET_NETMSG_H

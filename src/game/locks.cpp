@@ -1,4 +1,4 @@
-// The status table's records: each has an owner mode, a busy count, a value (probably the address of a memory block) and a
+// The memory manager's records: each has an owner mode, a busy count, a value (the address of a memory block) and a
 // size. Taking a record, giving it back, its size, and the per-frame countdown of the busy counts.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -34,11 +34,11 @@ inline float UnplacedConstants11(float r) { return r * krLockSecondsPerFrame; }
 
 extern CStateMachine g_memCardSlave;  // 0x003F9A30 (vtable 0x3AAE00)
 
-static const CgsID kStateSlaveSaving = 0x93D12267C53B0B63ui64;   // "MCMASTSAVING"
-static const CgsID kStateMasterSaving  = 0x93CB4D00E7330B63ui64;   // "MCSLAVSAVING"
+static const CgsID kStateSlaveSaving = 0x93D12267C53B0B63ui64;   // "MCSLAVSAVING"
+static const CgsID kStateMasterSaving  = 0x93CB4D00E7330B63ui64;   // "MCMASTSAVING"
 
 // FUNCTION: 0x00018b30
-// Hands an in-progress save from the slave flow to the master flow, or starts the slave flow.
+// Saves (again): if the master is in its saving state already, only the slave starts anew, otherwise the master does.
 void SwitchSaveFlow()
 {
     if (CurrentStateId(&g_memCardMaster) == kStateMasterSaving)
@@ -75,7 +75,7 @@ static inline void CountDown(int &n)
 }
 
 // FUNCTION: 0x00018bd0
-// Virtual (slot 2/3 of CB3MemoryManager, game/statustable.h).
+// Virtual (slot 2 of CB3MemoryManager, game/statustable.h).
 // Per-frame: run down every record's busy count, and the mode hold time.
 void CB3MemoryManager::Update()
 {
@@ -160,8 +160,8 @@ bool CB3MemoryManager::SetMode(int newMode)
 }
 
 // FUNCTION: 0x00019110
-// Virtual (slot 2/3 of CB3MemoryManager, game/statustable.h).
-// The lock of the record ReleaseBlock (0x19460) would mark, tried with the mode as owner.
+// Virtual (slot 3 of CB3MemoryManager, game/statustable.h).
+// Takes the memory for a kind of data in the current mode: its address, or 0 while somebody else has it.
 int CB3MemoryManager::AcquireBlock(int type, int index)
 {
     switch (type) {

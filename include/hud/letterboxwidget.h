@@ -1,7 +1,7 @@
 // Letterbox widget (vtable 0x3AB374), src/hud/letterbox.cpp. One static instance at
 // 0x3FF2C8. Two black bars slide in from the top and bottom of the view (the cinematic bars shown
-// over a racer's takedown/crash message), each with a thin glowing edge line, and a text prompt
-// sprite sits above the bottom bar.
+// during a takedown or a crash), each with a thin glowing edge line, and the name of a signature
+// takedown stands above the bottom bar.
 #ifndef HUD_LETTERBOXWIDGET_H
 #define HUD_LETTERBOXWIDGET_H
 
@@ -15,8 +15,8 @@ public:
 
     // 0x000509B0: this=ESI, flags=EAX, anchor=ECX, player on the stack (ret 4).
     bool Init(int player, int anchor, int flags);
-    // 0x00050A70: this and mode on the stack (ret 8). Mode 3 shows textured bars and the message
-    // prompt; other modes show plain black rectangles and no prompt.
+    // 0x00050A70: this and mode on the stack (ret 8). The mode is the HUD state: 3 (a takedown) shows textured bars
+    // and the text; the others show plain black rectangles and no text.
     void Rebuild(int mode);
 
     CHudSprite    *m_topBar;            // 0x20

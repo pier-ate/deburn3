@@ -36,7 +36,7 @@ inline float UnplacedConstants110(float r) { return r * krHudScaleC + r * krHudG
 
 // FUNCTION: 0x00053ed0
 // Makes the sprites: the label, the bar behind it, the position and "/n". flashLead = flash while the player is last (see
-// Refresh), useSlot = show another number of the progress record than the rank, compact = everything on one line.
+// Refresh), useSlot = show the place by takedowns instead of the rank (no mode asks for it), compact = everything on one line.
 // Must stay as written: `number` and totalPivot.x set in both arms of the m_compact test.
 bool CB3HUDPos::Init(int player, int anchor, int flags, bool flashLead, bool useSlot,
                            bool compact)

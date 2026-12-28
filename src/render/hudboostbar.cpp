@@ -75,7 +75,7 @@ const float krTongueBottomV   = 0.984375f;
 const float krTongueFrameRate = 24.0f;
 const float krTongueRateStep  = 0.95f;
 const float krGlowFrameRate   = 25.0f;
-const float krSparkRate       = 16.0f;                                  // particles per second while the bar fills
+const float krSparkRate       = 16.0f;                                  // particles per second while the bar fills or the car boosts
 const float krSparkLeftU      = 0.0078125f;
 const float krSparkRightU     = 0.4921875f;
 const float krSparkTopV       = 0.001953125f;
@@ -92,9 +92,9 @@ const float krMessageHeight   = 26.0f;
 const float krMessageSpeed    = 300.0f;                                 // pixels per second
 const float krMessageShrink   = -0.05f;
 const float krMessageGrowth   = 0.05f;
-const float krMessageLowLevel = 1.0f;
+const float krMessageLowLevel = 1.0f;                                   // TAILGATING, GRINDING and RUBBING show from 1 second on,
 const float krStarHeightShare = 0.6f;
-const float krMessageTopLevel = 100.0f;                                 // the levels messages 0 and 4 to 6 start at
+const float krMessageTopLevel = 100.0f;                                 // ONCOMING from 100 metres on
 const float krStarFadeTime    = 0.2f;
 const float krPipPopScale     = 2.0f;
 const float krPipPopTime      = 0.2f;
@@ -297,8 +297,9 @@ static __forceinline CVec2 SubFromCentre(const CVec2 &point, const CVec2 &centre
 
 // FUNCTION: 0x000488a0 DrawBoostBarTrack
 // The bar's segment track: one textured rectangle `x` bar-widths long (uv row 0.1309..0.2441, 6 tiles per
-// width); for frame > 1 the last notch is cut off and drawn from the frame's uv row, and with glow > 0 the
-// notch is drawn again from the next row, scaled by 5 - 4 * glow about its 60% point.
+// width). `frame` is the number of segments: from 2 on the last 60 pixels are drawn from that number's own uv row, and with
+// glow > 0 (a segment just gained) they are drawn again from the next row, growing to five times their size about their 60%
+// point while they fade.
 void DrawBoostBarShatter(CHudSprite *spr, float level, bool small, float x);                 // 0x48C00 (x=XMM2)
 void DrawBoostBarTrack(float glow, unsigned frame, CHudSprite *spr, float x);              // 0x488A0
 
@@ -1029,7 +1030,7 @@ void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostF
 // FUNCTION: 0x0004ae40
 // Draw callback of the bar's sprite (ctx = &spr->u, which holds the CBoostFlames pointer): the segment track, then with boost in
 // the bar the flame over it. While a segment is being gained (mode 2) it slides in from the right and flashes; one that is being
-// lost (mode 1) blinks, then shatters and burns away. In a replay an empty bar is not drawn.
+// lost (mode 1) blinks, then shatters and burns away. In a crash event an empty bar is not drawn.
 void DrawBoostFlames(CHudSprite *spr, void *ctx)
 {
     CBoostFlames *f = *(CBoostFlames * *) ctx;
@@ -1181,7 +1182,7 @@ static __forceinline void AddX(CVec2 &v, float dx)
 // FUNCTION: 0x0004b4d0 DrawBoostGlow
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in
 // the sign shadow colour at the shadow offset +- its spread, four black copies at +- the spread, then each glyph
-// as a 4-point strip shaded left to right from the HUD text colour to the low colour. Then, with a level > 0,
+// as a 4-point strip shaded left to right from the HUD text colour (pale yellow) to colourLo (yellow). Then, with a level > 0,
 // one pip per level after the text (the last one scaled by pipScale) and, while starFade > 0, a star spinning at angle
 // starAngle after the pips (alpha * starFade).
 void DrawBoostGlow(CHudSprite *spr, void *ctx)
@@ -1340,7 +1341,7 @@ void CBoostFlames::Reset()
     m_52c = 0;
 }
 
-// One pop-up message slot at construction: its text string, no glow sprite, not linked, no level yet.
+// One pop-up message slot at construction: its text string, no sprite, not linked, no level yet.
 static __forceinline void InitBoostMsg(SBoostMsg *m, int textIndex)
 {
     int text = (int)g_textBank->strings[textIndex];
@@ -1378,7 +1379,8 @@ static __forceinline void InitBoostMsg1(SBoostMsg *m, int textIndex)
 }
 
 // FUNCTION: 0x0004bfc0 ?Init@CB3HUDBoostBar@@QAE_NHHH_N0PAVCB3HUDComponent@@@Z
-// Sets up the widget's pools, the flame strip sprite, the seven pop-up message slots and the slide root. Returns true.
+// Sets up the widget's pools, the flame strip sprite, the seven pop-up message slots (ONCOMING, DRIFT, NEAR MISS, AIR,
+// TAILGATING, GRINDING, RUBBING) and the slide root. Returns true.
 // The seed must be stored through a pointer and `layer` read in a statement of its own: the order of the stores depends on both.
 bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2, CB3HUDComponent *partner)
 {
@@ -1484,9 +1486,10 @@ static __forceinline float LerpRange(float a, float b, float t)
 }
 
 // FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z
-// One frame of the bar: its length (segments = boost count + 1, in quarters), the level-change mode +0x53A (1: a segment
-// lost, a burst of 20 back particles; 2: a segment gained) with its sounds and the gain shake, the fill, the shade and
-// glow levels, the front particles while the bar fills (16 per second), and the flame sprite's slide.
+// One frame of the bar: its length (segments = boost level + 1, in quarters), the level-change mode +0x53A (1: a segment
+// lost, a burst of 20 back particles; 2: a segment gained) with its sounds and the gain shake, the fill, the strength of the
+// halo (m_shade) and of the flame (m_glow), the front particles while the bar fills or the car boosts (16 per second), and
+// the flame sprite's slide.
 // The statement order matters in many places, and `m_cueTime = -0.5f` must stand in both branches.
 void CB3HUDBoostBar::Animate(float dt)
 {
@@ -1639,10 +1642,11 @@ static __forceinline void BoostMsgInitGlowW(CBoostSprite *spr, const CVec2 &at, 
 }
 
 // FUNCTION: 0x0004d130 ?UpdateBoostMessage@CB3HUDBoostBar@@QAE_NHPBUSBoostMsgSrc@@MM@Z
-// Advances one pop-up message: `level` is the highest level of its source record still showing
-// (levels never go down), its glow decays towards 1 and it slides/fades with the source; the glow
-// sprite is allocated and linked into the live list the first time. Returns true when the sprite
-// was just created.
+// Advances one pop-up message from its source record (a CThresholdTracker, score/scorestate.h). `now` is not a time: it is the
+// least value (metres, seconds) at which the message shows. While the driver keeps at it the message has the level reached so
+// far, afterwards the last one. A new level makes its pip pop up at twice the size (pipScale goes back to 1); the star turns
+// while a next level can still be reached (for NEAR MISS slower and slower, until the chain's time is over). The sprite is
+// allocated and linked into the live list the first time. Returns true when it was just created.
 bool CB3HUDBoostBar::UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float now, float dt)
 {
     SBoostMsg *m = &m_msgs[idx];
@@ -1710,9 +1714,9 @@ static __forceinline void BoostMessageCue(float volume)
     g_sfx.Play(g_sfx.m_gameBank, 0x79477E7C94566800ui64, volume, 1.0f, false, 0.0f);
 }
 // FUNCTION: 0x0004d310 ?MessagesUpdate@CB3HUDBoostBar@@QAEXM@Z
-// Updates the six pop-up messages from the source records (the sound cue plays when one has just got a sprite),
-// then walks the live list: a message whose glow has run out frees its sprite and resets, the others scale
-// and slide their glow sprite towards its slot (each slot is 26 pixels above the one before).
+// Updates six of the seven pop-up messages from the source records (3, AIR, is never shown here; a sound plays when one has
+// just got a sprite), then walks the live list: a message whose time has run out frees its sprite and resets, the others
+// scale, fade and slide towards their slot (each slot is 26 pixels above the one before).
 // ONLY-MATCHING: the constants must be named ones, not literals: how many there are decides the order of the instructions behind
 // the sound. krPipPopScale (for the 2 of the size), krUnitScale and krStarStartAngle are used only for that.
 void CB3HUDBoostBar::MessagesUpdate(float dt)
@@ -1797,8 +1801,8 @@ void CB3HUDBoostBar::Update(float dt)
 }
 
 // FUNCTION: 0x0004d830
-// The HUD changes from one layout to another (a: the kind of change). For kind 3 the bar moves to the partner widget once the
-// change is complete; else it comes back to this one.
+// The HUD changes from state b to state a. In state 3 (the camera shows a takedown) the bar moves to the partner widget once
+// the change is complete; else it comes back to this one.
 void CB3HUDBoostBar::UpdateTransition(float t, bool fadeIn, int a, int b)
 {
     m_full = fadeIn && t == 1.0f;

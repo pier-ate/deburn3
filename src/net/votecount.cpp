@@ -1,4 +1,4 @@
-// Counting how many players of an online game have a flag set.
+// Counting how many players of an online game are on the red team.
 // All code reads this file's copy of the header's pi/2 (0x0039A25C): its name for the other files.
 #define krHalfPi g_k39A25C
 extern const float g_k39A25C;
@@ -48,7 +48,8 @@ bool CountPlayer(void *ctx, int a, int b, int c, int d, unsigned flags)     // m
 }
 
 // FUNCTION: 0x000feea0
-// True while fewer than half of the players have flag bit 1 set.
+// True while fewer than half of the players have flag bit 1 set: they are on the red team
+// (SLobbyPlayerInfo::m_onRedTeam). The lobby page asks it.
 bool FewerThanHalfFlagged(void *ctx, int id)
 {
     s_flaggedPlayers = 0;

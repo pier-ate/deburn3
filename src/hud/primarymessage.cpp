@@ -126,7 +126,7 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
 // Called every update: when a new award is posted (CScoreCombo::m_award), starts its message with the animation of its kind, plays its
 // sound and clears the post. It stands in the middle of the player's view; while the picture has black bars (a takedown or a
 // crash) only crashes, takedowns and medals are shown, and at the left edge. Outside crash events (`crashMode`) a
-// new award waits until the last message has gone.
+// new award waits until the last message's time is up.
 void CB3HUDPrimaryMessage::Refresh()
 {
     int extra = 0;
@@ -253,8 +253,8 @@ void CB3HUDPrimaryMessage::Update(float dt)
 // The game calls the header inline CScoreCombo::Post (0x199350) out of line from here.
 #pragma inline_depth(0)
 // FUNCTION: 0x00054b50 ?Tick@CB3HUDPrimaryMessage@@QAEXM@Z
-// While the car is wrecked: half a second into the crash posts award 0x7F, 0x80 or 0x81, each only once a crash and only
-// upwards.
+// While the car is wrecked: half a second into the crash posts CRASHED! (0x7F), TAKEN OUT! (0x80) or TAKEDOWN AVENGED!
+// (0x81), each only once a crash and only upwards. Not in crash events.
 void CB3HUDPrimaryMessage::Tick(float dt)
 {
     CRaceProgress *p = m_progress;

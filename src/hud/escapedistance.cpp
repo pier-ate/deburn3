@@ -1,4 +1,5 @@
-// CB3HUDEscapeDistance: how far the leading racer still has to go, in miles or kilometres.
+// CB3HUDEscapeDistance: "BLUE TEAM GOAL" for the red team of an online Road Rage: how far the leading car of the blue team
+// still has to go, in miles or kilometres.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

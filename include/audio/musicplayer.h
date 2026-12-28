@@ -10,8 +10,8 @@
 // SetModeForwarded.
 
 #define g_musicOn IN_OBJECT(g_soundMgr, 0x489e, bool *)  // 0x0040FBAE
-extern float g_menuMusicFadeScale;               // 0x003EC930 (0.455, .data: the normal music fade)
-extern float g_sfxScaleD;               // 0x003EC934 (0.6, .data: the fast fade, modes 4/5/6)
+extern float g_menuMusicFadeScale;               // 0x003EC930 (0.455, .data: how loud the music of the menus is)
+extern float g_sfxScaleD;               // 0x003EC934 (0.6, .data: how loud it is in modes 4/5/6)
 
 struct CMusicPreset;                    // audio/musicpreset.h
 
@@ -139,7 +139,7 @@ public:
     }
 
     float          m_volume;            // +0x000 the music option, 0 to 1
-    float          m_fade;              // +0x004
+    float          m_fade;              // +0x004 the mode's factor on the volume
     char           m_pad08[0xd0 - 0x08];
     bool           m_noSongForMode;                // +0x0D0
     char           m_padD1[0x4e8 - 0xd1];
@@ -161,7 +161,7 @@ public:
     bool           m_isIdle;               // +0x566
     char           m_pad567[0x5f4 - 0x567];
     int            m_state;             // +0x5F4
-    MATCH_VOLATILE int m_mode;          // +0x5F8 (must stay volatile: 0x154110 and 0x153F80 read it again after every store)
+    MATCH_VOLATILE int m_mode;          // +0x5F8 0 none, 1 and 2 menus, 3 silent, 4 before a race, 5 race (must stay volatile: 0x154110 and 0x153F80 read it again after every store)
     int            m_djMenuMode;               // +0x5FC 3 and 4 let the DJ talk in the menus
     char           m_pad600[0x62D - 0x600];
     bool           m_djDone;            // +0x62D the DJ has talked for this track in the menus

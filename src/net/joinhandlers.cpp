@@ -1,5 +1,4 @@
-// Handlers of messages of an online game: a player's greeting, the results of a player, and the list of the players that
-// somebody knows.
+// Handlers of messages of an online game: a player's greeting, the results of a player, and the start of an event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -60,15 +59,15 @@ void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session)
 extern int g_netClock;                  // 0x004A1D84
 
 // --- HandlePlayerResult (0xFDBA0) -------------------------------------------------------------
-// A player joined the lobby: add a slot record for it and fold its race result into the local
-// score. Views of objects whose real types are not recovered yet.
+// The results of a player arrive: a slot record for them, and the scores of the crash modes. Views of objects whose real
+// types are not recovered yet.
 struct SPeerMsg;
 struct SPeerRec;
 void PackPeer(SPeerMsg *m, const SPeerRec *r);              // 0x102B80 (m=EAX, r=ECX; src/net/networkplayer.cpp)
 void UnpackPeer(const SPeerMsg *m, SPeerRec *r);            // 0x102C00 (r=EAX, m=ECX; src/net/networkplayer.cpp)
 
 struct SJoinData { int d[14]; };                            // 0x38 bytes copied into the slot at +0x14
-// The message itself: the record of the player who joined.
+// The message itself (type 0xC): the results of the player who sent it (SPeerMsg).
 struct CNetMsgJoin : CNetMsgHeader
 {
     SJoinData data;             // +0x10
@@ -178,18 +177,19 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session)
     }
 }
 
-// Message carrying a peer list (payload at +0x10).
+// The message that starts an event (type 0xB): who started it, when it begins, and who has been told (payload at +0x10).
 struct CNetMsgPeers : CNetMsgHeader
 {
     SPeerList list;             // +0x10
 };
 
 // FUNCTION: 0x000fde90
-// A peer list arrived: remember it for every player that is not in
-// it, and if it is newer than the session's own clock drop back to the lobby menu.
+// The start of an event is announced: remembers who started it and the time at which it begins, and passes the message on to
+// every player who is not in its list yet. When that time is already past, the menus go to the loading screen at once.
+// Ignored when an accepted start has begun, or comes from a player ranked before this one.
 void HandleStartCountdown(CNetMsgPeers *msg, int unused, CNetSession *session)
 {
-    // MATCH_VOLATILE: only form found for the unfolded compare (forms tried listed above the function).
+    // MATCH_VOLATILE: needed for the unfolded compare.
     if (session->m_startReceived && session->m_sessionClock >= *(const MATCH_VOLATILE float *)&session->m_startTime)
         return;
     int from = msg->seq;

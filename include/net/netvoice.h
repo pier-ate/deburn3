@@ -42,7 +42,7 @@ public:
     int        m_voiceMode;                     // +0x82F4 EVoiceMode
     int        m_voiceModeWanted;               // +0x82F8
 
-    bool VoiceInit();                                   // net/netmsgdata
+    bool VoiceInit();                                   // 0x00104440, net/voiceinit.cpp
     // 0x001044C0; CycleVoiceMode (0x104720) expands it.
     bool HasHeadset()
     {

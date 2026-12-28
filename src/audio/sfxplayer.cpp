@@ -132,6 +132,7 @@ void CSfxPlayer::Init()
 }
 
 // FUNCTION: 0x00140110
+// Resets the player and loads the sounds of the event or those of the menus.
 // The in-game bank (m_gameBank) and the front-end bank (m_frontEndBank) are never loaded together:
 // switching first releases the other one and fails, so the caller retries next frame.
 bool CSfxPlayer::LoadBanks(bool inGame)
@@ -183,12 +184,13 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     return true;
 }
 
-#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 a game-mode rules object (CStageBase::mode)
+#define g_onlineCrashRulesMode IN_OBJECT(g_game, 0x2da88, char (*)[])  // 0x004D4C28 the rules object of Road Rage (CStageBase::mode)
 
 // FUNCTION: 0x001401f0
 // Per-frame tick of the cue player: counts every cue's cooldown down, plays
-// the delayed cue when m_paint2Delay runs out, ages the sound-test voices (stopping them at zero) and announces
-// players joining or leaving a lobby (session 0x4D4008 with the menu-flow event sink in its state).
+// the second half of the paint sound (PAINT2) when m_paint2Delay runs out, ages the sound-test voices (stopping them at
+// zero) and announces players joining or leaving the lobby while its menu is open. In Road Rage it also ticks the last ten
+// seconds of the time limit.
 void CSfxPlayer::Update()
 {
     g_soundRandom.Int();
@@ -266,7 +268,7 @@ void CSfxPlayer::Update()
 
 // FUNCTION: 0x00140480
 // The shunt sound of two cars, at the place of the contact: skipped while the cooldown runs or when neither car is a
-// human player (racer kind 0); a human car's cue also ducks the engine sounds for a moment.
+// human player (racer kind 0); when `other` is a player's the engine sounds are ducked for a moment.
 void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
     CONV_STACK_THIS();
@@ -298,7 +300,7 @@ void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 
 // FUNCTION: 0x00140610
 // The slam sound of two cars, like the shunt sound above: skipped while the cooldown (+0x50) runs or when neither
-// car is a human player; the cue ducks the engine sounds and a human car's is played at half volume.
+// car is a human player; the cue ducks the engine sounds, and is played at half volume when `other` is a player's.
 void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
     CONV_STACK_THIS();
@@ -334,6 +336,7 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 // target reached) TROPHY, 4 the sounds of a takedown, higher for a double, triple.. or a row of them (a signature takedown has
 // its own), 10 to 12 (medals) a DING first. Otherwise by the award: a SWOOSH and a DING that is higher for the better grades
 // of rubbing, tailgating, slams.. and for the lead; MEDAL1/2; for boost skills one STAR for each level (`extra`).
+// In a World Tour Road Rage the takedowns beyond the third target raise the pitch, and from the fifth TDOWNSP sounds.
 // The one PlayTakedownHit call behind the `hit:` label must stay.
 void CSfxPlayer::PlayAward(int kind, int award, int extra)
 {
@@ -468,7 +471,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
 }
 
 // FUNCTION: 0x00140d30
-// The takedown hit, pitched up a semitone per level like PlayTakedown; the second hit is quieter.
+// The takedown hit, pitched up by 2, 3, 4 and 6 semitones like PlayTakedown; the second hit is quieter.
 // A level above 4 leaves the pitch unset (the original reads an uninitialised stack slot).
 void CSfxPlayer::PlayTakedownHit(int level)
 {
@@ -542,8 +545,9 @@ void CSfxPlayer::PlayCount()
 
 // FUNCTION: 0x00141010
 // Plays a sound by id from a bank, or from any loaded bank when `bank` is 0.
-// `loop` picks the engine's player (0x1CD8D0) over the streamed one (0x1CD9F0); both mark the voice
-// as a cue's (bit 4 of +0x37 / +0x31).
+// `loop` doesn't make it loop: it takes one of the voices (0x1CD8D0) instead of one of the 16 channels (0x1CD9F0). Both
+// set bit 4 of +0x37 / +0x31: the slow motion doesn't lower the sound's pitch. `fade` is a delay in seconds before the
+// sound starts (CSoundParams::m_fadeTime).
 void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CSoundParams params;
@@ -569,7 +573,7 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
 }
 
 // FUNCTION: 0x00141150
-// The takedown sting, pitched up a semitone per takedown level (2^(n/12)); 99 adds a third hit.
+// The takedown sting, pitched up by the takedown level: 2, 3, 4 and 6 semitones (2^(n/12)); 99 adds a third hit.
 void CSfxPlayer::PlayTakedown(int level)
 {
     float pitch = 1.0f;
@@ -855,7 +859,7 @@ void CSfxPlayer::StartSpeakerTest()
 
 
 // FUNCTION: 0x00141d20
-// Starts the boost loop and the fire sound at the player car for the sound options.
+// Starts the boost loop and the fire sound at the player's car, so that he hears the effects' volume in the sound options.
 void CSfxPlayer::StartEffectsTest()
 {
     if (!m_testVoiceA) {
@@ -918,7 +922,7 @@ void CSfxPlayer::PlayCountLoop()
 }
 
 // FUNCTION: 0x00142020
-// Starts the static noise at a random offset into its first 80000 samples.
+// Starts the static noise of the car viewer (while the next car loads) at a random offset into its first 80000 samples.
 void CSfxVoiceOwner::PlayStart()
 {
     if (voice)

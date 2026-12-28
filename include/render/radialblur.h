@@ -33,7 +33,7 @@ struct SBlurPart
 {
     int            f0;
     float          f4;                  // +0x04 opacity, set by SetPartMode
-    float          f8;                  // +0x08 default level
+    float          f8;                  // +0x08 opacity of the whole glass
     int            off_c;               // +0x0C file offset until Relocate, then a pointer
     int            f10, f14;            // +0x10 number of indices (low 16 bits), +0x14 blended
     unsigned short mask;                // +0x18 pass mask
@@ -45,7 +45,7 @@ struct SBlurPart
 struct SBlurSet
 {
     signed char count;                  // +0x00
-    signed char cur;                    // +0x01 part being edited (-1: none)
+    signed char cur;                    // +0x01 the part that is glass (-1: none), for SetPartMode
     short       pad2;
     union { int partsOff; SBlurPart *parts; };   // +0x04
     void Relocate();                                // 0x30120 (this in ECX)
@@ -127,7 +127,7 @@ struct SBlurTuneTab
 struct SModelDrawState
 {
     int           m_slots[6];           // +0x000
-    bool          m_blur;               // +0x018 (SModelDrawState::m_blur)
+    bool          m_blur;               // +0x018 set while a car with keepBlur is drawn (DrawModel 0x18DE00); no reader is known
     char          pad019[0x334 - 0x19];
     CTexture     *textures[5];          // +0x334 by SBlurPart::mode: the car's own, the underside, whole, cracked and smashed glass
     char          pad348[0x350 - 0x348];

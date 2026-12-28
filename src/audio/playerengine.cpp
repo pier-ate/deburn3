@@ -1,5 +1,5 @@
 // The engine sound of a player's car (CVehicleAudio): set-up and release, the tuning values of the car model, and
-// the four voices that sound with the wheels' slip.
+// the four voices of the road under its front wheels.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -42,6 +42,7 @@
 #include "game/racers.h"
 
 // The file's own constants, in the game's order.
+// The road noise of each surface: "TAR", "GVL" (gravel), "WOOD", "METAL" or "SNOW".
 extern const CgsID g_engineSoundIds[39] = {              // 0x0039BBF8
     0x0000000000000000ui64, 0xBC43F177F0000000ui64, 0xBC43F177F0000000ui64, 0xBC43F177F0000000ui64,
     0x73A1281E40000000ui64, 0x73A1281E40000000ui64, 0xCFC1692A08000000ui64, 0xCFC1692A08000000ui64,
@@ -54,7 +55,7 @@ extern const CgsID g_engineSoundIds[39] = {              // 0x0039BBF8
     0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
     0x0000000000000000ui64, 0x0000000000000000ui64, 0x0000000000000000ui64,
 };
-const CgsID kGearSound = 0x711E55A786FFF9C0ui64;  // the engine sound in the generic bank, 0x0039BD30
+const CgsID kGearSound = 0x711E55A786FFF9C0ui64;  // "GEAR______", the gear change, 0x0039BD30
 const float krEngineMixFrontLeft  = 1.0f;
 const float krEngineMixFrontRight = 1.0f;
 const float krEngineMixCentre     = 0.0f;
@@ -95,7 +96,8 @@ extern bool g_boostVolumesRegistered;
 extern bool g_skidTuned;
 
 // FUNCTION: 0x00135f40
-// Sets the player car's engine sound up: sound set, deceleration bank and engine sound.
+// Sets the player car's sounds up: the recordings of its engine, the turbo's dump valve and the gear change (a little
+// louder with surround sound).
 bool CVehicleAudio::Init(CgsID id, int c)
 {
     // Must stay: the surround test negated with the reset arm first, the bank in a local for FindBankSound, a short counter
@@ -139,7 +141,7 @@ bool CVehicleAudio::Init(CgsID id, int c)
 }
 
 // FUNCTION: 0x00136120
-// Per-frame update of the player car's engine sound.
+// Per-frame update of the player car's sounds: tyres, boost and horn, the road, the gear changes and the dump valve.
 void CVehicleAudio::Update(int a)
 {
     CRacer *racer = (CRacer *)a;
@@ -271,7 +273,8 @@ struct CEngineWheelSurface {
     unsigned short kind : 8;            // +0xB0 surface kind
 };
 
-// Surfaces with no engine slip effect. Must stay a function of its own, not a switch in the caller.
+// Surfaces whose road noise doesn't change with the slip of the wheels. Must stay a function of its own, not a switch
+// in the caller.
 static __forceinline bool EngineSurfaceNoSlip(int kind)
 {
     switch (kind) {
@@ -298,9 +301,10 @@ static __forceinline void EvalEngineCurves(const CEngineSurfaceCurves *c, int ro
 }
 
 // FUNCTION: 0x00136610
-// Drives the four engine-sound voices (two per wheel pair): the smoothed wheel slip picks the pitch
-// and volume scales, the wheel's surface kind picks the sound and its response curve. The order of the
-// declarations and of the statements in the loop must stay.
+// The noise of the road under the two front wheels, not the engine: each wheel has two voices, one of tarmac and one of
+// the surface that it is on. Their volume and pitch follow the car's speed by the curves of the surface; on loose ground a
+// slipping wheel is louder and a little lower. Silent while the wheel is in the air. The order of the declarations and of
+// the statements in the loop must stay.
 void CVehicleAudio::UpdateEngine(CRacer *racer)
 {
     const CRacer *r = racer;

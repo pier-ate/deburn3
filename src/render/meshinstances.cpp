@@ -2,7 +2,8 @@
 // the props that a crash knocks over (0x1ACE00). The data they come from:
 //   g_streamIndex+0x38: 0x70-byte records, one per kind of prop (count +0x34): box (+0x00 max, +0x10 min), vertex buffer
 //   (+0x20, draw arguments +0x2C/+0x30), a second one for the distance (+0x34), materials +0x5C/+0x5E (into g_streamIndex+8,
-//   0x28-byte records), flags +0x62 (1: has the second buffer, 4: spins), near/far distances +0x64/+0x68, spin rate +0x6C.
+//   0x28-byte records), flags +0x62 (1: has the second buffer, 2: a third one +0x48 for the cube map, 4: spins), near/far
+//   distances +0x64/+0x68, turns per second +0x6C.
 //   Each block of the stream (stream+0x10C, 17 of them) points at { char counts[kinds]; float (*mats[kinds])[16]; }.
 //   The crash props use the kinds at g_streamIndex+0x3C and the matrices of the table 0x737674.
 #include "core/inobject.h"

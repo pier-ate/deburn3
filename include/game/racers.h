@@ -263,7 +263,7 @@ struct CRaceProgress : public CB3FinishedScore
     unsigned short lastSlice;           // 0x1388 (racer+0x2458) `slice` in the last frame, 0xFFFF for none
     unsigned short lastGoodSlice;       // 0x138A (racer+0x245A) the last one where the car was not under the road
     signed char nextCheckpoint;         // 0x138C (racer+0x245C) AI drivers: index into the speed profile's entries
-    bool      crashProtected;                    // 0x138D (racer+0x245D) the same; cleared when the showing ends
+    bool      crashProtected;                    // 0x138D (racer+0x245D) set while a takedown is shown to this player (SModeSlot)
     bool      skipNextUpdate;           // 0x138E (racer+0x245E) AI drivers: no steering in the next frame
     char      pad138F;
     int       framesBelowRoad;          // 0x1390 (racer+0x2460) frames under the road; after 60 the car is put back

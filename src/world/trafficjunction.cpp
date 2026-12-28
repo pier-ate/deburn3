@@ -40,7 +40,7 @@ static __forceinline bool LaneIsClear(const CJunctionLaneSet *l, int lane)
 }
 
 
-// The lane-clear test for lanes beyond the first two: every lane's cars past its limit block the junction.
+// No car is still in the junction, that is, on any lane between its line (maxParam) and its limit.
 static __forceinline bool LanesBeyondClear(CTrafficJunction *j, const CJunctionLaneSet *l)
 {
     int n = l->count;
@@ -423,7 +423,8 @@ static __forceinline bool LaneCarPast(CTrafficJunction *j, int lane)
 }
 
 // FUNCTION: 0x0019c4a0
-// True when no traffic car is still in the way of a junction movement: the entry lane's cars must be past, and every lane checked in the lane set must be empty at its crossing point.
+// True when no traffic car is in the way of one that wants to cross: none waits before the line of `lane` (0: lanes 0 and 1;
+// -1: not asked), and none on any lane is still in the junction.
 bool JunctionAllClear(CTrafficJunction *junction, int lane)
 {
     if (lane == 0) {

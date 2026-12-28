@@ -9,8 +9,8 @@
 extern CVec4F g_camRight;               // 0x00414AD0 (1, 0, 0, 0)
 extern float g_camMountFov;             // 0x003F7214 (90.0)
 extern float g_camFramesPerSec;         // 0x003F720C (60.0) Update: damping steps per second
-extern float g_camMountFovHigh;         // 0x003F7210 (110.0) Update: fov when the car's +0x11AC reads 0
-extern float g_camMountPull;            // 0x003F7218 (2.3) Update: pull-back scale
+extern float g_camMountFovHigh;         // 0x003F7210 (110.0) Update: fov at full boost (m_boostRamp 1)
+extern float g_camMountPull;            // 0x003F7218 (2.3) Update: metres the camera stands behind the car's middle, probably; how far it moves forward when the fov grows
 extern float g_camMountSpeedMax;        // 0x003F721C (50.0) Update: speed (mph) below which the shot is placed
 
 // The camera of normal driving. Where it sits comes from the tuning of the car (CReplaySlot, camera/cameratuning.h), of which it
@@ -24,7 +24,7 @@ public:
     virtual void Update(CCamOut *out, float dt);   // 0x15E550 (callee-pop 8)
 
     char           m_pad04[4];
-    const CMatrix *m_mount;     // +0x08 the mount point (row 0 = position, row 1 = offset on the car, row 3 x = roll)
+    const CMatrix *m_mount;     // +0x08 the mount point (row 0 = position, row 1 = offset on the car, row 2 x and y = rates of pitch and yaw, row 3 x = tilt, degrees)
     char           m_pad0C[4];
     unsigned __int64 m_replaySlot;  // +0x10 id of the replay camera slot it holds
     float          m_yaw;        // +0x18 accumulated yaw (degrees)

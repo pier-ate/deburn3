@@ -56,8 +56,9 @@ int CompareRacers(const void *a, const void *b)
 }
 
 // FUNCTION: 0x0018e890 UpdateRacePosition
-// Called every frame with the results block; works out the order again every 30th call: `rank` by IsAheadOf, and, if the
-// session's mode asks for it, `takedownRank`: those who take part first, then most takedowns, fewest crashes, highest slot. localSlot becomes the best placed racer of kind 0.
+// Called every frame; works out the order again every 30th call: `rank` by IsAheadOf, and in a Road Rage also
+// `takedownRank`: those who take part first, then most takedowns, fewest crashes, highest slot. localSlot becomes the best
+// placed local player, but not one who is last.
 void __stdcall UpdateRacePosition(CB3RacePosition *r)
 {
     if (r->count == 0)

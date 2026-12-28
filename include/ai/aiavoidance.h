@@ -27,7 +27,7 @@ void  __stdcall AILaneRight(CRoadSeg *lane, unsigned short seg, CVec4 *out);
 // 0x1754B0 (ai/aiplanner): lane=EDI, seg=ESI, pos on the stack (ret 4); how far across the drivable road pos is, 0..1.
 float __stdcall AILaneOffset(CRoadSeg *lane, unsigned short seg, const CVec4 *pos);
 
-// The tuned risk scale (0x5A96EC, .data; set elsewhere).
+// Channels per metre across the road, 5 (0x5A96EC, .data; krInvMoveTime of aiavoidance.cpp).
 extern float g_aiRiskScale;
 
 // Near traffic per racer slot (traffic/trafficvehicle): up to 25 car indices per slot, and the counts.
@@ -60,9 +60,10 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     CVec4          m_edgeRight;                // +0x10
     CVec4          m_carPos;                // +0x20
     CVec4          m_acrossDir;                // +0x30
-    signed char    m_obstacleKind[256];            // +0x40 by channel: AddBox's kind of the nearest obstacle (4 traffic, 5 / 6 racers)
-    unsigned char  m_freeSpace[256];            // +0x140 (0xFF = unused)
-    short          m_coverDist[256];            // +0x240
+    signed char    m_obstacleKind[256];            // +0x40 by channel, the nearest thing in it: 1 / 2 blocked road, 3 crashed traffic,
+                                                    // 4 traffic, 5 crashing racer, 6 racer, 7 lane it may use only when allowed
+    unsigned char  m_freeSpace[256];            // +0x140 time until it is reached, in 1/8 steps (0xFF = nothing there)
+    short          m_coverDist[256];            // +0x240 distance to it
     unsigned char  m_carChannels;               // +0x440
     unsigned char  m_carHighChannel;               // +0x441
     unsigned char  m_carLowChannel;               // +0x442
@@ -70,7 +71,7 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     float          m_roadWidth;               // +0x444
     float          m_carFromLeft;               // +0x448
     float          m_carFromRight;               // +0x44C
-    float          m_riskFade;               // +0x450
+    float          m_riskFade;               // +0x450 how much the entries are faded out: 1 - nearness (set by 0x105BD0)
     CRacer        *m_racer;             // +0x454
 
     bool Prepare(CRacer *racer);                        // 0x16D200 (this=ECX, racer=EAX)
@@ -105,7 +106,7 @@ struct __declspec(align(16)) CB3AIAvoidance : CB3AIAvoidanceMap
     float          m_480;               // +0x480
     float          m_timeToTarget;               // +0x484
     float          m_targetSpeed;               // +0x488
-    float          m_48c;               // +0x48C
+    float          m_48c;               // +0x48C the planner's m_73c, always 20: below 50 racers count for the speed too
     float          m_leftRisk;               // +0x490
     float          m_rightRisk;               // +0x494
     float          m_leftRiskSum;               // +0x498

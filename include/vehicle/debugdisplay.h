@@ -1,6 +1,7 @@
 // Vehicle/collision debug display. One instance lives inside the application
 // object at 0x004A4B90 + 0x710 (app/appstate.h's `debug` bytes, 0x1EE0 bytes). The per-frame
-// debug pass 0x13FB0 tests the flag bytes and calls the draw functions of vehicle/debugdisplay/007/008.
+// debug pass 0x13FB0 tests the flag bytes and calls the draw functions of debugdisplay.cpp,
+// trackdebugdraw.cpp and hulldebugdraw.cpp in src/vehicle.
 #ifndef VEHICLE_DEBUGDISPLAY_H
 #define VEHICLE_DEBUGDISPLAY_H
 

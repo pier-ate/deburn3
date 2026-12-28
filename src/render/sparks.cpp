@@ -264,7 +264,8 @@ struct SScrapeVertex
     float        u, v;
 };
 
-// Start of the texture strip per trail variant (0x00387E94) and the end of the last one (nothing reads the 1.0).
+// The far edge of the texture per trail variant (0x00387E94); DrawScrapes multiplies the width by it too, so that a trail of
+// variant 0 has none (nothing reads the 1.0).
 static const float s_scrapeV[5] = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
 
 // ARGB from four float components, which must be passed by value; alpha is not masked.

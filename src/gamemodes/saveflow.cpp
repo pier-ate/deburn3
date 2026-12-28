@@ -88,7 +88,7 @@ inline void NotifyMenuFlowInline(int a, int b)
         g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, a, b);
 }
 
-// Passes the update on to the save screens' current state.
+// Passes the update on to the slave, which does the steps.
 inline void UpdateSaveScreens()
 {
     if (g_memCardSlave.m_current)
@@ -323,7 +323,7 @@ void CB3MCMasterLoadingState::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x00022d30
-// Checks there is room for a save (or that fewer than three saves exist).
+// Once the save device is found: 0x2E to the menus if there is room for a save or three saves exist already, else 0x2F.
 void CB3MCMasterBootCheckState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {

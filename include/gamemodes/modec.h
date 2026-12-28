@@ -90,7 +90,7 @@ void UpdateComboCollidingPairs(void *effect);        // 0x0017ACE0 (effect=EAX: 
 
 bool ModeReturnTrue();                  // 0x00029800 (ICF'd `return true` override)
 
-// Comparator of two ranking entries (0x2B330).
+// Comparator of two ranking entries (0x2B330): the higher key first, at equal keys the lower tie value.
 struct SRankEntry { int m_key; int m_pad; int m_tie; };
 int CompareRankEntries(const SRankEntry *a, const SRankEntry *b);
 
@@ -118,7 +118,7 @@ extern CLocalSlot g_localSlotA;  // 0x00667E90
 #define g_localCountA IN_OBJECT(g_world, 0x123590, int *)  // 0x00731F90
 #define g_localCountB IN_OBJECT(g_world, 0x123598, int *)  // 0x00731F98
 
-// Float-keyed ranking entry (0x2B370 comparator): descending float key, then descending tie value.
+// Ranking entry with a time as its key (0x2B370 comparator): the lower key first, at equal keys the lower tie value.
 struct SRankEntryF { int m_pad; float m_key; int m_tie; };
 int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b);   // 0x0002B370 (qsort comparator, cdecl)
 
@@ -133,8 +133,8 @@ void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/raceintr
 #define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (game/input.h)
 #include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_onlineLoginToLobby.m_returnToLobby
 
-// Per-player send-control block of the network player record (0x2B100): byte flags at +0x1640
-// (bit 0 pending, bit 1 resend), +0x1642/+0x1643/+0x1650 bytes, a stamp at +0x164C.
+// The game mode message of a network player (CNetPlayer::m_modeMsg) as 0x2B100 writes it: the flags at +0x1640
+// (bit 0 pending, bit 1 stale), +0x1642/+0x1643/+0x1650 bytes, a stamp at +0x164C.
 struct CNetPlayerCtl
 {
     char           m_pad0000[0x1640];
@@ -147,13 +147,13 @@ struct CNetPlayerCtl
     char           m_pad164e[2];
     unsigned char  m_event;              // +0x1650
 };
-void MarkPlayersPending();              // 0x0002B100 (no arguments)
-void MarkPlayersPending2();             // 0x0002B190 (as above, state byte 2)
-void MarkPlayersPending4();             // 0x0002B220 (as above, state byte 4)
+// Send all players a game mode status (what each bit does: CModeCStated::SetGameModeStatusMessageArrived 0x2B0D0).
+void MarkPlayersPending();              // 0x0002B100 (no arguments): status 1
+void MarkPlayersPending2();             // 0x0002B190 status 2, all leave for the menus
+void MarkPlayersPending4();             // 0x0002B220 status 4, takes status 1 back
 void ReceiveSnapshot();                 // 0x0002AEA0
 
-// A record at 0x57C398 (or at a racer's +0x4B8 owner record) whose byte +0x32 picks the order
-// 0x29830 hands out.
+// A player's lobby record, of which only the team is read (the local player's at 0x57C398, another's at CNetPlayer +0x4B8).
 struct CPlayerKey
 {
     char m_pad[0x32];
@@ -163,37 +163,37 @@ struct CPlayerKey
 
 void HandleCrashReset(CRaceProgress *progress);  // 0x00197840 (progress=ESI)
 void DetachNextPart(CRacer *racer);     // 0x00023CF0 (racer=EAX; gamemodes/gamemode.cpp)
-bool UpdateSyncResults();                      // 0x0002AB80 (no arguments): every recent player has a lobby slot; saves a block
+bool UpdateSyncResults();                      // 0x0002AB80 (no arguments): the results of all players are in; keeps our own
 void ReturnToFrontEndIfNeeded();        // 0x0002B030 (no arguments)
 // 200-byte blocks copied by 0x2AB80 (0x0073B8A0 sits inside racerPool[0]).
 struct SBlock200 { int m_d[50]; };
 #define g_localFinishedScore IN_OBJECT(g_world, 0x12cea0, SBlock200 *)  // 0x0073B8A0
 #define g_keptFinishedScore IN_OBJECT(g_screenMgr, 0xbcd4, SBlock200 *)  // 0x00565064
 
-#define g_localFinishTime IN_OBJECT(g_world, 0x12ceac, float *)  // 0x0073B8AC (racerPool[0] +0x16DC: the local racer's score)
+#define g_localFinishTime IN_OBJECT(g_world, 0x12ceac, float *)  // 0x0073B8AC (racerPool[0] +0x16DC: the local racer's finish time)
 #define g_localCrashScore IN_OBJECT(g_world, 0x12cf38, int *)  // 0x0073B938 (racerPool[0] +0x1768)
 #define g_worldReady IN_OBJECT(g_game, 0x2e1ec, bool *)  // 0x004D538C
 #define g_introRunning1 IN_OBJECT(g_game, 0x295c7, bool *)  // 0x004D0767 / 0x004D13B7
 #define g_introRunning2 IN_OBJECT(g_game, 0x2a217, bool *)    // 0x004D13B7
 #define g_ambientMuted IN_OBJECT(g_soundMgr, 0x4970, bool *)  // 0x0040FC80
-int __stdcall PlaceByScoreF(float key, int id);   // 0x0002B4C0 (ret 8): the local player's place among the lobby, 7 if absent
+int __stdcall PlaceByScoreF(float key, int id);   // 0x0002B4C0 (ret 8): the place of player `id` with the finish time `key`, 7 if absent
 
 // Score functions called by the online modes' OnRaceCarCollision (0x29F30); they are in score.cpp.
 bool ConfirmGrinding(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; returns AL)
 bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float strength, bool flag);     // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
 bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, float strength);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
 int __stdcall PlaceByScore(int key, int id);   // 0x0002B3B0 (ret 8): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
-bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4): per-frame online clock sync and host-migration check; returns g_netStartReceived
+bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4): clock sync once per frame; returns whether the start time has come (g_netStartReceived)
 void PostMsg0A(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/networkplayer.cpp)
-bool UpdateRacing();                      // 0x0002A5D0: online lobby per-frame upkeep (race scores, pad wake-up, all racers finished?)
+bool UpdateRacing();                      // 0x0002A5D0: the race online, once per frame; returns whether the player here has finished
 void ScoreUpdate(CRaceProgress *progress);   // 0x001935F0 (progress=EAX; CB3Score::Update)
 void SyncSnapshotToSession();           // 0x0002AF10: copies the received snapshot's header into the session, then restarts the race clock
 
 
 // Used by the state machines (Update) of the online crash modes.
 bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode);  // 0x0002A180 (mode on the stack, ret 4): per-frame lobby step, returns true to advance
-bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode);   // 0x0002AD10 (mode in EBX): snapshot received?
-bool UpdateSendResults();                      // 0x0002A720: returns true when the front end is ready to continue
+bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode);   // 0x0002AD10 (mode in EBX): passes the best replay round; true when done
+bool UpdateSendResults();                      // 0x0002A720: sends our result to all players; always returns true
 // Net message at +0x1640 of a network player: one event byte (src/net/netmsggamemodestatus.cpp has the same definition).
 struct CNetMsgGameModeStatus : CNetMsgHeader
 {

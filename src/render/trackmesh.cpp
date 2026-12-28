@@ -1,6 +1,6 @@
 // CInstancedMesh (include/render/instancedmesh.h): sets the shaders, constants and render states for a mesh of the track by the
-// type of its material. Also the states of a frame's start and of the blur and trail passes. The class name is ours:
-// the meshes are ordinary scenery, drawn many times.
+// type of its material. Also the states before and after the track is drawn and those of the water's two passes. The class name
+// is ours: the meshes are the road and ordinary scenery, some of it drawn many times.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -55,7 +55,7 @@ struct SConst4
     SConst4(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
 };
 
-// The negated colour of an environment entry.
+// A vector negated (Render_Begin: the direction from the sun; the "Colour" in the name is wrong).
 static inline CVec4 NegatedColour(const CVec4 &c)
 {
     CVec4 n = -c;
@@ -64,8 +64,9 @@ static inline CVec4 NegatedColour(const CVec4 &c)
 
 
 // FUNCTION: 0x00038d10 Render_Begin
-// Sets the frame's fog and light vertex-shader constants (0x78, 0x61, 0x60, 0x70) from the current
-// environment entry, programs the fog render states and puts stage 0 back to the draw defaults.
+// Before each part of the track is drawn: the vertex-shader constants for the fog (0x78), the direction from the sun (0x61),
+// a point 5 above the camera (0x60) and the view (0x70), the fog's render states if the track has fog, and stage 0 back to the
+// draw defaults (linear filters, sharper mipmaps).
 // `m2` must be set before `fog`.
 void Render_Begin()
 {
@@ -102,8 +103,8 @@ void Render_Begin()
 }
 
 // FUNCTION: 0x00039140
-// Restores the default render and texture-stage states after the blur passes (via the RenderWare Xbox
-// driver's deferred state queues), unbinds the vertex stream and releases the held resource.
+// The end of what Render_Begin starts: restores the default render and texture-stage states after a part of the track (via the
+// RenderWare Xbox driver's deferred state queues), unbinds the vertex stream and releases the held resource.
 void ResetBlurPassStates()
 {
     RwXbSetRenderState(0x93, 0x900);
@@ -333,8 +334,9 @@ void CInstancedMesh::SetType(int *t)
 }
 
 // FUNCTION: 0x00039d60
-// Sets up the blur quad's draw state: the vertex-shader constant, the manager's blur shaders, the
-// render states and stage 0 reading the second blur texture.
+// The states of the water's first pass (CMeshRenderer::RenderWater 0x1AD120): the surface at the far depth, without writing
+// depth, textured in screen space with the mirrored sky, which RenderWorldView has drawn into the 128x128 m_blurTextures[1].
+// The reflected meshes and SetWaterPassStates' pass come on top. The "Blur" in the names is wrong.
 void SetBlurPassStates()
 {
     SConst4 blurConstants(krBlurDepthScale, 0.0f, 0.5f, -0.5f);
@@ -355,8 +357,7 @@ void SetBlurPassStates()
 }
 
 // FUNCTION: 0x00039f60
-// Sets up the draw state of the pass with the water's textures (the name with "Trail" is ours and wrong): the vertex-shader
-// constant, the shaders, the render states and the stage states of two stages (stage 0 the bump map of this moment, stage 1
+// The states of the water's last pass, the waves over what it reflects: the vertex-shader constant, the shaders, the render states and the stage states of two stages (stage 0 the bump map of this moment, stage 1
 // "WaterFresnel" with a bump matrix).
 void SetWaterPassStates()
 {
@@ -405,15 +406,15 @@ struct SLightTypeB
     char           pad11[0x0B];
     float          scroll;              // +0x1C
     float          factor;              // +0x20
-    unsigned short flags;               // +0x24 (1: 0x3B on, 2: stage bit, 0x20: 0x93 off, 0x200: scroll
-                                        //  about the fraction)
+    unsigned short flags;               // +0x24 (1: blend, 2: alpha kill, 0x20: both sides of a face,
+                                        //  0x200: the texture scrolls)
 };
 
 struct SRgba { float x, y, z, w; };
 
 // FUNCTION: 0x0003a3c0 ?SetTypeB@CInstancedMesh@@QAEXPAH@Z
-// Binds the vertex/pixel shaders, pixel-shader constant, texture and render state for a mesh's
-// type record (sibling of SetType). The scroll constant must be built and sent in each arm of the flag test.
+// The simpler SetType, for the environment cube map and the garage: fewer kinds have shaders of their own, only kind 10 gets the
+// colour of the light, and there is no alpha test. The scroll constant must be built and sent in each arm of the flag test.
 void CInstancedMesh::SetTypeB(int *typeRecord)
 {
     SLightTypeB *rec = (SLightTypeB *)typeRecord;
@@ -499,7 +500,8 @@ void CInstancedMesh::SetTypeB(int *typeRecord)
 
 // FUNCTION: 0x0003a740
 // Sets the mesh up for one draw: geometry, range test, an optional spin about z driven by the
-// world clock (`turnsPerSecond` turns per second), the type's state, and the vertex stream.
+// world clock (`turnsPerSecond` turns per second), the type's state, and the vertex stream. nearDist and farDist are squares
+// of the distances.
 void CInstancedMesh::Setup(void *vb, int mode, const SMeshBox &box, int *type, float nearDist,
                          float farDist, float turnsPerSecond, bool rotate)
 {

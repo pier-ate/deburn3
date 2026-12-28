@@ -27,8 +27,8 @@ typedef char CheckSize_CEnvHeader[sizeof(CEnvHeader) == 0xB0 ? 1 : -1];
 // Sun/ambient keyframes (.rdata at 0x003A3F80): 9 triples of floats.
 extern const float g_envSunKeys[9][3];
 
-// Per-owner "light changed" words, set to 2 by the lighting reset (0x003FA5E4 owner 0,
-// 0x003FA66C owner 2, 0x003FA65C anything else).
+// The memory of the environment's file is one lock of g_memoryManager per mode (0x003FA5E4 mode 0, 0x003FA66C mode 2,
+// 0x003FA65C the others); giving it back sets the lock's `busy` to 2 (free after two frames, game/locks.h).
 
 // 0x00189C40: from=ECX, to=EAX, entry=ESI, t=XMM3; blends two sun keys into the
 // entry (t <= 0 gives `from`, t >= 1 gives `to`). Must keep `from` before `to`.
@@ -49,7 +49,7 @@ void FlushFlareB();                                             // 0x00033F20
 extern "C" void __fastcall D3DDevice_SetVertexShaderConstant1(int reg, const void *data);
 void BeginEffectPass();                                         // 0x000323D0 (render/skydome)
 void EndEffectPass();                                           // 0x000324A0 (render/skydome)
-// 0x00032580 (mode in EBX): draws the effect quad strip.
+// 0x00032580 (mode in EBX): draws the sky dome for one pass.
 void DrawSkyDome(int mode);
 
 #endif

@@ -90,7 +90,8 @@ extern bool g_blurEffectsOn;                                                    
 void Flush2D();                         // 0x001C69C0
 
 // FUNCTION: 0x000300a0
-// Puts the current part into one of three states (mode 1: half level, 2: 0.6, other: its default).
+// The state of a mesh's glass: 1 = the texture of cracked glass and half opaque, 2 = smashed glass and 0.6, other = whole glass
+// and its own opacity.
 void SetPartMode(SBlurSet *s, int mode)
 {
     signed char c = s->cur;
@@ -149,7 +150,8 @@ HEADER_INLINE(CVec4 TransformDirection(const CMatrix &m, const CVec4 &p))
 
 
 // FUNCTION: 0x000313a0
-// Queues `id` once on the list of slot `slot` and records its value.
+// Sets state `id` of texture stage `slot` in the cache of RenderWare's Xbox driver (RwXbSetStageState): queues it once and
+// records its value. The "Blur" in the name is ours and wrong.
 // Must stay `extern inline`: its callers in lensflare.cpp then assume that it changes every register, as in the game.
 extern inline void BlurSlotSet(int slot, int id, int value)
 {
@@ -272,8 +274,8 @@ void SetupModelBlur(SModelBlurLights *blurLights)
 namespace D3D { void __stdcall DestroyResource(D3DResource *res); }
 
 // FUNCTION: 0x00031800
-// Unbinds the index buffer and both vertex streams and puts the RenderWare stage-0/1 texture
-// states back to the plain (untextured) defaults after the radial blur pass.
+// The end of the drawing of cars that SetupModelBlur starts: unbinds the index buffer, both vertex streams and the textures of
+// stages 0 and 1, and puts the states back (no alpha kill, wrapping, clockwise faces culled).
 void ResetBlurDeviceState()
 {
     SD3DDeviceIndices *device = (SD3DDeviceIndices *)D3D__pDevice;      // 0x0035FB48
@@ -298,8 +300,8 @@ void ResetBlurDeviceState()
 }
 
 // FUNCTION: 0x00031920
-// Pushes the view's rotation/translation (w column forced to 0,0,0,1) and its product with the
-// graphics manager's matrix at +0x580 to vertex constants 0x70 and 0x74, both transposed.
+// `view` is the placement of the mesh in the world. It goes (w column forced to 0,0,0,1) to vertex constant 0x74, and its product
+// with the graphics manager's view and projection matrix (+0x580) to 0x70, both transposed.
 void SetBlurConstants(const CMatrix *view)
 {
     float viewMatrix[16];

@@ -9,7 +9,7 @@
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
 
-const float krQueueReach = 0.8f;                                        // a car stops for the light when its speed is above this share of the way left
+const float krQueueReach = 0.8f;                                        // a car begins to stop for the light when its speed (m/s) is above this share of the metres left
 
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
@@ -95,7 +95,8 @@ const float krRoadEdgeD      = 0.15f;
 inline float UnplacedConstants512(float r) { return r * krLaneStepUp + r * krLaneStepDown + r * krLaneSpreadUp + r * krLaneSpreadDown + r * krLaneShare + r * krLaneHalf + r * krLaneGap + r * krLaneShareLow + r * krRoadWide + r * krRoadNarrow + r * krRoadSpeedLow + r * krRoadSpeedHigh + r * krRoadNear + r * krRoadFar + r * krRoadLanes + r * krRoadLanePair + r * krRoadEdgeA + r * krRoadEdgeB + r * krRoadEdgeC + r * krRoadWidth + r * krRoadWidthScale + r * krRoadLength + r * krRoadWidthB + r * krRoadSlope + r * krRoadEdgeD; }
 
 // FUNCTION: 0x0019e6d0
-// Phase timer: 0 -> 1 -> 2 -> 0, skipping phases with no time set.
+// Switches the light: green (0) -> amber (1) -> red (2) -> green, leaving out phases with no time set. On green the queued cars
+// drive on, else the cars that come up to the line are stopped. (Without an amber time green stays, for the time of red.)
 void CTrafficLight::Update(float now)
 {
     float elapsed = now - m_phaseStart;
@@ -168,8 +169,8 @@ static __forceinline int LaneCount(const CTrafficLight *light)
 }
 
 // FUNCTION: 0x0019e860
-// While the light is not in phase 0: on each lane, keep the queued car's distance to the line up
-// to date, or find the first car approaching the line that can still stop and queue it. The lane byte must stay read twice.
+// While the light is not green: on each lane, keep the queued car's distance to the line up
+// to date, or find the first car before the line that has to brake for it now and queue it. The lane byte must stay read twice.
 void CTrafficLights::QueueCars(CTrafficLight *light)
 {
     for (int i = 0; i < LaneCount(light); i++) {
@@ -302,7 +303,8 @@ static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
 static __forceinline float DotCall(const CVec4 &a, const CVec4 &b) { return a.Dot(b); }
 #pragma inline_depth()
 
-// Has the car manager brake for a racer in front of this driver's car.
+// The traffic car `by` crashes, without touching anything, because the crashed car `racer` lies close in front of it. (It does
+// not brake; the name is wrong.)
 static __forceinline void BrakeForRacer(CRacer *racer, CB3TrafficVehicle *by) { InduceTrafficVehicleCrash(&g_carMgr, (CRacer *)by, racer, 1); }
 bool __stdcall CarCheckLane(CTrafficCar *car, int type, unsigned char *side, unsigned char *exits, const CLaneEntry *entry);
 
@@ -485,8 +487,9 @@ bool CTrafficCar::SettleOnLane()
 }
 
 // FUNCTION: 0x0019f560
-// The car's speed for this frame. It brakes for wrecks and racers in front (speedChange = the change of speed, speedMps = the speed in
-// m/s, laneSpeed = the lane's speed in mph), keeps its distance to the car in front on the lane (`carInFront`!) and to the vehicle
+// The car's speed for this frame. Crashed traffic cars and crashing racers in front frighten it (mode 4), and when it comes too
+// close at more than 10 m/s it crashes too (speedChange = the change of speed, speedMps = the speed in
+// m/s, laneSpeed = the lane's speed in mph). It keeps its distance to the car in front on the lane (`carInFront`!) and to the vehicle
 // m_owner, and otherwise does what `mode` says: 2 stop at stopDistance, 6 and 7 drive at 55% / 145% of the lane's speed.
 void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
 {
@@ -664,6 +667,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
     speedMps = MaxF(speedMps, 0.0f);
 }
 
+// The change of speed per frame (m/s) of a frightened driver, picked once at random: mostly -0.15 or +0.12.
 // FUNCTION: 0x0019fec0
 float TrafficCarJitter(const CTrafficCar *car)
 {
@@ -830,7 +834,7 @@ noCar:
 }
 
 // FUNCTION: 0x001a0600
-// Removes the car from its lane: the neighbours' links, the path's nearest-car slot and every
+// Removes the car from its lane: the neighbours' links, the path's first car and every
 // g_laneCars entry it occupies.
 bool CTrafficRoute::Clear()
 {
@@ -885,8 +889,8 @@ void CTrafficCar::Unlink()
 }
 
 // FUNCTION: 0x001a0750
-// Finds the first point (searching down from the car's position) of the lane table where this lane joins
-// another path; *link receives that path, *dist and *pos the offset into it and the point's position. Must stay:
+// Finds a point of the lane table where this lane joins another path, searching from up to three points ahead back to the
+// car's position; *link receives that path, *dist the point on it and *pos the point on this lane. Must stay:
 // table->count and table->lanePoints read again at each use, and `l` and `w` read in each arm.
 bool CTrafficRoute::FindLink(CTrafficPath **link, float *dist, float *pos, unsigned char lane, bool keep)
 {
@@ -1021,8 +1025,9 @@ void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
 }
 
 // FUNCTION: 0x001a0b70
-// Steering offset toward the closest slower car on this car's lane (and, unless one was found on the lane itself,
-// on its two neighbouring lanes), averaged over the cars found and clamped to +-12% of the car's laneSpeed.
+// The change of speed that keeps the gaps of the car's gap table (it does not steer; the name is wrong): 15% of what the gap to
+// the closest car on its lane is off, or, unless that one asks for a change, to the cars beside it on the two neighbouring
+// lanes; at most +-12% of the car's laneSpeed.
 float TrafficCarLaneOffset(CTrafficCar *car)
 {
     CTrafficPath *path = GetTrafficPath(car->path);

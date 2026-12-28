@@ -1,7 +1,6 @@
-// Start-timer widget (vtable 0x3AB320), src/hud/timer.cpp. Static instance at 0x3FDFA8,
-// used when the mode has no distance widget. Shows the
-// time left on the racer's start timer as "M:SS" next to a label, and hides itself when the timer
-// runs out.
+// Timer widget (vtable 0x3AB320), src/hud/timer.cpp. Static instance at 0x3FDFA8, used in the World Tour's
+// Road Rage and for the blue team of an online one. Shows the time left of the racer's time limit as "M:SS"
+// beside "TIME"; hidden when there is no limit.
 #ifndef HUD_TIMERWIDGET_H
 #define HUD_TIMERWIDGET_H
 
@@ -26,10 +25,10 @@ public:
 
 enum { TEXT_TIMER_LABEL = 0x7DD };
 
-// Text with font-switch escapes (0x0005A920, hud/timer). Copies `src` into `dst` (at most `size`
-// characters), inserting "\4" before capitals, digits, '!' and '?' after a space and "\3" before
-// the rest, with \2/\1 instead once `lastWord` reaches the last word. Text that already holds
-// escapes is copied unchanged.
+// 0x0005A920 (hud/titletext.cpp). Copies `src` into `dst` (at most `size` characters) with codes for
+// the letter size: "\4" before the first letter of a word, digits, '!' and '?', and "\3" before the
+// rest; with `lastWord` only the last word gets these, the words before it the smaller \2 and \1.
+// Text that already holds codes is copied unchanged.
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);
 
 #endif

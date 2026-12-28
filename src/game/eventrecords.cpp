@@ -65,7 +65,7 @@ CStageBase *SetupTeamRace(CEventRequest *request);     // 0x5F7B0
 #define g_replayRunning IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
-// The team-crash rules objects for one and two players (game modes inside g_game).
+// The Crash Party's rules objects for one and two controllers (game modes inside g_game).
 #define g_modeNoGoalsB IN_OBJECT(g_game, 0x2dbac, CB3StageLogic *)  // 0x004D4D4C
 #define g_crashRules2P IN_OBJECT(g_game, 0x2dc04, CB3StageLogic *)  // 0x004D4DA4
 
@@ -76,7 +76,7 @@ CStageBase *SetupTeamRace(CEventRequest *request);     // 0x5F7B0
 #define g_burningLapLogic IN_OBJECT(g_game, 0x2d9ec, CB3StageLogic *)  // 0x004D4B8C
 #define g_roadRageLogic IN_OBJECT(g_game, 0x2da88, CB3StageLogic *)  // 0x004D4C28
 #define g_singleCrashLogic IN_OBJECT(g_game, 0x2dafc, CB3StageLogic *)  // 0x004D4C9C
-#define g_lapEliminatorLogic IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8 the single race's second rules object
+#define g_lapEliminatorLogic IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8 the Eliminator's
 #define g_race2PLogic IN_OBJECT(g_game, 0x2dcb4, CB3StageLogic *)  // 0x004D4E54
 #define g_roadRage2PLogic IN_OBJECT(g_game, 0x2dd00, CB3StageLogic *)  // 0x004D4EA0
 #define g_teamCrashLogic IN_OBJECT(g_game, 0x2db54, CB3StageLogic *)  // 0x004D4CF4
@@ -161,7 +161,7 @@ void CEventRequest::Start()
 }
 
 // FUNCTION: 0x0005ea00 ?ApplyCars@CStageBase@@
-// Hand the chosen cars to the car slots: the request's own list for team crashes and online races (there the local player's car
+// Hand the chosen cars to the car slots: the request's own list for the Crash Party and online games (there the local player's car
 // is the first of the list and goes to the local player's slot), otherwise the set-up's two teams.
 void CStageBase::ApplyCars(CEventRequest *request)
 {
@@ -201,8 +201,8 @@ void CStageBase::ApplyCars(CEventRequest *request)
 }
 
 // FUNCTION: 0x0005eb90
-// Whether the requested event is a team event (rule 3 for the race modes, 2-4 otherwise). These are probably all the crash
-// events, not only those of teams.
+// Whether the requested event is a crash event, of any number of players (rule 3 for one player, 2 to 4 for several); always
+// true for the car viewer.
 bool IsTeamEvent()
 {
     if (g_eventRequest.m_mode == 0) {
@@ -239,12 +239,12 @@ SEventEntry *FindEvent(const SEventKey *key)
 // same table, indexed by series stage).
 struct SStageRec
 {
-    CgsID id;                           // +0x00 the stage's event id (an SEventKey with track)
-    CgsID track;                        // +0x08
+    CgsID id;                           // +0x00 the track, in spite of the name (CSeriesStage::track, track/series.h)
+    CgsID track;                        // +0x08 the event (CSeriesStage::event)
     char  pad10[0x14 - 0x10];
     int   kind;                         // +0x14
     char  pad18[0x30 - 0x18];
-    int   f30;                          // +0x30
+    int   f30;                          // +0x30 in the first record, the event's CSeriesInfo: its type (8 = face-off)
 };
 
 // One record of an event's car list (stride 0x98): a car id and, if set, the class prefix.
@@ -408,7 +408,7 @@ picked:
 // FUNCTION: 0x0005f0a0
 // The single-event set-up (mode 0, the World Tour) for stage `stage` of the request: the event's own cars first
 // (a car without its own car takes the first record's), random colours for the opponents. The event's kind picks the rules
-// object, probably: 0 race, 3 road rage, 4 burning lap, 6 crash (the same objects as the rules of SetupMultiRace).
+// object: 0 race (against one car in a face-off, event type 8, else five), 1 eliminator, 3 road rage, 4 burning lap, 6 crash.
 // Must stay: the colour search compares whole ids, the car first.
 CStageBase *__stdcall SetupSingleRace(CEventRequest *request, int stage)
 {
@@ -494,7 +494,7 @@ CStageBase *__stdcall SetupSingleRace(CEventRequest *request, int stage)
 
 // FUNCTION: 0x0005f4a0
 // The multi-car race set-up (mode 1): the local car, then the request's other cars as team B. Rules: 0 race, 1 burning lap,
-// 2 road rage, 3 an event of the request (probably a crash event). ONLY-MATCHING: the set-up, its rules objects and its owner
+// 2 road rage, 3 the crash event of the request. ONLY-MATCHING: the set-up, its rules objects and its owner
 // must be places in g_game (docs/research/ltcg-matching.md, "one game object, one object of ours").
 CStageBase *SetupMultiRace(CEventRequest *request)
 {
@@ -549,8 +549,8 @@ CStageBase *SetupMultiRace(CEventRequest *request)
 }
 
 // FUNCTION: 0x0005f7b0
-// The two-player race set-up (mode 2, rules other than the team crash): two local cars as team A. Rules: 0 race, 1 road rage,
-// 2 and 3 an event of the request (probably crash events).
+// The split screen set-up (mode 2, rules other than the Crash Party): two local cars as team A. Rules: 0 race, 1 road rage,
+// 2 Team Crush, 3 Double Impact (both with the crash event of the request).
 CStageBase *SetupTeamRace(CEventRequest *request)
 {
     SRaceSetupData *data = &g_special.setup;
@@ -609,7 +609,7 @@ CStageBase *SetupTeamRace(CEventRequest *request)
 }
 
 // FUNCTION: 0x0005fb20
-// The team crash set-up (mode 2, rule 4): the request's events become the lap counter's list,
+// The Crash Party set-up (mode 2, rule 4): the request's crash events become the rounds of the crash tournament,
 // the first one's track is loaded.
 CStageBase *SetupTeamCrash(CEventRequest *request)
 {
@@ -732,7 +732,7 @@ CStageBase *SetupOnlineRace(CEventRequest *request)
 }
 
 // FUNCTION: 0x0005ff80
-// The tracker set-up (mode 4): one car, the request's first.
+// The set-up of the car viewer (mode 4): one car, the request's first, and no track.
 CStageBase *SetupTracker(CEventRequest *request)
 {
     memset(&g_tracker.setup, 0, sizeof(g_tracker.setup));

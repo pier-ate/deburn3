@@ -89,8 +89,8 @@ void SetupBlobShadow()
 }
 
 // FUNCTION: 0x00043570
-// Draws the quad strip between two movement segments (x from the second segment's two ends, z from the
-// first and second segments' ends, y = c) with m * the shadow matrix in shader constant 0x70. a * b = its darkness.
+// Draws the shadow as three quads in a row (x from the first segment's two ends; z from its ends for the outer edges and from
+// the second segment's for the inner two; y = c), with m * the view-projection in shader constant 0x70. a * b * 0.7 = its darkness.
 void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, const CMatrix *m, float a, float b, float c)
 {
     const CMoveSegment *s2 = seg2;
@@ -118,7 +118,7 @@ void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, cons
 }
 
 // FUNCTION: 0x00043850
-// Normal alpha blending, with the first two stage states set to 1.
+// After the shadows: normal alpha blending, and the texture wraps again in both directions (SetupBlobShadow mirrors it).
 void SetAlphaBlendStages()
 {
     RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -161,7 +161,7 @@ void ResetAlphaBlend()
 }
 
 // FUNCTION: 0x00043bf0
-// Texture bind: stage 0 samples it, or is switched to the neutral state.
+// Texture bind: stage 0 multiplies the vertices' colour by it, or without one shows the colour alone.
 void BindDrawTexture(void *texture)
 {
     if (texture) {
@@ -179,6 +179,7 @@ void BindDrawTexture(void *texture)
     g_texturedFlag = 0;
 }
 
+// Every mode ends in normal alpha blending; the mode is only remembered.
 // FUNCTION: 0x00043d40
 void SetBlendMode(int mode)
 {

@@ -1,5 +1,5 @@
-// The score list: up to five racers with their names and distances (vtable 0x3AB3C8, static instance at
-// 0x3FDFF0, code 0x58AD0-0x59837, src/hud/scorelist.cpp).
+// The team list of the online Road Rage: the cars of the blue team, up to five, with names and distances
+// (vtable 0x3AB3C8, static instance at 0x3FDFF0, code 0x58AD0-0x59837, src/hud/scorelist.cpp).
 #ifndef HUD_SCORELIST_H
 #define HUD_SCORELIST_H
 

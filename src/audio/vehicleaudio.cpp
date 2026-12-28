@@ -281,8 +281,9 @@ void CVehicleAudio::FindConfig(CgsID id)
 void UpdateBoostSound(CRacer *racer, CVehicleAudio *va);
 
 // FUNCTION: 0x001372f0
-// Per-frame update shared by the player and AI engine sounds (this=ECX, racer on the stack): fades the
-// gain in, runs the timed voice pair at +0x74/+0x78 and the layer and loop voices.
+// The per-frame update that the sounds of players' and other cars share (this=ECX, racer on the stack): the tyres, the
+// boost (its two loops at +0x74/+0x78 while the racer boosts, and for 1.2 seconds after a boost start) and the horn.
+// A boost soon after the last one begins more quietly: m_boostInGain takes five seconds to come back.
 void CVehicleSound::Update(int a)
 {
     CVehicleAudio *self = (CVehicleAudio *)this;       // the base is a view: the fields live in CVehicleAudio / CVehicleAudioAI
@@ -331,7 +332,8 @@ void CVehicleSound::Update(int a)
 
 
 // FUNCTION: 0x00137460
-// Starts the pair of looped voices of the timed sound (va and racer on the stack, ret 8).
+// The boost begins (va and racer on the stack, ret 8): starts the two loops of a player's boost (roar and fire; not in a
+// replay), then the one-shot sound.
 void __stdcall StartBoostSound(CVehicleAudio *va, CRacer *racer)
 {
     const CRacer *r = racer;
@@ -368,8 +370,8 @@ void __stdcall StartBoostSound(CVehicleAudio *va, CRacer *racer)
 
 // FUNCTION: 0x00137600
 // The tail of 0x137460 (racer=EAX, va on the stack, ret 4): turns the racer's boost fill into the
-// volumes of the "BoostSml" / sound AC / "BoostBig" one-shot layers and plays each twice
-// (kind 0), or plays the AI boost-in sound once (kind 2).
+// volumes of the "BoostSml" / "BoostIn" / "BoostBig" one-shot layers and plays each twice (a local player, kind 0),
+// or plays "BoostIn" once (a player on another console, kind 2). AI cars make no such sound.
 void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
 {
     const CRacer *r = racer;
@@ -450,7 +452,7 @@ void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
 }
 
 // FUNCTION: 0x00137950
-// Releases the timed voice pair and starts a single voice at the racer's boost level.
+// The boost ends: fades its two loops out and plays "BoostOut", louder and lower the more boost is left.
 // `this` is the racer.
 void CRacerSound::StopBoostSound(CVehicleAudio *va)
 {
@@ -491,7 +493,7 @@ void CRacerSound::StopBoostSound(CVehicleAudio *va)
 }
 
 // FUNCTION: 0x00137af0
-// Moves the timed voice pair with the car and sets their volumes from the boost level
+// Moves the two loops of the boost with the car and sets their volumes from the fill of the boost bar
 // (racer=ECX, va=ESI; the stack frame is realigned for the 16-byte velocity copy).
 void UpdateBoostSound(CRacer *racer, CVehicleAudio *va)
 {
@@ -546,7 +548,7 @@ void UpdateBoostSound(CRacer *racer, CVehicleAudio *va)
 // The game calls the audio engine's plain constructor here (CgsSoundParams, 0x1CD180) and expands the inline
 // CSoundParams() in UpdateHorn below: the two types must stay.
 // FUNCTION: 0x00137d90
-// Moves the voice of the loop with the car, or stops it once it has finished. The early returns must stay.
+// Moves the "BoostOut" sound with the car, or forgets it once it has finished. The early returns must stay.
 void CVehicleAudio::UpdateBoostOut(CVehicleAudio *va, CRacer *racer)
 {
     if (!va->m_boostOutVoice)
@@ -994,8 +996,8 @@ bool CEngineLayers::Load()
 }
 
 // FUNCTION: 0x0013dca0
-// Positions the two wheel-pair groups of the car at +-3 across and updates the layer voices of each. The two side
-// products must be taken into vectors of their own first.
+// The tyre sounds of a car: the wheels of the right and of the left side each sound from a place 3 m to that side. The
+// two side products must be taken into vectors of their own first.
 void CEngineLayers::Update(const CRacer *racer)
 {
     const CRacer *r = racer;
@@ -1085,7 +1087,7 @@ static __forceinline float SidePitch(const SLayerSide *s, signed char rowByte, f
     return s->pitch[row][j].y;
 }
 
-// A wheel that slips with the direction of travel counts more.
+// A wheel that turns too slowly for the car's speed (it brakes) counts more the faster the car is.
 static __forceinline float SlipWithSign(float v, float sign)
 {
     if (v > 0.0f)
@@ -1103,9 +1105,11 @@ static __forceinline int LayerRandStep(SLayerRand *r)
 }
 
 // FUNCTION: 0x0013de10
-// Updates the voices of one wheel pair: the wheels' smoothed slip makes a level, three layers turn it
-// into volume and pitch curves and start, retune or stop their voice. Most of the odd forms here (small helpers,
-// results in locals of their own, calls repeated in each arm) are needed for the bytes.
+// The skid sounds of the wheels of one side: the wheels' smoothed slip (only on hard ground, half as much on some
+// surfaces) makes a level, three layers turn it into volume and pitch curves and start, retune or stop their voice.
+// human = the racer is crashing (quieter by g_humanLayerScale), noKind = a local player, grounded = in reverse gear.
+// Most of the odd forms here (small helpers, results in locals of their own, calls repeated in each arm) are needed for
+// the bytes.
 void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers, float speed, CSfxVoice **voices,
                                 const CVec4 *pos, unsigned char side, float *state, bool human,
                                 bool noKind, bool grounded)

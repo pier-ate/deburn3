@@ -7,7 +7,7 @@ struct CSnapshotBuffer;
 struct CControlPacket
 {
     signed char   steer;                // [0] steer * 127
-    unsigned char analog;               // [1] (gear-ish * 7) << 5 | pedal * 31
+    unsigned char analog;               // [1] (brake * 7) << 5 | pedal * 31
     unsigned char buttons;              // [2] button bits (low 5) | extra << 5
     signed char   aux;                  // [3] aux * 127 (8-byte form)
     int           value;                // [4] (8-byte form)
@@ -20,10 +20,10 @@ struct CCarControls                     // 0x20 bytes
 {
     unsigned char buttons;              // +0x00 low 5 bits
     char          pad01[7];
-    float         shift;                // +0x08 0..1, 3 bits
+    float         shift;                // +0x08 the brake (CCarFields::m_brake), 0..1, 3 bits
     float         steer;                // +0x0C -1..1
-    float         aux;                  // +0x10 -1..1
-    int           value;                // +0x14
+    float         aux;                  // +0x10 the stick up and down (m_stickY), -1..1
+    int           value;                // +0x14 the camera's rotation during a crash (m_packedCamera)
     float         pedal;                // +0x18 0..1, 5 bits
     int           pad1C;
 

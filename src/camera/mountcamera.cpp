@@ -56,8 +56,8 @@ const float krMountFramesPerSecond = 60.0f;
 inline float UnplacedConstants440(float r) { return r * krMountFovWide + r * krMountFovNormal + r * krMountFramesPerSecond; }
 
 // FUNCTION: 0x0015e060 ?Prepare@CB3BehaviourRaceCarFollow@@
-// Mounts the camera on the racer's car: yaw (m_yaw) and pitch (m_pitch) come from the car's pose, the
-// shot's orientation is the car matrix with those angles removed, plus the mount's own roll.
+// Mounts the camera on the racer's car: it takes the car's yaw (m_yaw) and pitch (m_pitch) but not its roll, and is tilted up
+// or down by the mount's own angle.
 bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
 {
     m_turnYaw = true;
@@ -116,11 +116,11 @@ bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
 }
 
 // FUNCTION: 0x0015e550 ?Update@CB3BehaviourRaceCarFollow@@UAEXPAUCCamOut@@M@Z
-// The damped version of Prepare: the car's pitch (m_pitch) and yaw (m_yaw) follow the car's pose by
-// (1 - p) where p = (1 - mount coefficient) * speed^n over the n = floor(60 dt + 0.5) frames of this
-// step (PAL: raised to 1.2); the shot is the car matrix with those angles removed, a roll from the
-// mount, a fov that grows when the car boosts (m_boostRamp), pulled back by the fov; below
-// 50 mph the shot is also placed (PlaceAt) 5 units ahead along the view.
+// The damped version of Prepare: m_pitch and m_yaw follow the car's by 1 - c^n, where n = floor(60 dt + 0.5) is the number
+// of frames of this step and c = 1 - the mount's rate (PAL: raised to 1.2; for the pitch also times the speed / 50 mph, at
+// most 1). The field of view grows from 90 to 110 degrees when the car boosts (m_boostRamp), and the camera then moves
+// forward so that the car does not look smaller. Below 50 mph the camera is also kept out of the scenery (PlaceAt, for
+// a point 5 m ahead).
 void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
 {
     CRacer *racer = g_raceState.racers[m_slot];

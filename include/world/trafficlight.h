@@ -1,6 +1,7 @@
 // Traffic lights, and the lane record of a traffic car, which most of the traffic code works on. The traffic system holds an
 // array of 0x18-byte lights at +0x117CC (count byte at +0x363AF), updated by 0x1A2683 each frame. Each light
-// holds up to 4 queued traffic cars (indices into g_trafficCars, 0xFF = empty). What the three phases mean is not known.
+// holds up to 4 queued traffic cars (indices into g_trafficCars, 0xFF = empty). Phase 0 is green, 1 amber, 2 red (the colours of
+// the lamps in RenderTraffic, src/world/trafficdraw.cpp).
 #ifndef WORLD_TRAFFICLIGHT_H
 #define WORLD_TRAFFICLIGHT_H
 
@@ -27,15 +28,15 @@ enum { CARFLAG_PENDING_LINK = 4, CARFLAG_USED = 8 };    // CARFLAG_USED: set whi
 // 0x0063DCB0. Its body and its behaviour are CB3TrafficVehicle (traffic/trafficcar.h), whose CTrafficRoute is this same record.
 struct CTrafficCar
 {
-    float         laneSpeed;                 // +0x00
-    float         gapAhead;                 // +0x04
-    float         frontZ;                 // +0x08 5
-    float         rearZ;                 // +0x0C -5
+    float         laneSpeed;                 // +0x00 mph, the speed of its lane
+    float         gapAhead;                 // +0x04 metres to the car in front
+    float         frontZ;                 // +0x08 5: where the car ends in front,
+    float         rearZ;                 // +0x0C -5 and behind
     float         stopDistance;         // +0x10 distance to the stop line, -1 when not stopping
-    float         followDistance;                 // +0x14 5
-    float         speedChange;                 // +0x18
-    float         panicSpeedChange;                 // +0x1C
-    float         stepLength;                 // +0x20
+    float         followDistance;                 // +0x14 5: nearer than this to the car in front it goes slower
+    float         speedChange;                 // +0x18 of this frame, m/s
+    float         panicSpeedChange;                 // +0x1C the same while it is frightened (mode 4)
+    float         stepLength;                 // +0x20 metres between the two path points around it
     float         flow;                 // +0x24 vehicles of its type per minute on its way (from CRoadNode::m_flows, split at each exit)
     float         m_lateral;            // +0x28 lateral offset from the lane centre (dodging)
     float         speedMps;                 // +0x2C
@@ -118,8 +119,8 @@ inline CTrafficPath *GetTrafficPath(unsigned char index)
 // Lanes controlled by one light.
 struct CLightLanes
 {
-    int          *stopParam;            // +0x00 per lane: path parameter of the stop line
-    int          *approachParam;        // +0x04 per lane
+    int          *stopParam;            // +0x00 per lane: path parameter where the way up to the line begins (the names are crossed)
+    int          *approachParam;        // +0x04 per lane: path parameter of the stop line (QueueCars measures the distance to it)
     int           m_08;
     int          *path;                 // +0x0C per lane: index into g_paths
     unsigned char glows[4];             // +0x10 its lamps: index into CB3TrafficSystem's glow points
@@ -131,7 +132,7 @@ struct CLightLanes
 struct CLightTiming
 {
     int   m_00;
-    float phaseTime[3];                 // +0x04, +0x08, +0x0C
+    float phaseTime[3];                 // +0x04 red, +0x08 green, +0x0C amber: seconds, 0 = the light leaves the phase out
 };
 
 // A set of lights at a junction.
@@ -146,7 +147,7 @@ public:
     float          m_phaseStart;        // +0x08
     float          m_phaseLength;       // +0x0C
     unsigned char  m_queued[4];         // +0x10 per lane: car waiting at the line, 0xFF = none
-    unsigned char  m_phase;             // +0x14 0, 1, 2
+    unsigned char  m_phase;             // +0x14 0 green, 1 amber, 2 red
     char           m_pad15[3];
 };
 

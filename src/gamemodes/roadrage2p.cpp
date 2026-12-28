@@ -56,8 +56,6 @@
 #include "core/conv.h"
 #include <string.h>
 
-// Boost tables by their original addresses (the game's references name them so).
-
 // FUNCTION: 0x000243d0
 bool CB3Offline2PRoadRageLogic::Prepare()
 {

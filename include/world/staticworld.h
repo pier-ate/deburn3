@@ -40,7 +40,7 @@ enum
 {
     MATERIAL_SLOT1 = 1,                 // slot 1 present
     MATERIAL_SLOT2 = 2,                 // slot 2 present
-    MATERIAL_SPINS = 4,                 // turned about z by `spin`
+    MATERIAL_SPINS = 4,                 // turns about z (`spin`)
 };
 
 // A kind of scenery that is drawn many times (world/entitymgr.cpp): its box and up to three meshes. The names
@@ -59,7 +59,7 @@ struct CMaterial                        // 0x70 bytes
     };
     float         nearDistance;         // +0x64 the near mesh is drawn up to here
     float         farDistance;          // +0x68 nothing is drawn beyond
-    float         spin;                 // +0x6C angle about z (MATERIAL_SPINS)
+    float         spin;                 // +0x6C turns about z per second (MATERIAL_SPINS)
 
     void Relocate()
     {
@@ -114,7 +114,7 @@ struct CMeshRenderer
     // 0x0019B1B0 (this on the stack, list=EDI, ret 4). Must stay a member of CMeshRenderer, not
     // of the list, for the call at 0x1AE27C.
     void RenderList(struct CMeshGroupList *list);
-    // 0x001AD120 (this, fov, refl on the stack, list=EDI, ret 0xC): the stream's water groups.
+    // 0x001AD120 (this, fov, refl on the stack, list=EDI, ret 0xC): the stream's water groups. `fov` is the water's height.
     void RenderWater(float fov, struct CMeshGroupList *list, struct CMeshGroupList *refl);
 };
 
