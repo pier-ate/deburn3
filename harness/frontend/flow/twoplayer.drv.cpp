@@ -35,7 +35,7 @@ CB3Game g_game;
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CFrontEndRequest g_frontEndRequest;
-extern unsigned short *g_fe_467730[];
+extern unsigned short *g_postEventScratch[];
 void *volatile g_escape[] = { &g_game, &g_feFade, &g_initialMenuState, &g_twoPlayerMode, &g_frontEndRequest };
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as

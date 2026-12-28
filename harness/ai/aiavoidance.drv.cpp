@@ -30,9 +30,9 @@ extern CAITuning g_aiTuning;             // 0x0047A140
 CVec4F          g_vecUp(0.0f, 1.0f, 0.0f, 0.0f);              // 0x0040A8C0
 void *volatile harness_escape[] = { g_roadSegs, &g_vecUp };
 // esc690 (tools/escadd.py --each): g_aiTuning escapes as in the whole-program link (AddBox 0x16E5E0 96 -> 80,
-// nothing else moves); g_k3A2808 and g_ai3F72D4 must stay unescaped (each loses a MATCH: 0x16D200, 0x1705F0).
+// nothing else moves); g_k3A2808 and g_aiDriverMonitorId must stay unescaped (each loses a MATCH: 0x16D200, 0x1705F0).
 void *volatile g_escAi690[] = { &g_aiTuning };
-extern int g_ai3F72D4;  extern int g_ai3F72D0;  extern int g_ai3F72CC;  extern int g_ai3F72C8;  extern int g_ai3F72C4;
+extern int g_aiDriverMonitorId;  extern int g_raceCarMonitorId;  extern int g_aiCarMonitorId;  extern int g_aiMonitorId;  extern int g_aiTotalMonitorId;
 
 // 0x59840 (hud/scorelist, matching): leaf, this=EAX, result XMM0.
 extern inline __declspec(noinline) float CPlayerCar::GetSpeed() const { return speed; }

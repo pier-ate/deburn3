@@ -43,7 +43,7 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
     case 0x18:
         if (bloom->m_loadId > 0 || bloom->m_loaded == true)
             return true;
-        CgsIDToTrimmedString(*(CgsID *)&g_raceState.f0c, trimmed);
+        CgsIDToTrimmedString(*(CgsID *)&g_raceState.trackIdLo, trimmed);
         strcpy(g_cfgPath, g_cfgPathPrefix);
         strcat(g_cfgPath, trimmed);
         strcat(g_cfgPath, ".cfg");
@@ -64,10 +64,10 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
             bloom->m_data = g_memoryManager.m_raceBloom.TryAcquire(g_memoryManager.mode);
         if (!bloom->m_data)
             return false;
-        if ((g_raceState.f10 | g_raceState.f0c) == 0)
+        if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)
             g_game.trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
         else
-            g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
+            g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.trackIdLo)]);
         strcat(path, "static.dat");
         int size;
         if (g_memoryManager.mode == 0)

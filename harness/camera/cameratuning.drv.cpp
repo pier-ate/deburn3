@@ -47,7 +47,7 @@ const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                      // 0x004A1F70
 #include "core/vec4init.h"
 CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x00414AE0
-int g_replayCameraBase;                 // 0x0047A134
+int g_cameraBuffer;                 // 0x0047A134
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 
 void CCameraBase::Construct() { g_sink = (int)this; }
@@ -496,10 +496,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3BehaviourOffset *v, CShotP
     CallPosAt(po, t);                      // 0x159933
     CallBuild(po);                         // 0x159835
     g_chase.Update((CCamOut *)sp, t);              // 0x15F270 (virtual)
-    g_sink = KfsLoadStep((CKfsLoad *)ko, kc, n);     // 0x167220
+    g_sink = KfsLoadStep((CB3CameraEditor *)ko, kc, n);     // 0x167220
     UnregisterCamTuning((char *)ko);         // 0x1AAA69 (CB3World::Release)
     InitCamTuning((char *)ko);               // 0x167291 (KfsLoadStep path)
-    BuildSlotPath(&((CReplayCam *)g_replayCameraBase)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
+    BuildSlotPath(&((CReplayCam *)g_cameraBuffer)->m_slots[n & 1]);   // 0x160849 (in InitSlot)
 }
 
 // ---- 0x160080 (CB3BehaviourTrackSide slot 4) ----

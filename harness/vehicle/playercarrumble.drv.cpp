@@ -44,13 +44,13 @@ float       g_5A8070;                       // 0x005A8070
 char        g_contactLock;                  // 0x00478A30
 CVec4       g_va, g_vb;
 CVehicleTuning *g_tuning;
-int         g_netStampLead8 = -1;           // 0x003EBDC0
-bool        g_netClockFlag;                 // 0x004A1D8C
+int         g_aiPhysicsMonitorId = -1;           // 0x003EBDC0
+bool        g_aiPhysicsRegistered;                 // 0x004A1D8C
 float g_soundPitchScale = 1.0f;                 // 0x003EBFD0
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_soundPitchScale
 // esc316: g_timeScaleMode escaped again: 0x60EA24 is g_raceClock.m_newRate (CRaceClock +0x24 at 0x60EA00), a field of an
 // object whose address the game takes (the esc310 rule); un-escaped, 0x119C00 went 1 -> 9.
-void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, &g_netStampLead8, &g_netClockFlag, &g_timeScaleMode };
+void *volatile harness_escape_pcr[] = { &g_carMgr, &g_game, &g_session, &g_sfx, &g_aiPhysicsMonitorId, &g_aiPhysicsRegistered, &g_timeScaleMode };
 // esc690 (tools/escadd.py --each, 121 symbols): g_frameTime escapes as in the whole-program link (0x11F890
 // 123 -> 91, 0x123FD0 1086 -> 1080, 0x11ECF0 786 -> 770, nothing lost). Must stay unescaped: g_k39B2B0,
 // g_k3A69B4, g_soundPitchScale (each loses a MATCH), g_contactLock (0x11BC60 17 -> 36).
@@ -206,13 +206,13 @@ extern "C" __declspec(dllexport) void HarnessEntry10(CVehicle *dst, CVehicle *sr
 }
 
 // ---- p227_veh ----
-extern int g_3EBF60;
+extern int g_raceCarPhysicsMonitorId;
 CTuningBank g_tuningBank;                   // 0x00478A50
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                          // 0x004A1F70
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_3EBF60
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_raceCarPhysicsMonitorId
 void *volatile harness_escape_p227[] = { &g_tuningBank,&g_game.crashSetup2P };
 
 typedef int (CVehicle::*PFN_i)();

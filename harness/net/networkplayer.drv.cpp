@@ -29,7 +29,8 @@ extern const float g_k3A7ED8 = 0.01f;
 
 struct SRec16 { int a, b, c, d; };
 struct SObjD0 { char pad[0xd0]; SRec16 rec; SRec16 GetRec() const; };
-bool IsStampNewer(const char *obj, unsigned short stamp);
+struct SRingEntry;
+bool IsStampNewer(const SRingEntry *entry, unsigned short stamp);
 unsigned short NetClockSinceBase();
 void PostMsg08(CNetMsgHeader *m);
 void PostMsg0A(CNetMsgHeader *m);
@@ -180,14 +181,14 @@ void (*volatile g_clr)(CNetPlayer *) = ClearPlayerLive;
 bool __stdcall AllPeersReady(CNetPlayer *p);
 struct SSampleRing { char pad[0x5e0]; int m_avg; int m_idx; int m_ring[64]; void Add(unsigned short now, unsigned short last); };
 extern int g_sampleRingSize;
-extern int g_netStampLead;
+extern int g_latencyOffset;
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 void *volatile harness_escape_audio[] = {&g_audioTime};
 void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned char *b, int idx);
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 void MatrixToQuatAxis(CVec4 *out, const float *m);
-// g_boundsMargin: defined in src/net/networkplayer.cpp (p9x)  // g_boundsMax0: defined in src/net/networkplayer.cpp (tools/datadefs.py)  // g_boundsMax1: defined in src/net/networkplayer.cpp (tools/datadefs.py)  // g_boundsMin0: defined in src/net/networkplayer.cpp (tools/datadefs.py)  // g_boundsMin1: defined in src/net/networkplayer.cpp (tools/datadefs.py)
-int g_idBlock[31];      // 0x00420BE0 (b6x: g_420C18 is its [14])
+// g_boundsMargin: defined in src/net/networkplayer.cpp (p9x)  // g_maxLinearVelocity: defined in src/net/networkplayer.cpp (tools/datadefs.py)  // g_maxAngularVelocity: defined in src/net/networkplayer.cpp (tools/datadefs.py)  // g_minLinearVelocity: defined in src/net/networkplayer.cpp (tools/datadefs.py)  // g_minAngularVelocity: defined in src/net/networkplayer.cpp (tools/datadefs.py)
+int g_cpuMonitors[31];      // 0x00420BE0 (b6x: g_raceUpdateMessageMonitorId is its [14])
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
@@ -290,7 +291,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
 {
     SRec16 r = ((SObjD0 *)obj)->GetRec();
     g_sink = r.a + r.b + r.c + r.d;
-    if (IsStampNewer((char *)p, s))
+    if (IsStampNewer((const SRingEntry *)p, s))
         g_sink++;
     g_sink += NetClockSinceBase();
     PostMsg08(m);

@@ -247,7 +247,7 @@ static __forceinline void RumbleHold(CInput *in, char player, float level)
         in->largeHold[player] = level * krLargeMotorShare;
 }
 
-CRandom g_random478A40;                                  // 0x00478A40
+CRandom g_playerCarRandom;                                  // 0x00478A40
 #include "core/vec4init.h"
 extern const CVec4F kPartAxisX;  // 0x0040ADE0 (1,0,0,0)
 #include "physics/partfx.h"         // CPartDyn / CPartFx (the part-damage object at +0xCC4 +0x300), AddHit
@@ -734,15 +734,15 @@ void ResetPeerStates(CNetSession *session)
 void CVehicle::ResetNetState()
 {
     ConstructVehiclePhysics(this);
-    int lead = g_netStampLead8;
+    int lead = g_aiPhysicsMonitorId;
     m_numWheels = 4;
     m_116A = 4;
     m_tuning = 0;
     m_driverKind = 2;
     if (lead == -1)
-        g_netStampLead8 = 0;
-    if (!g_netClockFlag)
-        g_netClockFlag = true;
+        g_aiPhysicsMonitorId = 0;
+    if (!g_aiPhysicsRegistered)
+        g_aiPhysicsRegistered = true;
     m_driverKind = 1;
     m_numWallQuads = 0;
     m_numWallVerts = 0;
@@ -839,29 +839,29 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
         }
     }
     // Two more jolt sets. Must be statics of this function, in this order.
-    static int   g_rumble41A4E8 = 1;            // 0x0041A4E8 jolt type
-    static float g_rumble41A4E4 = 1.0f;         // 0x0041A4E4 time
-    static float g_rumble41A4E0 = 1.0f;         // 0x0041A4E0 amount
-    static float g_rumble41A4DC = 0.3f;         // 0x0041A4DC fade
-    static int   g_rumble7547C8 = 0;            // 0x007547C8 jolt type
-    static float g_rumble41A4D8 = 0.3f;         // 0x0041A4D8 time
-    static float g_rumble41A4D4 = 3.0f;         // 0x0041A4D4 amount
-    static float g_rumble7547C4 = 0.0f;         // 0x007547C4 fade
+    static int   g_rumbleExplosionJoltType = 1;            // 0x0041A4E8 jolt type
+    static float g_rumbleExplosionJoltTime = 1.0f;         // 0x0041A4E4 time
+    static float g_rumbleExplosionJoltAmount = 1.0f;         // 0x0041A4E0 amount
+    static float g_rumbleExplosionJoltFade = 0.3f;         // 0x0041A4DC fade
+    static int   g_rumbleExplosionJolt2Type = 0;            // 0x007547C8 jolt type
+    static float g_rumbleExplosionJolt2Time = 0.3f;         // 0x0041A4D8 time
+    static float g_rumbleExplosionJolt2Amount = 3.0f;         // 0x0041A4D4 amount
+    static float g_rumbleExplosionJolt2Fade = 0.0f;         // 0x007547C4 fade
     if (c->m_damage->pending & 8) {
-        switch (g_rumble41A4E8) {
+        switch (g_rumbleExplosionJoltType) {
         case 0:
-            JoltSmallInline(&g_game.input, (char)slot, g_rumble41A4E4);
+            JoltSmallInline(&g_game.input, (char)slot, g_rumbleExplosionJoltTime);
             break;
         case 1:
-            RumbleJoltLargeAmount(&g_game.input, (char)slot, g_rumble41A4E0, g_rumble41A4E4, g_rumble41A4DC);
+            RumbleJoltLargeAmount(&g_game.input, (char)slot, g_rumbleExplosionJoltAmount, g_rumbleExplosionJoltTime, g_rumbleExplosionJoltFade);
             break;
         }
-        switch (g_rumble7547C8) {
+        switch (g_rumbleExplosionJolt2Type) {
         case 0:
-            JoltSmallInline(&g_game.input, (char)slot, g_rumble41A4D8);
+            JoltSmallInline(&g_game.input, (char)slot, g_rumbleExplosionJolt2Time);
             break;
         case 1:
-            RumbleJoltLargeAmount(&g_game.input, (char)slot, g_rumble41A4D4, g_rumble41A4D8, g_rumble7547C4);
+            RumbleJoltLargeAmount(&g_game.input, (char)slot, g_rumbleExplosionJolt2Amount, g_rumbleExplosionJolt2Time, g_rumbleExplosionJolt2Fade);
             break;
         }
     }
@@ -1372,9 +1372,9 @@ void CVehicle::DoCrashBreaker(int arg)
         ((CSlotCar *)this)->FireAirRamWithDirection(0x10, amount * 2.0f, &up);
     }
     unsigned t = (unsigned)(g_worldTime * 300.0f);
-    g_random478A40.a = ~t;
-    g_random478A40.b = t;
-    unsigned k = g_random478A40.Int() & 3;
+    g_playerCarRandom.a = ~t;
+    g_playerCarRandom.b = t;
+    unsigned k = g_playerCarRandom.Int() & 3;
     int flags = (unsigned char) k & 1 ? 1 : 2;
     if (k & 2)
         flags |= 4;

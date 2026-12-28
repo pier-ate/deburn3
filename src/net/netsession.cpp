@@ -303,8 +303,9 @@ static __forceinline int NetClockDelta(unsigned a, unsigned b)
     return -(int)NetClockSub(b, a);
 }
 
-float g_net478928;                                       // 0x00478928
-float g_net468924;                                       // 0x00468924
+// p561: the whole body, from the disassembly (it was a one-test draft calling a trap).
+float g_netXOffset;                                       // 0x00478928
+float g_netYOffset;                                       // 0x00468924
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC (frame time, seconds)
 void __stdcall ProcessNATData(CNetSession *sess);     // 0x000FD830 (below)
 extern "C" void BuddyApiUpdate(BuddyApiRefT *ref);                  // 0x00211690 (EA buddy API)
@@ -357,8 +358,8 @@ void CNetSession::Update()
         VoipControl(voip, VOIP_CTRL_SPKR, 0);
         g_netComms.m_voiceMode = VOICE_HEADSET;
     }
-    g_net478928 = kNetDefaultRange;
-    g_net468924 = kNetDefaultRange;
+    g_netXOffset = kNetDefaultRange;
+    g_netYOffset = kNetDefaultRange;
     m_sessionClock += g_timeStep;
     if (m_countFramesDropped)
         m_numFramesDropped = m_frameClockOffset - NetClockDelta((unsigned)g_netClock, g_graphicsManager.m_netClock);

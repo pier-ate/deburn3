@@ -31,10 +31,10 @@ extern int          g_courseEventCount[kNumCourses];    // 0x0047A088
 int        EventText(int cup);                          // 0x00157C20 (eax)
 void       CountCourseEvents();                         // 0x00157CE0
 int        FindEvent(CgsID id);                         // 0x00157E60 (cdecl)
-struct CVehicle;
-struct CVehicleClass;
-CVehicle      *FindEventVehicle(int event);             // 0x00157ED0 (cdecl)
-CVehicleClass *FindEventClass(int event);               // 0x00157F90 (cdecl)
+struct CChallengeInfo;
+struct CChallengeGroup;
+CChallengeInfo  *FindEventChallenge(int event);         // 0x00157ED0 (cdecl)
+CChallengeGroup *FindEventChallengeGroup(int event);    // 0x00157F90 (cdecl)
 CgsID      GetEventMember(int event, int n);            // 0x00158050 (ecx, edx)
 bool       IsEventOnCourse(int event, int region, int course);  // 0x00158080 (ecx; 2 stack)
 int        GetEventCourse(int event, int region);       // 0x00158120 (ecx; 1 stack)

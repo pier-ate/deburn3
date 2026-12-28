@@ -46,7 +46,7 @@ inline float UnplacedConstants72(float r) { return r * krLightVolumeScale + r * 
 // Must stay an inline function of the header (include/render/lightvolume.h) that Setup calls.
 HEADER_INLINE(void CLightVolume::SetBox(const CLightBox &box))
 
-extern D3DResource *g_4A1D10;           // 0x004A1D10 (a D3D resource released by 0x39140)
+extern D3DResource *g_blurPassResource;           // 0x004A1D10 (a D3D resource released by 0x39140)
 
 // Four floats built from four arguments (an unaligned vector constant for the vertex shader).
 struct SConst4
@@ -131,9 +131,9 @@ void ResetBlurPassStates()
     RwXbSetStageState(2, 1, 1);
     g_rwXbStageTexture[1] = NULL;
     D3DDevice_SetStreamSource(0, NULL, 0);
-    if (g_4A1D10) {
-        D3DResource_Release(g_4A1D10);
-        g_4A1D10 = NULL;
+    if (g_blurPassResource) {
+        D3DResource_Release(g_blurPassResource);
+        g_blurPassResource = NULL;
     }
 }
 
@@ -535,6 +535,6 @@ void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, fl
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-D3DResource *g_4A1D10 = 0;                               // 0x004A1D10
+D3DResource *g_blurPassResource = 0;                               // 0x004A1D10
 CLightVolume g_lightVolume;                              // 0x00549E50
 // ==== end of data ====

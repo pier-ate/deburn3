@@ -1,4 +1,4 @@
-// Data and callees of 0xE4E10 FeFindRowSource that the rest of the unit's harness doesn't define.
+// Data and callees of 0xE4E10 FeRecordRowText that the rest of the unit's harness doesn't define.
 #include "core/defs.h"
 #include "game/savegame.h"
 #include "profile/records.h"

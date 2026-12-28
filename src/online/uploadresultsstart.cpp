@@ -66,10 +66,10 @@ static __forceinline void BuildCaption(CB3TextComponent *w, const CVec2 *textPos
     w->m_active = true;
     w->m_0B = false;
     int root = g_feFade.m_texDict.m_textureId;
-    w->Raw<CFeSpriteDef *>(0x30) = g_feFade.m_texDict.Alloc(root, w->m_layer + 1);
-    SetupStyledTextInline(w->Raw<CFeSpriteDef *>(0x30), height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
+    w->m_text = g_feFade.m_texDict.Alloc(root, w->m_layer + 1);
+    SetupStyledTextInline(w->m_text, height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
                           &g_feFade.colour, g_graphicsManager.m_font);
-    w->Raw<void *>(0x34) = 0;
+    w->m_panel = 0;
 }
 
 static __forceinline void ShowCaptionPanel(CB3TextComponent *w, int flags, const CVec2 *textPos, const CVec2 *textPivot,
@@ -79,7 +79,7 @@ static __forceinline void ShowCaptionPanel(CB3TextComponent *w, int flags, const
     int root = g_feFade.m_texDict.m_textureId;
     BuildCaption(w, textPos, textPivot, text, height);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, w->m_layer);
-    w->Raw<CFeSpriteSetup *>(0x34) = panel;
+    w->m_panel = (CFeSpriteDef *)panel;
     panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
 }
 

@@ -54,12 +54,12 @@ WIDGET_RELEASE(CB3ProgressComponent)
 WIDGET_STUBS(CB3PromptsComponent)
 WIDGET_STUBS(CB3ScrollBarComponent)
 
-void CChildGroup::Init() {}
-void CChildGroup::Deactivate() { m_active = false; }
-bool CChildGroup::Activate() { return true; }
-void CChildGroup::Stop() {}
-void CChildGroup::Notify(float dt) {}
-void CChildGroup::SetChildren(SGroupChild *children, int count) { m_children = children; m_numChildren = count; }
+void CGtCamera::Construct() {}
+void CGtCamera::Destruct() { m_active = false; }
+bool CGtCamera::Prepare() { return true; }
+void CGtCamera::Release() {}
+void CGtCamera::Update(float dt) {}
+void CGtCamera::SetBehaviours(CGtCameraBehaviourDef *behaviours, int count) { m_behaviours = behaviours; m_numBehaviours = count; }
 
 // The game constructs g_widgetMgr from its .CRT$XCU initialiser (0x269510: mov eax,0x54FF30; jmp 0x603A0).
 extern "C" __declspec(dllexport) void *HarnessEntry_widgetmgr()

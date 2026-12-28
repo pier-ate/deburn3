@@ -38,8 +38,8 @@ static __forceinline int BreakerFindCarIdx(const CB3CrashScore *state, int car)
     return -1;
 }
 
-// Crash Breaker cap of local player p: racerPool[p]+0x1754 (0x73B924, 0x73E104).
-#define BreakerPoolCap(p) (*(int *)((char *)&g_raceState.racerPool[p] + 0x1754))
+// The most the tags of local player p can add up to: the crash damage of the player's final score (0x73B924, 0x73E104).
+#define BreakerPoolCap(p) (g_raceState.racerPool[p].progress.finalScore.crashDamage)
 
 // FUNCTION: 0x0017e150 ?BreakerAddHit@@YAXPAVCB3CrashScore@@PAD@Z
 // A car has been hit: puts it into the ring of recent cars and adds its worth to the totals (shared between the two players

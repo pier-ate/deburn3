@@ -14,8 +14,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, CMenu *m, SProfileReco
     g_sink = EventText(a);                      // 0x7482e: mov eax,edi
     CountCourseEvents();                        // 0x16196
     g_sink = FindEvent(id);                     // 0x1c3f5: push hi; push lo
-    g_sink = (int)FindEventVehicle(a);          // 0x1e1e4: push esi
-    g_sink = (int)FindEventClass(a);            // 0x1e290
+    g_sink = (int)FindEventChallenge(a);          // 0x1e1e4: push esi
+    g_sink = (int)FindEventChallengeGroup(a);            // 0x1e290
     g_id = GetEventMember(m->event, 0);         // 0xe1e95: mov ecx,[ebx+0x300]; xor edx,edx
     if (IsEventOnCourse(a, m->region, g_sink))  // 0xd7016: push edx; push ecx; mov ecx,ebx
         g_sink = 1;

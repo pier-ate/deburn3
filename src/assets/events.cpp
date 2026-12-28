@@ -176,17 +176,17 @@ int FindEvent(CgsID id)
 }
 
 // FUNCTION: 0x00157ed0
-// The event's record in the database (CVehicle is an event there, assets/vehicledb.h).
-CVehicle *FindEventVehicle(int event)
+// The challenge that is made of this event.
+CChallengeInfo *FindEventChallenge(int event)
 {
-    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
-        CVehicleGroup *group = &g_vehicleDb->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
-            CVehicleClass *cls = &group->classes[c];
-            for (int v = 0; v < cls->numVehicles; v++) {
-                CVehicle *veh = &cls->vehicles[v];
-                if (FindEvent(veh->info->id) == event)
-                    return veh;
+    for (int g = 0; g < g_progressionData->numSets; g++) {
+        CChallengeSet *group = &g_progressionData->sets[g];
+        for (int c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            for (int v = 0; v < cls->numChallenges; v++) {
+                CChallengeInfo *challenge = &cls->challenges[v];
+                if (FindEvent(challenge->stages->id) == event)
+                    return challenge;
             }
         }
     }
@@ -194,14 +194,14 @@ CVehicle *FindEventVehicle(int event)
 }
 
 // FUNCTION: 0x00157f90
-CVehicleClass *FindEventClass(int event)
+CChallengeGroup *FindEventChallengeGroup(int event)
 {
-    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
-        CVehicleGroup *group = &g_vehicleDb->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
-            CVehicleClass *cls = &group->classes[c];
-            for (int v = 0; v < cls->numVehicles; v++) {
-                if (FindEvent(cls->vehicles[v].info->id) == event)
+    for (int g = 0; g < g_progressionData->numSets; g++) {
+        CChallengeSet *group = &g_progressionData->sets[g];
+        for (int c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            for (int v = 0; v < cls->numChallenges; v++) {
+                if (FindEvent(cls->challenges[v].stages->id) == event)
                     return cls;
             }
         }
@@ -369,8 +369,8 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
                 else if (status != 2 && status != 3)
                     status = 1;
             } else {
-                CVehicle *veh = FindEventVehicle(e);
-                if (veh && veh->m_carToWin != 0 && EventResult(profile, e) != 3)
+                CChallengeInfo *challenge = FindEventChallenge(e);
+                if (challenge && challenge->m_carToWin != 0 && EventResult(profile, e) != 3)
                     status = 1;
                 else if (status == 0)
                     status = 4;

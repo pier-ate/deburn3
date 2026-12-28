@@ -399,12 +399,12 @@ PIN_FUNC(RwaClassFindByUUID); PIN_FUNC(RwaClassInitParams); PIN_FUNC(RwaVoiceCre
 void *volatile harness_escape_cl[] = {&g_audio3F7B90};
 
 // p137_aud: InitEngine (0x1CA350) callees and globals.
-extern int g_audio3F7B8C;  extern int g_audio3F7B88;  extern int g_audio3F7B84;
+extern int g_soundEngineMonitorId3;  extern int g_soundEngineMonitorId2;  extern int g_soundEngineMonitorId1;
 // AudioCreateListenerObj / AudioAttachEffects: harness/cg1/audio/audioengine.listener.nogl.cpp (outside LTCG).
 extern "C" void RwaSoundManagerSetVoices(void *effects, void *handles, int count) { g_esc = effects; g_esc = handles; g_cs1 = count; g_fp(); }
 PIN_FUNC(RwaSoundManagerSetVoices);
 // m15: CSoundBankList::Init 0x1C9B30 is the real body (src); its callees.
-extern int g_3F7B80;   // RwaWaveDictReadCreate is in audioengine.rwaudio.nogl.cpp (outside LTCG)
+extern int g_soundBankMonitorId;   // RwaWaveDictReadCreate is in audioengine.rwaudio.nogl.cpp (outside LTCG)
 void WINAPI GetSystemTime(SYSTEMTIME *t) { g_esc = t; t->wDay = (WORD)g_sink; t->wHour = (WORD)g_sink; t->wMinute = (WORD)g_sink; t->wSecond = (WORD)g_sink; g_fp(); }
 PIN_FUNC(GetSystemTime);
 // 0x1CE050: size=EAX, count=ECX, this/device/buffers on the stack (ret 0xC).

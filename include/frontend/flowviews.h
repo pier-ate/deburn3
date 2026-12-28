@@ -10,7 +10,7 @@
 
 #define g_twoPlayerMode IN_OBJECT(g_eventRequest, 0xc, int *)  // 0x00463AFC (mode selector read by 0x6C8B0)
 
-extern unsigned short *g_fe_467730[2]; // 0x00467730 (slot 1 = the popup's text block; the array is also the prompt list)
+extern unsigned short *g_postEventScratch[2]; // 0x00467730 (slot 1 = the popup's text block; the array is also the prompt list)
 
 // 0x72600 (this=EBX, two stack arguments, ret 8): the message screen g_screenMgr.m_confirm.
 struct CScreenView0D78

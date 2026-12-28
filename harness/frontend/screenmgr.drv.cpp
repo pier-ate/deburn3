@@ -21,7 +21,7 @@ SLOT0(CB3ErrorPage) SLOT0(CB3OnlineRankingsMenuPageStorage) SLOT0(CB3OnlineOpenL
 SLOT0(CB3ReplayPage) SLOT0(CB3OnlineReadMailMenuPageStorage) SLOT0(CB3GenericVSelectPage) SLOT0(CB3NFSConfirmPage) SLOT0(CB3MultiplayerModeSelectPage)
 SLOT0(CB3OnlineSignInPageStorage) SLOT0(CB3PostEventPage) SLOT0(CB3OnlineConnectingPageStorage) SLOT0(CB3AutoSavePage) SLOT0(CB3OnlineGameCreateOptionsPageStorage)
 SLOT0(CB3MyBurnoutProfilePage) SLOT0(CB3OnlineUploadResultsPage) SLOT0(CB3EventFinishedPage) SLOT0(CB3OnlineOptimatchMenuPageStorage) SLOT0(CB3OnlineJoinGamePageStorage)
-SLOT0(CB3OnlineSelectTrackPageStorage) SLOT0(CB3OnlineGameCreatePageStorage) SLOT0(C_vt_003ABE94) SLOT0(CB3MyBurnoutRewardsPage) SLOT0(CB3RaceResultsPage)
+SLOT0(CB3OnlineSelectTrackPageStorage) SLOT0(CB3OnlineGameCreatePageStorage) SLOT0(CWaitForButtonPage) SLOT0(CB3MyBurnoutRewardsPage) SLOT0(CB3RaceResultsPage)
 SLOT0(CB3MyBurnoutRewardsStatsPage) SLOT0(CB3CrashJunctionSelectPage) SLOT0(CB3MyBurnoutExtrasPage) SLOT0(CB3OnlineGameOptionsPageStorage) SLOT0(CB3MyBurnoutSettingsEATraxPage)
 SLOT0(CB3ConfirmPage) SLOT0(CB3MyBurnoutPage) SLOT0(CB3PausePage) SLOT0(CB3MyBurnoutProfileCreateNewPage) SLOT0(CB3MoviePage)
 SLOT0(CB3RoadRageResultsPage) SLOT0(CB3TitleScreenPage) SLOT0(CB3SingleEventGameOptionsPage) SLOT0(CB3OnlineLobbyPageStorage) SLOT0(CB3CreateAccount2MenuPageStorage)

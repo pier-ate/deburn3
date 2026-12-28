@@ -89,5 +89,5 @@ void CB3MyBurnoutAutoSavePage::Update()
 
 // Nothing reads these two, in the game either.
 #include "core/vec2.h"
-CVec2 g_unread4033C0(250.0f, 100.0f);                    // 0x004033C0
-CVec2 g_unread4033C8(350.0f, 280.0f);                    // 0x004033C8
+CVec2 g_autoSaveOffMessageBoxPos(250.0f, 100.0f);                    // 0x004033C0
+CVec2 g_autoSaveOffMessageBoxSize(350.0f, 280.0f);                    // 0x004033C8

@@ -240,7 +240,7 @@ float g_crashStreamScaleStart = 2.0f;                              // 0x003EC41C
 float g_audio3EC420 = 1.0f;                              // 0x003EC420 (nothing reads it)
 float g_sfxGainCScale = 0.3f;                            // 0x003EC424
 int g_audio3EC428 = 1;                                   // 0x003EC428
-int g_audio3EC42C = -1;                                  // 0x003EC42C
+int g_crashSoundMonitorId = -1;                                  // 0x003EC42C
 
 // FUNCTION: 0x0014a6a0
 // Virtual slot 4 of the sound manager (vtable 0x3AD174).
@@ -270,7 +270,7 @@ float CTrackAudio::Jitter(float amount)
 #define LOOP_PARAMS(bytes) ((CSoundParams *)(bytes))
 #define SFX_VOICE(slot) (*(CSfxVoice **)&(slot))
 
-extern int g_audio3EC42C;               // 0x003EC42C (data, placeholder name): reset to 0 when still -1
+extern int g_crashSoundMonitorId;               // 0x003EC42C (data, placeholder name): reset to 0 when still -1
 extern const char *g_payloadBarrelGroup;   // 0x3EC3A4 (.data pointer to the value group name)
 extern const char *g_payloadCrateGroup;   // 0x3EC3A8 (.data pointer to the value group name)
 extern const char *g_payloadBoatGroup;   // 0x3EC3AC (.data pointer to the value group name)
@@ -504,8 +504,8 @@ void CAudioGame1150::Init()
     t->m_tuningRegistered = false;
     t->m_93e = false;
     t->m_prepareState = 1;
-    if (-1 == g_audio3EC42C) {
-        g_audio3EC42C = 0;
+    if (-1 == g_crashSoundMonitorId) {
+        g_crashSoundMonitorId = 0;
     }
 }
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
@@ -610,7 +610,7 @@ bool CAudioGame1150::Prepare()
             t->m_tuningRegistered = false;
         }
         char track[0x10];
-        CgsIDToTrimmedString(*(const CgsID *)&g_raceState.f0c, track);
+        CgsIDToTrimmedString(*(const CgsID *)&g_raceState.trackIdLo, track);
         char *cfg = t->m_tuningPath;
         sprintf(cfg, "../export/ValueDB/Sound/Tracks/%s.cfg", track);
 #define TRK_REG_GROUP(grp, prop) \
@@ -760,7 +760,7 @@ wait_stream:
 // has a "_v1" and a "_v2" variant name (us_, eu_ and AS_ regions; c = circuit, m = marathon, p = point-to-point).
 void CTrackAudio::SelectTrackIndex()
 {
-    CgsID trackId = *(CgsID *)&g_raceState.f0c;
+    CgsID trackId = *(CgsID *)&g_raceState.trackIdLo;
     if (trackId == CgsIDFromString("us_c1_v1") || trackId == CgsIDFromString("us_c1_v2")) {
         m_trackIndex = 0;
         return;
@@ -2547,7 +2547,7 @@ void CTrackAudio::StartHeartbeat()
 void CTrackAudio::GetTrackSoundDir(char *buf)
 {
     char name[16];
-    CgsID id = *(const CgsID *)&g_raceState.f0c;
+    CgsID id = *(const CgsID *)&g_raceState.trackIdLo;
     strcpy(buf, "tracks\\");
     CgsIDToString(id, name);
     strncat(buf, name, 2);

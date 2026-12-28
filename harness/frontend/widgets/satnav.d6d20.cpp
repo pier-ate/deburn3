@@ -8,7 +8,7 @@
 #include "common/pin.h"
 #include "core/conv.h"
 
-void *volatile g_d6d20Esc[] = { &g_vehicleDb, &g_feFade };
+void *volatile g_d6d20Esc[] = { &g_progressionData, &g_feFade };
 
 static void (*volatile g_d6Clob)();
 static volatile int g_d6Sink[4];

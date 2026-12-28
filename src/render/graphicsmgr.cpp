@@ -54,7 +54,7 @@ const DWORD g_vsDeclTrackAdditive[6] = {                        // 0x003875BC
 };
 const DWORD g_vsDeclTrackKind9[5] = { 0x20000000, 0x40320000, 0x40160002, 0x40220009, 0xFFFFFFFF }; // 0x003875D4
 const DWORD g_vsDeclTrackKind8[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFFFFFF };             // 0x003875E8
-const DWORD g_vsDecl3875F8[3] = { 0x20000000, 0x40320000, 0xFFFFFFFF };                         // 0x003875F8
+const DWORD g_vsDeclUnused[3] = { 0x20000000, 0x40320000, 0xFFFFFFFF };                         // 0x003875F8
 const DWORD g_vsDeclBlobShadow[4] = { 0x20000000, 0x40320000, 0x40220009, 0xFFFFFFFF };             // 0x00387604
 const DWORD g_vsDeclSkyDome[6] = {                        // 0x00387614
     0x20000000, 0x40320000, 0x40400003, 0x40220009, 0x4022000A, 0xFFFFFFFF,
@@ -209,10 +209,10 @@ void CGraphicsManager::Construct()
     GM_PS(g_psTrackKind8Def, m_trackKind8PS);
     GM_PS(g_psTrackKind8Flag18Def, m_trackKind8Flag18PS);
     GM_PS(g_psTrackKind8Flag80Def, m_trackKind8Flag80PS);
-    GM_VS(g_vsDecl3875F8, g_vs3E96B8, m_434);
+    GM_VS(g_vsDeclUnused, g_vsUnusedCode, m_unusedVS);
     GM_VS(g_vsDeclBlobShadow, g_vsBlobShadowCode, m_blobShadowVS);
     GM_PS(g_psBlobShadowDef, m_blobShadowPS);
-    GM_PS(g_ps3E98C8, m_440);
+    GM_PS(g_psUnusedDef, m_unusedPS);
     GM_VS(g_vsDeclTrack, g_vsBlurCode, m_blurVS);
     GM_PS(g_psBlurDef, m_blurPS);
     GM_VS(g_vsDeclTrack, g_vsWaterCode, m_waterVS);

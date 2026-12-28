@@ -54,7 +54,7 @@ extern const char kCameraCfgDir[] = "../Export/ValueDB/Camera/";    // 0x003A15D
 
 int FindCrashEventIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30 (include/frontend/online/lobbypage.h)
-extern int g_replayCameraBase;          // 0x0047A134
+extern int g_cameraBuffer;          // 0x0047A134
 #define g_pickupState IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
 void ReleaseSlot(unsigned __int64 id);
 
@@ -73,7 +73,7 @@ static __forceinline CVec4 DivSplat(const CVec4 &v, float s)
 // The camera tuning slot of car `id`: the one it has, else a free one with default values, else 0 (there are two).
 CReplaySlot *AcquireSlot(unsigned __int64 id)
 {
-    CReplayCam *cam = (CReplayCam *)g_replayCameraBase;
+    CReplayCam *cam = (CReplayCam *)g_cameraBuffer;
     CReplaySlot *a = &cam->m_slots[0];
     CReplaySlot *b = &cam->m_slots[1];
     if (a->m_id == id)
@@ -95,7 +95,7 @@ CReplaySlot *AcquireSlot(unsigned __int64 id)
 // FUNCTION: 0x00160710
 void ReleaseSlot(unsigned __int64 id)
 {
-    CReplayCam *cam = (CReplayCam *)g_replayCameraBase;
+    CReplayCam *cam = (CReplayCam *)g_cameraBuffer;
     CReplaySlot *a = &cam->m_slots[0];
     CReplaySlot *b = &cam->m_slots[1];
     if (a->m_id == id) {
@@ -337,7 +337,7 @@ void UnregisterCamTuning(char *p)
 struct CKfsRec { CgsID id; int size; int offset; };
 
 // The work of the loader's current state. Must stay an inline helper.
-static __forceinline int KfsRunState(CKfsLoad *ld, void *buf, int mode)
+static __forceinline int KfsRunState(CB3CameraEditor *ld, void *buf, int mode)
 {
     char path[64];
     char name[16];
@@ -371,7 +371,7 @@ static __forceinline int KfsRunState(CKfsLoad *ld, void *buf, int mode)
         } else if (mode == 1) {
             id = g_tourEvent;
         } else {
-            id = *(CgsID *)&g_raceState.f0c;
+            id = *(CgsID *)&g_raceState.trackIdLo;
         }
         bool found = false;
         int i;
@@ -411,7 +411,7 @@ static __forceinline int KfsRunState(CKfsLoad *ld, void *buf, int mode)
 // One step of the clip loader: opens Data\{Intro,After,Replay}.kfs (mode 1, 3, other), reads its 0x800-byte directory into
 // buf, finds the record for the current event (or its car, or the track), seeks to it and reads the clip. Returns 1 while it
 // works, 2 when the clip is loaded, 0 when there is none.
-int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
+int __stdcall KfsLoadStep(CB3CameraEditor *ld, void *buf, int mode)
 {
     CONV_STACK_ASM(ld);
     if (ld->m_file) {

@@ -79,7 +79,7 @@ struct CAmbientLoop
     CSfxVoice    *m_voice;              // +0x18 the skid voice
     int           m_voiceId;            // +0x1C
     float         m_wheelFade;          // +0x20 rises while more than two wheels touch the ground
-    float         m_24;                 // +0x24 added to the skid's pitch; always 0
+    float         m_skidPitchOffset;                 // +0x24 added to the skid's pitch; always 0
     int           m_riseFrames;         // +0x28 frames in which m_skidLevel rises, then falls
     int           m_fallFrames;         // +0x2C
     float         m_skidPitch;          // +0x30

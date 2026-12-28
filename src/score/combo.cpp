@@ -169,7 +169,7 @@ inline float UnplacedConstants496b(float r) { return r * krZoneWhole; }
 // A signature-takedown zone: a track section range where a racer takedown gets its own message (67 entries).
 struct STakedownZone
 {
-    CgsID         track;                // +0x00 the track id (compared with g_raceState.f0c/f10)
+    CgsID         track;                // +0x00 the track id (compared with g_raceState.trackIdLo/Hi)
     unsigned char msg;                  // +0x08
     unsigned char sectionMin;           // +0x09
     unsigned char sectionMax;           // +0x0A
@@ -335,7 +335,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                 msg = 0x9D;
                 if (single && victim->progress.m4FC == 1) {
                     for (int i = 0; i < 67; i++) {
-                        if (*(const CgsID *)&g_raceState.f0c != g_takedownZones[i].track)
+                        if (*(const CgsID *)&g_raceState.trackIdLo != g_takedownZones[i].track)
                             continue;
                         CCarEntity *car = (CCarEntity *)g_slotCars[victim->progress.slot].car;
                         int slot = car->m_streamSection;
@@ -371,7 +371,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                             driver = &g_trafficDrivers[towed->m_driver];
                     }
                     CgsID model = g_trafficCarIds[driver->m_modelIndex];
-                    int track = FindTrackIndex(*(CgsID *)&g_raceState.f0c);
+                    int track = FindTrackIndex(*(CgsID *)&g_raceState.trackIdLo);
                     if (track != -1) {
                         for (int i = 0; i < 8; i++) {
                             if (GetTrackRegion(track) != g_takedownCars[i].region || model != g_takedownCars[i].model)

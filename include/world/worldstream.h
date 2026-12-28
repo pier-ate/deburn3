@@ -48,7 +48,9 @@ struct SStreamBlock
     int   section;                      // +0x04 track section index
     char  pad08[0x10 - 0x08];
     float corners[4][4];                // +0x10 the bottom corners of its box (CVec4 each); the w of the first is the height
-    char  geometry[0x14];              // +0x50 (fixed up by 0x19B440)
+    char  geometry[0x10];               // +0x50 (fixed up by 0x19B440)
+    short count;                        // +0x60 of a lighting block
+    char  pad62[2];
     int   relocated;                         // +0x64 1 = relocated
     char  pad68[0x70 - 0x68];
     float bounds[3][4];                 // +0x70 of a lighting block: a SBlockBounds
@@ -88,7 +90,6 @@ struct SStreamLink
     signed char nearParts[0x53];        // +0x56 the same for the neighbour's block of the second row
 };
 enum { kStreamLinks = 17 };
-inline SStreamLink *StreamLinks(SStreamBlock *block) { return (SStreamLink *)((char *)block + 0x12A); }
 
 // A block of the geometry ring: what is drawn from a place in this section of the track.
 struct SStreamGeometry
@@ -109,8 +110,9 @@ struct SStreamGeometry
     SStreamLink links[kStreamLinks];    // +0x12A
 };
 typedef char CheckOffset_StreamLinks[offsetof(SStreamGeometry, links) == 0x12A ? 1 : -1];
-// +0x60 of a lighting block: a count; the link pass only keeps blocks where it is positive.
-inline short StreamBlockCount(SStreamBlock *block) { return *(short *)((char *)block + 0x60); }
+inline SStreamLink *StreamLinks(SStreamBlock *block) { return ((SStreamGeometry *)block)->links; }
+// The link pass only keeps the lighting blocks where this is positive.
+inline short StreamBlockCount(SStreamBlock *block) { return block->count; }
 
 // The block pool: slots A (geometry) and B (lighting), each backed by a status-table lock.
 class CStreamPool

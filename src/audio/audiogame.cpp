@@ -130,7 +130,7 @@ const char *g_bankElim     = "sound\\elim.awd";       // 0x003EC23C
 float g_streamNearDist = 10.0f;                       // 0x003EC240
 float g_duckedGroupVolumeA = 0.4f;                    // 0x003EC244 (read only when g_streamGroupDefs is filled; the names are guesses)
 float g_duckedGroupVolumeB = 0.4f;                    // 0x003EC248
-int g_audio3EC24C = -1;                               // 0x003EC24C
+int g_audioGameMonitorId = -1;                               // 0x003EC24C
 int g_reverbRoom = -5000;                             // 0x003EC250: the room level the reverb is easing towards
 extern int g_reverbRoomApplied;
 
@@ -146,15 +146,15 @@ void CAudioGame::Init()
     m_music.Init();
     m_lastProximityTime = 0.0f;
     m_nextProximityTime = 0.0f;
-    if (g_audio3EC970 == -1)
-        g_audio3EC970 = 0;
+    if (g_musicMonitorId == -1)
+        g_musicMonitorId = 0;
     m_numListeners = 1;
     m_prepareStage = 1;
     m_trackBank = 0;
     m_gameBank = 0;
     m_takeVoice = 0;
-    if (g_audio3EC24C == -1)
-        g_audio3EC24C = 0;
+    if (g_audioGameMonitorId == -1)
+        g_audioGameMonitorId = 0;
 }
 
 // TODO(merge): audio/trafficaudio.h's CAmbientSlots (same object as CAudioGame1A90) can't be included
@@ -234,7 +234,7 @@ bool CAudioGame::PrepareStep()
 {
     CONV_STACK_THIS();
     bool run;
-    if (g_raceState.f10 | g_raceState.f0c) {
+    if (g_raceState.trackIdHi | g_raceState.trackIdLo) {
         m_fadeInStep = 0;
         g_sfxVolumeScale = 0.0f;
         g_engineVolumeScale = 0.0f;
@@ -276,7 +276,7 @@ bool CAudioGame::PrepareStep()
             char name[0x10];
             char path[0x40];
             strcpy(dir, "tracks\\");    // must stay strcpy, not an initialiser
-            CgsIDToString(*(const CgsID *)&g_raceState.f0c, name);
+            CgsIDToString(*(const CgsID *)&g_raceState.trackIdLo, name);
             strncat(dir, name, 2);
             strcat(dir, "\\");
             strncat(dir, name + 3, 2);
@@ -396,7 +396,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
         g_soundMgr.m_sfxGainC = gain * g_sfxGainCScale;
         (*fade)++;
     }
-    int players = *(int *)((char *)session + 0xA8);
+    int players = session->m_numPlayerCars;
     if (players > 0) {
         for (int k = 0; k < players; k++)
             any |= *(unsigned char *)&g_raceState.racerPool[k].progress.boostBar.m_boosting;

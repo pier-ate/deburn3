@@ -295,14 +295,14 @@ bool CModeRaceSlots::StartReplay()
     return true;
 }
 
-// FUNCTION: 0x00027250 ?OnCrashStart@CModeRaceSlots@@UAEXPAUCRacer@@PBUCRaceResult@@@Z
-// Slot 18 of two-player road rage, the single race and the eliminator: the racer of the crashed car (`racer` is really the car, CCarEntity) gets
-// the result, and their boost bar goes to level 0 when both flags are set, else down one level.
-void CModeRaceSlots::OnCrashStart(CRacer *racer, const CRaceResult *result)
+// FUNCTION: 0x00027250 ?OnCrashStart@CModeRaceSlots@@UAEXPAUCCarEntity@@PBUCRaceResult@@@Z
+// Slot 18 of two-player road rage, the single race and the eliminator (0x3A9B18, 0x3A9770, 0x3A9D50): the racer of the
+// crashed car gets the result, and their boost bar goes to level 0 when both flags are set, else down one level.
+void CModeRaceSlots::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
-    HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);
-    BarSetFull(((CCarEntity *)racer)->m_racer->progress.boostBar, false);
-    CRacer *opp = ((CCarEntity *)racer)->m_racer;
+    HandleCrashStart(result, &car->m_racer->progress);
+    BarSetFull(car->m_racer->progress.boostBar, false);
+    CRacer *opp = car->m_racer;
     if (opp->progress.boostBar.m_locked && opp->progress.boostBar.m_usedWhileLocked) {
         CBoostBar *bar = &opp->progress.boostBar;
         if (!bar->m_full) {
@@ -318,7 +318,7 @@ void CModeRaceSlots::OnCrashStart(CRacer *racer, const CRaceResult *result)
                 }
             }
         }
-        SetBoostBarLevel(&((CCarEntity *)racer)->m_racer->progress.boostBar, 0);
+        SetBoostBarLevel(&car->m_racer->progress.boostBar, 0);
     } else {
         CBoostBar *bar = &opp->progress.boostBar;
         int level = bar->m_level;
@@ -331,15 +331,15 @@ void CModeRaceSlots::OnCrashStart(CRacer *racer, const CRaceResult *result)
             bar->m_full = false;
         }
     }
-    CBoostBar *last = &((CCarEntity *)racer)->m_racer->progress.boostBar;
+    CBoostBar *last = &car->m_racer->progress.boostBar;
     last->m_locked = false;
     last->m_usedWhileLocked = false;
 }
 
 // FUNCTION: 0x000273d0
-void CB3StageLogic::OnNonFatalCollision(CRacer *racer, int arg)
+void CB3StageLogic::OnNonFatalCollision(CCarEntity *car, CB3TrafficVehicle *vehicle)
 {
-    HandleNonFatalCollision(&((CCarEntity *)racer)->m_racer->progress, arg);
+    HandleNonFatalCollision(&car->m_racer->progress, (int)vehicle);
 }
 
 // FUNCTION: 0x000273f0 ?OnTakedown@CModeSlots@@UAEXPAUCRacer@@0@Z

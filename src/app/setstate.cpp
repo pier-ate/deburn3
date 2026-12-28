@@ -4,7 +4,7 @@
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/constvector.h"
-extern const CConstVector kXAxis, kYAxis, kZAxis;       // 0x003F8110, 0x003F8120, 0x003F8130: see g_unread3F8200 below
+extern const CConstVector kXAxis, kYAxis, kZAxis;       // 0x003F8110, 0x003F8120, 0x003F8130: see g_middleGrey below
 #include "core/consts/worldaxes.h"
 #include "core/consts/unitscale.h"
 #include "core/consts/matrixaxes.h"
@@ -86,7 +86,7 @@ void CStateMachine::SetState(CgsID id, int arg)
 #include "core/vec4init.h"
 // g_vecX, g_vecY and g_vecZ are other names of kXAxis, kYAxis and kZAxis (0x3F8110-0x3F813F, core/consts/worldaxes.h) in this
 // file, so these three must be visible to the linker (the `extern` line at the top).
-CVec4F g_unread3F8200(0.5f, 0.5f, 0.5f, 1.0f);           // 0x003F8200 a middle grey; nothing reads it
+CVec4F g_middleGrey(0.5f, 0.5f, 0.5f, 1.0f);           // 0x003F8200 a middle grey; nothing reads it
 CVec4F g_vecOriginData(0.0f, 0.0f, 0.0f, 0.0f);          // 0x004A1F70
 // CVec4 is a struct, so its letter in these names must be U. With another letter the linker reports nothing, and every reader
 // of an axis gets wrong numbers.

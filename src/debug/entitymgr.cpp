@@ -258,7 +258,7 @@ struct SWallColour : CVec4
 // Section ranges that switch the walls on, keyed by the race's two header words (0x3F7660, two entries).
 struct SWallSection
 {
-    CgsID key;                          // +0x00 compared with the id at g_raceState.f0c / f10
+    CgsID key;                          // +0x00 compared with the id at g_raceState.trackIdLo / Hi
     int lo1, hi1, a1, b1;               // +0x08 section range, node offset, flip flag
     int lo2, hi2, a2, b2;               // +0x18
 };
@@ -604,7 +604,7 @@ void SDebugWallBuffer::BuildWalls(int player)
     int i;
     int want, flip;
     for (i = 0; i < 2; i++) {
-        if (g_wallSections[i].key == *(const CgsID *)&g_raceState.f0c) {    // one 64-bit id over two members
+        if (g_wallSections[i].key == *(const CgsID *)&g_raceState.trackIdLo) {    // one 64-bit id over two members
             if (section > g_wallSections[i].lo1 && section < g_wallSections[i].hi1) {
                 want = g_wallSections[i].a1;
                 flip = g_wallSections[i].b1;

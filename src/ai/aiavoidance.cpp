@@ -38,11 +38,11 @@ extern const float krInvMoveTime;       // visible outside: aiavoidance.h's g_ai
 const float krFreeSpaceMargin = 0.2f;
 const float krMinAvoidSpeed   = 50.0f;
 
-extern int g_ai3F72C4;                  // 0x003F72C4 (starts at -1)
-extern int g_ai3F72C8;                  // 0x003F72C8
-extern int g_ai3F72CC;                  // 0x003F72CC
-extern int g_ai3F72D0;                  // 0x003F72D0
-extern int g_ai3F72D4;                  // 0x003F72D4
+extern int g_aiTotalMonitorId;                  // 0x003F72C4 (starts at -1)
+extern int g_aiMonitorId;                  // 0x003F72C8
+extern int g_aiCarMonitorId;                  // 0x003F72CC
+extern int g_raceCarMonitorId;                  // 0x003F72D0
+extern int g_aiDriverMonitorId;                  // 0x003F72D4
 
 // These two are inline members that the compiler nevertheless calls from GenerateTarget 0x16C4B0. The local `n` must stay:
 // GenerateTarget's code depends on it.
@@ -1460,17 +1460,17 @@ void CB3AIAvoidanceMap::CalculateCarPositionInMap()
 // CB3World::Construct (0x1A9EC0, 0x1A9F00). All pointers must be written through `raw`, planner+0 as well.
 void ResetAIDriver(CB3AICar *self, int)
 {
-    if (g_ai3F72C4 == -1)
-        g_ai3F72C4 = 0;
-    if (g_ai3F72D0 == -1)
-        g_ai3F72D0 = 0;
-    if (g_ai3F72C8 == -1)
-        g_ai3F72C8 = 0;
-    if (g_ai3F72CC == -1)
-        g_ai3F72CC = 0;
+    if (g_aiTotalMonitorId == -1)
+        g_aiTotalMonitorId = 0;
+    if (g_raceCarMonitorId == -1)
+        g_raceCarMonitorId = 0;
+    if (g_aiMonitorId == -1)
+        g_aiMonitorId = 0;
+    if (g_aiCarMonitorId == -1)
+        g_aiCarMonitorId = 0;
     self->m_loadState = 0;
-    if (g_ai3F72D4 == -1)
-        g_ai3F72D4 = 0;
+    if (g_aiDriverMonitorId == -1)
+        g_aiDriverMonitorId = 0;
     CAIPlanner *planner = &self->m_planner;
     AIResetShared();
     void **raw = (void **)self;
@@ -1489,11 +1489,11 @@ void ResetAIDriver(CB3AICar *self, int)
 }
 
 // ==== data this file owns ====
-int g_ai3F72C0 = -1;                                     // 0x003F72C0
-int g_ai3F72C4 = -1;                                     // 0x003F72C4
-int g_ai3F72C8 = -1;                                     // 0x003F72C8
-int g_ai3F72CC = -1;                                     // 0x003F72CC
-int g_ai3F72D0 = -1;                                     // 0x003F72D0
-int g_ai3F72D4 = -1;                                     // 0x003F72D4
-int g_ai3F72D8 = -1;                                     // 0x003F72D8
+int g_aiAvoidanceMonitorId = -1;                                     // 0x003F72C0
+int g_aiTotalMonitorId = -1;                                     // 0x003F72C4
+int g_aiMonitorId = -1;                                     // 0x003F72C8
+int g_aiCarMonitorId = -1;                                     // 0x003F72CC
+int g_raceCarMonitorId = -1;                                     // 0x003F72D0
+int g_aiDriverMonitorId = -1;                                     // 0x003F72D4
+int g_aiTargetMonitorId = -1;                                     // 0x003F72D8
 // ==== end of data ====

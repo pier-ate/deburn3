@@ -83,13 +83,13 @@ void __stdcall FlowStepB(CB3PostEventState *self, bool a, signed char code)
     self->m_asking = false;
     switch (code) {
     case 0:
-        View(&g_screenMgr.m_postEvent)->OpenStats((const unsigned short *)g_fe_467730, a);
+        View(&g_screenMgr.m_postEvent)->OpenStats((const unsigned short *)g_postEventScratch, a);
         return;
     case 1:
-        View(&g_screenMgr.m_postEvent)->OpenResults((const unsigned short *)g_fe_467730, a);
+        View(&g_screenMgr.m_postEvent)->OpenResults((const unsigned short *)g_postEventScratch, a);
         return;
     case 2:
-        View(&g_screenMgr.m_postEvent)->OpenTotals(a, (const unsigned short *)g_fe_467730);
+        View(&g_screenMgr.m_postEvent)->OpenTotals(a, (const unsigned short *)g_postEventScratch);
         return;
     }
     if (g_frontEndRequest.m_crashParty) {
@@ -129,7 +129,7 @@ static __forceinline void FlowEndSequence()
 // ends in `break` must not end in `return`.
 void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
 {
-    CFeListPos *list = (CFeListPos *)g_fe_467730;
+    CFeListPos *list = (CFeListPos *)g_postEventScratch;
     switch (msg) {
     case FLOW_MSG_RESULT:
         if (m_asking) {
@@ -233,4 +233,4 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
 #include "profile/calculateddata.h"
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
-unsigned short *g_fe_467730[2];                          // 0x00467730
+unsigned short *g_postEventScratch[2];                          // 0x00467730

@@ -24,7 +24,7 @@ const char  *XlUserStatus(XlUserRefT *r, int s) { ESC(r); g_lib(9); return (cons
 int          XlUserGetError(XlUserRefT *r, int s) { ESC(r); g_lib(10); return s + g_sink; }
 void         XlUserSetState(XlUserRefT *r, int s) { ESC(r); g_lib(s + 11); }
 int          XlUserGetState(XlUserRefT *r) { ESC(r); g_lib(12); return g_sink; }
-int          XlUserGetLanguage(char *buf, int size) { ESC(buf); g_lib(13); buf[0] = (char)size; return g_sink; }
+int          XlUserGetAcceptedInvite(char *buf, int size) { ESC(buf); g_lib(13); buf[0] = (char)size; return g_sink; }
 const char  *TagFieldFind(const char *rec, const char *tag) { ESC(rec); ESC(tag); g_lib(14); return rec + *tag; }
 int          TagFieldGetNumber(const char *f, int def) { ESC(f); g_lib(15); return *f + def; }
 int          TagFieldGetString(const char *f, char *buf, int size, const char *def) { ESC(f); ESC(buf); ESC(def); g_lib(16); buf[0] = *def; return size; }
@@ -33,7 +33,7 @@ int sprintf(char *buf, const char *fmt, ...) { ESC(buf); ESC(fmt); g_lib(17); bu
 PIN_FUNC(NetConnStartup); PIN_FUNC(NetConnClose); PIN_FUNC(NetConnStatus); PIN_FUNC(NetConnShutdown);
 PIN_FUNC(NetConnIdle); PIN_FUNC(SocketInAddrGetText); PIN_FUNC(XlUserCreate); PIN_FUNC(XlUserDestroy);
 PIN_FUNC(XlUserStatus); PIN_FUNC(XlUserGetError); PIN_FUNC(XlUserSetState); PIN_FUNC(XlUserGetState);
-PIN_FUNC(XlUserGetLanguage); PIN_FUNC(TagFieldFind); PIN_FUNC(TagFieldGetNumber); PIN_FUNC(TagFieldGetString);
+PIN_FUNC(XlUserGetAcceptedInvite); PIN_FUNC(TagFieldFind); PIN_FUNC(TagFieldGetNumber); PIN_FUNC(TagFieldGetString);
 PIN_FUNC(sprintf);
 
 INT WSAAPI XNetUnregisterKey(const XNKID *k) { ESC(k); g_lib(20); return g_sink; }

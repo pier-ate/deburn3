@@ -147,7 +147,7 @@ public:
     char            m_drawPose[0x1040];     // +0x363C0 SCarDamage (physics/cardamage.h): filled for each car as it is drawn
     int             m_37400;                // +0x37400
     int             m_37404;                // +0x37404
-    float           m_37408[26];            // +0x37408 three rows of eight, then two more
+    float           m_paintLevels[26];            // +0x37408 three rows of eight, then two more
     char            m_pad37470[0x374F0 - 0x37470];
     bool            m_modelRead;            // +0x374F0 set by the load queue when a model is in
     signed char     m_loadingModel;         // +0x374F1 index into m_modelIds
@@ -172,7 +172,7 @@ public:
     bool UpdateLoad();                                  // 0x1A13F0 (this=EAX): the traffic load state machine (CB3World::Prepare step), true when done
     bool UpdateModelLoad();                             // 0x1A4260 (this on the stack, ret 4): steps the .btv traffic model loads, true when done
     // 0x1A55D0 (this=ECX, i=EAX, three stack arguments, ret 0xC): queues the glow of lamp i of CTrafficData::glowPoints
-    void Streak(int i, const CVec4 *origin, const CVec4 *vel, const struct CTrafficRacer *racer);
+    void DrawLightGlow(int i, const CVec4 *origin, const CVec4 *vel, const struct CTrafficRacer *racer);
     // 0x1A2B20 (this on the stack, ret 0x38).
     CB3TrafficVehicle *SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, struct CTrafficPath *path, float pathParam,
                      float nodeValue, float flow, unsigned char a0, unsigned char a1, unsigned char a2);

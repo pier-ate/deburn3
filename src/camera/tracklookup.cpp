@@ -11,7 +11,7 @@
 
 // The file's own constants, in the game's order: twenty of each, for the crash events (two
 // per place) and what they give. No function of this file reads them; the readers are in the front end.
-extern const signed char g_unread39E960[20] = {         // 0x0039E960 track of each event, as g_milestoneTrack; no reader found
+extern const signed char g_crashEventTracks[20] = {         // 0x0039E960 track of each event, as g_milestoneTrack; no reader found
     4, 4, 2, 2, 0, 0, 12, 12, 14, 14, 16, 16, 18, 18, 28, 28, 30, 30, 32, 32,
 };
 extern const int g_messageTextIds[20] = {               // 0x0039E978 text id of a racer's message (hud/letterbox.cpp, moviescreen.cpp)

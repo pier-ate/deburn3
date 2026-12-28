@@ -53,8 +53,6 @@ int LobbyRequestGetId(void *request) { return request ? *(int *)((char *)request
 void *LobbyApiGetInfo(LobbyApiT *api, int tag) { return LobbyApiGetRecord(api, tag); }
 // PORT 0x0021B0A0 LobbyApiDestroySession = LobbySessionDestroy
 void LobbyApiDestroySession(LobbySessionT *session) { LobbySessionDestroy(session); }
-// PORT 0x00210D80 XlUserGetLanguage = XlUserGetName (the state text of the friend whose invitation was accepted; 1 when there is one)
-int XlUserGetLanguage(char *buf, int size) { return XlUserGetName(buf, (unsigned)size); }
 }
 
 // PORT 0x00210CC0 SessionHelper_210CC0 = XlUserLaunch (the exit prompt's default arm: on the Xbox it leaves for the

@@ -1,4 +1,4 @@
-// Harness driver for src/app/boottask.cpp: the boot task's Reset/Stop through its vtable (the
+// Harness driver for src/app/boottask.cpp: the boot task's Reset/Release through its vtable (the
 // task base pointer) and the online pad reads.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // (esc525: the game's inline budget; without it LTCG expands Render's `vector constructor iterator` call 0x135FA.)
@@ -21,12 +21,12 @@ CCarViewer g_bootTask;
 CStageBase *volatile g_task = &g_bootTask;
 
 // Stand-ins for the other slots (their bodies are elsewhere in the original).
-void CChildGroup::Init() { g_sink = 0; }
-void CChildGroup::Deactivate() { g_sink = 1; }
-bool CChildGroup::Activate() { g_sink = 2; return g_sink != 0; }
-void CChildGroup::Stop() { g_sink = 3; }
-void CChildGroup::Notify(float dt) { g_sink = (int)dt; }
-void CChildGroup::SetChildren(SGroupChild *, int count) { g_sink = count; }
+void CGtCamera::Construct() { g_sink = 0; }
+void CGtCamera::Destruct() { g_sink = 1; }
+bool CGtCamera::Prepare() { g_sink = 2; return g_sink != 0; }
+void CGtCamera::Release() { g_sink = 3; }
+void CGtCamera::Update(float dt) { g_sink = (int)dt; }
+void CGtCamera::SetBehaviours(CGtCameraBehaviourDef *, int count) { g_sink = count; }
 bool CTaskLink::IsFinished() { return false; }
 int CTaskLink::GetLapCount() { return 0; }
 // 0x17450: this=ECX.

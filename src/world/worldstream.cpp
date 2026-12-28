@@ -467,7 +467,7 @@ static __forceinline void FindGeometrySlot(CWorldStream *stream, int lightSlot, 
 // the lighting block (m_lightSection) and the geometry slot (m_geometrySlot) for the racer's section.
 bool CWorldStream::Follow()
 {
-    if (*(unsigned __int64 *) & g_raceState.f0c == 0) {
+    if (*(unsigned __int64 *) & g_raceState.trackIdLo == 0) {
         return true;
     }
     Update();

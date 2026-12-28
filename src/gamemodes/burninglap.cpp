@@ -151,15 +151,15 @@ bool CB3OfflineBurningLapLogic::StartReplay()
 }
 
 // FUNCTION: 0x00024940
-void CB3OfflineBurningLapLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
+void CB3OfflineBurningLapLogic::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
-    HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);
+    HandleCrashStart(result, &car->m_racer->progress);
 }
 
-// The online race's and the online road rage's, the same body once more; the linker folds the two.
-void CModeCStated::OnCrashStart(CRacer *racer, const CRaceResult *result)
+// The online race's and the online road rage's (slot 18 of 0x3A9528 and 0x3AA240), the same body once more; the linker folds the two.
+void CModeCStated::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
-    HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);
+    HandleCrashStart(result, &car->m_racer->progress);
 }
 
 // FUNCTION: 0x00024960

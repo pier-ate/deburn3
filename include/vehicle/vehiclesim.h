@@ -134,9 +134,6 @@ char *SkipBlockHeader(char *text);
 struct CNetSession;
 void ResetPeerStates(CNetSession *session);
 
-// 0x00118E60 (partState=EDI, sub-object=ESI, no stack arguments; saves EBX).
-void Func_118E60(void *partState, void *sub);
-
 extern struct CTuningBank g_tuningBank; // 0x00478A50 the six registered tuning records: physics/vehicletuning.h
 
 // A scroll position in a short list (the object at CVehicle+0x1448): index at +0x80, count at +0x84.
@@ -152,8 +149,8 @@ struct CListCursor
     void Prev();                // 0x0011A7E0 (this=EAX)
 };
 
-extern int  g_netStampLead8;            // 0x003EBDC0 (g_netStampLead+0x8, init -1)
-extern bool g_netClockFlag;             // 0x004A1D8C (g_netClock+0x8)
+extern int  g_aiPhysicsMonitorId;            // 0x003EBDC0 (g_latencyOffset+0x8, init -1)
+extern bool g_aiPhysicsRegistered;             // 0x004A1D8C (g_netClock+0x8)
 
 // 0x0011ABB0 (a=EAX, b=ECX): true when b is within 0.5 of a in height and within sqrt(0.2) in the ground plane.
 bool PointsClose(const CVec4 *b, const CVec4 *a);
@@ -198,7 +195,7 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt);
 // 0x0018DA00 (racer=ESI; vehiclemodel.cpp).
 void UpdateWobble(void *racer);
 extern float g_rumbleAnchorPad;         // 0x003EBF5C (.data, 0.5)
-extern int   g_3EBF60;                  // 0x003EBF60 (.data, init -1)
+extern int   g_raceCarPhysicsMonitorId;                  // 0x003EBF60 (.data, init -1)
 
 // A box with a basis/position matrix at +0x20 and the three half-extents at +0x60 (0x00108240's `this`).
 struct CBoxLimits

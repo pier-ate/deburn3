@@ -134,7 +134,7 @@ int CXNetLink::UpInterface()
         m_status = 2;
         m_addr = NetConnStatus(NETCONN_ADDR, NULL, 0);
         strcpy(m_addrText, SocketInAddrGetText(NetConnStatus(NETCONN_ADDR, NULL, 0)));
-        if (XlUserGetLanguage(inviteState, sizeof(inviteState))) {
+        if (XlUserGetAcceptedInvite(inviteState, sizeof(inviteState))) {
             m_invitePending = true;
             m_liveC7 = true;
             m_startedByInvite = true;

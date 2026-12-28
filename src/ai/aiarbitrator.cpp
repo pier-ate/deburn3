@@ -28,26 +28,26 @@
 #include "core/maths.h"
 #include "core/conv.h"
 
-extern int  g_ai3F7290;                 // 0x003F7290 (starts at -1)
-extern int  g_ai3F72D8;                 // 0x003F72D8 (starts at -1)
-extern int  g_ai3F72C0;                 // 0x003F72C0 (starts at -1)
+extern int  g_aiArbitratorMonitorId;                 // 0x003F7290 (starts at -1)
+extern int  g_aiTargetMonitorId;                 // 0x003F72D8 (starts at -1)
+extern int  g_aiAvoidanceMonitorId;                 // 0x003F72C0 (starts at -1)
 extern bool g_aiRandomSeeded;           // 0x004A1E28
 
 // FUNCTION: 0x0016a9f0
 // Caller 0x170645 (the AI driver set-up).
 void AIResetShared()
 {
-    if (g_ai3F7290 == -1)
-        g_ai3F7290 = 0;
-    if (g_ai3F72D8 == -1)
-        g_ai3F72D8 = 0;
+    if (g_aiArbitratorMonitorId == -1)
+        g_aiArbitratorMonitorId = 0;
+    if (g_aiTargetMonitorId == -1)
+        g_aiTargetMonitorId = 0;
     if (!g_aiRandomSeeded) {
         g_aiRandom.b = 0x02B9D6F8;
         g_aiRandom.a = 0xFD462907;
         g_aiRandomSeeded = true;
     }
-    if (g_ai3F72C0 == -1)
-        g_ai3F72C0 = 0;
+    if (g_aiAvoidanceMonitorId == -1)
+        g_aiAvoidanceMonitorId = 0;
 }
 
 // FUNCTION: 0x0016aa50
@@ -296,6 +296,6 @@ void CAIPlanner::UpdateAttack()
 }
 
 // ==== data this file owns ====
-int g_ai3F7290 = -1;                                     // 0x003F7290
+int g_aiArbitratorMonitorId = -1;                                     // 0x003F7290
 bool g_aiRandomSeeded = false;                           // 0x004A1E28
 // ==== end of data ====

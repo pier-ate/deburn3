@@ -18,7 +18,7 @@ va,name,from,to,row,confidence,kind
 0x011D90,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
 0x011E50,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
 0x011F10,HEADER_INLINE,src/core/vec4.cpp,src/app/boottask.cpp,2,low,inline copy
-0x013B20,FillInvalidIds,src/app/mathcopies.cpp,src/app/invalidids.cpp,3,low,split
+0x013B20,ResetCpuMonitors,src/app/mathcopies.cpp,src/app/invalidids.cpp,3,low,split
 0x01E5C0,OtherRegionHasNewEvent,src/profile/profile.cpp,src/profile/profile_r016.cpp,16,low,split
 0x01E5F0,FillRecordRow,src/profile/records.cpp,src/profile/recordrow.cpp,17,low,split
 0x01F6F0,MergeRecords,src/profile/records.cpp,src/profile/mergerecords.cpp,19,low,split

@@ -57,7 +57,7 @@ float g_breakerRandScale;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_breakerRandScale
 void *volatile harness_escape_ta[] = {&g_trackAudio};
 
-extern int g_audio3EC42C;
+extern int g_crashSoundMonitorId;
 // g_valueDB, g_forceRadiatorSteam: trackaudio.vdbptr.nogl.cpp
 extern const char *g_payloadSoundCfg;
 extern float g_crashStreamScaleStart;  extern float g_crashStreamScale;

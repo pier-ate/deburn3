@@ -33,8 +33,8 @@ const float krReplayTimeScale = 0.5f;
 inline float UnplacedConstants458(float r) { return r * krReplayTimeScale; }
 
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
-extern bool g_replayCamera;             // 0x0047A132
-extern int  g_replayCameraBase;         // 0x0047A134
+extern bool g_introClipLoaded;             // 0x0047A132
+extern int  g_cameraBuffer;         // 0x0047A134
 
 static const CgsID kCameraStateInactive = 0xBA38E6DC828A38A1ui64;
 static const CgsID kCameraStateRollingStart      = 0xBA38E8350DC6A797ui64;
@@ -77,7 +77,7 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
         }
         break;
     case STATEMSG_UPDATE:
-        if (g_crashSceneActive && g_replayCamera)
+        if (g_crashSceneActive && g_introClipLoaded)
             flow->m_camera.Update();
         break;
     case STATEMSG_LEAVE:
@@ -90,9 +90,9 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
 // Starts the replay camera when there is one, otherwise sub-state 2 (the normal view).
 void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
 {
-    if (g_crashSceneActive && g_replayCamera) {
+    if (g_crashSceneActive && g_introClipLoaded) {
         CFlowCamera camera;
-        camera.target = g_replayCameraBase + 0x340;
+        camera.target = g_cameraBuffer + 0x340;
         camera.time = 50;
         camera.mode = 1;
         camera.active = true;

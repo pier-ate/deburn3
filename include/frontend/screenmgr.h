@@ -495,7 +495,7 @@ private:
 };
 
 // size <= 0x4
-class C_vt_003ABE94 : public CScreenI12
+class CWaitForButtonPage : public CScreenI12
 {
 public:
     void Update();
@@ -1067,7 +1067,7 @@ public:
 typedef char CheckSize_CB3CarAwardPage[sizeof(CB3CarAwardPage) == 0x10 ? 1 : -1];
 
 // size <= 0x4
-class C_vt_003ABFFC : public CScreen
+class CB3OnlineWaitPage : public CScreen
 {
 public:
     void Update();                       // 0x20CD0 (empty)
@@ -1075,7 +1075,7 @@ public:
 };
 
 // A second screen class with both functions empty; the game shares one table (0x3ABFFC) between the two.
-class C_vt_003ABFFC_2 : public CScreen
+class CB3OnlineWaitingForPlayersPage : public CScreen
 {
 public:
     void Update();
@@ -1556,7 +1556,7 @@ public:
     CB3CarAwardPage  m_carAward;
     CB3EventPointsPage  m_eventPoints;
     CB3MoviePage  m_movie;
-    C_vt_003ABE94  m_s37F4;
+    CWaitForButtonPage  m_waitForButton;
     CB3PlayVideoPage  m_playVideo;
     CB3OnlineLobbyPageStorage  m_onlineLobby;
     CB3OnlineMenuPageStorage  m_onlineMenu;
@@ -1583,8 +1583,8 @@ public:
     CB3OnlineDupNameMenuPageStorage  m_onlineDupNameMenu;
     CB3OnlineOpenLobbyPageStorage  m_onlineOpenLobby;
     CB3OnlineGameOptionsPageStorage  m_onlineGameOptions;
-    C_vt_003ABFFC  m_sBC78;
-    C_vt_003ABFFC_2  m_sBC7C;
+    CB3OnlineWaitPage  m_onlineWait;
+    CB3OnlineWaitingForPlayersPage  m_onlineWaitingForPlayers;
     CB3OnlineCrashResultsPageStorage  m_onlineCrashResults;
     CB3OnlineUploadResultsPage  m_onlineUploadResults;
     CB3OnlinePlayerStatsPageStorage  m_onlinePlayerStats;

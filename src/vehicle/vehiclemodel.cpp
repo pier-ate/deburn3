@@ -862,7 +862,7 @@ public:
 class CSessionHandle
 {
 public:
-    virtual void V0(); virtual void V1(); virtual void V2(); virtual void V3(); virtual void V4(); virtual void V5();
+    virtual void Reset(); virtual void Start(); virtual void Update(); virtual void Render(); virtual void Stop(); virtual void IsFinished();
     virtual int  GetLapCount();
 };
 // The loaded .bgv model data at +0x50 (the value CLock::TryAcquire returns).
@@ -1141,7 +1141,7 @@ bool CB3RaceCar::Prepare()
         v->m_framesOffRoad = 0;
         v->m_speedSample = 0;
         v->m_speedSpread = 0.0f; v->m_speedSample0 = 0.0f; v->m_speedSample1 = 0.0f; v->m_speedSample2 = 0.0f; v->m_speedSample3 = 0.0f;
-        if (g_raceState.f10 | g_raceState.f0c) {    // f10 must stay first
+        if (g_raceState.trackIdHi | g_raceState.trackIdLo) {    // trackIdHi must stay first
             ((CB3Score *)&((CRacer *)v)->progress)->Prepare(v->m_slot);
             if (!g_raceOver)
                 ((CB3FinishedScore *)&((CRacer *)v)->progress.finalScore)->Prepare((short)(unsigned)v->m_slot);
@@ -1400,7 +1400,7 @@ void CB3RaceCar::Release()
             }
             v->m_model = 0;
         }
-        if (g_raceState.f10 | g_raceState.f0c) {     // f10 must stay first
+        if (g_raceState.trackIdHi | g_raceState.trackIdLo) {     // trackIdHi must stay first
             v->m_brakeLights = 0;
             v->m_rearLights = 0;
             {

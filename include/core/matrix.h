@@ -283,7 +283,7 @@ struct __declspec(align(16)) CMatrix
 };
 
 // CMatrix::GetQuat (0x00011B10) as a free function, for callers that work out the matrix's address before the
-// quaternion's (CChildGroup::Activate 0x1C8770). The body must stay the same: the linker joins the two.
+// quaternion's (CGtCamera::Prepare 0x1C8770). The body must stay the same: the linker joins the two.
 inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
 {
     // mat.row must be written out at each place, with the accessors: otherwise the two bodies differ and are not joined.
@@ -514,7 +514,7 @@ struct CQuatPos
     // Defined in src/app/mathcopies.cpp.
     CMatrix ToMatrix() const;
 
-    // The inverse: rotation part to the quaternion, translation copied (used by CChildGroup::Activate 0x1C8770).
+    // The inverse: rotation part to the quaternion, translation copied (used by CGtCamera::Prepare 0x1C8770).
     void FromMatrix(const CMatrix &m)
     {
         GetQuatOf(rot, m);

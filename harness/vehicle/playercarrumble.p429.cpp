@@ -17,13 +17,13 @@
 
 static void (*volatile g_fp429)();
 static volatile int g_s429;
-extern CRandom g_random478A40;
+extern CRandom g_playerCarRandom;
 static volatile float s_part[2];            // start-up values of wreckparts.cpp
 extern const float krSettleSpinSpeed = s_part[0], krPartRipOffLimit = s_part[1];
 #include "core/vec4init.h"
 static volatile float s_kPartAxisX[4]; extern const CVec4F kPartAxisX(s_kPartAxisX[0], s_kPartAxisX[1], s_kPartAxisX[2], s_kPartAxisX[3]);  // 0x0040ADE0
 static volatile float s_kPartAxisY[4]; extern const CVec4F kPartAxisY(s_kPartAxisY[0], s_kPartAxisY[1], s_kPartAxisY[2], s_kPartAxisY[3]);  // 0x0040ADF0
-void *volatile harness_escape_p429[] = { &g_random478A40 };
+void *volatile harness_escape_p429[] = { &g_playerCarRandom };
 
 // 0x120800: this=ECX, one stack argument, ret 4 (virtual; pinned in the driver).
 void CCarView::DoCrashBreaker(int arg)

@@ -23,11 +23,11 @@ int NoFlowActive();
 void CPlayerFlow_Stop(CB3PlayerCameraManager *f);
 // Tick 0x167940 globals (owned by other TUs).
 #define g_lastStepFrames IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
-#include "camera/cameratuning.h"              // g_flow47A105
+#include "camera/cameratuning.h"              // g_cameraPausedByKey
 float g_tickDt;
-// esc329: re-escaped g_flow47A105 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_tick[] = { &g_lastStepFrames, &g_flow47A105 };
-char *g_flow47A134;                     // 0x0047A134
+// esc329: re-escaped g_cameraPausedByKey (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+void *volatile harness_escape_tick[] = { &g_lastStepFrames, &g_cameraPausedByKey };
+char *g_cameraBufferBytes;                     // 0x0047A134
 
 // PrepareCameraBuffer 0x167220: globals and callees owned by other TUs.
 #include "game/locks.h"
@@ -36,12 +36,12 @@ struct CRaceCamData;
 __declspec(align(16)) char g_statusTableStorage[0x9F8];   // 0x003F9CC0 (tools/partmember.py)
 #pragma comment(linker, "/alternatename:?g_memoryManager@@3UCB3MemoryManagerXBox@@A=?g_statusTableStorage@@3PADA")
 void *volatile harness_escape_g_statusTable[] = { &g_memoryManager };
-extern CKfsLoad g_raceKfsLoad;            // 0x0047A0D0
-extern int g_raceCamStep;            // 0x0047A12C
-extern bool g_raceAfterClip;          // 0x0047A130
-extern bool g_raceCam47A131;          // 0x0047A131
-extern bool g_replayCamera;           // 0x0047A132
-void *volatile harness_escape_cam[] = { &g_memoryManager.m_raceCameraData, &g_raceKfsLoad };
+extern CB3CameraEditor g_cameraEditor;            // 0x0047A0D0
+extern int g_cameraLoadStep;            // 0x0047A12C
+extern bool g_afterClipLoaded;          // 0x0047A130
+extern bool g_replayClipLoaded;          // 0x0047A131
+extern bool g_introClipLoaded;           // 0x0047A132
+void *volatile harness_escape_cam[] = { &g_memoryManager.m_raceCameraData, &g_cameraEditor };
 bool PrepareCameraBuffer();
 
 // CB3PlayerCameraStateCrashMode::OnMessage 0x167F50: callees owned by other TUs.
@@ -115,7 +115,7 @@ int CLock::TryAcquire(int id)
 void InitCamTuning(char *p) { *(int *)p = 0; *(int *)(p + 4) = 0; g_fp(); }
 // 0x161DE0: mode=EAX, ld and buf on the stack (ret 8).
 static void *volatile g_kfsBuf;
-int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
+int __stdcall KfsLoadStep(CB3CameraEditor *ld, void *buf, int mode)
 {
     g_sink = mode;
     CONV_STACK(ld); CONV_STACK(buf);

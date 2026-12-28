@@ -118,8 +118,8 @@ extern float g_offroadPeriodMax;       // 0x003EC324 40
 // Sound/Esm value-DB registration state (.data). The two ids are lazily reset from -1.
 extern const char *g_esmCfgPath;        // 0x003EC2DC "../export/ValueDB/Sound/Esm.cfg"
 extern const char *g_esmGroup;          // 0x003EC2E0 "Sound/Esm"
-extern int g_esmId1;                    // 0x003EC2E4
-extern int g_esmId2;                    // 0x003EC2E8
+extern int g_esmMonitorId1;                    // 0x003EC2E4
+extern int g_esmMonitorId2;                    // 0x003EC2E8
 extern bool g_esmRegistered;            // 0x004A1DCD
 extern float g_esmAirSatTime;           // 0x003EC2FC
 extern float g_esmAirSatScalar;         // 0x003EC300
@@ -141,10 +141,10 @@ void CWaveBank::Init()
     m_3c = 0;
     for (int i = 0; i < 7; i++)
         m_prevParams[i] = 0.0f;
-    if (g_esmId1 == -1)
-        g_esmId1 = 0;
-    if (g_esmId2 == -1)
-        g_esmId2 = 0;
+    if (g_esmMonitorId1 == -1)
+        g_esmMonitorId1 = 0;
+    if (g_esmMonitorId2 == -1)
+        g_esmMonitorId2 = 0;
     if (g_esmRegistered)
         return;
     g_valueDB->m_registry.RegisterFloat("Rpm Modulation Max Amplitude", g_esmGroup, &g_rpmModulationAmplitude, g_esmCfgPath, 0.0f, 0.0f, 0, 0);
@@ -597,8 +597,8 @@ extern const float g_k3A2808;
 extern const char *g_trafficCfgPath;
 extern const char *g_esmCfgPath;
 extern const char *g_esmGroup;
-extern int g_esmId1;
-extern int g_esmId2;
+extern int g_esmMonitorId1;
+extern int g_esmMonitorId2;
 extern float g_esmAirSatTime;
 extern float g_esmAirSatScalar;
 extern float g_esmLandModTime;

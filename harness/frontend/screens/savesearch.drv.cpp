@@ -15,8 +15,8 @@
 #include "../flow/w4a_align.h"
 #include "common/align.h"
 
-unsigned short *g_fe_467730[2];
-void *volatile g_escapeP[] = { &g_feFade.m_strings.m_next, &g_fe_467730 };
+unsigned short *g_postEventScratch[2];
+void *volatile g_escapeP[] = { &g_feFade.m_strings.m_next, &g_postEventScratch };
 
 // 0x1B4520: this in ECX, root in EAX.
 int CSaveDevice::CountSaves(const char *root)

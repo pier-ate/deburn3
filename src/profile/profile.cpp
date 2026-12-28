@@ -249,8 +249,8 @@ bool ResetCalculatedData(CB3ProfileCalculatedData *data)
 }
 
 extern const signed char g_rankTable[20];       // 0x0039DD20 (rank within a block of 20 unlockables)
-CVehicle      *FindVehicle(int index);          // 0x157760 (cdecl)
-CVehicleClass *FindVehicleClass(int index);     // 0x157850 (cdecl)
+CChallengeInfo  *FindCrashEventChallenge(int index);        // 0x157760 (cdecl)
+CChallengeGroup *FindCrashEventChallengeGroup(int index);     // 0x157850 (cdecl)
 
 // FUNCTION: 0x0001b4a0
 // Counts a takedown by the local player into the stats counters: `event` is the racer taken down, and the player's combo tells
@@ -317,37 +317,19 @@ bool ResetProfile(SProfileRecord *record)
     return true;
 }
 
-// A vehicle's lookup key at +0x28 (the field behind the 0x1B640 search).
-struct CVehicleKeyView
-{
-    char          pad00[0x28];
-    int           key;                  // +0x28
-    char          pad2C[0x34 - 0x2C];
-    CVehicleInfo *info;                 // +0x34
-    char          pad38[0x40 - 0x38];
-};
-
-// A vehicle class from its vehicles pointer on (0x18 bytes in all).
-struct SClassTail
-{
-    CVehicle *vehicles;                 // +0x10 of the class
-    int       numVehicles;              // +0x14
-    char      pad08[0x10];
-};
-
 // FUNCTION: 0x0001b640
-// The id of the first vehicle in the database whose key matches (0 = none).
-CgsID __stdcall FindVehicleIdByKey(int key)
+// The event id of the first challenge whose key matches (0 = none).
+CgsID __stdcall FindEventIdByKey(int key)
 {
-    for (int g = 0; g < g_vehicleDb->numGroups; g++) {
-        CVehicleGroup *group = &g_vehicleDb->groups[g];
-        for (int c = 0; c < group->numClasses; c++) {
-            CVehicleClass *cls = &group->classes[c];
-            int numVehicles = cls->numVehicles;
-            for (int i = 0; i < numVehicles; i++) {
-                CVehicleKeyView *v = &((CVehicleKeyView *)cls->vehicles)[i];
-                if (v->key == key)
-                    return v->info->id;
+    for (int g = 0; g < g_progressionData->numSets; g++) {
+        CChallengeSet *group = &g_progressionData->sets[g];
+        for (int c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            int count = cls->numChallenges;
+            for (int i = 0; i < count; i++) {
+                CChallengeInfo *challenge = &cls->challenges[i];
+                if (challenge->key == key)
+                    return challenge->stages->id;
             }
         }
     }
@@ -380,12 +362,6 @@ bool __stdcall IsNewRace(int best, SProfileRecord *profile, int event);
 bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x);
 bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);   // flag=EAX, record=EBX
 
-// The front end's selection: +0x34 points to an entry whose id (+8) names an event or a vehicle.
-struct SFeSelectView
-{
-    char          pad00[0x34];
-    CVehicleInfo *info;                 // +0x34
-};
 extern const signed char g_milestoneTrack[10];  // 0x0039DE40 track index of each milestone
 extern const unsigned g_milestoneNeed[10];      // 0x0039DE4C total needed
 
@@ -796,22 +772,6 @@ void LockEverything(SProfileRecord *record)
 
 // ---- what ApplyProfile unlocks ----
 
-// An entry of the event database (0x40 bytes) as the unlock passes see it. Its info names either a
-// race (FindEvent) or a crash junction (g_crashEventIds); info's own first id is the track variant.
-struct SUnlockEntry
-{
-    char          pad00[0x1C];
-    unsigned      flags;                // +0x1C 0 = always; 1 = the previous one played; 2 = the
-                                        //       record's burnoutPoints reach `need`; 8 = by keys (0x10: any, else all); 4 = "played"
-                                        //       means won; 0x20 = no earlier sibling played; 0x1C00 = mark won
-    unsigned      need;                 // +0x20
-    unsigned char keys[4];              // +0x24 FindVehicleIdByKey keys (0xFF = none)
-    char          pad28[0x34 - 0x28];
-    CVehicleInfo *info;                 // +0x34
-    char          pad38[0x40 - 0x38];
-};
-struct SUnlockInfo { CgsID track; CgsID id; };  // CVehicleInfo with its first id named
-
 static inline int VehicleSlot(CgsID id)
 {
     for (int i = 0; i < kNumCrashEventIds; i++)
@@ -820,10 +780,9 @@ static inline int VehicleSlot(CgsID id)
     return -1;
 }
 // FUNCTION: 0x0001c340
-// Which races (m_eventUnlocked) and crash junctions (m_crashUnlocked) a profile has unlocked, from the rules of the event
-// database's entries (SUnlockEntry::flags above). g_vehicleDb and its CVehicle... types are the database of events, not of
-// cars. The first pass handles the races, the second the crash junctions by the same rules. A later rule overwrites an
-// earlier one.
+// Which races (m_eventUnlocked) and crash junctions (m_crashUnlocked) a profile has unlocked, from the rules of the
+// challenges (CChallengeInfo::flags, assets/vehicledb.h). The first pass handles the races, the second the crash junctions
+// by the same rules. A later rule overwrites an earlier one.
 // Must stay: one set of variables for both passes, and the arrays cleared by loops.
 void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
 {
@@ -834,22 +793,22 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
     CgsID id;
     int level;
     int g, i, c;
-    CVehicleGroup *group;
-    CVehicleClass *cls;
-    SUnlockEntry *e;
+    CChallengeSet *group;
+    CChallengeGroup *cls;
+    CChallengeInfo *e;
     for (i = 0; i < kNumEvents; i++)
         g_calculatedData.m_eventUnlocked[i] = 0;
     for (i = 0; i < kNumUnlockables; i++)
         g_calculatedData.m_crashUnlocked[i] = 0;
     g_calculatedData.m_numEventsUnlocked = 0;
     g_calculatedData.m_numCrashesUnlocked = 0;
-    for (g = 0; g < g_vehicleDb->numGroups; g++) {
-        group = &g_vehicleDb->groups[g];
-        for (c = 0; c < group->numClasses; c++) {
-            cls = &group->classes[c];
-            for (i = 0; i < cls->numVehicles; i++) {
-                e = &((SUnlockEntry *)cls->vehicles)[i];
-                int ev = FindEvent(e->info->id);
+    for (g = 0; g < g_progressionData->numSets; g++) {
+        group = &g_progressionData->sets[g];
+        for (c = 0; c < group->numGroups; c++) {
+            cls = &group->groups[c];
+            for (i = 0; i < cls->numChallenges; i++) {
+                e = &cls->challenges[i];
+                int ev = FindEvent(e->stages->id);
                 if (ev == -1)
                     continue;
                 if (e->flags & 0x1C00)
@@ -875,7 +834,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
                     for (int k = 0; k < 4; k++) {
                         if (e->keys[k] != 0xFF) {
                             played = false;
-                            id = FindVehicleIdByKey(e->keys[k]);
+                            id = FindEventIdByKey(e->keys[k]);
                             if (id == 0) {
                                 if (any) {
                                     result = true;
@@ -915,7 +874,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
                     flags = e->flags;
                     result = true;
                     for (int j = 0; j < i; j++) {
-                        int ev2 = FindEvent(((SUnlockEntry *)cls->vehicles)[j].info->id);
+                        int ev2 = FindEvent(cls->challenges[j].stages->id);
                         if (ev2 == -1)
                             continue;
                         level = r->raceMedal[ev2];
@@ -936,13 +895,13 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
             }
         }
     }
-    for (g = 0; g < g_vehicleDb->numGroups; g++) {
-        group = &g_vehicleDb->groups[g];
-        for (c = 0; c < group->numClasses; c++) {
-            cls = &group->classes[c];
-            for (i = 0; i < cls->numVehicles; i++) {
-                e = &((SUnlockEntry *)cls->vehicles)[i];
-                int v = VehicleSlot(e->info->id);
+    for (g = 0; g < g_progressionData->numSets; g++) {
+        group = &g_progressionData->sets[g];
+        for (c = 0; c < group->numGroups; c++) {
+            cls = &group->groups[c];
+            for (i = 0; i < cls->numChallenges; i++) {
+                e = &cls->challenges[i];
+                int v = VehicleSlot(e->stages->id);
                 if (v == -1)
                     continue;
                 if (e->flags & 0x1C00)
@@ -967,7 +926,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
                     for (int k = 0; k < 4; k++) {
                         if (e->keys[k] != 0xFF) {
                             played = false;
-                            id = FindVehicleIdByKey(e->keys[k]);
+                            id = FindEventIdByKey(e->keys[k]);
                             if (id == 0) {
                                 if (any) {
                                     result = true;
@@ -1007,7 +966,7 @@ void __stdcall EvaluateChallengeUnlocking(SProfileRecord *r)
                     flags = e->flags;
                     result = true;
                     for (int j = 0; j < i; j++) {
-                        int v2 = VehicleSlot(((SUnlockEntry *)cls->vehicles)[j].info->id);
+                        int v2 = VehicleSlot(cls->challenges[j].stages->id);
                         if (v2 == -1)
                             continue;
                         level = r->crashMedal[v2];
@@ -1420,7 +1379,7 @@ void __stdcall EvaluateMedals(SProfileRecord *r)
 {
     CB3ProfileCalculatedData &s = g_calculatedData;
     int g, i, c;
-    CVehicleGroup *group;
+    CChallengeSet *group;
     s.m_medals[0].byLevel[0] = 0;
     s.m_medals[1].byLevel[0] = 0;
     s.m_medals[2].byLevel[0] = 0;
@@ -1473,16 +1432,16 @@ void __stdcall EvaluateMedals(SProfileRecord *r)
     s.m_medalsByKind[3].total = 0;
     s.m_medalsByKind[4].total = 0;
     s.m_medalsByKind[5].total = 0;
-    for (g = 0; g < g_vehicleDb->numGroups; g++) {
-        group = &g_vehicleDb->groups[g];
-        for (c = 0; c < group->numClasses; c++) {
-            CVehicleClass *cls = &group->classes[c];
-            for (i = 0; i < cls->numVehicles; i++) {
-                SUnlockEntry *e = &((SUnlockEntry *)cls->vehicles)[i];
-                int ev = FindEvent(((const SUnlockInfo *)e->info)->id);
+    for (g = 0; g < g_progressionData->numSets; g++) {
+        group = &g_progressionData->sets[g];
+        for (c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            for (i = 0; i < cls->numChallenges; i++) {
+                CChallengeInfo *e = &cls->challenges[i];
+                int ev = FindEvent(e->stages->id);
                 if (ev == -1)
                     continue;
-                int t = TrackIndexOf(((const SUnlockInfo *)e->info)->track);
+                int t = TrackIndexOf(e->stages->track);
                 if (t == -1)
                     continue;
                 int region = TrackRegionAt(t);
@@ -1537,16 +1496,16 @@ void __stdcall EvaluateMedals(SProfileRecord *r)
             }
         }
     }
-    for (g = 0; g < g_vehicleDb->numGroups; g++) {
-        group = &g_vehicleDb->groups[g];
-        for (c = 0; c < group->numClasses; c++) {
-            CVehicleClass *cls = &group->classes[c];
-            for (i = 0; i < cls->numVehicles; i++) {
-                SUnlockEntry *e = &((SUnlockEntry *)cls->vehicles)[i];
-                int v = VehicleSlot(((const SUnlockInfo *)e->info)->id);
+    for (g = 0; g < g_progressionData->numSets; g++) {
+        group = &g_progressionData->sets[g];
+        for (c = 0; c < group->numGroups; c++) {
+            CChallengeGroup *cls = &group->groups[c];
+            for (i = 0; i < cls->numChallenges; i++) {
+                CChallengeInfo *e = &cls->challenges[i];
+                int v = VehicleSlot(e->stages->id);
                 if (v == -1)
                     continue;
-                int t = TrackIndexOf(((const SUnlockInfo *)e->info)->track);
+                int t = TrackIndexOf(e->stages->track);
                 if (t == -1)
                     continue;
                 int region = TrackRegionAt(t);
@@ -1655,7 +1614,7 @@ void EvaluateGameCounts(SProfileRecord *record)
 // `vehicle` and `index` must stay three variables.
 void SetChallengeMedalPending(int level, SProfileRecord *r)
 {
-    CgsID id = ((SFeSelectView *)g_pickedSeriesSlot)->info->id;
+    CgsID id = ((CChallengeInfo *)g_pickedSeriesSlot)->stages->id;
     int index;
     int event = FindEvent(id);
     char isEvent;
@@ -1717,23 +1676,15 @@ int __stdcall HighestCrashEventGroup(SProfileArg unused)
     return HighestCrashEventRank() / 13;
 }
 
-// A vehicle record as 0x1E1A0 sees it: a flag mask at +0x1C and four member keys at +0x24.
-struct SVehicleFlagView
-{
-    char          pad00[0x1C];
-    unsigned      flags;                // +0x1C
-    char          pad20[4];
-    unsigned char members[4];           // +0x24
-};
-// SVehicleFlagView::flags bits
+// CChallengeInfo::flags bits
 enum
 {
-    kVehFlagNeedsPrevEvent = 0x01,      // only after the preceding event
-    kVehFlagBonusPick      = 0x04,      // needs a level-3 pick
-    kVehFlagLinkedMembers  = 0x08,      // unlocked through one of members[]
-    kVehFlagSameClass      = 0x20       // unlocked by an event of the same class
+    kChallengeAfterPrevious = 0x01,     // only after the preceding event
+    kChallengeNeedsGold     = 0x04,     // needs a gold medal
+    kChallengeByKeys        = 0x08,     // unlocked through one of keys[]
+    kChallengeSameGroup     = 0x20      // unlocked by an event of the same group
 };
-enum { kNoMember = 0xFF };
+enum { kNoChallengeKey = 0xFF };
 
 // FUNCTION: 0x0001e1a0 IsNewRace
 // Whether race `event` is new for the player: unlocked, not yet done, and either of the highest rank or opened by the race
@@ -1750,20 +1701,20 @@ bool __stdcall IsNewRace(int bestRank, SProfileRecord *profile, int event)
     char picked = p->lastRaceMedal;
     if (picked <= 0)
         return false;
-    const SVehicleFlagView *vehicle = (const SVehicleFlagView *)FindEventVehicle(event);
-    unsigned flags = vehicle->flags;
-    if (flags & kVehFlagBonusPick) {
+    const CChallengeInfo *challenge = FindEventChallenge(event);
+    unsigned flags = challenge->flags;
+    if (flags & kChallengeNeedsGold) {
         if (picked != 3 || p->prevRaceMedal == picked)
             return false;
     } else if (p->prevRaceMedal > 0) {
         return false;
     }
-    if ((flags & kVehFlagNeedsPrevEvent) && p->lastRace != event - 1)
+    if ((flags & kChallengeAfterPrevious) && p->lastRace != event - 1)
         return false;
-    if (flags & kVehFlagLinkedMembers) {
+    if (flags & kChallengeByKeys) {
         for (int k = 0; k < 4; k++) {
-            if (vehicle->members[k] != kNoMember) {
-                CgsID id = FindVehicleIdByKey(vehicle->members[k]);
+            if (challenge->keys[k] != kNoChallengeKey) {
+                CgsID id = FindEventIdByKey(challenge->keys[k]);
                 if (id != 0) {
                     int memberEvent = FindEvent(id);
                     if (memberEvent != -1 && memberEvent == p->lastRace)
@@ -1772,15 +1723,14 @@ bool __stdcall IsNewRace(int bestRank, SProfileRecord *profile, int event)
             }
         }
     }
-    if (!(flags & kVehFlagSameClass))
+    if (!(flags & kChallengeSameGroup))
         return false;
-    if (FindEventClass(p->lastRace) != FindEventClass(event))
+    if (FindEventChallengeGroup(p->lastRace) != FindEventChallengeGroup(event))
         return false;
 linked:
     return true;
 }
 
-struct SVehKeys { char pad00[0x1C]; unsigned flags; char pad20[4]; unsigned char keys[4]; };
 // FUNCTION: 0x0001e2b0 IsNewCrashEvent
 // The same for the crash event `vehicle`.
 bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int vehicle, int bestRank)
@@ -1795,9 +1745,9 @@ bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int vehicle, int bestRan
     signed char picked = view->lastCrashMedal;
     if (picked <= 0)
         return false;
-    const SVehKeys *veh = (const SVehKeys *)FindVehicle(vehicle);
-    unsigned flags = veh->flags;
-    if (flags & 4) {
+    const CChallengeInfo *challenge = FindCrashEventChallenge(vehicle);
+    unsigned flags = challenge->flags;
+    if (flags & kChallengeNeedsGold) {
         if (picked != 3)
             return false;
         if (view->prevCrashMedal == picked)
@@ -1806,14 +1756,14 @@ bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int vehicle, int bestRan
         if (view->prevCrashMedal > 0)
             return false;
     }
-    if (flags & 1) {
+    if (flags & kChallengeAfterPrevious) {
         if (view->lastCrashEvent != vehicle - 1)
             return false;
     }
-    if (flags & 8) {
+    if (flags & kChallengeByKeys) {
         for (int k = 0; k < 4; k++) {
-            if (veh->keys[k] != 0xFF) {
-                CgsID id = FindVehicleIdByKey(veh->keys[k]);
+            if (challenge->keys[k] != kNoChallengeKey) {
+                CgsID id = FindEventIdByKey(challenge->keys[k]);
                 if (id != 0) {
                     int index = FindCrashEventIndex(id);
                     if (index != -1 && index == view->lastCrashEvent)
@@ -1822,9 +1772,9 @@ bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int vehicle, int bestRan
             }
         }
     }
-    if (!(flags & 0x20))
+    if (!(flags & kChallengeSameGroup))
         return false;
-    if (FindVehicleClass(view->lastCrashEvent) != FindVehicleClass(vehicle))
+    if (FindCrashEventChallengeGroup(view->lastCrashEvent) != FindCrashEventChallengeGroup(vehicle))
         return false;
 linked:
     return true;

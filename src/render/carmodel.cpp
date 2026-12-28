@@ -97,7 +97,7 @@ bool ResetBlurSlotTable(void *table)
         g_blurLevelMid[level] = kPoint35;
         g_blurLevelHi[level] = 0.7f;
     }
-    *((char *)table + 0x18) = 0;
+    ((SModelDrawState *)table)->m_blur = false;
     return true;
 }
 
@@ -354,7 +354,7 @@ void __stdcall DrawModelAtLod(CModelBlurState *stateArg, CMatrix *placement, voi
         if (pass)
             Mvp_DrawParts(&W, sets->setsB[sel], state, pass, 0x3FF, arg);
     }
-    if (!model->list16c0)
+    if (!model->attachedParts)
         return;
     int attPass = pl->visible;
     CMatrix W;
@@ -464,10 +464,10 @@ bool FixupLoadedModel(void *buffer)
                 model->tab1664[i][j] += (int)model;
     if (model->p16c4)
         model->p16c4 += (int)model;
-    if (model->list16c0) {
-        model->list16c0 += (int)model;
-        for (int i = 0; i < model->count16c8; i++)
-            *(int *)(model->list16c0 + i * 12 + 8) += (int)model;
+    if (model->attachedParts) {
+        model->attachedParts += (int)model;
+        for (int i = 0; i < model->numAttachedParts; i++)
+            ((SAttachedPart *)model->attachedParts)[i].data += (int)model;
     }
     int *table = model->tab1060;
     table[0] += (int)table;

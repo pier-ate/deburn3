@@ -170,10 +170,10 @@ bool CEnvironment::LoadStep()
         m_loadBuffer = buffer;
         if (!buffer)
             return false;
-        if ((g_raceState.f10 | g_raceState.f0c) == 0)
+        if ((g_raceState.trackIdHi | g_raceState.trackIdLo) == 0)
             g_game.trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
         else
-            g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
+            g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.trackIdLo)]);
         strcat(path, "enviro.dat");
         m_loadId = g_loadQueue.Load(path, &m_loaded, m_loadBuffer, g_memoryManager.GetBlockSize(4));
         m_loadState = 3;
@@ -198,7 +198,7 @@ bool CEnvironment::LoadStep()
             g_sunTexA = m_sunTexA;
             g_sunTexC = m_sunTexC;
             g_sunTexB = texB;
-            const CgsID &track = *(CgsID *)&g_raceState.f0c;
+            const CgsID &track = *(CgsID *)&g_raceState.trackIdLo;
             if (track == 0xC4BDA62031BD4000ui64 || track == 0xC4BDA62031E45000ui64 ||
                 track == 0x67E63A1B0EBD4000ui64 || track == 0x67E63A1B0EE45000ui64) {
                 m_hasFlare = false;
@@ -582,7 +582,7 @@ void UpdateSunByPlace(CEnvironment *env, int racer)
     CVec4 pos;
     pos = g_raceState.racerPool[racer].Position();
     // The id of the track. It must stay read in the call.
-    switch (g_game.trackList.GetRegion(*(const CgsID *)&g_raceState.f0c)) {
+    switch (g_game.trackList.GetRegion(*(const CgsID *)&g_raceState.trackIdLo)) {
     case REGION_AS: {
         float t = (pos.z - 3290.0f) * 0.00714285718f;
         BlendEnvSun(g_envSunKeys[7], g_envSunKeys[8], t, entry);

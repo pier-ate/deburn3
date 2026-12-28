@@ -1793,8 +1793,8 @@ static void RngLog()
         {0x649B28, "traffic"},   // g_trafficRandom
         {0x47A080, "music"},     // g_musicRandom
         {0x64ACE8, "r64ACE8"},   // g_random64ACE8
-        {0x478A38, "r478A38"},   // g_random478A38
-        {0x478A40, "r478A40"},   // g_random478A40
+        {0x478A38, "r478A38"},   // g_debugColourRandom
+        {0x478A40, "r478A40"},   // g_playerCarRandom
         {0x40FBB8, "r40FBB8"},   // g_trafficSoundRandom (in g_soundMgr)
         {0x47A078, "r47A078"},   // g_dspJitterRandom (the DSP filters)
         {0x4A1BE0, "r4A1BE0"},   // g_soundRandom (the music shuffle, the sound player)

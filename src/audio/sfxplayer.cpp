@@ -96,7 +96,7 @@ void CSfxPlayer::Init()
     m_frontEndBank = 0;
     m_cooldown = 0;
     m_shuntCooldown = 0;
-    m_14 = 0;
+    m_unusedTimer = 0;
     m_testLevel = 1.0f;
     m_shunt3D = 0.8f;
     m_slam3D = 0.8f;
@@ -140,10 +140,10 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     m_busy = 0;
     m_satNavDelay = 0;
     m_countBusy = 0;
-    m_6B = 0;
+    m_unusedDelay = 0;
     m_lastTick = 999;
     m_tickCount = 0;
-    m_14 = 0;
+    m_unusedTimer = 0;
     m_timeMark = 2;
     m_01 = 0;
     m_testLevel = 0.0f;
@@ -209,11 +209,11 @@ void CSfxPlayer::Update()
     }
     if (m_satNavDelay)
         m_satNavDelay--;
-    if (m_6B)
-        m_6B--;
+    if (m_unusedDelay)
+        m_unusedDelay--;
     if (m_countBusy)
         m_countBusy--;
-    int &timer14 = m_14;
+    int &timer14 = m_unusedTimer;
     if (timer14)
         timer14--;
     if (m_testLevel < 1.0f)

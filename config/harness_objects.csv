@@ -47,7 +47,7 @@ g_positionWidget0,class CB3HUDPos { public: char m[0x58]; }; CB3HUDPos g_positio
 g_positionWidget1,class CB3HUDPos { public: char m[0x58]; }; CB3HUDPos g_positionWidget1;
 g_profileCopyB,struct SProfileUnlocks { public: char m[0x162]; }; SProfileUnlocks g_profileCopyB;
 g_profileResets,int g_profileResets;
-g_replayCameraBase,int g_replayCameraBase;
+g_cameraBuffer,int g_cameraBuffer;
 g_rumbleCarVCarCarVCarFadeTimeS,float g_rumbleCarVCarCarVCarFadeTimeS;
 g_rumbleCarVCarCarVCarJoltAmount00To10,float g_rumbleCarVCarCarVCarJoltAmount00To10;
 g_rumbleCarVCarCarVCarJoltTimeS,float g_rumbleCarVCarCarVCarJoltTimeS;

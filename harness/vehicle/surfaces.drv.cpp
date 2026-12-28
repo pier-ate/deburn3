@@ -122,9 +122,9 @@ void CCarView::ReleasePayload()
 
 // 0x10A440 SetCarMatrix: the real body (surfaces.bind.cpp).
 // ---- 0x110280 callees (stand-ins) ----
-extern int g_netStampLead8;                   // 0x003EBDC0
-extern int g_netStampWords[];           // 0x003EBDCC
-extern bool g_netClockFlag;                        // 0x004A1D8C
+extern int g_aiPhysicsMonitorId;                   // 0x003EBDC0
+extern int g_physicsMonitorIds[];           // 0x003EBDCC
+extern bool g_aiPhysicsRegistered;                        // 0x004A1D8C
 // 0x117730 (this=EAX), 0x122500 (car=ESI), 0x119F40 (slot=ESI), 0x1068A0 (slot=ESI).
 void CVehicle::ResetNetState() { m_endTime = -1.0f; g_clob(5); }
 void ConstructVehiclePhysics(CVehicle *car)

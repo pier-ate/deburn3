@@ -268,7 +268,7 @@ void CSpriteView::Reset()
     }
     ((CGt2dFrame *)root)->FreeChildren();
     ResetNodeRect((CGt2dFrame *)root);
-    ResetNodeRect((CGt2dFrame *)((char *)root + 0x20));    // the saved copy of the rectangle
+    ResetNodeRect((CGt2dFrame *)&((CGt2dFrame *)root)->savedPos);    // the saved copy of the rectangle
     ((CPool *)this)->RebuildFreeList();
     ((CPool *)blockPool)->RebuildFreeList();
 }

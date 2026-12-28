@@ -15,7 +15,7 @@ public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168CF0
 };
 
-// Moves the camera along a track of keys, from a file, while g_47A100 is 2 or 3 (src/race/keytrackstate.cpp).
+// Moves the camera along a track of keys, from a file, while g_cameraEditorMode is 2 or 3 (src/race/keytrackstate.cpp).
 class CB3PlayerCameraStateEditor : public CState
 {
 public:

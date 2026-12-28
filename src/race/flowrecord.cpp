@@ -806,5 +806,5 @@ void CB3CrashAnalyser::Clear()
 }
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-extern CVec4F g_414BE0;
-CVec4F g_414BE0(1.0f, 1.0f, 1.0f, 0.0f);                 // 0x00414BE0 (nothing reads it)
+extern CVec4F g_transparentWhite;
+CVec4F g_transparentWhite(1.0f, 1.0f, 1.0f, 0.0f);                 // 0x00414BE0 (nothing reads it)

@@ -531,12 +531,12 @@ void CB3OnlineTurnBasedCrashLogic::ClearFlags()
 }
 
 // FUNCTION: 0x0002bfe0
-// A car's crash starts (`racer` is really the car, CCarEntity): the racer who drives it gets the result, and the road
+// A car's crash starts: the racer who drives it gets the result, and the road
 // node where they are is remembered per slot.
-void CModeCRacing::OnCrashStart(CRacer *racer, const CRaceResult *result)
+void CModeCRacing::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 {
-    HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);
-    m_numCrashes[((CCarEntity *)racer)->m_racer->progress.slot] = ((CCarEntity *)racer)->m_racer->progress.roadNode;
+    HandleCrashStart(result, &car->m_racer->progress);
+    m_numCrashes[car->m_racer->progress.slot] = car->m_racer->progress.roadNode;
 }
 
 // FUNCTION: 0x0002c020

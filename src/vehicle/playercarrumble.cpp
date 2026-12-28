@@ -132,7 +132,7 @@ bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *p
 extern const float krSkidMinSq;                          // 1200 squared
 extern const float krRestSpin2;                          // 0.3 squared
 float g_rumbleAnchorPad = 0.5f;                          // 0x003EBF5C
-int g_3EBF60 = -1;                                       // 0x003EBF60
+int g_raceCarPhysicsMonitorId = -1;                                       // 0x003EBF60
 
 
 
@@ -1012,8 +1012,8 @@ bool CCarSlot9Base::PrepareCar(CPlayerInput *in)
     m_damage->boosting = 0;
     m_damage->powersliding = 0;
     m_damage->boostStart = 0;
-    if (g_3EBF60 == -1)
-        g_3EBF60 = 0;
+    if (g_raceCarPhysicsMonitorId == -1)
+        g_raceCarPhysicsMonitorId = 0;
     return true;
 }
 

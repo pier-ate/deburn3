@@ -9,7 +9,7 @@
 
 static void (*volatile g_clob349)();
 static int g_s349;
-extern float g_41A4AC;                         // 0x0041A4AC (.data, 0.5)
+extern float g_hitSteerHoldFraction;                         // 0x0041A4AC (.data, 0.5)
 // 0x005A39EC (.data, 0.0)
 // 0x005A3A10 (.data, 0.0)
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_5A3A10, g_5A39EC

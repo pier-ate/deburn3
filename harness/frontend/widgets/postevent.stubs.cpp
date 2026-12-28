@@ -39,9 +39,9 @@ extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h; formattext.
 
 
 
-// 0xE5B90 FeFindRowSprite: now the real draft body in src/frontend/widgets/postevent.cpp (p563).
+// 0xE5B90 FeResultRowText: now the real draft body in src/frontend/widgets/postevent.cpp (p563).
 
-// 0xE4E10 FeFindRowSource: now the real draft body in src/frontend/widgets/postevent.cpp (p559).
+// 0xE4E10 FeRecordRowText: now the real draft body in src/frontend/widgets/postevent.cpp (p559).
 
 
 

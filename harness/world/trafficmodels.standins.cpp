@@ -167,7 +167,7 @@ void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float a, float b, float 
 }
 
 // 0x187BE0: a=EAX, b=ECX, owner/pos/vel/size on the stack (ret 0x10); the real body (src/physics/corona.cpp).
-// h3d: the earlier stand-in stored a and b, so Streak 0x1A55D0's vectors escaped (25 -> MATCH).
+// h3d: the earlier stand-in stored a and b, so DrawLightGlow 0x1A55D0's vectors escaped (25 -> MATCH).
 void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner, const RwV3d *pos, const CVec4 *vel, float size)
 {
     float d = b->Dot(*a);

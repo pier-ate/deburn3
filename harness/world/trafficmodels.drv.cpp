@@ -15,7 +15,7 @@ struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 extern const float g_k3A3408 = 5000.0f; // 0x003A3408 (rdataconst.h; CVehicleSprings::SetDefaults, f39d)
-// Streak's (0x1A55D0) glow owner, escaped so LTCG keeps the loads.
+// DrawLightGlow's (0x1A55D0) glow owner, escaped so LTCG keeps the loads.
 extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 #define g_corona IN_OBJECT(g_effectsManager, 0, char (*)[0x40])  // 0x005A9A00
 void *volatile harness_escape_streak[] = { g_corona };
@@ -133,7 +133,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     UpdateLaneLink((CPathLanes *)node, side, c);
     AddStreamUnitToCache((SStreamBlock *)d, side, (CDriverBatch *)c);
     g_sink += FindStreamUnitAt((const float *)c, (CDriverBatch *)d);
-    ((CB3TrafficSystem *)c)->Streak(side, (const CVec4 *)d, (const CVec4 *)node, (const CTrafficRacer *)sw);
+    ((CB3TrafficSystem *)c)->DrawLightGlow(side, (const CVec4 *)d, (const CVec4 *)node, (const CTrafficRacer *)sw);
     g_fsink = TrafficCarGap((const CTrafficCar *)c, (const CTrafficCar *)d);
     g_fsink = TrafficCarJitter((const CTrafficCar *)c);
     g_fsink = TrafficCarLaneOffset(c);   // 0x19FE03: mov esi,edi

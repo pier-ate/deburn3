@@ -79,7 +79,7 @@ bool CB3SoundListener::Reset(int player)
     m_listener->m_velocity = zero;
     m_listener->m_dirty |= LISTENER_NEW_VELOCITY;
     m_lastTime = 0.0f;
-    if (*(const unsigned __int64 *)&g_raceState.f0c) {
+    if (*(const unsigned __int64 *)&g_raceState.trackIdLo) {
         m_flow = &g_playerFlows[player];
         m_slot = g_raceState.racerPool[player].progress.slot;
     }
@@ -128,7 +128,7 @@ static const CgsID kNoStateId = 0x6D6123044330FCCFui64;        // "FSM_NOSTATE_"
 void CB3SoundListener::Update()
 {
     CB3PlayerCameraManager *flow = m_flow;
-    if (!flow || !g_worldReady || !*(const unsigned __int64 *)&g_raceState.f0c)
+    if (!flow || !g_worldReady || !*(const unsigned __int64 *)&g_raceState.trackIdLo)
         return;
     CState *state = flow->m_current;
     CgsID id;

@@ -44,6 +44,7 @@
 #include "core/defs.h"
 #include "vehicle/carentity.h"
 #include "physics/cardamage.h"          // SCarDamage
+#include "vehicle/poolcar.h"
 #include "camera/cartables.h"
 #include "core/textbank.h"
 #include <stdio.h>
@@ -89,7 +90,7 @@ int CarNameText(const CCarEntity *car)
             return TEXT_RACER_CAR;
         case 4:
         case 5: {
-            int i = FindTrafficIndex(g_trafficCarIds[*((const unsigned char *)car + 0x242A)]);
+            int i = FindTrafficIndex(g_trafficCarIds[((const CPoolCar *)car)->m_modelIndex]);
             if (i > -1)
                 return g_trafficNameText[i];
             break;

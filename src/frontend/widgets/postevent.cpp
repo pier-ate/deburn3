@@ -902,12 +902,12 @@ static __forceinline bool RecordHeldBy(const SRecordTable *table, int player)
     return false;
 }
 
-// FUNCTION: 0x000e4e10 FeFindRowSource
+// FUNCTION: 0x000e4e10 FeRecordRowText
 // The value text of results row `flag` for player `mode` (0/1): 1 best lap time, 2 takedowns (+0x68), 4 longest drift
 // (+0x64), 8 longest oncoming (+0x5C), 0x10 crash money, 0x20 both players' crash money;
 // *found = whether the player holds the record (the track's / car's five-entry tables in g_progress). Online the
 // values come from the net result records. Null when the row has no value.
-const unsigned short * __stdcall FeFindRowSource(int flag, int mode, bool *found)
+const unsigned short * __stdcall FeRecordRowText(int flag, int mode, bool *found)
 {
     CONV_EXPOSE(flag);                  // ONLY-MATCHING: the parameters are read from the stack
     unsigned short *result = 0;
@@ -1072,13 +1072,13 @@ void CB3PostEventComponent::AddRecordRows()
             continue;
         bool primaryFlag = false;
         bool secondaryFlag = false;
-        const unsigned short *primarySrc = FeFindRowSource(flag, 0, &primaryFlag);
+        const unsigned short *primarySrc = FeRecordRowText(flag, 0, &primaryFlag);
         if (!primarySrc)
             continue;
         int textId = FeTextIdForFlag(flag);
         const unsigned short *secondarySrc = 0;
         if (g_frontEndRequest.m_twoPlayers)
-            secondarySrc = FeFindRowSource(flag, 1, &secondaryFlag);
+            secondarySrc = FeRecordRowText(flag, 1, &secondaryFlag);
         if (!secondarySrc) {
             int rowType;
             if (flag & 0x10)
@@ -1391,7 +1391,7 @@ static UTF16 *RowCount(int v, UTF16 sep)
     return buf;
 }
 
-// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPBGHPAVCB3PostEventComponent@@IH@Z
+// FUNCTION: 0x000e5b90 ?FeResultRowText@@YGPBGHPAVCB3PostEventComponent@@IH@Z
 // The value text of RACE RESULTS row `bit` for player `mode`: 1 points (+0x4C; series total in a series),
 // 2 the place name, 4 the time (+0x0C), 8 takedowns (+0x68; series total), 0x10 vehicle damage, 0x20 cash bonuses,
 // 0x80 crash money (+0x84/+0x90/+0x98), 0x40 the multiplier, 0x100 both players' crash money, 0x200 vehicles totalled
@@ -1399,7 +1399,7 @@ static UTF16 *RowCount(int v, UTF16 sep)
 // tag word (w's shorts at 0xEC + index*2 + mode) starts at 0x400 and becomes `bit` when the row has no value;
 // the text is then 0x9CC. Online the values come from the net result records.
 // The repeated returns, and the tag written sometimes as `tag`, sometimes through `w`, must stay.
-const unsigned short * __stdcall FeFindRowSprite(int index, CB3PostEventComponent *w, unsigned bit, int mode)
+const unsigned short * __stdcall FeResultRowText(int index, CB3PostEventComponent *w, unsigned bit, int mode)
 {
     CONV_STACK(w);
     CONV_STACK(bit);
@@ -1662,13 +1662,13 @@ void CB3PostEventComponent::AddRaceResultRows()
     for (unsigned bit = 1; bit < 0x400; bit <<= 1) {
         if (!(g_frontEndRequest.m_statRows & bit))
             continue;
-        const unsigned short *value = FeFindRowSprite(m_numItems, this, bit, 0);
+        const unsigned short *value = FeResultRowText(m_numItems, this, bit, 0);
         if (!value)
             continue;
         int textId = FeTextIdForBit(bit);
         const unsigned short *value2 = 0;
         if (g_frontEndRequest.m_twoPlayers)
-            value2 = FeFindRowSprite(m_numItems, this, bit, 1);
+            value2 = FeResultRowText(m_numItems, this, bit, 1);
         if (!value2) {
             int index = m_numItems;
             int type;                   // must be an if / else, not `? :`
@@ -3171,7 +3171,7 @@ struct SFeRowCell { int row, col; };    // a value cell of the results table
 
 // FUNCTION: 0x000e9c50 ?RefreshMissingResults@@YGXPAVCB3PostEventComponent@@@Z
 // Re-lays out the value text of every RACE RESULTS row that has none yet (tag word without 0x400):
-// FeFindRowSprite fills the tag (back to 0x400 once the row has a text), then FeRowUpdateText draws it.
+// FeResultRowText fills the tag (back to 0x400 once the row has a text), then FeRowUpdateText draws it.
 void __stdcall RefreshMissingResults(CB3PostEventComponent *w)
 {
     if (w->m_active && w->m_page == 3) {
@@ -3181,7 +3181,7 @@ void __stdcall RefreshMissingResults(CB3PostEventComponent *w)
                 short *tag = &w->m_tags[i][cell.col];
                 if (!(*tag & 0x400)) {
                     unsigned char bit = (unsigned char)((unsigned)(int)*tag >> 8) & 1;
-                    const unsigned short *text = FeFindRowSprite(i, w, *tag, cell.col);
+                    const unsigned short *text = FeResultRowText(i, w, *tag, cell.col);
                     if (*tag & 0x400) {
                         int slot = bit ? 1 : (cell.col == 0) + 1;
                         FeRowUpdateText(i, text, 1.0f, w, slot);

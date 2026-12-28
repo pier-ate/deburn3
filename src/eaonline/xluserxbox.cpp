@@ -382,10 +382,10 @@ void XlUserLaunch(XlUserRefT *pRef, const unsigned int *pArg)
     }
 }
 
-// FUNCTION: 0x00210D80 _XlUserGetName
+// FUNCTION: 0x00210D80 _XlUserGetAcceptedInvite
 // a game invitation was accepted before the game started: the state text of the friend who invited goes into pOut (its size
 // is not checked against uSize); 1 when there is one, 0 for none, else the error
-int XlUserGetName(char *pOut, unsigned int uSize)
+int XlUserGetAcceptedInvite(char *pOut, unsigned int uSize)
 {
     XlUserInviteT invite;
     int iErr;

@@ -50,7 +50,7 @@ bool CPopupView::Show()
     g_widgetMgr.m_heading.SetText(5, g_textBank->strings[0xC9]);
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
-    g_fe_467730[1] = text;
+    g_postEventScratch[1] = text;
     m_page = 4;
     m_saveCount = g_saveDevice.CountSaves(0);
     m_result = 0;
@@ -172,8 +172,8 @@ void CPopupView::Start()
     case 3: {
         int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
         g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
-        FormatInt(&missing, g_fe_467730[1], g_textBank->strings[0x84]);
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_fe_467730[1], 1, 0);
+        FormatInt(&missing, g_postEventScratch[1], g_textBank->strings[0x84]);
+        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_postEventScratch[1], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         g_widgetMgr.m_prompts.Prepare(0x108, 3);
@@ -190,5 +190,5 @@ void CPopupView::Start()
 
 // A place and a size that three more screens of the game have too; nothing reads them.
 #include "core/vec2.h"
-CVec2 g_unread4025F0(250.0f, 100.0f);                    // 0x004025F0
-CVec2 g_unread4025F8(350.0f, 280.0f);                    // 0x004025F8
+CVec2 g_saveSearchMessageBoxPos(250.0f, 100.0f);                    // 0x004025F0
+CVec2 g_saveSearchMessageBoxSize(350.0f, 280.0f);                    // 0x004025F8

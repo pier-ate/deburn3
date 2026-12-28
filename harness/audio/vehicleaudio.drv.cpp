@@ -116,8 +116,8 @@ extern float g_slipPositiveScale;  extern float g_slipLimitLo;  extern float g_s
 void *volatile harness_escape_layertune[] = {&g_slipRateLo, &g_slipRateHi, &g_humanLayerScale, g_wheelSlipScale, g_layerPitchBase, &g_slipPositiveScale, &g_slipLimitHi, &g_slipLimitLo};
 void *volatile harness_escape_dbg[] = {&g_engineSoundDebug};
 // CVehicleAudioSet::Init (0x137F50): the tuning globals it loads fresh for every registration.
-extern int g_vehicleAudioPlayerMark, g_vehicleAudioRowMark;
-int g_vehicleAudioAIMark = -1;          // audio/vehicleaudiomgr.cpp
+extern int g_playerCarSoundMonitorId, g_vehicleSoundMonitorId;
+int g_aiCarSoundMonitorId = -1;          // audio/vehicleaudiomgr.cpp
 extern const char *g_soundMiscCfg, *g_soundMiscGroup, *g_soundSurfaceCfg, *g_soundSurfaceGroup[10];
 extern float g_vehicleSoundMasterScale;
 // Not escaped: the game never writes them or takes their address (0x137F50 MATCH without, 6 with the escape; i3a).

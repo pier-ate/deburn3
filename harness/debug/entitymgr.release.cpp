@@ -19,7 +19,7 @@ static volatile int g_rs;
 static volatile int g_rs2;
 
 // Globals the body writes (0x3F9D14, 0x3FA4D4, 0x3FA014, 0x47A12C/0x47A134, 0x3FA644, 0x5B93A4..0x5E3D6C).
-int g_raceCamStep;
+int g_cameraLoadStep;
 void *volatile g_escOwnerId[] = { &g_memoryManager.mode };    // h13v: escapes in the whole program (0x1A9C50 47 -> 32)
 extern "C" char g_hudStorage[0x400];
 char g_hudStorage[0x400];

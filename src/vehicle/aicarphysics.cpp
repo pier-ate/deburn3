@@ -693,7 +693,7 @@ static __forceinline void BackOutOfTrouble(CPlayerCar *self, CAiCar *c)
 // (drift lock when drifting) and the pedals from the speed difference to the target, with the ramp timer at +0x1574.
 void CPlayerCar::GetRacingDrivingControls()
 {
-    static float g_41A4AC = 0.5f;       // 0x0041A4AC
+    static float g_hitSteerHoldFraction = 0.5f;       // 0x0041A4AC
     CPlayerCar *self = this;
     CAiCar *c = (CAiCar *)this;
     CAiRacer *drv = c->m_driver;
@@ -740,7 +740,7 @@ void CPlayerCar::GetRacingDrivingControls()
             c->m_crashResistance = 0.05f;
             switch (drv->m_difficultyType) {
             case 0:
-                if (((CRaceProgress *)p)->TimeSinceMarkA(c->m_hitOutOfControlTime * g_41A4AC)) {
+                if (((CRaceProgress *)p)->TimeSinceMarkA(c->m_hitOutOfControlTime * g_hitSteerHoldFraction)) {
                     steer = c->m_steer;
                 } else {
                     // MATCH_VOLATILE: the sign must be read back from memory (also in aibehaviour.cpp 0x169E80 / 0x16A4E0).

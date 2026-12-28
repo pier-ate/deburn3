@@ -246,7 +246,7 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
     } else {
         float best = NO_TIME;
         // The track's CgsID, read as one 64-bit value.
-        const STrackRecords *rec = &((const SRecords *)&g_progress)->tracks[FindTrackIndex(*(CgsID *)&g_raceState.f0c)];
+        const STrackRecords *rec = &((const SRecords *)&g_progress)->tracks[FindTrackIndex(*(CgsID *)&g_raceState.trackIdLo)];
         if (rec)
             best = *(const float *)&rec->tables[0].rows[0].value;
         float lap = r->best;

@@ -1193,7 +1193,7 @@ void CB3OnScreenKeyboardComponent::SetupTable()
 #include "core/vec2init.h"
 #include "core/vec4init.h"
 SVec4Init g_feKeyHighlightData(0.39215687f, 0.07058824f, 0.101960786f, 1.0f); // 0x00407930
-CVec2 g_unread407940(29.0f, 29.0f);                      // 0x00407940 a key size; nothing reads it
+CVec2 g_onScreenKeyboardKeySize(29.0f, 29.0f);                      // 0x00407940 a key size; nothing reads it
 SVec4Init g_feKbIconColourData(1.0f, 1.0f, 1.0f, 1.0f);  // 0x00407950
 CVec2 g_feGlyphOrigins[5][4] = {                         // 0x00407960
     { CVec2(0.0f, 0.0f), CVec2(0.0f, 16.0f), CVec2(31.0f, 33.0f), CVec2(1.0f, 33.0f) },

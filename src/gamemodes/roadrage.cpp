@@ -62,6 +62,12 @@ const float krStartCountdown = 4.5f;
 #include "core/conv.h"
 #include <string.h>
 
+// The cars, whose class is in vehicle/vehiclesim.h.
+struct CVehicle
+{
+    void SetForwardSpeed(float t);      // 0x1204C0 (this=EAX, t=XMM0)
+};
+
 // The file's own constants, in the game's order. The two gaps are the distances at which a rival is moved back to the player.
 const float krGapBehindWarning = 140.0f;
 const float krGapAheadWarning  = 160.0f;
