@@ -1,5 +1,7 @@
-// The movable parts of a damaged car (doors, bonnet, boot, bumpers ...): their pose, their boxes, how a hit bends or
-// tears them off, and the car's collision hull rebuilt from them. See include/physics/partfx.h.
+// How a hit dents a car: it moves the bones of the body, the parts (doors, bonnet, boot, bumpers ...) bend and come loose,
+// and the collision hull is fitted to the new shape. The start is ImpactVehicleDeform, the main step WorkInHit.
+// "Part" means two things in this file: seven points of the body that hits push about (0..6), and the car's parts with
+// their types. Bones, points and types are listed at the head of include/physics/partfx.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -102,7 +104,6 @@ static __forceinline float EdgeDistX(const CVec4 *p, const CVec4 *c0, const CVec
     return t * (c1->x - c0->x) + (c0->x - p->x);
 }
 
-// Per-part-type scale vectors of GetBox (0x0040AEE0..0x0040AF90).
 #include "core/vec4init.h"
 
 #if 1
@@ -135,12 +136,11 @@ static __forceinline float BoxFitSideDist(const CVec4 *p, const CVec4 *a, const 
 }
 
 // FUNCTION: 0x00127340 PartBoxFit
-// The lower eight points of the part box from the sixteen fitted vertex records: the four floor corners at the
-// lowest y of records 0/2/4/6/8/10 (c0 = max x / max z of 0-1, c1 = max x / min z of 8, 9, 14; c2 = min x /
-// max z of 2-3, c3 = min x / min z of 10, 11, 15), the +x side pushed out to take in record 4 and the -x side
-// to take in record 6 (x of the side line at the record's z), then the roof corners c4..c7 = the floor corners
-// at the heights of records 0, 8, 2, 10 plus scale[0..3], at least 0.05 above the floor. The w of push is never
-// set, in the game too. PartMeshRefit 0x1314D0 builds the car's collision hull (car+0x220) from these points.
+// The lower eight of the twelve points of a car's collision hull (PartMeshRefit), from the sixteen points of GetHullPoints:
+// the four floor corners at the lowest y of points 0/2/4/6/8/10 (c0 = max x / max z of 0-1, c1 = max x / min z of 8, 9,
+// 14; c2 = min x / max z of 2-3, c3 = min x / min z of 10, 11, 15), the +x side pushed out to take in point 4 and the
+// -x side to take in point 6 (x of the side line at the point's z), then c4..c7 = the same corners at the heights of
+// points 0, 8, 2, 10 plus scale[0..3], at least 0.05 above the floor. The w of push is never set, in the game too.
 void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *scale)
 {
     float h0 = BoxFitVert(ref, 0).y + scale[0];
@@ -194,9 +194,9 @@ void __stdcall PartBoxFit(SPartVertRefEx *ref, SPartBoxPts *box, const float *sc
 }
 
 // FUNCTION: 0x00127cc0 PartBoxFromVerts
-// Fits the twelve-point box of a part from sixteen vertices (stride 0x20): the box's top is the highest
-// y of the vertices and of the first eight corners; the last four points are the vertices 12..15 pulled
-// inside the corner pairs (z clamped 0.1 clear of the corners, x moved onto the corner edge). EdgeDistX must return
+// The last four of the hull's twelve points, the corners of the roof: the points 12..15, all raised to the highest y of the
+// sixteen points and the first eight corners, and pulled inside the corner pairs (z at least 0.1 clear of the corners,
+// x moved by the distance to the line between them). EdgeDistX must return
 // the distance and leave the store to this function.
 SPartBoxPts *PartBoxFromVerts(const SPartVertRef *src, SPartBoxPts *box)
 {
@@ -276,8 +276,8 @@ struct SHullBlock
 #define HULL_TRI(base, a, b, c) { t = HULL_BLK->idx; t += base; t[0] = a; t[1] = b; t[2] = c; }
 
 // FUNCTION: 0x00128180 ?BuildPartHull@@YAXPAUCPartHull@@PBUCVec4@@@Z
-// Builds the twelve-point hull from the source points: copies them, writes the twenty triangle
-// corner triples (two pairs depend on which diagonal of a quad is convex, tested with
+// Makes the car's hull of twelve points (0..7 the lower and upper corners, 8..11 the roof): copies them, writes the
+// corners of the twenty triangles (two pairs depend on which diagonal of a quad is convex, tested with
 // CPartHull::IsPointInFront), then the plane of each triangle and its edge list. The triangle writes must stay
 // as they are, also the corners written in both arms.
 void BuildPartHull(CPartHull *hull, const CVec4 *src)
@@ -363,9 +363,8 @@ void BuildPartHull(CPartHull *hull, const CVec4 *src)
 
 #pragma inline_depth(0)                 // the game calls CVec4::Normalise (0x11640) out of line here; the rest is expanded by hand
 // FUNCTION: 0x00128680
-// The rest-pose matrix of a part type from the model: types 2 and 3 are an identity basis at a model
-// point pushed along the (normalised) axis between two others by the projection of a third; the rest
-// are the model's slot matrices.
+// The matrix of one of the seven points in the undamaged model. The two sides (2 and 3) have no bone of their own: their
+// place is on the line between the rear and the front corner of that side, level with bone 3. The others are bones.
 CMatrix *CPartFx::ModelPartMatrix(CMatrix *out, int part)
 {
     CMatrix m;
@@ -418,7 +417,7 @@ CMatrix *CPartFx::ModelPartMatrix(CMatrix *out, int part)
 #pragma inline_depth()
 
 // FUNCTION: 0x00128830
-// Marks the part of the given type id as present.
+// Marks the part of the given type as bent: it is then drawn with the matrices of its pieces (partPairA).
 void CPartFx::MarkPart(int id)
 {
     int idx = FindPartId(m_model, id);
@@ -428,8 +427,8 @@ void CPartFx::MarkPart(int id)
 
 #pragma inline_depth(0)                 // the game calls CVec4::Length (0x13C10) out of line here
 // FUNCTION: 0x00128860
-// The pose matrix of a part type: types 2 and 3 are an identity basis at the anchor (m_part2Pos / m_part3Pos) with
-// its x pulled towards the model's reference point by the pose's scale; the rest are pose slots.
+// The matrix of one of the seven points as the car is now. The two sides (2 and 3) follow bone 3: its shift in x, and its
+// width (the length of its row 0). The others are bones.
 CMatrix CPartFx::PartMatrix(int part)
 {
     CMatrix m;
@@ -466,7 +465,7 @@ CMatrix CPartFx::PartMatrix(int part)
 #pragma inline_depth()
 
 // FUNCTION: 0x001289b0
-// The anchor point of a part type: types 2 and 3 have their own, the rest come from the model's slots.
+// Where one of the seven points is on the undamaged car.
 CVec4 CPartFx::PartPos(int part)
 {
     CONV_STACK_THIS();
@@ -498,9 +497,9 @@ static __forceinline float NormaliseLengthInl(CVec4 *d)
 }
 
 // FUNCTION: 0x00128a20
-// Finds the two of parts 0..5 (6 is skipped) whose anchors are nearest pos, and where pos projects
-// onto the segment between them: *t = 1 past the nearest, 0 before the second, else the distance
-// along the segment. The two parts and their distances must stay arrays.
+// Finds the two of the points 0..5 (not the roof, 6) that are nearest to pos, and the share of the nearest in a hit at pos
+// (*t): 1 when pos lies beyond it, 0 beyond the second, in between by the place on the line that joins them.
+// The two points and their distances must stay arrays.
 void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
 {
     CONV_STACK(pos);
@@ -540,9 +539,9 @@ void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
 }
 
 // FUNCTION: 0x00128c30
-// The anchor point of one end of the part chain (index 0 or 3, paired with part 6 or 7): the
-// pose (rows 2/3 of partInput[idx]) or model row blended by the model's scale,
-// with y moved by a fraction of the pair's y gap.
+// Where the crushable end of the car begins: the point partScale ahead of bone 3 (`wide`, the front end) or bone 0 (the rear
+// end) along the bone's row 2, raised by a share of the height between that bone and the roof's (7 or 6).
+// fromModel: on the undamaged car, else as the car is now.
 // m_model and m_pose must be read at every use, without locals, and the y offset must stay one `+=` of a ternary.
 CVec4 CPartFxEnd::PartAnchor(bool wide, unsigned char fromModel)
 {
@@ -598,7 +597,7 @@ static __forceinline CVec4 ModelAnchor(CPartFxEnd *e, bool wide, unsigned char f
     return v;
 }
 
-// The box scale of a part on models of type 0 and 2.
+// The scale for the inner corner of a point's box, for cars of the weight classes 0 and 2.
 static __forceinline __m128 PartBoxScale(int part)
 {
     if (part == 4 || part == 5)
@@ -610,8 +609,10 @@ static __forceinline __m128 PartBoxScale(int part)
     return g_boxScaleDefault.v;
 }
 
-// The box of a part as (min, max): centred on the part's anchor, with half sizes scaled per part and
-// model type (the front and rear parts take theirs from the model's end anchors).
+// How far one of the seven points can be pushed: the box between a place a little outside its rest place (`anchor`) and a
+// scaled-down copy of it nearer the middle of the car. The scale depends on the point and on the weight class (m_type); the
+// corners of an end can go no further than where that end begins (ModelAnchor). In the result .min holds the greater
+// coordinates and .max the smaller.
 // Used by GetBox and five times by the wear level 0x12EBA0. Types 0 and 2 must each have their own arm.
 template <bool Split>
 static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 &anchor, CDebugBox *out)
@@ -722,7 +723,7 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
 }
 
 // FUNCTION: 0x00128D40
-// The box of a part (see GetBoxFrom).
+// The box in which one of the seven points can move (see GetBoxFrom).
 void CPhysicsDebug::GetBox(int part, CDebugBox *out)
 {
     CVec4 p;
@@ -731,6 +732,7 @@ void CPhysicsDebug::GetBox(int part, CDebugBox *out)
 }
 
 // FUNCTION: 0x00128fe0
+// Works out the matrix of bone `part` that deforms the car's vertices, after the bone has moved.
 void PosePart(CPartFx *fx, int part)
 {
     CMatrix m = fx->m_model->partRest[part] * fx->m_pose->partInput[part];
@@ -739,9 +741,9 @@ void PosePart(CPartFx *fx, int part)
 
 #pragma inline_depth(0)                 // the game calls CVec4::Normalise / operator*= out of line here
 // FUNCTION: 0x00129040
-// Stores a part's pose matrix. The head and tail parts (2, 3) are not stored: their two translations are
-// re-centred on the pair's midpoint, the adjoining pose axes are rescaled by the pair's distance ratio
-// and the four dependent part poses rebuilt (0x128FE0).
+// Moves one of the points 0..5. A corner is a bone and gets the matrix; the roof (6) is ignored. When a side (2 or 3) moves,
+// the cabin between the two sides gets another width and centre: its four bones (3, 0, 7, 6) are set in x midway between
+// the sides, their row 0 is scaled by the new width against the old, and their matrices are worked out again.
 void CPartFx::SetPartMatrix(int part, const CMatrix *m)
 {
     CONV_STACK_THIS();
@@ -870,7 +872,7 @@ CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds)
 }
 
 // FUNCTION: 0x00129340 MovePartClamped
-// Moves a part's pose translation by dir * t, clamped to bounds, and stores the matrix back.
+// Moves one of the points by dir * t, but not out of its box (`bounds`).
 // The reference to the translation row must stay.
 void CPartFx::MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds)
 {
@@ -883,8 +885,8 @@ void CPartFx::MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *
 }
 
 // FUNCTION: 0x001293d0 ?AimPartAt@@YGXHPAUCPartFx@@PBUCVec4@@@Z
-// Re-aims part `part`'s pose matrix (partInput[part]) so its row 2 points from the part's origin
-// (row 3) at v, keeping the up row (row 1) and the original row lengths. origin must be read before up.
+// Turns bone `part` so that its row 2 points from its place at v, with the same up row and the same lengths of the rows.
+// origin must be read before up.
 void __stdcall AimPartAt(int part, CPartFx *fx, const CVec4 *v)
 {
     CONV_STACK(fx); CONV_STACK(v);
@@ -949,7 +951,7 @@ static __forceinline float AbsInline(float x) { return Abs(x); }   // inline asm
 
 extern CVec4F g_partAngleAxis2;  // 0x0040AF80 (.data; second axis vector after g_partAngleAxis)
 
-// CPartFx::PartPos (0x1289B0) again, for IsRoofDown.
+// CPartFx::PartPos (0x1289B0) again, for IsRoofDown; nothing to do with wheels.
 static __forceinline CVec4 WheelPartPos(CPartDyn *dyn, int part)
 {
     CPartFx *fx = (CPartFx *)dyn;
@@ -960,8 +962,7 @@ static __forceinline CVec4 WheelPartPos(CPartDyn *dyn, int part)
     return fx->m_model->inputRest[g_partSlotTable[part]].row[3];
 }
 
-// The part-6 box as GetBox (0x128D40) builds it from the part's position: box[0] the high corner, box[1]
-// the low one.
+// The box in which the roof (point 6) can move, as GetBox (0x128D40) builds it: box[0] the high corner, box[1] the low one.
 static __forceinline void PartBox6(CPartDyn *dyn, const CVec4 &pos, CVec4 *box)
 {
     CVec4 p;
@@ -993,7 +994,7 @@ extern CVec4F g_partAngleAxis;  // 0x0040AF70
 extern CVec4F g_partAngleAxis2;  // 0x0040AF80
 
 // FUNCTION: 0x00129770 ?IsRoofDown@CPartDyn@@QAE_NXZ
-// True when part 6 (its pose matrix) is no higher than the lower corner of its box (GetBox's maths for part 6).
+// True when the roof has been pressed down as far as it goes.
 bool CPartDyn::IsRoofDown()
 {
     CVec4 box[2];
@@ -1021,7 +1022,7 @@ static __forceinline CVec4 SlotPos(CPartFx *fx, int part)
     return fx->m_model->inputRest[g_partSlotTable[part]].row[3];
 }
 
-// The height of parts 7 and 6; must be a helper.
+// The height of the roof's two bones; must be a helper.
 static inline void SetFlapY(CPartFx *fx, float y)
 {
     fx->m_pose->partInput[7].row[3].y = y;
@@ -1039,9 +1040,9 @@ static inline void SetPartH(SCarDamage *pose, int off, float h)
 }
 
 // FUNCTION: 0x001298b0 ?DeformRoof@CPartFx@@QAEXM@Z
-// Opens the flap parts by t (0..1): parts 7 and 6 drop by t down to the part-6 box's lower corner, the flap
-// parts with type ids 0 and 1 follow by the ratio of that height, parts 7 and 6 are reposed, and the creak is
-// heard when t is positive.
+// Presses the roof down by t metres (0..1), but not below its box. The upper pieces of the two doors (types 0 and 1), if
+// the doors are still in place, sink in proportion. Adds a quarter of t to the car's wear, with the sound of the windscreen
+// and of a large part.
 void CPartFx::DeformRoof(float t)
 {
     CONV_STACK_THIS();
@@ -1138,9 +1139,9 @@ static __forceinline void CopyMatrixRows(CMatrix *dst, const CMatrix &src)
 #endif
 
 // FUNCTION: 0x00129d00
-// Rocks the hinge part of the given type (0: bonnet, 1: boot) by `intensity`: accumulates the swing
-// into the pose, re-derives the part's two rotated matrices clamped to +-20 degrees, rebuilds the two
-// dependent pose matrices and plays the creak when `duration` is positive.
+// Bends a door (type 0 or 1, one on each side) in the middle: its two pieces turn against each other about z, by at most 20
+// degrees, towards an angle of 40 * intensity. Adds to the door's wear. `duration` is the loudness of the sound (side
+// windows and a large part); 0 for none.
 void CPartFx::DeformDoor(int type, float duration, float intensity)
 {
     CONV_STACK(type);
@@ -1194,9 +1195,11 @@ void CPartFx::DeformDoor(int type, float duration, float intensity)
 }
 
 // FUNCTION: 0x00129FF0
-// For the pair of parts (type 4 and type 2): the angle of the model's anchor about the vertical (angleOut),
-// the vertical gap between the two part midpoints, taken through their pose matrices relative to the
-// part's rest offset (zOut, with the head's scaled by 0.9 when flag), and the pair's length ratio.
+// How the bonnet (type 4) must fold because the front bumper (type 2) has been pushed back. Compares the distance from the
+// bonnet's hinge to the middle of the bumper with that on the undamaged car: returns the new length of the bonnet
+// (`scale` is the old one), zOut how much less far forward the bumper is, angleOut the angle about the vertical by
+// which the bumper has turned, in degrees. `squash`: counts the distance forward as a tenth shorter. 0 when the car has
+// not both parts or the bonnet is gone.
 float CPartFx::GetPairAngle(float scale, unsigned char squash, float *zOut, float *angleOut)
 {
     CONV_STACK_THIS();
@@ -1266,10 +1269,10 @@ static __forceinline void AddScaled(CMatrix &d, const CMatrix &s, float w)
 }
 
 // FUNCTION: 0x0012a210
-// Two-bone solve for the type-4 part: the swing is accumulated into the pose, the part's two segment
-// matrices are re-derived from the triangle formed by the pair's rest length and the pose's lengths
-// (law of cosines; the pair angle and gap from 0x129FF0), the angle clamped to +-25 degrees, and the
-// dependent pose matrices rebuilt; the creak is played when `duration` is positive.
+// Folds the bonnet (type 4), which is made of two pieces, one behind the other. Its ends must fit into the length that
+// GetPairAngle gives, so the pieces rise in the middle: the angles come from the triangle with the pieces' lengths and that
+// length as its sides. The front piece also turns with the bumper, by at most 25 degrees. Adds to the bonnet's wear.
+// `duration` is the loudness of the sound; 0 for none.
 void CPartFx::SolvePairBend(float intensity, float duration, int flag)
 {
     CONV_STACK(intensity);
@@ -1359,10 +1362,10 @@ static __forceinline float LengthOutOfLine(const CVec4 &v)
 }
 
 // FUNCTION: 0x0012a8b0
-// Swings the hinge part with type id `id` between parts a and b: accumulates `dt` into its swing, moves the two
-// rotation angles (+-20 degrees, by +-dt*100 depending on whether part == a), rebuilds its rotated matrices,
-// blends the second one's position towards the first by the parts' distance ratio, recomputes the two dependent
-// pose matrices and marks the part.
+// Bends the part of type `id` that lies across one end of the car, between the corner points a and b (0 and 1 at the front,
+// 4 and 5 at the rear), after a hit near corner `part`: turns both its pieces about the vertical, by 100 degrees a second in
+// the direction that belongs to the corner, to at most 20 degrees; moves the pieces together as far as the two corners have
+// come together; marks the part as bent. `dt` is no time: a quarter of it is added to the part's wear.
 void CPartFx::DeformBumperLikeThing(int id, int part, int a, int b, float dt)
 {
     CONV_STACK(id); CONV_STACK(part); CONV_STACK(a); CONV_STACK(b); CONV_STACK(dt);
@@ -1389,7 +1392,7 @@ void CPartFx::DeformBumperLikeThing(int id, int part, int a, int b, float dt)
 #endif
     float t = ClampF(LengthOutOfLine(d) / LengthOutOfLine(span), 0.0f, 1.0f);
 
-    // two segments per hinge part: pairAngle[] holds their angles, partPairB[] the rotated rest matrices
+    // The two pieces: pairAngle[] holds their angles, partPairB[] their matrices.
     for (int k = 0; k < 2; k++) {
         float angle = m_pose->pairAngle[i * 2 + k];
         float step = g_frameTime * 100.0f;
@@ -1417,7 +1420,8 @@ void CPartFx::DeformBumperLikeThing(int id, int part, int a, int b, float dt)
         m_pose->partFlags[j] = 1;
 }
 
-// The next four swing the hinge parts of types 5, 6, 3 and 2 (0x12A8B0) by `a` and play a creak of level `t`.
+// The next four bend the parts of types 5, 6, 3 (across the rear) and 2 (the front bumper) by a hit of strength `a` near
+// corner `part`, with a sound of loudness `t`.
 // FUNCTION: 0x0012ac00
 void CPartFx::SwingType5(int part, float a, float t)
 {
@@ -1476,8 +1480,8 @@ static __forceinline CVec4 ModelPartPos(const CPartFx *fx, int part)
 }
 
 // FUNCTION: 0x0012ad60 ?PlayEffect@CPartEffects@@QAEXPAUCCarEntity@@_KMM@Z
-// Plays the part-closing effect for the car: binds to its parts, opens the flaps by the intensity
-// and pushes the two end parts of the layout inwards between their box corners.
+// Damage that a game mode does to the car by itself, without a hit (gamemodes/gamemode.cpp, when parts come off): presses the
+// roof down a little and pushes the two rear corners forward. `duration` is not used.
 void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration)
 {
     CONV_STACK(id);
@@ -1522,8 +1526,8 @@ void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float 
 }
 
 // FUNCTION: 0x0012b280
-// Flashes a part of the car: binds the effects to the car's parts, marks the part and fires
-// the effect its layout type selects (eight times in a row, as the game does).
+// Bends part number `part` of the car by the function for its type, eight times in a row; nothing flashes. Used by the
+// game modes before a part comes off. `duration` is the loudness of the sound.
 void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float duration)
 {
     CONV_STACK(part);
@@ -1572,15 +1576,13 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
     }
 }
 
-// ---- the part skin blend (0x12B390) ---------------------------------------------------------------------------
-// After a hit has moved the part matrices (damage partResult[], +0x500), every part blends its rest basis through
-// up to two of them (the model's bone[i] and weight[i]; the remainder weight keeps the
-// rest axes) and moves the part's position in the damage block (partBase[i].row[3]). Parts whose type is
-// 2/3/6 and whose rest x (the model's partBase[i]) exceeds 0.1 are mirrored: the mirrored position (x negated,
-// through the pair bones g_partPairTable) is compared with the blended one, and the difference direction becomes
-// the part's basis (type 6: MakeBasis 0x121C00 with the old up row; kind 2: LookBasis about the cross product).
-// Unless the roof is crushed the six wheels do the same from wheelRest[] with wheelWeight[] and wheelBone[]: it moves
-// wheelMatrix[k].row[3] (keeping y) and writes the travel offset of the car's wheel k.
+// ---- the parts and wheels follow the bones (0x12B390) ----------------------------------------------------------
+// After a hit has moved the bones (partResult[]), every part gets its new place (partBase[i].row[3]) from up to two of them,
+// with the model's bone[i] and weight[i]; what is left of the weight stays with the undamaged car. The parts that lie across
+// the car (types 2, 3 and 6) and hang on their +x end also turn: the same place on the other side of the car is moved by
+// the mirrored bones (g_partPairTable), and the line between the two gives the part's direction.
+// Unless the roof is crushed the six wheels follow too, with wheelWeight[] and wheelBone[]: wheelMatrix[k].row[3] moves in x and
+// z, and the change in y goes to the rest height of the car's wheel k.
 
 // The part's rest position mirrored in x, through `m`. Must be a function of its own.
 static __forceinline CVec4 MirroredPoint(const CMatrix &m, const CVec4 &at)
@@ -1593,7 +1595,7 @@ static __forceinline CVec4 MirroredPoint(const CMatrix &m, const CVec4 &at)
 }
 
 // FUNCTION: 0x0012b390 ?BlendPartSkin@@YGXPAX@Z
-// The part skin blend described above.
+// Moves the parts and wheels with the bones, as described above. It touches no skin.
 void __stdcall BlendPartSkin(void *record)
 {
     SCarPartFx *fx = (SCarPartFx *)record;
@@ -1723,7 +1725,7 @@ void __stdcall BlendPartSkin(void *record)
 
 struct SPartBox { CVec4 lo, hi; };      // +0x00, +0x10 corners; 0x20 bytes each, at source +0xEA0
 
-// True when a part is further than krPartCloseDistance from its rest position. Must be a helper: 0x12BEB0 itself must
+// True when two points (a wheel's place and its rest place) are more than krPartCloseDistance apart. Must be a helper: 0x12BEB0 itself must
 // not hold any CVec4 or CDebugBox local, or the callees' calling conventions change.
 static __forceinline bool PartMoved(const CVec4 *a, const CVec4 *b)
 {
@@ -1743,8 +1745,10 @@ static __forceinline int PartIndexOf4(CPartDyn *d)
 }
 
 // FUNCTION: 0x0012beb0 ?UpdateFlyingBitsBones@CPartDyn@@QAEXMM@Z
-// Bends the two parts nearest the hit (each by its share, m_nearestDist) with their sounds, takes off the wheels that
-// moved too far, and bends the parts that depend on them.
+// Bends the car's parts that lie at the two points nearest to the hit, each by its point's share (m_nearestDist), with their
+// sounds: at the front the front bumper (type 2) and the bonnet, which in one hit of ten comes loose; at the rear the parts
+// of types 6, 5 and 3; at a side its door. Wheels that were moved too far come off.
+// a is the strength of this step, b that of the whole hit in its first step and 0 later: only then is there a sound.
 void CPartDyn::UpdateFlyingBitsBones(float a, float b)
 {
     char st;    // must be declared here (see the state read below)
@@ -1837,9 +1841,8 @@ void CPartDyn::UpdateFlyingBitsBones(float a, float b)
 
 
 // FUNCTION: 0x0012c3f0
-// Index of the part whose box centre, taken through that part's pose matrix, is nearest to v
-// (-1 when the source has no parts). src must be set in the loop test, and p must be declared before the loop
-// and serve for both the centre and the difference.
+// Index of the part whose middle (of its box, at its present place) is nearest to v; -1 for a car without parts.
+// src must be set in the loop test, and p must be declared before the loop and serve for both the centre and the difference.
 int CPartDyn::GetClosestBitToPoint(const CVec4 *v)
 {
     CONV_STACK(v);
@@ -1949,8 +1952,8 @@ static __forceinline float PartSign(float v)
     return c.f;
 }
 
-// How much of its wear a part takes before it tears off: 0.5 for a racer's car that a rival has just taken down, 0 for
-// the two special models (ids 0xA1192600 / 0xA11A2000, 0x790798FB), 0.3 for a traffic car in a crash event, otherwise 1.
+// The factor on the wear that tears a part off (wearToTear); no time. 0.5 for a racer's car that a rival has just taken
+// down, 0 for the two special models (ids 0xA1192600 / 0xA11A2000, 0x790798FB), 0.3 for a traffic car in a crash event, otherwise 1.
 static __forceinline float PartTimeScale(CPartDyn *dyn)
 {
     // The car pointer must be read from the member at each use.
@@ -1973,9 +1976,12 @@ static __forceinline float PartTimeScale(CPartDyn *dyn)
 }
 
 // FUNCTION: 0x0012c860 ?UpdatePartStates@CPartDyn@@QAEXXZ
-// Per-part wear/flip update: advances each part's timer from its blend factor (by car kind), rotates
-// parts that pass their thresholds, and marks the 0xF90 slot when the tracked part leaves its box.
-// The last block reads and writes entry i, which the loop has left at the part count, not idx; so does the original.
+// What the wear does to the parts after a hit. A part that took more than wearToTear in this hit gets a wear of
+// krPartHiddenAngle, which is above every limit; one above wearToHang gets a wear 1 above it, to hang loose. The
+// code that moves the parts takes them off or lets them hang (0x123000). Above wearToBend an undamaged part goes to
+// state 1 and stands 5 degrees open; the bonnet (type 4) hangs loose at once in half of the cases.
+// The last block is to let the bonnet hang loose when the front corners are too high, but it reads and writes entry i, which
+// the loop has left at the part count, not idx, and takes bone number idx for the height; so does the original.
 void CPartDyn::UpdatePartStates()
 {
     float f = PartTimeScale(this);
@@ -2041,9 +2047,9 @@ void CPartDyn::UpdatePartStates()
 }
 
 // FUNCTION: 0x0012cef0
-// Re-aims the two link parts of the chain end (index 1 or 4, then its pair): the part's row 0 is
-// pointed along the vector between the old anchor and the pose anchor (scaled by the stretch against
-// the model's own anchor), rows 1 and 2 are rebuilt orthogonal to it, then the part is re-posed.
+// Turns the two corner bones of one end of the car (4 and 5 for `wide`, the front; else 1 and 2) to the crushed shape: row 0,
+// which lies along the car, points along the line between the corner and the place where the end begins (PartAnchor), as long
+// as that line is against the undamaged car's; rows 1 and 2 are set at right angles to it.
 void CPartFxEnd::AimLinkParts(bool wide)
 {
     int n = wide ? 4 : 1;
@@ -2147,8 +2153,9 @@ CVec4 __stdcall AxisAngleBetween(const CVec4 *a, float *angle, const CVec4 *b)
 
 
 // FUNCTION: 0x0012d460
-// The point of the part chain's edge (a, b) nearest to the model's reference point (ent[3]),
-// with x blended by the pose's length scale, then moved by the end anchor: (p - pose origin) + anchor / 2.
+// The point about which a corner of the car (`edge` = point 0, 1, 4 or 5) turns in SidewaysDeformation: the place level with
+// bone 3 on the line between the two corners of that side, shifted and scaled in x with bone 3; then its offset from bone 3
+// plus half of PartAnchor.
 // Must stay: `unsigned int a`, the order of the stores in each case, tmp0 for the first read only, and the
 // result returned through diff.
 CVec4 CPartFxEnd::EdgeAnchor(int edge)
@@ -2205,8 +2212,8 @@ static __forceinline float PartFxRand(SCarPartFx *fx)
     return (float)(unsigned)rng->a * g_breakerRandScale;
 }
 
-// ---- the hinge solve (0x12D640) ---------------------------------------------------------------------------------
-// Finds the part of a type (the part model's partType[], +0xAC4), or -1.
+// ---- an end of the car pushed aside (0x12D640) ------------------------------------------------------------------
+// Finds the part of a type, or -1.
 static inline int FindPartType(SCarPartFx *fx, int type)
 {
     // fx->model must be read at each use
@@ -2217,8 +2224,8 @@ static inline int FindPartType(SCarPartFx *fx, int type)
     return -1;
 }
 
-// Rotates part `part`'s pose matrix (and the chain part `link`) about the hit anchor by rot, the translation by
-// the half rotation, and clamps it to the part's box.
+// Turns the corner that was hit (fx->pairA) and the other corner of the same end (`link`) by rotFull about `anchor`, their
+// places then also by rotHalf about the car's origin, and keeps each in its box.
 // r and the two boxes must be locals of the caller, shared by all the moves.
 static __forceinline void HingeApply(SCarPartFx *fx, int link, const CMatrix &ma, const CMatrix &mc,
                                      const CVec4 &anchor, const CMatrix &rotFull, const CMatrix &rotHalf, CMatrix &r,
@@ -2248,13 +2255,14 @@ static __forceinline int FindListedPart(SCarPartFx *fx, const int *types, int k)
     return -1;
 }
 
-// The hinge solve of one hit (called by the hit step 0x12E4D0). Moves the pair of
-// parts nearest the hit (fx->pairA / pairB) along the hit direction with a random wobble, then, for the hinged
-// parts (bonnet / boot: pairA 0, 1 wide; 4, 5 narrow), swings pairA and its link part about the anchor of the
-// hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
-// the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
-// that rotation.
-// The variables below are declared once and reused for both swings; this must stay.
+// The main step of a hit on the body (called by WorkInHit):
+// - pushes the point nearest to the hit (fx->pairA) in the direction of the hit; for a side (2, 3) or the roof that is all;
+// - for a corner, pushes the other corner of the same end too, by a random share, if it is the second nearest (fx->pairB);
+// - turns that whole end of the car: both corners by the angle that the push has given the hit corner about its EdgeAnchor;
+//   then the turn is made anew, from the same places, by the smaller of the angles that the two corners have made;
+// - turns with it, by half the angle, bone 3 and the roof's front (or bone 0 and the roof's rear), the bonnet (or the part of
+//   type 5) and, at the front, the doors; the wheels of that end by the whole angle.
+// The variables below are declared once and reused for both turns; this must stay.
 // FUNCTION: 0x0012d640 ?SidewaysDeformation@@YAXPAUSCarPartFx@@@Z
 void SidewaysDeformation(SCarPartFx *fx)
 {
@@ -2262,7 +2270,8 @@ void SidewaysDeformation(SCarPartFx *fx)
     CPartFxEnd *pe = (CPartFxEnd *)fx;
     CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
     CVec4 posA1;
-    // wide, c, s and t must stay unset for the other parts (bypass); pairA and damage must be read at every use.
+    // wide = the front end; c = the other corner of the end; s and t = its middle bone and its roof bone.
+    // They must stay unset for the other points (bypass); pairA and damage must be read at every use.
     bool wide;
     bool bypass = false;
     int c, s, t;
@@ -2283,7 +2292,7 @@ void SidewaysDeformation(SCarPartFx *fx)
         mc = pf->PartMatrix(c);
     }
     CDebugBox box0;                                     // the box of pairA, here and in both swings
-    CDebugBox boxLink;                                  // the box of the link part
+    CDebugBox boxLink;                                  // the box of the other corner
     dbg->GetBox(fx->pairA, &box0);
     pf->MovePartClamped(fx->pairA, (const CVec4 *)fx->hitDir, fx->hitStrength * fx->nearestDist * krPartReachScale, &box0.min);
     float wobble = PartFxRand(fx);                      // must be a local
@@ -2302,7 +2311,7 @@ void SidewaysDeformation(SCarPartFx *fx)
     CVec4 anchorA;
     anchorA = pe->EdgeAnchor(fx->pairA);
     CVec4 anchorB;
-    anchorB = pe->EdgeAnchor(c);                       // the link part, not pairB (0x12d89b)
+    anchorB = pe->EdgeAnchor(c);                       // the other corner, not pairB (0x12d89b)
     posA1 = pf->PartMatrix(fx->pairA).row[3];
     posC0 = pf->PartMatrix(c).row[3];                   // not used again, but the game makes the call (0x12D8DE)
     CVec4 d2, d1;
@@ -2315,20 +2324,20 @@ void SidewaysDeformation(SCarPartFx *fx)
     float angle;
     CVec4 axis;
     axis = AxisAngleBetween(&d1, &angle, &d2);
-    // The pose of the pair and its link before the swing.
+    // Where both corners are before the turn.
     posA0 = pf->PartMatrix(fx->pairA).row[3];           // must reuse this variable
     CVec4 posC1;
     posC1 = pf->PartMatrix(c).row[3];
     ma = pf->PartMatrix(fx->pairA);
     mc = pf->PartMatrix(c);
     CMatrix swung;
-    CMatrix rotHalfC, rotHalf, rotFull;                 // used for both swings (the first rotHalfC has no use)
+    CMatrix rotHalfC, rotHalf, rotFull;                 // used for both turns (the first rotHalfC has no use)
     rotFull = CMatrix::Rotation(axis, angle);
     float half = angle * krPartHalf;
     rotHalf = CMatrix::Rotation(axis, half);
     rotHalfC = CMatrix::Rotation(axis, half);
     HingeApply(fx, c, ma, mc, anchorA, rotFull, rotHalf, swung, box0, boxLink);
-    // Re-measure the swing at both hinge edges from the moved poses and keep the smaller angle.
+    // The angles by which the two corners have turned now; the turn is made again, from the same places, by the smaller one.
     posA1 = pf->PartMatrix(fx->pairA).row[3];
     CVec4 posC3;
     posC3 = pf->PartMatrix(c).row[3];
@@ -2360,10 +2369,10 @@ void SidewaysDeformation(SCarPartFx *fx)
     rotHalf = CMatrix::Rotation(axis, half);
     rotHalfC = CMatrix::Rotation(axis, half);
     HingeApply(fx, c, ma, mc, anchorA, rotFull, rotHalf, swung, box0, boxLink);
-    // The hinge input rows follow with half the swing.
+    // The middle bone of the end and its roof bone follow by half the angle, each about its own place.
     CopyMatrixRows(&fx->damage->partInput[s], RotateAbout(&fx->damage->partInput[s], &rotHalf, &fx->damage->partInput[s].row[3]));
     CopyMatrixRows(&fx->damage->partInput[t], RotateAbout(&fx->damage->partInput[t], &rotHalf, &fx->damage->partInput[t].row[3]));
-    // The linked part of the type (4 wide / 5 narrow) swings with it.
+    // So does the bonnet (type 4) or, at the rear, the part of type 5, unless it has come off.
     int i;
     if (wide)
         i = FindPartType(fx, 4);
@@ -2373,7 +2382,7 @@ void SidewaysDeformation(SCarPartFx *fx)
         CopyMatrixRows(&fx->damage->partBase[i], RotateAbout(&fx->damage->partBase[i], &rotHalf, &fx->damage->partBase[i].row[3]));
         fx->damage->partBase[i].row[3] = TransformDirection(rotHalf, fx->damage->partBase[i].row[3]);
     }
-    // The wheels on the swinging end: the front pair for the wide hinge, the rest for the narrow one.
+    // The wheels of the end: the first two at the front, all others at the rear.
     int first, count;
     if (wide) {
         first = 0;
@@ -2390,7 +2399,7 @@ void SidewaysDeformation(SCarPartFx *fx)
             CopyMatrixRows(&fx->damage->wheelMatrix[first], RotateAbout(&fx->damage->wheelMatrix[first], &rotFull, &fx->damage->wheelMatrix[first].row[3]));
     }
     if (wide) {
-        int types[2] = {0, 1};
+        int types[2] = {0, 1};          // the doors
         for (int k = 0; k < 2; k++) {
             int j = FindListedPart(fx, types, k);
             if (j >= 0) {
@@ -2406,8 +2415,8 @@ void SidewaysDeformation(SCarPartFx *fx)
 }
 
 // FUNCTION: 0x0012e3a0
-// Turns a part towards its partner on the other side (g_partPairTable): it is aimed at the partner's position with
-// the share along the part's own row 0 taken out.
+// Turns a bone towards its partner on the other side of the car (g_partPairTable): it is aimed at the partner's place with
+// the share along the bone's own row 0 taken out.
 void CPartFx::AimAtPartner(int part)
 {
     SCarDamage *pose = m_pose;
@@ -2422,8 +2431,8 @@ void CPartFx::AimAtPartner(int part)
 }
 
 // FUNCTION: 0x0012e450
-// True for a hit from above on the middle of the car: part 6 is still up (0x129770), the hit's direction points down
-// (y below -0.5) and its z (m_hitPos.z) lies between the 25/75 mixes of the z of anchors 1 and 4.
+// True for a hit that presses the roof down: the roof is not all the way down yet (IsRoofDown), the hit's direction points
+// down (y below -0.5) and it lies in the middle half of the length between the rear and the front corners.
 bool CPartDyn::IsRoofHit()
 {
     // Must stay two separate returns.
@@ -2455,15 +2464,17 @@ static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec
 }
 static __forceinline void SkinPoints(CSkinData *skin, const CMatrix *bones) { skin->Skin(g_partSkinPoints, bones); }
 // FUNCTION: 0x0012e4d0 ?WorkInHit@CPartDyn@@QAEXXZ
-// One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only gains wear
-// (AddWear 0x12C530). Otherwise, unless the hit comes from above (IsRoofHit 0x12E450: DeformRoof 0x1298B0), the two parts
-// nearest the hit point (NearestParts) pick a chain: kinds 4/5 -> hinge part 3 with the links 7/6 (wide), 1/2 ->
-// part 0 with 6/7; the edge distances of the hit anchor give two radii, SidewaysDeformation (0x12D640) runs, and (+0x46)
-// the hinged part's row 2 is re-aimed at the circle intersection, rotated about X by the angle to (0,0,-1)
-// (part 3 also lifts its links). Then AimAtPartner (0x12E3A0), AimLinkParts (0x12CEF0), the four poses
-// (PosePart), BlendPartSkin (0x12B390) and the part-load accumulation 0x12BEB0 (damage +0xF90, the part state 2 test of
-// 0x123000). Skinned models re-skin their point set and refit the hull; always LatchBrokenPoints
-// (0x12C5F0), UpdatePartStates (0x12C860) and UpdateWearLevel (0x12EBA0).
+// Works the present step of a hit (hitPos, hitDir, hitStrength) into the car:
+// - a car whose model cannot deform only gains wear (AddWear), and that is all;
+// - a hit from above (IsRoofHit) presses the roof down (DeformRoof);
+// - any other hit moves the corners or sides nearest to it (NearestParts, SidewaysDeformation);
+// - `fragile` cars: the middle bone of the end that was hit, 3 or 0, is tilted so that the distances from the corners to the
+//   place where the end begins, and from there to the bone (r1, r2), stay as on the undamaged car; the front end also
+//   lifts the roof with it;
+// - the corner bones of that end are turned to the new shape (AimAtPartner, AimLinkParts), all bones that moved get their
+//   matrices (PosePart), and the wheels and parts follow (BlendPartSkin) and bend (UpdateFlyingBitsBones);
+// - if the model's hull has a skin, the car's own hull is made again from the moved points (PartMeshRefit);
+// - the wear shows: steam, loose parts, the damage level, wheels (LatchBrokenPoints, UpdatePartStates, UpdateWearLevel).
 // ONLY-MATCHING: `this` must be cast at every use, not kept in a local pointer.
 #define fx ((SCarPartFx *)this)
 void CPartDyn::WorkInHit()
@@ -2483,8 +2494,9 @@ void CPartDyn::WorkInHit()
             ((CPartFx *)fx)->NearestParts(&fx->hitPos, (char *)&fx->pairA, (char *)&fx->pairB, &fx->nearestDist);
             int ka = g_partSlotTable[fx->pairA];
             int kb = g_partSlotTable[fx->pairB];
+            // The bones of the end that was hit: s its middle, sa its side of the roof, sb the other; 8 for a hit on a side.
             int s, sa, sb;
-            bool wide;                  // wide, r1 and r2 are only set (and read) when s is not 8
+            bool wide;                 // wide, r1 and r2 are only set (and read) when s is not 8
             float r1, r2;
             if (ka == 4 || ka == 5) {
                 s = 3; sa = 7; sb = 6; wide = true;
@@ -2598,10 +2610,9 @@ void CPartDyn::WorkInHit()
 #endif
 
 // ---- the wear level of the car damage (0x12EBA0) -------------------------------------------------------------
-// Five boxes of the part model's anchors (each: a rest anchor and a scaled copy, min/max over one lane) give how
-// far the matching deformed part has moved from the rest position as a fraction of its travel; the weighted sum is
-// the wear (totalWear, capped at 1) and picks the damage level; any fraction over 0.5 (or a hinge value outside the
-// slot's limits) wears the wheels at that corner fully, so that they come off.
+// How far each corner has been pushed lengthways, and the roof down, as a share of the way it can go in its box (WearFrac).
+// The weighted sum is totalWear, at most 1. The roof's and the front corners' shares also raise the damage level. A corner
+// pushed in by more than half, or too far to one side (a share of the car's width), loses its wheels.
 static inline float WearFrac(float a, float b, float ref)
 {
     float d = a - b;
@@ -2615,7 +2626,7 @@ static inline float WearFrac(float a, float b, float ref)
 // The wear level described above.
 void __stdcall UpdateWearLevel(SCarPartFx *fx)
 {
-    // The boxes of parts 0 (A), 1 (E), 4 (B), 5 (D) and 6 (C). GetBox leaves the minima in .max and the maxima in
+    // The boxes of the points 0 (A), 1 (E), 4 (B), 5 (D) and 6 (C). GetBox leaves the minima in .max and the maxima in
     // .min. The names must stay as they are; fx->model, fx->damage and fx->weightClass must be read at every use.
     CDebugBox boxA, boxE, boxB, boxD, boxC;
     CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
@@ -2624,7 +2635,7 @@ void __stdcall UpdateWearLevel(SCarPartFx *fx)
     { CVec4 r = fx->model->inputRest[g_partSlotTable[4]].row[3]; GetBoxFrom<true>(dbg, 4, r, &boxB); }
     { CVec4 r = fx->model->inputRest[g_partSlotTable[5]].row[3]; GetBoxFrom<true>(dbg, 5, r, &boxD); }
     { CVec4 r = fx->model->inputRest[g_partSlotTable[6]].row[3]; GetBoxFrom<true>(dbg, 6, r, &boxC); }
-    // The original takes (min - max) for parts 4 and 5 (z lane), so those two fractions are always 0.
+    // The original takes (min - max) for the rear corners, so their two shares are always 0.
     float f1 = WearFrac(boxA.min.z, boxA.max.z, fx->damage->partInput[4].row[3].z);
     float f2 = WearFrac(boxE.min.z, boxE.max.z, fx->damage->partInput[5].row[3].z);
     float f3 = WearFrac(boxB.max.z, boxB.min.z, fx->damage->partInput[1].row[3].z);
@@ -2690,9 +2701,8 @@ void __stdcall UpdateWearLevel(SCarPartFx *fx)
 static __forceinline void RunHitStep(CPartDyn *dyn) { dyn->WorkInHit(); }
 
 // FUNCTION: 0x0012f820
-// Ages the four hit slots: each live one (time > 0) is latched into the current-hit fields
-// (+0x140 pos, +0x150 direction, +0x17C time capped at the step, +0x180 cleared), its time
-// reduced by the step (20 x the frame time), 0x12E4D0 run and its kind count decremented.
+// Works in the rest of the strong hits, which are spread over several frames: from each of the four waiting hits it takes a
+// strength of up to 20 a second (dirTime.w holds what is left) and gives it to WorkInHit, without a sound.
 void CPartDyn::Update()
 {
     float step = g_frameTime * kTwenty;
@@ -2719,9 +2729,8 @@ static __forceinline float UnitSign(float x)
 }
 
 // FUNCTION: 0x0012f8e0
-// For the four part types with a pose/model slot: when the slot's pose-vs-model offset is at
-// least 0.01 and its sign differs from the sign of the current direction (+0x150), the direction
-// block is cleared. True when it was cleared.
+// Keeps a corner that has been pushed to one side from being pushed back: if point `type` is a corner, has moved sideways
+// by krPartStillDistance or more, and the hit points to the other side, the hit's direction is set to 0. True then.
 // MATCH_VOLATILE: must be one volatile union, reused for both signs.
 bool CPartDyn::ClearOpposedHit(int type)
 {
@@ -2745,7 +2754,8 @@ bool CPartDyn::ClearOpposedHit(int type)
 }
 
 // FUNCTION: 0x0012f9b0 AddHit
-// Records an impact in the first free hit slot (time <= 0), else the one with the least time left.
+// Keeps a hit for the next frames (CPartDyn::Update), with the strength t that is still to be worked in: in the first free
+// place, else in that of the weakest.
 void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t)
 {
     CONV_STACK(pos);
@@ -2774,20 +2784,20 @@ void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t
 }
 
 #pragma inline_depth(0)                 // the game calls Normalise, Length, IsNearZero, TransformPoint/Direction, operator*= out of line here
-// Scale vectors of the speed step below (0x40AF40 / 0x40AF50).
+// The scale per axis of a hit that is not on the roof (0x40AF40, and 0x40AF50 for a `fragile` car).
 #include "core/vec4init.h"
 extern CVec4F g_debrisScaleA;           // 0x0040AF40
 extern CVec4F g_debrisScaleB;           // 0x0040AF50
 
 // FUNCTION: 0x0012fa40 ?ImpactVehicleDeform@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5M_N@Z
-// One hit on a car dents its body. pos and dir are in the car's frame, dist is the strength of the hit, block the damage
+// One hit on a car dents its body. pos and dir are in the world, dist is the strength of the hit, block the damage
 // solver of the car (SCarDamage::fx), c the type of a traffic car (1 or 12 for other cars), `two` the slot type of this car.
 // - a weak hit that points almost straight up counts only with its sideways part;
 // - the weight class (3 for the types 6..10, else by the model's size along z, with a few cars fixed by id) sets how much
 //   of the strength counts;
-// - a hit on the roof keeps its direction; any other is scaled per axis, and the two parts nearest to it are found;
+// - a hit on the roof keeps its direction; any other is scaled per axis, and does not push a corner back (ClearOpposedHit);
 // - unless one2 is set, a strong hit is spread over time: this frame takes a limited share, AddHit keeps the rest;
-// - WorkInHit (0x12E4D0) then bends the parts.
+// - WorkInHit (0x12E4D0) then bends the car.
 void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool one2)
@@ -2822,7 +2832,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
         d.Normalise();
     }
     const SCarDefinition *dd = (const SCarDefinition *)def;
-    float height = dd->model->anchorA.z - dd->model->anchorB.z;   // +0xE88/+0xE98; must be read through def
+    float height = dd->model->anchorA.z - dd->model->anchorB.z;   // the car's length; must be read through def
     if (c >= 6 && c <= 10) {
         fx->weightClass = 3;
     } else {
@@ -2858,7 +2868,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int c, void *block, C
     }
     if (fx->fragile)
         fx->hitStrength = fx->hitStrength * 1.5f;
-    CMatrix mat;                        // must be copied row by row
+    CMatrix mat;                        // from the world to the car; must be copied row by row
     const CMatrix *src = &fx->def->m;
     mat.row[0].v = src->row[0].v;
     mat.row[1].v = src->row[1].v;
@@ -2934,8 +2944,8 @@ static __forceinline void PartSetIdentity(CMatrix *m)
 }
 
 // FUNCTION: 0x0012fee0
-// Resets the part-effects object and the damage state it belongs to: random per-part wobble factors,
-// identity pose matrices, the model's rest matrices copied into the damage block, all timers and flags cleared.
+// Makes the car whole again: bones, parts and wheels at the model's places, no wear, all states and flags cleared. Each part
+// gets new random limits for bending, hanging loose and tearing off.
 void CPartEffects::Reset(CCarDef *def_, CCarDamage *damage_)
 {
     CONV_STACK(def_); CONV_STACK(damage_);
@@ -3132,8 +3142,8 @@ float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVe
 }
 
 // FUNCTION: 0x00130b40
-// Finds the mesh point for a place in the car's box (t runs 0..1 along each axis of the box): the nearest vertex of the
-// given group (bytes +8/+9 of its record), or for type 8, or a group without vertices, the nearest surface point.
+// Finds the mesh point for a place in the car's box (t runs 0..1 along each axis of the box): the nearest vertex that
+// follows bone `type` (bytes +8/+9 of its record), or for type 8, or a bone without vertices, the nearest surface point.
 void CPartProbe::FindPointNearestTo(const CVec4 *t, const SPartMesh *mesh, const CVec4 *verts, int type, CVec4 *out)
 {
     CVec4 pt;
@@ -3169,7 +3179,7 @@ static __forceinline CVec4 ProbeEdgePoint(const CVec4 &o, const CVec4 &d, float 
     return r;
 }
 
-// z of an edge point as a fraction of the anchor segment, whose z extent is dz. The division must be made here.
+// Half of z as a share of the car's length dz, from the rear. The division must be made here.
 static __forceinline float ProbeUnitZ(const SCarDefinition *owner, float z, float dz)
 {
     return (z * krPartHalf - owner->model->anchorB.z) * (1.0f / dz);
@@ -3181,7 +3191,7 @@ static __forceinline CVec4 SubDirect(const CVec4 &a, const CVec4 &b)
     return CVec4(_mm_sub_ps(a.v, b.v));
 }
 
-// Width of one end of the part for the test below.
+// The distance between two corners of the roof, for the test below.
 // ONLY-MATCHING: the choice between two equal values and the parameter `used`.
 static __forceinline float EndWidth(const CVec4 &a, const CVec4 &b, const void *used)
 {
@@ -3191,9 +3201,12 @@ static __forceinline float EndWidth(const CVec4 &a, const CVec4 &b, const void *
 }
 
 // FUNCTION: 0x00130c80 ?GetHullPoints@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z
-// Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
-// fixed fractions along the part's axes (types 8, then 7 and 6), then keeps the two edge vectors apart by at
-// least 0.2 and pulls the two extra points onto their edges when they fall behind.
+// The sixteen points from which the car's hull is fitted, as the car is now:
+// - o1..o8: the four corners (bones 4, 5, 1, 2), each at its lower and upper edge (meshExtents apart);
+// - e1..e4: the middle of the +x side, low and high, and of the -x side, on the mesh;
+// - c1..c4: the corners of the roof, front (vertices of bone 7) and rear (bone 6), or anywhere on the mesh at the height of
+//   the car's box if an end has no width; at least 0.2 between front and rear;
+// - e2 and e4, when they do not lie in front of the roof's edge, are put between the lower point and the roof.
 void CPartBoxProbe::GetHullPoints(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec4 *e1, CVec4 *e2, CVec4 *e3, CVec4 *e4,
                                 CVec4 *o5, CVec4 *o6, CVec4 *o7, CVec4 *o8, CVec4 *c1, CVec4 *c2, CVec4 *c3, CVec4 *c4,
                                 const SPartMesh *mesh, const CVec4 *verts)
@@ -3295,10 +3308,9 @@ void CPartBoxProbe::GetHullPoints(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CV
 }
 
 // FUNCTION: 0x001314d0 ?PartMeshRefit@@YGXPAUCPartBoxProbe@@PAUSPartRefitHull@@PBUCVec4@@@Z
-// Rebuilds a part's collision hull from fresh vertices: copies them in, recomputes every triangle's plane
-// (unit normal, w = -n.v0; (0,0,1) for a degenerate one), lets the probe fit sixteen corner records to
-// the mesh (0x130C80), then derives the part box and the twelve-point hull from them (the sixteen records
-// are the vertex array the shared global 0x478A48 points at while the box is fitted).
+// Makes the car's collision hull anew from its deformed points `src`: copies them in and works out every triangle's plane
+// (unit normal, w = -n.v0; (0,0,1) for a degenerate one). Then takes the sixteen points of GetHullPoints from that mesh and
+// makes the simpler hull of twelve points from them. g_partVerts points at the sixteen meanwhile.
 void __stdcall PartMeshRefit(CPartBoxProbe *probe, SPartRefitHull *hull, const CVec4 *src)
 {
     for (int i = 0; i < hull->numVerts; i++)
