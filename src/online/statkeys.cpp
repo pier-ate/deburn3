@@ -45,7 +45,7 @@ void __stdcall ShowLobbyError(int code)
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
     const unsigned short *text = g_textBank->strings[g_netSession.ErrorTextId(code)];
-    FeSetPrompt(2, text, 0, false);
+    FeSetPrompt(MSGBOX_OK, text, ANSWER_OK, false);
 }
 extern void (*g_onlineFree)(void *mem);     // 0x007593D8
 

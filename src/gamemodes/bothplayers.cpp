@@ -25,11 +25,11 @@
 // Slot 65: on a split screen a takedown is only shown when both are players.
 bool CB3Offline2PRoadRageLogic::UseTakedownCamera(const CRacer *a, const CRacer *b)
 {
-    return a->progress.kind == 0 && b->progress.kind == 0;
+    return a->progress.kind == RACERKIND_PLAYER && b->progress.kind == RACERKIND_PLAYER;
 }
 
 // The same body once more; the linker folds the two.
 bool CB3Offline2PRaceLogic::UseTakedownCamera(const CRacer *a, const CRacer *b)
 {
-    return a->progress.kind == 0 && b->progress.kind == 0;
+    return a->progress.kind == RACERKIND_PLAYER && b->progress.kind == RACERKIND_PLAYER;
 }

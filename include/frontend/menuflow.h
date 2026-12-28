@@ -38,8 +38,10 @@ public:
     void OnMessage(int msg, int a, int b, int c);
     virtual void OnOptionsResult(int msg, int a, int b, int c);   // 0x67670 (vtable slot 1: the options dialog's result)
 
+    enum { MODE_PAUSE_MENU, MODE_OPTIONS };     // m_mode: the pause menu or one of its option screens is up
+
     char m_oldOptions[0x40];            // +0x18 the options before the change (an SGameOptions)
-    int  m_mode;                        // +0x58 0 = the pause menu is up, 1 = an option screen
+    int  m_mode;                        // +0x58
     int  m_pad5C;
 };
 
@@ -75,7 +77,10 @@ public:
     void ResetPick();                   // 0x69FF0 (this EAX): back to step 0, the menu of the four kinds of event
     void Finish();                      // 0x6A100 (this EAX): not the end: goes on to step 1, the choice of the event
 
-    char m_step;                        // +0x18 0 = the menu of the kinds of event, 1 = the screen for choosing the event
+    enum { STEP_KIND, STEP_EVENT };     // m_step: the menu of the kinds of event, then the screen for choosing the event
+    enum { ENTRY_RACE, ENTRY_TIME_ATTACK, ENTRY_ROAD_RAGE, ENTRY_CRASH, KIND_ENTRIES };     // the menu
+
+    char m_step;                        // +0x18
     char m_data19[0x7];
 };
 
@@ -85,6 +90,10 @@ class CB3TwoPlayerModeSelectState : public CState       // +0x100, size <= 0x20
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
+
+    enum { STEP_NAMES, STEP_KIND, STEP_EVENT };     // m_step: the players' names, the kind of game, the event
+    // The menu of the kinds of game.
+    enum { ENTRY_RACE, ENTRY_ROAD_RAGE, ENTRY_TEAM_CRUSH, ENTRY_DOUBLE_IMPACT, ENTRY_PARTY_CRASH, KIND_ENTRIES };
 
     char m_step;                        // +0x18
     char m_data19[0x7];
@@ -107,7 +116,11 @@ class CB3MyBurnoutState : public CState       // +0x138, size <= 0x20
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    int m_mode;                         // +0x18 (1: "back" goes to the state at +0x1A8)
+    enum { FROM_MAIN_MENU, FROM_WORLD_TOUR };       // m_mode: where "back" leads
+    // The entries of the menu.
+    enum { ENTRY_PROGRESS, ENTRY_REWARDS, ENTRY_RECORDS, ENTRY_PROFILE, ENTRY_SETTINGS, ENTRY_TRAINING, ENTRY_EXTRAS };
+
+    int m_mode;                         // +0x18
     int m_pad1C;
 };
 
@@ -141,12 +154,20 @@ public:
     void AddRaceTimesToSecondResultsPage(CB3PostEventPage *screen, bool turnBased); // 0x6A130 (this on the stack, ret 0xC)
     void Enter0();                      // 0x6AAC0 (this=EDI)
     void Enter1();                      // 0x6AC10 (this=EDI)
-    void OnButton(int button);          // 0x6AF90 (button=EAX, this=ECX)
+    void OnButton(int result);          // 0x6AF90 (result=EAX, this=ECX)
     void UpdateResultScreen();                  // 0x6A970 (this=EBX)
-    void OnResultButton(int a);             // 0x6AE80 (a=EAX, this=ECX)
-    void AddRaceTimes(class CScreenItemI14 *screen, bool flag);   // 0x6A480 (this on the stack, ret 0xC)
+    void OnResultButton(int result);    // 0x6AE80 (result=EAX, this=ECX)
+    void AddRaceTimes(class CScreenItemI14 *screen, bool turnBased);  // 0x6A480 (this on the stack, ret 0xC)
 
-    int   m_mode;                       // +0x18 0 / 1 first / second page of the results, 2 / 3 the replay opened from it
+    enum                                // m_mode
+    {
+        MODE_FIRST_PAGE,                // the title of the result, or the player's own figures
+        MODE_SECOND_PAGE,               // everybody's results
+        MODE_REPLAY_FROM_FIRST,         // the replay; the page it was opened from follows it
+        MODE_REPLAY_FROM_SECOND
+    };
+
+    int   m_mode;                       // +0x18
     float m_timer;                      // +0x1C seconds in the current step
     unsigned char m_sent[8];            // +0x20 per-player "sent" flags
     bool  m_28;                         // +0x28 no reader found
@@ -204,7 +225,10 @@ class CB3PostEventState : public CState       // +0x240, size <= 0x20
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    const unsigned char *m_sequence;          // +0x18 the screen codes of the current sequence (ends with 3)
+    // The pages of the results, as m_sequence lists them.
+    enum { PAGE_STATISTICS, PAGE_RESULTS, PAGE_TOTALS, PAGE_END };
+
+    const unsigned char *m_sequence;          // +0x18 the pages of the current sequence (ends with PAGE_END)
     bool m_asking;                          // +0x1C the question whether to leave or start again is open
     char m_data1D[0x8 - 5];
 };
@@ -217,11 +241,54 @@ class CB3AwardPresentationState : public CState       // +0x260, size <= 0x30
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    int  m_mode;                        // +0x18 which step machine runs: 0 = A, 1 = B, 2 = C
+    enum { ORDER_TAKEDOWNS, ORDER_RACE, ORDER_CRASH };      // m_mode: A, B or C
+
+    // What each step shows. STEP._CARS_..: the new cars that are earned that way (ECarUnlock, profile/calculateddata.h).
+    // A step with nothing to show is passed over.
+    enum                                // m_stepA
+    {
+        STEPA_VIDEOS,                   // films that were unlocked
+        STEPA_SERIES,                   // the film of a new race series
+        STEPA_CARS_RACE_OPEN,
+        STEPA_CARS_ALL_GOLD,
+        STEPA_CARS_ALL_RACES_GOLD,
+        STEPA_CARS_SERIES_GOLD,
+        STEPA_CARS_RACE_GOLD,
+        STEPA_CARS_GOLD_RACES,
+        STEPA_POSTCARDS,                // special events won with gold
+        STEPA_CARS_ALL_SPECIAL,
+        STEPA_POINTS,                   // BURNOUT POINTS
+        STEPA_CARS_POINTS,
+        STEPA_TAKEDOWNS,                // TAKEDOWN BREAKDOWN
+        STEPA_CARS_TAKEDOWNS,
+        STEPA_SIGNATURES,               // signature takedowns
+        STEPA_CARS_ALL_SIGNATURES,
+        STEPA_TARGETS,                  // the takedown targets, and the film of a trophy
+        STEPA_CARS_ALL_TARGETS,
+        STEPA_SPECIAL_EVENTS,           // new special events
+        STEPA_REGION                    // the film of another region that has a new event
+    };
+    enum                                // m_stepB
+    {
+        STEPB_VIDEOS, STEPB_CARS_ALL_GOLD, STEPB_CARS_ALL_RACES_GOLD, STEPB_CARS_SERIES_GOLD, STEPB_CARS_RACE_GOLD,
+        STEPB_CARS_GOLD_RACES, STEPB_POSTCARDS, STEPB_CARS_ALL_SPECIAL, STEPB_POINTS, STEPB_CARS_POINTS,
+        STEPB_SPECIAL_EVENTS, STEPB_REGION
+    };
+    enum                                // m_stepC
+    {
+        STEPC_VIDEOS, STEPC_CARS_ALL_GOLD, STEPC_CARS_ALL_CRASH_GOLD,
+        STEPC_CRASH_TOTAL,              // CRASH $
+        STEPC_CARS_CRASH_DAMAGE,
+        STEPC_HEADLINES,                // crash headlines
+        STEPC_CARS_ALL_HEADLINES,
+        STEPC_REGION = 8
+    };
+
+    int  m_mode;                        // +0x18 which order runs
     int  m_stepA;                       // +0x1C
     int  m_stepB;                       // +0x20
     int  m_stepC;                       // +0x24
-    int  m_item;                        // +0x28
+    int  m_item;                        // +0x28 the entry of the step's list that is shown; -1 = none yet
     char m_groupShown;                  // +0x2C
     bool m_toMainMenu;                  // +0x2D
     bool m_done;                        // +0x2E the screens finished
@@ -251,7 +318,9 @@ class CB3MyBurnoutRecordsState : public CState       // +0x2c8, size <= 0x20
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    int m_mode;                         // +0x18 0 = choosing, 1 = a choice was opened
+    enum { MODE_CHOICE, MODE_RECORDS }; // m_mode: choosing, or the lists of a choice are up
+
+    int m_mode;                         // +0x18
     int m_pad1C;
 };
 
@@ -274,12 +343,16 @@ class CB3MyBurnoutRewardsState : public CState       // +0x318, size <= 0x20: th
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    int m_phase;                        // +0x18 0 = menu, 1 = a sub-screen is open, 2 = the movie plays
+    enum { PHASE_MENU, PHASE_SUB_SCREEN, PHASE_MOVIE };     // m_phase
+    // The entries of the menu.
+    enum { ENTRY_TROPHIES, ENTRY_GARAGE, ENTRY_SIGNATURES, ENTRY_SPECIAL_EVENTS, ENTRY_HEADLINES };
+
+    int m_phase;                        // +0x18
     int m_pad1C;
 private:
-    void ResultMenu(int b);             // 0x69340 (b=EAX, this on the stack, ret 4)
-    void ResultSub(int b);              // 0x693F0 (b=EAX, this=ESI)
-    void ResultMovie(int b);            // 0x69440 (b=EAX, this=ECX)
+    void ResultMenu(int result);        // 0x69340 (result=EAX, this on the stack, ret 4)
+    void ResultSub(int result);         // 0x693F0 (result=EAX, this=ESI)
+    void ResultMovie(int result);       // 0x69440 (result=EAX, this=ECX)
 };
 
 // The menu of what to do with the profile: load, save, autosave on or off, make a new one. Each has a state of its own.
@@ -342,8 +415,10 @@ class CB3MyBurnoutSettingsDetailState : public CState       // +0x400, size <= 0
 public:
     void OnMessage(int msg, int a, int b, int c);
 
+    enum { SCREEN_GAMEPLAY = 0, SCREEN_AUDIO = 1, SCREEN_CONTROLLERS = 3 };     // SetState's argument: which one to open
+
     char m_oldOptions[0x40];            // +0x18 the options before the change (an SGameOptions)
-    bool m_fromPause;                   // +0x58 opened from the pause menu, not from My Burnout
+    bool m_fromPause;                  // +0x58 opened from the pause menu, not from My Burnout
     char pad59[7];
 };
 
@@ -453,7 +528,11 @@ class CB3OnlineMenuState : public CState       // +0x5b0, size <= 0x20: online s
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    int m_mode;                         // +0x18 the screen that is up
+    enum { MODE_MENU, MODE_LOBBIES, MODE_PLAYERS, MODE_REPORT, MODE_STATISTICS };       // m_mode: the screen that is up
+    // The entries of the menu.
+    enum { ENTRY_QUICK_MATCH, ENTRY_OPTIMATCH, ENTRY_LOBBIES, ENTRY_RANKINGS, ENTRY_NEWS, ENTRY_PLAYERS };
+
+    int m_mode;                         // +0x18
     int m_pad1C;
 };
 
@@ -463,7 +542,9 @@ class CB3OnlineGameCreateState : public CState       // +0x5d0, size <= 0x20
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    int m_mode;                         // +0x18 the screen that is up
+    enum { MODE_SETTINGS, MODE_OPTIONS, MODE_WAITING };     // m_mode: the screen that is up
+
+    int m_mode;                         // +0x18
     int m_pad1C;
 };
 
@@ -473,6 +554,7 @@ class CB3OnlineJoinGameState : public CState       // +0x5f0, size <= 0x20
 public:
     void OnMessage(int msg, int a, int b, int c);
 
+    enum { MODE_LIST = 0 };             // nothing sets another one
     int m_mode;                         // +0x18 the screen that is up
     int m_pad1C;
 };
@@ -482,7 +564,8 @@ class CB3OnlineOpenConnectionState : public CState       // +0x610, size <= 0x20
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    int m_mode;                         // +0x18 the screen that is up
+    enum { MODE_LINK_ERROR = 2 };       // the message about what is wrong with the link; nothing sets 1 and 3
+    int m_mode;                        // +0x18 the screen that is up
     int m_pad1C;
 };
 
@@ -499,7 +582,18 @@ public:
     bool m_returnToLobby;                          // +0x82 (0x567822)
     char m_pad83;
     int  m_failure;                     // +0x84 index of the failure message
-    int  m_sub;                         // +0x88 sub-state 0..7
+    enum                                // m_sub: the screen that is up
+    {
+        SUB_CONNECTING,
+        SUB_SIGN_IN,
+        SUB_TERMS,                      // the terms, then the login
+        SUB_LOGIN_FAILED,               // a message
+        SUB_UPLOADING,                  // results of the last game are sent to the lobby
+        SUB_LOBBIES,                    // the list of lobbies
+        SUB_LINK_ERROR,                 // a question
+        SUB_LOBBY_ERROR                 // a message
+    };
+    int  m_sub;                         // +0x88
     int  m_pad8C;
 };
 typedef char CheckLayout_CB3OnlineLoginToLobbyState[offsetof(CB3OnlineLoginToLobbyState, m_returnToLobby) == 0x82 && sizeof(CB3OnlineLoginToLobbyState) == 0x90 ? 1 : -1];
@@ -516,8 +610,25 @@ class CB3OnlineRankingsState : public CState       // +0x6d8, size <= 0x20: the 
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    char m_mode;                        // +0x18 the screen that is up
-    char m_pick;                        // +0x19 the mode to return to
+    enum                                // m_mode: the screen that is up
+    {
+        MODE_MENU,
+        MODE_CHOICE,                    // the choice of a track or a crash event
+        MODE_TRACK_MENU,                // which table of the track
+        MODE_CRASH_MENU,                // which table of the crash event
+        MODE_TABLE,                     // a table from the menu
+        MODE_TRACK_TABLE,
+        MODE_CRASH_TABLE,
+        MODE_ERROR,                     // a message
+        MODE_STATISTICS                 // a player's
+    };
+    // The entries of the menu, and of the menus for a track and for a crash event.
+    enum { ENTRY_TOP_DRIVERS, ENTRY_CRASH_MASTERS, ENTRY_TAKEDOWNS, ENTRY_ONCOMING, ENTRY_DRIFT, ENTRY_BY_EVENT };
+    enum { ENTRY_TRACK_TAKEDOWNS, ENTRY_LAP_TIME };
+    enum { ENTRY_CRASH, ENTRY_TEAM_CRUSH };
+
+    char m_mode;                        // +0x18
+    char m_pick;                        // +0x19 the table to return to from the statistics
     char m_data1A[0x6];
 };
 
@@ -528,7 +639,8 @@ public:
 
     CgsID         m_prev;               // +0x18 id of the state that was left (restored on the "back" result)
     int           m_arg;                // +0x20 SetState's arg of the entry
-    unsigned char m_sub;                // +0x24 sub-state
+    enum { SUB_FRIENDS, SUB_MESSAGE, SUB_JOINING, SUB_LOBBIES, SUB_STATISTICS, SUB_REPORT };    // m_sub: the screen that is up
+    unsigned char m_sub;                // +0x24
     unsigned char m_returnSub;          // +0x25 sub-state to return to
     char          m_name[0x10];         // +0x26 the selected buddy's name
     char          m_text[0xC8];         // +0x36 the message text
@@ -564,7 +676,8 @@ public:
     char m_pad_ee[2];
     char m_created;                     // +0xF0 account was created
     char m_pad_f1[3];
-    int  m_screen;                      // +0xF4 which of the three screens is up
+    enum { SCREEN_FIRST_PAGE, SCREEN_SECOND_PAGE, SCREEN_OTHER_NAME, SCREEN_MESSAGE };     // m_screen: the screen that is up
+    int  m_screen;                      // +0xF4
 };
 
 class CB3OnlineOpenLobbyState : public CState       // +0x928, size <= 0x20: the online lobby menu
@@ -572,7 +685,9 @@ class CB3OnlineOpenLobbyState : public CState       // +0x928, size <= 0x20: the
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    int m_mode;                         // +0x18 the screen that is up
+    enum { MODE_LOBBY, MODE_REPORT, MODE_STATISTICS };      // m_mode: the screen that is up
+
+    int m_mode;                         // +0x18
     int m_pad1C;
 };
 

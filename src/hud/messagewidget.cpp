@@ -36,7 +36,7 @@ void CMessageWidget::Update(float dt)
 {
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
-    if (m_racer->progress.finishReason != 0) {
+    if (m_racer->progress.finishReason != FINISH_NONE) {
         if (m_timer == -1.0f)
             m_timer = krMessageDelay;
         if (m_timer > 0.0f) {
@@ -58,48 +58,48 @@ void CMessageWidget::Update(float dt)
 }
 
 // FUNCTION: 0x000508b0
-// Picks the text and its style by the mode hudLayout of the HUD: in a split-screen race (2) "YOU FINISHED 1st" and so on in
-// gold, silver, bronze or red; in a split-screen Road Rage (8), once both players are done, YOU WON, YOU LOST or, if both or
+// Picks the text and its style by the HUD's layout: in a split-screen race "YOU FINISHED 1st" and so on in
+// gold, silver, bronze or red; in a split-screen Road Rage, once both players are done, YOU WON, YOU LOST or, if both or
 // neither won, "Finished". false = nothing to show.
 bool CMessageWidget::ChooseMessage()
 {
     const wchar_t *text;
     switch (m_owner->hudLayout) {
-    case 2: {
+    case HUDTYPE_SPLIT_RACE: {
         text = g_textBank->strings[m_result->rank + TEXT_NO_MEDAL];
         m_flag = 1;
-        switch (m_result->rank) {
+        switch (m_result->rank) {       // the place
         case 1:
-            m_style = 1;
+            m_style = PROMPTSTYLE_GOLD;
             break;
         case 2:
-            m_style = 2;
+            m_style = PROMPTSTYLE_SILVER;
             break;
         case 3:
-            m_style = 3;
+            m_style = PROMPTSTYLE_BRONZE;
             break;
         default:
-            m_style = 4;
+            m_style = PROMPTSTYLE_RED;
             break;
         }
         break;
     }
-    case 8: {
+    case HUDTYPE_SPLIT_ROAD_RAGE: {
         int player = m_racer->progress.playerIndex;
         CRacer *other = &g_raceState.racerPool[1 - player];
-        if (other->progress.finishReason == 0)
+        if (other->progress.finishReason == FINISH_NONE)
             return false;
-        bool mine = m_result->finishReason == 5;
-        bool theirs = other->progress.finalScore.finishReason == 5;
+        bool mine = m_result->finishReason == FINISH_WON;
+        bool theirs = other->progress.finalScore.finishReason == FINISH_WON;
         if (mine == theirs) {
             text = g_textBank->strings[TEXT_FINISHED];
-            m_style = 1;
+            m_style = PROMPTSTYLE_GOLD;
         } else if (mine) {
             text = g_textBank->strings[TEXT_YOU_WON];
-            m_style = 1;
+            m_style = PROMPTSTYLE_GOLD;
         } else {
             text = g_textBank->strings[TEXT_YOU_LOST];
-            m_style = 4;
+            m_style = PROMPTSTYLE_RED;
         }
         break;
     }

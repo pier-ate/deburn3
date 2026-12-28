@@ -11,12 +11,32 @@
 #include "frontend/online/onlinefe.h"
 
 // ---------------------------------------------------------------------------------------------
+// The games of the lobby.
+
+// How far the rank of a player who joins may be from the game's (SLobbyGameInfo::m_rankLimit, SLobbyFilter::rankLimit).
+enum ERankLimit
+{
+    RANKLIMIT_NONE = 0,
+    RANKLIMIT_1000 = 1,
+    RANKLIMIT_2000 = 2,
+    RANKLIMIT_5000 = 3
+};
+
+// The flags of a game in the lobby's list. 1 and 4 also keep players out; what they stand for is not known.
+enum
+{
+    GAMEFLAG_PASSWORD = 2,
+    GAMEFLAG_50HZ     = 0x10,           // set by this console, from the game's video format
+    GAMEFLAG_60HZ     = 0x20
+};
+
+// ---------------------------------------------------------------------------------------------
 // Transitions shared by the online screens (see also frontend/fescreen.h).
 
-// Confirm: remembers the confirming pad and fades out to the next screen (result 1).
+// Confirm: remembers the confirming pad and fades out to the next screen.
 __forceinline void OnlineScreenAccept()
 {
-    g_feFade.m_result = 1;
+    g_feFade.m_result = CFeFade::RESULT_DONE;
     g_feFade.m_startFlag = false;
     g_feFade.m_pad = g_game.input.acceptPad;
     g_feFade.m_timer = g_feFadeDuration;
@@ -24,7 +44,7 @@ __forceinline void OnlineScreenAccept()
     PlayFeStartSound();
 }
 
-// Back out with `result` (3: back, 0x24: to the friends list, the Y button).
+// Back out with `result` (RESULT_BACK, or RESULT_FRIENDS_LIST for the Y button).
 __forceinline void OnlineScreenBack(int result)
 {
     g_feFade.m_result = result;
@@ -67,10 +87,12 @@ typedef char CheckSize_COnlineScreen3ABDEC[sizeof(CB3OnlineRankingsMenuPage) == 
 
 
 // g_screenMgr+0x4BC0: XBOX LIVE, the online main menu (quick match, optimatch, lobbies, records, news, players). It first
-// waits for a lobby request (m_state 0), and asks before leaving (m_state 2).
+// waits for a lobby request, and asks before leaving.
 class CB3OnlineMenuPage : public CScreen
 {
 public:
+    enum EState { STATE_WAITING, STATE_MENU, STATE_ASK_LEAVE };
+
     void Update();                       // 0xA63D0
     void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate();                    // 0xA6140 (onlinemenu.cpp)
@@ -78,7 +100,7 @@ public:
 
     CFeListPos m_list;                  // +0x04
     CMenuItem  m_items[6];              // +0x08
-    int        m_state;                 // +0x38 0: waiting for the lobby, 1: menu, 2: leave prompt
+    int        m_state;                 // +0x38 EState
 };
 typedef char CheckSize_COnlineScreen3ABDFC[sizeof(CB3OnlineMenuPage) == 0x3C ? 1 : -1];
 

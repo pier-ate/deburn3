@@ -37,43 +37,42 @@ static inline CgsID *RequestCars(CEventRequest &request) { return (CgsID *)reque
 static inline CgsID &CarShowCar() { return g_screenMgr.m_carSelect.m_car; }
 static inline int &CarShowColour() { return g_screenMgr.m_carSelect.m_colour; }
 
-// The class used for the random opponents: GetVehicleClass, with class 5 split by the car on show (it tests the
+// The class used for the random opponents: GetVehicleClass, with the special cars split by the car on show (it tests the
 // car on show, not `car`, in the original too).
 static __forceinline int EventCarClass(CgsID car)
 {
-    int cls = GetVehicleClass(car);
-    if (cls == 5) {
+    int vehicleClass = GetVehicleClass(car);
+    if (vehicleClass == VCLASS_HSPC) {
         // Must stay a switch.
         switch (CarShowCar()) {
-        case 0x790798FBA1173200ui64:
-            cls = 4;
+        case 0x790798FBA1173200ui64:        // HSPCCAR22
+            vehicleClass = VCLASS_SUPR;
             break;
-        case 0x7704283867422A00ui64:
-            cls = 6;
+        case 0x7704283867422A00ui64:        // HEVYCAR36
+            vehicleClass = VCLASS_HEVY;
             break;
-        case 0x790798FBA1153E00ui64:
-            cls = 3;
+        case 0x790798FBA1153E00ui64:        // HSPCCAR20
+            vehicleClass = VCLASS_SPRT;
             break;
-        case 0x790798FBA1163800ui64:
-            cls = 2;
+        case 0x790798FBA1163800ui64:        // HSPCCAR21
+            vehicleClass = VCLASS_CUPE;
             break;
-        case 0x790798FBA1192600ui64:
-        case 0x790798FBA11A2000ui64:
-            cls = 5;
+        case 0x790798FBA1192600ui64:        // HSPCCAR24
+        case 0x790798FBA11A2000ui64:        // HSPCCAR25
+            vehicleClass = VCLASS_HSPC;
             break;
         default:
-            cls = 1;
+            vehicleClass = VCLASS_MSCL;
             break;
         }
     }
-    return cls;
+    return vehicleClass;
 }
 
 // FUNCTION: 0x00066490 ?OnMessage@CB3CarSelectState@@
-// The car pick of an event: on enter, shows the first car; a screen result 0 stores the car on show in the
-// current slot and moves on (next slot, random opponents of the class, then CEventRequest::Start or the
-// videos before the event, kMenuStatePreEventVideos), result 3 steps back a slot or leaves to the mode's previous
-// state. c = the pad.
+// The choice of the cars for an event. Entering shows the first car. Accept stores the car on show in the current slot and moves
+// on: to the next player's car, or with random opponents of the class to the event or the videos before it. Back steps to the
+// car before or leaves for the menu that the mode came from. c = the pad.
 // Where g_eventRequest is written instead of `ev`, and the order of the cases, must stay.
 void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
 {
@@ -81,20 +80,20 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 3:
+        case CFeFade::RESULT_BACK:
             if (ev.m_slot > 0) {
                 ev.m_slot--;
-                if (ev.m_mode == 2 && ev.m_rules[1] != 4)
+                if (ev.m_mode == GAMEMODE_MULTIPLAYER && ev.m_rules[1] != MULTI_PARTY_CRASH)
                     g_game.input.ReleasePlayer(1);
                 ShowCar(RequestCars(ev)[ev.m_slot], ev.m_colours[ev.m_slot]);
                 return;
             }
             switch (ev.m_mode) {
-            case 1:
+            case GAMEMODE_SINGLE_EVENT:
                 g_menuFlow.SetState(kMenuStateOnePlayerModeSelect, 3);
                 return;
-            case 2:
-                if (ev.m_rules[1] == 4)
+            case GAMEMODE_MULTIPLAYER:
+                if (ev.m_rules[1] == MULTI_PARTY_CRASH)
                     g_menuFlow.SetState(kMenuStatePartyCrashSetup, 3);
                 else
                     g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 3);
@@ -103,23 +102,24 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kMenuStateCrashNav, 3);
                 return;
             }
-        case 0:
+        case CFeFade::RESULT_DONE_0:
             RequestCars(g_eventRequest)[g_eventRequest.m_slot] = CarShowCar();
             g_eventRequest.m_colours[g_eventRequest.m_slot] = CarShowColour();
             switch (ev.m_mode) {
-            case 1:
+            case GAMEMODE_SINGLE_EVENT:
                 ev.m_slot = 1;
                 ev.PickRandomCars(EventCarClass(CarShowCar()));
                 g_menuFlow.SetState(kMenuStatePreEventVideos, 0);
                 return;
-            case 3:
-            case 4:
+            case GAMEMODE_ONLINE:
+            case GAMEMODE_CAR_VIEWER:
                 ev.m_slot = 1;
                 g_eventRequest.Start();
                 return;
-            case 2:
-                if (ev.m_rules[1] == 4) {
+            case GAMEMODE_MULTIPLAYER:
+                if (ev.m_rules[1] == MULTI_PARTY_CRASH) {
                     if (g_eventRequest.m_sameCar) {
+                        // One car for all, or in pairs one for all the first and one for all the second players.
                         if (g_tourPairs) {
                             if (ev.m_slot == 0) {
                                 ev.m_slot = 1;
@@ -143,6 +143,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                         g_eventRequest.Start();
                         return;
                     }
+                    // Everyone chooses a car, one after the other.
                     if (g_tourPairs && ev.m_slot == 1) {
                         g_game.input.padAssigned[1] = 1;
                         g_game.input.padOfPlayer[1] = (char)c;
@@ -157,16 +158,17 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
                     return;
                 }
                 if (ev.m_slot >= 1) {
+                    // The second player has chosen too: opponents of the lower one of the two classes.
                     ev.m_slot = 2;
                     g_game.input.padAssigned[1] = 1;
                     g_game.input.padOfPlayer[1] = (char)c;
-                    int c0 = EventCarClass(RequestCars(ev)[0]);
-                    int c1 = EventCarClass(RequestCars(ev)[1]);
+                    int class1 = EventCarClass(RequestCars(ev)[0]);
+                    int class2 = EventCarClass(RequestCars(ev)[1]);
                     CEventRequest *req = &g_eventRequest;
-                    if (c0 < c1)
-                        req->PickRandomCars(c0);
+                    if (class1 < class2)
+                        req->PickRandomCars(class1);
                     else
-                        req->PickRandomCars(c1);
+                        req->PickRandomCars(class2);
                     req->Start();
                     return;
                 }
@@ -181,7 +183,7 @@ void CB3CarSelectState::OnMessage(int msg, int a, int b, int c)
         }
         return;
     case FLOW_MSG_ENTER:
-        if (ev.m_mode > 0 && ev.m_mode <= 2)
+        if (ev.m_mode > GAMEMODE_WORLD_TOUR && ev.m_mode <= GAMEMODE_MULTIPLAYER)
             ShowCar(RequestCars(ev)[0], ev.m_colours[0]);
         else
             ShowCar(0, 0);

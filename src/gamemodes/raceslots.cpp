@@ -120,11 +120,11 @@ bool CModeRaceSlots::Prepare()
     if (!ResetSlotsAndFlag())
         return false;
     m_finished = false;
-    m_state = 1;
+    m_state = RACEMODE_START;
     CStateMachine *flow0 = &g_playerFlows[0];
-    flow0->Notify(0xf, 0);
+    flow0->Notify(CAMEVENT_INTRO, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
-    flow1->Notify(0xf, 0);
+    flow1->Notify(CAMEVENT_INTRO, 0);
     m_48 = -1.0f;
     m_slamCount = false;
     m_secondHitPossible = false;
@@ -135,17 +135,17 @@ bool CModeRaceSlots::Prepare()
 
 // FUNCTION: 0x00026d30 ?Update@CModeRaceSlots@@UAEXXZ
 // The per-frame state machine of a race: single race, burning lap and split-screen race (and the end of the eliminator's
-// Update). CB3OfflineRoadRageLogic::Update 0x25050 is the same with more steps. State 1 (before the start): music mode 4; once
-// the world is ready the menus go to the event's info screen (0x94413E497BA7576B), but a mode with a countdown (CanRestart)
-// closes it at once and gives the racers their start time of 4.5 seconds; state 2 when that has passed. State 2 (the race):
-// music mode 5; when every local racer has finished, state 3 and the menus' "event finished" state (0x94413EA3518C496C), else
-// a player's START button pauses the game.
+// Update). CB3OfflineRoadRageLogic::Update 0x25050 is the same with more steps. Before the start: once the world is
+// ready the menus go to the event's info screen, but a mode with a countdown (CanRestart) closes it at once and gives the racers
+// their start time of 4.5 seconds; the race runs when that has passed. In the race: when every local racer has finished, it is
+// over and the menus go to "event finished", else a player's START button pauses the game.
 void CModeRaceSlots::Update()
 {
     CModeSlots *self = (CModeSlots *)this;
     self->UpdateSlots();
     switch (self->m_state) {
-    case 2: {
+    case RACEMODE_RUN: {
+        // The music of the race; a song of the menus or of the DJ makes room for it.
         int prevMusicMode = g_musicPlayer.m_mode;
         bool canRestartMusic = true;
         bool restarted = false;
@@ -153,23 +153,23 @@ void CModeRaceSlots::Update()
         g_musicSongFlags |= 4;
         g_musicPlayer.m_fade = g_sfxScaleD;
         g_musicOn = true;
-        if (prevMusicMode != 5) {
-            g_musicPlayer.m_mode = 5;
+        if (prevMusicMode != MUSICMODE_RACE) {
+            g_musicPlayer.m_mode = MUSICMODE_RACE;
             switch (prevMusicMode) {
-            case 4:
-                if (g_musicPlayer.m_state != 13) {
+            case MUSICMODE_PRE_RACE:
+                if (g_musicPlayer.m_state != MUSICSTATE_OFF) {
                     canRestartMusic = false;
                     canStopMusic = false;
                 }
                 // fall through
-            case 1:
-            case 2:
-            case 3:
-            case 5:
-                if (g_musicPlayer.m_state != 1) {
+            case MUSICMODE_MENU:
+            case MUSICMODE_MENU_2:
+            case MUSICMODE_SILENT:
+            case MUSICMODE_RACE:
+                if (g_musicPlayer.m_state != MUSICSTATE_START_SONG) {
                     if (canStopMusic) {
                         g_musicPlayer.StopAll();
-                        if (g_musicPlayer.m_mode == 3)
+                        if (g_musicPlayer.m_mode == MUSICMODE_SILENT)
                             goto stopped;
                     }
                     if (canRestartMusic) {
@@ -178,18 +178,18 @@ void CModeRaceSlots::Update()
                             restarted = true;
                         }
                         if (g_musicPlayer.m_noSongForMode)
-                            g_musicPlayer.m_state = 11;
+                            g_musicPlayer.m_state = MUSICSTATE_NO_SONG;
                         else {
                             g_musicPlayer.PrepareSong();
-                            g_musicPlayer.m_state = 0;
+                            g_musicPlayer.m_state = MUSICSTATE_WAIT_SONG;
                         }
                     }
                 stopped:
-                    if (g_musicPlayer.m_mode == 4) {
+                    if (g_musicPlayer.m_mode == MUSICMODE_PRE_RACE) {
                         g_musicPlayer.StopDjStream();
                         if (!restarted && (!g_musicPlayer.m_isBuiltIn || g_musicPlayer.m_isIdle || !g_musicPlayer.IsReady()))
                             g_musicPlayer.Restart();
-                        g_musicPlayer.m_state = 0;
+                        g_musicPlayer.m_state = MUSICSTATE_WAIT_SONG;
                     }
                 }
                 break;
@@ -198,19 +198,21 @@ void CModeRaceSlots::Update()
         self->m_48 = -1.0f;
         if (!self->CanRestart())
             ArmRacerTimers(krStartCountdown);
+        // Has every player at this console finished? The camera of one who has goes round the car.
         bool allFinished = true;
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CStateMachine *flow = &g_playerFlows[i];
             bool *watching = &g_raceState.racerPool[i].progress.watching;
             if (g_raceState.racerPool[i].progress.state == RACESTATE_FINISHED) {
-                flow->Notify(0x12, 0);
+                flow->Notify(CAMEVENT_OUTRO, 0);
                 *watching = true;
             } else {
                 allFinished = false;
             }
         }
         if (allFinished) {
-            self->m_state = 3;
+            // The end of the event: its result goes to the menus.
+            self->m_state = RACEMODE_OVER;
             if (!g_replayPlaying) {
                 g_game.current->owner->OnChallengeFinishDriving();
                 OnRaceFinished(g_raceRequest);
@@ -226,8 +228,9 @@ void CModeRaceSlots::Update()
         }
         break;
     }
-    case 1:
-        g_musicPlayer.SetModeOol(4);
+    case RACEMODE_START:
+        // The world is ready: the event's info screen, or straight on to the countdown.
+        g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         {
             bool armed = self->m_worldPrepared;
             self->m_48 = -1.0f;
@@ -245,7 +248,7 @@ void CModeRaceSlots::Update()
                 }
             } else if (self->CanRestart()) {
                 if (g_worldTime > g_raceState.racerPool[0].progress.startTime)
-                    self->m_state = 2;
+                    self->m_state = RACEMODE_RUN;
             }
         }
         break;
@@ -260,15 +263,15 @@ int CB3OfflineSingleRaceLogic::GetTitleType()
     CTask *owner = g_session->owner;
     if (owner) {
         switch (owner->type) {
-        case 0:
-            return g_raceState.numLocal > 1 ? 11 : 7;
-        case 1:
+        case CHALLENGETYPE_SINGLE:
+            return g_raceState.numLocal > 1 ? EVENTTITLE_SPLIT_RACE : EVENTTITLE_SINGLE_RACE;
+        case CHALLENGETYPE_SERIES:
             if (g_game.series.info->numStages > 1)
-                return 5;
-            return g_raceState.numAIDrivers != 1 ? 0 : 3;
+                return EVENTTITLE_GRAND_PRIX;
+            return g_raceState.numAIDrivers != 1 ? EVENTTITLE_RACE : EVENTTITLE_FACE_OFF;
         }
     }
-    return 7;
+    return EVENTTITLE_SINGLE_RACE;
 }
 
 // FUNCTION: 0x000271e0 ?GetRacePositionType@CB3OfflineSingleRaceLogic@@UAEHXZ
@@ -279,17 +282,17 @@ bool CModeRaceSlots::StartReplay()
 {
     ResetSlots();
     m_finished = false;
-    m_state = 1;
+    m_state = RACEMODE_START;
     if (CanRestart()) {
         CStateMachine *flow0 = &g_playerFlows[0];
-        flow0->Notify(0x10, 0);
+        flow0->Notify(CAMEVENT_ROLLING_START, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
-        flow1->Notify(0x10, 0);
+        flow1->Notify(CAMEVENT_ROLLING_START, 0);
     } else {
         CStateMachine *flow0 = &g_playerFlows[0];
-        flow0->Notify(0x11, 0);
+        flow0->Notify(CAMEVENT_IN_GAME, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
-        flow1->Notify(0x11, 0);
+        flow1->Notify(CAMEVENT_IN_GAME, 0);
     }
     m_48 = -1.0f;
     return true;
@@ -369,38 +372,37 @@ void CModeSlots::OnTakedown(CRacer *victim, CRacer *attacker)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00027500 ?OnRaceCarCollision@CModeRaceSlots@@UAE_NHPAUCCarEntity@@0M@Z
-// Slot 25: two racers' cars have touched in the way `kind` (jump table at 0x27658): 1 marks them as touching, 2 is grinding,
-// 3/4 trading paint and 5/6 slams. In a race of two, a player who is slammed twice without having slammed the rival gets the
-// message 0x90 ("TAKE HIM DOWN!"), once per race.
+// Slot 25: two racers' cars have touched in the way `kind` (RACECONTACT_). In a race of two, a player who is slammed twice
+// without having slammed the rival gets the message "TAKE HIM DOWN!", once per race.
 bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength)
 {
     bool passed;
     bool bonusEligible = false;
     switch (kind) {
-    case 1:
+    case RACECONTACT_TOUCHING:
         ScoreMarkTouching(&attacker->m_racer->progress, victim->m_racer);
         ScoreMarkTouching(&victim->m_racer->progress, attacker->m_racer);
         passed = true;
         break;
-    case 2:
+    case RACECONTACT_GRINDING:
         passed = ConfirmGrinding(attacker->m_racer, victim->m_racer);
         break;
-    case 3:
+    case RACECONTACT_LIGHT_SLAM:
         passed = ConfirmTradePaint(attacker, victim, strength, 0);
         break;
-    case 4:
+    case RACECONTACT_LIGHT_SHUNT:
         passed = ConfirmTradePaint(attacker, victim, strength, 1);
         break;
-    case 5:
+    case RACECONTACT_SLAM:
         passed = ConfirmSlam(attacker, false, victim, strength);
-        if (victim->m_racer->progress.kind == 0)
+        if (victim->m_racer->progress.kind == RACERKIND_PLAYER)
             bonusEligible = true;
         else
             m_secondHitPossible = false;
         break;
-    case 6:
+    case RACECONTACT_SHUNT:
         passed = ConfirmSlam(attacker, true, victim, strength);
-        if (victim->m_racer->progress.kind == 0)
+        if (victim->m_racer->progress.kind == RACERKIND_PLAYER)
             bonusEligible = true;
         else
             m_secondHitPossible = false;
@@ -412,7 +414,7 @@ bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEnti
     if (m_secondHitPossible && bonusEligible && passed) {
         char &hitCount = reinterpret_cast<char &>(m_slamCount);
         if (++hitCount == 2) {
-            victim->m_racer->progress.combo.Post(0x90, 0, -1, false);
+            victim->m_racer->progress.combo.Post(AWARD_TAKE_HIM_DOWN, 0, -1, false);
             m_secondHitPossible = false;
         }
     }

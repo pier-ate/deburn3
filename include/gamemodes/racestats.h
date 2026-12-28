@@ -6,6 +6,48 @@
 
 enum { kNumGoals = 20 };
 
+// The takedowns of one race, counted by kind: the index of CRaceStats::counts, CGoalSet::values and SProfileRecord::goalCounts
+// (the best of each). What each one counts: CRaceStats::Record (profile/profile.cpp).
+enum ETakedownCount
+{
+    TDCOUNT_CAR        = 0,             // into a traffic car, and so on
+    TDCOUNT_BUS        = 1,
+    TDCOUNT_TRAM       = 2,
+    TDCOUNT_BIG_RIG    = 3,
+    TDCOUNT_TRAILER    = 4,             // a big rig counts here too, except in a road rage
+    TDCOUNT_WALL       = 5,
+    TDCOUNT_AFTERTOUCH = 6,
+    TDCOUNT_PSYCHE_OUT = 7,
+    TDCOUNT_TRAFFIC    = 8,             // into any traffic; no target asks for it
+    TDCOUNT_RACE       = 9,             // all of a race that is no road rage
+    TDCOUNT_ROAD_RAGE  = 10,            // all of a road rage
+    TDCOUNT_DOUBLE     = 11,
+    TDCOUNT_TRIPLE     = 12,
+    TDCOUNT_RAMPAGE    = 13,            // five in a row
+    TDCOUNT_REVENGE    = 14
+};
+
+// g_goalTypes, what each of the 20 takedown targets asks for. The texts 0xB3D to 0xB50 ("2 WALL TAKEDOWNS IN A RACE" ..) stand in
+// the order of the targets.
+enum EGoalType
+{
+    GOALTYPE_WALL       = 0,
+    GOALTYPE_CAR        = 1,
+    GOALTYPE_BIG_RIG    = 2,
+    GOALTYPE_BUS        = 3,
+    GOALTYPE_TRAM       = 4,
+    GOALTYPE_TRAILER    = 5,
+    GOALTYPE_RACE       = 6,            // so many in one race
+    GOALTYPE_ROAD_RAGE  = 7,            // so many in one road rage
+    GOALTYPE_DOUBLE     = 8,
+    GOALTYPE_TRIPLE     = 9,
+    GOALTYPE_AFTERTOUCH = 10,
+    GOALTYPE_RAMPAGE    = 11,
+    GOALTYPE_REVENGE    = 12,
+    GOALTYPE_PSYCHE_OUT = 13,
+    GOALTYPE_TOTAL      = 14            // so many in all, online and offline
+};
+
 // The goal view of the current SProfileRecord (game/savegame.h; g_profile 0x0044CFBC points at it, 0
 // when there is no profile). Only the best counts (SProfileRecord::goalCounts) and the online takedowns are read here.
 struct CGoalSet
@@ -29,7 +71,7 @@ struct SGoalFlags { bool f[kNumGoals]; };
 struct CRaceStats
 {
     bool     goalMet[kNumGoals];        // +0x00
-    unsigned counts[15];                // +0x14 (15: the game counts, compares and saves +0x4C too, 0x1B58E 0x1D40A 0x1B96D)
+    unsigned counts[15];                // +0x14 by ETakedownCount (15: the game counts, compares and saves +0x4C too, 0x1B58E 0x1D40A 0x1B96D)
 
     // 0x0001B4A0 (this=EAX, event=EDX, flag=BL): count a takedown (flag: in a road rage).
     void Record(const CRaceEvent *event, bool flag);

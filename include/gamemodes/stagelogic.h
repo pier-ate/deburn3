@@ -17,6 +17,81 @@ struct CRaceResult;
 struct CRaceEvent;
 struct CB3FinishedScore;
 
+// GetTitleType: which name of the event the info screen shows (CB3ChallengeInfoPage::Open, frontend/screens/raceintro.cpp).
+enum EEventTitle
+{
+    EVENTTITLE_RACE              = 0,       // the first seven: events of the World Tour
+    EVENTTITLE_BURNING_LAP       = 1,
+    EVENTTITLE_ROAD_RAGE         = 2,
+    EVENTTITLE_FACE_OFF          = 3,       // a race against one rival
+    EVENTTITLE_ELIMINATOR        = 4,
+    EVENTTITLE_GRAND_PRIX        = 5,       // a series of several races
+    EVENTTITLE_CRASH             = 6,
+    EVENTTITLE_SINGLE_RACE       = 7,       // single events
+    EVENTTITLE_TIME_ATTACK       = 8,
+    EVENTTITLE_SINGLE_ROAD_RAGE  = 9,
+    EVENTTITLE_SINGLE_CRASH      = 10,
+    EVENTTITLE_SPLIT_RACE        = 11,      // two players on one console
+    EVENTTITLE_SPLIT_ROAD_RAGE   = 12,
+    EVENTTITLE_TEAM_CRUSH        = 13,
+    EVENTTITLE_DOUBLE_IMPACT     = 14,
+    EVENTTITLE_CRASH_PARTY       = 15,
+    EVENTTITLE_ONLINE_RACE       = 16,
+    EVENTTITLE_ONLINE_ROAD_RAGE  = 17,
+    EVENTTITLE_ONLINE_TEAM_CRUSH = 18,
+    EVENTTITLE_ONLINE_DOUBLE_IMPACT = 19,
+    EVENTTITLE_ONLINE_CRASH_PARTY   = 20
+};
+
+// GetHUDType, CB3HUDManager::hudLayout: which widgets the race's HUD has (CB3HUDManager::PrepareNormalComponents).
+enum EHudType
+{
+    HUDTYPE_NONE                = 0,        // the aftermath of a crash event
+    HUDTYPE_RACE                = 1,
+    HUDTYPE_SPLIT_RACE          = 2,
+    HUDTYPE_ONLINE_RACE         = 3,
+    HUDTYPE_SERIES_BURNING_LAP  = 4,        // of the World Tour
+    HUDTYPE_SINGLE_BURNING_LAP  = 5,
+    HUDTYPE_ELIMINATOR          = 6,
+    HUDTYPE_ROAD_RAGE           = 7,
+    HUDTYPE_SPLIT_ROAD_RAGE     = 8,
+    HUDTYPE_ONLINE_ROAD_RAGE    = 9,
+    HUDTYPE_CRASH               = 10,
+    HUDTYPE_ONLINE_CRASH_TURNS  = 11,       // Crash Party
+    HUDTYPE_CRASH_UNUSED        = 12,       // like 10; no mode asks for it
+    HUDTYPE_ONLINE_CRASH_COOP   = 13,       // Team Crush
+    HUDTYPE_SPLIT_CRASH         = 14,
+    HUDTYPE_ONLINE_CRASH_COMP   = 15        // Double Impact
+};
+
+// GetResultsPageType.
+enum EResultsPage
+{
+    RESULTSPAGE_CRASH      = 0,             // a crash event
+    RESULTSPAGE_RACE       = 1,
+    RESULTSPAGE_LAPS       = 2,             // burning lap, time attack
+    RESULTSPAGE_ROAD_RAGE  = 3,
+    RESULTSPAGE_ELIMINATOR = 4
+};
+
+// The first argument of OnRaceCarCollision: how two racers' cars touch.
+enum ERaceContact
+{
+    RACECONTACT_TOUCHING    = 1,            // a plain bump
+    RACECONTACT_GRINDING    = 2,            // side by side for a while
+    RACECONTACT_LIGHT_SLAM  = 3,            // side swipe ("trading paint")
+    RACECONTACT_LIGHT_SHUNT = 4,            // from behind
+    RACECONTACT_SLAM        = 5,
+    RACECONTACT_SHUNT       = 6
+};
+
+// The bits of GetScoreModeFlags.
+enum EScoreModeFlags
+{
+    SCOREMODE_EVENTS    = 1,                // score events give points
+    SCOREMODE_TAKEDOWNS = 2                 // takedowns do
+};
+
 class CB3StageLogic
 {
 public:
@@ -46,8 +121,7 @@ public:
     virtual void OnPropHit(CCarEntity *car);            // slot 22, 0x249B0 (nothing in every mode)
     virtual void OnTakedown(CRacer *victim, CRacer *attacker) = 0;                      // slot 23
     virtual void OnBoostStart(CCarEntity *car);         // slot 24, 0x249B0 (nothing in every mode)
-    // slot 25: two racers' cars touch. kind: 1 plain bump, 2 grinding, 3 / 5 light / hard side swipe, 4 / 6 light / hard shunt
-    // from behind; strength: 0 to 1. Returns whether the hit counts.
+    // slot 25: two racers' cars touch. kind: ERaceContact; strength: 0 to 1. Returns whether the hit counts.
     virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength) = 0;
     virtual void OnRaceCarStartNewLap(CRacer *racer);   // slot 26
     virtual void OnWorldPrepared();                     // slot 27, 0x241E0 (base): the world is loaded: resets the players' timers and the race's counters

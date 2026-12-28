@@ -44,15 +44,16 @@
 #include "game/eventrequest.h"
 #include "profile/calculateddata.h"
 
-// The medals of one level in a region (0 US, 1 EU, 2 Asia); kind 0 = races, 1 = crash events. Must stay a switch with
-// the variable `n`.
+enum { KIND_RACES, KIND_CRASHES };      // `kind` below: the second row of a region in m_medalsByKind is for crash events
+
+// The medals of one level in a region. Must stay a switch with the variable `n`.
 static __forceinline int MedalCount(int region, int kind, int level)
 {
     int n;
     switch (region) {
-    case 0:  n = g_calculatedData.m_medalsByKind[0 + kind].byLevel[level]; break;
-    case 1:  n = g_calculatedData.m_medalsByKind[2 + kind].byLevel[level]; break;
-    case 2:  n = g_calculatedData.m_medalsByKind[4 + kind].byLevel[level]; break;
+    case MEDALROW_US: n = g_calculatedData.m_medalsByKind[MEDALKIND_US_RACE + kind].byLevel[level]; break;
+    case MEDALROW_EU: n = g_calculatedData.m_medalsByKind[MEDALKIND_EU_RACE + kind].byLevel[level]; break;
+    case MEDALROW_AS: n = g_calculatedData.m_medalsByKind[MEDALKIND_AS_RACE + kind].byLevel[level]; break;
     default: n = 0; break;
     }
     return n;
@@ -67,15 +68,15 @@ static __forceinline void AddRegionMedals(int &n, int region, int kind)
 static __forceinline int TotalMedals(int kind)
 {
     int n = 0;
-    if (kind == 1) {    // level 2 before level 1 (0x44D1DC, 0x44D1E0)
-        n += MedalCount(0, kind, 2);
-        n += MedalCount(0, kind, 1);
-        n += MedalCount(0, kind, 3);
+    if (kind == KIND_CRASHES) {         // level 2 before level 1 (0x44D1DC, 0x44D1E0)
+        n += MedalCount(MEDALROW_US, kind, 2);
+        n += MedalCount(MEDALROW_US, kind, 1);
+        n += MedalCount(MEDALROW_US, kind, 3);
     } else {
-        AddRegionMedals(n, 0, kind);
+        AddRegionMedals(n, MEDALROW_US, kind);
     }
-    AddRegionMedals(n, 2, kind);
-    AddRegionMedals(n, 1, kind);
+    AddRegionMedals(n, MEDALROW_AS, kind);
+    AddRegionMedals(n, MEDALROW_EU, kind);
     return n;
 }
 
@@ -86,11 +87,11 @@ static __forceinline int TotalMedals(int kind)
 void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
-    case 0:
+    case FLOW_MSG_INIT:
         m_racesHintSeen = false;
         m_crashHintSeen = false;
         return;
-    case 3: {
+    case FLOW_MSG_ENTER: {
         if (g_gameMode == GAMEMODE_CAR_VIEWER) {
             g_eventRequest.Start();
             return;
@@ -98,7 +99,8 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
         bool crashEvent = g_gameMode == GAMEMODE_WORLD_TOUR ? g_eventRequest.m_stages[0]->kind == 6 : g_gameSubMode == SINGLE_CRASH;
         m_showing = false;
         if (crashEvent) {
-            int medals = TotalMedals(1);
+            // A crash event: the film "CRASH TRAINING" in the player's language.
+            int medals = TotalMedals(KIND_CRASHES);
             g_flowFilm.heading = TEXT_CRASH_TRAINING;
             g_flowFilm.length = krShortMovieSeconds;
             if (medals == 0) {
@@ -106,18 +108,19 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
                 m_crashHintSeen = true;
                 m_showing = first;
                 switch (g_language) {   // cases in the game's order (jump table 0x6C0FC)
-                case 10: g_flowFilm.film = 0x0A; break;
-                case 11: g_flowFilm.film = 0x11; break;
-                case 5:  g_flowFilm.film = 0x10; break;
-                case 3:  g_flowFilm.film = 0x0D; break;
-                case 4:  g_flowFilm.film = 0x0C; break;
-                case 6:  g_flowFilm.film = 0x0E; break;
-                case 2:  g_flowFilm.film = 0x0F; break;
-                default: g_flowFilm.film = 0x0B; break;
+                case LANGUAGE_DUTCH:    g_flowFilm.film = 0x0A; break;
+                case LANGUAGE_SWEDISH:  g_flowFilm.film = 0x11; break;
+                case LANGUAGE_SPANISH:  g_flowFilm.film = 0x10; break;
+                case LANGUAGE_GERMAN:   g_flowFilm.film = 0x0D; break;
+                case LANGUAGE_FRENCH:   g_flowFilm.film = 0x0C; break;
+                case LANGUAGE_ITALIAN:  g_flowFilm.film = 0x0E; break;
+                case LANGUAGE_JAPANESE: g_flowFilm.film = 0x0F; break;
+                default:                g_flowFilm.film = 0x0B; break;
                 }
             }
         } else {
-            int medals = TotalMedals(0);
+            // A race: "RACE TRAINING".
+            int medals = TotalMedals(KIND_RACES);
             g_flowFilm.heading = TEXT_RACE_TRAINING;
             g_flowFilm.length = krLongMovieLength;
             if (medals == 0) {
@@ -125,35 +128,35 @@ void CB3PreEventVideosState::OnMessage(int msg, int a, int b, int c)
                 m_racesHintSeen = true;
                 m_showing = first;
                 switch (g_language) {   // jump table 0x6C124
-                case 10: g_flowFilm.film = 0x12; break;
-                case 11: g_flowFilm.film = 0x19; break;
-                case 5:  g_flowFilm.film = 0x18; break;
-                case 3:  g_flowFilm.film = 0x15; break;
-                case 4:  g_flowFilm.film = 0x14; break;
-                case 6:  g_flowFilm.film = 0x16; break;
-                case 2:  g_flowFilm.film = 0x17; break;
-                default: g_flowFilm.film = 0x13; break;
+                case LANGUAGE_DUTCH:    g_flowFilm.film = 0x12; break;
+                case LANGUAGE_SWEDISH:  g_flowFilm.film = 0x19; break;
+                case LANGUAGE_SPANISH:  g_flowFilm.film = 0x18; break;
+                case LANGUAGE_GERMAN:   g_flowFilm.film = 0x15; break;
+                case LANGUAGE_FRENCH:   g_flowFilm.film = 0x14; break;
+                case LANGUAGE_ITALIAN:  g_flowFilm.film = 0x16; break;
+                case LANGUAGE_JAPANESE: g_flowFilm.film = 0x17; break;
+                default:                g_flowFilm.film = 0x13; break;
                 }
             }
         }
         if (m_showing) {
-            g_musicPlayer.SetMode(3);
+            g_musicPlayer.SetMode(MUSICMODE_SILENT);
             g_screenMgr.m_playVideo.Show(g_flowFilm.heading, g_flowFilm.film, false, g_flowFilm.length);
             return;
         }
         g_eventRequest.Start();
         return;
     }
-    case 5:
+    case FLOW_MSG_RESULT:
         switch (b) {   // the film is over (0x6BFB1)
-        case 0:
-        case 2:
+        case CFeFade::RESULT_DONE_0:
+        case CFeFade::RESULT_DONE_2:
             g_eventRequest.Start();
         }
         return;
-    case 2:
+    case FLOW_MSG_2:
         if (m_showing)
-            g_musicPlayer.SetMode(1);
+            g_musicPlayer.SetMode(MUSICMODE_MENU);
         return;
     default:
         return;

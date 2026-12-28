@@ -54,6 +54,25 @@ struct RwSound
     unsigned char m_priorityWeight;     // +0x87
 };
 
+// What a voice (CVoice +0x34) or a channel (CPlayerChannel::state) does; the fades take five frames each.
+enum EVoiceState
+{
+    VOICESTATE_PLAYING  = 0,            // or silent, when it has nothing to play
+    VOICESTATE_FADE_OUT = 1,            // before a pause
+    VOICESTATE_PAUSED   = 2,
+    VOICESTATE_FADE_IN  = 3             // after a pause
+};
+
+// CVoice::flags37 and flags31, CPlayerChannel::flags.
+enum
+{
+    VOICEF_TAKEN       = 0x01,          // somebody has reserved it
+    VOICEF_DELAYED     = 0x02,          // starts when CSoundParams::m_startDelay is over
+    VOICEF_RELEASE     = 0x04,          // fades out over m_fadeA seconds, then it is free
+    VOICEF_HELD        = 0x08,          // it was playing when it was paused, and goes on afterwards
+    VOICEF_NO_SLOWDOWN = 0x10           // slow motion (g_soundPitchScale) does not lower its pitch
+};
+
 // A playing voice as returned by CSoundPlayer::Play. audio/sound3d.h's CSound3D is the same object.
 struct CVoice
 {
@@ -67,12 +86,12 @@ struct CVoice
     char          pad2C[0x31 - 0x2C];
     unsigned char flags31;              // +0x31
     char          pad32[0x37 - 0x32];
-    unsigned char flags37;              // +0x37 bit 2: release, bit 4: its pitch isn't lowered by g_soundPitchScale
+    unsigned char flags37;              // +0x37 VOICEF_*
 
     bool IsPlaying();                               // 0x001CCDD0 (this=EAX, ret AL)
     void Stop();                                    // 0x001CCDA0 (this=ESI)
     // 0x001CD0D0 (this=ESI, ret 0x1C): per-channel mix levels.
-    void SetMixLevels(float a, float b, float c, float d, float e, float f, int flag);
+    void SetMixLevels(float frontLeft, float frontRight, float centre, float low, float rearLeft, float rearRight, int flag);
     void SetParams(const CSoundParams *params);     // 0x001CC3E0 (this=EAX, params=EDI)
     void Update(float d);                      // 0x001CC700 (this=EAX, d on the stack, ret 4)
 };

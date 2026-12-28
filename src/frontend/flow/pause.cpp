@@ -38,25 +38,24 @@
 #include "frontend/toursetup.h"
 
 // FUNCTION: 0x0006b5b0 ?OnMessage@CB3PauseState@@UAEXHHHH@Z
-// ENTER opens the pause menu (without its slide-in when coming from the options or the cheats); RESULT handles its
-// choices: 6 go on, 7 start again, 8 start the stage of the series again, 11 leave for the front-end, 0x4C and
-// 0x4D the option screens.
+// Entering opens the pause menu (without its slide-in when coming from the options or the cheats). Its choices: go on, start
+// the event or the stage of a series again, leave for the front-end, or an option screen.
 void CB3PauseState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 6:
+        case CFeFade::RESULT_RESUME:
             g_menuFlow.SetState(kMenuStateGame, 0);
             break;
-        case 8:
+        case CFeFade::RESULT_RESTART_STAGE:
             if ((void *)g_game.current->owner == (void *)&g_game.series
-                && ((CB3ChampionshipChallenge *)&g_game.series)->m_info->kind == 2) {
+                && ((CB3ChampionshipChallenge *)&g_game.series)->m_info->kind == CHALLENGEKIND_SERIES) {
                 ((CB3ChampionshipChallenge *)&g_game.series)->LoadStage(g_game.series.stage);
                 break;
             }
             // fall through
-        case 7: {
+        case CFeFade::RESULT_RESTART: {
             CTask *task = g_game.current ? g_game.current->owner : 0;
             if (task) {
                 task->OnChallengeRestart();
@@ -67,7 +66,7 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kMenuStateLoading, 0);
             break;
         }
-        case 11:
+        case CFeFade::RESULT_QUIT_EVENT:
             g_frontEndRequest.CacheSessionFlags();
             g_menuFlow.SetState(kMenuStateLoading, 0);
             g_initialMenuState = kMenuStateAutoSave;
@@ -75,11 +74,11 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
             if (g_game.IsCrashMode())
                 g_graphicsManager.m_hudOn = 1;
             break;
-        case 0x4C:
-            g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, 1);
+        case CFeFade::RESULT_SOUND_OPTIONS:
+            g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, CB3MyBurnoutSettingsDetailState::SCREEN_AUDIO);
             return;
-        case 0x4D:
-            g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, 3);
+        case CFeFade::RESULT_PAD_OPTIONS:
+            g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, CB3MyBurnoutSettingsDetailState::SCREEN_CONTROLLERS);
             return;
         }
         if (g_game.pausedBy >= 0)

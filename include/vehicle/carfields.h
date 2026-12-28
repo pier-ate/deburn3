@@ -19,6 +19,16 @@ struct SCarDamage;                      // physics/cardamage.h
 struct CRacer;                          // game/racers.h
 struct CCarControls;                    // vehicle/carcontrols.h
 
+// CCarFields::m_powerslide.
+enum EPowerslide
+{
+    POWERSLIDE_NONE  = 0,
+    POWERSLIDE_LEFT  = 1,
+    POWERSLIDE_RIGHT = 2,
+    POWERSLIDE_WALL  = 3,               // the car scrapes along a wall
+    POWERSLIDE_OFF   = 4                // an AI car that does not drift
+};
+
 // The table pointer of a car, for the classes that do not declare the virtual functions.
 struct CCarVtbl
 {
@@ -298,7 +308,7 @@ struct CCarFieldsAfter : public CBodyFieldsAfter<CBefore>
     char          pad14DC[0x14E0 - 0x14DC];
     CMatrix       m_steerMatrix;    // +0x14E0 the front wheels' axes
     float         m_driveForce;     // +0x1520
-    int           m_powerslide;           // +0x1524 0 none, 1 left, 2 right, 3 along a wall, 4 an AI car that does not drift
+    int           m_powerslide;           // +0x1524 EPowerslide
     char          m_goodStart;      // +0x1528 revving at the line
     char          m_wheelspin;      // +0x1529 the wheels spin at the start
     char          m_startStageA;    // +0x152A

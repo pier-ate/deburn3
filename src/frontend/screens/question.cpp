@@ -47,39 +47,37 @@ inline float UnplacedConstants198(float r) { return r * krPopupWidth; }
 #include <stdio.h>
 #include "core/startvalue.h"
 
-enum { PROMPT_CUSTOM = 9 };
-
 // FUNCTION: 0x00075db0 ?Show@CB3ErrorPage@@
-// The message screen (g_screenMgr+0xF0C) used by the flow states for errors and confirmations.
+// The message screen (g_screenMgr+0xF0C) used by the flow states for errors and confirmations. `prompt`: MSGBOX_.
 bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
     SetCurrentScreen(this);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(8, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[titleId]);
-    if (prompt == PROMPT_CUSTOM)
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[titleId]);
+    if (prompt == MSGBOX_CUSTOM)
         g_widgetMgr.m_messageBox.SetPromptTexts(prompt, g_textBank->strings[messageId],
                                             g_textBank->strings[TEXT_START_TROUBLESHOOTER],
-                                            g_textBank->strings[TEXT_PROMPT_CANCEL], 0xE, false);
+                                            g_textBank->strings[TEXT_PROMPT_CANCEL], ANSWER_CUSTOM_2, false);
     else
-        g_widgetMgr.m_messageBox.SetPrompt(prompt, g_textBank->strings[messageId], 0xF, false);
+        g_widgetMgr.m_messageBox.SetPrompt(prompt, g_textBank->strings[messageId], ANSWER_NONE, false);
     return true;
 }
 
 // FUNCTION: 0x00075ea0
-// A yes/no prompt: confirming starts the fade-out (phase 3), backing out the "back" fade (4).
+// A prompt with one or two answers: the first goes on (OK, CONTINUE, YES), the second goes back.
 void CB3ErrorPage::Update()
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
-        case 0:
-        case 3:
-        case 4:
-        case 13:
+        case ANSWER_OK:
+        case ANSWER_CONTINUE:
+        case ANSWER_YES:
+        case ANSWER_CUSTOM_1:
             g_sfx.PlaySelect();
-            g_feFade.m_result = 1;
+            g_feFade.m_result = CFeFade::RESULT_DONE;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -87,12 +85,12 @@ void CB3ErrorPage::Update()
             PlayFeStartSound();
             break;
 
-        case 1:
-        case 2:
-        case 5:
-        case 14:
+        case ANSWER_CANCEL:
+        case ANSWER_RETRY:
+        case ANSWER_NO:
+        case ANSWER_CUSTOM_2:
             g_sfx.PlayBack();
-            g_feFade.m_result = 3;
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;

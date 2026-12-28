@@ -95,50 +95,50 @@ const float krRoadEdgeD      = 0.15f;
 inline float UnplacedConstants512(float r) { return r * krLaneStepUp + r * krLaneStepDown + r * krLaneSpreadUp + r * krLaneSpreadDown + r * krLaneShare + r * krLaneHalf + r * krLaneGap + r * krLaneShareLow + r * krRoadWide + r * krRoadNarrow + r * krRoadSpeedLow + r * krRoadSpeedHigh + r * krRoadNear + r * krRoadFar + r * krRoadLanes + r * krRoadLanePair + r * krRoadEdgeA + r * krRoadEdgeB + r * krRoadEdgeC + r * krRoadWidth + r * krRoadWidthScale + r * krRoadLength + r * krRoadWidthB + r * krRoadSlope + r * krRoadEdgeD; }
 
 // FUNCTION: 0x0019e6d0
-// Switches the light: green (0) -> amber (1) -> red (2) -> green, leaving out phases with no time set. On green the queued cars
+// Switches the light: green -> amber -> red -> green, leaving out phases with no time set. On green the queued cars
 // drive on, else the cars that come up to the line are stopped. (Without an amber time green stays, for the time of red.)
 void CTrafficLight::Update(float now)
 {
     float elapsed = now - m_phaseStart;
     switch (m_phase) {
-    case 0:
+    case LIGHTPHASE_GREEN:
         ReleaseCars();
         if (elapsed >= m_phaseLength) {
-            if (m_timing->phaseTime[2] > 0.0f) {
-                m_phase = 1;
-                m_phaseLength = m_timing->phaseTime[2];
+            if (m_timing->phaseTime[LIGHTTIME_AMBER] > 0.0f) {
+                m_phase = LIGHTPHASE_AMBER;
+                m_phaseLength = m_timing->phaseTime[LIGHTTIME_AMBER];
                 m_phaseStart = now;
-            } else if (m_timing->phaseTime[0] > 0.0f) {
-                m_phase = 0;
-                m_phaseLength = m_timing->phaseTime[0];
-                m_phaseStart = now;
-            }
-        }
-        break;
-    case 1:
-        g_trafficLights.QueueCars(this);
-        if (elapsed >= m_phaseLength) {
-            if (m_timing->phaseTime[0] > 0.0f) {
-                m_phase = 2;
-                m_phaseLength = m_timing->phaseTime[0];
-                m_phaseStart = now;
-            } else if (m_timing->phaseTime[1] > 0.0f) {
-                m_phase = 0;
-                m_phaseLength = m_timing->phaseTime[1];
+            } else if (m_timing->phaseTime[LIGHTTIME_RED] > 0.0f) {
+                m_phase = LIGHTPHASE_GREEN;
+                m_phaseLength = m_timing->phaseTime[LIGHTTIME_RED];
                 m_phaseStart = now;
             }
         }
         break;
-    case 2:
+    case LIGHTPHASE_AMBER:
         g_trafficLights.QueueCars(this);
         if (elapsed >= m_phaseLength) {
-            if (m_timing->phaseTime[1] > 0.0f) {
-                m_phase = 0;
-                m_phaseLength = m_timing->phaseTime[1];
+            if (m_timing->phaseTime[LIGHTTIME_RED] > 0.0f) {
+                m_phase = LIGHTPHASE_RED;
+                m_phaseLength = m_timing->phaseTime[LIGHTTIME_RED];
                 m_phaseStart = now;
-            } else if (m_timing->phaseTime[2] > 0.0f) {
-                m_phase = 1;
-                m_phaseLength = m_timing->phaseTime[2];
+            } else if (m_timing->phaseTime[LIGHTTIME_GREEN] > 0.0f) {
+                m_phase = LIGHTPHASE_GREEN;
+                m_phaseLength = m_timing->phaseTime[LIGHTTIME_GREEN];
+                m_phaseStart = now;
+            }
+        }
+        break;
+    case LIGHTPHASE_RED:
+        g_trafficLights.QueueCars(this);
+        if (elapsed >= m_phaseLength) {
+            if (m_timing->phaseTime[LIGHTTIME_GREEN] > 0.0f) {
+                m_phase = LIGHTPHASE_GREEN;
+                m_phaseLength = m_timing->phaseTime[LIGHTTIME_GREEN];
+                m_phaseStart = now;
+            } else if (m_timing->phaseTime[LIGHTTIME_AMBER] > 0.0f) {
+                m_phase = LIGHTPHASE_AMBER;
+                m_phaseLength = m_timing->phaseTime[LIGHTTIME_AMBER];
                 m_phaseStart = now;
             }
         }
@@ -390,7 +390,7 @@ bool CTrafficCar::Advance(bool flags)
     int segment = (int)pathParam;
     pathParam = newParam;
     if (newParam > (float)numPoints) {
-        mode = 0;
+        mode = TRAFFICCAR_OFF;
         return false;
     }
     float frac = newParam - (float)segment;
@@ -417,7 +417,7 @@ bool CTrafficCar::Advance(bool flags)
     }
     CB3TrafficVehicle *driver = &g_trafficDrivers[driverIndex];
     if ((m_flags & 1) && !(m_flags & 4)) {
-        if (!(driver->m_flags & 4))
+        if (!(driver->m_flags & TRAFFICFLAG_SPECIAL))
             CallUpdateLaneLink((CPathLanes *)p, this);
         CallAttach((CTrafficRoute *)this, p, (driver->m_flags >> 2) & 1, flags);
     }
@@ -486,24 +486,25 @@ bool CTrafficCar::SettleOnLane()
 }
 
 // FUNCTION: 0x0019f560
-// The car's speed for this frame. Crashed traffic cars and crashing racers in front frighten it (mode 4), and when it comes too
+// The car's speed for this frame. Crashed traffic cars and crashing racers in front frighten it, and when it comes too
 // close at more than 10 m/s it crashes too (speedChange = the change of speed, speedMps = the speed in
 // m/s, laneSpeed = the lane's speed in mph). It keeps its distance to the car in front on the lane (`carInFront`!) and to the vehicle
-// m_owner, and otherwise does what `mode` says: 2 stop at stopDistance, 6 and 7 drive at 55% / 145% of the lane's speed.
+// m_owner, and otherwise does what `mode` says: stop at stopDistance, or drive slower (55%) or faster (145%) than the lane.
 void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
 {
-    if (mode == 0)
+    if (mode == TRAFFICCAR_OFF)
         return;
     CB3TrafficVehicle *drv = &g_trafficDrivers[driverIndex];
-    if ((drv->m_flags & 4) && drv->m_type != 8) {
+    // Trains only keep to the speed of their path.
+    if ((drv->m_flags & TRAFFICFLAG_SPECIAL) && drv->m_type != TRAFFICTYPE_TRAM) {
         speedChange = laneSpeed * krMphToMps - speedMps;
         speedMps = speedChange + speedMps;
         speedMps = MaxF(speedMps, 0.0f);
         return;
     }
     CTrafficFrame *fr = &g_trafficFrames[index];
-    if (mode != 2 && mode != 6 && mode != 7) {
-        mode = 1;
+    if (mode != TRAFFICCAR_STOPPING && mode != TRAFFICCAR_SLOWER && mode != TRAFFICCAR_FASTER) {
+        mode = TRAFFICCAR_DRIVING;
         stopDistance = -1.0f;
     }
     float reach, latLimit, dist, along;
@@ -515,7 +516,8 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
         reach = 35.0f;
         latLimit = 10.0f;
     }
-    if (!(drv->m_flags & 6)) {
+    // Wrecks in front of it.
+    if (!(drv->m_flags & (TRAFFICFLAG_CRASHED | TRAFFICFLAG_SPECIAL))) {
         for (int i = 0; i < numFlow; i++) {
             CPoolCar *c = (CPoolCar *)g_crashedTraffic[i];
             d.v = _mm_sub_ps(c->m_ownDef.m.row[3].v, fr->m.row[3].v);
@@ -524,13 +526,13 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
             if (dist < reach && along > 0.0f) {
                 float gap = dist - (c->m_ownDef.model->boxMax.z + frontZ + 2.0f);
                 gap = MaxF(gap, 0.0f);
-                if (speedMps > gap * 0.5f && (mode == 1 || stopDistance < 0.5f)) {
+                if (speedMps > gap * 0.5f && (mode == TRAFFICCAR_DRIVING || stopDistance < 0.5f)) {
                     if (!(skipA || skipB)) {
                         // ONLY-MATCHING, here and at `lat`: both arms of these tests do the same.
                         if ((int)drv > 0)
-                            mode = 4;
+                            mode = TRAFFICCAR_FRIGHTENED;
                         else
-                            mode = 4;
+                            mode = TRAFFICCAR_FRIGHTENED;
                         if ((int)c > 0)
                             panicSpeedChange = TrafficCarJitter(this);
                         else
@@ -548,7 +550,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
                 }
             }
         }
-        if (!(drv->m_flags & 2)) {
+        if (!(drv->m_flags & TRAFFICFLAG_CRASHED)) {
             numFlow = g_raceState.numRacers;    // the parameter must stay used again
             for (int i = 0; i < numFlow; i++) {
                 CRacer *r = g_raceState.racers[i];
@@ -559,9 +561,9 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
                     if (dist < reach && along > 0.0f) {
                         float gap = dist - (r->Definition().model->boxMax.z + frontZ + 2.0f);
                         gap = MaxF(gap, 0.0f);
-                        if (speedMps > gap * 0.5f && (mode == 1 || stopDistance < 0.5f)) {
+                        if (speedMps > gap * 0.5f && (mode == TRAFFICCAR_DRIVING || stopDistance < 0.5f)) {
                             if (!(skipA || skipB)) {
-                                mode = 4;
+                                mode = TRAFFICCAR_FRIGHTENED;
                                 panicSpeedChange = TrafficCarJitter(this);
                             }
                             float lat = DotCall(d, fr->m.row[0]);
@@ -577,7 +579,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
     }
     CTrafficFrame *frame = fr;              // the copy must stay
     CB3TrafficVehicle *&lead = drv;         // must stay the same variable; from the m_owner tests on it is the vehicle ahead
-    if (carInFront != TRAFFICCAR_NONE && !(lead->m_flags & 4)) {
+    if (carInFront != TRAFFICCAR_NONE && !(lead->m_flags & TRAFFICFLAG_SPECIAL)) {
         CTrafficCar *k = &g_trafficCars[carInFront];
         d.v = _mm_sub_ps(g_trafficFrames[carInFront].m.row[3].v, frame->m.row[3].v);
         float gap = k->rearZ - frontZ + d.Length() - 2.5f;
@@ -590,12 +592,12 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
             want = MaxF(MaxF(want, gap * 0.8f), 0.0f);
             if (speedMps > want && (stopDistance < 0.0f || gapAhead < stopDistance)) {
                 stopDistance = gapAhead;
-                mode = 3;
+                mode = TRAFFICCAR_HELD_UP;
                 speedChange = (want - speedMps) * 0.153846160f;
             }
         }
     }
-    if (m_owner != TRAFFICCAR_NONE && !(lead->m_flags & 4)) {
+    if (m_owner != TRAFFICCAR_NONE && !(lead->m_flags & TRAFFICFLAG_SPECIAL)) {
         lead = &g_trafficDrivers[m_owner];
         if (g_trafficTimedSections) {
             if (!lead->m_route || TrafficCarGap((const CTrafficCar *)lead->m_route, this) > 15.0f)
@@ -611,7 +613,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
                 m_owner = 0;
         }
     }
-    if (m_owner != TRAFFICCAR_NONE && !(lead->m_flags & 4)) {
+    if (m_owner != TRAFFICCAR_NONE && !(lead->m_flags & TRAFFICFLAG_SPECIAL)) {
         float gap;
         if (g_trafficTimedSections) {
             gap = TrafficCarGap((const CTrafficCar *)lead->m_route, this);
@@ -625,28 +627,28 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
             float want = MaxF(MaxF(share * lead->m_speed, gap * 0.8f), 0.0f);
             if (speedMps > want && (stopDistance < 0.0f || stopDistance > gap)) {
                 stopDistance = gap;
-                mode = 5;
+                mode = TRAFFICCAR_GIVING_WAY;
                 speedChange = (want - speedMps) * 0.153846160f;
             }
         }
     }
     switch (mode) {
-    case 2:
+    case TRAFFICCAR_STOPPING:
         speedChange = stopDistance * 0.8f - speedMps;
         speedChange = MinF(speedChange, 0.0f);
         break;
-    case 3:
-    case 5:
+    case TRAFFICCAR_HELD_UP:
+    case TRAFFICCAR_GIVING_WAY:
         break;
-    case 4:
+    case TRAFFICCAR_FRIGHTENED:
         speedChange = panicSpeedChange;
         break;
-    case 6: {
+    case TRAFFICCAR_SLOWER: {
         float mps = laneSpeed * krMphToMps;
         speedChange = (mps * 0.55f - speedMps) * 0.153846160f;
         break;
     }
-    case 7: {
+    case TRAFFICCAR_FASTER: {
         float mps = laneSpeed * krMphToMps;
         float f = mps * 1.45f - speedMps;
         if (!(m_flags & CARFLAG_PENDING_LINK))
@@ -1133,7 +1135,7 @@ float CalcFormationSpeedChange(CTrafficCar *car)
 }
 
 // FUNCTION: 0x001a0f50
-// The gap in metres between two cars, less an extra length for the types 3 to 5 (probably the ones with a trailer).
+// The gap in metres between two cars, less an extra length for trucks, buses and big rigs.
 float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other)
 {
     CVec4 d;
@@ -1142,9 +1144,9 @@ float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other)
     if (gap < 0.0f)
         gap = 0.0f;
     unsigned char type = self->type;
-    if (type == 3 || type == 5)
+    if (type == TRAFFICTYPE_TRUCK || type == TRAFFICTYPE_BUS)
         gap -= 1.5f;
-    else if (type == 4)
+    else if (type == TRAFFICTYPE_BIG_RIG)
         gap -= krRoadWidth;
     return gap;
 }

@@ -42,11 +42,11 @@ typedef char CheckSize_CWaveBank[sizeof(CWaveBank) == 0xC8 ? 1 : -1];
 // A two-ended response curve of the ambient engine sound (used by 0x1489B0 / 0x149DB0).
 struct CSoundCurve
 {
-    // 0x00143190 (this=ESI, a=XMM0, b on the stack, ret 4): blends three gains by a (a falloff raised to
-    // the powers m_midSquarings / m_nearSquarings by repeated squaring) and b (a ramp over m_maxSpeed).
-    float Eval(float a, float b);
-    // 0x001432A0 (this=EDX, a=XMM0, b on the stack, ret 4): the pitch-side response.
-    float EvalPitch(float a, float b);
+    // 0x00143190 (this=ESI, distance=XMM0, speed on the stack, ret 4): the volume. Blends three gains by the distance (a falloff
+    // raised to the powers m_midSquarings / m_nearSquarings by repeated squaring) and the speed (a ramp over m_maxSpeed).
+    float Eval(float distance, float speed);
+    // 0x001432A0 (this=EDX, speed=XMM0, distance on the stack, ret 4): the pitch.
+    float EvalPitch(float speed, float distance);
 
     float m_pitchBase;                         // +0x00 (EvalPitch)
     float m_pitchSpeedScale;                         // +0x04 (EvalPitch)
@@ -116,7 +116,15 @@ enum ETrafficSoundKind
     TRAFFIC_SOUND_VAN_B = 3,
     TRAFFIC_SOUND_LORRY = 4,
     TRAFFIC_SOUND_BUS   = 5,
-    TRAFFIC_SOUND_TRAIN = 7
+    TRAFFIC_SOUND_TRAIN = 7,
+    TRAFFIC_SOUND_TRAM     = 8,
+    TRAFFIC_SOUND_MONORAIL = 9,
+    TRAFFIC_SOUND_TRAILER  = 11
+};
+enum                                    // CAmbientVoice::m_state
+{
+    WHOOSH_WAITS = 0,                   // for the car to pass
+    WHOOSH_PLAYS = 1
 };
 
 // CAmbientSlot::m_flags.

@@ -25,9 +25,12 @@
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 
-// 0x3EAF34: which option screen CB3MyBurnoutSettingsDetailState opens for each item of the menu (item 3, the songs, goes to
-// CB3MyBurnoutSettingsEATraxState instead).
-static int s_itemArg[] = { 0, 1, 3, 4 };
+// The last item of the menu, the songs: they have a state of their own.
+enum { ENTRY_EA_TRAX = 3 };
+
+// 0x3EAF34: which option screen CB3MyBurnoutSettingsDetailState opens for each item of the menu.
+static int s_itemArg[] = { CB3MyBurnoutSettingsDetailState::SCREEN_GAMEPLAY, CB3MyBurnoutSettingsDetailState::SCREEN_AUDIO,
+                           CB3MyBurnoutSettingsDetailState::SCREEN_CONTROLLERS, 4 };
 
 // FUNCTION: 0x000696d0
 // A four-item menu on screen CB3MyBurnoutSettingsPage (g_screenMgr+0x1834).
@@ -41,13 +44,13 @@ void CB3MyBurnoutSettingsState::OnMessage(int msg, int a, int b, int c)
     case FLOW_MSG_RESULT: {
         int item = g_screenMgr.m_myBurnoutSettings.m_list.pos;          // must be read before the result is tested
         switch (b) {
-        case 0:
-            if (item == 3)
+        case CFeFade::RESULT_DONE_0:
+            if (item == ENTRY_EA_TRAX)
                 g_menuFlow.SetState(kMenuStateMyBurnoutSettingsEATrax, 0);
             else
                 g_menuFlow.SetState(kMenuStateMyBurnoutSettingsDetail, s_itemArg[item]);
             break;
-        case 3:
+        case CFeFade::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }

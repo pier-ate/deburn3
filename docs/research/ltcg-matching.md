@@ -13,7 +13,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 - [ltcg-matching-2.md](ltcg-matching-2.md): esc146 to esc399, dated headings 2026-11-02 .. 2026-11-04; 128 sections, 434 KB
 - [ltcg-matching-3.md](ltcg-matching-3.md): esc400 to esc532, dated headings 2026-11-04 .. 2026-11-06; 132 sections, 432 KB
 - [ltcg-matching-4.md](ltcg-matching-4.md): esc533 to esc688, dated headings 2026-11-06 .. 2026-11-17; 134 sections, 401 KB
-- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-28; 115 sections, 328 KB
+- this file: esc689 to esc698, dated headings 2026-11-17 .. 2026-12-29; 116 sections, 329 KB
 
 | # | Section | File |
 |---|---|---|
@@ -676,6 +676,7 @@ This doc is split by era (`tools/docsplit.py`, esc650) so that no file passes th
 | 657 | q19x: what decides where a constant is loaded: value, memory or another file's copy (2026-12-26) | this file |
 | 658 | q23x: what a load-order tie depends on, and how to settle all of them in one run (2026-12-26) | this file |
 | 659 | i56: a load that moves only in the whole-program link, found with links of 74 files (2026-12-28) | this file |
+| 660 | num6: an enum constant in place of a number is not always the same code (2026-12-29) | this file |
 
 <!-- docsplit:index-end -->
 
@@ -3845,4 +3846,10 @@ Settles q19x 7, on top of "k2x". The 12 ties of `config/ties.csv` in the links l
 4. **The form:** a typed copy, `CB3EffectsManager *effects = fx;`, used for both reads. For only one of them the load stays wrong. Why the copy of a parameter matters here is not known; the harness matches either way.
 
 So: raw-pointer copies of a parameter may be load-bearing in the whole-program link even when the harness does not show it. Keep the copy and give it the type.
+
+## num6: an enum constant in place of a number is not always the same code (2026-12-29)
+
+Thousands of numbers were replaced by enum constants of the same value without a change (`==`, `case`, arguments, assignments, enum + int). One place differs:
+`AWARD_TOOK_2ND + (rank != 2)`, an enum constant plus a `bool`, broke ScorePositionAwards (0x197180); `0x7D + (rank != 2)` matches. Why is not known. The harness shows it,
+so checking the file is enough: leave the number there and name it in the comment.
 

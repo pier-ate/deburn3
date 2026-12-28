@@ -33,6 +33,7 @@ inline float UnplacedConstants190(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 #include "frontend/carousel.h"           // FeLobbyPageTextId (0xBCEF0)
 #include "frontend/carpictures.h"
+#include "frontend/feicons.h"           // FEICONKIND_CAR
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/helpbar.h"
@@ -68,9 +69,9 @@ static __forceinline int CarShowSlotIndexInClass(int slot)
 {
     return FeVehicleIndexInClass(g_carousel.SlotCar(slot), false);
 }
-static __forceinline void CarShowFillList(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
+static __forceinline void CarShowFillList(int cls, int mode, int onlyCar, int entry, bool heavyweights, bool special, int colour)
 {
-    g_widgetMgr.m_carousel.PrepareCarSelect(cls, mode, sel, n, f264, f265, extra);
+    g_widgetMgr.m_carousel.PrepareCarSelect(cls, mode, onlyCar, entry, heavyweights, special, colour);
 }
 static __forceinline void CarShowPageForward() { g_widgetMgr.m_carousel.BeginPageForward(); }
 static __forceinline void CarShowPageBack() { g_widgetMgr.m_carousel.BeginPageBack(); }
@@ -98,7 +99,7 @@ static inline void CarShowCopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
 // The number of entries in the carousel's page.
 static __forceinline int CarShowNumCars()
 {
-    if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
+    if (g_carousel.m_kind == FEICONKIND_CAR && (g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_FORWARD || g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_BACK))
         return g_widgetMgr.m_carousel.m_countB;                    // 0x55633C
     return g_widgetMgr.m_carousel.m_count;                         // 0x556338
 }
@@ -113,22 +114,23 @@ static __forceinline void CarShowSetCar(CgsID id, int slot)
 
 // FUNCTION: 0x000717b0 OpenCarShow
 // Opens the car select screen (g_screenMgr+0x2B8): becomes the current screen, sets up the backdrop fader, the
-// header, the carousel (CB3CarouselComponent::PrepareCarSelect) and the car stats. With `owner` only that car is shown;
-// otherwise `shade` is the class to choose from (9 = all; it then starts at `car`).
+// header, the carousel (CB3CarouselComponent::PrepareCarSelect) and the car stats. With `onlyCar` only that car is shown;
+// otherwise `carClass` is the class to choose from (CLASS_ALL: any; it then starts at `car`).
 // Prepare must be called in each arm. The result is not used by any caller.
-bool __stdcall OpenCarShow(CB3CarSelectPage *s, int shade, CgsID owner, bool isTeam, bool flag, bool one,
+bool __stdcall OpenCarShow(CB3CarSelectPage *s, int carClass, CgsID onlyCar, bool heavyweights, bool special, bool canGoBack,
                            CgsID car, int colour)
 {
     SetCurrentScreen(s);
-    s->m_class = shade;
-    s->m_onlyCar = owner;
-    int helpMode = 0;
+    s->m_class = carClass;
+    s->m_onlyCar = onlyCar;
+    int arrows = 0;
     s->m_helpStale = true;
-    s->m_canGoBack = one;
-    CallSetScreenHeader(shade, owner);
+    s->m_canGoBack = canGoBack;
+    CallSetScreenHeader(carClass, onlyCar);
+    // The backdrop, with the picture behind the car.
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
@@ -136,36 +138,38 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *s, int shade, CgsID owner, bool isT
     fader.m_fade = -1.0f;               // must be stored before m_fadeTime
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     g_widgetMgr.m_background.m_picture = 0;
     CarShowCopyVec4(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_helpBar.Prepare();
+    // The list: one car, the cars of a class, or all; it begins at the car chosen last.
     if (s->m_onlyCar != 0) {
         s->m_shownClass = s->m_class = GetVehicleClass(s->m_onlyCar);
         s->m_shownIndex = CarShowIndexInClass(s->m_onlyCar);
-        CarShowFillList(s->m_shownClass, s->m_class, s->m_shownIndex, s->m_shownIndex, isTeam, flag, colour);
+        CarShowFillList(s->m_shownClass, s->m_class, s->m_shownIndex, s->m_shownIndex, heavyweights, special, colour);
         g_widgetMgr.m_carView.Prepare(false, false);
     } else if (s->m_class != CB3CarSelectPage::CLASS_ALL) {
-        helpMode = 3;
+        arrows = PADARROW_UP_DOWN;
         if (s->m_shownClass != s->m_class) {
             s->m_shownClass = s->m_class;
             s->m_shownIndex = 0;
         }
-        CarShowFillList(s->m_shownClass, s->m_class, -1, s->m_shownIndex, isTeam, flag, colour);
+        CarShowFillList(s->m_shownClass, s->m_class, -1, s->m_shownIndex, heavyweights, special, colour);
         g_widgetMgr.m_carView.Prepare(false, true);
     } else {
-        helpMode = 0xF;
+        arrows = PADARROW_ALL;
         if (car != 0) {
             s->m_shownClass = GetVehicleClass(car);
             s->m_shownIndex = CarShowIndexInClass(car);
         }
-        CarShowFillList(s->m_shownClass, CB3CarSelectPage::CLASS_ALL, -1, s->m_shownIndex, isTeam, flag, colour);
+        CarShowFillList(s->m_shownClass, CB3CarSelectPage::CLASS_ALL, -1, s->m_shownIndex, heavyweights, special, colour);
         g_widgetMgr.m_carView.Prepare(false, true);
     }
+    // The selected car on its stage, and its stats.
     g_widgetMgr.m_carStats.Open(s->m_onlyCar != 0);
     s->m_numCars = CarShowNumCars();
     int sel = g_carousel.m_selected;
@@ -178,17 +182,18 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *s, int shade, CgsID owner, bool isT
     g_widgetMgr.m_carView.m_shotTime = 0.0f;
     s->m_car = 0;
     s->m_colour = 0;
+    // The button prompts.
     if (s->m_canGoBack)
-        s->m_prompts = 0x4000001;
+        s->m_prompts = HINT_COLOUR | HINT_BACK;
     else
-        s->m_prompts = 0x4000000;
+        s->m_prompts = HINT_COLOUR;
     if (s->m_onlyCar != 0)
-        s->m_prompts |= 0x10;
+        s->m_prompts |= HINT_CONTINUE;
     else
-        s->m_prompts |= 4;
-    if (shade == CB3CarSelectPage::CLASS_ALL || owner == 0)
-        s->m_prompts |= 0x100;
-    g_widgetMgr.m_prompts.Prepare(PromptMask(s->m_prompts, 0), helpMode);
+        s->m_prompts |= HINT_SELECT;
+    if (carClass == CB3CarSelectPage::CLASS_ALL || onlyCar == 0)
+        s->m_prompts |= HINT_CHANGE;
+    g_widgetMgr.m_prompts.Prepare(PromptMask(s->m_prompts, 0), arrows);
     if (g_soundMgr.m_musicMode != 4)
         g_soundMgr.m_musicMode = 4;
     return true;
@@ -207,12 +212,13 @@ void CB3CarSelectPage::Update()
         return;
     if (m_player != 0)
         player = -1;
+    // Back; the next time the list begins at the car that was selected.
     if (m_canGoBack && g_game.input.MenuBack((char)player)) {
         if (g_widgetMgr.m_carousel.IsUnlocked(g_carousel.m_selected)) {
             m_shownClass = g_widgetMgr.m_carousel.m_page;
             m_shownIndex = CarShowSlotIndexInClass(g_carousel.m_selected);
         }
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -230,6 +236,7 @@ void CB3CarSelectPage::Update()
         return;
     {
         RefreshPrompts();
+        // Accept takes the car, unless it is locked.
         if (g_game.input.MenuAccept((char)m_player)) {
             m_car = g_carousel.SlotCar(g_carousel.m_selected);
             m_colour = g_carousel.SlotIndex(g_carousel.m_selected);
@@ -240,7 +247,7 @@ void CB3CarSelectPage::Update()
                         m_shownClass = g_widgetMgr.m_carousel.m_page;
                         m_shownIndex = CarShowSlotIndexInClass(g_carousel.m_selected);
                     }
-                    g_feFade.m_result = 0;
+                    g_feFade.m_result = CFeFade::RESULT_DONE_0;
                     g_feFade.m_startFlag = false;
                     g_feFade.m_timer = g_feFadeDuration;
                     g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -258,6 +265,7 @@ void CB3CarSelectPage::Update()
             }
         }
     }
+    // Another car, another class, another colour; then the stage shows the car, or nothing for a locked one.
     int moved = -1;
     if (g_game.input.MenuUp((char)m_player) && g_widgetMgr.m_carousel.CanStepBack()) {
         g_widgetMgr.m_carousel.BeginStepBack();
@@ -303,7 +311,7 @@ void CB3CarSelectPage::Release()
 }
 
 // FUNCTION: 0x00071f30 ?FeSetScreenHeader@@YIXH_K@Z
-// Sets the page header text (widget g_widgetMgr+0xA98, style 0xE) for the screen opened with `mode`
+// Sets the page header text (widget g_widgetMgr+0xA98) for the screen opened with `mode`
 // (a car class) and `id` (OpenCarShow 0x717B0 stores both): FeLobbyPageTextId's title when a car is given, else the
 // class's; in a two-player event the name of the player who chooses.
 void __fastcall FeSetScreenHeader(int mode, CgsID id)
@@ -314,45 +322,45 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
         int textId = TEXT_SELECT_CAR;
         if (id != 0)
             textId = FeLobbyPageTextId(mode);
-        else if (mode != 9) {
+        else if (mode != CB3CarSelectPage::CLASS_ALL) {
             switch (mode) {
-            case 0: textId = TEXT_SELECT_COMPACT; break;
-            case 1: textId = TEXT_SELECT_MUSCLE; break;
-            case 2: textId = TEXT_SELECT_COUPE; break;
-            case 3: textId = TEXT_SELECT_SPORTS; break;
-            case 4: textId = TEXT_SELECT_SUPER; break;
-            case 5: textId = TEXT_SELECT_SPECIAL; break;
-            case 6: textId = TEXT_SELECT_HEAVYWEIGHT; break;
+            case VCLASS_COMP: textId = TEXT_SELECT_COMPACT; break;
+            case VCLASS_MSCL: textId = TEXT_SELECT_MUSCLE; break;
+            case VCLASS_CUPE: textId = TEXT_SELECT_COUPE; break;
+            case VCLASS_SPRT: textId = TEXT_SELECT_SPORTS; break;
+            case VCLASS_SUPR: textId = TEXT_SELECT_SUPER; break;
+            case VCLASS_HSPC: textId = TEXT_SELECT_SPECIAL; break;
+            case VCLASS_HEVY: textId = TEXT_SELECT_HEAVYWEIGHT; break;
             }
         }
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[textId]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[textId]);
         break;
     }
     case GAMEMODE_MULTIPLAYER:
         if (g_twoPlayerMode == MULTI_PARTY_CRASH) {
             if (g_eventRequest.m_sameCar) {
-                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_CAR]);    // "SELECT CAR"
+                g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SELECT_CAR]);    // "SELECT CAR"
             } else {
                 const UTF16 *arg = g_textBank->strings[TEXT_PLAYER1 + g_eventRequest.m_slot];
                 const UTF16 *fmt = g_textBank->strings[TEXT_PLAYER_SELECT_CAR];
                 UTF16 *dst = g_feFade.m_strings.m_next;
                 g_feFade.m_strings.m_next += 0x29;
                 FormatOneString(dst, fmt, &arg);
-                g_widgetMgr.m_heading.SetText(0xE, dst);
+                g_widgetMgr.m_heading.SetText(HEADING_MENU, dst);
             }
         } else {
             const UTF16 *fmt = g_textBank->strings[TEXT_PLAYER_SELECT_CAR];
             UTF16 *dst = g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 0x29;
-            SWStrArg a;
-            a.buf[0] = 0;
-            a.text = g_playerNames[g_eventRequest.m_slot % 2];
-            WStrFormat(dst, fmt, a.text ? a.text : a.buf, 0, 0, 0);
-            g_widgetMgr.m_heading.SetText(0xE, dst);
+            SWStrArg name;
+            name.buf[0] = 0;
+            name.text = g_playerNames[g_eventRequest.m_slot % 2];
+            WStrFormat(dst, fmt, name.text ? name.text : name.buf, 0, 0, 0);
+            g_widgetMgr.m_heading.SetText(HEADING_MENU, dst);
         }
         break;
     default:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_CAR]);    // "SELECT CAR"
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SELECT_CAR]);    // "SELECT CAR"
         break;
     }
 }
@@ -362,10 +370,11 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
 // accept bits of its flag mask, and the help text of a locked car; nothing while the carousel moves.
 void CB3CarSelectPage::RefreshPrompts()
 {
-    if (g_widgetMgr.m_carousel.m_state != 0) {
+    if (g_widgetMgr.m_carousel.m_state != CB3CarouselComponent::STATE_IDLE) {
         m_helpStale = true;
         return;
     }
+    // The help text: for a locked car, what opens it.
     if (m_helpStale) {
         if (m_onlyCar == 0) {
             g_widgetMgr.m_helpBar.Release();
@@ -381,58 +390,61 @@ void CB3CarSelectPage::RefreshPrompts()
         m_helpStale = false;
     }
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
+    // The arrows: up and down within the class, left and right to another class.
     unsigned __int64 mask = w.m_prompts;
-    int old = w.m_flagBoxFlags;
-    int flags = 0;
-    if (g_widgetMgr.m_carousel.m_state == 0) {
+    int oldArrows = w.m_flagBoxFlags;
+    int arrows = 0;
+    if (g_widgetMgr.m_carousel.m_state == CB3CarouselComponent::STATE_IDLE) {
         if (g_widgetMgr.m_carousel.m_pos < g_widgetMgr.m_carousel.m_count - 1)
-            flags = 2;
+            arrows = PADARROW_DOWN;
         if (g_widgetMgr.m_carousel.m_pos > 0)
-            flags |= 1;
+            arrows |= PADARROW_UP;
     }
     if (g_widgetMgr.m_carousel.CanPageForward())
-        flags |= 8;
-    if (g_widgetMgr.m_carousel.m_mode == 9 && g_widgetMgr.m_carousel.m_state == 0 && g_widgetMgr.m_carousel.m_page > 0)
-        flags |= 4;
+        arrows |= PADARROW_RIGHT;
+    if (g_widgetMgr.m_carousel.m_mode == VCLASS_NONE && g_widgetMgr.m_carousel.m_state == CB3CarouselComponent::STATE_IDLE && g_widgetMgr.m_carousel.m_page > 0)
+        arrows |= PADARROW_LEFT;
+    // The colours; "select", or "continue" when there is only one car; neither for a locked car.
     unsigned __int64 next = mask;
     if (CarouselCarHasColours())
-        next |= 0x4000000;
+        next |= HINT_COLOUR;
     else
         next &= ~0x4000000ui64;
     if (m_onlyCar == 0) {
         // IsUnlocked(m_pos) written out; m_pos must be read in each arm.
-        unsigned char flag;
-        if (g_widgetMgr.m_carousel.m_kind == 4 && (g_widgetMgr.m_carousel.m_state == 3 || g_widgetMgr.m_carousel.m_state == 4))
-            flag = g_widgetMgr.m_carousel.m_entriesB[g_widgetMgr.m_carousel.m_pos].unlocked;
+        unsigned char unlocked;
+        if (g_widgetMgr.m_carousel.m_kind == FEICONKIND_CAR && (g_widgetMgr.m_carousel.m_state == CB3CarouselComponent::STATE_PAGE_FORWARD || g_widgetMgr.m_carousel.m_state == CB3CarouselComponent::STATE_PAGE_BACK))
+            unlocked = g_widgetMgr.m_carousel.m_entriesB[g_widgetMgr.m_carousel.m_pos].unlocked;
         else
-            flag = g_widgetMgr.m_carousel.m_entriesA[g_widgetMgr.m_carousel.m_pos].unlocked;
-        if (!flag) {
-            next &= ~0x14ui64;
+            unlocked = g_widgetMgr.m_carousel.m_entriesA[g_widgetMgr.m_carousel.m_pos].unlocked;
+        if (!unlocked) {
+            next &= ~0x14ui64;          // HINT_SELECT and HINT_CONTINUE
             goto flagsDone;
         }
     }
     if (m_onlyCar != 0)
-        next |= 0x10;
+        next |= HINT_CONTINUE;
     else
-        next |= 4;
+        next |= HINT_SELECT;
 flagsDone:
-    if (flags == 0)
+    if (arrows == 0)
         next &= ~0x100ui64;
     else
-        next |= 0x100;
-    if (mask == next && old == flags)
+        next |= HINT_CHANGE;
+    // Only a change is drawn again.
+    if (mask == next && oldArrows == arrows)
         return;
     if (w.m_active)
         w.Release();
-    w.Prepare(next, flags);
+    w.Prepare(next, arrows);
 }
 
 // FUNCTION: 0x00072290
 // Formats `fmt` with one string argument (*arg, or an empty string when it is null) into dst.
 void FormatOneString(UTF16 *dst, const UTF16 *fmt, const UTF16 *const *arg)
 {
-    SWStrArg a;
-    a.buf[0] = 0;
-    a.text = *arg;
-    WStrFormat(dst, fmt, a.text ? a.text : a.buf, 0, 0, 0);
+    SWStrArg string;
+    string.buf[0] = 0;
+    string.text = *arg;
+    WStrFormat(dst, fmt, string.text ? string.text : string.buf, 0, 0, 0);
 }

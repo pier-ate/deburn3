@@ -174,7 +174,7 @@ CB3TrafficVehicle *CB3TrafficSystem::TakeFreeDriver()
     d->m_next = 0;
     SetSlotBit(m_usedDrivers, d->m_index);
     m_numUsedDrivers++;
-    d->m_flags |= 1;
+    d->m_flags |= TRAFFICFLAG_USED;
     if (m_freeHead == 0)
         m_freeTail = 0;
     return d;
@@ -228,12 +228,12 @@ void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
         QueueRemoved(car);
     else
         QueueFreeDriver(car);
-    if ((!(car->m_flags & 4) || car->m_type == 8) && !(car->m_flags & 2) && restart)
+    if ((!(car->m_flags & TRAFFICFLAG_SPECIAL) || car->m_type == TRAFFICTYPE_TRAM) && !(car->m_flags & TRAFFICFLAG_CRASHED) && restart)
         RemoveTrafficVehicle(&g_driverMgr, car);
     car->m_leader = 0;
     car->m_trailer = 0;
     ClearSlotBit(m_usedDrivers, car->m_index);
-    car->m_flags &= ~1;
+    car->m_flags &= ~TRAFFICFLAG_USED;
 }
 
 // FUNCTION: 0x001a3a80
@@ -300,20 +300,18 @@ void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // FUNCTION: 0x001a3ae0
-// Puts the next set of figures into force, one stage per call: 0 the times of the lights, 1 the pieces of lanes to fill or empty,
-// 2 speeds, 3 amounts of vehicles, 4 the tables of the gaps between cars, 5 the ways out, 6 planned vehicles; stage 7 finds
-// out when the set after it begins. Must stay: the stage stepped in both arms of case 1, and one `i` shared
-// by cases 4 and 5 only.
+// Puts the next set of figures into force, one stage per call (ETrafficStage).
+// Must stay: the stage stepped in both arms of TRAFFICSTAGE_LANES, and one `i` shared by the gaps and the ways out only.
 void __stdcall StepSectionLoad(CTrafficWorldView *world, float t)
 {
     int i;
     CLoadSection *rec = &world->m_data->sections[world->m_section];
     unsigned char stage = world->m_stage;
     switch (stage) {
-    case 0 :
+    case TRAFFICSTAGE_LIGHTS :
         if (world->m_section != 0) {
             if (world->m_hasEdgeBits) {
-                world->m_stage = 2;
+                world->m_stage = TRAFFICSTAGE_SPEEDS;
                 return;
             }
         }
@@ -323,11 +321,11 @@ void __stdcall StepSectionLoad(CTrafficWorldView *world, float t)
             light->m_timing = &rec->lightTimings[i];
             light->m_phaseLength = *(float *) light->m_timing;
             light->m_phaseStart = t;
-            light->m_phase = 2;
+            light->m_phase = LIGHTPHASE_RED;
         }
-        world->m_stage = (world->m_hasEdgeBits != 0) + 1;
+        world->m_stage = (world->m_hasEdgeBits != 0) + 1;       // TRAFFICSTAGE_LANES, or with two players TRAFFICSTAGE_SPEEDS
         return;
-    case 1 :
+    case TRAFFICSTAGE_LANES :
         if (world->m_section != 0) {
             if (world->m_sub < rec->numSpans) {
                 StepLaneSpan(world, &rec->spans[world->m_sub], 0, 0, 0);
@@ -339,13 +337,13 @@ void __stdcall StepSectionLoad(CTrafficWorldView *world, float t)
         } else {
             world->m_stage = stage + 1;
         }
-    case 2 :
+    case TRAFFICSTAGE_SPEEDS :
         for (int i = 0; i < rec->numValues; i++) {
             world->Node(rec->valueNode[i]).m_speeds[rec->valueLink[i]] = (int) & rec->nodeValues[i];
         }
         ++world->m_stage;
         return;
-    case 3 :
+    case TRAFFICSTAGE_AMOUNTS :
         for (int i = 0; i < rec->numTimes; i++) {
             CRoadNode *node = &world->Node(rec->timesNode[i]);
             node->m_flows[rec->timesGroup[i]] = (float *)(rec->times + i * 0x1C);
@@ -355,7 +353,7 @@ void __stdcall StepSectionLoad(CTrafficWorldView *world, float t)
         }
         world->m_stage++;
         return;
-    case 4 :
+    case TRAFFICSTAGE_GAPS :
         for (i = 0; i < rec->numTables; i++) {
             CRoadNode *node = &world->Node(rec->tableNode[i]);
             node->m_tables[rec->tableGroup[i]] = &rec->tables[i];
@@ -365,13 +363,13 @@ void __stdcall StepSectionLoad(CTrafficWorldView *world, float t)
         }
         world->m_stage++;
         return;
-    case 5 :
+    case TRAFFICSTAGE_WAYS_OUT :
         for (i = 0; i < rec->numLaneInfos; i++) {
             world->LaneEntry(rec->laneIndex[i]).percents = (const int *)(rec->laneInfos + i * 0x48);
         }
         world->m_stage++;
         return;
-    case 6 :
+    case TRAFFICSTAGE_SCHEDULES :
         if (world->m_scripted) {
             for (int i = 0; i < rec->numEvents; i++) {
                 char *ev = rec->events + i * 12;
@@ -384,7 +382,7 @@ void __stdcall StepSectionLoad(CTrafficWorldView *world, float t)
         }
         world->m_stage++;
         return;
-    case 7 :
+    case TRAFFICSTAGE_NEXT :
         world->m_section++;
         if (!world->m_timedSections && !world->m_scripted) {
             if ((int) world->m_section < world->m_data->numSections) {
@@ -475,18 +473,19 @@ static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *c
 // Puts a new traffic vehicle on a road:
 // - takes a vehicle and a lane record from the pools and gives it the model with the id key0/key1;
 // - places it on the path at pathParam, a little left or right of the middle of the lane;
-// - adds the vehicles behind it: one or two more of the same model for types 7 to 9, and for a truck a trailer of type `mask`
-//   (0 = none) with the model e2/e3.
-// nodeValue is the lane's speed in mph, flow the vehicles of this type per minute, a0 and a1 the colours of vehicle and
-// trailer, a2 goes to Setup. Returns 0 if a pool is empty or a step fails.
-CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
-                                           float nodeValue, float flow, unsigned char a0, unsigned char a1, unsigned char a2)
+// - adds the vehicles behind it: one or two more of the same model for trains, and for a big rig a trailer of type trailerType
+//   (0 = none) with the model trailerIdLo/trailerIdHi.
+// nodeValue is the lane's speed in mph, flow the vehicles of this type per minute, paint and trailerPaint the colours of
+// vehicle and trailer, spawnFlags bit 0 = the scripted vehicle (Setup). Returns 0 if a pool is empty or a step fails.
+CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, int trailerType, int trailerIdLo, int trailerIdHi,
+                                           CTrafficPath *path, float pathParam, float nodeValue, float flow,
+                                           unsigned char paint, unsigned char trailerPaint, unsigned char spawnFlags)
 {
     CTrafficCar *route;
     CB3TrafficVehicle *d;
     if (m_spawnStopped != 0 || type == 0 || m_freeHead == 0 || m_freeHead->m_next == 0)
         return 0;
-    if (type == 7) {
+    if (type == TRAFFICTYPE_L_TRAIN) {
         if (m_numUsedDrivers + 3 > m_maxDrivers)
             return 0;
     } else if (m_numUsedDrivers + 2 > m_maxDrivers) {
@@ -513,7 +512,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
             break;
         }
     }
-    if (!d->Setup(type, a2)) {
+    if (!d->Setup(type, spawnFlags)) {
         SpawnRelease(this, d, false);
         FreeRoute(route);
         return 0;
@@ -544,12 +543,13 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     ((CTrafficCar *)d->m_route)->UpdateFrame();
     d->m_matrix = ((CTrafficFrame *)m_frames)[((CTrafficCar *)d->m_route)->index].m;
     d->m_matrix.row[3] += d->m_matrix.row[1] * d->m_wheelRadius;
-    if (!(d->m_flags & 4) || type == 8)
+    if (!(d->m_flags & TRAFFICFLAG_SPECIAL) || type == TRAFFICTYPE_TRAM)
         ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)d);
     d->m_payload = 0;
-    d->m_colour = a0;
-    if (type == 7 || type == 8 || type == 9) {
-        int n = (type == 7) + 1;
+    d->m_colour = paint;
+    // The other cars of a train: two for the L-train, else one.
+    if (type == TRAFFICTYPE_L_TRAIN || type == TRAFFICTYPE_TRAM || type == TRAFFICTYPE_MONORAIL) {
+        int n = (type == TRAFFICTYPE_L_TRAIN) + 1;
         CB3TrafficVehicle *cur = d;
         for (int k = 0; k < n; k++) {
             CB3TrafficVehicle *t = TakeFreeDriver();
@@ -560,7 +560,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
             }
             t->m_body = cur->m_body;
             t->m_modelIndex = cur->m_modelIndex;
-            if (!t->Setup(type, a2)) {
+            if (!t->Setup(type, spawnFlags)) {
                 SpawnRelease(this, d, false);
                 SpawnRelease(this, t, false);
                 FreeRoute(route);
@@ -569,21 +569,21 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
             cur->m_trailer = t;
             t->m_leader = cur;
             t->m_speed = cur->m_speed;
-            t->m_colour = a0;
+            t->m_colour = paint;
             if (t->m_body != 0)
                 route->rearZ = t->m_frontHitch + (t->m_body->boxMin.z + cur->m_rearHitch);
             t->m_wheelAngle = (float)(((CRandomGen *)&m_seedA)->Next() & 0xFF);
             t->m_placeFlags |= 1;
             t->m_matrix = cur->m_matrix;
-            if (type == 8 || type == 9)
+            if (type == TRAFFICTYPE_TRAM || type == TRAFFICTYPE_MONORAIL)
                 t->m_frontHitch = t->m_rearHitch;
-            if (type == 8)
+            if (type == TRAFFICTYPE_TRAM)
                 ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)t);
             cur = t;
         }
     }
     // The trailer of a truck: a vehicle of another type and model, hitched to `d`.
-    if (mask == 0)
+    if (trailerType == 0)
         return d;
     CB3TrafficVehicle *t = TakeFreeDriver();
     if (t == 0) {
@@ -593,13 +593,13 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     }
     for (int j = 0; j < m_numModels; j++) {
         const int *keys = (const int *)&m_modelIds[j];
-        if (e2 == keys[0] && e3 == keys[1]) {
+        if (trailerIdLo == keys[0] && trailerIdHi == keys[1]) {
             t->m_body = (SCarPartModel *)m_models[j];
             t->m_modelIndex = (unsigned char)j;
             break;
         }
     }
-    if (!t->Setup(mask, a2)) {
+    if (!t->Setup(trailerType, spawnFlags)) {
         SpawnRelease(this, t, false);
         SpawnRelease(this, d, true);
         FreeRoute(route);
@@ -619,7 +619,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     t->m_matrix = d->m_matrix;
     ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)t);
     t->m_payload = RandomLane();
-    t->m_colour = a1;
+    t->m_colour = trailerPaint;
     return d;
 }
 #pragma inline_depth()
@@ -734,8 +734,8 @@ void CB3TrafficSystem::ResetAll()
         values++;
     }
     m_numModels = 0;
-    m_loadState = 1;
-    m_modelLoadState = 1;
+    m_loadState = LOADSTEP_BEGIN;
+    m_modelLoadState = LOADSTEP_BEGIN;
     float *weights = m_paintLevels;
     weights[24] = 0.225f;
     weights[25] = 0.925f;
@@ -935,7 +935,7 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
     if (g_trafficTimedSections) {
         if (d->m_trailer)
             d->m_trailer->Remove();
-    } else if (d->m_trailer && !(d->m_flags & 2)) {
+    } else if (d->m_trailer && !(d->m_flags & TRAFFICFLAG_CRASHED)) {
         d->m_trailer->Remove();
     }
     g_trafficSystem.ReleaseCar(d, true);
@@ -1005,7 +1005,7 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
             return;
         CB3TrafficVehicle *driver = (CB3TrafficVehicle *)&world->m_drivers[car->driverIndex];
         lo = (int)car->pathParam;
-        if ((driver->m_flags & 4) && driver->m_type != 8)
+        if ((driver->m_flags & TRAFFICFLAG_SPECIAL) && driver->m_type != TRAFFICTYPE_TRAM)
             return;
         if (driver->m_leader != 0)
             return;
@@ -1075,7 +1075,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
         if ((int)car->pathParam >= p + 4)
             continue;
         CB3TrafficVehicle *drv = (CB3TrafficVehicle *)tw->m_drivers[car->driverIndex];
-        if (!(drv->m_flags & 4))
+        if (!(drv->m_flags & TRAFFICFLAG_SPECIAL))
             drv->Remove();
     }
 }
@@ -1102,15 +1102,15 @@ bool CB3TrafficSystem::UpdateModelLoad()
     if (g_trafficLoadMonitorId == -1)
         g_trafficLoadMonitorId = 0;
     switch (m_modelLoadState) {
-    case 1:
-    case 0x18:
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED:
         m_loadingModel = 0;
         m_modelRead = false;
         m_modelLoadId = 0;
-        m_modelLoadState = 2;
-    case 2:
+        m_modelLoadState = MODELSTEP_NEXT;
+    case MODELSTEP_NEXT:
         if (m_loadingModel >= m_numModels) {
-            m_modelLoadState = 0x17;
+            m_modelLoadState = LOADSTEP_READY;
             return true;
         } else {
             int laneIndex = g_vehicleList.IndexOf(m_modelIds[m_loadingModel]);
@@ -1118,22 +1118,22 @@ bool CB3TrafficSystem::UpdateModelLoad()
             g_vehicleList.GetVehiclePath(path, *(CgsID *)g_trafficVehicleIds[laneIndex]);
             strcat(path, ".btv");
             m_modelRead = false;
-            int bufferSize = (g_memoryManager.mode == 2) ? g_memoryManager.m_crashTrafficModels[0].size : g_memoryManager.m_raceTrafficModels[0].size;
+            int bufferSize = (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) ? g_memoryManager.m_crashTrafficModels[0].size : g_memoryManager.m_raceTrafficModels[0].size;
             m_modelLoadId = g_loadQueue.Load(path, &m_modelRead, (void *)m_models[m_loadingModel], bufferSize);
-            m_modelLoadState = 3;
+            m_modelLoadState = MODELSTEP_WAIT;
             return false;
         }
-    case 3:
+    case MODELSTEP_WAIT:
         if (m_modelRead) {
             if (m_modelLoadId)
                 FixupLoadedModel((void *)m_models[m_loadingModel]);
             m_modelLoadId = 0;
             m_loadingModel++;
             if (m_loadingModel == m_numModels) {
-                m_modelLoadState = 0x17;
+                m_modelLoadState = LOADSTEP_READY;
                 return true;
             }
-            m_modelLoadState = 2;
+            m_modelLoadState = MODELSTEP_NEXT;
         }
         return false;
     }
@@ -1141,11 +1141,11 @@ bool CB3TrafficSystem::UpdateModelLoad()
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x1A13F0: loads the traffic of a track (called from CB3World::Prepare until it returns true). States (+0x374F8; ResetAll
-// sets 1): 1/0x18 get the memory for twelve models; 2 collects the ids of the vehicles in the track's traffic data; 3 loads
-// their models (UpdateModelLoad) and sets up their springs and weights; 4 empties the pools and sets up everything else from the
-// data: the kind of traffic, the first set of figures, junctions, nodes, lanes, lights, and the loads of the trailers.
-// State 4 stays, so a call for the next race on the same track does only that.
+// 0x1A13F0: loads the traffic of a track (called from CB3World::Prepare until it returns true). It
+// gets the memory for twelve models, collects the ids of the vehicles in the track's traffic data, loads
+// their models (UpdateModelLoad) and sets up their springs and weights; then it empties the pools and sets up everything else
+// from the data: the kind of traffic, the first set of figures, junctions, nodes, lanes, lights, and the loads of the trailers.
+// It stays at that last step (TRAFFICSTEP_SET_UP), so a call for the next race on the same track does only that.
 #include "game/locks.h"
 #include "physics/vehiclestats.h"
 #include "game/b3game.h"
@@ -1223,14 +1223,14 @@ static __forceinline void TrafficLoad_RegisterStats(CVehicleStats *s, CgsID id) 
 bool CB3TrafficSystem::UpdateLoad()
 {
     switch (tw->m_loadState) {
-    case 1:
-    case 0x18: {
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED: {
         CLock *lk = g_memoryManager.m_raceTrafficModels;
         int *held = tw->m_models;
         for (; (int)lk < (int)(g_memoryManager.m_raceTrafficModels + 12); lk++) {
             if (*held == 0) {
                 int got;
-                if (g_memoryManager.mode == 2)
+                if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
                     got = lk[0x4C].TryAcquire(g_memoryManager.mode);
                 else
                     got = lk->TryAcquire(g_memoryManager.mode);
@@ -1240,10 +1240,10 @@ bool CB3TrafficSystem::UpdateLoad()
             }
             held++;
         }
-        tw->m_loadState = 2;
+        tw->m_loadState = TRAFFICSTEP_LIST;
     }
     // fall through
-    case 2:
+    case TRAFFICSTEP_LIST:
         if (tw->m_data) {
             TrafficLoad_AddList(tw, 0);
             TrafficLoad_AddList(tw, 1);
@@ -1257,9 +1257,9 @@ bool CB3TrafficSystem::UpdateLoad()
             TrafficLoad_AddMasked(tw, 8, 3);
             TrafficLoad_AddMasked(tw, 0x10, 4);
         }
-        tw->m_loadState = 3;
+        tw->m_loadState = TRAFFICSTEP_MODELS;
         // fall through
-    case 3: {
+    case TRAFFICSTEP_MODELS: {
         if (!TrafficLoad_ModelLoad(tw))
             return false;
         for (int i = 0; i < tw->m_numModels; i++) {
@@ -1277,10 +1277,11 @@ bool CB3TrafficSystem::UpdateLoad()
             s->m_springs.rearAttachHeight = 0.1f;
             TrafficLoad_RegisterStats(s, tw->m_modelIds[i]);
         }
-        tw->m_loadState = 4;
+        tw->m_loadState = TRAFFICSTEP_SET_UP;
     }
         // fall through
-    case 4: {
+    case TRAFFICSTEP_SET_UP: {
+        // All vehicles and lane records back to their start values.
         for (int i = 0; i < 254; i++) {
             char *d = (char *)tw->m_drivers[i];
             ((CB3TrafficVehicle *)d)->Reset();
@@ -1332,8 +1333,9 @@ bool CB3TrafficSystem::UpdateLoad()
             tw->m_hasEdgeBits = (g_game.current == &g_special);
             tw->m_spawnStopped = 0;
             TrafficLoad_SetCrashValues(tw);
+            // The first set of figures: speeds, amounts, gaps, lights.
             tw->m_loadingSection = 1;
-            tw->m_stage = 0;
+            tw->m_stage = TRAFFICSTAGE_LIGHTS;
             tw->m_sub = 0;
             do
                 TrafficLoad_Section(tw);
@@ -1344,7 +1346,7 @@ bool CB3TrafficSystem::UpdateLoad()
                 CJunctionLaneSet *rec = &tw->m_data->junctions[i];
                 CTrafficJunction *j = (CTrafficJunction *)tw->m_junctions[i];
                 j->m_lanes = rec;
-                j->m_state = 0;
+                j->m_state = JUNCTION_MAIN;
                 *(int *)j->m_queued = -1;
                 j->m_lane2Car = 0xFF;
                 j->m_lane3Car = 0xFF;
@@ -1383,7 +1385,7 @@ bool CB3TrafficSystem::UpdateLoad()
             for (int i = 0; i < tw->m_numLights; i++) {
                 CTrafficLight *l = &tw->m_lights[i];
                 CLightLanes *lanes = &tw->m_data->lightLanes[i];
-                l->m_phase = 2;
+                l->m_phase = LIGHTPHASE_RED;
                 l->m_phaseStart = 0.0f;
                 memset(l->m_queued, 0xFF, sizeof(l->m_queued));
                 l->m_lanes = lanes;
@@ -1438,7 +1440,7 @@ static __forceinline void ClearAxle(CTrafficAxle *a)
 
 // FUNCTION: 0x001a1e10
 // Unloads the traffic of a track (from CB3World::Release): clears the nodes, vehicles and lane records, gives back the
-// memory of the models, and sets both loads to start again (state 0x18). The lock pointers must stay compared as ints.
+// memory of the models, and sets both loads to start again. The lock pointers must stay compared as ints.
 void __stdcall ReleaseTrafficSystem(void *traffic)
 {
     CONV_ALIGN16_OBJ();
@@ -1460,7 +1462,7 @@ void __stdcall ReleaseTrafficSystem(void *traffic)
     int *modelValues = tw->m_models;
     int *modelKeys = (int *)tw->m_modelIds;
     for (; (int)lock < (int)(g_memoryManager.m_raceTrafficModels + 12); lock++) {
-        if (g_memoryManager.mode == 2)
+        if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
             lock[0x4C].busy = 2;
         else
             lock->busy = 2;
@@ -1472,8 +1474,8 @@ void __stdcall ReleaseTrafficSystem(void *traffic)
     }
     tw->m_data = 0;
     tw->m_numModels = 0;
-    tw->m_loadState = 0x18;
-    tw->m_modelLoadState = 0x18;
+    tw->m_loadState = LOADSTEP_RELEASED;
+    tw->m_modelLoadState = LOADSTEP_RELEASED;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1652,7 +1654,7 @@ void UpdateTrafficSystem(void *traffic)
         CRacer *car = g_raceState.racers[i];
         // The car's velocity must stay read in each arm.
         const CCarFieldsAfter<CCarVtbl> *ent = (const CCarFieldsAfter<CCarVtbl> *)g_entitySlots[i].obj;
-        if (car->progress.kind == 0) {
+        if (car->progress.kind == RACERKIND_PLAYER) {
             CVec4 velocity;
             velocity = ent->Velocity();
             view[i].m_hornOn = car->progress.hornOn;

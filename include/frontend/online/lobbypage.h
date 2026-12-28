@@ -228,7 +228,7 @@ public:
     void UpdateNATData();               // 0xA05B0 (this on the stack, ret 4): lobby readiness and NAT link checks between the peers
     void UpdateVoIP();                  // 0x9FA60 (this on the stack, ret 4): per-frame voice chat upkeep
     void HandleError(int code);          // 0x9ED10 (this=ECX, code=EAX): closes the open widgets and shows lobby error `code` (state 0x10)
-    bool CheckCarClassLimit(CgsID id, bool flag);   // 0xA3C40 (this=EAX, id and flag on the stack, ret 0xC): whether the vehicle `id` fits the game's class limits
+    bool CheckCarClassLimit(CgsID id, bool redTeam);   // 0xA3C40 (this=EAX, id and redTeam on the stack, ret 0xC): whether the vehicle `id` fits the game's class limits
     void UpdateBuddyBanningMode();                  // 0xA1250 (this=EAX): state 7, "block messages from this person?"
     void OnKeyboardDone();                  // 0xA2DC0 (this=EAX): the text entry was confirmed (state 2: chat line, state 5: message)
     void UpdateLatency();                  // 0xA16E0 (this on the stack, ret 4): refreshes every row's signal bars

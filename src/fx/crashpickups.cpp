@@ -172,10 +172,10 @@ void CB3CrashPickup::Update(float time)
                     CFxSlot *recorder = (CFxSlot *)car->m_racer->progress.crashRecorder;
                     if (recorder) {
                         CFxRecord *rec = recorder->NewRecord();
-                        rec->a = 0;
-                        rec->b = 0x1d;
-                        rec->c = 0;
-                        rec->d = 0.0f;
+                        rec->car = 0;
+                        rec->type = CRASHREC_PICKUP;
+                        rec->count = 0;
+                        rec->amount = 0.0f;
                     }
                     m_takenTime = time;
                     switch (m_rec->m_kind) {
@@ -188,7 +188,7 @@ void CB3CrashPickup::Update(float time)
                         break;
                     }
                     case PICKUP_CRASHBREAKER:
-                        if (g_raceState.racers[i]->progress.kind == 0) {
+                        if (g_raceState.racers[i]->progress.kind == RACERKIND_PLAYER) {
                             int other;
                             if (battle) {
                                 other = (i == 0);
@@ -196,7 +196,7 @@ void CB3CrashPickup::Update(float time)
                             } else {
                                 other = i;
                             }
-                            if (g_raceState.racers[other]->progress.kind == 0) {
+                            if (g_raceState.racers[other]->progress.kind == RACERKIND_PLAYER) {
                                 SEnvCar *oc = (SEnvCar *)g_slotCars[other].car;
                                 CrashStartCall(g_crashActionDirector, g_slotCars[other].car, other, 0, 0);
                                 oc->StartCrashing(other, 0);
@@ -258,7 +258,7 @@ void CB3CrashPickup::Update(float time)
             }
         } else {
             CB3CrashModePickupStruct *pt = m_rec;
-            if (g_raceState.racers[cur]->progress.kind == 0 && cur == m_takenBy && pt->m_kind == PICKUP_BOOST) {
+            if (g_raceState.racers[cur]->progress.kind == RACERKIND_PLAYER && cur == m_takenBy && pt->m_kind == PICKUP_BOOST) {
                 if (krPickupSeconds > time - m_takenTime)
                     car->m_autoBoost = true;
                 else

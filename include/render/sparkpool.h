@@ -7,12 +7,18 @@
 #include "rw/rwcore.h"
 #include "core/vec4.h"
 
+enum ESparkBlend
+{
+    SPARKBLEND_ALPHA = 0,
+    SPARKBLEND_ADD   = 1
+};
+
 // The settings of one pool (g_fxSparkDefs, 0x50 bytes each): 0 sparks, 1 debris, 2 bits of glass, 3 dark grit.
 struct SFxSparkDef
 {
     const char *name;               // +0x00 the texture
     int         count;              // +0x04
-    int         blendMode;          // +0x08 0 alpha, 1 additive
+    int         blendMode;          // +0x08 ESparkBlend
     float       life;               // +0x0C seconds a spark is drawn for
     float       size;               // +0x10
     float       colA[4];            // +0x14 colour at the start and
@@ -56,7 +62,7 @@ struct CSparkPool
     DWORD         pointSize;                // +0xE120 (float bits, for D3DRS_POINTSIZE)
     int           next;                     // +0xE124 the next spark to write
     int           count;                    // +0xE128 from its settings
-    int           blendMode;                // +0xE12C: 0 alpha, 1 additive
+    int           blendMode;                // +0xE12C: ESparkBlend
     CVec4         colourA;                  // +0xE130 colour at the start and
     CVec4         colourB;                  // +0xE140 at the end of a spark's life, 0 to 255
 

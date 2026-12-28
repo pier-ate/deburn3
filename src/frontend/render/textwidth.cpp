@@ -38,26 +38,26 @@ float MeasureFeText(const unsigned short *text, unsigned char flags)
 {
     CFont *font = g_graphicsManager.m_font;
     float kern = 0.0f;
-    if (flags & 0x20)
+    if (flags & FETEXT_NARROW)
         kern = font->Find(' ')->advance * -0.2f;
-    const CFontGlyph *g = font->Find(*text);
-    bool first = g->uv.x >= 0.0f;
+    const CFontGlyph *glyph = font->Find(*text);
+    bool first = glyph->uv.x >= 0.0f;
     bool visible = first;
     float sum = 0.0f;
-    if (!(flags & 0x40))
-        sum = 0.0f - g->offset.x;
+    if (!(flags & FETEXT_KEEP_OFFSET))
+        sum = 0.0f - glyph->offset.x;
     text++;
     while (*text) {
-        sum = g->advance + sum + kern;
-        g = font->Find(*text);
-        visible = visible || g->uv.x >= 0.0f;
+        sum = glyph->advance + sum + kern;
+        glyph = font->Find(*text);
+        visible = visible || glyph->uv.x >= 0.0f;
         text++;
     }
     if (visible) {
-        if (!(flags & 0x40))
-            sum = g->offset.x + g->uvSize.x + sum;
+        if (!(flags & FETEXT_KEEP_OFFSET))
+            sum = glyph->offset.x + glyph->uvSize.x + sum;
         else
-            sum = g->advance + sum;
+            sum = glyph->advance + sum;
         return CVec2(font->texSize).x * sum;
     }
     return 0.0f;

@@ -44,24 +44,24 @@ void CB3PlayerCameraStateOutro::OnMessage(int msg, int context, int a, int b)
         flow->m_trackSideMode = 1;
         int racer = flow->m_racer;
         flow->m_trackSideRacer = flow->m_trackSideRacer = racer;     // ONLY-MATCHING: stored twice
-        flow->SetActiveBehaviour(8);
+        flow->SetActiveBehaviour(CAMVIEW_ROADSIDE);
         break;
     }
     case STATEMSG_NOTIFY:
         switch (a) {
-        case 0x0F:
+        case CAMEVENT_INTRO:
             flow->SetState(kCameraStateIntro, 0);
             break;
-        case 0x0E:
+        case CAMEVENT_INACTIVE:
             flow->SetState(kCameraStateInactive, 0);
             break;
-        case 0x14:
+        case CAMEVENT_REPLAY:
             flow->SetState(kCameraStateReplay, 0);
             break;
-        case 0x11:
+        case CAMEVENT_IN_GAME:
             flow->SetState(kCameraStateInGame, 0);
             break;
-        case 0x16:
+        case CAMEVENT_EDITOR:
             flow->SetState(kCameraStateEditor, b);
             break;
         }

@@ -14,7 +14,18 @@
 struct CLobbyFlowState
 {
     char m_pad00[0x18];
-    char m_openScreen;                        // +0x18 the open screen: 0 car choice, 1 lobby, 2 game options, 3 message, 4 / 5 a player's card or statistics
+    // m_openScreen.
+    enum
+    {
+        SCREEN_CAR,                     // the car choice
+        SCREEN_LOBBY,
+        SCREEN_GAME_OPTIONS,
+        SCREEN_MESSAGE,                 // why the game is gone
+        SCREEN_PLAYER,                  // a report on a player, or a player's statistics
+        SCREEN_PLAYER_5                 // the same; nobody sets it
+    };
+
+    char m_openScreen;                  // +0x18
     void ApplyResult(int result);       // 0x6DD70 (this EDX, result EAX)
     void PlayerCardResult(int result);        // 0x6E060 (result EAX, this on the stack, ret 4)
     void PlayerCardResult2(int result);      // also 0x6E060: does the same as PlayerCardResult, but must stay a function of its own (OnMessage 0x6D4C0)

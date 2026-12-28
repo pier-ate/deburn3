@@ -17,6 +17,18 @@ struct CShotParams
     float m_fov;                // +0x10
 };
 
+enum ECarView                           // CB3BehaviourOffset::m_slot
+{
+    CARVIEW_BUMPER      = 0,            // the field of view widens with the boost
+    CARVIEW_REAR        = 1,            // looking back
+    CARVIEW_POINTS      = 2,            // from one point of the car's frame to another
+    CARVIEW_POINT_LEVEL = 3,            // the same, but the place of the camera does not turn with the car
+    CARVIEW_NONE        = 4,
+    CARVIEW_START_1     = 5,            // the three shots of a rolling start
+    CARVIEW_START_2     = 6,
+    CARVIEW_START_3     = 7
+};
+
 // The camera with a fixed place on a car (vtable 0x3A975C, slot 2 = 0x15DC60): the views from the bumper and to the rear, and
 // eight kinds of shots at the car from outside.
 class CB3BehaviourOffset : public CCameraBase
@@ -34,8 +46,8 @@ public:
     char m_pad10[0x20 - 0x10];
     unsigned __int64 m_replaySlot;              // +0x20 id of the replay camera slot it holds
     int  m_racer;                              // +0x28
-    int  m_slot;                                // +0x2C
-    const CMatrix *m_carMatrix;                 // +0x30
+    int  m_slot;                                // +0x2C ECarView
+    const CMatrix *m_carMatrix;                // +0x30
 };
 typedef char CheckOffset_CB3BehaviourOffset_shotPoints[offsetof(CB3BehaviourOffset, m_shotPoints) == 0x0C ? 1 : -1];
 typedef char CheckOffset_CB3BehaviourOffset_racer[offsetof(CB3BehaviourOffset, m_racer) == 0x28 ? 1 : -1];
@@ -126,7 +138,7 @@ void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *pos);        // 0x162F60 (ct
 // 0x162350 RecipExtent: CMoveSegment::RecipExtent() (score/scoregate.h; this in ECX, hidden return in EAX).
 void SubjectEye(CCarEntity *s, CVec4 *out);                       // 0x162D70 (s in EAX, out on the stack)
 
-bool Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
+bool Place(CCamPath *p, int lens, float distance, int stream);                // 0x162A30
 // The camera lens/projection parameters PlaceAt reads (the shot's view object).
 struct CCamLens
 {
@@ -237,6 +249,28 @@ struct CChaseState
     void Setup(int slot, int mode);                         // 0x15EF20
 };
 
+enum EChaseSetup                        // CChaseState::Setup: from where it looks at the car
+{
+    CHASE_FROM_SIDE   = 0,
+    CHASE_FROM_BEHIND = 1,
+    CHASE_CIRCLE      = 2               // starts to one side and circles round the car
+};
+
+enum EKfsMode                           // KfsLoadStep: which file; any other value means Data\Replay.kfs
+{
+    KFS_INTRO = 1,                      // Data\Intro.kfs, the tour before an event
+    KFS_AFTER = 3                       // Data\After.kfs, the flight after a crash event
+};
+enum EKfsState                          // CB3CameraEditor::m_state: what KfsLoadStep does next
+{
+    KFSSTATE_OPEN = 0,
+    KFSSTATE_READ_DIRECTORY = 1,
+    KFSSTATE_FIND = 2,                  // look for the event's move in the directory
+    KFSSTATE_READ_CLIP = 3,
+    KFSSTATE_CLOSE = 4
+};
+enum { KFS_NONE = 0, KFS_WORKING = 1, KFS_LOADED = 2 };     // what KfsLoadStep returns
+
 class CFile;
 // 0x161DE0: the loader of the recorded camera moves at 0x47A0D0 (a small state machine, one step per call): the tour before an event
 // (Data\Intro.kfs), the flight after a crash (Data\After.kfs) and the replays (Data\Replay.kfs). Its name is that of the
@@ -251,15 +285,14 @@ struct CB3CameraEditor
     bool    m_pausedByKey;               // +0x35 cleared with the flow, kept by its tick (0x167940)
     char    pad36[0x3C - 0x36];
     CFile  *m_file;             // +0x3C the open .kfs file
-    int     m_state;            // +0x40 0 idle, 1 opened, 2 header read, 3 seeked, 4 clip read
+    int     m_state;            // +0x40 EKfsState
     int     m_size;             // +0x44 byte size of the clip's data
 };
 extern CB3CameraEditor g_cameraEditor;          // 0x0047A0D0
 // Names for two of its fields.
 #define g_cameraEditorMode      (g_cameraEditor.m_mode)
 #define g_cameraPausedByKey  (g_cameraEditor.m_pausedByKey)
-// mode (1 intro, 3 after, else replay) in EAX, loader and 0x800-byte directory/clip buffer on the stack (ret 8).
-// Returns 0 on failure, 1 while working, 2 when done.
+// mode (EKfsMode) in EAX, loader and 0x800-byte directory/clip buffer on the stack (ret 8). Returns KFS_NONE when there is none.
 int __stdcall KfsLoadStep(CB3CameraEditor *ld, void *buf, int mode);
 
 #endif

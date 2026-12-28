@@ -28,6 +28,14 @@ inline float CosF(float a)
 #include "core/vec2.h"
 #include "render/graphicsmgr.h"
 
+// The glass of a car as SetPartMode draws it (SCarDamage::level).
+enum EGlassState
+{
+    GLASS_WHOLE   = 0,
+    GLASS_CRACKED = 1,
+    GLASS_SMASHED = 2
+};
+
 // One piece of a mesh, with one material (0x1C bytes).
 struct SBlurPart
 {
@@ -169,7 +177,7 @@ struct SD3DDeviceIndices
 
 bool ResetBlurSlotTable(void *table);                      // 0x30150 (table in EAX)
 CMatrix *BuildBlurMatrix(CMatrix *out, const void *src);    // 0x313E0 (out in EAX, src in ECX; returns out)
-CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b);   // 0x302A0 (result slot in EAX, three stack args)
+CMatrix BuildDirectionMatrix(const CVec4 *axis, float sine, float cosine);   // 0x302A0 (result slot in EAX, three stack args)
 
 // The constants for the reflection on a car's paint at 0x4D6FE0: the end of the SModelDrawState at 0x4D6C90, from its +0x350.
 struct SBlurTune

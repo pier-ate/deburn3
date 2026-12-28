@@ -8,9 +8,18 @@
 class CB3OnlineDupNameMenuPage : public CScreen
 {
 public:
+    enum EState
+    {
+        STATE_LIST,                     // 0
+        STATE_KEYBOARD,                 // 1
+        STATE_WAITING,                  // 2 the lobby server has not answered yet
+        STATE_FAILED                    // 3 error message
+    };
+    enum { NAMES = 5, ROW_NEW_NAME = NAMES, ROWS };
+
     void Update();                       // 0x919F0
     void Release();                       // 0x20CD0 (the shared empty function)
-    bool Activate(bool a, bool b);      // 0x90FC0 (a, b in the low bytes of the stack arguments)
+    bool Activate(bool newAccount, bool personaExists);      // 0x90FC0 (both in the low bytes of the stack arguments)
     void CloseCursor();                 // 0x92140 (this EAX): leaves the entry state
     void ConfirmName();                 // 0x91F10 (this EBX): checks the typed name and registers the account
 
@@ -26,7 +35,7 @@ public:
     short m_pos;                        // +0x48
     short m_count;                      // +0x4A
     unsigned short *m_name;             // +0x4C the name as UTF-16 (filled from the entry widget's text)
-    char  m_state;                      // +0x50 0: the list, 1: the keyboard, 2: waiting for the lobby, 3: error message
+    char  m_state;                      // +0x50 EState
     char  m_flag;                       // +0x51 an account is being made: ConfirmName registers it
     char  m_pad52[0x58 - 0x52];         // (up to the next screen of g_screenMgr)
 };

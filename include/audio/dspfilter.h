@@ -34,7 +34,10 @@ inline int TruncSS(float f) { return (int)f; }
 // The filter with the parameters it hands to the DSP.
 struct CDspFilter
 {
-    int      m_mode;                    // +0x00 (1 = filter parameters are live)
+    enum { LIVE = 1 };                  // m_mode: the parameters can be changed and are sent; the only one in use
+    enum { FREQUENCY = 1, Q = 2, ANGLE = 3, DAMPING = 4 };  // the parameters: ANGLE and DAMPING follow the first two
+
+    int      m_mode;                    // +0x00
     int      m_param[13];               // +0x04 fixed-point parameters; only the first five are sent
     float    m_mix;                     // +0x38 how much of the filter is heard (UpdateEngineDsp)
     int      m_gainA;                   // +0x3C

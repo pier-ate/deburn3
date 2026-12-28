@@ -75,7 +75,7 @@ HEADER_INLINE(bool CEntitySlot::IsPlainCar() const)
 CDebugShape *CEntitySlot::GetShape() const
 {
     CDebugShape *shape = 0;
-    if (type == 3) {
+    if (type == SLOTTYPE_TRAFFIC) {
         if (obj->body)
             return &obj->body->shape;
     } else if (IsCar()) {
@@ -509,7 +509,7 @@ bool ResetEntityTable(CVehicleBank *bank)
                     SPropRecord *rec = &g_propLists[sec][i][j];
                     CEntitySlot *slot = &table->slots[bank->m_numSlots];
                     slot->obj = (CCarObject *)rec;
-                    slot->type = 5;
+                    slot->type = SLOTTYPE_PROP;
                     slot->model = (const CMatrix *)(g_propMatrices + (rec->m_id << 6));
                     slot->box = (const CVec4 *)(g_streamIndex->m_propBoxes + rec->m_type * 0x70);
                     slot->dirty = 0;
@@ -566,7 +566,7 @@ void RetireFinishedSlots(CVehicleBank *t)
         s = &t->m_slots[i];
         if (s->dirty == 1) {
             t->m_numSlots--;
-            if (s->type == 4) {
+            if (s->type == SLOTTYPE_WRECK) {
                 if (g_onlineStage)
                     g_trafficDrivers[((CPoolCar *)s->obj)->m_driver].m_slot = 0;
                 s->obj->Reset();
@@ -577,7 +577,7 @@ void RetireFinishedSlots(CVehicleBank *t)
                 int lastObj = t->m_numCars[3] - 1;
                 t->m_numCars[3] = lastObj;
                 t->m_crashed[n] = t->m_crashed[lastObj];
-            } else if (s->type == 6) {
+            } else if (s->type == SLOTTYPE_LOOSE_PROP) {
                 CCrashObj *o = (CCrashObj *)s->obj;
                 SLoosePropTable *ct = &g_loosePropTable;
                 unsigned *prop = o->m_prop;
@@ -606,7 +606,7 @@ void RetireFinishedSlots(CVehicleBank *t)
                 } while (k < 0x20);
                 t->m_usedA &= ~((unsigned __int64)1 << s->index);
                 ((CBodySlots *)o)->Release();
-            } else if (s->type == 7) {
+            } else if (s->type == SLOTTYPE_PART) {
                 t->m_usedB &= ~((unsigned __int64)1 << s->index);
                 ((CBodySlots *)s->obj)->Release();
             }
@@ -621,9 +621,9 @@ void RetireFinishedSlots(CVehicleBank *t)
                 s->obj = last->obj;
                 *(CVec4 *)&s->minX = *(CVec4 *)&last->minX;
                 *(CVec4 *)&s->maxX = *(CVec4 *)&last->maxX;
-                if (s->type == 3) {
+                if (s->type == SLOTTYPE_TRAFFIC) {
                     ((CCrashCar *)s->obj)->m_slot = s;
-                } else if (g_onlineStage && s->type == 4) {
+                } else if (g_onlineStage && s->type == SLOTTYPE_WRECK) {
                     g_trafficDrivers[((CPoolCar *)s->obj)->m_driver].m_slot = (int)s;
                 }
             }
@@ -736,7 +736,7 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
             int i = 0;
             while (i < m->m_numSlots) {
                 CEntitySlot *s = &m->m_slots[i];
-                if (s->type == 7) {
+                if (s->type == SLOTTYPE_PART) {
                     if (s->index == idx) {
                         s->model = obj->m_matrix;
                         s->box = &obj->m_boxMax;
@@ -767,7 +767,7 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
             ((CBodySlots *)obj)->StartCrashing(c->m_racerIndex, 0);
         }
         CEntitySlot *s = &m->m_slots[m->m_numSlots];
-        s->type = 7;
+        s->type = SLOTTYPE_PART;
         s->obj = (CCarObject *) obj;
         s->model = obj->m_matrix;
         s->box = &obj->m_boxMax;
@@ -787,7 +787,7 @@ void CEntityTable::AddCrashedCar(CCrashCar *car)
     CEntitySlot *s = &slots[Count()];
     s->model = &car->m_world;
     s->obj = (CCarObject *)car;
-    s->type = 3;
+    s->type = SLOTTYPE_TRAFFIC;
     s->box = (const CVec4 *)(car->m_body + 0xE80);
     s->dirty = 0;
     ((char *)s)[2] = 0;
@@ -821,13 +821,13 @@ void CEntityTable::InitRacerSlot(CRacer *racer, int index)
     CEntitySlot *slot = &slots[racer->progress.slot];
     switch (racer->progress.kind) {
     case RACERKIND_PLAYER:
-        slot->type = 2;
+        slot->type = SLOTTYPE_PLAYER_CAR;
         break;
     case RACERKIND_AI:
-        slot->type = 0;
+        slot->type = SLOTTYPE_AI_CAR;
         break;
     case RACERKIND_NETWORK:
-        slot->type = 1;
+        slot->type = SLOTTYPE_NETWORK_CAR;
         break;
     }
     slot->obj = (CCarObject *)vehicle;
@@ -856,18 +856,18 @@ int CEntitySlot::Category() const
 {
     int mine = g_raceState.racerPool[0].progress.slot;
     switch (type) {
-    case 0:
-    case 2:
+    case SLOTTYPE_AI_CAR:
+    case SLOTTYPE_PLAYER_CAR:
         return 0;
-    case 1:
+    case SLOTTYPE_NETWORK_CAR:
         return 1;
-    case 3:
+    case SLOTTYPE_TRAFFIC:
         return 2;
-    case 4:
+    case SLOTTYPE_WRECK:
         return (((int)((CPoolCar *)obj)->m_racerSlot != mine) ? 2 : 0) + 3;
-    case 5:
-    case 6:
-    case 7:
+    case SLOTTYPE_PROP:
+    case SLOTTYPE_LOOSE_PROP:
+    case SLOTTYPE_PART:
         return 6;
     }
     return 6;
@@ -932,9 +932,9 @@ void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car)
         dst->obj = src->obj;
         *(CVec4 *)&dst->minX = *(CVec4 *)&src->minX;
         *(CVec4 *)&dst->maxX = *(CVec4 *)&src->maxX;
-        if (dst->type == 3) {
+        if (dst->type == SLOTTYPE_TRAFFIC) {
             ((CCrashCar *)table->slots[index].obj)->m_slot = dst;
-        } else if (g_onlineStage && dst->type == 4) {
+        } else if (g_onlineStage && dst->type == SLOTTYPE_WRECK) {
             g_trafficDrivers[((CPoolCar *)table->slots[index].obj)->m_driver].m_slot = (int)dst;
         }
     }
@@ -1051,7 +1051,7 @@ void __stdcall HandleCarContact(void *world, CSlotContact *pair)
     c.invMatrixB = *slotB->model;
     NormaliseLook(&c.invMatrixB);
     CDebugShape *hull = 0;
-    if (slotB->type == 3) {
+    if (slotB->type == SLOTTYPE_TRAFFIC) {
         if (slotB->obj->body)
             hull = &slotB->obj->body->shape;
     } else if (slotB->IsCar()) {
@@ -1113,7 +1113,7 @@ static __forceinline bool CrashedPairHulls(const CEntitySlot *b, const CCarObjec
 // A racer's slot (kinds 0 to 2). Must take the slot, not the type.
 static __forceinline bool SlotIsRacer(const CEntitySlot *s)
 {
-    return s->type == 2 || s->type == 0 || s->type == 1;
+    return s->type == SLOTTYPE_PLAYER_CAR || s->type == SLOTTYPE_AI_CAR || s->type == SLOTTYPE_NETWORK_CAR;
 }
 
 // operator* is called out of line in the game.
@@ -1132,7 +1132,7 @@ void __stdcall CarPropResponse(void *world, CSlotContact *pair)
         if (SlotIsRacer(pair->a))
             HandlePropHit(&objA->racer->progress);
         if (DynamisePropBody(world, pair->b)) {
-            if (pair->a->type < 8) {
+            if (pair->a->type < SLOTTYPE_NOTHING) {
                 SContactWorld w = { world };
                 BodyBodyResponse(w, pair);
             }
@@ -1204,7 +1204,7 @@ void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
     c.hullB = pair->b->GetShape();
     c.flag = 1;
     bool canCrash = GenerateContactsCall(&c) && g_collideTable[slotB->Category()][pair->a->Category()];
-    if (pair->b->type == 3 && (((CB3TrafficVehicle *)pair->b->obj)->m_flags & 8))
+    if (pair->b->type == SLOTTYPE_TRAFFIC && (((CB3TrafficVehicle *)pair->b->obj)->m_flags & TRAFFICFLAG_SCRIPTED))
         canCrash = false;
     if (plain) {
         // The 2D test: pa-pb is the car's segment, qa-qb the traffic car's.
@@ -1583,7 +1583,7 @@ static __forceinline void SlotAssign(CVec4 &d, const CVec4 &s)
 // The kind test of CrashKindIsLow (0x10C550: kinds 0, 1 and 2), as 0x113960 expands it. Must take a pointer.
 static inline bool SlotKindIsLow(const unsigned char *kind)
 {
-    return *kind == 2 || *kind == 0 || *kind == 1;
+    return *kind == SLOTTYPE_PLAYER_CAR || *kind == SLOTTYPE_AI_CAR || *kind == SLOTTYPE_NETWORK_CAR;
 }
 
 // FUNCTION: 0x00113960 ?BodyBodyResponse@@
@@ -1607,7 +1607,7 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
     pair->hit = false;
     if (kA == 2 && kB == 2)
         return;
-    if (pair->a->type == 4 && pair->b->type == 4 && TOWED(carA) == carB)
+    if (pair->a->type == SLOTTYPE_WRECK && pair->b->type == SLOTTYPE_WRECK && TOWED(carA) == carB)
         return;
     if (g_app.debug.b13 && carA->m_hullReady == 1 && carB->m_hullReady == 1) {
         CVec4 pt, dir;
@@ -1653,7 +1653,7 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
             float r;                    // car A's share of the mass (one variable for the three arms)
             pair->RemoveSurfacePart(&dA, &dB);
             // The tow pointers must be read again after the stores to +0x130, hence _mm_store_ps.
-            if (pair->a->type == 4 && TOWED(carA)) {
+            if (pair->a->type == SLOTTYPE_WRECK && TOWED(carA)) {
                 float mA = TOWED(carA)->m_mass + carA->m_mass;
                 r = mA / (carB->m_mass + mA);
                 dA -= dB;
@@ -1661,7 +1661,7 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
                 CVec4 &towA = TOWED(carA)->m_pushOut;
                 towA.v = _mm_add_ps(towA.v, (dA * (1.0f - r)).v);
                 carB->m_pushOut.v = _mm_add_ps(carB->m_pushOut.v, (dA * (0.0f - r)).v);
-            } else if (pair->b->type == 4 && TOWED(carB)) {
+            } else if (pair->b->type == SLOTTYPE_WRECK && TOWED(carB)) {
                 r = carA->m_mass
                     / (TOWED(carB)->m_mass + carB->m_mass
                        + carA->m_mass);
@@ -1715,8 +1715,8 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
     }
     // Does a racer still driving crash too?
     float thr;
-    if (SlotKindIsLow((const unsigned char *)pair->a) && !OBJ(pair->a)->m_crashed && pair->a->type != 2
-        && CrashKindIsLow((const unsigned char *)pair->b) && OBJ(pair->b)->m_crashed && pair->b->type == 2)
+    if (SlotKindIsLow((const unsigned char *)pair->a) && !OBJ(pair->a)->m_crashed && pair->a->type != SLOTTYPE_PLAYER_CAR
+        && CrashKindIsLow((const unsigned char *)pair->b) && OBJ(pair->b)->m_crashed && pair->b->type == SLOTTYPE_PLAYER_CAR)
         thr = g_crashPairCrashDepthRacer;
     else
         thr = g_crashPairCrashDepth;
@@ -1735,7 +1735,7 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
             float since = 1000.0f;
             info.pC = racerB;
             infoPtr = &info;
-            if (pair->a->type == 2 || pair->b->type != 2) {
+            if (pair->a->type == SLOTTYPE_PLAYER_CAR || pair->b->type != SLOTTYPE_PLAYER_CAR) {
                 if (racerB->progress.takenDown && racerB->progress.takenDownBy == racerA) {
                     since = racerA->progress.time - racerB->progress.crashTime;
                 } else {
@@ -1748,17 +1748,17 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
             }
         }
         CEntitySlot *sb = pair->b;
-        if (sb->type == 3 && (((CB3TrafficVehicle *)sb->obj)->m_flags & 8))
+        if (sb->type == SLOTTYPE_TRAFFIC && (((CB3TrafficVehicle *)sb->obj)->m_flags & TRAFFICFLAG_SCRIPTED))
             crash = false;
-        if (!(sb->type == 4 && (OBJ(pair->a)->m_collisionOff & 0x10)) && crash == true)
+        if (!(sb->type == SLOTTYPE_WRECK && (OBJ(pair->a)->m_collisionOff & 0x10)) && crash == true)
             CrashStartCall(g_crashActionDirector, (CSlotCar *)pair->a->obj, OBJ(sb)->m_racerIndex, (int)pair, (int)infoPtr);
     }
-    if (pair->a->type == 6) {
+    if (pair->a->type == SLOTTYPE_LOOSE_PROP) {
         CCrashPairType6 *wa = (CCrashPairType6 *)pair->a->obj;
         if (!((CVehicle *)wa)->m_crashed && OBJ(pair->b)->m_crashed)
             wa->HitByWreck(OBJ(pair->b)->m_racerIndex, 0);
     }
-    if (pair->b->type == 6) {
+    if (pair->b->type == SLOTTYPE_LOOSE_PROP) {
         CCrashPairType6 *wb = (CCrashPairType6 *)pair->b->obj;
         if (!((CVehicle *)wb)->m_crashed && OBJ(pair->a)->m_crashed)
             wb->HitByWreck(OBJ(pair->a)->m_racerIndex, 0);
@@ -1816,9 +1816,9 @@ void InitCrashSlot(CEntitySlot *slot)
 // rest; not a car whose collisions are off (bit 2 of m_collisionOff); not a body outside the loaded track sections.
 bool CanSlotsInteract(const CEntitySlot *slotA, const CEntitySlot *slotB)
 {
-    if (slotA->type == 3 && slotB->type == slotA->type)
+    if (slotA->type == SLOTTYPE_TRAFFIC && slotB->type == slotA->type)
         return false;
-    if (slotA->type == 5 && slotB->type == slotA->type)
+    if (slotA->type == SLOTTYPE_PROP && slotB->type == slotA->type)
         return false;
     if (slotA->IsCar() && OBJ(slotA)->m_atRest == 1 && slotB->IsCar() && OBJ(slotB)->m_atRest == 1)
         return false;
@@ -1826,9 +1826,9 @@ bool CanSlotsInteract(const CEntitySlot *slotA, const CEntitySlot *slotB)
         return false;
     if (slotB->IsPlainCar() && (OBJ(slotB)->m_collisionOff & 4))
         return false;
-    if (slotA->type == 5 && slotB->type == 3)
+    if (slotA->type == SLOTTYPE_PROP && slotB->type == SLOTTYPE_TRAFFIC)
         return false;
-    if (slotB->type == 5 && slotA->type == 3)
+    if (slotB->type == SLOTTYPE_PROP && slotA->type == SLOTTYPE_TRAFFIC)
         return false;
     if (slotA->IsCar() && OBJ(slotA)->m_streamSection == -1)
         return false;
@@ -2005,13 +2005,13 @@ static __forceinline void SlotReleaseCar(CB3TrafficVehicle *old) { g_trafficSyst
 // FUNCTION: 0x00114910 ?CrashTrafficBody@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z
 // Turns the traffic car of slot `other` into a crashed one: a free pool car becomes its copy (0x120BA0) and takes the
 // slot (type 4), started as part of racer `racerSlot`'s crash (0x10E580); in the crash modes the crashbreaker's counting is
-// told, with `a`. With `c` its trailer is crashed too, with `b` the truck that tows it, and the two copies are coupled. Then
-// the traffic car leaves its route and is given back to the traffic system.
-void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
+// told, with `counted`. With `withTrailer` its trailer is crashed too, with `withTruck` the truck that tows it, and the two
+// copies are coupled. Then the traffic car leaves its route and is given back to the traffic system.
+void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int counted, int withTruck, int withTrailer)
 {
     CB3TrafficVehicle *old = (CB3TrafficVehicle *)other->obj;
     CVehicleBank *t = (CVehicleBank *)this;
-    other->type = 4;
+    other->type = SLOTTYPE_WRECK;
     int i = 0;
     for (; i < 0x40; i++) {
         if (!t->m_extra[i].m_crashed)
@@ -2028,37 +2028,40 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
         CB3StageLogic *mode = g_session->mode;
         if (mode && (mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE
                      || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE))
-            BreakerAddTracked(&g_breakerState, (char *)other->obj, (char *)old, *(bool *)&a);
+            BreakerAddTracked(&g_breakerState, (char *)other->obj, (char *)old, *(bool *)&counted);
     }
-    if ((char)c && old->m_trailer) {
+    // The trailer crashes with its truck.
+    if ((char)withTrailer && old->m_trailer) {
         int j = 0;
         for (; j < Count(); j++) {
-            if (slots[j].type == 3 && (void *)slots[j].obj == old->m_trailer)
+            if (slots[j].type == SLOTTYPE_TRAFFIC && (void *)slots[j].obj == old->m_trailer)
                 break;
         }
-        CrashTrafficBody(&slots[j], racerPoolSlot, racerSlot, a, 0, 1);
-        CPoolCar *p = (CPoolCar *)slots[j].obj;
+        CrashTrafficBody(&slots[j], racerPoolSlot, racerSlot, counted, 0, 1);
+        CPoolCar *trailer = (CPoolCar *)slots[j].obj;
         CPoolCar *mine = (CPoolCar *)other->obj;
-        p->m_isTrailer = 1;
-        p->m_towPartner = mine;
+        trailer->m_isTrailer = 1;
+        trailer->m_towPartner = mine;
         mine->m_isTrailer = 0;
-        mine->m_towPartner = p;
+        mine->m_towPartner = trailer;
     }
-    if ((char)b && old->m_leader) {
+    // The truck crashes with its trailer.
+    if ((char)withTruck && old->m_leader) {
         int j = 0;
         for (; j < Count(); j++) {
-            if (slots[j].type == 3 && (void *)slots[j].obj == old->m_leader)
+            if (slots[j].type == SLOTTYPE_TRAFFIC && (void *)slots[j].obj == old->m_leader)
                 break;
         }
-        CrashTrafficBody(&slots[j], racerPoolSlot, racerSlot, a, 1, 0);
-        CPoolCar *p = (CPoolCar *)slots[j].obj;
+        CrashTrafficBody(&slots[j], racerPoolSlot, racerSlot, counted, 1, 0);
+        CPoolCar *truck = (CPoolCar *)slots[j].obj;
         CPoolCar *mine = (CPoolCar *)other->obj;
         mine->m_isTrailer = 1;
-        mine->m_towPartner = p;
-        p->m_isTrailer = 0;
-        p->m_towPartner = mine;
+        mine->m_towPartner = truck;
+        truck->m_isTrailer = 0;
+        truck->m_towPartner = mine;
     }
-    old->m_flags |= 2;
+    // The driving car leaves its route and its road link.
+    old->m_flags |= TRAFFICFLAG_CRASHED;
     if (g_trafficTimedSections)
         return;
     old->m_placeFlags |= 1;
@@ -2080,7 +2083,7 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
     if (g_trafficTimedSections) {
         if (old->m_trailer)
             old->m_trailer->Remove();
-    } else if (old->m_trailer && !(old->m_flags & 2)) {
+    } else if (old->m_trailer && !(old->m_flags & TRAFFICFLAG_CRASHED)) {
         old->m_trailer->Remove();
     }
     SlotReleaseCar(old);
@@ -2346,11 +2349,11 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
     float limit = range;
     if (wide)
         carIn->HitAllSides();
-    // Driving traffic (flag 1 = in use, 2 = crashed already).
+    // Driving traffic.
     for (int ti = 0; ti < 254; ti++) {
         CB3TrafficVehicle *drv = &g_trafficDrivers[ti];
-        if (1 & drv->m_flags) {
-            if (!(drv->m_flags & 2)) {
+        if (TRAFFICFLAG_USED & drv->m_flags) {
+            if (!(drv->m_flags & TRAFFICFLAG_CRASHED)) {
                 CVec4 dt;
                 dt.v = _mm_sub_ps(drv->m_matrix.row[3].v, myPos.v);
                 {
@@ -2530,8 +2533,8 @@ void CSlotContact::CollideAndRespond(void *world)
         return;
     if (b->type == 8)
         return;
-    if ((SlotIsCar(a) && b->type == 3) || (SlotIsCar(b) && a->type == 3)) {
-        if (a->type == 3)
+    if ((SlotIsCar(a) && b->type == SLOTTYPE_TRAFFIC) || (SlotIsCar(b) && a->type == SLOTTYPE_TRAFFIC)) {
+        if (a->type == SLOTTYPE_TRAFFIC)
             SwapSlots(this);
         if (SlotIsPlain(a))
             VehicleTrafficResponse(world, this);
@@ -2639,15 +2642,15 @@ void InitCrashSlot(CEntitySlot *slot);                                  // 0x114
 #define BANK ((CVehicleBank *)bank)
 #define BANK_SLOTS (((CEntityTable *)bank)->slots)
 
-// The entity type (CEntitySlot::type) of a racer's car, from who drives it (+0x1920). It has nothing to do with debris.
-static __forceinline int DebrisKind(int mode)
+// The slot type of a racer's car, from who drives it (CRaceProgress::kind). It has nothing to do with debris.
+static __forceinline int DebrisKind(int racerKind)
 {
-    switch (mode) {
-    case 0: return 2;
-    case 2: return 1;
-    case 1:
-    case 3: return 0;       // must be one arm for both
-    default: return 0;
+    switch (racerKind) {
+    case RACERKIND_PLAYER: return SLOTTYPE_PLAYER_CAR;
+    case RACERKIND_NETWORK: return SLOTTYPE_NETWORK_CAR;
+    case RACERKIND_AI:
+    case 3: return SLOTTYPE_AI_CAR;     // must be one arm for both
+    default: return SLOTTYPE_AI_CAR;
     }
 }
 

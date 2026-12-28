@@ -34,6 +34,7 @@ inline float UnplacedConstants202(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "game/racers.h"
+#include "game/gamemodes.h"             // OFFLINETYPE_
 #include "cg1/unicode.h"
 #include "track/series.h"
 #include "fx/fxtypes.h"
@@ -55,7 +56,7 @@ extern bool g_showLtCrash;       // 0x004A1D49
 struct CFeEventDef
 {
     char pad00[0x14];
-    int  type;                          // +0x14 (0..6)
+    int  type;                          // +0x14 OFFLINETYPE_
 };
 
 extern void ForceCompletion(int screen);        // 0x00076FD0 (the action entry's handler)
@@ -66,8 +67,8 @@ static __forceinline void FeFaderOpen7()
 {
     CONV_ALIGN16_OBJ();
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     fader.m_loadingShown = g_feFade.m_loading;
     fader.m_0B = false;
     fader.m_68 = false;
@@ -75,8 +76,8 @@ static __forceinline void FeFaderOpen7()
     fader.m_style = 7;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
-    g_feFade.m_texDict.m_layers[hi].mode = 16;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
 }
 
 // Fill in one menu entry each. Activate must use these helpers, and the order of the stores must stay.
@@ -150,8 +151,8 @@ bool CB3InGameCheatPage::Activate()
     RefreshTexts();
 
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_menu, false, krScreenWidth, false);
-    g_widgetMgr.m_heading.SetText(5, kCheatsTitle);
-    g_widgetMgr.m_prompts.Prepare(0x105, 15);
+    g_widgetMgr.m_heading.SetText(HEADING_PLAIN, kCheatsTitle);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_ALL);
     g_widgetMgr.m_promptBar.Refresh();
 
     FeFaderOpen7();
@@ -169,7 +170,7 @@ void CB3InGameCheatPage::Update()
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
     if (g_game.input.MenuBack(0)) {
         Apply();
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -221,22 +222,22 @@ void CB3InGameCheatPage::BuildList()
             if (!g_localFinishReason && m_numShown < 9)
                 m_shown[m_numShown++] = &m_forceCompletion;
             switch (((CFeEventDef *)g_seriesTable[g_game.series.stage])->type) {
-            case 0:
-            case 1:
+            case OFFLINETYPE_RACE:
+            case OFFLINETYPE_ELIMINATOR:
                 AddItem(&m_finTime);
                 AddItem(&m_finPosition);
                 AddItem(&m_finScore);
                 AddItem(&m_finTakedowns);
                 break;
-            case 3:
+            case OFFLINETYPE_ROAD_RAGE:
                 AddItem(&m_finTakedowns);
                 AddItem(&m_finScore);
                 break;
-            case 4:
+            case OFFLINETYPE_BURNING_LAP:
                 AddItem(&m_finTime);
                 AddItem(&m_finScore);
                 break;
-            case 6:
+            case OFFLINETYPE_CRASH:
                 AddItem(&m_finCash);
                 break;
             }
@@ -258,74 +259,77 @@ void CB3InGameCheatPage::BuildList()
 // FUNCTION: 0x00076fd0
 // "FORCE COMPLETION": copies the entered results (time, score, takedowns, position,
 // cash) into the local racer's result block, according to the event type, and ends the race.
-// Case 3 must read the racer's fields again at every use, without locals.
+// The case of Road Rage must read the racer's fields again at every use, without locals.
 void ForceCompletion(int screen)
 {
     CB3InGameCheatPage *menu = (CB3InGameCheatPage *)screen;
     switch (((CFeEventDef *)g_seriesTable[g_game.series.stage])->type) {
-    case 0:
+    case OFFLINETYPE_RACE:
         RACER0.bestLapTime = menu->m_finTime.m_value;
         RACER0.points = menu->m_finScore.m_value;
         RACER0.takedowns = menu->m_finTakedowns.m_value;
-        g_raceState.racerPool[0].Retire(1);
+        g_raceState.racerPool[0].Retire(FINISH_FINISHED);
         *(short *)&g_localFinishedScore = (short)menu->m_finPosition.m_value;
         break;
-    case 1:
+    case OFFLINETYPE_ELIMINATOR:
         RACER0.bestLapTime = menu->m_finTime.m_value;
         RACER0.points = menu->m_finScore.m_value;
         RACER0.takedowns = menu->m_finTakedowns.m_value;
         if (menu->m_finPosition.m_value == 1)
-            g_raceState.racerPool[0].Retire(5);
+            g_raceState.racerPool[0].Retire(FINISH_WON);
         else
-            g_raceState.racerPool[0].Retire(2);
+            g_raceState.racerPool[0].Retire(FINISH_OUT);
         *(short *)&g_localFinishedScore = (short)menu->m_finPosition.m_value;
         break;
     // Types 2 and 5 copy nothing (the game's table is at 0x771B0).
-    case 3: {
+    case OFFLINETYPE_ROAD_RAGE: {
+        // The best medal whose number of takedowns is reached.
         RACER0.points = menu->m_finScore.m_value;
         RACER0.takedowns = menu->m_finTakedowns.m_value;
         RACER0.takedowns = menu->m_finTakedowns.m_value;    // twice in the game
         if (RACER0.takedownTargets) {
-            int i = 3;
+            int medal = 3;
             do {
-                if (RACER0.takedowns >= RACER0.takedownTargets[--i] &&
-                    (i > RACER0.takedownMedal || RACER0.takedownMedal == 4)) {
-                    RACER0.takedownMedal = i;
+                if (RACER0.takedowns >= RACER0.takedownTargets[--medal] &&
+                    (medal > RACER0.takedownMedal || RACER0.takedownMedal == MEDAL_NONE)) {
+                    RACER0.takedownMedal = medal;
                     break;
                 }
-            } while (i != 0);
+            } while (medal != 0);
         }
-        if (RACER0.takedownMedal == 4)
-            g_raceState.racerPool[0].Retire(RACER0.takedownMedal);
+        if (RACER0.takedownMedal == MEDAL_NONE)
+            g_raceState.racerPool[0].Retire(RACER0.takedownMedal);      // MEDAL_NONE is FINISH_LOST as well
         else
-            g_raceState.racerPool[0].Retire(5);
+            g_raceState.racerPool[0].Retire(FINISH_WON);
         break;
     }
-    case 4: {
+    case OFFLINETYPE_BURNING_LAP: {
+        // The best medal whose time is reached.
         RACER0.points = menu->m_finScore.m_value;
         float time = menu->m_finTime.m_value;
         const float *thresholds = RACER0.lapTimeTargets;
         RACER0.bestLapTime = time;
         RACER0.time = menu->m_finTime.m_value;
         if (thresholds) {
-            int rank = RACER0.lapTimeMedal;
-            int i = 3;
+            int medalSoFar = RACER0.lapTimeMedal;
+            int medal = 3;
             do {
-                if (thresholds[--i] >= time && (i > rank || rank == 4)) {
-                    RACER0.lapTimeMedal = i;
+                if (thresholds[--medal] >= time && (medal > medalSoFar || medalSoFar == MEDAL_NONE)) {
+                    RACER0.lapTimeMedal = medal;
                     break;
                 }
-            } while (i != 0);
+            } while (medal != 0);
         }
-        g_raceState.racerPool[0].Retire(1);
+        g_raceState.racerPool[0].Retire(FINISH_FINISHED);
         break;
     }
-    case 6:
+    case OFFLINETYPE_CRASH:
         g_breakerState.m_override = menu->m_finCash.m_value;
-        g_raceState.racerPool[0].Retire(6);
+        g_raceState.racerPool[0].Retire(FINISH_CRASHED);
         break;
     }
-    g_feFade.m_result = 3;
+    // Leave the menu.
+    g_feFade.m_result = CFeFade::RESULT_BACK;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = CFeFade::PHASE_FORWARD;

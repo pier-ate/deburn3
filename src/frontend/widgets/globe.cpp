@@ -26,6 +26,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/fe3d.h"
+#include "frontend/barsprites.h"         // FELISTBAR_
 
 #include <stdio.h>
 #include "cg1/cgsid.h"
@@ -153,11 +154,11 @@ static __forceinline void FeCountText(CFeSpriteDef *&slot, int n, const char *fm
     spr->textScale = *(CFeTextScale *)&scale;
 }
 
-// The level reached in a profile level table (+0x386 events, +0x3CF crash junctions); index -1 counts as finished (3).
+// The medal in a table of the profile (+0x386 race events, +0x3CF crash junctions); index -1 counts as gold.
 // Must return int (0xC5CDD).
 static __forceinline int ProfileLevelAt(const SProfileRecord *profile, int base, int idx)
 {
-    return idx == -1 ? 3 : ((const signed char *)profile)[idx + base];
+    return idx == -1 ? PROFILEMEDAL_GOLD : ((const signed char *)profile)[idx + base];
 }
 
 // FUNCTION: 0x000c5b20 ?Prepare@CB3GlobeComponent@@QAE_NH@Z
@@ -181,7 +182,7 @@ bool CB3GlobeComponent::Prepare(int sel)
     }
     m_region = sel;
     m_targetRegion = sel;
-    m_state = 0;
+    m_state = STATE_ARRIVE;
     m_stateTime = 0.0f;
     profile = g_profile;
     g_frontEnd.m_movie.m_worldMapMoving = false;
@@ -198,11 +199,11 @@ bool CB3GlobeComponent::Prepare(int sel)
                 id = *g_eventGroups[(unsigned)id];
             if (i == EventTrackRegion(id)) {
                 m_regionTotal[i]++;
-                if (ProfileLevelAt(profile, 0x386, j) == 3) {
+                if (ProfileLevelAt(profile, 0x386, j) == PROFILEMEDAL_GOLD) {
                     m_regionGolds[i]++;
                     m_golds++;
                 }
-            } else if (ProfileLevelAt(profile, 0x386, j) == 3) {
+            } else if (ProfileLevelAt(profile, 0x386, j) == PROFILEMEDAL_GOLD) {
                 m_golds++;
             }
         }
@@ -212,16 +213,16 @@ bool CB3GlobeComponent::Prepare(int sel)
             char name[13];
             CgsIDToString(g_crashEventIds[j], name);
             switch (i) {
-            case 0: if (name[6] == 'U') goto inRegion; break;
-            case 1: if (name[6] == 'E') goto inRegion; break;
-            case 2: if (name[6] == 'A') goto inRegion; break;
+            case REGION_US: if (name[6] == 'U') goto inRegion; break;
+            case REGION_EU: if (name[6] == 'E') goto inRegion; break;
+            case REGION_AS: if (name[6] == 'A') goto inRegion; break;
             }
-            if (ProfileLevelAt(profile, 0x3cf, j) == 3)
+            if (ProfileLevelAt(profile, 0x3cf, j) == PROFILEMEDAL_GOLD)
                 m_golds++;
             continue;
         inRegion:
             m_regionTotal[i]++;
-            if (ProfileLevelAt(profile, 0x3cf, j) == 3) {
+            if (ProfileLevelAt(profile, 0x3cf, j) == PROFILEMEDAL_GOLD) {
                 m_regionGolds[i]++;
                 m_golds++;
             }
@@ -235,8 +236,8 @@ bool CB3GlobeComponent::Prepare(int sel)
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(krStripX, krStripY);
         m_strip[0] = spr;
-        int *kind = (int *)&spr->invSize;
-        *kind = 7;
+        int *flags = (int *)&spr->invSize;
+        *flags = FELISTBAR_END | FELISTBAR_BRIGHT | FELISTBAR_LARGE;
         spr->pos = anchor - pivot * size;
         spr->size = size;
         spr->colour = g_feFade.m_white;
@@ -245,9 +246,9 @@ bool CB3GlobeComponent::Prepare(int sel)
     if (!m_strip[1]) {
         CVec2 uv0, uv1;
         switch (sel) {
-        case 0: uv0 = kRegionUV0A; uv1 = kRegionUV0B; break;
-        case 1: uv0 = kRegionUV1A; uv1 = kRegionUV1B; break;
-        case 2: uv0 = kRegionUV2A; uv1 = kRegionUV2B; break;
+        case REGION_US: uv0 = kRegionUV0A; uv1 = kRegionUV0B; break;
+        case REGION_EU: uv0 = kRegionUV1A; uv1 = kRegionUV1B; break;
+        case REGION_AS: uv0 = kRegionUV2A; uv1 = kRegionUV2B; break;
         }
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(parent, m_layer + 2);
         m_strip[1] = spr;
@@ -300,7 +301,7 @@ bool CB3GlobeComponent::Prepare(int sel)
 }
 
 // FUNCTION: 0x000c6690
-// Opens the globe without the strip, turning slowly (state 8). When the globe mesh can't be built, the sprite is freed
+// Opens the globe without the strip, turning slowly. When the globe mesh can't be built, the sprite is freed
 // again.
 bool CB3GlobeComponent::Show()
 {
@@ -316,9 +317,9 @@ bool CB3GlobeComponent::Show()
         g_feFade.m_texDict.Free(m_layer, m_sprite);
         m_sprite = 0;
     }
-    m_region = 3;
-    m_targetRegion = 3;
-    m_state = 8;
+    m_region = REGION_NONE;
+    m_targetRegion = REGION_NONE;
+    m_state = STATE_SPIN;
     m_stateTime = 0.0f;
     m_spinAngle = 0.0f;
     return true;
@@ -406,9 +407,9 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
             CVec4 white;
             CVec2 uv1, uv0;
             switch (g->m_region) {
-            case 0: uv0 = kRegionUV0A; uv1 = kRegionUV0B; break;
-            case 1: uv0 = kRegionUV1A; uv1 = kRegionUV1B; break;
-            case 2: uv0 = kRegionUV2A; uv1 = kRegionUV2B; break;
+            case REGION_US: uv0 = kRegionUV0A; uv1 = kRegionUV0B; break;
+            case REGION_EU: uv0 = kRegionUV1A; uv1 = kRegionUV1B; break;
+            case REGION_AS: uv0 = kRegionUV2A; uv1 = kRegionUV2B; break;
             }
             white.x = 1.0f;
             white.y = 1.0f;
@@ -455,17 +456,17 @@ static __forceinline void TurnDoneStrip(CB3GlobeComponent *g)
 static __forceinline void TurnDoneEnd(CB3GlobeComponent *g)
 {
     g->m_stripTime = 0.0f;
-    g->m_state = 2;
+    g->m_state = CB3GlobeComponent::STATE_CHOOSE;
     GlobeMoveCue();
 }
 
-// Turning: blend the pitch and yaw between the old and the new region, the shorter way round (`back`: state 4).
+// Turning: blend the pitch and yaw between the old and the new region, the shorter way round (`back`: STATE_TURN_BACK).
 static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back, float &pitch, float &yaw)
 {
     float angle = g->m_stateTime * 720.0f;
     angle *= kDegToRad;                 // must be a statement of its own
-    float b = (Cos(angle) + 1.0f) * 0.5f;
-    float inv = 1.0f - b;
+    float b = (Cos(angle) + 1.0f) * 0.5f;       // the share of the old region, then its part of the yaw
+    float inv = 1.0f - b;                       // the same for the new one
     float one = 1.0f;                   // ONLY-MATCHING: `* one` changes nothing
     if (!back) {
         int to = g->m_targetRegion;
@@ -499,12 +500,13 @@ static __forceinline void TurnBlend(CB3GlobeComponent *g, bool back, float &pitc
     TG(g)->reveal = 0xff;
     { SGlobeData *d_ = TGD(g); d_->highlightRegion = 0xff; d_->highlight = 0; }
     TG(g)->Sp()->SetScale(1.0f, 0.0f);
-    float c = ClampF(g->m_stateTime * 4.0f, 0.0f, 1.0f);
+    // the region's half of the strip fades out
+    float gone = ClampF(g->m_stateTime * 4.0f, 0.0f, 1.0f);
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;
     white.z = 1.0f;
-    white.w = 1.0f - c;
+    white.w = 1.0f - gone;
     CVec4 tint = g_feFade.colour;
     tint.w = white.w;
     SetStripColours4(g->m_strip, white, tint);
@@ -521,8 +523,7 @@ static __forceinline void SetGlobePos(CVec4 &p, float x, float y, float z)
 }
 
 // FUNCTION: 0x000c6720
-// Slot 0, the per-frame update. m_state is the state: 8 = spins, no strip, 0 = appears, 1 = strip appears, 2 = at rest with
-// the chosen region pulsing, 3 / 4 = turns to region m_targetRegion (the two directions), 5 / 6 = flies out, 7 = gone.
+// Slot 0, the per-frame update: places, turns and fades the globe and its strip as m_state (STATE_) asks for.
 // The split sums and products, and the ways the position and the colours are copied in each state, must stay.
 void CB3GlobeComponent::UpdateFrame(int arg)
 {
@@ -547,7 +548,8 @@ void CB3GlobeComponent::UpdateFrame(int arg)
 #define SPRITE_FLAGS() { GS->globeAlpha = 0xff; GS->reveal = 0xff; SET_HIGHLIGHT(0xff, 0); }
     float pitch, yaw;                   // the globe's angles, one pair for every state
     switch (m_state) {
-    case 8:
+    case STATE_SPIN:
+        // far to the left, once round in 360 / krSpinSpeed seconds
         m_stateTime = 0.0f;
         SetGlobePos(m_globePos, -100.0f, 0.0f, 1000.0f);
         m_spinAngle = dt * krSpinSpeed + m_spinAngle;
@@ -560,7 +562,8 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         SET_HIGHLIGHT(0xff, 0xff);
         GS->Sp()->SetScale(1.0f, 0.0f);
         return;
-    case 0: {
+    case STATE_ARRIVE: {
+        // the globe and the strip appear, with the chosen region in front
         m_stateTime = m_stateTime + dt;
         m_globePos = kGlobeCamA;
         pitch = kGlobePitch[m_region];
@@ -571,7 +574,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
             // ONLY-MATCHING: the two borders make no code; they keep the stores where they are
             BLOCK_BORDER(globe_c6720_load)
             m_stateTime = 0.0f;
-            m_state = 1;
+            m_state = STATE_ARRIVED;
             BLOCK_BORDER(globe_c6720_copy)
             ((SGlobeData *)&sprite->invSize)->pos = *(SGlobeVec3 *)&m_globePos;
             GS->Sp()->SetAngles(pitch, yaw);
@@ -598,7 +601,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         SetStripColours9(m_strip, white, tint);
         return;
     }
-    case 1: {
+    case STATE_ARRIVED: {
         CVec4 tint = g_feFade.colour;
         CVec4 white;
         white.x = 1.0f;
@@ -607,34 +610,36 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         white.w = 1.0f;
         SetStripColours9(m_strip, white, tint);
         m_stripTime = 1.25f;
-        m_state = 2;
+        m_state = STATE_CHOOSE;
         return;
     }
-    case 2: {
-        float v;
+    case STATE_CHOOSE: {
+        // the chosen region lights up, then pulses
+        float glow;
         if (m_stateTime > 0.6f) {
-            float x = (m_stateTime - 0.6f) * 1.6666666f;
-            x -= (float)(int)FloorF(x);
-            float deg = x * 360.0f;     // must be a local
-            v = Cos(deg * kDegToRad);
-            v *= 0.5f;
-            v += 0.5f;
-            v *= -0.25f;                    // must be a statement of its own (0xC6B29)
-            v += 0.5f;
+            float beat = (m_stateTime - 0.6f) * 1.6666666f;
+            beat -= (float)(int)FloorF(beat);
+            float deg = beat * 360.0f;      // must be a local
+            glow = Cos(deg * kDegToRad);
+            glow *= 0.5f;
+            glow += 0.5f;
+            glow *= -0.25f;                 // must be a statement of its own (0xC6B29)
+            glow += 0.5f;
         } else {
             float x = m_stateTime * 1.6666666f;
             if (x > 0.0f) {
                 x *= 180.0f;
                 x += 180.0f;
-                v = Cos(x * kDegToRad);
-                v += 1.0f;
-                v *= 0.5f;
-                v *= -0.75f;
-                v += 1.0f;
+                glow = Cos(x * kDegToRad);
+                glow += 1.0f;
+                glow *= 0.5f;
+                glow *= -0.75f;
+                glow += 1.0f;
             } else {
-                v = 0.0f;
+                glow = 0.0f;
             }
         }
+        // the region's half of the strip comes back after a turn
         if (m_stripTime < 0.25f) {
             CVec4 tint = g_feFade.colour;
             float fade = m_stripTime * 4.0f;
@@ -663,11 +668,12 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         GS->Sp()->SetAngles(pitch, yaw);
         GS->globeAlpha = 0xff;
         GS->reveal = 0xff;
-        SET_HIGHLIGHT((unsigned char)m_region, (unsigned char)(v * 255.0f));
+        SET_HIGHLIGHT((unsigned char)m_region, (unsigned char)(glow * 255.0f));
         GS->Sp()->SetScale(1.0f, 0.0f);
         return;
     }
-    case 3:
+    // a quarter of a second to the next region, the shorter way round
+    case STATE_TURN_FORWARD:
         m_stateTime = m_stateTime + dt;
         if (m_stateTime > 0.25f) {
             TurnDoneSnap(this, pitch, yaw);
@@ -678,7 +684,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         }
         TurnBlend(this, false, pitch, yaw);
         return;
-    case 4:
+    case STATE_TURN_BACK:
         m_stateTime = m_stateTime + dt;
         if (m_stateTime > 0.25f) {
             TurnDoneSnap(this, pitch, yaw);
@@ -689,45 +695,46 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         }
         TurnBlend(this, true, pitch, yaw);
         return;
-    case 5:
-    case 6: {
+    // the globe comes nearer, widens and vanishes, to make room for the map of the region
+    case STATE_ZOOM_IN:
+    case STATE_ZOOM_NEAR: {
         m_stateTime = m_stateTime + dt;
         GS->Sp()->SetAngles(kGlobePitch[m_region], kGlobeYaw[m_region]);
         GS->reveal = 0xff;
         SET_HIGHLIGHT(0xff, 0);
-        if (m_stateTime > 0.15f && m_state == 5)
-            m_state = 6;
+        if (m_stateTime > 0.15f && m_state == STATE_ZOOM_IN)
+            m_state = STATE_ZOOM_NEAR;
         if (m_stateTime > 0.25f) {
             m_stateTime = 0.0f;
-            m_state = 7;
+            m_state = STATE_ZOOMED;
             m_globePos = kGlobeCamB;
             { SGlobeData *d_ = GD; const CVec4 &p_ = m_globePos; d_->pos.x = p_.x; d_->pos.y = p_.y; d_->pos.z = p_.z; }
             GS->globeAlpha = 0;
-            // (0, 1) here and in state 7, (1, 0) everywhere else (0xC7828)
+            // (0, 1) here and in STATE_ZOOMED, (1, 0) everywhere else (0xC7828)
             GS->Sp()->SetScale(0.0f, 1.0f);
             return;
         }
-        float a = 1.0f;
+        float left = 1.0f;              // of the quarter second
         if (m_stateTime > 0.25f)
-            a = 0.0f;
+            left = 0.0f;
         else if (m_stateTime > 0.0f)
-            a = 1.0f - m_stateTime * 4.0f;
-        float bb = 1.0f;
+            left = 1.0f - m_stateTime * 4.0f;
+        float alpha = 1.0f;             // the globe's, over the last tenth of a second
         if (m_stateTime > 0.25f)
-            bb = 0.0f;
+            alpha = 0.0f;
         else if (m_stateTime > 0.15f)
-            bb = 1.0f - (m_stateTime - 0.15f) * 10.000001f;
-        float cc = 0.0f;
+            alpha = 1.0f - (m_stateTime - 0.15f) * 10.000001f;
+        float done = 0.0f;
         if (m_stateTime > 0.25f)
-            cc = 1.0f;
+            done = 1.0f;
         else if (m_stateTime > 0.0f)
-            cc = m_stateTime * 4.0f;
-        float deg = a * 180.0f;
-        float cs = Cos((deg + 180.0f) * kDegToRad);
-        m_globePos = LerpCall(kGlobeCamA, kGlobeCamB, cc * cc);    // the result must not get a name
+            done = m_stateTime * 4.0f;
+        float deg = left * 180.0f;
+        float wave = Cos((deg + 180.0f) * kDegToRad);
+        m_globePos = LerpCall(kGlobeCamA, kGlobeCamB, done * done);    // the result must not get a name
         COPY_POS();
-        GS->globeAlpha = (unsigned char)(bb * 255.0f);
-        GS->Sp()->SetScale((cs + 1.0f) * 0.5f, 0.0f);
+        GS->globeAlpha = (unsigned char)(alpha * 255.0f);
+        GS->Sp()->SetScale((wave + 1.0f) * 0.5f, 0.0f);
         float stripAlpha = 1.0f - m_stateTime * 3.3333333f;
         CVec4 tint = g_feFade.colour;
         CVec4 white;
@@ -739,7 +746,7 @@ void CB3GlobeComponent::UpdateFrame(int arg)
         SetStripColours9(m_strip, white, tint);
         return;
     }
-    case 7:
+    case STATE_ZOOMED:
         m_globePos = kGlobeCamB;
         pitch = kGlobePitch[m_region];
         yaw = kGlobeYaw[m_region];
@@ -818,14 +825,14 @@ void CB3GlobeComponent::Release()
 }
 
 // FUNCTION: 0x000c7c20
-// Starts the turn from region m_region to `target`, in the direction (state 3 or 4) that is shorter with three regions.
+// Starts the turn from region m_region to `target`, in the direction that is shorter with three regions.
 void __fastcall CB3GlobeComponent::TurnTo(int target)
 {
     int cur = m_region;
     m_stateTime = 0.0f;
     if (target > cur)
-        m_state = (target - cur == 1) ? 3 : 4;
+        m_state = (target - cur == 1) ? STATE_TURN_FORWARD : STATE_TURN_BACK;
     else
-        m_state = (cur - target == 1) ? 4 : 3;
+        m_state = (cur - target == 1) ? STATE_TURN_BACK : STATE_TURN_FORWARD;
     m_targetRegion = target;
 }

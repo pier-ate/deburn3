@@ -138,9 +138,9 @@ static __forceinline void BoardFormatTime(UTF16 *out, float seconds)
     FormatTime(out, seconds);
 }
 
-static __forceinline void BoardSignedDigits(UTF16 *p, unsigned n)
+static __forceinline void BoardSignedDigits(UTF16 *out, unsigned number)
 {
-    IntToWStr(p, n, 1, 0);
+    IntToWStr(out, number, 1, 0);
 }
 
 // The board's row gap [0], column widths [1..4] and column gaps [5..8].
@@ -195,13 +195,13 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
         r.m_eventScore = 0;
         r.m_player = 0;
     }
-    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[TEXT_BOARD_RESULTS]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_BOARD_RESULTS]);
     g_widgetMgr.m_promptBar.Refresh();
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     // Two separate reads, in this order.
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
@@ -209,8 +209,8 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 16;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
         fader.LayPattern();
@@ -245,6 +245,7 @@ void CB3RaceResultsPage::AddRow(int arg)
     }
     // Each cell: the template takes the cell's colour and text (the first time column also the centred pivot), then
     // a copy of it becomes the row's record.
+    // The names.
     int j;
     int row;
     row = 0;
@@ -270,6 +271,7 @@ void CB3RaceResultsPage::AddRow(int arg)
         g_feBoardCells[j][COL_NAME].draw = (PTableCellCb)DrawFeCellFitA;
         g_feBoardCells[j][COL_NAME].record = &g_feBoardRecords[j][COL_NAME];
     }
+    // The best laps.
     row = 0;
     for (j = 1; j < g_feBoardGrid.numRows; j++, row++) {
         const SOnlineBoardRow &r = g_onlineBoard[row];
@@ -288,6 +290,7 @@ void CB3RaceResultsPage::AddRow(int arg)
             g_feBoardCells[j][COL_BEST_LAP].record = &rec;
         }
     }
+    // The total times.
     row = 0;
     for (j = 1; j < g_feBoardGrid.numRows; j++, row++) {
         const SOnlineBoardRow &r = g_onlineBoard[row];
@@ -305,6 +308,7 @@ void CB3RaceResultsPage::AddRow(int arg)
             g_feBoardCells[j][COL_TOTAL_TIME].record = &rec;
         }
     }
+    // The takedowns.
     row = 0;
     for (j = 1; j < g_feBoardGrid.numRows; j++, row++) {
         const SOnlineBoardRow &r = g_onlineBoard[row];
@@ -351,6 +355,7 @@ int __cdecl CompareSortRecords(const SSortRecord *a, const SSortRecord *b)
 void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
 {
     InitBoardLayout();
+    // The gaps above the rows and the widths of the columns.
     g_feBoardTracks[0].gap = 0.0f;
     g_feBoardTracks[1].gap = g_boardCellSizes[0];
     g_feBoardTracks[2].gap = 13.0f;
@@ -370,6 +375,7 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
     BOARD_COLUMN(COL_TAKEDOWNS).gap = g_boardCellSizes[8];
     g_feBoardGrid.numRows = g_raceState.numRacers + 1;
 
+    // The headings; the names have none.
     {
         CFeTextRecord &rec = g_feBoardRecords[0][COL_NAME];
         CopyCellRecordNA(rec, g_feBoardRecordTemplate);
@@ -413,7 +419,7 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
             g_feBoardCells[0][COL_TAKEDOWNS].measure = (PTableCellCb)FeGetCellTextSize;
         }
     }
-    // The rows must be indexed with full member paths, no row pointer.
+    // The ranks, 1st to 6th. The rows must be indexed with full member paths, no row pointer.
     for (int i = 1; i < g_feBoardGrid.numRows; i++) {
         CopyCellRecordNA(g_feBoardRecords[i][COL_RANK], g_feBoardRecordTemplate);
         g_feBoardRecords[i][COL_RANK].m_text = g_textBank->strings[kBoardRankIds[i - 1]];
@@ -425,15 +431,16 @@ void __stdcall LayoutRaceBoard(CB3RaceResultsPage *screen)
         g_feBoardCells[i][COL_RANK].measure = (PTableCellCb)FeGetCellTextSizeA;
     }
 
+    // The place of the table on the screen.
     {
-        float v1 = krBoardAnchorX, v2 = krBoardTop, v3 = krPanelSpan, v4 = krTableHeight;
-        screen->m_anchor = CVec2(v1, v2);
+        float left = krBoardAnchorX, top = krBoardTop, width = krPanelSpan, height = krTableHeight;
+        screen->m_anchor = CVec2(left, top);
         screen->m_pivot = CVec2(0.0f, 0.0f);
-        screen->m_size = CVec2(v3, v4);
-        CVec2 size(v3, v4);
-        CVec2 zero2(0.0f, 0.0f);
-        CVec2 anchor(v1, v2);
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero2, false, &g_feBoardGrid, g_feBoardBars);
+        screen->m_size = CVec2(width, height);
+        CVec2 size(width, height);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(left, top);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, false, &g_feBoardGrid, g_feBoardBars);
     }
     g_widgetMgr.m_table.FitToText();
 }

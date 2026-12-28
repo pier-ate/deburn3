@@ -90,6 +90,34 @@ extern const float g_trafficDodgeTime[];                // 0x003A5EA4 (by CB3Tra
 
 struct CB3TrafficVehicle;
 
+// CB3TrafficVehicle::m_type, named after the messages for a takedown into one (CAwardTracker::Credit, score/combo.cpp). What 0, 6
+// and 10 are is not known.
+enum ETrafficType
+{
+    TRAFFICTYPE_CAR      = 1,
+    TRAFFICTYPE_VAN      = 2,
+    TRAFFICTYPE_TRUCK    = 3,
+    TRAFFICTYPE_BIG_RIG  = 4,
+    TRAFFICTYPE_BUS      = 5,
+    TRAFFICTYPE_L_TRAIN  = 7,
+    TRAFFICTYPE_TRAM     = 8,
+    TRAFFICTYPE_MONORAIL = 9,
+    TRAFFICTYPE_TRAILER  = 11
+};
+
+// CB3TrafficVehicle::m_flags.
+enum ETrafficFlag
+{
+    TRAFFICFLAG_USED     = 1,
+    TRAFFICFLAG_CRASHED  = 2,
+    TRAFFICFLAG_SPECIAL  = 4,           // the types 6 to 10: keeps to its path and gives way to nothing
+    TRAFFICFLAG_SCRIPTED = 8            // it is g_trafficScriptDriver
+};
+
+// CB3TrafficVehicle::m_hornState and m_blink.
+enum { HORN_IDLE = 0, HORN_DONE = 1, HORN_ON = 2 };
+enum { BLINK_RIGHT = 1, BLINK_LEFT = 4 };
+
 // The traffic update (traffic/trafficvehicle) lists, per racer, up to 8 traffic cars within 4 m.
 #define g_nearTraffic IN_OBJECT(g_world, 0x3b08e, unsigned char (*)[TRAFFIC_MAX_RACERS][8])  // 0x00649A8E (CB3TrafficVehicle::m_index)
 #define g_numNearTraffic IN_OBJECT(g_world, 0x3b13c, unsigned char (*)[TRAFFIC_MAX_RACERS])  // 0x00649B3C
@@ -143,7 +171,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     signed char    m_hornRacer;         // +0x170 racer honked at, -1 = none
     unsigned char  m_payload;           // +0x171 which of the model's loads it carries (SCarPartModel::payloads)
     unsigned char  m_hornState;         // +0x172 0 idle, 1 done, 2 honking
-    signed char    m_type;              // +0x173
+    signed char    m_type;              // +0x173 ETrafficType
     unsigned char  m_flags;               // +0x174 1: in use, 2: it has crashed, 4: special, the types 6 to 10, 8: g_trafficScriptDriver
     unsigned char  m_blink;             // +0x175 indicator flags (1 right, 4 left)
     unsigned char  m_modelIndex;               // +0x176

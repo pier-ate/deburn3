@@ -22,12 +22,12 @@ struct SOnlineListEntry1                // 0x48 bytes
     int   m_crashEventLo;                         // +0x08
     int   m_crashEventHi;                         // +0x0C
     char name[0x20];                    // +0x10
-    int  m_kind;                          // +0x30 the game mode: 0 race, 1 road rage, 2 team crush, 3 double impact, 4 party crash; 5 = an empty row
+    int  m_kind;                          // +0x30 the game mode, CB3OnlineGameOptionsPage::EMode; MODE_NONE = an empty row
     int  m_numPlayers;                          // +0x34 (the largest value seen)
     int  m_maxPlayers;                          // +0x38
     int  m_gameId;                          // +0x3C
     int  m_carClass;                          // +0x40 the game's series lock (SLobbyGameInfo::m_seriesLock; -1 when unused)
-    unsigned char m_flags;                 // +0x44 1 and 4: unusable; 2: needs a password; 0x10: only when g_graphicsManager.m_pal50, 0x20: only when not
+    unsigned char m_flags;                 // +0x44 GAMEFLAG_: 1 and 4: unusable; its console runs at 50 or 60 Hz
     unsigned char valid;                // +0x45 the player's rank is within the game's limit
     char m_pad46[2];
 };
@@ -108,8 +108,8 @@ typedef char CheckLayout_CB3OnlineJoinGamePage[offsetof(CB3OnlineJoinGamePage, m
 
 // 0x9C910: the game-list callback (LobbyGameListCb layout, cdecl, `user` = the screen): adds one lobby
 // game to the screen's table. Always returns true (keeps the walk going).
-bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int players, int d, int e,
-                      unsigned char kind, unsigned int g, int idHi, int i, int j, int flags,
+bool OnlineListGameCb(const char *name, int id, int trackLo, int rank, int gameMode, int players, int maxPlayers, int roomId,
+                      unsigned char videoFormat, unsigned int limits, int trackHi, int crashEventLo, int crashEventHi, int flags,
                       CB3OnlineJoinGamePage *screen);
 
 #endif

@@ -76,12 +76,12 @@ bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *scre
         g_onlineBoard[i].m_used = 0;
         g_onlineBoard[i].m_player = 0;
     }
-    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[TEXT_BOARD_RESULTS]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_BOARD_RESULTS]);
     g_widgetMgr.m_promptBar.Refresh();
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     // Two separate reads, in this order.
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
@@ -89,8 +89,8 @@ bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *scre
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 16;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
         fader.LayPattern();
@@ -205,35 +205,38 @@ static __forceinline void FillBoardCell(int row, int col, int textId, const CVec
 // FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ
 // Lays out the board's fixed texts: the row gaps, which split the racers into the two teams (by `finished`), each row's
 // rank text (a record copied from the template) and the team's name in the middle of each group.
-// `nA + 1` must be written out at every use.
+// `numBlue + 1` must be written out at every use.
 void BoardRowText()
 {
-    int nA = 0;                         // not finished: the first group, the blue team
-    int nB = 0;                         // finished: the second group, the red team
+    int numBlue = 0;                    // not finished: the first group, the blue team
+    int numRed = 0;                     // finished: the second group, the red team
     for (int n = 0; n < g_raceState.numRacers; n++) {
         if (g_raceState.racers[n]->progress.finished)
-            nB++;
+            numRed++;
         else
-            nA++;
+            numBlue++;
     }
+    // The gaps above the rows; the widest one is between the teams.
     g_feBoardTracks[1].gap = krBoardTopMargin;
     g_feBoardTracks[0].gap = 0.0f;
-    // Row nA + 1 is the first of the second group.
-    for (int c = 2; c < nA + 1; c++)
-        g_feBoardTracks[c].gap = 6.5f;
-    g_feBoardTracks[nA + 1].gap = krGroupHeadingHeightInPixels;
-    for (int c = nA + 2; c < nA + 1 + nB; c++)
-        g_feBoardTracks[c].gap = 6.5f;
+    // Row numBlue + 1 is the first of the second group.
+    for (int row = 2; row < numBlue + 1; row++)
+        g_feBoardTracks[row].gap = 6.5f;
+    g_feBoardTracks[numBlue + 1].gap = krGroupHeadingHeightInPixels;
+    for (int row = numBlue + 2; row < numBlue + 1 + numRed; row++)
+        g_feBoardTracks[row].gap = 6.5f;
 
+    // The ranks, from the first again in the red team.
     CVec4 caption;
     caption = g_feFade.m_caption;
     int i;
-    for (i = 1; i < nA + 1; i++)
+    for (i = 1; i < numBlue + 1; i++)
         FillBoardCell(i, COL_RANK, kBoardRankIds[i - 1], caption);
     for (; i < g_feBoardGrid.numRows; i++)
-        FillBoardCell(i, COL_RANK, kBoardRankIds[i - (nA + 1)], caption);
+        FillBoardCell(i, COL_RANK, kBoardRankIds[i - (numBlue + 1)], caption);
 
-    switch (nA) {
+    // The names of the teams, in the middle row of 1 to 5 players.
+    switch (numBlue) {
     case 1:
     case 2:
         i = 0;
@@ -247,7 +250,7 @@ void BoardRowText()
     }
     i++;
     FillBoardCell(i, COL_TEAM, TEXT_BLUE_TEAM, caption);     // "BLUE TEAM"
-    switch (nB) {
+    switch (numRed) {
     case 1:
     case 2:
         i = 0;
@@ -259,7 +262,7 @@ void BoardRowText()
     case 5:
         i = 2;
     }
-    FillBoardCell(nA + 1 + i, COL_TEAM, TEXT_RED_TEAM, caption);    // "RED TEAM"
+    FillBoardCell(numBlue + 1 + i, COL_TEAM, TEXT_RED_TEAM, caption);    // "RED TEAM"
 }
 SFeStep g_feBoardCells[9][5];                               // 0x00467760
 extern CFeTextRecord g_feBoardRecordTemplate;
@@ -384,9 +387,9 @@ extern "C" int __cdecl Min_114E0(int a, int b);
 
 // BoardApply must make these two calls through helpers: called directly, the functions take their parameters in other
 // registers.
-static __forceinline void BoardApplyDigits(UTF16 *p, unsigned n)
+static __forceinline void BoardApplyDigits(UTF16 *out, unsigned number)
 {
-    IntToWStr(p, n, 1, 0);
+    IntToWStr(out, number, 1, 0);
 }
 static __forceinline void BoardApplyTime(UTF16 *out, float seconds)
 {
@@ -394,27 +397,28 @@ static __forceinline void BoardApplyTime(UTF16 *out, float seconds)
 }
 
 // FUNCTION: 0x0008bff0 ?BoardApply@@YGX_N@Z
-// Fills the results board's cells. The first `n` rows belong to racers still driving and only say "Pending"; the others show
-// the board entries in order: name (column 2), time, status text or icon strip (column 3) and score (column 4), each
-// a copy of the record template plus its draw callback.
+// Fills the results board's cells. The first `numPending` rows belong to racers still driving and only say "Pending"; the
+// others show the board entries in order: name, time, status text or icon strip, and score, each
+// a copy of the record template plus its draw callback. `fit`: the table is laid out again for the new texts.
 // One `idx` and one `pos` must serve all loops, and the texts must be copied where they are written twice.
-void __stdcall BoardApply(bool flag)
+void __stdcall BoardApply(bool fit)
 {
-    int n = g_raceState.numRacers;
+    int numPending = g_raceState.numRacers;
     for (int i = 0; i < g_raceState.numRacers; i++) {
         if (g_raceState.racers[i]->progress.finished)
-            n--;
+            numPending--;
     }
     for (int r = 0; r < g_feBoardGrid.numRows; r++) {
         if (g_onlineBoard[r].m_used && !g_onlineBoard[r].m_showTakedowns)
-            n--;
+            numPending--;
     }
+    // The names.
     int idx;
     int pos;
     pos = 0;
     for (idx = 1; idx < g_feBoardGrid.numRows; idx++) {
         UTF16 *name = g_feBoardTexts[idx - 1][1];
-        if (idx <= n) {
+        if (idx <= numPending) {
             CopyCellText(name, g_textBank->strings[TEXT_PENDING], 0x23);       // "Pending"
         } else if (g_onlineBoard[pos].m_used) {
             Utf8ToUnicode((const char *)g_onlineBoard[pos].m_player, name, 0x23);
@@ -429,9 +433,10 @@ void __stdcall BoardApply(bool flag)
         g_feBoardCells[idx][COL_NAME].draw = (PTableCellCb)DrawFeCellFitA;
         g_feBoardCells[idx][COL_NAME].record = &BOARD_CELLS[idx][COL_NAME];
     }
+    // Status: the time, ELIMINATED or SURVIVED, or a pip for each takedown, five at most.
     pos = 0;
     for (idx = 1; idx < g_feBoardGrid.numRows; idx++) {
-        if (idx > n && g_onlineBoard[pos].m_used) {
+        if (idx > numPending && g_onlineBoard[pos].m_used) {
             UTF16 *text = g_feBoardTexts[idx - 1][2];
             if (!g_onlineBoard[pos].m_showTakedowns) {
                 CopyBoardRecord(BOARD_CELLS[idx][COL_STATUS], g_feBoardRecordTemplate);
@@ -467,9 +472,10 @@ void __stdcall BoardApply(bool flag)
             pos++;
         }
     }
+    // The scores.
     pos = 0;
     for (idx = 1; idx < g_feBoardGrid.numRows; idx++) {
-        if (idx > n && g_onlineBoard[pos].m_used) {
+        if (idx > numPending && g_onlineBoard[pos].m_used) {
             UTF16 *text = g_feBoardTexts[idx - 1][3];
             UTF16 *digits = text;
             int score = g_onlineBoard[pos].m_score;
@@ -487,7 +493,7 @@ void __stdcall BoardApply(bool flag)
             pos++;
         }
     }
-    if (flag)
+    if (fit)
         g_widgetMgr.m_table.FitToText();
 }
 

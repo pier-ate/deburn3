@@ -39,6 +39,7 @@
 #include "core/textbank.h"             // g_textBank
 #include "net/netsession_min.h"          // g_menuFlow.m_current
 #include "audio/musicplayerdata.h"       // g_language
+#include "frontend/flow.h"               // LANGUAGE_
 #include "frontend/online/boardinput.h"            // g_feFade.m_strings.m_next
 #include "render/graphicsmgr.h"
 
@@ -246,27 +247,27 @@ static __forceinline void GlyphUv(SFeGlyphUv &dst, float x, float y, float w, fl
 // The last glyph must stay outside the loop.
 bool CB3OnScreenKeyboardComponent::Prepare()
 {
-    const CVec2 *o;
+    const CVec2 *origins;
     switch (g_language) {
-    case 5 :
-        o = g_feGlyphOrigins[2];
+    case LANGUAGE_SPANISH:
+        origins = g_feGlyphOrigins[2];
         break;
-    case 11 :
-        o = g_feGlyphOrigins[1];
+    case LANGUAGE_SWEDISH:
+        origins = g_feGlyphOrigins[1];
         break;
-    case 4 :
-        o = g_feGlyphOrigins[3];
+    case LANGUAGE_FRENCH:
+        origins = g_feGlyphOrigins[3];
         break;
-    case 6 :
-        o = g_feGlyphOrigins[4];
+    case LANGUAGE_ITALIAN:
+        origins = g_feGlyphOrigins[4];
         break;
     default :
-        o = g_feGlyphOrigins[0];
+        origins = g_feGlyphOrigins[0];
         break;
     }
     for (int i = 0; i < 3; i++)
-        GlyphUv(g_feGlyphUv[i], o[i].x, o[i].y, g_feGlyphSize[i].x, g_feGlyphSize[i].y, g_feAtlasSize[i].x, g_feAtlasSize[i].y);
-    GlyphUv(g_feGlyphUv[3], o[3].x, o[3].y, g_feGlyphSize[3].x, g_feGlyphSize[3].y, g_feAtlasSize[3].x, g_feAtlasSize[3].y);
+        GlyphUv(g_feGlyphUv[i], origins[i].x, origins[i].y, g_feGlyphSize[i].x, g_feGlyphSize[i].y, g_feAtlasSize[i].x, g_feAtlasSize[i].y);
+    GlyphUv(g_feGlyphUv[3], origins[3].x, origins[3].y, g_feGlyphSize[3].x, g_feGlyphSize[3].y, g_feAtlasSize[3].x, g_feAtlasSize[3].y);
     UTF16 *p = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x40;
     m_text = p;
@@ -470,7 +471,7 @@ void FeDrawScaledText(const CVec2 *pos, const SFeTextStyle *style, const CVec2 *
     CFeSpriteDef sprite;
     const CVec2 *pivot = &text->pivot;
     CVec2 anchor = *pos + *scale * *pivot;
-    sprite.SetupText(&anchor, pivot, &text->size, 1, 0.0f);
+    sprite.SetupText(&anchor, pivot, &text->size, FEBOX_FILL, 0.0f);
     SFeIconRect rect;
     rect.pos = sprite.pos;
     rect.size = sprite.size;
@@ -538,13 +539,13 @@ static __forceinline UTF16 *KeyboardCursorText(CB3OnScreenKeyboardComponent *k)
 
 // FUNCTION: 0x000cfa90 ?AddCharToString@CB3OnScreenKeyboardComponent@@QAEXG@Z
 // One key press of the text entry: a fresh entry (m_replaceText) is cleared by any key but
-// Enter; Enter (10) reports the event and empties the text, Backspace (8) deletes the character
+// Enter; Enter ('\n') reports the event and empties the text, Backspace deletes the character
 // before the cursor, a printable key is inserted at the cursor while there is room.
 void CB3OnScreenKeyboardComponent::AddCharToString(unsigned short key)
 {
     UTF16 buf[64];
     if (m_replaceText) {
-        if (key != 10) {
+        if (key != '\n') {
             m_replaceText = false;
             memset(m_text, 0, 0x40);
             m_windowStart = m_text;
@@ -553,20 +554,20 @@ void CB3OnScreenKeyboardComponent::AddCharToString(unsigned short key)
         }
     }
     switch (key) {
-    case 7:
-    case 9:
-    case 11:
-    case 12:
-    case 13:
+    case '\a':
+    case '\t':
+    case '\v':
+    case '\f':
+    case '\r':
         return;
-    case 10:
+    case '\n':
         if (g_menuFlow.m_current)
-            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x1B, 0);
+            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, CFeFade::RESULT_KEYBOARD_DONE, 0);
         m_cursor = *m_text = 0;
         m_windowStart = m_text;
         m_windowEnd = m_text;
         return;
-    case 8: {
+    case '\b': {
         if (m_cursor <= 0)
             return;
         UTF16 *end = WStrNCpy(buf, m_text, m_cursor);
@@ -695,7 +696,7 @@ bool CB3OnScreenKeyboardComponent::PrepareObjects(char arg)
         CVec2 size(krInputKeysExtentX, krKeysSizeY);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(krKeysAnchorX, y);
-        panel->SetupPanelEx(&anchor, &pivot, &size, 0x11F, 0);
+        panel->SetupPanelEx(&anchor, &pivot, &size, FEPANEL_SMALL_BOX | FEPANEL_OTHER_TEX, 0);
     }
     CFeSpriteDef *bar = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     m_tableSprite = bar;

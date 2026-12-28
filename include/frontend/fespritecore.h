@@ -44,6 +44,18 @@ struct CFeSprite
     void SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, const CVec4 *colour2, float height, float scale, const unsigned short *text, unsigned char flags, float maxWidth);
 };
 
+// SetText's `flags`. Without FETEXT_ONE_COLOUR the letters go from the first colour to the second.
+enum
+{
+    FETEXT_OUTLINE     = 0x01,
+    FETEXT_SHADOW      = 0x02,
+    FETEXT_ACROSS      = 0x04,          // the colours change from left to right, not from top to bottom
+    FETEXT_ONE_COLOUR  = 0x08,
+    FETEXT_ITALIC      = 0x10,
+    FETEXT_NARROW      = 0x20,          // the letters stand closer together
+    FETEXT_KEEP_OFFSET = 0x40           // the first letter keeps the gap that the font has in front of it
+};
+
 // The context of a text (SetText).
 struct SFeTextTail
 {

@@ -268,7 +268,7 @@ void CSfxPlayer::Update()
 
 // FUNCTION: 0x00140480
 // The shunt sound of two cars, at the place of the contact: skipped while the cooldown runs or when neither car is a
-// human player (racer kind 0); when `other` is a player's the engine sounds are ducked for a moment.
+// local player; when `other` is a player's the engine sounds are ducked for a moment.
 void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
     CONV_STACK_THIS();
@@ -276,9 +276,9 @@ void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     bool human = false;
     if (m_shuntCooldown > 0)
         return;
-    if (other->m_racer->progress.kind != 0 && car->m_racer->progress.kind != 0)
+    if (other->m_racer->progress.kind != RACERKIND_PLAYER && car->m_racer->progress.kind != RACERKIND_PLAYER)
         return;
-    if (other->m_racer->progress.kind == 0)
+    if (other->m_racer->progress.kind == RACERKIND_PLAYER)
         human = true;
     CSoundParams params;
     params.m_sound = FindBankSound(m_gameBank, &kShuntSound, 1);
@@ -308,9 +308,9 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     bool human = false;
     if (m_cooldown > 0)
         return;
-    if (other->m_racer->progress.kind != 0 && car->m_racer->progress.kind != 0)
+    if (other->m_racer->progress.kind != RACERKIND_PLAYER && car->m_racer->progress.kind != RACERKIND_PLAYER)
         return;
-    if (other->m_racer->progress.kind == 0)
+    if (other->m_racer->progress.kind == RACERKIND_PLAYER)
         human = true;
     CSoundParams params;
     params.m_sound = FindBankSound(m_gameBank, &kSlamSound, 1);
@@ -332,39 +332,39 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 }
 
 // FUNCTION: 0x001407b0
-// The sound of an award message (kind and award: a row of g_awardRowTab, hud/primarymessage.cpp). By kind: 9 (bad news) BAD, 14 (a
-// target reached) TROPHY, 4 the sounds of a takedown, higher for a double, triple.. or a row of them (a signature takedown has
-// its own), 10 to 12 (medals) a DING first. Otherwise by the award: a SWOOSH and a DING that is higher for the better grades
-// of rubbing, tailgating, slams.. and for the lead; MEDAL1/2; for boost skills one STAR for each level (`extra`).
-// In a World Tour Road Rage the takedowns beyond the third target raise the pitch, and from the fifth TDOWNSP sounds.
+// The sound of an award message (kind: EAwardKind, award: EAward). Bad news, a target reached and a takedown have their own;
+// a medal a DING first. Otherwise by the award: a SWOOSH and a DING that is higher for the better grades of rubbing,
+// tailgating, slams.. and for the lead; the medal's sound; for boost skills one STAR for each level (`extra`).
 // The one PlayTakedownHit call behind the `hit:` label must stay.
 void CSfxPlayer::PlayAward(int kind, int award, int extra)
 {
     switch (kind) {
-    case 9:
+    case AWARDKIND_BAD_NEWS:
         SfxPlayInline(m_gameBank, SOUND_BAD, 1.0f, 1.0f, false, 0.0f);
         return;
-    case 14:
+    case AWARDKIND_TARGET:
         SfxPlayInline(m_gameBank, SOUND_TROPHY, 0.9f, 1.0f, false, 0.75f);
         return;
-    case 4:
-        if (award >= 0xAA && award <= 0xAE) {
-            PlayTakedown(award - 0xAA);
+    case AWARDKIND_TAKEDOWN:
+        if (award >= AWARD_AFTERTOUCH_TAKEDOWN && award <= 0xAE) {
+            PlayTakedown(award - AWARD_AFTERTOUCH_TAKEDOWN);
             return;
         }
-        if (award >= 0xAF && award <= 0xC2) {
+        if (award >= AWARD_SIGNATURE_FIRST && award <= AWARD_SIGNATURE_LAST) {
             SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
             SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
             SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
             g_engineDuckTime = g_worldTime + 0.5f;
             return;
         }
+        // The more takedowns at once or in a row, the higher. In a World Tour Road Rage those beyond the third target
+        // raise the pitch too, and from the fifth on TDOWNSP sounds.
         {
             int level = 0;
-            int d;
-            if (award == 0x93)
+            int step;                   // first the takedowns beyond the third target, then the level that sounds
+            if (award == AWARD_TAKEDOWN)
                 level = 0;
-            else if (award == 0xA3 || award == 0x9F)
+            else if (award == AWARD_DOUBLE_TAKEDOWN || award == AWARD_TAKEDOWNS_IN_A_ROW)
                 level = 1;
             else if (award == 0xA4 || award == 0xA0)
                 level = 2;
@@ -374,83 +374,89 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
                 level = 4;
             if (g_session && g_game.IsInSeries() && g_session->mode == &g_roadRageLogic) {
                 const int *targets = g_raceState.racerPool[0].progress.takedownTargets;
-                d = g_raceState.racerPool[0].progress.takedowns - targets[2];
-                if (d > 0) {
-                    if (d < 5) {
-                        if (d > level)
+                step = g_raceState.racerPool[0].progress.takedowns - targets[2];
+                if (step > 0) {
+                    if (step < 5) {
+                        if (step > level)
                             goto hit;
                     } else {
-                        if (d > 4) {
-                            int l = d - 5;
-                            PlayTakedown(l > 4 ? 4 : l);
+                        if (step > 4) {
+                            int specialLevel = step - 5;
+                            PlayTakedown(specialLevel > 4 ? 4 : specialLevel);
                             return;
                         }
                         break;
                     }
                 }
             }
-            d = level;
+            step = level;
         hit:
-            PlayTakedownHit(d);
+            PlayTakedownHit(step);
             return;
         }
-    case 10:
+    case AWARDKIND_BRONZE_MEDAL:
         SfxPlayInline(m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);   // DING
         break;
-    case 11:
+    case AWARDKIND_SILVER_MEDAL:
         SfxPlayInline(m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
-    case 12:
+    case AWARDKIND_GOLD_MEDAL:
         SfxPlayInline(m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
-    case 5:
+    case AWARDKIND_ESCAPE:
         break;
-    case 6:
+    case AWARDKIND_CRASH_STUNT:
         break;
-    case 7:
+    case AWARDKIND_HIT:
         break;
-    case 8:
+    case AWARDKIND_CONTACT:
         break;
-    case 13:
+    case AWARDKIND_BOOST_SKILL:
         break;
     }
+    // By the award: the better the grade, the higher the DING.
     switch (award) {
-    case 0x38: case 0x3B: case 0x3E: case 0x41: case 0x46: case 0x4E: case 0x56: case 0x5E: case 0x77: case 0x7C:
+    case AWARD_GREAT_RUBBING: case AWARD_GREAT_GRINDING: case AWARD_GREAT_TAILGATING: case AWARD_BOOST_NUDGE:
+    case AWARD_EXTREME_SLAM: case AWARD_EXTREME_T_BONE: case AWARD_EXTREME_SHUNT: case AWARD_EXTREME_SIDESWIPE:
+    case AWARD_PERFECT_LAP: case AWARD_TOOK_3RD:
         SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
         SfxPlayInline(m_gameBank, SOUND_DING, 0.6f, 1.1224600076675415f, true, 0.25f);
         break;
-    case 0x39: case 0x3C: case 0x3F: case 0x47: case 0x4F: case 0x57: case 0x5F: case 0x78: case 0x7D:
+    case AWARD_SUPER_RUBBING: case AWARD_SUPER_GRINDING: case AWARD_SUPER_TAILGATING:
+    case AWARD_BOOST_SLAM: case AWARD_BOOST_T_BONE: case AWARD_BOOST_SHUNT: case AWARD_BOOST_SIDESWIPE:
+    case AWARD_BURNING_LAP: case AWARD_TOOK_2ND:
         SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
         SfxPlayInline(m_gameBank, SOUND_DING, 0.7f, 1.189210057258606f, true, 0.25f);
         break;
-    case 0x48: case 0x50: case 0x58: case 0x60: case 0x7E:
+    case AWARD_EXTREME_BOOST_SLAM: case AWARD_EXTREME_BOOST_T_BONE: case AWARD_EXTREME_BOOST_SHUNT:
+    case AWARD_EXTREME_BOOST_SIDESWIPE: case AWARD_TOOK_1ST:
         SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
         SfxPlayInline(m_gameBank, SOUND_DING, 0.8f, 1.2599200010299683f, true, 0.25f);
         break;
-    case 0x83:
+    case AWARD_SPEED_UP:
         PlaySpeedUp();
         return;
-    case 0x88:
+    case 0x88:                          // has no message in g_awardRowTab
         SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
         SfxPlayInline(m_gameBank, SOUND_TDOWNSP, 1.0f, 1.0f, false, 0.0f);
         g_engineDuckTime = g_worldTime + 0.5f;
         return;
-    case 0xC5:
+    case AWARD_BRONZE_MEDAL:
         g_engineDuckTime = g_worldTime + 0.25f;
         SfxPlayInline(m_gameBank, SOUND_MEDAL1, 1.0f, 0.9438700079917908f, false, 0.0f);
         SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);
         return;
-    case 0xC6:
+    case AWARD_SILVER_MEDAL:
         g_engineDuckTime = g_worldTime + 0.25f;
         SfxPlayInline(m_gameBank, SOUND_MEDAL1, 1.0f, 1.0f, false, 0.0f);
         SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);
         return;
-    case 0xC7:
+    case AWARD_GOLD_MEDAL:
         g_engineDuckTime = g_worldTime + 0.25f;
         SfxPlayInline(m_gameBank, SOUND_MEDAL2, 1.0f, 1.0f, false, 0.0f);
         SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);
         return;
-    case 0x71: case 0x72: case 0x73: case 0x74: case 0x75:
+    case AWARD_DRIFT: case AWARD_AIR: case AWARD_ONCOMING: case AWARD_NEAR_MISS: case AWARD_GREAT_BOOSTING:
         SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.3f, 1.0f, true, 0.0f);
         SfxPlayInline(m_gameBank, SOUND_STAR, 0.4f, 1.0f, true, 0.25f);
         if (extra >= 2)
@@ -461,9 +467,13 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
         }
         break;
     default:
-        if (kind != 1 && kind != 2 && kind != 5 && kind != 6 && kind != 7 && kind != 8)
+        // Any other good news; no message is of kind 2.
+        if (kind != AWARDKIND_GOOD_NEWS && kind != 2 && kind != AWARDKIND_ESCAPE && kind != AWARDKIND_CRASH_STUNT &&
+            kind != AWARDKIND_HIT && kind != AWARDKIND_CONTACT)
             break;
-    case 0x37: case 0x3A: case 0x3D: case 0x40: case 0x45: case 0x4D: case 0x55: case 0x5D: case 0x76: case 0x7A: case 0x7B:
+    case AWARD_RUBBING: case AWARD_GRINDING: case AWARD_TAILGATING: case AWARD_NUDGE:
+    case AWARD_SLAM: case AWARD_T_BONE: case AWARD_SHUNT: case AWARD_SIDESWIPE:
+    case AWARD_LAP_LEADER: case AWARD_TOOK_5TH: case AWARD_TOOK_4TH:
         SfxPlayInline(m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
         SfxPlayInline(m_gameBank, SOUND_DING, 0.5f, 1.0f, true, 0.25f);
         break;
@@ -510,10 +520,10 @@ void CSfxPlayer::PlayBoostGain()
         params.m_priority = 1;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
-            voice->flags37 |= 0x10;
+            voice->flags37 |= VOICEF_NO_SLOWDOWN;
             voice = g_soundMgr.m_player.Play(&params);
             if (voice)
-                voice->flags37 |= 0x10;
+                voice->flags37 |= VOICEF_NO_SLOWDOWN;
         }
     }
 }
@@ -530,7 +540,7 @@ void CSfxPlayer::PlayBoostLoss()
         params.m_priority = 1;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         if (voice)
-            voice->flags37 |= 0x10;
+            voice->flags37 |= VOICEF_NO_SLOWDOWN;
     }
 }
 
@@ -563,11 +573,11 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
         if (loop) {
             CVoice *voice = g_soundMgr.m_player.Play(&params);
             if (voice)
-                voice->flags37 |= 0x10;
+                voice->flags37 |= VOICEF_NO_SLOWDOWN;
         } else {
             CVoice *voice = g_soundMgr.m_player.PlayOnStream(&params);
             if (voice)
-                voice->flags31 |= 0x10;
+                voice->flags31 |= VOICEF_NO_SLOWDOWN;
         }
     }
 }
@@ -604,6 +614,7 @@ void CSfxPlayer::PlayTakedown(int level)
 }
 
 // FUNCTION: 0x001412b0
+// `medal`: 0 gold, 1 silver, 2 bronze (the other way round than EMedal).
 void CSfxPlayer::PlayMedal(int medal, bool ding)
 {
     if (ding) {
@@ -820,7 +831,7 @@ void PlayFlash()
         params.m_priority = 1;
         CVoice *voice = g_soundMgr.m_player.PlayOnStream(&params);
         if (voice)
-            voice->flags31 |= 0x10;
+            voice->flags31 |= VOICEF_NO_SLOWDOWN;
     }
 }
 
@@ -876,7 +887,7 @@ void CSfxPlayer::StartEffectsTest()
             params.m_z = pos.z;
             m_testVoiceA = g_soundMgr.m_player.Play(&params);
             if (m_testVoiceA)
-                m_testVoiceA->flags37 |= 0x10;
+                m_testVoiceA->flags37 |= VOICEF_NO_SLOWDOWN;
         }
         m_testLevel = 0.0f;
     }
@@ -894,7 +905,7 @@ void CSfxPlayer::StartEffectsTest()
             params.m_z = pos.z;
             m_testVoiceB = g_soundMgr.m_player.Play(&params);
             if (m_testVoiceB)
-                m_testVoiceB->flags37 |= 0x10;
+                m_testVoiceB->flags37 |= VOICEF_NO_SLOWDOWN;
         }
         m_testTimer = 3600;
     }
@@ -936,7 +947,7 @@ void CSfxVoiceOwner::PlayStart()
         params.m_priority = 1;
         voice = g_soundMgr.m_player.Play(&params);
         if (voice)
-            voice->flags37 |= 0x10;
+            voice->flags37 |= VOICEF_NO_SLOWDOWN;
     }
 }
 

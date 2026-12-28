@@ -121,7 +121,7 @@ void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
         CVoice *voice = m_voice;
         if (voice) {
             if (voice->m_id == m_voiceId) {
-                voice->flags37 |= 4;
+                voice->flags37 |= VOICEF_RELEASE;
                 voice->m_fadeB = 0.125f;
                 voice->m_fadeA = voice->m_fadeB;
                 m_voice = 0;

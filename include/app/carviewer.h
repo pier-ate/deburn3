@@ -12,6 +12,19 @@ struct SCarDefinition;                  // physics/cardamage.h
 struct SCarDamage;
 
 #include "cg1/childgroup.h"
+#include "core/loadsteps.h"
+
+enum { VIEWERSTEP_STAGE = 2 };          // CCarViewer::m_step after LOADSTEP_BEGIN: the memory is free, prepare the stage
+enum { VIEWERMODE_BODY = 2 };           // the only mode Prepare sets: the overlay is the debug drawing of the car's body
+
+// The doors, bonnet and boot (UpdateMovingParts).
+enum EMovingParts
+{
+    PARTS_SHUT     = 0,
+    PARTS_OPENING  = 1,
+    PARTS_OPEN     = 2,
+    PARTS_SHUTTING = 3
+};
 
 class CCarViewer : public CStageBase
 {

@@ -319,13 +319,13 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int c, CPar
     D->m_188 = 0;
     // case 1 and default do the same, but both must stay
     switch (D->m_weightClass) {
-    case 1:
+    case HIT_WEIGHT_LONG:
         D->m_hitStrength *= 0.00015625f;
         break;
-    case 2:
+    case HIT_WEIGHT_2:
         D->m_hitStrength *= 0.00020833334f;
         break;
-    case 0:
+    case HIT_WEIGHT_CAR:
         D->m_hitStrength *= 0.0003125f;
         break;
     default:
@@ -785,7 +785,7 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
     CVehicle *c = (CVehicle *)car;
     CRacer *racer = c->m_playerRacer;
     int slot = racer->progress.playerIndex;
-    if (racer->progress.state != 3)
+    if (racer->progress.state != RACESTATE_FINISHED)
         ((CB3WrongWayWall *)c->m_wallQuads)->GatherWalls(slot);
     else
         c->m_numWallQuads = 0;
@@ -805,7 +805,7 @@ void __fastcall PlayerCarUpdate(CPlayerCar *car, int, int arg)
         }
     }
     RumbleHold(&g_game.input, (char)slot, 0.0f);
-    if (c->m_racer->progress.driveStage != 1) {
+    if (c->m_racer->progress.driveStage != DRIVESTAGE_RACING) {
         if (c->m_boostStart) {
             if (!c->m_boostStartJolt) {
                 switch (g_rumbleBoostBoostJoltType0Samll1Large) {
@@ -1316,8 +1316,8 @@ void CVehicle::StopCrashingPlayer()
         *(CCarSimState *)damage = *(CCarSimState *)saved;     // 0x118E60
         for (int i = 0; i < m_def->model->numParts; i++) {
             unsigned char *state = &m_damage->partState[i];
-            if (*state == 3)
-                *state = 4;
+            if (*state == PART_GONE3)
+                *state = PART_GONE4;
         }
         m_aftertouched = 0;
     }
@@ -1337,7 +1337,7 @@ void CVehicle::ActivateCrashBreaker()
     } else {
         combo->m_forced = true;
         g_session->mode->GetScoreModeFlags();
-        combo->m_award = 0xCF;
+        combo->m_award = AWARD_CRASHBREAKER;
         combo->m_awardValue = Max(0, combo->m_awardValue);
         *(int *)&combo->m_awardTime = *(int *)&combo->m_racer->progress.time;       // copied as an integer
         combo->m_showAward = true;
@@ -1387,7 +1387,7 @@ void CVehicle::DoCrashBreaker(int arg)
         ((CSlotCar *)this)->FireAirRamWithDirection(flags, amount, &CVec4(dv));
     }
     {
-        ((CStateMachine *)((char *)g_playerFlows + player * sizeof (CB3PlayerCameraManager)))->Notify(6, 0);
+        ((CStateMachine *)((char *)g_playerFlows + player * sizeof (CB3PlayerCameraManager)))->Notify(CAMEVENT_CRASHBREAKER, 0);
     }
     RegisterLocalPlayerUsedCrashBreaker(&g_netSession);
     ((CCarView *)this)->DoCrashBreaker(arg);

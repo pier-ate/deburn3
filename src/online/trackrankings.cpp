@@ -36,9 +36,9 @@ bool CB3OnlineTrackRecordsMenuPage::Open(CgsID track)
 
     int index = FindTrackIndex(track);
     int text = GetTrackVariantNameId(index);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[text]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[text]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x145, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     CB3OnlineCrashRecordsMenuPage *s = (CB3OnlineCrashRecordsMenuPage *)this;
     s->m_list.pos = 0;

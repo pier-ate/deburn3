@@ -25,13 +25,40 @@ extern CStateMachine g_memCardMaster;        // 0x003F9BA0
 #define MCSTATE_SLAVE_SAVING            0x93D12267C53B0B63ui64
 #define MCSTATE_SLAVE_LOADING           0x93D122679C8FCA23ui64
 
-// Results the state reports to the owner (Notify's first argument).
+// What a state of the slave reports to the master (Notify's first argument). 2 and 3 pass on the device's errors 3 and 2, whose
+// meaning is not known; nobody sends 7, 8, 9, 0xB, 0x11 and 0x12.
 enum
 {
-    SAVEFLOW_FAILED = 0xD,
+    SAVEFLOW_DEVICE_READY   = 0,
+    SAVEFLOW_NO_DEVICE      = 1,
+    SAVEFLOW_DEVICE_ERROR   = 4,
+    SAVEFLOW_SLOTS_CHECKED  = 5,        // the files of the three slots were looked for
+    SAVEFLOW_CHECK_FAILED   = 6,
+    SAVEFLOW_SAVE_FAILED    = 0xA,
+    SAVEFLOW_SAVED          = 0xC,
+    SAVEFLOW_FAILED = 0xD,              // formatting
     SAVEFLOW_DONE   = 0xE,
+    SAVEFLOW_LOAD_FAILED    = 0xF,
+    SAVEFLOW_SLOTS_READ     = 0x10
 };
 enum { SAVESTATE_NOT_FOUND = 9 };    // Poll() result while nothing is found yet
+
+// What the save flow tells the menus (NotifyMenuFlow in gamemodes/saveflow.cpp); the menu states get it as a screen's result.
+// 0x32, 0x37, 0x39 and 0x3A have no name: no code is known that causes them.
+enum ESaveEvent
+{
+    SAVEEVENT_ROOM          = 0x2E,     // at the start: there is room for a save, or three saves exist already
+    SAVEEVENT_NO_ROOM       = 0x2F,
+    SAVEEVENT_DEVICE_READY  = 0x30,
+    SAVEEVENT_NO_DEVICE     = 0x31,
+    SAVEEVENT_DEVICE_ERROR  = 0x33,
+    SAVEEVENT_SAVE_FAILED   = 0x34,
+    SAVEEVENT_SAVED         = 0x35,
+    SAVEEVENT_LOAD_FAILED   = 0x36,
+    SAVEEVENT_SLOTS_READ    = 0x38,     // the three slots were read
+    SAVEEVENT_FORMAT_FAILED = 0x3B,
+    SAVEEVENT_FORMATTED     = 0x3C
+};
 
 // Save-flow state 0x3F9AE0 (vtable 0x3AADEC; src/gamemodes/savewait.cpp): one job of the save device in three steps.
 class CB3MCSlaveFormattingState : public CState
@@ -39,7 +66,8 @@ class CB3MCSlaveFormattingState : public CState
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x22520
 
-    int m_step;                         // +0x18 0 = waiting for the device, 1 = working, 2 = failed, 3 = done
+    enum { STEP_WAIT_DEVICE = 0, STEP_WORKING = 1, STEP_FAILED = 2, STEP_DONE = 3 };
+    int m_step;                         // +0x18
 };
 
 // Save-flow state that polls the device once per update (vtable 0x3AADFC; 0x21D60; profiles.cpp).
@@ -57,7 +85,15 @@ class CB3MCSlaveExistingDataSizeCheckState : public CState
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x21EB0
 
-    int m_step;                         // +0x18 0 = failed, 1 = look for the slot's file, 2 = wait for the answer, 3 = next slot, 4 = done
+    enum
+    {
+        STEP_FAILED   = 0,
+        STEP_LOOK     = 1,              // for the slot's file
+        STEP_ANSWER   = 2,              // until the device has found it
+        STEP_NEXT     = 3,              // slot
+        STEP_DONE     = 4
+    };
+    int m_step;                         // +0x18
 };
 
 // Save-flow state that writes the current profile slot (vtable 0x3AADF4, slot 0; the
@@ -68,7 +104,16 @@ public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x22040
 
     int m_fileOpen;                           // +0x18 SetState's arg: nonzero = the file is already open
-    int m_step;                         // +0x1C 1 = write, 2 = close, 3 = next block / done, 4 = reopen, 5 = failed, 6 = done
+    enum                                // what is done as soon as the device has finished the step before
+    {
+        STEP_WRITE    = 1,
+        STEP_CLOSE    = 2,
+        STEP_NEXT     = 3,              // slot, or the end
+        STEP_RECREATE = 4,              // empty the file that is already open
+        STEP_FAILED   = 5,
+        STEP_DONE     = 6
+    };
+    int m_step;                         // +0x1C
 };
 
 // Save-flow state that reads the profile slots one at a time (vtable 0x3AADF0, the load flow's
@@ -79,7 +124,17 @@ public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x222C0
 
     int m_pad18;                           // +0x18
-    int m_step;                         // +0x1C 0 = next slot, 1 = open, 2 = read, 3 = close, 4 = validate, 5 = failed, 6 = done
+    enum                                // what is done as soon as the device has finished the step before
+    {
+        STEP_NEXT     = 0,              // slot, or the end
+        STEP_OPEN     = 1,
+        STEP_READ     = 2,
+        STEP_CLOSE    = 3,
+        STEP_VALIDATE = 4,
+        STEP_FAILED   = 5,
+        STEP_DONE     = 6
+    };
+    int m_step;                         // +0x1C
 };
 
 #endif

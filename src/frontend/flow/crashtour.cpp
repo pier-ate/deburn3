@@ -48,13 +48,13 @@ static __forceinline void ShowTourRound(int index)
 }
 
 // FUNCTION: 0x0006b380 ?OnMessage@CB3PartyCrashSetupState@@UAEXHHHH@Z
-// The options' accept draws the events at random or moves on to choosing one per round (message 5: accept / back);
-// message 3 with c = 3 (back from the car select) returns to the last round's choice.
+// The options' accept draws the events at random or moves on to choosing one per round. Entering with c = 3 (back from the car
+// selection) returns to the last round's choice.
 void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
 {
     CB3PartyCrashSetupPage *setup = &g_screenMgr.m_partyCrashSetup;
     switch (msg) {
-    case 3:
+    case STATEMSG_ENTER:
         if (c == 3 && !setup->m_random) {
             m_index--;
             ShowTourRound(m_index);
@@ -63,11 +63,12 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
         g_screenMgr.m_partyCrashSetup.Activate();
         m_picking = false;
         break;
-    case 5:
+    case STATEMSG_NOTIFY:
         switch (b) {
-        case 0:
-        case 1: {
+        case CFeFade::RESULT_DONE_0:
+        case CFeFade::RESULT_DONE: {
             if (m_picking) {
+                // The event of a round is chosen: on to the next round, or to the cars.
                 g_tourSetup.crashEvents[m_index] = GetPickedCrashEvent((SCrashEventPick *)&g_screenMgr.m_crashJunctionSelect);
                 m_index++;
                 if (m_index < g_tourSetup.rounds) {
@@ -77,12 +78,13 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kMenuStateCarSelect, 0);
                 return;
             }
+            // The options are chosen.
             g_tourSetup.players = setup->m_numPlayers;
             g_tourSetup.rounds = setup->m_rounds;
             g_eventRequest.m_sameCar = setup->m_changeCars == 0;
             g_tourPairs = setup->m_coop != 0;
             for (int i = 0; i < g_tourSetup.players; i++)
-                g_tourSetup.cls[i] = 9;
+                g_tourSetup.cls[i] = VCLASS_NONE;       // any car
             if (setup->m_random) {
                 for (int i = 0; i < g_tourSetup.rounds; i++)
                     g_tourSetup.crashEvents[i] = PickRandomCrashEvent();
@@ -96,7 +98,7 @@ void CB3PartyCrashSetupState::OnMessage(int msg, int a, int b, int c)
             m_index = 0;
             break;
         }
-        case 3:
+        case CFeFade::RESULT_BACK:
             if (m_picking) {
                 if (m_index == 0) {
                     g_screenMgr.m_partyCrashSetup.Activate();

@@ -91,7 +91,7 @@ static __forceinline CGt2dFrame *FeAddChildInline(CGt2dFrame *parent)
 
 // FUNCTION: 0x000cb5f0
 // Opens the strip: a panel between two thin lines, the text, and the picture with its mirror image; text and pictures are
-// invisible at first. `arg` 1 gives the panel another look. The blocks and the order in them must stay.
+// invisible at first. With `arg` 1 the panel is filled, else it is not drawn. The blocks and the order in them must stay.
 bool CB3LoadingBarComponent::Prepare(int arg)
 {
     int layer = m_layer;
@@ -99,8 +99,8 @@ bool CB3LoadingBarComponent::Prepare(int arg)
     m_0B = false;
     m_holdTime = 0.0f;
     m_fadeTimer = krShowTime;
-    m_place = 3;
-    m_step = 0;
+    m_place = PLACE_FIRST;
+    m_step = STEP_APPEAR;
     int textLayer = layer + 1;
     CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
@@ -124,10 +124,10 @@ bool CB3LoadingBarComponent::Prepare(int arg)
         CVec2 pivot(0.0f, 1.0f);
         CVec2 anchor(0.0f, krBarPosY);
         CFeSpriteDef *sp = m_panel;
-        int isText = 0;
+        int flags = 0;
         if (arg == 1)
-            isText = 1;
-        sp->SetupText(&anchor, &pivot, &size, isText, 0.0f);
+            flags = FEBOX_FILL;
+        sp->SetupText(&anchor, &pivot, &size, flags, 0.0f);
     }
     m_picture = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
     m_mirrorPicture = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
@@ -206,90 +206,91 @@ void CB3LoadingBarComponent::Release()
 
 
 // FUNCTION: 0x000cba80 ?UpdateFrame@CB3LoadingBarComponent@@UAEXH@Z
-// Slot 0: moves the pictures; `arg` holds the frame time as a float. m_step: 0 they appear, 1 stay, 2 fade, 3 go to the next
-// place. m_place counts the places down from 3 to 0, where the one large picture is. The text appears with the first place and
-// fades with the last but one. The picture must be set in both arms of case 3.
+// Slot 0: moves the pictures (m_step, m_place); `arg` holds the frame time as a float. The text appears with the first place
+// and fades with the last but one. The picture must be set in both arms of STEP_MOVE.
 void CB3LoadingBarComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     if (g_halfRateOn)
         dt *= 2.0f;
     switch (m_step) {
-    case 0: {
+    case STEP_APPEAR: {
         m_fadeTimer -= dt;
         if (m_fadeTimer < 0.0f) {
-            m_step = 1;
+            m_step = STEP_STAY;
             m_holdTime = krBlinkTime;
             return;
         }
-        float a = 1.0f - m_fadeTimer * krInvBlinkWindow;
-        CVec4 c;
-        c = m_picture->colour;
-        c.w = a;
-        m_picture->colour = c;
-        if (m_place == 0)
-            c.w = 0.0f;
-        m_mirrorPicture->colour = c;
-        if (m_place == 3) {
-            c = m_label->colour;
-            c.w = a;
-            m_label->colour.v = c.v;
+        float alpha = 1.0f - m_fadeTimer * krInvBlinkWindow;
+        CVec4 colour;
+        colour = m_picture->colour;
+        colour.w = alpha;
+        m_picture->colour = colour;
+        if (m_place == PLACE_MIDDLE)
+            colour.w = 0.0f;
+        m_mirrorPicture->colour = colour;
+        if (m_place == PLACE_FIRST) {
+            colour = m_label->colour;
+            colour.w = alpha;
+            m_label->colour.v = colour.v;
         }
         break;
     }
-    case 1:
+    case STEP_STAY:
         m_holdTime -= dt;
         if (m_holdTime < 0.0f) {
-            m_step = 2;
+            m_step = STEP_FADE;
             m_fadeTimer = krShowTime;
         }
         break;
-    case 2: {
+    case STEP_FADE: {
         m_fadeTimer -= dt;
         if (m_fadeTimer < 0.0f) {
-            m_step = 3;
+            m_step = STEP_MOVE;
             return;
         }
-        float a = m_fadeTimer * krInvBlinkWindow;
-        CVec4 c;
-        c = m_picture->colour;
-        c.w = a;
-        m_picture->colour = c;
-        if (m_place == 0)
-            c.w = 0.0f;
-        m_mirrorPicture->colour = c;
-        if (m_place == 1) {
-            c = m_label->colour;
-            c.w = a;
-            m_label->colour.v = c.v;
+        float alpha = m_fadeTimer * krInvBlinkWindow;
+        CVec4 colour;
+        colour = m_picture->colour;
+        colour.w = alpha;
+        m_picture->colour = colour;
+        if (m_place == PLACE_MIDDLE)
+            colour.w = 0.0f;
+        m_mirrorPicture->colour = colour;
+        if (m_place == PLACE_LAST) {
+            colour = m_label->colour;
+            colour.w = alpha;
+            m_label->colour.v = colour.v;
         }
         break;
     }
-    case 3: {
-        m_step = 0;
+    case STEP_MOVE: {
+        m_step = STEP_APPEAR;
         m_fadeTimer = krShowTime;
         m_place--;
-        if (m_place == 0) {
+        // in the middle the large picture, after it the small one again
+        if (m_place == PLACE_MIDDLE) {
             CVec2 sz(krPictureWidth, krPictureHeight);
             CFeImageCtx *img = (CFeImageCtx *)&m_picture->invSize;
             img->texture = g_feSharedIconTextures[27];     // 0x4646C0
             img->palette = 0;
             m_picture->size = sz;
         } else if (m_place < 0) {
-            m_place = 3;
+            m_place = PLACE_FIRST;
             CVec2 sz(krIconWidth, krIconHeight);
             CFeImageCtx *img = (CFeImageCtx *)&m_picture->invSize;
             img->texture = g_feSharedIconTextures[26];     // 0x4646BC
             img->palette = 0;
             m_picture->size = sz;
         }
-        float x = (m_place == 0) ? 320.0f : krTextColumnX - (float)(m_place - 1) * krIconMiddleAxisX;
-        CFeSpriteDef *s10 = m_picture;
-        CVec2 a10(x, krPictureY);
-        s10->pos = a10 - s10->size * kHalfPivot;
-        CFeSpriteDef *s14 = m_mirrorPicture;
-        CVec2 a14(krMenuTotalWidth - x, krPictureY);
-        s14->pos = a14 - s14->size * kHalfPivot;
+        // both pictures, as far from the left as from the right
+        float x = (m_place == PLACE_MIDDLE) ? 320.0f : krTextColumnX - (float)(m_place - 1) * krIconMiddleAxisX;
+        CFeSpriteDef *picture = m_picture;
+        CVec2 middle(x, krPictureY);
+        picture->pos = middle - picture->size * kHalfPivot;
+        CFeSpriteDef *mirrored = m_mirrorPicture;
+        CVec2 mirroredMiddle(krMenuTotalWidth - x, krPictureY);
+        mirrored->pos = mirroredMiddle - mirrored->size * kHalfPivot;
         break;
     }
     }

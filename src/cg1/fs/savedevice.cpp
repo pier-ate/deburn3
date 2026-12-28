@@ -316,17 +316,17 @@ BOOL CSaveDevice::Write(void *buffer, DWORD size, DWORD offset)
 }
 
 // FUNCTION: 0x001b4cf0
-// Advances the current unit's state machine. mode 0 blocks on pending I/O, mode 1 polls.
+// Advances the current unit's state machine. mode: ESavePoll.
 // READING and WRITING must stay two cases with the same body.
 int CSaveDevice::Poll(int mode, DWORD *outSize)
 {
     BOOL wait;
 
     switch (mode) {
-    case 0:
+    case SAVEPOLL_WAIT:
         wait = TRUE;
         break;
-    case 1:
+    case SAVEPOLL_LOOK:
         wait = FALSE;
         break;
     default:

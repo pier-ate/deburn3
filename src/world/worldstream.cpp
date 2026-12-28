@@ -110,17 +110,17 @@ bool CWorldStream::Start(bool splitScreen, int owner)
 {
     int i;
     switch (m_state) {
-    case 1 :
-    case 24 :
+    case LOADSTEP_BEGIN :
+    case LOADSTEP_RELEASED :
         g_streamOwner = -1;
         m_splitScreen = splitScreen;
         m_owner = owner;
         m_ringsLoaded = m_locked = false;
         m_doneA = false;
         m_doneB = false;
-        m_phase = 0;
-        m_stepA = 0;
-        m_stepB = 0;
+        m_phase = STREAMPHASE_IDLE;
+        m_stepA = BLOCKSTEP_NONE;
+        m_stepB = BLOCKSTEP_NONE;
         m_section = 0;
         m_slotB = -1;
         m_slotA = -1;
@@ -133,8 +133,8 @@ bool CWorldStream::Start(bool splitScreen, int owner)
         m_numA = 10;
         m_numB = 18;
         m_busy = true;
-        m_state = 2;
-    case 2 :
+        m_state = STREAMSTEP_CLAIM;
+    case STREAMSTEP_CLAIM :
         memset(m_visible, 0, sizeof (m_visible));
         memset(m_near[0], 0, sizeof (m_near[0]));
         memset(m_near[1], 0, sizeof (m_near[1]));
@@ -160,12 +160,12 @@ bool CWorldStream::Start(bool splitScreen, int owner)
                 m_blocksB[i] = 0;
             }
         }
-        m_state = 4;
+        m_state = STREAMSTEP_FIRST;
         return false;
-    case 4 :
+    case STREAMSTEP_FIRST :
         {
             int count = g_streamIndex->m_numSections;
-            if (1 != g_streamPool.m_file->Poll()) {
+            if (FILESTATE_OPEN != g_streamPool.m_file->Poll()) {
                 return false;
             } else {
                 for (i = 0; i < m_numA - 1; i++) {
@@ -186,9 +186,9 @@ bool CWorldStream::Start(bool splitScreen, int owner)
                 }
                 m_doneA = m_ringsLoaded = false;
                 m_doneB = false;
-                m_phase = 0;
-                m_stepA = 0;
-                m_stepB = 0;
+                m_phase = STREAMPHASE_IDLE;
+                m_stepA = BLOCKSTEP_NONE;
+                m_stepB = BLOCKSTEP_NONE;
                 m_loadedA = 0;
                 m_loadedB = 0;
                 m_lightSection = 0;
@@ -201,8 +201,8 @@ bool CWorldStream::Start(bool splitScreen, int owner)
             }
         }
     stream :
-        m_state = 5;
-    case 5 :
+        m_state = STREAMSTEP_FILL;
+    case STREAMSTEP_FILL :
         Update();
         if (!m_ringsLoaded) {
             return false;
@@ -211,7 +211,7 @@ bool CWorldStream::Start(bool splitScreen, int owner)
         m_curA = 4;
         m_lightSection = 8;
         m_geometrySlot = 4;
-        m_state = 2;
+        m_state = STREAMSTEP_CLAIM;
         return true;
     default :
         return true;
@@ -232,7 +232,7 @@ void CWorldStream::Stop()
         if (m_blocksB[i]) {
             for (int j = 0; j < g_streamPool.m_numB; j++) {
                 if (m_blocksB[i] == g_streamPool.m_blocksB[j]) {
-                    if (g_memoryManager.mode == 2)
+                    if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
                         g_memoryManager.m_crashStreamBlocksB[j].busy = kStatusDone;
                     else
                         g_memoryManager.m_raceStreamBlocksB[j].busy = kStatusDone;
@@ -260,7 +260,7 @@ void CWorldStream::Stop()
     m_wantA = -1;
     m_lightSection = -1;
     m_geometrySlot = -1;
-    m_state = 24;
+    m_state = LOADSTEP_RELEASED;
     g_streamOwner = -1;
 }
 
@@ -291,20 +291,20 @@ bool CWorldStream::QueueNext()
 bool CWorldStream::StepB()
 {
     switch (m_stepB) {
-    case 1:
+    case BLOCKSTEP_SEEK:
         m_section = &g_streamIndex->m_sections[m_nextB];
         g_streamPool.m_file->Seek(m_section->offsetB, 0, 0);
-        m_stepB = 2;
+        m_stepB = BLOCKSTEP_READ;
         break;
-    case 2:
+    case BLOCKSTEP_READ:
         m_slotB = m_loadedB % m_numB;
         g_streamPool.m_file->Read(m_blocksB[m_slotB], m_section->sizeB);
-        m_stepB = 3;
+        m_stepB = BLOCKSTEP_FIXUP;
         break;
-    case 3:
+    case BLOCKSTEP_FIXUP:
         m_blocksB[m_slotB]->Fixup(g_streamIndex->m_tableCount);
         m_blocksB[m_slotB]->state = kBlockReady;
-        m_stepB = 0;
+        m_stepB = BLOCKSTEP_NONE;
         return true;
     }
     return false;
@@ -315,22 +315,22 @@ bool CWorldStream::StepB()
 bool CWorldStream::StepA()
 {
     switch (m_stepA) {
-    case 1:
+    case BLOCKSTEP_SEEK:
         m_section = &g_streamIndex->m_sections[m_nextA];
         g_streamPool.m_file->Seek(m_section->offsetA, 0, 0);
-        m_stepA = 2;
+        m_stepA = BLOCKSTEP_READ;
         break;
-    case 2:
+    case BLOCKSTEP_READ:
         m_slotA = m_loadedA % m_numA;
         g_streamPool.m_file->Read(m_blocksA[m_slotA], m_section->sizeA);
-        m_stepA = 3;
+        m_stepA = BLOCKSTEP_FIXUP;
         break;
-    case 3: {
+    case BLOCKSTEP_FIXUP: {
         SStreamBlock *block = m_blocksA[m_slotA];
         ((CMeshBatch *)block->geometry)->Relocate();
         block->relocated = 0;
         m_blocksA[m_slotA]->state = kBlockReady;
-        m_stepA = 0;
+        m_stepA = BLOCKSTEP_NONE;
         return true;
     }
     }
@@ -350,31 +350,31 @@ void CWorldStream::Update()
     }
     int count = g_streamIndex->m_numSections;
     switch (m_phase) {
-    case 0:
+    case STREAMPHASE_IDLE:
         if (m_loadedA < m_wantA)
-            m_phase = 1;
+            m_phase = STREAMPHASE_GEOMETRY;
         else if (m_loadedB < m_wantB)
-            m_phase = 2;
+            m_phase = STREAMPHASE_LIGHTING;
         if (m_doneA && m_doneB && !m_ringsLoaded)
             m_ringsLoaded = true;
         break;
-    case 1:
-        if (m_stepA == 0)
-            m_stepA = 1;
+    case STREAMPHASE_GEOMETRY:
+        if (m_stepA == BLOCKSTEP_NONE)
+            m_stepA = BLOCKSTEP_SEEK;
         if (StepA()) {
             if (!m_ringsLoaded) {
                 m_loadedA++;
                 m_nextA = (m_nextA + 1) % count;
                 if (m_loadedA >= m_wantA)
                     m_doneA = true;
-                m_phase = 0;
+                m_phase = STREAMPHASE_IDLE;
             } else
-                m_phase = 2;
+                m_phase = STREAMPHASE_LIGHTING;
         }
         break;
-    case 2:
-        if (m_stepB == 0)
-            m_stepB = 1;
+    case STREAMPHASE_LIGHTING:
+        if (m_stepB == BLOCKSTEP_NONE)
+            m_stepB = BLOCKSTEP_SEEK;
         if (StepB()) {
             if (!m_ringsLoaded) {
                 m_loadedB++;
@@ -382,10 +382,10 @@ void CWorldStream::Update()
                 if (m_loadedB >= m_wantB)
                     m_doneB = true;
             }
-            m_phase = 3;
+            m_phase = STREAMPHASE_DONE;
         }
         break;
-    case 3:
+    case STREAMPHASE_DONE:
         if (m_ringsLoaded) {
             m_loadedA++;
             m_loadedB++;
@@ -398,7 +398,7 @@ void CWorldStream::Update()
             m_blocksA[slotA] = 0;
             m_blocksB[slotB] = 0;
         }
-        m_phase = 0;
+        m_phase = STREAMPHASE_IDLE;
         break;
     }
 }
@@ -771,7 +771,7 @@ bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
 }
 
 // FUNCTION: 0x0019d870
-// Opens "<track>streamed.dat" the first time (state 1 or 0x18), then reports success.
+// Opens "<track>streamed.dat" the first time, then reports success.
 bool CStreamPool::Open(CgsID track)
 {
     if (g_game.current == &g_special) {
@@ -782,8 +782,8 @@ bool CStreamPool::Open(CgsID track)
         m_numB = 0x12;
     }
     switch (m_state) {
-    case 1:
-    case 0x18:
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED:
         m_track = track;
         m_state = 2;
     case 2:
@@ -810,7 +810,7 @@ void CStreamPool::Close()
 {
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i]) {
-            if (g_memoryManager.mode == 2)
+            if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
                 g_memoryManager.m_crashStreamBlocksA[i].busy = kStatusDone;
             else
                 g_memoryManager.m_raceStreamBlocksA[i].busy = kStatusDone;
@@ -819,7 +819,7 @@ void CStreamPool::Close()
     }
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i]) {
-            if (g_memoryManager.mode == 2)
+            if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
                 g_memoryManager.m_crashStreamBlocksB[i].busy = kStatusDone;
             else
                 g_memoryManager.m_raceStreamBlocksB[i].busy = kStatusDone;
@@ -830,12 +830,12 @@ void CStreamPool::Close()
     memset(m_blocksB, 0, sizeof(m_blocksB));
     m_open = true;
     if (m_file) {
-        while (m_file->Poll() != 1)
+        while (m_file->Poll() != FILESTATE_OPEN)
             ;
         m_file->Release();
     }
     m_file = 0;
-    m_state = 0x18;
+    m_state = LOADSTEP_RELEASED;
 }
 
 // FUNCTION: 0x0019da70 ?AcquireA@CStreamPool@@
@@ -843,7 +843,7 @@ SStreamBlock *CStreamPool::AcquireA()
 {
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i] == 0) {
-            CLock *lock = g_memoryManager.mode == 2 ? &g_memoryManager.m_crashStreamBlocksA[i]
+            CLock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_crashStreamBlocksA[i]
                                                   : &g_memoryManager.m_raceStreamBlocksA[i];
             m_blocksA[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksA[i])
@@ -860,7 +860,7 @@ void CStreamPool::ReleaseA(SStreamBlock *block)
 {
     for (int i = 0; i < m_numA; i++) {
         if (block == m_blocksA[i]) {
-            if (g_memoryManager.mode == 2) {
+            if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) {
                 g_memoryManager.m_crashStreamBlocksA[i].busy = kStatusDone;
                 m_blocksA[i] = 0;
                 return;
@@ -877,7 +877,7 @@ SStreamBlock *CStreamPool::AcquireB()
 {
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i] == 0) {
-            CLock *lock = g_memoryManager.mode == 2 ? &g_memoryManager.m_crashStreamBlocksB[i]
+            CLock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_crashStreamBlocksB[i]
                                                   : &g_memoryManager.m_raceStreamBlocksB[i];
             m_blocksB[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksB[i])
@@ -894,7 +894,7 @@ void CStreamPool::ReleaseB(SStreamBlock *block)
 {
     for (int i = 0; i < m_numB; i++) {
         if (block == m_blocksB[i]) {
-            if (g_memoryManager.mode == 2) {
+            if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) {
                 g_memoryManager.m_crashStreamBlocksB[i].busy = kStatusDone;
                 m_blocksB[i] = 0;
                 return;

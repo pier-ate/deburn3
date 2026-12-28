@@ -11,11 +11,11 @@ struct CAISplineBlock
 {
     CVec4            m_pts[6];          // +0x00
     CVec4            m_pts2[6];         // +0x60
-    CVec4            m_lastDir;         // +0xC0 direction two nodes ahead of the car (the last four points, AISplineEval's p7)
+    CVec4            m_lastDir;         // +0xC0 direction two nodes ahead of the car (the last four points)
     CVec4            m_lastRight;       // +0xD0 across it
-    CVec4            m_firstDir;        // +0xE0 direction where the car is (the first four points, p5)
+    CVec4            m_firstDir;        // +0xE0 direction where the car is (the first four points)
     CVec4            m_firstRight;      // +0xF0
-    CVec4            m_splinePoint;     // +0x100 the point one node ahead of the car (p8)
+    CVec4            m_splinePoint;     // +0x100 the point one node ahead of the car
     CVec4            m_direction;       // +0x110 the way to follow: copies of m_lastDir and m_splinePoint when not diverted
     CVec4            m_point;           // +0x120
     CVec4            m_divertedDir;     // +0x130 the same from the second spline
@@ -38,7 +38,7 @@ bool CAIPathReset(CAISplineBlock *s, CRacer *racer);   // 0x178830 (ai/aiplanner
 extern CVec4F g_splineBasis[8];
 
 void __stdcall AISplineEval(CAISplineBlock *s, const int *nodes, CAILaneView *seg, const float *lanes,
-                            CVec4 *p5, CVec4 *p6, CVec4 *p7, CVec4 *p8);
+                            CVec4 *dirHere, CVec4 *dirNext, CVec4 *dirAfter, CVec4 *pointNext);
 
 
 #endif

@@ -79,8 +79,8 @@ bool CB3TwoPlayerSplitScreenStage::Prepare()
     g_onlineStage = false;
     bool started = false;
     if (g_memoryManager.m_modeHold <= 0) {
-        if (g_memoryManager.mode != 2)
-            g_memoryManager.mode = 2;
+        if (g_memoryManager.mode != MEMMODE_SPLIT_SCREEN)
+            g_memoryManager.mode = MEMMODE_SPLIT_SCREEN;
         if (!CStageBase::Prepare())
             return false;
         started = true;

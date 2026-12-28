@@ -10,12 +10,26 @@ struct CTexture;
 class CB3CarouselComponent : public CFeWidget
 {
 public:
+    enum ELayout                        // m_layout
+    {
+        LAYOUT_CARS      = 0,
+        LAYOUT_PICTURES  = 1            // the narrower list of the other kinds
+    };
+    enum EState                         // m_state: how the list slides
+    {
+        STATE_IDLE         = 0,
+        STATE_STEP_BACK    = 1,         // to the entry above
+        STATE_STEP_FORWARD = 2,         // to the entry below
+        STATE_PAGE_FORWARD = 3,         // to the next class
+        STATE_PAGE_BACK    = 4          // to the class before
+    };
+
     void UpdateFrame(int arg);                // 0xBD9A0
     void Release();                     // 0xBDA90
     void Update(int dt);                // 0xBD850 (this=EAX, dt on the stack, ret 4)
     // 0xBD5E0 (this=ESI=&g_carousel, cls=EAX, six stack args, ret 0x18): selects a car/page, clamping to an available vehicle, then sets up the list via Prepare
-    void PrepareCarSelect(int cls, int mode, int sel, int n, bool f264, bool f265, int extra);
-    bool Prepare(int a, int sel, int mode, bool c);   // 0xBD180 (this=EBX, a=EAX, three stack args, ret 0xC)
+    void PrepareCarSelect(int cls, int mode, int onlyCar, int n, bool heavyweights, bool special, int colour);
+    bool Prepare(int entry, int layout, int kind, bool panel);   // 0xBD180 (this=EBX, entry=EAX, three stack args, ret 0xC)
 
     bool CanStepForward();              // 0xBDED0 (this=EAX)
     bool CanStepBack();                 // 0xBDEF0 (this=EAX)
@@ -36,7 +50,7 @@ public:
     {
         CTexture     *tex;              // +0x00 the picture; for a car its +0x69 is the number of colours
         signed char   idx;              // +0x04 number in the class, -1 for the other kinds
-        signed char   cls;              // +0x05 the class, 9 for the other kinds
+        signed char   cls;              // +0x05 the class, VCLASS_NONE for the other kinds
         unsigned char drawUnlocked;     // +0x06
         unsigned char unlocked;         // +0x07
         signed char   colour;           // +0x08 the chosen colour
@@ -55,9 +69,9 @@ public:
     struct CFeSprite *m_downArrow;      // +0x224
     struct CFeSprite *m_leftArrow;      // +0x228 beside the name of the class
     struct CFeSprite *m_rightArrow;     // +0x22C
-    int   m_layout;                     // +0x230 0 = the car list, 1 = the narrower list of the other kinds
-    int   m_kind;                       // +0x234 (4: use m_entriesB while m_state is 3 or 4)
-    int   m_state;                      // +0x238 (0 = idle)
+    int   m_layout;                     // +0x230 LAYOUT_
+    int   m_kind;                       // +0x234 what is listed: FEICONKIND_ (feicons.h). Cars use m_entriesB while the class changes
+    int   m_state;                      // +0x238 STATE_
     float m_stateTime;                  // +0x23C
     int   m_prevPos;                    // +0x240
     int   m_pos;                        // +0x244
@@ -66,7 +80,7 @@ public:
     int   m_colour;                     // +0x250 the colour to begin with
     int   m_prevPage;                   // +0x254 the class before the change
     int   m_page;                       // +0x258
-    int   m_mode;                       // +0x25C (9 = paged)
+    int   m_mode;                       // +0x25C the only class, or VCLASS_NONE: the player can change it
     int   m_onlyCar;                    // +0x260 the one car to show, -1 = all
     bool  m_heavyweights;               // +0x264 class 6 can be chosen
     bool  m_special;                    // +0x265 class 5, and the tenth car of each class, can be chosen

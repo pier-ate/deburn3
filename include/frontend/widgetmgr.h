@@ -39,13 +39,140 @@
 // widgets have their own headers (included above).
 #define DECLARE_WIDGET_METHODS public:     void UpdateFrame(int arg);     void Release();
 
+// The kinds of CB3ProfileMessageBoxComponent (the second argument of Open).
+enum
+{
+    PROFILEBOX_TEXT           = 0,      // only the text, no answers
+    PROFILEBOX_YES_NO         = 1,
+    PROFILEBOX_CONTINUE       = 2,
+    PROFILEBOX_CONTINUE_RETRY = 3,
+    PROFILEBOX_LOAD_NEW       = 4,      // load a profile, or make a new one
+    PROFILEBOX_PROFILE_MENU   = 5,      // load, save, autosave, new; without a text
+    PROFILEBOX_SAVE_SLOTS     = 6
+};
+
+// What its GetAnswer returns.
+enum
+{
+    PROFILEANSWER_YES      = 0,
+    PROFILEANSWER_NO       = 1,
+    PROFILEANSWER_CONTINUE = 2,
+    PROFILEANSWER_RETRY    = 3,
+    PROFILEANSWER_LOAD     = 4,
+    PROFILEANSWER_NEW      = 5,         // of PROFILEBOX_LOAD_NEW
+    PROFILEANSWER_SAVE     = 6,
+    PROFILEANSWER_AUTOSAVE = 7,
+    PROFILEANSWER_MENU_NEW = 8,         // "new" of PROFILEBOX_PROFILE_MENU
+    PROFILEANSWER_SLOT_1   = 9,
+    PROFILEANSWER_SLOT_2   = 10,
+    PROFILEANSWER_SLOT_3   = 11,
+    PROFILEANSWER_BACK     = 12,
+    PROFILEANSWER_NONE     = 13         // nothing chosen yet
+};
+
+// The kinds of the smaller CB3MessageBoxComponent (SetPrompt, FeSetPrompt), after g_promptButtons.
+enum
+{
+    MSGBOX_TEXT           = 0,          // only the text, no answers
+    MSGBOX_OK             = 2,
+    MSGBOX_CANCEL         = 3,
+    MSGBOX_OK_CANCEL      = 4,
+    MSGBOX_RETRY_CANCEL   = 5,
+    MSGBOX_RETRY_CONTINUE = 6,
+    MSGBOX_YES_NO         = 7,
+    MSGBOX_LANGUAGES      = 8,          // the answers are icons, one for each language
+    MSGBOX_CUSTOM         = 9           // two answers with texts of the caller
+};
+
+// What its Poll returns; also the answer that is under the cursor at first (SetPrompt's `style`).
+enum
+{
+    ANSWER_OK             = 0,
+    ANSWER_CANCEL         = 1,
+    ANSWER_RETRY          = 2,
+    ANSWER_CONTINUE       = 3,
+    ANSWER_YES            = 4,
+    ANSWER_NO             = 5,
+    ANSWER_FIRST_LANGUAGE = 6,          // to 8
+    ANSWER_CUSTOM_1       = 13,
+    ANSWER_CUSTOM_2       = 14,
+    ANSWER_NONE           = 15          // nothing chosen yet
+};
+
+// The button prompts at the bottom of the screen: the bits of CB3PromptsComponent::Prepare's 64-bit mask, named after their
+// texts. The bits from 0x80000000 on have no names here: as an enumerator that one would be negative, and give another mask.
+enum
+{
+    HINT_BACK              = 0x1,
+    HINT_CANCEL            = 0x2,
+    HINT_SELECT            = 0x4,
+    HINT_CONFIRM           = 0x8,
+    HINT_CONTINUE          = 0x10,
+    HINT_PROFILE           = 0x20,
+    HINT_FRIENDS           = 0x40,
+    HINT_RESUME            = 0x80,
+    HINT_CHANGE            = 0x100,     // the direction pad; its arrows are the second argument, PADARROW_
+    HINT_START_GAME        = 0x400,
+    HINT_YES               = 0x800,
+    HINT_NO                = 0x1000,
+    HINT_RETRY             = 0x2000,    // with the button of "select"
+    HINT_OK                = 0x4000,
+    HINT_BACK_RETRY        = 0x8000,    // "retry" with the button of "back"
+    HINT_DELETE            = 0x10000,
+    HINT_QUIT              = 0x20000,
+    HINT_REPLAY            = 0x40000,
+    HINT_WINNING_REPLAY    = 0x80000,
+    HINT_LEAVE_GAME        = 0x100000,
+    HINT_CONTINUE_TO_LOBBY = 0x200000,
+    HINT_QUIT_TO_LOBBY     = 0x800000,
+    HINT_SIGN_OUT          = 0x1000000,
+    HINT_SWITCH_TEAMS      = 0x2000000,
+    HINT_COLOUR            = 0x4000000,
+    HINT_PLAYS_IN_ORDER    = 0x8000000,     // the button changes it: "play tracks sequentially"
+    HINT_PLAYS_RANDOMLY    = 0x10000000,    // "play tracks randomly"
+    HINT_NEXT_SOUNDTRACK   = 0x20000000,
+    HINT_CLOSE             = 0x40000000
+};
+
+// Which arrows of the direction pad light up beside HINT_CHANGE.
+enum
+{
+    PADARROW_UP         = 1,
+    PADARROW_DOWN       = 2,
+    PADARROW_LEFT       = 4,
+    PADARROW_RIGHT      = 8,
+    PADARROW_UP_DOWN    = 3,
+    PADARROW_LEFT_RIGHT = 0xC,
+    PADARROW_ALL        = 0xF
+};
+
+// The styles of the heading (m_style): what stands beside the title.
+enum
+{
+    HEADING_GOLD         = 0,           // a medal, which comes in with its sound
+    HEADING_SILVER       = 1,
+    HEADING_BRONZE       = 2,
+    HEADING_MEDAL_LATER  = 3,           // nothing yet; ShowMedal brings the medal
+    HEADING_WIDE_PICTURE = 4,
+    HEADING_PLAIN        = 5,           // nothing
+    HEADING_ICON_1       = 6,           // 6 to 9: one of four pictures
+    HEADING_ICON_2       = 7,
+    HEADING_ICON_3       = 8,
+    HEADING_ICON_4       = 9,
+    HEADING_DRAW         = 10,          // who has won
+    HEADING_PLAYER1_WINS = 11,          // online: the player at this console
+    HEADING_PLAYER2_WINS = 12,
+    HEADING_WINNER_LATER = 13,          // not known yet; ShowWinnerCaption changes it to one of the three before
+    HEADING_MENU         = 14           // the name of the menu that the screen belongs to
+};
+
 // The title at the top of a screen.
 class CB3HeadingComponent : public CFeWidget       // size <= 0x2c
 {
     DECLARE_WIDGET_METHODS
 public:
     bool SetText(int style, const unsigned short *text);   // 0xC9240 (this ECX, style EAX; returns true)
-    void ShowMedal(int dir, int value);                     // 0xC8BF0 (this=EBX, ret 8)
+    void ShowMedal(int medal, int textId);                  // 0xC8BF0 (this=EBX, ret 8)
 
     struct CFeSpriteDef *m_text;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_backdrop;          // +0x10
@@ -84,13 +211,21 @@ class CB3TableComponent : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 public:
-    bool PrepareSplitBackground(const void *a, const void *b, const void *c, const void *d);   // 0xECA20 (this and four pointers on the stack, ret 0x14)
-    // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18): c = position, b = size (ECX),
-    // a = arrows wanted (EAX), d = pivot. The parameters must stay in this order.
-    bool PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f);   // returns true
+    // 0xECA20 (this and four pointers on the stack, ret 0x14). The places and sizes here and in the next are CVec2, the grid
+    // a CFeGrid.
+    bool PrepareSplitBackground(const void *anchorArg, const void *pivotArg, const void *sizeArg, const void *grid);
+    // 0xECB60 (this and five arguments on the stack, arrows=EAX, sizeArg=ECX, ret 0x18); returns true. The parameters must
+    // stay in this order.
+    bool PrepareRowBackgrounds(void *anchorArg, void *sizeArg, int arrows, void *pivotArg, bool fromFirst, const void *grid,
+                               const void *bars);
     void FitToText();                  // 0xED6C0 (this on the stack, ret 4)
-    // 0xED8A0 (thiscall, ret 4): lights the arrows (0 both, 1 the first, 2 the second) while
-    // g_feArrowsEnabled is set.
+    enum                                // SetArrows: which arrows are bright
+    {
+        ARROWS_BOTH = 0,
+        ARROWS_UP   = 1,
+        ARROWS_DOWN = 2
+    };
+    // 0xED8A0 (thiscall, ret 4): lights the arrows while g_feArrowsEnabled is set.
     void SetArrows(int which);
     void DoRelease();                  // 0xED140 (this ECX)
     // 0xECE60 (this and five arguments on the stack, list=EAX, ret 0x18): text box over a string list
@@ -143,6 +278,22 @@ class CB3BackgroundComponent : public CFeWidget       // size <= 0x70
 {
     DECLARE_WIDGET_METHODS
 public:
+    // Open's `mode`, m_style: what is behind the screen.
+    enum
+    {
+        STYLE_DARK_MOVIE    = 0,        // the menu movie, darkened
+        STYLE_MOVIE         = 1,        // the same movie clear
+        STYLE_FULL_MOVIE    = 2,        // the open movie over the full screen
+        STYLE_BLACK         = 3,        // so does 6, which no caller asks for
+        STYLE_PATTERN       = 4,        // the tiled picture and the fine pattern alone
+        STYLE_STILL_PICTURE = 5,
+        STYLE_NOTHING       = 7,
+        STYLE_LOADING       = 8,        // as STYLE_PATTERN while the game loads (g_feFade.m_loading), else nothing
+        STYLE_DARK_MIDDLE   = 9,        // the bars and a dark middle, full while the game loads
+        STYLE_FADING_MOVIE  = 10,       // the open movie, which darkens at m_fadeTime
+        STYLE_BARS          = 11        // the bars only; the car is drawn between them
+    };
+
     bool Open(int mode);                                    // 0xB9620 (this on the stack)
     void Close();                                           // 0xBA990 (this EAX)
     void FadeTo(float target);                              // 0xB9D10 (this ESI)
@@ -164,7 +315,7 @@ public:
     bool   m_movieLoaded;                        // +0x66
     bool   m_movieStarted;                        // +0x67
     bool   m_68;                        // +0x68 no reader found
-    char   m_style;                     // +0x69
+    char   m_style;                     // +0x69 STYLE_
     char   m_pad6A[6];
 };
 
@@ -196,7 +347,7 @@ class CB3BuddyReadMailComponent : public CFeWidget       // size <= 0x50
     DECLARE_WIDGET_METHODS
 public:
     // 0xBC4F0 (this=EDI, ret 0xC; the three arguments are strings in g_menuFlow).
-    bool Prepare(const char *a, const char *b, const char *c);
+    bool Prepare(const char *sender, const char *date, const char *message);
     unsigned short      *m_sender;      // +0x0C
     unsigned short      *m_date;        // +0x10
     unsigned short      *m_message;     // +0x14
@@ -240,6 +391,13 @@ public:
     bool Prepare(bool flag);
     struct CGt2dFrame *AddLine(unsigned short style, int id);
 
+    enum                                // m_state
+    {
+        STATE_SCROLL = 0,
+        STATE_HOLD   = 1,               // the last lines stand still
+        STATE_FADE   = 2,
+        STATE_END    = 3
+    };
     struct CFeSpriteDef *m_sprites[32]; // +0x0C used in turn, one per line
     struct CFeSpriteDef *m_current;     // +0x8C the newest line
     struct CGt2dFrame   *m_root;        // +0x90 the node that moves up
@@ -249,7 +407,7 @@ public:
     float                m_endTime;     // +0xA0 the clock of the end, -1 = not running
     float                m_speed;       // +0xA4 pixels per second
     float                m_targetSpeed; // +0xA8 the speed it changes to
-    int                  m_state;       // +0xAC 0 scrolling, 1 waiting, 2 fading, 3 done
+    int                  m_state;       // +0xAC STATE_
     char                 m_padB0[4];
 };
 void __stdcall AddNextCreditsLine(CB3CreditsComponent *w);            // 0xC3D00 (this on the stack, ret 4)
@@ -261,7 +419,15 @@ class CB3TabbedDisplayComponent : public CFeWidget       // size <= 0x1c8
     DECLARE_WIDGET_METHODS
 public:
     // 0xE9DA0 (this and six arguments on the stack, ret 0x1C): (re)builds the widget; returns true.
-    bool Setup(int a, int b, int c, int d, int e, int f);
+    bool Setup(int mode, int idLow, int idHigh, int selected, int useHeap, int fitPanel);
+    enum                                // Setup's `mode` and m_mode
+    {
+        LIST_TRACK_RECORDS = 0,         // four rows: lap times, takedowns, drift, oncoming
+        LIST_CRASH_RECORDS = 1,         // of a crash junction
+        LIST_TEAM_RECORDS  = 2,         // its Team Crush records
+        LIST_TROPHIES      = 3,
+        LIST_NEW_TROPHIES  = 4          // after an event: begins at the first target that was just met
+    };
     void Init();                        // 0xE9D20 (this=EAX): registers the widget (2 layers), clears its lists
     void Select(int index);            // 0xEAA10 (this=EDI, index on the stack, ret 4): clamps and highlights
     void SelectPrev();                  // 0xEA950 (this=EAX): one up, with the VERTICAL cue
@@ -316,6 +482,19 @@ public:
     // 0xC7C20 (this=ECX, target=EDX): starts a
     // transition from m_region to `target`, the direction/step code goes to m_state.
     void __fastcall TurnTo(int target);
+
+    enum                                // m_state
+    {
+        STATE_ARRIVE       = 0,         // the globe and the strip fade in
+        STATE_ARRIVED      = 1,         // for one frame
+        STATE_CHOOSE       = 2,         // the player chooses a region
+        STATE_TURN_FORWARD = 3,         // to the next region
+        STATE_TURN_BACK    = 4,
+        STATE_ZOOM_IN      = 5,         // towards the chosen region
+        STATE_ZOOM_NEAR    = 6,         // the same, near enough for the map of the region to open
+        STATE_ZOOMED       = 7,         // the globe is gone, the map has taken over
+        STATE_SPIN         = 8          // turns on its own, to the side; not on the map screen
+    };
 private:
     char m_pad0C[0x10 - 0x0C];
 public:
@@ -353,12 +532,12 @@ class CB3ProfileMessageBoxComponent : public CFeWidget       // size <= 0x5e0
     DECLARE_WIDGET_METHODS
 public:
     // 0xD0890 (this=EBX, flag=CL, four on the stack, ret 0x10): lays out a text message box; returns true.
-    bool Open(bool flag, int a, const unsigned short *text, int b, bool c);
+    bool Open(bool flag, int mode, const unsigned short *text, int sel, bool wide);
     // 0xD1660 (this=EDI, two stack arguments, ret 8): polls the message box; returns the choice.
-    int  GetAnswer(int a, bool b);
+    int  GetAnswer(int pad, bool accept);
     void ShowSaveSlot(int pos);                               // 0xD2020 (this=ECX, pos=EAX): the message / statistics box of save slot `pos`
-    // 0xD0860 (this=EBX, textId=EDX, a/b/flag/c on the stack, ret 0x10): Open with a text-bank string.
-    void OpenTextId(int textId, int a, int b, bool flag, bool c);
+    // 0xD0860 (this=EBX, textId=EDX, the rest on the stack, ret 0x10): Open with a text-bank string.
+    void OpenTextId(int textId, int mode, int sel, bool flag, bool wide);
     // 0xD1830 (this=EAX, flag=DL, index=EDI, x on the stack, ret 4): lays out the label of item `index`.
     void LayoutLabel(bool flag, int index, float x);
     // 0xD1930 (this=EAX, t on the stack, ret 4): positions the selection bar (slide factor t).
@@ -381,7 +560,7 @@ public:
     CFeTextBoxParams      m_textParams;         // +0x70
     struct CFeSpriteDef  *m_panel;              // +0x88
     struct CFeSpriteDef  *m_text;               // +0x8C
-    char                  m_mode;               // +0x90 (see Open)
+    char                  m_mode;               // +0x90 PROFILEBOX_
     unsigned short        m_slotNames[3][16];   // +0x92
     float                 m_itemsTop;           // +0xF4 where the items begin, from the top of the panel
     CFeGrid               m_grid;               // +0xF8 the statistics of a save slot: five rows of a label and a value
@@ -446,7 +625,7 @@ public:
     // 0xF0EA0 really takes these nine arguments: eight on the stack, with a bool at +0x1C
     // (read at the end) before the width, and a bool in CL (stored at +0xD1). Returns true.
     bool Setup(float x, float y, float itemH, float gap, struct CFeListPos *list,
-               struct CMenuItem *items, bool b1C, float width, bool flag);
+               struct CMenuItem *items, bool centred, float width, bool fromRight);
     void DoRelease() { CB3VSelectComponent::Release(); }    // 0xF1DB0 = Release (this ECX)
     // 0xF1160 (this and index on the stack, selected=CL, width=XMM5, ret 8): redraws item `index`;
     // callers pass the widget's own float at +0xBC (Width()).
@@ -456,8 +635,8 @@ public:
     void SetupDefault(struct CFeListPos *list, struct CMenuItem *items, float width);
     // 0xF1F90 (this=EAX, index=EDX, enabled=CL): enables/disables an item and redraws it.
     void SetItemEnabled(int index, bool enabled);
-    // 0xF1FC0 (this=ESI, a=AL, b=CL): stores two flags; with a clear, redraws every item.
-    void StartSlide(bool a, bool b);
+    // 0xF1FC0 (this=ESI, out=AL, keepSelected=CL): slides the lines out or in while the screen stays open.
+    void StartSlide(bool out, bool keepSelected);
     // 0xF1320 (this=EAX, t on the stack, ret 4): positions the highlight bar t of the way
     // (0..1) to the selected item.
     void MoveBar(float t);
@@ -496,12 +675,13 @@ class CB3RewardImageComponent : public CFeWidget       // size <= 0x40
 {
     DECLARE_WIDGET_METHODS
 public:
-    bool ShowReward(int a, int index, int c, int mode);   // 0xD6320 (this=EAX, a/index/c on the stack, mode=EBX, ret 0xC)
+    // 0xD6320 (this=EAX, inMiddle/index/dark on the stack, kind=EBX, ret 0xC). `kind`: FEICONKIND_HEADLINE.. (feicons.h)
+    bool ShowReward(int inMiddle, int index, int dark, int kind);
     void BuildMilestoneTexts();                           // 0xD6250 (this=ECX): formats the ten milestone texts once
     struct CFeSpriteDef *m_text;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_image;          // +0x10
     unsigned short       *m_milestoneBuffer;    // +0x14 the texts themselves
-    const unsigned short *m_milestoneTexts[10]; // +0x18 what is needed for each reward of mode 0; [0] = 0 until built
+    const unsigned short *m_milestoneTexts[10]; // +0x18 what is needed for each headline; [0] = 0 until built
 };
 
 // A vertical menu longer than the screen, which scrolls.
@@ -611,7 +791,18 @@ class CB3ConnectionAnimationComponent : public CFeWidget       // size <= 0xf0
 public:
     void Init();                        // 0xC2360 (this=EAX)
 
-    struct CFeSpriteDef *m_sprites[17];         // +0x0C the background, two per block, two per block's flash
+    enum                                // m_blockState, and which of m_colours; below 0 a block waits for its turn
+    {
+        BLOCK_DARK      = 0,
+        BLOCK_LIT       = 1,
+        BLOCK_DIM_1     = 2,            // the three have the same colour
+        BLOCK_DIM_2     = 3,
+        BLOCK_DIM_3     = 4,
+        BLOCK_FLASH     = 5,            // all four at once
+        BLOCK_FLASH_END = 6,
+        BLOCK_STATES    = 7
+    };
+    struct CFeSpriteDef *m_sprites[17];        // +0x0C the background, two per block, two per block's flash
     int                  m_blockState[4];       // +0x50
     int                  m_startState[4];       // +0x60
     CVec4                m_colours[7];          // +0x70
@@ -625,6 +816,19 @@ class CB3LoadingBarComponent : public CFeWidget       // size <= 0x38
     DECLARE_WIDGET_METHODS
 public:
     bool Prepare(int arg);           // 0xCB5F0 (this=EBX, arg on the stack, ret 4; returns true)
+    enum                                // m_step
+    {
+        STEP_APPEAR = 0,
+        STEP_STAY   = 1,
+        STEP_FADE   = 2,
+        STEP_MOVE   = 3                 // to the next place
+    };
+    enum                                // m_place, counted down
+    {
+        PLACE_FIRST  = 3,               // far apart
+        PLACE_LAST   = 1,               // the last with two pictures
+        PLACE_MIDDLE = 0                // one large picture
+    };
     struct CFeSpriteDef *m_label;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_picture;          // +0x10 (layer + 1)
     struct CFeSpriteDef *m_mirrorPicture;          // +0x14 (layer + 1)

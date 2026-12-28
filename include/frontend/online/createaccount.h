@@ -35,6 +35,22 @@ struct SEaAccount
 class CB3CreateAccount2MenuPage : public CScreen
 {
 public:
+    enum ERow
+    {
+        ROW_MONTH, ROW_DAY, ROW_YEAR, ROW_GENDER, ROW_COUNTRY, ROW_LANGUAGE, ROW_VIEW_TERMS, ROW_ACCEPT_TERMS, ROW_SUBMIT, ROWS,
+        ROW_PARENT_EMAIL = 0, ROW_PARENT_SUBMIT = 1     // the form for the parent's e-mail address
+    };
+    enum EState
+    {
+        STATE_FORM,                     // 0
+        STATE_KEYBOARD,                 // 1 the parent's e-mail address is typed
+        STATE_SENDING,                  // 2 the lobby makes the account
+        STATE_MESSAGE,                  // 3 an error message
+        STATE_LOADING_TERMS,            // 4
+        STATE_TERMS,                    // 5 the player reads the terms
+        STATE_PARENT_FORM               // 6 nothing opens it from the first form
+    };
+
     void Update();                       // 0x8F580
     void Release();                       // 0x90A80: frees the download's buffers
     void WrapMonth();                  // 0x90B80 (this ECX)
@@ -56,8 +72,8 @@ public:
     unsigned short *m_typed;            // +0xD0 copy of the typed text
     unsigned short *m_termsText;        // +0xD4 the downloaded terms (UTF-16)
     char      m_padd8[0xdc - 0xd8];
-    char      m_state;                  // +0xDC
-    char      m_messageState;           // +0xDD
+    char      m_state;                  // +0xDC EState
+    char      m_messageState;           // +0xDD EState too; written with it, never read
     char      m_padde[0xe4 - 0xde];
     char      m_country;                // +0xE4 the chosen entries of the lists of countries and languages
     char      m_language;               // +0xE5
@@ -71,6 +87,15 @@ typedef char CheckLayout_CB3CreateAccount2MenuPage[sizeof(CB3CreateAccount2MenuP
 class CB3CreateAccount1MenuPage : public CScreen
 {
 public:
+    enum ERow { ROW_NAME, ROW_PASSWORD, ROW_CONFIRM, ROW_EMAIL, ROW_CONTACT_ME, ROW_SHARE_INFO, ROW_CONTINUE, ROWS };
+    enum EState
+    {
+        STATE_FORM,                     // 0
+        STATE_KEYBOARD,                 // 1 a field is typed
+        STATE_MESSAGE,                  // 2 an entry was refused
+        STATE_SENDING                   // 3 waits for the lobby; nothing sets it: the second page sends the account
+    };
+
     void Update();                       // 0x8E0C0
     void Release();                       // 0x20CD0 (the shared empty function)
     bool IsFormValid();                 // 0x8EF30 (this EBX)
@@ -83,7 +108,7 @@ public:
     unsigned short *m_texts[4];         // +0xB0 what the first four rows show (the passwords as stars)
     CFeListPos  m_list;                 // +0xC0 the chosen row and the number of rows
     SEaAccount *m_account;              // +0xC4
-    char        m_state;                // +0xC8
+    char        m_state;                // +0xC8 EState
     bool        m_nameFixed;            // +0xC9 the name can't be changed; the game always passes false
 };
 typedef char CheckLayout_CB3CreateAccount1MenuPage[sizeof(CB3CreateAccount1MenuPage) == 0xCC &&

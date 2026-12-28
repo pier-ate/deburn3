@@ -135,6 +135,16 @@ typedef char CheckSize_CB3CrashAnalyser[sizeof(CB3CrashAnalyser) == 0x1050 && si
 
 // Films a crash, one per player: it picks the car that is worth looking at from m_record, tries shots of it from several sides,
 // takes the best, and cuts to another one when its time is over or the car is no longer interesting.
+enum ECrashShot                         // m_shotState: what the crash camera shows
+{
+    CRASHSHOT_FIRST        = 1,         // crash events (UpdateCrashMode): the first shot, behind the player's car
+    CRASHSHOT_CRASHBREAKER = 2,         // the player's wreck, when its crashbreaker is ready or has gone off
+    CRASHSHOT_IMPACT       = 3,         // a car that is about to hit another
+    CRASHSHOT_CLUSTER      = 4,         // the largest group of cars
+    CRASHSHOT_STANDING     = 5,         // other events (UpdateCrash): the camera stands still and turns after the car
+    CRASHSHOT_FOLLOWING    = 6          // it moves with the car
+};
+
 struct CB3CrashCameraDirector
 {
     unsigned     m_magicA;          // +0x00
@@ -148,7 +158,7 @@ struct CB3CrashCameraDirector
     int          m_numShots;              // +0x20
     int          m_impactShot;              // +0x24 the next of GetRigImpact's four places
     int          m_flowIndex;              // +0x28 the player's number: of the flow, the record and the world stream
-    int          m_shotState;              // +0x2C crash events 1 to 4 (UpdateCrashMode), else 5 and 6 (UpdateCrash)
+    int          m_shotState;              // +0x2C ECrashShot
     bool         m_insideVehicle;              // +0x30 the camera was inside a vehicle once; it then stays further away
     bool         m_replay;              // +0x31 the replay of a crash event
     bool         m_raised;          // +0x32 the camera has been raised because the car is at a blocked road node (UpdateCrash)

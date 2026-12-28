@@ -22,8 +22,8 @@ int FrustumTest(void *frustum, const void *corners);   // 0x1B23F0: gm+0x680 vs 
 extern "C" void LightDraw(int a, int b, int c);    // 0x1D7D10 (RenderWare)
 extern CInstancedMesh g_instancedMesh;                  // 0x00549E50
 // FUNCTION: 0x0003A840
-// Draws `count` instances of the mesh, one 4x4 world matrix each. Range test against the eye gm+0x660 (rangeMode 1:
-// only within near, 2: only beyond near; always within far), unless `all` also a test for being in front of the eye (view
+// Draws `count` instances of the mesh, one 4x4 world matrix each. Range test against the eye gm+0x660 (EMeshRange;
+// always within far), unless `all` also a test for being in front of the eye (view
 // axis gm+0x690). The matrix's w column is the instance's colour (pixel-shader constant 2); the rest times the
 // view-projection gm+0x5C0 goes to the vertex shader. The products must stay an array, a[4], with this sum.
 void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m, char all)
@@ -41,9 +41,9 @@ void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m,
     for (; n > 0; n--, inst += 4) {
         CVec4 d = Vec4Sub(inst[3], eye);
         float d2 = LengthSq(d);
-        if (lv->rangeMode == 1 && d2 > lv->nearSq)
+        if (lv->rangeMode == MESHRANGE_NEAR && d2 > lv->nearSq)
             continue;
-        if (lv->rangeMode == 2 && lv->nearSq > d2)
+        if (lv->rangeMode == MESHRANGE_FAR && lv->nearSq > d2)
             continue;
         if (d2 > lv->farSq)
             continue;
@@ -139,11 +139,11 @@ void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *
         CVec4 here = *(const CVec4 *)eye;
         CVec4 d = Vec4Sub(here, M.row[3]);
         float d2 = LengthSq(d);
-        if (lv->rangeMode == 1) {
+        if (lv->rangeMode == MESHRANGE_NEAR) {
             if (d2 > lv->nearSq)
                 continue;
         } else {
-            if (lv->rangeMode == 2 && lv->nearSq > d2)
+            if (lv->rangeMode == MESHRANGE_FAR && lv->nearSq > d2)
                 continue;
             if (d2 > lv->farSq)
                 continue;

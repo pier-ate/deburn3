@@ -49,15 +49,15 @@ void CB3TitleSequenceState::OnMessage(int msg, int a, int b, int c)
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 0:
-        case 2:
+        case CFeFade::RESULT_DONE_0:
+        case CFeFade::RESULT_DONE_2:
             g_menuFlow.SetState(kMenuStateTitleScreen, 0);
             break;
         }
         return;
     case FLOW_MSG_ENTER:
         m_from = ((CState *)b)->m_id;
-        g_musicPlayer.SetMode(0);
+        g_musicPlayer.SetMode(MUSICMODE_NONE);
         g_screenMgr.m_playVideo.Show(TEXT_NONE, 0, true, 1000.0f);
         return;
     }

@@ -77,36 +77,38 @@ struct CTexture;
 
 
 #include "profile/calculateddata.h"
+#include "game/savegame.h"              // PROFILEMEDAL_
+#include "assets/idlist.h"              // REGION_
 
 // The numbers of a cell; row = region, col = what is counted (see the top): events with a bronze medal (A), a silver one
 // (B), a gold one (C), all events (D), and those without a medal (REST). The two nested switches must stay.
-#define SEL_A(cell) (cell).byLevel[1]
-#define SEL_B(cell) (cell).byLevel[2]
-#define SEL_C(cell) (cell).byLevel[3]
+#define SEL_A(cell) (cell).byLevel[PROFILEMEDAL_BRONZE]
+#define SEL_B(cell) (cell).byLevel[PROFILEMEDAL_SILVER]
+#define SEL_C(cell) (cell).byLevel[PROFILEMEDAL_GOLD]
 #define SEL_D(cell) (cell).total
-#define SEL_REST(cell) ((cell).total - (cell).byLevel[1] - (cell).byLevel[2] - (cell).byLevel[3])
+#define SEL_REST(cell) ((cell).total - SEL_A(cell) - SEL_B(cell) - SEL_C(cell))
 // `crash` must be passed by value (0xD2D50).
 #define DEFINE_CELL_GETTER_ROW(NAME, SEL) \
 static __forceinline int NAME##Row(const SRegionCount &race, SRegionCount crash, const SRegionCount &all, int col) \
 { \
-    int r; \
+    int count; \
     switch (col) { \
-    case 1:  r = SEL(race); break; \
-    case 2:  r = SEL(crash); break; \
-    default: r = SEL(all); break; \
+    case CB3ProgressComponent::MEDALS_RACE:  count = SEL(race); break; \
+    case CB3ProgressComponent::MEDALS_CRASH: count = SEL(crash); break; \
+    default:                                 count = SEL(all); break; \
     } \
-    return r; \
+    return count; \
 } \
 static __forceinline int NAME(int row, int col) \
 { \
-    int v; \
+    int count; \
     switch (row) { \
-    case 0:  v = NAME##Row(g_calculatedData.m_medalsByKind[0], g_calculatedData.m_medalsByKind[1], g_calculatedData.m_medals[0], col); break; \
-    case 1:  v = NAME##Row(g_calculatedData.m_medalsByKind[2], g_calculatedData.m_medalsByKind[3], g_calculatedData.m_medals[1], col); break; \
-    case 2:  v = NAME##Row(g_calculatedData.m_medalsByKind[4], g_calculatedData.m_medalsByKind[5], g_calculatedData.m_medals[2], col); break; \
-    default: v = 0; break; \
+    case REGION_US: count = NAME##Row(g_calculatedData.m_medalsByKind[MEDALKIND_US_RACE], g_calculatedData.m_medalsByKind[MEDALKIND_US_CRASH], g_calculatedData.m_medals[REGION_US], col); break; \
+    case REGION_EU: count = NAME##Row(g_calculatedData.m_medalsByKind[MEDALKIND_EU_RACE], g_calculatedData.m_medalsByKind[MEDALKIND_EU_CRASH], g_calculatedData.m_medals[REGION_EU], col); break; \
+    case REGION_AS: count = NAME##Row(g_calculatedData.m_medalsByKind[MEDALKIND_AS_RACE], g_calculatedData.m_medalsByKind[MEDALKIND_AS_CRASH], g_calculatedData.m_medals[REGION_AS], col); break; \
+    default: count = 0; break; \
     } \
-    return v; \
+    return count; \
 }
 DEFINE_CELL_GETTER_ROW(CellAm, SEL_A)
 DEFINE_CELL_GETTER_ROW(CellBm, SEL_B)
@@ -175,15 +177,15 @@ void CB3ProgressComponent::BuildPanel()
     m_title = title;
     {
     CVec2 titlePivot(1.0f, 0.0f);
-    title->SetText(&kTitleOrigin, &titlePivot, &g_feFade.m_text, &g_feFade.m_text2, krTitleTextSize, 1.5f, g_textBank->strings[TEXT_MEDALS_AWARDED], 0x21, 3.4028235e38f);
+    title->SetText(&kTitleOrigin, &titlePivot, &g_feFade.m_text, &g_feFade.m_text2, krTitleTextSize, 1.5f, g_textBank->strings[TEXT_MEDALS_AWARDED], FETEXT_OUTLINE | FETEXT_NARROW, 3.4028235e38f);
     }
 }
 
 // Must stay a wrapper: a direct call from LayoutMeters changes the registers of SetupMedalPile (0xFA4E0).
-static __forceinline void MeterSetup(CFeSpriteSetup *s, const CVec2 *anchor, const CVec2 *pivot, int a, int b,
-                                     int c, int d)
+static __forceinline void MeterSetup(CFeSpriteSetup *pile, const CVec2 *anchor, const CVec2 *pivot, int gold, int silver,
+                                     int bronze, int missing)
 {
-    s->SetupMedalPile(anchor, pivot, a, b, c, d);
+    pile->SetupMedalPile(anchor, pivot, gold, silver, bronze, missing);
 }
 
 // FUNCTION: 0x000d2d50
@@ -194,14 +196,14 @@ void CB3ProgressComponent::LayoutMeters()
     int i = 0;                          // must stand before the pivot
     CVec2 pivot(0.0f, 0.0f);
     for (; i < 3; i++) {
-        int c = CellCm(i, m_current);
-        int b = CellBm(i, m_current);
-        int a = CellAm(i, m_current);
-        int d = CellRestm(i, m_current);
-        CFeSpriteSetup *s = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
-        m_medalPiles[i] = (CFeSprite *)s;
+        int gold = CellCm(i, m_current);
+        int silver = CellBm(i, m_current);
+        int bronze = CellAm(i, m_current);
+        int missing = CellRestm(i, m_current);
+        CFeSpriteSetup *pile = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer + 2);
+        m_medalPiles[i] = (CFeSprite *)pile;
         CVec2 anchor(krDeltaLeft[i], krNumberLineY[i]);
-        MeterSetup(s, &anchor, &pivot, c, b, a, d);
+        MeterSetup(pile, &anchor, &pivot, gold, silver, bronze, missing);
     }
 }
 extern CVec4F g_feBarCentreB;  // 0x004A33F0 (all zero)
@@ -309,10 +311,10 @@ bool CB3ProgressComponent::Open(int currentEntry)
     UTF16 *text = AllocText(0x80);
     for (int row = 0; row < 3; row++) {
         for (int col = 0; col < 3; col++) {
-            int cm = CellCm(row, col);
-            int bm = CellBm(row, col);
-            int am = CellAm(row, col);
-            WriteSignedN(text, am + bm + cm);
+            int gold = CellCm(row, col);
+            int silver = CellBm(row, col);
+            int bronze = CellAm(row, col);
+            WriteSignedN(text, bronze + silver + gold);
             m_label[row * 3 + col] = text;
             text += WStrLen(text) + 1;
             WriteSignedN(CatEnd(text, kSlashText), CellDm(row, col));

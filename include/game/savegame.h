@@ -15,6 +15,15 @@ enum
     kSignatureSize = 20
 };
 
+// The medals kept in a profile (SProfileRecord::raceMedal, crashMedal). One more than the MEDAL_ numbers of a race (score/scorestate.h).
+enum EProfileMedal
+{
+    PROFILEMEDAL_NONE   = 0,            // -1 too
+    PROFILEMEDAL_BRONZE = 1,
+    PROFILEMEDAL_SILVER = 2,
+    PROFILEMEDAL_GOLD   = 3
+};
+
 // The career progress block (0x0044D680, 0xE330 bytes). Copied wholesale into a save slot.
 struct SGameProgress
 {
@@ -143,6 +152,22 @@ public:
     SSaveSlot m_slots[kNumSaveSlots];   // +0x1C
 };
 
+// CSaveGame::Validate: a slot against what was loaded.
+enum ESlotCheck
+{
+    SLOTCHECK_SAME    = 0,
+    SLOTCHECK_DIFFERS = 1,
+    SLOTCHECK_DAMAGED = 2
+};
+
+// SSaveBlock::status, set by the save flow (profile/profiles.cpp).
+enum ESlotStatus
+{
+    SLOTSTATUS_OK      = 0,             // also before the slot was looked at
+    SLOTSTATUS_NO_FILE = 1,
+    SLOTSTATUS_DAMAGED = 2              // wrong size, or Validate says so
+};
+
 // One block of a save file: where it comes from and how big it is (laid out by 0x21C20).
 struct SSaveBlock
 {
@@ -150,7 +175,7 @@ struct SSaveBlock
     void    *data;                      // +0x04
     unsigned size;                      // +0x08
     int      index;                     // +0x0C
-    int      status;                      // +0x10
+    int      status;                    // +0x10 ESlotStatus
 };
 
 // The memory-unit job the save flow runs (this=ESI of 0x18650; the context of g_memCardMaster).

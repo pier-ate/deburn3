@@ -44,7 +44,7 @@ inline float UnplacedConstants238(float r) { return r * krPopupWidth; }
 #include "frontend/online/lobbypage.h"
 
 // FUNCTION: 0x00089950 ?ChoiceViewShow@@YG_NPAUCChoiceView@@H@Z
-// Becomes the current screen and shows its picture; `mode` is the page to open with (page 0 starts with
+// Becomes the current screen and shows its picture; `mode` is the page to open with (PAGE_KIND starts with
 // the first row highlighted).
 bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
 {
@@ -58,13 +58,13 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
-    int id = 0x88;
+    int id = FEICON_GLOBE;
     g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &id, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     view->m_page = mode;
-    if (mode == 0)
+    if (mode == CB3RecordsSelectPage::PAGE_KIND)
         view->m_openRow = mode;
     LayoutChoicePage(self);
     return true;
@@ -89,9 +89,8 @@ static inline bool ChoiceListNext(CFeListPos *l)
 }
 
 // FUNCTION: 0x00089a20 ?Update@CB3RecordsSelectPage@@UAEXXZ
-// Choice screen update: accept confirms the highlighted row (page 0 stores the first choice and moves
-// to page 1, page 1 stores the second and leaves), up/down move the highlight, back returns to page 0
-// or leaves. The up and down moves must share one `if`.
+// Choice screen update: accept confirms the highlighted row (the kind of event, then the region, which leaves the screen),
+// up/down move the highlight, back returns to the first page or leaves. The up and down moves must share one `if`.
 void CB3RecordsSelectPage::Update()
 {
     CB3RecordsSelectPage *view = this;
@@ -100,40 +99,40 @@ void CB3RecordsSelectPage::Update()
         if (pad->menu.rep[kMenuAccept].pressed) {
             view->m_openRow = view->m_list.pos;
             switch (view->m_page) {
-            case 1:
+            case PAGE_REGION:
                 switch (view->m_list.pos) {
                 case 0:
-                    view->m_choiceB = 0;
+                    view->m_choiceB = REGION_US;
                     break;
                 case 1:
-                    view->m_choiceB = 1;
+                    view->m_choiceB = REGION_EU;
                     break;
                 case 2:
-                    view->m_choiceB = 2;
+                    view->m_choiceB = REGION_AS;
                     break;
                 }
                 g_feFade.m_pad = g_game.input.acceptPad;
-                g_feFade.m_result = 0;
+                g_feFade.m_result = CFeFade::RESULT_DONE_0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
                 break;
-            case 0:
+            case PAGE_KIND:
                 switch (view->m_list.pos) {
                 case 0:
-                    view->m_choiceA = 0;
+                    view->m_choiceA = KIND_RACING;
                     break;
                 case 1:
-                    view->m_choiceA = 1;
+                    view->m_choiceA = KIND_CRASH;
                     break;
                 case 2:
-                    view->m_choiceA = 2;
+                    view->m_choiceA = KIND_TEAM_CRUSH;
                     break;
                 }
                 view->m_openRow = 0;
                 view->m_firstChoice = view->m_choiceA;
-                view->m_page = 1;
+                view->m_page = PAGE_REGION;
                 LayoutChoicePage((CChoiceView *)this);
                 break;
             }
@@ -147,26 +146,26 @@ void CB3RecordsSelectPage::Update()
             if (!pad->menu.rep[kMenuBack].pressed)
                 return;
             switch (view->m_page) {
-            case 1:
+            case PAGE_REGION:           // back to the kinds, on the row that was chosen
                 switch (view->m_firstChoice) {
-                case 2:
-                    view->m_page = 0;
+                case KIND_TEAM_CRUSH:
+                    view->m_page = PAGE_KIND;
                     view->m_openRow = 2;
                     break;
-                case 1:
-                    view->m_page = 0;
+                case KIND_CRASH:
+                    view->m_page = PAGE_KIND;
                     view->m_openRow = 1;
                     break;
-                case 0:
+                case KIND_RACING:
                     view->m_openRow = 0;
                 default:
-                    view->m_page = 0;
+                    view->m_page = PAGE_KIND;
                     break;
                 }
                 LayoutChoicePage((CChoiceView *)this);
                 break;
-            case 0:
-                g_feFade.m_result = 3;
+            case PAGE_KIND:
+                g_feFade.m_result = CFeFade::RESULT_BACK;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -190,7 +189,7 @@ void LayoutChoicePage(CChoiceView *self)
     list->pos = (short)view->m_openRow;
     list->count = 3;
     switch (view->m_page) {
-    case 0:
+    case CB3RecordsSelectPage::PAGE_KIND:
         view->m_items[0].text = g_textBank->strings[TEXT_RACING];
         view->m_items[0].disabled = false;
         view->m_items[0].isNew = false;
@@ -201,7 +200,7 @@ void LayoutChoicePage(CChoiceView *self)
         view->m_items[2].disabled = false;
         view->m_items[2].isNew = false;
         break;
-    case 1:
+    case CB3RecordsSelectPage::PAGE_REGION:
         view->m_items[0].text = g_textBank->strings[TEXT_REGION_USA];
         view->m_items[0].disabled = false;
         view->m_items[0].isNew = false;
@@ -216,15 +215,15 @@ void LayoutChoicePage(CChoiceView *self)
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, krScreenWidth, false);
 
     int title = TEXT_RECORDS;
-    if (view->m_page == 1) {
+    if (view->m_page == CB3RecordsSelectPage::PAGE_REGION) {
         switch (view->m_firstChoice) {
-        case 0:
+        case CB3RecordsSelectPage::KIND_RACING:
             title = TEXT_RACE_RECORDS;
             break;
-        case 1:
+        case CB3RecordsSelectPage::KIND_CRASH:
             title = TEXT_CRASH_RECORDS;
             break;
-        case 2:
+        case CB3RecordsSelectPage::KIND_TEAM_CRUSH:
             title = TEXT_RANKING_TEAM_CRUSH;
             break;
         }
@@ -232,7 +231,7 @@ void LayoutChoicePage(CChoiceView *self)
     if (g_widgetMgr.m_heading.m_active)
         g_widgetMgr.m_heading.m_newTextId = (unsigned short)title;
     else
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[title]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[title]);
 }
 
 // ONLY-MATCHING: 16-aligns Prepare's stack. Must stay a helper: in the function itself it changes the registers
@@ -276,7 +275,7 @@ bool CB3ReplayPage::Prepare(bool flag)
         fader.Start(0);
         fader.LayPattern();
     }
-    g_widgetMgr.m_prompts.Prepare(0x10, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     if (view->m_showText) {
         g_widgetMgr.m_promptBar.Refresh();
         g_widgetMgr.m_helpBar.Prepare();

@@ -64,45 +64,45 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/stri
 
 // FUNCTION: 0x0005aa60 ?SetPromptText@CHudSprite@@
 // Sets up a text sprite from a string: positions it by its pivot, shrinks it to fit maxWidth and
-// picks the draw callback by `c`, the type. a = colour style, b = size (index of krPromptSizeTable).
-void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth)
+// picks the draw callback by the type (PROMPTTYPE_). style = PROMPTSTYLE_, sizeIndex = its size in krPromptSizeTable.
+void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int style, int sizeIndex, int type, float height, const wchar_t *text, int ignoreSizeCodes, float maxWidth)
 {
-    CONV_STACK(c);                      // ONLY-MATCHING
+    CONV_STACK(type);                     // ONLY-MATCHING
     CPromptTextView *view = (CPromptTextView *)&u;
     view->font = font;
     view->text = text;
     view->scale = 1.0f;
     view->progress = 0.0f;
-    view->colourStyle = (unsigned char)a;
-    view->type = (char)c;
+    view->colourStyle = (unsigned char)style;
+    view->type = (char)type;
     view->whiteness = 0;
-    view->ignoreSizeCodes = (unsigned char)d;
-    view->tableValue = krPromptSizeTable[b];
+    view->ignoreSizeCodes = (unsigned char)ignoreSizeCodes;
+    view->tableValue = krPromptSizeTable[sizeIndex];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
     int n = MeasurePromptText(&unit, view);
-    float f;
+    float widthFactor;                  // the text's width over its height
     if (n > 0) {
-        f = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;
-        if (f <= 0.0f)
-            f = 1.0f;
+        widthFactor = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;
+        if (widthFactor <= 0.0f)
+            widthFactor = 1.0f;
     } else
-        f = 1.0f;
-    size.x = f * height;
+        widthFactor = 1.0f;
+    size.x = widthFactor * height;
     size.y = height;
     if (maxWidth < size.x) {
         float ratio = maxWidth / size.x;
         view->tableValue *= ratio;
-        f = ratio * f;
+        widthFactor = ratio * widthFactor;
         size.x = maxWidth;
     }
-    view->scale = 1.0f / f;
+    view->scale = 1.0f / widthFactor;
     HudDrawFn fn;
-    switch (c) {
-    case 0:
-    case 1: fn = PromptDrawA; break;
-    case 2: fn = PromptDrawB; break;
-    case 3: fn = StrikeSpriteDraw; break;
+    switch (type) {
+    case PROMPTTYPE_STILL:
+    case PROMPTTYPE_TURNING:    fn = PromptDrawA; break;
+    case PROMPTTYPE_ARRIVING:   fn = PromptDrawB; break;
+    case PROMPTTYPE_DISSOLVING: fn = StrikeSpriteDraw; break;
     }
     CVec2 offset = *pivot * size;
     this->pos = *pos - offset;
@@ -151,15 +151,15 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
     }
     CVec4 mid, lo;                          // must stay two vectors, not a struct
     switch (view->colourStyle) {
-    case 5:
+    case PROMPTSTYLE_INFO:
         mid.v = kInfoColourLeft.v;
         lo.v = kInfoColourRight.v;
         break;
-    case 4:
+    case PROMPTSTYLE_RED:
         mid.v = g_hudManager.colourMid.v;
         lo.v = g_hudManager.colourLo.v;
         break;
-    case 0:
+    case PROMPTSTYLE_PLAIN:
         mid.v = g_colourWhite.v;
         lo.v = mid.v;
         break;
@@ -169,14 +169,14 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
 
     const CVec2 &size = spr->size;
     CVec2 edge(view->scale * krPromptShadowDistance, krPromptShadowDistance);     // must stay a vector
-    CVec2 s2(size.x * edge.x, size.y * edge.y);
-    CVec2 e2 = s2 * 2.77777791f;            // 0x3B1FD0; probably 0.1 / 0.036
+    CVec2 offB(size.x * edge.x, size.y * edge.y);       // the shadows' offsets: names as in PromptDrawA
+    CVec2 far2 = offB * 2.77777791f;        // 0x3B1FD0; probably 0.1 / 0.036
     float shear = spr->size.x / spr->size.y;
-    shear *= s2.y;
+    shear *= offB.y;
     shear *= view->scale;
     shear *= -0.4f;
-    CVec2 s1(shear - s2.x, s2.y);
-    s2.x += shear;
+    CVec2 offA(shear - offB.x, offB.y);
+    offB.x += shear;
     CVec4 black;
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
@@ -193,6 +193,7 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
         g_2dTexture = tex;
     }
 
+    // Letter by letter; the fixed seed gives each its own moment to leave, the same in every frame.
     CVec2 *quad = g_2dCorners;
     rng.b = 0x75bcd15;
     rng.a = -0x75bcd16;
@@ -208,20 +209,20 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
             shadowB.v = black.v;
             CVec2 pos = spr->pos;
             if (fade > 0.0f) {
-                float ff = fade * fade;
-                float f = 1.0f - ff;
-                col.w *= f;
-                shadowA.w *= f;
-                shadowB.w = shadowA.w * f;
-                float slide = ff * krStrikeSlideStart;
+                float fadeSquared = fade * fade;
+                float alpha = 1.0f - fadeSquared;
+                col.w *= alpha;
+                shadowA.w *= alpha;
+                shadowB.w = shadowA.w * alpha;
+                float slide = fadeSquared * krStrikeSlideStart;
                 slide += fade * krStrikeSlideGrowthPixels;
                 pos.y += slide * spr->size.y;
             }
-            StripAt(&shadowA, pos + e2, quad, quad + 508);
-            StripAt(&shadowB, pos + s1, quad, quad + 508);
-            StripAt(&shadowB, pos + s2, quad, quad + 508);
-            StripAt(&shadowB, pos - s1, quad, quad + 508);
-            StripAt(&shadowB, pos - s2, quad, quad + 508);
+            StripAt(&shadowA, pos + far2, quad, quad + 508);
+            StripAt(&shadowB, pos + offA, quad, quad + 508);
+            StripAt(&shadowB, pos + offB, quad, quad + 508);
+            StripAt(&shadowB, pos - offA, quad, quad + 508);
+            StripAt(&shadowB, pos - offB, quad, quad + 508);
             Draw2DTexturedStrip(&col, &pos, quad, 4, quad + 508);
         }
         count -= 6;
@@ -348,15 +349,15 @@ void DrawGradientQuads(const CVec4 *base, const CVec2 *origin, const CVec2 *corn
     // The four colour stops (A at 0, B at 0.48, C at 0.51, D at 1). Any other style leaves them unset.
     CVec4 s0, s1, s2, s3;
     switch (style) {
-    case 1:
+    case PROMPTSTYLE_GOLD:
         s0 = g_promptPalette[0][0]; s1 = g_promptPalette[0][1];
         s2 = g_promptPalette[0][2]; s3 = g_promptPalette[0][3];
         break;
-    case 2:
+    case PROMPTSTYLE_SILVER:
         s0 = g_promptPalette[1][0]; s1 = g_promptPalette[1][1];
         s2 = g_promptPalette[1][2]; s3 = g_promptPalette[1][3];
         break;
-    case 3:
+    case PROMPTSTYLE_BRONZE:
         s0 = g_promptPalette[2][0]; s1 = g_promptPalette[2][1];
         s2 = g_promptPalette[2][2]; s3 = g_promptPalette[2][3];
         break;
@@ -676,7 +677,8 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     CVec2 pos;
     CVec2 span;
     CVec2 dir;
-    if (view->type == 1 && !(Abs(view->progress) <= 1.5258789e-05f)) {
+    // Where the text and its axes lie: turned about its centre, or straight.
+    if (view->type == PROMPTTYPE_TURNING && !(Abs(view->progress) <= 1.5258789e-05f)) {
         CVec4 sc;
         sc.v = SinCosVec(view->progress).v;
         float k = spr->size.x / spr->size.y;
@@ -701,6 +703,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         span.x = 0.0f;
         span.y = spr->size.y;
     }
+    // The shadows: a far one in half black, then a black edge from four sides.
     Set2DTexture((C2DTexture *)view->font->texture);
     // each origin must stay in a block of its own
     {
@@ -723,21 +726,22 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
         CVec2 o5 = pos - offA;
         Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
     }
+    // The text itself, in the colours of its style.
     unsigned char style = view->colourStyle;
     switch (style) {
-    case 0:
+    case PROMPTSTYLE_PLAIN:
         Draw2DTexturedStrip(&spr->colour, &pos, g_2dCorners, count, g_2dUVs);
         return;
-    case 1:
-    case 2:
-    case 3:
+    case PROMPTSTYLE_GOLD:
+    case PROMPTSTYLE_SILVER:
+    case PROMPTSTYLE_BRONZE:
         PromptGradientQuads(&dir, &span, g_2dUVs, &spr->colour, &pos, g_2dCorners, count, style,
                             (float)view->whiteness * 0.003921569f);
         return;
-    case 4:
-    case 5: {
+    case PROMPTSTYLE_RED:
+    case PROMPTSTYLE_INFO: {
         CVec4 from, to;
-        if (style == 4) {
+        if (style == PROMPTSTYLE_RED) {
             from.v = g_hudManager.colourMid.v;
             to.v = g_hudManager.colourLo.v;
         } else {
@@ -837,15 +841,15 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     CVec4 mid, lo;                          // must stay two vectors, as in StrikeSpriteDraw
     switch (view->colourStyle) {
-    case 0:
+    case PROMPTSTYLE_PLAIN:
         mid.v = g_colourWhite.v;
         lo.v = g_colourWhite.v;
         break;
-    case 4:
+    case PROMPTSTYLE_RED:
         mid.v = g_hudManager.colourMid.v;
         lo.v = g_hudManager.colourLo.v;
         break;
-    case 5:
+    case PROMPTSTYLE_INFO:
         mid.v = kInfoColourLeft.v;
         lo.v = kInfoColourRight.v;
         break;
@@ -863,12 +867,14 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     black.v = _mm_setzero_ps();
     black.w = spr->colour.w;
     CVec4 halfBlack = black * krPromptHalfC;
+    // How many letters are there already.
     float t15 = view->progress * krPromptSwellScale;
     float grow;
     grow = MinF(1.0f, t15);
     int quads = (int)((float)((count + 2) / 6) * grow + 0.9f);
     if (quads <= 0)
         return;
+    // Move their corners: the bulge about its centre c, then the wobble.
     CVec2 c(spr->size.x, 0.5f);             // c and inv must stay filled in place, one component after the other
     c.x *= t15;
     c.y *= spr->size.y;
@@ -934,8 +940,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         CVec2 o5 = spr->pos - offA;
         Draw2DTexturedStrip(&black, &o5, g_2dCorners, count, g_2dUVs);
     }
-    if (view->colourStyle != 0) {
-        if (view->colourStyle > 3 && view->colourStyle <= 5) {
+    if (view->colourStyle != PROMPTSTYLE_PLAIN) {
+        if (view->colourStyle > PROMPTSTYLE_BRONZE && view->colourStyle <= PROMPTSTYLE_INFO) {
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
             float fade = (float)view->whiteness * 0.003921569f;
@@ -947,12 +953,12 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     }
     // the ghost: scaled by 1 + t about the (grown) text centre
     // must stay: the offset in one expression, with the scale written out in it
-    CVec2 g = spr->size * grow * 0.5f * (1.0f - (view->progress + 1.0f));
-    float k = view->progress + 1.0f;
+    CVec2 ghostShift = spr->size * grow * 0.5f * (1.0f - (view->progress + 1.0f));
+    float ghostScale = view->progress + 1.0f;
     p = g_2dCorners;
     for (int q = 0; q < count; q += 6) {
         for (j = 0; j < 4; j++) {
-            *p = g + *p * k;
+            *p = ghostShift + *p * ghostScale;
             p++;
         }
         p += 2;
@@ -962,8 +968,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     ghost.v = spr->colour.v;
     ghost.w = 1.0f - view->progress;
     Set2DMode(1);
-    if (view->colourStyle != 0) {
-        if (view->colourStyle > 3 && view->colourStyle <= 5) {
+    if (view->colourStyle != PROMPTSTYLE_PLAIN) {
+        if (view->colourStyle > PROMPTSTYLE_BRONZE && view->colourStyle <= PROMPTSTYLE_INFO) {
             CVec2 dir(spr->size.x, 0.0f);
             CVec2 span(0.0f, spr->size.y);
             float fade = (float)view->whiteness * 0.003921569f;

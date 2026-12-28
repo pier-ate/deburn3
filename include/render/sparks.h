@@ -31,7 +31,7 @@ struct __declspec(align(16)) CScrapeType
     CVec4     endColour;                // +0x10 RGBA when faded
     char      texName[12];              // +0x20 "fxscrape"
     CTexture *texture;                  // +0x2C looked up every frame by Render
-    int       blend;                    // +0x30 1 normal, 2 additive, 3 modulate (as skids)
+    int       blend;                    // +0x30 EMarkBlend (render/skids.h)
     float     width;                    // +0x34
     float     endWidth;                 // +0x38
     float     fadeTime;                 // +0x3C seconds from the last point until the trail is freed

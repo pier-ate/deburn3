@@ -37,12 +37,12 @@ struct CPartFx
     void  SetPartMatrix(int part, const CMatrix *m);            // 0x129040 (part=EAX, m=ECX, this on the stack, ret 4)
     void  MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds);   // 0x129340 (this=EDI, part=ESI, ret 0xC)
     CVec4 PartPos(int part);                                    // 0x1289B0 (out=EAX, part=EDX, this on the stack, ret 4)
-    void  SwingType5(int part, float a, float t);              // this=EAX, part=ECX, ret 8
-    void  SwingType6(int part, float a, float t);              // this=EAX, part=ECX, ret 8
-    void  SwingType3(int part, float a, float t);              // this=EAX, part=ECX, ret 8
-    void  SwingType2(int part, float a, float t);              // this=EAX, part=ECX, ret 8
-    // 0x12A8B0 (this=ESI, ret 0x14): bends the part of type a, which lies across an end of the car, for a hit at corner b.
-    void  DeformBumperLikeThing(int a, int b, int c, int d, float e);
+    void  SwingType5(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
+    void  SwingType6(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
+    void  SwingType3(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
+    void  SwingType2(int part, float strength, float loudness);              // this=EAX, part=ECX, ret 8
+    // 0x12A8B0 (this=ESI, ret 0x14): bends the part of type id, which lies across an end of the car, for a hit at corner part.
+    void  DeformBumperLikeThing(int id, int part, int cornerPlus, int cornerMinus, float strength);
     // 0x129D00 (this=EAX, ret 8, intensity in XMM1): `duration` is the loudness of the sound, here and below.
     void  DeformDoor(int type, float duration, float intensity);
     // 0x12A210 (this=EAX, ret 0xC): folds the bonnet.
@@ -65,12 +65,12 @@ void __stdcall AimPartAt(int part, CPartFx *fx, const CVec4 *v);
 // The hull itself: its points are at +8.
 struct SPointArray { char pad00[8]; CVec4 *pts; };
 // The hull of a car part that is being built (g_partVerts seen another way): +4 is the hull.
-// 0x1280C0 IsPointInFront: this=EDI, a=ECX, b=EDX, c and d on the stack, ret 8.
+// 0x1280C0 IsPointInFront: this=EDI, planeA=ECX, planeB=EDX, planeC and point on the stack, ret 8.
 struct CPartHull
 {
     char          pad00[4];
     SPointArray  *m_arr;                // +0x04
-    bool IsPointInFront(int c, int d, int b, int a);   // register params declared last (ECX = a, EDX = b)
+    bool IsPointInFront(int planeC, int point, int planeB, int planeA);   // register params declared last
 };
 
 // 0x14ECB0 is CTrackAudio::PlaySmallPartDeform (audio/trackaudio.h): this=EAX, pos=EBX, t=XMM0.
@@ -118,8 +118,8 @@ struct CPartDyn                         // SCarPartFx (physics/cardamage.h)
     void          AddWear(float t);                                 // 0x12C530 (this=EAX, t on the stack, ret 4)
     bool          ClearOpposedHit(int type);                                // 0x12F8E0 (type=EAX, this=ECX)
     void          WearByHit(float a);                                 // 0x12C670 (this=EAX, a on the stack, ret 4)
-    // 0x12BEB0 (this=EAX, a/b on the stack, ret 8): bends the parts at the two points nearest to the hit.
-    void          UpdateFlyingBitsBones(float a, float b);
+    // 0x12BEB0 (this=EAX, both on the stack, ret 8): bends the parts at the two points nearest to the hit.
+    void          UpdateFlyingBitsBones(float strength, float whole);
     // 0x12C860 (this=EAX): which parts come loose or off by their wear.
     void          UpdatePartStates();
     char           pad15C[0x160 - 0x15C];
@@ -223,9 +223,11 @@ struct CPartBoxProbe
     SCarPartModel    *m_model;          // +0x18
     char              pad1c[0x28 - 0x1C];
     float             m_s[4];           // +0x28..+0x34 the height of the body at its four corners
-    void GetHullPoints(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec4 *e1, CVec4 *e2, CVec4 *e3, CVec4 *e4,
-                     CVec4 *o5, CVec4 *o6, CVec4 *o7, CVec4 *o8, CVec4 *c1, CVec4 *c2, CVec4 *c3, CVec4 *c4,
-                     const SPartMesh *mesh, const CVec4 *verts);
+    void GetHullPoints(CVec4 *frontPlusLow, CVec4 *frontPlusHigh, CVec4 *frontMinusLow, CVec4 *frontMinusHigh,
+                       CVec4 *sidePlusLow, CVec4 *sidePlusHigh, CVec4 *sideMinusLow, CVec4 *sideMinusHigh,
+                       CVec4 *rearPlusLow, CVec4 *rearPlusHigh, CVec4 *rearMinusLow, CVec4 *rearMinusHigh,
+                       CVec4 *roofFrontPlus, CVec4 *roofFrontMinus, CVec4 *roofRearPlus, CVec4 *roofRearMinus,
+                       const SPartMesh *mesh, const CVec4 *verts);
 };
 extern CVec4F g_partProbeAxis[4];       // 0x0040AFA0
 

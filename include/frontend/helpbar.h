@@ -20,11 +20,12 @@ public:
     void Release();                     // 0xCAD90
     bool Prepare();                  // 0xC9F50 (this=ECX)
     void SetAmount(int pos, bool last);  // 0xCA700 (this on the stack, ret 0xC)
-    void SetText(const unsigned short *text, bool a, bool b, float width);   // 0xCAD00 (this EDI, width XMM0, ret 0xC)
-    // 0xCA090 (this=EAX, help=EBX, width=XMM0, `a` and `b` on the stack, ret 8): lays out a help box.
-    bool SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b);
-    // 0xC9F10: a one-entry help (text=EAX, b=CL, width=XMM0, this on the stack, ret 4).
-    void SetHelpOne(const unsigned short *text, bool b, float width);
+    // `atLeft`: a short text begins at the left edge instead of coming in from the right; `width` the gap before it repeats.
+    void SetText(const unsigned short *text, bool restart, bool atLeft, float width);   // 0xCAD00 (this EDI, width XMM0, ret 0xC)
+    // 0xCA090 (this=EAX, help=EBX, width=XMM0, the other two on the stack, ret 8): lays out a help box.
+    bool SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool atLeft);
+    // 0xC9F10: a one-entry help (text=EAX, atLeft=CL, width=XMM0, this on the stack, ret 4).
+    void SetHelpOne(const unsigned short *text, bool atLeft, float width);
     // 0xCAE20: this=EAX; takes the edges of the four sprites as the hit rectangle.
     void SwapAmounts();
     // 0xCA200 (this=ESI, text on the stack, ret 4): the one-line prompt box.

@@ -17,6 +17,14 @@ struct CJunctionLaneSet                 // 0x58 bytes
     int count;                          // +0x54 number of lanes
 };
 
+// CTrafficJunction::m_state: who may drive.
+enum EJunctionState
+{
+    JUNCTION_MAIN  = 0,                 // the main lanes (0 and 1); lanes 2 and 3 wait
+    JUNCTION_LANE2 = 1,                 // a car from lane 2 crosses
+    JUNCTION_LANE3 = 2                  // a car from lane 3 crosses
+};
+
 // The junction: which cars wait at it and since when.
 class CTrafficJunction
 {
@@ -26,7 +34,7 @@ public:
     float          m_lane3WaitStart;                // +0x08 time lane 3 started waiting
     float          m_lastReleaseTime;                // +0x0C time of the last state change
     unsigned char  m_queued[4];         // +0x10 per lane: car held at the line, 0xFF = none
-    unsigned char  m_state;             // +0x14 0 the main lanes drive, 1 a car from lane 2 crosses, 2 one from lane 3
+    unsigned char  m_state;             // +0x14 EJunctionState
     unsigned char  m_lane2Car;                // +0x15 lane 2 candidate car
     unsigned char  m_lane3Car;                // +0x16 lane 3 candidate car
     unsigned char  m_crossingCar;                // +0x17 the car that crosses, 0xFF = none

@@ -43,6 +43,8 @@
 #include "vehicle/vtcar.h"
 #include "fx/fxtypes.h"
 #include "physics/cardamage.h"
+#include "core/loadsteps.h"
+#include "vehicle/driverkind.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 extern const float g_k3A2928;                            // 0x003A2928 100.0f (aituning.cpp: the copy all code reads)
@@ -73,10 +75,10 @@ bool CB3AICar::Prepare()
         goto done;
     CRacer *r = RacerOf(this);
     switch (m_loadState) {
-    case 1:
-    case 0x18:
-        m_loadState = 0x17;
-    case 0x17:
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED:
+        m_loadState = LOADSTEP_READY;
+    case LOADSTEP_READY:
         break;
     default:
         goto done;
@@ -100,7 +102,7 @@ bool CB3AICar::Prepare()
     if (mode)
         r->progress.attackMode = mode->GetAIMode();
     else
-        r->progress.attackMode = 0;
+        r->progress.attackMode = AIMODE_NORMAL;
     if (!r->progress.Driver().Prepare())
         return false;
     m_planner.m_73c = 20.0f;
@@ -262,7 +264,7 @@ void CPlannedCar::UpdateOutOfRange()
     const CAILaneLink *pts = (const CAILaneLink *)seg->m_track->m_points;
     const CAILaneLink *p = &pts[r->progress.roadNode];     // this lane point and the next (p[1])
     CVec4 &prev = r->progress.LastDriveDir();
-    unsigned p0 = p[0].m_a, p1 = p[1].m_a;
+    unsigned ptA = p[0].m_a, ptB = p[1].m_a;
     prev.v = r->progress.DriveDir().v;
     if (!AiIsZero(prev) && AngleBetween(&r->progress.Driver().m_wantedDir, &prev) > g_aiTuning.m_maxDesDirAngleChangeOOR) {
         CVec4 want;
@@ -279,7 +281,7 @@ void CPlannedCar::UpdateOutOfRange()
     } else {
         r->progress.DriveDir().v = r->progress.Driver().m_wantedDir.v;
     }
-    CVec4 dir = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[p1], ((const CVec4 *)g_trackDataTables[4])[p0]);   // must be used again below as the lane's right vector
+    CVec4 dir = Vec4Sub(((const CVec4 *)g_trackDataTables[4])[ptB], ((const CVec4 *)g_trackDataTables[4])[ptA]);   // must be used again below as the lane's right vector
     AiNormalise(dir);
     m.row[2].v = r->progress.DriveDir().v;
     m.row[2].y = m.row[2].y + dir.y;
@@ -298,7 +300,7 @@ void CPlannedCar::UpdateOutOfRange()
         CRoadTrack *track = seg->m_track;
         do {
             cnt--;
-            if ((track->m_nodes[n].m_flags & 7) == 5) {
+            if ((track->m_nodes[n].m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED) {
                 CRoadSeg *s = r->progress.roadSegment;
                 node = r->progress.roadNode;
                 seg = s->FollowLink((unsigned short *)&node, 0);
@@ -322,21 +324,21 @@ void CPlannedCar::UpdateOutOfRange()
     seg = WalkDrivableLanesToFindPosition(0, seg, (unsigned short *)&node, (CWorldPos *)&m.row[3]);
     unsigned flags = ((CAILaneView *)seg)->SideFlags(&m.row[3], node, r->progress.carWidth * -0.5f);
     CRoadTrack *track;                  // must be a local kept over ClearAhead
-    if (flags & 1) {
+    if (flags & OUTSIDE_SIDE0) {
         track = seg->m_track;
-        const CRoadNode *nd = &track->m_nodes[node];
-        if (nd->m_seg[0] == 0xFF || !g_roadSegs[nd->m_seg[0]].m_track->ClearAhead(nd->m_next[0], 1)) {
+        const CRoadNode *link = &track->m_nodes[node];
+        if (link->m_seg[0] == 0xFF || !g_roadSegs[link->m_seg[0]].m_track->ClearAhead(link->m_next[0], 1)) {
             ((CAILaneView *)seg)->Right0(node, &dir);
             AiNormalise(dir);
             m.row[3] += dir * (0.0f - (r->progress.carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_trackDataTables[4])[((const unsigned short *)track->m_points)[node * 2]]))));
             goto placed;
         }
     }
-    if (flags & 2) {
+    if (flags & OUTSIDE_SIDE1) {
         unsigned n = node;
         track = seg->m_track;
-        const CRoadNode *nd = &track->m_nodes[node];
-        if (nd->m_seg[1] == 0xFF || !g_roadSegs[nd->m_seg[1]].m_track->ClearAhead(nd->m_next[1], 1)) {
+        const CRoadNode *link = &track->m_nodes[node];
+        if (link->m_seg[1] == 0xFF || !g_roadSegs[link->m_seg[1]].m_track->ClearAhead(link->m_next[1], 1)) {
             ((CAILaneView *)seg)->Right1(node, &dir);
             AiNormalise(dir);
             m.row[3] += dir * (0.0f - (r->progress.carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_trackDataTables[4])[((const unsigned short *)track->m_points)[n * 2 + 1]]))));
@@ -430,7 +432,7 @@ done:
 // Checks how far the car has sunk below the road point it is following (the height of the point at the planner's
 // distance and the lane fraction minus the car's height, relative to the radius of its wheels): down to 1 m below
 // the slice is remembered (lastGoodSlice); more than 5 m below for 60 frames and the driver is put back (0x1714F0).
-// Must stay: the order in which n, pts, p, a, c, b, d, ya and yb are declared, and `p` as a pointer.
+// Must stay: the order in which n, pts, p, a, c, b, d, heightA and heightB are declared, and `p` as a pointer.
 void CB3AICar::CheckSunkBelowRoad()
 {
     CRacer *r = RacerOf(this);
@@ -439,14 +441,14 @@ void CB3AICar::CheckSunkBelowRoad()
         const CAILaneLink *pts = (const CAILaneLink *)r->progress.roadSegment->m_track->m_points;
         const CAILaneLink *p = &pts[n];         // this lane point and the next (p[1])
         unsigned a = p[0].m_a, c = p[1].m_a, b = p[0].m_b, d = p[1].m_b;
-        float t1 = ClampF(m_planner.m_carAlong, 0.0f, 1.0f);
-        float t2 = ClampF(m_planner.DistanceToCarSegFwd(), 0.0f, 1.0f);
-        const CVec4 *T = (const CVec4 *)g_trackDataTables[4];
-        float ya = T[a].y;
-        float yb = T[b].y;
-        float bd = (T[d].y - yb) * t1 + yb;
-        float ac = (T[c].y - ya) * t1 + ya;
-        float y = (ac - bd) * t2 + bd;
+        float alongShare = ClampF(m_planner.m_carAlong, 0.0f, 1.0f);
+        float acrossShare = ClampF(m_planner.DistanceToCarSegFwd(), 0.0f, 1.0f);
+        const CVec4 *points = (const CVec4 *)g_trackDataTables[4];
+        float heightA = points[a].y;
+        float heightB = points[b].y;
+        float edgeB = (points[d].y - heightB) * alongShare + heightB;
+        float edgeA = (points[c].y - heightA) * alongShare + heightA;
+        float y = (edgeA - edgeB) * acrossShare + edgeB;
         r->progress.roadHeight = r->Position().y - y;
         float diff = r->progress.roadHeight - r->progress.car->m_wheels[0].m_radius;
         if (diff > -krGapAhead) {
@@ -470,7 +472,7 @@ void CB3AICar::CheckSunkBelowRoad()
 // Takes a car without lives left out of the race, once its crash is over (called at 0x1708E4 by Update).
 void CB3AICar::UpdateDead()
 {
-    if (!m_crashing && m_kind == 1 && m_active) {
+    if (!m_crashing && m_kind == RACERKIND_AI && m_active) {
         m_active = false;
         OnSetActive(0);
     }

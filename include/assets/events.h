@@ -14,7 +14,41 @@ enum
     kNumCourses       = 18,
 };
 
-extern const CgsID  g_events[kNumEvents];               // 0x0039DF38
+// GetEventType: the kind of race. The map's texts "NEW RACE EVENT" .. are chosen by it (CB3SatNavComponent::BuildSlots).
+enum EEventType
+{
+    EVENTTYPE_RACE        = 1,
+    EVENTTYPE_GRAND_PRIX  = 2,
+    EVENTTYPE_ELIMINATOR  = 6,
+    EVENTTYPE_ROAD_RAGE   = 7,
+    EVENTTYPE_FACE_OFF    = 8,
+    EVENTTYPE_BURNING_LAP = 9
+};
+
+// GetRegionCourseStatus and GetCourseStatus: what there is to do at a location of the map.
+enum ECourseStatus
+{
+    COURSE_LOCKED         = 0,          // nothing is open there
+    COURSE_OPEN           = 1,          // something is still to be done
+    COURSE_NEW            = 2,          // it has a new event
+    COURSE_NEW_GRAND_PRIX = 3,          // races only
+    COURSE_DONE           = 4
+};
+
+// g_eventKinds: the series an event belongs to, for the line of text about it (EventKindText).
+enum EEventKind
+{
+    EVENTKIND_COMPACT_SERIES = 0,
+    EVENTKIND_MUSCLE_SERIES  = 1,
+    EVENTKIND_COUPE_SERIES   = 2,
+    EVENTKIND_SPORTS_SERIES  = 3,
+    EVENTKIND_SUPER_SERIES   = 4,
+    EVENTKIND_PREVIEW_LAP    = 5,
+    EVENTKIND_SPECIAL_EVENT  = 6,
+    EVENTKIND_GOLD_MEDAL_GP  = 7
+};
+
+extern const CgsID  g_events[kNumEvents];              // 0x0039DF38
 extern const CgsID *g_eventGroups[kNumEventGroups]; // 0x003ED0F8
 extern const int    g_eventGroupSizes[kNumEventGroups]; // 0x0039E778
 extern const int    g_eventKinds[kNumEvents];           // 0x0039E180

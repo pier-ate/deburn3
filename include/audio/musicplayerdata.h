@@ -13,6 +13,7 @@
 #include "core/defs.h"
 #include "audio/musicpreset.h"
 #include "game/savegame.h"
+#include "core/loadsteps.h"
 
 // The voice of the ident while it plays (+0x5EC).
 struct CSoundHandle
@@ -38,8 +39,9 @@ void __stdcall BuildTrackBankPath(CgsID track, char *path);
 
 class CMusicPlayerImpl;
 
-// 0x001550B0 (ret 0x14): the path of the DJ's bank about a track, and which pieces of it to use; loads nothing. `b` arrives in EBX and `a` in ESI.
-void __stdcall GetDjTrackBankPath(int *b, int *a, CgsID track, char *path, bool kind, bool flag);
+// 0x001550B0 (ret 0x14): the path of the DJ's bank about a track, and which pieces of it to use (first .. end - 1); loads nothing.
+// `first` arrives in EBX and `end` in ESI.
+void __stdcall GetDjTrackBankPath(int *first, int *end, CgsID track, char *path, bool isCrash, bool inMenus);
 
 // 0x001551E0 (ret 4): the path of the DJ's bank about the current kind of event.
 void __stdcall BuildEventDjBankPath(char *path);
@@ -70,6 +72,79 @@ extern const char *g_bankRegion[3];         // 0x003EC8EC "DJUS" "DJEU" "DJAS"
 extern const char *g_bankLanguage[12];      // 0x003EC8F8 "E_" "E_" "J_" "G_" "F_" ...
 extern int g_language;                      // 0x0045B9BC
 
+// CMusicPlayerImpl::m_streamState, what the stream of an EA Trax song does.
+enum ETraxStreamState
+{
+    TRAXSTREAM_GET_STREAM   = 0,        // take a stream from the pool
+    TRAXSTREAM_OPEN_SONG    = 1,
+    TRAXSTREAM_READY        = 2,        // the song is open: it begins as soon as it may be heard
+    TRAXSTREAM_PLAYING      = 3,        // until the song ends; then the next one
+    TRAXSTREAM_PAUSED       = 4,
+    TRAXSTREAM_GET_STREAM_5 = 5,        // the same as 0; nobody sets it
+    TRAXSTREAM_STOPPED      = 6
+};
+
+// CMusicPlayerImpl::m_songTextState, the panel with title, artist and album.
+enum ESongTextState
+{
+    SONGTEXT_WAIT      = 1,             // until the song is heard
+    SONGTEXT_SHOW      = 2,
+    SONGTEXT_TAKE_BACK = 3,             // take it off, to show it again for the rest of its time; nobody sets it
+    SONGTEXT_SHOWN     = 4,             // for five seconds of the song
+    SONGTEXT_HIDE      = 5              // take it off for good
+};
+
+// CMusicPlayerImpl::m_playMode, which song comes next.
+enum EMusicPlayMode
+{
+    PLAYMODE_IN_ORDER   = 1,
+    PLAYMODE_SHUFFLED   = 2,
+    PLAYMODE_REPEAT     = 3,            // the same song again
+    PLAYMODE_REPEAT_4   = 4,            // the same as 3
+    PLAYMODE_IN_ORDER_5 = 5             // the same as 1
+};
+
+// CMusicPlayerImpl::m_prepareState, the steps of PrepareStep between LOADSTEP_BEGIN and LOADSTEP_READY.
+enum EMusicPrepareStep
+{
+    MUSICPREP_IDENT     = 2,            // load the next ident's bank
+    MUSICPREP_3         = 3,            // nothing left in it
+    MUSICPREP_FLAGS     = 4,            // stop the old song, read from the options which songs are switched on
+    MUSICPREP_5         = 5,            // nothing left in it
+    MUSICPREP_SONG      = 6,            // choose a song
+    MUSICPREP_WAIT_SONG = 7             // until it can play
+};
+
+// CMusicPlayerImpl::m_djMenuMode, what the menus show. The DJ is silent below 3.
+enum EDjMenuMode
+{
+    DJMENU_OFF   = 0,
+    DJMENU_MAP_1 = 1,                   // two states of the world map in which no event is chosen yet
+    DJMENU_MAP_2 = 2,
+    DJMENU_EVENT = 3,                   // the world map shows an event
+    DJMENU_CARS  = 4                    // the cars are up
+};
+
+// The bits of CMusicEntry::flags: where the player lets the song play (EA Trax screen).
+enum
+{
+    SONGFOR_RACE  = 1,
+    SONGFOR_CRASH = 2,
+    SONGFOR_MENUS = 4,
+    SONG_UNPLAYED = 8                   // cleared once the song has played
+};
+
+// CMusicPlayerImpl::m_flags618.
+enum
+{
+    MUSICJOB_SONG_ON       = 0x01,      // the song has been started
+    MUSICJOB_DJ_ON         = 0x02,      // the DJ's piece has been started
+    MUSICJOB_IDENT_ON      = 0x04,      // m_handle plays the ident
+    MUSICJOB_IDENT_LOADING = 0x10,
+    MUSICJOB_IDENT_UNLOAD  = 0x20,      // unload the ident's bank as soon as it is loaded
+    MUSICJOB_SONG_HELD     = 0x80       // the song was paused for the DJ or a crash and goes on afterwards
+};
+
 // The music player: a shuffled list of songs, the stream that plays one, the DJ's talk between them and the idents (jingles).
 class CMusicPlayerImpl
 {
@@ -82,17 +157,17 @@ public:
     bool IsPlaying();
     // 0x001532D0 (this=EAX): starts the current song.
     void Play();
-    // 0x00155630 (this on the stack, unused; `a` in EAX, `b` in EDI, path on the stack; ret 8): picks
+    // 0x00155630 (this on the stack, unused; `end` in EAX, `first` in EDI, path on the stack; ret 8): picks
     // the DJ's bank about the track or junction that the world map shows (g_widgetMgr+0x70). Must
-    // keep the order (path, b, a): the caller sets up a before b.
-    void PickTrackBank(char *path, int *b, int *a);
+    // keep the order (path, first, end): the caller sets up end before first.
+    void PickTrackBank(char *path, int *first, int *end);
     // 0x00153500 (this=EAX): resumes playback (sets the resume request, un-pauses the stream).
     void Resume();
     // 0x00154270 (this=ESI): plays the ident.
     void PlayIdent();
-    // 0x001554A0 (this on the stack, unused; a=EAX, path=ECX, b=EDX; ret 4): picks the DJ's bank during a race.
+    // 0x001554A0 (this on the stack, unused; end=EAX, path=ECX, first=EDX; ret 4): picks the DJ's bank during a race.
     // Must keep the order of the parameters, which decides their registers.
-    void PickRaceDjBank(char *path, int *b, int *a);
+    void PickRaceDjBank(char *path, int *first, int *end);
     // 0x00154370 (this=EDI): stops the ident.
     void ReleaseHandle();
     // 0x00154460 (this=ESI): unloads the ident's bank; false while it is still being loaded.
@@ -120,9 +195,9 @@ public:
     void OpenSong(int song);
     // 0x00153390 (this=ESI): pauses the current song (stream object or DirectSound stream) and rebuilds its bank path.
     void Pause();
-    // 0x00155590 (a=EAX, b=ECX, this unused on the stack, path on the stack, ret 8): picks the DJ's bank before an event.
+    // 0x00155590 (end=EAX, first=ECX, this unused on the stack, path on the stack, ret 8): picks the DJ's bank before an event.
     // Must keep path as the first parameter, for its caller 0x154800.
-    void PickIntroDjBank(char *MATCH_VOLATILE path, int *b, int *a);   // MATCH_VOLATILE: must stay, path is read from the stack at each use
+    void PickIntroDjBank(char *MATCH_VOLATILE path, int *first, int *end);   // MATCH_VOLATILE: must stay, path is read from the stack at each use
     // 0x001535C0 (this=EAX, preset=EDX, song and mode on the stack, ret 8): starts `song` of the
     // soundtrack described by `preset`.
     bool SetSoundtrack(const CMusicPreset *preset, int song, int mode);
@@ -149,9 +224,9 @@ public:
     };
     CAudioStream  *m_streamObj;         // +0x53C
     CMusicEntry   *m_currentSong;       // +0x540 entry of the current EA Trax song
-    int            m_streamState;       // +0x544 0 and 5 get a stream, 1 open, 2 ready, 3 playing, 4 paused, 6 stopped
-    int            m_playMode;               // +0x548
-    int            m_songTextState;               // +0x54C
+    int            m_streamState;       // +0x544 ETraxStreamState
+    int            m_playMode;          // +0x548 EMusicPlayMode
+    int            m_songTextState;     // +0x54C ESongTextState
     int            m_songPosition;      // +0x550 where in the song it starts (after a pause)
     int            m_song;               // +0x554
     int            m_numSoundtracks;    // +0x558 EA Trax and those of the dashboard
@@ -175,10 +250,10 @@ public:
     void          *m_identBank;               // +0x5E4 the bank of the next ident
     int            m_identSound;               // +0x5E8
     CSoundHandle  *m_handle;            // +0x5EC
-    int            m_prepareState;      // +0x5F0 step of PrepareStep
-    int            m_state;             // +0x5F4 step of the mode's update
-    int            m_mode;              // +0x5F8 volatile in CMusicPlayer
-    int            m_djMenuMode;               // +0x5FC 3 and 4 let the DJ talk in the menus
+    int            m_prepareState;      // +0x5F0 step of PrepareStep: ELoadStep, EMusicPrepareStep
+    int            m_state;             // +0x5F4 step of the mode's update: EMusicState
+    int            m_mode;              // +0x5F8 EMusicMode; volatile in CMusicPlayer
+    int            m_djMenuMode;        // +0x5FC EDjMenuMode
     int            m_djSong;            // +0x600 the talk picked in the DJ bank
     int            m_djNumSongs;        // +0x604 how many the bank has; -1 no bank open
     int            m_djFirst;           // +0x608 the talks to pick from: m_djFirst ..
@@ -187,7 +262,7 @@ public:
     char           m_identIndex;               // +0x614
     unsigned char  m_djOrderPos;               // +0x615 position in m_order
     char           m_pad616[2];
-    unsigned       m_flags618;          // +0x618 bit 2 = handle owned
+    unsigned       m_flags618;          // +0x618 MUSICJOB_*
     char           m_pad61C[4];
     float          m_djVolume;          // +0x620
     char           m_pad624[4];

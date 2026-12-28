@@ -55,6 +55,7 @@
 #include "net/netsession_min.h"
 
 #include "game/statustable.h"
+#include "core/loadsteps.h"             // LOADSTEP_
 #include "audio/sfxplayer.h"
 #include "core/loadqueue.h"
 #include "render/graphicsmgr.h"
@@ -195,63 +196,62 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
     bool stopB = true;
     bool stopA = stopB;
     float fade;
-    if (mode == 5) {
+    if (mode == MUSICMODE_RACE) {
         m.m_paused = 1;
         fade = g_sfxScaleD;
     } else {
         m.m_paused = 0;
-        if (mode == 4 || mode == 6)
+        if (mode == MUSICMODE_PRE_RACE || mode == MUSICMODE_CRASH)
             fade = g_sfxScaleD;
         else
             fade = g_menuMusicFadeScale;
     }
     m.m_fade = fade;
-    g_musicOn = (mode == 5 || mode == 6);
+    g_musicOn = (mode == MUSICMODE_RACE || mode == MUSICMODE_CRASH);
     if (old == mode)
         return;
 
     cur = mode;
     switch (old) {
-    case 4:
-        if (mode == 5 && m.m_state != 13) {
+    case MUSICMODE_PRE_RACE:
+        if (mode == MUSICMODE_RACE && m.m_state != MUSICSTATE_OFF) {
             stopB = false;
             stopA = false;
         }
         // fall through
-    case 1:
-    case 2:
-    case 3:
-    case 5:
-        if (m.m_state != 1 || mode == 4) {
+    case MUSICMODE_MENU:
+    case MUSICMODE_MENU_2:
+    case MUSICMODE_SILENT:
+    case MUSICMODE_RACE:
+        if (m.m_state != MUSICSTATE_START_SONG || mode == MUSICMODE_PRE_RACE) {
             if (stopA)
                 m.StopAll();
-            if (cur != 3 && stopB) {
+            if (cur != MUSICMODE_SILENT && stopB) {
                 if (m.IsIdle() || !m.IsReady()) {
                     m.Restart();
                     restarted = true;
                 }
                 if (m.m_noSongForMode)
-                    m.m_state = 11;
+                    m.m_state = MUSICSTATE_NO_SONG;
                 else {
                     m.PrepareSong();
-                    m.m_state = 0;
+                    m.m_state = MUSICSTATE_WAIT_SONG;
                 }
             }
         }
         break;
     }
-    if (cur == 4) {
+    if (cur == MUSICMODE_PRE_RACE) {
         m.StopDjStream();
         if (!restarted && (!m.m_isBuiltIn || m.m_isIdle || !m.IsReady()))
             m.Restart();
-        m.m_state = 0;
+        m.m_state = MUSICSTATE_WAIT_SONG;
     }
 }
 
 // FUNCTION: 0x00014860 ?Prepare@CB3FrontEnd@@
-// Loads the menus, called every frame until it returns true. The steps (m_loadState) fall through one another: memory plan 0 and
-// silence (1), the memory for movies (2), the menu textures (3, 4), the stage headers (5, 6), light and bloom (7, 8), the music
-// player (9, 10) and the sound effects (11). When all are done it listens to the online lobby again if there is a connection,
+// Loads the menus, called every frame until it returns true. The steps (m_loadState, FELOAD_) fall through one another; the first
+// sets the memory plan and stops all sounds. When all are done it listens to the online lobby again if there is a connection,
 // and sets the menu flow to its first state.
 bool CB3FrontEnd::Prepare()
 {
@@ -260,74 +260,75 @@ bool CB3FrontEnd::Prepare()
         return false;
     int &state = d->m_loadState;
     switch (state) {
-    case 0x18:                          // left by Release (0x14D80): begin again
-    case 1:
-        if (!g_memoryManager.SetMode(0))
+    case LOADSTEP_RELEASED:
+    case LOADSTEP_BEGIN:
+        if (!g_memoryManager.SetMode(MEMMODE_FRONT_END))
             return false;
         g_raceViewReset = false;
         g_raceViewFlag = false;
         g_rumbleStop = 0x101;
         g_soundMgr.StopAll();
         memset(&d->setup, 0, sizeof(d->setup));
-        state = 2;
-    case 2:
+        state = FELOAD_MOVIE_MEMORY;
+    case FELOAD_MOVIE_MEMORY:
         d->m_moviePackets = g_memoryManager.m_moviePackets.TryAcquire(g_memoryManager.mode);
         if (!d->m_moviePackets)
             return false;
-        state = 3;
-    case 3: {
+        state = FELOAD_TEXTURES;
+    case FELOAD_TEXTURES: {
         int buf = g_memoryManager.m_frontEndTextures.TryAcquire(g_memoryManager.mode);
         d->m_frontEndTextures = buf;
         if (!buf)
             return false;
         g_loadQueue.Load("Data/Frontend.txd", &d->m_texturesLoaded, (void *)buf, g_memoryManager.m_frontEndTextures.size);
-        state = 4;
+        state = FELOAD_TEXTURES_WAIT;
     }
-    case 4:
+    case FELOAD_TEXTURES_WAIT:
         if (!d->m_texturesLoaded)
             return false;
         FixupTextureTable((CPackedTable *)d->m_frontEndTextures);
         LoadFeSlotTextures((SCarSlotTextures *)&g_carSlots);
-        state = 5;
-    case 5: {
+        state = FELOAD_STAGE_HEADERS;
+    case FELOAD_STAGE_HEADERS: {
         int buf = g_memoryManager.m_stageHeaders.TryAcquire(g_memoryManager.mode);
         d->m_stageHeaders = buf;
         if (!buf)
             return false;
         d->m_stageHeadersLoaded = false;
         g_loadQueue.Load("Data/stagehed.bin", &d->m_stageHeadersLoaded, (void *)buf, g_memoryManager.m_stageHeaders.size);
-        state = 6;
+        state = FELOAD_HEADERS_WAIT;
     }
-    case 6:
+    case FELOAD_HEADERS_WAIT:
         if (!d->m_stageHeadersLoaded)
             return false;
-        state = 7;
-    case 7:
+        state = FELOAD_ENVIRONMENT;
+    case FELOAD_ENVIRONMENT:
         if (!g_environment.LoadStep())
             return false;
-        state = 8;
-    case 8:
+        state = FELOAD_STATIC_TRACK;
+    case FELOAD_STATIC_TRACK:
         if (!PrepareStaticTrack(&g_worldStaticTrack))
             return false;
-        state = 9;
-    case 9:
-        MusicSetModeFwd(g_musicPlayer, 1);
-        state = 0xA;
-    case 0xA:
-        if (!g_musicPlayer.PrepareStep(1))
+        state = FELOAD_MUSIC;
+    case FELOAD_MUSIC:
+        MusicSetModeFwd(g_musicPlayer, MUSICMODE_MENU);
+        state = FELOAD_MUSIC_WAIT;
+    case FELOAD_MUSIC_WAIT:
+        if (!g_musicPlayer.PrepareStep(MUSICMODE_MENU))
             return false;
-        state = 0xB;
-    case 0xB:
+        state = FELOAD_SOUNDS;
+    case FELOAD_SOUNDS:
         if (!g_sfx.LoadBanks(false))
             return false;
-        state = 0xC;
+        state = FELOAD_DONE;
     default:
         break;
     }
+    // Everything is loaded: back to the lobby if there is a connection, and to the first menu.
     if (g_netSession.m_link.m_connected)
         g_netSession.m_lobby.Prepare(0x4D2, (void (*)(void *))PlayerListChangedCallback, &g_netSession,
                                          (void (*)(void *))NotifyLobbyEvent, &g_netSession, g_language);
-    if (g_netSession.m_state0 == 0x17)
+    if (g_netSession.m_state0 == LOADSTEP_READY)
         g_netSession.ClearAllPlayers();
     ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)d->m_firstMenuState, 0);
     CStageBase::Prepare();
@@ -339,7 +340,7 @@ bool CB3FrontEnd::Prepare()
         g_rsCount++;
     }
     g_rsValueTab[0x7F] = 0x80000001;
-    state = 0x17;
+    state = LOADSTEP_READY;
     g_graphicsManager.SetView(0);
     return true;
 }
@@ -354,10 +355,10 @@ void CB3FrontEnd::Update()
     if (g_game.worldRunning && g_app.running) {
         if (d->m_movieState == MOVIESTATE_DONE) {
             d->m_movie.Update();
-            if (d->m_stream && d->m_stream->m_state != 0xB)
+            if (d->m_stream && d->m_stream->m_state != STREAM_PLAYING)
                 d->m_stream->Resume();
-            if (d->m_voice && d->m_voice->state != 6) {
-                if (g_feMovieIds[d->m_movieNumber] == 0x22)
+            if (d->m_voice && d->m_voice->state != STREAMVOICE_PLAYING) {
+                if (g_feMovieIds[d->m_movieNumber] == FEMOVIEID_MENU)
                     PlayStream(d->m_voice, 0, true);
                 else
                     PlayStream(d->m_voice, 0, false);
@@ -419,17 +420,17 @@ void CB3FrontEnd::Release()
         g_musicPlayer.m_djDone = false;
         g_musicPlayer.m_djMenuMode = 0;
     }
-    g_musicPlayer.SetMode(0);
+    g_musicPlayer.SetMode(MUSICMODE_NONE);
     d->m_raceSetupPlayer = 0;
-    d->m_loadState = 0x18;
+    d->m_loadState = LOADSTEP_RELEASED;
     g_game.series.totalPoints = 0;
     g_game.series.totalTakedowns = 0;
     ResetAwardState(&g_frontEndRequest);
 }
 
 // FUNCTION: 0x00014fb0 ?LoadMovie@CB3FrontEnd@@
-// Opens the sound of the current movie, called until it returns true. The main menu's (id 0x22) is a file of its own played by a
-// voice, the others are entries of ovid\movie.xwb, id 0x24 has none. Its volume is the louder of the player's settings for
+// Opens the sound of the current movie, called until it returns true. The main menu's is a file of its own played by a
+// voice, the others are entries of ovid\movie.xwb, some films have none. Its volume is the louder of the player's settings for
 // music and sound effects, for most movies times 0.7. No movie has flag 2, so the first half of the branch on it never runs.
 // Each of the four calls must keep its own `if (!..) return false`.
 bool CB3FrontEnd::LoadMovie()
@@ -437,11 +438,11 @@ bool CB3FrontEnd::LoadMovie()
     CONV_STACK_THIS();
     CB3FrontEnd *d = this;
     int mode = g_musicPlayer.m_mode;
-    if ((mode != 0 && mode != 3) || (d->m_voice && d->m_voice->state == 6))
+    if ((mode != MUSICMODE_NONE && mode != MUSICMODE_SILENT) || (d->m_voice && d->m_voice->state == STREAMVOICE_PLAYING))
         return true;
     int id = g_feMovieIds[d->m_movieNumber];
-    if (id != 0x24) {
-        if (id == 0x22) {
+    if (id != FEMOVIEID_SILENT) {
+        if (id == FEMOVIEID_MENU) {
             if (!d->m_voice)
                 d->m_voice = ((CFeVoicePool *)&g_soundMgr.m_voicePool)->Acquire(0);
         } else if (!d->m_stream) {
@@ -449,7 +450,7 @@ bool CB3FrontEnd::LoadMovie()
         }
         if (g_feMovieFlags[d->m_movieNumber] & 2) {
             id = g_feMovieIds[d->m_movieNumber];
-            if (id == 0x22) {
+            if (id == FEMOVIEID_MENU) {
                 if (!((CFeStreamVoice *)d->m_voice)->Open(g_feVoiceFile, 0, 4, 0))
                     return false;
             } else {
@@ -458,7 +459,7 @@ bool CB3FrontEnd::LoadMovie()
             }
         } else {
             id = g_feMovieIds[d->m_movieNumber];
-            if (id == 0x22) {
+            if (id == FEMOVIEID_MENU) {
                 if (!((CFeStreamVoice *)d->m_voice)->Open(g_feVoiceFile, 0, 4, 0))
                     return false;
             } else {
@@ -466,27 +467,28 @@ bool CB3FrontEnd::LoadMovie()
                     return false;
             }
         }
-        float a = (float)g_optionMusicVolume * 0.01f;
-        float b = (float)g_audioVolumeB * 0.01f;
-        if (a > b) {
+        // The louder of the two settings.
+        float musicVolume = (float)g_optionMusicVolume * 0.01f;
+        float effectsVolume = (float)g_audioVolumeB * 0.01f;
+        if (musicVolume > effectsVolume) {
             if (d->m_stream) {
-                float vol = g_feMovieGain * a;
+                float vol = g_feMovieGain * musicVolume;
                 if (d->m_movieNumber != 0)
                     vol *= 0.7f;
                 d->m_stream->m_volume = vol;
             } else if (d->m_voice) {
-                d->m_voice->m_levels[0] = g_feMovieGain * a;
+                d->m_voice->m_levels[0] = g_feMovieGain * musicVolume;
             }
         } else {
             if (d->m_stream) {
                 int m = d->m_movieNumber;
                 if (m != 0 && m != 1 && m != 2 && m != 3 && m != 4 && m != 5 && m != 6 && m != 7 &&
                     m != 8 && m != 9)
-                    d->m_stream->m_volume = g_feMovieGain * b * 0.7f;
+                    d->m_stream->m_volume = g_feMovieGain * effectsVolume * 0.7f;
                 else
-                    d->m_stream->m_volume = g_feMovieGain * b;
+                    d->m_stream->m_volume = g_feMovieGain * effectsVolume;
             } else if (d->m_voice) {
-                d->m_voice->m_levels[0] = g_feMovieGain * b;
+                d->m_voice->m_levels[0] = g_feMovieGain * effectsVolume;
             }
         }
     } else {
@@ -514,10 +516,10 @@ bool CB3FrontEnd::StreamReady()
     case MOVIESTATE_CLOSED: {
         memset((void *)d->m_moviePackets, 0, g_memoryManager.m_moviePackets.size);
         FeBufInit(&d->m_buffer, d->m_moviePackets, g_memoryManager.m_moviePackets.size);
-        d->m_movieState = 2;
+        d->m_movieState = FEMOVIE_OPEN_FILE;
     }
         // fall through
-    case 2:
+    case FEMOVIE_OPEN_FILE:
         break;
     default:
         return true;
@@ -541,15 +543,15 @@ bool CB3FrontEnd::StreamReady()
     return true;
 }
 
-// Stops a stream voice (state 5) unless it is stopping already, gives it back to the voice pool and forgets it.
+// Stops a stream voice unless it is stopping already, gives it back to the voice pool and forgets it.
 // __forceinline must stay.
 static __forceinline void FeReleaseVoice(CStreamVoice *&slot)
 {
     CStreamVoice *v = slot;
     if (v) {
-        if (v->state != 5 && v->state != 4) {
-            v->state = 5;
-            RwStreamSetState(v->handle, 1);
+        if (v->state != STREAMVOICE_STOPPING && v->state != STREAMVOICE_ENDED) {
+            v->state = STREAMVOICE_STOPPING;
+            RwStreamSetState(v->handle, RWSTREAM_STOP);
         }
         v->m_wasPlaying = 0;
         slot->Close();
@@ -568,7 +570,7 @@ void CB3FrontEnd::StopMovie()
         d->m_stream->Close();
         g_soundMgr.m_streams.Free(d->m_stream);
         d->m_stream = NULL;
-        g_musicPlayer.SetMode(1);
+        g_musicPlayer.SetMode(MUSICMODE_MENU);
     }
     FeReleaseVoice(d->m_voice);
 }
@@ -591,10 +593,10 @@ void CB3FrontEnd::CloseMovie()
 }
 
 // FUNCTION: 0x00015500
-// Puts the loader into the step 0x19; what that means is not known.
+// Marks the loader as destroyed; nobody is known to read that step.
 void CB3FrontEnd::Destruct()
 {
-    m_loadState = 0x19;
+    m_loadState = LOADSTEP_DESTROYED;
 }
 
 // A size, 7 / 20 by 7 / 30, that game/gameobj.cpp has too; nothing reads it.

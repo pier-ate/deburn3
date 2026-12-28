@@ -174,8 +174,8 @@ void CB3ChampionshipChallenge::OnChallengeFinishDriving()
     switch (m_info->kind) {
     case 2:
         for (int i = 0; i < g_raceState.numRacers; i++) {
-            if (g_raceState.racers[i]->progress.finishReason == 0)
-                g_raceState.racers[i]->Retire(2);
+            if (g_raceState.racers[i]->progress.finishReason == FINISH_NONE)
+                g_raceState.racers[i]->Retire(FINISH_OUT);
         }
         Score();
         break;
@@ -223,7 +223,7 @@ void CB3ChampionshipChallenge::Score()
             int b = p[0];
             int pb = m_points[b];
             if (pa == pb) {
-                if (g_raceState.racers[b]->progress.kind != 0)
+                if (g_raceState.racers[b]->progress.kind != RACERKIND_PLAYER)
                     continue;
             } else if (pa >= pb) {
                 continue;

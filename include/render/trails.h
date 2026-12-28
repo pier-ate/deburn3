@@ -15,6 +15,25 @@ enum ETrailBlend
     TRAILBLEND_ADD      = 2,            // src alpha, one
 };
 
+// How a particle is lit, as the type's settings say it (CStreakDef::mode).
+enum EStreakLight
+{
+    STREAKLIGHT_NONE       = 0,
+    STREAKLIGHT_SUN        = 1,         // by the angle to the sun
+    STREAKLIGHT_PER_CORNER = 2,         // each corner for itself, so that it looks round
+    STREAKLIGHT_FLICKER    = 3
+};
+// The same with the spinning, as CStreak::DrawList uses it (CStreak::mode).
+enum EStreakMode
+{
+    STREAKMODE_PLAIN          = 0,
+    STREAKMODE_SPIN           = 1,
+    STREAKMODE_LIT            = 2,
+    STREAKMODE_LIT_SPIN       = 3,
+    STREAKMODE_LIT_PER_CORNER = 4,      // spins too
+    STREAKMODE_FLICKER        = 5
+};
+
 // One particle (0x30 bytes). Most names are wrong; the comments say what CStreak::DrawList does with each.
 struct CStreakSegment
 {
@@ -45,7 +64,7 @@ struct CStreakDef
 {
     const char   *name;                 // +0x00 the texture
     unsigned char spins;             // +0x04
-    int           mode;                 // +0x08 0 not lit, 1 lit, 2 lit per corner, 3 flickers; with `spins` the mode of DrawList
+    int           mode;                 // +0x08 EStreakLight; with `spins` the mode of DrawList
     int           blend;                // +0x0C ETrailBlend
     float         life;                  // +0x10 seconds
     float         peakFrac;                  // +0x14 share of the life after which it has peakSize and colour[1]
@@ -82,7 +101,7 @@ struct CStreak
     float       dir[3];                 // +0x90 the direction to the sun
     float       minHalf;                // +0x9C smallest half size that is still drawn
     CVec4       accel;                  // +0xA0 half the acceleration of a particle: rise or fall, and the wind
-    int         mode;                   // +0xB0 0..5, see DrawList
+    int         mode;                   // +0xB0 EStreakMode
     float       life;                   // +0xB4 seconds
     float       peakFrac;               // +0xB8 share of the life after which the colour is colour[1]
     float       time;                   // +0xBC the world's time

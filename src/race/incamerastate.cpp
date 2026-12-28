@@ -15,14 +15,13 @@
 // Enters the view of the car the player has chosen.
 void Flow_PickSubState(CB3PlayerCameraManager *flow)
 {
-    if (flow->m_viewState == 2)
-        flow->SetActiveBehaviour(2);
+    if (flow->m_viewState == CAMVIEW_BEHIND)
+        flow->SetActiveBehaviour(CAMVIEW_BEHIND);
     else
-        flow->SetActiveBehaviour(5);
+        flow->SetActiveBehaviour(CAMVIEW_BUMPER);
 }
 
-// The context of the messages is the CB3PlayerCameraManager. Sub-state numbers: 1 = the camera that circles round the car taken
-// down, 2/5 = the two views Flow_PickSubState picks from, 4 = look back (notify 8), 10 = the glide between two cameras.
+// The context of the messages is the CB3PlayerCameraManager.
 #include "race/incamerastate.h"
 #include "cg1/statemachine.h"
 #include "camera/cameratuning.h"   // CChaseState::Setup 0x15EF20
@@ -45,32 +44,32 @@ extern float g_soundPitchScale;                 // 0x003EBFD0
 static inline CB3BehaviourEffect *MvpBlend(CB3PlayerCameraManager *f) { return (CB3BehaviourEffect *)f->m_shake; }
 static inline CChaseState *MvpChase(CB3PlayerCameraManager *f) { return (CChaseState *)f->m_chaseCamera; }
 
-// CFlowTimer::Start (0x15D090, camera/blendcamera.cpp) as the game expands it here: starts the flow's timer view
-// (sub-state 10) in place of sub-state i170.
-static __forceinline void StartTimer(CFlowTimer *t, int i174, int i180, int i170, float f168, int mode)
+// CFlowTimer::Start (0x15D090, camera/blendcamera.cpp) as the game expands it here: starts the glide from view `from`
+// to view `to`.
+static __forceinline void StartTimer(CFlowTimer *t, int to, int curve, int from, float seconds, int mode)
 {
-    t->fromState = i170;
-    t->toState = i174;
-    t->curve = i180;
+    t->fromState = from;
+    t->toState = to;
+    t->curve = curve;
     t->mode = mode;
-    t->duration = f168;
+    t->duration = seconds;
     switch (mode) {
-    case 0:
+    case BLENDCLOCK_GAME:
         t->startTime = ((CB3PlayerCameraManager *)t->owner)->m_time;
         break;
-    case 1:
+    case BLENDCLOCK_REAL:
         t->startTime = ((CB3PlayerCameraManager *)t->owner)->m_timeNoSlowMo;
         break;
-    case 2:
+    case BLENDCLOCK_OWN:
         t->startTime = 0.0f;
         t->ownTime = 0.0f;
         break;
     }
     CB3PlayerCameraManager *flow = (CB3PlayerCameraManager *)t->owner;
-    flow->m_flags &= ~(1ui64 << i170);
+    flow->m_flags &= ~(1ui64 << from);
     flow = (CB3PlayerCameraManager *)t->owner;
     if (flow->m_live)
-        flow->m_states[10]->Enter(flow->m_context);
+        flow->m_states[CAMVIEW_BLEND]->Enter(flow->m_context);
     flow->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
@@ -84,27 +83,27 @@ static __forceinline void TakePicture(CB3PlayerCameraManager *flow)
 
 static __forceinline int MvpViewMode(CB3PlayerCameraManager *flow)
 {
-    if (flow->TestFlag(2))
-        return 2;
-    return flow->TestFlag(5) ? 5 : 4;
+    if (flow->TestFlag(CAMVIEW_BEHIND))
+        return CAMVIEW_BEHIND;
+    return flow->TestFlag(CAMVIEW_BUMPER) ? CAMVIEW_BUMPER : CAMVIEW_LOOK_BACK;
 }
 
-// Notifies 9 and 0xB: glides to the car taken down, whose slot `b` points to (setupMode 2 circles round it, 1 stands behind it);
+// Glides to the car taken down, whose slot `b` points to (setupMode 2 circles round it, 1 stands behind it);
 // two expanded copies in the game.
 static __forceinline void GlideToTakedown(CB3PlayerCameraStateInGame *self, CB3PlayerCameraManager *flow, int b, int setupMode)
 {
-    if (flow->TestFlag(0xF))
-        flow->LeaveSubState(0xF);
+    if (flow->TestFlag(CAMVIEW_SHAKE))
+        flow->LeaveSubState(CAMVIEW_SHAKE);
     g_worldAudioMgr.StartTakeLoop();
     self->m_slot = *(int *)b;
     int mode = MvpViewMode(flow);
     MvpChase(flow)->Setup(self->m_slot, setupMode);
-    StartTimer(&flow->m_timer, 1, 1, mode, 0.5f, 1);
+    StartTimer(&flow->m_timer, CAMVIEW_TAKEDOWN, BLENDCURVE_VERY_SMOOTH, mode, 0.5f, BLENDCLOCK_REAL);
 }
 
 // FUNCTION: 0x00168380 ?OnMessage@CB3PlayerCameraStateInGame@@UAEXHHHH@Z
-// Notify 0 is the start of the boost (a shake), 7 changes the view (and remembers it in the options), 8 looks back, 9 shows a car
-// taken down and 0xB a signature takedown, 0xA ends either; the others go to another state. A signature takedown stops the world
+// The camera events (ECameraEvent) that do not go to another state: the start of the boost shakes, changing the view is
+// remembered in the options, and the takedown events show the car taken down. A signature takedown stops the world
 // for two pictures with a flash: the first when the camera has arrived, the second 1.5 s after the start, from the side.
 void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
 {
@@ -118,80 +117,80 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         m_lookBack = false;
         if (((CState *)a)->m_id != CAMSTATE_ROLLING_START)
             Flow_PickSubState(flow);
-        m_phase = 0;
+        m_phase = PHASE_DRIVING;
         return;
     case STATEMSG_UPDATE:
-        if (m_phase == 2) {
+        if (m_phase == PHASE_SIGNATURE) {
             float t = (float)g_lastStepFrames * g_timeStep + m_time;
             m_time = t;
-            if (!flow->TestFlag(10) && m_step == 0) {
+            if (!flow->TestFlag(CAMVIEW_BLEND) && m_step == 0) {
                 m_step = 1;
                 g_camFlag1 = true;
                 TakePicture(flow);
             } else if (t > 1.5f && m_step == 1) {
                 m_step = 2;
                 MvpChase(flow)->Setup(m_slot, 0);
-                flow->SetActiveBehaviour(1);
+                flow->SetActiveBehaviour(CAMVIEW_TAKEDOWN);
                 TakePicture(flow);
             }
         }
-        if (flow->TestFlag(4) && !m_lookBack)
+        if (flow->TestFlag(CAMVIEW_LOOK_BACK) && !m_lookBack)
             Flow_PickSubState(flow);
         m_lookBack = false;
         return;
     case STATEMSG_NOTIFY:
         // The order of the cases must stay (jump table 0x1689EC, byte map 0x168A20).
         switch (a) {
-        case 0x14: flow->SetState(CAMSTATE_REPLAY, b); return;
-        case 0x15:
+        case CAMEVENT_REPLAY: flow->SetState(CAMSTATE_REPLAY, b); return;
+        case CAMEVENT_CRASH_MODE:
             flow->SetState(CAMSTATE_CRASH_MODE, *(int *)(g_racerSlotCars + flow->m_racer * 0x30));
             return;
-        case 7:
+        case CAMEVENT_CHANGE_VIEW:
         if (g_feFade.m_inGameMenu)
             return;
-        if (flow->TestFlag(2)) {
-            flow->m_viewState = 5;
+        if (flow->TestFlag(CAMVIEW_BEHIND)) {
+            flow->m_viewState = CAMVIEW_BUMPER;
             *(&g_options.chaseView1 + flow->m_index) = false;   // must not be written `(&chaseView1)[i]`
             Flow_PickSubState(flow);
-        } else if (flow->TestFlag(5)) {
-            flow->m_viewState = 2;
+        } else if (flow->TestFlag(CAMVIEW_BUMPER)) {
+            flow->m_viewState = CAMVIEW_BEHIND;
             *(&g_options.chaseView1 + flow->m_index) = true;
             Flow_PickSubState(flow);
         }
         return;
-    case 8:
-        if (!flow->TestFlag(4))
-            flow->SetActiveBehaviour(4);
+    case CAMEVENT_LOOK_BACK:
+        if (!flow->TestFlag(CAMVIEW_LOOK_BACK))
+            flow->SetActiveBehaviour(CAMVIEW_LOOK_BACK);
         m_lookBack = true;
         return;
-        case 9:
+        case CAMEVENT_SHOW_TAKEDOWN:
             GlideToTakedown(this, flow, b, 2);
             return;
-        case 0xA:
-            StartTimer(&flow->m_timer, flow->m_viewState, 1, 1, 0.5f, 1);
-            if (m_phase == 2) {
-                m_phase = 0;
+        case CAMEVENT_END_TAKEDOWN:
+            StartTimer(&flow->m_timer, flow->m_viewState, BLENDCURVE_VERY_SMOOTH, CAMVIEW_TAKEDOWN, 0.5f, BLENDCLOCK_REAL);
+            if (m_phase == PHASE_SIGNATURE) {
+                m_phase = PHASE_DRIVING;
                 g_camFlag2 = true;
             }
             return;
-        case 0xB:
+        case CAMEVENT_SHOW_SIGNATURE:
             GlideToTakedown(this, flow, b, 1);
-            m_phase = 2;                    // only this copy has the two pictures (game 0x168526)
+            m_phase = PHASE_SIGNATURE;      // only this copy has the two pictures (game 0x168526)
             m_step = 0;
             m_time = 0.0f;
             return;
-        case 0:
-            if (flow->TestFlag(2) || flow->TestFlag(5)) {
+        case CAMEVENT_BOOST:
+            if (flow->TestFlag(CAMVIEW_BEHIND) || flow->TestFlag(CAMVIEW_BUMPER)) {
                 CRacer *racer = g_raceState.racers[flow->m_racer];
                 MvpBlend(flow)->Start(3, 0);
                 float f = racer->progress.boostBar.m_carried - 1.0f;
                 MvpBlend(flow)->m_strength = 1.0f - f * f;
             }
             return;
-        case 0xF:  flow->SetState(CAMSTATE_INTRO, b); return;
-        case 0x12: flow->SetState(CAMSTATE_OUTRO, b); return;
-        case 0x16: flow->SetState(CAMSTATE_EDITOR, b); return;
-        case 0xE:  flow->SetState(CAMSTATE_INACTIVE, b); return;
+        case CAMEVENT_INTRO:    flow->SetState(CAMSTATE_INTRO, b); return;
+        case CAMEVENT_OUTRO:    flow->SetState(CAMSTATE_OUTRO, b); return;
+        case CAMEVENT_EDITOR:   flow->SetState(CAMSTATE_EDITOR, b); return;
+        case CAMEVENT_INACTIVE: flow->SetState(CAMSTATE_INACTIVE, b); return;
         }
         return;
     case STATEMSG_LEAVE:                    // must be the last case

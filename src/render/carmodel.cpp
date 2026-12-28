@@ -103,17 +103,17 @@ bool ResetBlurSlotTable(void *table)
 }
 
 // FUNCTION: 0x000302a0
-// The rotation about the axis `n` by the angle with sine a and cosine b. Right only when n is the x, y or z axis, as here:
-// the terms with two components of n are left out. Row 3 is zero, the w column is not set.
+// The rotation about an axis by the angle with this sine and cosine. Right only for the x, y or z axis, as here:
+// the terms with two components of the axis are left out. Row 3 is zero, the w column is not set.
 // Must stay: t in front of `one`, and both read from kUnity (1.0).
-CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b)
+CMatrix BuildDirectionMatrix(const CVec4 *axis, float sine, float cosine)
 {
-    float t = kUnity - b;
+    float t = kUnity - cosine;
     const float one = kUnity;
-    CVec4 d = -*n;
+    CVec4 d = -*axis;
     d = d + one;
     d *= t;
-    CVec4 e = *n * a;
+    CVec4 e = *axis * sine;
     CMatrix m;
     m.row[0].x = one - d.x;
     m.row[0].y = e.z;
@@ -225,22 +225,22 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
     }
 
     const SModelBlurFile *sets = lo;
-    // The paint: the more a car is worn the less it reflects (c), and one that has exploded turns dark within 0.4 s.
+    // The paint: the more a car is worn the less it reflects, and one that has exploded turns dark within 0.4 s.
     {
-        float c = 1.0f, scale = 1.0f;
+        float shine = 1.0f, scale = 1.0f;
         if (blk->deformed)
-            c = 1.0f - blk->fx.totalWear * 0.6f;
+            shine = 1.0f - blk->fx.totalWear * 0.6f;
         if (blk->pending & 0x10) {
-            float t = g_worldTime - blk->partTargetTime;
-            if (t > 0.4f) {
+            float sinceExplosion = g_worldTime - blk->partTargetTime;
+            if (sinceExplosion > 0.4f) {
                 scale = 0.25f;
-                c *= 0.1f;
+                shine *= 0.1f;
             } else {
-                scale = 1.0f - t * 1.875f;
-                c = (1.0f - t * 2.25f) * c;
+                scale = 1.0f - sinceExplosion * 1.875f;
+                shine = (1.0f - sinceExplosion * 2.25f) * shine;
             }
         }
-        SetBlurGeometry((const SBlurGeometrySrc *)pl, (SBlurGeometry *)lo, c, scale);
+        SetBlurGeometry((const SBlurGeometrySrc *)pl, (SBlurGeometry *)lo, shine, scale);
     }
     CPackedTexture *pal = model->tex;                               // a car's texture has its paints in place of the surfaces
     int idx = pl->colour;
@@ -313,10 +313,10 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
             int idx = order[i];
             int pass;
             switch ((signed char)blk->partState[idx]) {
-            case 3:
+            case 3:                     // came off and lies about: drawn even where the car itself is out of the view
                 pass = 1;
                 break;
-            case 4:
+            case 4:                     // gone
                 continue;
             default:
                 pass = pl->visible;
@@ -375,7 +375,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
         SPartPoolMgr *pool = (SPartPoolMgr *)&g_carMgr;
         for (i = 0; i < 64; i++) {
             SPartPoolEntry *p = &pool->m_parts[i];
-            if (((1ULL << i) & pool->m_used) != 0 && p && p->m_owner->m_damage == block && p->m_state == 2) {
+            if (((1ULL << i) & pool->m_used) != 0 && p && p->m_owner->m_damage == block && p->m_state == 2) {   // LOOSEPART_PAYLOAD
                 W = *p->m_matrix;
                 Mvp_DrawParts(&W, sets->setsC[blk->payload->parts[p->m_part].box], state, 1, 0x3FF, arg);
             }

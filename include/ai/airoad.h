@@ -7,12 +7,40 @@
 #include "core/inobject.h"
 #include "core/vec4.h"
 
+// The kind of a node: the low three bits of CRoadNode::m_flags. Other values are ordinary road.
+enum ENodeKind
+{
+    NODEKIND_ONCOMING_1 = 1,            // the oncoming lanes; what tells the two kinds apart is not known
+    NODEKIND_ONCOMING_3 = 3,
+    NODEKIND_RESTRICTED = 4,            // to be used only with permission (CAIPlanner::m_kind4Allowed)
+    NODEKIND_BLOCKED    = 5,            // nobody can drive here
+    NODEKIND_MASK       = 7
+};
+
+// Where a position lies beside or beyond a stretch of lane: the bits that CRoadSeg::OutsideFlags returns (0 = inside).
+enum EOutside
+{
+    OUTSIDE_SIDE0   = 1,                // beside it, where the lane on side 0 is
+    OUTSIDE_SIDE1   = 2,
+    OUTSIDE_AHEAD   = 4,                // further along the road
+    OUTSIDE_BEHIND  = 8,
+    OUTSIDE_NO_STEP = 0x10              // not a bit: the walks along the road start with it as "the last step went nowhere"
+};
+
+// Whether a driver may use a lane: the bits of CRoadSeg::GetLaneUseFlags, RoadLaneCheck and RoadLaneState (0 = yes).
+enum ELaneUse
+{
+    LANEUSE_AVOID      = 1,             // only if there is nothing better
+    LANEUSE_TRACK_ENDS = 2,             // an open track ends on the way
+    LANEUSE_FORBIDDEN  = 4              // blocked, or the driver must not use it now
+};
+
 // A node of a lane with the lanes to its two sides. 10 bytes.
 struct CRoadNode
 {
     short          m_slice;             // +0x00 the slice of the track it lies in (CRaceProgress::slice)
     unsigned char  m_corner;                // +0x02 the corner the node lies in (index of a SCornerEntry, ai/aiplanner.cpp), 0xFF = none
-    unsigned char  m_flags;           // +0x03 low three bits = kind: 5 blocked, 1 and 3 oncoming lanes, 4 only with permission
+    unsigned char  m_flags;             // +0x03 low three bits: ENodeKind
     unsigned char  m_seg[2];            // +0x04 the lane beside it on side 0/1 (0xFF = none)
     unsigned short m_next[2];           // +0x06 the node there that lies beside this one
 };
@@ -61,8 +89,8 @@ struct CRoadSeg
 
     // 0x174740: node=EAX, this and out on the stack (ret 8). The direction of the lane at the node, not normalised.
     void GetRoadDirection(unsigned short node, CVec4 *out);
-    // 0x175930: this=EDI, node=ESI, pos and a float on the stack (ret 8); returns XMM0. How far across the lane, 0..1.
-    float Distance(unsigned short node, CVec4 *pos, float f);
+    // 0x175930: this=EDI, node=ESI, pos and margin on the stack (ret 8); returns XMM0. How far across the lane, 0..1.
+    float Distance(unsigned short node, CVec4 *pos, float margin);
     // 0x175860: this=EDI, node=EAX, pos on the stack (ret 4); returns XMM0. How far along the road to the next node, 0..1.
     float DistanceTo(unsigned short node, CVec4 *pos);
     // 0x174A90: this=ECX, a=EDX, b=ESI; track length from node b to node a (float in XMM0).

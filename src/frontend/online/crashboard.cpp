@@ -81,6 +81,8 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player);   // 0
 
 // The columns of the board: the captions, the first player's figures, the total of both and the second player's figures.
 enum { COL_CAPTION, COL_PLAYER, COL_TOTAL, COL_PLAYER_2 };
+// Its rows. The last one has only the total of both players.
+enum { ROW_NAME, ROW_CRASH_SCORE, ROW_BONUS, ROW_MULTIPLIER, ROW_SCORE, ROW_CARS_TOTALED, ROW_COMBINED_SCORE, BOARD_ROWS };
 
 static inline void SetTitleText(const unsigned short *title)
 {
@@ -143,11 +145,11 @@ int __cdecl CompareOnlineRows(const void *a, const void *b)
     if (!rowA->m_used) {
         return 1;
     } else {
-        int sa = rowA->m_score, sb = rowB->m_score;
-        if (sa < sb) {
+        int scoreA = rowA->m_score, scoreB = rowB->m_score;
+        if (scoreA < scoreB) {
             return 1;
         }
-        return (sa <= sb) - 1;
+        return (scoreA <= scoreB) - 1;
     }
 }
 
@@ -157,10 +159,10 @@ extern CFeTextRecord g_feBoardRecordTemplate;               // 0x0056D850 (templ
 extern UTF16 g_feBoardTexts[9][5][35];             // 0x00467A28
 extern CFeTextRecord g_feBoardRecords[9][5];         // 0x0056C850
 // The cell of the total of both players.
-#define g_boardCaptionRecord (g_feBoardRecords[6][COL_TOTAL])         // 0x0056D250 (its record)
-#define g_boardCaptionText (g_feBoardTexts[6][COL_TOTAL])         // 0x004682E8 (its text buffer)
+#define g_boardCaptionRecord (g_feBoardRecords[ROW_COMBINED_SCORE][COL_TOTAL])         // 0x0056D250 (its record)
+#define g_boardCaptionText (g_feBoardTexts[ROW_COMBINED_SCORE][COL_TOTAL])         // 0x004682E8 (its text buffer)
 extern struct SFeStep g_feBoardCells[][5];  // 0x00467760
-#define g_boardCaptionDraw (g_feBoardCells[6][COL_TOTAL])  // 0x004678E0
+#define g_boardCaptionDraw (g_feBoardCells[ROW_COMBINED_SCORE][COL_TOTAL])  // 0x004678E0
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);                    // 0x1C3DB0 (callback; only its address is stored)
 void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850 (callback; only its address is stored)
@@ -177,9 +179,10 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
 void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
 {
     InitBoardLayout();
-    for (int i = 0; i < 7; i++)
+    for (int i = 0; i < BOARD_ROWS; i++)
         g_feBoardTracks[i].gap = krCellGap;
-    g_feBoardGrid.numRows = 7;
+    g_feBoardGrid.numRows = BOARD_ROWS;
+    // The widths of the columns: captions and one or two players.
     // Both layouts must be written out in full, their equal stores included.
     CVec4 colour;
     bool flag;
@@ -202,7 +205,8 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
         flag = true;
         colour = g_feFade.m_selected;
     }
-    for (int i = 0; i < 7; i++) {
+    // The captions, one per row; the first row has none (the players' names stand there).
+    for (int i = 0; i < BOARD_ROWS; i++) {
         // Copy of the template, field by field: CopyRowRecord of boardinput.cpp (used in 0x8B440) written out.
         CFeTextRecord &rec = g_feBoardRecords[i][0];
         const CFeTextRecord &tmpl = g_feBoardRecordTemplate;
@@ -218,26 +222,26 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
         rec.m_style = tmpl.m_style;
         bool draw = true;
         switch (i) {
-        case 0:
+        case ROW_NAME:
             g_feBoardRecords[i][0].m_text = 0;
             draw = false;
             break;
-        case 1:
+        case ROW_CRASH_SCORE:
             g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_CRASH_SCORE];
             break;
-        case 2:
+        case ROW_BONUS:
             g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_BONUSES];
             break;
-        case 3:
+        case ROW_MULTIPLIER:
             g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_MULTIPLIER];
             break;
-        case 4:
+        case ROW_SCORE:
             g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_TOTAL_SCORE];
             break;
-        case 5:
+        case ROW_CARS_TOTALED:
             g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_VEHICLES_TOTALED];
             break;
-        case 6:
+        case ROW_COMBINED_SCORE:
             if (screen->m_showTotal) {
                 g_feBoardRecords[i][0].m_text = g_textBank->strings[TEXT_COMBINED_SCORE];
             } else {
@@ -260,24 +264,25 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
             g_feBoardCells[i][0].record = 0;
         }
     }
+    // The panel behind the table, wider for two players.
     if (screen->m_twoPlayers) {
-        float v1 = krBoardX, v2 = krBoardStartY, v3 = krRankPanelSizeXInPixels, v4 = krPlayerTableRise;
-        screen->m_anchor = CVec2(v1, v2);
+        float left = krBoardX, top = krBoardStartY, width = krRankPanelSizeXInPixels, height = krPlayerTableRise;
+        screen->m_anchor = CVec2(left, top);
         screen->m_pivot = CVec2(0.0f, 0.0f);
-        screen->m_size = CVec2(v3, v4);
-        CVec2 size(v3, v4);
+        screen->m_size = CVec2(width, height);
+        CVec2 size(width, height);
         CVec2 zero(0.0f, 0.0f);
-        CVec2 anchor(v1, v2);
+        CVec2 anchor(left, top);
         g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, &g_feBoardGrid, g_feBoardBars);
         g_widgetMgr.m_table.FitToText();
     } else {
-        float v1 = krRankStatsX, v2 = krStatsTopY, v3 = krTotalsPanelWidthInPixels, v4 = krStatsHeight;
-        screen->m_anchor = CVec2(v1, v2);
+        float left = krRankStatsX, top = krStatsTopY, width = krTotalsPanelWidthInPixels, height = krStatsHeight;
+        screen->m_anchor = CVec2(left, top);
         screen->m_pivot = CVec2(0.0f, 0.0f);
-        screen->m_size = CVec2(v3, v4);
-        CVec2 size(v3, v4);
+        screen->m_size = CVec2(width, height);
+        CVec2 size(width, height);
         CVec2 zero(0.0f, 0.0f);
-        CVec2 anchor(v1, v2);
+        CVec2 anchor(left, top);
         g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &zero, flag, &g_feBoardGrid, g_feBoardBars);
         g_widgetMgr.m_table.FitToText();
     }
@@ -364,28 +369,29 @@ static __forceinline void BoardNumber(UTF16 *dst, int value)
 // FUNCTION: 0x00096fe0 ?FillCrashBoardColumn@@YGXHH@Z
 // Fills column `column` of the board with entry `row` of g_onlineBoard: the player's name (a prompt-styled cell), then
 // crash score, bonus, multiplier, total score and number of cars totaled as fit-to-cell text records. An unused entry gets
-// the text 0x256 as its name and no figures.
+// "pending" as its name and no figures.
 void __stdcall FillCrashBoardColumn(int row, int column)
 {
     // Must be the full path at every use, not a reference local.
 #define r g_onlineBoard[row]
-    for (int j = 0; j < 7; j++) {
+    for (int j = 0; j < BOARD_ROWS; j++) {
         if (r.m_used) {
+            // The text of the cell; a multiplier of 0 hides itself and the total score.
             bool show = true;
             char text[0x23];
             int value;
             switch (j) {
-            case 0:
+            case ROW_NAME:
                 _snprintf(text, 0x23, "%s", r.m_player);
-                Utf8ToUnicode(text, g_feBoardTexts[0][column], 0x23);
+                Utf8ToUnicode(text, g_feBoardTexts[ROW_NAME][column], 0x23);
                 break;
-            case 1:
-                BoardNumber(g_feBoardTexts[1][column], r.m_crashScore);
+            case ROW_CRASH_SCORE:
+                BoardNumber(g_feBoardTexts[ROW_CRASH_SCORE][column], r.m_crashScore);
                 break;
-            case 2:
-                BoardNumber(g_feBoardTexts[2][column], r.m_bonus);
+            case ROW_BONUS:
+                BoardNumber(g_feBoardTexts[ROW_BONUS][column], r.m_bonus);
                 break;
-            case 3:
+            case ROW_MULTIPLIER:
                 value = r.m_multiplier;
                 if (value < 0) {
                     _snprintf(text, 0x23, "x0.5");
@@ -394,21 +400,22 @@ void __stdcall FillCrashBoardColumn(int row, int column)
                 } else {
                     _snprintf(text, 0x23, "x%d", value);
                 }
-                Utf8ToUnicode(text, g_feBoardTexts[3][column], 0x23);
+                Utf8ToUnicode(text, g_feBoardTexts[ROW_MULTIPLIER][column], 0x23);
                 break;
-            case 4:
+            case ROW_SCORE:
                 if (r.m_multiplier == 0) {
                     show = false;
                     break;
                 }
-                BoardNumber(g_feBoardTexts[4][column], r.m_score);
+                BoardNumber(g_feBoardTexts[ROW_SCORE][column], r.m_score);
                 break;
-            case 5:
+            case ROW_CARS_TOTALED:
                 _snprintf(text, 0x23, "%d", r.m_numTotaled);
-                Utf8ToUnicode(text, g_feBoardTexts[5][column], 0x23);
+                Utf8ToUnicode(text, g_feBoardTexts[ROW_CARS_TOTALED][column], 0x23);
                 break;
             }
-            if (j == 0) {
+            // How the cell is drawn.
+            if (j == ROW_NAME) {
                 FillBoardStyle(column, g_feBoardTexts[0][column], krHeadingTextHeight);
                 g_feBoardCells[0][column].draw = (PTableCellCb)DrawPromptText;
                 g_feBoardCells[0][column].measure = (PTableCellCb)FeTextBoxSize;
@@ -427,7 +434,7 @@ void __stdcall FillCrashBoardColumn(int row, int column)
                 g_feBoardCells[j][column].record = 0;
                 g_feBoardCells[j][column].measure = 0;
             }
-        } else if (j == 0) {
+        } else if (j == ROW_NAME) {
             CopyBoardText(g_feBoardTexts[0][column], g_textBank->strings[TEXT_PENDING], 0x23);
             FillBoardStyle(column, g_feBoardTexts[0][column], krStatsTextHeight);
             g_feBoardCells[0][column].draw = (PTableCellCb)DrawPromptText;
@@ -452,7 +459,7 @@ static __forceinline void BoardNameText(const CUtf8Text &name, UTF16 *dst, const
 
 // FUNCTION: 0x00097520 ?Refresh@CB3OnlineCrashResultsPage@@QAEXXZ
 // Lays the sorted table out. For one player: only the local player's figures. For two: the first two entries side by side, and
-// with m_showTotal the sum of their scores, otherwise a line below with the name of the first (text 0x2F0).
+// with m_showTotal the sum of their scores, otherwise a line below saying that the first one wins.
 void CB3OnlineCrashResultsPage::Refresh()
 {
     if (g_widgetMgr.m_table.m_active) {

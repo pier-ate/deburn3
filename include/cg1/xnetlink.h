@@ -15,10 +15,32 @@
 // Results of CXNetLink::UpInterface().
 enum EXNetLinkStatus
 {
-    XNETLINK_CONNECTED = 1,             // a step completed (or the link came up)
-    XNETLINK_READY     = 2,             // already up
+    XNETLINK_BUSY      = 1,             // still coming up: ask again in the next frame
+    XNETLINK_READY     = 2,
     XNETLINK_FAILED    = 3,
 };
+
+// The steps of UpInterface.
+enum EXNetLinkStep
+{
+    XNETSTEP_START       = 0,           // start the network
+    XNETSTEP_ACCOUNTS    = 1,           // wait until the accounts of this console can be read
+    XNETSTEP_SIGN_IN     = 2,           // wait until one of them is signed in
+    XNETSTEP_CONNECTION  = 3,           // wait for the connection and take over our address
+    XNETSTEP_OPEN_SOCKET = 4,           // open the socket of the game; look whether it was started by an invitation
+    XNETSTEP_DONE        = 5
+};
+
+// What XlUserGetState answers (eaonline/xluserxbox.h).
+enum EXlUserState
+{
+    XLUSER_STARTING    = 1,
+    XLUSER_READING     = 2,             // reading the accounts
+    XLUSER_CHOOSE      = 3,             // the player must choose an account
+    XLUSER_PASS_CODE   = 4,             // its pass code is wanted
+    XLUSER_SIGNED_IN   = 5
+};
+enum { XLUSERERROR_FAILED = 3 };        // what XlUserGetError answers when the state went wrong
 
 // The signed-in user list handed to UpdateUsers: a count and that many name pointers.
 struct SXlUserList
@@ -81,7 +103,7 @@ public:
     int         m_recvBufSize;                   // +0x08 -1
     int         m_recvSize;             // +0x0C -1
     int         m_pollClock;                   // +0x10 the net clock's low 16 bits at the last poll (0x57BC38)
-    int         m_status;                   // +0x14 link status, 2 once connected (1 busy, 3 failed; 0x57BC3C)
+    int         m_status;                   // +0x14 EXNetLinkStatus (0x57BC3C)
     int         m_errorKind;                   // +0x18
     char        m_addrText[0x10];       // +0x1C "a.b.c.d"
     int         m_2c[4];                // +0x2C no reader found
@@ -91,7 +113,7 @@ public:
     XNKID       m_keyId;                // +0x44 registered with XNetRegisterKey
     XNKEY       m_key;                  // +0x4C
     XNADDR      m_xnAddr;               // +0x5C
-    int         m_state;                // +0x80 UpInterface() step
+    int         m_state;                // +0x80 EXNetLinkStep, the next step of UpInterface
     char        m_pad84[0x9c - 0x84];
     XlUserRefT *m_users;                // +0x9C
     char        m_gamertag[0x18];       // +0xA0

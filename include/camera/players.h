@@ -30,7 +30,8 @@ public:
     int    m_racerSlot;                        // +0x68 racer slot being followed
     int    m_prevRacerSlot;                        // +0x6C previous slot
     int    m_startStill;                        // +0x70
-    int    m_moveMode;                        // +0x74
+    enum { MOVE_FREE = 0, MOVE_ON_CAR = 1, MOVE_BESIDE_CAR = 2, MOVE_ORBIT = 3 };
+    int    m_moveMode;                        // +0x74 how it goes with the car: not at all, turned with it, only moved with it, round it
     char   m_name[9];                   // +0x78 "Player 1" / "Player 2"
     char   pad81[0x88 - 0x81];
     bool   m_invertPitch;                        // +0x88

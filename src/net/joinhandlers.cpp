@@ -28,6 +28,8 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/loadscreen.h"
 #include "fx/fxtypes.h"
+#include "world/eventmarkers.h"         // PICKUP_
+#include "game/gamemodes.h"             // ONLINETYPE_
 #include "gamemodes/modec.h"
 #include "game/racers.h"
 #include "score/scoreprogress.h"
@@ -135,17 +137,17 @@ void HandlePlayerResult(CNetMsgPlayerResult *msg, int unused, CNetSession *sessi
         }
         PackResult((SResultMsg *)&ns->m_tag, (const SResultRec *)&RACER()->progress.finalScore);
     }
-    if (ModeKind(Mode()) == 5 && Mode()->m_crashResultsSent) {
+    if (ModeKind(Mode()) == ONLINETYPE_CRASH_COOPERATIVE && Mode()->m_crashResultsSent) {
         if (g_localFinishState) {
             int v;
             switch (MultiplierKind(&g_breakerState, g_localCrashPickups, ns->crashPickups)) {
-            case 4:
-                v = -2;
+            case PICKUP_HEARTBREAKER:
+                v = -2;                 // half
                 break;
-            case 5:
+            case PICKUP_MULTIPLIER_1:
                 v = 2;
                 break;
-            case 6:
+            case PICKUP_MULTIPLIER_2:
                 g_localCrashMultiplier = 4;
                 ns->crashMultiplier = 4;
                 goto scaled;
@@ -162,12 +164,12 @@ void HandlePlayerResult(CNetMsgPlayerResult *msg, int unused, CNetSession *sessi
         ModeAddScore(Mode(), ns->crashTotal);
         ModeAddScore(Mode(), g_localCrashScore);
     }
-    if (ModeKind(Mode()) == 4 || ModeKind(Mode()) == 5) {
-        bool flag = ModeKind(Mode()) == 4 ? Mode()->m_resultsSent : Mode()->m_crashResultsSent;
+    if (ModeKind(Mode()) == ONLINETYPE_CRASH_COMPETITIVE || ModeKind(Mode()) == ONLINETYPE_CRASH_COOPERATIVE) {
+        bool flag = ModeKind(Mode()) == ONLINETYPE_CRASH_COMPETITIVE ? Mode()->m_resultsSent : Mode()->m_crashResultsSent;
         if (flag) {
             int trackLo = StageTrack()[0], trackHi = StageTrack()[1];
             int delta;
-            if (ModeKind(Mode()) == 5)
+            if (ModeKind(Mode()) == ONLINETYPE_CRASH_COOPERATIVE)
                 delta = ns->crashTotal + g_localCrashScore;
             else
                 delta = g_localCrashScore;
@@ -254,7 +256,7 @@ void HandleStartCountdown(CNetMsgStartCountdown *msg, int unused, CNetSession *s
             if (p->m_startMsg.flags & NETMSG_STALE)
                 p->m_startMsg.flags &= ~NETMSG_STALE;
             p->m_startMsg.stamp = (unsigned short)clock;
-            p->m_startMsg.type = 0xB;
+            p->m_startMsg.type = NETMSGTYPE_START;
             p->m_startMsg.reliable = 1;
             p->m_startMsg.flags |= NETMSG_PENDING;
         }

@@ -68,22 +68,23 @@ static __forceinline void SoundScreenAlign16()
 }
 
 // FUNCTION: 0x000828f0 ?Prepare@CB3MyBurnoutSettingsAudioPage@@
-// Opens the screen: lays out the option rows (in a replay or a two-player crash game one row, with
-// g_onlineStage set two, else three), opens the header widgets, starts the speaker or effects test and shows
-// the value of every row. `x`: the screen was opened from the pause menu.
+// Opens the screen: lays out the option rows (in a crash event one row, in an online race
+// two, else three), opens the header widgets, starts the speaker or effects test and shows
+// the value of every row. `paused`: the screen was opened from the pause menu.
 // The walked `row` pointer and the locals `list`, `rows` and `shown` must stay.
-bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
+bool CB3MyBurnoutSettingsAudioPage::Prepare(bool paused)
 {
     CB3MyBurnoutSettingsAudioPage *v = this;
     SoundScreenAlign16();
     SetCurrentScreen(this);
     v->m_leaving = false;
-    v->m_mode = 0;
+    // The rows: effects volume, radio volume, DJ.
+    v->m_mode = MODE_PAUSED_CRASH;
     COption *body = &v->m_body0;
     {
         // ONLY-MATCHING: the equal arms change nothing but the register of this load
-        const unsigned short *t = g_textBank->strings[TEXT_EFFECTS_VOLUME];
-        body->label = t ? t : t;
+        const unsigned short *label = g_textBank->strings[TEXT_EFFECTS_VOLUME];
+        body->label = label ? label : label;
     }
     body->kind = OPTION_VOLUME;
     body->choices = 0;
@@ -91,11 +92,11 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
     body->disabled = false;
     body->choiceDisabled = 0;
     body->shortened = 0;
-    v->m_rows[0] = 0;
+    v->m_rows[0] = ROW_EFFECTS;
     int count = 1;
     if (!g_game.IsCrashMode() && !(g_session && g_session == &g_special)) {
         int *row = &v->m_rows[1];
-        v->m_mode = 1;
+        v->m_mode = MODE_PAUSED_ONLINE;
         v->m_body1.label = g_textBank->strings[TEXT_RADIO_VOLUME];
         v->m_body1.kind = OPTION_VOLUME;
         v->m_body1.choices = 0;
@@ -104,9 +105,9 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
         v->m_body1.choiceDisabled = 0;
         v->m_body1.shortened = 0;
         count = 2;
-        *row++ = 1;
+        *row++ = ROW_MUSIC;
         if (!g_onlineStage) {
-            v->m_mode = 2;
+            v->m_mode = MODE_PAUSED_RACE;
             v->m_body2.label = g_textBank->strings[TEXT_DJ];
             v->m_body2.count = 2;
             v->m_body2.choices = g_soundMenuTexts;
@@ -114,30 +115,31 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
             v->m_body2.disabled = false;
             v->m_body2.choiceDisabled = 0;
             v->m_body2.shortened = 0;
-            *row = 2;
+            *row = ROW_DJ;
             *(volatile int *)&count = 3;        // ONLY-MATCHING: volatile, stored in its stack slot here
-            if (!x)
-                v->m_mode = 3;
+            if (!paused)
+                v->m_mode = MODE_SETTINGS;
         }
     }
     for (int i = count; i < 3; i++)
-        v->m_rows[i] = 3;
+        v->m_rows[i] = ROW_NONE;
     CFeListPos *list = &v->m_list;
     int rows = count;
     list->pos = 0;
     list->count = (short)rows;
-    int a;
-    int c = 0xF;
+    // Over a paused event: the background of the pause menu and a sound of the car. In the menus: the speaker test.
+    int hints;
+    int arrows = PADARROW_ALL;
     switch (v->m_mode) {
-    case 0:
-        c = 0xC;
-    case 1:
-    case 2: {
-        a = 0x18A;
-        g_widgetMgr.m_heading.SetText(5, g_textBank->strings[TEXT_AUDIO]);
+    case MODE_PAUSED_CRASH:
+        arrows = PADARROW_LEFT_RIGHT;
+    case MODE_PAUSED_ONLINE:
+    case MODE_PAUSED_RACE: {
+        hints = HINT_CANCEL | HINT_CONFIRM | HINT_RESUME | HINT_CHANGE;
+        g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[TEXT_AUDIO]);
         CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-        int lo = g_widgetMgr.m_background.m_layer + 1;
-        int hi = g_widgetMgr.m_background.m_layer + 2;
+        int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+        int upperLayer = g_widgetMgr.m_background.m_layer + 2;
         fader.m_loadingShown = g_feFade.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
@@ -145,19 +147,20 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feFade.m_texDict.m_layers[hi].mode = 16;
-        g_feFade.m_texDict.m_layers[lo].mode = 8;
+        g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
+        g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
         g_sfx.StartEffectsTest();
         break;
     }
-    case 3:
-        a = 0x10A;
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_AUDIO]);
+    case MODE_SETTINGS:
+        hints = HINT_CANCEL | HINT_CONFIRM | HINT_CHANGE;
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_AUDIO]);
         g_widgetMgr.m_background.Open(0);
         g_sfx.StartSpeakerTest();
         break;
     }
-    g_widgetMgr.m_prompts.Prepare(PromptMask(a, 0), c);
+    // The menu and the values of its rows.
+    g_widgetMgr.m_prompts.Prepare(PromptMask(hints, 0), arrows);
     g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&v->m_list, 240.0f, &v->m_body0);
     g_widgetMgr.m_promptBar.Refresh();
     int shown = count;
@@ -167,16 +170,16 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool x)
 }
 
 // FUNCTION: 0x00082bb0 ?Update@CB3MyBurnoutSettingsAudioPage@@UAEXXZ
-// Input of the sound options screen. The rows: 0 effects volume (its sound test runs while the cursor is on it),
-// 1 music volume, 2 the DJ on or off. Up/down move the cursor, left/right change the row's value (volumes by 5 of 100),
+// Input of the sound options screen. The rows: effects volume (its sound test runs while the cursor is on it),
+// music volume, the DJ on or off. Up/down move the cursor, left/right change the row's value (volumes by 5 of 100),
 // A keeps the changes, B takes them back; START, from the pause menu, goes straight on with the event.
 void CB3MyBurnoutSettingsAudioPage::Update()
 {
     CB3MyBurnoutSettingsAudioPage *v = this;
     int row = v->m_rows[v->m_list.pos];
     char who = 0;
-    if (row == 0) {
-        if (v->m_mode != 3)
+    if (row == ROW_EFFECTS) {
+        if (v->m_mode != MODE_SETTINGS)
             g_sfx.StartEffectsTest();
         else
             g_sfx.StartSpeakerTest();
@@ -185,7 +188,8 @@ void CB3MyBurnoutSettingsAudioPage::Update()
     }
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
-    if (v->m_mode != 3 && !g_onlineStage)
+    // Over a paused event only the pad that paused it counts.
+    if (v->m_mode != MODE_SETTINGS && !g_onlineStage)
         who = (char)g_game.pausedBy;
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[who]];
 
@@ -197,21 +201,22 @@ void CB3MyBurnoutSettingsAudioPage::Update()
         v->m_list.pos++;
         return;
     }
+    // Left and right change the value; the flow applies it at once, so that it can be heard.
     if (pad->menu.rep[kMenuLeft].pressed) {
         bool beep = false;
         switch (row) {
-        case 2:
+        case ROW_DJ:
             if (g_options.djOn-- == 0)
                 g_options.djOn = 1;
             beep = true;
             break;
-        case 1:
+        case ROW_MUSIC:
             if (g_optionMusicVolume >= 5) {
                 g_optionMusicVolume -= 5;
                 beep = true;
             }
             break;
-        case 0:
+        case ROW_EFFECTS:
             if (g_audioVolumeB > 5) {
                 g_audioVolumeB -= 5;
                 beep = true;
@@ -222,17 +227,17 @@ void CB3MyBurnoutSettingsAudioPage::Update()
             g_sfx.PlayVertical();
         ShowRowValue(v->m_list.pos);
         if (g_menuFlow.m_current)
-            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
+            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, CFeFade::RESULT_OPTIONS_CHANGED, 0);
     } else if (pad->menu.rep[kMenuRight].pressed) {
         bool beep = false;
         switch (v->m_list.pos) {
-        case 2:
+        case ROW_DJ:
             g_options.djOn++;
             if (g_options.djOn > 1)
                 g_options.djOn = 0;
             beep = true;
             break;
-        case 1:
+        case ROW_MUSIC:
             g_optionMusicVolume += 5;
             if (g_optionMusicVolume > 100) {
                 g_optionMusicVolume = 100;
@@ -240,7 +245,7 @@ void CB3MyBurnoutSettingsAudioPage::Update()
             }
             beep = true;
             break;
-        case 0:
+        case ROW_EFFECTS:
             g_audioVolumeB += 5;
             if (g_audioVolumeB > 100) {
                 g_audioVolumeB = 100;
@@ -253,35 +258,36 @@ void CB3MyBurnoutSettingsAudioPage::Update()
             g_sfx.PlayVertical();
         ShowRowValue(v->m_list.pos);
         if (g_menuFlow.m_current)
-            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
-    } else if (pad->menu.rep[5].pressed) {
-        float t = g_feFadeDuration;
+            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, CFeFade::RESULT_OPTIONS_CHANGED, 0);
+    // A keeps the changes, START too and goes on with a paused event, B takes them back.
+    } else if (pad->menu.rep[kMenuSelect].pressed) {
+        float fadeTime = g_feFadeDuration;
         v->m_leaving = true;
-        g_feFade.m_result = 1;
+        g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_startFlag = false;
-        g_feFade.m_timer = t;
+        g_feFade.m_timer = fadeTime;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         g_feFade.m_pad = g_game.input.acceptPad;
         PlayFeBackSound();
     } else if ((char)pad->StartButton(true)) {
-        if (v->m_mode == 3) {
+        if (v->m_mode == MODE_SETTINGS) {
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
-            g_feFade.m_result = 1;
+            g_feFade.m_result = CFeFade::RESULT_DONE;
             g_feFade.m_startFlag = false;
             g_feFade.m_pad = g_game.input.acceptPad;
             PlayFeBackSound();
         } else {
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
-            g_feFade.m_result = 6;
+            g_feFade.m_result = CFeFade::RESULT_RESUME;
             g_feFade.m_startFlag = true;
             PlayFeBackSound();
         }
-    } else if (pad->menu.rep[6].pressed) {
+    } else if (pad->menu.rep[kMenuBack].pressed) {
         v->m_leaving = true;
-        g_menuFlow.Notify(0x4A, 0);
-        LeaveSoundScreen(3, false);
+        g_menuFlow.Notify(CFeFade::RESULT_OPTIONS_UNDONE, 0);
+        LeaveSoundScreen(CFeFade::RESULT_BACK, false);
         PlayFeBackSound();
     }
 }
@@ -304,22 +310,22 @@ void CB3MyBurnoutSettingsAudioPage::ShowRowValue(int i)
     int type;
     int volume;
     switch (((int *)this)[0x11 + i]) {
-    case 2: {
-        unsigned char t = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
-        if (t == 0 || t == 6)
+    case ROW_DJ: {
+        unsigned char kind = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
+        if (kind == OPTION_ACTION || kind == OPTION_YES_NO)
             return;
-        type = t;
+        type = kind;
         value = (int)((char *)&g_options)[0x39];
         break;
     }
-    case 1:
-        volume = g_optionMusicVolume;
+    case ROW_MUSIC:
+        volume =g_optionMusicVolume;
         value = volume / 5;
         g_widgetMgr.m_vOptionsSelect.Items()[i].count = (unsigned char)value;
         type = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
         break;
-    case 0:
-        volume = g_audioVolumeB;
+    case ROW_EFFECTS:
+        volume =g_audioVolumeB;
         value = volume / 5;
         g_widgetMgr.m_vOptionsSelect.Items()[i].count = (unsigned char)value;
         type = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;

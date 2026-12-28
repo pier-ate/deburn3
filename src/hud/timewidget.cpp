@@ -191,12 +191,12 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
 {
     CRaceProgress *r = w->m_racer;
     w->m_shownTargets = r->lapTimeTargets;    // Update compares the pointers
-    int state = 2;
+    int state = MEDAL_GOLD;                   // the medal that the time still reaches, a target's index
     if (r->lapTimeTargets && w->m_shown != NO_TIME) {
         state = r->lapTimeMedal;
         int i = 3;
         while (i--) {
-            if (r->lapTimeTargets[i] >= w->m_shown && (i > state || state == 4)) {
+            if (r->lapTimeTargets[i] >= w->m_shown && (i > state || state == MEDAL_NONE)) {
                 *(int *)&w->m_target = ((const int *)r->lapTimeTargets)[i];
                 state = i;
                 RaceTimeMarkTick(r->lapTimeTargets[i] - w->m_shown);
@@ -204,17 +204,18 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
             }
         }
         int *busy = &g_sfx.m_timeMark;
-        if (state < *busy || (state == 4 && *busy == 0)) {
+        if (state < *busy || (state == MEDAL_NONE && *busy == MEDAL_BRONZE)) {
             *busy = state;
             RaceTimeMarkCue();
         }
-        if (state == 4)
-            state = 0;
+        if (state == MEDAL_NONE)
+            state = MEDAL_BRONZE;
     }
     r = w->m_racer;
     bool showText;
     float time;
-    if (r->lapTimeTargets && state != 4 && r->lapTimeMedal != 2) {
+    // What the bar shows: the target, or once gold is won the best time (this race's or the track's record).
+    if (r->lapTimeTargets && state != MEDAL_NONE && r->lapTimeMedal != MEDAL_GOLD) {
         time = w->m_target;
         showText = false;
     } else {
@@ -222,7 +223,7 @@ void __stdcall UpdateRaceTimeView(CTimeWidget *w)
         // The track's CgsID, read as one 64-bit value.
         const STrackRecords *rec = &((const SRecords *)&g_progress)->tracks[FindTrackIndex(*(CgsID *)&g_raceState.trackIdLo)];
         if (rec)
-            best = *(const float *)&rec->tables[0].rows[0].value;
+            best = *(const float *)&rec->tables[RECORDTABLE_LAP_TIME].rows[0].value;
         float lap = r->bestLapTime;
         if (lap != NO_TIME && lap != 0.0f) {
             // Cut to hundredths, as in Update; tmp2 must stay.
@@ -385,7 +386,7 @@ static __forceinline CVec4 HudColour(float x, float y, float z, float w)
 void CB3HUDManager::Construct()
 {
     layoutMode = 0;
-    hudLayout = 0;
+    hudLayout = HUDTYPE_NONE;
     g_positionWidgetHdr0.owner = this;
     g_positionWidgetHdr0.next = 0;
     g_lapWidgetHdr0.owner = this;

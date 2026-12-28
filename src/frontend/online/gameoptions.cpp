@@ -117,12 +117,12 @@ static __forceinline void OpenScreenPickTail(CB3OnlineGameOptionsPage *screen)
     enum { ROW_LAPS = CB3OnlineGameOptionsPage::ROW_LAPS };
     if (g_game.trackList.IsEnabled(screen->m_tracks[screen->m_trackChoice])) {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_LAPS].kind;
-        if (type != 0 && type != 6)
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(ROW_LAPS, 1, krItemTextCentreX[type]);
         g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_LAPS, false);
     } else {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_LAPS].kind;
-        if (type != 0 && type != 6)
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(ROW_LAPS, screen->m_numLaps, krItemTextCentreX[type]);
         g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_LAPS, true);
     }
@@ -155,14 +155,14 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool flag)
     phase = 2;
     screen->m_unusedText = title;
     if (flag) {
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CREATE_GAME]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CREATE_GAME]);
         screen->m_acceptText = TEXT_OPTION_CREATE;
     } else {
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_XBOX_LIVE]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_XBOX_LIVE]);
         screen->m_acceptText = TEXT_OPTION_CONFIRM;
     }
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     // Take the choices from the record, and gray out the modes that its number of players does not allow.
     screen->m_game = (SLobbyGameInfo *)request;
@@ -246,7 +246,7 @@ bool __stdcall OpenOnlineGameOptions(void *request, void *screenArg, bool flag)
                 for (int i = 0; i < 4; i++) {
                     if (screen->m_regions[i] == g_game.trackList.GetRegion(screen->m_tracks[0])) {
                         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[CB3OnlineGameOptionsPage::ROW_REGION].kind;
-                        if (type != 0 && type != 6)
+                        if (type != OPTION_ACTION && type != OPTION_YES_NO)
                             g_widgetMgr.m_vOptionsSelect.SetItem(CB3OnlineGameOptionsPage::ROW_REGION, i, krItemTextCentreX[type]);
                         screen->m_region = i;
                         break;
@@ -321,7 +321,7 @@ void CB3OnlineGameOptionsPage::UpdateRaceMenu()
             m_game->SetNumLaps(m_numLaps);
             m_game->SetSeriesLock(m_carClasses[m_carClass]);
             m_game->SetLanguage(g_language);
-            g_feFade.m_result = 1;
+            g_feFade.m_result = CFeFade::RESULT_DONE;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -331,7 +331,7 @@ void CB3OnlineGameOptionsPage::UpdateRaceMenu()
         }
     }
     if (g_game.input.MenuBack(0)) {
-        OnlineScreenBack(3);
+        OnlineScreenBack(CFeFade::RESULT_BACK);
         return;
     }
     int cmode = m_mode;
@@ -371,7 +371,7 @@ void CB3OnlineGameOptionsPage::UpdateCrashMenu()
             m_game->SetLanguage(g_language);
             // OnlineScreenAccept written out: the timer must be stored through a pointer.
             float *timer = &g_feFade.m_timer;
-            g_feFade.m_result = 1;
+            g_feFade.m_result = CFeFade::RESULT_DONE;
             g_feFade.m_startFlag = false;
             g_feFade.m_pad = g_game.input.acceptPad;
             *timer = g_feFadeDuration;
@@ -381,7 +381,7 @@ void CB3OnlineGameOptionsPage::UpdateCrashMenu()
         }
     }
     if (g_game.input.MenuBack(0)) {
-        OnlineScreenBack(3);
+        OnlineScreenBack(CFeFade::RESULT_BACK);
         return;
     }
     int mode = m_mode;
@@ -422,7 +422,7 @@ void CB3OnlineGameOptionsPage::UpdateRoadRageMenu()
             } else {
                 m_game->m_redTeamInfiniteBoost = 0;
             }
-            g_feFade.m_result = 1;
+            g_feFade.m_result = CFeFade::RESULT_DONE;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -432,7 +432,7 @@ void CB3OnlineGameOptionsPage::UpdateRoadRageMenu()
         }
     }
     if (g_game.input.MenuBack(0)) {
-        OnlineScreenBack(3);
+        OnlineScreenBack(CFeFade::RESULT_BACK);
         return;
     }
     int cmode = m_mode;
@@ -619,11 +619,11 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         if (m_list.pos == ROW_RED_TEAM_BOOST) {
             // SetSeparatorOn (0xF0CF0) expanded: only a yes / no row (OPTION_YES_NO) takes the value.
             if (m_infiniteBoost == 1) {
-                if (g_widgetMgr.m_vOptionsSelect.Items()[ROW_RED_TEAM_BOOST].kind == 6)
-                    g_widgetMgr.m_vOptionsSelect.SetItem(ROW_RED_TEAM_BOOST, 0, krItemTextCentreX[6]);
+                if (g_widgetMgr.m_vOptionsSelect.Items()[ROW_RED_TEAM_BOOST].kind == OPTION_YES_NO)
+                    g_widgetMgr.m_vOptionsSelect.SetItem(ROW_RED_TEAM_BOOST, 0, krItemTextCentreX[OPTION_YES_NO]);
             } else {
-                if (g_widgetMgr.m_vOptionsSelect.Items()[ROW_RED_TEAM_BOOST].kind == 6)
-                    g_widgetMgr.m_vOptionsSelect.SetItem(ROW_RED_TEAM_BOOST, 1, krItemTextCentreX[6]);
+                if (g_widgetMgr.m_vOptionsSelect.Items()[ROW_RED_TEAM_BOOST].kind == OPTION_YES_NO)
+                    g_widgetMgr.m_vOptionsSelect.SetItem(ROW_RED_TEAM_BOOST, 1, krItemTextCentreX[OPTION_YES_NO]);
             }
         } else {
             g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
@@ -698,8 +698,8 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         g_widgetMgr.m_text.Release();
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(&m_options[ROW_MODE], *sel)) {
-        unsigned __int64 flags = w.m_prompts & ~0x10ULL;
-        w.SetPrompts(flags, 3);
+        unsigned __int64 flags = w.m_prompts & ~(unsigned __int64)HINT_CONTINUE;
+        w.SetPrompts(flags, PADARROW_UP_DOWN);
         int textId = (*sel == MODE_RACE || *sel == MODE_ROAD_RAGE) ? TEXT_MODE_MAX_6_PLAYERS : TEXT_MODE_MAX_2_PLAYERS;     // "requires a maximum of 6 (2) players"
         // ShowTextPanel (frontend/textpanel.h) written out, as the compiler would not inline it here. The texture id
         // must be read twice: `root` for the panel, `texture` for the text.
@@ -726,8 +726,8 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         panel->SetupPanelEx(&kHelpPanelAnchor, &g_gameOptionsPanelPivot, &kHelpPanelSize, 0x11b, 0);
         return;
     }
-    unsigned __int64 flags = w.m_prompts | 0x10;
-    w.SetPrompts(flags, 3);
+    unsigned __int64 flags = w.m_prompts | HINT_CONTINUE;
+    w.SetPrompts(flags, PADARROW_UP_DOWN);
 }
 CgsID PickRandomTrackB();
 
@@ -816,8 +816,8 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
         g_widgetMgr.m_text.Release();
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(&m_options[ROW_MODE], *sel)) {
-        unsigned __int64 flags = w.m_prompts & ~0x10ULL;
-        w.SetPrompts(flags, 3);
+        unsigned __int64 flags = w.m_prompts & ~(unsigned __int64)HINT_CONTINUE;
+        w.SetPrompts(flags, PADARROW_UP_DOWN);
         int textId = (*sel == MODE_RACE || *sel == MODE_ROAD_RAGE) ? TEXT_MODE_MAX_6_PLAYERS : TEXT_MODE_MAX_2_PLAYERS;     // "requires a maximum of 6 (2) players"
         // ShowTextPanel written out, as in ChangeTrackOption.
         const unsigned short *text = g_textBank->strings[textId];
@@ -843,8 +843,8 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
         panel->SetupPanelEx(&kHelpPanelAnchor, &g_gameOptionsPanelPivot, &kHelpPanelSize, 0x11b, 0);
         return;
     }
-    unsigned __int64 flags = w.m_prompts | 0x10;
-    w.SetPrompts(flags, 3);
+    unsigned __int64 flags = w.m_prompts | HINT_CONTINUE;
+    w.SetPrompts(flags, PADARROW_UP_DOWN);
 }
 
 // FUNCTION: 0x0009ac40
@@ -974,7 +974,7 @@ void CB3OnlineGameOptionsPage::SetupRaceOptions()
 {
     CONV_STACK_THIS();
     m_regions[0] = REGION_NONE;
-    m_regionTexts[0] = 0x2cb;
+    m_regionTexts[0] = TEXT_RANDOM;
     m_numRegions = 1;
     for (int region = 0; region < 3; region++) {
         for (int i = 0; i < g_game.trackList.count; i++) {
@@ -1000,9 +1000,9 @@ void CB3OnlineGameOptionsPage::SetupRaceOptions()
                     m_regions[m_numRegions] = region;
                     int text;
                     switch (region) {
-                    case REGION_US: text = 0x2cc; break;
-                    case REGION_EU: text = 0x2cd; break;
-                    case REGION_AS: text = 0x2ce; break;
+                    case REGION_US: text = TEXT_USA; break;
+                    case REGION_EU: text = TEXT_EUROPE; break;
+                    case REGION_AS: text = TEXT_FAR_EAST; break;
                     default: text = 0; break;
                     }
                     m_regionTexts[m_numRegions] = text;
@@ -1021,6 +1021,7 @@ void CB3OnlineGameOptionsPage::SetupRaceOptions()
         list->count = 5;
         list->pos = n;
     }
+    // The rows.
     COption *body = m_options;
     InitBodyChoice(&m_options[ROW_MODE], g_textBank->strings[TEXT_OPTION_GAME_MODE], g_raceTypeTextIds, MODES, false, m_modeDisabled);
     InitBodyChoice(&m_options[ROW_REGION], g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, m_numRegions, BodyDisabled(&m_options[ROW_MODE], m_mode), 0);
@@ -1036,29 +1037,31 @@ void CB3OnlineGameOptionsPage::SetupRaceOptions()
     g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)list, 240.0f, body);
     if (m_carClass >= m_numCarClasses)
         m_carClass = 0;
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_mode, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_region, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(2, m_trackChoice, krItemTextCentreX[type]);
+    // Switches the rows to the values the screen holds.
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_MODE].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_MODE, m_mode, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_REGION].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_REGION, m_region, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, m_trackChoice, krItemTextCentreX[type]);
     if (g_game.trackList.IsEnabled(m_tracks[m_trackChoice])) {
-        type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(3, 1, krItemTextCentreX[type]);
-        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, false);
+        type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_LAPS].kind;
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
+            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_LAPS, 1, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_LAPS, false);
     } else {
-        type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(3, m_numLaps, krItemTextCentreX[type]);
-        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, !BodyDisabled(body, m_mode));
+        type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_LAPS].kind;
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
+            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_LAPS, m_numLaps, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_LAPS, !BodyDisabled(body, m_mode));
     }
-    type = g_widgetMgr.m_vOptionsSelect.Items()[4].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(4, m_carClass, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CAR_CLASS].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CAR_CLASS, m_carClass, krItemTextCentreX[type]);
+    // "Continue" is offered only when the players there are may play this mode.
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.m_prompts;
@@ -1066,14 +1069,14 @@ void CB3OnlineGameOptionsPage::SetupRaceOptions()
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Prepare(flags & ~0x10ULL, 3);
+        w.Prepare(flags & ~(unsigned __int64)HINT_CONTINUE, PADARROW_UP_DOWN);
     } else {
         unsigned __int64 flags = w.m_prompts;
         if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Prepare(flags | 0x10, 3);
+        w.Prepare(flags | HINT_CONTINUE, PADARROW_UP_DOWN);
     }
 }
 
@@ -1083,7 +1086,7 @@ void CB3OnlineGameOptionsPage::SetupRaceOptions()
 void CB3OnlineGameOptionsPage::SetupRoadRageOptions()
 {
     m_regions[0] = REGION_NONE;
-    m_regionTexts[0] = 0x2cb;
+    m_regionTexts[0] = TEXT_RANDOM;
     m_numRegions = 1;
     for (int region = 0; region < 3; region++) {
         for (int i = 0; i < g_game.trackList.count; i++) {
@@ -1095,9 +1098,9 @@ void CB3OnlineGameOptionsPage::SetupRoadRageOptions()
                     m_regions[m_numRegions] = region;
                     int text;
                     switch (region) {
-                    case REGION_US: text = 0x2cc; break;
-                    case REGION_EU: text = 0x2cd; break;
-                    case REGION_AS: text = 0x2ce; break;
+                    case REGION_US: text = TEXT_USA; break;
+                    case REGION_EU: text = TEXT_EUROPE; break;
+                    case REGION_AS: text = TEXT_FAR_EAST; break;
                     default: text = 0; break;
                     }
                     m_regionTexts[m_numRegions] = text;
@@ -1116,6 +1119,7 @@ void CB3OnlineGameOptionsPage::SetupRoadRageOptions()
         list->count = ROWS;
         list->pos = n;
     }
+    // The rows.
     COption *body = m_options;
     InitBodyChoice(&m_options[ROW_MODE], g_textBank->strings[TEXT_OPTION_GAME_MODE], g_raceTypeTextIds, MODES, false, m_modeDisabled);
     InitBodyChoice(&m_options[ROW_REGION], g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, m_numRegions, BodyDisabled(&m_options[ROW_MODE], m_mode), 0);
@@ -1135,39 +1139,41 @@ void CB3OnlineGameOptionsPage::SetupRoadRageOptions()
         m_carClass = 0;
     if (m_redTeamCarClass >= m_numCarClasses)
         m_redTeamCarClass = 0;
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_mode, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_region, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(2, m_trackChoice, krItemTextCentreX[type]);
+    // Switches the rows to the values the screen holds.
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_MODE].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_MODE, m_mode, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_REGION].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_REGION, m_region, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, m_trackChoice, krItemTextCentreX[type]);
     if (g_game.trackList.IsEnabled(m_tracks[m_trackChoice])) {
-        type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(3, 1, krItemTextCentreX[type]);
-        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, false);
+        type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_LAPS].kind;
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
+            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_LAPS, 1, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_LAPS, false);
     } else {
-        type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(3, m_numLaps, krItemTextCentreX[type]);
-        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, !BodyDisabledTM(body, m_mode));
+        type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_LAPS].kind;
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
+            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_LAPS, m_numLaps, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_LAPS, !BodyDisabledTM(body, m_mode));
     }
-    type = g_widgetMgr.m_vOptionsSelect.Items()[4].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(4, m_carClass, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[5].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(5, m_redTeamCarClass,krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CAR_CLASS].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CAR_CLASS, m_carClass, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_RED_TEAM_CAR_CLASS].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_RED_TEAM_CAR_CLASS, m_redTeamCarClass, krItemTextCentreX[type]);
     if (m_infiniteBoost == 1) {
-        if (g_widgetMgr.m_vOptionsSelect.Items()[6].kind == 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(6, 0, krItemTextCentreX[6]);
+        if (g_widgetMgr.m_vOptionsSelect.Items()[ROW_RED_TEAM_BOOST].kind == OPTION_YES_NO)
+            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_RED_TEAM_BOOST, 0, krItemTextCentreX[OPTION_YES_NO]);
     } else {
-        if (g_widgetMgr.m_vOptionsSelect.Items()[6].kind == 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(6, 1, krItemTextCentreX[6]);
+        if (g_widgetMgr.m_vOptionsSelect.Items()[ROW_RED_TEAM_BOOST].kind == OPTION_YES_NO)
+            g_widgetMgr.m_vOptionsSelect.SetItem(ROW_RED_TEAM_BOOST, 1, krItemTextCentreX[OPTION_YES_NO]);
     }
+    // "Continue" is offered only when the players there are may play this mode.
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.m_prompts;
@@ -1175,14 +1181,14 @@ void CB3OnlineGameOptionsPage::SetupRoadRageOptions()
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Prepare(flags & ~0x10ULL, 3);
+        w.Prepare(flags & ~(unsigned __int64)HINT_CONTINUE, PADARROW_UP_DOWN);
     } else {
         unsigned __int64 flags = w.m_prompts;
         if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Prepare(flags | 0x10, 3);
+        w.Prepare(flags | HINT_CONTINUE, PADARROW_UP_DOWN);
     }
 }
 
@@ -1195,7 +1201,8 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
     bool teamCrush = false;
     if (m_mode == MODE_TEAM_CRUSH)
         teamCrush = true;
-    m_crashEventTexts[0] = 0x2cb;
+    // The crash events: "random" first, then the unlocked ones.
+    m_crashEventTexts[0] = TEXT_RANDOM;
     CgsID first = PickRandomCrashEvent();
     m_crashEvents[0] = first;
     m_numCrashEvents = 1;
@@ -1204,7 +1211,7 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
         if (IsLocked(i))
             continue;
         m_crashEvents[m_numCrashEvents] = g_crashEventIds[i];
-        m_crashEventTexts[m_numCrashEvents] = i >= 0 ? 0x5ad + i : 0x47b;
+        m_crashEventTexts[m_numCrashEvents] = i >= 0 ? TEXT_CRASH_EVENT_NAME + i : TEXT_LOBBY_INVALID_GAME_ID;
         m_numCrashEvents++;
     } while (++i < 100);
     CFeListPos *list = &m_list;
@@ -1216,6 +1223,7 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
         list->count = CRASH_ROWS;
         list->pos = n;
     }
+    // The rows.
     COption *body = m_options;
     InitBodyChoice(&m_options[ROW_MODE], g_textBank->strings[TEXT_OPTION_GAME_MODE], g_raceTypeTextIds, MODES, false, m_modeDisabled);
     InitBodyChoice(&m_options[CRASH_ROW_EVENT], g_textBank->strings[TEXT_OPTION_JUNCTION], m_crashEventTexts, m_numCrashEvents, BodyDisabled(&m_options[ROW_MODE], m_mode), 0);
@@ -1230,20 +1238,22 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
     if (g_widgetMgr.m_vOptionsSelect.m_active)
         g_widgetMgr.m_vOptionsSelect.Release();
     g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)list, 240.0f, body);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, m_mode, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, m_trackChoice, krItemTextCentreX[type]);
+    // Switches the rows to the values the screen holds.
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_MODE].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_MODE, m_mode, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[CRASH_ROW_EVENT].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(CRASH_ROW_EVENT, m_trackChoice, krItemTextCentreX[type]);
     if (!teamCrush) {
-        type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(2, m_numLaps, krItemTextCentreX[type]);
+        type = g_widgetMgr.m_vOptionsSelect.Items()[CRASH_ROW_ROUNDS].kind;
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
+            g_widgetMgr.m_vOptionsSelect.SetItem(CRASH_ROW_ROUNDS, m_numLaps, krItemTextCentreX[type]);
     }
-    type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(3, m_carClass, krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[CRASH_ROW_CAR_CLASS].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(CRASH_ROW_CAR_CLASS, m_carClass, krItemTextCentreX[type]);
+    // "Continue" is offered only when the players there are may play this mode.
     CB3PromptsComponent &w = g_widgetMgr.m_prompts;
     if (BodyDisabled(body, m_mode)) {
         unsigned __int64 flags = w.m_prompts;
@@ -1251,14 +1261,14 @@ void CB3OnlineGameOptionsPage::SetupCrashOptions()
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Prepare(flags & ~0x10ULL, 3);
+        w.Prepare(flags & ~(unsigned __int64)HINT_CONTINUE, PADARROW_UP_DOWN);
     } else {
         unsigned __int64 flags = w.m_prompts;
         if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Prepare(flags | 0x10, 3);
+        w.Prepare(flags | HINT_CONTINUE, PADARROW_UP_DOWN);
     }
 }
 
@@ -1272,7 +1282,7 @@ static __forceinline bool IdListIsEnabled(const CIdList *list, CgsID id)
     return true;
 }
 
-// The text id of a track variant (0x4E9 for an unknown one).
+// The text id of a track variant.
 static __forceinline int TrackTextId(CgsID id)
 {
     int t = TrackIndexOf(id);
@@ -1289,28 +1299,30 @@ void __stdcall SelectOnlineTrack(CB3OnlineGameOptionsPage *screen, CgsID id)
     if (screen->m_mode != CB3OnlineGameOptionsPage::MODE_RACE && screen->m_mode != CB3OnlineGameOptionsPage::MODE_ROAD_RAGE) {
         for (int i = 1; i < screen->m_numCrashEvents; i++) {
             if (screen->m_crashEvents[i] == id) {
-                unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
-                if (type != 0 && type != 6)
-                    g_widgetMgr.m_vOptionsSelect.SetItem(1, i, krItemTextCentreX[type]);
+                unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[CB3OnlineGameOptionsPage::CRASH_ROW_EVENT].kind;
+                if (type != OPTION_ACTION && type != OPTION_YES_NO)
+                    g_widgetMgr.m_vOptionsSelect.SetItem(CB3OnlineGameOptionsPage::CRASH_ROW_EVENT, i, krItemTextCentreX[type]);
                 screen->m_trackChoice = i;
                 return;
             }
         }
         return;
     }
+    // The track's region.
     for (int k = 0; k < 4; k++) {
         // ONLY-MATCHING: the id's low half is read from memory in every round.
         union { struct { unsigned lo, hi; } half; CgsID id; } key;
         key.half.lo = *(MATCH_VOLATILE unsigned *)&id;
         key.half.hi = ((unsigned *)&id)[1];
         if (screen->m_regions[k] == TrackIdRegion(key.id)) {
-            unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
-            if (type != 0 && type != 6)
-                g_widgetMgr.m_vOptionsSelect.SetItem(1, k, krItemTextCentreX[type]);
+            unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[CB3OnlineGameOptionsPage::ROW_REGION].kind;
+            if (type != OPTION_ACTION && type != OPTION_YES_NO)
+                g_widgetMgr.m_vOptionsSelect.SetItem(CB3OnlineGameOptionsPage::ROW_REGION, k, krItemTextCentreX[type]);
             screen->m_region = k;
             break;
         }
     }
+    // The open tracks of that region, after the first entry ("random").
     int region = screen->m_regions[screen->m_region];
     screen->m_numTracks = 1;
     // Must be a do-while, not a `for`.
@@ -1332,26 +1344,27 @@ void __stdcall SelectOnlineTrack(CB3OnlineGameOptionsPage *screen, CgsID id)
     }
     InitBodyChoice(&screen->m_options[CB3OnlineGameOptionsPage::ROW_TRACK], g_textBank->strings[TEXT_OPTION_TRACK], screen->m_trackTexts, screen->m_numTracks,
                    BodyDisabledT(&screen->m_options[CB3OnlineGameOptionsPage::ROW_MODE], screen->m_mode), 0);
-    g_widgetMgr.m_vOptionsSelect.SetItemEnabled(2, true);
+    // Selects the track.
+    g_widgetMgr.m_vOptionsSelect.SetItemEnabled(CB3OnlineGameOptionsPage::ROW_TRACK, true);
     for (int i = 1; i < screen->m_numTracks; i++) {
         if (screen->m_tracks[i] == id) {
-            unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
-            if (type != 0 && type != 6)
-                g_widgetMgr.m_vOptionsSelect.SetItem(2, i, krItemTextCentreX[type]);
+            unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[CB3OnlineGameOptionsPage::ROW_TRACK].kind;
+            if (type != OPTION_ACTION && type != OPTION_YES_NO)
+                g_widgetMgr.m_vOptionsSelect.SetItem(CB3OnlineGameOptionsPage::ROW_TRACK, i, krItemTextCentreX[type]);
             screen->m_trackChoice = i;
             break;
         }
     }
     if (IdListIsEnabled(&g_game.trackList, id)) {
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(3, 1, krItemTextCentreX[type]);
-        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, BodyDisabled(&screen->m_options[CB3OnlineGameOptionsPage::ROW_MODE], screen->m_mode));
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[CB3OnlineGameOptionsPage::ROW_LAPS].kind;
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
+            g_widgetMgr.m_vOptionsSelect.SetItem(CB3OnlineGameOptionsPage::ROW_LAPS, 1, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(CB3OnlineGameOptionsPage::ROW_LAPS, BodyDisabled(&screen->m_options[CB3OnlineGameOptionsPage::ROW_MODE], screen->m_mode));
     } else {
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
-        if (type != 0 && type != 6)
-            g_widgetMgr.m_vOptionsSelect.SetItem(3, screen->m_numLaps, krItemTextCentreX[type]);
-        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(3, true);
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[CB3OnlineGameOptionsPage::ROW_LAPS].kind;
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
+            g_widgetMgr.m_vOptionsSelect.SetItem(CB3OnlineGameOptionsPage::ROW_LAPS, screen->m_numLaps, krItemTextCentreX[type]);
+        g_widgetMgr.m_vOptionsSelect.SetItemEnabled(CB3OnlineGameOptionsPage::ROW_LAPS, true);
     }
 }
 

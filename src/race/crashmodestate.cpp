@@ -40,18 +40,18 @@
 #define g_score1 IN_OBJECT(g_world, 0x12ad98, int *)  // 0x00739798
 
 // FUNCTION: 0x00167ec0
-// The end of a crash event: starts the camera's flight over the wrecks (message 0xC). In split screen only for the player with
-// the higher score, whose view then is the one shown; the other player's cameras go to rest (0xE).
+// The end of a crash event: starts the camera's flight over the wrecks. In split screen only for the player with
+// the higher score, whose view then is the one shown; the other player's cameras go to rest.
 void StartAftermathCamera()
 {
     if (g_session && g_session == &g_special) {
         int lead = g_score0 <= g_score1;
-        ((CStateMachine *)&g_playerFlows[lead])->Notify(0xC, 0);
-        ((CStateMachine *)&g_playerFlows[lead != 1])->Notify(0xE, 0);
+        ((CStateMachine *)&g_playerFlows[lead])->Notify(CAMEVENT_AFTERMATH, 0);
+        ((CStateMachine *)&g_playerFlows[lead != 1])->Notify(CAMEVENT_INACTIVE, 0);
         g_graphicsManager.SetView(lead);    // 0x2F380
         return;
     }
-    ((CStateMachine *)&g_playerFlows[0])->Notify(0xC, 0);
+    ((CStateMachine *)&g_playerFlows[0])->Notify(CAMEVENT_AFTERMATH, 0);
 }
 extern CB3World g_world;                  // 0x0060EA00
 #include "game/locks.h"
@@ -95,34 +95,34 @@ void CB3PlayerCameraStateCrashMode::OnMessage(int msg, int context, int a, int b
         return;
     case STATEMSG_NOTIFY:
         switch (a) {
-        case 0xE:
+        case CAMEVENT_INACTIVE:
             sm->SetState(CAMSTATE_INACTIVE, 0);
             return;
-        case 0x11:
+        case CAMEVENT_IN_GAME:
             sm->SetState(CAMSTATE_IN_GAME, 0);
             return;
-        case 0x12:
+        case CAMEVENT_OUTRO:
             sm->SetState(CAMSTATE_OUTRO, 0);
             return;
-        case 0x14:
+        case CAMEVENT_REPLAY:
             sm->SetState(CAMSTATE_REPLAY, 0);
             return;
-        case 0x16:
+        case CAMEVENT_EDITOR:
             sm->SetState(CAMSTATE_EDITOR, b);
             return;
-        case 0xC:
+        case CAMEVENT_AFTERMATH:
             if (g_afterClipLoaded) {
-                flow->SetActiveBehaviour(0xD);
+                flow->SetActiveBehaviour(CAMVIEW_AFTERMATH);
                 flow->m_part.Reset();
             }
             return;
-        case 0xF:
+        case CAMEVENT_INTRO:
             sm->SetState(CAMSTATE_INTRO, b);
             return;
         case 0x19:
             ((CB3CrashCameraDirector *)&flow->m_part)->Start(true);
             return;
-        case 6:
+        case CAMEVENT_CRASHBREAKER:
             ((CB3BehaviourEffect *)flow->m_shake)->Start(0, 1);
             return;
         }

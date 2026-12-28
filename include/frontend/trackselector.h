@@ -16,7 +16,6 @@ public:
     void Release();                     // 0xCAEF0
 
     enum { kMaxTracks = 36, kMaxCrashEvents = 100 };
-
     // 0xCAE70: this=EDX, mode=EAX, region=ECX, index on the stack (ret 4).
     bool  Init(int mode, int region, int index);
     // 0xCB010 (this EAX): the next entry, wrapping round.
@@ -27,7 +26,7 @@ public:
     // the number of entries.
     int   BuildList();
 
-    int    m_mode;                      // +0x0C 0 = tracks, 1/2 = crash junctions
+    int    m_mode;                      // +0x0C CB3RecordsSelectPage::KIND_ (screenmgr.h): tracks, or crash junctions for the other two
     int    m_region;                    // +0x10
     int    m_count;                     // +0x14
     int    m_index;                     // +0x18

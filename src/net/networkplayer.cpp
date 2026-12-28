@@ -98,13 +98,13 @@ static __forceinline CNetPlayer *MsgPlayer(CNetSession *session, int id)
 }
 
 // FUNCTION: 0x000fd7d0 HandleConnectStamp
-// Second handler of message 6 (the player id is the header's `ack`, as in HandleSnapHeaderDelivered): a player in state 2 goes to
-// state 3 and is marked live. The session argument is not used; the game reads g_netSession.
+// The player has got our first message (the player id is the header's `ack`, as in HandleSnapHeaderDelivered): the two consoles
+// are connected. The session argument is not used; the game reads g_netSession.
 void HandleConnectStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
 {
     CNetPlayer *player = MsgPlayer(&g_netSession, msg->ack);
-    if (player && player->m_natState == 2) {
-        player->m_natState = 3;
+    if (player && player->m_natState == NATSTATE_FOUND) {
+        player->m_natState = NATSTATE_CONNECTED;
         player->m_live = true;
     }
 }
@@ -734,15 +734,15 @@ extern "C" int __cdecl sscanf(const char *s, const char *format, ...);     // 0x
 // FUNCTION: 0x001006c0 ?Prepare@CB3NetworkPlayer@@
 // Virtual slot 0: sets the player up for a new connection (dotted address, ids, race state) and
 // registers it as a voice peer.
-bool CB3NetworkPlayer::Prepare(const char *addr, int a28, int a4, int playerId, CNetRaceState *race)
+bool CB3NetworkPlayer::Prepare(const char *addr, int port, int transport, int playerId, CNetRaceState *race)
 {
     CNetPlayer *self = (CNetPlayer *)this;
     self->RegisterMessages();
     self->m_race = race;
     self->m_car = 0;
-    self->m_natState = 0;
+    self->m_natState = NATSTATE_NEW;
     self->m_inGame = 0;
-    // Three {ids[8] = -1, states[8] = 5} tables: ours, ours as last sent, the player's.
+    // Empty the three tables of ids and states: ours, ours as last sent, the player's.
     int *t0 = self->m_peerIds;
     int *t1 = self->m_sentPeerIds;
     int *t2 = self->m_receivedPeerIds;
@@ -750,9 +750,9 @@ bool CB3NetworkPlayer::Prepare(const char *addr, int a28, int a4, int playerId, 
         t0[i] = -1;
         t1[i] = -1;
         t2[i] = -1;
-        t0[8 + i] = 5;
-        t1[8 + i] = 5;
-        t2[8 + i] = 5;
+        t0[8 + i] = NATSTATE_NO_PLAYER;
+        t1[8 + i] = NATSTATE_NO_PLAYER;
+        t2[8 + i] = NATSTATE_NO_PLAYER;
     }
     self->m_lobbyInfo.name[0] = 0;
     self->m_lobbyInfo.address[0] = 0;
@@ -769,18 +769,18 @@ bool CB3NetworkPlayer::Prepare(const char *addr, int a28, int a4, int playerId, 
     g_netComms.m_voicePeers[g_netComms.m_numVoicePeers].addr[0] = 0;
     g_netComms.m_numVoicePeers++;
     for (int slot = 0; slot < self->m_numMsgSlots; slot++)
-        if (self->m_sendSlots[slot].type == 6)
+        if (self->m_sendSlots[slot].type == NETMSGTYPE_CONNECT)
             goto haveSlot;
     RegisterMessageType(self, NETMSGTYPE_CONNECT, &self->m_connectMsg, 0, 0x10, (int)NullFunction, (int)HandleConnectStamp, (int)&g_netSession);
 haveSlot:
     strncpy(m_addr, addr, sizeof(m_addr));
-    int a, b, c, d;
-    sscanf(m_addr, "%d.%d.%d.%d", &a, &b, &c, &d);
-    m_address = (((a << 8) + b << 8) + c << 8) + d;
+    int byte0, byte1, byte2, byte3;
+    sscanf(m_addr, "%d.%d.%d.%d", &byte0, &byte1, &byte2, &byte3);
+    m_address = (((byte0 << 8) + byte1 << 8) + byte2 << 8) + byte3;
     m_id = playerId;
     self->m_live = false;
-    m_port = a28;
-    m_transport = a4;
+    m_port = port;
+    m_transport = transport;
     return true;
 }
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
@@ -1128,6 +1128,17 @@ struct SNetRaceRec
     unsigned short stampsBehind;          // +0x1A96 how far the received stamp is behind
 };
 
+// The contact between two racers that a car message names (SPoseTail::eventKind); the smallest one that happened is sent.
+enum ENetContact
+{
+    NETCONTACT_TAKEDOWN      = 0,
+    NETCONTACT_SLAM          = 1,
+    NETCONTACT_SHUNT         = 2,
+    NETCONTACT_TRADING_PAINT = 3,
+    NETCONTACT_GRIND         = 4,
+    NETCONTACT_NONE          = 5
+};
+
 // Decoded tail of a received car message (filled by 0x103FB0 through its fourth stack argument).
 struct SPoseTail
 {
@@ -1145,7 +1156,7 @@ struct SPoseTail
     unsigned char byOther;             // which side of the contact the local racer is
     char          pad25[3];
     int           otherRacer;             // racer index of the other party
-    int           eventKind;             // event kind (0..4)
+    int           eventKind;             // ENetContact
 };
 
 // The player's controls, packed into three bytes.
@@ -1853,28 +1864,27 @@ struct CNetMsgBlob : CNetMsgHeader
 void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap);
 
 // FUNCTION: 0x001024c0 ?SendSnapshotStep@CNetPlayer@@
-// One step of sending the snapshot to this player in 1000-byte chunks (m_snapSendState: 0 post
-// the header message, 1 wait for its ack, 2 post chunk m_snapSendChunk, 3 wait for the chunk ack, 4
-// done). Returns true once every chunk was acknowledged.
+// One step of sending the snapshot to this player: the header, then blocks of 1000 bytes, each only after the player has
+// confirmed the one before. Returns true once every block was confirmed.
 bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
 {
     int chunks = (int)snap->hdr.size / 1000;
     if ((int)snap->hdr.size % 1000 != 0)
         chunks++;
     switch (m_snapSendState) {
-    case 0:
+    case SNAPSEND_HEADER:
         m_snapHeaderAcked = 0;
         m_newestStamp = 0xffff;
         m_snapSendChunk = 0;
         PostSnapshotMsg(&m_snapHeaderMsg, &g_snapshot);
-        m_snapSendState = 1;
+        m_snapSendState = SNAPSEND_WAIT_HEADER;
         return false;
-    case 1:
+    case SNAPSEND_WAIT_HEADER:
         if (m_snapHeaderAcked == 0)
             return false;
-        m_snapSendState = 2;
+        m_snapSendState = SNAPSEND_BLOCK;
         return false;
-    case 2: {
+    case SNAPSEND_BLOCK: {
         unsigned short clock = (unsigned short)g_netClock;
         if (clock == 0xffff)
             clock = 0;
@@ -1886,20 +1896,20 @@ bool CNetPlayer::SendSnapshotStep(const CSnapshotBuffer *snap, const void *data)
         else
             n = 1000;
         ((CNetMsgBlob *)&m_snapChunkMsg)->Post(n, (const char *)data + idx * 1000, idx * 1000);
-        m_snapSendState = 3;
+        m_snapSendState = SNAPSEND_WAIT_BLOCK;
         return false;
     }
-    case 3:
+    case SNAPSEND_WAIT_BLOCK:
         if (m_newestStamp != m_snapSendClock)
             return false;
         if (m_snapSendChunk == chunks - 1) {
-            m_snapSendState = 4;
+            m_snapSendState = SNAPSEND_DONE;
             return true;
         }
         m_snapSendChunk++;
-        m_snapSendState = 2;
+        m_snapSendState = SNAPSEND_BLOCK;
         return false;
-    case 4:
+    case SNAPSEND_DONE:
         return true;
     }
     return false;
@@ -1922,9 +1932,8 @@ struct SPlayerListMsg : CNetMsgHeader
 #define PEERS_MSG(p) (*(SPlayerListMsg *)&(p)->m_peersMsg)
 
 // FUNCTION: 0x00102610 ?SendPlayerList@@YIXHPAUCNetPlayer@@@Z
-// Rebuilds the player's table of (id, state) pairs from the session (unused slots are -1 / 5)
-// and, when it differs from the last sent copy and no message is pending, queues a type 9
-// message carrying the table (header at +0xC80).
+// Tells the player how this console reaches the others: fills the table of ids and states (ENatState) from the session anew and
+// sends it when it differs from the last one and the message before has gone out.
 void __fastcall SendPlayerList(int unused, CNetPlayer *p)
 {
     CNetPlayer *v = p;
@@ -1933,7 +1942,7 @@ void __fastcall SendPlayerList(int unused, CNetPlayer *p)
     int left = 8;
     do {
         state[-8] = -1;
-        *state++ = 5;
+        *state++ = NATSTATE_NO_PLAYER;
     } while (--left);
     int count = g_netSession.m_numPlayers;
     for (int i = 0; i < count; i++) {
@@ -1949,7 +1958,7 @@ void __fastcall SendPlayerList(int unused, CNetPlayer *p)
     }
     return;
 changed:
-    if (!(PEERS_MSG(v).flags & NETMSG_PENDING) && p->m_natState == 3) {
+    if (!(PEERS_MSG(v).flags & NETMSG_PENDING) && p->m_natState == NATSTATE_CONNECTED) {
         // The copy must count in bytes. ids stand 32 bytes in front of states in both tables.
         for (int k = 0; k < 32; k += 4) {
             *(int *)((char *)PEERS_MSG(v).ids + k) = *(const int *)((const char *)states + k - 32);
@@ -1962,7 +1971,7 @@ changed:
             PEERS_MSG(v).flags &= ~NETMSG_STALE;
         PEERS_MSG(v).stamp = clock;
         PEERS_MSG(v).flags |= NETMSG_PENDING;
-        PEERS_MSG(v).type = 9;
+        PEERS_MSG(v).type = NETMSGTYPE_PEERS;
         PEERS_MSG(v).reliable = 1;
         int i = 0;
         do {
@@ -2043,7 +2052,7 @@ static __forceinline void NetSlam(bool flag, CRacer *racer, CRaceProgress *other
 // The events that come with a player's car message. Each is sent several times, so after one the next five messages are
 // not looked at: `usedCrashBreaker` the player set off his crashbreaker (it goes off here too); `heartbreaker` he took the pickup that
 // blows up the others, so our car crashes and explodes; `scoreStealer` he took ours (message and sound). Then the
-// contact with another racer that the message names: 0 takedown, 1 slam, 2 shunt, 3 trading paint, 4 LinkRacer.
+// contact with another racer that the message names (ENetContact).
 void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
 {
     int &cooldown = p->m_eventCooldown;
@@ -2087,31 +2096,31 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
     if (tail->inactive && NetRaceFlag((CNetVObj *)p->m_race))
         NetRaceSetFlag((CNetVObj *)p->m_race, false);
     switch (tail->eventKind) {
-    case 4: {
+    case NETCONTACT_GRIND: {
         CRacer *other = g_raceState.racers[tail->otherRacer];
         if (tail->byOther) ((CRacer *)p->m_race)->progress.LinkRacer(other);
         else other->progress.LinkRacer((CRacer *)p->m_race);
         break;
     }
-    case 3: {
+    case NETCONTACT_TRADING_PAINT: {
         CRacer *other = g_raceState.racers[tail->otherRacer];
         if (tail->byOther) RegisterNetworkTradingPaint(true, other, &((CRacer *)p->m_race)->progress, 0);
         else RegisterNetworkTradingPaint(true, (CRacer *)p->m_race, &other->progress, 0);
         break;
     }
-    case 2: {
+    case NETCONTACT_SHUNT: {
         CRacer *other = g_raceState.racers[tail->otherRacer];
         if (tail->byOther) NetSlam(true, other, &((CRacer *)p->m_race)->progress);
         else NetSlam(true, (CRacer *)p->m_race, &other->progress);
         break;
     }
-    case 1: {
+    case NETCONTACT_SLAM: {
         CRacer *other = g_raceState.racers[tail->otherRacer];
         if (tail->byOther) NetSlam(false, other, &((CRacer *)p->m_race)->progress);
         else NetSlam(false, (CRacer *)p->m_race, &other->progress);
         break;
     }
-    case 0: {
+    case NETCONTACT_TAKEDOWN: {
         CRacer *other = g_raceState.racers[tail->otherRacer];
         if (tail->byOther) ScoreTakedown(other, &((CRacer *)p->m_race)->progress);
         else ScoreTakedown((CRacer *)p->m_race, &other->progress);
@@ -2130,7 +2139,7 @@ void ClearPlayerLive(CNetPlayer *p)
         unsigned char *b = (unsigned char *)&p->m_live;
         if (*b) {
             *b = 0;
-            p->m_natState = 0;
+            p->m_natState = NATSTATE_NEW;
         }
     }
 }
@@ -2227,7 +2236,7 @@ void PostMsg0A(CNetMsgHeader *m)
         clock = 0;
     if (m->flags & NETMSG_STALE)
         m->flags &= ~NETMSG_STALE;
-    m->type = 0x0a;
+    m->type = NETMSGTYPE_HELLO;
     m->stamp = clock;
     m->reliable = 1;
     m->flags |= NETMSG_PENDING;
@@ -2256,10 +2265,9 @@ static __forceinline unsigned char AngleByte(float ang)
 }
 
 // FUNCTION: 0x00102CA0
-// The three angle bytes of the matrix (inverse of BuildRotationBytes): a = roll-like
-// atan2(row0.y, row0.x), b = atan2(row1.z, row2.z), c = asin-like pitch from row0.z.
+// The turns of the matrix about the three axes, a byte each (inverse of BuildRotationBytes).
 // The references for the arguments of ATan2 must stay.
-void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, unsigned char *c)
+void ExtractRotationBytes(const CMatrix *m, unsigned char *aboutZ, unsigned char *aboutX, unsigned char *aboutY)
 {
     CMatrix t = *m;
     ClampUnit(t.row[0].z);
@@ -2280,9 +2288,9 @@ void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, 
         rollB = ATan2(t.row[1].x, y);
         rollA = 0.0f;
     }
-    *a = AngleByte(rollA);
-    *b = AngleByte(rollB);
-    *c = AngleByte(pitch);
+    *aboutZ = AngleByte(rollA);
+    *aboutX = AngleByte(rollB);
+    *aboutY = AngleByte(pitch);
 }
 
 // 0x005A3964: radians per angle byte (2*pi/255 style scale; set at run time).
@@ -2297,29 +2305,29 @@ static __forceinline CVec4 SinCosInline(float angle)
 }
 
 // FUNCTION: 0x00102FD0 BuildRotationBytes
-// Builds the rotation part of `out` (ESI) from three angle bytes (yaw-like a, pitch-like b, roll c).
-void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatrix *out)
+// Builds the rotation part of `out` (ESI) from the turns about the three axes, a byte each.
+void BuildRotationBytes(unsigned char aboutZ, unsigned char aboutX, unsigned char aboutY, CMatrix *out)
 {
-    float ang0 = (float)a * krByteStep - kPiRadians;
-    float ang1 = (float)b * krByteStep - kPiRadians;
-    float ang2 = (float)c * krByteStep - kPiRadians;
+    float angleZ = (float)aboutZ * krByteStep - kPiRadians;
+    float angleX = (float)aboutX * krByteStep - kPiRadians;
+    float angleY = (float)aboutY * krByteStep - kPiRadians;
     CVec4 v;
-    v = SinCosVec2(ang2, ang1);
-    CVec4 sc = SinCosInline(ang0);
-    float sA = sc.x;
-    float cA = sc.y;
-    float sinc = v.x, cosc = v.y, sinb = v.z, cosb = v.w;
-    out->row[0].x = cosc * cA;
-    out->row[0].y = cosc * sA;
-    out->row[0].z = 0.0f - sinc;
-    float t = sinb * cA;
-    out->row[1].x = t * sinc - cosb * sA;
-    out->row[1].y = sinb * sinc * sA + cosb * cA;
-    out->row[1].z = sinb * cosc;
-    float u = cosb * cA;
-    out->row[2].x = u * sinc + sinb * sA;
-    out->row[2].y = cosb * sinc * sA - t;
-    out->row[2].z = cosb * cosc;
+    v = SinCosVec2(angleY, angleX);
+    CVec4 sc = SinCosInline(angleZ);
+    float sinZ = sc.x;
+    float cosZ = sc.y;
+    float sinY = v.x, cosY = v.y, sinX = v.z, cosX = v.w;
+    out->row[0].x = cosY * cosZ;
+    out->row[0].y = cosY * sinZ;
+    out->row[0].z = 0.0f - sinY;
+    float sinXcosZ = sinX * cosZ;
+    out->row[1].x = sinXcosZ * sinY - cosX * sinZ;
+    out->row[1].y = sinX * sinY * sinZ + cosX * cosZ;
+    out->row[1].z = sinX * cosY;
+    float cosXcosZ = cosX * cosZ;
+    out->row[2].x = cosXcosZ * sinY + sinX * sinZ;
+    out->row[2].y = cosX * sinY * sinZ - sinXcosZ;
+    out->row[2].z = cosX * cosY;
 }
 
 // 0x0040A210: the margin (0.01) added to the bounds below.
@@ -2618,7 +2626,7 @@ void PostMsg08(CNetMsgHeader *m)
         clock = 0;
     if (m->flags & NETMSG_STALE)
         m->flags &= ~NETMSG_STALE;
-    m->type = 8;
+    m->type = NETMSGTYPE_CAR;
     m->stamp = clock;
     m->flags |= NETMSG_PENDING;
 }
@@ -2705,10 +2713,9 @@ bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, 
 }
 
 // FUNCTION: 0x001042a0
-// Which contact between racer `idx` and us the car message tells (0 takedown, 1 slam, 2 shunt, 3 trading paint, 4):
-// picks the first of five bit slots that is set in either mask at `idx` and encodes it in the
-// message byte at +0x2D (slot << 3 | idx, bit 6 = from the second mask); with none set the byte
-// becomes 0x28 (after a scan of the other network players that has no effect).
+// Writes the contact between racer `idx` and us into the car message (its byte at +0x2D): the first ENetContact whose bit is set
+// in either mask at `idx`, times 8, the racer in the low three bits, and bit 6 for the second mask. Without one the byte
+// becomes 0x28, NETCONTACT_NONE (after a scan of the other network players that has no effect).
 void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned char *b, int idx)
 {
     int c;
@@ -2736,7 +2743,7 @@ void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned ch
         for (int j = 0; j < g_raceState.numRacers; j++) {
             if (j == idx)
                 continue;
-            if (g_raceState.racers[j]->progress.kind != 2)
+            if (g_raceState.racers[j]->progress.kind != RACERKIND_NETWORK)
                 continue;
             if ((a[j] & bit) == bit)
                 break;
@@ -2757,7 +2764,7 @@ void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap)
         clock = 0;
     if (m->flags & NETMSG_STALE)
         m->flags &= ~NETMSG_STALE;
-    m->type = 0x12;
+    m->type = NETMSGTYPE_SNAP_HEADER;
     m->stamp = clock;
     m->reliable = 1;
     m->flags |= NETMSG_PENDING;

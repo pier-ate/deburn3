@@ -86,10 +86,10 @@ bool CB3OfflineSingleCrashLogic::Prepare()
     if (!g_replayRunning) {
         g_crashSceneActive = true;
         CStateMachine *flow0 = &g_playerFlows[0];
-        flow0->Notify(0xF, 0);
+        flow0->Notify(CAMEVENT_INTRO, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
-        flow1->Notify(0xF, 0);
-        m_state = 1;
+        flow1->Notify(CAMEVENT_INTRO, 0);
+        m_state = CRASHMODE_INTRO;
         m_loadingTrack = false;
     }
     g_aftermathTint = false;
@@ -106,7 +106,7 @@ bool CB3OfflineSingleCrashLogic::Prepare()
 // SetMode(6) with the scaled fade (the music player's inline SetMode).
 static __forceinline void SetMusicMode6()
 {
-    g_musicPlayer.SetModeForwarded(6);
+    g_musicPlayer.SetModeForwarded(MUSICMODE_CRASH);
 }
 
 struct CB3EffectsManager;
@@ -119,9 +119,9 @@ void ReturnToFrontEnd();                // 0x00023BD0
 bool __stdcall PrepareCrashAftermathPage(void *screen);    // 0x00072A30
 
 // FUNCTION: 0x00026050 ?Update@CB3OfflineSingleCrashLogic@@UAEXXZ
-// Slot 2 of the crash modes, once per frame. m_state: 1 the intro of the junction, then the track loads
-// (m_loadingTrack), 2 the screen with the event's goals (OnIntroFinished, when it closes, leads on to 3), 3 the run and the
-// crash, 4 the aftermath screen, 5 a pause before the menus, 6 over. Every state ends with the update of the racers' scores.
+// Slot 2 of the crash modes, once per frame: the intro of the junction, then the track loads
+// (m_loadingTrack), the screen with the event's goals (OnIntroFinished, when it closes, leads on to the run), the run and the
+// crash, the aftermath screen, or a pause before the menus. Every state ends with the update of the racers' scores.
 // Must stay: the do-while loop over the racers, the place of `hidden`, and the (char) cast.
 void CB3OfflineSingleCrashLogic::Update()
 {
@@ -130,16 +130,17 @@ void CB3OfflineSingleCrashLogic::Update()
     int numRacers = g_raceState.numRacers;
     int i;
     switch (m_state) {
-    case 1:
+    case CRASHMODE_INTRO:
+        // First the camera's flight over the junction, behind it the loading screen; then the track, and its info screen.
         if (m_loadingTrack) {
             SetMusicMode6();
             if (g_worldReady) {
                 CStateMachine *flow0 = &g_playerFlows[0];
-                flow0->Notify(0xf, 0);
+                flow0->Notify(CAMEVENT_INTRO, 0);
                 CStateMachine *flow1 = &g_playerFlows[1];
-                flow1->Notify(0xf, 0);
+                flow1->Notify(CAMEVENT_INTRO, 0);
                 g_menuFlow.SetState(kMenuStateChallengeInfo, 0);
-                m_state = 2;
+                m_state = CRASHMODE_INFO;
                 m_loadingTrack = false;
                 g_ambientMuted = true;
                 if (g_game.IsTeamCrashTwoPlayer())
@@ -151,14 +152,14 @@ void CB3OfflineSingleCrashLogic::Update()
                 }
             }
         } else {
-            g_musicPlayer.SetModeOol(4);
+            g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
             if (!m_introStarted) {
                 g_menuFlow.SetState(kMenuStateCrashIntro, 0);
                 m_introStarted = true;
                 m_loadingScreenLeft = false;
             }
             if ((char)NoFlowActive()) {
-                if (g_musicPlayer.m_state == 13) {
+                if (g_musicPlayer.m_state == MUSICSTATE_OFF) {
                     if (!m_loadingScreenLeft) {
                         FeExitScreen();
                         m_loadingScreenLeft = true;
@@ -167,12 +168,12 @@ void CB3OfflineSingleCrashLogic::Update()
             }
         }
         break;
-    case 2:
+    case CRASHMODE_INFO:
         SetMusicMode6();
         if (!g_graphicsManager.m_hudOn)
             g_graphicsManager.m_hudOn = true;
         break;
-    case 3:
+    case CRASHMODE_RUN:
         SetMusicMode6();
         i = 0;
         if (i < numRacers) {
@@ -196,12 +197,13 @@ void CB3OfflineSingleCrashLogic::Update()
             }
         }
         {
+            // has every player at this console finished?
             bool allDone = true;
             for (int i = 0; i < g_raceState.numLocal; i++) {
                 CRacer *r = &g_raceState.racerPool[i];
                 CStateMachine *flow = &g_playerFlows[i];
                 if (!r->progress.crashing && r->progress.state == RACESTATE_FINISHED) {
-                    flow->Notify(0x12, 0);
+                    flow->Notify(CAMEVENT_OUTRO, 0);
                     r->progress.watching = true;
                 }
                 if (r->progress.state != RACESTATE_FINISHED)
@@ -211,12 +213,12 @@ void CB3OfflineSingleCrashLogic::Update()
             bool finish = allDone;
             if (allDone && !g_replayPlaying) {
                 CScreenFlash *t = reinterpret_cast<CScreenFlash *>(&g_effectsManager);
-                if (t->m_mode == 0) {
+                if (t->m_mode == CScreenFlash::FLASH_NONE) {
                     t->m_time = 0.0f;
-                    t->m_mode = 1;
+                    t->m_mode = CScreenFlash::FLASH_WHITE;
                     t->m_duration = 0.5f;
                     finish = false;
-                } else if (t->m_mode == 1 && !(t->m_time > t->m_duration * 0.5f)) {
+                } else if (t->m_mode == CScreenFlash::FLASH_WHITE && !(t->m_time > t->m_duration * 0.5f)) {
                     finish = false;
                 }
             }
@@ -244,9 +246,9 @@ void CB3OfflineSingleCrashLogic::Update()
                             g_menuFlow.SetState(kMenuStateEventFinished, 0);
                         }
                     } else {
-                        g_hudManager.hudLayout = 0;
+                        g_hudManager.hudLayout = HUDTYPE_NONE;
                         g_hudManager.Setup();
-                        m_state = 4;
+                        m_state = CRASHMODE_AFTERMATH;
                         PrepareCrashAftermathPage(g_crashAftermathPage);
                         StartAftermathCamera();
                         BreakerRefresh(&g_breakerState);
@@ -262,7 +264,7 @@ void CB3OfflineSingleCrashLogic::Update()
                     }
                 } else {
                     m_finishTime = g_worldTime;
-                    m_state = 5;
+                    m_state = CRASHMODE_PAUSE;
                 }
             } else if (g_game.pausedBy == -1 && !g_replayPlaying) {
                 for (char p = 0; p < 2; p++) {
@@ -274,12 +276,12 @@ void CB3OfflineSingleCrashLogic::Update()
             }
         }
         break;
-    case 5:
+    case CRASHMODE_PAUSE:
         if (g_worldTime - m_finishTime > krResultTime) {
             m_finished51 = true;
             if (!g_replayPlaying)
                 ReturnToFrontEnd();
-            m_state = 6;
+            m_state = CRASHMODE_OVER;
         }
         break;
     }
@@ -296,15 +298,15 @@ int CB3OfflineSingleCrashLogic::GetTitleType()
     CTask *owner = g_game.current->owner;
     if (owner) {
         switch (owner->type) {
-        case 0:
-            return 10;
-        case 1:
-            return 6;
-        case 2:
-            return 15;
+        case CHALLENGETYPE_SINGLE:
+            return EVENTTITLE_SINGLE_CRASH;
+        case CHALLENGETYPE_SERIES:
+            return EVENTTITLE_CRASH;
+        case CHALLENGETYPE_CRASH_TOURNAMENT:
+            return EVENTTITLE_CRASH_PARTY;
         }
     }
-    return 10;
+    return EVENTTITLE_SINGLE_CRASH;
 }
 
 // FUNCTION: 0x000268d0 ?OnIntroFinished@CB3OfflineSingleCrashLogic@@UAEXXZ
@@ -312,11 +314,11 @@ int CB3OfflineSingleCrashLogic::GetTitleType()
 void CB3OfflineSingleCrashLogic::OnIntroFinished()
 {
     ChangeState(&g_menuFlow, kMenuStateGame, 0);
-    m_state = 3;
+    m_state = CRASHMODE_RUN;
     CStateMachine *flow0 = &g_playerFlows[0];
-    flow0->Notify(0x11, 0);
+    flow0->Notify(CAMEVENT_IN_GAME, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
-    flow1->Notify(0x11, 0);
+    flow1->Notify(CAMEVENT_IN_GAME, 0);
     g_raceClockHeld = false;
     if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();
@@ -335,7 +337,7 @@ void CB3OfflineSingleCrashLogic::StartLoadingTrack()
 }
 
 // FUNCTION: 0x000269c0 ?GetHUDType@CB3OfflineSingleCrashLogic@@UAEHXZ
-int CB3OfflineSingleCrashLogic::GetHUDType() { return 10; }
+int CB3OfflineSingleCrashLogic::GetHUDType() { return HUDTYPE_CRASH; }
 
 // FUNCTION: 0x000269d0
 bool CB3OfflineSingleCrashLogic::ClearUpCrash(int racerIndex)
@@ -355,11 +357,11 @@ bool CB3OfflineSingleCrashLogic::ClearUpCrash(int racerIndex)
 bool CB3OfflineSingleCrashLogic::StartReplay()
 {
     m_finished51 = false;
-    m_state = 3;
+    m_state = CRASHMODE_RUN;
     CStateMachine *flow0 = &g_playerFlows[0];
-    flow0->Notify(0x14, 0);
+    flow0->Notify(CAMEVENT_REPLAY, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
-    flow1->Notify(0x14, 0);
+    flow1->Notify(CAMEVENT_REPLAY, 0);
     return true;
 }
 
@@ -398,7 +400,7 @@ bool CB3OfflineSingleCrashLogic::HasStageFinished() { return m_finished51; }
 void CB3OfflineSingleCrashLogic::OnPostCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
-    if (racer->progress.kind == 0) {
+    if (racer->progress.kind == RACERKIND_PLAYER) {
         int player = racer->progress.playerIndex;
         m_timerB[player] = 4.0f;
         m_timerC[player] = 4.0f;
@@ -435,7 +437,7 @@ void CB3OfflineSingleCrashLogic::OnWorldPrepared()
 }
 
 // FUNCTION: 0x00026c10 ?IsAftermathPlaying@CB3OfflineSingleCrashLogic@@UAE_NXZ
-bool CB3OfflineSingleCrashLogic::IsAftermathPlaying() { if (m_state == 4) return true; return false; }
+bool CB3OfflineSingleCrashLogic::IsAftermathPlaying() { if (m_state == CRASHMODE_AFTERMATH) return true; return false; }
 
 // FUNCTION: 0x00026c20 ?EndEvent@CB3OfflineSingleCrashLogic@@QAEXXZ
 // The aftermath screen is left: the event is over, and unless a replay runs its results go to the menus.

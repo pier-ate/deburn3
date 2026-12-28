@@ -50,13 +50,13 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
     m_clearUpRequested2 = false;
     m_guestsReady = false;
     m_restartOrdered = false;
-    m_state = 1;
+    m_state = MODE_STATE_LAUNCH;
     RwXbSetRenderState(0x7F, 0x80000001);
     g_frameTimerMode = 2;
     g_crashSceneActive = true;
     m_crashResultsSent = false;
     CStateMachine &flow = g_playerFlows[0];
-    flow.Notify(0xF, 0);
+    flow.Notify(CAMEVENT_INTRO, 0);
     m_crashNode[0] = 0;
     m_crashNode[1] = 0;
     m_statusArrived = false;
@@ -67,44 +67,43 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
 }
 
 // FUNCTION: 0x000284e0
-// The mode's state machine (per frame). 0 to 6 are those of CB3OnlineCompCrashLogic::Update (onlinecrashtour.cpp), 6 the run.
-// Then: 7 send my result, 8 wait for everybody's, 10 the results are up: the owner's Continue orders the next start, 11 wait
-// until the order has arrived, 12 start again, 13 over. The loops' player count `n` must stay read once.
+// The mode's state machine (per frame): up to the run as in CB3OnlineCompCrashLogic::Update (onlinecrashtour.cpp), then the
+// results; the owner's Continue orders the next start. The loops' player count `n` must stay read once.
 void CB3OnlineCoOpCrashLogic::Update()
 {
     g_netSession.UpdateHostKeepAlive(0);
-    if (m_state == 13)
+    if (m_state == STATE_OVER)
         return;
     if (m_guestsReady)
-        m_state = 12;
+        m_state = STATE_START_ROUND;
     switch (m_state) {
-    case 0:
-        m_state = 1;
+    case MODE_STATE_START:
+        m_state = MODE_STATE_LAUNCH;
         break;
-    case 1:
-        g_musicPlayer.SetModeOol(4);
+    case MODE_STATE_LAUNCH:
+        g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         if (UpdateLaunch(true, true))
-            m_state = 2;
+            m_state = MODE_STATE_PREPARE_COUNTDOWN;
         break;
-    case 2:
+    case MODE_STATE_PREPARE_COUNTDOWN:
         if (UpdateStartWait()) {
             BeginCountdownSync();
-            m_state = g_netSession.IsGameOwner() ? 3 : 4;
+            m_state = g_netSession.IsGameOwner() ? MODE_STATE_WAIT_INIT_HOST : MODE_STATE_WAIT_INIT_CLIENT;
         }
         break;
-    case 3:
+    case MODE_STATE_WAIT_INIT_HOST:
         if (UpdateWaitInitCountdownHost(this))
-            m_state = 5;
+            m_state = MODE_STATE_WAIT_COUNTDOWN;
         break;
-    case 4:
+    case MODE_STATE_WAIT_INIT_CLIENT:
         if (UpdateWaitInitCountdownClient(this))
-            m_state = 5;
+            m_state = MODE_STATE_WAIT_COUNTDOWN;
         break;
-    case 5:
+    case MODE_STATE_WAIT_COUNTDOWN:
         UpdateWaitCountdown();
         break;
-    case 6:
-        g_musicPlayer.SetModeOol(5);
+    case MODE_STATE_RACING:
+        g_musicPlayer.SetModeOol(MUSICMODE_RACE);
         if (m_hudWasHidden) {
             if (m_clearUpRequested)
                 g_raceState.racerPool[0].Retire(FINISH_CRASHED);
@@ -112,29 +111,29 @@ void CB3OnlineCoOpCrashLogic::Update()
             m_hudWasHidden = true;
         }
         if (UpdateRacing()) {
-            if (g_localFinishState == 1) {
+            if (g_localFinishState == FINISH_FINISHED) {
                 CStateMachine &flow = g_playerFlows[0];
-                flow.Notify(0x12, 0);
+                flow.Notify(CAMEVENT_OUTRO, 0);
                 g_raceState.racerPool[0].progress.watching = true;
             }
             ReturnToFrontEndIfNeeded();
-            m_state = 7;
+            m_state = STATE_SEND_RESULT;
         } else {
             QuitIfRequested();
         }
         break;
-    case 7:
+    case STATE_SEND_RESULT:
         ClearOnlinePadShort();
         if (UpdateSendResults()) {
             m_crashResultsSent = true;
-            m_state = 8;
+            m_state = STATE_WAIT_RESULTS;
         }
         break;
-    case 8:
+    case STATE_WAIT_RESULTS:
         if (UpdateSyncResults())
-            m_state = 10;
+            m_state = STATE_RESULTS;
         break;
-    case 10:
+    case STATE_RESULTS:
         if (g_netSession.IsGameOwner() && m_secondContinuePressed) {
             int n = g_netSession.m_numPlayers;
             for (int i = 0; i < n; i++) {
@@ -142,10 +141,10 @@ void CB3OnlineCoOpCrashLogic::Update()
                 if (p)
                     ((CNetMsgGameModeStatus *)&p->m_modeMsg)->Post(8);
             }
-            m_state = 11;
+            m_state = STATE_WAIT_ORDER_SENT;
         }
         break;
-    case 11: {
+    case STATE_WAIT_ORDER_SENT: {
         int n = g_netSession.m_numPlayers;
         bool all = true;
         for (int i = 0; i < n; i++) {
@@ -154,16 +153,16 @@ void CB3OnlineCoOpCrashLogic::Update()
                 all = false;
         }
         if (m_restartOrdered || all)
-            m_state = 12;
+            m_state = STATE_START_ROUND;
         break;
     }
-    case 12:
+    case STATE_START_ROUND:
         g_netSession.PrepareSyncTime();
         g_feFade.CloseScreen();
         g_netSession.ResetNetworkTime();
         g_netSession.ClearPendingMessages(false);
         g_eventRequest.Start();
-        m_state = 13;
+        m_state = STATE_OVER;
         break;
     }
 }
@@ -177,7 +176,7 @@ void CB3OnlineCoOpCrashLogic::OnIntroFinished()
             g_netSession.m_players[i]->ClearPendingMessages();
     }
     g_netSession.ResetSlots();
-    m_state = 6;
+    m_state = MODE_STATE_RACING;
 }
 
 // FUNCTION: 0x000287f0
@@ -232,7 +231,7 @@ void CB3OnlineCoOpCrashLogic::LeaveLobby()
 bool CB3OnlineCoOpCrashLogic::AllowRestartButton()
 {
     if (LobbyIface().IsConnected() || g_modeOnlineStage) {
-        if (IsSessionHost(&LobbyIface()) && m_state >= 10 && m_state <= 12)
+        if (IsSessionHost(&LobbyIface()) && m_state >= STATE_RESULTS && m_state <= STATE_START_ROUND)
             return true;
     }
     return false;
@@ -247,11 +246,11 @@ void CModeCRacing::OnWorldPrepared()
     CB3StageLogic::OnWorldPrepared();
 }
 
-// Slot 63. This mode never gets into state 9, so always false.
+// Slot 63. This mode never gets into that state, so always false.
 // FUNCTION: 0x00028940
 bool CB3OnlineCoOpCrashLogic::IsAftermathPlaying()
 {
-    if (m_state == 9)
+    if (m_state == STATE_AFTERMATH)
         return true;
     return false;
 }

@@ -36,6 +36,7 @@ inline float UnplacedConstants203(float r) { return r * krPopupWidth; }
 #include "cg1/wstring.h"
 #include "input/options.h"
 #include "gamemodes/memorytable.h"
+#include "frontend/flow.h"              // LANGUAGE_
 
 // A text bank file as loaded: a count and a table of string offsets, relocated in place.
 struct CTextBankFile
@@ -76,6 +77,15 @@ bool CB3Game::SetHeadBank(void *data)
     return true;
 }
 
+// The buttons of the language box. Nothing is done when Swedish is picked.
+enum
+{
+    kAnswerEnglish = ANSWER_FIRST_LANGUAGE,
+    kAnswerDutch,
+    kAnswerSpanish,
+    kAnswerSwedish
+};
+
 // FUNCTION: 0x000774b0
 // Becomes the current screen and asks for a language, starting on the console's. The backdrop must be opened with
 // the inline OpenBackground.
@@ -88,28 +98,28 @@ bool CB3LanguageSelectPage::Activate()
     g_language = GetGameLanguage();
     int initial;
     switch (g_language) {
-    case 0:
-        initial = 6;
+    case LANGUAGE_ENGLISH_UK:
+        initial = kAnswerEnglish;
         break;
-    case 10:
-        initial = 7;
+    case LANGUAGE_DUTCH:
+        initial = kAnswerDutch;
         break;
-    case 5:
-        initial = 8;
+    case LANGUAGE_SPANISH:
+        initial = kAnswerSpanish;
         break;
-    case 11:
-        initial = 9;
+    case LANGUAGE_SWEDISH:
+        initial = kAnswerSwedish;
         break;
     default:
-        initial = 6;
+        initial = kAnswerEnglish;
         break;
     }
 
     OpenBackground(&g_widgetMgr.m_background, 3);
-    g_widgetMgr.m_messageBox.SetPrompt(8, m_title, initial, false);
-    g_widgetMgr.m_prompts.Prepare(4, 15);
+    g_widgetMgr.m_messageBox.SetPrompt(MSGBOX_LANGUAGES, m_title, initial, false);
+    g_widgetMgr.m_prompts.Prepare(HINT_SELECT, PADARROW_ALL);
     m_chosen = false;
-    m_state = 1;
+    m_state = STATE_START;
     m_globalBuf = g_textBankBuffer;
     m_headBuf = g_headBankBuffer;
     return true;
@@ -128,22 +138,22 @@ void CB3LanguageSelectPage::Update()
 
     if (!m_chosen) {
         switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
-        case 6:
+        case kAnswerEnglish:
             globalName = "Data/GlobalEn.bin";
             headName = "Data/HeadEn.bin";
-            g_language = 0;
+            g_language = LANGUAGE_ENGLISH_UK;
             m_chosen = true;
             break;
-        case 7:
+        case kAnswerDutch:
             globalName = "Data/GlobalDu.bin";
             headName = "Data/HeadDu.bin";
-            g_language = 10;
+            g_language = LANGUAGE_DUTCH;
             m_chosen = true;
             break;
-        case 8:
+        case kAnswerSpanish:
             globalName = "Data/GlobalSp.bin";
             headName = "Data/HeadSp.bin";
-            g_language = 5;
+            g_language = LANGUAGE_SPANISH;
             m_chosen = true;
             break;
         default:
@@ -155,22 +165,22 @@ void CB3LanguageSelectPage::Update()
     }
 
     switch (m_state) {
-    case 1:
-    case 0x18:
+    case STATE_START:
+    case STATE_RELEASED:
         if (m_globalBuf) {
             g_loadQueue.Load(globalName, &m_globalLoaded, m_globalBuf, g_memoryManager.m_globalText.size);
             g_loadQueue.Load(headName, &m_headLoaded, m_headBuf, g_memoryManager.m_headText.size);
-            m_state = 2;
+            m_state = STATE_LOADING;
         }
         break;
-    case 2:
+    case STATE_LOADING:
         if (m_globalLoaded && m_headLoaded) {
             g_game.SetTextBank(m_globalBuf);
             g_game.SetHeadBank(m_headBuf);
-            m_state = 0x17;
+            m_state = STATE_DONE;
             g_feFade.m_pad = g_game.input.acceptPad;
             g_eventRequest.m_languagePicked = true;
-            g_feFade.m_result = 1;
+            g_feFade.m_result = CFeFade::RESULT_DONE;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -183,5 +193,5 @@ void CB3LanguageSelectPage::Update()
 // FUNCTION: 0x000778c0
 void CB3LanguageSelectPage::Release()
 {
-    m_state = 0x18;
+    m_state = STATE_RELEASED;
 }

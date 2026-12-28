@@ -94,16 +94,16 @@ static __forceinline bool ActivateModeFlag38()
 }
 
 // FUNCTION: 0x00085f70?Activate@CB3PausePage@@QAE_N_N0@Z
-// Makes the screen current and builds its menu. The online form (`a`) has seven fixed rows. The other one has RESUME,
+// Makes the screen current and builds its menu. The online form (`online`) has seven fixed rows. The other one has RESUME,
 // restart (not in Crash Party), restart the Grand Prix (in a series, after its first race), audio, controllers and a last
 // row that ends the session or quits. The title is "PAUSED", in the two-player crash game with the number
 // of the player who paused. The online form also builds the voice row and reads the voice state.
-bool CB3PausePage::Activate(bool a, bool instant)
+bool CB3PausePage::Activate(bool online, bool instant)
 {
     CB3PausePage *v = this;
     int count = 0;
     MakeCurrent(instant);
-    v->m_online = a;
+    v->m_online = online;
     v->m_canEndSession = false;
     v->m_left = false;
     if (instant)
@@ -111,6 +111,7 @@ bool CB3PausePage::Activate(bool a, bool instant)
     else
         count = v->m_list.pos;
     CMenuItem *items = v->m_items;
+    // The rows of an online game are always the same (ONLINEROW_).
     if (v->m_online) {
         items[0].text = g_textBank->strings[TEXT_RESUME];
         items[0].disabled = false;
@@ -139,13 +140,13 @@ bool CB3PausePage::Activate(bool a, bool instant)
         items[0].text = g_textBank->strings[TEXT_RESUME];
         items[0].disabled = false;
         items[0].isNew = false;
-        v->m_action[0] = 0;
+        v->m_action[0] = ACTION_RESUME;
         int n = 1;
         if (!ActivateModeFlag38()) {
             items[n].text = g_textBank->strings[TEXT_RESTART];
             items[n].disabled = false;
             items[n].isNew = false;
-            v->m_action[n] = n;
+            v->m_action[n] = n;         // ACTION_RESTART, and below ACTION_RESTART_GP
             n++;
             if (g_session && g_session->owner == (CTask *)&g_game.series
                 && g_game.series.stage > 0) {
@@ -160,16 +161,17 @@ bool CB3PausePage::Activate(bool a, bool instant)
         v->m_items[n].text = g_textBank->strings[TEXT_AUDIO];
         v->m_items[n].disabled = false;
         v->m_items[n].isNew = false;
-        v->m_action[n] = 3;
+        v->m_action[n] = ACTION_AUDIO;
         n++;
         v->m_items[n].text = g_textBank->strings[TEXT_CONTROLLERS];
         v->m_items[n].disabled = false;
         v->m_items[n].isNew = false;
-        v->m_action[n] = 4;
+        v->m_action[n] = ACTION_CONTROLLERS;
         n++;
+        // The last row ends the session, goes back to Crash Nav or quits.
         if (g_session && SessionMode()->CanEndEarly()) {
             v->m_canEndSession = true;
-            bool none = g_raceState.racerPool[0].progress.finishReason == 0;
+            bool none = g_raceState.racerPool[0].progress.finishReason == FINISH_NONE;
             v->m_items[n].text = g_textBank->strings[TEXT_END_SESSION];
             v->m_items[n].disabled = !none;
         } else {
@@ -180,11 +182,12 @@ bool CB3PausePage::Activate(bool a, bool instant)
             v->m_items[n].disabled = false;
         }
         v->m_items[n].isNew = false;
-        v->m_action[n] = 5;
+        v->m_action[n] = ACTION_QUIT;
         n++;
         v->m_list.pos = count;
         v->m_list.count = n;
     }
+    // The heading: "PAUSED", or which player paused.
     const unsigned short *title = g_textBank->strings[TEXT_PAUSED];
     if (!v->m_online && g_session && g_session == &g_special) {
         unsigned short *buf = g_feFade.m_strings.m_next;
@@ -196,12 +199,12 @@ bool CB3PausePage::Activate(bool a, bool instant)
         FormatInt(&number, buf, g_textBank->strings[TEXT_PAUSED_BY_PLAYER]);
         title = buf;
     }
-    g_widgetMgr.m_heading.SetText(5, title);
+    g_widgetMgr.m_heading.SetText(HEADING_PLAIN, title);
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, krScreenWidth, false);
-    g_widgetMgr.m_prompts.Prepare(0x184, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_SELECT | HINT_RESUME | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     FeFaderBegin(&g_widgetMgr.m_background, 7);
-    v->m_state = 6;
+    v->m_state = STATE_MENU;
     if (v->m_online) {
         BuildVoiceRow(this);
         v->m_voiceMode = g_netComms.m_voiceModeWanted;
@@ -210,49 +213,47 @@ bool CB3PausePage::Activate(bool a, bool instant)
     return true;
 }
 
-// Opens the exit screen's prompt (slot 7) with `text` and the captions of its two buttons.
+// Opens the message box with YES and NO under the question `text`.
 static __forceinline void ExitMenuPrompt(const unsigned short **strings, const unsigned short *text)
 {
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
-    if (g_promptButtons[7].first <= 9)
-        button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
-    if (g_promptButtons[7].second <= 9)
-        button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
-    g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, false);
+    if (g_promptButtons[MSGBOX_YES_NO].first <= 9)
+        button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].first]];
+    if (g_promptButtons[MSGBOX_YES_NO].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].second]];
+    g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_YES_NO, text, button1, button2, ANSWER_NO, false);
     g_sfx.PlaySelect();
 }
 void BuildVoiceRow(CB3PausePage *screen);
 void ToggleOnlinePresence(CB3PausePage *screen);
 
 // FUNCTION: 0x000863f0
-// The menu's input while no prompt is open (state 6). On accept it runs the row's action (leave, change
-// the voice mode or buddy presence, or open a prompt with the two button captions); otherwise up/down move
+// The menu's input while no question is open. On accept it runs the row's action (leave, change
+// the voice mode or buddy presence, or open a question); otherwise up/down move
 // the cursor, a changed headset state rebuilds the voice row, and START closes the menu.
-// The rows online (m_online): 0 resume, 1 retire, 2 audio, 3 controllers, 4 quit to the lobby, 5 the voice's output,
-// 6 appear offline. Otherwise m_action says it: 0 resume, 1 restart, 2 restart the Grand Prix, 3 audio, 4 controllers,
-// 5 end the session or quit.
 void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
     CPad *pl = player;
     CB3PausePage *s = screen;
     const unsigned short **strings;
+    // A picks the row.
     if (pl->menu.rep[kMenuSelect].pressed != 0) {
         int idx = s->m_list.pos;
         if (s->m_items[idx].disabled)
             return;
         if (s->m_online) {
             switch (idx) {
-            case 0:
-                g_feFade.m_result = 6;
+            case CB3PausePage::ONLINEROW_RESUME:
+                g_feFade.m_result = CFeFade::RESULT_RESUME;
                 g_feFade.m_startFlag = true;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
                 return;
-            case 4:
-                s->m_state = 0;
+            case CB3PausePage::ONLINEROW_QUIT_TO_LOBBY:
+                s->m_state = CB3PausePage::STATE_ASK_QUIT;
                 if (g_hostPlayerId == g_netSession.m_localPlayerId) {
                     strings = g_textBank->strings;
                     ExitMenuPrompt(strings, strings[TEXT_ASK_LEAVE_ENDS_THIS_SESSION]);
@@ -261,28 +262,28 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
                     ExitMenuPrompt(strings, strings[TEXT_ASK_QUIT]);
                 }
                 return;
-            case 1:
-                s->m_state = 1;
+            case CB3PausePage::ONLINEROW_RETIRE:
+                s->m_state = CB3PausePage::STATE_ASK_RETIRE;
                 strings = g_textBank->strings;
                 ExitMenuPrompt(strings, strings[TEXT_ASK_RETIRE_PAUSED]);
                 return;
-            case 2:
+            case CB3PausePage::ONLINEROW_AUDIO:
                 s->m_left = true;
-                g_feFade.m_result = 0x4C;
+                g_feFade.m_result = CFeFade::RESULT_SOUND_OPTIONS;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
                 return;
-            case 5:
+            case CB3PausePage::ONLINEROW_VOICE:
                 g_netComms.CycleVoiceMode();
                 return;
-            case 6:
+            case CB3PausePage::ONLINEROW_PRESENCE:
                 ToggleOnlinePresence(screen);
                 return;
-            case 3:
+            case CB3PausePage::ONLINEROW_CONTROLLERS:
                 s->m_left = true;
-                g_feFade.m_result = 0x4D;
+                g_feFade.m_result = CFeFade::RESULT_PAD_OPTIONS;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -293,49 +294,49 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
             }
         }
         switch (s->m_action[idx]) {
-        case 0:
-            g_feFade.m_result = 6;
+        case CB3PausePage::ACTION_RESUME:
+            g_feFade.m_result = CFeFade::RESULT_RESUME;
             g_feFade.m_startFlag = true;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
-        case 1:
-            s->m_state = 2;
+        case CB3PausePage::ACTION_RESTART:
+            s->m_state = CB3PausePage::STATE_ASK_RESTART;
             strings = g_textBank->strings;
             ExitMenuPrompt(strings, strings[TEXT_ASK_RESTART_EVENT]);
             return;
-        case 2:
-            s->m_state = 3;
+        case CB3PausePage::ACTION_RESTART_GP:
+            s->m_state = CB3PausePage::STATE_ASK_RESTART_GP;
             strings = g_textBank->strings;
             ExitMenuPrompt(strings, strings[TEXT_ASK_RESTART_GRAND_PRIX]);
             return;
-        case 3:
+        case CB3PausePage::ACTION_AUDIO:
             s->m_left = true;
-            g_feFade.m_result = 0x4C;
+            g_feFade.m_result = CFeFade::RESULT_SOUND_OPTIONS;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
-        case 4:
+        case CB3PausePage::ACTION_CONTROLLERS:
             s->m_left = true;
-            g_feFade.m_result = 0x4D;
+            g_feFade.m_result = CFeFade::RESULT_PAD_OPTIONS;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
-        case 5:
+        case CB3PausePage::ACTION_QUIT:
             if (s->m_canEndSession) {
-                s->m_state = 4;
+                s->m_state = CB3PausePage::STATE_ASK_END_SESSION;
                 strings = g_textBank->strings;
                 ExitMenuPrompt(strings, strings[TEXT_ASK_END_SESSION]);
             } else {
-                int msg = 0x12F;
+                int msg = TEXT_ASK_QUIT_EVENT_PAUSED;
                 if (g_game.IsInSeries())
-                    msg = 0x130;
-                s->m_state = 0;
+                    msg = TEXT_ASK_QUIT_GP_PAUSED;
+                s->m_state = CB3PausePage::STATE_ASK_QUIT;
                 strings = g_textBank->strings;
                 ExitMenuPrompt(strings, strings[msg]);
             }
@@ -356,6 +357,7 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
             return;
         }
     }
+    // Online: a headset that is put in or taken out, or a new voice mode, changes the text of the voice row.
     if (s->m_online) {
         if (s->m_voiceMode == g_netComms.m_voiceModeWanted) {
             if (s->m_headset) {
@@ -373,17 +375,18 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, CPad *player)
         s->m_headset = !g_netComms.m_voip ? false : (bool)(((unsigned)VoipLocal(g_netComms.m_voip) >> 6) & 1);
     }
 padCheck:
+    // START goes on with the game.
     CPadDevice *pad = pl->device;
-    float v = 0.0f;
+    float start = 0.0f;
     if (pad->connected) {
-        v = pad->value[kPadStart];
+        start = pad->value[kPadStart];
         if (!pad->isDown[kPadStart] || pad->wasDown[kPadStart])
-            v = 0.0f;
+            start = 0.0f;
     }
-    if (Abs(v) > 0.15f)
+    if (Abs(start) > 0.15f)
         pl->lastActive = g_audioTime;
-    if (v > 0.0f) {
-        g_feFade.m_result = 6;
+    if (start > 0.0f) {
+        g_feFade.m_result = CFeFade::RESULT_RESUME;
         g_feFade.m_startFlag = true;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -392,13 +395,13 @@ padCheck:
 }
 
 // FUNCTION: 0x00086800
-// The answer to question 1 (retire, online only): NO (5) returns to the menu (state 6), YES (4) leaves with result 9.
+// The answer to the question about retiring (online only): NO returns to the menu, YES leaves it.
 void CB3PausePage::UpdateRetirePrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
-    case 5:
-        m_state = 6;
+    case ANSWER_NO:
+        m_state = STATE_MENU;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -408,8 +411,8 @@ void CB3PausePage::UpdateRetirePrompt(int player)
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         break;
-    case 4:
-        g_feFade.m_result = 9;
+    case ANSWER_YES:
+        g_feFade.m_result = CFeFade::RESULT_RETIRE;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -425,13 +428,13 @@ void CB3PausePage::UpdateRetirePrompt(int player)
 }
 
 // FUNCTION: 0x00086910
-// The answer to question 0 (quit the event): as UpdateRetirePrompt, but YES leaves with result 0xB.
+// The answer to the question about quitting the event: as UpdateRetirePrompt, with another result.
 void CB3PausePage::UpdateLeavePrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
-    case 5:
-        m_state = 6;
+    case ANSWER_NO:
+        m_state = STATE_MENU;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -441,8 +444,8 @@ void CB3PausePage::UpdateLeavePrompt(int player)
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         break;
-    case 4:
-        g_feFade.m_result = 0xb;
+    case ANSWER_YES:
+        g_feFade.m_result = CFeFade::RESULT_QUIT_EVENT;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -458,13 +461,13 @@ void CB3PausePage::UpdateLeavePrompt(int player)
 }
 
 // FUNCTION: 0x00086a20
-// The answer to questions 2 and 3 (start again): YES leaves with result 8 (this race once more) for question 2 in a series
-// that has passed its first stage, else with 7 (from the start).
+// The answer to the two questions about starting again: YES to "restart the event" in a Grand Prix that has passed its first
+// race runs this race once more, else everything starts again.
 void CB3PausePage::UpdateStartAgainPrompt(int player)
 {
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
-    case 5:
-        m_state = 6;
+    case ANSWER_NO:
+        m_state = STATE_MENU;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -474,12 +477,12 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
         }
         break;
-    case 4:
+    case ANSWER_YES:
         if (g_session && g_session->owner == (CTask *)&g_game.series && g_game.series.stage > 0
-            && m_state == 2)
-            g_feFade.m_result = 8;
+            && m_state == STATE_ASK_RESTART)
+            g_feFade.m_result = CFeFade::RESULT_RESTART_STAGE;
         else
-            g_feFade.m_result = 7;
+            g_feFade.m_result = CFeFade::RESULT_RESTART;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -495,16 +498,16 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
 }
 
 // FUNCTION: 0x00086b50
-// The answer to question 4 (end the session): YES (4) retires the first racer, which ends the event, and closes the menu
-// (result 6), NO (5) returns to the menu.
+// The answer to the question about ending the session: YES retires the first racer, which ends the event, and closes the
+// menu, NO returns to the menu.
 void CB3PausePage::UpdateEndSessionPrompt(int player)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    const int kResultAccept = 4;
-    const int kResultBack = 5;
+    const int kResultAccept = ANSWER_YES;
+    const int kResultBack = ANSWER_NO;
     switch (g_widgetMgr.m_messageBox.Poll((char)player, true)) {
     case kResultBack:
-        m_state = 6;
+        m_state = STATE_MENU;
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
@@ -516,7 +519,7 @@ void CB3PausePage::UpdateEndSessionPrompt(int player)
         break;
     case kResultAccept:
         g_raceState.racerPool[0].Retire(1);
-        g_feFade.m_result = 6;
+        g_feFade.m_result = CFeFade::RESULT_RESUME;
         g_feFade.m_startFlag = true;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -532,7 +535,7 @@ void CB3PausePage::UpdateEndSessionPrompt(int player)
 }
 
 // FUNCTION: 0x00086c60
-// Per-frame update while the screen is shown (phase 5): the menu, or the question that is open (m_state). The menu closes by
+// Per-frame update while the screen is shown: the menu, or the question that is open (m_state). The menu closes by
 // itself when nobody holds the pause any more (pausedBy -1).
 void CB3PausePage::Update()
 {
@@ -545,7 +548,7 @@ void CB3PausePage::Update()
     } else {
         player = g_game.pausedBy;
         if (player < 0) {
-            g_feFade.m_result = 6;
+            g_feFade.m_result = CFeFade::RESULT_RESUME;
             g_feFade.m_startFlag = true;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -554,20 +557,20 @@ void CB3PausePage::Update()
         }
     }
     switch (view->m_state) {
-    case 6:
+    case STATE_MENU:
         UpdatePauseMakeChoice(this, &g_onlinePlayers[(&g_onlineActivePlayer)[(char)player]]);
         break;
-    case 1:
+    case STATE_ASK_RETIRE:
         UpdateRetirePrompt(player);
         break;
-    case 0:
+    case STATE_ASK_QUIT:
         UpdateLeavePrompt(player);
         break;
-    case 2:
-    case 3:
+    case STATE_ASK_RESTART:
+    case STATE_ASK_RESTART_GP:
         UpdateStartAgainPrompt(player);
         break;
-    case 4:
+    case STATE_ASK_END_SESSION:
         UpdateEndSessionPrompt(player);
         break;
     case 5:
@@ -632,12 +635,12 @@ void ToggleOnlinePresence(CB3PausePage *screen)
         g_buddyClient.m_state = BUDDYSTATE_ONLINE;
         BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
         BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
-        text = 0xD5E;
+        text = TEXT_APPEAR_OFFLINE;
     } else {
         g_buddyClient.m_state = BUDDYSTATE_6;
         BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
         BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_presence, &g_buddyClient, 0);
-        text = 0xD5F;
+        text = TEXT_APPEAR_ONLINE;
     }
     view->m_items[6].text = g_textBank->strings[text];
     view->m_items[6].disabled = false;

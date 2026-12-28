@@ -71,21 +71,21 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     ((CB3OnlineLoginToLobbyPage *)screen)->m_unusedText = text;
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[TEXT_SIGNING_IN_TITLE]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SIGNING_IN_TITLE]);
     g_widgetMgr.m_background.Open(0);
     const unsigned short *help = g_textBank->strings[TEXT_SIGNING_IN_TO_EA_DOTS];
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = help;
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
-    g_widgetMgr.m_prompts.Prepare(0, 3);
+    g_widgetMgr.m_prompts.Prepare(0, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_termsPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[TEXT_SIGNING_IN_TO_EA], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
     CB3OnlineLoginToLobbyPage *s = (CB3OnlineLoginToLobbyPage *)screen;
     s->m_flag = flag;
     s->m_name = name;
-    s->m_state = 0;
+    s->m_state = CB3OnlineLoginToLobbyPage::STATE_WAIT_LOBBY;
     s->m_tag = tag;
     g_netSession.m_lobby.LogInToServer(name, tag, 0);
     s->m_text = 0;
@@ -94,71 +94,71 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
 }
 
 // FUNCTION: 0x000a5500 ?Update@CB3OnlineLoginToLobbyPage@@
-// Per-frame update while the screen is showing (phase 5), by m_state (listed in terms.h): waits for the lobby, the download
-// or an answer. Leaves with result 0x13 when the player is logged in, 0x17 when not.
+// Per-frame update while the screen is showing, by m_state: waits for the lobby, the download
+// or an answer. The result tells the menu flow whether the player is logged in.
 void CB3OnlineLoginToLobbyPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     switch (m_state) {
-    case 0: {
+    case STATE_WAIT_LOBBY: {
         CLobbyClient *lobby = &g_netSession.m_lobby;
         switch (lobby->GetLobbyStatus()) {
-        case 0:
+        case LOBBYREQ_PENDING:
             return;
-        case 1: {
+        case LOBBYREQ_FAILED: {
             int error = lobby->m_lastError;
             lobby->m_failed = false;
             lobby->m_busy = false;
             lobby->m_requestDone = true;
             if (error != 0) {
-                m_state = 7;
+                m_state = STATE_ERROR;
                 g_widgetMgr.m_text.Release();
-                FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(error)], 0, false);
+                FeSetPrompt(MSGBOX_OK, g_textBank->strings[g_netSession.ErrorTextId(error)], ANSWER_OK, false);
             }
             break;
         }
-        case 2:
+        case LOBBYREQ_DONE:
             g_netComms.VoiceInit();
             HandleLobbyStatus();
             return;
         }
         break;
     }
-    case 9:
+    case STATE_LOADING_TERMS:
         PollDownload();
         break;
-    case 10:
+    case STATE_TERMS:
         PollTermsText();
         break;
-    case 11:
+    case STATE_ASK_NEWS:
         PollNewsQuestion();
         break;
-    case 12:
+    case STATE_ASK_SHARE:
         PollShareInfoQuestion();
         break;
-    case 13:
+    case STATE_LAST_MESSAGE:
         PollDone();
         break;
-    case 8: {
+    case STATE_LOGGED_IN: {
         CLobbyClient *lobby = &g_netSession.m_lobby;
         switch (lobby->GetLobbyStatus()) {
-        case 0:
+        case LOBBYREQ_PENDING:
             return;
-        case 1: {
+        case LOBBYREQ_FAILED: {
             int error = lobby->m_lastError;
             lobby->m_failed = false;
             lobby->m_busy = false;
             lobby->m_requestDone = true;
             if (error != 0) {
-                m_state = 7;
+                m_state = STATE_ERROR;
                 g_widgetMgr.m_text.Release();
-                FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(error)], 0xf, false);
+                FeSetPrompt(MSGBOX_OK, g_textBank->strings[g_netSession.ErrorTextId(error)], ANSWER_NONE, false);
             }
             break;
         }
-        case 2:
-            g_feFade.m_result = 0x13;
+        case LOBBYREQ_DONE:
+            g_feFade.m_result = CFeFade::RESULT_SIGNED_IN;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -167,9 +167,9 @@ void CB3OnlineLoginToLobbyPage::Update()
         }
         break;
     }
-    case 7:
-        if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
-            g_feFade.m_result = 0x17;
+    case STATE_ERROR:
+        if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
+            g_feFade.m_result = CFeFade::RESULT_NOT_SIGNED_IN;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -224,13 +224,13 @@ void CB3OnlineLoginToLobbyPage::PollDownload()
     if (length == 0)
         return;
     if (length < 0) {
-        m_state = 7;
+        m_state = STATE_ERROR;
         g_widgetMgr.m_text.Release();
-        FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(LobbyTranslateError('down'))], 0xf, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[g_netSession.ErrorTextId(LobbyTranslateError('down'))], ANSWER_NONE, false);
     } else {
         m_download = g_termsBuffer;
         char *text = SkipBlockHeader((char *)m_download);
-        m_state = 0xa;
+        m_state = STATE_TERMS;
         m_text = g_onlineAlloc(length * 2 + 2, 0);
         Utf8ToUnicode(text, (unsigned short *)m_text, length + 1);
         ShowTermsText();
@@ -250,7 +250,7 @@ void CB3OnlineLoginToLobbyPage::PollDownload()
 void CB3OnlineLoginToLobbyPage::ShowTermsText()
 {
     g_widgetMgr.m_text.ReleaseInline();
-    g_widgetMgr.m_pageText.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize,(const unsigned short *)m_text, 0x65);
+    g_widgetMgr.m_pageText.Setup((const CVec2f *)&kTermsAnchor, (const CVec2f *)&kTermsSize, (const unsigned short *)m_text, 0x65);
     short rows = (short)ceil(g_widgetMgr.m_pageText.m_text->size.y * (1.0f / 27.0f));
     CFeListPos *list = &m_list;
     list->pos = 0;
@@ -258,19 +258,19 @@ void CB3OnlineLoginToLobbyPage::ShowTermsText()
     CFeWidget *prompt = &g_widgetMgr.m_prompts;
     if (g_widgetMgr.m_prompts.m_active)
         prompt->Release();
-    g_widgetMgr.m_prompts.Prepare(9, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM, PADARROW_UP_DOWN);
     g_widgetMgr.m_scrollBar.Init(&kScrollStart, &kScrollBarPivot, list, krPageScrollHeightInPixels);
     g_widgetMgr.m_pageText.PlaceCursor();
     g_widgetMgr.m_helpBar.Release();
 }
 
 // FUNCTION: 0x000a5aa0 ?PollTermsText@CB3OnlineLoginToLobbyPage@@
-// State 10, the terms text on screen: accept closes the text, tells the lobby that the terms are accepted (TOS = 1) and waits
+// The terms text on screen: accept closes the text, tells the lobby that the terms are accepted (TOS = 1) and waits
 // for it again; back leaves without logging in, up/down scroll the text.
 void CB3OnlineLoginToLobbyPage::PollTermsText()
 {
     if (g_game.input.MenuAccept(0)) {
-        m_state = 0;
+        m_state = STATE_WAIT_LOBBY;
         g_widgetMgr.m_pageText.Release();
         g_widgetMgr.m_scrollBar.Release();
         g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_termsPanelPivot, &kPanelSize,
@@ -286,7 +286,7 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
             ((CFeWidget *)&g_widgetMgr.m_prompts)->Release();
         g_widgetMgr.m_prompts.Prepare(0, 0);
     } else if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 0x17;
+        g_feFade.m_result = CFeFade::RESULT_NOT_SIGNED_IN;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -308,21 +308,21 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
 // Asks the first of the two yes / no questions, "Contact me about EA products, news and events."
 void CB3OnlineLoginToLobbyPage::AskNews()
 {
-    m_state = 0xb;
+    m_state = STATE_ASK_NEWS;
     g_widgetMgr.m_text.ReleaseInline();
-    FeSetPrompt(7, g_textBank->strings[TEXT_CONTACT_ME], 5, false);
+    FeSetPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_CONTACT_ME], ANSWER_NO, false);
 }
 
 // FUNCTION: 0x000a5e30 ?PollNewsQuestion@CB3OnlineLoginToLobbyPage@@
-// The answer to the first question (4 = yes, 5 = no).
+// The answer to the first question.
 void CB3OnlineLoginToLobbyPage::PollNewsQuestion()
 {
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
-    case 4:
+    case ANSWER_YES:
         m_wantsNews = 1;
         AskShareInfo();
         break;
-    case 5:
+    case ANSWER_NO:
         m_wantsNews = 0;
         AskShareInfo();
         break;
@@ -333,42 +333,43 @@ void CB3OnlineLoginToLobbyPage::PollNewsQuestion()
 // Asks the second question, "Share my info with select EA partners."
 void CB3OnlineLoginToLobbyPage::AskShareInfo()
 {
-    m_state = 0xc;
+    m_state = STATE_ASK_SHARE;
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    FE_SET_PROMPT_DIRECT(7, g_textBank->strings[TEXT_SHARE_MY_INFO], 5, false);   // must be this macro, not FeSetPrompt
+    // Must be this macro, not FeSetPrompt.
+    FE_SET_PROMPT_DIRECT(MSGBOX_YES_NO, g_textBank->strings[TEXT_SHARE_MY_INFO], ANSWER_NO, false);
 }
 
 // FUNCTION: 0x000a5ee0 ?PollShareInfoQuestion@CB3OnlineLoginToLobbyPage@@
-// The second answer: sends both to the lobby (SendSpam) and waits again (state 0).
+// The second answer: sends both to the lobby (SendSpam) and waits again.
 void CB3OnlineLoginToLobbyPage::PollShareInfoQuestion()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
-    case 4:
+    case ANSWER_YES:
         m_sharesInfo = 1;
         break;
-    case 5:
+    case ANSWER_NO:
         m_sharesInfo = 0;
         break;
     default:
         return;
     }
     g_netSession.m_lobby.SendSpam(m_wantsNews, m_sharesInfo);
-    m_state = 0;
+    m_state = STATE_WAIT_LOBBY;
     g_widgetMgr.m_messageBox.DoRelease();
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_termsPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[TEXT_TRANSFERRING_ACCOUNT], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
 }
 
 // FUNCTION: 0x000a6030 ?HandleLobbyStatus@CB3OnlineLoginToLobbyPage@@
-// The lobby has answered, by what it still wants: 0 nothing, the player is logged in and the friends' client connects;
-// 1 the terms must be accepted, so they are downloaded; 2 the two questions must be answered.
+// The lobby has answered, by what it still wants: nothing, so the player is logged in and the friends' client connects;
+// the terms accepted, so they are downloaded; or the two questions about mail answered.
 void CB3OnlineLoginToLobbyPage::HandleLobbyStatus()
 {
     switch (g_netSession.m_lobby.m_sessionStatus) {
-    case 0: {
-        m_state = 8;
+    case LOGINNEEDS_NOTHING: {
+        m_state = STATE_LOGGED_IN;
         char host[0x100];
         int port;
         g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
@@ -376,11 +377,11 @@ void CB3OnlineLoginToLobbyPage::HandleLobbyStatus()
             g_buddyClient.Connect(g_netSession.m_lobby.m_sessionKey, "", (int)host, port);
         break;
     }
-    case 1:
-        m_state = 9;
+    case LOGINNEEDS_TERMS:
+        m_state = STATE_LOADING_TERMS;
         StartTosDownload();
         break;
-    case 2:
+    case LOGINNEEDS_MAIL_ANSWERS:
         AskNews();
         break;
     }
@@ -391,15 +392,15 @@ void CB3OnlineLoginToLobbyPage::PollDone()
 {
     // Must stay two equal cases.
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
-    case 4:
-        g_feFade.m_result = 0x13;
+    case ANSWER_YES:
+        g_feFade.m_result = CFeFade::RESULT_SIGNED_IN;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
         break;
-    case 5:
-        g_feFade.m_result = 0x13;
+    case ANSWER_NO:
+        g_feFade.m_result = CFeFade::RESULT_SIGNED_IN;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;

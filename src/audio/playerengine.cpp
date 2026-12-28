@@ -273,8 +273,8 @@ struct CEngineWheelSurface {
     unsigned short kind : 8;            // +0xB0 surface kind
 };
 
-// Surfaces whose road noise doesn't change with the slip of the wheels. Must stay a function of its own, not a switch
-// in the caller.
+// Surfaces whose road noise doesn't change with the slip of the wheels: all that sound like tarmac, and 6, which sounds like
+// wood (g_roadNoiseSoundIds). Must stay a function of its own, not a switch in the caller.
 static __forceinline bool EngineSurfaceNoSlip(int kind)
 {
     switch (kind) {
@@ -324,29 +324,32 @@ void CVehicleAudio::UpdateRoadNoise(CRacer *racer)
     CSoundParams params;
     float speed = car->m_speed;
     g_trackAudio.m_playerSpeed = speed;
+    // Voices 0 and 1 the tarmac under the left and the right wheel, 2 and 3 the surfaces.
     for (int i = 0; i < 4; i++) {
-        int w = i & 1;
-        int sel = EngineWheelKind(wheels[w]);
-        // Must be `i & 1` here, not `w`: the game reads the pointer again.
+        int wheel = i & 1;
+        int surface = EngineWheelKind(wheels[wheel]);
+        // A wheel that slips on loose ground is louder and lower.
+        // Must be `i & 1` here, not `wheel`: the game reads the pointer again.
         if (!EngineSurfaceNoSlip(((const CEngineWheelSurface *)wheels[i & 1])->kind)) {
-            float cur = m_smooth[w];
-            float d = m_layers.m_slip[w] - cur;
-            float c;
-            if (d < -0.4f)
-                c = -0.4f;
-            else if (d > 0.15f)
-                c = 0.15f;
+            float cur = m_smooth[wheel];
+            float change = m_layers.m_slip[wheel] - cur;
+            float step;
+            if (change < -0.4f)
+                step = -0.4f;
+            else if (change > 0.15f)
+                step = 0.15f;
             else
-                c = d;
-            m_smooth[w] = c + cur;
-            float v = MinF(Abs(m_layers.m_slip[w]), 8.0f) * 0.125f;
-            volScale = v * 4.0f + 1.0f;
-            float pitchDrop = v * (0.85f - 1.0f);
+                step = change;
+            m_smooth[wheel] = step + cur;
+            float slip = MinF(Abs(m_layers.m_slip[wheel]), 8.0f) * 0.125f;
+            volScale = slip * 4.0f + 1.0f;
+            float pitchDrop = slip * (0.85f - 1.0f);
             pitchScale = pitchDrop + 1.0f;
         } else {
-            m_smooth[w] = 0.0f;
+            m_smooth[wheel] = 0.0f;
         }
-        int row = g_soundMgr.m_vehicleAudio.m_set.m_row[sel];
+        // Volume and pitch for the car's speed.
+        int row = g_soundMgr.m_vehicleAudio.m_set.m_row[surface];
         float vol, pitch;
         if (i <= 1)
             EvalRoadNoiseCurves(&g_soundMgr.m_vehicleAudio.m_set.m_curves[0], row, speed, vol, pitch);
@@ -354,30 +357,32 @@ void CVehicleAudio::UpdateRoadNoise(CRacer *racer)
             EvalRoadNoiseCurves(&g_soundMgr.m_vehicleAudio.m_set.m_curves[1], row, speed, vol, pitch);
         if (i == 0 || i == 3)           // the first and the last voice sound a little higher
             pitch += 0.24f;
-        if (row != *(int *)&m_voices[i + 4] || sel == 0) {
+        // Another surface, or none: the old sound fades out.
+        if (row != *(int *)&m_voices[i + 4] || surface == 0) {
             CVoice *old = m_voices[i];
             if (old) {
-                old->flags37 |= 4;
+                old->flags37 |= VOICEF_RELEASE;
                 old->m_fadeB = 0.5f;
                 old->m_fadeA = 0.5f;
                 m_voices[i] = 0;
             }
-            if (sel == 0)
+            if (surface == 0)
                 continue;
         }
+        // Start the sound, or give the one that plays its new values.
         params.m_volume = vol * volScale;
         float pitchMul = pitch * pitchScale;
         *(int *)&m_voices[i + 4] = row;
-        const CVec4 *p = &pos[w];
-        params.m_x = p->x;
-        params.m_y = p->y;
-        params.m_z = p->z;
+        const CVec4 *wheelPos = &pos[wheel];
+        params.m_x = wheelPos->x;
+        params.m_y = wheelPos->y;
+        params.m_z = wheelPos->z;
         // Must be two FindBankSound calls each time, not one with a `?:`.
         if (!m_voices[i]) {
             if (i <= 1)
                 params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_roadNoiseSoundIds[1], 1);
             else
-                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_roadNoiseSoundIds[sel], 1);
+                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_roadNoiseSoundIds[surface], 1);
             if (params.m_sound) {
                 params.m_looped = true;
                 params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitchMul;
@@ -388,7 +393,7 @@ void CVehicleAudio::UpdateRoadNoise(CRacer *racer)
             if (i <= 1)
                 params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_roadNoiseSoundIds[1], 1);
             else
-                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_roadNoiseSoundIds[sel], 1);
+                params.m_sound = FindBankSound(g_soundMgr.m_engineBank, &g_roadNoiseSoundIds[surface], 1);
             if (params.m_sound) {
                 params.m_looped = true;
                 params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitchMul;

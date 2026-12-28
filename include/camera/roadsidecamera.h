@@ -26,8 +26,8 @@ public:
     unsigned short m_node;        // +0x18 road node of the shot (from racer +0x18C8)
     char    m_pad1A[0x1C - 0x1A];
     int     m_lane;               // +0x1C lane side (0/1) the shot stands on
-    int     m_mode;               // +0x20 mode: 0 roadside shot aimed at the racer, 1 ahead on the road (no
-                                //       aiming in Update), other: nothing
+    enum { FOLLOW_RACER = 0, ALONG_ROAD = 1 };
+    int     m_mode;               // +0x20 stands at the roadside and turns after the racer, or on the road, looking on along it
 };
 typedef char CheckOffset_CB3BehaviourTrackSide_mode[offsetof(CB3BehaviourTrackSide, m_mode) == 0x20 ? 1 : -1];
 

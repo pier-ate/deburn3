@@ -19,6 +19,8 @@ public:
     void Layout();                      // 0xD3060 (this on the stack, ret 4)
     void LayoutMeters();                // 0xD2D50 (this on the stack, ret 4)
 
+    enum { MEDALS_ALL = 0, MEDALS_RACE = 1, MEDALS_CRASH = 2 };     // m_current, SetValue: which events are counted
+
     CFeSprite *m_panel;              // +0x0C (layer)
     CFeSprite *m_darkFields[3];               // +0x10 (layer + 1)
     CFeSprite *m_topLines[3];               // +0x1C (layer + 1)

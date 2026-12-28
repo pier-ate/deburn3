@@ -44,6 +44,15 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
 #include "cg1/buddyclient.h"
 #define g_buddyClient IN_OBJECT(g_netSession, 0x984c, CBuddyClient *)  // 0x0057C1CC
 
+// The answers of BuddyApiAnswerFriend to a request to be a friend.
+enum
+{
+    FRIENDANSWER_ACCEPT = 0,
+    FRIENDANSWER_REJECT = 1,
+    FRIENDANSWER_REVOKE = 2,            // takes the player's own request back
+    FRIENDANSWER_BLOCK  = 3             // rejects it, and all later ones of that player
+};
+
 // CBuddyClient::SetStatusTexts (0x1BDA40) as the game inlines it into 0xA6140 (0x99360 calls it).
 __forceinline void FeBuddySetStatusTexts(CBuddyClient *buddy, const char *sameGame, const char *otherGame,
                                          const char *locale)

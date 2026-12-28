@@ -33,6 +33,27 @@ struct SModeSlot
 extern struct CFrontEndRequest g_frontEndRequest;  // 0x00463C78
 #define g_raceRequest IN_OBJECT(g_frontEndRequest, 0, char (*)[])  // 0x00463C78 (passed to 0x61FC0)
 struct CSlotCar;
+
+// m_state of the modes derived from CModeRaceSlots (races and road rage).
+enum ERaceModeState
+{
+    RACEMODE_NONE  = 0,
+    RACEMODE_START = 1,                 // the world loads, the info screen, the countdown
+    RACEMODE_RUN   = 2,
+    RACEMODE_OVER  = 3
+};
+
+// m_state of CB3OfflineSingleCrashLogic and the crash modes derived from it.
+enum ECrashModeState
+{
+    CRASHMODE_NONE      = 0,
+    CRASHMODE_INTRO     = 1,            // the flight over the junction, then the track loads
+    CRASHMODE_INFO      = 2,            // the screen with the event's goals
+    CRASHMODE_RUN       = 3,            // the run and the crash
+    CRASHMODE_AFTERMATH = 4,            // the aftermath screen
+    CRASHMODE_PAUSE     = 5,            // a few seconds before the menus
+    CRASHMODE_OVER      = 6
+};
 // 0x0010DCA0 (two zero ints in ESI/EDI, three stack arguments, ret 0xC; src/vehicle/crashprops.cpp).
 void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int contactPair, int crashInfo);   // crashInfo=ESI, contactPair=EDI
 // StartCrashOfRaceCar for callers that have CVec4 or CMatrix locals. They must use this wrapper: one direct call from such a
@@ -200,7 +221,7 @@ public:
 class CB3OfflineCrashBattleLogic : public CB3OfflineSingleCrashLogic
 {
 public:
-    virtual int  GetHUDType() { return 14; }                   // folded into 0x24B80, 0x24BA0, 0x29800
+    virtual int  GetHUDType() { return HUDTYPE_SPLIT_CRASH; }  // folded into 0x24B80, 0x24BA0, 0x29800
     virtual int  GetTitleType() { return 14; }
     virtual void OnCrashStart(CCarEntity *, const CRaceResult *) {}
     virtual bool IsCrashBattle() { return true; }
@@ -213,7 +234,7 @@ class CB3OfflineSingleRaceLogic : public CModeRaceSlots
 public:
     virtual int GetTitleType();                               // 0x27170
     virtual int GetRacePositionType();                               // 0x000271E0: 2
-    virtual int GetHUDType() { return 1; }                     // folded into 0x1E8760, 0x24B90
+    virtual int GetHUDType() { return HUDTYPE_RACE; }          // folded into 0x1E8760, 0x24B90
     virtual int GetResultsPageType() { return 1; }
     virtual int GetScoreModeFlags() { return 1; }
     virtual int GetOfflineGameModeType() { return 0; }
@@ -223,7 +244,7 @@ public:
 class CB3Offline2PRaceLogic : public CB3OfflineSingleRaceLogic
 {
 public:
-    virtual int  GetHUDType() { return 2; }                    // folded into 0x271E0
+    virtual int  GetHUDType() { return HUDTYPE_SPLIT_RACE; }   // folded into 0x271E0
     virtual bool UseTakedownCamera(const CRacer *a, const CRacer *b);    // folded with CB3Offline2PRoadRageLogic's 0x243A0
 };
 
@@ -241,7 +262,7 @@ public:
     virtual bool ClearUpCrash(int racerIndex);                           // 0x25F40 (slot 33, ret 4)
     virtual int  GetTitleType();                              // 0x25930
     virtual void GetGameModeScore(int playerId, const CB3FinishedScore *score, int *out);   // 0x25FB0 (slot 57, ret 0xC)
-    virtual int  GetHUDType() { return 7; }                    // folded into 0x155E0, 0x1E8760, 0x17740, 0x24B90, 0x271E0, 0x29800
+    virtual int  GetHUDType() { return HUDTYPE_ROAD_RAGE; }    // folded into 0x155E0, 0x1E8760, 0x17740, 0x24B90, 0x271E0, 0x29800
     virtual int  GetRacePositionType() { return 1; }
     virtual int  GetResultsPageType() { return 3; }
     virtual int  GetAIMode() { return 1; }
@@ -281,7 +302,7 @@ class CB3OfflineLapEliminatorLogic : public CModeRaceSlots
 public:
     virtual void OnWorldPrepared();                        // 0x24DF0 (slot 27)
     virtual void Update();                                 // 0x24BB0 (slot 2; ends in a tail call of CModeRaceSlots::Update)
-    virtual int  GetHUDType() { return 6; }                    // folded into 0x15600, 0x271E0, 0x1F30D0, 0x297E0, 0x1E8760
+    virtual int  GetHUDType() { return HUDTYPE_ELIMINATOR; }   // folded into 0x15600, 0x271E0, 0x1F30D0, 0x297E0, 0x1E8760
     virtual int  GetRacePositionType() { return 2; }
     virtual int  GetResultsPageType() { return 4; }
     virtual int  GetTitleType() { return 4; }

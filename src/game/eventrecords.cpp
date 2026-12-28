@@ -127,22 +127,22 @@ void CEventRequest::Start()
     g_sharedTraffic = false;
     CStageBase *setup;
     switch (m_mode) {
-    case 0:
+    case GAMEMODE_WORLD_TOUR:
         setup = SetupSingleRace(this, g_raceSetupPlayer);
         break;
-    case 1:
+    case GAMEMODE_SINGLE_EVENT:
         setup = SetupMultiRace(this);
         break;
-    case 2:
+    case GAMEMODE_MULTIPLAYER:
         if (m_rules[1] != MULTI_PARTY_CRASH)
             setup = SetupSplitScreen(this);
         else
             setup = SetupCrashParty(this);
         break;
-    case 3:
+    case GAMEMODE_ONLINE:
         setup = SetupOnlineRace(this);
         break;
-    case 4:
+    case GAMEMODE_CAR_VIEWER:
         setup = SetupCarViewer(this);
         break;
     default:
@@ -151,7 +151,7 @@ void CEventRequest::Start()
     }
     setup->ApplyCars(this);
     g_replayRunning = false;
-    m_state = 2;
+    m_state = EVENTSTATE_STARTED;
     ChangeState(&g_menuFlow, kStateLoading, 0);
     ResetFrontEndRequest(&g_frontEndRequest);
     if (g_game.mode == GAMESTATE_RUN) {
@@ -166,12 +166,12 @@ void CEventRequest::Start()
 void CStageBase::ApplyCars(CEventRequest *request)
 {
     CONV_STACK(request);
-    if (4 != request->m_mode) {
-        if ((2 == request->m_mode) && request->m_rules[1] == MULTI_PARTY_CRASH) {
+    if (GAMEMODE_CAR_VIEWER != request->m_mode) {
+        if ((GAMEMODE_MULTIPLAYER == request->m_mode) && request->m_rules[1] == MULTI_PARTY_CRASH) {
             for (int slot = 0; slot < request->m_numCars; slot++) {
                 g_carSlots.Set(slot, request->m_cars[slot], request->m_colours[slot]);
             }
-        } else if (request->m_mode == 3) {
+        } else if (request->m_mode == GAMEMODE_ONLINE) {
             int numPlayers = g_netNumPlayers;
             bool pastLocalPlayer = false;
             for (int slot = 0; slot < numPlayers; slot++) {
@@ -408,7 +408,7 @@ picked:
 // FUNCTION: 0x0005f0a0
 // The single-event set-up (mode 0, the World Tour) for stage `stage` of the request: the event's own cars first
 // (a car without its own car takes the first record's), random colours for the opponents. The event's kind picks the rules
-// object: 0 race (against one car in a face-off, event type 8, else five), 1 eliminator, 3 road rage, 4 burning lap, 6 crash.
+// object; a race is against one car in a face-off, else against five.
 // Must stay: the colour search compares whole ids, the car first.
 CStageBase *__stdcall SetupSingleRace(CEventRequest *request, int stage)
 {
@@ -420,23 +420,23 @@ CStageBase *__stdcall SetupSingleRace(CEventRequest *request, int stage)
     SCarPick *picks = (SCarPick *)FindEvent((const SEventKey *)StageTable(request)[5 + stage]);
     data->traffic = true;
     switch (StageTable(request)[5 + stage]->kind) {
-    case 0:
+    case OFFLINETYPE_RACE:
         g_crashSetup1P.mode = &g_singleRaceLogic;
-        data->numB = (StageTable(request)[0]->f30 != 8) ? 5 : 1;
+        data->numB = (StageTable(request)[0]->f30 != EVENTTYPE_FACE_OFF) ? 5 : 1;
         break;
-    case 1:
+    case OFFLINETYPE_ELIMINATOR:
         g_crashSetup1P.mode = &g_lapEliminatorLogic;
         data->numB = 5;
         break;
-    case 3:
+    case OFFLINETYPE_ROAD_RAGE:
         g_crashSetup1P.mode = &g_roadRageLogic;
         data->numB = 3;
         break;
-    case 4:
+    case OFFLINETYPE_BURNING_LAP:
         g_crashSetup1P.mode = &g_burningLapLogic;
         data->numB = 0;
         break;
-    case 6:
+    case OFFLINETYPE_CRASH:
         g_crashSetup1P.mode = &g_singleCrashLogic;
         data->numB = 0;
         break;
@@ -449,11 +449,12 @@ CStageBase *__stdcall SetupSingleRace(CEventRequest *request, int stage)
     data->numA = 1;
     request->m_track = StageTable(request)[5 + stage]->track;
     data->track = StageTable(request)[5 + stage]->track;
-    if (StageTable(request)[5 + stage]->kind == 6)
+    if (StageTable(request)[5 + stage]->kind == OFFLINETYPE_CRASH)
         *(CgsID *)&data->cars[0] = PickEventCar(picks, 0, request, 0);
     else
         data->cars[0] = request->m_cars[0];
     data->colours[0] = request->m_colours[0];
+    // At the first stage every opponent gets a car and a colour; they keep them for the whole series.
     if (stage == 0) {
         for (int i = 0; i < data->numB; i++) {
             ((CgsID *)request->m_cars)[request->m_used + i] = PickEventCar(picks, 0, request, request->m_used + i);
@@ -664,20 +665,20 @@ static __forceinline void SetupOnlineRaceArm(SRaceSetupData *data, CEventRequest
     data->event = CgsIDFromString(g_onlineEvents[0]);
 }
 
-// The rules object of the event's mode and what it needs of the set-up. Must stay a helper in which case 0 leaves by `return`
-// and the other cases by `break`. Cases 2 to 4 read the event of the global request (0x463C30), not through the parameter.
+// The rules object of the event's mode and what it needs of the set-up. Must stay a helper in which the race leaves by `return`
+// and the other cases by `break`. The crash modes read the event of the global request (0x463C30), not through the parameter.
 static __forceinline void SetupOnlineRaceMode(SRaceSetupData *data, CEventRequest *request)
 {
     switch ((unsigned)request->m_rules[2]) {
-    case 0:
+    case MULTI_RACE:
         g_onlineSetup.mode = &g_onlineRules0;
         SetupOnlineRaceArm(data, request);
         return;
-    case 1:
+    case MULTI_ROAD_RAGE:
         g_onlineSetup.mode = &g_onlineRules1;
         SetupOnlineRaceArm(data, request);
         break;
-    case 4:
+    case MULTI_PARTY_CRASH:
         g_onlineSetup.mode = &g_onlineRules4;
         request->m_numCars = request->NumPlayers();
         data->numOpponents = 0;
@@ -685,14 +686,14 @@ static __forceinline void SetupOnlineRaceMode(SRaceSetupData *data, CEventReques
         data->traffic = true;
         data->event = g_eventRequest.m_firstEvent;
         break;
-    case 3:
+    case MULTI_DOUBLE_IMPACT:
         g_onlineSetup.mode = &g_onlineRules3;
         data->numOpponents = request->NumPlayers() - 1;
         data->track = request->m_track;
         data->traffic = true;
         data->event = g_eventRequest.m_firstEvent;
         break;
-    case 2:
+    case MULTI_TEAM_CRUSH:
         g_onlineSetup.mode = &g_onlineRules2;
         data->numOpponents = request->NumPlayers() - 1;
         data->track = request->m_track;

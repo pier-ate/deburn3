@@ -28,6 +28,7 @@
 #include "frontend/online/lobbypage.h"
 #include "core/textbank.h"
 #include "core/conv.h"
+#include "frontend/feicons.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 #include "core/vec4init.h"
@@ -78,7 +79,7 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     view->m_list.pos = view->m_cursor;
-    view->m_list.count = 5;
+    view->m_list.count = CB3MyBurnoutRewardsPage::NUM_ENTRIES;
     CMenuItem *firstItem = view->m_items;
     firstItem->text = g_textBank->strings[TEXT_TROPHIES];
     firstItem->disabled = false;
@@ -99,9 +100,9 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
     lastItem->isNew = false;
     view->m_08 = -1;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, firstItem, false, krScreenWidth, false);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_REWARDS]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_REWARDS]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *helpText = g_textBank->strings[TEXT_HELP_REWARDS];
     g_singleHelp.list.pos = 0;
@@ -113,8 +114,8 @@ bool __stdcall PrepareExtrasPage(CExtrasList *list)
 }
 
 // FUNCTION: 0x00081550
-// The update while idle: back leaves (phase 4), up/down move the selection (and change the
-// picture), accept leaves through the fade-out (phase 3).
+// The update while idle: back leaves, up/down move the selection (and change the
+// picture), accept opens the selected page.
 void CB3MyBurnoutRewardsPage::Update()
 {
     CB3MyBurnoutRewardsPage *listView = this;
@@ -122,7 +123,7 @@ void CB3MyBurnoutRewardsPage::Update()
         return;
     CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
     if (input->menu.rep[kMenuBack].pressed) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -134,7 +135,7 @@ void CB3MyBurnoutRewardsPage::Update()
             listView->m_list.pos++;
         } else {
             if (input->menu.rep[kMenuAccept].pressed) {
-                g_feFade.m_result = 0;
+                g_feFade.m_result = CFeFade::RESULT_DONE_0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_pad = g_game.input.acceptPad;
                 g_feFade.m_timer = g_feFadeDuration;
@@ -149,34 +150,34 @@ void CB3MyBurnoutRewardsPage::Update()
 }
 
 // FUNCTION: 0x000816d0
-// Shows the picture of a list entry (0..4), texture 0x89..0x8D.
+// Shows the picture of an entry of the menu (CB3MyBurnoutRewardsPage::ENTRY_).
 void ShowExtrasPicture(int entry)
 {
     if (g_widgetMgr.m_imageRow.m_active)
         g_widgetMgr.m_imageRow.Release();
     switch (entry) {
-    case 0: {
-        int iconId = 0x89;
+    case CB3MyBurnoutRewardsPage::ENTRY_TROPHIES: {
+        int iconId = FEICON_TROPHY;
         g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
-    case 1: {
-        int iconId = 0x8A;
+    case CB3MyBurnoutRewardsPage::ENTRY_GARAGE: {
+        int iconId = FEICON_CAR;
         g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
-    case 2: {
-        int iconId = 0x8B;
+    case CB3MyBurnoutRewardsPage::ENTRY_SIGNATURES: {
+        int iconId = FEICON_POLAROIDS;
         g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
-    case 3: {
-        int iconId = 0x8C;
+    case CB3MyBurnoutRewardsPage::ENTRY_SPECIAL_EVENTS: {
+        int iconId = FEICON_LETTER;
         g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }
-    case 4: {
-        int iconId = 0x8D;
+    case CB3MyBurnoutRewardsPage::ENTRY_HEADLINES: {
+        int iconId = FEICON_NEWSPAPER;
         g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &iconId, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
         break;
     }

@@ -53,7 +53,7 @@ void CB3MyBurnoutRewardsCarPage::Update()
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -63,8 +63,9 @@ void CB3MyBurnoutRewardsCarPage::Update()
     if (m_numCars <= 0)
         return;
     ShowCarName();
+    // Up and down go to the next car, left and right to the next class of cars.
     int sel = -1;
-    if (g_game.input.MenuUp(0) && g_carousel.m_state == 0 && g_carousel.m_selected > 0) {
+    if (g_game.input.MenuUp(0) && g_carousel.m_state == CB3CarouselComponent::STATE_IDLE && g_carousel.m_selected > 0) {
         ((CB3CarouselComponent *)&g_carousel)->BeginStepBack();
         sel = g_carousel.m_selected;
         g_sfx.PlayVertical();
@@ -97,7 +98,7 @@ void CB3MyBurnoutRewardsCarPage::Update()
 // While the row stands still, shows the selected car's name as the help text (once per change).
 void CB3MyBurnoutRewardsCarPage::ShowCarName()
 {
-    if (g_carousel.m_state != 0) {
+    if (g_carousel.m_state != CB3CarouselComponent::STATE_IDLE) {
         m_showName = true;
         return;
     }

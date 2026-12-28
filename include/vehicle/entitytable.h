@@ -42,15 +42,27 @@ struct CCarObject
 };
 
 
+// CEntitySlot::type: what the object of a slot is.
+enum ESlotType
+{
+    SLOTTYPE_AI_CAR      = 0,
+    SLOTTYPE_NETWORK_CAR = 1,
+    SLOTTYPE_PLAYER_CAR  = 2,           // a local player's
+    SLOTTYPE_TRAFFIC     = 3,           // a driving traffic car
+    SLOTTYPE_WRECK       = 4,           // a crashed traffic car
+    SLOTTYPE_PROP        = 5,           // a prop at the roadside
+    SLOTTYPE_LOOSE_PROP  = 6,           // a prop knocked loose
+    SLOTTYPE_PART        = 7,           // a loose car part
+    SLOTTYPE_NOTHING     = 8            // waits to be removed
+};
+
 // One thing on the track that can be hit. The table (g_carMgr) has a slot for each and finds from the boxes which ones come near
 // each other. A slot does not own its object: racers and the pools of wrecks, props and parts do.
 struct CEntitySlot                      // 0x30 bytes
 {
-    // 0x00: 0 an AI racer's car, 1 a network player's, 2 a local player's, 3 a driving traffic car, 4 a crashed traffic
-    // car, 5 a prop at the roadside, 6 a prop knocked loose, 7 a loose car part, 8 nothing (waits to be removed)
-    char        type;
+    char        type;                   // 0x00 ESlotType
     char        dirty;                  // 0x01 1 = remove the slot (RetireFinishedSlots)
-    unsigned char index;                // 0x02 kinds 6 and 7: which pool object it is
+    unsigned char index;                // 0x02 loose props and parts: which pool object it is
     char        pad03;
     const CMatrix *model;               // 0x04 world matrix of the object
     const CVec4 *box;                   // 0x08 the object's box: maximum, then minimum
@@ -62,13 +74,14 @@ struct CEntitySlot                      // 0x30 bytes
     // loose car part (7).
     bool IsCar() const
     {
-        return type == 2 || type == 0 || type == 1 || type == 4 || type == 6 || type == 7;
+        return type == SLOTTYPE_PLAYER_CAR || type == SLOTTYPE_AI_CAR || type == SLOTTYPE_NETWORK_CAR || type == SLOTTYPE_WRECK
+            || type == SLOTTYPE_LOOSE_PROP || type == SLOTTYPE_PART;
     }
 
     // Whether it is a real car with physics: a racer's or a crashed traffic car (0x0010FB50, slot in EAX).
     bool IsPlainCar() const
     {
-        return type == 2 || type == 0 || type == 1 || type == 4;
+        return type == SLOTTYPE_PLAYER_CAR || type == SLOTTYPE_AI_CAR || type == SLOTTYPE_NETWORK_CAR || type == SLOTTYPE_WRECK;
     }
 
     // 0x0010FB70 (this=EDX): the collision hull of a body with physics (+0x208) or of a driving traffic car's model, or 0.
@@ -101,7 +114,7 @@ struct CEntityTable                     // 0x64B310; the slot count (0x667E80) i
     // 0x00111230 (this=EAX, racer and pool index on the stack, ret 8): binds pool object 'index' of the racer's kind to its slot.
     void InitRacerSlot(struct CRacer *racer, int index);
     // 0x00114910 (this=ECX, six stack arguments, ret 0x18): turns the traffic car of slot 'other' into a crashed one.
-    void CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c);
+    void CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int counted, int withTruck, int withTrailer);
 };
 
 #endif

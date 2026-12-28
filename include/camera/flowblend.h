@@ -6,6 +6,15 @@
 
 struct CB3PlayerCameraManager;           // race/playerflow.h
 
+enum ECameraShake                       // CFlowBlend::m_mode: which waves it adds up
+{
+    SHAKE_CRASHBREAKER = 0,             // the player blows his wreck up
+    SHAKE_PICTURE      = 1,             // a picture of a signature takedown is taken
+    SHAKE_SWAY         = 2,             // a small sway without an end; set at the start, nothing starts it
+    SHAKE_BOOST        = 3              // the boost comes on
+};
+enum { SHAKECLOCK_GAME = 0, SHAKECLOCK_REAL = 1 };      // CFlowBlend::m_clockKind: with or without the slow motion
+
 // What the camera manager calls: Begin starts a shake, and Update adds it to the pose after the current camera has worked it out.
 class CFlowBlend
 {
@@ -21,8 +30,8 @@ public:
     float      m_time;                    // +0x0C
     float      m_duration;                  // +0x10 how long it lasts, seconds
     float      m_strength;                    // +0x14 its strength, 0 to 1
-    int        m_mode;                  // +0x18 which waves it adds up, 0 to 3; 2 has no end
-    int        m_clockKind;                    // +0x1C 0 = the frame time (slow motion too), 1 = real time
+    int        m_mode;                  // +0x18 ECameraShake
+    int        m_clockKind;                    // +0x1C SHAKECLOCK_
 };
 
 // The camera shake (vtable 0x3AA118): each mode adds up some decaying sine waves.
@@ -33,7 +42,7 @@ public:
     virtual bool Begin(float t);        // 0x15B6D0
     virtual void Update(struct CFlowPoseObj *obj, float dt);// 0x15B750
 
-    void Start(int mode, int a);        // 0x15B690 (this=EAX, mode=ECX, a=EDX)
+    void Start(int mode, int clock);    // 0x15B690 (this=EAX, mode=ECX, clock=EDX)
 };
 
 // A decaying sine wave (six floats; static instances at 0x003F7140, 0x003F7158 and 0x004A1DDC).

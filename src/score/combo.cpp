@@ -152,7 +152,7 @@ extern float g_takedownContactMin;      // 0x003F740C (0.5): contact time with a
 extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown
 extern int   g_revengePoints;           // 0x003F7470 (350) the revenge bonus
 extern int   g_psycheOutPoints;        // 0x003F7474 (150) a Psyche Out (message 0xA9)
-extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown (flagB; message from g_slamMessages)
+extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown (message from g_slamMessages)
 extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns for a double takedown
 extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for a takedown spree
 extern int   g_takedownChainPoints[10];  // 0x003F7508 [0..3] double takedown, [4..7] spree, [8..9] double revenge
@@ -301,12 +301,12 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
 }
 
 // FUNCTION: 0x001994d0
-// Credits `combo`'s racer with a takedown of `victim`: picks the message (standard 0x93, into traffic 0x94..0x9C by its type,
-// into a wall 0x9D (m_hitWall), a signature zone/car from the tables, flagA = Psyche Out 0xA9, or flagB = aftertouch), posts it with the
+// Credits `combo`'s racer with a takedown of `victim`: picks the message (the plain one, into traffic by its type,
+// into a wall (m_hitWall), a signature zone or car from the tables, Psyche Out, or aftertouch), posts it with the
 // points, counts the kind (aftertouch, signature or standard: the TAKEDOWN BREAKDOWN rows),
 // pays the double takedown, the spree and the revenge bonus, and adds the points to the racer's totals. A sixth takedown
 // within the short time takes the next table's first entries: 300 points and the message REVENGE!. Must stay: m_hitter read again for `driver`, and the tables indexed at each use.
-void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char flagA, unsigned char flagB)
+void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char psycheOut, unsigned char aftertouch)
 {
     float now = combo->m_racer->progress.time;
     bool single = g_raceState.numLocal == 1;
@@ -317,11 +317,11 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
         combo->m_hitWall = false;
         combo->m_hitter = 0;
     }
-    *(unsigned char *)&combo->m_psycheOut = flagA;
-    *(unsigned char *)&combo->m_aftertouch = flagB;
+    *(unsigned char *)&combo->m_psycheOut = psycheOut;
+    *(unsigned char *)&combo->m_aftertouch = aftertouch;
     combo->m_revenge = combo->m_racer->progress.revengeDue[victim->progress.slot];
     combo->m_takedownTimes[victim->progress.slot] = now;
-    int msg = 0x93;
+    int msg = AWARD_TAKEDOWN;
     int points = g_takedownPoints;
     if (combo->m_aftertouch) {          // an aftertouch takedown: no signature, no chain, no revenge
         msg = g_slamMessages[Min(combo->m_numAftertouch, 4)];
@@ -334,7 +334,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
         bool special = false;
         if (this) {
             if (m_hitWall) {
-                msg = 0x9D;
+                msg = AWARD_WALL_TAKEDOWN;
                 if (single && victim->progress.m4FC == 1) {
                     for (int i = 0; i < 67; i++) {
                         if (*(const CgsID *)&g_raceState.trackIdLo != g_takedownZones[i].track)
@@ -354,15 +354,15 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
                 }
             } else if (m_byTraffic) {
                 switch (((CB3TrafficVehicle *)m_hitter)->m_type) {
-                case 1: msg = 0x94; break;
-                case 2: msg = 0x95; break;
-                case 3: msg = 0x96; break;
-                case 4: msg = 0x97; break;
-                case 5: msg = 0x98; break;
-                case 7: msg = 0x99; break;
-                case 8: msg = 0x9A; break;
-                case 9: msg = 0x9B; break;
-                case 11: msg = 0x9C; break;
+                case TRAFFICTYPE_CAR: msg = AWARD_CAR_TAKEDOWN; break;
+                case TRAFFICTYPE_VAN: msg = AWARD_VAN_TAKEDOWN; break;
+                case TRAFFICTYPE_TRUCK: msg = AWARD_TRUCK_TAKEDOWN; break;
+                case TRAFFICTYPE_BIG_RIG: msg = AWARD_BIG_RIG_TAKEDOWN; break;
+                case TRAFFICTYPE_BUS: msg = AWARD_BUS_TAKEDOWN; break;
+                case TRAFFICTYPE_L_TRAIN: msg = AWARD_L_TRAIN_TAKEDOWN; break;
+                case TRAFFICTYPE_TRAM: msg = AWARD_TRAM_TAKEDOWN; break;
+                case TRAFFICTYPE_MONORAIL: msg = AWARD_MONORAIL_TAKEDOWN; break;
+                case TRAFFICTYPE_TRAILER: msg = AWARD_TRAILER_TAKEDOWN; break;
                 }
                 if (single) {
                     CB3TrafficVehicle *driver = (CB3TrafficVehicle *)m_hitter;
@@ -397,14 +397,14 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
             }
         }
         if (combo->m_psycheOut && !special) {
-            msg = 0xA9;
+            msg = AWARD_PSYCHE_OUT;
             points = g_psycheOutPoints;
         }
         combo->Post(msg, points, 3, combo->m_forced);
         combo->m_signature = -1;
         if (special) {
-            if (msg >= 0xAF && msg <= 0xC2) {
-                int signature = msg - 0xAF;
+            if (msg >= AWARD_SIGNATURE_FIRST && msg <= AWARD_SIGNATURE_LAST) {
+                int signature = msg - AWARD_SIGNATURE_FIRST;
                 combo->m_signature = signature;
                 combo->m_racer->progress.signatureTakedowns |= 1u << signature;
             }
@@ -420,7 +420,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
             if (n > 1) {
                 int k = Min(n - 2, 4);
                 points += g_takedownChainPoints[k];
-                combo->Post(k + 0xA3, points, 3, combo->m_forced);
+                combo->Post(k + AWARD_DOUBLE_TAKEDOWN, points, 3, combo->m_forced);
             }
         }
         float &chain = combo->m_spreeEnd;
@@ -430,12 +430,12 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
             if (n > 1) {
                 int k = Min(n - 1, 4) - 1;
                 points += g_takedownChainPoints[4 + k];
-                combo->Post(k + 0x9F, points, 3, combo->m_forced);
+                combo->Post(k + AWARD_TAKEDOWNS_IN_A_ROW, points, 3, combo->m_forced);
             }
         }
         if (combo->m_revenge) {
             points += g_revengePoints;
-            PostHere(combo, 0xA7, points, combo->m_forced);
+            PostHere(combo, AWARD_REVENGE, points, combo->m_forced);
         }
     }
     CRaceProgress *p = &combo->m_racer->progress;
@@ -454,29 +454,29 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
 {
     CRacer *racer = combo->m_racer;
-    int msg = 0x27;
+    int msg = AWARD_CRASH_ESCAPE;
     int pts = 0x19;
     if (racer->progress.crashEscapeDistance[idx] <= 15.0f) {
         if (racer->progress.crashEscapeDistance[idx] <= 5.0f) {
-            msg = 0x29;
+            msg = AWARD_EXTREME_ESCAPE;
             pts = 0x64;
         } else {
-            msg = 0x28;
+            msg = AWARD_JUST_ESCAPED;
             pts = 0x32;
         }
     }
     if (racer->progress.crashEscapeHeight[idx] != -1.0f) {
         switch (racer->progress.crashEscapeKind[idx]) {
-        case 1: msg = 0x2B; break;
-        case 2: msg = 0x2C; break;
-        case 3: msg = 0x2D; break;
-        case 4: msg = 0x2E; break;
-        case 5: msg = 0x2F; break;
-        case 7: msg = 0x30; break;
-        case 8: msg = 0x31; break;
-        case 9: msg = 0x32; break;
-        case 11: msg = 0x33; break;
-        case 12: msg = 0x2A; break;
+        case TRAFFICTYPE_CAR: msg = AWARD_UNDER_CAR; break;
+        case TRAFFICTYPE_VAN: msg = AWARD_UNDER_VAN; break;
+        case TRAFFICTYPE_TRUCK: msg = AWARD_UNDER_TRUCK; break;
+        case TRAFFICTYPE_BIG_RIG: msg = AWARD_UNDER_RIG; break;
+        case TRAFFICTYPE_BUS: msg = AWARD_UNDER_BUS; break;
+        case TRAFFICTYPE_L_TRAIN: msg = AWARD_UNDER_L_TRAIN; break;
+        case TRAFFICTYPE_TRAM: msg = AWARD_UNDER_TRAM; break;
+        case TRAFFICTYPE_MONORAIL: msg = AWARD_UNDER_MONORAIL; break;
+        case TRAFFICTYPE_TRAILER: msg = AWARD_UNDER_TRAILER; break;
+        case 12: msg = AWARD_UNDER_RIVAL; break;     // not a traffic type: a racer's wreck
         }
     }
     if (SESSION_MODE()->GetScoreModeFlags() & 1) {
@@ -491,23 +491,23 @@ void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
 #pragma inline_depth()
 
 // FUNCTION: 0x00199be0
-// Posts award 0x35, "Takedown Denied".
+// Posts the award "Takedown Denied".
 void ScoreComboPostB(CScoreCombo *combo)
 {
-    combo->Post(0x35, g_takedownDeniedPoints, 1, false);
+    combo->Post(AWARD_TAKEDOWN_DENIED, g_takedownDeniedPoints, 1, false);
 }
 
 // FUNCTION: 0x00199ca0
 // Posts award 0x36, "You Were Lucky".
 void ScoreComboPostC(CScoreCombo *combo)
 {
-    combo->Post(0x36, g_youWereLuckyPoints, 1, false);
+    combo->Post(AWARD_LUCKY_ESCAPE, g_youWereLuckyPoints, 1, false);
 }
 // FUNCTION: 0x00199d60
-// Posts award 0xC3, BOOST LOCKED! One caller (0x29E68, game-mode rules).
+// Posts the award BOOST LOCKED! One caller (0x29E68, game-mode rules).
 void CScoreCombo::PostAwardC3()
 {
-    Post(0xC3, 0, -1, false);
+    Post(AWARD_BOOST_LOCKED, 0, -1, false);
 }
 
 // FUNCTION: 0x00199e10
@@ -539,14 +539,14 @@ void CScoreCombo::ScoreEvent(int event)
 void CScoreCombo::PostAward(int type, int value)
 {
     switch (type) {
-    case 0:
-        Post(0xC5, value, 3, false);
+    case MEDAL_BRONZE:
+        Post(AWARD_BRONZE_MEDAL, value, 3, false);
         break;
-    case 1:
-        Post(0xC6, value, 3, false);
+    case MEDAL_SILVER:
+        Post(AWARD_SILVER_MEDAL, value, 3, false);
         break;
-    case 2:
-        Post(0xC7, value, 3, false);
+    case MEDAL_GOLD:
+        Post(AWARD_GOLD_MEDAL, value, 3, false);
         break;
     }
 }

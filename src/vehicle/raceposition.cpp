@@ -71,42 +71,43 @@ void __stdcall UpdateRacePosition(CB3RacePosition *r)
         for (int i = 0; i < n; i++)
             buf.p[i]->progress.rank = (short)(i + 1);
         CStageBase *s = g_session;
-        CB3StageLogic *gm = s ? s->mode : 0;
-        if (s && gm && gm->IsRoadRage())
+        CB3StageLogic *mode = s ? s->mode : 0;
+        if (s && mode && mode->IsRoadRage())
         {
             for (int i = 0; i < n; i++)
             {
-                CRacer *a = g_raceState.racers[i];
-                int rk = 1;
+                // Its place is one more than the number of racers that are ahead of it.
+                CRacer *racer = g_raceState.racers[i];
+                int rank = 1;
                 for (int j = 0; j < n; j++)
                 {
-                    CRacer *b = g_raceState.racers[j];
-                    if (b == a)
+                    CRacer *other = g_raceState.racers[j];
+                    if (other == racer)
                         continue;
-                    CRacer *al = a->progress.racer;
-                    CRacer *bl = b->progress.racer;
-                    if (bl->progress.active == al->progress.active)
+                    CRacer *self = racer->progress.racer;
+                    CRacer *otherSelf = other->progress.racer;
+                    if (otherSelf->progress.active == self->progress.active)
                     {
-                        int ka = a->progress.takedowns, kb = b->progress.takedowns;
-                        if (kb > ka)
+                        int count = racer->progress.takedowns, otherCount = other->progress.takedowns;
+                        if (otherCount > count)
                             goto ahead;
-                        if (kb < ka)
+                        if (otherCount < count)
                             continue;
-                        ka = a->progress.crashes; kb = b->progress.crashes;
-                        if (kb < ka)
+                        count = racer->progress.crashes; otherCount = other->progress.crashes;
+                        if (otherCount < count)
                             goto ahead;
-                        if (kb > ka)
+                        if (otherCount > count)
                             continue;
-                        if (bl->progress.slot > al->progress.slot)
+                        if (otherSelf->progress.slot > self->progress.slot)
                             goto ahead;
                         continue;
                     }
-                    if (!bl->progress.active)
+                    if (!otherSelf->progress.active)
                         continue;
                 ahead:
-                    rk++;
+                    rank++;
                 }
-                buf.rank[i] = rk;
+                buf.rank[i] = rank;
             }
             for (int i = 0; i < n; i++)
             {

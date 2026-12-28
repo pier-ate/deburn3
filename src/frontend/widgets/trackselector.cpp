@@ -24,6 +24,7 @@
 #include "core/consts/layout.h"
 #include <float.h>
 #include "frontend/widgetmgr.h"
+#include "frontend/screenmgr.h"         // CB3RecordsSelectPage::KIND_
 #include "frontend/fecommon.h"
 #include "frontend/fesprite.h"
 #include "assets/idlist.h"
@@ -104,8 +105,8 @@ CgsID CB3HSelectComponent::Refresh()
 
     const unsigned short *text;     // text and id stay unset for a mode below 0 or above 2, as in the game (0xCB112)
     CgsID id;
-    if (m_mode != 0) {
-        if (m_mode > 0 && m_mode <= 2) {
+    if (m_mode != CB3RecordsSelectPage::KIND_RACING) {
+        if (m_mode > CB3RecordsSelectPage::KIND_RACING && m_mode <= CB3RecordsSelectPage::KIND_TEAM_CRUSH) {
             text = g_textBank->strings[m_crashEventText[m_index]];
             id = m_crashEvents[m_index];
         }
@@ -116,7 +117,7 @@ CgsID CB3HSelectComponent::Refresh()
     {
         CVec2 namePivot(1.0f, 0.5f);
         CVec2 namePos(krArrowsLastX - (g_carArrowSize.x + krNameGap), krRightArrowMiddleY);
-        m_name->SetText(&namePos, &namePivot, &g_feFade.m_text, &g_feFade.m_text2, krNameTextSize, 1.5f, text, 0x21, FLT_MAX);
+        m_name->SetText(&namePos, &namePivot, &g_feFade.m_text, &g_feFade.m_text2, krNameTextSize, 1.5f, text, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
     }
 
     {
@@ -150,9 +151,9 @@ static __forceinline int IdRegionInline(CgsID id)
 int CB3HSelectComponent::BuildList()
 {
     int n = 0;
-    if (m_mode != 0) {
-        if (m_mode > 0) {
-            if (m_mode > 0 && m_mode <= 2) {
+    if (m_mode != CB3RecordsSelectPage::KIND_RACING) {
+        if (m_mode > CB3RecordsSelectPage::KIND_RACING) {
+            if (m_mode > CB3RecordsSelectPage::KIND_RACING && m_mode <= CB3RecordsSelectPage::KIND_TEAM_CRUSH) {
                 for (int i = 0; i < kNumCrashEventIds; i++) {
                     if (IsInRegion(i, m_region)) {
                         m_crashEvents[n] = g_crashEventIds[i];

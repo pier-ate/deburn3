@@ -37,18 +37,18 @@ void CB3MyBurnoutRewardsState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_ENTER:
         OpenExtrasList();
-        m_phase = 0;
+        m_phase = PHASE_MENU;
         break;
 
     case FLOW_MSG_RESULT:
         switch (m_phase) {
-        case 0:
+        case PHASE_MENU:
             ResultMenu(b);
             return;
-        case 1:
+        case PHASE_SUB_SCREEN:
             ResultSub(b);
             return;
-        case 2:
+        case PHASE_MOVIE:
             ResultMovie(b);
             return;
         }
@@ -58,50 +58,50 @@ void CB3MyBurnoutRewardsState::OnMessage(int msg, int a, int b, int c)
 
 // FUNCTION: 0x00069340
 // A result from the list: "accept" opens the entry's screen, "back" returns to the driver details.
-// `m_phase = 1` must stand once, after the switch.
-void CB3MyBurnoutRewardsState::ResultMenu(int b)
+// Setting m_phase must stand once, after the switch.
+void CB3MyBurnoutRewardsState::ResultMenu(int result)
 {
     CONV_STACK_THIS();                  // ONLY-MATCHING
-    if (b != 0) {
-        if (b != 3)
+    if (result != CFeFade::RESULT_DONE_0) {
+        if (result != CFeFade::RESULT_BACK)
             return;
         g_menuFlow.SetState(kMenuStateMyBurnout, 0);
         return;
     }
     switch (g_screenMgr.m_myBurnoutRewards.m_cursor) {
-    case 0:
+    case ENTRY_TROPHIES:
         g_screenMgr.m_myBurnoutRewardsTrophies.Show();
         break;
-    case 1:
+    case ENTRY_GARAGE:
         g_screenMgr.m_myBurnoutRewardsCar.Show();
         break;
-    case 2:
+    case ENTRY_SIGNATURES:
         g_screenMgr.m_myBurnoutRewardsHeadlines.Show(2);
         break;
-    case 3:
+    case ENTRY_SPECIAL_EVENTS:
         g_screenMgr.m_myBurnoutRewardsHeadlines.Show(1);
         break;
-    case 4:
+    case ENTRY_HEADLINES:
         g_screenMgr.m_myBurnoutRewardsHeadlines.Show(0);
         break;
     }
-    m_phase = 1;
+    m_phase = PHASE_SUB_SCREEN;
 }
 
 // FUNCTION: 0x000693f0
-// A result of the entry's screen: back to the menu, or (entry 0) plays the chosen film. Case 3 must stand first.
-void CB3MyBurnoutRewardsState::ResultSub(int b)
+// A result of the entry's screen: back to the menu, or plays the film of the chosen trophy. The case for back must stand first.
+void CB3MyBurnoutRewardsState::ResultSub(int result)
 {
-    switch (b) {
-    case 3:
+    switch (result) {
+    case CFeFade::RESULT_BACK:
         OpenExtrasList();
-        m_phase = 0;
+        m_phase = PHASE_MENU;
         return;
-    case 0:
-    case 2:
-        if (g_screenMgr.m_myBurnoutRewards.m_cursor == 0) {
-            g_screenMgr.m_movie.Play(g_screenMgr.m_myBurnoutRewardsTrophies.m_group, 1, 1);
-            m_phase = 2;
+    case CFeFade::RESULT_DONE_0:
+    case CFeFade::RESULT_DONE_2:
+        if (g_screenMgr.m_myBurnoutRewards.m_cursor == ENTRY_TROPHIES) {
+            g_screenMgr.m_movie.Play(g_screenMgr.m_myBurnoutRewardsTrophies.m_group, CB3MoviePage::KIND_TAKEDOWN_TARGET, 1);
+            m_phase = PHASE_MOVIE;
         }
         break;
     }
@@ -109,10 +109,10 @@ void CB3MyBurnoutRewardsState::ResultSub(int b)
 
 // FUNCTION: 0x00069440
 // The film is over: back to the entry's screen. The odd form of the test must stay.
-void CB3MyBurnoutRewardsState::ResultMovie(int b)
+void CB3MyBurnoutRewardsState::ResultMovie(int result)
 {
-    if (b == 0 || (b > 1 && b <= 3)) {
-        m_phase = 0;
-        ResultMenu(0);
+    if (result == CFeFade::RESULT_DONE_0 || (result > CFeFade::RESULT_DONE && result <= CFeFade::RESULT_BACK)) {
+        m_phase = PHASE_MENU;
+        ResultMenu(CFeFade::RESULT_DONE_0);
     }
 }

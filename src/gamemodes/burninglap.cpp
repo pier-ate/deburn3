@@ -85,11 +85,11 @@ bool CB3OfflineBurningLapLogic::Prepare()
     if (!ResetSlotsAndFlag())
         return false;
     m_finished = false;
-    m_state = 1;
+    m_state = RACEMODE_START;
     CStateMachine *flow0 = &g_playerFlows[0];
-    flow0->Notify(0xf, 0);
+    flow0->Notify(CAMEVENT_INTRO, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
-    flow1->Notify(0xf, 0);
+    flow1->Notify(CAMEVENT_INTRO, 0);
     m_48 = -1.0f;
     return true;
 }
@@ -103,13 +103,13 @@ int CB3OfflineBurningLapLogic::GetTitleType()
     CTask *owner = g_game.current->owner;
     if (owner) {
         switch (owner->type) {
-        case 0:
-            return 8;
-        case 1:
-            return 1;
+        case CHALLENGETYPE_SINGLE:
+            return EVENTTITLE_TIME_ATTACK;
+        case CHALLENGETYPE_SERIES:
+            return EVENTTITLE_BURNING_LAP;
         }
     }
-    return 8;
+    return EVENTTITLE_TIME_ATTACK;
 }
 
 // FUNCTION: 0x00024800 ?OnIntroFinished@CModeSlots@@UAEXXZ
@@ -120,15 +120,15 @@ void CModeSlots::OnIntroFinished()
     ChangeState(&g_menuFlow, kMenuStateGame, 0);
     if (CanRestart()) {
         CStateMachine *flow0 = &g_playerFlows[0];
-        flow0->Notify(0x10, 0);
+        flow0->Notify(CAMEVENT_ROLLING_START, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
-        flow1->Notify(0x10, 0);
+        flow1->Notify(CAMEVENT_ROLLING_START, 0);
     } else {
         CStateMachine *flow0 = &g_playerFlows[0];
-        flow0->Notify(0x11, 0);
+        flow0->Notify(CAMEVENT_IN_GAME, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
-        flow1->Notify(0x11, 0);
-        m_state = 2;
+        flow1->Notify(CAMEVENT_IN_GAME, 0);
+        m_state = RACEMODE_RUN;
     }
     g_raceClockHeld = false;
     if (!g_waitsForTrack && !g_raceClock.m_running) {
@@ -142,11 +142,11 @@ bool CB3OfflineBurningLapLogic::StartReplay()
 {
     ResetSlots();
     m_finished = false;
-    m_state = 1;
+    m_state = RACEMODE_START;
     CStateMachine *flow0 = &g_playerFlows[0];
-    flow0->Notify(0x14, 0);
+    flow0->Notify(CAMEVENT_REPLAY, 0);
     CStateMachine *flow1 = &g_playerFlows[1];
-    flow1->Notify(0x14, 0);
+    flow1->Notify(CAMEVENT_REPLAY, 0);
     m_48 = -1.0f;
     return true;
 }
@@ -167,7 +167,7 @@ void CModeCStated::OnCrashStart(CCarEntity *car, const CRaceResult *result)
 void CModeSlots::OnPostCrashReset(CCarEntity *car)
 {
     CRacer *racer = car->m_racer;
-    if (racer->progress.kind == 0) {
+    if (racer->progress.kind == RACERKIND_PLAYER) {
         int player = racer->progress.playerIndex;
         m_timerB[player] = 4.0f;
         m_timerC[player] = 4.0f;
@@ -241,12 +241,12 @@ float CB3OfflineBurningLapLogic::GetBoostEarnScale() { return krBoostEarnScale; 
 int CB3OfflineBurningLapLogic::GetHUDType()
 {
     if (g_game.current && g_game.current->owner == (CTask *)&g_game.series)
-        return 4;
-    return 5;
+        return HUDTYPE_SERIES_BURNING_LAP;
+    return HUDTYPE_SINGLE_BURNING_LAP;
 }
 
 // FUNCTION: 0x00024b80 ?GetHUDType@CB3Offline2PCrashPartyLogic@@UAEHXZ
-int CB3Offline2PCrashPartyLogic::GetHUDType() { return 14; }
+int CB3Offline2PCrashPartyLogic::GetHUDType() { return HUDTYPE_SPLIT_CRASH; }
 
 // FUNCTION: 0x00024b90 ?GetAIMode@CB3StageLogic@@UAEHXZ
 int CB3StageLogic::GetAIMode() { return 0; }

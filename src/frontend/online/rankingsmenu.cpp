@@ -34,9 +34,9 @@ inline float UnplacedConstants268(float r) { return r * krPopupWidth; }
 bool CB3OnlineRankingsMenuPage::Activate()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[TEXT_RECORDS]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RECORDS]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x145, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_globe.Show();
     m_list.pos = 0;
@@ -67,11 +67,11 @@ void CB3OnlineRankingsMenuPage::Update()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            OnlineScreenBack(3);
+            OnlineScreenBack(CFeFade::RESULT_BACK);
             return;
         }
         if (g_game.input.MenuPressedY(0)) {
-            OnlineScreenBack(0x24);
+            OnlineScreenBack(CFeFade::RESULT_FRIENDS_LIST);
             return;
         }
         if (g_game.input.MenuUp(0) && m_list.Prev())

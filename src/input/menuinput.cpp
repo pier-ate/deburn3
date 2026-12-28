@@ -274,9 +274,9 @@ bool CInput::UpdateRumble(char player)
     if (g_game.current && g_game.current != (CStageBase *)&g_frontEnd) {
         if (g_raceState.numLocal > player) {
             CRacer *racer = &g_raceState.racerPool[player];
-            if (racer && (racer->progress.aiControlled || racer->progress.state == 3))
+            if (racer && (racer->progress.aiControlled || racer->progress.state == RACESTATE_FINISHED))
                 stop[player] = true;
-            if (g_crashSceneActive || g_replayPlaying || racer->progress.state == 0)
+            if (g_crashSceneActive || g_replayPlaying || racer->progress.state == RACESTATE_GRID)
                 stop[player] = true;
         } else
             stop[player] = true;

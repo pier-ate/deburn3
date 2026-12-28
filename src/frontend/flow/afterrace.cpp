@@ -52,10 +52,15 @@ struct SResultRec;
 void PackResult(SResultMsg *m, const SResultRec *r);
 extern const char g_cpuNames[][10];             // 0x0039213C ("CPU 1" ...; stride 10)
 
-// The 14-word packed peer message (a session slot keeps one at +0x14).
+// The button prompt "Next Round", with the HINT_ bits of frontend/widgetmgr.h; it does not fit into an enum.
+#define HINT_NEXT_ROUND 0x8000000000ui64
+
+// A row of the results, as the screens take it: the packed peer message (a session slot keeps one at +0x14), 14 words. These
+// are filled in here.
+enum { ROW_SCORE = 11, ROW_TOTAL = 12, ROW_NAME = 13, ROW_WORDS = 14 };
 struct SPeerMsgWords
 {
-    int w[14];
+    int w[ROW_WORDS];
 };
 class CB3OnlineTurnBasedCrashLogic;
 #define g_onlineTurnCrash IN_OBJECT(g_game, 0x2df44, CB3OnlineTurnBasedCrashLogic *)    // 0x004D50E4
@@ -83,20 +88,20 @@ static __forceinline SNetSlot *FindSlotOf(CNetPlayer *player)
 // Posts the session's peers to the results widgets once each (m_sent). turnBased: the local player's record
 // (g_localFinishedScore), else the race's racers followed by the session's player slots. The sibling 0x6A480 posts to a
 // screen object instead.
-// ONLY-MATCHING: the player loops, one in each arm, count in the parameter's stack slot (`value`); the second racer arm reads
-// the racer's kind again; each racer arm has its own tail.
+// ONLY-MATCHING: the player loops, one in each arm, count in the parameter's stack slot (`playerIdx`); the second racer arm
+// reads the racer's kind again; each racer arm has its own tail.
 #define LOCAL_SCORE ((const CB3FinishedScore *)&g_localFinishedScore)
 #define POST_SLOT_PEERS(BLK)                                                                   \
-    for (value = 0; value < g_netSession.m_numPlayers; value++) {                               \
-        CNetPlayer *pl = g_netSession.m_players[value];                                         \
-        if (pl == 0)                                                                            \
+    for (playerIdx = 0; playerIdx < g_netSession.m_numPlayers; playerIdx++) {                   \
+        CNetPlayer *player = g_netSession.m_players[playerIdx];                                 \
+        if (player == 0)                                                                        \
             continue;                                                                           \
-        SNetSlot *slot = FindSlotOf(pl);                                                        \
-        if (slot && slot->hasResult && !slot->resultShown) {                                                \
-            int out2;                                                                           \
-            mode->GetGameModeScore(slot->id, BLK, &out2);                                       \
+        SNetSlot *slot = FindSlotOf(player);                                                    \
+        if (slot && slot->hasResult && !slot->resultShown) {                                    \
+            int peerScore;                                                                      \
+            mode->GetGameModeScore(slot->id, BLK, &peerScore);                                  \
             ResetResultWidgets();                                                               \
-            slot->resultShown = 1;                                                                     \
+            slot->resultShown = 1;                                                              \
         }                                                                                       \
     }
 void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *screen, bool turnBased)
@@ -104,140 +109,145 @@ void CB3OnlineEndOfRaceState::AddRaceTimesToSecondResultsPage(CB3PostEventPage *
     CONV_STACK_THIS();      // ONLY-MATCHING, all three
     CONV_STACK(screen);
     CONV_STACK(turnBased);
-    int &value = *(int *)&turnBased;
+    int &playerIdx = *(int *)&turnBased;
     CB3StageLogic *mode = g_game.current->mode;
-    const CB3FinishedScore *blk;
-    int msg[14];
+    const CB3FinishedScore *lastScore;
+    int row[ROW_WORDS];
     if (turnBased) {
+        // This console's player, then the players of the other consoles.
         int local = g_raceState.racerPool[0].progress.slot;
         if (g_localFinishState && !m_sent[local]) {
-            int out;
-            mode->GetGameModeScore(g_netSession.m_localPlayerId, LOCAL_SCORE, &out);
+            int score;
+            mode->GetGameModeScore(g_netSession.m_localPlayerId, LOCAL_SCORE, &score);
             mode->GetTotalScore();
             RefreshLateResults();
             m_sent[local] = 1;
         }
         POST_SLOT_PEERS(LOCAL_SCORE)
     } else {
+        // The racers of the race: the local player and the cars of the game; then the players of the other consoles.
         int numRacers = g_raceState.numRacers;
         for (int i = 0; i < numRacers; i++) {
             CRacer *racer = g_raceState.racers[i];
             CRacerEndBlock *peer = &racer->progress.finalScore;
             bool has = peer->finishReason != 0;
             int kind = racer->progress.kind;
-            blk = peer;
-            if (kind == 0 && has && !m_sent[i]) {
-                int outA;
+            lastScore = peer;
+            if (kind == RACERKIND_PLAYER && has && !m_sent[i]) {
+                int playerScore;
                 if (peer->bestLapTime > 10000.0f)
                     *(int *)&peer->bestLapTime = *(int *)&peer->time;   // copied as a word
-                PackResult((SResultMsg *)msg, (const SResultRec *)peer);
-                mode->GetGameModeScore(g_netSession.m_localPlayerId, peer, &outA);
-                msg[13] = (int)&g_localPlayerKey;
-                msg[11] = outA;
-                msg[12] = mode->GetTotalScore();
+                PackResult((SResultMsg *)row, (const SResultRec *)peer);
+                mode->GetGameModeScore(g_netSession.m_localPlayerId, peer, &playerScore);
+                row[ROW_NAME] = (int)&g_localPlayerKey;
+                row[ROW_SCORE] = playerScore;
+                row[ROW_TOTAL] = mode->GetTotalScore();
                 ResetResultWidgets();
                 m_sent[i] = 1;
-            } else if (racer->progress.kind == 1 && has && !m_sent[i]) {
-                int outB;
-                PackResult((SResultMsg *)msg, (const SResultRec *)peer);
-                mode->GetGameModeScore(0, peer, &outB);
-                msg[13] = (int)g_cpuNames[i - 1];
-                msg[11] = outB;
-                msg[12] = mode->GetTotalScore();
+            } else if (racer->progress.kind == RACERKIND_AI && has && !m_sent[i]) {
+                int aiScore;
+                PackResult((SResultMsg *)row, (const SResultRec *)peer);
+                mode->GetGameModeScore(0, peer, &aiScore);
+                row[ROW_NAME] = (int)g_cpuNames[i - 1];
+                row[ROW_SCORE] = aiScore;
+                row[ROW_TOTAL] = mode->GetTotalScore();
                 ResetResultWidgets();
                 m_sent[i] = 1;
             }
         }
-        POST_SLOT_PEERS(blk)
+        POST_SLOT_PEERS(lastScore)
     }
 }
 #undef POST_SLOT_PEERS
 
 // FUNCTION: 0x0006a480 ?AddRaceTimes@CB3OnlineEndOfRaceState@@
 // Posts the peers of the online session to the results screen once each: every player slot that
-// is ready and not yet sent, and (flag clear) the racers of the race. m_sent[n] says who was sent. As in 0x6A130, each racer
-// arm must have its own tail and the second one read the kind again.
-__declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *screen, bool flag)
+// is ready and not yet sent, and (turnBased clear) the racers of the race. m_sent[n] says who was sent. As in 0x6A130, each
+// racer arm must have its own tail and the second one read the kind again.
+__declspec(noinline) void CB3OnlineEndOfRaceState::AddRaceTimes(CScreenItemI14 *screen, bool turnBased)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     CB3StageLogic *mode = g_game.current->mode;
-    int msg[14];
-    int out;
-    const CB3FinishedScore *blk;
-    if (flag) {
+    int row[ROW_WORDS];
+    int score;
+    const CB3FinishedScore *lastScore;
+    if (turnBased) {
+        // This console's player, then the players of the other consoles.
         int local = g_raceState.racerPool[0].progress.slot;
         if (g_localFinishState && !m_sent[local]) {
-            int out1;
-            PackResult((SResultMsg *)msg, (const SResultRec *)&g_localFinishedScore);
-            mode->GetGameModeScore(g_netSession.m_localPlayerId, LOCAL_SCORE, &out1);
-            msg[13] = (int)&g_localPlayerKey;
-            msg[11] = out1;
-            msg[12] = mode->GetTotalScore();
-            screen->AddRow((int)msg);
+            int localScore;
+            PackResult((SResultMsg *)row, (const SResultRec *)&g_localFinishedScore);
+            mode->GetGameModeScore(g_netSession.m_localPlayerId, LOCAL_SCORE, &localScore);
+            row[ROW_NAME] = (int)&g_localPlayerKey;
+            row[ROW_SCORE] = localScore;
+            row[ROW_TOTAL] = mode->GetTotalScore();
+            screen->AddRow((int)row);
             m_sent[local] = 1;
         }
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
-            CNetPlayer *pl = g_netSession.m_players[i];
-            if (pl == 0)
+            CNetPlayer *player = g_netSession.m_players[i];
+            if (player == 0)
                 continue;
-            SNetSlot *slot = FindSlotOf(pl);
+            SNetSlot *slot = FindSlotOf(player);
             if (slot && slot->hasResult && !slot->resultShown) {
-                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)&slot->m_tag;
-                msg[13] = (int)(&slot->id + 1);
-                mode->GetGameModeScore(slot->id, LOCAL_SCORE, &out);
-                screen->AddRow((int)msg);
+                *(SPeerMsgWords *)row = *(SPeerMsgWords *)&slot->m_tag;
+                row[ROW_NAME] = (int)(&slot->id + 1);
+                mode->GetGameModeScore(slot->id, LOCAL_SCORE, &score);
+                screen->AddRow((int)row);
                 slot->resultShown = 1;
             }
         }
     } else {
+        // The local player and the cars of the game.
         int numRacers = g_raceState.numRacers;
         for (int i = 0; i < numRacers; i++) {
             CRacer *racer = g_raceState.racers[i];
             CRacerEndBlock *peer = &racer->progress.finalScore;
-            blk = peer;
+            lastScore = peer;
             bool has = peer->finishReason != 0;
             int kind = racer->progress.kind;
-            if (kind == 0 && has && m_sent[i] == 0) {
+            if (kind == RACERKIND_PLAYER && has && m_sent[i] == 0) {
                 if (peer->bestLapTime > 10000.0f)
                     *(int *)&peer->bestLapTime = *(int *)&peer->time;   // copied as a word
-                PackResult((SResultMsg *)msg, (const SResultRec *)peer);
-                mode->GetGameModeScore(g_netSession.m_localPlayerId, peer, &out);
-                msg[13] = (int)&g_localPlayerKey;
-                msg[11] = out;
-                msg[12] = mode->GetTotalScore();
-                screen->AddRow((int)msg);
+                PackResult((SResultMsg *)row, (const SResultRec *)peer);
+                mode->GetGameModeScore(g_netSession.m_localPlayerId, peer, &score);
+                row[ROW_NAME] = (int)&g_localPlayerKey;
+                row[ROW_SCORE] = score;
+                row[ROW_TOTAL] = mode->GetTotalScore();
+                screen->AddRow((int)row);
                 m_sent[i] = 1;
-            } else if (racer->progress.kind == 1 && has && m_sent[i] == 0) {
-                int outB;
-                PackResult((SResultMsg *)msg, (const SResultRec *)peer);
-                mode->GetGameModeScore(0, peer, &outB);
-                msg[13] = (int)g_cpuNames[i - 1];
-                msg[11] = outB;
-                msg[12] = mode->GetTotalScore();
-                screen->AddRow((int)msg);
+            } else if (racer->progress.kind == RACERKIND_AI && has && m_sent[i] == 0) {
+                int aiScore;
+                PackResult((SResultMsg *)row, (const SResultRec *)peer);
+                mode->GetGameModeScore(0, peer, &aiScore);
+                row[ROW_NAME] = (int)g_cpuNames[i - 1];
+                row[ROW_SCORE] = aiScore;
+                row[ROW_TOTAL] = mode->GetTotalScore();
+                screen->AddRow((int)row);
                 m_sent[i] = 1;
             }
         }
+        // The players of the other consoles, whose results came as messages.
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
-            CNetPlayer *pl = g_netSession.m_players[i];
-            if (pl == 0)
+            CNetPlayer *player = g_netSession.m_players[i];
+            if (player == 0)
                 continue;
-            SNetSlot *slot = FindSlotOf(pl);
+            SNetSlot *slot = FindSlotOf(player);
             if (slot && slot->hasResult && !slot->resultShown) {
-                *(SPeerMsgWords *)msg = *(SPeerMsgWords *)&slot->m_tag;
-                msg[13] = (int)(&slot->id + 1);
-                mode->GetGameModeScore(slot->id, blk, &out);
-                screen->AddRow((int)msg);
+                *(SPeerMsgWords *)row = *(SPeerMsgWords *)&slot->m_tag;
+                row[ROW_NAME] = (int)(&slot->id + 1);
+                mode->GetGameModeScore(slot->id, lastScore, &score);
+                screen->AddRow((int)row);
                 slot->resultShown = 1;
             }
         }
     }
 }
-void FlowStartStep(int kind, CB3OnlineEndOfRaceState *self);
+void FlowStartStep(int result, CB3OnlineEndOfRaceState *self);
 
 // FUNCTION: 0x0006a7c0 ?OnMessage@CB3OnlineEndOfRaceState@@
-// Enter: opens the first page of the results. Notify: a screen's result goes to the handler of m_mode (0 first page, 1 second
-// page, 2 / 3 the replay opened from page 0 / 1). Update: the time limits, and results that arrived since the last frame.
+// Entering opens the first page of the results. A screen's result goes to the handler of m_mode. Every frame: the time limits,
+// and the results that arrived since the last frame.
 // Here and below m_sent must be cleared in a loop, not with memset.
 void CB3OnlineEndOfRaceState::OnMessage(int msg, int context, int a, int b)
 {
@@ -260,23 +270,23 @@ void CB3OnlineEndOfRaceState::OnMessage(int msg, int context, int a, int b)
         break;
     case STATEMSG_NOTIFY:
         switch (m_mode) {
-        case 0:
+        case MODE_FIRST_PAGE:
             OnResultButton(a);
             break;
-        case 1:
+        case MODE_SECOND_PAGE:
             OnButton(a);
             break;
-        case 2:
-        case 3:
+        case MODE_REPLAY_FROM_FIRST:
+        case MODE_REPLAY_FROM_SECOND:
             FlowStartStep(a, this);
             break;
         }
         break;
     case STATEMSG_UPDATE:
         Tick();
-        if (m_mode == 0)
+        if (m_mode == MODE_FIRST_PAGE)
             UpdateSessionScreen();
-        else if (m_mode == 1)
+        else if (m_mode == MODE_SECOND_PAGE)
             UpdateResultScreen();
         break;
     }
@@ -311,7 +321,7 @@ void CB3OnlineEndOfRaceState::UpdateResultScreen()
     CB3StageLogic *flowMode = g_game.current->mode;
     switch (flowMode->GetOnlineGameModeType()) {
     case ONLINETYPE_RACE:
-        ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_raceResults)->SetMask(0x220000);
+        ((CB3OnlineCrashResultsPage *)&g_screenMgr.m_raceResults)->SetMask(HINT_CONTINUE_TO_LOBBY | HINT_QUIT);
         AddRaceTimes(&g_screenMgr.m_raceResults, flowMode->IsTurnBased());
         break;
     case ONLINETYPE_ROAD_RAGE:
@@ -330,9 +340,9 @@ void CB3OnlineEndOfRaceState::UpdateResultScreen()
         bool finished = flowMode->AllowRestartButton();
         unsigned __int64 statusMask;
         if (finished)
-            statusMask = 0x8000800000ui64;
+            statusMask = HINT_NEXT_ROUND | HINT_QUIT_TO_LOBBY;
         else
-            statusMask = 0x800000;
+            statusMask = HINT_QUIT_TO_LOBBY;
         if (((CModeCStates *)g_game.current->mode)->m_crashResultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, flowMode->IsTurnBased());
         ScreenSetMask(&g_screenMgr.m_postEvent, statusMask);
@@ -352,29 +362,29 @@ void CB3OnlineEndOfRaceState::Enter0()
     for (int i = 0; i < g_netSession.m_numSlots; i++)
         g_netSession.m_slots[i].resultShown = 0;
     switch (mode->GetOnlineGameModeType()) {
-    case ONLINETYPE_RACE:                             // cases 0 and 2 must have an arm each
+    case ONLINETYPE_RACE:                             // race and Road Rage must have an arm each
         g_screenMgr.m_eventFinished.Activate();
-        m_mode = 0;
+        m_mode = MODE_FIRST_PAGE;
         break;
     case ONLINETYPE_ROAD_RAGE:
         g_screenMgr.m_eventFinished.Activate();
-        m_mode = 0;
+        m_mode = MODE_FIRST_PAGE;
         break;
     case ONLINETYPE_CRASH_TURNS:
-        m_mode = 0;
+        m_mode = MODE_FIRST_PAGE;
         StatusMaskB(mode);
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case ONLINETYPE_CRASH_COMPETITIVE:
-        m_mode = 0;
+        m_mode = MODE_FIRST_PAGE;
         StatusMaskA(mode);
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         if (NetAllPlayersFinished() && ((CModeCStates *)g_game.current->mode)->m_resultsSent)
             AddRaceTimesToSecondResultsPage(&g_screenMgr.m_postEvent, mode->IsTurnBased());
         break;
     case ONLINETYPE_CRASH_COOPERATIVE:
-        m_mode = 1;
+        m_mode = MODE_SECOND_PAGE;
         mode->AllowRestartButton();
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         if (((CModeCStates *)g_game.current->mode)->m_crashResultsSent)
@@ -404,27 +414,27 @@ void CB3OnlineEndOfRaceState::Enter1()
         g_netSession.m_slots[slotIdx].resultShown = 0;
     switch (mode->GetOnlineGameModeType()) {
     case ONLINETYPE_RACE:
-        m_mode = 1;
-        PrepareResultsPage(0x220000, &g_screenMgr.m_raceResults);
+        m_mode = MODE_SECOND_PAGE;
+        PrepareResultsPage(HINT_CONTINUE_TO_LOBBY | HINT_QUIT, &g_screenMgr.m_raceResults);
         AddRaceTimes(&g_screenMgr.m_raceResults, mode->IsTurnBased());
         break;
     case ONLINETYPE_ROAD_RAGE: {
-        m_mode = 1;
+        m_mode = MODE_SECOND_PAGE;
         CLobbyClient *lobby = &g_netSession.m_lobby;
         if ((lobby->AmIInGame() || g_onlineStage) && g_onlineMenus)
             lobby->IsGameOwner();
-        PrepareRoadRageResultsPage(0x220000, &g_screenMgr.m_roadRageResults);
+        PrepareRoadRageResultsPage(HINT_CONTINUE_TO_LOBBY | HINT_QUIT, &g_screenMgr.m_roadRageResults);
         AddRaceTimes(&g_screenMgr.m_roadRageResults, (CB3OnlineTurnBasedCrashLogic *)mode == &g_onlineTurnCrash);
         break;
     }
     case ONLINETYPE_CRASH_TURNS:
         AddMissingPlayers();
-        m_mode = 1;
+        m_mode = MODE_SECOND_PAGE;
         statusMask = StatusMaskB(mode);
         ShowMask(this, mode, statusMask);
         break;
     case ONLINETYPE_CRASH_COMPETITIVE:
-        m_mode = 1;
+        m_mode = MODE_SECOND_PAGE;
         statusMask = StatusMaskA(mode);
         ShowMask(this, mode, statusMask);
         break;
@@ -432,14 +442,15 @@ void CB3OnlineEndOfRaceState::Enter1()
 }
 
 // FUNCTION: 0x0006adb0 ?AdvanceMode@CB3OnlineEndOfRaceState@@
+// Opens the replay and remembers which page it was opened from.
 void CB3OnlineEndOfRaceState::AdvanceMode()
 {
-    if (m_mode == 0) {
+    if (m_mode == MODE_FIRST_PAGE) {
         ScreenRefresh(true, &g_screenMgr.m_replay);
-        m_mode = 2;
+        m_mode = MODE_REPLAY_FROM_FIRST;
     } else {
         ScreenRefresh(true, &g_screenMgr.m_replay);
-        m_mode = 3;
+        m_mode = MODE_REPLAY_FROM_SECOND;
     }
 }
 
@@ -453,8 +464,8 @@ void CB3OnlineEndOfRaceState::Tick()
         return;
 
     switch (m_mode) {
-    case 0:
-    case 2:
+    case MODE_FIRST_PAGE:
+    case MODE_REPLAY_FROM_FIRST:
         if (m_timer > krPlayersReadyWaitSeconds) {
             if (g_feFade.m_screen)
                 g_feFade.Reset();
@@ -462,8 +473,8 @@ void CB3OnlineEndOfRaceState::Tick()
             Enter1();
         }
         break;
-    case 1:
-    case 3:
+    case MODE_SECOND_PAGE:
+    case MODE_REPLAY_FROM_SECOND:
         if (m_timer > krResultsWaitSeconds)
             mode->SetSecondResultsPageContinuePressed();
         break;
@@ -471,15 +482,15 @@ void CB3OnlineEndOfRaceState::Tick()
 }
 
 // FUNCTION: 0x0006ae80 ?OnResultButton@CB3OnlineEndOfRaceState@@
-// A result of the first page: 0..2 (accept) opens the second page, 3 (back) the replay, 0x41 / 0x42 leave for the front-end,
-// 0x41 to come back into the game's lobby.
-void CB3OnlineEndOfRaceState::OnResultButton(int padCode)
+// A result of the first page: accept opens the second page, back the replay; the others leave for the front-end, one of them
+// to come back into the game's lobby.
+void CB3OnlineEndOfRaceState::OnResultButton(int result)
 {
     CB3StageLogic *modeView = g_game.current->mode;
-    switch (padCode) {
-    case 0:
-    case 1:
-    case 2: {
+    switch (result) {
+    case CFeFade::RESULT_DONE_0:
+    case CFeFade::RESULT_DONE:
+    case CFeFade::RESULT_DONE_2: {
         for (int slot = 0; slot < 8; slot++)
             m_sent[slot] = 0;
         for (int i = 0; i < g_netSession.m_numSlots; i++)
@@ -488,10 +499,10 @@ void CB3OnlineEndOfRaceState::OnResultButton(int padCode)
         Enter1();
         break;
     }
-    case 3:
+    case CFeFade::RESULT_BACK:
         AdvanceMode();
         break;
-    case 0x41:
+    case CFeFade::RESULT_TO_LOBBY:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
         if (g_game.mode == GAMESTATE_RUN) {
             g_game.nextTask = &g_frontEnd;
@@ -499,7 +510,7 @@ void CB3OnlineEndOfRaceState::OnResultButton(int padCode)
         }
         g_menuFlow.SetState(kMenuStateLoading, 0);
         break;
-    case 0x42:
+    case CFeFade::RESULT_QUIT_GAME:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         if (g_game.mode == GAMESTATE_RUN) {
             g_game.nextTask = &g_frontEnd;
@@ -511,29 +522,29 @@ void CB3OnlineEndOfRaceState::OnResultButton(int padCode)
 }
 
 // FUNCTION: 0x0006af90 ?OnButton@CB3OnlineEndOfRaceState@@
-// A result of the second page: 0x43 to 0x47 open the questions and pages of the post-event screen, 0x41 / 0x42 leave for the
-// front-end (0x41 back into the game's lobby). 0..2 (accept) and 3 (back) depend on the kind of online game: after a race or
-// a Road Rage both leave; in a crash game accept says that this player is ready to go on, and back goes to the first page
-// (kind 4), the replay (3) or the front-end (5).
-void CB3OnlineEndOfRaceState::OnButton(int button)
+// A result of the second page: the questions of the post-event screen, or leaving for the front-end or the game's lobby.
+// Accept and back depend on the kind of online game: after a race or a Road Rage both leave; in a crash game accept says that
+// this player is ready to go on, and back goes to the first page (all crash at once), the replay (players take turns) or the
+// front-end (a team of two).
+void CB3OnlineEndOfRaceState::OnButton(int result)
 {
-    switch (button) {
-    case 0x43:
+    switch (result) {
+    case CFeFade::RESULT_ASK_LEAVE:
         View(&g_screenMgr.m_postEvent)->PromptConfirm();
         break;
-    case 0x44:
+    case CFeFade::RESULT_COUNTDOWN:
         View(&g_screenMgr.m_postEvent)->PromptCountdownStart();
         break;
-    case 0x45:
+    case CFeFade::RESULT_STAY:
     case 0x47:
         View(&g_screenMgr.m_postEvent)->OpenStats(0, false);
         break;
-    case 0x46:
+    case CFeFade::RESULT_ASK_QUIT:
         View(&g_screenMgr.m_postEvent)->PromptSelect();
         break;
-    case 0:
-    case 1:
-    case 2: {
+    case CFeFade::RESULT_DONE_0:
+    case CFeFade::RESULT_DONE:
+    case CFeFade::RESULT_DONE_2: {
         CB3StageLogic *flowMode = g_game.current->mode;
         switch (flowMode->GetOnlineGameModeType()) {
         case ONLINETYPE_RACE:
@@ -547,7 +558,7 @@ void CB3OnlineEndOfRaceState::OnButton(int button)
         }
         break;
     }
-    case 3:
+    case CFeFade::RESULT_BACK:
         switch (g_game.current->mode->GetOnlineGameModeType()) {
         case ONLINETYPE_RACE:
         case ONLINETYPE_ROAD_RAGE:
@@ -567,12 +578,12 @@ void CB3OnlineEndOfRaceState::OnButton(int button)
             break;
         }
         break;
-    case 0x41:
+    case CFeFade::RESULT_TO_LOBBY:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
         g_game.LeaveFor(&g_frontEnd);
         g_menuFlow.SetState(kMenuStateLoading, 0);
         break;
-    case 0x42:
+    case CFeFade::RESULT_QUIT_GAME:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         g_game.LeaveFor(&g_frontEnd);
         g_menuFlow.SetState(kMenuStateLoading, 0);
@@ -581,10 +592,11 @@ void CB3OnlineEndOfRaceState::OnButton(int button)
 }
 
 // FUNCTION: 0x0006b110
-void FlowStartStep(int kind, CB3OnlineEndOfRaceState *self)
+// The replay is over: back to the page it was opened from.
+void FlowStartStep(int result, CB3OnlineEndOfRaceState *self)
 {
-    if (kind >= 0 && kind <= 2) {
-        if (self->m_mode == 2)
+    if (result >= CFeFade::RESULT_DONE_0 && result <= CFeFade::RESULT_DONE_2) {
+        if (self->m_mode == CB3OnlineEndOfRaceState::MODE_REPLAY_FROM_FIRST)
             self->Enter0();
         else
             self->Enter1();
@@ -605,16 +617,16 @@ static __forceinline SNetSlot *FindSlotInline(int id)
 // Adds a result slot without a score (+0x40/+0x44 = -1) for every connected player that has none.
 void AddMissingPlayers()
 {
-    int n = g_netSession.m_numPlayers;
-    for (int i = 0; i < n; i++) {
-        CB3NetworkPlayer *p = (CB3NetworkPlayer *)g_netSession.m_players[i];
-        if (!p)
+    int numPlayers = g_netSession.m_numPlayers;
+    for (int i = 0; i < numPlayers; i++) {
+        CB3NetworkPlayer *player = (CB3NetworkPlayer *)g_netSession.m_players[i];
+        if (!player)
             continue;
-        int id = p->m_id;
+        int id = player->m_id;
         if (!FindSlotInline(id)) {
             SNetSlot *slot = &g_netSession.m_slots[++g_netSession.m_numSlots - 1];
-            slot->id = p->m_id;
-            strncpy(slot->name, p->GetName(), 0x10);
+            slot->id = player->m_id;
+            strncpy(slot->name, player->GetName(), 0x10);
             slot->hasResult = 1;
             slot->m_tag = 1;
             slot->crashTotal = -1;
@@ -629,29 +641,30 @@ unsigned __int64 FlowLobbyMask()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if ((lobby->AmIInGame() || g_onlineStage) && g_onlineMenus)
         lobby->IsGameOwner();
-    return 0x220000;
+    return HINT_CONTINUE_TO_LOBBY | HINT_QUIT;
 }
 
 // FUNCTION: 0x0006b240 ?StatusMaskA@CB3OnlineEndOfRaceState@@
-// The button prompts of the current page in kind 4. For any other m_mode the result is unset, in the original too.
+// The button prompts of the current page when all crash at once. For any other m_mode the result is unset, in the original too.
 unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskA(CB3StageLogic *mode)
 {
     unsigned __int64 result;
     switch (m_mode) {
-    case 0:
+    case MODE_FIRST_PAGE:
         if (g_worldReady && NetAllPlayersFinished())
-            result = 0x10;
+            result = HINT_CONTINUE;
         else
             result = 0;
         break;
-    case 1:
+    case MODE_SECOND_PAGE:
+        // The host may start the next round; after the last one he goes back to the lobby.
         if (mode->AllowRestartButton()) {
             if (mode->GetNumRoundsPlayed() >= g_game.current->GetNumLaps())
-                result = 0x200001;
+                result = HINT_CONTINUE_TO_LOBBY | HINT_BACK;
             else
-                result = 0x8000000001;
+                result = HINT_NEXT_ROUND | HINT_BACK;
         } else {
-            result = 1;
+            result = HINT_BACK;
         }
         break;
     }
@@ -659,29 +672,29 @@ unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskA(CB3StageLogic *mode)
 }
 
 // FUNCTION: 0x0006b2d0 ?StatusMaskB@CB3OnlineEndOfRaceState@@
-// The same for kind 3; no prompts while g_worldReady is clear.
+// The same when the players take turns; no prompts while g_worldReady is clear.
 unsigned __int64 CB3OnlineEndOfRaceState::StatusMaskB(CB3StageLogic *mode)
 {
     unsigned __int64 result;
     switch (m_mode) {
-    case 0:
+    case MODE_FIRST_PAGE:
         if (!g_worldReady)
             result = 0;
         else if (mode->AllResultsAreIn())
-            result = 0x40010;
+            result = HINT_REPLAY | HINT_CONTINUE;
         else
-            result = 0x40000;
+            result = HINT_REPLAY;
         break;
-    case 1:
+    case MODE_SECOND_PAGE:
         if (!g_worldReady)
             result = 0;
         else if (mode->AllowRestartButton()) {
             if (mode->GetNumRoundsPlayed() >= g_game.current->GetNumLaps())
-                result = 0x280000;
+                result = HINT_CONTINUE_TO_LOBBY | HINT_WINNING_REPLAY;
             else
-                result = 0x8000080000;
+                result = HINT_NEXT_ROUND | HINT_WINNING_REPLAY;
         } else {
-            result = 0x80000;
+            result = HINT_WINNING_REPLAY;
         }
         break;
     }

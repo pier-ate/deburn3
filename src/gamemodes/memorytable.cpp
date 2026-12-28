@@ -78,7 +78,7 @@ static inline void InitLockEntry(CLock &l, int owner, int size, unsigned char *p
 void CB3MemoryManagerXBox::Construct()
 {
     CLock *L = reinterpret_cast<CLock *>(reinterpret_cast<char *>(this) + 4);
-    mode = -1;
+    mode = MEMMODE_NONE;
     m_modeHold = 0;
     m_buffers[0] = XPhysicalAlloc(0x3c3e00, MAXULONG_PTR, 0, 4);
     m_buffers[1] = XPhysicalAlloc(0x1a37000, MAXULONG_PTR, 0, 4);
@@ -89,6 +89,7 @@ void CB3MemoryManagerXBox::Construct()
     unsigned char *one = static_cast<unsigned char *>(m_buffers[1]);
     unsigned char *two = static_cast<unsigned char *>(m_buffers[1]);
     m_buffers[2] = b2;
+    // Buffer 0: what stays loaded all the time.
     InitLockEntry(L[0], -1, 0x180000, b0);
     InitLockEntry(L[1], -1, 0x41800, b0 + 0x180000);
     InitLockEntry(L[2], -1, 0x1000, b0 + 0x1c1800);
@@ -103,6 +104,7 @@ void CB3MemoryManagerXBox::Construct()
     InitLockEntry(L[15], -1, 0x20800, b0 + 0x3a3600);
     for (int i = 0; i < 8; i++)
         InitLockEntry(L[7 + i], -1, 0x4800, b0 + 0x37f600 + i * 0x4800);
+    // Buffer 1 as the front end uses it (MEMMODE_FRONT_END) ..
     for (int i = 0; i < 2; i++)
         InitLockEntry(L[142 + i], 0, 0x9d800, shared + i * 0x9d800);
     InitLockEntry(L[144], 0, 0x20000, shared + 0x13b000);
@@ -112,6 +114,7 @@ void CB3MemoryManagerXBox::Construct()
     InitLockEntry(L[150], 0, 0x500000, shared + 0xcdb400);
     InitLockEntry(L[151], 0, 0x64000, shared + 0x11db400);
     InitLockEntry(L[149], 0, 0x400, shared + 0xcdb000);
+    // .. as an event of one player uses it (MEMMODE_RACE) ..
     for (int i = 0; i < 6; i++)
         InitLockEntry(L[16 + i], 1, 0x9d800, one + i * 0x9d800);
     InitLockEntry(m_environment[0], 1, 0x80000, one + 0x3b1000);
@@ -124,6 +127,7 @@ void CB3MemoryManagerXBox::Construct()
     InitLockEntry(L[53], 1, 0x18000, one + 0x15e7000);
     for (int i = 0; i < 12; i++)
         InitLockEntry(L[54 + i], 1, 0x5a000, one + 0x15ff000 + i * 0x5a000);
+    // .. and as the split screen uses it (MEMMODE_SPLIT_SCREEN): less for the fixed part of the track, more for its streamed parts.
     for (int i = 0; i < 6; i++)
         InitLockEntry(L[66 + i], 2, 0x9d800, two + i * 0x9d800);
     InitLockEntry(m_environment[1], 2, 0x80000, two + 0x3b1000);
@@ -168,18 +172,18 @@ void CB3MemoryManagerXBox::Update()
 int CB3MemoryManagerXBox::AcquireBlock(int type, int index)
 {
     switch (type) {
-    case 0x1D:
+    case MEMBLOCK_FONT_TEXTURES:
         return TryAcquireInline(m_fontTextures, mode);
-    case 0x1E:
+    case MEMBLOCK_SOUND_VOICES:
         return TryAcquireInline(m_soundVoices, mode);
-    case 0x1F:
+    case MEMBLOCK_MUSIC:
         return TryAcquireInline(m_musicBuffer, mode);
-    case 0x20:
+    case MEMBLOCK_STREAM_POOL:
         return TryAcquireInline(m_streamPool, mode);
-    case 4:
-        if (mode == 0)
+    case MEMBLOCK_ENVIRONMENT:
+        if (mode == MEMMODE_FRONT_END)
             return m_menuEnvironment.TryAcquire(mode);
-        else if (mode == 2)
+        else if (mode == MEMMODE_SPLIT_SCREEN)
             return m_environment[1].TryAcquire(mode);
         else
             return m_environment[0].TryAcquire(mode);
@@ -192,22 +196,22 @@ int CB3MemoryManagerXBox::AcquireBlock(int type, int index)
 void CB3MemoryManagerXBox::ReleaseBlock(int type, int index)
 {
     switch (type) {
-    case 0x1D:
+    case MEMBLOCK_FONT_TEXTURES:
         m_fontTextures.busy = kStatusDone;
         break;
-    case 0x1E:
+    case MEMBLOCK_SOUND_VOICES:
         m_soundVoices.busy = kStatusDone;
         break;
-    case 0x20:
+    case MEMBLOCK_STREAM_POOL:
         m_streamPool.busy = kStatusDone;
         break;
-    case 0x1F:
+    case MEMBLOCK_MUSIC:
         m_musicBuffer.busy = kStatusDone;
         break;
-    case 4:
-        if (mode == 0)
+    case MEMBLOCK_ENVIRONMENT:
+        if (mode == MEMMODE_FRONT_END)
             m_menuEnvironment.busy = kStatusDone;
-        else if (mode == 2)
+        else if (mode == MEMMODE_SPLIT_SCREEN)
             m_environment[1].busy = kStatusDone;
         else
             m_environment[0].busy = kStatusDone;
@@ -219,15 +223,15 @@ void CB3MemoryManagerXBox::ReleaseBlock(int type, int index)
 }
 
 // FUNCTION: 0x00023ab0
-// Slot 5: for type 0xD (the data that all cars share), the address of the current mode's buffer, without taking it; 0 for any
-// other type. Non-virtual here: the base declares slot 5 as void QueryBlock().
+// Slot 5: for MEMBLOCK_SHARED_CAR_DATA the address of the current mode's buffer, without taking it; 0 for any other type.
+// Non-virtual here: the base declares slot 5 as void QueryBlock().
 // Must stay: the early `return 0`s and the local copy of mode.
 int CB3MemoryManagerXBox::GetOwnerValue(int type, int index)
 {
-    if (type != 0xD)
+    if (type != MEMBLOCK_SHARED_CAR_DATA)
         return 0;
     int m = mode;
-    if (mode == 2) {
+    if (mode == MEMMODE_SPLIT_SCREEN) {
         if (m_crashSharedCarData.owner < 0 || m_crashSharedCarData.owner == m)
             return m_crashSharedCarData.value;
         return 0;
@@ -241,18 +245,18 @@ int CB3MemoryManagerXBox::GetOwnerValue(int type, int index)
 int CB3MemoryManagerXBox::GetBlockSize(int type)
 {
     switch (type) {
-    case 0x1D:
+    case MEMBLOCK_FONT_TEXTURES:
         return m_fontTextures.size;
-    case 0x1E:
+    case MEMBLOCK_SOUND_VOICES:
         return m_soundVoices.size;
-    case 0x1F:
+    case MEMBLOCK_MUSIC:
         return m_musicBuffer.size;
-    case 0x20:
+    case MEMBLOCK_STREAM_POOL:
         return m_streamPool.size;
-    case 4:
-        if (mode == 0)
+    case MEMBLOCK_ENVIRONMENT:
+        if (mode == MEMMODE_FRONT_END)
             return m_menuEnvironment.size;
-        else if (mode == 2)
+        else if (mode == MEMMODE_SPLIT_SCREEN)
             return m_environment[1].size;
         else
             return m_environment[0].size;

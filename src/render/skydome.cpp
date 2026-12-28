@@ -201,8 +201,16 @@ void EndEffectPass()
     g_rwXbStageTexture[1] = NULL;
 }
 
+// The passes that draw something. The callers also pass 0 and 5; what those drew once is gone.
+enum ESkyPass
+{
+    SKYPASS_VIEW = 1,                   // in a player's view
+    SKYPASS_CUBE = 4,                   // in the picture of the surroundings that the cars reflect
+    SKYPASS_6    = 6                    // the same shaders as in a view (DrawEffectsAndFlare)
+};
+
 // FUNCTION: 0x00032580
-// Draws the sky dome for one pass (mode 1, 4 or 6; 2 and the rest draw nothing), centred on the camera and scaled to
+// Draws the sky dome for one pass (ESkyPass; the others draw nothing), centred on the camera and scaled to
 // 1000 less than the distance of the far plane.
 void DrawSkyDome(int mode)
 {
@@ -220,16 +228,16 @@ void DrawSkyDome(int mode)
     m[15] = 1.0f;
     XGMATRIX world = *(XGMATRIX *)m;
     D3DDevice_SetStreamSource(0, g_effectVB, 0x20);
-    if (mode == 1) {
+    if (mode == SKYPASS_VIEW) {
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeVS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
         g_rwXbStageTexture[1] = (void *)g_sunTexB;
         RwXbSetStageState(1, 1, 3);
-    } else if (mode == 4) {
+    } else if (mode == SKYPASS_CUBE) {
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeMode4VS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
         g_rwXbStageTexture[1] = (void *)g_sunTexC;
-    } else if (mode == 6) {
+    } else if (mode == SKYPASS_6) {
         RwXbSetVertexShader(g_graphicsManager.m_skyDomeVS);
         RwXbSetPixelShader(g_graphicsManager.m_skyDomePS);
         g_rwXbStageTexture[1] = (void *)g_sunTexB;

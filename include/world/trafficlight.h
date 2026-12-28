@@ -73,6 +73,16 @@ struct CTrafficCar
 #define g_trafficCars IN_OBJECT(g_world, 0x2f2b0, CTrafficCar (*)[])  // 0x0063DCB0
 
 enum { TRAFFICCAR_DRIVING = 1, TRAFFICCAR_STOPPING = 2, TRAFFICCAR_NONE = 0xFF };
+// The other values of CTrafficCar::mode (0 = the record is not in use).
+enum
+{
+    TRAFFICCAR_OFF        = 0,
+    TRAFFICCAR_HELD_UP    = 3,          // by the car in front
+    TRAFFICCAR_FRIGHTENED = 4,          // by a racer or a wreck
+    TRAFFICCAR_GIVING_WAY = 5,          // to m_owner
+    TRAFFICCAR_SLOWER     = 6,          // than its lane
+    TRAFFICCAR_FASTER     = 7
+};
 
 // Must stay __forceinline, for 0x19BF30.
 __forceinline CTrafficCar *GetTrafficCar(unsigned char index)
@@ -135,6 +145,21 @@ struct CLightTiming
     float phaseTime[3];                 // +0x04 red, +0x08 green, +0x0C amber: seconds, 0 = the light leaves the phase out
 };
 
+// CTrafficLight::m_phase.
+enum ELightPhase
+{
+    LIGHTPHASE_GREEN = 0,
+    LIGHTPHASE_AMBER = 1,
+    LIGHTPHASE_RED   = 2
+};
+// CLightTiming::phaseTime has them in another order.
+enum ELightTime
+{
+    LIGHTTIME_RED   = 0,
+    LIGHTTIME_GREEN = 1,
+    LIGHTTIME_AMBER = 2
+};
+
 // A set of lights at a junction.
 class CTrafficLight                     // 0x18 bytes
 {
@@ -147,7 +172,7 @@ public:
     float          m_phaseStart;        // +0x08
     float          m_phaseLength;       // +0x0C
     unsigned char  m_queued[4];         // +0x10 per lane: car waiting at the line, 0xFF = none
-    unsigned char  m_phase;             // +0x14 0 green, 1 amber, 2 red
+    unsigned char  m_phase;             // +0x14 ELightPhase
     char           m_pad15[3];
 };
 

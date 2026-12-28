@@ -45,7 +45,7 @@ bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec
     bool ok = ShowText(mode, textPos, textPivot, (const unsigned short *)text, height, unused, a9, a10);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_panel = panel;
-    panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
+    panel->SetupPanelEx(anchor, pivot, size, flags | FEPANEL_LINES, 0);
     return ok;
 }
 

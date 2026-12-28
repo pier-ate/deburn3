@@ -88,21 +88,21 @@ static __forceinline __m128 CrossLinePoint(CRacer *o, CVec4 *ctx)
 
 // FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXHPAUCRigOwner@@PBUCVec4@@HMHH_N@Z
 // Starts the rig at a fixed place beside a car: pos: the place in the car's frame (Select), its y the height above the ground
-// (above the road's cross line when `flag` is set); a: what it looks at (ERigAim), f: field of view, b: the lens's aspect ratio
-// (raw bits), c: the stream and crash record. Then turns it to the car (Resume).
+// (above the road's cross line when onCrossLine is set); aim: ERigAim, aspect: the lens's aspect ratio (raw bits), stream: also
+// the crash record. Then turns it to the car (Resume).
 struct CRigOwner { char pad00[0x40]; CCarEntity *m_car; };     // CB3ChildBody (race/flowrecord.h)
 // ONLY-MATCHING: CCamRig::m_owner as a volatile, so that it is read again where it is used.
 #define OWNER_READ_LATE (*(CRigOwner *MATCH_VOLATILE *)&m_owner)
-void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f, int b, int c, bool flag)
+void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int aim, float fov, int aspect, int streamIndex, bool onCrossLine)
 {
-    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(f); CONV_STACK(b); CONV_STACK(c); CONV_STACK(flag);
+    CONV_STACK_THIS(); CONV_STACK(aim); CONV_STACK(fov); CONV_STACK(aspect); CONV_STACK(streamIndex); CONV_STACK(onCrossLine);
     m_mode = mode;
     OWNER_READ_LATE = owner;
     m_offset = *pos;
-    m_fov = f;
-    m_aim = a;
-    m_stream = c;
-    m_onCrossLine = flag;
+    m_fov = fov;
+    m_aim = aim;
+    m_stream = streamIndex;
+    m_onCrossLine = onCrossLine;
     ((CCamCtl *)this)->Select(OWNER_READ_LATE->m_car);
     CMatrix *m = &m_mat;
     m->row[0].v = g_vecX.v;
@@ -112,17 +112,17 @@ void CCamRig::Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f
     m_mat.row[3] = TransformPoint(m_look, m_offset);
     CVec4 *p = &m_mat.row[3];           // must be taken behind the assignment
     int stream = m_stream;
-    CVec4 r;
+    CVec4 ground;
     if (m_onCrossLine) {
         CB3CrashAnalyser *rec = &g_flowRecords[stream];
-        CRacer *ko = rec->m_entries[rec->m_cur].m_car->m_racer;
+        CRacer *racer = rec->m_entries[rec->m_cur].m_car->m_racer;
         CVec4 tmp;
-        r.v = ((CVec4 *)NearestPointOnRoad(ko, (unsigned)&tmp, (CWorldPos *)p))->v;
+        ground.v = ((CVec4 *)NearestPointOnRoad(racer, (unsigned)&tmp, (CWorldPos *)p))->v;
     } else {
-        r.v = SnapToGround(p, stream).v;
+        ground.v = SnapToGround(p, stream).v;
     }
-    m_mat.row[3].y = m_offset.y + r.y;
-    Resume(*(float *)&b);
+    m_mat.row[3].y = m_offset.y + ground.y;
+    Resume(*(float *)&aspect);
 }
 
 struct CB3ChildBody;
@@ -223,41 +223,41 @@ void CCamRig::Resume(float aspect)
 }
 
 // FUNCTION: 0x00159e80 FlowShotSetup
-// Sets a rig up for a flow-camera shot (the sibling of Start): the shot's basis, subject, look
-// distances and fov are stored, the rig matrix is put at the transformed look point, and the point is
-// dropped to the ground (through the cross line when one1 is set) unless one2 is set; then the rig is turned (Resume).
-// fov: really the angle round the car, out: the rig, six: what it looks at (ERigAim), e: the entry of its car, a: height,
-// b: distance, c: field of view, d: distance of the point looked at, ctl: the shot's basis, x74: the lens's aspect ratio (raw
-// bits), idx: the crash record, one1: use the cross line, one2: leave the height as it is.
-void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *out, int six, CB3ChildBody *e,
-                              float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
-                              int x74, int idx, bool one1, bool one2)
+// Sets a rig up for a shot of the crash camera, by an angle round the car, a height and a distance (Start takes a place): the
+// rig is put there, and unless keepHeight is set its height then counts from the ground (from the cross line when onCrossLine is
+// set); then it is turned to its aim (Resume).
+// out: the rig, aim: ERigAim, entry: that of its car, ctl: the car's frame, aspect: the lens's aspect ratio (raw bits), idx: the
+// crash record.
+void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float angle, CMatrix *out, int aim, CB3ChildBody *entry,
+                              float height, float distance, float fov, float aimDistance, CFlowShotCtl *ctl, CMatrix *look,
+                              int aspect, int idx, bool onCrossLine, bool keepHeight)
 {
-    CONV_STACK(out); CONV_STACK(six); CONV_STACK(e); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
-    CONV_STACK(ctl); CONV_STACK(look); CONV_STACK(x74); CONV_STACK(idx); CONV_STACK(one1); CONV_STACK(one2);
+    CONV_STACK(out); CONV_STACK(aim); CONV_STACK(entry); CONV_STACK(height); CONV_STACK(distance); CONV_STACK(fov);
+    CONV_STACK(aimDistance); CONV_STACK(ctl); CONV_STACK(look); CONV_STACK(aspect); CONV_STACK(idx); CONV_STACK(onCrossLine);
+    CONV_STACK(keepHeight);
     CCamRig *rig = (CCamRig *)out;
     CCamRig *v = (CCamRig *)out;        // must stay a second pointer
     CB3CrashAnalyser *rec;
-    rig->m_angle = fov;
-    rig->m_fov = c;
+    rig->m_angle = angle;
+    rig->m_fov = fov;
     rig->m_mode = mode;
-    rig->m_height = a;
-    v->m_owner = (CRigOwner *)e;
-    rig->m_aimDistance = d;
-    rig->m_aimAngle = 180.0f + fov;
+    rig->m_height = height;
+    v->m_owner = (CRigOwner *)entry;
+    rig->m_aimDistance = aimDistance;
+    rig->m_aimAngle = 180.0f + angle;
     int shot = *(MATCH_VOLATILE int *)&idx;     // ONLY-MATCHING: volatile, read before the matrix copy
     rig->m_look = *(CMatrix *)ctl;
     {
-        *(&v->m_aim) = six;         // must stay in a block of its own
+        *(&v->m_aim) = aim;         // must stay in a block of its own
     }
-    v->m_onCrossLine = one1;
+    v->m_onCrossLine = onCrossLine;
     v->m_stream = shot;
 
     CVec4 *dir = &rig->m_carPos;
     dir->x = pos->x;
     dir->y = pos->y;
     dir->z = pos->z;
-    rig->m_carPos.w = b;
+    rig->m_carPos.w = distance;
     {
         CMatrix *m = &rig->m_mat;
         m->row->v = g_vecX.v;
@@ -269,21 +269,21 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
         CVec4 *p = &rig->m_mat.row[3];
         Solve(p, dir, &rig->m_look, rig->m_angle, rig->m_height);
         rig->m_offset.v = TransformPoint(*look, *p).v;
-        if (!one2) {
-            CVec4 r;
+        if (!keepHeight) {
+            CVec4 ground;
             if (rig->m_onCrossLine != 0) {
                 rec = &g_flowRecords[rig->m_stream];
-                CRacer *ko = rec->m_entries[rec->m_cur].m_car->m_racer;
+                CRacer *racer = rec->m_entries[rec->m_cur].m_car->m_racer;
                 CVec4 tmp;
-                r.v = ((CVec4 *)NearestPointOnRoad(ko, (unsigned)&tmp, (CWorldPos *)p))->v;
+                ground.v = ((CVec4 *)NearestPointOnRoad(racer, (unsigned)&tmp, (CWorldPos *)p))->v;
             } else {
-                r.v = SnapToGround(p, rig->m_stream).v;
+                ground.v = SnapToGround(p, rig->m_stream).v;
             }
             rig->m_mat.row[3].y = rig->m_offset.y;
-            rig->m_mat.row[3].y += r.y;
+            rig->m_mat.row[3].y += ground.y;
         }
     }
-    rig->Resume(*(float *)&x74);
+    rig->Resume(*(float *)&aspect);
 }
 
 // FUNCTION: 0x0015a030 ?Resume@CCamRig@@QAEXM@Z
@@ -310,16 +310,14 @@ extern float g_camDropMax;              // 0x003F7134 (25.0)
 extern float g_camDropMaxTour;          // 0x003F7138 (45.0)
 
 // FUNCTION: 0x0015a790 ?Refresh@CCamRig@@QAEXXZ
-// Re-seeds the rig from its subject: mode 0 takes the subject's eye (SubjectEye), other modes its live
-// position; the look point and the rig position follow, and the rig is dropped onto the ground (the cross
-// line in mode 0 when m_onCrossLine is set, snapped otherwise); in mode 1 the height above the cross line is capped
-// (45 for the last of the 100 crash events, 25 otherwise).
+// Moves the rig with its car. RIGMOVE_ROAD: with the car's place on the road, at its height above the ground or the cross line;
+// RIGMOVE_CAR: with the car itself, but at most 25 m above the road (45 m for the last of the 100 crash events).
 #pragma inline_depth()
 void CCamRig::Refresh()
 {
     {
         CVec4 eye;
-        if (m_mode == 0) {
+        if (m_mode == RIGMOVE_ROAD) {
             CCarEntity *s = OWNER_READ_LATE->m_car;
             SubjectEye(s, &eye);
         } else {
@@ -333,7 +331,7 @@ void CCamRig::Refresh()
     UpdateLookPoint();
     m_mat.row[3] = TransformPoint(m_look, m_offset);
     CVec4 *p = &m_mat.row[3];
-    if (m_mode == 0) {
+    if (m_mode == RIGMOVE_ROAD) {
         CVec4 r;
         if (m_onCrossLine) {
             CB3CrashAnalyser *rec = &g_flowRecords[m_stream];
@@ -342,16 +340,16 @@ void CCamRig::Refresh()
             r.v = SnapToGround(p, m_stream).v;
         }
         m_mat.row[3].y = m_offset.y + r.y;
-    } else if (m_mode == 1) {
+    } else if (m_mode == RIGMOVE_CAR) {
         int idx = FindCrashEventIndex(g_tourEvent) + 1;
         CVec4 r;
         r.v = CrossLinePoint(m_owner->m_car->m_racer, p);
-        float d = m_mat.row[3].y - r.y;
+        float height = m_mat.row[3].y - r.y;
         if (idx == 100)
-            d = MinF(d, g_camDropMaxTour);
+            height = MinF(height, g_camDropMaxTour);
         else
-            d = MinF(d, g_camDropMax);
-        m_mat.row[3].y = d + r.y;
+            height = MinF(height, g_camDropMax);
+        m_mat.row[3].y = height + r.y;
     }
 }
 #pragma inline_depth(0)
@@ -372,52 +370,56 @@ void CCamRig::Prepare(float aspect)
         CMatrix look;
         look = m_mat;
         NormaliseLook(&look);
-        CVec4 *lp = &car->row[3];
-        CVec4 d;
-        d.v = TransformPoint(look, *lp).v;
-        float len = d.Length();
-        float yaw = ATan2(d.x, d.GetZ()) * RAD_TO_DEG;
-        float s = d.y / len;
-        float pdeg = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
-        float pn = 0.0f - pdeg;     // must stay a statement of its own, or the compiler folds the sign into the factor
-        float lim, step;
+        CVec4 *carPos = &car->row[3];
+        // Where the car stands in the picture, in degrees from its middle.
+        CVec4 toCar;
+        toCar.v = TransformPoint(look, *carPos).v;
+        float len = toCar.Length();
+        float yaw = ATan2(toCar.x, toCar.GetZ()) * RAD_TO_DEG;
+        float s = toCar.y / len;
+        float up = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
+        float pitch = 0.0f - up;    // must stay a statement of its own, or the compiler folds the sign into the factor
+        // How far from the middle it may be before the camera turns.
+        float limSide, limUp;
         if (m_aim == RIGAIM_CHASE_FAST) {
-            lim = g_camDeadZoneSideB * rig->m_fov;
-            step = g_camDeadZoneUpB * (rig->m_fov / aspect);
+            limSide = g_camDeadZoneSideB * rig->m_fov;
+            limUp = g_camDeadZoneUpB * (rig->m_fov / aspect);
         } else {
-            lim = g_camDeadZoneSideA * rig->m_fov;
-            step = g_camDeadZoneUpA * (rig->m_fov / aspect);
+            limSide = g_camDeadZoneSideA * rig->m_fov;
+            limUp = g_camDeadZoneUpA * (rig->m_fov / aspect);
         }
+        // Zoom with the distance, and turn by what is over the limits.
         if (m_aim == RIGAIM_CHASE || m_aim == RIGAIM_CHASE_FAST) {
             float shown = (m_aim == RIGAIM_CHASE) ? g_camScanSpeedA : g_camScanSpeedB;
-            CVec4 d3;
-            d3.v = _mm_sub_ps(lp->v, m_mat.row[3].v);
-            m_fov = (SlopeAngle(shown, d3.Length()) - m_fov) * g_camFovBlend + m_fov;
-            if (Abs(yaw) > lim)
-                yaw = yaw - UnitSign(yaw) * lim;
+            CVec4 way;
+            way.v = _mm_sub_ps(carPos->v, m_mat.row[3].v);
+            m_fov = (SlopeAngle(shown, way.Length()) - m_fov) * g_camFovBlend + m_fov;
+            if (Abs(yaw) > limSide)
+                yaw = yaw - UnitSign(yaw) * limSide;
             else
                 yaw = 0.0f;
         }
-        if (Abs(pn) > step) {
-            pn = pn - UnitSign(pn) * step;
+        if (Abs(pitch) > limUp) {
+            pitch = pitch - UnitSign(pitch) * limUp;
         } else {
             float r = m_mat.row[2].y;
-            float p2 = ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
-            float x2 = UnitSign(p2) * step + pn;
-            pn = (Abs(p2) > Abs(x2)) ? x2 : p2;
+            float toLevel = ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
+            float most = UnitSign(toLevel) * limUp + pitch;     // more would take the car out of the zone
+            pitch = (Abs(toLevel) > Abs(most)) ? most : toLevel;
         }
         CVec4 saved;
         saved.v = m_mat.row[3].v;
-        CVec4 d4;
-        d4.v = _mm_sub_ps(lp->v, saved.v);
-        float unused = d4.Length();
+        CVec4 way2;
+        way2.v = _mm_sub_ps(carPos->v, saved.v);
+        float unused = way2.Length();
         (void)unused;
         CVec4 q;
         q.z = 0.0f;
-        q.x = pn;
+        q.x = pitch;
         q.y = yaw;
         CVec4 ang;
         ang.v = q.v;
+        // Turn the camera on the spot, then level it.
         m_mat.row[3].v = _mm_setzero_ps();
         CMatrix rot;
         rot = CMatrix::Rotation(m_mat.row[1], ang.y);
@@ -485,7 +487,7 @@ void CCamRig::Export(CCamOut *out)
 {
     CONV_STACK(out);
     CamExportAlign16();
-    if (m_mode == 0 || m_mode == 1)
+    if (m_mode == RIGMOVE_ROAD || m_mode == RIGMOVE_CAR)
         Refresh();
     Prepare(out->m_lens->m_aspect);
     out->m_fov = m_fov;
@@ -502,7 +504,7 @@ bool CB3BehaviourCluster::Prepare(CCamOut *out)
     GetQuatOf(out->quat, *m);
     out->pos.v = m->row[3].v;
     out->m_fov = m_rig.m_fov;
-    if (m_rig.m_mode == 0) {
+    if (m_rig.m_mode == RIGMOVE_ROAD) {
         m_glideVelocity.v = _mm_setzero_ps();
         CVec4 d;
         d.v = _mm_sub_ps(m_rig.m_look.row[3].v, m_rig.m_mat.row[3].v);
@@ -577,11 +579,11 @@ void CamReseed(CB3BehaviourCluster *cam, float dt)
 #pragma inline_depth(0)
 // FUNCTION: 0x0015b540 ?Update@CB3BehaviourCluster@@UAEXPAUCCamOut@@M@Z
 // Updates the camera for one frame: exports the rig pose, moves the output forward if scenery hides the followed car from it
-// (Place), and in mode 3 (the rig stands still) then moves the rig itself to 0.1 m past the place that Place found.
+// (Place), and with RIGMOVE_STILL_PUSHED then moves the rig itself to 0.1 m past the place that Place found.
 // The maths is written out because the function stands under inline_depth(0): CVec4::Normalise and IsNearZero are called.
 void CB3BehaviourCluster::Update(CCamOut *out, float dt)
 {
-    if (m_rig.m_mode == 0) {
+    if (m_rig.m_mode == RIGMOVE_ROAD) {
         CamReseed(this, dt);
         m_hasGoal = false;
     }
@@ -599,7 +601,7 @@ void CB3BehaviourCluster::Update(CCamOut *out, float dt)
     float dist;
     _mm_store_ss(&dist, t.v);
     m_moved = Place((CCamPath *)out, (int)out->m_lens, dist, m_rig.m_stream);
-    if (m_moved && m_rig.m_mode == 3) {
+    if (m_moved && m_rig.m_mode == RIGMOVE_STILL_PUSHED) {
         CVec4 pos;
         pos.v = out->pos.v;
         CVec4 diff;

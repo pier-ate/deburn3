@@ -67,11 +67,10 @@ static void FlowSaveNop()
 {
 }
 
-// The shared tail of results 0x31/0x32: sets state 3, closes the message, the help line and the prompts, and sets both state
-// machines of the save system to their idle state.
+// The save device is gone: closes the message, the help line and the prompts, and stops both state machines of the save system.
 static __forceinline void CloseAndIdleSaveFlows()
 {
-    g_flowSaveScrState = 3;
+    g_flowSaveScrState = CB3AutoSavePage::STATE_NOT_FOUND;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     if (g_widgetMgr.m_helpBar.m_active)
@@ -82,38 +81,39 @@ static __forceinline void CloseAndIdleSaveFlows()
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x108, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_CHANGE | HINT_CONFIRM, PADARROW_UP_DOWN);
     g_memCardMaster.SetState(kFlowMasterIdle, 0);
     g_memCardSlave.SetState(kFlowSlaveIdle, 0);
 }
 
 // FUNCTION: 0x00064580 ?OnMessage@CB3AutoSaveState@@UAEXHHHH@Z
-// ENTER opens the autosave screen (g_screenMgr+0x3174), unless nothing was won that has to be saved. While it is up, the
-// state runs the save system and hands its events (0x2E to 0x3C) to the screen.
+// Entering opens the autosave screen (g_screenMgr+0x3174), unless nothing was won that has to be saved. While it is up, the
+// state runs the save system and hands its events to the screen.
 void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {
-        case 2:
+        case CFeFade::RESULT_DONE_2:
             if (g_saveFromStart) {
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileSave, 0);
                 return;
             }
             FlowPickNext();
             return;
-        case 0x31:
+        case SAVEEVENT_NO_DEVICE:
+            // The screen gives up, but only when the save device has finished what it does.
             switch (g_flowSaveScrState) {
-            case 2: {
+            case CB3AutoSavePage::STATE_SEARCH: {
                 int dev = g_saveDevice.m_state;
-                if (dev != 0 && dev != 0xD) {
-                    g_flowSaveScrState = 0x10;
+                if (dev != SAVESTATE_IDLE && dev != SAVESTATE_ERROR) {
+                    g_flowSaveScrState = CB3AutoSavePage::STATE_WAIT_DEVICE;
                     break;
                 }
                 CloseAndIdleSaveFlows();
                 break;
             }
-            case 3:
+            case CB3AutoSavePage::STATE_NOT_FOUND:
                 FlowSaveNop();
                 break;
             case 4:
@@ -121,11 +121,11 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
                 break;
             }
             break;          // must be `break`, not `return`, also in case 0x32
-        case 0x30:
+        case SAVEEVENT_DEVICE_READY:
             switch (g_flowSaveScrState) {
-            case 2:
+            case CB3AutoSavePage::STATE_SEARCH:
                 return;
-            case 3:
+            case CB3AutoSavePage::STATE_NOT_FOUND:
                 FlowSaveNop();
                 break;
             case 4:
@@ -133,21 +133,21 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
                 break;
             }
             return;
-        case 0x2E:
-            g_flowSaveScr.OnSaveEvent(0x2E);
+        case SAVEEVENT_ROOM:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_ROOM);
             return;
         case 0x32:
             switch (g_flowSaveScrState) {
-            case 2: {
+            case CB3AutoSavePage::STATE_SEARCH: {
                 int dev = g_saveDevice.m_state;
-                if (dev != 0 && dev != 0xD) {
-                    g_flowSaveScrState = 0x10;
+                if (dev != SAVESTATE_IDLE && dev != SAVESTATE_ERROR) {
+                    g_flowSaveScrState = CB3AutoSavePage::STATE_WAIT_DEVICE;
                     break;
                 }
                 CloseAndIdleSaveFlows();
                 break;
             }
-            case 3:
+            case CB3AutoSavePage::STATE_NOT_FOUND:
                 FlowSaveNop();
                 break;
             case 4:
@@ -155,32 +155,32 @@ void CB3AutoSaveState::OnMessage(int msg, int a, int b, int c)
                 break;
             }
             break;
-        case 0x35:
-            g_flowSaveScr.OnSaveEvent(0x35);
+        case SAVEEVENT_SAVED:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_SAVED);
             return;
-        case 0x34:
-            g_flowSaveScr.OnSaveEvent(0x34);
+        case SAVEEVENT_SAVE_FAILED:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_SAVE_FAILED);
             return;
-        case 0x36:
-            g_flowSaveScr.OnSaveEvent(0x36);
+        case SAVEEVENT_LOAD_FAILED:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_LOAD_FAILED);
             return;
         case 0x37:
             g_flowSaveScr.OnSaveEvent(0x37);
             return;
-        case 0x38:
-            g_flowSaveScr.OnSaveEvent(0x38);
+        case SAVEEVENT_SLOTS_READ:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_SLOTS_READ);
             return;
         case 0x39:
             g_flowSaveScr.OnSaveEvent(0x39);
             return;
-        case 0x3C:
-            g_flowSaveScr.OnSaveEvent(0x3C);
+        case SAVEEVENT_FORMATTED:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_FORMATTED);
             return;
-        case 0x3B:
-            g_flowSaveScr.OnSaveEvent(0x3B);
+        case SAVEEVENT_FORMAT_FAILED:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_FORMAT_FAILED);
             return;
-        case 0x2F:
-            g_flowSaveScr.OnSaveEvent(0x2F);
+        case SAVEEVENT_NO_ROOM:
+            g_flowSaveScr.OnSaveEvent(SAVEEVENT_NO_ROOM);
             return;
         case 0x3A:
             g_flowSaveScr.OnSaveEvent(0x3A);

@@ -144,7 +144,7 @@ void DrawRoadDebug()
             ends.farLo.y -= 5.0f;
             nearHi.y += 20.0f;
             farHi.y += 20.0f;
-            if ((LinkNode(seg, node).m_flags & 7) == 5) {
+            if ((LinkNode(seg, node).m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED) {
                 const SRoadDbgNode *n = &LinkNode(seg, node);
                 bool hasPrev = false;
                 bool hasNext = false;
@@ -211,7 +211,7 @@ void DrawRoadDebug()
                 nearHi.y += 20.0f;
                 farHi.y += 20.0f;
                 const SRoadDbgNode *n = &LinkNode(seg, node);
-                if ((LinkNode(seg, node).m_flags & 7) == 5) {
+                if ((LinkNode(seg, node).m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED) {
                     bool hasPrev = false;
                     bool hasNext = false;
                     if (n->m_seg[0] != 0xFF)

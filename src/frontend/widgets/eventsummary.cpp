@@ -212,39 +212,39 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
 
 // CHudSprite::SetPromptText (0x5AA60), inline: sets up a text with effects, `height` high and at most `maxWidth` wide.
 static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView *view, CFont *font, const wchar_t *text, const CVec2 *pos,
-                                             const CVec2 *pivot, const CVec4 *colour, int a, int b, int c,
-                                             float height, int d, float maxWidth)
+                                             const CVec2 *pivot, const CVec4 *colour, int colourStyle, int sizeIndex, int type,
+                                             float height, int ignoreSizeCodes, float maxWidth)
 {
     view->font = font;
     view->text = text;
     view->scale = 1.0f;
     view->progress = 0.0f;
-    view->colourStyle = (unsigned char)a;
-    view->type = (char)c;
+    view->colourStyle = (unsigned char)colourStyle;
+    view->type = (char)type;
     view->whiteness = 0;
-    view->ignoreSizeCodes = (unsigned char)d;
-    view->tableValue = krPromptSizeTable[b];
+    view->ignoreSizeCodes = (unsigned char)ignoreSizeCodes;
+    view->tableValue = krPromptSizeTable[sizeIndex];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
-    int n = MeasurePromptText(&unit, view);
-    float f;
-    if (n > 0) {
-        f = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;     // from the text's last corner
-        if (f <= 0.0f)
-            f = 1.0f;
+    int corners = MeasurePromptText(&unit, view);
+    float widthFactor;
+    if (corners > 0) {
+        widthFactor = g_2dCorners[corners - 1].x - (0.5f - g_2dCorners[corners - 1].y) * 0.4f;  // from the text's last corner
+        if (widthFactor <= 0.0f)
+            widthFactor = 1.0f;
     } else
-        f = 1.0f;
-    size.x = f * height;
+        widthFactor = 1.0f;
+    size.x = widthFactor * height;
     size.y = height;
     if (maxWidth < size.x) {
         float ratio = maxWidth / size.x;
         view->tableValue *= ratio;
-        f = ratio * f;
+        widthFactor = ratio * widthFactor;
         size.x = maxWidth;
     }
-    view->scale = 1.0f / f;
+    view->scale = 1.0f / widthFactor;
     PFN_FeSpriteDraw fn = 0;
-    switch (c) {
+    switch (type) {
     case 0:
     case 1: fn = (PFN_FeSpriteDraw)PromptDrawA; break;
     }
@@ -310,14 +310,14 @@ static __forceinline CFeSpriteDef *FeAllocInline(int parent, int layer)
 
 #define g_takedownTarget IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
 
-// Writes v at dst, with a minus sign when it is negative.
-static __forceinline void FeWriteSigned(unsigned short *dst, int v)
+// Writes `number` at dst, with a minus sign when it is negative.
+static __forceinline void FeWriteSigned(unsigned short *dst, int number)
 {
-    if (v < 0) {
-        v = -v;
+    if (number < 0) {
+        number = -number;
         *dst++ = g_minusSign;
     }
-    IntToWStr(dst, v, 0, 0);
+    IntToWStr(dst, number, 0, 0);
 }
 
 // One title line of Show: in the middle of the screen, shrunk if it is too wide. Must stay a helper, as FeFooterLine.
@@ -363,7 +363,7 @@ static __forceinline void FeFormatByteTextW(const unsigned char *value, unsigned
 }
 
 // FUNCTION: 0x000c4ac0 ?Show@CB3EventSummaryComponent@@QAE_NH@Z
-// Opens the briefing for a kind of event (`mode`, 1-20, from the game mode): the rows, the two lines of text and, where
+// Opens the briefing for a kind of event (`mode`: EVENTTITLE_, from the game mode's GetTitleType): the rows, the two lines of text and, where
 // there is one, the line under them. The order of the statements in each case must stay.
 bool CB3EventSummaryComponent::Show(int mode)
 {
@@ -382,14 +382,15 @@ bool CB3EventSummaryComponent::Show(int mode)
     m_root = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_root);
 
+    // Each kind of event makes its rows and names its goal in two lines.
     switch (mode) {
-    case 3:                             // beat the rival, win the car
+    case EVENTTITLE_FACE_OFF:           // beat the rival, win the car
         m_rows = 0;
         text[0] = g_textBank->strings[TEXT_GOAL_BEAT_YOUR_RIVAL];
         text[1] = g_textBank->strings[TEXT_GOAL_BLANK];
         extra = 0;
         break;
-    case 4:                             // the last one of each lap is out
+    case EVENTTITLE_ELIMINATOR:         // the last one of each lap is out
         m_rows = 3;
         for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feFade.m_strings.m_next;
@@ -401,7 +402,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         text[1] = g_textBank->strings[TEXT_GOAL_ELIMINATOR_2];
         extra = 0;
         break;
-    case 5:                             // race series
+    case EVENTTITLE_GRAND_PRIX:         // race series
         m_rows = 3;
         for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feFade.m_strings.m_next;
@@ -413,30 +414,30 @@ bool CB3EventSummaryComponent::Show(int mode)
         text[1] = g_textBank->strings[TEXT_GOAL_GRAND_PRIX_2];
         extra = 0;
         break;
-    case 2:                             // takedowns
+    case EVENTTITLE_ROAD_RAGE:          // takedowns
         m_rows = 3;
         for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 10;
-            int v = g_raceState.racerPool[0].progress.takedownTargets[kRacerOrder[i]];
-            FeWriteSigned(buf, v);
+            int target = g_raceState.racerPool[0].progress.takedownTargets[kRacerOrder[i]];
+            FeWriteSigned(buf, target);
             BuildRow(i, buf, g_textBank->strings[TEXT_TARGET_TAKEDOWNS], true);
         }
         FeSplitTitleText(g_textBank->strings[TEXT_GOAL_WIN_TAKEDOWNS], (unsigned short **)&text[0], (unsigned short **)&text[1]);
         extra = 0;
         break;
-    case 1:                             // medal time on a single lap
+    case EVENTTITLE_BURNING_LAP:        // medal time on a single lap
         m_rows = 3;
         for (i = 0; i < m_rows; i++) {
             g_feFade.m_strings.m_next += 10;
-            float t = g_raceState.racerPool[0].progress.lapTimeTargets[kRacerOrder[i]];
-            unsigned short *s = g_feFade.m_strings.AddTime(t);
-            BuildRow(i, s, kRowBlanks, false);
+            float medalTime = g_raceState.racerPool[0].progress.lapTimeTargets[kRacerOrder[i]];
+            unsigned short *timeText = g_feFade.m_strings.AddTime(medalTime);
+            BuildRow(i, timeText, kRowBlanks, false);
         }
         FeSplitTitleText(g_textBank->strings[TEXT_GOAL_BEAT_MEDAL_TIME], (unsigned short **)&text[0], (unsigned short **)&text[1]);
         extra = 0;
         break;
-    case 6:                             // crash event: three amounts of money, "CRASHBREAKER IN %1 WRECKS"
+    case EVENTTITLE_CRASH:              // crash event: three amounts of money, "CRASHBREAKER IN %1 WRECKS"
         g_eventMarkers.GetMedalLimits(&stats[2], &stats[1], &stats[0]);
         gm = g_game.current->mode;
         if (gm->IsCooperative())
@@ -456,45 +457,45 @@ bool CB3EventSummaryComponent::Show(int mode)
         g_feFade.m_strings.m_next += 20;
         FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
         break;
-    case 7:
-    case 11:
-    case 16:                            // race through traffic
+    case EVENTTITLE_SINGLE_RACE:
+    case EVENTTITLE_SPLIT_RACE:
+    case EVENTTITLE_ONLINE_RACE:        // race through traffic
         FeSplitTitleText(g_textBank->strings[TEXT_GOAL_WIN_THE_RACE], (unsigned short **)&text[0], (unsigned short **)&text[1]);
         extra = 0;
         m_rows = 0;
         break;
-    case 9:                             // the track's takedown record
+    case EVENTTITLE_SINGLE_ROAD_RAGE:   // the track's takedown record
         m_rows = 0;
         text[0] = g_textBank->strings[TEXT_GOAL_TAKEDOWN_RECORD_1];
         text[1] = g_textBank->strings[TEXT_GOAL_TAKEDOWN_RECORD_2];
         extra = 0;
         break;
-    case 12: {                          // the last one left, or the first with g_takedownTarget takedowns
-        const unsigned short *s = g_textBank->strings[TEXT_LAST_STANDING_OR_TAKEDOWNS];
+    case EVENTTITLE_SPLIT_ROAD_RAGE: {  // the last one left, or the first with g_takedownTarget takedowns
+        const unsigned short *fmt = g_textBank->strings[TEXT_LAST_STANDING_OR_TAKEDOWNS];
         int len = 0;
-        while (s[len])
+        while (fmt[len])
             len++;
         unsigned short *dst = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += len + 4;
         extra = 0;
         m_rows = 0;
-        FeFormatByteTextW(&g_takedownTarget, dst, s);
+        FeFormatByteTextW(&g_takedownTarget, dst, fmt);
         FeSplitTitleText(dst, (unsigned short **)&text[0], (unsigned short **)&text[1]);
         break;
     }
-    case 17:                            // team takedowns: blue races, red chases
+    case EVENTTITLE_ONLINE_ROAD_RAGE:   // team takedowns: blue races, red chases
         m_rows = 0;
         text[0] = g_textBank->strings[TEXT_GOAL_ONLINE_ROAD_RAGE_1];
         text[1] = g_textBank->strings[TEXT_GOAL_ONLINE_ROAD_RAGE_2];
         extra = 0;
         break;
-    case 8:                             // the track's lap record
+    case EVENTTITLE_TIME_ATTACK:        // the track's lap record
         m_rows = 0;
         text[0] = g_textBank->strings[TEXT_GOAL_LAP_RECORD_1];
         text[1] = g_textBank->strings[TEXT_GOAL_LAP_RECORD_2];
         extra = 0;
         break;
-    case 10:                            // the junction's record in crash money
+    case EVENTTITLE_SINGLE_CRASH:       // the junction's record in crash money
         m_rows = 0;
         text[0] = g_textBank->strings[TEXT_GOAL_CRASH_RECORD_1];
         text[1] = g_textBank->strings[TEXT_GOAL_CRASH_RECORD_2];
@@ -504,8 +505,8 @@ bool CB3EventSummaryComponent::Show(int mode)
         FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
         big = true;
         break;
-    case 13:
-    case 18:                            // crash event as a team
+    case EVENTTITLE_TEAM_CRUSH:
+    case EVENTTITLE_ONLINE_TEAM_CRUSH:  // crash event as a team
         m_rows = 0;
         text[0] = g_textBank->strings[TEXT_GOAL_TEAM_CRUSH_1];
         text[1] = g_textBank->strings[TEXT_GOAL_TEAM_CRUSH_2];
@@ -515,8 +516,8 @@ bool CB3EventSummaryComponent::Show(int mode)
         FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
         big = true;
         break;
-    case 14:
-    case 19:                            // crash event against each other
+    case EVENTTITLE_DOUBLE_IMPACT:
+    case EVENTTITLE_ONLINE_DOUBLE_IMPACT:   // crash event against each other
         m_rows = 0;
         text[0] = g_textBank->strings[TEXT_GOAL_DOUBLE_IMPACT_1];
         text[1] = g_textBank->strings[TEXT_GOAL_DOUBLE_IMPACT_2];
@@ -526,10 +527,10 @@ bool CB3EventSummaryComponent::Show(int mode)
         FormatInt(&count, extra, g_textBank->strings[TEXT_CRASHBREAKER_IN_WRECKS]);
         big = true;
         break;
-    case 15:
-    case 20: {                          // Crash Party: whose turn it is, "Get Ready!"
+    case EVENTTITLE_CRASH_PARTY:
+    case EVENTTITLE_ONLINE_CRASH_PARTY: {   // whose turn it is, "Get Ready!"
         m_rows = 0;
-        int kind = g_turnBasedChallenge.m_player;
+        int player = g_turnBasedChallenge.m_player;
         if (g_onlineStage) {
             if (g_game.current->mode->IsCooperative())
                 count = g_currentEvent->crashBreakerCars;
@@ -540,10 +541,10 @@ bool CB3EventSummaryComponent::Show(int mode)
             int id;
             if (g_game.current->mode->IsCooperative()) {
                 count = g_currentEvent->crashBreakerCars;
-                id = kind + 0x242;
+                id = player + TEXT_TEAM_1;
             } else {
                 count = g_currentEvent->crashBreakerCars;
-                id = kind + 0x2f4;
+                id = player + TEXT_PLAYER1;
             }
             text[0] = g_textBank->strings[id];
         }
@@ -554,7 +555,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         big = true;
         break;
     }
-    default:
+    default:                            // EVENTTITLE_RACE: a medal for each of the first three places
         m_rows = 3;
         for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feFade.m_strings.m_next;
@@ -602,7 +603,7 @@ bool CB3EventSummaryComponent::Show(int mode)
 // Slot 0: fades the briefing with the menu while it opens or closes.
 void CB3EventSummaryComponent::UpdateFrame(int arg)
 {
-    if (g_feFade.m_phase >= 2 && g_feFade.m_phase <= 4) {
+    if (g_feFade.m_phase >= CFeFade::PHASE_FADE_IN && g_feFade.m_phase <= CFeFade::PHASE_BACK) {
         CVec4 colour = m_root->colour;
         colour.w = g_feFade.m_progress;
         m_root->colour = colour;
@@ -675,19 +676,19 @@ void __stdcall FeSplitTitleText(const unsigned short *text, unsigned short **sta
     unsigned short *dst = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += size;
     FormatTitleText(dst, text, size, false);
-    unsigned short *p = dst + size / 2;
-    while (*p != ' ' && p != dst)
-        p--;
-    if (p == dst) {
-        p = dst + size / 2;
-        while (*p != ' ' && *p != 0)
-            p++;
-        if (*p != 0)
-            p = dst + size / 2;
+    unsigned short *cut = dst + size / 2;
+    while (*cut != ' ' && cut != dst)
+        cut--;
+    if (cut == dst) {
+        cut = dst + size / 2;
+        while (*cut != ' ' && *cut != 0)
+            cut++;
+        if (*cut != 0)
+            cut = dst + size / 2;
     }
-    *p = 0;
+    *cut = 0;
     *start = dst;
-    *end = p + 1;
+    *end = cut + 1;
 }
 
 // FUNCTION: 0x000c5ac0

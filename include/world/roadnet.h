@@ -70,14 +70,14 @@ struct CRoadNode                        // 0x118 bytes
     int PickSlot(int group, float scale);                           // 0x1A6590
     bool CanUse(int link, int side, int point);                     // 0x1A6610 (this=EDX, point=ECX, ret 8)
     CLaneLimits *NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor);  // 0x1A6860 (this=ESI)
-    void StepLinks(int a, int b);                                   // 0x1A5FE0 (this on the stack, ret 0xC)
+    void StepLinks(int markers, int numMarkers);                              // 0x1A5FE0 (this on the stack, ret 0xC)
     // 0x1A6070 (this=EDI, link=EBX, pos=EAX, point=EDX, four stack arguments, ret 0x10): spawns the traffic of one link.
     // Must stay a member, not a free function, for its caller StepLaneSpan 0x1A3470.
     void RunLink(int link, int pos, int point, int side, int racers, int count, bool mode);
-    void StepLink(int link, int a, unsigned short b, float c);               // 0x1A5910 (this=EAX, ret 0x10)
-    void UpdateLinks(bool all, int a, unsigned short b, float c, bool flag);   // 0x1A5880 (this=ESI, all=AL, ret 0x10)
+    void StepLink(int link, int side, unsigned short offset, float now);     // 0x1A5910 (this=EAX, ret 0x10)
+    void UpdateLinks(bool all, int side, unsigned short offset, float now, bool flag);   // 0x1A5880 (this=ESI, all=AL, ret 0x10)
     // 0x1A6680: this=EDI, four stack arguments (ret 0x10); returns the offset (AL).
-    int PickOffset(unsigned char *dir, int v, int point, float *pos);
+    int PickOffset(unsigned char *dir, int type, int point, float *pos);
     void RefreshTimes(float t, bool onlyDue);                       // 0x1A5790 (this=EDI, ret 8)
     bool Init(const CNodeLinks *links);                             // 0x1A5680 (this=EAX, links=EDX)
     void AssignLinkCars(int link);                                  // 0x1A68D0 (this=EDI, link=ESI)

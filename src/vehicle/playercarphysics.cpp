@@ -319,13 +319,13 @@ struct SGroundHit                       // QueryB result, 0x70 bytes (the rest i
 
 // FUNCTION: 0x0011f890 ?ResetOnTrack@CVehicle@@QAE_N_NH@Z
 // Puts the car back on the road: clears its forces, drift and spin, looks for the ground from 4 m above to 5 m below it and
-// stands it there, upright on the surface. `a`: also gives it a speed of 55 mph, or that of car `b` (a pointer passed as an
-// int) less a little, if that is more.
+// stands it there, upright on the surface. `atSpeed`: also gives it a speed of 55 mph, or that of car `leader` (a pointer
+// passed as an int) less a little, if that is more.
 // Returns false when there is no ground or no streamed section under the car.
 //
 // Must stay: m_lastSlideBlend and m_slideBlend each copied straight from m_driftSlideMax, the matrix pointer re-read at
 // each use, and the _mm_store_ps stores (the compiler does not move other loads above them).
-bool CVehicle::ResetOnTrack(bool a, int b)
+bool CVehicle::ResetOnTrack(bool atSpeed, int leader)
 {
     CMatrix *m = m_matrix;
     m_lastThrottle = 0.0f;
@@ -341,7 +341,7 @@ bool CVehicle::ResetOnTrack(bool a, int b)
     m_boosting = 0;
     m_wasInAir = 0;
     m_boostStart = 0;
-    m_powerslide = 0;
+    m_powerslide = POWERSLIDE_NONE;
     m_angVelocity.v = _mm_setzero_ps();
     m_angMomentum.v = _mm_setzero_ps();
     m_force.v = _mm_setzero_ps();
@@ -382,11 +382,11 @@ bool CVehicle::ResetOnTrack(bool a, int b)
             m_matrix->Orthonormalise();
             SetCarMatrix((CB3CollidingBody *)this, m_matrix);
             m_direction = m_matrix->row[2];
-            if (a) {
-                float t = krLeadMinSpeed;
-                if (b)
-                    t = MaxF(((CVehicle *)b)->m_speed - krFollowSlack, t);
-                SetForwardSpeed(t);
+            if (atSpeed) {
+                float speed = krLeadMinSpeed;
+                if (leader)
+                    speed = MaxF(((CVehicle *)leader)->m_speed - krFollowSlack, speed);
+                SetForwardSpeed(speed);
             } else {
                 CVec4 t0;
                 t0.v = zero.v;
@@ -481,7 +481,7 @@ extern char g_contactLock;              // 0x00478A30
 void CVehicle::CacheWorldTriangles(int a)
 {
     float step;
-    if (m_racer->progress.kind == 0)
+    if (m_racer->progress.kind == RACERKIND_PLAYER)
         step = m_speed * g_frameTime;
     else if (a > 0)
         step = (float)a * m_speed * g_frameTime;
@@ -540,7 +540,7 @@ void CVehicle::CopyDriveState()
     m_damage->gear = m_gearbox.m_gear;
     m_damage->engineRpm = (int)(m_gearbox.m_engineSpeed * 9.549296f);
     m_damage->inAir = m_inAir;
-    bool drive = m_powerslide == 2 || m_powerslide == 1;
+    bool drive = m_powerslide == POWERSLIDE_RIGHT || m_powerslide == POWERSLIDE_LEFT;
     m_damage->powersliding = drive;
     m_damage->boosting = m_boosting;
     m_damage->boostStart = m_boostStart;
@@ -640,18 +640,18 @@ void CVehicle::StartCrashing(int a, int b)
         if (!strncmp(name, "HEVY", 4))
             m_mass *= 3.0f;
     }
-    if (m_racer->progress.kind == 0) {
-        ((IFlowSlot3 *)&g_playerFlows[m_racer->progress.playerIndex])->Notify(0x15, 0);
+    if (m_racer->progress.kind == RACERKIND_PLAYER) {
+        ((IFlowSlot3 *)&g_playerFlows[m_racer->progress.playerIndex])->Notify(CAMEVENT_CRASH_MODE, 0);
         g_netSession.StartSendBurst();
         m_boost = 0.0f;
     }
     ((CB3VehiclePhysics *)this)->Arm((char)a, b);
-    m_powerslide = 0;
+    m_powerslide = POWERSLIDE_NONE;
     m_boosting = 0;
     m_boostStart = 0;
     ((IRacerSlot3 *)m_racer)->StartCrashing(b);
     SetRealisticMomentsOfInertia();
-    if (m_racer->progress.kind == 0) {
+    if (m_racer->progress.kind == RACERKIND_PLAYER) {
         int player = m_racer->progress.playerIndex;
         switch (g_rumbleCrashCrashJoltType0Samll1Large) {
         case 0:
@@ -681,7 +681,7 @@ void CVehicle::StopCrashing()
         notThree = false;
     unsigned char state = m_driverKind;
     CRacer *rc;
-    if ((state != 2 || (rc = m_racer, rc->progress.car && rc->progress.car->m_fullPhysics)) && notThree)
+    if ((state != DRIVERKIND_AI || (rc = m_racer, rc->progress.car && rc->progress.car->m_fullPhysics)) && notThree)
         ResetOnTrack(1, 0);
     if (g_game.IsCrashMode()) {
         char name[13];
@@ -717,7 +717,7 @@ void CVehicle::UpdateWheelStates()
 {
     float speed = m_speed;
     int i = 0;
-    if (m_racer->progress.driveStage != 0) {
+    if (m_racer->progress.driveStage != DRIVESTAGE_GRID) {
         int slow = speed < m_lsdmSpeedLimit * 0.44694445f || m_gearbox.m_gear == -1;
         for (i = 0; i < m_numWheels; i++) {
             CWheelRec *w = &m_wheels[i];
@@ -733,16 +733,16 @@ void CVehicle::UpdateWheelStates()
             } else if (m_racer->progress.atReplayPlace) {
                 w->m_skidState = WHEEL_REPLAY;
             } else {
-                if (m_powerslide == 2)
+                if (m_powerslide == POWERSLIDE_RIGHT)
                     goto surfaceA;
-                if (m_powerslide == 1) {
+                if (m_powerslide == POWERSLIDE_LEFT) {
                 surfaceA:
                     w->m_skidState = WHEEL_DRIFTS;
                     if (m_lastBrake > 0.8f) {
                         w->m_skidState = WHEEL_SKIDS;
                     } else if (i < 2) {
-                        if ((m_powerslide == 1 && m_lastSteer < 0.0f) ||
-                            (m_powerslide == 2 && m_lastSteer > 0.0f))
+                        if ((m_powerslide == POWERSLIDE_LEFT && m_lastSteer < 0.0f) ||
+                            (m_powerslide == POWERSLIDE_RIGHT && m_lastSteer > 0.0f))
                             w->m_skidState = WHEEL_SKIDS;
                     } else if (m_lastThrottle > 0.8f) {
                         w->m_skidState = WHEEL_SKIDS;
@@ -872,7 +872,7 @@ extern inline void CCarEntity::ApplyForceCapped(const CVec4 &force, const CVec4 
     CVec4 d = v->m_angVelocity;
     CVec4 t;
     TorqueAtOutOfLine(this, t, point, force);
-    bool plain = v->m_powerslide == 2 || v->m_powerslide == 1;
+    bool plain = v->m_powerslide == POWERSLIDE_RIGHT || v->m_powerslide == POWERSLIDE_LEFT;
     if (!plain)
         plain = Abs(d.y) > g_forceCapSpin && SameSign(d.y, t.y);
     if (plain)
@@ -908,9 +908,9 @@ void ApplyImpulseCapped(CVehicle *car, const CVec4 &point, const CVec4 &impulse)
 {
     CVec4 d = car->m_angVelocity;
     CVec4 pos = car->m_matrix->row[3];
-    int state = car->m_powerslide;
+    int slide = car->m_powerslide;
     CVec4 t = Vec4Cross(Vec4Sub(point, pos), impulse);
-    bool plain = state == 2 || state == 1 || (Abs(d.y) > g_impulseCapSpin && SameSign(d.y, t.y));
+    bool plain = slide == POWERSLIDE_RIGHT || slide == POWERSLIDE_LEFT || (Abs(d.y) > g_impulseCapSpin && SameSign(d.y, t.y));
     if (plain)
         car->m_impulse = Vec4Add(car->m_impulse, impulse);
     else
@@ -994,7 +994,7 @@ bool CCarSlot9Base::PrepareCar(CPlayerInput *in)
     m_invincibleTime = -1.0f;
     m_crashResistance = 1.0f;
     m_driveForce = 0.0f;
-    m_powerslide = 0;
+    m_powerslide = POWERSLIDE_NONE;
     m_streamIndex = 0;
     m_trafficInvulnerableTime = 0.0f;
     m_noSteerDrag = 0;
@@ -1128,10 +1128,10 @@ void CPlayerCar::AdvanceSteps(int a, int steps)
             m_touching = 0;
             m_pushedBack = 0;
             if (car->DoDrivingWorldCollision()) {
-                m_powerslide = 3;
+                m_powerslide = POWERSLIDE_WALL;
                 m_touching = 1;
-            } else if (m_powerslide == 3) {
-                m_powerslide = 0;
+            } else if (m_powerslide == POWERSLIDE_WALL) {
+                m_powerslide = POWERSLIDE_NONE;
             }
             if (i < steps)
                 car->CollideWheels();
@@ -1139,7 +1139,7 @@ void CPlayerCar::AdvanceSteps(int a, int steps)
                 car->UpdateSuspension(dt * 2.0f);
             else
                 car->UpdateSuspension(dt);
-            if ((m_speed < 0.5f && m_throttle <= 0.1f) || m_racer->progress.driveStage == 0 || m_racer->progress.driveStage == 2) {
+            if ((m_speed < 0.5f && m_throttle <= 0.1f) || m_racer->progress.driveStage == DRIVESTAGE_GRID || m_racer->progress.driveStage == DRIVESTAGE_STOPPED) {
                 m_velocityX = 0.0f;
                 m_velocityY = 0.0f;
                 m_velocityZ = 0.0f;
@@ -1237,7 +1237,7 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
 {
     CVehicle *car = this;
     char st = car->m_driverKind;
-    bool driven = st == 1 || st == 2 || st == 3;
+    bool driven = st == DRIVERKIND_LOCAL || st == DRIVERKIND_AI || st == DRIVERKIND_NETWORK;
     CVec4 seg[2];
     seg[0] = *top;
     seg[1] = *bot;
@@ -1443,13 +1443,13 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int c, CPar
     D->m_188 = 0;
     // case 1 must keep its own label although the default does the same.
     switch (D->m_weightClass) {
-    case 1:
+    case HIT_WEIGHT_LONG:
         D->m_hitStrength *= 0.00015625f;
         break;
-    case 2:
+    case HIT_WEIGHT_2:
         D->m_hitStrength *= 0.00020833334f;
         break;
-    case 0:
+    case HIT_WEIGHT_CAR:
         D->m_hitStrength *= 0.0003125f;
         break;
     default:
@@ -1678,7 +1678,7 @@ __forceinline void CVehicle::SuspensionStep(float dt)
         if (m_damage->wheelState[w] == 3)
             continue;
         char st = m_driverKind;
-        bool driven = st == 1 || st == 2 || st == 3;
+        bool driven = st == DRIVERKIND_LOCAL || st == DRIVERKIND_AI || st == DRIVERKIND_NETWORK;
         if (m_crashed || !driven) {
             WHEEL.m_spinRate *= 0.99f;
             if (WHEEL.m_onGround)
@@ -1793,7 +1793,7 @@ int CVehicle::DoDrivingWorldCollision()
         int i = 0;                      // must be set first and used as the counts' zero
         CContactAccum acc;
         CRacer *racer = c->m_racer;
-        CVehicle *self = (racer->progress.kind != 0) ? 0 : c;
+        CVehicle *self = (racer->progress.kind != RACERKIND_PLAYER) ? 0 : c;
         acc.m = c->m_invMatrix;
         acc.type = 0;
         CVec4 zero;
@@ -1928,7 +1928,7 @@ int CVehicle::DoDrivingWorldCollision()
             else
                 crash = *(char *)&c->m_contactSurface != 0x20 && !(c->m_collisionOff & 8)
                         && jm > c->m_crashResistance * krFlipImpactHigh && head > c->m_crashResistance * 0.707f;
-            if (c->m_racer->progress.kind != 2 && crash) {
+            if (c->m_racer->progress.kind != RACERKIND_NETWORK && crash) {
                 unsigned short sf = c->m_contactSurface;
                 rec.b1 = 0;
                 rec.kind = 1;
@@ -2000,7 +2000,7 @@ static __forceinline bool InGap(const CRacer *racer, float CRaceProgress::*at, f
 // What is left of a span of time: 1 at `edge`, 0 at `edge` + `span`.
 static __forceinline float GapShare(float edge, const float &span, const float &gap) { return 1.0f - (gap - edge) / span; }
 // True before the race has started (the gearbox's Step takes it as its last argument). Must return an int.
-static __forceinline int AutoBox(const CRacer *racer) { return racer->progress.driveStage == 0; }
+static __forceinline int AutoBox(const CRacer *racer) { return racer->progress.driveStage == DRIVESTAGE_GRID; }
 // A float field read by value: the compiler then loads it before the other factor.
 static __forceinline float FieldValue(const float &v) { return v; }
 
@@ -2070,7 +2070,7 @@ void CCarSlot9Base::GetDrivingControls()
     }
 haveLock:
     CRacer *racer = c->m_racer;
-    if (racer->progress.driveStage == 1) {
+    if (racer->progress.driveStage == DRIVESTAGE_RACING) {
         // Racing: full throttle for the first 3 s of a boost start; the choice of reverse or first gear by the pedal that is
         // held at low speed; and the shifts of a manual gearbox.
         if (c->m_boostStart) {
@@ -2196,14 +2196,14 @@ haveLock:
     float brakeTh = (1.0f - FieldValue(c->m_driftMinDriftSpeed) * k) + k * mph;
     c->m_gearbox.m_wheelsSlipping = 0;
     brakeTh = MaxF(0.1f, brakeTh);
-    if (c->m_racer->progress.state != 3
+    if (c->m_racer->progress.state != RACESTATE_FINISHED
         && (brakeTh < c->m_brake || (c->m_throttle > kFifth && c->m_brake > kFifth)))
         slide = 1;
     // The powerslide (m_powerslide: 0 none, 1 left, 2 right): its blend while it lasts, or else its start, by the brake
     // (slide) or by full steering for long enough (held).
     float blend;
     int st = c->m_powerslide;
-    if (st == 2 || st == 1) {
+    if (st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT) {
         const CMatrix *m = ((CVehicle *)this)->m_matrix;
         float side = Abs(c->m_direction.Dot(m->row[0]));
         float x = (1.0f - side / c->m_cosMaxDriftAngle) * (c->m_driftSlideMax - c->m_driftSlideMin)
@@ -2220,7 +2220,7 @@ haveLock:
     } else
         blend = c->m_driftSlideMax;
     c->m_slideBlend = (blend - c->m_lastSlideBlend) * g_frameTime + c->m_lastSlideBlend;
-    if (c->m_powerslide == 0) {
+    if (c->m_powerslide == POWERSLIDE_NONE) {
         float steer = Abs(c->m_steer);
         if (steer > 0.9f && c->m_throttle > 30.0f / spd)
             c->m_fullSteerTime = g_frameTime + c->m_fullSteerTime;
@@ -2232,11 +2232,11 @@ haveLock:
         int held = spd > 43.0f && c->m_fullSteerTime > th;
         if (slide || held) {
             if (c->m_steer > 0.1f) {
-                c->m_powerslide = 2;
+                c->m_powerslide = POWERSLIDE_RIGHT;
                 c->m_slideTime = 0.0f;
                 c->m_lastSlideBlend = c->m_driftSlideMax;
             } else if (c->m_steer < -0.1f) {
-                c->m_powerslide = 1;
+                c->m_powerslide = POWERSLIDE_LEFT;
                 c->m_slideTime = 0.0f;
                 c->m_lastSlideBlend = c->m_driftSlideMax;
             }
@@ -2300,7 +2300,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
     float h = dt * 0.25f;
     float yaw = 0.0f;
     c->m_steerAngle = 0.0f - c->m_lsdmSteeringAngle * c->m_steer;
-    c->m_powerslide = 0;
+    c->m_powerslide = POWERSLIDE_NONE;
     float w0 = c->m_angVelocity.Dot(m->row[1]);
     float w = w0;
     CVec4 lv;
@@ -2562,17 +2562,17 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
             c->m_gearbox.m_wheelsSlipping = 0;
             if (c->m_airTime > 0.1f) {
                 if (side > CAR_AT(float, m_sinMinDriftAngleInAir)) {
-                    if (CAR_AT(int, m_powerslide) == 0) {
+                    if (CAR_AT(int, m_powerslide) == POWERSLIDE_NONE) {
                         CAR_AT(float, m_slideTime) = 0.0f;
                         CAR_AT(float, m_lastSlideBlend) = CAR_AT(float, m_driftSlideMax);
                     }
-                    c->m_powerslide = 2;
+                    c->m_powerslide = POWERSLIDE_RIGHT;
                 } else if (side < 0.0f - CAR_AT(float, m_sinMinDriftAngleInAir)) {
-                    if (c->m_powerslide == 0) {
+                    if (c->m_powerslide == POWERSLIDE_NONE) {
                         CAR_AT(float, m_slideTime) = 0.0f;
                         CAR_AT(float, m_lastSlideBlend) = CAR_AT(float, m_driftSlideMax);
                     }
-                    c->m_powerslide = 1;
+                    c->m_powerslide = POWERSLIDE_LEFT;
                 }
             }
         }
@@ -2581,7 +2581,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
     // Drag against the velocity, more when steering; none below the top speed while the car boosts in top gear or below the
     // revs at which it shifts up.
     float sq;
-    if (c->m_powerslide == 0 && !c->m_noSteerDrag) {
+    if (c->m_powerslide == POWERSLIDE_NONE && !c->m_noSteerDrag) {
         sq = c->m_steerDragCoef * spd;
         sq *= steer;
         sq *= steer;
@@ -2649,10 +2649,10 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
         pt = MvpScale(M.row[1], CAR_AT(float, m_rollBrakeForceHeight));
         MvpAddTo(pt, ent->GetPosition());
         int st = CAR_AT(int, m_powerslide);
-        float coast = (st == 2 || st == 1 || c->m_throttle > 0.1f) ? 0.0f : 1.0f;
+        float coast = (st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT || c->m_throttle > 0.1f) ? 0.0f : 1.0f;
         float fA = (c->m_engineBrakingFactor * coast - c->m_brakingFactor * c->m_brake * 20000.0f)
                    * (spd + 1.0f) * 0.014285714f;
-        if (st == 2 || st == 1) {
+        if (st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT) {
             if (c->m_slideTime < 0.3f)
                 fA = 0.0f;
             pt = ent->GetPosition();
@@ -2754,7 +2754,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
             drivePart->AddTorque(0.0f - lonF * drivePart->radius);
             drivePart->Step(dt);
             st = CAR_AT(int, m_powerslide);
-            if (st == 2 || st == 1) {
+            if (st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT) {
                 CVec4 latF = MvpScale(sdr, lat);
                 float cosSlip = MvpDot3(c->m_direction, M.row[2]);
                 float blend = c->m_slideBlend;
@@ -2815,17 +2815,17 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
         // The powerslide ends when the car goes straight again and is not steered into the slide, or slow without pedals.
         st = CAR_AT(int, m_powerslide);
         float sl = MvpDot3(c->m_direction, M.row[0]);
-        if ((st == 2 || st == 1) && c->m_slideTime > 0.5f) {
-            if (st == 1) {
+        if ((st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT) && c->m_slideTime > 0.5f) {
+            if (st == POWERSLIDE_LEFT) {
                 if (sl >= -0.01f && c->m_steer >= -0.005f)
-                    c->m_powerslide = 0;
+                    c->m_powerslide = POWERSLIDE_NONE;
             } else if (sl <= 0.01f && c->m_steer <= 0.005f)
-                c->m_powerslide = 0;
+                c->m_powerslide = POWERSLIDE_NONE;
         }
         st = CAR_AT(int, m_powerslide);
-        if ((st == 2 || st == 1) && c->m_throttle < 0.5f && c->m_brake < 0.5f
+        if ((st == POWERSLIDE_RIGHT || st == POWERSLIDE_LEFT) && c->m_throttle < 0.5f && c->m_brake < 0.5f
             && c->m_steer == 0.0f && mph < 40.0f)
-            c->m_powerslide = 0;
+            c->m_powerslide = POWERSLIDE_NONE;
         // Turning. In a powerslide the steering turns the car directly: its torque takes the place of the one the wheels'
         // forces gave in this step. In any case the torque is cut when the car turns too fast already.
         CVec4 &T = c->m_torque;
@@ -2833,7 +2833,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
         float target = MvpDot3(dT, M.row[1]);
         dT = Vec4Sub(dT, MvpScale(M.row[1], target));
         float yawL = MvpDot3(c->m_angMomentum, M.row[1]);
-        if (c->m_powerslide == 2) {
+        if (c->m_powerslide == POWERSLIDE_RIGHT) {
             if (-0.05f > steer)
                 target = MvpSlideTargetAbsFirst(c, steer, -10000.0f);
             else if (c->m_cosMaxDriftAngle > sl) {
@@ -2843,7 +2843,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
                     target = c->m_pedal * 1000.0f;
             } else
                 target = 1000.0f;
-        } else if (c->m_powerslide == 1) {
+        } else if (c->m_powerslide == POWERSLIDE_LEFT) {
             if (steer > 0.05f)
                 target = MvpSlideTarget(c, steer, -10000.0f);
             else if (sl > 0.0f - c->m_cosMaxDriftAngle) {
@@ -2876,7 +2876,7 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
         CVec4 across = Vec4Cross(M.row[1], c->m_direction);
         const CVec4 &dir = c->m_direction;
         float back = MvpDot3(sumLat, dir);
-        if (back < 0.0f && (c->m_powerslide == 2 || c->m_powerslide == 1) && c->m_throttle > 0.1f) {
+        if (back < 0.0f && (c->m_powerslide == POWERSLIDE_RIGHT || c->m_powerslide == POWERSLIDE_LEFT) && c->m_throttle > 0.1f) {
             MvpAddTo(c->m_force, MvpScale(dir, 0.0f - back));
             CVec4 x = MvpScale(across, back);
             if (MvpDot3(dir, M.row[0]) < 0.0f)
@@ -2919,9 +2919,9 @@ usePlayerSlot:
 // two online crash modes that run at 30 frames a second (g_modeA, g_modeB). The early return must stay.
 static __forceinline bool StepsInHalves(CCarSlot9Base *car, bool &half)
 {
-    if (car->m_racer->progress.kind == 0)
+    if (car->m_racer->progress.kind == RACERKIND_PLAYER)
         half = true;
-    if (car->m_racer->progress.kind == 2) {
+    if (car->m_racer->progress.kind == RACERKIND_NETWORK) {
         void *mode = g_session->mode;
         if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
             return half = true;
@@ -2949,7 +2949,7 @@ void CCarSlot9Base::StepPhysics(int arg)
             m_gearbox.m_shiftTime = kPoint35;
         }
         m_gearbox.Step(0.0f, 0.0f, 0, 0);
-        if (m_racer->progress.kind == 0)
+        if (m_racer->progress.kind == RACERKIND_PLAYER)
             GetCrashingDrivingControls(car);
         car->CrashStep(dt);
         car->CopyDriveState();
@@ -3000,15 +3000,15 @@ void CCarSlot9Base::StepPhysics(int arg)
         m_touching = 0;
         m_pushedBack = 0;
         if (car->DoDrivingWorldCollision()) {
-            m_powerslide = 3;
+            m_powerslide = POWERSLIDE_WALL;
             m_touching = 1;
-        } else if (m_powerslide == 3) {
-            m_powerslide = 0;
+        } else if (m_powerslide == POWERSLIDE_WALL) {
+            m_powerslide = POWERSLIDE_NONE;
         }
         car->CollideWheels();
         car->UpdateSuspension(dt);
-        if ((m_speed < 0.5f && m_throttle <= 0.1f) || m_racer->progress.driveStage == 0
-            || m_racer->progress.driveStage == 2) {
+        if ((m_speed < 0.5f && m_throttle <= 0.1f) || m_racer->progress.driveStage == DRIVESTAGE_GRID
+            || m_racer->progress.driveStage == DRIVESTAGE_STOPPED) {
             m_velocityX = 0.0f;
             m_velocityY = 0.0f;
             m_velocityZ = 0.0f;

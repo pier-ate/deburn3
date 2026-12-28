@@ -51,9 +51,9 @@ static __forceinline void SetItem(CMenuItem *item, const unsigned short *text, b
 bool CB3OnlineMenuPage::Activate()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[TEXT_XBOX_LIVE]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_XBOX_LIVE]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x1000144, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_SELECT | HINT_FRIENDS | HINT_CHANGE | HINT_SIGN_OUT, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_globe.Show();
 
@@ -73,28 +73,28 @@ bool CB3OnlineMenuPage::Activate()
     char otherGame[104];
     UnicodeToUtf8(g_textBank->strings[TEXT_ONLINE], sameGame, 100);
     UnicodeToUtf8(g_textBank->strings[TEXT_PLAYING_BURNOUT_3], otherGame, 100);
-    FeBuddySetStatusTexts(&g_buddyClient, sameGame, otherGame,g_onlineLocales[g_language]);
+    FeBuddySetStatusTexts(&g_buddyClient, sameGame, otherGame, g_onlineLocales[g_language]);
     FeBuddySendPresence(&g_buddyClient);
 
     if (g_inLobbyGame) {
-        m_state = 0;
+        m_state = STATE_WAITING;
         g_netSession.ClearAllPlayers();
         g_netSession.m_lobby.LeaveGame();
     } else {
-        m_state = 1;
+        m_state = STATE_MENU;
     }
     return true;
 }
 
 // FUNCTION: 0x000a63d0 ?Update@CB3OnlineMenuPage@@
-// Per-frame update: 0 waits until the old game is left (the menu's input is read meanwhile), 1 the menu, 2 the sign-out question.
+// Per-frame update: waits until the old game is left (the menu's input is read meanwhile); the menu; the sign-out question.
 void CB3OnlineMenuPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
 
     switch (m_state) {
-    case 0:
+    case STATE_WAITING:
         switch (g_netSession.m_lobby.GetLobbyStatus()) {
         case LOBBYREQ_FAILED:
             g_netSession.m_lobby.m_failed = false;
@@ -103,13 +103,13 @@ void CB3OnlineMenuPage::Update()
             // fall through
         case LOBBYREQ_DONE:
             g_netSession.ClearAllPlayers();
-            m_state = 1;
+            m_state = STATE_MENU;
             break;
         }
         break;
-    case 1:
+    case STATE_MENU:
         break;
-    case 2:
+    case STATE_ASK_LEAVE:
         PollLeavePrompt();
         return;
     default:
@@ -117,14 +117,14 @@ void CB3OnlineMenuPage::Update()
     }
 
     if (g_game.input.MenuAccept(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
-        g_feFade.m_result = 1;
+        g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_pad = g_game.input.acceptPad;
     } else if (g_game.input.MenuBack(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
-        m_state = 2;
-        FeSetPrompt(7, g_textBank->strings[TEXT_ASK_SIGN_OUT], 5, false);
+        m_state = STATE_ASK_LEAVE;
+        FeSetPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_SIGN_OUT], ANSWER_NO, false);
         return;
     } else if (g_game.input.MenuPressedY(0) && g_netSession.m_lobby.GetLobbyStatus() != LOBBYREQ_PENDING) {
-        g_feFade.m_result = 0x24;
+        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
     } else {
         if (g_game.input.MenuUp(0) && m_list.pos != 0) {
             m_list.pos--;
@@ -141,19 +141,19 @@ void CB3OnlineMenuPage::Update()
 }
 
 // FUNCTION: 0x000a65b0 ?PollLeavePrompt@CB3OnlineMenuPage@@
-// The "sign out?" prompt: 4 (yes) ends the online session, 5 (no) goes back to the menu.
+// The "sign out?" prompt: yes ends the online session, no goes back to the menu.
 bool CB3OnlineMenuPage::PollLeavePrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
-    if (result == 4) {
+    if (result == ANSWER_YES) {
         g_onlineMenus = false;
         g_netSession.Release();
         g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied = false;
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
-        OnlineScreenBack(3);
-    } else if (result == 5) {
+        OnlineScreenBack(CFeFade::RESULT_BACK);
+    } else if (result == ANSWER_NO) {
         g_widgetMgr.m_messageBox.DoRelease();
-        m_state = 1;
+        m_state = STATE_MENU;
     }
     return true;
 }

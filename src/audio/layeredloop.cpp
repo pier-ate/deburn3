@@ -116,7 +116,7 @@ void CLayeredLoop::UpdateLayer(int layer)
     }
     CVoice *voice = m_voices[layer];
     if (voice) {
-        voice->flags37 |= 4;
+        voice->flags37 |= VOICEF_RELEASE;
         voice->m_fadeA = voice->m_fadeB = 0.1f;
         m_voices[layer] = 0;
         // The same store in both arms must stay: the registers of `this` and `layer` depend on it.

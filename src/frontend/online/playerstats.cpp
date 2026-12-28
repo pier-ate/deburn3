@@ -85,6 +85,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     CB3OnlinePlayerStatsPage *page = (CB3OnlinePlayerStatsPage *)screen;
+    // Room for the texts: the six values of the summary, seven rows of value and caption, the player's name.
     unsigned short **slots = page->m_buf;
     int left = 6;
     do {
@@ -109,21 +110,23 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     page->m_name = nameText;
     Utf8ToUnicode(name, nameText, 0x20);
 
+    // The menu.
     CFeListPos *list = &page->m_pos;
     CMenuItem *items = page->m_items;
-    list->pos = 0;
-    list->count = 2;
-    items[0].text = g_textBank->strings[TEXT_STATS];
-    items[0].disabled = false;
-    items[0].isNew = false;
-    page->m_items[1].text = g_textBank->strings[TEXT_PROFILE_CONTINUE];
-    page->m_items[1].disabled = false;
-    page->m_items[1].isNew = false;
+    list->pos = CB3OnlinePlayerStatsPage::ROW_WHOLE_LIST;
+    list->count = CB3OnlinePlayerStatsPage::ROWS;
+    items[CB3OnlinePlayerStatsPage::ROW_WHOLE_LIST].text = g_textBank->strings[TEXT_STATS];
+    items[CB3OnlinePlayerStatsPage::ROW_WHOLE_LIST].disabled = false;
+    items[CB3OnlinePlayerStatsPage::ROW_WHOLE_LIST].isNew = false;
+    page->m_items[CB3OnlinePlayerStatsPage::ROW_CONTINUE].text = g_textBank->strings[TEXT_PROFILE_CONTINUE];
+    page->m_items[CB3OnlinePlayerStatsPage::ROW_CONTINUE].disabled = false;
+    page->m_items[CB3OnlinePlayerStatsPage::ROW_CONTINUE].isNew = false;
     g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, list, items, false, 156.0f, false);
 
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_DRIVER_DETAILS]);
+    // Heading, background, button hints and the help line.
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_DRIVER_DETAILS]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
 
     const unsigned short *help = g_textBank->strings[TEXT_HELP_DRIVER_DETAILS];
@@ -132,18 +135,20 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
 
+    // "Retrieving profile data", without a button.
     const unsigned short *const *strings = g_textBank->strings;
     const unsigned short *prompt = g_textBank->strings[TEXT_RETRIEVING_PROFILE];
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
-    if (g_promptButtons[0].first <= 9)
-        button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-    if (g_promptButtons[0].second <= 9)
-        button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-    g_widgetMgr.m_messageBox.SetPromptTexts(0, prompt, button1, button2, 0xF, false);
+    if (g_promptButtons[MSGBOX_TEXT].first <= 9)
+        button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_TEXT].first]];
+    if (g_promptButtons[MSGBOX_TEXT].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_TEXT].second]];
+    g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_TEXT, prompt, button1, button2, ANSWER_NONE, false);
 
-    page->m_state = 0;
-    int status = 1;                         // 1 = failed
+    // Asks the server for the player's values.
+    page->m_state = CB3OnlinePlayerStatsPage::STATE_WAITING;
+    int status = LOBBYREQ_FAILED;
     if (LobbyTrackerGetRows(g_netSession.m_lobby.m_statsTracker) > 0) {
         if (LobbyTrackerSetColumn(g_netSession.m_lobby.m_statsTracker, 0, name) == 0) {
             CLobbyClient *lobby = &g_netSession.m_lobby;
@@ -158,8 +163,8 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
             g_netSession.m_lobby.m_statsPending = false;
         }
     }
-    if (status == 1) {
-        page->m_state = 3;
+    if (status == LOBBYREQ_FAILED) {
+        page->m_state = CB3OnlinePlayerStatsPage::STATE_FAILED;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         if (g_widgetMgr.m_vSelect.m_active)
@@ -167,14 +172,14 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
         if (g_widgetMgr.m_table.m_active)
             g_widgetMgr.m_table.DoRelease();
         const unsigned short *const *strings2 = g_textBank->strings;
-        prompt = strings2[0x2748 / 4];
+        prompt = strings2[TEXT_PROFILE_FAILED];
         button1 = 0;
         button2 = 0;
-        if (g_promptButtons[2].first <= 9)
-            button1 = strings2[g_buttonTextIds[g_promptButtons[2].first]];
-        if (g_promptButtons[2].second <= 9)
-            button2 = strings2[g_buttonTextIds[g_promptButtons[2].second]];
-        g_widgetMgr.m_messageBox.SetPromptTexts(2, prompt, button1, button2, 0, false);
+        if (g_promptButtons[MSGBOX_OK].first <= 9)
+            button1 = strings2[g_buttonTextIds[g_promptButtons[MSGBOX_OK].first]];
+        if (g_promptButtons[MSGBOX_OK].second <= 9)
+            button2 = strings2[g_buttonTextIds[g_promptButtons[MSGBOX_OK].second]];
+        g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, prompt, button1, button2, ANSWER_OK, false);
     }
     return true;
 }
@@ -197,35 +202,37 @@ static __forceinline void StatDigits(UTF16 *p, unsigned n)
 #define FORMAT_SIGNED(dst, val)                     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       v_ = -v_;                                       *p_++ = g_minusSign;                        }                                               StatDigits(p_, v_);        } while (0)
 
 // FUNCTION: 0x000ae320 ?Update@CB3OnlinePlayerStatsPage@@UAEXXZ
-// The screen's update, by its state at +0xC1C: 0 waits for the player's
-// 16 values from the server (or fails to the prompt), 3 waits for the prompt, 1 is the menu beside the summary
-// (whole list / leave for the next screen) and 2 browses the whole list (back / up / down).
+// The screen's update, by its state: waits for the player's 16 values from the server (or fails to the prompt), waits
+// for the prompt to be answered, handles the menu beside the summary (whole list / leave for the next screen) or
+// browses the whole list (back / up / down).
 void CB3OnlinePlayerStatsPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
     switch (m_state) {
-    case 0: {
+    case STATE_WAITING: {
         CLobbyClient *lobby = &g_netSession.m_lobby;
         switch (lobby->GetLobbyStatus()) {
-        case 0:
+        case LOBBYREQ_PENDING:
             return;
-        case 2: {
+        case LOBBYREQ_DONE: {
+            // The 16 values, in the order of the members from m_score on.
             memset(&m_score, 0, 0x40);
             int *value = &m_score;
             for (unsigned i = 0; i < 16; i++) {
                 char buf[0x20];
                 if (!LobbyTrackerGetCell(g_netSession.m_lobby.m_statsTracker, 0, i, buf, 0x20))
                     goto fail;
-                if (lobby->GetLobbyStatus() == 1)
+                if (lobby->GetLobbyStatus() == LOBBYREQ_FAILED)
                     goto fail;
                 *value = atoi(buf);
                 value++;
             }
-            m_state = 1;
+            m_state = STATE_SUMMARY;
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
+            // Numbers of cars and tracks that this game does not know become the first one.
             if (m_favouriteCar < 0 || m_favouriteCar > 0x43)
                 m_favouriteCar = 0;
             if (m_distanceCar < 0 || m_distanceCar > 0x43)
@@ -235,9 +242,9 @@ void CB3OnlinePlayerStatsPage::Update()
             ShowSummary();
             return;
         }
-        case 1:
+        case LOBBYREQ_FAILED:
         fail: {
-            m_state = 3;
+            m_state = STATE_FAILED;
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
             if (g_widgetMgr.m_vSelect.m_active)
@@ -247,35 +254,35 @@ void CB3OnlinePlayerStatsPage::Update()
             const unsigned short *text = g_textBank->strings[TEXT_PROFILE_FAILED];
             const unsigned short *button2 = 0;
             const unsigned short *button1 = 0;
-            if (g_promptButtons[2].first <= 9)
-                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].first]];
-            if (g_promptButtons[2].second <= 9)
-                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
+            if (g_promptButtons[MSGBOX_OK].first <= 9)
+                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].first]];
+            if (g_promptButtons[MSGBOX_OK].second <= 9)
+                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].second]];
+            g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, text, button1, button2, ANSWER_OK, false);
             return;
         }
         }
         return;
     }
-    case 3:
+    case STATE_FAILED:
         if (g_widgetMgr.m_messageBox.Poll(0, true))
             return;
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
         return;
-    case 1:
+    case STATE_SUMMARY:
         if (player->menu.rep[kMenuAccept].pressed) {
-            if (m_pos.pos == 0) {
+            if (m_pos.pos == ROW_WHOLE_LIST) {
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
-                g_widgetMgr.m_prompts.SetPrompts(0x101, 3);
+                g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_CHANGE, PADARROW_UP_DOWN);
                 ShowWholeList();
                 return;
             }
-            g_feFade.m_result = 1;
+            g_feFade.m_result = CFeFade::RESULT_DONE;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -284,7 +291,7 @@ void CB3OnlinePlayerStatsPage::Update()
             return;
         }
         if (player->menu.rep[kMenuBack].pressed) {
-            g_feFade.m_result = 3;
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -296,11 +303,11 @@ void CB3OnlinePlayerStatsPage::Update()
         if (player->menu.rep[kMenuDown].pressed)
             m_pos.Next();
         return;
-    case 2:
+    case STATE_WHOLE_LIST:
         if (g_game.input.MenuBack(0)) {
             if (g_widgetMgr.m_vSelect.m_active)
                 g_widgetMgr.m_vSelect.Release();
-            g_widgetMgr.m_prompts.SetPrompts(0x105, 3);
+            g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
             g_widgetMgr.m_vSelect.SetupDefault(&m_pos, m_items, krMenuTotalWidth);
             ShowSummary();
             return;
@@ -314,7 +321,7 @@ void CB3OnlinePlayerStatsPage::Update()
             return;
         }
         if (g_game.input.MenuDown(0)) {
-            if (m_index < 14) {
+            if (m_index < STATS - 1) {
                 g_sfx.PlayVertical();
                 m_index = m_index + 1;
                 UpdateList();
@@ -342,7 +349,8 @@ static __forceinline void StatTotalText(int total, unsigned short *out, const un
 // The part from the title mark to the icon must stay a block of its own.
 void CB3OnlinePlayerStatsPage::ShowSummary()
 {
-    m_state = 1;
+    m_state = STATE_SUMMARY;
+    // The captions and values.
     m_caption[0] = g_textBank->strings[TEXT_FAVORITE_CAR];
     m_buf[0][0] = 0;
     m_caption[1] = g_textBank->strings[TEXT_DRIVER_NAME];
@@ -364,6 +372,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
     FORMAT_SIGNED(m_buf[4], m_takedowns);
     m_caption[5] = g_textBank->strings[TEXT_STAT_EVENTS_COMPLETED];
     StatTotalText(m_crashEventsCompleted + m_raceEventsCompleted, m_buf[5], g_textBank->strings[TEXT_N_OF_M], 0xAD);
+    // The table: two columns, a tall first row for the car's picture.
     m_summaryGrid.rows = 6;
     m_summaryGrid.rowMetrics = m_summaryRowSizes;
     m_summaryGrid.colMetrics = m_summaryColSizes;
@@ -385,6 +394,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         m_summaryRowSizes[i].size = 32.0f;
         m_summaryRowSizes[i].flexible = false;
     }
+    // Its text cells: captions on the left, values on the right.
     for (int i = 0; i < 6; i++) {
         for (int j = 0; j < 2; j++) {
             const UTF16 *text;
@@ -410,6 +420,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         m_summaryGridCells[i][1].measure = (void *)FeGetCellTextSize;
         m_summaryGridCells[i][1].data = &m_cells[i * 2 + 1];
     }
+    // The first row: "favorite car" and the car's picture, which has the name of the car's id.
     {
         char name[13];
         m_titleMark.pos = CVec2(0.0f, 0.0f);
@@ -465,7 +476,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
 static __forceinline void OptDistance(UTF16 *d, float m) { FormatDistanceText(d, m); }
 static __forceinline void OptCount(UTF16 *d, int v) { FormatCountText(d, v); }
 static __forceinline void OptMoney(UTF16 *d, int v) { FormatMoney(d, v); }
-static __forceinline void OptBankText(UTF16 *d, int a, int b) { FormatBankText(d, a, b); }
+static __forceinline void OptBankText(UTF16 *d, int count, int total) { FormatBankText(d, count, total); }
 
 // A signed number with the thousands separator. FormatValue must use this function, ShowSummary the macro.
 static __forceinline void SignedText(UTF16 *dst, int value)
@@ -477,7 +488,7 @@ static __forceinline void SignedText(UTF16 *dst, int value)
     StatDigits(dst, value);
 }
 
-// The text id of a track (0x4E9 for an unknown one) and of a car (0x4EA).
+// The text id of a track and of a car, or "unknown".
 static __forceinline int TrackTextId(int track)
 {
     return track > -1 ? g_trackTextIds[track] : TEXT_UNKNOWN_TRACK;
@@ -490,8 +501,8 @@ static __forceinline int CarTextId(int car)
 
 // FUNCTION: 0x000aee30
 // Writes the text of value `index` into dst: with flag 0 its caption, otherwise the value. "---" stands for a
-// distance, car or track the player has not got. Every copy must be WStrCopy, the text ids of cases 9 and 11 must go
-// through the inline functions above.
+// distance, car or track the player has not got. Every copy must be WStrCopy, the text ids of the track and of the
+// drift's car must go through the inline functions above.
 bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int flag)
 {
     if (flag == 0) {
@@ -506,28 +517,28 @@ bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int flag)
     }
     const UTF16 *text;
     switch (index) {
-    case 0:
+    case STAT_BURNOUT_POINTS:
         SignedText(dst, m_score);
         break;
-    case 1:
+    case STAT_CRASH_DAMAGE:
         OptMoney(dst, m_crashDamage);
         break;
-    case 2:
+    case STAT_TAKEDOWNS:
         SignedText(dst, m_takedowns);
         break;
-    case 3:
+    case STAT_RACE_EVENTS:
         SignedText(dst, m_onlineRaces);
         break;
-    case 4:
+    case STAT_CRASH_EVENTS:
         SignedText(dst, m_onlineCrashes);
         break;
-    case 5:
+    case STAT_EVENTS_COMPLETED:
         OptBankText(dst, m_crashEventsCompleted + m_raceEventsCompleted, 0xad);
         break;
-    case 6:
+    case STAT_GOLD_MEDALS:
         SignedText(dst, m_goldMedals);
         break;
-    case 7: {
+    case STAT_FAVOURITE_CAR: {
         CgsID id = GetCarId(m_favouriteCar);
         if (id == 0)
             id = 0x5B55839B95EB4000ULL;
@@ -542,14 +553,14 @@ bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int flag)
         WStrCopy(dst, text);
         break;
     }
-    case 8:
+    case STAT_LONGEST_ONCOMING:
         if (m_trackDistance > 0) {
             OptDistance(dst, (float)m_trackDistance);
             break;
         }
         WStrCopy(dst, kNoOptionText);
         break;
-    case 9:
+    case STAT_LONGEST_ONCOMING_TRACK:
         if (m_trackDistance > 0 && m_distanceTrack > -1 && m_distanceTrack < 0x24) {
             int textId = TrackTextId(m_distanceTrack);
             text = g_textBank->strings[textId];
@@ -558,14 +569,14 @@ bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int flag)
         }
         WStrCopy(dst, kNoOptionText);
         break;
-    case 10:
+    case STAT_LONGEST_DRIFT:
         if (m_carDistance > 0) {
             OptDistance(dst, (float)m_carDistance);
             break;
         }
         WStrCopy(dst, kNoOptionText);
         break;
-    case 11:
+    case STAT_LONGEST_DRIFT_CAR:
         if (m_carDistance > 0 && m_distanceCar > -1 && m_distanceCar < 0x43) {
             int textId = CarTextId(m_distanceCar);
             text = g_textBank->strings[textId];
@@ -576,13 +587,13 @@ bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int flag)
         }
         WStrCopy(dst, kNoOptionText);
         break;
-    case 12:
+    case STAT_SIGNATURE_TAKEDOWNS:
         OptBankText(dst, m_signatureTakedowns, 0x14);
         break;
-    case 13:
+    case STAT_TAKEDOWN_TARGETS:
         SignedText(dst, m_takedownTargets);
         break;
-    case 14:
+    case STAT_GAME_COMPLETE:
         OptCount(dst, m_gameComplete);
         break;
     }
@@ -599,7 +610,7 @@ void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1
 // `start` must be made before workText is set and copied after it.
 bool CB3OnlinePlayerStatsPage::ShowWholeList()
 {
-    m_state = 2;
+    m_state = STATE_WHOLE_LIST;
     m_listGrid.cols = 2;
     m_listGrid.rows = 7;
     m_listGrid.rowMetrics = m_listRowSizes;
@@ -619,6 +630,7 @@ bool CB3OnlinePlayerStatsPage::ShowWholeList()
         m_listRowSizes[i].size = 24.0f;
         m_listRowSizes[i].flexible = false;
     }
+    // The cells of each row; the middle row is the selected one.
     for (int i = 0; i < 7; i++) {
         CVec4 colour;
         if (i == 3) {
@@ -684,7 +696,7 @@ void CB3OnlinePlayerStatsPage::UpdateList()
     for (int i = 0; i < 7; i++) {
         int index = i + m_index - 3;
         CFeSpriteDef **sp = &m_sprites[i];
-        if (index >= 0 && index < 15) {
+        if (index >= 0 && index < STATS) {
             OptionCaption(index, m_text[i]);
             FormatValue(index, m_other[i], 1);
             CVec4 colour;

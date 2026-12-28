@@ -141,12 +141,12 @@ static __forceinline void SparkListDrawInline(CSparkPool *pool)
 void DrawSparks(CSparkPool *pool)
 {
     switch (pool->blendMode) {
-    case 0:
+    case SPARKBLEND_ALPHA:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
         break;
-    case 1:
+    case SPARKBLEND_ADD:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);

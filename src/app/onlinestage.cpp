@@ -70,19 +70,19 @@ void CB3OnlineStage::Construct()
     reset = true;
     mode = 0;
     owner = 0;
-    step = 1;
+    step = LOADSTEP_BEGIN;
 }
 
 // FUNCTION: 0x0001a930 ?Prepare@CB3OnlineStage@@UAE_NXZ
-// Prepare-up state machine (step 1..6 fall through one another, anything else finishes): link the
-// net players to cars, sort the players, log the buddy client in, then the race view set-up of
+// Starts an online race. The steps 1 to 6 fall through one another (after Release it begins again; 3 to 5 have nothing to do): link
+// the net players to cars, sort them, tell the friends' lists that a game runs, then the race view set-up of
 // CB3OnePlayerStage::Prepare. The `started` flag, the empty steps and the `goto` must stay.
 bool CB3OnlineStage::Prepare()
 {
     bool started = false;
     if (g_memoryManager.m_modeHold <= 0) {
-        if (g_memoryManager.mode != 1)
-            g_memoryManager.mode = 1;
+        if (g_memoryManager.mode != MEMMODE_RACE)
+            g_memoryManager.mode = MEMMODE_RACE;
         if (!CStageBase::Prepare())
             return false;
         started = true;
@@ -90,8 +90,8 @@ bool CB3OnlineStage::Prepare()
     if (!started)
         return false;
     switch (step) {
-    case 1:
-    case 24: {
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED: {
         g_menuFlow.m_onlineLoginToLobby.m_uploadResults = true;
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
         g_initialMenuState = kMenuStateAutoSave;
@@ -160,7 +160,7 @@ bool CB3OnlineStage::Prepare()
         g_hudManager.players[1].rectMin.y = 0.0f;
         g_hudManager.players[1].rectMax.x = 0.0f;
         g_hudManager.players[1].rectMax.y = 0.0f;
-        step = 0x17;
+        step = LOADSTEP_READY;
         return true;
     }
 }
@@ -246,7 +246,7 @@ void CB3OnlineStage::Release()
     for (char *p = (char *)&g_netSession.m_playerPool[0].m_inGame; (int)p < (int)&g_netSession.m_playerPool[NET_MAX_PLAYERS].m_inGame;
          p += sizeof(CNetPlayer))
         *p = 0;
-    step = 0x18;
+    step = LOADSTEP_RELEASED;
     g_frameTimerMode = 1;
     FeBuddySendPresence(&g_buddyClient);
     g_memoryManager.m_modeHold = 2;
@@ -255,7 +255,7 @@ void CB3OnlineStage::Release()
 // FUNCTION: 0x0001af20
 void CB3OnlineStage::Destruct()
 {
-    step = 0x19;
+    step = LOADSTEP_DESTROYED;
 }
 
 // FUNCTION: 0x0001af30 ?GetNumLaps@CB3OnlineStage@@UAEHXZ

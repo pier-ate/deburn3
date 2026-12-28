@@ -56,22 +56,22 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
         break;
     case STATEMSG_NOTIFY:
         switch (a) {
-        case 0x11:
+        case CAMEVENT_IN_GAME:
             flow->SetState(kCameraStateInGame, 0);
             break;
-        case 0x0F:
+        case CAMEVENT_INTRO:
             Begin(flow);
             break;
-        case 0x10:
+        case CAMEVENT_ROLLING_START:
             flow->SetState(kCameraStateRollingStart, 0);
             break;
-        case 0x14:
+        case CAMEVENT_REPLAY:
             flow->SetState(kCameraStateReplay, 0);
             break;
-        case 0x16:
+        case CAMEVENT_EDITOR:
             flow->SetState(kCameraStateEditor, b);
             break;
-        case 0x0E:
+        case CAMEVENT_INACTIVE:
             flow->SetState(kCameraStateInactive, b);
             break;
         }
@@ -87,19 +87,19 @@ void CB3PlayerCameraStateIntro::OnMessage(int msg, int context, int a, int b)
 }
 
 // FUNCTION: 0x00168b80
-// Starts the intro's camera move (up to 50 keys, by time) when it is loaded, otherwise sub-state 2 (the view behind the car).
+// Starts the intro's camera move (up to 50 keys, by time) when it is loaded, otherwise the view behind the car.
 void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
 {
     if (g_crashSceneActive && g_introClipLoaded) {
         CFlowCamera camera;
         camera.target = g_cameraBuffer + 0x340;
         camera.time = 50;
-        camera.mode = 1;
+        camera.mode = CAMTRACK_BY_TIME;
         camera.active = true;
         flow->m_camera = camera;
         flow->m_camera.Start();
     } else {
-        flow->SetActiveBehaviour(2);
+        flow->SetActiveBehaviour(CAMVIEW_BEHIND);
     }
     flow->m_introRunning = true;
 }

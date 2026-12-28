@@ -118,6 +118,7 @@ static __forceinline void BarSetFull(CBoostBar &bar, bool full)
 // --- UpdateSendResults (0x2A720): the online results step (views of objects whose types are not recovered) ---
 #include "fx/fxtypes.h"                 // MultiplierKind / g_breakerState
 #include "game/savegame.h"              // g_profile, ApplyProfile
+#include "world/eventmarkers.h"         // EPickupKind
 
 // FUNCTION: 0x00029b20
 int CNetSession::GetHostId()
@@ -168,9 +169,9 @@ void CModeCOnline::OnIntroFinished()
     ChangeState(&g_frontEndFlow, kFrontEndState030, 0);
     CStateMachine &playerFlow = g_playerFlows[0];
     if (CanRestart())
-        playerFlow.Notify(0x10, 0);
+        playerFlow.Notify(CAMEVENT_ROLLING_START, 0);
     else
-        playerFlow.Notify(0x11, 0);
+        playerFlow.Notify(CAMEVENT_IN_GAME, 0);
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *player = g_netSession.m_players[i];
         if (player)
@@ -196,7 +197,7 @@ void CB3StageLogic::OnPreCrashReset(CCarEntity *car)
 // A player's car loses one level of its boost bar. A racer driven by a player also gets two timers of 4 seconds.
 void CModeCOnline::OnPostCrashReset(CCarEntity *car)
 {
-    if (car->m_racer->progress.kind == 0) {
+    if (car->m_racer->progress.kind == RACERKIND_PLAYER) {
         int idx = car->m_racer->progress.playerIndex;
         m_timerB[idx] = 4.0f;
         m_timerC[idx] = 4.0f;
@@ -259,19 +260,19 @@ bool CModeCOnline::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity
 {
     bool result;
     switch (kind) {
-    case 1:
+    case RACECONTACT_TOUCHING:
         ScoreMarkTouching(&attacker->m_racer->progress, victim->m_racer);
         ScoreMarkTouching(&victim->m_racer->progress, attacker->m_racer);
         break;
-    case 2:
+    case RACECONTACT_GRINDING:
         return ConfirmGrinding(attacker->m_racer, victim->m_racer);
-    case 3:
+    case RACECONTACT_LIGHT_SLAM:
         return ConfirmTradePaint(attacker, victim, strength, 0);
-    case 4:
+    case RACECONTACT_LIGHT_SHUNT:
         return ConfirmTradePaint(attacker, victim, strength, 1);
-    case 5:
+    case RACECONTACT_SLAM:
         return ConfirmSlam(attacker, false, victim, strength);
-    case 6:
+    case RACECONTACT_SHUNT:
         return ConfirmSlam(attacker, true, victim, strength);
     default:
         return false;
@@ -575,19 +576,19 @@ static __forceinline SNetSlot *FindLocalSlot()
 static __forceinline int GmMultiplierKind(unsigned char a, unsigned char b)
 {
     if (a & 1)
-        return 4;
+        return PICKUP_HEARTBREAKER;
     if (g_breakerState.m_cooperative) {
         if (b & 1)
-            return 4;
+            return PICKUP_HEARTBREAKER;
         if ((a & 4) && (b & 4))
-            return 6;
+            return PICKUP_MULTIPLIER_2;
         if ((a & 2) && (b & 2))
-            return 5;
+            return PICKUP_MULTIPLIER_1;
         return 9;
     }
     if (a & 4)
-        return 6;
-    return (a & 2) == 2 ? 5 : 9;
+        return PICKUP_MULTIPLIER_2;
+    return (a & 2) == 2 ? PICKUP_MULTIPLIER_1 : 9;
 }
 
 static __forceinline int GmBreakerScale(int a, int mode, int b)
@@ -665,15 +666,15 @@ bool UpdateSendResults()
             int kind = GmMultiplierKind(g_raceState.racerPool[0].progress.finalScore.crashPickups, slot->crashPickups);
             int m;
             switch (kind) {
-            case 4:
+            case PICKUP_HEARTBREAKER:
                 m = -2;
                 slot->crashMultiplier = m;
                 break;
-            case 5:
+            case PICKUP_MULTIPLIER_1:
                 m = 2;
                 slot->crashMultiplier = m;
                 break;
-            case 6:
+            case PICKUP_MULTIPLIER_2:
                 m = 4;
                 slot->crashMultiplier = m;
                 break;
@@ -981,8 +982,8 @@ void MarkPlayersPending4()
 bool CModeCOnline::QuitIfRequested()
 {
     if (m_quitRequested) {
-        if (g_localFinishState == 0) {
-            g_raceState.racerPool[0].Retire(2);
+        if (g_localFinishState == FINISH_NONE) {
+            g_raceState.racerPool[0].Retire(FINISH_OUT);
             OnRaceFinished(&g_frontEndRequest);
         }
         if (g_feFade.m_screen)

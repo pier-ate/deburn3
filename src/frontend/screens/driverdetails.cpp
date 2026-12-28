@@ -107,9 +107,9 @@ bool CB3MyBurnoutRewardsStatsPage::Show()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x103, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CANCEL | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[TEXT_STATS]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_STATS]);
     m_firstRow = 0;
     BuildGoalList();
     return true;
@@ -155,7 +155,7 @@ void CB3MyBurnoutRewardsStatsPage::Update()
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -206,9 +206,12 @@ static __forceinline const UTF16 *GoalBankText(int id)
     return g_textBank->strings[id];
 }
 
+typedef CB3MyBurnoutRewardsStatsPage CStatsPage;    // for its lines
+
 // FUNCTION: 0x00081bb0 FormatGoalText
-// Writes goal `goal`'s name (mode 0) or its current value text (mode 1) into `out`.
-// Cases 19, 21, 22 and 24 must leave the switch with `break`, case 25 must copy its text itself.
+// Writes the name of line `goal` (mode 0) or its current value text (mode 1) into `out`.
+// The favourite vehicle, the two tracks and the oncoming car must leave the switch with `break`, the drift car must copy its
+// text itself.
 bool FormatGoalText(int goal, int mode, UTF16 *out)
 {
     CONV_STACK(out);
@@ -226,49 +229,52 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     int value;
     const UTF16 *text;
     switch (goal) {
-    case 1: value = rec->burnoutPoints; goto fmt;
-    case 2: value = rec->crashDamage; goto fmt;
-    case 3: value = g_calculatedData.m_offlineTakedowns; goto fmt;
-    case 4: value = rec->onlineTakedowns; goto fmt;
-    case 5: value = rec->offlineSlams; goto fmt;
-    case 6: value = rec->onlineSlams; goto fmt;
-    case 7: value = rec->offlineRaces; goto fmt;
-    case 8: value = rec->onlineRaces; goto fmt;
-    case 9: value = rec->offlineCrashes; goto fmt;
-    case 10: value = rec->onlineCrashes;
+    // The plain counts.
+    case CStatsPage::STAT_BURNOUT_POINTS: value = rec->burnoutPoints; goto fmt;
+    case CStatsPage::STAT_CRASH_DAMAGE: value = rec->crashDamage; goto fmt;
+    case CStatsPage::STAT_TAKEDOWNS_OFFLINE: value = g_calculatedData.m_offlineTakedowns; goto fmt;
+    case CStatsPage::STAT_TAKEDOWNS_ONLINE: value = rec->onlineTakedowns; goto fmt;
+    case CStatsPage::STAT_SLAMS_OFFLINE: value = rec->offlineSlams; goto fmt;
+    case CStatsPage::STAT_SLAMS_ONLINE: value = rec->onlineSlams; goto fmt;
+    case CStatsPage::STAT_RACES_OFFLINE: value = rec->offlineRaces; goto fmt;
+    case CStatsPage::STAT_RACES_ONLINE: value = rec->onlineRaces; goto fmt;
+    case CStatsPage::STAT_CRASHES_OFFLINE: value = rec->offlineCrashes; goto fmt;
+    case CStatsPage::STAT_CRASHES_ONLINE: value = rec->onlineCrashes;
     fmt:
         FormatSigned(out, value);
         return true;
-    case 11: {
-        int v = g_calculatedData.m_numEventsUnlocked + g_calculatedData.m_numCrashesUnlocked;
-        UTF16 *o = out;
-        if (v < 0) {
+    case CStatsPage::STAT_EVENTS_UNLOCKED: {
+        int unlocked = g_calculatedData.m_numEventsUnlocked + g_calculatedData.m_numCrashesUnlocked;
+        UTF16 *digits = out;
+        if (unlocked < 0) {
             UTF16 minus = g_minusSign;
-            v = -v;
-            *o++ = minus;
+            unlocked = -unlocked;
+            *digits++ = minus;
         }
-        IntToWStr(o, v, 1, g_thousandSep);
+        IntToWStr(digits, unlocked, 1, g_thousandSep);
         return true;
     }
-    case 12: FormatBankText(out, g_calculatedData.m_numCompleted, 0xAD); return true;
-    case 13:
+    // "n / m": events and medals.
+    case CStatsPage::STAT_EVENTS_COMPLETED: FormatBankText(out, g_calculatedData.m_numCompleted, 0xAD); return true;
+    case CStatsPage::STAT_GOLD_MEDALS:
         FormatSigned(out, g_calculatedData.m_numGold);
-        FormatBankText(out, g_calculatedData.m_numGold, g_calculatedData.m_medals[0].total + g_calculatedData.m_medals[1].total + g_calculatedData.m_medals[2].total);
+        FormatBankText(out, g_calculatedData.m_numGold, g_calculatedData.m_medals[MEDALROW_US].total + g_calculatedData.m_medals[MEDALROW_EU].total + g_calculatedData.m_medals[MEDALROW_AS].total);
         return true;
-    case 14: FormatBankText(out, g_calculatedData.m_numSpecialGold, 10); return true;
-    case 15: FormatBankText(out, g_calculatedData.m_medals[3].total, 0xAD); return true;
-    case 16:
+    case CStatsPage::STAT_SPECIAL_GOLD: FormatBankText(out, g_calculatedData.m_numSpecialGold, 10); return true;
+    case CStatsPage::STAT_MEDALS: FormatBankText(out, g_calculatedData.m_medals[MEDALROW_WORLD].total, 0xAD); return true;
+    case CStatsPage::STAT_MEDALS_USA:
         // Must be this sum, not RegionDone.
-        FormatBankText(out, g_calculatedData.m_medals[0].byLevel[3] + g_calculatedData.m_medals[0].byLevel[2] + g_calculatedData.m_medals[0].byLevel[1],
-                       g_calculatedData.m_medals[0].total);
+        FormatBankText(out, g_calculatedData.m_medals[MEDALROW_US].byLevel[3] + g_calculatedData.m_medals[MEDALROW_US].byLevel[2] + g_calculatedData.m_medals[MEDALROW_US].byLevel[1],
+                       g_calculatedData.m_medals[MEDALROW_US].total);
         return true;
-    case 17:
-        FormatBankText(out, RegionDone(g_calculatedData.m_medals[1]), g_calculatedData.m_medals[1].total);
+    case CStatsPage::STAT_MEDALS_EUROPE:
+        FormatBankText(out, RegionDone(g_calculatedData.m_medals[MEDALROW_EU]), g_calculatedData.m_medals[MEDALROW_EU].total);
         return true;
-    case 18:
-        FormatBankText(out, RegionDone(g_calculatedData.m_medals[2]), g_calculatedData.m_medals[2].total);
+    case CStatsPage::STAT_MEDALS_FAR_EAST:
+        FormatBankText(out, RegionDone(g_calculatedData.m_medals[MEDALROW_AS]), g_calculatedData.m_medals[MEDALROW_AS].total);
         return true;
-    case 19: {
+    // The favourite car, and the two longest runs: how far, where and in which car. "---" when there is none.
+    case CStatsPage::STAT_FAVORITE_VEHICLE: {
         CgsID id = GetFavouriteVehicleID();
         if (id == 0)
             id = 0x5B55839B95EB4000ui64;
@@ -281,21 +287,21 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         WStrCopy(out, kNoGoalText);
         return true;
     }
-    case 20:
+    case CStatsPage::STAT_ONCOMING:
         if (g_calculatedData.m_oncomingDistance > 0.0f) {
             FormatDistanceText(out, g_calculatedData.m_oncomingDistance);
             return true;
         }
         WStrCopy(out, kNoGoalText);
         return true;
-    case 21:
+    case CStatsPage::STAT_ONCOMING_TRACK:
         if (g_calculatedData.m_oncomingDistance > 0.0f) {
             text = GoalBankText(GetTrackNameId(FindTrackIndex(GetLongestOncomingTrack())));
             break;
         }
         WStrCopy(out, kNoGoalText);
         return true;
-    case 22:
+    case CStatsPage::STAT_ONCOMING_CAR:
         if (g_calculatedData.m_oncomingDistance > 0.0f) {
             CgsID id = GetLongestOncomingVehicle(g_profile);
             if (id != 0) {
@@ -309,21 +315,21 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         }
         WStrCopy(out, kNoGoalText);
         return true;
-    case 23:
+    case CStatsPage::STAT_DRIFT:
         if (g_calculatedData.m_driftDistance > 0.0f) {
             FormatDistanceText(out, g_calculatedData.m_driftDistance);
             return true;
         }
         WStrCopy(out, kNoGoalText);
         return true;
-    case 24:
+    case CStatsPage::STAT_DRIFT_TRACK:
         if (g_calculatedData.m_driftDistance > 0.0f) {
             text = GoalBankText(GetTrackNameId(FindTrackIndex(GetLongestDriftTrack())));
             break;
         }
         WStrCopy(out, kNoGoalText);
         return true;
-    case 25:
+    case CStatsPage::STAT_DRIFT_CAR:
         if (g_calculatedData.m_driftDistance > 0.0f) {
             CgsID id = GetLongestDriftVehicle(g_profile);
             if (id != 0) {
@@ -339,11 +345,12 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
         }
         WStrCopy(out, kNoGoalText);
         return true;
-    case 26: FormatBankText(out, g_calculatedData.m_numCarsUnlocked, 0x43); return true;
-    case 27: FormatBankText(out, g_calculatedData.m_numSignatures, 0x14); return true;
-    case 28: FormatBankText(out, g_calculatedData.m_numHeadlines, 10); return true;
-    case 29: FormatBankText(out, g_calculatedData.m_numTargetsMet, 0x14); return true;
-    case 0:  FormatCountText(out, g_calculatedData.m_percentComplete); return true;
+    // "n / m" again: what is collected.
+    case CStatsPage::STAT_CAR_COUNT: FormatBankText(out, g_calculatedData.m_numCarsUnlocked, 0x43); return true;
+    case CStatsPage::STAT_SIGNATURES: FormatBankText(out, g_calculatedData.m_numSignatures, 0x14); return true;
+    case CStatsPage::STAT_HEADLINES: FormatBankText(out, g_calculatedData.m_numHeadlines, 10); return true;
+    case CStatsPage::STAT_TARGETS: FormatBankText(out, g_calculatedData.m_numTargetsMet, 0x14); return true;
+    case CStatsPage::STAT_GAME_COMPLETE:  FormatCountText(out, g_calculatedData.m_percentComplete); return true;
     default: return true;
     }
     WStrCopy(out, text);
@@ -364,6 +371,7 @@ bool CB3MyBurnoutRewardsStatsPage::BuildGoalList()
     CB3MyBurnoutRewardsStatsPage *v = this;
     CVec4 colour;
     colour.v = g_feFade.m_selected.v;
+    // The table: five rows, the names on the left and the figures on the right.
     v->m_grid.rows = 5;
     v->m_grid.cols = 2;
     v->m_grid.rowMetrics = v->m_gridRows;
@@ -494,7 +502,7 @@ bool CB3MyBurnoutRewardsTrophiesPage::Show()
     sizes[2] = 32.0f; sizes[3] = 48.0f;
     sizes[4] = 32.0f; sizes[5] = 48.0f;
     sizes[6] = 32.0f; sizes[7] = 48.0f;
-    ids[0] = 0x87; ids[1] = 0x87; ids[2] = 0x87; ids[3] = 0x87;
+    ids[0] = FEICON_DRIVER_DETAILS; ids[1] = FEICON_DRIVER_DETAILS; ids[2] = FEICON_DRIVER_DETAILS; ids[3] = FEICON_DRIVER_DETAILS;
     colours[0].x = 1.0f; colours[0].y = 1.0f; colours[0].z = 1.0f; colours[0].w = 1.0f;
     colours[1].x = 1.0f; colours[1].y = 1.0f; colours[1].z = 1.0f; colours[1].w = 1.0f;
     colours[2].x = 1.0f; colours[2].y = 1.0f; colours[2].z = 1.0f; colours[2].w = 1.0f;
@@ -513,11 +521,12 @@ bool CB3MyBurnoutRewardsTrophiesPage::Show()
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(0);
     m_group = 0;
-    g_widgetMgr.m_prompts.Prepare(0, 3);
+    g_widgetMgr.m_prompts.Prepare(0, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_TROPHIES]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_TROPHIES]);
     g_widgetMgr.m_tabbedDisplay.Setup(3, 0, 0, -1, 1, 1);
-    m_phase = 0;
+    m_phase = PHASE_CHOOSING;
+    // A trophy whose targets are not all met can't be seen.
     for (int i = 0; i < 4; i++) {
         m_group = i;
         if (!GroupGoalsMet(m_group)) {

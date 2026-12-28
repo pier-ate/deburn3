@@ -23,6 +23,25 @@ struct SMeshBuffer
     int indices;                        // +0x10 their address
 };
 
+// CInstancedMesh::rangeMode
+enum EMeshRange
+{
+    MESHRANGE_BOTH = 0,
+    MESHRANGE_NEAR = 1,                 // only up to the near distance: the detailed mesh
+    MESHRANGE_FAR  = 2                  // only beyond it: the coarse mesh
+};
+// The kind of a material, the first number of its type record (SetType chooses the shaders by it). 6, 7, 8 and 10 are lit
+// surfaces too; what makes them different on the screen is not known.
+enum ETrackMaterial
+{
+    TRACKMATERIAL_TINTED        = 1,    // tinted by the light of the place
+    TRACKMATERIAL_CAMERA_TINTED = 2,    // the same, by the direction it is seen from
+    TRACKMATERIAL_SCREEN        = 3,    // with the picture of the scene as second texture, fixed to the screen
+    TRACKMATERIAL_ADDITIVE      = 4,    // glows
+    TRACKMATERIAL_NONE          = 5,    // nothing is set
+    TRACKMATERIAL_24_BYTE       = 9     // its vertices have 24 bytes
+};
+
 // The mesh to draw, with its box and its distances.
 struct __declspec(align(16)) CInstancedMesh
 {
@@ -30,9 +49,9 @@ struct __declspec(align(16)) CInstancedMesh
     CMatrix matrix;                     // +0x80 spin about z (when hasMatrix)
     bool   hasMatrix;                   // +0xC0
     char   _padC1[3];
-    int   *type;                        // +0xC4 (*type == 9: 24-byte vertices)
+    int   *type;                        // +0xC4 *type is an ETrackMaterial
     void  *vertexBuffer;                // +0xC8
-    int    rangeMode;                   // +0xCC 1: only up to the near distance, 2: only beyond it (the far mesh), 0: both
+    int    rangeMode;                   // +0xCC EMeshRange
     float  nearSq;                      // +0xD0
     float  farSq;                       // +0xD4
 

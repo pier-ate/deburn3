@@ -1156,14 +1156,14 @@ void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     const CVec2 *pivot = &cell->pivot;
     CFeSpriteDef spr;
     switch (cell->style) {
-    case 0:
+    case CELLSTYLE_PLAIN:
         spr.SetupFontText(cell->height, cell->font, &at, pivot, &cell->colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
         break;
-    case 1:
-    case 2:
+    case CELLSTYLE_SHADOW:
+    case CELLSTYLE_OUTLINE:
         spr.SetupStyledTextB(0.0f, 0.0f, cell->height, &at, pivot, text, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
-    case 3:
+    case CELLSTYLE_CAPTION:
         spr.SetupCaptionTextB(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
@@ -1219,14 +1219,14 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     const CVec2 *pivot = &cell->pivot;
     CFeSpriteDef spr;
     switch (cell->style) {
-    case 0:
+    case CELLSTYLE_PLAIN:
         spr.SetupFontText(cell->height, cell->font, &at, pivot, &cell->colour, text, (PFN_FeSpriteDraw)Draw2DTextA);
         break;
-    case 1:
-    case 2:
+    case CELLSTYLE_SHADOW:
+    case CELLSTYLE_OUTLINE:
         spr.SetupStyledText(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
-    case 3:
+    case CELLSTYLE_CAPTION:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, text, &at, pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
@@ -1261,14 +1261,14 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
     CVec2 off = *offset * *pivot;
     CVec2 at = *pos + off;
     switch (cell->style) {
-    case 0:
+    case CELLSTYLE_PLAIN:
         spr.SetupFontText(cell->height, cell->font, &at, pivot, &cell->colour, cell->text, (PFN_FeSpriteDraw)Draw2DTextA);
         break;
-    case 1:
-    case 2:
+    case CELLSTYLE_SHADOW:
+    case CELLSTYLE_OUTLINE:
         spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->text, &at, pivot, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
-    case 3:
+    case CELLSTYLE_CAPTION:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &at, pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
@@ -1429,14 +1429,14 @@ void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell)
     CFeSpriteDef spr;
     const float zero = 0.0f;
     switch (cell->style) {
-    case 0:
+    case CELLSTYLE_PLAIN:
         spr.SetupFontText(cell->height, cell->font, &anchor, &pivot, &cell->colour, text, (PFN_FeSpriteDraw)Draw2DTextB);
         break;
-    case 1:
-    case 2:
+    case CELLSTYLE_SHADOW:
+    case CELLSTYLE_OUTLINE:
         spr.SetupStyledTextB(0.0f, 0.0f, cell->height, &anchor, &pivot, text, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
-    case 3:
+    case CELLSTYLE_CAPTION:
         spr.SetupCaptionTextB(zero, zero, cell->height, text, &anchor, &pivot, &cell->colour, cell->font, (int)cell);
         break;
     }
@@ -1455,14 +1455,14 @@ void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell)
     }
     CFeSpriteDef spr;
     switch (cell->style) {
-    case 0:
+    case CELLSTYLE_PLAIN:
         spr.SetupFontText(cell->height, cell->font, &anchor, &pivot, &cell->colour, cell->text, (PFN_FeSpriteDraw)Draw2DTextA);
         break;
-    case 1:
-    case 2:
+    case CELLSTYLE_SHADOW:
+    case CELLSTYLE_OUTLINE:
         spr.SetupStyledText(0.0f, 0.0f, cell->height, cell->text, &anchor, &pivot, &cell->scale, cell->style, &cell->colour, cell->font);
         break;
-    case 3:
+    case CELLSTYLE_CAPTION:
         spr.SetupCaptionText(0.0f, 0.0f, cell->height, cell->text, &anchor, &pivot, &cell->colour, cell->font, (int)cell);
         break;
     }

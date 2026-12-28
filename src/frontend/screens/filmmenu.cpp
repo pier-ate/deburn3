@@ -65,52 +65,54 @@ static __forceinline bool AnyUnlocked(int category)
 bool PrepareVideosPage(SFilmMenu *screen)
 {
     SetCurrentScreen(screen);
-    bool none0 = !AnyUnlocked(0);
-    bool none1 = !AnyUnlocked(1);
-    bool none2 = !AnyUnlocked(2);
-    bool none3 = !AnyUnlocked(3);
-    bool none4 = !AnyUnlocked(4);
-    bool no0 = !g_calculatedData.m_videoOpen[0];
-    bool no1 = !g_calculatedData.m_videoOpen[1];
-    bool no2 = !g_calculatedData.m_videoOpen[2];
-    bool last = no2;
+    // Which films are still locked.
+    bool compactLocked = !AnyUnlocked(VCLASS_COMP);
+    bool muscleLocked = !AnyUnlocked(VCLASS_MSCL);
+    bool coupeLocked = !AnyUnlocked(VCLASS_CUPE);
+    bool sportsLocked = !AnyUnlocked(VCLASS_SPRT);
+    bool superLocked = !AnyUnlocked(VCLASS_SUPR);
+    bool raceEventsLocked = !g_calculatedData.m_videoOpen[0];
+    bool crashEventsLocked = !g_calculatedData.m_videoOpen[1];
+    bool creditsNotWon = !g_calculatedData.m_videoOpen[2];
+    bool creditsLocked = creditsNotWon;
     if (g_game.input.AnyComboHeld())
-        last = false;
+        creditsLocked = false;
+    // The entries.
     screen->list.pos = screen->m_start;
     screen->list.count = 8;
     // g_textBank->strings must be read again for every item.
     CMenuItem *items = screen->items;
     items->text = g_textBank->strings[TEXT_VIEW_COMPACT_VIDEO];
     items->isNew = false;
-    items->disabled = none0;
+    items->disabled = compactLocked;
     CMenuItem *second = &screen->items[1];
     second->text = g_textBank->strings[TEXT_VIEW_MUSCLE_VIDEO];
     second->isNew = false;
-    second->disabled = none1;
+    second->disabled = muscleLocked;
     CMenuItem *third = &screen->items[2];
     third->text = g_textBank->strings[TEXT_VIEW_COUPE_VIDEO];
-    third->disabled = none2;
+    third->disabled = coupeLocked;
     third->isNew = false;
     screen->items[3].text = g_textBank->strings[TEXT_VIEW_SPORTS_VIDEO];
-    screen->items[3].disabled = none3;
+    screen->items[3].disabled = sportsLocked;
     screen->items[3].isNew = false;
     screen->items[4].text = g_textBank->strings[TEXT_VIEW_SUPER_VIDEO];
-    screen->items[4].disabled = none4;
+    screen->items[4].disabled = superLocked;
     screen->items[4].isNew = false;
     screen->items[5].text = g_textBank->strings[TEXT_VIEW_RACE_EVENTS_VIDEO];
-    screen->items[5].disabled = no0;
+    screen->items[5].disabled = raceEventsLocked;
     screen->items[5].isNew = false;
     screen->items[6].text = g_textBank->strings[TEXT_VIEW_CRASH_EVENTS_VIDEO];
-    screen->items[6].disabled = no1;
+    screen->items[6].disabled = crashEventsLocked;
     screen->items[6].isNew = false;
     screen->items[7].text = g_textBank->strings[TEXT_VIEW_CREDITS];
-    screen->items[7].disabled = last;
+    screen->items[7].disabled = creditsLocked;
     screen->items[7].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &screen->list, items, false,
                               krMenuTotalWidth, false);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_EXTRAS]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_EXTRAS]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
@@ -132,13 +134,13 @@ void CB3MyBurnoutExtrasPage::Update()
     if (pad->menu.rep[MENU_ACCEPT].pressed && !m_items[m_list.pos].locked) {
         m_result = m_list.pos;
         g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 0;
+        g_feFade.m_result = CFeFade::RESULT_DONE_0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
     } else if (pad->menu.rep[MENU_BACK].pressed) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;

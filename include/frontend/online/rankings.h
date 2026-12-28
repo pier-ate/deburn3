@@ -94,7 +94,7 @@ typedef char CheckLayout_COnlineScreen3ABF9C[offsetof(CB3OnlineRecordsDisplayMen
 // 0xB1EA0 (screen and first row on the stack, ret 8): fills the rows from `first`.
 bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int first);
 
-// 0xB23F0 (rank=EAX, dst and column on the stack, ret 8): text of one leaderboard field.
-void __stdcall FormatRankField(int rank, unsigned short *dst, int column);
+// 0xB23F0 (rank=EAX, dst and board on the stack, ret 8): text of an entry's value.
+void __stdcall FormatRankField(int rank, unsigned short *dst, int board);
 
 #endif

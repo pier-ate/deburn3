@@ -344,33 +344,33 @@ static __forceinline int KfsRunState(CB3CameraEditor *ld, void *buf, int mode)
     char path[64];
     char name[16];
     switch (ld->m_state) {
-    case 0: {
-        if (mode == 1)
+    case KFSSTATE_OPEN: {
+        if (mode == KFS_INTRO)
             memcpy(path, "Data\\Intro.kfs", 15);
-        else if (mode == 3)
+        else if (mode == KFS_AFTER)
             memcpy(path, "Data\\After.kfs", 15);
         else
             memcpy(path, "Data\\Replay.kfs", 16);
         ld->m_file = g_fileDevice->OpenFile(path, FILEOPEN_READ | FILEOPEN_ASYNC);
-        ld->m_state = 1;
+        ld->m_state = KFSSTATE_READ_DIRECTORY;
         break;
     }
-    case 1:
+    case KFSSTATE_READ_DIRECTORY:
         if (!ld->m_file) {
-            ld->m_state = 0;
-            return 0;
+            ld->m_state = KFSSTATE_OPEN;
+            return KFS_NONE;
         }
         ld->m_file->Read(buf, 0x800);
-        ld->m_state = 2;
+        ld->m_state = KFSSTATE_FIND;
         break;
-    case 2: {
+    case KFSSTATE_FIND: {
         const CKfsRec *rec = (const CKfsRec *)((int *)buf + 2);
         int count = ((const int *)rec)[-2];     // the record count stands in the 8 bytes in front of the records
-        CgsID id;
-        if (mode == 3) {
+        CgsID id;                               // the crash event by its number, another event, or the track
+        if (mode == KFS_AFTER) {
             sprintf(name, "%012d", FindCrashEventIndex(g_tourEvent) + 1);
             id = CgsIDFromString(name);
-        } else if (mode == 1) {
+        } else if (mode == KFS_INTRO) {
             id = g_tourEvent;
         } else {
             id = *(CgsID *)&g_raceState.trackIdLo;
@@ -387,43 +387,42 @@ static __forceinline int KfsRunState(CB3CameraEditor *ld, void *buf, int mode)
             memset(buf, 0, 0x800);
             ld->m_file->Close();
             ld->m_file = 0;
-            ld->m_state = 0;
-            return 0;
+            ld->m_state = KFSSTATE_OPEN;
+            return KFS_NONE;
         }
         // ONLY-MATCHING: equal arms, for the choice of registers; no test is left in the code
         ld->m_file->Seek(i < count ? rec[i].offset : rec[i].offset, 1);
         ld->m_size = rec[i].size;
-        ld->m_state = 3;
-        return 1;
+        ld->m_state = KFSSTATE_READ_CLIP;
+        return KFS_WORKING;
     }
-    case 3:
+    case KFSSTATE_READ_CLIP:
         ld->m_file->Read(buf, ld->m_size);
-        ld->m_state = 4;
+        ld->m_state = KFSSTATE_CLOSE;
         break;
-    case 4:
+    case KFSSTATE_CLOSE:
         ld->m_file->Close();
         ld->m_file = 0;
-        ld->m_state = 0;
-        return 2;
+        ld->m_state = KFSSTATE_OPEN;
+        return KFS_LOADED;
     }
-    return 1;
+    return KFS_WORKING;
 }
 
 // FUNCTION: 0x00161de0
-// One step of the clip loader: opens Data\{Intro,After,Replay}.kfs (mode 1, 3, other), reads its 0x800-byte directory into
-// buf, finds the record (by the current event, the number of the crash event, or the track), seeks to it and reads the clip. Returns 1 while it
-// works, 2 when the clip is loaded, 0 when there is none.
+// One step of the loading of a camera move, a call per frame: opens the file, reads its 0x800-byte directory into buf, finds the
+// record that belongs to the event or the track, and reads the clip over the directory.
 int __stdcall KfsLoadStep(CB3CameraEditor *ld, void *buf, int mode)
 {
     CONV_STACK_ASM(ld);
     if (ld->m_file) {
         switch (ld->m_file->Poll()) {
-        case 3:
-            ld->m_state = 0;
-            return 0;
-        case 0:
-        case 2:
-            return 1;
+        case FILESTATE_ERROR:
+            ld->m_state = KFSSTATE_OPEN;
+            return KFS_NONE;
+        case FILESTATE_CLOSED:
+        case FILESTATE_BUSY:
+            return KFS_WORKING;
         }
     }
     return KfsRunState(ld, buf, mode);
@@ -587,13 +586,13 @@ static inline CVec4 SubjectPos(const CCarEntity *s)
 }
 
 // FUNCTION: 0x00162a30
-// PlaceAt for the point `s` metres in front of the camera. a: the lens, b: the stream. (m must be assigned, not initialised. ToMatrix is 0x13E50.)
-bool Place(CCamPath *p, int a, float s, int b)
+// PlaceAt for the point `distance` metres in front of the camera. (m must be assigned, not initialised. ToMatrix is 0x13E50.)
+bool Place(CCamPath *p, int lens, float distance, int stream)
 {
     CMatrix m;
     m = p->m_pose.ToMatrix();
-    CVec4 pos = Vec4Add(m.row[3], m.row[2] * s);
-    return PlaceAt(p, &pos, (const CCamLens *)a, b);
+    CVec4 pos = Vec4Add(m.row[3], m.row[2] * distance);
+    return PlaceAt(p, &pos, (const CCamLens *)lens, stream);
 }
 
 // GetPositionAtParam as the game expands it inside NearestPointAcrossRoad and SubjectEye.
@@ -614,17 +613,16 @@ struct CRoadSegTable
     CRoadTrackNodes *m_tbl;           // +0x04
 };
 
-// The point nearest ctx on the line straight across the road (the "cross line", camera/cameratuning.h), `f` of the way from node
-// idx to the next. a and b are where that line meets the two edges of the road (two GetPositionAtParam, inlined).
-// The table must be read from the handle in both calls, not kept in a local (0x162D70, 0x1632E0).
-static __forceinline CVec4 ProjectOnCrossLine(CRoadSegView *h, unsigned short idx, float f, const CVec4 *ctx)
+// The point nearest `from` on the line straight across the road (the "cross line", camera/cameratuning.h), `fraction` of the way
+// from node idx to the next. The table must be read from the handle in both calls, not kept in a local (0x162D70, 0x1632E0).
+static __forceinline CVec4 ProjectOnCrossLine(CRoadSegView *h, unsigned short idx, float fraction, const CVec4 *from)
 {
-    CVec4 a = GetPositionAtParamInl(idx, ((CRoadSegTable *)h)->m_tbl, 0, f);
-    CVec4 b = GetPositionAtParamInl(idx, ((CRoadSegTable *)h)->m_tbl, 1, f);
-    CVec4 dir = Vec4Sub(b, a);
+    CVec4 edge0 = GetPositionAtParamInl(idx, ((CRoadSegTable *)h)->m_tbl, 0, fraction);
+    CVec4 edge1 = GetPositionAtParamInl(idx, ((CRoadSegTable *)h)->m_tbl, 1, fraction);
+    CVec4 dir = Vec4Sub(edge1, edge0);
     dir.Normalise();
-    float d = dir.Dot(Vec4Sub(*ctx, a));
-    return Vec4Add(a, dir * d);
+    float along = dir.Dot(Vec4Sub(*from, edge0));
+    return Vec4Add(edge0, dir * along);
 }
 
 // FUNCTION: 0x00162a90
@@ -642,18 +640,19 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
     // the stream must be indexed inside the call, not through `ws`
     int slot = WorldSectionAt(&g_worldStreams[stream], pos);
     CWorldStream *ws = &g_worldStreams[stream];
-    float l70 = lens->m_windowScale;
+    float windowScale = lens->m_windowScale;
     float along = Vec4Sub(*pos, m.row[3]).Dot(m.row[2]);
-    float l74 = lens->m_aspect, l84 = lens->m_nearDistance;
-    float depth = along - l84;
+    float aspect = lens->m_aspect, nearDistance = lens->m_nearDistance;
+    float depth = along - nearDistance;
     float halfFov = lens->m_fov * 0.5f;   // must stay a statement of its own, or the compiler folds 0.5f * pi/180
     CVec4 ext;
     ext.x = Tan(halfFov * 0.017453292f);
-    ext.x *= l70;
-    ext.x *= l84;
-    ext.y = ext.x / l74;
-    ext.z = l84;
+    ext.x *= windowScale;
+    ext.x *= nearDistance;
+    ext.y = ext.x / aspect;
+    ext.z = nearDistance;
     CVec4 seg[2];
+    // The four corners of the picture, one after the other: a change of sign each.
     for (int i = 0; i < 4; i++) {
         switch (i) {
         case 1:
@@ -682,22 +681,22 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
 
 // FUNCTION: 0x00162d70 SubjectEye
 // The place of a car for a camera: a racer's car, except in the crash mode, is put onto the road under it (the cross line), so
-// that bumps and jumps do not move the camera. For driver kind 1 the racer's stored fraction is used, for 2 and 3 it is
+// that bumps and jumps do not move the camera. How far a local player is along his piece of road is known; for the others it is
 // worked out.
 void SubjectEye(CCarEntity *s, CVec4 *out)
 {
-    CCarEntity *e = s;
-    const CMatrix *live = e->m_matrix;
-    if (!g_game.IsCrashMode() && (e->m_driverKind == DRIVERKIND_LOCAL || e->m_driverKind == DRIVERKIND_AI || e->m_driverKind == DRIVERKIND_NETWORK)) {
-        CRacer *o = e->m_racer;
-        unsigned short idx = o->progress.roadNode;
-        CRoadSegView *h = (CRoadSegView *)o->progress.roadSegment;
-        float f;
-        if (e->m_driverKind == DRIVERKIND_LOCAL)
-            f = o->progress.sliceFrac;
+    CCarEntity *car = s;
+    const CMatrix *live = car->m_matrix;
+    if (!g_game.IsCrashMode() && (car->m_driverKind == DRIVERKIND_LOCAL || car->m_driverKind == DRIVERKIND_AI || car->m_driverKind == DRIVERKIND_NETWORK)) {
+        CRacer *racer = car->m_racer;
+        unsigned short idx = racer->progress.roadNode;
+        CRoadSegView *seg = (CRoadSegView *)racer->progress.roadSegment;
+        float fraction;
+        if (car->m_driverKind == DRIVERKIND_LOCAL)
+            fraction = racer->progress.sliceFrac;
         else
-            f = h->GetFwdFrac(idx, (CWorldPos *)&live->row[3]);
-        *out = ProjectOnCrossLine(h, idx, f, &live->row[3]);
+            fraction = seg->GetFwdFrac(idx, (CWorldPos *)&live->row[3]);
+        *out = ProjectOnCrossLine(seg, idx, fraction, &live->row[3]);
         return;
     }
     *out = live->row[3];

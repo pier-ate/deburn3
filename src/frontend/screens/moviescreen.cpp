@@ -51,8 +51,8 @@ inline float UnplacedConstants206(float r) { return r * krPopupWidth; }
 // Waits for OK on the message about XBOX LIVE (g_widgetMgr+0xE70), then leaves the screen for the chosen entry.
 bool CB3MainMenuPage::PollPrompt()
 {
-    if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
-        g_feFade.m_result = 0;
+    if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
+        g_feFade.m_result = CFeFade::RESULT_DONE_0;
         g_feFade.m_startFlag = false;
         g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_timer = g_feFadeDuration;
@@ -73,23 +73,23 @@ bool CB3MainMenuPage::UpdateMenu()
             return true;
         m_entry = pos;
         bool *netFlag = &g_netSession.m_liveWarningShown;
-        if (pos == 3 && !*netFlag) {
+        if (pos == ENTRY_XBOX_LIVE && !*netFlag) {
             *netFlag = true;
-            m_state = 0;
+            m_state = STATE_LIVE_WARNING;
             const unsigned short **strings = g_textBank->strings;
             const unsigned short *text = strings[TEXT_EUROPEAN_PLAYERS_WARNING];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
             // 0x3EBCA8 / 0x3EBCAC
-            if (g_promptButtons[2].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-            if (g_promptButtons[2].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_messageBox.SetPromptTexts(2,text, button1, button2, 15, false);
+            if (g_promptButtons[MSGBOX_OK].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].first]];
+            if (g_promptButtons[MSGBOX_OK].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].second]];
+            g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, text, button1, button2, ANSWER_NONE, false);
             return true;
         }
         int player = g_game.input.acceptPad;
-        g_feFade.m_result = 0;
+        g_feFade.m_result = CFeFade::RESULT_DONE_0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -113,15 +113,15 @@ bool CB3MainMenuPage::UpdateMenu()
 }
 
 // FUNCTION: 0x000782c0
-// Per-frame update (slot 0): state 0 the message about XBOX LIVE, state 1 the menu (0x78160).
+// Per-frame update (slot 0): the message about XBOX LIVE, or the menu.
 void CB3MainMenuPage::Update()
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (m_state) {
-        case 0:
+        case STATE_LIVE_WARNING:
             PollPrompt();
             return;
-        case 1:
+        case STATE_MENU:
             UpdateMenu();
             return;
         }
@@ -129,7 +129,7 @@ void CB3MainMenuPage::Update()
 }
 
 // Per-movie tables of the movie screen (rdata 0x38FE70-0x38FFC0, 0x39DDF0-0x39E978, 0x39FB50), indexed by the
-// movie's number within its kind; "mode" below is the kind, `a` of Play.
+// movie's number within its kind; "mode" below is the kind of Play, KIND_.
 // kPlayTextSep must be defined in this file: the compiler must see in Play that it is not empty.
 extern const int kPlayMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };             // 0x0038FE70 mode 6
 extern const int kPlayTextB[5] = { TEXT_COMPACT_UNLOCKED, TEXT_MUSCLE_UNLOCKED, TEXT_COUPE_UNLOCKED, TEXT_SPORTS_UNLOCKED, TEXT_SUPER_UNLOCKED };         // 0x0038FE84 mode 6: caption texts
@@ -177,63 +177,62 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 }
 
 // FUNCTION: 0x000782f0 ?Play@CB3MoviePage@@QAE_NHH_N@Z
-// Starts movie `movie` of kind `a` on the movie screen (g_screenMgr.m_movie): makes it the current screen, stops the
+// Starts movie `movie` of `kind` (KIND_) on the movie screen (g_screenMgr.m_movie): makes it the current screen, stops the
 // loader's movie, picks the title/help texts and fade time (seconds) of the kind, restarts the full-screen fader and
-// sets up the caption widgets. b = the player may skip the movie.
-// Kinds: 1 trophy for takedown targets, 2 signature takedown, 3 new special event, 4 postcard of a special event,
-// 5 crash headline, 6 race series, 8 video (number 2 runs the credits), 9 Burnout World Tour, 10 and 11 Burnout Crash Tour.
-bool CB3MoviePage::Play(int movie, int a, bool b)
+// sets up the caption widgets. canSkip = the player may skip the movie. The third of the unlocked films runs the credits.
+bool CB3MoviePage::Play(int movie, int kind, bool canSkip)
 {
     int  textId = TEXT_GET_READY_CAPITALS;                // no title text
-    int  style = 5;
+    int  style = HEADING_PLAIN;
     bool show = true;
-    int  v;                             // the movie's number; unset for an `a` outside the cases, as in the game (0x7863B)
+    int  number;                        // the movie's number; unset for a `kind` outside the cases, as in the game (0x7863B)
     SetCurrentScreen(this);
     m_keepMusic = false;
-    if (g_movieState != 0x18 && g_movieState != 1) {
+    if (g_movieState != MOVIESTATE_CLOSED && g_movieState != MOVIESTATE_OPENING) {
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
     m_fadeTime = krEventMovieSeconds;
     int arg = movie;                    // must stand after the m_fadeTime store
-    switch (a) {
-    case 6:
+    // The film, title, text at the bottom and time of the kind.
+    switch (kind) {
+    case KIND_SERIES:
         textId = kPlayTextB[movie];
-        v = kPlayMovieB[movie];
+        number = kPlayMovieB[movie];
         m_fadeTime = krIntroMovieSeconds;
         show = false;
         break;
-    case 1:
+    case KIND_TAKEDOWN_TARGET:
         textId = TEXT_TAKEDOWN_TARGET_ACHIEVED;
-        style = 9;
+        style = HEADING_ICON_4;
         g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[kPlayText1[movie]]);
-        v = kPlayMovie1[movie];
+        number = kPlayMovie1[movie];
         break;
-    case 2:
+    case KIND_SIGNATURE:
         textId = TEXT_SIGNATURE_TAKEDOWNS;
-        style = 9;
+        style = HEADING_ICON_4;
         g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_signatureTextIds[movie]]);
         m_fadeTime = krClassTakedownMovieTimeInSeconds;
-        v = kPlayMovie2[movie];
+        number = kPlayMovie2[movie];
         break;
-    case 3:
-        v = kPlayMovie3[movie];
+    case KIND_SPECIAL_EVENT:
+        number = kPlayMovie3[movie];
         textId = TEXT_NEW_SPECIAL_EVENT;
-        style = 6;
+        style = HEADING_ICON_1;
         arg = kPlayArg3[movie];
         m_fadeTime = krHeadlineMoviePlayTime;
         break;
-    case 4:
+    case KIND_POSTCARD:
         textId = TEXT_SPECIAL_EVENT_POSTCARD;
-        style = 6;
+        style = HEADING_ICON_1;
         g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_modeTextIdsOn1[movie]]);
-        v = kPlayMovie4[movie];
+        number = kPlayMovie4[movie];
         break;
-    case 5: {
+    case KIND_HEADLINE: {
         const UTF16 *name = g_textBank->strings[g_headlineTextIds[movie]];
         const UTF16 *format = g_textBank->strings[g_headlineHelpTextIds[movie]];
         textId = TEXT_NEW_CRASH_HEADLINE;
-        style = 7;
+        style = HEADING_ICON_2;
         int need = g_headlineCrashDamage[movie];
         int len = WStrLen(name) + WStrLen(kPlayTextSep) + 0x42;
         UTF16 *dst = g_feFade.m_strings.m_next;
@@ -242,59 +241,61 @@ bool CB3MoviePage::Play(int movie, int a, bool b)
         WStrCat(dst, kPlayTextSep);
         WStrCat(dst, name);
         g_widgetMgr.m_helpBar.SetHelpOne(dst, 0, krPopupTop);
-        v = kPlayMovie5[movie];
+        number = kPlayMovie5[movie];
         break;
     }
-    case 11:
+    // The films of the regions are 0x23 Europe, 0x24 USA, 0x25 Far East: the first two the other way round than ETrackRegion.
+    case KIND_CRASH_TOUR:
         textId = TEXT_BURNOUT_CRASH_TOUR;
-        style = 7;
-        v = 0x24;
+        style = HEADING_ICON_2;
+        number = 0x24;
         break;
-    case 10: {
+    case KIND_REGION_CRASH: {
         textId = TEXT_BURNOUT_CRASH_TOUR;
-        style = 7;
+        style = HEADING_ICON_2;
         if (movie < 2)
             movie = 1 - movie;
-        v = movie + 0x23;
+        number = movie + 0x23;
         break;
     }
-    case 9: {
+    case KIND_REGION: {
         textId = TEXT_BURNOUT_WORLD_TOUR;
-        style = 5;
+        style = HEADING_PLAIN;
         if (movie < 2)
             movie = 1 - movie;
-        v = movie + 0x23;
+        number = movie + 0x23;
         break;
     }
-    case 8:
+    case KIND_UNLOCKED_FILM:
         textId = kPlayTextA[movie];
-        style = 5;
-        v = kPlayMovieA[movie];
+        style = HEADING_PLAIN;
+        number = kPlayMovieA[movie];
         if (movie == 2) {
             m_keepMusic = true;
             m_fadeTime = -1.0f;
             show = false;
-        } else if (!b) {
+        } else if (!canSkip) {
             g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[kPlayHelpA[movie]], 0, 80.0f);
         }
         break;
     }
+    // The background with the film, "continue" if it can be skipped, else the text about the award, and the title.
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     FeFaderBegin(w, 4);
     w->Start(0);
     w->LayPattern();
-    g_movieNumber = v;
-    if (b) {
-        g_widgetMgr.m_prompts.Prepare(0x10, 3);
+    g_movieNumber = number;
+    if (canSkip) {
+        g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
         m_skippable = true;
     } else {
-        g_widgetMgr.m_prompts.Prepare(0, 3);
+        g_widgetMgr.m_prompts.Prepare(0, PADARROW_UP_DOWN);
         m_skippable = false;
         if (show)
-            g_widgetMgr.m_awardText.Setup(a, arg);
+            g_widgetMgr.m_awardText.Setup(kind, arg);
     }
     if (m_keepMusic)
-        g_widgetMgr.m_credits.Prepare(b);
+        g_widgetMgr.m_credits.Prepare(canSkip);
     if (textId == TEXT_GET_READY_CAPITALS || textId == TEXT_NONE)
         FeTitleSetStyle(&g_widgetMgr.m_heading, style);
     else

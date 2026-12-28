@@ -53,9 +53,9 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // FUNCTION: 0x000a4900 ?Activate@CB3OnlineLobbySelectPage@@
-// Makes this the current screen: the row text buffers and title, then the list of the lobbies (a = -1), or
-// the way to lobby `a`: at once, to a friend who is there (c set), or after leaving the game that is running.
-bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
+// Makes this the current screen: the row text buffers and title, then the list of the lobbies (roomId = -1), or
+// the way to lobby `roomId`: at once, to a friend who is there, or after leaving the game that is running.
+bool CB3OnlineLobbySelectPage::Activate(int roomId, bool toFriend)
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
     SetCurrentScreen(this);
@@ -66,6 +66,7 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
         else
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
     }
+    // Room for the names of the lobbies and for the help text.
     CMenuItem *items = (CMenuItem *)m_cells;
     unsigned short **rows = m_rows;
     for (int n = 100; n != 0; n--) {
@@ -76,12 +77,13 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
         items->disabled = false;
         items++;
     }
-    unsigned short *text0 = g_feFade.m_strings.m_next;
+    unsigned short *playersText = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    m_text = text0;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_LOBBY_SELECT]);
+    m_text = playersText;
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_LOBBY_SELECT]);
     g_widgetMgr.m_background.Open(0);
-    if (a == -1) {
+    // The list: "retrieving games" until the server has sent the lobbies.
+    if (roomId == -1) {
         CFeHelpText *help = &g_singleHelp;
         const unsigned short *helpText = g_textBank->strings[TEXT_RETRIEVING_GAMES];
         help->list.pos = 0;
@@ -90,8 +92,8 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
         g_widgetMgr.m_helpBar.SetHelp(help, krPopupTop, &help->list, 1);
         g_widgetMgr.m_promptBar.Refresh();
         g_widgetMgr.m_globe.Show();
-        g_widgetMgr.m_prompts.Prepare(0x145, 3);
-        m_state = 1;
+        g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
+        m_state = STATE_LIST;
         m_count = 0;
         CFeListPos *list = (CFeListPos *)&m_pos;
         list->pos = 0;
@@ -102,9 +104,10 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
         g_widgetMgr.m_scrollVSelect.Setup(list, (CMenuItem *)m_cells);
         return true;
     }
-    m_roomId = a;
-    if (!c) {
-        m_state = 0;
+    // A known lobby: leaves the game that is running first; Update enters the lobby after that.
+    m_roomId = roomId;
+    if (!toFriend) {
+        m_state = STATE_LEAVING_GAME;
         if (g_inLobbyGame) {
             g_netSession.ClearAllPlayers();
             g_netSession.m_lobby.LeaveGame();
@@ -112,37 +115,38 @@ bool CB3OnlineLobbySelectPage::Activate(int a, bool c)
         const unsigned short *text = g_textBank->strings[TEXT_CONTINUE_TO_LOBBY];
         const unsigned short *button1 = 0;
         const unsigned short *button2 = 0;
-        if (g_promptButtons[0].first <= 9)
-            button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[0].first]];
-        if (g_promptButtons[0].second <= 9)
-            button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[0].second]];
-        g_widgetMgr.m_messageBox.SetPromptTexts(0, text, button1, button2, 0xF, false);
+        if (g_promptButtons[MSGBOX_TEXT].first <= 9)
+            button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_TEXT].first]];
+        if (g_promptButtons[MSGBOX_TEXT].second <= 9)
+            button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_TEXT].second]];
+        g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_TEXT, text, button1, button2, ANSWER_NONE, false);
         return true;
     }
+    // To a friend: enters the lobby at once.
     const unsigned short *text = g_textBank->strings[TEXT_JOINING_FRIEND];
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
-    if (g_promptButtons[3].first <= 9)
-        button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].first]];
-    if (g_promptButtons[3].second <= 9)
-        button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].second]];
-    g_widgetMgr.m_messageBox.SetPromptTexts(3, text, button1, button2, 1, false);
-    m_state = 2;
-    m_roomId = a;
-    g_netSession.m_lobby.SelectRoom(a);
+    if (g_promptButtons[MSGBOX_CANCEL].first <= 9)
+        button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_CANCEL].first]];
+    if (g_promptButtons[MSGBOX_CANCEL].second <= 9)
+        button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_CANCEL].second]];
+    g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_CANCEL, text, button1, button2, ANSWER_CANCEL, false);
+    m_state = STATE_ENTERING;
+    m_roomId = roomId;
+    g_netSession.m_lobby.SelectRoom(roomId);
     return true;
 }
 
 // FUNCTION: 0x000a4bc0 ?OnlineListEntryCb@@YA_NHPBDHH_NPAX@Z
 // ForAllLobbys callback: appends one entry; stops (false) when the list is full. After the last one the list is asked for
 // again in 60 frames. The pointer `l` must stay.
-bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *ctx)
+bool OnlineListEntryCb(int id, const char *name, int players, int limit, bool last, void *ctx)
 {
     CB3OnlineLobbySelectPage *s = (CB3OnlineLobbySelectPage *)ctx;
     s->m_entries[s->m_filled].id = id;
     strncpy(s->m_entries[s->m_filled].name, name, 0x21);
-    s->m_entries[s->m_filled].a = a;
-    s->m_entries[s->m_filled].b = b;
+    s->m_entries[s->m_filled].players = players;
+    s->m_entries[s->m_filled].limit = limit;
     Utf8ToUnicode(name, s->m_rows[s->m_filled], 0x10);
     int n = ++s->m_filled;
     if (n > s->m_count) {
@@ -167,19 +171,19 @@ bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *
 // the text of the lobby's error code (m_lastError).
 static __forceinline void OnlineListLobbyFailed(CB3OnlineLobbySelectPage *s)
 {
-    s->m_state = 3;
+    s->m_state = CB3OnlineLobbySelectPage::STATE_FAILED;
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
     g_netSession.m_lobby.m_failed = false;
     g_netSession.m_lobby.m_busy = false;
     g_netSession.m_lobby.m_requestDone = true;
-    FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(g_netSession.m_lobby.m_lastError)], 0, false);
+    FeSetPrompt(MSGBOX_OK, g_textBank->strings[g_netSession.ErrorTextId(g_netSession.m_lobby.m_lastError)], ANSWER_OK, false);
 }
 
 // FUNCTION: 0x000a4cb0 ?Update@CB3OnlineLobbySelectPage@@
-// Per-frame update by m_state: 0 waits until the game is left, 1 shows the list (up/down, accept selects a
-// lobby, back leaves), 2 waits for the way into the lobby, 3 the failure prompt. Case 0's failure must end
-// in `break`, and case 2 must set m_pad last.
+// Per-frame update by m_state: waits until the game is left, shows the list (up/down, accept selects a
+// lobby, back leaves), waits for the way into the lobby, or shows the failure prompt. The failure of
+// STATE_LEAVING_GAME must end in `break`, and STATE_ENTERING must set m_pad last.
 void CB3OnlineLobbySelectPage::Update()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
@@ -187,47 +191,47 @@ void CB3OnlineLobbySelectPage::Update()
         return;
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (m_state) {
-    case 0:
+    case STATE_LEAVING_GAME:
         switch (lobby->GetLobbyStatus()) {
-        case 0:
+        case LOBBYREQ_PENDING:
             return;
-        case 2:
-            m_state = 2;
+        case LOBBYREQ_DONE:
+            m_state = STATE_ENTERING;
             lobby->CLobbyClient::SelectRoom(m_roomId);
             return;
-        case 1:
+        case LOBBYREQ_FAILED:
             OnlineListLobbyFailed(this);
             break;
         }
         break;
-    case 1:
+    case STATE_LIST:
         switch (lobby->GetLobbyStatus()) {
-        case 2:
+        case LOBBYREQ_DONE:
             if (m_count == 0) {
-                m_state = 3;
+                m_state = STATE_FAILED;
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
-                FeSetPrompt(2, g_textBank->strings[TEXT_NO_GAMES_FOUND], 0, false);
+                FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_NO_GAMES_FOUND], ANSWER_OK, false);
             }
             break;
-        case 1:
+        case LOBBYREQ_FAILED:
             OnlineListLobbyFailed(this);
             break;
         }
         if (g_widgetMgr.m_messageBox.m_active) {
-            if (g_widgetMgr.m_messageBox.Poll(0, true) == 1) {
-                g_feFade.m_result = 3;
+            if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_CANCEL) {
+                g_feFade.m_result = CFeFade::RESULT_BACK;
                 goto back;
             }
         }
         if (m_count > 0 && g_game.input.MenuAccept(0)) {
             m_roomId = m_entries[m_pos].id;
             lobby->CLobbyClient::SelectRoom(m_roomId);
-            m_state = 2;
+            m_state = STATE_ENTERING;
             g_widgetMgr.m_prompts.Release();
         } else {
             if (g_game.input.MenuBack(0)) {
-                g_feFade.m_result = 3;
+                g_feFade.m_result = CFeFade::RESULT_BACK;
                 goto back;
             }
             if ((g_game.input.MenuUp(0) && ((CFeListPos *)&m_pos)->Prev())
@@ -236,7 +240,7 @@ void CB3OnlineLobbySelectPage::Update()
                 return;
             }
             if (g_game.input.MenuPressedY(0)) {
-                g_feFade.m_result = 0x24;
+                g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -250,6 +254,7 @@ void CB3OnlineLobbySelectPage::Update()
                 return;
             }
         }
+        // Asks for the list again when its time is up.
         if (m_timer != 0) {
             m_timer--;
             if (m_timer == 0) {
@@ -259,10 +264,10 @@ void CB3OnlineLobbySelectPage::Update()
             }
         }
         break;
-    case 2:
+    case STATE_ENTERING:
         switch (lobby->GetLobbyStatus()) {
-        case 2:
-            g_feFade.m_result = 1;
+        case LOBBYREQ_DONE:
+            g_feFade.m_result = CFeFade::RESULT_DONE;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -275,15 +280,15 @@ void CB3OnlineLobbySelectPage::Update()
                     g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
             }
             break;
-        case 1:
+        case LOBBYREQ_FAILED:
             OnlineListLobbyFailed(this);
             break;
         }
         break;
-    case 3:
+    case STATE_FAILED:
         if (g_game.input.MenuAccept(0)) {
             if (m_count == 0) {
-                g_feFade.m_result = 3;
+                g_feFade.m_result = CFeFade::RESULT_BACK;
             back:
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
@@ -296,9 +301,9 @@ void CB3OnlineLobbySelectPage::Update()
                         g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
                 }
             } else {
-                m_state = 1;
+                m_state = STATE_LIST;
                 g_widgetMgr.m_messageBox.DoRelease();
-                g_widgetMgr.m_prompts.Prepare(0x145, 3);
+                g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
             }
         }
         break;
@@ -310,7 +315,7 @@ void CB3OnlineLobbySelectPage::Update()
 void CB3OnlineLobbySelectPage::RefreshCounts()
 {
     unsigned short minus = g_minusSign;
-    int value = m_entries[m_pos].a;
+    int value = m_entries[m_pos].players;
     unsigned short *out = m_text;
     if (value < 0) {
         value = -value;
@@ -318,7 +323,7 @@ void CB3OnlineLobbySelectPage::RefreshCounts()
     }
     out = IntToWStr(out, value, 1, 0);
     out = WStrNCat(out, 0x20, g_textBank->strings[TEXT_PLAYERS_IN_ROOM]);
-    value = m_entries[m_pos].b;
+    value = m_entries[m_pos].limit;
     if (value < 0) {
         value = -value;
         *out++ = minus;

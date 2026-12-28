@@ -43,7 +43,7 @@ inline float UnplacedConstants204(float r) { return r * krPopupWidth; }
 #include <string.h>
 #include <stdlib.h>
 
-void __stdcall RenderLoadingFrame(float t);         // 0x0002F650 (radialblur.cpp)
+void __stdcall RenderLoadingFrame(float done);        // 0x0002F650 (radialblur.cpp)
 void ShowLoadPicture();                                  // 0x00077BC0
 
 extern const float krBackgroundMenuExtentY;         // 0x0056FDE8 (background.cpp's copy of the screen height)
@@ -59,8 +59,8 @@ static __forceinline void FeAlign16Frame()
 static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backdrop)
 {
     int layer = g_widgetMgr.m_background.m_layer;
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     int texId = g_feFade.m_texDict.m_textureId;
     w->m_active = true;
     w->m_0B = false;
@@ -69,8 +69,8 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(texId, layer);
     w->m_picture = spr;
     float size[2] = { g_feBackgroundWidth, krBackgroundMenuExtentY };
@@ -80,9 +80,9 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
 }
 
 // FUNCTION: 0x000778d0 ?Activate@CB3LoadingScreenPage@@QAE_NXZ
-// Becomes the current screen and sets up the loading overlay for the front-end's load mode
-// (g_eventState): 0, the start of the game, only makes the menus begin with the logo films; 1 / 3 show the
-// background with a backdrop; 2, an event is loaded, also starts to read the next picture.
+// Becomes the current screen and sets up the loading overlay for what is loaded
+// (g_eventState): the start of the game only makes the menus begin with the logo films; the way back to the menus shows
+// the background with a backdrop; for an event the next picture is read as well.
 // The locals `current` and `mode` must stay.
 bool CB3LoadingScreenPage::Activate()
 {
@@ -100,16 +100,16 @@ bool CB3LoadingScreenPage::Activate()
     FeAlign16Frame();
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     switch (mode) {
-    case 0:
+    case EVENTSTATE_BOOT:
         g_initialMenuState = kMenuStateLogoVideos;
         break;
-    case 1:
-    case 3:
+    case EVENTSTATE_MENUS:
+    case EVENTSTATE_ENDED:
         g_feFade.m_loading = true;
         ShowLoadBackdrop(w, true);
         g_widgetMgr.m_loadingBar.Prepare(0);
         break;
-    case 2:
+    case EVENTSTATE_STARTED:
         g_feFade.m_carSlotsWait = true;
         ShowLoadBackdrop(w, g_feFade.m_loading);
         g_widgetMgr.m_loadingBar.Prepare(1);
@@ -132,12 +132,12 @@ void CB3LoadingScreenPage::Update()
     }
     if (g_eventState == EVENTSTATE_BOOT) {
         int count = g_frontEnd.m_loadState;
-        float f = (float)count * 0.142857149f;
-        f = f * kFifth;
-        f = f + kPoint8;
-        if (f > 1.0f)
-            f = 1.0f;
-        RenderLoadingFrame(f);
+        float done = (float)count * 0.142857149f;       // the menus are the last fifth of the bar
+        done = done * kFifth;
+        done = done + kPoint8;
+        if (done > 1.0f)
+            done = 1.0f;
+        RenderLoadingFrame(done);
     }
     if (g_widgetMgr.m_controllerRemoved.m_active)
         g_widgetMgr.m_controllerRemoved.Reset();
@@ -158,14 +158,15 @@ static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 
 // these from g_widgetMgr.m_background and not through `w`, and m_picture set before `pos`.
 void ShowLoadPicture()
 {
-    int kind = 0;
+    int kind = TIP_PLAYED;
+    // The picture as the background.
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     w->m_active = false;
     w->Close();
     int root = g_feFade.m_texDict.m_textureId;
     int layer = g_widgetMgr.m_background.m_layer;
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     w->m_loadingShown = g_feFade.m_loading;
     w->m_active = true;
     w->m_0B = false;
@@ -173,8 +174,8 @@ void ShowLoadPicture()
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
     CVec4 tint;                         // ONLY-MATCHING: unused, 16-aligns the stack
     tint = g_feFade.m_white;
@@ -186,26 +187,27 @@ void ShowLoadPicture()
                   &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
     w->FadeTo(-1.0f);
     w->FadePatternTo(-1.0f);
+    // The hint that belongs to it: about a car, a track ("KINGS OF THE ROAD?"), or any one.
     const char *name = ((CTexture *)g_carSlots.m_image)->name;
-    int textId, arg;
+    int textId, hintId;
     if (strncmp(name, "GNRL", 4) == 0) {
         if (g_feRandom.Int() & 1) {
-            arg = textId = TEXT_HAVE_YOU_TRIED;
-            kind = 1;
+            hintId = textId = TEXT_HAVE_YOU_TRIED;
+            kind = TIP_TRIED;
         } else {
-            arg = textId = TEXT_HAVE_YOU_PLAYED;
+            hintId = textId = TEXT_HAVE_YOU_PLAYED;
         }
     } else {
         if (strncmp(name, "CARS", 4) == 0) {
             textId = TEXT_HAVE_YOU_DRIVEN;
-            arg = kTextIdsCars[atoi(name + 4)];
-            kind = 3;
+            hintId = kTextIdsCars[atoi(name + 4)];
+            kind = TIP_TEXT;
         } else {
             textId = TEXT_HAVE_YOU_DRIVEN;
-            arg = kTextIdsA[atoi(name + 4) - 1];
-            kind = 2;
+            hintId = kTextIdsA[atoi(name + 4) - 1];
+            kind = TIP_TITLE_ONLY;
         }
     }
-    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[textId]);
-    ShowHintPanel(&g_widgetMgr.m_tip, kind, arg);
+    g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[textId]);
+    ShowHintPanel(&g_widgetMgr.m_tip, kind, hintId);
 }

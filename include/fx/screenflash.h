@@ -7,7 +7,8 @@ struct CScreenFlash
 {
     float m_time;                       // +0x00 seconds since it began
     float m_duration;                   // +0x04
-    int   m_mode;                       // +0x08 0 = none, 1 = white, up and down again, 2 = bluish white, fading out
+    int   m_mode;                       // +0x08 FLASH_
+    enum { FLASH_NONE = 0, FLASH_WHITE = 1, FLASH_BLUISH = 2 };     // white goes up and down again, bluish white fades out
     void Update();                      // 0x00188750 (this=EAX; src/world/environment.cpp)
 };
 

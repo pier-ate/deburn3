@@ -127,6 +127,34 @@ inline SStreamLink *StreamLinks(SStreamBlock *block) { return ((SStreamGeometry 
 // The link pass only keeps the lighting blocks where this is positive.
 inline short StreamBlockCount(SStreamBlock *block) { return block->count; }
 
+#include "core/loadsteps.h"
+
+// CWorldStream::m_state, the steps of Start after LOADSTEP_BEGIN. Once the ring is full it stays at STREAMSTEP_CLAIM.
+enum EStreamStep
+{
+    STREAMSTEP_CLAIM = 2,               // clear the lists, give back the blocks of the race before
+    STREAMSTEP_FIRST = 4,               // get the memory of the blocks; begin some sections behind the player
+    STREAMSTEP_FILL  = 5                // read until both rings are full
+};
+
+// CWorldStream::m_phase: what Update is reading.
+enum EStreamPhase
+{
+    STREAMPHASE_IDLE     = 0,           // looks for the next block that is wanted
+    STREAMPHASE_GEOMETRY = 1,
+    STREAMPHASE_LIGHTING = 2,
+    STREAMPHASE_DONE     = 3            // both are read: move the ring on
+};
+
+// CWorldStream::m_stepA and m_stepB: how far the block that is being read is.
+enum EStreamBlockStep
+{
+    BLOCKSTEP_NONE  = 0,
+    BLOCKSTEP_SEEK  = 1,
+    BLOCKSTEP_READ  = 2,
+    BLOCKSTEP_FIXUP = 3                 // it is in: turn its offsets into pointers
+};
+
 // The block pool: slots A (geometry) and B (lighting), each backed by a status-table lock.
 class CStreamPool
 {
@@ -195,7 +223,7 @@ public:
     int           m_curB;               // +0x004
     int           m_numA;               // +0x008
     int           m_numB;               // +0x00C
-    int           m_state;              // +0x010
+    int           m_state;              // +0x010 ELoadStep, EStreamStep
     SStreamSection *m_section;          // +0x014
     bool          m_splitScreen;        // +0x018 two human players, each with a stream
     bool          m_busy;               // +0x019
@@ -207,8 +235,8 @@ public:
     int           m_wantB;              // +0x02C
     int           m_slotA;              // +0x030
     int           m_slotB;              // +0x034
-    int           m_phase;              // +0x038
-    int           m_stepA;              // +0x03C
+    int           m_phase;              // +0x038 EStreamPhase
+    int           m_stepA;              // +0x03C EStreamBlockStep
     int           m_stepB;              // +0x040
     bool          m_ringsLoaded;        // +0x044 set once m_doneA and m_doneB are, cleared when a load starts
     bool          m_doneA;              // +0x045

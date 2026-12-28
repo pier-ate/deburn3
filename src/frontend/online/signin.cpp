@@ -85,30 +85,30 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 int OnlineMessageGroup(unsigned kind)
 {
     switch (kind) {
-    case 0:
-        return 0;
-    case 1:
-        return 1;
-    case 3:
-        return 3;
-    case 4:
-        return 4;
-    case 5:
-        return 5;
-    case 6:
-        return 6;
-    case 7:
-        return 8;
-    case 8:
-        return 9;
+    case ACCOUNTERROR_SERVICE:
+        return CB3OnlineSignInPage::MESSAGE_CANNOT_CONNECT;
+    case ACCOUNTERROR_UPDATE:
+        return CB3OnlineSignInPage::MESSAGE_UPDATE_REQUIRED;
+    case ACCOUNTERROR_MUST_READ:
+        return CB3OnlineSignInPage::MESSAGE_MUST_READ;
+    case ACCOUNTERROR_NEW_MESSAGE:
+        return CB3OnlineSignInPage::MESSAGE_NEW_MESSAGE;
+    case ACCOUNTERROR_NOT_CURRENT:
+        return CB3OnlineSignInPage::MESSAGE_NOT_CURRENT;
+    case ACCOUNTERROR_PASS_CODE:
+        return CB3OnlineSignInPage::MESSAGE_WRONG_PASS_CODE;
+    case ACCOUNTERROR_ELSEWHERE:
+        return CB3OnlineSignInPage::MESSAGE_SIGNED_IN_ELSEWHERE;
+    case ACCOUNTERROR_NO_ACCOUNTS:
+        return CB3OnlineSignInPage::MESSAGE_LOAD_FAILED;
     default:
-        return 2;
+        return CB3OnlineSignInPage::MESSAGE_SERVICE_BUSY;
     }
 }
 
 // FUNCTION: 0x000b3020 ?Activate@CB3OnlineSignInPage@@
 // Makes this the current screen: text buffers, the title widgets and help line, then the list of accounts when the console is
-// connected already, else only the title until it is (state 0).
+// connected already, else only the title until it is.
 bool CB3OnlineSignInPage::Activate()
 {
     CB3OnlineSignInPage *view = this;
@@ -129,7 +129,7 @@ bool CB3OnlineSignInPage::Activate()
     g_feFade.m_strings.m_next += 0x200;
     view->m_promptText = buffer;
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[TEXT_RETRIEVING_GAMERTAG];
     g_singleHelp.list.pos = 0;
@@ -140,15 +140,15 @@ bool CB3OnlineSignInPage::Activate()
     view->m_accountName[0] = 0;
     view->m_password[0] = 0;
     m_waitFrames = 0;
-    m_exitAction = 3;
+    m_exitAction = EXIT_MESSAGE;
     if (g_netSession.m_link.m_connected) {
         ShowAccountList();
-        m_state = 1;
+        m_state = STATE_ACCOUNTS;
     } else {
-        m_state = 0;
+        m_state = STATE_CONNECTING;
         if (g_widgetMgr.m_heading.m_active)
             g_widgetMgr.m_heading.Release();
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_GAMERTAG]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SELECT_GAMERTAG]);
     }
     view->m_passcodeFailures = 0;
     if (!g_sfx.m_verticalStarted) {
@@ -162,23 +162,22 @@ bool CB3OnlineSignInPage::Activate()
 }
 
 // FUNCTION: 0x000b31d0 ?Update@CB3OnlineSignInPage@@UAEXXZ
-// The screen's update, by state: 0 session starts, 1 account list, 2 waiting for the sign-in (leaves after 720
-// updates), 3 passcode, 4 a prompt that goes back to the list, 5 error message, 6 "really leave?" prompt.
+// The screen's update, by state. The wait for the sign-in is given up after 720 updates.
 void CB3OnlineSignInPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     switch (m_state) {
-    case 0:
+    case STATE_CONNECTING:
         UpdateSessionStart();
         return;
-    case 1:
+    case STATE_ACCOUNTS:
         UpdateAccountList();
         return;
-    case 2:
+    case STATE_SIGNING_IN:
         m_waitFrames++;
         if (m_waitFrames > 720) {
-            g_feFade.m_result = 3;
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -193,36 +192,35 @@ void CB3OnlineSignInPage::Update()
             PollUserState();
         }
         return;
-    case 4: {
-        int r = g_widgetMgr.m_messageBox.Poll(0, true);
-        if (r == 0 || r == 4)
+    case STATE_PROMPT: {
+        int answer = g_widgetMgr.m_messageBox.Poll(0, true);
+        if (answer == ANSWER_OK || answer == ANSWER_YES)
             ShowAccountList();
         return;
     }
-    case 5:
+    case STATE_ERROR:
         PollErrorPrompt();
         return;
-    case 3:
+    case STATE_PASS_CODE:
         UpdatePasscode();
         return;
-    case 6:
+    case STATE_ASK_LEAVE:
         PollExitPrompt();
         return;
     }
 }
 
 // FUNCTION: 0x000b3340 ?ShowAccountList@CB3OnlineSignInPage@@
-// Starts the sign-in list: closes the open widgets, puts the Live user in state 2 (unless it is in 3),
-// fetches the accounts into +0x6C and builds the menu: "create new account", "manage accounts", then one entry per account
-// (texts at +0x2D0, items at +0x17C, the list position at +0x2CC). Without accounts only the first can be reached.
-// `list` must be set in each arm.
+// Starts the sign-in list: closes the open widgets, has the library read the accounts (unless it waits for the choice already),
+// and builds the menu: "create new account", "manage accounts", then one entry per account. Without accounts only the first can
+// be reached. `list` must be set in each arm.
 void CB3OnlineSignInPage::ShowAccountList()
 {
     if (g_widgetMgr.m_heading.m_active) {
         g_widgetMgr.m_heading.Release();
     }
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_GAMERTAG]);
-    m_state = 1;
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SELECT_GAMERTAG]);
+    m_state = STATE_ACCOUNTS;
     if (g_widgetMgr.m_scrollVSelect.m_active) {
         g_widgetMgr.m_scrollVSelect.DoRelease();
     }
@@ -233,8 +231,8 @@ void CB3OnlineSignInPage::ShowAccountList()
         g_widgetMgr.m_messageBox.DoRelease();
     }
     XlUserRefT *ref = (XlUserRefT *) RawAt < void * > (&g_netSession, 0x9344);
-    if (XlUserGetState(ref) != 3) {
-        XlUserSetState(ref, 2);
+    if (XlUserGetState(ref) != XLUSER_CHOOSE) {
+        XlUserSetState(ref, XLUSER_READING);
     }
     m_users.m_count = 0;
     g_xnetLink.UpdateUsers(&m_users);
@@ -293,14 +291,15 @@ void CB3OnlineSignInPage::UpdateAccountList()
             v->m_list.pos = 0;
             v->m_list.count = 1;
         }
-        CMenuItem &back = v->m_items[0];
-        back.text = g_textBank->strings[TEXT_CREATE_NEW_ACCOUNT];
-        back.disabled = false;
-        CMenuItem &signOut = v->m_items[1];
-        signOut.text = g_textBank->strings[TEXT_MANAGE_ACCOUNTS];
-        signOut.disabled = false;
+        CMenuItem &newAccount = v->m_items[0];
+        newAccount.text = g_textBank->strings[TEXT_CREATE_NEW_ACCOUNT];
+        newAccount.disabled = false;
+        CMenuItem &manage = v->m_items[1];
+        manage.text = g_textBank->strings[TEXT_MANAGE_ACCOUNTS];
+        manage.disabled = false;
         g_widgetMgr.m_scrollVSelect.Setup(&v->m_list, v->m_items);
     }
+    // Up and down.
     CFeListPos *list = &v->m_list;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
@@ -334,11 +333,12 @@ void CB3OnlineSignInPage::UpdateAccountList()
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         if (list->pos == 0 || list->pos == 1) {
-            m_exitAction = list->pos != 0;
+            m_exitAction = list->pos != 0;          // EXIT_NEW_ACCOUNT or EXIT_MANAGE_ACCOUNTS
             OnlineShowBackPrompt();
-            m_state = 6;
-            m_exitResult = 3;
+            m_state = STATE_ASK_LEAVE;
+            m_exitResult = CFeFade::RESULT_BACK;
         } else {
+            // The game that the player may create later starts with six players and three laps.
             SLobbyGameInfo *game = &((CB3OnlineGameCreateOptionsPage *)&g_screenMgr.m_onlineGameCreateOptions)->m_game;
             memset(game, 0, sizeof(SLobbyGameInfo));
             unsigned flags = game->m_word18;
@@ -348,15 +348,15 @@ void CB3OnlineSignInPage::UpdateAccountList()
             strcpy(m_accountName, v->m_users.m_names[list->pos - 2]);
             g_xnetLink.SelectUser(m_accountName);
             m_account = list->pos - 2;
-            m_state = 2;
+            m_state = STATE_SIGNING_IN;
             OnlineEnterWait();
         }
     }
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
-        if (p && p->menu.rep[6].pressed) {
-            g_feFade.m_result = 3;
+        if (p && p->menu.rep[kMenuBack].pressed) {
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -421,7 +421,7 @@ void OnlineEnterWait()
     g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_SIGNING_IN_TO_LIVE], false, false, 80.0f);
     if (g_widgetMgr.m_heading.m_active)
         g_widgetMgr.m_heading.Release();
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_GAMERTAG]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SELECT_GAMERTAG]);
     if (g_widgetMgr.m_scrollVSelect.m_active)
         g_widgetMgr.m_scrollVSelect.DoRelease();
     if (g_widgetMgr.m_passCode.m_active) {
@@ -442,7 +442,7 @@ struct SOnlineMessage { int textId; int prompt; };
 extern SOnlineMessage g_onlineMessages[];   // 0x003EB0D0
 
 // FUNCTION: 0x000b3a80 ?PollUserState@CB3OnlineSignInPage@@
-// Polls the Live user: when signed in (state 5) it leaves for the next screen, when a passcode is wanted (state 4) it
+// Asks how the sign-in goes: when it is done it leaves for the next screen, when a passcode is wanted it
 // opens that, on an error it shows that error's message (after the third wrong passcode another one).
 void CB3OnlineSignInPage::PollUserState()
 {
@@ -450,57 +450,57 @@ void CB3OnlineSignInPage::PollUserState()
     int state = XlUserGetState(ref);
     switch (XlUserGetError(ref, state)) {
     case 0:
-    case 4:
+    case 4:                             // the state has just changed
         switch (state) {
-        case 5:
+        case XLUSER_SIGNED_IN:
             OnlineScreenAccept();
             break;
-        case 4:
+        case XLUSER_PASS_CODE:
             ShowPasscode();
             break;
         }
         return;
-    case 3: {
+    case XLUSERERROR_FAILED: {
         int kind = XlUserMessageIndex(ref, XlUserGetMessage(ref, state));
         int group = OnlineMessageGroup(kind);
         m_error = group;
-        if (group == 6) {
+        if (group == MESSAGE_WRONG_PASS_CODE) {
             m_passcodeFailures++;
             if (m_passcodeFailures >= 3)
-                m_error = 7;
+                m_error = MESSAGE_TOO_MANY_PASS_CODES;
         }
         const unsigned short *text = g_textBank->strings[g_onlineMessages[m_error].textId];
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
         int prompt = g_onlineMessages[m_error].prompt;
-        if (prompt == 9)
+        if (prompt == MSGBOX_CUSTOM)
             g_widgetMgr.m_messageBox.SetPromptTexts(prompt, text, g_textBank->strings[TEXT_START_TROUBLESHOOTER],
-                                               g_textBank->strings[TEXT_PROMPT_CANCEL], 0xE, false);
+                                               g_textBank->strings[TEXT_PROMPT_CANCEL], ANSWER_CUSTOM_2, false);
         else
-            g_widgetMgr.m_messageBox.SetPrompt(prompt, text, 0xF, false);
-        m_state = 5;
+            g_widgetMgr.m_messageBox.SetPrompt(prompt, text, ANSWER_NONE, false);
+        m_state = STATE_ERROR;
         return;
     }
     }
 }
 
 // FUNCTION: 0x000b3c40 ?PollErrorPrompt@CB3OnlineSignInPage@@
-// The error message was answered. What follows depends on the message (+0x114): a prompt before leaving the game for the
-// dashboard (the troubleshooter, the title update, a Live message), signing in again, typing the passcode again (6), or back.
+// The error message was answered. What follows depends on the message: a prompt before leaving the game for the
+// dashboard (the troubleshooter, the title update, a Live message), signing in again, typing the passcode again, or back.
 void CB3OnlineSignInPage::PollErrorPrompt()
 {
-    int r = g_widgetMgr.m_messageBox.Poll(0, true);
+    int answer = g_widgetMgr.m_messageBox.Poll(0, true);
     switch (m_error) {
-    case 0:
-    case 3:
-    case 5:
-        if (r == 0 || r == 4 || r == 13) {
+    case MESSAGE_CANNOT_CONNECT:
+    case MESSAGE_MUST_READ:
+    case MESSAGE_NOT_CURRENT:
+        if (answer == ANSWER_OK || answer == ANSWER_YES || answer == ANSWER_CUSTOM_1) {
             OnlineShowBackPrompt();
-            m_exitResult = 3;
-            m_exitAction = 3;
-            m_state = 6;
-        } else if (r == 1 || r == 5 || r == 14) {
-            g_feFade.m_result = 3;
+            m_exitResult = CFeFade::RESULT_BACK;
+            m_exitAction = EXIT_MESSAGE;
+            m_state = STATE_ASK_LEAVE;
+        } else if (answer == ANSWER_CANCEL || answer == ANSWER_NO || answer == ANSWER_CUSTOM_2) {
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -513,41 +513,41 @@ void CB3OnlineSignInPage::PollErrorPrompt()
             }
         }
         return;
-    case 4:
-        if (r == 0 || r == 4) {
+    case MESSAGE_NEW_MESSAGE:
+        if (answer == ANSWER_OK || answer == ANSWER_YES) {
             OnlineShowBackPrompt();
-            m_exitResult = 1;
-            m_exitAction = 3;
-            m_state = 6;
-        } else if (r == 1 || r == 5) {
+            m_exitResult = CFeFade::RESULT_DONE;
+            m_exitAction = EXIT_MESSAGE;
+            m_state = STATE_ASK_LEAVE;
+        } else if (answer == ANSWER_CANCEL || answer == ANSWER_NO) {
             g_xnetLink.SelectUser(m_accountName);
-            m_state = 2;
+            m_state = STATE_SIGNING_IN;
             OnlineEnterWait();
         }
         return;
-    case 6:
-        if (r == 0)
+    case MESSAGE_WRONG_PASS_CODE:
+        if (answer == ANSWER_OK)
             ShowPasscode();
         return;
-    case 2:
-    case 7:
-    case 8:
-    case 9:
-        if (r == 0 || r == 4)
+    case MESSAGE_SERVICE_BUSY:
+    case MESSAGE_TOO_MANY_PASS_CODES:
+    case MESSAGE_SIGNED_IN_ELSEWHERE:
+    case MESSAGE_LOAD_FAILED:
+        if (answer == ANSWER_OK || answer == ANSWER_YES)
             goto backSound;
         return;
-    case 1:
-        if (r == 0 || r == 4) {
+    case MESSAGE_UPDATE_REQUIRED:
+        if (answer == ANSWER_OK || answer == ANSWER_YES) {
             OnlineShowBackPrompt();
-            m_exitResult = 3;
-            m_exitAction = 2;
-            m_state = 6;
+            m_exitResult = CFeFade::RESULT_BACK;
+            m_exitAction = EXIT_TITLE_UPDATE;
+            m_state = STATE_ASK_LEAVE;
             return;
         }
-        if (r != 1 && r != 5)
+        if (answer != ANSWER_CANCEL && answer != ANSWER_NO)
             return;
     backSound:
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -571,7 +571,7 @@ static __forceinline void ClearTextBoxOffset()
 
 // FUNCTION: 0x000b3e70 ?ShowPasscode@CB3OnlineSignInPage@@
 // Shows the passcode entry for the chosen account: formats the prompt text with the account's name, puts
-// it in the text box with its panel (like OnlineEnterWait), resets the passcode to "0000" and enters state 3.
+// it in the text box with its panel (like OnlineEnterWait) and resets the passcode to "0000".
 __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
 {
     CONV_STACK_THIS();
@@ -587,7 +587,7 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
         g_widgetMgr.m_messageBox.DoRelease();
     if (g_widgetMgr.m_heading.m_active)
         g_widgetMgr.m_heading.Release();
-    g_widgetMgr.m_heading.SetText(0xE, title);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, title);
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.m_active = false;
         g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
@@ -624,11 +624,11 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
     g_widgetMgr.m_passCode.Init();
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(1, 0);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK, 0);
     g_widgetMgr.m_helpBar.SetText(title, true, false, 80.0f);
     strcpy(m_passcode, "0000");
     m_passcodeLength = 0;
-    m_state = 3;
+    m_state = STATE_PASS_CODE;
 }
 
 // True when any pad has the menu repeat slot `slot` pressed (0xB4100 uses it eight times).
@@ -673,14 +673,14 @@ int OnlineReadPadChar()
 }
 
 // FUNCTION: 0x000b4350 ?UpdatePasscode@CB3OnlineSignInPage@@
-// Passcode entry (state 3): appends the typed pad character (shown as `*`), accepts the four-character
-// code with A (sends it, state 2), and removes the last character / leaves with B.
+// Passcode entry: appends the typed pad character (shown as `*`), sends the four-character
+// code with A, and removes the last character / leaves with B.
 void CB3OnlineSignInPage::UpdatePasscode()
 {
-    int c = OnlineReadPadChar();
+    int typed = OnlineReadPadChar();
     int &count = m_passcodeLength;
-    if (count < 4 && c != 0) {
-        m_passcode[count] = (char)c;
+    if (count < 4 && typed != 0) {
+        m_passcode[count] = (char)typed;
         count++;
         if (g_widgetMgr.m_passCode.m_numTyped < 4) {
             g_widgetMgr.m_passCode.m_text.c[g_widgetMgr.m_passCode.m_numTyped] = '*';
@@ -689,11 +689,11 @@ void CB3OnlineSignInPage::UpdatePasscode()
         if (count != 4)
             goto back;
         g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x4001, 0);
+        g_widgetMgr.m_prompts.Prepare(HINT_OK | HINT_BACK, 0);
     }
     if (count == 4 && g_game.input.MenuAccept(0)) {
         g_xnetLink.SendPassCode(m_passcode);
-        m_state = 2;
+        m_state = STATE_SIGNING_IN;
         OnlineEnterWait();
         return;
     }
@@ -702,7 +702,7 @@ back:
         if (count > 0) {
             if (count == 4) {
                 g_widgetMgr.m_prompts.Release();
-                g_widgetMgr.m_prompts.Prepare(1, 0);
+                g_widgetMgr.m_prompts.Prepare(HINT_BACK, 0);
             }
             count--;
             m_passcode[count] = 0;
@@ -712,7 +712,7 @@ back:
                 return;
             }
         } else {
-            g_feFade.m_result = 3;
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -732,7 +732,7 @@ back:
 void CB3OnlineSignInPage::UpdateSessionStart()
 {
     if (g_netSession.Prepare(1) == 1) {
-        m_state = 1;
+        m_state = STATE_ACCOUNTS;
         g_netSession.m_lobby.Prepare(0x4D2, NetSessionLobbyCallbackA, &g_netSession,
                                          NetSessionLobbyCallbackB, &g_netSession, g_language);
         ShowAccountList();
@@ -746,39 +746,38 @@ void OnlineShowBackPrompt()
 {
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    FE_SET_PROMPT_DIRECT(7, g_textBank->strings[TEXT_DASHBOARD_LOSES_GAME], 5, false);
+    FE_SET_PROMPT_DIRECT(MSGBOX_YES_NO, g_textBank->strings[TEXT_DASHBOARD_LOSES_GAME], ANSWER_NO, false);
 }
 
 // FUNCTION: 0x000b4590 ?PollExitPrompt@CB3OnlineSignInPage@@
-// Polls the exit prompt: yes (4) runs the screen's exit action: 0 the dashboard's page for a new account, 1 the one that
-// manages accounts, 2 the title update, 3 a helper of the library; no (5) leaves the screen with the stored result.
+// Polls the exit prompt: yes leaves the game for what m_exitAction says; no leaves the screen with the stored result.
 void CB3OnlineSignInPage::PollExitPrompt()
 {
-    int r = g_widgetMgr.m_messageBox.Poll(0, true);
-    if (r == 4) {
+    int answer = g_widgetMgr.m_messageBox.Poll(0, true);
+    if (answer == ANSWER_YES) {
         switch (m_exitAction) {
-        case 0: {
+        case EXIT_NEW_ACCOUNT: {
             LAUNCH_DATA data;
             memset(&data, 0, sizeof(data));
             *(DWORD *)&data = 7;
             XLaunchNewImageA(NULL, &data);
             break;
         }
-        case 1: {
+        case EXIT_MANAGE_ACCOUNTS: {
             LAUNCH_DATA data;
             memset(&data, 0, sizeof(data));
             *(DWORD *)&data = 9;
             XLaunchNewImageA(NULL, &data);
             break;
         }
-        case 2:
+        case EXIT_TITLE_UPDATE:
             XOnlineTitleUpdate(0);
             break;
         default:
             SessionHelper_210CC0((int)g_netSession.m_link.m_users, 0);
             break;
         }
-    } else if (r == 5) {
+    } else if (answer == ANSWER_NO) {
         FeStartScreenBack(&g_feFade, m_exitResult, false);
     }
 }
@@ -786,7 +785,11 @@ void CB3OnlineSignInPage::PollExitPrompt()
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 SOnlineMessage g_onlineMessages[10] = {                  // 0x003EB0D0
-    { 138, 9 }, { 4, 4 }, { 5, 2 }, { 6, 4 }, { 7, 7 }, { 8, 4 }, { 9, 2 }, { 142, 2 }, { 10, 2 }, { 11, 2 },
+    { TEXT_CANNOT_CONNECT_TO_LIVE, MSGBOX_CUSTOM }, { TEXT_LIVE_UPDATE_REQUIRED, MSGBOX_OK_CANCEL },
+    { TEXT_LIVE_BUSY, MSGBOX_OK }, { TEXT_LIVE_MESSAGE_MUST_READ, MSGBOX_OK_CANCEL },
+    { TEXT_LIVE_NEW_MESSAGE, MSGBOX_YES_NO }, { TEXT_LIVE_ACCOUNT_NOT_CURRENT, MSGBOX_OK_CANCEL },
+    { TEXT_WRONG_PASS_CODE, MSGBOX_OK }, { TEXT_TOO_MANY_PASS_CODES, MSGBOX_OK },
+    { TEXT_ACCOUNT_USED_ELSEWHERE, MSGBOX_OK }, { TEXT_LIVE_LOAD_FAILED, MSGBOX_OK },
 };
 CVec2 g_passcodePanelPivot(0.0f, 0.0f);                           // 0x004A30F0
 CVec2 g_signInWaitPanelPivot(0.0f, 0.0f);                           // 0x004A30F8

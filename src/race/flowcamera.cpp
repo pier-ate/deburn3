@@ -63,15 +63,15 @@ inline float UnplacedConstants451(float r) { return r * krFlowCameraValue500 + r
 void CFlowCamera::Start()
 {
     CFlowCameraTrack *self = (CFlowCameraTrack *)this;
-    if (mode == 3) {
+    if (mode == CAMTRACK_AFTERMATH) {
         if (self->flow->m_flags & PLAYERFLOW_FLAG_2000)
-            self->flow->LeaveSubState(0xD);
+            self->flow->LeaveSubState(CAMVIEW_AFTERMATH);
         self->flow->m_aftermathFixed = true;
-        self->flow->SetActiveBehaviour(0xD);
+        self->flow->SetActiveBehaviour(CAMVIEW_AFTERMATH);
         return;
     }
     if (active) {
-        if (mode == 0)
+        if (mode == CAMTRACK_BY_PROGRESS)
             self->now = self->flow->ProgressPercent();
         else
             self->now = self->flow->m_time;
@@ -97,13 +97,13 @@ void CFlowCamera::Start()
 void CFlowCamera::Update()
 {
     CFlowCameraTrack *track = (CFlowCameraTrack *)this;
-    if (mode == 3)
+    if (mode == CAMTRACK_AFTERMATH)
         return;
     int cur = track->index;
     int nxt = cur + 1;
     if (!active)
         track->now += g_raceFrameTime;
-    else if (mode == 0)
+    else if (mode == CAMTRACK_BY_PROGRESS)
         track->now = track->flow->ProgressPercent();
     else
         track->now = track->flow->m_time;
@@ -111,7 +111,7 @@ void CFlowCamera::Update()
     if ((keys[nxt].flags & 0x80000000) == 0x80000000 && track->now >= keys[nxt].time) {
         if (track->pending || (keys[cur].flags & 0xF0) == 0) {
             track->flow->m_curKey = &keys[nxt];
-            track->flow->SetActiveBehaviour(0xB);
+            track->flow->SetActiveBehaviour(CAMVIEW_KEY);
             track->pending = false;
         }
         track->index++;
@@ -123,7 +123,7 @@ void CFlowCamera::Update()
             else if (keyEvent == 2)
                 *(char *)&g_camFlag2 = 1;
         }
-        if (mode == 1 && (track->Keys()[track->index].flags & 0xC00) == 0x800)
+        if (mode == CAMTRACK_BY_TIME && (track->Keys()[track->index].flags & 0xC00) == 0x800)
             track->flow->m_introRunning = false;
         track->Advance();
     }

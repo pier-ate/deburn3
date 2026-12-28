@@ -37,10 +37,10 @@ void CB3OnlineNewsState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 3:
+        case CFeFade::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
             break;
-        case 0x24:
+        case CFeFade::RESULT_FRIENDS_LIST:
             g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
             break;
         }

@@ -22,7 +22,10 @@ enum EMusicStreamState
 enum
 {
     MUSICF_STOPPED   = 0x01,            // stop requested while the decoder was being created
+    MUSICF_PAUSED    = 0x02,            // the sound chip's stream is paused
+    MUSICF_PREPARED  = 0x04,            // opened by PrepareSong and paused until it may be heard
     MUSICF_LOOP      = 0x08,            // restart when the song ends
+    MUSICF_HELD      = 0x10,            // set with MUSICF_PAUSED; nothing reads it
     MUSICF_DECODER   = 0x20,            // create the decoder once the file is open
     MUSICF_CLOSE     = 0x40,            // close the file once it settles
     MUSICF_REOPEN    = 0x80,            // reopen (m_song) once the file settles
@@ -82,7 +85,8 @@ public:
     CFile              *m_file;                     // +0x9C
     BYTE               *m_buffer;                   // +0xA0 MUSIC_PACKETS x MUSIC_PACKET_SIZE
     DWORD               m_decoded;                  // +0xA4
-    int                 m_mode;                     // +0xA8 3 = loop
+    enum { ONCE = 1, REPEAT = 3 };                  // m_mode: what happens at the end of a song
+    int                 m_mode;                     // +0xA8 ONCE from the constructor on; nothing sets REPEAT
     DWORD               m_songCount;                       // +0xAC
     DWORD               m_soundtrack;               // +0xB0
     int                 m_song;                     // +0xB4

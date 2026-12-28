@@ -156,13 +156,13 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int c, CPar
     D->m_188 = 0;
     // Case 1 and default do the same, but must both be written out.
     switch (D->m_weightClass) {
-    case 1:
+    case HIT_WEIGHT_LONG:
         D->m_hitStrength *= 0.00015625f;
         break;
-    case 2:
+    case HIT_WEIGHT_2:
         D->m_hitStrength *= 0.00020833334f;
         break;
-    case 0:
+    case HIT_WEIGHT_CAR:
         D->m_hitStrength *= 0.0003125f;
         break;
     default:

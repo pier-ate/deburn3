@@ -3,6 +3,15 @@
 #define WORLD_ENVIRONMENT_H
 
 #include "core/vec4.h"
+#include "core/loadsteps.h"
+
+// CEnvironment::m_loadState, the steps of LoadStep between LOADSTEP_BEGIN and LOADSTEP_READY.
+enum EEnvironmentStep
+{
+    ENVSTEP_QUEUE   = 2,                // get the memory and ask the load queue for enviro.dat
+    ENVSTEP_WAIT    = 3,                // until the file is in
+    ENVSTEP_INSTALL = 0x16              // set up the textures and the two entries
+};
 
 // The fog and what else can change along the track.
 struct SEnvFog
@@ -49,7 +58,7 @@ public:
     float      m_skySpeed;              // +0x138 how much of it passes in a second
     bool       m_hasFlare;                   // +0x13C
     char       m_pad13D[0x140 - 0x13D];
-    int        m_loadState;             // +0x140 LoadStep's: 1, 0x18 = start, 2 = queue the file, 3 = wait, 0x16 = install, 0x17 = done
+    int        m_loadState;             // +0x140 LoadStep's: ELoadStep, EEnvironmentStep
     unsigned   m_loadId;                // +0x144 request in the load queue
     CEnvironment *m_loadBuffer;         // +0x148 where the file is read to
     bool       m_loaded;                   // +0x14C

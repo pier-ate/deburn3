@@ -98,6 +98,7 @@ struct CFeFade
     enum EResult
     {
         RESULT_BACK           = 3,
+        RESULT_OPEN_KEYBOARD  = 0x19,   // no code gives it; the lobbies open their chat keyboard, the others do nothing
         RESULT_KEYBOARD_LEFT  = 0x1A,   // the keyboard on the screen was left
         RESULT_KEYBOARD_DONE  = 0x1B,   // its text was accepted (sent while the screen stays open)
         // the online screens
@@ -112,7 +113,45 @@ struct CFeFade
         RESULT_REPORT_SENDER  = 0x26,   // of that message
         RESULT_GAME_GONE      = 0x28,
         RESULT_REPORT_PLAYER  = 0x2A,
-        RESULT_PLAYER_STATS   = 0x2C
+        RESULT_PLAYER_STATS   = 0x2C,
+
+        // The screen was left forwards. Which of the three it is depends only on the screen.
+        RESULT_DONE_0         = 0,
+        RESULT_DONE           = 1,      // the usual one
+        RESULT_DONE_2         = 2,
+        RESULT_PROFILE_READY  = 4,      // a profile was loaded or made: on to the main menu
+        RESULT_IDLE           = 5,      // the title screen: 90 seconds without a button
+        // the pause menu
+        RESULT_RESUME         = 6,
+        RESULT_RESTART        = 7,
+        RESULT_RESTART_STAGE  = 8,      // only the present stage of the series
+        RESULT_RETIRE         = 9,
+        RESULT_QUIT_EVENT     = 0xB,
+        RESULT_SOUND_OPTIONS  = 0x4C,
+        RESULT_PAD_OPTIONS    = 0x4D,
+        // signing in to the online service
+        RESULT_SIGNED_IN      = 0x13,
+        RESULT_LINK_FAILED    = 0x14,   // no Xbox Live link
+        RESULT_CONNECT_FAILED = 0x15,   // the lobby server did not answer
+        RESULT_SIGN_IN_FAILED = 0x16,   // no code gives it; the sign-in state answers it with the reason
+        RESULT_NOT_SIGNED_IN  = 0x17,   // the terms were refused, or the sign-in failed with an error
+        // the lists of online games
+        RESULT_LEAVE_LIST     = 0x18,   // back to where the list was opened from
+        RESULT_CREATE_GAME    = 0x2D,   // no game was found: make one
+        // the results of an event. 0x47 is handled like RESULT_STAY; no code gives it
+        RESULT_TALLY_DONE     = 0x40,   // of a crash event
+        RESULT_TO_LOBBY       = 0x41,   // leave, back into the lobby of the online game
+        RESULT_QUIT_GAME      = 0x42,   // leave the online game
+        RESULT_ASK_LEAVE      = 0x43,   // not all have finished: ask
+        RESULT_COUNTDOWN      = 0x44,   // yes: "leaving in .. seconds"
+        RESULT_STAY           = 0x45,   // no, or the countdown was stopped
+        RESULT_ASK_QUIT       = 0x46,
+        // from single menus
+        RESULT_EDIT_NAMES     = 0x3E,   // several players at this console: change the names of the players or teams
+        RESULT_DRIVER_DETAILS = 0x49,   // from the map of the World Tour
+        // from an option screen that stays open
+        RESULT_OPTIONS_UNDONE  = 0x4A,  // back was pressed: the old options count again
+        RESULT_OPTIONS_CHANGED = 0x4B   // an option has changed: let it be heard
     };
 
     // The values of m_phase.

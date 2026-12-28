@@ -253,19 +253,19 @@ static __forceinline void SetFlareValue(float &out, float value) { out = value; 
 static __forceinline void SetFlareValue(int &out, int value) { out = value; }
 
 // FUNCTION: 0x00032dc0 ?SetupFlareA@@YAXPBUCVec4@@0MM@Z
-// Sets up the sun flare for FlushFlareA, B and C: projects the sun direction `p` into the view, fills the
-// screen-size globals and builds the four corner positions (right/up from p, far-plane offsets). a: the sun's colour.
-// p and a have the same type: do not exchange them, the sun turns blood red.
-void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size)
+// Sets up the sun flare for FlushFlareA, B and C: projects the sun's direction into the view, fills the
+// screen-size globals and builds the four corner positions (right/up from the direction, far-plane offsets).
+// The first two parameters have the same type: do not exchange them, the sun turns blood red.
+void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float height, float size)
 {
     CVec4 r;
-    r = TransformDirection(*(const CMatrix *)g_graphicsManager.m_texProjMatrix, *p);
+    r = TransformDirection(*(const CMatrix *)g_graphicsManager.m_texProjMatrix, *sunDir);
     if (r.z <= 0.01f) {
         g_flareBehind = true;
     } else {
         g_flareSizeX = size * 2.0f;
-        g_flareSunA = *a * 128.0f;
-        g_flareSunB = *a * 128.0f;
+        g_flareSunA = *sunColour * 128.0f;
+        g_flareSunB = *sunColour * 128.0f;
         int w = g_graphicsManager.m_viewWidth;
         int h = g_graphicsManager.m_viewHeight;
         SetFlareValue(g_flareScreen.x, (float) w);
@@ -283,17 +283,17 @@ void SetupFlareA(const CVec4 *p, const CVec4 *a, float height, float size)
         SetFlareValue(g_flareProj.y, r.y * r.z);
     }
     {
-        CVec4 right = FlareRight(*p);
-        CVec4 upv = Vec4Cross(*p, right);
+        CVec4 right = FlareRight(*sunDir);
+        CVec4 upv = Vec4Cross(*sunDir, right);
         upv.Normalise();
-        CVec4 c = *(const CVec4 *)g_graphicsManager.m_eye;
-        CVec4 far8 = *p * 8000.0f;
+        CVec4 eye = *(const CVec4 *)g_graphicsManager.m_eye;
+        CVec4 far8 = *sunDir * 8000.0f;
         right *= 6000.0f;
         upv *= 6000.0f;
-        SetFlareXYZ(g_flareQuad[0], Vec4Add(Vec4Add(Vec4Add(right, upv), c), far8));
-        SetFlareXYZ(g_flareQuad[1], Vec4Add(Vec4Add(Vec4Add(-right, upv), c), far8));
-        SetFlareXYZ(g_flareQuad[2], Vec4Add(Vec4Add(Vec4Sub(-right, upv), c), far8));
-        SetFlareXYZ(g_flareQuad[3], Vec4Add(Vec4Add(Vec4Sub(right, upv), c), far8));
+        SetFlareXYZ(g_flareQuad[0], Vec4Add(Vec4Add(Vec4Add(right, upv), eye), far8));
+        SetFlareXYZ(g_flareQuad[1], Vec4Add(Vec4Add(Vec4Add(-right, upv), eye), far8));
+        SetFlareXYZ(g_flareQuad[2], Vec4Add(Vec4Add(Vec4Sub(-right, upv), eye), far8));
+        SetFlareXYZ(g_flareQuad[3], Vec4Add(Vec4Add(Vec4Sub(right, upv), eye), far8));
     }
 }
 

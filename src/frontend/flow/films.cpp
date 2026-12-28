@@ -47,8 +47,8 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
     int layer = g_widgetMgr.m_background.m_layer;
-    int l1 = g_widgetMgr.m_background.m_layer + 1;
-    int l2 = g_widgetMgr.m_background.m_layer + 2;
+    int pictureLayer = g_widgetMgr.m_background.m_layer + 1;
+    int barsLayer = g_widgetMgr.m_background.m_layer + 2;
     w->m_loadingShown = g_feFade.m_loading;
     w->m_active = true;
     w->m_0B = false;
@@ -56,8 +56,8 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feFade.m_texDict.m_layers[l2].mode = 16;
-    g_feFade.m_texDict.m_layers[l1].mode = 8;
+    g_feFade.m_texDict.m_layers[barsLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[pictureLayer].mode = 8;
     return layer;
 }
 
@@ -66,13 +66,13 @@ static inline void MovieScreenClearF()
     MOVIESCREEN->m_keepMusic = false;
 }
 
-// Starts one of the five films with a title (film 0x1B..0x1F, title text 0xCA5..0xCA9): makes the movie screen
-// current, stops the loader's movie, sets up the front-end widgets and the title.
-static __forceinline void StartStep(CB3MyBurnoutExtrasState *s, int tag, int caption)
+// Starts one of the five films with a title (`film`: an EFeMovie): makes the movie screen current, stops the loader's movie,
+// sets up the front-end widgets and the title.
+static __forceinline void StartStep(CB3MyBurnoutExtrasState *s, int film, int caption)
 {
     SetCurrentScreen(MOVIESCREEN);
     MovieScreenClearF();
-    if (g_movieState != 0x18 && g_movieState != 1) {
+    if (g_movieState != MOVIESTATE_CLOSED && g_movieState != MOVIESTATE_OPENING) {
         g_frontEnd.CloseMovie();
         g_frontEnd.StopMovie();
     }
@@ -81,12 +81,12 @@ static __forceinline void StartStep(CB3MyBurnoutExtrasState *s, int tag, int cap
     FeFaderBegin(w, 4);
     w->Start(0);
     w->LayPattern();
-    g_frontEnd.m_movieNumber = tag;
-    g_widgetMgr.m_prompts.Prepare(0x10, 3);
+    g_frontEnd.m_movieNumber = film;
+    g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     MOVIESCREEN->m_skippable = true;
     if (MOVIESCREEN->m_keepMusic)
         g_widgetMgr.m_credits.Prepare(true);
-    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[caption]);
+    g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[caption]);
     g_widgetMgr.m_promptBar.Refresh();
     MOVIESCREEN->m_phase = 0;
     MOVIESCREEN->m_streamReady = false;
@@ -95,9 +95,8 @@ static __forceinline void StartStep(CB3MyBurnoutExtrasState *s, int tag, int cap
 }
 
 // FUNCTION: 0x00067eb0 ?OnMessage@CB3MyBurnoutExtrasState@@
-// msg 3 (enter) opens the menu on its first entry; msg 5 with result 0/2 starts the chosen film (the menu's m_result: 0..4
-// the five with a title, 5..7 movie 0/1/2), result 3 goes back to the driver details. A result that arrives while
-// a film is running reopens the menu.
+// Entering opens the menu on its first entry. Accept starts the chosen film, back leads to the driver details. A result that
+// arrives while a film is running reopens the menu.
 void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
 {
     CB3MyBurnoutExtrasState *s = this;
@@ -105,41 +104,41 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 3:
+        case CFeFade::RESULT_BACK:
             if (s->m_done != 0)
                 goto Menu;
             g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
-        case 0:
-        case 2:
+        case CFeFade::RESULT_DONE_0:
+        case CFeFade::RESULT_DONE_2:
             if (s->m_done != 0)
                 goto Menu;
             switch (g_screenMgr.m_myBurnoutExtras.m_result) {
-            case 0:
-                StartStep(s, 0x1B, TEXT_COMPACT_UNLOCKED);
+            case CB3MyBurnoutExtrasPage::ENTRY_COMPACT:
+                StartStep(s, FEMOVIE_COMPACT_UNLOCKED, TEXT_COMPACT_UNLOCKED);
                 break;
-            case 1:
-                StartStep(s, 0x1C, TEXT_MUSCLE_UNLOCKED);
+            case CB3MyBurnoutExtrasPage::ENTRY_MUSCLE:
+                StartStep(s, FEMOVIE_MUSCLE_UNLOCKED, TEXT_MUSCLE_UNLOCKED);
                 break;
-            case 2:
-                StartStep(s, 0x1D, TEXT_COUPE_UNLOCKED);
+            case CB3MyBurnoutExtrasPage::ENTRY_COUPE:
+                StartStep(s, FEMOVIE_COUPE_UNLOCKED, TEXT_COUPE_UNLOCKED);
                 break;
-            case 3:
-                StartStep(s, 0x1E, TEXT_SPORTS_UNLOCKED);
+            case CB3MyBurnoutExtrasPage::ENTRY_SPORTS:
+                StartStep(s, FEMOVIE_SPORTS_UNLOCKED, TEXT_SPORTS_UNLOCKED);
                 break;
-            case 4:
-                StartStep(s, 0x1F, TEXT_SUPER_UNLOCKED);
+            case CB3MyBurnoutExtrasPage::ENTRY_SUPER:
+                StartStep(s, FEMOVIE_SUPER_UNLOCKED, TEXT_SUPER_UNLOCKED);
                 break;
-            case 7:
-                movie->Play(2, 8, true);
+            case CB3MyBurnoutExtrasPage::ENTRY_CREDITS:
+                movie->Play(2, CB3MoviePage::KIND_UNLOCKED_FILM, true);
                 s->m_done = 1;
                 break;
-            case 5:
-                movie->Play(0, 8, true);
+            case CB3MyBurnoutExtrasPage::ENTRY_RACE_EVENTS:
+                movie->Play(0, CB3MoviePage::KIND_UNLOCKED_FILM, true);
                 s->m_done = 1;
                 break;
-            case 6:
-                movie->Play(1, 8, true);
+            case CB3MyBurnoutExtrasPage::ENTRY_CRASH_EVENTS:
+                movie->Play(1, CB3MoviePage::KIND_UNLOCKED_FILM, true);
                 s->m_done = 1;
                 break;
             default:
@@ -151,7 +150,7 @@ void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case FLOW_MSG_ENTER:
-        g_screenMgr.m_myBurnoutExtras.m_result = 0;
+        g_screenMgr.m_myBurnoutExtras.m_result = CB3MyBurnoutExtrasPage::ENTRY_COMPACT;
 Menu:
         PrepareVideosPage(FILMMENU);
         s->m_done = 0;

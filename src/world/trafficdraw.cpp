@@ -541,11 +541,11 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     for (int i = 0; i < traffic->m_data->numLights; i++) {
         const CTrafficLight *light = &traffic->m_lights[i];
         switch (light->m_phase) {
-        case 0:
+        case LIGHTPHASE_GREEN:
             vel = g_glowVecs[2];
             origin = g_glowVecs[4];
             break;
-        case 2:
+        case LIGHTPHASE_RED:
             vel = g_glowVecs[0];
             origin = g_glowVecs[3];
             break;
@@ -563,10 +563,10 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
                 CVec4 pu = glow->m_data->glowPoints[idx].up * -1.0f;
                 CVec4 cr = Vec4Cross(up, pu);
                 switch (light->m_phase) {
-                case 0:
+                case LIGHTPHASE_GREEN:
                     origin = cr * krHalfWidth;
                     break;
-                case 2:
+                case LIGHTPHASE_RED:
                     origin = cr * -0.5f;
                     break;
                 }

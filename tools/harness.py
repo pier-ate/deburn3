@@ -589,7 +589,9 @@ def score(orig_ins, new_ins, orig_img, new_img, unresolved=None):
 
 
 # "// FUNCTION: 0x<va> [symbol] [(NONMATCHING: note)]": the symbol is optional and must not start with "(".
-FUNC_RE = re.compile(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:[ \t]+(?!\(|NONMATCHING\b)(\S+))?[^\n]*\n((?:[ \t]*//[^\n]*\n|[ \t]*\n)*)([^\n{;]*\()")
+# The declaration may be missing (last group empty): an annotation whose body stands elsewhere in the file. It must be found all the same;
+# find_targets() then asks for a symbol. (Before 2026-12-29 such a line was skipped without a word, unless a comment under it held a bracket.)
+FUNC_RE = re.compile(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:[ \t]+(?!\(|NONMATCHING\b)(\S+))?[^\n]*\n((?:[ \t]*//[^\n]*\n|[ \t]*\n)*)([^\n{;]*\(|)")
 
 
 def symbol_hint(decl):
@@ -611,9 +613,9 @@ def find_targets(paths):
         text = open(c, encoding="utf-8", errors="replace").read()
         out += re.findall(r"//\s*TARGET\s+(0x[0-9a-fA-F]+)\s+(\S+)", text)
         for va, sym, _, decl in FUNC_RE.findall(text):
-            sym = sym or symbol_hint(decl)
+            sym = sym or (symbol_hint(decl) if decl else None)
             if sym is None:
-                sys.exit(f"{c}: FUNCTION {va}: give an explicit symbol substring (operator/ctor/dtor)")
+                sys.exit(f"{c}: FUNCTION {va}: give an explicit symbol substring (operator/ctor/dtor, or no declaration below the line)")
             out.append((va, sym))
     return out
 

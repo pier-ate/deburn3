@@ -26,8 +26,7 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x00076430
-// Opens the screen: the mode (0 BURNOUT POINTS, 1 TAKEDOWN BREAKDOWN, 2 CRASH $) picks the title style and text and the
-// row layout of the widget at g_widgetMgr+0x6620.
+// Opens the screen: `mode` (CB3PostEventComponent::SUMMARY_) picks the title, its picture and the rows of the table.
 bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
 {
     CONV_STACK(screen);     // ONLY-MATCHING, both
@@ -42,27 +41,27 @@ bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     int style, text;
     switch (mode) {
-    case 0:
-        text = 0x35E;
-        style = 8;
+    case CB3PostEventComponent::SUMMARY_POINTS:
+        text = TEXT_ROW_BURNOUT_POINTS;
+        style = HEADING_ICON_3;
         break;
-    case 1:
-        text = 0x9E1;
-        style = 9;
+    case CB3PostEventComponent::SUMMARY_TAKEDOWNS:
+        text = TEXT_TAKEDOWN_BREAKDOWN;
+        style = HEADING_ICON_4;
         break;
-    case 2:
-        text = 0x9D7;
-        style = 7;
+    case CB3PostEventComponent::SUMMARY_CRASH:
+        text = TEXT_CRASH_CASH_BREAKDOWN;
+        style = HEADING_ICON_2;
         break;
     default:
-        text = 0x35E;
-        style = 8;
+        text = TEXT_ROW_BURNOUT_POINTS;
+        style = HEADING_ICON_3;
         break;
     }
     g_widgetMgr.m_postEvent.PrepareSummary(mode);
     g_widgetMgr.m_heading.SetText(style, g_textBank->strings[text]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x10, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
@@ -71,10 +70,10 @@ bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
 // Accept first hurries the widget to its end, and leaves the screen once it is there.
 void CB3EventPointsPage::Update()
 {
-    bool b = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_finished;
-    g_widgetMgr.m_prompts.m_hidden = b;
+    bool counting = g_widgetMgr.m_postEvent.m_active && !g_widgetMgr.m_postEvent.m_finished;
+    g_widgetMgr.m_prompts.m_hidden = counting;
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
-        if (b) {
+        if (counting) {
             if (g_game.input.MenuAccept(0))
                 g_widgetMgr.m_postEvent.m_clock = krPopupWidth;
         } else if (g_game.input.MenuAccept(0)) {

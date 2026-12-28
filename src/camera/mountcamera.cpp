@@ -61,56 +61,60 @@ inline float UnplacedConstants440(float r) { return r * krMountFovWide + r * krM
 bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
 {
     m_turnYaw = true;
-    CMatrix a;
-    a = *g_slotCars[m_slot].car->m_matrix;
+    CMatrix car;
+    car = *g_slotCars[m_slot].car->m_matrix;
     if (m_flip) {
-        a.row[2] = a.row[2] * -1.0f;
-        a.row[0] = a.row[0] * -1.0f;
+        car.row[2] = car.row[2] * -1.0f;
+        car.row[0] = car.row[0] * -1.0f;
     }
-    CVec4 t;
-    t = TransformPoint(a, m_mount->row[1]);
-    CMatrix b;
-    b.row[0] = g_vecX;
-    b.row[1] = g_vecY;
-    b.row[2] = g_vecZ;
-    b.row[3] = g_vecOrigin;
-    b.row[3] = m_mount->row[0];
-    float s = a.row[2].y;
-    float pitch = ATan2(s, Sqrt(1.0f - s * s)) * kRadToDeg;
+    // The mount's place, first as if the car stood level and looked along z.
+    CVec4 anchor;
+    anchor = TransformPoint(car, m_mount->row[1]);
+    CMatrix cam;
+    cam.row[0] = g_vecX;
+    cam.row[1] = g_vecY;
+    cam.row[2] = g_vecZ;
+    cam.row[3] = g_vecOrigin;
+    cam.row[3] = m_mount->row[0];
+    // Tilt it as the car is tilted up or down the road.
+    float slope = car.row[2].y;
+    float pitch = ATan2(slope, Sqrt(1.0f - slope * slope)) * kRadToDeg;
     m_yaw = 0.0f;
     m_pitch = pitch;
     CMatrix rot;
     rot = CMatrix::Rotation(g_camRight, 0.0f - pitch);
-    CMatrix r = b * rot;
-    b = r;
-    CVec4 e1;
-    e1.x = a.row[2].x;
-    e1.y = 0.0f;
-    e1.z = a.row[2].z;
-    CVec4 e2;
-    e2.x = b.row[2].x;
-    e2.y = 0.0f;
-    e2.z = b.row[2].z;
-    e1.Normalise();
-    e2.Normalise();
-    float c = ClampF(e1.Dot(e2), -1.0f, 1.0f);
-    float ang = (kHalfPi - ATan2(c, Sqrt(1.0f - c * c))) * kRadToDeg;
-    if (a.row[2].Dot(b.row[0]) < 0.0f)
+    CMatrix pitched = cam * rot;
+    cam = pitched;
+    // Turn it to where the car points.
+    CVec4 carFwd;
+    carFwd.x = car.row[2].x;
+    carFwd.y = 0.0f;
+    carFwd.z = car.row[2].z;
+    CVec4 camFwd;
+    camFwd.x = cam.row[2].x;
+    camFwd.y = 0.0f;
+    camFwd.z = cam.row[2].z;
+    carFwd.Normalise();
+    camFwd.Normalise();
+    float cosine = ClampF(carFwd.Dot(camFwd), -1.0f, 1.0f);
+    float ang = (kHalfPi - ATan2(cosine, Sqrt(1.0f - cosine * cosine))) * kRadToDeg;
+    if (car.row[2].Dot(cam.row[0]) < 0.0f)
         ang *= -1.0f;
     if (m_turnYaw)
         m_yaw += ang;
     rot = CMatrix::Rotation(g_camUp, ang);
-    CMatrix r2 = b * rot;
-    b = r2;
-    b.row[3] = Vec4Add(r2.row[3], t);
+    CMatrix turned = cam * rot;
+    cam = turned;
+    // Move it to the car, and add the mount's own angle.
+    cam.row[3] = Vec4Add(turned.row[3], anchor);
     rot = CMatrix::Rotation(g_camRight, m_mount->row[3].x);
-    CMatrix r3 = rot * b;
-    b = r3;
-    CVec4 *q = &out->quat;
-    GetQuatOf(*q, b);
-    q[1] = b.row[3];
-    GetQuatOf(*q, b);
-    q[1] = b.row[3];
+    CMatrix tilted = rot * cam;
+    cam = tilted;
+    CVec4 *shot = &out->quat;           // the turn, and behind it the position
+    GetQuatOf(*shot, cam);
+    shot[1] = cam.row[3];
+    GetQuatOf(*shot, cam);
+    shot[1] = cam.row[3];
     out->m_fov = g_camMountFov;
     return true;
 }
@@ -125,92 +129,98 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
 {
     CRacer *racer = g_raceState.racers[m_slot];
     CCarEntity *car = g_slotCars[m_slot].car;
-    CMatrix a;
-    a = *car->m_matrix;
+    CMatrix carPose;
+    carPose = *car->m_matrix;
+    // How much of the car's movement the camera follows in this step.
     float mph = car->m_speed * 2.2369363f;   // must stay a statement of its own: the game multiplies twice
-    float k = mph * 0.02f;
-    if (k > 1.0f)
-        k = 1.0f;
-    int n = (int)Floor(g_camFramesPerSec * dt + 0.5f);
-    float cp = (1.0f - m_mount->row[2].x) * k;
-    float cy = 1.0f - m_mount->row[2].y;
+    float speedShare = mph * 0.02f;
+    if (speedShare > 1.0f)
+        speedShare = 1.0f;
+    int frames = (int)Floor(g_camFramesPerSec * dt + 0.5f);
+    float pitchLag = (1.0f - m_mount->row[2].x) * speedShare;
+    float yawLag = 1.0f - m_mount->row[2].y;
     float pitchBlend = 1.0f, yawBlend = 1.0f;
     if (g_pal50Hz) {
         // 50 Hz has fewer frames in a second (6/5). The game's exponent is (double)1.2f (0x3B1DB8).
-        cp = pow(cp, 1.2f);
-        cy = pow(cy, 1.2f);
+        pitchLag = pow(pitchLag, 1.2f);
+        yawLag = pow(yawLag, 1.2f);
     }
-    for (int i = 0; i < n; i++) {
-        pitchBlend = pitchBlend * cp;
-        yawBlend = yawBlend * cy;
+    for (int i = 0; i < frames; i++) {
+        pitchBlend = pitchBlend * pitchLag;
+        yawBlend = yawBlend * yawLag;
     }
     pitchBlend = 1.0f - pitchBlend;     // from here on: how far this step follows the car
     yawBlend = 1.0f - yawBlend;
     if (m_flip) {
-        a.row[2] = a.row[2] * -1.0f;
-        a.row[0] = a.row[0] * -1.0f;
+        carPose.row[2] = carPose.row[2] * -1.0f;
+        carPose.row[0] = carPose.row[0] * -1.0f;
     }
-    CVec4 t = TransformPoint(a, m_mount->row[1]);
-    CMatrix b;
-    b.row[0] = g_vecX;
-    b.row[1] = g_vecY;
-    b.row[2] = g_vecZ;
-    b.row[3] = g_vecOrigin;
-    b.row[3] = m_mount->row[0];
-    float s = a.row[2].y;
-    m_pitch = (ATan2(s, Sqrt(1.0f - s * s)) * kRadToDeg - m_pitch) * pitchBlend + m_pitch;
+    // The mount's place, tilted and turned as far as the last frame.
+    CVec4 anchor = TransformPoint(carPose, m_mount->row[1]);
+    CMatrix cam;
+    cam.row[0] = g_vecX;
+    cam.row[1] = g_vecY;
+    cam.row[2] = g_vecZ;
+    cam.row[3] = g_vecOrigin;
+    cam.row[3] = m_mount->row[0];
+    float slope = carPose.row[2].y;
+    m_pitch = (ATan2(slope, Sqrt(1.0f - slope * slope)) * kRadToDeg - m_pitch) * pitchBlend + m_pitch;
     CMatrix rot;
     rot = CMatrix::Rotation(g_camRight, 0.0f - m_pitch);
-    CMatrix r = b * rot;
-    b = r;
+    CMatrix pitched = cam * rot;
+    cam = pitched;
     rot = CMatrix::Rotation(g_camUp, m_yaw);
-    CMatrix r1 = b * rot;
-    b = r1;
-    CVec4 e1;
-    e1.x = a.row[2].x;
-    e1.y = 0.0f;
-    e1.z = a.row[2].z;
-    CVec4 e2;
-    e2.x = b.row[2].x;
-    e2.y = 0.0f;
-    e2.z = b.row[2].z;
-    e1.Normalise();
-    e2.Normalise();
-    CVec4 carFwd = e1;                  // the copies must stay
-    CVec4 camFwd = e2;
-    float c = ClampF(carFwd.Dot(camFwd), -1.0f, 1.0f);
-    float ang = (kHalfPi - ATan2(c, Sqrt(1.0f - c * c))) * kRadToDeg;
-    if (a.row[2].Dot(b.row[0]) < 0.0f)
+    CMatrix turnedBefore = cam * rot;
+    cam = turnedBefore;
+    // Turn it a part of the way to where the car points now.
+    CVec4 carDir;
+    carDir.x = carPose.row[2].x;
+    carDir.y = 0.0f;
+    carDir.z = carPose.row[2].z;
+    CVec4 camDir;
+    camDir.x = cam.row[2].x;
+    camDir.y = 0.0f;
+    camDir.z = cam.row[2].z;
+    carDir.Normalise();
+    camDir.Normalise();
+    CVec4 carFwd = carDir;              // the copies must stay
+    CVec4 camFwd = camDir;
+    float cosine = ClampF(carFwd.Dot(camFwd), -1.0f, 1.0f);
+    float ang = (kHalfPi - ATan2(cosine, Sqrt(1.0f - cosine * cosine))) * kRadToDeg;
+    if (carPose.row[2].Dot(cam.row[0]) < 0.0f)
         ang *= -1.0f;
     ang *= yawBlend;                // the step turns by the damped angle
     if (m_turnYaw)
         m_yaw += ang;
     rot = CMatrix::Rotation(g_camUp, ang);
-    CMatrix r2 = b * rot;
-    b = r2;
-    b.row[3] = Vec4Add(r2.row[3], t);
+    CMatrix turned = cam * rot;
+    cam = turned;
+    // Move it to the car, and add the mount's own angle.
+    cam.row[3] = Vec4Add(turned.row[3], anchor);
     rot = CMatrix::Rotation(g_camRight, m_mount->row[3].x);
-    CMatrix r3 = rot * b;
-    b = r3;
-    float z = racer->progress.boostBar.m_boostRamp - 1.0f;
-    float fov = (1.0f - z * z) * (g_camMountFovHigh - g_camMountFov) + g_camMountFov;
+    CMatrix tilted = rot * cam;
+    cam = tilted;
+    // While the car boosts the view is wider and the camera nearer.
+    float rampLeft = racer->progress.boostBar.m_boostRamp - 1.0f;
+    float fov = (1.0f - rampLeft * rampLeft) * (g_camMountFovHigh - g_camMountFov) + g_camMountFov;
     out->m_fov = fov;
     float halfFov = fov * 0.5f;         // must stay a statement of its own, or the compiler joins the two factors
     float pull = g_camMountPull - (1.0f / Tan(halfFov * DEG_TO_RAD)) * g_camMountPull;
-    b.row[3].v = _mm_add_ps(b.row[3].v, _mm_mul_ps(b.row[2].v, _mm_load1_ps(&pull)));   // ONLY-MATCHING: pull through its address
-    out->Pose().FromMatrix(b);
+    cam.row[3].v = _mm_add_ps(cam.row[3].v, _mm_mul_ps(cam.row[2].v, _mm_load1_ps(&pull)));   // ONLY-MATCHING: pull through its address
+    out->Pose().FromMatrix(cam);
+    // At low speed it could stand in a wall: keep it out.
     if (car->m_speed * 2.2369363f < g_camMountSpeedMax) {   // the game reads the speed again
-        CVec4 d;
-        d.v = _mm_sub_ps(out->pos.v, car->m_matrix->row[3].v);
-        float dist = d.Length();        // computed in the game too, and not used
+        CVec4 fromCar;
+        fromCar.v = _mm_sub_ps(out->pos.v, car->m_matrix->row[3].v);
+        float dist = fromCar.Length();  // computed in the game too, and not used
         (void)dist;
-        CMatrix m;
+        CMatrix view;
         CQuatPos *pose = &out->Pose();  // must stay: the position is read again through it
-        m = pose->rot.ToMatrix();
-        m.row[3] = pose->pos;
-        CMatrix m2 = m;
+        view = pose->rot.ToMatrix();
+        view.row[3] = pose->pos;
+        CMatrix placed = view;
         CVec4 ahead;
-        ahead.v = _mm_add_ps(m2.row[3].v, (m2.row[2] * 5.0f).v);
+        ahead.v = _mm_add_ps(placed.row[3].v, (placed.row[2] * 5.0f).v);
         // `out` itself is the path (its pose is at +0x20), out->m_lens the lens.
         PlaceAt((CCamPath *)out, &ahead, (CCamLens *)out->m_lens, racer->progress.playerIndex);
     }

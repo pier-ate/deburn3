@@ -25,10 +25,23 @@ struct CAITimer
     }
 };
 
+// CAIBehaviour::m_state: how far an attack has got.
+enum EAttackState
+{
+    ATTACKSTATE_IDLE       = 0,         // looks for a target
+    ATTACKSTATE_APPROACH   = 1,         // gets into position beside it
+    ATTACKSTATE_WAIT       = 2,         // keeps the target and waits a second
+    ATTACKSTATE_STEER_OUT  = 3,         // steers away from it to get room
+    ATTACKSTATE_SLAM       = 4,         // slams into it
+    ATTACKSTATE_COOL_DOWN  = 5,         // no attack for a while
+    ATTACKSTATE_STEER_AWAY = 6,         // steers away after the hit
+    ATTACKSTATE_BLOCK      = 7          // drives in front of it
+};
+
 // The behaviour: its state, its target and the pattern of the headlights.
 struct __declspec(align(16)) CAIBehaviour
 {
-    int    m_state;                     // +0x00 (5 after Start)
+    int    m_state;                     // +0x00 EAttackState
     char   m_pad04[0x10 - 0x04];
     CVec4  m_aimPoint;                        // +0x10
     bool   m_aimAtTarget;                        // +0x20

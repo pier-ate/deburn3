@@ -38,6 +38,7 @@ const float krArrowIconHeight = 14.0f;
 #include "cg1/lobbyclient.h"
 #include "camera/tracktables.h"
 #include "frontend/online/boardinput.h"                 // g_feFade.m_strings.m_next, RawAt
+#include "frontend/online/gameoptions.h"                // CB3OnlineGameOptionsPage::EMode
 #include "frontend/online/terms.h"                      // g_feTextBoxParams
 #include "frontend/helpbar.h"
 #include "frontend/feicons.h"
@@ -124,9 +125,10 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
     text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += len + 0x20;
     m_joiningText = text;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_ACTIVE_RACES]);
+    // The heading and the text "retrieving games".
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_ACTIVE_RACES]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x41, 0);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_FRIENDS, 0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     LayoutTable();
@@ -142,6 +144,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
                                       krTextSpan, 0x67, 0);
 
     g_netSession.m_becameOwner = false;
+    // The game was chosen elsewhere (a friend's): go to its room at once, under the message "joining friend".
     if (hostName) {
         m_hostGameId = gameId;
         m_state = STATE_MOVING_TO_ROOM;
@@ -179,15 +182,16 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
         const unsigned short *prompt = strings[TEXT_JOINING_FRIEND];
         const unsigned short *button1 = 0;
         const unsigned short *button2 = 0;
-        if (g_promptButtons[0].first <= 9)
-            button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-        if (g_promptButtons[0].second <= 9)
-            button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-        g_widgetMgr.m_messageBox.SetPromptTexts(0, prompt, button1, button2, 0xF, false);
+        if (g_promptButtons[MSGBOX_TEXT].first <= 9)
+            button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_TEXT].first]];
+        if (g_promptButtons[MSGBOX_TEXT].second <= 9)
+            button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_TEXT].second]];
+        g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_TEXT, prompt, button1, button2, ANSWER_NONE, false);
         g_netSession.m_lobby.SelectRoom(roomId);
         g_menuFlow.m_onlineLoginToLobby.m_message = roomId;
         return true;
     }
+    // Empty lists, and the request for the games.
     m_ticks = 0;
     m_first = 0;
     m_listChanged = false;
@@ -221,7 +225,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
         a.m_crashEventLo = 0;
         a.m_crashEventHi = 0;
         a.m_flags = 0;
-        a.m_kind = 5;
+        a.m_kind = CB3OnlineGameOptionsPage::MODE_NONE;
     }
     int first = m_first;
     m_password[0] = 0;
@@ -258,68 +262,70 @@ void CB3OnlineJoinGamePage::ShowLobbyError(int code)
     if (g_widgetMgr.m_scrollBar.m_active)
         g_widgetMgr.m_scrollBar.Release();
     if (code == -0x26)
-        FeSetPrompt(2, g_textBank->strings[TEXT_GAME_IS_LOCKED], 0, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_GAME_IS_LOCKED], ANSWER_OK, false);
     else
-        FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[g_netSession.ErrorTextId(code)], ANSWER_OK, false);
 }
 
 // FUNCTION: 0x0009c910
 // Lobby game-list callback (cdecl; `screen` = the user pointer): appends a game on a known track to the screen's first
-// table. `kind` is SLobbyGameInfo::m_videoFormat: its low three bits must be 4, 0x10 = the host runs at 50 Hz. The entry can be
-// joined (valid) unless its rank `value` (the mean of its players' ranks) is too far from the player's own (the lobby's
-// "self" record) for the game's limit (g & 0xFF, m_invite: 1, 2, 3 = 1000, 2000, 5000; other values: no limit). A player
+// table. `videoFormat` is SLobbyGameInfo::m_videoFormat: its low three bits must be 4, 0x10 = the host runs at 50 Hz. The entry
+// can be joined (valid) unless `rank` (the mean of its players' ranks; here also the distance) is too far from the player's own
+// (the lobby's "self" record) for the game's limit (the low byte of `limits`, an ERankLimit). A player
 // without a rank cannot join a game with a limit.
-bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int players, int d, int e,
-                      unsigned char kind, unsigned int g, int idHi, int i, int j, int flags,
+bool OnlineListGameCb(const char *name, int id, int trackLo, int rank, int gameMode, int players, int maxPlayers, int roomId,
+                      unsigned char videoFormat, unsigned int limits, int trackHi, int crashEventLo, int crashEventHi, int flags,
                       CB3OnlineJoinGamePage *screen)
 {
-    if ((kind & 7) != 4)
+    if ((videoFormat & 7) != 4)
         return true;
-    if (kind & 0x10)
-        flags |= 0x10;
+    if (videoFormat & 0x10)
+        flags |= GAMEFLAG_50HZ;
     else
-        flags |= 0x20;
+        flags |= GAMEFLAG_60HZ;
     union { CgsID q; struct { int lo, hi; } d; } track;
-    track.d.lo = idLo;
-    track.d.hi = idHi;
+    track.d.lo = trackLo;
+    track.d.hi = trackHi;
     if (FindTrackIndex(track.q) == -1)
         return true;
-    unsigned int cls = g & 0xFF;
-    int *info = (int *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 0x73656C66);
-    int fles = info[9];
-    if (fles > value)
-        value = fles - value;
+    // Whether the player's rank is within the game's limit.
+    unsigned int rankLimit = limits & 0xFF;
+    int *info = (int *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self');
+    int ownRank = info[9];
+    if (ownRank > rank)
+        rank = ownRank - rank;
     else
-        value = value - fles;
+        rank = rank - ownRank;
     SOnlineListEntry1 *list = screen->m_listA;
     list[screen->m_count].valid = 1;
-    switch (cls) {
-    case 1:
-        if (value > 1000 || fles == 0)
+    switch (rankLimit) {
+    case RANKLIMIT_1000:
+        if (rank > 1000 || ownRank == 0)
             list[screen->m_count].valid = 0;
         break;
-    case 2:
-        if (value > 2000 || fles == 0)
+    case RANKLIMIT_2000:
+        if (rank > 2000 || ownRank == 0)
             list[screen->m_count].valid = 0;
         break;
-    case 3:
-        if (value > 5000 || fles == 0)
+    case RANKLIMIT_5000:
+        if (rank > 5000 || ownRank == 0)
             list[screen->m_count].valid = 0;
         break;
     default:
         list[screen->m_count].valid = 1;
         break;
     }
+    // The next entry of the list.
     list[screen->m_count].m_gameId = id;
     strncpy(list[screen->m_count].name, name, 0x20);
     list[screen->m_count].id = track.q;
 #if defined(_M_IX86) && defined(_MSC_VER) && _MSC_VER < 1400
-    // ONLY-MATCHING; the #else says what it does. i and j are neighbouring stack parameters here.
+    // ONLY-MATCHING; the #else says what it does. The two halves of the crash event are neighbouring stack parameters here.
     struct SPair { int a, b; };
     // A game of the list, seen only through the two numbers stored here.
     struct SRow { SPair pair; char pad[0x40]; };
     int pl = *(MATCH_VOLATILE int *)&players;
-    ((SRow *)screen)[screen->m_count + 0x4E].pair = *(SPair *)&i;
+    ((SRow *)screen)[screen->m_count + 0x4E].pair = *(SPair *)&crashEventLo;
     int k = screen->m_count * 9;
     int old = *(int *)((char *)screen + k * 8 + 0x161C);
     int *mx = (int *)((char *)screen + k * 8 + 0x161C);
@@ -332,15 +338,15 @@ bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int 
             *mx = pl;
     }
 #else
-    list[screen->m_count].m_crashEventLo = i;
-    list[screen->m_count].m_crashEventHi = j;
+    list[screen->m_count].m_crashEventLo = crashEventLo;
+    list[screen->m_count].m_crashEventHi = crashEventHi;
     if (players >= list[screen->m_count].m_numPlayers)
         list[screen->m_count].m_numPlayers = players;
 #endif
     list[screen->m_count].m_flags = (unsigned char)flags;
-    list[screen->m_count].m_maxPlayers = d;
-    list[screen->m_count].m_kind = c;
-    list[screen->m_count].m_carClass = (g >> 8) & 0xFF;
+    list[screen->m_count].m_maxPlayers = maxPlayers;
+    list[screen->m_count].m_kind = gameMode;
+    list[screen->m_count].m_carClass = (limits >> 8) & 0xFF;
     screen->m_count++;
     screen->m_listChanged = true;
     return true;
@@ -348,13 +354,13 @@ bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int 
 
 // FUNCTION: 0x0009cb10 ?IsEntryJoinable@CB3OnlineJoinGamePage@@
 // An entry can be joined if it has room, has neither flag 1 nor 4, is valid, and its console runs at the same rate as
-// this one (flag 0x10: PAL 50 Hz, 0x20: not).
+// this one.
 int CB3OnlineJoinGamePage::IsEntryJoinable(int index)
 {
     if (m_listB[index].m_numPlayers < m_listB[index].m_maxPlayers && (m_listB[index].m_flags & 5) == 0 && m_listB[index].valid) {
-        if ((m_listB[index].m_flags & 0x10) && g_graphicsManager.m_pal50)
+        if ((m_listB[index].m_flags & GAMEFLAG_50HZ) && g_graphicsManager.m_pal50)
             return 1;
-        if ((m_listB[index].m_flags & 0x20) && !g_graphicsManager.m_pal50)
+        if ((m_listB[index].m_flags & GAMEFLAG_60HZ) && !g_graphicsManager.m_pal50)
             return 1;
     }
     return 0;
@@ -372,7 +378,7 @@ static __forceinline void SetScroll(CFeListPos *scroll, short pos, short count)
 static __forceinline int EntryJoinable(const CB3OnlineJoinGamePage *s, int index)
 {
     if (s->m_listB[index].m_numPlayers < s->m_listB[index].m_maxPlayers && (s->m_listB[index].m_flags & 5) == 0 && s->m_listB[index].valid) {
-        if (((s->m_listB[index].m_flags & 0x10) && g_graphicsManager.m_pal50) || ((s->m_listB[index].m_flags & 0x20) && !g_graphicsManager.m_pal50))
+        if (((s->m_listB[index].m_flags & GAMEFLAG_50HZ) && g_graphicsManager.m_pal50) || ((s->m_listB[index].m_flags & GAMEFLAG_60HZ) && !g_graphicsManager.m_pal50))
             return 1;
     }
     return 0;
@@ -468,7 +474,7 @@ bool CB3OnlineJoinGamePage::UpdateList()
                 CFeWidget *w = &g_widgetMgr.m_prompts;
                 w->Release();
             }
-            ListPrompt(0x41, 0);
+            ListPrompt(HINT_BACK | HINT_FRIENDS, 0);
         }
         for (int n = 0; n < ROWS; n++) {
             SOnlineListEntry1 &a = m_listA[n];
@@ -480,7 +486,7 @@ bool CB3OnlineJoinGamePage::UpdateList()
             a.m_numPlayers = 0;
             a.m_maxPlayers = 0;
             a.m_flags = 0;
-            a.m_kind = 5;
+            a.m_kind = CB3OnlineGameOptionsPage::MODE_NONE;
             a.m_carClass = -1;
         }
         m_ticks = 0;
@@ -516,7 +522,7 @@ bool CB3OnlineJoinGamePage::UpdateList()
     int i = 0;
     for (; i < m_count; i++) {
         m_listB[i] = m_listA[i];
-        SetRowIcon((m_listB[i].m_flags & 2) == 2, i);
+        SetRowIcon((m_listB[i].m_flags & GAMEFLAG_PASSWORD) == GAMEFLAG_PASSWORD, i);
         Utf8ToUnicode(m_listB[i].name, m_nameTexts[i + 1], 0x20);
         if ((char)IsEntryJoinable(i))
             m_labels[i + 1][COL_NAME].colour = g_feFade.colour;
@@ -590,16 +596,16 @@ bool CB3OnlineJoinGamePage::UpdateList()
             CFeWidget *w = &g_widgetMgr.m_prompts;
             w->Release();
         }
-        ListPrompt(0x145, 3);
+        ListPrompt(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     } else {
         if (g_widgetMgr.m_prompts.m_active) {
             CFeWidget *w = &g_widgetMgr.m_prompts;
             w->Release();
         }
-        ListPrompt(0x141, 3);
+        ListPrompt(HINT_BACK | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     }
     unsigned char flags = m_listB[m_cursor.pos].m_flags;
-    if (((flags & 0x10) && g_graphicsManager.m_pal50) || ((flags & 0x20) && !g_graphicsManager.m_pal50))
+    if (((flags & GAMEFLAG_50HZ) && g_graphicsManager.m_pal50) || ((flags & GAMEFLAG_60HZ) && !g_graphicsManager.m_pal50))
         g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_RETRIEVING_GAMES], false, true, 80.0f);
     else
         g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_HOST_OTHER_TV_STANDARD], false, true, 80.0f);
@@ -675,10 +681,9 @@ static __forceinline void BrowseTextBoxParams()
 }
 
 // FUNCTION: 0x0009d580 ?Update@CB3OnlineJoinGamePage@@
-// Per-frame update of the online game list screen (vtable slot 0). Only runs in front-end phase 5 (the screen is up and no
-// fade is running). By m_state: the list with its cursor; waiting to be let into the chosen game; moving to a room of
+// Per-frame update of the online game list, once the screen is up and no
+// fade is running. By m_state: the list with its cursor; waiting to be let into the chosen game; moving to a room of
 // the lobby first, then joining; no games found; an error message; the keyboard for a game's password.
-// GetLobbyStatus: 0 busy, 1 failed, 2 done.
 // The locals `request` and `name` must be declared at the top.
 void CB3OnlineJoinGamePage::Update()
 {
@@ -691,14 +696,14 @@ void CB3OnlineJoinGamePage::Update()
         UpdateList();
         CLobbyClient *lobby = &g_netSession.m_lobby;
         switch (lobby->GetLobbyStatus()) {
-        case 0:
+        case LOBBYREQ_PENDING:
             return;
-        case 2:
+        case LOBBYREQ_DONE:
             if (m_numShown > 0 && g_game.input.MenuAccept(0)) {
                 unsigned short idx = m_cursor.pos;
                 if ((char)IsEntryJoinable(idx)) {
                     m_password[0] = 0;
-                    if (m_listB[idx].m_flags & 2) {
+                    if (m_listB[idx].m_flags & GAMEFLAG_PASSWORD) {
                         m_state = STATE_PASSWORD;
                         g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
                         g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_MAIL);
@@ -726,7 +731,7 @@ void CB3OnlineJoinGamePage::Update()
                 }
             }
             break;
-        case 1: {
+        case LOBBYREQ_FAILED: {
             int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
@@ -739,11 +744,11 @@ void CB3OnlineJoinGamePage::Update()
         unsigned oldPos = m_cursor.pos;
         CFeListPos *cursor = &m_cursor;
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = 3;
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             goto leaveBack;
         }
         if (g_game.input.MenuPressedY(0)) {     // Y = the friends list
-            g_feFade.m_result = 0x24;
+            g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -784,7 +789,7 @@ void CB3OnlineJoinGamePage::Update()
         BrowseSfx141400();
         {
             unsigned char flags = m_listA[cursor->pos].m_flags;
-            if (((flags & 0x10) && g_graphicsManager.m_pal50) || ((flags & 0x20) && !g_graphicsManager.m_pal50))
+            if (((flags & GAMEFLAG_50HZ) && g_graphicsManager.m_pal50) || ((flags & GAMEFLAG_60HZ) && !g_graphicsManager.m_pal50))
                 g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_RETRIEVING_GAMES], false, true, 80.0f);
             else if (g_graphicsManager.m_pal50)
                 g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_HOST_RUNS_60HZ], false, true, 80.0f);
@@ -804,9 +809,9 @@ void CB3OnlineJoinGamePage::Update()
             }
         }
         if ((char)IsEntryJoinable(m_cursor.pos))
-            ListPromptRe(0x145, 3);
+            ListPromptRe(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
         else
-            ListPromptRe(0x141, 3);
+            ListPromptRe(HINT_BACK | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
         {
             int k = 0;
             CVec4 *lab = &m_labels[oldPos + 1][0].colour;
@@ -836,14 +841,14 @@ void CB3OnlineJoinGamePage::Update()
     case STATE_JOINING: {
         CLobbyClient *lobby = &g_netSession.m_lobby;
         switch (lobby->GetLobbyStatus()) {
-        case 0:
+        case LOBBYREQ_PENDING:
             return;
-        case 1:
+        case LOBBYREQ_FAILED:
             goto lobbyError;
-        case 2:
+        case LOBBYREQ_DONE:
             if (g_netSession.m_playersFinal && g_netSession.FindFreeSlot() > -1) {
                 g_feFade.m_pad = g_game.input.acceptPad;
-                g_feFade.m_result = 1;
+                g_feFade.m_result = CFeFade::RESULT_DONE;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -863,9 +868,9 @@ void CB3OnlineJoinGamePage::Update()
     case STATE_MOVING_TO_ROOM: {
         CLobbyClient *lobby = &g_netSession.m_lobby;
         switch (lobby->GetLobbyStatus()) {
-        case 1:
+        case LOBBYREQ_FAILED:
             goto lobbyError;
-        case 2: {
+        case LOBBYREQ_DONE: {
             int id = m_hostGameId;
             request.gameId = id;
             g_netSession.SetGameID(id);
@@ -902,7 +907,7 @@ void CB3OnlineJoinGamePage::Update()
             goto closing;
         if (!g_game.input.MenuPressedY(0))
             return;
-        g_feFade.m_result = 0x24;
+        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
     leaveBack:
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -924,7 +929,7 @@ void CB3OnlineJoinGamePage::Update()
         }
         if (m_hostName[0]) {
         closing:
-            g_feFade.m_result = 0x18;
+            g_feFade.m_result = CFeFade::RESULT_LEAVE_LIST;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -1005,7 +1010,7 @@ void CB3OnlineJoinGamePage::Update()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[14].pressed != 0;
+                pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
                 dlg.SelectSymbols();
                 BrowseSfxKbSelect();
@@ -1017,7 +1022,7 @@ void CB3OnlineJoinGamePage::Update()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[15].pressed != 0;
+                pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 BrowseSfxKbSelect();
                 dlg.SelectAccents();
@@ -1145,27 +1150,27 @@ void CB3OnlineJoinGamePage::SetRowIcon(bool on, int row)
 // FUNCTION: 0x0009e600 ?SetRowMode@CB3OnlineJoinGamePage@@
 // Sets the caption of column 2 of a table row (one of five texts, or nothing) and tints it by
 // whether the entry can be joined.
-void CB3OnlineJoinGamePage::SetRowMode(int row, int kind)
+void CB3OnlineJoinGamePage::SetRowMode(int row, int gameMode)
 {
     Cell(row * 5 + 5 + COL_MODE).measure = (PTableCellCb)FeGetCellTextSize;
     Cell(row * 5 + 5 + COL_MODE).draw = (PTableCellCb)DrawFeCellFitB;
-    switch (kind) {
-    case 0:
+    switch (gameMode) {
+    case CB3OnlineGameOptionsPage::MODE_RACE:
         Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_SINGLE_RACE];
         break;
-    case 1:
+    case CB3OnlineGameOptionsPage::MODE_ROAD_RAGE:
         Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_ROAD_RAGE];
         break;
-    case 4:
+    case CB3OnlineGameOptionsPage::MODE_PARTY_CRASH:
         Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_PARTY_CRASH];
         break;
-    case 3:
+    case CB3OnlineGameOptionsPage::MODE_DOUBLE_IMPACT:
         Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_DOUBLE_IMPACT];
         break;
-    case 2:
+    case CB3OnlineGameOptionsPage::MODE_TEAM_CRUSH:
         Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_TEAM_CRUSH];
         break;
-    case 5:
+    case CB3OnlineGameOptionsPage::MODE_NONE:
         Label(row * 5 + 5 + COL_MODE).text = 0;
         Cell(row * 5 + 5 + COL_MODE).draw = 0;
         Cell(row * 5 + 5 + COL_MODE).measure = 0;

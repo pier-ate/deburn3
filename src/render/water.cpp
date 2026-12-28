@@ -818,32 +818,32 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
     CMatrix m;
     CVec4 v;
     switch (face) {
-    case 0:
+    case D3DCUBEMAP_FACE_POSITIVE_X:
         v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[2] = v;
         v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
         v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[0] = v;
         break;
-    case 1:
+    case D3DCUBEMAP_FACE_NEGATIVE_X:
         v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; m.row[2] = v;
         v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
         v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[0] = v;
         break;
-    case 2:
+    case D3DCUBEMAP_FACE_POSITIVE_Y:
         v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[2] = v;
         v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[1] = v;
         v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
         break;
-    case 3:
+    case D3DCUBEMAP_FACE_NEGATIVE_Y:
         v.x = 0.0f; v.y = -1.0f; v.z = 0.0f; m.row[2] = v;
         v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[1] = v;
         v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
         break;
-    case 4:
+    case D3DCUBEMAP_FACE_POSITIVE_Z:
         v.x = 0.0f; v.y = 0.0f; v.z = 1.0f; m.row[2] = v;
         v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
         v.x = 1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;
         break;
-    case 5:
+    case D3DCUBEMAP_FACE_NEGATIVE_Z:
         v.x = 0.0f; v.y = 0.0f; v.z = -1.0f; m.row[2] = v;
         v.x = 0.0f; v.y = 1.0f; v.z = 0.0f; m.row[1] = v;
         v.x = -1.0f; v.y = 0.0f; v.z = 0.0f; m.row[0] = v;

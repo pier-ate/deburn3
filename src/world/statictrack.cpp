@@ -28,7 +28,9 @@ char g_cfgPath[100] = { 0 };                             // 0x004A1E30
 // The three per-owner lock/buffer slots (g_memoryManager.m_menuStaticTrack, g_memoryManager.m_crashStaticTrack, g_memoryManager.m_raceStaticTrack are their first words).
 static inline CLock *BloomLock()
 {
-    return g_memoryManager.mode == 0 ? &g_memoryManager.m_menuStaticTrack : g_memoryManager.mode == 2 ? &g_memoryManager.m_crashStaticTrack : &g_memoryManager.m_raceStaticTrack;
+    return g_memoryManager.mode == MEMMODE_FRONT_END ? &g_memoryManager.m_menuStaticTrack
+         : g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_crashStaticTrack
+         : &g_memoryManager.m_raceStaticTrack;
 }
 
 // FUNCTION: 0x0019ae10
@@ -39,8 +41,8 @@ bool __stdcall PrepareStaticTrack(CB3StaticTrack *bloom)
     char trimmed[20];
     char path[256];
     switch (bloom->m_state) {
-    case 1:
-    case 0x18:
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED:
         if (bloom->m_loadId > 0 || bloom->m_loaded == true)
             return true;
         CgsIDToTrimmedString(*(CgsID *)&g_raceState.trackIdLo, trimmed);
@@ -53,12 +55,12 @@ bool __stdcall PrepareStaticTrack(CB3StaticTrack *bloom)
         g_valueDB->m_registry.RegisterFloat("Intensity", "Bloom Parameters", &bloom->m_bloomIntensity, g_cfgPath, 0.0f, 1.0f, 0, 2);
         bloom->pad01[0] = 0;
         bloom->m_loaded = false;
-        bloom->m_state = 2;
+        bloom->m_state = STATICSTEP_QUEUE;
         // fall through
-    case 2: {
-        if (g_memoryManager.mode == 0)
+    case STATICSTEP_QUEUE: {
+        if (g_memoryManager.mode == MEMMODE_FRONT_END)
             bloom->m_data = g_memoryManager.m_menuStaticTrack.TryAcquire(g_memoryManager.mode);
-        else if (g_memoryManager.mode == 2)
+        else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
             bloom->m_data = g_memoryManager.m_crashStaticTrack.TryAcquire(g_memoryManager.mode);
         else
             bloom->m_data = g_memoryManager.m_raceStaticTrack.TryAcquire(g_memoryManager.mode);
@@ -70,31 +72,31 @@ bool __stdcall PrepareStaticTrack(CB3StaticTrack *bloom)
             g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.trackIdLo)]);
         strcat(path, "static.dat");
         int size;
-        if (g_memoryManager.mode == 0)
+        if (g_memoryManager.mode == MEMMODE_FRONT_END)
             size = g_memoryManager.m_menuStaticTrack.size;
-        else if (g_memoryManager.mode == 2)
+        else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
             size = g_memoryManager.m_crashStaticTrack.size;
         else
             size = g_memoryManager.m_raceStaticTrack.size;
         bloom->m_loadId = g_loadQueue.Load(path, &bloom->m_loaded, (void *)bloom->m_data, size);
-        bloom->m_state = 3;
+        bloom->m_state = STATICSTEP_WAIT;
         return false;
     }
-    case 3:
+    case STATICSTEP_WAIT:
         if (bloom->m_loaded) {
-            bloom->m_state = 0x16;
+            bloom->m_state = STATICSTEP_RELOCATE;
             return false;
         }
         return false;
-    case 0x16:
+    case STATICSTEP_RELOCATE:
         bloom->m_loadId = 0;
         if (!bloom->pad01[0]) {
             ((CStaticWorld *)bloom->m_data)->Relocate();
             bloom->pad01[0] = 1;
         }
-        bloom->m_state = 0x17;
+        bloom->m_state = LOADSTEP_READY;
         return true;
-    case 0x17: {
+    case LOADSTEP_READY: {
         // the head of the static world is also its set of animated textures
         for (int i = 0; i < ((CTexAnimSet *)bloom->m_data)->numActive; i++) {
             CTexAnim *anim = &((CTexAnimSet *)bloom->m_data)->anims[((CTexAnimSet *)bloom->m_data)->active[i]];
@@ -116,13 +118,13 @@ void __stdcall ReleaseStaticTrack(CB3StaticTrack *bloom)
     }
     bloom->m_loaded = false;
     bloom->m_data = 0;
-    if (g_memoryManager.mode == 0)
+    if (g_memoryManager.mode == MEMMODE_FRONT_END)
         g_memoryManager.m_menuStaticTrack.busy = 2;
-    else if (g_memoryManager.mode == 2)
+    else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
         g_memoryManager.m_crashStaticTrack.busy = 2;
     else
         g_memoryManager.m_raceStaticTrack.busy = 2;
     UnregisterValue(&bloom->m_bloomThreshold);
     UnregisterValue(&bloom->m_bloomIntensity);
-    bloom->m_state = 0x18;
+    bloom->m_state = LOADSTEP_RELEASED;
 }

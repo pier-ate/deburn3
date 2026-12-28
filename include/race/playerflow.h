@@ -44,6 +44,13 @@ struct CCamKey
     char           pad18[0x20 - 0x18];
 };
 
+enum ECameraTrackClock                  // CFlowCamera::mode: what decides which key is current. 2 acts as 1
+{
+    CAMTRACK_BY_PROGRESS = 0,           // how far the player has got in the race
+    CAMTRACK_BY_TIME     = 1,           // the manager's clock (the intro)
+    CAMTRACK_AFTERMATH   = 3            // no keys: Start only shows CAMVIEW_AFTERMATH
+};
+
 // A track of camera keys (which camera when) at CB3PlayerCameraManager+0x50. The first 16 bytes are the
 // request the flow states fill in (keys, count, mode, live flag); the runtime state follows it
 // (CFlowCameraTrack, 0x20 bytes in all, overlaying CB3PlayerCameraManager's padding at +0x60).
@@ -51,7 +58,7 @@ struct CFlowCamera
 {
     int  target;                        // +0x00 really CCamKey *keys
     int  time;                          // +0x04 really the number of keys
-    int  mode;                          // +0x08 0 = by race progress, 1/2 = by flow time, 3 = off
+    int  mode;                          // +0x08 ECameraTrackClock
     bool active;                        // +0x0C driven by the race (otherwise by the frame clock)
 
     void Start();                       // 0x166F80 (this=EBX)
@@ -68,6 +75,20 @@ struct CFlowCameraTrack : CFlowCamera
 
     CCamKey *Keys() const { return (CCamKey *)target; }
     bool Advance();                     // 0x167150 (this=EDI)
+};
+
+enum ECameraBlendClock                  // CFlowTimer::mode: the clock it counts
+{
+    BLENDCLOCK_GAME = 0,                // the manager's, slowed down with the game
+    BLENDCLOCK_REAL = 1,                // the manager's without the slow motion
+    BLENDCLOCK_OWN  = 2                 // one of its own, which stops while no blend is updated
+};
+enum ECameraBlendCurve                  // CFlowTimer::curve
+{
+    BLENDCURVE_LINEAR       = 0,
+    BLENDCURVE_VERY_SMOOTH  = 1,        // the smooth curve applied twice
+    BLENDCURVE_SPRING       = 2,        // the turn is linear, the place follows as if on a spring
+    BLENDCURVE_SMOOTH       = 3         // slow at both ends
 };
 
 // The move from one camera to another, at CB3PlayerCameraManager+0x920: how long it lasts, how far it is, and the poses it blends. The same
@@ -98,9 +119,9 @@ struct CFlowTimer
     // Expands in CB3BehaviourInterpolate::Prepare (slot 2 of vtable 0x3AA0C4): copies the camera pose into the timer's four pose records (+0x10, +0x60,
     // +0xB0, +0x100) and hands them to the flow's camera states.
     __forceinline bool Apply(const struct CCamOut *out);    // 0x0015D170
-    // 0x0015D090: this, 0xC and a flag on the stack (ret 0xC), mode in EAX, i170 in ECX, f168 in XMM0.
+    // 0x0015D090: this, `to` and `curve` on the stack (ret 0xC), mode in EAX, `from` in ECX, seconds in XMM0.
     // Must keep the order of the parameters, for its one caller (0x167150).
-    void Start(int i174, int i180, int i170, float f168, int mode);
+    void Start(int to, int curve, int from, float seconds, int mode);
     // 0x0015D7C0: this in EAX, pos and dt on the stack (ret 8). Advances the timer's two pose
     // records and damps the follow point pos towards the pose along the velocity at +0x150.
     void TrackPose(CVec4 *pos, float dt);
@@ -115,10 +136,57 @@ CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t);
 extern float g_camFollowGain;       // 0x3F7204 (1.0)
 extern float g_camFollowDamp;       // 0x3F7208 (15.0)
 
+// The first argument of g_playerFlows[..].Notify: what the camera of a player is to do. Most of them ask for one of the
+// CAMSTATE_ states; the state that is current decides (src/race/*camerastate.cpp). Not named: 0x13 (no state
+// answers it), 0x18 and 0x19 (nothing sends them).
+enum ECameraEvent
+{
+    CAMEVENT_BOOST           = 0,       // the player starts to boost: a shake
+    CAMEVENT_CRASHBREAKER    = 6,       // the player's own explosion: a shake
+    CAMEVENT_SHOW_TAKEDOWN   = 9,       // circle round the car just taken down
+    CAMEVENT_END_TAKEDOWN    = 0xA,     // and back to the player's car
+    CAMEVENT_SHOW_SIGNATURE  = 0xB,     // the same for a signature takedown, with two pictures
+    CAMEVENT_AFTERMATH       = 0xC,     // the end of a crash event: the flight over the wrecks
+    CAMEVENT_LEAVE_DEBUG     = 0xD,     // back from the free camera
+    CAMEVENT_WORLD_READY     = 0x17,    // leave the inactive state
+    CAMEVENT_CHANGE_VIEW     = 7,       // the button that switches between the two views
+    CAMEVENT_LOOK_BACK       = 8,       // sent again every frame while the button is held
+    CAMEVENT_INACTIVE        = 0xE,
+    CAMEVENT_INTRO           = 0xF,     // before the start
+    CAMEVENT_ROLLING_START   = 0x10,    // the countdown
+    CAMEVENT_IN_GAME         = 0x11,
+    CAMEVENT_OUTRO           = 0x12,    // the player has finished
+    CAMEVENT_REPLAY          = 0x14,
+    CAMEVENT_CRASH_MODE      = 0x15,
+    CAMEVENT_EDITOR          = 0x16
+};
+
 // Bits of CB3PlayerCameraManager::m_flags: bit n is set while sub-state n (CB3PlayerCameraManager::m_states[n]) is active.
 enum { PLAYERFLOW_FLAG_400 = 0x400, PLAYERFLOW_FLAG_2000 = 0x2000 };
 
 enum { kPlayerFlowNumStates = 20 };
+
+// The sub-states: the index into CB3PlayerCameraManager::m_states, the argument of SetActiveBehaviour, LeaveSubState and
+// TestFlag, and CFlowTimer::fromState / toState.
+enum ECameraView
+{
+    CAMVIEW_FREE       = 0,             // the free camera (CB3PlayerCameraStateDebug)
+    CAMVIEW_TAKEDOWN   = 1,             // at the car taken down
+    CAMVIEW_BEHIND     = 2,             // behind the player's car
+    CAMVIEW_LOOK_BACK  = 4,             // backwards from the car
+    CAMVIEW_BUMPER     = 5,             // forwards from the car
+    CAMVIEW_CRASH      = 6,
+    CAMVIEW_LAST_CRASH = 7,             // the crash shot before, to blend from
+    CAMVIEW_ROADSIDE   = 8,             // from the side of the road or ahead on it (m_trackSideMode)
+    CAMVIEW_BLEND      = 0xA,           // the glide between two others (m_timer)
+    CAMVIEW_KEY        = 0xB,           // the current key of a camera track (m_curKey)
+    CAMVIEW_NEXT_KEY   = 0xC,
+    CAMVIEW_AFTERMATH  = 0xD,           // the flight over the wrecks
+    CAMVIEW_SHAKE      = 0xF,           // added to another one: m_shake
+    CAMVIEW_START_1    = 0x11,          // the three cameras of the rolling start
+    CAMVIEW_START_2    = 0x12,
+    CAMVIEW_START_3    = 0x13
+};
 
 // A sub-state of the flow, as the flow calls it: slot 2 enters it with the flow's message
 // context, slot 3 leaves it. These are the cameras (CCameraBase, camera/camerarig.h).
@@ -201,7 +269,7 @@ struct CB3PlayerCameraManager : CStateMachine
     int              m_index;           // +0xC30 (0x1680FF: stride 0x1050 records at 0x737710)
     int              m_racer;           // +0xC34 index into g_raceState.racers / g_racerSlots
     int              m_keyCursor;       // +0xC38 the next key of the replay camera's table (Tick)
-    int              m_viewState;       // +0xC3C the sub-state of the view the player drives with: 2 (behind the car) or 5 (bumper)
+    int              m_viewState;       // +0xC3C the sub-state of the view the player drives with: CAMVIEW_BEHIND or CAMVIEW_BUMPER
     int              m_curState;             // +0xC40 current sub-state
     bool             m_live;             // +0xC44 sub-states are live (enter/leave are called)
     bool             m_fixedFov;        // +0xC45 the field of view is set back to 90 degrees each frame (only Setup's store, false, is known)

@@ -26,6 +26,15 @@ enum EMedal
     MEDAL_NONE   = 4,
 };
 
+// CB3FinishedScore::crashPickups: the pickups that a car took in a crash event and that change its total.
+enum ECrashPickups
+{
+    CRASHPICKUP_HALF       = 1,         // the heartbreaker
+    CRASHPICKUP_DOUBLE     = 2,
+    CRASHPICKUP_FOUR_TIMES = 4,
+    CRASHPICKUP_STEALER    = 8,         // the two players change their scores
+};
+
 // The score of a race. A racer has two: the running one, which begins its CRaceProgress, and the copy made when its race ends.
 struct CB3FinishedScore
 {
@@ -137,7 +146,7 @@ struct CAwardTracker
     char   *m_hitter;                   // +0x08 the traffic car's CB3TrafficVehicle record when m_byTraffic
     CRacer *m_racer;                    // +0x0C the other racer
 
-    void Credit(CScoreCombo *combo, CRacer *racer, unsigned char flagA, unsigned char flagB);
+    void Credit(CScoreCombo *combo, CRacer *racer, unsigned char psycheOut, unsigned char aftertouch);
 };
 
 // One entry of the history that only ScoreComboReset writes; no reader found.
@@ -157,6 +166,119 @@ enum EComboStep
     COMBOSTEP_NUDGE        = 4,         // a nudge from behind (message NUDGE!)
     COMBOSTEP_SLAM         = 5,
     COMBOSTEP_NONE         = 7,
+};
+
+// CScoreCombo::m_award, the messages in the middle of the screen: rows of g_awardRowTab (hud/primarymessage.cpp), which has each
+// one's text, and named after it. A higher number replaces a lower one.
+enum EAward
+{
+    AWARD_NONE                  = 0,
+    // 0x01 to 0x26 the stunts of a crash (g_scoreEvents, score/combo.cpp)
+    AWARD_CRASH_ESCAPE          = 0x27, // another's wreck near this car
+    AWARD_JUST_ESCAPED          = 0x28,
+    AWARD_EXTREME_ESCAPE        = 0x29,
+    AWARD_UNDER_RIVAL           = 0x2A, // a wreck flew over this car
+    AWARD_UNDER_CAR             = 0x2B,
+    AWARD_UNDER_VAN             = 0x2C,
+    AWARD_UNDER_TRUCK           = 0x2D,
+    AWARD_UNDER_RIG             = 0x2E,
+    AWARD_UNDER_BUS             = 0x2F,
+    AWARD_UNDER_L_TRAIN         = 0x30,
+    AWARD_UNDER_TRAM            = 0x31,
+    AWARD_UNDER_MONORAIL        = 0x32,
+    AWARD_UNDER_TRAILER         = 0x33,
+    AWARD_TAKEDOWN_DENIED       = 0x35,
+    AWARD_LUCKY_ESCAPE          = 0x36,
+    // 0x37 to 0x3F rubbing, grinding and tailgating, three each (g_comboEventMsg)
+    AWARD_RUBBING               = 0x37,
+    AWARD_GREAT_RUBBING         = 0x38,
+    AWARD_SUPER_RUBBING         = 0x39,
+    AWARD_GRINDING              = 0x3A,
+    AWARD_GREAT_GRINDING        = 0x3B,
+    AWARD_SUPER_GRINDING        = 0x3C,
+    AWARD_TAILGATING            = 0x3D,
+    AWARD_GREAT_TAILGATING      = 0x3E,
+    AWARD_SUPER_TAILGATING      = 0x3F,
+    AWARD_NUDGE                 = 0x40,
+    AWARD_BOOST_NUDGE           = 0x41,
+    AWARD_NUDGED                = 0x42, // the same for the car that was hit
+    AWARD_BOOST_NUDGED          = 0x43,
+    // 0x45 to 0x64 slams (g_slamMsgOwn, g_slamMsgVictim), 0x65 to 0x70 combos (g_comboRepeatMsg, g_comboRepeatMsgSlam)
+    // of each kind of slam the player's own four; the next four are the same for the car that was hit
+    AWARD_SLAM                  = 0x45,
+    AWARD_EXTREME_SLAM          = 0x46,
+    AWARD_BOOST_SLAM            = 0x47,
+    AWARD_EXTREME_BOOST_SLAM    = 0x48,
+    AWARD_T_BONE                = 0x4D,
+    AWARD_EXTREME_T_BONE        = 0x4E,
+    AWARD_BOOST_T_BONE          = 0x4F,
+    AWARD_EXTREME_BOOST_T_BONE  = 0x50,
+    AWARD_SHUNT                 = 0x55,
+    AWARD_EXTREME_SHUNT         = 0x56,
+    AWARD_BOOST_SHUNT           = 0x57,
+    AWARD_EXTREME_BOOST_SHUNT   = 0x58,
+    AWARD_SIDESWIPE             = 0x5D,
+    AWARD_EXTREME_SIDESWIPE     = 0x5E,
+    AWARD_BOOST_SIDESWIPE       = 0x5F,
+    AWARD_EXTREME_BOOST_SIDESWIPE = 0x60,
+    AWARD_DRIFT                 = 0x71,
+    AWARD_AIR                   = 0x72,
+    AWARD_ONCOMING              = 0x73,
+    AWARD_NEAR_MISS             = 0x74,
+    AWARD_GREAT_BOOSTING        = 0x75,
+    AWARD_LAP_LEADER            = 0x76,
+    AWARD_PERFECT_LAP           = 0x77,
+    AWARD_BURNING_LAP           = 0x78,
+    AWARD_BOOST_START           = 0x79,
+    AWARD_TOOK_5TH              = 0x7A, // to 0x7E, TOOK 1st
+    AWARD_TOOK_4TH              = 0x7B,
+    AWARD_TOOK_3RD              = 0x7C,
+    AWARD_TOOK_2ND              = 0x7D,
+    AWARD_TOOK_1ST              = 0x7E,
+    AWARD_CRASHED               = 0x7F,
+    AWARD_TAKEN_OUT             = 0x80,
+    AWARD_TAKEDOWN_AVENGED      = 0x81,
+    AWARD_SPEED_UP              = 0x83,
+    AWARD_TARGET_ELIMINATED_LOW = 0x84, // the same text as 0x85
+    AWARD_TARGET_ELIMINATED     = 0x85,
+    AWARD_ELIMINATED            = 0x86,
+    AWARD_RAGEBREAKER_AVAILABLE = 0x87,
+    AWARD_6TH_ELIMINATED        = 0x89, // to 0x8C, 3rd PLACE ELIMINATED
+    AWARD_ON_YOUR_TAIL          = 0x8D,
+    AWARD_LOSING_HIM            = 0x8E,
+    AWARD_HE_IS_LOSING_YOU      = 0x8F,
+    AWARD_TAKE_HIM_DOWN         = 0x90,
+    AWARD_TAKEDOWN_TARGET       = 0x91,
+    AWARD_DRIVING_SKILL_TROPHY  = 0x92,
+    AWARD_TAKEDOWN              = 0x93,
+    AWARD_CAR_TAKEDOWN          = 0x94, // to 0x9C: into the traffic, by ETrafficType
+    AWARD_VAN_TAKEDOWN          = 0x95,
+    AWARD_TRUCK_TAKEDOWN        = 0x96,
+    AWARD_BIG_RIG_TAKEDOWN      = 0x97,
+    AWARD_BUS_TAKEDOWN          = 0x98,
+    AWARD_L_TRAIN_TAKEDOWN      = 0x99,
+    AWARD_TRAM_TAKEDOWN         = 0x9A,
+    AWARD_MONORAIL_TAKEDOWN     = 0x9B,
+    AWARD_TRAILER_TAKEDOWN      = 0x9C,
+    AWARD_WALL_TAKEDOWN         = 0x9D,
+    AWARD_TAKEDOWNS_IN_A_ROW    = 0x9F, // to 0xA2: 2, 3, HOT STREAK, RAMPAGE
+    AWARD_DOUBLE_TAKEDOWN       = 0xA3, // to 0xA6: double, triple, 4-way, total
+    AWARD_REVENGE               = 0xA7,
+    AWARD_PSYCHE_OUT            = 0xA9,
+    AWARD_AFTERTOUCH_TAKEDOWN   = 0xAA, // to 0xAE: this, then double, triple, 4-way, total by aftertouch
+    AWARD_SIGNATURE_FIRST       = 0xAF, // one number for each of the 20 signature takedowns, all with the same text
+    AWARD_SIGNATURE_LAST        = 0xC2,
+    AWARD_BOOST_LOCKED          = 0xC3,
+    AWARD_RACEBREAKER_AVAILABLE = 0xC4,
+    AWARD_BRONZE_MEDAL          = 0xC5,
+    AWARD_SILVER_MEDAL          = 0xC6,
+    AWARD_GOLD_MEDAL            = 0xC7,
+    AWARD_INSTANT_BOOST         = 0xC8, // from here to 0xD0: what is picked up in a crash event, the only messages shown there
+    AWARD_CASH_BONUS            = 0xC9, // to 0xCB
+    AWARD_HEARTBREAKER          = 0xCC,
+    AWARD_CASH_MULTIPLIER       = 0xCD, // and 0xCE
+    AWARD_CRASHBREAKER          = 0xCF,
+    AWARD_STEALER               = 0xD0
 };
 
 enum

@@ -167,7 +167,7 @@ bool CVehicle::InitRacerSlotBase(void *racer)
     s->m_stuckTime = -1.0f;
     s->m_brakingHard = false;
     s->m_aheadOfTime = false;
-    s->m_playerPlace = 0;
+    s->m_playerPlace = PLAYERPLACE_NONE;
     s->m_comparedPlayer = 0;
     s->m_fullPhysics = true;
     s->m_lastFullPhysics = true;
@@ -211,7 +211,7 @@ void CAICarSlots::Update(int arg)
         if (!car->m_crashed) {
             // The two parts of the driver are cast, not taken with Planner() and Driver(): inline_depth is 0 here.
             CRacer *d = s->m_driver;
-            if (((CAIPlanner *)d->progress.planner)->m_attackMode == 5) {
+            if (((CAIPlanner *)d->progress.planner)->m_attackMode == ATTACK_MATCH_SPEED) {
                 car->SetSpeedAlongRoad();
             } else if (((CAIPlanner *)d->progress.planner)->m_wantsDrift && !IsNearZero(((CB3AIDriver *)d->progress.planner)->m_catchupAccel)) {
                 CVec4 v;
@@ -266,11 +266,11 @@ void CAICarSlots::Controls()
     CPlayerCar *car = (CPlayerCar *)this;
     CVehicle *s = (CVehicle *)this;
     s->m_brakingHard = false;
-    bool crashModeOver = car->m_racer->progress.finalScore.finishReason == 2 && g_game.IsCrashMode();
+    bool crashModeOver = car->m_racer->progress.finalScore.finishReason == FINISH_OUT && g_game.IsCrashMode();
     if (car->m_racer->progress.active && !crashModeOver) {
         if (car->m_racer->progress.state == RACESTATE_GRID)
             car->FollowSpeed();
-        else if (car->m_racer->progress.driveStage == 1)
+        else if (car->m_racer->progress.driveStage == DRIVESTAGE_RACING)
             car->GetRacingDrivingControls();
         else
             CPlayerCar::GetPreRaceDrivingControls(car);
@@ -402,8 +402,8 @@ void CPlayerCar::FollowSpeed()
     float steer = ClampF(d->progress.Driver().m_steerAngle * g_aiTuning.m_maxLock180XDegrees * -0.0055555557f, -1.0f, 1.0f);
     int st = m_powerslide;
     m_steer = steer;
-    if (st != 2 && st != 1)
-        m_powerslide = 4;
+    if (st != POWERSLIDE_RIGHT && st != POWERSLIDE_LEFT)
+        m_powerslide = POWERSLIDE_OFF;
     float diff = s->m_driver->progress.Driver().m_desiredSpeed - m_speed;
     if (diff > 1.0f) {
         m_pedal = 1.0f;
@@ -510,7 +510,7 @@ void CPlayerCar::GetRacingDrivingControls()
     CPlayerCar *self = this;
     CVehicle *c = (CVehicle *)this;
     CRacer *drv = c->m_driver;
-    bool drifting = drv->progress.Planner().m_attackMode != 0 && drv->progress.Planner().m_steering;
+    bool drifting = drv->progress.Planner().m_attackMode != ATTACK_NONE && drv->progress.Planner().m_steering;
     bool revving = c->m_gearbox.m_limit <= (c->m_gearbox.m_engineSpeed * 9.549296f);
     if (c->m_reverseTime != -1.0f) {
         BackOutOfTrouble(this, c);
@@ -581,11 +581,11 @@ void CPlayerCar::GetRacingDrivingControls()
     if (drv->progress.Planner().m_wantsDrift) {
         if (drv->progress.Driver().m_driftRight) {
             if (drv->progress.Driver().m_driftHeld) {
-                c->m_powerslide = 2;
+                c->m_powerslide = POWERSLIDE_RIGHT;
                 c->m_steer = 1.0f;
             }
         } else if (drv->progress.Driver().m_driftLeft && drv->progress.Driver().m_driftHeld) {
-            c->m_powerslide = 1;
+            c->m_powerslide = POWERSLIDE_LEFT;
             c->m_steer = -1.0f;
         }
         float diff = drv->progress.Driver().m_desiredSpeed - c->m_speed;
@@ -608,8 +608,8 @@ void CPlayerCar::GetRacingDrivingControls()
         goto ramp;
     } else {
         int st = c->m_powerslide;
-        if (st != 2 && st != 1)
-            c->m_powerslide = 4;
+        if (st != POWERSLIDE_RIGHT && st != POWERSLIDE_LEFT)
+            c->m_powerslide = POWERSLIDE_OFF;
         float diff = drv->progress.Driver().m_desiredSpeed - c->m_speed;
         if (diff > 1.0f) {
             c->m_pedal = 1.0f;
@@ -711,7 +711,7 @@ void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *ne
 // best and nearest must be the caller's locals, changed through the pointers.
 static __forceinline void NearestRacer(CPlayerCar *car, CVehicle *s, float *best, CRacer **nearest, int &i)
 {
-    s->m_playerPlace = 0;
+    s->m_playerPlace = PLAYERPLACE_NONE;
     s->m_distanceShare = 1.0f;
     for (i = 0; i < g_raceState.numLocal; i++) {
         CRacer *r = &g_raceState.racerPool[i];
@@ -875,7 +875,7 @@ void CPlayerCar::LeaveFullPhysics()
     memset(p160, 0, 0x60);
     v->m_contactSurface = 0;
     v->m_contactKind = 0;
-    m_powerslide = 0;
+    m_powerslide = POWERSLIDE_NONE;
     v->m_contactNormal.v = z;
     v->m_hitStrength = 0.0f;
     CRacer *r = c->m_driver;
@@ -891,13 +891,13 @@ void CPlayerCar::EnterFullPhysics()
 {
     CVehicle *s = (CVehicle *)this;
     CRacer *racer = m_racer;
-    if (racer->progress.roadSegment && (racer->progress.roadSegment->Node(racer->progress.roadNode)->m_flags & 7) == 5) {
+    if (racer->progress.roadSegment && (racer->progress.roadSegment->Node(racer->progress.roadNode)->m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED) {
         CB3AICar::PutBackOnRoad((CB3AICar *)s->m_driver, g_raceState.roadDirection);
         return;
     }
     CRacer *d = s->m_driver;
     float t;
-    if (d->progress.Planner().m_cornerKind == 0 && d->progress.Planner().m_cornerStage == 1)
+    if (d->progress.Planner().m_cornerKind == CORNER_REAL && d->progress.Planner().m_cornerStage == CORNERSTAGE_APEX)
         t = d->progress.Driver().m_roadTargetSpeed;
     else
         t = m_speed;
@@ -917,7 +917,7 @@ void CPlayerCar::UpdatePlayerPlace()
     CVehicle *f = (CVehicle *)this;
     CRacer *r = m_racer;
     if (r->progress.kind == RACERKIND_PLAYER) {
-        f->m_playerPlace = 1;
+        f->m_playerPlace = PLAYERPLACE_OWN;
         f->m_distanceShare = 0.0f;
         f->m_comparedPlayer = (signed char)r->progress.playerIndex;
         f->m_behindPlayer = false;
@@ -929,12 +929,12 @@ void CPlayerCar::UpdatePlayerPlace()
         f->m_comparedPlayer = r->progress.slot % 2;
     CRacer *other = g_raceState.numLocal ? &g_raceState.racerPool[f->m_comparedPlayer] : 0;
     if (f->m_driver->progress.IsAheadOf(&other->progress))
-        f->m_playerPlace = 2;
+        f->m_playerPlace = PLAYERPLACE_AHEAD;
     else
-        f->m_playerPlace = 3;
+        f->m_playerPlace = PLAYERPLACE_BEHIND;
     f->m_distanceShare = (f->m_playerDistSq[f->m_comparedPlayer] - krNearRangeInnerSq) * 5.5555556e-5f;
     f->m_distanceShare = ClampF(f->m_distanceShare, 0.0f, 1.0f);
-    f->m_behindPlayer = f->m_playerPlace == 3;
+    f->m_behindPlayer = f->m_playerPlace == PLAYERPLACE_BEHIND;
 }
 
 // ==== data this file owns ====

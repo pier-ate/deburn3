@@ -37,6 +37,13 @@ public:
     // The columns of the table.
     enum EColumn { COL_LOCK, COL_NAME, COL_MODE, COL_CAR_CLASS, COL_PLAYERS };
 
+    // The values of m_mode.
+    enum EMode
+    {
+        MODE_OPTIMATCH   = 0,           // the player chooses among the games that fit m_filter
+        MODE_QUICK_MATCH = 1            // joins the first game that fits
+    };
+
     // The values of m_state.
     enum EState
     {
@@ -92,7 +99,7 @@ public:
     int               m_roomIndex;                       // +0x191C the id being tried (Update)
     int               m_count;                      // +0x1920 sessions found
     void             *m_filter;                     // +0x1924 a SLobbyFilter (frontend/screenviews.h): which games to show
-    int               m_mode;                       // +0x1928
+    int               m_mode;                       // +0x1928 EMode
     unsigned          m_ownRank;                   // +0x192C
     int               m_cur;                        // +0x1930 the entry to fill next
     int               m_1934;                       // written, never read
@@ -123,14 +130,13 @@ bool OnlineListAddId(int id, int b, int c, int d, char flag, CB3OnlineOptimatchM
 int  __cdecl CompareGameEntries(const void *a, const void *b);                             // 0xAA1F0
 
 // The callback that ListGames (0x1BB370) calls for each game of the lobby.
-// `value` = the rank of the game's players, `level` = its mode, `kind`: low byte = video format (0x14 = 50 Hz, else 0x24), top byte =
-// language; `cls`: low byte = who may join (1..3: a rank at most 1000, 2000, 5000 away), second byte = the cars allowed; flags bits 1, 2, 4
-// reject the session.
-typedef bool (*OnlineAddGameFn)(const char *name, int id, int trackLo, unsigned value, int level, int players,
-                                int maxPlayers, int roomId, int kind, int cls, int trackHi, int trackExtra, int crashEventHi,
+// `rank` = the mean rank of the game's players, `gameMode` = CB3OnlineGameOptionsPage::EMode; `format`: low byte = video format
+// (0x14 = 50 Hz, else 0x24), top byte = language; `limits`: low byte = ERankLimit, second byte = the cars allowed.
+typedef bool (*OnlineAddGameFn)(const char *name, int id, int trackLo, unsigned rank, int gameMode, int players,
+                                int maxPlayers, int roomId, int format, int limits, int trackHi, int trackExtra, int crashEventHi,
                                 unsigned char flags, CB3OnlineOptimatchMenuPage *screen);
-bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
-                   int maxPlayers, int roomId, int kind, int cls, int trackHi, int trackExtra, int crashEventHi,
+bool OnlineAddGame(const char *name, int id, int trackLo, unsigned rank, int gameMode, int players,
+                   int maxPlayers, int roomId, int format, int limits, int trackHi, int trackExtra, int crashEventHi,
                    unsigned char flags, CB3OnlineOptimatchMenuPage *screen);                      // 0xA9A90
 
 #endif

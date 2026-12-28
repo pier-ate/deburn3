@@ -106,6 +106,7 @@ static __forceinline __m128 NormFastV(__m128 a)
 }
 
 #include "race/playerflow.h"
+#include "traffic/trafficcar.h"     // TRAFFICTYPE_
 #include "game/gameobj.h"
 #include "render/water.h"
 
@@ -141,7 +142,7 @@ CVec4 CCrashProp::GetVec() const
 // Must be `extern inline`.
 extern inline __declspec(noinline) bool CrashKindIsLow(const unsigned char *kind)
 {
-    return *kind == 2 || *kind == 0 || *kind == 1;
+    return *kind == SLOTTYPE_PLAYER_CAR || *kind == SLOTTYPE_AI_CAR || *kind == SLOTTYPE_NETWORK_CAR;
 }
 
 // FUNCTION: 0x0010c570
@@ -377,7 +378,7 @@ void __stdcall UpdateCrashDirector(CRecordTable *table, float dt)
                 if (t <= 0.5f) {
                     if (!((SCrashTableInit *)tbl)->m_crashStreamHeld) {
                         if (!((&tbl->rec[i])->f[1] < 2.0f) || (!((&tbl->rec[i])->f[2] > 0.0f) && !(car->vel.w > 5.0f) && !(CVec4(car->angVel).Length() > 1.0f))) {
-                            if (racer->progress.kind == 0) {
+                            if (racer->progress.kind == RACERKIND_PLAYER) {
                                 ((SCrashTableInit *)table)->m_crashStreamHeld = true;
                                 g_trackAudio.m_holdCrashStream = true;
                             }
@@ -655,17 +656,20 @@ struct IMvpCrashFlow
     virtual void Notify(int what, void *arg);
 };
 
+// SMvpCrashRec::quadrant: which end of this car hit which end of the other.
+enum ECrashEnds { ENDS_NOSE_TO_NOSE = 0, ENDS_NOSE_TO_TAIL = 1, ENDS_TAIL_TO_NOSE = 2, ENDS_TAIL_TO_TAIL = 3 };
+
 // One racer slot's crash record in the crash table (g_crashActionDirector + 0x110 + slot * 0x3C).
 struct SMvpCrashRec
 {
-    int   quadrant;     // +0x00 0 front to front, 1 its front to the other's back, 2 its back to the front, 3 back to back
+    int   quadrant;     // +0x00 ECrashEnds
     int   kind;         // +0x04 crash kind: 1..10 car pairs, 0xB wall, 0xC another slot's record
     int   quadA;        // +0x08 FindBoxSide of the own box
     int   edgeA;        // +0x0C
     int   quadB;        // +0x10 FindBoxSide of the other box
     int   edgeB;        // +0x14
     char  side;         // +0x18 hit at 45..135 degrees to the other's heading
-    char  hard;         // +0x19 the other is of type 3/4/5/8/11
+    char  hard;         // +0x19 the other is a truck, a big rig, a bus, a tram or a trailer
     char  fast;         // +0x1A over 130 mph
     char  pad1B;
     int   otherType;    // +0x1C the traffic car's m_type; 1 for a racer's car
@@ -705,7 +709,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
     SMvpCrashRec *rec = &((SMvpCrashTable *)table)->recs[slot];
     rec->kind = 0;
     if (racer->progress.slot != slot) {
-        if (racer->progress.kind != 0)
+        if (racer->progress.kind != RACERKIND_PLAYER)
             return;
         rec->kind = 0xC;
         ((IMvpCrashFlow *)&g_playerFlows[racer->progress.playerIndex])->Notify(0x13, rec);
@@ -715,7 +719,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
         return;
     CrashAt<char>(table, 0xD) = 0;
     CRacer *r2 = c->m_racer;
-    bool player = r2 && r2->progress.kind == 0;
+    bool player = r2 && r2->progress.kind == RACERKIND_PLAYER;
     float b;        // the kick strength (must be one variable); unset if the quadrant is out of range, in the original too
     const CSlotContact *pair = (const CSlotContact *)contactPair;
     if (pair) {
@@ -765,27 +769,28 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
                 flags = 8;
             const CEntitySlot *other = ((const CSlotContact *)contactPair)->b;
             char ty = other->type;
-            if (ty == 4)
+            if (ty == SLOTTYPE_WRECK)
                 rec->otherType = CrashAt<int>(other->obj, 0x2420);
-            else if (ty == 3)
+            else if (ty == SLOTTYPE_TRAFFIC)
                 rec->otherType = CrashAt<signed char>(other->obj, 0x173);
             else
-                rec->otherType = 1;
-            int k = rec->otherType;
-            if (k == 3 || k == 4 || k == 5 || k == 8 || k == 11)
+                rec->otherType = TRAFFICTYPE_CAR;
+            int type = rec->otherType;
+            if (type == TRAFFICTYPE_TRUCK || type == TRAFFICTYPE_BIG_RIG || type == TRAFFICTYPE_BUS || type == TRAFFICTYPE_TRAM
+                || type == TRAFFICTYPE_TRAILER)
                 rec->hard = 1;
             else
                 rec->hard = 0;
             if (la.z > 0.0f) {
                 if (lb.z > 0.0f)
-                    rec->quadrant = 0;
+                    rec->quadrant = ENDS_NOSE_TO_NOSE;
                 else
-                    rec->quadrant = 1;
+                    rec->quadrant = ENDS_NOSE_TO_TAIL;
             } else {
                 if (lb.z > 0.0f)
-                    rec->quadrant = 2;
+                    rec->quadrant = ENDS_TAIL_TO_NOSE;
                 else
-                    rec->quadrant = 3;
+                    rec->quadrant = ENDS_TAIL_TO_TAIL;
             }
         }
         SCrashModeObj *t = (SCrashModeObj *)table;
@@ -837,8 +842,8 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
             goto tail;
         }
         switch (rec->quadrant) {
-        case 0:
-        case 3:
+        case ENDS_NOSE_TO_NOSE:
+        case ENDS_TAIL_TO_TAIL:
             if (!rec->hard && (rng->Next() & 1)) {
                 b = t->m_ramSide;
                 rec->kind = 4;
@@ -853,7 +858,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
                 }
             }
             break;
-        case 1:
+        case ENDS_NOSE_TO_TAIL:
             if (!rec->hard && (rng->Next() & 1)) {
                 b = t->m_ramFrontCorner;
                 flags |= 1;
@@ -868,7 +873,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
                 rec->kind = 9;
             }
             break;
-        case 2:
+        case ENDS_TAIL_TO_NOSE:
             b = t->m_ramBackCorner;
             flags |= 2;
             rec->kind = 10;
@@ -890,7 +895,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
         rec->kind = 0xB;
     }
 tail:
-    if (racer->progress.kind == 2) {
+    if (racer->progress.kind == RACERKIND_NETWORK) {
         rec->time = crashMode ? 15.0f : 7.0f;
         rec->f2C = krBombShare;
         rec->f38 = 0.0f;
@@ -910,7 +915,7 @@ tail:
         rec->i34 = 0;
         rec->f24 = 0.0f;
     }
-    if (racer->progress.kind == 0)
+    if (racer->progress.kind == RACERKIND_PLAYER)
         ((IMvpCrashFlow *)&g_playerFlows[racer->progress.playerIndex])->Notify(0x13, rec);
 }
 
@@ -1021,35 +1026,35 @@ static __forceinline void SubBoxCentre(CVec4 &out, const CVec4 *at, const SHitBo
 // the more likely it begins to smoke or burn (pointMask). One kind of traffic vehicle (id 0x77042838671E0800) blows up, with a
 // chance that depends on the speed, the energy and how squarely it is hit in the middle (0x10EC10). Otherwise the other
 // car may go to its last damage state (IgniteVehicle).
-// 0x930 and 2 are masks of vehicle kinds (m_type). The box corners must be copied through .v. Either car can be a racer's,
-// of which only the members up to +0x1360 and those of CVehicle may be read.
+// The masks of traffic types (m_type): 0x930 = big rig, bus, tram and trailer, 2 = car.
+// The box corners must be copied through .v. Either car can be a racer's, of which only the members up to +0x1360 and those of CVehicle may be read.
 void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hit)
 {
     char sa = hit->m_a->m_state;
-    bool aStatic = sa == 2 || sa == 0 || sa == 1;
+    bool aIsRacer = sa == SLOTTYPE_PLAYER_CAR || sa == SLOTTYPE_AI_CAR || sa == SLOTTYPE_NETWORK_CAR;
     char sb = hit->m_b->m_state;
-    bool bStatic = sb == 2 || sb == 0 || sb == 1;
+    bool bIsRacer = sb == SLOTTYPE_PLAYER_CAR || sb == SLOTTYPE_AI_CAR || sb == SLOTTYPE_NETWORK_CAR;
     CPoolCar *carA = hit->m_a->m_car;
     CPoolCar *carB = hit->m_b->m_car;
     CPoolCar *dyn, *oth;
-    float local58, fval;
+    float hardness, wornness;
     if (hit->m_energy > krSmallHitEnergyMin) {
         float e = (hit->m_energy - krSmallHitEnergyMin) * 4e-05f;
-        if (aStatic || ((1 << carA->m_type) & 2)) {
+        if (aIsRacer || ((1 << carA->m_type) & 2)) {
             if (CrashRand(rng, carA->m_damage->fx.totalWear - 0.5f) && CrashRand(rng, e))
                 carA->m_damage->pointMask |= 0xF0;
         }
-        if (bStatic || ((1 << carB->m_type) & 2)) {
+        if (bIsRacer || ((1 << carB->m_type) & 2)) {
             if (CrashRand(rng, carB->m_damage->fx.totalWear - 0.5f) && CrashRand(rng, e))
                 carB->m_damage->pointMask |= 0xF0;
         }
     }
-    if (aStatic) {
-        if (bStatic)
+    if (aIsRacer) {
+        if (bIsRacer)
             return;
         dyn = carB;
         oth = carA;
-    } else if (!bStatic) {
+    } else if (!bIsRacer) {
         unsigned ma = 1u << carA->m_type;
         if ((ma & 0x930) == 0 || ((1 << carB->m_type) & 2) == 0) {
             if (((1 << carB->m_type) & 0x930) == 0)
@@ -1060,8 +1065,8 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
         } else {
             oth = carB;
         }
-        local58 = (hit->m_energy - krPartEnergyMin) * 2.5e-05f;
-        fval = (oth->m_damage->fx.totalWear - 0.5f) * 2.0f;
+        hardness = (hit->m_energy - krPartEnergyMin) * 2.5e-05f;
+        wornness = (oth->m_damage->fx.totalWear - 0.5f) * 2.0f;
         goto tail;
     } else {
         dyn = carA;
@@ -1097,10 +1102,10 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
             }
         }
     }
-    local58 = (hit->m_energy - krHitEnergyMin) * 2e-05f;
-    fval = (oth->m_damage->fx.totalWear - krHitFlatMin) * 1.6666666f;
+    hardness = (hit->m_energy - krHitEnergyMin) * 2e-05f;
+    wornness = (oth->m_damage->fx.totalWear - krHitFlatMin) * 1.6666666f;
 tail:
-    if ((oth->m_damage->pending & 0x10) == 0 && CrashRandMix(rng, fval, local58))
+    if ((oth->m_damage->pending & 0x10) == 0 && CrashRandMix(rng, wornness, hardness))
         IgniteVehicle(&hit->m_pos, (CVehicle *)oth);
 }
 

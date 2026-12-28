@@ -38,45 +38,45 @@
 #define NAMESCREEN  (reinterpret_cast<CB3OnlineDupNameMenuPage *>(&g_screenMgr.m_onlineDupNameMenu))    // 0x564438
 
 // FUNCTION: 0x0006cc60
-// msg 3 = enter (sets the country and language codes from g_language and opens the form), msg 5 = a result of the shown
-// screen (b); s->m_screen is that screen: 0 the first page, 1 the second, 2 the choice of another name, 3 the account is made. A
-// finished account's name and password are copied for the sign-in.
+// Entering empties the form, sets the country and language codes from the game's language and opens the first page. A finished
+// account's name and password are copied for the sign-in.
 void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
 {
     CB3OnlineCreateAccountState *s = this;
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {
-        case 1:                         // done: on to the next screen
+        case CFeFade::RESULT_DONE:      // on to the next screen
             switch (s->m_screen) {
-            case 0:
-                s->m_screen = 1;
+            case SCREEN_FIRST_PAGE:
+                s->m_screen = SCREEN_SECOND_PAGE;
                 EaDobShow(DOBSCREEN);
                 break;
-            case 1:
-                s->m_screen = 3;
+            case SCREEN_SECOND_PAGE:
+                s->m_screen = SCREEN_MESSAGE;
                 break;
-            case 2:
-                s->m_screen = 3;
+            case SCREEN_OTHER_NAME:
+                s->m_screen = SCREEN_MESSAGE;
                 break;
-            case 3:
+            case SCREEN_MESSAGE:
+                // The account is made: sign in with it.
                 {
                     s->m_created = 1;
-                    const char *p = s->m_name;
+                    const char *src = s->m_name;
                     char *dst = g_menuFlow.m_onlineLoginToLobby.m_name;
                     char ch;
                     do {
-                        ch = *p;
+                        ch = *src;
                         *dst = ch;
-                        p++;
+                        src++;
                         dst++;
                     } while (ch != 0);
                     dst = g_menuFlow.m_onlineLoginToLobby.m_password;
-                    p = s->m_password;
+                    src = s->m_password;
                     do {
-                        ch = *p;
+                        ch = *src;
                         *dst = ch;
-                        p++;
+                        src++;
                         dst++;
                     } while (ch != 0);
                     g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
@@ -85,53 +85,53 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             }
             break;
 
-        case 3:                         // back
+        case CFeFade::RESULT_BACK:
             switch (s->m_screen) {
-            case 0:
+            case SCREEN_FIRST_PAGE:
                 g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
                 break;
-            case 1:
-                s->m_screen = 0;
+            case SCREEN_SECOND_PAGE:
+                s->m_screen = SCREEN_FIRST_PAGE;
                 EaFormShow(FORMSCREEN, false);
                 break;
-            case 2:
-                s->m_screen = 0;
+            case SCREEN_OTHER_NAME:
+                s->m_screen = SCREEN_FIRST_PAGE;
                 EaFormShow(FORMSCREEN, false);
                 break;
             }
             break;
 
-        case 0x19:
+        case CFeFade::RESULT_OPEN_KEYBOARD:
             return;
 
-        case 0x22:                      // the name is taken
-            s->m_screen = 2;
+        case CFeFade::RESULT_NAME_TAKEN:
+            s->m_screen = SCREEN_OTHER_NAME;
             NAMESCREEN->Activate(true, false);
             break;
 
-        case 0x1B:                      // a text was typed on the keyboard
+        case CFeFade::RESULT_KEYBOARD_DONE:
             switch (s->m_screen) {
-            case 2:
+            case SCREEN_OTHER_NAME:
                 NAMESCREEN->ConfirmName();
                 break;
-            case 1:
+            case SCREEN_SECOND_PAGE:
                 DOBSCREEN->OnKeyboardDone();
                 break;
-            case 0:
+            case SCREEN_FIRST_PAGE:
                 FORMSCREEN->OnKeyboardDone();
                 break;
             }
             break;
 
-        case 0x1A:                      // the keyboard was cancelled
+        case CFeFade::RESULT_KEYBOARD_LEFT:
             switch (s->m_screen) {
-            case 2:
+            case SCREEN_OTHER_NAME:
                 NAMESCREEN->CloseCursor();
                 break;
-            case 1:
+            case SCREEN_SECOND_PAGE:
                 DOBSCREEN->FinishEmail();
                 break;
-            case 0:
+            case SCREEN_FIRST_PAGE:
                 FORMSCREEN->OnKeyboardCancel();
                 break;
             }
@@ -140,49 +140,49 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case STATEMSG_ENTER:
-        s->m_screen = 0;
+        s->m_screen = SCREEN_FIRST_PAGE;
         s->m_created = 0;
         s->m_name[0] = 0;
         s->m_password[0] = 0;
         s->m_email[0] = 0;
         switch (g_language) {
-        case 0:
+        case LANGUAGE_ENGLISH_UK:
             strcpy(s->m_country, "uk");
             strcpy(s->m_language, "en");
             break;
-        case 2:
+        case LANGUAGE_JAPANESE:
             strcpy(s->m_country, "ja");
             strcpy(s->m_language, "ja");
             break;
-        case 3:
+        case LANGUAGE_GERMAN:
             strcpy(s->m_country, "de");
             strcpy(s->m_language, "de");
             break;
-        case 4:
+        case LANGUAGE_FRENCH:
             strcpy(s->m_country, "fr");
             strcpy(s->m_language, "fr");
             break;
-        case 5:
+        case LANGUAGE_SPANISH:
             strcpy(s->m_country, "es");
             strcpy(s->m_language, "es");
             break;
-        case 6:
+        case LANGUAGE_ITALIAN:
             strcpy(s->m_country, "it");
             strcpy(s->m_language, "it");
             break;
-        case 7:
+        case LANGUAGE_KOREAN:
             strcpy(s->m_country, "ko");
             strcpy(s->m_language, "ko");
             break;
-        case 9:
+        case LANGUAGE_PORTUGUESE:
             strcpy(s->m_country, "pt");
             strcpy(s->m_language, "pt");
             break;
-        case 10:
+        case LANGUAGE_DUTCH:
             strcpy(s->m_country, "nl");
             strcpy(s->m_language, "nl");
             break;
-        case 11:
+        case LANGUAGE_SWEDISH:
             strcpy(s->m_country, "sv");
             strcpy(s->m_language, "sv");
             break;
@@ -191,9 +191,10 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
             strcpy(s->m_language, "en");
             break;
         }
+        // The date of birth to start from, 1 January 1992; no mails, a man, the terms not accepted.
         s->m_month = 1;
         s->m_day = 1;
-        s->m_year = 0x7C8;
+        s->m_year = 1992;
         s->m_spamA = 0;
         s->m_spamB = 0;
         s->m_male = 1;

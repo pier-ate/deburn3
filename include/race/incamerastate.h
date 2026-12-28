@@ -10,9 +10,15 @@ class CB3PlayerCameraStateInGame : public CState
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
 
+    enum EPhase
+    {
+        PHASE_DRIVING   = 0,
+        PHASE_SIGNATURE = 2                 // a signature takedown is shown
+    };
+
     CRandom m_random;                       // +0x18 seeded by the INIT message, not read here
-    float m_time;                           // +0x20 real time since the signature takedown was shown (phase 2)
-    int   m_phase;                          // +0x24 2 = a signature takedown is shown
+    float m_time;                           // +0x20 real time since the signature takedown was shown
+    int   m_phase;                          // +0x24 EPhase
     int   m_step;                           // +0x28 how many of its two pictures have been taken
     int   m_slot;                           // +0x2C slot of the car taken down (from the notify's b)
     bool  m_lookBack;                       // +0x30 notify 8 this frame

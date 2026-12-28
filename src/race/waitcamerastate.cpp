@@ -24,6 +24,7 @@
 #include "cg1/statemachine.h"
 
 #include "race/flowstates.h"     // CB3PlayerCameraStateInactive
+#include "race/playerflow.h"     // ECameraEvent
 
 static const CgsID kNextDefault = 0xBA38E6DC828A38A1ui64;
 static const CgsID kNext0F      = 0xBA38E6DCF8C737FFui64;
@@ -45,16 +46,16 @@ void CB3PlayerCameraStateInactive::OnMessage(int msg, int context, int a, int b)
     }
     case STATEMSG_NOTIFY:
         switch (a) {
-        case 0x0F:
+        case CAMEVENT_INTRO:
             m_next = kNext0F;
             break;
-        case 0x11:
+        case CAMEVENT_IN_GAME:
             m_next = kNext11;
             break;
-        case 0x14:
+        case CAMEVENT_REPLAY:
             m_next = kNext14;
             break;
-        case 0x17:
+        case CAMEVENT_WORLD_READY:
             ((CStateMachine *)context)->SetState(m_next, 0);
             break;
         }

@@ -103,7 +103,7 @@ void Set2DZTest(bool enable);         // 0x001C8690 (state2d.cpp)
 void Set2DStateB(int index);            // 0x001C83D0
 
 // 0x18F060: draws the tag (see DrawTagSprite below).
-void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
+void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int place, int racer, int viewer,
                              float scale, int money, bool moneyTag, float flagScale);
 
 // DrawRacePositions calls CVec4::Length (0x13C10); it must do so through this wrapper, which must be inline and never
@@ -230,7 +230,7 @@ extern float g_hudTagHeight;            // 0x00494E70 the height of the car whos
 extern unsigned short g_hudTagName[64]; // 0x00494E78 (the last character is forced to 0)
 
 // 0x18F060: draws the tag.
-void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
+void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int place, int racer, int viewer,
                              float scale, int money, bool moneyTag, float flagScale);
 
 // What the `tags` pointers of this file are: the race positions (world+0x126B50) and behind them a text for each car.
@@ -391,12 +391,12 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 //   a money tag (moneyTag) is the amount, the car's name under it and an upright line beside both. It takes its colour from the
 //   amount; as `scale` grows it fades in up to 0.5 and out from 1.25 to 1.75, but the one caller always passes 0.5;
 //   a rival's tag is a triangle when far away and `text` when near, as `enabled` and the style (positionType, from the game mode)
-//   say, with a bar for the car's health (style 3) and the racer's name (styles 4 and 5, or a local player). It is red for
+//   say (ETagStyle), with a bar for the car's health and the racer's name (always for a local player). It is red for
 //   a racer with a revenge due and orange for the one just hit.
 // - Draws the triangle or the text, then the money tag's name and line, the health bar, the racer's name.
-// `tags` is the CB3RacePosition, `a` the tag's place in the drawing order, `b` the racer it is for, `c` the local racer who sees
+// `tags` is the CB3RacePosition, `place` the tag's place in the drawing order, `racer` whose tag it is, `viewer` the local racer who sees
 // it. `flagScale` is where the text lies: 0 = to the right of the point, 0.5 = its middle on it.
-void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
+void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int place, int racer, int viewer,
                              float scale, int money, bool moneyTag, float flagScale)
 {
     CViewCamera *view = g_graphicsManager.m_currentView;
@@ -422,10 +422,10 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     CTagV4 clip;
     TagTransformPoint(&clip, &p, &clipM);
 
-    if (b != 0) {
-        if (!TAG_PROGRESS((void *)b)->active)
+    if (racer != 0) {
+        if (!TAG_PROGRESS((void *)racer)->active)
             return;
-        if (TAG_STATE((void *)b) == 0)
+        if (TAG_STATE((void *)racer) == RACESTATE_GRID)
             return;
     }
     CVec4 vp;                   // the tag in view space; x and y are then replaced by the screen position
@@ -442,17 +442,17 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
     if (moneyTag)
         box = false;
     else {
-        if (((CB3RacePosition *)tags)->enabled[a] == 0) {
+        if (((CB3RacePosition *)tags)->enabled[place] == 0) {
             box = true;
             if (z < krTagBarZ && ((CB3RacePosition *)tags)->count == 1) {
                 box = false;
-                ((CB3RacePosition *)tags)->enabled[a] = 1;
+                ((CB3RacePosition *)tags)->enabled[place] = 1;
             }
         } else {
             box = false;
             if (krTagBarZ < z && ((CB3RacePosition *)tags)->count == 1) {
                 box = true;
-                ((CB3RacePosition *)tags)->enabled[a] = 0;
+                ((CB3RacePosition *)tags)->enabled[place] = 0;
             }
         }
     }
@@ -507,33 +507,33 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         col2.w = alpha;
     } else {
         switch (((CB3RacePosition *)tags)->positionType) {
-        case 1:
+        case TAGSTYLE_PLAIN:
             col1 = kTagBlue;
             box = true;
-            if (TAG_FLAG((void *)b) == 0)
+            if (TAG_FLAG((void *)racer) == RACERKIND_PLAYER)
                 name = true;
             break;
-        case 2:
-            if (TAG_STATE((void *)b) == 3)
+        case TAGSTYLE_REVENGE:
+            if (TAG_STATE((void *)racer) == RACESTATE_FINISHED)
                 box = true;
-            if (TAG_FLAG((void *)b) == 0)
+            if (TAG_FLAG((void *)racer) == RACERKIND_PLAYER)
                 name = true;
-            if (TAG_PROGRESS((void *)c)->CheckIfNeedRevenge(TAG_PROGRESS((void *)b)))
+            if (TAG_PROGRESS((void *)viewer)->CheckIfNeedRevenge(TAG_PROGRESS((void *)racer)))
                 col1 = kTagRed;
-            else if (b == TAG_COMBO((void *)c)->CurrentEvent())
+            else if (racer == TAG_COMBO((void *)viewer)->CurrentEvent())
                 col1 = kTagOrange;
             else
                 col1 = g_hudManager.textColour * kTagDim;
             break;
-        case 4: {
-            if (TAG_STATE((void *)b) == 3)
+        case TAGSTYLE_REVENGE_NAMED: {
+            if (TAG_STATE((void *)racer) == RACESTATE_FINISHED)
                 box = true;
             bool mine;          // must be set in two cases
-            if (b == TAG_COMBO((void *)c)->CurrentEvent())
+            if (racer == TAG_COMBO((void *)viewer)->CurrentEvent())
                 mine = true;
             else
                 mine = false;
-            if (TAG_PROGRESS((void *)c)->CheckIfNeedRevenge(TAG_PROGRESS((void *)b)))
+            if (TAG_PROGRESS((void *)viewer)->CheckIfNeedRevenge(TAG_PROGRESS((void *)racer)))
                 col1 = kTagRed;
             else if (mine)
                 col1 = kTagOrange;
@@ -542,10 +542,10 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             name = true;
             break;
         }
-        case 5:
-            if (TAG_STATE((void *)b) == 3)
+        case TAGSTYLE_FINISHED:
+            if (TAG_STATE((void *)racer) == RACESTATE_FINISHED)
                 box = true;
-            if (TAG_FINISHED((void *)b)) {
+            if (TAG_FINISHED((void *)racer)) {
                 col1 = kTagRed;
                 name = true;    // must be written in both cases
                 box = true;
@@ -554,10 +554,10 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                 name = true;
             }
             break;
-        case 3:
+        case TAGSTYLE_HEALTH:
             healthBar = !box;
             box = true;
-            if (0.1f >= TAG_HEALTH((void *)b))
+            if (0.1f >= TAG_HEALTH((void *)racer))
                 col1 = kTagRed;
             else
                 col1 = kTagBlue;
@@ -646,7 +646,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             inv = 0.5f;
         float base = inv * 16.0f + sy;
         CVec4 barCol;
-        if (0.1f >= TAG_HEALTH((void *)b))
+        if (0.1f >= TAG_HEALTH((void *)racer))
             barCol = kTagRed;
         else
             barCol = g_hudManager.textColour * kTagDim;
@@ -660,7 +660,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         Draw2DFlatRects(&s_black, &org, rr, 1);
         rr[0].x = x0 + inv;
         rr[0].y = base;
-        float fill = TAG_HEALTH((void *)b) * 32.0f;
+        float fill = TAG_HEALTH((void *)racer) * 32.0f;
         rr[1].x = fill * inv + rr[0].x;
         rr[1].y = inv * 4.0f + base;
         CVec2 org2(0.0f, 0.0f);
@@ -680,7 +680,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         textScale.x = 0.03f;
         textScale.y = 0.03f;
         CVec2 pivot(0.5f, 1.0f);
-        unsigned short *who = ((CRacer *)b)->progress.name;
+        unsigned short *who = ((CRacer *)racer)->progress.name;
         spr.SetupStyledTextB(0.0f, 0.0f, lineH, &anchor, &pivot, who, &textScale, 2, &col1, g_graphicsManager.m_font);
         TagDrawSprite(spr, out);
     }

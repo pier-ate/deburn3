@@ -22,6 +22,24 @@ enum EVoiceMode
     VOICE_OFF      = 2,         // microphone and speaker masks cleared
 };
 
+// How this player talks, as CNetComms::GetVoiceIcon answers it.
+enum
+{
+    VOICEICON_NONE     = 0,     // no headset, or no voice chat
+    VOICEICON_HEADSET  = 2,
+    VOICEICON_OFF      = 4,
+    VOICEICON_SPEAKERS = 5
+};
+
+// The voice state that the consoles send each other for the lobby's table (CNetMsgVoiceState).
+enum
+{
+    VOICESTATE_NONE     = 0,
+    VOICESTATE_HEADSET  = 1,
+    VOICESTATE_SPEAKERS = 2,
+    VOICESTATE_OFF      = 4
+};
+
 // One remote talker, 0x1C bytes.
 struct SVoicePeer
 {

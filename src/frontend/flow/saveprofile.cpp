@@ -34,10 +34,9 @@
 void FlowPickNext();                    // 0x64500 (awards.cpp)
 
 // FUNCTION: 0x00068d00 ?OnMessage@CB3MyBurnoutProfileSaveState@@UAEXHHHH@Z
-// Enter: opens the screen (its flag = c != 0). Update: runs the save system. Results: 3 = back (to the next flow
-// state, or 0x338), 0x1A/0x1B = the keyboard was left / the name typed, 0x2E..0x3C = events of the save system,
-// handed to ProcessSavePageCardEvent; 0x31 in sub-states 0/2/4/12 closes the message box, in 9/13/14 shows message 1.
-// The order of the cases and case 0x19 must stay (as in 0x68C50).
+// Entering opens the screen (with c set it asks first); every frame the save system runs, and its events go to the screen. Back
+// leads to the profile menu, or on after an event if the player came here from the autosave.
+// The order of the cases and RESULT_OPEN_KEYBOARD must stay (as in 0x68C50).
 void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
 {
     // The screen at +0x17E4 (0x55AB74, read at 0x68DC4), not its neighbour at +0x17D8 (0x55AB68).
@@ -45,7 +44,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 3:
+        case CFeFade::RESULT_BACK:
             if (g_saveFromStart) {
                 g_saveFromStart = false;
                 FlowPickNext();
@@ -53,49 +52,56 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
             }
             g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             return;
-        case 0x19:
+        case CFeFade::RESULT_OPEN_KEYBOARD:
             CONV_ALIGN_NEED();      // ONLY-MATCHING
             return;
-        case 0x31:
+        case SAVEEVENT_NO_DEVICE:
+            // Whatever the screen asked, there is no save device any more: close the question or the keyboard.
             switch (flow->m_step) {
-            case 0: case 2: case 4: case 12:
-                flow->m_step = 1;
+            case CB3MyBurnoutProfileSavePage::STEP_SEARCH:
+            case CB3MyBurnoutProfileSavePage::STEP_NO_SPACE:
+            case CB3MyBurnoutProfileSavePage::STEP_CHOOSE_SLOT:
+            case CB3MyBurnoutProfileSavePage::STEP_ASK_OVERWRITE:
+                flow->m_step = CB3MyBurnoutProfileSavePage::STEP_NO_DEVICE;
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
                 return;
-            case 1: case 5: case 10:
+            case CB3MyBurnoutProfileSavePage::STEP_NO_DEVICE:
+            case CB3MyBurnoutProfileSavePage::STEP_SAVING:
+            case CB3MyBurnoutProfileSavePage::STEP_FORMATTING:
                 return;
-            case 9: case 13:
-                flow->m_step = 1;
-                ShowSaveMessage(flow, 1);
+            case CB3MyBurnoutProfileSavePage::STEP_ASK_FORMAT:
+            case CB3MyBurnoutProfileSavePage::STEP_UNUSABLE:
+                flow->m_step = CB3MyBurnoutProfileSavePage::STEP_NO_DEVICE;
+                ShowSaveMessage(flow, CB3MyBurnoutProfileSavePage::MESSAGE_NONE);
                 return;
-            case 14:
-                flow->m_step = 1;
-                ShowSaveMessage(flow, 1);
+            case CB3MyBurnoutProfileSavePage::STEP_TYPE_NAME:
+                flow->m_step = CB3MyBurnoutProfileSavePage::STEP_NO_DEVICE;
+                ShowSaveMessage(flow, CB3MyBurnoutProfileSavePage::MESSAGE_NONE);
                 g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
                 return;
             }
             return;
-        case 0x30: ProcessSavePageCardEvent(flow, 0x30); return;
-        case 0x2E: ProcessSavePageCardEvent(flow, 0x2E); return;
-        case 0x32: ProcessSavePageCardEvent(flow, 0x32); return;
-        case 0x35: ProcessSavePageCardEvent(flow, 0x35); return;
-        case 0x34: ProcessSavePageCardEvent(flow, 0x34); return;
-        case 0x36: ProcessSavePageCardEvent(flow, 0x36); return;
-        case 0x37: ProcessSavePageCardEvent(flow, 0x37); return;
-        case 0x38: ProcessSavePageCardEvent(flow, 0x38); return;
-        case 0x39: ProcessSavePageCardEvent(flow, 0x39); return;
-        case 0x3C: ProcessSavePageCardEvent(flow, 0x3C); return;
-        case 0x3B: ProcessSavePageCardEvent(flow, 0x3B); return;
-        case 0x2F: ProcessSavePageCardEvent(flow, 0x2F); return;
-        case 0x3A: ProcessSavePageCardEvent(flow, 0x3A); return;
-        case 0x1B:
+        case SAVEEVENT_DEVICE_READY:  ProcessSavePageCardEvent(flow, SAVEEVENT_DEVICE_READY); return;
+        case SAVEEVENT_ROOM:          ProcessSavePageCardEvent(flow, SAVEEVENT_ROOM); return;
+        case 0x32:                    ProcessSavePageCardEvent(flow, 0x32); return;
+        case SAVEEVENT_SAVED:         ProcessSavePageCardEvent(flow, SAVEEVENT_SAVED); return;
+        case SAVEEVENT_SAVE_FAILED:   ProcessSavePageCardEvent(flow, SAVEEVENT_SAVE_FAILED); return;
+        case SAVEEVENT_LOAD_FAILED:   ProcessSavePageCardEvent(flow, SAVEEVENT_LOAD_FAILED); return;
+        case 0x37:                    ProcessSavePageCardEvent(flow, 0x37); return;
+        case SAVEEVENT_SLOTS_READ:    ProcessSavePageCardEvent(flow, SAVEEVENT_SLOTS_READ); return;
+        case 0x39:                    ProcessSavePageCardEvent(flow, 0x39); return;
+        case SAVEEVENT_FORMATTED:     ProcessSavePageCardEvent(flow, SAVEEVENT_FORMATTED); return;
+        case SAVEEVENT_FORMAT_FAILED: ProcessSavePageCardEvent(flow, SAVEEVENT_FORMAT_FAILED); return;
+        case SAVEEVENT_NO_ROOM:       ProcessSavePageCardEvent(flow, SAVEEVENT_NO_ROOM); return;
+        case 0x3A:                    ProcessSavePageCardEvent(flow, 0x3A); return;
+        case CFeFade::RESULT_KEYBOARD_DONE:
             ConfirmNameEntry(flow);
             return;
-        case 0x1A:
+        case CFeFade::RESULT_KEYBOARD_LEFT:
             ScreenFinishLoadStep(flow);
             return;
-        case 0x33: ProcessSavePageCardEvent(flow, 0x33); return;
+        case SAVEEVENT_DEVICE_ERROR:  ProcessSavePageCardEvent(flow, SAVEEVENT_DEVICE_ERROR); return;
         }
         return;
     case STATEMSG_UPDATE:

@@ -46,12 +46,12 @@ void CB3NFSConfirmState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 0:
-        case 2:
+        case CFeFade::RESULT_DONE_0:
+        case CFeFade::RESULT_DONE_2:
             reinterpret_cast<char *>(&g_game)[0x2E21F] = 1;                 // 0x4D53BF
             g_game.quit = true;
             break;
-        case 3:
+        case CFeFade::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnoutExtras, 0);
             break;
         }

@@ -56,16 +56,15 @@ bool CB3MyBurnoutSettingsPage::Activate()
     view->m_items[3].disabled = false;
     view->m_items[3].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, items, false, krScreenWidth, false);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SETTINGS]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SETTINGS]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // FUNCTION: 0x000852b0
-// While idle: up/down move the selection, back leaves (phase 4), accept leaves through the
-// fade-out (phase 3).
+// While idle: up/down move the selection, back leaves, accept goes on to the selected page.
 void CB3MyBurnoutSettingsPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
@@ -75,14 +74,14 @@ void CB3MyBurnoutSettingsPage::Update()
     } else if (g_game.input.MenuDown(0) && m_list.pos + 1 < m_list.count) {
         m_list.pos++;
     } else if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
     } else if (g_game.input.MenuAccept(0)) {
         g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 0;
+        g_feFade.m_result = CFeFade::RESULT_DONE_0;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;

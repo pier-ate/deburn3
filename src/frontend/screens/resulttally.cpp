@@ -42,6 +42,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/helpbar.h"
 #include "game/eventrequest.h"
+#include "frontend/frontendrequest.h"   // CRASHFACTOR_
 #include "core/textbank.h"
 
 // The file's own constants, in the game's order.
@@ -56,8 +57,8 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();     // ONLY-MATCHING: 16-aligns the caller's stack
     int layer = g_widgetMgr.m_background.m_layer;
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = style;
@@ -65,8 +66,8 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 16;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     return layer;
 }
 
@@ -75,23 +76,24 @@ static __forceinline int FeFaderBegin(CB3BackgroundComponent *w, char style)
 struct CRowQueue
 {
     void *vptr;
-    int  kind[29];                      // +0x004 0x15 = none
-    int  arg[29];                       // +0x078
-    int  value[29];                     // +0x0EC
+    int  kind[29];                      // +0x004 TALLYSTEP_
+    int  arg[29];                       // +0x078 TALLYAWARD_ of the first player
+    int  value[29];                     // +0x0EC and of the second
     int  pos[2];                        // +0x160
     int  limit[2];                      // +0x168 (the pair is indexed 0/1 with pos)
     float m_170;                        // +0x170 -1 at the start, no reader found
     unsigned char count;                // +0x174 rows queued
     unsigned char next;                 // +0x175 next row to start
-    unsigned char phase;                // +0x176 0 = waiting, 1 = playing the rows out, 2 = done
-    bool started;                       // +0x177
+    unsigned char phase;                // +0x176 PHASE_
+    enum { PHASE_SCORE = 0, PHASE_ROWS = 1, PHASE_DONE = 2 };   // the crash score still counts up, the rows are shown, leaving
+    bool started;                       // +0x177 PHASE_SCORE: accept was pressed; PHASE_DONE: the screen is being left
     char splitScreen;                   // +0x178 (not a bool: 0x72A30 sets it with byte moves)
     char m_179;                         // +0x179 no reader found
 };
 static inline CRowQueue *Q(void *s) { return (CRowQueue *)s; }
 
 // FUNCTION: 0x00072a30 PrepareCrashAftermathPage
-// Makes the results screen (g_screenMgr.m_crashAftermath) current (phase 2), opens the fader and the prompt
+// Makes the results screen (g_screenMgr.m_crashAftermath) current, opens the fader and the prompt
 // widgets, shows the score bar with the player's name (both names in split screen) and clears the row queue.
 bool __stdcall PrepareCrashAftermathPage(void *screen)
 {
@@ -113,9 +115,10 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
         fader.Start(0);
         fader.LayPattern();
     }
-    g_widgetMgr.m_prompts.Prepare(0x10, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
 
+    // The names over the score: of the player whose turn it is, or of the pair.
     int textOffset;
     CB3StageLogic *mode;
     bool turnBased = false;
@@ -131,8 +134,9 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     } else
         g_widgetMgr.m_helpBar.CrashScorePrepare(g_textBank->strings[TEXT_PLAYER1 + textOffset], 0);
 
+    // Clears the queue.
     rows->m_170 = -1.0f;
-    rows->phase = 0;
+    rows->phase = CRowQueue::PHASE_SCORE;
     rows->started = false;
     rows->m_179 = 0;
     int *row = rows->arg;               // then value
@@ -148,7 +152,7 @@ bool __stdcall PrepareCrashAftermathPage(void *screen)
     }
     int *kind = rows->kind;
     for (int j = 0; j < 29; j++)
-        kind[j] = 0x15;
+        kind[j] = TALLYSTEP_NONE;
     rows->next = 0;
     rows->count = 0;
     return true;
@@ -170,13 +174,14 @@ extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its h
 #define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's crash pickups (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
 
 // FUNCTION: 0x00072cc0 ?Update@CB3CrashAftermathPage@@UAEXXZ
-// Per-frame update of the results screen. Phase 0: the crash score still counts up; accept, or the pause of the flows, ends
-// that with a white flash. Phase 1: the rows are shown one by one; accept skips to the last two. Phase 2: leaves.
+// Per-frame update of the results screen. First the crash score still counts up; accept, or the pause of the flows, ends
+// that with a white flash. Then the rows are shown one by one; accept skips to the last two. Then the screen is left.
 void CB3CrashAftermathPage::Update()
 {
     CRowQueue *rows = Q(this);
     CPad *player = &g_onlinePlayers[g_onlineActivePlayer];
-    if (rows->phase == 1 && player->menu.rep[kMenuAccept].pressed != 0 && rows->next < rows->count - 2) {
+    // Accept skips the rows: the bars show the final amounts at once.
+    if (rows->phase == CRowQueue::PHASE_ROWS &&player->menu.rep[kMenuAccept].pressed != 0 && rows->next < rows->count - 2) {
         rows->next = rows->count - 2;
         g_widgetMgr.m_aftermath.ResetTally();
         g_widgetMgr.m_aftermath.FreeRows();
@@ -190,7 +195,7 @@ void CB3CrashAftermathPage::Update()
         }
     }
     switch (rows->phase) {
-    case 0: {
+    case CRowQueue::PHASE_SCORE: {
         if (player->menu.rep[kMenuAccept].pressed != 0)
             rows->started = true;
         if (!rows->started && !FlowsPaused()) {
@@ -199,19 +204,20 @@ void CB3CrashAftermathPage::Update()
         }
         // a white flash; the rows begin when it is at its brightest
         CScreenFlash *flash = (CScreenFlash *)&g_effectsManager;
-        if (flash->m_mode == 0) {
+        if (flash->m_mode == CScreenFlash::FLASH_NONE) {
             flash->m_time = 0.0f;
-            flash->m_mode = 1;
+            flash->m_mode = CScreenFlash::FLASH_WHITE;
             flash->m_duration = 0.5f;
             return;
         }
-        if (flash->m_mode == 1 && !(flash->m_time > flash->m_duration * 0.5f))
+        if (flash->m_mode == CScreenFlash::FLASH_WHITE && !(flash->m_time > flash->m_duration * 0.5f))
             return;
         if (g_onlineStage) {
-            rows->phase = 2;
+            rows->phase = CRowQueue::PHASE_DONE;
             return;
         }
-        rows->phase = 1;
+        // The bars begin with the damage alone; a stolen score still stands at its first owner.
+        rows->phase = CRowQueue::PHASE_ROWS;
         rows->started = false;
         int firstRacer, secondRacer;
         if (g_breakerState.m_scoreStealer) {
@@ -237,13 +243,13 @@ void CB3CrashAftermathPage::Update()
         flow1->Notify(0x19, 0);
         break;
     }
-    case 1:
+    case CRowQueue::PHASE_ROWS:
         if (StartNextRow())
-            rows->phase = 2;
+            rows->phase = CRowQueue::PHASE_DONE;
         break;
-    case 2:
+    case CRowQueue::PHASE_DONE:
         if (!rows->started) {
-            g_feFade.m_result = 0x40;
+            g_feFade.m_result = CFeFade::RESULT_TALLY_DONE;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -259,18 +265,18 @@ void CB3CrashAftermathPage::Update()
 // Counts each player's shown number up towards its target, at a pace that depends on what is left.
 void CB3CrashAftermathPage::UpdateCrashScore()
 {
-    CRowQueue *q = Q(this);
+    CRowQueue *queue = Q(this);
     float rate = g_timeStep;
-    int rows = (q->splitScreen != 0) + 1;
+    int rows = (queue->splitScreen != 0) + 1;
     for (int i = 0; i < rows; i++) {
-        int cur = q->pos[i];
-        int limit = q->limit[i];
-        int n = (int)((float)(limit - cur) / (krRowRevealSeconds / rate));
-        if (n > 0) {
-            q->pos[i] = cur + n;
-            if (q->pos[i] > limit)
-                q->pos[i] = limit;
-            g_widgetMgr.m_helpBar.SetAmount(q->pos[i], i == 1);
+        int cur = queue->pos[i];
+        int limit = queue->limit[i];
+        int step = (int)((float)(limit - cur) / (krRowRevealSeconds / rate));
+        if (step > 0) {
+            queue->pos[i] = cur + step;
+            if (queue->pos[i] > limit)
+                queue->pos[i] = limit;
+            g_widgetMgr.m_helpBar.SetAmount(queue->pos[i], i == 1);
         }
     }
 }
@@ -279,19 +285,19 @@ void CB3CrashAftermathPage::UpdateCrashScore()
 // Starts the next queued row once the last one's time is over; true when all have been shown.
 bool CB3CrashAftermathPage::StartNextRow()
 {
-    CRowQueue *q = Q(this);
-    if (q->count) {
+    CRowQueue *queue = Q(this);
+    if (queue->count) {
         // The order of the two terms must stay.
-        float t = g_widgetMgr.m_aftermath.m_stepStart + g_widgetMgr.m_aftermath.m_stepDuration;
-        if (g_audioTime > t) {
-            unsigned char i = q->next;
-            if (i >= q->count) {
+        float stepEnd = g_widgetMgr.m_aftermath.m_stepStart + g_widgetMgr.m_aftermath.m_stepDuration;
+        if (g_audioTime > stepEnd) {
+            unsigned char i = queue->next;
+            if (i >= queue->count) {
                 g_widgetMgr.m_aftermath.ResetTally();
                 g_widgetMgr.m_aftermath.Release();
                 return true;
             }
             TallyStartRow(Kind(this)[i], &g_widgetMgr.m_aftermath, Arg(this)[i], Value(this)[i]);
-            q->next++;
+            queue->next++;
         }
         return false;
     }
@@ -299,8 +305,8 @@ bool CB3CrashAftermathPage::StartNextRow()
 }
 
 // FUNCTION: 0x00073060
-// Queues the result rows of the screen (the kinds are listed at TallyStartRow, widgets/crashtally.cpp): the cash bonuses
-// (when any were earned), the multipliers picked up, then the mode's closing rows. `anyFlag8`: a score was stolen.
+// Queues the result rows of the screen (TALLYSTEP_, frontend/crashtally.h): the cash bonuses
+// (when any were earned), the multipliers picked up, then the mode's closing rows.
 void CB3CrashAftermathPage::QueueRows()
 {
     CRowQueue *queue = Q(this);
@@ -311,76 +317,78 @@ void CB3CrashAftermathPage::QueueRows()
     for (int i = 0; i < numPlayers; i++)
         totalAwards += g_breakerState.m_numCashBonuses[g_raceState.racerPool[i].progress.slot];
     if (totalAwards > 0) {
-        Kind(this)[queue->count] = 0;
+        Kind(this)[queue->count] = TALLYSTEP_CASH_BONUS;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
         queue->count++;
         QueueCashBonusRows();
-        Kind(this)[queue->count] = 1;
+        Kind(this)[queue->count] = TALLYSTEP_PAUSE;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
         queue->count++;
-        Kind(this)[queue->count] = 6;
+        Kind(this)[queue->count] = TALLYSTEP_PAY_BONUSES;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
         queue->count++;
     }
+    // The multipliers, and whether a score was stolen.
     bool anyMultipliers = false;
-    bool anyFlag8 = false;
+    bool scoreStolen = false;
     CRacer *racer = g_raceState.racerPool;
     for (int i = 0; i < numPlayers; i++) {
         unsigned char flags = racer->progress.finalScore.crashPickups;
         int numSet = 0;
-        if (flags & 1)
+        if (flags & CRASHPICKUP_HALF)
             numSet++;
-        if (flags & 4)
+        if (flags & CRASHPICKUP_FOUR_TIMES)
             numSet++;
-        if (flags & 2)
+        if (flags & CRASHPICKUP_DOUBLE)
             numSet++;
         if (numSet > 0)
             anyMultipliers = true;
-        if (flags & 8)
-            anyFlag8 = true;
+        if (flags & CRASHPICKUP_STEALER)
+            scoreStolen = true;
         racer++;
     }
     if (anyMultipliers) {
-        Kind(this)[queue->count] = 7;
+        Kind(this)[queue->count] = TALLYSTEP_MULTIPLIER;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
         queue->count++;
-        QueueMultiplierRows(anyFlag8);
-        Kind(this)[queue->count] = 2;
+        QueueMultiplierRows(scoreStolen);
+        Kind(this)[queue->count] = TALLYSTEP_LONG_PAUSE;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
         queue->count++;
     }
+    // The end: who has won, the total of the pair, or the player's total and the medal of the World Tour.
     CStageBase *session = g_session;
     if (queue->splitScreen) {
         if (session->mode->IsCrashBattle()) {
-            QueueTwoPlayerRows(anyFlag8);
+            QueueTwoPlayerRows(scoreStolen);
         } else {
-            Kind(this)[queue->count] = 0x14;
+            Kind(this)[queue->count] = TALLYSTEP_COMBINED_TOTAL;
             Arg(this)[queue->count] = 0;
             Value(this)[queue->count] = 0;
             queue->count++;
         }
     } else {
-        Kind(this)[queue->count] = 0x13;
+        Kind(this)[queue->count] = TALLYSTEP_TOTAL;
         Arg(this)[queue->count] = 0;
         Value(this)[queue->count] = 0;
         queue->count++;
         if ((void *)session->owner == (void *)&g_game.series)
             QueueSeriesRow();
     }
-    Kind(this)[queue->count] = 2;
+    Kind(this)[queue->count] = TALLYSTEP_LONG_PAUSE;
     Arg(this)[queue->count] = 0;
     Value(this)[queue->count] = 0;
     queue->count++;
 }
 
 // FUNCTION: 0x000732e0 ?QueueCashBonusRows@CB3CrashAftermathPage@@QAEXXZ
-// Queues the rows of the cash bonuses: one with the icon per bonus of the player who has most of them (kind 3), then as
-// many that count its points (kind 4, or 5 in split screen). Their arguments are each player's kinds of bonus (player 0 in
+// Queues the rows of the cash bonuses: one with the icon per bonus of the player who has most of them, then as
+// many that count its points. Their arguments are each player's kinds of bonus (player 0 in
 // the arg column, player 1 in the value column).
 void CB3CrashAftermathPage::QueueCashBonusRows()
 {
@@ -396,17 +404,18 @@ void CB3CrashAftermathPage::QueueCashBonusRows()
     }
     unsigned char detailStart = headerStart + maxAwards;
     for (int row = 0; row < maxAwards; row++) {
-        Kind(this)[queue->count] = 3;
+        Kind(this)[queue->count] = TALLYSTEP_ADD_ICONS;
         queue->count++;
     }
     for (int row = 0; row < maxAwards; row++) {
         if (queue->splitScreen) {
-            Kind(this)[queue->count] = 5;
+            Kind(this)[queue->count] = TALLYSTEP_COUNT_BOTH;
         } else {
-            Kind(this)[queue->count] = 4;
+            Kind(this)[queue->count] = TALLYSTEP_COUNT_ONE;
         }
         queue->count++;
     }
+    // Each player's bonuses, in both sets of rows. The first of 5000 is the crashbreaker's if the player has used it.
     for (int player = 0; player < numPlayers; player++) {
         CRacer *racer = &g_raceState.racerPool[player];
         int slot = racer->progress.slot;
@@ -414,24 +423,24 @@ void CB3CrashAftermathPage::QueueCashBonusRows()
         bool shownBonus = false;
         for (int award = 0; award < maxAwards; award++) {
             switch (g_breakerState.m_cashBonuses[slot][award]) {
-            case 1 :
+            case TALLYAWARD_5000 :
                 if (!shownBonus && g_breakerState.m_breakerUsed[slot]) {
-                    Arg(this)[column + detailStart + award] = Arg(this)[column + headerStart + award] = 4;
+                    Arg(this)[column + detailStart + award] = Arg(this)[column + headerStart + award] = TALLYAWARD_CRASHBREAKER;
                     shownBonus = true;
                 } else {
-                    Arg(this)[column + detailStart + award] = Arg(this)[column + headerStart + award] = 1;
+                    Arg(this)[column + detailStart + award] = Arg(this)[column + headerStart + award] = TALLYAWARD_5000;
                 }
                 break;
-            case 2 :
-                Arg(this)[column + detailStart + award] = Arg(this)[column + headerStart + award] = 2;
+            case TALLYAWARD_10000 :
+                Arg(this)[column + detailStart + award] = Arg(this)[column + headerStart + award] = TALLYAWARD_10000;
                 break;
-            case 3 :
-                Arg(this)[column + headerStart + award] = 3;
-                Arg(this)[column + detailStart + award] = 3;
+            case TALLYAWARD_20000 :
+                Arg(this)[column + headerStart + award] = TALLYAWARD_20000;
+                Arg(this)[column + detailStart + award] = TALLYAWARD_20000;
                 break;
             default :
-                Arg(this)[column + headerStart + award] = 0;
-                Arg(this)[column + detailStart + award] = 0;
+                Arg(this)[column + headerStart + award] = TALLYAWARD_NONE;
+                Arg(this)[column + detailStart + award] = TALLYAWARD_NONE;
                 break;
             }
         }
@@ -443,240 +452,245 @@ static __forceinline unsigned char RacerFlags(int i)
     return g_raceState.racerPool[i].progress.finalScore.crashPickups;
 }
 
-// What a player's crash pickups do to the total: 4 = half, 5 = twice, 6 = four times, 9 = nothing. In a game of two
-// against each other (`m`) the pickups `c` of the other player count too.
-static __forceinline int PickRow(unsigned char a, unsigned char c, bool m)
+// What a player's crash pickups do to the total, CRASHFACTOR_. In a cooperative game the pickups `partners` of the other
+// player count too: the heartbreaker of either, the others only when both have them.
+static __forceinline int PickRow(unsigned char own, unsigned char partners, bool cooperative)
 {
-    if (a & 1)
-        return 4;
-    if (m) {
-        if (c & 1)
-            return 4;
-        if ((a & 4) && (c & 4))
-            return 6;
-        if ((a & 2) && (c & 2))
-            return 5;
-        return 9;
+    if (own & CRASHPICKUP_HALF)
+        return CRASHFACTOR_HALF;
+    if (cooperative) {
+        if (partners & CRASHPICKUP_HALF)
+            return CRASHFACTOR_HALF;
+        if ((own & CRASHPICKUP_FOUR_TIMES) && (partners & CRASHPICKUP_FOUR_TIMES))
+            return CRASHFACTOR_FOUR;
+        if ((own & CRASHPICKUP_DOUBLE) && (partners & CRASHPICKUP_DOUBLE))
+            return CRASHFACTOR_DOUBLE;
+        return CRASHFACTOR_NONE;
     }
-    if (a & 4)
-        return 6;
-    return (a & 2) == 2 ? 5 : 9;
+    if (own & CRASHPICKUP_FOUR_TIMES)
+        return CRASHFACTOR_FOUR;
+    return (own & CRASHPICKUP_DOUBLE) == CRASHPICKUP_DOUBLE ? CRASHFACTOR_DOUBLE : CRASHFACTOR_NONE;
 }
 
 static __forceinline int RowArg(int pick)
 {
     switch (pick) {
-    case 4: return 7;
-    case 5: return 5;
-    case 6: return 6;
+    case CRASHFACTOR_HALF: return TALLYAWARD_HEARTBREAKER;
+    case CRASHFACTOR_DOUBLE: return TALLYAWARD_DOUBLE;
+    case CRASHFACTOR_FOUR: return TALLYAWARD_FOUR_TIMES;
     }
-    return 0;
+    return TALLYAWARD_NONE;
 }
 
-// One player's row entry `a` (must be a byte): kind / argument / value.
-static __forceinline void SetRowArg(void *s, int i, unsigned char a, int start, int v)
+// One player's row `entry` (must be a byte): kind / argument / value.
+static __forceinline void SetRowArg(void *s, int player, unsigned char entry, int start, int award)
 {
-    Arg(s)[a + start + i * 29] = v;
+    Arg(s)[entry + start + player * 29] = award;
 }
 
-static __forceinline void SetRow(void *s, unsigned char a, int start, int kind, int arg)
+static __forceinline void SetRow(void *s, unsigned char entry, int start, int kind, int arg)
 {
-    Kind(s)[a + start] = kind;
-    Arg(s)[a + start] = arg;
+    Kind(s)[entry + start] = kind;
+    Arg(s)[entry + start] = arg;
 }
 
-static __forceinline void SetRowAll(void *s, unsigned char a, int start, int kind, int arg, int value)
+static __forceinline void SetRowAll(void *s, unsigned char entry, int start, int kind, int arg, int value)
 {
-    Kind(s)[a + start] = kind;
-    Arg(s)[a + start] = arg;
-    Value(s)[a + start] = value;
+    Kind(s)[entry + start] = kind;
+    Arg(s)[entry + start] = arg;
+    Value(s)[entry + start] = value;
 }
 
 // FUNCTION: 0x00073490 ?QueueMultiplierRows@CB3CrashAftermathPage@@QAEX_N@Z
 // Queues a row for each crash pickup a player collected (twice, four times, half), then the rows of
-// the multiplier that comes out of them (kinds 0xB, 0xC, 3, 0xD). With `flag` (a score stealer was picked up) the two
+// the multiplier that comes out of them. With `scoreStolen` (a score stealer was picked up) the two
 // players change places.
 // The equal SetRowArg calls in both arms of the split-screen test must stay.
-void CB3CrashAftermathPage::QueueMultiplierRows(bool flag)
+void CB3CrashAftermathPage::QueueMultiplierRows(bool scoreStolen)
 {
-    CRowQueue *q = Q(this);
+    CRowQueue *queue = Q(this);
     int players, rowKind;
-    if (q->splitScreen) {
+    if (queue->splitScreen) {
         players = 2;
-        rowKind = 0xA;
+        rowKind = TALLYSTEP_ICON_PAIR;
     } else {
         players = 1;
-        rowKind = 9;
+        rowKind = TALLYSTEP_ICON;
     }
-    unsigned char start = q->count;
+    // As many rows as the player with the most multipliers has.
+    unsigned char start = queue->count;
     int most = 0;
     for (int p = 0; p < players; p++) {
-        const unsigned char &f = (&g_localCrashPickups)[p * 0x27e0];
-        int n = 0;
-        if (f & 1)
-            n++;
-        if (f & 4)
-            n++;
-        if (f & 2)
-            n++;
-        most = n > most ? n : most;
+        const unsigned char &pickups = (&g_localCrashPickups)[p * 0x27e0];
+        int count = 0;
+        if (pickups & CRASHPICKUP_HALF)
+            count++;
+        if (pickups & CRASHPICKUP_FOUR_TIMES)
+            count++;
+        if (pickups & CRASHPICKUP_DOUBLE)
+            count++;
+        most = count > most ? count : most;
     }
     for (int j = 0; j < most; j++)
         Kind(this)[j + start] = rowKind;
-    unsigned char a;                    // the entry within the player's rows
-    bool any = false;
+    // Each player's icons; the heartbreaker comes last, after a pause and before its banner.
+    unsigned char entry;                // within the player's rows
+    bool anyHeartbreaker = false;
     for (int i = 0; i < players; i++) {
-        a = 0;
-        unsigned char f;
-        if (flag)
-            f = (i == 0) ? (&g_localCrashPickups)[0x27e0] : g_localCrashPickups;
+        entry = 0;
+        unsigned char pickups;
+        if (scoreStolen)
+            pickups = (i == 0) ? (&g_localCrashPickups)[0x27e0] : g_localCrashPickups;
         else
-            f = (&g_localCrashPickups)[i * 0x27e0];
-        if (f & 2) {
-            SetRowArg(this, i, a++, start, 5);
+            pickups = (&g_localCrashPickups)[i * 0x27e0];
+        if (pickups & CRASHPICKUP_DOUBLE) {
+            SetRowArg(this, i, entry++, start, TALLYAWARD_DOUBLE);
         }
-        if (f & 4) {
-            SetRowArg(this, i, a++, start, 6);
+        if (pickups & CRASHPICKUP_FOUR_TIMES) {
+            SetRowArg(this, i, entry++, start, TALLYAWARD_FOUR_TIMES);
         }
-        if (f & 1) {
-            SetRow(this, a++, start, 2, 0);
-            if (q->splitScreen) {
-                Kind(this)[a + start] = 0xA;
-                SetRowArg(this, i, a++, start, 7);
+        if (pickups & CRASHPICKUP_HALF) {
+            SetRow(this, entry++, start, TALLYSTEP_LONG_PAUSE, 0);
+            if (queue->splitScreen) {
+                Kind(this)[entry + start] = TALLYSTEP_ICON_PAIR;
+                SetRowArg(this, i, entry++, start, TALLYAWARD_HEARTBREAKER);
             } else {
-                Kind(this)[a + start] = 9;
-                SetRowArg(this, i, a++, start, 7);
+                Kind(this)[entry + start] = TALLYSTEP_ICON;
+                SetRowArg(this, i, entry++, start, TALLYAWARD_HEARTBREAKER);
             }
-            SetRowAll(this, a, start, 8, 0, 0);
-            any = true;
+            SetRowAll(this, entry, start, TALLYSTEP_HEARTBREAKER, 0, 0);
+            anyHeartbreaker = true;
         }
     }
-    q->count = q->count + most;
-    if (any)
-        q->count = q->count + 2;
-    int idxA, idxB;
-    if (flag) {
-        idxA = 1;
-        idxB = 0;
+    queue->count = queue->count + most;
+    if (anyHeartbreaker)
+        queue->count = queue->count + 2;
+    // The one multiplier that counts for each player.
+    int firstPlayer, secondPlayer;
+    if (scoreStolen) {
+        firstPlayer = 1;
+        secondPlayer = 0;
     } else {
-        idxA = 0;
-        idxB = 1;
+        firstPlayer = 0;
+        secondPlayer = 1;
     }
-    unsigned char flagsA = (&g_localCrashPickups)[idxA * 0x27e0];
-    unsigned char flagsB;
-    if (q->splitScreen)
-        flagsB = (&g_localCrashPickups)[idxB * 0x27e0];
+    unsigned char firstPickups = (&g_localCrashPickups)[firstPlayer * 0x27e0];
+    unsigned char secondPickups;
+    if (queue->splitScreen)
+        secondPickups = (&g_localCrashPickups)[secondPlayer * 0x27e0];
     else
-        flagsB = 0;
-    bool m = g_breakerState.m_cooperative;
-    int ra =RowArg(PickRow(flagsA, flagsB, m));
-    int rb;
-    if (!q->splitScreen) {
-        rb = 0;
+        secondPickups = 0;
+    bool cooperative = g_breakerState.m_cooperative;
+    int firstAward =RowArg(PickRow(firstPickups, secondPickups, cooperative));
+    int secondAward;
+    if (!queue->splitScreen) {
+        secondAward = 0;
     } else {
         // The game picks the two player indices again here.
-        if (flag) {
-            idxB = 0;
-            idxA = 1;
+        if (scoreStolen) {
+            secondPlayer = 0;
+            firstPlayer = 1;
         } else {
-            idxB = 1;
-            idxA = 0;
+            secondPlayer = 1;
+            firstPlayer = 0;
         }
-        rb = RowArg(PickRow((&g_localCrashPickups)[idxB * 0x27e0], (&g_localCrashPickups)[idxA * 0x27e0], m));
+        secondAward = RowArg(PickRow((&g_localCrashPickups)[secondPlayer * 0x27e0], (&g_localCrashPickups)[firstPlayer * 0x27e0], cooperative));
     }
+    // A pair that plays together: the two icons meet, and count only when they are equal.
     CB3StageLogic *mode = g_session->mode;     // must be read before the split-screen test (0x737A7)
-    if (q->splitScreen && mode->IsCooperative()) {
-        Kind(this)[q->count] = 0xB;
-        if (ra == 0 && rb == 0) {
-            unsigned char f0 = (&g_localCrashPickups)[0];
-            Arg(this)[q->count] = (f0 & 1) ? 7 : (f0 & 4) ? 6 : (f0 & 2) ? 5 : 0;
+    if (queue->splitScreen && mode->IsCooperative()) {
+        Kind(this)[queue->count] = TALLYSTEP_PAIR_MEETS;
+        if (firstAward == 0 && secondAward == 0) {
+            unsigned char pickups1 = (&g_localCrashPickups)[0];
+            Arg(this)[queue->count] = (pickups1 & CRASHPICKUP_HALF) ? TALLYAWARD_HEARTBREAKER : (pickups1 & CRASHPICKUP_FOUR_TIMES) ? TALLYAWARD_FOUR_TIMES : (pickups1 & CRASHPICKUP_DOUBLE) ? TALLYAWARD_DOUBLE : TALLYAWARD_NONE;
             int value;
-            if (!q->splitScreen) {
+            if (!queue->splitScreen) {
                 value = 0;
             } else {
-                unsigned char f1 = (&g_localCrashPickups)[0x27e0];
-                value = (f1 & 1) ? 7 : (f1 & 4) ? 6 : (f1 & 2) ? 5 : 0;
+                unsigned char pickups2 = (&g_localCrashPickups)[0x27e0];
+                value = (pickups2 & CRASHPICKUP_HALF) ? TALLYAWARD_HEARTBREAKER : (pickups2 & CRASHPICKUP_FOUR_TIMES) ? TALLYAWARD_FOUR_TIMES : (pickups2 & CRASHPICKUP_DOUBLE) ? TALLYAWARD_DOUBLE : TALLYAWARD_NONE;
             }
-            Value(this)[q->count] = value;
+            Value(this)[queue->count] = value;
         } else {
-            Arg(this)[q->count] = ra;
-            Value(this)[q->count] = rb;
+            Arg(this)[queue->count] = firstAward;
+            Value(this)[queue->count] = secondAward;
         }
-        q->count++;
-        Kind(this)[q->count] = 0xC;
-        Arg(this)[q->count] = ra;
-        Value(this)[q->count] = rb;
-        q->count++;
+        queue->count++;
+        Kind(this)[queue->count] = TALLYSTEP_PAIR_RESULT;
+        Arg(this)[queue->count] = firstAward;
+        Value(this)[queue->count] = secondAward;
+        queue->count++;
     }
-    if (ra != 0 || rb != 0) {
-        Kind(this)[q->count] = 3;
-        Arg(this)[q->count] = ra;
-        Value(this)[q->count] = rb;
-        q->count++;
-        Kind(this)[q->count] = 0xD;
-        Arg(this)[q->count] = ra;
-        Value(this)[q->count] = rb;
-        q->count++;
+    // The multiplied amount goes into the money bars.
+    if (firstAward != 0 || secondAward != 0) {
+        Kind(this)[queue->count] = TALLYSTEP_ADD_ICONS;
+        Arg(this)[queue->count] = firstAward;
+        Value(this)[queue->count] = secondAward;
+        queue->count++;
+        Kind(this)[queue->count] = TALLYSTEP_PAY_MULTIPLIED;
+        Arg(this)[queue->count] = firstAward;
+        Value(this)[queue->count] = secondAward;
+        queue->count++;
     }
 }
 
 // FUNCTION: 0x00073950
-// Queues the row with the medal of a world tour event (kind 0x11); none without a medal (4).
+// Queues the row with the medal of a world tour event; none without a medal.
 void CB3CrashAftermathPage::QueueSeriesRow()
 {
-    CRowQueue *q = Q(this);
+    CRowQueue *queue = Q(this);
     switch (g_raceState.racerPool[0].progress.finalScore.crashMedal) {
-    case 0:
-        Kind(this)[q->count] = 0x11;
-        Arg(this)[q->count] = 0xB;
+    case MEDAL_BRONZE:
+        Kind(this)[queue->count] = TALLYSTEP_MEDAL;
+        Arg(this)[queue->count] = TALLYAWARD_BRONZE;
         break;
-    case 1:
-        Kind(this)[q->count] = 0x11;
-        Arg(this)[q->count] = 0xC;
+    case MEDAL_SILVER:
+        Kind(this)[queue->count] = TALLYSTEP_MEDAL;
+        Arg(this)[queue->count] = TALLYAWARD_SILVER;
         break;
-    case 2:
-        Kind(this)[q->count] = 0x11;
-        Arg(this)[q->count] = 0xD;
+    case MEDAL_GOLD:
+        Kind(this)[queue->count] = TALLYSTEP_MEDAL;
+        Arg(this)[queue->count] = TALLYAWARD_GOLD;
         break;
-    case 4:
+    case MEDAL_NONE:
         return;
     }
-    Value(this)[q->count] = 0;
-    q->count++;
+    Value(this)[queue->count] = 0;
+    queue->count++;
 }
 
 // FUNCTION: 0x000739f0
-// Queues the closing rows of a two-player event: the last one (kind 0x12) says which of the two earned
+// Queues the closing rows of a two-player event: the three of a stolen score, then the one that says which of the two earned
 // more, or that they are level. Each of the three arms must store Arg and Value itself.
-void CB3CrashAftermathPage::QueueTwoPlayerRows(bool flag)
+void CB3CrashAftermathPage::QueueTwoPlayerRows(bool scoreStolen)
 {
-    CRowQueue *q = Q(this);
-    if (flag) {
-        Kind(this)[q->count] = 0xE;
-        Arg(this)[q->count] = 0;
-        Value(this)[q->count] = 0;
-        q->count++;
-        Kind(this)[q->count] = 0xF;
-        Arg(this)[q->count] = 0;
-        Value(this)[q->count] = 0;
-        q->count++;
-        Kind(this)[q->count] = 0x10;
-        Arg(this)[q->count] = 0;
-        Value(this)[q->count] = 0;
-        q->count++;
+    CRowQueue *queue = Q(this);
+    if (scoreStolen) {
+        Kind(this)[queue->count] = TALLYSTEP_STEALER;
+        Arg(this)[queue->count] = 0;
+        Value(this)[queue->count] = 0;
+        queue->count++;
+        Kind(this)[queue->count] = TALLYSTEP_STEALER_DROPS;
+        Arg(this)[queue->count] = 0;
+        Value(this)[queue->count] = 0;
+        queue->count++;
+        Kind(this)[queue->count] = TALLYSTEP_SWAP_SCORES;
+        Arg(this)[queue->count] = 0;
+        Value(this)[queue->count] = 0;
+        queue->count++;
     }
     int mine = g_localCrashScore;
     int other = g_secondCrashScore;
-    Kind(this)[q->count] = 0x12;
+    Kind(this)[queue->count] = TALLYSTEP_WINNER;
     if (mine == other) {
-        Arg(this)[q->count] = 0xA;
-        Value(this)[q->count] = 0xA;
+        Arg(this)[queue->count] = TALLYAWARD_DRAW;
+        Value(this)[queue->count] = TALLYAWARD_DRAW;
     } else if (mine > other) {
-        Arg(this)[q->count] = 8;
-        Value(this)[q->count] = 8;
+        Arg(this)[queue->count] = TALLYAWARD_PLAYER1_WINS;
+        Value(this)[queue->count] = TALLYAWARD_PLAYER1_WINS;
     } else {
-        Arg(this)[q->count] = 9;
-        Value(this)[q->count] = 9;
+        Arg(this)[queue->count] = TALLYAWARD_PLAYER2_WINS;
+        Value(this)[queue->count] = TALLYAWARD_PLAYER2_WINS;
     }
-    q->count++;
+    queue->count++;
 }

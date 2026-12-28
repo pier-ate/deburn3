@@ -146,9 +146,8 @@ struct SLightTypeA
 
 // FUNCTION: 0x000393c0 ?SetType@CInstancedMesh@@QAEXPAH@Z
 // Binds the shaders, constants, texture and render states of a type for the track's meshes (DrawMeshPartsA 0x1AD510,
-// CMeshRenderer::RenderGroup 0x1AD050). Kinds: 1 and 7 tinted by the light, 2 the same relative to the camera, 3 in screen
-// space with the off-screen scene as second texture, 4 additive (returns early), 5 nothing, the others the plain lit shaders.
-// Must stay: each case and each arm sends its constant itself, and `target` in case 2 comes first.
+// CMeshRenderer::RenderGroup 0x1AD050).
+// Must stay: each case and each arm sends its constant itself, and `target` in the camera's case comes first.
 void CInstancedMesh::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;
@@ -169,7 +168,7 @@ void CInstancedMesh::SetType(int *t)
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
-    case 1: {
+    case TRACKMATERIAL_TINTED: {
         CVec4 vc, pc;
         vc.x = 1.0f; vc.y = 0.0f; vc.z = 0.0f; vc.w = ty->b;
         CVec4 e = env * ty->a;
@@ -185,7 +184,7 @@ void CInstancedMesh::SetType(int *t)
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
-    case 3: {
+    case TRACKMATERIAL_SCREEN: {
         CVec4 vc, pc;
         vc.x = krHalfFrame; vc.y = 320.0f; vc.z = 240.0f; vc.w = -240.0f;
         CVec4 e = env;
@@ -213,7 +212,7 @@ void CInstancedMesh::SetType(int *t)
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
-    case 4:
+    case TRACKMATERIAL_ADDITIVE:
         RwXbSetVertexShader(g_graphicsManager.m_trackAdditiveVS);
         RwXbSetPixelShader(g_graphicsManager.m_trackAdditivePS);
         RwXbSetRenderStateOOL(0x97, 1);
@@ -222,7 +221,7 @@ void CInstancedMesh::SetType(int *t)
         RwXbSetRenderStateOOL(0x40, 0);
         g_2dBoundTexture = NULL;
         return;
-    case 5:
+    case TRACKMATERIAL_NONE:
         return;
     case 8: {
         CVec4 pc;
@@ -244,7 +243,7 @@ void CInstancedMesh::SetType(int *t)
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
-    case 9: {
+    case TRACKMATERIAL_24_BYTE: {
         CVec4 pc;
         pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
         RwXbSetVertexShader(g_graphicsManager.m_trackKind9VS);
@@ -255,7 +254,7 @@ void CInstancedMesh::SetType(int *t)
         D3DDevice_SetPixelShaderConstant(0, &pc, 1);
         break;
     }
-    case 2: {
+    case TRACKMATERIAL_CAMERA_TINTED: {
         CVec4 c40, c30, c10, pc;
         CViewTarget *target = g_graphicsManager.m_currentView->m_target;
         c40.x = 0.5f; c40.y = ty->a; c40.z = 0.0f; c40.w = ty->b;
@@ -421,7 +420,7 @@ void CInstancedMesh::SetTypeB(int *typeRecord)
     type = typeRecord;
     RwXbSetRenderState(0x43, 0x10101);
     switch (*typeRecord) {
-    case 4:
+    case TRACKMATERIAL_ADDITIVE:
         RwXbSetVertexShader(g_graphicsManager.m_trackAdditiveVS);
         RwXbSetPixelShader(g_graphicsManager.m_trackAdditivePS);
         RwXbSetRenderStateOOL(0x97, 1);
@@ -441,7 +440,7 @@ void CInstancedMesh::SetTypeB(int *typeRecord)
         D3DDevice_SetPixelShaderConstant(0, &psConst, 1);
         break;
     }
-    case 3:
+    case TRACKMATERIAL_SCREEN:
         RwXbSetVertexShader(g_graphicsManager.m_trackVS);
         RwXbSetPixelShader(g_graphicsManager.m_trackPS);
         break;

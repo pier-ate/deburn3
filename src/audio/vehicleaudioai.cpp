@@ -167,14 +167,14 @@ inline void CVehicleAudioAI::StopBassVoices()
 {
     CVoice *voice = m_bassVoices[0];
     if (voice) {
-        voice->flags37 |= 4;
+        voice->flags37 |= VOICEF_RELEASE;
         voice->m_fadeA = voice->m_fadeB = 0.5f;
         m_bassVoices[0] = 0;
         m_bassIds[0] = 0;
     }
     voice = m_bassVoices[1];
     if (voice) {
-        voice->flags37 |= 4;
+        voice->flags37 |= VOICEF_RELEASE;
         voice->m_fadeA = voice->m_fadeB = 0.5f;
         m_bassVoices[1] = 0;
         m_bassIds[1] = 0;

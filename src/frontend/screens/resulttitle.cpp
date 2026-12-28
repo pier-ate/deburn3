@@ -46,7 +46,7 @@ const float krShowDelaySeconds     = 1.0f;
 // 0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h).
 
 // FUNCTION: 0x00076010
-// Becomes the current screen (phase 0), stamps the pads' last-activity time and, depending on
+// Becomes the current screen, stamps the pads' last-activity time and, depending on
 // the mode, either schedules the result commit or runs ShowResult at once.
 bool CB3EventFinishedPage::Activate()
 {
@@ -99,17 +99,17 @@ void CB3EventFinishedPage::ShowResult()
 
     int style;
     switch (g_frontEndRequest.m_medal) {
-    case 0:
-        style = 0;
+    case REQUESTMEDAL_GOLD:
+        style = HEADING_GOLD;
         break;
-    case 1:
-        style = 1;
+    case REQUESTMEDAL_SILVER:
+        style = HEADING_SILVER;
         break;
-    case 2:
-        style = 2;
+    case REQUESTMEDAL_BRONZE:
+        style = HEADING_BRONZE;
         break;
     default:
-        style = 5;
+        style = HEADING_PLAIN;
         break;
     }
     const unsigned short *text = g_frontEndRequest.m_title;
@@ -122,8 +122,8 @@ void CB3EventFinishedPage::ShowResult()
 
     CONV_ALIGN16_OBJ();                 // ONLY-MATCHING: 16-aligns the stack
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
@@ -131,8 +131,8 @@ void CB3EventFinishedPage::ShowResult()
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 16;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
         fader.LayPattern();
@@ -173,7 +173,7 @@ void CB3EventFinishedPage::Update()
             if (g_game.input.MenuAccept(0)) {
                 BeginScreenExit(false);
             } else if (!g_widgetMgr.m_prompts.m_active) {
-                g_widgetMgr.m_prompts.Prepare(0x10, 3);
+                g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
             }
         } else if (g_game.input.MenuAccept(0)) {
             g_widgetMgr.m_postEvent.m_clock = krPopupWidth;

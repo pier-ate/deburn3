@@ -13,6 +13,25 @@ void OnlineFormatPair(const unsigned short *const *a, unsigned short *dst, const
 class CB3OnlineFeedbackPage : public CScreen
 {
 public:
+    enum EState
+    {
+        STATE_LIST,                     // 0
+        STATE_ASK,                      // 1 the question before a complaint
+        STATE_SENT                      // 2 "feedback has been sent"
+    };
+    enum EReason                        // the list, from the top; the first two are praise, the others complaints
+    {
+        REASON_GOOD_ATTITUDE, REASON_GREAT_SESSION, REASON_BAD_NAME, REASON_CHEATING, REASON_SCREAMING,
+        REASON_HARASSMENT, REASON_CURSING, REASON_OFFENSIVE_MESSAGE,
+        REASONS
+    };
+    enum EMode
+    {
+        MODE_PLAYER,                    // 0 all reasons but the message
+        MODE_MESSAGE,                   // 1 after a message was read: only "offensive message"
+        MODE_LOBBY_PLAYER               // 2 from a lobby, where messages are typed too: all reasons
+    };
+
     void Update();                       // 0x97AF0 (this ECX)
     void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate(const unsigned short *persona, int mode);  // 0x977D0 (callers: online flow states)
@@ -24,8 +43,8 @@ public:
     CFeListPos m_list;                  // +0x44 pos, count
     const unsigned short *m_title;      // +0x48 "%1 - %2" formatted title
     const char *m_persona;              // +0x4C
-    int        m_state;                 // +0x50 0: choosing, 1: the question before a complaint, 2: sent
-    int        m_mode;                  // +0x54 1: only the reason "offensive message", 0: the seven others, else all
+    int        m_state;                 // +0x50 EState
+    int        m_mode;                  // +0x54 EMode: which reasons the list has
     int        m_pad58;                    // +0x58 (up to the next screen of g_screenMgr)
 };
 typedef char CheckSize_COnlineScreen3ABE04[sizeof(CB3OnlineFeedbackPage) == 0x5c ? 1 : -1];

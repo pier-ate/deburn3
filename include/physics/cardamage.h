@@ -23,6 +23,61 @@
 
 enum { CAR_MAX_PARTS = 6, CAR_MAX_WHEELS = 4 };     // a lorry has up to six wheels: see SCarBody::numWheels
 
+// The bones of the body: SCarDamage::partInput / partResult, SCarPartModel::inputRest. The corners are named by the sign of
+// their x. 8 stands for "no bone" (FindPointNearestTo: anywhere on the mesh; WorkInHit: a hit on a side).
+enum ECarBone
+{
+    BONE_REAR = 0,                      // the middle at the rear
+    BONE_REAR_PLUS_X = 1,
+    BONE_REAR_MINUS_X = 2,
+    BONE_FRONT = 3,                     // the middle in front; the two sides move with it
+    BONE_FRONT_PLUS_X = 4,
+    BONE_FRONT_MINUS_X = 5,
+    BONE_ROOF_REAR = 6,
+    BONE_ROOF_FRONT = 7,
+    BONE_NONE = 8
+};
+
+// The points of the body that a hit pushes: SCarPartFx::pairA / pairB. g_partSlotTable gives the bone of each.
+enum EBodyPoint
+{
+    POINT_FRONT_PLUS_X = 0,
+    POINT_FRONT_MINUS_X = 1,
+    POINT_SIDE_PLUS_X = 2,
+    POINT_SIDE_MINUS_X = 3,
+    POINT_REAR_PLUS_X = 4,
+    POINT_REAR_MINUS_X = 5,
+    POINT_ROOF = 6
+};
+
+// The types of a car's parts: SCarPartModel::partType.
+enum ECarPartType
+{
+    PARTTYPE_DOOR_PLUS_X = 0,
+    PARTTYPE_DOOR_MINUS_X = 1,
+    PARTTYPE_FRONT_BUMPER = 2,
+    PARTTYPE_REAR_3 = 3,                // lies across the rear, like 6: one of them must be the rear bumper
+    PARTTYPE_BONNET = 4,
+    PARTTYPE_BOOT = 5,                  // probably: a large part at the rear, with the sound of glass
+    PARTTYPE_REAR_6 = 6
+};
+
+// The axis about which a part opens: SCarPartModel::partKind.
+enum EHingeAxis
+{
+    HINGE_X = 0,
+    HINGE_Y = 1,
+    HINGE_Z = 2
+};
+
+// SCarDamage::level.
+enum EDamageLevel
+{
+    DAMAGELEVEL_HEALTHY = 0,
+    DAMAGELEVEL_WORN = 1,
+    DAMAGELEVEL_WORST = 2
+};
+
 #define CARDAMAGE_OFFSET_CHECK(T, f, off) \
     typedef char CheckSize_##T##_##f[((char *)&((T *)0)->f - (char *)0) == (off) ? 1 : -1]
 

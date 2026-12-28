@@ -18,6 +18,12 @@ public:
     void CheckTextLengths(int rows);          // 0xC21F0 (rows=EAX, this on the stack, ret 4): wraps the text rows wider than the box
 
     enum { ROWS = 10, COLUMNS = 2 };    // a row is a name and a text
+    enum                                // the place of the box: SetOrientation's `style` and Prepare's `mode`; nobody uses 0
+    {
+        STYLE_ROOM        = 1,          // the right half of the screen, in a room
+        STYLE_LOBBY_HOST  = 2,
+        STYLE_LOBBY_GUEST = 3           // the same, a little taller
+    };
 
     char           m_pad0C[0x10 - 0x0C];
     CFeGrid        m_table;             // +0x10

@@ -63,7 +63,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
         frames = (int)((behind - m_maxBehind + m_stepTicks - 1) / m_stepTicks) + minFrames;
     if (frames > maxFrames) {
         frames = maxFrames;
-        if (m_mode != 2) {
+        if (m_mode != TIMERMODE_KEEP_TIME) {
             if (m_paused)
                 goto done;
             __int64 kept = m_stepTicks * (maxFrames - minFrames);
@@ -74,7 +74,7 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     if (!m_paused)
         m_lastFrames = frames;
 done:
-    if (m_mode == 0)
+    if (m_mode == TIMERMODE_FIXED)
         frames = minFrames;
     if (m_bonusFrames > 0 && frames == minFrames) {
         int extra = Min(m_bonusFrames, maxFrames - minFrames);

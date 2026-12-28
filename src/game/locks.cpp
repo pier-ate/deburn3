@@ -80,7 +80,7 @@ static inline void CountDown(int &n)
 void CB3MemoryManager::Update()
 {
     if (m_modeHold > 0 && --m_modeHold == 0)
-        mode = -1;
+        mode = MEMMODE_NONE;
     CountDown(m_raceCameraData.busy);
     CountDown(m_snapshotBuffer.busy);
     CountDown(m_loadingScreen[0].busy);
@@ -165,79 +165,79 @@ bool CB3MemoryManager::SetMode(int newMode)
 int CB3MemoryManager::AcquireBlock(int type, int index)
 {
     switch (type) {
-    case 0:
+    case MEMBLOCK_RACE_CAMERAS:
         return m_raceCameraData.TryAcquire(mode);
-    case 1:
-        if (mode == 0)
+    case MEMBLOCK_CAR_MODELS:
+        if (mode == MEMMODE_FRONT_END)
             return m_menuCarModels[index].TryAcquire(mode);
-        else if (mode == 2)
+        else if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashCarModels[index].TryAcquire(mode);
         else
             return m_raceCarModels[index].TryAcquire(mode);
-    case 2:
-        if (mode == 2)
+    case MEMBLOCK_TRAFFIC_MODELS:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashTrafficModels[index].TryAcquire(mode);
         else
             return m_raceTrafficModels[index].TryAcquire(mode);
     case 3:
-        if (mode == 0)
+        if (mode == MEMMODE_FRONT_END)
             return m_rec914.TryAcquire(mode);
-        else if (mode == 2)
+        else if (mode == MEMMODE_SPLIT_SCREEN)
             return m_rec484.TryAcquire(mode);
         else
             return m_rec164.TryAcquire(mode);
-    case 5:
-        if (mode == 0)
+    case MEMBLOCK_STATIC_TRACK:
+        if (mode == MEMMODE_FRONT_END)
             return m_menuStaticTrack.TryAcquire(mode);
-        else if (mode == 2)
+        else if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashStaticTrack.TryAcquire(mode);
         else
             return m_raceStaticTrack.TryAcquire(mode);
-    case 6:
-        if (mode == 2)
+    case MEMBLOCK_STREAM_A:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashStreamBlocksA[index].TryAcquire(mode);
         else
             return m_raceStreamBlocksA[index].TryAcquire(mode);
-    case 7:
-        if (mode == 2)
+    case MEMBLOCK_STREAM_B:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashStreamBlocksB[index].TryAcquire(mode);
         else
             return m_raceStreamBlocksB[index].TryAcquire(mode);
-    case 8:
+    case MEMBLOCK_SNAPSHOTS:
         return m_snapshotBuffer.TryAcquire(mode);
-    case 9:
-        if (mode == 2)
+    case MEMBLOCK_PICKUPS:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashPickups.TryAcquire(mode);
         else
             return m_racePickups.TryAcquire(mode);
-    case 10:
+    case MEMBLOCK_GLOBAL_TEXT:
         return m_globalText.TryAcquire(mode);
-    case 11:
+    case MEMBLOCK_HEAD_TEXT:
         return m_headText.TryAcquire(mode);
-    case 13:
-        if (mode == 2)
+    case MEMBLOCK_SHARED_CAR_DATA:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashSharedCarData.TryAcquire(mode);
         else
             return m_raceSharedCarData.TryAcquire(mode);
-    case 12:
+    case MEMBLOCK_PROGRESSION:
         return m_progressionData.TryAcquire(mode);
-    case 14:
+    case MEMBLOCK_GLOBAL_TEXTURES:
         return ((CLock *)&m_globalTextures.busy)->TryAcquire(mode);
-    case 15:
+    case MEMBLOCK_SOUND_BANKS:
         return m_soundBanks.TryAcquire(mode);
-    case 16:
+    case MEMBLOCK_FRONT_END_TEXTURES:
         return m_frontEndTextures.TryAcquire(mode);
-    case 17:
+    case MEMBLOCK_MOVIE_PACKETS:
         return m_moviePackets.TryAcquire(mode);
-    case 18:
+    case MEMBLOCK_STAGE_HEADERS:
         return m_stageHeaders.TryAcquire(mode);
-    case 19:
+    case MEMBLOCK_GLOBE:
         return m_globeData.TryAcquire(mode);
     case 20:
         return m_rec954.TryAcquire(mode);
-    case 21:
+    case MEMBLOCK_LOADING_SCREEN:
         return m_loadingScreen[index].TryAcquire(mode);
-    case 22:
+    case MEMBLOCK_LOADING_SCREEN_TABLE:
         return m_loadingScreen[8].TryAcquire(mode);
     }
     return 0;
@@ -248,100 +248,100 @@ int CB3MemoryManager::AcquireBlock(int type, int index)
 void CB3MemoryManager::ReleaseBlock(int type, int index)
 {
     switch (type) {
-    case 0:
+    case MEMBLOCK_RACE_CAMERAS:
         m_raceCameraData.busy = kStatusDone;
         break;
-    case 1:
-        if (mode == 0)
+    case MEMBLOCK_CAR_MODELS:
+        if (mode == MEMMODE_FRONT_END)
             m_menuCarModels[index].busy = kStatusDone;
-        else if (mode == 2)
+        else if (mode == MEMMODE_SPLIT_SCREEN)
             m_crashCarModels[index].busy = kStatusDone;
         else
             m_raceCarModels[index].busy = kStatusDone;
         break;
-    case 2:
-        if (mode == 2)
+    case MEMBLOCK_TRAFFIC_MODELS:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             m_crashTrafficModels[index].busy = kStatusDone;
         else
             m_raceTrafficModels[index].busy = kStatusDone;
         break;
     case 3:
-        if (mode == 0)
+        if (mode == MEMMODE_FRONT_END)
             m_rec914.busy = kStatusDone;
-        else if (mode == 2)
+        else if (mode == MEMMODE_SPLIT_SCREEN)
             m_rec484.busy = kStatusDone;
         else
             m_rec164.busy = kStatusDone;
         break;
-    case 5:
-        if (mode == 0)
+    case MEMBLOCK_STATIC_TRACK:
+        if (mode == MEMMODE_FRONT_END)
             m_menuStaticTrack.busy = kStatusDone;
-        else if (mode == 2)
+        else if (mode == MEMMODE_SPLIT_SCREEN)
             m_crashStaticTrack.busy = kStatusDone;
         else
             m_raceStaticTrack.busy = kStatusDone;
         break;
-    case 6:
-        if (mode == 2)
+    case MEMBLOCK_STREAM_A:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             m_crashStreamBlocksA[index].busy = kStatusDone;
         else
             m_raceStreamBlocksA[index].busy = kStatusDone;
         break;
-    case 7:
-        if (mode == 2)
+    case MEMBLOCK_STREAM_B:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             m_crashStreamBlocksB[index].busy = kStatusDone;
         else
             m_raceStreamBlocksB[index].busy = kStatusDone;
         break;
-    case 8:
+    case MEMBLOCK_SNAPSHOTS:
         m_snapshotBuffer.busy = kStatusDone;
         break;
-    case 9:
-        if (mode == 2)
+    case MEMBLOCK_PICKUPS:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             m_crashPickups.busy = kStatusDone;
         else
             m_racePickups.busy = kStatusDone;
         break;
-    case 10:
+    case MEMBLOCK_GLOBAL_TEXT:
         m_globalText.busy = kStatusDone;
         break;
-    case 11:
+    case MEMBLOCK_HEAD_TEXT:
         m_headText.busy = kStatusDone;
         break;
-    case 13:
-        if (mode == 2)
+    case MEMBLOCK_SHARED_CAR_DATA:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             m_crashSharedCarData.busy = kStatusDone;
         else
             m_raceSharedCarData.busy = kStatusDone;
         break;
-    case 12:
+    case MEMBLOCK_PROGRESSION:
         m_progressionData.busy = kStatusDone;
         break;
-    case 14:
+    case MEMBLOCK_GLOBAL_TEXTURES:
         m_globalTextures.busy = kStatusDone;
         break;
-    case 15:
+    case MEMBLOCK_SOUND_BANKS:
         m_soundBanks.busy = kStatusDone;
         break;
-    case 16:
+    case MEMBLOCK_FRONT_END_TEXTURES:
         m_frontEndTextures.busy = kStatusDone;
         break;
-    case 17:
+    case MEMBLOCK_MOVIE_PACKETS:
         m_moviePackets.busy = kStatusDone;
         break;
     case 20:
         m_rec954.busy = kStatusDone;
         break;
-    case 18:
+    case MEMBLOCK_STAGE_HEADERS:
         m_stageHeaders.busy = kStatusDone;
         break;
-    case 19:
+    case MEMBLOCK_GLOBE:
         m_globeData.busy = kStatusDone;
         break;
-    case 21:
+    case MEMBLOCK_LOADING_SCREEN:
         m_loadingScreen[index].busy = kStatusDone;
         break;
-    case 22:
+    case MEMBLOCK_LOADING_SCREEN_TABLE:
         m_loadingScreen[8].busy = kStatusDone;
         break;
     }
@@ -352,71 +352,71 @@ void CB3MemoryManager::ReleaseBlock(int type, int index)
 int CB3MemoryManager::GetBlockSize(int type)
 {
     switch (type) {
-    case 0:
+    case MEMBLOCK_RACE_CAMERAS:
         return m_raceCameraData.size;
-    case 1:
-        if (mode == 0)
+    case MEMBLOCK_CAR_MODELS:
+        if (mode == MEMMODE_FRONT_END)
             return m_menuCarModels[0].size;
-        if (mode == 2)
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashCarModels[0].size;
         return m_raceCarModels[0].size;
-    case 2:
-        if (mode == 2)
+    case MEMBLOCK_TRAFFIC_MODELS:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashTrafficModels[0].size;
         return m_raceTrafficModels[0].size;
     case 3:
-        if (mode == 0)
+        if (mode == MEMMODE_FRONT_END)
             return m_rec914.size;
-        if (mode == 2)
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_rec484.size;
         return m_rec164.size;
-    case 5:
-        if (mode == 0)
+    case MEMBLOCK_STATIC_TRACK:
+        if (mode == MEMMODE_FRONT_END)
             return m_menuStaticTrack.size;
-        if (mode == 2)
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashStaticTrack.size;
         return m_raceStaticTrack.size;
-    case 6:
-        if (mode == 2)
+    case MEMBLOCK_STREAM_A:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashStreamBlocksA[0].size;
         return m_raceStreamBlocksA[0].size;
-    case 7:
-        if (mode == 2)
+    case MEMBLOCK_STREAM_B:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashStreamBlocksB[0].size;
         return m_raceStreamBlocksB[0].size;
-    case 8:
+    case MEMBLOCK_SNAPSHOTS:
         return m_snapshotBuffer.size;
-    case 9:
-        if (mode == 2)
+    case MEMBLOCK_PICKUPS:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashPickups.size;
         return m_racePickups.size;
-    case 10:
+    case MEMBLOCK_GLOBAL_TEXT:
         return m_globalText.size;
-    case 11:
+    case MEMBLOCK_HEAD_TEXT:
         return m_headText.size;
-    case 13:
-        if (mode == 2)
+    case MEMBLOCK_SHARED_CAR_DATA:
+        if (mode == MEMMODE_SPLIT_SCREEN)
             return m_crashSharedCarData.size;
         return m_raceSharedCarData.size;
-    case 12:
+    case MEMBLOCK_PROGRESSION:
         return m_progressionData.size;
-    case 14:
+    case MEMBLOCK_GLOBAL_TEXTURES:
         return m_globalTextures.size;
-    case 15:
+    case MEMBLOCK_SOUND_BANKS:
         return m_soundBanks.size;
-    case 16:
+    case MEMBLOCK_FRONT_END_TEXTURES:
         return m_frontEndTextures.size;
-    case 17:
+    case MEMBLOCK_MOVIE_PACKETS:
         return m_moviePackets.size;
     case 20:
         return m_rec954.size;
-    case 18:
+    case MEMBLOCK_STAGE_HEADERS:
         return m_stageHeaders.size;
-    case 19:
+    case MEMBLOCK_GLOBE:
         return m_globeData.size;
-    case 21:
+    case MEMBLOCK_LOADING_SCREEN:
         return m_loadingScreen[0].size;
-    case 22:
+    case MEMBLOCK_LOADING_SCREEN_TABLE:
         return m_loadingScreen[8].size;
     }
     return -1;

@@ -88,7 +88,12 @@ struct SLoadScrnEntry
 class CCarSlots
 {
 public:
-    SLoadScrnEntry m_directory[0x40];                    // +0x000 m_numEntries entries
+    // m_loadStep, between LOADSTEP_BEGIN and LOADSTEP_READY (core/loadsteps.h).
+    enum { LOAD_OPEN_FILE = 2, LOAD_READ_DIRECTORY = 3, LOAD_TAKE_DIRECTORY = 4, LOAD_TAKE_BUFFERS = 5 };
+    // m_pictureStep.
+    enum { PICTURE_OPEN_FILE = 0, PICTURE_SEEK = 1, PICTURE_READ = 2, PICTURE_FINISH = 3 };
+
+    SLoadScrnEntry m_directory[0x40];                   // +0x000 m_numEntries entries
     char  pad400[0x6B4 - 0x400];                         // +0x400 the menu's and the race displays' pictures (SCarSlotTextures)
     int   m_loadStep;                                    // +0x6B4 step of LoadDirectory
     int   m_pictureStep;                                 // +0x6B8 step of UpdateLoadPicture

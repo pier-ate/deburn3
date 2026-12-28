@@ -92,10 +92,10 @@ __int64 CHddFile::Seek(__int64 offset, int origin)
     DWORD method;
 
     switch (origin) {
-    case 0:
+    case FILE_BEGIN:
         method = FILE_BEGIN;
         break;
-    case 2:
+    case FILE_END:
         method = FILE_END;
         break;
     default:

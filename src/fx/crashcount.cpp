@@ -232,9 +232,9 @@ int CBreakerState::AwardTotal(int slot)
         const int *p = m_cashBonuses[slot];
         do {
             switch (*p) {
-            case 1: total += krBonusStep1; break;
-            case 2: total += krBonusStep2; break;
-            case 3: total += k20000; break;
+            case PICKUP_CASH_1: total += krBonusStep1; break;
+            case PICKUP_CASH_2: total += krBonusStep2; break;
+            case PICKUP_CASH_3: total += k20000; break;
             }
             p++;
             n--;

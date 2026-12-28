@@ -82,7 +82,7 @@ int CXNetLink::UpInterface()
 {
     int state;
     switch (m_state) {
-    case 0:
+    case XNETSTEP_START:
         m_invitePending = false;
         m_liveC7 = false;
         m_startedByInvite = false;
@@ -90,19 +90,19 @@ int CXNetLink::UpInterface()
         if (m_users == NULL)
             m_users = XlUserCreate((const char *)XlUserDefaultConfig);
         m_gamertag[0] = 0;
-        m_state = 1;
-    case 1:
+        m_state = XNETSTEP_ACCOUNTS;
+    case XNETSTEP_ACCOUNTS:
         NetConnIdle();
         state = XlUserGetState(m_users);
-        if (state == 1)
-            return XlUserGetError(m_users, state) == 3 ? XNETLINK_FAILED : XNETLINK_CONNECTED;
+        if (state == XLUSER_STARTING)
+            return XlUserGetError(m_users, state) == XLUSERERROR_FAILED ? XNETLINK_FAILED : XNETLINK_BUSY;
         XlUserStatus(m_users, state);
-        m_state = 2;
-    case 2: {
+        m_state = XNETSTEP_SIGN_IN;
+    case XNETSTEP_SIGN_IN: {
         NetConnIdle();
         state = XlUserGetState(m_users);
-        if (state == 2)
-            return XlUserGetError(m_users, state) == 3 ? XNETLINK_FAILED : XNETLINK_CONNECTED;
+        if (state == XLUSER_READING)
+            return XlUserGetError(m_users, state) == XLUSERERROR_FAILED ? XNETLINK_FAILED : XNETLINK_BUSY;
         const char *record = XlUserStatus(m_users, state);
         if (record == NULL)
             break;
@@ -111,27 +111,27 @@ int CXNetLink::UpInterface()
         TagFieldGetString(TagFieldFind(XlUserStatus(m_users, state), "GAMERTAG"), m_gamertag,
                           sizeof(m_gamertag), "");
         strcpy(m_gamertag, users + 8);
-        m_state = 3;
-        XlUserStatus(m_users, 2);
-        return XNETLINK_CONNECTED;
+        m_state = XNETSTEP_CONNECTION;
+        XlUserStatus(m_users, XLUSER_READING);
+        return XNETLINK_BUSY;
     }
-    case 3:
+    case XNETSTEP_CONNECTION:
         if (NetConnStatus(NETCONN_CONN, NULL, 0)) {
-            m_state = 4;
+            m_state = XNETSTEP_OPEN_SOCKET;
             m_addr = NetConnStatus(NETCONN_ADDR, NULL, 0);
             // The octets are read as bytes of m_addr; the second one reads one byte past it
             // (index 4: meant 2).
             const unsigned char *b = (const unsigned char *)&m_addr;
             sprintf(m_addrText, "%d.%d.%d.%d", b[3], b[4], b[1], b[0]);
-            return XNETLINK_CONNECTED;
+            return XNETLINK_BUSY;
         }
         return (NetConnStatus(NETCONN_CONN, NULL, 0) & 0xff000000) == ('-' << 24)
-            ? XNETLINK_FAILED : XNETLINK_CONNECTED;
-    case 4: {
+            ? XNETLINK_FAILED : XNETLINK_BUSY;
+    case XNETSTEP_OPEN_SOCKET: {
         char inviteState[0x100] = "";
         OpenSocket(1000);
-        m_state = 5;
-        m_status = 2;
+        m_state = XNETSTEP_DONE;
+        m_status = XNETLINK_READY;
         m_addr = NetConnStatus(NETCONN_ADDR, NULL, 0);
         strcpy(m_addrText, SocketInAddrGetText(NetConnStatus(NETCONN_ADDR, NULL, 0)));
         if (XlUserGetAcceptedInvite(inviteState, sizeof(inviteState))) {
@@ -141,7 +141,7 @@ int CXNetLink::UpInterface()
         }
         XNetGetTitleXnAddr(&m_xnAddr);
     }
-    case 5:
+    case XNETSTEP_DONE:
         return XNETLINK_READY;
     }
     return XNETLINK_FAILED;
@@ -256,10 +256,10 @@ bool CXNetLink::UpdateUsers(SXlUserList *list)
 {
     bool same = true;
     int state = XlUserGetState(m_users);
-    if (state == 4)
-        XlUserSetState(m_users, 3);
+    if (state == XLUSER_PASS_CODE)
+        XlUserSetState(m_users, XLUSER_CHOOSE);
     XlUserGetError(m_users, state);
-    const char *record = XlUserStatus(m_users, 3);
+    const char *record = XlUserStatus(m_users, XLUSER_CHOOSE);
     m_numUsers = TagFieldGetNumber(TagFieldFind(record, "NUMUSR"), 0);
     m_userRecords = (char *)TagFieldGetNumber(TagFieldFind(record, "USRPTR"), 0);
     if (list->m_count == m_numUsers) {

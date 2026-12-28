@@ -64,6 +64,7 @@ enum EPlayerFeedback
 };
 
 enum { LOBBYGAME_SYSFLAG_LOCKED = 0x1000 };
+enum { LOBBYGAME_SYSFLAG_STARTED = 0x80000 };   // the owner has started the game: every console loads the event
 
 enum
 {
@@ -144,6 +145,14 @@ enum ELobbyRequestStatus
     LOBBYREQ_PENDING = 0,
     LOBBYREQ_FAILED  = 1,
     LOBBYREQ_DONE    = 2,
+};
+
+// CLobbyClient::m_sessionStatus: what the player must still do before the log-in is complete.
+enum ELoginNeeds
+{
+    LOGINNEEDS_NOTHING      = 0,
+    LOGINNEEDS_TERMS        = 1,        // accept the terms
+    LOGINNEEDS_MAIL_ANSWERS = 2         // answer the two questions about mail
 };
 
 // Callback and record types of the slots.
@@ -337,8 +346,8 @@ public:
     LobbyApiRefT *m_lobby;              // +0x04
     void       *m_session;              // +0x08 destroyed by 0x21B0A0 on logout
     int         m_sessionStatus;        // +0x0C what the log-in still needs: 0 nothing, 1 the terms accepted, 2 the mail questions answered (terms.cpp)
-    int         m_error;                // +0x10
-    bool        m_busy;                 // +0x14
+    int         m_error;                // +0x10 LoginState
+    bool        m_busy;                // +0x14
     bool        m_requestDone;              // +0x15
     bool        m_failed;               // +0x16
     char        m_pad17;

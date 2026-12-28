@@ -51,6 +51,8 @@ const CVec2 kPictureSize(350.0f, 280.0f);                               // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants219(float r) { return r * krPopupWidth; }
 
+typedef CB3MyBurnoutProfileSavePage CSavePage;     // its steps and messages, for the functions outside the class
+
 // 0x7F040: opens the screen (keyboard and message box widgets).
 bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s);
 
@@ -78,25 +80,25 @@ bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
         *row++ = r;
     } while (--n);
     if (s->m_askFirst)
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_AUTOSAVE_ON]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_AUTOSAVE_ON]);
     else
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SAVE_PROFILE]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SAVE_PROFILE]);
     s->m_messageTime = 0.0f;
     if (s->m_askFirst) {
-        s->m_step = 0xF;
+        s->m_step = CSavePage::STEP_ASK_AUTOSAVE_ON;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_AUTOSAVE_ON], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_AUTOSAVE_ON], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x109, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         g_widgetMgr.m_onScreenKeyboard.Prepare();
         return true;
     }
-    s->m_step = 0;
+    s->m_step = CSavePage::STEP_SEARCH;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     StartPreSaveCheck();
@@ -107,25 +109,23 @@ void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);
 
 // 0x80170: shows the choice of the three slots.
 void ShowPrompt6Off();
-void ShowHintForKind(int kind);         // 0x801D0
+enum { HINTS_YES_NO = 0, HINTS_CONFIRM = 1, HINTS_CONTINUE = 2, HINTS_CONTINUE_RETRY = 3, HINTS_SLOTS = 4 };
+void ShowHintForKind(int kind);         // 0x801D0 (kind: HINTS_)
 void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s);     // 0x800C0
 void StartFormat();                   // 0x18AC0
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
 
 // FUNCTION: 0x0007f1e0 ?Update@CB3MyBurnoutProfileSavePage@@UAEXXZ
-// Per-frame update: in step 0xE the keyboard; otherwise the message box's answer (listed at GetAnswer,
-// frontend/widgets/profilemessagebox.cpp) moves the screen on, and the "saving" message stays for at least krMessageHoldSeconds.
-// The steps (m_step) we are sure of: 0 looks at the save device, 2 not enough space, 4 the choice of a slot, 0xC the slot
-// is in use: overwrite it?, 0xE the keyboard for the name, 5 saving, 6 saved but the message still stands, 7 done, 8 failed,
-// 0x10 "Would you like to save your profile?", 0x11 go on without autosave? ProcessSavePageCardEvent below moves on by the events of
-// the save system.
+// Per-frame update: the keyboard while the name is typed, otherwise the answer in the message box moves the screen on.
+// ProcessSavePageCardEvent below moves it on by the events of the save system.
 // The gotos, the arms written out twice, and the differences between results 9, 10 and 11 must stay.
 void CB3MyBurnoutProfileSavePage::Update()
 {
     CB3MyBurnoutProfileSavePage *s = this;
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
-    if (s->m_step == 0xE) {
+    // The keyboard is open: the pad moves over the keys and presses them, B closes it.
+    if (s->m_step == STEP_TYPE_NAME) {
         if (g_game.input.MenuLeft(0)) {
             g_widgetMgr.m_onScreenKeyboard.SelectNextLeft();
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
@@ -168,7 +168,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             CPad *p = pads[i];
             bool hit = false;
             if (p)
-                hit = p->menu.rep[14].pressed != 0;
+                hit = p->menu.rep[kMenuBlack].pressed != 0;
             if (hit) {
                 g_sfx.PlayKbSelect();
                 g_widgetMgr.m_onScreenKeyboard.SelectSymbols();
@@ -180,7 +180,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             CPad *p = pads[i];
             bool hit = false;
             if (p)
-                hit = p->menu.rep[15].pressed != 0;
+                hit = p->menu.rep[kMenuWhite].pressed != 0;
             if (hit) {
                 g_sfx.PlayKbSelect();
                 g_widgetMgr.m_onScreenKeyboard.SelectAccents();
@@ -193,58 +193,59 @@ void CB3MyBurnoutProfileSavePage::Update()
         }
         return;
     }
+    // Any other step: what the player answers in the message box moves the screen on.
     switch (g_widgetMgr.m_profileMessageBox.GetAnswer(0, true)) {
-    case 12:
+    case PROFILEANSWER_BACK:
         switch (s->m_step) {
-        case 9:
-        case 12:
-            s->m_step = 0;
+        case STEP_ASK_FORMAT:
+        case STEP_ASK_OVERWRITE:
+            s->m_step = STEP_SEARCH;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);
             HideHintWidget();
             StartPreSaveCheck();
             g_sfx.PlayBack();
             break;
-        case 2:
-        case 4:
-        case 13:
+        case STEP_NO_SPACE:
+        case STEP_CHOOSE_SLOT:
+        case STEP_UNUSABLE:
             if (!g_saveFromStart)
                 goto back;
-            s->m_step = 0x10;
+            s->m_step = STEP_ASK_SAVE;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x108, 3);
+            g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
             break;
-        case 17:
-            s->m_step = 0x10;
+        case STEP_ASK_AUTOSAVE_OFF:
+            s->m_step = STEP_ASK_SAVE;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x108, 3);
+            g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
             g_sfx.PlayBack();
             break;
-        case 15:
+        case STEP_ASK_AUTOSAVE_ON:
             goto back;
         }
         break;
-    case 0:
+    case PROFILEANSWER_YES:
         switch (s->m_step) {
-        case 9:
-            s->m_step = 10;
+        case STEP_ASK_FORMAT:
+            s->m_step = STEP_FORMATTING;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             StartFormat();
             g_sfx.PlaySelect();
             break;
-        case 12:
-        have:
-            s->m_step = 0xE;
+        case STEP_ASK_OVERWRITE:
+        typeName:                       // the slot is free, or may be overwritten: open the keyboard
+            s->m_step = STEP_TYPE_NAME;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
@@ -254,12 +255,12 @@ void CB3MyBurnoutProfileSavePage::Update()
             g_sfx.PlaySelect();
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x105, 0xF);
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_ALL);
             break;
-        case 17:
+        case STEP_ASK_AUTOSAVE_OFF:
             g_options.autosave = false;
-        back:
-            g_feFade.m_result = 3;
+        back:                           // leave the screen backwards
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -271,99 +272,100 @@ void CB3MyBurnoutProfileSavePage::Update()
                     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
             }
             break;
-        case 15:
+        case STEP_ASK_AUTOSAVE_ON:
             g_sfx.PlaySelect();
-        close:
-            s->m_step = 0;
-            ShowSaveMessage(s, 0);
+        search:                         // look at the save device, then show the slots
+            s->m_step = STEP_SEARCH;
+            ShowSaveMessage(s, MESSAGE_LOADING);
             StartPreSaveCheck();
             break;
-        case 16:
-            goto unit;
+        case STEP_ASK_SAVE:
+            goto searchWithSound;
         }
         break;
-    case 1:
+    case PROFILEANSWER_NO:
         switch (s->m_step) {
-        case 9:
-        case 12:
-            goto close;
-        case 16:
+        case STEP_ASK_FORMAT:
+        case STEP_ASK_OVERWRITE:
+            goto search;
+        case STEP_ASK_SAVE:
             if (g_options.autosave) {
-                s->m_step = 0x11;
+                s->m_step = STEP_ASK_AUTOSAVE_OFF;
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
-                g_widgetMgr.m_profileMessageBox.OpenTextId(TEXT_ASK_AUTOSAVE_OFF, 1, 1, false, 0);
-                ShowHintForKind(0);
+                g_widgetMgr.m_profileMessageBox.OpenTextId(TEXT_ASK_AUTOSAVE_OFF, PROFILEBOX_YES_NO, 1, false, 0);
+                ShowHintForKind(HINTS_YES_NO);
                 break;
             }
-        case 15:
+        case STEP_ASK_AUTOSAVE_ON:
         leave:
-            FeStartScreenBack(&g_feFade, 3, false);
+            FeStartScreenBack(&g_feFade, CFeFade::RESULT_BACK, false);
             break;
-        case 17:
-            s->m_step = 0x10;
-            ShowSaveMessage(s, 14);
+        case STEP_ASK_AUTOSAVE_OFF:
+            s->m_step = STEP_ASK_SAVE;
+            ShowSaveMessage(s, MESSAGE_ASK_SAVE);
             break;
         }
         break;
-    case 2:
+    case PROFILEANSWER_CONTINUE:
         switch (s->m_step) {
-        case 7:
-            FeStartScreenForward(&g_feFade, 3, false);
+        case STEP_SAVED:
+            FeStartScreenForward(&g_feFade, CFeFade::RESULT_BACK, false);
             break;
-        case 8:
-            g_saveDevice.SelectUnit(8);
-        unit:
-            ShowSaveMessage(s, 0);
-            s->m_step = 0;
+        case STEP_SAVE_FAILED:
+            g_saveDevice.SelectUnit(CSaveDevice::HARD_DISK);
+        searchWithSound:
+            ShowSaveMessage(s, MESSAGE_LOADING);
+            s->m_step = STEP_SEARCH;
             StartPreSaveCheck();
             g_sfx.PlaySelect();
             break;
-        case 11:
-            goto unit;
-        case 13:
-            FeStartScreenBack(&g_feFade, 3, false);
+        case STEP_FORMAT_FAILED:
+            goto searchWithSound;
+        case STEP_UNUSABLE:
+            FeStartScreenBack(&g_feFade, CFeFade::RESULT_BACK, false);
             break;
         }
         break;
-    case 3:
-        if (s->m_step == 0xD) {
-            s->m_step = 0;
-            ShowSaveMessage(s, 0);
+    case PROFILEANSWER_RETRY:
+        if (s->m_step == STEP_UNUSABLE) {
+            s->m_step = STEP_SEARCH;
+            ShowSaveMessage(s, MESSAGE_LOADING);
             StartPreSaveCheck();
         }
         break;
-    case 9:
-        if (s->m_step == 4) {
+    // A slot was chosen. A free one goes on to the name, a used one is only overwritten after a question.
+    case PROFILEANSWER_SLOT_1:
+        if (s->m_step == STEP_CHOOSE_SLOT) {
             if (g_saveGame.m_slots[0].profile.empty) {
                 s->m_slot = 0;
-                goto have;
+                goto typeName;
             } else {
                 s->m_slot = 0;
-                s->m_step = 0xC;
-                ShowSaveMessage(s, 10);
+                s->m_step = STEP_ASK_OVERWRITE;
+                ShowSaveMessage(s, MESSAGE_ASK_OVERWRITE);
                 g_sfx.PlaySelect();
             }
         }
         break;
-    case 10:
-        if (s->m_step == 4) {
+    case PROFILEANSWER_SLOT_2:
+        if (s->m_step == STEP_CHOOSE_SLOT) {
             bool empty = g_saveGame.m_slots[1].profile.empty;
             s->m_slot = 1;
             if (!empty) {
-                s->m_step = 0xC;
-                ShowSaveMessage(s, 10);
+                s->m_step = STEP_ASK_OVERWRITE;
+                ShowSaveMessage(s, MESSAGE_ASK_OVERWRITE);
                 break;
             }
-            goto have;
+            goto typeName;
         }
         break;
-    case 11:
-        if (s->m_step == 4) {
+    case PROFILEANSWER_SLOT_3:
+        if (s->m_step == STEP_CHOOSE_SLOT) {
             bool empty = g_saveGame.m_slots[2].profile.empty;
             s->m_slot = 2;
             if (empty) {
-                s->m_step = 0xE;
+                s->m_step = STEP_TYPE_NAME;
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
                 g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
@@ -373,26 +375,27 @@ void CB3MyBurnoutProfileSavePage::Update()
                 g_sfx.PlaySelect();
                 if (g_widgetMgr.m_prompts.m_active)
                     g_widgetMgr.m_prompts.Release();
-                g_widgetMgr.m_prompts.Prepare(0x105, 0xF);
+                g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_ALL);
             } else {
-                s->m_step = 0xC;
-                ShowSaveMessage(s, 10);
+                s->m_step = STEP_ASK_OVERWRITE;
+                ShowSaveMessage(s, MESSAGE_ASK_OVERWRITE);
             }
         }
         break;
     }
+    // "Saving" stays on the screen for at least krMessageHoldSeconds.
     switch (s->m_step) {
-    case 5:                             // ONLY-MATCHING: volatile, here and below
+    case STEP_SAVING:                           // ONLY-MATCHING: volatile, here and below
         s->m_messageTime = *(MATCH_VOLATILE float *)&g_timeStep + s->m_messageTime;
         break;
-    case 6:
+    case STEP_SAVED_HOLD:
         s->m_messageTime = *(MATCH_VOLATILE float *)&g_timeStep + s->m_messageTime;
         if (s->m_messageTime > krMessageHoldSeconds) {
-            s->m_step = 7;
+            s->m_step = STEP_SAVED;
             s->m_messageTime = 0.0f;
             if (s->m_askFirst)
                 g_options.autosave = true;
-            ShowSaveMessage(s, 5);
+            ShowSaveMessage(s, MESSAGE_SAVED);
         }
         break;
     }
@@ -406,67 +409,67 @@ void CB3BootMemoryCardPage::Release()
 }
 
 // FUNCTION: 0x0007f9d0
-// Shows message `kind` (0..15) with its button prompts; kind 2 says how many blocks are missing.
+// Shows message `kind` (MESSAGE_) with its button prompts; MESSAGE_NO_SPACE says how many blocks are missing.
 void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind)
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     switch (kind) {
-    case 3:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_DASHBOARD_LOSES_GAME], 1, 0);
+    case CSavePage::MESSAGE_DASHBOARD:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_DASHBOARD_LOSES_GAME], 1, 0);
         break;
-    case 0:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
+    case CSavePage::MESSAGE_LOADING:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);
         HideHintWidget();
         return;
-    case 4:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_SAVING], 0, 0);
+    case CSavePage::MESSAGE_SAVING:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_SAVING], 0, 0);
         HideHintWidget();
         return;
-    case 5:
-        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[TEXT_SAVE_SUCCESSFUL], 0, 0);
+    case CSavePage::MESSAGE_SAVED:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE, g_textBank->strings[TEXT_SAVE_SUCCESSFUL], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x10, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
         return;
-    case 6:
-        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[TEXT_SAVE_FAILED], 0, 0);
-    case 9:
+    case CSavePage::MESSAGE_SAVE_FAILED:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE, g_textBank->strings[TEXT_SAVE_FAILED], 0, 0);
+    case CSavePage::MESSAGE_FORMAT_FAILED:
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x10, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
         return;
-    case 10:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_OVERWRITE_PROFILE], 1, 0);
+    case CSavePage::MESSAGE_ASK_OVERWRITE:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_OVERWRITE_PROFILE], 1, 0);
         break;
-    case 2: {
+    case CSavePage::MESSAGE_NO_SPACE: {
         g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
         int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
         FormatInt(&missing, s->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_GAME]);
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, s->m_text, 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, s->m_text, 1, 0);
         break;
     }
-    case 11:
-        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
+    case CSavePage::MESSAGE_UNUSABLE:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE_RETRY, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
         break;
-    case 14:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
+    case CSavePage::MESSAGE_ASK_SAVE:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x108, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         return;
-    case 15:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_AUTOSAVE_OFF], 1, 0);
+    case CSavePage::MESSAGE_AUTOSAVE_OFF:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_AUTOSAVE_OFF], 1, 0);
         break;
-    case 13:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_AUTOSAVE_ON], 1, 0);
+    case CSavePage::MESSAGE_ASK_AUTOSAVE_ON:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_AUTOSAVE_ON], 1, 0);
         break;
     default:
         return;
     }
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x109, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
 }
 
 // FUNCTION: 0x0007fc60
@@ -475,164 +478,165 @@ void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind)
 void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
 {
     switch (s->m_step) {
-    case 0:
+    case CSavePage::STEP_SEARCH:
         switch (event) {
-        case 0x31:
-            s->m_step = 1;
+        case SAVEEVENT_NO_DEVICE:
+            s->m_step = CSavePage::STEP_NO_DEVICE;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
             break;
-        case 0x2E:
+        case SAVEEVENT_ROOM:
             ShowPrompt6Off();
-            s->m_step = 4;
+            s->m_step = CSavePage::STEP_CHOOSE_SLOT;
             break;
         case 0x32:
-            s->m_step = 4;
+            s->m_step = CSavePage::STEP_CHOOSE_SLOT;
             ShowPrompt6Off();
             break;
         case 0x37:
-            s->m_step = 4;
+            s->m_step = CSavePage::STEP_CHOOSE_SLOT;
             ShowPrompt6Off();
             break;
-        case 0x38:
-            s->m_step = 4;
+        case SAVEEVENT_SLOTS_READ:
+            s->m_step = CSavePage::STEP_CHOOSE_SLOT;
             ShowPrompt6Off();
             break;
         case 0x39:
-            s->m_step = 4;
+            s->m_step = CSavePage::STEP_CHOOSE_SLOT;
             ShowPrompt6Off();
             break;
-        case 0x2F: {
-            s->m_step = 2;
+        case SAVEEVENT_NO_ROOM: {
+            s->m_step = CSavePage::STEP_NO_SPACE;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
             g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
             int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
             FormatInt(&missing, s->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_GAME]);
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, s->m_text, 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, s->m_text, 1, 0);
             if (g_widgetMgr.m_prompts.m_active) {
                 g_widgetMgr.m_prompts.Release();
             }
-            g_widgetMgr.m_prompts.Prepare(0x109, 3);
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
             break;
         }
         case 0x3A:
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
-            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE_RETRY, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active) {
                 g_widgetMgr.m_prompts.Release();
             }
-            g_widgetMgr.m_prompts.Prepare(0x109, 3);
-            s->m_step = 0xD;
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
+            s->m_step = CSavePage::STEP_UNUSABLE;
             break;
-        case 0x33:
+        case SAVEEVENT_DEVICE_ERROR:
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
-            s->m_step = 0xD;
+            s->m_step = CSavePage::STEP_UNUSABLE;
             break;
         }
         break;
-    case 4:
-        if (event == 0x31) {
-            s->m_step = 1;
+    case CSavePage::STEP_CHOOSE_SLOT:
+        if (event == SAVEEVENT_NO_DEVICE) {
+            s->m_step = CSavePage::STEP_NO_DEVICE;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
         }
         break;
-    case 1:
+    case CSavePage::STEP_NO_DEVICE:
         switch (event) {
         case 0x32:
-            s->m_step = 0;
-            ShowSaveMessage(s, 0);
+            s->m_step = CSavePage::STEP_SEARCH;
+            ShowSaveMessage(s, CSavePage::MESSAGE_LOADING);
             StartPreSaveCheck();
             break;
-        case 0x30:
-            s->m_step = 0;
+        case SAVEEVENT_DEVICE_READY:
+            s->m_step = CSavePage::STEP_SEARCH;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);
             HideHintWidget();
             StartPreSaveCheck();
             break;
         }
         break;
-    case 5:
+    case CSavePage::STEP_SAVING:
         switch (event) {
-        case 0x35:
-            s->m_step = 6;
+        case SAVEEVENT_SAVED:
+            s->m_step = CSavePage::STEP_SAVED_HOLD;
             break;
-        case 0x34:
-            s->m_step = 8;
+        case SAVEEVENT_SAVE_FAILED:
+            s->m_step = CSavePage::STEP_SAVE_FAILED;
             if (s->m_askFirst) {
                 g_options.autosave = *(bool *)&s->m_oldAutosave;
             }
-            ShowSaveMessage(s, 6);
+            ShowSaveMessage(s, CSavePage::MESSAGE_SAVE_FAILED);
             break;
         case 0x32:
-            s->m_step = 9;
+            s->m_step = CSavePage::STEP_ASK_FORMAT;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
             break;
         }
         break;
-    case 10:
+    case CSavePage::STEP_FORMATTING:
         switch (event) {
-        case 0x3C:
-            s->m_step = 5;
+        case SAVEEVENT_FORMATTED:
+            s->m_step = CSavePage::STEP_SAVING;
             s->m_messageTime = 0.0f;
-            ShowSaveMessage(s, 4);
+            ShowSaveMessage(s, CSavePage::MESSAGE_SAVING);
             SwitchSaveFlow();
             break;
-        case 0x3B:
-            s->m_step = 0xB;
-            ShowSaveMessage(s, 9);
+        case SAVEEVENT_FORMAT_FAILED:
+            s->m_step = CSavePage::STEP_FORMAT_FAILED;
+            ShowSaveMessage(s, CSavePage::MESSAGE_FORMAT_FAILED);
             break;
         }
         break;
-    case 2:
-        if (event == 0x31) {
-            s->m_step = 1;
+    // The device was taken out while the screen waits for an answer.
+    case CSavePage::STEP_NO_SPACE:
+        if (event == SAVEEVENT_NO_DEVICE) {
+            s->m_step = CSavePage::STEP_NO_DEVICE;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
         }
         break;
-    case 9:
-        if (event == 0x31) {
-            s->m_step = 1;
+    case CSavePage::STEP_ASK_FORMAT:
+        if (event == SAVEEVENT_NO_DEVICE) {
+            s->m_step = CSavePage::STEP_NO_DEVICE;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
         }
         break;
-    case 12:
-        if (event == 0x31) {
-            s->m_step = 1;
+    case CSavePage::STEP_ASK_OVERWRITE:
+        if (event == SAVEEVENT_NO_DEVICE) {
+            s->m_step = CSavePage::STEP_NO_DEVICE;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
         }
         break;
-    case 13:
-        if (event == 0x31) {
-            s->m_step = 1;
+    case CSavePage::STEP_UNUSABLE:
+        if (event == SAVEEVENT_NO_DEVICE) {
+            s->m_step = CSavePage::STEP_NO_DEVICE;
             if (g_widgetMgr.m_profileMessageBox.m_active) {
                 g_widgetMgr.m_profileMessageBox.Release();
             }
         }
         break;
-    case 14:
-        if (event == 0x31) {
-            s->m_step = 1;
-            ShowSaveMessage(s, 1);
+    case CSavePage::STEP_TYPE_NAME:
+        if (event == SAVEEVENT_NO_DEVICE) {
+            s->m_step = CSavePage::STEP_NO_DEVICE;
+            ShowSaveMessage(s, CSavePage::MESSAGE_NONE);
             g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         }
         break;
@@ -643,14 +647,14 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
 // The name was typed: stores it in the profile and starts saving into the chosen slot.
 void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s)
 {
-    if (s->m_step == 0xE) {
+    if (s->m_step == CSavePage::STEP_TYPE_NAME) {
         unsigned length = 0;
         while (g_widgetMgr.m_onScreenKeyboard.m_text[length] != 0)
             length++;
         if (length != 0) {
             if (g_widgetMgr.m_onScreenKeyboard.m_text)
                 WStrNCpy(g_profile->name, g_widgetMgr.m_onScreenKeyboard.m_text, 9);
-            s->m_step = 5;
+            s->m_step = CSavePage::STEP_SAVING;
             s->m_messageTime = 0.0f;
             if (s->m_askFirst) {
                 s->m_oldAutosave = (signed char)g_options.autosave;
@@ -660,7 +664,7 @@ void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s)
             g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_SAVING], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_SAVING], 0, 0);
             HideHintWidget();
             g_sfx.PlaySelect();
         }
@@ -668,16 +672,15 @@ void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s)
 }
 
 // FUNCTION: 0x000800c0
-// The keyboard (step 0xE) was left: back to step 0, which looks for the saved games again; plays the "back" sound
-// and hides the keyboard (g_widgetMgr+0xF40).
+// The keyboard was left: looks for the saved games again, plays the "back" sound and hides the keyboard (g_widgetMgr+0xF40).
 void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s)
 {
-    if (s->m_step != 0xE)
+    if (s->m_step != CSavePage::STEP_TYPE_NAME)
         return;
-    s->m_step = 0;
+    s->m_step = CSavePage::STEP_SEARCH;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);
     HideHintWidget();
     StartPreSaveCheck();
     if (!g_sfx.m_backStarted) {
@@ -696,31 +699,31 @@ void ShowPrompt6Off()
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    g_widgetMgr.m_profileMessageBox.Open(false, 6, 0, 0, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_SAVE_SLOTS, 0, 0, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
 }
 
 // FUNCTION: 0x000801d0
-// Shows the button prompts for `kind` (0..4) of message.
+// Shows the button prompts for a kind of message (HINTS_).
 void ShowHintForKind(int kind)
 {
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     switch (kind) {
-    case 1:
-        g_widgetMgr.m_prompts.Prepare(0x108, 3);
+    case HINTS_CONFIRM:
+        g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         break;
-    case 2:
-        g_widgetMgr.m_prompts.Prepare(0x10, 3);
+    case HINTS_CONTINUE:
+        g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
         break;
-    case 4:
-        g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    case HINTS_SLOTS:
+        g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
         break;
-    case 0:
-    case 3:
-        g_widgetMgr.m_prompts.Prepare(0x109, 3);
+    case HINTS_YES_NO:
+    case HINTS_CONTINUE_RETRY:
+        g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         break;
     }
 }

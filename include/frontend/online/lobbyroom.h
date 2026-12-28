@@ -91,13 +91,13 @@ void CloseEntryWidgets();
 #define g_screenBDF4 IN_OBJECT(g_screenMgr, 0xb100, CB3OnlineOpenLobbyPage *)  // 0x00564490 (g_screenMgr+0xB100)
 
 // Callback of CLobbyClient::GetPlayerInLobby (0x1BB4B0): remembers the name of the picked player.
-bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, int a5, int a6,
-                            int a7, CB3OnlineOpenLobbyPage *menu);    // 0xA8E40
+bool OnlineMenuNameCallback(const char *name, int id, int self, int unused1, int unused2, int unused3, int noText,
+                            int last, CB3OnlineOpenLobbyPage *menu);    // 0xA8E40
 
 
-// Callback of ForAllPlayersInLobby (0x1BB5B0): writes the name into the next row; `first` = it is this console's player.
-bool OnlineMenuRowCallback(const char *name, int a1, bool first, int a3, int a4, int a5, int a6,
-                           int a7, CB3OnlineOpenLobbyPage *menu);     // 0xA8DD0
+// Callback of ForAllPlayersInLobby (0x1BB5B0): writes the name into the next row; `self` = it is this console's player.
+bool OnlineMenuRowCallback(const char *name, int id, bool self, int unused1, int unused2, int unused3, int noText,
+                           int last, CB3OnlineOpenLobbyPage *menu);     // 0xA8DD0
 // The server's answers to "add friend" (0xA9420) and "block messages" (0xA94C0): show the matching message box.
 void LobbyAddUserCallback(char flag, void *user);   // cb(ok, user) of the buddy client
 void LobbyBanBuddyCallback(char flag, void *user);

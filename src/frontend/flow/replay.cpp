@@ -1,6 +1,6 @@
 // The menu flow's state of a replay (CB3ReplayState): shows the replay screen
-// (g_screenMgr.m_replay). While the front-end is loading it goes on to the loading state, and on the screen's result 2 to
-// the state after an event.
+// (g_screenMgr.m_replay). While the front-end is loading it goes on to the loading state, and when the player
+// leaves the screen to the state after an event.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -58,7 +58,7 @@ void CB3ReplayState::OnMessage(int msg, int a, int b, int c)
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 2:
+        case CFeFade::RESULT_DONE_2:
             g_menuFlow.SetState(kMenuStatePostEvent, 0);
             break;
         }

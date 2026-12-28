@@ -63,8 +63,96 @@ struct CFxList
 };
 void FxListAdd(CFxList *l, int v);                  // 0x0017AB50 (l=EAX, v=EDI)
 
-// One thing that happened to a car in its crash: it slid, flew, landed on its roof, hit another car.
-struct CFxRecord { int a, b, c; float d; };         // 0x10 bytes handed out by 0x17ADD0
+// CFxRecord::type and CScoreMessage::type: one thing that happened in a crash; rows of g_scoreMessageTypes, named after its texts.
+enum ECrashRecord
+{
+    CRASHREC_INTO_WALL       = 0,
+    CRASHREC_INTO_VEHICLE    = 1,       // the car hit
+    CRASHREC_HIT_RAMP        = 2,
+    CRASHREC_ROLLOVER        = 3,       // half a roll, ends on the roof
+    CRASHREC_RIGHTSIDED      = 4,       // half a roll, ends on the wheels
+    CRASHREC_BARREL_ROLL     = 5,       // with the number of rolls
+    CRASHREC_FRONT_FLIP      = 6,
+    CRASHREC_BACK_FLIP       = 7,
+    CRASHREC_HELICOPTER      = 8,       // spins in the air
+    CRASHREC_CARTWHEEL       = 9,       // spins on its side
+    CRASHREC_HEAD_SPIN       = 0xD,     // spins on its roof
+    CRASHREC_SUNROOF_SKID    = 0xE,     // skids, with the length
+    CRASHREC_SKID            = 0xF,
+    CRASHREC_SIDE_PANEL_SKID = 0x10,
+    CRASHREC_NOSE_GRIND      = 0x11,
+    CRASHREC_TAIL_GRIND      = 0x12,
+    CRASHREC_ROOF_WRECK      = 0x13,    // hard landings
+    CRASHREC_NOSE_DIVE       = 0x14,
+    CRASHREC_EXHAUST_STAND   = 0x15,
+    CRASHREC_WING_MIRROR     = 0x16,
+    CRASHREC_SOFT_LANDING    = 0x17,
+    CRASHREC_PAYLOAD_SPILL   = 0x18,
+    CRASHREC_AIR             = 0x19,    // with the seconds in the air
+    CRASHREC_EXPLODED        = 0x1B,
+    CRASHREC_PICKUP          = 0x1D,
+    CRASHREC_EMPTY           = 0x1F
+};
+
+// SFxObj::m_orientation and the like: how a crashed car lies (ClassifyOrientation).
+enum ECarLies
+{
+    LIES_BETWEEN   = 0,                 // none of these
+    LIES_ON_WHEELS = 1,
+    LIES_ON_ROOF   = 2,
+    LIES_NOSE_UP   = 3,
+    LIES_NOSE_DOWN = 4,
+    LIES_ON_SIDE_A = 5,
+    LIES_ON_SIDE_B = 6
+};
+
+// The car's own axes, as SFxObj counts the turns about them.
+enum ETurnAxis { TURN_FLIP = 0, TURN_SPIN = 1, TURN_ROLL = 2 };     // end over end, about the up axis, sideways
+
+// CScoreCombo::ScoreEvent's argument, the name of a whole crash: rows of g_scoreEvents (score/combo.cpp), named after its texts.
+enum ECrashName
+{
+    CRASHNAME_METAL_HEAD_RUSH  = 0,     // into a rival
+    CRASHNAME_CONCRETE_KISS    = 1,     // into the wall
+    CRASHNAME_FENDER_BENDER    = 2,     // into a car
+    CRASHNAME_DAMN_VAN         = 3,     // into a van or a truck
+    CRASHNAME_TOTALLY_TRUCKED  = 4,     // into a big rig
+    CRASHNAME_BUSTED           = 5,     // into a bus
+    CRASHNAME_TRAILER_TRASH    = 6,
+    CRASHNAME_ROLLIN           = 7,
+    CRASHNAME_ROLLIN_STUNT     = 8,
+    CRASHNAME_FLIPMODE         = 9,
+    CRASHNAME_GLORY_VAULT      = 0xA,
+    CRASHNAME_FOUR_WHEEL_FLIP  = 0xB,
+    CRASHNAME_SPIN_CITY        = 0xC,
+    CRASHNAME_FLY_BOY          = 0xD,   // long in the air
+    CRASHNAME_CANNONBALL_1     = 0xE,   // turns about two axes; three with the same text
+    CRASHNAME_CANNONBALL_2     = 0xF,
+    CRASHNAME_CANNONBALL_3     = 0x10,
+    CRASHNAME_DIZZY            = 0x11,  // spins on the roof
+    CRASHNAME_BACK_SCRATCHER   = 0x12,  // a long skid on the roof,
+    CRASHNAME_RIGHTSIDE_SLIDE  = 0x13,  // on the wheels
+    CRASHNAME_WING_WALK        = 0x14,  // and on the side
+    CRASHNAME_ROOF_WRECK       = 0x15,  // a hard landing on the roof,
+    CRASHNAME_DOOR_SLAMMER     = 0x16,  // on the side,
+    CRASHNAME_HOOD_SMASH       = 0x17,  // on the nose,
+    CRASHNAME_TRUNK_SMASH      = 0x18,  // on the tail
+    CRASHNAME_SUSPENSION_SMASH = 0x19,  // and on the wheels
+    CRASHNAME_TRUCK_FEST       = 0x1A,  // three big rigs in one crash
+    CRASHNAME_MULTI_CAR_MAYHEM = 0x1B,  // five cars
+    CRASHNAME_THREES_A_CROWD   = 0x1C,  // three buses
+    CRASHNAME_TAKEN_OUT        = 0x1D   // by a rival
+};
+
+// One thing that happened to a car in its crash: it slid, flew, landed on its roof, hit another car. It is a CScoreMessage
+// (score/scoremessage.h). 0x10 bytes handed out by 0x17ADD0.
+struct CFxRecord
+{
+    int   car;                          // +0x00 the car hit (a pointer), or 0
+    int   type;                         // +0x04 ECrashRecord
+    int   count;                        // +0x08
+    float amount;                       // +0x0C metres or seconds
+};
 
 // The record of a car's crash (SFxObj below, one per racer) as the code that writes and reads its ring sees it: the last 15 things
 // that happened, from which the HUD makes the lines about the crash.

@@ -33,8 +33,9 @@
 #include "core/normaliseone.h"
 
 // A kd-tree of triangle meshes (the world's collision geometry; placeholder names). A child is
-// either an inner node (kind 0xFF; index = the 16-byte node holding its two children) or a leaf (index = the
+// either an inner node (KDCHILD_NODE; index = the 16-byte node holding its two children) or a leaf (index = the
 // mesh in m_leaves). A node's axis is stored in its first child.
+enum { KDCHILD_NODE = 0xFF };           // SKdChild::kind
 struct SKdChild
 {
     float          split;               // +0x00
@@ -104,7 +105,7 @@ int CCollMesh::Query(const void *a, void *b)
     if (m_numNodes == 0)
         root.kind = (unsigned char)m_numLeaves;
     else
-        root.kind = 0xFF;
+        root.kind = KDCHILD_NODE;
     CVec4 dir, from, invDir;
     from = seg->from;
     dir = Vec4Sub(seg->to, from);
@@ -118,7 +119,7 @@ int CCollMesh::Query(const void *a, void *b)
     e++;
     do {
         e--;
-        if (e->child->kind == 0xFF) {
+        if (e->child->kind == KDCHILD_NODE) {
             const SKdNode *nodes = (const SKdNode *)m_nodes;
             do {
                 int n = e->child->index;
@@ -165,7 +166,7 @@ int CCollMesh::Query(const void *a, void *b)
                             e[-1].tA = (node->child[0].split - pA) * inv - eps + e[-1].tA;
                     }
                 }
-            } while (e->child->kind == 0xFF);
+            } while (e->child->kind == KDCHILD_NODE);
         }
         unsigned short leaf = e->child->index;
         if (m_quant)
@@ -197,7 +198,7 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
     if (tree->m_numNodes == 0)
         root.kind = (unsigned char)tree->m_numLeaves;
     else
-        root.kind = 0xFF;
+        root.kind = KDCHILD_NODE;
     CVec4 dir, from, invDir;
     from = seg->from;
     dir = Vec4Sub(seg->to, from);
@@ -211,7 +212,7 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
     e++;
     do {
         e--;
-        if (e->child->kind == 0xFF) {
+        if (e->child->kind == KDCHILD_NODE) {
             const SKdNode *nodes = (const SKdNode *)tree->m_nodes;
             do {
                 int n = e->child->index;
@@ -258,7 +259,7 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
                             e[-1].tA = (node->child[0].split - pA) * inv - eps + e[-1].tA;
                     }
                 }
-            } while (e->child->kind == 0xFF);
+            } while (e->child->kind == KDCHILD_NODE);
         }
         unsigned short leaf = e->child->index;
         if (tree->m_quant)
@@ -299,7 +300,7 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
     if (mesh->m_numNodes == 0)
         root.kind = (unsigned char)mesh->m_numLeaves;
     else
-        root.kind = 0xFF;
+        root.kind = KDCHILD_NODE;
     SKdWalkEntry stack[64];
     stack[0].child = &root;
     unsigned int flags = (outer.x > mesh->m_box.b.x ? 1 : 0) | (outer.y > mesh->m_box.b.y ? 4 : 0) |
@@ -314,7 +315,7 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
         unsigned short first;
         unsigned short n;
         for (;;) {
-            if (child->kind != 0xFF) {
+            if (child->kind != KDCHILD_NODE) {
                 first = child->index;
                 n = 1;
                 break;
@@ -341,10 +342,10 @@ void __stdcall WalkMesh(int meshArg, void *posArg, void *fnArg, void *ctxArg)
             } else {
                 const SKdNode *node = (const SKdNode *)(mesh->m_nodes + (child->index << 4));
                 const SKdChild *left = &node->child[0];
-                while (left->kind == 0xFF)
+                while (left->kind == KDCHILD_NODE)
                     left = &((const SKdNode *)(mesh->m_nodes + (left->index << 4)))->child[0];
                 const SKdChild *right = &node->child[1];
-                while (right->kind == 0xFF)
+                while (right->kind == KDCHILD_NODE)
                     right = &((const SKdNode *)(mesh->m_nodes + (right->index << 4)))->child[1];
                 first = left->index;
                 n = right->index - first + 1;

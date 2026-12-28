@@ -7,6 +7,31 @@
 #define WORLD_ENTITYLAYOUT_H
 
 #include <stddef.h>
+#include "core/loadsteps.h"
+
+// SEntityLayout::m_loadStep, the steps of PrepareWorld after LOADSTEP_BEGIN. The world is ready after the last one.
+enum EWorldLoadStep
+{
+    WORLDSTEP_2              = 2,       // nothing
+    WORLDSTEP_EVENT          = 3,       // the event: grid, markers, traffic, road segments (world/eventdata.cpp)
+    WORLDSTEP_SOUNDS         = 4,
+    WORLDSTEP_CARS           = 5,       // the racers' cars, one after the other
+    WORLDSTEP_RACE_POSITION  = 6,       // without a track (the front end) the loading ends here
+    WORLDSTEP_ENVIRONMENT    = 7,       // the track's light and sky ("<track>enviro.dat")
+    WORLDSTEP_TRAFFIC_PATHS  = 8,       // the paths of the traffic, still without cars
+    WORLDSTEP_STATIC_TRACK   = 9,       // "<track>static.dat"
+    WORLDSTEP_A              = 0xA,     // nothing
+    WORLDSTEP_B              = 0xB,     // nothing
+    WORLDSTEP_CRASH_DIRECTOR = 0xC,
+    WORLDSTEP_TRAFFIC_MODELS = 0xD,
+    WORLDSTEP_CAMERA_CLIPS   = 0xE,     // the camera's intro and after clips
+    WORLDSTEP_OPEN_STREAM    = 0xF,     // the file of the streamed track
+    WORLDSTEP_STREAM_1       = 0x10,    // and its first pieces for each local player
+    WORLDSTEP_STREAM_2       = 0x11,
+    WORLDSTEP_CRASH_PROPS    = 0x12,
+    WORLDSTEP_LAST           = 0x13     // nothing is left to load
+};
+
 #include "world/entitymgr.h"
 #include "world/entitytypes.h"          // SEntTypeEBody: the cars
 #include "cg1/raceclock.h"
@@ -106,7 +131,7 @@ struct SEntityLayout
     bool             m_crashSceneActive;    // +0x144380
     bool             m_aftermathTint;   // +0x144381
     char             pad144382[2];
-    int              m_loadStep;        // +0x144384 PrepareWorld's: 1, 0x17 (loaded) or 0x18 (released) = start
+    int              m_loadStep;        // +0x144384 PrepareWorld's: ELoadStep, EWorldLoadStep
 
     SEntityLayout();                    // 0x1A9930
 

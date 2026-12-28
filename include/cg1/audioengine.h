@@ -19,7 +19,7 @@ struct CVoiceNode
 {
     CVoiceNode *m_next;                 // +0x000
     char        m_pad04[0x178 - 4];
-    int         m_kind;                 // +0x178 the CStreamVoice's state; 1 = its file is being opened
+    int         m_kind;                 // +0x178 the CStreamVoice's state (EStreamVoiceState)
 };
 
 // CSoundMgr::m_voicePool, as the engine walks through the voices in use.
@@ -150,7 +150,13 @@ extern unsigned char g_audioLangA;                                // 0x003F7BD4
 extern unsigned char g_audioLangB;                                // 0x003F7BD5
 extern unsigned char g_audioLangC;                                // 0x003F7BD6
 void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out, int p4);
-void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4);  // 0x001CC130 (p4=EAX, name=ESI)
+enum ESoundVariant                      // which variant of a recording MakeSoundPath takes
+{
+    SOUNDVARIANT_AS_NAMED = 0,
+    SOUNDVARIANT_NEXT     = 1,          // the one after the named one
+    SOUNDVARIANT_RANDOM   = 2
+};
+void BuildLangDir(char *buf, unsigned char digitAt, unsigned char countAt, const char *name, int mode);  // 0x001CC130 (mode=EAX, name=ESI)
 struct SPoolElem;                                                // a voice-pool element (opaque)
 void PoolElemInit(int effects, int scaled, SPoolElem *elem);     // 0x001CB480 (effects=EAX, scaled=ECX, elem=ESI)
 // Starts the open stream, or lets a paused one go on; `flag` makes it repeat.
@@ -166,6 +172,13 @@ struct CBankEntry                      // 0x10 bytes
 };
 // Loaded sound bank (the object at node+8 of the bank list; 0x1C9840, 0x1C98A0): up to 56 sounds, sorted by the id of their names so that
 // one can be found quickly.
+enum EBankState                         // CSoundBank::m_state
+{
+    BANKSTATE_EMPTY   = 1,
+    BANKSTATE_WAITING = 2,              // for the file
+    BANKSTATE_READING = 0x10,
+    BANKSTATE_LOADED  = 0x100
+};
 struct CSoundBank
 {
     CBankEntry entries[56];             // +0x000
@@ -173,7 +186,7 @@ struct CSoundBank
     void      *m_list;                  // +0x398 RenderWare-side sound list
     void      *m_slotHandle;                   // +0x39C
     char       pad3a0[4];
-    int        m_state;                 // +0x3A4 1 = empty, 2 = waiting for the file, 0x10 = being read, 0x100 = loaded
+    int        m_state;                 // +0x3A4 EBankState
     char       pad3a8;
     signed char m_count;                // +0x3A9 entries in use
     void BuildEntries();                 // 0x001C9840 (this on the stack, ret 4): fills the entries from m_list
@@ -188,6 +201,25 @@ extern "C" void     RwListDestroy(void *list);                   // 0x001F68D0
 extern "C" void     RwListFree(void *list);                      // 0x001F6720
 extern "C" void     RwHandleRelease(int handle);                 // 0x001F5A30
 extern "C" int      RwStreamGetState(int handle);                // 0x001F9400
+// Its answers: RwaNodeState of renderware/audio/rwanode.h, 2 and 9 in the meanings of rwastream.h.
+enum ERwStreamState
+{
+    RWSTREAMSTATE_OPENING = 2,
+    RWSTREAMSTATE_STOPPED = 3,
+    RWSTREAMSTATE_PAUSED  = 5,          // the buffers are full: it can start at once
+    RWSTREAMSTATE_PLAYING = 6,
+    RWSTREAMSTATE_NO_FILE = 9
+};
+// The attributes of a sound that RwSoundSetParam and RwSoundGetParam take: RwaVoice3DSlot of renderware/audio/rwasound.h.
+enum ERwSoundParam
+{
+    RWSOUND_MIN_DISTANCE = 4,
+    RWSOUND_MAX_DISTANCE = 5,
+    RWSOUND_FREQUENCY    = 6,
+    RWSOUND_VOLUME       = 7,
+    RWSOUND_POSITION     = 9,           // in samples
+    RWSOUND_LOOPED       = 10
+};
 // Where a playing stream has got to. The caller sets mode and flag (3 and 1), which probably say what is asked for.
 struct SRwStreamInfo { int value; int mode; float level; int flag; };
 extern "C" void     RwStreamGetInfo(int handle, SRwStreamInfo *info);   // 0x001F9220
@@ -237,10 +269,10 @@ struct CPlayerChannel
     int           streamB;              // +0x28
     char          countA;               // +0x2C levels of levelsA
     char          countB;               // +0x2D
-    unsigned char state;                // +0x2E 1 = fading out for a pause, 2 = paused, 3 = fading in
+    unsigned char state;                // +0x2E EVoiceState
     char          fadeStep;             // +0x2F 0 .. 5
     char          group;                // +0x30 index into g_streamGroupLevels
-    unsigned char flags;                // +0x31 bit 0: taken, bit 3: paused while it played, bit 4: no base pitch
+    unsigned char flags;                // +0x31 VOICEF_*
     char          pad32;
     unsigned char ignoreVolume;         // +0x33 the effects volume does not apply
 
@@ -254,7 +286,7 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params,
 
 // 0x001CA820 (obj=EAX, five stack arguments, cdecl): reads one layer of the
 // sound object into the channel's out-fields.
-void LoadChannelLayer(void **handle, int *a, const unsigned char *obj, int *b, char *c, int p);
+void LoadChannelLayer(void **handle, int *levels, const unsigned char *obj, int *stream, char *extraLevel, int effects);
 // What it calls in RenderWare Audio.
 extern "C" int  RwaClassFindByUUID(int a, const void *guid, int b);              // 0x001F8B10
 extern "C" void RwaClassInitParams(int a, unsigned int *out);                    // 0x001F8580 (writes the first dword of the block)

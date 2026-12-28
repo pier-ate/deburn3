@@ -39,12 +39,44 @@ struct CAudioGame1A90
     char m_pad[0x3440 - 0x1A90];
 };
 
+// CAudioGame::m_prepareStage, the steps of PrepareStep between LOADSTEP_BEGIN (the music player) and LOADSTEP_READY.
+enum EAudioPrepareStep
+{
+    AUDIOPREP_STREAMS      = 2,         // lets go of the ident and the crash streams
+    AUDIOPREP_EFFECTS      = 3,         // the banks of the effects
+    AUDIOPREP_BANKS        = 4,         // the track's and the game mode's bank
+    AUDIOPREP_STOP_VOICES  = 5,         // and sets the number of listeners
+    AUDIOPREP_NOTHING_1    = 6,
+    AUDIOPREP_NOTHING_2    = 7,
+    AUDIOPREP_PROXIMITY    = 8,         // clears the times of the proximity sounds
+    AUDIOPREP_WORLD        = 9,         // trackaudio.cpp
+    AUDIOPREP_TRAFFIC      = 10,        // trafficaudio.cpp
+    AUDIOPREP_FINISH       = 11
+};
+
+// CAudioGame::m_groupMask: what goes on in the race. g_streamGroupDefs has the volumes of the groups for each bit.
+enum EAudioScene
+{
+    AUDIOSCENE_ALWAYS       = 0x001,
+    AUDIOSCENE_BOOST        = 0x002,    // a local player boosts
+    AUDIOSCENE_ONCOMING     = 0x004,    // .. drives in the oncoming lanes
+    AUDIOSCENE_CRASHED      = 0x008,    // .. has crashed
+    AUDIOSCENE_SLOW_MOTION  = 0x010,
+    AUDIOSCENE_DRIFT        = 0x020,    // a local player drifts
+    AUDIOSCENE_AIR          = 0x040,    // .. is in the air
+    AUDIOSCENE_RIVAL_NEAR   = 0x080,    // an AI racer is within 10
+    AUDIOSCENE_TRAFFIC      = 0x100,    // a sound of the traffic is heard
+    AUDIOSCENE_ENGINES_DUCK = 0x200,    // a message has just made the engines quieter
+    AUDIOSCENE_DJ           = 0x400,    // the DJ's stream plays
+    AUDIOSCENE_QUIET        = 0x800     // the race waits
+};
+
 // Everything that is heard in a race apart from RenderWare's own part. There is one, inside g_soundMgr; it lives as long as the
 // game, and only its banks change with the track and the event.
 struct CAudioGame
 {
-    unsigned int       m_groupMask;               // +0x00 what goes on in the race, a bit each: sets the volumes of the stream groups (0x13F610)
-    int                m_prepareStage;           // +0x04 (1 after Init)
+    unsigned int       m_groupMask;     // +0x00 what goes on in the race, EAudioScene: sets the volumes of the stream groups (0x13F610)
+    int                m_prepareStage;  // +0x04 ELoadStep, EAudioPrepareStep
     int                m_numListeners;            // +0x08 (1 after Init)
     float              m_duckTime;      // +0x0C until this time the engines are quieter (0x0040E12C, g_engineDuckTime)
     char               m_vehicles[0xC68 - 0x10];   // +0x10 CVehicleAudioSet (Init 0x137F50, this=EDI)

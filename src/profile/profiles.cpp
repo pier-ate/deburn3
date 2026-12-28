@@ -75,42 +75,42 @@ void CSaveJob::Setup()
     char *base = g_slotData;
     m_blocks[0].index = 0;
     m_blocks[0].data = base + 0x1C;
-    m_blocks[0].size = 0xEA00;
+    m_blocks[0].size = kSaveSlotSize;
     m_blocks[1].name = (int) g_slotNames[1];
-    m_blocks[1].size = 0xEA00;
+    m_blocks[1].size = kSaveSlotSize;
     m_blocks[1].index = 1;
-    m_blocks[1].data = base + 0xEA00 + 0x1C;
+    m_blocks[1].data = base + kSaveSlotSize + 0x1C;
     m_blocks[2].name = (int) g_slotNames[2];
-    m_blocks[2].size = 0xEA00;
+    m_blocks[2].size = kSaveSlotSize;
     c0[2].index = 2;
-    c0[2].data = base + 2 * 0xEA00 + 0x1C;
+    c0[2].data = base + 2 * kSaveSlotSize + 0x1C;
     m_current.name = (int) g_slotNames[0];
     m_current.data = base + 0x1C;
-    m_current.size = 0xEA00;
+    m_current.size = kSaveSlotSize;
     m_current.index = 0;
     g_slotDefaultName = g_slotNames[0];
     Init();
     m_clustersFree = g_saveDevice.m_freeClusters;
     unsigned cluster = XGetDiskClusterSize("u:\\");
     m_clusterSize = cluster;
-    m_clustersNeeded = (0xEA00 + cluster - 1) / cluster + 2;
+    m_clustersNeeded = (kSaveSlotSize + cluster - 1) / cluster + 2;
     m_bytes = m_clustersNeeded * cluster;
 }
 
 // FUNCTION: 0x00021ce0
-// Starts saving profile `slot`. If the slot's file on the disc is damaged (status 2) nothing is saved: the save flows go back to
-// idle and the menu is told that saving failed (0x34).
+// Starts saving profile `slot`. If the slot's file is damaged nothing is saved: the save flows go back to idle and the menu is
+// told that saving failed.
 void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
 {
-    if (m_blocks[slot].status == 2) {
+    if (m_blocks[slot].status == SLOTSTATUS_DAMAGED) {
         ResetSaveFlows();
         if (g_menuFlow.m_current)
-            g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, 0x34, 0);
+            g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, SAVEEVENT_SAVE_FAILED, 0);
         return;
     }
     m_current.name = (int)g_slotNames[slot];
-    m_current.data = g_slotData + slot * 0xEA00 + 0x1C;
-    m_current.size = 0xEA00;
+    m_current.data = g_slotData + slot * kSaveSlotSize + 0x1C;
+    m_current.size = kSaveSlotSize;
     m_current.index = slot;
     Start(name, resetProfile, slot);
 }
@@ -121,8 +121,8 @@ void CNullState::OnMessage(int, int, int, int)
 }
 
 // FUNCTION: 0x00021d60 ?OnMessage@CB3MCSlaveCheckForCardState@@UAEXHHHH@Z
-// Save-flow state that polls the device (the poll's out-size reuses the message argument): the
-// flow is told how a failed poll ended.
+// Asks the save device until it answers, and tells the save flow whether it is ready, missing or broken. "Not found" means ready
+// too: the device is there, only the file is not. (The poll's out-size reuses the message argument.)
 void CB3MCSlaveCheckForCardState::OnMessage(int msg, int context, int a, int b)
 {
     int result;
@@ -137,8 +137,8 @@ void CB3MCSlaveCheckForCardState::OnMessage(int msg, int context, int a, int b)
         if (result != SAVESTATE_IDLE) {
             if (result == SAVESTATE_ERROR) {
                 switch (g_saveDevice.m_error) {
-                case 1:
-                    g_memCardMaster.Notify(1, 0);
+                case SAVEERR_NO_DEVICE:
+                    g_memCardMaster.Notify(SAVEFLOW_NO_DEVICE, 0);
                     break;
                 case 2:
                     g_memCardMaster.Notify(3, 0);
@@ -146,18 +146,18 @@ void CB3MCSlaveCheckForCardState::OnMessage(int msg, int context, int a, int b)
                 case 3:
                     g_memCardMaster.Notify(2, 0);
                     break;
-                case 9:
-                    g_memCardMaster.Notify(0, 0);
+                case SAVEERR_NOT_FOUND:
+                    g_memCardMaster.Notify(SAVEFLOW_DEVICE_READY, 0);
                     break;
                 default:
                     if (g_memCardMaster.m_current)
-                        g_memCardMaster.m_current->OnMessage(STATEMSG_NOTIFY, g_memCardMaster.m_context, 4, 0);
+                        g_memCardMaster.m_current->OnMessage(STATEMSG_NOTIFY, g_memCardMaster.m_context, SAVEFLOW_DEVICE_ERROR, 0);
                     break;
                 }
             }
         } else {
             if (g_memCardMaster.m_current)
-                g_memCardMaster.m_current->OnMessage(STATEMSG_NOTIFY, g_memCardMaster.m_context, 0, 0);
+                g_memCardMaster.m_current->OnMessage(STATEMSG_NOTIFY, g_memCardMaster.m_context, SAVEFLOW_DEVICE_READY, 0);
         }
         break;
     }
@@ -175,44 +175,44 @@ void CB3MCSlaveExistingDataSizeCheckState::OnMessage(int msg, int context, int a
         g_saveJob.m_blocksEnd = &g_saveJob.m_current;
         g_saveJob.m_block = &g_saveJob.m_blocks[0];
         g_saveJob.m_maxSize = g_saveDevice.m_current->m_maxSize;
-        m_step = 1;
+        m_step = STEP_LOOK;
         break;
     case STATEMSG_UPDATE:
         switch (m_step) {
-        case 3:
+        case STEP_NEXT:
             g_saveJob.m_block = (SSaveBlock *)g_saveJob.m_block + 1;
             if ((SSaveBlock *)g_saveJob.m_block < (SSaveBlock *)g_saveJob.m_blocksEnd) {
-                m_step = 1;
-        case 1:
+                m_step = STEP_LOOK;
+        case STEP_LOOK:
         notFoundYet:
                 g_saveDevice.m_current->m_error = 0;
-                ((SSaveBlock *)g_saveJob.m_block)->status = 0;
+                ((SSaveBlock *)g_saveJob.m_block)->status = SLOTSTATUS_OK;
                 if (!g_saveDevice.FindSave(CopySlotName((const char **)g_saveJob.m_block))) {
         notFound:
-                    ((SSaveBlock *)g_saveJob.m_block)->status = 1;
+                    ((SSaveBlock *)g_saveJob.m_block)->status = SLOTSTATUS_NO_FILE;
                     g_saveDevice.m_current->m_error = 0;
-                    m_step = 3;
+                    m_step = STEP_NEXT;
                     return;
                 }
-                m_step = 2;
+                m_step = STEP_ANSWER;
                 return;
             }
-            m_step = 4;
-            g_memCardMaster.Notify(5, 0);
+            m_step = STEP_DONE;
+            g_memCardMaster.Notify(SAVEFLOW_SLOTS_CHECKED, 0);
             return;
-        case 2: {
+        case STEP_ANSWER: {
             int result = g_saveDevice.Poll(0, (DWORD *)&msg);
             switch (result) {
             case SAVESTATE_ERROR:
                 if (g_saveDevice.m_error == SAVEERR_NOT_FOUND)
                     goto notFound;
-                g_memCardMaster.Notify(6, 0);
-                m_step = 0;
+                g_memCardMaster.Notify(SAVEFLOW_CHECK_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             case SAVESTATE_IDLE:
                 if (msg != (int)((SSaveBlock *)g_saveJob.m_block)->size)
-                    ((SSaveBlock *)g_saveJob.m_block)->status = 2;
-                m_step = 3;
+                    ((SSaveBlock *)g_saveJob.m_block)->status = SLOTSTATUS_DAMAGED;
+                m_step = STEP_NEXT;
                 return;
             case SAVESTATE_FOUND:
                 return;
@@ -224,78 +224,77 @@ void CB3MCSlaveExistingDataSizeCheckState::OnMessage(int msg, int context, int a
     }
 }
 // FUNCTION: 0x00022040 ?OnMessage@CB3MCSlaveSavingState@@UAEXHHHH@Z
-// ENTER cancels any device I/O and opens the current slot's file (CreateSave mode 2) unless the
-// SetState arg says it is open (then step 4 re-creates it with mode 4 once the device is idle or
-// reports error 9). UPDATE writes the block, closes the file, steps m_block to m_blocksEnd, then reloads the
-// written slot into g_saveGame and notifies 0xC; any device error notifies 0xA (failed).
+// Writes the current profile slot, one step per update. ENTER cancels what the device is doing and opens the slot's file; if
+// SetState's argument says that it is open already, it is first created anew. Then the block is written, the file closed, and the
+// slot loaded again into g_saveGame. Any error of the device ends the save: SAVEFLOW_SAVE_FAILED.
 void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
 {
     int result;
     switch (msg) {
     case STATEMSG_UPDATE:
         switch (m_step) {
-        case 4:
+        case STEP_RECREATE:
             result = g_saveDevice.Poll(0, (DWORD *)&msg);
-            if (result == 0xA)
+            if (result == 0xA)          // no such state is known
                 return;
             if (result == SAVESTATE_ERROR) {
-                if (g_saveDevice.m_error != 9) {
-                    g_memCardMaster.Notify(0xA, 0);
-                    m_step = 5;
+                if (g_saveDevice.m_error != SAVEERR_NOT_FOUND) {
+                    g_memCardMaster.Notify(SAVEFLOW_SAVE_FAILED, 0);
+                    m_step = STEP_FAILED;
                     return;
                 }
             } else if (result != SAVESTATE_IDLE)
                 return;
-            if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_block), 4)) {
-                g_memCardMaster.Notify(0xA, 0);
-                m_step = 5;
+            if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_block), SAVEMODE_RECREATE)) {
+                g_memCardMaster.Notify(SAVEFLOW_SAVE_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             }
-            m_step = 1;
+            m_step = STEP_WRITE;
             return;
-        case 1:
+        case STEP_WRITE:
             result = g_saveDevice.Poll(0, (DWORD *)&msg);
-            if (result == 4)
+            if (result == SAVESTATE_OPEN)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_memCardMaster.Notify(0xA, 0);
-                m_step = 5;
+                g_memCardMaster.Notify(SAVEFLOW_SAVE_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             }
             if (result != SAVESTATE_IDLE)
                 return;
             if (!g_saveDevice.Write(((SSaveBlock *)g_saveJob.m_block)->data, ((SSaveBlock *)g_saveJob.m_block)->size, 0)) {
-                g_memCardMaster.Notify(0xA, 0);
-                m_step = 5;
+                g_memCardMaster.Notify(SAVEFLOW_SAVE_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             }
-            m_step = 2;
+            m_step = STEP_CLOSE;
             return;
-        case 2:
+        case STEP_CLOSE:
             result = g_saveDevice.Poll(0, (DWORD *)&msg);
-            if (result == 8)
+            if (result == SAVESTATE_WRITING)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_memCardMaster.Notify(0xA, 0);
-                m_step = 5;
+                g_memCardMaster.Notify(SAVEFLOW_SAVE_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             }
             if (result != SAVESTATE_IDLE)
                 return;
             if (!g_saveDevice.Close()) {
-                g_memCardMaster.Notify(0xA, 0);
-                m_step = 5;
+                g_memCardMaster.Notify(SAVEFLOW_SAVE_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             }
-            m_step = 3;
+            m_step = STEP_NEXT;
             return;
-        case 3:
+        case STEP_NEXT:
             result = g_saveDevice.Poll(0, (DWORD *)&msg);
-            if (result == 5)
+            if (result == SAVESTATE_CLOSED)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_memCardMaster.Notify(0xA, 0);
-                m_step = 5;
+                g_memCardMaster.Notify(SAVEFLOW_SAVE_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             }
             if (result != SAVESTATE_IDLE)
@@ -305,8 +304,8 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
                 return;
             g_saveGame.Load(g_saveJob.m_slot);
             g_saveJob.m_loadedSlot = g_saveJob.m_slot;
-            g_memCardMaster.Notify(0xC, 0);
-            m_step = 6;
+            g_memCardMaster.Notify(SAVEFLOW_SAVED, 0);
+            m_step = STEP_DONE;
             return;
         }
         return;
@@ -318,16 +317,16 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
         g_saveDevice.Poll(0, (DWORD *)&msg);
         if (m_fileOpen) {
             CopySlotName((const char **)g_saveJob.m_block);
-            m_step = 4;
+            m_step = STEP_RECREATE;
             return;
         }
-        if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_block), 2)) {
+        if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_block), SAVEMODE_WRITE)) {
             if (g_memCardMaster.m_current)
-                g_memCardMaster.m_current->OnMessage(STATEMSG_NOTIFY, g_memCardMaster.m_context, 0xA, 0);
-            m_step = 5;
+                g_memCardMaster.m_current->OnMessage(STATEMSG_NOTIFY, g_memCardMaster.m_context, SAVEFLOW_SAVE_FAILED, 0);
+            m_step = STEP_FAILED;
             return;
         }
-        m_step = 1;
+        m_step = STEP_WRITE;
         return;
     }
 }
@@ -338,91 +337,89 @@ static __forceinline void ClearSaveBlock(SSaveBlock *blk)
 }
 
 // FUNCTION: 0x000222c0 ?OnMessage@CB3MCSlaveLoadingState@@UAEXHHHH@Z
-// ENTER cancels any device I/O and points the job at the three slot blocks; UPDATE opens each slot's
-// file (status: 0 = unknown, 1 = no file, 2 = invalid), reads it into the block, closes it and validates
-// it (CSaveGame::Validate 2 = invalid: the block is cleared). Notify 0x10 when all are read, 0xF on a
-// device error.
+// Reads the three profile slots, one step per update: opens a slot's file, reads it into the block, closes it and checks it; a
+// damaged one is cleared. SAVEFLOW_SLOTS_READ when all are through, SAVEFLOW_LOAD_FAILED on an error of the device.
 void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
 {
     int result;
     switch (msg) {
     case STATEMSG_UPDATE:
         switch (m_step) {
-        case 0:
+        case STEP_NEXT:
             g_saveJob.m_block = (SSaveBlock *)g_saveJob.m_block + 1;
             if ((SSaveBlock *)g_saveJob.m_block < (SSaveBlock *)g_saveJob.m_blocksEnd) {
-                m_step = 1;
-        case 1:
+                m_step = STEP_OPEN;
+        case STEP_OPEN:
                 g_saveDevice.m_current->m_error = 0;
-                if (((SSaveBlock *)g_saveJob.m_block)->status == 0) {
-                    if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_block), 1))
-                        ((SSaveBlock *)g_saveJob.m_block)->status = 1;
+                if (((SSaveBlock *)g_saveJob.m_block)->status == SLOTSTATUS_OK) {
+                    if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_block), SAVEMODE_READ))
+                        ((SSaveBlock *)g_saveJob.m_block)->status = SLOTSTATUS_NO_FILE;
                     else
-                        m_step = 2;
+                        m_step = STEP_READ;
                 }
-                if (((SSaveBlock *)g_saveJob.m_block)->status == 2)
+                if (((SSaveBlock *)g_saveJob.m_block)->status == SLOTSTATUS_DAMAGED)
                     ClearSaveBlock((SSaveBlock *)g_saveJob.m_block);
-                if (((SSaveBlock *)g_saveJob.m_block)->status != 0)
-                    m_step = 0;
+                if (((SSaveBlock *)g_saveJob.m_block)->status != SLOTSTATUS_OK)
+                    m_step = STEP_NEXT;
                 return;
             }
-            m_step = 6;
-            g_memCardMaster.Notify(0x10, 0);
+            m_step = STEP_DONE;
+            g_memCardMaster.Notify(SAVEFLOW_SLOTS_READ, 0);
             return;
-        case 2:
+        case STEP_READ:
             result = g_saveDevice.Poll(0, (DWORD *)&msg);
-            if (result == 4)
+            if (result == SAVESTATE_OPEN)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_memCardMaster.Notify(0xF, 0);
-                m_step = 5;
+                g_memCardMaster.Notify(SAVEFLOW_LOAD_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             }
             if (result != SAVESTATE_IDLE)
                 return;
             if (!g_saveDevice.Read(((SSaveBlock *)g_saveJob.m_block)->data, ((SSaveBlock *)g_saveJob.m_block)->size, 0)) {
-                g_memCardMaster.Notify(0xF, 0);
-                m_step = 5;
+                g_memCardMaster.Notify(SAVEFLOW_LOAD_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             }
-            m_step = 3;
+            m_step = STEP_CLOSE;
             return;
-        case 3:
+        case STEP_CLOSE:
             result = g_saveDevice.Poll(0, (DWORD *)&msg);
-            if (result == 7)
+            if (result == SAVESTATE_READING)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_memCardMaster.Notify(0xF, 0);
-                m_step = 5;
+                g_memCardMaster.Notify(SAVEFLOW_LOAD_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             }
             if (result != SAVESTATE_IDLE)
                 return;
             if (!g_saveDevice.Close()) {
-                g_memCardMaster.Notify(0xF, 0);
-                m_step = 5;
+                g_memCardMaster.Notify(SAVEFLOW_LOAD_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             }
-            m_step = 4;
+            m_step = STEP_VALIDATE;
             return;
-        case 4:
+        case STEP_VALIDATE:
             result = g_saveDevice.Poll(0, (DWORD *)&msg);
-            if (result == 5)
+            if (result == SAVESTATE_CLOSED)
                 return;
             if (result == SAVESTATE_ERROR) {
-                g_memCardMaster.Notify(0xF, 0);
-                m_step = 5;
+                g_memCardMaster.Notify(SAVEFLOW_LOAD_FAILED, 0);
+                m_step = STEP_FAILED;
                 return;
             }
             if (result != SAVESTATE_IDLE)
                 return;
             switch (g_saveGame.Validate(((SSaveBlock *)g_saveJob.m_block)->index)) {
-            case 2:                     // invalid: forget the block
-                ((SSaveBlock *)g_saveJob.m_block)->status = 2;
+            case SLOTCHECK_DAMAGED:
+                ((SSaveBlock *)g_saveJob.m_block)->status = SLOTSTATUS_DAMAGED;
                 ClearSaveBlock((SSaveBlock *)g_saveJob.m_block);
                 break;
             }
-            m_step = 0;
+            m_step = STEP_NEXT;
             return;
         }
         return;
@@ -431,7 +428,7 @@ void CB3MCSlaveLoadingState::OnMessage(int msg, int context, int a, int b)
             g_saveDevice.Poll(1, 0);
         g_saveJob.m_blocksEnd = &g_saveJob.m_current;
         g_saveJob.m_block = &g_saveJob.m_blocks[0];
-        m_step = 1;
+        m_step = STEP_OPEN;
         return;
     }
 }

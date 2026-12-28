@@ -47,22 +47,22 @@ enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 
 
 // FUNCTION: 0x00084e20
 // Opens the screen: lays out the two rows and shows their values from the options.
-// The cursor pair must be written through the pointer `l`.
+// The cursor pair must be written through the pointer `list`.
 bool CB3MyBurnoutSettingsGameplayPage::Prepare()
 {
     CB3MyBurnoutSettingsGameplayPage *v = this;
     SetCurrentScreen(this);
-    CFeListPos *l = &v->m_list;
-    l->pos = 0;
-    l->count = 2;
-    COption *body = &v->m_body0;
-    body->label = g_textBank->strings[TEXT_TAKEDOWN_CAMERA];        // +0x25F8
-    body->choices = g_onOffTextIds;
-    body->count = 2;
-    body->kind = OPTION_CHOICE;
-    body->disabled = false;
-    body->choiceDisabled = 0;
-    body->shortened = 0;
+    CFeListPos *list = &v->m_list;
+    list->pos = 0;
+    list->count = NUM_ROWS;
+    COption *cameraRow = &v->m_body0;
+    cameraRow->label = g_textBank->strings[TEXT_TAKEDOWN_CAMERA];        // +0x25F8
+    cameraRow->choices = g_onOffTextIds;
+    cameraRow->count = 2;
+    cameraRow->kind = OPTION_CHOICE;
+    cameraRow->disabled = false;
+    cameraRow->choiceDisabled = 0;
+    cameraRow->shortened = 0;
     v->m_body1.label = g_textBank->strings[TEXT_CRASH_IMPACT_TIME];   // +0x25FC
     v->m_body1.choices = g_manualAutomaticTextIds;
     v->m_body1.count = 2;
@@ -70,16 +70,16 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
     v->m_body1.disabled = false;
     v->m_body1.choiceDisabled = 0;
     v->m_body1.shortened = 0;
-    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&v->m_list, 240.0f, body);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)((char *)&g_options)[0x3B], krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
-    if (type != 0 && type != 6)
-        g_widgetMgr.m_vOptionsSelect.SetItem(1, (int)(*(char *)&g_autoImpactTime != 0), krItemTextCentreX[type]);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[TEXT_GAMEPLAY]);    // +0x25F4
+    g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)&v->m_list, 240.0f, cameraRow);
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TAKEDOWN_CAMERA].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TAKEDOWN_CAMERA, (int)((char *)&g_options)[0x3B], krItemTextCentreX[type]);
+    type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_IMPACT_TIME].kind;
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
+        g_widgetMgr.m_vOptionsSelect.SetItem(ROW_IMPACT_TIME, (int)(*(char *)&g_autoImpactTime != 0), krItemTextCentreX[type]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_GAMEPLAY]);    // +0x25F4
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x10a, 0xf);
+    g_widgetMgr.m_prompts.Prepare(HINT_CANCEL | HINT_CONFIRM | HINT_CHANGE, PADARROW_ALL);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
@@ -93,6 +93,7 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
     }
     CB3MyBurnoutSettingsGameplayPage *v = this;
     CPad *pad = &g_game.input.pads[g_game.input.padOfPlayer[0]];
+    // Another row.
     if ((pad->menu.rep[MENU_UP]).pressed) {
         if (v->m_list.pos) {
             v->m_list.pos--;
@@ -105,11 +106,12 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
             return;
         }
     }
+    // Accept keeps the changes, back takes them back.
     if (!pad->menu.rep[MENU_LEFT].pressed) {
         if (!pad->menu.rep[MENU_RIGHT].pressed) {
             if (pad->menu.rep[MENU_SELECT].pressed) {
                 // m_result must be set before m_pad.
-                g_feFade.m_result = 1;
+                g_feFade.m_result = CFeFade::RESULT_DONE;
                 g_feFade.m_pad = g_game.input.acceptPad;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
@@ -117,8 +119,8 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
                 PlayFeBackSound();
                 return;
             } else if (pad->menu.rep[MENU_BACK].pressed) {
-                g_menuFlow.Notify(0x4A, 0);
-                g_feFade.m_result = 3;
+                g_menuFlow.Notify(CFeFade::RESULT_OPTIONS_UNDONE, 0);
+                g_feFade.m_result = CFeFade::RESULT_BACK;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -136,15 +138,16 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
             return;
         }
     }
+    // Left or right: the other value of the selected row.
     switch (v->m_list.pos) {
-    case 0 :
+    case ROW_TAKEDOWN_CAMERA :
         {
-            char &flag = ((char *) & g_options)[0x3B];
-            flag = (1 != flag);
-            g_widgetMgr.m_vOptionsSelect.SetItemOn(v->m_list.pos, (int)flag);
+            char &takedownCamera = ((char *) & g_options)[0x3B];
+            takedownCamera = (1 != takedownCamera);
+            g_widgetMgr.m_vOptionsSelect.SetItemOn(v->m_list.pos, (int)takedownCamera);
             break;
         }
-    case 1 :
+    case ROW_IMPACT_TIME :
         g_autoImpactTime = !g_autoImpactTime;
         g_widgetMgr.m_vOptionsSelect.SetItemOn(v->m_list.pos, (int)(*(char *)&g_autoImpactTime != 0));
         break;
@@ -152,7 +155,7 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
     g_sfx.PlayVertical();
     CState *cur = g_menuFlow.m_current;
     if (cur) {
-        cur->OnMessage(5, g_menuFlow.m_context, 0x4B, 0);
+        cur->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, CFeFade::RESULT_OPTIONS_CHANGED, 0);
     }
 }
 

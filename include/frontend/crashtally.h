@@ -17,6 +17,54 @@ struct CFeTally
     void Update(float dt);              // 0xB7E60 (this=EAX, dt on the stack, ret 4)
 };
 
+// The steps of the tally: TallyStartRow's `type`, and the kinds of rows that CB3CrashAftermathPage queues
+// (screens/resulttally.cpp).
+enum ETallyStep
+{
+    TALLYSTEP_CASH_BONUS     = 0,       // the banner "CASH BONUS"
+    TALLYSTEP_PAUSE          = 1,       // nothing new, 0.4 s
+    TALLYSTEP_LONG_PAUSE     = 2,       // 0.7 s
+    TALLYSTEP_ADD_ICONS      = 3,       // a small icon in each player's row
+    TALLYSTEP_COUNT_ONE      = 4,       // the points of a bonus, one player
+    TALLYSTEP_COUNT_BOTH     = 5,       // two players
+    TALLYSTEP_PAY_BONUSES    = 6,       // the points go into the money bar
+    TALLYSTEP_MULTIPLIER     = 7,       // the banner "CASH MULTIPLIER"
+    TALLYSTEP_HEARTBREAKER   = 8,       // the banner "HEARTBREAKER"
+    TALLYSTEP_ICON           = 9,       // the big icon of a multiplier, one player
+    TALLYSTEP_ICON_PAIR      = 10,      // two players
+    TALLYSTEP_PAIR_MEETS     = 11,      // the two icons move to the middle
+    TALLYSTEP_PAIR_RESULT    = 12,      // equal icons glow, others are struck out
+    TALLYSTEP_PAY_MULTIPLIED = 13,      // the multiplied total goes into the money bar
+    TALLYSTEP_STEALER        = 14,      // the banner and the icon of a score stealer
+    TALLYSTEP_STEALER_DROPS  = 15,      // its icon moves down
+    TALLYSTEP_SWAP_SCORES    = 16,      // the two amounts change places
+    TALLYSTEP_MEDAL          = 17,
+    TALLYSTEP_WINNER         = 18,
+    TALLYSTEP_TOTAL          = 19,
+    TALLYSTEP_COMBINED_TOTAL = 20,
+    TALLYSTEP_NONE           = 21
+};
+
+// What a step is about, its `arg` and `extra`: 1 to 7 a player's bonus or multiplier, 8 to 10 the result of
+// TALLYSTEP_WINNER, 11 to 13 the medal of TALLYSTEP_MEDAL.
+enum ETallyAward
+{
+    TALLYAWARD_NONE         = 0,
+    TALLYAWARD_5000         = 1,
+    TALLYAWARD_10000        = 2,
+    TALLYAWARD_20000        = 3,
+    TALLYAWARD_CRASHBREAKER = 4,        // 5000 points too
+    TALLYAWARD_DOUBLE       = 5,
+    TALLYAWARD_FOUR_TIMES   = 6,
+    TALLYAWARD_HEARTBREAKER = 7,        // half
+    TALLYAWARD_PLAYER1_WINS = 8,
+    TALLYAWARD_PLAYER2_WINS = 9,
+    TALLYAWARD_DRAW         = 10,
+    TALLYAWARD_BRONZE       = 11,
+    TALLYAWARD_SILVER       = 12,
+    TALLYAWARD_GOLD         = 13
+};
+
 class CB3AftermathComponent : public CFeWidget
 {
 public:

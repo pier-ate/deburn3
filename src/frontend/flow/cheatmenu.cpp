@@ -36,10 +36,10 @@ void CB3InGameCheatState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 1:
+        case CFeFade::RESULT_DONE:
             g_menuFlow.SetState(kMenuStatePause, 0);
             break;
-        case 3:
+        case CFeFade::RESULT_BACK:
             g_menuFlow.SetState(kMenuStatePause, 0);
             break;
         }

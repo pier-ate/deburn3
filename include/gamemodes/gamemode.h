@@ -128,7 +128,8 @@ public:
     virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // folded into 0x24940 (CB3OfflineBurningLapLogic's)
 };
 
-// States of the online race's state machine (m_state, +0x60).
+// States of the online race's and road rage's state machine (m_state, +0x60). The online crash modes share 0 to 6; what follows
+// the run is different in each (the STATE_ lists in the classes below).
 enum ModeFlowState
 {
     MODE_STATE_START = 0,
@@ -149,7 +150,7 @@ public:
     virtual bool Prepare();                                 // 0x29920
     virtual void Update();                                 // 0x29970 (the mode's state machine)
     virtual int  GetTitleType();                              // 0x00015690: 16 (gameobj)
-    virtual int  GetHUDType() { return 3; }                    // folded into 0x17740, 0x1F30D0, 0x1E8760, 0x24B90
+    virtual int  GetHUDType() { return HUDTYPE_ONLINE_RACE; }  // folded into 0x17740, 0x1F30D0, 0x1E8760, 0x24B90
     virtual int  GetRacePositionType() { return 4; }
     virtual int  GetResultsPageType() { return 1; }
     virtual int  GetOnlineGameModeType() { return 0; }
@@ -189,6 +190,21 @@ public:
 class CB3OnlineCompCrashLogic : public CModeCStates     // g_game+0x2DED0
 {
 public:
+    enum                                // m_state after MODE_STATE_RACING
+    {
+        STATE_SEND_RESULT     = 7,
+        STATE_AFTERMATH       = 8,      // never set here
+        STATE_WAIT_RESULTS    = 9,      // of the others
+        STATE_TELL_GUESTS     = 10,     // that all results are here
+        STATE_WAIT_GUESTS     = 11,     // until the others have them all too
+        STATE_RESULTS_OWNER   = 12,     // the results are up; the game's owner orders the next round
+        STATE_WAIT_ORDER_SENT = 13,     // until the order has arrived
+        STATE_RESULTS_GUEST   = 14,     // the results are up; wait for the order
+        STATE_START_ROUND     = 15,
+        STATE_LEAVE           = 16,     // for the menus
+        STATE_OVER            = 17
+    };
+
     virtual bool Prepare();                                 // 0x27D50
     virtual void Update();                                 // 0x27DE0 (the mode's state machine)
     virtual void OnIntroFinished();                              // 0x28250
@@ -209,6 +225,17 @@ public:
 class CB3OnlineCoOpCrashLogic : public CModeCStates   // g_game+0x2DE5C
 {
 public:
+    enum                                // m_state after MODE_STATE_RACING
+    {
+        STATE_SEND_RESULT     = 7,
+        STATE_WAIT_RESULTS    = 8,      // of the other player
+        STATE_AFTERMATH       = 9,      // never set here
+        STATE_RESULTS         = 10,     // the results are up; the game's owner orders the next start
+        STATE_WAIT_ORDER_SENT = 11,     // until the order has arrived
+        STATE_START_ROUND     = 12,
+        STATE_OVER            = 13
+    };
+
     virtual bool Prepare();                                 // 0x28450
     virtual void Update();                                 // 0x284E0 (the mode's state machine)
     virtual void OnIntroFinished();                              // 0x287A0
@@ -227,6 +254,19 @@ public:
 class CB3OnlineTurnBasedCrashLogic : public CModeCRacing   // g_game+0x2DF44
 {
 public:
+    enum                                // m_state after MODE_STATE_RACING
+    {
+        STATE_SEND_RESULT     = 7,
+        STATE_AFTERMATH       = 8,      // never set here
+        STATE_OWN_REPLAY      = 9,      // start the replay of one's own crash
+        STATE_SYNC_REPLAY     = 10,     // send the best player's replay round and start it
+        STATE_WATCH           = 11,     // a replay runs behind the results
+        STATE_WAIT_ORDER_SENT = 12,     // until everybody has the order for the next round
+        STATE_START_ROUND     = 13,
+        STATE_LEAVE           = 14,     // all rounds are played: back to the menus
+        STATE_OVER            = 15
+    };
+
     virtual bool Prepare();                                 // 0x2B5E0
     virtual void Construct();                                 // 0x2B5C0
     virtual void Update();                                 // 0x2B690 (the mode's state machine)

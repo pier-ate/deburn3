@@ -90,21 +90,22 @@ void SetupBlobShadow()
 
 // FUNCTION: 0x00043570
 // Draws the shadow as three quads in a row (x from the first segment's two ends; z from its ends for the outer edges and from
-// the second segment's for the inner two; y = c), with m * the view-projection in shader constant 0x70. a * b * 0.7 = its darkness.
-void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, const CMatrix *m, float a, float b, float c)
+// the second segment's for the inner two; y = the height), with m * the view-projection in shader constant 0x70.
+// alpha * darkness * 0.7 = how dark it is.
+void ShadowDrawSegments(const CMoveSegment *seg1, const CMoveSegment *seg2, const CMatrix *m, float alpha, float darkness, float height)
 {
     const CMoveSegment *s2 = seg2;
-    float w = b * 0.7f;
-    float k[4] = { 1.0f, 1.0f, 1.0f, w * a };
+    float w = darkness * 0.7f;
+    float k[4] = { 1.0f, 1.0f, 1.0f, w * alpha };
     D3DDevice_SetPixelShaderConstant(0, k, 1);
-    g_shadowVerts[0].pos = SShadowVec3(seg1->to.x, c, seg1->from.z);
-    g_shadowVerts[1].pos = SShadowVec3(seg1->from.x, c, seg1->from.z);
-    g_shadowVerts[2].pos = SShadowVec3(seg1->to.x, c, s2->from.z);
-    g_shadowVerts[3].pos = SShadowVec3(seg1->from.x, c, s2->from.z);
-    g_shadowVerts[4].pos = SShadowVec3(seg1->to.x, c, s2->to.z);
-    g_shadowVerts[5].pos = SShadowVec3(seg1->from.x, c, s2->to.z);
-    g_shadowVerts[6].pos = SShadowVec3(seg1->to.x, c, seg1->to.z);
-    g_shadowVerts[7].pos = SShadowVec3(seg1->from.x, c, seg1->to.z);
+    g_shadowVerts[0].pos = SShadowVec3(seg1->to.x, height, seg1->from.z);
+    g_shadowVerts[1].pos = SShadowVec3(seg1->from.x, height, seg1->from.z);
+    g_shadowVerts[2].pos = SShadowVec3(seg1->to.x, height, s2->from.z);
+    g_shadowVerts[3].pos = SShadowVec3(seg1->from.x, height, s2->from.z);
+    g_shadowVerts[4].pos = SShadowVec3(seg1->to.x, height, s2->to.z);
+    g_shadowVerts[5].pos = SShadowVec3(seg1->from.x, height, s2->to.z);
+    g_shadowVerts[6].pos = SShadowVec3(seg1->to.x, height, seg1->to.z);
+    g_shadowVerts[7].pos = SShadowVec3(seg1->from.x, height, seg1->to.z);
     __declspec(align(16)) float mat[16];
     *(Mat16 *)mat = *(const Mat16 *)m;
     mat[3] = 0.0f;

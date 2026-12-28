@@ -99,7 +99,7 @@ static __forceinline void CopyDriverDir(CB3AIDriver *d)
 
 extern const int kiRankSlack[7];                        // 0x003A29EC (src/ai/aigaps.cpp: it lies among that file's constants)
 
-// A human player (kind 0) holds one of the few places ahead of `prog`; the slack depends on the category of the first
+// A human player holds one of the few places ahead of `prog`; the slack depends on the category of the first
 // player's car.
 static __forceinline bool HumanJustAhead(const CRaceProgress *prog)
 {
@@ -110,7 +110,7 @@ static __forceinline bool HumanJustAhead(const CRaceProgress *prog)
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *other = g_raceState.racers[i];
         short r = other->progress.rank;
-        if (r >= lo && r < rank && other->progress.kind == 0)
+        if (r >= lo && r < rank && other->progress.kind == RACERKIND_PLAYER)
             return true;
     }
     return false;
@@ -129,8 +129,8 @@ static inline float BoostMissing(const CBoostBar *bar)
 
 // 0x00171E30 CB3AIDriver::CalculateSteerAngle (called from Update 0x171A10). Sets m_steerAngle from
 // the angle between the wanted direction (+0x7B0) and the car's heading.
-// - Near a player and slow (car +0x1550 set and below +0x13AC mph), or in a powerslide (m_powerslide 1/2): the heading is the
-//   velocity (+ the forward row unless m_cornerStage == 1); the angle (radians) / m_steerTime against the yaw rate +0xD4 gives a
+// - Near a player and slow (car +0x1550 set and below +0x13AC mph), or in a powerslide to one side: the heading is the
+//   velocity (+ the forward row unless it heads for a corner's apex); the angle (radians) / m_steerTime against the yaw rate +0xD4 gives a
 //   counter-steer m_steerAngle = (angle - yawRate) * speed^2 * k, clamped to +-90, with m_yawRateError = yawRate - angle
 //   and m_lastSteerAngle = 0.
 // - Otherwise: the heading is velocity * (1 - t) + forward * t (t = g_aiTuning "How much carAt affects
@@ -149,7 +149,7 @@ struct CAISteerCar
     char          pad208[0x13AC - 0x208];
     float         m_lsdmSpeedLimit;               // +0x13AC powerslide speed limit (mph)
     char          pad13B0[0x1524 - 0x13B0];
-    int           m_powerslide;               // +0x1524 0 none, 1 left, 2 right, 3 along a wall
+    int           m_powerslide;               // +0x1524 EPowerslide
     char          pad1528[0x1550 - 0x1528];
     bool          m_fullPhysics;               // +0x1550
 
@@ -167,14 +167,14 @@ struct CAISteerRacer
 
     // Members of the racer that read m_car themselves; must stay so, without a car local at the caller.
     __forceinline bool IsCarFlag1550() const { return m_car ? m_car->m_fullPhysics : false; }      // 0x171880 is the game's own copy
-    __forceinline bool IsInDrift() const { return m_car->m_powerslide == 2 || m_car->m_powerslide == 1; }
+    __forceinline bool IsInDrift() const { return m_car->m_powerslide == POWERSLIDE_RIGHT || m_car->m_powerslide == POWERSLIDE_LEFT; }
     __forceinline CVec4 GetVelocity() const { return m_car->m_vel; }
 };
 // The driver (CB3AIDriver) as the steering reads it, with a field of the planner before it, whose place it shares.
 struct CAISteerDriver
 {
     char          pad000[0x1F8];
-    int           m_cornerStage;                // +0x1F8
+    int           m_cornerStage;                // +0x1F8 ECornerStage
     char          pad1FC[0x7A0 - 0x1FC];
     CAISteerRacer *m_racer;             // +0x7A0
     char          pad7A4[0x7B0 - 0x7A4];
@@ -306,8 +306,8 @@ void CB3AIDriver::Update()
 }
 
 // FUNCTION: 0x00171be0 ?CheckForDrift@CB3AIDriver@@QAEXXZ
-// Decides whether the AI should start a drift: the corner's outside is on road side 0 (m_cornerSide 4) with the steering angle
-// negative, or on side 1 (2) with it positive, and the target point is on the matching side of the car's heading.
+// Decides whether the AI should start a drift: the corner's outside is on road side 0 (m_cornerSide) with the steering angle
+// negative, or on side 1 with it positive, and the target point is on the matching side of the car's heading.
 // The drift starts (m_driftHeld) close enough to the corner or at a large enough angle; the second test has no Abs, so it
 // can only pass for a right drift (probably a mistake in the original).
 void CB3AIDriver::CheckForDrift()
@@ -319,7 +319,7 @@ void CB3AIDriver::CheckForDrift()
         return;
     float t;
     CVec4 diff;
-    if (planner->m_cornerSide == 4 && 0.0f > m_steerAngle) {
+    if (planner->m_cornerSide == CORNERSIDE_SIDE0 && 0.0f > m_steerAngle) {
         CRacer *racer = m_racer;
         m_driftRight = true;
         m_driftLeft = false;
@@ -329,7 +329,7 @@ void CB3AIDriver::CheckForDrift()
         if (racer->At().Dot(side) > 0.0f)
             goto none;
         t = diff.Length() / racer->progress.car->m_speed;
-    } else if (planner->m_cornerSide == 2 && m_steerAngle > 0.0f) {
+    } else if (planner->m_cornerSide == CORNERSIDE_SIDE1 && m_steerAngle > 0.0f) {
         CRacer *racer = m_racer;
         m_driftRight = false;
         m_driftLeft = true;
@@ -342,7 +342,7 @@ void CB3AIDriver::CheckForDrift()
     } else {
         return;
     }
-    // Must stay two tests, each with its own store and return.
+    // Drift now? Must stay two tests, each with its own store and return.
     if (g_aiTuning.m_timeUntilHitApexDriftingSeconds > t) {
         m_driftHeld = true;
         return;
@@ -399,7 +399,7 @@ void CB3AIDriver::CalculateSteerAngle()
         fwd.v = d->m_racer->m_car->m_matrix->row[2].v;
         CVec4 h;
         switch (d->m_cornerStage) {                     // must stay a switch
-        case 1:
+        case CORNERSTAGE_APEX:
             h = vel;
             break;
         default:
@@ -517,7 +517,7 @@ void CB3AIDriver::CalculateDesiredSpeed()
     bool useTarget = false;
     CRacer *racer = m_racer;
     if (!HasFullPhysics(m_racer)) {
-        if (racer->progress.car->m_playerPlace == 3) {
+        if (racer->progress.car->m_playerPlace == PLAYERPLACE_BEHIND) {
             const CRacer *player;       // without a local player this is 0 and is read all the same, as in the original
             if (g_raceState.numLocal == 0)
                 player = 0;
@@ -545,7 +545,7 @@ void CB3AIDriver::CalculateDesiredSpeed()
         else
             m_catchupAccel = 0.0f;
         racer = m_racer;
-        if (racer->progress.attackMode != 1)
+        if (racer->progress.attackMode != AIMODE_ROAD_RAGE)
             m_desiredSpeed = MaxF(m_desiredSpeed, g_aiTuning.m_minSpeedMps);
         else
             m_desiredSpeed = MaxF(m_desiredSpeed, 0.0f);
@@ -587,7 +587,7 @@ int CB3AIDriver::CalcDifficultyIndex()
             v = ((CAIProfileRec *)g_trackDataTables[3])[i].m_difficulty;
         entries[i].m_difficulty = v;
         entries[i].m_index = i;
-        entries[i].m_isAI = g_raceState.racers[i]->progress.kind == 1;
+        entries[i].m_isAI = g_raceState.racers[i]->progress.kind == RACERKIND_AI;
     }
     qsort(entries, g_raceState.numRacers, sizeof(CAISortEntry), (int (*)(const void *, const void *))CompareSortEntries);
     int idx;
@@ -600,7 +600,7 @@ int CB3AIDriver::CalcDifficultyIndex()
 
 // FUNCTION: 0x00172870 ?GenerateProfile@CB3AIDriver@@QAEXXZ
 // Builds the driver's speed profile: the earliest and the latest time from each checkpoint to the next in each lap, and the
-// handicap values (m_aggression to m_difficultyType). In attack mode 1 there are no limits; a car with a record goes between the
+// handicap values (m_aggression to m_difficultyType). In road rage there are no limits; a car with a record goes between the
 // checkpoint's two times by the record's weights, which change over the race; any other has the times at the top and at the
 // minimum speed.
 void CB3AIDriver::GenerateProfile()
@@ -608,7 +608,7 @@ void CB3AIDriver::GenerateProfile()
 #define T7(j, i) (m_earliestTimes[j][i])
 #define T8(j, i) (m_latestTimes[j][i])
 #define ROAD ((const CTrackData *)g_trackDataTables[0])
-    if (m_racer->progress.attackMode == 1) {
+    if (m_racer->progress.attackMode == AIMODE_ROAD_RAGE) {
         m_catchupEndLap = 1.0f;
         m_startAggression = 1.0f;
         m_aggressionGain = 1.0f;
@@ -726,7 +726,7 @@ float CB3AIDriver::SpeedForSteering(float speed)
 {
     float k = MaxF(0.0f, 1.0f - Abs(m_steerAngle) / g_aiTuning.m_angleWantMinSpd);
     int mode = m_racer->progress.car->m_powerslide;
-    float want = (mode == 2 || mode == 1) ? speed : k * speed;
+    float want = (mode == POWERSLIDE_RIGHT || mode == POWERSLIDE_LEFT) ? speed : k * speed;
     float v = g_aiTuning.m_minSpeedMps + want;
     float r;
     if (((const CAIPlanner *)this)->m_takeDrifting) {
@@ -740,13 +740,13 @@ float CB3AIDriver::SpeedForSteering(float speed)
 // FUNCTION: 0x00172fa0 ?CalcSpeedMatchSpeed@CB3AIDriver@@QAEMM@Z
 // The speed the driver aims for while matching another car's pace: the target car's speed adjusted by their
 // gap, the lap distances and the tuned thresholds. Sets the boost request (m_wantsBoost), the "ahead"
-// memory (m_wasTargetAhead) and the remembered target (m_matchedRacer). The planner's attack modes 1/2/3 take the
-// target's speed while it is ahead / while it is behind / always, else the road speed; mode 4
-// is the full catch-up logic, mode 5 clamps to +-1 of the own speed.
+// memory (m_wasTargetAhead) and the remembered target (m_matchedRacer). The planner's m_attackMode (EAttackMode)
+// says how: three of the modes take the target's speed or the road's, ATTACK_CATCH_UP is the full catch-up logic,
+// ATTACK_MATCH_SPEED clamps to +-1 of the own speed.
 float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
 {
     CAIPlanner *planner = (CAIPlanner *)this;
-    if (planner->m_attackMode == 0) {
+    if (planner->m_attackMode == ATTACK_NONE) {
         m_matchedRacer = 0;
         return speed;
     }
@@ -756,57 +756,59 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
     bool ahead = gap > 0.0f;
     float adj = ClampF(gap * 0.01f, -1.0f, 1.0f) * speedB;
     float matched = MaxF(g_aiTuning.m_minSpeedMps, adj + speedB);
-    if (planner->m_attackMode == 5) {
-        float r = ClampF(matched, speedA - 1.0f, speedA + 1.0f);
-        m_matchedSpeed = r;
+    // Stay beside it: its speed, in steps of 1 m/s, and boost once it has boosted for 1.5 s.
+    if (planner->m_attackMode == ATTACK_MATCH_SPEED) {
+        float stepped = ClampF(matched, speedA - 1.0f, speedA + 1.0f);
+        m_matchedSpeed = stepped;
         m_matchedRacer = 0;
-        CRacer *t_0 = planner->m_attackTarget;
+        CRacer *matchTarget = planner->m_attackTarget;
         bool boost = false;
-        if (t_0->progress.boostBar.m_boosting && BoostedFor(&t_0->progress, 1.5f)) {
+        if (matchTarget->progress.boostBar.m_boosting && BoostedFor(&matchTarget->progress, 1.5f)) {
             boost = true;
         }
         m_wantsBoost = boost;
         m_boostGranted = boost;
-        return r;
+        return stepped;
     }
-    if (planner->m_attackMode == 4) {
+    if (planner->m_attackMode == ATTACK_CATCH_UP) {
         float boostMissing = BoostMissing(&m_racer->progress.boostBar);     // not used
         CRacer *me = m_racer;
-        CRaceProgress *mp = &me->progress;
+        CRaceProgress *myProgress = &me->progress;
         bool flag = true;               // no player has hit this car in the last second, and both are on their way
-        // Must stay: contactTime is read through mp, numLaps through me, and the target's LapDistance below through
-        // planner->m_attackTarget, not `t`.
-        if (mp->contactTime != -1.0f && !(mp->time > mp->contactTime + 1.0f)) {
-            CRacer *other = mp->contactRacer;
+        // Must stay: contactTime is read through myProgress, numLaps through me, and the target's LapDistance below through
+        // planner->m_attackTarget, not `target`.
+        if (myProgress->contactTime != -1.0f && !(myProgress->time > myProgress->contactTime + 1.0f)) {
+            CRacer *other = myProgress->contactRacer;
             if (other && other->progress.kind == RACERKIND_PLAYER)
                 flag = false;
         }
         if (planner->m_attackTarget->progress.LapFraction() == 0.0f && me->progress.numLaps > 0 && g_trackDataTables[0])
             flag = false;
         float result = speed;
-        CRacer *t = planner->m_attackTarget;
-        if (me->progress.attackMode != 1) {
-            float myDist = mp->LapDistance();
-            float tDist = planner->m_attackTarget->progress.LapDistance();
-            float dd = tDist - myDist;
-            if (m_matchedRacer == t) {
+        CRacer *target = planner->m_attackTarget;
+        if (me->progress.attackMode != AIMODE_ROAD_RAGE) {
+            // A race: boost at top speed after a target ahead, slow down for one that has fallen behind.
+            float myDist = myProgress->LapDistance();
+            float targetDist = planner->m_attackTarget->progress.LapDistance();
+            float lapGap = targetDist - myDist;
+            if (m_matchedRacer == target) {
                 bool done = false;
-                float pred = tDist + (speedB + 5.0f) - (myDist + speedA);
-                if (flag && dd > 0.0f) {
+                float gapInOneSecond = targetDist + (speedB + 5.0f) - (myDist + speedA);
+                if (flag && lapGap > 0.0f) {
                     result = g_aiTuning.m_topSpeedMps;
                     m_wantsBoost = true;
                     done = true;
                 }
                 if (!done) {
-                    if (dd < 10.0f && pred > 10.0f) {
+                    if (lapGap < 10.0f && gapInOneSecond > 10.0f) {
                         if (speedA - speedB > 13.4112f) {
                             m_wantsBoost = true;
                         }
                     }
-                    float want = MaxF(speedB, pred + speedA);
+                    float want = MaxF(speedB, gapInOneSecond + speedA);
                     result = want;
-                    if (Abs(dd) > g_aiTuning.m_closeTargetCarProperSpeedMatching) {
-                        if (dd > 0.0f)
+                    if (Abs(lapGap) > g_aiTuning.m_closeTargetCarProperSpeedMatching) {
+                        if (lapGap > 0.0f)
                             result = want * 2.0f;
                         else
                             result = MaxF(want * g_aiTuning.m_slowerThanPlayerDriveWhileSpeed, speed - 20.0f);
@@ -819,8 +821,9 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
             m_lastSpeed = speedA;
             m_lastTargetSpeed = speedB;
         } else {
+            // Road rage: the target's own speed, and boost when it gets too far ahead.
             result = matched;
-            if (m_matchedRacer == t) {
+            if (m_matchedRacer == target) {
                 if (m_wasTargetAhead && flag) {
                     if (gap > m_aggression * g_aiTuning.m_extraDistanceFrontBoostRelativeAggression + g_aiTuning.m_farFrontBoostSpeedMatchingPlayer) {
                         result = g_aiTuning.m_topSpeedMps;
@@ -829,9 +832,10 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
                 }
             } else {
                 m_wasTargetAhead = ahead && gap > 10.0f;
-                m_matchedRacer = t;
+                m_matchedRacer = target;
             }
         }
+        // Wanting boost gives it 2 s of it, at most every 4 s.
         if (m_wantsBoost) {
             if (m_boostGrantTime == -1.0f) {
                 if (g_worldTime > m_nextGrantTime) {
@@ -846,12 +850,12 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
         return result;
     }
     m_matchedRacer = 0;
-    if (planner->m_attackMode != 3) {
+    if (planner->m_attackMode != ATTACK_KEEP_SPEED) {
         if (!ahead) {
-            if (planner->m_attackMode != 2)
+            if (planner->m_attackMode != ATTACK_WHILE_BEHIND)
                 goto road;
         } else {
-            if (planner->m_attackMode != 1)
+            if (planner->m_attackMode != ATTACK_WHILE_AHEAD)
                 goto road;
         }
     }
@@ -884,14 +888,14 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
     CCarEntity *car;
     bool chase = false;                 // must stay a flag with one exit below
     switch (o->progress.attackMode) {
-    case 0:
+    case AIMODE_NORMAL:
         car = o->progress.car;
-        if (car->m_playerPlace == 3 && HumanJustAhead(prog))
+        if (car->m_playerPlace == PLAYERPLACE_BEHIND && HumanJustAhead(prog))
             chase = true;
         break;
-    case 1:
+    case AIMODE_ROAD_RAGE:
         car = o->progress.car;
-        if (car->m_playerPlace == 3)
+        if (car->m_playerPlace == PLAYERPLACE_BEHIND)
             chase = true;
         break;
     }
@@ -917,10 +921,10 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
 void CB3AIDriver::UpdateTargetSpeed()
 {
     CONV_STACK_THIS();
-    float a = TargetSpeedA();
-    float b = TargetSpeedB();
-    CRacer *o = m_racer;
-    if (HasFullPhysics(o)) {
+    float latestSpeed = TargetSpeedA();
+    float earliestSpeed = TargetSpeedB();
+    CRacer *racer = m_racer;
+    if (HasFullPhysics(racer)) {
         if (m_catchupOver) {
             CRacer *target;
             if (g_raceState.numLocal == 0)
@@ -928,14 +932,14 @@ void CB3AIDriver::UpdateTargetSpeed()
             else
                 target = &g_raceState.racerPool[m_racer->progress.car->m_comparedPlayer];
             float lim = target->progress.car->m_speed - 4.4704f;
-            m_targetSpeed = MaxF(lim, a);
+            m_targetSpeed = MaxF(lim, latestSpeed);
         } else {
             m_targetSpeed = g_aiTuning.m_topSpeedMps;
         }
     } else {
-        float r = b;
-        if (m_racer->progress.car->m_playerPlace == 2)
-            r = a;
-        m_targetSpeed = r;
+        float wanted = earliestSpeed;
+        if (m_racer->progress.car->m_playerPlace == PLAYERPLACE_AHEAD)
+            wanted = latestSpeed;
+        m_targetSpeed = wanted;
     }
 }

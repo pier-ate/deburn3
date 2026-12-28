@@ -41,7 +41,7 @@ void CB3EventFinishedState::OnMessage(int msg, int a, int b, int c)
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 2:
+        case CFeFade::RESULT_DONE_2:
             FlowCheckSessionEnd();
             break;
         }

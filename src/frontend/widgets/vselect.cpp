@@ -214,14 +214,15 @@ void CB3VSelectComponent::SetItemEnabled(int index, bool enabled)
 }
 
 // FUNCTION: 0x000f1fc0
-// Slides the menu out (`a`; with `b` the selected line stays and fades) or in again, while the screen stays open.
-void CB3VSelectComponent::StartSlide(bool a, bool b)
+// Slides the menu out (`out`; with `keepSelected` the selected line stays and fades) or in again, while the screen stays
+// open.
+void CB3VSelectComponent::StartSlide(bool out, bool keepSelected)
 {
     if (m_slideTime < 0.0f)
         m_slideTime = 0.0f;
-    m_slidingOut = a;
-    m_keepSelected = b;
-    if (!a) {
+    m_slidingOut = out;
+    m_keepSelected = keepSelected;
+    if (!out) {
         for (int i = 0; i < m_list->count; i++)
             RefreshItem(i, false, m_hiddenX);
     }
@@ -266,10 +267,10 @@ static __forceinline CGt2dFrame *FrameAddChild(CGt2dFrame *f)
 
 // FUNCTION: 0x000f0ea0 ?Setup@CB3VSelectComponent@@QAE_NMMMMPAUCFeListPos@@PAUCMenuItem@@_NM2@Z
 // Opens the menu: a line per entry, `y` is the height of its middle, `gap` the text height of the selected line (`itemH`
-// of the others), `width` the longest a line may be. With `b1C` the lines are centred on `x`, with `flag` they slide in
-// from the right. An entry with `isNew` gets the word "NEW" above it.
+// of the others), `width` the longest a line may be. With `centred` the lines are centred on `x`, with `fromRight` they
+// slide in from the right. An entry with `isNew` gets the word "NEW" above it.
 bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
-                          CMenuItem *items, bool b1C, float width, bool flag)
+                          CMenuItem *items, bool centred, float width, bool fromRight)
 {
     m_active = true;                   // these two must come first
     m_0B = false;
@@ -280,9 +281,9 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     m_glowTime = 0.4f;
     m_maxTextWidth = width;
     m_glowFading = false;
-    m_fromRight = flag;
+    m_fromRight = fromRight;
     m_x = x;
-    m_hiddenX = flag ? x + 320.0f : x - 320.0f;
+    m_hiddenX = fromRight ? x + 320.0f : x - 320.0f;
     m_pulseTime = -1.0f;
     m_itemHeight = itemH;
     m_list = list;
@@ -315,7 +316,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float gap, CFeLis
     }
     m_bar = g_feFade.m_texDict.Alloc((int)m_root, textLayer);
     MoveBar(0.0f);
-    m_centred = b1C;
+    m_centred = centred;
     m_panel = 0;
     m_slidingOut = true;
     m_keepSelected = true;
@@ -381,13 +382,13 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, const float &t, i
         CFeSpriteDef **title = w->m_newLabels;
         do {
             if (i != keep) {
-                CFeSpriteDef *s = title[-9];
-                p = s->pos;
+                CFeSpriteDef *label = title[-9];
+                p = label->pos;
                 if (w->m_centred && !fadeTitle)
-                    p.x = x - s->size.x * 0.5f;
+                    p.x = x - label->size.x * 0.5f;
                 else
                     p.x = x;
-                s->pos = p;
+                label->pos = p;
                 C558PlaceTitle(title);
             }
             i++;
@@ -396,27 +397,28 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, const float &t, i
     }
     if (keep >= 0) {
         CVec4 *colour = &w->m_labels[keep]->colour;
-        CVec4 c = *colour;
-        c.w = alpha;
-        *colour = c;
+        CVec4 faded = *colour;
+        faded.w = alpha;
+        *colour = faded;
         // the flash value +0x2C, which must go through the sprite's draw data (+0x20, 0xF1658)
         float *drawData = (float *)&w->m_labels[keep]->invSize;
         drawData[3] = flash < 0.0f ? -1.0f : flash + 2.0f;
-        CFeSpriteDef *t2 = w->m_newLabels[keep];
-        if (fadeTitle && t2)
-            t2->colour = c;
+        CFeSpriteDef *newLabel = w->m_newLabels[keep];
+        if (fadeTitle && newLabel)
+            newLabel->colour = faded;
     }
 }
 
 // FUNCTION: 0x000f1410 ?UpdateFrame@CB3VSelectComponent@@
-// Slot 0, the per-frame update: the slide in/out of the items (m_slideTime, or
-// the screen transition in phases 2-4), and in phase 5 the pulse of the root's alpha (m_glowTime), the selection change
-// (sound, the old and new items redrawn, the bar moved) and the flash of the selected item (m_pulseTime).
+// Slot 0, the per-frame update: slides the lines in and out, with StartSlide (m_slideTime) or while the screen opens and
+// closes. While it is shown: fades the whole menu (m_glowTime), and when the player moves to another line plays the
+// sound, redraws the old and the new line, moves the bar and flashes the line (m_pulseTime).
 // The order of the arms, and the x written out in each arm, must stay.
 void CB3VSelectComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     CVec2 tmp;          // must be one variable for the function
+    // the time of a slide that StartSlide began: out it stops at the end, in it is over then
     if (m_slideTime >= 0.0f)
         m_slideTime = dt + m_slideTime;
     if (m_slidingOut) {
@@ -435,24 +437,25 @@ void CB3VSelectComponent::UpdateFrame(int arg)
             return;
         }
         {
+            // the lines come in one after another
             float t = m_slideTime / krShowDuration;
-            int n = m_list->count;
-            float step = 0.9f / (float)n;
+            int count = m_list->count;
+            float step = 0.9f / (float)count;
             int i = 0;
-            if (n > 0) {
+            if (count > 0) {
                 do {
                     // must be indexed, with the title first
                     CFeSpriteDef *&title = m_newLabels[i];
-                    const float off = (float)i * step;
-                    const float v = ClampF(t, off, krItemWindow + off);
-                    float x = 1.0f - (v - off) * krInvItemSpan;
-                    CFeSpriteDef *s = m_labels[i];
-                    CVec2 p = s->pos;
+                    const float start = (float)i * step;
+                    const float now = ClampF(t, start, krItemWindow + start);
+                    float away = 1.0f - (now - start) * krInvItemSpan;
+                    CFeSpriteDef *label = m_labels[i];
+                    CVec2 pos = label->pos;
                     if (m_fromRight)
-                        p.x = x * 320.0f + m_x;
+                        pos.x = away * 320.0f + m_x;
                     else
-                        p.x = m_x - x * 320.0f;
-                    s->pos = p;
+                        pos.x = m_x - away * 320.0f;
+                    label->pos = pos;
                     C558PlaceTitle(&title);
                     i++;
                 } while (i < m_list->count);
@@ -464,26 +467,26 @@ void CB3VSelectComponent::UpdateFrame(int arg)
     switch (g_feFade.m_phase) {
     case CFeFade::PHASE_FADE_IN: {
         // The items slide in from the side, one after another (t: 0..1 of the whole slide).
-        int n = m_list->count;
-        float step = 0.9f / (float)n;
+        int count = m_list->count;
+        float step = 0.9f / (float)count;
         float t = g_feFade.m_progress;
         float half = 0.0f;
         int i = 0;
-        if (n > 0) {
+        if (count > 0) {
             do {
                 CFeSpriteDef *&title = m_newLabels[i];
-                float off = (float)i * step;
-                float v = ClampF(t, off, off + krItemWindow);
-                CFeSpriteDef *s = m_labels[i];
-                float x = 1.0f - (v - off) * krInvItemSpan;
-                tmp = s->pos;
+                float start = (float)i * step;
+                float now = ClampF(t, start, start + krItemWindow);
+                CFeSpriteDef *label = m_labels[i];
+                float away = 1.0f - (now - start) * krInvItemSpan;
+                tmp = label->pos;
                 if (m_centred)
-                    half = s->size.x * 0.5f;
+                    half = label->size.x * 0.5f;
                 if (m_fromRight)
-                    tmp.x = x * 320.0f + m_x - half;
+                    tmp.x = away * 320.0f + m_x - half;
                 else
-                    tmp.x = m_x - x * 320.0f - half;
-                s->pos = tmp;
+                    tmp.x = m_x - away * 320.0f - half;
+                label->pos = tmp;
                 C558PlaceTitle(&title);
                 i++;
             } while (i < m_list->count);
@@ -493,30 +496,32 @@ void CB3VSelectComponent::UpdateFrame(int arg)
     }
     // the order of the cases must stay (0xF1D9C)
     case CFeFade::PHASE_SHOWN: {
+        // the whole menu fades out or in within 0.4 s
         CVec4 glow = g_feFade.m_white;      // the root's colour, alpha set below
-        float a;
-        a = m_glowTime;
+        float alpha;                        // first the time, then the alpha
+        alpha = m_glowTime;
         if (m_glowFading) {
-            a -= dt;
-            m_glowTime = a;
-            if (a <= 0.0f) {
-                a = 0.0f;
-                m_glowTime = a;
+            alpha -= dt;
+            m_glowTime = alpha;
+            if (alpha <= 0.0f) {
+                alpha = 0.0f;
+                m_glowTime = alpha;
             } else {
-                a *= krInvFontScaleX;
+                alpha *= krInvFontScaleX;
             }
         } else {
-            a += dt;
-            m_glowTime = a;
-            if (a >= 0.4f) {
-                a = 1.0f;
+            alpha += dt;
+            m_glowTime = alpha;
+            if (alpha >= 0.4f) {
+                alpha = 1.0f;
                 m_glowTime = 0.4f;
             } else {
-                a *= krInvFontScaleX;
+                alpha *= krInvFontScaleX;
             }
         }
-        glow.w = a;
+        glow.w = alpha;
         m_root->colour = glow;
+        // another line is selected now; the first time all lines go to their places
         int &sel = m_shown;
         if ((int)m_list->pos != sel) {
             if (sel < 0) {
@@ -524,13 +529,13 @@ void CB3VSelectComponent::UpdateFrame(int arg)
                 if (m_list->count > 0) {
                     CFeSpriteDef **title = m_newLabels;
                     do {
-                        CFeSpriteDef *s = title[-9];
-                        tmp = s->pos;
+                        CFeSpriteDef *label = title[-9];
+                        tmp = label->pos;
                         if (m_centred)
-                            tmp.x = m_x - s->size.x * 0.5f;
+                            tmp.x = m_x - label->size.x * 0.5f;
                         else
                             tmp.x = m_x;
-                        s->pos = tmp;
+                        label->pos = tmp;
                         C558PlaceTitle(title);
                         i++;
                         title++;
@@ -547,6 +552,7 @@ void CB3VSelectComponent::UpdateFrame(int arg)
             // ONLY-MATCHING: dt again (volatile, equal arms)
             dt = (int)this > 0 ? *(MATCH_VOLATILE float *)&arg : *(MATCH_VOLATILE float *)&arg;
         }
+        // the newly selected line flashes for 0.4 s
         if (m_pulseTime < 0.0f)
             return;
         m_pulseTime = dt + m_pulseTime;

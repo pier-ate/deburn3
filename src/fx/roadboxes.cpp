@@ -89,13 +89,13 @@ bool CB3CrashRamp::Setup(const char *rec)
     const CB3CrashModeRampStruct *t = (const CB3CrashModeRampStruct *)rec;
     m_rec = (const CB3CrashModeRampStruct *)rec;
     int kind = t->kind;
-    if (kind == 0) {
+    if (kind == RAMP_SMALL) {
         h = krSmallHeight; up5 = krSmallUp; up4 = krSmallUp; w = krSmallWidth;
-    } else if (kind == 1) {
+    } else if (kind == RAMP_LARGE) {
         h = krLargeHeight; up5 = krLargeUp; up4 = krLargeUp; w = krLargeWidth;
-    } else if (kind == 2) {
+    } else if (kind == RAMP_TILTED_A) {
         h = krTiltedHeight; up5 = krTiltedUpNear; up4 = krTiltedUpFar; w = krTiltedWidth;
-    } else if (kind == 3) {
+    } else if (kind == RAMP_TILTED_B) {
         h = krTiltedHeight; up5 = krTiltedUpFar; up4 = krTiltedUpNear; w = krTiltedWidth;
     }
     CVec4 *c = m_points;
@@ -127,7 +127,7 @@ void CB3CrashRamp::Update(float *a, float *b, int numRacers)
         d.v = _mm_sub_ps(carPos.v, t->pos.v);
         float dist = d.Length();
         if (*dst > dist) {
-            if (t->kind == 2)
+            if (t->kind == RAMP_TILTED_A)
                 ApplyCrashRamp(true, this, car, t);
             else
                 ApplyCrashRamp(false, this, car, t);
@@ -181,7 +181,7 @@ void CRampMarker::Update(int texture)
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, 6, (int)v, 0x20);
     // Must stay: each arm sets all six vertices, though some are the same.
-    if (m_rec->kind == 2) {
+    if (m_rec->kind == RAMP_TILTED_A) {
         Fx2Vert(v[0], m_points[5], 1.0f, 0.0f);
         Fx2Vert(v[1], m_points[2], 0.0f, 0.5f);
         Fx2Vert(v[2], m_points[3], 0.0f, 0.0f);

@@ -29,7 +29,8 @@
 #include "cg1/fenode.h"                // CGt2dFrame (FreeRootInline)
 #include "frontend/carstatbars.h"
 #include "frontend/carpictures.h"
-#include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView (the 3D view of the car)
+#include "frontend/feicons.h"           // FEICONKIND_
+#include "frontend/widgetmgr.h"        // g_widgetMgr.m_carView (the 3D view of the car)
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"         // g_feFade.m_phase
@@ -77,7 +78,7 @@ inline float UnplacedConstants288(float r) { return r * krCursorValue205 + r * k
 // The colour chosen for entry `slot` of the list of cars.
 int CCarouselView::SlotIndex(int slot)
 {
-    if (m_state != 3 && m_state != 4) {
+    if (m_state != CB3CarouselComponent::STATE_PAGE_FORWARD && m_state != CB3CarouselComponent::STATE_PAGE_BACK) {
         CCarouselRow *e = (CCarouselRow *)((char *)this + slot * 12);     // ONLY-MATCHING: not &m_entries[slot]
         int n = 0;
         if (e->tex)
@@ -305,12 +306,13 @@ void CB3CarStatsComponent::RefreshTargets()
 {
     int cur = g_widgetMgr.m_carView.m_slotB;
     unsigned char flag;
-    if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
+    if (g_carousel.m_kind == FEICONKIND_CAR &&
+        (g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_FORWARD || g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_BACK))
         flag = g_carousel.m_entries[g_carousel.m_selected + 20].unlocked;
     else
         flag = g_carousel.m_entries[g_carousel.m_selected].unlocked;
     m_wantHidden = (flag == 0);
-    if (cur > -1 && g_widgetMgr.m_carView.m_loadStep != 1) {
+    if (cur > -1 && g_widgetMgr.m_carView.m_loadStep != CB3CarViewComponent::LOAD_CHANGE) {
         m_target[0] = ClampF((g_widgetMgr.m_carView.m_phys[cur][1] - krCursorValue140) * (1.0f / 65.0f), kTenth, 1.0f);
         m_target[1] = ClampF((g_widgetMgr.m_carView.m_phys[cur][0] - k500) * 0.0005f, kTenth, 1.0f);
     } else {
@@ -353,7 +355,7 @@ void CB3CarStatsComponent::Update(float dt)
         p[0] = kCursorArrowUV0;
         p[1] = uv;
     }
-    if (g_carousel.m_state == 0 && m_wantHidden != m_isHidden) {
+    if (g_carousel.m_state == CB3CarouselComponent::STATE_IDLE && m_wantHidden != m_isHidden) {
         bool show;
         if (!m_wantHidden || m_showLocked)
             show = true;

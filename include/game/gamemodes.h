@@ -74,7 +74,9 @@ enum EGameState
     GAMESTATE_LEAVE_STAGE  = 6,         // for `nextTask`
     GAMESTATE_START_STAGE  = 7,         // BeginTask, then 4
     GAMESTATE_NEXT_TRACK   = 8,         // the same stage with another track: 9 (BeginTask), then 4
+    GAMESTATE_LOAD_NEXT_TRACK = 9,
     GAMESTATE_NEXT_REPLAY  = 10,        // the same for an online replay with another track or other racers: 11 (BeginTask), then 12
+    GAMESTATE_LOAD_NEXT_REPLAY = 11,
     GAMESTATE_START_REPLAY = 12         // the race is over: the stage sets up its replay (StartReplay), then 4
 };
 

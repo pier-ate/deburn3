@@ -157,20 +157,20 @@ int CSaveGame::Validate(int slot)
 {
     SSaveSlot *s = &m_slots[slot];
     if (!SaveSlotIntact(this, slot))
-        return 2;
+        return SLOTCHECK_DAMAGED;
     if (m_checksum != s->checksum)
-        return 1;
+        return SLOTCHECK_DIFFERS;
     for (unsigned i = 0; i < 1; i++) {
         bool empty = (&s->profile)[i].empty != 0;
         if (m_empty[i] != empty)
-            return 1;
+            return SLOTCHECK_DIFFERS;
         if (!m_empty[i]) {
             SStampView ts = *(const SStampView *)&(&s->profile)[i].timestamp;
             if (m_timestamp[i] != ts.value)
-                return 1;
+                return SLOTCHECK_DIFFERS;
         }
     }
-    return 0;
+    return SLOTCHECK_SAME;
 }
 
 // FUNCTION: 0x000185c0 ?Checksum@CSaveGame@@
@@ -292,7 +292,7 @@ void ResetSaveFlows()
 {
     ChangeState(&g_memCardMaster, kStateMasterIdle, 0);
     ChangeState(&g_memCardSlave, kStateSlaveIdle, 0);
-    if (g_saveDevice.m_state != 0 && g_saveDevice.m_state != 0xD)
+    if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
         g_saveDevice.Poll(1, 0);
 }
 

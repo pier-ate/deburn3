@@ -150,7 +150,7 @@ void CB3OfflineLapEliminatorLogic::OnRaceCarStartNewLap(CRacer *racer)
         }
         if (count == 1)
             EliminateRacer(g_raceState.racers[best]);
-        if (racer->progress.kind == 0)
+        if (racer->progress.kind == RACERKIND_PLAYER)
             g_sfx.Play(g_sfx.m_gameBank, SOUND_CHECK, 0.75f, 1.0f, false, 0.0f);
     }
 }
@@ -166,7 +166,7 @@ bool CB3OfflineLapEliminatorLogic::ClearUpCrash(int racerIndex)
 #pragma inline_depth(0)
 // FUNCTION: 0x00024f10
 // Puts a racer out of the race: it gets the next number, retires, and its car crashes, thrown into the air. The players who
-// still race see which place is out ("6th PLACE ELIMINATED!" and so on, messages 0x89 to 0x8C).
+// still race see which place is out ("6th PLACE ELIMINATED!" and so on, four messages in a row).
 void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
 {
     finisher->progress.eliminationOrder = (short)++m_numEliminated;
@@ -186,14 +186,14 @@ void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
         car->FireAirRamWithDirection(10, 0.4f, &((CCarEntity *)car)->m_matrix->row[1]);
         ((CCarEntity *)car)->m_damage->pending |= 0x18;
     }
-    if (finisher->progress.kind == 0)
+    if (finisher->progress.kind == RACERKIND_PLAYER)
         g_trafficSpawnStopped = 1;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *other = &g_raceState.racerPool[i];
         if (other && other->progress.active && other != finisher) {
             int place = 5 - g_raceState.numActiveRacers;
             if (place >= 0 && place < 4)
-                other->progress.combo.Post(0x89 + place, 0, -1, false);
+                other->progress.combo.Post(AWARD_6TH_ELIMINATED + place, 0, -1, false);
         }
     }
 }

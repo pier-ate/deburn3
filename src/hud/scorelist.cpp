@@ -300,7 +300,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
         }
         float y = (float)slot * krScoreListRowPitch + krScoreListTop;
 
-        bool showIcon = r->progress.retired || (r->progress.kind == 2 && r->progress.ai->disabled);
+        bool showIcon = r->progress.retired || (r->progress.kind == RACERKIND_NETWORK && r->progress.ai->disabled);
         if (showIcon) {
             // Icon.
             if (w->m_sprites[slot * 2 + 1]) {

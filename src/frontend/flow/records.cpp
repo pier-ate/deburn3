@@ -40,27 +40,27 @@ void CB3MyBurnoutRecordsState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_ENTER:
         ChoiceViewShow((CChoiceView *)&g_screenMgr.m_recordsSelect, 0);
-        m_mode = 0;
+        m_mode = MODE_CHOICE;
         return;
 
     case FLOW_MSG_RESULT:
-        if (b != 0) {
-            if (b != 3)
+        if (b != CFeFade::RESULT_DONE_0) {
+            if (b != CFeFade::RESULT_BACK)
                 return;
             switch (m_mode) {
-            case 0:
+            case MODE_CHOICE:
                 g_menuFlow.SetState(kMenuStateMyBurnout, 0);
-                m_mode = 0;
+                m_mode = MODE_CHOICE;
                 return;
-            case 1:
+            case MODE_RECORDS:
                 ChoiceViewShow((CChoiceView *)&g_screenMgr.m_recordsSelect, 1);
-                m_mode = 0;
+                m_mode = MODE_CHOICE;
                 return;
             }
             return;
         }
         OpenDetail(&g_screenMgr.m_myBurnoutRecords, g_screenMgr.m_recordsSelect.m_choiceA, g_screenMgr.m_recordsSelect.m_choiceB);
-        m_mode = 1;
+        m_mode = MODE_RECORDS;
         return;
     }
 }

@@ -113,27 +113,27 @@ extern inline __declspec(noinline) void CDspFilter::SetGains(float a, float b)
 }
 
 // FUNCTION: 0x00152be0
-// Sets one parameter of the filter in fixed point; in mode 1 the ones derived from it (3 and 4) follow, so they and
-// the ids up to 6 cannot be set by hand.
+// Sets one parameter of the filter in fixed point. The ones derived from it (ANGLE, DAMPING) follow, so they and the ids up
+// to 6 cannot be set by hand.
 void CDspFilter::SetParam(int id, float value)
 {
-    if (m_mode == 1 && (id == 3 || id == 4 || id == 5 || id == 6))
+    if (m_mode == LIVE && (id == ANGLE || id == DAMPING || id == 5 || id == 6))
         return;
     switch (m_mode) {
-    case 1:
+    case LIVE:
         switch (id) {
         case 0:
             m_param[0] = ToFixed(value * 0.125f);
             break;
-        case 1:
+        case FREQUENCY:
             value = value / (float)m_sampleRate;
-            m_param[1] = ToFixed(value);
-            m_param[3] = ToFixed(value * 6.2831855f);
+            m_param[FREQUENCY] = ToFixed(value);
+            m_param[ANGLE] = ToFixed(value * 6.2831855f);
             break;
-        case 2:
-            m_param[2] = ToFixed(value);
+        case Q:
+            m_param[Q] = ToFixed(value);
             value = 1.0f / value;           // separate statement: one expression folds to 0.25/value
-            m_param[4] = ToFixed(value * 0.25f);
+            m_param[DAMPING] = ToFixed(value * 0.25f);
             break;
         }
         break;
@@ -153,7 +153,7 @@ static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int 
 void CDspFilter::Commit()
 {
     SDspFilterSlot *v = (SDspFilterSlot *)this;
-    if (m_mode != 1)
+    if (m_mode != LIVE)
         return;
     if (v->m_index != 1 && v->m_index != 2)
         return;

@@ -69,11 +69,11 @@ CEnvironment g_environment;                              // 0x0060e040
 // ==== end of data ====
 
 // FUNCTION: 0x00188750
-// A flash over the whole screen. Mode 1: white, up and down again; mode 2: bluish, at full strength at first, then fading out.
+// A flash over the whole screen: white, up and down again; or bluish, at full strength at first, then fading out.
 void CScreenFlash::Update()
 {
     m_time += (float)g_lastStepFrames * g_timeStep;
-    if (m_mode == 1) {
+    if (m_mode == FLASH_WHITE) {
         float x = m_time / m_duration;
         CVec4 colour;
         colour.x = 1.0f;
@@ -86,11 +86,11 @@ void CScreenFlash::Update()
             a = 1.0f - (x - 0.5f) * 2.0f;
         if (m_time >= m_duration) {
             a = 0.0f;
-            m_mode = 0;
+            m_mode = FLASH_NONE;
         }
         colour.w = a * 0.8f;
         g_graphicsManager.DrawScreenQuad(&colour, 1);
-    } else if (m_mode == 2) {
+    } else if (m_mode == FLASH_BLUISH) {
         float a = 1.0f;
         if (!(0.125f > m_time)) {
             float k = (m_duration - m_time) * (1.0f / m_duration);
@@ -98,7 +98,7 @@ void CScreenFlash::Update()
         }
         if (m_time >= m_duration) {
             a = 0.0f;
-            m_mode = 0;
+            m_mode = FLASH_NONE;
         }
         CVec4 colour;
         colour.x = 1.0f;
@@ -158,14 +158,14 @@ extern int g_sunTexA;                                               // 0x0045BC1
 bool CEnvironment::LoadStep()
 {
     switch (m_loadState) {
-    case 1:
-    case 0x18:
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED:
         if (m_loadId > 0 || m_loaded == true)
             return true;
         m_loaded = false;
-        m_loadState = 2;
+        m_loadState = ENVSTEP_QUEUE;
         return false;
-    case 2: {
+    case ENVSTEP_QUEUE: {
         char path[0x100];
         CEnvironment *buffer = (CEnvironment *)g_memoryManager.AcquireBlock(4, 0);
         m_loadBuffer = buffer;
@@ -177,10 +177,10 @@ bool CEnvironment::LoadStep()
             g_game.trackList.GetTrackPath(path, g_game.trackList.ids[g_game.trackList.Find(*(CgsID *)&g_raceState.trackIdLo)]);
         strcat(path, "enviro.dat");
         m_loadId = g_loadQueue.Load(path, &m_loaded, m_loadBuffer, g_memoryManager.GetBlockSize(4));
-        m_loadState = 3;
+        m_loadState = ENVSTEP_WAIT;
     }
     // fall through
-    case 3: {
+    case ENVSTEP_WAIT: {
         if (!m_loaded)
             return false;
         m_loadId = 0;
@@ -190,10 +190,10 @@ bool CEnvironment::LoadStep()
         CVec4 *dir = &m_sunDir;
         dir->v = (-*dir).v;
         m_flareSize = (float)g_graphicsManager.m_width * m_flareSize;
-        m_loadState = 0x16;
+        m_loadState = ENVSTEP_INSTALL;
     }
     // fall through
-    case 0x16:
+    case ENVSTEP_INSTALL:
         {
             int texB = m_sunTexB;    // must stay read here, before the stores
             g_sunTexA = m_sunTexA;
@@ -225,7 +225,7 @@ bool CEnvironment::LoadStep()
             for (int k = 0; k < 8; k++)
                 ((int *)&e->m_fog.m_end)[k] = ((const int *)&m_fog.m_end)[k];
         }
-        m_loadState = 0x17;
+        m_loadState = LOADSTEP_READY;
         return true;
     }
     return true;
@@ -273,9 +273,9 @@ CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
 // Gives the buffer of enviro.dat back and points the sun of both players in the default direction.
 void CEnvironment::ResetLighting()
 {
-    if (g_memoryManager.mode == 0)
+    if (g_memoryManager.mode == MEMMODE_FRONT_END)
         g_memoryManager.m_menuEnvironment.busy = 2;
-    else if (g_memoryManager.mode == 2)
+    else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
         g_memoryManager.m_environment[1].busy = 2;
     else
         g_memoryManager.m_environment[0].busy = 2;
@@ -289,7 +289,7 @@ void CEnvironment::ResetLighting()
     dir->Normalise();
     m_entries[0].m_sunDir.v = dir->v;
     m_entries[1].m_sunDir.v = dir->v;
-    m_loadState = 0x18;
+    m_loadState = LOADSTEP_RELEASED;
 }
 #pragma inline_depth()
 void UpdateSunByPlace(CEnvironment *env, int racer);

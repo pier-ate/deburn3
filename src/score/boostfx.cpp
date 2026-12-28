@@ -151,19 +151,19 @@ void __stdcall ComputeBoostFx(const CBoostBar *bar, const CViewCamera *view, CRa
                               CB3PlayerCameraManager *flow)
 {
     CONV_ALIGN_NEED();
-    float a = LerpF(krBlurIdleScale, 0.45f, bar->m_speedBlur);
-    float b = LerpF(krBlurIdleFade, 0.985f, bar->m_speedBlur);
-    float v = LerpF(krBlurIdleAmount, 1.0f, bar->m_speedBlur);
+    float size = LerpF(krBlurIdleScale, 0.45f, bar->m_speedBlur);
+    float tap = LerpF(krBlurIdleFade, 0.985f, bar->m_speedBlur);
+    float amount = LerpF(krBlurIdleAmount, 1.0f, bar->m_speedBlur);
     // MATCH_VOLATILE (ONLY-MATCHING): the game reads the blur scales again after the CQuat::ToMatrix calls below.
     MATCH_VOLATILE float *scale = &fx->sizeW;
     fx->centreX = krBlurCentreX;
     fx->centreY = krBlurCentreY;
-    scale[0] = a;
-    scale[1] = a;
-    fx->tapX = b;
+    scale[0] = size;
+    scale[1] = size;
+    fx->tapX = tap;
     fx->tapY = fx->tapX;
     fx->f18 = 1.0f;
-    fx->strength = v;
+    fx->strength = amount;
 
     if (flow->m_flags & 0x20) {
         CQuat q = *(const CQuat *)flow->m_pose.m_orientation;

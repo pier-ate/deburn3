@@ -63,9 +63,9 @@ bool CB3MultiplayerModeSelectPage::Activate()
     list->pos = cursor;
     list->count = itemCount;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krMenuTotalWidth, false);
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[m_titleId]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[m_titleId]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x80000105, 3);
+    g_widgetMgr.m_prompts.Prepare(0x80000105, PADARROW_UP_DOWN);      // back, select, change, and the button for the names
     g_widgetMgr.m_promptBar.Refresh();
     for (int i = 0; i < 2; i++) {
         if (g_teamCrashWins[i] > 0) {
@@ -88,6 +88,7 @@ enum { PAD_BUTTON_MENU20 = 20 };        // menu repeat slot 20: pad+0x100, "Chan
 // handles the menu input while idle.
 void CB3MultiplayerModeSelectPage::Update()
 {
+    // Entries for several players go off with one controller and come back with two.
     char active = 0;
     CPad *pad = g_game.input.pads;
     {
@@ -114,12 +115,13 @@ void CB3MultiplayerModeSelectPage::Update()
         }
     }
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
+        // The names, accept, back, another entry.
         CPad *pads[kNumPads];
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             if (pads[i]) {
                 if (pads[i]->menu.rep[PAD_BUTTON_MENU20].pressed) {
-                    g_feFade.m_result = 0x3E;
+                    g_feFade.m_result = CFeFade::RESULT_EDIT_NAMES;
                     g_feFade.m_startFlag = false;
                     g_feFade.m_timer = g_feFadeDuration;
                     g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -134,7 +136,7 @@ void CB3MultiplayerModeSelectPage::Update()
                 if (!m_items[pos].disabled && (!m_singlePad || !m_multiOnly[pos])) {
                     m_cursor = pos;
                     g_feFade.m_pad = g_game.input.acceptPad;
-                    g_feFade.m_result = 0;
+                    g_feFade.m_result = CFeFade::RESULT_DONE_0;
                     g_feFade.m_startFlag = false;
                     g_feFade.m_timer = g_feFadeDuration;
                     g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -144,7 +146,7 @@ void CB3MultiplayerModeSelectPage::Update()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = 3;
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;

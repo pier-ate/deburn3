@@ -73,7 +73,7 @@ bool CFlowCameraTrack::Advance()
             return false;
         flow->m_curKey = cur;
         flow->m_nextKey = &Keys()[index + 1];
-        flow->SetActiveBehaviour(0xB);
+        flow->SetActiveBehaviour(CAMVIEW_KEY);
         flow->m_cutThisFrame = false;
         // MATCH_VOLATILE: the three members must be read once each, in this order. `start ? start : start` must stay too.
         int mode = *(MATCH_VOLATILE bool *)&active ? 0 : 2;
@@ -85,7 +85,8 @@ bool CFlowCameraTrack::Advance()
     return true;
 }
 extern int g_cameraBuffer;  // 0x0047A134
-extern int g_cameraLoadStep;               // 0x0047A12C 0 intro clip, 1 after clip, 2 done, 3 idle
+enum ECameraLoadStep { CAMLOAD_INTRO_CLIP = 0, CAMLOAD_AFTER_CLIP = 1, CAMLOAD_DONE = 2, CAMLOAD_IDLE = 3 };
+extern int g_cameraLoadStep;               // 0x0047A12C ECameraLoadStep
 
 // The race camera data block (0x47A134 points at it; a CLock-managed buffer): the camera points of the after
 // clip, then the two .kfs clip buffers and the camera tuning block.
@@ -126,25 +127,25 @@ bool PrepareCameraBuffer()
         LoadRaceFlow_InitCamTuning(d->m_tuning);
     }
     switch (g_cameraLoadStep) {
-    case 0: {
-        int r = KfsLoadStep(&g_cameraEditor, g_raceCamData->m_introClip, 1);
-        if (r == 0) {
+    case CAMLOAD_INTRO_CLIP: {
+        int r = KfsLoadStep(&g_cameraEditor, g_raceCamData->m_introClip, KFS_INTRO);
+        if (r == KFS_NONE) {
             g_introClipLoaded = false;
-            g_cameraLoadStep = 1;
-        } else if (r == 2) {
+            g_cameraLoadStep = CAMLOAD_AFTER_CLIP;
+        } else if (r == KFS_LOADED) {
             g_introClipLoaded = true;
-            g_cameraLoadStep = 1;
+            g_cameraLoadStep = CAMLOAD_AFTER_CLIP;
         }
         return false;
     }
-    case 1: {
-        int r = KfsLoadStep(&g_cameraEditor, g_raceCamData->m_afterClip, 3);
-        if (r == 0) {
+    case CAMLOAD_AFTER_CLIP: {
+        int r = KfsLoadStep(&g_cameraEditor, g_raceCamData->m_afterClip, KFS_AFTER);
+        if (r == KFS_NONE) {
             g_afterClipLoaded = false;
-            g_cameraLoadStep = 2;
+            g_cameraLoadStep = CAMLOAD_DONE;
             return false;
         }
-        if (r != 2)
+        if (r != KFS_LOADED)
             return false;
         CRaceCamData *d = g_raceCamData;
         d->m_count = d->m_afterClip[1];
@@ -165,11 +166,11 @@ bool PrepareCameraBuffer()
         }
         memset(d->m_afterClip, 0, sizeof(d->m_afterClip));
         g_afterClipLoaded = true;
-        g_cameraLoadStep = 2;
+        g_cameraLoadStep = CAMLOAD_DONE;
         return false;
     }
-    case 2:
-        g_cameraLoadStep = 3;
+    case CAMLOAD_DONE:
+        g_cameraLoadStep = CAMLOAD_IDLE;
         g_replayClipLoaded = false;
         return true;
     }
@@ -196,7 +197,7 @@ void CB3PlayerCameraManager::Setup(int index)
         g_cameraEditor.m_file = 0;
         g_cameraEditor.m_state = 0;
         g_cameraEditor.m_04 = 1;
-        g_cameraLoadStep = 0;
+        g_cameraLoadStep = CAMLOAD_INTRO_CLIP;
     }
     ((CFlowCameraTrack *)&m_camera)->flow = this;
     ChangeState(this, CAMSTATE_INACTIVE, 0);
@@ -275,10 +276,10 @@ struct CFlowReplayShot : CFlowState
         m_id = MvpRacerId(racer);
         m_kind = kind;
         switch (kind) {
-        case 0:
+        case CARVIEW_BUMPER:
             m_placement = (char *)AcquireSlot(m_id)->m_bumper;
             break;
-        case 1:
+        case CARVIEW_REAR:
             m_placement = (char *)AcquireSlot(m_id)->m_lookBack;
             break;
         default:
@@ -446,38 +447,38 @@ bool PreparePlayerCamera(void *flowp)
     CFlowChaseShot *chaseB = &flow->m_chaseB;
     chaseB->Setup(flow->m_racer, true);
     CFlowReplayShot *replay0 = &flow->m_replay0;
-    replay0->Setup(flow->m_racer, 0);
-    flow->m_replay1.Setup(flow->m_racer, 1);
+    replay0->Setup(flow->m_racer, CARVIEW_BUMPER);
+    flow->m_replay1.Setup(flow->m_racer, CARVIEW_REAR);
 
     flow->m_playerCam.Init(flow->m_index, 0);
     flow->m_playerCam2.Init(flow->m_index, 1);
 
-    flow->m_replay5.Setup(flow->m_racer, 5);
-    flow->m_replay6.Setup(flow->m_racer, 6);
+    flow->m_replay5.Setup(flow->m_racer, CARVIEW_START_1);
+    flow->m_replay6.Setup(flow->m_racer, CARVIEW_START_2);
     CFlowReplayShot *replay7 = &flow->m_replay7;
-    replay7->Setup(flow->m_racer, 7);
+    replay7->Setup(flow->m_racer, CARVIEW_START_3);
 
     // The sub-state table. Must be filled in this order.
-    flow->m_states[1] = &flow->m_rotate;
-    flow->m_states[15] = &flow->m_shake;
+    flow->m_states[CAMVIEW_TAKEDOWN] = &flow->m_rotate;
+    flow->m_states[CAMVIEW_SHAKE] = &flow->m_shake;
     flow->m_states[16] = &flow->m_secondShake;
-    flow->m_states[5] = replay0;
-    flow->m_states[4] = &flow->m_replay1;
+    flow->m_states[CAMVIEW_BUMPER] = replay0;
+    flow->m_states[CAMVIEW_LOOK_BACK] = &flow->m_replay1;
     flow->m_states[3] = chaseB;
-    flow->m_states[2] = chaseA;
-    flow->m_states[0] = (CFlowState *)&flow->m_playerCam;
+    flow->m_states[CAMVIEW_BEHIND] = chaseA;
+    flow->m_states[CAMVIEW_FREE] = (CFlowState *)&flow->m_playerCam;
     flow->m_states[14] = (CFlowState *)&flow->m_playerCam2;
-    flow->m_states[6] = &flow->m_crashCamera;
-    flow->m_states[7] = &flow->m_lastCrashCamera;
-    flow->m_states[10] = &flow->m_timer;
-    flow->m_states[11] = &flow->m_keyCamera;
-    flow->m_states[12] = &flow->m_nextKeyCamera;
+    flow->m_states[CAMVIEW_CRASH] = &flow->m_crashCamera;
+    flow->m_states[CAMVIEW_LAST_CRASH] = &flow->m_lastCrashCamera;
+    flow->m_states[CAMVIEW_BLEND] = &flow->m_timer;
+    flow->m_states[CAMVIEW_KEY] = &flow->m_keyCamera;
+    flow->m_states[CAMVIEW_NEXT_KEY] = &flow->m_nextKeyCamera;
     flow->m_states[9] = &flow->m_emptyState;
-    flow->m_states[13] = &flow->m_aftermath;
-    flow->m_states[8] = &flow->m_trackSide;
-    flow->m_states[17] = &flow->m_replay5;
-    flow->m_states[18] = &flow->m_replay6;
-    flow->m_states[19] = replay7;
+    flow->m_states[CAMVIEW_AFTERMATH] = &flow->m_aftermath;
+    flow->m_states[CAMVIEW_ROADSIDE] = &flow->m_trackSide;
+    flow->m_states[CAMVIEW_START_1] = &flow->m_replay5;
+    flow->m_states[CAMVIEW_START_2] = &flow->m_replay6;
+    flow->m_states[CAMVIEW_START_3] = replay7;
 
     CMvpFlowContext *ctx = &flow->m_context;
     (&flow->m_context)->Start();
@@ -490,7 +491,7 @@ bool PreparePlayerCamera(void *flowp)
     flow->m_cutThisFrame = true;
     flow->m_live = true;
     if (CurrentStateId(flow) == CAMSTATE_INACTIVE)
-        flow->Notify(0x17, 0);
+        flow->Notify(CAMEVENT_WORLD_READY, 0);
     if (CurrentStateId(flow) == CAMSTATE_EDITOR && g_cameraEditorMode == 2)
         flow->m_camera.Start();
     return true;
@@ -618,11 +619,11 @@ bool CB3PlayerCameraManager::IsPlayerVisible()
         ok = true;
         if (flags & PLAYERFLOW_FLAG_400) {
             float margin = 0.2f;
-            if (m_timer.fromState == 5 || m_timer.fromState == 4) {
+            if (m_timer.fromState == CAMVIEW_BUMPER || m_timer.fromState == CAMVIEW_LOOK_BACK) {
                 if (m_timer.Elapsed() < margin)
                     ok = false;
             }
-            if (m_timer.toState == 5 || m_timer.toState == 4) {
+            if (m_timer.toState == CAMVIEW_BUMPER || m_timer.toState == CAMVIEW_LOOK_BACK) {
                 if (m_timer.duration - m_timer.Elapsed() < margin)
                     ok = false;
             }

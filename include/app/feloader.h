@@ -9,6 +9,66 @@
 class CAudioStream;                     // cg1/audiostream.h
 struct CStreamVoice;                    // audio/trackaudio.h
 
+// CB3FrontEnd::m_movieNumber: the place of the film's name in g_feMovieNames (app/feloadtask.cpp).
+enum EFeMovie
+{
+    // the films before the title: D:\ovid\dutch%d.xmv, englis%d, french%d .. for the language, then cri_rw%d
+    FEMOVIE_LOGOS_DUTCH             = 1,
+    FEMOVIE_LOGOS_ENGLISH           = 2,
+    FEMOVIE_LOGOS_FRENCH            = 3,
+    FEMOVIE_LOGOS_GERMAN            = 4,
+    FEMOVIE_LOGOS_ITALIAN           = 5,
+    FEMOVIE_LOGOS_JAPANESE          = 6,
+    FEMOVIE_LOGOS_SPANISH           = 7,
+    FEMOVIE_LOGOS_SWEDISH           = 8,
+    FEMOVIE_LOGO_MAKERS             = 9,
+    // the training films, one for each language that has its own: D:\ovid\TrC_DUT.xmv .. and TrD_DUT.xmv ..
+    FEMOVIE_CRASH_TRAINING_DUTCH    = 0x0A,
+    FEMOVIE_CRASH_TRAINING_ENGLISH  = 0x0B,
+    FEMOVIE_CRASH_TRAINING_FRENCH   = 0x0C,
+    FEMOVIE_CRASH_TRAINING_GERMAN   = 0x0D,
+    FEMOVIE_CRASH_TRAINING_ITALIAN  = 0x0E,
+    FEMOVIE_CRASH_TRAINING_JAPANESE = 0x0F,
+    FEMOVIE_CRASH_TRAINING_SPANISH  = 0x10,
+    FEMOVIE_CRASH_TRAINING_SWEDISH  = 0x11,
+    FEMOVIE_RACE_TRAINING_DUTCH     = 0x12,
+    FEMOVIE_RACE_TRAINING_ENGLISH   = 0x13,
+    FEMOVIE_RACE_TRAINING_FRENCH    = 0x14,
+    FEMOVIE_RACE_TRAINING_GERMAN    = 0x15,
+    FEMOVIE_RACE_TRAINING_ITALIAN   = 0x16,
+    FEMOVIE_RACE_TRAINING_JAPANESE  = 0x17,
+    FEMOVIE_RACE_TRAINING_SPANISH   = 0x18,
+    FEMOVIE_RACE_TRAINING_SWEDISH   = 0x19,
+    // a class of cars was won: D:\ovid\complock.xmv, muunlock, counlock, spunlock, suunlock
+    FEMOVIE_COMPACT_UNLOCKED        = 0x1B,
+    FEMOVIE_MUSCLE_UNLOCKED         = 0x1C,
+    FEMOVIE_COUPE_UNLOCKED          = 0x1D,
+    FEMOVIE_SPORTS_UNLOCKED         = 0x1E,
+    FEMOVIE_SUPER_UNLOCKED          = 0x1F,
+
+    FEMOVIE_MENU_BACKGROUND = 0x1A,     // D:\tracks\_FEMain.xmv
+    FEMOVIE_STATIC          = 0x80      // D:\tracks\Static.xmv, in place of the film of a junction that is not open yet
+};
+
+// The steps of CB3FrontEnd::Prepare (m_loadState) between LOADSTEP_BEGIN and LOADSTEP_READY (core/loadsteps.h).
+enum EFrontEndLoadStep
+{
+    FELOAD_MOVIE_MEMORY    = 2,
+    FELOAD_TEXTURES        = 3,         // Data/Frontend.txd
+    FELOAD_TEXTURES_WAIT   = 4,
+    FELOAD_STAGE_HEADERS   = 5,         // Data/stagehed.bin
+    FELOAD_HEADERS_WAIT    = 6,
+    FELOAD_ENVIRONMENT     = 7,         // the light
+    FELOAD_STATIC_TRACK    = 8,         // the bloom
+    FELOAD_MUSIC           = 9,
+    FELOAD_MUSIC_WAIT      = 0xA,
+    FELOAD_SOUNDS          = 0xB,
+    FELOAD_DONE            = 0xC
+};
+
+// CB3FrontEnd::m_movieState between MOVIESTATE_CLOSED and MOVIESTATE_DONE.
+enum { FEMOVIE_OPEN_FILE = 2 };         // the memory is there; open the file
+
 #pragma pack(push, 4)                   // as CStageBase
 struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
 {
@@ -30,8 +90,8 @@ struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
     bool m_profileResetPending;         // +0x234 (0x004D423C) no profile has been loaded or made yet: the main menu goes back to the search for a saved game
     bool m_saveFromStart;               // +0x235 (0x004D423D) the autosave was left from its first step
     char pad236[0x238 - 0x236];
-    int  m_loadState;                   // +0x238 step of Prepare and Release: 0x17 running, 0x18 left, 0x19 after Destruct
-    int  m_movieState;                  // +0x23C (0x004D4244) step of StreamReady: MOVIESTATE_CLOSED, 2 memory taken, MOVIESTATE_DONE the movie is open
+    int  m_loadState;                   // +0x238 step of Prepare and Release: LOADSTEP_ and EFrontEndLoadStep
+    int  m_movieState;                  // +0x23C (0x004D4244) step of StreamReady: MOVIESTATE_CLOSED, FEMOVIE_OPEN_FILE, MOVIESTATE_DONE the movie is open
     int  m_movieNumber;                 // +0x240 (0x004D4248) which movie, an index into g_feMovieIds (app/feloadtask.h)
     char pad244[4];
     int  m_firstMenuState[2];           // +0x248 CgsID of the state the menu flow begins with (g_initialMenuState, app/racetask.h)

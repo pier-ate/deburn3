@@ -42,16 +42,17 @@
 void FlowOptionsResult(CB3GameState *self, int code);
 
 // FUNCTION: 0x00067420
-// m_mode: 0 = the pause menu's results, 1 = those of an option screen (OnOptionsResult).
+// The time of an event: opens the pause menu when a player has paused, and acts on its results and on those of the option
+// screens behind it.
 void CB3GameState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (m_mode) {
-        case 1:
+        case MODE_OPTIONS:
             OnOptionsResult(msg, a, b, c);
             break;
-        case 0:
+        case MODE_PAUSE_MENU:
             FlowOptionsResult(this, b);
             break;
         }
@@ -63,7 +64,7 @@ void CB3GameState::OnMessage(int msg, int a, int b, int c)
         break;
 
     case STATEMSG_ENTER:
-        m_mode = 0;
+        m_mode = MODE_PAUSE_MENU;
         break;
     }
 }
@@ -72,25 +73,25 @@ void CB3GameState::OnMessage(int msg, int a, int b, int c)
 static __forceinline void FlowAlignObj() { CONV_ALIGN_OBJ(); }
 
 // FUNCTION: 0x000674a0
-// A result of the pause menu: 6 go on (also after the player retired), 9 retire (then on to the results), 11 leave the
-// event for the front-end, 76 and 77 the sound and vibration options. The cases must stay in this order.
+// A result of the pause menu: go on (also after the player retired), retire (then on to the results), leave the event for the
+// front-end, or the sound and vibration options. The cases must stay in this order.
 void FlowOptionsResult(CB3GameState *self, int code)
 {
     FlowAlignObj();
     switch (code) {
-    case 6:
+    case CFeFade::RESULT_RESUME:
         g_game.input.SetRumbleEnabled(false);
         g_game.input.rumbleOff = false;
         g_raceState.racerPool[0].progress.controlsOn = 1;
         g_soundMgr.m_quiet = 0;
         break;
 
-    case 9:
+    case CFeFade::RESULT_RETIRE:
         g_raceState.racerPool[0].Retire(3);
         g_menuFlow.SetState(kMenuStateOnlineEndOfRace, 0);
         break;
 
-    case 11:
+    case CFeFade::RESULT_QUIT_EVENT:
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = false;
         g_frontEndRequest.CacheSessionFlags();
         g_menuFlow.SetState(kMenuStateLoading, 0);
@@ -101,19 +102,19 @@ void FlowOptionsResult(CB3GameState *self, int code)
         }
         break;
 
-    case 76:
-        self->m_mode = 1;
+    case CFeFade::RESULT_SOUND_OPTIONS:
+        self->m_mode = CB3GameState::MODE_OPTIONS;
         *(SGameOptions *)self->m_oldOptions = g_options;
         g_screenMgr.m_myBurnoutSettingsAudio.Prepare(true);
         break;
 
-    case 77:
-        self->m_mode = 1;
+    case CFeFade::RESULT_PAD_OPTIONS:
+        self->m_mode = CB3GameState::MODE_OPTIONS;
         *(SGameOptions *)self->m_oldOptions = g_options;
         g_screenMgr.m_myBurnoutSettingsController.Prepare(true);
         break;
 
-    case 64:    // the crash results' way out (0x72D92); 64 is right (the game's byte table 0x67620)
+    case CFeFade::RESULT_TALLY_DONE:    // from the crash results (0x72D92); the game's byte table 0x67620 has it too
         if (g_game.current && g_game.current->mode) {
             if (g_game.current->mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH)
                 ((CB3OfflineSingleCrashLogic *)g_game.current->mode)->EndEvent();
@@ -123,30 +124,30 @@ void FlowOptionsResult(CB3GameState *self, int code)
 }
 
 // FUNCTION: 0x00067670
-// A result of an option screen: 1 keep the change, 3 take it back (both return to the pause menu), 6 go on with
-// the event; 0x4A and 0x4B only bring the sound in line with the old or the new options.
+// A result of an option screen: keep the change or take it back (both return to the pause menu), or go on with the event; the
+// two others leave the screen open and only bring the sound in line with the old or the new options.
 void CB3GameState::OnOptionsResult(int msg, int a, int b, int c)
 {
     switch (b) {
-    case 1:
-        m_mode = 0;
+    case CFeFade::RESULT_DONE:
+        m_mode = MODE_PAUSE_MENU;
         g_screenMgr.m_pause.Activate(true, false);
         break;
 
-    case 6:
-        m_mode = 0;
+    case CFeFade::RESULT_RESUME:
+        m_mode = MODE_PAUSE_MENU;
         g_raceState.racerPool[0].progress.controlsOn = 1;
         g_soundMgr.m_quiet = 0;
         break;
 
-    case 3:
-        m_mode = 0;
+    case CFeFade::RESULT_BACK:
+        m_mode = MODE_PAUSE_MENU;
         g_screenMgr.m_pause.Activate(true, false);
         // fall through
-    case 0x4A:
+    case CFeFade::RESULT_OPTIONS_UNDONE:
         g_options = *(SGameOptions *)m_oldOptions;
         // fall through
-    case 0x4B:
+    case CFeFade::RESULT_OPTIONS_CHANGED:
         ((CGameOptions *)&g_options)->ApplySound();
         break;
     }

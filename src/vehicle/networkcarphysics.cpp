@@ -377,7 +377,7 @@ void CPlayerCar::StopPhysics()
         m_wheels[i].m_skidState = WHEEL_ROLLS;
     }
     float *v = &m_velocityX;
-    m_powerslide = 0;
+    m_powerslide = POWERSLIDE_NONE;
     m_angVelocity.v = _mm_setzero_ps();
     m_angMomentum.v = _mm_setzero_ps();
     v[0] = 0.0f;

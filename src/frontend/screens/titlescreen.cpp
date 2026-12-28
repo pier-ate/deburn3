@@ -68,8 +68,8 @@ static __forceinline bool SplashRealignW(CB3TitleScreenComponent *w)
 }
 
 // FUNCTION: 0x0008d790 ?PrepareTitleScreenPage@@YG_NPAVCB3TitleScreenPage@@@Z
-// Opens the title screen: makes it the current screen (phase 0), stamps the four pads' idle clocks,
-// sets up the title backdrop sprite, opens the front-end widgets and drops the music to mode 0.
+// Opens the title screen: makes it the current screen, stamps the four pads' idle clocks,
+// sets up the title backdrop sprite, opens the front-end widgets and ends the music (MUSICMODE_NONE).
 // The loop counters must be char.
 bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
 {
@@ -88,46 +88,48 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
         if (players[i])
             players[i]->lastActive = g_audioTime;
     }
-    CB3HeadingComponent &w = g_widgetMgr.m_heading;
-    int layer = w.m_layer;
-    w.m_active = true;
-    w.m_0B = false;
-    w.m_style = 5;
-    w.m_newTextId = TEXT_NONE;
-    w.m_newText = 0;
-    w.m_slideTime = -1.0f;
-    w.m_medalToPlace = false;
-    w.m_medalRolling = false;
-    w.m_text = 0;
-    w.m_backdrop = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
+    // The bar of the heading, without a text.
+    CB3HeadingComponent &heading = g_widgetMgr.m_heading;
+    int layer = heading.m_layer;
+    heading.m_active = true;
+    heading.m_0B = false;
+    heading.m_style = HEADING_PLAIN;
+    heading.m_newTextId = TEXT_NONE;
+    heading.m_newText = 0;
+    heading.m_slideTime = -1.0f;
+    heading.m_medalToPlace = false;
+    heading.m_medalRolling = false;
+    heading.m_text = 0;
+    heading.m_backdrop = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
     float extra = 0.0f;
     if (g_feFade.m_phase != CFeFade::PHASE_START)
         extra = krBarTitleSlidePixels;
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(0.0f, krBarTitleOutY + extra);
-    SplashSetupFullW(w.m_backdrop, &anchor, &pivot);
+    SplashSetupFullW(heading.m_backdrop, &anchor, &pivot);
     SplashRealignW(&g_widgetMgr.m_titleScreen);
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_helpBar.Prepare();
     g_widgetMgr.m_promptBar.Refresh();
-    g_musicPlayer.SetModeForwarded(0);
-    screen->m_state = 0;
+    g_musicPlayer.SetModeForwarded(MUSICMODE_NONE);
+    screen->m_state = CB3TitleScreenPage::STATE_PRESS_START;
     screen->m_startTime = g_audioTime;
     return true;
 }
 
 // FUNCTION: 0x0008da30 ?Update@CB3TitleScreenPage@@
-// The title screen's update (phase 5 only): after 90 s without input it leaves with the back cue; in
-// state 0 START on any pad, two seconds after the screen opened at the earliest, leaves forward, or first shows a message when
-// the game was started to accept a friend's invitation; in state 1, that message, accept leaves.
+// The title screen's update: after 90 s without input it leaves with the back cue; otherwise
+// START on any pad, two seconds after the screen opened at the earliest, leaves forward, or first shows a message when
+// the game was started to accept a friend's invitation; accept leaves that message.
 void CB3TitleScreenPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     int *state = &m_state;
     float *startTime = &m_startTime;
+    // Nobody plays: leave for the film.
     if (g_game.input.IdleTime(-1) > krAttractIdleSeconds) {
-        g_feFade.m_result = 5;
+        g_feFade.m_result = CFeFade::RESULT_IDLE;
         g_feFade.m_startFlag = true;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -141,14 +143,14 @@ void CB3TitleScreenPage::Update()
         return;
     }
     switch (*state) {
-    case 1:
+    case STATE_INVITATION:
         if (!g_game.input.MenuAccept(1))
             return;
         if (!(g_audioTime > *startTime + krAcceptDelaySeconds))
             return;
         g_feFade.m_pad = g_game.input.acceptPad;
         break;
-    case 0:
+    case STATE_PRESS_START:
         if (!g_game.input.StartButtonPressed(true, -1))
             return;
         if (!(g_audioTime > *startTime + krAcceptDelaySeconds))
@@ -158,12 +160,12 @@ void CB3TitleScreenPage::Update()
             const unsigned short *text = strings[TEXT_INVITATION_ACCEPTED];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[2].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-            if (g_promptButtons[2].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0xF, false);
-            *state = 1;
+            if (g_promptButtons[MSGBOX_OK].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].first]];
+            if (g_promptButtons[MSGBOX_OK].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].second]];
+            g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, text, button1, button2, ANSWER_NONE, false);
+            *state = STATE_INVITATION;
             return;
         }
         g_feFade.m_pad = g_game.input.acceptPad;
@@ -171,7 +173,7 @@ void CB3TitleScreenPage::Update()
     default:
         return;
     }
-    g_feFade.m_result = 1;
+    g_feFade.m_result = CFeFade::RESULT_DONE;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = CFeFade::PHASE_FORWARD;

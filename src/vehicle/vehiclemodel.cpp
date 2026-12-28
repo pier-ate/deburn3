@@ -251,9 +251,9 @@ void CB3PlayerCar::StopCrashing()
     CB3PlayerCameraManager *flow = &g_playerFlows[m_playerIndex];
     if (CurrentStateId(&g_playerFlows[m_playerIndex]) != CAMSTATE_OUTRO) {
         if (!g_replayPlaying && RacerOf(this)->progress.finishReason != FINISH_FINISHED && RacerOf(this)->progress.finishReason != FINISH_WON)
-            flow->Notify(0x11, 0);
+            flow->Notify(CAMEVENT_IN_GAME, 0);
         else
-            flow->Notify(0x14, 0);
+            flow->Notify(CAMEVENT_REPLAY, 0);
     }
     g_hudManager.players[m_playerIndex].SetState(1);
 }
@@ -354,8 +354,8 @@ void SetAIControlled(CB3AICar *self, bool on)
     CCarEntity *car = self->m_car;
     car->m_crashResistance = 1.0f;
     car = self->m_car;
-    if (car->m_powerslide == 4)
-        car->m_powerslide = 0;
+    if (car->m_powerslide == POWERSLIDE_OFF)
+        car->m_powerslide = POWERSLIDE_NONE;
 }
 
 // ---- the table of the track's props (0x18CBC0) ----
@@ -430,7 +430,7 @@ bool CopyWorldStreamIndex(SCrashPropTable *self)
     a.align = 4;
     if (self->lock == 0) {
         unsigned held;
-        if (g_memoryManager.mode == 2)
+        if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
             held = g_memoryManager.m_crashSharedCarData.TryAcquire(g_memoryManager.mode);
         else
             held = g_memoryManager.m_raceSharedCarData.TryAcquire(g_memoryManager.mode);
@@ -440,7 +440,7 @@ bool CopyWorldStreamIndex(SCrashPropTable *self)
             return false;
         }
     }
-    unsigned lockSize = g_memoryManager.mode == 2 ? g_memoryManager.m_crashSharedCarData.size : g_memoryManager.m_raceSharedCarData.size;
+    unsigned lockSize = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? g_memoryManager.m_crashSharedCarData.size : g_memoryManager.m_raceSharedCarData.size;
     a.Init(self->lock, lockSize);
     SStreamIndex *idx = g_streamIndex;
     unsigned short count = idx->m_numPropMatrices;
@@ -554,16 +554,18 @@ static __forceinline void ModelVehiclePath(const CgsID *id, char *path)
 {
     g_vehicleList.GetVehiclePath(path, g_vehicleList.ids[g_vehicleList.IndexOf(*id)]);
 }
+// CRaceProgress::loadStep between LOADSTEP_BEGIN and LOADSTEP_READY.
+enum EModelStep { MODELSTEP_READ = 2, MODELSTEP_WAIT = 3 };
 // CRacer::Definition and Damage as macros: Prepare is compiled without inlining.
 #define DEFINITION (*(SCarDefinition *)r->matrix)
 #define DAMAGE (*(SCarDamage *)r->damage)
 #pragma inline_depth(0)                 // the game calls NumSplitMarkers (0x18C260) out of line
 // FUNCTION: 0x0018d0e0
 // Loads the car's model, one step per call. Returns false until it is done (then PrepareSound's result):
-// - 1, 24: finds the racer's place on the grid, its gates and the number of laps;
-// - 2: gets the memory and starts loading the .bgv file;
-// - 3: waits for it and turns its offsets into pointers;
-// - 23: sets the car to undamaged and every field of the racer to its start value, finds its place on the road, and makes
+// - BEGIN, RELEASED: finds the racer's place on the grid, its gates and the number of laps;
+// - READ: gets the memory and starts loading the .bgv file;
+// - WAIT: waits for it and turns its offsets into pointers;
+// - READY: sets the car to undamaged and every field of the racer to its start value, finds its place on the road, and makes
 //   the racer's score ready.
 // The base class's own slot 0; the overrides 0x18C2C0 and 0x1706A0 call it. The matrix rows are copied one by one
 // because CMatrix::operator= would become a call here.
@@ -574,8 +576,8 @@ bool CB3RaceCar::Prepare()
     ModelAlign16();
 #pragma inline_depth(0)
     switch (r->progress.loadStep) {
-    case 1:
-    case 24: {
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED: {
         r->progress.m8D9 = false;
         int idx;
         if (g_session && g_session->mode)
@@ -591,15 +593,15 @@ bool CB3RaceCar::Prepare()
             r->progress.gates = (const CScoreGateRef *)&g_eventMarkers.m_splitMarkers;
         }
         r->progress.numLaps = g_session->GetNumLaps();
-        r->progress.loadStep = 2;
+        r->progress.loadStep = MODELSTEP_READ;
     }
     // fall through
-    case 2: {
+    case MODELSTEP_READ: {
         int owner = g_memoryManager.mode;
         CLock *lock;
-        if (owner == 0)
+        if (owner == MEMMODE_FRONT_END)
             lock = &g_memoryManager.m_menuCarModels[r->progress.slot];
-        else if (owner == 2)
+        else if (owner == MEMMODE_SPLIT_SCREEN)
             lock = &g_memoryManager.m_crashCarModels[r->progress.slot];
         else
             lock = &g_memoryManager.m_raceCarModels[r->progress.slot];
@@ -612,17 +614,17 @@ bool CB3RaceCar::Prepare()
 #pragma inline_depth(0)
         strcat(path, ".bgv");
         int size;
-        if (g_memoryManager.mode == 0)
+        if (g_memoryManager.mode == MEMMODE_FRONT_END)
             size = g_memoryManager.m_menuCarModels[0].size;
-        else if (g_memoryManager.mode == 2)
+        else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
             size = g_memoryManager.m_crashCarModels[0].size;
         else
             size = g_memoryManager.m_raceCarModels[0].size;
         r->progress.loadId = g_loadQueue.Load(path, &r->progress.loaded, DEFINITION.model, size);
-        r->progress.loadStep = 3;
+        r->progress.loadStep = MODELSTEP_WAIT;
     }
     // fall through
-    case 3:
+    case MODELSTEP_WAIT:
         if (!r->progress.loaded)
             return false;
         if (r->progress.loadId)
@@ -630,9 +632,9 @@ bool CB3RaceCar::Prepare()
             FixupModelData(r);
 #pragma inline_depth(0)
         r->progress.loadId = 0;
-        r->progress.loadStep = 23;
+        r->progress.loadStep = LOADSTEP_READY;
     // fall through
-    case 23: {
+    case LOADSTEP_READY: {
         DEFINITION.m.row[0].v = g_vecX.v;
         CMatrix *def = &DEFINITION.m;
         def->row[1].v = g_vecY.v;
@@ -696,7 +698,7 @@ bool CB3RaceCar::Prepare()
         r->progress.m7EC = 0.0f;
         r->progress.hornOn = false;
         r->progress.m7F0 = 0.0f;
-        r->progress.driveStage = 0;
+        r->progress.driveStage = DRIVESTAGE_GRID;
         r->progress.inOncoming = false;
         r->progress.active = true;
         r->progress.roadSegment = 0;
@@ -794,13 +796,14 @@ void CB3RaceCar::Update()
             r->progress.roadLane = flag;
             r->progress.sliceFrac = out;
             CRoadSeg *seg = (CRoadSeg *)key;
-            r->progress.inOncoming = (seg->m_track->m_nodes[idx].m_flags & 7) == 1 || (seg->m_track->m_nodes[idx].m_flags & 7) == 3;
+            r->progress.inOncoming = (seg->m_track->m_nodes[idx].m_flags & NODEKIND_MASK) == NODEKIND_ONCOMING_1
+                || (seg->m_track->m_nodes[idx].m_flags & NODEKIND_MASK) == NODEKIND_ONCOMING_3;
             r->progress.slice = *(const short *)&seg->m_track->m_nodes[idx];
             seg->GetRoadDirection(idx, &r->progress.RoadDirection());
             VmNormaliseOutOfLine(r->progress.RoadDirection());
         } else {
             CPlayerCar *car = (CPlayerCar *)g_slotCars[r->progress.slot].car;
-            if (r->progress.kind != 2) {
+            if (r->progress.kind != RACERKIND_NETWORK) {
                 if (r->progress.crashing) {
                     StopRaceCarCrashing(car->m_racerIndex, (CCrashRecords *)g_crashActionDirector);
                 } else {
@@ -822,7 +825,7 @@ void CB3RaceCar::Update()
         }
         UpdateRacerGaps(r);
         r->progress.lightFlags = false;
-        if (r->progress.crashing && r->progress.kind == 0)
+        if (r->progress.crashing && r->progress.kind == RACERKIND_PLAYER)
             g_game.input.SetLargeHold((char)r->progress.playerIndex, 0.0f, 0xFFFF);
         if (!r->progress.active)
             r->progress.visible = false;
@@ -885,7 +888,7 @@ void UpdateWobble(CRacer *r)
             place->row[3] = r->Matrix().row[3];
             t = r->progress.time - r->progress.slammedTime;
             float fade = 1.0f - t / kShakeDur;
-            if (r->progress.kind == 0)
+            if (r->progress.kind == RACERKIND_PLAYER)
                 rot = CMatrix::Rotation(up, Sin(kShakeSpinA * t * DEG_TO_RAD) * kShakeAmpA * fade);
             else
                 rot = CMatrix::Rotation(up, Sin(kShakeSpinA * t * DEG_TO_RAD) * kShakeAmpB * fade);
@@ -928,9 +931,9 @@ void CB3RaceCar::Release()
         }
         {
             int slot = r->progress.slot;
-            if (g_memoryManager.mode == 0)
+            if (g_memoryManager.mode == MEMMODE_FRONT_END)
                 g_memoryManager.m_menuCarModels[slot].busy = 2;
-            else if (g_memoryManager.mode == 2)
+            else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
                 g_memoryManager.m_crashCarModels[slot].busy = 2;
             else
                 g_memoryManager.m_raceCarModels[slot].busy = 2;
@@ -1059,7 +1062,7 @@ void CRacer::Retire(int reason)
     progress.SetFinished(reason);    // 0x1986A0, score.cpp
     if (!g_snapshotReplaying) {
         *(CProgressCopy *)&progress.finalScore = *(CProgressCopy *)&progress;
-        if (reason == 1) {
+        if (reason == FINISH_FINISHED) {
             int *counter = &g_raceState.numFinished;
             ++*counter;
             progress.finalScore.rank = (short)*counter;
@@ -1116,7 +1119,7 @@ void __stdcall UpdateRacerGaps(CRacer *me)
         }
         float gap = RacerDistance(other) - mine;
         me->progress.gaps[i] = gap;
-        if (other->progress.kind == 2) {
+        if (other->progress.kind == RACERKIND_NETWORK) {
             if (gap > 0.0f) {
                 float v = gap * 0.005f;
                 if (v > best)
@@ -1124,7 +1127,7 @@ void __stdcall UpdateRacerGaps(CRacer *me)
             }
         }
         if (other->progress.rank == last) {
-            if (other->progress.kind == 1) {
+            if (other->progress.kind == RACERKIND_AI) {
                 float v = 0.005f * gap;
                 if (v > best)
                     best = v;
@@ -1174,8 +1177,8 @@ inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadS
         s = &g_roadSegs[k];
         unsigned short n = nextNode;
         unsigned char f = s->Node(n)->m_flags;
-        int kind = f & 7;
-        if (kind != 7 && kind != 5 && (f & 0xC0) && IsRoadPlaceFree(self, (int)s, n)) {
+        int kind = f & NODEKIND_MASK;
+        if (kind != 7 && kind != NODEKIND_BLOCKED && (f & 0xC0) && IsRoadPlaceFree(self, (int)s, n)) {
             found = true;
             break;
         }
@@ -1259,7 +1262,7 @@ void CB3NetworkCar::OnSetActive(bool active)
 {
     CPlayerCar *car = (CPlayerCar *)g_slotCars[m_slot].car;
     if (active) {
-        m_driveStage = 1;
+        m_driveStage = DRIVESTAGE_RACING;
         StopImmediately(car);
         return;
     }

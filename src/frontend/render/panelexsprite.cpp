@@ -47,12 +47,12 @@ extern const CTexRect kFrameClosedUVs(kPanelCorner[0], CVec2(0.0f, 0.0f), kPanel
 inline float UnplacedConstants342(float r) { return r * krPanelThinLine; }
 
 // FUNCTION: 0x000fad30 ?SetupPanelEx@CFeSpriteSetup@@
-void CFeSpriteSetup::SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a,
-                                  int b)
+void CFeSpriteSetup::SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int flags,
+                                  int wideFrame)
 {
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
-    drawData = a;
-    *(int *)&drawParam = b;
+    drawData = flags;
+    *(int *)&drawParam = wideFrame;
     pos = *anchor - *pivot * *size;
     this->size = *size;
     colour = g_feFade.m_white;

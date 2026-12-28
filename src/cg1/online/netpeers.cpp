@@ -359,8 +359,8 @@ void CNetPlayer::SendMessages()
     unsigned gameId = PlayerSession(this)->m_gameId;
     for (i = 0; i < m_numMsgSlots; i++) {
         CNetMsgHeader *m = m_sendSlots[i].msg;
-        if (m->flags & 1) {
-            if (!(m->flags & 2)) {
+        if (m->flags & NETMSG_PENDING) {
+            if (!(m->flags & NETMSG_STALE)) {
                 m->seq = localId;
                 m_sendSlots[i].msg->ack = owner;
                 {
@@ -383,9 +383,9 @@ void CNetPlayer::SendMessages()
         }
     }
     for (i = 0; i < 32; i++) {
-        CNetSession *c0 = PlayerSession(this);
-        if (NetPeerStampStale(i, c0, id)) {
-            SNetOutEntry &e = c0->m_out[i];
+        CNetSession *session = PlayerSession(this);
+        if (NetPeerStampStale(i, session, id)) {
+            SNetOutEntry &e = session->m_out[i];
             CNetMsgHeader *msg = e.msg;
             int size = e.size;
             if (!(msg->flags & 2))
@@ -413,11 +413,11 @@ void CNetPlayer::ReceiveMessage(CNetMsgHeader *msg, int size)
                 ((PFN_NetHandler)m_receiveSlots[i].handler)(msg, size, m_receiveSlots[i].arg);
                 return;
             }
-            bool isEcho = msg->type == 2;
+            bool isVoice = msg->type == NETMSGTYPE_VOICE;   // speech is taken even when it is late
             CNetMsgHeader *dst = m_receiveSlots[i].msg;
             unsigned short last = dst->stamp;
             if (last == 0xffff || (msg->stamp < 0x5555 && last > 0xaaaa) ||
-                (!(last < 0x5555 && msg->stamp > 0xaaaa) && msg->stamp > last) || isEcho)
+                (!(last < 0x5555 && msg->stamp > 0xaaaa) && msg->stamp > last) || isVoice)
                 memcpy(dst, msg, size);
             return;
         }
@@ -630,7 +630,7 @@ void CNetSession::ConstructManager(const int *ids, int base, int total, int stri
     }
     m_nextSeen = 0;
     m_natDataManager.Construct();
-    m_state0 = 1;
+    m_state0 = LOADSTEP_BEGIN;
 }
 
 // FUNCTION: 0x001b79c0
@@ -649,30 +649,30 @@ void CNetSession::DestructManager()
     m_localPlayerId = -1;
     m_outMsgSize = 0;
     m_ackHook = 0;
-    m_state0 = 0x19;
+    m_state0 = LOADSTEP_DESTROYED;
 }
 
 // FUNCTION: 0x001b7a40 ?PrepareManager@CNetSession@@QAE_NPAVCXNetLink@@HHM@Z
 // The order of the parameters must stay (the only call is at 0x9668F).
-bool CNetSession::PrepareManager(CXNetLink *link, int a, int b, float time)
+bool CNetSession::PrepareManager(CXNetLink *link, int addressHook, int ackHook, float time)
 {
-    CONV_STACK(b);
+    CONV_STACK(ackHook);
     CONV_STACK(time);
     switch (m_state0) {
-    case 1:
-    case 0x18:
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED:
         m_transport = link;
         m_gameId = 0xff;
-        *(int *)&m_ackHook = b;
-        *(int *)&m_addressHook = a;
+        *(int *)&m_ackHook = ackHook;
+        *(int *)&m_addressHook = addressHook;
         ResetMessages();
         ((CXNetLink *)m_transport)->m_sendHook = NetSendHook;
-        m_state0 = 2;
+        m_state0 = NETPREP_PEER_TABLE;
         // fall through
-    case 2:
+    case NETPREP_PEER_TABLE:
         if (!m_natDataManager.Prepare(link, this, *(int *)&time))
             return false;
-        m_state0 = 0x17;
+        m_state0 = LOADSTEP_READY;
     }
     m_playersFinal = true;
     return true;
@@ -739,7 +739,7 @@ void CNetSession::ClearAllPlayers()
 }
 
 // FUNCTION: 0x001b7d80
-void CNetSession::RegisterPlayer(int id, int a1, int a2, int a3)
+void CNetSession::RegisterPlayer(int id, int address, int port, int race)
 {
     for (int i = 0; i < m_numPreviousPlayers; i++) {
         if (m_previousPlayers[i] && m_previousPlayers[i]->id == id) {
@@ -751,7 +751,7 @@ void CNetSession::RegisterPlayer(int id, int a1, int a2, int a3)
     }
     m_numUnusedPlayers--;
     SPlayerInit *p = (SPlayerInit *)m_unusedPlayers[m_numUnusedPlayers];
-    p->Init(a1, a2, m_transport, id, a3);
+    p->Init(address, port, m_transport, id, race);
     m_players[m_numPlayers] = (CNetPlayer *)p;
     m_numPlayers++;
     SPeerTable *t = &m_natDataManager.table;

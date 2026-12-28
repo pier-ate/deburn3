@@ -46,17 +46,17 @@ extern char g_vibrationTextIds[];              // 0x003EAFD8 two text numbers (a
 extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text is centred, per kind of row
 
 // The three fields every controller's entry sets first. The loop below must use this helper.
-static inline void SetPadMenuBody(COption *b, int style)
+static inline void SetPadMenuBody(COption *option, int count)
 {
-    b->choices = g_vibrationTextIds;
-    b->count = style;
-    b->kind = OPTION_CHOICE;
+    option->choices = g_vibrationTextIds;
+    option->count = count;
+    option->kind = OPTION_CHOICE;
 }
 
 // FUNCTION: 0x00082FC0 ?Prepare@CB3MyBurnoutSettingsControllerPage@@QAE_N_N@Z
-// Shows the vibration settings. x = in game: one menu entry for the pad of the local player;
+// Shows the vibration settings. In the pause menu there is one menu entry, for the pad of the player who paused;
 // otherwise four entries, one per player. Both callers ignore the result.
-bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
+bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
@@ -69,15 +69,16 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
     m_accepted = false;
     SMenuHeader *header;
     int player;                         // the rows must be used directly, not through a pointer local
-    if (x) {
-        signed char sel = (signed char)g_game.pausedBy;
-        if (sel == -1)
-            sel = 0;
+    // The rows.
+    if (inGame) {
+        signed char pausedBy = (signed char)g_game.pausedBy;
+        if (pausedBy == -1)
+            pausedBy = 0;
         signed char pad;
-        if (g_game.input.padAssigned[sel] == 0)
+        if (g_game.input.padAssigned[pausedBy] == 0)
             pad = -1;
         else
-            pad = (&g_onlineActivePlayer)[sel];
+            pad = (&g_onlineActivePlayer)[pausedBy];
         player = pad;
         m_options[0].label = g_textBank->strings[player + TEXT_CONTROLLER_1];
         m_options[0].choices = g_vibrationTextIds;
@@ -101,16 +102,17 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
     }
     header->row = 0;
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, m_options);
-    if (x) {
+    // Their values, the title, the background and the prompts.
+    if (inGame) {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
-        if (type != 0 && type != 6)
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(0, (int)(g_game.padRumble[player] == 0), krItemTextCentreX[type]);
-        g_widgetMgr.m_heading.SetText(5, g_textBank->strings[TEXT_CONTROLLERS]);
+        g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[TEXT_CONTROLLERS]);
         // Open (0xB9620), written out. The two layers must be read from the widget itself, not through `fader`.
         CONV_ALIGN16_OBJ();
         CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-        int lo = g_widgetMgr.m_background.m_layer + 1;
-        int hi = g_widgetMgr.m_background.m_layer + 2;
+        int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+        int upperLayer = g_widgetMgr.m_background.m_layer + 2;
         fader.m_loadingShown = g_feFade.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
@@ -118,20 +120,20 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feFade.m_texDict.m_layers[hi].mode = 0x10;
-        g_feFade.m_texDict.m_layers[lo].mode = 8;
-        g_widgetMgr.m_prompts.Prepare(0x18A, 0xF);
-        m_mode = 1;
+        g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
+        g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
+        g_widgetMgr.m_prompts.Prepare(HINT_CANCEL | HINT_CONFIRM | HINT_RESUME | HINT_CHANGE, PADARROW_ALL);
+        m_mode = MODE_IN_GAME;
     } else {
         for (int i = 0; i < 4; i++) {
             unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
-            if (type != 0 && type != 6)
+            if (type != OPTION_ACTION && type != OPTION_YES_NO)
                 g_widgetMgr.m_vOptionsSelect.SetItem(i, (int)(g_game.padRumble[i] == 0), krItemTextCentreX[type]);
         }
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CONTROLLERS]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CONTROLLERS]);
         g_widgetMgr.m_background.Open(0);
-        g_widgetMgr.m_prompts.Prepare(0x10A, 0xF);
-        m_mode = 0;
+        g_widgetMgr.m_prompts.Prepare(HINT_CANCEL | HINT_CONFIRM | HINT_CHANGE, PADARROW_ALL);
+        m_mode = MODE_MENUS;
     }
     g_widgetMgr.m_promptBar.Refresh();
     return true;
@@ -152,7 +154,8 @@ void CB3MyBurnoutSettingsControllerPage::Update()
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
 
-    if (m_mode == 1 && !g_onlineStage)
+    // In the pause menu the player who paused chooses.
+    if (m_mode == MODE_IN_GAME && !g_onlineStage)
         player = (char)g_game.pausedBy;
     char padIndex = g_game.input.padOfPlayer[player];
     CPad *pad = &g_game.input.pads[padIndex];
@@ -165,49 +168,52 @@ void CB3MyBurnoutSettingsControllerPage::Update()
         m_cursor++;
         return;
     }
+    // Left or right: the vibration on or off.
     if (pad->menu.rep[MENU_LEFT].pressed || pad->menu.rep[MENU_RIGHT].pressed) {
         int slot;
-        if (m_mode == 1)
+        if (m_mode == MODE_IN_GAME)
             slot = !g_game.input.padAssigned[player] ? (char)-1 : padIndex;
         else
             slot = m_cursor;
         g_game.padRumble[slot] = !g_game.padRumble[slot];
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_cursor].kind;
-        if (type != 0 && type != 6)
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor, (int)!g_game.padRumble[slot], krItemTextCentreX[type]);
         g_sfx.PlayVertical();
         if (g_menuFlow.m_current)
-            g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, 0x4B, 0);
+            g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, CFeFade::RESULT_OPTIONS_CHANGED, 0);
         return;
     }
+    // A keeps the changes, B takes them back; START does in the menus what A does, and goes on with the game in the
+    // pause menu.
     if (pad->menu.rep[MENU_SELECT].pressed) {
         m_accepted = true;
         g_feFade.m_pad = g_game.input.acceptPad;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
-        g_feFade.m_result = 1;
+        g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_startFlag = false;
         PlayFeBackSound();
     } else if ((char)pad->StartButton(true)) {
         // each arm must play the sound itself
-        if (m_mode == 0) {
+        if (m_mode == MODE_MENUS) {
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 1;
+            g_feFade.m_result = CFeFade::RESULT_DONE;
             g_feFade.m_startFlag = false;
             PlayFeBackSound();
         } else {
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             g_feFade.m_timer = g_feFadeDuration;
-            g_feFade.m_result = 6;
+            g_feFade.m_result = CFeFade::RESULT_RESUME;
             g_feFade.m_startFlag = true;
             PlayFeBackSound();
         }
     } else if (pad->menu.rep[MENU_BACK].pressed) {
         m_accepted = true;
-        g_menuFlow.Notify(0x4A, 0);
-        g_feFade.m_result = 3;
+        g_menuFlow.Notify(CFeFade::RESULT_OPTIONS_UNDONE, 0);
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         g_feFade.m_startFlag = false;

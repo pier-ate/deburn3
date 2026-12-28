@@ -1,4 +1,4 @@
-// The camera at the roadside ahead of a racer (vtable 0x3A9AB8): it stands still and turns to follow the car (mode 0), or looks along the road (mode 1).
+// The camera at the roadside ahead of a racer (vtable 0x3A9AB8): it stands still and turns to follow the car, or looks along the road.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -58,7 +58,7 @@ const float krShotEye        = 4.25f;
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 float g_fovMin = 25.0f;                                  // 0x003f7220
-bool Place(CCamPath *p, int a, float s, int b);
+bool Place(CCamPath *p, int lens, float distance, int stream);
 CVec4 GetPositionAtParam(unsigned short i, CRoadTrackNodes *tbl, int base, float t);
 void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int lane);
 
@@ -106,12 +106,10 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
 }
 
 // FUNCTION: 0x0015f5e0?Prepare@CB3BehaviourTrackSide@@UAE_NPAUCCamOut@@@Z
-// Activates the shot (CB3PlayerCameraManager::SetActiveBehaviour calls slot 2 with flow+0x250 when it switches to this camera; the
-// race finish switches to it). The shot follows racer m_racer's road position (m_road/m_node, m_fraction = how
-// far it is from that point to the next). Mode 1: a point one second (15..50 m) ahead on the road, halfway to
-// the lane beside it, looks further along the road from 4.25 m up (fov 60). Mode 0: the edge of the road that is farther from the
-// racer (or the edge of the racer's own lane if that is an outermost one), two seconds (15..50 m) ahead, 1 m off the lane and 2.5 m
-// up, turned until the racer is near the middle of the picture (as Update), fov 25, then Place(out, 5).
+// Places the shot when the player's cameras switch to it, at the finish of a race for example. ALONG_ROAD: a point one second
+// (15..50 m) ahead on the road, halfway to the lane beside it, looks further along the road from 4.25 m up. FOLLOW_RACER: the
+// edge of the road that is farther from the racer (or the edge of the racer's own lane if that is an outermost one), two seconds
+// (15..50 m) ahead, 1 m off the lane and 2.5 m up, turned until the racer is near the middle of the picture (as Update).
 bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
 {
     CRacer *racer = g_raceState.racers[m_racer];
@@ -119,7 +117,8 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
     m_road = racer->progress.roadSegment;
     m_fraction = ((CRoadSegView *)m_road)->GetFwdFrac(m_node, (CWorldPos *)&racer->Position());
     switch (m_mode) {
-    case 1: {
+    case ALONG_ROAD: {
+        // Walk ahead along the racer's road.
         float ahead = ClampF(racer->speed, kShotMinDist, kShotMaxDist);
         m_node = racer->progress.roadNode;
         m_road = racer->progress.roadSegment;
@@ -129,37 +128,39 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         RoadFind(m_road, n, 0, &sid, &n, true);
         CRoadSeg *road = &g_roadSegs[sid];
         RoadWalk(ahead, &m_fraction, &road, &n, 0);
-        CVec4 p;
-        p.v = GetPositionAtParam(n, (CRoadTrackNodes *)road->m_track, 1, m_fraction).v;
+        // Two points across the road; the camera stands between them.
+        CVec4 edge;
+        edge.v = GetPositionAtParam(n, (CRoadTrackNodes *)road->m_track, 1, m_fraction).v;
         CRoadNode *nd = m_road->Node(m_node);
-        CVec4 q;
+        CVec4 other;
         if (nd->m_seg[1] == 0xFF) {
-            ((CAILaneView *)road)->Right0(n, &q);
-            q.Normalise();
-            q.v = _mm_add_ps(p.v, (q * kShotSide).v);
+            ((CAILaneView *)road)->Right0(n, &other);
+            other.Normalise();
+            other.v = _mm_add_ps(edge.v, (other * kShotSide).v);
         } else if (nd->m_seg[0] == 0xFF) {
-            ((CAILaneView *)road)->Right1(n, &q);
-            q.Normalise();
-            q.v = _mm_add_ps(p.v, (q * kShotSide).v);
+            ((CAILaneView *)road)->Right1(n, &other);
+            other.Normalise();
+            other.v = _mm_add_ps(edge.v, (other * kShotSide).v);
         } else {
-            unsigned short n2 = n;
-            CRoadSeg *seg2 = road->Step(&n2, 1);
-            q = GetPositionAtParam(n2, (CRoadTrackNodes *)seg2->m_track, 0, m_fraction);
+            unsigned short node2 = n;
+            CRoadSeg *seg2 = road->Step(&node2, 1);
+            other = GetPositionAtParam(node2, (CRoadTrackNodes *)seg2->m_track, 0, m_fraction);
         }
         CMatrix look;       // only the eye (row 3) is read by CamLookAt: rows 0-2 stay unset as in the game
-        look.row[3] = Lerp(p, q, 0.5f);
-        CVec4 d;
-        AILaneRight3(n, (CAILaneView *)road, &d);
-        d.Normalise();
-        d = d * ahead;
-        d = Vec4Add(d, look.row[3]);
+        look.row[3] = Lerp(edge, other, 0.5f);
+        CVec4 aim;
+        AILaneRight3(n, (CAILaneView *)road, &aim);
+        aim.Normalise();
+        aim = aim * ahead;
+        aim = Vec4Add(aim, look.row[3]);
         look.row[3].y = look.row[3].y + krShotEye;
-        look = CamLookAt(&look, &d, &g_camUp);
+        look = CamLookAt(&look, &aim, &g_camUp);
         out->Pose().FromMatrix(look);
         out->m_fov = kShotFovAhead;
         break;
     }
-    case 0: {
+    case FOLLOW_RACER: {
+        // The outermost lanes on both sides, and which of the two edges to take.
         m_node = racer->progress.roadNode;
         m_road = racer->progress.roadSegment;
         m_fraction = ((CRoadSegView *)m_road)->GetFwdFrac(m_node, (CWorldPos *)&racer->Position());
@@ -175,12 +176,12 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         else if (roadB == m_road)
             m_lane = 1;
         else {
-            CVec4 da, db;
-            da = GetPositionAtParam(nA, (CRoadTrackNodes *)roadA->m_track, 1, m_fraction);
-            db = GetPositionAtParam(nB, (CRoadTrackNodes *)roadB->m_track, 0, m_fraction);
-            da = Vec4Sub(da, racer->Position());
-            db = Vec4Sub(db, racer->Position());
-            if (da.Length() > db.Length()) {
+            CVec4 toA, toB;
+            toA = GetPositionAtParam(nA, (CRoadTrackNodes *)roadA->m_track, 1, m_fraction);
+            toB = GetPositionAtParam(nB, (CRoadTrackNodes *)roadB->m_track, 0, m_fraction);
+            toA = Vec4Sub(toA, racer->Position());
+            toB = Vec4Sub(toB, racer->Position());
+            if (toA.Length() > toB.Length()) {
                 m_node = nA;
                 m_road = roadA;
                 m_lane = 0;
@@ -190,20 +191,21 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
                 m_lane = 1;
             }
         }
+        // Walk ahead along it, and stand beside the road there.
         float dist = ClampF(racer->speed * 2.0f, kShotMinDist, kShotMaxDist);
         RoadWalk(dist, &m_fraction, &m_road, &m_node, m_lane);
-        CVec4 w;
+        CVec4 eye;
         int entry = m_lane == 0;      // the end of the segment; must be worked out before m_road is read
-        w.v = GetPositionAtParam(m_node, (CRoadTrackNodes *)m_road->m_track, entry, m_fraction).v;
-        CVec4 r = ShotLanePoint(m_lane, m_node, m_road);
-        w.v = _mm_add_ps(w.v, (r * krShotSlide).v);
-        w.y = w.y + krShotRoadside;
-        out->pos = w;
+        eye.v = GetPositionAtParam(m_node, (CRoadTrackNodes *)m_road->m_track, entry, m_fraction).v;
+        CVec4 outward = ShotLanePoint(m_lane, m_node, m_road);
+        eye.v = _mm_add_ps(eye.v, (outward * krShotSlide).v);
+        eye.y = eye.y + krShotRoadside;
+        out->pos = eye;
         break;
     }
     }
-    if (m_mode == 0) {    // must stay a block of its own: its locals share stack slots with mode 1's
-        // Mode 0: aim the roadside shot at the racer (the Update steps without the pitch fallback).
+    if (m_mode == FOLLOW_RACER) {   // must stay a block of its own: its locals share stack slots with those of ALONG_ROAD
+        // Aim it at the racer (the steps of Update, but the pitch does not go back to level).
         out->m_fov = kShotFovRoadside;
         CMatrix a;
         a.row[0].v = g_vecX.v;
@@ -221,14 +223,14 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         float len = d.Length();
         float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
         float s = d.y / len;
-        float pn = 0.0f - ASinDeg(s);
+        float pitch = 0.0f - ASinDeg(s);
         float step = out->m_fov / out->m_lens->m_aspect * g_camAimStep;
         // ONLY-MATCHING: volatile, so that the limit is loaded before m_fov
         float lim = *(MATCH_VOLATILE float *)&g_camAimLimit * out->m_fov;
-        if (Abs(pn) > step)
-            pn = pn - UnitSignF(pn) * step;
+        if (Abs(pitch) > step)
+            pitch = pitch - UnitSignF(pitch) * step;
         else
-            pn = 0.0f;
+            pitch = 0.0f;
         const CVec4 &rel = Vec4Sub(a.row[3], racer->Position());
         yaw = (racer->Matrix().row[0].Dot(rel) > 0.0f) ? lim + yaw : yaw - lim;
         CVec4 saved;
@@ -240,7 +242,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
             CMatrix t = a * rot;
             a = t;
         }
-        rot = CMatrix::Rotation(a.row[0], pn);
+        rot = CMatrix::Rotation(a.row[0], pitch);
         {
             CMatrix t = a * rot;
             a = t;
@@ -266,7 +268,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
 // fov follows FovFromDist of the distance to the racer, and the new pose is stored back.
 void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
 {
-    if (m_mode != 0)
+    if (m_mode != FOLLOW_RACER)
         return;
     CMatrix rot;
     const CMatrix *racer = &g_raceState.racers[m_racer]->Matrix();
@@ -281,7 +283,7 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     float s = d.Length();
     float yaw = ATan2(d.x, d.GetZ()) * krRadToDeg;
     s = d.y / s;
-    float pn = 0.0f - ASinDeg(s);
+    float pitch = 0.0f - ASinDeg(s);
     float step = out->m_fov / out->m_lens->m_aspect;
     step *= g_camAimStep;       // must stay a statement of its own
     float lim = out->m_fov * g_camAimLimit;
@@ -289,23 +291,25 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
         yaw = yaw - UnitSignF(yaw) * lim;
     else
         yaw = 0.0f;
-    if (Abs(pn) > step) {
-        pn = pn - UnitSignF(pn) * step;
+    if (Abs(pitch) > step) {
+        pitch = pitch - UnitSignF(pitch) * step;
     } else {
         float r = a.row[2].y;
-        float p2 = ASinDeg(r);
-        float x2 = UnitSignF(p2) * step + pn;
-        pn = (Abs(p2) > Abs(x2)) ? x2 : p2;
+        float toLevel = ASinDeg(r);
+        float most = UnitSignF(toLevel) * step + pitch;
+        pitch = (Abs(toLevel) > Abs(most)) ? most : toLevel;
     }
-    CVec4 d4;
-    d4.v = _mm_sub_ps(racer->row[3].v, a.row[3].v);
+    // Zoom with the distance.
+    CVec4 toRacer;
+    toRacer.v = _mm_sub_ps(racer->row[3].v, a.row[3].v);
     CVec4 q;
-    q.z = FovFromDist(d4.Length()) - out->m_fov;
-    q.x = pn;
+    q.z = FovFromDist(toRacer.Length()) - out->m_fov;
+    q.x = pitch;
     q.y = yaw;
     CVec4 ang;
     ang.v = q.v;
     out->m_fov = out->m_fov + ang.z;
+    // Turn on the spot, then level the roll.
     CVec4 saved;
     saved.v = a.row[3].v;
     a.row[3].v = _mm_setzero_ps();

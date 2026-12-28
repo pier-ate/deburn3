@@ -247,17 +247,17 @@ void DrawSkids(const CSkidType *type, CSkid **skids, int count, int typeIndex)
     float now = g_worldTime;
     g_rwXbStageTexture[0] = g_hudTextures->Find(type->texName);
     switch (type->blend) {
-    case 1:
+    case MARKBLEND_ALPHA:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
         break;
-    case 2:
+    case MARKBLEND_ADD:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
         break;
-    case 3:
+    case MARKBLEND_SUBTRACT:
         RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
         RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
         RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_REVSUBTRACT);

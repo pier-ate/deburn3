@@ -73,7 +73,7 @@ bool CNetPlayer::PostHostKeepAlive()
             clock = 0;
         if (f & NETMSG_STALE)
             m_keepAliveMsg.flags = f & ~NETMSG_STALE;
-        m_keepAliveMsg.type = 0xF;
+        m_keepAliveMsg.type = NETMSGTYPE_KEEP_ALIVE;
         m_keepAliveMsg.stamp = clock;
         m_keepAliveMsg.flags |= NETMSG_PENDING;
     }
@@ -181,7 +181,7 @@ void CNetSession::Construct()
     ((CNetMsgPairTable *)(self + 0x30D90))->Init((SNetMsgPair *)(self + 0x30A90), this, 8);
     m_connecting = false;
     m_30DCA = false;
-    m_phase = 1;
+    m_phase = LOADSTEP_BEGIN;
     m_lobby.RegisterServerDisconnectCallback((int)ConnectionDropped, (int)this);
     m_30DCC = false;
     m_30E08 = 0;
@@ -195,52 +195,50 @@ void CNetSession::Construct()
 }
 
 // FUNCTION: 0x000fc5d0
-// Steps the session start-up: phase 1 connects the Xbox Live link when `online`, else drops to
-// phase 3; phase 2 waits for the link; phase 3 records reason 9 and moves to 4; any other phase
-// resets the clock/lobby state and the players and enters phase 0x17 (in a game).
-// Returns true when the caller can move on.
+// Steps the session's start: brings up the connection to the internet if `online`, waits for it, then clears the clock, the
+// lobby's state and the players. Returns true when the caller can move on.
 bool CNetSession::Prepare(int online)
 {
     char *self = (char *)this;
     switch (m_phase) {
-    case 1:
+    case LOADSTEP_BEGIN:
         if ((char)online) {
             m_connecting = true;
             int linkStatus = m_link.UpInterface();
-            if (linkStatus == XNETLINK_CONNECTED)
+            if (linkStatus == XNETLINK_BUSY)
                 return false;
             if (linkStatus == XNETLINK_READY) {
                 m_link.m_connected = true;
-                m_phase = linkStatus;
+                m_phase = linkStatus;           // NETPREP_WAIT_LINK, the same number
             } else {
                 m_connecting = false;
-                m_phase = 1;
+                m_phase = LOADSTEP_BEGIN;
                 return true;
             }
         } else {
-            m_phase = 3;
+            m_phase = NETPREP_NO_LINK;
             return false;
         }
         // fall through
-    case 2: {
+    case NETPREP_WAIT_LINK: {
         unsigned short clock = (unsigned short)g_netClock;
         if (clock == 0xFFFF)
             clock = 0;
         NetConnIdle();
         m_link.m_pollClock = clock;
         int linkStatus = m_link.m_status;
-        if (linkStatus == 1)
+        if (linkStatus == XNETLINK_BUSY)
             return false;
         m_connecting = false;
-        if (linkStatus == 3) {
-            m_phase = linkStatus;
+        if (linkStatus == XNETLINK_FAILED) {
+            m_phase = linkStatus;               // NETPREP_NO_LINK, the same number
             return true;
         }
     }
         // fall through
-    case 3:
+    case NETPREP_NO_LINK:
         m_30E08 = 9;
-        m_phase = 4;
+        m_phase = NETPREP_RESET;
         // fall through
     default:
         m_sessionClock = 0.0f;
@@ -256,7 +254,7 @@ bool CNetSession::Prepare(int online)
         m_countFramesDropped = false;
         m_numSlots = 0;
         m_lobbyHostId = -1;
-        m_phase = 0x17;
+        m_phase = LOADSTEP_READY;
         return true;
     }
 }
@@ -304,14 +302,14 @@ static inline int NetLinkPoll(CXNetLink *link)
 
 // (The game reads the link's status here without using it; the volatile read behind the time stamp must stay.)
 // FUNCTION: 0x000fc710 ?Update@CNetSession@@
-// Per-frame session service; everything happens only while a game is running (phase 0x17): the voice route
+// Per-frame session service; everything happens only once Prepare is done: the voice route
 // follows the headset (no headset: the TV speakers, headset back: the headset unless the player chose otherwise),
 // the count of dropped frames (+0x30DD4), the receive pump, the player ticks, the lobby client's
 // update, the buddy API's flush and the headset presence, and the search for the players' addresses (0xFD830).
 void CNetSession::Update()
 {
     static const float kNetDefaultRange = 50.0f;        // 0x003B16B8; must be a name of the function, not of the file
-    if (m_phase != 0x17)
+    if (m_phase != LOADSTEP_READY)
         return;
     VoipRefT *voip = g_netComms.m_voip;
     bool headset = false;
@@ -345,7 +343,7 @@ void CNetSession::Update()
     if (stamp == 0xFFFF)
         stamp = 0;
     m_lastUpdateClock = stamp;
-    if (m_state0 == 0x17)
+    if (m_state0 == LOADSTEP_READY)
         ReceiveMessages();
     NetLinkPoll(&m_link);
     for (int i = 0; i < m_numPlayers; i++)
@@ -376,7 +374,7 @@ void CNetSession::Update()
 // FUNCTION: 0x000fc990
 void CNetSession::PostUpdate()
 {
-    if (m_phase == 0x17) {
+    if (m_phase == LOADSTEP_READY) {
         for (int i = 0; i < m_numPlayers; i++) {
             if (m_players[i])
                 m_players[i]->SendCarPose();
@@ -384,7 +382,7 @@ void CNetSession::PostUpdate()
         unsigned short clock = (unsigned short)g_netClock;
         if (clock == 0xFFFF)
             clock = 0;
-        if (m_state0 == 0x17) {
+        if (m_state0 == LOADSTEP_READY) {
             m_lastUpdateClock = clock;
             SendMessages();
         }
@@ -434,7 +432,7 @@ void CNetSession::Release()
         if (!m_natDataManager.Release()) {
             linkClosed = false;
         } else {
-            m_state0 = 0x18;
+            m_state0 = LOADSTEP_RELEASED;
             linkClosed = true;
         }
         SD3DWaitView *dev = (SD3DWaitView *)D3D__pDevice;
@@ -462,7 +460,7 @@ void CNetSession::Release()
     m_30E0C = 0;
     m_30E02 = false;
     m_30E03 = false;
-    m_phase = 1;
+    m_phase = LOADSTEP_BEGIN;
 }
 
 // FUNCTION: 0x000fcb30
@@ -670,7 +668,7 @@ static __forceinline void QueueNewHostMsg(CNetMsgHeader *msg, unsigned short clo
 {
     if (msg->flags & NETMSG_STALE)
         msg->flags &= ~NETMSG_STALE;
-    msg->type = 0x10;
+    msg->type = NETMSGTYPE_NEW_HOST;
     msg->stamp = clock;
     msg->flags |= NETMSG_PENDING;
 }
@@ -929,9 +927,9 @@ void CNetSession::ParseLobbyAddress()
         text[i] = c;
         i++;
     } while (c != 0);
-    int a, b, c2, d;
-    sscanf(text, "%d.%d.%d.%d", &a, &b, &c2, &d);
-    g_lobbyAddr = ((a * 256 + b) * 256 + c2) * 256 + d;
+    int byte0, byte1, byte2, byte3;
+    sscanf(text, "%d.%d.%d.%d", &byte0, &byte1, &byte2, &byte3);
+    g_lobbyAddr = ((byte0 * 256 + byte1) * 256 + byte2) * 256 + byte3;
     m_lobbyAddressParsed = 1;
 }
 
@@ -967,9 +965,9 @@ static __forceinline void QueueReliableMsg(CNetMsgHeader *m, char type)
 
 // FUNCTION: 0x000fd830 ProcessNATData
 // (The message header must be filled by the inline helper, and the 15 s test must read `dt < 15.0f`.)
-// Finds the addresses of the players, once a frame and one player at a time: takes a player still at state 0, looks up the
-// address text of the lobby's list entry and waits (state 1). When the address is found the player gets it (state 2), a
-// connect message is sent and the voice chat connected; otherwise, or after 15 s, the player has failed (state 4).
+// Finds the addresses of the players, once a frame and one player at a time: takes a new player, looks up the address text of
+// the lobby's list entry and waits. When the address is found the player gets it, a connect message is sent and the voice chat
+// connected; otherwise, or if no answer to the message has come after 15 s, the player has failed.
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 
 // FUNCTION: 0x000fdac0
@@ -981,7 +979,7 @@ void CNetSession::ResetNATStatusData()
         CNetPlayer *p = m_players[i];
         if (p) {
             p->m_inGame = 0;
-            p->m_natState = 0;
+            p->m_natState = NATSTATE_NEW;
         }
     }
     SPeerSlot *slot = m_natDataManager.table.slots;
@@ -999,9 +997,10 @@ void NullFunction();
 void __stdcall ProcessNATData(CNetSession *sess)
 {
     float now = g_padTime;
-    int outA, outB;
+    int address, port;
     if (sess->m_lobbyAddressParsed == 0)
         return;
+    // In a game the lobby knows: open the look-up of addresses.
     if (sess->m_lookup == 0) {
         if (!g_inLobbyGame)
             return;
@@ -1013,49 +1012,52 @@ void __stdcall ProcessNATData(CNetSession *sess)
         sess->m_lookup = SocketLookupNew(entry, 0, 0, 0);
         sess->m_lookupPlayerId = -1;
     }
+    // The answer for the player it asks about.
     if (sess->m_lookupPlayerId != -1) {
         void *blk = sess->m_lookup;
         OnNetBlockFreed(blk);
-        int r = SocketLookupPoll(sess->m_lookup, &outA, &outB);
-        if (r == 0)
+        int result = SocketLookupPoll(sess->m_lookup, &address, &port);
+        if (result == 0)
             return;
         CNetPlayer *p = g_netSession.FindPlayer(sess->m_lookupPlayerId);
-        int state = p ? p->m_natState : 0;
-        if (state == 1) {
-            if (r > 0) {
-                p->m_natState = 2;
-                ((CNetPlayerAddr *)p)->SetAddress(outA);
-                p->m_port = outB;
-                QueueReliableMsg(&p->m_connectMsg, 6);
+        int state = p ? p->m_natState : NATSTATE_NEW;
+        if (state == NATSTATE_LOOKING_UP) {
+            if (result > 0) {
+                p->m_natState = NATSTATE_FOUND;
+                ((CNetPlayerAddr *)p)->SetAddress(address);
+                p->m_port = port;
+                QueueReliableMsg(&p->m_connectMsg, NETMSGTYPE_CONNECT);
                 p->m_connectTime = now;
                 ((CNetComms *)sess->m_comms)->ConnectVoicePeer(p->id, p->m_addressText);
             } else {
-                p->m_natState = 4;
+                p->m_natState = NATSTATE_FAILED;
             }
         }
         sess->m_lookupPlayerId = -1;
         sess->m_lookupTime = now;
     }
+    // Ask for the next player.
     for (int k = 0; k < g_netSession.m_numPlayers; k++) {
         CNetPlayer *p = g_netSession.m_players[k];
-        if (p && sess->m_lookupPlayerId == -1 && p->m_natState == 0) {
+        if (p && sess->m_lookupPlayerId == -1 && p->m_natState == NATSTATE_NEW) {
             void *entry = g_netSession.m_lobby.FindListEntry(p->id);
             if (entry) {
                 SocketLookupStart(sess->m_lookup, 1000, entry);
-                p->m_natState = 1;
+                p->m_natState = NATSTATE_LOOKING_UP;
                 sess->m_lookupPlayerId = p->id;
                 sess->m_lookupTime = 15.0f;
                 return;
             }
         }
     }
+    // All asked for: who hasn't answered in 15 seconds cannot be reached.
     const float dt = now - sess->m_lookupTime;
     if (dt < 15.0f)
         return;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
-        if (p && p->m_natState == 2)
-            p->m_natState = 4;
+        if (p && p->m_natState == NATSTATE_FOUND)
+            p->m_natState = NATSTATE_FAILED;
     }
 }
 

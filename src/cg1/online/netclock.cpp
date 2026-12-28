@@ -54,7 +54,7 @@ void CNetClockSync::Update(float *localClock, unsigned short nowTick)
     if (m_request.m_hdr.flags & NETMSG_STALE) {
         m_request.m_hdr.flags &= ~NETMSG_STALE;
     }
-    m_request.m_hdr.type = 1;
+    m_request.m_hdr.type = NETMSGTYPE_CLOCK;
     m_request.m_hdr.stamp = nowTick;
     m_request.m_hdr.flags |= NETMSG_PENDING;
 }

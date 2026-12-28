@@ -101,15 +101,16 @@ bool CB3OfflineRoadRageLogic::Prepare()
 }
 
 // FUNCTION: 0x00025050 ?Update@CB3OfflineRoadRageLogic@@UAEXXZ
-// Slot 2, once per frame; the two-player mode (vtable 0x3A9B18) uses it too. m_state 1: the track loads and the screen with the
-// event's goals is up (OnIntroFinished closes it). 2: the event: the music of a race, the damage of the cars, the rivals
-// (UpdatePlayingState) and the pause button, until every player at this console is out; then 3, over. Every state ends with
+// Slot 2, once per frame; the two-player mode (vtable 0x3A9B18) uses it too. At the start the track loads and the screen with the
+// event's goals is up (OnIntroFinished closes it). The event itself: the music of a race, the damage of the cars, the rivals
+// (UpdatePlayingState) and the pause button, until every player at this console is out. Every state ends with
 // the update of the racers' scores, and on a point-to-point track with taking out the rivals that come near its end.
 void CB3OfflineRoadRageLogic::Update()
 {
     UpdateSlots();
     switch (m_state) {
-    case 2: {
+    case RACEMODE_RUN: {
+        // The music of the race; a song of the menus or of the DJ makes room for it.
         int prevMusicMode = g_musicPlayer.m_mode;
         bool canRestartMusic = true;
         bool restarted = false;
@@ -117,23 +118,23 @@ void CB3OfflineRoadRageLogic::Update()
         g_musicSongFlags |= 4;
         g_musicPlayer.m_fade = g_sfxScaleD;
         g_musicOn = true;
-        if (prevMusicMode != 5) {
-            g_musicPlayer.m_mode = 5;
+        if (prevMusicMode != MUSICMODE_RACE) {
+            g_musicPlayer.m_mode = MUSICMODE_RACE;
             switch (prevMusicMode) {
-            case 4:
-                if (g_musicPlayer.m_state != 13) {
+            case MUSICMODE_PRE_RACE:
+                if (g_musicPlayer.m_state != MUSICSTATE_OFF) {
                     canRestartMusic = false;
                     canStopMusic = false;
                 }
                 // fall through
-            case 1:
-            case 2:
-            case 3:
-            case 5:
-                if (g_musicPlayer.m_state != 1) {
+            case MUSICMODE_MENU:
+            case MUSICMODE_MENU_2:
+            case MUSICMODE_SILENT:
+            case MUSICMODE_RACE:
+                if (g_musicPlayer.m_state != MUSICSTATE_START_SONG) {
                     if (canStopMusic) {
                         g_musicPlayer.StopAll();
-                        if (g_musicPlayer.m_mode == 3)
+                        if (g_musicPlayer.m_mode == MUSICMODE_SILENT)
                             goto stopped;
                     }
                     if (canRestartMusic) {
@@ -142,18 +143,18 @@ void CB3OfflineRoadRageLogic::Update()
                             restarted = true;
                         }
                         if (g_musicPlayer.m_noSongForMode)
-                            g_musicPlayer.m_state = 11;
+                            g_musicPlayer.m_state = MUSICSTATE_NO_SONG;
                         else {
                             g_musicPlayer.PrepareSong();
-                            g_musicPlayer.m_state = 0;
+                            g_musicPlayer.m_state = MUSICSTATE_WAIT_SONG;
                         }
                     }
                 stopped:
-                    if (g_musicPlayer.m_mode == 4) {
+                    if (g_musicPlayer.m_mode == MUSICMODE_PRE_RACE) {
                         g_musicPlayer.StopDjStream();
                         if (!restarted && (!g_musicPlayer.m_isBuiltIn || g_musicPlayer.m_isIdle || !g_musicPlayer.IsReady()))
                             g_musicPlayer.Restart();
-                        g_musicPlayer.m_state = 0;
+                        g_musicPlayer.m_state = MUSICSTATE_WAIT_SONG;
                     }
                 }
                 break;
@@ -162,19 +163,20 @@ void CB3OfflineRoadRageLogic::Update()
         m_48 = -1.0f;
         if (!CanRestart())
             ArmRacerTimers(krStartCountdown);
+        // Is every player at this console out? The camera of one who is goes round the car.
         bool allFinished = true;
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CStateMachine *flow = &g_playerFlows[i];
             bool *watching = &g_raceState.racerPool[i].progress.watching;
             if (g_raceState.racerPool[i].progress.state == RACESTATE_FINISHED) {
-                flow->Notify(0x12, 0);
+                flow->Notify(CAMEVENT_OUTRO, 0);
                 *watching = true;
             } else {
                 allFinished = false;
             }
         }
         if (allFinished) {
-            m_state = 3;
+            m_state = RACEMODE_OVER;
             if (!g_replayPlaying) {
                 g_game.current->owner->OnChallengeFinishDriving();
                 OnRaceFinished(g_raceRequest);
@@ -194,8 +196,9 @@ void CB3OfflineRoadRageLogic::Update()
         }
         break;
     }
-    case 1:
-        g_musicPlayer.SetModeOol(4);
+    case RACEMODE_START:
+        // The world is ready: the event's info screen, or straight on to the countdown.
+        g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         {
             bool armed = m_worldPrepared;
             m_48 = -1.0f;
@@ -213,13 +216,14 @@ void CB3OfflineRoadRageLogic::Update()
                 }
             } else if (CanRestart()) {
                 if (g_worldTime > g_raceState.racerPool[0].progress.startTime)
-                    m_state = 2;
+                    m_state = RACEMODE_RUN;
             }
         }
         break;
     }
     for (int i = 0; i < g_raceState.numRacers; i++)
         ScoreUpdate(&g_raceState.racers[i]->progress);
+    // A point-to-point track ends: a rival within its last 20 track points leaves the road.
     for (int i = 0; i < g_raceState.numAIDrivers; i++) {
         CAIDriverSlot *driver = &g_raceState.aiDrivers[i];
         if (g_raceState.pointToPoint && driver->Racer()->progress.slice >= g_raceState.numSplits - 20 &&
@@ -244,6 +248,7 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
             if (!g_raceState.pointToPoint || target->progress.slice < g_raceState.numSplits - 0x1E) {
                 if (racer->progress.active) {
                     if (m_nextResetTime[racer->progress.slot] < g_worldTime) {
+                        // On the road: too far behind goes in front of the player, too far ahead goes behind.
                         float gap = racer->progress.gaps[target->progress.slot];
                         if ((!*pcar || !(*pcar)->m_fullPhysics) && (*pcar)->m_playerPlace == 3 && gap > krGapBehindWarning) {
                             if (!g_raceState.pointToPoint || target->progress.slice + 0x1E < g_raceState.numSplits - 0x19) {
@@ -264,6 +269,7 @@ void CB3OfflineRoadRageLogic::UpdatePlayingState()
                         }
                     }
                 } else {
+                    // Not on the road yet: one more rival every 5 seconds (with two players, two more).
                     bool startTimePassed;
                     if (g_raceState.numLocal == 1)
                         startTimePassed = g_worldTime > i * 5.0f;
@@ -308,11 +314,11 @@ void CB3OfflineRoadRageLogic::OnPreCrashReset(CCarEntity *car)
         DamageRaceCar(racer, racer->progress.takenDownBy, DAMAGE_TAKEN_DOWN);
     else
         DamageRaceCar(racer, 0, DAMAGE_CRASHED);
-    if (racer->progress.livesLeft && racer->progress.carHealth == 0.0f && racer->progress.kind == 0)
+    if (racer->progress.livesLeft && racer->progress.carHealth == 0.0f && racer->progress.kind == RACERKIND_PLAYER)
         OnCarWrecked(racer, 0);
     if (car->m_racer->progress.crashRecorder)
         UpdateComboCollidingPairs(car->m_racer->progress.crashRecorder);
-    if (racer->progress.kind == 0) {
+    if (racer->progress.kind == RACERKIND_PLAYER) {
         char &flag = m_lockedBoostTakedown[racer->progress.playerIndex];
         if (flag) {
             flag = 0;
@@ -328,13 +334,14 @@ int CB3OfflineRoadRageLogic::GetTitleType()
     CTask *owner = g_session->owner;
     if (owner) {
         switch (owner->type) {
-        case 0:
-            return (((g_raceState.numLocal <= 1) - 1U) & 3) + 9;
-        case 1:
-            return 2;
+        case CHALLENGETYPE_SINGLE:
+            // EVENTTITLE_SPLIT_ROAD_RAGE for two players, else EVENTTITLE_SINGLE_ROAD_RAGE
+            return (((g_raceState.numLocal <= 1) - 1U) & 3) + EVENTTITLE_SINGLE_ROAD_RAGE;
+        case CHALLENGETYPE_SERIES:
+            return EVENTTITLE_ROAD_RAGE;
         }
     }
-    return 9;
+    return EVENTTITLE_SINGLE_ROAD_RAGE;
 }
 
 // FUNCTION: 0x00025970 ?OnRaceCarCollision@CB3OfflineRoadRageLogic@@UAE_NHPAUCCarEntity@@0M@Z
@@ -344,23 +351,23 @@ bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *attacker,
     bool ok = CModeRaceSlots::OnRaceCarCollision(kind, attacker, victim, strength);
     if (ok) {
         switch (kind) {
-        case 1:
+        case RACECONTACT_TOUCHING:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_TOUCHING);
             break;
-        case 2:
+        case RACECONTACT_GRINDING:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_GRINDING);
             break;
-        case 3:
+        case RACECONTACT_LIGHT_SLAM:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_LIGHT_SLAM);
             break;
-        case 4:
+        case RACECONTACT_LIGHT_SHUNT:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_LIGHT_SHUNT);
             break;
-        case 5:
+        case RACECONTACT_SLAM:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_SLAM);
             DetachNextPart(victim->m_racer);
             break;
-        case 6:
+        case RACECONTACT_SHUNT:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_SHUNT);
             DetachNextPart(victim->m_racer);
             break;
@@ -374,11 +381,11 @@ bool CB3OfflineRoadRageLogic::OnRaceCarCollision(int kind, CCarEntity *attacker,
 void CB3OfflineRoadRageLogic::OnTakedown(CRacer *victim, CRacer *attacker)
 {
     CModeSlots::OnTakedown(victim, attacker);
-    if (attacker->progress.boostBar.m_locked && attacker->progress.kind == 0)
+    if (attacker->progress.boostBar.m_locked && attacker->progress.kind == RACERKIND_PLAYER)
         m_lockedBoostTakedown[attacker->progress.playerIndex] = 1;
-    if (victim->progress.kind == 1 && attacker->progress.kind == 0)
+    if (victim->progress.kind == RACERKIND_AI && attacker->progress.kind == RACERKIND_PLAYER)
         OnCarWrecked(victim, attacker);
-    if (victim->progress.kind == 0 && 0.3f > victim->progress.carHealth)
+    if (victim->progress.kind == RACERKIND_PLAYER && 0.3f > victim->progress.carHealth)
         OnCarWrecked(victim, attacker);
 }
 
@@ -398,11 +405,11 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
             else
                 g_raceState.numActiveRacers--;
         }
-        if (racer->progress.kind == 0)
+        if (racer->progress.kind == RACERKIND_PLAYER)
             racer->progress.carHealth = 1.0f - (float) g_startDamagePercent * kHundredth;
         else
             racer->progress.carHealth = 1.0f;
-        if (racer->progress.kind == 1) {
+        if (racer->progress.kind == RACERKIND_AI) {
             if (racer->progress.active) {
                 racer->progress.active = false;
                 ((CB3RaceCar *)racer)->OnSetActive(false);
@@ -427,7 +434,7 @@ void CB3OfflineRoadRageLogic::OnWorldPrepared()
     }
     for (int playerIdx = 0; playerIdx < g_raceState.numLocal; playerIdx++) {
         CRacer *localRacer = &g_raceState.racerPool[playerIdx];
-        localRacer->progress.combo.m_unusedAward = 0x87;
+        localRacer->progress.combo.m_unusedAward = AWARD_RAGEBREAKER_AVAILABLE;
         m_lockedBoostTakedown[playerIdx] = 0;
         if (g_session) {
             if (g_session->owner == (CTask *)& g_game.series) {
@@ -472,7 +479,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
         racer->progress.carHealth = 1.0f;
         return;
     }
-    if (racer->progress.kind == 0) {
+    if (racer->progress.kind == RACERKIND_PLAYER) {
         if (!m_playerCanBeWrecked) {
             return;
         }
@@ -489,6 +496,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
     if (other) {
         other->progress.carsWrecked++;
     }
+    // The player who did it gets the points, the medal it may have brought, and the message on the screen.
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *r = &g_raceState.racerPool[i];
         if (r->progress.livesLeft == 0) {
@@ -517,7 +525,7 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
             }
             CB3StageLogic *mode = g_session->mode;
             amount = g_roadRageTakedownPoints[step];
-            if (mode->GetScoreModeFlags() & 2) {
+            if (mode->GetScoreModeFlags() & SCOREMODE_TAKEDOWNS) {
                 int d = (int)(float) amount;
                 r->progress.points += d;
                 *takedownPoints += d;
@@ -534,8 +542,8 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
         if (g_game.IsCrashMode()) {
             continue;
         }
-        if (r->progress.combo.m_award > 0x85) {
-            if (g_session->mode->GetScoreModeFlags() & 2) {
+        if (r->progress.combo.m_award > AWARD_TARGET_ELIMINATED) {
+            if (g_session->mode->GetScoreModeFlags() & SCOREMODE_TAKEDOWNS) {
                 r->progress.combo.m_awardValue = Max(amount, r->progress.combo.m_awardValue);
             }
         } else {
@@ -545,10 +553,10 @@ void CB3OfflineRoadRageLogic::OnCarWrecked(CRacer *racer, CRacer *other)
                     continue;
                 }
             }
-            if (!(g_session->mode->GetScoreModeFlags() & 2)) {
+            if (!(g_session->mode->GetScoreModeFlags() & SCOREMODE_TAKEDOWNS)) {
                 amount = 0;
             }
-            r->progress.combo.m_award = 0x85;
+            r->progress.combo.m_award = AWARD_TARGET_ELIMINATED;
             r->progress.combo.m_awardValue = Max(amount, r->progress.combo.m_awardValue);
             *(int *)&r->progress.combo.m_awardTime = *(int *)&r->progress.combo.m_racer->progress.time;
             r->progress.combo.m_showAward = true;

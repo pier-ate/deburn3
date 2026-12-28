@@ -38,46 +38,46 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // FUNCTION: 0x000722c0 Open@CB3ChallengeInfoPage
-// Becomes the current screen. The title depends on the game mode (slot 13 of the mode object); for the
-// crash modes it is the name of the crash event (texts from 0x549).
-bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
+// Becomes the current screen. The title depends on the kind of event (GetTitleType, EVENTTITLE_); for the
+// crash modes it is the name of the crash event.
+bool CB3ChallengeInfoPage::Open(bool canRestart, bool waitForAccept)
 {
     CStageBase *link = g_game.current;
     int mode = link->mode->GetTitleType();
     SetCurrentScreen(this);
-    m_waitForAccept = b;
+    m_waitForAccept = waitForAccept;
     m_canRestart = canRestart;
     if (canRestart)
         m_waitForAccept = false;
 
     int text;
     switch (mode) {
-    case 1:
+    case EVENTTITLE_BURNING_LAP:
         text = TEXT_EVENT_BURNING_LAP;
         break;
-    case 2:
-    case 9:
-    case 0xC:
-    case 0x11:
+    case EVENTTITLE_ROAD_RAGE:
+    case EVENTTITLE_SINGLE_ROAD_RAGE:
+    case EVENTTITLE_SPLIT_ROAD_RAGE:
+    case EVENTTITLE_ONLINE_ROAD_RAGE:
         text = TEXT_ROAD_RAGE;
         break;
-    case 3:
+    case EVENTTITLE_FACE_OFF:
         text = TEXT_EVENT_FACE_OFF;
         break;
-    case 5:                 // 5 -> 0xFD and 4 -> 0xFC is right (the game's byte table 0x72468)
+    case EVENTTITLE_GRAND_PRIX:
         text = TEXT_EVENT_GRAND_PRIX;
         break;
-    case 4:
+    case EVENTTITLE_ELIMINATOR:
         text = TEXT_EVENT_ELIMINATOR;
         break;
-    case 6:
-    case 10:
-    case 0xD:
-    case 0xE:
-    case 0xF:
-    case 0x12:
-    case 0x13:
-    case 0x14: {
+    case EVENTTITLE_CRASH:
+    case EVENTTITLE_SINGLE_CRASH:
+    case EVENTTITLE_TEAM_CRUSH:
+    case EVENTTITLE_DOUBLE_IMPACT:
+    case EVENTTITLE_CRASH_PARTY:
+    case EVENTTITLE_ONLINE_TEAM_CRUSH:
+    case EVENTTITLE_ONLINE_DOUBLE_IMPACT:
+    case EVENTTITLE_ONLINE_CRASH_PARTY: {
         int index = FindCrashEventIndex(link->setup.event);
         if (index >= 0)
             text = index + TEXT_CRASH_EVENT_NAME_CAPITALS;
@@ -85,18 +85,19 @@ bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
             text = TEXT_LOBBY_INVALID_GAME_ID;
         break;
     }
-    case 8:
+    case EVENTTITLE_TIME_ATTACK:
         text = TEXT_TIME_ATTACK;
         break;
     default:
         text = TEXT_RACE;
         break;
     }
-    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[text]);
+    // The title, the prompt and what the event is about; online also that the others are waited for.
+    g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[text]);
     if (m_waitForAccept)
-        g_widgetMgr.m_prompts.Prepare(PromptMask(0x10, 0), 3);
+        g_widgetMgr.m_prompts.Prepare(PromptMask(HINT_CONTINUE, 0), PADARROW_UP_DOWN);
     else
-        g_widgetMgr.m_prompts.Prepare(PromptMask(0, 0), 3);
+        g_widgetMgr.m_prompts.Prepare(PromptMask(0, 0), PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_eventSummary.Show(mode);
     if (g_onlineStage) {
@@ -110,7 +111,7 @@ bool CB3ChallengeInfoPage::Open(bool canRestart, bool b)
 }
 
 // FUNCTION: 0x00072480
-// Called from the game-mode code at 0x2A5C2: leave once the current screen is idle (phase 5).
+// Called from the game-mode code at 0x2A5C2: leave once the current screen is fully shown.
 void FeExitScreenWhenIdle()
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN)

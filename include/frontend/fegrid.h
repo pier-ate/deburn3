@@ -36,6 +36,14 @@ struct CFeGrid
     void          *textBuffer;          // +0x1C where the cells shorten texts that are too long, or 0
 };
 
+// CFeStyledCell::style: what stands around the letters.
+enum EFeCellStyle
+{
+    CELLSTYLE_PLAIN   = 0,
+    CELLSTYLE_SHADOW  = 1,
+    CELLSTYLE_OUTLINE = 2,
+    CELLSTYLE_CAPTION = 3               // a coloured shadow and an outline
+};
 // The text of a cell: what DrawFeCellFitB (0x1C3750) and FeGetCellTextSize (0x1C4750) are given.
 struct CFeStyledCell
 {

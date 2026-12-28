@@ -43,6 +43,7 @@ const float krRowTextHeight    = 24.0f;
 #include "net/sessionhost.h"         // IsSessionHost
 #include <string.h>
 #include "frontend/online/lobbypage.h"
+#include "frontend/online/gameoptions.h"               // CB3OnlineGameOptionsPage::EMode
 #include "core/conv.h"
 #include "game/b3game.h"
 #include "game/input.h"
@@ -193,7 +194,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
     ShowRows();
     UpdateHints();
     Utf8ToUnicode((const char *)arg, m_gameName, 0x20);
-    g_widgetMgr.m_heading.SetText(0xE, m_gameName);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, m_gameName);
     m_voiceSentTime = -1.0f;
     bool isHost;
     if (!lobby->AmIInGame() && !g_onlineStage)
@@ -244,7 +245,7 @@ void CB3OnlineLobbyPage::HandleError(int code)
         g_widgetMgr.m_text.m_text = 0;
     }
     g_widgetMgr.m_onScreenKeyboard.Show(false, 1);
-    FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
+    FeSetPrompt(MSGBOX_OK, g_textBank->strings[g_netSession.ErrorTextId(code)], ANSWER_OK, false);
 }
 unsigned OnlineAverageRank();
 void OnlineCheckLobbyReady();
@@ -297,13 +298,14 @@ void CB3OnlineLobbyPage::Update()
             ShowRows();
             return;
         }
-        LobbyStartForward(0x1D, false);
+        LobbyStartForward(CFeFade::RESULT_GAME_LEFT, false);
         return;
     }
     m_time += dt;
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (lobby->GetLobbyStatus()) {
-    case 2:
+    // The last request has been answered: the next one follows, or the players' table is shown again.
+    case LOBBYREQ_DONE:
         if (m_state == STATE_UPDATING_GAME) {
             lobby->CLobbyClient::GetGameParams(&m_params);
             m_params.m_params[2] |= PARAM_IN_LOBBY;
@@ -311,7 +313,7 @@ void CB3OnlineLobbyPage::Update()
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
             m_state = STATE_UPDATING_PLAYER;
-            FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], 0xF, false);
+            FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], ANSWER_NONE, false);
             m_nextScreen = NEXT_NONE;
             return;
         } else if (m_state == STATE_UPDATING_PLAYER) {
@@ -332,7 +334,7 @@ void CB3OnlineLobbyPage::Update()
                 m_state = STATE_UPDATING_PLAYER;
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
-                FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], 0xF, false);
+                FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], ANSWER_NONE, false);
                 m_nextScreen = NEXT_NONE;
                 return;
             }
@@ -348,7 +350,7 @@ void CB3OnlineLobbyPage::Update()
             m_state = STATE_UPDATING_GAME;
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
-            FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_GAME_OPTIONS], 0xF, false);
+            FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_GAME_OPTIONS], ANSWER_NONE, false);
         } else if (m_gameInfoChanged) {
             m_gameInfoChanged = false;
             if (g_netSession.IsGameOwner()) {
@@ -356,7 +358,7 @@ void CB3OnlineLobbyPage::Update()
                 m_state = STATE_UPDATING_GAME;
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
-                FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_GAME_OPTIONS], 0xF, false);
+                FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_GAME_OPTIONS], ANSWER_NONE, false);
             }
         } else if (g_netSession.m_becameOwner) {
             g_netSession.m_becameOwner = false;
@@ -370,7 +372,7 @@ void CB3OnlineLobbyPage::Update()
                     m_state = STATE_UPDATING_MEAN;
                     if (g_widgetMgr.m_messageBox.m_active)
                         g_widgetMgr.m_messageBox.DoRelease();
-                    FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_GAME_OPTIONS], 0xF, false);
+                    FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_GAME_OPTIONS], ANSWER_NONE, false);
                 }
             }
         } else if (m_paramsChanged) {
@@ -384,11 +386,11 @@ void CB3OnlineLobbyPage::Update()
             m_state = STATE_UPDATING_PLAYER;
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
-            FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], 0xF, false);
+            FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], ANSWER_NONE, false);
             m_nextScreen = NEXT_NONE;
         }
         break;
-    case 1: {
+    case LOBBYREQ_FAILED: {
         int code = lobby->m_lastError;
         lobby->m_failed = false;
         lobby->m_busy = false;
@@ -412,12 +414,12 @@ void CB3OnlineLobbyPage::Update()
                 ShowRows();
             }
         }
-        if (m_state != STATE_CAR_NOT_ALLOWED && lobby->GetLobbyStatus() == 2 &&
+        if (m_state != STATE_CAR_NOT_ALLOWED && lobby->GetLobbyStatus() == LOBBYREQ_DONE &&
             !CheckCarClassLimit(*(CgsID *)&g_onlineCarId, g_localPlayerKey.m_onRedTeam)) {
             m_state = STATE_CAR_NOT_ALLOWED;
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
-            FeSetPrompt(2, g_textBank->strings[TEXT_SERIES_CHANGED_NEW_CAR], 0, false);
+            FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_SERIES_CHANGED_NEW_CAR], ANSWER_OK, false);
             lobby->CLobbyClient::GetGameParams(&m_params);
             m_params.m_params[2] &= ~PARAM_IN_LOBBY;
             lobby->CLobbyClient::SetGameParams(&m_params);
@@ -447,16 +449,16 @@ void CB3OnlineLobbyPage::Update()
             return;
         if (!g_netSession.m_playersFinal)
             return;
-        if (lobby->GetLobbyStatus() != 2)
+        if (lobby->GetLobbyStatus() != LOBBYREQ_DONE)
             return;
-        LobbyStartForward(1, false);
+        LobbyStartForward(CFeFade::RESULT_DONE, false);
         g_sfx.PlayGameStart();
         return;
     case STATE_LEAVING:
         switch (lobby->GetLobbyStatus()) {
-        case 2:
+        case LOBBYREQ_DONE:
             g_netSession.ClearAllPlayers();
-            LobbyStartForward(0x1D, false);
+            LobbyStartForward(CFeFade::RESULT_GAME_LEFT, false);
             g_sfx.PlayGameShut();
             break;
         }
@@ -566,10 +568,10 @@ void CB3OnlineLobbyPage::UpdateKeyboard()
 }
 
 // FUNCTION: 0x0009f9c0 ?PollMailSentPrompt@CB3OnlineLobbyPage@@
-// STATE_MAIL_SENT: OK (0) on the message about the sent mail goes back to the chosen player's menu.
+// STATE_MAIL_SENT: OK on the message about the sent mail goes back to the chosen player's menu.
 void CB3OnlineLobbyPage::PollMailSentPrompt()
 {
-    if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
+    if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
         g_widgetMgr.m_messageBox.DoRelease();
         ShowPlayerMenu();
         PlayFeStartSound();
@@ -594,11 +596,11 @@ void CB3OnlineLobbyPage::UpdateVoIP()
     CPad *input = &g_onlinePlayers[g_onlineActivePlayer];
     bool posted = false;
     if (!g_netComms.HasHeadset()) {
-        if (g_netComms.m_voiceMode == 0 && g_netComms.m_voip != 0) {
+        if (g_netComms.m_voiceMode == VOICE_HEADSET && g_netComms.m_voip != 0) {
             VoipControl(g_netComms.m_voip, VOIP_CTRL_SPKR, 1);
             g_netComms.m_voiceMode = VOICE_SPEAKERS;
         }
-    } else if (g_netComms.m_voiceMode != 0 && g_netComms.m_voiceModeWanted == 0 &&
+    } else if (g_netComms.m_voiceMode != VOICE_HEADSET && g_netComms.m_voiceModeWanted == VOICE_HEADSET &&
                g_netComms.m_voip != 0) {
         if (g_netComms.m_voiceMode == VOICE_OFF) {
             VoipSpeaker(g_netComms.m_voip, (unsigned)-1);
@@ -626,19 +628,19 @@ void CB3OnlineLobbyPage::UpdateVoIP()
                 unsigned char state = 0;
                 bool post = true;
                 switch (g_netComms.GetVoiceIcon()) {
-                case 0:
+                case VOICEICON_NONE:
                 case 1:
                 case 3:
-                    state = 0;
+                    state = VOICESTATE_NONE;
                     break;
-                case 4:
-                    state = 4;
+                case VOICEICON_OFF:
+                    state = VOICESTATE_OFF;
                     break;
-                case 2:
-                    state = 1;
+                case VOICEICON_HEADSET:
+                    state = VOICESTATE_HEADSET;
                     break;
-                case 5:
-                    state = 2;
+                case VOICEICON_SPEAKERS:
+                    state = VOICESTATE_SPEAKERS;
                     break;
                 default:
                     post = false;
@@ -759,7 +761,7 @@ void CB3OnlineLobbyPage::ShowLobbyMenu()
         m_ids[m_count] = ENTRY_GAME_OPTIONS;
         m_count++;
     }
-    if (info.m_mode == 1) {
+    if (info.m_mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE) {
         item = &m_items[m_count];
         item->text = g_textBank->strings[TEXT_SWITCH_TEAMS];
         item->disabled = false;
@@ -944,7 +946,7 @@ void CB3OnlineLobbyPage::UpdateNATData()
     }
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
-        if (p && p->m_natState != 3) {
+        if (p && p->m_natState != NATSTATE_CONNECTED) {
             m_allLinked = false;
             break;
         }
@@ -1043,8 +1045,8 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
                 m_params.m_params[2] &= ~PARAM_IN_LOBBY;
                 lobby->CLobbyClient::SetGameParams(&m_params);
                 m_state = STATE_UPDATING_PLAYER;
-                FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], 0xF, false);
-                m_nextScreen = 0x1E;
+                FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], ANSWER_NONE, false);
+                m_nextScreen = CFeFade::RESULT_CHOOSE_CAR;
                 return;
             case ENTRY_GAME_OPTIONS:
                 lobby->CLobbyClient::GetGameInfo(&m_gameInfo);
@@ -1052,8 +1054,8 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
                 m_params.m_params[2] &= ~PARAM_IN_LOBBY;
                 lobby->CLobbyClient::SetGameParams(&m_params);
                 m_state = STATE_UPDATING_PLAYER;
-                FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], 0xF, false);
-                m_nextScreen = 0x23;
+                FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], ANSWER_NONE, false);
+                m_nextScreen = CFeFade::RESULT_GAME_OPTIONS;
                 return;
             case ENTRY_SWITCH_TEAMS: {
                 lobby->CLobbyClient::GetGameParams(&m_params);
@@ -1065,7 +1067,7 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
                 m_params.m_params[2] = flags;
                 lobby->CLobbyClient::SetGameParams(&m_params);
                 m_state = STATE_UPDATING_PLAYER;
-                FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], 0xF, false);
+                FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], ANSWER_NONE, false);
                 m_nextScreen = NEXT_NONE;
                 return;
             }
@@ -1081,23 +1083,23 @@ void CB3OnlineLobbyPage::UpdateNormalPageMode()
                 lobby->CLobbyClient::SetGameParams(&params);
             }
                 m_state = STATE_UPDATING_PLAYER;
-                FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], 0xF, false);
-                m_nextScreen = 0x24;
+                FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], ANSWER_NONE, false);
+                m_nextScreen = CFeFade::RESULT_FRIENDS_LIST;
                 return;
             case ENTRY_LEAVE_GAME:
                 // "Leave the lobby?" with another text for the owner. One call per arm must stay.
                 m_state = STATE_LEAVE_QUESTION;
                 if (g_netSession.IsGameOwner() == true)
-                    FeSetPrompt(7, g_textBank->strings[TEXT_ASK_LEAVE_ENDS_SESSION], 5, false);
+                    FeSetPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_LEAVE_ENDS_SESSION], ANSWER_NO, false);
                 else
-                    FeSetPrompt(7, g_textBank->strings[TEXT_ASK_LEAVE_GAME], 5, false);
+                    FeSetPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_LEAVE_GAME], ANSWER_NO, false);
                 return;
             default:
                 return;
             }
         }
     }
-    if (input->menu.rep[kMenuBack].pressed != 0 && lobby->GetLobbyStatus() == 2)
+    if (input->menu.rep[kMenuBack].pressed != 0 && lobby->GetLobbyStatus() == LOBBYREQ_DONE)
         ShowRows();
 }
 bool OnlineConfirmPressed();
@@ -1164,12 +1166,12 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
         ShowPlayerMenu();
     }
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if (input->menu.rep[kMenuBack].pressed != 0 && lobby->GetLobbyStatus() == 2) {
+    if (input->menu.rep[kMenuBack].pressed != 0 && lobby->GetLobbyStatus() == LOBBYREQ_DONE) {
         m_state = STATE_LEAVE_QUESTION;
         if (g_netSession.IsGameOwner() == true)
-            FeSetPrompt(7, g_textBank->strings[TEXT_ASK_LEAVE_ENDS_SESSION], 5, false);
+            FeSetPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_LEAVE_ENDS_SESSION], ANSWER_NO, false);
         else
-            FeSetPrompt(7, g_textBank->strings[TEXT_ASK_LEAVE_GAME], 5, false);
+            FeSetPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_LEAVE_GAME], ANSWER_NO, false);
     } else if (input->menu.rep[kMenuY].pressed != 0) {
         ShowLobbyMenu();
     }
@@ -1220,9 +1222,9 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
                     m_state = STATE_ADDING_FRIEND;
                     int busy = g_buddyClient.AskFriend(m_playerName, (BuddyDoneT)FriendAddedCallback, this);
                     if (busy == 0)
-                        FeSetPrompt(0, g_textBank->strings[TEXT_ADDING_FRIEND], 0xF, false);
+                        FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_ADDING_FRIEND], ANSWER_NONE, false);
                     else
-                        FeSetPrompt(2, g_textBank->strings[TEXT_FRIEND_NOT_ADDED], 0, false);
+                        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_FRIEND_NOT_ADDED], ANSWER_OK, false);
                     return;
                 }
                 case ENTRY_SEND_MAIL:
@@ -1235,23 +1237,23 @@ void CB3OnlineLobbyPage::UpdateBuddyDetailsPageMode()
                     params.m_params[2] &= ~PARAM_IN_LOBBY;
                     g_netSession.m_lobby.SetGameParams(&params);
                     m_state = STATE_UPDATING_PLAYER;
-                    FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], 0xF, false);
+                    FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], ANSWER_NONE, false);
                     m_nextScreen = 0x2C;
                     return;
                 case ENTRY_BLOCK_MAIL:
                     m_state = STATE_BLOCK_QUESTION;
-                    FeSetPrompt(7, g_textBank->strings[TEXT_ASK_BLOCK_MESSAGES], 5, false);
+                    FeSetPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_BLOCK_MESSAGES], ANSWER_NO, false);
                     break;
                 case ENTRY_KICK:
                     m_state = STATE_KICK_QUESTION;
-                    FeSetPrompt(7, g_textBank->strings[TEXT_ASK_KICK_PLAYER], 5, false);
+                    FeSetPrompt(MSGBOX_YES_NO, g_textBank->strings[TEXT_ASK_KICK_PLAYER], ANSWER_NO, false);
                     break;
                 case ENTRY_FEEDBACK:
                     g_netSession.m_lobby.GetGameParams(&params);
                     params.m_params[2] &= ~PARAM_IN_LOBBY;
                     g_netSession.m_lobby.SetGameParams(&params);
                     m_state = STATE_UPDATING_PLAYER;
-                    FeSetPrompt(0, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], 0xF, false);
+                    FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_UPDATING_PLAYER_OPTIONS], ANSWER_NONE, false);
                     m_nextScreen = 0x2A;
                     return;
                 }
@@ -1277,13 +1279,13 @@ void CB3OnlineLobbyPage::ConfirmPrompt()
 }
 
 // FUNCTION: 0x000a1250 ?UpdateBuddyBanningMode@CB3OnlineLobbyPage@@
-// State 7 (the "block messages from this person?" prompt is up): yes (4) sends the request for the name at +0x50 and shows the
-// waiting or the error prompt (the buddy callback shows the result); no (5) goes back to the player's pop-up; 0 (the
-// result was confirmed) goes back to the rows.
+// STATE_BLOCK_QUESTION, "block messages from this person?": yes sends the request for m_playerName and shows the
+// waiting or the error prompt (the buddy callback shows the result); no goes back to the player's menu; OK on the
+// result goes back to the players.
 void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, !OnlineIsController());
-    if (result == 4) {
+    if (result == ANSWER_YES) {
         if (!g_sfx.m_started) {
             g_sfx.m_started = true;
             if (g_sfx.m_enabled)
@@ -1304,28 +1306,28 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
             const unsigned short *text = strings[TEXT_BLOCKING_MESSAGES];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[0].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-            if (g_promptButtons[0].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-            g_widgetMgr.m_messageBox.SetPromptTexts(0, text, button1, button2, 0xF, false);
+            if (g_promptButtons[MSGBOX_TEXT].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_TEXT].first]];
+            if (g_promptButtons[MSGBOX_TEXT].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_TEXT].second]];
+            g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_TEXT, text, button1, button2, ANSWER_NONE, false);
         } else {
             g_widgetMgr.m_messageBox.DoRelease();
             const unsigned short *const *strings = g_textBank->strings;
             const unsigned short *text = strings[TEXT_MESSAGES_NOT_BLOCKED];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[2].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-            if (g_promptButtons[2].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
+            if (g_promptButtons[MSGBOX_OK].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].first]];
+            if (g_promptButtons[MSGBOX_OK].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].second]];
+            g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, text, button1, button2, ANSWER_OK, false);
         }
-    } else if (result == 0) {
+    } else if (result == ANSWER_OK) {
         g_widgetMgr.m_messageBox.DoRelease();
         g_sfx.PlaySelect();
         ShowRows();
-    } else if (result == 5) {
+    } else if (result == ANSWER_NO) {
         g_widgetMgr.m_messageBox.DoRelease();
         m_state = STATE_PLAYER_MENU;
         g_sfx.PlayBack();
@@ -1333,18 +1335,18 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
 }
 
 // FUNCTION: 0x000a1450 ?PollKickPrompt@CB3OnlineLobbyPage@@
-// State 8 (the "kick this player?" prompt is up): yes (4) has the lobby remove the player named at +0x50 (reason 0) and
-// goes back to the rows, no (5) goes back to the player's pop-up.
+// STATE_KICK_QUESTION: yes has the lobby remove m_playerName (reason 0) and
+// goes back to the players, no goes back to the player's menu.
 void CB3OnlineLobbyPage::PollKickPrompt()
 {
     bool controller = OnlineIsController();
     int answer = g_widgetMgr.m_messageBox.Poll(0, !controller);
-    if (answer == 4) {
+    if (answer == ANSWER_YES) {
         g_widgetMgr.m_messageBox.DoRelease();
         g_netSession.m_lobby.KickPlayer(m_playerName, 0);
         ShowRows();
         PlayFeStartSound();
-    } else if (answer == 5) {
+    } else if (answer == ANSWER_NO) {
         g_widgetMgr.m_messageBox.DoRelease();
         m_state = STATE_PLAYER_MENU;
         g_sfx.PlayBack();
@@ -1354,7 +1356,7 @@ void OnlineLoadGameInfo();
 
 // FUNCTION: 0x000a1560 ?UpdateLaunchGame@CB3OnlineLobbyPage@@
 // The start of the race, in two halves. The owner presses Start when everybody is ready: the game is locked
-// (STATE_LOCKING). On every console, once the lobby says that the game has started (0x80000 of its flags): takes over the players and the
+// (STATE_LOCKING). On every console, once the lobby says that the game has started: takes over the players and the
 // event and shows "PLEASE WAIT, THE GAME IS ABOUT TO LAUNCH..." (STATE_LAUNCHING).
 void CB3OnlineLobbyPage::UpdateLaunchGame()
 {
@@ -1367,7 +1369,7 @@ void CB3OnlineLobbyPage::UpdateLaunchGame()
             m_state = STATE_LOCKING;
         }
     }
-    if ((g_netSession.m_lobby.m_game->m_sysFlags & 0x80000) != 0 && m_state != STATE_UPDATING_GAME &&
+    if ((g_netSession.m_lobby.m_game->m_sysFlags & LOBBYGAME_SYSFLAG_STARTED) != 0 && m_state != STATE_UPDATING_GAME &&
         m_state != STATE_UPDATING_MEAN && m_state != STATE_UPDATING_PLAYER) {
         g_numEventPlayers = m_numRows;
         g_netSession.RebuildPlayerList();
@@ -1376,7 +1378,7 @@ void CB3OnlineLobbyPage::UpdateLaunchGame()
         m_state = STATE_LAUNCHING;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
-        FeSetPrompt(0, g_textBank->strings[TEXT_GAME_ABOUT_TO_LAUNCH], 0xF, false);
+        FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_GAME_ABOUT_TO_LAUNCH], ANSWER_NONE, false);
     }
 }
 
@@ -1456,13 +1458,13 @@ void CB3OnlineLobbyPage::UpdateConfirmLeave()
 {
     bool controller = OnlineIsController();
     int answer = g_widgetMgr.m_messageBox.Poll(0, !controller);
-    if (answer == 4) {
+    if (answer == ANSWER_YES) {
         g_widgetMgr.m_messageBox.DoRelease();
-        FeSetPrompt(0, g_textBank->strings[TEXT_LEAVING_GAME], 0xF, false);
+        FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_LEAVING_GAME], ANSWER_NONE, false);
         m_state = STATE_LEAVING;
         g_netSession.m_lobby.LeaveCurrentGame();
         PlayFeStartSound();
-    } else if (answer == 5) {
+    } else if (answer == ANSWER_NO) {
         g_widgetMgr.m_messageBox.DoRelease();
         ShowRows();
         g_sfx.PlayBack();
@@ -1470,15 +1472,15 @@ void CB3OnlineLobbyPage::UpdateConfirmLeave()
 }
 
 // FUNCTION: 0x000a19b0 ?OnlineCheckLobbyReady@@
-// STATE_CAR_NOT_ALLOWED: OK on the message that the allowed cars have changed leads to the choice of a car (result 0x1E), once
+// STATE_CAR_NOT_ALLOWED: OK on the message that the allowed cars have changed leads to the choice of a car, once
 // the lobby has answered.
 void OnlineCheckLobbyReady()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     bool controller = OnlineIsController();
-    if (g_widgetMgr.m_messageBox.Poll(0, !controller) == 0 && lobby->GetLobbyStatus() == 2) {
+    if (g_widgetMgr.m_messageBox.Poll(0, !controller) == ANSWER_OK && lobby->GetLobbyStatus() == LOBBYREQ_DONE) {
         g_widgetMgr.m_messageBox.DoRelease();
-        g_feFade.m_result = 0x1E;
+        g_feFade.m_result = CFeFade::RESULT_CHOOSE_CAR;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -1818,23 +1820,23 @@ inline void CB3OnlineLobbyPage::SetRowRank(int row, int value, bool flagA, bool 
 }
 
 // FUNCTION: 0x000a28f0 ?SetPlayerHeadsetStatus@CB3OnlineLobbyPage@@
-// Shows the voice icon of the visible row `row`: 4 voice off, 2 through the speakers, 1 through a headset, 0 no icon.
+// Shows the voice icon of the visible row `row`; `flags` is a VOICESTATE_ (none: no icon).
 void CB3OnlineLobbyPage::SetPlayerHeadsetStatus(int row, unsigned char flags)
 {
     if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
-        if (flags & 4) {
+        if (flags & VOICESTATE_OFF) {
             m_cells[row + 1][PLAYER_COL_VOICE].draw = (PTableCellCb)DrawFeIcon;
             m_cells[row + 1][PLAYER_COL_VOICE].measure = (PTableCellCb)FeGetIconSize;
             m_cells[row + 1][PLAYER_COL_VOICE].record = &m_voiceIcons[row][VOICE_ICON_OFF];
             return;
         }
-        if (flags & 2) {
+        if (flags & VOICESTATE_SPEAKERS) {
             m_cells[row + 1][PLAYER_COL_VOICE].draw = (PTableCellCb)DrawFeIcon;
             m_cells[row + 1][PLAYER_COL_VOICE].measure = (PTableCellCb)FeGetIconSize;
             m_cells[row + 1][PLAYER_COL_VOICE].record = &m_voiceIcons[row][VOICE_ICON_SPEAKERS];
             return;
         }
-        if (flags & 1) {
+        if (flags & VOICESTATE_HEADSET) {
             m_cells[row + 1][PLAYER_COL_VOICE].draw = (PTableCellCb)DrawFeIcon;
             m_cells[row + 1][PLAYER_COL_VOICE].measure = (PTableCellCb)FeGetIconSize;
             m_cells[row + 1][PLAYER_COL_VOICE].record = &m_voiceIcons[row][VOICE_ICON_HEADSET];
@@ -2003,11 +2005,11 @@ void CB3OnlineLobbyPage::OnKeyboardDone()
                 g_widgetMgr.m_buddyDisplay.GetSelectedName(text);
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
-                FeSetPrompt(0, g_textBank->strings[TEXT_SENDING_MAIL], 0xF, false);
+                FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_SENDING_MAIL], ANSWER_NONE, false);
             } else {
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
-                FeSetPrompt(2, g_textBank->strings[TEXT_MAIL_NOT_DELIVERED], 0, false);
+                FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_MAIL_NOT_DELIVERED], ANSWER_OK, false);
             }
         } else {
             ShowRows();
@@ -2065,34 +2067,35 @@ void CB3OnlineLobbyPage::UpdateHints()
     unsigned __int64 mask;
     int kind;
     if (m_state == STATE_CHAT) {
-        mask = 0x40000104;
-        kind = 0xF;
+        mask = HINT_CLOSE | HINT_CHANGE | HINT_SELECT;
+        kind = PADARROW_ALL;
     } else {
-        mask = 0x100;
-        kind = 3;
+        mask = HINT_CHANGE;
+        kind = PADARROW_UP_DOWN;
         if ((m_state == STATE_MENU && !m_items[m_menuPos.pos].disabled) || m_state != STATE_MENU)
-            mask = 0x104;
+            mask = HINT_CHANGE | HINT_SELECT;
         if (m_state == STATE_PLAYERS) {
             mask |= 0x1000000000ui64;
-            if (lobby->GetLobbyStatus() == 2)
-                mask |= 1;
+            if (lobby->GetLobbyStatus() == LOBBYREQ_DONE)
+                mask |= HINT_BACK;
         } else {
             if (m_state == STATE_MENU) {
                 int item = FindEntry(ENTRY_LEAVE_GAME);
                 if (item != -1) {
                     int status = lobby->GetLobbyStatus();
-                    if (m_items[item].disabled == (status == 2))
-                        g_widgetMgr.m_vSelect.SetItemEnabled(item, lobby->GetLobbyStatus() == 2);
+                    if (m_items[item].disabled == (status == LOBBYREQ_DONE))
+                        g_widgetMgr.m_vSelect.SetItemEnabled(item, lobby->GetLobbyStatus() == LOBBYREQ_DONE);
                 }
             }
-            mask |= 1;
+            mask |= HINT_BACK;
         }
     }
+    // The owner's caption: press START, or what is missing for a start. The menu's entry follows.
     int idx;        // `refresh` is reached from both branches
     if (m_allCarsAllowed && m_allLinked && g_netSession.IsGameOwner() &&
-        g_netSession.m_numPlayers > 1 && !(lobby->m_game->m_sysFlags & 0x80000) && m_listBuilt &&
+        g_netSession.m_numPlayers > 1 && !(lobby->m_game->m_sysFlags & LOBBYGAME_SYSFLAG_STARTED) && m_listBuilt &&
         m_state != STATE_UPDATING_GAME && m_state != STATE_UPDATING_MEAN && m_state != STATE_UPDATING_PLAYER) {
-        mask |= 0x400;
+        mask |= HINT_START_GAME;
         g_widgetMgr.m_text.ShowCaption(&kHintPosition, &kHintPivot, TEXT_PRESS_START_TO_START_GAME, 28.0f);
         idx = FindEntry(ENTRY_START_GAME);
         if (idx != -1) {
@@ -2126,7 +2129,7 @@ void CB3OnlineLobbyPage::UpdateHints()
             if (hint->m_prompts == mask && hint->m_flagBoxFlags == kind)
                 return;
         } else {
-            hint->Prepare(0, 3);
+            hint->Prepare(0, PADARROW_UP_DOWN);
             if (!hint->m_active)
                 goto show;
         }
@@ -2247,7 +2250,7 @@ void CB3OnlineLobbyPage::RebuildList()
         if (_stricmp(e->m_name, m_playerName) == 0)
             foundSelf = true;
         int iconParam;      // the colour of the car's picture
-        if (info.m_mode == 1) {     // a road rage: the team's colour
+        if (info.m_mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE) {      // the team's colour
             if (e->m_redTeam) {
                 m_redTeamHasPlayer = true;
                 iconParam = 6;
@@ -2293,30 +2296,30 @@ void CB3OnlineLobbyPage::RebuildList()
     if (slot > -1) {
         int style;
         if (g_netComms.m_voip == 0) {
-            style = 0;
+            style = VOICEICON_NONE;
         } else {
             int status = VoipLocal(g_netComms.m_voip);
             if (status & VOIP_LOCAL_HEADSETOK) {
                 int mode = g_netComms.m_voiceMode;
-                if (mode == 1)
-                    style = 5;
+                if (mode == VOICE_SPEAKERS)
+                    style = VOICEICON_SPEAKERS;
                 else
-                    style = mode == 2 ? 4 : 2;
+                    style = mode == VOICE_OFF ? VOICEICON_OFF : VOICEICON_HEADSET;
             } else if (!(status & VOIP_LOCAL_NOHEADSET)) {
-                style = g_netComms.m_voiceMode == 1 ? 5 : 4;
+                style = g_netComms.m_voiceMode == VOICE_SPEAKERS ? VOICEICON_SPEAKERS : VOICEICON_OFF;
             } else {
-                style = 0;
+                style = VOICEICON_NONE;
             }
         }
         switch (style) {
-        case 2:
-            SetPlayerHeadsetStatus(m_ownRow, 1);
+        case VOICEICON_HEADSET:
+            SetPlayerHeadsetStatus(m_ownRow, VOICESTATE_HEADSET);
             break;
-        case 4:
-            SetPlayerHeadsetStatus(m_ownRow, 4);
+        case VOICEICON_OFF:
+            SetPlayerHeadsetStatus(m_ownRow, VOICESTATE_OFF);
             break;
-        case 5:
-            SetPlayerHeadsetStatus(m_ownRow, 2);
+        case VOICEICON_SPEAKERS:
+            SetPlayerHeadsetStatus(m_ownRow, VOICESTATE_SPEAKERS);
             break;
         default: {
             int row = m_ownRow;
@@ -2397,7 +2400,8 @@ void OnlineLoadGameInfo()
     g_onlineRaceType = info.m_mode;
     g_tourTrack = track.id;
     g_redTeamInfiniteBoost = info.m_redTeamInfiniteBoost == 1;
-    if (g_game.trackList.IsEnabled(track.id) && (info.m_mode == 0 || info.m_mode == 1)) {
+    if (g_game.trackList.IsEnabled(track.id) &&
+        (info.m_mode == CB3OnlineGameOptionsPage::MODE_RACE || info.m_mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE)) {
         g_onlineNumLaps = 1;
         return;
     }
@@ -2430,9 +2434,9 @@ int CB3OnlineLobbyPage::GetCarClass(CgsID id)
 
 // FUNCTION: 0x000a3c40 ?CheckCarClassLimit@CB3OnlineLobbyPage@@
 // Whether a player with the car `id` may race in the joined game: the game's series lock (0: any, 1: the class of the host's
-// car, n: class n - 2), against the car's class. `flag` = the player is in the red team, which has a lock of its own in a road
-// rage. Also false, once, for a guest when a lock has just been lifted: that sends the guest to the choice of a car.
-bool CB3OnlineLobbyPage::CheckCarClassLimit(CgsID id, bool flag)
+// car, n: class n - 2), against the car's class. The red team of a road rage has a lock of its own.
+// Also false, once, for a guest when a lock has just been lifted: that sends the guest to the choice of a car.
+bool CB3OnlineLobbyPage::CheckCarClassLimit(CgsID id, bool redTeam)
 {
     if (id == 0)
         return false;
@@ -2441,26 +2445,27 @@ bool CB3OnlineLobbyPage::CheckCarClassLimit(CgsID id, bool flag)
     g_netSession.m_lobby.GetGameInfo(&info);
     bool owner = g_netSession.IsGameOwner();
     int mode = info.m_mode;
-    unsigned char limit2 = info.m_redTeamSeriesLock;
+    unsigned char redLimit = info.m_redTeamSeriesLock;
     unsigned char limit = info.m_seriesLock;
     if (!owner && ((limit == 0 && m_seriesLock != 0) ||
-                   (limit2 == 0 && m_redTeamSeriesLock != 0 && mode == 1 && g_localPlayerKey.m_onRedTeam))) {
+                   (redLimit == 0 && m_redTeamSeriesLock != 0 && mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE &&
+                    g_localPlayerKey.m_onRedTeam))) {
         m_seriesLock = limit;
-        m_redTeamSeriesLock = limit2;
+        m_redTeamSeriesLock = redLimit;
         return false;
     }
-    unsigned sel = limit;
+    unsigned lock = limit;
     m_seriesLock = limit;
-    m_redTeamSeriesLock = limit2;
-    if (mode == 0 || mode == 1) {
-        if (vclass > 5)
+    m_redTeamSeriesLock = redLimit;
+    if (mode == CB3OnlineGameOptionsPage::MODE_RACE || mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE) {
+        if (vclass > 5)                 // the heavy vehicles are for the crash modes only
             return false;
-        if (mode == 1 && flag)
-            sel = limit2;
+        if (mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE && redTeam)
+            lock = redLimit;
     }
-    if (sel == 0)
+    if (lock == 0)
         return true;
-    if (sel == 1) {
+    if (lock == 1) {
         if (!g_netSession.IsGameOwner()) {
             CNetPlayer *host = g_netSession.FindPlayer(g_netSession.GetHostId());
             if (host != 0 && OnlinePlayerVehicle(host) != 0)
@@ -2472,7 +2477,7 @@ bool CB3OnlineLobbyPage::CheckCarClassLimit(CgsID id, bool flag)
         }
         return true;
     }
-    if (vclass == (int)(sel - 2))
+    if (vclass == (int)(lock - 2))
         return true;
     return false;
 }
@@ -2534,7 +2539,8 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
         g_netSession.m_lobby.GetGameInfo(&info);
         *m_optionsText = 0;
         mode = info.m_mode;
-        if (mode == 1) {
+        // The own team in a road rage, and the mode.
+        if (mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE) {
             if (g_localPlayerKey.m_onRedTeam)
                 p = AppendText(m_optionsText, g_textBank->strings[TEXT_YOU_ARE_ON_RED]);
             else
@@ -2543,25 +2549,28 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
         }
         p = AppendText(m_optionsText, g_textBank->strings[g_fe_modeTextIds[mode]]);
         p = WStrNCat(p, 0x100, g_textBank->strings[TEXT_DASH]);
-        if (mode == 0 || mode == 1) {
+        // The track or the crash event.
+        if (mode == CB3OnlineGameOptionsPage::MODE_RACE || mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE) {
             int index = FindTrackIndex(InfoId(info.m_trackLo, info.m_trackHi));
             int id;
             if (index > -1)
                 id = g_trackTextIds[index];
             else
-                id = 0x4E9;
+                id = TEXT_UNKNOWN_TRACK;
             p = WStrNCat(p, 0x100, g_textBank->strings[id]);
         } else {
             int id = FindCrashEventIndex(InfoId(info.m_eventLo, info.m_eventHi));
             if (id >= 0)
-                id += 0x5AD;
+                id += TEXT_CRASH_EVENT_NAME;
             else
-                id = 0x47B;     // "unknown"
+                id = TEXT_LOBBY_INVALID_GAME_ID;
             p = WStrNCat(p, 0x100, g_textBank->strings[id]);
         }
         p = WStrNCat(p, 0x100, g_textBank->strings[TEXT_DASH]);
         bool trackEnabled = g_game.trackList.IsEnabled(InfoId(info.m_trackLo, info.m_trackHi));
-        if ((!trackEnabled || (mode != 0 && mode != 1)) && mode != 2) {
+        // The laps or rounds.
+        if ((!trackEnabled || (mode != CB3OnlineGameOptionsPage::MODE_RACE && mode != CB3OnlineGameOptionsPage::MODE_ROAD_RAGE)) &&
+            mode != CB3OnlineGameOptionsPage::MODE_TEAM_CRUSH) {
             unsigned char count = info.m_numLaps;
             int laps = count;
             UTF16 *out = p;
@@ -2572,7 +2581,7 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
             }
             p = IntToWStr(out, laps, 1, 0);
             p = WStrNCat(p, 0x100, space);
-            if (mode == 0 || mode == 1) {
+            if (mode == CB3OnlineGameOptionsPage::MODE_RACE || mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE) {
                 if (count == 1)
                     p = WStrNCat(p, 0x100, g_textBank->strings[TEXT_LAP_SINGULAR]);
                 else
@@ -2585,11 +2594,12 @@ void CB3OnlineLobbyPage::BuildGameOptionsText()
             }
             p = WStrNCat(p, 0x100, g_textBank->strings[TEXT_DASH]);
         }
-        if (mode == 1 && g_localPlayerKey.m_onRedTeam)
+        if (mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE && g_localPlayerKey.m_onRedTeam)
             limit = (unsigned char)info.m_redTeamSeriesLock;
         else
             limit = (unsigned char)info.m_seriesLock;
     }
+    // The cars allowed; with a lock on the owner's car, the class of that car.
     if (limit == 1) {
         CgsID vehicle;
         if (g_netSession.IsGameOwner()) {

@@ -541,21 +541,21 @@ int LobbyErrorTextId(int code)
         return TEXT_ASK_RECONNECT;
     case 1:
         return TEXT_ASK_RECONNECT;
-    case 2:
+    case ONLINEERROR_USER_NAME:
         return TEXT_LOBBY_USER_NAME_INVALID;
-    case 3:
+    case ONLINEERROR_PARAMETER:
         return TEXT_LOBBY_INVALID_PARAMETER;
-    case 4:
+    case ONLINEERROR_NOT_CONNECTED:
         return TEXT_LOBBY_NOT_CONNECTED;
-    case 6:
+    case ONLINEERROR_NO_SLOTS:
         return TEXT_LOBBY_NO_PLAYER_SLOTS;
-    case 7:
+    case ONLINEERROR_PASSWORD:
         return TEXT_LOBBY_PASSWORD_INVALID;
-    case 12:
+    case ONLINEERROR_NOT_AUTHORISED:
         return TEXT_LOBBY_USER_NOT_AUTHORIZED;
-    case 13:
+    case ONLINEERROR_TIMEOUT:
         return TEXT_LOBBY_TIMEOUT;
-    case 14:
+    case ONLINEERROR_CANCELLED:
         return TEXT_LOBBY_CANCELLED;
     case 15:
         return TEXT_ASK_RECONNECT;
@@ -568,22 +568,24 @@ int LobbyErrorTextId(int code)
 }
 
 // FUNCTION: 0x000fed70
-// True for the types 8, 12 and 20, probably those that must arrive. It is only used as g_netTypeHook, whose callers do
-// nothing with the answer.
+// True for the cars, the results and the state of the game mode, probably because those must arrive. It is only used as
+// g_netTypeHook, whose callers do nothing with the answer.
 bool IsReliableMsgType(int type)
 {
     switch (type) {
-    case 1: case 2: case 3: case 4: case 5: case 6: case 7:
+    case NETMSGTYPE_CLOCK: case NETMSGTYPE_VOICE: case NETMSGTYPE_HEADSET: case NETMSGTYPE_NAT_TEST:
+    case NETMSGTYPE_NAT_5: case NETMSGTYPE_CONNECT: case 7:
         return false;
-    case 8:
+    case NETMSGTYPE_CAR:
         return true;
-    case 9: case 10: case 11:
+    case NETMSGTYPE_PEERS: case NETMSGTYPE_HELLO: case NETMSGTYPE_START:
         return false;
-    case 12:
+    case NETMSGTYPE_RESULT:
         return true;
-    case 13: case 14: case 15: case 16: case 17: case 18: case 19:
+    case NETMSGTYPE_PING: case NETMSGTYPE_PONG: case NETMSGTYPE_KEEP_ALIVE: case NETMSGTYPE_NEW_HOST:
+    case NETMSGTYPE_VOICE_STATE: case NETMSGTYPE_SNAP_HEADER: case NETMSGTYPE_SNAP_BLOCK:
         return false;
-    case 20:
+    case NETMSGTYPE_MODE_STATUS:
         return true;
     }
     return false;

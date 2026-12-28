@@ -39,6 +39,15 @@ enum ERigAim
     RIGAIM_POINT = 6            // the point at m_aimAngle and m_aimDistance from the car
 };
 
+// How a rig moves (CCamRig::m_mode).
+enum ERigMove
+{
+    RIGMOVE_ROAD         = 0,   // with the car's place on the road (SubjectEye), at a fixed height above the ground; glides to m_goal
+    RIGMOVE_CAR          = 1,   // with the car itself, at most so high above the road
+    RIGMOVE_STILL        = 2,
+    RIGMOVE_STILL_PUSHED = 3    // stands still, but scenery between it and the car moves it forward for good
+};
+
 // The rig. CB3ClusterRig (race/flowrecord.h) is the same object, seen from the crash camera.
 struct __declspec(align(16)) CCamRig
 {
@@ -56,14 +65,14 @@ struct __declspec(align(16)) CCamRig
     float      m_aimAngle;      // +0xC0 the same, degrees
     int        m_stream;        // +0xC4 index of the world stream and of the crash record (g_flowRecords)
     int        m_aim;           // +0xC8 ERigAim
-    int        m_mode;          // +0xCC what Refresh does each frame: 0 moves with the car's eye point, 1 with the car, else nothing
+    int        m_mode;          // +0xCC ERigMove
     bool       m_onCrossLine;     // +0xD0 the height comes from the road's cross line instead of the ground
 
     void Refresh();                                                 // 0x15A790
     void Prepare(float aspect);                                     // 0x15A970
 
     // 0x159D60: this on the stack, mode=EAX, owner=ECX, pos=EDX, the rest on the stack, ret 0x18.
-    void Start(int mode, CRigOwner *owner, const CVec4 *pos, int a, float f, int b, int c, bool flag);
+    void Start(int mode, CRigOwner *owner, const CVec4 *pos, int aim, float fov, int aspect, int stream, bool onCrossLine);
     void Resume(float aspect);                                      // 0x15A030 (this=EDI, ret 4; the caller pushes the raw dword)
     void UpdateLookPoint();                                         // 0x15A710
     void Export(CCamOut *out);                                      // 0x15B100

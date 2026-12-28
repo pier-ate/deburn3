@@ -30,6 +30,38 @@
 
 struct CHudSprite;
 
+// CB3HUD::state: what the player's view shows. Each state has its own widgets (g_hudStateMasks).
+enum EHudState
+{
+    HUDSTATE_NOTHING   = 0,
+    HUDSTATE_DRIVING   = 1,
+    HUDSTATE_CRASH     = 2,                 // the player's car is wrecked
+    HUDSTATE_TAKEDOWN  = 3,                 // the camera shows the player's victim
+    HUDSTATE_RACE_OVER = 4,
+    HUDSTATE_ALL       = 5,
+    HUDSTATE_NONE      = 6                  // CB3HUD::pending: no change waits
+};
+
+// The colours of a SetPromptText text (its colourStyle).
+enum EPromptStyle
+{
+    PROMPTSTYLE_PLAIN  = 0,                 // the sprite's colour
+    PROMPTSTYLE_GOLD   = 1,
+    PROMPTSTYLE_SILVER = 2,
+    PROMPTSTYLE_BRONZE = 3,
+    PROMPTSTYLE_RED    = 4,                 // from red to yellow: bad news
+    PROMPTSTYLE_INFO   = 5                  // kInfoColourLeft to kInfoColourRight
+};
+
+// How a SetPromptText text is drawn (its type).
+enum EPromptType
+{
+    PROMPTTYPE_STILL     = 0,
+    PROMPTTYPE_TURNING   = 1,               // by an angle
+    PROMPTTYPE_ARRIVING  = 2,               // letter by letter with a bulge that runs along the text
+    PROMPTTYPE_DISSOLVING = 3               // the letters hop, fall and fade
+};
+
 typedef void (*HudDrawFn)(CHudSprite *spr, void *ctx);
 
 // A sprite/text node from a view's pool (0x1C6850 returns node+8).
@@ -78,7 +110,7 @@ struct CHudSprite
     }
 
     // Lay out a prompt string in a font (0x0005AA60).
-    void SetPromptText(struct CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int a, int b, int c, float height, const wchar_t *text, int d, float maxWidth);
+    void SetPromptText(struct CFont *font, const CVec2 *pos, const CVec2 *pivot, const CVec4 *colour, int style, int sizeIndex, int type, float height, const wchar_t *text, int ignoreSizeCodes, float maxWidth);
     // For text in a given font call ((CFeSpriteDef *)spr)->SetupFontText (0x1C1B20, frontend/feicons.h).
 };
 

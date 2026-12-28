@@ -59,7 +59,7 @@ bool CAIPlanner::InitSteering()
     m_wantsDrift = false;
     m_steering = true;
     m_aheadOfPlayer = 0;
-    m_attackMode = 0;
+    m_attackMode = ATTACK_NONE;
     m_attackTarget = 0;
     m_ignoreAvoidSpeed = false;
     if (!Prepare())
@@ -106,7 +106,7 @@ void CAIPlanner::UpdateSteering(bool keep)
     UpdateAheadOfPlayer();
     UpdateAttack();
     bool corner;
-    if (m_cornerKind == 0 && (m_cornerStage == 1 || m_cornerStage == 2))
+    if (m_cornerKind == CORNER_REAL && (m_cornerStage == CORNERSTAGE_APEX || m_cornerStage == CORNERSTAGE_END))
         corner = true;
     else
         corner = false;
@@ -255,10 +255,10 @@ void CAIPlanner::UpdateAheadOfPlayer()
 
 // FUNCTION: 0x0016af10
 // Picks the chased racer (m_chasedRacer) as the attack target when one of the two rubs along the other, this
-// racer is in attack mode, or the target goes at least 100 mph. Outside attack mode a target that boosts is left alone.
+// is a road rage, or the target goes at least 100 mph. Outside road rage a target that boosts is left alone.
 void CAIPlanner::UpdateAttack()
 {
-    m_attackMode = 0;
+    m_attackMode = ATTACK_NONE;
     if (g_raceState.numLocal)
         if (m_attacking) {
             if (m_chasedRacer == 0)
@@ -266,13 +266,13 @@ void CAIPlanner::UpdateAttack()
             int slot = m_chasedRacer->progress.slot;
             CCarEntity *car = (CCarEntity *)g_racerSlots[slot].m_object;
             int attacking = m_racer->progress.attackMode;
-            if (attacking == 0) {
-                if (attacking == 0 && m_chasedRacer->progress.boostBar.m_boosting)
+            if (attacking == AIMODE_NORMAL) {
+                if (attacking == AIMODE_NORMAL && m_chasedRacer->progress.boostBar.m_boosting)
                     return;
             }
             if (slot != m_racer->progress.rubbingSlot) {
                 if (m_racer->progress.slot != m_chasedRacer->progress.rubbingSlot) {
-                    if (attacking == 0) {
+                    if (attacking == AIMODE_NORMAL) {
                         if (car->m_speed * kMpsToMph < kHundred) {
                             return;
                         }
@@ -280,7 +280,7 @@ void CAIPlanner::UpdateAttack()
                 }
             }
             m_attackTarget = m_chasedRacer;
-            m_attackMode = (m_matchSpeed != 0) + 4;
+            m_attackMode = (m_matchSpeed != 0) + 4;      // ATTACK_CATCH_UP or ATTACK_MATCH_SPEED
         }
 }
 

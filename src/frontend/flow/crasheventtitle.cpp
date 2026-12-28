@@ -38,7 +38,7 @@ void CB3CrashIntroState::OnMessage(int msg, int a, int b, int c)
 
     case STATEMSG_NOTIFY:
         switch (b) {
-        case 2: {
+        case CFeFade::RESULT_DONE_2: {
             CB3StageLogic *mode = g_session->mode;
             mode->StartLoadingTrack();
             break;

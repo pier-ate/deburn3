@@ -62,10 +62,10 @@ void FormatBankText(unsigned short *out, ...)
 static inline CFeListPos *EntryList(CB3MyBurnoutPage *s) { return &s->m_list; }
 
 // CFeListPos::Prev (0xCBDA0) is inlined here; Next (0xCBDC0) is called.
-static inline bool ListPrev(CFeListPos *l)
+static inline bool ListPrev(CFeListPos *list)
 {
-    if (l->pos != 0) {
-        l->pos--;
+    if (list->pos != 0) {
+        list->pos--;
         return true;
     }
     return false;
@@ -84,7 +84,7 @@ bool CB3MyBurnoutPage::Activate()
     ApplyProfile(g_profile);
     memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
     m_list.pos = m_selection;
-    m_list.count = 7;
+    m_list.count = NUM_ENTRIES;
     // Every entry must be written through a pointer of its own.
     CMenuItem *items = m_items;
     items->text = g_textBank->strings[TEXT_PROGRESS];
@@ -116,9 +116,9 @@ bool CB3MyBurnoutPage::Activate()
     seventh->isNew = false;
     m_808 = -1;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, items, false, 192.0f, false);
-    g_widgetMgr.m_heading.SetText(14, g_textBank->strings[TEXT_SELECT_OPTION]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SELECT_OPTION]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[TEXT_HELP_DRIVER_DETAILS];
     g_singleHelp.list.pos = 0;
@@ -130,7 +130,7 @@ bool CB3MyBurnoutPage::Activate()
 }
 
 // FUNCTION: 0x0007c060
-// While idle: accept leaves through the fade-out (phase 3), back leaves (phase 4), up/down move the
+// While the screen is shown: accept opens the entry, back leaves, up/down move the
 // selection and rebuild the panel beside the menu.
 void CB3MyBurnoutPage::Update()
 {
@@ -140,23 +140,23 @@ void CB3MyBurnoutPage::Update()
     if (player->menu.rep[kMenuAccept].pressed) {
         m_selection = EntryList(this)->pos;
         g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
+        g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
     } else if (player->menu.rep[kMenuBack].pressed) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         PlayFeBackSound();
     } else {
-        // Up and down must share this one body, with `l` set inside each test.
-        CFeListPos *l;
-        if ((player->menu.rep[kMenuUp].pressed && ListPrev(l = EntryList(this))) ||
-            (player->menu.rep[kMenuDown].pressed && (l = EntryList(this))->Next())) {
-            m_selection = l->pos;
+        // Up and down must share this one body, with `list` set inside each test.
+        CFeListPos *list;
+        if ((player->menu.rep[kMenuUp].pressed && ListPrev(list = EntryList(this))) ||
+            (player->menu.rep[kMenuDown].pressed && (list = EntryList(this))->Next())) {
+            m_selection = list->pos;
             ShowPanel(m_selection);
         }
     }
@@ -245,9 +245,9 @@ static __forceinline void FormatStat(UTF16 *dst, int value, UTF16 separator)
 }
 
 // FUNCTION: 0x0007c210 ?ShowStats@CB3MyBurnoutPage@@QAEXH@Z
-// Fills the five label/value rows of the stats list for entry `sel`: 0 is the
-// profile summary (percent complete, events, Burnout points, takedowns, crash damage), 1 what has been collected (trophies,
-// cars, signature takedowns ...) with an icon in the middle column; then shows the list (g_widgetMgr+0x49D0).
+// Fills the five label/value rows of the stats list for entry `sel`: PROGRESS has the
+// profile summary (percent complete, events, Burnout points, takedowns, crash damage), REWARDS what has been collected
+// (trophies, cars, signature takedowns ...) with an icon in the middle column; then shows the list (g_widgetMgr+0x49D0).
 // Cells and calls must be indexed as row * 3 + col at every use, and one `row` must serve all loops.
 void CB3MyBurnoutPage::ShowStats(int sel)
 {
@@ -256,7 +256,8 @@ void CB3MyBurnoutPage::ShowStats(int sel)
     int row;
 #define FormatPair(out, a, b) FormatPairAt(pair, (out), (a), (b))
     switch (sel) {
-    case 1: {
+    case ENTRY_REWARDS: {
+        // How much of each kind the player has, and of how many.
         m_statNames[0] = g_textBank->strings[TEXT_TROPHIES];
         int done = 0;
         for (int i = 0; i < 4; i++)
@@ -271,6 +272,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
         FormatPair(m_statTexts[3], g_calculatedData.m_numSpecialGold, 10);
         m_statNames[4] = g_textBank->strings[TEXT_CRASH_HEADLINES];
         FormatPair(m_statTexts[4], g_calculatedData.m_numHeadlines, 10);
+        // The table: name, picture, figure.
         InitStatsList(this);
         for (row = 0; row < m_statGrid.rows; row++) {
             for (int col = 0; col < m_statGrid.cols; col++) {
@@ -310,7 +312,8 @@ void CB3MyBurnoutPage::ShowStats(int sel)
         }
         break;
     }
-    case 0: {
+    case ENTRY_PROGRESS: {
+        // The profile's totals.
         m_statNames[0] = g_textBank->strings[TEXT_PERCENT_COMPLETE];
         FormatStat(m_statTexts[0], g_calculatedData.m_percentComplete, 0);
         m_statNames[1] = g_textBank->strings[TEXT_STAT_EVENTS_COMPLETED];
@@ -321,6 +324,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
         FormatStat(m_statTexts[3], g_calculatedData.m_offlineTakedowns + (int)rec->onlineTakedowns, g_thousandSep);
         m_statNames[4] = g_textBank->strings[TEXT_STAT_CRASH_DAMAGE];
         FormatMoney(m_statTexts[4], rec->crashDamage);
+        // The table: name, nothing to see, figure.
         InitStatsList(this);
         for (row = 0; row < m_statGrid.rows; row++) {
             for (int col = 0; col < m_statGrid.cols; col++) {
@@ -359,7 +363,7 @@ void CB3MyBurnoutPage::ShowStats(int sel)
 
 // FUNCTION: 0x0007cb90
 // Rebuilds the panel beside the menu for entry `sel`: closes the two widgets, then shows figures for PROGRESS and REWARDS
-// (0 and 1, by 0x7C210), a picture for 2 to 5 and nothing for EXTRAS (6). There is no entry 7.
+// (ShowStats), a picture for the next four and nothing for EXTRAS. There is no entry 7.
 void CB3MyBurnoutPage::ShowPanel(int sel)
 {
     if (g_widgetMgr.m_table.m_active)
@@ -367,28 +371,28 @@ void CB3MyBurnoutPage::ShowPanel(int sel)
     if (g_widgetMgr.m_imageRow.m_active)
         g_widgetMgr.m_imageRow.Release();
     switch (sel) {
-    case 0:
-    case 1:
-    case 7:
+    case ENTRY_PROGRESS:
+    case ENTRY_REWARDS:
+    case NUM_ENTRIES:
         ShowStats(sel);
         return;
-    case 3: {
-        int id = 0x84;
+    case ENTRY_PROFILE: {
+        int id = FEICON_MEMORY_CARD;
         g_widgetMgr.m_imageRow.Setup(&g_driverPictureColour.x, 1, &id, &g_driverPicturePos.x, &g_driverPicturePivot.x, &g_driverPictureSize.x, &g_driverPictureUV0.x, &g_driverPictureUV1.x);
         break;
     }
-    case 4: {
-        int id = 0x85;
+    case ENTRY_SETTINGS: {
+        int id = FEICON_TOOLBOX;
         g_widgetMgr.m_imageRow.Setup(&g_driverPictureColour.x, 1, &id, &g_driverPicturePos.x, &g_driverPicturePivot.x, &g_driverPictureSize.x, &g_driverPictureUV0.x, &g_driverPictureUV1.x);
         break;
     }
-    case 5: {
-        int id = 0x86;
+    case ENTRY_TRAINING: {
+        int id = FEICON_TRAINING_CAR;
         g_widgetMgr.m_imageRow.Setup(&g_driverPictureColour.x, 1, &id, &g_driverPicturePos.x, &g_driverPicturePivot.x, &g_driverPictureSize.x, &g_driverPictureUV0.x, &g_driverPictureUV1.x);
         break;
     }
-    case 2: {
-        int id = 0x88;
+    case ENTRY_RECORDS: {
+        int id = FEICON_GLOBE;
         g_widgetMgr.m_imageRow.Setup(&g_driverPictureColour.x, 1, &id, &g_driverPicturePos.x, &g_driverPicturePivot.x, &g_driverPictureSize.x, &g_driverPictureUV0.x, &g_driverPictureUV1.x);
         break;
     }
@@ -407,14 +411,14 @@ struct SNumberArg
 void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *format, const int *rest)
 {
     char text[32];
-    SNumberArg a, b;
-    a.text = 0;
+    SNumberArg first, second;
+    first.text = 0;
     sprintf(text, "%d", *args);
-    Utf8ToUnicode(text, a.buf, 30);
-    b.text = 0;
+    Utf8ToUnicode(text, first.buf, 30);
+    second.text = 0;
     sprintf(text, "%d", *rest);
-    Utf8ToUnicode(text, b.buf, 30);
-    WStrFormat(out, format, a.text ? a.text : a.buf, b.text ? b.text : b.buf, 0, 0);
+    Utf8ToUnicode(text, second.buf, 30);
+    WStrFormat(out, format, first.text ? first.text : first.buf, second.text ? second.text : second.buf, 0, 0);
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

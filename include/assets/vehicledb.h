@@ -14,6 +14,21 @@ struct CChallengeStage                  // track/series.h's CSeriesStage is the 
     CgsID id;                           // +0x08 the event: one of g_events or g_crashEventIds
 };
 
+enum { CHALLENGEKIND_SERIES = 2 };      // CChallengeInfo::kind: a series for points
+
+// CChallengeInfo::flags, what opens an event (EvaluateChallengeUnlocking, profile/profile.cpp). 0 = always open.
+enum
+{
+    kChallengeAfterPrevious = 0x01,     // the event before it has a medal
+    kChallengeNeedsPoints   = 0x02,     // the profile has `need` Burnout Points
+    kChallengeNeedsGold     = 0x04,     // where another event counts, only its gold medal does
+    kChallengeByKeys        = 0x08,     // all the events of keys[] have a medal ..
+    kChallengeAnyKey        = 0x10,     // .. or any one of them
+    kChallengeSameGroup     = 0x20,     // looks at the earlier events of the same group
+    kChallengeGivenGold     = 0x1C00    // the profile gets its gold medal as a present
+};
+enum { kNoChallengeKey = 0xFF };        // an unused entry of CChallengeInfo::keys
+
 struct CChallengeInfo                   // 0x40 bytes; track/series.h's CSeriesInfo is the same record
 {
     char          pad00[0x10];

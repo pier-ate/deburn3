@@ -55,13 +55,13 @@ void CB3TableSelectComponent::UpdateFrame(int arg)
             CVec2 pivot, tmp2;
             CVec2 pos = *FeTextCharPos(m_table, &pivot, m_firstCell + index);
             pos.x -= 2.0f;
-            CVec2 sz = *FeTextCharSize(m_table, &tmp2, m_firstCell + v->m_shown);
-            sz.x += 4.0f;
+            CVec2 size = *FeTextCharSize(m_table, &tmp2, m_firstCell + v->m_shown);
+            size.x += 4.0f;
             if (!m_bar)
                 m_bar = g_feFade.m_texDict.Alloc(root, m_layer);
             pivot.x = 0.0f;
             pivot.y = 0.0f;
-            m_bar->SetupText(&pos, &pivot, &sz, 0x20, 0.0f);
+            m_bar->SetupText(&pos, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
         }
     }
 }

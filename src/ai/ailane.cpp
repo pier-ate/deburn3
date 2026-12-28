@@ -68,7 +68,7 @@ static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, u
 {
     while (count != 0) {
         count--;
-        if ((t->m_nodes[from].m_flags & 7) == 5)
+        if ((t->m_nodes[from].m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED)
             return false;
         from++;
         if (from >= t->m_count) {
@@ -102,20 +102,20 @@ float CRoadSegView::GetFwdFrac(unsigned short idx, CWorldPos *ctx)
 {
     const CAILaneLink *e = (const CAILaneLink *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
     const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
-    unsigned short ia = e[0].m_a, ib = e[0].m_b, ic = e[1].m_a, id = e[1].m_b;
+    unsigned short ptA = e[0].m_a, ptB = e[0].m_b, ptC = e[1].m_a, ptD = e[1].m_b;
     CVec2 A, B, C, D, pos;
-    A.x = pts[ia].x; A.y = pts[ia].z;
-    B.x = pts[ib].x; B.y = pts[ib].z;
-    C.x = pts[ic].x; C.y = pts[ic].z;
-    D.x = pts[id].x; D.y = pts[id].z;
+    A.x = pts[ptA].x; A.y = pts[ptA].z;
+    B.x = pts[ptB].x; B.y = pts[ptB].z;
+    C.x = pts[ptC].x; C.y = pts[ptC].z;
+    D.x = pts[ptD].x; D.y = pts[ptD].z;
     pos.x = ((const CVec4 *)ctx)->x; pos.y = ((const CVec4 *)ctx)->z;
     CVec2 a, b, c, d;
-    if (ic == id) {
+    if (ptC == ptD) {
         a = pos - A;                    // p
         b = B - A;                      // the long edge
         c = C - A;                      // the side
         return RoadCross(a, b) / RoadCross(c, b);
-    } else if (ia == ib) {
+    } else if (ptA == ptB) {
         a = pos - C;
         b = D - C;
         c = A - C;
@@ -125,14 +125,14 @@ float CRoadSegView::GetFwdFrac(unsigned short idx, CWorldPos *ctx)
         b = pos - A;                    // p
         c = B - A;                      // u
         d = C - A;                      // v
-        float qa = RoadCross(a, d);
-        float qb = RoadCrossAdd(RoadCross(b, a), c, d);
-        float qc = RoadCross(b, c);
-        float disc = qb * qb - qc * qa * 4.0f;
+        float coefA = RoadCross(a, d);
+        float coefB = RoadCrossAdd(RoadCross(b, a), c, d);
+        float coefC = RoadCross(b, c);
+        float disc = coefB * coefB - coefC * coefA * 4.0f;
         float root = Sqrt(disc);
-        if (Abs(qa) < kHundredth)
-            return 0.0f - qc / qb;
-        return (root - qb) / (qa * 2.0f);
+        if (Abs(coefA) < kHundredth)
+            return 0.0f - coefC / coefB;
+        return (root - coefB) / (coefA * 2.0f);
     }
 }
 
@@ -143,15 +143,15 @@ float CRoadSegView::GetFwdFracByMiddle(unsigned short idx, CWorldPos *ctx)
 {
     const CAILaneLink *e = (const CAILaneLink *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
     const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
-    CVec4 hi = Vec4Add(pts[e[1].m_b], pts[e[1].m_a]) * 0.5f;
-    CVec4 lo = Vec4Add(pts[e[0].m_b], pts[e[0].m_a]) * 0.5f;
+    CVec4 nextMiddle = Vec4Add(pts[e[1].m_b], pts[e[1].m_a]) * 0.5f;
+    CVec4 middleHere = Vec4Add(pts[e[0].m_b], pts[e[0].m_a]) * 0.5f;
     CVec4 d;
-    d.v = _mm_sub_ps(hi.v, lo.v);
+    d.v = _mm_sub_ps(nextMiddle.v, middleHere.v);
     float len = d.Length();
     if (IsNearZero(len))
         return 0.0f;
     CVec4 off;
-    off.v = _mm_sub_ps(((const CVec4 *)ctx)->v, lo.v);
+    off.v = _mm_sub_ps(((const CVec4 *)ctx)->v, middleHere.v);
     float t = off.Length() / len;
     return ClampF(t, 0.0f, 1.0f);
 }
@@ -167,12 +167,12 @@ bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short sta
 }
 
 // FUNCTION: 0x00173c60
-// True if none of the `count` nodes from `from` is of kind 5 (not drivable). A track that does not loop is clear past its end.
+// True if none of the `count` nodes from `from` is blocked (NODEKIND_BLOCKED). A track that does not loop is clear past its end.
 bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
 {
     while (count != 0) {
         count--;
-        if ((m_nodes[from].m_flags & 7) == 5)
+        if ((m_nodes[from].m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED)
             return false;
         from++;
         if (from >= m_count) {
@@ -185,7 +185,7 @@ bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
 }
 
 // FUNCTION: 0x00173cb0
-// Walks every segment (g_trackDataTables[5] of them) that does not start on a kind-5 node, and every node of
+// Walks every segment (g_trackDataTables[5] of them) that does not start on a blocked node, and every node of
 // its track: the middle of the lane between it and the next node (the mean of the four corner points) is compared
 // with `pos` by squared distance. The best segment/node are written to the outputs (*outFlag = 0 with them).
 // `side` is never read (0x176290 passes the planner's +0x290 for it).
@@ -199,15 +199,15 @@ void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNod
         float best = 3.402823466e+38f;
         for (int s = 0; s < g_trackDataTables[5]; s++) {
             CRoadSeg *seg = &g_roadSegs[s];
-            if ((seg->m_track->m_nodes[0].m_flags & 7) == 5)
+            if ((seg->m_track->m_nodes[0].m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED)
                 continue;
             for (int i = 0; i < seg->m_track->m_count; i++) {
                 const CAILaneLink *e = (const CAILaneLink *)seg->m_track->m_points + i;
                 const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
-                float q = 0.25f;
+                float quarter = 0.25f;
                 CVec4 sum = Vec4Add(Vec4Add(Vec4Add(pts[e[0].m_a], pts[e[0].m_b]), pts[e[1].m_a]), pts[e[1].m_b]);
                 CVec4 d;
-                d.v = _mm_sub_ps(_mm_mul_ps(sum.v, _mm_load1_ps(&q)), pos->v);
+                d.v = _mm_sub_ps(_mm_mul_ps(sum.v, _mm_load1_ps(&quarter)), pos->v);
                 float dist = d.Dot(d);
                 if (best > dist) {
                     *outSeg = seg;
@@ -223,8 +223,7 @@ void FindClosestDriveableAILaneSegment(CRoadSeg **outSeg, unsigned short *outNod
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x00173e40
 // Which of the four lane edges around link `node` of the view the position `pos` is on the outer side of
-// (further than `thr` along the edge's normalised right vector): 4 = past the far end, 8 = behind the near
-// end, 1 / 2 = beyond the edge on side 0 / 1. Caller 0x170b30.
+// (further than `thr` along the edge's normalised right vector), as EOutside flags. Caller 0x170b30.
 unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 {
     CONV_STACK(node);
@@ -238,36 +237,36 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], right)
         if (d > thr)
-            flags = 4;
+            flags = OUTSIDE_AHEAD;
     }
     if (Right0(node, &right)) {
         right.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], right)
         if (d > thr)
-            flags |= 1;
+            flags |= OUTSIDE_SIDE0;
     }
     if (Right1(node, &right)) {
         right.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], right)
         if (d > thr)
-            flags |= 2;
+            flags |= OUTSIDE_SIDE1;
     }
     if (AILaneRight3(node, this, &right)) {
         right.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], right)
         if (d > thr)
-            flags |= 8;
+            flags |= OUTSIDE_BEHIND;
     }
     return flags;
 }
 #pragma inline_depth()
 
 // FUNCTION: 0x00174050
-// Classifies the node `node` of the segment against the position `ctx` (a CVec4): returns a mask: 4 = continue
-// forwards along the node list, 8 = backwards, 1 / 2 = leave the segment through link 0 / 1. Each bit is the
+// Classifies the node `node` of the segment against the position `ctx` (a CVec4): returns EOutside flags, which say
+// where to go on looking: forwards or backwards along the nodes, or into the lane on side 0 / 1. Each bit is the
 // side of a lane edge (the edge's flat right vector against the offset from its start point) the position is on.
 unsigned CRoadSeg::OutsideFlags(unsigned short node, CWorldPos *ctx)
 {
@@ -285,26 +284,26 @@ unsigned CRoadSeg::OutsideFlags(unsigned short node, CWorldPos *ctx)
         leftEdgeNormal = -Vec4Cross(Vec4Sub(PT(right1), PT(left1)), g_vecUp);
         offset = Vec4Sub(POS, PT(left1));
         if (offset.Dot(leftEdgeNormal) > 0.0f) {
-            flags = 4;
+            flags = OUTSIDE_AHEAD;
         }
     }
     {
         leftEdgeNormal = -Vec4Cross(Vec4Sub(PT(left1), PT(left0)), g_vecUp);
         if (Vec4Sub(POS, PT(left0)).Dot(leftEdgeNormal) > 0.0f) {
-            flags = 1 | flags;
+            flags = OUTSIDE_SIDE0 | flags;
         }
     }
     {
         rightEdgeNormal = Vec4Cross(Vec4Sub(PT(right1), PT(right0)), g_vecUp);
         offset = Vec4Sub(POS, PT(right0));
         if (offset.Dot(rightEdgeNormal) > 0.0f) {
-            flags |= 2;
+            flags |= OUTSIDE_SIDE1;
         }
     }
     if (right0 != left0) {
         backEdge = Vec4Sub(PT(right0), PT(left0));
         if (Vec4Sub(POS, PT(left0)).Dot(Vec4Cross(backEdge, g_vecUp)) > 0.0f) {
-            flags |= 8;
+            flags |= OUTSIDE_BEHIND;
         }
     }
     return flags;

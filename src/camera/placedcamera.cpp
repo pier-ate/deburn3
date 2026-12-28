@@ -28,27 +28,25 @@
 static inline CMatrix MulMatrix(const CMatrix &a, const CMatrix &b);
 
 // FUNCTION: 0x0015da10
-// Fills the camera output from a placement: its matrix is used as-is (mode 0), offset by the
-// car's position (mode 1) or composed with the car's matrix (mode 2); FOV is scaled from a byte
-// to 0..120 degrees.
+// The first pose, from the placement and the car it goes with. The field of view is a byte that stands for 0 to 120 degrees.
 bool CB3BehaviourKeyFrame::Prepare(CCamOut *out)
 {
     CCarEntity *car = g_slotCars[m_place->m_player].car;
     int mode = 0xF & m_place->m_flags;
     CMatrix world;
     switch (mode) {
-    case 2: {
+    case PLACEMENT_ON_CAR: {
         CMatrix *carMatrix = car->m_matrix;
         world = MulMatrix(m_place->GetMatrix(), *carMatrix);
         break;
     }
-    case 1: {
+    case PLACEMENT_BESIDE_CAR: {
         world = m_place->GetMatrix();
         CVec4 pos = world.row[3];
         world.row[3] = Vec4Add(pos, car->m_matrix->row[3]);
         break;
     }
-    case 0:
+    case PLACEMENT_FIXED:
         world = m_place->GetMatrix();
         break;
     }
@@ -67,27 +65,25 @@ static inline CMatrix MulMatrix(const CMatrix &a, const CMatrix &b)
 }
 
 // FUNCTION: 0x0015db50
-// The update: the same as Prepare, but only for the placements that move with the car. In kind 1 the copy `pos` must stay.
+// The update: the same as Prepare, but only for the placements that move with the car. The copy `pos` must stay.
 void CB3BehaviourKeyFrame::Update(CCamOut *out, int unused)
 {
     unsigned kind = m_place->m_flags & 0xF;
     CCarEntity *car = g_slotCars[m_place->m_player].car;
     CMatrix m;
     switch (kind) {
-    case 2: {
-        // Full car-relative placement: rotation and position.
+    case PLACEMENT_ON_CAR: {
         CMatrix *carMatrix = car->m_matrix;
         m = MulMatrix(m_place->GetMatrix(), *carMatrix);
         break;
     }
-    case 1: {
-        // Position-only offset from the car.
+    case PLACEMENT_BESIDE_CAR: {
         m = m_place->GetMatrix();
         CVec4 pos = m.row[3];
         m.row[3] = Vec4Add(pos, car->m_matrix->row[3]);
         break;
     }
-    case 0:
+    case PLACEMENT_FIXED:
         return;
     }
     float fov = (float)m_place->m_fovByte * 120.0f;

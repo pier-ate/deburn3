@@ -52,9 +52,11 @@ const CVec2 kPictureSize(350.0f, 280.0f);                               // 0x004
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants215(float r) { return r * krPopupWidth; }
 
+typedef CB3MyBurnoutProfileCreateNewPage CNewPage;     // its states and messages, for the functions outside the class
+
 // FUNCTION: 0x0007cd40
-// Makes this the current screen. With a profile in use it first warns that progress that is not saved will be lost (state 1),
-// else it clears the profile and opens the name keyboard at once (state 0x11).
+// Makes this the current screen. With a profile in use it first warns that progress that is not saved will be lost,
+// else it clears the profile and opens the name keyboard at once.
 bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -66,7 +68,7 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(1);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_NEW_PROFILE]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_NEW_PROFILE]);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     unsigned short *text = g_feFade.m_strings.m_next;
@@ -82,17 +84,17 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
     screen->m_slot = -1;
     screen->m_messageTime = 0.0f;
     if (!g_frontEnd.m_profileResetPending) {
-        screen->m_state = 1;
+        screen->m_state = CNewPage::STATE_WARN_LOSS;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_LOSE_PROGRESS], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_LOSE_PROGRESS], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x109, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         return true;
     }
     ResetProfile(g_profile);
-    screen->m_state = 0x11;
+    screen->m_state = CNewPage::STATE_TYPE_NAME;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
@@ -103,18 +105,18 @@ bool FeProfileScreenStart(CB3MyBurnoutProfileCreateNewPage *screen)
     g_widgetMgr.m_onScreenKeyboard.m_maxLength = 9;
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x104, 0xF);
+    g_widgetMgr.m_prompts.Prepare(HINT_SELECT | HINT_CHANGE, PADARROW_ALL);
     return true;
 }
 void HideHintWidget();                  // 0x00080270 (screens/saveprofile)
 void FeStartScreenBack(CFeFade *fade, int result, bool flag);   // 0x63B00
 void StartFormat();                               // 0x18AC0
 
-// Shows the name keyboard (states 1 and 10 of the screen below).
+// Shows the name keyboard.
 static __forceinline void FeProfileShowKeyboard(int &state)
 {
     CB3OnScreenKeyboardComponent &kb = g_widgetMgr.m_onScreenKeyboard;
-    state = 0x11;
+    state = CNewPage::STATE_TYPE_NAME;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     kb.Show(true, 0);
@@ -123,7 +125,7 @@ static __forceinline void FeProfileShowKeyboard(int &state)
     kb.m_maxLength = 9;
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x104, 0xF);
+    g_widgetMgr.m_prompts.Prepare(HINT_SELECT | HINT_CHANGE, PADARROW_ALL);
 }
 
 // Moves the screen to a new state with its timer cleared and opens that state's prompt.
@@ -136,11 +138,9 @@ static __forceinline void FeProfileEnterState(CB3MyBurnoutProfileCreateNewPage *
 __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen);
 
 // FUNCTION: 0x0007cf30 ?Update@CB3MyBurnoutProfileCreateNewPage@@
-// Per-frame update, only while the screen is shown (phase 5 of the fade). State 0x11 is the name keyboard
-// (g_widgetMgr.m_onScreenKeyboard): the pad moves its cursor and A presses the key under it. Every other state polls the message
-// box (m_profileMessageBox) and acts on its answer: 0 = YES, 1 = NO, 2 = CONTINUE, 3 = RETRY,
-// 9..11 = save slot 0..2, 12 = back (B). State 6 counts the save time, 7 waits 1 s then shows the result (mode 4).
-// The repeated blocks (state 16, the ways back to the menu, the three save slots) must stay written out one by one.
+// Per-frame update, only while the screen is shown. With the keyboard open the pad moves its cursor and A presses the key
+// under it; every other state acts on the answer in the message box.
+// The repeated blocks (STATE_UNUSABLE, the ways back to the menu, the three save slots) must stay written out one by one.
 void CB3MyBurnoutProfileCreateNewPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
@@ -150,7 +150,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
     int &savedAutosave = m_oldAutosave;
     float &timer = m_messageTime;
     CB3OnScreenKeyboardComponent &kb = g_widgetMgr.m_onScreenKeyboard;
-    if (state == 0x11) {
+    if (state == STATE_TYPE_NAME) {
         if (g_game.input.MenuLeft(0)) {
             kb.SelectNextLeft();
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
@@ -192,7 +192,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[14].pressed != 0;
+                pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
                 kb.SelectSymbols();
@@ -204,7 +204,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[15].pressed != 0;
+                pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
                 kb.SelectAccents();
@@ -214,203 +214,205 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
         return;
     }
 
+    // What the player answers in the message box moves the screen on.
     switch (g_widgetMgr.m_profileMessageBox.GetAnswer(0, true)) {
-    case 12:                            // B
+    case PROFILEANSWER_BACK:
         switch (state) {
-        case 1:
-            g_feFade.m_result = 3;
+        case STATE_WARN_LOSS:
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
             break;
-        case 5:
-        case 11:
-        case 12:
-            state = 0xA;
+        case STATE_CHOOSE_SLOT:
+        case STATE_ASK_AUTOSAVE_OFF:
+        case STATE_ASK_OVERWRITE:
+            state = STATE_ASK_SAVE;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x109, 3);
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
             g_sfx.PlayBack();
             break;
-        case 16:                        // the same block again: must stay a second copy
-            state = 0xA;
+        case STATE_UNUSABLE:            // the same block again: must stay a second copy
+            state = STATE_ASK_SAVE;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x109, 3);
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
             g_sfx.PlayBack();
             break;
-        case 10:
+        case STATE_ASK_SAVE:
             FeProfileShowKeyboard(state);
             g_sfx.PlayBack();
             break;
         }
         break;
-    case 0:
+    case PROFILEANSWER_YES:
         switch (state) {
-        case 1:                         // start a new profile: the name keyboard
+        case STATE_WARN_LOSS:           // start a new profile: the name keyboard
             g_sfx.PlaySelect();
             ResetProfile(g_profile);
             FeProfileShowKeyboard(state);
             break;
-        case 10:                        // "save your profile?" YES: pick a save slot
-            state = 0;
+        case STATE_ASK_SAVE:            // pick a save slot
+            state = STATE_SEARCH;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);
             HideHintWidget();
             StartPreSaveCheck();
             break;
-        case 11:                        // "autosave will be disabled" YES: leave without saving
+        case STATE_ASK_AUTOSAVE_OFF:    // leave without saving
             g_options.autosave = false;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             if (g_frontEnd.m_profileResetPending) {
-                g_feFade.m_result = 4;
+                g_feFade.m_result = CFeFade::RESULT_PROFILE_READY;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
             } else {
-                g_feFade.m_result = 3;
+                g_feFade.m_result = CFeFade::RESULT_BACK;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 PlayFeStartSound();
             }
             break;
-        case 13:
-            state = 0xE;
+        case STATE_ASK_FORMAT:
+            state = STATE_FORMATTING;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             StartFormat();
             break;
-        case 12:                        // overwrite confirmed: save into the slot
-            state = 6;
+        case STATE_ASK_OVERWRITE:       // save into the slot
+            state = STATE_SAVING;
             timer = 0.0f;
             savedAutosave = (signed char)g_options.autosave;
             g_options.autosave = true;
             g_saveJob.StartSlot(slot, g_profile->name, 1);
-            FeProfileMenuSetup(3, this);
+            FeProfileMenuSetup(MESSAGE_SAVING, this);
             break;
         }
         break;
-    case 1:
+    case PROFILEANSWER_NO:
         switch (state) {
-        case 1:
-            FeStartScreenForward(&g_feFade, 3, false);
+        case STATE_WARN_LOSS:
+            FeStartScreenForward(&g_feFade, CFeFade::RESULT_BACK, false);
             break;
-        case 10:
-            state = 0xB;
-            FeProfileMenuSetup(7, this);
+        case STATE_ASK_SAVE:
+            state = STATE_ASK_AUTOSAVE_OFF;
+            FeProfileMenuSetup(MESSAGE_AUTOSAVE_OFF, this);
             break;
-        case 11:
-            state = 0xA;
-            FeProfileMenuSetup(6, this);
+        case STATE_ASK_AUTOSAVE_OFF:
+            state = STATE_ASK_SAVE;
+            FeProfileMenuSetup(MESSAGE_ASK_SAVE, this);
             break;
-        case 12:
-            state = 0;                      // here and in case 13 the state must be set first
-            FeProfileMenuSetup(0, this);
+        case STATE_ASK_OVERWRITE:
+            state = STATE_SEARCH;           // here and in the next case the state must be set first
+            FeProfileMenuSetup(MESSAGE_LOADING, this);
             StartPreSaveCheck();
             break;
-        case 13:
-            state = 0;
-            FeProfileMenuSetup(0, this);
+        case STATE_ASK_FORMAT:
+            state = STATE_SEARCH;
+            FeProfileMenuSetup(MESSAGE_LOADING, this);
             StartPreSaveCheck();
             break;
         }
         break;
-    case 2:
+    case PROFILEANSWER_CONTINUE:
         switch (state) {
-        case 8:
+        case STATE_SAVED:
             if (g_frontEnd.m_profileResetPending)
-                FeStartScreenForward(&g_feFade, 4, false);
+                FeStartScreenForward(&g_feFade, CFeFade::RESULT_PROFILE_READY, false);
             else
-                FeStartScreenBack(&g_feFade, 3, false);
+                FeStartScreenBack(&g_feFade, CFeFade::RESULT_BACK, false);
             break;
-        case 9:
-            FeProfileMenuSetup(0, this);
-            state = 0;
+        case STATE_SAVE_FAILED:
+            FeProfileMenuSetup(MESSAGE_LOADING, this);
+            state = STATE_SEARCH;
             StartPreSaveCheck();
             break;
-        case 15:
-            FeProfileMenuSetup(0, this);
-            state = 0;
+        case STATE_FORMAT_FAILED:
+            FeProfileMenuSetup(MESSAGE_LOADING, this);
+            state = STATE_SEARCH;
             StartPreSaveCheck();
             break;
-        case 16:
-            FeStartScreenBack(&g_feFade, 3, false);
+        case STATE_UNUSABLE:
+            FeStartScreenBack(&g_feFade, CFeFade::RESULT_BACK, false);
             break;
         }
         break;
-    case 3:
-        if (state == 0x10) {
-            state = 0;
-            FeProfileMenuSetup(0, this);
+    case PROFILEANSWER_RETRY:
+        if (state == STATE_UNUSABLE) {
+            state = STATE_SEARCH;
+            FeProfileMenuSetup(MESSAGE_LOADING, this);
             StartPreSaveCheck();
         }
         break;
-    case 9:                             // save slots 0..2, written out per slot (constant slot numbers)
-        if (state == 5) {
+    // A slot was chosen: saves at once into a free one, asks before a used one is overwritten.
+    case PROFILEANSWER_SLOT_1:
+        if (state == STATE_CHOOSE_SLOT) {
             if (g_saveGame.m_slots[0].profile.empty) {
-                state = 6;
+                state = STATE_SAVING;
                 timer = 0.0f;
                 savedAutosave = (signed char)g_options.autosave;
                 g_options.autosave = true;
                 g_saveJob.StartSlot(0, g_profile->name, 1);
-                FeProfileMenuSetup(3, this);
+                FeProfileMenuSetup(MESSAGE_SAVING, this);
             } else {
                 slot = 0;
-                state = 0xC;
-                FeProfileMenuSetup(8, this);
+                state = STATE_ASK_OVERWRITE;
+                FeProfileMenuSetup(MESSAGE_ASK_OVERWRITE, this);
             }
         }
         break;
-    case 10:
-        if (state == 5) {
+    case PROFILEANSWER_SLOT_2:
+        if (state == STATE_CHOOSE_SLOT) {
             if (g_saveGame.m_slots[1].profile.empty) {
-                state = 6;
+                state = STATE_SAVING;
                 timer = 0.0f;
                 savedAutosave = (signed char)g_options.autosave;
                 g_options.autosave = true;
                 g_saveJob.StartSlot(1, g_profile->name, 1);
-                FeProfileMenuSetup(3, this);
+                FeProfileMenuSetup(MESSAGE_SAVING, this);
             } else {
                 slot = 1;
-                state = 0xC;
-                FeProfileMenuSetup(8, this);
+                state = STATE_ASK_OVERWRITE;
+                FeProfileMenuSetup(MESSAGE_ASK_OVERWRITE, this);
             }
         }
         break;
-    case 11:
-        if (state == 5) {
+    case PROFILEANSWER_SLOT_3:
+        if (state == STATE_CHOOSE_SLOT) {
             if (g_saveGame.m_slots[2].profile.empty) {
-                state = 6;
+                state = STATE_SAVING;
                 timer = 0.0f;
                 savedAutosave = (signed char)g_options.autosave;
                 g_options.autosave = true;
                 g_saveJob.StartSlot(2, g_profile->name, 1);
-                FeProfileMenuSetup(3, this);
+                FeProfileMenuSetup(MESSAGE_SAVING, this);
             } else {
                 slot = 2;
-                state = 0xC;
-                FeProfileMenuSetup(8, this);
+                state = STATE_ASK_OVERWRITE;
+                FeProfileMenuSetup(MESSAGE_ASK_OVERWRITE, this);
             }
         }
         break;
     }
 
+    // "Saving" stays on the screen for at least krStateHoldSeconds. The sums must not use the reference `timer`.
     switch (state) {
-    // The sums must not use the reference `timer`.
-    case 6:
+    case STATE_SAVING:
         m_messageTime = g_timeStep + m_messageTime;
         break;
-    case 7:
+    case STATE_SAVED_HOLD:
         m_messageTime = g_timeStep + m_messageTime;
         if (timer > krStateHoldSeconds)
-            FeProfileEnterState(this, 4, 8);
+            FeProfileEnterState(this, MESSAGE_SAVED, STATE_SAVED);
         break;
     }
 }
@@ -426,9 +428,10 @@ void CB3MyBurnoutProfileCreateNewPage::Release()
 
 void ShowPrompt6Off();                  // 0x00080170 (screens/saveprofile)
 
-#define PROFILE_PROMPT(IDX)     g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[IDX], 1, 0);     if (g_widgetMgr.m_prompts.m_active)         g_widgetMgr.m_prompts.Release();     g_widgetMgr.m_prompts.Prepare(0x109, 3);     return;
+#define PROFILE_PROMPT(IDX)     g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[IDX], 1, 0);     if (g_widgetMgr.m_prompts.m_active)         g_widgetMgr.m_prompts.Release();     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);     return;
 // FUNCTION: 0x0007d8b0
-// Shows the message box and the button help for one of the 16 modes.
+// Shows the message box and the button help for a message (`mode`: MESSAGE_). m_state is never 0x12, so the bar of the save
+// slots is not used here.
 __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreateNewPage *screen)
 {
     int &state = screen->m_state;
@@ -436,66 +439,66 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
         g_widgetMgr.m_profileMessageBox.Release();
     int value;
     switch (mode) {
-    case 1:
-        PROFILE_PROMPT(0x2310 / 4)
-    case 6:
-        PROFILE_PROMPT(0x22F0 / 4)
-    case 10:
-        PROFILE_PROMPT(0x218 / 4)
-    case 7:
-        PROFILE_PROMPT(0x22F4 / 4)
-    case 0:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
+    case CNewPage::MESSAGE_WARN_LOSS:
+        PROFILE_PROMPT(TEXT_ASK_LOSE_PROGRESS)
+    case CNewPage::MESSAGE_ASK_SAVE:
+        PROFILE_PROMPT(TEXT_ASK_SAVE_PROFILE)
+    case CNewPage::MESSAGE_DASHBOARD:
+        PROFILE_PROMPT(TEXT_DASHBOARD_LOSES_GAME)
+    case CNewPage::MESSAGE_AUTOSAVE_OFF:
+        PROFILE_PROMPT(TEXT_ASK_AUTOSAVE_OFF)
+    case CNewPage::MESSAGE_LOADING:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);
         HideHintWidget();
         return;
-    case 3:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_SAVING], 0, 0);
+    case CNewPage::MESSAGE_SAVING:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_SAVING], 0, 0);
         HideHintWidget();
         return;
-    case 4:
-        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[TEXT_SAVE_SUCCESSFUL], 0, 0);
+    case CNewPage::MESSAGE_SAVED:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE, g_textBank->strings[TEXT_SAVE_SUCCESSFUL], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x10, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
         g_menuFlow.m_preEventVideos.m_racesHintSeen = false;
         g_menuFlow.m_preEventVideos.m_crashHintSeen = false;
         return;
-    case 5:
-        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[TEXT_SAVE_FAILED], 0, 0);
-    case 12:
+    case CNewPage::MESSAGE_SAVE_FAILED:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE, g_textBank->strings[TEXT_SAVE_FAILED], 0, 0);
+    case CNewPage::MESSAGE_FORMAT_FAILED:
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x10, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
         return;
-    case 8:
-        PROFILE_PROMPT(0x22F8 / 4)
-    case 9:
+    case CNewPage::MESSAGE_ASK_OVERWRITE:
+        PROFILE_PROMPT(TEXT_ASK_OVERWRITE_PROFILE)
+    case CNewPage::MESSAGE_NO_SPACE:
         g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
         value = g_saveJob.m_clustersNeeded - g_saveJob.m_clustersFree;
         FormatInt(&value, screen->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_GAME]);
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, screen->m_text, 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, screen->m_text, 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x109, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         return;
-    case 14:
-        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
+    case CNewPage::MESSAGE_UNUSABLE:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE_RETRY, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         if (state == 0x12)
-            g_widgetMgr.m_prompts.Prepare(0x105, 3);
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
         else
-            g_widgetMgr.m_prompts.Prepare(0x109, 3);
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         return;
-    case 15:
-        g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_PROFILE_REQUIRED], 1, 0);
+    case CNewPage::MESSAGE_PROFILE_NEEDED:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE_RETRY, g_textBank->strings[TEXT_PROFILE_REQUIRED], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         if (state == 0x12) {
-            g_widgetMgr.m_prompts.Prepare(0x105, 3);
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
             return;
         }
-        g_widgetMgr.m_prompts.Prepare(0x109, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         return;
     default:
         return;
@@ -504,129 +507,130 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
 
 // FUNCTION: 0x0007dbd0 ?ProcessNewProfileCardEvent@@YAXPAVCB3MyBurnoutProfileCreateNewPage@@H@Z
 // The save system reports what happened (`event`, from the flow state at 0x68620): moves the screen to the next state and
-// opens its message. The arms must end in `break`, not `return`, and equal arms must stay separate.
+// opens its message. `mode` is reused: a state in the first case, else a message.
+// The arms must end in `break`, not `return`, and equal arms must stay separate.
 void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int event)
 {
     int &state = screen->m_state;
-    int mode = 0x10;
+    int mode = CNewPage::STATE_UNUSABLE;
     switch (state) {
-    case 0:
+    case CNewPage::STATE_SEARCH:
         switch (event) {
-        case 0x31:
-            state = 2;
+        case SAVEEVENT_NO_DEVICE:
+            state = CNewPage::STATE_NO_DEVICE;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             break;
-        case 0x2E:
+        case SAVEEVENT_ROOM:
             ShowPrompt6Off();
-            state = 5;
+            state = CNewPage::STATE_CHOOSE_SLOT;
             break;
         case 0x32:
-            state = 5;
+            state = CNewPage::STATE_CHOOSE_SLOT;
             ShowPrompt6Off();
             break;
-        case 0x36:
+        case SAVEEVENT_LOAD_FAILED:
         case 0x37:
-        case 0x38:
+        case SAVEEVENT_SLOTS_READ:
         case 0x39:
-            state = 5;
+            state = CNewPage::STATE_CHOOSE_SLOT;
             ShowPrompt6Off();
             break;
-        case 0x2F: {
-            state = 3;
+        case SAVEEVENT_NO_ROOM: {
+            state = CNewPage::STATE_NO_SPACE;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
             int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
             FormatInt(&missing, screen->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_GAME]);
-            g_widgetMgr.m_profileMessageBox.Open(false, 1, screen->m_text, 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, screen->m_text, 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x109, 3);
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
             break;
         }
         case 0x3A:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE_RETRY, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
             if (state == 0x12)
-                g_widgetMgr.m_prompts.Prepare(0x105, 3);
+                g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
             else
-                g_widgetMgr.m_prompts.Prepare(0x109, 3);
+                g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
             state = mode;
             break;
-        case 0x33:
+        case SAVEEVENT_DEVICE_ERROR:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             state = mode;
             break;
         }
         break;
-    case 5:
+    case CNewPage::STATE_CHOOSE_SLOT:
         switch (event) {
-        case 0x31:
-            state = 2;
+        case SAVEEVENT_NO_DEVICE:
+            state = CNewPage::STATE_NO_DEVICE;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             break;
         }
         break;
-    case 2:
+    case CNewPage::STATE_NO_DEVICE:
         switch (event) {
-        case 0x30:
+        case SAVEEVENT_DEVICE_READY:
         case 0x32:
-            mode = 0;
+            mode = 0;                   // STATE_SEARCH and MESSAGE_LOADING
             state = mode;
             FeProfileMenuSetup(mode, screen);
             StartPreSaveCheck();
         }
         break;
-    case 6:
+    case CNewPage::STATE_SAVING:
         switch (event) {
-        case 0x35:
-            state = 7;
+        case SAVEEVENT_SAVED:
+            state = CNewPage::STATE_SAVED_HOLD;
             break;
-        case 0x34: {
+        case SAVEEVENT_SAVE_FAILED: {
             // must not go through the reference `state`
-            screen->m_state = 9;
+            screen->m_state = CNewPage::STATE_SAVE_FAILED;
             g_options.autosave = *(bool *)&screen->m_oldAutosave;
-            mode = 5;
+            mode = CNewPage::MESSAGE_SAVE_FAILED;
             FeProfileMenuSetup(mode, screen);
             break;
         }
         case 0x32:
-            state = 0xD;
+            state = CNewPage::STATE_ASK_FORMAT;
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             break;
         }
         break;
-    case 0xE:
+    case CNewPage::STATE_FORMATTING:
         switch (event) {
-        case 0x3C:
-            state = 6;
-            mode = 3;
+        case SAVEEVENT_FORMATTED:
+            state = CNewPage::STATE_SAVING;
+            mode = CNewPage::MESSAGE_SAVING;
             FeProfileMenuSetup(mode, screen);
             SwitchSaveFlow();
             break;
-        case 0x3B: {
+        case SAVEEVENT_FORMAT_FAILED: {
             bool autosave = *(bool *)&screen->m_oldAutosave;
-            state = 0xF;
+            state = CNewPage::STATE_FORMAT_FAILED;
             g_options.autosave = autosave;
-            mode = 0xC;
+            mode = CNewPage::MESSAGE_FORMAT_FAILED;
             FeProfileMenuSetup(mode, screen);
             break;
         }
         }
         break;
-    case 3:
-    case 0xC:
-    case 0xD:
-    case 0x10:
-        if (event == 0x31) {
-            mode = 2;
+    case CNewPage::STATE_NO_SPACE:
+    case CNewPage::STATE_ASK_OVERWRITE:
+    case CNewPage::STATE_ASK_FORMAT:
+    case CNewPage::STATE_UNUSABLE:
+        if (event == SAVEEVENT_NO_DEVICE) {
+            mode = CNewPage::STATE_NO_DEVICE;   // as a message it only closes the box
             state = mode;
             FeProfileMenuSetup(mode, screen);
         }

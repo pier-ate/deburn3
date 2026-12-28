@@ -78,16 +78,16 @@ static __forceinline bool FrontBlocked(CTrafficJunction *j, const CJunctionLaneS
 }
 
 // FUNCTION: 0x0019b890
-// State 0: lanes 0 and 1 drive, the first car of lane 2 and of lane 3 waits; when the junction is clear or it has stood for too
-// long, it goes. State 1: the car from lane 2 crosses while lanes 0 and 1 are held. State 2: the car from lane 3 crosses while
-// lanes 0 to 2 are held. Back to state 0 once the crossing car is through.
+// The main lanes 0 and 1 drive, the first car of lane 2 and of lane 3 waits; when the junction is clear or it has stood for too
+// long, it goes. While the car from lane 2 crosses, lanes 0 and 1 are held; while one from lane 3 does, lanes 0 to 2.
+// Once the crossing car is through, the main lanes drive again.
 // `dt` must stay declared once for both cases.
 void CTrafficJunction::Update(bool flag, float now)
 {
     CTrafficCar *car;
     float dt;
     switch (m_state) {
-    case 0: {
+    case JUNCTION_MAIN: {
         ReleaseQueued(this, 0);
         if (m_hasSecondEntry)
             ReleaseQueued(this, 1);
@@ -106,7 +106,7 @@ void CTrafficJunction::Update(bool flag, float now)
                     m_lane2Car = TRAFFICCAR_NONE;
                     m_lane2Waiting = 0;
                     m_crossing = 1;
-                    m_state = 1;
+                    m_state = JUNCTION_LANE2;
                     m_lastReleaseTime = now;
                     return;
                 }
@@ -115,7 +115,7 @@ void CTrafficJunction::Update(bool flag, float now)
                 m_crossingCar = c;
                 m_lane2Car = TRAFFICCAR_NONE;
                 m_lane2Waiting = 0;
-                m_state = 1;
+                m_state = JUNCTION_LANE2;
                 m_crossing = 1;
                 m_lastReleaseTime = now;
                 return;
@@ -144,32 +144,32 @@ void CTrafficJunction::Update(bool flag, float now)
         m_crossingCar = m_lane3Car;
         m_lane3Car = TRAFFICCAR_NONE;
         m_lane3Waiting = 0;
-        m_state = 2;
+        m_state = JUNCTION_LANE3;
         m_crossing = 1;
         m_lastReleaseTime = now;
         return;
     }
-    case 1: {
+    case JUNCTION_LANE2: {
         StepLane(0);
         StepLane(1);
         ReleaseQueued(this, 2);
         const CJunctionLaneSet *l = m_lanes;
         dt = now - m_lastReleaseTime;
-        bool a = FrontBlocked(this, l);
+        bool blocked = FrontBlocked(this, l);
         CTrafficCar *fc = FirstCar(2);
-        bool b = (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK)) && LaneIsClear(l, 2) && LanesBeyondClear(this, l);
-        if (((dt > krUnseenTime && a) || b)) {
+        bool through = (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK)) && LaneIsClear(l, 2) && LanesBeyondClear(this, l);
+        if (((dt > krUnseenTime && blocked) || through)) {
             if (JunctionAllClear(this, -1)) {
                 m_crossingCar = TRAFFICCAR_NONE;
                 m_crossing = 0;
-                m_state = 0;
+                m_state = JUNCTION_MAIN;
                 return;
             }
             StepLane(2);
         }
         return;
     }
-    case 2: {
+    case JUNCTION_LANE3: {
         if (m_secondCrossingCar == TRAFFICCAR_NONE) {
             CTrafficCar *fc = FirstCar(0);
             if (fc && (fc->m_flags & CARFLAG_PENDING_LINK))
@@ -200,15 +200,15 @@ void CTrafficJunction::Update(bool flag, float now)
         ReleaseQueued(this, 3);
         const CJunctionLaneSet *l = m_lanes;
         dt = now - m_lastReleaseTime;
-        bool a = FrontBlocked(this, l);
+        bool blocked = FrontBlocked(this, l);
         CTrafficCar *fc = FirstCar(3);
-        bool b = (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK)) && LaneIsClear(l, 3) && LanesBeyondClear(this, l);
-        if (((dt > krUnseenTime && a) || b)) {
+        bool through = (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK)) && LaneIsClear(l, 3) && LanesBeyondClear(this, l);
+        if (((dt > krUnseenTime && blocked) || through)) {
             if (JunctionAllClear(this, -1)) {
                 m_secondCrossingCar = TRAFFICCAR_NONE;
                 m_crossingCar = TRAFFICCAR_NONE;
                 m_crossing = 0;
-                m_state = 0;
+                m_state = JUNCTION_MAIN;
                 return;
             }
             StepLane(2);

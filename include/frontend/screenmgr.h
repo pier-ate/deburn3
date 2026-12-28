@@ -224,7 +224,7 @@ public:
     int        m_titleId;               // +0x0C
     int        m_textIds[10];           // +0x10
     bool       m_alwaysDisabled[10];     // +0x38
-    bool       m_multiOnly[10];         // +0x42: enabled only with fewer than two pads
+    bool       m_multiOnly[10];         // +0x42: disabled with fewer than two pads
     bool       m_singlePad;             // +0x4C
     union {
         CFeListPos m_list;              // +0x4E (the menu widget's cursor and count)
@@ -334,7 +334,30 @@ public:
     void Restart();                  // 0x709E0 (this=EAX)
     void OnSaveEvent(int key);           // 0x70400 (this=ESI, key=ECX: 0x2E..0x3C of the save-confirm flow)
 
-    int   m_state;                      // +0x04 the step: 0 asks whether to save, 2 looks at the device, 6 saves ... (Update)
+    enum                                // m_state
+    {
+        STATE_ASK_SAVE         = 0,     // "Would you like to save your profile?"
+        STATE_ASK_AUTOSAVE_OFF = 1,     // go on without autosave?
+        STATE_SEARCH           = 2,     // looks at the save device, "Autosaving" is shown
+        STATE_NOT_FOUND        = 3,     // the device has no saves, too little space or an error; no message
+        STATE_SAVING           = 6,
+        STATE_SAVED_HOLD       = 7,     // saved, but the "Autosaving" message still stands
+        STATE_SAVED            = 8,
+        STATE_FAILED           = 9,     // CONTINUE asks again, RETRY starts over
+        STATE_WAIT_DEVICE      = 0x10   // until the save device is free, then STATE_NOT_FOUND
+    };
+    enum                                // EnterAutoSaveState's message
+    {
+        MESSAGE_AUTOSAVING      = 0,
+        MESSAGE_AUTOSAVE_OFF    = 1,
+        MESSAGE_HINTS_ONLY      = 2,    // only the button prompts
+        MESSAGE_AUTOSAVING_HELP = 5,    // with the line of help too
+        MESSAGE_ASK_SAVE        = 6,
+        MESSAGE_SAVED           = 7,
+        MESSAGE_FAILED          = 8
+    };
+
+    int   m_state;                      // +0x04
     float m_stateTime;                  // +0x08 seconds since the step began
     unsigned short *m_text;             // +0x0C 0x100 characters
 };
@@ -358,6 +381,14 @@ public:
 class CB3OnlineUploadResultsPage : public CScreen
 {
 public:
+    // The values of m_state.
+    enum EState
+    {
+        STATE_LOBBY_BUSY,               // 0 the request that was under way before
+        STATE_SUBMITTING,               // 1 the ranking has been sent
+        STATE_ERROR                     // 2 a request failed: its message
+    };
+
     void Update();
     void Release();
     void SubmitRanking();                  // 0xB4B10 (this=EAX; statkeys.cpp)
@@ -365,7 +396,7 @@ public:
     int &State() { return m_state; }
 private:
     char m_data[0xc8];
-    int  m_state;                          // +0xCC
+    int  m_state;                          // +0xCC EState
 };
 
 // size <= 0xc
@@ -401,6 +432,8 @@ public:
     void Update();
     void Release();
 
+    enum { ENTRY_TROPHIES, ENTRY_GARAGE, ENTRY_SIGNATURES, ENTRY_SPECIAL_EVENTS, ENTRY_HEADLINES, NUM_ENTRIES };
+
     int         m_cursor;               // +0x04 the selected entry
     int         m_08;                   // +0x08 set to -1 when the screen opens, no reader found
     CFeListPos  m_list;                 // +0x0C
@@ -429,6 +462,41 @@ public:
     bool Show();                        // 0x818F0 (this in EAX): becomes the current screen
     bool BuildGoalList();                  // 0x82010 (this ESI)
 
+    enum                                // the lines of the list, in the order of g_goalNameIds
+    {
+        STAT_GAME_COMPLETE      = 0,
+        STAT_BURNOUT_POINTS     = 1,
+        STAT_CRASH_DAMAGE       = 2,
+        STAT_TAKEDOWNS_OFFLINE  = 3,
+        STAT_TAKEDOWNS_ONLINE   = 4,
+        STAT_SLAMS_OFFLINE      = 5,
+        STAT_SLAMS_ONLINE       = 6,
+        STAT_RACES_OFFLINE      = 7,
+        STAT_RACES_ONLINE       = 8,
+        STAT_CRASHES_OFFLINE    = 9,    // crash events
+        STAT_CRASHES_ONLINE     = 10,
+        STAT_EVENTS_UNLOCKED    = 11,
+        STAT_EVENTS_COMPLETED   = 12,
+        STAT_GOLD_MEDALS        = 13,
+        STAT_SPECIAL_GOLD       = 14,
+        STAT_MEDALS             = 15,
+        STAT_MEDALS_USA         = 16,
+        STAT_MEDALS_EUROPE      = 17,
+        STAT_MEDALS_FAR_EAST    = 18,
+        STAT_FAVORITE_VEHICLE   = 19,
+        STAT_ONCOMING           = 20,   // the longest one: how far, on which track, in which car
+        STAT_ONCOMING_TRACK     = 21,
+        STAT_ONCOMING_CAR       = 22,
+        STAT_DRIFT              = 23,
+        STAT_DRIFT_TRACK        = 24,
+        STAT_DRIFT_CAR          = 25,
+        STAT_CAR_COUNT          = 26,
+        STAT_SIGNATURES         = 27,
+        STAT_HEADLINES          = 28,
+        STAT_TARGETS            = 29,   // takedown targets
+        NUM_STATS               = 30
+    };
+
     unsigned short m_valueTexts[5][30]; // +0x004 the texts of the five rows shown: the figure
     CFeStyledCell  m_valueCells[5];     // +0x130
     unsigned short m_nameTexts[5][44];  // +0x2C0 and what it counts
@@ -456,7 +524,7 @@ class CB3CrashJunctionSelectPage : public CScreen
 public:
     void Update();
     void Release();
-    bool Start(bool flag, int a, int b, int c);   // 0x73CE0 (this ECX, flag AL, ret 0xC)
+    bool Start(bool withRandomRow, int round, int idLow, int idHigh);   // 0x73CE0 (this ECX, withRandomRow AL, ret 0xC)
     int        m_picked;                    // +0x04 the picked entry
     bool       m_hasRandomRow;          // +0x08 the first row means "random"
     char       m_pad09;
@@ -488,6 +556,10 @@ public:
         bool locked;                    // +0x4 can't be picked
         char pad5[3];
     };
+
+    // The menu: the film of each class of cars, of all race events and all crash events complete, and the credits.
+    enum { ENTRY_COMPACT, ENTRY_MUSCLE, ENTRY_COUPE, ENTRY_SPORTS, ENTRY_SUPER, ENTRY_RACE_EVENTS, ENTRY_CRASH_EVENTS,
+           ENTRY_CREDITS };
 
     int        m_pad04;
     int        m_result;                // +0x08 the picked entry
@@ -528,7 +600,7 @@ public:
     CMusicPreset m_soundtrackCopy;      // +0x960
     class CMusicPlayer     *m_player;   // +0x9B8 0 while the screen is closed
     struct CSoundtrackInfo *m_preset;   // +0x9BC the soundtrack shown: the player's or m_soundtrackCopy
-    int  m_playOrder;                   // +0x9C0 1 in order, 2 at random (g_options.customSoundtrack)
+    int  m_playOrder;                   // +0x9C0 PLAYMODE_IN_ORDER or PLAYMODE_SHUFFLED (g_options.playAtRandom)
     char m_pad9C4[0x9D0 - 0x9C4];
 
     // The soundtrack helpers (0x849D0..0x84DD0). The song's flags choose one of four settings.
@@ -565,6 +637,8 @@ public:
     bool Activate();                    // 0x7BE00 (this on the stack, ret 4)
     void ShowPanel(int sel);           // 0x7CB90 (this on the stack, sel ESI, ret 4): rebuilds the icon for entry `sel`
     void ShowStats(int sel);           // 0x7C210 (this ECX, sel EAX)
+
+    enum { ENTRY_PROGRESS, ENTRY_REWARDS, ENTRY_RECORDS, ENTRY_PROFILE, ENTRY_SETTINGS, ENTRY_TRAINING, ENTRY_EXTRAS, NUM_ENTRIES };
 
     int  m_selection;                   // +0x04
     // The list of five figures beside the menu: name, icon and figure in each row.
@@ -608,9 +682,35 @@ public:
 
     CFeListPos  m_list;                 // +0x04
     CMenuItem   m_items[7];             // +0x08
-    // +0x40 the question that is open, "Are you sure you want to ...": 0 quit, 1 retire, 2 restart the event, 3 restart the
-    // Grand Prix, 4 end the session; 6 for none.
-    int         m_state;
+    enum                                // m_state: the question that is open, "Are you sure you want to ..."
+    {
+        STATE_ASK_QUIT          = 0,
+        STATE_ASK_RETIRE        = 1,
+        STATE_ASK_RESTART       = 2,    // the event
+        STATE_ASK_RESTART_GP    = 3,    // the Grand Prix
+        STATE_ASK_END_SESSION   = 4,
+        STATE_MENU              = 6     // none; 5 is set by no code
+    };
+    enum                                // the rows of the menu in an online game
+    {
+        ONLINEROW_RESUME        = 0,
+        ONLINEROW_RETIRE        = 1,
+        ONLINEROW_AUDIO         = 2,
+        ONLINEROW_CONTROLLERS   = 3,
+        ONLINEROW_QUIT_TO_LOBBY = 4,
+        ONLINEROW_VOICE         = 5,    // where the other players' voices come out
+        ONLINEROW_PRESENCE      = 6     // appear online or offline
+    };
+    enum                                // m_action
+    {
+        ACTION_RESUME           = 0,
+        ACTION_RESTART          = 1,
+        ACTION_RESTART_GP       = 2,
+        ACTION_AUDIO            = 3,
+        ACTION_CONTROLLERS      = 4,
+        ACTION_QUIT             = 5     // or end the session
+    };
+    int         m_state;                // +0x40
     int         m_action[7];            // +0x44 what each row of the menu outside an online game does
     bool        m_online;               // +0x60 this is the menu of an online game
     bool        m_canEndSession;        // +0x61 the last row ends the session (it asks question 4)
@@ -628,6 +728,43 @@ class CB3MyBurnoutProfileCreateNewPage : public CScreen
 public:
     void Update();
     void Release();
+
+    enum                                // m_state
+    {
+        STATE_SEARCH            = 0,    // looks at the save device before the slots are shown
+        STATE_WARN_LOSS         = 1,    // progress that is not saved will be lost: go on?
+        STATE_NO_DEVICE         = 2,
+        STATE_NO_SPACE          = 3,
+        STATE_CHOOSE_SLOT       = 5,
+        STATE_SAVING            = 6,
+        STATE_SAVED_HOLD        = 7,    // saved, but the "saving" message still stands
+        STATE_SAVED             = 8,
+        STATE_SAVE_FAILED       = 9,
+        STATE_ASK_SAVE          = 0xA,  // "Would you like to save your profile?"
+        STATE_ASK_AUTOSAVE_OFF  = 0xB,
+        STATE_ASK_OVERWRITE     = 0xC,
+        STATE_ASK_FORMAT        = 0xD,  // probably: YES formats the save device
+        STATE_FORMATTING        = 0xE,
+        STATE_FORMAT_FAILED     = 0xF,
+        STATE_UNUSABLE          = 0x10,
+        STATE_TYPE_NAME         = 0x11  // the keyboard
+    };
+    enum                                // FeProfileMenuSetup's mode: which message to show
+    {
+        MESSAGE_LOADING         = 0,
+        MESSAGE_WARN_LOSS       = 1,
+        MESSAGE_SAVING          = 3,
+        MESSAGE_SAVED           = 4,
+        MESSAGE_SAVE_FAILED     = 5,
+        MESSAGE_ASK_SAVE        = 6,
+        MESSAGE_AUTOSAVE_OFF    = 7,
+        MESSAGE_ASK_OVERWRITE   = 8,
+        MESSAGE_NO_SPACE        = 9,
+        MESSAGE_DASHBOARD       = 10,   // going to the dashboard loses the game's progress
+        MESSAGE_FORMAT_FAILED   = 12,   // only the button prompts
+        MESSAGE_UNUSABLE        = 14,
+        MESSAGE_PROFILE_NEEDED  = 15
+    };
 
     int             m_state;            // +0x04
     int             m_slot;             // +0x08 the chosen save slot (0-2; -1 at the start)
@@ -650,7 +787,25 @@ public:
     void Release();                       // 0x20CD0 (empty)
     bool Play(int movie, int a, bool b);    // 0x782F0 (this and two flags on the stack, movie=EAX, ret 0xC): starts a movie
 
-    int   m_phase;                      // +0x04
+    // Play's `a`, the kind of movie: which list `movie` counts in. CB3AwardTextComponent::Setup has the same kinds, and a 7
+    // for a car.
+    enum
+    {
+        KIND_TAKEDOWN_TARGET = 1,       // the trophy of a group of takedown targets
+        KIND_SIGNATURE       = 2,       // a signature takedown
+        KIND_SPECIAL_EVENT   = 3,       // a special event is open
+        KIND_POSTCARD        = 4,       // a special event was won with gold
+        KIND_HEADLINE        = 5,       // a crash headline
+        KIND_SERIES          = 6,       // a race series is open
+        KIND_CAR             = 7,       // a new car: only the text has this kind, there is no movie for it
+        KIND_UNLOCKED_FILM   = 8,
+        KIND_REGION          = 9,       // a region of the World Tour has a new event
+        KIND_REGION_CRASH    = 10,      // the same film, with the title BURNOUT CRASH TOUR; no caller is known
+        KIND_CRASH_TOUR      = 11       // the same for crash events in the USA
+    };
+
+    enum { PHASE_LOAD = 0, PHASE_SHOW = 1, PHASE_PLAY = 2, PHASE_ENDED = 3, PHASE_SKIPPED = 4 };
+    int   m_phase;                    // +0x04
     float m_fadeTime;                   // +0x08 the fade time of the kind of movie
     bool  m_streamReady;                // +0x0C
     bool  m_movieReady;                 // +0x0D
@@ -677,6 +832,8 @@ class CB3TitleScreenPage : public CScreen
 public:
     void Update();
     void Release();
+
+    enum { STATE_PRESS_START = 0, STATE_INVITATION = 1 };       // m_state
 
     char  m_pad04[0x14 - 0x04];
     int   m_state;                      // +0x14 1: the prompt about a pending Xbox Live invitation is up
@@ -752,6 +909,8 @@ public:
     void Release();
     bool Show();                        // 0x80290 (this on the stack, ret 4)
     void RefreshPrompts();                  // 0x806D0 (this on the stack, ret 4): opens the prompts again for the cursor's item
+    enum { ENTRY_RACE, ENTRY_CRASH, ENTRY_TOTAL, ENTRY_STATS, NUM_ENTRIES };
+
     int        m_selection;             // +0x04, cleared by state CB3MyBurnoutProgressState's init
     CFeListPos m_list;                  // +0x08
     CMenuItem  m_items[4];              // +0x0C
@@ -765,6 +924,7 @@ class CB3EventPointsPage : public CScreen
 public:
     void Update();
     void Release();
+    enum { PAGE_POINTS, PAGE_TAKEDOWNS, PAGE_CRASH_TOTAL };     // PrepareEventPointsPage's `mode`
 private:
 };
 
@@ -775,6 +935,43 @@ class CB3MyBurnoutProfileSavePage : public CScreen
 public:
     void Update();
     void Release();
+
+    enum                                // m_step
+    {
+        STEP_SEARCH           = 0,      // looks at the save device before the slots are shown
+        STEP_NO_DEVICE        = 1,
+        STEP_NO_SPACE         = 2,
+        STEP_CHOOSE_SLOT      = 4,
+        STEP_SAVING           = 5,
+        STEP_SAVED_HOLD       = 6,      // saved, but the "saving" message still stands
+        STEP_SAVED            = 7,
+        STEP_SAVE_FAILED      = 8,
+        STEP_ASK_FORMAT       = 9,      // probably: YES formats the save device
+        STEP_FORMATTING       = 0xA,
+        STEP_FORMAT_FAILED    = 0xB,
+        STEP_ASK_OVERWRITE    = 0xC,
+        STEP_UNUSABLE         = 0xD,
+        STEP_TYPE_NAME        = 0xE,    // the keyboard
+        STEP_ASK_AUTOSAVE_ON  = 0xF,
+        STEP_ASK_SAVE         = 0x10,   // "Would you like to save your profile?"
+        STEP_ASK_AUTOSAVE_OFF = 0x11
+    };
+    enum                                // ShowSaveMessage's kind
+    {
+        MESSAGE_LOADING         = 0,
+        MESSAGE_NONE            = 1,    // only closes the box
+        MESSAGE_NO_SPACE        = 2,
+        MESSAGE_DASHBOARD       = 3,    // going to the dashboard loses the game's progress
+        MESSAGE_SAVING          = 4,
+        MESSAGE_SAVED           = 5,
+        MESSAGE_SAVE_FAILED     = 6,
+        MESSAGE_FORMAT_FAILED   = 9,    // only the button prompts
+        MESSAGE_ASK_OVERWRITE   = 10,
+        MESSAGE_UNUSABLE        = 11,
+        MESSAGE_ASK_AUTOSAVE_ON = 13,
+        MESSAGE_ASK_SAVE        = 14,
+        MESSAGE_AUTOSAVE_OFF    = 15
+    };
 
     bool            m_askFirst;         // +0x04 ask first, and switch autosave on when it has worked
     char            pad05[3];
@@ -812,8 +1009,11 @@ public:
     void Update();
     void Release();
 
-    int        m_choiceA;               // +0x04 the first choice (0..2)
-    int        m_choiceB;               // +0x08 the second choice (0..2)
+    enum { PAGE_KIND = 0, PAGE_REGION = 1 };                        // m_page
+    enum { KIND_RACING = 0, KIND_CRASH = 1, KIND_TEAM_CRUSH = 2 };  // m_choiceA and m_firstChoice
+
+    int        m_choiceA;               // +0x04 the first choice: the kind of event
+    int        m_choiceB;               // +0x08 the second choice: REGION_US, REGION_EU, REGION_AS
     CFeListPos m_list;                  // +0x0C the highlighted row and the number of rows
     CMenuItem  m_items[3];              // +0x10
     char       m_pad28[0x64 - 0x28];
@@ -845,7 +1045,20 @@ public:
     void Release();
     bool Activate();                    // 0x7ADF0 (this in EAX)
     void BuildItems();                  // 0x7B320 (this ESI)
-    int             m_startPos;         // +0x04 the row picked, and the one to start on; 2 and 3 show awards
+    enum                                // the rows
+    {
+        ROW_UNLOCK_ALL      = 0,
+        ROW_LOCK_ALL        = 1,
+        ROW_RACE_AWARDS     = 2,        // shows all awards of a race
+        ROW_CRASH_AWARDS    = 3,        // shows all awards of a crash event
+        ROW_BURNOUT_POINTS  = 4,
+        ROW_CRASH_DAMAGE    = 5,
+        ROW_TAKEDOWN_TARGET = 6,
+        ROW_SIGNATURE       = 7,
+        ROW_DNAS_ERROR      = 8,
+        NUM_ROWS            = 9
+    };
+    int             m_startPos;         // +0x04 the row picked, and the one to start on
     int             m_target;           // +0x08
     int             m_goal;             // +0x0C
     int             m_10;               // +0x10 (-1 on activation), no reader found
@@ -879,6 +1092,15 @@ public:
     bool Prepare(bool x);            // 0x828F0 (this EBX, x on the stack, ret 4; returns true)
     void ShowRowValue(int i);             // 0x82F30 (this=EAX, i=ECX)
 
+    enum { ROW_EFFECTS = 0, ROW_MUSIC = 1, ROW_DJ = 2, ROW_NONE = 3 };      // m_rows
+    enum                                // m_mode: where the screen was opened from
+    {
+        MODE_PAUSED_CRASH  = 0,         // the pause menu of a crash event, or with two players: one row
+        MODE_PAUSED_ONLINE = 1,         // of an online race: no DJ
+        MODE_PAUSED_RACE   = 2,
+        MODE_SETTINGS      = 3          // the menu SETTINGS
+    };
+
     CFeListPos m_list;                  // +0x04 the selected row and the number of rows
     COption    m_body0;                 // +0x08 the rows: two volumes and a choice
     COption    m_body1;                 // +0x1C
@@ -899,6 +1121,9 @@ public:
     void StoreName();                   // 0x7AB90 (this=ESI): copies the typed name out and hides the keyboard
     void HideKeyboard();                // 0x7AC20 (this=EAX)
 
+    enum { ROW_NAME_1, ROW_NAME_2, ROW_CONTINUE, NUM_ROWS };
+    enum { KEYBOARD_HIDDEN = 0, KEYBOARD_SHOWN = 1 };           // m_keyboard
+
     COption         m_rows[3];          // +0x04 the two names and "done"
     unsigned short *m_names[2];         // +0x40
     CFeListPos      m_list;             // +0x48 the selected row and the number of rows
@@ -915,6 +1140,7 @@ public:
     void Release();
     bool Activate();                    // 0x85440 (this in EAX): becomes the current screen
 
+    enum { ENTRY_RACE = 0, ENTRY_CRASH = 1 };
     int        m_selection;             // +0x04
     CFeListPos m_list;                  // +0x08
     CMenuItem  m_items[2];              // +0x0C
@@ -930,9 +1156,11 @@ public:
     bool PollPrompt();                  // 0x780D0 (tail-called by Update phase 0; ignores this)
     bool UpdateMenu();                  // 0x78160 (this EAX; Update phase 1; returns true)
 
+    enum { ENTRY_WORLD_TOUR, ENTRY_SINGLE_EVENT, ENTRY_MULTIPLAYER, ENTRY_XBOX_LIVE, ENTRY_DRIVER_DETAILS };
     int        m_entry;                 // +0x04 the picked entry, and the one to start on
     bool       m_disabled[5];           // +0x08 per entry: it can't be picked
-    int        m_state;                 // +0x10 0: a message is shown, 1: the menu
+    enum { STATE_LIVE_WARNING = 0, STATE_MENU = 1 };
+    int        m_state;                 // +0x10
     CFeListPos m_list;                  // +0x14
     CMenuItem  m_items[5];              // +0x18 WORLD TOUR, SINGLE EVENT, MULTIPLAYER, XBOX LIVE, DRIVER DETAILS
     const unsigned short *m_helpTexts[5];   // +0x40 (handed to the help bar as a CFeHelpText)
@@ -981,6 +1209,8 @@ public:
     bool Show();                        // 0x82350 (this=EAX; returns true)
     bool AllGoalsMet();                 // 0x828C0 (this EAX): all five goals of group m_group done
 
+    enum { PHASE_CHOOSING = 0, PHASE_VIEWING = 1 };
+
     int  m_group;                       // +0x04 the selected group of goals 0..3, and the number of its movie
     int  m_phase;                       // +0x08 0 = choosing, 1 = viewing
     bool m_allMet;                      // +0x0C every goal of the selected group is done
@@ -1027,7 +1257,14 @@ public:
     bool           m_globalLoaded;      // +0x8D
     bool           m_headLoaded;        // +0x8E
     char           m_pad8F;
-    int            m_state;             // +0x90 1/0x18 = start the loads, 2 = loading, 0x17 = done
+    enum                                // m_state
+    {
+        STATE_START     = 1,            // a language is picked: starts the loads
+        STATE_LOADING   = 2,
+        STATE_DONE      = 0x17,
+        STATE_RELEASED  = 0x18          // the screen has gone; would start the loads as well
+    };
+    int            m_state;             // +0x90
 };
 typedef char CheckSize_CB3LanguageSelectPage[sizeof(CB3LanguageSelectPage) == 0x94 ? 1 : -1];
 
@@ -1083,6 +1320,8 @@ public:
     void Update();
     void Release();
     bool Prepare();                  // 0x84E20 (this EAX; returns true)
+
+    enum { ROW_TAKEDOWN_CAMERA, ROW_IMPACT_TIME, NUM_ROWS };
 
     CFeListPos m_list;                  // +0x04 the selected row and the number of rows
     COption    m_body0;                 // +0x08 the two rows
@@ -1145,7 +1384,8 @@ public:
     // current screen and plays film number `style`. Returns true (`mov al,1` on both exits; no caller tests it).
     bool Show(int textId, int style, bool arg, float value);
 
-    int   m_step;                       // +0x04 Update's state: 0 load, 1 set up, 2 wait for the end or a button, 3/4 close
+    enum { STEP_LOAD = 0, STEP_SHOW = 1, STEP_PLAY = 2, STEP_ENDED = 3, STEP_SKIPPED = 4 };
+    int   m_step;                       // +0x04 Update's state
     float m_length;                     // +0x08 the film's length in seconds; then the picture fades
     bool  m_needButton;                 // +0x0C a button may end the film
     bool  m_streaming;                  // +0x0D the movie's stream is ready (g_frontEnd.StreamReady)
@@ -1194,6 +1434,16 @@ public:
     void Update();
     void Release();
 
+    enum                                // m_state
+    {
+        STATE_WARN_LOSS   = 0,          // progress that is not saved will be lost: go on?
+        STATE_SEARCH      = 1,          // reads the profiles
+        STATE_NO_DEVICE   = 2,          // the message is "too little space for a profile"
+        STATE_CHOOSE_SLOT = 4,
+        STATE_LOADED      = 6,
+        STATE_LOAD_FAILED = 8
+    };
+
     int             m_state;            // +0x04
     unsigned short *m_text;             // +0x08 buffer for a message (0x100 characters)
 };
@@ -1205,6 +1455,8 @@ typedef char CheckSize_ProfileLoadPage[sizeof(CB3MyBurnoutProfileLoadPage) == 0x
 class CB3OnlineOptimatchOptionsPage : public CScreen
 {
 public:
+    enum ERow { ROW_MODE, ROW_RANK_LIMIT, ROW_LANGUAGE, ROWS };
+
     void Update();
     void Release();
     // 0xAB320 (this on the stack, filter on the stack, ret 8; returns true) and
@@ -1257,6 +1509,8 @@ public:
     void Release();                       // 0x834F0
     bool Prepare(bool x);            // 0x82FC0 (this EAX, x on the stack, ret 4; returns true)
 
+    enum { MODE_MENUS = 0, MODE_IN_GAME = 1 };                  // m_mode
+
     unsigned short m_cursor;            // +0x04
     unsigned short m_count;             // +0x06
     COption        m_options[4];        // +0x08 one row per controller
@@ -1274,6 +1528,7 @@ public:
     void Release();                       // 0x755D0
     void ShowTexts(bool state, bool title);   // 0x74750 (this=EAX, state=CL, title on the stack, ret 4)
     bool Prepare(int a, int mode, int b);   // 0x74940 (this and 3 arguments on the stack, ret 0x10)
+    enum { PAGE_GLOBE = 0, PAGE_REGION_MAP = 1, PAGE_JUNCTION = 2, PAGE_TRACK = 4 };
     int  m_page;                          // +0x04 0 the globe, 1 a region's map, 2 a junction's events, 4 a track's
     int  m_region;                          // +0x08
     int  m_mapState;                          // +0x0C the map's state in the last frame (m_satNav.m_viewState)
@@ -1305,6 +1560,9 @@ public:
     void LayoutRows(int a);             // 0x85880 (this EAX, a on the stack, ret 4)
     void UpdateMenu();                  // 0x85AC0 (this EDI)
     void UpdateScroll();                  // 0x85DB0 (this ESI)
+
+    enum { ROW_PARTY_TYPE, ROW_PLAYERS, ROW_ROUNDS, ROW_LOCK_CAR_TYPE, ROW_RANDOM_JUNCTIONS, NUM_ROWS };
+    enum { STATE_MENU, STATE_SCROLL };  // m_state
 
     // The result, read by the flow state (flow/crashtour.cpp) when the screen is left.
     int            m_coop;              // +0x04 1: in pairs, 0: everyone alone
@@ -1343,7 +1601,16 @@ public:
     void Notify(int id);                // 0x70E60 (this=ECX, id on the stack, ret 4)
     void Start();                       // 0x70ED0 (this on the stack, ret 4)
 
-    int  m_page;                        // +0x04 the message box's last answer (4 load a profile, 5 make a new one)
+    enum                                // m_result
+    {
+        MESSAGE_SEARCH       = 0,
+        MESSAGE_SEARCH_1     = 1,       // the same; no code sets it
+        MESSAGE_LOAD_OR_NEW  = 2,       // the search is over: load a profile or make a new one
+        MESSAGE_NO_SPACE     = 3,       // free some in the dashboard?
+        MESSAGE_ASK_DASHBOARD = 4       // that loses the game's progress: are you sure?
+    };
+
+    int  m_page;                        // +0x04 the message box's last answer (PROFILEANSWER_LOAD, PROFILEANSWER_NEW)
     int  m_result;                      // +0x08 the message shown: 0 / 1 searching, 2 the result, 3 too little space, 4 start the dashboard?
     int  m_saveCount;                   // +0x0C saves found on the selected unit (set by Show)
 };

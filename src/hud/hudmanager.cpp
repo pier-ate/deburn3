@@ -47,6 +47,7 @@ const float krPauseFade = 0.4f;
 #include "render/graphicsmgr.h"
 #include "cg1/fenode.h"
 #include "core/conv.h"
+#include "core/loadsteps.h"             // LOADSTEP_
 #include "audio/sfxplayer.h"
 #include <float.h>
 
@@ -142,12 +143,12 @@ int g_hudMaxPools = 0;                                   // 0x004A1D40
 // FUNCTION: 0x00052ab0 ?Setup@CB3HUDManager@@QAE_NXZ
 // The ResetView loop must keep an index of its own (`j`).
 // Builds the HUD for the current layout: drops the widgets of the first two views when re-entered
-// (setupStage == 0x17), resets the views, splits the screen for two players (side by side with the wide
+// (setupStage == LOADSTEP_READY), resets the views, splits the screen for two players (side by side with the wide
 // bar, otherwise top / bottom), then creates the layout widgets and fades every view in.
 bool CB3HUDManager::Setup()
 {
     int i;
-    if (setupStage == 0x17) {
+    if (setupStage == LOADSTEP_READY) {
         for (i = 0; i < 2; i++)
             HudDropWidgets(&players[i]);
     }
@@ -174,13 +175,13 @@ bool CB3HUDManager::Setup()
     HudInitMessageWidgets(this);
     for (i = 0; i < layoutMode; i++) {
         CB3HUD *p = &players[i];
-        p->state = 0;
-        p->prevState = 5;
+        p->state = HUDSTATE_NOTHING;
+        p->prevState = HUDSTATE_ALL;
         p->SetWidgetsFade(1.0f);
-        p->prevState = 0;
-        p->state = 0;
+        p->prevState = HUDSTATE_NOTHING;
+        p->state = HUDSTATE_NOTHING;
     }
-    setupStage = 0x17;
+    setupStage = LOADSTEP_READY;
     return true;
 }
 // The widgets of both players, in the game's order: they lie in memory in the order of these definitions.
@@ -228,7 +229,7 @@ CB3HUDCrashCombo g_popupBarWidget;                       // 0x003FF338
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
 {
     g_scoreListWidget.Init();
-    if (hud->hudLayout == 9) {
+    if (hud->hudLayout == HUDTYPE_ONLINE_ROAD_RAGE) {
         if (g_raceState.racerPool[0].progress.finished) {
             g_distanceWidget.m_active = false;
             g_distanceWidget.m_initAnchor = 7;
@@ -250,10 +251,10 @@ void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
 void CB3HUDManager::PrepareNormalComponents()
 {
     switch (hudLayout) {
-    case 3:
+    case HUDTYPE_ONLINE_RACE:
         g_blankWidget.Init(5, 1, 0);
         // fall through
-    case 1:
+    case HUDTYPE_RACE:
         g_barWidget0.Prepare(0, 1, 0, 0xEF);
         g_speedWidget0.Init(0, 5, 1);
         g_positionWidget0.Init(0, 1, 1, false, false, false);
@@ -261,14 +262,14 @@ void CB3HUDManager::PrepareNormalComponents()
         if (!g_raceState.pointToPoint)
             g_lapWidget0.Init(0, 7, 1, false);
         break;
-    case 6:
+    case HUDTYPE_ELIMINATOR:
         g_barWidget0.Prepare(0, 1, 0, 0xEF);
         g_speedWidget0.Init(0, 5, 1);
         g_positionWidget0.Init(0, 1, 1, true, false, false);
         g_lapWidget0.Init(0, 7, 1, false);
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
         break;
-    case 7:
+    case HUDTYPE_ROAD_RAGE:
         g_barWidget0.Prepare(0, 1, 0, 1);
         g_speedWidget0.Init(0, 5, 1);
         g_awardsWidget0.Init(0, 1, 1, false);
@@ -276,7 +277,7 @@ void CB3HUDManager::PrepareNormalComponents()
         if (g_game.IsInSeries())
             g_timerWidget.Init(0, 7, 1, false);
         break;
-    case 9:
+    case HUDTYPE_ONLINE_ROAD_RAGE:
         g_barWidget0.Prepare(0, 1, 0, 0);
         g_scoreListWidget.m_ready = false;     // +0x260
         g_scoreListWidget.m_anchor0 = 1;
@@ -285,35 +286,35 @@ void CB3HUDManager::PrepareNormalComponents()
         g_speedWidget0.Init(0, 5, 1);
         g_blankWidget.Init(5, 1, 0);
         break;
-    case 4:
-    case 5:
+    case HUDTYPE_SERIES_BURNING_LAP:
+    case HUDTYPE_SINGLE_BURNING_LAP:
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
         g_timeWidget.Init(0, 1, 1, true, g_game.IsInSeries());
-        if (hudLayout == 4) {
+        if (hudLayout == HUDTYPE_SERIES_BURNING_LAP) {
             g_barWidget0.Prepare(0, 1, 0, 0xEF);
             g_lapWidget0.Init(0, 7, 1, false);
         } else {
             g_barWidget0.Prepare(0, 1, 0, 0xEF);
         }
         break;
-    case 11:
-    case 13:
-    case 15:
+    case HUDTYPE_ONLINE_CRASH_TURNS:
+    case HUDTYPE_ONLINE_CRASH_COOP:
+    case HUDTYPE_ONLINE_CRASH_COMP:
         g_blankWidget.Init(5, 1, 0);
         // fall through
-    case 10:
-    case 12:
+    case HUDTYPE_CRASH:
+    case HUDTYPE_CRASH_UNUSED:
         g_boostWidget0.Init(3, 1, 0, false, false, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
         break;
-    case 14:
+    case HUDTYPE_SPLIT_CRASH:
         g_boostWidget0.Init(3, 1, 0, false, true, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
         g_boostWidget1.Init(3, 1, 1, false, true, &g_letterbox);
         g_speedWidget1.Init(1, 5, 1);
         break;
-    case 2:
+    case HUDTYPE_SPLIT_RACE:
         g_barWidget0.Prepare(0, 1, 0, 0x1E);
         g_boostWidget0.Init(3, 1, 0, false, true, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
@@ -327,7 +328,7 @@ void CB3HUDManager::PrepareNormalComponents()
         if (!g_raceState.pointToPoint)
             g_lapWidget1.Init(1, 7, 1, true);
         break;
-    case 8:
+    case HUDTYPE_SPLIT_ROAD_RAGE:
         g_barWidget0.Prepare(0, 1, 0, 0x10);
         g_boostWidget0.Init(3, 1, 0, false, true, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
@@ -346,31 +347,31 @@ void CB3HUDManager::PrepareNormalComponents()
 void HudInitLayoutWidgetsA(CB3HUDManager *hud)
 {
     switch (hud->hudLayout) {
-    case 1:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
+    case HUDTYPE_RACE:
+    case HUDTYPE_SERIES_BURNING_LAP:
+    case HUDTYPE_SINGLE_BURNING_LAP:
+    case HUDTYPE_ELIMINATOR:
+    case HUDTYPE_ROAD_RAGE:
         g_letterbox.Init(0, 0, 6);
         g_popupBarWidget.Init(0, 8, 2);
         g_buttonWidget.Init(0, 7, 2);
         break;
-    case 3:
-    case 9:
+    case HUDTYPE_ONLINE_RACE:
+    case HUDTYPE_ONLINE_ROAD_RAGE:
         g_letterbox.Init(0, 0, 6);
         g_popupBarWidget.Init(0, 8, 2);
         break;
-    case 10:
-    case 11:
-    case 12:
+    case HUDTYPE_CRASH:
+    case HUDTYPE_ONLINE_CRASH_TURNS:
+    case HUDTYPE_CRASH_UNUSED:
         g_buttonWidget.Init(0, 7, 2);
         g_crashBreaker0.Init(0, 3, 2);
         break;
-    case 13:
-    case 15:
+    case HUDTYPE_ONLINE_CRASH_COOP:
+    case HUDTYPE_ONLINE_CRASH_COMP:
         g_crashBreaker0.Init(0, 3, 2);
         break;
-    case 14:
+    case HUDTYPE_SPLIT_CRASH:
         g_crashBreaker0.Init(0, 3, 2);
         g_crashBreaker1.Init(1, 3, 2);
         break;
@@ -382,31 +383,31 @@ void HudInitLayoutWidgetsA(CB3HUDManager *hud)
 void HudInitLayoutWidgetsB(CB3HUDManager *hud)
 {
     switch (hud->hudLayout) {
-    case 2:
-    case 8:
+    case HUDTYPE_SPLIT_RACE:
+    case HUDTYPE_SPLIT_ROAD_RAGE:
         g_strikeWidget0.Init(0, 8, 7, 0);
         g_strikeWidget1.Init(1, 8, 7, 0);
         break;
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-    case 15:
+    case HUDTYPE_CRASH:
+    case HUDTYPE_ONLINE_CRASH_TURNS:
+    case HUDTYPE_CRASH_UNUSED:
+    case HUDTYPE_ONLINE_CRASH_COOP:
+    case HUDTYPE_ONLINE_CRASH_COMP:
         g_countdownWidget.Init(0, 0, 3, false);
         g_strikeWidget0.Init(0, 8, 3, (int)&g_barWidget0);
         break;
-    case 14:
+    case HUDTYPE_SPLIT_CRASH:
         g_countdownWidget.Init(0, 0, 3, true);
         g_strikeWidget0.Init(0, 8, 3, (int)&g_barWidget0);
         g_strikeWidget1.Init(1, 8, 3, (int)&g_barWidget1);
         break;
-    case 1:
-    case 3:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 9:
+    case HUDTYPE_RACE:
+    case HUDTYPE_ONLINE_RACE:
+    case HUDTYPE_SERIES_BURNING_LAP:
+    case HUDTYPE_SINGLE_BURNING_LAP:
+    case HUDTYPE_ELIMINATOR:
+    case HUDTYPE_ROAD_RAGE:
+    case HUDTYPE_ONLINE_ROAD_RAGE:
         g_strikeWidget0.Init(0, 8, 7, (int)&g_barWidget0);
         break;
     }
@@ -416,8 +417,8 @@ void HudInitLayoutWidgetsB(CB3HUDManager *hud)
 void HudInitMessageWidgets(CB3HUDManager *hud)
 {
     switch (hud->hudLayout) {
-    case 2:
-    case 8:
+    case HUDTYPE_SPLIT_RACE:
+    case HUDTYPE_SPLIT_ROAD_RAGE:
         g_messageWidget0.Init(1, 0, 1, 1, 5, 8);
         g_messageWidget0.m_racer = &g_raceState.racerPool[0];
         g_messageWidget0.m_result = &g_raceState.racerPool[0].progress.finalScore;
@@ -444,7 +445,7 @@ void __stdcall HudSetAllStates(CB3HUDManager *hud)
 {
     CONV_STACK(hud);
     for (int i = 0; i < hud->layoutMode; i++)
-        hud->players[i].SetState(1);
+        hud->players[i].SetState(HUDSTATE_DRIVING);
 }
 
 // FUNCTION: 0x00053660
@@ -462,8 +463,8 @@ void CB3HUDManager::Shutdown()
         p->widgets = 0;
     }
     layoutMode = 0;
-    hudLayout = 0;
-    setupStage = 0x18;
+    hudLayout = HUDTYPE_NONE;
+    setupStage = LOADSTEP_RELEASED;
 }
 
 // FUNCTION: 0x000536c0
@@ -539,9 +540,9 @@ void CB3HUD::ResetView()
     root->size = CVec2((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight) * (1.0f / krScreenWidth),
                        (float)(g_graphicsManager.m_displayHeight - 2 * g_graphicsManager.m_safeAreaTop) * (1.0f / krGameScreenHeightInLines));
     fade = -1.0f;
-    state = 0;
-    prevState = 5;
-    pending = 6;
+    state = HUDSTATE_NOTHING;
+    prevState = HUDSTATE_ALL;
+    pending = HUDSTATE_NONE;
 }
 
 // FUNCTION: 0x00053970
@@ -554,7 +555,7 @@ void CB3HUD::Update(float dt)
             fade = 0.0f;
         SetWidgetsFade(1.0f - fade * 2.5f);
         if (fade == 0.0f) {
-            if (pending != 6)
+            if (pending != HUDSTATE_NONE)
                 SetState(pending);
             else
                 fade = -1.0f;
@@ -686,7 +687,7 @@ CVec2 CB3HUD::PivotPos(const CVec2 &pivot)
 
 // FUNCTION: 0x00053d20
 // Changes the HUD state, which decides the widgets on screen, and starts their fade. During a fade the new state waits
-// (`pending`); a racer in progress state 3 accepts state 4 only.
+// (`pending`); once the player's race is over, only HUDSTATE_RACE_OVER is accepted.
 void CB3HUD::SetState(int newState)
 {
     if (state == newState)
@@ -695,15 +696,15 @@ void CB3HUD::SetState(int newState)
         pending = newState;
         return;
     }
-    if (newState != 4) {
+    if (newState != HUDSTATE_RACE_OVER) {
         CRacer *racer = &g_raceState.racerPool[player];
-        if (racer && g_raceState.racerPool[player].progress.state == 3)
+        if (racer && g_raceState.racerPool[player].progress.state == RACESTATE_FINISHED)
             return;
     }
     prevState = state;
     state = newState;
-    pending = 6;
-    if (newState != 2 && prevState != 2)
+    pending = HUDSTATE_NONE;
+    if (newState != HUDSTATE_CRASH && prevState != HUDSTATE_CRASH)
         fade = krPauseFade;
     else
         fade = 0.0f;

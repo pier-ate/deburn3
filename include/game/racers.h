@@ -46,6 +46,21 @@ enum ERacerKind
     RACERKIND_NETWORK = 2,              // a player on another console
 };
 
+// CRaceProgress::attackMode: how fiercely the AI drivers behave (CB3StageLogic::GetAIMode).
+enum EAIMode
+{
+    AIMODE_NORMAL    = 0,
+    AIMODE_ROAD_RAGE = 1
+};
+
+// CRaceProgress::driveStage.
+enum EDriveStage
+{
+    DRIVESTAGE_GRID    = 0,             // waits for the start; the engine may be revved
+    DRIVESTAGE_RACING  = 1,
+    DRIVESTAGE_STOPPED = 2              // the race is over for it, or its connection is lost
+};
+
 // Per-racer race state, embedded at CRacer+0x10D0 and running to the end of the racer: the running score (the base), what the
 // score code remembers of the other racers and of the race so far, and from +0x6C8 on the driver's part.
 // CRaceProgress::LapDistance (0x194380) takes this sub-object in ECX.
@@ -185,7 +200,7 @@ struct CRaceProgress : public CB3FinishedScore
     float     distanceOffset;           // 0x5FC
     CRacerEndBlock finalScore;          // 0x600 (racer+0x16D0) the score as it was when the race ended
     CStartPlace **startPlace;           // 0x6C8 (racer+0x1798) where its car starts: an entry of g_eventMarkers.m_startPlaces
-    int       driveStage;               // 0x6CC (racer+0x179C) 0 waits on the grid, 1 racing, 2 stopped
+    int       driveStage;               // 0x6CC (racer+0x179C) EDriveStage
     char      pad6D0[0x7D0 - 0x6D0];
     int       gateSet;                  // 0x7D0 (racer+0x18A0) which of the two start and lap gates are its own, < 0 none
     float     gaps[6];                  // 0x7D4 (racer+0x18A4) how far each racer is ahead of this one (UpdateRacerGaps)
@@ -258,7 +273,7 @@ struct CRaceProgress : public CB3FinishedScore
     float     carWidth;                 // 0x1374 (racer+0x2444) of the car's box, metres
     float     carLength;                // 0x1378 (racer+0x2448)
     float     roadHeight;               // 0x137C (racer+0x244C) how high the car is over the road
-    int       attackMode;               // 0x1380 (racer+0x2450) AI drivers: CB3StageLogic::GetAIMode, 0 for none
+    int       attackMode;               // 0x1380 (racer+0x2450) EAIMode
     float     lastCheckpointTime;       // 0x1384 (racer+0x2454) race time at the last checkpoint
     unsigned short lastSlice;           // 0x1388 (racer+0x2458) `slice` in the last frame, 0xFFFF for none
     unsigned short lastGoodSlice;       // 0x138A (racer+0x245A) the last one where the car was not under the road

@@ -33,6 +33,7 @@ inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
 #include "frontend/fecommon.h"
 #include "frontend/flowscreens.h"       // CB3MyBurnoutRewardsCarPage
 #include "frontend/carpictures.h"       // g_carousel
+#include "frontend/feicons.h"           // FEICONKIND_CAR
 #include "game/b3game.h"
 #include "audio/sfxplayer.h"
 #include "frontend/online/boardinput.h"                 // RawAt
@@ -42,57 +43,58 @@ inline float UnplacedConstants221(float r) { return r * krPopupWidth; }
 #include "gamemodes/modec.h"
 #include "core/textbank.h"
 
-// Fills the list of records for the entry the selector is on (a track, a crash junction or nothing).
-static __forceinline void PickSetup(int first)
+// Fills the list of records (`list`: CB3TabbedDisplayComponent::LIST_) for the entry the selector is on (a track, a crash
+// junction or nothing).
+static __forceinline void PickSetup(int list)
 {
-    int lo, hi;
+    int idLow, idHigh;                  // the two halves of the track's or crash event's CgsID
     switch (g_widgetMgr.m_hSelect.m_mode) {
-    case 1:
-    case 2: {
-        int idx = g_widgetMgr.m_hSelect.m_index;
-        lo = ((int *)g_widgetMgr.m_hSelect.m_crashEvents)[idx * 2];
-        hi = ((int *)g_widgetMgr.m_hSelect.m_crashEvents)[idx * 2 + 1];
+    case CB3RecordsSelectPage::KIND_CRASH:
+    case CB3RecordsSelectPage::KIND_TEAM_CRUSH: {
+        int index = g_widgetMgr.m_hSelect.m_index;
+        idLow = ((int *)g_widgetMgr.m_hSelect.m_crashEvents)[index * 2];
+        idHigh = ((int *)g_widgetMgr.m_hSelect.m_crashEvents)[index * 2 + 1];
         break;
     }
     default:
-        lo = 0;
-        hi = 0;
+        idLow = 0;
+        idHigh = 0;
         break;
-    case 0: {
-        int idx = g_widgetMgr.m_hSelect.m_index;
-        lo = ((int *)g_widgetMgr.m_hSelect.m_tracks)[idx * 2];
-        hi = ((int *)g_widgetMgr.m_hSelect.m_tracks)[idx * 2 + 1];
+    case CB3RecordsSelectPage::KIND_RACING: {
+        int index = g_widgetMgr.m_hSelect.m_index;
+        idLow = ((int *)g_widgetMgr.m_hSelect.m_tracks)[index * 2];
+        idHigh = ((int *)g_widgetMgr.m_hSelect.m_tracks)[index * 2 + 1];
         break;
     }
     }
-    g_widgetMgr.m_tabbedDisplay.Setup(first, lo, hi, 0, 1, 0);
+    g_widgetMgr.m_tabbedDisplay.Setup(list, idLow, idHigh, 0, 1, 0);
 }
 
 // FUNCTION: 0x00080730 ?OpenDetail@@YG_NPAVCB3MyBurnoutRecordsPage@@HH@Z
-// Opens the screen: `a` 0 = race records (tracks), 1 = crash records, 2 = team crush (both crash junctions, which the code
-// calls vehicles), `b` = the entry to start on.
-bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b)
+// Opens the screen: `kind` is CB3RecordsSelectPage::KIND_ (race records of the tracks, crash records or team crush of the
+// crash junctions), `region` whose tracks or junctions are listed.
+bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int kind, int region)
 {
     SetCurrentScreen(screen);
-    int style = 12;
+    int arrows = PADARROW_LEFT_RIGHT;
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_hSelect.Init(a, b, 0);
-    screen->m_kind = a;
-    screen->m_index = b;
-    switch (a) {
-    case 1:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CRASH_RECORDS]);
+    g_widgetMgr.m_hSelect.Init(kind, region, 0);
+    screen->m_kind = kind;
+    screen->m_index = region;
+    switch (kind) {
+    case CB3RecordsSelectPage::KIND_CRASH:
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CRASH_RECORDS]);
         break;
-    case 2:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_RANKING_TEAM_CRUSH]);
+    case CB3RecordsSelectPage::KIND_TEAM_CRUSH:
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RANKING_TEAM_CRUSH]);
         break;
-    case 0:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_RACE_RECORDS]);
-        style = 15;
+    case CB3RecordsSelectPage::KIND_RACING:
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RACE_RECORDS]);
+        arrows = PADARROW_ALL;
         break;
     }
-    g_widgetMgr.m_prompts.Prepare(0x101, style);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CHANGE, arrows);
     // ONLY-MATCHING: the flag must be read from a copy of the widget. A copy of the class itself stays in the code
     // (too many members), one of its base with the rest as bytes does not.
     struct SWidgetCopy : CFeWidget
@@ -105,14 +107,14 @@ bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b)
     if (pick.m_active)
         g_widgetMgr.m_tabbedDisplay.Release();
     switch (screen->m_kind) {
-    case 2:
-        PickSetup(2);
+    case CB3RecordsSelectPage::KIND_TEAM_CRUSH:
+        PickSetup(CB3TabbedDisplayComponent::LIST_TEAM_RECORDS);
         return true;
-    case 1:
-        PickSetup(1);
+    case CB3RecordsSelectPage::KIND_CRASH:
+        PickSetup(CB3TabbedDisplayComponent::LIST_CRASH_RECORDS);
         return true;
-    case 0:
-        PickSetup(0);
+    case CB3RecordsSelectPage::KIND_RACING:
+        PickSetup(CB3TabbedDisplayComponent::LIST_TRACK_RECORDS);
         break;
     }
     return true;
@@ -122,7 +124,7 @@ bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int a, int b)
 #define g_carousel (*(CCarouselView *)&g_widgetMgr.m_carousel)
 
 // FUNCTION: 0x000809d0 ?Update@CB3MyBurnoutRecordsPage@@UAEXXZ
-// Per-frame update (phase 5 only): back leaves, left/right step the selector and rebuild the list
+// Per-frame update while the screen is shown: back leaves, left/right step the selector and rebuild the list
 // for the screen's kind, up/down move the list's highlight.
 void CB3MyBurnoutRecordsPage::Update()
 {
@@ -130,7 +132,7 @@ void CB3MyBurnoutRecordsPage::Update()
         return;
     CgsID id;
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -163,14 +165,14 @@ void CB3MyBurnoutRecordsPage::Update()
         return;
     }
     switch (m_kind) {
-    case 2:
-        g_widgetMgr.m_tabbedDisplay.Setup(2, (int)id, (int)(id >> 32), g_widgetMgr.m_tabbedDisplay.m_selected, 0, 0);
+    case CB3RecordsSelectPage::KIND_TEAM_CRUSH:
+        g_widgetMgr.m_tabbedDisplay.Setup(CB3TabbedDisplayComponent::LIST_TEAM_RECORDS, (int)id, (int)(id >> 32), g_widgetMgr.m_tabbedDisplay.m_selected, 0, 0);
         break;
-    case 1:
-        g_widgetMgr.m_tabbedDisplay.Setup(1, (int)id, (int)(id >> 32), g_widgetMgr.m_tabbedDisplay.m_selected, 0, 0);
+    case CB3RecordsSelectPage::KIND_CRASH:
+        g_widgetMgr.m_tabbedDisplay.Setup(CB3TabbedDisplayComponent::LIST_CRASH_RECORDS, (int)id, (int)(id >> 32), g_widgetMgr.m_tabbedDisplay.m_selected, 0, 0);
         break;
-    case 0:
-        g_widgetMgr.m_tabbedDisplay.Setup(0, (int)id, (int)(id >> 32), g_widgetMgr.m_tabbedDisplay.m_selected, 0, 0);
+    case CB3RecordsSelectPage::KIND_RACING:
+        g_widgetMgr.m_tabbedDisplay.Setup(CB3TabbedDisplayComponent::LIST_TRACK_RECORDS, (int)id, (int)(id >> 32), g_widgetMgr.m_tabbedDisplay.m_selected, 0, 0);
         break;
     }
 }
@@ -187,13 +189,13 @@ void CB3MyBurnoutRecordsPage::Release()
 // takes its parameters in other registers.
 static __forceinline void CarViewerFillList()
 {
-    g_widgetMgr.m_carousel.PrepareCarSelect(0, 9, -1, 0, true, true, 0);
+    g_widgetMgr.m_carousel.PrepareCarSelect(0, CB3CarSelectPage::CLASS_ALL, -1, 0, true, true, 0);
 }
 
 // The number of cars in the row: of the second list (+0x24C) while the row turns to it, else of the first (+0x248).
 static __forceinline int CarViewerNumCars()
 {
-    if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
+    if (g_carousel.m_kind == FEICONKIND_CAR && (g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_FORWARD || g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_BACK))
         return g_carousel.m_countB;
     return g_carousel.m_count;
 }
@@ -224,8 +226,8 @@ bool CB3MyBurnoutRewardsCarPage::Show()
     }
     g_feFade.m_screen = this;
     int layer = g_widgetMgr.m_background.m_layer;
-    int lo = layer + 1;
-    int hi = lo ? layer + 2 : layer + 2;        // ONLY-MATCHING: the equal arms
+    int lowerLayer = layer + 1;
+    int upperLayer = lowerLayer ? layer + 2 : layer + 2;        // ONLY-MATCHING: the equal arms
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
@@ -237,16 +239,17 @@ bool CB3MyBurnoutRewardsCarPage::Show()
     g_widgetMgr.m_background.m_fade = -1.0f;
     g_widgetMgr.m_background.m_fadeTime = -1.0f;
     g_widgetMgr.m_background.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     BLOCK_BORDER(b80bd0)        // ONLY-MATCHING: keeps the screen's stores above in front of the backdrop's
     g_widgetMgr.m_background.m_picture = 0;
     CarViewerCopyTint(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);
     g_widgetMgr.m_background.FadeTo(-1.0f);
     g_widgetMgr.m_background.FadePatternTo(-1.0f);
-    g_widgetMgr.m_prompts.Prepare(0x101, 0xF);
+    // The prompts, the title, the row of cars, the car itself.
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CHANGE, PADARROW_ALL);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_YOUR_GARAGE]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_YOUR_GARAGE]);
     CarViewerFillList();
     g_widgetMgr.m_carView.Prepare(false, true);     // 0xBFCB0: opens the showroom view
     g_widgetMgr.m_helpBar.Prepare();

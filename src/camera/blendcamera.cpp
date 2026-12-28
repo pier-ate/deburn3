@@ -31,7 +31,7 @@
 // The timer's owner is its CB3PlayerCameraManager.
 static inline CB3PlayerCameraManager *OwnerOf(CFlowTimer *t) { return (CB3PlayerCameraManager *)t->owner; }
 
-// The two clocks of the owner that the modes 0 and 1 count from.
+// The owner's clock without the slow motion (which = 1), or the one that slows down with the game.
 static inline float OwnerClock(CFlowTimer *t, int which)
 {
     return which ? OwnerOf(t)->m_timeNoSlowMo : OwnerOf(t)->m_time;
@@ -94,62 +94,62 @@ CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t)
 {
     CONV_STACK(a);
     CONV_STACK(b);
-    float w1 = t;
-    float w0 = 1.0f - t;
-    float d = Dot4(a, b);
+    float shareB = t;
+    float shareA = 1.0f - t;
+    float cosine = Dot4(a, b);
     bool neg;
     CVec4 r;
-    if (d < 0.0f) {
-        d = 0.0f - d;
+    if (cosine < 0.0f) {
+        cosine = 0.0f - cosine;
         neg = true;
     } else {
         neg = false;
     }
-    if (d < 0.999f) {
-        float ang = kHalfPi - ATan2(d, Sqrt(1.0f - d * d));
-        float inv = 1.0f / SinSeries(ang);
-        w0 = SinSeries(ang * w0) * inv;
-        w1 = SinSeries(ang * t) * inv;
+    if (cosine < 0.999f) {
+        float angle = kHalfPi - ATan2(cosine, Sqrt(1.0f - cosine * cosine));
+        float inv = 1.0f / SinSeries(angle);
+        shareA = SinSeries(angle * shareA) * inv;
+        shareB = SinSeries(angle * t) * inv;
     }
     if (neg)
-        w1 = 0.0f - w1;
-    r.x = a->x * w0 + b->x * w1;
-    r.y = a->y * w0 + b->y * w1;
-    r.z = a->z * w0 + b->z * w1;
-    r.w = a->w * w0 + b->w * w1;
+        shareB = 0.0f - shareB;
+    r.x = a->x * shareA + b->x * shareB;
+    r.y = a->y * shareA + b->y * shareB;
+    r.z = a->z * shareA + b->z * shareB;
+    r.w = a->w * shareA + b->w * shareB;
     return r;
 }
 
 // FUNCTION: 0x0015d090 ?Start@CFlowTimer@@
-// Starts a blend: i170 / i174 = the camera left and the camera entered, f168 = seconds, i180 = the curve (see Update), mode =
-// the clock it counts. The order of the parameters must stay.
-void CFlowTimer::Start(int i174, int i180, int i170, float f168, int mode)
+// Starts a blend of `seconds` from the camera `from` to the camera `to`; curve: ECameraBlendCurve, mode: ECameraBlendClock.
+// The order of the parameters must stay.
+void CFlowTimer::Start(int to, int curve, int from, float seconds, int mode)
 {
     CONV_STACK_THIS();
-    CONV_STACK(i174); CONV_STACK(i180);
-    this->toState = i174;
+    CONV_STACK(to); CONV_STACK(curve);
+    this->toState = to;
     this->mode = mode;
-    this->fromState = i170;
-    this->curve = i180;
-    this->duration = f168;
+    this->fromState = from;
+    this->curve = curve;
+    this->duration = seconds;
     switch (mode) {
-    case 0:
+    case BLENDCLOCK_GAME:
         startTime = OwnerClock(this, 0);
         break;
-    case 1:
+    case BLENDCLOCK_REAL:
         startTime = OwnerClock(this, 1);
         break;
-    case 2:
+    case BLENDCLOCK_OWN:
         startTime = 0.0f;
         ownTime = 0.0f;
         break;
     }
-    CB3PlayerCameraManager *o = OwnerOf(this);
-    o->m_flags &= ~(1ui64 << i170);
-    o = OwnerOf(this);
-    if (o->m_live)
-        o->m_states[10]->Enter(o->m_context);
-    o->m_flags |= PLAYERFLOW_FLAG_400;
+    CB3PlayerCameraManager *flow = OwnerOf(this);
+    flow->m_flags &= ~(1ui64 << from);
+    flow = OwnerOf(this);
+    if (flow->m_live)
+        flow->m_states[10]->Enter(flow->m_context);
+    flow->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
 // Fills one of the timer's pose records: the fields of a CCamOut from +0x10 up (its first 0x10 bytes are not copied).
@@ -173,7 +173,7 @@ __forceinline bool CFlowTimer::Apply(const CCamOut *out)
     OwnerOf(this)->m_states[toState]->Enter(endPose);
     OwnerOf(this)->m_states[fromState]->m_posed = true;
     OwnerOf(this)->m_states[toState]->m_posed = true;
-    if (curve == 2) {
+    if (curve == BLENDCURVE_SPRING) {
         if (!noBefore) {
             CopyPose(beforePose, out);
             OwnerOf(this)->m_states[beforeState]->Enter(beforePose);
@@ -212,35 +212,35 @@ static __forceinline __m128 ScaleByRef(const CVec4 &v, const float &s)
 static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
 #pragma inline_depth()
 
-// Mode 2 counts its own clock (ownTime); progress p runs from startTime over duration. The state at toState is asked for the
-// end pose (+0x60) every frame. Once p reaches 1 the end pose is taken over (with curve 2 the position goes on
-// towards it as a spring) and the state at toState becomes the current one; before that p is eased by curve and the pose is blended from
-// the start record (+0x10) towards the end record (+0x60).
+// Moves both cameras on by a frame and blends their poses by the share of the time that has gone, eased by `curve`. At the end
+// the camera entered becomes the current one (with the spring curve the place still has to come up to it).
 __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
 {
-#define rec10 ((CCamOut *)startPose)    // must stay macros, not locals
-#define rec60 ((CCamOut *)endPose)
-    if (mode == 2)
+#define startCam ((CCamOut *)startPose)    // must stay macros, not locals
+#define endCam ((CCamOut *)endPose)
+    if (mode == BLENDCLOCK_OWN)
         ownTime += dt;
-    float t;
+    // How far the blend has come, 0 to 1, and the new pose of the camera entered.
+    float now;
     switch (mode) {
-    case 0:  t = OwnerClock(this, 0); break;
-    case 1:  t = OwnerClock(this, 1); break;
-    case 2:  t = ownTime; break;
+    case BLENDCLOCK_GAME:  now = OwnerClock(this, 0); break;
+    case BLENDCLOCK_REAL:  now = OwnerClock(this, 1); break;
+    case BLENDCLOCK_OWN:   now = ownTime; break;
     }
-    float p = (t - startTime) / duration;
-    ((CB3BehaviourCluster *)OwnerOf(this)->m_states[toState])->Update(rec60, dt);
-    if (p >= 1.0f) {
-        if (curve == 2) {
+    float progress = (now - startTime) / duration;
+    ((CB3BehaviourCluster *)OwnerOf(this)->m_states[toState])->Update(endCam, dt);
+    // The end: its pose is the picture from now on.
+    if (progress >= 1.0f) {
+        if (curve == BLENDCURVE_SPRING) {
             CVec4 acc;
             acc.x = 0.0f;
             acc.y = 0.0f;
             acc.z = 0.0f;
-            CVec4 d;
-            d = rec60->pos;
-            d -= out->pos;
-            CVec4 pull = d * g_camFollowGain;
-            const float &len = LengthCall(d);
+            CVec4 way;
+            way = endCam->pos;
+            way -= out->pos;
+            CVec4 pull = way * g_camFollowGain;
+            const float &len = LengthCall(way);
             CVec4 *vel = (CVec4 *)followVelocityRaw;
 #if defined(_M_IX86) && _MSC_VER < 1400
             // ONLY-MATCHING: a pointer to the temporary, whose place on the stack VC 7.1 leaves alone until the sum
@@ -258,42 +258,43 @@ __forceinline void CFlowTimer::Update(CCamOut *out, float dt)
             *vel += acc;
             out->pos += *(CVec4 *)followVelocityRaw * dt;
         } else {
-            out->quat = rec60->quat;
-            out->pos = rec60->pos;
+            out->quat = endCam->quat;
+            out->pos = endCam->pos;
         }
-        out->m_fov = rec60->m_fov;
+        out->m_fov = endCam->m_fov;
         OwnerOf(this)->m_flags |= 1ui64 << toState;
         OwnerOf(this)->LeaveSubState(10);
         OwnerOf(this)->m_states[fromState]->m_posed = false;
         OwnerOf(this)->m_states[toState]->m_posed = false;
         return;
     }
-    float s;    // curve > 3 leaves it unset, in the game too
+    // On the way: ease the share, move the camera left on too, and blend place, turn and field of view.
+    float share;    // curve > 3 leaves it unset, in the game too
     switch (curve) {
-    case 0:
-    case 2:
-        s = p;
+    case BLENDCURVE_LINEAR:
+    case BLENDCURVE_SPRING:
+        share = progress;
         break;
-    case 1: {
-        float q = (3.0f - p * 2.0f) * p * p;
-        s = (3.0f - q * 2.0f) * q * q;
-        break;
-    }
-    case 3:
-        s = (3.0f - p * 2.0f) * p * p;
+    case BLENDCURVE_VERY_SMOOTH: {
+        float once = (3.0f - progress * 2.0f) * progress * progress;
+        share = (3.0f - once * 2.0f) * once * once;
         break;
     }
-    ((CB3BehaviourCluster *)OwnerOf(this)->m_states[fromState])->Update(rec10, dt);
-    if (curve == 2)
+    case BLENDCURVE_SMOOTH:
+        share = (3.0f - progress * 2.0f) * progress * progress;
+        break;
+    }
+    ((CB3BehaviourCluster *)OwnerOf(this)->m_states[fromState])->Update(startCam, dt);
+    if (curve == BLENDCURVE_SPRING)
         TrackPose(&out->pos, dt);
     else
-        out->pos = LerpCall(rec10->pos, rec60->pos, s);
-    out->quat = QuatSlerp(&rec10->quat, &rec60->quat, s);
-    float from = rec10->m_fov;   // must be read only once
-    out->m_fov = (rec60->m_fov - from) * s + from;
+        out->pos = LerpCall(startCam->pos, endCam->pos, share);
+    out->quat = QuatSlerp(&startCam->quat, &endCam->quat, share);
+    float from = startCam->m_fov;   // must be read only once
+    out->m_fov = (endCam->m_fov - from) * share + from;
 }
-#undef rec10
-#undef rec60
+#undef startCam
+#undef endCam
 
 // FUNCTION: 0x0015d340 ?Update@CB3BehaviourInterpolate@@
 void CB3BehaviourInterpolate::Update(CCamOut *out, float dt)
@@ -304,25 +305,25 @@ void CB3BehaviourInterpolate::Update(CCamOut *out, float dt)
 // FUNCTION: 0x0015d6c0 ?Elapsed@CFlowTimer@@
 float CFlowTimer::Elapsed()
 {
-    float t;    // unset for a mode outside 0..2, in the game too
+    float now;      // unset for a mode outside 0..2, in the game too
     switch (mode) {
-    case 0:  t = OwnerClock(this, 0); break;
-    case 1:  t = OwnerClock(this, 1); break;
-    case 2:  t = ownTime; break;
+    case BLENDCLOCK_GAME:  now = OwnerClock(this, 0); break;
+    case BLENDCLOCK_REAL:  now = OwnerClock(this, 1); break;
+    case BLENDCLOCK_OWN:   now = ownTime; break;
     }
-    return t - startTime;
+    return now - startTime;
 }
 
 // FUNCTION: 0x0015d730 ?Progress@CFlowTimer@@
 float CFlowTimer::Progress()
 {
-    float t;
+    float now;
     switch (mode) {
-    case 0:  t = OwnerClock(this, 0); break;
-    case 1:  t = OwnerClock(this, 1); break;
-    case 2:  t = ownTime; break;
+    case BLENDCLOCK_GAME:  now = OwnerClock(this, 0); break;
+    case BLENDCLOCK_REAL:  now = OwnerClock(this, 1); break;
+    case BLENDCLOCK_OWN:   now = ownTime; break;
     }
-    return (t - startTime) / duration;
+    return (now - startTime) / duration;
 }
 
 // The follow spring's velocity. Must stay a function: it is then read again after a store.

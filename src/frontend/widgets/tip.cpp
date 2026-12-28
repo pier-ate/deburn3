@@ -64,12 +64,12 @@ const CVec2 kHintCapUV1(1.0f, 0.3984375f);                              // 0x004
 inline float UnplacedConstants323(float r) { return r * krHintTextHeight + r * krHintRowStep + r * krHintBarHeight; }
 
 // FUNCTION: 0x000eddc0
-// Shows a hint. `kind` 0: one of 14 at random, 1: one of 10 others at random, 2: only a title, text `textId`; any other
-// kind: the hint that begins with text `textId`. A hint is three texts in a row in the text bank: the title and two lines.
+// Shows a hint, `kind` = TIP_. A hint is three texts in a row in the text bank: the title and two lines.
 // A line that would run past the right edge is made smaller.
 bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
 {
     static const float kHintTitleSpacing = 1.5f;
+    enum { TITLE_FLAGS = FETEXT_OUTLINE | FETEXT_SHADOW | FETEXT_ITALIC | FETEXT_NARROW };
     // A read without effect; it must stay, because it changes the order of the factors in the loop below.
     { float z = kHintTextStep.x; }
     int tex = g_feFade.m_texDict.m_textureId;
@@ -81,18 +81,19 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
     w->m_0B = false;
     CFeSprite *head = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, textLayer);
     w->m_title = head;
-    if (kind == 2) {
+    if (kind == TIP_TITLE_ONLY) {
         CVec2 pivot(1.0f, 0.5f);
-        head->SetText(&kHintTitlePosition, &pivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[textId], 0x33, krHintTitleWidth);
+        head->SetText(&kHintTitlePosition, &pivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[textId], TITLE_FLAGS, krHintTitleWidth);
         return true;
     }
     int base;
-    if (kind == 0)
-        base = (g_feRandom.Int() % 14 + 0x2F2) * 3;
-    else if (kind == 1)
+    if (kind == TIP_PLAYED)
+        base = (g_feRandom.Int() % 14 + 0x2F2) * 3;     // from text 0x8D6 on
+    else if (kind == TIP_TRIED)
         base = g_feRandom.Int() % 10 * 3 + 0x904;
     else
         base = textId;
+    // the two lines, each with its bar and the end of the bar
     // (float)i must be written out at each use, and the order of the sums must stay.
     for (int i = 0; i < 2; i++) {
         CFeSpriteDef *text = g_feFade.m_texDict.Alloc(tex, textLayer);
@@ -131,7 +132,7 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
         }
     }
     CVec2 headPivot(1.0f, 0.5f);
-    ((CFeSprite *)w->m_title)->SetText(&kHintTitlePosition, &headPivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], 0x33, krHintTitleWidth);
+    ((CFeSprite *)w->m_title)->SetText(&kHintTitlePosition, &headPivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[base], TITLE_FLAGS, krHintTitleWidth);
 
     CFeSprite *hdrImg = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, layer);
     w->m_bar = hdrImg;

@@ -39,6 +39,7 @@
 #include "core/assign.h"
 #include "gamemodes/memorytable.h"
 #include "frontend/fefade.h"
+#include "assets/idlist.h"              // REGION_
 
 // The file's own constants, in the game's order.
 extern const float g_k39922C    = 0.875f;                               // 0x0039922C the globe's points stop short of the poles, as a share of 90 degrees
@@ -154,7 +155,7 @@ struct SGlobeParams
     unsigned char  alpha;               // +0x14
     unsigned char  phase;               // +0x15 0..0x7F reveals the grid, 0x80..0xFF the textured strips
     unsigned char  alpha2;              // +0x16
-    signed char    mode;                // +0x17 texture/strip set (0, 1, 2)
+    signed char    mode;                // +0x17 the region whose picture is laid over the globe (REGION_)
 };
 typedef char CheckSize_SGlobeParams[sizeof(SGlobeParams) == 0x18 ? 1 : -1];
 
@@ -240,12 +241,12 @@ struct SUvCorners { CVec2 a, b; };
 
 static inline SUvCorners MakeUvRect(float u0, float v0, float u1, float v1)
 {
-    SUvCorners r;
-    r.a.x = u0;
-    r.a.y = v0;
-    r.b.x = u1;
-    r.b.y = v1;
-    return r;
+    SUvCorners rect;
+    rect.a.x = u0;
+    rect.a.y = v0;
+    rect.b.x = u1;
+    rect.b.y = v1;
+    return rect;
 }
 
 static __forceinline void SetBackdropVertex(int i, const CVec4 &p, unsigned colour, float u, float v)
@@ -600,9 +601,9 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         colA.Set(cA);
         unsigned stripColour = *(unsigned *)&colA;
 
-        // The picture of the chosen region laid over the globe, 16 columns wide: `mode` 0 USA, 1 Europe, 2 Far East.
+        // The picture of the chosen region laid over the globe, 16 columns wide.
         switch (ctx->mode) {
-        case 2:
+        case REGION_AS:
             BindDrawTexture(g_farEastTexture);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 17; i++) {
@@ -618,7 +619,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
                 }
             }
             break;
-        case 1:
+        case REGION_EU:
             BindDrawTexture(g_europeTexture);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 9; i++) {
@@ -634,7 +635,7 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
                 }
             }
             break;
-        case 0:
+        case REGION_US:
             BindDrawTexture(g_usaTexture);
             for (j = 0; j < 16; j++) {
                 for (i = 0; i < 9; i++) {

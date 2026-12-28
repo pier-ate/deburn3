@@ -434,7 +434,7 @@ void CB3BuddyDisplayComponent::UpdateFrame(int arg)
                 SetBuddyIconAt(this, i, BUDDY_ICON_INVITED);
             } else if (asked) {
                 SetBuddyIconAt(this, i, BUDDY_ICON_PENDING);
-            } else if (state == 1 && !temporary) {
+            } else if (state == BUDDYSTATE_ONLINE && !temporary) {
                 SetBuddyIconAt(this, i, BUDDY_ICON_ONLINE);
             } else {
                 m_rows[i - m_scroll].cell[0].draw = 0;
@@ -533,10 +533,11 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
         if (e)
             strncpy(name, BuddyRosterName(e), 0x10);
         g_buddyClient.GetBuddyState(name, &state);
-        if (state == 0)
+        if (state == BUDDYSTATE_OFFLINE)
             numOffline++;
     }
 
+    // a sound when one has come or gone, unless the last one is still playing
     if (m_numOffline >= 0) {
         if (numOffline < m_numOffline && !g_sfx.m_busy) {
             SfxPlayInline(g_sfx.m_frontEndBank, SOUND_BUDDY_POS, 0.3f, 1.0f, false, 0.0f);
@@ -549,6 +550,7 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
     }
     m_numOffline = numOffline;
 
+    // the visible friends: name, what they are doing, colour
     char text[0x64];
     i = m_scroll;
     if (i < count) {
@@ -565,7 +567,7 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
             m_rows[i - m_scroll].cell[1].draw = 0;
             if (pending) {
                 m_states[i - m_scroll].text = g_textBank->strings[TEXT_BLOCKED];
-            } else if (state != 0) {
+            } else if (state != BUDDYSTATE_OFFLINE) {
                 if (state > 0 && state <= 5) {
                 if (known) {
                     Utf8ToUnicode(text, m_stateText[i - m_scroll], 0x64);
@@ -602,6 +604,7 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
         } while (i < count);
     }
 
+    // the cursor: none without friends, and not below the last one
     if (m_cursorBar == 0 && count > 0) {
         m_list.pos = 0;
         m_list.count = count;
@@ -687,7 +690,7 @@ void CB3BuddyDisplayComponent::PlaceCursorBar()
     CVec2 size = *FeTextCharSize(m_tableSprite, &tmp, m_list.pos + 1);
     size.x = g_buddyTableSize.x - 4.0f;
     CVec2 pivot(0.0f, 0.0f);
-    m_cursorBar->SetupText(&anchor, &pivot, &size, 0x20, 0.0f);
+    m_cursorBar->SetupText(&anchor, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
 }
 
 // FUNCTION: 0x000bc490

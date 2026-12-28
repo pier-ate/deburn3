@@ -14,6 +14,47 @@ enum
     kStatusDone = 2,
 };
 
+// CB3MemoryManager::mode: who uses the memory now; also the owner of an entry (-1 = anybody).
+enum EMemoryMode
+{
+    MEMMODE_NONE         = -1,
+    MEMMODE_FRONT_END    = 0,
+    MEMMODE_RACE         = 1,           // events of one player, also online
+    MEMMODE_SPLIT_SCREEN = 2            // the entries named m_crash..
+};
+
+// The first argument of AcquireBlock, ReleaseBlock and GetBlockSize. 3 (m_rec164, m_rec484, m_rec914) and 20 (m_rec954) have no
+// name: nothing is known to use them.
+enum EMemoryBlock
+{
+    MEMBLOCK_RACE_CAMERAS         = 0,
+    MEMBLOCK_CAR_MODELS           = 1,  // by car slot
+    MEMBLOCK_TRAFFIC_MODELS       = 2,  // by model
+    MEMBLOCK_ENVIRONMENT          = 4,
+    MEMBLOCK_STATIC_TRACK         = 5,  // the part of the track that stays loaded
+    MEMBLOCK_STREAM_A             = 6,  // the parts that are loaded on the way
+    MEMBLOCK_STREAM_B             = 7,
+    MEMBLOCK_SNAPSHOTS            = 8,
+    MEMBLOCK_PICKUPS              = 9,
+    MEMBLOCK_GLOBAL_TEXT          = 10,
+    MEMBLOCK_HEAD_TEXT            = 11,
+    MEMBLOCK_PROGRESSION          = 12,
+    MEMBLOCK_SHARED_CAR_DATA      = 13, // what all cars share
+    MEMBLOCK_GLOBAL_TEXTURES      = 14,
+    MEMBLOCK_SOUND_BANKS          = 15,
+    MEMBLOCK_FRONT_END_TEXTURES   = 16,
+    MEMBLOCK_MOVIE_PACKETS        = 17,
+    MEMBLOCK_STAGE_HEADERS        = 18,
+    MEMBLOCK_GLOBE                = 19,
+    MEMBLOCK_LOADING_SCREEN       = 21, // 0 to 7
+    MEMBLOCK_LOADING_SCREEN_TABLE = 22,
+    // The next four are CB3MemoryManagerXBox's (gamemodes/memorytable.h).
+    MEMBLOCK_FONT_TEXTURES        = 0x1D,
+    MEMBLOCK_SOUND_VOICES         = 0x1E,
+    MEMBLOCK_MUSIC                = 0x1F,
+    MEMBLOCK_STREAM_POOL          = 0x20
+};
+
 struct CB3MemoryManager
 {
     // +0x000 vptr. m_recXXX is the entry at +0xXXX. Owner -1 = any mode.

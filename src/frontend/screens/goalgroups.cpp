@@ -60,8 +60,8 @@ static __forceinline bool GroupGoalsMet(int group)
 }
 
 // FUNCTION: 0x000826f0 ?Update@CB3MyBurnoutRewardsTrophiesPage@@UAEXXZ
-// The per-frame input (only while the front end is in phase 5): up/down changes the group, accept leaves for the film of a
-// won trophy (result 2), back leaves (3); back in phase 1 returns to phase 0.
+// The per-frame input: up/down changes the group, accept leaves for the film of a
+// won trophy, back leaves; back in PHASE_VIEWING returns to PHASE_CHOOSING.
 // The local `zero` must stay.
 void CB3MyBurnoutRewardsTrophiesPage::Update()
 {
@@ -71,7 +71,7 @@ void CB3MyBurnoutRewardsTrophiesPage::Update()
         return;
     int zero = 0;
     switch (screen->m_phase) {
-    case 1:
+    case PHASE_VIEWING:
         if (g_game.input.MenuBack(0)) {
             if (screen->m_allMet) {
                 screen->m_phase = zero;
@@ -81,16 +81,16 @@ void CB3MyBurnoutRewardsTrophiesPage::Update()
             }
         }
         break;
-    case 0:
+    case PHASE_CHOOSING:
         if (g_game.input.MenuAccept(0)) {
             if (!screen->m_allMet)
                 return;
-            int acceptedValue = g_game.input.acceptPad;
-            g_feFade.m_result = 2;
+            int pad = g_game.input.acceptPad;
+            g_feFade.m_result = CFeFade::RESULT_DONE_2;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_feFade.m_pad = acceptedValue;
+            g_feFade.m_pad = pad;
         } else if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = 3;
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         } else {
             if (g_game.input.MenuUp(0)) {
@@ -107,10 +107,11 @@ void CB3MyBurnoutRewardsTrophiesPage::Update()
                     g_sfx.PlayVertical();
             }
             screen->m_allMet = AllGoalsMet();
-            int promptIcon = 0x101;
+            // "Continue" only when there is a film to see.
+            int hints = HINT_BACK | HINT_CHANGE;
             if (AllGoalsMet())
-                promptIcon = 0x111;
-            g_widgetMgr.m_prompts.SetPrompts(PromptMask(promptIcon, 0), 3);
+                hints = HINT_BACK | HINT_CONTINUE | HINT_CHANGE;
+            g_widgetMgr.m_prompts.SetPrompts(PromptMask(hints, 0), PADARROW_UP_DOWN);
             return;
         }
         g_feFade.m_startFlag = false;

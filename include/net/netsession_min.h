@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include "net/netmsg.h"
+#include "core/loadsteps.h"
 #include "cg1/lobbyclient.h"
 #include "cg1/xnetlink.h"           // CNetTransport
 #include "cg1/netpeers.h"           // CNATDataManager
@@ -96,7 +97,32 @@ struct SLobbyPlayerInfo
 struct SCarPoseMsg;             // src/net/networkplayer.cpp: a car's pose as it is sent
 struct SReceivedCarMessage;              // the same file: a received message that waits for its time
 
-// A player in the online game (0x4DB0 bytes; eight live in the session at +0x9A60): the address, the messages to and from this
+enum ENatState                      // how far this console has come with reaching the console of another player
+{
+    NATSTATE_NEW        = 0,
+    NATSTATE_LOOKING_UP = 1,        // asking for its address
+    NATSTATE_FOUND      = 2,        // the address is known, the first message is sent
+    NATSTATE_CONNECTED  = 3,
+    NATSTATE_FAILED     = 4,
+    NATSTATE_NO_PLAYER  = 5         // an unused entry of the tables that the consoles send each other
+};
+enum ESnapSendState                 // sending the replay of the winner to one player, one step per call (SendSnapshotStep)
+{
+    SNAPSEND_HEADER      = 0,
+    SNAPSEND_WAIT_HEADER = 1,       // until the player has confirmed it
+    SNAPSEND_BLOCK       = 2,
+    SNAPSEND_WAIT_BLOCK  = 3,
+    SNAPSEND_DONE        = 4
+};
+enum ENetPrepareStep                // CNetSession::m_phase and m_state0 between LOADSTEP_BEGIN and LOADSTEP_READY (core/loadsteps.h)
+{
+    NETPREP_WAIT_LINK  = 2,         // m_phase: until the connection to the internet is up
+    NETPREP_NO_LINK    = 3,         // m_phase: it failed, or is not wanted
+    NETPREP_RESET      = 4,         // m_phase
+    NETPREP_PEER_TABLE = 2          // m_state0
+};
+
+// A player in the online game (0x4DB0 bytes;eight live in the session at +0x9A60): the address, the messages to and from this
 // player and their state.
 struct CNetPlayer
 {
@@ -115,7 +141,7 @@ struct CNetPlayer
     bool         m_live;                        // +0x4B0 the other console answered; its delay is measured from now on
     char         pad4b1[7];
     SLobbyPlayerInfo m_lobbyInfo;                  // +0x4B8 what the lobby says about the player
-    int          m_natState;                    // +0x4F0 reaching the player: 0 not begun, 1 address looked up, 2 found, 3 connected, 4 failed
+    int          m_natState;                    // +0x4F0 ENatState
     unsigned char m_gotHello;                   // +0x4F4 (set by the hello handler 0xFDB40)
     char         m_snapHeaderAcked;             // +0x4F5 the player confirmed our snapshot header
     unsigned short m_newestStamp;                       // +0x4F6 newest stamp seen (0xFFFF = none)
@@ -123,7 +149,7 @@ struct CNetPlayer
     char         pad4f9[3];
     int          m_snapshotOffset;                         // +0x4FC
     int          m_peerIds[8];                  // +0x500 how this console reaches the players: ids (-1 = none)
-    int          m_peerStates[8];               // +0x520 and states
+    int          m_peerStates[8];               // +0x520 and states (ENatState)
     int          m_sentPeerIds[8];              // +0x540 the two tables as last sent
     int          m_sentPeerStates[8];           // +0x560
     int          m_receivedPeerIds[8];          // +0x580 the player's own two tables, by message type 9
@@ -190,7 +216,7 @@ struct CNetPlayer
     char         m_voiceMsgInData[0x60];
     CNetMsgHeader m_talkControlMsg;                    // +0x1740 (type 3) 0x20 bytes
     char         m_talkControlMsgData[0x10];
-    int          m_snapSendState;               // +0x1760 sending the snapshot: 0 header, 1 its ack, 2 chunk, 3 its ack, 4 done
+    int          m_snapSendState;               // +0x1760 ESnapSendState
     int          m_snapSendChunk;               // +0x1764 chunk that is being sent
     unsigned short m_snapSendClock;             // +0x1768 clock when it was sent
     char         pad176a[2];
@@ -286,7 +312,7 @@ typedef char CheckSize_CNetPlayer[sizeof(CNetPlayer) == 0x4DB0 ? 1 : -1];
 // The session; there is one.
 struct CNetSession
 {
-    int            m_state0;                    // +0x00 (0x17 = in a game)
+    int            m_state0;                    // +0x00 step of PrepareManager: LOADSTEP_, NETPREP_PEER_TABLE
     bool           m_active;                    // +0x04
     bool           m_playersFinal;              // +0x05 the player list is complete (FinalisePlayerList)
     char           pad6[2];
@@ -332,7 +358,7 @@ struct CNetSession
     CNetPlayer  *m_freePlayers[NET_MAX_PLAYERS];    // +0x307E0 pointers to them
     SNetSlot     m_slots[NET_MAX_PLAYERS];      // +0x30800 (reset by 0x0FE520)
     int          m_numSlots;                    // +0x30A80
-    int          m_phase;                       // +0x30A84 (0x17 = in a game)
+    int          m_phase;                       // +0x30A84 step of Prepare: LOADSTEP_, NETPREP_; messages go only with LOADSTEP_READY
     char         pad30a88[0x30d10 - 0x30a88];
     char         m_clockPair[0x60];             // +0x30D10 a SNetMsgPair (cg1/netclock.h)
     float        m_clockSamples[4];                    // +0x30D70 clock offset samples
@@ -400,7 +426,7 @@ struct CNetSession
     void ThrowAwayMessage(CNetMsgHeader *msg, DWORD addr, DWORD port);   // 0x1B8300 (this=EBX, msg=ECX, ret 8): same with type 4 and slots 10..19
     bool CheckForNack(CNetMsgHeader *msg);       // 0x1B85A0 (msg=EAX, this on the stack, ret 4)
     void FinalisePlayerList();                         // 0x1B86A0 (this=ESI): releases the pending peer connections
-    void RegisterPlayer(int id, int a1, int a2, int a3);   // 0x1B7D80 (this=EAX, id=EBX, 3 stack args, ret 0xC): takes a pending/free player for `id`
+    void RegisterPlayer(int id, int address, int port, int race);  // 0x1B7D80 (this=EAX, id=EBX, 3 stack args, ret 0xC): takes a pending/free player for `id`
     bool MessageIsDuplicate(CNetMsgHeader *msg);       // 0x1B8390 (this=EAX, msg=EDX): true if a reliable message was already received (duplicate filter)
     bool CheckForAck(CNetMsgHeader *msg);       // 0x1B84E0 (msg=ESI, this on the stack, ret 4): acknowledges a sent message
     void ClearSeenMessages();                         // 0x1B8750 (this=EAX)
@@ -422,9 +448,9 @@ struct CNetSession
     void ResetNetworkTime();                          // 0x0FE410 (this=EAX): clears the clock/lobby state
     int  FindPlayerSlot(int id);                // 0x1B8650 (this=ECX, id=EDI): slot of a player id (the local id finds a free slot), -1 if none
     bool Prepare(int a);                     // 0x0FC5D0 (this=EAX, a on the stack, ret 4)
-    // 0x1B7A40 (this=EAX, ecx=a, link in EDI, two stack arguments, ret 8): starts the
+    // 0x1B7A40 (this=EAX, addressHook=ECX, link=EDI, two stack arguments, ret 8): starts the
     // session on the Xbox Live link (session+0x92A8, 0x57BC28).
-    bool PrepareManager(class CXNetLink *link, int a, int b, float time);
+    bool PrepareManager(class CXNetLink *link, int addressHook, int ackHook, float time);
     int  ErrorTextId(int code);                 // 0x0FE7D0 (code=EAX, this on the stack, ret 4): text id for a lobby error
     void RebuildPlayerList();                          // 0x0FD6B0 (this=EAX)
     CNetSession();                              // 0x0FC3D0 (this=EBX): constructs the link's, the lobby's and the players' (vtables of the link, lobby and 8 player records)

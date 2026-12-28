@@ -15,6 +15,7 @@ class COnlineScreenSelection : public CScreen
 public:
     // The rows of the menu; m_kind is the row that was accepted (a track or an event).
     enum ERow { ROW_REGION, ROW_TRACK, ROW_CRASH_EVENT, ROWS };
+    enum EState { STATE_MENU, STATE_CHANGE_VALUE };     // nothing sets the second one: the menu itself reads left and right
 
     bool Prepare();                  // 0xB2520 (this ESI, no stack arguments; returns true)
 
@@ -37,7 +38,7 @@ public:
     int         m_region;               // +0x644 the chosen entry of each list
     int         m_trackChoice;          // +0x648
     int         m_crashEventChoice;     // +0x64C
-    int         m_state;                // +0x650
+    int         m_state;                // +0x650 EState
     char        m_pad654[0x660 - 0x654];    // (up to the next screen of g_screenMgr)
 };
 typedef char CheckLayout_COnlineScreenSelection[sizeof(COnlineScreenSelection) == 0x660 &&

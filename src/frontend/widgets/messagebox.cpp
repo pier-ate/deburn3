@@ -1,5 +1,5 @@
 // The message box of the menus (g_widgetMgr+0xE70): a panel with a text and none, one or two answers under it (Yes / No,
-// OK, ...). Mode 8 is the choice of language: three rows of icons in place of the answers.
+// OK, ...). MSGBOX_LANGUAGES is the choice of language: three rows of icons in place of the answers.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -129,24 +129,25 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     m_tall = false;
     LayoutPrompt(&kPromptBox[0].x, &kPromptBox[1].x, &kPromptBox[2].x, text, button1,
                  button2, style);
-    CFeSpriteDef *a = m_panel;
-    CFeSpriteDef *b = m_text;
+    CFeSpriteDef *panel = m_panel;
+    CFeSpriteDef *textBox = m_text;
     // the text box is above the panel, or reaches below the first answer or, without answers, below the panel
-    if (a->pos.y > b->pos.y ||
-        (m_labels[0] && b->size.y + b->pos.y > m_labels[0]->pos.y) ||
-        (!m_labels[0] && b->size.y + b->pos.y > a->size.y + a->pos.y)) {
+    if (panel->pos.y > textBox->pos.y ||
+        (m_labels[0] && textBox->size.y + textBox->pos.y > m_labels[0]->pos.y) ||
+        (!m_labels[0] && textBox->size.y + textBox->pos.y > panel->size.y + panel->pos.y)) {
         m_tall = true;
         LayoutPrompt(&kTallPromptBox[0].x, &kTallPromptBox[1].x, &kTallPromptBox[2].x, text, button1,
                      button2, style);
     }
     int rows;
     char mode = m_mode;
-    if (mode == 8)
+    if (mode == MSGBOX_LANGUAGES)
         rows = 3;
-    else if (g_promptButtons[mode].first != 15)
+    else if (g_promptButtons[mode].first != ANSWER_NONE)
         rows = m_list.count;
     else
         rows = 0;
+    // the button prompts: "select" when there is something to choose, and up / down when there is more than one
     if (!m_keepPrompts) {
         CB3PromptsComponent &overlay = g_widgetMgr.m_prompts;
         CFeWidget *overlayBase = &overlay;
@@ -157,11 +158,11 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
             if (rows > 1) {
                 if (overlay.m_active)
                     overlayBase->Release();
-                overlay.Prepare(0x104, 3);
+                overlay.Prepare(HINT_CHANGE | HINT_SELECT, PADARROW_UP_DOWN);
             } else if (rows == 1) {
                 if (overlay.m_active)
                     overlayBase->Release();
-                overlay.Prepare(4, 0);
+                overlay.Prepare(HINT_SELECT, 0);
             } else {
                 if (overlay.m_active)
                     overlayBase->Release();
@@ -171,9 +172,9 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
             m_oldPrompts = 0;
             m_oldFlagBox = 0;
             if (rows > 1)
-                overlay.Prepare(0x104, 3);
+                overlay.Prepare(HINT_CHANGE | HINT_SELECT, PADARROW_UP_DOWN);
             else if (rows == 1)
-                overlay.Prepare(4, 0);
+                overlay.Prepare(HINT_SELECT, 0);
             else
                 overlay.Prepare(0, 0);
         }
@@ -193,7 +194,7 @@ static __forceinline void SetPromptRow(CMenuItem *row, const unsigned short *tex
 }
 
 // FUNCTION: 0x000cc080 ?LayoutPrompt@CB3MessageBoxComponent@@QAEXPBM00PBG11H@Z
-// Lays the box out: the panel, the answers (in mode 8 the icons) in a column at its lower edge, and the text in the middle
+// Lays the box out: the panel, the answers (for the choice of language the icons) in a column at its lower edge, and the text in the middle
 // of the room above them. boxA = corner of the panel, boxB = its size, boxC = where the text goes, each {x, y}.
 void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, const float *boxC,
                                  const unsigned short *text, const unsigned short *button1,
@@ -207,14 +208,15 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
     CONV_STACK(button2);
     CONV_STACK(style);
     int tex = g_feFade.m_texDict.m_textureId;
-    int panelId = 0x1B;
+    int panelFlags = FEPANEL_BOX;
     if (m_mode != 1 && !m_keepPrompts)
-        panelId = 0x11B;
+        panelFlags = FEPANEL_BOX | FEPANEL_OTHER_TEX;
     CVec2 zero(0.0f, 0.0f);
-    ((CFeSpriteSetup *)m_panel)->SetupPanelEx((const CVec2 *)boxA, &zero, (const CVec2 *)boxB, panelId, 0);
-    if (g_promptButtons[m_mode].first != 0xF)
+    ((CFeSpriteSetup *)m_panel)->SetupPanelEx((const CVec2 *)boxA, &zero, (const CVec2 *)boxB, panelFlags, 0);
+    // the answers; the cursor starts on the one that `style` names
+    if (g_promptButtons[m_mode].first != ANSWER_NONE)
         SetPromptRow(&m_rows[0], button1);
-    if (g_promptButtons[m_mode].second != 0xF) {
+    if (g_promptButtons[m_mode].second != ANSWER_NONE) {
         SetPromptRow(&m_rows[1], button2);
         if (style == g_promptButtons[m_mode].second) {
             m_list.count = 2;
@@ -237,15 +239,16 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
     char mode = m_mode;
     m_top = top;
     int rows;
-    if (g_promptButtons[mode].first != 0xF)
+    if (g_promptButtons[mode].first != ANSWER_NONE)
         rows = m_list.count;
     else
         rows = 0;
-    float extra;
-    if (mode == 8) {
+    // a sprite for each answer, from the lower edge of the panel up
+    float extra;                        // the height of an answer
+    if (mode == MSGBOX_LANGUAGES) {
         rows = 3;
-        if (style >= 6 && style <= 9)
-            m_list.pos = (unsigned short)(style - 6);
+        if (style >= ANSWER_FIRST_LANGUAGE && style <= 9)
+            m_list.pos = (unsigned short)(style - ANSWER_FIRST_LANGUAGE);
         else
             m_list.pos = 0;
         {
@@ -267,7 +270,7 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
             if (!m_labels[i])
                 m_labels[i] = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
             float rowY;
-            if (m_mode == 8)
+            if (m_mode == MSGBOX_LANGUAGES)
                 rowY = (float)i * krMenuGapY;
             else
                 rowY = (kPromptIconSize.y + 2.0f) * (float)i;
@@ -285,8 +288,9 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *boxA, const float *boxB, 
             spr->drawParam = -1.0f;
         }
     }
-    if (m_mode == 0 || m_mode == 1)
+    if (m_mode == MSGBOX_TEXT || m_mode == 1)
         extra = 0.0f;
+    // the bar behind the answer under the cursor, then the text in the room that is left
     m_bar = 0;
     if (rows > 0) {
         m_bar =g_feFade.m_texDict.Alloc(tex, m_layer + 1);
@@ -318,63 +322,64 @@ static __forceinline float HoldFlash(float timer)
     return timer < 0.4f ? timer * krInvFontScaleY : -1.0f;
 }
 
-// What is left (1..0) of a row's slide at clamped time c, for a window that starts at lo.
-static __forceinline float RowSlideLeft(float c, float lo)
+// What is left (1..0) of a row's slide at clamped time c, for a window that opens at `start`.
+static __forceinline float RowSlideLeft(float c, float start)
 {
-    float u = (c - lo) * krInvItemWindow;
-    return 1.0f - u;
+    float done = (c - start) * krInvItemWindow;
+    return 1.0f - done;
 }
 
-#define ROW_SPRITE(i) (m_mode == 8 ? m_icons[i] : m_labels[i])
+#define ROW_SPRITE(i) (m_mode == MSGBOX_LANGUAGES ? m_icons[i] : m_labels[i])
 
 // FUNCTION: 0x000cc440 ?UpdateFrame@CB3MessageBoxComponent@@UAEXH@Z
-// Moves the box on by one frame: while the menu opens (2) the answers slide in one after another, while it closes (3, 4)
-// they fade and the chosen one flashes, and in between (5) the bar follows the cursor and the answer under it pulses.
+// Moves the box on by one frame: while the menu opens the answers slide in one after another, while it closes
+// they fade and the chosen one flashes, and in between the bar follows the cursor and the answer under it pulses.
 // The mode must be read anew at every use, and the order of the cases must stay.
 void CB3MessageBoxComponent::UpdateFrame(int arg)
 {
     CVec2 tmp;          // must be one variable for the function
-    int n = 0;
-    if (g_promptButtons[m_mode].first != 0xF)
-        n = m_list.count;
-    else if (m_mode == 8)
-        n = 3;
-    if (n == 0)
+    int rowCount = 0;
+    if (g_promptButtons[m_mode].first != ANSWER_NONE)
+        rowCount = m_list.count;
+    else if (m_mode == MSGBOX_LANGUAGES)
+        rowCount = 3;
+    if (rowCount == 0)
         return;
     switch (g_feFade.m_phase) {
     case CFeFade::PHASE_FADE_IN: {
-        float step = 0.9f / (float)n;
+        float step = 0.9f / (float)rowCount;
         float t = g_feFade.m_progress;
-        for (int i = 0; i < n; i++) {
-            float lo = (float)i * step;
-            float c = ClampF(t, lo, krRowLength + lo);
-            float w = RowSlideLeft(c, lo);
-            CFeSpriteDef *s = ROW_SPRITE(i);
-            tmp = s->pos;
-            tmp.x = 320.0f - w * 320.0f - s->size.x * 0.5f;
-            s->pos = tmp;
+        for (int i = 0; i < rowCount; i++) {
+            float start = (float)i * step;
+            float c = ClampF(t, start, krRowLength + start);
+            float left = RowSlideLeft(c, start);
+            CFeSpriteDef *row = ROW_SPRITE(i);
+            tmp = row->pos;
+            tmp.x = 320.0f - left * 320.0f - row->size.x * 0.5f;
+            row->pos = tmp;
         }
         MoveBar(t);
         return;
     }
     case CFeFade::PHASE_SHOWN: {
+        // the cursor has moved: the old answer goes back to its plain look, the new one gets the bar
         if ((int)m_list.pos != m_shownRow) {
-            int cur = m_shownRow;
-            if (cur < 0) {
-                for (int i = 0; i < n; i++) {
-                    CFeSpriteDef *s = ROW_SPRITE(i);
-                    tmp = s->pos;
-                    tmp.x = 320.0f - s->size.x * 0.5f;
-                    s->pos = tmp;
+            int oldRow = m_shownRow;
+            if (oldRow < 0) {
+                for (int i = 0; i < rowCount; i++) {
+                    CFeSpriteDef *row = ROW_SPRITE(i);
+                    tmp = row->pos;
+                    tmp.x = 320.0f - row->size.x * 0.5f;
+                    row->pos = tmp;
                 }
-            } else if (m_mode == 8) {
-                PlaceIcon(cur, 320.0f, false);
+            } else if (m_mode == MSGBOX_LANGUAGES) {
+                PlaceIcon(oldRow, 320.0f, false);
             } else {
-                PlaceLabel(cur, 320.0f, false);
+                PlaceLabel(oldRow, 320.0f, false);
             }
             RowMoveCue();
             m_shownRow = m_list.pos;
-            if (m_mode == 8)
+            if (m_mode == MSGBOX_LANGUAGES)
                 PlaceIcon(m_shownRow, 320.0f, true);
             else
                 PlaceLabel(m_shownRow, 320.0f, true);
@@ -382,7 +387,7 @@ void CB3MessageBoxComponent::UpdateFrame(int arg)
         }
         if (m_pulseTime < 0.0f)
             return;
-        if (m_mode == 8)
+        if (m_mode == MSGBOX_LANGUAGES)
             return;
         // The pulse timer must be stepped as the second half of a pair.
         CVec2 *pulse = (CVec2 *)&m_pad58;
@@ -392,19 +397,19 @@ void CB3MessageBoxComponent::UpdateFrame(int arg)
     }
     case CFeFade::PHASE_FORWARD:
     case CFeFade::PHASE_BACK: {
-        float t0 = g_feFade.m_progress;
-        int hold = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)m_list.pos : -1;
+        float left = g_feFade.m_progress;
+        int chosen = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)m_list.pos : -1;
         if (m_shownRow >= 0) {
             m_shownRow = -1;
             RowSelectCue();
-            for (int i = 0; i < n; i++) {
-                if (m_mode == 8) {
+            for (int i = 0; i < rowCount; i++) {
+                if (m_mode == MSGBOX_LANGUAGES) {
                     // PlaceIcon does not read its last argument, but both calls must stay
-                    if (i == hold)
+                    if (i == chosen)
                         PlaceIcon(i, 320.0f, true);
                     else
                         PlaceIcon(i, 320.0f, false);
-                } else if (i == hold) {
+                } else if (i == chosen) {
                     PlaceLabel(i, 320.0f, true);
                     m_labels[i]->drawParam = -1.0f;
                 } else {
@@ -412,25 +417,26 @@ void CB3MessageBoxComponent::UpdateFrame(int arg)
                 }
             }
         }
-        float alpha, holdv;
-        if (t0 < 0.5f) {
-            alpha = t0 * 2.0f;
-            holdv = 1.0f - alpha;
+        // the others fade in the second half of the way out
+        float alpha, flash;
+        if (left < 0.5f) {
+            alpha = left * 2.0f;
+            flash = 1.0f - alpha;
         } else {
-            holdv = -1.0f;
+            flash = -1.0f;
             alpha = 1.0f;
         }
-        for (int i = 0; i < n; i++) {
-            if (i == hold) {
-                if (m_mode != 8) {
+        for (int i = 0; i < rowCount; i++) {
+            if (i == chosen) {
+                if (m_mode != MSGBOX_LANGUAGES) {
                     // the flash value drawParam, which must be reached from +0x20
                     float *drawData = (float *)&m_labels[i]->invSize;
-                    if (holdv < 0.0f)
+                    if (flash < 0.0f)
                         drawData[3] = -1.0f;
                     else
-                        drawData[3] = holdv + 2.0f;
+                        drawData[3] = flash + 2.0f;
                 }
-            } else if (m_mode == 8) {
+            } else if (m_mode == MSGBOX_LANGUAGES) {
                 CVec4 *colour = &m_icons[i]->colour;
                 CVec4 col = *colour;
                 col.w = alpha;
@@ -442,7 +448,7 @@ void CB3MessageBoxComponent::UpdateFrame(int arg)
                 *colour = col;
             }
         }
-        MoveBar(t0);
+        MoveBar(left);
         return;
     }
     }
@@ -519,7 +525,7 @@ void CB3MessageBoxComponent::DoRelease()
 void CB3MessageBoxComponent::PlaceLabel(int index, float x, bool flag)
 {
     float y;
-    if (m_mode == 8)
+    if (m_mode == MSGBOX_LANGUAGES)
         y = (float)index * 40.0f + m_top;
     else
         y = (kPromptIconSize.y + 2.0f) * (float)index + m_top;
@@ -547,7 +553,7 @@ void CB3MessageBoxComponent::PlaceLabel(int index, float x, bool flag)
 void CB3MessageBoxComponent::PlaceIcon(int index, float x, bool held)
 {
     float y;
-    if (m_mode == 8)
+    if (m_mode == MSGBOX_LANGUAGES)
         y = (float)index * 40.0f + m_top;
     else
         y = (kPromptIconSize.y + 2.0f) * (float)index + m_top;
@@ -568,7 +574,7 @@ void CB3MessageBoxComponent::MoveBar(float t)
     float half = 0.0f;
     CFeSpriteDef *spr;
     float top;
-    if (mode == 8) {
+    if (mode == MSGBOX_LANGUAGES) {
         spr = m_icons[row];
         top = spr->size.x + krBarExtraWidthInPixels;
     } else {
@@ -579,7 +585,7 @@ void CB3MessageBoxComponent::MoveBar(float t)
     t = (top - krMenuTotalWidth) * t + krMenuTotalWidth;
     CVec2 pivot(0.0f, 0.5f);
     float y;
-    if (mode == 8)
+    if (mode == MSGBOX_LANGUAGES)
         y = (float)row * 40.0f + m_top;
     else
         y = (kPromptIconSize.y + 2.0f) * (float)row + m_top;
@@ -596,9 +602,9 @@ void CB3MessageBoxComponent::SetText(const unsigned short *text)
     if (!spr)
         return;
     char mode = m_mode;
-    if (mode == 8)
+    if (mode == MSGBOX_LANGUAGES)
         h = kPromptIconSize.y;
-    else if (mode != 0 && mode != 1)
+    else if (mode != MSGBOX_TEXT && mode != 1)
         h = kThirty;
     if (m_tall) {
         CVec2 pivot(0.5f, 0.5f);
@@ -612,19 +618,19 @@ void CB3MessageBoxComponent::SetText(const unsigned short *text)
 }
 
 // FUNCTION: 0x000cd2a0
-// Moves the cursor with up / down and returns the answer the player picks (15 = none yet; 6 to 8 = a language).
+// Moves the cursor with up / down and returns the answer the player picks (ANSWER_).
 int CB3MessageBoxComponent::Poll(char player, bool accept)
 {
     CONV_STACK(player);
     if (!m_active)
-        return 15;
+        return ANSWER_NONE;
     if (g_game.input.MenuUp(player) && m_list.pos != 0) {
         m_list.pos = m_list.pos - 1;
-        return 15;
+        return ANSWER_NONE;
     }
     if (g_game.input.MenuDown(player) && m_list.pos + 1 < m_list.count) {
         m_list.pos = m_list.pos + 1;
-        return 15;
+        return ANSWER_NONE;
     }
     bool pressed;
     if (!accept)
@@ -632,11 +638,11 @@ int CB3MessageBoxComponent::Poll(char player, bool accept)
     else
         pressed = g_game.input.MenuAccept(player);
     if (!pressed)
-        return 15;
+        return ANSWER_NONE;
     char mode = m_mode;
-    if (mode != 8)
+    if (mode != MSGBOX_LANGUAGES)
         return (&g_promptButtons[mode].first)[m_list.pos];
-    return m_list.pos + 6;
+    return m_list.pos + ANSWER_FIRST_LANGUAGE;
 }
 
 #ifdef B3_WHOLE_PROGRAM

@@ -53,9 +53,9 @@ const float krChaseLargestAngle  = 35.0f;
 const float krChaseLargestHeight = 5.5f;
 
 // FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z
-// Sets the camera up for the car of racer `slot`. The mode gives the angle from straight behind (0: 90 degrees, 1: 0, 2: 90 on
-// a blocked road node (kind 5), else 35) and the speed it turns at (60 degrees a second in mode 2, else 0). The side is the one
-// with a free lane, or follows from the car's place across its lane, the other way round on a blocked node.
+// Sets the camera up for the car of racer `slot`. The mode (EChaseSetup) gives the angle from straight behind (circling starts at
+// 90 degrees on a blocked piece of road, else at 35) and the speed it turns at. The side is the one with a free lane, or follows
+// from the car's place across its lane, the other way round on a blocked piece.
 void CChaseState::Setup(int slot, int mode)
 {
     m_racerSlot = slot;
@@ -65,21 +65,23 @@ void CChaseState::Setup(int slot, int mode)
     m_74 = true;
     CCarEntity *car = g_slotCars[slot].car;
     CRoadSeg *lane = car->m_racer->progress.roadSegment;
-    float ang;
+    float angle;
     unsigned short idx = car->m_racer->progress.roadNode;
-    if (mode == 2) {
-        if ((lane->m_track->m_nodes[idx].m_flags & 7) == 5)
-            ang = 90.0f;
+    // The angle from straight behind, and whether it turns.
+    if (mode == CHASE_CIRCLE) {
+        if ((lane->m_track->m_nodes[idx].m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED)
+            angle = 90.0f;
         else
-            ang = krChaseLargestAngle;
+            angle = krChaseLargestAngle;
         m_angularSpeed = 60.0f;
     } else {
         m_angularSpeed = 0.0f;
-        if (mode == 1)
-            ang = 0.0f;
+        if (mode == CHASE_FROM_BEHIND)
+            angle = 0.0f;
         else
-            ang = 90.0f;
+            angle = 90.0f;
     }
+    // The side of the car.
     CRoadNode *node = &lane->m_track->m_nodes[idx];
     bool inner;
     if (node->m_seg[0] == 0xFF) {
@@ -88,12 +90,12 @@ void CChaseState::Setup(int slot, int mode)
         inner = true;
     } else {
         const CMatrix *live = car->m_matrix;
-        float d = AILaneOffset(lane, idx, &live->row[3]);
+        float across = AILaneOffset(lane, idx, &live->row[3]);
         unsigned short n = 1;
         bool found = false;
         do {
             n--;
-            if ((lane->m_track->m_nodes[idx].m_flags & 7) == 5) {
+            if ((lane->m_track->m_nodes[idx].m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED) {
                 found = true;
                 break;
             }
@@ -105,17 +107,17 @@ void CChaseState::Setup(int slot, int mode)
             }
         } while (n != 0);
         if (!found)
-            inner = d > 0.5f;
+            inner = across > 0.5f;
         else
-            inner = 0.5f > d;
+            inner = 0.5f > across;
     }
 done:
     m_yawOffset = 180.0f;
     if (inner) {
-        m_yawOffset = 180.0f - ang;
+        m_yawOffset = 180.0f - angle;
         m_sideSign = 1.0f;
     } else {
-        m_yawOffset = ang + 180.0f;
+        m_yawOffset = angle + 180.0f;
         m_sideSign = -1.0f;
     }
 }
@@ -134,28 +136,29 @@ bool CB3BehaviourRotate::Prepare(CCamOut *out)
     Emit((CCamCtl *)m_matRaw, car, &right);
     float lim = krChaseLargestHeight - m_height;
     float rise = live->row[3].y - Mat().row[3].y;
-    float h = MinF(rise, lim);
+    float lift = MinF(rise, lim);
     Mat().row[3].v = live->row[3].v;
-    Mat().row[3].y += h;
-    CVec4 p;
-    p.x = 0.0f;
-    p.y = m_height;
-    p.z = m_radius;
+    Mat().row[3].y += lift;
+    // Its place on the circle, and from there the look at the car.
+    CVec4 fromCar;
+    fromCar.x = 0.0f;
+    fromCar.y = m_height;
+    fromCar.z = m_radius;
     CMatrix pose;
-    pose.row[3] = TransformPoint(Mat(), p);
+    pose.row[3] = TransformPoint(Mat(), fromCar);
     CVec4 at;
     at.v = live->row[3].v;
     at.y = m_lookHeight + at.y;
-    CVec4 d;
-    d = Vec4Sub(at, pose.row[3]);
-    d.Normalise();
-    CMatrix m = LookBasisCall(d, g_camUp);
-    m.row[3] = pose.row[3];
-    CMatrix r = m;
-    pose = r;
+    CVec4 look;
+    look = Vec4Sub(at, pose.row[3]);
+    look.Normalise();
+    CMatrix basis = LookBasisCall(look, g_camUp);
+    basis.row[3] = pose.row[3];
+    CMatrix placed = basis;
+    pose = placed;
     CQuatPos &shot = out->Pose();
     GetQuatOf(shot.rot, pose);
-    shot.pos.v = r.row[3].v;
+    shot.pos.v = placed.row[3].v;
     return true;
 }
 
@@ -170,37 +173,39 @@ void CB3BehaviourRotate::Update(CCamOut *out, float dt)
     CVec4 eye;
     SubjectEye(car, &eye);
     float &y = eye.y;                   // must stay a reference
-    float h = MinF(live->row[3].y - y, krChaseLargestHeight - m_height);
+    float lift = MinF(live->row[3].y - y, krChaseLargestHeight - m_height);
     Mat().row[3].v = live->row[3].v;
-    y += h;
+    y += lift;
     Mat().row[3].y = y;
+    // Its place on the circle, a metre above the ground.
     float rad = m_angle * kDegToRad;
-    CVec4 off;
-    off.x = Sin(rad);
-    off.y = Cos(rad);
-    off = off * m_radius;
-    CVec4 p;
-    p.x = off.x;
-    p.y = m_height;
-    p.z = off.y;
+    CVec4 onCircle;
+    onCircle.x = Sin(rad);
+    onCircle.y = Cos(rad);
+    onCircle = onCircle * m_radius;
+    CVec4 fromCar;
+    fromCar.x = onCircle.x;
+    fromCar.y = m_height;
+    fromCar.z = onCircle.y;
     CMatrix pose;
-    pose.row[3] = TransformPoint(Mat(), p);
+    pose.row[3] = TransformPoint(Mat(), fromCar);
     pose.row[3].y -= 1.0f;
     pose.row[3] = SnapToGroundShort(&pose.row[3], m_stream);
     pose.row[3].y += 1.0f;
+    // From there it looks at the car.
     CVec4 at;
     at.v = live->row[3].v;
     at.y = m_lookHeight + at.y;
-    CVec4 d;
-    d = Vec4Sub(at, pose.row[3]);
-    d.Normalise();
-    CMatrix m = LookBasisCall(d, g_camUp);
-    m.row[3] = pose.row[3];
-    CMatrix r = m;
-    pose = r;
+    CVec4 look;
+    look = Vec4Sub(at, pose.row[3]);
+    look.Normalise();
+    CMatrix basis = LookBasisCall(look, g_camUp);
+    basis.row[3] = pose.row[3];
+    CMatrix placed = basis;
+    pose = placed;
     CQuatPos &shot = out->Pose();
     GetQuatOf(shot.rot, pose);
-    shot.pos.v = r.row[3].v;
+    shot.pos.v = placed.row[3].v;
     out->m_fov = 60.0f;
-    Place((CCamPath *)out, (int)out->m_lens, p.Length() - car->m_boundRadius, m_stream);
+    Place((CCamPath *)out, (int)out->m_lens, fromCar.Length() - car->m_boundRadius, m_stream);
 }

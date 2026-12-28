@@ -20,6 +20,51 @@ struct CAILanePicker                    // +0x2B0
 
 // g_frameTime / g_worldTime: include/world/entitymgr.h (the 0x60EA00 object).
 
+// CAIPlanner::m_cornerKind: what the planner knows of the road ahead.
+enum ECornerKind
+{
+    CORNER_REAL     = 0,                // a corner, with an inside and an outside
+    CORNER_STRAIGHT = 1,                // a stretch without a side to it, or one made up when no corner is left
+    CORNER_UNKNOWN  = 2                 // not looked for yet, or the last one is behind the car
+};
+
+// CAIPlanner::m_cornerStage: the part of the corner the driver is heading for.
+enum ECornerStage
+{
+    CORNERSTAGE_START  = 0,
+    CORNERSTAGE_APEX   = 1,
+    CORNERSTAGE_END    = 2,
+    CORNERSTAGE_PASSED = 4
+};
+
+// CAIPlanner::m_cornerSide: the side of the road that is the corner's outside.
+enum ECornerSide
+{
+    CORNERSIDE_NONE  = 0,
+    CORNERSIDE_SIDE1 = 2,
+    CORNERSIDE_SIDE0 = 4,
+    CORNERSIDE_RESET = 5                // no corner looked up yet
+};
+
+// An edge of the road for AILanePoint and the planner's edge positions.
+enum ERoadEdge
+{
+    ROADEDGE_SIDE0 = 1,
+    ROADEDGE_SIDE1 = 2,
+    ROADEDGE_NONE  = 16
+};
+
+// CAIPlanner::m_attackMode: how the driver matches another car's speed (UpdateAttack 0x16AF10, CB3AIDriver).
+enum EAttackMode
+{
+    ATTACK_NONE         = 0,
+    ATTACK_WHILE_AHEAD  = 1,            // takes the target's speed while that car is ahead
+    ATTACK_WHILE_BEHIND = 2,            // .. while it is behind
+    ATTACK_KEEP_SPEED   = 3,            // .. always
+    ATTACK_CATCH_UP     = 4,            // goes for m_attackTarget as fast as it can
+    ATTACK_MATCH_SPEED  = 5             // goes for it and takes its speed
+};
+
 struct __declspec(align(16)) CAIPlanner
 {
     char            m_pad000[0x04];
@@ -58,9 +103,9 @@ struct __declspec(align(16)) CAIPlanner
     bool            m_kind4Allowed;              // +0x1F1 the same for kind 4
     bool            m_1f2;              // +0x1F2 no reader found
     char            m_wideApex;            // +0x1F3 the corner's apex is taken a car's width further from the edge
-    int             m_cornerSide;              // +0x1F4 the corner's outside: 2 = road side 1, 4 = road side 0, 0 = none, 5 = no corner
-    int             m_cornerStage;              // +0x1F8 heading for the corner's 0 start, 1 apex, 2 end; 4 = past it
-    int             m_cornerKind;              // +0x1FC 0 = a corner, 1 = a stretch without a side to it, 2 = not known yet
+    int             m_cornerSide;              // +0x1F4 ECornerSide
+    int             m_cornerStage;              // +0x1F8 ECornerStage
+    int             m_cornerKind;              // +0x1FC ECornerKind
     CVec4           m_targetPoint;              // +0x200 the point it drives to
     short           m_targetNode;          // +0x210 the node of m_seg that point is at
     char            m_driftCorner;      // +0x212 drift now (UpdateDriftFlag)
@@ -77,7 +122,7 @@ struct __declspec(align(16)) CAIPlanner
     char            m_pad263;
     short           m_edgeNodes[3];           // +0x264 the node there
     char            m_pad26A[2];
-    int             m_edgeSides[3];           // +0x26C and its side: 1 or 2 = road side 0 or 1, 16 = none
+    int             m_edgeSides[3];           // +0x26C and which edge: ERoadEdge
     char            m_pad278[0x280 - 0x278];
     CVec4           m_targetOffset;     // +0x280 from the car to m_targetPoint
     unsigned char   m_lane;             // +0x290 0xFF = none
@@ -117,7 +162,7 @@ struct __declspec(align(16)) CAIPlanner
     bool            m_steering;         // +0x789
     char            m_pad78A[0x78C - 0x78A];
     int             m_aheadOfPlayer;    // +0x78C 0 = n/a, 1 = ahead of player 0, 2 = behind; no reader found
-    int             m_attackMode;       // +0x790 0 = none, 4 = attacking m_attackTarget, 5 = also matching its speed
+    int             m_attackMode;       // +0x790 EAttackMode
     CRacer         *m_attackTarget;     // +0x794
     bool            m_ignoreAvoidSpeed;              // +0x798
 
@@ -143,14 +188,15 @@ struct __declspec(align(16)) CAIPlanner
     void UpdateRoadSpeed();         // 0x176150 (ai/aiplanner; this=EDI; called from UpdateTarget 0x175B10)
     void CalculateNearEdgePosition(unsigned short node, int side, CVec4 *out, unsigned char *outSeg, unsigned short *outNode);   // 0x1778C0 (node=EAX, this on the stack; ret 0x14)
     void CalculateNextTargetPosition(); // 0x176AF0 (this on the stack, ret 4; not in the vtable)
-    void CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
+    void CalculateEdgePosition(unsigned short apexNode, unsigned short startNode, int side, CVec4 *out,
                                unsigned char *outSeg, unsigned short *outNode);   // 0x177B90 (this on the stack, ret 0x1C)
     bool FindNextCorner();                   // 0x1771D0 (ai/aiplanner; this=EAX) looks up the next corner (AIFindNextCorner)
 };
 // 0x1772A0 (ai/aiplanner): the look-up in the track's corner table; self first, then 12 more stack args (ret 0x34).
 struct CRoadSeg;
-bool __stdcall AIFindNextCorner(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
-                          float *d, float *e, float *f, int *g, int *h, char *i, char *j);
+bool __stdcall AIFindNextCorner(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *startNode,
+                                short *apexNode, short *endNode, float *speed, float *unusedSpeed, float *angle, int *side,
+                                int *kind, char *takeDrifting, char *wideApex);
 // 0x175A00: the CRT's acosf.
 float AIAcosf(float x);
 

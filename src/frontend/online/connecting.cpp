@@ -83,11 +83,11 @@ bool CB3OnlineConnectingPage::Activate()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_text = heap;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
-    m_state = 0;
-    m_phase = 1;
+    m_state = STATE_STARTING_NETWORK;
+    m_phase = PHASE_MANAGER;
     m_text = g_textBank->strings[TEXT_CONNECTING];
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[TEXT_CONNECTING], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
@@ -114,12 +114,12 @@ bool CB3OnlineConnectingPage::Activate2()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_text = heap;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[TEXT_CONNECTING_TO_EA_DOTS], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);
-    m_state = 1;
+    m_state = STATE_CONNECTING;
     StartConnect();
     return true;
 }
@@ -161,10 +161,10 @@ void CB3OnlineConnectingPage::Update()
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     switch (m_state) {
-    case 0:
+    case STATE_STARTING_NETWORK:
         PollAuth();
         break;
-    case 1:
+    case STATE_CONNECTING:
         PollConnected();
         break;
     }
@@ -184,7 +184,7 @@ static __forceinline int PollLinkState()
     return g_xnetLink.m_status;
 }
 
-// The same poll with its result dropped (phase 1). ONLY-MATCHING: volatile, because the game still reads m_status (0x966BF).
+// The same poll with its result dropped. ONLY-MATCHING: volatile, because the game still reads m_status (0x966BF).
 static __forceinline int PollLinkDrop()
 {
     unsigned short clock = (unsigned short)g_netClock;
@@ -197,48 +197,48 @@ static __forceinline int PollLinkDrop()
 }
 
 // FUNCTION: 0x00096520 ?PollAuth@CB3OnlineConnectingPage@@QAEXXZ
-// Before the connection, by m_phase: 0 waits for the Xbox Live link and prepares the lobby client, 2 prepares the net
-// session, 1 starts its manager and then connects to the lobby server. Activate begins with 1.
+// Before the connection, by m_phase: waits for the Xbox Live link and prepares the lobby client, prepares the net
+// session, starts its manager and then connects to the lobby server. Activate begins with the manager.
 void CB3OnlineConnectingPage::PollAuth()
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
-    if (m_phase == 0) {
+    if (m_phase == PHASE_LINK) {
         switch (PollLinkState()) {
-        case 1:
+        case XNETLINK_BUSY:
             return;
-        case 2:
+        case XNETLINK_READY:
             g_netConnecting = false;
             g_netSession.m_lobby.Prepare(0x4D2, NetSessionLobbyCallbackA, &g_netSession,
                                              NetSessionLobbyCallbackB, &g_netSession, g_language);
-            m_phase = 2;
+            m_phase = PHASE_SESSION;
             return;
-        case 3:
+        case XNETLINK_FAILED:
             g_netConnecting = false;
-            g_feFade.m_result = 0x14;
+            g_feFade.m_result = CFeFade::RESULT_LINK_FAILED;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             return;
         }
-    } else if (m_phase == 2) {
+    } else if (m_phase == PHASE_SESSION) {
         if (g_netSession.Prepare(0)) {
-            m_phase = 1;
+            m_phase = PHASE_MANAGER;
             g_widgetMgr.m_helpBar.SetText(g_textBank->strings[TEXT_ACCESSING_NETWORK], 0, 0, 80.0f);
         }
-    } else if (m_phase == 1) {
+    } else if (m_phase == PHASE_MANAGER) {
         bool started = g_netSession.PrepareManager(&g_xnetLink, 0x102B50, 0, g_audioTime);
         PollLinkDrop();
         if (started) {
-            m_phase = 3;
+            m_phase = PHASE_STARTED;
             g_netConnecting = false;
-            m_state = 1;
+            m_state = STATE_CONNECTING;
             StartConnect();
         }
     }
 }
 
-// Waits for the lobby server: leaves with result 1 when connected, 0x15 when that failed.
+// Waits for the lobby server and leaves when connected or when that failed.
 // FUNCTION: 0x000966f0 ?PollConnected@CB3OnlineConnectingPage@@
 void CB3OnlineConnectingPage::PollConnected()
 {
@@ -248,7 +248,7 @@ void CB3OnlineConnectingPage::PollConnected()
     case LOBBYREQ_PENDING:
         return;
     case LOBBYREQ_FAILED:
-        g_feFade.m_result = 0x15;
+        g_feFade.m_result = CFeFade::RESULT_CONNECT_FAILED;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -256,7 +256,7 @@ void CB3OnlineConnectingPage::PollConnected()
         return;
     case LOBBYREQ_DONE:
         g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
+        g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;

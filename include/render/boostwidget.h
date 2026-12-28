@@ -15,6 +15,13 @@ struct CBoostFlameParticle
     float _pad14[3];
 };
 
+// CBoostFlames::m_barState[2]: which animation of the bar is running.
+enum EBoostCue
+{
+    BOOSTCUE_LOST   = 1,                // a segment blinks, shatters and burns away
+    BOOSTCUE_GAINED = 2                 // a segment slides in from the right and flashes
+};
+
 // The flame particles and animation state, embedded at CB3HUDBoostBar+0x20 (0x4BFC0 passes
 // widget+0x20 as the flame sprite's draw context).
 struct CBoostFlames
@@ -27,7 +34,7 @@ struct CBoostFlames
     float       m_shade;                // +0x50C strength of the halo, 0..1 (rises while boost is earned)
     float       m_glow;                 // +0x510 how far the flame has burnt in, 0..1 (rises while boosting)
     float       m_cueTime;              // +0x514 time since the cue (m_barState[2]) began; starts at -0.5
-    unsigned char m_barState[3];             // +0x518 [0] segments shown (0 in a crash event), [1] random byte, [2] cue (1 lost, 2 gained)
+    unsigned char m_barState[3];             // +0x518 [0] segments shown (0 in a crash event), [1] random byte, [2] EBoostCue
     bool        m_small;                // +0x51B half as wide
     float       m_lastEarned;                  // +0x51C CBoostBar::m_earned at the last update
     float       m_time;                 // +0x520 front particles that are due (16 a second)

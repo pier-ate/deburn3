@@ -3,6 +3,16 @@
 #ifndef WORLD_STATICTRACK_H
 #define WORLD_STATICTRACK_H
 
+#include "core/loadsteps.h"
+
+// CB3StaticTrack::m_state, the steps of PrepareStaticTrack between LOADSTEP_BEGIN and LOADSTEP_READY.
+enum EStaticTrackStep
+{
+    STATICSTEP_QUEUE    = 2,            // get the memory and ask the load queue for the file
+    STATICSTEP_WAIT     = 3,            // until the file is in
+    STATICSTEP_RELOCATE = 0x16          // turn the file's offsets into pointers
+};
+
 // One object, world+0x12ADB0 (0x7397B0). CMeshRenderer (world/staticworld.h) and CTexAnimOwner (world/texanim.h) are the same one, for
 // drawing the track and for moving its textures.
 struct CB3StaticTrack
@@ -10,7 +20,7 @@ struct CB3StaticTrack
     bool  m_loaded;             // +0x00 cleared on reset
     char  pad01[3];
     int   m_data;             // +0x04 cleared on reset
-    int   m_state;          // +0x08 0x18 after a reset
+    int   m_state;          // +0x08 ELoadStep, EStaticTrackStep
     unsigned m_loadId;        // +0x0C pending CLoadQueue request id (0 = none)
     float m_bloomThreshold;         // +0x10 registered in the value database
     float m_bloomIntensity;         // +0x14 registered in the value database

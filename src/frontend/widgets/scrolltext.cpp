@@ -136,7 +136,7 @@ bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const un
     m_text->SetupTextBox(size->x - s_border.x * 2.0f, &anchor, &pivot, &g_feFade, text, &s_window, mode, 0);
     m_frame = (CFeSpriteDef *)g_feFade.m_texDict.Alloc((int)root, m_layer);
     CVec2 zero(0.0f, 0.0f);
-    ((CFeSpriteSetup *)m_frame)->SetupPanelEx((const CVec2 *)pos, &zero, (const CVec2 *)size, 0x1b, 0);
+    ((CFeSpriteSetup *)m_frame)->SetupPanelEx((const CVec2 *)pos, &zero, (const CVec2 *)size, FEPANEL_BOX, 0);
     m_cursor = 0;
     m_cursorY = pos->y + s_border.y;
     m_origin = m_text->pos;
@@ -232,5 +232,5 @@ void CB3PageTextComponent::PlaceCursor()
     CVec2 size(frame->size.x - s_border.x, krTextSize + krLineGap);     // must not be krWindowRowTotalHeight: the game reads the number 27 at 0x3897A8 (0xD0667)
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor(frame->pos.x + s_border.x * 0.5f, m_cursorY);
-    m_cursor->SetupText(&anchor, &pivot, &size, 0x20, 0.0f);
+    m_cursor->SetupText(&anchor, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);
 }

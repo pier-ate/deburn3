@@ -57,7 +57,7 @@ bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     SetCollection(mode);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x103, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CANCEL | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_helpBar.Prepare();
     g_widgetMgr.m_carousel.Prepare(0, 1, m_collection, 1);
@@ -66,13 +66,13 @@ bool CB3MyBurnoutRewardsHeadlinesPage::Show(int mode)
 }
 
 // FUNCTION: 0x00081140 ?Update@CB3MyBurnoutRewardsHeadlinesPage@@UAEXXZ
-// Per-frame update (phase 5 only): back leaves, up/down step the row by one entry.
+// Per-frame update: back leaves, up/down step the row by one entry.
 void CB3MyBurnoutRewardsHeadlinesPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -86,7 +86,7 @@ void CB3MyBurnoutRewardsHeadlinesPage::Update()
         return;
     }
     if (g_game.input.MenuUp(0)) {
-        if (g_carousel.m_state == 0 && g_carousel.m_selected > 0) {
+        if (g_carousel.m_state == CB3CarouselComponent::STATE_IDLE && g_carousel.m_selected > 0) {
             g_sfx.PlayVertical();
             int index = g_carousel.m_selected - 1;
             ((CB3CarouselComponent *)&g_carousel)->BeginStepBack();
@@ -112,19 +112,19 @@ void CB3MyBurnoutRewardsHeadlinesPage::Release()
 }
 
 // FUNCTION: 0x000812a0
-// Sets the collection and its title.
+// Sets the collection (FEICONKIND_) and its title.
 void CB3MyBurnoutRewardsHeadlinesPage::SetCollection(int mode)
 {
     m_collection = mode;
     switch (mode) {
-    case 2:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SIGNATURE_TAKEDOWNS]);    // +0x1B64
+    case FEICONKIND_SIGNATURE:
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SIGNATURE_TAKEDOWNS]);    // +0x1B64
         break;
-    case 1:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SPECIAL_EVENT_POSTCARD]);    // +0x1B60
+    case FEICONKIND_POSTCARD:
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SPECIAL_EVENT_POSTCARD]);    // +0x1B60
         break;
-    case 0:
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_NEW_CRASH_HEADLINE]);    // +0x1B5C
+    case FEICONKIND_HEADLINE:
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_NEW_CRASH_HEADLINE]);    // +0x1B5C
         break;
     }
 }
@@ -133,13 +133,15 @@ void CB3MyBurnoutRewardsHeadlinesPage::SetCollection(int mode)
 // Shows the picture and the text of entry `index`; both depend on whether it is won already.
 void CB3MyBurnoutRewardsHeadlinesPage::ShowEntry(int index)
 {
-    unsigned char flag;
-    if (g_carousel.m_kind == 4 && (g_carousel.m_state == 3 || g_carousel.m_state == 4))
-        flag = g_carousel.m_entries[index + 20].unlocked;
+    // Cars have a second list while the class changes.
+    unsigned char unlocked;
+    if (g_carousel.m_kind == FEICONKIND_CAR &&
+        (g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_FORWARD || g_carousel.m_state == CB3CarouselComponent::STATE_PAGE_BACK))
+        unlocked = g_carousel.m_entries[index + 20].unlocked;
     else
-        flag = g_carousel.m_entries[index].unlocked;
+        unlocked = g_carousel.m_entries[index].unlocked;
     const unsigned short *text;
-    if (flag) {
+    if (unlocked) {
         g_widgetMgr.m_rewardImage.ShowReward(0, index, 0, m_collection);
         text = ModeTextOn(index, m_collection);
     } else {

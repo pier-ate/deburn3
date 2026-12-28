@@ -31,9 +31,8 @@
 #include "core/conv.h"
 
 // FUNCTION: 0x00068620 ?OnMessage@CB3MyBurnoutProfileCreateNewState@@UAEXHHHH@Z
-// Enter: starts the profile screen. Update: runs the save system. Results: 3 = back (to the profile menu 0x338, or to the
-// search for saved games 0x4F0 when no profile is in use yet), 4 = on to the main menu 0xC0 with the profile, 0x1A / 0x1B =
-// the keyboard was left / the name typed, 0x2E..0x3C = events of the save system; 0x31 also closes the message box.
+// Entering starts the profile screen; every frame the save system runs, and its events go to the screen. Back leads to the
+// profile menu, or to the search for saved games when no profile is in use yet; the finished profile to the main menu.
 // The order of the cases must stay.
 void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
 {
@@ -41,54 +40,61 @@ void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 3:
+        case CFeFade::RESULT_BACK:
             if (!g_frontEnd.m_profileResetPending)
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0);
             else
                 g_menuFlow.SetState(kMenuStateBootMemoryCard, 0);
             return;
-        case 4:
+        case CFeFade::RESULT_PROFILE_READY:
             g_frontEnd.m_profileResetPending = false;
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
             return;
-        case 0x31:
+        case SAVEEVENT_NO_DEVICE:
+            // Whatever the screen asked, there is no save device any more.
             switch (screen->m_state) {
-            case 0: case 5: case 0xD: case 0x10:
-                screen->m_state = 2;
+            case CB3MyBurnoutProfileCreateNewPage::STATE_SEARCH:
+            case CB3MyBurnoutProfileCreateNewPage::STATE_CHOOSE_SLOT:
+            case CB3MyBurnoutProfileCreateNewPage::STATE_ASK_FORMAT:
+            case CB3MyBurnoutProfileCreateNewPage::STATE_UNUSABLE:
+                screen->m_state = CB3MyBurnoutProfileCreateNewPage::STATE_NO_DEVICE;
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
                 return;
-            case 3: case 0xC:
-                screen->m_state = 2;
+            case CB3MyBurnoutProfileCreateNewPage::STATE_NO_SPACE:
+            case CB3MyBurnoutProfileCreateNewPage::STATE_ASK_OVERWRITE:
+                screen->m_state = CB3MyBurnoutProfileCreateNewPage::STATE_NO_DEVICE;
                 FeProfileMenuSetup(2, screen);
                 return;
-            // These do nothing but must stay, as 0x19 below: the game's jump tables (0x68958, 0x688CC) have an entry
-            // for them.
-            case 2: case 6: case 0xE:
+            // These do nothing but must stay, as RESULT_OPEN_KEYBOARD below: the game's jump tables (0x68958, 0x688CC)
+            // have an entry for them.
+            case CB3MyBurnoutProfileCreateNewPage::STATE_NO_DEVICE:
+            case CB3MyBurnoutProfileCreateNewPage::STATE_SAVING:
+            case CB3MyBurnoutProfileCreateNewPage::STATE_FORMATTING:
                 return;
             }
             return;
-        case 0x30: ProcessNewProfileCardEvent(screen, 0x30); return;
-        case 0x2E: ProcessNewProfileCardEvent(screen, 0x2E); return;
-        case 0x32: ProcessNewProfileCardEvent(screen, 0x32); return;
-        case 0x35: ProcessNewProfileCardEvent(screen, 0x35); return;
-        case 0x34: ProcessNewProfileCardEvent(screen, 0x34); return;
-        case 0x36: ProcessNewProfileCardEvent(screen, 0x36); return;
-        case 0x37: ProcessNewProfileCardEvent(screen, 0x37); return;
-        case 0x38: ProcessNewProfileCardEvent(screen, 0x38); return;
-        case 0x39: ProcessNewProfileCardEvent(screen, 0x39); return;
-        case 0x3C: ProcessNewProfileCardEvent(screen, 0x3C); return;
-        case 0x3B: ProcessNewProfileCardEvent(screen, 0x3B); return;
-        case 0x2F: ProcessNewProfileCardEvent(screen, 0x2F); return;
-        case 0x3A: ProcessNewProfileCardEvent(screen, 0x3A); return;
-        case 0x33: ProcessNewProfileCardEvent(screen, 0x33); return;
-        case 0x1B:
+        case SAVEEVENT_DEVICE_READY:  ProcessNewProfileCardEvent(screen, SAVEEVENT_DEVICE_READY); return;
+        case SAVEEVENT_ROOM:          ProcessNewProfileCardEvent(screen, SAVEEVENT_ROOM); return;
+        case 0x32:                    ProcessNewProfileCardEvent(screen, 0x32); return;
+        case SAVEEVENT_SAVED:         ProcessNewProfileCardEvent(screen, SAVEEVENT_SAVED); return;
+        case SAVEEVENT_SAVE_FAILED:   ProcessNewProfileCardEvent(screen, SAVEEVENT_SAVE_FAILED); return;
+        case SAVEEVENT_LOAD_FAILED:   ProcessNewProfileCardEvent(screen, SAVEEVENT_LOAD_FAILED); return;
+        case 0x37:                    ProcessNewProfileCardEvent(screen, 0x37); return;
+        case SAVEEVENT_SLOTS_READ:    ProcessNewProfileCardEvent(screen, SAVEEVENT_SLOTS_READ); return;
+        case 0x39:                    ProcessNewProfileCardEvent(screen, 0x39); return;
+        case SAVEEVENT_FORMATTED:     ProcessNewProfileCardEvent(screen, SAVEEVENT_FORMATTED); return;
+        case SAVEEVENT_FORMAT_FAILED: ProcessNewProfileCardEvent(screen, SAVEEVENT_FORMAT_FAILED); return;
+        case SAVEEVENT_NO_ROOM:       ProcessNewProfileCardEvent(screen, SAVEEVENT_NO_ROOM); return;
+        case 0x3A:                    ProcessNewProfileCardEvent(screen, 0x3A); return;
+        case SAVEEVENT_DEVICE_ERROR:  ProcessNewProfileCardEvent(screen, SAVEEVENT_DEVICE_ERROR); return;
+        case CFeFade::RESULT_KEYBOARD_DONE:
             FeProfileNameEntered(screen);
             return;
-        case 0x1A:
+        case CFeFade::RESULT_KEYBOARD_LEFT:
             FeProfileNameCancel(screen);
             return;
-        case 0x19:
+        case CFeFade::RESULT_OPEN_KEYBOARD:
             return;
         }
         break;

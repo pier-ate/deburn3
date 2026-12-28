@@ -47,35 +47,35 @@ bool CB3BootMemoryCardPage::Show()
     SetCurrentScreen(this);
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(5, g_textBank->strings[TEXT_SELECT_OPTION]);
+    g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[TEXT_SELECT_OPTION]);
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
     g_postEventScratch[1] = text;
-    m_page = 4;
+    m_page = PROFILEANSWER_LOAD;
     m_saveCount = g_saveDevice.CountSaves(0);
-    m_result = 0;
+    m_result = MESSAGE_SEARCH;
     StartBootCheck();
     Start();
     return true;
 }
 
 // FUNCTION: 0x00070cb0 ?Update@CB3BootMemoryCardPage@@UAEXXZ
-// Per-frame update (phase 5 only): acts on the answer to the message m_result. Message 2: 4 (load a profile) and 5 (make one)
-// leave the screen, the flow state picks the next by the answer. Too little space (3): YES asks whether to start the
-// dashboard (4), and YES there starts it with the space that is needed; NO goes one message back.
+// Per-frame update: acts on the answer to the message m_result. After the search, "load a profile" and "make one" leave the
+// screen; the flow state picks the next by the answer. With too little space, YES asks whether to start the
+// dashboard, and YES there starts it with the space that is needed; NO goes one message back.
 void CB3BootMemoryCardPage::Update()
 {
     CB3BootMemoryCardPage *self = this;
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
-    int r = g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1);
-    self->m_page = r;
-    switch (r) {
-    case 4:
+    int answer = g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1);
+    self->m_page = answer;
+    switch (answer) {
+    case PROFILEANSWER_LOAD:
         switch (self->m_result) {
-        case 2:
+        case MESSAGE_LOAD_OR_NEW:
             g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 0;
+            g_feFade.m_result = CFeFade::RESULT_DONE_0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -83,11 +83,11 @@ void CB3BootMemoryCardPage::Update()
             break;
         }
         break;
-    case 5:
+    case PROFILEANSWER_NEW:
         switch (self->m_result) {
-        case 2:
+        case MESSAGE_LOAD_OR_NEW:
             g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 0;
+            g_feFade.m_result = CFeFade::RESULT_DONE_0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -95,32 +95,32 @@ void CB3BootMemoryCardPage::Update()
             break;
         }
         break;
-    case 0:
+    case PROFILEANSWER_YES:
         switch (self->m_result) {
-        case 4: {
+        case MESSAGE_ASK_DASHBOARD: {
             LAUNCH_DATA data;
             memset(&data, 0, sizeof(data));
             DWORD *d = (DWORD *)&data;
-            d[0] = d[1] = 2;
-            d[2] = 0x75;
+            d[0] = d[1] = XLD_LAUNCH_DASHBOARD_MEMORY;     // LD_LAUNCH_DASHBOARD: the reason, the context, ..
+            d[2] = 'u';                 // the drive to free, and how much
             d[3] = g_saveJob.m_clustersNeeded;
             XLaunchNewImageA(NULL, &data);
             break;
         }
-        case 3:
-            self->m_result = 4;
+        case MESSAGE_NO_SPACE:
+            self->m_result = MESSAGE_ASK_DASHBOARD;
             self->Start();
             break;
         }
         break;
-    case 1:
+    case PROFILEANSWER_NO:
         switch (self->m_result) {
-        case 4:
-            self->m_result = 3;
+        case MESSAGE_ASK_DASHBOARD:
+            self->m_result = MESSAGE_NO_SPACE;
             self->Start();
             break;
-        case 3:
-            self->m_result = 2;
+        case MESSAGE_NO_SPACE:
+            self->m_result = MESSAGE_LOAD_OR_NEW;
             self->Start();
             break;
         }
@@ -129,20 +129,20 @@ void CB3BootMemoryCardPage::Update()
 }
 
 // FUNCTION: 0x00070e60
-// An event of the save system while the search runs: 0x2F too little space, 0x2E, 0x37 and 0x3A the search is over.
+// An event of the save system while the search runs: too little space, or (all the others) the search is over.
 void CB3BootMemoryCardPage::Notify(int id)
 {
-    if (m_result == 0) {
+    if (m_result == MESSAGE_SEARCH) {
         switch (id) {
-        case 0x2F:
-            m_result = 3;
+        case SAVEEVENT_NO_ROOM:
+            m_result = MESSAGE_NO_SPACE;
             Start();
             ResetSaveFlows();
             break;
-        case 0x2E:
+        case SAVEEVENT_ROOM:
         case 0x37:
         case 0x3A:
-            m_result = 2;
+            m_result = MESSAGE_LOAD_OR_NEW;
             Start();
             ResetSaveFlows();
             break;
@@ -151,40 +151,39 @@ void CB3BootMemoryCardPage::Notify(int id)
 }
 
 // FUNCTION: 0x00070ed0 ?Start@CB3BootMemoryCardPage@@QAEXXZ
-// Shows the message for m_result in the message box: 0 and 1 the search, 2 its result, 3 too little space with the
-// missing number of blocks, 4 the question before the dashboard is started.
+// Shows the message for m_result in the message box; that of too little space says how many blocks are missing.
 void CB3BootMemoryCardPage::Start()
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
     switch (m_result) {
-    case 0:
-    case 1:
-        g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 1, 0);
+    case MESSAGE_SEARCH:
+    case MESSAGE_SEARCH_1:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
         return;
-    case 2:
-        g_widgetMgr.m_profileMessageBox.Open(false, 4, g_textBank->strings[TEXT_PROFILE_REQUIRED], 0, 0);
+    case MESSAGE_LOAD_OR_NEW:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_LOAD_NEW, g_textBank->strings[TEXT_PROFILE_REQUIRED], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x108, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         break;
-    case 3: {
+    case MESSAGE_NO_SPACE: {
         int missing = g_saveJob.m_clustersNeeded - g_saveDevice.m_freeClusters;
         g_saveJob.m_clustersFree = g_saveDevice.m_freeClusters;
         FormatInt(&missing, g_postEventScratch[1], g_textBank->strings[TEXT_NO_SPACE_FOR_PROFILE]);
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_postEventScratch[1], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_postEventScratch[1], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x108, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         break;
     }
-    case 4:
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_DASHBOARD_LOSES_GAME], 1, 0);
+    case MESSAGE_ASK_DASHBOARD:
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_DASHBOARD_LOSES_GAME], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x108, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         break;
     }
 }

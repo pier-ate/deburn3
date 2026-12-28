@@ -55,24 +55,24 @@ static __forceinline void FreeStream(CAudioStream *stream)
     }
 }
 
-// CMusicPlayer::SetMode (audio/musicplayer.h) with the default of the switch leaving at once: here old modes 0
-// and > 5 go straight to the end.
+// CMusicPlayer::SetMode (audio/musicplayer.h) with the default of the switch leaving at once: here the old modes
+// NONE and CRASH go straight to the end.
 static __forceinline bool StopMusicTrack(bool &restarted)
 {
     CMusicPlayer &p = g_musicPlayer;
-    if (p.m_state == 1)
+    if (p.m_state == MUSICSTATE_START_SONG)
         return false;
     p.StopAll();
-    if (p.m_mode != 3) {
+    if (p.m_mode != MUSICMODE_SILENT) {
         if (p.IsIdle() || !p.IsReady()) {
             p.Restart();
             restarted = true;
         }
         if (p.m_noSongForMode)
-            p.m_state = 11;
+            p.m_state = MUSICSTATE_NO_SONG;
         else {
             p.PrepareSong();
-            p.m_state = 0;
+            p.m_state = MUSICSTATE_WAIT_SONG;
         }
     }
     return true;
@@ -91,18 +91,18 @@ static __forceinline void SetMusicMode(int mode)
 
     p.m_mode = mode;
     switch (old) {
-    case 1: if (!StopMusicTrack(restarted)) return; break;
-    case 2: if (!StopMusicTrack(restarted)) return; break;
-    case 3: if (!StopMusicTrack(restarted)) return; break;
-    case 4: if (!StopMusicTrack(restarted)) return; break;
-    case 5: if (!StopMusicTrack(restarted)) return; break;
+    case MUSICMODE_MENU:     if (!StopMusicTrack(restarted)) return; break;
+    case MUSICMODE_MENU_2:   if (!StopMusicTrack(restarted)) return; break;
+    case MUSICMODE_SILENT:   if (!StopMusicTrack(restarted)) return; break;
+    case MUSICMODE_PRE_RACE: if (!StopMusicTrack(restarted)) return; break;
+    case MUSICMODE_RACE:     if (!StopMusicTrack(restarted)) return; break;
     default: return;
     }
-    if (p.m_mode == 4) {
+    if (p.m_mode == MUSICMODE_PRE_RACE) {
         p.StopDjStream();
         if (!restarted && (!p.m_isBuiltIn || p.m_isIdle || !p.IsReady()))
             p.Restart();
-        p.m_state = 0;
+        p.m_state = MUSICSTATE_WAIT_SONG;
     }
 }
 
@@ -134,10 +134,10 @@ bool g_feGainsRegistered = false;       // 0x004A1D45 (g_showAllAwards+1: the tw
 extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the text bank id of its description)
 
 // FUNCTION: 0x00071000 ?Show@CCarUnlockScreen@@QAE_N_KHH@Z
-// Shows the car-unlock screen: registers the movie gains once, switches the music to mode 3 and stops it,
+// Shows the car-unlock screen: registers the movie gains once, silences the music,
 // starts both streams (songs 1 and 0x21 of the movie bank), then sets up the showroom car view
-// (m_carView), the name help line, the description text and the fader.
-bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
+// (m_carView), the name help line, the description text and the fader. `headingStyle`: HEADING_.
+bool CCarUnlockScreen::Show(CgsID car, int colour, int headingStyle)
 {
     CB3CarAwardPage *v = (CB3CarAwardPage *)this;
     if (!g_feGainsRegistered) {
@@ -147,7 +147,8 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
                                             0, 0, 0, 0);
         g_feGainsRegistered = true;
     }
-    SetMusicMode(3);
+    // The sound: no music, two streams for the intro and for the car.
+    SetMusicMode(MUSICMODE_SILENT);
     g_musicPlayer.Stop();
     if (v->m_streamsInit != 999) {
         v->m_stream = 0;
@@ -174,22 +175,24 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
 
-    int idx = FindCarIndex(car);
-    int nameId = idx > -1 ? g_carNameIds[idx] : TEXT_UNKNOWN_TRACK_CAPITALS;
+    int carIndex = FindCarIndex(car);
+    int nameId = carIndex > -1 ? g_carNameIds[carIndex] : TEXT_UNKNOWN_TRACK_CAPITALS;
     int descId = TEXT_UNKNOWN_TRACK_CAPITALS;
-    if (idx > -1)
-        descId = g_carDescIds[idx];
+    if (carIndex > -1)
+        descId = g_carDescIds[carIndex];
+
+    // The car in the showroom, the text about it and the backdrop.
 
     g_widgetMgr.m_carView.Prepare(true, 0);        // Open
     g_widgetMgr.m_carView.m_vehicle = car;
     g_widgetMgr.m_carView.m_colour = (char)colour;
     g_widgetMgr.m_carView.m_shotTime = 0.0f;
     g_widgetMgr.m_carView.m_shot = 0;
-    g_widgetMgr.m_awardText.Setup(7, idx);
-    g_widgetMgr.m_heading.SetText(kind, g_textBank->strings[descId]);
+    g_widgetMgr.m_awardText.Setup(7, carIndex);
+    g_widgetMgr.m_heading.SetText(headingStyle, g_textBank->strings[descId]);
 
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     g_widgetMgr.m_background.m_loadingShown = g_feFade.m_loading;
     g_widgetMgr.m_background.m_active = true;
     g_widgetMgr.m_background.m_0B = false;
@@ -197,8 +200,8 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_widgetMgr.m_background.m_fade = -1.0f;
     g_widgetMgr.m_background.m_fadeTime = -1.0f;
     g_widgetMgr.m_background.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 0x10;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 0x10;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     g_widgetMgr.m_background.m_picture = 0;
     CopyVec4(g_widgetMgr.m_background.m_movieColour, g_feFade.m_white);   // 0x54FF40
     g_widgetMgr.m_background.FadeTo(-1.0f);
@@ -209,7 +212,7 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_singleHelp.text = help;
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
-    g_widgetMgr.m_prompts.Prepare(0, 3);
+    g_widgetMgr.m_prompts.Prepare(0, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
@@ -235,15 +238,15 @@ void CB3CarAwardPage::Update()
     }
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN && g_widgetMgr.m_awardText.m_time > g_widgetMgr.m_awardText.m_length) {
         CB3PromptsComponent &w = g_widgetMgr.m_prompts;
-        unsigned __int64 bits = 0x10;
+        unsigned __int64 bits = HINT_CONTINUE;
         if ((w.m_prompts & bits) != bits) {
             unsigned __int64 mask = w.m_prompts;
             if (w.m_active)
                 w.Release();
-            w.Prepare(mask | bits, 3);
+            w.Prepare(mask | bits, PADARROW_UP_DOWN);
         }
         if (g_game.input.MenuAccept(0)) {
-            g_feFade.m_result = 2;
+            g_feFade.m_result = CFeFade::RESULT_DONE_2;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -254,7 +257,7 @@ void CB3CarAwardPage::Update()
 }
 
 // FUNCTION: 0x000715f0
-// Leaving: stops and releases both streams and puts the music back to mode 1.
+// Leaving: stops and releases both streams and goes back to the menu music.
 void CB3CarAwardPage::Release()
 {
     CB3CarAwardPage *v = this;
@@ -266,5 +269,5 @@ void CB3CarAwardPage::Release()
     v->m_introStream->Close();
     FreeStream(v->m_introStream);
     v->m_introStream = 0;
-    SetMusicMode(1);
+    SetMusicMode(MUSICMODE_MENU);
 }

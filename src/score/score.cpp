@@ -43,6 +43,7 @@ const float krScoreValue04 = 0.4f;
 #include "gamemodes/racestats.h"
 #include "gamemodes/memorytable.h"
 #include "traffic/trafficcar.h"
+#include "frontend/frontendrequest.h"   // CRASHFACTOR_
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.
 const float krScoreZero             = 0.0f;
@@ -676,7 +677,7 @@ void ScoreComboAttach(CScoreCombo *combo, CRacer *racer)
     combo->m_awardLevel = 0;
     combo->m_showAward = false;
     combo->m_forced = false;
-    combo->m_unusedAward = 0xC4;
+    combo->m_unusedAward = AWARD_RACEBREAKER_AVAILABLE;
     combo->m_variant = 0;
     CScoreCombo *c = ScoreComboReset(combo);
     c->m_nextAward = AWARD_NEXT_NONE;
@@ -688,12 +689,12 @@ void ScoreComboAttach(CScoreCombo *combo, CRacer *racer)
 // (ScoreComboUpdate). False for takedowns, places, laps, medals and eliminations.
 bool ScoreAwardIsPlain(int msg)
 {
-    if (msg == 0xC5 || msg == 0xC6 || msg == 0xC7)
+    if (msg == AWARD_BRONZE_MEDAL || msg == AWARD_SILVER_MEDAL || msg == AWARD_GOLD_MEDAL)
         return false;
-    if (msg >= 0x93 && msg <= 0xC4)
+    if (msg >= AWARD_TAKEDOWN && msg <= AWARD_RACEBREAKER_AVAILABLE)
         return false;
-    if (msg == 0x85 || msg == 0x86 || msg == 0x7E || msg == 0x7D || msg == 0x7C || msg == 0x7B
-        || msg == 0x7A || msg == 0x76 || msg == 0x77 || msg == 0x78)
+    if (msg == AWARD_TARGET_ELIMINATED || msg == AWARD_ELIMINATED || msg == AWARD_TOOK_1ST || msg == AWARD_TOOK_2ND
+        || msg == AWARD_TOOK_3RD || msg == AWARD_TOOK_4TH || msg == AWARD_TOOK_5TH || msg == AWARD_LAP_LEADER || msg == AWARD_PERFECT_LAP || msg == AWARD_BURNING_LAP)
         return false;
     return true;
 }
@@ -860,13 +861,13 @@ void __stdcall ScorePositionAwards(CRaceProgress *p)
             if (SESSION_MODE()->GetScoreModeFlags() & 1) {
                 int msg;
                 if (p->awardedRank == 5)
-                    msg = 0x7A;
+                    msg = AWARD_TOOK_5TH;
                 else if (p->awardedRank == 4)
-                    msg = 0x7B;
+                    msg = AWARD_TOOK_4TH;
                 else if (p->awardedRank == 3)
-                    msg = 0x7C;
+                    msg = AWARD_TOOK_3RD;
                 else
-                    msg = 0x7D + (p->awardedRank != 2);
+                    msg = 0x7D + (p->awardedRank != 2);     // AWARD_TOOK_2ND or _1ST. ONLY-MATCHING: the number
                 p->combo.Post(msg, value, 1, false);
             }
             p->rankAwardTime = p->time;
@@ -1038,7 +1039,7 @@ void CRaceProgress::SetFinished(int reason)
                 crashMedal = (v >= bronze) ? MEDAL_BRONZE : MEDAL_NONE;
         }
     }
-    if (reason == 2 || reason == 3) {
+    if (reason == FINISH_OUT || reason == 3) {
         time = FLT_MAX;
         if (lapsCompleted == 0)
             bestLapTime = FLT_MAX;
@@ -1093,7 +1094,7 @@ CScoreCombo *ScoreComboReset(CScoreCombo *combo)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00197ad0
-// Awards a Boost Start: boost, points (when the mode scores) and the message 0x79, BOOST START!
+// Awards a Boost Start: boost, points (when the mode scores) and the message BOOST START!
 void HandleBoostStart(CRaceProgress *p)
 {
     if (p->state != RACESTATE_FINISHED) {
@@ -1108,7 +1109,7 @@ void HandleBoostStart(CRaceProgress *p)
         }
         pts = g_boostStartPoints;
         if (!g_game.IsCrashMode()) {
-            if (p->combo.m_award > 0x79) {
+            if (p->combo.m_award > AWARD_BOOST_START) {
                 if (1 & SESSION_MODE()->GetScoreModeFlags()) {
                     p->combo.m_awardValue = Max(pts, p->combo.m_awardValue);
                     return;
@@ -1121,7 +1122,7 @@ void HandleBoostStart(CRaceProgress *p)
                 return;
             if (!(SESSION_MODE()->GetScoreModeFlags() & 1))
                 pts = 0;
-            p->combo.m_award = 0x79;
+            p->combo.m_award = AWARD_BOOST_START;
             p->combo.m_awardValue = Max(pts, p->combo.m_awardValue);
             p->combo.m_awardTime = p->combo.m_racer->progress.time;
             p->combo.m_showAward = true;
@@ -1268,7 +1269,7 @@ void ScoreComboUpdate(CScoreCombo *c)
 // The wait for the next award is over, so (unless a higher award is showing) post it.
 void ScoreComboExpire(CScoreCombo *c)
 {
-    if (c->m_award <= 0x93) {
+    if (c->m_award <= AWARD_TAKEDOWN) {
         int msg = c->m_nextAward;
         c->Post(msg, 0, -1, false);
         c->m_nextAward = AWARD_NEXT_NONE;
@@ -1464,31 +1465,31 @@ static __forceinline CVec4 *CarMatrix(CCarEntity *car) { return car->m_matrix->r
 // about at right angles; 0 = a plain SLAM.
 int CarsMeeting(CCarEntity *b, CCarEntity *a, SMeetArg arg)
 {
-    float ang = AngleBetween(&CarMatrix(b)[2], &CarMatrix(a)[2]);
-    if (45.0f > ang) {
+    float headingAngle = AngleBetween(&CarMatrix(b)[2], &CarMatrix(a)[2]);
+    if (45.0f > headingAngle) {
         CVec4 diff;
         diff.v = _mm_sub_ps(CarMatrix(a)[3].v, CarMatrix(b)[3].v);
         if (kThirty > AngleBetween(&diff, &CarMatrix(b)[2])) {
             g_sfx.PlayShuntAtCar(a, b);
             return 1;
         }
-    } else if (135.0f > ang) {
+    } else if (135.0f > headingAngle) {
         CVec4 *ma = CarMatrix(a);
         CVec4 *mb = CarMatrix(b);
         CVec4 diff;
         diff.v = _mm_sub_ps(mb[3].v, ma[3].v);
         diff.Normalise();
-        float d1 = mb[0].Dot(ma[2]);
-        float d2 = diff.Dot(ma[0]);
-        float deg = (PI / 2 - ATan2(d1, Sqrt(1.0f - d1 * d1))) * RAD_TO_DEG;
+        float crossing = mb[0].Dot(ma[2]);              // how b's side points along a
+        float side = diff.Dot(ma[0]);                   // on which side of a b is
+        float deg = (PI / 2 - ATan2(crossing, Sqrt(1.0f - crossing * crossing))) * RAD_TO_DEG;
         static float s_parallelAngle = 25.0f;   // 0x0041A798
         if (s_parallelAngle > deg || deg > 180.0f - s_parallelAngle) {
             MATCH_VOLATILE union { float f;   // MATCH_VOLATILE: the sign bits must go through memory (ONLY-MATCHING)
  unsigned int u; } s;
-            s.f = d2;
+            s.f = side;
             s.u = (s.u & 0xbf800000) | 0x3f800000;
             float sign2 = s.f;
-            s.f = d1;
+            s.f = crossing;
             s.u = (s.u & 0xbf800000) | 0x3f800000;
             float sign1 = s.f;
             if (sign2 == sign1)
@@ -1535,21 +1536,21 @@ bool CRacerEndBlock::SwapStolenScores(bool force, CRacer *racer)
     return false;
 }
 
-// The racer's crash multiplier from MultiplierKind's answer about the multiplier pickups: 4 half, 5 double, 6 four times, else
-// none (the game expands this at three sites).
+// The racer's crash multiplier from MultiplierKind's answer (CRASHFACTOR_) about the multiplier pickups
+// (the game expands this at three sites).
 static __forceinline void SetCrashMultiplier(CRacerEndBlock *e, int kind)
 {
     switch (kind) {
     default:
         e->crashMultiplier = 1;
         break;
-    case 6:
+    case CRASHFACTOR_FOUR:
         e->crashMultiplier = 4;
         break;
-    case 5:
+    case CRASHFACTOR_DOUBLE:
         e->crashMultiplier = 2;
         break;
-    case 4:
+    case CRASHFACTOR_HALF:
         e->crashMultiplier = -2;
         break;
     }
@@ -1558,13 +1559,13 @@ static __forceinline void SetCrashMultiplier(CRacerEndBlock *e, int kind)
 // MultiplierKind with an empty partner (expanded in the single-racer path).
 static __forceinline int SoloMultiplierKind(unsigned char a)
 {
-    if (a & 1)
-        return 4;
+    if (a & CRASHPICKUP_HALF)
+        return CRASHFACTOR_HALF;
     if (((CB3CrashScore *)&g_breakerState)->m_cooperative)
-        return 9;
-    if (a & 4)
-        return 6;
-    return (a & 2) == 2 ? 5 : 9;
+        return CRASHFACTOR_NONE;
+    if (a & CRASHPICKUP_FOUR_TIMES)
+        return CRASHFACTOR_FOUR;
+    return (a & CRASHPICKUP_DOUBLE) == CRASHPICKUP_DOUBLE ? CRASHFACTOR_DOUBLE : CRASHFACTOR_NONE;
 }
 
 // BreakerScale expanded (single-racer path).
@@ -1601,21 +1602,21 @@ void ProgressReplayHook(CRaceProgress *p)
         CBreakerState *st = &g_breakerState;
         e->crashDamage = CrashDamageOf(st, slot);
         e->cashBonus = st->AwardTotal(slot);
-        unsigned char f = 0;
+        unsigned char pickups = 0;
         if (bs->m_multiplierPickups[slot][0])
-            f = 1;
+            pickups = CRASHPICKUP_HALF;
         if (bs->m_multiplierPickups[slot][1])
-            f |= 2;
+            pickups |= CRASHPICKUP_DOUBLE;
         if (bs->m_multiplierPickups[slot][2])
-            f |= 4;
+            pickups |= CRASHPICKUP_FOUR_TIMES;
         if (bs->m_scoreStealer)
-            f |= 8;
-        e->crashPickups = f;
+            pickups |= CRASHPICKUP_STEALER;
+        e->crashPickups = pickups;
     }
     if (g_session && SESSION_MODE() && SESSION_MODE()->IsCooperative()) {
         CRacer *partner = g_raceState.racers[slot == 0];
         CRacerEndBlock *o = &partner->progress.finalScore;
-        if (o->finishReason != 0) {
+        if (o->finishReason != FINISH_NONE) {
             SetCrashMultiplier(e, MultiplierKind(&g_breakerState, e->crashPickups, o->crashPickups));
             e->crashTotal = BreakerScale(e->crashDamage, e->cashBonus, e->crashMultiplier);
             SetCrashMultiplier(o, MultiplierKind(&g_breakerState, o->crashPickups, e->crashPickups));
@@ -1652,7 +1653,7 @@ extern int   g_driftAwards[];                  // 0x003F74B0
 
 // FUNCTION: 0x00196be0 ?CalculateScoreForOncoming@@YAXPAUCRaceProgress@@M@Z
 // Per-frame Oncoming tracking: while the car qualifies the tracker accumulates (`dt` is a distance in metres) and feeds the
-// boost bar; when it ends the pending award is paid out (points when the mode scores, and message 0x73).
+// boost bar; when it ends the pending award is paid out (points when the mode scores, and message AWARD_ONCOMING).
 // Must stay here and in Drift and Air below: the m_showAward store through its own pointer, and the flag as `? 1 : 0`.
 void CalculateScoreForOncoming(CRaceProgress *p, float dt)
 {
@@ -1682,7 +1683,7 @@ void CalculateScoreForOncoming(CRaceProgress *p, float dt)
             }
             pts = g_oncomingAwards[p->oncoming.level];
             if (!g_game.IsCrashMode()) {
-                if (p->combo.m_award > 0x73) {
+                if (p->combo.m_award > AWARD_ONCOMING) {
                     if (SESSION_MODE()->GetScoreModeFlags() & 1)
                         p->combo.m_awardValue = Max(pts, p->combo.m_awardValue);
                 } else {
@@ -1690,7 +1691,7 @@ void CalculateScoreForOncoming(CRaceProgress *p, float dt)
                     if (!p->combo.m_racer->progress.crashing) {
                         if (!(SESSION_MODE()->GetScoreModeFlags() & 1))
                             pts = 0;
-                        p->combo.m_award = 0x73;
+                        p->combo.m_award = AWARD_ONCOMING;
                         p->combo.m_awardValue = Max(pts, p->combo.m_awardValue);
                         p->combo.m_awardTime = p->combo.m_racer->progress.time;
                         bool *posted = &p->combo.m_showAward;
@@ -1717,7 +1718,7 @@ void CalculateScoreForOncoming(CRaceProgress *p, float dt)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00196e10 ?CalculateScoreForDrift@@YAXPAUCRaceProgress@@M@Z
-// Per-frame Drift tracking, the same as CalculateScoreForOncoming (message 0x71).
+// Per-frame Drift tracking, the same as CalculateScoreForOncoming (message AWARD_DRIFT).
 void CalculateScoreForDrift(CRaceProgress *p, float dt)
 {
     CRacer *racer = p->racer;
@@ -1746,7 +1747,7 @@ void CalculateScoreForDrift(CRaceProgress *p, float dt)
             }
             pts = g_driftAwards[p->drift.level];
             if (!g_game.IsCrashMode()) {
-                if (p->combo.m_award > 0x71) {
+                if (p->combo.m_award > AWARD_DRIFT) {
                     if (SESSION_MODE()->GetScoreModeFlags() & 1)
                         p->combo.m_awardValue = Max(pts, p->combo.m_awardValue);
                 } else {
@@ -1754,7 +1755,7 @@ void CalculateScoreForDrift(CRaceProgress *p, float dt)
                     if (!p->combo.m_racer->progress.crashing) {
                         if (!(SESSION_MODE()->GetScoreModeFlags() & 1))
                             pts = 0;
-                        p->combo.m_award = 0x71;
+                        p->combo.m_award = AWARD_DRIFT;
                         p->combo.m_awardValue = Max(pts, p->combo.m_awardValue);
                         p->combo.m_awardTime = p->combo.m_racer->progress.time;
                         bool *posted = &p->combo.m_showAward;
@@ -1791,7 +1792,7 @@ extern float g_rumbleAirBigAirJoltTimeS;                  // 0x003C8458
 // FUNCTION: 0x00196940 ?CalculateScoreForAir@@YAXPAUCRaceProgress@@M@Z
 // Per-frame air tracking, like CalculateScoreForOncoming: while the racer is airborne the
 // tracker accumulates and, past g_airMinDistance, feeds the boost bar; on landing the level's
-// points are paid (message 0x72) and a human player's pad gets the big-air jolt.
+// points are paid (message AWARD_AIR) and a human player's pad gets the big-air jolt.
 void CalculateScoreForAir(CRaceProgress *p, float dt)
 {
     p->air.active = p->racer->airborne;
@@ -1819,7 +1820,7 @@ void CalculateScoreForAir(CRaceProgress *p, float dt)
             }
             pts = g_airAwards[p->air.level];
             if (!g_game.IsCrashMode()) {
-                if (p->combo.m_award > 0x72) {
+                if (p->combo.m_award > AWARD_AIR) {
                     if (SESSION_MODE()->GetScoreModeFlags() & 1)
                         p->combo.m_awardValue = Max(pts, p->combo.m_awardValue);
                 } else {
@@ -1827,7 +1828,7 @@ void CalculateScoreForAir(CRaceProgress *p, float dt)
                     if (!p->combo.m_racer->progress.crashing) {
                         if (!(SESSION_MODE()->GetScoreModeFlags() & 1))
                             pts = 0;
-                        p->combo.m_award = 0x72;
+                        p->combo.m_award = AWARD_AIR;
                         p->combo.m_awardValue = Max(pts, p->combo.m_awardValue);
                         p->combo.m_awardTime = p->combo.m_racer->progress.time;
                         bool *posted = &p->combo.m_showAward;
@@ -2423,38 +2424,38 @@ bool DetectNormalNearMiss(CRaceProgress *p, CB3TrafficVehicle *tc)
     v += d;
     SNearVec2 w;                                               // from the nearest point of the edge tested (one for all four arms)
     float best = v.GetSquaredLength();
-    float e = DotProduct(v, D);
-    if (e >= 0.0f) {
-        e /= D.GetSquaredLength();
-        w = v - D * e;
-        float d2 = w.GetSquaredLength();
-        if (best > d2)
-            best = d2;
+    float alongD = DotProduct(v, D);
+    if (alongD >= 0.0f) {
+        alongD /= D.GetSquaredLength();
+        w = v - D * alongD;
+        float squared = w.GetSquaredLength();
+        if (best > squared)
+            best = squared;
     } else {
-        float f = DotProduct(v, C);
-        if (f >= 0.0f) {
-            f /= C.GetSquaredLength();
-            w = v - C * f;
-            float d2 = w.GetSquaredLength();
-            if (best > d2)
-                best = d2;
+        float alongC = DotProduct(v, C);
+        if (alongC >= 0.0f) {
+            alongC /= C.GetSquaredLength();
+            w = v - C * alongC;
+            float squared = w.GetSquaredLength();
+            if (best > squared)
+                best = squared;
         }
     }
-    float g = DotProduct(v, B);
-    if (0.0f > g) {
-        g /= B.GetSquaredLength();
-        w = v - B * g;
-        float d2 = w.GetSquaredLength();
-        if (best > d2)
-            best = d2;
+    float alongB = DotProduct(v, B);
+    if (0.0f > alongB) {
+        alongB /= B.GetSquaredLength();
+        w = v - B * alongB;
+        float squared = w.GetSquaredLength();
+        if (best > squared)
+            best = squared;
     } else {
-        float h = DotProduct(v, A);
-        if (0.0f > h) {
-            h /= A.GetSquaredLength();
-            w = v - A * h;
-            float d2 = w.GetSquaredLength();
-            if (best > d2)
-                best = d2;
+        float alongA = DotProduct(v, A);
+        if (0.0f > alongA) {
+            alongA /= A.GetSquaredLength();
+            w = v - A * alongA;
+            float squared = w.GetSquaredLength();
+            if (best > squared)
+                best = squared;
         }
     }
     if (g_nearTrafficMargin * g_nearTrafficMargin > best)      // must not be `return a > b;`
@@ -2488,7 +2489,7 @@ static __forceinline void ThresholdUpdateInl(CThresholdTracker *t, float v)
 // Up to 8 traffic cars seen near. A car that was near
 // and has been left behind counts one near miss: boost g_nearMissBoost (the inlined CBoostBar::Add),
 // points count*20, the chain's tracker steps up its level. The chain ends 5 s after the last one
-// or below 30 mph and pays g_nearMissAwards[level] (message 0x74). The gotos must stay.
+// or below 30 mph and pays g_nearMissAwards[level] (message AWARD_NEAR_MISS). The gotos must stay.
 void DetectAndScoreNearMiss(CRaceProgress *p)
 {
     float mph = MvpMph(p->racer->speed);
@@ -2539,7 +2540,7 @@ void DetectAndScoreNearMiss(CRaceProgress *p)
         signed char lvl = p->nearMiss.level;
         if (lvl >= 0) {
             MvpScorePoints(p, g_nearMissAwards[lvl]);
-            MvpScoreStreakMessage(p, g_nearMissAwards[p->nearMiss.level], 0x74);
+            MvpScoreStreakMessage(p, g_nearMissAwards[p->nearMiss.level], AWARD_NEAR_MISS);
         }
         ScoreTrackerClose(&p->nearMiss);
     }
@@ -2962,7 +2963,8 @@ void ScoreUpdate(CRaceProgress *progress)
         float now = g_worldTime;
         if ((turns && p->finished && p->startTime >= 0.0f && 3.0f >= p->startTime - now)
             || ((!turns || !p->finished) && p->startTime >= 0.0f)) {
-            if (p->racer->progress.driveStage == 0) {
+            // Three seconds before GO the engine runs and the computer holds the car.
+            if (p->racer->progress.driveStage == DRIVESTAGE_GRID) {
                 CCarEntity *car = SLOT_CAR(p->racer->progress.slot);
                 ((CVehicle *)car)->SetForwardSpeed(kr50MilesPerHour);
                 CRacer *racer = p->racer;
@@ -2971,7 +2973,7 @@ void ScoreUpdate(CRaceProgress *progress)
                     racer->progress.LastDriveDir().v = _mm_setzero_ps();
                     racer->progress.Planner().Reset();
                 }
-                p->racer->progress.driveStage = 1;
+                p->racer->progress.driveStage = DRIVESTAGE_RACING;
                 now = g_worldTime;
             }
             float t;
@@ -2984,7 +2986,7 @@ void ScoreUpdate(CRaceProgress *progress)
                         if (racer->progress.car->m_powerslide == 4)
                             racer->progress.car->m_powerslide = 0;
                     }
-                    NOTIFY_CAMERA(p->racer->progress.playerIndex, 0x11, 0);
+                    NOTIFY_CAMERA(p->racer->progress.playerIndex, CAMEVENT_IN_GAME, 0);
                     now = g_worldTime;
                 }
                 t = now - p->startTime;
@@ -3007,8 +3009,8 @@ void ScoreUpdate(CRaceProgress *progress)
     }
     case RACESTATE_ROLLING:
         if (p->startTime >= 0.0f && g_worldTime > p->startTime) {
-            if (p->racer->progress.driveStage == 0)
-                p->racer->progress.driveStage = 1;
+            if (p->racer->progress.driveStage == DRIVESTAGE_GRID)
+                p->racer->progress.driveStage = DRIVESTAGE_RACING;
             p->time = g_worldTime - p->startTime;
             p->state = RACESTATE_RACING;
             ProgressStartLap(p);
@@ -3033,8 +3035,9 @@ void ScoreUpdate(CRaceProgress *progress)
         return;
     }
     if (canRetire && p->time >= p->timeLimit && p->finishReason == FINISH_NONE)
-        ScoreRetire(p->racer, 2);
+        ScoreRetire(p->racer, FINISH_OUT);
 
+    // On the road: while crashed drop everything that was being counted, else look for each kind of award.
     CRacer *racer = p->racer;
     // ONLY-MATCHING: canRetire decides nothing here, both arms are the same value.
     if ((canRetire ? racer->progress.driveStage : racer->progress.driveStage) != 0) {
@@ -3109,6 +3112,7 @@ void ScoreUpdate(CRaceProgress *progress)
             if (p->time > p->propHitTime + g_propHitChainTime)
                 p->propChain = 0;
         }
+        // The way driven, whether the car faces backwards, and a lap gained or lost when it crosses the start line.
         racer = p->racer;
         if (!racer->progress.stoppedCrashing)
             p->distanceDriven = d.Length() + p->distanceDriven;
@@ -3135,6 +3139,7 @@ void ScoreUpdate(CRaceProgress *progress)
     }
     p->boostBar.Update(racer);
 
+    // Boosting at more than 120 mph: count the time, and pay for it when it ends (Burning Lap).
     bool fast = false;
     bool boosting = p->boostBar.m_boosting;
     if (!boosting) {
@@ -3154,7 +3159,7 @@ void ScoreUpdate(CRaceProgress *progress)
             int pts = g_fastBoostPoints[p->fastBoost.level];
             MvpScorePoints(p, pts);
             pts = g_fastBoostPoints[p->fastBoost.level];
-            PostAir(&p->combo, 0x75, pts, false, p->fastBoost.level);
+            PostAir(&p->combo, AWARD_GREAT_BOOSTING, pts, false, p->fastBoost.level);
         }
         *(int *)&p->fastBoost.prevValue = *(int *)&p->fastBoost.value;
         p->fastBoost.prevLevel = p->fastBoost.level;
@@ -3168,6 +3173,7 @@ void ScoreUpdate(CRaceProgress *progress)
         p->touching[i] = false;
     }
     p->MoveFrom() = p->MoveTo();
+    // Crash events: a player who has wrecked enough cars gets the crashbreaker, once.
     if (g_session && SessionMode()) {
         CB3StageLogic *m = SessionMode();
         if (m->GetOfflineGameModeType() == OFFLINETYPE_CRASH || m->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || m->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || m->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE) {
@@ -3191,10 +3197,10 @@ extern float g_lapAwardBoostA;          // 0x003F7424 (120.0) boost for a perfec
 extern int   g_lapAwardPointsA;         // 0x003F7468 (500)
 extern float g_lapAwardBoostB;          // 0x003F7428 (240.0) boost for a burnout lap
 extern int   g_lapAwardPointsB;         // 0x003F747C (1000)
-extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end of a lap (message 0x76)
+extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end of a lap (message AWARD_LAP_LEADER)
 #define g_lapEliminatorLogic IN_OBJECT(g_game, 0x2da38, CB3StageLogic *)  // 0x004D4BD8 the eliminator's rules
 
-// One lap award (0x77 Perfect Lap, 0x78 Burnout Lap): a boost, points when the mode scores, and the message.
+// One lap award (Perfect Lap or Burning Lap): a boost, points when the mode scores, and the message.
 static __forceinline void LapAward(CRaceProgress *p, float boost, const int *points, int msg)
 {
     p->boostBar.Add(boost);
@@ -3210,7 +3216,7 @@ static __forceinline void LapAward(CRaceProgress *p, float boost, const int *poi
 // FUNCTION: 0x00194600 ?ScoreLapEvent@@
 // Called by ScoreGateCheckA when the racer crosses the lap gate: records the lap time and the best lap, the
 // lap's medal, the two lap awards, advances the lap; at the last lap retires the racer
-// (finish), otherwise a leader on a multi-racer race gets message 0x76. Clears the gate counter.
+// (finish), otherwise a leader on a multi-racer race gets message AWARD_LAP_LEADER. Clears the gate counter.
 void __stdcall ScoreLapEvent(CRaceProgress *p)
 {
     *(int *)&p->lapTimes[p->lap] = *(int *)&p->lapTime;
@@ -3252,12 +3258,12 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
     }
     if (p->perfectLap) {
         p->lastLapPerfect = true;
-        LapAward(p, g_lapAwardBoostA, &g_lapAwardPointsA, 0x77);
+        LapAward(p, g_lapAwardBoostA, &g_lapAwardPointsA, AWARD_PERFECT_LAP);
     } else
         p->lastLapPerfect = false;
     if (p->burnoutLap) {
         p->lastLapBurnout = true;
-        LapAward(p, g_lapAwardBoostB, &g_lapAwardPointsB, 0x78);
+        LapAward(p, g_lapAwardBoostB, &g_lapAwardPointsB, AWARD_BURNING_LAP);
     } else
         p->lastLapBurnout = false;
 
@@ -3281,7 +3287,7 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
             ProgressPointsA(p) += pts;
             p->drivingPoints += pts;
         }
-        p->combo.Post(0x76, g_lapLeadPoints, -1, false);
+        p->combo.Post(AWARD_LAP_LEADER, g_lapLeadPoints, -1, false);
         p->lapLeadTime = p->time;
     }
     if (p->lap >= 8) {

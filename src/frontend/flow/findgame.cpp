@@ -34,72 +34,74 @@
 
 static inline CLobbyScreenView &Lobby() { return *(CLobbyScreenView *)&g_screenMgr.m_onlineOptimatchMenu; }
 
-// The state's data: the sub-state (0 = the list of games is up, 1 = the filter screen), the mode it was entered with
-// and the filter record the filter screen edits.
+// The state's data. The filter screen edits the filter record.
 struct SFlowState180 : CState
 {
-    int          m_screen;                  // +0x18
-    int          m_searchMode;                  // +0x1C
+    enum { SCREEN_GAMES, SCREEN_FILTER };
+    enum { SEARCH_QUICK_MATCH = 1 };        // any game at once, without the filter
+
+    int          m_screen;                  // +0x18 the screen that is up
+    int          m_searchMode;              // +0x1C SetState's argument
     SLobbyFilter m_filter;                  // +0x20
 };
 
 // FUNCTION: 0x0006f0e0 ?OnMessage@CB3OnlineOptimatchState@@UAEXHHHH@Z
-// Message 5 carries the result code of the screen in `a`; message 3 the entry (mode in `b`) or a
-// return from the friends list (its id is tested as two halves); message 0 starts at sub-state 1.
+// Entering opens the filter screen, or for a quick match the list of games at once; coming back from the friends list (its id
+// is tested as two halves) opens again what was up. A result of the screen (a) joins the chosen game or goes on or back.
 void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     SFlowState180 *self = static_cast<SFlowState180 *>(static_cast<CState *>(this));
     switch (msg) {
-    case 5:
+    case STATEMSG_NOTIFY:
         switch (a) {
-        case 1:
+        case CFeFade::RESULT_DONE:
             switch (self->m_screen) {
-            case 1:
-                self->m_screen = 0;
+            case SFlowState180::SCREEN_FILTER:
+                self->m_screen = SFlowState180::SCREEN_GAMES;
                 Lobby().Activate(self->m_searchMode, &self->m_filter);
                 return;
-            case 0:
+            case SFlowState180::SCREEN_GAMES:
                 g_tourTrack = *(CgsID *)&Lobby().m_trackLo;
                 g_onlineRaceType = Lobby().m_gameMode;
                 g_menuFlow.SetState(kMenuStateOnlineLobby, 0);
                 return;
             }
             return;
-        case 3:
+        case CFeFade::RESULT_BACK:
             switch (self->m_screen) {
-            case 1:
+            case SFlowState180::SCREEN_FILTER:
                 g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
                 return;
-            case 0:
-                if (self->m_searchMode == 1) {
+            case SFlowState180::SCREEN_GAMES:
+                if (self->m_searchMode == SFlowState180::SEARCH_QUICK_MATCH) {
                     g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
                     return;
                 }
                 g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
-                self->m_screen = 1;
+                self->m_screen = SFlowState180::SCREEN_FILTER;
                 return;
             }
             return;
-        case 0x18:
-            if (self->m_searchMode == 1) {
+        case CFeFade::RESULT_LEAVE_LIST:
+            if (self->m_searchMode == SFlowState180::SEARCH_QUICK_MATCH) {
                 g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
                 return;
             }
             g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
-            self->m_screen = 1;
+            self->m_screen = SFlowState180::SCREEN_FILTER;
             return;
-        case 0x2D:
+        case CFeFade::RESULT_CREATE_GAME:
             g_menuFlow.SetState(kMenuStateOnlineGameCreate, 0);
             return;
-        case 0x24:
+        case CFeFade::RESULT_FRIENDS_LIST:
             g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
             return;
         }
         return;
-    case 3:
+    case STATEMSG_ENTER:
         if (((int *)a)[2] == (int)0x8A91F137 && ((int *)a)[3] == 0x94413E2F) {
-            if (self->m_screen != 0) {
+            if (self->m_screen != SFlowState180::SCREEN_GAMES) {
                 g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
                 return;
             }
@@ -109,19 +111,19 @@ void CB3OnlineOptimatchState::OnMessage(int msg, int context, int a, int b)
         self->m_searchMode = b;
         g_onlineCarId = 0;
         g_onlineCarIdHi = 0;
-        if (self->m_searchMode == 1) {
-            Lobby().Activate(1, &self->m_filter);
-            self->m_screen = 0;
+        if (self->m_searchMode == SFlowState180::SEARCH_QUICK_MATCH) {
+            Lobby().Activate(SFlowState180::SEARCH_QUICK_MATCH, &self->m_filter);
+            self->m_screen = SFlowState180::SCREEN_GAMES;
             return;
         }
         self->m_filter.rankLimit = 0;
         self->m_filter.language = 0;
-        self->m_filter.gameMode = 5;
+        self->m_filter.gameMode = 5;        // any
         g_screenMgr.m_onlineOptimatchOptions.Prepare(&self->m_filter);
-        self->m_screen = 1;
+        self->m_screen = SFlowState180::SCREEN_FILTER;
         return;
-    case 0:
-        self->m_screen = 1;
+    case STATEMSG_INIT:
+        self->m_screen = SFlowState180::SCREEN_FILTER;
         return;
     }
 }

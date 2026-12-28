@@ -229,9 +229,9 @@ static __forceinline bool ShowPromptBox(CB3TextComponent *w, int flags, const CV
 
 // FUNCTION: 0x00090fc0 ?Activate@CB3OnlineDupNameMenuPage@@
 // Makes this the current screen: the five names from the lobby, the list widget over them and the text box on its panel.
-// `a`: an account is being made, the name starts as the account form's; `b` picks the text of the box.
+// `newAccount`: an account is being made, the name starts as the account form's; `personaExists` picks the text of the box.
 // The do loop and `rowSprites` must stay as they are.
-bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
+bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
@@ -246,29 +246,30 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
         unsigned short *p = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x20;
         m_text[n++] = p;
-    } while (n < 5);
+    } while (n < NAMES);
     unsigned short *p = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
     m_name = p;
-    if (a) {
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_NEW_ACCOUNT_STEP_2]);
+    if (newAccount) {
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_NEW_ACCOUNT_STEP_2]);
         Utf8ToUnicode(g_menuFlow.m_onlineCreateAccount.m_name, m_name, 0x20);
     } else {
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_EA_PERSONA]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SELECT_EA_PERSONA]);
     }
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    for (int i = 0; i < 5; i++)
+    for (int i = 0; i < NAMES; i++)
         Utf8ToUnicode(g_netSession.m_lobby.m_alternateNames[i], m_text[i], 0x20);
 
-    SetListPos((CFeListPos *)&m_pos, 0, 6);
+    // The list: the names that the server offers, then "choose a new name".
+    SetListPos((CFeListPos *)&m_pos, 0, ROWS);
     SetItem(&m_items[0], m_text[0], false);
     SetItem(&m_items[1], m_text[1], false);
     SetItem(&m_items[2], m_text[2], false);
     SetItem(&m_items[3], m_text[3], false);
     SetItem(&m_items[4], m_text[4], false);
-    SetItem(&m_items[5], g_textBank->strings[TEXT_CHOOSE_NEW_NAME], false);
+    SetItem(&m_items[ROW_NEW_NAME], g_textBank->strings[TEXT_CHOOSE_NEW_NAME], false);
 
     // CB3ScrollVSelectComponent::Setup (0xE2D80, frontend/widgets/scrollvselect.cpp) written out: five rows, the third
     // selected, centred labels.
@@ -297,6 +298,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
         rowSprites[i] = NewRowSprite(tex, rowLayer);
         w->LayoutLabel(i);
     }
+    // The arrows above and below the list, highlighted at its ends, and the bar behind the selected row.
     w->m_upArrow = NewSprite(tex, layer);
     w->m_downArrow = NewSprite(tex, layer);
     CVec4 colour;
@@ -318,23 +320,24 @@ bool CB3OnlineDupNameMenuPage::Activate(bool a, bool b)
     w->m_bar = NewSprite(tex, layer);
     SlideBarHere(w, 0.0f);
 
-    if (b)
+    // The box that says why another name is needed.
+    if (personaExists)
         ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_nameEntryPanelPivot, &kPanelSize,
                       g_textBank->strings[TEXT_PERSONA_EXISTS], krMessageTextHeight);
     else
         ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_nameEntryPanelPivot, &kPanelSize,
                       g_textBank->strings[TEXT_ACCOUNT_NAME_EXISTS], krMessageTextHeight);
-    m_state = 0;
-    m_flag = a;
+    m_state = STATE_LIST;
+    m_flag = newAccount;
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     return true;
 }
 
 // FUNCTION: 0x000919f0 ?Update@CB3OnlineDupNameMenuPage@@UAEXXZ
-// Per-frame update in phase 5. State 0: the list (up/down move, accept on the last entry opens the keyboard but does
-// nothing on the five names, back leaves); 1: the keyboard (d-pad moves, accept presses the key, the triggers are shift and
-// caps lock, Black and White change page, back closes it); 2: waits for the lobby request (success leaves, failure shows the
-// error prompt); 3: the error prompt.
+// Per-frame update while the screen is shown. The list: up/down move, accept on the last entry opens the keyboard but does
+// nothing on the five names, back leaves. The keyboard: d-pad moves, accept presses the key, the triggers are shift and
+// caps lock, Black and White change page, back closes it. Then it waits for the lobby request: success leaves, failure
+// shows the error prompt.
 void CB3OnlineDupNameMenuPage::Update()
 {
     CONV_ALIGN_NEED();                  // ONLY-MATCHING
@@ -342,22 +345,22 @@ void CB3OnlineDupNameMenuPage::Update()
         return;
     CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
     switch ((unsigned char)m_state) {
-    case 3:
-        if (g_widgetMgr.m_messageBox.Poll(0, true) != 0)
+    case STATE_FAILED:
+        if (g_widgetMgr.m_messageBox.Poll(0, true) != ANSWER_OK)
             return;
         if (g_widgetMgr.m_messageBox.m_active)
             g_widgetMgr.m_messageBox.DoRelease();
-        m_state = 0;
+        m_state = STATE_LIST;
         return;
-    case 0:
+    case STATE_LIST:
         if (g_game.input.MenuUp(0) && ((CFeListPos *)&m_pos)->Prev())
             return;
         if (g_game.input.MenuDown(0) && ((CFeListPos *)&m_pos)->Next())
             return;
         if (g_game.input.MenuAccept(0)) {
-            if (m_pos != 5)
+            if (m_pos != ROW_NEW_NAME)
                 return;
-            m_state = 1;
+            m_state = STATE_KEYBOARD;
             w.Show(true, 0);
             w.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
             w.SetText(m_name, false);
@@ -365,9 +368,9 @@ void CB3OnlineDupNameMenuPage::Update()
             return;
         }
         if (g_game.input.MenuBack(0))
-            OnlineScreenBack(3);
+            OnlineScreenBack(CFeFade::RESULT_BACK);
         return;
-    case 1: {
+    case STATE_KEYBOARD: {
         if (g_game.input.MenuLeft(0)) {
             w.SelectNextLeft();
             g_sfx.PlayKbMove();
@@ -409,7 +412,7 @@ void CB3OnlineDupNameMenuPage::Update()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[14].pressed != 0;
+                pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
                 w.SelectSymbols();
@@ -421,7 +424,7 @@ void CB3OnlineDupNameMenuPage::Update()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[15].pressed != 0;
+                pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
                 w.SelectAccents();
@@ -434,35 +437,35 @@ void CB3OnlineDupNameMenuPage::Update()
         }
         return;
     }
-    case 2:
+    case STATE_WAITING:
         CLobbyClient *lobby = &g_netSession.m_lobby;    // must be called through a pointer (a virtual call)
         switch (lobby->GetLobbyStatus()) {
-        case 0:
+        case LOBBYREQ_PENDING:
             return;
-        case 2:
+        case LOBBYREQ_DONE:
             OnlineScreenAccept();
             return;
-        case 1: {
+        case LOBBYREQ_FAILED: {
             int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
             g_netSession.m_lobby.m_requestDone = true;
             if (code != -7) {
-                m_state = 3;
+                m_state = STATE_FAILED;
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
                 const unsigned short **strings = g_textBank->strings;
                 const unsigned short *text = strings[g_netSession.ErrorTextId(code)];
                 const unsigned short *button1 = 0;
                 const unsigned short *button2 = 0;
-                if (g_promptButtons[2].first <= 9)
-                    button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
-                if (g_promptButtons[2].second <= 9)
-                    button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
-                g_widgetMgr.m_messageBox.SetPromptTexts(2, text, button1, button2, 0, false);
+                if (g_promptButtons[MSGBOX_OK].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].first]];
+                if (g_promptButtons[MSGBOX_OK].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK].second]];
+                g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK, text, button1, button2, ANSWER_OK, false);
                 return;
             }
-            g_feFade.m_result = 0x22;
+            g_feFade.m_result = CFeFade::RESULT_NAME_TAKEN;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -475,12 +478,11 @@ void CB3OnlineDupNameMenuPage::Update()
 }
 
 // FUNCTION: 0x00091f10 ?ConfirmName@CB3OnlineDupNameMenuPage@@
-// The name was typed (state 1): converts it, checks its length (4..16; `name` holds only 15) and that it does not start with
-// a digit, then registers the account (when the form was filled in) and waits (state 2), or shows the
-// error prompt (state 3).
+// The name was typed: converts it, checks its length (4..16; `name` holds only 15) and that it does not start with
+// a digit, then registers the account (when the form was filled in) and waits, or shows the error prompt.
 void CB3OnlineDupNameMenuPage::ConfirmName()
 {
-    if (m_state != 1)
+    if (m_state != STATE_KEYBOARD)
         return;
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     char gender[2];
@@ -489,15 +491,15 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
     UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, name, 0x10);
     Utf8ToUnicode(name, m_name, 0x20);
     if (strlen(name) > 0x10 || strlen(name) < 4) {
-        m_state = 3;
+        m_state = STATE_FAILED;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-        FeSetPrompt(2, g_textBank->strings[TEXT_ACCOUNT_NAME_LENGTH], 0, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_ACCOUNT_NAME_LENGTH], ANSWER_OK, false);
         return;
     }
     if (name[0] >= '0' && name[0] <= '9') {
-        m_state = 3;
+        m_state = STATE_FAILED;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-        FeSetPrompt(2, g_textBank->strings[TEXT_ACCOUNT_NAME_INVALID], 0, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_ACCOUNT_NAME_INVALID], ANSWER_OK, false);
         return;
     }
     if (m_flag) {
@@ -518,16 +520,16 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
         account.m_lang = form->m_language;
         g_netSession.m_lobby.RegisterAccount(&account);
     }
-    m_state = 2;
-    FeSetPrompt(0, g_textBank->strings[TEXT_SIGNING_IN_TO_EA_DOTS], 0xF, false);
+    m_state = STATE_WAITING;
+    FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_SIGNING_IN_TO_EA_DOTS], ANSWER_NONE, false);
 }
 
 // FUNCTION: 0x00092140 ?CloseCursor@CB3OnlineDupNameMenuPage@@
 // Closes the keyboard. Called by Update and the flow state (0x6CC60).
 void CB3OnlineDupNameMenuPage::CloseCursor()
 {
-    if (m_state == 1) {
-        m_state = 0;
+    if (m_state == STATE_KEYBOARD) {
+        m_state = STATE_LIST;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
     }
 }

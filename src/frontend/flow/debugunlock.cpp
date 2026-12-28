@@ -28,8 +28,9 @@
 #include "gamemodes/savestate.h"        // g_memCardMaster
 
 // FUNCTION: 0x00067d80
-// The debug unlock menu (CB3MyBurnoutDevelopmentPage, g_screenMgr+0xF14). Choices 2 and 3 show the awards of a
-// race or of a crash event (CB3AwardPresentationState); anything else, or "back", returns to the driver details. Choice 2 must have its own SetState and return.
+// The debug unlock menu (CB3MyBurnoutDevelopmentPage, g_screenMgr+0xF14). Two rows show the awards of a
+// race or of a crash event (CB3AwardPresentationState); any other, or "back", returns to the driver details. The race's
+// row must have its own SetState and return.
 void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -42,15 +43,15 @@ void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 2:
+        case CFeFade::RESULT_DONE_2:
             switch (g_screenMgr.m_myBurnoutDevelopment.m_startPos) {
-            case 2:
+            case CB3MyBurnoutDevelopmentPage::ROW_RACE_AWARDS:
                 g_frontEndRequest.m_crashEvent = false;
                 g_frontEndRequest.m_countsForProfile = true;
-                g_frontEndRequest.m_statRows = 9;
+                g_frontEndRequest.m_statRows = STATROW_POINTS | STATROW_TAKEDOWNS;
                 g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
                 return;
-            case 3:
+            case CB3MyBurnoutDevelopmentPage::ROW_CRASH_AWARDS:
                 g_frontEndRequest.m_crashEvent = true;
                 g_frontEndRequest.m_countsForProfile = true;
                 g_frontEndRequest.m_statRows = 0;
@@ -62,7 +63,7 @@ void CB3MyBurnoutDevelopmentState::OnMessage(int msg, int a, int b, int c)
             g_menuFlow.SetState(kMenuStateAwardPresentation, 0);
             break;
 
-        case 3:
+        case CFeFade::RESULT_BACK:
             g_menuFlow.SetState(kMenuStateMyBurnout, 0);
             break;
         }

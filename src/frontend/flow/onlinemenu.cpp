@@ -1,5 +1,5 @@
-// Menu-flow state of the online main menu and what is opened from it (CB3OnlineMenuState, g_menuFlow+0x5B0). +0x18 says which
-// screen is shown: 0 the menu, 1 the lobbies, 2 the list of players, 3 a report, 4 a player's statistics.
+// Menu-flow state of the online main menu and what is opened from it (CB3OnlineMenuState, g_menuFlow+0x5B0): the list of lobbies,
+// the list of players, a report and a player's statistics.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -37,18 +37,18 @@
 #include "frontend/online/lobbylist.h"
 #define OnlineListOpen(s, a, b) ((CB3OnlineLobbySelectPage *)(void *)(s))->Activate((a), (b) != 0)
 
-// A result of the statistics (sub-state 4). The same body as OnlineMenuReportResult: the linker folds the two into one at
+// A result of the statistics. The same body as OnlineMenuReportResult: the linker folds the two into one at
 // 0x6EBA0. Keep the two bodies identical.
 void __stdcall FlowState164_Mode4(int result, CB3OnlineMenuState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         break;
-    case 1:
-    case 3:
-        state->m_mode = 2;
+    case CFeFade::RESULT_DONE:
+    case CFeFade::RESULT_BACK:
+        state->m_mode = CB3OnlineMenuState::MODE_PLAYERS;
         OnlineFriendsActivate(&g_screenMgr.m_onlinePlayersMenu);
         break;
     }
@@ -71,28 +71,29 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_INIT:
-        m_mode = 0;
+        m_mode = MODE_MENU;
         return;
     case FLOW_MSG_ENTER: {
         CgsID from = reinterpret_cast<CState *>(b)->m_id;
         if (from == kMenuStateOnlineBuddies) {
             switch (m_mode) {
-            case 1:
+            case MODE_LOBBIES:
                 OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, -1, 0);
                 return;
-            case 2:
+            case MODE_PLAYERS:
                 OnlineFriendsActivate(&g_screenMgr.m_onlinePlayersMenu);
                 return;
-            case 3:
+            case MODE_REPORT:
                 reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback)
-                    ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), 0);
+                    ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), CB3OnlineFeedbackPage::MODE_PLAYER);
                 return;
-            case 4:
+            case MODE_STATISTICS:
                 OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, FriendsScreen()->m_name);
                 return;
             }
         } else if (from == kMenuStateOnlineOpenLobby) {
-            m_mode = 1;
+            // The lobby was left: tell the friends that the player is only online.
+            m_mode = MODE_LOBBIES;
             OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, -1, 0);
             char sameGame[104];
             char otherGame[104];
@@ -102,23 +103,23 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
             FeBuddySendPresence(&g_buddyClient);
             return;
         } else {
-            m_mode = 0;
+            m_mode = MODE_MENU;
         }
         reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
         return;
     }
     case FLOW_MSG_RESULT:
         switch (m_mode) {
-        case 1:
+        case MODE_LOBBIES:
             OnlineMenuLobbiesResult(b, this);
             return;
-        case 2:
+        case MODE_PLAYERS:
             OnlineMenuPlayersResult(b, this);
             return;
-        case 3:
+        case MODE_REPORT:
             OnlineMenuReportResult(b, this);
             return;
-        case 4:
+        case MODE_STATISTICS:
             FlowState164_Mode4(b, this);
             return;
         default:
@@ -129,36 +130,36 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
 }
 
 // FUNCTION: 0x0006e950
-// A result of the menu (g_screenMgr+0x4BC0): 1 opens what the highlighted entry stands for.
+// A result of the menu (g_screenMgr+0x4BC0): accept opens what the highlighted entry stands for.
 void OnlineMenuResult(int result, CB3OnlineMenuState *state)
 {
     switch (result) {
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);
         break;
-    case 3:
+    case CFeFade::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
-    case 1:
+    case CFeFade::RESULT_DONE:
         switch (reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->m_list.pos) {
-        case 0:
+        case CB3OnlineMenuState::ENTRY_QUICK_MATCH:
             g_menuFlow.SetState(kMenuStateOnlineOptimatch, 1);
             break;
-        case 1:
+        case CB3OnlineMenuState::ENTRY_OPTIMATCH:
             g_menuFlow.SetState(kMenuStateOnlineOptimatch, 0);
             break;
-        case 2:
-            state->m_mode = 1;
+        case CB3OnlineMenuState::ENTRY_LOBBIES:
+            state->m_mode = CB3OnlineMenuState::MODE_LOBBIES;
             OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, -1, 0);
             break;
-        case 4:
+        case CB3OnlineMenuState::ENTRY_NEWS:
             g_menuFlow.SetState(kMenuStateOnlineNews, 0);
             break;
-        case 3:
+        case CB3OnlineMenuState::ENTRY_RANKINGS:
             g_menuFlow.SetState(kMenuStateOnlineRankings, 0);
             break;
-        case 5:
-            state->m_mode = 2;
+        case CB3OnlineMenuState::ENTRY_PLAYERS:
+            state->m_mode = CB3OnlineMenuState::MODE_PLAYERS;
             OnlineFriendsActivate(&g_screenMgr.m_onlinePlayersMenu);
             break;
         }
@@ -167,75 +168,75 @@ void OnlineMenuResult(int result, CB3OnlineMenuState *state)
 }
 
 // FUNCTION: 0x0006ea50
-// A result of the list of lobbies: 1 goes into the chosen one.
+// A result of the list of lobbies: accept goes into the chosen one.
 void __stdcall OnlineMenuLobbiesResult(int result, CB3OnlineMenuState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         break;
-    case 3:
-        state->m_mode = 0;
+    case CFeFade::RESULT_BACK:
+        state->m_mode = CB3OnlineMenuState::MODE_MENU;
         reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
         break;
-    case 1:
+    case CFeFade::RESULT_DONE:
     {
         // The chosen lobby is remembered in the flow and also passed on to the next state.
-        int value = *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_screenMgr.m_onlineLobbySelect) + 4);
-        g_menuFlow.m_onlineLoginToLobby.m_message = value;
-        g_menuFlow.SetState(kMenuStateOnlineOpenLobby, value);
+        int lobbyId = *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_screenMgr.m_onlineLobbySelect) + 4);
+        g_menuFlow.m_onlineLoginToLobby.m_message = lobbyId;
+        g_menuFlow.SetState(kMenuStateOnlineOpenLobby, lobbyId);
         break;
     }
     }
 }
 
 // FUNCTION: 0x0006eac0
-// A result of the list of players: 0x2A reports the chosen one, 0x2C shows their statistics, 0x1B and 0x1A are the
-// keyboard's (typed, left). Case 0x19 must stay, with `return`.
+// A result of the list of players: a report on the chosen one, their statistics, or the keyboard that types a mail to them.
+// The last case must stay, with `return`.
 void OnlineMenuPlayersResult(int result, CB3OnlineMenuState *state)
 {
     switch (result) {
-    case 1:
-    case 3:
-        state->m_mode = 0;
+    case CFeFade::RESULT_DONE:
+    case CFeFade::RESULT_BACK:
+        state->m_mode = CB3OnlineMenuState::MODE_MENU;
         reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
         break;
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         break;
-    case 0x2a:
-        state->m_mode = 3;
+    case CFeFade::RESULT_REPORT_PLAYER:
+        state->m_mode = CB3OnlineMenuState::MODE_REPORT;
         reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback)
-            ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), 0);
+            ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), CB3OnlineFeedbackPage::MODE_PLAYER);
         break;
-    case 0x2c:
-        state->m_mode = 4;
+    case CFeFade::RESULT_PLAYER_STATS:
+        state->m_mode = CB3OnlineMenuState::MODE_STATISTICS;
         OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, FriendsScreen()->m_name);
         break;
-    case 0x1b:
+    case CFeFade::RESULT_KEYBOARD_DONE:
         FriendsScreen()->OnKeyboardDone();
         break;
-    case 0x1a:
+    case CFeFade::RESULT_KEYBOARD_LEFT:
         FriendsScreen()->OnKeyboardCancel();
         break;
-    case 0x19:
+    case CFeFade::RESULT_OPEN_KEYBOARD:
         return;
     }
 }
 
 // FUNCTION: 0x0006eba0
-// A result of the report screen (sub-state 3): back to the list of players.
+// A result of the report screen: back to the list of players.
 void __stdcall OnlineMenuReportResult(int result, CB3OnlineMenuState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         break;
-    case 1:
-    case 3:
-        state->m_mode = 2;
+    case CFeFade::RESULT_DONE:
+    case CFeFade::RESULT_BACK:
+        state->m_mode = CB3OnlineMenuState::MODE_PLAYERS;
         OnlineFriendsActivate(&g_screenMgr.m_onlinePlayersMenu);
         break;
     }

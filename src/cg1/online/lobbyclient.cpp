@@ -56,7 +56,7 @@ void CNetMsgPairTable::Reply(bool enable, float remoteTime, int stamp)
                 if (pair->m_out.m_hdr.flags & NETMSG_STALE)
                     pair->m_out.m_hdr.flags &= ~NETMSG_STALE;
                 pair->m_out.m_hdr.stamp = stamp;
-                pair->m_out.m_hdr.type = 1;
+                pair->m_out.m_hdr.type = NETMSGTYPE_CLOCK;
                 pair->m_out.m_hdr.flags |= NETMSG_PENDING;
             }
             request->m_hdr.flags &= ~NETMSG_PENDING;
@@ -566,26 +566,26 @@ void LobbyCallback(LobbyApiRefT *lobby, int event, void *user);
 int LobbyRoomHasFlag8(void *ctx, void *list, const int *entry);
 
 // FUNCTION: 0x001b9c80
-// The login-state poll (m_error: 1 look up ourselves, 2 wait for the lookup, 3 list the rooms and
-// move into ours, 4 wait for the move). this=ESI, always returns true except in state 0.
+// The steps after the log-in (LoginState in m_error): looks up our own account and the game that we are in, and moves into the room
+// of our language. this=ESI, always returns true except when idle.
 bool CLobbyClient::ProcessLoginState()
 {
     switch (m_error) {
-    case 0:
+    case LOGIN_IDLE:
         return false;
-    case 1: {
+    case LOGIN_WAIT_SELF_INFO: {
         const SLobbyUser *info = (const SLobbyUser *)LobbyApiGetInfo(m_lobby, 'self');
         if (info->m_id != 0) {
             const char *text = SocketInAddrGetText(info->m_address);
             strcpy(m_errorText, text);
             if (info->m_gameId == 0) {
                 m_game = 0;
-                m_error = 0;
+                m_error = LOGIN_IDLE;
                 m_requestDone = true;
                 return true;
             }
             char *rec = g_lobbyRecord;
-            m_error = 2;
+            m_error = LOGIN_WAIT_LOOKUP;
             m_gameId = info->m_gameId;
             m_joinConfirmed = false;
             m_missingPolls = 0;
@@ -597,21 +597,21 @@ bool CLobbyClient::ProcessLoginState()
         }
         break;
     }
-    case 2:
+    case LOGIN_WAIT_LOOKUP:
         if (m_failed) {
-            m_error = 0;
+            m_error = LOGIN_IDLE;
             LobbyApiDisconnect(m_lobby, 0);
             m_requestDone = false;
-            m_error = 3;
+            m_error = LOGIN_PICK_ROOM;
             return true;
         }
         if (m_requestDone) {
             m_requestDone = false;
-            m_error = 3;
+            m_error = LOGIN_PICK_ROOM;
             return true;
         }
         break;
-    case 3:
+    case LOGIN_PICK_ROOM:
         LobbyListSetFilter(m_roomList, 0, 1, LobbyRoomHasFlag8);
         LobbyListUpdate(m_roomList);
         m_room = 0;
@@ -626,7 +626,7 @@ bool CLobbyClient::ProcessLoginState()
                 TagFieldSetString(rec, LOBBY_RECORD_SIZE, "NAME", m_room + 0x1c);
                 TagFieldSetNumber(g_lobbyRecord, LOBBY_RECORD_SIZE, "IDENT", *(int *)m_room);
                 LobbyApiRequest(m_lobby, LOBBYCMD_MOVE, g_lobbyRecord, LobbyCallback, this);
-                m_error = 4;
+                m_error = LOGIN_WAIT_MOVE;
                 m_busy = true;
                 m_requestDone = false;
                 m_failed = false;
@@ -635,17 +635,17 @@ bool CLobbyClient::ProcessLoginState()
             }
         }
         break;
-    case 4:
+    case LOGIN_WAIT_MOVE:
         if (m_requestDone) {
             m_joinPolls = 0;
             m_requestDone = false;
-            m_error = 0;
+            m_error = LOGIN_IDLE;
             m_inGame = true;
             return true;
         }
         if (m_failed) {
             LobbyApiDisconnect(m_lobby, 0);
-            m_error = 0;
+            m_error = LOGIN_IDLE;
         }
         break;
     }
@@ -882,12 +882,15 @@ void LobbyRoomCallback(LobbyApiRefT *lobby, int event, void *user)
     client->m_lastError = status;
 }
 
+// How a request to the session ended, and the session's state after a good log-in (src/eaonline/lobbysession.cpp).
+enum { SESSIONRESULT_FAILED = 2, SESSIONRESULT_DONE = 3, SESSIONSTATE_SIGNED_IN = 6 };
+
 // FUNCTION: 0x001ba500
 // Completion callback of the session send in LogInToServer: success marks the login done and opens the tracker.
-void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client)
+void LobbyLoginCallback(int session, int state, int status, CLobbyClient *client)
 {
     switch (status) {
-    case 2: {
+    case SESSIONRESULT_FAILED: {
         SSessionError error;
         LobbySessionGetInfo(client->m_session, &error);
         client->m_failed = true;
@@ -895,16 +898,16 @@ void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client)
         client->m_lastError = LobbyTranslateError(error.m_w[3]);
         return;
     }
-    case 3:
+    case SESSIONRESULT_DONE:
         client->m_requestDone = true;
-        if (LobbySessionGetState((void *)a) == 6) {
+        if (LobbySessionGetState((void *)session) == SESSIONSTATE_SIGNED_IN) {
             client->m_requestDone = true;
             client->m_loggedIn = true;
             SSessionError error;
-            LobbySessionGetInfo((void *)a, &error);
+            LobbySessionGetInfo((void *)session, &error);
             TagFieldGetString(TagFieldFind((const char *)error.m_w[4], "LKEY"), client->m_sessionKey, 0x80,
                               "");
-            client->m_error = 1;
+            client->m_error = CLobbyClient::LOGIN_WAIT_SELF_INFO;
             if (!client->m_statsTracker)
                 client->m_statsTracker = LobbyTrackerCreate(client->m_lobby, 10);
             if (!LobbyTrackerGetRows(client->m_statsTracker) || !LobbyTrackerGetStatus(client->m_statsTracker, 0))
@@ -2275,7 +2278,7 @@ int CBuddyClient::GetBuddyName(int index, char *out)
 {
     BuddyRosterT *entry = BuddyApiGetRoster(m_ref, index);
     if (entry == 0)
-        return 5;
+        return ONLINEERROR_NOT_FOUND;
     strncpy(out, BuddyRosterName(entry), 0x10);
     return 0;
 }
@@ -2294,7 +2297,7 @@ int CBuddyClient::GetBuddyState(const char *name, int *out)
         case 5: *out = 5; return 0;
         }
     }
-    return 5;
+    return ONLINEERROR_NOT_FOUND;
 }
 
 // FUNCTION: 0x001bdd50
@@ -2303,7 +2306,7 @@ int CBuddyClient::IsMuted(const char *name, bool *out)
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == 0) {
         *out = false;
-        return 5;
+        return ONLINEERROR_NOT_FOUND;
     }
     *out = BuddyRosterIsMuted(entry) == 1;
     return 0;
@@ -2332,19 +2335,20 @@ void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user)
     int error;
 
     switch (event) {
-    case 0: error = 0x10; break;
-    case 1: error = 0;    break;    // 1 and 2 have codes of their own: the table leads past the default's two tests (0x1BDE2D, 0x1BDE60)
-    case 2: error = 0;    break;
-    case 3: error = 0x0C; break;
-    case 4: error = 0x02; break;
-    case 5: error = 0x0B; break;
-    case 6: error = 0x09; break;
-    case 7: error = 0x0D; break;
+    case BUDDYCONN_OFFLINE:        error = 0x10; break;
+    // These two have codes of their own: the table leads past the default's two tests (0x1BDE2D, 0x1BDE60).
+    case BUDDYCONN_CONNECTING:     error = ONLINEERROR_NONE; break;
+    case BUDDYCONN_ONLINE:         error = ONLINEERROR_NONE; break;
+    case BUDDYCONN_NOT_AUTHORISED: error = ONLINEERROR_NOT_AUTHORISED; break;
+    case BUDDYCONN_USER_NAME:      error = ONLINEERROR_USER_NAME; break;
+    case BUDDYCONN_NETWORK:        error = 0x0B; break;
+    case BUDDYCONN_ERROR:          error = 0x09; break;
+    case BUDDYCONN_TIMEOUT:        error = ONLINEERROR_TIMEOUT; break;
     default: error = 0x11; break;
     }
-    if (event == 1)
+    if (event == BUDDYCONN_CONNECTING)
         return;
-    if (event == 2) {
+    if (event == BUDDYCONN_ONLINE) {
         if (client->m_state != BUDDYSTATE_6) {
             client->m_state = BUDDYSTATE_ONLINE;
             BuddyApiPresenceDiff(client->m_ref, client->m_statusOtherGame, client->m_statusLanguage);
@@ -2352,7 +2356,7 @@ void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user)
         }
         client->m_connected = true;
         client->m_busy      = false;
-        client->m_error     = 0;
+        client->m_error     = ONLINEERROR_NONE;
         return;
     }
     client->m_connected = false;

@@ -83,7 +83,7 @@ int CBuddyClient::RemoveFriend(const char *name, BuddyDoneT done, void *user)
         temporary = BuddyRosterIsTemp(entry) == 1;
     if (!muted && !temporary)
         return BuddyTranslateError(BuddyApiRemoveFriend(m_ref, name, BuddyRemoveCallback, this));
-    return 5;
+    return ONLINEERROR_NOT_FOUND;
 }
 
 // FUNCTION: 0x001be0f0
@@ -107,7 +107,7 @@ int CBuddyClient::RemoveBuddy(const char *name, BuddyDoneT done, void *user)
             return result;
         }
     }
-    return 5;
+    return ONLINEERROR_NOT_FOUND;
 }
 
 // FUNCTION: 0x001be190
@@ -123,7 +123,7 @@ int CBuddyClient::Unmute(const char *name, BuddyDoneT done, void *user)
         if (muted)
             return BuddyTranslateError(BuddyApiUnmute(m_ref, name, BuddyRemoveCallback, this));
     }
-    return 5;
+    return ONLINEERROR_NOT_FOUND;
 }
 
 // FUNCTION: 0x001be1f0
@@ -145,10 +145,10 @@ int CBuddyClient::GetMessage(const char *name, int index, char *text, char *date
 {
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL)
-        return 5;
+        return ONLINEERROR_NOT_FOUND;
     BuddyRosterMsgT *msg = BuddyRosterGetMsg(entry, index, 1);
     if (msg == NULL)
-        return 5;
+        return ONLINEERROR_NOT_FOUND;
     int year, month, day, hour, minute, second;
     TagFieldGetDate(TagFieldFind(msg->m_text, "TIME"), &year, &month, &day, &hour, &minute,
                     &second, NetTime());
@@ -164,7 +164,7 @@ int CBuddyClient::IsTemp(const char *name, bool *out)
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL) {
         *out = false;
-        return 5;
+        return ONLINEERROR_NOT_FOUND;
     }
     *out = BuddyRosterIsTemp(entry) == 1;
     return 0;
@@ -176,7 +176,7 @@ int CBuddyClient::IsFriend(const char *name, bool *out)
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL) {
         *out = false;
-        return 5;
+        return ONLINEERROR_NOT_FOUND;
     }
     *out = BuddyRosterIsFriend(entry) == 1;
     return 0;
@@ -187,21 +187,21 @@ int CBuddyClient::IsFriend(const char *name, bool *out)
 int BuddyTranslateError(int code)
 {
     switch (code) {
-    case 0:     return 0;
+    case 0:     return ONLINEERROR_NONE;
     case -1:    return 1;
-    case -2:    return 2;
-    case -3:    return 3;
-    case -4:    return 4;
-    case -8:    return 5;
-    case -5:    return 6;
-    case -101:  return 7;
+    case -2:    return ONLINEERROR_USER_NAME;
+    case -3:    return ONLINEERROR_PARAMETER;
+    case -4:    return ONLINEERROR_NOT_CONNECTED;
+    case -8:    return ONLINEERROR_NOT_FOUND;
+    case -5:    return ONLINEERROR_NO_SLOTS;
+    case -101:  return ONLINEERROR_PASSWORD;
     case -102:  return 8;
     case -103:  return 9;
     case -104:  return 10;
     case -105:  return 11;
-    case -106:  return 12;
-    case -107:  return 13;
-    case -108:  return 14;
+    case -106:  return ONLINEERROR_NOT_AUTHORISED;
+    case -107:  return ONLINEERROR_TIMEOUT;
+    case -108:  return ONLINEERROR_CANCELLED;
     case -109:  return 15;
     case -110:  return 18;
     default:    return 17;
@@ -284,7 +284,7 @@ int CBuddyClient::Accept(const char *name, BuddyDoneT done, void *user)
 {
     BuddyRosterT *entry = BuddyApiFind(m_ref, name);
     if (entry == NULL)
-        return 5;
+        return ONLINEERROR_NOT_FOUND;
     m_respondDone = done;
     m_respondUser = user;
     BuddyApiRespond(m_ref, name, 0, BuddyRespondCallback, this);

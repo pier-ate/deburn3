@@ -49,7 +49,7 @@ static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, 
 }
 
 // FUNCTION: 0x00072600 ?Show@CB3ConfirmPage@@QAE_NHH@Z
-// Makes the message screen (g_screenMgr.m_confirm) current (phase 2), shows the title backdrop and
+// Makes the message screen (g_screenMgr.m_confirm) current, shows the title backdrop and
 // the fader, and asks the question `textId` with YES and NO. `code` is the result of a yes.
 bool CB3ConfirmPage::Show(int code, int textId)
 {
@@ -65,19 +65,20 @@ bool CB3ConfirmPage::Show(int code, int textId)
     m_textId = textId;
     m_loadingShown = false;
 
-    CB3HeadingComponent &w = g_widgetMgr.m_heading;
+    // The bar of the heading, without a text.
+    CB3HeadingComponent &heading = g_widgetMgr.m_heading;
     int texId = g_feFade.m_texDict.m_textureId;    // must be read before the layer
-    int layer = w.m_layer;
-    w.m_active = true;
-    w.m_0B = false;
-    w.m_style = 5;
-    w.m_newTextId = TEXT_NONE;
-    w.m_newText = 0;
-    w.m_slideTime = -1.0f;
-    w.m_medalToPlace = false;
-    w.m_medalRolling = false;
-    w.m_text = 0;
-    w.m_backdrop = g_feFade.m_texDict.Alloc(texId, layer);
+    int layer = heading.m_layer;
+    heading.m_active = true;
+    heading.m_0B = false;
+    heading.m_style = HEADING_PLAIN;
+    heading.m_newTextId = TEXT_NONE;
+    heading.m_newText = 0;
+    heading.m_slideTime = -1.0f;
+    heading.m_medalToPlace = false;
+    heading.m_medalRolling = false;
+    heading.m_text = 0;
+    heading.m_backdrop = g_feFade.m_texDict.Alloc(texId, layer);
     float extra = 0.0f;
     if (g_feFade.m_phase != CFeFade::PHASE_START)
         extra = krBarTitleSlidePixels;
@@ -87,14 +88,15 @@ bool CB3ConfirmPage::Show(int code, int textId)
     box.y = 0.0f;
     box.z = 0.0f;
     box.w = krBarTitleOutY + extra;
-    S004SetupFull(w.m_backdrop, (const CVec2 *)&box.z, (const CVec2 *)&box.x);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    S004SetupFull(heading.m_backdrop, (const CVec2 *)&box.z, (const CVec2 *)&box.x);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
 
+    // The background.
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
     // the two layers, as in Open (0xB9620); must be read from the widget itself, not through `fader`
-    int lo = g_widgetMgr.m_background.m_layer + 1;
-    int hi = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
@@ -102,22 +104,23 @@ bool CB3ConfirmPage::Show(int code, int textId)
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[hi].mode = 16;
-    g_feFade.m_texDict.m_layers[lo].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
     if (fader.m_loadingShown) {
         fader.Start(0);
         fader.LayPattern();
     }
 
+    // The question.
     const unsigned short *const *strings = g_textBank->strings;
     const unsigned short *text = strings[m_textId];
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
-    if (g_promptButtons[7].first <= 9)
-        button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
-    if (g_promptButtons[7].second <= 9)
-        button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
-    g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, true);
+    if (g_promptButtons[MSGBOX_YES_NO].first <= 9)
+        button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].first]];
+    if (g_promptButtons[MSGBOX_YES_NO].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].second]];
+    g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_YES_NO, text, button1, button2, ANSWER_NO, true);
     return true;
 }
 
@@ -132,9 +135,9 @@ static __forceinline void MsgStartScreenForward(int result)
 }
 
 // FUNCTION: 0x00072810 ?Update@CB3ConfirmPage@@UAEXXZ
-// Per-frame update of the message screen (phase 5 only). While something is loading
-// (g_feFade.m_loading) it shows "LOADING" instead of the question; otherwise it polls the question: YES (4)
-// leaves with the stored code, NO (5) or a back press leaves with the back sound.
+// Per-frame update of the message screen. While something is loading
+// (g_feFade.m_loading) it shows "LOADING" instead of the question; otherwise it polls the question: YES
+// leaves with the stored code, NO or a back press leaves with the back sound.
 // m_loadingShown and the flag must be read again at every use.
 void CB3ConfirmPage::Update()
 {
@@ -142,6 +145,7 @@ void CB3ConfirmPage::Update()
     g_widgetMgr.m_prompts.m_hidden = view->m_loadingShown;
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
+    // Loading has begun or ended: "LOADING", or the question again.
     if (view->m_loadingShown != g_feFade.m_loading) {
         view->m_loadingShown = g_feFade.m_loading;
         if (view->m_loadingShown) {
@@ -157,23 +161,24 @@ void CB3ConfirmPage::Update()
             const unsigned short *text = strings[view->m_textId];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[7].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
-            if (g_promptButtons[7].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
-            g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, true);
+            if (g_promptButtons[MSGBOX_YES_NO].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].first]];
+            if (g_promptButtons[MSGBOX_YES_NO].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].second]];
+            g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_YES_NO, text, button1, button2, ANSWER_NO, true);
             g_widgetMgr.m_heading.m_newText = 0;
             g_widgetMgr.m_helpBar.Release();
         }
     }
     if (view->m_loadingShown)
         return;
+    // The answer.
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
-    case 4:
+    case ANSWER_YES:
         MsgStartScreenForward(view->m_code);
         return;
-    case 5:
-        g_feFade.m_result = 3;
+    case ANSWER_NO:
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -188,7 +193,7 @@ void CB3ConfirmPage::Update()
     default:
         if (!g_game.input.MenuBack(0))
             return;
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;

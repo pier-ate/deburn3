@@ -11,6 +11,68 @@
 enum { FEICON_MISSING = 167,            // 0x4646B4
        FEICON_VEHICLE_FALLBACK = 162 }; // 0x4646A0
 
+// The pictures in g_feIconTextures that the code asks for by number. The number is the place of the texture's name in
+// g_feSlotTexNames (frontend/carslots.cpp); from 143 on it is that of g_hudSlotTexNames + 143.
+enum EFeIcon
+{
+    FEICON_FIRST_HEADLINE   = 0x15,     // "HDWaterfront", then the other nine
+    FEICON_FIRST_SKILL      = 0x20,     // "easy", "advanced", "expert", "champion", "driving-skills"
+    FEICON_FIRST_POSTCARD   = 0x25,     // "PCWinterCity", then the other nine
+    FEICON_RACE             = 0x2F,     // "RaceIcon": a location with races
+    FEICON_RACE_PULSE       = 0x30,     // the outline that grows around it
+    FEICON_RACE_HOLLOW      = 0x31,     // all its races are won
+    FEICON_CRASH            = 0x32,     // the same for the places of crash junctions
+    FEICON_CRASH_PULSE      = 0x33,
+    FEICON_CRASH_HOLLOW     = 0x34,
+    FEICON_GRAND_PRIX       = 0x35,
+    FEICON_GRAND_PRIX_PULSE = 0x36,
+    FEICON_START_FLAG       = 0x37,
+    FEICON_TICK_NO_MEDAL    = 0x38,     // "Tick_MedalEmpty"
+    FEICON_TICK_BRONZE      = 0x39,
+    FEICON_TICK_SILVER      = 0x3A,
+    FEICON_TICK_GOLD        = 0x3B,
+    FEICON_CAR_NOT_WON      = 0x3D,     // "Car_MedalEmpty"
+    FEICON_PADLOCK          = 0x3E,
+    FEICON_TRAFFIC_CAMERA   = 0x40,
+    FEICON_TAKEDOWN         = 0x41,
+    FEICON_TRACK_GLOW       = 111,      // "Circuit_glow"
+    FEICON_TRACK_LINE       = 112,      // "Circuit_line"
+    FEICON_MEMORY_CARD      = 0x84,     // the pictures of the menu screens, from here to the newspaper
+    FEICON_TOOLBOX          = 0x85,
+    FEICON_TRAINING_CAR     = 0x86,
+    FEICON_DRIVER_DETAILS   = 0x87,     // "DD_Icons"
+    FEICON_GLOBE            = 0x88,
+    FEICON_TROPHY           = 0x89,
+    FEICON_CAR              = 0x8A,
+    FEICON_POLAROIDS        = 0x8B,     // "Polariods"
+    FEICON_LETTER           = 0x8C,
+    FEICON_NEWSPAPER        = 0x8D,
+    FEICON_BACKGROUND       = 0x90,     // "BG"
+    FEICON_GRID             = 0x92,     // "grid"
+    FEICON_SMALL_CURVE      = 0x93      // "small_curve"
+};
+
+// The flags of a box (CFeSpriteDef::SetupText).
+enum
+{
+    FEBOX_FILL       = 0x01,            // filled with the colour of boxes, or black with FEBOX_BLACK
+    FEBOX_BLACK      = 0x02,
+    FEBOX_BEVEL      = 0x04,            // bright and dark edges
+    FEBOX_SHADOW     = 0x10,            // a shadow to the right and below
+    FEBOX_FLAT_EDGES = 0x20             // edges in one colour
+};
+
+// The kinds of icons (GetFeIcon, CFeSpriteDef::kind). The first three are the collections of the REWARDS menu, which
+// CB3CarouselComponent (m_kind) and CB3RewardImageComponent show; the carousel lists the cars too.
+enum EFeIconKind
+{
+    FEICONKIND_HEADLINE  = 0,           // crash headlines
+    FEICONKIND_POSTCARD  = 1,           // special events won with gold
+    FEICONKIND_SIGNATURE = 2,           // signature takedowns
+    FEICONKIND_SKILL     = 3,           // no caller found
+    FEICONKIND_CAR       = 4            // the picture has the car's name (GetVehicleIcon)
+};
+
 #define g_feIconTextures IN_OBJECT(g_carSlots, 0x400, C2DTexture *(*)[])  // 0x00464418
 extern int       g_feIconRemap[];       // 0x0039EA68 (kind 2: id -> icon)
 
@@ -77,8 +139,9 @@ struct CFeSpriteDef
     PFN_FeSpriteDraw draw;             // +0x3C
 
     // 0xF9C00 (render/boxsprite): this on the stack, size=ECX, pivot=EDX, anchor=ESI, ret 0xC.
-    // The pointers must stay before a and b.
-    void SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a, float b);
+    // Not a text but a box; `flags` = FEBOX_ (render/boxsprite.cpp), `shadow` how far its shadow falls. The pointers must stay
+    // before the two.
+    void SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int flags, float shadow);
     // 0x1C2790 text box (this=ESI, height=XMM6, seven stack arguments,
     // ret 0x1C). `params` is the 0x571DA0 block (CFeTextBoxParams in frontend/online/terms.h).
     void SetupTextBox(float height, const struct CVec2 *pos, const struct CVec2 *pivot,

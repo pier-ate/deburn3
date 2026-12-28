@@ -104,6 +104,34 @@ void BuddyRemoveCallback(BuddyApiRefT *ref, int event, int error, void *user);  
 void BuddyAskFriendCallback(BuddyApiRefT *ref, int event, int error, void *user);   // 0x1BE610
 void BuddyRespondCallback(BuddyApiRefT *ref, int event, int error, void *user); // 0x1BE740
 
+// How a request to the server ended: the game's own numbers for the errors of EA's library (BuddyTranslateError; the texts:
+// LobbyErrorTextId). The numbers without a name have no text of their own.
+enum EOnlineError
+{
+    ONLINEERROR_NONE           = 0,
+    ONLINEERROR_USER_NAME      = 2,     // there is no such name
+    ONLINEERROR_PARAMETER      = 3,
+    ONLINEERROR_NOT_CONNECTED  = 4,
+    ONLINEERROR_NOT_FOUND      = 5,     // the player is not in the list of friends
+    ONLINEERROR_NO_SLOTS       = 6,     // the game is full
+    ONLINEERROR_PASSWORD       = 7,
+    ONLINEERROR_NOT_AUTHORISED = 12,
+    ONLINEERROR_TIMEOUT        = 13,
+    ONLINEERROR_CANCELLED      = 14
+};
+// The connection to the server of the friends lists as EA's library tells it (BuddyApiRefT::iState, BuddyStateCallback).
+enum EBuddyConnection
+{
+    BUDDYCONN_OFFLINE        = 0,
+    BUDDYCONN_CONNECTING     = 1,
+    BUDDYCONN_ONLINE         = 2,
+    BUDDYCONN_NOT_AUTHORISED = 3,
+    BUDDYCONN_USER_NAME      = 4,
+    BUDDYCONN_NETWORK        = 5,
+    BUDDYCONN_ERROR          = 6,
+    BUDDYCONN_TIMEOUT        = 7
+};
+
 enum EBuddyState
 {
     BUDDYSTATE_OFFLINE = 0,
@@ -153,7 +181,7 @@ public:
     bool          m_kicked;             // +0x0CB
     bool          m_busy;               // +0x0CC
     int           m_state;              // +0x0D0
-    int           m_error;              // +0x0D4
+    int           m_error;              // +0x0D4 EOnlineError
     // Completion callbacks of the pending buddy requests (online/buddyclient), each with its user value;
     // Reset (lobbyclient.cpp) clears them through the array views.
     BuddyDoneT    m_askDone;          // +0x0D8

@@ -60,7 +60,7 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     view->m_filter = filter;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_OPTIMATCH]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_OPTIMATCH]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_prompts.Prepare(0x10000000041ULL, 0);
     g_widgetMgr.m_promptBar.Refresh();
@@ -99,13 +99,13 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
         }
     }
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
-    if (type != 0 && type != 6)
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(0, view->m_gameMode, krItemTextCentreX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
-    if (type != 0 && type != 6)
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(1, view->m_rankLimit, krItemTextCentreX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
-    if (type != 0 && type != 6)
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(2, view->m_languageRow, krItemTextCentreX[type]);
     return true;
 }
@@ -119,7 +119,7 @@ void CB3OnlineOptimatchOptionsPage::Update()
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -133,7 +133,7 @@ void CB3OnlineOptimatchOptionsPage::Update()
         return;
     }
     if (g_game.input.MenuPressedY(0)) {
-        g_feFade.m_result = 0x24;
+        g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -146,7 +146,7 @@ void CB3OnlineOptimatchOptionsPage::Update()
         ((SLobbyFilter *)view->m_filter)->rankLimit = (short)view->m_rankLimit;
         ((SLobbyFilter *)view->m_filter)->gameMode = (short)view->m_gameMode;
         g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
+        g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -168,15 +168,15 @@ void CB3OnlineOptimatchOptionsPage::UpdateScroll()
     int *value;
     int count;
     switch (view->m_list.pos) {
-    case 0:
+    case ROW_MODE:
         value = &view->m_gameMode;
         count = 6;
         break;
-    case 1:
+    case ROW_RANK_LIMIT:
         value = &view->m_rankLimit;
         count = 4;
         break;
-    case 2:
+    case ROW_LANGUAGE:
         value = &view->m_languageRow;
         count = 0xB;
         break;
@@ -203,7 +203,7 @@ void CB3OnlineOptimatchOptionsPage::UpdateScroll()
     int now = *value;
     if (now != old) {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[view->m_list.pos].kind;
-        if (type != 0 && type != 6)
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(view->m_list.pos, now, krItemTextCentreX[type]);
     }
 }

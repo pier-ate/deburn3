@@ -198,7 +198,7 @@ void CB3ScrollVSelectComponent::LayoutLabel(int row)
     float height = krRowSize;
     CVec4 colour;
     if (!m_showGreyed) {
-        switch (AbsInt(delta)) {
+        switch (AbsInt(delta)) {                // how many rows from the selected one
         case 0:
             colour = g_feFade.m_selected;
             height = krSelectedLabelHeight;
@@ -229,9 +229,9 @@ void CB3ScrollVSelectComponent::LayoutLabel(int row)
         text = kSpaceText;
     }
     CFont *font = g_graphicsManager.m_font;
-    float w = HudFontTextWidth(font, text);
-    if (w * height > m_maxTextWidth)
-        height = m_maxTextWidth / w;
+    float width = HudFontTextWidth(font, text);
+    if (width * height > m_maxTextWidth)
+        height = m_maxTextWidth / width;
     CVec2 pivot(m_pivotX, krArrowPivotY);
     CVec2 anchor(m_x, y);
     CFeSpriteDef *spr = m_labels[row];
@@ -342,31 +342,31 @@ static __forceinline void ScrollMoveCue()
 static __forceinline void CopyColour(CVec4 &dst, const CVec4 &src) { dst.v = src.v; }
 
 // FUNCTION: 0x000e33b0 ?UpdateFrame@CB3ScrollVSelectComponent@@UAEXH@Z
-// Slot 0, the per-frame update: phase 2 slides the labels in (staggered
-// by row), phases 3/4 slide them out (3 keeps the selected label and fades it), phase 5 redraws the
-// labels when the selection moved, then runs the selected label's flash.
+// Slot 0, the per-frame update. The labels slide in one after the other; while the menu is shown they follow the selection,
+// and the selected one flashes; at the end they slide out, but forward the chosen one stays and fades.
 void CB3ScrollVSelectComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     switch (g_feFade.m_phase) {
     case CFeFade::PHASE_FADE_IN: {
-        int n = m_rows;
-        float step = krSlideInShare / (float)n;
+        int rows = m_rows;
+        float step = krSlideInShare / (float)rows;
         float t = g_feFade.m_progress;
         for (int i = 0; i < m_rows; i++) {
             float off = (float)i * step;
-            float v = ClampF(t, off, krSlideDuration + off);
+            float own = ClampF(t, off, krSlideDuration + off);      // the time of this row
             CFeSpriteDef *spr = m_labels[i];
-            CVec2 p = spr->pos;
-            // krSlideDistance (320) must be a plain number here and in case 3 / 4
-            p.x = m_x - (1.0f - (v - off) * krInvSlideSpan) * 320.0f - spr->size.x * m_pivotX;
-            spr->pos = p;
+            CVec2 pos = spr->pos;
+            // krSlideDistance (320) must be a plain number here and in the slide out
+            pos.x = m_x - (1.0f - (own - off) * krInvSlideSpan) * 320.0f - spr->size.x * m_pivotX;
+            spr->pos = pos;
         }
         FadeArrowsIn(this);
         SlideBar(this, t);
         return;
     }
     case CFeFade::PHASE_SHOWN: {   // the order of the cases must stay (0xE3968)
+        // the selection has moved: an arrow is grey at the end of the list, and every row shows another entry
         if ((int)m_list->pos != m_shown) {
             if (m_list->pos == 0)
                 CopyColour(m_upArrow->colour, g_feFade.m_highlight);
@@ -387,8 +387,8 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
         if (m_pulseTime < 0.0f)
             return;
         m_pulseTime += dt;
-        float f = FlashValue(m_pulseTime);
-        m_labels[m_centreRow]->drawParam = f;
+        float flash = FlashValue(m_pulseTime);
+        m_labels[m_centreRow]->drawParam = flash;
         return;
     }
     case CFeFade::PHASE_FORWARD:
@@ -402,32 +402,32 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
                     m_labels[i]->drawParam = -1.0f;
             }
         }
-        float a, b;
+        float flash, alpha;             // of the chosen label
         if (t < krHalf) {
-            b = t * 2.0f;
-            a = keep >= 0 ? 1.0f - b : 1.0f - b;    // ONLY-MATCHING: equal arms
+            alpha = t * 2.0f;
+            flash = keep >= 0 ? 1.0f - alpha : 1.0f - alpha;    // ONLY-MATCHING: equal arms
         } else {
-            b = 1.0f;
-            a = -1.0f;
+            alpha = 1.0f;
+            flash = -1.0f;
         }
         float left = 1.0f - t;
         for (int i = 0; i < m_rows; i++) {
             if (i != keep) {
                 // the sprite must be read from the array at each use, and `x` must come before the copy
                 float x = m_x - left * 320.0f - m_labels[i]->size.x * m_pivotX;
-                CVec2 p = m_labels[i]->pos;
-                p.x = x;
-                m_labels[i]->pos = p;
+                CVec2 pos = m_labels[i]->pos;
+                pos.x = x;
+                m_labels[i]->pos = pos;
             }
         }
         FadeArrows(this);
         if (keep >= 0) {
-            SetColourAlpha(m_labels[keep]->colour, b);
-            float *ctx = (float *)&m_labels[keep]->invSize;      // the label's draw data
-            if (a < 0.0f)
-                ctx[3] = -1.0f;
+            SetColourAlpha(m_labels[keep]->colour, alpha);
+            float *drawData = (float *)&m_labels[keep]->invSize;
+            if (flash < 0.0f)
+                drawData[3] = -1.0f;
             else
-                ctx[3] = a + 2.0f;
+                drawData[3] = flash + 2.0f;
         }
         SlideBar(this, t);
         return;

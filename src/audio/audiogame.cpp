@@ -130,7 +130,7 @@ void CAudioGame::Init()
     if (g_musicMonitorId == -1)
         g_musicMonitorId = 0;
     m_numListeners = 1;
-    m_prepareStage = 1;
+    m_prepareStage = LOADSTEP_BEGIN;
     m_trackBank = 0;
     m_gameBank = 0;
     m_takeVoice = 0;
@@ -155,7 +155,7 @@ extern int g_reverbRoomApplied;         // 0x003EC254 (last lRoom sent to the DS
 static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
 {
     float fade;
-    if (mode == 5 || mode == 4 || mode == 6)
+    if (mode == MUSICMODE_RACE || mode == MUSICMODE_PRE_RACE || mode == MUSICMODE_CRASH)
         fade = g_sfxScaleD;
     else
         fade = g_menuMusicFadeScale;
@@ -163,55 +163,53 @@ static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
     bool restarted = false;
     bool stopB = true;
     bool stopA = stopB;
-    mp->m_paused = (mode == 5);
+    mp->m_paused = (mode == MUSICMODE_RACE);
     mp->m_fade = fade;
-    g_musicOn = (mode == 5 || mode == 6);
+    g_musicOn = (mode == MUSICMODE_RACE || mode == MUSICMODE_CRASH);
     if (mp->m_mode == mode)
         return;
 
     mp->m_mode = mode;
     switch (old) {
-    case 4:
-        if (mode == 5 && mp->m_state != 13) {
+    case MUSICMODE_PRE_RACE:
+        if (mode == MUSICMODE_RACE && mp->m_state != MUSICSTATE_OFF) {
             stopB = false;
             stopA = false;
         }
         // fall through
-    case 1:
-    case 2:
-    case 3:
-    case 5:
-        if (mp->m_state != 1 || mode == 4) {
+    case MUSICMODE_MENU:
+    case MUSICMODE_MENU_2:
+    case MUSICMODE_SILENT:
+    case MUSICMODE_RACE:
+        if (mp->m_state != MUSICSTATE_START_SONG || mode == MUSICMODE_PRE_RACE) {
             if (stopA)
                 mp->StopAll();
-            if (mp->m_mode != 3 && stopB) {
+            if (mp->m_mode != MUSICMODE_SILENT && stopB) {
                 if (mp->IsIdle() || !mp->IsReady()) {
                     mp->Restart();
                     restarted = true;
                 }
                 if (mp->m_noSongForMode)
-                    mp->m_state = 11;
+                    mp->m_state = MUSICSTATE_NO_SONG;
                 else {
                     mp->PrepareSong();
-                    mp->m_state = 0;
+                    mp->m_state = MUSICSTATE_WAIT_SONG;
                 }
             }
         }
         break;
     }
-    if (mp->m_mode == 4) {
+    if (mp->m_mode == MUSICMODE_PRE_RACE) {
         mp->StopDjStream();
         if (!restarted && (!mp->m_isBuiltIn || mp->m_isIdle || !mp->IsReady()))
             mp->Restart();
-        mp->m_state = 0;
+        mp->m_state = MUSICSTATE_WAIT_SONG;
     }
 }
 
 // FUNCTION: 0x0013ea20
 // Gets all sounds ready for an event; CB3World::Prepare calls it until it returns true. With no track chosen it only runs through
-// the stages. m_prepareStage: 1 the music player, 2 lets go of the ident and the crash streams, 3 the banks of the effects,
-// 4 the track's and the game's bank, 5 stops all voices and sets the number of listeners, 8 clears the times of the proximity
-// sounds, 9 the world's sounds (trackaudio.cpp), 10 the traffic's (trafficaudio.cpp), 11 and 23 done.
+// the stages (m_prepareStage).
 bool CAudioGame::PrepareStep()
 {
     CONV_STACK_THIS();
@@ -224,8 +222,8 @@ bool CAudioGame::PrepareStep()
         float vol = g_soundMgr.m_sfxVolume * (1.0f / 255.0f);
         g_soundMgr.SetSfxGains(vol * g_sfxVolumeScale);
         run = true;
-        if (m_music.m_mode == 4)
-            MusicSetModeReread(&m_music, 5);
+        if (m_music.m_mode == MUSICMODE_PRE_RACE)
+            MusicSetModeReread(&m_music, MUSICMODE_RACE);
     } else {
         run = false;
     }
@@ -233,13 +231,13 @@ bool CAudioGame::PrepareStep()
     m_quiet = false;
     g_reverbRoomApplied = -10001;
     switch (m_prepareStage) {
-    case 23:
-    case 24:
-    case 1:
-        if (run && ((CMusicPlayerImpl *)&m_music)->m_prepareState != 23 && !m_music.PrepareStep(5))
+    case LOADSTEP_READY:
+    case LOADSTEP_RELEASED:
+    case LOADSTEP_BEGIN:
+        if (run && ((CMusicPlayerImpl *)&m_music)->m_prepareState != LOADSTEP_READY && !m_music.PrepareStep(MUSICMODE_RACE))
             return false;
-        m_prepareStage = 2;
-    case 2:
+        m_prepareStage = AUDIOPREP_STREAMS;
+    case AUDIOPREP_STREAMS:
         if (!((CMusicPlayerImpl *)&m_music)->UnloadIdentBank()) {
             ((CMusicPlayerImpl *)&m_music)->LoadIdentBank();
             return false;
@@ -247,12 +245,13 @@ bool CAudioGame::PrepareStep()
         ((CTrackAudio *)&m_trackAudio)->ReleaseCrashStreams();
         if (g_game.IsCrashMode() && !g_crashSceneActive)
             m_music.StopAll();
-        m_prepareStage = 3;
-    case 3:
+        m_prepareStage = AUDIOPREP_EFFECTS;
+    case AUDIOPREP_EFFECTS:
         if (run && !m_sfx.LoadBanks(true))
             return false;
-        m_prepareStage = 4;
-    case 4:
+        m_prepareStage = AUDIOPREP_BANKS;
+    case AUDIOPREP_BANKS:
+        // The track's sounds: track "us_c1_v1" has them in "tracks\us\c1_v1\sound.awd".
         if (!m_trackBank && run) {
             char dir[0x34];     // the sizes are the game's
             char name[0x10];
@@ -275,38 +274,38 @@ bool CAudioGame::PrepareStep()
             if (!m_gameBank)
                 return false;
         }
-        m_prepareStage = 5;
-    case 5:
+        m_prepareStage = AUDIOPREP_STOP_VOICES;
+    case AUDIOPREP_STOP_VOICES:
         if (run)
             g_soundMgr.StopAll();
         m_3D38 = 0;
         g_soundMgr.m_listeners.SetCount(m_numListeners);
-        m_prepareStage = 6;
-    case 6:
-        m_prepareStage = 7;
-    case 7:
-        m_prepareStage = 8;
-    case 8:
+        m_prepareStage = AUDIOPREP_NOTHING_1;
+    case AUDIOPREP_NOTHING_1:
+        m_prepareStage = AUDIOPREP_NOTHING_2;
+    case AUDIOPREP_NOTHING_2:
+        m_prepareStage = AUDIOPREP_PROXIMITY;
+    case AUDIOPREP_PROXIMITY:
         if (run) {
             m_lastProximityTime = 0.0f;
             m_nextProximityTime = 0.0f;
         }
-        m_prepareStage = 9;
+        m_prepareStage = AUDIOPREP_WORLD;
         return false;
-    case 9:
+    case AUDIOPREP_WORLD:
         if (run && !m_trackAudio.Prepare())
             return false;
-        m_prepareStage = 10;
-    case 10:
+        m_prepareStage = AUDIOPREP_TRAFFIC;
+    case AUDIOPREP_TRAFFIC:
         if (run && !((CAmbientSlots *)&m_ambientAudio)->Reset())
             return false;
-        m_prepareStage = 11;
-    case 11:
+        m_prepareStage = AUDIOPREP_FINISH;
+    case AUDIOPREP_FINISH:
         m_takeTime = 0.0f;
         g_soundPitchScale = 1.0f;
         if (run)
             g_game.IsCrashMode();
-        m_prepareStage = 23;
+        m_prepareStage = LOADSTEP_READY;
         return true;
     }
     return false;
@@ -367,6 +366,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
     audio->m_music.Update();
     if (!inSession)
         return;
+    // The effects come in over the first ten frames.
     unsigned char *fade = &audio->m_fadeInStep;
     if (*fade <= 10) {
         float scale = (float)*fade * 0.1f;
@@ -379,6 +379,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
         g_soundMgr.m_sfxGainC = gain * g_sfxGainCScale;
         (*fade)++;
     }
+    // The sounds of the traffic, the racers and the track.
     int players = session->setup.numA;
     if (players > 0) {
         for (int k = 0; k < players; k++)
@@ -395,6 +396,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
         dsp->m_carSlot = g_raceState.racerPool[0].progress.slot;
         dsp->m_active = true;
         dsp->Update();
+        // The echo: loud on a surface with the flag 0x200, else faint; outside a race none.
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CCarEntity *car = g_raceState.racerPool[i].progress.car;
             if (car && (car->m_surface & 0x200)) {
@@ -408,10 +410,11 @@ void CVehicleAudioMgr::UpdateGameAudio()
         reverb.lRoom = -10000;
         audio->m_engineDsp.m_active = false;
     }
+    // It changes by at most 300 in a frame.
     int room = g_reverbRoom;            // must be read once only
     int diff = reverb.lRoom - room;
-    int ad = AbsInt(diff);
-    if (ad >= 300) {
+    int distance = AbsInt(diff);
+    if (distance >= 300) {
         if (reverb.lRoom > room)
             room += 300;
         else
@@ -455,7 +458,7 @@ void CAudioGame::Release()
     }
     m_music.Release();
     g_soundMgr.m_listeners.m_count = 0;
-    m_prepareStage = 0x18;
+    m_prepareStage = LOADSTEP_RELEASED;
     m_quiet = false;
 }
 
@@ -536,50 +539,50 @@ extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 
 // FUNCTION: 0x0013f610
 // Notes what goes on in the race as the bits of the group mask (the first dword of the game audio object), and chooses the
-// volumes of the groups again when it changed. The bits: 1 always, 2 a local player boosts, 4 drives in the oncoming lanes,
-// 8 has crashed, 0x10 slow motion, 0x20 drifts, 0x40 is in the air, 0x80 an AI racer is within 10, 0x100 a traffic sound is
-// heard, 0x200 the engines are ducked, 0x400 a song plays; 0x800 alone (but for 0x400) while the race waits or is quiet.
-// In the front end only 1 and 0x400; nothing in the car viewer (g_tracker).
+// volumes of the groups again when it changed. While the race waits or is quiet AUDIOSCENE_QUIET stands alone, but for the DJ.
+// In the front end only ALWAYS and DJ; nothing in the car viewer (g_tracker).
 void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
 {
-    CAudioGame *a = audio;
-    CStageBase *s = g_session;
-    if (s == &g_tracker)
+    CAudioGame *game = audio;
+    CStageBase *stage = g_session;
+    if (stage == &g_tracker)
         return;
-    unsigned int oldMask = a->m_groupMask;
-    a->m_groupMask = 1;
+    unsigned int oldMask = game->m_groupMask;
+    game->m_groupMask = AUDIOSCENE_ALWAYS;
     CRacer *pool = g_raceState.racerPool;
-    if (s != &g_frontEnd) {
+    if (stage != &g_frontEnd) {
+        // What the local players do: boost, drive in the oncoming lanes, drift, fly, crash.
         unsigned char any = 0;
-        for (int i = 0; i < s->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numA; i++)
             any |= pool[i].progress.boostBar.m_boosting;
         if (any)
-            a->m_groupMask = 3;
+            game->m_groupMask = AUDIOSCENE_ALWAYS | AUDIOSCENE_BOOST;
         any = 0;
-        for (int i = 0; i < s->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numA; i++)
             any |= pool[i].progress.oncomingPaid;
         if (any)
-            a->m_groupMask |= 4;
+            game->m_groupMask |= AUDIOSCENE_ONCOMING;
         any = 0;
-        for (int i = 0; i < s->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numA; i++)
             any |= pool[i].progress.driftPaid;
         if (any)
-            a->m_groupMask |= 0x20;
+            game->m_groupMask |= AUDIOSCENE_DRIFT;
         any = 0;
-        for (int i = 0; i < s->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numA; i++)
             any |= pool[i].progress.airPaid;
         if (any)
-            a->m_groupMask |= 0x40;
+            game->m_groupMask |= AUDIOSCENE_AIR;
         unsigned char local = 0;
         CLocalSlot *slots = &g_localSlotA;
-        for (int i = 0; i < s->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numA; i++)
             local |= (i < g_localCountA ? &slots[i] : 0)->m_crashed;
         if (local)
-            a->m_groupMask |= 8;
+            game->m_groupMask |= AUDIOSCENE_CRASHED;
+        // A rival close to one of them.
         bool found = false;
-        for (int i = 0; i < s->setup.numA; i++) {
+        for (int i = 0; i < stage->setup.numA; i++) {
             int slot = pool[i].progress.slot;
-            for (int j = 0; j < s->setup.numB; j++) {
+            for (int j = 0; j < stage->setup.numB; j++) {
                 if (Abs(g_raceState.aiDrivers[j].Racer()->progress.gaps[slot]) < g_streamNearDist) {
                     found = true;
                     break;
@@ -587,21 +590,22 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
             }
         }
         if (found)
-            a->m_groupMask |= 0x80;
-        if (g_clockState != 1)
-            a->m_groupMask |= 0x10;
+            game->m_groupMask |= AUDIOSCENE_RIVAL_NEAR;
+        // The rest of the scene.
+        if (g_clockState != CLOCKSTATE_NORMAL)
+            game->m_groupMask |= AUDIOSCENE_SLOW_MOTION;
         if (((CAmbientSlots *)&g_soundMgr.m_pad47A0[256])->IsAnyAudible())
-            a->m_groupMask |= 0x100;
-        if (a->m_duckTime > g_worldTime)
-            a->m_groupMask |= 0x200;
-        if (a->m_quiet || g_waitsForTrack || g_raceClockHeld)
-            a->m_groupMask = 0x800;
+            game->m_groupMask |= AUDIOSCENE_TRAFFIC;
+        if (game->m_duckTime > g_worldTime)
+            game->m_groupMask |= AUDIOSCENE_ENGINES_DUCK;
+        if (game->m_quiet || g_waitsForTrack || g_raceClockHeld)
+            game->m_groupMask = AUDIOSCENE_QUIET;
     }
-    CMusicPlayerImpl *music = (CMusicPlayerImpl *)&a->m_music;
+    CMusicPlayerImpl *music = (CMusicPlayerImpl *)&game->m_music;
     if (music->m_streamObj2 && music->m_streamObj2->m_state == STREAM_PLAYING && g_optionMusicVolume > 0)
-        a->m_groupMask |= 0x400;
-    if (a->m_groupMask != oldMask)
-        SelectStreamGroupLevels((SStreamGroupSet *)a);
+        game->m_groupMask |= AUDIOSCENE_DJ;
+    if (game->m_groupMask != oldMask)
+        SelectStreamGroupLevels((SStreamGroupSet *)game);
 }
 
 // FUNCTION: 0x0013f840
@@ -658,25 +662,25 @@ const char *GetGameBankName()
         int type = mode->GetOfflineGameModeType();
         int subType = mode->GetOnlineGameModeType();
         switch (type) {
-        case 1:
+        case OFFLINETYPE_ELIMINATOR:
             return g_bankElim;
-        case 0:
-        case 4:
+        case OFFLINETYPE_RACE:
+        case OFFLINETYPE_BURNING_LAP:
             return g_bankSingle;
-        case 3:
+        case OFFLINETYPE_ROAD_RAGE:
             return g_bankRoadRage;
-        case 6:
+        case OFFLINETYPE_CRASH:
             return g_bankCrash;
         default:
             switch (subType) {
-            case 0:
+            case ONLINETYPE_RACE:
                 return g_bankSingle;
-            case 1:
-            case 2:
+            case 1:                     // no event answers this
+            case ONLINETYPE_ROAD_RAGE:
                 return g_bankRoadRage;
-            case 3:
-            case 4:
-            case 5:
+            case ONLINETYPE_CRASH_TURNS:
+            case ONLINETYPE_CRASH_COMPETITIVE:
+            case ONLINETYPE_CRASH_COOPERATIVE:
                 return g_bankCrash;
             }
         }

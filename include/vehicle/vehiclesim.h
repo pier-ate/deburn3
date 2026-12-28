@@ -80,7 +80,7 @@ struct CVehicle : public CCarEntity
     void SetRealisticMomentsOfInertia();
 
     void DoPhysicalEffects(int type);             // 0x001202A0 (this=EAX, type=ECX): adds speed-scaled drag (by surface type 12..20) to the impulse sum
-    bool ResetOnTrack(bool a, int b);        // 0x0011F890 (this=EDI, two stack arguments, ret 8)
+    bool ResetOnTrack(bool atSpeed, int leader);       // 0x0011F890 (this=EDI, two stack arguments, ret 8)
     void StopCrashing();                     // 0x0011FE90 (this=ECX; virtual slot 3; clobbers EBP)
     void SetVelocity(const CVec4 &v);       // 0x000FFC80 (v=EAX, this=ESI)
     void CacheWorldTriangles(int a);                // 0x0011BC60 (a=EAX, this=ESI)

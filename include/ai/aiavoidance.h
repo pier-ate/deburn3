@@ -47,11 +47,32 @@ struct __declspec(align(16)) CAIFlowCar
     signed char m_slot;                 // +0x242B
 };
 
+// What lies nearest in a channel (CB3AIAvoidanceMap::m_obstacleKind).
+enum EObstacle
+{
+    OBSTACLE_NONE            = 0,
+    OBSTACLE_BLOCKED_EDGE    = 1,       // a blocked lane at the edge of the road
+    OBSTACLE_BLOCKED_BETWEEN = 2,       // a blocked stretch between two lanes
+    OBSTACLE_CRASHED_TRAFFIC = 3,
+    OBSTACLE_TRAFFIC         = 4,
+    OBSTACLE_CRASHING_RACER  = 5,
+    OBSTACLE_RACER           = 6,
+    OBSTACLE_RESTRICTED      = 7        // nothing in the way, but a lane that may be used only with permission
+};
+
+// The side on which CB3AIAvoidance goes round what is in the way (m_side, and the planner's m_side at the same place).
+enum EAvoidSide
+{
+    AVOID_LEFT  = 1,                    // the higher channels
+    AVOID_RIGHT = 2,                    // the lower ones
+    AVOID_NONE  = 0x10
+};
+
 struct CB3AIAvoidanceMap;
-// 0x16D420 (ai/aiavoidance; ten stack arguments, ret 0x28): adds the swept box of a crashing car:
-// two world rows (p0/p1 are the translation rows of the matrix at the start and end of the sweep).
+// 0x16D420 (ai/aiavoidance; ten stack arguments, ret 0x28): adds the swept box of a car: its position and forward row at the
+// start and the end of the sweep.
 void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float dist, float cover,
-                   CVec4 *p0, CVec4 *p1, CVec4 *at0, CVec4 *at1, const CVec4 *box);
+                   CVec4 *startPos, CVec4 *endPos, CVec4 *startAt, CVec4 *endAt, const CVec4 *box);
 
 // The channels ahead of the car with the risk, the car or thing in the way, and the free space of each.
 struct __declspec(align(16)) CB3AIAvoidanceMap
@@ -60,8 +81,7 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     CVec4          m_edgeRight;                // +0x10
     CVec4          m_carPos;                // +0x20
     CVec4          m_acrossDir;                // +0x30
-    signed char    m_obstacleKind[256];            // +0x40 by channel, the nearest thing in it: 1 / 2 blocked road, 3 crashed traffic,
-                                                    // 4 traffic, 5 crashing racer, 6 racer, 7 lane it may use only when allowed
+    signed char    m_obstacleKind[256];            // +0x40 EObstacle by channel
     unsigned char  m_freeSpace[256];            // +0x140 time until it is reached, in 1/8 steps (0xFF = nothing there)
     short          m_coverDist[256];            // +0x240 distance to it
     unsigned char  m_carChannels;               // +0x440
@@ -80,7 +100,7 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     void CheckTraffic();                              // 0x16EB60 (this=EAX)
     void CalculateCarCoverage();                        // 0x170100 (this=ESI)
     int  CalcRiskOfPosition(CRoadSeg *lane, unsigned short seg, const CVec4 *pos,
-                            float *a, float *b, float *c);  // 0x16FB50 (this=ESI, lane=EBX, seg=EDI, ret 0x10)
+                            float *average, float *crowded, float *largest);  // 0x16FB50 (this=ESI, lane=EBX, seg=EDI, ret 0x10)
 
     // Free space (0..8) and cover value of a channel: inline functions, defined in aiavoidance.cpp, whose GenerateTarget is the only user (the
     // copies it calls: 0x16C370 / 0x16C390, this=EAX, index=ECX).
@@ -90,9 +110,12 @@ struct __declspec(align(16)) CB3AIAvoidanceMap
     void CalculateCarPositionInMap();                   // 0x170260 (this=EBX)
     void CheckNoGoZones();                              // 0x16F6C0 (this on the stack, ret 4)
     void CheckCrashingTraffic();                        // 0x16EC70 (this=EDI)
-    void AddBox(const CMatrix *m, const CVec4 &v, bool a, bool b, int kind, const CVec4 *box);  // 0x16E5E0 (this=ESI, ret 0x18)
-    void AddSpan(CRoadSeg *seg, unsigned short node, signed char risk, float cover, float c);   // 0x16F400 (this=EBX, seg=EAX, node=EDX, ret 0xC)
-    void __fastcall GetChannelRisk(int channel, float *a, float *b, float *c);    // 0x16FCD0 (this=ECX, channel=EDX, ret 0xC)
+    // 0x16E5E0 (this=ESI, ret 0x18)
+    void AddBox(const CMatrix *m, const CVec4 &v, bool crashing, bool racecar, int kind, const CVec4 *box);
+    // 0x16F400 (this=EBX, seg=EAX, node=EDX, ret 0xC)
+    void AddSpan(CRoadSeg *seg, unsigned short node, signed char kind, float cover, float dist);
+    // 0x16FCD0 (this=ECX, channel=EDX, ret 0xC)
+    void __fastcall GetChannelRisk(int channel, float *average, float *crowded, float *largest);
 };
 
 // 0x16F000 (ai/aiavoidance): map on the stack, ret 4; the channel to aim at.
@@ -114,7 +137,7 @@ struct __declspec(align(16)) CB3AIAvoidance : CB3AIAvoidanceMap
     struct CAIPlanner *m_planner;       // +0x4A0 the planner this is part of
     CRacer        *m_owner;             // +0x4A4
     char           m_pad4a8[0x4AC - 0x4A8];
-    unsigned char  m_side;               // +0x4AC
+    unsigned char  m_side;               // +0x4AC EAvoidSide
     unsigned char  m_rightChannel;      // +0x4AD edges of the gap found by GenerateTarget
     unsigned char  m_leftChannel;       // +0x4AE
     unsigned char  m_tick;              // +0x4AF

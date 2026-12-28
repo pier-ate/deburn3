@@ -64,22 +64,22 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     CVec4 c0 = g_feFade.m_black * spr->colour;
     CVec4 c1 = g_feFade.m_panelA * spr->colour;
     CVec4 c2 = g_feFade.m_panelB * spr->colour;
-    CVec2 v0, v1;
+    CVec2 inset, capSize;               // one pixel down; the size of the end cap
     {
-    CVec2 a = spr->size * *scale;
-    v0 = a * CVec2(0.0f, 1.0f);
-    v1 = a * krPanelTextureSize;
+    CVec2 pixel = spr->size * *scale;
+    inset = pixel * CVec2(0.0f, 1.0f);
+    capSize = pixel * krPanelTextureSize;
     }
     CVec2 origin(0.0f, 0.0f);
-    g_2dCorners[18] = spr->pos + v0;
+    g_2dCorners[18] = spr->pos + inset;
     g_2dCorners[19] = spr->pos + spr->size;
-    Set2DTexture(g_feIconTextures[0x93]);
+    Set2DTexture(g_feIconTextures[FEICON_SMALL_CURVE]);
     Draw2DRects((const C2DColour *)&c0, &origin, &g_2dCorners[18], 1, &kCapRect.uv0);
 
     CVec2 *q = &g_2dCorners[12];
-    q[0] = spr->pos - v0;
-    q[1] = spr->pos + v0;
-    q[4].Set(g_2dCorners[19].x - v1.x, q[0].y);
+    q[0] = spr->pos - inset;
+    q[1] = spr->pos + inset;
+    q[4].Set(g_2dCorners[19].x - capSize.x, q[0].y);
     q[5].Set(q[4].x, q[1].y);
     q[2] = PanelMid(q[0], q[4]);
     q[3] = PanelMid(q[1], q[5]);
@@ -92,7 +92,7 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     DrawFeColouredQuad(&origin, q, 6, g_2dColours);
 
     q[0].x = q[5].x;
-    q[0].y = q[1].y - v1.y;
-    q[1] = q[0] + v1;
+    q[0].y = q[1].y - capSize.y;
+    q[1] = q[0] + capSize;
     Draw2DRects((const C2DColour *)&c2, &origin, q, 1, &g_iconRects[0].uv0);
 }

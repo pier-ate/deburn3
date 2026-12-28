@@ -41,13 +41,13 @@ void __stdcall FlowState17C_6EC60(int result, CB3OnlineOpenConnectionState *stat
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
-    case 0x14:
+    case CFeFade::RESULT_LINK_FAILED:
         FlowState17C_ShowEventPrompt(state);
         break;
-    case 3:
+    case CFeFade::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
-    case 1:
+    case CFeFade::RESULT_DONE:
         g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
     }
@@ -59,14 +59,14 @@ void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
 void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
 {
     switch (result) {
-    case 1:
+    case CFeFade::RESULT_DONE:
         g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
-    case 3:
+    case CFeFade::RESULT_BACK:
         g_xnetLink.CXNetLink::Release();     // must be qualified, here and below: a direct call, not one through the vtable
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
-    case 0x14:
+    case CFeFade::RESULT_LINK_FAILED:
         FlowState17C_ShowEventPrompt(state);
         break;
     case 0x1C:
@@ -85,11 +85,11 @@ void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
 void ConnectEventPromptResult(int result)
 {
     switch (result) {
-    case 3:
+    case CFeFade::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         g_xnetLink.CXNetLink::Release();
         break;
-    case 1:
+    case CFeFade::RESULT_DONE:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         MATCH_VOLATILE int *kind = &g_xnetLink.m_errorKind;   // ONLY-MATCHING: volatile
         if (*kind == 4 || *kind == 3 || *kind == 5) {
@@ -102,12 +102,12 @@ void ConnectEventPromptResult(int result)
 }
 
 // FUNCTION: 0x0006ee00 ?OnMessage@CB3OnlineOpenConnectionState@@
-// Message handler: entering (3) goes straight on to the sign-in (g_menuFlow+0x630); a screen's result (5, in `a`) goes to
-// the handler of the sub-state.
+// Entering goes straight on to the sign-in (g_menuFlow+0x630); a screen's result (in `a`) goes to the handler of the
+// sub-state.
 void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
-    case 5:
+    case STATEMSG_NOTIFY:
         switch (m_mode) {
         case 0:
             FlowState17C_6EC60(a, this);
@@ -115,28 +115,28 @@ void CB3OnlineOpenConnectionState::OnMessage(int msg, int context, int a, int b)
         case 1:
             FlowState17C_6ECC0(a, this);
             break;
-        case 2:
+        case MODE_LINK_ERROR:
             ConnectEventPromptResult(a);
             break;
         case 3:
             return;     // this case must stay, with `return`
         }
         break;
-    case 3:
+    case STATEMSG_ENTER:
         g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
     }
 }
 
 // FUNCTION: 0x0006ee90
-// Sub-state 2: shows what is wrong with the link (for 3 to 5 as a question with YES and NO, else with OK).
+// Shows what is wrong with the link (errors 3 to 5 as a question with YES and NO, else with OK).
 void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state)
 {
-    state->m_mode = 2;
+    state->m_mode = CB3OnlineOpenConnectionState::MODE_LINK_ERROR;
     int kind = g_xnetLink.m_errorKind;
     if (kind != 4 && kind != 3 && kind != 5) {
-        g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyEventTextId(kind), 2);
+        g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyEventTextId(kind), MSGBOX_OK);
         return;
     }
-    g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyEventTextId(kind), 7);
+    g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyEventTextId(kind), MSGBOX_YES_NO);
 }

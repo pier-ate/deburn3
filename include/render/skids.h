@@ -20,11 +20,19 @@ enum
     SKID_NUM_TYPES  = 5,
 };
 
+// How a trail on the road or on a wall is mixed with what is behind it (CSkidType::blend, CScrapeType::blend).
+enum EMarkBlend
+{
+    MARKBLEND_ALPHA    = 1,
+    MARKBLEND_ADD      = 2,
+    MARKBLEND_SUBTRACT = 3
+};
+
 // One skid type (table at 0x003E7BC8, 0x50 bytes each, all named "fxskid"; the fifth is empty).
 struct CSkidType
 {
     char  texName[0x20];        // +0x00
-    int   blend;                // +0x20: 1 normal, 2 additive, 3 modulate (see DrawSkids)
+    int   blend;                // +0x20: EMarkBlend
     float width;                // +0x24: width when new
     float endWidth;             // +0x28: width when faded
     float colour[4];            // +0x2C: RGBA (0-255) when new

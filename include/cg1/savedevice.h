@@ -34,6 +34,21 @@ enum ESaveState
     SAVESTATE_ERROR     = 13,
 };
 
+// CSaveDevice::CreateSave, how the file is opened (tested bit by bit).
+enum ESaveMode
+{
+    SAVEMODE_READ     = 1,
+    SAVEMODE_WRITE    = 2,      // the file is made if there is none
+    SAVEMODE_RECREATE = 4       // an existing file is emptied
+};
+
+// CSaveDevice::Poll: what to do when the reading or writing still goes on.
+enum ESavePoll
+{
+    SAVEPOLL_WAIT = 0,          // stand still until it is done
+    SAVEPOLL_LOOK = 1           // only look, and return at once
+};
+
 // A memory unit in a controller, or the hard disk. One file at a time; reading and writing go on in the background until Poll
 // finds them finished.
 struct CSaveUnit                    // one storage unit, 0x154 bytes

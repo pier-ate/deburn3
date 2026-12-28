@@ -357,15 +357,15 @@ void CGraphicsManager::BeginView(int view)
     SRenderView *camera;
     char *blur;
     switch (view) {
-    case 0:
+    case VIEW_SCREEN:
         camera = &m_fullView;
         blur = m_blurViews[0];
         break;
-    case 1:
+    case VIEW_PLAYER1:
         camera = &m_halfViews[0];
         blur = m_blurViews[0];
         break;
-    case 2:
+    case VIEW_PLAYER2:
         camera = &m_halfViews[1];
         blur = m_blurViews[1];
         break;
@@ -457,28 +457,29 @@ void CGraphicsManager::SetSplitViews()
             windowScale = 0.55f;
         }
     }
-    SRenderView *v1 = &m_halfViews[0];
-    RwRasterSubRaster(v1->raster, m_fullView.raster, &first);
+    // Player 1's half of the screen, then player 2's.
+    SRenderView *half1 = &m_halfViews[0];
+    RwRasterSubRaster(half1->raster, m_fullView.raster, &first);
     RwRaster *zRaster = m_fullView.zRaster;
     if (zRaster)
-        RwRasterSubRaster(v1->zRaster, zRaster, &first);
-    v1->width = first.w;
-    v1->height = first.h;
-    int *d1 = &v1->depth;               // ONLY-MATCHING: the depth through a pointer (d2 too)
-    *d1 = m_fullView.depth;
-    v1->aspect = aspect;
-    v1->windowScale = windowScale;
-    SRenderView *v2 = m_halfViews + 1;
-    RwRasterSubRaster(v2->raster, m_fullView.raster, &second);
+        RwRasterSubRaster(half1->zRaster, zRaster, &first);
+    half1->width = first.w;
+    half1->height = first.h;
+    int *depth1 = &half1->depth;        // ONLY-MATCHING: the depth through a pointer (depth2 too)
+    *depth1 = m_fullView.depth;
+    half1->aspect = aspect;
+    half1->windowScale = windowScale;
+    SRenderView *half2 = m_halfViews + 1;
+    RwRasterSubRaster(half2->raster, m_fullView.raster, &second);
     zRaster = m_fullView.zRaster;
     if (zRaster)
-        RwRasterSubRaster(v2->zRaster, zRaster, &second);
-    v2->width = second.w;
-    v2->height = second.h;
-    int *d2 = &v2->depth;
-    *d2 = m_fullView.depth;
-    v2->aspect = aspect;
-    v2->windowScale = windowScale;
+        RwRasterSubRaster(half2->zRaster, zRaster, &second);
+    half2->width = second.w;
+    half2->height = second.h;
+    int *depth2 = &half2->depth;
+    *depth2 = m_fullView.depth;
+    half2->aspect = aspect;
+    half2->windowScale = windowScale;
     m_splitMode = 2;
 }
 

@@ -67,14 +67,13 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
 #include "core/vec2init.h"
 
 // FUNCTION: 0x000c1630 ?SetOrientation@CB3ChatDisplayComponent@@QAEXH@Z
-// Gives the box its place and size: 1 = the right half of the screen (in a room), 2 = the lobby for the host, 3 = the same,
-// a little taller, for the guests; who uses 0 is not known. The gap of the first column is the
-// left margin.
+// Gives the box its place and size, `style` = STYLE_; who uses 0 is not known. The gap of the first column is the left
+// margin.
 void CB3ChatDisplayComponent::SetOrientation(int style)
 {
-    CVec2 p;        // must be declared first
-    int mode = 0;
-    float h;
+    CVec2 corner;   // must be declared first
+    int panelFlags = 0;
+    float margin;
     switch (style) {
     case 0:
         m_position = kHelpBoxPosition;
@@ -82,35 +81,35 @@ void CB3ChatDisplayComponent::SetOrientation(int style)
         m_boxSize = kHelpBoxSize;
         m_textSize = kHelpTextSize;
         m_table.maxSize = kHelpTextSize;
-        mode = 0x1d;
+        panelFlags = FEPANEL_LINES | FEPANEL_SMALL | FEPANEL_OPEN_START;
         m_columns[0].gap = krHelpTextSize;
         break;
-    case 1:
+    case STYLE_ROOM:
         m_position = kPromptBoxPosition;
         m_pivot = kPromptBoxPivot;
         m_boxSize = kPromptBoxSize;
         m_textSize = kPromptBoxSize;
         m_table.maxSize = kPromptBoxSize;
-        mode = 0x1e;
+        panelFlags = FEPANEL_LINES | FEPANEL_SMALL | FEPANEL_OPEN_END;
         m_columns[0].gap = krPromptTextSize;
         break;
-    case 2:
+    case STYLE_LOBBY_HOST:
         m_position = kChatBoxPosition;
-        h = krWrapFontScale;
+        margin = krWrapFontScale;
         m_pivot = kChatBoxPivot;
         m_boxSize = kChatBoxSize;
         m_textSize = kChatTextSize;
         m_table.maxSize = kChatTextSize;
-        m_columns[0].gap = h;
+        m_columns[0].gap = margin;
         break;
-    case 3:
+    case STYLE_LOBBY_GUEST:
         m_position = kTallChatBoxPosition;
-        h = krLargeBoxFontScale;
+        margin = krLargeBoxFontScale;
         m_pivot = kTallChatBoxPivot;
         m_boxSize = kTallChatBoxSize;
         m_textSize = kTallChatTextSize;
         m_table.maxSize = kTallChatTextSize;
-        m_columns[0].gap = h;
+        m_columns[0].gap = margin;
         break;
     }
     {
@@ -118,11 +117,11 @@ void CB3ChatDisplayComponent::SetOrientation(int style)
         m_tableSprite->SetupAnchoredRect(&m_table.maxSize, &anchor, &g_feFade.m_black, &m_pivot, &m_textSize);
     }
     const CVec2 &size = m_boxSize;
-    p = m_position - m_pivot * size;
-    p.y += 2.0f;
-    m_root->pos = p;
+    corner = m_position - m_pivot * size;
+    corner.y += 2.0f;
+    m_root->pos = corner;
     m_root->size = CVec2(m_boxSize.x, m_boxSize.y);
-    ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&m_position, &m_pivot, &m_boxSize, mode, 0);
+    ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&m_position, &m_pivot, &m_boxSize, panelFlags, 0);
     CheckTextLengths(9);
 }
 

@@ -321,13 +321,14 @@ bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon);
 // Starts one award message: builds the title and, where the award has one, its icon (`extra` pips), and picks the three
 // stages of its animation and how long it stays. The award's kind (`mode`) selects all of it from g_strikeAwardDefs.
 void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, const CVec2 *pos, CHudSprite *root,
-                               const unsigned short *text, int slot, int extra, bool flagB, bool zero, bool flagA)
+                               const unsigned short *text, int points, int extra, bool centred, bool zero, bool atLeftEdge)
 {
     CVec4 colour;
     colour.x = 1.0f;
     colour.y = 1.0f;
     colour.z = 1.0f;
     colour.w = 1.0f;
+    // The title: left-aligned at the left edge, else centred; it shrinks to fit the width.
     icon->Free();
     wchar_t *title = (wchar_t *)&icon->pad03C;
     FormatTitleText(title, (const wchar_t *)text, 0x80, true);
@@ -338,11 +339,11 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     {   // the title. The block must stay: the game uses the stack place of `p` again below
     float maxWidth;
     CVec2 p;
-    if (flagA) {
+    if (atLeftEdge) {
         p.x = 0.0f;
         p.y = 0.0f;
         maxWidth = 272.0f;
-    } else if ((def->flags & 1) && !flagB) {
+    } else if ((def->flags & 1) && !centred) {
         p.x = 0.0f;
         p.y = 0.0f;
         maxWidth = 272.0f;
@@ -351,7 +352,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
         p.y = 0.0f;
         maxWidth = (g_hudManager.layoutMode == 2 && g_graphicsManager.m_hudWideBar) ? 256.0f : 512.0f;
     }
-    switch (def->flags & 6) {
+    switch (def->flags & 6) {           // where the icon stands: 0 before the title, 2 behind it, 4 lower left, 6 on its first letter
     case 0:
         scale.x = -0.5f;
         scale.y = 0.0f;
@@ -381,6 +382,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
     icon->width = t0->size.x;
     icon->height = t0->size.y;
     icon->base = t0->pos + *(CVec2 *)&icon->width * 0.5f;
+    // The icon beside it.
     if (pipLayer) {
         CVec2 o = *(CVec2 *)&icon->width * scale;
         CVec2 org = o + icon->base;
@@ -393,12 +395,13 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
         CVec2 h2 = icon->extent * 0.5f;
         icon->center = t2->pos + h2;
     }
-    switch (def->stages) {
+    // How it comes, stays and goes.
+    switch (def->stages) {              // 0 not at all, 1 spins in, 2 slides in
     case 0:
         icon->stage[0] = 0;
         icon->stage[1] = 0;
         icon->stage[2] = 0;
-        icon->state = 3;
+        icon->state = AWARDSTAGE_DONE;
         break;
     case 1:
         icon->stage[0] = StrikeIconSpinIn;
@@ -411,7 +414,7 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
             icon->duration = krIconSpiralTime + krSpinLongHoldTime;
         else
             icon->duration = krIconSpiralTime + krSpinShortHoldTime;
-        icon->state = 0;
+        icon->state = AWARDSTAGE_IN;
         break;
     case 2:
         icon->stage[0] = StrikeIconSlideIn;
@@ -421,33 +424,33 @@ void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, cons
             icon->duration = krPlateEnd + krSlideLongHoldTime;
         else
             icon->duration = krPlateEnd + krSlideShortHoldTime;
-        icon->state = 0;
+        icon->state = AWARDSTAGE_IN;
         break;
     }
     icon->time = 0.0f;
-    icon->score = slot;
+    icon->score = points;
 }
 
 // FUNCTION: 0x00056120 ?Advance@CB3HUDPrimaryMessageHandler@@QAEXM@Z
 // Per-frame step: runs the current stage (in, stay, out) and goes on to the next when it says that it has ended.
 void CB3HUDPrimaryMessageHandler::Advance(float dt)
 {
-    if (state == 3)
+    if (state == AWARDSTAGE_DONE)
         return;
     time = dt + time;
     switch (state) {
-    case 0:
+    case AWARDSTAGE_IN:
         if (stage[0](this))
             return;
-        state = 1;
-    case 1:
+        state = AWARDSTAGE_STAY;
+    case AWARDSTAGE_STAY:
         if (stage[1](this))
             return;
-        state = 2;
-    case 2:
+        state = AWARDSTAGE_OUT;
+    case AWARDSTAGE_OUT:
         if (stage[2](this))
             return;
-        state = 3;
+        state = AWARDSTAGE_DONE;
         Free();
     }
 }
@@ -587,15 +590,15 @@ bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)
     if (d > krSquashFrom) {
         CVec2 scale;                    // must be one vector, not two floats
         float ramp;
-        float e = krSquashFrom + krSquashFlashTime;
-        if (e > d) {
+        float stretchEnd = krSquashFrom + krSquashFlashTime;
+        if (stretchEnd > d) {
             scale.x = (d - krSquashFrom) * 23.3333359f + 1.0f;  // 1.4 / 0.06 (0x3B1AB8; 23.333334f would be another float)
             ramp = 0.0f;
         } else {
             float rem = krBurstTotal - d;
-            float inv = 1.0f / (krBurstTotal - e);
+            float inv = 1.0f / (krBurstTotal - stretchEnd);
             scale.x = rem * (inv * 2.0f) + krSquashWidthEnd;
-            ramp = (d - e) * inv;
+            ramp = (d - stretchEnd) * inv;
             if (ramp > 1.0f)
                 ramp = 1.0f;
         }
@@ -618,18 +621,18 @@ bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon)
         }
     }
     if (icon->tex1) {
-        float a, b;
+        float flash, scale;
         if (d > 0.25f) {
-            a = 0.0f;
-            b = 1.0f;
+            flash = 0.0f;
+            scale = 1.0f;
         } else {
-            float q = d * 4.0f;
-            a = 1.0f - q;
-            b = q * 2.0f + 1.0f;
+            float share = d * 4.0f;
+            flash = 1.0f - share;
+            scale = share * 2.0f + 1.0f;
         }
         CStrikeText *text = (CStrikeText *)icon->tex1;
-        text->scale = b;
-        text->timer = a;
+        text->scale = scale;
+        text->timer = flash;
         if (d > krScoreOutEnd) {
             float end = krScoreOutEnd + 0.25f;
             if (end > d) {
@@ -657,10 +660,10 @@ bool StrikeIconBurstOut(CB3HUDPrimaryMessageHandler *icon)
     CVec2 size;
     float d = icon->time - icon->duration;
     if (d > krSquashFrom) {
-        float u = (d - krSquashFrom) * 4.0f;
-        float u2 = u * u;
-        float scale = u2 * 0.25f + 1.0f;
-        float fade = 1.0f - u2;
+        float share = (d - krSquashFrom) * 4.0f;
+        float grown = share * share;
+        float scale = grown * 0.25f + 1.0f;
+        float fade = 1.0f - grown;
         size = *(CVec2 *)&icon->width * scale;
         CVec2 half = size * 0.5f;
         CVec2 pos = icon->base - half;
@@ -683,18 +686,18 @@ bool StrikeIconBurstOut(CB3HUDPrimaryMessageHandler *icon)
         }
     }
     if (icon->tex1) {
-        float a, b;
+        float flash, scale;
         if (d > 0.25f) {
-            a = 0.0f;
-            b = 1.0f;
+            flash = 0.0f;
+            scale = 1.0f;
         } else {
-            float q = d * 4.0f;
-            a = 1.0f - q;
-            b = q * 2.0f + 1.0f;
+            float share = d * 4.0f;
+            flash = 1.0f - share;
+            scale = share * 2.0f + 1.0f;
         }
         CStrikeText *text = (CStrikeText *)icon->tex1;
-        text->scale = b;
-        text->timer = a;
+        text->scale = scale;
+        text->timer = flash;
         if (d > krScoreOutEnd) {
             float end = krScoreOutEnd + 0.25f;
             if (end > d) {

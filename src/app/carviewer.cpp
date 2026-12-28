@@ -248,7 +248,7 @@ void CCarViewer::Construct()
     owner = 0;
     reset = true;
     m_camera.Construct();
-    m_step = 1;
+    m_step = LOADSTEP_BEGIN;
 }
 
 // The viewer's own fields. m_cameraPitch / m_cameraYaw are the camera's angles, m_cameraDistance its distance, m_wheelSpin the turning of the wheels.
@@ -270,7 +270,7 @@ struct SBootState
     bool  m_overlayButton, m_showOverlay;   // +0x24C the button is held, the debug drawing is on
     char  m_pad24e[2];
     float m_partsOpen;                       // +0x250 how far the moving parts are swung out, 0..1
-    int   m_partsState;                  // +0x254 0 shut, 1 opening, 2 open, 3 shutting
+    int   m_partsState;                  // +0x254 PARTS_
     char  m_pad258[8];
     float m_hingeAxes[3][4];            // +0x260 x, y and z axis, by SCarPartModel::partKind
     float m_290;                        // written, never read
@@ -285,12 +285,12 @@ bool CCarViewer::Prepare()
 {
     SBootState *d = (SBootState *)this;
     switch (d->m_step) {
-    case 1:
-    case 0x18:
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED:
         if (g_memoryManager.m_modeHold <= 0) {
-        if (g_memoryManager.mode != 1)
-            g_memoryManager.mode = 1;
-        d->m_step = 2;
+        if (g_memoryManager.mode != MEMMODE_RACE)
+            g_memoryManager.mode = MEMMODE_RACE;
+        d->m_step = VIEWERSTEP_STAGE;
         g_raceViewReset = false;
         g_raceViewFlag = false;
         if (g_bootKeepView == 0) {
@@ -302,7 +302,7 @@ bool CCarViewer::Prepare()
         d->m_payload = 0;
         d->m_needsSetup = 1;
         d->m_debrisStrength = 1.0f;
-        d->m_viewerMode = 2;
+        d->m_viewerMode = VIEWERMODE_BODY;
         d->m_hingeAxes[0][0] = 1.0f;
         d->m_hingeAxes[0][1] = 0.0f;
         d->m_hingeAxes[0][2] = 0.0f;
@@ -312,7 +312,7 @@ bool CCarViewer::Prepare()
         d->m_hingeAxes[2][0] = 0.0f;
         d->m_hingeAxes[2][1] = 0.0f;
         d->m_hingeAxes[2][2] = 1.0f;
-        d->m_partsState = 0;
+        d->m_partsState = PARTS_SHUT;
         d->m_partsOpen = 0.0f;
         d->m_294 = 0;
         d->m_290 = 0.0f;
@@ -320,7 +320,7 @@ bool CCarViewer::Prepare()
         d->m_overlayButton = false;
         d->m_234 = false;
         } else return false;
-    case 2:
+    case VIEWERSTEP_STAGE:
         CStageBase::Prepare();
         d->m_debrisAButton = false;
         d->m_debrisBButton = false;
@@ -345,29 +345,29 @@ void CCarViewer::UpdateMovingParts(SCarDefinition *car, SCarDamage *damage)
     SCarPartModel *model = car->model;
     if (OnlinePadUpHeld()) {
         switch (d->m_partsState) {
-        case 0:
-            d->m_partsState = 1;
+        case PARTS_SHUT:
+            d->m_partsState = PARTS_OPENING;
             break;
-        case 2:
-            d->m_partsState = 3;
+        case PARTS_OPEN:
+            d->m_partsState = PARTS_SHUTTING;
             break;
         }
     }
     switch (d->m_partsState) {
-    case 1:
+    case PARTS_OPENING:
         if (1.0f > d->m_partsOpen) {
             d->m_partsOpen += g_frameTime * 2.0f;
             d->m_partsOpen = ClampF(d->m_partsOpen, 0.0f, 1.0f);
         } else {
-            d->m_partsState = 2;
+            d->m_partsState = PARTS_OPEN;
         }
         break;
-    case 3:
+    case PARTS_SHUTTING:
         if (d->m_partsOpen > 0.0f) {
             d->m_partsOpen -= g_frameTime * 2.0f;
             d->m_partsOpen = ClampF(d->m_partsOpen, 0.0f, 1.0f);
         } else {
-            d->m_partsState = 0;
+            d->m_partsState = PARTS_SHUT;
         }
         break;
     }
@@ -563,7 +563,7 @@ void CCarViewer::Update()
     }
     float stick = ActiveOnlinePad()->Value(13);
     if (!(Abs(stick) < 0.3f)) {
-        if (d->m_viewerMode != 2) {
+        if (d->m_viewerMode != VIEWERMODE_BODY) {
             SCarDamage *r = &g_raceState.racers[0]->Damage();
             r->deformed = 0;
             for (int k = 0; k < 6; k++)
@@ -593,7 +593,7 @@ static __forceinline void BtBeginFrame()
 }
 
 // FUNCTION: 0x000134d0 ?Render@CCarViewer@@UAEXXZ
-// Draws the car and, when m_showOverlay is set, the debug drawing of its body: CPhysicsBody::DrawOverlay in m_viewerMode 2, the
+// Draws the car and, when m_showOverlay is set, the debug drawing of its body: CPhysicsBody::DrawOverlay in VIEWERMODE_BODY, the
 // only mode Start sets. The other modes would draw 20 arrows as one list of lines: a red one for each of the body's eight
 // bones, two yellow ones for each of six moving parts. Both loops must count the arrows with the one `n`.
 void CCarViewer::Render()
@@ -618,7 +618,7 @@ void CCarViewer::Render()
         g_graphicsManager.m_viewWidth = g_graphicsManager.m_currentView->m_width;
         g_graphicsManager.m_viewHeight = g_graphicsManager.m_currentView->m_height;
         UpdateViewBlock(&g_graphicsManager, g_graphicsManager.m_viewMatrix);
-        if (((SBootState *)this)->m_viewerMode == 2) {
+        if (((SBootState *)this)->m_viewerMode == VIEWERMODE_BODY) {
             ((CPhysicsBody *)damage)->DrawOverlay((CPhysicsDebug *)&damage->fx, &car->m);
         } else {
             SBtVertex verts[120];
@@ -684,7 +684,7 @@ void CCarViewer::Release()
     m_camera.Release();
     int *delay = &g_memoryManager.m_modeHold;
     *delay = 2;
-    m_step = 0x18;
+    m_step = LOADSTEP_RELEASED;
 }
 
 // ==== data this file owns (values and order from the XBE) ====

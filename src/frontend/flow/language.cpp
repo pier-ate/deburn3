@@ -50,7 +50,7 @@ void CB3LanguageSelectState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 1:
+        case CFeFade::RESULT_DONE:
             if (g_feFade.m_screen)
                 g_feFade.Reset();
             g_menuFlow.SetState(kMenuStateMainMenu, 0);

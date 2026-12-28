@@ -74,16 +74,18 @@ bool COnlineScreenSelection::Prepare()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
 
+    // The crash events.
     m_numCrashEvents = 0;
     int v = 0;
     do {
         m_crashEvents[m_numCrashEvents] = g_crashEventIds[v];
-        m_crashEventTexts[m_numCrashEvents] = (v >= 0) ? 0x5ad + v : 0x47b;
+        m_crashEventTexts[m_numCrashEvents] = (v >= 0) ? TEXT_CRASH_EVENT_NAME + v : TEXT_LOBBY_INVALID_GAME_ID;
         m_numCrashEvents++;
         v++;
     } while (v < kNumCrashEventIds);
     if (m_crashEventChoice >= m_numCrashEvents)
         m_crashEventChoice = 0;
+    // The regions that have a track.
     m_numRegions = 0;
     int region = 0;
     while (region < 3) {
@@ -116,6 +118,7 @@ bool COnlineScreenSelection::Prepare()
     }
     if (m_region >= m_numRegions)
         m_region = 0;
+    // The tracks of the chosen region.
     int pickedRegion = m_regions[m_region];
     m_numTracks = 0;
     for (int i = 0; i < g_game.trackList.count; i++) {
@@ -123,18 +126,19 @@ bool COnlineScreenSelection::Prepare()
         if (TrackIdRegion13(id) == pickedRegion) {
             m_tracks[m_numTracks] = id;
             int variant = TrackIndexOf(id);
-            m_trackTexts[m_numTracks] = variant > -1 ? g_trackTextIds[variant] : 0x4E9;
+            m_trackTexts[m_numTracks] = variant > -1 ? g_trackTextIds[variant] : TEXT_UNKNOWN_TRACK;
             m_numTracks++;
         }
     }
     if (m_trackChoice >= m_numTracks)
         m_trackChoice = 0;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_RECORDS]);
+    // Shows the menu.
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RECORDS]);
     static_cast<CB3OnlineSelectTrackPage *>(this)->ShowMenu(ROW_REGION);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x141, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
-    m_state = 0;
+    m_state = STATE_MENU;
     return true;
 }
 
@@ -143,10 +147,10 @@ void CB3OnlineSelectTrackPage::Update()
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (m_state) {
-        case 0:
+        case STATE_MENU:
             UpdateMenu();
             break;
-        case 1:
+        case STATE_CHANGE_VALUE:
             UpdateScroll();
             break;
         }
@@ -171,7 +175,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
             int *eventIdHigh = &((int *)&m_crashEvent)[1];
             *eventIdHigh = 0;
             g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 0;
+            g_feFade.m_result = CFeFade::RESULT_DONE_0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = timer;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -185,7 +189,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
             CgsID track = GetEventTrack(m_crashEvent);
             float timer = g_feFadeDuration;
             m_track = track;
-            g_feFade.m_result = 0;
+            g_feFade.m_result = CFeFade::RESULT_DONE_0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = timer;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -198,7 +202,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
         }
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -213,7 +217,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
         return;
     }
     if (g_game.input.MenuPressedY(0)) {
-        OnlineScreenBack(0x24);
+        OnlineScreenBack(CFeFade::RESULT_FRIENDS_LIST);
         return;
     }
     CFeListPos *list;
@@ -236,22 +240,22 @@ moved:
     {
         CB3PromptsComponent &w = g_widgetMgr.m_prompts;
         if (!m_options[list->pos].disabled && list->pos != ROW_REGION) {
-            unsigned __int64 flags = w.m_prompts | 4;
-            w.SetPrompts(flags, 3);
+            unsigned __int64 flags = w.m_prompts | HINT_SELECT;
+            w.SetPrompts(flags, PADARROW_UP_DOWN);
         } else {
-            unsigned __int64 flags = w.m_prompts & ~4ULL;
-            w.SetPrompts(flags, 3);
+            unsigned __int64 flags = w.m_prompts & ~(unsigned __int64)HINT_SELECT;
+            w.SetPrompts(flags, PADARROW_UP_DOWN);
         }
         g_sfx.PlayVertical();
     }
 }
 
 // FUNCTION: 0x000b2b90 ?UpdateScroll@CB3OnlineSelectTrackPage@@QAEXXZ
-// Left/right: changes the value of the row under the cursor (1 track, 2 crash event, else the region, which
-// also rebuilds the list of tracks).
+// Left/right: changes the value of the row under the cursor; another region also rebuilds the list of tracks.
 void CB3OnlineSelectTrackPage::UpdateScroll()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
+    // The value under the cursor and the number of its choices.
     int row = m_cursor.pos;
     int limit;
     int *cur;
@@ -276,12 +280,13 @@ void CB3OnlineSelectTrackPage::UpdateScroll()
         else
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
     }
+    // Left or right goes round through them.
     int old = *cur;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *pad = pads[i];
-        if (pad && pad->menu.rep[0].pressed) {
+        if (pad && pad->menu.rep[kMenuLeft].pressed) {
             if (--*cur < 0)
                 *cur = limit - 1;
             goto moved;
@@ -296,10 +301,11 @@ moved:
     if (*cur == old)
         return;
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_cursor.pos].kind;
-    if (type != 0 && type != 6)
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(m_cursor.pos, *cur, krItemTextCentreX[type]);
     if (row > ROW_REGION && row <= ROW_CRASH_EVENT)
         return;
+    // Another region: its tracks, from the first one.
     int region = m_regions[m_region];
     m_numTracks = 0;
     for (int i = 0; i < g_game.trackList.count; i++) {
@@ -321,7 +327,7 @@ moved:
         if (r == region) {
             m_tracks[m_numTracks] = id;
             int index = FindTrackIndex(id);
-            m_trackTexts[m_numTracks] = index > -1 ? g_trackTextIds[index] : 0x4E9;
+            m_trackTexts[m_numTracks] = index > -1 ? g_trackTextIds[index] : TEXT_UNKNOWN_TRACK;
             m_numTracks++;
         }
     }
@@ -329,10 +335,10 @@ moved:
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_TRACK, m_numTracks > 0);
     g_widgetMgr.m_vOptionsSelect.SetItemEnabled(ROW_CRASH_EVENT, m_numCrashEvents > 0);
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].kind;
-    if (type != 0 && type != 6)
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, m_trackChoice, krItemTextCentreX[type]);
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CRASH_EVENT].kind;
-    if (type != 0 && type != 6)
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CRASH_EVENT, m_crashEventChoice, krItemTextCentreX[type]);
 }
 
@@ -351,11 +357,11 @@ static __forceinline void InitRowChoice(COption *row, const unsigned short *labe
 // FUNCTION: 0x000b2e50 ?ShowMenu@CB3OnlineSelectTrackPage@@
 // Sets the menu of three rows up from this screen's lists and switches them to the values the screen holds. A row
 // without values is locked. Both arms must fill the whole row.
-void CB3OnlineSelectTrackPage::ShowMenu(unsigned short count)
+void CB3OnlineSelectTrackPage::ShowMenu(unsigned short selected)
 {
-    CONV_STACK(count);      // ONLY-MATCHING
+    CONV_STACK(selected);      // ONLY-MATCHING
     CFeListPos *list = &m_cursor;
-    list->pos = count;
+    list->pos = selected;
     list->count = ROWS;
     COption *rows = m_options;
     InitRowChoice(rows, g_textBank->strings[TEXT_OPTION_REGION], m_regionTexts, (char)m_numRegions, 0, 0);
@@ -373,17 +379,17 @@ void CB3OnlineSelectTrackPage::ShowMenu(unsigned short count)
         InitRowChoice(eventRow, g_textBank->strings[TEXT_OPTION_JUNCTION], m_crashEventTexts, (char)numEvents, 1, 0);
     g_widgetMgr.m_vOptionsSelect.OpenList((SMenuHeader *)list, k240, rows);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_REGION].kind;
-    if (type != 0 && type != 6) {
+    if (type != OPTION_ACTION && type != OPTION_YES_NO) {
         int on = m_region;
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_REGION, on, krItemTextCentreX[type]);
     }
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_TRACK].kind;
-    if (type != 0 && type != 6) {
+    if (type != OPTION_ACTION && type != OPTION_YES_NO) {
         int on = m_trackChoice;
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_TRACK, on, krItemTextCentreX[type]);
     }
     type = g_widgetMgr.m_vOptionsSelect.Items()[ROW_CRASH_EVENT].kind;
-    if (type != 0 && type != 6) {
+    if (type != OPTION_ACTION && type != OPTION_YES_NO) {
         int on = m_crashEventChoice;
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_CRASH_EVENT, on, krItemTextCentreX[type]);
     }

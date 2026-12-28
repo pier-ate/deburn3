@@ -44,58 +44,61 @@ inline float UnplacedConstants216(float r) { return r * krPopupWidth; }
 #include "frontend/menuflow.h"
 #include <string.h>
 
+typedef CB3MyBurnoutProfileCreateNewPage CNewPage;     // for the states of the two screens
+typedef CB3MyBurnoutProfileLoadPage CLoadPage;
+
 // FUNCTION: 0x0007dee0
-// The keyboard was closed with a name (state 0x11): stores it in the profile, unless it is empty, and asks "Would you like
+// The keyboard was closed with a name: stores it in the profile, unless it is empty, and asks "Would you like
 // to save your profile?".
 void FeProfileNameEntered(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     int &state = screen->m_state;
-    if (state != 0x11)
+    if (state != CNewPage::STATE_TYPE_NAME)
         return;
     const UTF16 *name = g_widgetMgr.m_onScreenKeyboard.m_text;
     if (WStrLen(name) == 0)
         return;
     WStrNCpy(g_profile->name, name, 9);
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-    state = 0xA;
+    state = CNewPage::STATE_ASK_SAVE;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_SAVE_PROFILE], 1, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x109, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
 }
 
 // FUNCTION: 0x0007dfa0
 // The keyboard was cancelled (called with g_screenMgr.m_myBurnoutProfileCreateNew from 0x68620): leaves the screen when no
-// profile is in use yet, else goes back to state 1, the warning that progress that is not saved will be lost.
+// profile is in use yet, else goes back to the warning that progress that is not saved will be lost.
 void FeProfileNameCancel(CB3MyBurnoutProfileCreateNewPage *screen)
 {
     int &state = screen->m_state;
-    if (state != 0x11)
+    if (state != CNewPage::STATE_TYPE_NAME)
         return;
     if (g_frontEnd.m_profileResetPending) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         PlayFeStartSound();
     } else {
-        state = 1;
+        state = CNewPage::STATE_WARN_LOSS;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_LOSE_PROGRESS], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_LOSE_PROGRESS], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x109, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
     }
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
 }
 
 // FUNCTION: 0x0007e0d0
 // Opens the LOAD PROFILE screen (called with g_screenMgr.m_myBurnoutProfileLoad from 0x68980): makes it current and
-// opens its widgets, in state 0 (warns that progress that is not saved will be lost) or 1 (no profile in use yet: looks for
-// the profiles at once).
+// opens its widgets. It first warns that progress that is not saved will be lost, or, with no profile in use yet, looks for
+// the profiles at once.
 bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -107,25 +110,25 @@ bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(1);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_LOAD_PROFILE]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_LOAD_PROFILE]);
     unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x100;
     screen->m_text = text;
     if (!g_frontEnd.m_profileResetPending) {
-        screen->m_state = 0;
+        screen->m_state = CLoadPage::STATE_WARN_LOSS;
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
-        g_widgetMgr.m_profileMessageBox.Open(false, 1, g_textBank->strings[TEXT_ASK_LOSE_PROGRESS], 1, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[TEXT_ASK_LOSE_PROGRESS], 1, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x109, 3);
+        g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
         g_widgetMgr.m_promptBar.Refresh();
         return true;
     }
-    screen->m_state = 1;
+    screen->m_state = CLoadPage::STATE_SEARCH;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     StartLoad();
@@ -138,49 +141,48 @@ bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
 #include "audio/sfxplayer.h"
 void __stdcall LoadGame(int slot, int *loaded);     // 0x18910 (savegame.cpp)
 
-// Shows the "loading" message box and starts to look for the profiles (states 0, 8, 9 below).
+// Shows the "loading" message box and starts to look for the profiles.
 static __forceinline void FeLoadProfileBusy(int &state)
 {
-    state = 1;
+    state = CLoadPage::STATE_SEARCH;
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
+    g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
     StartLoad();
 }
 
-// Leaves the LOAD PROFILE screen forward (result r) with the start sound.
-static __forceinline void FeLoadProfileExit(int r)
+// Leaves the LOAD PROFILE screen forward with the start sound.
+static __forceinline void FeLoadProfileExit(int result)
 {
-    g_feFade.m_result = r;
+    g_feFade.m_result = result;
     g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
     PlayFeStartSound();
 }
 
-// Loads profile slot `slot` and shows the "profile loaded" box (state 4, then 6).
+// Loads profile slot `slot` and shows the "profile loaded" box.
 static __forceinline void FeLoadProfileSlot(int &state, int slot)
 {
-    if (state == 4) {
+    if (state == CLoadPage::STATE_CHOOSE_SLOT) {
         LoadGame(slot, (int *)&g_saveJob);
         if (g_widgetMgr.m_profileMessageBox.m_active)
             g_widgetMgr.m_profileMessageBox.Release();
-        g_widgetMgr.m_profileMessageBox.Open(false, 2, g_textBank->strings[TEXT_LOAD_SUCCESSFUL], 0, 0);
+        g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE, g_textBank->strings[TEXT_LOAD_SUCCESSFUL], 0, 0);
         if (g_widgetMgr.m_prompts.m_active)
             g_widgetMgr.m_prompts.Release();
-        g_widgetMgr.m_prompts.Prepare(0x10, 3);
-        state = 6;
+        g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
+        state = CLoadPage::STATE_LOADED;
         g_sfx.PlaySelect();
     }
 }
 
 // FUNCTION: 0x0007e230 ?Update@CB3MyBurnoutProfileLoadPage@@
-// Per-frame update of the LOAD PROFILE screen (menu-flow state CB3MyBurnoutProfileLoadState), only in front-end phase 5: polls the
-// message box and acts on the choice. 9..11 = profile slot 0..2 (in state 4: LoadGame, "Load successful", state 6); YES,
-// RETRY and 4 (0/3/4) in states 0/8/9 look for the profiles again; NO and CONTINUE (1/2) leave forward (CONTINUE in state 6
-// with result 4 when no profile was in use before); 12 = B leaves back.
+// Per-frame update of the LOAD PROFILE screen (menu-flow state CB3MyBurnoutProfileLoadState), only while it is shown: acts on
+// the player's answer in the message box. After a profile is loaded CONTINUE goes on to the main menu, if none was in use
+// before, else back to the profile menu.
 void CB3MyBurnoutProfileLoadPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
@@ -188,13 +190,13 @@ void CB3MyBurnoutProfileLoadPage::Update()
     int &state = m_state;
     int choice = g_widgetMgr.m_profileMessageBox.GetAnswer(0, true);
     switch (choice) {
-    case 12:
+    case PROFILEANSWER_BACK:
         switch (state) {
-        case 0:
-        case 2:
-        case 4:
-        case 8:
-            g_feFade.m_result = 3;
+        case STATE_WARN_LOSS:
+        case STATE_NO_DEVICE:
+        case STATE_CHOOSE_SLOT:
+        case STATE_LOAD_FAILED:
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -202,49 +204,49 @@ void CB3MyBurnoutProfileLoadPage::Update()
             break;
         }
         break;
-    case 9:
+    case PROFILEANSWER_SLOT_1:
         FeLoadProfileSlot(state, 0);
         break;
-    case 10:
+    case PROFILEANSWER_SLOT_2:
         FeLoadProfileSlot(state, 1);
         break;
-    case 11:
+    case PROFILEANSWER_SLOT_3:
         FeLoadProfileSlot(state, 2);
         break;
-    case 0:
-        if (state == 0) {
+    case PROFILEANSWER_YES:
+        if (state == STATE_WARN_LOSS) {
             FeLoadProfileBusy(state);
             g_sfx.PlaySelect();
         }
         break;
-    case 1:
-        if (state == 0)
-            FeLoadProfileExit(3);
+    case PROFILEANSWER_NO:
+        if (state == STATE_WARN_LOSS)
+            FeLoadProfileExit(CFeFade::RESULT_BACK);
         break;
-    case 2:
+    case PROFILEANSWER_CONTINUE:
         switch (state) {
-        case 2:
-            FeLoadProfileExit(3);
+        case STATE_NO_DEVICE:
+            FeLoadProfileExit(CFeFade::RESULT_BACK);
             break;
-        case 6:
+        case STATE_LOADED:
             if (g_frontEnd.m_profileResetPending)
-                FeLoadProfileExit(4);
+                FeLoadProfileExit(CFeFade::RESULT_PROFILE_READY);
             else
-                FeLoadProfileExit(3);
+                FeLoadProfileExit(CFeFade::RESULT_BACK);
             break;
-        case 8:
-            FeLoadProfileExit(3);
+        case STATE_LOAD_FAILED:
+            FeLoadProfileExit(CFeFade::RESULT_BACK);
             break;
         }
         break;
-    case 3:
-        if (state == 8) {
+    case PROFILEANSWER_RETRY:
+        if (state == STATE_LOAD_FAILED) {
             FeLoadProfileBusy(state);
             g_sfx.PlaySelect();
         }
         break;
-    case 4:
-        if (state == 9)
+    case PROFILEANSWER_LOAD:
+        if (state == 9)                 // no code sets this state
             FeLoadProfileBusy(state);
         break;
     }

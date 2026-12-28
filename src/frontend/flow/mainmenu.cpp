@@ -34,7 +34,7 @@
 #include "app/racetask.h"
 #include "frontend/online/lobbypage.h"
 
-void MainMenuNextPage(int c);                                 // 0x00067B40, below
+void MainMenuNextPage(int pad);                              // 0x00067B40, below
 bool __stdcall PrepareMainMenuPage(CScreenMgr *mgr);             // 0x00077DC0 (screens/mainmenu.cpp): opens the main menu; returns true
 
 // FUNCTION: 0x00067a90
@@ -44,7 +44,7 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_RESULT:
-        if (b == 0)
+        if (b == CFeFade::RESULT_DONE_0)
             MainMenuNextPage(c);
         break;
 
@@ -56,34 +56,33 @@ void CB3MainMenuState::OnMessage(int msg, int a, int b, int c)
         } else {
             g_game.input.ReleasePlayers();
             g_onlineMenus = false;
-            g_screenMgr.m_mainMenu.m_disabled[0] = false;
-            g_screenMgr.m_mainMenu.m_disabled[1] = false;
-            g_screenMgr.m_mainMenu.m_disabled[2] = false;
-            g_screenMgr.m_mainMenu.m_disabled[3] = false;
-            g_screenMgr.m_mainMenu.m_disabled[4] = false;
+            g_screenMgr.m_mainMenu.m_disabled[CB3MainMenuPage::ENTRY_WORLD_TOUR] = false;
+            g_screenMgr.m_mainMenu.m_disabled[CB3MainMenuPage::ENTRY_SINGLE_EVENT] = false;
+            g_screenMgr.m_mainMenu.m_disabled[CB3MainMenuPage::ENTRY_MULTIPLAYER] = false;
+            g_screenMgr.m_mainMenu.m_disabled[CB3MainMenuPage::ENTRY_XBOX_LIVE] = false;
+            g_screenMgr.m_mainMenu.m_disabled[CB3MainMenuPage::ENTRY_DRIVER_DETAILS] = false;
             PrepareMainMenuPage(&g_screenMgr);
         }
         break;
 
     case FLOW_MSG_INIT:
-        g_screenMgr.m_mainMenu.m_entry = 0;
+        g_screenMgr.m_mainMenu.m_entry = CB3MainMenuPage::ENTRY_WORLD_TOUR;
         break;
     }
 }
 
 // FUNCTION: 0x00067b40
-// An entry of the main menu was chosen on pad c: names the player (both players in entry 2) from the profile or by
-// the default text, sets the game mode and goes to the entry's flow state. The entries:
-// 0 world tour, 1 single event, 2 two players, 3 online, 4 driver details.
-void MainMenuNextPage(int c)
+// An entry of the main menu was chosen on a pad: names the player (or both players) from the profile or by the default text,
+// sets the game mode and goes to the entry's flow state.
+void MainMenuNextPage(int pad)
 {
     CViewSlot *slot0 = (CViewSlot *)& g_racePad;
     *((bool *)& g_game + 0x7BA7) = true;
-    g_onlineActivePlayer = (signed char) c;
+    g_onlineActivePlayer = (signed char) pad;
     if (g_netComms.m_voip != 0)
-        VoipControl(g_netComms.m_voip, 0x706F7274, c);
+        VoipControl(g_netComms.m_voip, 0x706F7274, pad);        // 'port': the pad with the headset
     switch (g_screenMgr.m_mainMenu.m_entry) {
-    case 0 :
+    case CB3MainMenuPage::ENTRY_WORLD_TOUR:
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
@@ -91,7 +90,7 @@ void MainMenuNextPage(int c)
         g_gameMode = GAMEMODE_WORLD_TOUR;
         g_menuFlow.SetState(kMenuStateCrashNav, 0);
         break;
-    case 1 :
+    case CB3MainMenuPage::ENTRY_SINGLE_EVENT:
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
@@ -99,13 +98,13 @@ void MainMenuNextPage(int c)
         g_gameMode = GAMEMODE_SINGLE_EVENT;
         g_menuFlow.SetState(kMenuStateOnePlayerModeSelect, 0);
         break;
-    case 2 :
+    case CB3MainMenuPage::ENTRY_MULTIPLAYER:
         {
             const UTF16 *name2;
             if (g_profile != 0) {
-                SProfileRecord *c0 = g_profile;
-                slot0->SetName(c0->playerNames[0]);
-                name2 = c0->playerNames[1];
+                SProfileRecord *profile = g_profile;
+                slot0->SetName(profile->playerNames[0]);
+                name2 = profile->playerNames[1];
             } else {
                 slot0->SetName(g_textBank->strings[TEXT_P1]);
                 name2 = g_textBank->strings[TEXT_P2];
@@ -117,7 +116,7 @@ void MainMenuNextPage(int c)
             g_menuFlow.SetState(kMenuStateTwoPlayerModeSelect, 0);
             break;
         }
-    case 3 :
+    case CB3MainMenuPage::ENTRY_XBOX_LIVE:
         if (g_profile != 0)
             slot0->SetName(g_profile->name);
         else
@@ -126,7 +125,7 @@ void MainMenuNextPage(int c)
         g_gameMode = GAMEMODE_ONLINE;
         g_menuFlow.SetState(kMenuStateOnlineOpenConnection, 0);
         break;
-    case 4 :
+    case CB3MainMenuPage::ENTRY_DRIVER_DETAILS:
         g_menuFlow.SetState(kMenuStateMyBurnout, 2);
         break;
     }

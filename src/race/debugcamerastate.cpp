@@ -37,28 +37,28 @@
 
 #include "race/flowstates.h"
 
-// Shows the free camera (sub-state 0). Message 7 or 13 goes back to the state before, 15 and 17 change which one that is, and 24
-// lets the free camera circle round its car.
+// Shows the free camera. The view button goes back to the state before, a new state of the race changes which one that is, and 24
+// (nothing sends it) lets the free camera circle round its car.
 // FUNCTION: 0x00168170
 void CB3PlayerCameraStateDebug::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_ENTER:
         m_prevId = ((CState *)a)->m_id;
-        ((CB3PlayerCameraManager *)context)->SetActiveBehaviour(0);
+        ((CB3PlayerCameraManager *)context)->SetActiveBehaviour(CAMVIEW_FREE);
         return;
     case STATEMSG_NOTIFY:
         switch (a) {
-        case 7:
-            ((CStateMachine *)context)->Notify(13, 0);
+        case CAMEVENT_CHANGE_VIEW:
+            ((CStateMachine *)context)->Notify(CAMEVENT_LEAVE_DEBUG, 0);
             return;
-        case 13:
+        case CAMEVENT_LEAVE_DEBUG:
             ((CStateMachine *)context)->SetState(m_prevId, 0);
             return;
-        case 15:
+        case CAMEVENT_INTRO:
             m_prevId = CAMSTATE_INTRO;
             return;
-        case 17:
+        case CAMEVENT_IN_GAME:
             m_prevId = CAMSTATE_IN_GAME;
             return;
         case 24:

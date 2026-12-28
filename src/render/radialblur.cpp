@@ -90,19 +90,19 @@ extern bool g_blurEffectsOn;                                                    
 void Flush2D();                         // 0x001C69C0
 
 // FUNCTION: 0x000300a0
-// The state of a mesh's glass: 1 = the texture of cracked glass and half opaque, 2 = smashed glass and 0.6, other = whole glass
-// and its own opacity.
+// The state of a mesh's glass (EGlassState): cracked glass gets its texture and is half opaque, smashed glass 0.6, whole glass has
+// its own opacity.
 void SetPartMode(SBlurSet *s, int mode)
 {
     signed char c = s->cur;
     if (c < 0)
         return;
     switch (mode) {
-    case 1:
+    case GLASS_CRACKED:
         s->parts[c].mode = 3;
         s->parts[s->cur].f4 = 0.5f;
         break;
-    case 2:
+    case GLASS_SMASHED:
         s->parts[c].mode = 4;
         s->parts[s->cur].f4 = 0.6f;
         break;

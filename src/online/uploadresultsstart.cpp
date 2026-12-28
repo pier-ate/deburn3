@@ -58,8 +58,8 @@ static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float heig
     sprite->textScale = *(CFeTextScale *)&ts;
 }
 
-// The caption arm (mode and a10 false) of CB3TextComponent::BuildText and ShowTextPanel (frontend/textpanel.h): a line of
-// text over a panel sprite. Each of the two functions must read the texture id itself.
+// The caption arm (both of its switches off) of CB3TextComponent::BuildText and ShowTextPanel (frontend/textpanel.h):
+// a line of text over a panel sprite. Each of the two functions must read the texture id itself.
 static __forceinline void BuildCaption(CB3TextComponent *w, const CVec2 *textPos, const CVec2 *textPivot,
                                        const unsigned short *text, float height)
 {
@@ -97,7 +97,7 @@ bool __stdcall FeStatsScreenStart(void *screen)
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_UPDATE_RANKINGS]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_UPDATE_RANKINGS]);
     const unsigned short *help = g_textBank->strings[TEXT_UPDATING_YOUR_RANKINGS];
     g_feHelp.list.pos = 0;
     g_feHelp.text = help;
@@ -106,7 +106,7 @@ bool __stdcall FeStatsScreenStart(void *screen)
     ShowCaptionPanel(&g_widgetMgr.m_text, 3, &s_textAnchor, &s_textPivot, &s_panelAnchor, &g_statsPanelPivot, &s_panelSize,
                      g_textBank->strings[TEXT_UPDATE_RANKINGS], krStatsTextHeight);
     g_menuFlow.m_onlineLoginToLobby.m_uploadResults = false;
-    ((CB3OnlineUploadResultsPage *)screen)->State() = 0;
+    ((CB3OnlineUploadResultsPage *)screen)->State() = CB3OnlineUploadResultsPage::STATE_LOBBY_BUSY;
     return true;
 }
 

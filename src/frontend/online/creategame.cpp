@@ -122,15 +122,16 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
         g_feFade.m_strings.m_next += 0x80;
         m_helpText = text;
     }
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CREATE_GAME]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CREATE_GAME]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
+    // The present values, from the game that is being made.
     m_rankLimit = m_game.m_word1c & 0xFF;
     m_minPlayers = 2;
     m_maxPlayers = 8;
-    m_state = 0;
+    m_state = STATE_MENU;
     m_numPlayers = m_game.m_maxPlayers;
     if (m_game.m_name == 0) {
         strncpy(m_nameUtf8, g_netSession.m_lobby.m_loginName, 0x20);
@@ -155,14 +156,14 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     SetMenuRange(&m_bodies[3], g_textBank->strings[TEXT_PLAYER_LIMIT], &m_minPlayers, OPTION_RANGE);
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, &m_bodies[0]);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
-    if (type != 0) {
-        if (type != 6) {
+    if (type != OPTION_ACTION) {
+        if (type != OPTION_YES_NO) {
             g_widgetMgr.m_vOptionsSelect.SetItem(2, m_rankLimit, krItemTextCentreX[type]);
         }
     }
     type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
-    if (type != 0) {
-        if (type != 6) {
+    if (type != OPTION_ACTION) {
+        if (type != OPTION_YES_NO) {
             g_widgetMgr.m_vOptionsSelect.SetItem(3, m_numPlayers, krItemTextCentreX[type]);
         }
     }
@@ -176,22 +177,22 @@ void CB3OnlineGameCreateOptionsPage::Update()
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (m_state) {
-        case 0:
+        case STATE_MENU:
             UpdateMenu();
             break;
-        case 1:
+        case STATE_NAME_KEYBOARD:
             UpdateKeyboard();
             break;
-        case 2:
+        case STATE_PASSWORD_KEYBOARD:
             UpdateKeyboard();
             break;
-        case 3:
+        case STATE_SCROLL_RANK:
             UpdateScroll();
             break;
-        case 4:
+        case STATE_SCROLL_PLAYERS:
             UpdateScroll();
             break;
-        case 5:
+        case STATE_MESSAGE:
             PollConfirm();
             break;
         }
@@ -218,7 +219,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         m_game.m_maxPlayers = m_numPlayers;
         ClearLowByteThenOr(&m_game.m_word1c, m_rankLimit);
         g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
+        g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -232,7 +233,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         return;
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -260,15 +261,15 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
     }
     if (g_game.input.MenuLeft(0) || g_game.input.MenuRight(0)) {
         switch (m_row) {
-        case 0:
-            m_state = 1;
+        case ROW_NAME:
+            m_state = STATE_NAME_KEYBOARD;
             w.Show(true, 0);
             w.SetAllowableCharacters(TEXT_LETTERS_GAME_NAME);
             w.m_maxLength = 0x20;
             w.SetTextUtf8(m_nameUtf8, true);
             break;
-        case 1:
-            m_state = 2;
+        case ROW_PASSWORD:
+            m_state = STATE_PASSWORD_KEYBOARD;
             w.Show(true, 0);
             w.SetAllowableCharacters(TEXT_LETTERS_MAIL);
             w.m_maxLength = 0x11;
@@ -292,9 +293,9 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
-        if (p && p->menu.rep[6].pressed) {
+        if (p && p->menu.rep[kMenuBack].pressed) {
             w.Show(false, 0);
-            m_state = 0;
+            m_state = STATE_MENU;
             return;
         }
     }
@@ -322,7 +323,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[14].pressed != 0;
+                pressed = p->menu.rep[kMenuBlack].pressed != 0;
             if (pressed) {
                 w.SelectSymbols();
                 g_sfx.PlayKbSelect();
@@ -334,7 +335,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[15].pressed != 0;
+                pressed = p->menu.rep[kMenuWhite].pressed != 0;
             if (pressed) {
                 g_sfx.PlayKbSelect();
                 w.SelectAccents();
@@ -349,19 +350,19 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
 }
 
 // FUNCTION: 0x000988d0 ?UpdateScroll@CB3OnlineGameCreateOptionsPage@@
-// Left/right on the two list entries (2: the rank limit, 3: the number of players): moves the cursor
+// Left/right on the two list entries (the rank limit and the number of players): moves the cursor
 // with wrap-around, plays the vertical-move cue and refreshes the item and the help text.
 void CB3OnlineGameCreateOptionsPage::UpdateScroll()
 {
     int *cursor;
     int lo, hi;
     switch (m_row) {
-    case 2:
+    case ROW_RANK_LIMIT:
         cursor = &m_rankLimit;
         lo = 0;
         hi = 4;
         break;
-    case 3:
+    case ROW_PLAYERS:
         cursor = &m_numPlayers;
         lo = m_minPlayers;
         hi = m_maxPlayers + 1;
@@ -387,7 +388,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
     }
     if (*cursor != old) {
         unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].kind;
-        if (type != 0 && type != 6)
+        if (type != OPTION_ACTION && type != OPTION_YES_NO)
             g_widgetMgr.m_vOptionsSelect.SetItem(m_row, *cursor, krItemTextCentreX[type]);
         RefreshHelpText();
     }
@@ -407,48 +408,48 @@ void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
     int length = 0;
     while (KBD_TEXT[length] != 0)
         length++;
-    if (m_row == 0) {
+    if (m_row == ROW_NAME) {
         UnicodeToUtf8(KBD_TEXT, utf8, 0x20);
         if (length != 0) {
             WStrNCpy(m_nameText, KBD_TEXT, 0x20);
             strncpy(m_nameUtf8, utf8, 0x20);
         }
-        m_state = 0;
-    } else if (m_row == 1) {
+        m_state = STATE_MENU;
+    } else if (m_row == ROW_PASSWORD) {
         UnicodeToUtf8(KBD_TEXT, utf8, 0x11);
         if ((length < 4 || length > 0x11) && length != 0) {
-            FeSetPrompt(2, g_textBank->strings[TEXT_GAME_PASSWORD_LENGTH], 0, false);
-            m_state = 5;
+            FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_GAME_PASSWORD_LENGTH], ANSWER_OK, false);
+            m_state = STATE_MESSAGE;
         } else {
             if (length != 0) {
                 WStrNCpy(m_passwordText, KBD_TEXT, 0x11);
                 strncpy(m_passwordUtf8, utf8, 0x11);
-                m_state = 0;
+                m_state = STATE_MENU;
             } else {
                 m_passwordUtf8[0] = 0;
                 *m_passwordText = 0;
-                m_state = 0;
+                m_state = STATE_MENU;
             }
         }
     }
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].kind;
-    if (type != 0 && type != 6)
+    if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(m_row, 0, krItemTextCentreX[type]);
 }
 
 // FUNCTION: 0x00098b70 ?ClearResult@CB3OnlineGameCreateOptionsPage@@
 void CB3OnlineGameCreateOptionsPage::ClearResult()
 {
-    m_state = 0;
+    m_state = STATE_MENU;
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
 }
 
 // FUNCTION: 0x00098b90 ?PollConfirm@CB3OnlineGameCreateOptionsPage@@
 void CB3OnlineGameCreateOptionsPage::PollConfirm()
 {
-    if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
+    if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
         g_widgetMgr.m_messageBox.DoRelease();
-        m_state = 0;
+        m_state = STATE_MENU;
     }
 }
 

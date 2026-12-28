@@ -8,6 +8,35 @@
 #include "core/random.h"
 #include "traffic/trafficcar.h"
 #include "world/trafficlight.h"
+#include "core/loadsteps.h"
+
+// CB3TrafficSystem::m_loadState, the steps of UpdateLoad after LOADSTEP_BEGIN.
+enum ETrafficLoadStep
+{
+    TRAFFICSTEP_LIST   = 2,             // collect the ids of the vehicles in the track's traffic data
+    TRAFFICSTEP_MODELS = 3,             // load their models, set up their springs and weights
+    TRAFFICSTEP_SET_UP = 4              // empty the pools, set up everything else from the data; it stays here
+};
+
+// CB3TrafficSystem::m_modelLoadState, the steps of UpdateModelLoad between LOADSTEP_BEGIN and LOADSTEP_READY.
+enum EModelLoadStep
+{
+    MODELSTEP_NEXT = 2,                 // ask the load queue for the next model
+    MODELSTEP_WAIT = 3                  // until it is in
+};
+
+// CB3TrafficSystem::m_stage: which part of the next set of figures StepSectionLoad puts into force.
+enum ETrafficStage
+{
+    TRAFFICSTAGE_LIGHTS    = 0,         // the times of the traffic lights
+    TRAFFICSTAGE_LANES     = 1,         // the pieces of lanes to fill or empty
+    TRAFFICSTAGE_SPEEDS    = 2,
+    TRAFFICSTAGE_AMOUNTS   = 3,         // vehicles per minute
+    TRAFFICSTAGE_GAPS      = 4,         // the tables of the gaps between cars
+    TRAFFICSTAGE_WAYS_OUT  = 5,
+    TRAFFICSTAGE_SCHEDULES = 6,         // planned vehicles
+    TRAFFICSTAGE_NEXT      = 7          // when does the set after this one begin?
+};
 
 inline void ClearSlotBit(unsigned *bits, unsigned char n)
 {
@@ -136,7 +165,7 @@ public:
     unsigned char   m_numLights;            // +0x363AF
     unsigned char   m_numJunctions;         // +0x363B0
     unsigned char   m_section;                // +0x363B1 the set of figures that comes next (CTrafficData::sections)
-    unsigned char   m_stage;                // +0x363B2 step of the change to it (StepSectionLoad)
+    unsigned char   m_stage;                // +0x363B2 step of the change to it: ETrafficStage
     unsigned char   m_sub;                  // +0x363B3 and how many of its pieces of lanes are done
     unsigned char   m_laneChoice[3];        // +0x363B4 the loads that trailers carry on this track (RandomLane)
     unsigned char   m_timedSections;        // +0x363B7 TRAFFICDATA_TIMED_SECTIONS: the next set of figures begins at a time
@@ -157,8 +186,8 @@ public:
     signed char     m_loadingModel;         // +0x374F1 index into m_modelIds
     char            m_pad374F2[2];
     int             m_modelLoadId;          // +0x374F4 request in the load queue
-    int             m_loadState;            // +0x374F8 UpdateLoad's
-    int             m_modelLoadState;       // +0x374FC UpdateModelLoad's: 1, 0x18 = restart, 2 = start next, 3 = wait, 0x17 = finished
+    int             m_loadState;            // +0x374F8 UpdateLoad's: ELoadStep, ETrafficLoadStep
+    int             m_modelLoadState;       // +0x374FC UpdateModelLoad's: ELoadStep, EModelLoadStep
 
     void Init();                                        // 0x1A3EA0 (this=EAX)
     void ResetAll();                                    // 0x1A10E0 (this=ESI)
@@ -178,8 +207,8 @@ public:
     // 0x1A55D0 (this=ECX, i=EAX, three stack arguments, ret 0xC): queues the glow of lamp i of CTrafficData::glowPoints
     void DrawLightGlow(int i, const CVec4 *origin, const CVec4 *vel, const struct CTrafficRacer *racer);
     // 0x1A2B20 (this on the stack, ret 0x38).
-    CB3TrafficVehicle *SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, struct CTrafficPath *path, float pathParam,
-                     float nodeValue, float flow, unsigned char a0, unsigned char a1, unsigned char a2);
+    CB3TrafficVehicle *SpawnOnLink(int type, int key0, int key1, int trailerType, int trailerIdLo, int trailerIdHi, struct CTrafficPath *path, float pathParam,
+                     float nodeValue, float flow, unsigned char paint, unsigned char trailerPaint, unsigned char spawnFlags);
 };
 typedef char CheckSize_TrafficWorldSeed[offsetof(CB3TrafficSystem, m_seedA) == 0x36348 ? 1 : -1];
 typedef char CheckSize_TrafficWorldDist[offsetof(CB3TrafficSystem, m_racerDist) == 0x34454 ? 1 : -1];

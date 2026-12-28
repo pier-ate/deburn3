@@ -7,25 +7,26 @@
 #include "camera/emitterspec.h"
 #include "vehicle/carentity.h"
 #include "audio/sound3d.h"              // CSlotCar
+#include "audio/soundparams.h"          // EVoiceState
 
 extern "C" int RwSoundHandleBusy(void *handle);                       // 0x0020BD20 (cg1/audioengine.h)
 // PlaceVoice 0x1CA9A0 is in camera/emitterspec.h
 
 // FUNCTION: 0x00159060 ?PlaceEmitter@SBalance@@
-// Does nothing while the voice is not playing. The balance runs from -1 to 1 by which of a and b is bigger.
-// Must stay: the return inside case 2, volScale right after volL, and ratio set by if / else.
+// Does nothing while the voice is not playing. The balance runs from -1 to 1 by which of the two gains is bigger.
+// Must stay: the return inside case PAUSED, volScale right after volL, and ratio set by if / else.
 void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float gainL, float gainR) const
 {
     CONV_STACK(voice);
     bool active = false;
     switch (voice->m_type) {
-    case 0:
-    case 1:
-    case 3:
+    case VOICESTATE_PLAYING:
+    case VOICESTATE_FADE_OUT:
+    case VOICESTATE_FADE_IN:
         active = RwSoundHandleBusy(voice->m_handle) != 0;
         break;
-    case 2:
-        if (voice->m_flags & 8)
+    case VOICESTATE_PAUSED:
+        if (voice->m_flags & VOICEF_HELD)
             active = true;
         else
             return;

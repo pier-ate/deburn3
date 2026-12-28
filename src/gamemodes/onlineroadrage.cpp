@@ -111,14 +111,14 @@ static inline CB3StageLogic *SessionMode()
 // FUNCTION: 0x00028950
 bool CB3OnlineRoadRageRaceLogic::Prepare()
 {
-    m_state = 1;
+    m_state = MODE_STATE_LAUNCH;
     g_frameTimerMode = 2;
     for (int i = 0; i < 6; i++)
         m_carHealth[i] = kHundred;
     m_numPursuersPlaced = 0;
     m_numRunnersPlaced = 0;
     CStateMachine &flow = g_playerFlows[0];
-    flow.Notify(0xF, 0);
+    flow.Notify(CAMEVENT_INTRO, 0);
     m_crashNode[0] = 0;
     m_crashNode[1] = 0;
     m_statusArrived = false;
@@ -129,49 +129,50 @@ bool CB3OnlineRoadRageRaceLogic::Prepare()
 }
 
 // FUNCTION: 0x000289d0 ?Update@CB3OnlineRoadRageRaceLogic@@UAEXXZ
-// The mode's state machine (per frame; state at +0x60): 0 start, 1 load the track, 2 start the clock synchronisation, 3/4 agree
-// on the start time, 5 wait for it, 6 the race, 7 send my result, 8 over. In the race: as
-// soon as a player reaches the goal the runners have won, and once every runner is out the pursuers have (Retire).
+// The mode's state machine (per frame; state at +0x60): load the track, start the clock synchronisation, agree on the start time
+// and wait for it, the race, send my result. In the race: as soon as a player reaches the goal the
+// runners have won, and once every runner is out the pursuers have (Retire).
 void CB3OnlineRoadRageRaceLogic::Update()
 {
     g_netSession.UpdateHostKeepAlive(0);
     switch (m_state) {
-    case 0:
-        m_state = 1;
+    case MODE_STATE_START:
+        m_state = MODE_STATE_LAUNCH;
         return;
-    case 1:
-        g_musicPlayer.SetModeOol(4);
+    case MODE_STATE_LAUNCH:
+        g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         if (UpdateLaunch(false, true))
-            m_state = 2;
+            m_state = MODE_STATE_PREPARE_COUNTDOWN;
         return;
-    case 2:
+    case MODE_STATE_PREPARE_COUNTDOWN:
         m_waitStartTime = g_audioTime;
         g_netSession.UpdateHostKeepAlive(1);
         BeginCountdownSync();
         HudInitModeWidgets(&g_hudManager);
-        m_state = g_netSession.IsGameOwner() ? 3 : 4;
+        m_state = g_netSession.IsGameOwner() ? MODE_STATE_WAIT_INIT_HOST : MODE_STATE_WAIT_INIT_CLIENT;
         return;
-    case 3:
+    case MODE_STATE_WAIT_INIT_HOST:
         if (UpdateWaitInitCountdownHost(this))
-            m_state = 5;
+            m_state = MODE_STATE_WAIT_COUNTDOWN;
         return;
-    case 4:
+    case MODE_STATE_WAIT_INIT_CLIENT:
         if (UpdateWaitInitCountdownClient(this))
-            m_state = 5;
+            m_state = MODE_STATE_WAIT_COUNTDOWN;
         return;
-    case 5:
+    case MODE_STATE_WAIT_COUNTDOWN:
         UpdateWaitCountdown();
         return;
-    case 6: {
-        g_musicPlayer.SetModeOol(5);
+    case MODE_STATE_RACING: {
+        g_musicPlayer.SetModeOol(MUSICMODE_RACE);
         UpdateCarDamage();
         if (UpdateRacing()) {
             CStateMachine &flow = g_playerFlows[0];
-            flow.Notify(0x12, 0);
+            flow.Notify(CAMEVENT_OUTRO, 0);
             g_raceState.racerPool[0].progress.watching = true;
             ReturnToFrontEndIfNeeded();
-            m_state = 7;
+            m_state = MODE_STATE_SEND_RESULTS;
         }
+        // A runner has reached the goal: every pursuer has lost, every other runner has won.
         bool anyFlagged = false;
         for (int i = 0; i < g_raceState.numRacers; i++) {
             if (g_raceState.racers[i]->progress.playerFinished)
@@ -179,9 +180,9 @@ void CB3OnlineRoadRageRaceLogic::Update()
         }
         if (anyFlagged) {
             if (g_raceState.racerPool[0].progress.finished) {
-                if (g_localFinishState == 0)
+                if (g_localFinishState == FINISH_NONE)
                     g_raceState.racerPool[0].Retire(FINISH_LOST);
-            } else if (g_localFinishState == 0) {
+            } else if (g_localFinishState == FINISH_NONE) {
                 if (SessionMode()->GetScoreModeFlags()) {
                     g_raceState.racerPool[0].progress.points += 1500;
                     g_raceState.racerPool[0].progress.drivingPoints += 1500;
@@ -189,6 +190,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
                 g_raceState.racerPool[0].Retire(FINISH_WON);
             }
         }
+        // No runner is left on the road (wrecked, out, or gone from the game): the pursuers have won.
         bool allSettled = true;
         for (int i = 0; i < g_raceState.numRacers; i++) {
             CRacer *racer = g_raceState.racers[i];
@@ -196,17 +198,17 @@ void CB3OnlineRoadRageRaceLogic::Update()
                 continue;
             int kind = racer->progress.kind;
             bool notDisabled = true;
-            if (kind == 2 && racer->progress.time > kTen)
+            if (kind == RACERKIND_NETWORK && racer->progress.time > kTen)
                 notDisabled = !racer->progress.ai->disabled;
             bool isOut = racer->progress.finalScore.finishReason == FINISH_OUT;
             if (notDisabled && !racer->progress.retired) {
-                if (!(kind == 2 && racer->progress.ai->disabled) && !isOut)
+                if (!(kind == RACERKIND_NETWORK && racer->progress.ai->disabled) && !isOut)
                     allSettled = false;
             }
         }
         if (allSettled) {
             if (g_raceState.racerPool[0].progress.finished) {
-                if (g_localFinishState == 0) {
+                if (g_localFinishState == FINISH_NONE) {
                     bool noneLost = true;
                     for (int i = 0; i < g_raceState.numRacers; i++) {
                         CRacer *racer = g_raceState.racers[i];
@@ -222,10 +224,11 @@ void CB3OnlineRoadRageRaceLogic::Update()
                     }
                     g_raceState.racerPool[0].Retire(FINISH_WON);
                 }
-            } else if (g_localFinishState == 0) {
+            } else if (g_localFinishState == FINISH_NONE) {
                 g_raceState.racerPool[0].Retire(FINISH_LOST);
             }
         }
+        // The time that a runner has left.
         if (!g_raceState.racerPool[0].progress.finished) {
             float raceTime = g_raceState.racerPool[0].progress.time;
             if (raceTime > 2.0f)
@@ -234,31 +237,31 @@ void CB3OnlineRoadRageRaceLogic::Update()
         QuitIfRequested();
         return;
     }
-    case 7:
+    case MODE_STATE_SEND_RESULTS:
         g_onlinePlayers[g_onlineActivePlayer].menu.rep[kMenuAccept].held = 0;
         if (UpdateSendResults()) {
             g_keptFinishedScore = g_localFinishedScore;
-            m_state = 8;
+            m_state = MODE_STATE_DONE;
         }
         return;
     }
 }
 
 // FUNCTION: 0x00028d70
-// Slot 3 (shared by four modes): while the player drives (state 6), the pad's camera buttons: message 8 to the player flow looks
-// back, 7 goes to the next view (race/incamerastate.cpp).
+// Slot 3 (shared by four modes): while the player drives, the pad's camera buttons: look back, or go to the next view
+// (race/incamerastate.cpp).
 void CModeCRun::UpdateCameras()
 {
-    if (!g_feFade.m_inGameMenu && m_state == 6) {
+    if (!g_feFade.m_inGameMenu && m_state == MODE_STATE_RACING) {
         CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
         if (PadClamped18(pad) != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
-            flow.Notify(8, 0);
+            flow.Notify(CAMEVENT_LOOK_BACK, 0);
             return;
         }
         if (pad.ButtonYPress() != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
-            flow.Notify(7, 0);
+            flow.Notify(CAMEVENT_CHANGE_VIEW, 0);
         }
     }
 }
@@ -267,7 +270,7 @@ void CModeCRun::UpdateCameras()
 void CModeCStated::OnIntroFinished()
 {
     LeaveMode();
-    m_state = 6;
+    m_state = MODE_STATE_RACING;
 }
 
 // FUNCTION: 0x00028e50
@@ -277,23 +280,23 @@ bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int kind, CCarEntity *attack
     bool ok = CModeCOnline::OnRaceCarCollision(kind, attacker, victim, strength);
     if (ok) {
         switch (kind) {
-        case 1:
+        case RACECONTACT_TOUCHING:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_TOUCHING);
             break;
-        case 2:
+        case RACECONTACT_GRINDING:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_GRINDING);
             break;
-        case 3:
+        case RACECONTACT_LIGHT_SLAM:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_LIGHT_SLAM);
             break;
-        case 4:
+        case RACECONTACT_LIGHT_SHUNT:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_LIGHT_SHUNT);
             break;
-        case 5:
+        case RACECONTACT_SLAM:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_SLAM);
             DetachNextPart(victim->m_racer);
             break;
-        case 6:
+        case RACECONTACT_SHUNT:
             DamageRaceCar(victim->m_racer, attacker->m_racer, DAMAGE_SHUNT);
             DetachNextPart(victim->m_racer);
             break;
@@ -304,20 +307,20 @@ bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int kind, CCarEntity *attack
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00028f10
-// Slot 29: a racer's car is wrecked. The racer is out and, unless a more important one is up, gets message 0x86 ("ELIMINATED!").
+// Slot 29: a racer's car is wrecked. The racer is out and, unless a more important one is up, gets the message "ELIMINATED!".
 // ONLY-MATCHING: Max (0x11510) must be called here, not inlined, hence the pragma and the steps of CScoreCombo::Post written out.
 void CB3OnlineRoadRageRaceLogic::OnPlayerCarDeath(CRacer *racer)
 {
     if (!racer->progress.retired) {
         racer->progress.retired = true;
         if (!g_game.IsCrashMode()) {
-            if (racer->progress.combo.m_award > 0x86) {
+            if (racer->progress.combo.m_award > AWARD_ELIMINATED) {
                 if (g_game.current->mode->GetScoreModeFlags())
                     racer->progress.combo.m_awardValue = Max(0, racer->progress.combo.m_awardValue);
             } else {
                 racer->progress.combo.m_forced = true;
                 g_game.current->mode->GetScoreModeFlags();
-                racer->progress.combo.m_award = 0x86;
+                racer->progress.combo.m_award = AWARD_ELIMINATED;
                 racer->progress.combo.m_awardValue = Max(0, racer->progress.combo.m_awardValue);
                 *(int *)&racer->progress.combo.m_awardTime = *(int *)&racer->progress.combo.m_racer->progress.time;
                 racer->progress.combo.m_showAward = true;
@@ -345,7 +348,7 @@ void CB3OnlineRoadRageRaceLogic::OnPreCrashReset(CCarEntity *car)
     else
         DamageRaceCar(racer, 0, DAMAGE_CRASHED);
     racer = car->m_racer;
-    if (racer->progress.kind == 0 && !racer->progress.finished && racer->progress.carHealth == 0.0f)
+    if (racer->progress.kind == RACERKIND_PLAYER && !racer->progress.finished && racer->progress.carHealth == 0.0f)
         OnPlayerCarDeath(racer);
     void *recorder = car->m_racer->progress.crashRecorder;
     if (recorder)
@@ -356,7 +359,7 @@ void CB3OnlineRoadRageRaceLogic::OnPreCrashReset(CCarEntity *car)
 // Slot 20: the car's racer drops one boost level (unless it has finished).
 void CB3OnlineRoadRageRaceLogic::OnPostCrashReset(CCarEntity *car)
 {
-    if (car->m_racer->progress.kind == 0) {
+    if (car->m_racer->progress.kind == RACERKIND_PLAYER) {
         int idx = car->m_racer->progress.playerIndex;
         m_timerB[idx] = 4.0f;
         m_timerC[idx] = 4.0f;
@@ -483,7 +486,7 @@ void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *victim, CRacer *attacker)
 // Slot 31: a player of the racing team who has crossed the line gets 3000 driving points.
 void CB3OnlineRoadRageRaceLogic::OnRaceCarFinished(CRacer *racer, int reason)
 {
-    if (racer->progress.kind == 0 && reason == FINISH_FINISHED && !racer->progress.finished) {
+    if (racer->progress.kind == RACERKIND_PLAYER && reason == FINISH_FINISHED && !racer->progress.finished) {
         if (g_game.current->mode->GetScoreModeFlags()) {
             AddPoints(racer->progress.points, 3000);
             AddPoints(racer->progress.drivingPoints, 3000);
@@ -494,7 +497,7 @@ void CB3OnlineRoadRageRaceLogic::OnRaceCarFinished(CRacer *racer, int reason)
 // FUNCTION: 0x000297e0
 int CB3OnlineRoadRageRaceLogic::GetHUDType()
 {
-    return 9;
+    return HUDTYPE_ONLINE_ROAD_RAGE;
 }
 
 // FUNCTION: 0x000297f0
@@ -526,7 +529,7 @@ int CB3OnlineRoadRageRaceLogic::AssignStartPositionIndex(int racerIndex)
     int order[6] = { 5, 4, 3, 0, 1, 2 };
     CRacer *racer = g_raceState.racers[racerIndex];
     const CPlayerKey *key;
-    if (racer->progress.kind != 2)
+    if (racer->progress.kind != RACERKIND_NETWORK)
         key = &g_localPlayerKey;
     else
         key = (const CPlayerKey *)((CNetPlayer *)racer->progress.ai)->LobbyName();

@@ -48,7 +48,7 @@ static __forceinline void ShowBuildMenu(CB3MyBurnoutProgressPage *screen)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     screen->m_list.pos = (unsigned short)screen->m_selection;
-    screen->m_list.count = 4;
+    screen->m_list.count = CB3MyBurnoutProgressPage::NUM_ENTRIES;
     CMenuItem *items = screen->m_items;
     items->text = g_textBank->strings[TEXT_PROGRESS_RACE];
     items->disabled = false;
@@ -76,7 +76,7 @@ bool CB3MyBurnoutProgressPage::Show()
         g_feFade.m_loading = false;
     }
     ShowBuildMenu(this);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_PROGRESS]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_PROGRESS]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[TEXT_HELP_PROGRESS];
@@ -84,28 +84,28 @@ bool CB3MyBurnoutProgressPage::Show()
     g_singleHelp.text = help;
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
-    g_widgetMgr.m_progress.Open(1);
+    g_widgetMgr.m_progress.Open(CB3ProgressComponent::MEDALS_RACE);
     int sel = m_selection;
     switch (sel) {
-    case 0:
+    case ENTRY_RACE:
         g_widgetMgr.m_progress.FreeSprites();
-        g_widgetMgr.m_progress.m_current = 1;
+        g_widgetMgr.m_progress.m_current = CB3ProgressComponent::MEDALS_RACE;
         g_widgetMgr.m_progress.Layout();
         RefreshPrompts();
         return true;
-    case 1:
+    case ENTRY_CRASH:
         g_widgetMgr.m_progress.FreeSprites();
-        g_widgetMgr.m_progress.m_current = 2;
+        g_widgetMgr.m_progress.m_current = CB3ProgressComponent::MEDALS_CRASH;
         g_widgetMgr.m_progress.Layout();
         RefreshPrompts();
         return true;
-    case 2:
+    case ENTRY_TOTAL:
         g_widgetMgr.m_progress.FreeSprites();
-        g_widgetMgr.m_progress.m_current = 0;
+        g_widgetMgr.m_progress.m_current = CB3ProgressComponent::MEDALS_ALL;
         g_widgetMgr.m_progress.Layout();
         RefreshPrompts();
         return true;
-    case 3:
+    case ENTRY_STATS:
         g_widgetMgr.m_progress.FreeSprites();
         break;
     }
@@ -114,15 +114,15 @@ bool CB3MyBurnoutProgressPage::Show()
 }
 
 // FUNCTION: 0x000804d0 ?Update@CB3MyBurnoutProgressPage@@UAEXXZ
-// Per-frame input of the menu: back leaves (phase 4), up/down move the cursor (re-laying out the grid
-// panel), accept on the last entry continues (phase 3).
+// Per-frame input of the menu: back leaves, up/down move the cursor (re-laying out the grid
+// panel), accept on the last entry opens the stats.
 void CB3MyBurnoutProgressPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
         return;
-    CPad *p = &g_onlinePlayers[g_onlineActivePlayer];
-    if (p->menu.rep[kMenuBack].pressed) {
-        g_feFade.m_result = 3;
+    CPad *pad = &g_onlinePlayers[g_onlineActivePlayer];
+    if (pad->menu.rep[kMenuBack].pressed) {
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -135,15 +135,15 @@ void CB3MyBurnoutProgressPage::Update()
         }
         return;
     }
-    if (p->menu.rep[kMenuUp].pressed && m_list.pos) {
+    if (pad->menu.rep[kMenuUp].pressed && m_list.pos) {
         m_list.pos--;
-    } else if (p->menu.rep[kMenuDown].pressed && m_list.pos + 1 < m_list.count) {
+    } else if (pad->menu.rep[kMenuDown].pressed && m_list.pos + 1 < m_list.count) {
         m_list.pos++;
     } else {
-        if (p->menu.rep[kMenuAccept].pressed && m_list.pos == 3) {
+        if (pad->menu.rep[kMenuAccept].pressed && m_list.pos == ENTRY_STATS) {
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 0;
+            g_feFade.m_result = CFeFade::RESULT_DONE_0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             if (!g_sfx.m_started) {
@@ -156,19 +156,20 @@ void CB3MyBurnoutProgressPage::Update()
         }
         return;
     }
+    // Another entry: its medals beside the menu.
     int selected = m_list.pos;
     m_selection = selected;
     switch (selected) {
-    case 0:
-        g_widgetMgr.m_progress.SetValue(1);
+    case ENTRY_RACE:
+        g_widgetMgr.m_progress.SetValue(CB3ProgressComponent::MEDALS_RACE);
         break;
-    case 1:
-        g_widgetMgr.m_progress.SetValue(2);
+    case ENTRY_CRASH:
+        g_widgetMgr.m_progress.SetValue(CB3ProgressComponent::MEDALS_CRASH);
         break;
-    case 2:
-        g_widgetMgr.m_progress.SetValue(0);
+    case ENTRY_TOTAL:
+        g_widgetMgr.m_progress.SetValue(CB3ProgressComponent::MEDALS_ALL);
         break;
-    case 3:
+    case ENTRY_STATS:
         g_widgetMgr.m_progress.FreeSprites();
         break;
     }
@@ -176,8 +177,8 @@ void CB3MyBurnoutProgressPage::Update()
 }
 
 // FUNCTION: 0x000806d0 ?RefreshPrompts@CB3MyBurnoutProgressPage@@
-// Closes the prompt widget (g_widgetMgr+0xD80) if it is open, then reopens it for the cursor item
-// (a word at +8): items 0..2 show it with 0x101, item 3 with 0x105.
+// Closes the prompt widget (g_widgetMgr+0xD80) if it is open, then reopens it for the selected entry: only STATS
+// can be opened, so only there it says "select".
 void CB3MyBurnoutProgressPage::RefreshPrompts()
 {
     if (g_widgetMgr.m_prompts.m_active)
@@ -185,11 +186,11 @@ void CB3MyBurnoutProgressPage::RefreshPrompts()
     int item = (unsigned short)m_list.pos;
     if (item < 0)
         return;
-    if (item > 2) {
-        if (item != 3)
+    if (item > ENTRY_TOTAL) {
+        if (item != ENTRY_STATS)
             return;
-        g_widgetMgr.m_prompts.Prepare(0x105, item);
+        g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, item);     // ENTRY_STATS is PADARROW_UP_DOWN too
         return;
     }
-    g_widgetMgr.m_prompts.Prepare(0x101, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CHANGE, PADARROW_UP_DOWN);
 }

@@ -44,64 +44,64 @@ inline float UnplacedConstants269(float r) { return r * krPopupWidth; }
 
 // FUNCTION: 0x000af7b0 ?Activate@CB3OnlineReadMailMenuPage@@
 // Makes the screen current: the title, the message, and a menu of four entries, or of one (leave) when the
-// sender's roster entry is of kind 1. The odd temporaries in both arms must stay.
+// message can't be answered. The odd temporaries in both arms must stay.
 bool CB3OnlineReadMailMenuPage::Activate()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
-    BuddyApiRefT *tmp7;
-    CMenuItem *tmp5;
+    BuddyApiRefT *buddyApi;
+    CMenuItem *closeItemB;
     SetCurrentScreen(this);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_FRIENDS]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_FRIENDS]);
     char single = false;
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     BuddyRosterT *entry;
     {
-        tmp7 = g_buddyClient.m_ref;
-        entry = BuddyApiFind(tmp7, g_menuFlow.m_onlineBuddies.m_name);
+        buddyApi = g_buddyClient.m_ref;
+        entry = BuddyApiFind(buddyApi, g_menuFlow.m_onlineBuddies.m_name);
     }
     if (entry) {
         single = (BuddyRosterIsNoReply(entry) == 1);
     }
     if (single) {
-        m_list.pos = 0;
+        m_list.pos = ROW_CLOSE;
         {
-            CMenuItem *tmp1;
+            CMenuItem *closeItem;
             m_list.count = 1;
-            CMenuItem *c0 = m_items;
-            c0[0].text = g_textBank->strings[TEXT_CLOSE];
+            CMenuItem *items = m_items;
+            items[ROW_CLOSE].text = g_textBank->strings[TEXT_CLOSE];
             {
-                tmp1 = ((CMenuItem *)c0);
+                closeItem = ((CMenuItem *)items);
             }
             {
-                tmp5 = c0;
-                tmp1[0].disabled = false;
-                ((CMenuItem *)tmp5)[0].isNew = false;
+                closeItemB = items;
+                closeItem[0].disabled = false;
+                ((CMenuItem *)closeItemB)[0].isNew = false;
             }
         }
     } else {
-        m_list.pos = 1;
-        m_list.count = 4;
-        m_items[1].text = g_textBank->strings[TEXT_REPLY];
-        m_items[1].disabled = false;
-        CMenuItem *tmp2 = m_items;
-        m_items[1].isNew = false;
-        tmp2[0].text = g_textBank->strings[TEXT_CLOSE];
-        tmp2 = m_items;
-        m_items[0].isNew = tmp2[0].disabled = false;
-        m_items[2].text = g_textBank->strings[TEXT_BLOCK_MAIL];
-        m_items[2].disabled = false;
-        m_items[2].isNew = false;
-        m_items[3].text = g_textBank->strings[TEXT_FEEDBACK];
-        m_items[3].disabled = false;
-        m_items[3].isNew = false;
+        m_list.pos = ROW_REPLY;
+        m_list.count = ROWS;
+        m_items[ROW_REPLY].text = g_textBank->strings[TEXT_REPLY];
+        m_items[ROW_REPLY].disabled = false;
+        CMenuItem *items = m_items;
+        m_items[ROW_REPLY].isNew = false;
+        items[ROW_CLOSE].text = g_textBank->strings[TEXT_CLOSE];
+        items = m_items;
+        m_items[ROW_CLOSE].isNew = items[ROW_CLOSE].disabled = false;
+        m_items[ROW_BLOCK].text = g_textBank->strings[TEXT_BLOCK_MAIL];
+        m_items[ROW_BLOCK].disabled = false;
+        m_items[ROW_BLOCK].isNew = false;
+        m_items[ROW_REPORT].text = g_textBank->strings[TEXT_FEEDBACK];
+        m_items[ROW_REPORT].disabled = false;
+        m_items[ROW_REPORT].isNew = false;
     }
     g_widgetMgr.m_vSelect.Setup(krMenuIndent, 240.0f, krMenuGapX, krMenuGapY, &m_list, m_items, false, 172.0f, false);
     g_widgetMgr.m_buddyReadMail.Prepare(g_menuFlow.m_onlineBuddies.m_name, g_menuFlow.m_onlineBuddies.m_date,
                                    g_menuFlow.m_onlineBuddies.m_text);
-    m_state = 0;
+    m_state = STATE_MENU;
     return true;
 }
 
@@ -112,36 +112,36 @@ void CB3OnlineReadMailMenuPage::Update()
         return;
 
     switch (m_state) {
-    case 0:
+    case STATE_MENU:
         UpdateMenu();
         break;
-    case 1:
+    case STATE_KEYBOARD:
         UpdateKeyboard();
         break;
-    case 2:
+    case STATE_BLOCKED:
         PollResultPrompt();
         break;
-    case 4:
+    case STATE_ASK_BLOCK:
         PollMutePrompt();
         break;
-    case 3:
+    case STATE_ASK_CLOSE:
         PollLeavePrompt();
         break;
-    case 5:
+    case STATE_SENDING:
         PollPrompt();
         break;
     }
 }
-void SentMailCallback(bool online, int index, int mode, void *user);
+void SentMailCallback(bool sent, int index, int error, void *user);
 
 // FUNCTION: 0x000af9e0
-// The answer was typed (called by the flow): in state 1 sends the text to the selected player, then waits on
-// the prompt (state 5); an empty text goes back to state 0. The two texts are the wrong way round: "sending the mail" (without a
+// The answer was typed (called by the flow): sends the text to the selected player, then waits on
+// the prompt; an empty text goes back to the menu. The two texts are the wrong way round: "sending the mail" (without a
 // button) when it could not be sent, "not delivered" while it is under way (SentMailCallback then replaces it).
 void CB3OnlineReadMailMenuPage::SendEnteredText()
 {
     switch (m_state) {
-    case 1:
+    case STATE_KEYBOARD:
         break;
     default:
         return;
@@ -160,23 +160,23 @@ void CB3OnlineReadMailMenuPage::SendEnteredText()
         if (error != 0) {
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
-            FeSetPrompt(0, g_textBank->strings[TEXT_SENDING_MAIL], 0xF, false);
+            FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_SENDING_MAIL], ANSWER_NONE, false);
         } else {
             if (g_widgetMgr.m_messageBox.m_active)
                 g_widgetMgr.m_messageBox.DoRelease();
-            FeSetPrompt(2, g_textBank->strings[TEXT_MAIL_NOT_DELIVERED], 0, false);
+            FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_MAIL_NOT_DELIVERED], ANSWER_OK, false);
         }
-        m_state = 5;
+        m_state = STATE_SENDING;
     } else {
-        m_state = 0;
+        m_state = STATE_MENU;
     }
 }
 
 // FUNCTION: 0x000afb60 ?PollPrompt@CB3OnlineReadMailMenuPage@@
 void CB3OnlineReadMailMenuPage::PollPrompt()
 {
-    if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
-        m_state = 0;
+    if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
+        m_state = STATE_MENU;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         g_widgetMgr.m_messageBox.DoRelease();
         PlayFeStartSound();
@@ -187,8 +187,8 @@ void CB3OnlineReadMailMenuPage::PollPrompt()
 void CB3OnlineReadMailMenuPage::CancelWait()
 {
     switch (m_state) {
-    case 1:
-        m_state = 0;
+    case STATE_KEYBOARD:
+        m_state = STATE_MENU;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         break;
     }
@@ -197,61 +197,60 @@ void CB3OnlineReadMailMenuPage::CancelWait()
 // FUNCTION: 0x000afc00
 // The message was sent, or not (callback of BuddyApiSendText): says so and clears the row flag of `index` in the
 // friends list if it is on screen. Each arm must keep its own FeSetPrompt call.
-void SentMailCallback(bool online, int index, int mode, void *user)
+void SentMailCallback(bool sent, int index, int error, void *user)
 {
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    if (!online) {
-        if (mode == 6)
-            FeSetPrompt(2, g_textBank->strings[TEXT_MAILBOX_FULL], 0, false);
+    if (!sent) {
+        if (error == ONLINEERROR_NO_SLOTS)      // here: the receiver's mailbox is full
+            FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_MAILBOX_FULL], ANSWER_OK, false);
         else
-            FeSetPrompt(2, g_textBank->strings[TEXT_MAIL_NOT_DELIVERED], 0, false);
+            FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_MAIL_NOT_DELIVERED], ANSWER_OK, false);
     } else {
-        FeSetPrompt(2, g_textBank->strings[TEXT_MAIL_SENT], 0, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_MAIL_SENT], ANSWER_OK, false);
     }
     if (index >= g_widgetMgr.m_buddyDisplay.m_scroll && index < g_widgetMgr.m_buddyDisplay.m_scroll + 9)
         g_widgetMgr.m_buddyDisplay.m_rows[index - g_widgetMgr.m_buddyDisplay.m_scroll].cell[1].draw = 0;
 }
 
 // FUNCTION: 0x000afcd0 ?UpdateMenu@CB3OnlineReadMailMenuPage@@
-// State 0, the menu: accept runs the highlighted entry (0 asks whether to leave, 1 opens the keyboard, 2 asks
-// whether to mute the sender, 3 goes to the report screen); back asks the leave question; up/down move the
+// The menu: accept runs the highlighted entry; back asks the leave question; up/down move the
 // cursor.
 void CB3OnlineReadMailMenuPage::UpdateMenu()
 {
     if (g_game.input.MenuAccept(0)) {
         switch (m_list.pos) {
-        case 1:
-            m_state = 1;
+        case ROW_REPLY:
+            m_state = STATE_KEYBOARD;
             g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
             g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_CHAT);
             break;
-        case 0: {
-            m_state = 3;
+        case ROW_CLOSE: {
+            m_state = STATE_ASK_CLOSE;
             const unsigned short *text = g_textBank->strings[TEXT_CLOSING_DELETES_MAIL];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[4].first <= 9)
-                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[4].first]];
-            if (g_promptButtons[4].second <= 9)
-                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[4].second]];
-            g_widgetMgr.m_messageBox.SetPromptTexts(4, text, button1, button2, 1, false);
+            if (g_promptButtons[MSGBOX_OK_CANCEL].first <= 9)
+                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK_CANCEL].first]];
+            if (g_promptButtons[MSGBOX_OK_CANCEL].second <= 9)
+                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK_CANCEL].second]];
+            g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK_CANCEL, text, button1, button2, ANSWER_CANCEL, false);
             break;
         }
-        case 2: {
-            m_state = 4;
+        case ROW_BLOCK: {
+            m_state = STATE_ASK_BLOCK;
             const unsigned short *text = g_textBank->strings[TEXT_ASK_BLOCK_MESSAGES];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[7].first <= 9)
-                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[7].first]];
-            if (g_promptButtons[7].second <= 9)
-                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[7].second]];
-            g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, false);
+            if (g_promptButtons[MSGBOX_YES_NO].first <= 9)
+                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].first]];
+            if (g_promptButtons[MSGBOX_YES_NO].second <= 9)
+                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].second]];
+            g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_YES_NO, text, button1, button2, ANSWER_NO, false);
             break;
         }
-        case 3:
-            g_feFade.m_result = 0x26;
+        case ROW_REPORT:
+            g_feFade.m_result = CFeFade::RESULT_REPORT_SENDER;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -262,12 +261,12 @@ void CB3OnlineReadMailMenuPage::UpdateMenu()
         const unsigned short *text = g_textBank->strings[TEXT_CLOSING_DELETES_MAIL];
         const unsigned short *button1 = 0;
         const unsigned short *button2 = 0;
-        if (g_promptButtons[4].first <= 9)
-            button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[4].first]];
-        if (g_promptButtons[4].second <= 9)
-            button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[4].second]];
-        g_widgetMgr.m_messageBox.SetPromptTexts(4, text, button1, button2, 1, false);
-        m_state = 3;
+        if (g_promptButtons[MSGBOX_OK_CANCEL].first <= 9)
+            button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK_CANCEL].first]];
+        if (g_promptButtons[MSGBOX_OK_CANCEL].second <= 9)
+            button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[MSGBOX_OK_CANCEL].second]];
+        g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_OK_CANCEL, text, button1, button2, ANSWER_CANCEL, false);
+        m_state = STATE_ASK_CLOSE;
     } else if (g_game.input.MenuUp(0) && m_list.pos != 0) {
         m_list.pos--;
     } else if (g_game.input.MenuDown(0) && m_list.pos + 1 < m_list.count) {
@@ -276,7 +275,7 @@ void CB3OnlineReadMailMenuPage::UpdateMenu()
 }
 
 // FUNCTION: 0x000aff30 ?UpdateKeyboard@CB3OnlineReadMailMenuPage@@
-// State 1, the keyboard (widget 0xF40): its input; back returns to state 0. Left must be this loop, and the rest
+// The keyboard's input; back returns to the menu. Left must be this loop, and the rest
 // one else-if chain without `return` in its arms.
 void CB3OnlineReadMailMenuPage::UpdateKeyboard()
 {
@@ -286,7 +285,7 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
     g_game.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
-        if (p && p->menu.rep[0].pressed) {
+        if (p && p->menu.rep[kMenuLeft].pressed) {
             w.SelectNextLeft();
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_KBMOVE, 0.3f, 1.0f, false, 0.0f);
             return;
@@ -316,7 +315,7 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
         CPad *p = pads[i];
         bool pressed = false;
         if (p)
-            pressed = p->menu.rep[14].pressed != 0;
+            pressed = p->menu.rep[kMenuBlack].pressed != 0;
         if (pressed) {
             w.SelectSymbols();
             g_sfx.PlayKbSelect();
@@ -328,7 +327,7 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
         CPad *p = pads[i];
         bool pressed = false;
         if (p)
-            pressed = p->menu.rep[15].pressed != 0;
+            pressed = p->menu.rep[kMenuWhite].pressed != 0;
         if (pressed) {
             g_sfx.PlayKbSelect();
             w.SelectAccents();
@@ -336,7 +335,7 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
         }
     }
     if (g_game.input.MenuBack(0)) {
-        m_state = 0;
+        m_state = STATE_MENU;
         w.Show(false, 0);
     }
     }
@@ -345,10 +344,10 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
 // FUNCTION: 0x000b0160 ?PollResultPrompt@CB3OnlineReadMailMenuPage@@
 void CB3OnlineReadMailMenuPage::PollResultPrompt()
 {
-    if (g_widgetMgr.m_messageBox.Poll(0, true) == 0) {
+    if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
         g_feFade.m_startFlag = false;
         g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
+        g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         PlayFeStartSound();
@@ -357,22 +356,22 @@ void CB3OnlineReadMailMenuPage::PollResultPrompt()
 
 // FUNCTION: 0x000b01f0 ?MailBanBuddyCallback@@YAX_NPAX@Z
 // The sender was muted, or not (callback of BuddyApiMute; 0xB0270 stores it at 0x57C2BC): says so.
-void MailBanBuddyCallback(bool variant, void *user)
+void MailBanBuddyCallback(bool worked, void *user)
 {
     g_widgetMgr.m_messageBox.DoRelease();
-    if (variant)
-        FeSetPrompt(2, g_textBank->strings[TEXT_MESSAGES_BLOCKED], 0, false);
+    if (worked)
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_MESSAGES_BLOCKED], ANSWER_OK, false);
     else
-        FeSetPrompt(2, g_textBank->strings[TEXT_MESSAGES_NOT_BLOCKED], 0, false);
+        FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_MESSAGES_NOT_BLOCKED], ANSWER_OK, false);
 }
 
 // FUNCTION: 0x000b0270
-// State 4, the mute question: yes mutes the sender (name at g_menuFlow+0x71E) and waits for the answer (state 2),
+// The mute question: yes mutes the sender (name at g_menuFlow+0x71E) and waits for the answer,
 // no goes back to the menu.
 void CB3OnlineReadMailMenuPage::PollMutePrompt()
 {
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
-    case 4: {
+    case ANSWER_YES: {
         g_buddyClient.m_muteDone = MailBanBuddyCallback;
         g_buddyClient.m_muteUser = this;
         int error = BuddyTranslateError(BuddyApiMute(g_buddyClient.m_ref,
@@ -383,35 +382,35 @@ void CB3OnlineReadMailMenuPage::PollMutePrompt()
             BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_menuFlow.m_onlineBuddies.m_name);
             if (entry)
                 BuddyRosterFreeMsgs(entry, error);
-            FeSetPrompt(0, g_textBank->strings[TEXT_BLOCKING_MESSAGES], 0xF, false);
+            FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_BLOCKING_MESSAGES], ANSWER_NONE, false);
         } else {
-            FeSetPrompt(2, g_textBank->strings[TEXT_MESSAGES_NOT_BLOCKED], 0, false);
+            FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_MESSAGES_NOT_BLOCKED], ANSWER_OK, false);
         }
-        m_state = 2;
+        m_state = STATE_BLOCKED;
         break;
     }
-    case 5:
-        m_state = 0;
+    case ANSWER_NO:
+        m_state = STATE_MENU;
         g_widgetMgr.m_messageBox.DoRelease();
         break;
     }
 }
 
 // FUNCTION: 0x000b03b0 ?PollLeavePrompt@CB3OnlineReadMailMenuPage@@
-// State 3, the leave question: yes leaves the screen, no goes back to the menu.
+// The leave question: OK leaves the screen, cancel goes back to the menu.
 void CB3OnlineReadMailMenuPage::PollLeavePrompt()
 {
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
-    case 0:
-        g_feFade.m_result = 1;
+    case ANSWER_OK:
+        g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_pad = g_game.input.acceptPad;
         PlayFeStartSound();
         break;
-    case 1:
-        m_state = 0;
+    case ANSWER_CANCEL:
+        m_state = STATE_MENU;
         g_widgetMgr.m_messageBox.DoRelease();
         return;
     }

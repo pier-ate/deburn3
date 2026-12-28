@@ -157,6 +157,8 @@ extern const SFxListInfo g_fxListInfo[3] = { { 126, "coronaglow" }, { 72, "coron
 #include "audio/trackaudio.h"
 #include "vehicle/playercar.h"
 #include "vehicle/looseobjects.h"       // CCollidingBody
+#include "vehicle/entitytable.h"        // SLOTTYPE_
+#include "world/eventmarkers.h"         // PICKUP_
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"              // g_slotCars
 #include "game/racers.h"
@@ -640,13 +642,13 @@ void __stdcall FxWreckedCarSmoke(CB3EffectsManager *fxArg, SFxCrashCarEx *carArg
     if (racer->progress.crashing)
         return;
     unsigned char state = car->driverKind;
-    int kind = (state != 1) + 0x12;
+    int kind = (state != DRIVERKIND_LOCAL) + 0x12;
     CVec2 uv(0.0f, krHalfFrame);
     const SCarDefinition *def = car->def;
     CMatrix m;
     m = def->m;
     CVec4 pos, dir, pt, old, step;      // must be shared by both arms
-    if (state == 1) {
+    if (state == DRIVERKIND_LOCAL) {
         const SCarPartModel *block = def->model;    // `racer` and `block` must stay named
         const float *e = &block->boxMax.x;         // the body's box: e[0..2] one corner, e[4..6] the other (boxMin)
         dir = car->vel;
@@ -775,7 +777,7 @@ void SFxCrashCarEx::UpdateEffects(CB3EffectsManager *fx)
     SFxPoints pts;
     ReadFxPoints(def->light, &pts);
     char sel;
-    if (driverKind == 1)
+    if (driverKind == DRIVERKIND_LOCAL)
         sel = (unsigned char)playerRacer->progress.playerIndex;
     else
         sel = -1;
@@ -903,7 +905,7 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SCarBody *car, int wheelI
     off.y = krWheelLift;
     off.z = 0.0f;
     float scale = 0.0f;
-    bool wet = car->driverKind == 1;
+    bool wet = car->driverKind == DRIVERKIND_LOCAL;
     bool doAdd = w->active;
     bool active = w->active;
     int kind = w->kind;
@@ -923,11 +925,11 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SCarBody *car, int wheelI
     }
     if (w->active) {
         switch (w->mode) {
-        case 1:
+        case WHEEL_SPINS:
             doAdd = false;
-        case 2: case 3: case 5: case 6:
+        case WHEEL_SLIPS: case WHEEL_SKIDS: case 5: case WHEEL_REPLAY:
             scale = 1.0f;
-        case 4:
+        case WHEEL_DRIFTS:
             if (doAdd)
                 FxSkidAddPoint(&w->trail, &fxArg->skidMgr, 1, w->pos, w->nrm, mat);
         }
@@ -968,7 +970,7 @@ void __stdcall FxWheelEffect(CB3EffectsManager *fxArg, SCarBody *car, int wheelI
         CVec4 push;
         push = (*up * f) * krWheelPush;
         vel = Vec4Sub(vel, push);
-        if (w->mode == 1) {
+        if (w->mode == WHEEL_SPINS) {
             e = (vel * (0.0f - fx->m_frameTime)) * 0.2f;
             len = fx->m_frameTime * f * 0.2f;
         }
@@ -1938,24 +1940,25 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
     SFxHitSlot *s = g_fxHitSlots;
     for (int n = g_numEntities; n; n--) {
         // s->type must be read at every use, not kept in a local.
-        if ((s->type == 2 || s->type == 0 || s->type == 1 || s->type == 4 || s->type == 6 || s->type == 7) && !s->dead) {
+        if ((s->type == SLOTTYPE_PLAYER_CAR || s->type == SLOTTYPE_AI_CAR || s->type == SLOTTYPE_NETWORK_CAR
+             || s->type == SLOTTYPE_WRECK || s->type == SLOTTYPE_LOOSE_PROP || s->type == SLOTTYPE_PART) && !s->dead) {
             CCollidingBody *car = s->car;
             if (((SCarBody *)car)->contactKind) {
                 switch (s->type) {
-                case 2:
+                case SLOTTYPE_PLAYER_CAR:
                     FxRacerEffects(car, fx, true);
                     break;
-                case 0:
-                case 1:
+                case SLOTTYPE_AI_CAR:
+                case SLOTTYPE_NETWORK_CAR:
                     FxRacerEffects(car, fx, false);
                     break;
-                case 4:
+                case SLOTTYPE_WRECK:
                     FxSlidingCar(fx, car);
                     break;
-                case 6:
+                case SLOTTYPE_LOOSE_PROP:
                     ((SFxHitCar *)car)->HitSound(fx, PropKind(car));
                     break;
-                case 7: {
+                case SLOTTYPE_PART: {
                     unsigned char kind = car->Part()->m_partKind;
                     if (kind == LOOSEPART_WHEEL) {  // the sound only (0x183B08)
                         g_trackAudio.PlayWheelHit(true, &car->m_matrix->row[3], car->m_hitStrength);
@@ -1970,7 +1973,7 @@ void __stdcall FxUpdateContacts(CB3EffectsManager *fx)
                 }
                 }
             }
-            if (s->type == 7)
+            if (s->type == SLOTTYPE_PART)
                 FxTrailSparks(fx, (SCarBody *)s->car);
         }
         s++;
@@ -1992,10 +1995,10 @@ static __forceinline void FxImpactSpray(int kind, SCarBody *car, void *arg, cons
 {
     float h = p.y - car->def->m.row[3].y + car->damage->groundDist;
     switch (kind) {
-    case 3:
-    case 5:
-    case 6:
-    case 8: {
+    case PROPSOUND_METAL_BOX:
+    case PROPSOUND_METAL_BARRIER:
+    case PROPSOUND_SIGNPOST:
+    case 8: {                           // a part of a car
         float f;
         if (isPlayer)
             f = 1.5f;
@@ -2074,42 +2077,42 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair)
         s = a;
     }
     switch (p->m_type) {
-    case 0:
+    case SLOTTYPE_AI_CAR:
         if (((SFxPhysicsFlag *)p->m_car)->m_fullPhysics == 0)
             return;
-    case 1:
-        if (p->m_type == 1) {
+    case SLOTTYPE_NETWORK_CAR:
+        if (p->m_type == SLOTTYPE_NETWORK_CAR) {
             if (*(unsigned char *)&((CPlayerCar *)p->m_car)->m_input->m_localPhysics == 0)
                 return;
         }
-    case 2: {
+    case SLOTTYPE_PLAYER_CAR: {
         SCarBody *pc = (SCarBody *)p->m_car;
         if (pc->racer->progress.stoppedCrashing != 0)
             return;
         switch (s->m_type) {
-        case 0:
+        case SLOTTYPE_AI_CAR:
             if (((SFxPhysicsFlag *)s->m_car)->m_fullPhysics == 0)
                 return;
-        case 1:
-            if (s->m_type == 1) {
+        case SLOTTYPE_NETWORK_CAR:
+            if (s->m_type == SLOTTYPE_NETWORK_CAR) {
                 if (*(unsigned char *)&((CPlayerCar *)s->m_car)->m_input->m_localPhysics == 0)
                     return;
             }
-        case 2:
+        case SLOTTYPE_PLAYER_CAR:
             if (((SCarBody *)s->m_car)->racer->progress.stoppedCrashing != 0)
                 return;
             CallFxHitCars((const SFxHitSrcB *)pair, pc, fx, (SCarBody *)s->m_car);
             break;
-        case 3:
-        case 4:
+        case SLOTTYPE_TRAFFIC:
+        case SLOTTYPE_WRECK:
             CallFxHitEffects((const SFxHitSrc *)pair, pc, fx, (SFxHitEnt *)s);
             break;
-        case 5:
+        case SLOTTYPE_PROP:
             break;
-        case 6:
+        case SLOTTYPE_LOOSE_PROP:
             FxImpact(pc, fx, (const CPlayerCar *)s->m_car, &pair->m_pos, PropKind(s->m_car));
             break;
-        case 7:
+        case SLOTTYPE_PART:
             FxImpactBody(pc, fx, (const CPlayerCar *)s->m_car, &pair->m_pos, 8);
             HitCarSound(s->m_car, s->m_car->m_hitStrength);
             break;
@@ -2118,24 +2121,24 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair)
         }
         break;
     }
-    case 3:
-    case 4:
-    case 5:
+    case SLOTTYPE_TRAFFIC:
+    case SLOTTYPE_WRECK:
+    case SLOTTYPE_PROP:
         break;
-    case 6:
+    case SLOTTYPE_LOOSE_PROP:
         switch (s->m_type) {
-        case 6: {
+        case SLOTTYPE_LOOSE_PROP: {
             float t = pair->m_t;
             break;
         }
-        case 7:
+        case SLOTTYPE_PART:
             HitCarSound(s->m_car, pair->m_t);
             break;
         default:
             break;
         }
         break;
-    case 7: {
+    case SLOTTYPE_PART: {
         float t = pair->m_t;
         break;
     }
@@ -2254,7 +2257,7 @@ void __stdcall FxHitCars(const SFxHitSrcB *src, SCarBody *carA, CB3EffectsManage
         }
         if (alt) {
             SCarBody *pc = carB;
-            if (carA->driverKind == 1)
+            if (carA->driverKind == DRIVERKIND_LOCAL)
                 pc = carA;
             p = FxPlacePos(pc, &p);
         }
@@ -2320,7 +2323,7 @@ void __stdcall FxHitEffects(SCarBody *car, const SFxHitSrc *src, CB3EffectsManag
     } else
         k = 0.0f;
     int n;
-    if (e->kind == 3)
+    if (e->kind == SLOTTYPE_TRAFFIC)
         n = 0;
     else {
         float dist = src->dist;
@@ -2332,7 +2335,7 @@ void __stdcall FxHitEffects(SCarBody *car, const SFxHitSrc *src, CB3EffectsManag
             n = (int)((dist - krSteamNear) * 0.00075129536f);  // 0x3A44F294 at 0x3B1714 (0.000751295f is 0x3A44F28E)
     }
     float h;
-    if (e->kind == 3)
+    if (e->kind == SLOTTYPE_TRAFFIC)
         h = p.y - ((SFxHitTraffic *)e->car)->m_posY;
     else
         h = (car->damage->groundDist + p.y) - car->def->m.row[3].y;
@@ -2457,7 +2460,7 @@ void SFxCrashCarEx::DoBurningSparks(CB3EffectsManager *fxArg, SFxPoints pts)
         g_fxFireSys.SpawnFireBurst(&p, &up, &vel);
         car->damage->pending &= 0xFB;
     }
-    if (car->driverKind == 1)
+    if (car->driverKind == DRIVERKIND_LOCAL)
         age *= 0.5f;
     else
         age *= 1.3333334f;
@@ -2876,7 +2879,7 @@ void __stdcall FxScrapeSparks(CB3EffectsManager *fxArg, SCarBody *car)
     float heat = car->hitStrength;
     float speed = ((CPlayerCar *)car)->VelocityAt(&pos).Length();
     (void)speed;
-    if (car->partKind == 2) {
+    if (car->partKind == LOOSEPART_PAYLOAD) {
         CVec4 vel2;
         vel2 = ((CPlayerCar *)car)->VelocityAt(&pos);
         CVec4 negUp = -up;
@@ -2979,22 +2982,22 @@ void __stdcall FxBurstRequest(CB3EffectsManager *fx, SFxBurstReq *req)
     CVec4 vel;
     vel.v = ((const SCarBody *)g_slotCars[req->slot].car)->vel.v;
     switch (req->rec->type) {
-    case 0: case 3: case 5:
+    case PICKUP_BOOST: case PICKUP_CASH_3: case PICKUP_MULTIPLIER_1:
         k = 3;
         break;
-    case 1: case 7:
+    case PICKUP_CASH_1: case PICKUP_CRASHBREAKER:
         k = 2;
         break;
-    case 2:
+    case PICKUP_CASH_2:
         k = 5;
         break;
-    case 4:
+    case PICKUP_HEARTBREAKER:
         k = 1;
         break;
-    case 6:
+    case PICKUP_MULTIPLIER_2:
         k = 4;
         break;
-    case 8:
+    case PICKUP_STEAL:
         return;
     }
     // The speed clamp of SpawnSparkBurst; the game computes it and does not use it.
@@ -3391,7 +3394,7 @@ void SFxHitCar::SpawnBodyScrapeSparks(int fxArg, const void *tblArg)
         start = S2;
         dir = FxNegate(dir);
     }
-    if (car->driverKind == 1)
+    if (car->driverKind == DRIVERKIND_LOCAL)
         start = FxPlacePos(car, &start);
     SpawnSparkBurst(&vel, (CB3EffectsManager *)f, &start, &dir, amt, hh, flag);
 }
@@ -3417,9 +3420,9 @@ void __stdcall SpawnImpactSparks(void *arg, const CVec4 *p, const CVec4 *vel1, C
 // Starts the bluish white flash over the whole screen (0.8 s) if none runs.
 void ArmTimer(CScreenFlash *t)
 {
-    if (t->m_mode == 0) {
+    if (t->m_mode == CScreenFlash::FLASH_NONE) {
         t->m_time = 0.0f;
-        t->m_mode = 2;
+        t->m_mode = CScreenFlash::FLASH_BLUISH;
         t->m_duration = 0.8f;
     }
 }

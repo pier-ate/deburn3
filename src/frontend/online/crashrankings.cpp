@@ -49,9 +49,9 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID crashEvent)
         text = index + TEXT_CRASH_EVENT_NAME_CAPITALS;
     else
         text = TEXT_LOBBY_INVALID_GAME_ID;
-    g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[text]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[text]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x145, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     m_list.pos = 0;
     m_list.count = 2;
@@ -77,7 +77,7 @@ void CB3OnlineCrashRecordsMenuPage::Update()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            OnlineScreenBack(3);
+            OnlineScreenBack(CFeFade::RESULT_BACK);
             return;
         }
         if (g_game.input.MenuUp(0) && m_list.pos != 0) {
@@ -87,6 +87,6 @@ void CB3OnlineCrashRecordsMenuPage::Update()
         if (g_game.input.MenuDown(0) && m_list.Next())
             return;
         if (g_game.input.MenuPressedY(0))
-            OnlineScreenBack(0x24);
+            OnlineScreenBack(CFeFade::RESULT_FRIENDS_LIST);
     }
 }

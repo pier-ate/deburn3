@@ -291,16 +291,16 @@ static __forceinline void CopyRects(CFeTallyObj *t, int i, const CFeSpriteDef *s
 static __forceinline void PlayModeCue(int mode)
 {
     switch (mode) {
-    case 1: case 2: case 3:
+    case TALLYAWARD_5000: case TALLYAWARD_10000: case TALLYAWARD_20000:
         g_sfx.PlayCashBonus();
         break;
-    case 4:
+    case TALLYAWARD_CRASHBREAKER:
         g_sfx.PlayCBreak();
         break;
-    case 5: case 6:
+    case TALLYAWARD_DOUBLE: case TALLYAWARD_FOUR_TIMES:
         g_sfx.PlayMulti();
         break;
-    case 7:
+    case TALLYAWARD_HEARTBREAKER:
         g_sfx.PlayHBreak();
         break;
     }
@@ -320,7 +320,7 @@ static __forceinline void TallySetParent(CFeTallyObj *t, int parent)
         t->m_bannerText = t->m_dict->Alloc(parent, t->m_layerA);
 }
 
-// The centre row shows `text` (FeTallySetMode mode 5).
+// The centre row shows `text` (TALLYMODE_POINTS of FeTallySetMode).
 static __forceinline void TallyShowCentre(CFeTallyObj *t, int parent, const wchar_t *text)
 {
     if (!t->m_sprite[0] && text)
@@ -334,7 +334,7 @@ static __forceinline void TallyShowCentre(CFeTallyObj *t, int parent, const wcha
     t->m_banner = 1;
 }
 
-// The left and right rows show `text` and `text2` (FeTallySetMode mode 6).
+// The left and right rows show `text` and `text2` (TALLYMODE_POINTS_PAIR).
 static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2)
 {
     for (int i = 0; i < 2; i++) {
@@ -362,9 +362,9 @@ static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_
     }
 }
 
-struct STallySide { int row, player; };     // case 6's loop position; row is never used
+struct STallySide { int row, player; };     // TALLYSTEP_PAY_BONUSES' loop position; row is never used
 
-// The banner of step 8. Must stay a helper.
+// The banner "HEARTBREAKER". Must stay a helper.
 static __forceinline void TallyShowPrompt(CFeTallyObj *t, int parent, const wchar_t *text)
 {
     TallySetParent(t, parent);
@@ -372,29 +372,28 @@ static __forceinline void TallyShowPrompt(CFeTallyObj *t, int parent, const wcha
     ShowPrompt(t, text, 4, &kTallyWhite);
 }
 
-// Steps 19 and 20: the total as a money amount in the middle. Must be called in both cases, not once after the switch.
+// The total, or both players' total, as a money amount in the middle. Must be called in both cases, not once after the switch.
 static __forceinline void TallyShowPoints(CB3AftermathComponent *w, int points)
 {
-    unsigned short *s = g_feFade.m_strings.m_next;
+    unsigned short *text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x10;
-    FormatMoney(s, points);
-    FeTallySetMode(TallyOf(w), TallyLayer(w), s, 0, 5, 0, 0);
+    FormatMoney(text, points);
+    FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, TALLYMODE_POINTS, 0, 0);
     g_sfx.PlayTallySwoosh(1.0f, 1.0f);
     g_sfx.PlayCashBonus();
 }
 void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int inv, int inv2);
 
 // FUNCTION: 0x000b5d80 ?TallyStartRow@@
-// Starts step `type` of the tally: notes the start time and the duration, shows the texts and icons of
-// the step and plays its sound. `arg` and `extra` come from the queue of the caller (0x72FE0): mostly the bonuses of
-// player 1 and 2. Steps: 3 adds two small icons, 4 / 5 count the points of a bonus, 6 pays them into the money bar,
-// 9 to 13 the multipliers, 14 to 16 a stolen score, 17 the medal, 18 who won, 19 / 20 the total; 0, 7, 8 are banners.
-// Step 17 passes an unset text for any other award, as the game does.
+// Starts step `type` (ETallyStep) of the tally: notes the start time and the duration, shows the texts and icons of
+// the step and plays its sound. `arg` and `extra` (ETallyAward) come from the queue of the caller (0x72FE0): mostly the
+// bonuses of player 1 and 2.
+// TALLYSTEP_MEDAL passes an unset text for any other award, as the game does.
 void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int extra)
 {
     bool breakerFlag = g_breakerState.m_scoreStealer;
 #if defined(_M_IX86) && _MSC_VER < 1400
-    const wchar_t *textL;                                   // cases 5 and 17; case 17 passes it unset for some awards
+    const wchar_t *textL;                                   // TALLYSTEP_COUNT_BOTH and _MEDAL; the medal passes it unset for some awards
 #else
     const wchar_t *textL = 0;
 #endif
@@ -402,14 +401,15 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
     w->m_stepStart = g_audioTime;
     w->m_stepDuration = s_rowDuration[type];
     switch (type) {
-    case 0:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_CASH_BONUS], 0, 0, 0, 0);
+    // The cash bonuses: their banner, the small icons, then the points of one after the other.
+    case TALLYSTEP_CASH_BONUS:
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_CASH_BONUS], 0, TALLYMODE_BANNER, 0, 0);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
-    case 3:
+    case TALLYSTEP_ADD_ICONS:
         FeTallyAwardRows(arg, extra, w);
         return;
-    case 4: {
+    case TALLYSTEP_COUNT_ONE: {
         const wchar_t *text = (const wchar_t *)g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next += 0x10;
         FormatMoney((UTF16 *)text, w->AddPoints(arg, 0));
@@ -417,14 +417,14 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         int parent = t->m_root;
         TallySetParent(t, parent);
         TallyShowCentre(t, parent, text);
-        int row = ++w->m_countedIcon;
-        STallyAnim *anim = &((STallySprite *)w->m_rows[0][row])->anim;   // the game does not test for null here
-        anim->state = 0x18;
+        int counted = ++w->m_countedIcon;
+        STallyAnim *anim = &((STallySprite *)w->m_rows[0][counted])->anim;   // the game does not test for null here
+        anim->state = TALLYFX_SWELL | TALLYFX_NUMBER;
         anim->time = 0.0f;
         g_sfx.PlayCashBonus();
         return;
     }
-    case 5: {
+    case TALLYSTEP_COUNT_BOTH: {
         int *score = w->m_bonusPoints;
         const wchar_t *textR;
         if (arg || score[0] > 0) {
@@ -445,14 +445,15 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         int parent = t->m_root;
         TallySetParent(t, parent);
         TallyShowPair(t, parent, textL, textR);
-        int &rowIdx = w->m_countedIcon;
-        rowIdx++;
-        for (int k = 0; k < 10; k += 5)
-            RestartSprite(w->m_rows[0][rowIdx + k], 0x18);
+        int &counted = w->m_countedIcon;
+        counted++;
+        for (int rowStart = 0; rowStart < 10; rowStart += 5)    // the icon in both players' rows
+            RestartSprite(w->m_rows[0][counted + rowStart], TALLYFX_SWELL | TALLYFX_NUMBER);
         g_sfx.PlayCashBonus();
         return;
     }
-    case 6: {
+    // The sum of the bonuses goes into the money bar. After a stolen score the players' amounts are crossed.
+    case TALLYSTEP_PAY_BONUSES: {
         // ONLY-MATCHING: the counter is the second member of a struct; a plain int changes the loop
         STallySide side;
         for (side.player = 0; side.player < 2; side.player++) {
@@ -474,66 +475,68 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         g_sfx.PlayCashBonus();
         return;
     }
-    case 7:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_CASH_MULTIPLIER], 0, 0, 0, 0);
+    // The multipliers: their banner, then a big icon of each player's.
+    case TALLYSTEP_MULTIPLIER:
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_CASH_MULTIPLIER], 0, TALLYMODE_BANNER, 0, 0);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
-    case 8:
+    case TALLYSTEP_HEARTBREAKER:
         TallyShowPrompt(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_HEARTBREAKER]);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
-    case 9: {
-        int n = w->BonusTexture(arg);
+    case TALLYSTEP_ICON: {
+        int texture = w->BonusTexture(arg);
         CFeTallyObj *t = TallyOf(w);
         int parent = t->m_root;
         TallySetParent(t, parent);
         t->FreeSprites();
-        t->Rebuild(parent, n);
+        t->Rebuild(parent, texture);
         PlayModeCue(arg);
         return;
     }
-    case 10: {
-        int a = w->BonusTexture(extra);
-        int b = w->BonusTexture(arg);
+    case TALLYSTEP_ICON_PAIR: {
+        int rightTexture = w->BonusTexture(extra);
+        int leftTexture = w->BonusTexture(arg);
         CFeTallyObj *t = TallyOf(w);
         int parent = t->m_root;
         TallySetParent(t, parent);
         t->FreeSprites();
-        t->RebuildPair(b, parent, a);
+        t->RebuildPair(leftTexture, parent, rightTexture);
         PlayModeCue(arg);
         PlayModeCue(extra);
         return;
     }
-    case 11: {
-        int a = w->BonusTexture(extra);
-        int b = w->BonusTexture(arg);
+    case TALLYSTEP_PAIR_MEETS: {
+        int rightTexture = w->BonusTexture(extra);
+        int leftTexture = w->BonusTexture(arg);
         CFeTallyObj *t = TallyOf(w);
         int parent = t->m_root;
         TallySetParent(t, parent);
         t->FreeSprites();
-        t->RebuildPair(b, parent, a);
+        t->RebuildPair(leftTexture, parent, rightTexture);
         TallySetParent(t, TallyLayer(w));
         t->m_pairMeeting = 1;
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     }
-    case 12: {
+    // Both players have the same multiplier: it counts, and glows. Otherwise the ring strikes the icons out.
+    case TALLYSTEP_PAIR_RESULT: {
         CFeTallyObj *t = TallyOf(w);
         if (arg == extra && arg && extra) {
-            int n = w->BonusTexture(arg);
+            int texture = w->BonusTexture(arg);
             TallySetParent(t, t->m_root);
             int i = 0;
-            if (n) {
+            if (texture) {
                 do {
-                    RestartSprite((CFeSprite *)t->m_extra[i], 1);
+                    RestartSprite((CFeSprite *)t->m_extra[i], TALLYFX_GLOW);
                 } while (++i < 2);
             } else {
                 do {
-                    STallySprite *s = (STallySprite *)t->m_extra[i];
-                    if (s) {
-                        s->anim.state = 0x21;
-                        s->anim.ringed = 1;
-                        s->anim.time = 0.0f;
+                    STallySprite *icon = (STallySprite *)t->m_extra[i];
+                    if (icon) {
+                        icon->anim.state = TALLYFX_GLOW | TALLYFX_RING;
+                        icon->anim.ringed = 1;
+                        icon->anim.time = 0.0f;
                     }
                 } while (++i < 2);
             }
@@ -542,18 +545,19 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             TallySetParent(t, t->m_root);
             int i = 0;
             do {
-                STallySprite *s = (STallySprite *)t->m_extra[i];
-                if (s) {
-                    s->anim.state = 0x21;
-                    s->anim.ringed = 1;
-                    s->anim.time = 0.0f;
+                STallySprite *icon = (STallySprite *)t->m_extra[i];
+                if (icon) {
+                    icon->anim.state = TALLYFX_GLOW | TALLYFX_RING;
+                    icon->anim.ringed = 1;
+                    icon->anim.time = 0.0f;
                 }
             } while (++i < 2);
             g_sfx.PlayNMulti();
         }
         return;
     }
-    case 13: {
+    // The money bar shows the multiplied total.
+    case TALLYSTEP_PAY_MULTIPLIED: {
         if (breakerFlag) {
             if (arg)
                 g_helpBar.SetAmount(g_raceState.racerPool[1].progress.finalScore.crashTotal, false);
@@ -569,61 +573,63 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         TallySetParent(t, t->m_root);
         int i = 0;
         do {
-            RestartSprite((CFeSprite *)t->m_extra[i], 1);
+            RestartSprite((CFeSprite *)t->m_extra[i], TALLYFX_GLOW);
         } while (++i < 2);
-        int &rowIdx = w->m_countedIcon;
-        rowIdx++;
-        for (int k = 0; k < 10; k += 5)
-            RestartSprite(w->m_rows[0][rowIdx + k], 0x18);
+        int &counted = w->m_countedIcon;
+        counted++;
+        for (int rowStart = 0; rowStart < 10; rowStart += 5)
+            RestartSprite(w->m_rows[0][counted + rowStart], TALLYFX_SWELL | TALLYFX_NUMBER);
         return;
     }
-    case 14:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_STEALER_ACTIVATED], 0, 0xc,
+    // A stolen score: the banner with the icon, the icon drops, and the two amounts change places.
+    case TALLYSTEP_STEALER:
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_STEALER_ACTIVATED], 0, TALLYMODE_ICON_BANNER,
                        (int)w->m_textures[7], 0);
         g_sfx.PlaySteal();
         return;
-    case 15:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), 0, 0, 0xd, 0, 0);
+    case TALLYSTEP_STEALER_DROPS:
+        FeTallySetMode(TallyOf(w), TallyLayer(w), 0, 0, TALLYMODE_DROP, 0, 0);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
-    case 16:
+    case TALLYSTEP_SWAP_SCORES:
         g_helpBar.SwapAmounts();
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         g_sfx.PlaySteal();
         return;
-    case 17: {
+    // The end: the medal, who won, or the total.
+    case TALLYSTEP_MEDAL: {
 #if defined(_M_IX86) && _MSC_VER < 1400
         int mode;                               // unset for other awards too: the game then passes what is in extra
 #else
         int mode = extra;
 #endif
         switch (arg) {                          // textL is left unset for other awards, as in the game
-        case 13:
+        case TALLYAWARD_GOLD:
             textL = g_textBank->strings[TEXT_CRASH_GOLD];
-            mode = 2;
+            mode = TALLYMODE_GOLD;
             g_engineDuckTime = g_worldTime + 0.25f;
             g_sfx.Play(g_sfx.m_gameBank, SOUND_MEDAL2, 1.0f, 1.0f, false, 0.0f);
             g_sfx.Play(g_sfx.m_gameBank, SOUND_SWOOSH, 0.7f, 1.0f, true, 0.0f);
             break;
-        case 12:
+        case TALLYAWARD_SILVER:
             textL = g_textBank->strings[TEXT_CRASH_SILVER];
-            mode = 3;
+            mode = TALLYMODE_SILVER;
             g_sfx.PlayMedal(1, false);
             break;
-        case 11:
+        case TALLYAWARD_BRONZE:
             textL = g_textBank->strings[TEXT_CRASH_BRONZE];
-            mode = 4;
+            mode = TALLYMODE_BRONZE;
             g_sfx.PlayMedal(2, false);
             break;
         }
         FeTallySetMode(TallyOf(w), TallyLayer(w), textL, 0, mode, 0, 0);
         return;
     }
-    case 18: {
+    case TALLYSTEP_WINNER: {
         const wchar_t *text;                    // must be one variable for all three arms
-        if (arg == 10) {
+        if (arg == TALLYAWARD_DRAW) {
             text = g_textBank->strings[TEXT_DRAW];
-        } else if (arg == 8) {
+        } else if (arg == TALLYAWARD_PLAYER1_WINS) {
             text = (const wchar_t *)g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 0x10;
             const UTF16 *fmt = g_textBank->strings[TEXT_WINS];
@@ -636,16 +642,16 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             CUniText name(g_raceState.racerPool[1].progress.name);
             FormatWithText((UTF16 *)text, fmt, name);
         }
-        FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, 0, 0, 0);
+        FeTallySetMode(TallyOf(w), TallyLayer(w), text, 0, TALLYMODE_BANNER, 0, 0);
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
         return;
     }
-    case 19:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_TOTAL_SCORE], 0, 0, 0, 0);
+    case TALLYSTEP_TOTAL:
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_TOTAL_SCORE], 0, TALLYMODE_BANNER, 0, 0);
         TallyShowPoints(w, g_localCrashScore);
         return;
-    case 20:
-        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_COMBINED_SCORE], 0, 0, 0, 0);
+    case TALLYSTEP_COMBINED_TOTAL:
+        FeTallySetMode(TallyOf(w), TallyLayer(w), g_textBank->strings[TEXT_COMBINED_SCORE], 0, TALLYMODE_BANNER, 0, 0);
         TallyShowPoints(w, g_localCrashScore + g_raceState.racerPool[1].progress.finalScore.crashTotal);
         return;
     default:
@@ -683,7 +689,7 @@ void CB3AftermathComponent::FreeRows()
 
 // FUNCTION: 0x000b6bb0
 // Adds a small icon for each player's bonus (A = player 1, B = player 2; 0 = none), plays the common sound and then
-// that of each bonus from 4 to 7. Player 2's icon gets the points of bonus A, as in the game.
+// that of a crashbreaker or multiplier. Player 2's icon gets the points of bonus A, as in the game.
 void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w)
 {
     if (modeA)
@@ -692,26 +698,26 @@ void FeTallyAwardRows(int modeA, int modeB, CB3AftermathComponent *w)
         w->AddTallyRow(false, w->BonusTexture(modeB), FeTallyPoints(modeA));
     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_CASH2, 1.0f, 1.0f, false, 0.2f);
     switch (modeA) {
-    case 4:
+    case TALLYAWARD_CRASHBREAKER:
         g_sfx.Play(g_sfx.m_gameBank, SOUND_CBREAK, 1.0f, 1.0f, false, 0.0f);
         break;
-    case 5:
-    case 6:
+    case TALLYAWARD_DOUBLE:
+    case TALLYAWARD_FOUR_TIMES:
         g_sfx.Play(g_sfx.m_gameBank, SOUND_MULTI, 1.0f, 1.0f, false, 0.0f);
         break;
-    case 7:
+    case TALLYAWARD_HEARTBREAKER:
         g_sfx.PlayHBreak();
         break;
     }
     switch (modeB) {
-    case 4:
+    case TALLYAWARD_CRASHBREAKER:
         g_sfx.Play(g_sfx.m_gameBank, SOUND_CBREAK, 1.0f, 1.0f, false, 0.0f);
         break;
-    case 5:
-    case 6:
+    case TALLYAWARD_DOUBLE:
+    case TALLYAWARD_FOUR_TIMES:
         g_sfx.Play(g_sfx.m_gameBank, SOUND_MULTI, 1.0f, 1.0f, false, 0.0f);
         break;
-    case 7:
+    case TALLYAWARD_HEARTBREAKER:
         g_sfx.PlayHBreak();
         break;
     }
@@ -753,7 +759,7 @@ void CB3AftermathComponent::AddTallyRow(bool first, int count, int points)
     *slot = (CFeSprite *)spr;
     SetupTallySprite(spr, &anchor, &pivot, &size, count, points);
     STallyAnim *anim = &((STallySprite *)*slot)->anim;
-    anim->state = 6;
+    anim->state = TALLYFX_SPIN | TALLYFX_BOUNCE;
     anim->time = 0.0f;
 }
 
@@ -763,13 +769,13 @@ int CB3AftermathComponent::BonusTexture(int mode)
 {
     int *textures = (int *)m_textures;
     switch (mode) {
-    case 1: return textures[0];
-    case 2: return textures[1];
-    case 3: return textures[2];
-    case 4: return textures[3];
-    case 5: return textures[4];
-    case 6: return textures[5];
-    case 7: return textures[6];
+    case TALLYAWARD_5000:         return textures[0];
+    case TALLYAWARD_10000:        return textures[1];
+    case TALLYAWARD_20000:        return textures[2];
+    case TALLYAWARD_CRASHBREAKER: return textures[3];
+    case TALLYAWARD_DOUBLE:       return textures[4];
+    case TALLYAWARD_FOUR_TIMES:   return textures[5];
+    case TALLYAWARD_HEARTBREAKER: return textures[6];
     default: return 0;
     }
 }
@@ -779,18 +785,18 @@ int CB3AftermathComponent::BonusTexture(int mode)
 int FeTallyPoints(int mode)
 {
     switch (mode) {
-    case 1:
-    case 4:
+    case TALLYAWARD_5000:
+    case TALLYAWARD_CRASHBREAKER:
         return 5000;
-    case 2:
+    case TALLYAWARD_10000:
         return 10000;
-    case 3:
+    case TALLYAWARD_20000:
         return 20000;
-    case 5:
+    case TALLYAWARD_DOUBLE:
         return 2;
-    case 6:
+    case TALLYAWARD_FOUR_TIMES:
         return 4;
-    case 7:
+    case TALLYAWARD_HEARTBREAKER:
         return -1;
     default:
         return 0;
@@ -803,14 +809,14 @@ int CB3AftermathComponent::AddPoints(int mode, int idx)
 {
     int *score = &m_bonusPoints[idx];
     switch (mode) {
-    case 2:
+    case TALLYAWARD_10000:
         *score += 10000;
         return *score;
-    case 3:
+    case TALLYAWARD_20000:
         *score += 20000;
         return *score;
-    case 1:
-    case 4:
+    case TALLYAWARD_5000:
+    case TALLYAWARD_CRASHBREAKER:
         *score += 5000;
         break;
     }

@@ -58,7 +58,14 @@ public:
     bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4): forwards twin of PrevEntry
     bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4): seeks back to the nearest unlocked entry
     int   IndexOfId(int id);            // 0xD84D0 (this EAX, id EDI): position of id in this region's list, -1 = none
-    bool  Prepare(int kind, int sel, int b);   // 0xD8530 (this EBX, three stack args, ret 0xC): opens the picker for a page; returns true
+    enum EOpenKind { OPEN_MAP = 0, OPEN_EVENT_LIST = 1 };       // Prepare's kind
+    enum EStart                         // Prepare's start
+    {
+        START_NEW           = 0,        // on the location with a new event
+        START_ZOOMED        = 1,        // the same with the zoom at its end; nobody passes it
+        START_KEEP_LOCATION = 2         // on the location that was open before
+    };
+    bool  Prepare(int kind, int region, int start);  // 0xD8530 (this EBX, three stack args, ret 0xC): opens the picker for a page; returns true
     int   CountEvents(int region, int slot);   // 0xD80E0 (this, region and slot on the stack, ret 0xC): lists the entries of the region on the slot's course, returns the unlocked count
     void  RefreshStatus();              // 0xD8400 (this on the stack, ret 4)
     bool  MovePrev();                   // 0xE1130 (this EAX)
@@ -103,8 +110,35 @@ public:
         int  index;                     // +0x0C number of the event or junction, -1 = none
     };
 
+    enum EView                          // m_viewState. Nothing sets 4
+    {
+        VIEW_INTRO       = 0,           // the flight down to the region
+        VIEW_CURSOR_MOVE = 1,           // the cursor's lines move to another location
+        VIEW_MAP         = 2,           // the player chooses a location
+        VIEW_EVENT_LIST  = 3,           // the player chooses an event of the location
+        VIEW_ZOOM_IN     = 5,           // from the map to the list
+        VIEW_ZOOM_OUT    = 6            // and back
+    };
+
+    enum EIntroPhase                    // m_introPhase, the flight down to the region. The three _HOLD phases are always jumped over
+    {
+        INTRO_FADE_IN     = 0,          // the first picture (m_introFront[0]) fades in and is zoomed into
+        INTRO_ZOOM_1      = 1,
+        INTRO_HOLD_1      = 2,
+        INTRO_ZOOM_1_LAST = 3,
+        INTRO_FADE_TO_2   = 4,          // the second picture fades in over it, both are zoomed into
+        INTRO_ZOOM_2      = 5,
+        INTRO_HOLD_2      = 6,
+        INTRO_SLOW_DOWN   = 7,          // the zoom into the second picture comes to rest
+        INTRO_HOLD_BACK   = 8,
+        INTRO_FADE_BACK   = 9,          // the pictures behind (m_introBack), the second fades in over the first
+        INTRO_FADE_MAP    = 10,         // the six tiles of the map fade in
+        INTRO_CURSOR      = 11,         // the lines of the cursor come in
+        INTRO_END         = 12
+    };
+
     char   m_pad0C[4];
-    CVec2  m_mapScale;                  // +0x010 scale of the whole map
+    CVec2  m_mapScale;                 // +0x010 scale of the whole map
     CVec2  m_zoomScale;                 // +0x018 scale and
     CVec2  m_zoomOffset;                // +0x020 offset of the map with the location's box filling the view
     CVec2  m_cursor;                    // +0x028 where the cursor's lines cross
@@ -177,7 +211,7 @@ public:
     int    m_numWithCar[28];            // +0x86C with a car still to win
     int    m_numJunctions;              // +0x8DC
     int    m_numLocations;              // +0x8E0
-    signed char m_viewState;                  // +0x8E4 0 intro, 1 the cursor moves, 2 choose a location, 3 its events, 5 zooms in, 6 zooms out
+    signed char m_viewState;            // +0x8E4 VIEW_INTRO ..
     signed char m_shownEntry;           // +0x8E5 -1 = none
     bool   m_isCrashJunction;                 // +0x8E6
     bool   m_listBuilt;                 // +0x8E7
@@ -195,6 +229,8 @@ public:
 // Sprite helpers (0xD6600-0xE21D0). A flash sprite is the 0x40-byte sprite of
 // the picker's highlight; its +0x20.. fields drive the blink.
 void FeSetPairAlpha(CFeSpritePair *pair, float alpha);            // 0xD6600 (pair EAX, alpha XMM0)
+
+enum { FLASH_NO_OUTLINE = 0x8F, FLASH_NO_NUMBER = 0xFF };   // CFeFlashParams::m_outlineIcon, m_number
 
 struct CFeFlashParams                   // +0x20, 0x18 bytes (copied as a unit)
 {
@@ -219,7 +255,7 @@ struct CFeFlashSprite
     void (*draw)(CFeFlashSprite *, void *);   // +0x3C
     void CopyFrom(const CFeFlashSprite *src);                     // 0xD76D0 (this EAX, src ECX)
     void Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
-              float m30, int m20, unsigned char b34, unsigned char b35, signed char b36);  // 0xD7610 (ret 0x18; the callers push b36 as -1)
+              float angle, int id, unsigned char icon, unsigned char outlineIcon, signed char number);  // 0xD7610 (ret 0x18; the callers push number as -1)
     void SetPhase(float unused, float t);                         // 0xD7730 (t XMM1)
 };
 float FeBlend(float t, int step);                                 // 0xDB480 (cdecl)

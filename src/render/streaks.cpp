@@ -141,9 +141,7 @@ static __forceinline float StreakLerp(float a, float b, float t)
 
 // FUNCTION: 0x00034130
 // Draws one ring of a type of particle: every live one moves on with its velocity and the type's acceleration, is projected to
-// the screen, sized and coloured by its age, faded near the clip planes and turned into one quad. The mode decides how the quad
-// is shaped and lit: 0 plain, 1 spinning, 2 lit by the angle to the sun, 3 = 1 + 2, 4 spinning with a light per corner, so
-// that it looks round, 5 flickering.
+// the screen, sized and coloured by its age, faded near the clip planes and turned into one quad, shaped and lit by the mode.
 void CStreak::DrawList(CStreakList *list)
 {
     const CStreak *s = this;
@@ -289,11 +287,11 @@ void CStreak::DrawList(CStreakList *list)
             CVec4 v;
             switch (s->mode)
             {
-            case 0:
+            case STREAKMODE_PLAIN:
                 StreakScale(colour, seg->outer);
                 colour.w = seg->v * colour.w;
                 break;
-            case 1:
+            case STREAKMODE_SPIN:
             {
                 a = seg->alpha * age * 6.2831855f;
                 float sn = Sin(a);
@@ -309,7 +307,7 @@ void CStreak::DrawList(CStreakList *list)
                 colour.w = seg->v * colour.w;
                 break;
             }
-            case 5:
+            case STREAKMODE_FLICKER:
             {
                 a = seg->alpha * age * 6.2831855f;
                 float sn = Sin(a);
@@ -334,7 +332,7 @@ void CStreak::DrawList(CStreakList *list)
                 colour.w = seg->v * colour.w;
                 break;
             }
-            case 2:
+            case STREAKMODE_LIT:
             {
                 float qy = pos.y / H;           // must stay one statement per operation: the compiler reorders `a / b * c`
                 float qx = pos.x / W;
@@ -352,7 +350,7 @@ void CStreak::DrawList(CStreakList *list)
                 colour.w = seg->v * colour.w;
                 break;
             }
-            case 3:
+            case STREAKMODE_LIT_SPIN:
             {
                 a = seg->alpha * age * 6.2831855f;
                 float sn = Sin(a);
@@ -381,7 +379,7 @@ void CStreak::DrawList(CStreakList *list)
                 colour.w = seg->v * colour.w;
                 break;
             }
-            case 4:
+            case STREAKMODE_LIT_PER_CORNER:
             {
                 v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
                 v.y = s->dirY * v.y;
@@ -433,7 +431,7 @@ void CStreak::DrawList(CStreakList *list)
             default:
                 break;
             }
-            if (s->mode != 4)
+            if (s->mode != STREAKMODE_LIT_PER_CORNER)
             {
                 unsigned int c = StreakPackColour(colour.x, colour.w * fade, colour.y, colour.z);
                 g_streakVerts[n + 3].colour = g_streakVerts[n + 2].colour = g_streakVerts[n + 1].colour = g_streakVerts[n].colour = c;
@@ -514,17 +512,17 @@ void CStreak::Init(int defIndex)
     streak->fF0 = streak->def->f78 * streak->life;
     streak->blend = streak->def->blend;
     switch (streak->def->mode) {
-    case 0:
-        streak->mode = streak->def->spins != 0;
+    case STREAKLIGHT_NONE:
+        streak->mode = streak->def->spins != 0;             // STREAKMODE_PLAIN or STREAKMODE_SPIN
         break;
-    case 1:
-        streak->mode = (streak->def->spins != 0) + 2;
+    case STREAKLIGHT_SUN:
+        streak->mode = (streak->def->spins != 0) + 2;       // STREAKMODE_LIT or STREAKMODE_LIT_SPIN
         break;
-    case 2:
-        streak->mode = 4;
+    case STREAKLIGHT_PER_CORNER:
+        streak->mode = STREAKMODE_LIT_PER_CORNER;
         break;
-    case 3:
-        streak->mode = 5;
+    case STREAKLIGHT_FLICKER:
+        streak->mode = STREAKMODE_FLICKER;
         break;
     }
 }

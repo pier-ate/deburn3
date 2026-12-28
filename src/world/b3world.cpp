@@ -352,23 +352,23 @@ bool __stdcall PrepareWorld(CB3World *mgr)
         return false;
     int &state = w->m_loadStep;
     switch (state) {
-    case 1: case 0x17: case 0x18:
+    case LOADSTEP_BEGIN: case LOADSTEP_READY: case LOADSTEP_RELEASED:
         ((IFlowNotify *)g_worldCameraManagers)->Notify(0xE, 0);
         ((IFlowNotify *)(g_worldCameraManagers + 0xC50))->Notify(0xE, 0);
         w->m_clock.Init();
         w->m_numPrepared = 0;
-        state = 2;
-    case 2:
-        state = 3;
-    case 3:                             // the event: grid, markers, traffic, road segments (world/eventdata.cpp)
+        state = WORLDSTEP_2;
+    case WORLDSTEP_2:
+        state = WORLDSTEP_EVENT;
+    case WORLDSTEP_EVENT:
         if (!w->m_event.Prepare())
             return false;
-        state = 4;
-    case 4:                             // the sounds
+        state = WORLDSTEP_SOUNDS;
+    case WORLDSTEP_SOUNDS:
         if (!g_worldAudioMgr.PrepareStep())
             return false;
-        state = 5;
-    case 5:                             // the racers' cars, one after the other
+        state = WORLDSTEP_CARS;
+    case WORLDSTEP_CARS:                // the racers' cars, one after the other
         for (int i = 0; i < g_netSession.m_numPlayers; i++)
             if (g_netSession.m_players[i])
                 g_netSession.m_players[i]->m_loading = 1;
@@ -378,8 +378,9 @@ bool __stdcall PrepareWorld(CB3World *mgr)
                 return false;
             w->m_numPrepared++;
         }
-        state = 6;
-    case 6:
+        state = WORLDSTEP_RACE_POSITION;
+    case WORLDSTEP_RACE_POSITION:
+        // The front end has no track: it shows two cars and needs nothing else.
         if (w->m_trackId == 0) {
             if (g_session != &g_tracker) {
                 CB3AICar *a = &w->m_aiCars[0], *b = &w->m_aiCars[1];
@@ -395,12 +396,12 @@ bool __stdcall PrepareWorld(CB3World *mgr)
             w->m_playerCars[0].m_watching = true;
             w->m_playerCars[1].m_watching = true;
         }
-        state = 7;
-    case 7:                             // the track's light and sky ("<track>enviro.dat")
+        state = WORLDSTEP_ENVIRONMENT;
+    case WORLDSTEP_ENVIRONMENT:         // the track's light and sky ("<track>enviro.dat")
         if (!g_environment.LoadStep())
             return false;
-        state = 8;
-    case 8: {                           // the traffic's paths, still without cars
+        state = WORLDSTEP_TRAFFIC_PATHS;
+    case WORLDSTEP_TRAFFIC_PATHS: {     // still without cars
         int laneBase = 0;
         for (int i = 0; i < w->m_numTrafficPaths; i++) {
             CTrafficPath *path = &w->m_trafficPaths[i];
@@ -412,33 +413,33 @@ bool __stdcall PrepareWorld(CB3World *mgr)
             path->ownIndex = (unsigned char)i;
             laneBase += table->count;
         }
-        state = 9;
+        state = WORLDSTEP_STATIC_TRACK;
     }
-    case 9:                             // "<track>static.dat"
+    case WORLDSTEP_STATIC_TRACK:        // "<track>static.dat"
         if (!PrepareStaticTrack(&w->m_track))
             return false;
-        state = 0xA;
-    case 0xA:
-        state = 0xB;
-    case 0xB:
-        state = 0xC;
-    case 0xC:
+        state = WORLDSTEP_A;
+    case WORLDSTEP_A:
+        state = WORLDSTEP_B;
+    case WORLDSTEP_B:
+        state = WORLDSTEP_CRASH_DIRECTOR;
+    case WORLDSTEP_CRASH_DIRECTOR:
         if (!PrepareCrashDirector(&w->m_crashDirector))
             return false;
-        state = 0xD;
-    case 0xD:                           // the models of the traffic
+        state = WORLDSTEP_TRAFFIC_MODELS;
+    case WORLDSTEP_TRAFFIC_MODELS:
         if (!w->m_traffic.UpdateLoad())
             return false;
-        state = 0xE;
-    case 0xE:                           // the camera's intro and after clips
+        state = WORLDSTEP_CAMERA_CLIPS;
+    case WORLDSTEP_CAMERA_CLIPS:        // the camera's intro and after clips
         if (!PrepareCameraBuffer())
             return false;
-        state = 0xF;
-    case 0xF:                           // 0xF-0x11: the first pieces of the streamed track, for each local player
+        state = WORLDSTEP_OPEN_STREAM;
+    case WORLDSTEP_OPEN_STREAM:         // then the first pieces of the streamed track, for each local player
         if (!w->m_streamPool.Open(w->m_trackId))
             return false;
-        state = 0x10;
-    case 0x10:
+        state = WORLDSTEP_STREAM_1;
+    case WORLDSTEP_STREAM_1:
         if (g_numLocalRacers == 2) {
             if (!w->m_streams[0].Start(true, 0))
                 return false;
@@ -446,16 +447,16 @@ bool __stdcall PrepareWorld(CB3World *mgr)
             if (!w->m_streams[0].Start(false, 0))
                 return false;
         }
-        state = 0x11;
-    case 0x11:
+        state = WORLDSTEP_STREAM_2;
+    case WORLDSTEP_STREAM_2:
         if (g_numLocalRacers == 2 && !w->m_streams[1].Start(true, 1))
             return false;
         w->m_streamPool.m_open = false;
-        state = 0x12;
-    case 0x12:
+        state = WORLDSTEP_CRASH_PROPS;
+    case WORLDSTEP_CRASH_PROPS:
         if (!CopyWorldStreamIndex(&w->m_crashProps))
             return false;
-        state = 0x13;
+        state = WORLDSTEP_LAST;
     default:
         break;
     }
@@ -493,7 +494,6 @@ finish:
                 SetRacerName(racer, g_racerNameTexts + racer->progress.playerIndex * 0x12);
             break;
         case RACERKIND_AI: {
-            // text ids 0x2FC.. (the bank's string table at +0x0C, 0xBF0 bytes in)
             SetRacerName(racer,
                               (const short *)g_textBank->strings[i - w->m_numPlayerCars + TEXT_DRIVER1]);
             break;
@@ -538,7 +538,7 @@ finish:
         if (RacerOf(w->m_racers[i])->progress.livesLeft)
             w->m_numActiveRacers++;
     SetUpTrackExtents(mgr);
-    state = 0x17;
+    state = LOADSTEP_READY;
     return true;
 }
 void UpdateTrafficSystem(void *traffic);                       // 0x001A20F0
@@ -641,7 +641,7 @@ extern int   g_cameraLoadStep;                                     // 0x0047A12C
 void ReleaseWorld(CB3World *mgr)
 {
     SEntityLayout *w = WorldMembers(mgr);
-    w->m_loadStep = 0x18;
+    w->m_loadStep = LOADSTEP_RELEASED;
     CRaceClock *clock = &w->m_clock;
     if (clock->m_running) {
         clock->Update();
@@ -664,7 +664,7 @@ void ReleaseWorld(CB3World *mgr)
         g_cameraLoadStep = 0;
         g_cameraBufferPtr = 0;
     }
-    if (g_memoryManager.mode == 2)
+    if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
         g_memoryManager.m_crashSharedCarData.busy = 2;
     else
         g_memoryManager.m_raceSharedCarData.busy = 2;

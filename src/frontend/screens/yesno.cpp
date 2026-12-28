@@ -47,7 +47,7 @@ bool CB3NFSConfirmPage::Activate()
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     g_widgetMgr.m_background.Open(1);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_EXTRAS]);   // +0x2F8C
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_EXTRAS]);   // +0x2F8C
     ShowPromptBar();
     g_widgetMgr.m_promptBar.Refresh();
     return true;
@@ -55,7 +55,7 @@ bool CB3NFSConfirmPage::Activate()
 
 static __forceinline void BackOut()
 {
-    g_feFade.m_result = 3;
+    g_feFade.m_result = CFeFade::RESULT_BACK;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -63,15 +63,15 @@ static __forceinline void BackOut()
 }
 
 // FUNCTION: 0x0007b7c0 ?Update@CB3NFSConfirmPage@@
-// The per-frame poll: while the prompt is up (phase 5), prompt answer 4 (accept) leaves the screen
-// with the start jingle, 5 or the back button leaves it with the back cue. BackOut must stay twice.
+// The per-frame poll: YES leaves the screen
+// with the start jingle, NO or the back button leaves it with the back cue. BackOut must stay twice.
 void CB3NFSConfirmPage::Update()
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
-        case 4:
+        case ANSWER_YES:
             g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 0;
+            g_feFade.m_result = CFeFade::RESULT_DONE_0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -81,7 +81,7 @@ void CB3NFSConfirmPage::Update()
             if (g_game.input.MenuBack(0))
                 BackOut();
             break;
-        case 5:
+        case ANSWER_NO:
             BackOut();
             break;
         }
@@ -89,7 +89,7 @@ void CB3NFSConfirmPage::Update()
 }
 
 // FUNCTION: 0x0007b8d0
-// Shows the question in the message box with YES and NO (kind 7).
+// Shows the question in the message box with YES and NO.
 void ShowPromptBar()     // must not be static: the linker's order file names it
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
@@ -98,14 +98,14 @@ void ShowPromptBar()     // must not be static: the linker's order file names it
     const unsigned short *text = strings[TEXT_ASK_LOSE_PROGRESS];                // +0x2310
     const unsigned short *button1 = 0;
     const unsigned short *button2 = 0;
-    if (g_promptButtons[7].first <= 9)
-        button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
-    if (g_promptButtons[7].second <= 9)
-        button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
-    g_widgetMgr.m_messageBox.SetPromptTexts(7, text, button1, button2, 5, true);
+    if (g_promptButtons[MSGBOX_YES_NO].first <= 9)
+        button1 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].first]];
+    if (g_promptButtons[MSGBOX_YES_NO].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[MSGBOX_YES_NO].second]];
+    g_widgetMgr.m_messageBox.SetPromptTexts(MSGBOX_YES_NO, text, button1, button2, ANSWER_NO, true);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x109, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
 }
 
 // Nothing reads these two, in the game either.

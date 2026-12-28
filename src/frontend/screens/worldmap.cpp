@@ -58,79 +58,79 @@ bool __stdcall RegionHasNewEvent(bool flag, SProfileRecord *record, int region);
 void CB3CrashNavPage::ShowTexts(bool state, bool title)
 {
     m_textBlank = state;
-    int idA, idB;
-    const unsigned short *a, *b;
+    int headingId, helpId;
+    const unsigned short *heading, *help;
     if (!state) {
         switch (m_page) {
-        case 0 :
-            idA = 0xE3;
-            idB = 0xE4;
+        case PAGE_GLOBE :
+            headingId = TEXT_SELECT_REGION;
+            helpId = TEXT_HELP_SELECT_REGION;
             break;
-        case 1 :
-            idA = 0xE8;
+        case PAGE_REGION_MAP :
+            headingId = TEXT_SELECT_LOCATION;
             switch (m_region) {
-            case 2 :
-                idB = 0xEC;
+            case REGION_AS :
+                helpId = TEXT_WELCOME_TO_FAR_EAST;
                 break;
-            case 1 :
-                idB = 0xEB;
+            case REGION_EU :
+                helpId = TEXT_WELCOME_TO_EUROPE;
                 break;
-            case 0 :
-                idB = 0xEA;
+            case REGION_US :
+                helpId = TEXT_WELCOME_TO_USA;
                 break;
             }
             break;
-        case 2 :
+        case PAGE_JUNCTION :
             {
                 int index = g_widgetMgr.m_satNav.m_entries[g_widgetMgr.m_satNav.m_sel].index;
-                idA = 0xF5;
+                headingId = TEXT_SELECT_EVENT;
                 if (g_widgetMgr.m_satNav.IsSelectedLocked()) {
-                    idB = (0xA15 + index);
+                    helpId = (0xA15 + index);       // what opens the junction; the first of these texts is 0xA16
                 } else {
-                    idB = EventText(index);
+                    helpId = EventText(index);
                 }
                 break;
             }
-        case 4 :
-            idA = 0xF5;
-            idB = GetEventTextId(g_widgetMgr.m_satNav.m_entries[g_widgetMgr.m_satNav.m_sel].index, g_widgetMgr.m_satNav.IsSelectedLocked());
+        case PAGE_TRACK :
+            headingId = TEXT_SELECT_EVENT;
+            helpId = GetEventTextId(g_widgetMgr.m_satNav.m_entries[g_widgetMgr.m_satNav.m_sel].index, g_widgetMgr.m_satNav.IsSelectedLocked());
             break;
         }
-        a = g_textBank->strings[idA];
-        b = g_textBank->strings[idB];
+        heading = g_textBank->strings[headingId];
+        help = g_textBank->strings[helpId];
     } else {
-        b = a = g_feBlankText;
+        help = heading = g_feBlankText;
     }
     if (title) {
         if (g_widgetMgr.m_heading.m_active) {
-            g_widgetMgr.m_heading.m_newText = a;
+            g_widgetMgr.m_heading.m_newText = heading;
         } else {
-            g_widgetMgr.m_heading.SetText(0xE, a);
+            g_widgetMgr.m_heading.SetText(HEADING_MENU, heading);
         }
     }
     if (g_widgetMgr.m_helpBar.m_active) {
-        g_widgetMgr.m_helpBar.SetText(b, true, false, krPopupTop);
+        g_widgetMgr.m_helpBar.SetText(help, true, false, krPopupTop);
     } else {
         g_singleHelp.list.pos = 0;
         g_singleHelp.list.count = 1;
-        g_singleHelp.text = b;
+        g_singleHelp.text = help;
         g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, 80.0f, &g_singleHelp.list, 0);
     }
 }
 
 // FUNCTION: 0x00074940
-// Must use SetModeForwarded and write the item through a reference.
 // Makes this the current screen: starts the menu music, lists the three regions (name, locked, whether something in it is
-// new), then opens the page `mode` (see Update) with region `a` selected: the globe or the map of the region, with its place
-// `b`.
-bool CB3CrashNavPage::Prepare(int a, int mode, int b)
+// new), then opens the page `mode` (PAGE_) with `region` selected: the globe or the map of the region, with its place
+// `location`.
+// Must use SetModeForwarded and write the item through a reference.
+bool CB3CrashNavPage::Prepare(int region, int mode, int location)
 {
     CONV_STACK_THIS();
     SProfileRecord *profile = g_profile;
     SetCurrentScreen(this);
     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_GSWEEP, 0.24f, 1.0f, false, 0.0f);
-    g_musicPlayer.SetModeForwarded(1);
-    m_region = a;
+    g_musicPlayer.SetModeForwarded(MUSICMODE_MENU);
+    m_region = region;
     m_mapPrepared = false;
     m_regionMenuShown = false;
     m_textBlank = false;
@@ -144,36 +144,36 @@ bool CB3CrashNavPage::Prepare(int a, int mode, int b)
         item.locked = locked;
         item.hasContent = hasContent;
         if (m_region == i && locked)
-            m_region = 0;
+            m_region = REGION_US;
     }
     m_listPos = (short)m_region;
     m_listCount = 3;
-    int c;
-    if (mode == 0) {
+    int arrows;
+    if (mode == PAGE_GLOBE) {
         m_page = mode;
         ShowTexts(true, true);
         g_widgetMgr.m_globe.Prepare(m_region);
-        c = 0;
-    } else if (mode == 1) {
-        m_page = 1;
+        arrows = 0;
+    } else if (mode == PAGE_REGION_MAP) {
+        m_page = PAGE_REGION_MAP;
         ShowTexts(true, true);
-        g_widgetMgr.m_satNav.Prepare(0, m_region, b);
-        c = 12;
+        g_widgetMgr.m_satNav.Prepare(CB3SatNavComponent::OPEN_MAP, m_region, location);
+        arrows = PADARROW_LEFT_RIGHT;
         m_mapPrepared = true;
-    } else if (mode == 4) {
-        m_page = 4;
+    } else if (mode == PAGE_TRACK) {
+        m_page = PAGE_TRACK;
         ShowTexts(true, true);
-        g_widgetMgr.m_satNav.Prepare(1, m_region, b);
-        c = 3;
+        g_widgetMgr.m_satNav.Prepare(CB3SatNavComponent::OPEN_EVENT_LIST, m_region, location);
+        arrows = PADARROW_UP_DOWN;
         m_mapPrepared = true;
     } else {
-        m_page = 2;
+        m_page = PAGE_JUNCTION;
         ShowTexts(true, true);
-        g_widgetMgr.m_satNav.Prepare(1, m_region, b);
-        c = 3;
+        g_widgetMgr.m_satNav.Prepare(CB3SatNavComponent::OPEN_EVENT_LIST, m_region, location);
+        arrows = PADARROW_UP_DOWN;
         m_mapPrepared = true;
     }
-    g_widgetMgr.m_prompts.Prepare(0x800000105ULL, c);
+    g_widgetMgr.m_prompts.Prepare(0x800000105ULL, arrows);
     g_widgetMgr.m_promptBar.Refresh();
     m_mapState = *(signed char *)&g_widgetMgr.m_satNav.m_viewState;
     return true;
@@ -199,8 +199,8 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 {
     CONV_ALIGN16_OBJ();
     CB3BackgroundComponent &fader = *w;
-    int l1 = g_widgetMgr.m_background.m_layer + 1;
-    int l2 = g_widgetMgr.m_background.m_layer + 2;
+    int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
+    int upperLayer = g_widgetMgr.m_background.m_layer + 2;
     fader.m_loadingShown = g_feFade.m_loading;
     fader.m_active = true;
     fader.m_0B = false;
@@ -208,14 +208,15 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feFade.m_texDict.m_layers[l2].mode = 16;
-    g_feFade.m_texDict.m_layers[l1].mode = 8;
+    g_feFade.m_texDict.m_layers[upperLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[lowerLayer].mode = 8;
 }
 
 // FUNCTION: 0x00074c60 ?Update@CB3CrashNavPage@@UAEXXZ
-// The screen's per-frame update. m_page: 0 the globe with the list of regions, 1 the map of a region with its places
-// (g_widgetMgr.m_satNav), 2 and 4 the events of the chosen place, 2 for a crash junction and 4 for a race track.
-// Each page answers accept, back, the directions and Y, which leaves the map for another screen (m_result 0x49).
+// The screen's per-frame update. The pages: the globe with the list of regions, the map of a region with its places
+// (g_widgetMgr.m_satNav), and the events of the chosen place, a crash junction or a race track.
+// Each page answers accept, back, the directions and Y, which leaves the map for the driver details.
+// g_soundMgr.m_musicMode is 1, 2 or 3 for the three kinds of page; only the flow reads it, and only whether it is set.
 void CB3CrashNavPage::Update()
 {
     // ONLY-MATCHING: the game stores g_profile here and never reads it; without volatile the store goes away.
@@ -224,42 +225,44 @@ void CB3CrashNavPage::Update()
         return;
     m_region = g_widgetMgr.m_globe.m_region;
     switch (m_page) {
-    case 0:
+    case PAGE_GLOBE:
         if (g_mapBackgroundPending && g_widgetMgr.m_background.Open(0))
             g_mapBackgroundPending = false;
         if (g_soundMgr.m_musicMode != 1) {
             g_soundMgr.m_songChosen = 0;
             g_soundMgr.m_musicMode = 1;
         }
-        switch (g_widgetMgr.m_globe.m_state) {      // input counts in state 2 only; from 6 on the map takes over
-        case 1:
+        // The globe has arrived: the list of regions opens. It has come near: the map of the region opens.
+        switch (g_widgetMgr.m_globe.m_state) {
+        case CB3GlobeComponent::STATE_ARRIVED:
             if (g_widgetMgr.m_vSelect.m_active)
                 g_widgetMgr.m_vSelect.DoRelease();
             g_widgetMgr.m_vSelect.Setup(440.0f, 150.0f, krMenuGapX, krMenuGapY, (CFeListPos *)&m_listPos, (CMenuItem *)m_items, false, 136.0f, true);
-            g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 0xF);
+            g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, PADARROW_ALL);
             m_regionMenuShown = true;
             return;
-        case 2:
+        case CB3GlobeComponent::STATE_CHOOSE:
             break;
-        case 6:
+        case CB3GlobeComponent::STATE_ZOOM_NEAR:
             if (m_mapPrepared)
                 return;
-            g_widgetMgr.m_satNav.Prepare(0, m_region, 0);
+            g_widgetMgr.m_satNav.Prepare(CB3SatNavComponent::OPEN_MAP, m_region, 0);
             m_mapPrepared = true;
             return;
-        case 7:
-            m_page = 1;
+        case CB3GlobeComponent::STATE_ZOOMED:
+            m_page = PAGE_REGION_MAP;
             ShowTexts(true, true);
             g_widgetMgr.m_globe.CB3GlobeComponent::Release();
             return;
         default:
             return;
         }
+        // The player chooses a region: back, Y, accept or a direction.
         if (m_textBlank)
             ShowTexts(false, true);
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayBack();
-            g_feFade.m_result = 3;
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -268,7 +271,7 @@ void CB3CrashNavPage::Update()
         }
         if (g_game.input.MenuPressedY(0)) {
             g_sfx.PlayBack();
-            g_feFade.m_result = 0x49;
+            g_feFade.m_result = CFeFade::RESULT_DRIVER_DETAILS;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -279,7 +282,7 @@ void CB3CrashNavPage::Update()
             g_sfx.PlayRoadshow();
             g_sfx.PlaySelect();
             g_widgetMgr.m_globe.m_stateTime = 0.0f;
-            g_widgetMgr.m_globe.m_state = 5;
+            g_widgetMgr.m_globe.m_state = CB3GlobeComponent::STATE_ZOOM_IN;
             if (g_widgetMgr.m_vSelect.m_slideTime < 0.0f)
                 g_widgetMgr.m_vSelect.m_slideTime = 0.0f;
             g_widgetMgr.m_vSelect.m_slidingOut = true;
@@ -315,7 +318,8 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_globe.TurnTo(m_region);
             return;
         }
-    case 1:
+    case PAGE_REGION_MAP:
+        // The background and the music of the page; it waits until the map is there and its cursor stands still.
         if (g_mapBackgroundPending) {
             FeFaderBegin(&g_widgetMgr.m_background, 4);
             g_widgetMgr.m_background.Start(0);
@@ -328,19 +332,20 @@ void CB3CrashNavPage::Update()
         }
         {
             int picker = *(signed char *)&g_widgetMgr.m_satNav.m_viewState;
-            if (picker == 2 && m_mapState != 2 && m_mapState != 1)
-                g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 0xC);
+            if (picker == CB3SatNavComponent::VIEW_MAP && m_mapState != CB3SatNavComponent::VIEW_MAP && m_mapState != CB3SatNavComponent::VIEW_CURSOR_MOVE)
+                g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, PADARROW_LEFT_RIGHT);
             m_mapState = picker;
-            if (picker != 2)
+            if (picker != CB3SatNavComponent::VIEW_MAP)
                 return;
         }
+        // Accept opens the place's events; for the records and rankings a track is the choice itself.
         if (m_textBlank)
             ShowTexts(false, true);
         if (g_game.input.MenuAccept(0)) {
             if ((CurrentStateId(&g_menuFlow) == kMenuStateMyBurnoutRecords || CurrentStateId(&g_menuFlow) == kMenuStateOnlineRankings) &&
                 !g_widgetMgr.m_satNav.m_isCrashJunction) {
                 g_frontEnd.m_movie.m_worldMapMoving = false;       // 0x004D423A
-                g_feFade.m_result = 0;
+                g_feFade.m_result = CFeFade::RESULT_DONE_0;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -351,14 +356,15 @@ void CB3CrashNavPage::Update()
             g_widgetMgr.m_satNav.OpenLocation();
             g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 0);
             if (g_widgetMgr.m_satNav.m_isCrashJunction) {
-                m_page = 2;
+                m_page = PAGE_JUNCTION;
                 ShowTexts(true, true);
                 return;
             }
-            m_page = 4;
+            m_page = PAGE_TRACK;
             ShowTexts(true, true);
             return;
         }
+        // Back to the globe: its menu slides in again.
         if (g_game.input.MenuBack(0)) {
             if (m_mapPrepared)
                 g_widgetMgr.m_satNav.Release();
@@ -372,7 +378,7 @@ void CB3CrashNavPage::Update()
             }
             m_mapPrepared = false;
             g_widgetMgr.m_globe.Prepare(m_region);
-            m_page = 0;
+            m_page = PAGE_GLOBE;
             ShowTexts(true, true);
             g_widgetMgr.m_background.m_active = false;
             g_widgetMgr.m_background.Close();
@@ -395,18 +401,19 @@ void CB3CrashNavPage::Update()
         }
         if (g_game.input.MenuPressedY(0)) {
             g_sfx.PlayBack();
-            g_feFade.m_result = 0x49;
+            g_feFade.m_result = CFeFade::RESULT_DRIVER_DETAILS;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
         }
         return;
-    case 2:
-    case 4:
+    case PAGE_JUNCTION:
+    case PAGE_TRACK:
+        // The events of the place: "select" is among the prompts only for an event that is open.
         {
             int picker = *(signed char *)&g_widgetMgr.m_satNav.m_viewState;
-            if (picker == 3 && m_mapState != 3) {
+            if (picker == CB3SatNavComponent::VIEW_EVENT_LIST && m_mapState != CB3SatNavComponent::VIEW_EVENT_LIST) {
                 if (g_widgetMgr.m_satNav.IsSelectedLocked())
                     g_widgetMgr.m_prompts.SetPrompts(0x800000101ULL, picker);
                 else
@@ -415,13 +422,13 @@ void CB3CrashNavPage::Update()
             m_mapState = picker;
             if (g_soundMgr.m_musicMode != 3)
                 g_soundMgr.m_musicMode = 3;
-            if (*(signed char *)&g_widgetMgr.m_satNav.m_viewState != 3)
+            if (*(signed char *)&g_widgetMgr.m_satNav.m_viewState != CB3SatNavComponent::VIEW_EVENT_LIST)
                 return;
         }
         if (m_textBlank)
             ShowTexts(false, true);
         if (g_game.input.MenuAccept(0) && !g_widgetMgr.m_satNav.IsSelectedLocked()) {
-            g_feFade.m_result = 0;
+            g_feFade.m_result = CFeFade::RESULT_DONE_0;
             g_feFade.m_startFlag = false;
             g_feFade.m_pad = g_game.input.acceptPad;
             g_feFade.m_timer = g_feFadeDuration;
@@ -432,7 +439,7 @@ void CB3CrashNavPage::Update()
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayBack();
             g_widgetMgr.m_satNav.LeaveLocation();
-            m_page = 1;
+            m_page = PAGE_REGION_MAP;
             ShowTexts(true, true);
             g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 0);
             return;
@@ -441,15 +448,15 @@ void CB3CrashNavPage::Update()
             (g_game.input.MenuDown(0) && g_widgetMgr.m_satNav.MoveNext())) {
             ShowTexts(false, false);
             if (g_widgetMgr.m_satNav.IsSelectedLocked()) {
-                g_widgetMgr.m_prompts.SetPrompts(0x800000101ULL, 3);
+                g_widgetMgr.m_prompts.SetPrompts(0x800000101ULL, PADARROW_UP_DOWN);
                 return;
             }
-            g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 3);
+            g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, PADARROW_UP_DOWN);
             return;
         }
         if (g_game.input.MenuPressedY(0)) {
             g_sfx.PlayBack();
-            g_feFade.m_result = 0x49;
+            g_feFade.m_result = CFeFade::RESULT_DRIVER_DETAILS;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -653,7 +660,7 @@ void CB3CrashNavPage::Update()
             return;
         g_sfx.PlayBack();
     backCode49:
-        g_feFade.m_result = 0x49;
+        g_feFade.m_result = CFeFade::RESULT_DRIVER_DETAILS;
     backTail:
         g_feFade.m_timer = g_feFadeDuration;
         if (g_sfx.m_backStarted) {
@@ -728,10 +735,10 @@ void CB3CrashNavPage::Update()
             (g_game.input.MenuDown(0) && g_widgetMgr.m_satNav.MoveNext())) {
             ShowTexts(false, false);
             if (g_widgetMgr.m_satNav.IsSelectedLocked()) {
-                g_widgetMgr.m_prompts.SetPrompts(0x800000101ULL, 3);
+                g_widgetMgr.m_prompts.SetPrompts(0x800000101ULL, PADARROW_UP_DOWN);
                 return;
             }
-            g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, 3);
+            g_widgetMgr.m_prompts.SetPrompts(0x800000105ULL, PADARROW_UP_DOWN);
             return;
         }
         if (!g_game.input.MenuPressedY(0))

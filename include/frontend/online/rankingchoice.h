@@ -12,7 +12,7 @@ public:
     void Release();                       // 0x20CD0 (the shared empty function)
     void UpdateMenu();                  // 0xB2860 (this EDI)
     void UpdateScroll();                  // 0xB2B90 (this on the stack, ret 4)
-    void ShowMenu(unsigned short count); // 0xB2E50 (this EDI, the selected row on the stack, ret 4)
+    void ShowMenu(unsigned short selected); // 0xB2E50 (this EDI, the selected row on the stack, ret 4)
 };
 
 #endif

@@ -1,6 +1,6 @@
-// Menu-flow state of the online rankings (CB3OnlineRankingsState, g_menuFlow+0x6D8). +0x18 says which screen is shown: 0 the menu,
-// 1 the choice of a track or crash event, 2 and 3 the menu for that track or event, 4 to 6 the table opened from 0, 2
-// or 3, 7 an error message, 8 a player's statistics; +0x19 is the table to go back to from 8.
+// Menu-flow state of the online rankings (CB3OnlineRankingsState, g_menuFlow+0x6D8): the menu of the tables, the choice of a track
+// or crash event with its own menu, a table, and the statistics of a player chosen in it. The list of friends can be opened
+// from every screen; coming back from it reopens the screen that was up.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -33,7 +33,9 @@ inline float UnplacedConstants184(float r) { return r * krPopupWidth; }
 #include "net/netsession_min.h"
 #include "frontend/online/rankings.h"
 
-// One handler per sub-state for the shown screen's results. `noinline` must stay.
+typedef CB3OnlineRecordsDisplayMenuPage TablePage;      // for the numbers of its boards
+
+// One handler for the results of each screen. `noinline` must stay.
 __declspec(noinline) bool RankingsErrorResult(int result);
 __declspec(noinline) bool RankingsTableResult(int result, CB3OnlineRankingsState *state);
 __declspec(noinline) bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state);
@@ -65,42 +67,42 @@ static inline CB3OnlineRankingsMenuPage *MenuScreen()
 }
 
 // FUNCTION: 0x0006f350
-// The menu: entries 0..4 open a table of their own, entry 5 the choice of a track or crash event.
+// The menu: every entry opens a table of its own, only the last one the choice of a track or crash event.
 bool RankingsMenuResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
     default:
         switch (MenuScreen()->m_list.pos) {
-        case 0:
-            PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 0, 0);
-            state->m_mode = 4;
+        case CB3OnlineRankingsState::ENTRY_TOP_DRIVERS:
+            PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TOP_DRIVERS, 0);
+            state->m_mode = CB3OnlineRankingsState::MODE_TABLE;
             return true;
-        case 1:
-            PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 1, 0);
-            state->m_mode = 4;
+        case CB3OnlineRankingsState::ENTRY_CRASH_MASTERS:
+            PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_CRASH_MASTERS, 0);
+            state->m_mode = CB3OnlineRankingsState::MODE_TABLE;
             return true;
-        case 2:
-            PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 2, 0);
-            state->m_mode = 4;
+        case CB3OnlineRankingsState::ENTRY_TAKEDOWNS:
+            PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_ONLINE_TAKEDOWNS, 0);
+            state->m_mode = CB3OnlineRankingsState::MODE_TABLE;
             return true;
-        case 3:
-            PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 3, 0);
-            state->m_mode = 4;
+        case CB3OnlineRankingsState::ENTRY_ONCOMING:
+            PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_ONCOMING, 0);
+            state->m_mode = CB3OnlineRankingsState::MODE_TABLE;
             return true;
-        case 4:
-            PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 4, 0);
-            state->m_mode = 4;
+        case CB3OnlineRankingsState::ENTRY_DRIFT:
+            PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_DRIFT, 0);
+            state->m_mode = CB3OnlineRankingsState::MODE_TABLE;
             return true;
-        case 5:
+        case CB3OnlineRankingsState::ENTRY_BY_EVENT:
             SelectionScreen()->Prepare();
-            state->m_mode = 1;
+            state->m_mode = CB3OnlineRankingsState::MODE_CHOICE;
             return true;
         }
         break;
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case 3:
+    case CFeFade::RESULT_BACK:
         g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         break;
     }
@@ -108,89 +110,89 @@ bool RankingsMenuResult(int result, CB3OnlineRankingsState *state)
 }
 
 // FUNCTION: 0x0006f470
-// The choice was made: opens the menu for the track (m_kind == 1) or for the crash event.
+// The choice was made: opens the menu for the track or for the crash event.
 bool RankingsChoiceResult(CB3OnlineRankingsState *state, int result)
 {
     switch (result) {
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case 3:
-        state->m_mode = 0;
+    case CFeFade::RESULT_BACK:
+        state->m_mode = CB3OnlineRankingsState::MODE_MENU;
         reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
         return true;
     }
     if (SelectionScreen()->m_kind == COnlineScreenSelection::ROW_TRACK) {
-        state->m_mode = 2;
+        state->m_mode = CB3OnlineRankingsState::MODE_TRACK_MENU;
         reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(SelectionScreen()->m_track);
         return true;
     }
-    state->m_mode = 3;
+    state->m_mode = CB3OnlineRankingsState::MODE_CRASH_MENU;
     reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Activate(SelectionScreen()->m_crashEvent);
     return true;
 }
 
 // FUNCTION: 0x0006f500
-// The track's menu of two entries: opens table 5 or 6 for the track.
+// The track's menu of two entries: opens the table of the takedowns or of the lap times on the track.
 bool RankingsTrackMenuResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case 3:
+    case CFeFade::RESULT_BACK:
         SelectionScreen()->Prepare();
-        state->m_mode = 1;
+        state->m_mode = CB3OnlineRankingsState::MODE_CHOICE;
         return true;
     }
-    int p = VehicleScreenA()->m_list.pos - 1;
-    CgsID v = SelectionScreen()->m_track;
-    if (p != 0)
-        PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 5, v);
+    int entry = VehicleScreenA()->m_list.pos - CB3OnlineRankingsState::ENTRY_LAP_TIME;
+    CgsID track = SelectionScreen()->m_track;
+    if (entry != 0)
+        PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TRACK_TAKEDOWNS, track);
     else
-        PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 6, v);
-    state->m_mode = 5;
+        PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_LAP_TIME, track);
+    state->m_mode = CB3OnlineRankingsState::MODE_TRACK_TABLE;
     return true;
 }
 
 // FUNCTION: 0x0006f590
-// The crash event's menu of two entries: opens table 7 or 8 for the event.
+// The crash event's menu of two entries: opens the table of the crashes or of the team crushes.
 bool RankingsCrashMenuResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
-    case 3:
+    case CFeFade::RESULT_BACK:
         SelectionScreen()->Prepare();
-        state->m_mode = 1;
+        state->m_mode = CB3OnlineRankingsState::MODE_CHOICE;
         return true;
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
     }
-    int p = VehicleScreenB()->m_list.pos - 1;
-    CgsID v = SelectionScreen()->m_crashEvent;
-    if (p != 0)
-        PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 7, v);
+    int entry = VehicleScreenB()->m_list.pos - CB3OnlineRankingsState::ENTRY_TEAM_CRUSH;
+    CgsID crashEvent = SelectionScreen()->m_crashEvent;
+    if (entry != 0)
+        PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_CRASH, crashEvent);
     else
-        PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 8, v);
-    state->m_mode = 6;
+        PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TEAM_CRUSH, crashEvent);
+    state->m_mode = CB3OnlineRankingsState::MODE_CRASH_TABLE;
     return true;
 }
 
 // FUNCTION: 0x0006f620
-// The table of a track: 0x2C shows the chosen player's statistics, 3 goes back to the track's menu.
+// The table of a track: accept shows the chosen player's statistics, back returns to the track's menu.
 bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
-    case 0x2c:
-        state->m_pick = 5;
+    case CFeFade::RESULT_PLAYER_STATS:
+        state->m_pick = CB3OnlineRankingsState::MODE_TRACK_TABLE;
         OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
-        state->m_mode = 8;
+        state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case 3:
-        state->m_mode = 2;
+    case CFeFade::RESULT_BACK:
+        state->m_mode = CB3OnlineRankingsState::MODE_TRACK_MENU;
         reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(SelectionScreen()->m_track);
         break;
     }
@@ -202,16 +204,16 @@ bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state)
 bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
-    case 0x2c:
-        state->m_pick = 6;
+    case CFeFade::RESULT_PLAYER_STATS:
+        state->m_pick = CB3OnlineRankingsState::MODE_CRASH_TABLE;
         OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
-        state->m_mode = 8;
+        state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case 3:
-        state->m_mode = 3;
+    case CFeFade::RESULT_BACK:
+        state->m_mode = CB3OnlineRankingsState::MODE_CRASH_MENU;
         reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Activate(SelectionScreen()->m_crashEvent);
         break;
     }
@@ -223,16 +225,16 @@ bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state)
 bool RankingsTableResult(int result, CB3OnlineRankingsState *state)
 {
     switch (result) {
-    case 0x2c:
-        state->m_pick = 4;
+    case CFeFade::RESULT_PLAYER_STATS:
+        state->m_pick = CB3OnlineRankingsState::MODE_TABLE;
         OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
-        state->m_mode = 8;
+        state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
-    case 0x24:
+    case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 1);
         return true;
-    case 3:
-        state->m_mode = 0;
+    case CFeFade::RESULT_BACK:
+        state->m_mode = CB3OnlineRankingsState::MODE_MENU;
         reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
         break;
     }
@@ -242,7 +244,7 @@ bool RankingsTableResult(int result, CB3OnlineRankingsState *state)
 // FUNCTION: 0x0006f760
 bool RankingsErrorResult(int result)
 {
-    if (result != 0x24) {
+    if (result != CFeFade::RESULT_FRIENDS_LIST) {
         g_menuFlow.SetState(kMenuStateOnlineMenu, 0);
         return true;
     }
@@ -254,49 +256,49 @@ bool RankingsErrorResult(int result)
 // The statistics were closed: reopens the table they were called from.
 bool RankingsStatsResult(int result, CB3OnlineRankingsState *state)
 {
-    if (result != 0x24) {
+    if (result != CFeFade::RESULT_FRIENDS_LIST) {
         state->m_mode = state->m_pick;
         switch (state->m_pick) {
-        case 6: {
-            CgsID v = SelectionScreen()->m_crashEvent;
+        case CB3OnlineRankingsState::MODE_CRASH_TABLE: {
+            CgsID crashEvent = SelectionScreen()->m_crashEvent;
             switch (VehicleScreenB()->m_list.pos) {
-            case 1:
-                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 8, v);
+            case CB3OnlineRankingsState::ENTRY_TEAM_CRUSH:
+                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TEAM_CRUSH, crashEvent);
                 return true;
-            case 0:
-                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 7, v);
+            case CB3OnlineRankingsState::ENTRY_CRASH:
+                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_CRASH, crashEvent);
                 return true;
             }
             break;
         }
-        case 5: {
-            CgsID v = SelectionScreen()->m_track;
+        case CB3OnlineRankingsState::MODE_TRACK_TABLE: {
+            CgsID track = SelectionScreen()->m_track;
             switch (VehicleScreenA()->m_list.pos) {
-            case 1:
-                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 6, v);
+            case CB3OnlineRankingsState::ENTRY_LAP_TIME:
+                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_LAP_TIME, track);
                 return true;
-            case 0:
-                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 5, v);
+            case CB3OnlineRankingsState::ENTRY_TRACK_TAKEDOWNS:
+                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TRACK_TAKEDOWNS, track);
                 return true;
             }
             break;
         }
-        case 4:
+        case CB3OnlineRankingsState::MODE_TABLE:
             switch (MenuScreen()->m_list.pos) {
-            case 0:
-                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 0, 0);
+            case CB3OnlineRankingsState::ENTRY_TOP_DRIVERS:
+                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TOP_DRIVERS, 0);
                 return true;
-            case 1:
-                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 1, 0);
+            case CB3OnlineRankingsState::ENTRY_CRASH_MASTERS:
+                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_CRASH_MASTERS, 0);
                 return true;
-            case 2:
-                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 2, 0);
+            case CB3OnlineRankingsState::ENTRY_TAKEDOWNS:
+                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_ONLINE_TAKEDOWNS, 0);
                 return true;
-            case 3:
-                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 3, 0);
+            case CB3OnlineRankingsState::ENTRY_ONCOMING:
+                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_ONCOMING, 0);
                 return true;
-            case 4:
-                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 4, 0);
+            case CB3OnlineRankingsState::ENTRY_DRIFT:
+                PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_DRIFT, 0);
                 return true;
             }
             break;
@@ -308,75 +310,75 @@ bool RankingsStatsResult(int result, CB3OnlineRankingsState *state)
 }
 
 // FUNCTION: 0x0006f900
-// Message handler. msg 0 resets the sub-state, 2 closes the rank query, 3 is "state entered"
-// (b points at the message: its +8 is the entered state's id) and opens the screen for the
-// sub-state, 5 forwards the result code to the per-sub-state handler.
+// Entering opens the lobby's rank query and the menu, or the screen that was up when the list of friends was opened; leaving
+// closes the query. A result goes to the handler of the screen that is up.
 void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
-    case 0:
-        m_mode = 0;
+    case FLOW_MSG_INIT:
+        m_mode = MODE_MENU;
         return;
-    case 3:
+    case FLOW_MSG_ENTER:
+        // Back from the list of friends: reopen the screen that was up.
         if (((CState *)b)->m_id == kMenuStateOnlineBuddies) {
             if (!g_netSession.m_lobby.OpenRankQuery("PS2.en"))
                 goto error;
             switch (m_mode) {
-            case 1:
+            case MODE_CHOICE:
                 SelectionScreen()->Prepare();
                 return;
-            case 2:
+            case MODE_TRACK_MENU:
                 reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(SelectionScreen()->m_track);
                 return;
-            case 3:
+            case MODE_CRASH_MENU:
                 VehicleScreenB()->Activate(SelectionScreen()->m_crashEvent);
                 return;
-            case 4:
+            case MODE_TABLE:
                 switch (MenuScreen()->m_list.pos) {
-                case 1:
-                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 1, 0);
+                case ENTRY_CRASH_MASTERS:
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_CRASH_MASTERS, 0);
                     return;
-                case 2:
-                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 2, 0);
+                case ENTRY_TAKEDOWNS:
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_ONLINE_TAKEDOWNS, 0);
                     return;
-                case 3:
-                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 3, 0);
+                case ENTRY_ONCOMING:
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_ONCOMING, 0);
                     return;
-                case 4:
-                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 4, 0);
+                case ENTRY_DRIFT:
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_DRIFT, 0);
                     return;
                 default:
-                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 0, 0);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TOP_DRIVERS, 0);
                     return;
                 }
-            case 5: {
-                CgsID v = SelectionScreen()->m_track;
+            case MODE_TRACK_TABLE: {
+                CgsID track = SelectionScreen()->m_track;
                 switch (VehicleScreenA()->m_list.pos) {
-                case 1:
-                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 6, v);
+                case ENTRY_LAP_TIME:
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_LAP_TIME, track);
                     break;
                 default:
-                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 5, v);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TRACK_TAKEDOWNS, track);
                     break;
                 }
                 return;
             }
-            case 6: {
-                CgsID v = SelectionScreen()->m_crashEvent;
+            case MODE_CRASH_TABLE: {
+                CgsID crashEvent = SelectionScreen()->m_crashEvent;
                 switch (VehicleScreenB()->m_list.pos) {
-                case 1:
-                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 8, v);
+                case ENTRY_TEAM_CRUSH:
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_TEAM_CRUSH, crashEvent);
                     break;
                 default:
-                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, 7, v);
+                    PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, TablePage::BOARD_CRASH, crashEvent);
                     break;
                 }
                 return;
             }
-            case 8:
+            case MODE_STATISTICS:
                 OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
                 return;
-            case 7:
+            case MODE_ERROR:
                 return;
             default:
                 goto activate;
@@ -384,44 +386,44 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
         }
         if (!g_netSession.m_lobby.OpenRankQuery("PS2.en")) {
         error:
-            m_mode = 7;
+            m_mode = MODE_ERROR;
             g_screenMgr.m_error.Show(TEXT_ERROR_TITLE, TEXT_LOBBY_KICKED_FROM_ROOM, 2);
             return;
         }
-        m_mode = 0;
+        m_mode = MODE_MENU;
     activate:
         MenuScreen()->Activate();
         return;
-    case 2:
+    case FLOW_MSG_2:
         g_netSession.m_lobby.CloseRankQuery();
         return;
-    case 5:
+    case FLOW_MSG_RESULT:
         switch (m_mode) {
-        case 0:
+        case MODE_MENU:
             RankingsMenuResult(b, this);
             return;
-        case 1:
+        case MODE_CHOICE:
             RankingsChoiceResult(this, b);
             return;
-        case 2:
+        case MODE_TRACK_MENU:
             RankingsTrackMenuResult(b, this);
             return;
-        case 3:
+        case MODE_CRASH_MENU:
             RankingsCrashMenuResult(b, this);
             return;
-        case 4:
+        case MODE_TABLE:
             RankingsTableResult(b, this);
             return;
-        case 5:
+        case MODE_TRACK_TABLE:
             RankingsTrackTableResult(b, this);
             return;
-        case 6:
+        case MODE_CRASH_TABLE:
             RankingsCrashTableResult(b, this);
             return;
-        case 7:
+        case MODE_ERROR:
             RankingsErrorResult(b);
             return;
-        case 8:
+        case MODE_STATISTICS:
             RankingsStatsResult(b, this);
             return;
         }

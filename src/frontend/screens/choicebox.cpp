@@ -57,56 +57,58 @@ struct SNumberArg
 void ShowPrompt6On();                                                       // 0x7E8A0
 void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);   // 0x7E900
 
+typedef CB3MyBurnoutProfileLoadPage CLoadPage;     // for its states
+
 // FUNCTION: 0x0007e660
 // An event of the save system (`event`) for the LOAD PROFILE screen (0x55AB68): each state shows its
-// message and prompts and moves on. In state 2 the events 0x30 and 0x32 must each have an arm of their own.
+// message and prompts and moves on. In STATE_NO_DEVICE the two events must each have an arm of their own.
 void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
 {
     switch (s->m_state) {
-    case 1:
+    case CLoadPage::STATE_SEARCH:
         switch (event) {
-        case 0x2E:
+        case SAVEEVENT_ROOM:
             ShowPrompt6On();
-            s->m_state = 4;
+            s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
-        case 0x2F:
+        case SAVEEVENT_NO_ROOM:
             ShowPrompt6On();
-            s->m_state = 4;
+            s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
         case 0x32:
             ShowPrompt6On();
-            s->m_state = 4;
+            s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
         case 0x37:
             ShowPrompt6On();
-            s->m_state = 4;
+            s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
-        case 0x38:
+        case SAVEEVENT_SLOTS_READ:
             ShowPrompt6On();
-            s->m_state = 4;
+            s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
         case 0x39:
             ShowPrompt6On();
-            s->m_state = 4;
+            s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
         case 0x3A:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE_RETRY, g_textBank->strings[TEXT_UNUSABLE_PROFILE], 1, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x109, 3);
-            s->m_state = 8;
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
+            s->m_state = CLoadPage::STATE_LOAD_FAILED;
             return;
-        case 0x36:
-            if (g_saveDevice.m_error != 1) {
+        case SAVEEVENT_LOAD_FAILED:
+            if (g_saveDevice.m_error != SAVEERR_NO_DEVICE) {
                 if (g_widgetMgr.m_profileMessageBox.m_active)
                     g_widgetMgr.m_profileMessageBox.Release();
-                g_widgetMgr.m_profileMessageBox.Open(false, 3, g_textBank->strings[TEXT_LOAD_FAILED_UNUSABLE], 1, 0);
+                g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE_RETRY, g_textBank->strings[TEXT_LOAD_FAILED_UNUSABLE], 1, 0);
                 if (g_widgetMgr.m_prompts.m_active)
                     g_widgetMgr.m_prompts.Release();
-                g_widgetMgr.m_prompts.Prepare(0x109, 3);
-                s->m_state = 8;
+                g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);
+                s->m_state = CLoadPage::STATE_LOAD_FAILED;
                 return;
             }
             if (g_widgetMgr.m_profileMessageBox.m_active)
@@ -115,68 +117,68 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
                 unsigned bytes = g_saveJob.m_bytes;
                 FormatUnsigned(&bytes, s->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_PROFILE]);
             }
-            g_widgetMgr.m_profileMessageBox.Open(false, 2, s->m_text, 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE, s->m_text, 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x11, 3);
-            s->m_state = 2;
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE, PADARROW_UP_DOWN);
+            s->m_state = CLoadPage::STATE_NO_DEVICE;
             return;
-        case 0x33:
+        case SAVEEVENT_DEVICE_ERROR:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            s->m_state = 8;
+            s->m_state = CLoadPage::STATE_LOAD_FAILED;
             return;
-        case 0x31:
+        case SAVEEVENT_NO_DEVICE:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             {
                 unsigned bytes = g_saveJob.m_bytes;
                 FormatUnsigned(&bytes, s->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_PROFILE]);
             }
-            g_widgetMgr.m_profileMessageBox.Open(false, 2, s->m_text, 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE, s->m_text, 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x11, 3);
-            s->m_state = 2;
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE, PADARROW_UP_DOWN);
+            s->m_state = CLoadPage::STATE_NO_DEVICE;
             return;
         }
         return;
-    case 2:
+    case CLoadPage::STATE_NO_DEVICE:
         switch (event) {
-        case 0x30:
+        case SAVEEVENT_DEVICE_READY:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            s->m_state = 1;
+            s->m_state = CLoadPage::STATE_SEARCH;
             StartLoad();
             return;
         case 0x32:
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
-            g_widgetMgr.m_profileMessageBox.Open(false, 0, g_textBank->strings[TEXT_LOADING], 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_TEXT, g_textBank->strings[TEXT_LOADING], 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            s->m_state = 1;
+            s->m_state = CLoadPage::STATE_SEARCH;
             StartLoad();
             return;
         }
         return;
-    case 4:
-    case 8:
-        if (event == 0x31) {
+    case CLoadPage::STATE_CHOOSE_SLOT:
+    case CLoadPage::STATE_LOAD_FAILED:
+        if (event == SAVEEVENT_NO_DEVICE) {
             if (g_widgetMgr.m_profileMessageBox.m_active)
                 g_widgetMgr.m_profileMessageBox.Release();
             {
                 unsigned bytes = g_saveJob.m_bytes;
                 FormatUnsigned(&bytes, s->m_text, g_textBank->strings[TEXT_NO_SPACE_FOR_PROFILE]);
             }
-            g_widgetMgr.m_profileMessageBox.Open(false, 2, s->m_text, 0, 0);
+            g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_CONTINUE, s->m_text, 0, 0);
             if (g_widgetMgr.m_prompts.m_active)
                 g_widgetMgr.m_prompts.Release();
-            g_widgetMgr.m_prompts.Prepare(0x11, 3);
-            s->m_state = 2;
+            g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE, PADARROW_UP_DOWN);
+            s->m_state = CLoadPage::STATE_NO_DEVICE;
         }
         return;
     }
@@ -188,10 +190,10 @@ void ShowPrompt6On()
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();
-    g_widgetMgr.m_profileMessageBox.Open(true, 6, 0, 0, 0);
+    g_widgetMgr.m_profileMessageBox.Open(true, PROFILEBOX_SAVE_SLOTS, 0, 0, 0);
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
 }
 
 // FUNCTION: 0x0007e900
@@ -211,39 +213,38 @@ void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt)
 bool CB3MyBurnoutProfilePage::Activate()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_profileMessageBox.Open(false, 5, 0, 0, 0);
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_PROFILE]);
+    g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_PROFILE_MENU, 0, 0, 0);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_PROFILE]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x105, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
 
 // FUNCTION: 0x0007ea20
-// Per-frame: polls the message box; a choice other than 0xC/0xD leaves the screen with that choice,
-// 0xC leaves it with the back cue.
+// Per-frame: polls the message box; a choice leaves the screen with that choice, B leaves it backwards.
 void CB3MyBurnoutProfilePage::Update()
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
-        int r = g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1);
-        switch (r) {
+        int answer = g_widgetMgr.m_profileMessageBox.GetAnswer(0, 1);
+        switch (answer) {
         default:
-            m_selection = r;
+            m_selection = answer;
             g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 0;
+            g_feFade.m_result = CFeFade::RESULT_DONE_0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             PlayFeStartSound();
             break;
-        case 0xC:
-            g_feFade.m_result = 3;
+        case PROFILEANSWER_BACK:
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             PlayFeBackSound();
             break;
-        case 0xD:
+        case PROFILEANSWER_NONE:
             break;
         }
     }

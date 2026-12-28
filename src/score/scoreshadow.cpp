@@ -171,17 +171,17 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
 
 // FUNCTION: 0x0019a7c0 ?DrawShadow@CScoreShadowCaster@@QAEXPBUCVec4@@MM@Z
 // Draws the shadow of the car under the caster: a look-along matrix at the caster's position (lowered by `height`), the
-// car's box scaled by 1 + 0.4 * age and faded by x = 1 - min(0.8 * age, 1), where age = height - wheelScale (the height of
+// car's box scaled by 1 + 0.4 * age and faded by alpha = 1 - min(0.8 * age, 1), where age = height - wheelScale (the height of
 // a standing car) is how far the car is above the ground.
 void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
 {
-    float s2 = strength * 2.0f;
+    float twiceStrength = strength * 2.0f;
     float ground = model->wheelScale;
-    float k = MinF(1.0f, s2 * (10.0f / 3.0f));
+    float darkness = MinF(1.0f, twiceStrength * (10.0f / 3.0f));
     float age = height - ground;
-    float x = MinF(age * 0.8f, 1.0f);
-    x = 1.0f - x;
-    if (x > 0.0f) {
+    float alpha = MinF(age * 0.8f, 1.0f);
+    alpha = 1.0f - alpha;
+    if (alpha > 0.0f) {
         CMatrix m2;
         m2 = LookAt(*fwd, up);
         m2.row[3] = pos;
@@ -204,7 +204,7 @@ void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
         a.from = a.from * age;
         b.to = b.to * age;
         b.from = b.from * age;
-        ShadowDrawSegments(&a, &b, &m2, x, k, fade);   // ...and fades out (x) as it rises
+        ShadowDrawSegments(&a, &b, &m2, alpha, darkness, fade);   // ...and fades out as it rises
         }
     }
 }

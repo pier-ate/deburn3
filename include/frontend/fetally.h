@@ -14,13 +14,44 @@ struct CFeSpriteDef;
 extern const CVec4F kTallyWhite;        // 0x004064F0 (1, 1, 1, 1 in .data; crashtallysprites.cpp)
 
 void DrawTallySprite(CFeSpriteDef *spr, void *ctx);   // 0xB6F90 (draw callback)
+// The effects of a tally icon (STallyAnim::state); each runs from the start of the animation.
+enum ETallyEffect
+{
+    TALLYFX_GLOW   = 1,                 // a glow grows out of it
+    TALLYFX_SPIN   = 2,                 // it turns about its upright axis, ever slower
+    TALLYFX_BOUNCE = 4,                 // it appears and wobbles to its size
+    TALLYFX_SWELL  = 8,
+    TALLYFX_NUMBER = 0x10,              // its number rises from it
+    TALLYFX_RING   = 0x20,              // the strikeout ring shrinks onto it
+    TALLYFX_FADE   = 0x40               // no user found
+};
+
+// What FeTallySetMode shows.
+enum ETallyMode
+{
+    TALLYMODE_BANNER           = 0,     // the icons go
+    TALLYMODE_BANNER_KEEP_ICONS = 1,    // no caller found
+    TALLYMODE_GOLD             = 2,     // the banner with a medal's name
+    TALLYMODE_SILVER           = 3,
+    TALLYMODE_BRONZE           = 4,
+    TALLYMODE_POINTS           = 5,     // one text in the middle
+    TALLYMODE_POINTS_PAIR      = 6,     // a text for each player
+    TALLYMODE_ICON             = 7,
+    TALLYMODE_ICON_PAIR        = 8,
+    TALLYMODE_GLOW             = 9,
+    TALLYMODE_PAIR_MEETS       = 10,    // the two icons move to the middle
+    TALLYMODE_PAIR_RESULT      = 11,    // they glow, or are struck out
+    TALLYMODE_ICON_BANNER      = 12,
+    TALLYMODE_DROP             = 13     // the icon moves down
+};
+
 // The animation of a tally icon, at +0x20 of its sprite: what DrawTallySprite gets as its context.
 struct STallyAnim
 {
     CTexture     *texture;              // +0x00
     int           number;               // +0x04 the number that rises from it (-1: "1/2", 0: none)
     float         time;                 // +0x08
-    unsigned char state;                // +0x0C effect bits, see DrawTallySprite
+    unsigned char state;                // +0x0C TALLYFX_ bits
     union {
         unsigned char flags;            // +0x0D
         unsigned char ringed : 1;       // bit 0: with the strikeout ring
@@ -77,7 +108,7 @@ struct CFeTallyObj                      // 0x6C bytes
     void FreeAll();                                             // 0xB8410 (this=ECX)
 };
 
-// 0xB7A30 (text=EAX, t=ECX, five stack arguments, ret 0x14): sets the prompt state of the tally; mode 0-13.
+// 0xB7A30 (text=EAX, t=ECX, five stack arguments, ret 0x14): shows the next text or icon of the tally; `mode` is an ETallyMode.
 // The parameters must stay in this order.
 void __stdcall FeTallySetMode(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2, int mode, int inv, int inv2);
 

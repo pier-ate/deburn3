@@ -16,6 +16,34 @@ struct CVec4;                           // core/vec4.h
 // CRaceProgress + 0x1370).
 #define g_playerCar IN_OBJECT(g_world, 0x12dc10, CCarEntity **)  // 0x0073C610
 
+// The kinds of award messages (SAwardRow::kind, hud/primarymessage.cpp): they choose the animation and the sound (PlayAward).
+enum EAwardKind
+{
+    AWARDKIND_GOOD_NEWS    = 1,         // LAP LEADER, TOOK 1st
+    AWARDKIND_CRASHED      = 3,         // the player crashed or was taken out
+    AWARDKIND_TAKEDOWN     = 4,         // by the player
+    AWARDKIND_ESCAPE       = 5,
+    AWARDKIND_CRASH_STUNT  = 6,
+    AWARDKIND_HIT          = 7,         // by the player: SLAM, SHUNT, SIDESWIPE
+    AWARDKIND_CONTACT      = 8,         // RUBBIN', TAILGATING, NUDGE
+    AWARDKIND_BAD_NEWS     = 9,         // SLAM by another, ELIMINATED; SPEED UP is one too
+    AWARDKIND_BRONZE_MEDAL = 10,
+    AWARDKIND_SILVER_MEDAL = 11,
+    AWARDKIND_GOLD_MEDAL   = 12,
+    AWARDKIND_BOOST_SKILL  = 13,        // DRIFT, AIR, ONCOMING, NEAR MISS
+    AWARDKIND_TARGET       = 14,        // a target or trophy reached
+    AWARDKIND_CASH_1       = 15,        // 15 to 23: what a pick-up of a crash event gives, from the smallest cash bonus up
+    AWARDKIND_CASH_2       = 16,
+    AWARDKIND_CASH_3       = 17,
+    AWARDKIND_MULTIPLIER_1 = 18,
+    AWARDKIND_MULTIPLIER_2 = 19,
+    AWARDKIND_BOOST        = 20,
+    AWARDKIND_CRASHBREAKER = 21,
+    AWARDKIND_HEARTBREAKER = 22,
+    AWARDKIND_STEALER      = 23,
+    AWARDKIND_TEXT_BOX     = 24         // only a text of the small message bar: may take several lines (hud/hudscore.cpp)
+};
+
 // A playing looped voice (+0x04 of the player).
 struct CSfxVoice
 {

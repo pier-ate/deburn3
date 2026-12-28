@@ -18,49 +18,49 @@ void CB3MCSlaveFormattingState::OnMessage(int msg, int context, int a, int b)
             if (g_memCardMaster.m_current) {
                 g_memCardMaster.m_current->OnMessage(STATEMSG_NOTIFY, g_memCardMaster.m_context, SAVEFLOW_FAILED, 0);
             }
-            m_step = 2;
+            m_step = STEP_FAILED;
         } else if (SAVESTATE_ERROR == result) {
             if (3 != g_saveDevice.m_error) {
                 g_memCardMaster.Notify(SAVEFLOW_FAILED, 0);
-                m_step = 2;
+                m_step = STEP_FAILED;
             } else {
                 g_memCardMaster.Notify(SAVEFLOW_FAILED, 0);
-                m_step = 2;
+                m_step = STEP_FAILED;
             }
         } else {
-            m_step = 0;
+            m_step = STEP_WAIT_DEVICE;
         }
         break;
     case STATEMSG_UPDATE :
         switch (m_step) {
-        case 0 :
+        case STEP_WAIT_DEVICE :
             result = g_saveDevice.Poll(0, (DWORD *) & msg);
             if (result != SAVESTATE_IDLE) {
                 if (result == SAVESTATE_ERROR) {
                     if (3 != g_saveDevice.m_error) {
                         g_memCardMaster.Notify(SAVEFLOW_FAILED, 0);
-                        m_step = 2;
+                        m_step = STEP_FAILED;
                     } else {
                         g_memCardMaster.Notify(SAVEFLOW_FAILED, 0);
-                        m_step = 2;
+                        m_step = STEP_FAILED;
                     }
                 }
             } else {
                 g_memCardMaster.Notify(SAVEFLOW_FAILED, 0);
-                m_step = 2;
+                m_step = STEP_FAILED;
             }
             break;
-        case 1 :
+        case STEP_WORKING :
             result = g_saveDevice.Poll(0, (DWORD *) & msg);
             if (result == SAVESTATE_NOT_FOUND) {
                 break;
             }
             if (result == SAVESTATE_ERROR) {
                 g_memCardMaster.Notify(SAVEFLOW_FAILED, 0);
-                m_step = 2;
+                m_step = STEP_FAILED;
             } else if (result == SAVESTATE_IDLE) {
                 g_memCardMaster.Notify(SAVEFLOW_DONE, 0);
-                m_step = 3;
+                m_step = STEP_DONE;
             }
             break;
         }

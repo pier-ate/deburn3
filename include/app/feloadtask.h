@@ -26,7 +26,12 @@ struct CFeStreamVoice : public CStreamVoice
 };
 
 // The loader's per-movie tables (LoadMovie indexes them with CB3FrontEnd::m_movieNumber).
-extern const int g_feMovieIds[];        // 0x00383808 sound id of each movie (0x22: voice, 0x24: none)
+enum
+{
+    FEMOVIEID_MENU   = 0x22,            // the main menu's film: its sound is a file of its own, played by a voice
+    FEMOVIEID_SILENT = 0x24
+};
+extern const int g_feMovieIds[];        // 0x00383808 sound id of each movie: FEMOVIEID_ or an entry of g_feMovieBank
 extern const int g_feMovieFlags[];      // 0x00383A10 CXmvMovie::m_flags: 1 = the picture repeats
 extern const char *g_feVoiceFile;       // 0x003C837C "tracks\_femain.rws"
 extern const char *g_feMovieBank;       // 0x003C8378 "ovid\movie.xwb"

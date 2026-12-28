@@ -81,13 +81,13 @@ bool CB3OnlineCompCrashLogic::Prepare()
     m_guestsReady = false;
     m_restartOrdered = false;
     m_messageDelivered = false;
-    m_state = 1;
+    m_state = MODE_STATE_LAUNCH;
     RwXbSetRenderState(0x7F, 0x80000001);
     g_frameTimerMode = 2;
     g_crashSceneActive = true;
     m_resultsSent = false;
     CStateMachine &flow = g_playerFlows[0];
-    flow.Notify(0xF, 0);
+    flow.Notify(CAMEVENT_INTRO, 0);
     m_crashNode[0] = 0;
     m_crashNode[1] = 0;
     m_statusArrived = false;
@@ -98,47 +98,46 @@ bool CB3OnlineCompCrashLogic::Prepare()
 }
 
 // FUNCTION: 0x00027de0
-// The mode's state machine (per frame). Before the run: 0 start, 1 load the track, 2 start the clock synchronisation,
-// 3 (owner of the game) or 4 (the others) agree on the start time, 5 wait for it. 6 is the run. After it: 7 send my result,
-// 9 wait for everybody's, 10 tell the others that I have them all, 11 wait until they do, 12 (owner) the results are up:
-// Continue orders the next round if one is left, 14 the others wait for that order, 13 wait until the order has arrived,
-// 15 start the round, 17 over. 16 leaves for the menus. In 5, OnIntroFinished leads on to 6.
+// The mode's state machine (per frame). Before the run: load the track, start the clock synchronisation, agree on the start time
+// (one state for the owner of the game, one for the others) and wait for it; OnIntroFinished leads on to the run. After it: send
+// my result, wait for everybody's, tell the others that I have them all, wait until they do. Then the results are up: the
+// owner's Continue orders the next round if one is left, the others wait for that order.
 // The loops' player count `n` must stay read once.
 void CB3OnlineCompCrashLogic::Update()
 {
     g_netSession.UpdateHostKeepAlive(0);
-    if (m_state == 17)
+    if (m_state == STATE_OVER)
         return;
     if (m_restartOrdered)
-        m_state = 15;
+        m_state = STATE_START_ROUND;
     switch (m_state) {
-    case 0:
-        m_state = 1;
+    case MODE_STATE_START:
+        m_state = MODE_STATE_LAUNCH;
         break;
-    case 1:
-        g_musicPlayer.SetModeOol(4);
+    case MODE_STATE_LAUNCH:
+        g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         if (UpdateLaunch(true, true))
-            m_state = 2;
+            m_state = MODE_STATE_PREPARE_COUNTDOWN;
         break;
-    case 2:
+    case MODE_STATE_PREPARE_COUNTDOWN:
         if (UpdateStartWait()) {
             BeginCountdownSync();
-            m_state = g_netSession.IsGameOwner() ? 3 : 4;
+            m_state = g_netSession.IsGameOwner() ? MODE_STATE_WAIT_INIT_HOST : MODE_STATE_WAIT_INIT_CLIENT;
         }
         break;
-    case 3:
+    case MODE_STATE_WAIT_INIT_HOST:
         if (UpdateWaitInitCountdownHost(this))
-            m_state = 5;
+            m_state = MODE_STATE_WAIT_COUNTDOWN;
         break;
-    case 4:
+    case MODE_STATE_WAIT_INIT_CLIENT:
         if (UpdateWaitInitCountdownClient(this))
-            m_state = 5;
+            m_state = MODE_STATE_WAIT_COUNTDOWN;
         break;
-    case 5:
+    case MODE_STATE_WAIT_COUNTDOWN:
         UpdateWaitCountdown();
         break;
-    case 6:
-        g_musicPlayer.SetModeOol(5);
+    case MODE_STATE_RACING:
+        g_musicPlayer.SetModeOol(MUSICMODE_RACE);
         if (m_hudWasHidden) {
             if (m_clearUpRequested)
                 g_raceState.racerPool[0].Retire(FINISH_CRASHED);
@@ -151,39 +150,39 @@ void CB3OnlineCompCrashLogic::Update()
                 GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &out);
                 IncrementTotalScore(out);
             }
-            if (g_localFinishState == 1) {
+            if (g_localFinishState == FINISH_FINISHED) {
                 CStateMachine &flow = g_playerFlows[0];
-                flow.Notify(0x12, 0);
+                flow.Notify(CAMEVENT_OUTRO, 0);
                 g_raceState.racerPool[0].progress.watching = true;
             }
             ReturnToFrontEndIfNeeded();
-            m_state = 7;
+            m_state = STATE_SEND_RESULT;
         } else {
             QuitIfRequested();
         }
         break;
-    case 7:
+    case STATE_SEND_RESULT:
         ClearOnlinePadShort();
         if (UpdateSendResults()) {
             m_resultsSent = true;
-            m_state = 9;
+            m_state = STATE_WAIT_RESULTS;
         }
         break;
-    case 9:
+    case STATE_WAIT_RESULTS:
         if (UpdateSyncResults())
-            m_state = 10;
+            m_state = STATE_TELL_GUESTS;
         break;
-    case 10: {
+    case STATE_TELL_GUESTS: {
         int n = g_netSession.m_numPlayers;
         for (int i = 0; i < n; i++) {
             CNetPlayer *p = g_netSession.m_players[i];
             if (p)
                 ((CNetMsgGameModeStatus *)&p->m_modeMsg)->Post(8);
         }
-        m_state = 11;
+        m_state = STATE_WAIT_GUESTS;
         break;
     }
-    case 11: {
+    case STATE_WAIT_GUESTS: {
         int n = g_netSession.m_numPlayers;
         bool all = true;
         for (int i = 0; i < n; i++) {
@@ -192,10 +191,10 @@ void CB3OnlineCompCrashLogic::Update()
                 all = false;
         }
         if (m_guestsReady || all)
-            m_state = g_netSession.IsGameOwner() ? 12 : 14;
+            m_state = g_netSession.IsGameOwner() ? STATE_RESULTS_OWNER : STATE_RESULTS_GUEST;
         break;
     }
-    case 12:
+    case STATE_RESULTS_OWNER:
         if (m_secondContinuePressed) {
             CStageBase *cur = g_game.current;   // must stay read before the GetNumRoundsPlayed call
             int lap = GetNumRoundsPlayed();
@@ -206,11 +205,11 @@ void CB3OnlineCompCrashLogic::Update()
                     if (p)
                         ((CNetMsgGameModeStatus *)&p->m_modeMsg)->Post(0x10);
                 }
-                m_state = 13;
+                m_state = STATE_WAIT_ORDER_SENT;
             }
         }
         break;
-    case 13: {
+    case STATE_WAIT_ORDER_SENT: {
         int n = g_netSession.m_numPlayers;
         bool all = true;
         for (int i = 0; i < n; i++) {
@@ -219,20 +218,20 @@ void CB3OnlineCompCrashLogic::Update()
                 all = false;
         }
         if (m_messageDelivered || all)
-            m_state = 15;
+            m_state = STATE_START_ROUND;
         break;
     }
-    case 16:
+    case STATE_LEAVE:
         g_game.LeaveFor(&g_frontEnd);
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
         break;
-    case 15:
+    case STATE_START_ROUND:
         g_netSession.PrepareSyncTime();
         g_feFade.CloseScreen();
         g_netSession.ResetNetworkTime();
         g_netSession.ClearPendingMessages(false);
         g_eventRequest.Start();
-        m_state = 17;
+        m_state = STATE_OVER;
         break;
     }
 }
@@ -267,7 +266,7 @@ void CB3OnlineCompCrashLogic::OnIntroFinished()
             g_netSession.m_players[i]->ClearPendingMessages();
     }
     g_netSession.ResetSlots();
-    m_state = 6;
+    m_state = MODE_STATE_RACING;
     m_numRoundsPlayed++;
 }
 
@@ -310,14 +309,14 @@ void CB3OnlineCompCrashLogic::LeaveLobby()
 
 // FUNCTION: 0x00028310
 // True when this console may start the next round or a new game: it is online, the host or the game's owner, and either all
-// rounds are played or the next one is being ordered (states 12, 13, 15).
+// rounds are played or the next one is being ordered.
 bool CB3OnlineCompCrashLogic::AllowRestartButton()
 {
     if (LobbyIface().IsConnected() || g_modeOnlineStage) {
         if (IsSessionHost(&LobbyIface())) {
             if (GetNumRoundsPlayed() >= g_game.current->GetNumLaps())
                 return true;
-            if (m_state >= 12 && (m_state <= 13 || m_state == 15))
+            if (m_state >= STATE_RESULTS_OWNER && (m_state <= STATE_WAIT_ORDER_SENT || m_state == STATE_START_ROUND))
                 return true;
         }
     }
@@ -328,19 +327,19 @@ bool CB3OnlineCompCrashLogic::AllowRestartButton()
 void CB3OnlineCompCrashLogic::OnGameOwnerChanged(int, int newOwner)
 {
     switch (m_state) {
-    case 3:
-        m_state = 4;
+    case MODE_STATE_WAIT_INIT_HOST:
+        m_state = MODE_STATE_WAIT_INIT_CLIENT;
         break;
-    case 4:
+    case MODE_STATE_WAIT_INIT_CLIENT:
         if (g_netSession.IsGameOwner())
-            m_state = 3;
+            m_state = MODE_STATE_WAIT_INIT_HOST;
         break;
-    case 12:
-        m_state = 14;
+    case STATE_RESULTS_OWNER:
+        m_state = STATE_RESULTS_GUEST;
         break;
-    case 14:
+    case STATE_RESULTS_GUEST:
         if (g_netSession.IsGameOwner())
-            m_state = 12;
+            m_state = STATE_RESULTS_OWNER;
         break;
     default:
         break;
@@ -351,10 +350,10 @@ void CB3OnlineCompCrashLogic::OnGameOwnerChanged(int, int newOwner)
 }
 
 // FUNCTION: 0x00028440
-// Slot 63. This mode never gets into state 8, so always false.
+// Slot 63. This mode never gets into that state, so always false.
 bool CB3OnlineCompCrashLogic::IsAftermathPlaying()
 {
-    if (m_state == 8)
+    if (m_state == STATE_AFTERMATH)
         return true;
     return false;
 }

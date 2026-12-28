@@ -20,6 +20,18 @@ public:
         STATE_LEAVE           = 6,
         STATE_REVOKE_QUESTION = 7
     };
+    enum EAction                        // what an entry of the menu does (m_values)
+    {
+        ACTION_ADD_FRIEND,              // 0
+        ACTION_REVOKE_REQUEST,          // 1 takes our friend request back
+        ACTION_WRITE_MAIL,              // 2
+        ACTION_STATS,                   // 3
+        ACTION_BLOCK_MESSAGES,          // 4
+        ACTION_FEEDBACK                 // 5
+    };
+    // The columns of the table, and its first row.
+    enum { COL_REQUEST, COL_MESSAGE, COL_NAME, COL_EXTRA, COLS };
+    enum { ROW_CAPTIONS, ROWS = 11 };
 
     void Update();                       // 0xAB9C0 (this ECX): state dispatcher
     void Release();                       // 0x20CD0 (the shared empty function)
@@ -55,7 +67,7 @@ public:
     CFeListPos m_menuList;              // +0xCA0 (pos, count) of the menu below
     CFeListPos m_nameList;              // +0xCA4 the same of the list of players shown first
     CMenuItem  m_items[6];              // +0xCA8
-    int        m_values[6];             // +0xCD8 what each entry does
+    int        m_values[6];             // +0xCD8 what each entry does (EAction)
     unsigned char m_numItems;           // +0xCF0
     char       m_padcf1[3];
     UTF16     *m_names[10];             // +0xCF4 the players' names, 0x10 characters each
@@ -74,7 +86,7 @@ typedef char CheckLayout_CB3OnlinePlayersMenuPage[sizeof(CB3OnlinePlayersMenuPag
 void FriendAddedCallback(char flag, void *user);     // cb(ok, user) of the buddy client
 void FriendRevokedCallback(char flag, void *user);
 
-// 0x550E34: the kind of message box shown (g_widgetMgr+0xE70 +0x94); 2 = one with an OK button.
+// 0x550E34: the kind of message box shown (g_widgetMgr+0xE70 +0x94), MSGBOX_...
 inline int PromptState() { return g_widgetMgr.m_messageBox.m_mode; }
 
 // The text box layout constants passed to g_widgetMgr.m_table.PrepareSplitBackground (0x405AA0, 0x4A3080,

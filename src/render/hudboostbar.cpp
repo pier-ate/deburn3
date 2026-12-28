@@ -674,7 +674,7 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
     Set2DTexture(g_boostSpriteTex);
     Draw2DRects((const C2DColour *)&c, &spr->pos, corners, 1, uvs);
 }
-void DrawBoostFlameTongues(CHudSprite *spr, float v4, float v0, float y);               // 0x49FD0 (y=XMM5)
+void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y);            // 0x49FD0 (y=XMM5)
 
 extern C2DTexture *g_boostFlameTexTable[41];   // 0x00460848 animated textures of the flame tongues
 
@@ -712,68 +712,70 @@ static __forceinline void Set2DTextureFlushed(C2DTexture *tex)
 // FUNCTION: 0x00049fd0
 // The tongues of flame along the bar: two triangle strips of up to five segments from the fill's end `y` back to the left,
 // repeated with a shorter length and the next texture of g_boostFlameTexTable until the length is used up.
-// v4: how far the flame has burnt in (0..1), v0: the time.
-void DrawBoostFlameTongues(CHudSprite *spr, float v4, float v0, float y)
+// burnt: how far the flame has burnt in (0..1).
+void DrawBoostFlameTongues(CHudSprite *spr, float burnt, float time, float y)
 {
-    CONV_STACK(v4);
-    CONV_STACK(v0);
+    CONV_STACK(burnt);
+    CONV_STACK(time);
     float x = spr->size.x * (krTongueLead + krTongueX + y);
-    float inv1 = 1.0f / x;
-    float p6 = spr->size.x * krStripWidth;
-    p6 *= 0.25f;
-    float p7 = krStripWidth - krTongueOffset;
-    p7 *= spr->size.x;
-    float p2 = (krTonguesBaseY - krTongueTipTop) * spr->size.y;
-    float l1c = spr->size.y * krTonguesBaseY;
-    float l18 = (l1c + p2) * 0.5f;
-    float l10 = krTongueFrameRate;
+    float invLength = 1.0f / x;
+    float segment = spr->size.x * krStripWidth;
+    segment *= 0.25f;
+    float nextTongue = krStripWidth - krTongueOffset;
+    nextTongue *= spr->size.x;
+    float topY = (krTonguesBaseY - krTongueTipTop) * spr->size.y;
+    float baseY = spr->size.y * krTonguesBaseY;
+    float middleY = (baseY + topY) * 0.5f;
+    float frameRate = krTongueFrameRate;
     float curve0 = krBoostTonguesShortCurve - krTongueTipTop;
     float curve1 = krTongueBigArc - krTongueTipTop;
-    float curve = MixF(curve0, curve1, v4);
+    float curve = MixF(curve0, curve1, burnt);
     curve *= y;
     curve *= spr->size.y;
-    float l2c = v4 * 0.15f + 1.15f;     // exactly 0.15f and 0.05f (0x384A80, 0x3A69BC), not differences of constants
-    float l3c = v4 * 0.05f + 1.1f;
+    float topStretch = burnt * 0.15f + 1.15f;   // exactly 0.15f and 0.05f (0x384A80, 0x3A69BC), not differences of constants
+    float middleStretch = burnt * 0.05f + 1.1f;
     CVec2 at(spr->pos.x - spr->size.x * krFlameOffset, spr->pos.y);
-    float inv7 = 1.0f / p7;
+    float invNext = 1.0f / nextTongue;
     CVec2 corners[10];
     CVec2 uvs[10];
     do {
-        Set2DTextureFlushed(g_boostFlameTexTable[(int)(l10 * v0) % 41]);
+        // The strip above the bar's middle line.
+        Set2DTextureFlushed(g_boostFlameTexTable[(int)(frameRate * time) % 41]);
         float v = 1.0f;
         float px = x;
         int n = 0;
         for (int k = 0; k < 5; k++) {
-            float s = px * inv1;
-            float top = p2 - s * s * curve;
-            float bot = l18;
+            float s = px * invLength;
+            float top = topY - s * s * curve;
+            float bot = middleY;
             if (0.125f > s) {
-                top = (top - l1c) * s * 8.0f + l1c;
-                bot = (bot - l1c) * s * 8.0f + l1c;
+                top = (top - baseY) * s * 8.0f + baseY;
+                bot = (bot - baseY) * s * 8.0f + baseY;
             }
-            SetPoint(corners[n], px * l2c, top);
+            SetPoint(corners[n], px * topStretch, top);
             SetPoint(uvs[n], v, krTongueTopV);
             n++;
-            SetPoint(corners[n], px * l3c, bot);
+            SetPoint(corners[n], px * middleStretch, bot);
             SetPoint(uvs[n], v, krTongueMiddleV);
             n++;
-            if (p6 > px) {
+            if (segment > px) {
                 if (0.0f >= px)
                     break;
-                v -= px / p6 * 0.25f;
+                v -= px / segment * 0.25f;
                 px = 0.0f;
             } else {
                 v -= 0.25f;
-                px -= p6;
+                px -= segment;
             }
         }
         Draw2DTexturedStrip(&spr->colour, &at, corners, n, uvs);
+        // The strip below it: every second corner is kept from the one above.
         px = x;
         v = 1.0f;
         n = 0;
         for (int k = 0; k < 5; k++) {
-            float s = px * inv1;
-            float yq = l1c;
+            float s = px * invLength;
+            float yq = baseY;
             if (s > 0.125f) {
                 s -= 0.125f;
                 s *= 1.14285719f;       // 8/7 (0x3B1A88 = 0x3F924925)
@@ -781,25 +783,26 @@ void DrawBoostFlameTongues(CHudSprite *spr, float v4, float v0, float y)
                 t *= t;
                 yq = t * t;
                 yq *= yq;
-                yq *= spr->size.y - l1c;
-                yq += l1c;
+                yq *= spr->size.y - baseY;
+                yq += baseY;
             }
             SetPoint(corners[n], px, yq);
             SetPoint(uvs[n], v, krTongueBottomV);
             n += 2;
-            if (p6 > px) {
+            if (segment > px) {
                 if (0.0f >= px)
                     break;
-                v -= px / p6 * 0.25f;
+                v -= px / segment * 0.25f;
                 px = 0.0f;
             } else {
                 v -= 0.25f;
-                px -= p6;
+                px -= segment;
             }
         }
         Draw2DTexturedStrip(&spr->colour, &at, corners, n, uvs);
-        x = (float)(int)((x - 0.001f) * inv7) * p7;
-        l10 = l10 * krTongueRateStep;
+        // The next tongue starts further left, with its pictures at another speed.
+        x = (float)(int)((x - 0.001f) * invNext) * nextTongue;
+        frameRate = frameRate * krTongueRateStep;
     } while (x > 0.001f);
 }
 void DrawBoostFlameGlow(CHudSprite *spr, float y, float v);                                // 0x4A470
@@ -1054,7 +1057,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
     Set2DTexture(g_boostFlameTex);
     Set2DStateA(1);
     switch (flags[2]) {
-    case 2 :
+    case BOOSTCUE_GAINED :
         {
             CVec2 corners[2];
             CVec2 uvs[2];
@@ -1076,7 +1079,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
             }
             break;
         }
-    case 1 :
+    case BOOSTCUE_LOST :
         {
             float level = f->m_cueTime;
             if (level < 2.2f) {
@@ -1385,7 +1388,7 @@ static __forceinline void InitBoostMsg1(SBoostMsg *m, int textIndex)
 bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2, CB3HUDComponent *partner)
 {
     CB3HUDComponent::Init(2, player, 9, 1, anchor, flags);
-    if (m_owner->layoutMode == 2) {
+    if (m_owner->layoutMode == 2) {     // two players share the screen
         CVec2 scale(0.75f, 0.75f);
         m_root->size = scale;
     }
@@ -1519,7 +1522,7 @@ void CB3HUDBoostBar::Animate(float dt)
     if (level != prev) {
         if (level < prev) {
             m_flames.m_cueTime = -0.5f;
-            flags[2] = 1;
+            flags[2] = BOOSTCUE_LOST;
             float t = 0.5f;
             float vx = krLossEarlyDriftX;
             float vxStep = (krBurstMinRateX - krLossEarlyDriftX) * 0.05f;
@@ -1539,7 +1542,7 @@ void CB3HUDBoostBar::Animate(float dt)
             }
         } else {
             m_flames.m_cueTime = -0.5f;
-            flags[2] = 2;
+            flags[2] = BOOSTCUE_GAINED;
         }
     }
     bool full = m_full;
@@ -1549,8 +1552,8 @@ void CB3HUDBoostBar::Animate(float dt)
         float prev = m_flames.m_cueTime;
         m_flames.m_cueTime = dt + m_flames.m_cueTime;
         float t = m_flames.m_cueTime;
-        switch (mode) {                 // must be a switch with case 2 first (0x4CC43)
-        case 2:
+        switch (mode) {                 // must be a switch with this case first (0x4CC43)
+        case BOOSTCUE_GAINED:
             if (t > krGainShakeStart) {
                 if (prev <= krGainShakeStart)
                     g_sfx.PlayBoostGain();
@@ -1562,7 +1565,7 @@ void CB3HUDBoostBar::Animate(float dt)
                 }
             }
             break;
-        case 1:
+        case BOOSTCUE_LOST:
             if (prev <= 0.0f && m_flames.m_cueTime > 0.0f)
                 g_sfx.PlayBoostLoss();
             break;
@@ -1574,7 +1577,7 @@ void CB3HUDBoostBar::Animate(float dt)
     if (prog->boostBar.m_fill >= prog->boostBar.m_minFill || prog->boostBar.m_boosting) {
         float target = m_flames.m_barLength * (prog->boostBar.m_fill * invMax);
         if (target > m_flames.m_fill) {
-            if (flags[2] != 2 || 1.2f < m_flames.m_cueTime) {
+            if (flags[2] != BOOSTCUE_GAINED || 1.2f < m_flames.m_cueTime) {
                 if (target - m_flames.m_fill > 0.025f)
                     rising = true;
                 m_flames.m_fill = krBarFillSpeed * dt + m_flames.m_fill;

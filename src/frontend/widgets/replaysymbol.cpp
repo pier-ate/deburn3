@@ -117,9 +117,9 @@ void CB3ReplaySymbolComponent::UpdateFrame(int arg)
 {
     CVec4 colour = g_feFade.m_white;
     int phase = g_feFade.m_phase;
-    if (phase >= 2) {
-        if (phase > 4) {                // the order of the tests must stay
-            if (phase != 5)
+    if (phase >= CFeFade::PHASE_FADE_IN) {
+        if (phase > CFeFade::PHASE_BACK) {      // the order of the tests must stay
+            if (phase != CFeFade::PHASE_SHOWN)
                 goto zero;
             goto keep;
         }

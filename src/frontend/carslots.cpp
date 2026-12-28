@@ -114,7 +114,7 @@ int NextNewTargetGroup(CFrontEndRequest *req, int cur, bool plain)
     } else {
         if (cur == -1)
             return req->m_newTargetGroups[0];
-        for (int i = 0; i < req->m_count[1]; i++)
+        for (int i = 0; i < req->m_count[NEWLIST_TARGET_GROUPS]; i++)
             if (req->m_newTargetGroups[i] > cur)
                 return req->m_newTargetGroups[i];
     }
@@ -131,7 +131,7 @@ int NextNewSignature(CFrontEndRequest *req, int cur, bool plain)
     } else {
         if (cur == -1)
             return req->m_newSignatures[0];
-        for (int i = 0; i < req->m_count[2]; i++)
+        for (int i = 0; i < req->m_count[NEWLIST_SIGNATURES]; i++)
             if (req->m_newSignatures[i] == cur)
                 return req->m_newSignatures[i + 1];
     }
@@ -139,8 +139,8 @@ int NextNewSignature(CFrontEndRequest *req, int cur, bool plain)
 }
 
 // FUNCTION: 0x000628d0
-// The special events that are now open. The loop uses the length of the next list (m_count[4]) instead of its own
-// (m_count[3]), probably a mistake of the original: with several new events, those after the first can be left out.
+// The special events that are now open. The loop uses the length of the next list, the golds, instead of its own
+// (NEWLIST_SPECIAL_EVENTS), probably a mistake of the original: with several new events, those after the first can be left out.
 int NextNewSpecialEvent(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
@@ -149,7 +149,7 @@ int NextNewSpecialEvent(CFrontEndRequest *req, int cur, bool plain)
     } else {
         if (cur == -1)
             return req->m_newSpecialEvents[0];
-        for (int i = 0; i < req->m_count[4]; i++)
+        for (int i = 0; i < req->m_count[NEWLIST_SPECIAL_GOLDS]; i++)
             if (req->m_newSpecialEvents[i] == cur)
                 return req->m_newSpecialEvents[i + 1];
     }
@@ -166,7 +166,7 @@ int NextNewSpecialGold(CFrontEndRequest *req, int cur, bool plain)
     } else {
         if (cur == -1)
             return req->m_newSpecialGolds[0];
-        for (int i = 0; i < req->m_count[4]; i++)
+        for (int i = 0; i < req->m_count[NEWLIST_SPECIAL_GOLDS]; i++)
             if (req->m_newSpecialGolds[i] == cur)
                 return req->m_newSpecialGolds[i + 1];
     }
@@ -183,7 +183,7 @@ int NextNewVideo(CFrontEndRequest *req, int cur, bool plain)
     } else {
         if (cur == -1)
             return req->m_newVideos[0];
-        for (int i = 0; i < req->m_count[8]; i++)
+        for (int i = 0; i < req->m_count[NEWLIST_VIDEOS]; i++)
             if (req->m_newVideos[i] == cur)
                 return req->m_newVideos[i + 1];
     }
@@ -200,7 +200,7 @@ int NextNewHeadline(CFrontEndRequest *req, int cur, bool plain)
     } else {
         if (cur == -1)
             return req->m_newHeadlines[0];
-        for (int i = 0; i < req->m_count[5]; i++)
+        for (int i = 0; i < req->m_count[NEWLIST_HEADLINES]; i++)
             if (req->m_newHeadlines[i] == cur)
                 return req->m_newHeadlines[i + 1];
     }
@@ -217,7 +217,7 @@ int NextNewSeries(CFrontEndRequest *req, int cur, bool plain)
     } else {
         if (cur == -1)
             return req->m_newSeries[0];
-        for (int i = 0; i < req->m_count[6]; i++)
+        for (int i = 0; i < req->m_count[NEWLIST_SERIES]; i++)
             if (req->m_newSeries[i] == cur)
                 return req->m_newSeries[i + 1];
     }
@@ -225,31 +225,31 @@ int NextNewSeries(CFrontEndRequest *req, int cur, bool plain)
 }
 
 // FUNCTION: 0x00062a60
-// The car after `cur` whose class is `cls` (or any class when cls is 0 or 0xF); -1 = none.
+// The car after `cur` that is earned with `cls` (CARUNLOCK_; CARUNLOCK_ALWAYS or 0xF: with anything); -1 = none.
 // `plain` set: scan every car; otherwise the request's car list.
 int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur)
 {
     CONV_STACK(cur);        // ONLY-MATCHING
     if (plain) {
         for (int i = cur + 1; i < NUM_CARS; i++) {
-            int c = (i == -1 || i >= NUM_CARS) ? 0 : g_carClass[i];
-            if (c == cls || cls == 0xF || cls == 0)
+            int earnedWith = (i == -1 || i >= NUM_CARS) ? CARUNLOCK_ALWAYS : g_carClass[i];
+            if (earnedWith == cls || cls == 0xF || cls == CARUNLOCK_ALWAYS)
                 return i;
         }
     } else {
-        int n = req->m_count[7];
-        int j = 0;
-        if (j < n) {
-            const int *p = req->m_newCars;
+        int count = req->m_count[NEWLIST_CARS];
+        int entry = 0;
+        if (entry < count) {
+            const int *newCar = req->m_newCars;
             do {
-                int v = *p;
-                if (v != -1 && v > cur) {
-                    int c = (v < NUM_CARS) ? g_carClass[v] : 0;
-                    if (c == cls || cls == 0xF || cls == 0)
-                        return req->m_newCars[j];
+                int car = *newCar;
+                if (car != -1 && car > cur) {
+                    int earnedWith = (car < NUM_CARS) ? g_carClass[car] : CARUNLOCK_ALWAYS;
+                    if (earnedWith == cls || cls == 0xF || cls == CARUNLOCK_ALWAYS)
+                        return req->m_newCars[entry];
                 }
-                j++; p++;
-            } while (j < n);
+                entry++; newCar++;
+            } while (entry < count);
         }
     }
     return -1;
@@ -277,8 +277,8 @@ void ResetCarSlots(CCarSlots *slots)
     slots->m_numEntries = 0;
     slots->m_table = 0;
     slots->m_file = 0;
-    slots->m_loadStep = 1;
-    slots->m_pictureStep = 0;
+    slots->m_loadStep = LOADSTEP_BEGIN;
+    slots->m_pictureStep = CCarSlots::PICTURE_OPEN_FILE;
     slots->m_cur = -1;
 }
 
@@ -295,8 +295,8 @@ bool CCarSlots::LoadDirectory()
 {
     if (m_file) {
         switch (m_file->Poll()) {
-        case 0:
-        case 2:
+        case FILESTATE_CLOSED:
+        case FILESTATE_BUSY:
             return false;
         }
     }
@@ -306,17 +306,17 @@ bool CCarSlots::LoadDirectory()
             return false;
     }
     switch (m_loadStep) {
-    case 1:
-    case 2:
-        m_file = g_fileDevice->OpenFile(kLoadScreenFile, 0x11);
+    case LOADSTEP_BEGIN:
+    case LOAD_OPEN_FILE:
+        m_file = g_fileDevice->OpenFile(kLoadScreenFile, FILEOPEN_READ | FILEOPEN_ASYNC);
         if (m_file)
-            m_loadStep = 3;
+            m_loadStep = LOAD_READ_DIRECTORY;
         return false;
-    case 3:
+    case LOAD_READ_DIRECTORY:
         m_file->Read(m_table, 0x800);
-        m_loadStep = 4;
+        m_loadStep = LOAD_TAKE_DIRECTORY;
         return false;
-    case 4: {
+    case LOAD_TAKE_DIRECTORY: {
         char *image = (char *)m_table;
         m_numEntries = *image;
         SLoadScrnEntry *directory = (SLoadScrnEntry *)(image + 8);
@@ -325,10 +325,10 @@ bool CCarSlots::LoadDirectory()
         m_file->Close();
         m_file = 0;
         g_memoryManager.m_loadingScreen[8].busy = 2;
-        m_loadStep = 5;
+        m_loadStep = LOAD_TAKE_BUFFERS;
     }
     // fall through
-    case 5:
+    case LOAD_TAKE_BUFFERS:
         for (int slot = 0; slot < 8; slot++) {
             if (!m_tex[slot]) {
                 m_tex[slot] = (CPackedTexture *)g_memoryManager.m_loadingScreen[slot].TryAcquire(g_memoryManager.mode);
@@ -336,9 +336,9 @@ bool CCarSlots::LoadDirectory()
                     break;
             }
         }
-        m_loadStep = 0x17;
+        m_loadStep = LOADSTEP_READY;
         return true;
-    case 0x17:
+    case LOADSTEP_READY:
         return true;
     }
     return false;
@@ -388,37 +388,37 @@ bool CCarSlots::UpdateLoadPicture()
 {
     if (m_file) {
         switch (m_file->Poll()) {
-        case 0:
-        case 2:
+        case FILESTATE_CLOSED:
+        case FILESTATE_BUSY:
             return false;
         }
     }
     switch (m_pictureStep) {
-    case 0: // open the file
-        m_file = g_fileDevice->OpenFile(kLoadScreenFile, 0x11);
+    case PICTURE_OPEN_FILE:
+        m_file = g_fileDevice->OpenFile(kLoadScreenFile, FILEOPEN_READ | FILEOPEN_ASYNC);
         if (m_file)
-            m_pictureStep = 1;
+            m_pictureStep = PICTURE_SEEK;
         return false;
-    case 1: // pick the next entry (random start) and seek to it
+    case PICTURE_SEEK: // pick the next entry (random start) and seek to it
         if (m_cur == -1)
             m_cur = g_feRandom.Int() % m_numEntries;
         m_cur++;
         if (m_cur == m_numEntries)
             m_cur = 0;
         m_file->Seek((__int64)(m_directory[m_cur].m_offset + 0x800), 0);
-        m_pictureStep = 2;
+        m_pictureStep = PICTURE_READ;
         return false;
-    case 2: // read the entry's data
+    case PICTURE_READ: // read the entry's data
         m_file->Read(m_table, m_directory[m_cur].m_size);
-        m_pictureStep = 3;
+        m_pictureStep = PICTURE_FINISH;
         return false;
-    case 3: { // close, fix up textures, publish the image
+    case PICTURE_FINISH: { // close, fix up textures, publish the image
         m_file->Close();
         CPackedTable *table = m_table;
         m_file = 0;
         FixupTextureTable(table);
         m_image = table->m_entries[0].m_data;
-        m_pictureStep = 0;
+        m_pictureStep = PICTURE_OPEN_FILE;
         return true;
     }
     }

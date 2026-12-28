@@ -109,7 +109,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
             bank->refs++;
             return bank;
         }
-        if (bank->state == 0x100)
+        if (bank->state == BANKSTATE_LOADED)
             bank->loaded = true;
         else
             bank->loaded = BankRead(name, 0, (SBankOwner *)list->m_loader, bank, size);
@@ -121,7 +121,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     for (SBankNode *node = list->m_used; node; node = node->next) {
         SBankRaw *b = (SBankRaw *)&node->bank;
         unsigned st = b->state;
-        if (!(st & 0x100)) {
+        if (!(st & BANKSTATE_LOADED)) {
             BankRead(0, 0, (SBankOwner *)list->m_loader, b, 0);
             return 0;
         }

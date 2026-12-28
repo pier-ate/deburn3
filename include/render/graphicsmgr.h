@@ -42,6 +42,14 @@ struct SRenderView
     char        pad94[0xA0 - 0x94];
 };
 
+// What is drawn into (CGraphicsManager::StartView, BeginView, SetView).
+enum EViewNumber
+{
+    VIEW_SCREEN  = 0,                   // the whole screen, for menus and HUD
+    VIEW_PLAYER1 = 1,
+    VIEW_PLAYER2 = 2
+};
+
 // The graphics manager; there is one.
 class CGraphicsManager
 {

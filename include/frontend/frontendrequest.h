@@ -6,6 +6,82 @@
 #ifndef FRONTEND_FRONTENDREQUEST_H
 #define FRONTEND_FRONTENDREQUEST_H
 
+// m_recordRows: the figures that can be a record, one row of the results each.
+enum ERecordRow
+{
+    RECORDROW_BEST_LAP      = 0x01,
+    RECORDROW_TAKEDOWNS     = 0x02,
+    RECORDROW_DRIFT         = 0x04,     // the longest drift
+    RECORDROW_ONCOMING      = 0x08,     // the longest way in the oncoming lanes
+    RECORDROW_CRASH_CASH    = 0x10,
+    RECORDROW_COMBINED_CASH = 0x20      // both players' crash cash
+};
+
+// m_statRows: the other figures of the event.
+enum EStatRow
+{
+    STATROW_POINTS          = 0x001,    // Burnout points
+    STATROW_POSITION        = 0x002,
+    STATROW_TIME            = 0x004,
+    STATROW_TAKEDOWNS       = 0x008,
+    STATROW_VEHICLE_DAMAGE  = 0x010,
+    STATROW_CASH_BONUSES    = 0x020,
+    STATROW_MULTIPLIER      = 0x040,
+    STATROW_CRASH_CASH      = 0x080,
+    STATROW_COMBINED_CASH   = 0x100,    // both players' crash cash
+    STATROW_CARS_CRASHED    = 0x200     // "vehicles totaled"
+};
+
+// m_crashFactor, the answer of MultiplierKind (fx/crashcount.cpp): what a crash event's money is multiplied by.
+enum ECrashFactor
+{
+    CRASHFACTOR_HALF   = 4,
+    CRASHFACTOR_DOUBLE = 5,
+    CRASHFACTOR_FOUR   = 6,
+    CRASHFACTOR_NONE   = 9
+};
+
+// The lists of what became open: the index of m_count and m_used.
+enum ENewList
+{
+    NEWLIST_TARGETS        = 0,
+    NEWLIST_TARGET_GROUPS  = 1,
+    NEWLIST_SIGNATURES     = 2,
+    NEWLIST_SPECIAL_EVENTS = 3,
+    NEWLIST_SPECIAL_GOLDS  = 4,
+    NEWLIST_HEADLINES      = 5,
+    NEWLIST_SERIES         = 6,
+    NEWLIST_CARS           = 7,
+    NEWLIST_VIDEOS         = 8
+};
+
+// m_promptRows: the rows of the menu after the event.
+enum EPromptRow
+{
+    PROMPTROW_CONTINUE = 1,             // or the next race of a Grand Prix
+    PROMPTROW_RETRY    = 2,
+    PROMPTROW_RESTART  = 4,
+    PROMPTROW_QUIT     = 8              // online: leave the game
+};
+
+// m_medal and m_seriesMedal: as the heading's styles HEADING_GOLD .. (frontend/widgetmgr.h).
+enum ERequestMedal
+{
+    REQUESTMEDAL_GOLD   = 0,
+    REQUESTMEDAL_SILVER = 1,
+    REQUESTMEDAL_BRONZE = 2,
+    REQUESTMEDAL_NONE   = 3
+};
+
+// m_headingStyle: the colour of the two lines m_heading and m_caption.
+enum ERequestHeading
+{
+    REQUESTHEADING_GOLD   = 1,
+    REQUESTHEADING_SILVER = 2,
+    REQUESTHEADING_BRONZE = 3,
+    REQUESTHEADING_PLAIN  = 4           // no medal
+};
+
 struct CFrontEndRequest
 {
     void CacheSessionFlags();                  // 0x61E40 (this ESI: caches session-dependent flags in the block)

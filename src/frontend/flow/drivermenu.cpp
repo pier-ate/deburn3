@@ -41,21 +41,21 @@ void CB3MyBurnoutState::OnMessage(int msg, int a, int b, int c)
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 1:
+        case CFeFade::RESULT_DONE:
             switch (g_screenMgr.m_myBurnout.m_selection) {
-            case 0: g_menuFlow.SetState(kMenuStateMyBurnoutProgress, 0); return;
-            case 1: g_menuFlow.SetState(kMenuStateMyBurnoutRewards, 0); return;
-            case 2: g_menuFlow.SetState(kMenuStateMyBurnoutRecords, 0); return;
-            case 3: g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0); return;
-            case 4: g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0); return;
-            case 5: g_menuFlow.SetState(kMenuStateMyBurnoutTraining, 0); return;
-            case 6: g_menuFlow.SetState(kMenuStateMyBurnoutExtras, 0); return;
+            case ENTRY_PROGRESS: g_menuFlow.SetState(kMenuStateMyBurnoutProgress, 0); return;
+            case ENTRY_REWARDS:  g_menuFlow.SetState(kMenuStateMyBurnoutRewards, 0); return;
+            case ENTRY_RECORDS:  g_menuFlow.SetState(kMenuStateMyBurnoutRecords, 0); return;
+            case ENTRY_PROFILE:  g_menuFlow.SetState(kMenuStateMyBurnoutProfile, 0); return;
+            case ENTRY_SETTINGS: g_menuFlow.SetState(kMenuStateMyBurnoutSettings, 0); return;
+            case ENTRY_TRAINING: g_menuFlow.SetState(kMenuStateMyBurnoutTraining, 0); return;
+            case ENTRY_EXTRAS:   g_menuFlow.SetState(kMenuStateMyBurnoutExtras, 0); return;
             }
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
 
-        case 3:
-            if (m_mode == 1)
+        case CFeFade::RESULT_BACK:
+            if (m_mode == FROM_WORLD_TOUR)
                 g_menuFlow.SetState(kMenuStateCrashNav, 1);
             else
                 g_menuFlow.SetState(kMenuStateMainMenu, 0);

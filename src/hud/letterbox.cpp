@@ -55,7 +55,7 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
     m_bottomBar = view->AllocSprite(pool, parent);
     m_bottomLine = view->AllocSprite(pool, parent);
     m_prompt = view->AllocSprite(promptPool, parent);
-    Rebuild(2);
+    Rebuild(HUDSTATE_CRASH);
     m_owner->letterbox = true;
     return true;
 }
@@ -79,7 +79,7 @@ static __forceinline void SetPlainSprite(CHudSprite *spr, const CVec2 &at, const
 }
 
 // FUNCTION: 0x00050a70
-// Sets the sprites up for a HUD state: in state 3 (a takedown) the bars show a texture and the text is the name of the
+// Sets the sprites up for a HUD state: in a takedown the bars show a texture and the text is the name of the
 // signature takedown, if it was one, else they are black and there is no text.
 // Which colours share one variable, and the blocks they stand in, must stay.
 void CLetterboxWidget::Rebuild(int mode)
@@ -89,7 +89,7 @@ void CLetterboxWidget::Rebuild(int mode)
     int pool = m_poolId + 2;
     const wchar_t *text = 0;
 
-    if (mode == 3) {
+    if (mode == HUDSTATE_TAKEDOWN) {
         CVec4 white;                        // one variable for both bars
         {
             white.x = 1.0f;

@@ -27,7 +27,7 @@
 
 inline void CAIBehaviour::Reset()
 {
-    m_state = 0;
+    m_state = ATTACKSTATE_IDLE;
     m_aimPoint.v = _mm_setzero_ps();
     m_startTime = -1.0f;
     m_aimAtTarget = false;
@@ -54,7 +54,7 @@ inline void CAIBehaviour::Reset()
 }
 
 // FUNCTION: 0x00169490
-// Starts in state 5 (cooling down) for g_aiTuning.m_aggressionStartDelay seconds (for ever if -1): no attack before that.
+// Starts by cooling down for g_aiTuning.m_aggressionStartDelay seconds (for ever if -1): no attack before that.
 bool CAIBehaviour::Start(CRacer *owner)
 {
     // ONLY-MATCHING: the double use of `now`, the array and `t += 0` do nothing; all are needed.
@@ -64,7 +64,7 @@ bool CAIBehaviour::Start(CRacer *owner)
     Reset();
     float now = g_aiTuning.m_aggressionStartDelay;
     float duration = g_aiTuning.m_aggressionStartDelay;
-    m_state = 5;
+    m_state = ATTACKSTATE_COOL_DOWN;
     {
         float nowSlot[2];
         nowSlot[0] = now = g_worldTime;

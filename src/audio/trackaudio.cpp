@@ -505,7 +505,7 @@ void CAudioGame1150::Init()
     LoadTuningDefaults();
     t->m_tuningRegistered = false;
     t->m_93e = false;
-    t->m_prepareState = 1;
+    t->m_prepareState = LOADSTEP_BEGIN;
     if (-1 == g_crashSoundMonitorId) {
         g_crashSoundMonitorId = 0;
     }
@@ -531,7 +531,7 @@ static __forceinline int TrkCountKind1(CVoiceList *list)
 {
     int n = 0;
     for (CVoiceNode *v = list->m_head; v; v = v->m_next) {
-        if (v->m_kind == 1)
+        if (v->m_kind == STREAMVOICE_OPENING)
             n++;
     }
     return n;
@@ -550,26 +550,24 @@ static __forceinline void TrkStopSfxVoice(CSfxVoice *v)
 }
 
 // FUNCTION: 0x0014b600 Prepare
-// Gets the world's sounds ready for an event (g_trackAudio, called until it returns true). State 1, 0x17 or 0x18: loads the bank
-// of crash sounds ("sound\crashmod.awd" in a crash event, "g_crsh04" otherwise), registers how loud each kind of prop is on this
-// track ("Sound/Tracks/<track>.cfg"), finds the sounds, stops the voices and loops of the last event and names the next crash
-// stream ("tracks\crash%d.rws"). State 2: takes a stream for crash3.rws in crash events, offline (type 6) or online (3 to 5);
-// state 3 opens it. Other states return true.
+// Gets the world's sounds ready for an event (g_trackAudio, called until it returns true): the bank of crash sounds, how loud
+// each kind of prop is on this track, the first crash stream, and in crash events crash3.rws.
 bool CAudioGame1150::Prepare()
 {
     CONV_STACK_THIS();
     CTrackAudio *t = (CTrackAudio *)this;
     switch (t->m_prepareState) {
-    case 1:
-    case 0x17:
-    case 0x18: {
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_READY:
+    case LOADSTEP_RELEASED: {
+        // The bank of crash sounds: crash events have their own.
         if (!t->m_bank) {
             if (!t->m_bankLoading) {
                 if (g_game.IsCrashMode()) {
                     strcpy(t->m_bankPath, "sound\\crashmod.awd");
                 } else {
                     char path[0x100];
-                    MakeSoundPath("g_crsh04", "sound\\", ".awd", path, 2);
+                    MakeSoundPath("g_crsh04", "sound\\", ".awd", path, SOUNDVARIANT_RANDOM);
                     strcpy(t->m_bankPath, path);
                 }
             }
@@ -580,6 +578,7 @@ bool CAudioGame1150::Prepare()
             }
             t->m_bankLoading = false;
         }
+        // How loud each kind of prop is on this track, from its own file.
         if (t->m_tuningRegistered) {
 #define TRK_UNREG(prop) \
             UnregisterValue(&t->m_propSounds[prop].maxImpulse); UnregisterValue(&t->m_propSounds[prop].minImpulse); \
@@ -613,6 +612,7 @@ bool CAudioGame1150::Prepare()
 #undef TRK_REG_GROUP
         t->m_tuningRegistered = true;
         t->SelectTrackIndex();
+        // Nothing has sounded yet: the pauses between two cues are over.
         int *seed = &((CTrackAudio *)this)->m_randA;
         seed[1] = 0x02B9D6F8;
         seed[0] = (int)0xFD462907;
@@ -636,6 +636,7 @@ bool CAudioGame1150::Prepare()
         t->m_payloadCooldown = 0;
         for (int k = 0; k < 8; k++)
             t->m_propCooldown[k] = 0;
+        // Find the sounds, and stop the voices and loops of the last event.
         t->m_hornSound = g_soundMgr.m_banks.FindSound(&kCrashHornSound, 0);
         t->m_creakSound = FindBankSound(t->m_bank, &kCreakSound, 0);
         t->m_atmosSound = FindBankSound(t->m_bank, &kAtmosSound, 0);
@@ -664,6 +665,7 @@ bool CAudioGame1150::Prepare()
         t->m_glassDebrisSound = FindBankSound(t->m_bank, &kGlassDebrisSound, 1);
         TrkStopSfxVoice(SFX_VOICE(t->m_glassDebrisVoice));
         t->m_glassDebrisVoice = 0;
+        // Name the recording for the first crash; with two players on the screen there is none.
         if (!g_crashSceneActive) {
             if (g_raceState.numLocal == 1) {
                 CStreamVoice *s = t->m_crashStream;
@@ -696,12 +698,12 @@ bool CAudioGame1150::Prepare()
             t->m_alarmVoices[i] = 0;
             t->m_alarmCars[i] = 0;
         }
-        t->m_prepareState = 2;
+        t->m_prepareState = TRACKAUDIO_CRASH_STREAM;
     }
         // fall through
-    case 2:
+    case TRACKAUDIO_CRASH_STREAM:
         break;
-    case 3:
+    case TRACKAUDIO_OPEN_CRASH_STREAM:
         goto wait_stream;
     default:
         return true;
@@ -711,14 +713,15 @@ bool CAudioGame1150::Prepare()
         CB3StageLogic *mode = cur ? cur->mode : 0;
         if (!mode || !(mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS ||
                        mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)) {
-            t->m_prepareState = 0x17;
+            t->m_prepareState = LOADSTEP_READY;
             return true;
         }
+        // A crash event, offline or online: a stream for crash3.rws.
         CStreamVoice *s = t->m_crash3Stream;
         if (s) {
-            if (s->state != 5 && s->state != 4) {
-                s->state = 5;
-                RwStreamSetState(s->handle, 1);
+            if (s->state != STREAMVOICE_STOPPING && s->state != STREAMVOICE_ENDED) {
+                s->state = STREAMVOICE_STOPPING;
+                RwStreamSetState(s->handle, RWSTREAM_STOP);
             }
             s->m_wasPlaying = 0;
             t->m_crash3Stream->Close();
@@ -727,16 +730,17 @@ bool CAudioGame1150::Prepare()
         }
         t->GetTrackSoundDir(t->m_crash3StreamPath);
         strcat(t->m_crash3StreamPath, g_crash3StreamName);
-        t->m_prepareState = 3;
+        t->m_prepareState = TRACKAUDIO_OPEN_CRASH_STREAM;
     }
+    // One stream opens at a time.
 wait_stream:
-    if (t->m_crash3Stream->state != 1 &&
+    if (t->m_crash3Stream->state != STREAMVOICE_OPENING &&
         TrkCountKind1((CVoiceList *)&g_soundMgr.m_voicePool) != 0)
         return false;
     if (!((CFeStreamVoice *)t->m_crash3Stream)->Open(t->m_crash3StreamPath, 0, 4, 0))
         return false;
     t->m_crash3StreamPending = true;
-    t->m_prepareState = 0x17;
+    t->m_prepareState = LOADSTEP_READY;
     return true;
 }
 
@@ -893,7 +897,7 @@ void CTrackAudio::Update()
         const CQuat &cameraQuat = *(const CQuat *)g_playerFlows[playerIdx].m_pose.m_orientation;
         m_listenerMatrix[playerIdx] = MakeListenerMatrix(cameraQuat, *(const CVec4 *)(&cameraQuat + 1));   // the pose's m_position; must be read so
     }
-    m_clockNotNormal = g_clockState != 1;
+    m_clockNotNormal = g_clockState != CLOCKSTATE_NORMAL;
     UpdateHornLoop();
     if (boostEmpty) {
         ReleaseVoice(SFX_VOICE(m_glassDebrisVoice));
@@ -940,9 +944,9 @@ static __forceinline void ReleaseStream(CStreamVoice *&slot)
 {
     CStreamVoice *s = slot;
     if (s) {
-        if (s->state != 5 && s->state != 4) {
-            s->state = 5;
-            RwStreamSetState(s->handle, 1);
+        if (s->state != STREAMVOICE_STOPPING && s->state != STREAMVOICE_ENDED) {
+            s->state = STREAMVOICE_STOPPING;
+            RwStreamSetState(s->handle, RWSTREAM_STOP);
         }
         s->m_wasPlaying = 0;
         slot->Close();
@@ -971,13 +975,13 @@ void CAudioGame1150::Release()
         while (layer < 6) {
             CVoice *voice = track->m_loops[layer].m_voices[0];
             if (voice) {
-                voice->flags37 |= 4;
+                voice->flags37 |= VOICEF_RELEASE;
                 voice->m_fadeA = voice->m_fadeB = kTenth;
                 track->m_loops[layer].m_voices[0] = 0;
             }
             voice = track->m_loops[layer].m_voices[1];
             if (voice) {
-                voice->flags37 |= 4;
+                voice->flags37 |= VOICEF_RELEASE;
                 voice->m_fadeA = voice->m_fadeB = kTenth;
                 track->m_loops[layer].m_voices[1] = 0;
             }
@@ -1476,18 +1480,18 @@ struct CCueCarLoop
 };
 
 // FUNCTION: 0x0014e7d0
-// Two cars touch. Each racer's car (type 2) in the pair keeps its scraping loop alive at the place of the contact, 2.5
-// times as loud when the other side is of type 0/1/2, and makes the sound of a nudge, or of a crash once it has crashed.
-// Two cars of types 3/4 (traffic, probably) always make the crash sound.
+// Two cars touch. Each local player's car in the pair keeps its scraping loop alive at the place of the contact, 2.5
+// times as loud when the other side is a racer too, and makes the sound of a nudge, or of a crash once it has crashed.
+// Two traffic cars always make the crash sound.
 void CTrackAudio::PlayCarHit(const CVec4 *pos, const CCollidingPair *pair, float t)
 {
     float scale = 1.0f;
-    if (pair->m_a->m_type == 2) {
+    if (pair->m_a->m_type == HITKIND_PLAYER_CAR) {
         CCueCarLoop *car = (CCueCarLoop *)pair->m_a->m_car;
         int slot = car->m_racer->m_slot;
         signed char otherType = pair->m_b->m_type;
         float level = car->m_speed;
-        if (otherType == 0 || otherType == 1 || otherType == 2)
+        if (otherType == HITKIND_AI_CAR || otherType == HITKIND_NETWORK_CAR || otherType == HITKIND_PLAYER_CAR)
             scale *= 2.5f;
         CLayeredLoop *loop = &m_loops[slot];
         loop->m_value = level;
@@ -1502,14 +1506,14 @@ void CTrackAudio::PlayCarHit(const CVec4 *pos, const CCollidingPair *pair, float
         else
             PlayCarNudge(pos, t);
     }
-    if (pair->m_b->m_type == 2) {
+    if (pair->m_b->m_type == HITKIND_PLAYER_CAR) {
         CCueCarLoop *car = (CCueCarLoop *)pair->m_b->m_car;
         int slot = car->m_racer->m_slot;
         signed char otherType = pair->m_a->m_type;
         float level = car->m_speed;
-        if (otherType == 0 || otherType == 1 || otherType == 2)
+        if (otherType == HITKIND_AI_CAR || otherType == HITKIND_NETWORK_CAR || otherType == HITKIND_PLAYER_CAR)
             scale *= 2.5f;
-        else if (otherType == 1 || otherType == 2) {
+        else if (otherType == HITKIND_NETWORK_CAR || otherType == HITKIND_PLAYER_CAR) {
             scale *= 2.5f;
         }
         CLayeredLoop *loop = &m_loops[slot];
@@ -1526,9 +1530,9 @@ void CTrackAudio::PlayCarHit(const CVec4 *pos, const CCollidingPair *pair, float
             PlayCarNudge(pos, t);
     }
     signed char typeA = pair->m_a->m_type;
-    if (typeA == 3 || typeA == 4) {
+    if (typeA == HITKIND_TRAFFIC || typeA == HITKIND_WRECK) {
         signed char typeB = pair->m_b->m_type;
-        if (typeB == 3 || typeB == 4)
+        if (typeB == HITKIND_TRAFFIC || typeB == HITKIND_WRECK)
             PlayCarCrash(pos, t);
     }
 }
@@ -1546,26 +1550,26 @@ static __forceinline void CallPropHit(CTrackAudio *ta, int idx, const CVec4 *pos
 }
 
 // FUNCTION: 0x0014e960
-// Starts the sound of two objects that touch, by their types (0-4 a car, 5-6 a prop, 7 a loose part of a car).
+// Starts the sound of two objects that touch, by their types. An AI racer's car that hits a prop makes none.
 void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
 {
     signed char typeA = pair->m_a->m_type;
     CVec4 pos;
     pos = pair->m_pos;
     switch (typeA) {
-    case 0: case 1: case 2: case 3: case 4:
+    case HITKIND_AI_CAR: case HITKIND_NETWORK_CAR: case HITKIND_PLAYER_CAR: case HITKIND_TRAFFIC: case HITKIND_WRECK:
         switch (pair->m_b->m_type) {
-        case 0: case 1: case 2: case 3: case 4:
+        case HITKIND_AI_CAR: case HITKIND_NETWORK_CAR: case HITKIND_PLAYER_CAR: case HITKIND_TRAFFIC: case HITKIND_WRECK:
             PlayCarHit(&pos, pair, pair->m_t);
             return;
-        case 5: case 6:
-            if (typeA != 0) {
+        case HITKIND_PROP: case HITKIND_LOOSE_PROP:
+            if (typeA != HITKIND_AI_CAR) {
                 const CCrashObj *prop = pair->m_b->m_car->Prop();
                 if (prop->m_prop)
                     CallPropHit(this, g_propKinds[prop->PropType()], &pos, pair->m_t);
             }
             return;
-        case 7: {
+        case HITKIND_LOOSE_PART: {
             const CLooseBodyPart *carB = pair->m_b->m_car->Part();
             if (carB->m_partKind == LOOSEPART_WHEEL)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
@@ -1575,19 +1579,19 @@ void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
         }
         }
         break;
-    case 5: case 6:
+    case HITKIND_PROP: case HITKIND_LOOSE_PROP:
         switch (pair->m_b->m_type) {
-        case 0: case 1: case 2: case 3: case 4:
+        case HITKIND_AI_CAR: case HITKIND_NETWORK_CAR: case HITKIND_PLAYER_CAR: case HITKIND_TRAFFIC: case HITKIND_WRECK:
             PlayCarHit(&pos, pair, pair->m_t);
             return;
-        case 5: case 6:
-            if (pair->m_b->m_type != 0) {
+        case HITKIND_PROP: case HITKIND_LOOSE_PROP:
+            if (pair->m_b->m_type != HITKIND_AI_CAR) {
                 const CCrashObj *prop = pair->m_b->m_car->Prop();
                 if (prop->m_prop)
                     CallPropHit(this, g_propKinds[prop->PropType()], &pos, pair->m_t);
             }
             return;
-        case 7: {
+        case HITKIND_LOOSE_PART: {
             const CLooseBodyPart *carB = pair->m_b->m_car->Part();
             if (carB->m_partKind == LOOSEPART_WHEEL)
                 PlayWheelHit(false, &carB->m_matrix->row[3], carB->m_hitStrength);
@@ -2354,15 +2358,15 @@ void CTrackAudio::StartCrashStream(const CVec4 *soundPos)
     if (LengthOf(offset) < 50.0f) {
         m_crashStream->SetMixLevels(-1, krCrashStreamFront, krCrashStreamRear, krCrashStreamCentre, krCrashStreamSub);
         CStreamVoice *crashStream = m_crashStream;
-        if (crashStream->state != 6) {
+        if (crashStream->state != STREAMVOICE_PLAYING) {
             RwaStreamSetLooped(crashStream->handle, 0);
-            RwStreamSetState(crashStream->handle, 2);
-            crashStream->state = 6;
+            RwStreamSetState(crashStream->handle, RWSTREAM_PLAY);
+            crashStream->state = STREAMVOICE_PLAYING;
             crashStream->ApplyVolume();
         }
         crashStream->m_paused = 0;
         m_crashStream->m_streamGroup = 3;
-        m_crashStream->flags18D |= 0x10;
+        m_crashStream->flags18D |= VOICEF_NO_SLOWDOWN;
         m_holdCrashStream = false;
         m_crashStreamPlaying = true;
         m_crashStreamStarted = true;
@@ -2374,7 +2378,8 @@ void CTrackAudio::StartCrashStream(const CVec4 *soundPos)
 // Keeps the two crash streams (one player only). crash3.rws starts as soon as it is open. The recording of a crash has two
 // levels: one for normal speed and one for slow motion; in a crash event it dies away once the car is slower than 15. When
 // the crash is over it fades out in half a second. Then the next recording is chosen and opened: one of the 20 common
-// ones, every fifth time one of the track's own. The state test near the end must read `state` once for 1 and again for 4 and 0.
+// ones, every fifth time one of the track's own.
+// The state test near the end must read `state` once for OPENING and again for ENDED and CLOSED.
 void CTrackAudio::UpdateCrashStreams(bool active)
 {
     CONV_STACK_THIS();
@@ -2384,10 +2389,10 @@ void CTrackAudio::UpdateCrashStreams(bool active)
     if (m_crash3StreamPending) {
         CStreamVoice *s = m_crash3Stream;
         if (s) {
-            if (6 != s->state) {
+            if (STREAMVOICE_PLAYING != s->state) {
                 RwaStreamSetLooped(s->handle, true);
-                RwStreamSetState(s->handle, 2);
-                s->state = 6;
+                RwStreamSetState(s->handle, RWSTREAM_PLAY);
+                s->state = STREAMVOICE_PLAYING;
                 s->ApplyVolume();
             }
             s->m_paused = 0;
@@ -2401,9 +2406,10 @@ void CTrackAudio::UpdateCrashStreams(bool active)
     if (!m_crashStream) {
         return;
     }
+    // While somebody crashes: the level for normal speed or the one for slow motion.
     if (active) {
         if (!g_game.IsCrashMode()) {
-            if (g_clockState != 1) {
+            if (g_clockState != CLOCKSTATE_NORMAL) {
                 ((CChannelLevels *)m_crashStream)->m_level[0] = 0.0f;
                 // g_crashStreamScale starts as 0.7, but LoadTuningDefaults sets it to g_crashStreamScaleStart = 2.0.
                 ((CChannelLevels *)m_crashStream)->m_level[1] = m_crashStreamVolume * g_crashStreamScale;
@@ -2430,12 +2436,13 @@ void CTrackAudio::UpdateCrashStreams(bool active)
             ((CChannelLevels *)m_crashStream)->m_level[0] = m_crashModeStreamVolume * ClampF(m_crashStreamLevel, 0.0f, 1.0f);
             ((CChannelLevels *)m_crashStream)->m_level[1] = 0.0f;
         }
-    } else if (m_crashStream->state == 6) {
+    // Afterwards: fade out in half a second.
+    } else if (m_crashStream->state == STREAMVOICE_PLAYING) {
         if (!m_crashStreamFading) {
             float now = g_worldTime;
             m_fadeOutStart = now;
             m_fadeOutEnd = now + 0.5f;
-            m_fadeOutChannel = g_clockState != 1;
+            m_fadeOutChannel = g_clockState != CLOCKSTATE_NORMAL;
             m_crashStreamFading = 1;
         } else if (g_worldTime > m_fadeOutEnd) {
             m_crashStream->Close();
@@ -2446,15 +2453,16 @@ void CTrackAudio::UpdateCrashStreams(bool active)
             ((CChannelLevels *)m_crashStream)->SetLevel(m_fadeOutChannel, left * (m_crashStreamVolume * g_crashStreamScale));
         }
     }
+    // Open the recording for the next crash, or choose it as soon as this one plays.
     CStreamVoice *s = m_crashStream;
     int state = s->state;
-    if (state == 1 || m_crashStream->state == 4 || m_crashStream->state == 0) {
+    if (state == STREAMVOICE_OPENING || m_crashStream->state == STREAMVOICE_ENDED || m_crashStream->state == STREAMVOICE_CLOSED) {
         if (!m_crashStreamOpen) {
-            if (state == 1 || ((CVoiceList *) & g_soundMgr.m_voicePool)->CountKind1() == 0) {
+            if (state == STREAMVOICE_OPENING || ((CVoiceList *) & g_soundMgr.m_voicePool)->CountKind1() == 0) {
                 m_crashStreamOpen = ((CFeStreamVoice *) s)->Open(m_crashStreamPath, 0, 4, 0);
             }
         }
-    } else if (state == 6) {
+    } else if (state == STREAMVOICE_PLAYING) {
         if (m_crashStreamOpen) {
             if (m_crashRestartCount++ % 5 == 0 && !g_raceState.pointToPoint && !g_raceState.trackNameHasM) {
                 char name[20];
@@ -2488,7 +2496,7 @@ void CTrackAudio::StartHeartbeat()
         m_heartbeatVoice = loopVoice;
         loopVoice->m_rwSound->m_priority = 0xFF;
         if (m_heartbeatVoice)
-            m_heartbeatVoice->flags37 |= 0x10;
+            m_heartbeatVoice->flags37 |= VOICEF_NO_SLOWDOWN;
     }
     m_heartbeatStarted = true;
 }
@@ -2620,14 +2628,14 @@ void CTrackAudio::PlayExplosion(const CVec4 *pos)
     params.m_priority = 2;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice) {
-        voice->flags37 |= 0x10;
+        voice->flags37 |= VOICEF_NO_SLOWDOWN;
         voice->SetParams(&params);
     }
     if (!g_soundMgr.m_surround) {
         voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
             params.m_volume = 0.5f;
-            voice->flags37 |= 0x10;
+            voice->flags37 |= VOICEF_NO_SLOWDOWN;
             voice->SetParams(&params);
         }
     }

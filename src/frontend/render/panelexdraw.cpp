@@ -31,19 +31,6 @@ struct SFePanelCtx
     int      style;                     // +0x0C not 0: the wide frame
 };
 
-enum
-{
-    FEPANEL_OPEN_START  = 0x001,        // the first corner is pulled out by the edge width
-    FEPANEL_OPEN_END    = 0x002,        // the last one
-    FEPANEL_SMALL       = 0x004,        // 16-pixel corners
-    FEPANEL_LINE_LEFT   = 0x008,
-    FEPANEL_LINE_RIGHT  = 0x010,
-    FEPANEL_GRADIENT_A  = 0x020,        // direction of the top and bottom lines' gradient
-    FEPANEL_GRADIENT_B  = 0x040,
-    FEPANEL_PLAIN       = 0x080,        // the list colour instead of the frame's
-    FEPANEL_OTHER_TEX   = 0x100,        // the other corner textures
-};
-
 // ONLY-MATCHING: the components must be read by value through these.
 static __forceinline float GX(const CVec2 &v) { return v.x; }
 static __forceinline float GY(const CVec2 &v) { return v.y; }

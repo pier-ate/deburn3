@@ -112,32 +112,32 @@ bool CB3GameData::Prepare()
     if (!e->m_trackSet || !e->m_eventSet)
         return true;
     switch (e->m_mode) {
-    case 1:
-    case 0x18:
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED:
         e->m_588 = false;
         e->m_index = 0;
-        e->m_index = (CEventIndex *)(g_memoryManager.mode == 2 ? g_memoryManager.m_crashPickups.TryAcquire(g_memoryManager.mode)
+        e->m_index = (CEventIndex *)(g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? g_memoryManager.m_crashPickups.TryAcquire(g_memoryManager.mode)
                                                : g_memoryManager.m_racePickups.TryAcquire(g_memoryManager.mode));
         if (!e->m_index)
             return false;
-        e->m_mode = 2;
-    case 2:                             // 2-6: the file's tables, then the event's header
-        e->m_file = (CEventDataReader *)g_fileDevice->OpenFile(e->m_filePath, 0x11);
+        e->m_mode = EVENTSTEP_OPEN;
+    case EVENTSTEP_OPEN:                // first the file's tables, then the event's header
+        e->m_file = (CEventDataReader *)g_fileDevice->OpenFile(e->m_filePath, FILEOPEN_READ | FILEOPEN_ASYNC);
         if (!e->m_file)
             return false;
-        e->m_mode = 3;
-    case 3:
+        e->m_mode = EVENTSTEP_READ_INDEX;
+    case EVENTSTEP_READ_INDEX:
         if (!IsIdle())
             return false;
         e->m_file->Read(e->m_index, sizeof(CEventIndex));
-        e->m_mode = 4;
-    case 4:
+        e->m_mode = EVENTSTEP_READ_SHARED;
+    case EVENTSTEP_READ_SHARED:
         if (!IsIdle())
             return false;
         e->m_shared = (CEventShared *)(e->m_index + 1);
         e->m_file->Read(e->m_shared, sizeof(CEventShared));
-        e->m_mode = 5;
-    case 5:
+        e->m_mode = EVENTSTEP_FIND_EVENT;
+    case EVENTSTEP_FIND_EVENT:
         {
             if (!IsIdle())
                 return false;
@@ -152,14 +152,14 @@ bool CB3GameData::Prepare()
             }
             e->m_header = (CEventHeader *)(e->m_shared + 1);
             e->m_file->Seek(offset, 0);
-            e->m_mode = 6;
+            e->m_mode = EVENTSTEP_READ_HEADER;
         }
-    case 6:
+    case EVENTSTEP_READ_HEADER:
         if (e->m_file->Poll() - 1 != 0)
             return false;
         e->m_file->Read(e->m_header, sizeof(CEventHeader));
-        e->m_mode = 7;
-    case 7:
+        e->m_mode = EVENTSTEP_SEEK_PLACES;
+    case EVENTSTEP_SEEK_PLACES:
         if (!IsIdle())
             return false;
         if (e->m_sharedTraffic) {
@@ -174,13 +174,13 @@ bool CB3GameData::Prepare()
             int off = e->m_header->dataOffset;
             e->m_file->Seek(off, 0);
         }
-        e->m_mode = 8;
-    case 8:                             // 8-9: the event's places (grid, markers, pickups, ramps)
+        e->m_mode = EVENTSTEP_READ_PLACES;
+    case EVENTSTEP_READ_PLACES:         // the event's places (grid, markers, pickups, ramps)
         if (!IsIdle())
             return false;
         e->m_file->Read(e->m_places, e->m_header->dataSize);
-        e->m_mode = 9;
-    case 9:
+        e->m_mode = EVENTSTEP_SEEK_TRAFFIC;
+    case EVENTSTEP_SEEK_TRAFFIC:
         if (!IsIdle())
             return false;
         {
@@ -189,21 +189,21 @@ bool CB3GameData::Prepare()
             *(int *)&d->m_ramps += (int)d;
         }
         *(int *)&g_trafficSystem = e->m_header->dataSize + (int)e->m_places;
-        // Here and in case 10 each arm must keep its own whole call.
+        // Here and in the next step each arm must keep its own whole call.
         if (e->m_sharedTraffic)
             e->m_file->Seek(e->m_shared->trafficOffset[e->m_value], 0);
         else
             e->m_file->Seek(e->m_header->trafficOffset, 0);
-        e->m_mode = 10;
-    case 10:                            // 10-11: the traffic
+        e->m_mode = EVENTSTEP_READ_TRAFFIC;
+    case EVENTSTEP_READ_TRAFFIC:
         if (!IsIdle())
             return false;
         if (e->m_sharedTraffic)
             e->m_file->Read((void *)*(int *)&g_trafficSystem, e->m_shared->trafficSize[e->m_value]);
         else
             e->m_file->Read((void *)*(int *)&g_trafficSystem, e->m_header->trafficSize);
-        e->m_mode = 11;
-    case 11:
+        e->m_mode = EVENTSTEP_SEEK_SPLINES;
+    case EVENTSTEP_SEEK_SPLINES:
         if (!IsIdle())
             return false;
         ((CTrackScene *)*(int *)&g_trafficSystem)->Relocate(*(int *)&g_trafficSystem);
@@ -219,13 +219,13 @@ bool CB3GameData::Prepare()
             int off = e->m_header->splinesOffset;
             e->m_file->Seek(off, 0);
         }
-        e->m_mode = 12;
-    case 12:                            // 12-13: the splines of the traffic's paths
+        e->m_mode = EVENTSTEP_READ_SPLINES;
+    case EVENTSTEP_READ_SPLINES:        // the splines of the traffic's paths
         if (!IsIdle())
             return false;
         e->m_file->Read(e->m_splines, e->m_header->splinesSize);
-        e->m_mode = 13;
-    case 13:
+        e->m_mode = EVENTSTEP_SEEK_ROAD;
+    case EVENTSTEP_SEEK_ROAD:
         if (!IsIdle())
             return false;
         e->m_splines->Relocate((int)e->m_splines);
@@ -237,13 +237,13 @@ bool CB3GameData::Prepare()
             int off = e->m_header->trackOffset;
             e->m_file->Seek(off, 0);
         }
-        e->m_mode = 14;
-    case 14:                            // 14-15: the road segments that the computer drivers and the race positions use
+        e->m_mode = EVENTSTEP_READ_ROAD;
+    case EVENTSTEP_READ_ROAD:           // the road segments that the computer drivers and the race positions use
         if (!IsIdle())
             return false;
         e->m_file->Read(e->m_trackData, e->m_header->trackSize);
-        e->m_mode = 15;
-    case 15:
+        e->m_mode = EVENTSTEP_SET_UP_ROAD;
+    case EVENTSTEP_SET_UP_ROAD:
         if (!IsIdle())
             return false;
         e->m_file->Close();
@@ -259,9 +259,9 @@ bool CB3GameData::Prepare()
         g_trackDataTables[9] = e->m_trackData->numSplits;
         for (int i = 0; i < e->m_trackData->numEntries; i++)
             g_roadSegs[i].m_track = (CRoadTrack *)(g_trackDataTables[1] + i * 0x10);
-        e->m_mode = 0x17;
+        e->m_mode = LOADSTEP_READY;
         return false;
-    case 0x17:                          // everything is there: hand it out
+    case LOADSTEP_READY:                // everything is there: hand it out
         for (int k = 0; k < 6; k++)
             e->m_startPlaces[k] = &e->m_places->m_grid[k];
         int i;      // must stay one counter for the three loops
@@ -370,7 +370,7 @@ void CB3GameData::Shutdown()
     if (!m_trackSet || !m_eventSet)
         return;
     m_index = 0;
-    m_mode = 0x18;
+    m_mode = LOADSTEP_RELEASED;
     m_trackSet = false;
     m_eventSet = false;
     g_trackDataTables[0] = 0;
@@ -403,13 +403,14 @@ void CB3GameData::Shutdown()
     }
     for (int i = 0; i < 5; i++)
         m_ramps[i].m_rec = 0;
-    if (g_memoryManager.mode == kStatusDone)
+    if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
         g_memoryManager.m_crashPickups.busy = kStatusDone;
     else
         g_memoryManager.m_racePickups.busy = kStatusDone;
 }
 
-// Which traffic the next event gets: `flag` takes it from the shared table, by m_kind (from `kind`) and `value` (see Prepare).
+// Which traffic the next event gets: `flag` takes it from the shared table, by m_kind and `value` (see Prepare). `kind` is the
+// class of the player's car (g_vehicleCategory); the shared table has the classes in another order.
 // FUNCTION: 0x0018bed0 ?Configure@CB3GameData@@
 void CB3GameData::Configure(int kind, int value, bool flag)
 {
@@ -441,7 +442,7 @@ void CB3GameData::Configure(int kind, int value, bool flag)
 bool CB3GameData::IsIdle()
 {
     switch (m_file->Poll()) {
-    case 1:
+    case FILESTATE_OPEN:
         return true;
     default:
         return false;

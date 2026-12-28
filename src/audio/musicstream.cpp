@@ -97,7 +97,7 @@ void CMusicStream::Init()
     m_file = 0;
     m_fileHandle = INVALID_HANDLE_VALUE;
     m_state = MUSIC_IDLE;
-    m_mode = 1;
+    m_mode = ONCE;
     m_volume = 0.0f;
     g_musicRandom.b = 0x02B9D6F8;
     g_musicRandom.a = 0xFD462907;
@@ -188,7 +188,7 @@ void CMusicStream::Update()
                 if (!m_decoded) {
                     Stop();
                     OpenSong(g_musicPlayer.NextSong());
-                    if (m_mode != 3) {
+                    if (m_mode != REPEAT) {
                         if (MUSICF_LOOP & m_flags) {
                             Resume();
                         }
@@ -215,7 +215,7 @@ void CMusicStream::Update()
         m_packetsDone = 0;
         m_fileHandle = INVALID_HANDLE_VALUE;
         m_state = MUSIC_IDLE;
-        m_flags &= ~(MUSICF_STOPPED | 0x10);
+        m_flags &= ~(MUSICF_STOPPED | MUSICF_HELD);
         break;
     }
     SetVolume(m_volume * g_musicVolumeScale);
@@ -228,7 +228,7 @@ void CMusicStream::Resume()
         OpenSong(g_musicPlayer.NextSong());
     if (!m_decoder)
         CreateDecoder();
-    m_flags &= ~(0x02 | 0x04 | 0x10);
+    m_flags &= ~(MUSICF_PAUSED | MUSICF_PREPARED | MUSICF_HELD);
     IDirectSoundStream_Pause(m_stream, DSSTREAMPAUSE_RESUME);
 }
 
@@ -254,7 +254,7 @@ void CMusicStream::Stop()
         }
         m_state = MUSIC_IDLE;
     }
-    m_flags &= ~(0x02 | 0x04 | 0x10 | 0x20);
+    m_flags &= ~(MUSICF_PAUSED | MUSICF_PREPARED | MUSICF_HELD | MUSICF_DECODER);
     Update();
 }
 

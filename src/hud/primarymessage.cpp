@@ -41,7 +41,7 @@
 #include "core/rdataconst.h"
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order.
+// The file's manager constants, in the game's order.
 const float krMessageCentreX = 0.5f;
 
 // The awards: award number, kind and the two bytes of its text id (FindAward). The kinds, which choose the animation and the sound:
@@ -131,27 +131,29 @@ void CB3HUDPrimaryMessage::Refresh()
 {
     int extra = 0;
     bool crashMode = g_game.IsCrashMode();
-    bool flagA = false;
-    CRaceProgress *pr = m_progress;
-    if (0.01f > pr->time)
+    bool atLeftEdge = false;
+    CRaceProgress *progress = m_progress;
+    if (0.01f > progress->time)
         return;
-    if (pr->finishReason != 0)
+    if (progress->finishReason != FINISH_NONE)
         return;
-    CB3HUDManager *own = m_owner;
-    if (!(own->players[m_player].fade == -1.0f))
+    CB3HUDManager *manager = m_owner;
+    if (!(manager->players[m_player].fade == -1.0f))
         return;
     const SAwardRow *row = FindAward();
     if (!row)
         return;
     CVec2 pos;                          // the pivot, then the screen position, then its share of the root sprite
-    bool flagB;
-    bool special = own->letterbox;
-    int state = own->players[m_player].state;
-    if (special && !crashMode && (state == 2 || state == 3)) {
+    bool centred;
+    bool special = manager->letterbox;
+    int state = manager->players[m_player].state;
+    // Black bars: a crash, takedown or medal goes to the left edge at once, the others wait. No bars: wait for the last message.
+    if (special && !crashMode && (state == HUDSTATE_CRASH || state == HUDSTATE_TAKEDOWN)) {
         unsigned char kind = row->kind;
-        if (kind != 4 && kind != 3 && kind != 10 && kind != 11 && kind != 12)
+        if (kind != AWARDKIND_TAKEDOWN && kind != AWARDKIND_CRASHED && kind != AWARDKIND_BRONZE_MEDAL &&
+            kind != AWARDKIND_SILVER_MEDAL && kind != AWARDKIND_GOLD_MEDAL)
             return;
-        flagB = false;
+        centred = false;
     } else {
         if (m_icon.tex0) {
             CB3HUDPrimaryMessageHandler *icon = &m_icon;
@@ -163,26 +165,27 @@ void CB3HUDPrimaryMessage::Refresh()
             else
                 return;
         }
-        flagB = true;
+        centred = true;
     }
-    if (!flagB) {                       // must stay a test of its own: it decides the order of the arms
-        if (row->kind == 4 || row->kind == 3) {
-            pos = own->players[m_player].GetAlignPos(1);
+    // The message's place in the view.
+    if (!centred) {                       // must stay a test of its manager: it decides the order of the arms
+        if (row->kind == AWARDKIND_TAKEDOWN || row->kind == AWARDKIND_CRASHED) {
+            pos = manager->players[m_player].GetAlignPos(1);
             pos.x += 64.0f;
             pos.y -= 4.0f;
         } else {
-            pos = own->players[m_player].GetAlignPos(1);
+            pos = manager->players[m_player].GetAlignPos(1);
             pos.x += 48.0f;
             pos.y -= 4.0f;
-            flagA = true;
+            atLeftEdge = true;
         }
     } else {
         if (m_owner->layoutMode == 2) {
-            if (row->kind == 3) {
+            if (row->kind == AWARDKIND_CRASHED) {
                 pos = m_owner->players[m_player].GetAlignPos(1);
                 pos.x += 64.0f;
                 pos.y -= 4.0f;
-                flagB = false;
+                centred = false;
             } else {
                 pos.x = krMessageCentreX;
                 pos.y = 0.15f;
@@ -194,52 +197,55 @@ void CB3HUDPrimaryMessage::Refresh()
             pos = m_owner->players[m_player].PivotPos(pos);
         }
     }
-    int arg = *(unsigned short *)&row->textLow;
+    int textId = *(unsigned short *)&row->textLow;
     int mode;
+    // Its look. A boost skill also has its level, and GREAT BOOSTING a text for each.
     switch (row->kind) {
-    case 4:  mode = 6; break;
-    case 3:  mode = 7; break;
-    case 9:  mode = 1; break;
-    case 12: mode = 3; break;
-    case 11: mode = 4; break;
-    case 10: mode = 5; break;
-    case 15: mode = 9; break;
-    case 16: mode = 10; break;
-    case 17: mode = 11; break;
-    case 18: mode = 12; break;
-    case 19: mode = 13; break;
-    case 20: mode = 8; break;
-    case 21: mode = 14; break;
-    case 22: mode = 15; break;
-    case 23: mode = 16; break;
-    case 13:
+    case AWARDKIND_TAKEDOWN:     mode = AWARDLOOK_TAKEDOWN; break;
+    case AWARDKIND_CRASHED:      mode = AWARDLOOK_CRASHED; break;
+    case AWARDKIND_BAD_NEWS:     mode = AWARDLOOK_BAD_NEWS; break;
+    case AWARDKIND_GOLD_MEDAL:   mode = AWARDLOOK_GOLD_MEDAL; break;
+    case AWARDKIND_SILVER_MEDAL: mode = AWARDLOOK_SILVER_MEDAL; break;
+    case AWARDKIND_BRONZE_MEDAL: mode = AWARDLOOK_BRONZE_MEDAL; break;
+    case AWARDKIND_CASH_1:       mode = AWARDLOOK_CASH_1; break;
+    case AWARDKIND_CASH_2:       mode = AWARDLOOK_CASH_2; break;
+    case AWARDKIND_CASH_3:       mode = AWARDLOOK_CASH_3; break;
+    case AWARDKIND_MULTIPLIER_1: mode = AWARDLOOK_MULTIPLIER_1; break;
+    case AWARDKIND_MULTIPLIER_2: mode = AWARDLOOK_MULTIPLIER_2; break;
+    case AWARDKIND_BOOST:        mode = AWARDLOOK_BOOST; break;
+    case AWARDKIND_CRASHBREAKER: mode = AWARDLOOK_CRASHBREAKER; break;
+    case AWARDKIND_HEARTBREAKER: mode = AWARDLOOK_HEARTBREAKER; break;
+    case AWARDKIND_STEALER:      mode = AWARDLOOK_STEALER; break;
+    case AWARDKIND_BOOST_SKILL:
         extra = m_progress->combo.m_awardLevel;
-        mode = 2;
-        if (row->award == 0x75) {
-            arg += extra;
+        mode = AWARDLOOK_BOOST_SKILL;
+        if (row->award == AWARD_GREAT_BOOSTING) {
+            textId += extra;
             extra++;
         }
         break;
     default:
-        mode = 0;
+        mode = AWARDLOOK_GOOD_NEWS;
         break;
     }
-    int slot = m_progress->combo.m_awardValue;
-    if (m_arg && slot) {
-        SetHeldPoints(1, slot, (CB3HUDScore *)m_arg);
+    // Holding the points back and giving them free again brings up the score counter. Then the message, its sound, and the post
+    // is cleared.
+    int points = m_progress->combo.m_awardValue;
+    if (m_arg && points) {
+        SetHeldPoints(1, points, (CB3HUDScore *)m_arg);
         SetHeldPoints(1, 0, (CB3HUDScore *)m_arg);
     } else
-        slot = 0;
+        points = 0;
     CHudSprite *root = m_root;
     pos.x = pos.x / root->size.x;
     pos.y = pos.y / root->size.y;
-    StrikeIconStart(mode, &m_icon, &pos, root, g_textBank->strings[arg], slot, extra, flagB, 0, flagA);
+    StrikeIconStart(mode, &m_icon, &pos, root, g_textBank->strings[textId], points, extra, centred, 0, atLeftEdge);
     AwardCue(row->kind, row->award, extra);
-    CScoreCombo *cb = &m_progress->combo;
-    cb->m_award = 0;
-    cb->m_awardValue = 0;
-    cb->m_awardTime = 0.0f;
-    cb->m_showAward = false;
+    CScoreCombo *combo = &m_progress->combo;
+    combo->m_award = 0;
+    combo->m_awardValue = 0;
+    combo->m_awardTime = 0.0f;
+    combo->m_showAward = false;
 }
 
 // FUNCTION: 0x00054b20 ?Update@CB3HUDPrimaryMessage@@UAEXM@Z
@@ -258,15 +264,15 @@ void CB3HUDPrimaryMessage::Update(float dt)
 void CB3HUDPrimaryMessage::Tick(float dt)
 {
     CRaceProgress *p = m_progress;
-    if (p->racer->progress.crashing && m_owner->players[m_player].state == 2) {
+    if (p->racer->progress.crashing && m_owner->players[m_player].state == HUDSTATE_CRASH) {
         m_timer = m_timer - dt;
         if (m_timer <= 0.0f) {
             m_timer = 0.0f;
             int msg;
             if (p->revengeTaken)
-                msg = 0x81;
+                msg = AWARD_TAKEDOWN_AVENGED;
             else
-                msg = (p->takenDown ? 1 : 0) + 0x7F;
+                msg = (p->takenDown ? 1 : 0) + AWARD_CRASHED;
             if (msg > m_award && !g_game.IsCrashMode()) {
                 m_award = msg;
                 m_progress->combo.Post(msg, 0, -1, false);
@@ -306,7 +312,7 @@ void CB3HUDPrimaryMessage::StartTransition(bool on, int state, int prevState)
 {
     if (m_icon.tex0 && m_icon.duration > m_icon.time)
         m_icon.time = m_icon.duration;
-    if (state == 2) {
+    if (state == HUDSTATE_CRASH) {
         m_timer = 0.5f;
         m_award = 0;
     }

@@ -59,28 +59,28 @@ extern const float g_k39C514 = 1360.0f;                                 // 0x003
 #include <stdio.h>
 
 // FUNCTION: 0x00143190
-// The volume at the distance `a` when the racer drives at the speed `b` (miles per hour): a low, a middle and a high part
-// are mixed by b, and each fades with the distance in its own way. The steps must stay statements of their own.
-float CSoundCurve::Eval(float a, float b)
+// The volume at `distance` when the racer drives at `speed` (miles per hour): a part for a standing racer and two for a fast
+// one, and each fades with the distance in its own way. The steps must stay statements of their own.
+float CSoundCurve::Eval(float distance, float speed)
 {
-    float x = a > m_maxDistance ? 0.0f : 1.0f - a / m_maxDistance;
-    float p1 = x;
+    float nearness = distance > m_maxDistance ? 0.0f : 1.0f - distance / m_maxDistance;
+    float midFade = nearness;
     for (int i = 0; i < m_midSquarings; i++)
-        p1 = p1 * p1;
-    float p2 = x;
+        midFade = midFade * midFade;
+    float nearFade = nearness;
     for (int i = 0; i < m_nearSquarings; i++)
-        p2 = p2 * p2;
-    float t = b / m_maxSpeed;
-    float hi = m_level;
-    hi = hi * p2;
-    hi = hi * m_nearGain;
-    hi = hi * t;
-    float mid = m_idleGain * x;
-    float u = 1.0f - t;
-    mid = mid * u;
-    float lo = m_midGain * p1;
-    lo = lo * t;
-    return hi + mid + lo;
+        nearFade = nearFade * nearFade;
+    float fast = speed / m_maxSpeed;
+    float nearPart = m_level;
+    nearPart = nearPart * nearFade;
+    nearPart = nearPart * m_nearGain;
+    nearPart = nearPart * fast;
+    float idlePart = m_idleGain * nearness;
+    float slow = 1.0f - fast;
+    idlePart = idlePart * slow;
+    float midPart = m_midGain * midFade;
+    midPart = midPart * fast;
+    return nearPart + idlePart + midPart;
 }
 
 // Tuning tables of CSoundCurve::EvalPitch (0x0047A034, 0x0047A044, 0x0047A054; unnamed, next to g_boostInVolume).
@@ -89,14 +89,14 @@ extern float g_pitchCurveGainB[4];      // 0x0047A044
 extern float g_dopplerPointDistances[4];      // 0x0047A054 distances, not speeds: 50, 2.5, -2.5 and -50
 
 // FUNCTION: 0x001432A0
-// The pitch of something that passes (the Doppler effect): a is the speed at which it goes away (below 0: it comes nearer),
-// b the distance. Blends the A/B gain pairs of the two entries of g_dopplerPointDistances around the distance, which counts as
+// The pitch of something that passes (the Doppler effect): `speed` is that at which it goes away (below 0: it comes nearer).
+// Blends the A/B gain pairs of the two entries of g_dopplerPointDistances around the distance, which counts as
 // negative while it comes nearer: higher before it passes, lower after.
-float CSoundCurve::EvalPitch(float a, float b)
+float CSoundCurve::EvalPitch(float speed, float distance)
 {
-    float x = a < 0.0f ? -b : b;
-    float t = a / m_pitchMaxSpeed;
-    float s = (krSkidMaxRpm - a) * 0.000735294132f;
+    float x = speed < 0.0f ? -distance : distance;
+    float t = speed / m_pitchMaxSpeed;
+    float s = (krSkidMaxRpm - speed) * 0.000735294132f;
     if (x >= g_dopplerPointDistances[0])
     {
         float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;

@@ -38,16 +38,54 @@ struct CFeRowItem
 class CB3PostEventComponent : public CFeWidget
 {
 public:
+    enum EPage                          // m_page
+    {
+        PAGE_RACE_STATS       = 0,      // the figures that can be records
+        PAGE_SERIES_STANDINGS = 1,      // the points of a Grand Prix
+        PAGE_MATCH_STANDINGS  = 2,      // the money of a crash tournament or of an online match
+        PAGE_RACE_RESULTS     = 3,
+        PAGE_TOTAL_WINS       = 4,
+        PAGE_SUMMARY          = 5,      // the points or the takedowns, and the next car
+        PAGE_CRASH_SUMMARY    = 6,      // the same for the money of a crash event
+        PAGE_EMPTY            = 7
+    };
+    enum ESummary { SUMMARY_POINTS = 0, SUMMARY_TAKEDOWNS = 1, SUMMARY_CRASH = 2 };     // PrepareSummary's mode
+    enum ERowType                       // m_rowTypes. Those from ROW_STANDING up can be highlighted
+    {
+        ROW_RECORD     = 0,             // with "RECORD" beside the value
+        ROW_FIGURE     = 1,
+        ROW_NAMES      = 2,             // the players' names above their columns
+        ROW_UNLOCK     = 3,             // "2 new cars unlocked"
+        ROW_TOTAL_WINS = 4,
+        ROW_MAIN_ICON  = 5,
+        ROW_STANDING   = 6,
+        ROW_SCORE      = 7,             // a part of the summary's total
+        ROW_MULTIPLIER = 8,
+        ROW_TOTAL      = 9,
+        ROW_GOAL       = 10,            // the player's total of all events
+        ROW_NEXT_CAR   = 11,            // the total at which he wins the next car
+        ROW_UNUSED     = 12
+    };
+    enum EBarKind                       // m_barKinds: the width of the row's bar
+    {
+        BAR_NARROW      = 0,            // 300
+        BAR_340         = 1,
+        BAR_MEDIUM      = 2,            // 380
+        BAR_WIDE_CENTRE = 3,            // 480, in the middle of the screen; the others end at its right side
+        BAR_FULL        = 4,            // 560
+        BAR_NONE        = 5
+    };
+
     void UpdateFrame(int arg);
     void Release();
 
-    void FadeTable();                     // 0xE7E40 (this on the stack, ret 4)
+    void FadeTable();                    // 0xE7E40 (this on the stack, ret 4)
     void CentreItemY(int index, float y);       // 0xE83C0 (this=ECX, index=EAX, y=XMM0)
     void SetItemsOfType(int type, float value, int flag);   // 0xE8B70 (this=EDI, ret 0xC)
     void AddImage(const CFeUVRect *uv, int index, int slot);  // 0xE47B0 (this=EDX, index=ECX, uv=EAX, slot on the stack, ret 4)
     void AddMainIcon(int index);                 // 0xE4840 (this=EDX, index=ECX)
     void SetNewRecordPrompts(float alpha, float angle);  // 0xE7DB0 (this=ESI, alpha=XMM0, angle on the stack, ret 4)
-    void AddCountingRow(int a, int b, int index, int type, int textIndex);  // 0xE6CB0 (this=EDI, a=EAX, b=ECX, index=EDX, type/textIndex on the stack, ret 8)
+    void AddCountingRow(int from, int to, int index, int type, int textIndex);  // 0xE6CB0 (this=EDI, a=EAX, b=ECX, index=EDX, type/textIndex on the stack, ret 8)
     void UpdateCountingNumber(float t, int index);        // 0xE7A70 (this=EAX, t=XMM0, index on the stack, ret 4)
     void AddTargetAchievedText(int index, int a, int b);   // 0xE44D0 (this=ECX, index=EAX, ret 8)
     void AddPromptText(int index, float v, int a, int b);  // 0xE46D0 (this=ECX, index=EAX, v=XMM2, ret 8)
@@ -60,7 +98,7 @@ public:
     void SetupValueRow(int type, int index, const unsigned short *value, int textIndex); // 0xE6C40 (this=ECX, ret 4)
     void __stdcall SetupResultRow(int row, int slot, int racer);    // 0xE5570 (four stack args, ret 0x10)
 
-    void SetRowType(int index, int a, int b);   // 0xE3F20 (this=EDI, index=EDX, ret 8)
+    void SetRowType(int index, int type, int barKind);   // 0xE3F20 (this=EDI, index=EDX, ret 8)
     bool PrepareSummary(int mode);                  // 0xE78B0 (this=ECX, mode=EAX)
     void MoveItemLayers(int index, bool up);        // 0xE8260 (this=ECX, index=EAX, up=DL)
     void FindNextRowToMove(int count);                 // 0xE81C0 (this=ESI, count=ECX)
@@ -86,7 +124,7 @@ public:
     CFeRowItem    m_items[8];           // +0x0C
     CFeSpriteDef *m_root;                // +0x12C
     unsigned short *m_recordText;       // +0x130 "NEW RECORD"
-    int           m_page;               // +0x134 (0 = idle)
+    int           m_page;               // +0x134 EPage
     int           m_numItems;           // +0x138 number of items in use
     float         m_clock;              // +0x13C
     // Per value (its row in the summary, its place in the standings):
@@ -95,8 +133,8 @@ public:
     int           m_oldValues[8];       // +0x180 it counts from here
     int           m_newValues[8];       // +0x1A0 to here
     signed char   m_places[8];          // +0x1C0 the place of the row in the new order
-    signed char   m_rowTypes[8];        // +0x1C8 SetRowType's a, 12 = unused
-    signed char   m_barKinds[8];        // +0x1D0 SetRowType's b
+    signed char   m_rowTypes[8];        // +0x1C8 ERowType
+    signed char   m_barKinds[8];        // +0x1D0 EBarKind
     short         m_tags[8][2];         // +0x1D8 the figures of the race results, 0x400 = the text is there
     signed char   m_scanPos;            // +0x1F8 -1 = the values still count, then the place FindNextRowToMove tests
     signed char   m_movingRow;          // +0x1F9 the row that changes places with the one above, -1 = none
@@ -106,7 +144,7 @@ public:
     signed char   m_countValues;        // +0x1FD the standings count their values first
     signed char   m_nextCarRow;         // +0x1FE the row of a car just won, -1 = none
     char          m_pad1FF;
-    int           m_summaryMode;        // +0x200 PrepareSummary's mode
+    int           m_summaryMode;        // +0x200 ESummary
     bool          m_finished;           // +0x204 everything has been shown
     char          m_pad205[0x208 - 0x205];
 };

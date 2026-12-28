@@ -57,6 +57,23 @@ struct CTexture;
 class CB3OnlinePlayerStatsPage : public CScreen
 {
 public:
+    enum EState
+    {
+        STATE_WAITING,                  // 0 the server has not answered yet
+        STATE_SUMMARY,                  // 1 the summary and the menu
+        STATE_WHOLE_LIST,               // 2
+        STATE_FAILED                    // 3 the error message
+    };
+    enum EMenuRow { ROW_WHOLE_LIST, ROW_CONTINUE, ROWS };
+    enum EStat                          // the whole list, from the top
+    {
+        STAT_BURNOUT_POINTS, STAT_CRASH_DAMAGE, STAT_TAKEDOWNS, STAT_RACE_EVENTS, STAT_CRASH_EVENTS,
+        STAT_EVENTS_COMPLETED, STAT_GOLD_MEDALS, STAT_FAVOURITE_CAR,
+        STAT_LONGEST_ONCOMING, STAT_LONGEST_ONCOMING_TRACK, STAT_LONGEST_DRIFT, STAT_LONGEST_DRIFT_CAR,
+        STAT_SIGNATURE_TAKEDOWNS, STAT_TAKEDOWN_TARGETS, STAT_GAME_COMPLETE,
+        STATS
+    };
+
     void Update();
     void Release();
     void UpdateList();                  // 0xAF380 (this on the stack, ret 4): refills the seven rows
@@ -98,11 +115,11 @@ public:
     CFeGridMetric m_listColSizes[2];    // +0xB24
     CFeGridCell m_listGridCells[7][2];  // +0xB3C
     CFeSpriteDef *m_sprites[7];         // +0xBE4 the bars behind the rows
-    int     m_index;                    // +0xC00 the selected value, 0 to 14
+    int     m_index;                    // +0xC00 the selected value (EStat)
     CFeListPos m_pos;                   // +0xC04 the cursor of the menu
     CMenuItem m_items[2];               // +0xC08 the menu
     UTF16  *m_name;                     // +0xC18 the player's name
-    signed char m_state;                  // +0xC1C 0 waiting for the server, 1 summary and menu, 2 whole list, 3 error message
+    signed char m_state;                  // +0xC1C EState
     char    m_pad0c1d[0xc20 - 0xc1d];
 };
 

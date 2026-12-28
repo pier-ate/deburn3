@@ -6,6 +6,7 @@
 #include "core/consts/matrixaxes.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/frametime.h"
+#include "core/textids.h"
 #include "assets/events.h"
 #include "assets/trackregion.h"     // GetEventTrack/FindTrackIndex/GetTrackRegion inline twins
 #include "assets/vehicledb.h"
@@ -35,15 +36,15 @@ int EventText(int event)
     switch (event) {
     case 0: case 6: case 14: case 20: case 26: case 34: case 40: case 46: case 54: case 60:
     case 66: case 74: case 80: case 86: case 94:
-        return 0xA79;
+        return TEXT_BRONZE_OPENS_JUNCTIONS;
     case 5: case 25: case 45: case 65: case 85:
-        return 0xA7B;
+        return TEXT_BRONZE_OPENS_JUNCTION_EUROPE;
     case 13: case 33: case 53: case 73: case 93:
-        return 0xA7C;
+        return TEXT_BRONZE_OPENS_JUNCTION_FAR_EAST;
     case 19: case 39: case 59: case 79: case 89:
-        return 0xA7D;
+        return TEXT_BRONZE_OPENS_JUNCTION_USA;
     case 99:
-        return 0xA7E;
+        return TEXT_BRONZE_COMPLETES_CRASH_TOUR;
     }
-    return 0xA7A;
+    return TEXT_BRONZE_OPENS_JUNCTION;
 }

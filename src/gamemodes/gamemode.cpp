@@ -321,7 +321,7 @@ void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
     g_raceStats.Record(event, IsRoadRage());
     CB3StageLogic *mode = g_game.current->mode;
     if (g_game.current != &g_special && mode != &g_teamCrashLogic && mode != &g_crashParty1PLogic &&
-        mode != &g_crashBattleLogic && racer->progress.kind == 0 && racer->progress.playerIndex == 0) {
+        mode != &g_crashBattleLogic && racer->progress.kind == RACERKIND_PLAYER && racer->progress.playerIndex == 0) {
         bool any = false;
         for (int i = 0; i < kNumGoals; i++) {
             if (!g_raceStats.goalMet[i] && IsGoalMet(set, i)) {
@@ -330,7 +330,7 @@ void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
             }
         }
         if (any) {
-            racer->progress.combo.m_nextAward = 0x91;
+            racer->progress.combo.m_nextAward = AWARD_TAKEDOWN_TARGET;
             racer->progress.combo.m_nextAwardTimer = 1.0f;
         }
     }

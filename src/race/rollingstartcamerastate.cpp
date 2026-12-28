@@ -32,7 +32,7 @@ void BeginRollingStart(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRolling
 
 // FUNCTION: 0x00168FC0
 // Rolling start state handler: on notifications it switches the player flow to the matching state; on
-// update it steps through the other two start cameras (sub-states 0x12 and 0x13) once the delay m_restartDelay runs out.
+// update it steps through the other two start cameras (CAMVIEW_START_2 and _3) once the delay m_restartDelay runs out.
 // `partner` is the flow itself, read from its timer. The two Update transitions must each keep their own copy of the restart
 // of the timer (CFlowTimer::Start), and the start time must be copied as an int.
 void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notification, int param)
@@ -50,86 +50,89 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
     case STATEMSG_NOTIFY:
         switch (notification)
         {
-        case 0x11:
+        case CAMEVENT_IN_GAME:
         {
+            // Off: the last start camera ends behind the car; glide on to the bumper if that is the player's view.
             int mode = flow->m_viewState;
-            if (mode != 2)
+            if (mode != CAMVIEW_BEHIND)
             {
                 flow->m_timer.toState = mode;
-                flow->m_timer.curve = 1;
-                flow->m_timer.mode = 1;
+                flow->m_timer.curve = BLENDCURVE_VERY_SMOOTH;
+                flow->m_timer.mode = BLENDCLOCK_REAL;
                 CB3PlayerCameraManager *partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
-                flow->m_timer.fromState = 2;
+                flow->m_timer.fromState = CAMVIEW_BEHIND;
                 flow->m_timer.duration = 0.5f;
                 *(int *)&flow->m_timer.startTime = *(int *)&partner->m_timeNoSlowMo;
                 partner->m_flags &= ~(unsigned __int64)4;
                 partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
                 if (partner->m_live)
-                    partner->m_states[10]->Enter(partner->m_context);
+                    partner->m_states[CAMVIEW_BLEND]->Enter(partner->m_context);
                 partner->m_flags |= PLAYERFLOW_FLAG_400;
             }
             flow->SetState(CAMSTATE_IN_GAME, 0);
             return;
         }
-        case 0xF:
+        case CAMEVENT_INTRO:
             flow->SetState(CAMSTATE_INTRO, 0);
             return;
-        case 0x14:
+        case CAMEVENT_REPLAY:
             flow->SetState(CAMSTATE_REPLAY, 0);
             return;
-        case 0x16:
+        case CAMEVENT_EDITOR:
             flow->SetState(CAMSTATE_EDITOR, param);
             return;
-        case 0xE:
+        case CAMEVENT_INACTIVE:
             flow->SetState(CAMSTATE_INACTIVE, param);
             return;
-        case 0x10:
+        case CAMEVENT_ROLLING_START:
             BeginRollingStart(flow, this);
             return;
         }
         return;
     case STATEMSG_UPDATE:
-        if ((flow->m_flags & PLAYERFLOW_FLAG_400) == 0 && flow->m_timer.toState == 0x12 && m_restartDelay == -1.0f)
+        // Each glide that has arrived rests for 0.1 s ..
+        if ((flow->m_flags & PLAYERFLOW_FLAG_400) == 0 && flow->m_timer.toState == CAMVIEW_START_2 && m_restartDelay == -1.0f)
         {
             m_restartDelay = 0.1f;
             return;
         }
-        if (!flow->TestFlag(10) && flow->m_timer.toState == 0x13 && m_restartDelay == -1.0f)
+        if (!flow->TestFlag(CAMVIEW_BLEND) && flow->m_timer.toState == CAMVIEW_START_3 && m_restartDelay == -1.0f)
         {
             m_restartDelay = 0.1f;
             return;
         }
-        if (!flow->TestFlag(10) && flow->m_timer.toState == 0x12 && m_restartDelay <= 0.0f)
+        // .. then the next one starts: from the second start camera to the third, and from there to the view behind the car.
+        if (!flow->TestFlag(CAMVIEW_BLEND) && flow->m_timer.toState == CAMVIEW_START_2 && m_restartDelay <= 0.0f)
         {
-            flow->SetActiveBehaviour(0x12);
+            flow->SetActiveBehaviour(CAMVIEW_START_2);
             CB3PlayerCameraManager *partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
-            flow->m_timer.fromState = 0x12;
-            flow->m_timer.toState = 0x13;
-            flow->m_timer.curve = 3;
-            flow->m_timer.mode = 1;
+            flow->m_timer.fromState = CAMVIEW_START_2;
+            flow->m_timer.toState = CAMVIEW_START_3;
+            flow->m_timer.curve = BLENDCURVE_SMOOTH;
+            flow->m_timer.mode = BLENDCLOCK_REAL;
             flow->m_timer.duration = kOnePoint4;
             *(int *)&flow->m_timer.startTime = *(int *)&partner->m_timeNoSlowMo;
             partner->m_flags &= ~(unsigned __int64)0x40000;
             partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
             if (partner->m_live)
-                partner->m_states[10]->Enter(partner->m_context);
+                partner->m_states[CAMVIEW_BLEND]->Enter(partner->m_context);
             partner->m_flags |= PLAYERFLOW_FLAG_400;
             m_restartDelay = -1.0f;
             return;
         }
-        if (!flow->TestFlag(10) && flow->m_timer.toState == 0x13 && m_restartDelay <= 0.0f)
+        if (!flow->TestFlag(CAMVIEW_BLEND) && flow->m_timer.toState == CAMVIEW_START_3 && m_restartDelay <= 0.0f)
         {
             CB3PlayerCameraManager *partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
-            flow->m_timer.fromState = 0x13;
-            flow->m_timer.toState = 2;
-            flow->m_timer.curve = 3;
-            flow->m_timer.mode = 1;
+            flow->m_timer.fromState = CAMVIEW_START_3;
+            flow->m_timer.toState = CAMVIEW_BEHIND;
+            flow->m_timer.curve = BLENDCURVE_SMOOTH;
+            flow->m_timer.mode = BLENDCLOCK_REAL;
             flow->m_timer.duration = 1.0f;
             *(int *)&flow->m_timer.startTime = *(int *)&partner->m_timeNoSlowMo;
             partner->m_flags &= ~(unsigned __int64)0x80000;
             partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
             if (partner->m_live)
-                partner->m_states[10]->Enter(partner->m_context);
+                partner->m_states[CAMVIEW_BLEND]->Enter(partner->m_context);
             partner->m_flags |= PLAYERFLOW_FLAG_400;
             m_restartDelay = -1.0f;
             return;
@@ -142,7 +145,7 @@ void CB3PlayerCameraStateRollingStart::OnMessage(int msg, int context, int notif
 
 // FUNCTION: 0x00169390
 // Enters the state: seeds a random generator from the performance counter, picks a random place on the car (0-11) for the
-// three start cameras, and starts the blend from the first (0x11) to the second (0x12).
+// three start cameras, and starts the blend from the first to the second.
 void BeginRollingStart(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRollingStart *self)
 {
     __declspec(align(8)) LARGE_INTEGER now;
@@ -155,17 +158,17 @@ void BeginRollingStart(CB3PlayerCameraManager *flow, CB3PlayerCameraStateRolling
     flow->m_startShots[0].m_point = cameraVariant;
     flow->m_startShots[1].m_point = cameraVariant;
     flow->m_startShots[2].m_point = cameraVariant;
-    flow->SetActiveBehaviour(0x11);
+    flow->SetActiveBehaviour(CAMVIEW_START_1);
     CB3PlayerCameraManager *partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
-    flow->m_timer.fromState = 0x11;
-    flow->m_timer.toState = 0x12;
-    flow->m_timer.curve = 3;
-    flow->m_timer.mode = 1;
+    flow->m_timer.fromState = CAMVIEW_START_1;
+    flow->m_timer.toState = CAMVIEW_START_2;
+    flow->m_timer.curve = BLENDCURVE_SMOOTH;
+    flow->m_timer.mode = BLENDCLOCK_REAL;
     flow->m_timer.duration = kOnePoint4;
     *(int *)&flow->m_timer.startTime = *(int *)&partner->m_timeNoSlowMo;
     partner->m_flags &= ~(unsigned __int64)0x20000;
     partner = (CB3PlayerCameraManager *)flow->m_timer.owner;
     if (partner->m_live)
-        partner->m_states[10]->Enter(partner->m_context);
+        partner->m_states[CAMVIEW_BLEND]->Enter(partner->m_context);
     partner->m_flags |= PLAYERFLOW_FLAG_400;
 }

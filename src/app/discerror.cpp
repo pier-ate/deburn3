@@ -71,6 +71,8 @@ static __forceinline float DiscErrorCentreX(const wchar_t *text)
 #include "game/b3game.h"
 #include "cg1/filedevice.h"
 #include "audio/soundmgr.h"
+#include "frontend/flow.h"              // LANGUAGE_
+#include "core/loadsteps.h"             // LOADSTEP_
 
 // FUNCTION: 0x000214b0
 // Draws two lines of text (the game's language: DVD problem / dirty or damaged) over a cleared screen, forever.
@@ -86,27 +88,27 @@ void ShowDiscError(int drive, int arg)
     wchar_t line2[256];
 
     switch (g_language) {
-    case 3:     // German
+    case LANGUAGE_GERMAN:     // German
         wsprintfW(line1, L"%hs", kDiscErrorGerman1);
         wsprintfW(line2, L"%hs", kDiscErrorGerman2);
         break;
-    case 4:     // French
+    case LANGUAGE_FRENCH:     // French
         wsprintfW(line1, L"%hs", kDiscErrorFrench1);
         wsprintfW(line2, L"%hs", kDiscErrorFrench2);
         break;
-    case 5:     // Spanish
+    case LANGUAGE_SPANISH:     // Spanish
         wsprintfW(line1, L"%hs", kDiscErrorSpanish1);
         wsprintfW(line2, L"%hs", kDiscErrorSpanish2);
         break;
-    case 6:     // Italian
+    case LANGUAGE_ITALIAN:     // Italian
         wsprintfW(line1, L"%hs", kDiscErrorItalian1);
         wsprintfW(line2, L"%hs", kDiscErrorItalian2);
         break;
-    case 10:    // Dutch
+    case LANGUAGE_DUTCH:    // Dutch
         wsprintfW(line1, L"%hs", kDiscErrorDutch1);
         wsprintfW(line2, L"%hs", kDiscErrorDutch2);
         break;
-    case 11:    // Swedish
+    case LANGUAGE_SWEDISH:    // Swedish
         wsprintfW(line1, L"%hs", kDiscErrorSwedish1);
         wsprintfW(line2, L"%hs", kDiscErrorSwedish2);
         break;
@@ -170,8 +172,8 @@ bool WaitDiscReady(CB3Game *race)
 {
     int &state = race->bootState;
     switch (state) {
-    case 1:
-    case 0x18: {
+    case LOADSTEP_BEGIN:
+    case LOADSTEP_RELEASED: {
         CInput *input = &race->input;
         input->InitDevices();
         input->ResetMenus();
@@ -195,7 +197,7 @@ bool WaitDiscReady(CB3Game *race)
         g_voipRef = 0;
         VoipSetEffects((int)g_dspEffects->m_effectImageDesc, 0x12, 0x1A);
     }
-    race->loadStep = 0x17;
+    race->loadStep = LOADSTEP_READY;
     return true;
 }
 

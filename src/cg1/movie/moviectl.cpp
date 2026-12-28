@@ -72,8 +72,8 @@ void CXmvMovie::Update()
             m_current = (m_current + 1) % 2;
             m_newFrame = true;
             break;
-        case 2:
-        case 3:
+        case XMV_ENDOFFILE:
+        case XMV_FAIL:
             m_finished = true;
             break;
         }

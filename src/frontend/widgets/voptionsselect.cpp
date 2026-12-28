@@ -258,7 +258,7 @@ void CB3VOptionsSelectComponent::LayoutLabel(int item, int firstWord, bool selec
     else
         style = (selected != 0);
     float maxW;
-    if (it->kind == 0)
+    if (it->kind == OPTION_ACTION)
         maxW = krItemTextCentreX[1] + kItemBoxSize.x - kOptionLabelX;
     else
         maxW = krItemTextCentreX[it->kind] - kOptionLabelX - 40.0f;
@@ -270,9 +270,9 @@ void CB3VOptionsSelectComponent::LayoutLabel(int item, int firstWord, bool selec
         height = kThirty;
     }
     const unsigned short *text = it->label;
-    float w = HudFontTextWidth(font, text);
-    if (w * height > maxW)
-        height = maxW / w;
+    float width = HudFontTextWidth(font, text);
+    if (width * height > maxW)
+        height = maxW / width;
     if (krSmallestHeight > height) {
         font = g_graphicsManager.m_fontSmall;
         if (selected) {
@@ -282,9 +282,9 @@ void CB3VOptionsSelectComponent::LayoutLabel(int item, int firstWord, bool selec
             height = kThirty;
         }
         text = it->label;
-        w = HudFontTextWidth(font, text);
-        if (w * height > maxW)
-            height = maxW / w;
+        width = HudFontTextWidth(font, text);
+        if (width * height > maxW)
+            height = maxW / width;
     }
     CFeSpriteDef *spr = m_labels[item];
     CVec2 pivot(0.0f, 0.5f);
@@ -325,9 +325,9 @@ static __forceinline int TextLen(const unsigned short *s)
 }
 
 // FUNCTION: 0x000ef600
-// Shows `value` in row `item`, at the column `x`: the value box (m_boxes), then by type the text (1/2 a fixed string,
-// 3 from a string table, 4 from a table of text ids, 5 a number, 6 0 = Yes / 1 = No), or the bar and its level
-// (m_values, m_levels; 7 volume 0..20, 8 balance -9..). A long text is cut with an ellipsis in the item's `shortened`.
+// Shows `value` in row `item`, at the column `x`: the value box (m_boxes), then by kind (OPTION_) the text (of a Yes / No
+// item 0 = Yes, 1 = No), or the bar and its level (m_values, m_levels; volume 0..20, balance -9..). A long
+// text is cut with an ellipsis in the item's `shortened`.
 // The constants must be named here, at least six of them, and the pairs of the sprite calls must be shared as they are.
 void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
 {
@@ -336,7 +336,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     static const float kVolumeFrameU = 0.9375f;     // the volume bar's frame in "volumebar"
     static const float kVolumeStepU = 0.046875f;    // one volume step, also the width of the balance mark
     static const float kVolumeBarHeight = 16.0f;
-    static const float kBalanceFrameU = 0.890625f;  // the frame of type 8
+    static const float kBalanceFrameU = 0.890625f;  // the frame of the balance
     static const float kBalanceSteps = 9.0f;        // steps left of the middle
     static const float kValueTextMargin = 10.0f;
     CONV_STACK_THIS();
@@ -355,42 +355,42 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     float xr = x + kValueTextInset;
     if (m_boxes[item] == 0)
         m_boxes[item] = g_feFade.m_texDict.Alloc((int)m_root, layerBox);
-    // must stay two calls
-    if (Items()[item].kind == 6) {
+    // the box behind the value; must stay two calls
+    if (Items()[item].kind == OPTION_YES_NO) {
         pos.x = 0.0f;                   // the pivot
         pos.y = 0.5f;
         uv0.x = x;                      // the anchor
         uv0.y = y;
-        m_boxes[item]->SetupText(&uv0, &pos, &kSwitchBoxSize, 5, 0.0f);
+        m_boxes[item]->SetupText(&uv0, &pos, &kSwitchBoxSize, FEBOX_FILL | FEBOX_BEVEL, 0.0f);
     } else {
         uv0.x = 0.0f;                   // the pivot
         uv0.y = 0.5f;
         pos.x = x;
         pos.y = y;
-        m_boxes[item]->SetupText(&pos, &uv0, &kItemBoxSize, 5, 0.0f);
+        m_boxes[item]->SetupText(&pos, &uv0, &kItemBoxSize, FEBOX_FILL | FEBOX_BEVEL, 0.0f);
     }
     int style = Items()[item].disabled ? 2 : (m_shown == item);
     COption *it = &Items()[item];
     const unsigned short *text = 0;
-    // must be tests one by one, not a switch, with the bar written out for 7 and 8
-    unsigned char type = it->kind;
-    if (type == 1 || type == 2) {
+    // the text of the value, or a bar. Must be tests one by one, not a switch, with the bar written out for both kinds
+    unsigned char kind = it->kind;
+    if (kind == OPTION_TEXT || kind == OPTION_FIELD) {
         text = it->text;
-    } else if (type == 3) {
+    } else if (kind == OPTION_TEXTS) {
         text = it->texts[value];
-    } else if (type == 4) {
+    } else if (kind == OPTION_CHOICE) {
         text = g_textBank->strings[it->textIds[value]];
-    } else if (type == 5) {
+    } else if (kind == OPTION_RANGE) {
         OptionValueDigits(m_numbers[item], value);
         text = m_numbers[item];
-    } else if (type == 6) {
+    } else if (kind == OPTION_YES_NO) {
         if (value == 0)
             text = g_textBank->strings[TEXT_ROW_YES];
         else
             text = g_textBank->strings[TEXT_ROW_NO];
         pivX = 0.5f;
         xr = kSwitchBoxSize.x * 0.5f + x;
-    } else if (type == 7) {
+    } else if (kind == OPTION_VOLUME) {
         if (m_values[item] == 0)
             m_values[item] = g_feFade.m_texDict.Alloc((int)m_root, layerText);
         {
@@ -424,7 +424,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
                                                       g_hudTextures->Find("volumebar"), &uv0, &uv1, 0);
         }
         return;
-    } else if (type == 8) {
+    } else if (kind == OPTION_BALANCE) {
         if (m_values[item] == 0)
             m_values[item] = g_feFade.m_texDict.Alloc((int)m_root, layerText);
         {
@@ -456,22 +456,23 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         }
         return;
     }
+    // a text too long for the box loses letters until it fits with the ellipsis
     if (text != 0 && *text != 0) {
         if (m_values[item] == 0)
             m_values[item] = g_feFade.m_texDict.Alloc((int)m_root, layerText);
         float avail = m_boxes[item]->size.x - kValueTextMargin;
         const unsigned short *own = Items()[item].shortened;
-        float w;                        // one variable for the test and the loop
-        if (own != 0 && (w = HudFontTextWidth(g_graphicsManager.m_fontSmall, text) * kValueTextSize) > avail) {
+        float width;                    // one variable for the test and the loop
+        if (own != 0 && (width = HudFontTextWidth(g_graphicsManager.m_fontSmall, text) * kValueTextSize) > avail) {
             WStrCopy((UTF16 *)own, (const UTF16 *)text);
             text = Items()[item].shortened;
-            float ell = HudFontTextWidth(g_graphicsManager.m_fontSmall, g_feEllipsis) * kValueTextSize;
-            int n = TextLen(text);
-            w = HudFontTextWidth(g_graphicsManager.m_fontSmall, text) * kValueTextSize;
-            while (n > 1 && ell + w > avail) {
-                n--;
-                ((UTF16 *)text)[n] = 0;
-                w = HudFontTextWidth(g_graphicsManager.m_fontSmall, text) * kValueTextSize;
+            float ellipsisWidth = HudFontTextWidth(g_graphicsManager.m_fontSmall, g_feEllipsis) * kValueTextSize;
+            int length = TextLen(text);
+            width = HudFontTextWidth(g_graphicsManager.m_fontSmall, text) * kValueTextSize;
+            while (length > 1 && ellipsisWidth + width > avail) {
+                length--;
+                ((UTF16 *)text)[length] = 0;
+                width = HudFontTextWidth(g_graphicsManager.m_fontSmall, text) * kValueTextSize;
             }
             WStrCat((UTF16 *)text, (const UTF16 *)g_feEllipsis);
         }
@@ -494,10 +495,11 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
 void CB3VOptionsSelectComponent::UpdateArrows(int item, float x)
 {
     COption *it = &Items()[item];
-    unsigned char type = it->kind;
+    unsigned char kind = it->kind;
     float y = (float)item * 32.0f + m_top;
     int layer = m_layer + 2;
-    if ((type == 3 || type == 4 || type == 5 || type == 2 || type == 6 || type == 7 || type == 8) &&
+    if ((kind == OPTION_TEXTS || kind == OPTION_CHOICE || kind == OPTION_RANGE || kind == OPTION_FIELD ||
+         kind == OPTION_YES_NO || kind == OPTION_VOLUME || kind == OPTION_BALANCE) &&
         !it->disabled) {
         if (m_leftArrow == 0)
             m_leftArrow = g_feFade.m_texDict.Alloc((int)m_root, layer);
@@ -583,7 +585,7 @@ static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSprit
     CFeSpriteDef *val = w->m_values[i];
     if (val == 0)
         return;
-    if (w->Items()[i].kind == 6)
+    if (w->Items()[i].kind == OPTION_YES_NO)
         x = (kSwitchBoxSize.x * 0.5f + x) - val->size.x * 0.5f;
     else
         x = x + 5.0f;
@@ -593,7 +595,7 @@ static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSprit
     val->pos = bp;
     // must be a nested `if`, not an early return
     if (CFeSpriteDef *lvl = w->m_levels[i]) {
-        if (w->Items()[i].kind == 8)
+        if (w->Items()[i].kind == OPTION_BALANCE)
             bp.x += (float)w->Items()[i].count * krLevelSpacing;
         lvl->pos = bp;
     }
@@ -610,7 +612,7 @@ static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, C
     CFeSpriteDef *val = w->m_values[i];
     if (val == 0)
         return;
-    if (w->Items()[i].kind == 6)
+    if (w->Items()[i].kind == OPTION_YES_NO)
         x = (kSwitchBoxSize.x * 0.5f + x) - w->m_values[i]->size.x * 0.5f;
     else
         x = x + 5.0f;
@@ -621,7 +623,7 @@ static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, C
     CFeSpriteDef *lvl = w->m_levels[i];
     if (lvl == 0)
         return;
-    if (w->Items()[i].kind == 8)
+    if (w->Items()[i].kind == OPTION_BALANCE)
         bp.x += (float)w->Items()[i].count * krLevelSpacing;
     lvl->pos = bp;
 }
@@ -639,7 +641,7 @@ static __forceinline void C4C8SlideValueIn(CB3VOptionsSelectComponent *w, int i,
     if (val == 0)
         return;
     float x = bp.x;
-    if (w->Items()[i].kind == 6)
+    if (w->Items()[i].kind == OPTION_YES_NO)
         x = (kSwitchBoxSize.x * 0.5f + x) - w->m_values[i]->size.x * 0.5f;
     else
         x += 5.0f;
@@ -650,7 +652,7 @@ static __forceinline void C4C8SlideValueIn(CB3VOptionsSelectComponent *w, int i,
     CFeSpriteDef *lvl = w->m_levels[i];
     if (lvl == 0)
         return;
-    if (w->Items()[i].kind == 8)
+    if (w->Items()[i].kind == OPTION_BALANCE)
         bp.x = (float)w->Items()[i].count * krLevelSpacing + x;
     lvl->pos = bp;
 }
@@ -684,10 +686,9 @@ static __forceinline void OptionsMoveCue()
 }
 
 // FUNCTION: 0x000eff90 ?UpdateFrame@CB3VOptionsSelectComponent@@
-// Slot 0, the per-frame update: phase 2 slides the labels in (staggered) and the
-// value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
-// redraws the old and new selection when it changes, then runs the label's flash (m_flashTime) and the arrows'
-// movement (m_arrowTime, m_arrowDirection).
+// Slot 0, the per-frame update. The labels slide in from the left one after the other and the values from the right; while
+// the menu is shown it follows the selection, lets the label flash (m_flashTime) and the arrows move (m_arrowTime,
+// m_arrowDirection); at the end everything slides out, but forward the chosen label stays and fades.
 // `tmp` must be one variable for the function; Items()[sel] must be read at every use; the order of the cases must stay.
 void CB3VOptionsSelectComponent::UpdateFrame(int arg)
 {
@@ -704,9 +705,9 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
         for (int i = 0; i < ListOf(this)->count; i++) {
             float x0 = (1.0f - t) * 320.0f;
             float off = (float)i * step;
-            float v = ClampF(t, off, krItemOptionTimeDefault + off);
+            float own = ClampF(t, off, krItemOptionTimeDefault + off);     // the time of this row
             CFeSpriteDef *label = m_labels[i];
-            SetPosX(label, kOptionLabelX - (1.0f - (v - off) * krOneOverRowWindow) * 320.0f, tmp);
+            SetPosX(label, kOptionLabelX - (1.0f - (own - off) * krOneOverRowWindow) * 320.0f, tmp);
             PlaceOptionsBar(m_valueNode, (1.0f - t) * 320.0f, m_top);
             if (m_boxes[i])
                 C4C8SlideValueIn(this, i, x0, tmp);
@@ -715,6 +716,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
         return;
     }
     case CFeFade::PHASE_SHOWN: {
+        // another row was selected: the old one gets its usual colours and the new one the bright ones, the bar and the arrows
         if ((int)ListOf(this)->pos != sel) {
             OptionsMoveCue();
             if (sel < 0) {
@@ -729,54 +731,57 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
             }
             {
                 // the game runs this for sel == -1 too, and reads the entry before the list (0xF0372)
-                CFeSpriteDef *v = m_values[sel];
-                if (v && Items()[sel].kind != 7 && Items()[sel].kind != 8)
-                    SetShade(v, Items()[sel].disabled, g_feFade.colour);
-                CFeSpriteDef *l = m_levels[sel];
-                if (l)
-                    SetShade(l, Items()[sel].disabled, g_feFade.colour);
+                CFeSpriteDef *value = m_values[sel];
+                if (value && Items()[sel].kind != OPTION_VOLUME && Items()[sel].kind != OPTION_BALANCE)
+                    SetShade(value, Items()[sel].disabled, g_feFade.colour);
+                CFeSpriteDef *level = m_levels[sel];
+                if (level)
+                    SetShade(level, Items()[sel].disabled, g_feFade.colour);
             }
             sel = ListOf(this)->pos;
-            CFeSpriteDef *v = m_values[sel];
-            if (v && Items()[sel].kind != 7 && Items()[sel].kind != 8)
-                SetShade(v, Items()[sel].disabled, g_feFade.m_selected);
-            CFeSpriteDef *l = m_levels[sel];
-            if (l)
-                SetShade(l, Items()[sel].disabled, g_feFade.m_white);
+            CFeSpriteDef *value = m_values[sel];
+            if (value && Items()[sel].kind != OPTION_VOLUME && Items()[sel].kind != OPTION_BALANCE)
+                SetShade(value, Items()[sel].disabled, g_feFade.m_selected);
+            CFeSpriteDef *level = m_levels[sel];
+            if (level)
+                SetShade(level, Items()[sel].disabled, g_feFade.m_white);
             LayoutLabel(sel, labelBits, true);
             UpdateArrows(sel, krItemTextCentreX[Items()[sel].kind]);
             MoveBar(1.0f);
         }
+        // its label flashes once
         if (m_flashTime < 0.0f)
             return;
         AdvanceTimer(m_flashTime, dt);
-        float f = OptionsFlash(m_flashTime);
-        m_labels[sel]->drawParam = f;
-        CFeSpriteDef *la = m_leftArrow;
-        if (la == 0)
+        float flash = OptionsFlash(m_flashTime);
+        m_labels[sel]->drawParam = flash;
+        // the arrows move apart and together again
+        CFeSpriteDef *left = m_leftArrow;
+        if (left == 0)
             return;
-        float p = m_arrowDirection * dt;
-        p = p + m_arrowTime;
-        m_arrowTime = p;
-        if (p > 0.4f) {
+        float time = m_arrowDirection * dt;
+        time = time + m_arrowTime;
+        m_arrowTime = time;
+        if (time > 0.4f) {
             m_arrowTime = 0.4f;
             m_arrowDirection = m_arrowDirection * -1.0f;
-        } else if (p < 0.0f) {
+        } else if (time < 0.0f) {
             m_arrowTime = 0.0f;
             m_arrowDirection = m_arrowDirection * -1.0f;
         }
-        float d = dt * 2.5f;
-        d *= m_arrowDirection;
-        d *= 3.0f;
-        la->pos = CVec2(la->pos.x - d, la->pos.y);
-        CFeSpriteDef *ra = m_rightArrow;
-        ra->pos = ra->pos + CVec2(d, 0.0f);
+        float step = dt * 2.5f;
+        step *= m_arrowDirection;
+        step *= 3.0f;
+        left->pos = CVec2(left->pos.x - step, left->pos.y);
+        CFeSpriteDef *right = m_rightArrow;
+        right->pos = right->pos + CVec2(step, 0.0f);
         return;
     }
     case CFeFade::PHASE_FORWARD:
     case CFeFade::PHASE_BACK: {
         float t = g_feFade.m_progress;
         int keep = g_feFade.m_phase == CFeFade::PHASE_FORWARD ? (int)ListOf(this)->pos : -1;
+        // once: only the chosen label stays bright
         if (sel >= 0) {
             sel = -1;
             for (int i = 0; i < ListOf(this)->count; i++) {
@@ -788,13 +793,13 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
                 }
             }
         }
-        float a, b;
+        float flash, alpha;             // of the chosen label
         if (t < 0.5f) {
-            b = t * 2.0f;
-            a = 1.0f - b;
+            alpha = t * 2.0f;
+            flash = 1.0f - alpha;
         } else {
-            b = 1.0f;
-            a = -1.0f;
+            alpha = 1.0f;
+            flash = -1.0f;
         }
         float x0 = (1.0f - t) * 320.0f;
         CFeSpriteDef *bar = m_valueNode;
@@ -812,15 +817,15 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
         }
         if (keep >= 0) {
             CVec4 *colour = &m_labels[keep]->colour;
-            CVec4 c = *colour;
-            c.w = b;
-            *colour = c;
+            CVec4 faded = *colour;
+            faded.w = alpha;
+            *colour = faded;
             // the flash value +0x2C, which must go through the sprite's draw data (+0x20)
             float *drawData = (float *)&m_labels[keep]->invSize;
-            if (a < 0.0f)
+            if (flash < 0.0f)
                 drawData[3] = -1.0f;
             else
-                drawData[3] = a + 2.0f;
+                drawData[3] = flash + 2.0f;
         }
         MoveBar(t);
         return;
@@ -881,24 +886,24 @@ void CB3VOptionsSelectComponent::Release()
 }
 
 // FUNCTION: 0x000f0cb0
-// Sets the value of an item, unless it is an action (type 0) or a Yes / No item (type 6).
+// Sets the value of an item, unless it is an action or a Yes / No item.
 void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
 {
-    unsigned char type = Items()[item].kind;
-    if (type != 0 && type != 6)
-        SetItem(item, on, krItemTextCentreX[type]);
+    unsigned char kind = Items()[item].kind;
+    if (kind != OPTION_ACTION && kind != OPTION_YES_NO)
+        SetItem(item, on, krItemTextCentreX[kind]);
 }
 
 // FUNCTION: 0x000f0cf0
-// Sets a Yes / No item (type 6): true = Yes, which is value 0.
+// Sets a Yes / No item: true = Yes, which is value 0.
 void CB3VOptionsSelectComponent::SetSeparatorOn(int item, bool value)
 {
-    unsigned char type = Items()[item].kind;
+    unsigned char kind = Items()[item].kind;
     int off = 0;
-    if (type == 6) {
+    if (kind == OPTION_YES_NO) {
         if (!value)
             off = 1;
-        SetItem(item, off, krItemTextCentreX[6]);
+        SetItem(item, off, krItemTextCentreX[OPTION_YES_NO]);
     }
 }
 
@@ -910,8 +915,8 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
     LayoutLabel(item, *(int *)m_labels[item], m_shown == item);
     CFeSpriteDef *label = m_values[item];
     if (label) {
-        if ((&Items()[item])->kind != 7) {
-            if ((&Items()[item])->kind != 8) {
+        if ((&Items()[item])->kind != OPTION_VOLUME) {
+            if ((&Items()[item])->kind != OPTION_BALANCE) {
                 label->colour = ((CVec4 *)& g_feFade)[(&Items()[item])->disabled ? 2 : m_shown == item];
             }
         }

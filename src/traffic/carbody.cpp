@@ -640,9 +640,9 @@ void CVehicle::CollideHingedPartWithWorld(int part)
 
     // Each arm must write the whole axis.
     int kind = m_def->model->partKind[part];
-    if (kind == 0) {
+    if (kind == HINGE_X) {
         axis.x = 0.0f; axis.y = 0.0f; axis.z = 1.0f; pushv.x = 0.0f;
-    } else if (kind == 1) {
+    } else if (kind == HINGE_Y) {
         axis.x = 0.0f; axis.y = 0.0f; axis.z = -1.0f; pushv.y = 0.0f;
     } else {
         axis.x = 1.0f; axis.y = 0.0f; axis.z = 0.0f; pushv.z = 0.0f;

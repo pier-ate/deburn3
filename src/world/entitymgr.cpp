@@ -392,7 +392,7 @@ static __forceinline void GatherQuad(C how, CB3WrongWayWall *w, const CRoadSeg *
         AddNearTri(how, w, q0, q1, q2, d);
         AddNearTri(how, w, q2, q1, q3, d);
     }
-    if ((rs->m_track->m_nodes[nd].m_flags & 7) == 5) {  // must stay in front of `gn`
+    if ((rs->m_track->m_nodes[nd].m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED) {  // must stay in front of `gn`
         const CRoadNode *gn = &rs->m_track->m_nodes[nd];
         bool hasA = false, hasB = false;
         if (gn->m_seg[0] != 0xFF)
@@ -853,7 +853,7 @@ void CMeshRenderer::RenderWater(float height, CMeshGroupList *list, CMeshGroupLi
 }
 
 // FUNCTION: 0x001ad350
-// Draws every mesh group of the lists [first, last) selected by mode (0, 1, else) whose shader type isn't 2.
+// Draws the mesh groups of the lists that belong to `mode` (0, 1, else), except those with shader type 2.
 void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
 {
     Render_Begin();

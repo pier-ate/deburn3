@@ -163,12 +163,12 @@ void CModeSlotsBase::UpdateCameras()
             if (g_playerCars[i].m_buttons & 0x10) {
                 if (!m_takedownCameras[i].armed) {
                     CStateMachine *flow = &g_playerFlows[i];
-                    flow->Notify(8, 0);
+                    flow->Notify(CAMEVENT_LOOK_BACK, 0);
                 }
             } else {
                 if (pad->ButtonYPress() != 0.0f) {
                     CStateMachine *flow = &g_playerFlows[i];
-                    flow->Notify(7, 0);
+                    flow->Notify(CAMEVENT_CHANGE_VIEW, 0);
                 }
             }
         }
@@ -183,7 +183,7 @@ unsigned char CB3StageLogic::IsUsingTakedownCamera(int player) { return ((CModeS
 void CModeSlotsBase::OnTakedown(CRacer *victim, CRacer *attacker)
 {
     RecordGoals((const CRaceEvent *)victim, attacker);
-    if (attacker->progress.kind == 0) {
+    if (attacker->progress.kind == RACERKIND_PLAYER) {
         int player = attacker->progress.playerIndex;
         if (victim && g_options.takedownCamera && UseTakedownCamera(attacker, victim)) {
             if (m_takedownCameras[player].Check())
@@ -208,9 +208,9 @@ void SModeSlot::Activate()
         g_timeScaleMode = 5;
         int slot = target->progress.slot;
         if (racer->progress.combo.m_signature == -1)
-            ((CStateMachine *)&g_playerFlows[player])->Notify(9, (int)&slot);
+            ((CStateMachine *)&g_playerFlows[player])->Notify(CAMEVENT_SHOW_TAKEDOWN, (int)&slot);
         else
-            ((CStateMachine *)&g_playerFlows[player])->Notify(0xB, (int)&slot);
+            ((CStateMachine *)&g_playerFlows[player])->Notify(CAMEVENT_SHOW_SIGNATURE, (int)&slot);
         g_hudManager.players[player].SetState(3);
     }
 }
@@ -278,7 +278,7 @@ void SModeSlot::Update()
     SetAIControlled((CB3AICar *)racer, beforeEarlyEnd);
     g_timeScaleMode = aiMode ? 5 : 1;
     if (!targetShown && time >= krShowTargetTime && targetSlot != -1) {
-        ((CStateMachine *)&g_playerFlows[player])->Notify(10, (int)&targetSlot);
+        ((CStateMachine *)&g_playerFlows[player])->Notify(CAMEVENT_END_TAKEDOWN, (int)&targetSlot);
         g_hudManager.players[player].SetState(1);
         targetShown = true;
     }

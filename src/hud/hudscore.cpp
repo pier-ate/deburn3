@@ -53,6 +53,7 @@
 #include "track/texdict.h"
 #include "hud/timerwidget.h"
 #include "hud/awardswidget.h"
+#include "frontend/flow.h"              // LANGUAGE_
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename or
 // move them alone.
@@ -333,7 +334,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
 {
     UTF16 buf[64];
     const UTF16 *unitText;
-    int   type = 1;
+    int   type = AWARDKIND_GOOD_NEWS;
     const UTF16 *shown = 0;
     CBarEntry *entry = (CBarEntry *)&widget->m_messageText;
     bool  fresh = false;
@@ -357,6 +358,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
     bool twoRacer = g_game.current && g_game.current->mode == &g_singleRaceLogic && g_raceState.numRacers == 2;
     bool  show = true;
 
+    // The first time: from which distance on the blue team's miles to go are told, 5 at most.
     if (widget->m_nextDistance == -5.0f) {
         float best = FLT_MAX;
         for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -382,6 +384,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
         widget->m_nextDistance = MinF(v, 5.0f);
     }
 
+    // At a new gate: the seconds behind the car in front, or for the leader those ahead of the next.
     CRaceProgress *prog = widget->m_progress;
     if (prog->lap >= 0) {
         int idx = BarSplit(prog);
@@ -408,7 +411,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
                             gapMsg = true;
                             if (twoRacer && whole > 3) {
 #pragma inline_depth(0)
-                                widget->m_progress->combo.Post(0x8F, 0, -1, false);
+                                widget->m_progress->combo.Post(AWARD_HE_IS_LOSING_YOU, 0, -1, false);
 #pragma inline_depth()
                             }
                         } else if (diff >= 1.0f) {
@@ -438,7 +441,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
                                 gapMsg = true;
                                 if (twoRacer && whole <= 5 && 0.0f < widget->m_progress->LapFraction()) {
 #pragma inline_depth(0)
-                                    widget->m_progress->combo.Post(0x8D, 0, -1, false);
+                                    widget->m_progress->combo.Post(AWARD_ON_YOUR_TAIL, 0, -1, false);
 #pragma inline_depth()
                                 }
                             } else {
@@ -448,7 +451,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
                                 }
                                 if (twoRacer) {
 #pragma inline_depth(0)
-                                    widget->m_progress->combo.Post(0x8D, 0, -1, false);
+                                    widget->m_progress->combo.Post(AWARD_ON_YOUR_TAIL, 0, -1, false);
 #pragma inline_depth()
                                 }
                             }
@@ -476,12 +479,13 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
                 WStrNCpy(buf, BarText(kRankText[k]), 0x40);
             else
                 FormatInt(&prog->takedownTargets[k], buf, BarText(kRankGainText[k]));
-            type = 0xC;
+            type = AWARDKIND_GOLD_MEDAL;
             splitMsg = true;
         }
     }
 afterRank:
 
+    // The car has less than a tenth of its health left: say so once.
     if (!g_game.current || g_game.current != (CStageBase *)&g_game.crashSetup2P ||
         g_game.current->mode == &g_roadRage2PLogic) {
         bool low = widget->m_progress->carHealth < 0.1f;
@@ -493,6 +497,7 @@ afterRank:
         }
     }
 
+    // Split-screen Road Rage: one takedown short of the win.
     if (g_game.current->mode == &g_roadRage2PLogic && widget->m_progress->takedowns == g_takedownTarget - 1) {
         if (widget->m_lastTakedownDelay == 0.0f)
             widget->m_lastTakedownDelay = krLowBoostTime;
@@ -506,6 +511,7 @@ afterRank:
         }
     }
 
+    // The boost bar has been ready for a while and the player has not boosted: tell which button does it.
     if (widget->m_bonus && !widget->m_messageShown[4]) {
         if (widget->m_progress->boostBar.m_fill >= widget->m_progress->boostBar.m_minFill && !widget->m_progress->boostBar.m_boosting) {
             widget->m_boostPromptDelay -= g_frameTime;
@@ -519,6 +525,7 @@ afterRank:
             widget->m_boostPromptDelay = 5.0f;
     }
 
+    // Online Road Rage, for the red team: where the blue cars are, how far they have to go and how many are left.
     if (g_game.current->mode->GetOnlineGameModeType() == ONLINETYPE_ROAD_RAGE) {
         CRaceProgress *local = &g_raceState.racerPool[0].progress;
         bool front = true;
@@ -538,7 +545,7 @@ afterRank:
             if (!r->progress.finished && *gap < krGapAheadLimit)
                 rear = false;
             {
-                if (!r->progress.finished && !r->progress.retired && (r->progress.kind != 2 || !((CNetPlayer *)r->progress.ai)->m_dropped)) {
+                if (!r->progress.finished && !r->progress.retired && (r->progress.kind != RACERKIND_NETWORK || !((CNetPlayer *)r->progress.ai)->m_dropped)) {
                     CRaceProgress *rp = &r->progress;
                     float d;
                     if (g_raceState.pointToPoint) {
@@ -549,7 +556,7 @@ afterRank:
                         d = RaceLength(rp->numLaps);
                         d -= rp->LapProgress();
                     }
-                    if (g_language == 0 || g_language == 1) {
+                    if (g_language == LANGUAGE_ENGLISH_UK || g_language == LANGUAGE_ENGLISH) {
                         d *= 0.0006213712f;
                         unitText = BarText(TEXT_TO_GO_MILES);
                     } else {
@@ -569,7 +576,7 @@ afterRank:
             }
             if (!r->progress.finished && !r->progress.retired &&
                 (r->progress.kind != RACERKIND_NETWORK || !((CNetPlayer *)r->progress.ai)->m_dropped) &&
-                r->progress.finalScore.finishReason == 0)
+                r->progress.finalScore.finishReason == FINISH_NONE)
                 n++;
         }
         if (front)
@@ -581,6 +588,7 @@ afterRank:
         widget->m_racersLeft = n;
     }
 
+    // Online: has every other player gone, and is the way back to the lobby being counted down?
     if (g_onlineStage) {
         allDone = true;
         for (int i = 0; i < g_netSession.m_numPlayers; i++) {
@@ -599,9 +607,10 @@ afterRank:
     }
     int lapsLeft = g_game.current->GetNumLaps();
 
+    // Choose the message: the first that is due.
     if (allDone) {
         shown = BarText(TEXT_LOST_CONNECTION);
-        type = 0x18;
+        type = AWARDKIND_TEXT_BOX;
         fresh = true;
         show = false;
     } else if (countdown) {
@@ -616,13 +625,13 @@ afterRank:
         Utf8ToUnicode(num, arg.text, 30);
         WStrFormat(buf, fmt, arg.heap ? arg.heap : arg.text, 0, 0, 0);
         shown = buf;
-        type = 0x18;
+        type = AWARDKIND_TEXT_BOX;
         fresh = true;
         show = false;
     } else if (heavyDamage && BarWindow(widget, entry, widget->m_progress->time)) {
         widget->m_messageShown[3] = true;
         shown = BarText(TEXT_DAMAGE_CRITICAL);
-        type = 9;
+        type = AWARDKIND_BAD_NEWS;
         g_sfx.Play(g_sfx.m_gameBank, SOUND_SPEEDUP, 1.0f, 1.0f, false, 0.0f);
     } else if (widget->m_showFinalLap && widget->m_progress->lap + 1 == lapsLeft &&
                BarWindow(widget, entry, widget->m_progress->lapStartTime)) {
@@ -650,14 +659,15 @@ afterRank:
     if (!shown || !show)
         return;
 
+    // Its sound.
     switch (type) {
-    case 9:
+    case AWARDKIND_BAD_NEWS:
         g_sfx.Play(g_sfx.m_gameBank, SOUND_BAD, 1.0f, 1.0f, false, 0.0f);
         return;
-    case 14:
+    case AWARDKIND_TARGET:
         g_sfx.Play(g_sfx.m_gameBank, SOUND_TROPHY, 0.9f, 1.0f, false, 0.75f);
         return;
-    case 4: {
+    case AWARDKIND_TAKEDOWN: {
         int diff = 0;
         if (g_game.current && g_game.current->owner == (CTask *)&g_game.series && g_game.current->mode == &g_roadRageLogic)
             diff = g_raceState.racerPool[0].progress.takedowns -
@@ -679,17 +689,18 @@ afterRank:
         g_sfx.PlayTakedownHit(0);
         return;
     }
-    case 10:                            // cases 10-12 must stay three copies
+    case AWARDKIND_BRONZE_MEDAL:        // the medals must stay three copies
         g_sfx.Play(g_sfx.m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
-    case 11:
+    case AWARDKIND_SILVER_MEDAL:
         g_sfx.Play(g_sfx.m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
-    case 12:
+    case AWARDKIND_GOLD_MEDAL:
         g_sfx.Play(g_sfx.m_gameBank, SOUND_DING, 1.0f, 1.0f, false, 0.0f);
         break;
     }
-    if (type == 1 || type == 2 || type == 5 || type == 6 || type == 7 || type == 8) {
+    if (type == AWARDKIND_GOOD_NEWS || type == 2 || type == AWARDKIND_ESCAPE || type == AWARDKIND_CRASH_STUNT ||
+        type == AWARDKIND_HIT || type == AWARDKIND_CONTACT) {
         g_sfx.Play(g_sfx.m_gameBank, SOUND_SWOOSH, 0.75f, 1.0f, true, 0.0f);
         g_sfx.Play(g_sfx.m_gameBank, SOUND_DING, 0.5f, 1.0f, true, 0.25f);
     }
@@ -735,7 +746,7 @@ CFeSpriteDef *CTexDictNodes::AllocNode(int layer, int parent)
     return (CFeSpriteDef *)spr;
 }
 
-// The text-box set-up block of case 24, built once (guard bit 0 of the dword at 0x754C60).
+// The text-box set-up block of AWARDKIND_TEXT_BOX, built once (guard bit 0 of the dword at 0x754C60).
 struct SBarBoxParams
 {
     float  x, y;                        // +0x00 offset 1.5, 1.5
@@ -774,7 +785,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
             sp->colour.w = 1.0f;
         }
         switch (type) {
-        case 1: {
+        case AWARDKIND_GOOD_NEWS: {
             CVec4 colour(LerpCall(g_hudManager.colourLo, g_hudManager.colourHi, 0.25f).v);   // must be a copy of the result
             CVec4 colour2(g_hudManager.colourHi.v);
             CVec2 pos, pivot;
@@ -785,21 +796,21 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CB3HUDScore *owner,
             ((CFeSprite *)e->text)->SetText(&pos, &pivot, &colour, &colour2, krBarMessageHeight, 1.25f, buf, 0x11, krBarFitWidth);
             break;
         }
-        case 9: {
+        case AWARDKIND_BAD_NEWS: {
             CHudSprite *spr = (CHudSprite *)e->text;
             FormatTitleText(g_barTitleBuf, buf, 0x50, false);
-            spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, 4, 2, 0, 32.0f, g_barTitleBuf, 0, krBarFitWidth);
+            spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, PROMPTSTYLE_RED, 2, PROMPTTYPE_STILL, 32.0f, g_barTitleBuf, 0, krBarFitWidth);
             break;
         }
-        case 10:
-        case 11:
-        case 12: {
+        case AWARDKIND_BRONZE_MEDAL:
+        case AWARDKIND_SILVER_MEDAL:
+        case AWARDKIND_GOLD_MEDAL: {
             CHudSprite *spr = (CHudSprite *)e->text;
             FormatTitleText(g_barTitleBuf, buf, 0x50, false);
-            spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, 1, 2, 0, 32.0f, g_barTitleBuf, 0, krBarFitWidth);
+            spr->SetPromptText(g_graphicsManager.m_font, &CVec2(0.0f, 0.0f), &CVec2(0.5f, 0.0f), &g_hudManager.barColour, PROMPTSTYLE_GOLD, 2, PROMPTTYPE_STILL, 32.0f, g_barTitleBuf, 0, krBarFitWidth);
             break;
         }
-        case 24: {
+        case AWARDKIND_TEXT_BOX: {
             const UTF16 *a = text;
             int lenText = 0;
             while (a[lenText])

@@ -11,8 +11,8 @@ public:
     void Release();                     // 0xCB560
     // 0xCB470: sets up `count` icons. this on the stack, count=EAX,
     // colours=EDX (stride 0x10), ret 0x1C. The five tables are 8 bytes per icon (static .data).
-    bool Setup(const float *colours, int count, const int *ids, const float *a, const float *b,
-               const float *c, const float *d, const float *e);
+    bool Setup(const float *colours, int count, const int *ids, const float *places, const float *pivots,
+               const float *sizes, const float *uvFrom, const float *uvTo);
 
     void *m_sprites[4];                 // +0x0C sprite nodes on layer m_layer
     int   m_count;                      // +0x1C

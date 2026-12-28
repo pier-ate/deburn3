@@ -28,6 +28,22 @@ struct CFlowFilm
 #define g_flowFilm IN_OBJECT(g_eventRequest, 0x158, CFlowFilm *)  // 0x00463C48
 
 extern int g_language;                  // 0x0045B9BC
+
+// Its values, in the order of g_onlineLocales (cg1/timer/timer.cpp).
+enum ELanguage
+{
+    LANGUAGE_ENGLISH_UK = 0,
+    LANGUAGE_ENGLISH    = 1,
+    LANGUAGE_JAPANESE   = 2,
+    LANGUAGE_GERMAN     = 3,
+    LANGUAGE_FRENCH     = 4,
+    LANGUAGE_SPANISH    = 5,
+    LANGUAGE_ITALIAN    = 6,
+    LANGUAGE_KOREAN     = 7,            // 8 has English texts too; which language it is for is not known
+    LANGUAGE_PORTUGUESE = 9,
+    LANGUAGE_DUTCH      = 10,
+    LANGUAGE_SWEDISH    = 11
+};
 extern class CEventRequest g_eventRequest;  // 0x00463AF0
 #define g_eventState IN_OBJECT(g_eventRequest, 0, int *)  // 0x00463AF0 0 the game starts, 1 the menus, 2 an event was started, 3 it has ended
 

@@ -32,19 +32,19 @@ void CB3MyBurnoutVideosState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_2:
-        g_musicPlayer.SetMode(1);
+        g_musicPlayer.SetMode(MUSICMODE_MENU);
         break;
 
     case FLOW_MSG_ENTER:
         m_returnId = ((CState *)b)->m_id;
-        g_musicPlayer.SetMode(3);
+        g_musicPlayer.SetMode(MUSICMODE_SILENT);
         g_screenMgr.m_playVideo.Show(g_flowFilm.heading, g_flowFilm.film, 1, g_flowFilm.length);
         break;
 
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 0:
-        case 2:
+        case CFeFade::RESULT_DONE_0:
+        case CFeFade::RESULT_DONE_2:
             g_menuFlow.SetState(m_returnId, 0);
             break;
         }

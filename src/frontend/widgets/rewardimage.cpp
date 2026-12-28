@@ -1,6 +1,6 @@
 // The large picture of a collected reward on the screens CB3MyBurnoutRewardsHeadlinesPage and CB3MyBurnoutRewardsTrophiesPage: bright if the player has it, dark
-// if not. Also the texts that go with it. There are three kinds of rewards (`mode` 0 to 2): ten headlines, ten special events
-// and twenty goals.
+// if not. Also the texts that go with it. There are three kinds of rewards (FEICONKIND_): ten headlines, ten special events
+// and twenty signature takedowns.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"
@@ -65,33 +65,33 @@ extern const int g_signatureHelpTextIds[];   // 0x0039E9C8
 extern const int g_modeTextIds3[];      // 0x0039FB60 (shared by both)
 
 // FUNCTION: 0x000d6160
-// The text for reward `index` when the player has it. There is no default case, as in the game.
-const unsigned short *ModeTextOn(int index, int mode)
+// The text for reward `index` of a kind (FEICONKIND_) when the player has it. There is no default case, as in the game.
+const unsigned short *ModeTextOn(int index, int kind)
 {
     const unsigned short *text;
-    switch (mode) {
-    case 0: text = g_textBank->strings[g_headlineTextIds[index]]; break;
-    case 1: text = g_textBank->strings[g_modeTextIdsOn1[index]]; break;
-    case 2: text = g_textBank->strings[g_signatureTextIds[index]]; break;
-    case 3: text = g_textBank->strings[g_modeTextIds3[index]]; break;
+    switch (kind) {
+    case FEICONKIND_HEADLINE:  text = g_textBank->strings[g_headlineTextIds[index]]; break;
+    case FEICONKIND_POSTCARD:  text = g_textBank->strings[g_modeTextIdsOn1[index]]; break;
+    case FEICONKIND_SIGNATURE: text = g_textBank->strings[g_signatureTextIds[index]]; break;
+    case FEICONKIND_SKILL:     text = g_textBank->strings[g_modeTextIds3[index]]; break;
     }
     return text;
 }
 
 // FUNCTION: 0x000d61e0
-// The text while the player does not have it. In mode 0 that is one of the texts made by BuildMilestoneTexts. For
-// other modes the result has no meaning; the code at the end must stay.
-const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImageComponent *widget)
+// The text while the player does not have it. For a headline that is one of the texts made by BuildMilestoneTexts. For
+// other kinds the result has no meaning; the code at the end must stay.
+const unsigned short * __stdcall ModeTextOff(int index, int kind, CB3RewardImageComponent *widget)
 {
     CONV_STACK(widget);
-    switch (mode) {
-    case 0 :
+    switch (kind) {
+    case FEICONKIND_HEADLINE:
         return widget->m_milestoneTexts[index];
-    case 1 :
+    case FEICONKIND_POSTCARD:
         return g_textBank->strings[g_modeTextIdsOff1[index]];
-    case 2 :
+    case FEICONKIND_SIGNATURE:
         return g_textBank->strings[g_signatureHelpTextIds[index]];
-    case 3 :
+    case FEICONKIND_SKILL:
         return g_textBank->strings[g_modeTextIds3[index]];
     }
     CB3RewardImageComponent *tmp1;
@@ -101,7 +101,7 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImage
 }
 
 // FUNCTION: 0x000d6250
-// Writes the ten texts that say what is needed for a reward of mode 0, with the number from g_headlineCrashDamage. Their text ids
+// Writes the ten texts that say what is needed for a headline, with the number from g_headlineCrashDamage. Their text ids
 // follow the ten of g_headlineTextIds. Does nothing if they are there already.
 void CB3RewardImageComponent::BuildMilestoneTexts()
 {
@@ -135,16 +135,18 @@ static __forceinline void BuildMilestoneTextsW(CB3RewardImageComponent *w)
 }
 
 // FUNCTION: 0x000d6320
-// Shows picture `index` of kind `mode`, dark if `c` is set. `a` 0: at the right, else in the middle of the screen. Mode 1 is
-// 1.3 times as large, mode 2 0.8 times and moved to the left and up. m_text is never allocated here.
-bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
+// Shows picture `index` of a kind (FEICONKIND_), `dark` while the player does not have it, at the right or in the middle of
+// the screen. A postcard is 1.3 times as large, a signature takedown 0.8 times and moved to the left and up. m_text is never
+// allocated here.
+bool CB3RewardImageComponent::ShowReward(int inMiddle, int index, int dark, int kind)
 {
     BuildMilestoneTextsW(this);
     m_active = true;
     m_0B = false;
     int tex = g_feFade.m_texDict.m_textureId;
     CVec2 pos;
-    if (a == 0) {
+    // where it goes
+    if (inMiddle == 0) {
         pos.x = krPromptMarginX;
         pos.y = krFrameAxisYB;
     } else {
@@ -152,7 +154,7 @@ bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
         pos.y = krTitleY;
     }
     CONV_EXPOSE(index);                 // must stay: the game reads `index` from memory each time (0xD638C, 0xD64F4)
-    C2DTexture *icon = GetFeIcon(index, mode);
+    C2DTexture *icon = GetFeIcon(index, kind);
     CVec2 size((float)icon->width, (float)icon->height);
     m_image = g_feFade.m_texDict.Alloc(tex, m_layer);
     CVec4 colour;
@@ -165,12 +167,13 @@ bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
         CVec2 textPos(krPromptLabelHomeXValue, krPromptTextOriginY);
         ((CHudSprite *)m_text)->SetPromptText(g_graphicsManager.m_font, &textPos, &textPivot, &colour, 1, 0, 0, krPromptTextSize, 0, 0, FLT_MAX);
     }
-    // The goto must stay: the game jumps from mode 2 straight to the halving (0xD6533 -> 0xD64A7).
+    // Its size depends on the kind.
+    // The goto must stay: the game jumps from the signature takedown straight to the halving (0xD6533 -> 0xD64A7).
     CVec2 ext;
-    if (mode == 1) {
+    if (kind == FEICONKIND_POSTCARD) {
         size.x *= 1.3f;
         size.y *= 1.3f;
-    } else if (mode == 2) {
+    } else if (kind == FEICONKIND_SIGNATURE) {
         size.x *= 0.8f;
         size.y *= 0.8f;
         ext.x = size.x + 20.0f;         // moves the picture only; its size stays `size`
@@ -180,19 +183,19 @@ bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
     ext = size;
 half:
     pos -= ext * 0.5f;
-    // The call must be written out in both arms.
-    if (c) {
+    // Nearly black while the player does not have it. The call must be written out in both arms.
+    if (dark) {
         colour.x = 0.15f;
         colour.y = 0.15f;
         colour.z = 0.15f;
         colour.w = 0.92f;
-        m_image->SetupIcon(&pos, &CVec2(0.0f, 0.0f), &size, mode, index, &colour, false);
+        m_image->SetupIcon(&pos, &CVec2(0.0f, 0.0f), &size, kind, index, &colour, false);
     } else {
         colour.x = 1.0f;
         colour.y = 1.0f;
         colour.z = 1.0f;
         colour.w = 1.0f;
-        m_image->SetupIcon(&pos, &CVec2(0.0f, 0.0f), &size, mode, index, &colour, false);
+        m_image->SetupIcon(&pos, &CVec2(0.0f, 0.0f), &size, kind, index, &colour, false);
     }
     return true;
 }

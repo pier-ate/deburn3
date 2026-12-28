@@ -94,8 +94,8 @@ bool CB3OnePlayerStage::Prepare()
     g_onlineStage = false;
     bool raceStarted = false;
     if (g_memoryManager.m_modeHold <= 0) {
-        if (g_memoryManager.mode != 1)
-            g_memoryManager.mode = 1;
+        if (g_memoryManager.mode != MEMMODE_RACE)
+            g_memoryManager.mode = MEMMODE_RACE;
         if (!CStageBase::Prepare())
             return false;
         raceStarted = true;
@@ -207,7 +207,7 @@ static __forceinline void RaceMsgDigits(UTF16 *p, unsigned n)
 static __forceinline void RaceMsgPrompt(CHudSprite *spr, const CVec2 &pivot, const CVec4 &tint, float height,
                                         const UTF16 *msg, const CVec2 &pos)
 {
-    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &tint, 1, 2, 0, height, (const wchar_t *)msg, 0, 3.402823466e+38f);
+    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &tint, PROMPTSTYLE_GOLD, 2, PROMPTTYPE_STILL, height, (const wchar_t *)msg, 0, 3.402823466e+38f);
 }
 
 // FUNCTION: 0x0001a1e0 DrawRaceMessages

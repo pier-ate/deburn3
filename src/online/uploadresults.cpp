@@ -33,10 +33,10 @@ inline float UnplacedConstants276(float r) { return r * krPopupWidth; }
 #include "net/netsession_min.h"
 #include "online/statkeys.h"
 
-// a lobby request failed: show the error and wait for its box (state 2)
+// A lobby request failed: shows the error and waits until the player has closed its box.
 static __forceinline void FailLobbyRequest(int &state, CLobbyClient *lobby)
 {
-    state = 2;
+    state = CB3OnlineUploadResultsPage::STATE_ERROR;
     int code = lobby->m_lastError;
     lobby->m_failed = false;
     lobby->m_busy = false;
@@ -45,8 +45,8 @@ static __forceinline void FailLobbyRequest(int &state, CLobbyClient *lobby)
 }
 
 // FUNCTION: 0x000b4930 ?Update@CB3OnlineUploadResultsPage@@UAEXXZ
-// The screen's step per frame: state 0 waits for the request under way, then submits the ranking; state 1 waits for that,
-// then leaves the screen; state 2 shows an error and leaves once the player has closed it.
+// The screen's step per frame: waits for the request under way, then submits the ranking; waits for that,
+// then leaves the screen. An error is shown, and the screen leaves once the player has closed it.
 void CB3OnlineUploadResultsPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
@@ -54,18 +54,18 @@ void CB3OnlineUploadResultsPage::Update()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     // ONLY-MATCHING: every arm must have its own copy of its tail and its own return.
     switch (State()) {
-    case 0:
+    case STATE_LOBBY_BUSY:
         switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_FAILED:
             FailLobbyRequest(State(), lobby);
             return;
         case LOBBYREQ_DONE:
-            State() = 1;
+            State() = STATE_SUBMITTING;
             SubmitRanking();
             return;
         }
         return;
-    case 1:
+    case STATE_SUBMITTING:
         switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_FAILED:
             FailLobbyRequest(State(), lobby);
@@ -74,12 +74,12 @@ void CB3OnlineUploadResultsPage::Update()
             goto advance;
         }
         return;
-    case 2:
-        if (g_widgetMgr.m_messageBox.Poll(0, true) != 0)
+    case STATE_ERROR:
+        if (g_widgetMgr.m_messageBox.Poll(0, true) != ANSWER_OK)
             return;
         // the same leaving tail as at `advance`
         g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
+        g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -97,7 +97,7 @@ void CB3OnlineUploadResultsPage::Update()
 advance:
     {
         g_feFade.m_pad = g_game.input.acceptPad;
-        g_feFade.m_result = 1;
+        g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;

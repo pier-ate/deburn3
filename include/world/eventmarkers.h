@@ -15,6 +15,28 @@ struct CEventIndex;                     // the next two: src/world/eventdata.cpp
 struct CEventShared;
 class CEventDataReader;                 // world/eventdata.h
 
+#include "core/loadsteps.h"
+
+// CEventMarkers::m_mode, the steps of CB3GameData::Prepare between LOADSTEP_BEGIN and LOADSTEP_READY. Each reads one part of
+// the file, and most of them first set up the part that the step before has read.
+enum EEventStep
+{
+    EVENTSTEP_OPEN         = 2,
+    EVENTSTEP_READ_INDEX   = 3,
+    EVENTSTEP_READ_SHARED  = 4,         // what the crash events of the track share
+    EVENTSTEP_FIND_EVENT   = 5,
+    EVENTSTEP_READ_HEADER  = 6,
+    EVENTSTEP_SEEK_PLACES  = 7,
+    EVENTSTEP_READ_PLACES  = 8,         // grid, markers, pickups, ramps
+    EVENTSTEP_SEEK_TRAFFIC = 9,
+    EVENTSTEP_READ_TRAFFIC = 10,
+    EVENTSTEP_SEEK_SPLINES = 11,
+    EVENTSTEP_READ_SPLINES = 12,        // the paths of the traffic
+    EVENTSTEP_SEEK_ROAD    = 13,
+    EVENTSTEP_READ_ROAD    = 14,        // the road segments that the computer drivers and the race positions use
+    EVENTSTEP_SET_UP_ROAD  = 15
+};
+
 // ---- What the event's file holds ----
 
 // What a pickup gives.
@@ -40,6 +62,14 @@ struct CB3CrashModePickupStruct         // 0x20 bytes
     char          m_pad12[0x20 - 0x12];
 };
 
+enum ERampKind                          // CB3CrashModeRampStruct::kind
+{
+    RAMP_SMALL    = 0,
+    RAMP_LARGE    = 1,
+    RAMP_TILTED_A = 2,                  // the two that are higher on one side than on the other
+    RAMP_TILTED_B = 3
+};
+
 // A crash ramp of the event's file.
 struct CB3CrashModeRampStruct           // 0x50 bytes
 {
@@ -47,7 +77,7 @@ struct CB3CrashModeRampStruct           // 0x50 bytes
     CVec4 row1;                         // +0x10
     CVec4 row2;                         // +0x20
     CVec4 pos;                          // +0x30
-    int   kind;                         // +0x40 0 small, 1 large, 2 and 3 higher on one side than on the other
+    int   kind;                         // +0x40 ERampKind
 };
 
 // A place on the start grid.
@@ -184,7 +214,7 @@ struct CEventMarkers
     CEventDataReader *m_file;           // +0x578
     int             m_kind;             // +0x57C 0..5 (see CB3GameData::Configure)
     int             m_value;            // +0x580
-    int             m_mode;             // +0x584 step of CB3GameData::Prepare: 1..0x18
+    int             m_mode;             // +0x584 step of CB3GameData::Prepare: ELoadStep, EEventStep
     bool            m_588;              // +0x588 written, never read
     bool            m_trackSet;         // +0x589
     bool            m_eventSet;         // +0x58A

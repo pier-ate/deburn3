@@ -126,11 +126,42 @@ bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon);                  // 0x00
 bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon);              // 0x00056B30 (stage callback, cdecl)
 bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon);              // 0x00056CF0 (stage callback, cdecl)
 
-// 0x00055C90: starts the award message `icon` of animation `mode` (0..16) at *pos in `root`, with the award's text. slot = its
-// points (0 = none), extra = number of icons in a row, zero = the icon is struck out, flagA = *pos is its left edge (medals),
-// flagB = centred on *pos also for the kinds that stand at the left edge (crashes, takedowns).
+// StrikeIconStart's `mode`: the look of an award message (its row of g_strikeAwardDefs: colours, icon, movement).
+enum EAwardLook
+{
+    AWARDLOOK_GOOD_NEWS    = 0,
+    AWARDLOOK_BAD_NEWS     = 1,
+    AWARDLOOK_BOOST_SKILL  = 2,
+    AWARDLOOK_GOLD_MEDAL   = 3,
+    AWARDLOOK_SILVER_MEDAL = 4,
+    AWARDLOOK_BRONZE_MEDAL = 5,
+    AWARDLOOK_TAKEDOWN     = 6,
+    AWARDLOOK_CRASHED      = 7,
+    AWARDLOOK_BOOST        = 8,             // 8 to 16: the pick-ups of a crash event
+    AWARDLOOK_CASH_1       = 9,
+    AWARDLOOK_CASH_2       = 10,
+    AWARDLOOK_CASH_3       = 11,
+    AWARDLOOK_MULTIPLIER_1 = 12,
+    AWARDLOOK_MULTIPLIER_2 = 13,
+    AWARDLOOK_CRASHBREAKER = 14,
+    AWARDLOOK_HEARTBREAKER = 15,
+    AWARDLOOK_STEALER      = 16
+};
+
+// CB3HUDPrimaryMessageHandler::state.
+enum EAwardStage
+{
+    AWARDSTAGE_IN   = 0,
+    AWARDSTAGE_STAY = 1,
+    AWARDSTAGE_OUT  = 2,
+    AWARDSTAGE_DONE = 3
+};
+
+// 0x00055C90: starts the award message `icon` of the look `mode` (AWARDLOOK_) at *pos in `root`, with the award's text. points = its
+// points (0 = none), extra = number of icons in a row, zero = the icon is struck out, atLeftEdge = *pos is its left edge (medals),
+// centred = centred on *pos also for the kinds that stand at the left edge (crashes, takedowns).
 void __stdcall StrikeIconStart(int mode, CB3HUDPrimaryMessageHandler *icon, const CVec2 *pos, CHudSprite *root,
-                               const unsigned short *text, int slot, int extra, bool flagB, bool zero, bool flagA);
+                               const unsigned short *text, int points, int extra, bool centred, bool zero, bool atLeftEdge);
 
 // The message in the middle of the screen when the player earns an award: its icon, text and points (m_icon plays them).
 class CB3HUDPrimaryMessage : public CB3HUDComponent

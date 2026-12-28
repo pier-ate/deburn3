@@ -542,11 +542,11 @@ void UpdateCrashSteering(CVehicle *car)
     float cone = 0.4f;
     float coneNeg = -0.4f;
     float speed = c->m_speed;
-    CMatrix A;
-    A = *c->m_matrix;
-    CMatrix B;
-    B = CMatrix::Rotation(axis, c->m_steerAngle);
-    A = B * A;
+    CMatrix steered;                    // the car's matrix turned by the steering
+    steered = *c->m_matrix;
+    CMatrix turn;
+    turn = CMatrix::Rotation(axis, c->m_steerAngle);
+    steered = turn * steered;
     for (int i = 0; i < c->m_numWheels; i++) {
         if (!c->m_wheels[i].m_onGround)
             continue;
@@ -555,34 +555,36 @@ void UpdateCrashSteering(CVehicle *car)
         c->m_wheels[i].m_spinRate = speed / c->m_wheels[i].m_radius;
         c->m_wheels[i].m_spinRate = MinF(c->m_wheels[i].m_spinRate, 999.0f);
         float k5 = c->m_mass * 5.0f;
-        CVec4 P;
-        P = c->m_wheelMounts[i]->row[3];
-        P.y = c->m_wheels[i].m_restHeight;
-        P = TransformPoint(*c->m_matrix, P);
-        CVec4 V;
-        V.v = ((CPlayerCar *)c)->VelocityAt(&P).v;
+        // How fast the car moves at the wheel, along the wheel and across it.
+        CVec4 contact;
+        contact = c->m_wheelMounts[i]->row[3];
+        contact.y = c->m_wheels[i].m_restHeight;
+        contact = TransformPoint(*c->m_matrix, contact);
+        CVec4 velocity;
+        velocity.v = ((CPlayerCar *)c)->VelocityAt(&contact).v;
         CVec4 right, fwd;
         if (i < 2) {
-            fwd = A.row[2];
-            right = A.row[0];
+            fwd = steered.row[2];
+            right = steered.row[0];
         } else {
             CMatrix *bm = c->m_matrix;
             fwd = bm->row[2];
             right = bm->row[0];
         }
-        float vR;
-        DotTo(vR, right, V);
-        const float &vF = fwd.Dot(V);
+        float sideSpeed;
+        DotTo(sideSpeed, right, velocity);
+        const float &forwardSpeed = fwd.Dot(velocity);
         float roll = car->m_wheels[i].m_spinRate * c->m_wheels[i].m_radius;     // must be `car` here
-        c->m_wheels[i].m_spinRate = vF / c->m_wheels[i].m_radius;
+        c->m_wheels[i].m_spinRate = forwardSpeed / c->m_wheels[i].m_radius;
         c->m_wheels[i].m_spinRate = MinF(c->m_wheels[i].m_spinRate, 999.0f);
-        float slip = vF - roll;
-        float vr = *(MATCH_VOLATILE float *)&vR;            // MATCH_VOLATILE: must be read once, here
-        float len = Sqrt(vr * vr + slip * slip);
+        float slip = forwardSpeed - roll;
+        float side = *(MATCH_VOLATILE float *)&sideSpeed;   // MATCH_VOLATILE: must be read once, here
+        float len = Sqrt(side * side + slip * slip);
         if (roll == 0.0f)
             roll = 1e-6f;
         if (len == 0.0f)
             len = 1e-7f;
+        // How much friction that slip gives.
         float steep, c2, c3;
         if (i < 2) {
             steep = 60.0f;
@@ -623,13 +625,14 @@ void UpdateCrashSteering(CVehicle *car)
             mag += edge;
         else
             mag += edge;
-        float G = (-1.0f / len) * mag;
-        CVec4 imp = right * (G * vR);
+        // The two forces, against the slip.
+        float gain = (-1.0f / len) * mag;
+        CVec4 imp = right * (gain * sideSpeed);
         CCarEntity *e = (CCarEntity *)c;
         CVec4 up = c->m_matrix->row[1] * g_crashWheelLever;
-        CVec4 at = Vec4Add(up, P);
+        CVec4 at = Vec4Add(up, contact);
         e->ApplyForce(imp, at);
-        imp = fwd * (G * slip);
+        imp = fwd * (gain * slip);
         CMatrix *bm = c->m_matrix;
         up = bm->row[1] * g_crashWheelLever;
         CVec4 pivot = bm->row[3];
@@ -652,18 +655,18 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
     CInertiaView *body = &c->m_partBodies[part];
     SCarPartModel *model = c->m_def->model;
     int kind = model->partKind[part];
-    const CVec4 &ha = model->partBox[part][0];
-    const CVec4 &hb = model->partBox[part][1];
-    CVec4 mid = Vec4Add(ha, hb) * krHalfPoint;
-    CVec4 P;
-    P.v = TransformPoint(*body->Matrix(), mid).v;
+    const CVec4 &boxMax = model->partBox[part][0];
+    const CVec4 &boxMin = model->partBox[part][1];
+    CVec4 mid = Vec4Add(boxMax, boxMin) * krHalfPoint;
+    CVec4 centre;                   // the middle of the part, in the car's space
+    centre.v = TransformPoint(*body->Matrix(), mid).v;
     // The force, the velocity and the hinge vector must each be one variable that is turned or reused in place, and the
     // part's fields must be read through `body` every time.
     CVec4 g = g_gravity4 * body->m_mass;
     g.v = TransformDirection(c->m_invMatrix, g).v;
-    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(P, body->Matrix()->row[3]), g));
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), g));
     CVec4 hinge;                    // the hinge point in the world
-    hinge.v = TransformPoint(*c->m_matrix, P).v;
+    hinge.v = TransformPoint(*c->m_matrix, centre).v;
     CVec4 vel;
     vel.v = ((CPlayerCar *)car)->VelocityAt(&hinge).v;
     vel.v = TransformDirection(c->m_invMatrix, vel).v;
@@ -673,17 +676,17 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
     pv.v = vel.v;
     f = Vec4Sub(vel, f);
     f = f * -(g_crashPartVelDamp * body->m_mass);
-    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(P, body->Matrix()->row[3]), f));
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), f));
     float len = 0.0f - vel.Length();
     f = vel * len * g_crashPartDrag;
-    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(P, body->Matrix()->row[3]), f));
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), f));
     {   // `axis` must be in a block of its own.
     CVec4 axis;                     // the hinge's axis row, from before the step
-    if (kind == 0) {
+    if (kind == HINGE_X) {
         body->m_torque.y = 0.0f;
         body->m_torque.z = 0.0f;
         axis.v = body->Matrix()->row[0].v;
-    } else if (kind == 1) {
+    } else if (kind == HINGE_Y) {
         body->m_torque.x = 0.0f;
         body->m_torque.z = 0.0f;
         axis.v = body->Matrix()->row[1].v;
@@ -708,7 +711,7 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
     // Measures the hinge angle and turns the part back to the limit it passed; must be written out for each kind.
     CVec4 v;
     CMatrix R;
-    if (kind == 0) {
+    if (kind == HINGE_X) {
         v.v = body->Matrix()->row[2].v;
         v.x = 0.0f;
         if (!(LengthSq(v) < kVec4ZeroLenSq)) {
@@ -725,7 +728,7 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
                 clamped = true;
             }
         }
-    } else if (kind == 1) {
+    } else if (kind == HINGE_Y) {
         v.v = body->Matrix()->row[2].v;
         v.y = 0.0f;
         if (!IsNearZero(v)) {
@@ -761,12 +764,12 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
         }
     }
     body->Matrix()->row[3] = keep;
-    if (kind == 0) {
+    if (kind == HINGE_X) {
         CMatrix m = MakeBasisCall(axis, body->Matrix()->row[1]);
         m.row[3] = body->Matrix()->row[3];
         CMatrix mc = m;            // must be copied twice, here and below
         *body->Matrix() = mc;
-    } else if (kind == 1) {
+    } else if (kind == HINGE_Y) {
         CMatrix *pm = body->Matrix();
         CMatrix *dst = body->Matrix();    // must be read again, not taken from pm
         *dst = MakeMatrix(axis, pm->row[3], pm->row[2]);

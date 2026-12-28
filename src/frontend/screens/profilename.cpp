@@ -53,7 +53,7 @@ bool CB3MyBurnoutProfileRenamePage::Show()
     SetCurrentScreen(this);
     g_widgetMgr.m_background.Open(1);
     g_widgetMgr.m_promptBar.Refresh();
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_RENAME_PROFILE]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RENAME_PROFILE]);
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
     g_widgetMgr.m_onScreenKeyboard.m_allowedTextId = TEXT_LETTERS_CHAT;
@@ -63,12 +63,12 @@ bool CB3MyBurnoutProfileRenamePage::Show()
     g_widgetMgr.m_onScreenKeyboard.m_maxLength = 9;
     if (g_widgetMgr.m_prompts.m_active)
         g_widgetMgr.m_prompts.Release();
-    g_widgetMgr.m_prompts.Prepare(0x105, 0xF);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_ALL);
     return true;
 }
 
 // FUNCTION: 0x0007ec80 ?Update@CB3MyBurnoutProfileRenamePage@@UAEXXZ
-// The keyboard's input (screen phase 5): the d-pad moves the cursor, accept types, the page buttons switch
+// The keyboard's input: the d-pad moves the cursor, accept types, the page buttons switch
 // pages and back leaves the screen. Must stay one if / else if chain without `return` in its arms.
 void CB3MyBurnoutProfileRenamePage::Update()
 {
@@ -87,8 +87,8 @@ void CB3MyBurnoutProfileRenamePage::Update()
         g_widgetMgr.m_onScreenKeyboard.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
-        CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
-        w.PressKey(w.m_page);
+        CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_onScreenKeyboard;
+        keyboard.PressKey(keyboard.m_page);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedLeftTrigger(0)) {
         g_widgetMgr.m_onScreenKeyboard.SelectShift();
@@ -97,13 +97,14 @@ void CB3MyBurnoutProfileRenamePage::Update()
         g_sfx.PlayKbSelect();
         g_widgetMgr.m_onScreenKeyboard.SelectCapsLock();
     } else {
+        // Black and white: the symbols and the accents.
         CPad *pads[kNumPads];
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
-            CPad *p = pads[i];
+            CPad *pad = pads[i];
             bool hit = false;
-            if (p)
-                hit = p->menu.rep[14].pressed != 0;
+            if (pad)
+                hit = pad->menu.rep[kMenuBlack].pressed != 0;
             if (hit) {
                 g_sfx.PlayKbSelect();
                 g_widgetMgr.m_onScreenKeyboard.SelectSymbols();
@@ -112,10 +113,10 @@ void CB3MyBurnoutProfileRenamePage::Update()
         }
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
-            CPad *p = pads[i];
+            CPad *pad = pads[i];
             bool hit = false;
-            if (p)
-                hit = p->menu.rep[15].pressed != 0;
+            if (pad)
+                hit = pad->menu.rep[kMenuWhite].pressed != 0;
             if (hit) {
                 g_sfx.PlayKbSelect();
                 g_widgetMgr.m_onScreenKeyboard.SelectAccents();
@@ -141,7 +142,7 @@ void CB3MyBurnoutProfileRenamePage::OnKeyboardDone()
     WStrNCpy(g_profile->name, g_widgetMgr.m_onScreenKeyboard.m_text, 9);
     PlayFeStartSound();
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-    g_feFade.m_result = 3;
+    g_feFade.m_result = CFeFade::RESULT_BACK;
     g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
@@ -154,7 +155,7 @@ void CB3MyBurnoutProfileRenamePage::OnKeyboardCancel()
 {
     PlayFeBackSound();
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
-    g_feFade.m_result = 3;
+    g_feFade.m_result = CFeFade::RESULT_BACK;
     g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;

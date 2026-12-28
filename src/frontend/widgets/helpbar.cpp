@@ -80,27 +80,27 @@ struct CFeHelpBox
     char                  m_pad30[0x3C - 0x30];
     PFN_FeSpriteDraw      draw;         // +0x3C
 
-    void Setup(const unsigned short *text, bool a, bool b, float c);    // 0x000C9870
+    void Setup(const unsigned short *text, bool restart, bool atLeft, float gapWidth);  // 0x000C9870
 };
 
 void DrawHelpBox(CFeSpriteDef *spr, void *ctx);     // 0x000C9990
 
 // FUNCTION: 0x000c9870
-// Puts a help text into the bar: `c` is the gap before it repeats, `a` starts the scrolling again, and with `b` a short
-// text begins at the left edge of the bar instead of coming in from the right.
-void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
+// Puts a help text into the bar: `gapWidth` is the gap before it repeats, `restart` starts the scrolling again, and with
+// `atLeft` a short text begins at the left edge of the bar instead of coming in from the right.
+void CFeHelpBox::Setup(const unsigned short *text, bool restart, bool atLeft, float gapWidth)
 {
     CONV_STACK(text);
-    CONV_STACK(c);
+    CONV_STACK(gapWidth);
     CFeHelpBox *box = this;
     float cy = krHelpBarBaseY + 32.0f;      // krHelpBarHeight; must be a plain number here and in HelpDropY
     CVec2 size(krHelpBarSizeX, krHelpTextSize);
     float adv = MeasureFontAdvance(g_graphicsManager.m_font, text);
-    box->gap = c;
+    box->gap = gapWidth;
     box->text = text;
-    box->width = adv * krHelpTextSize + c;
-    if (a)
-        box->offset = b ? (adv * krHalf + size.x) * 0.01f : 0.0f;
+    box->width = adv * krHelpTextSize + gapWidth;
+    if (restart)
+        box->offset = atLeft ? (adv * krHalf + size.x) * 0.01f : 0.0f;
     CVec2 pivot(0.5f, 0.5f);
     CVec2 off = pivot * size;
     CVec2 anchor(krHelpMidX, cy);
@@ -214,12 +214,12 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 
 // FUNCTION: 0x000c9f10
-void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool b, float width)
+void CB3HelpBarComponent::SetHelpOne(const unsigned short *text, bool atLeft, float width)
 {
     g_singleHelp.text = text;
     g_singleHelp.list.pos = 0;
     g_singleHelp.list.count = 1;
-    SetHelp(&g_singleHelp, width, &g_singleHelp.list, b);
+    SetHelp(&g_singleHelp, width, &g_singleHelp.list, atLeft);
 }
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`. The game's copies set the members in different
@@ -497,7 +497,7 @@ bool CB3HelpBarComponent::Prepare()
 // FUNCTION: 0x000ca090 ?SetHelp@CB3HelpBarComponent@@
 // Opens the bar with help texts: `help` has one text per entry of the menu, and `list` says which entry is selected.
 // `width` is the gap before a text repeats.
-bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool atLeft)
 {
     m_active = true;
     m_0B = false;
@@ -514,7 +514,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float width, CFeListP
     m_texts = &help->text;
     m_shown = -1;
     m_mode = MODE_HELP;
-    ((CFeHelpBox *)m_sprites[0])->Setup(help->text, true, b, m_gap);
+    ((CFeHelpBox *)m_sprites[0])->Setup(help->text, true, atLeft, m_gap);
     return true;
 }
 
@@ -582,13 +582,13 @@ bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const un
     {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(45.0f, krHelpBarBaseY);
-        ((CFeSprite *)m_sprites[0])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, krHelpTextStretch, text, 1, FLT_MAX);
+        ((CFeSprite *)m_sprites[0])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, krHelpTextStretch, text, FETEXT_OUTLINE, FLT_MAX);
     }
     SetAmount(0, false);
     if (two) {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 pos(krMenuPageRightEdge - 120.0f, krHelpBarBaseY);
-        ((CFeSprite *)m_sprites[3])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, krHelpTextStretch, text2, 1, FLT_MAX);
+        ((CFeSprite *)m_sprites[3])->SetText(&pos, &pivot, &colour, &colour2, 27.0f, krHelpTextStretch, text2, FETEXT_OUTLINE, FLT_MAX);
         SetAmount(0, true);
     }
     for (int i = 0; i < 2; i++) {
@@ -627,14 +627,14 @@ void CB3HelpBarComponent::SetAmount(int pos, bool last)
     g_engineDuckTime = g_worldTime + kTen;
     if (last) {
         CVec2 at(m_sprites[3]->pos.x - kTwenty, krHelpBarBaseY);
-        ((CFeSprite *)m_sprites[2])->SetText(&at, &s_pivotRight, &base, &colour, krPromptMargin, krHelpTextStretch, text, 1, FLT_MAX);
+        ((CFeSprite *)m_sprites[2])->SetText(&at, &s_pivotRight, &base, &colour, krPromptMargin, krHelpTextStretch, text, FETEXT_OUTLINE, FLT_MAX);
         m_pulsing[1] = true;
         m_pulseStart[1] = g_audioTime;
         m_baseSize[1] = m_sprites[2]->size;
         m_basePos[1] = m_sprites[2]->pos;
     } else {
         CVec2 at(m_sprites[0]->size.x + m_sprites[0]->pos.x + kTwenty, krHelpBarBaseY);
-        ((CFeSprite *)m_sprites[1])->SetText(&at, &s_pivotLeft, &base, &colour, 30.0f, krHelpTextStretch, text, 1, FLT_MAX);
+        ((CFeSprite *)m_sprites[1])->SetText(&at, &s_pivotLeft, &base, &colour, 30.0f, krHelpTextStretch, text, FETEXT_OUTLINE, FLT_MAX);
         m_pulsing[0] = true;
         m_pulseStart[0] = g_audioTime;
         m_baseSize[0] = m_sprites[1]->size;
@@ -674,77 +674,79 @@ static __forceinline void HelpScrollText(CB3HelpBarComponent *c, float dt)
 }
 
 // FUNCTION: 0x000ca8f0 ?UpdateFrame@CB3HelpBarComponent@@
-// Slot 0, the per-frame update. While the screen opens or closes (phase 2-4) the bar slides in and out. In phase 5 an
+// Slot 0, the per-frame update. While the screen opens or closes the bar slides in and out. While it is shown an
 // amount pulses for 0.8 s after it was set, the two amounts slide to each other's label (SwapAmounts), and the help
-// text scrolls or changes. `p` must be one variable for the whole function.
+// text scrolls or changes. `pos` must be one variable for the whole function.
 void CB3HelpBarComponent::UpdateFrame(int arg)
 {
-    CVec2 p;
+    CVec2 pos;
     CFeSpriteDef *box = m_sprites[0];
-    if (!box || g_feFade.m_phase < 2)
+    if (!box || g_feFade.m_phase < CFeFade::PHASE_FADE_IN)
         return;
-    if (g_feFade.m_phase > 4) {
+    if (g_feFade.m_phase > CFeFade::PHASE_BACK) {
         if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
             return;
+        // the pulse: an amount grows for the first half and shrinks for the second, around its middle
         float half = krHelpSlideDuration;
-        CB3HelpBarComponent *v = this;  // the pulse must go through a pointer
+        CB3HelpBarComponent *bar = this;    // must go through a pointer
         for (int i = 0; i < 2; i++) {
-            if (!v->m_pulsing[i] || !g_crashSceneActive)
+            if (!bar->m_pulsing[i] || !g_crashSceneActive)
                 continue;
-            float t = g_audioTime - v->m_pulseStart[i];
-            if (t > krFadeInShare) {
-                v->m_pulsing[i] = false;
-                v->m_sprites[1 + i]->size = v->m_baseSize[i];
-                v->m_sprites[1 + i]->pos = v->m_basePos[i];
+            float time = g_audioTime - bar->m_pulseStart[i];
+            if (time > krFadeInShare) {
+                bar->m_pulsing[i] = false;
+                bar->m_sprites[1 + i]->size = bar->m_baseSize[i];
+                bar->m_sprites[1 + i]->pos = bar->m_basePos[i];
             } else {
-                float k;
-                if (half < t)
-                    k = (half - (t - half)) * krHalf;
+                float share;
+                if (half < time)
+                    share = (half - (time - half)) * krHalf;
                 else
-                    k = t * krHalf;
-                CVec2 g = v->m_baseSize[i] * k;
-                v->m_sprites[1 + i]->size = g + v->m_baseSize[i];
-                v->m_sprites[1 + i]->pos = v->m_basePos[i] + CVec2(g.x * -0.5f, g.y * -0.5f);
+                    share = time * krHalf;
+                CVec2 growth = bar->m_baseSize[i] * share;
+                bar->m_sprites[1 + i]->size = growth + bar->m_baseSize[i];
+                bar->m_sprites[1 + i]->pos = bar->m_basePos[i] + CVec2(growth.x * -0.5f, growth.y * -0.5f);
             }
         }
+        // the left amount moves to the right and the right one to the left, both in a second
         if (m_swapping) {
             // the positions must go through a copy
-            CFeSpriteDef *s = m_sprites[1];
-            p = s->pos;
-            if (p.x >= m_swapTo[0]) {
-                p.x = m_swapTo[0];
-                s->pos = p;
+            CFeSpriteDef *amount = m_sprites[1];
+            pos = amount->pos;
+            if (pos.x >= m_swapTo[0]) {
+                pos.x = m_swapTo[0];
+                amount->pos = pos;
                 m_swapping = false;
             } else {
-                p.x = (m_swapTo[0] - m_swapFrom[0]) / (1.0f / *(float *)&arg) + p.x;
-                s->pos = p;
+                pos.x = (m_swapTo[0] - m_swapFrom[0]) / (1.0f / *(float *)&arg) + pos.x;
+                amount->pos = pos;
             }
-            s = m_sprites[2];
-            p = s->pos;
-            if (m_swapTo[1] >= p.x) {
-                p.x = m_swapTo[1];
-                s->pos = p;
+            amount = m_sprites[2];
+            pos = amount->pos;
+            if (m_swapTo[1] >= pos.x) {
+                pos.x = m_swapTo[1];
+                amount->pos = pos;
                 m_swapping = false;
             } else {
-                p.x = p.x - (m_swapFrom[1] - m_swapTo[1]) / (1.0f / *(float *)&arg);
-                s->pos = p;
+                pos.x = pos.x - (m_swapFrom[1] - m_swapTo[1]) / (1.0f / *(float *)&arg);
+                amount->pos = pos;
             }
         }
         if (m_mode != MODE_HELP)
             return;
-        HelpDropY(m_sprites[0], 1.0f, p);
+        HelpDropY(m_sprites[0], 1.0f, pos);
         HelpScrollText(this, *(float *)&arg);
     } else {
-        // this arm must stand last, and the mode must be read again for each test
+        // the bar slides with everything on it; this arm must stand last, and the mode must be read again for each test
         float t = g_feFade.m_progress;
-        HelpDropY(box, t, p);
+        HelpDropY(box, t, pos);
         if (m_mode == MODE_ONE_AMOUNT || m_mode == MODE_TWO_AMOUNTS) {
             CFeSpriteDef *left = m_sprites[1];      // must be a local
-            HelpDropY(left, t, p);
+            HelpDropY(left, t, pos);
         }
         if (m_mode == MODE_TWO_AMOUNTS) {
-            HelpDropY(m_sprites[3], t, p);
-            HelpDropY(m_sprites[2], t, p);
+            HelpDropY(m_sprites[3], t, pos);
+            HelpDropY(m_sprites[2], t, pos);
         }
         if (m_mode != MODE_HELP)
             return;
@@ -754,7 +756,7 @@ void CB3HelpBarComponent::UpdateFrame(int arg)
 
 // FUNCTION: 0x000cad00
 // Changes the help text of the open bar; without a text the bar stays empty.
-void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, float width)
+void CB3HelpBarComponent::SetText(const unsigned short *text, bool restart, bool atLeft, float width)
 {
     g_singleHelp.list.pos = 0;
     g_singleHelp.list.count = 1;
@@ -771,7 +773,7 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool a, bool b, fl
     if (text) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, m_layer);
         m_sprites[0] = spr;
-        ((CFeHelpBox *)spr)->Setup(*m_texts, a, b, m_gap);
+        ((CFeHelpBox *)spr)->Setup(*m_texts, restart, atLeft, m_gap);
     }
 }
 

@@ -151,7 +151,7 @@ void CFeFade::Init()
     m_inGameMenu = false;
     g_screenMgr.m_carSelect.m_shownClass = 0;
     g_screenMgr.m_carSelect.m_shownIndex = 0;
-    m_setupStage = 1;
+    m_setupStage = LOADSTEP_BEGIN;
 }
 
 bool HudLoadSignTextures();             // 0x4DD00 (src/hud/hudsigns.cpp; the result is unused here)
@@ -179,7 +179,7 @@ bool CFeFade::Restart()
     LoadHudSlotTextures((SCarSlotTextures *)&g_carSlots);
     HudLoadSignTextures();
     m_phase = PHASE_NONE;
-    m_setupStage = 0x17;
+    m_setupStage = LOADSTEP_READY;
     CFeStringPool *pool = &m_strings;
     pool->m_next = pool->m_buf;
     memset(pool->m_buf, 0, sizeof(pool->m_buf));
@@ -231,16 +231,17 @@ static __forceinline int IsPadAttached(const CPadDevice *device)
 
 // FUNCTION: 0x000636d0 ?Update@CFeFade@@QAEXXZ
 // Per-frame front-end update: scales the root node to the safe area, advances the fade (m_phase), and when a screen has
-// faded out hands its result to the menu flow (message 5), which opens the next one. Then it updates the screen and the
+// faded out hands its result to the menu flow (STATEMSG_NOTIFY), which opens the next one. Then it updates the screen and the
 // open widgets, and shows "controller removed" when a needed pad is missing. Nothing
 // moves while the program is held (g_app.running is false).
 // ONLY-MATCHING: the order of the reads at the top and the two reads of g_feFadeDuration in PHASE_FADE_IN.
 void CFeFade::Update()
 {
-    float w = (float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight);
-    float h = (float)(g_graphicsManager.m_displayHeight - g_graphicsManager.m_safeAreaTop * 2);
+    // The menus fill what the television shows of the picture.
+    float width = (float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_safeAreaLeft - g_graphicsManager.m_safeAreaRight);
+    float height = (float)(g_graphicsManager.m_displayHeight - g_graphicsManager.m_safeAreaTop * 2);
     float dt = g_timeStep;
-    CVec2 scale(w * krMenuTotalWidth * 2.44140625e-6f, h * krLayoutSizeY * 4.3402778e-6f);
+    CVec2 scale(width * krMenuTotalWidth * 2.44140625e-6f, height * krLayoutSizeY * 4.3402778e-6f);
     ((CGt2dFrame *)m_texDict.m_textureId)->size = scale;
     // ONLY-MATCHING: reached through a byte pointer, not as members.
     char *self = (char *)this;
@@ -249,6 +250,7 @@ void CFeFade::Update()
     int &phase = *(int *)(self + offsetof(CFeFade, m_phase));
     bool done;
     if (g_app.running) {
+        // The fade.
         done = false;
         switch (phase) {
         case PHASE_START:
@@ -310,16 +312,18 @@ void CFeFade::Update()
             }
             break;
         }
+        // The screen has faded out: its result to the menu flow, unless a movie is just being opened.
         if (!m_loading) {
-            int mode = g_movieState;
-            if ((mode == 0x17 || mode == 0x18 || mode == 1) && done) {
+            int movieState = g_movieState;
+            if ((movieState == MOVIESTATE_DONE || movieState == MOVIESTATE_CLOSED || movieState == MOVIESTATE_OPENING) && done) {
                 Reset();
                 int result = m_result;
-                int pad = result < 3 ? m_pad : 0;
+                int pad = result < RESULT_BACK ? m_pad : 0;
                 if (g_menuFlow.m_current)
-                    g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, result, pad);
+                    g_menuFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_menuFlow.m_context, result, pad);
             }
         }
+        // The screen and its widgets.
         CScreen *screen = (CScreen *)m_screen;
         if (screen) {
             screen->Update();
@@ -330,6 +334,7 @@ void CFeFade::Update()
         } else if (g_widgetMgr.m_controllerRemoved.m_active) {
             FeTickPrompt(*(int *)&dt);
         }
+        // A controller of a player is missing: say so, and pause an offline event.
         if (!g_input.ActivePadsConnected() && m_screen != &g_screenMgr.m_loadingScreen && g_game.state != GAMESTATE_LOAD_WORLD) {
             if (!g_onlineStage) {
                 if (!g_widgetMgr.m_controllerRemoved.m_active) {
@@ -349,6 +354,7 @@ void CFeFade::Update()
             }
         }
     }
+    // Something is loaded and no screen is up: the loading screen.
     if (m_loading) {
         if (m_screen == 0) {
             CgsID menu = kMenuStateLoading;
@@ -359,7 +365,7 @@ void CFeFade::Update()
 }
 
 // FUNCTION: 0x00063a80
-// Starts the forward fade (phase 3) with `result`; plays the start cue once (this = g_feFade).
+// Starts the forward fade (PHASE_FORWARD) with `result`; plays the start cue once (this = g_feFade).
 void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 {
     float restart = g_feFadeDuration;
@@ -367,7 +373,7 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
     fade->m_startFlag = flag;
     fade->m_timer = restart;
     fade->m_phase = CFeFade::PHASE_FORWARD;
-    if (result < 3)
+    if (result < CFeFade::RESULT_BACK)
         fade->m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_started) {
         g_sfx.m_started = true;
@@ -379,7 +385,7 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 }
 
 // FUNCTION: 0x00063b00
-// Starts the back fade (phase 4) with `result`; plays the back cue once (this = g_feFade).
+// Starts the back fade (PHASE_BACK) with `result`; plays the back cue once (this = g_feFade).
 void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 {
     float restart = g_feFadeDuration;
@@ -387,7 +393,7 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
     fade->m_startFlag = flag;
     fade->m_timer = restart;
     fade->m_phase = CFeFade::PHASE_BACK;
-    if (result < 3)
+    if (result < CFeFade::RESULT_BACK)
         fade->m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;

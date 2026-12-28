@@ -45,20 +45,20 @@ inline float UnplacedConstants381(float r) { return r * krPartRefitValue03 + r *
 // each upright edge. (sic) The last loop then sets all four from out[0], so the other three are lost.
 void PartProbeExtents(const SPartMesh *mesh, CPartProbe *probe, float *out)
 {
-    CVec4 a, b, c, d, e, f, g, h;
-    const SPartMeshVerts *m = (const SPartMeshVerts *)mesh;
-    probe->FindPointNearestTo(&g_partProbeT[0], mesh, m->verts, 8, &a);
-    probe->FindPointNearestTo(&g_partProbeT[1], mesh, m->verts, 8, &b);
-    probe->FindPointNearestTo(&g_partProbeT[2], mesh, m->verts, 8, &c);
-    probe->FindPointNearestTo(&g_partProbeT[3], mesh, m->verts, 8, &d);
-    probe->FindPointNearestTo(&g_partProbeT[4], mesh, m->verts, 8, &e);
-    probe->FindPointNearestTo(&g_partProbeT[5], mesh, m->verts, 8, &f);
-    probe->FindPointNearestTo(&g_partProbeTZero, mesh, m->verts, 8, &g);
-    probe->FindPointNearestTo(&g_partProbeT[6], mesh, m->verts, 8, &h);
-    out[0] = b.y - a.y;
-    out[1] = f.y - e.y;
-    out[2] = d.y - c.y;
-    out[3] = h.y - g.y;
+    CVec4 frontPlusLow, frontPlusHigh, frontMinusLow, frontMinusHigh, rearPlusLow, rearPlusHigh, rearMinusLow, rearMinusHigh;
+    const SPartMeshVerts *points = (const SPartMeshVerts *)mesh;
+    probe->FindPointNearestTo(&g_partProbeT[0], mesh, points->verts, BONE_NONE, &frontPlusLow);
+    probe->FindPointNearestTo(&g_partProbeT[1], mesh, points->verts, BONE_NONE, &frontPlusHigh);
+    probe->FindPointNearestTo(&g_partProbeT[2], mesh, points->verts, BONE_NONE, &frontMinusLow);
+    probe->FindPointNearestTo(&g_partProbeT[3], mesh, points->verts, BONE_NONE, &frontMinusHigh);
+    probe->FindPointNearestTo(&g_partProbeT[4], mesh, points->verts, BONE_NONE, &rearPlusLow);
+    probe->FindPointNearestTo(&g_partProbeT[5], mesh, points->verts, BONE_NONE, &rearPlusHigh);
+    probe->FindPointNearestTo(&g_partProbeTZero, mesh, points->verts, BONE_NONE, &rearMinusLow);
+    probe->FindPointNearestTo(&g_partProbeT[6], mesh, points->verts, BONE_NONE, &rearMinusHigh);
+    out[0] = frontPlusHigh.y - frontPlusLow.y;
+    out[1] = rearPlusHigh.y - rearPlusLow.y;
+    out[2] = frontMinusHigh.y - frontMinusLow.y;
+    out[3] = rearMinusHigh.y - rearMinusLow.y;
     for (int i = 0; i < 4; i++)
         out[i] = MaxF(out[0], kTwentieth);
 }
@@ -71,10 +71,10 @@ static inline void CopyAnchorRow(CVec4 *dst, const CVec4 &row) { *dst = row; }
 
 // FUNCTION: 0x001318f0 ?Prepare@SCarPartFx@@
 // Binds the effects object to a car definition: fits the part box extents from the model's mesh, takes the
-// two anchor rows from part matrices 2 and 3, then resets everything (0x12FEE0).
+// two anchor rows from the matrices of the two sides, then resets everything (0x12FEE0).
 bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
 {
-    SPartMatrixSlot m2, m3;
+    SPartMatrixSlot sidePlus, sideMinus;
     CONV_STACK(def_); CONV_STACK(damage_);
     model = 0;
     wreckOnWall = 0;
@@ -88,8 +88,8 @@ bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
     def = def_;
     model = def_->model;
     PartProbeExtents((const SPartMesh *)def_->model->hull, (CPartProbe *)this, meshExtents);
-    CopyAnchorRow(&part2Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m2, 2)->row[3]);
-    CopyAnchorRow(&part3Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m3, 3)->row[3]);
+    CopyAnchorRow(&part2Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&sidePlus, POINT_SIDE_PLUS_X)->row[3]);
+    CopyAnchorRow(&part3Pos, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&sideMinus, POINT_SIDE_MINUS_X)->row[3]);
     def = 0;
     model = 0;
     roofCrushed = 0;

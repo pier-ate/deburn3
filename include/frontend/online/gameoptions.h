@@ -18,7 +18,12 @@ class CB3OnlineGameOptionsPage : public CScreen
 {
 public:
     // The game modes, in the order of g_raceTypeTextIds.
-    enum EMode { MODE_RACE, MODE_ROAD_RAGE, MODE_TEAM_CRUSH, MODE_DOUBLE_IMPACT, MODE_PARTY_CRASH, MODES };
+    enum EMode
+    {
+        MODE_RACE, MODE_ROAD_RAGE, MODE_TEAM_CRUSH, MODE_DOUBLE_IMPACT, MODE_PARTY_CRASH, MODES,
+        MODE_ANY  = 5,                  // among the wishes of an OPTIMATCH (SLobbyFilter::gameMode)
+        MODE_NONE = 5                   // an empty row of a list of games
+    };
 
     // The rows of the menu: a single race has the first five and a road rage all seven; the crash modes have rows of their own.
     enum ERow

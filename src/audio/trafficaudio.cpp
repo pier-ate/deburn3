@@ -640,7 +640,7 @@ bool CAmbientVoice::Reset(int kind, int racer)
     m_voiceId = 0;
     m_voice = 0;
     m_count = 0;
-    m_state = 0;
+    m_state = WHOOSH_WAITS;
     m_timer = 0;
     m_closing = -1.0f;
     m_prevClosing = -1.0f;
@@ -661,33 +661,35 @@ static __forceinline float AmbDot(const CVec4 &a, const CVec4 &b)
 static __forceinline void AmbSlotMeasure(CAmbientVoice *v, CVec4 *velocity, const CVec4 *matCol30, void *pos,
                                          void *owner90, int &arg, float &t, float &ratio, float &base)
 {
-    CVec4 a, d;                                 // d: the owner's direction, then the offset to the listener (one slot)
-    a.v = velocity->v;
+    CVec4 heading, d;                           // d: the owner's direction, then the offset to the listener (one slot)
+    heading.v = velocity->v;
     d.v = ((CVec4 *)owner90)->v;
-    a.NormaliseFast();
+    heading.NormaliseFast();
     d.NormaliseFast();
-    t = Abs(AmbDot(a, d));
+    t = Abs(AmbDot(heading, d));
     t *= t;
-    float k = g_ambientAudio.m_planeWidth;
-    k *= t;
+    float width = g_ambientAudio.m_planeWidth;
+    width *= t;
     velocity->NormaliseFast();
     v->m_pos = Vec4Add(*matCol30, *velocity * v->m_lead);
     d = Vec4Sub(*(CVec4 *)pos, v->m_pos);       // v->m_pos reloaded after the store, as in the game
-    CVec4 d2;
-    d2.v = d.v;                                 // (`d2 = d` is a memberwise integer copy)
+    CVec4 offset;
+    offset.v = d.v;                             // (`offset = d` is a memberwise integer copy)
     d.NormaliseFast();
+    // How far to the side it passes: the pitch is highest straight ahead.
     CCarEntity *car = g_slotCars[v->m_racer].car;
-    float lat = Abs(AmbDot(d2, car->m_matrix->row[0]));
-    if (lat > k)
-        lat = k;
-    ratio = (k - lat) / k;
-    float lerpA = (g_ambientAudio.m_centrePitch - g_ambientAudio.m_edgePitch) * ratio + g_ambientAudio.m_edgePitch;
+    float sideways = Abs(AmbDot(offset, car->m_matrix->row[0]));
+    if (sideways > width)
+        sideways = width;
+    ratio = (width - sideways) / width;
+    float sidePitch = (g_ambientAudio.m_centrePitch - g_ambientAudio.m_edgePitch) * ratio + g_ambientAudio.m_edgePitch;
+    // How fast: closing speed as a part of the range.
     float range = g_ambientAudio.m_maxSpeed - g_ambientAudio.m_minSpeed;
-    float c = ClampF((range - (CLOSING_SPEED - g_ambientAudio.m_minSpeed)) / range, 0.0f, 1.0f);
+    float speedPart = ClampF((range - (CLOSING_SPEED - g_ambientAudio.m_minSpeed)) / range, 0.0f, 1.0f);
     // The volume by closing speed; the whoosh multiplies it by the kind's own level (0x146953).
-    base = (g_ambientAudio.m_maxVolume - g_ambientAudio.m_minVolume) * c + g_ambientAudio.m_minVolume;
-    v->m_pitch = (g_ambientAudio.m_maxPitch - g_ambientAudio.m_minPitch) * c + g_ambientAudio.m_minPitch;
-    float newPitch = ((float)(g_trafficSoundRandom.Int() % 2000) * 0.0001f - 0.1f + v->m_pitch) * lerpA;
+    base = (g_ambientAudio.m_maxVolume - g_ambientAudio.m_minVolume) * speedPart + g_ambientAudio.m_minVolume;
+    v->m_pitch = (g_ambientAudio.m_maxPitch - g_ambientAudio.m_minPitch) * speedPart + g_ambientAudio.m_minPitch;
+    float newPitch = ((float)(g_trafficSoundRandom.Int() % 2000) * 0.0001f - 0.1f + v->m_pitch) * sidePitch;
     v->m_pitch = newPitch;
     v->m_lead = -(g_ambientAudio.m_sampleMidpoint / newPitch * CLOSING_SPEED) - g_ambientAudio.m_carLength * 0.5f;
     v->m_prevClosing = v->m_closing;
@@ -716,9 +718,10 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
         param = 0.09f;
     param = param * 2.0f;
     unsigned char state = v->m_state;
-    if (state == 0 && CLOSING_SPEED > 0.0f - g_ambientAudio.m_minSpeed)
+    if (state == WHOOSH_WAITS && CLOSING_SPEED > 0.0f - g_ambientAudio.m_minSpeed)
         return;
-    if (state != 1 || v->m_voice == 0) {
+    // At least a second between two sounds of one car.
+    if (state != WHOOSH_PLAYS || v->m_voice == 0) {
         if (v->m_timer > 0x3C)
             v->m_timer = 0x3C;
         if (v->m_timer != 0) {
@@ -726,10 +729,11 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
             return;
         }
     }
-    if (state == 1 && v->m_voice != 0) {
+    // The sound that plays stays with the car, until it has come to its end.
+    if (state == WHOOSH_PLAYS && v->m_voice != 0) {
         if (!v->m_voice->IsPlaying() || v->m_voice->m_id != v->m_voiceId) {
             v->m_timer = 0x3C;
-            v->m_state = 0;
+            v->m_state = WHOOSH_WAITS;
             v->m_voice = 0;
             return;
         }
@@ -742,14 +746,15 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
         v->m_voice->SetParams(&params);
         v->m_count++;
     }
-    if (v->m_state == 0)
+    // Has the car just passed?
+    if (v->m_state == WHOOSH_WAITS)
         AmbSlotMeasure(v, velocity, matCol30, pos, owner90, arg, t, ratio, base);
     if (!(v->m_prevClosing >= 0.0f))
         return;
     if (!(0.0f > v->m_closing))
         return;
     // Must be a block, not an early return: `name` then shares its place on the stack with a vector of AmbSlotMeasure.
-    if (v->m_state == 0) {
+    if (v->m_state == WHOOSH_WAITS) {
         char name[12];
         float level;                                // the kind's level times the volume by closing speed
         if (v->m_kind != TRAFFIC_SOUND_VAN_A && v->m_kind != TRAFFIC_SOUND_CAR) {
@@ -782,7 +787,7 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30
         if (nv) {
             nv->m_rwSound->m_priority = 0xFF;
             v->m_voiceId = v->m_voice->m_id;
-            v->m_state = 1;
+            v->m_state = WHOOSH_PLAYS;
         }
     }
 #undef CLOSING_SPEED
@@ -1094,7 +1099,7 @@ static __forceinline void DropSlotVoice(CAmbientVoice *s)
         }
         s->m_voice = 0;
     }
-    s->m_state = 0;
+    s->m_state = WHOOSH_WAITS;
     s->m_voiceId = 0;
     s->m_timer = 0x3C;
 }
@@ -1181,7 +1186,7 @@ void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId,
         slot->m_soundA = g_soundMgr.m_banks.FindSound(&a, 0);
         slot->m_hornVolume = g_ambientAudio.m_carVolume;
         return;
-    case 11:
+    case TRAFFIC_SOUND_TRAILER:
         slot->m_flags &= ~AMBIENT_HORN;
         slot->m_pitchA = g_ambientAudio.m_lorryPitch;
         slot->m_gainA = g_ambientAudio.m_lorryVolume;
@@ -1204,8 +1209,8 @@ void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId,
         g_activeAmbientSlots++;
         slot->m_hornVolume = 0.0f;
         return;
-    case 8:
-    case 9:
+    case TRAFFIC_SOUND_TRAM:
+    case TRAFFIC_SOUND_MONORAIL:
         slot->m_pitchA = g_ambientAudio.m_carPitch;
         slot->m_gainA = 0.0f;
         slot->m_soundB = 0;

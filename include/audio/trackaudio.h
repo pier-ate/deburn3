@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include "core/inobject.h"
+#include "core/loadsteps.h"
 #include "core/matrix.h"
 #include "audio/layeredloop.h"
 #include "vehicle/carentity.h"
@@ -13,10 +14,22 @@ enum { kMaxCarAlarms = 4 };
 
 // The car or the loose part behind one side of a contact (CCollidingPair), with the fields the sounds look at.
 struct CCollidingBody;                  // vehicle/looseobjects.h
+// CCollidingSlot::m_type, the same numbers as CEntitySlot::type (vehicle/entitytable.h).
+enum EHitKind
+{
+    HITKIND_AI_CAR      = 0,
+    HITKIND_NETWORK_CAR = 1,            // of a player on another console
+    HITKIND_PLAYER_CAR  = 2,            // of a local player
+    HITKIND_TRAFFIC     = 3,            // a traffic car that drives
+    HITKIND_WRECK       = 4,            // a crashed traffic car
+    HITKIND_PROP        = 5,            // a prop at the roadside
+    HITKIND_LOOSE_PROP  = 6,
+    HITKIND_LOOSE_PART  = 7             // of a car
+};
 // One side of a contact. DealWithObjectObjectCollision picks the sound by the types of the two.
 struct CCollidingSlot
 {
-    signed char m_type;                 // +0x00 0-4 a car (2 a racer's), 5-6 a prop, 7 a loose part of a car
+    signed char m_type;                 // +0x00 EHitKind
     char        pad01[0x0C - 0x01];
     CCollidingBody    *m_car;                  // +0x0C
 };
@@ -87,11 +100,20 @@ enum EPayloadSound                      // index in CTrackAudio::m_payloads
 
 struct CStreamVoice;
 
+enum { CLOCKSTATE_NORMAL = 1 };         // g_clockState (0x0060EA18): time runs at normal speed, no slow motion
+
+// CTrackAudio::m_prepareState, the steps of Prepare between LOADSTEP_BEGIN and LOADSTEP_READY (core/loadsteps.h).
+enum ETrackAudioStep
+{
+    TRACKAUDIO_CRASH_STREAM      = 2,   // crash events only: take a stream for crash3.rws
+    TRACKAUDIO_OPEN_CRASH_STREAM = 3
+};
+
 // The sounds of the world around the player: crashes, scrapes, crash streams, car alarms and the track's ambience.
 // The m_...Cooldown bytes count frames down; a cue does not start again before its own is zero.
 struct CTrackAudio
 {
-    int           m_prepareState;           // +0x000 of Prepare (0x14B600); 0x17 ready, 0x18 released
+    int           m_prepareState;           // +0x000 of Prepare (0x14B600): ELoadStep, ETrackAudioStep
     char          pad004[0x10 - 0x04];
     CLayeredLoop  m_loops[6];               // +0x010 (updated by 0x14C930)
     CPropSoundRec  m_propSounds[8];          // +0x190 EPropSound; the first is not set
@@ -295,6 +317,27 @@ typedef char CTrackAudio_offset_check[offsetof(CTrackAudio, m_bank) == 0x880 && 
 #define g_trackAudio IN_OBJECT(g_soundMgr, 0x3f60, CTrackAudio *)  // 0x0040F270
 extern float g_carFireVolume;                 // 0x003EC410 (0.8f: volume of a burning car)
 
+// CStreamVoice::state.
+enum EStreamVoiceState
+{
+    STREAMVOICE_CLOSED   = 0,
+    STREAMVOICE_OPENING  = 1,
+    STREAMVOICE_READY    = 2,
+    STREAMVOICE_ENDED    = 4,
+    STREAMVOICE_STOPPING = 5,
+    STREAMVOICE_PLAYING  = 6,
+    STREAMVOICE_PAUSED   = 7,
+    STREAMVOICE_PAUSING  = 8
+};
+
+// What RwStreamSetState asks of a stream: RwaNodeRequest of renderware/audio/rwanode.h.
+enum ERwStreamRequest
+{
+    RWSTREAM_STOP  = 1,
+    RWSTREAM_PLAY  = 2,
+    RWSTREAM_PAUSE = 3                  // of a stream that has not begun: fill its buffers and wait
+};
+
 // A voice that plays a stream from disc; CTrackAudio +0x884/+0x888 are the two for crashes.
 struct CStreamVoice
 {
@@ -311,10 +354,10 @@ struct CStreamVoice
     float         m_levels[2];          // +0x15C volumes of the stream's voices
     char          pad164[0x16C - 0x164];
     int           handle;               // +0x16C RenderWare audio stream handle
-    int           state;                // +0x170 1 opening, 2 ready, 4 at its end, 5 stopping, 6 playing, 7 paused, 8 pausing
+    int           state;                // +0x170 EStreamVoiceState
     int           m_channels[6];        // +0x174 left and right in front, left and right behind, centre, low frequency
     unsigned char m_streamGroup;                // +0x18C
-    unsigned char flags18D;             // +0x18D bit 4
+    unsigned char flags18D;             // +0x18D only VOICEF_NO_SLOWDOWN (audio/soundparams.h)
     char          pad18E[0x190 - 0x18E];
     int           m_numLevels;          // +0x190 of m_levels
     bool          m_open;               // +0x194
@@ -326,7 +369,7 @@ struct CStreamVoice
     bool GetPlayingInfo(float *level, int *value);     // 0x1CBB50 (this=ESI, ret 8): reads the playing info
     void ApplyVolume();                 // this=ESI
     void RequestData(unsigned remaining, int value);   // 0x1CBBC0 (this=ESI, remaining=EAX, value on the stack, ret 4)
-    void SetMixLevels(int a, float b, float c, float d, float e);   // this=EDI, a=ECX (-1), ret 0x10
+    void SetMixLevels(int index, float front, float rear, float centre, float low);   // this=EDI, index=ECX (-1: every voice), ret 0x10
     void AttachVoices(int a);                                        // 0x1CBD50 (this=ECX, a=EAX)
     bool OpenFile(const char *path, int b);                      // 0x1CB5B0 (this=ESI, ret 8): starts the stream file
 };

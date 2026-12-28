@@ -46,11 +46,32 @@ struct CFeShowCarIface
 class CB3CarViewComponent : public CFeWidget
 {
 public:
+    enum                                // m_loadStep
+    {
+        LOAD_IDLE   = 0,                // the wanted car is shown
+        LOAD_CHANGE = 1                 // another one is being read
+    };
+    enum                                // m_noiseState: the picture of noise that covers the change
+    {
+        NOISE_FULL     = 0,
+        NOISE_FADE_OUT = 1,
+        NOISE_GONE     = 2,
+        NOISE_FADE_IN  = 3
+    };
+    enum                                // m_shot, of the camera of the unlock screens
+    {
+        SHOT_WAIT   = 0,                // until the car is there
+        SHOT_FRONT  = 1,
+        SHOT_REAR   = 2,
+        SHOT_SIDE   = 3,
+        SHOT_CIRCLE = 4
+    };
+
     void UpdateFrame(int arg);
     void Release();                     // 0xC1530 (this=ECX)
 
     void Init();                        // 0xBFC40 (this=ESI)
-    bool Prepare(bool flash, char m90);  // 0xBFCB0 (this=EBX, flash=AL, m90=CL): Open, returns true
+    bool Prepare(bool flash, char aside);   // 0xBFCB0 (this=EBX, flash=AL, aside=CL): Open, returns true
     void SetSelection(CgsID id, int c);    // 0xC0020 (this=EAX, the id and flag on the stack, ret 0xC)
     void SetCarColour(int v);           // 0xC0060 (this=EAX, v on the stack, ret 4)
     void StartFlash(float length);      // 0xC1270 (this=EAX, length on the stack, ret 4)

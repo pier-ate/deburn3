@@ -311,8 +311,8 @@ void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CV
     }
     float len = dir.NormaliseLength();
     float t = dir.Dot(e);
-    float ee = LengthSq(e);
-    *outDist = ee - t * t;
+    float lengthSq = LengthSq(e);
+    *outDist = lengthSq - t * t;
     *outT = t / len;
 }
 
@@ -328,15 +328,15 @@ struct __declspec(align(16)) SFlowProximity
     CB3ChildBody *entry;              // +0x30
 };
 
-// Kinds 1..4 of a car take part in the near-miss test. Must be a helper.
+// The racers' cars and crashed traffic cars take part in the near-miss test. Must be a helper.
 static __forceinline bool FlowIsRacingKind(const CCarEntity *car)
 {
     char kind = car->m_driverKind;
-    return kind == 1 || kind == 2 || kind == 3 || kind == 4;
+    return kind == DRIVERKIND_LOCAL || kind == DRIVERKIND_AI || kind == DRIVERKIND_NETWORK || kind == DRIVERKIND_TRAFFIC;
 }
 
 // FUNCTION: 0x001645a0
-// Near misses between the record's cars: for every pair of racing cars (kind 1..4) the
+// Near misses between the record's cars: for every pair of cars (FlowIsRacingKind) the
 // closest approach along their relative velocity; when it comes within the sum of the two squared
 // sphere radii, each car keeps the closest partner. Results go to the entries (+0x50 closeness,
 // +0x54 time, +0x44 partner); the other cars' entries are cleared. The pair loop's inner bound is the
@@ -346,6 +346,7 @@ void CB3CrashAnalyser::UpdateCollisionOdds()
 {
     SFlowProximity prox[30];
     int n = 0;
+    // Where each of those cars is and where it goes.
     for (int i = 0; i < m_numEntries; i++) {
         CB3ChildBody *e = &m_entries[i];
         if (FlowIsRacingKind(e->m_car)) {
@@ -363,6 +364,7 @@ void CB3CrashAnalyser::UpdateCollisionOdds()
             e->m_closestTo = 0;
         }
     }
+    // How close every two of them will come, and when.
     for (int i = 0; i < n; i++) {
         SFlowProximity *a = &prox[i];
         for (int j = i + 1; j < m_numEntries; j++) {
@@ -408,8 +410,8 @@ struct CFlowEntryTailV
 };
 
 // FUNCTION: 0x00164830
-// The entry of the record whose car is fastest (above 20 mph), among cars of kinds
-// 1..4 that will come close to another car within 1.5 seconds; null if none.
+// The entry of the record whose car is fastest (above 20 mph), among those (no trailers)
+// that will come close to another car within 1.5 seconds; null if none.
 // The loop must count down a copy of n, and the last kind test must read t->m_car again.
 CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec)
 {
@@ -516,11 +518,11 @@ static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQu
     ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
 }
 
-// A racing car (kinds 1-3), as the query callback tests it.
+// A racer's car, as the query callback tests it.
 static __forceinline bool FlowIsRacer(const CCarEntity *car)
 {
     char kind = car->m_driverKind;
-    return kind == 2 || kind == 3 || kind == 1;
+    return kind == DRIVERKIND_AI || kind == DRIVERKIND_NETWORK || kind == DRIVERKIND_LOCAL;
 }
 
 // The state the query callback (0x164AD0) accumulates into.
@@ -649,13 +651,13 @@ float CFlowRay::Reach(const void *dir, const void *pos)
         if (!s->m_taken) {
             const CB3CrashModePickupStruct *e = s->m_rec;
             CVec4 v[2];                         // from the origin; from the nearest point on the ray
-            CVec4 p1 = e->m_pos;
-            v[0] = Vec4Sub(p1, m_origin);
+            CVec4 pickupPos = e->m_pos;
+            v[0] = Vec4Sub(pickupPos, m_origin);
             float t = v[0].Dot(*(const CVec4 *)dir);
             if (t > 0.0f) {
-                CVec4 p2 = e->m_pos;
-                CVec4 d2 = Vec4Sub(p2, *(const CVec4 *)pos);
-                float f = 1.0f - d2.Dot(d2) * krReachRayInvLength;
+                CVec4 pickupPos2 = e->m_pos;
+                CVec4 fromCar = Vec4Sub(pickupPos2, *(const CVec4 *)pos);
+                float f = 1.0f - fromCar.Dot(fromCar) * krReachRayInvLength;
                 if (f > 0.0f) {
                     v[1] = Vec4Sub(v[0], *(const CVec4 *)dir * t);
                     float g = 1.0f - v[1].Dot(v[1]) * krRayFlowReachOneOverWidthSq;

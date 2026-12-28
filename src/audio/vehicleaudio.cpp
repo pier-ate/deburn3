@@ -305,13 +305,13 @@ void CVehicleSound::Update(int a)
         } else {
             if (self->m_boostLoopVoice) {
                 CVoice *voice = (CVoice *)self->m_boostLoopVoice;
-                voice->flags37 |= 4;
+                voice->flags37 |= VOICEF_RELEASE;
                 voice->m_fadeA = voice->m_fadeB = 0.3f;
                 self->m_boostLoopVoice = 0;
             }
             if (self->m_boostFireVoice) {
                 CVoice *voice = (CVoice *)self->m_boostFireVoice;
-                voice->flags37 |= 4;
+                voice->flags37 |= VOICEF_RELEASE;
                 voice->m_fadeA = voice->m_fadeB = 0.3f;
                 self->m_boostFireVoice = 0;
             }
@@ -461,13 +461,13 @@ void CRacerSound::StopBoostSound(CVehicleAudio *va)
         return;
     if (va->m_boostLoopVoice) {
         CVoice *voice = (CVoice *)va->m_boostLoopVoice;
-        voice->flags37 |= 4;
+        voice->flags37 |= VOICEF_RELEASE;
         voice->m_fadeA = voice->m_fadeB = 0.3f;
         va->m_boostLoopVoice = 0;
     }
     if (va->m_boostFireVoice) {
         CVoice *voice = (CVoice *)va->m_boostFireVoice;
-        voice->flags37 |= 4;
+        voice->flags37 |= VOICEF_RELEASE;
         voice->m_fadeA = voice->m_fadeB = 0.3f;
         va->m_boostFireVoice = 0;
     }
@@ -593,7 +593,7 @@ void CVehicleAudio::UpdateHorn(CVehicleAudio *va, CRacer *racer)
         }
     } else if (va->m_hornVoice) {
         CVoice *voice = (CVoice *)va->m_hornVoice;
-        voice->flags37 |= 4;
+        voice->flags37 |= VOICEF_RELEASE;
         voice->m_fadeA = voice->m_fadeB = kTenth;
         va->m_hornVoice = 0;
     }
@@ -1001,7 +1001,7 @@ bool CEngineLayers::Load()
 void CEngineLayers::Update(const CRacer *racer)
 {
     const CRacer *r = racer;
-    bool isLocalPlayer = r->progress.kind == 0;
+    bool isLocalPlayer = r->progress.kind == RACERKIND_PLAYER;
     CCarEntity *car = g_slotCars[r->progress.slot].car;
     // The front and the last wheel of each side.
     const void *wheels[2][2] = { { &car->m_wheels[1], &car->m_wheels[car->m_numWheels - 1] },

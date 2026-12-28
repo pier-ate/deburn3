@@ -1,6 +1,6 @@
 // The places of the points and boxes on the map of the navigation screen (nothing to do with cameras).
-// Tables of shorts at 0x39F860 (x,y pairs) and 0x39F8D0 (x,y,w triples); each layout's rows start
-// at 0 (layout 0), 9 (layout 1) or 21 (layout 2).
+// Tables of shorts at 0x39F860 (x,y pairs) and 0x39F8D0 (x,y,w triples), one row for each location of the three regions. `layout`
+// is the region (ETrackRegion): the US has the rows from 0 on, Europe those from 9 and the Far East those from 21.
 //
 // The game has each look-up twice, and both must stay: as an inline function, and as an ordinary function (the names ending in
 // "At"; src/camera/screenlayout.cpp).
@@ -8,6 +8,7 @@
 #define CAMERA_SCREENLAYOUT_H
 
 #include "core/vec2.h"
+#include "assets/idlist.h"              // ETrackRegion
 
 // The place of a location on the map, in the front end's units.
 struct CLayoutPoint { short x, y; };
@@ -22,13 +23,13 @@ inline int LayoutBase(int layout)
 {
     int base;
     switch (layout) {
-    case 0:
+    case REGION_US:
         base = 0;
         break;
-    case 1:
+    case REGION_EU:
         base = 9;
         break;
-    case 2:
+    case REGION_AS:
         base = 21;
         break;
     default:

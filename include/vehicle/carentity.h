@@ -11,6 +11,15 @@
 struct CRacer;
 struct CTrackAudio;                     // audio/trackaudio.h
 
+// CCarEntity::m_playerPlace: where an AI car is seen from the local player it is compared with (UpdatePlayerPlace 0x106370).
+enum EPlayerPlace
+{
+    PLAYERPLACE_NONE   = 0,
+    PLAYERPLACE_OWN    = 1,             // the car is a player's own
+    PLAYERPLACE_AHEAD  = 2,             // ahead of that player
+    PLAYERPLACE_BEHIND = 3              // behind: the driver is helped to catch up (0x1734C0)
+};
+
 // A car in the world. The members up to +0x1550 are CCarFields' (vehicle/carfields.h).
 struct CCarEntity : public CCarFieldsAfter<CCarVtbl>
 {
@@ -21,7 +30,7 @@ struct CCarEntity : public CCarFieldsAfter<CCarVtbl>
     bool          m_aheadOfTime;            // +0x1553 set while the driver is past its catch-up laps and ahead of its time (0x171A10)
     signed char   m_comparedPlayer;         // +0x1554 the local player it is compared with (index into g_raceState.racerPool)
     char          pad1555[3];
-    int           m_playerPlace;            // +0x1558 2 ahead of that player, 3 behind (lets it catch up, 0x1734C0), 1 = the car is a player's own
+    int           m_playerPlace;            // +0x1558 EPlayerPlace
     float         m_distanceShare;          // +0x155C how far away that player is: 0 at 40 m, 1 at about 140 m; scales the extra catch-up speed
     float         m_playerDistSq[2];        // +0x1560 squared distance to each local player
     CRacer       *m_driver;                 // +0x1568 the racer that drives it

@@ -34,14 +34,14 @@ const float krBoxBevelThickness = krBoxBevelPixels * 0.5f;              // 0x005
 inline float UnplacedConstants338(float r) { return r * krBoxBevelBlend; }
 
 // FUNCTION: 0x000f9c00
-// Makes this sprite a box of `size` with `pivot` (0..1) at `anchor`. a = the flags of DrawFeTextSprite, b = the shadow's
-// offset (as a part of the size, 0 = none).
-void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a,
-                             float b)
+// Makes this sprite a box of `size` with `pivot` (0..1) at `anchor`. `flags` = FEBOX_, `shadow` = the shadow's offset in
+// pixels (one is added).
+void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int flags,
+                             float shadow)
 {
     invSize = CVec2(1.0f / size->x, 1.0f / size->y);
-    drawData = a;
-    drawParam = b + 1.0f;
+    drawData = flags;
+    drawParam = shadow + 1.0f;
     pos = *anchor - *pivot * *size;
     this->size = *size;
     colour = g_feFade.m_white;
@@ -81,9 +81,7 @@ struct SFeBoxTail
 };
 
 // FUNCTION: 0x000f9ce0 DrawFeTextSprite
-// Draws the front-end box sprite (ctx = spr+0x20: the inverse size, flags drawData, shadow scale drawParam). Flags: 1 = fill
-// (3 = flat g_feFade.m_black, else g_feFade.m_boxColour shaded per corner), 0x10 = drop shadow (right and bottom),
-// 4 = bevelled edges (0x20 = flat edges in g_feFade.m_panelA).
+// Draws the box of a menu: its area, its shadow and its four edges, as the FEBOX_ flags say (ctx = spr+0x20).
 // ONLY-MATCHING: the order of the statements and of the operands, and which values go through references, must stay.
 void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
 {
@@ -107,8 +105,9 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
     r[3] = spr->size + spr->pos;
     SetXY(r[1], r[0].x, r[3].y);
     SetXY(r[2], r[3].x, r[0].y);
-    if (t->flags & 1) {
-        if ((t->flags & 3) == 3) {
+    // the area: black, or the colour of boxes with a shade per corner
+    if (t->flags & FEBOX_FILL) {
+        if ((t->flags & (FEBOX_FILL | FEBOX_BLACK)) == (FEBOX_FILL | FEBOX_BLACK)) {
             CVec4 k = g_feFade.m_black * spr->colour;
             g_feBoxColours[0] = k;
             g_feBoxColours[1] = k;
@@ -123,18 +122,19 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         }
         DrawFeColouredQuad(&zero, g_feBoxRect, 4, g_feBoxColours);
     }
-    if (t->flags & 0x10) {
+    // the shadow: a strip along the right edge and one below
+    if (t->flags & FEBOX_SHADOW) {
         CVec4 shadow = g_feBoxShadow * spr->colour;     // the constant must stand first
-        CVec2 s = ext * t->shadow;
-        CVec2 a = s + r[0];
-        CVec2 c = s + r[3];
-        SetXY(g_feBoxPts[0], r[2].x, a.y);
-        g_feBoxPts[1] = c;              // must be stored whole
-        SetXY(g_feBoxPts[2], a.x, r[3].y);
-        SetXY(g_feBoxPts[3], r[2].x, c.y);
+        CVec2 offset = ext * t->shadow;
+        CVec2 topLeft = offset + r[0];
+        CVec2 bottomRight = offset + r[3];
+        SetXY(g_feBoxPts[0], r[2].x, topLeft.y);
+        g_feBoxPts[1] = bottomRight;    // must be stored whole
+        SetXY(g_feBoxPts[2], topLeft.x, r[3].y);
+        SetXY(g_feBoxPts[3], r[2].x, bottomRight.y);
         Draw2DFlatRects(&shadow, &zero, g_feBoxPts, 2);
     }
-    if (t->flags & 0x20) {
+    if (t->flags & FEBOX_FLAT_EDGES) {
         // ONLY-MATCHING: four equal products, through references, hi first.
         const CVec4 &flat = g_feFade.m_panelA;
         const CVec4 &col = spr->colour;
@@ -143,7 +143,7 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         mid1 = flat * col;
         mid = flat * col;
     }
-    if ((t->flags & 4) || (t->flags & 0x20)) {
+    if ((t->flags & FEBOX_BEVEL) || (t->flags & FEBOX_FLAT_EDGES)) {
         CVec2 *p = g_feBoxPts;
         // The left edge: a bar of 2*bevel width from the top-left to the bottom-left corner.
         p[0] = r[0] - b;

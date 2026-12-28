@@ -41,9 +41,37 @@ struct SResultTable                     // 0xF0
     SResultRow rows[5];
 };
 
+enum ERecordTable
+{
+    RECORDTABLE_LAP_TIME  = 0,
+    RECORDTABLE_TAKEDOWNS = 1,
+    RECORDTABLE_DRIFT     = 2,          // the longest drift
+    RECORDTABLE_ONCOMING  = 3           // the longest drive in the oncoming lane
+};
+
+// SubmitRaceRecords: the tables that an event counts for (SFrontEndRequest::m_recordRows).
+enum ERecordFlags
+{
+    RECORDFLAG_LAP_TIME   = 1,
+    RECORDFLAG_TAKEDOWNS  = 2,
+    RECORDFLAG_DRIFT      = 4,
+    RECORDFLAG_ONCOMING   = 8,
+    RECORDFLAG_CRASH      = 0x10,       // a crash event alone
+    RECORDFLAG_CRASH_TEAM = 0x20
+};
+
+// g_recordsKind: what the last event was.
+enum ERecordsKind
+{
+    RECORDSKIND_TRACK      = 0,
+    RECORDSKIND_CRASH      = 1,
+    RECORDSKIND_CRASH_TEAM = 2,
+    RECORDSKIND_NONE       = 3
+};
+
 struct STrackRecords                    // 0x230: four tables per track
 {
-    SRecordTable tables[4];             // best lap time, takedowns, longest drift, longest drive in the oncoming lane
+    SRecordTable tables[4];             // by ERecordTable
 };
 // The records of a crash event.
 struct SEventRecords                    // 0x17C

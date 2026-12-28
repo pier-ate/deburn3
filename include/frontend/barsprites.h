@@ -6,16 +6,42 @@
 
 #include "frontend/feicons.h"
 
+// SetupPanelEx's `flags`: how the framed panel is drawn (DrawFePanelEx, render/panelexdraw.cpp).
+enum
+{
+    FEPANEL_OPEN_START  = 0x001,        // the first corner is pulled out by the edge width
+    FEPANEL_OPEN_END    = 0x002,        // the last one
+    FEPANEL_SMALL       = 0x004,        // 16-pixel corners
+    FEPANEL_LINE_LEFT   = 0x008,
+    FEPANEL_LINE_RIGHT  = 0x010,
+    FEPANEL_GRADIENT_A  = 0x020,        // direction of the top and bottom lines' gradient
+    FEPANEL_GRADIENT_B  = 0x040,
+    FEPANEL_PLAIN       = 0x080,        // the list colour instead of the frame's
+    FEPANEL_OTHER_TEX   = 0x100,        // the other corner textures
+
+    FEPANEL_LINES       = 0x018,        // left and right
+    FEPANEL_BOX         = 0x01B,        // both corners and both lines, as most panels have it
+    FEPANEL_SMALL_BOX   = 0x01F
+};
+
+// The flags of a bar behind a row (FeDrawListBar, render/listbar.cpp).
+enum
+{
+    FELISTBAR_END    = 1,               // with its right end, else the middle goes on
+    FELISTBAR_BRIGHT = 2,               // the middle is brighter than the ends
+    FELISTBAR_LARGE  = 4
+};
+
 struct CFeSpriteSetup : CFeSpriteDef
 {
     // 0xFA780: this on the stack, size=ECX, pivot=EDX, anchor=ESI, ret 4.
     void SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size);
-    // 0xFAD30: as SetupPanel plus two words at +0x28/+0x2C, ret 0xC.
-    void SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int a, int b);
+    // 0xFAD30: as SetupPanel, with `flags` (FEPANEL_) and `wideFrame` (not 0 = the wide frame) at +0x28/+0x2C, ret 0xC.
+    void SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int flags, int wideFrame);
     // 0xFB810: width in XMM1 (height g_barHeight), pivot=ECX, anchor=EDX, the rest on the stack.
     void SetupBar(const CVec2 *anchor, const CVec2 *pivot, float width, float a, float b, const CVec4 *colour);
     // 0xFA4E0: this=ECX, d=EBX, pivot=ESI, anchor=EDI, a/b/c on the stack (ret 0xC).
-    void SetupMedalPile(const CVec2 *anchor, const CVec2 *pivot, int a, int b, int c, int d);
+    void SetupMedalPile(const CVec2 *anchor, const CVec2 *pivot, int gold, int silver, int bronze, int missing);
 };
 
 void DrawFeMedalPile(CFeSpriteDef *spr, void *ctx);         // 0xFA5F0

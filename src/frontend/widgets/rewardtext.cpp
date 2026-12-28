@@ -42,6 +42,8 @@
 #include "render/graphicsmgr.h"
 #include "cg1/twod.h"                   // g_2dCorners
 #include "frontend/widgetmgr.h"         // CB3BackgroundComponent (Init)
+#include "frontend/screenmgr.h"         // CB3MoviePage::KIND_
+#include "cg1/xmvmovie.h"               // MOVIESTATE_
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krTitleTextSize    = 40.0f;
@@ -79,8 +81,8 @@ extern const int g_carTextIds[];        // 0x39FFB8 text id per car index
 
 
 // FUNCTION: 0x000b8850
-// Opens the text for reward `mode` (1-11, see BuildTexts); `arg` = which car, event or lap. Sets when each text comes and
-// how long it stays: in modes 3, 9, 10 and 11 the first three come 4 s later.
+// Opens the text for reward `mode` (CB3MoviePage::KIND_, see BuildTexts); `arg` = which car, event or lap. Sets when each
+// text comes and how long it stays: for a new event or tour lap the first three come 4 s later.
 bool CB3AwardTextComponent::Setup(int mode, int arg)
 {
     m_mode = mode;
@@ -90,52 +92,53 @@ bool CB3AwardTextComponent::Setup(int mode, int arg)
     m_which = arg;
     for (int i = 0; i < 5; i++)
         m_played[i] = false;        // must be a loop
-    const float *d = krStartTimes;
-    float *c = m_startTime;         // c[5] on is m_stayTime; must go through one pointer
-    if (m_mode == 7) {
-        const float *e = krCarStartTimes;       // mode 7
-        c[0] = e[0];
-        c[5] = 2.5f;
-        c[1] = e[1];
-        c[6] = 2.0f;
-        c[2] = e[2];
-        c[7] = 2.0f;
-        c[3] = e[3];
-        c[8] = -1.0f;
-        float last = e[4];
-        c[9] = -1.0f;
-        float t = krTotalWindow;
-        c[4] = last;
-        m_length = t;
+    const float *starts = krStartTimes;
+    float *times = m_startTime;     // times[5] on is m_stayTime; must go through one pointer
+    if (m_mode == CB3MoviePage::KIND_CAR) {
+        const float *carStarts = krCarStartTimes;
+        times[0] = carStarts[0];
+        times[5] = 2.5f;
+        times[1] = carStarts[1];
+        times[6] = 2.0f;
+        times[2] = carStarts[2];
+        times[7] = 2.0f;
+        times[3] = carStarts[3];
+        times[8] = -1.0f;
+        float last = carStarts[4];
+        times[9] = -1.0f;
+        float length = krTotalWindow;
+        times[4] = last;
+        m_length = length;
         BuildTexts();
         return true;
     }
-    c[0] = d[0];
-    c[5] = 2.5f;
-    c[1] = d[1];
-    c[6] = 2.0f;
-    c[2] = d[2];
-    c[7] = 2.0f;
-    c[3] = d[3];
-    c[8] = -1.0f;
-    c[4] = d[4];
-    c[9] = -1.0f;
+    times[0] = starts[0];
+    times[5] = 2.5f;
+    times[1] = starts[1];
+    times[6] = 2.0f;
+    times[2] = starts[2];
+    times[7] = 2.0f;
+    times[3] = starts[3];
+    times[8] = -1.0f;
+    times[4] = starts[4];
+    times[9] = -1.0f;
     m_length = krFullLength;
-    if (m_mode == 3 || m_mode == 11 || m_mode == 10 || m_mode == 9) {
-        c[0] += 4.0f;
-        c[1] += 4.0f;
-        c[2] += 4.0f;
+    if (m_mode == CB3MoviePage::KIND_SPECIAL_EVENT || m_mode == CB3MoviePage::KIND_CRASH_TOUR ||
+        m_mode == CB3MoviePage::KIND_REGION_CRASH || m_mode == CB3MoviePage::KIND_REGION) {
+        times[0] += 4.0f;
+        times[1] += 4.0f;
+        times[2] += 4.0f;
     }
     BuildTexts();
     return true;
 }
 
 // FUNCTION: 0x000b89e0
-// Slot 0: moves the texts on, but only once the movie is running (0x4D4244 == 0x17); mode 7 has no movie. `arg` holds the
-// frame time as a float.
+// Slot 0: moves the texts on, but only once the movie is running; a car has no movie. `arg` holds the frame time as a
+// float.
 void CB3AwardTextComponent::UpdateFrame(int arg)
 {
-    if (m_mode == 7 || g_movieState == 0x17) {
+    if (m_mode == CB3MoviePage::KIND_CAR || g_movieState == MOVIESTATE_DONE) {
         m_time += *(float *)&arg;
         Layout();
     }
@@ -166,39 +169,39 @@ void CB3AwardTextComponent::Release()
 
 // CHudSprite::SetPromptText (0x5AA60), inline: sets up a text with effects, `height` high and at most `maxWidth` wide.
 static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView *view, CFont *font, const wchar_t *text, const CVec2 *pos,
-                                             const CVec2 &pivot, const CVec4 *colour, int a, int b, int c,
-                                             float height, float sizeY, int d, float maxWidth)
+                                             const CVec2 &pivot, const CVec4 *colour, int colourStyle, int sizeIndex, int type,
+                                             float height, float sizeY, int ignoreSizeCodes, float maxWidth)
 {
     view->font = font;
     view->text = text;
     view->scale = 1.0f;
     view->progress = 0.0f;
-    view->colourStyle = (unsigned char)a;
-    view->type = (char)c;
+    view->colourStyle = (unsigned char)colourStyle;
+    view->type = (char)type;
     view->whiteness = 0;
-    view->ignoreSizeCodes = (unsigned char)d;
-    view->tableValue = krPromptSizeTable[b];
+    view->ignoreSizeCodes = (unsigned char)ignoreSizeCodes;
+    view->tableValue = krPromptSizeTable[sizeIndex];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
-    int n = MeasurePromptText(&unit, view);
-    float f;
-    if (n > 0) {
-        f = g_2dCorners[n - 1].x - (0.5f - g_2dCorners[n - 1].y) * 0.4f;     // from the text's last corner
-        if (f <= 0.0f)
-            f = 1.0f;
+    int corners = MeasurePromptText(&unit, view);
+    float widthFactor;
+    if (corners > 0) {
+        widthFactor = g_2dCorners[corners - 1].x - (0.5f - g_2dCorners[corners - 1].y) * 0.4f;  // from the text's last corner
+        if (widthFactor <= 0.0f)
+            widthFactor = 1.0f;
     } else
-        f = 1.0f;
-    size.x = f * height;
+        widthFactor = 1.0f;
+    size.x = widthFactor * height;
     size.y = sizeY;
     if (maxWidth < size.x) {
         float ratio = maxWidth / size.x;
         view->tableValue *= ratio;
-        f = ratio * f;
+        widthFactor = ratio * widthFactor;
         size.x = maxWidth;
     }
-    view->scale = 1.0f / f;
+    view->scale = 1.0f / widthFactor;
     PFN_FeSpriteDraw fn = 0;
-    switch (c) {
+    switch (type) {
     case 0:
     case 1: fn = (PFN_FeSpriteDraw)PromptDrawA; break;
     }
@@ -211,67 +214,67 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
 
 // The two kinds of text with the vectors as references, so that they need no names; that must stay.
 static __forceinline void PromptTextRef(CHudSprite *spr, const wchar_t *text, const CVec2 &pos, const CVec2 &pivot,
-                                        int c, float height)
+                                        int type, float height)
 {
-    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, c, height, text, 0, FLT_MAX);
+    spr->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, type, height, text, 0, FLT_MAX);
 }
 static __forceinline void TitleTextRef(CFeSprite *spr, const CVec2 &pos, const CVec2 &pivot, const unsigned short *text)
 {
-    spr->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, text, 0x21, FLT_MAX);
+    spr->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, 26.0f, 1.5f, text, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
 }
 
 // FUNCTION: 0x000b8bc0 ?BuildTexts@CB3AwardTextComponent@@QAEXXZ
-// Makes the texts, still invisible: "CONGRATULATIONS" (text 0x389), line 1 (v0), line 2 (v1), and for a car its name (v2)
-// with "UNLOCKED!" (text 0xB26). 0xF90 stands for no text.
+// Makes the texts, still invisible: "CONGRATULATIONS", the two lines, and for a car its name with "UNLOCKED!".
 void CB3AwardTextComponent::BuildTexts()
 {
-    int v2 = 0xF90;
-    int v0 = 0xF90;
-    int v1 = 0xF90;
+    int carName = TEXT_NONE;
+    int line1 = TEXT_NONE;
+    int line2 = TEXT_NONE;
     int root = g_feFade.m_texDict.m_textureId;
     switch (m_mode) {
-    case 1:                             // a takedown trophy
-        v0 = 0xB32;
+    case CB3MoviePage::KIND_TAKEDOWN_TARGET:    // a takedown trophy
+        line1 = TEXT_YOU_WON_A_TAKEDOWN_TROPHY;
         break;
-    case 2:                             // a photo for the album
-        v0 = 0xB33;
-        v1 = 0xB34;
+    case CB3MoviePage::KIND_SIGNATURE:          // a photo for the album
+        line1 = TEXT_YOU_GOT_A_NEW_SNAPSHOT;
+        line2 = TEXT_FOR_YOUR_PHOTO_ALBUM;
         break;
-    case 3:                             // a special event
-        v0 = g_tourInviteTexts[m_which][0];
-        v1 = g_tourInviteTexts[m_which][1];
+    case CB3MoviePage::KIND_SPECIAL_EVENT:
+        line1 = g_tourInviteTexts[m_which][0];
+        line2 = g_tourInviteTexts[m_which][1];
         break;
-    case 4:                             // a postcard
-        v0 = 0xB2F;
-        v1 = 0xB30;
+    case CB3MoviePage::KIND_POSTCARD:
+        line1 = TEXT_YOU_COLLECTED_A;
+        line2 = TEXT_COLLECTED_POSTCARD;
         break;
-    case 5:                             // a crash headline
-        v0 = 0xB31;
+    case CB3MoviePage::KIND_HEADLINE:
+        line1 = TEXT_CRASH_MADE_HEADLINE_NEWS;
         break;
-    case 8:                             // a tour completed
-        v0 = g_tourCompletedTexts[m_which];
+    case CB3MoviePage::KIND_UNLOCKED_FILM:      // a tour completed
+        line1 = g_tourCompletedTexts[m_which];
         break;
-    case 7:                             // a car
+    case CB3MoviePage::KIND_CAR:
         if (m_which > -1)
-            v2 = g_carTextIds[m_which];
+            carName = g_carTextIds[m_which];
         else
-            v2 = 0x4EA;
-        v0 = 0xB35;
-        v1 = 0xB36;
+            carName = TEXT_UNKNOWN_TRACK_CAPITALS;
+        line1 = TEXT_A_NEW_CAR_HAS_BEEN_DELIVERED;
+        line2 = TEXT_TO_YOUR_GARAGE;
         break;
-    case 11:                            // a lap of the Crash Tour
+    case CB3MoviePage::KIND_CRASH_TOUR:         // a lap of the Crash Tour
         if (m_which == 3)
-            v0 = 0xC9F;
+            line1 = TEXT_FOURTH_CRASH_TOUR_LAP_COMPLETED;
         else
-            v0 = m_which * 2 + 0xC30;
-        v1 = v0 + 1;
+            line1 = m_which * 2 + TEXT_FIRST_CRASH_TOUR_LAP_COMPLETED;
+        line2 = line1 + 1;
         break;
-    case 9:
-    case 10:                            // an event on another continent
-        v0 = 0xCA1;
-        v1 = 0xCA2;
+    case CB3MoviePage::KIND_REGION:
+    case CB3MoviePage::KIND_REGION_CRASH:       // an event on another continent
+        line1 = TEXT_UNLOCKED_A_NEW_EVENT;
+        line2 = TEXT_ON_ANOTHER_CONTINENT;
         break;
     }
+    // "CONGRATULATIONS" and the lines under it; Layout lets the lines grow around the place and size kept here
     m_sprites[0] = g_feFade.m_texDict.Alloc(root, m_layer);
     m_sprites[1] = g_feFade.m_texDict.Alloc(root, m_layer);
     {
@@ -280,11 +283,11 @@ void CB3AwardTextComponent::BuildTexts()
                            (const wchar_t *)g_textBank->strings[TEXT_CONGRATULATIONS], &kTitlePosition, CVec2(0.5f, 0.5f),
                            &g_feFade.m_white, 1, 1, 1, krTitleTextSize, krTitleTextSize, 0, FLT_MAX);
     }
-    PromptTextRef((CHudSprite *)m_sprites[1], (const wchar_t *)g_textBank->strings[v0], kFirstLinePosition, CVec2(0.5f, 0.5f),
+    PromptTextRef((CHudSprite *)m_sprites[1], (const wchar_t *)g_textBank->strings[line1], kFirstLinePosition, CVec2(0.5f, 0.5f),
                   0, krLineTextSize);
     m_linePosition[0] = m_sprites[1]->pos;
     m_lineSize[0] = m_sprites[1]->size;
-    if (v1 != 0xF90) {
+    if (line2 != TEXT_NONE) {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(root, m_layer);
         m_sprites[2] = spr;
         CVec2 pivot(0.5f, 0.5f);
@@ -292,35 +295,37 @@ void CB3AwardTextComponent::BuildTexts()
         pos = kFirstLinePosition + kLineStep;      // the order must stay
         // ONLY-MATCHING: equal arms
         PromptTextRef((CHudSprite *)spr,
-                      (const wchar_t *)(root ? g_textBank->strings[v1] : g_textBank->strings[v1]), pos, pivot, 0, krLineTextSize);
+                      (const wchar_t *)(root ? g_textBank->strings[line2] : g_textBank->strings[line2]), pos, pivot, 0, krLineTextSize);
         m_linePosition[1] = m_sprites[2]->pos;
         m_lineSize[1] = m_sprites[2]->size;
     }
-    if (v2 != 0xF90) {
+    // the car's name at the right, "UNLOCKED!" above it
+    if (carName != TEXT_NONE) {
         m_sprites[4] = g_feFade.m_texDict.Alloc(root, m_layer + 1);
         m_sprites[3] = g_feFade.m_texDict.Alloc(root, m_layer + 1);
-        TitleTextRef((CFeSprite *)m_sprites[4], kCarNamePosition, CVec2(1.0f, 1.0f), g_textBank->strings[v2]);
+        TitleTextRef((CFeSprite *)m_sprites[4], kCarNamePosition, CVec2(1.0f, 1.0f), g_textBank->strings[carName]);
         PromptTextRef((CHudSprite *)m_sprites[3], (const wchar_t *)g_textBank->strings[TEXT_UNLOCKED], kUnlockedPosition,
                       CVec2(0.5f, 0.5f), 1, krUnlockedTextSize);
-        CVec2 p = kUnlockedPosition;
-        CFeSpriteDef *s = m_sprites[3];
-        p.x -= (s->size.x + s->pos.x) - s->pos.x;
-        s->pos = p;
+        CVec2 pos = kUnlockedPosition;
+        CFeSpriteDef *unlocked = m_sprites[3];
+        pos.x -= (unlocked->size.x + unlocked->pos.x) - unlocked->pos.x;
+        unlocked->pos = pos;
     }
+    // nothing shows until Layout says so
     g_feFade.m_texDict.m_layers[m_layer].mode = 1;
     g_feFade.m_texDict.m_layers[m_layer + 1].mode = 1;
-    CFeSpriteDef **sp = m_sprites;
-    int n = 5;
+    CFeSpriteDef **slot = m_sprites;
+    int left = 5;
     do {
-        CFeSpriteDef *s = *sp;
-        if (s) {
-            CVec4 c = s->colour;
-            c.w = 0.0f;
-            s->colour = c;
+        CFeSpriteDef *spr = *slot;
+        if (spr) {
+            CVec4 colour = spr->colour;
+            colour.w = 0.0f;
+            spr->colour = colour;
         }
-        sp++;
-        n--;
-    } while (n);
+        slot++;
+        left--;
+    } while (left);
 }
 
 
@@ -356,41 +361,42 @@ void CB3AwardTextComponent::Layout()
         if (m_startTime[i] > m_time)
             continue;
         g_feFade.m_texDict.m_layers[kLayoutLayer[i] + m_layer].mode = 0;
-        float t = ClampF((m_time - m_startTime[i]) / kLayoutFadeTime[i], 0.0f, 1.0f);
-        float inv = 1.0f - t;
-        CVec4 c = m_sprites[i]->colour;
-        c.w = 1.0f;
+        // it appears
+        float shown = ClampF((m_time - m_startTime[i]) / kLayoutFadeTime[i], 0.0f, 1.0f);
+        float inv = 1.0f - shown;
+        CVec4 colour = m_sprites[i]->colour;
+        colour.w = 1.0f;
         if (i == 3)
-            c.w = 1.0f - inv;
-        m_sprites[i]->colour = c;
+            colour.w = 1.0f - inv;
+        m_sprites[i]->colour = colour;
         switch (i) {
-        case 0:
-        case 3:
+        case 0:                         // "CONGRATULATIONS"
+        case 3:                         // "UNLOCKED!"
             m_sprites[i]->drawParam = krMessageBlinkScale * inv;
             if (!m_played[i]) {
                 SfxPlayInline(g_sfx.m_frontEndBank, SOUND_SWOOSH, 0.7f, 1.0f, false, 0.0f);
                 m_played[i] = true;
             }
             break;
-        case 1:
+        case 1:                         // the two lines
         case 2: {
             // The game multiplies by 360 first, then by pi/180 (0xB930F): the inner parentheses must stay.
             // ONLY-MATCHING: volatile
-            float s = (Sin(((m_time - (*(const MATCH_VOLATILE float *)&m_startTime[i] + kLayoutFadeTime[i])) * 360.0f) *
+            float scale = (Sin(((m_time - (*(const MATCH_VOLATILE float *)&m_startTime[i] + kLayoutFadeTime[i])) * 360.0f) *
                            kDegToRad) * 0.05f + 1.0f) *
                           (1.0f - inv) + 0.001f;
-            CB3AwardTextComponent *v = this;    // must stay: with the member itself the product is turned round
-            CVec2 ns = ScaleVec2(s, v->m_lineSize[i - 1]);
-            CVec2 h = (ns - v->m_lineSize[i - 1]) * 0.5f;
-            m_sprites[i]->pos = m_linePosition[i - 1] - h;
-            m_sprites[i]->size = ns;
+            CB3AwardTextComponent *self = this;     // must stay: with the member itself the product is turned round
+            CVec2 size = ScaleVec2(scale, self->m_lineSize[i - 1]);
+            CVec2 half = (size - self->m_lineSize[i - 1]) * 0.5f;
+            m_sprites[i]->pos = m_linePosition[i - 1] - half;
+            m_sprites[i]->size = size;
             if (!m_played[i]) {
                 LayoutCueA();
                 m_played[i] = true;
             }
             break;
         }
-        case 4:
+        case 4:                         // the car's name
             if (!m_played[4]) {
                 LayoutCueB();
                 m_played[4] = true;
@@ -398,17 +404,18 @@ void CB3AwardTextComponent::Layout()
             ((SFeTextTail *)((CFeSprite *)m_sprites[i])->context)->glow = (unsigned char)(inv * 255.0f + 0.5f);
             break;
         }
+        // its time is over: it fades out
         if (m_stayTime[i] != -1.0f) {
             float end = m_stayTime[i] + m_startTime[i];
             if (m_time > end) {
-                float t2 = ClampF((m_time - end) * 2.0f, 0.0f, 1.0f);
-                float inv2 = 1.0f - t2;
-                if (inv2 == 0.0f) {
+                float gone = ClampF((m_time - end) * 2.0f, 0.0f, 1.0f);
+                float left = 1.0f - gone;
+                if (left == 0.0f) {
                     g_feFade.m_texDict.m_layers[kLayoutLayer[i] + m_layer].mode = 1;
                 } else {
-                    CVec4 c2 = g_feFade.m_white;
-                    c2.w = inv2;
-                    m_sprites[i]->colour = c2;
+                    CVec4 fading = g_feFade.m_white;
+                    fading.w = left;
+                    m_sprites[i]->colour = fading;
                 }
             }
         }

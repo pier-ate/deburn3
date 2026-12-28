@@ -6,7 +6,47 @@
 #ifndef PROFILE_CALCULATEDDATA_H
 #define PROFILE_CALCULATEDDATA_H
 
-// Events of one region by best medal ([1] bronze, [2] silver, [3] gold), and all of them.
+// The rows of CB3ProfileCalculatedData::m_medals. The first three are ETrackRegion's (assets/idlist.h).
+enum EMedalRow
+{
+    MEDALROW_US    = 0,
+    MEDALROW_EU    = 1,
+    MEDALROW_AS    = 2,
+    MEDALROW_WORLD = 3
+};
+
+// The rows of CB3ProfileCalculatedData::m_medalsByKind.
+enum EMedalKindRow
+{
+    MEDALKIND_US_RACE  = 0,
+    MEDALKIND_US_CRASH = 1,
+    MEDALKIND_EU_RACE  = 2,
+    MEDALKIND_EU_CRASH = 3,
+    MEDALKIND_AS_RACE  = 4,
+    MEDALKIND_AS_CRASH = 5
+};
+
+// g_carClass (camera/cartables.h), what a car is earned with. Its g_carRank says how much of it, or which.
+enum ECarUnlock
+{
+    CARUNLOCK_ALWAYS          = 0,
+    CARUNLOCK_RACE_OPEN       = 1,      // a race is unlocked
+    CARUNLOCK_RACE_GOLD       = 2,      // a race is won with gold
+    CARUNLOCK_SERIES_GOLD     = 3,      // all races of a class of cars
+    CARUNLOCK_POINTS          = 4,      // Burnout Points
+    CARUNLOCK_TAKEDOWNS       = 5,
+    CARUNLOCK_GOLD_RACES      = 6,      // so many gold medals in races
+    CARUNLOCK_ALL_RACES_GOLD  = 7,
+    CARUNLOCK_ALL_CRASH_GOLD  = 8,
+    CARUNLOCK_ALL_GOLD        = 9,      // 173 gold medals: every race and every crash event
+    CARUNLOCK_CRASH_DAMAGE    = 10,
+    CARUNLOCK_ALL_SIGNATURES  = 11,     // signature takedowns
+    CARUNLOCK_ALL_TARGETS     = 12,     // takedown targets
+    CARUNLOCK_ALL_SPECIAL     = 13,     // special events in gold
+    CARUNLOCK_ALL_HEADLINES   = 14
+};
+
+// Events of one region by best medal (PROFILEMEDAL_, game/savegame.h), and all of them.
 struct SRegionCount { int byLevel[4]; int total; };
 
 // What is open or done.

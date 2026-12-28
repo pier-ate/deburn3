@@ -4,6 +4,14 @@
 #ifndef GAMEMODES_TASK_H
 #define GAMEMODES_TASK_H
 
+// CTask::type
+enum EChallengeType
+{
+    CHALLENGETYPE_SINGLE           = 0,     // a single event
+    CHALLENGETYPE_SERIES           = 1,     // of the World Tour: one race or several for points
+    CHALLENGETYPE_CRASH_TOURNAMENT = 2      // the players take turns
+};
+
 class CTask
 {
 public:
@@ -16,7 +24,7 @@ public:
     virtual void OnChallengeRestart() = 0;
     virtual void OnChallengeFinishDriving() = 0;
 
-    int type;                           // +0x04 0 a single event, 1 a series, 2 the crash tournament
+    int type;                           // +0x04 EChallengeType
 };
 
 #endif

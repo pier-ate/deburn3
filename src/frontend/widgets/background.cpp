@@ -92,17 +92,14 @@ static __forceinline void CopyTint(CVec4 &dst, const CVec4 &src)
 #pragma inline_depth()
 
 // FUNCTION: 0x000b9620 ?Open@CB3BackgroundComponent@@
-// Opens the background: `mode` 0 = the menu movie, darkened, 1 = the same movie clear, 2 = a movie over the full screen,
-// 3 / 6 = black, 4 = the pattern alone, 5 = a still picture, 7 = nothing, 8 = as 4 while g_feFade.m_loading is set, 9 = bars and
-// a dark middle, 10 = the running movie until it darkens at m_fadeTime, 11 = the bars only (the car is drawn between
-// them). Each case must build its own vectors. g_movieState == 0x17 means that the movie is running.
+// Opens the background in the style `mode` (STYLE_). Each case must build its own vectors.
 bool CB3BackgroundComponent::Open(int mode)
 {
     CONV_STACK_THIS();
     CONV_STACK(mode);
     int layer = m_layer;
-    int l1 = m_layer + 1;
-    int l2 = m_layer + 2;
+    int borderLayer = m_layer + 1;
+    int patternLayer = m_layer + 2;
     m_active = true;
     m_0B = false;
     int texId = g_feFade.m_texDict.m_textureId;
@@ -111,10 +108,10 @@ bool CB3BackgroundComponent::Open(int mode)
     m_fade = -1.0f;
     m_fadeTime = -1.0f;
     m_68 = false;
-    g_feFade.m_texDict.m_layers[l2].mode = 16;
-    g_feFade.m_texDict.m_layers[l1].mode = 8;
+    g_feFade.m_texDict.m_layers[patternLayer].mode = 16;
+    g_feFade.m_texDict.m_layers[borderLayer].mode = 8;
     switch (mode) {
-    case 3:
+    case STYLE_BLACK:
     case 6: {
         m_picture = g_feFade.m_texDict.Alloc(texId, layer);
         CVec2 size(krMenuTotalWidth, krLayoutSizeY);
@@ -123,11 +120,12 @@ bool CB3BackgroundComponent::Open(int mode)
         m_picture->SetupRect(&anchor, &pivot, &size, &g_feFade.m_black);
         return true;
     }
-    case 1: {
+    case STYLE_MOVIE: {
+        // the movie when it is open already, else a black strip until UpdateFrame has opened it
         m_picture = g_feFade.m_texDict.Alloc(texId, layer);
-        g_movieNumber = 0x1A;
+        g_movieNumber = FEMOVIE_MENU_BACKGROUND;
         CopyTint(m_movieColour, g_feFade.m_white);
-        if (g_movieState == 0x17) {
+        if (g_movieState == MOVIESTATE_DONE) {
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -145,14 +143,15 @@ bool CB3BackgroundComponent::Open(int mode)
         LayPattern();
         return true;
     }
-    case 0: {
+    case STYLE_DARK_MOVIE: {
+        // the same, after closing another movie, and with the dark picture over it
         m_picture = g_feFade.m_texDict.Alloc(texId, layer);
-        if (g_movieNumber != 0x1A) {
+        if (g_movieNumber != FEMOVIE_MENU_BACKGROUND) {
             g_frontEnd.CloseMovie();
-            g_movieNumber = 0x1A;
+            g_movieNumber = FEMOVIE_MENU_BACKGROUND;
         }
         CopyTint(m_movieColour, g_feFade.m_white);
-        if (g_movieState == 0x17) {
+        if (g_movieState == MOVIESTATE_DONE) {
             CVec2 size(krMenuTotalWidth, krBoxHeight);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(0.0f, 64.0f);
@@ -170,7 +169,7 @@ bool CB3BackgroundComponent::Open(int mode)
         LayPattern();
         return true;
     }
-    case 10: {
+    case STYLE_FADING_MOVIE: {
         m_movieStarted = true;
         m_movieLoaded = true;
         m_fade = 0.0f;
@@ -183,7 +182,7 @@ bool CB3BackgroundComponent::Open(int mode)
         LayPattern();
         return true;
     }
-    case 2: {
+    case STYLE_FULL_MOVIE: {
         m_picture = g_feFade.m_texDict.Alloc(texId, layer);
         {
             CVec2 size(krMenuTotalWidth, 480.0f);
@@ -191,7 +190,7 @@ bool CB3BackgroundComponent::Open(int mode)
             CVec2 anchor(0.0f, 0.0f);
             SetupMovieSprite(m_picture, &anchor, &g_feFade.m_white, &pivot, &size, &g_frontEnd.m_movie);
         }
-        CFeSprite *mark = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, l2);
+        CFeSprite *mark = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, patternLayer);
         m_pattern[0] = (CFeSpriteDef *)mark;
         {
             // a sprite one cannot see (alpha 0); must be a block of its own
@@ -207,7 +206,7 @@ bool CB3BackgroundComponent::Open(int mode)
         }
         return true;
     }
-    case 5: {
+    case STYLE_STILL_PICTURE: {
         CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, layer);
         m_picture = (CFeSpriteDef *)spr;
         CVec2 size(krMenuTotalWidth, 384.0f);
@@ -217,18 +216,18 @@ bool CB3BackgroundComponent::Open(int mode)
                       &g_iconRects[0].uv1, 0);
         break;
     }
-    case 8:
+    case STYLE_LOADING:
         if (!m_loadingShown)
             return true;
         // fall through
-    case 4:
+    case STYLE_PATTERN:
     default:
         Start(0);
         LayPattern();
         return true;
-    case 7:
+    case STYLE_NOTHING:
         return true;
-    case 9:
+    case STYLE_DARK_MIDDLE:
         if (m_loadingShown) {
             FadeTo(1.0f);
             LayPattern();
@@ -237,7 +236,7 @@ bool CB3BackgroundComponent::Open(int mode)
         FadeTo(0.8f);
         LayPattern();
         return true;
-    case 11:
+    case STYLE_BARS:
         m_picture = 0;
         CopyTint(m_movieColour, g_feFade.m_white);
         break;
@@ -476,7 +475,7 @@ static __forceinline void SetupMovieBox(CFeSpriteDef *spr, const CVec4 *colour)
     SetupMovieSprite(spr, &anchor, colour, &pivot, &size, &g_frontEnd.m_movie);
 }
 
-// The time of the movie in seconds, 0.44 s ahead; mode 10 darkens by it.
+// The time of the movie in seconds, 0.44 s ahead; STYLE_FADING_MOVIE darkens by it.
 static __forceinline float MovieFadeClock()
 {
     return (float)g_frontEnd.m_movie.m_frameClock * 0.001f + 0.44f;
@@ -484,35 +483,36 @@ static __forceinline float MovieFadeClock()
 
 // FUNCTION: 0x000ba6a0 ?UpdateFrame@CB3BackgroundComponent@@
 // Slot 0: starts the movie of the menus when it is not running yet, shows it once it is, and then fades the picture over
-// it from full to `limit` (0.8, or 0 in mode 1) within 0.4 s. Mode 10 darkens the movie from m_fadeTime on. `arg` holds the
-// frame time as a float.
+// it from full to `limit` (0.8, or 0 for STYLE_MOVIE) within 0.4 s. STYLE_FADING_MOVIE darkens from m_fadeTime on. `arg`
+// holds the frame time as a float.
 void CB3BackgroundComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
     float limit = 0.8f;
+    // how dark it gets, and the styles that follow the loading
     switch (m_style) {
-    case 10:
+    case STYLE_FADING_MOVIE:
         if (m_fadeTime > 0.0f) {
             float now = MovieFadeClock();
             if (now > m_fadeTime) {
                 limit = 1.0f;
                 // the clock must be read again, not taken from `now`
-                float v = (MovieFadeClock() - m_fadeTime) * krInvFadeWindow;
-                FadeTo(MinF(v, limit));
+                float dark = (MovieFadeClock() - m_fadeTime) * krInvFadeWindow;
+                FadeTo(MinF(dark, limit));
                 return;
             }
         }
         // fall through
-    case 1:
+    case STYLE_MOVIE:
         limit = 0.0f;
         if (m_fade < 0.0f && m_borders[4]) {
             g_feFade.m_texDict.Free(m_layer + 1, m_borders[4]);
             m_borders[4] = 0;
         }
         break;
-    case 0:
+    case STYLE_DARK_MOVIE:
         break;
-    case 8:
+    case STYLE_LOADING:
         if (g_feFade.m_loading != m_loadingShown) {
             if (g_feFade.m_loading) {
                 Start(0);
@@ -523,11 +523,11 @@ void CB3BackgroundComponent::UpdateFrame(int arg)
             m_loadingShown = g_feFade.m_loading;
         }
         return;
-    case 9: {
-        bool flag = g_feFade.m_loading;
-        if (flag != m_loadingShown) {
-            m_loadingShown = flag;
-            if (flag)
+    case STYLE_DARK_MIDDLE: {
+        bool loading = g_feFade.m_loading;
+        if (loading != m_loadingShown) {
+            m_loadingShown = loading;
+            if (loading)
                 FadeTo(1.0f);
             else
                 FadeTo(0.8f);
@@ -538,6 +538,7 @@ void CB3BackgroundComponent::UpdateFrame(int arg)
         return;
     }
 
+    // the movie is read, then started; the picture over it goes when it runs
     if (!m_movieLoaded) {
         m_movieLoaded = g_frontEnd.LoadMovie();
         m_fade = 0.0f;
@@ -546,18 +547,18 @@ void CB3BackgroundComponent::UpdateFrame(int arg)
         m_fade = 0.0f;
     }
     if (m_fade >= 0.0f) {
-        float &f = m_fade;              // must be a reference
-        float speed;
-        if (krFlashTime > f) {
-            speed = f * krInvFadeWindow;
+        float &timer = m_fade;          // must be a reference
+        float done;
+        if (krFlashTime > timer) {
+            done = timer * krInvFadeWindow;
         } else {
-            speed = 1.0f;
-            f = -1.0f;
+            done = 1.0f;
+            timer = -1.0f;
         }
-        f += dt;
-        FadeTo((limit - 1.0f) * speed + 1.0f);
+        timer += dt;
+        FadeTo((limit - 1.0f) * done + 1.0f);
     }
-    if (m_movieBoxPending && m_movieStarted && m_movieLoaded && g_movieState == 0x17) {
+    if (m_movieBoxPending && m_movieStarted && m_movieLoaded && g_movieState == MOVIESTATE_DONE) {
         SetupMovieBox(m_picture, &m_movieColour);
         m_movieBoxPending = false;
     }

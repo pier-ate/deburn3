@@ -39,24 +39,33 @@
 #include "core/conv.h"
 #include "frontend/felist.h"
 #include "track/series.h"
-// The sequences of pages (codes of FlowStepB; 3 ends one).
-static const unsigned char kSeq4EC[] = { 0, 3, 0, 0 };          // 0x0038D4EC
-static const unsigned char kSeq4F0[] = { 0, 1, 2, 3 };          // 0x0038D4F0
-static const unsigned char kSeq4F4[] = { 0, 1, 3, 0 };          // 0x0038D4F4
-static const unsigned char kSeq4F8[] = { 0, 3, 0, 0 };          // 0x0038D4F8
-static const unsigned char kSeq4FC[] = { 0, 2, 3, 0 };          // 0x0038D4FC
-static const unsigned char kSeq500[] = { 1, 2, 3, 0 };          // 0x0038D500
-static const unsigned char kSeq504[] = { 1, 0, 3, 0 };          // 0x0038D504
-static const unsigned char kSeq508[] = { 0, 3, 0, 0 };          // 0x0038D508
+// The sequences of pages for each kind of event: a party crash after a turn, at its end and after a round; a team game, a game
+// of two players, a Grand Prix between its races and at its end, any other event.
+#define PAGE_STATISTICS CB3PostEventState::PAGE_STATISTICS
+#define PAGE_RESULTS    CB3PostEventState::PAGE_RESULTS
+#define PAGE_TOTALS     CB3PostEventState::PAGE_TOTALS
+#define PAGE_END        CB3PostEventState::PAGE_END
+static const unsigned char kSeq4EC[] = { PAGE_STATISTICS, PAGE_END, 0, 0 };                         // 0x0038D4EC
+static const unsigned char kSeq4F0[] = { PAGE_STATISTICS, PAGE_RESULTS, PAGE_TOTALS, PAGE_END };    // 0x0038D4F0
+static const unsigned char kSeq4F4[] = { PAGE_STATISTICS, PAGE_RESULTS, PAGE_END, 0 };              // 0x0038D4F4
+static const unsigned char kSeq4F8[] = { PAGE_STATISTICS, PAGE_END, 0, 0 };                         // 0x0038D4F8
+static const unsigned char kSeq4FC[] = { PAGE_STATISTICS, PAGE_TOTALS, PAGE_END, 0 };               // 0x0038D4FC
+static const unsigned char kSeq500[] = { PAGE_RESULTS, PAGE_TOTALS, PAGE_END, 0 };                  // 0x0038D500
+static const unsigned char kSeq504[] = { PAGE_RESULTS, PAGE_STATISTICS, PAGE_END, 0 };              // 0x0038D504
+static const unsigned char kSeq508[] = { PAGE_STATISTICS, PAGE_END, 0, 0 };                         // 0x0038D508
+#undef PAGE_STATISTICS
+#undef PAGE_RESULTS
+#undef PAGE_TOTALS
+#undef PAGE_END
 
 // FUNCTION: 0x0006b7a0
-// Asks whether to do what `code` says (7, 8: again; 11: leave); the text also depends on the kind of event.
+// Asks whether to do what `code` says (a result: start again or leave); the text also depends on the kind of event.
 void FlowStepA(CB3PostEventState *self, int code)
 {
     self->m_asking = true;
     int textId;
     switch (code) {
-    case 11:
+    case CFeFade::RESULT_QUIT_EVENT:
         if (g_frontEndRequest.m_grandPrix)
             textId = TEXT_ASK_QUIT_GRAND_PRIX;
         else
@@ -65,10 +74,10 @@ void FlowStepA(CB3PostEventState *self, int code)
     default:
         textId = g_frontEndRequest.m_grandPrix ? TEXT_ASK_RETRY_RACE : TEXT_ASK_RETRY;
         break;
-    case 8:
+    case CFeFade::RESULT_RESTART_STAGE:
         textId = g_frontEndRequest.m_grandPrix ? TEXT_ASK_RETRY_RACE : TEXT_ASK_RETRY;
         break;
-    case 7:
+    case CFeFade::RESULT_RESTART:
         textId = TEXT_ASK_RESTART_GRAND_PRIX;
         break;
     }
@@ -76,20 +85,20 @@ void FlowStepA(CB3PostEventState *self, int code)
 }
 
 // FUNCTION: 0x0006b830
-// Opens page `code` of the post-event screen (0-2); 3 ends the sequence: on to the next round, or out of the race
-// back to the front-end.
-void __stdcall FlowStepB(CB3PostEventState *self, bool a, signed char code)
+// Opens a page of the post-event screen; PAGE_END goes on to the next round, or out of the race back to the front-end.
+// `fromReplay` is set when the page was up before the replay, and always in a party crash.
+void __stdcall FlowStepB(CB3PostEventState *self, bool fromReplay, signed char page)
 {
     self->m_asking = false;
-    switch (code) {
-    case 0:
-        View(&g_screenMgr.m_postEvent)->OpenStats((const unsigned short *)g_postEventScratch, a);
+    switch (page) {
+    case CB3PostEventState::PAGE_STATISTICS:
+        View(&g_screenMgr.m_postEvent)->OpenStats((const unsigned short *)g_postEventScratch, fromReplay);
         return;
-    case 1:
-        View(&g_screenMgr.m_postEvent)->OpenResults((const unsigned short *)g_postEventScratch, a);
+    case CB3PostEventState::PAGE_RESULTS:
+        View(&g_screenMgr.m_postEvent)->OpenResults((const unsigned short *)g_postEventScratch, fromReplay);
         return;
-    case 2:
-        View(&g_screenMgr.m_postEvent)->OpenTotals(a, (const unsigned short *)g_postEventScratch);
+    case CB3PostEventState::PAGE_TOTALS:
+        View(&g_screenMgr.m_postEvent)->OpenTotals(fromReplay, (const unsigned short *)g_postEventScratch);
         return;
     }
     if (g_frontEndRequest.m_crashParty) {
@@ -133,43 +142,45 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_RESULT:
         if (m_asking) {
+            // The answer to the question: what it was about, or no.
             switch (b) {
-            case 11:
+            case CFeFade::RESULT_QUIT_EVENT:
                 g_menuFlow.SetState(kMenuStateLoading, 0);
                 g_initialMenuState = kMenuStateAutoSave;
                 g_game.LeaveFor(&g_frontEnd);
                 break;
-            case 8:
+            case CFeFade::RESULT_RESTART_STAGE:
                 if (g_frontEndRequest.m_grandPrix) {
                     ((CB3ChampionshipChallenge *)&g_game.series)->Restart(true);
                     return;
                 }
                 // fall through
-            case 7:
+            case CFeFade::RESULT_RESTART:
                 FlowRestartEvent();
                 break;
-            case 3:
+            case CFeFade::RESULT_BACK:
             case 4:
                 FlowStepB(this, false, m_sequence[list->pos]);
                 break;
             }
         } else {
+            // A page is left: on to the next one, a question first, or back to the page before or the replay.
             switch (b) {
-            case 2:
+            case CFeFade::RESULT_DONE_2:
             {
-                signed char code;
+                signed char page;
                 if (list->Next())
-                    code = m_sequence[list->pos];
+                    page = m_sequence[list->pos];
                 else
-                    code = 3;
-                FlowStepB(this, false, code);
+                    page = PAGE_END;
+                FlowStepB(this, false, page);
                 break;
             }
-            case 7:
-            case 11:
+            case CFeFade::RESULT_RESTART:
+            case CFeFade::RESULT_QUIT_EVENT:
                 FlowStepA(this, b);
                 break;
-            case 8:
+            case CFeFade::RESULT_RESTART_STAGE:
                 if (g_game.IsCrashMode() && !g_onlineStage) {
                     m_asking = true;
                     FlowRestartEvent();
@@ -177,7 +188,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                 }
                 FlowStepA(this, b);
                 break;
-            case 3:
+            case CFeFade::RESULT_BACK:
                 if (list->pos != 0) {
                     list->pos--;
                 } else if (g_frontEndRequest.m_canReplay) {
@@ -190,7 +201,8 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
         }
         return;
     case FLOW_MSG_ENTER: {
-        bool fromMessage = b == (int)&g_menuFlow.m_replay;
+        // Picks the pages that this kind of event has, and opens the first one.
+        bool fromReplay = b == (int)&g_menuFlow.m_replay;
         m_sequence = 0;
         m_asking = false;
         if (g_frontEndRequest.m_crashParty) {
@@ -200,7 +212,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
                 m_sequence = kSeq4F4;
             else
                 m_sequence = kSeq4EC;
-            fromMessage = true;
+            fromReplay = true;
         } else if (g_frontEndRequest.m_teams) {
             m_sequence = kSeq4F8;
         } else if (g_frontEndRequest.m_twoPlayers) {
@@ -213,12 +225,12 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
         } else {
             m_sequence = kSeq508;
         }
-        int n = 0;
-        while (m_sequence[n] != 3)
-            n++;
-        list->count = n;
+        int numPages = 0;
+        while (m_sequence[numPages] != PAGE_END)
+            numPages++;
+        list->count = numPages;
         list->pos = 0;
-        FlowStepB(this, fromMessage, m_sequence[0]);
+        FlowStepB(this, fromReplay, m_sequence[0]);
         return;
     }
     case STATEMSG_INIT:

@@ -49,10 +49,10 @@ void CB3TitleScreenState::OnMessage(int msg, int a, int b, int c)
         return;
     case FLOW_MSG_RESULT:
         switch (b) {
-        case 1:
+        case CFeFade::RESULT_DONE:
             g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
-        case 5:
+        case CFeFade::RESULT_IDLE:
             g_menuFlow.SetState(kMenuStateTitleSequence, 0);
             break;
         }

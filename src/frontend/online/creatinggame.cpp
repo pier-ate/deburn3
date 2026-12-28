@@ -97,7 +97,7 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     page->m_text = text;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_CREATE_GAME]);
+    g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CREATE_GAME]);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
 
@@ -119,7 +119,7 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     g_singleHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 1);
 
-    page->m_state = 0;
+    page->m_state = GAMECREATE_STATE_WAIT_LOBBY;
     g_netSession.ClearBufferedMessages();
     g_titleKeySet = false;
     g_netSession.ResetNATStatusData();
@@ -155,7 +155,7 @@ CVec2 g_feOpenPivot(0.0f, 0.0f);                         // 0x004A2F70
 // lobby client reports a failure.
 void CB3OnlineGameCreatePage::ShowLobbyError(int code)
 {
-    m_state = 2;
+    m_state = GAMECREATE_STATE_ERROR;
     g_widgetMgr.m_text.m_active = false;
     g_feFade.m_texDict.Free(g_widgetMgr.m_text.m_layer + 1, g_widgetMgr.m_text.m_text);
     if (g_widgetMgr.m_text.m_panel) {
@@ -163,7 +163,7 @@ void CB3OnlineGameCreatePage::ShowLobbyError(int code)
         g_widgetMgr.m_text.m_panel = 0;
     }
     g_widgetMgr.m_text.m_text = 0;
-    FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
+    FeSetPrompt(MSGBOX_OK, g_textBank->strings[g_netSession.ErrorTextId(code)], ANSWER_OK, false);
 }
 
 // Tells friends what we do: "Playing <game's name>". The format string must be a parameter.
@@ -177,13 +177,13 @@ static __forceinline void BuddyShowStatus(const char *name, const UTF16 *fmt)
     FormatWithText(text, wideStatus, fmt);
     UnicodeToUtf8(wideStatus, sameGame, 100);
     UnicodeToUtf8(g_textBank->strings[TEXT_PLAYING_BURNOUT_3], otherGame, 100);
-    g_buddyClient.SetStatusTexts(sameGame, otherGame,g_onlineLocales[g_language]);
+    g_buddyClient.SetStatusTexts(sameGame, otherGame, g_onlineLocales[g_language]);
     FeBuddySendPresence(&g_buddyClient);
 }
 
 // FUNCTION: 0x000991f0 ?Update@CB3OnlineGameCreatePage@@
-// 0 waits until the lobby has made the game, then joins it; 1 waits until we are in it and leaves; 2 waits for the
-// error prompt.
+// Waits until the lobby has made the game, then joins it; waits until we are in it and leaves; or waits for the
+// answer to the error prompt.
 void CB3OnlineGameCreatePage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
@@ -191,7 +191,7 @@ void CB3OnlineGameCreatePage::Update()
 
     CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (m_state) {
-    case 0:
+    case GAMECREATE_STATE_WAIT_LOBBY:
         switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_PENDING:
             return;
@@ -214,12 +214,12 @@ void CB3OnlineGameCreatePage::Update()
             request.callbackB = NetSessionLobbyCallbackB;
             request.userB = &g_netSession;
             lobby->CLobbyClient::Join(&request);
-            m_state = 1;
+            m_state = GAMECREATE_STATE_WAIT_LOGIN;
             return;
         }
         }
         return;
-    case 1:
+    case GAMECREATE_STATE_WAIT_LOGIN:
         switch (lobby->GetLobbyStatus()) {
         case LOBBYREQ_PENDING:
             return;
@@ -232,7 +232,7 @@ void CB3OnlineGameCreatePage::Update()
         case LOBBYREQ_DONE:
             if (g_netSession.IsOnlineFlag5() && g_netSession.FindFreeSlot() > -1) {
                 g_sfx.PlayGameMade();
-                g_feFade.m_result = 1;
+                g_feFade.m_result = CFeFade::RESULT_DONE;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -244,9 +244,9 @@ void CB3OnlineGameCreatePage::Update()
             return;
         }
         return;
-    case 2:
-        if (g_widgetMgr.m_messageBox.Poll(0, true) == 0)
-            OnlineScreenBack(3);
+    case GAMECREATE_STATE_ERROR:
+        if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK)
+            OnlineScreenBack(CFeFade::RESULT_BACK);
         return;
     }
 }

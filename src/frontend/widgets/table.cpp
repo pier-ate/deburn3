@@ -81,11 +81,10 @@ inline float UnplacedConstants320(float r) { return r * krTextLineCount + r * kr
 
 // FUNCTION: 0x000eca20 ?PrepareSplitBackground@CB3TableComponent@@QAE_NPBX000@Z
 // Opens the table with a panel behind the lines from 1 on and a strip behind line 0 (the headings).
-// a = anchor, b = pivot, c = size, d = the text.
-bool CB3TableComponent::PrepareSplitBackground(const void *a, const void *b, const void *c, const void *d)
+bool CB3TableComponent::PrepareSplitBackground(const void *anchorArg, const void *pivotArg, const void *sizeArg, const void *grid)
 {
-    const CVec2 *anchor = (const CVec2 *)a;
-    const CVec2 *size = (const CVec2 *)c;
+    const CVec2 *anchor = (const CVec2 *)anchorArg;
+    const CVec2 *size = (const CVec2 *)sizeArg;
     m_active = true;
     m_0B = false;
     unsigned long root = g_feFade.m_texDict.m_textureId;
@@ -93,8 +92,8 @@ bool CB3TableComponent::PrepareSplitBackground(const void *a, const void *b, con
     m_headingPanel = 0;
     int layer = m_layer + 1;
     m_text = g_feFade.m_texDict.Alloc(root, layer);
-    m_text->SetupAnchoredRect(d, anchor, &g_feFade.m_black, (const CVec2 *)b, size);
-    CVec2 cs;
+    m_text->SetupAnchoredRect(grid, anchor, &g_feFade.m_black, (const CVec2 *)pivotArg, size);
+    CVec2 lineSize;
     CVec2 back;
     {
         CVec2 head;
@@ -107,16 +106,16 @@ bool CB3TableComponent::PrepareSplitBackground(const void *a, const void *b, con
         m_panel = panel;
         pos.x = 0.0f;
         pos.y = 0.0f;
-        panel->SetupPanelEx(&head, &pos, &back, 0x1E, 0);
+        panel->SetupPanelEx(&head, &pos, &back, FEPANEL_LINES | FEPANEL_SMALL | FEPANEL_OPEN_END, 0);
     }
     {
         back = *size;
-        CVec2 *r = FeTextCharSize(m_text, &cs, 0);
-        back.y = r->y;
+        CVec2 *line = FeTextCharSize(m_text, &lineSize, 0);
+        back.y = line->y;
         CFeSpriteSetup *strip = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
         m_headingStrip = strip;
         CVec2 zero(0.0f, 0.0f);
-        strip->SetupPanelEx(anchor, &zero, &back, 0x1D, 0);
+        strip->SetupPanelEx(anchor, &zero, &back, FEPANEL_LINES | FEPANEL_SMALL | FEPANEL_OPEN_START, 0);
     }
     return true;
 }
@@ -126,40 +125,41 @@ extern float g_hudGridTop;             // 0x0054F394
 struct CHudSprite;
 void DrawSplitBar(CHudSprite *spr, void *ctx);        // 0x48430
 
-extern int  g_feArrowsEnabled;                // 0x004A1D70 (the `a` of the last PrepareRowBackgrounds: arrows wanted)
+extern int  g_feArrowsEnabled;                // 0x004A1D70 (the `arrows` of the last PrepareRowBackgrounds)
 
 // FUNCTION: 0x000ecb60 ?PrepareRowBackgrounds@CB3TableComponent@@QAE_NPAX0H0_NPBX2@Z
-// Opens the table with one bar per line, from line 1 when `flag` is clear, and with `a` two arrows at its right, at the
-// top and at the bottom, which say that the list can be scrolled. c = anchor, b = size, d = pivot, e = the text,
-// f = room for the bars' sprites. The locals of the loop and the two blocks must stay.
-bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, bool flag, const void *e, const void *f)
+// Opens the table with one bar per line, from line 0 with `fromFirst`, else from line 1, and with `arrows` two arrows at its
+// right, at the top and at the bottom, which say that the list can be scrolled. `bars` = room for the bars' sprites.
+// The locals of the loop and the two blocks must stay.
+bool CB3TableComponent::PrepareRowBackgrounds(void *anchorArg, void *sizeArg, int arrows, void *pivotArg, bool fromFirst, const void *grid, const void *bars)
 {
     CONV_STACK_THIS();
-    CONV_STACK(c);
-    CONV_STACK(d);
-    CONV_STACK(flag);
-    CONV_STACK(e);
-    CONV_STACK(f);
-    const CVec2 *size = (const CVec2 *)b;
-    const CVec2 *anchor = (const CVec2 *)c;
-    const CVec2 *pivot = (const CVec2 *)d;
-    g_feArrowsEnabled = a;
+    CONV_STACK(anchorArg);
+    CONV_STACK(pivotArg);
+    CONV_STACK(fromFirst);
+    CONV_STACK(grid);
+    CONV_STACK(bars);
+    const CVec2 *size = (const CVec2 *)sizeArg;
+    const CVec2 *anchor = (const CVec2 *)anchorArg;
+    const CVec2 *pivot = (const CVec2 *)pivotArg;
+    g_feArrowsEnabled = arrows;
     m_active = true;
     m_0B = false;
     int first = 1;
     int root = g_feFade.m_texDict.m_textureId;
     m_flags = PANEL | BARS;
-    if (flag) {
+    if (fromFirst) {
         first = 0;
         m_flags = PANEL | BARS | BARS_FROM_FIRST;
     }
     m_headingPanel = 0;
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     m_text = text;
-    text->SetupAnchoredRect(e, anchor, &g_feFade.m_black, pivot, size);
-    m_bars = (CFeSpriteDef **)f;
+    text->SetupAnchoredRect(grid, anchor, &g_feFade.m_black, pivot, size);
+    m_bars = (CFeSpriteDef **)bars;
+    // a bar behind each line, as high as the line
     int i = first;
-    m_table = (CFeGrid *)e;
+    m_table = (CFeGrid *)grid;
     if (i < m_table->rows) {
         CVec4 white;
         white.x = 1.0f;
@@ -192,6 +192,7 @@ bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, 
             i++;
         } while (i < m_table->rows);
     }
+    // the arrows to the right of the bars
     if (g_feArrowsEnabled) {
         CTexture *arrow = g_feTextures->Find("CarArrow");
         m_arrow0 = 0;
@@ -244,7 +245,7 @@ bool CB3TableComponent::OpenHeadingAndBars(const void *list, const CVec2 *anchor
             CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
             m_headingPanel = panel;
             CVec2 zero(0.0f, 0.0f);
-            panel->SetupPanelEx(&head, &zero, &sz, 0x1B, 0);    // anchor, pivot, size
+            panel->SetupPanelEx(&head, &zero, &sz, FEPANEL_BOX, 0);    // anchor, pivot, size
         } else {
             CFeSpriteDef *s = g_feFade.m_texDict.Alloc(root, m_layer);
             m_bars[i - 1] = s;
@@ -298,9 +299,9 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
         m_panel = back;
         if (m_flags & PANEL_FITS_TEXT)
-            back->SetupPanelEx(anchor, pivot, &m_text->size, 0x1F, 0);
+            back->SetupPanelEx(anchor, pivot, &m_text->size, FEPANEL_SMALL_BOX, 0);
         else
-            back->SetupPanelEx(anchor, pivot, size, 0x1F, 0);
+            back->SetupPanelEx(anchor, pivot, size, FEPANEL_SMALL_BOX, 0);
     }
     return true;
 }
@@ -487,7 +488,7 @@ void CB3TableComponent::FitToText()
         if (flags & PANEL_FITS_TEXT) {
             CFeSpriteDef *text = m_text;
             CVec2 zero(0.0f, 0.0f);
-            ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&text->pos, &zero, &text->size, 0x1F, 0);
+            ((CFeSpriteSetup *)m_panel)->SetupPanelEx(&text->pos, &zero, &text->size, FEPANEL_SMALL_BOX, 0);
             return;
         }
         if (flags & BARS) {
@@ -530,7 +531,7 @@ void CB3TableComponent::FitToText()
 }
 
 // FUNCTION: 0x000ed8a0
-// Shows which way the list can be scrolled: 0 = both arrows bright, 1 = only the upper one, 2 = only the lower one.
+// Shows which way the list can be scrolled (ARROWS_).
 void CB3TableComponent::SetArrows(int which)
 {
     CVec4 on;
@@ -545,15 +546,15 @@ void CB3TableComponent::SetArrows(int which)
     dim.w = 0.5f;
     if (g_feArrowsEnabled) {
         switch (which) {
-        case 0:
+        case ARROWS_BOTH:
             m_arrow0->colour = on;
             m_arrow1->colour = on;
             break;
-        case 1:
+        case ARROWS_UP:
             m_arrow0->colour = on;
             m_arrow1->colour = dim;
             break;
-        case 2:
+        case ARROWS_DOWN:
             m_arrow0->colour = dim;
             m_arrow1->colour = on;
             break;

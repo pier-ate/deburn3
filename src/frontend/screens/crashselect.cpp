@@ -121,14 +121,14 @@ static __forceinline void StartSetImage(CFeSprite *spr, const CVec2 &pos, const 
 }
 
 static __forceinline void StartSetupBar(CFeSpriteSetup *bar, const CVec2 *anchor, const CVec2 *pivot,
-                                        float width, float a, float b, const CVec4 *colour)
+                                        float width, float left, float right, const CVec4 *colour)
 {
     CVec2 size(width, g_barHeight);
     // ONLY-MATCHING: the ternary decides nothing, both arms are the same.
-    bar->invSize = CVec2(a > b ? 1.0f / size.x : 1.0f / size.x, 1.0f / size.y);
+    bar->invSize = CVec2(left > right ? 1.0f / size.x : 1.0f / size.x, 1.0f / size.y);
     float *range = (float *)&bar->drawData;     // both ends must go through one pointer
-    range[0] = a;
-    range[1] = b;
+    range[0] = left;
+    range[1] = right;
     bar->pos = *anchor - size * *pivot;
     bar->size = size;
     bar->colour = *colour;
@@ -148,8 +148,8 @@ static __forceinline void StartSlideBar(CB3ScrollVSelectComponent *w, float t)
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * krRowPitch + w->m_top);
     float gain = *(MATCH_VOLATILE float *)&w->m_pivotX;     // ONLY-MATCHING: volatile, so it is loaded before m_x
-    float a = w->m_x - gain * rowTop;
-    StartSetupBar((CFeSpriteSetup *)w->m_bar, &anchor, &pivot, 640.0f + diff, a, slid, &g_feFade.m_white);
+    float left = w->m_x - gain * rowTop;
+    StartSetupBar((CFeSpriteSetup *)w->m_bar, &anchor, &pivot, 640.0f + diff, left, slid, &g_feFade.m_white);
 }
 
 static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeListPos *list, CMenuItem *items, int tex)
@@ -207,9 +207,9 @@ static __forceinline void SetItem(CB3CrashJunctionSelectPage::Item *item, const 
 
 // FUNCTION: 0x00073ce0 ?Start@CB3CrashJunctionSelectPage@@QAE_N_NHHH@Z
 // Opens the screen: the 100 junctions (after an optional "random" row) with their texts and lock flags, the title
-// (one of three, or "SELECT JUNCTION <a + 1>" for a round of a crash party), the menu bar and the prompts.
-// `flag` adds the "random" row; (b, c) are the halves of the id that gets the cursor.
-bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
+// (one of three, or "SELECT JUNCTION <round + 1>" for a round of a crash party; -1: none), the menu bar and the prompts.
+// (idLow, idHigh) are the halves of the id of the junction that gets the cursor.
+bool CB3CrashJunctionSelectPage::Start(bool withRandomRow, int round, int idLow, int idHigh)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
@@ -220,9 +220,10 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     m_picked = 0;
-    m_hasRandomRow = flag;
+    m_hasRandomRow = withRandomRow;
+    // The rows.
     int index = 0;
-    if (flag) {
+    if (withRandomRow) {
         const UTF16 *any = g_textBank->strings[TEXT_RANDOM];
         m_texts[index] = any;
         index++;
@@ -234,33 +235,35 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
         m_texts[index] = text;
         SetItem(&m_items[index], text, IsLocked(i));
         const int *idw = (const int *)&g_crashEventIds[i];
-        if (b == idw[0] && c == idw[1])
+        if (idLow == idw[0] && idHigh == idw[1])
             m_picked = index;
         index++;
     }
 
-    if (a == -1) {
+    // The title.
+    if (round == -1) {
         if (g_gameMode == GAMEMODE_MULTIPLAYER) {
             if (g_twoPlayerMode != MULTI_DOUBLE_IMPACT)
-                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_TEAM_CRUSH]);
+                g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_TEAM_CRUSH]);
             else
-                g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_DOUBLE_IMPACT]);
+                g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_DOUBLE_IMPACT]);
         } else {
-            g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_JUNCTION_SELECTION]);
+            g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_JUNCTION_SELECTION]);
         }
     } else {
         const UTF16 *fmt = g_textBank->strings[TEXT_SELECT_JUNCTION];
         int length = WStrLen(fmt);
         UTF16 *buf = g_feFade.m_strings.m_next;
         g_feFade.m_strings.m_next = buf + length + 4;
-        struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
+        struct { UTF16 digits[0x1E]; const UTF16 *str; } roundText;
         char number[0x20];
-        t.str = 0;
-        sprintf(number, "%d", a + 1);
-        Utf8ToUnicode(number, t.empty, 0x1E);
-        WStrFormat(buf, fmt, t.str ? t.str : t.empty, 0, 0, 0);
-        g_widgetMgr.m_heading.SetText(0xE, buf);
+        roundText.str = 0;
+        sprintf(number, "%d", round + 1);
+        Utf8ToUnicode(number, roundText.digits, 0x1E);
+        WStrFormat(buf, fmt, roundText.str ? roundText.str : roundText.digits, 0, 0, 0);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, buf);
     }
+    // The scrolling menu.
     StartSetList(&m_list, m_picked, index);
     StartScrollSetup(&g_widgetMgr.m_scrollVSelect, &m_list, (CMenuItem *)&m_items[0], g_feFade.m_texDict.m_textureId);
 #if defined(_M_IX86) && _MSC_VER < 1400
@@ -271,7 +274,7 @@ bool CB3CrashJunctionSelectPage::Start(bool flag, int a, int b, int c)
     }
 #endif
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x111, 3);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;
 }
@@ -288,7 +291,7 @@ void CB3CrashJunctionSelectPage::Update()
         if (!m_items[pos].locked) {
             m_picked = pos;
             g_feFade.m_pad = g_game.input.acceptPad;
-            g_feFade.m_result = 0;
+            g_feFade.m_result = CFeFade::RESULT_DONE_0;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -297,7 +300,7 @@ void CB3CrashJunctionSelectPage::Update()
         }
     }
     if (g_game.input.MenuBack(0)) {
-        g_feFade.m_result = 3;
+        g_feFade.m_result = CFeFade::RESULT_BACK;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -312,14 +315,14 @@ void CB3CrashJunctionSelectPage::Update()
         if (!m_list.Next())
             return;
     }
-    CB3PromptsComponent &w = g_widgetMgr.m_prompts;
+    CB3PromptsComponent &prompts = g_widgetMgr.m_prompts;
     if (m_items[m_list.pos].locked) {
-        unsigned __int64 mask = w.m_prompts & ~0x10ULL;
-        w.SetPrompts(mask, 3);
+        unsigned __int64 mask = prompts.m_prompts & ~0x10ULL;       // without HINT_CONTINUE
+        prompts.SetPrompts(mask, PADARROW_UP_DOWN);
         g_sfx.PlayVertical();
     } else {
-        unsigned __int64 mask = w.m_prompts | 0x10;
-        w.SetPrompts(mask, 3);
+        unsigned __int64 mask = prompts.m_prompts | HINT_CONTINUE;
+        prompts.SetPrompts(mask, PADARROW_UP_DOWN);
         g_sfx.PlayVertical();
     }
 }
@@ -345,36 +348,36 @@ static __forceinline UTF16 *AllocFeText(int count)
 }
 
 // FUNCTION: 0x00074680
-// Builds "<[-]index + 1>. <name>" in the front-end text heap and returns it; the name is text 0x5AD +
-// index (0x47B for a negative index). The unused parameter must stay.
+// Builds "<[-]index + 1>. <name>" in the front-end text heap and returns it; the name is text TEXT_CRASH_EVENT_NAME +
+// index ("invalid game id" for a negative index). The unused parameter must stay.
 UTF16 *__fastcall FormatCrashEventText(int unused, int index)
 {
     const UTF16 *name = g_textBank->strings[index >= 0 ? index + TEXT_CRASH_EVENT_NAME : TEXT_LOBBY_INVALID_GAME_ID];
     UTF16 *buf = AllocFeText(WStrLen(name) + 6);
-    UTF16 *p = buf;
+    UTF16 *out = buf;
     int number = index + 1;
     if (number < 0) {
         number = -number;
-        *p++ = g_minusSign;
+        *out++ = g_minusSign;
     }
-    const UTF16 *s = (const UTF16 *)L". ";
-    p = IntToWStr(p, number, 0, 0);
-    while (*p)
-        p++;
-    *p = *s;
-    while (*s) {
-        s++;
-        p++;
-        *p = *s;
+    const UTF16 *separator = (const UTF16 *)L". ";
+    out = IntToWStr(out, number, 0, 0);
+    while (*out)
+        out++;
+    *out = *separator;
+    while (*separator) {
+        separator++;
+        out++;
+        *out = *separator;
     }
-    const UTF16 *n = name;
-    while (*p)
-        p++;
-    *p = *n;
-    while (*n) {
-        n++;
-        p++;
-        *p = *n;
+    const UTF16 *nameChar = name;
+    while (*out)
+        out++;
+    *out = *nameChar;
+    while (*nameChar) {
+        nameChar++;
+        out++;
+        *out = *nameChar;
     }
     return buf;
 }

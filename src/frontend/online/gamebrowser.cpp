@@ -80,6 +80,7 @@ inline float UnplacedConstants264(float r) { return r * krHeadingIndent + r * kr
 
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids: the kinds of cars a game allows, then the table's captions
 #include "frontend/fetextures.h"                // g_lobbyIconsTexture
+#include "frontend/online/gameoptions.h"        // CB3OnlineGameOptionsPage::EMode
 
 // FUNCTION: 0x000a9560 ?HasRoom@CB3OnlineOptimatchMenuPage@@
 // Whether the game in a row still has room. Must be `extern inline`: it decides Update's code around the call.
@@ -123,12 +124,13 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
     m_statusText = statusText;
     m_mode = mode;
     m_filter = filter;
-    if (mode == 1)
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_QUICK_MATCH]);
+    // The heading and the text "retrieving games".
+    if (mode == MODE_QUICK_MATCH)
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_QUICK_MATCH]);
     else
-        g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_OPTIMATCH]);
+        g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_OPTIMATCH]);
     g_widgetMgr.m_background.Open(0);
-    g_widgetMgr.m_prompts.Prepare(0x41, 0);
+    g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_FRIENDS, 0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     OnlineInitTable(this);
@@ -140,6 +142,7 @@ __declspec(noinline) bool CB3OnlineOptimatchMenuPage::Activate(int mode, void *f
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_gameBrowserPanelPivot,
                                       &kPanelSize, (int)g_textBank->strings[TEXT_RETRIEVING_GAMES], krMessageTextHeight, true,
                                       krTextExtentX, 0x67, 0);
+    // An empty list, and the request for the games.
     m_state = STATE_SEARCHING;
     m_cursor.pos = 0;
     m_cursor.count = 1;
@@ -193,7 +196,7 @@ void CB3OnlineOptimatchMenuPage::ShowLobbyError(int errorCode)
     }
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    FE_SET_PROMPT_DIRECT(2, g_textBank->strings[g_netSession.ErrorTextId(errorCode)], 0, false);
+    FE_SET_PROMPT_DIRECT(MSGBOX_OK, g_textBank->strings[g_netSession.ErrorTextId(errorCode)], ANSWER_OK, false);
 }
 
 // FUNCTION: 0x000a99f0 ?OnlineListGames@@YA_NHPAVCB3OnlineOptimatchMenuPage@@@Z
@@ -238,22 +241,23 @@ union SOnlineTrackRef
 // FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NPBDHHIHHHHHHHHHEPAVCB3OnlineOptimatchMenuPage@@@Z
 // Callback of the game-list query: filters one found session (video format, whom its owner lets in, full, flags,
 // the player's own wishes) and adds it to the entries. After nine it compares with a tenth that does not exist: it lies in
-// m_cursor and the first labels, which a further game can overwrite. Mode 1 joins the first game that gets this far.
+// m_cursor and the first labels, which a further game can overwrite. QUICK MATCH joins the first game that gets this far.
 // `diff` is how far the game's rank is from the player's own.
 // Returns false once the join progress is shown (stop listing), true to continue.
-// `kind` must be signed for the shift, the entry written as full member paths.
-bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
-                   int maxPlayers, int roomId, int kind, int cls, int trackHi, int trackExtra, int crashEventHi,
+// `format` must be signed for the shift, the entry written as full member paths.
+bool OnlineAddGame(const char *name, int id, int trackLo, unsigned rank, int gameMode, int players,
+                   int maxPlayers, int roomId, int format, int limits, int trackHi, int trackExtra, int crashEventHi,
                    unsigned char flags, CB3OnlineOptimatchMenuPage *screen)
 {
-    if ((signed char)kind != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
+    // The same video format, not full, no password.
+    if ((signed char)format != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
         return true;
-    unsigned group = (kind >> 24) & 0xFF;
-    unsigned type = cls & 0xFF;
+    unsigned language = (format >> 24) & 0xFF;
+    unsigned rankLimit = limits & 0xFF;
     unsigned ownRank = screen->m_ownRank;
-    unsigned diff = ownRank > value ? ownRank - value : value - ownRank;
-    int ref = (int)screen->m_entries[screen->m_cur].rankDifference;
-    unsigned other = (int)ownRank > ref ? ownRank - ref : ref - ownRank;
+    unsigned diff = ownRank > rank ? ownRank - rank : rank - ownRank;
+    int entryDiff = (int)screen->m_entries[screen->m_cur].rankDifference;
+    unsigned other = (int)ownRank > entryDiff ? ownRank - entryDiff : entryDiff - ownRank;
     if (diff > other)
         return true;
     if (flags & 1)
@@ -262,42 +266,44 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
         return true;
     if (players == maxPlayers)
         return true;
-    if (flags & 2)
+    if (flags & GAMEFLAG_PASSWORD)
         return true;
-    switch (type) {
-    case 1:
+    // Whom the game's owner lets in. A player without a rank cannot join a game with a limit.
+    switch (rankLimit) {
+    case RANKLIMIT_1000:
         if (diff > 1000 || ownRank == 0)
             return true;
         break;
-    case 2:
+    case RANKLIMIT_2000:
         if (diff > 2000 || ownRank == 0)
             return true;
         break;
-    case 3:
+    case RANKLIMIT_5000:
         if (diff > 5000 || ownRank == 0)
             return true;
         break;
     }
-    if (screen->m_mode == 0) {
-        const SLobbyFilter *f = (const SLobbyFilter *)screen->m_filter;
-        switch (f->rankLimit) {
-        case 1:
+    // The player's own wishes: rank, mode, language.
+    if (screen->m_mode == CB3OnlineOptimatchMenuPage::MODE_OPTIMATCH) {
+        const SLobbyFilter *filter = (const SLobbyFilter *)screen->m_filter;
+        switch (filter->rankLimit) {
+        case RANKLIMIT_1000:
             if (diff > 1000)
                 return true;
             break;
-        case 2:
+        case RANKLIMIT_2000:
             if (diff > 2000)
                 return true;
             break;
-        case 3:
+        case RANKLIMIT_5000:
             if (diff > 5000)
                 return true;
             break;
         }
-        int want = f->gameMode;     // 5 = any
-        if (want != 5 && want != level)
+        int wantedMode = filter->gameMode;
+        if (wantedMode != CB3OnlineGameOptionsPage::MODE_ANY && wantedMode != gameMode)
             return true;
-        if (f->language != 0 && (unsigned)f->language != group && (f->language != 1 || group != 0))
+        if (filter->language != 0 && (unsigned)filter->language != language && (filter->language != 1 || language != 0))
             return true;
     }
     SOnlineTrackRef track;
@@ -306,17 +312,18 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
     track.w.extra = trackExtra;
     if (g_game.trackList.Find(track.id) < 0)
         return true;
+    // The game fits: into the next entry.
     SOnlineGameEntry e;
     e.m_gameId = id;
     strncpy(e.name, name, 0x20);
     e.m_crashEventHi = crashEventHi;
     e.maxPlayers = maxPlayers;
-    e.m_gameMode = level;
+    e.m_gameMode = gameMode;
     e.players = players;
     *(SOnlineTrackWords *)&e.m_trackLo = track.w;
     e.rankDifference = diff;
     e.m_roomId = roomId;
-    e.m_carClass = (cls >> 8) & 0xFF;
+    e.m_carClass = (limits >> 8) & 0xFF;
     // ONLY-MATCHING: the ternary decides nothing, both arms are the same.
     if (screen->m_cur == 9 &&
         CompareGameEntries(&e, screen ? &screen->m_entries[9] : &screen->m_entries[9]) >= 0)
@@ -328,7 +335,7 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
         screen->m_count++;
         screen->m_cur = row + 1;
     }
-    if (screen->m_mode == 1 && screen->ShowJoinProgress(row))
+    if (screen->m_mode == CB3OnlineOptimatchMenuPage::MODE_QUICK_MATCH && screen->ShowJoinProgress(row))
         return false;
     return true;
 }
@@ -349,8 +356,8 @@ static __forceinline void ResultsPrompt(unsigned __int64 flags, int c)
 
 #pragma inline_depth(1)     // must stay: the helpers above are inlined, SetRowMode/Label/Count are not
 // FUNCTION: 0x000a9d10 ?ShowResults@CB3OnlineOptimatchMenuPage@@
-// Called when the game-list query has finished. Without games it shows the "no games" text box and goes to
-// state 2; otherwise (unless the screen is in mode 1) it sorts the entries, fills the nine rows,
+// Called when the game-list query has finished. Without games it shows the "no games" text box
+// (STATE_NO_GAMES); otherwise, unless this is a QUICK MATCH, it sorts the entries, fills the nine rows,
 // opens the list and scroll bar and highlights the selected row. The "Select" prompt is only there when that game has room.
 bool CB3OnlineOptimatchMenuPage::ShowResults()
 {
@@ -378,8 +385,9 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         ResultsPrompt(0x4000000041ULL, 0);
         return true;
     }
-    if (m_mode == 1)
+    if (m_mode == MODE_QUICK_MATCH)
         return true;
+    // The table with its cursor bar and scroll bar, in place of the text box.
     m_state = STATE_BROWSING;
     if (g_widgetMgr.m_text.m_active) {
         g_widgetMgr.m_text.Release();
@@ -396,6 +404,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         g_widgetMgr.m_table.FitToText();
         g_widgetMgr.m_scrollBar.Init(&kScrollPosition, &kScrollBarPivot, &m_cursor, krSessionScrollHeight);
     }
+    // The rows with a game, then the empty ones.
     qsort(m_entries, m_count, sizeof(SOnlineGameEntry), CompareGameEntries);
     int i;
     for (i = 0; i < m_count; i++) {
@@ -417,13 +426,14 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         m_cells[i + 1][COL_PLAYERS].measure = 0;
     }
     g_widgetMgr.m_table.FitToText();
-    unsigned short s = m_cursor.pos;
-    int old = s;
+    // The cursor stays inside the list; its row gets the colour of a selected one.
+    unsigned short pos = m_cursor.pos;
+    int old = pos;
     int count = m_count;
     m_cursor.count = count;
     if (old >= count)
-        s = count - 1;
-    m_cursor.pos = s;
+        pos = count - 1;
+    m_cursor.pos = pos;
     if (old != -1) {
         int k = 0;
         // ONLY-MATCHING: `labels` is set twice to the same address, the second time by a ternary with equal arms.
@@ -442,11 +452,11 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
     if (m_entries[m_cursor.pos].players < m_entries[m_cursor.pos].maxPlayers) {
         if (prompt->m_active)
             prompt->Release();
-        ResultsPrompt(0x145, 3);
+        ResultsPrompt(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     } else {
         if (prompt->m_active)
             prompt->Release();
-        ResultsPrompt(0x141, 3);
+        ResultsPrompt(HINT_BACK | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     }
     return true;
 }
@@ -584,8 +594,8 @@ static __forceinline void JoinSfxMove() { g_sfx.PlayVertical(); }
 static __forceinline void JoinSfxJoined() { g_sfx.PlayJoinedGame(); }
 
 // FUNCTION: 0x000aa4d0 ?Update@CB3OnlineOptimatchMenuPage@@
-// Per-frame update, by state. To join a game: SEARCHING, BROWSING, JOIN_CHOSEN, ENTERING_ROOM, JOINING, done (result 1). When no
-// game was found: NO_GAMES, LISTING_ROOMS, TRYING_ROOMS, and result 0x2D opens the screen that makes a game.
+// Per-frame update, by state. To join a game: SEARCHING, BROWSING, JOIN_CHOSEN, ENTERING_ROOM, JOINING, done. When no
+// game was found: NO_GAMES, LISTING_ROOMS, TRYING_ROOMS, and RESULT_CREATE_GAME opens the screen that makes a game.
 void CB3OnlineOptimatchMenuPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
@@ -594,7 +604,7 @@ void CB3OnlineOptimatchMenuPage::Update()
     switch (m_state) {
     case STATE_SEARCHING:
         switch (lobby->GetLobbyStatus()) {
-        case 1: {
+        case LOBBYREQ_FAILED: {
             int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
@@ -618,7 +628,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             return;
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = 3;
+            g_feFade.m_result = CFeFade::RESULT_BACK;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -626,7 +636,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             return;
         }
         if (g_game.input.MenuPressedY(0)) {
-            g_feFade.m_result = 0x24;
+            g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -643,9 +653,9 @@ void CB3OnlineOptimatchMenuPage::Update()
         if (!((g_game.input.MenuUp(0) && list->Prev()) || (g_game.input.MenuDown(0) && list->Next())))
             return;
         if (HasRoom(m_cursor.pos))
-            g_widgetMgr.m_prompts.SetPrompts(0x145, 3);
+            g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
         else
-            g_widgetMgr.m_prompts.SetPrompts(0x141, 3);
+            g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
         for (int k = 0; k < COLS; k++) {
             Label((prev + 1) * 5 + k).colour = g_feFade.colour;
             Label((m_cursor.pos + 1) * 5 + k).colour = g_feFade.m_selected;
@@ -657,7 +667,7 @@ void CB3OnlineOptimatchMenuPage::Update()
     }
     case STATE_NO_GAMES:
         switch (lobby->GetLobbyStatus()) {
-        case 1: {
+        case LOBBYREQ_FAILED: {
             int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
@@ -666,11 +676,11 @@ void CB3OnlineOptimatchMenuPage::Update()
         }
         }
         if (g_game.input.MenuBack(0)) {
-            g_feFade.m_result = 0x18;
+            g_feFade.m_result = CFeFade::RESULT_LEAVE_LIST;
             goto startTail;
         }
         if (g_game.input.MenuPressedY(0)) {
-            g_feFade.m_result = 0x24;
+            g_feFade.m_result = CFeFade::RESULT_FRIENDS_LIST;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_BACK;
@@ -711,7 +721,7 @@ void CB3OnlineOptimatchMenuPage::Update()
         return;
     }
     case STATE_JOIN_CHOSEN:
-        if (lobby->GetLobbyStatus() != 2)
+        if (lobby->GetLobbyStatus() != LOBBYREQ_DONE)
             return;
         g_netSession.m_lobby.SelectRoom(m_roomId);
         MenuFlowRoom() = m_roomId;
@@ -719,14 +729,14 @@ void CB3OnlineOptimatchMenuPage::Update()
         return;
     case STATE_JOINING:
         switch (lobby->GetLobbyStatus()) {
-        case 0:
+        case LOBBYREQ_PENDING:
             return;
-        case 2:
+        case LOBBYREQ_DONE:
             if (!g_netSession.IsOnlineFlag5())
                 return;
             if (!(g_netSession.FindFreeSlot() > -1))
                 return;
-            g_feFade.m_result = 1;
+            g_feFade.m_result = CFeFade::RESULT_DONE;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -734,7 +744,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             PlayFeStartSound();
             JoinSfxJoined();
             return;
-        case 1: {
+        case LOBBYREQ_FAILED: {
             int code = g_netSession.m_lobby.m_lastError;
             g_netSession.m_lobby.m_failed = false;
             g_netSession.m_lobby.m_busy = false;
@@ -747,11 +757,11 @@ void CB3OnlineOptimatchMenuPage::Update()
     case STATE_ENTERING_ROOM:
     case STATE_TRYING_ROOMS:
         switch (lobby->GetLobbyStatus()) {
-        case 0:
+        case LOBBYREQ_PENDING:
             return;
-        case 2:
+        case LOBBYREQ_DONE:
             if (m_state == STATE_TRYING_ROOMS) {
-                g_feFade.m_result = 0x2D;
+                g_feFade.m_result = CFeFade::RESULT_CREATE_GAME;
             startTail:
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
@@ -766,9 +776,9 @@ void CB3OnlineOptimatchMenuPage::Update()
             g_netSession.m_lobby.Join(&m_request);
             m_state = STATE_JOINING;
             return;
-        case 1: {
+        case LOBBYREQ_FAILED: {
             m_roomIndex++;
-            if (m_state == STATE_TRYING_ROOMS &&m_idCount > m_roomIndex) {
+            if (m_state == STATE_TRYING_ROOMS && m_idCount > m_roomIndex) {
                 m_roomId = m_ids[m_roomIndex];
                 g_netSession.m_lobby.SelectRoom(m_roomId);
                 MenuFlowRoom() = m_roomId;
@@ -879,35 +889,35 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
 }
 
 // FUNCTION: 0x000ab130 ?SetRowMode@CB3OnlineOptimatchMenuPage@@
-// Sets the third cell of a table row, the name of the game's mode; any other number (5 = none) empties the cell.
-void CB3OnlineOptimatchMenuPage::SetRowMode(int row, int headerKind)
+// Sets the third cell of a table row, the name of the game's mode; any other number (MODE_NONE) empties the cell.
+void CB3OnlineOptimatchMenuPage::SetRowMode(int row, int gameMode)
 {
-    Cell(row * 5 + 7).measure = (PTableCellCb)FeGetCellTextSize;
-    Cell(row * 5 + 7).draw = (PTableCellCb)DrawFeCellFitB;
-    switch (headerKind) {
-    case 0:
-        Label(row * 5 + 7).text = g_textBank->strings[TEXT_MODE_SINGLE_RACE];
+    Cell(row * 5 + 5 + COL_MODE).measure = (PTableCellCb)FeGetCellTextSize;
+    Cell(row * 5 + 5 + COL_MODE).draw = (PTableCellCb)DrawFeCellFitB;
+    switch (gameMode) {
+    case CB3OnlineGameOptionsPage::MODE_RACE:
+        Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_SINGLE_RACE];
         break;
-    case 1:
-        Label(row * 5 + 7).text = g_textBank->strings[TEXT_MODE_ROAD_RAGE];
+    case CB3OnlineGameOptionsPage::MODE_ROAD_RAGE:
+        Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_ROAD_RAGE];
         break;
-    case 4:
-        Label(row * 5 + 7).text = g_textBank->strings[TEXT_MODE_PARTY_CRASH];
+    case CB3OnlineGameOptionsPage::MODE_PARTY_CRASH:
+        Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_PARTY_CRASH];
         break;
-    case 3:
-        Label(row * 5 + 7).text = g_textBank->strings[TEXT_MODE_DOUBLE_IMPACT];
+    case CB3OnlineGameOptionsPage::MODE_DOUBLE_IMPACT:
+        Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_DOUBLE_IMPACT];
         break;
-    case 2:
-        Label(row * 5 + 7).text = g_textBank->strings[TEXT_MODE_TEAM_CRUSH];
+    case CB3OnlineGameOptionsPage::MODE_TEAM_CRUSH:
+        Label(row * 5 + 5 + COL_MODE).text = g_textBank->strings[TEXT_MODE_TEAM_CRUSH];
         break;
-    case 5:
-        Label(row * 5 + 7).text = 0;
-        Cell(row * 5 + 7).draw = 0;
-        Cell(row * 5 + 7).measure = 0;
+    case CB3OnlineGameOptionsPage::MODE_NONE:
+        Label(row * 5 + 5 + COL_MODE).text = 0;
+        Cell(row * 5 + 5 + COL_MODE).draw = 0;
+        Cell(row * 5 + 5 + COL_MODE).measure = 0;
         break;
     default:
-        Cell(row * 5 + 7).draw = 0;
-        Cell(row * 5 + 7).measure = 0;
+        Cell(row * 5 + 5 + COL_MODE).draw = 0;
+        Cell(row * 5 + 5 + COL_MODE).measure = 0;
         break;
     }
 }
@@ -917,13 +927,13 @@ void CB3OnlineOptimatchMenuPage::SetRowMode(int row, int headerKind)
 void CB3OnlineOptimatchMenuPage::SetRowCarClass(int row, int textIndex)
 {
     if (textIndex == -1) {
-        Cell(row * 5 + 8).measure = 0;
-        Cell(row * 5 + 8).draw = 0;
+        Cell(row * 5 + 5 + COL_CAR_CLASS).measure = 0;
+        Cell(row * 5 + 5 + COL_CAR_CLASS).draw = 0;
         return;
     }
-    Label(row * 5 + 8).text = g_textBank->strings[g_onlineRowTexts[textIndex]];
-    Cell(row * 5 + 8).measure = (PTableCellCb)FeGetCellTextSize;
-    Cell(row * 5 + 8).draw = (PTableCellCb)DrawFeCellFitB;
+    Label(row * 5 + 5 + COL_CAR_CLASS).text = g_textBank->strings[g_onlineRowTexts[textIndex]];
+    Cell(row * 5 + 5 + COL_CAR_CLASS).measure = (PTableCellCb)FeGetCellTextSize;
+    Cell(row * 5 + 5 + COL_CAR_CLASS).draw = (PTableCellCb)DrawFeCellFitB;
 }
 
 // FUNCTION: 0x000ab2a0 ?SetRowCount@CB3OnlineOptimatchMenuPage@@
@@ -931,15 +941,15 @@ void CB3OnlineOptimatchMenuPage::SetRowCarClass(int row, int textIndex)
 void CB3OnlineOptimatchMenuPage::SetRowCount(int cur, int max, int row)
 {
     if (cur == -1) {
-        Cell(row * 5 + 9).draw = 0;
-        Cell(row * 5 + 9).measure = 0;
+        Cell(row * 5 + 5 + COL_PLAYERS).draw = 0;
+        Cell(row * 5 + 5 + COL_PLAYERS).measure = 0;
         return;
     }
     char text[8];
     _snprintf(text, 6, "%d/%d", cur, max);
     Utf8ToUnicode(text, m_rowText[row], 6);
-    Cell(row * 5 + 9).draw = (PTableCellCb)DrawFeCellFitB;
-    Cell(row * 5 + 9).measure = (PTableCellCb)FeGetCellTextSize;
+    Cell(row * 5 + 5 + COL_PLAYERS).draw = (PTableCellCb)DrawFeCellFitB;
+    Cell(row * 5 + 5 + COL_PLAYERS).measure = (PTableCellCb)FeGetCellTextSize;
 }
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====

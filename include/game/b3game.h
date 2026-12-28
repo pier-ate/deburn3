@@ -38,9 +38,28 @@ struct CSeriesView
     int         totalTakedowns;         // +0x54 (0x4D5264)
 };
 
+// CB3Game::loadStep: what the program loads at the start. Most steps start to read a file that the next one waits for.
+enum EGameLoadStep
+{
+    GAMELOAD_DISC         = 1,          // wait until the disc can be read
+    GAMELOAD_TEXTURES     = 2,          // the shared textures
+    GAMELOAD_TEXTS        = 3,
+    GAMELOAD_CAR_LIST     = 4,
+    GAMELOAD_TRACK_LIST   = 5,
+    GAMELOAD_PROGRESSION  = 6,          // the events of the World Tour
+    GAMELOAD_COUNT_EVENTS = 7,
+    GAMELOAD_PROFILE      = 8,          // an empty profile and empty records; also the water and glass textures
+    GAMELOAD_SOUND        = 9,
+    GAMELOAD_NETWORK      = 10,
+    GAMELOAD_LOGIN_ICON   = 11,         // of the online account
+    GAMELOAD_WAIT_ICON    = 12,
+    GAMELOAD_CAR_PICTURES = 13,         // their directory
+    GAMELOAD_LAST         = 14          // the clocks, the flags and the tuning values; no file
+};
+
 struct CB3Game
 {
-    CB3Game() {}                        // must stay: it places g_game among the start-up objects; the real constructor 0x15790 is ConstructGame
+    CB3Game() {}                      // must stay: it places g_game among the start-up objects; the real constructor 0x15790 is ConstructGame
     char        pad0[0x702C];
     // CGameOptions (input/options.h) is 0x7000..0x7040; padRumble is its rumble[4] (+0x2C) and the
     // bytes after it (CB3MyBurnoutProfileState reads [0x13]).

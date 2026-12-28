@@ -20,6 +20,8 @@
 #include "core/consts/screen.h"
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
+#include "core/textids.h"
+#include "assets/idlist.h"              // REGION_
 #include "assets/events.h"
 #include "assets/trackregion.h"     // GetEventTrack/FindTrackIndex/GetTrackRegion inline twins
 #include "assets/vehicledb.h"
@@ -117,11 +119,11 @@ static inline CgsID EventId(int event)
 static inline int CourseStart(int region)
 {
     switch (region) {
-    case 0:
+    case REGION_US:
         return 0;
-    case 1:
+    case REGION_EU:
         return 6;
-    case 2:
+    case REGION_AS:
         return 14;
     }
     return 0;
@@ -130,11 +132,11 @@ static inline int CourseStart(int region)
 static inline int CourseCount(int region)
 {
     switch (region) {
-    case 0:
+    case REGION_US:
         return 6;
-    case 1:
+    case REGION_EU:
         return 8;
-    case 2:
+    case REGION_AS:
         return 4;
     }
     return 0;
@@ -247,24 +249,24 @@ int GetEventCourse(int event, int region)
 int EventKindText(int event)
 {
     switch (g_eventKinds[event]) {
-    case 0:
-        return 0xBDA;
-    case 1:
-        return 0xBDB;
-    case 2:
-        return 0xBDC;
-    case 3:
-        return 0xBDD;
-    case 4:
-        return 0xBDE;
-    case 5:
-        return 0xC28;
-    case 6:
-        return 0x9A9;
-    case 7:
-        return 0xB2E;
+    case EVENTKIND_COMPACT_SERIES:
+        return TEXT_COMPACT_SERIES;
+    case EVENTKIND_MUSCLE_SERIES:
+        return TEXT_MUSCLE_SERIES;
+    case EVENTKIND_COUPE_SERIES:
+        return TEXT_COUPE_SERIES;
+    case EVENTKIND_SPORTS_SERIES:
+        return TEXT_SPORTS_SERIES;
+    case EVENTKIND_SUPER_SERIES:
+        return TEXT_SUPER_SERIES;
+    case EVENTKIND_PREVIEW_LAP:
+        return TEXT_PREVIEW_LAP;
+    case EVENTKIND_SPECIAL_EVENT:
+        return TEXT_SPECIAL_EVENT;
+    case EVENTKIND_GOLD_MEDAL_GP:
+        return TEXT_GOLD_MEDAL_GP;
     }
-    return 0x15E;
+    return TEXT_COMPACT;
 }
 
 // FUNCTION: 0x00158260

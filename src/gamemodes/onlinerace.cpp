@@ -57,17 +57,17 @@
 #include "gamemodes/gamemode.h"
 
 // FUNCTION: 0x000298d0
-// Shared by the online race, road rage and co-op crash. The game may have another owner now: whoever waits as owner (state 3) or as guest
-// (state 4) changes over. A status from anyone but the new owner is dropped.
+// Shared by the online race, road rage and co-op crash. The game may have another owner now: whoever waits as owner or as guest
+// changes over. A status from anyone but the new owner is dropped.
 void CModeCRun::OnGameOwnerChanged(int, int newOwner)
 {
     switch (m_state) {
-    case 3:
-        m_state = 4;
+    case MODE_STATE_WAIT_INIT_HOST:
+        m_state = MODE_STATE_WAIT_INIT_CLIENT;
         break;
-    case 4:
+    case MODE_STATE_WAIT_INIT_CLIENT:
         if (g_netSession.IsGameOwner())
-            m_state = 3;
+            m_state = MODE_STATE_WAIT_INIT_HOST;
         break;
     }
     m_helloSent = false;
@@ -78,10 +78,10 @@ void CModeCRun::OnGameOwnerChanged(int, int newOwner)
 // FUNCTION: 0x00029920
 bool CB3OnlineSingleRaceLogic::Prepare()
 {
-    m_state = 1;
+    m_state = MODE_STATE_LAUNCH;
     g_frameTimerMode = 2;
     CStateMachine &flow = g_playerFlows[0];
-    flow.Notify(0xF, 0);
+    flow.Notify(CAMEVENT_INTRO, 0);
     m_crashNode[0] = 0;
     m_crashNode[1] = 0;
     m_statusArrived = false;
@@ -102,7 +102,7 @@ void CB3OnlineSingleRaceLogic::Update()
         m_state = MODE_STATE_LAUNCH;
         return;
     case MODE_STATE_LAUNCH:
-        g_musicPlayer.SetModeOol(4);
+        g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         if (UpdateLaunch(false, true))
             m_state = MODE_STATE_PREPARE_COUNTDOWN;
         return;
@@ -124,10 +124,10 @@ void CB3OnlineSingleRaceLogic::Update()
         UpdateWaitCountdown();
         return;
     case MODE_STATE_RACING:
-        g_musicPlayer.SetModeOol(5);
+        g_musicPlayer.SetModeOol(MUSICMODE_RACE);
         if (UpdateRacing()) {
             CStateMachine &playerFlow = g_playerFlows[0];
-            playerFlow.Notify(0x12, 0);
+            playerFlow.Notify(CAMEVENT_OUTRO, 0);
             g_raceState.racerPool[0].progress.watching = true;
             ReturnToFrontEndIfNeeded();
             m_state = MODE_STATE_SEND_RESULTS;

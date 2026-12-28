@@ -403,13 +403,37 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
 #define g_screenMultiplayerNames IN_OBJECT(g_screenMgr, 0x3194, char (*)[])  // 0x0055C524
 #define g_screenPartyCrashSetup IN_OBJECT(g_screenMgr, 0xb40, char (*)[])  // 0x00559ED0
 #define g_screenGenericVSelect IN_OBJECT(g_screenMgr, 0x214, char (*)[])  // 0x005595A4
+
+// The texts of the second text bank: the names of the menus, for HEADING_MENU. Named after the screens that show them.
+enum
+{
+    CAPTION_ONLINE       = 0,
+    CAPTION_CRASH        = 1,
+    CAPTION_WORLD_TOUR   = 2,
+    CAPTION_MY_BURNOUT   = 3,
+    CAPTION_MULTIPLAYER  = 4,
+    CAPTION_RACE         = 5,
+    CAPTION_ROAD_RAGE    = 6,
+    CAPTION_SINGLE_EVENT = 8,
+    CAPTION_BURNING_LAP  = 9,
+    CAPTION_NONE         = 10
+};
+
+// What FeTitleApplyStyle writes.
+enum
+{
+    WINNER_PLAYER1 = 0,
+    WINNER_PLAYER2 = 1,
+    WINNER_DRAW    = 2
+};
+
 // FUNCTION: 0x000c8710
 // The caption at the left of the heading for the active front-end screen, as a text id in the second text bank
-// (10 = none). It goes by group of screens; the race-setup screens choose by game mode and sub-mode.
+// (CAPTION_). It goes by group of screens; the race-setup screens choose by game mode and sub-mode.
 int FeTitleEventTextId()
 {
     void *screen = g_feFade.m_screen;
-    int textId = 10;
+    int textId = CAPTION_NONE;
     if (
         screen == g_screenMyBurnout ||
         screen == g_screenMyBurnoutDevelopment ||
@@ -433,7 +457,7 @@ int FeTitleEventTextId()
         screen == g_screenMyBurnoutSettingsController ||
         screen == g_screenMyBurnoutAutoSave ||
         screen == g_screenMyBurnoutTraining)
-        textId = 3;
+        textId = CAPTION_MY_BURNOUT;
     else if (
         screen == g_screenOnlineLobby ||
         screen == g_screenOnlineMenu ||
@@ -465,77 +489,77 @@ int FeTitleEventTextId()
         screen == g_screenOnlinePlayerStats ||
         screen == g_screenOnlineSelectTrack ||
         screen == g_screenOnlinePlayersMenu)
-        textId = 0;
+        textId = CAPTION_ONLINE;
     else if (
         screen == g_screenSingleEventGameOptions ||
         screen == g_screenGenericVSelect ||
         screen == g_screenCarSelect ||
         screen == g_screenCrashJunctionSelect) {
         switch (g_gameMode) {
-        case GAMEMODE_WORLD_TOUR: textId = 2; break;
+        case GAMEMODE_WORLD_TOUR: textId = CAPTION_WORLD_TOUR; break;
         case GAMEMODE_SINGLE_EVENT:
             if (screen == g_screenGenericVSelect)
-                textId = 8;
+                textId = CAPTION_SINGLE_EVENT;
             else
                 switch (g_gameSubMode) {
-                case SINGLE_RACE: textId = 5; break;
-                case SINGLE_BURNING_LAP: textId = 9; break;
-                case SINGLE_ROAD_RAGE: textId = 6; break;
-                case SINGLE_CRASH: textId = 1; break;
+                case SINGLE_RACE: textId = CAPTION_RACE; break;
+                case SINGLE_BURNING_LAP: textId = CAPTION_BURNING_LAP; break;
+                case SINGLE_ROAD_RAGE: textId = CAPTION_ROAD_RAGE; break;
+                case SINGLE_CRASH: textId = CAPTION_CRASH; break;
                 }
             break;
-        case GAMEMODE_MULTIPLAYER: textId = 4; break;
-        case GAMEMODE_ONLINE: textId = 0; break;
-        case GAMEMODE_CAR_VIEWER: textId = 8; break;
+        case GAMEMODE_MULTIPLAYER: textId = CAPTION_MULTIPLAYER; break;
+        case GAMEMODE_ONLINE: textId = CAPTION_ONLINE; break;
+        case GAMEMODE_CAR_VIEWER: textId = CAPTION_SINGLE_EVENT; break;
         }
     } else if (screen == g_screenCrashNav)
-        textId = 2;
+        textId = CAPTION_WORLD_TOUR;
     else if (
         screen == g_screenMultiplayerGameOptions ||
         screen == g_screenMultiplayerModeSelect ||
         screen == g_screenMultiplayerNames ||
         screen == g_screenPartyCrashSetup)
-        textId = 4;
+        textId = CAPTION_MULTIPLAYER;
     return textId;
 }
 
 // FUNCTION: 0x000c8a60
-// Adds the caption that says who won (10 = draw, 11 / 12 = player 1 / 2) to a heading opened with style 13, and shrinks
+// Adds the caption that says who won (HEADING_DRAW ..) to a heading opened with HEADING_WINNER_LATER, and shrinks
 // the title if the room beside the caption is too small for it.
 void ShowWinnerCaption(int newState, CB3HeadingComponent *heading)
 {
     if (!heading->m_active) {
         return;
-    } else if (!heading->m_active || heading->m_style != 13)
+    } else if (!heading->m_active || heading->m_style != HEADING_WINNER_LATER)
         return;
-    int style;
+    int winner;
     switch (newState) {
-    case 10 :
-        style = 2;
+    case HEADING_DRAW :
+        winner = WINNER_DRAW;
         break;
-    case 11 :
-        style = 0;
+    case HEADING_PLAYER1_WINS :
+        winner = WINNER_PLAYER1;
         break;
-    case 12 :
-        style = 1;
+    case HEADING_PLAYER2_WINS :
+        winner = WINNER_PLAYER2;
         break;
     default :
         return;
     }
-    FeTitleApplyStyleW(heading, style);
-    CFeSpriteDef *backdrop = heading->m_text;
+    FeTitleApplyStyleW(heading, winner);
+    CFeSpriteDef *text = heading->m_text;
     heading->m_style = newState;
-    if (backdrop) {
-        CVec2 size = backdrop->size;
+    if (text) {
+        CVec2 size = text->size;
         float maxWidth = krPanelTextRightA - (heading->m_icon->size.x + heading->m_icon->pos.x) - krTextHeadingIndent;
         if (size.x > maxWidth) {
-            CFeSpriteDef *tmp0 = backdrop;
+            CFeSpriteDef *title = text;
             CVec2 half, mid, scaled, newSize, newHalf;
             half = CVec2(size.x, size.y * 0.5f);
-            CFeSpriteDef *tmp2 = tmp0;
-            mid = tmp2->pos + half;
+            CFeSpriteDef *title2 = title;
+            mid = title2->pos + half;
             scaled = size * maxWidth;
-            backdrop->size = newSize = scaled * (1.0f / size.x);
+            text->size = newSize = scaled * (1.0f / size.x);
             newHalf = CVec2(newSize.x, newSize.y * 0.5f);
             heading->m_text->pos = mid - newHalf;
         }
@@ -550,14 +574,15 @@ static __forceinline void HeadingMedalCue(int medal)
 }
 
 // FUNCTION: 0x000c8bf0
-// Shows the medal `dir` (0-2; 3 = none) in a heading opened with style 3, and changes the title to the text `value`.
-void CB3HeadingComponent::ShowMedal(int dir, int value)
+// Shows the medal `medal` (HEADING_GOLD .. HEADING_BRONZE; 3 = none) in a heading opened with HEADING_MEDAL_LATER, and
+// changes the title to the text `textId`.
+void CB3HeadingComponent::ShowMedal(int medal, int textId)
 {
-    if (m_active && m_style == 3) {
-        if (dir < 0)
+    if (m_active && m_style == HEADING_MEDAL_LATER) {
+        if (medal < 0)
             return;
-        if (dir > 2) {
-            if (dir == 3)
+        if (medal > HEADING_BRONZE) {
+            if (medal == HEADING_MEDAL_LATER)
                 goto store;
             return;
         } else {
@@ -567,12 +592,12 @@ void CB3HeadingComponent::ShowMedal(int dir, int value)
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(krMenuTotalWidth, krArrowsRowY);
             ((CFeTitleSprite *)m_icon)->SetupArrow(&anchor, &pivot, &size, &g_feFade.m_white,
-                                                 g_medalTextures[dir], 0.0f);
-            HeadingMedalCue(dir);
+                                                 g_medalTextures[medal], 0.0f);
+            HeadingMedalCue(medal);
         }
     store:
-        m_style = (signed char)dir;
-        m_newTextId = (short)value;
+        m_style = (signed char)medal;
+        m_newTextId = (short)textId;
     }
 }
 
@@ -640,24 +665,24 @@ static __forceinline SNetSlot *FeTitleFindSlot(int id)
 }
 
 // FUNCTION: 0x000c8cd0
-// Builds the caption at the left that says who won: text 752 ("%1 WINS!") with the name of player 1 / 2 for `style`
-// 0 / 1 (online: the local player / another one), else text 2569 ("DRAW").
+// Builds the caption at the left that says who won, by `style` (WINNER_): "%1 WINS!" with the name of player 1 / 2
+// (online: the local player / another one), else "DRAW".
 void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
 {
     // ONLY-MATCHING: a copy of w, not w itself
-    CB3HeadingComponent *wPin = w;
-    CONV_STACK(wPin);
-    UTF16 *heapText = g_feFade.m_strings.m_next;
+    CB3HeadingComponent *self = w;
+    CONV_STACK(self);
+    UTF16 *shownText = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x40;
     UTF16 buf[0x40];
     struct { UTF16 empty[0x1E]; const UTF16 *name; } s;
     if (g_onlineStage) {
-        if (style == 0) {
+        if (style == WINNER_PLAYER1) {
             const UTF16 *fmt = g_textBank->strings[TEXT_WINS];
             s.empty[0] = 0;
             s.name = g_raceState.racerPool[0].progress.name;
             WStrFormat1(buf, fmt, s.name ? s.name : s.empty);
-        } else if (style == 1) {
+        } else if (style == WINNER_PLAYER2) {
             int id = -1;
             for (int i = 0; i < g_netSession.m_numPlayers; i++)
                 if (g_netSession.m_players[i])
@@ -670,7 +695,7 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
         } else {
             WStrCopy(buf, g_textBank->strings[TEXT_DRAW]);
         }
-    } else if (style < 2) {
+    } else if (style < WINNER_DRAW) {
         const UTF16 *fmt = g_textBank->strings[TEXT_WINS];
         s.empty[0] = 0;
         s.name = g_raceState.racerPool[style].progress.name;
@@ -685,19 +710,18 @@ void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style)
             *dst = *src;
         }
     }
-    FormatTitleText(heapText, buf, 0x40, true);
+    FormatTitleText(shownText, buf, 0x40, true);
     int tex = g_feFade.m_texDict.m_textureId;
     CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
     CVec2 pivot;
     pivot.x = 0.0f;
     pivot.y = 0.5f;
     w->m_icon = spr;
-    ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, &CVec2(30.0f, krHeadingTextInsetY), &pivot, &g_feFade.m_white, 1, 1, 0, 44.0f, heapText, 0, FLT_MAX);
+    ((CHudSprite *)spr)->SetPromptText(g_graphicsManager.m_font, &CVec2(30.0f, krHeadingTextInsetY), &pivot, &g_feFade.m_white, 1, 1, 0, 44.0f, shownText, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000c8f10 ?FeTitleSetStyle@@YG_NPAVCB3HeadingComponent@@H@Z
-// Opens the heading in `style` and builds what stands at its left: the band always, then (0-2) a medal with its sound,
-// (4) a wide picture, (6-9) an icon, (10-12) the caption that says who won, (14) the caption of the current screen.
+// Opens the heading in `style` (HEADING_, widgetmgr.h): the band always, then what stands at its left.
 bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
 {
     CONV_STACK_ASM(w);
@@ -714,6 +738,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     w->m_medalRolling = false;
     w->m_text = 0;
     w->m_backdrop = g_feFade.m_texDict.Alloc(tex, layer);
+    // On the first screen all this comes down from above the edge; later it stands in its place at once.
     float extra = 0.0f;
     if (g_feFade.m_phase != CFeFade::PHASE_START)
         extra = krBarTitleSlidePixels;
@@ -721,63 +746,64 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     CVec2 anchor(0.0f, krBarTitleOutY + extra);
     FeTitleSetupFullW(w->m_backdrop, &anchor, &pivot);
     switch (style) {
-    case 10:
-        FeTitleApplyStyleW(w, 2);
+    case HEADING_DRAW:
+        FeTitleApplyStyleW(w, WINNER_DRAW);
         break;
-    case 11:
-        FeTitleApplyStyleW(w, 0);
+    case HEADING_PLAYER1_WINS:
+        FeTitleApplyStyleW(w, WINNER_PLAYER1);
         break;
-    case 12:
-        FeTitleApplyStyleW(w, 1);
+    case HEADING_PLAYER2_WINS:
+        FeTitleApplyStyleW(w, WINNER_PLAYER2);
         break;
-    case 4: {
+    case HEADING_WIDE_PICTURE: {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
         CVec2 size(krUnderlineWidth, krUnderlineHeight);
-        CVec2 pv(0.0f, 0.0f);
+        CVec2 iconPivot(0.0f, 0.0f);
         w->m_icon = spr;
         CVec2 at(krTitleTop, krOutNameTopY + extra);
-        ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white, g_feSharedIconTextures[2],
+        ((CFeSprite *)spr)->SetImage(&at, &iconPivot, &size, &g_feFade.m_white, g_feSharedIconTextures[2],
                                      &g_iconRects[0].uv0, &g_iconRects[0].uv1, 0);
         break;
     }
-    case 0:
-    case 1:
-    case 2: {
+    // the medal, with its sound; it rolls in from the right (UpdateFrame)
+    case HEADING_GOLD:
+    case HEADING_SILVER:
+    case HEADING_BRONZE: {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
         w->m_icon = spr;
         CVec2 size(krArrowSize, krArrowSize);
-        CVec2 pv(0.0f, 0.0f);
+        CVec2 iconPivot(0.0f, 0.0f);
         CVec2 at(krMenuTotalWidth, krArrowsRowY);
-        ((CFeTitleSprite *)spr)->SetupArrow(&at, &pv, &size, &g_feFade.m_white,
+        ((CFeTitleSprite *)spr)->SetupArrow(&at, &iconPivot, &size, &g_feFade.m_white,
                                             g_medalTextures[w->m_style], 0.0f);
         int medal = w->m_style;
         w->m_medalToPlace = true;
         HeadingMedalCue(medal);
         break;
     }
-    case 14: {
+    case HEADING_MENU: {
         int id = FeTitleEventTextId();
-        if (id != 10) {
+        if (id != CAPTION_NONE) {
             CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
             w->m_icon = spr;
             const unsigned short *text = g_textBank2->strings[id];
-            CVec2 pv(0.0f, 0.0f);
+            CVec2 iconPivot(0.0f, 0.0f);
             CVec2 at(30.0f, krHiddenArrowTop + extra);
-            FeTitleSetupTextW((CTextSprite *)spr, &at, &pv, krTitleTextSize, text, krTitleTextMaxWidth);
+            FeTitleSetupTextW((CTextSprite *)spr, &at, &iconPivot, krTitleTextSize, text, krTitleTextMaxWidth);
         }
         break;
     }
-    case 6:
-    case 7:
-    case 8:
-    case 9: {
-        int icon = g_feTitleIconIdx[style - 6];
+    case HEADING_ICON_1:
+    case HEADING_ICON_2:
+    case HEADING_ICON_3:
+    case HEADING_ICON_4: {
+        int icon = g_feTitleIconIdx[style - HEADING_ICON_1];
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
         w->m_icon = spr;
         CVec2 size(krArrowSize, krArrowSize);
-        CVec2 pv(0.0f, 0.0f);
+        CVec2 iconPivot(0.0f, 0.0f);
         CVec2 at(krHeadingSmallArrowSpanX, krSecondArrowOriginYA);
-        ((CFeSprite *)spr)->SetImage(&at, &pv, &size, &g_feFade.m_white,
+        ((CFeSprite *)spr)->SetImage(&at, &iconPivot, &size, &g_feFade.m_white,
                                      g_feSharedIconTextures[icon], &g_iconRects[0].uv0,
                                      &g_iconRects[0].uv1, 0);
         break;
@@ -812,7 +838,7 @@ void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *t
     float width = HudFontTextWidth(g_graphicsManager.m_font, text);
     float right = krPanelTextRightA;
     float room = right;
-    if (w->m_style < 3) {
+    if (w->m_style < HEADING_MEDAL_LATER) {     // with a medal
         room = right - krPanelHeight;
     } else if (w->m_icon) {
         room = right - (w->m_icon->size.x + w->m_icon->pos.x) - krTextHeadingIndent;
@@ -823,7 +849,7 @@ void __stdcall FeTitleLayoutText(CB3HeadingComponent *w, const unsigned short *t
         scale = room / width;
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(right, krHeadingTextInsetY);
-    ((CFeSprite *)w->m_text)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, scale, 1.0f, text, 0x12, FLT_MAX);
+    ((CFeSprite *)w->m_text)->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, scale, 1.0f, text, FETEXT_SHADOW | FETEXT_ITALIC, FLT_MAX);
 }
 
 // Steps the timer and hands the flag back. Must stay a helper: the flag has to be read before the step.
@@ -834,54 +860,56 @@ static __forceinline bool StepTitleTimer(bool flag, float &timer, float dt)
 }
 
 // FUNCTION: 0x000c9460 ?UpdateFrame@CB3HeadingComponent@@UAEXH@Z
-// Slot 0, the per-frame update. Moves the band down in phases 0 and 1, slides the title in and out from the right with
-// the screen (`k`) and rolls the medal in (`slide`). A new title (text id +0x24, or text +0x20) makes the old one slide
+// Slot 0, the per-frame update. Moves the band down on the first screen and up on the last, slides the title in and out from the right with
+// the screen (`shown`) and rolls the medal in (`slide`). A new title (text id +0x24, or text +0x20) makes the old one slide
 // out over 0.4 s and the new one in. The order of the cases and the gotos must stay.
 void CB3HeadingComponent::UpdateFrame(int arg)
 {
-    float k = 1.0f;
+    float shown = 1.0f;
     float slide = -1.0f;
     float dt = *(float *) & arg;
     switch (g_feFade.m_phase) {
     case CFeFade::PHASE_FADE_IN :
-        if (m_style < 3) {
+        if (m_style < HEADING_MEDAL_LATER) {
             slide = g_feFade.m_progress;
         }
-        k = g_feFade.m_progress;
+        shown = g_feFade.m_progress;
         goto apply;
     case CFeFade::PHASE_FORWARD :
     case CFeFade::PHASE_BACK :
-        k = g_feFade.m_progress;
-        if (m_style < 3) {
-            CVec4 c = m_icon->colour;
-            c.w = k;
-            m_icon->colour = c;
+        shown = g_feFade.m_progress;
+        if (m_style < HEADING_MEDAL_LATER) {
+            CVec4 colour = m_icon->colour;
+            colour.w = shown;
+            m_icon->colour = colour;
         }
         goto place;
     case CFeFade::PHASE_SHOWN :
+        // the medal has come to rest: a plain picture from now on
         if (m_medalToPlace) {
             CVec2 size(krArrowSize, krArrowSize);
-            CVec2 pv(0.0f, 0.0f);
+            CVec2 iconPivot(0.0f, 0.0f);
             CVec2 at(krLeftArrowX, krArrowsRowY);
             const CFeUVRect *uv = &g_iconRects[0];
             CTexture *tex = g_medalTextures[m_style];
-            ((CFeSprite *) m_icon)->SetImage(&at, &pv, &size, &g_feFade.m_white, tex, &uv->uv0, &uv->uv1, 0);
+            ((CFeSprite *) m_icon)->SetImage(&at, &iconPivot, &size, &g_feFade.m_white, tex, &uv->uv0, &uv->uv1, 0);
             m_medalToPlace = false;
         }
         if (!m_textNode) {
             return;
         }
+        // a new title: the old one slides out, then the new one is laid out and slides in
         if (m_slideTime < 0.0f) {
-            if (m_newTextId < 0xF90 || m_newText != 0) {
+            if (m_newTextId < TEXT_NONE || m_newText != 0) {
                 m_slideTime = 0.4f;
             }
         }
         {
-            float v = m_slideTime;
-            if (!(v >= 0.0f)) {
+            float slideTime = m_slideTime;
+            if (!(slideTime >= 0.0f)) {
                 goto place;
             }
-            if (m_newTextId >= 0xF90 && m_newText == 0) {
+            if (m_newTextId >= TEXT_NONE && m_newText == 0) {
                 float &timer = m_slideTime;    // must be a reference
                 if (StepTitleTimer(m_medalRolling, timer, dt)) {
                     slide = m_slideTime * krInvFontScaleX;
@@ -896,7 +924,7 @@ void CB3HeadingComponent::UpdateFrame(int arg)
                 m_slideTime = t;
                 if (t < 0.0f) {
                     short id = m_newTextId;
-                    if (id < 0xF90) {
+                    if (id < TEXT_NONE) {
                         FeTitleLayoutText(this, (const unsigned short *) g_textBank->strings[id]);
                     } else {
                         FeTitleLayoutText(this, m_newText);
@@ -907,7 +935,7 @@ void CB3HeadingComponent::UpdateFrame(int arg)
                 }
             }
         }
-        k = krInvFontScaleX * m_slideTime;
+        shown = krInvFontScaleX * m_slideTime;
         goto apply;
     case CFeFade::PHASE_START :
     case CFeFade::PHASE_END :
@@ -916,31 +944,32 @@ void CB3HeadingComponent::UpdateFrame(int arg)
         return;
     }
 apply :
+    // the medal rolls to the left and appears
     if (slide >= 0.0f) {
-        float f = krArrowSlideDistanceB * slide;
-        m_icon->invSize.y = (krArrowSlideDistanceB - f) * krArrowRollFactorInPixels;
-        m_icon->pos = CVec2(krArrowX + f, krArrowsRowY);
-        CVec4 c = m_icon->colour;
-        c.w = slide;
-        m_icon->colour = c;
+        float moved = krArrowSlideDistanceB * slide;
+        m_icon->invSize.y = (krArrowSlideDistanceB - moved) * krArrowRollFactorInPixels;
+        m_icon->pos = CVec2(krArrowX + moved, krArrowsRowY);
+        CVec4 colour = m_icon->colour;
+        colour.w = slide;
+        m_icon->colour = colour;
     }
 place :
     if (m_textNode) {
         float x;
         if (m_icon && !m_medalRolling) {
-            x = (krPanelX - (krPanelX - (m_icon->size.x + m_icon->pos.x)) * k);
+            x = (krPanelX - (krPanelX - (m_icon->size.x + m_icon->pos.x)) * shown);
         } else {
-            x = (krPanelX - krNameInnerFarX * k);
+            x = (krPanelX - krNameInnerFarX * shown);
         }
         m_textNode->pos = CVec2(x, 0.0f);
     }
     return;
 slideOut :
     {
-        float f = *(MATCH_VOLATILE float *) &g_feFade.m_progress * krBarTitleSlidePixels;     // ONLY-MATCHING: volatile
-        m_backdrop->pos = CVec2(0.0f, krBarTitleOutY + f);
-        if (m_style == 4) {
-            m_icon->pos = CVec2(30.0f, krOutNameTopY + f);
+        float down = *(MATCH_VOLATILE float *) &g_feFade.m_progress * krBarTitleSlidePixels;  // ONLY-MATCHING: volatile
+        m_backdrop->pos = CVec2(0.0f, krBarTitleOutY + down);
+        if (m_style == HEADING_WIDE_PICTURE) {
+            m_icon->pos = CVec2(30.0f, krOutNameTopY + down);
         }
     }
 }

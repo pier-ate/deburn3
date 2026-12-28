@@ -134,11 +134,11 @@ bool CB3BehaviourFlyAround::Begin(CCamOut *out)
     m_autoOrbit = false;
     m_padIndex = who != 1;
     if (m_startStill == 0) {
-        m_moveMode = 3;
+        m_moveMode = MOVE_ORBIT;
         Setup(out);
         out->m_fov = 90.0f;
     } else {
-        m_moveMode = 0;
+        m_moveMode = MOVE_FREE;
     }
     return true;
 }
@@ -214,9 +214,9 @@ static __forceinline void RetargetCall(int slot, CCamOut *out, CB3BehaviourFlyAr
 
 #pragma inline_depth(255)
 // FUNCTION: 0x0015c130 ?Update@CB3BehaviourFlyAround@@UAEXPAUCCamOut@@M@Z
-// Per-frame update of the player-controlled free camera: the sticks move and turn the pose in `out`. Mode 0 stands still,
-// 1 moves and turns with the car, 2 only moves with it, 3 circles round it. The left thumb button switches mode 3 on and off,
-// the right one changes between 1 and 2; while the right trigger is held the sticks give height, roll and field of view.
+// Per-frame update of the player-controlled free camera: the sticks move and turn the pose in `out`. The left thumb button
+// switches the circling (MOVE_ORBIT) on and off, the right one changes between the two ways of going with the car; while the right
+// trigger is held the sticks give height, roll and field of view.
 void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
 {
     float absTmp;
@@ -265,6 +265,7 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
         pitchIn = rightY;
         yawIn = rightX;
     }
+    // The thumb buttons change the way it moves.
     float leftThumb = 0.0f;
     if (rec->m_pad->m_active) {
         leftThumb = rec->m_pad->m_leftThumb;
@@ -275,11 +276,11 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
     if (absTmp > 0.15f)
         rec->m_lastInput = g_audioTime;
     if (leftThumb != 0.0f) {
-        if (m_moveMode != 3) {
-            m_moveMode = 3;
+        if (m_moveMode != MOVE_ORBIT) {
+            m_moveMode = MOVE_ORBIT;
             Setup(out);
         } else {
-            m_moveMode = 0;
+            m_moveMode = MOVE_FREE;
         }
     }
     float rightThumb = 0.0f;
@@ -293,11 +294,11 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
         rec->m_lastInput = g_audioTime;
     if (rightThumb != 0.0f) {
         switch (m_moveMode) {
-        case 2:
-            m_moveMode = 1;
+        case MOVE_BESIDE_CAR:
+            m_moveMode = MOVE_ON_CAR;
             break;
         default:
-            m_moveMode = 2;
+            m_moveMode = MOVE_BESIDE_CAR;
             break;
         }
     }
@@ -306,14 +307,14 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
     CMatrix cur;
     cur = out->Pose().ToMatrix();
     switch (m_moveMode) {
-    case 3:
+    case MOVE_ORBIT:
         CopyMatrix(cur, *car);
         break;
-    case 2:
+    case MOVE_BESIDE_CAR:
         cur.row[3] -= ((CMatrix *)m_carMatrix)->row[3];
         cur.row[3] += car->row[3];
         break;
-    case 1: {
+    case MOVE_ON_CAR: {
         CMatrix look;
         CopyMatrix(look, Mat());
         NormaliseLook(&look);
@@ -330,7 +331,7 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
     if (!m_invertPitch)
         pitchIn = 0.0f - pitchIn;
     // Then what the sticks ask for: a place on the circle round the car, or steps and turns of the camera itself.
-    if (m_moveMode == 3) {
+    if (m_moveMode == MOVE_ORBIT) {
         CVec4 back;
         if (m_autoOrbit) {
             m_orbitAngle = m_orbitAngle + 3.0f;

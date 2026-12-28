@@ -59,7 +59,7 @@ void CB3PlayerCameraStateReplay::SetNextCut(CB3PlayerCameraManager *flow)
         unsigned *p = racerSlot;
         flow->m_trackSideRacer = p[0];
     }
-    flow->SetActiveBehaviour(8);
+    flow->SetActiveBehaviour(CAMVIEW_ROADSIDE);
 }
 
 // FUNCTION: 0x00168e50
@@ -81,22 +81,22 @@ void CB3PlayerCameraStateReplay::OnMessage(int msg, int context, int a, int b)
         break;
     case STATEMSG_NOTIFY:
         switch (a) {
-        case 0x0E:
+        case CAMEVENT_INACTIVE:
             flow->SetState(CAMSTATE_INACTIVE, 0);
             break;
-        case 0x15:
+        case CAMEVENT_CRASH_MODE:
             flow->SetState(CAMSTATE_CRASH_MODE, (int)g_racerSlots[flow->m_racer].m_object);
             break;
-        case 0x11:
+        case CAMEVENT_IN_GAME:
             flow->SetState(CAMSTATE_IN_GAME, 0);
             break;
-        case 0x16:
+        case CAMEVENT_EDITOR:
             flow->SetState(CAMSTATE_EDITOR, b);
             break;
-        case 0x0F:
+        case CAMEVENT_INTRO:
             flow->SetState(CAMSTATE_INTRO, b);
             break;
-        case 0x12:
+        case CAMEVENT_OUTRO:
             flow->SetState(CAMSTATE_OUTRO, b);
             break;
         }

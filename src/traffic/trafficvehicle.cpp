@@ -131,9 +131,9 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
         CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].rangePos);
         d.y = 0.0f;
         float d2 = LengthSq(d);
-        if (0 != (((d2 < krRemoveRangeSq) || (m_flags & 4)) && (!(m_flags & 2)))) {
+        if (0 != (((d2 < krRemoveRangeSq) || (m_flags & TRAFFICFLAG_SPECIAL)) && (!(m_flags & TRAFFICFLAG_CRASHED)))) {
             nearAny = true;
-            if ((d2 < krUpdateRangeSq) || (m_flags & 4)) {
+            if ((d2 < krUpdateRangeSq) || (m_flags & TRAFFICFLAG_SPECIAL)) {
                 m_racersInRange |= (1 << i);
             } else {
                 m_racersInRange &= (~(1 << i));
@@ -151,8 +151,8 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
             float dist = d.Length();
             g_trafficSystem.m_racerDist[i][m_index] = dist;
             if (nearAny) {
-                if ((dist < krCarSoundRange) || (m_flags & 4)) {
-                    if (!(m_flags & 2)) {
+                if ((dist < krCarSoundRange) || (m_flags & TRAFFICFLAG_SPECIAL)) {
+                    if (!(m_flags & TRAFFICFLAG_CRASHED)) {
                         if (dist < krCarNearRange) {
                             if (g_trafficSystem.m_numNearCars[i] < 8) {
                                 g_trafficSystem.m_nearCarIds[i][g_trafficSystem.m_numNearCars[i]++] = m_index;
@@ -185,7 +185,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
                 m_placeFlags &= 0xFE;
                 InitalisePosition();
             }
-            if (!(m_flags & 4) && !g_trafficTimedSections)
+            if (!(m_flags & TRAFFICFLAG_SPECIAL) && !g_trafficTimedSections)
                 DoTrafficBehaviour(racers, count);
             Drive();
             // The brake lights (0x10 in m_lights, half a second from the last braking), then the indicators (0x20 and 0x40,
@@ -194,7 +194,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
             if (0.0f >= route->speedChange) {
                 if (0.5f > m_speed)
                     m_brakeTime = 0.0f;
-                if (route->mode == 1) {
+                if (route->mode == TRAFFICCAR_DRIVING) {
                     if (-0.06f > route->speedChange)
                         m_brakeTime = 0.0f;
                 } else {
@@ -216,9 +216,9 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
                 float &blinkTime = m_blinkTime;     // must be stepped through a reference
                 blinkTime += g_frameTime;
                 if (0.5f > phase) {
-                    if (m_blink & 1)
+                    if (m_blink & BLINK_RIGHT)
                         m_lights |= 0x20;
-                    if (m_blink & 4)
+                    if (m_blink & BLINK_LEFT)
                         m_lights |= 0x40;
                 } else if (m_trailer) {
                     if (!route->exitOffset && ((CTrafficAxle *)m_trailer)[1].m_path == route->path) {
@@ -232,7 +232,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
                     }
                 }
             }
-            if (m_hornState != 2)
+            if (m_hornState != HORN_ON)
                 return;
             if (krHornLength > m_hornTime) {
                 float t = m_hornTime;
@@ -245,7 +245,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
                         m_lights |= 2;
                 }
             } else {
-                m_hornState = 1;
+                m_hornState = HORN_DONE;
                 m_hornTime = -1.0f;
             }
         } else {                        // no racer near: just carry it along with the flow
@@ -271,7 +271,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
         if (g_trafficTimedSections) {
             if (m_trailer)
                 m_trailer->Remove();
-        } else if (m_trailer && !(m_flags & 2)) {
+        } else if (m_trailer && !(m_flags & TRAFFICFLAG_CRASHED)) {
             m_trailer->Remove();
         }
         VehicleReleaseCar(this);
@@ -321,7 +321,7 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     }
     if (m_rearAxle == 0.0f && m_frontAxle == 0.0f)
         m_rearAxle = -0.5f;
-    m_hornState = 0;
+    m_hornState = HORN_IDLE;
     m_hornRacer = -1;
     m_steerAngle = 0.0f;
     m_rollSin = 0.0f;
@@ -341,9 +341,9 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_dodgeTime = 1.0f;
     for (int i = 0; i < TRAFFIC_MAX_RACERS; i++)
         m_racerAhead[i] = 0.0f;
-    m_flags = 1;
-    if (m_type > 5 && m_type < 11)
-        m_flags = 5;
+    m_flags = TRAFFICFLAG_USED;
+    if (m_type > 5 && m_type < 11)      // the trains (ETrafficType)
+        m_flags = TRAFFICFLAG_USED | TRAFFICFLAG_SPECIAL;
     m_light[0] = 0.3125f;
     m_light[1] = 0.247825757f;
     m_light[2] = -0.0931382477f;
@@ -357,7 +357,7 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     if (flags & 1) {
         if (g_trafficScriptLock)
             return false;
-        m_flags |= 8;
+        m_flags |= TRAFFICFLAG_SCRIPTED;
         g_trafficScriptDriver = this;
     }
     return true;
@@ -372,7 +372,7 @@ void CB3TrafficVehicle::Remove()
     if (g_trafficTimedSections) {
         if (m_trailer)
             m_trailer->Remove();
-    } else if (m_trailer && !(m_flags & 2)) {
+    } else if (m_trailer && !(m_flags & TRAFFICFLAG_CRASHED)) {
         m_trailer->Remove();
     }
     VehicleReleaseCar(this);
@@ -520,7 +520,7 @@ void CB3TrafficVehicle::Drive()
     delta = Vec4Add(m_matrix.row[3], CVec4(_mm_mul_ps(m_matrix.row[2].v, _mm_load1_ps(&back))));
     ax[1].m_pos.x = delta.x; ax[1].m_pos.y = delta.y; ax[1].m_pos.z = delta.z;
     }
-    if (m_type == 8 || m_type == 9) {
+    if (m_type == TRAFFICTYPE_TRAM || m_type == TRAFFICTYPE_MONORAIL) {
         ax[0].Follow(&m_lanePos);
         CVec4 tmp;
         tmp = ax[0].m_pos;
@@ -550,7 +550,7 @@ void CB3TrafficVehicle::Drive()
         else if (-628.31854f > m_wheelAngle)
             m_wheelAngle += 628.31854f;
     }
-    if (!(m_flags & 4)) {
+    if (!(m_flags & TRAFFICFLAG_SPECIAL)) {
         m_pitchSin *= 0.95f;
         float sway = ((CTrafficCar *)m_route)->speedChange * m_pitchGain * -0.05f;
         m_pitchSin = sway + m_pitchSin;
@@ -587,7 +587,7 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
         CVec4 base = Vec4Add(p->m_matrix.row[3], prod);
         t->m_matrix.row[2] = at;
         t->m_matrix.row[3] = Vec4Add(base, t->m_matrix.row[2] * t->m_frontHitch);
-        if ((t->m_flags & 4) && t->m_leader && (t->m_type == 8 || t->m_type == 9)) {
+        if ((t->m_flags & TRAFFICFLAG_SPECIAL) && t->m_leader && (t->m_type == TRAFFICTYPE_TRAM || t->m_type == TRAFFICTYPE_MONORAIL)) {
             CVec4 v = Vec4Add(t->m_matrix.row[3], t->m_matrix.row[2] * t->m_frontAxle);
             ax[0].m_pos.x = v.x; ax[0].m_pos.y = v.y; ax[0].m_pos.z = v.z;
             ax[0].Attach(t);
@@ -632,17 +632,17 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
 // Per frame: re-places a towed vehicle behind the vehicle it follows (m_leader): the hitch point
 // is the lead's position plus its forward row * m_rearHitch; the axles follow it, the matrix is rebuilt from them, the
 // wheel roll angle advances and the racer distance lists are refreshed. If the lead is not being driven (m_placeFlags & 1),
-// its matrix is just copied. (sic) For types 8 and 9 axle 1 is advanced twice and axle 0 never.
+// its matrix is just copied. (sic) For a tram and a monorail axle 1 is advanced twice and axle 0 never.
 // m must be taken before the five copies, and must not replace m_matrix where that is written.
 void CB3TrafficVehicle::UpdateTrailerPosition()
 {
     CTrafficAxle *ax = (CTrafficAxle *)this;
     bool follow;
-    if (!(m_flags & 4))
+    if (!(m_flags & TRAFFICFLAG_SPECIAL))
         follow = false;
     else if (!m_leader)
         follow = false;
-    else if (m_type == 8 || m_type == 9)
+    else if (m_type == TRAFFICTYPE_TRAM || m_type == TRAFFICTYPE_MONORAIL)
         follow = true;
     else
         follow = false;
@@ -707,7 +707,7 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
         ax[1].m_driver = drv;
     }
     int numRacers = g_raceState.numRacers;
-    if (!(m_flags & 2)) {
+    if (!(m_flags & TRAFFICFLAG_CRASHED)) {
         for (int r = 0; r < numRacers; r++) {
             CVec4 d = Vec4Sub(m_matrix.row[3], g_raceState.racers[r]->Position());
             d.y = 0.0f;
@@ -771,7 +771,7 @@ void CB3TrafficVehicle::Reset()
     m_blink = 0;
     m_racersInRange = 0;
     m_index = 0;
-    m_hornState = 0;
+    m_hornState = HORN_IDLE;
     m_slot = 0;
     m_type = 0;
     m_colour = 0;
@@ -836,8 +836,8 @@ void CB3TrafficVehicle::UpdateLink()
         CTrafficRoute *route = m_route;
         if (route->m_pathParam >= m_pos) {
             EnterLink(link, m_linkDist);
-            if (m_route->m_state == 6 || m_route->m_state == 7)
-                m_route->m_state = 1;
+            if (m_route->m_state == TRAFFICCAR_SLOWER || m_route->m_state == TRAFFICCAR_FASTER)
+                m_route->m_state = TRAFFICCAR_DRIVING;
         } else {
             unsigned char laneCarId = g_laneCars[link->laneBase + (unsigned short)m_linkDist];
             CTrafficCar *carAhead;
@@ -850,9 +850,9 @@ void CB3TrafficVehicle::UpdateLink()
             float gap = m_linkDist - carAhead->pathParam;
             if (gap < 3.0f) {
                 if (m_pos - route->m_pathParam > gap)
-                    route->m_state = 6;
+                    route->m_state = TRAFFICCAR_SLOWER;
                 else
-                    route->m_state = 7;
+                    route->m_state = TRAFFICCAR_FASTER;
             }
         }
     } else if (m_route->m_exitOffset > 0) {
@@ -861,9 +861,9 @@ void CB3TrafficVehicle::UpdateLink()
             m_route->m_exitOffset--;
         if (!g_trafficScripted) {
             if (m_route->m_exitSide)
-                m_blink |= 1;
+                m_blink |= BLINK_RIGHT;
             else
-                m_blink |= 4;
+                m_blink |= BLINK_LEFT;
             if (m_blinkTime < 0.0f)
                 m_blinkTime = 0.0f;
         }
@@ -899,9 +899,9 @@ void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float dist)
 // Starts honking at racer i (one horn pattern of five, handed out in turn). Must be __forceinline.
 __forceinline void CB3TrafficVehicle::StartHorn(int i)
 {
-    if (m_hornState == 0) {
+    if (m_hornState == HORN_IDLE) {
         m_hornCycle = g_trafficHornCycle;
-        m_hornState = 2;
+        m_hornState = HORN_ON;
         m_hornTime = 0.0f;
         m_hornStep = 0;
         g_trafficHornCycle = (g_trafficHornCycle + 1) % 5;
@@ -947,8 +947,8 @@ void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
             if (reacted)
                 return;
         }
-        if (m_hornState == 1) {
-            m_hornState = 0;
+        if (m_hornState == HORN_DONE) {
+            m_hornState = HORN_IDLE;
             m_hornRacer = -1;
         }
     }

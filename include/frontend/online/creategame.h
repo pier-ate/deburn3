@@ -11,6 +11,17 @@
 class CB3OnlineGameCreateOptionsPage : public CScreen
 {
 public:
+    enum ERow { ROW_NAME, ROW_PASSWORD, ROW_RANK_LIMIT, ROW_PLAYERS, ROWS };
+    enum EState
+    {
+        STATE_MENU,                     // 0
+        STATE_NAME_KEYBOARD,            // 1 the keyboard is up for the game's name
+        STATE_PASSWORD_KEYBOARD,        // 2
+        STATE_SCROLL_RANK,              // 3 nothing sets the scrolling states: the menu changes the rows itself
+        STATE_SCROLL_PLAYERS,           // 4
+        STATE_MESSAGE                   // 5 "the password must have .. characters"
+    };
+
     void Update();                       // 0x98370
     void Release();                       // 0x20CD0 (the shared empty function)
     bool Activate();                    // 0x98050
@@ -27,7 +38,7 @@ public:
     // +0x04 the game being made. The screen starts from its name (UTF-8; 0 = the player's name), password (0 = none), number of
     // players and m_rankLimit, and writes them back when it is accepted.
     SLobbyGameInfo m_game;
-    unsigned short m_row;                // +0x40 the selected row: 0 name, 1 password, 2 m_rankLimit, 3 m_numPlayers
+    unsigned short m_row;                // +0x40 the selected ERow
     unsigned short m_numRows;                // +0x42 (m_row and this are the SMenuHeader)
     COption m_bodies[4];                 // +0x44 the menu's rows
     unsigned short m_minPlayers;                // +0x94 lowest value of the m_numPlayers list
@@ -39,8 +50,8 @@ public:
     unsigned short *m_helpText;               // +0xA8 the help text buffer
     char m_nameUtf8[0x20];                    // +0xAC the name as UTF-8
     char m_passwordUtf8[0xe0 - 0xcc];             // +0xCC the password as UTF-8, 0x11 bytes used
-    int  m_state;                          // +0xE0 0 the menu, 1 and 2 the keyboard for name and password, 5 a message about the password
-    int  m_rankLimit;                          // +0xE4 how far the rank of a player who joins may differ (0..3; 0 = any)
+    int  m_state;                          // +0xE0 EState
+    int  m_rankLimit;                          // +0xE4 ERankLimit: how far the rank of a player who joins may differ
     int  m_numPlayers;                          // +0xE8 the player limit (m_minPlayers..m_maxPlayers)
     char m_padec[0xf0 - 0xec];
 };
