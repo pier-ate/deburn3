@@ -278,50 +278,6 @@ static __forceinline CVec4 AbsOfQ(const CVec4 &a)
 #endif
 }
 
-// The racer a player car points at (+0x1580): the pad list and the "controls locked" flag.
-struct CCtlRacerView
-{
-    char    pad0000[0x19BC];
-    signed char m_slot;                 // +0x19BC racer slot (the AddAward argument)
-    char    pad19BD[0x2470 - 0x19BD];
-    CPad  **m_pads;                     // +0x2470
-    char    pad2474[0x27D0 - 0x2474];
-    int     m_playerIndex;                     // +0x27D0 player index
-    char    pad27D4[0x27D8 - 0x27D4];
-    char    m_aiControlled;                     // +0x27D8
-};
-
-// A player car as the control update reads it (the full class is in vehicle/playercar.h).
-class CCtlCarView
-{
-public:
-    virtual void Update(); virtual void Release(); virtual void StartCrashing(); virtual void StopCrashing(); virtual void PreStep();
-    virtual void V5(); virtual void SetInput(); virtual void SetUpCollisionBools();
-    virtual void DoCrashBreaker(int arg);           // +0x20
-    char            pad04[0xB0 - 0x04];
-    struct { float x, y, z, w; } m_velocity;  // +0xB0 (w = speed; plain floats: an aligned CVec4 here moves the whole view by 0x10)
-    struct { float x, y, z, w; } m_direction;  // +0xC0 velocity direction (CDragView::m_direction)
-    char            padD0[0x204 - 0xD0];
-    CMatrix        *m_matrix;           // +0x204
-    char            pad208[0x13FC - 0x208];
-    CCarControls    m_controls;         // +0x13FC
-    char            pad141C[0x1530 - 0x141C];
-    float           m_boost;            // +0x1530
-    char            pad1534[0x1540 - 0x1534];
-    char            m_1540;             // +0x1540
-    char            pad1541[0x1580 - 0x1541];
-    CCtlRacerView *m_racer;          // +0x1580
-    char            pad1584[0x3A74 - 0x1584];
-    float           m_lastBoost;        // +0x3A74
-    float           aftertouchRoll;             // +0x3A78
-    char            pad3A7C[0x4AC3 - 0x3A7C];
-    char            m_aftertouchAllowed;             // +0x4AC3
-    char            pad4AC4;
-    char            m_aftertouched;             // +0x4AC5
-    char            crashbreakerReady;             // +0x4AC6
-    char            slowMotion;             // +0x4AC7
-};
-
 // Members of the game's big objects. Must be reached through the object: as globals of their own they change the code of 0x11D460.
 #define g_onlineStage IN_OBJECT(g_netSession, 0x30dd9, bool *)    // 0x005A3759 (app/racetask.h)
 #define g_modeA IN_OBJECT(g_game, 0x2de5c, char (*)[])          // 0x004D4FFC (app/racetask.h)
@@ -1307,8 +1263,7 @@ static inline CVec4 MvpAdd(const CVec4 &a, const CVec4 &b) { CVec4 r; r.v = _mm_
 // point, +0x840 contact normal, +0x850/+0x860 the previous position and contact point, +0x870 radius, +0x878 spin angle, +0x87C spin rate, +0x880/+0x884 suspension height last/now,
 // +0x88C/+0x890 model scale, +0x894 rest height, +0x8D0 surface id, +0x8D2 bump flag, +0x8D3 contact,
 // +0x8D4 impulse flag). Per-axle tuning: +0xCA4 damping, +0xCA8 stiffness, +0xCAC travel (front), +0xCB4..+0xCBC (rear).
-struct CCtlCarView;
-void __stdcall GetCrashingDrivingControls(CCtlCarView *car);         // 0x00118410 (above)
+void __stdcall GetCrashingDrivingControls(CVehicle *car);            // 0x00118410 (vehicle/localplayercar.cpp)
 #define g_envSlotValue IN_OBJECT(g_world, 0x1269e8, int (*)[])  // 0x007353E8 (world/worldenv.h) per racer slot: the finish kind (2, 3: crash finishes)
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
                               float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/intersection.cpp)
@@ -1320,8 +1275,9 @@ void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00
 // compiler binds the call to that class's own 0x10F670, while a C_vt_003B1160 car needs 0x117F90 (the pad reader).
 struct CMvpCarSlots
 {
-    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
-    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+    virtual void Update(); virtual void Release(); virtual void StartCrashing(); virtual void StopCrashing(); virtual void GatherContacts();
+    virtual void Idle(); virtual void SetInput(); virtual void SetUpCollisionBools();
+    virtual void DoCrashBreaker(int arg); virtual void GetDrivingControls();
 };
 
 static inline CVec4 MvpTransformFull(const CMatrix *m, const CVec4 &p)
@@ -3055,7 +3011,7 @@ void CCarSlot9Base::StepPhysics(int arg)
         }
         m_gearbox.Step(0.0f, 0.0f, 0, 0);
         if (m_racer->progress.kind == 0)
-            GetCrashingDrivingControls((CCtlCarView *)this);
+            GetCrashingDrivingControls(car);
         car->CrashStep(dt);
         car->CopyDriveState();
         return;
@@ -3067,7 +3023,7 @@ void CCarSlot9Base::StepPhysics(int arg)
             m_collisionOff |= 0x10;
     }
     car->CacheWorldTriangles(0);
-    ((CMvpCarSlots *)this)->S9();
+    ((CMvpCarSlots *)this)->GetDrivingControls();
     // Light flags at +0x58 of the definition: 0x10 while the car brakes, 0x80 in reverse, the rest from the racer's +0x18FF.
     // The definition (+0xCC0) and the racer (+0x13F4) must be read again in each statement.
     m_def->lights = 0;

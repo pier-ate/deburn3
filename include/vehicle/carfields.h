@@ -16,6 +16,7 @@ struct CVehicleTuning;                  // physics/vehicletuning.h
 struct SCarDefinition;                  // physics/cardamage.h
 struct SCarDamage;                      // physics/cardamage.h
 struct CRacer;                          // game/racers.h
+struct CCarControls;                    // vehicle/carcontrols.h
 
 // The table pointer of a car, for the classes that do not declare the virtual functions.
 struct CCarVtbl
@@ -272,6 +273,8 @@ struct CCarFieldsAfter : public CBefore
     // Velocity and speed as one vector: the members are four floats, because some functions must see them so.
     CVec4       &Velocity() { return *(CVec4 *)&m_velocityX; }
     const CVec4 &Velocity() const { return *(const CVec4 *)&m_velocityX; }
+    // The controls, m_buttons to m_1418, as one object (vehicle/carcontrols.h).
+    struct CCarControls &Controls() { return *(struct CCarControls *)&m_buttons; }
 
     void ZeroForces()
     {

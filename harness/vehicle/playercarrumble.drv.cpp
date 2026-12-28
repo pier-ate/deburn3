@@ -276,9 +276,8 @@ typedef void (CVehicle::*PFN_v429)(int);
 PIN_METHOD(CVehicle, DoCrashBreaker, PFN_v429);
 
 // 0x118410 (caller 0x11BEEC in 0x11BE50: push ebx; call): the car on the stack, ret 4.
-class CCtlCarView;
-void __stdcall GetCrashingDrivingControls(CCtlCarView *car);
-extern "C" __declspec(dllexport) void HarnessEntry61(CCtlCarView *car)
+void __stdcall GetCrashingDrivingControls(CVehicle *car);
+extern "C" __declspec(dllexport) void HarnessEntry61(CVehicle *car)
 {
     GetCrashingDrivingControls(car);
 }

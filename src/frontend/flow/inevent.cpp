@@ -81,7 +81,7 @@ void FlowOptionsResult(CB3GameState *self, int code)
     case 6:
         g_game.input.SetRumbleEnabled(false);
         g_game.input.rumbleOff = false;
-        g_raceState.racerPool[0].progress.m8ED = 1;
+        g_raceState.racerPool[0].progress.controlsOn = 1;
         g_soundMgr.m_6b4d = 0;
         break;
 
@@ -135,7 +135,7 @@ void CB3GameState::OnOptionsResult(int msg, int a, int b, int c)
 
     case 6:
         m_mode = 0;
-        g_raceState.racerPool[0].progress.m8ED = 1;
+        g_raceState.racerPool[0].progress.controlsOn = 1;
         g_soundMgr.m_6b4d = 0;
         break;
 

@@ -214,7 +214,7 @@ struct CRaceProgress : public CB3FinishedScore
     bool      atReplayPlace;            // 0x8DB (racer+0x19AB) drawn at the replay's place, not at the car's
     char      pad8DC[0x8EC - 0x8DC];
     char      slot;                     // 0x8EC (racer+0x19BC) index into g_racerSlots (signed)
-    char      m8ED;                     // 0x8ED (racer+0x19BD) cleared when a player opens the pause page online
+    char      controlsOn;               // 0x8ED (racer+0x19BD) the player's pad drives the car; cleared when a player opens the pause page online
     bool      m8EE;                     // 0x8EE (racer+0x19BE) the crash of its car ends (CVehicle::StopCrashing)
     char      pad8EF[0x900 - 0x8EF];
     float     lastDriveDir[4];          // 0x900 (racer+0x19D0)
@@ -239,7 +239,10 @@ struct CRaceProgress : public CB3FinishedScore
     char      pad1384[0x138C - 0x1384];
     signed char nextCheckpoint;         // 0x138C (racer+0x245C) AI drivers: index into the speed profile's entries
     bool      crashProtected;                    // 0x138D (racer+0x245D) the same; cleared when the showing ends
-    char      pad138E[0x1700 - 0x138E];
+    char      pad138E[0x13A0 - 0x138E];
+    struct CPad **pads;                 // 0x13A0 (racer+0x2470) local players: the player's entry at g_game+0x28930, which begins with its pad
+    unsigned char packedControls[3];    // 0x13A4 (racer+0x2474) for the network: throttle and brake, steering, buttons and gear
+    char      pad13A7[0x1700 - 0x13A7];
     int       playerIndex;              // 0x1700 (racer+0x27D0) local player index (indexes
                                         //        g_playerFlows; the game modes test it == 0)
     char      pad1704[0x1708 - 0x1704];
