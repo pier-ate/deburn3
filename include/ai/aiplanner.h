@@ -1,5 +1,6 @@
-// The AI driver's planner: which way it takes, which car it chases or attacks and where it steers. Embedded at
-// CAIDriver+0x1A00.
+// The AI driver's planner: which lane it takes, which corner comes next and how to drive it, which car it chases or attacks and
+// where it steers. Embedded at CAIDriver+0x1A00. The lane and corner part is src/ai/aiplanner.cpp, the behaviour
+// src/ai/aibehaviour.cpp, avoiding others src/ai/aiavoidance.cpp and the steering src/ai/aiarbitrator.cpp.
 #ifndef AI_AIPLANNER_H
 #define AI_AIPLANNER_H
 
@@ -15,7 +16,7 @@ struct CAIDriver;
 struct CAIPlannerPath                   // +0x10
 {
     // 0x1788A0 (ai/aiplanner): this=EAX, out=ECX; writes the direction to follow and
-    // returns the distance (XMM0).
+    // returns how many seconds away the point it leads to is (XMM0).
     float Direction(CVec4 *out);
 };
 // +0x2B0: the planner's CB3AIAvoidance (ai/aiavoidance.h). Its Prepare (0x16C3B0, this=ECX) and
@@ -59,39 +60,39 @@ struct __declspec(align(16)) CAIPlanner
     CAIDriverState *m_state;            // +0x1B4
     CRacer         *m_chasedRacer;              // +0x1B8 racer being chased (0 = none)
     char            m_pad1BC[0x1D0 - 0x1BC];
-    float           m_roadSpeed;              // +0x1D0
-    struct CRoadSeg *m_seg;             // +0x1D4 the road segment it follows
+    float           m_roadSpeed;              // +0x1D0 how fast the road ahead may be driven (UpdateRoadSpeed)
+    struct CRoadSeg *m_seg;             // +0x1D4 the road segment (lane) it follows
     short           m_node;             // +0x1D8 the node of m_seg (-1 = none)
     char            m_pad1DA[0x1DC - 0x1DA];
     float           m_targetAcross;     // +0x1DC how far across the lane m_targetPoint lies, 0..1 (0x178190)
-    float           m_carAcross;        // +0x1E0 the same for the car (0x175B10)
-    float           m_oncomingWait;              // +0x1E4
-    float           m_oncomingTimeLeft;              // +0x1E8
+    float           m_carAcross;        // +0x1E0 not across: how far the car is along the road from m_node to the next, 0..1
+    float           m_oncomingWait;              // +0x1E4 seconds until it may use the oncoming lanes again
+    float           m_oncomingTimeLeft;              // +0x1E8 seconds for which it still may
     float           m_driftCornerSpeed; // +0x1EC corners slower than this are taken drifting (0x1787D0, 0x1772A0)
     bool            m_oncomingAllowed;              // +0x1F0 nodes of kinds 1 and 3 count as free (0x178520)
     bool            m_kind4Allowed;              // +0x1F1 the same for kind 4
     bool            m_1f2;              // +0x1F2
-    char            m_wideApex;              // +0x1F3
-    int             m_cornerSide;              // +0x1F4
-    int             m_cornerStage;              // +0x1F8
-    int             m_cornerKind;              // +0x1FC
-    CVec4           m_targetPoint;              // +0x200
-    short           m_targetNode;          // +0x210
-    char            m_driftCorner;      // +0x212
-    char            m_takeDrifting;              // +0x213 the corner's speed is raised by 2 % (0x176150)
-    short           m_cornerStartNode;              // +0x214
+    char            m_wideApex;              // +0x1F3 the corner's apex is taken a car's width further from the edge
+    int             m_cornerSide;              // +0x1F4 the corner's outside: 2 = road side 1, 4 = road side 0, 0 = none, 5 = no corner
+    int             m_cornerStage;              // +0x1F8 heading for the corner's 0 start, 1 apex, 2 end; 4 = past it
+    int             m_cornerKind;              // +0x1FC 0 = a corner, 1 = a stretch without a side to it, 2 = not known yet
+    CVec4           m_targetPoint;              // +0x200 the point it drives to
+    short           m_targetNode;          // +0x210 the node of m_seg that point is at
+    char            m_driftCorner;      // +0x212 drift now (UpdateDriftFlag)
+    char            m_takeDrifting;              // +0x213 this corner is one to drift: its speed is raised by 2 % (0x176150)
+    short           m_cornerStartNode;              // +0x214 the corner's nodes
     short           m_cornerApexNode;              // +0x216
     short           m_cornerEndNode;          // +0x218
     char            m_pad21A[0x220 - 0x21A];
-    CVec4           m_cornerStart;              // +0x220
+    CVec4           m_cornerStart;              // +0x220 the points to drive to at those nodes, near an edge of the road
     CVec4           m_cornerApex;              // +0x230
     CVec4           m_cornerExit;              // +0x240
-    CVec4           m_exitDir;              // +0x250
-    signed char     m_edgeSegs[3];           // +0x260
+    CVec4           m_exitDir;              // +0x250 the direction of the road at the corner's end
+    signed char     m_edgeSegs[3];           // +0x260 for start, apex and end: the lane whose edge was taken (-1 = none),
     char            m_pad263;
-    short           m_edgeNodes[3];           // +0x264
+    short           m_edgeNodes[3];           // +0x264 the node there
     char            m_pad26A[2];
-    int             m_edgeSides[3];           // +0x26C
+    int             m_edgeSides[3];           // +0x26C and its side: 1 or 2 = road side 0 or 1, 16 = none
     char            m_pad278[0x280 - 0x278];
     CVec4           m_targetOffset;     // +0x280 from the car to m_targetPoint
     unsigned char   m_lane;             // +0x290 0xFF = none
@@ -100,7 +101,7 @@ struct __declspec(align(16)) CAIPlanner
     bool            m_293;              // +0x293
     bool            m_294;              // +0x294
     bool            m_295;              // +0x295
-    bool            m_forceTarget;              // +0x296
+    bool            m_forceTarget;              // +0x296 move the target point on at the next update in any case
     char            m_pad297[0x298 - 0x297];
     float           m_cornerSpeed;      // +0x298 the speed to take the corner at
     float           m_29c;              // +0x29C
@@ -135,7 +136,7 @@ struct __declspec(align(16)) CAIPlanner
     CRacer         *m_attackTarget;     // +0x794
     bool            m_ignoreAvoidSpeed;              // +0x798
 
-    void ResetLanes();                  // 0x176090 (ai/aiplanner; this=EAX, preserved)
+    void ResetLanes();                  // 0x176090 (ai/aiplanner; this=EAX, preserved) forgets the corner
     void Reset();                       // 0x179760 (ai/aiplannerreset; this=EAX)
     bool Prepare();                 // 0x175A10 (ai/aiplanner; this=ESI)
     bool InitSteering();                // 0x16AA50 (ai/aiarbitrator; this=EAX)
@@ -147,19 +148,19 @@ struct __declspec(align(16)) CAIPlanner
     void UpdateAttack();                // 0x16AF10 (ai/aiarbitrator; this=ECX)
     void UpdateRoadDistance();          // 0x178190 (ai/aiplanner; this=EBX)
     void UpdateDriftFlag();             // 0x1787D0 (ai/aiplanner; this=EAX) sets the byte at +0x212
-    float DistanceToCarSeg();           // 0x1782B0 (ai/aiplanner; this=ECX)
-    float DistanceToCarSegFwd();        // 0x178250 (ai/aiplanner; this=EAX)
+    float DistanceToCarSeg();           // 0x1782B0 (ai/aiplanner; this=ECX) along the road to the next node, 0..1
+    float DistanceToCarSegFwd();        // 0x178250 (ai/aiplanner; this=EAX) across the lane, 0..1
     void PointAlong(unsigned short node, float dist, CVec4 *out);   // 0x1781C0 (ai/aiplanner; this=EDI, node=ESI, ret 8)
     void SetAheadPoint(unsigned short node, CVec4 *out);            // 0x178100 (ai/aiplanner; this=EAX, node=ESI, ret 4)
-    void ApplyLaneChoice();             // 0x1769E0 (ai/aiplanner; this=EAX)
+    void ApplyLaneChoice();             // 0x1769E0 (ai/aiplanner; this=EAX) sets the target point
     void UpdateRoadSpeed();         // 0x176150 (ai/aiplanner; this=EDI; called from UpdateTarget 0x175B10)
     void CalculateNearEdgePosition(unsigned short node, int side, CVec4 *out, unsigned char *outSeg, unsigned short *outNode);   // 0x1778C0 (node=EAX, this on the stack; ret 0x14)
     void CalculateNextTargetPosition(); // 0x176AF0 (this on the stack, ret 4; not in the vtable)
     void CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
                                unsigned char *outSeg, unsigned short *outNode);   // 0x177B90 (this on the stack, ret 0x1C)
-    bool StepLanes();                   // 0x1771D0 (ai/aiplanner; this=EAX) forwards the lane state to 0x1772A0 (ret 0x34)
+    bool StepLanes();                   // 0x1771D0 (ai/aiplanner; this=EAX) looks up the next corner (AILaneStep)
 };
-// 0x1772A0 (ai/aiplanner): the lane stepper; self first, then 12 more stack args (ret 0x34).
+// 0x1772A0 (ai/aiplanner): the look-up in the track's corner table; self first, then 12 more stack args (ret 0x34).
 struct CRoadSeg;
 bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
                           float *d, float *e, float *f, int *g, int *h, char *i, char *j);

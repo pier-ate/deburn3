@@ -313,9 +313,8 @@ unsigned CRoadSeg::KeyNodeFlags(unsigned short node, CKeyCtx *ctx)
 }
 
 // FUNCTION: 0x001742f0
-// Horizontal length of the lane between its start and end node: the two road points are taken from
-// the end node, then replaced by those reached by following link 0 (start point) and link 1 (end
-// point) of the start node through successive segments while the node reached is clear.
+// The width of the drivable road at a node (every caller passes the same node as `from` and `to`), height ignored: goes
+// sideways on both sides lane by lane while the lane is not blocked and measures between the two outermost edge points.
 // Must stay: the track read through the segment at each use, and `id` before `node`.
 float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to)
 {

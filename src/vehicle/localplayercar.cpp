@@ -467,8 +467,8 @@ __forceinline void CVehicle::SuspensionStep(float dt)
             float F = (0.0f - x * k) + vel * damp;
             CVec4 f = nrm * F;
             if (m_crashed) {
-                // A wreck's spring gives way when deeply compressed: above half of the usable travel
-                // (0.75 * travel) the force is scaled by (1 - t) * 2.
+                // A wreck's spring gets weaker the further the wheel hangs down: from half of the usable travel on
+                // (0.75 * travel) the force goes down to nothing at its end.
                 float t = comp / (travel * krTravelShare);
                 if (t > 0.5f)
                     f *= (1.0f - t) * 2.0f;
@@ -493,10 +493,9 @@ __forceinline void CVehicle::SuspensionStep(float dt)
                     }
                 }
             }
-            // The wreck's tyre friction. A crashed car (+0x210) whose wheels are not all gone
-            // (+0x116B clear) and that is moving faster than 0.1 gets, per wheel on the ground, an impulse against its
-            // direction of travel at the wheel's contact point (+0x830): -0.75 * mass * wheels * (|lateral| + 1),
-            // halved for a car not driven (+0x215 not 1..3) unless the damage block's +0x101B is set.
+            // The tyre friction of a crashed car that no longer steers (UpdateCrashSteering): at each wheel on the ground a
+            // force against its direction of travel, 0.75 * mass * number of wheels, up to twice that when the car slides
+            // sideways, and half for a car that is no racer's until its body is dented.
             char st2 = m_driverKind;
             bool drv = st2 == 1 || st2 == 2 || st2 == 3;
             if (m_crashed && !m_crashSteering) {

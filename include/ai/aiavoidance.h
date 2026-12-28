@@ -66,13 +66,14 @@ struct __declspec(align(16)) CAIAvoidRacer
     char           m_pad27D9[0x27E0 - 0x27D9];
 };
 
-// Road-lane queries (ai/aiplanner): 0x1742F0 the length between two nodes, 0x175390 a point on the lane's edge, 0x174880 the
-// direction across the lane. AILanePoint must keep the order (lane, seg, ...): its callers set up seg first.
+// Road-lane queries: 0x1742F0 (ai/ailane) the width of the drivable road at a node, 0x175390 (ai/aiplanner) the point at its edge
+// on side 1 or 2, 0x174880 the direction across it. `lane` is a road segment (CRoadSeg) and `seg` a node.
+// AILanePoint must keep the order (lane, seg, ...): its callers set up seg first.
 float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to);
 void  __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out);
 void  __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out);
 
-// 0x1754B0 (ai/aiplanner): lane=EDI, seg=ESI, pos on the stack (ret 4); offset of pos from the lane start along its right vector / lane length.
+// 0x1754B0 (ai/aiplanner): lane=EDI, seg=ESI, pos on the stack (ret 4); how far across the drivable road pos is, 0..1.
 float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4 *pos);
 
 // The tuned risk scale (0x5A96EC, .data; set elsewhere).
