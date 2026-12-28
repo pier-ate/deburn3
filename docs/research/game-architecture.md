@@ -4,32 +4,58 @@ What is known about how the game's code is organised. Addresses are virtual addr
 `default.xbe` (SHA1 `2b25b18c…5d5c`). Identified symbols go in `config/symbols.csv`, which is the
 machine-readable source of truth. This page explains the bigger picture.
 
+## From power-on to a race
+
+`main()` 0x156400 (src/assets/main.cpp) does everything with one object, the game, `CB3Game g_game` at 0x4A71A0 (include/game/raceobj.h, src/game/gameobj.cpp):
+
+1. Before `main`, the C runtime runs 13,959 start-up functions ("Dynamic initialisers" below). They compute constants and construct the big global objects;
+   the first one constructs `g_game` (`ConstructRaceObj` 0x15790), which holds the stages and the game modes.
+2. `CB3Game::Init` 0x15A60 sets up memory, options, graphics (`CGraphicsManager::Construct` 0x3C8A0 opens RenderWare), the application flags
+   (`CAppState::Init` 0x13EB0), sound, network and the menus.
+3. `CB3Game::LoadStep` 0x15F10 is called until it returns true. It loads what stays in memory: the global textures, the text banks, the lists of cars and
+   tracks, the progress data; then it makes the front end the next stage.
+4. `CB3Game::Update` 0x165F0 is one frame. Its `mode` says what the program is doing (loading a world, running, changing the stage). While it runs, a frame is as
+   many simulation steps as the frame timer asks for (`UpdatePreSimulation`, `UpdateCurrent`), then one picture (`RenderCurrent`).
+5. `CB3Game::ShutdownRace` 0x16D00 takes everything down when `quit` is set. One place sets it: accepting certain network errors in the online sign-in
+   (src/frontend/flow/signin.cpp), probably to leave for the Xbox dashboard.
+
+**Stage, mode, task.** `g_game.current` points at the running *stage* (CStageBase, include/app/stagebase.h): the front end (CB3FrontEnd), the race for one
+player (src/app/worldtime.cpp), split screen (splitscreenstage.cpp), online (onlinestage.cpp) or the developers' car viewer (boottask.cpp). A race stage has a
+*mode*, the rules (CB3StageLogic, include/gamemodes/gamemode.h; 16 classes in src/gamemodes), and may have an *owner*, a task that runs a series of races
+(CTask; CB3ChampionshipChallenge in src/track, CB3TurnBasedCrashChallenge).
+
+**The world** (cars, traffic, road, streaming, replay, effects) is one object, `CB3World g_world` at 0x60EA00 (src/debug/b3world.cpp loads and updates it,
+entitymgr.cpp draws it). **The menus** are a state machine, `CB3MenuFlowFSM g_menuFlow` (src/frontend/flow, a state per step), over pages (`g_screenMgr`,
+src/frontend/screens) that share widgets (`g_widgetMgr`, src/frontend/widgets).
+
+The first films and sounds: `ovid\englis30.xmv`, `cri_rw30.xmv`, `Titles30.xmv`, then `tracks\_femain.rws` with `_FEMain.xmv` behind "Press START".
+
 ## Build
 
 - **Project:** `C:\work\B3\CG1Code\GameProjects\VisualStudio.NET\Burnout3\XboxExternal\Burnout3_External.exe`.
   "CG1Code" is presumably Criterion's shared codebase; "External" is presumably the retail
   configuration, as opposed to an internal or debug one.
 - **Built** 2004-07-29 19:24 UTC; certified 2004-08-06.
-- **Compiler:** VC 7.1 with `/GL` + `/LTCG` over the game code; see `ltcg-matching.md`. RenderWare (and the EA SDK)
-  appear to be ordinary `/O2` objects *without* `/GL` (see the correction in "LTCG vs library code").
+- **Compiler:** VC 7.1 with `/GL` + `/LTCG` over the game code; see `ltcg-matching.md`. RenderWare and the EA SDK are ordinary
+  objects *without* `/GL` (proven: they match that way).
 - **RenderWare:** 3.6, built from Criterion's own Perforce branch `//RenderWare/RW36Active/rwsdk/...`
   (67 file version strings survive).
 - **Symbols:** none, and no RTTI. Code is C++ (methods with `this`) without exceptions.
 
 ## Memory map (`.text`)
 
-From Phase 2 mapping. Inputs: the Ghidra export (`tools/ghidra_export.py`, 8,318 functions), library
-matches (`tools/libmatch.py`), XbSymbolDatabase names, and which `.rdata` blocks each function references.
-Boundaries are approximate (±0x8000) until they're refined function by function.
+`config/text_regions.csv` accounts for every byte; `text-regions.md` explains it. In short:
 
-| Range | Contents | Evidence |
+| Range | Contents | Source |
 |---|---|---|
-| `0x011000`–`~0x1CC000` | **Criterion game code**, about 1.7 MB | functions consistently reference game `.rdata` (≥ `0x375000`); no library matches |
-| `~0x1CC000`–`~0x1D8000` | **XAPI** (`xapilib.lib`) and startup; entry at `0x1D2807` | 171 `xapilib` matches; XbSymbolDatabase names (`XCreateSaveGame`, `XMountUtilityDrive`, file I/O…) |
-| `~0x1D8000`–`~0x1F8000` | **RenderWare core** (`src/`, `plcore`, `world/`, Xbox driver) | functions reference the rcsid block `0x36C397`–`0x36DBB0`; `RwEngineInit` at `0x1DB200` |
-| `~0x1F8000`–`~0x220000` | probably RenderWare plugins and toolkits (no rcsid), possibly mixed | functions reference `.rdata` `0x36DBB0`–`0x374CE5` |
-| `~0x220000`–`~0x258000` | **XVOICE** (`xvoice.lib`, about 430 functions matched despite QFE 4) and the **CRT** (`libcmt`; `memcpy` `0x2442A0`, `atexit` `0x24334D`, `__allshr` `0x257470`) | library matches |
-| `0x257580`–`0x2CC1F0` | **C++ dynamic initialisers**: 13,959 tiny functions, see below | every one is referenced only from the `.CRT$XCU` table |
+| `0x011000`–`0x1CF05E` | **Criterion's game code**, about 1.7 MB | `src/`, all folders but the two below |
+| `0x1CF05E`–`0x1CF537` | a piece of `xgraphicsltcg.lib` | the XDK's library |
+| to `0x1D702A` | **XAPI** (`xapilib.lib`), the Xbox's system library, with the program's entry `0x1D2807` | the XDK's library |
+| `0x1D7030`–`0x1F5670` | **RenderWare**, the graphics half; `RwEngineInit` at `0x1DB200` | `src/renderware/` |
+| `0x1F5670`–`0x20F9AE` | **RenderWare Audio** | `src/renderware/` |
+| `0x210710`–`0x2276E9` | **EA's online SDK** (below) | `src/eaonline/` |
+| to `0x2574CD` | voice (`xvoice.lib`, and a wrapper `0x241FE0`–`0x243215`) and the C runtime (`libcmt`; `memcpy` `0x2442A0`, `atexit` `0x24334D`); in between `0x24D5E0`–`0x24DAD2` of RenderWare | the XDK's libraries |
+| `0x257580`–`0x2CC1F0` | **C++ dynamic initialisers**: 13,959 tiny functions, see below | made by the compiler |
 
 The library code in its own sections (XMV, DSOUND, WMADEC, XONLINE, XNET, D3D, XGRPH, XPP) is covered in
 `xbox-platform.md`.
@@ -54,13 +80,12 @@ See `subsystems.md`: 57 ranges cover all game code.
 - **Engine services sit at the end of the game block:** ValueDB tuning, file I/O, input, online
   client, 2D, movie and audio.
 - **Game modes:** the game object's constructor (`0x15790`) installs 16 vtables of 62–68 slots,
-  probably the game-mode or event classes.
-
-**Open conflict:** `subsystems.md` suggests `0x1F5000`–`0x20D000` (counted as RenderWare below) is
-audio library code, and that an EA online/lobby library sits at `0x210000`–`0x221000`. The
-text-regions research decides this.
+  the game modes (src/gamemodes; `CB3StageLogic` is their base).
 
 ## LTCG vs library code: the alignment tell
+
+How the borders between game and libraries were found, in October 2026. The memory map above has the result; where the two differ, the map is right
+(RenderWare and the EA SDK are not LTCG code, and `0x1F5670`–`0x20F9AE` is RenderWare Audio).
 
 > **Caveat (from `ltcg-data-layout.md`):** 16-byte `int3` alignment is produced by `/O2` with *or without* `/GL`
 > (and `/O1` is packed either way), so alignment alone doesn't prove LTCG. Link experiments show every LTCG
@@ -68,7 +93,7 @@ text-regions research decides this.
 > XAPI (RenderWare, the EA SDK, the voice wrapper) is most likely `/O2` without `/GL`, which also explains the
 > RenderWare data puzzle below.
 
-LTCG-generated functions (game and RenderWare) are **16-byte aligned** with `int3` padding. Functions from
+LTCG-generated functions (and RenderWare's) are **16-byte aligned** with `int3` padding. Functions from
 prebuilt non-LTCG libraries (XAPI, CRT, DSOUND, Xbox Live) are **packed with no alignment**. Mapping runs
 of aligned vs packed functions over `.text`:
 
@@ -83,13 +108,10 @@ of aligned vs packed functions over `.text`:
 393 rows). Corrections to the table above:
 - `0x1CF05E`–`0x1CF537` is `xgmath.obj` from **`xgraphicsltcg.lib`**: LTCG, but size-optimised and packed.
 - **`0x210710`–`0x2276E9` (94 KB) is EA's online SDK** (the DirtySock family: "BuddyApi", EA root
-  certificates, lobby). It's LTCG code from neither the XDK nor the game, so it has to be extracted
-  from the XBE like RenderWare.
+  certificates, lobby): a static library without `/GL`, from neither the XDK nor the game. It is `src/eaonline/` now.
 - `0x241FE0`–`0x243215` is an Xbox voice (XHV) wrapper (game or EA).
 - `0x24D5A0`–`0x24DAD2` is RenderWare placed *after* the CRT (plugin-stream registration).
-- Inside the RenderWare block, about `0x209FF0`–`0x20D0AB` is an audio layer of unknown origin that calls
-  DirectSound directly. `subsystems.md` suggests more audio code around `0x1F5000`–`0x20D000`, which
-  isn't settled yet.
+- Inside the RenderWare block, `0x1F5670`–`0x20F9AE` is RenderWare Audio, which calls DirectSound directly.
 - Library alignment isn't a perfect tell: MASM objects (libcmt, xapilib) and xvoice's codec, Fonix and
   IPP objects ask for 16-byte alignment, and about 1 in 16 packed functions is aligned by chance.
 
@@ -115,10 +137,9 @@ Measured from the Ghidra call graph, with game = `0x11000`–`0x1CF05E` and Rend
 - With `/Ob1`, only functions declared `inline` get inlined across files. RenderWare's inline helpers live
   in headers that game files compile themselves.
 
-**Conclusion:** for the matching build RenderWare can stay as an object extracted from the XBE, and the
-game side will see ordinary external calls. (For the PC port it still has to become source; see PLAN
-Phase 6.) The remaining risk is ICF: a game function that the original folded with a RenderWare one has
-to fold the same way in our link, which is a Phase 5 concern.
+**Conclusion:** the game sees ordinary external calls, so RenderWare could stay a piece copied from the XBE until its own source was there
+(`src/renderware/`, since 2026-12-27). A game function that the original folded with a RenderWare one (ICF, "identical code folding") has to fold the same way
+in our link.
 
 ## Dynamic initialisers (`.CRT$XCU`) — 478 KB of compiler-generated code
 
@@ -172,33 +193,33 @@ function→data cross-references from Ghidra.
 Many systems are single global objects whose methods get `this` as a constant in a register
 (`mov eax, 0x4A71A0 / call`).
 
-| Address | What | Notes |
+| Address | Object | Notes |
 |---|---|---|
-| `0x4D6170` | graphics manager | `Construct` at `0x3C8A0`: sets 640×480, then opens RenderWare via `0x3D690` (`this` in ESI) |
-| `0x4A71A0` | race or game-state object (size > `0x2E220`) | methods `0x172D0`–`0x17390`; fields at `+0x2E1D0`…`+0x2E21C` (state machine: `mode == 5` → `state = 6`) |
-| `0x4A4B90` | another manager; first byte is a flag tested by `0x172D0` | passed in ESI to `0x13EB0` during startup |
-| `0x3FA604`… | array of 16-byte lock/claim records (`busy`, `owner`, `?`, `value`) | `TryAcquire` at `0x18BB0`; owner id global at `0x3FA644` |
+| `0x3F9CC0` | `g_memoryManager` (CB3MemoryManagerXBox) | the big memory blocks and who owns them: 16-byte lock records from `0x3FA604` (`CLock::TryAcquire` `0x18BB0`) |
+| `0x40B310` | `g_soundMgr` (CSoundMgr) | all sound: voices, music, the cars' sounds |
+| `0x463AF0` | `g_eventRequest` (CEventRequest) | which event with which cars is to be started |
+| `0x464018` | `g_carSlots` (CCarSlots) | textures of the menus and car pictures |
+| `0x4A4B90` | `g_app` (CAppState) | run and display flags, debug display. Its `paused` flag is true while the game **runs** |
+| `0x4A71A0` | `g_game` (CB3Game, over `0x2E220` bytes) | the game: input, clock, start-up loading, stages, modes, the series |
+| `0x4D6170` | `g_graphicsManager` (CGraphicsManager) | screen size, render targets, shaders; opens RenderWare |
+| `0x54FF30`, `0x559390` | `g_widgetMgr`, `g_screenMgr` | the menus' widgets and pages |
+| `0x572980` | `g_netSession` (CNetSession) | an online game: 8 player records, the link, the lobby client |
+| `0x60EA00` | `g_world` (CB3World) | everything of a race |
 
-## Startup sequence (`0x15C47` onward)
-
-1. `0x11030`.
-2. Graphics manager construct (`0x3C8A0` with `this` = `0x4D6170`), which calls `RwEngineInit(NULL, 1, 0x4000)`,
-   `0x1DD310(0)`, `0x1ED200()` (game texture plugin attach?), then `RwEngineOpen`.
-3. `0x13EB0` with ESI = `0x4A4B90`.
-
-Boot media (from sp00nznet's runtime trace): `ovid\englis30.xmv` → `cri_rw30.xmv` → `Titles30.xmv` →
-`tracks\_femain.rws` + `_FEMain.xmv` (the "Press START" screen).
+Smaller "globals" in the source are often places inside these: see `IN_OBJECT` in `include/core/inobject.h`.
 
 ## Save data
+
+`CSaveGame`, src/game/savegame.cpp.
 
 - **Layout:** the save object holds slots of `0xEA00` bytes starting at `+0x1C`. Each slot is:
   - `+0x0000`: version word, which must be `0x10`;
   - `+0x0000`–`+0xE80F`: `0x3A04` ints, summed by `0x185C0` (4 at a time);
   - `+0xE810`: the stored checksum;
   - `+0xE9EC`: a 20-byte XAPI signature over the first `0xE9EC` bytes.
-- **Validator** `0x18510`: returns 2 when the version, checksum or signature is bad, and 1 or 0
+- **Validator** `CSaveGame::Validate` `0x18510`: returns 2 when the version, checksum or signature is bad, and 1 or 0
   depending on a comparison with the object's first field.
-- **Signature check** `0x185F0`: `XCalculateSignatureBegin` / `Update` / `End` (`0x1CF843`, `0x1CF857`,
+- **Signature check** `CSaveGame::VerifySignature` `0x185F0`: `XCalculateSignatureBegin` / `Update` / `End` (`0x1CF843`, `0x1CF857`,
   `0x1CF8A5`), then a 20-byte compare.
 
 ## Maths library
@@ -206,7 +227,7 @@ Boot media (from sp00nznet's runtime trace): `ovid\englis30.xmv` → `cri_rw30.x
 - **SSE vector type** (16-byte, `__m128`): `operator*(const CVec4&, float)` at `0x11610` (float in XMM0,
   result through EAX). There are also 64-byte matrix copies (`0x11AF0`, four `movaps`) and a vector
   copy (`0x116A0`).
-- **MMX integer min/max helpers** at `0x114E0` and `0x11510`, built from `pcmpgtd`/`pand`/`pandn`/`por`
+- **MMX integer min/max helpers** (`Min`, `Max` in src/core/vec4.cpp) at `0x114E0` and `0x11510`, built from `pcmpgtd`/`pand`/`pandn`/`por`
   and called 26 and 80 times.
 - Lots of SSE overall (about 79k `movss`).
 
@@ -253,8 +274,8 @@ blocks around the player car's stream section:
 - the ring advances only when the section is ahead of m_curB by at most 8;
 - when no loaded block contains the car (section -1 / 0xFF), Follow keeps m_curB, so the ring never moves back.
 
-The road surface the car collides with comes from these blocks. A respawn (Func_18C940 0x18C940, FindFreeRoadNode
-0x18E2F0 with IsRacerIdFree 0x18E2A0) starts from the racer's road tracker (for racer 0: the segment
+The road surface the car collides with comes from these blocks. A respawn (ResetCarInAILanes 0x18C940, FindFreeRoadNode
+0x18E2F0 with IsRoadPlaceFree 0x18E2A0) starts from the racer's road tracker (for racer 0: the segment
 pointer at 0x73BA94, the node at 0x73BA98), which follows the car's x/z.
 
 Consequence, proven against the original in xemu: drive far the wrong way and the car leaves the ring, falls
@@ -276,7 +297,8 @@ datadefs.py and finallink.py read as the game's objects). Boundaries come from t
 edge or shared global crosses, after setting aside the TagField/LobbyList utilities everyone calls), the order of
 each module's .data/.bss (objects keep link order: XlUser 0x41CD30 < lookup 0x41CD38 < inet text 0x41CD40 < NetConn
 0x41CD54 < remap 0x41CE00 < 0x41CE70 table module < buddy client 0x41CFD4 < transport 0x41CFF4 < RC4 0x41D000 <
-SSL 0x41D150), the strings, and the names game callers already gave:
+SSL 0x41D150), the strings, and the names game callers already gave. Three files hold parts of their neighbours' range (dirtynet.cpp, netconnidle.cpp,
+cryptstrcmp.cpp); the csv has the exact limits:
 
 | Range | File | Module | Funcs | Confidence |
 |---|---|---|---|---|
@@ -288,12 +310,12 @@ SSL 0x41D150), the strings, and the names game callers already gave:
 | 0x215A30-0x219020 | lobbyapi.cpp | LobbyApi core: Create, Send, Update (7.3 KB), handlers | 27 | medium |
 | 0x219020-0x219F10 | protohttp.cpp | ProtoHttp (HTTP/1.0 client) | 7 | medium |
 | 0x219F10-0x21AE50 | rankquery.cpp | RankQuery leaderboards (views, columns, ranges) | 17 | medium |
-| 0x21AE50-0x21AFE0 | eaonline_21ae50.cpp | XBOX_REMAP address remap with EA's IP mask list | 2 | low |
+| 0x21AE50-0x21AFE0 | lobbysession.cpp | XBOX_REMAP address remap with EA's IP mask list | 2 | low |
 | 0x21AFE0-0x21B830 | lobbysession.cpp | LobbySession (XUID, PURCHBAN, GTAG) | 11 | low |
 | 0x21B830-0x21BEC0 | lobbytracker.cpp | LobbyTracker stats views | 10 | low |
 | 0x21BEC0-0x21C3E0 | lobbylist.cpp | LobbyList room / user lists | 16 | high |
 | 0x21C3E0-0x21C5C0 | eaonline_21c3e0.cpp | NetTime and a hash user | 6 | low |
-| 0x21C5C0-0x21C930 | eaonline_21c5c0.cpp | unknown, tables at 0x41CE70-0x41CFC4 | 9 | low |
+| 0x21C5C0-0x21C930 | eaonline_21c5c0.cpp | the network lock and the thread that runs the idle callbacks (0x41CE70-0x41CFC4) | 9 | medium |
 | 0x21C930-0x221320 | buddyclient.cpp | buddy protocol client ("BuddyApi: Doing %s Action", presence) | 73 | low |
 | 0x221320-0x221E80 | protoaries.cpp | message transport shared by lobby and buddy | 12 | low |
 | 0x221E80-0x222820 | hashtable.cpp | small containers / allocators | 19 | low |
@@ -314,9 +336,7 @@ callback, +0x40 entry table) and XlUserRefT (+0x17A0 user table of 16-byte entri
 
 ### BuddyClient: the buddy connection and its message pump (ea14e)
 
-src/eaonline/buddyclient.cpp (57 / 72 MATCH). BuddyClientUpdate 0x21F630 is written in full but NONMATCHING (~398 of
-959 instructions, register homes only: its blocks, calls and their order follow the game), so the flow below is the
-game's. `BuddyClientT` (include/eaonline/buddyclient.h, 0xD6C bytes) sits under BuddyApi (`BuddyApiFlush` 0x212910
+src/eaonline/buddyclient.cpp; the pump is BuddyClientUpdate 0x21F630. `BuddyClientT` (include/eaonline/buddyclient.h, 0xD6C bytes) sits under BuddyApi (`BuddyApiFlush` 0x212910
 calls the pump once per frame and keeps the returned clock).
 
 **Connecting.** BuddyClientConnect 0x21EBD0 (host, port, timeout s, user, resource, event callback + user) disconnects,
@@ -367,8 +387,7 @@ add pending (id at +0xFC), 0x40000 / 0x80000 invited / blocked, 0x100000 ATTR bi
 
 ### LobbyApi: the lobby connection and its message pump (ea8e)
 
-src/eaonline/lobbyapi.cpp (27 / 30 MATCH; LobbyApiUpdate 0x217360 score 10 of 2199 instructions, so its control
-flow below is the game's). `LobbyApiT` (include/eaonline/lobbyapi.h, 0x15F8 bytes, LobbyApiCreate 0x216E10) owns a
+src/eaonline/lobbyapi.cpp; the pump is LobbyApiUpdate 0x217360. `LobbyApiT` (include/eaonline/lobbyapi.h, 0x15F8 bytes, LobbyApiCreate 0x216E10) owns a
 ProtoAries transport (+0), the shared address cache used for pings (+4), a 4cc state (+8), sixteen list slots
 (+0xF60: an EaTable keyed by IDENT or name + a LobbyList + an optional change callback), 32 event handlers (+0x1108,
 LobbyApiSetHandler: kind, callback, user; id | 0x1000) and a list of pending requests (+0x1288, 0x5C-byte records).

@@ -1,49 +1,94 @@
 # Documentation
 
+Most of these pages were written while the game was being decompiled, many by AI agents, and tags such as `esc12`, `p2x` or `rf3` in them are the names of
+work rounds. The living pages come first. A page marked *diary* or *report* describes the day it was written; statements in it such as "not yet matching"
+are history: all functions match now.
+
+Words that all pages use:
+
+| Word | Meaning |
+|---|---|
+| match | a function of ours compiles to the same instructions as the game's |
+| harness | the test build of one source file with its driver and stand-ins from `harness/` (`tools/harness.py`, `tools/tryfn.py`) |
+| TU | translation unit: one `.cpp` file with its headers |
+| stand-in | a small replacement for a function or object of another file, only for the test build |
+| LTCG, `/GL` | link-time code generation: the linker compiles the whole program at once, so a function's code depends on its callers and callees |
+| convention | which registers a function gets its arguments in; under LTCG the compiler chooses that per function |
+| VA | virtual address in the game's memory; `0x000d6d20` in a `// FUNCTION:` line is one |
+| XBE | the Xbox's executable file; `default.xbe` is the game's |
+| blob | bytes copied from the original file |
+
+## Read first
+
 | Doc | What it covers |
 |---|---|
-| [CONTRIBUTING.md](CONTRIBUTING.md) | **Reading and changing the source** (start here): where things are, what the odd-looking parts mean, style, comments, names, what to check before a commit |
-| [matching-notes/](matching-notes/) | The matching diary that used to stand in the source comments, one file per source file (`tools/matchnotes.py`) |
-| [DECOMP_WORKFLOW.md](DECOMP_WORKFLOW.md) | **How to decompile a function/TU**: layout (`src/`, `include/`, `harness/`), annotations, the harness loop, parallel-agent rules |
-| [research/subagent-cache-rules.md](research/subagent-cache-rules.md) | Shareable, project-neutral write-up: keep Claude Code subagents' 5-minute prompt cache warm (no tool call over 4 min, bounded polls), with before/after numbers and `tools/cacheaudit.py` |
-| [RULES.md](RULES.md) | **The one-page rules sheet agents read** (workflow commands, conventions R1-R7, stand-in recipes, top matching tricks); pairs with the per-batch context pack from `tools/ctxpack.py` (see [research/inference-cost.md](research/inference-cost.md)). Add one line here whenever a new rule lands in the research docs |
-| [PLAN.md](PLAN.md) | The phased plan, from setup to the byte-identical XBE and then the PC port |
-| [../PROGRESS.md](../PROGRESS.md) | Current status and dated session log |
-| [research/ltcg-matching.md](research/ltcg-matching.md) | How to match MSVC 7.1 `/GL` + `/LTCG` code; harness usage; rules learned, with evidence. Split by era (esc650, `tools/docsplit.py`): this file holds the section index (every heading, so `ltcg-matching.md "<name>"` citations resolve) and the newest sections (esc533 on; append new ones at its end); older sections are in [ltcg-matching-1.md](research/ltcg-matching-1.md) (early notes to esc145), [ltcg-matching-2.md](research/ltcg-matching-2.md) (esc146-esc399), [ltcg-matching-3.md](research/ltcg-matching-3.md) (esc400-esc532). After adding sections run `python tools/docsplit.py` (refreshes the index, archives a new part once the file passes 700 KB); `python tools/docrefs.py --cites` checks section citations |
-| [research/renderware-matching.md](research/renderware-matching.md) | **RenderWare 3.6, graphics and audio** (`src/renderware/`, plain C without `/GL`, all 1,376 functions match): the map of files and names, the compiler flags, the loop (`tools/rwmatch.py`, `rwlink.py`, `rwnames.py`), the rules that decided matches with their addresses, how to read decisions from the running compiler (`rwtrace.py`, `rwphases.py`), the differences from 3.7 |
-| [research/ltcgfull-gap.md](research/ltcgfull-gap.md) | Why harness matches are lost in the whole-program link (`tools/ltcgfull.py`): causes with counts, tooling fixes, merge items, hot callees (esc12) |
-| [research/final-link.md](research/final-link.md) | Phase 5 hybrid final link (`tools/finallink.py`, `tools/finaldiff.py`): src + per-function COMDAT blobs laid out by `/ORDER`, measured against the original; ranked blockers to byte identity (p5_link1) |
-| [research/mvp-link.md](research/mvp-link.md) | First XBE built from `src/` (`tools/mvplink.py`): extracted RenderWare/EA/data blobs, aliases into original data, trap stubs, zero data, known runtime blockers; first xemu boot result |
-| [research/emulator.md](research/emulator.md) | Running builds in Cxbx-Reloaded and xemu; `tools/xisopatch.py` + `tools/xemurun.py` (GDB-stub boot loop: traps, faults, backtraces, screenshots) |
-| [research/data-definitions.md](research/data-definitions.md) | Typed data definitions for the whole-program link: `tools/datadefs.py` ownership by address, data stand-ins and the escape policy in ltcgfull (esc14) |
-| [research/ltcg-data-layout.md](research/ltcg-data-layout.md) | Where LTCG puts data: `.rdata`/`.data`/`.bss` order, string and float literal pools, vtables, jump tables, `.CRT$XCU` initialisers; experiments in `research/phase1/dataorder2/` and checks against the XBE |
-| [research/xbox-platform.md](research/xbox-platform.md) | XDVDFS, the XBE format and signing, XDK 5849 toolchain facts, library QFE records |
-| [research/physics-structs.md](research/physics-structs.md) | Canonical layouts of the car physics records (car body, definition, part model, damage state, part-effects object, wheel) with offsets and evidence VAs; view-struct merge map (esc42) |
-| [research/pc-port-online.md](research/pc-port-online.md) | **PC port online play plan** (2026-11-28): the game's UDP race transport and EA lobby client, our own version-tagged lobby server, libjuice NAT traversal, no takedawn cross-play; the Aries lobby protocol as the decompiled client speaks it and our server port/lobbyserver/ (on2) |
-| [research/pc-port-web.md](research/pc-port-web.md) | **PC port in a browser** (wb1..): the whole game as wasm32 with Emscripten, headless under Node.js (`tools/webbuild.py`, memory map, Win32 on POSIX, the clang-vs-MSVC differences that break the game and their fixes, state parity, DAZ / FTZ; wb4's race-state parity causes: fastcall dummy EDX, float -> unsigned, RSQRTSS tables, CRT maths / qsort / rand, a dangling temporary; tools webstate / webscan / natdbg / x86approx), the WGSL shader emitter (wb2) and the WebGPU backend (wb3); browser performance and frame pacing (wb8, wb9: delivered-interval measurement, early execution, display locking, the Firefox poke, the persisted pipeline list / seed, what nfsu2.xyz does); game data: pc-port-web-assets.md |
-| [research/pc-port.md](research/pc-port.md) | **PC port plan** (Phase 6): decisions (Vulkan first, HLSL, SDL3, Win32 first), `tools/portcensus.py` census of RenderWare graphics vs RenderWare Audio reach, the Xbox D3D/DSOUND surface, asset formats, workstreams |
-| [research/game-architecture.md](research/game-architecture.md) | Burnout 3's code layout, global objects, startup, save format, maths library |
-| [research/phase1-xbe-container.md](research/phase1-xbe-container.md) | Where each XBE header field comes from and how to reproduce it |
-| [research/phase3-relink.md](research/phase3-relink.md) | How the PE→XBE pipeline works and how the byte-identical blob relink is built and verified |
-| [research/xcu-segmentation.md](research/xcu-segmentation.md) | Splitting the 13,959-entry `.CRT$XCU` table into about 527 source files in link order; the 7 shared header blocks (`config/xcu/`, scripts in `tools/research/xcu/`) |
-| [research/subsystems.md](research/subsystems.md) | Subsystem map of game code (57 ranges), ValueDB tuning system (hash, registry, `vdb.xml`), asset loaders (`config/subsystems/`) |
-| [research/text-regions.md](research/text-regions.md) | Byte-complete `.text` region table (`config/text_regions.csv`): game, RenderWare, XDK libs, EA online SDK, CRT, initialisers; island and QFE analysis |
-| [research/classes.md](research/classes.md) | 298 vtables / C++ class families, constructors, virtual calls, 7 global containers (`config/vtables.csv`, `config/vtable_slots.csv`) |
-| [research/flags-investigation.md](research/flags-investigation.md) | Compiler-flag matrix (21 sets) on 17 game functions; x87/inline-asm, `_ftol2`, NRVO and other matching rules |
-| [research/file-split.md](research/file-split.md) | First split of game code into **561 source files** (`config/tu_split.csv`); anchoring method, proposed `src/` layout, problem areas |
-| [research/frontend-widgets-questions.md](research/frontend-widgets-questions.md) | Question sheet for the user (who knows the game): 26 front-end widget classes identified (text bank `Data/Globalus.bin` decoded, PS2 prototype `CB3*Component` names), 206 field/enum questions with xemu checks |
-| [research/pilot-core.md](research/pilot-core.md), [pilot-frontend](research/pilot-frontend.md), [pilot-render](research/pilot-render.md) | Phase 4 pilot reports: shared `include/core` maths API, matching rules found, workflow friction |
-| [research/bss-order.md](research/bss-order.md) | **`.bss` order solved:** the front-end identifier hash (1,024 buckets) orders zero-initialised globals; `$S<n>` rule for dynamically initialised ones; `research/phase1/bsshash/predict.py` |
-| [research/header-constants.md](research/header-constants.md) | **The header constants every game file carries** (p7x): the 22 headers in `include/core/consts/`, which file includes which (`config/xcu/header_profiles.csv`), what VC7.1 does with a `const float`, the barrier in the start-up code, the plan for the final link; `tools/hdrconsts.py` |
-| [research/permuter.md](research/permuter.md) | `tools/permuter.py`: unattended source permuter for NONMATCHING functions; `harness.py --score`; mutation list; throughput (and its contention with agent rounds); validation results |
-| [research/supervisor.md](research/supervisor.md) | `tools/supervisor.py`: short headless `claude -p` sessions run by plain code (soft stop, shared cached rules, 5-min TTL, self-check, landing); measured against long escalation agents |
-| [research/decomp-wtf.md](research/decomp-wtf.md) | What we took from decomp.wtf (2026-10-15; archived, continued as decompdecomp) and why we didn't switch: `tools/lookalike.py` look-alikes in the context pack, the aligned and classified `harness.py --show` diff, the attempt log, leaner worker rules and prompts; "Route A" (this repo as its fork-mode project) assessed |
-| [research/xbox-decompdecomp.md](research/xbox-decompdecomp.md) | **Route B plan:** original Xbox support in decompdecomp. Its Windows PC path (`scratch_pe.py`, `pc_template`) as the base; phase 1 non-LTCG (XBE reader, kernel thunks, bring-your-own XDK, ghidra-xbe, library set-aside, test fixture); phase 2 LTCG mode (dll2coff base objects, harness context, judge parity); phase 3 XBE export; which of our tools carry over; order of work. Spike results (2026-10-18) in [research/spikes/](research/spikes/): wibo + XDK (works with two shimmed APIs), community VC 7.1 = XDK compiler (hash-identical), objdiff vs harness (agree on real code, weaker as a gate) |
-| [research/ltcg-conventions.md](research/ltcg-conventions.md) | **How LTCG picks custom calling conventions**, plus stand-in recipes, `tools/convprobe.py` and `harness/common/conv.h` |
-| [research/consolidation-3.md](research/consolidation-3.md) | Post-wave-3 header consolidation: one CFileDevice, RegisterFloat order, state-machine inlines, front-end stand-in/screen merges; skipped items and new rules |
-| [research/ps2-map.md](research/ps2-map.md) | The June 2004 **PS2 prototype link maps** (CodeWarrior; untracked in `build/`): text and binary map formats, `tools/ps2map.py`, `tools/ps2correlate.py` (real names proposed for Xbox functions and TUs, with confidence), accuracy estimate, how to apply the names |
-| [research/equiv-levels.md](research/equiv-levels.md) | Equivalence levels of NONMATCHING functions (exact/regalloc/names/reorder/different), the LTCG boundary rule, port-ready counts (`tools/equiv.py`) |
-| [../config/symbols.csv](../config/symbols.csv) | Identified addresses: name, kind, calling convention, confidence, source |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | **Reading and changing the source** (start here): setting up, where things are, what the odd-looking parts mean, style, comments, names, what to check before a commit |
+| [research/game-architecture.md](research/game-architecture.md) | How the game is built: code layout, the global objects, start-up and frame, save format, maths library |
+| [DECOMP_WORKFLOW.md](DECOMP_WORKFLOW.md) | How to rework a function so that it still matches: layout, annotations, the loop, stand-ins |
+| [../PROGRESS.md](../PROGRESS.md) | Current status and the dated log |
+| [PLAN.md](PLAN.md) | The original plan in phases, with what became of it |
 
-Conventions: give evidence for claims (addresses, harness case files), mark confidence, and keep
-names marked "placeholder" until the subsystem is understood.
+## The game
+
+| Doc | What it covers |
+|---|---|
+| [../config/symbols.csv](../config/symbols.csv) | **Every identified address**: name, kind, calling convention, confidence, source |
+| [research/subsystems.md](research/subsystems.md) | Which part of the game each address range belongs to; the tuning values (ValueDB, `vdb.xml`); the loaders of the asset files |
+| [research/classes.md](research/classes.md) | The C++ classes as their vtables show them: 298 vtables, constructors, virtual calls, the big container objects (`config/vtables.csv`, `config/vtable_slots.csv`) |
+| [research/physics-structs.md](research/physics-structs.md) | Layouts of the car physics records: body, definition, damage, wheels |
+| [research/ps2-map.md](research/ps2-map.md) | The link maps of a PS2 prototype of June 2004, where many real names come from (`tools/ps2map.py`, `tools/ps2correlate.py`) |
+| [research/file-split.md](research/file-split.md), [xcu-segmentation.md](research/xcu-segmentation.md) | How the code was divided into the original's source files (`config/tu_split.csv`, `config/xcu/`) |
+| [research/frontend-widgets-questions.md](research/frontend-widgets-questions.md) | Open questions about the menus for someone who knows the game |
+| [research/takedawn.md](research/takedawn.md) | takedawn, a static recompilation of the same file by others: what it tells us |
+
+## Matching
+
+| Doc | What it covers |
+|---|---|
+| [RULES.md](RULES.md) | All matching rules, one line each. Dense, written for agents; a place to search, not to read |
+| [research/ltcg-conventions.md](research/ltcg-conventions.md) | **How LTCG picks calling conventions**, stand-in recipes, `tools/convprobe.py` and `include/core/conv.h` |
+| [research/ltcg-matching.md](research/ltcg-matching.md) | *Diary.* How to match VC 7.1 `/GL` + `/LTCG` code, with the evidence. This file has the index of all sections and the newest ones; older ones are in [-1](research/ltcg-matching-1.md), [-2](research/ltcg-matching-2.md), [-3](research/ltcg-matching-3.md), [-4](research/ltcg-matching-4.md). After adding a section at its end run `python tools/docsplit.py` |
+| [research/flags-investigation.md](research/flags-investigation.md) | How the compiler flags were found; floating point, inline assembler and other rules |
+| [research/renderware-matching.md](research/renderware-matching.md) | RenderWare 3.6 in `src/renderware/` (plain C without `/GL`): files, flags, the loop (`tools/rwmatch.py`), differences from 3.7 |
+| [matching-notes/](matching-notes/) | *Diary.* The matching notes that used to stand in the source comments, one file per source file |
+| [research/permuter.md](research/permuter.md) | `tools/permuter.py`, which searches for a matching form by itself |
+| [research/equiv-levels.md](research/equiv-levels.md) | How near a function that does not match is to the original (`tools/equiv.py`) |
+
+## Building the game's file
+
+| Doc | What it covers |
+|---|---|
+| [research/final-link.md](research/final-link.md) | **The link that gives the original's SHA-1**: the recipe at the top, then a *diary* of how it got there |
+| [research/ltcgfull-gap.md](research/ltcgfull-gap.md) | *Diary.* Why a function that matches alone can differ when the whole program is linked (`tools/ltcgfull.py`) |
+| [research/header-constants.md](research/header-constants.md) | The constants every game file gets from its headers (`include/core/consts/`), and why their order matters |
+| [research/data-definitions.md](research/data-definitions.md), [ltcg-data-layout.md](research/ltcg-data-layout.md), [bss-order.md](research/bss-order.md) | Where the linker puts data, and how that shapes our definitions (`tools/datadefs.py`) |
+| [research/text-regions.md](research/text-regions.md) | What lies where in the code section: game, RenderWare, Xbox libraries, EA's library |
+| [research/xbox-platform.md](research/xbox-platform.md) | The disc and XBE formats, signing, the XDK 5849 and how to unpack it, library versions |
+| [research/phase1-xbe-container.md](research/phase1-xbe-container.md), [phase3-relink.md](research/phase3-relink.md) | Every field of the XBE header; from the linker's output to an XBE |
+
+## Running it, and the PC version
+
+| Doc | What it covers |
+|---|---|
+| [../port/README.md](../port/README.md) | What the PC version adds, fixes and keeps |
+| [research/pc-port.md](research/pc-port.md) | How the PC version works: graphics, sound, files, platform layer |
+| [research/pc-port-online.md](research/pc-port-online.md) | Online play: the game's protocol, our lobby server, NAT traversal |
+| [research/pc-port-web.md](research/pc-port-web.md), [pc-port-web-assets.md](research/pc-port-web-assets.md) | The version for a web browser, and its game data |
+| [research/pc-port-gaps.md](research/pc-port-gaps.md), [pc-port-future.md](research/pc-port-future.md) | What is missing, what is planned |
+| [research/port-testing.md](research/port-testing.md) | `tools/porttest.py`: comparing the PC version with the original |
+| [PLAYING.md](PLAYING.md), [research/emulator.md](research/emulator.md) | Running an Xbox build in the emulator xemu, by hand and from scripts |
+| [research/mvp-link.md](research/mvp-link.md), [mvp-link-census.md](research/mvp-link-census.md) | *Diary.* The first playable build, made before everything was decompiled |
+
+## History and how the work was done
+
+Nobody needs these to work on the source.
+
+- [research/batches/](research/batches/): one report per work round; `research/wave*.md`, `research/pilot-*.md`, `research/r1-cg1.md`: the first rounds.
+- `research/header-consolidation.md`, `header-consolidation-2.md`, `consolidation-3.md`: how doubled types were merged.
+- [research/inference-cost.md](research/inference-cost.md), [subagent-cache-rules.md](research/subagent-cache-rules.md), [supervisor.md](research/supervisor.md),
+  [session-checklist.md](research/session-checklist.md): running AI agents on this, and what it costs.
+- [research/decomp-wtf.md](research/decomp-wtf.md), [xbox-decompdecomp.md](research/xbox-decompdecomp.md), `research/spikes/`: comparison with other decompilation projects and tools.
+- [research/host-pool-leak.md](research/host-pool-leak.md): a Windows memory leak that long compile runs ran into.
+- `../skills/`: general write-ups of methods, for other projects.
+
+When you write here: give evidence (addresses, file names), say how sure you are, and mark a guess as one.

@@ -156,7 +156,7 @@ void CB3OfflineBurningLapLogic::OnCrashStart(CRacer *racer, const CRaceResult *r
     HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);
 }
 
-// Slot 18 of 0x3A9528 and 0x3AA240, the same body once more; the linker folds the two.
+// The online race's and the online road rage's, the same body once more; the linker folds the two.
 void CModeCStated::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
     HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);

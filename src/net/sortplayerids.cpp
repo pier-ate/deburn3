@@ -7,9 +7,6 @@ static int s_sortPivot = -1;    // 0x003EBDB0
 
 // qsort callback (address taken, so cdecl).
 // FUNCTION: 0x000FEDB0
-// the fall-through of its test, `return -1`/`return 1` shared by the later tests through
-// backward jumps; VC here moves them to the end. Same instructions otherwise; ~13 shapes tried,
-// see docs/research/wave1-net.md)
 int ComparePlayerIds(const void *pa, const void *pb)     // not static: the final link's /ORDER needs the name, LNK4037
 {
     int a = *(const int *) pa;

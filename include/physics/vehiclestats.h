@@ -44,7 +44,7 @@ struct CVehicleStats                    // 0xB0 bytes
     char  m_padAC[0xB0 - 0xAC];
 
     void Register(CgsID id);            // 0x134AC0 (vehiclephysics; this=EAX)
-    void Unregister();                  // 0x134DA0 (physics_005; this=EAX)
+    void Unregister();                  // 0x134DA0 (this=EAX)
 };
 typedef char CheckSize_CVehicleStats[sizeof(CVehicleStats) == 0xB0 ? 1 : -1];
 

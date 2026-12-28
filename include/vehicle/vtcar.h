@@ -33,8 +33,8 @@ public:
     bool &SkipUpdate() { return *(bool *)((char *)this + 0x4D0); }   // the next UpdateBodyPart does nothing; +0x4D0 lies in the derived object
     void ResetTarget();                                 // 0x106EF0 (slot 1, this=ECX)
     void Arm(char value, int unused);                   // 0x109E10 (slot 2, ret 8)
-    void Reset();                                       // 0x109E40 (slot 3 of C_vt_003B1120, this=ECX)
-    void SetFlagAndReset();                             // 0x107940 (slot 3 of C_vt_003B1108, this=ECX): sets +0x4D0, tail-jumps to Reset
+    void Reset();                                       // 0x109E40 (slot 3 of the loose props' table 0x3B1120, this=ECX)
+    void SetFlagAndReset();                             // 0x107940 (slot 3 of the loose car parts' table 0x3B1108, this=ECX): sets +0x4D0, tail-jumps to Reset
 
     void CollectSurfaces();                             // 0x109D20 (this=EDI)
     void CollideLoosePart();                                 // 0x1072A0 (slot 4, this=ECX; rigidbody.cpp): per-frame update

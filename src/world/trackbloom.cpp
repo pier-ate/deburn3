@@ -16,7 +16,7 @@
 #include "assets/idlist.h"
 #include "game/locks.h"
 #include "game/racers.h"
-#include "game/raceobj.h"               // g_race.trackList
+#include "game/raceobj.h"               // g_game.trackList
 #include "cg1/cgsid.h"
 #include <string.h>
 #include "gamemodes/memorytable.h"

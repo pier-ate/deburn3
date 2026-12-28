@@ -1,4 +1,4 @@
-// A state of a player's camera flow (vtable 0x003AA0D8) that remembers which state to go back to.
+// CB3PlayerCameraStateDebug, a state of a player's camera (vtable 0x003AA0D8): remembers which state to go back to.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -35,7 +35,6 @@
 #include "core/vec4.h"
 #include <string.h>
 
-// A flow state (vtable 0x003AA0D8): remembers the state to return to and answers a few notifications.
 #include "race/flowstates.h"
 
 // FUNCTION: 0x00168170

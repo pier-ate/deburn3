@@ -22,7 +22,7 @@ const float krTickRange = 4294967300.0f;                                // 2^32:
 extern const char *const g_lobbyLanguages[12] = {        // 0x003A78A4
     "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",
 };
-// The buddy client's two tables (read by CBuddyClient::Connect 0x1BDBD0, online_007.cpp).
+// The buddy client's two tables (read by CBuddyClient::Connect 0x1BDBD0, below).
 extern const char kBuddyResource[] = "/XBL/BURNOUT-CONSOLE-2005";       // 0x003A78D4
 extern const char *const g_buddyLocales[12] = {          // 0x003A78F0
     "en", "en", "ja", "de", "fr", "es", "it", "ko", "en", "pt", "nl", "sv",

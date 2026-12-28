@@ -1,4 +1,22 @@
-# Phase 5: the hybrid final link, measured (p5_link1, 2026-10-12)
+# The final link: building the game's file
+
+**Where it stands: the result has the original's SHA-1** since 2026-12-27. This file is a diary, oldest entry first; what an entry says about the state of
+the link was true on its date only. What you need today:
+
+- **How to do it.** Three steps, the first two slow, on a machine that can build single files (docs/CONTRIBUTING.md "Setting up"); SNAP and OUT are
+  new folders under `build/`:
+
+      B3_HEADER_CONSTS=1 B3_LTCGFULL_OUT=SNAP python tools/ltcgfull.py
+      B3_HEADER_CONSTS=1 python -X utf8 tools/finallink.py --snapshot SNAP --out OUT --own-data --blob-libs --fill-missing --own-inits --own-rw
+      python -X utf8 tools/finaldiff.py --dir OUT; python -X utf8 tools/imagestatus.py --dir OUT
+
+  The first compiles all files and links them once to compare every function; the second makes the file (`default.final.xbe`); the third says what differs
+  and what was copied from the original.
+- **What is not built from source** and which bytes the tool puts in place instead of the linker: "q38x" near the end, with "q26x" for how the data gets its
+  addresses and "rwl" for RenderWare.
+- **Which file a piece of data belongs to:** "dp1" at the end.
+
+## p5_link1: the hybrid final link, measured (2026-10-12)
 
 `python tools/finallink.py` builds `build/finallink/default.xbe` in the shape the real build must have, and
 `python tools/finaldiff.py` measures how far it is from `orig/default.xbe`. It is **not** byte-identical and was

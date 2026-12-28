@@ -33,7 +33,7 @@ struct CFeHeapLayer                     // 0x10 bytes
 };
 
 // The 2D library's sprite-pool object at 0x557A20 (render2d/batch2d). Its +0x2C is the heap layer
-// table. Free (0x1C68C0, mem=EAX, layer=ECX, this on the stack, ret 4) is FeFree.
+// table. Free is 0x1C68C0 (mem=EAX, layer=ECX, this on the stack, ret 4).
 struct CFeTexDict
 {
     // 0x1C6850: takes a free sprite node from a layer's heap and returns its payload (node+8);
@@ -129,7 +129,7 @@ struct CFeFade
     float          m_progress;          // +0x1E0 screen transition progress, 0..1
     int            m_phase;             // +0x1E4 EPhase
     int            m_result;            // +0x1E8 what the fade leads to (FeStartScreenForward / Back)
-    int            m_pad;               // +0x1EC the pad that started it (g_game.input.m_b38)
+    int            m_pad;               // +0x1EC the pad that started it (g_game.input.acceptPad)
     void          *m_screen;            // +0x1F0 the current screen
     int            m_1f4;               // +0x1F4
     CFeStringPool  m_strings;           // +0x1F8

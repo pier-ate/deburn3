@@ -39,8 +39,8 @@ void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float wid
 void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, const CVec2 *uvs,
                          const CVec4 *colours);
 
-// Eight frontend harnesses include this file next to their own DrawFeBar stand-in and define
-// B3_NET005_DRAWFEBAR_STANDIN before the include.
+// Some drivers under harness/frontend include this file next to a DrawFeBar of their own; they define
+// B3_NET005_DRAWFEBAR_STANDIN before the include. The game's build never does.
 #ifndef B3_NET005_DRAWFEBAR_STANDIN
 // The arrow tip's size: the scaled bar size times (g_barTipWidth, g_barHeight).
 static __forceinline CVec2 ArrowSize(const CVec2 &s)

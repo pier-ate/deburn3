@@ -1,4 +1,4 @@
-// Lap counter widget (vtable 0x3AB3A4, V081), src/hud/laptimer.cpp.
+// CB3HUDLapTimer, the lap counter of the HUD ("LAP 1/3"; it shows no time): src/hud/laptimer.cpp. Vtable 0x3AB3A4.
 #ifndef HUD_LAPWIDGET_H
 #define HUD_LAPWIDGET_H
 

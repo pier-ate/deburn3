@@ -217,7 +217,7 @@ struct CScoreCombo
     inline bool Post(int msg, int value, int mask, bool force);
     void PostAwardC3();                 // 0x199D60 (score/combo; this=ESI)
     void ScoreEvent(int event);         // 0x199E10 (score/combo; this=ECX, event=EAX)
-    void PostAward(int type, int value);    // 0x199EB0 (score_005; this=ESI, type=EAX, value=ECX)
+    void PostAward(int type, int value);    // 0x199EB0 (combo.cpp; this=ESI, type=EAX, value=ECX)
 };
 typedef char CheckSize_CScoreCombo[sizeof(CScoreCombo) == 0x154 ? 1 : -1];
 

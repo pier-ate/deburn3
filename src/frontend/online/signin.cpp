@@ -37,7 +37,7 @@
 #include "frontend/online/lobbypage.h"                 // g_onlinePlayers
 #include "frontend/online/creategame.h"
 #include "frontend/fecommon.h"
-#include "game/raceobj.h"                // g_race.input
+#include "game/raceobj.h"                // g_game.input
 #include "cg1/xnetlink.h"
 #include "frontend/felist.h"           // CFeListPos
 #include "frontend/screenmgr.h"         // CMenuItem

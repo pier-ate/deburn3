@@ -40,7 +40,7 @@ inline float UnplacedConstants173(float r) { return r * krPopupWidth; }
 #include "frontend/online/lobbylist.h"
 #include "cg1/buddyclient.h"
 
-// The screen slots of g_screenMgr hold the opaque C_vt_* types; these are the online screen views.
+// g_screenMgr holds these screens as opaque ...PageStorage types (frontend/screenmgr.h); here they are as the real classes.
 #define LOBBY       (reinterpret_cast<CB3OnlineBuddiesMenuPage *>(&g_screenMgr.m_onlineBuddiesMenu))
 #define MSGSCREEN   (reinterpret_cast<CB3OnlineReadMailMenuPage *>(&g_screenMgr.m_onlineReadMailMenu))
 #define REPORT      (reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback))

@@ -1400,8 +1400,8 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
 }
 
 // ---- 0x1AE6F0: the 3D picture of the car-select screens ----
-// Called every frame by FeLoaderSlot3 (0x14D20) while the car-pick screens are up (g_feFade.m_screen is
-// g_screenMgr.m_s02B8 / m_s1078 / m_s37D0 / a flagged m_s0D88). It is RenderWorldView for view 0 with no world
+// Called every frame by CB3FrontEnd::Render (0x14D20) while a screen that shows a car is up (g_screenMgr.m_carSelect,
+// m_myBurnoutRewardsCar, m_carAward, or m_awardPresentation if flagged). It is RenderWorldView for view 0 with no world
 // stream: the environment cube map from the lobby car (0x3FEE0), the garage scene (g_meshRenderer's mesh lists,
 // 0x1AD350 modes 0/1/2), and the selected car (entity `cursor`, -1 for none) drawn twice: first mirrored in y with
 // the reflection light set (the reflective floor), then upright with the main set, around SetupModelBlur. Ends

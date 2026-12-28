@@ -15,7 +15,7 @@
 #include "render/eatrax.h"              // CSpriteView
 #include "render/radialblur.h"          // g_blurSlot* (the render-state change queue)
 #include "frontend/feicons.h"           // CFeSpriteDef
-#include "cg1/fenode.h"                 // CFeNodeOwner
+#include "cg1/fenode.h"                 // CGt2dScene
 #include "cg1/spheretree.h"            // CPool
 #include "app/racetask.h"               // HudBeginBatch / HudEndBatch
 #include "frontend/fecommon.h"          // CFeCamera

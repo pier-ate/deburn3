@@ -1,4 +1,4 @@
-// The text-with-panel widget CB3TextComponent (g_widgetMgr.m_w4A30, 0x554960) for the online screens, where the game has
+// The text-with-panel widget CB3TextComponent (g_widgetMgr.m_text, 0x554960) for the online screens, where the game has
 // its functions 0xEDA80 and 0xEDAF0 inlined. The plain functions are in src/frontend/widgets/textpanel.cpp; the
 // bodies here must stay the same as those.
 #ifndef FRONTEND_TEXTPANEL_H

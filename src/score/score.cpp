@@ -3513,7 +3513,7 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *p, CRaceResult *record)
 // ---- The data of the takedown award (CAwardTracker::Credit 0x1994D0, combo.cpp) ----
 #include "camera/tracktables.h"         // FindTrackIndex 0x158640, GetTrackRegion 0x1586A0
 #include "traffic/trafficcar.h"         // g_trafficDrivers 0x625FB0
-#include "world/trafficnet.h"           // g_trafficWorld 0x6137E0
+#include "world/trafficnet.h"           // g_trafficSystem
 #include "world/worldstream.h"          // CWorldStream::SectionOfB 0x19CEE0
 
 extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown

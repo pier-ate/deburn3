@@ -74,7 +74,7 @@ class CB3OnlineMenuPage : public CScreen
 public:
     void Update();                       // 0xA63D0
     void Release();                       // 0x20CD0 (the shared empty function)
-    bool Activate();                    // 0xA6140 (online_003.cpp)
+    bool Activate();                    // 0xA6140 (onlinemenu.cpp)
     bool PollLeavePrompt();             // 0xA65B0 (this on the stack, ret 4)
 
     CFeListPos m_list;                  // +0x04

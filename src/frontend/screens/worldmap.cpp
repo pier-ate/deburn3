@@ -213,7 +213,9 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 }
 
 // FUNCTION: 0x00074c60 ?Update@CB3CrashNavPage@@UAEXXZ
-// The page screen's per-frame update: page 0 (region list), 1 (vehicle picker), 2/4 (event picker).
+// The screen's per-frame update. m_page: 0 the globe with the list of regions, 1 the map of a region with its places
+// (g_widgetMgr.m_satNav), 2 and 4 the events of the chosen place, 2 for a crash junction and 4 for a race track.
+// Each page answers accept, back, the directions and Y, which leaves the map for another screen (m_result 0x49).
 void CB3CrashNavPage::Update()
 {
     // ONLY-MATCHING: the game stores g_profile here and never reads it; without volatile the store goes away.
@@ -229,7 +231,7 @@ void CB3CrashNavPage::Update()
             g_soundMgr.m_songChosen = 0;
             g_soundMgr.m_musicMode = 1;
         }
-        switch (g_widgetMgr.m_globe.m_state) {
+        switch (g_widgetMgr.m_globe.m_state) {      // input counts in state 2 only; from 6 on the map takes over
         case 1:
             if (g_widgetMgr.m_vSelect.m_active)
                 g_widgetMgr.m_vSelect.DoRelease();

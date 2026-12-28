@@ -41,9 +41,9 @@
 #include "score/scoremessage.h"           // FormatInt
 #include "vehicle/vehiclemodelset.h"      // g_vehicleModelSet
 #include "vehicle/netsnapshot.h"          // g_session
-#include "gamemodes/gamemode.h"           // CGameMode::IsCooperative
+#include "gamemodes/gamemode.h"           // CB3StageLogic::IsCooperative
 #include "game/racers.h"                  // g_raceState
-#include "game/raceobj.h"                 // g_race
+#include "game/raceobj.h"                 // g_game
 #include "app/racetask.h"                 // g_currentEvent, g_onlineStage
 #include "track/racetasks.h"              // g_turnBasedChallenge
 #include "render/graphicsmgr.h"

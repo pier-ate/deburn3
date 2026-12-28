@@ -113,8 +113,11 @@ void CheckSaveFlow();                   // 0x18AC0
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
 
 // FUNCTION: 0x0007f1e0 ?Update@CB3MyBurnoutProfileSavePage@@UAEXXZ
-// Per-frame update: in step 0xE the keyboard; otherwise the message box's result (0..12; 9-11 are the three
-// slots) moves the screen on, and the "saving" message stays for at least krMessageHoldSeconds.
+// Per-frame update: in step 0xE the keyboard; otherwise the message box's answer (listed at GetAnswer,
+// frontend/widgets/messagebox.cpp) moves the screen on, and the "saving" message stays for at least krMessageHoldSeconds.
+// The steps (m_step) we are sure of: 0 looks at the save device, 2 not enough space, 4 the choice of a slot, 0xC the slot
+// is in use: overwrite it?, 0xE the keyboard for the name, 5 saving, 6 saved but the message still stands, 7 done, 8 failed,
+// 0x11 go on without autosave? NameEntryKey below moves on by the events of the save system.
 // The gotos, the arms written out twice, and the differences between results 9, 10 and 11 must stay.
 void CB3MyBurnoutProfileSavePage::Update()
 {

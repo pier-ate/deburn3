@@ -177,7 +177,7 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 }
 
 // FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z
-// Starts movie `movie` of kind `a` (1..6, 8..11) on the movie screen (g_screenMgr.m_s37E4): makes it the
+// Starts movie `movie` of kind `a` (1..6, 8..11) on the movie screen (g_screenMgr.m_movie): makes it the
 // current screen, stops the loader's movie, picks the title/help texts and fade time of the kind, restarts the
 // full-screen fader and sets up the caption widgets. b = the button is not needed.
 bool CMovieScreen::Play(int movie, int a, bool b)

@@ -1,6 +1,8 @@
-// The boot stage (vtable 0x3A9154, g_game+0x2D0F0; src/app/boottask.cpp): what the game runs from power-on until the front end
-// is loaded. Also the reads of the active online player's pad in the lobby (0x12200-0x12580; g_onlinePlayers is the array
-// of CPad, stride 0x188).
+// The developers' car viewer (CCarViewer, vtable 0x3A9154, g_game+0x2D0F0; src/app/boottask.cpp): one car on an empty stage, with a camera
+// that the pad turns round it. The menus of the retail game never start it; SetupTracker (game/eventrequest.h) would. The
+// name of this file is wrong: it has nothing to do with booting.
+// Also the viewer's reads of the pad (0x11FB0-0x126A0). "OnlinePad" is a misnomer too: they read the active player's pad, an
+// entry of g_onlinePlayers, which is the array of all CPads (0x188 bytes each).
 #ifndef APP_BOOTTASK_H
 #define APP_BOOTTASK_H
 
@@ -11,7 +13,6 @@ struct SCarDamage;
 
 #include "cg1/childgroup.h"
 
-// The boot stage, vtable 0x3A9154.
 class CCarViewer : public CStageBase
 {
 public:
@@ -31,16 +32,16 @@ public:
 
 extern int g_bootKeepView;              // 0x004A1C70 (non-zero keeps the camera preset)
 
-// Online-lobby pad reads (the active online player's pad; each notes activity like CPad::Value).
+// The viewer's pad reads. Each notes that the pad was used, as CPad::Value does.
 float OnlinePadRightStickX();               // 0x00012580 (the caller ignores the value)
 bool  OnlinePadUpHeld();           // 0x00012200 (|value| >= 0.3)
 bool  OnlinePadWhiteHeld();          // 0x00012280
 bool  OnlinePadBlackHeld();          // 0x00012300
-bool  OnlinePadYHeld();
+bool  OnlinePadYHeld();          // 0x00012380
 bool  OnlinePadAHeld();          // 0x00012400
 bool  OnlinePadXHeld();          // 0x00012480
 bool  OnlinePadBHeld();          // 0x00012500
-bool  OnlinePadLeftThumbPressed(char *obj);  // 0x00011FB0 (edge latch at obj+0x24C)          // 0x00012380
+bool  OnlinePadLeftThumbPressed(char *obj);  // 0x00011FB0 (edge latch at obj+0x24C)
 
 // Edge latches on the caller's bytes (this = the caller's object; ECX).
 bool OnlinePadDownPressed(char *obj);    // 0x00012040 (Value(1), latch obj+0x230)

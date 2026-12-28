@@ -273,7 +273,7 @@ void CCarView::DetachAll(bool arg)
 
 // FUNCTION: 0x00125490
 // Gives the car collision planes of its own: a half ring of four triangles around point p, facing n, with the
-// half sizes q; Func_125790 is the box form. Each corner must be worked out in its own block with its own copies of the
+// half sizes q; ApplyCrashRamp below is the box form. Each corner must be worked out in its own block with its own copies of the
 // factors, the corners must be one array, and 0.707 must be read as kSqrtHalf each time.
 void CCarView::ApplyRamp(const CVec4 *q, CVec4 *p, const CVec4 *n)
 {

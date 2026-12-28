@@ -90,9 +90,9 @@ CValueEntry *CValueRegistry::Register(const char *name, const char *group, const
 }
 
 // FUNCTION: 0x001aee20
-// Declared (name, group, var, cfg, min, max, count, flags): the registers are the same as in any
-// other order (flags EAX, group ECX, name EDX), but with this order the callers load flags before
-// name, as the game does (rumbletuning 0x1F7C0, aituning 0x16AFD0; wave3-gameplay.md).
+// Registers a tuning value: `var` gets its value from the tuning file `cfg` under `group` and `name`.
+// The order of the parameters must stay: with it the callers load flags before name, as the game does
+// (rumbletuning 0x1F7C0, aituning 0x16AFD0).
 void CValueRegistry::RegisterFloat(const char *name, const char *group, float *var, const char *cfg,
                                    float min, float max, unsigned char count, int flags)
 {

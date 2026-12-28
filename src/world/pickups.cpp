@@ -211,7 +211,7 @@ bool CB3GameData::Prepare()
         if (!e->lock)
             return false;
         e->mode = 2;
-    case 2:
+    case 2:                             // 2-6: the file's tables, then the event's header
         e->file = (CEnvReader *)g_fileDevice->OpenFile(e->path, 0x11);
         if (!e->file)
             return false;
@@ -265,7 +265,7 @@ bool CB3GameData::Prepare()
             e->file->Seek(off, 0);
         }
         e->mode = 8;
-    case 8:
+    case 8:                             // 8-9: the event's places (grid, markers, pickups, ramps)
         if (!IsIdle())
             return false;
         e->file->Read(e->data, e->eventHeader->dataSize);
@@ -285,7 +285,7 @@ bool CB3GameData::Prepare()
         else
             e->file->Seek(e->eventHeader->trafficOffset, 0);
         e->mode = 10;
-    case 10:
+    case 10:                            // 10-11: the traffic
         if (!IsIdle())
             return false;
         if (e->sharedTraffic)
@@ -310,7 +310,7 @@ bool CB3GameData::Prepare()
             e->file->Seek(off, 0);
         }
         e->mode = 12;
-    case 12:
+    case 12:                            // 12-13: the splines of the traffic's paths
         if (!IsIdle())
             return false;
         e->file->Read(e->splines, e->eventHeader->splinesSize);
@@ -328,7 +328,7 @@ bool CB3GameData::Prepare()
             e->file->Seek(off, 0);
         }
         e->mode = 14;
-    case 14:
+    case 14:                            // 14-15: the road segments that the computer drivers and the race positions use
         if (!IsIdle())
             return false;
         e->file->Read(e->trackData, e->eventHeader->trackSize);
@@ -351,7 +351,7 @@ bool CB3GameData::Prepare()
             WorldPickups()->roadSegs[i].m_track = (CRoadTrack *)(WorldPickups()->pickupState[1] + i * 0x10);
         e->mode = 0x17;
         return false;
-    case 0x17:
+    case 0x17:                          // everything is there: hand it out
         for (int k = 0; k < 6; k++)
             e->ptrs[k] = e->data->m_grid[k];
         int i;      // must stay one counter for the three loops

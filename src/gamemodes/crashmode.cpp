@@ -119,12 +119,9 @@ void ReturnToFrontEnd();                // 0x00023BD0
 bool __stdcall PrepareCrashAftermathPage(void *screen);    // 0x00072A30
 
 // FUNCTION: 0x00026050 ?Update@CB3OfflineSingleCrashLogic@@UAEXXZ
-// Slot 2 of the crash modes, once per frame. State 1: with the intro flag (m_loadingTrack) the music switches to mode 6
-// and, once the front end has released the flows, the race starts (state 2); without it the front
-// end screen is left when the music state is 13. State 2: music mode 6, then the view flag.
-// State 3: arms the racers' timers (3 s) and ends the race once every local racer has finished
-// (hud hidden; laps; or the delay), going to state 4 or 5. State 5: back to the front end.
-// Every state ends with the per-racer score update.
+// Slot 2 of the crash modes, once per frame. m_state: 1 the intro of the junction, then the track loads
+// (m_loadingTrack), 2 the screen with the event's goals (OnQuit, when it closes, leads on to 3), 3 the run and the
+// crash, 4 the aftermath screen, 5 a pause before the menus, 6 over. Every state ends with the update of the racers' scores.
 // Must stay: the do-while loop over the racers, the place of `hidden`, and the (char) cast.
 void CB3OfflineSingleCrashLogic::Update()
 {
@@ -185,6 +182,7 @@ void CB3OfflineSingleCrashLogic::Update()
                     r->progress.startTime = krStartCountdown;
             } while (++i < numRacers);
         }
+        // slow motion for a while after the car has thrown up a traffic car (OnNonFatalCollision)
         if (m_slowMotionArmed) {
             float t = g_worldTime - m_slowMotionStart;
             if (t > krShowDelay) {
@@ -209,6 +207,7 @@ void CB3OfflineSingleCrashLogic::Update()
                 if (r->progress.state != RACESTATE_FINISHED)
                     allDone = false;
             }
+            // everybody has finished: wait for the fade (SModeTimer) before going on
             bool finish = allDone;
             if (allDone && !g_noFrontEndReturn) {
                 SModeTimer *t = reinterpret_cast<SModeTimer *>(&g_effectsManager);
@@ -236,6 +235,7 @@ void CB3OfflineSingleCrashLogic::Update()
                     }
                 }
                 if (hidden) {
+                    // too few cars crashed: straight to the menus; else the aftermath screen over the stopped world
                     if (g_raceState.racerPool[0].progress.finalScore.carsCrashed < g_currentEvent->crashBreakerCars - 2) {
                         m_finished51 = true;
                         if (!g_noFrontEndReturn) {
@@ -308,7 +308,7 @@ int CB3OfflineSingleCrashLogic::GetTitleType()
 }
 
 // FUNCTION: 0x000268d0 ?OnQuit@CB3OfflineSingleCrashLogic@@UAEXXZ
-// Slot 7 (shared by 0x3A93E8, 0x3A9650, 0x3A9C40).
+// The derived crash modes (two-player party, crash party, team crash) use it too.
 void CB3OfflineSingleCrashLogic::OnQuit()
 {
     ChangeState(&g_menuFlow, kMenuStateGame, 0);
@@ -409,10 +409,10 @@ void CB3OfflineSingleCrashLogic::OnPostCrashReset(CCarEntity *car)
 
 // FUNCTION: 0x00026b90 ?OnTakedown@CB3OfflineBurningLapLogic@@UAEXPAUCRacer@@0@Z
 void CB3OfflineBurningLapLogic::OnTakedown(CRacer *a, CRacer *b) { CModeSlotsBase::OnTakedown(a, b); }
-// Slot 23 of the 0x3A9170 family, the same body once more; the linker folds the two.
+// The crash modes' own, the same body once more; the linker folds the two.
 void CB3OfflineSingleCrashLogic::OnTakedown(CRacer *a, CRacer *b) { CModeSlotsBase::OnTakedown(a, b); }
 
-// Slot 18 of 0x3A9170 and 0x3A9650, the body of CModeCRacing's 0x2BFE0 once more; the linker folds the two.
+// The single crash's and the crash party's, the body of CModeCRacing's 0x2BFE0 once more; the linker folds the two.
 void CB3OfflineSingleCrashLogic::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {
     HandleCrashStart(result, &((CCarEntity *)racer)->m_racer->progress);

@@ -15,7 +15,7 @@ struct CB3MemoryManagerXBox : CB3MemoryManager
     virtual int  AcquireBlock(int type, int index);  // slot 3, 0x23870
     virtual void ReleaseBlock(int type, int index);  // slot 4, 0x239E0
     virtual int  GetBlockSize(int type);            // slot 6, 0x23B00
-    // slot 5, 0x23AB0 (the base declares `void V05()`; the real signature is (type, index)).
+    // slot 5, 0x23AB0 (the base declares `void QueryBlock()`; the real signature is (type, index)).
     // Kept non-virtual here: a differing override would add a slot.
     int GetOwnerValue(int type, int index);
 

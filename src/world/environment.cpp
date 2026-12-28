@@ -40,7 +40,7 @@
 // The block at m_sunTexA is a packed texture: CPackedTexture::Fixup (0x001C8E20) relocates it.
 #include "cg1/packedtexture.h"
 #include "render/radialblur.h"
-#include "game/raceobj.h"               // g_race.trackList
+#include "game/raceobj.h"               // g_game.trackList
 #include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order. Do not rename them: the names decide where the derived ones lie in memory.

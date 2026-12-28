@@ -97,7 +97,7 @@ inline float UnplacedConstants8(float r) { return r * krPopupWidth; }
 class CSaveDevice { public: int Reset(); };      // 0x1B4310 (cg1/savedevice.h needs <xtl.h>)
 struct SRecords;
 bool ResetRecords(SRecords *records);           // 0x0001EE50 (profile/records.cpp)
-void CheckVehicleDb();                          // 0x00157680 (assets/assets_008.cpp)
+void CheckVehicleDb();                          // 0x00157680 (assets/vehiclelist.cpp)
 void UpdateDebugMaxima();                       // 0x00116110 (vehicle/debugdisplay.cpp)
 void RegisterBoostBarTuning();                  // 0x0017A0F0 (score/boostbar.cpp)
 void RegisterRumbleTuning();                    // 0x0001F7C0 (input/rumbletuning.cpp)
@@ -702,9 +702,12 @@ struct SCurrentProfile : public SProfileRecord
 };
 
 // FUNCTION: 0x00015f10
-// One step of the start-up load sequence (state at +0x2E1E8, 1..0x18): each state starts the next
-// file read through the load queue and waits for it; the last one resets the clocks, the app flags,
-// the sprite views and the options/tuning singletons. Returns true once everything is loaded.
+// One step of the start-up load sequence (loadStep, +0x2E1E8). A step starts a file read and falls through to the next one,
+// which returns false until the read is done. In order: input, disc and sound devices (1); the shared textures (2); the
+// text banks (3); the lists of cars and tracks (4, 5); the progress data with the events (6, 7); water and glass textures
+// and an empty profile (8); sound (9); network (10); the icon of the online account (11); the car pictures' directory (13).
+// Then it resets the clocks and flags, loads the tuning values and makes the front end the next task. Returns true once
+// everything is loaded.
 bool CB3Game::LoadStep()
 {
     CONV_STACK_THIS();
@@ -884,9 +887,10 @@ bool CB3Game::LoadStep()
 }
 
 // FUNCTION: 0x000165f0
-// One frame of the race object: advances the id generator, applies the pause requests and then runs
-// the state of the front end / race (modes 1..0xC): load, start, update, render; finally flushes
-// the views and releases the per-frame camera. Must stay: the order of the cases, with `case 5:` inside case 4's else arm.
+// One frame of the game, front end and race alike: draws a random number, applies the pause requests, runs the program's state
+// (`mode`; the list of its values is at CB3Game::state in game/raceobj.h) and finishes the picture. State 5 is the normal
+// one: it runs as many simulation steps as the frame timer asks for and then draws once.
+// Must stay: the order of the cases, with `case 5:` inside case 4's else arm.
 void CB3Game::Update()
 {
     CONV_STACK_THIS();
@@ -1090,9 +1094,8 @@ void CB3Game::Update()
 }
 
 // FUNCTION: 0x00016d00
-// Leaves the race for the front end: aborts loads, stops the music and the audio engine, resets
-// the entity effects, the menu flow, the net session and the per-player flows, frees the audio
-// buffers and returns the object to state 3.
+// The end of the program (only main() calls it, after the last frame): aborts loads, stops the music and the audio engine,
+// takes down the world, the menu flow, the net session and the players' cameras, and frees the big buffers. State 3.
 void CB3Game::ShutdownRace()
 {
     reinterpret_cast<CLoadQueue *>(reinterpret_cast<char *>(this) + 0x7C3C)->Abort();
@@ -1123,9 +1126,9 @@ void CB3Game::ShutdownRace()
 }
 
 // FUNCTION: 0x00016e00
-// Starts the current task: services the sound manager, then sets the frame timer's step (a 60 Hz
-// or 50 Hz frame; the race-like modes use a 30/25 Hz step) and mirrors the task's reset flag.
-// The game-mode slots 36/37 and the task's slot 1 are not typed in the shared headers.
+// Runs the current task's Start until it says that it is ready, then sets the frame timer: the front end and two of the
+// online crash modes (co-operative at +0x2DE5C, competitive at +0x2DED0) run at 30 frames a second (25 on a 50 Hz television),
+// everything else at 60 (50). Traffic is on if the task's set-up says so (+0x1B4).
 bool CB3Game::StartTask()
 {
     g_soundMgr.Service();
@@ -1152,9 +1155,9 @@ bool CB3Game::StartTask()
 }
 
 // FUNCTION: 0x00016ef0
-// Pause/resume bookkeeping: keeps the race clock's running latch in step with the race flag, mirrors
-// the screen-saver byte into the render state, and handles the front end's pending local-player
-// requests (+0x2E1E0 pause, +0x2E1E4 resume: pauses voices, music and rumble).
+// Pausing: starts or stops the race clock with the race, hands the screen-saver flag to the graphics chip, and carries out
+// a player's request to pause (pauseRequest: also stops the voices, the music and the rumble) or to go on (resumeRequest:
+// only from the player who paused). Beware: g_paused is true while the game RUNS, see app/appstate.h.
 void CB3Game::UpdatePreSimulation()
 {
     // must stay: g_paused read at each test, not kept in a local
@@ -1218,8 +1221,8 @@ void CB3Game::UpdatePreSimulation()
 static inline bool Differs(const CVec2 &a, const CVec2 &b) { return a.x != b.x || a.y != b.y; }
 
 // FUNCTION: 0x00017060
-// Per-frame update of the current task: the online session around it, the ghost/entity manager
-// while paused-online, then the task's slot 2 (Update).
+// One simulation step: the online session's receive part, the world (unless it is held; g_paused is true while the game
+// runs), the current task, then the session's send part.
 void CB3Game::UpdateCurrent()
 {
     g_netSession.Update();
@@ -1230,8 +1233,8 @@ void CB3Game::UpdateCurrent()
 }
 
 // FUNCTION: 0x000170b0
-// Per-frame service of the race object: reports the frame to the net listener, services the audio
-// engine and, while no local player has paused, advances both player flows by the frame time.
+// What runs once per drawn frame, after its simulation steps: a message to the menu flow, the sound, and, while nobody has
+// paused, both players' cameras.
 void CB3Game::FrameService()
 {
     if (g_paused && g_menuFlow.m_current)
@@ -1248,7 +1251,7 @@ void CB3Game::FrameService()
 }
 
 // FUNCTION: 0x000171a0
-// Accumulates the change of the screen position adjustment, then calls the task's slot 3 (Render).
+// Adds up how far the picture was moved on the screen, then lets the current task draw.
 void CB3Game::RenderCurrent()
 {
     if (Differs(g_graphicsManager.m_screenOffset, g_graphicsManager.m_screenLast)) {
@@ -1261,6 +1264,7 @@ void CB3Game::RenderCurrent()
 }
 
 // FUNCTION: 0x00017250
+// One frame of waiting for StartTask, with the clocks, the menu flow and the menus running. True once the task has started.
 bool CB3Game::BeginTask()
 {
     bool ok = false;
@@ -1279,6 +1283,7 @@ bool CB3Game::BeginTask()
 }
 
 // FUNCTION: 0x000172d0
+// The name is the wrong way round: 0 while the world runs, 1 while it is held (g_paused is true while the game runs).
 int CB3Game::IsRunning()
 {
     if (worldRunning && g_paused)
@@ -1287,6 +1292,7 @@ int CB3Game::IsRunning()
 }
 
 // FUNCTION: 0x000172f0
+// Ends the running task and goes on with `t`, in the next frame. Does nothing while something is still loading.
 void CB3Game::LeaveFor(CB3FrontEnd *t)
 {
     if (mode == 5) {
@@ -1305,7 +1311,8 @@ struct CModeSlot36
 };
 
 // FUNCTION: 0x00017310
-// True while the current task shows a replay (game-mode slot 36 = 6, or slot 37 in 3..5).
+// True while the current task's game mode is a crash mode: its offline type is 6 or its online type 3, 4 or 5
+// (ReplayType is GetOnlineGameModeType of gamemodes/gamemode.h).
 bool CB3Game::IsCrashMode()
 {
     if (!current)
@@ -1337,7 +1344,7 @@ bool CB3Game::IsTeamCrashTwoPlayer()
 }
 
 // FUNCTION: 0x000173b0
-// Selects the US-English text banks (this is unused).
+// Selects American English (g_language 1) and gives the names of its two text files. The USA version has no other.
 void CB3Game::SetUsLanguage(const char **globalBank, const char **headBank)
 {
     CONV_STACK_THIS();                  // `this` stays on the stack (ret 4) although it is unused
@@ -1348,6 +1355,7 @@ void CB3Game::SetUsLanguage(const char **globalBank, const char **headBank)
 }
 
 // FUNCTION: 0x000173d0
+// How the language writes 1,234.5: French (4) with a space, Spanish, Italian and Dutch (5, 6, 10) as 1.234,5.
 void UpdateNumberSeparators()
 {
     UTF16 thousand, decimal;

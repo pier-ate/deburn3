@@ -1,4 +1,14 @@
-# Decompilation workflow (Phase 4)
+# Decompilation workflow
+
+**Every function of the game matches now** (4,254 of 4,254), so nobody starts one from nothing any more. This page is for reworking a function, or a whole
+file, so that it still matches, and it explains what the folders and tools are for. If you are new here, read [CONTRIBUTING.md](CONTRIBUTING.md) first: it has
+the set-up. The short loop for a function that exists:
+
+1. Change it, then `python tools/tryfn.py 0x<va>`. It builds the file with its driver and stand-ins and prints MATCH or the rows that differ.
+2. `python tools/tryfn.py 0x<va> --variants FILE` tries several versions at once without touching `src/`.
+3. `python tools/progress.py --no-map <file>` checks the whole file.
+
+The rest was written while the functions were being decompiled ("Phase 4"); the sections about picking a file and about agents are from that time.
 
 How to turn game functions into matching source. Read `docs/research/ltcg-matching.md` and
 `docs/research/flags-investigation.md` first. They hold the matching rules this workflow depends on.
@@ -21,7 +31,7 @@ Operators, constructors and destructors need it spelled out:
 
 ```cpp
 // FUNCTION: 0x00017390
-bool CB3Game::Is390()
+bool CB3Game::IsTeamCrashTwoPlayer()
 
 // FUNCTION: 0x00015790 ??0CB3Game@@
 CB3Game::CB3Game()
@@ -29,7 +39,7 @@ CB3Game::CB3Game()
 
 ## The loop
 
-1. **Pick a TU** from `config/tu_split.csv`. Prefer high confidence and small size to start with.
+1. **Pick a TU** ("translation unit": one `.cpp` file with its headers) from `config/tu_split.csv`. Prefer high confidence and small size to start with.
 2. **Read** its `build/decomp/…c`, the disassembly (`python tools/xbedis.py orig/default.xbe 0x<va> 80`),
    and the callers (`--callers 0x<va>`). Dump constants, tables and strings with `python tools/xbedata.py 0x<va> N --as float|ptr|str|…`. Check `config/symbols.csv`, `config/vtables.csv` and the
    research docs for names and types.
@@ -39,7 +49,8 @@ CB3Game::CB3Game()
    registers, and how it uses the result. Define stand-ins for globals owned by other TUs here, not
    in `src/`.
 5. **Run** `python tools/harness.py src/x/y.cpp harness/x/y.drv.cpp [extra stand-ins] --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show`
-   and iterate until it reports `MATCH`. Add `--dump <symbol-substring>` (repeatable) to see the code LTCG built for any
+   and iterate until it reports `MATCH`. All `harness/x/y.*.cpp` files belong on that line, or the link fails with unresolved
+   symbols; `tools/tryfn.py 0x<va>` finds them itself. Add `--dump <symbol-substring>` (repeatable) to see the code LTCG built for any
    function in the case, e.g. a stand-in or `HarnessEntry`, which shows the convention it chose.
    To try many shapes of one function at once: `python tools/variants.py <tu> 0x<va> variants.txt` (blocks separated by
    `=== name` lines); it reports MATCH or the diff size for each.
@@ -132,6 +143,8 @@ the annotation `// FUNCTION: 0x<va>  (NONMATCHING: <what differs>)` (the harness
 learned in `docs/research/ltcg-matching.md`.
 
 ## Parallel work (subagents)
+
+These are rules for the AI agents that wrote most of the code; a person can skip them.
 
 - **Ownership:** one agent per set of TUs. Agents write only their own `src/`, `harness/` and
   *new* `include/` headers.

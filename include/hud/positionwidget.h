@@ -1,4 +1,4 @@
-// Race position widget (vtable 0x3AB3B0, V082), src/hud/hud_010.cpp. Static instances at
+// Race position widget (vtable 0x3AB3B0), src/hud/pos.cpp. Static instances at
 // 0x3FD4A0 (player 0) and 0x3FE5F0 (player 1). Shows the racer position "N/M" and flashes
 // when the racer takes the lead.
 #ifndef HUD_POSITIONWIDGET_H

@@ -1,6 +1,6 @@
 // The camera states of a player's flow (race/playerflow.h) that keep little or nothing of their own. They are constructed in
 // game/gameobj.cpp (0x15900), which therefore holds their tables 0x3A9044 .. 0x3AA0DC.
-// Each state's messages are handled in the file named after its table.
+// The file that handles a state's messages stands above its class.
 #ifndef RACE_FLOWSTATES_H
 #define RACE_FLOWSTATES_H
 
@@ -15,7 +15,7 @@ public:
     virtual void OnMessage(int msg, int context, int a, int b);     // 0x168CF0
 };
 
-// src/race/keytrackstate.cpp
+// Moves the camera along a track of keys, from a file, while g_47A100 is 2 or 3 (src/race/keytrackstate.cpp).
 class CB3PlayerCameraStateEditor : public CState
 {
 public:
@@ -24,8 +24,8 @@ public:
     CgsID m_prevId;                     // +0x18
 };
 
-// The racing state. Its notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState;
-// src/race/racingstate.cpp).
+// Runs the crash camera (CB3CrashCameraDirector) until a notification leads to another state (src/race/racingstate.cpp; the file's
+// name is wrong).
 class CB3PlayerCameraStateCrashMode : public CState
 {
 public:

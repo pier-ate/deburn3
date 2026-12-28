@@ -1,4 +1,5 @@
-// The racing state of a player's camera flow (vtable 0x003A9510), and NotifyLeader for split screen.
+// CB3PlayerCameraStateCrashMode: the state of a player's camera while the crash camera (CB3CrashCameraDirector, crashcamera.cpp)
+// shows a crash. Also NotifyLeader for split screen.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -62,9 +63,9 @@ extern CB3World g_world;                  // 0x0060EA00
 extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
 #include "camera/flowblend.h"           // CB3BehaviourEffect::Start 0x15B690
 
-// The racing state of a player flow (vtable 0x003A9510, installed by 0x15900 at owner+0x200). Its
-// notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState
-// with the state ids below).
+// CB3PlayerCameraStateCrashMode (vtable 0x003A9510, installed by 0x15900 at owner+0x200): entering it starts the crash camera and
+// the list of cars worth showing (g_flowRecords), each update runs the camera, and a notification leads to one of the
+// other camera states (CStateMachine::SetState with the state ids below).
 #include "race/flowstates.h"
 
 // Re-arms the flow's crash camera director: clears its counters and clocks and marks it live.

@@ -49,8 +49,8 @@ extern bool g_pal50Hz;                                  // 0x0045B9C0 (input/opt
 #define g_lobbyAddrText IN_OBJECT(g_netSession, 0x9778, char (*)[])  // 0x0057C0F8
 #define g_lobbyAddr IN_OBJECT(g_netSession, 0xa5c, unsigned *)  // 0x005733DC
 #define g_activeScreen IN_OBJECT(g_game, 0x2e1d0, char **)  // 0x004D5370
-// Link-only (RULES p572): the game reloads 0x4D5370 after the host-id store (SetNewHost) and never takes its address; the
-// harness escapes it (netsession.drv g_netEscP425), in the final link LTCG would hoist the load. /OPT:REF drops it.
+// ONLY-MATCHING: this array makes the compiler believe that others may change g_activeScreen, so that it reads 0x4D5370 again
+// after the host-id store (SetNewHost), as the game does. The linker drops it (/OPT:REF).
 __declspec(selectany) void *volatile g_linkEscapeNetScreen[] = { &g_activeScreen };
 
 #include "cg1/xnetlink.h"
@@ -303,7 +303,6 @@ static __forceinline int NetClockDelta(unsigned a, unsigned b)
     return -(int)NetClockSub(b, a);
 }
 
-// p561: the whole body, from the disassembly (it was a one-test draft calling a trap).
 float g_net478928;                                       // 0x00478928
 float g_net468924;                                       // 0x00468924
 #define g_timeStep IN_OBJECT(g_game, 0x705c, float *)  // 0x004AE1FC (frame time, seconds)
@@ -808,7 +807,8 @@ void CNetSession::UpdateHostKeepAlive(bool b)
     }
 }
 
-// FUNCTION: 0x000fd400 (g_netClock32 must escape in the driver: the game loads it after the two stores)
+// FUNCTION: 0x000fd400
+// Counts dropped frames from now on: takes the difference between the network clock and the picture's clock as the zero.
 void CNetSession::ResetNumFramesDropped()
 {
     m_countFramesDropped = true;

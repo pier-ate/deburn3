@@ -51,7 +51,7 @@
 #include "cg1/audioengine.h"
 #include "vehicle/netsnapshot.h"          // g_session
 #include "game/eventrequest.h"           // g_tracker
-#include "app/feloader.h"                // g_feLoader
+#include "app/feloader.h"                // g_frontEnd
 #include "gamemodes/modec.h"             // g_localSlotA, g_raceClockHeld
 #include "frontend/carview.h"            // g_feShowCars
 #include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession

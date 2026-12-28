@@ -49,7 +49,7 @@ static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, 
 }
 
 // FUNCTION: 0x00072600 ?Show@CScreenView0D78@@QAE_NHH@Z
-// Makes the message screen (g_screenMgr.m_s0D78) current (phase 2), shows the title backdrop and
+// Makes the message screen (g_screenMgr.m_confirm) current (phase 2), shows the title backdrop and
 // the fader, and asks the prompt widget for the text `textId` with the two pad buttons. `code` is the result of a yes.
 bool CScreenView0D78::Show(int code, int textId)
 {

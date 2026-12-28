@@ -1197,7 +1197,7 @@ extern int g_recordsKind;                    // 0x0044D670 (SubmitRaceRecords' r
 void __stdcall RefreshMenuLists(CFrontEndRequest *request);
 
 // FUNCTION: 0x00061fc0
-// The race is over (CB3OfflineLapEliminatorLogic::Func_26D30 and the other mode slot-2 bodies, request = g_frontEndRequest):
+// The race is over (called by the Update of the race modes, request = g_frontEndRequest):
 // resets the request block, picks the results layout by the mode's kind (slot 12) and the block's flags,
 // submits the race to the records, and (unless the race is the special link or a no-goals mode) credits the
 // finished race (racerPool[0]'s result copy at +0x16D0) to the profile, then rebuilds the menu lists.

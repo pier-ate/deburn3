@@ -239,7 +239,7 @@ bool CB3OnlineCoOpCrashLogic::AllowRestartButton()
 }
 
 // FUNCTION: 0x00028900
-// Slot 27 of 0x3A9280, 0x3A98A0 and 0x3A9EA0; the base's is 0x241E0.
+// Of the three online crash modes; the base's is 0x241E0.
 void CModeCRacing::OnWorldPrepared()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)

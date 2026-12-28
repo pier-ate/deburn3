@@ -51,7 +51,7 @@ const CVec2 kScrollBarPivot(0.5f, 0.0f);                                // 0x004
 inline float UnplacedConstants260(float r) { return r * krPopupWidth; }
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
-#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C (screens_C_vt_003ABE4C.cpp)
+#define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 char *SkipBlockHeader(char *text);              // 0x00104800 (vehicle/vehiclesim.h)
 
 

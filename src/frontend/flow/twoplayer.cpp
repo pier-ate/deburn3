@@ -46,7 +46,7 @@ inline float UnplacedConstants172(float r) { return r * krPopupWidth; }
 #include "track/series.h"
 #include "game/eventrequest.h"
 
-bool __stdcall NameEntryActivate(void *screen);   // 0x7A4F0 (screens_013.cpp)
+bool __stdcall NameEntryActivate(void *screen);   // 0x7A4F0 (frontend/screens/twoplayernames.cpp)
 void __stdcall NameEntryActivateFlow(CB3TwoPlayerModeSelectState *self);   // 0x6C700 (below)
 
 void FlowStepDEnter(CB3TwoPlayerModeSelectState *self);   // FlowStepD's twin, below

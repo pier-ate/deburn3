@@ -8,7 +8,7 @@
 #include "frontend/widgetmgr.h"
 #include "net/netsession_min.h"         // g_netSession (its lobby client at +0x937C, 0x57BCFC)
 
-// CB3MessageBoxComponent::SetPrompt (0xCBDE0, widgets_003.cpp) as the game inlines it into the online
+// CB3MessageBoxComponent::SetPrompt (0xCBDE0, widgets/promptbox.cpp) as the game inlines it into the online
 // screens (0x99130, 0xA6490, ...): shows a button prompt.
 __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style, bool flag)
 {
@@ -36,7 +36,7 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
     } while (0)
 
 #define g_onlineMenus IN_OBJECT(g_netSession, 0x30dda, bool *)  // 0x005A375A cleared when leaving the online lobby
-// 0x00567820 / 0x00567822 are g_menuFlow.m_state630.m_80 / m_82 (frontend/menuflow.h).
+// 0x00567820 / 0x00567822 are g_menuFlow.m_onlineLoginToLobby.m_gamertagCopied / m_returnToLobby (frontend/menuflow.h).
 #include "frontend/menuflow.h"
 
 

@@ -363,15 +363,15 @@ bool __stdcall PrepareWorld(CB3World *mgr)
         state = 2;
     case 2:
         state = 3;
-    case 3:
+    case 3:                             // the event: grid, markers, traffic, road segments (world/pickups.cpp)
         if (!w->m_event.Prepare())
             return false;
         state = 4;
-    case 4:
+    case 4:                             // the sounds
         if (!g_worldAudioMgr.PrepareStep())
             return false;
         state = 5;
-    case 5:
+    case 5:                             // the racers' cars, one after the other
         for (int i = 0; i < g_netSession.m_numPlayers; i++)
             if (g_netSession.m_players[i])
                 g_netSession.m_players[i]->m_loading = 1;
@@ -399,11 +399,11 @@ bool __stdcall PrepareWorld(CB3World *mgr)
             w->m_playerCars[1].m_watching = true;
         }
         state = 7;
-    case 7:
+    case 7:                             // the track's light and sky ("<track>enviro.dat")
         if (!g_environment.LoadStep())
             return false;
         state = 8;
-    case 8: {
+    case 8: {                           // the traffic's paths, still without cars
         int laneBase = 0;
         for (int i = 0; i < w->m_numTrafficPaths; i++) {
             CTrafficPath *path = &w->m_trafficPaths[i];
@@ -417,7 +417,7 @@ bool __stdcall PrepareWorld(CB3World *mgr)
         }
         state = 9;
     }
-    case 9:
+    case 9:                             // "<track>static.dat"
         if (!UpdateTrackBloom(&w->m_track))
             return false;
         state = 0xA;
@@ -429,15 +429,15 @@ bool __stdcall PrepareWorld(CB3World *mgr)
         if (!PrepareCrashDirector(&w->m_crashDirector))
             return false;
         state = 0xD;
-    case 0xD:
+    case 0xD:                           // the models of the traffic
         if (!w->m_traffic.UpdateLoad())
             return false;
         state = 0xE;
-    case 0xE:
+    case 0xE:                           // the camera's intro and after clips
         if (!PrepareCameraBuffer())
             return false;
         state = 0xF;
-    case 0xF:
+    case 0xF:                           // 0xF-0x11: the first pieces of the streamed track, for each local player
         if (!w->m_streamPool.Open(w->m_trackId))
             return false;
         state = 0x10;

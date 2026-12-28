@@ -1,6 +1,7 @@
 # PC port: online play without EA's servers (plan, 2026-11-28)
 
-Status: plan only, nothing built. Decision (user, 2026-11-28): **no cross-play with takedawn**. Its code base is a
+Status: built (sections on1 to on6 below): our own lobby server, races of up to 8 players and NAT traversal; the top-level README says what is tested.
+Decision (user, 2026-11-28): **no cross-play with takedawn**. Its code base is a
 different port of the same game, and mixed races could desync. Our builds must never join takedawn lobbies or
 peers, and takedawn's must never join ours.
 
@@ -13,9 +14,9 @@ peers, and takedawn's must never join ours.
   - Reliability, clock sync and the host are handled by the game's own session layer: `CNetSession`
     (0xFA4E0-0x1049A0, g_netSession 0x572980) and `CNetComms`. Both are already decompiled in `src/net/` and
     `src/cg1/online/`.
-- **Lobby: EA's prebuilt "Aries" lobby library** (DirtySock family, non-LTCG region 0x210000-0x221000; never
-  decompiled).
-  - `CLobbyClient::OpenSession` 0x1BA970 connects to `xblburnout05.ea.com`, port 0x5532
+- **Lobby: EA's prebuilt "Aries" lobby library** (DirtySock family, non-LTCG region 0x210710-0x2276E9;
+  decompiled since then, `src/eaonline/`).
+  - `CLobbyClient::ConnectToServer` 0x1BA970 connects to `xblburnout05.ea.com`, port 0x5532
     (`src/frontend/online/xblserver.cpp`).
   - Requests and answers are tagged text records: `NAME=`, `PORT=`, `TIME=`, `USER`, `SEED`, `OPPART%d`, ...
   - `CNetSession::ParseLobbyAddress` 0xFD760 turns the host's dotted address from the lobby into `g_lobbyAddr`.
@@ -101,7 +102,7 @@ takedawn's server was not consulted; nothing in it is reused. Our server impleme
   ProtoAries makes them up locally; they never travel on the wire.
 - **No SSL.** The lobby connection is ProtoSSL with `iSecure = 0`, which is a plain socket (SslConnect 0x224240,
   SslReset). The secure path is taken only for a host name that starts with `*`. The game passes
-  `"xblburnout05.ea.com"`, port 0x5532 = 21810 (CLobbyClient::OpenSession 0x1BA970 from
+  `"xblburnout05.ea.com"`, port 0x5532 = 21810 (CLobbyClient::ConnectToServer 0x1BA970 from
   COnlineScreen3ABE44::StartConnect 0x962C0), so it is never taken.
 - **No packet cipher.** ProtoAries also has a packet cipher, EaSec: RC4 both ways plus an 8-byte MD5 trailer. It is
   switched on only when the redirector answers '@tic' with a 0x54-byte ticket (ProtoAriesSetCert 0x2215D0; the next
@@ -361,7 +362,7 @@ loopback.
 - **System Link: the game has none.** No code broadcasts or searches a LAN: there is no `sendto` to 0xFFFFFFFF /
   INADDR_BROADCAST in src/ or Ghidra's build/decomp/, no XNetCreateKey / XNetRegisterKey call (CXNetLink's
   `m_keyRegistered` +0xC4 is only ever cleared), and XNET_STARTUP_BYPASS_SECURITY is set only for NetConnStartup's
-  "-nosecure" / "-coop", which the game never passes (CXNetLink::Connect 0x1B5EE0 calls `NetConnStartup("")`).
+  "-nosecure" / "-coop", which the game never passes (CXNetLink::UpInterface 0x1B5EE0 calls `NetConnStartup("")`).
   The only transport is CXNetLink (vtable 0x3AC7CC, the one CNetTransport subclass); session start-up
   (CNetSession::Func_FC5D0 0xFC5D0) goes to the Live link or to local play, with no LAN branch, and the main menu's
   networked entry is XBOX LIVE only. Peers come from the lobby: LobbyPlayerCallback 0xFD490 registers each player's
@@ -548,7 +549,7 @@ links (+0x13A4 stayed 0) and START never appeared.
 
 **What resets it (on4, from a hardware write watch on +0xC83, `$B3_ONLINE_WATCHPOINT` below):** the stack at the
 write was CNetMsgHeader::Reset < CNetPlayer::ResetMessages 0xFBED0 < CNetSession::ResetMessages 0xFBF50 <
-CNetSession::Func_FD6B0 0xFD6B0 < the session's lobby callback A (Func_FD710 0xFD710) < CLobbyClient::NotifyPlayersChanged
+CNetSession::RebuildPlayerList 0xFD6B0 < the session's lobby callback A (Func_FD710 0xFD710) < CLobbyClient::NotifyPlayersChanged
 0x1BA0E0 < CLobbyClient::UpdateState, the lobby poll in CNetSession::Func_FC710.
 - **CLobbyClient::PlayersChanged 0x1B98A0 watches each player's OPPARAM**, not his name: it compares the string at
   player +0x40 of the game record (LobbyApiOppT::aParam, OPPARAMn = the player's USERPARAMS, his car pick) and the
@@ -597,7 +598,7 @@ on3 left B on its lobby page while A raced. The launch path is in the lobby page
 record, not by '+ses' or the race traffic:
 - **CB3OnlineLobbyPage::UpdateLaunchGame 0xA1560**, second half (every page, host or guest, called by Slot0 while
   the state is not 0xB / 0xF / 0x11): when the game record's SYSFLAGS has **bit 19 (0x80000)** and the page is not
-  in 0xC / 0xD / 0xE, it stores the host's player id (g_fe_5A3740), calls CNetSession::Func_FD6B0 (the players are
+  in 0xC / 0xD / 0xE, it stores the host's player id (g_fe_5A3740), calls CNetSession::RebuildPlayerList (the players are
   listed again for the race), loads the game info (OnlineLoadGameInfo 0xA3AA0), shows text 0x3A3 and goes to
   **state 0xB**.
 - **Slot0 0x9EE60 case 0xB** then launches (LobbyStartForward(1), the start cue) once every link is confirmed
@@ -817,7 +818,7 @@ brief asked.
 - **The data path.** PortNetSendTo (port/online/xonline.cpp) asks PortNatSend first: if the peer's ICE connection is
   up (CONNECTED / COMPLETED) the datagram goes over juice_send; otherwise the plain socket as in on5. libjuice's
   receive callback queues each datagram with the sender's virtual address; PortNetRecvFrom hands queued ones out
-  first, as from `<virtual>:1000`. CXNetLink::RecvFrom 0x1B6310 polls with `select()` before `recvfrom`, so the
+  first, as from `<virtual>:1000`. CXNetLink::ReceiveFrom 0x1B6310 polls with `select()` before `recvfrom`, so the
   override port/src/cg1/online/xnetlink.cpp also maps `select` to PortNetSelect, which reports the race socket
   readable while the queue holds a datagram.
 - **Signalling: a TCP connection of our own to the lobby server**, beside the EA client's, written by port code. The

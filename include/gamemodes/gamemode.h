@@ -2,7 +2,15 @@
 // class; the five online modes are below it, the eleven offline ones in gamemodes/offlinemodes.h. One object of each lies in
 // g_game, and an event's set-up (src/game/eventrecords.cpp) picks one. More in docs/research/classes.md section 4.
 //
-// V<nn> and Slot<nn> are virtual functions whose purpose is not known; the number is the place in the table.
+// The modes by the address of their function table, which some comments use:
+//   offline  0x3A9048 CB3OfflineBurningLapLogic      0x3A9170 CB3OfflineSingleCrashLogic    0x3A93E8 CB3Offline2PCrashPartyLogic
+//            0x3A9650 CB3OfflineCrashPartyLogic      0x3A9770 CB3OfflineSingleRaceLogic     0x3A99A8 CB3OfflineRoadRageLogic
+//            0x3A9B18 CB3Offline2PRoadRageLogic      0x3A9C40 CB3OfflineTeamCrashLogic      0x3A9D50 CB3OfflineLapEliminatorLogic
+//            0x3A9FB8 CB3Offline2PRaceLogic          0x3AA130 CB3OfflineCrashBattleLogic
+//   online   0x3A9280 CB3OnlineCompCrashLogic        0x3A9528 CB3OnlineSingleRaceLogic      0x3A98A0 CB3OnlineTurnBasedCrashLogic
+//            0x3A9EA0 CB3OnlineCoOpCrashLogic        0x3AA240 CB3OnlineRoadRageRaceLogic
+//
+// app/racetask.h declares this class again as CTaskMode, with other names for a few slots.
 // "Folded into 0x..." and "ICF" (identical code folding): the linker keeps one copy of functions with the same code, so
 // unrelated functions can have the same address.
 #ifndef GAMEMODES_GAMEMODE_H
@@ -38,11 +46,11 @@ public:
     virtual void Update() = 0; virtual void UpdateCameras() = 0;
     virtual void Release() = 0; virtual void Destruct(); virtual void StartLoadingTrack();
     virtual void OnQuit() = 0;                                      // slot 7 (+0x1C; front end)
-    virtual bool HasStageFinished();                                             // slot 8 (0x2BC90 in most modes: returns m_finished)
-    virtual bool StartReplay();                                             // slot 9 (0x23C10 false in most; 98a0 0x2BE10)
-    virtual int  GetHUDType() = 0;                                         // slot 10 (constants in 0x297E0 / 0x2BCA0 / 0x1xxx)
+    virtual bool HasStageFinished();                                             // slot 8 (0x2BC90 in most modes: returns m_finished): the stage may go on to the replay
+    virtual bool StartReplay();                                             // slot 9: sets the mode up for the replay; false = there is none (base 0x23C10)
+    virtual int  GetHUDType() = 0;                                         // slot 10: which set of widgets CB3HUDManager shows (its hudLayout)
     virtual int  GetRacePositionType();                                          // slot 11 (+0x2C; read by 0x18E820)
-    virtual int  GetResultsPageType();                                             // slot 12 (int: 0x24B90 / 0x271E0 / 0x17740 bodies)
+    virtual int  GetResultsPageType();                                             // slot 12: how OnRaceFinished (frontend/loadscreen.cpp) fills the results page
     virtual int  GetTitleType() = 0;                                      // slot 13 (+0x34; front end)
     virtual int  GetAIMode();                                             // slot 14, 0x24B90 (base: 0; also slots 11/12/17/58/62 by ICF)
     virtual int  GetCheckpointMarkerFlags();                                             // slot 15, 0x17740 (base: 3; also 21 other slots by ICF)
@@ -85,7 +93,7 @@ public:
     virtual void SetGameModeStatusMessageArrived(int a, unsigned char flags);                    // slot 50 (group C 0x282A0, ret 8)
     virtual void LeaveLobby();                                              // slot 51 (group C 0x28300)
     virtual bool AllowRestartButton();                                              // slot 52 (group C 0x28310)
-    virtual bool CanEndEarly();                                             // slot 53 (0x23C10 false; 0x3A9048: 0x24B20)
+    virtual bool CanEndEarly();                                             // slot 53: the pause menu offers a row to stop here (0x23C10 false; burning lap 0x24B20)
     virtual void SetFirstResultsPageContinuePressed(); virtual void SetSecondResultsPageContinuePressed();                         // slots 54/55 (base: NullFunction 0x20CD0)
     // slot 56, 0x278A0 (the slot-pair modes and the 0x3A9170 family; ret 4): the `active` byte of
     // trigger slot i (SModeSlot at +0x20, gamemodes/offlinemodes.h). The online modes return 0 (0x155B0).

@@ -56,7 +56,7 @@ void __stdcall FillCrashBoardColumn(int row, int column);
 class CB3OnlineCrashResultsPage : public CResultBoardPage
 {
 public:
-    void Update();                       // 0x96A90 (C_vt_003AC084.cpp)
+    void Update();                       // 0x96A90 (crashboard.cpp)
     void Release();                       // 0x20CD0 (the shared empty function)
     void AddRow(int arg);                // 0x96B00
     void ReplaceRow(int arg);                // 0x96B30

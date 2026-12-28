@@ -50,7 +50,7 @@ public:
 
 // The traffic car, vtable 0x3B11EC (6 slots; 64 instances of 0x2430 bytes at 0x60EA00+0x70090). In the game it derives from
 // CB3VehiclePhysics (constructed by 0x1A99F0); here it is declared on its own with a real table pointer. Slot 1's body (0x1213A0)
-// is also slot 14 of C_vt_003AC6F8: the linker folded the two.
+// is also slot 14 of the lobby client's table (cg1/lobbyclient.h): the linker folded the two.
 class CB3TrafficPhysics
 {
 public:

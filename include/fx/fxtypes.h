@@ -82,7 +82,7 @@ struct CFxSlot
     bool    m_readBackwards;                  // +0x22E
 
     void       AddLandingRecord();            // 0x0017BB60 (this=ECX)
-    CFxRecord *NewRecord();         // 0x0017ADD0 (this=ECX; stand-in only)
+    CFxRecord *NewRecord();         // 0x0017ADD0 (this=ECX)
     void      *NextEntry();         // 0x0017AE50 (this=ECX)
 };
 extern const int g_fxMsgTable[];    // 0x003B03C0

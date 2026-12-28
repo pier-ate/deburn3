@@ -22,7 +22,7 @@
 #include "cg1/wstring.h"
 #include "frontend/feheap.h"            // CFeTexDict (CHudView::AllocSprite / FreeSprite)
 #include "frontend/fespritecore.h"      // CFeSprite (CHudSprite::SetImage / SetText are its members)
-#include "cg1/fenode.h"                 // CFeNode (CSpriteLayer::CreateNode is AddChildAt)
+#include "cg1/fenode.h"                 // CGt2dFrame (CreateNode below calls its AddChildAt)
 #include "core/textbank.h"
 #include "hud/racestate.h"
 #include "game/raceobj.h"
@@ -56,7 +56,7 @@ struct CHudSprite
         draw = fn;
     }
 
-    // 0x0004E3B0 (this on the stack, extent=ECX, scale=EDX, origin=ESI, ctx=EDI, ret 4; C_vt_003AB32C):
+    // 0x0004E3B0 (this on the stack, extent=ECX, scale=EDX, origin=ESI, ctx=EDI, ret 4; hud/crashcombo.cpp):
     // a pop-up bar: size = extent, pos = origin - extent * scale, u/v/+0x28 hold the draw callback's
     // context (timer, owner pointer, last value), colour = g_hudManager.barColour. Parameter order (origin first)
     // from the caller's set-up order (0x4EDC0); it gives the game's ESI/EDX homes.
@@ -151,8 +151,8 @@ struct CB3HUD
     class CB3HUDComponent *widgets;  // 0x68 registered widgets (CB3HUDComponent::m_next)
     char          pad6C[0x70 - 0x6C];
 
-    CVec2 GetAlignPos(int anchor);                                // 0x00053BE0 (hud_010)
-    CVec2 PivotPos(const CVec2 &pivot);                         // 0x00053C90 (hud_010)
+    CVec2 GetAlignPos(int anchor);                                // 0x00053BE0
+    CVec2 PivotPos(const CVec2 &pivot);                         // 0x00053C90
     void  SetState(int state);                                  // 0x00053D20 (this=EDI, state=EAX)
     void  Update(float dt);                                     // 0x00053970 (this=EAX, ret 4; hud/hudmanager)
     void  SetWidgetsFade(float t);                              // 0x00053A10 (this=EDI, ret 4; hud/hudmanager)
@@ -169,12 +169,12 @@ struct CB3HUDManager
     char       padE1[0xF0 - 0xE1];
     // The HUD palette, filled by Construct (0x526C0). Values as Construct sets them (RGBA / 255); the names come from the users, not the colours.
     CVec4      cream;        // 0x0F0 (255, 255, 220, 255) cream
-    CVec4      barColour;       // 0x100 0x54FA00 (1, 1, 1, 1) white (was g_hudBarColour)
-    CVec4      textColour;      // 0x110 0x54FA10 (249, 249, 128) pale yellow; font text: awards, ... (was g_hudTextColour)
-    CVec4      colourHi;        // 0x120 0x54FA20 (240, 120, 0) orange (was g_hudColourHi)
-    CVec4      lightBlue;           // 0x130 0x54FA30 (141, 185, 255) light blue, not white (was g_hudWhite)
-    CVec4      colourMid;       // 0x140 0x54FA40 (194, 41, 35) red; hud/timer timer blink (was g_hudColourMid)
-    CVec4      colourLo;        // 0x150 0x54FA50 (249, 240, 40) yellow (was g_hudColourLo)
+    CVec4      barColour;       // 0x100 0x54FA00 (1, 1, 1, 1) white
+    CVec4      textColour;      // 0x110 0x54FA10 (249, 249, 128) pale yellow; font text: awards, ...
+    CVec4      colourHi;        // 0x120 0x54FA20 (240, 120, 0) orange
+    CVec4      lightBlue;           // 0x130 0x54FA30 (141, 185, 255) light blue
+    CVec4      colourMid;       // 0x140 0x54FA40 (194, 41, 35) red; the timer's blink (hud/timer.cpp)
+    CVec4      colourLo;        // 0x150 0x54FA50 (249, 240, 40) yellow
     CVec4      shadowColour;       // 0x160 (0, 0, 0, 0.75) shadow
     int        layoutMode;      // 0x170 number of player views (2 = split screen: widgets scale to 0.75)
     int        hudLayout;           // 0x174 the game mode's HUD layout (CTaskMode::HudLayout)

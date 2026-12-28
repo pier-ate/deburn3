@@ -124,10 +124,10 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b);   // 0x0002
 #define g_netMsgPairs IN_OBJECT(g_netSession, 0x30d90, class CNetMsgPairTable *)  // 0x005A3710 (cg1/netclock.h)
 #define g_sessionClock IN_OBJECT(g_netSession, 0x30d98, float *)  // 0x005A3718
 #define g_netStartOwner IN_OBJECT(g_netSession, 0x30de8, int *)  // 0x005A3768 (player id the lobby step last handled)
-void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/screens_003.cpp)
+void FeExitScreenWhenIdle();            // 0x00072480 (frontend/screens/raceintro.cpp)
 #define g_localFinishState IN_OBJECT(g_world, 0x12cea8, int *)  // 0x0073B8A8 (inside racerPool[0]: +0x16D8)
 #define g_noFrontEndReturn IN_OBJECT(g_world, 0x144333, bool *)  // 0x00752D33 (game/input.h)
-#include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_state630.m_82
+#include "frontend/menuflow.h"          // 0x00567822 is g_menuFlow.m_onlineLoginToLobby.m_returnToLobby
 
 // Per-player send-control block of the network player record (0x2B100): byte flags at +0x1640
 // (bit 0 pending, bit 1 resend), +0x1642/+0x1643/+0x1650 bytes, a stamp at +0x164C.
@@ -211,7 +211,7 @@ public:
 inline CModeIface &ModeIface(CB3StageLogic *m) { return *reinterpret_cast<CModeIface *>(m); }
 
 void HandleCrashReset(CRaceProgress *progress);  // 0x00197840 (progress=ESI)
-void DetachNextPart(CRacer *racer);     // 0x00023CF0 (racer=EAX; gamemodes_003)
+void DetachNextPart(CRacer *racer);     // 0x00023CF0 (racer=EAX; gamemodes/gamemode.cpp)
 bool UpdateSyncResults();                      // 0x0002AB80 (no arguments): every recent player has a lobby slot; saves a block
 void ReturnToFrontEndIfNeeded();        // 0x0002B030 (no arguments)
 // 200-byte blocks copied by 0x2AB80 (0x0073B8A0 sits inside racerPool[0]).
@@ -227,7 +227,7 @@ struct SBlock200 { int m_d[50]; };
 #define g_ambientMuted IN_OBJECT(g_soundMgr, 0x4970, bool *)  // 0x0040FC80
 int __stdcall PlaceByScoreF(float key, int id);   // 0x0002B4C0 (ret 8): the local player's place among the lobby, 7 if absent
 
-// Score functions called by the online modes' V25 (0x29F30); they are in score.cpp.
+// Score functions called by the online modes' OnRaceCarCollision (0x29F30); they are in score.cpp.
 bool ConfirmGrinding(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; returns AL)
 bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag);       // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
 bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
@@ -239,7 +239,7 @@ void ScoreUpdate(CRaceProgress *progress);   // 0x001935F0 (progress=EAX; CB3Sco
 void SyncSnapshotToSession();           // 0x0002AF10: copies the received snapshot's header into the session, then restarts the race clock
 
 
-// Used by the state machines (V02) of the online crash modes.
+// Used by the state machines (Update) of the online crash modes.
 bool __stdcall UpdateWaitInitCountdownHost(CModeCOnline *mode);  // 0x0002A180 (mode on the stack, ret 4): per-frame lobby step, returns true to advance
 bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode);   // 0x0002AD10 (mode in EBX): snapshot received?
 bool UpdateSendResults();                      // 0x0002A720: returns true when the front end is ready to continue
@@ -253,6 +253,6 @@ struct CNetMsgCarEvent : CNetMsgHeader
 
 struct CB3HUDManager;
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud);   // 0x00052CE0 (hud on the stack, ret 4; src/hud/hudmanager.cpp)
-void UpdateCarDamage();                  // 0x00023DE0 (no arguments; src/gamemodes/gamemodes_003.cpp)
+void UpdateCarDamage();                  // 0x00023DE0 (no arguments; src/gamemodes/gamemode.cpp)
 
 #endif

@@ -62,7 +62,7 @@ inline float UnplacedConstants496(float r) { return r * krComboQuarter + r * krC
 #include "ai/aiplanner.h"           // CAIPlanner::Reset 0x179760
 #include "traffic/trafficcar.h"     // g_nearTraffic 0x649A8E, g_numNearTraffic 0x649B3C, g_trafficDrivers 0x625FB0
 #include "camera/tracktables.h"         // FindTrackIndex 0x158640, GetTrackRegion 0x1586A0
-#include "world/trafficnet.h"           // g_trafficWorld 0x6137E0
+#include "world/trafficnet.h"           // g_trafficSystem
 #include "world/worldstream.h"          // CWorldStream::SectionOfB 0x19CEE0
 #include "vehicle/carentity.h"
 #include "vehicle/entitytable.h"
@@ -328,6 +328,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
         points = g_aftertouchTakedownPoints;
         combo->Post(msg, points, 3, true);
     } else {
+        // Signature takedowns (1500 points): at certain places of a track, or into certain cars of the traffic. One player only.
         bool special = false;
         if (this) {
             if (m_byRacer) {
@@ -409,6 +410,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char fla
         } else {
             combo->m_racer->progress.numStandard++;
         }
+        // More takedowns within the short time (double takedown ...) and within the long one (spree) add points.
         float &quick = combo->m_doubleEnd;
         if (quick > now || quick == -1.0f) {
             int n = ++combo->m_doubleCount;

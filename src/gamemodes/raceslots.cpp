@@ -134,8 +134,8 @@ bool CModeRaceSlots::Prepare()
 }
 
 // FUNCTION: 0x00026d30 ?Update@CModeRaceSlots@@UAEXXZ
-// Slot 2 of 0x3A9048/0x3A9770/0x3A9FB8 (tail of 0x3A9D50's): the race mode's per-frame state machine, the
-// sibling of CB3OfflineRoadRageLogic::Update 0x25050 without its car-part/V67/AI-driver steps. State 1 (intro): music
+// The per-frame state machine of a race: single race, burning lap and split-screen race (and the end of the eliminator's
+// Update). CB3OfflineRoadRageLogic::Update 0x25050 is the same with more steps. State 1 (intro): music
 // mode 4, then on the armed frame the menu flow goes to the in-race state 0x94413E497BA7576B (g_raceClockHeld set:
 // the loading overlay ends), the race clock restarts and racer timers are armed; afterwards state 2 once
 // g_worldTime passes racer 0's start time. State 2 (racing): music mode 5; when every local racer is out
@@ -296,7 +296,7 @@ bool CModeRaceSlots::StartReplay()
 }
 
 // FUNCTION: 0x00027250 ?OnCrashStart@CModeRaceSlots@@UAEXPAUCRacer@@PBUCRaceResult@@@Z
-// Slot 18 (shared by 0x3A9B18/0x3A9770/0x3A9D50): the racer of the crashed car (`racer` is really the car, CCarEntity) gets
+// Slot 18 of two-player road rage, the single race and the eliminator: the racer of the crashed car (`racer` is really the car, CCarEntity) gets
 // the result, and their boost bar goes to level 0 when both flags are set, else down one level.
 void CModeRaceSlots::OnCrashStart(CRacer *racer, const CRaceResult *result)
 {

@@ -474,7 +474,7 @@ static __forceinline void FreeRootNodeInline(CGt2dFrame *node)
     list->heap->freeList = block;
 }
 
-// Vtable 0x3AB4A8 of CB3TableComponent (C_vt_003AB4A8.cpp): slot 0 is the shared empty function 0x249B0, slot 1 is
+// Vtable 0x3AB4A8 of CB3TableComponent: slot 0 is the shared empty function 0x249B0, slot 1 is
 // DoRelease (0xED140) itself: one function under two names.
 #ifdef B3_MVP
 void CB3TableComponent::Release() { DoRelease(); }

@@ -2290,7 +2290,7 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CTrackCue *cue)
     g_trackAudio.PlayCue(cue);
 }
 
-// CInput::JoltSmall / JoltLarge as the game expands them (header inlines; src/game/game_004.cpp).
+// CInput::JoltSmall / JoltLarge as the game expands them (header inlines; src/input/menuinput.cpp).
 // `in` must be a parameter, and the level must be indexed at every use.
 static __forceinline void FxJoltSmall(CInput *in, char player, float time, unsigned mask = 1)
 {

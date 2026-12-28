@@ -255,9 +255,8 @@ struct CInput
     float m_b80[kNumPlayers];           // +0xB80 (-1 when idle)
     float m_b88[kNumPlayers];           // +0xB88 (-1 when idle)
 
-    // Menu queries (game_001/input/menuinput, 0x17750-0x17C4F). `player` is a local player (0/1) or -1
-    // for any pad; it arrives in AL and is passed straight on to GetPads. (The front end's older
-    // views AnyPressed/Func_179D0 were MenuAccept and StartButtonPressed.)
+    // Menu queries (input/menuinput.cpp, 0x17750-0x17C4F). `player` is a local player (0/1) or -1
+    // for any pad; it arrives in AL and is passed straight on to GetPads.
     bool ActivePadsConnected();                         // 0x00017750 (this=EDX)
     bool MenuAccept(char player);                       // 0x00017790 rep 4, sets acceptPad
     bool MenuSelect(char player);                       // 0x000177D0 rep 5, sets acceptPad
@@ -277,7 +276,7 @@ struct CInput
     bool AnyComboHeld();                                // 0x00017B70 (any pad)
     void GetPads(CPad *out[kNumPads], char player);     // 0x00017BB0 (this=EDX, out=EDI, player=AL)
 
-    // game_006 (0x18110-0x182D5) and the rumble output (0x21B40).
+    // The pads (input/menuinput.cpp, 0x18110-0x182D5) and the rumble output (input/outputrumble.cpp, 0x21B40).
     bool  ResetMenus();                                 // 0x00018110 (this=EDX)
     void  Update();                                     // 0x00018170 (this=EAX), per frame
     float IdleTime(char player);                        // 0x000181C0 time since the last input

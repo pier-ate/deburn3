@@ -1,4 +1,4 @@
-// Front-end draw callbacks for icon rows (src/frontend/widgets/widgets_008.cpp).
+// Front-end draw callbacks for icon rows (DrawFeIconRow is in src/frontend/widgets/table.cpp).
 #ifndef FRONTEND_FEDRAW_H
 #define FRONTEND_FEDRAW_H
 
@@ -17,7 +17,7 @@ struct CFeIconRow
 // 0x1C4320: draws one icon at pos (cdecl; called through pointers too).
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row);
 
-// 0xED530 (widgets_008): a row of `count` icons drawn right to left (called through a pointer).
+// 0xED530: a row of `count` icons drawn right to left (called through a pointer).
 void DrawFeIconRow(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row);
 
 // The data of the inline boxes drawn by 0xED280 (widgets/recordlist): only the size is known.

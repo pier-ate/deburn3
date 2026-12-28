@@ -603,7 +603,7 @@ extern float g_rumbleCrashCrashJoltAmount00To10;        // 0x003C8460
 extern float g_rumbleCrashCrashJoltTimeS;               // 0x003C8464
 extern float g_rumbleCrashCrashFadeTimeS;               // 0x003C8468
 
-// CInput::JoltSmall / JoltLarge (0x17F00 / 0x17F60, src/game/game_004.cpp), which the game expands here: the small and the
+// CInput::JoltSmall / JoltLarge (0x17F00 / 0x17F60, src/input/menuinput.cpp), which the game expands here: the small and the
 // large motor of the controller. No jolt while rumble is off or in the menus.
 static __forceinline void JoltSmallInline(CInput *in, char player, float time)
 {
@@ -1200,7 +1200,7 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
 void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00
 
 // The car's vtable as an interface with no definitions. Slot 9 must be called through it: called on CPlayerCar, the
-// compiler binds the call to that class's own 0x10F670, while a C_vt_003B1160 car needs 0x117F90 (the pad reader).
+// compiler binds the call to that class's own 0x10F670, while the local player's car needs 0x117F90 (the pad reader).
 struct CMvpCarSlots
 {
     virtual void Update(); virtual void Release(); virtual void StartCrashing(); virtual void StopCrashing(); virtual void GatherContacts();
@@ -1223,7 +1223,7 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
                               float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/intersection.cpp)
 
 // FUNCTION: 0x0011be40 ?PlayerCar_GatherCrashContacts@@
-// Slot 4 of C_vt_003B1160: the contact gather of a crashed car.
+// Slot 4 of the local player's car: the contact gather of a crashed car.
 void __fastcall PlayerCar_GatherCrashContacts(CVehicle *car)
 {
     if (car->m_crashed)
@@ -2029,6 +2029,8 @@ void CCarSlot9Base::GetDrivingControls()
     bool nearA = false;
     bool useAlt = false;
     float spd = c->m_speed;
+    // The largest steering angle. After a slam the car steers away by itself for a time (nearB), then the angle goes back to
+    // its normal value (nearA); after traded paint the same with 0.6 of the times (useAlt).
     if (c->m_driverKind != 3) {
         CRacer *racer = c->m_racer;
         if (!InGap(racer, &CRaceProgress::slammedTime, cc)) {
@@ -2075,6 +2077,7 @@ void CCarSlot9Base::GetDrivingControls()
 haveLock:
     CRacer *racer = c->m_racer;
     if (racer->progress.driveStage == 1) {
+        // Racing: full throttle for the first 3 s of a boost start, then reverse or first gear, then manual shifts.
         if (c->m_boostStart) {
             c->m_brake = 0.0f;
             c->m_throttle = 1.0f;
@@ -2149,11 +2152,13 @@ haveLock:
         vel[2] = 0.0f;
         vel[3] = 0.0f;
     }
+    // In reverse the two pedals change places.
     if (c->m_gearbox.m_gear < 0) {
         float t = c->m_brake;
         c->m_brake = c->m_throttle;
         c->m_throttle = t;
     }
+    // The wheel angle: less at speed, and no faster than m_steerResponse per frame.
     float lock = c->m_steerMaxVelocity - (spd - c->m_steerMinVelocity) * 1.4f;
     if (lock < c->m_steerMinAngle)
         lock = c->m_steerMinAngle;
@@ -2173,6 +2178,7 @@ haveLock:
     float turn = c->m_steer;
     turn *= lock;
     c->m_steerAngle = 0.0f - turn;
+    // The drive force, from the faster of the back wheels; none above the car's top speed with boost.
     CGearbox *gearbox = &c->m_gearbox;  // must be declared here, not at the top
     if (c->m_wheels[2].m_spinRate > c->m_wheels[3].m_spinRate)
         c->m_driveForce = gearbox->Step(c->m_throttle - c->m_brake, c->m_wheels[2].m_spinRate,
@@ -2196,6 +2202,8 @@ haveLock:
     if (c->m_racer->progress.state != 3
         && (brakeTh < c->m_brake || (c->m_throttle > kFifth && c->m_brake > kFifth)))
         slide = 1;
+    // The powerslide (m_powerslide: 0 none, 1 left, 2 right): its blend while it lasts, or else its start, by the brake
+    // (slide) or by full steering for long enough (held).
     float blend;
     int st = c->m_powerslide;
     if (st == 2 || st == 1) {

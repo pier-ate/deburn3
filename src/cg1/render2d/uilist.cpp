@@ -145,8 +145,8 @@ struct SUiCurve
     CVec2 range;
 };
 
-// FUNCTION: 0x001c09e0 (NONMATCHING the half-range temp now matches with `l->range = CVec2(x, LerpF(x, y, 0.5f))`; left: the game reloads `mov edx,g_uiSplitLeft` before the 2nd TransformVec4 call (ours keeps EDX; the real 0x1622C0 never writes EDX either), and the `add esp,0x10` sits one store earlier; tried: assign vs copy-init results, 2 vs 4 CVec4 result locals, param order, named half CVec2 / x,y stores / LerpF in a named ctor; suspect: TransformVec4 stand-in clobber set or a different call wrapper; best score 13)
-// de Casteljau split at t = 0.5: the left half goes to out1, the right half to out2 (the two
+// FUNCTION: 0x001c09e0
+// Cuts a curve item in two, a de Casteljau split at t = 0.5: the left half goes to out1, the right half to out2 (the two
 // 4x4 split matrices are 0x417FE0 / 0x418020).
 void UiItemSplit(SUiItem *out1, SUiItem *item, SUiItem *out2)
 {

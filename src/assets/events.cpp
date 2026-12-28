@@ -336,7 +336,7 @@ static inline bool IsEventLocked(int event)
 }
 
 // The profile's result per event (signed bytes at +0x386; probably the medal, 3 = gold). Event -1 reads as 3.
-// Must stay int, with its own test for -1, as C_vt_003AB4D0's ProfileEntryState (0xD80E0).
+// Must stay int, with its own test for -1, as CB3SatNavComponent's ProfileEntryState (0xD80E0).
 static __forceinline int EventResult(SProfileRecord *profile, int event)
 {
     if (event == -1)

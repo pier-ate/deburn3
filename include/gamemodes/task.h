@@ -1,6 +1,6 @@
-// CTask: the interface of an object that runs a part of the game each frame, such as a race or a tournament (8 virtual
-// functions without arguments; docs/research/classes.md section 4.3). CLink::owner (game/raceobj.h, +0x1BC) is one,
-// e.g. C_vt_003A962C at g_game+0x2E070.
+// CTask: the interface of a challenge, what stands above single races and decides what comes after one: a single event, a series of
+// races for points (CB3ChampionshipChallenge, track/series.h, at g_game+0x2E070) or the online crash tournament
+// (CB3TurnBasedCrashChallenge, track/tournament.cpp). CLink::owner (game/raceobj.h, +0x1BC) points at the one that runs, or is 0.
 #ifndef GAMEMODES_TASK_H
 #define GAMEMODES_TASK_H
 
