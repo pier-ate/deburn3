@@ -82,7 +82,7 @@ struct SFeBoxTail
 
 // FUNCTION: 0x000f9ce0 DrawFeTextSprite
 // Draws the front-end box sprite (ctx = spr+0x20: the inverse size, flags drawData, shadow scale drawParam). Flags: 1 = fill
-// (3 = flat g_feFade.m_black, else g_feFade.m_fade1 shaded per corner), 0x10 = drop shadow (right and bottom),
+// (3 = flat g_feFade.m_black, else g_feFade.m_boxColour shaded per corner), 0x10 = drop shadow (right and bottom),
 // 4 = bevelled edges (0x20 = flat edges in g_feFade.m_panelA).
 // ONLY-MATCHING: the order of the statements and of the operands, and which values go through references, must stay.
 void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
@@ -115,7 +115,7 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
             g_feBoxColours[2] = k;
             g_feBoxColours[3] = k;
         } else {
-            CVec4 k = g_feFade.m_fade1 * spr->colour;
+            CVec4 k = g_feFade.m_boxColour * spr->colour;
             g_feBoxColours[0] = k * g_feBoxShades[0];
             g_feBoxColours[1] = k * g_feBoxShades[1];
             g_feBoxColours[2] = k * g_feBoxShades[2];

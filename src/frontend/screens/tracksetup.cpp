@@ -49,26 +49,26 @@ inline float UnplacedConstants207(float r) { return r * krPopupWidth; }
 #include "assets/trackregion.h"                      // TrackIdRegion
 
 // FUNCTION: 0x00078d50
-void COption::InitChoice(int textId, const void *choices, char count, char b, int c)
+void COption::InitChoice(int textId, const void *choices, char count, bool disabled, const bool *choiceDisabled)
 {
     label = g_textBank->strings[textId];
-    m_choices = choices;
+    this->choices = choices;
     this->count = count;
     kind = OPTION_CHOICE;
-    m_disabled = b;
-    m_choiceDisabled = c;
+    this->disabled = disabled;
+    this->choiceDisabled = choiceDisabled;
     shortened = 0;
 }
 
 // FUNCTION: 0x00078d90
-void COption::InitRange(const COptionRange *range, int textId, char b, int c)
+void COption::InitRange(const COptionRange *range, int textId, bool disabled, const bool *choiceDisabled)
 {
     label = g_textBank->strings[textId];
-    m_choices = range;
+    this->range = range;
     count = range->max - range->min;
     kind = OPTION_RANGE;
-    m_disabled = b;
-    m_choiceDisabled = c;
+    this->disabled = disabled;
+    this->choiceDisabled = choiceDisabled;
     shortened = 0;
 }
 
@@ -327,25 +327,25 @@ void CB3MultiplayerGameOptionsPage::UpdateMenu()
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 // COption::InitChoice / InitRange as the game inlines them into the menu builders below.
-static __forceinline void InitChoiceInl(COption *o, const unsigned short *label, const void *choices, char count, char b, int c)
+static __forceinline void InitChoiceInl(COption *o, const unsigned short *label, const void *choices, char count, bool disabled, const bool *choiceDisabled)
 {
     o->label = label;
-    o->m_choices = choices;
+    o->choices = choices;
     o->count = count;
     o->kind = OPTION_CHOICE;
-    o->m_disabled = b;
-    o->m_choiceDisabled = c;
+    o->disabled = disabled;
+    o->choiceDisabled = choiceDisabled;
     o->shortened = 0;
 }
 
-static __forceinline void InitRangeInl(COption *o, const COptionRange *range, const unsigned short *label, char b, int c)
+static __forceinline void InitRangeInl(COption *o, const COptionRange *range, const unsigned short *label, bool disabled, const bool *choiceDisabled)
 {
     o->label = label;
-    o->m_choices = range;
+    o->range = range;
     o->count = range->max - range->min;
     o->kind = OPTION_RANGE;
-    o->m_disabled = b;
-    o->m_choiceDisabled = c;
+    o->disabled = disabled;
+    o->choiceDisabled = choiceDisabled;
     o->shortened = 0;
 }
 
@@ -423,7 +423,7 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
         return;
 
     int row = m_cursor.pos;
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(row, *cur, krItemTextCentreX[type]);
     if (variant != ROW_REGION)
@@ -459,20 +459,20 @@ void CB3MultiplayerGameOptionsPage::UpdateScroll()
     mode = m_mode;
     if (mode >= 0 && mode <= 1) {
         g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, m_numTracks > 1);
-        type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
+        type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
     }
 }
 
-// Opens the menu (the widget has its own names for the same two records). The menu builders must keep both in locals.
+// Opens the menu. The menu builders must keep both arguments in locals.
 static __forceinline void OpenOptions(const CFeListPos *list, const COption *rows)
 {
-    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, k240, (const SMenuBody *)rows);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, k240, rows);
 }
 
 // FUNCTION: 0x00079880
-// The second option must get a whole InitChoiceInl in each arm, although only m_disabled differs.
+// The second option must get a whole InitChoiceInl in each arm, although only disabled differs.
 // Sets the three-column options menu up (header, three options) and applies the three items' values.
 void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
 {
@@ -490,13 +490,13 @@ void CB3MultiplayerGameOptionsPage::ShowMenuThreeCols(unsigned short count)
         InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
     InitRangeInl(&m_options[2], (const COptionRange *)&m_minOpponents, g_textBank->strings[0x2B3], 0, 0);
     OpenOptions(list, rows);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(2, m_opponents, krItemTextCentreX[type]);
 }
@@ -518,10 +518,10 @@ void CB3MultiplayerGameOptionsPage::ShowMenuTwoCols(unsigned short count)
     else
         InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
     OpenOptions(list, rows);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
 }
@@ -549,7 +549,7 @@ void CB3MultiplayerGameOptionsPage::ShowMenuOneCol(unsigned short count)
     COption *rows = m_options;
     InitChoiceInl(rows, g_textBank->strings[0x2BB], m_crashEventTexts, (char)m_numCrashEvents, 0, 0);
     OpenOptions(list, rows);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(0, m_crashEvent, krItemTextCentreX[type]);
 }

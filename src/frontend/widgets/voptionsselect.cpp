@@ -192,10 +192,10 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
     n->size = p;
 }
 
-// FUNCTION: 0x000ef170 ?OpenList@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUSMenuBody@@@Z
+// FUNCTION: 0x000ef170 ?OpenList@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUCOption@@@Z
 // Opens the menu, centred on the height `centreX`: the node of the value column (m_valueNode), the node of everything else (m_root),
 // the label and value of each row, and the bar behind the selected row (m_bar).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
 {
     m_active = true;
     m_0B = false;
@@ -203,7 +203,7 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
     int layer = m_layer;
     m_flashTime = -1.0f;
     m_list = (CFeListPos *)header;
-    m_items = (COptionsItem *)body;
+    m_items = (COption *)body;
     m_shown = -1;
     float h = (float)header->numRows * 32.0f;
     m_top = centreX - h * 0.5f;
@@ -215,15 +215,15 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
     m_root = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_root);
     if (m_list->count > 0) {
-        const SMenuBody *item = body;
+        const COption *item = body;
         int i = 0;
         do {
             m_labels[i] = g_feFade.m_texDict.Alloc((int)m_root, layer + 1);
             m_boxes[i] = 0;
             m_values[i] = 0;
             m_levels[i] = 0;
-            if (item->kind != 0) {
-                if (item->kind == 5 && m_numbers[i] == 0) {
+            if (item->kind != OPTION_ACTION) {
+                if (item->kind == OPTION_RANGE && m_numbers[i] == 0) {
                     unsigned short *text = g_feFade.m_strings.m_next;
                     g_feFade.m_strings.m_next += 6;
                     m_numbers[i] = text;
@@ -251,17 +251,17 @@ void CB3VOptionsSelectComponent::LayoutLabel(int item, int firstWord, bool selec
     CONV_STACK(selected);
     CFont *font = g_graphicsManager.m_font;
     float y = (float)item * 32.0f + m_top;
-    COptionsItem *it = &Items()[item];
+    COption *it = &Items()[item];
     int style;
     if (it->disabled)
         style = 2;
     else
         style = (selected != 0);
     float maxW;
-    if (it->type == 0)
+    if (it->kind == 0)
         maxW = krItemTextCentreX[1] + kItemBoxSize.x - kOptionLabelX;
     else
-        maxW = krItemTextCentreX[it->type] - kOptionLabelX - 40.0f;
+        maxW = krItemTextCentreX[it->kind] - kOptionLabelX - 40.0f;
     float height;
     if (selected) {
         height = 40.0f;
@@ -356,7 +356,7 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
     if (m_boxes[item] == 0)
         m_boxes[item] = g_feFade.m_texDict.Alloc((int)m_root, layerBox);
     // must stay two calls
-    if (Items()[item].type == 6) {
+    if (Items()[item].kind == 6) {
         pos.x = 0.0f;                   // the pivot
         pos.y = 0.5f;
         uv0.x = x;                      // the anchor
@@ -370,10 +370,10 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
         m_boxes[item]->SetupText(&pos, &uv0, &kItemBoxSize, 5, 0.0f);
     }
     int style = Items()[item].disabled ? 2 : (m_shown == item);
-    COptionsItem *it = &Items()[item];
+    COption *it = &Items()[item];
     const unsigned short *text = 0;
     // must be tests one by one, not a switch, with the bar written out for 7 and 8
-    unsigned char type = it->type;
+    unsigned char type = it->kind;
     if (type == 1 || type == 2) {
         text = it->text;
     } else if (type == 3) {
@@ -493,8 +493,8 @@ void CB3VOptionsSelectComponent::SetItem(int item, int value, float x)
 // opened again with the matching prompt. Each arrow must have a block with pairs of its own.
 void CB3VOptionsSelectComponent::UpdateArrows(int item, float x)
 {
-    COptionsItem *it = &Items()[item];
-    unsigned char type = it->type;
+    COption *it = &Items()[item];
+    unsigned char type = it->kind;
     float y = (float)item * 32.0f + m_top;
     int layer = m_layer + 2;
     if ((type == 3 || type == 4 || type == 5 || type == 2 || type == 6 || type == 7 || type == 8) &&
@@ -573,7 +573,7 @@ static __forceinline void SetPosX(CFeSpriteDef *const &s, float x, CVec2 &p)
 // phases 3 / 4. The selected item's arrows follow. The caller must pass the box.
 static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSpriteDef *box, int i, float x0, CVec2 &bp)
 {
-    const float &col = krItemTextCentreX[w->Items()[i].type];     // must be a reference
+    const float &col = krItemTextCentreX[w->Items()[i].kind];     // must be a reference
     float x = col + x0;                 // must stand before the copy
     bp = box->pos;
     bp.x = x;
@@ -583,7 +583,7 @@ static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSprit
     CFeSpriteDef *val = w->m_values[i];
     if (val == 0)
         return;
-    if (w->Items()[i].type == 6)
+    if (w->Items()[i].kind == 6)
         x = (kSwitchBoxSize.x * 0.5f + x) - val->size.x * 0.5f;
     else
         x = x + 5.0f;
@@ -593,8 +593,8 @@ static __forceinline void C4C8SlideValue(CB3VOptionsSelectComponent *w, CFeSprit
     val->pos = bp;
     // must be a nested `if`, not an early return
     if (CFeSpriteDef *lvl = w->m_levels[i]) {
-        if (w->Items()[i].type == 8)
-            bp.x += (float)w->Items()[i].value * krLevelSpacing;
+        if (w->Items()[i].kind == 8)
+            bp.x += (float)w->Items()[i].count * krLevelSpacing;
         lvl->pos = bp;
     }
 }
@@ -604,13 +604,13 @@ static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, C
 {
     CFeSpriteDef *box = w->m_boxes[i];
     bp = box->pos;
-    float x = krItemTextCentreX[w->Items()[i].type];
+    float x = krItemTextCentreX[w->Items()[i].kind];
     bp.x = x;
     box->pos = bp;
     CFeSpriteDef *val = w->m_values[i];
     if (val == 0)
         return;
-    if (w->Items()[i].type == 6)
+    if (w->Items()[i].kind == 6)
         x = (kSwitchBoxSize.x * 0.5f + x) - w->m_values[i]->size.x * 0.5f;
     else
         x = x + 5.0f;
@@ -621,8 +621,8 @@ static __forceinline void C4C8PlaceValue(CB3VOptionsSelectComponent *w, int i, C
     CFeSpriteDef *lvl = w->m_levels[i];
     if (lvl == 0)
         return;
-    if (w->Items()[i].type == 8)
-        bp.x += (float)w->Items()[i].value * krLevelSpacing;
+    if (w->Items()[i].kind == 8)
+        bp.x += (float)w->Items()[i].count * krLevelSpacing;
     lvl->pos = bp;
 }
 
@@ -631,7 +631,7 @@ static __forceinline void C4C8SlideValueIn(CB3VOptionsSelectComponent *w, int i,
 {
     CFeSpriteDef *box = w->m_boxes[i];
     bp = box->pos;
-    bp.x = krItemTextCentreX[w->Items()[i].type] + x0;
+    bp.x = krItemTextCentreX[w->Items()[i].kind] + x0;
     w->m_boxes[i]->pos = bp;       // must not be `box`
     if (w->m_list->pos == i)
         w->UpdateArrows(w->m_list->pos, bp.x);
@@ -639,7 +639,7 @@ static __forceinline void C4C8SlideValueIn(CB3VOptionsSelectComponent *w, int i,
     if (val == 0)
         return;
     float x = bp.x;
-    if (w->Items()[i].type == 6)
+    if (w->Items()[i].kind == 6)
         x = (kSwitchBoxSize.x * 0.5f + x) - w->m_values[i]->size.x * 0.5f;
     else
         x += 5.0f;
@@ -650,8 +650,8 @@ static __forceinline void C4C8SlideValueIn(CB3VOptionsSelectComponent *w, int i,
     CFeSpriteDef *lvl = w->m_levels[i];
     if (lvl == 0)
         return;
-    if (w->Items()[i].type == 8)
-        bp.x = (float)w->Items()[i].value * krLevelSpacing + x;
+    if (w->Items()[i].kind == 8)
+        bp.x = (float)w->Items()[i].count * krLevelSpacing + x;
     lvl->pos = bp;
 }
 
@@ -730,7 +730,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
             {
                 // the game runs this for sel == -1 too, and reads the entry before the list (0xF0372)
                 CFeSpriteDef *v = m_values[sel];
-                if (v && Items()[sel].type != 7 && Items()[sel].type != 8)
+                if (v && Items()[sel].kind != 7 && Items()[sel].kind != 8)
                     SetShade(v, Items()[sel].disabled, g_feFade.colour);
                 CFeSpriteDef *l = m_levels[sel];
                 if (l)
@@ -738,13 +738,13 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
             }
             sel = ListOf(this)->pos;
             CFeSpriteDef *v = m_values[sel];
-            if (v && Items()[sel].type != 7 && Items()[sel].type != 8)
+            if (v && Items()[sel].kind != 7 && Items()[sel].kind != 8)
                 SetShade(v, Items()[sel].disabled, g_feFade.m_selected);
             CFeSpriteDef *l = m_levels[sel];
             if (l)
                 SetShade(l, Items()[sel].disabled, g_feFade.m_white);
             LayoutLabel(sel, labelBits, true);
-            UpdateArrows(sel, krItemTextCentreX[Items()[sel].type]);
+            UpdateArrows(sel, krItemTextCentreX[Items()[sel].kind]);
             MoveBar(1.0f);
         }
         if (m_flashTime < 0.0f)
@@ -884,7 +884,7 @@ void CB3VOptionsSelectComponent::Release()
 // Sets the value of an item, unless it is an action (type 0) or a Yes / No item (type 6).
 void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
 {
-    unsigned char type = Items()[item].type;
+    unsigned char type = Items()[item].kind;
     if (type != 0 && type != 6)
         SetItem(item, on, krItemTextCentreX[type]);
 }
@@ -893,7 +893,7 @@ void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
 // Sets a Yes / No item (type 6): true = Yes, which is value 0.
 void CB3VOptionsSelectComponent::SetSeparatorOn(int item, bool value)
 {
-    unsigned char type = Items()[item].type;
+    unsigned char type = Items()[item].kind;
     int off = 0;
     if (type == 6) {
         if (!value)
@@ -910,8 +910,8 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
     LayoutLabel(item, *(int *)m_labels[item], m_shown == item);
     CFeSpriteDef *label = m_values[item];
     if (label) {
-        if ((&Items()[item])->type != 7) {
-            if ((&Items()[item])->type != 8) {
+        if ((&Items()[item])->kind != 7) {
+            if ((&Items()[item])->kind != 8) {
                 label->colour = ((CVec4 *)& g_feFade)[(&Items()[item])->disabled ? 2 : m_shown == item];
             }
         }

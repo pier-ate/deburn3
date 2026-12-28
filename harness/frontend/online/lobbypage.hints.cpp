@@ -39,7 +39,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
     ALIGN_NEED();       // esc163: NEED in the game (its plain callers 0x70400/0x70ED0 pad for it)
     HnFast(0, c);       // esc213: c in EDX (2nd arg of a pinned __fastcall sink); `g_hnSink[6] = c` built c=EAX
     g_hnClob();
-    g_hnSink[7] = a + b + m_0c[0];
+    g_hnSink[7] = a + b + m_pad0C[0];
     return true;
 }
 

@@ -116,31 +116,31 @@ void CB3TextComponent::Release() { g_dbSink[24] <<= (int)this; g_dbClob(); }
 // COption records: 0x78D50 InitChoice (this=EAX, five on the stack, ret 0x14), 0x78D90 InitRange (this=EAX,
 // range=ECX, textId=ESI, two on the stack, ret 8), 0x7A4B0 InitAction (this=EAX, three on the stack, ret 0xC).
 // InitChoice and InitRange are the real bodies (src/frontend/screens/tracksetup.cpp).
-void COption::InitChoice(int textId, const void *choices, char count, char b, int c)
+void COption::InitChoice(int textId, const void *choices, char count, bool disabled, const bool *choiceDisabled)
 {
     label = g_textBank->strings[textId];
-    m_choices = choices;
+    this->choices = choices;
     this->count = count;
     kind = OPTION_CHOICE;
-    m_disabled = b;
-    m_choiceDisabled = c;
+    this->disabled = disabled;
+    this->choiceDisabled = choiceDisabled;
     shortened = 0;
 }
-void COption::InitRange(const COptionRange *range, int textId, char b, int c)
+void COption::InitRange(const COptionRange *range, int textId, bool disabled, const bool *choiceDisabled)
 {
     label = g_textBank->strings[textId];
-    m_choices = range;
+    this->range = range;
     count = range->max - range->min;
     kind = OPTION_RANGE;
-    m_disabled = b;
-    m_choiceDisabled = c;
+    this->disabled = disabled;
+    this->choiceDisabled = choiceDisabled;
     shortened = 0;
 }
-void COption::InitAction(int textId, char b, int c)
+void COption::InitAction(int textId, bool disabled, const bool *choiceDisabled)
 {
-    CONV_STACK(textId); CONV_STACK(b); CONV_STACK(c);
+    CONV_STACK(textId); CONV_STACK(disabled); CONV_STACK(choiceDisabled);
     g_dbSink[28] = (int)this;         // esc356: this stored first (EAX, was on the stack)
-    shortened = textId + b + c;
+    shortened = (unsigned short *)(textId + (char)disabled + (int)choiceDisabled);
 }
 
 // CRT (non-LTCG stand-ins live in eatos.crt.nogl.cpp).

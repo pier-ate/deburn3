@@ -72,7 +72,7 @@ struct CFriendsScreenView
     UTF16   *m_names[10];               // +0xCF4 the persona names, 0x10 characters each
     UTF16   *m_extra[10];               // +0xD1C
     UTF16   *m_workText;                     // +0xD44 0x10 characters
-    UTF16   *m_d48;                     // +0xD48 0x20 characters
+    UTF16   *m_unusedText;                     // +0xD48 0x20 characters
 };
 // The list record's position and count, as ints (the inline setter of the other online screens).
 static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
@@ -117,7 +117,7 @@ bool OnlineFriendsActivate(void *screen)
     view->m_workText = text;
     text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    view->m_d48 = text;
+    view->m_unusedText = text;
     for (int i = 0; i < g_numFriends; i++)
         Utf8ToUnicode(g_recentPlayers.names[(unsigned char)i], view->m_names[i], 0x10);
     g_widgetMgr.m_background.Open(0);
@@ -285,7 +285,7 @@ void CB3OnlinePlayersMenuPage::CloseWidgets()
     }
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    g_widgetMgr.m_table.PrepareSplitBackground(&kClosePanelAnchor, &g_feTextBoxSize,&kClosePanelSize, m_18);
+    g_widgetMgr.m_table.PrepareSplitBackground(&kClosePanelAnchor, &g_feTextBoxSize,&kClosePanelSize, m_table);
     g_widgetMgr.m_table.FitToText();
 }
 
@@ -677,7 +677,7 @@ struct SPersonaTableCell
     void (*drawText)();
     void *data;
 };
-// The table's records, laid over the screen (CB3OnlinePlayersMenuPage keeps them as padding in m_18).
+// The table's records, laid over the screen (CB3OnlinePlayersMenuPage keeps them as padding in m_table).
 struct SPersonaTableCellRow             // a row of the grid: four cells (0x30 bytes)
 {
     SPersonaTableCell m_col[4];

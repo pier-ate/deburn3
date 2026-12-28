@@ -833,7 +833,7 @@ void CFeFlashSprite::Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *
     p.m_outlineIcon = b35;
     p.m_number = b36;
     p.m_angle = f30;
-    p.m_20 = i20;
+    p.m_id = i20;
     p.m_outlinePhase = 0.0f;
     p.m_pulse = 0.0f;
     pos = *anchor - *pivot * *size;
@@ -864,7 +864,7 @@ static __forceinline void FlashSpriteInit(CFeFlashSprite *s, const CVec2 *anchor
     CFeFlashParams *p = &s->p;          // the order of the stores below must stay
     p->m_icon = b34;
     p->m_angle = f30;
-    p->m_20 = i20;
+    p->m_id = i20;
     p->m_outlineIcon = b35;
     p->m_outlinePhase = 0.0f;
     p->m_pulse = 0.0f;
@@ -1283,7 +1283,7 @@ struct SPickImage
     CVec2 uv0;                          // +0x20
     CVec2 uv1;                          // +0x28
     struct CTexture *tex;               // +0x30
-    int   m_34;                         // +0x34
+    int   palette;                         // +0x34
     char  m_pad38[4];
     PFN_FeSpriteFn draw;                // +0x3C
 };
@@ -1293,7 +1293,7 @@ static __forceinline void PickPlaceImage(SPickImage *img, const CVec2 &anchor, c
                                          struct CTexture *tex, const CVec2 &uv0, const CVec2 &uv1)
 {
     img->tex = tex;
-    img->m_34 = 0;
+    img->palette = 0;
     img->uv0 = uv0;
     img->uv1 = uv1;
     ((CFeSprite *)img)->Place(anchor, pivot, size, colour, (PFN_FeSpriteFn)Draw2DImage);
@@ -1306,7 +1306,7 @@ static __forceinline void PickPlaceImageUvFirst(SPickImage *img, const CVec2 &an
     img->tex = tex;
     img->uv0 = uv0;
     img->uv1 = uv1;
-    AssignRef(img->m_34, 0);
+    AssignRef(img->palette, 0);
     ((CFeSprite *)img)->Place(anchor, pivot, size, colour, (PFN_FeSpriteFn)Draw2DImage);
 }
 
@@ -1567,7 +1567,7 @@ bool CB3SatNavComponent::Prepare(int kind, int sel, int b)
             SPickImage *img = (SPickImage *)m_mapTiles[t];
             CVec2 *uv = &img->uv0;                  // +0x20 .. +0x34 must all go through this one pointer
             ((int *)uv)[4] = (int)g_feIconTextures[g_pickBgIcons[m_region * 6 + t]];    // tex
-            ((int *)uv)[5] = 0;                     // m_34
+            ((int *)uv)[5] = 0;                     // palette
             uv[0] = g_iconRects[0].uv0;             // 0x5576B0..0x5576BC
             uv[1] = g_iconRects[0].uv1;
             ((CFeSprite *)img)->Place(CVec2((float)k * 512.0f, (float)i * 512.0f), CVec2(0.0f, 0.0f), CVec2(512.0f, 512.0f),
@@ -1895,7 +1895,7 @@ static __forceinline void EntryFlashInit(CFeFlashSprite *s, const CVec2 *anchor,
     CFeFlashParams *p = &s->p;
     p->m_icon = (unsigned char)b34;
     p->m_outlineIcon = (unsigned char)b35;
-    p->m_20 = i20;
+    p->m_id = i20;
     p->m_angle = f30;
     p->m_outlinePhase = 0.0f;
     p->m_pulse = 0.0f;
@@ -2761,7 +2761,7 @@ void CB3SatNavComponent::OpenEventList()
             if (m_scroll < m_scrollMax)
                 colDown = kFullColour;
             SPickImage *up = (SPickImage *)m_upArrow;
-            AssignRef(up->m_34, 0);
+            AssignRef(up->palette, 0);
             up->tex = arrowTex;
             up->uv0 = kUpArrowUV0;
             up->uv1 = kUpArrowUV1;
@@ -2771,7 +2771,7 @@ void CB3SatNavComponent::OpenEventList()
             up->draw = (PFN_FeSpriteFn)Draw2DImage;
             SPickImage *down = (SPickImage *)m_downArrow;
             down->tex = arrowTex;
-            down->m_34 = 0;
+            down->palette = 0;
             down->uv0 = kDownArrowUV0;
             down->uv1 = kDownArrowUV1;
             down->pos = kDownArrowPosition - kPageArrowSize * kPageArrowPivot;

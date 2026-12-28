@@ -206,9 +206,9 @@ void __stdcall LayoutCrashBoard(CB3OnlineCrashResultsPage *screen)
         // Copy of the template, field by field: CopyRowRecord of boardinput.cpp (used in 0x8B440) written out.
         CFeTextRecord &rec = g_feBoardRecords[i][0];
         const CFeTextRecord &tmpl = g_feBoardRecordTemplate;
-        rec.m_00 = tmpl.m_00;
-        rec.m_10 = tmpl.m_10;
-        rec.m_18 = tmpl.m_18;
+        rec.m_outlineColour = tmpl.m_outlineColour;
+        rec.m_shadowOffset = tmpl.m_shadowOffset;
+        rec.m_outlineSize = tmpl.m_outlineSize;
         rec.m_colour = tmpl.m_colour;
         rec.m_pivot = tmpl.m_pivot;
         rec.m_scale = tmpl.m_scale;
@@ -316,9 +316,9 @@ static __forceinline void FillBoardStyle(int column, const UTF16 *text, float si
 
 static __forceinline void CopyBoardRecord(CFeTextRecord &rec, const CFeTextRecord &tmpl)
 {
-    rec.m_00 = tmpl.m_00;
-    rec.m_10 = tmpl.m_10;
-    rec.m_18 = tmpl.m_18;
+    rec.m_outlineColour = tmpl.m_outlineColour;
+    rec.m_shadowOffset = tmpl.m_shadowOffset;
+    rec.m_outlineSize = tmpl.m_outlineSize;
     rec.m_colour = tmpl.m_colour;
     rec.m_pivot = tmpl.m_pivot;
     rec.m_scale = tmpl.m_scale;
@@ -492,10 +492,10 @@ void CB3OnlineCrashResultsPage::Refresh()
         CFeTextRecord &rec = g_boardCaptionRecord;
         const CFeTextRecord &tmpl = g_feBoardRecordTemplate;
         // The order and the types of the copies must stay.
-        rec.m_00 = tmpl.m_00;
-        rec.m_10 = tmpl.m_10;
+        rec.m_outlineColour = tmpl.m_outlineColour;
+        rec.m_shadowOffset = tmpl.m_shadowOffset;
         rec.m_height = tmpl.m_height;
-        rec.m_18 = tmpl.m_18;
+        rec.m_outlineSize = tmpl.m_outlineSize;
         CVec2 centre(0.0f, 0.5f);
         rec.m_scale = tmpl.m_scale;
         rec.m_font = tmpl.m_font;

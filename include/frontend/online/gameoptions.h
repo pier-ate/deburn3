@@ -50,7 +50,7 @@ public:
     int  m_carClassTexts[9];            // +0xA0 the cars allowed: text and SLobbyGameInfo::m_seriesLock value
     int  m_carClasses[9];               // +0xC4
     int  m_numCarClasses;               // +0xE8
-    unsigned short *m_ec;               // +0xEC three characters, taken at opening
+    unsigned short *m_unusedText;               // +0xEC three characters, taken at opening
     SLobbyGameInfo *m_game;             // +0xF0 the game being set up; the choices go into it
     signed char m_state;                // +0xF4 EState
     int  m_acceptText;                  // +0xF8 "CREATE" or "CONFIRM"
@@ -70,7 +70,7 @@ public:
     int  m_carClass;                    // +0x6F4 index into m_carClasses
     int  m_redTeamCarClass;             // +0x6F8 index into m_carClasses
     int  m_infiniteBoost;               // +0x6FC of the red team
-    unsigned char m_700;                // +0x700 only read, as a mode
+    unsigned char m_oldMode;                // +0x700 only read, as a mode
     bool m_randomRegion;                // +0x701
     bool m_randomTrack;                 // +0x702 also: a random crash event
     char m_pad703[0x708 - 0x703];       // (up to the next screen of g_screenMgr)

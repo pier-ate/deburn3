@@ -65,27 +65,27 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     g_widgetMgr.m_promptBar.Refresh();
     view->m_header.row = 0;
     view->m_header.numRows = 3;
-    SMenuBody *body = &view->m_body[0];
-    body->title = g_textBank->strings[697];
-    body->items = (void *)kRowChoices0;
-    body->style = 6;
-    body->kind = 4;
-    body->m_disabled = 0;
-    body->m_choiceDisabled = 0;
+    COption *body = &view->m_body[0];
+    body->label = g_textBank->strings[697];
+    body->choices = kRowChoices0;
+    body->count = 6;
+    body->kind = OPTION_CHOICE;
+    body->disabled = false;
+    body->choiceDisabled = 0;
     body->shortened = 0;
-    view->m_body[1].title = g_textBank->strings[955];
-    view->m_body[1].items = (void *)kRowChoices1;
-    view->m_body[1].style = 4;
-    view->m_body[1].kind = 4;
-    view->m_body[1].m_disabled = 0;
-    view->m_body[1].m_choiceDisabled = 0;
+    view->m_body[1].label = g_textBank->strings[955];
+    view->m_body[1].choices = kRowChoices1;
+    view->m_body[1].count = 4;
+    view->m_body[1].kind = OPTION_CHOICE;
+    view->m_body[1].disabled = false;
+    view->m_body[1].choiceDisabled = 0;
     view->m_body[1].shortened = 0;
-    view->m_body[2].title = g_textBank->strings[1005];
-    view->m_body[2].items = (void *)kRowChoices2;
-    view->m_body[2].style = 0xB;
-    view->m_body[2].kind = 4;
-    view->m_body[2].m_disabled = 0;
-    view->m_body[2].m_choiceDisabled = 0;
+    view->m_body[2].label = g_textBank->strings[1005];
+    view->m_body[2].choices = kRowChoices2;
+    view->m_body[2].count = 11;
+    view->m_body[2].kind = OPTION_CHOICE;
+    view->m_body[2].disabled = false;
+    view->m_body[2].choiceDisabled = 0;
     view->m_body[2].shortened = 0;
     g_widgetMgr.m_vOptionsSelect.OpenList(&view->m_header, k240, body);
     view->m_rankLimit = view->m_filter->rankLimit;
@@ -97,13 +97,13 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
             break;
         }
     }
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(0, view->m_gameMode, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(1, view->m_rankLimit, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(2, view->m_languageRow, krItemTextCentreX[type]);
     return true;
@@ -201,7 +201,7 @@ void CB3OnlineOptimatchOptionsPage::UpdateScroll()
     }
     int now = *value;
     if (now != old) {
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[view->m_header.row].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[view->m_header.row].kind;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(view->m_header.row, now, krItemTextCentreX[type]);
     }

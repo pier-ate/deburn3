@@ -50,21 +50,21 @@ extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 #include "frontend/randomunlock.h"      // PickRandomCrashEvent, g_crashEventIds
 
 // COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. CB3MultiplayerGameOptionsPage).
-static __forceinline void InitChoiceInl(COption *o, const unsigned short *label, const void *choices, char count, char disabled, int choiceDisabled)
+static __forceinline void InitChoiceInl(COption *o, const unsigned short *label, const void *choices, char count, bool disabled, const bool *choiceDisabled)
 {
     o->label = label;
-    o->m_choices = choices;
+    o->choices = choices;
     o->count = count;
     o->kind = OPTION_CHOICE;
-    o->m_disabled = disabled;
-    o->m_choiceDisabled = choiceDisabled;
+    o->disabled = disabled;
+    o->choiceDisabled = choiceDisabled;
     o->shortened = 0;
 }
 
-// Opens the menu (the widget has its own names for the same two records). The menu builders must keep both in locals.
+// Opens the menu. The menu builders must keep both arguments in locals.
 static __forceinline void OpenOptions(const CFeListPos *list, const COption *rows)
 {
-    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, k240, (const SMenuBody *)rows);
+    g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, k240, rows);
 }
 
 // The menu for mode 2: the same body. Start keeps two separate arms that both call 0x8D490, as it has two equal mode
@@ -83,10 +83,10 @@ void CB3SingleEventGameOptionsPage::ShowMenuMode2(unsigned short count)
     else
         InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
     OpenOptions(list, rows);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
 }
@@ -392,7 +392,7 @@ void CB3SingleEventGameOptionsPage::UpdateScroll()
         return;
 
     int row = m_cursor.pos;
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[row].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(row, *cur, krItemTextCentreX[type]);
     if (!g_sfx.m_verticalStarted) {      // CSfxPlayer::PlayVertical inlined
@@ -431,21 +431,21 @@ void CB3SingleEventGameOptionsPage::UpdateScroll()
     mode = m_mode;
     if (mode >= 0 && mode <= 2) {
         g_widgetMgr.m_vOptionsSelect.SetItemEnabled(1, m_numTracks > 1);
-        type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
+        type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
     }
 }
 
 // COption::InitRange (0x78D90) inlined: a range entry over min..max.
-static __forceinline void InitRangeInl(COption *o, const COptionRange *range, const unsigned short *label, char disabled, int choiceDisabled)
+static __forceinline void InitRangeInl(COption *o, const COptionRange *range, const unsigned short *label, bool disabled, const bool *choiceDisabled)
 {
     o->label = label;
-    o->m_choices = range;
+    o->choices = range;
     o->count = (char)(range->max - range->min);
     o->kind = OPTION_RANGE;
-    o->m_disabled = disabled;
-    o->m_choiceDisabled = choiceDisabled;
+    o->disabled = disabled;
+    o->choiceDisabled = choiceDisabled;
     o->shortened = 0;
 }
 
@@ -467,13 +467,13 @@ void CB3SingleEventGameOptionsPage::ShowMenuThree(unsigned short count)
         InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
     InitRangeInl(&m_options[2], (const COptionRange *)&m_minOpponents, g_textBank->strings[691], 0, 0);
     OpenOptions(list, rows);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(2, m_opponents, krItemTextCentreX[type]);
 }
@@ -494,10 +494,10 @@ void CB3SingleEventGameOptionsPage::ShowMenuTwo(unsigned short count)
     else
         InitChoiceInl(&m_options[1], g_textBank->strings[698], m_trackTexts, (char)numTracks, 1, 0);
     OpenOptions(list, rows);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(0, m_region, krItemTextCentreX[type]);
-    type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(1, m_track, krItemTextCentreX[type]);
 }
@@ -513,7 +513,7 @@ void CB3SingleEventGameOptionsPage::ShowMenu(unsigned short count)
     COption *rows = m_options;
     InitChoiceInl(rows, g_textBank->strings[699], m_crashEventTexts, (char)m_numCrashEvents, 0, 0);
     OpenOptions(list, rows);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[0].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(0, m_crashEvent, krItemTextCentreX[type]);
 }

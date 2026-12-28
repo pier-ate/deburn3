@@ -30,20 +30,6 @@ struct SEaAccount
     bool     termsAccepted;             // +0xD5
 };
 
-// An entry of the screen's input list (0x14 bytes).
-struct SEaEntry
-{
-    const unsigned short *text;         // +0x00
-    int            shortened;
-    int            items;
-    char           style;
-    char           kind;                // +0x0D (6)
-    char           disabled;
-    char           m_pad0F;
-    int            value;               // +0x10
-    void Init(int textId, char flag, int v);    // 0x8DC60 (this EAX, three stack arguments, ret 0xC)
-};
-
 class CB3CreateAccount2MenuPage : public CScreen
 {
 public:
@@ -67,7 +53,7 @@ public:
     void     *m_text;                   // +0xD4 the downloaded terms text
     char      m_padd8[0xdc - 0xd8];
     char      m_state;                  // +0xDC
-    char      m_dd;                     // +0xDD
+    char      m_messageState;                     // +0xDD
     char      m_padde[0xe8 - 0xde];     // (up to the next screen of g_screenMgr)
 };
 

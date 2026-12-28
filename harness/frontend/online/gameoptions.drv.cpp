@@ -125,7 +125,7 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
     g_eccSink[6] = ((volatile int *)this)[2];
 }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     ECC_FRAME();

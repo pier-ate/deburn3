@@ -30,7 +30,7 @@ public:
     void PollShareInfoQuestion(); // 0xA5EE0 (this on the stack): the accept / decline prompt answer
     void PollTermsText();               // 0xA5AA0 (this EAX): scrolls the terms text, state 10
 
-    unsigned short *m_04;               // +0x04 this screen's slice of the front-end text heap
+    unsigned short *m_unusedText;               // +0x04 this screen's slice of the front-end text heap
     const char *m_name;                 // +0x08 persona (OnlineTermsShow)
     const char *m_tag;                  // +0x0C
     bool  m_flag;                       // +0x10

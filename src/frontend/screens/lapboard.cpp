@@ -119,9 +119,9 @@ static __forceinline void CopyCellText(UTF16 *dst, const UTF16 *src)
 static __forceinline void CopyBoardCell(CFeTextRecord &rec, const CFeTextRecord &tmpl)
 {
     CONV_ALIGN16_OBJ();
-    rec.m_00 = tmpl.m_00;
-    rec.m_10 = tmpl.m_10;
-    rec.m_18 = tmpl.m_18;
+    rec.m_outlineColour = tmpl.m_outlineColour;
+    rec.m_shadowOffset = tmpl.m_shadowOffset;
+    rec.m_outlineSize = tmpl.m_outlineSize;
     rec.m_colour = tmpl.m_colour;
     rec.m_pivot = tmpl.m_pivot;
     rec.m_height = tmpl.m_height;
@@ -153,9 +153,9 @@ void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);              
 static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextRecord &tmpl)
 {
     CONV_ALIGN16_OBJ();
-    rec.m_00 = tmpl.m_00;                   // must be the operator=, not a copy of .v
-    rec.m_10 = tmpl.m_10;
-    rec.m_18 = tmpl.m_18;
+    rec.m_outlineColour = tmpl.m_outlineColour;                   // must be the operator=, not a copy of .v
+    rec.m_shadowOffset = tmpl.m_shadowOffset;
+    rec.m_outlineSize = tmpl.m_outlineSize;
     rec.m_colour = tmpl.m_colour;
     rec.m_pivot = tmpl.m_pivot;
     rec.m_scale = tmpl.m_scale;
@@ -181,7 +181,7 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
         r.m_showTakedowns = 0;
         r.m_eliminated = 0;
         r.m_showTime = 0;
-        r.m_04 = 0;
+        r.m_finishReason = 0;
         r.m_time = 0.0f;
         r.m_bestLap = 0.0f;
         r.m_takedowns = 0;
@@ -189,8 +189,8 @@ bool __stdcall PrepareResultsPage(int mask, CB3RaceResultsPage *screen)
         r.m_crashScore = 0;
         r.m_multiplier = 0;
         r.m_bonus = 0;
-        r.m_28 = 0;
-        r.m_29 = 0;
+        r.m_crashPickups = 0;
+        r.m_scoreStolen = 0;
         r.m_score = 0;
         r.m_eventScore = 0;
         r.m_player = 0;

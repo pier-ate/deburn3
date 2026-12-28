@@ -674,7 +674,7 @@ public:
     void UpdateRestartPrompt(int player);                          // 0x86800 (this on the stack, ret 4)
     void UpdateLeavePrompt(int player);                          // 0x86910 (this on the stack, ret 4)
     void UpdateStartAgainPrompt(int player);                          // 0x86A20 (this ESI)
-    char m_04[0x62 - 0x04];             // +0x04
+    char m_pad04[0x62 - 0x04];             // +0x04
     bool m_left;                          // +0x62
     char m_pad63[0x6c - 0x63];
 };
@@ -1375,7 +1375,7 @@ public:
 
     unsigned short m_cursor;            // +0x04
     unsigned short m_count;             // +0x06
-    char           m_08[0x58 - 0x08];
+    COption        m_options[4];        // +0x08 one row per controller
     int            m_mode;              // +0x58 (1: in game, one player's pad only)
     bool           m_accepted;          // +0x5C
     char           m_pad5D[3];

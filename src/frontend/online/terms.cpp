@@ -70,7 +70,7 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = 0.0f;
     g_feFade.m_phase = 2;
-    ((CB3OnlineLoginToLobbyPage *)screen)->m_04 = text;
+    ((CB3OnlineLoginToLobbyPage *)screen)->m_unusedText = text;
     g_widgetMgr.m_heading.SetText(0xe, g_textBank->strings[0x62]);
     g_widgetMgr.m_background.Open(0);
     const unsigned short *help = g_textBank->strings[0xA2];

@@ -19,7 +19,7 @@
 void *volatile g_n13Escape[] = { &g_feFade.m_strings.m_next, g_playerNames };
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
 static volatile float g_n13F[4];
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     ONL_ALIGNED_FRAME();

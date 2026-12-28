@@ -68,7 +68,7 @@ void *volatile g_be54Esc[] = { &g_feFade.m_strings.m_next, g_netSessionStorageBE
 // 0xCD7F0: this=ECX (kept), calls out.
 bool CB3OnScreenKeyboardComponent::Prepare() { ((CSsPinned *)this)->Touch(); g_ssSink[10] = 1; return true; }
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
-bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const SMenuBody *body)
+bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreX, const COption *body)
 {
     CONV_STACK(body);
     SS_ALIGNED_FRAME();

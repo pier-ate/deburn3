@@ -438,10 +438,10 @@ void CB3AwardTextComponent::Init()
     CB3BackgroundComponent *background = (CB3BackgroundComponent *)this;
     Register(6);
     background->m_handle = 0;
-    background->m_4c[0] = 0;
-    background->m_4c[1] = 0;
-    background->m_4c[2] = 0;
-    background->m_4c[3] = 0;
+    background->m_extraSprites[0] = 0;
+    background->m_extraSprites[1] = 0;
+    background->m_extraSprites[2] = 0;
+    background->m_extraSprites[3] = 0;
     background->m_movieBoxPending = false;
     background->m_movieLoaded = background->m_movieStarted = true;
     for (int i = 0; i < 5; i++) {           // must be a loop

@@ -108,9 +108,9 @@ struct CFeFade
     CVec4 m_text;                       // +0x040
     CVec4 m_text2;                      // +0x050
     CVec4 m_colour60[6];                // +0x060
-    CVec4 m_fade1;                      // +0x0C0
-    CVec4 m_fade2;                      // +0x0D0
-    CVec4 m_fade3;                      // +0x0E0
+    CVec4 m_boxColour;                      // +0x0C0
+    CVec4 m_promptColour;                      // +0x0D0
+    CVec4 m_promptShade;                      // +0x0E0
     CVec4 m_colourF0;                   // +0x0F0
     CVec4 m_black;                      // +0x100 lists
     CVec4 m_white;                      // +0x110

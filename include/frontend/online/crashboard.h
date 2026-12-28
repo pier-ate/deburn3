@@ -6,24 +6,25 @@
 #include "frontend/online/onlinescreens.h"
 
 // One row of the table at 0x004686C0 (eight of them, 0x38 bytes each): a player's result, for every online mode. The
-// names are those of the columns that show the values.
+// names are those of the columns that show the values. The first 0x30 bytes are the result message PackPeer
+// (0x102B80) fills for the other consoles.
 struct SOnlineBoardRow
 {
     char  m_used;                       // +0x00 nonzero when the row holds an entry
-    char  m_showTakedowns;              // +0x01 road rage: the takedowns as a strip of icons instead of a status
-    char  m_eliminated;                 // +0x02 road rage: "eliminated", else "survived"
-    char  m_showTime;                   // +0x03 road rage: the time instead
-    int   m_04;                         // +0x04
+    char  m_showTakedowns;              // +0x01 finished; road rage: the takedowns as a strip of icons instead of a status
+    char  m_eliminated;                 // +0x02 retired; road rage: "eliminated", else "survived"
+    char  m_showTime;                   // +0x03 the player has finished; road rage: the time instead
+    int   m_finishReason;               // +0x04
     float m_time;                       // +0x08 the total time
     float m_bestLap;                    // +0x0C
     int   m_takedowns;                  // +0x10
-    int   m_14;                         // +0x14 road rage: decides between equal takedowns and scores, lowest first
+    int   m_tieBreak;                   // +0x14 road rage: decides between equal takedowns and scores, lowest first
     int   m_crashScore;                 // +0x18
     int   m_numTotaled;                 // +0x1C the vehicles totaled
     int   m_multiplier;                 // +0x20 negative = 0.5
     int   m_bonus;                      // +0x24
-    char  m_28;                         // +0x28
-    char  m_29;                         // +0x29
+    char  m_crashPickups;               // +0x28
+    char  m_scoreStolen;                // +0x29
     char  m_pad2a[2];
     int   m_score;                      // +0x2C the total score
     int   m_eventScore;                 // +0x30 the event results' score, negative = "out"

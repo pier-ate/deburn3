@@ -585,10 +585,10 @@ void CB3BackgroundComponent::Close()
     m_movieStarted = true;
     m_movieLoaded = true;
     if (m_handle) { g_feFade.m_texDict.Free(layer, (void *)m_handle); m_handle = 0; }
-    if (m_4c[0]) { g_feFade.m_texDict.Free(layerPlus3, m_4c[0]); m_4c[0] = 0; }
-    if (m_4c[3]) { g_feFade.m_texDict.Free(layerPlus4, m_4c[3]); m_4c[3] = 0; }
-    if (m_4c[1]) { g_feFade.m_texDict.Free(layerPlus5, m_4c[1]); m_4c[1] = 0; }
-    if (m_4c[2]) { g_feFade.m_texDict.Free(layerPlus4, m_4c[2]); m_4c[2] = 0; }
+    if (m_extraSprites[0]) { g_feFade.m_texDict.Free(layerPlus3, m_extraSprites[0]); m_extraSprites[0] = 0; }
+    if (m_extraSprites[3]) { g_feFade.m_texDict.Free(layerPlus4, m_extraSprites[3]); m_extraSprites[3] = 0; }
+    if (m_extraSprites[1]) { g_feFade.m_texDict.Free(layerPlus5, m_extraSprites[1]); m_extraSprites[1] = 0; }
+    if (m_extraSprites[2]) { g_feFade.m_texDict.Free(layerPlus4, m_extraSprites[2]); m_extraSprites[2] = 0; }
     CFeSpriteDef **slotBuf = m_pattern;
     int remaining = 5;
     do {

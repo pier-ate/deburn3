@@ -54,28 +54,28 @@ inline float UnplacedConstants254(float r) { return r * krPopupWidth; }
 extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 
 // One menu entry's fields; the order of the stores must stay.
-static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, void *items, unsigned char style,
+static inline void SetMenuBody(COption *body, const unsigned short *label, const void *choices, unsigned char count,
                                unsigned char kind)
 {
-    body->title = title;
-    body->items = items;
-    body->style = style;
+    body->label = label;
+    body->choices = choices;
+    body->count = count;
     body->kind = kind;
-    body->m_disabled = 0;
-    body->m_choiceDisabled = 0;
+    body->disabled = false;
+    body->choiceDisabled = 0;
     body->shortened = 0;
 }
 
-// An entry over a [min, max] pair of shorts: its style is the span, which must be read through the stored pointer.
-static inline void SetMenuRange(SMenuBody *body, const unsigned short *title, unsigned short *range, unsigned char kind)
+// An entry over a [min, max] pair of shorts: its count is the span, which must be read through the stored pointer.
+static inline void SetMenuRange(COption *body, const unsigned short *label, unsigned short *range, unsigned char kind)
 {
-    body->title = title;
-    body->items = range;
-    unsigned short *r = (unsigned short *)body->items;
-    body->style = (unsigned char)(r[1] - r[0]);
+    body->label = label;
+    body->choices = range;
+    unsigned short *r = (unsigned short *)body->choices;
+    body->count = (unsigned char)(r[1] - r[0]);
     body->kind = kind;
-    body->m_disabled = 0;
-    body->m_choiceDisabled = 0;
+    body->disabled = false;
+    body->choiceDisabled = 0;
     body->shortened = 0;
 }
 
@@ -147,20 +147,20 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     SMenuHeader *header = (SMenuHeader *) & m_row;
     header->row = 0;
     header->numRows = 4;
-    SetMenuBody(&m_bodies[0], g_textBank->strings[0x3B9], m_nameText, 1, 2);
-    m_bodies[0].shortened = (int) m_nameItemText;
-    SetMenuBody(&m_bodies[1], g_textBank->strings[0x3BA], m_passwordText, 1, 2);
-    m_bodies[1].shortened = (int) m_passwordItemText;
-    SetMenuBody(&m_bodies[2], g_textBank->strings[0x3BB], (void *)kInviteChoiceTextIds, 4, 4);   // 0x393524
-    SetMenuRange(&m_bodies[3], g_textBank->strings[0x3BC], &m_minPlayers, 5);
+    SetMenuBody(&m_bodies[0], g_textBank->strings[0x3B9], m_nameText, 1, OPTION_FIELD);
+    m_bodies[0].shortened = m_nameItemText;
+    SetMenuBody(&m_bodies[1], g_textBank->strings[0x3BA], m_passwordText, 1, OPTION_FIELD);
+    m_bodies[1].shortened = m_passwordItemText;
+    SetMenuBody(&m_bodies[2], g_textBank->strings[0x3BB], kInviteChoiceTextIds, 4, OPTION_CHOICE);   // 0x393524
+    SetMenuRange(&m_bodies[3], g_textBank->strings[0x3BC], &m_minPlayers, OPTION_RANGE);
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, &m_bodies[0]);
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
     if (type != 0) {
         if (type != 6) {
             g_widgetMgr.m_vOptionsSelect.SetItem(2, m_invite, krItemTextCentreX[type]);
         }
     }
-    type = g_widgetMgr.m_vOptionsSelect.Items()[3].type;
+    type = g_widgetMgr.m_vOptionsSelect.Items()[3].kind;
     if (type != 0) {
         if (type != 6) {
             g_widgetMgr.m_vOptionsSelect.SetItem(3, m_numPlayers, krItemTextCentreX[type]);
@@ -386,7 +386,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
             *cursor = lo;
     }
     if (*cursor != old) {
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].kind;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(m_row, *cursor, krItemTextCentreX[type]);
         RefreshHelpText();
@@ -431,7 +431,7 @@ void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
             }
         }
     }
-    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].type;
+    unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[m_row].kind;
     if (type != 0 && type != 6)
         g_widgetMgr.m_vOptionsSelect.SetItem(m_row, 0, krItemTextCentreX[type]);
 }

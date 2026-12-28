@@ -154,7 +154,7 @@ public:
     int    m_handle;                    // +0x20
     struct CFeSpriteDef *m_borders[5];  // +0x24 top bar, its edge, the edge of the bottom bar, bottom bar, middle
     struct CFeSpriteDef *m_pattern[5];  // +0x38 the pattern over them, in the same order
-    struct CFeSpriteDef *m_4c[4];       // +0x4C (nothing makes them; Close frees them)
+    struct CFeSpriteDef *m_extraSprites[4];       // +0x4C (nothing makes them; Close frees them)
     float  m_fade;                      // +0x5C
     float  m_fadeTime;                  // +0x60
     bool   m_loadingShown;                        // +0x64
@@ -575,7 +575,7 @@ public:
     char                 m_pad4C[0x50 - 0x4C];
     float                m_top;                 // +0x50 of the first row
     char                 m_pad54[0x58 - 0x54];
-    float                m_58;
+    float                m_pad58;
     float                m_pulseTime;           // +0x5C of the selected label (-1 = none)
     bool                 m_keepPrompts;         // +0x60 leaves the button prompts alone
     CFeTextBoxParams     m_textParams;          // +0x68
@@ -645,7 +645,7 @@ public:
     void FitTexts();                                      // 0xD4C80 (this=ECX, keeps ECX)
     void Init();                                            // 0xD3EA0 (this=EAX)
 
-    char                 m_0c[0x10 - 0x0C];
+    char                 m_pad0C[0x10 - 0x0C];
     unsigned __int64     m_prompts;             // +0x10 the mask
     int                  m_flagBoxFlags;        // +0x18 (SetupFlagBox)
     struct CFeSpriteDef *m_texts[11];           // +0x1C per slot (kHintOrder)

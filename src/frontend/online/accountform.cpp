@@ -56,7 +56,7 @@ struct SEaFormView
 {
     char           m_pad00[4];
     char           confirm[0x20];       // +0x04
-    SMenuBody      body[7];             // +0x24 the menu bodies handed to CB3VOptionsSelectComponent::OpenList
+    COption        body[7];             // +0x24 the menu's rows
     unsigned short *text[4];            // +0xB0 name, password, confirmation, e-mail (UTF-16)
     unsigned short count;               // +0xC0 (header)
     unsigned short columns;             // +0xC2
@@ -65,26 +65,26 @@ struct SEaFormView
     bool           flag;                // +0xC9
 };
 
-static __forceinline void FillBody(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char kind, unsigned char m0e)
+static __forceinline void FillBody(COption *b, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
 {
-    b->title = title;
-    b->items = items;
-    b->style = style;
+    b->label = label;
+    b->choices = choices;
+    b->count = count;
     b->kind = kind;
-    b->m_disabled = m0e;
-    b->m_choiceDisabled = 0;
+    b->disabled = disabled;
+    b->choiceDisabled = 0;
     b->shortened = 0;
 }
 
-// FillBody without the link field (m_04), which the caller sets afterwards.
-static __forceinline void FillBodyHead(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char kind, unsigned char m0e)
+// FillBody without `shortened`, which the caller sets afterwards.
+static __forceinline void FillBodyHead(COption *b, const unsigned short *label, const void *choices, unsigned char count, unsigned char kind, bool disabled)
 {
-    b->title = title;
-    b->items = items;
-    b->style = style;
+    b->label = label;
+    b->choices = choices;
+    b->count = count;
     b->kind = kind;
-    b->m_disabled = m0e;
-    b->m_choiceDisabled = 0;
+    b->disabled = disabled;
+    b->choiceDisabled = 0;
 }
 
 // A field was refused: closes the keyboard and shows message `id`.
@@ -96,15 +96,15 @@ static __forceinline void BadEntry(SEaFormView *s, int id)
 }
 
 
-// FUNCTION: 0x0008dc60 ?Init@SEaEntry@@
-void SEaEntry::Init(int textId, char flag, int v)
+// FUNCTION: 0x0008dc60 ?InitYesNo@COption@@
+void COption::InitYesNo(int textId, bool disabled, const bool *choiceDisabled)
 {
-    text = g_textBank->strings[textId];
-    items = 0;
-    disabled = flag;
-    style = 0;
-    kind = 6;
-    value = v;
+    label = g_textBank->strings[textId];
+    choices = 0;
+    this->disabled = disabled;
+    count = 0;
+    kind = OPTION_YES_NO;
+    this->choiceDisabled = choiceDisabled;
     shortened = 0;
 }
 
@@ -165,18 +165,18 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     SMenuHeader *header = (SMenuHeader *)&s->count;
     header->row = 0;
     header->numRows = 7;
-    FillBody(&s->body[0], g_textBank->strings[0x3CE], s->text[0], 1, 2, 0);
-    FillBody(&s->body[1], g_textBank->strings[0x3CF], s->text[1], 1, 2, 0);
-    FillBody(&s->body[2], g_textBank->strings[0x3D0], s->text[2], 1, 2, 0);
-    FillBody(&s->body[3], g_textBank->strings[0x3D1], s->text[3], 1, 2, 0);
-    FillBody(&s->body[4], g_textBank->strings[0x3D2], 0, 0, 6, 0);
-    FillBody(&s->body[5], g_textBank->strings[0x3D3], 0, 0, 6, 0);
-    FillBodyHead(&s->body[6], s->flag ? g_textBank->strings[0x3F9] : g_textBank->strings[0x11E], 0, 0, 0, 1);
+    FillBody(&s->body[0], g_textBank->strings[0x3CE], s->text[0], 1, OPTION_FIELD, false);
+    FillBody(&s->body[1], g_textBank->strings[0x3CF], s->text[1], 1, OPTION_FIELD, false);
+    FillBody(&s->body[2], g_textBank->strings[0x3D0], s->text[2], 1, OPTION_FIELD, false);
+    FillBody(&s->body[3], g_textBank->strings[0x3D1], s->text[3], 1, OPTION_FIELD, false);
+    FillBody(&s->body[4], g_textBank->strings[0x3D2], 0, 0, OPTION_YES_NO, false);
+    FillBody(&s->body[5], g_textBank->strings[0x3D3], 0, 0, OPTION_YES_NO, false);
+    FillBodyHead(&s->body[6], s->flag ? g_textBank->strings[0x3F9] : g_textBank->strings[0x11E], 0, 0, OPTION_ACTION, true);
     s->body[6].shortened = 0;
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, s->body);
     {
         int on = 0;
-        if (g_widgetMgr.m_vOptionsSelect.Items()[4].type == 6) {
+        if (g_widgetMgr.m_vOptionsSelect.Items()[4].kind == 6) {
             if (s->account->spamA == 0)
                 on = 1;
             g_widgetMgr.m_vOptionsSelect.SetItem(4, on, krItemTextCentreX[6]);
@@ -184,7 +184,7 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     }
     {
         int on = 0;
-        if (g_widgetMgr.m_vOptionsSelect.Items()[5].type == 6) {
+        if (g_widgetMgr.m_vOptionsSelect.Items()[5].kind == 6) {
             if (s->account->spamB == 0)
                 on = 1;
             g_widgetMgr.m_vOptionsSelect.SetItem(5, on, krItemTextCentreX[6]);
@@ -218,7 +218,7 @@ void CB3CreateAccount1MenuPage::Update()
         if (g_game.input.MenuUp(0) && ((CFeListPos *)&s->count)->Prev()
             || g_game.input.MenuDown(0) && ((CFeListPos *)&s->count)->Next()) {
             g_sfx.PlayVertical();
-            if (s->count == 6 && s->body[6].m_disabled == 0) {
+            if (s->count == 6 && s->body[6].disabled == 0) {
                 unsigned __int64 *d = &g_widgetMgr.m_prompts.m_prompts;
                 g_widgetMgr.m_prompts.SetPrompts(*d | 4, 3);
             } else {
@@ -447,7 +447,7 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         for (i = 0; i < strlen(s->account->password); i++)
             s->text[1][i] = '*';
         s->text[1][i] = 0;
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[1].kind;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(1, false, krItemTextCentreX[type]);
         g_widgetMgr.m_onScreenKeyboard.m_masked = false;
@@ -473,7 +473,7 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
         for (i = 0; i < strlen(s->confirm); i++)
             s->text[2][i] = '*';
         s->text[2][i] = 0;
-        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].type;
+        unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
         if (type != 0 && type != 6)
             g_widgetMgr.m_vOptionsSelect.SetItem(2, false, krItemTextCentreX[type]);
         if (strlen(s->confirm) <= 16 && strlen(s->confirm) >= 4) {
