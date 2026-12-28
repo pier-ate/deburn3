@@ -34,7 +34,7 @@ const float krTowDamping        = 1000.0f;
 const float krTowSlack          = 0.3f;
 const float krTowBreakDistance  = 1.2f;
 const float krTowMaxLift        = 1.0f;
-const float krTowRollResistance = 0.25f;
+const float krTowSpeedShare = 0.25f;
 
 const float krTowBreakSq = krTowBreakDistance * krTowBreakDistance;     // 0x005A8094 1.44
 
@@ -287,7 +287,7 @@ void CCarView::ReleaseTowed()
 {
     m_isTrailer = 0;
     if (m_towed) {
-        float speed = m_towed->m_speed * krTowRollResistance;
+        float speed = m_towed->m_speed * krTowSpeedShare;
         if (speed > m_speed) {
             CVec4 v = m_direction;
             v *= speed;

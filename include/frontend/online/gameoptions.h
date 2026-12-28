@@ -8,8 +8,8 @@
 #include "frontend/menuoption.h"        // COption
 #include "profile/calculateddata.h"
 
-enum { ONL_NUM_VEHICLE_CLASSES = 0x43 };
-extern const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES];    // 0x0039FEA8 category 0-6 per vehicle
+enum { ONL_NUM_VEHICLES = 0x43 };
+extern const int g_vehicleCategory[ONL_NUM_VEHICLES];    // 0x0039FEA8 category 0-6 per vehicle
 extern const int g_categoryTextIds[];                           // 0x0039376C (0x3BF, 0x3BE, 0x15E...)
 
 struct SLobbyGameInfo;                  // frontend/online/lobbypage.h

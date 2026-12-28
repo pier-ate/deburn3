@@ -168,7 +168,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             b->m_timer.Set(dur);
         } else {
             CRacer *owner = b->m_owner;
-            CVec4 *row = &owner->Right();       // the rows of the matrix: across (it points to the left), up, at, position
+            CVec4 *row = &owner->Left();       // the rows of the matrix: across (it points to the left), up, at, position
             CVec4 d;
             d.v = _mm_sub_ps(owner->Position().v, b->m_target->Position().v);
             // The side the owner is on (+-1): the sign bit put on 1.0f. The volatile union must stay.
@@ -210,7 +210,7 @@ static __forceinline bool UpdateState(CAIBehaviour *b, bool expired)
             }
         } else {
             CRacer *owner = b->m_owner;
-            CVec4 *row = &owner->Right();
+            CVec4 *row = &owner->Left();
             MATCH_VOLATILE union { float f; unsigned u; } s;
             s.f = 0.0f - b->m_side;
             s.u = (s.u & 0xbf800000) | 0x3f800000;
@@ -274,7 +274,7 @@ void CAIBehaviour::Update()
         m_hit = false;
         return;
     }
-    UpdateFlash();
+    UpdateHornSignal();
     bool flag = false;
     if (m_endTime != -1.0f && m_endTime <= g_worldTime)
         flag = true;
@@ -426,7 +426,7 @@ void AIBehaviour_Steer(CAIBehaviour *b)
     // Is the owner still on the side of the target where the slam began? (the signs of the two distances, as +-1)
     CRacer *t = b->m_target;
     CVec4 d = Vec4Sub(o->Position(), t->Position());   // must go through Vec4Sub
-    float side = d.Dot(o->Right());
+    float side = d.Dot(o->Left());
     float cur = b->m_side;
     MATCH_VOLATILE union { float f; unsigned int u; } signBits;   // must be one volatile union for both signs, as in 0x16A4E0
     signBits.f = cur;
@@ -531,7 +531,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     bool canAim = AIBehaviour_CanAimAtTarget(0, b);
     b->m_aimAtTarget = canAim;
     b->m_owner->progress.Planner().m_kind4Allowed = canAim;
-    b->m_side = toOwner.Dot(b->m_owner->Right());
+    b->m_side = toOwner.Dot(b->m_owner->Left());
     return true;
 }
 
@@ -629,7 +629,7 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
     toOwner.v = _mm_sub_ps(owner->Position().v, targetPos.v);
     toOwner.NormaliseLength();
     MATCH_VOLATILE union { float f; unsigned int u; } sideBits;   // MATCH_VOLATILE: the only form found (ONLY-MATCHING)
-    sideBits.f = toOwner.Dot(owner->Right());
+    sideBits.f = toOwner.Dot(owner->Left());
     sideBits.u = (sideBits.u & 0xbf800000) | 0x3f800000;
     float side = sideBits.f;
     float lead = (0.0f - (target->progress.LapDistance() - owner->progress.LapDistance())) / (owner->progress.carLength + g_aiTuning.m_maxDistanceAheadBlockingMeters);
@@ -638,7 +638,7 @@ bool AIBehaviour_AimAtTarget(CAIBehaviour *behaviour)
     CVec4 aim;
     aim.v = _mm_add_ps(targetPos.v, (target->At() * lead).v);
     behaviour->m_aimPoint = aim;
-    behaviour->m_aimPoint += behaviour->m_target->Right() * (0.0f - side);
+    behaviour->m_aimPoint += behaviour->m_target->Left() * (0.0f - side);
     behaviour->m_aimAtTarget = AIBehaviour_CanAimAtTarget(0, behaviour);
     return true;
 }
@@ -709,14 +709,14 @@ extern const unsigned g_flashPatterns[16];     // 0x003A2638
 extern int g_nextFlashPattern;                  // 0x004A1E24
 
 // FUNCTION: 0x0016a830
-// Starts a horn signal of 0.5 to 3 s (the "flash" of the names is a wrong guess: the pattern only drives hornOn, which sounds the horn
-// and makes the traffic in front move over; no light reads it). Mode 1 (both callers) does so half the time, mode 0 nine times in ten, any
+// Starts a horn signal of 0.5 to 3 s: the pattern drives hornOn, which sounds the horn and makes the traffic in front move over
+// (no light reads it). Mode 1 (both callers) does so half the time, mode 0 nine times in ten, any
 // other mode always.
-void CAIBehaviour::StartFlash(int mode)
+void CAIBehaviour::StartHornSignal(int mode)
 {
-    if (m_flashing)
+    if (m_hornSignal)
         return;
-    if (m_flashTime > 0.0f)
+    if (m_hornTime > 0.0f)
         return;
     if (mode == 1) {
         if (g_aiRandom.Float() < 0.5f)
@@ -728,34 +728,34 @@ void CAIBehaviour::StartFlash(int mode)
     unsigned pattern = g_flashPatterns[g_nextFlashPattern];
     g_nextFlashPattern = (g_nextFlashPattern + 1) & 15;
     float time = 0.5f + (g_aiRandom.Float() * 2.5f);
-    m_flashPattern = pattern;
-    m_flashStep = kTwentieth;
-    m_flashing = true;
-    m_flashTime = time;
+    m_hornPattern = pattern;
+    m_hornStep = kTwentieth;
+    m_hornSignal = true;
+    m_hornTime = time;
 }
 
 // FUNCTION: 0x0016a8c0
 // Steps the pattern; when the signal ends, waits 25 s before the next. The rotation must stay three statements.
-void CAIBehaviour::UpdateFlash()
+void CAIBehaviour::UpdateHornSignal()
 {
     m_owner->progress.hornOn = false;
-    m_flashTime -= g_frameTime;
-    if (m_flashTime <= 0.0f) {
-        if (!m_flashing) {
-            m_flashTime = 0.0f;
+    m_hornTime -= g_frameTime;
+    if (m_hornTime <= 0.0f) {
+        if (!m_hornSignal) {
+            m_hornTime = 0.0f;
         } else {
-            m_flashTime = 25.0f;
-            m_flashing = false;
+            m_hornTime = 25.0f;
+            m_hornSignal = false;
         }
-    } else if (m_flashing) {
-        m_flashStep -= g_frameTime;
-        if (m_flashStep <= 0.0f) {
-            m_flashStep += kTwentieth;
-            unsigned bit = m_flashPattern & 1;
-            m_flashPattern >>= 1;
-            m_flashPattern |= bit << 31;
+    } else if (m_hornSignal) {
+        m_hornStep -= g_frameTime;
+        if (m_hornStep <= 0.0f) {
+            m_hornStep += kTwentieth;
+            unsigned bit = m_hornPattern & 1;
+            m_hornPattern >>= 1;
+            m_hornPattern |= bit << 31;
         }
-        if (m_flashPattern & 1)
+        if (m_hornPattern & 1)
             m_owner->progress.hornOn = true;
     }
 }

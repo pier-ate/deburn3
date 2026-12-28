@@ -59,7 +59,7 @@ WIDGET(CB3HUDScoreList, 628, g_scoreListWidget);
 WIDGET(CB3HUDEscapeDistance, 76, g_distanceWidget);
 WIDGET(CBlankWidget, 88, g_blankWidget);
 WIDGET(CLetterboxWidget, 60, g_letterbox);
-WIDGET(CB3HUDLap, 52, g_buttonWidget);
+WIDGET(CB3HUDLap, 52, g_impactTimeWidget);
 WIDGET(CB3HUDCrashCombo, 48, g_popupBarWidget);
 #define g_positionWidgetHdr0 IN_OBJECT(g_positionWidget0, 0, SHudWidgetHdr *)  // 0x003FD4A0
 extern void *g_hudViewMem[2];

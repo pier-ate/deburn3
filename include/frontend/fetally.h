@@ -82,16 +82,16 @@ struct CFeTallyObj                      // 0x6C bytes
     int           m_layerA;             // +0x04 (layer + 1)
     int           m_layerB;             // +0x08 (layer)
     void         *m_bannerText;                 // +0x0C sprite freed by the widget's reset (0xB69A0)
-    CFeSpriteDef *m_sprite[2];          // +0x10
-    CFeSpriteDef *m_extra[2];           // +0x18
-    CVec2         m_v[2][2];            // +0x20 (stride 0x10, then 8)
+    CFeSpriteDef *m_textSprites[2];          // +0x10
+    CFeSpriteDef *m_icons[2];           // +0x18
+    CVec2         m_textRest[2][2];            // +0x20 (stride 0x10, then 8)
     const wchar_t *m_text[2];           // +0x40 the text shown in each half (0xB5D80)
     int           m_parent;             // +0x48 the parent layer of the sprites (set before Alloc/Show*)
     float         m_textStartTime;                 // +0x4C
     unsigned char m_pulsing[2];             // +0x50
     unsigned char m_turnedBright[2];             // +0x52
     unsigned char m_turnedBack[2];             // +0x54
-    unsigned char m_banner;                // +0x56
+    unsigned char m_centred;                // +0x56
     unsigned char m_pairMeeting;                // +0x57
     unsigned char m_dropping;                // +0x58
     char          m_pad59[0x60 - 0x59];
@@ -99,13 +99,13 @@ struct CFeTallyObj                      // 0x6C bytes
     char          m_pad64[0x6c - 0x64];
 
     void Init(CFeTexDict *dict, int layerA, int layerB);        // 0xB79A0 (this=EAX, ret 0xC)
-    void FreeSprites();                                         // 0xB8360 (this=ECX)
+    void FreeTexts();                                         // 0xB8360 (this=ECX)
     void ShowCentre(int parent, bool second, const wchar_t *text);      // 0xB84C0
     void ShowLeft(int parent, bool second, const wchar_t *text);       // 0xB8550
     void ShowRight(int parent, bool second, const wchar_t *text);       // 0xB85F0
-    void Rebuild(int parent, int iconTexture);                          // 0xB8690 (this=EAX, ret 8)
-    void RebuildPair(int leftTexture, int parent, int rightTexture);    // 0xB8730 (this=ECX, leftTexture=EAX, parent and rightTexture on the stack, ret 8)
-    void FreeAll();                                             // 0xB8410 (this=ECX)
+    void ShowIcon(int parent, int iconTexture);                          // 0xB8690 (this=EAX, ret 8)
+    void ShowIconPair(int leftTexture, int parent, int rightTexture);    // 0xB8730 (this=ECX, leftTexture=EAX, parent and rightTexture on the stack, ret 8)
+    void FreeIcons();                                             // 0xB8410 (this=ECX)
 };
 
 // 0xB7A30 (text=EAX, t=ECX, five stack arguments, ret 0x14): shows the next text or icon of the tally; `mode` is an ETallyMode.

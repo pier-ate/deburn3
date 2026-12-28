@@ -34,17 +34,17 @@ enum EStreakMode
     STREAKMODE_FLICKER        = 5
 };
 
-// One particle (0x30 bytes). Most names are wrong; the comments say what CStreak::DrawList does with each.
+// One particle (0x30 bytes); CStreak::DrawList reads it.
 struct CStreakSegment
 {
     float pos[3];                       // +0x00 where it began
     float time;                         // +0x0C when it began
-    float colour[3];                    // +0x10 its velocity
-    float alpha;                        // +0x1C its spin, turns per second
-    float outer;                        // +0x20 its brightness: the middle between the dark and the light side
-    float inner;                        // +0x24 half the difference between the two sides
-    float u;                            // +0x28 its size, times the type's
-    float v;                            // +0x2C its opacity, times the type's
+    float vel[3];                       // +0x10
+    float spin;                         // +0x1C turns per second
+    float midLight;                     // +0x20 its brightness: the middle between the dark and the light side
+    float halfLightRange;               // +0x24 half the difference between the two sides
+    float size;                         // +0x28 times the type's
+    float opacity;                      // +0x2C times the type's
 };
 
 // A ring of particles; the newest overwrites the oldest.
@@ -55,7 +55,7 @@ struct CStreakList
     int             next;               // +0x08 written backwards
     int             m_0c;               // +0x0C never used
     float           m_10;               // +0x10 set to 1; nothing reads it
-    float           interval;           // +0x14 how long a particle lives; AddSegment does not overwrite a younger one
+    float           life;               // +0x14 how long a particle lives; AddSegment does not overwrite a younger one
     float           lastTime;           // +0x18 when the newest began
 };
 
@@ -114,10 +114,9 @@ struct CStreak
     float       fF4;                    // +0xF4 the life again
     int         blend;                  // +0xF8 ETrailBlend
 
-    // colour = velocity, inner = brightness of the dark side, width = how much brighter the light side is, u = size,
-    // v = opacity, alpha = spin
-    bool AddSegment(const CVec4 &pos, const CVec4 &colour, float time, float inner, float width,
-                    float u, float v, float alpha, bool force, bool second);    // 0x35C00
+    // darkLight: brightness of the dark side; lightRange: how much brighter the light side is
+    bool AddSegment(const CVec4 &pos, const CVec4 &velocity, float time, float darkLight, float lightRange,
+                    float size, float opacity, float spin, bool force, bool second);    // 0x35C00
 
     void DrawList(CStreakList *list);                       // 0x34130 (this in EDI, list pushed, ret 4)
     void Init(int type);                                    // 0x35740 (this in ESI, type in EAX)
@@ -156,7 +155,7 @@ struct CTrailDef
     float colour[4][4];                 // +0x00
     float life[4];                      // +0x40 lifetime of each ring
     float gravity;                      // +0x50
-    float drag;                         // +0x54 not a drag: the share of its vertical speed that a spark keeps when it bounces
+    float restitution;                  // +0x54 the share of its vertical speed that a spark keeps when it bounces
     float width;                        // +0x58 half the width of the line it is drawn as (DrawTrailRing)
     float length;                       // +0x5C how long that line is: seconds of the view's history
     int   points;                       // +0x60 points for the normal pool
@@ -205,7 +204,7 @@ void ResetTrailBlend(const CStreak *style);     // 0x35EA0 (style in EAX)
 void BeginTrails(bool passB, bool passA);           // 0x35F40 (cdecl)
 void EndTrails();                                   // 0x36070
 
-extern bool g_trailsPassB;              // 0x0045D190 the player of the view is crashing: draw the second rings and big pools too
-extern bool g_trailsPassA;              // 0x0045D191 the camera looks back: skip the types without drawLookingBack
+extern bool g_trailsCrashing;              // 0x0045D190 the player of the view is crashing: draw the second rings and big pools too
+extern bool g_trailsLookingBack;              // 0x0045D191 the camera looks back: skip the types without drawLookingBack
 
 #endif

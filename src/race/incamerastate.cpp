@@ -26,7 +26,7 @@ void Flow_PickSubState(CB3PlayerCameraManager *flow)
 #include "cg1/statemachine.h"
 #include "camera/cameratuning.h"   // CChaseState::Setup 0x15EF20
 #include "camera/flowblend.h"      // CB3BehaviourEffect::Start 0x15B690
-#include "physics/corona.h"        // ArmTimer 0x188720
+#include "physics/corona.h"        // StartScreenFlash 0x188720
 #include "audio/audiogame.h"       // CAudioGame::StartTakeLoop 0x13F2C0
 #include "audio/ambientaudio.h"    // PlayFlash 0x1419F0
 #include "game/racers.h"           // g_raceState.racers (0x73A1A8)
@@ -41,8 +41,8 @@ extern float g_soundPitchScale;                 // 0x003EBFD0
 #define g_racerSlotCars IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 
 // Must be taken at each use, not into locals.
-static inline CB3BehaviourEffect *MvpBlend(CB3PlayerCameraManager *f) { return (CB3BehaviourEffect *)f->m_shake; }
-static inline CChaseState *MvpChase(CB3PlayerCameraManager *f) { return (CChaseState *)f->m_chaseCamera; }
+static inline CB3BehaviourEffect *ShakeOf(CB3PlayerCameraManager *f) { return (CB3BehaviourEffect *)f->m_shake; }
+static inline CChaseState *ChaseCameraOf(CB3PlayerCameraManager *f) { return (CChaseState *)f->m_chaseCamera; }
 
 // CFlowTimer::Start (0x15D090, camera/blendcamera.cpp) as the game expands it here: starts the glide from view `from`
 // to view `to`.
@@ -76,12 +76,12 @@ static __forceinline void StartTimer(CFlowTimer *t, int to, int curve, int from,
 // A picture of a signature takedown is taken: a jolt of the camera, the flash over the screen and its sound.
 static __forceinline void TakePicture(CB3PlayerCameraManager *flow)
 {
-    MvpBlend(flow)->Start(1, 1);
-    ArmTimer(&g_effectsManager.m_flash);
+    ShakeOf(flow)->Start(1, 1);
+    StartScreenFlash(&g_effectsManager.m_flash);
     PlayFlash();
 }
 
-static __forceinline int MvpViewMode(CB3PlayerCameraManager *flow)
+static __forceinline int CurrentView(CB3PlayerCameraManager *flow)
 {
     if (flow->TestFlag(CAMVIEW_BEHIND))
         return CAMVIEW_BEHIND;
@@ -96,8 +96,8 @@ static __forceinline void GlideToTakedown(CB3PlayerCameraStateInGame *self, CB3P
         flow->LeaveSubState(CAMVIEW_SHAKE);
     g_worldAudioMgr.StartTakeLoop();
     self->m_slot = *(int *)b;
-    int mode = MvpViewMode(flow);
-    MvpChase(flow)->Setup(self->m_slot, setupMode);
+    int mode = CurrentView(flow);
+    ChaseCameraOf(flow)->Setup(self->m_slot, setupMode);
     StartTimer(&flow->m_timer, CAMVIEW_TAKEDOWN, BLENDCURVE_VERY_SMOOTH, mode, 0.5f, BLENDCLOCK_REAL);
 }
 
@@ -129,7 +129,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
                 TakePicture(flow);
             } else if (t > 1.5f && m_step == 1) {
                 m_step = 2;
-                MvpChase(flow)->Setup(m_slot, 0);
+                ChaseCameraOf(flow)->Setup(m_slot, 0);
                 flow->SetActiveBehaviour(CAMVIEW_TAKEDOWN);
                 TakePicture(flow);
             }
@@ -182,9 +182,9 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         case CAMEVENT_BOOST:
             if (flow->TestFlag(CAMVIEW_BEHIND) || flow->TestFlag(CAMVIEW_BUMPER)) {
                 CRacer *racer = g_raceState.racers[flow->m_racer];
-                MvpBlend(flow)->Start(3, 0);
+                ShakeOf(flow)->Start(3, 0);
                 float f = racer->progress.boostBar.m_carried - 1.0f;
-                MvpBlend(flow)->m_strength = 1.0f - f * f;
+                ShakeOf(flow)->m_strength = 1.0f - f * f;
             }
             return;
         case CAMEVENT_INTRO:    flow->SetState(CAMSTATE_INTRO, b); return;

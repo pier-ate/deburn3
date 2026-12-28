@@ -61,7 +61,7 @@ void CAudioGame::StartTakeLoop()
     g_u98Sink[12] = (int)this;
 }
 // 0x188720: t=EAX, a leaf (the real body, src/physics/corona.cpp).
-void ArmTimer(CScreenFlash *t)
+void StartScreenFlash(CScreenFlash *t)
 {
     if (t->m_mode == 0) {
         t->m_time = 0.0f;

@@ -270,10 +270,10 @@ void CB3AIAvoidance::GenerateTarget()
         if ((m_rightRisk == 8.0f || (outside != CORNERSIDE_SIDE0 && m_leftRisk != 8.0f)) && m_carHighChannel != leftAim &&
             ((m_leftRisk != 8.0f && (outside == CORNERSIDE_SIDE1 || m_rightRisk == 8.0f)) || m_carLowChannel == rightAim ||
              rightSum > leftSum)) {
-            m_target = m_owner->progress.Planner().m_spline.m_lastRight * ((float)(leftAim - m_carHighChannel) * 0.2f);
+            m_target = m_owner->progress.Planner().m_spline.m_lastLeft * ((float)(leftAim - m_carHighChannel) * 0.2f);
             m_side = AVOID_LEFT;
         } else {
-            m_target = m_owner->progress.Planner().m_spline.m_lastRight * ((float)(rightAim - m_carLowChannel) * 0.2f);
+            m_target = m_owner->progress.Planner().m_spline.m_lastLeft * ((float)(rightAim - m_carLowChannel) * 0.2f);
             m_side = AVOID_RIGHT;
         }
         // The point lies the further ahead the further away the thing in front is, at least 5 m.
@@ -306,7 +306,7 @@ void CB3AIAvoidance::GenerateTarget()
     } else {
         // Nothing is close: head for the best channel, four seconds ahead (one second inside a corner).
         int best = AIFindBestChannel(this);
-        m_target = m_owner->progress.Planner().m_spline.m_lastRight * ((float)(best - 0x80) * 0.2f);
+        m_target = m_owner->progress.Planner().m_spline.m_lastLeft * ((float)(best - 0x80) * 0.2f);
         // Both arms must set `car` (the address of the pointer), then `owner`, in front of the call; the car is read again
         // through it below.
         CRacer *owner;
@@ -644,8 +644,8 @@ static __forceinline float LengthV(const CVec4 &a)
     return a.Length();
 }
 
-// The two sideways vectors of the lane at `node`, expanded in the second half of AIAddSweptBox: CRoadSeg::GetRightVector 0x1746F0, which
-// in spite of its name gives the one to the driver's left (up x forwards), and AILaneRight 0x174880, the one to the right. The forward
+// The two sideways vectors of the lane at `node`, expanded in the second half of AIAddSweptBox: CRoadSeg::GetLeftVector 0x1746F0, which
+// gives the one to the driver's left (up x forwards), and AILaneRight 0x174880, the one to the right. The forward
 // vector must be the helper's own local.
 static __forceinline void SweepLeftVec(CRoadSeg *s, unsigned short node, CVec4 *out)
 {
@@ -708,7 +708,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float ahead, floa
         const CAILaneLink *links = (const CAILaneLink *)seg->m_track->m_points;
         edgePoint.v = ((const CVec4 *)g_trackDataTables[4])[links[node].m_b].v;
     }
-    seg->GetRightVector(node, &acrossDir);
+    seg->GetLeftVector(node, &acrossDir);
     acrossDir.y = 0.0f;
     acrossDir.Normalise();
     d = Vec4Sub(*startPos, edgePoint);
@@ -1395,7 +1395,7 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *average, f
 void CB3AIAvoidanceMap::CalculateCarCoverage()
 {
     float alongRoad = Abs(m_racer->progress.Planner().m_spline.m_firstDir.Dot(m_racer->progress.car->m_matrix->row[2]));
-    float acrossRoad = Abs(m_racer->progress.Planner().m_spline.m_firstRight.Dot(m_racer->progress.car->m_matrix->row[2]));
+    float acrossRoad = Abs(m_racer->progress.Planner().m_spline.m_firstLeft.Dot(m_racer->progress.car->m_matrix->row[2]));
     float fromWidth = alongRoad * 0.5f;
     fromWidth *= m_racer->progress.carWidth;
     float fromLength = acrossRoad * 0.3f;

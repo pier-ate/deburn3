@@ -76,18 +76,18 @@ HEADER_INLINE(bool CScoreCombo::Post(int msg, int value, int mask, bool force))
 extern int g_tailgatePoints[];                              // 0x3F74C0
 
 extern float g_tradeBoost, g_boostStartBoost, g_takedownBoost, g_carClearWaitTime, g_maxCrashWaitTime, g_maxCrashWaitTimeNoSlam;
-extern float g_takedownContactMin, g_takedownChainWindowA, g_takedownChainWindowB, g_doubleRevengeWindow, g_propHitChainTime;
-extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_psycheOutPoints, g_aftertouchTakedownPoints;
-extern int   g_noMercyPoints, g_youWereLuckyPoints, g_takedownDeniedPoints, g_lapAwardPointsB, g_nearMissPoints, g_lapLeadPoints;
+extern float g_takedownContactMin, g_doubleTakedownWindow, g_takedownSpreeWindow, g_doubleRevengeWindow, g_propHitChainTime;
+extern int   g_perfectLapPoints, g_takedownPoints, g_revengePoints, g_psycheOutPoints, g_aftertouchTakedownPoints;
+extern int   g_noMercyPoints, g_youWereLuckyPoints, g_takedownDeniedPoints, g_burnoutLapPoints, g_nearMissPoints, g_lapLeadPoints;
 extern int   g_rubbingAwards[], g_grindPoints[], g_nearMissAwards[], g_positionPoints[], g_takedownChainPoints[10];
 extern float g_tradeBoost, g_boostStartBoost, g_takedownBoost;   // 0x3F742C, 0x3F73F8, 0x3F73FC
 extern float g_carClearWaitTime, g_maxCrashWaitTime, g_maxCrashWaitTimeNoSlam, g_takedownContactMin;  // 0x3F7400, 0x3F7404, 0x3F7408, 0x3F740C
-extern float g_takedownChainWindowA, g_takedownChainWindowB;    // 0x3F7410, 0x3F7414
+extern float g_doubleTakedownWindow, g_takedownSpreeWindow;    // 0x3F7410, 0x3F7414
 extern float g_doubleRevengeWindow, g_propHitChainTime;                  // 0x3F7418, 0x3F741C (60.0, 2.0)
-extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_psycheOutPoints, g_aftertouchTakedownPoints;
+extern int   g_perfectLapPoints, g_takedownPoints, g_revengePoints, g_psycheOutPoints, g_aftertouchTakedownPoints;
                                                             // 0x3F7468, 0x3F746C, 0x3F7470, 0x3F7474, 0x3F7478
 extern int   g_noMercyPoints;                                 // 0x4A1E2C
-extern int   g_youWereLuckyPoints, g_takedownDeniedPoints, g_lapAwardPointsB, g_nearMissPoints, g_lapLeadPoints;
+extern int   g_youWereLuckyPoints, g_takedownDeniedPoints, g_burnoutLapPoints, g_nearMissPoints, g_lapLeadPoints;
 extern int   g_rubbingAwards[], g_grindPoints[], g_nearMissAwards[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F4
 extern int   g_takedownChainPoints[10];                      // 0x3F7508
 
@@ -113,8 +113,8 @@ extern int   g_nearMissAwards[];      // 0x003F74E4 (5, 10, 15, 25) near-miss st
 extern float g_maxCrashWaitTimeNoSlam;             // 0x003F7408 (0.5) how long the contact timer is kept after the contact (s)
 extern int   g_rubbingAwards[];           // 0x003F74CC (5, 10, 15) rubbing points by grade
 
-extern int   g_lapAwardPointsA;         // 0x003F7468 (500)
-extern int   g_lapAwardPointsB;         // 0x003F747C (1000)
+extern int   g_perfectLapPoints;         // 0x003F7468 (500)
+extern int   g_burnoutLapPoints;         // 0x003F747C (1000)
 extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end of a lap (message 0x76)
 
 // The combo tables ScoreComboStep reads: messages here, points in score.cpp. Two entries per repeat kind (see there), the
@@ -136,7 +136,7 @@ extern const unsigned char g_slamMsgVictim[16] = {       // 0x003A4B28
 };
 
 // Post the message on a combo and, in a scoring mode, add the points to its racer's totals. `racer` must be a reference.
-static __forceinline void MvpComboAward(CScoreCombo *combo, CRacer *const &racer, int msg, int value)
+static __forceinline void PostAndPay(CScoreCombo *combo, CRacer *const &racer, int msg, int value)
 {
     combo->Post(msg, value, 1, false);
     CRaceProgress *stats = &racer->progress;
@@ -153,8 +153,8 @@ extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown
 extern int   g_revengePoints;           // 0x003F7470 (350) the revenge bonus
 extern int   g_psycheOutPoints;        // 0x003F7474 (150) a Psyche Out (message 0xA9)
 extern int   g_aftertouchTakedownPoints;      // 0x003F7478 (250) an aftertouch takedown (message from g_slamMessages)
-extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns for a double takedown
-extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for a takedown spree
+extern float g_doubleTakedownWindow;    // 0x003F7410 (1.0) s between takedowns for a double takedown
+extern float g_takedownSpreeWindow;    // 0x003F7414 (30.0) s for a takedown spree
 extern int   g_takedownChainPoints[10];  // 0x003F7508 [0..3] double takedown, [4..7] spree, [8..9] double revenge
 extern const unsigned char g_slamMessages[5] = { 170, 171, 172, 173, 174 }; // 0x003A4B38
 // { message, points, variants } of the scoring events (declared in score/combo.h).
@@ -259,17 +259,17 @@ extern float g_carClearWaitTime;
 extern float g_maxCrashWaitTime;
 extern float g_maxCrashWaitTimeNoSlam;
 extern float g_takedownContactMin;
-extern float g_takedownChainWindowA;
-extern float g_takedownChainWindowB;
+extern float g_doubleTakedownWindow;
+extern float g_takedownSpreeWindow;
 extern float g_doubleRevengeWindow;
 extern float g_propHitChainTime;
 extern float g_tradeBoost;
-extern int g_lapAwardPointsA;
+extern int g_perfectLapPoints;
 extern int g_takedownPoints;
 extern int g_revengePoints;
 extern int g_psycheOutPoints;
 extern int g_aftertouchTakedownPoints;
-extern int g_lapAwardPointsB;
+extern int g_burnoutLapPoints;
 extern int g_nearMissPoints;
 extern int g_lapLeadPoints;
 extern int g_youWereLuckyPoints;
@@ -416,7 +416,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char psy
         float &quick = combo->m_doubleEnd;
         if (quick > now || quick == -1.0f) {
             int n = ++combo->m_doubleCount;
-            quick = g_takedownChainWindowA + now;
+            quick = g_doubleTakedownWindow + now;
             if (n > 1) {
                 int k = Min(n - 2, 4);
                 points += g_takedownChainPoints[k];
@@ -426,7 +426,7 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char psy
         float &chain = combo->m_spreeEnd;
         if (chain > now || chain == -1.0f) {
             int n = ++combo->m_spreeCount;
-            chain = g_takedownChainWindowB + now;
+            chain = g_takedownSpreeWindow + now;
             if (n > 1) {
                 int k = Min(n - 1, 4) - 1;
                 points += g_takedownChainPoints[4 + k];
@@ -492,20 +492,20 @@ void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
 
 // FUNCTION: 0x00199be0
 // Posts the award "Takedown Denied".
-void ScoreComboPostB(CScoreCombo *combo)
+void PostTakedownDenied(CScoreCombo *combo)
 {
     combo->Post(AWARD_TAKEDOWN_DENIED, g_takedownDeniedPoints, 1, false);
 }
 
 // FUNCTION: 0x00199ca0
 // Posts the award LUCKY ESCAPE! (the tuning calls it "Denied (You Were Lucky)").
-void ScoreComboPostC(CScoreCombo *combo)
+void PostLuckyEscape(CScoreCombo *combo)
 {
     combo->Post(AWARD_LUCKY_ESCAPE, g_youWereLuckyPoints, 1, false);
 }
 // FUNCTION: 0x00199d60
 // Posts the award BOOST LOCKED! One caller (0x29E68, game-mode rules).
-void CScoreCombo::PostAwardC3()
+void CScoreCombo::PostBoostLocked()
 {
     Post(AWARD_BOOST_LOCKED, 0, -1, false);
 }
@@ -609,9 +609,9 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
                 bonus = g_comboRepeatPoints[COMBO_REPEAT(level, combo->m_kind) + 4];
             }
             if (msg)
-                MvpComboAward(combo, combo->m_racer, msg, value + bonus);
+                PostAndPay(combo, combo->m_racer, msg, value + bonus);
             if (k == 3)
-                MvpComboAward(&victim->progress.combo, victim, msg, bonus + value);
+                PostAndPay(&victim->progress.combo, victim, msg, bonus + value);
             if (msg)
                 goto done;
         }
@@ -641,9 +641,9 @@ void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int 
         }
     }
     if (msg)
-        MvpComboAward(combo, combo->m_racer, msg, value);
+        PostAndPay(combo, combo->m_racer, msg, value);
     if (msg2)
-        MvpComboAward(&victim->progress.combo, victim, msg2, victimPoints ? value : 0);
+        PostAndPay(&victim->progress.combo, victim, msg2, victimPoints ? value : 0);
 done:
     combo->m_stepKind = kind;
     combo->m_stepTime = now;

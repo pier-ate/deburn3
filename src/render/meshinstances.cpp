@@ -175,8 +175,8 @@ void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *
         }
         CMatrix W;
         XGMATRIX P;
-        const CVec4 &right = M.row[0];
-        _mm_store_ps(&W.row[0].x, right.v);     // must stay stores through pointers
+        const CVec4 &left = M.row[0];
+        _mm_store_ps(&W.row[0].x, left.v);     // must stay stores through pointers
         _mm_store_ps(&W.row[1].x, M.row[1].v);
         _mm_store_ps(&W.row[2].x, M.row[2].v);
         _mm_store_ps(&W.row[3].x, M.row[3].v);

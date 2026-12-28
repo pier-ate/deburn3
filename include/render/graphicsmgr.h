@@ -72,7 +72,7 @@ public:
     unsigned char m_mirrored;                   // +0x00C the picture is mirrored, so the steering is turned round (probably)
     bool        m_widescreen;                  // +0x00D set by Construct (0x3C8A0)
     bool        m_pal50;                        // +0x00E PAL console at 50 Hz
-    bool        m_hudWideBar;                   // +0x00F
+    bool        m_splitSideBySide;                   // +0x00F
     CFont      *m_font;                         // +0x010 the game's bitmap fonts
     CFont      *m_fontTitle;                    // +0x014
     CFont      *m_fontSmall;                    // +0x018

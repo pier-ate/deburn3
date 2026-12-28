@@ -116,7 +116,7 @@ bool CB3GameData::Prepare()
     case LOADSTEP_RELEASED:
         e->m_588 = false;
         e->m_index = 0;
-        e->m_index = (CEventIndex *)(g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? g_memoryManager.m_crashPickups.TryAcquire(g_memoryManager.mode)
+        e->m_index = (CEventIndex *)(g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? g_memoryManager.m_splitPickups.TryAcquire(g_memoryManager.mode)
                                                : g_memoryManager.m_racePickups.TryAcquire(g_memoryManager.mode));
         if (!e->m_index)
             return false;
@@ -405,7 +405,7 @@ void CB3GameData::Shutdown()
     for (int i = 0; i < 5; i++)
         m_ramps[i].m_rec = 0;
     if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-        g_memoryManager.m_crashPickups.busy = kStatusDone;
+        g_memoryManager.m_splitPickups.busy = kStatusDone;
     else
         g_memoryManager.m_racePickups.busy = kStatusDone;
 }

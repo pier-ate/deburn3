@@ -61,9 +61,9 @@ UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size)
     *last = 0;
     return last;
 }
-// 0x817D0 FormatCountText: cdecl.
-void FormatCountText(UTF16 *dst, int value) { g_ecSink[10] = (int)dst + value; g_ecClob(); }
-PIN_FUNC(FormatCountText);
+// 0x817D0 FormatPercentText: cdecl.
+void FormatPercentText(UTF16 *dst, int value) { g_ecSink[10] = (int)dst + value; g_ecClob(); }
+PIN_FUNC(FormatPercentText);
 // 0x81800 FormatDistanceText: dst=ESI, metres on the stack.
 void FormatDistanceText(UTF16 *dst, float metres)
 {

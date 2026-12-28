@@ -56,7 +56,7 @@ const float krGoalTextSize = krTilePixels * 1.5f;                       // 0x005
 inline float UnplacedConstants225(float r) { return r * krGoalColumnGap + r * krPopupWidth; }
 
 // FUNCTION: 0x000817d0
-void FormatCountText(UTF16 *dst, int value)
+void FormatPercentText(UTF16 *dst, int value)
 {
     FormatInt(&value, dst, g_textBank->strings[TEXT_PERCENT]);
 }
@@ -111,7 +111,7 @@ bool CB3MyBurnoutRewardsStatsPage::Show()
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_STATS]);
     m_firstRow = 0;
-    BuildGoalList();
+    BuildStatList();
     return true;
 }
 
@@ -141,10 +141,10 @@ static __forceinline void GoalArrowsFirst()
     }
 }
 
-// BuildGoalList must call RefreshGoalTexts through this helper.
+// BuildStatList must call RefreshStatTexts through this helper.
 static __forceinline void RefreshGoalTextsW(CB3MyBurnoutRewardsStatsPage *screen)
 {
-    RefreshGoalTexts(screen);
+    RefreshStatTexts(screen);
 }
 
 // FUNCTION: 0x000819a0 ?Update@CB3MyBurnoutRewardsStatsPage@@
@@ -166,13 +166,13 @@ void CB3MyBurnoutRewardsStatsPage::Update()
     if (g_game.input.MenuUp(0)) {
         if (*firstRow > 0) {
             --*firstRow;
-            RefreshGoalTexts(this);
+            RefreshStatTexts(this);
             g_sfx.PlayVertical();
         }
     } else if (g_game.input.MenuDown(0)) {
         if (*firstRow < 25) {
             ++*firstRow;
-            RefreshGoalTexts(this);
+            RefreshStatTexts(this);
             g_sfx.PlayVertical();
         }
     }
@@ -200,7 +200,7 @@ CgsID GetLongestDriftVehicle(const SProfileRecord *r);  // 0x0001BBA0
 // Writes a signed number.
 #define FormatSigned(out_, value_)                                                      do {                                                                                    UTF16 *o_ = (out_);                                                                 int    v_ = (value_);                                                               if (v_ < 0) {                                                                           v_ = -v_;                                                                           *o_++ = g_minusSign;                                                                    }                                                                                   IntToWStr(o_, v_, 1, g_thousandSep);                                            } while (0)
 
-// The bank text of an id. FormatGoalText must read the shared `text` through this helper.
+// The bank text of an id. FormatStatText must read the shared `text` through this helper.
 static __forceinline const UTF16 *GoalBankText(int id)
 {
     return g_textBank->strings[id];
@@ -208,16 +208,16 @@ static __forceinline const UTF16 *GoalBankText(int id)
 
 typedef CB3MyBurnoutRewardsStatsPage CStatsPage;    // for its lines
 
-// FUNCTION: 0x00081bb0 FormatGoalText
+// FUNCTION: 0x00081bb0 FormatStatText
 // Writes the name of line `line` (STAT_; mode 0) or its current value text (mode 1) into `out`.
 // The favourite vehicle, the two tracks and the oncoming car must leave the switch with `break`, the drift car must copy its
 // text itself.
-bool FormatGoalText(int line, int mode, UTF16 *out)
+bool FormatStatText(int line, int mode, UTF16 *out)
 {
     CONV_STACK(out);
     const SProfileRecord *rec = g_profile;
     if (mode == 0) {
-        const UTF16 *text = g_textBank->strings[g_goalNameIds[line]];
+        const UTF16 *text = g_textBank->strings[g_statNameIds[line]];
         if (text) {
             WStrCopy(out, text);
             return true;
@@ -350,7 +350,7 @@ bool FormatGoalText(int line, int mode, UTF16 *out)
     case CStatsPage::STAT_SIGNATURES: FormatBankText(out, g_calculatedData.m_numSignatures, 0x14); return true;
     case CStatsPage::STAT_HEADLINES: FormatBankText(out, g_calculatedData.m_numHeadlines, 10); return true;
     case CStatsPage::STAT_TARGETS: FormatBankText(out, g_calculatedData.m_numTargetsMet, 0x14); return true;
-    case CStatsPage::STAT_GAME_COMPLETE:  FormatCountText(out, g_calculatedData.m_percentComplete); return true;
+    case CStatsPage::STAT_GAME_COMPLETE:  FormatPercentText(out, g_calculatedData.m_percentComplete); return true;
     default: return true;
     }
     WStrCopy(out, text);
@@ -363,10 +363,10 @@ void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);            
 
 #include "core/rdataconst.h"
 
-// FUNCTION: 0x00082010 ?BuildGoalList@CB3MyBurnoutRewardsStatsPage@@QAE_NXZ
+// FUNCTION: 0x00082010 ?BuildStatList@CB3MyBurnoutRewardsStatsPage@@QAE_NXZ
 // Builds the table: its rows and columns, the cells with the names and the figures, and the widget that shows it.
 // The second loop must use full member paths, no row pointers.
-bool CB3MyBurnoutRewardsStatsPage::BuildGoalList()
+bool CB3MyBurnoutRewardsStatsPage::BuildStatList()
 {
     CB3MyBurnoutRewardsStatsPage *v = this;
     CVec4 colour;
@@ -423,7 +423,7 @@ bool CB3MyBurnoutRewardsStatsPage::BuildGoalList()
     return true;
 }
 
-// The empty row of RefreshGoalTexts. CONV_ALIGN16_OBJ must stand here, not in RefreshGoalTexts itself.
+// The empty row of RefreshStatTexts. CONV_ALIGN16_OBJ must stand here, not in RefreshStatTexts itself.
 static __forceinline void GoalRowClear(UTF16 *name, UTF16 *value)
 {
     CONV_ALIGN16_OBJ();
@@ -433,7 +433,7 @@ static __forceinline void GoalRowClear(UTF16 *name, UTF16 *value)
 
 // FUNCTION: 0x00082290
 // Fills the five visible rows: the figure's name on the left, its value on the right.
-void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen)
+void __stdcall RefreshStatTexts(CB3MyBurnoutRewardsStatsPage *screen)
 {
     int     row   = 0;
     UTF16  *value = screen->m_valueTexts[0];
@@ -443,14 +443,14 @@ void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen)
         if (line < 0 || line >= CStatsPage::NUM_STATS) {
             GoalRowClear(name, value);
         } else {
-            const UTF16 *text = g_textBank->strings[g_goalNameIds[line]];
+            const UTF16 *text = g_textBank->strings[g_statNameIds[line]];
             if (text) {
                 WStrCpy(name, text);
             } else {
                 name[0] = '?';
                 name[1] = 0;
             }
-            FormatGoalText(line, 1, value);
+            FormatStatText(line, 1, value);
         }
     }
 }
@@ -545,7 +545,7 @@ bool CB3MyBurnoutRewardsTrophiesPage::Show()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
-int g_goalNameIds[30] = {                                // 0x003EAF58
+int g_statNameIds[30] = {                                // 0x003EAF58
     TEXT_STAT_GAME_COMPLETE, TEXT_STAT_BURNOUT_POINTS, TEXT_STAT_CRASH_DAMAGE, TEXT_STAT_TAKEDOWNS_OFFLINE, TEXT_STAT_TAKEDOWNS_ONLINE, TEXT_STAT_SLAMS_OFFLINE, TEXT_STAT_SLAMS_ONLINE, TEXT_STAT_RACE_EVENTS_OFFLINE, TEXT_STAT_RACE_EVENTS_ONLINE, TEXT_STAT_CRASH_EVENTS_OFFLINE, TEXT_STAT_CRASH_EVENTS_ONLINE, TEXT_STAT_EVENTS_UNLOCKED, TEXT_STAT_EVENTS_COMPLETED, TEXT_STAT_GOLD_MEDALS, TEXT_STAT_SPECIAL_GOLD_MEDALS, TEXT_STAT_MEDALS, TEXT_STAT_MEDALS_USA, TEXT_STAT_MEDALS_EUROPE, TEXT_STAT_MEDALS_FAR_EAST,
     TEXT_STAT_FAVORITE_VEHICLE, TEXT_STAT_LONGEST_ONCOMING, TEXT_STAT_LONGEST_ONCOMING_TRACK, TEXT_STAT_LONGEST_ONCOMING_CAR, TEXT_STAT_LONGEST_DRIFT, TEXT_STAT_LONGEST_DRIFT_TRACK, TEXT_STAT_LONGEST_DRIFT_CAR, TEXT_STAT_CAR_COUNT, TEXT_STAT_SIGNATURE_TAKEDOWNS, TEXT_STAT_HEADLINES, TEXT_STAT_TAKEDOWN_TARGETS,
 };

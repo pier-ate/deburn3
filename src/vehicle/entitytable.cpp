@@ -114,21 +114,21 @@ struct CVehicleBank
     int         m_numSlots;             // +0x1CB70
     int         m_numSweep;             // +0x1CB74 entries in each list
     char        pad1CB78[0x1CB80 - 0x1CB78];
-    char        m_primary[2][0x4AD0];   // +0x1CB80 the local players' cars
-    CBankCarA   m_groupA[5];            // +0x26120 the AI racers' cars
-    CBankCarB   m_groupB[5];            // +0x2CCA0 the network players' cars
-    CPoolCar    m_extra[0x40];          // +0x33780 crashed traffic cars
+    char        m_localCars[2][0x4AD0];   // +0x1CB80 the local players' cars
+    CBankCarA   m_aiCars[5];            // +0x26120 the AI racers' cars
+    CBankCarB   m_networkCars[5];            // +0x2CCA0 the network players' cars
+    CPoolCar    m_trafficWrecks[0x40];          // +0x33780 crashed traffic cars
     CCrashObj   m_looseProps[0x20];     // +0xC4380 props knocked loose; DynamisePropBody uses only the first 16
     CLooseBodyPart m_bodyParts[0x40];   // +0xD3380 loose car parts
-    CPoolCar   *m_crashed[0x40];        // +0xE6B80 the cars of m_extra in use
-    int         m_numCars[4];           // +0xE6C80 used records of m_primary, m_groupA, m_groupB; [3]: of m_crashed
+    CPoolCar   *m_crashed[0x40];        // +0xE6B80 the cars of m_trafficWrecks in use
+    int         m_numCars[4];           // +0xE6C80 used records of m_localCars, m_aiCars, m_networkCars; [3]: of m_crashed
     CSlotContact m_contacts[0x100];     // +0xE6C90
     int         m_numContacts;          // +0xE9C90
     char        padE9C94[4];
     union {
         struct {
-            unsigned __int64 m_usedB;   // +0xE9C98 a bit per record of m_bodyParts in use
-            unsigned __int64 m_usedA;   // +0xE9CA0 the same for m_looseProps
+            unsigned __int64 m_usedParts;   // +0xE9C98 a bit per record of m_bodyParts in use
+            unsigned __int64 m_usedProps;   // +0xE9CA0 the same for m_looseProps
         };
         int     m_usedBits[4];
     };
@@ -233,9 +233,9 @@ float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *t
 void __stdcall ResetVehicleBank(CVehicleBank *bank)
 {
     for (int i = 0; i < 2; i++)
-        ((CVehicle *)bank->m_primary[i])->ResetNetState();
+        ((CVehicle *)bank->m_localCars[i])->ResetNetState();
     for (int i = 0; i < 5; i++) {
-        CVehicle *car = (CVehicle *)&bank->m_groupA[i];
+        CVehicle *car = (CVehicle *)&bank->m_aiCars[i];
         ConstructVehiclePhysics(car);
         car->m_numWheels = 4;
         car->m_numWheelsCopy = 4;
@@ -247,7 +247,7 @@ void __stdcall ResetVehicleBank(CVehicleBank *bank)
             g_aiPhysicsRegistered = true;
     }
     for (int i = 0; i < 5; i++) {
-        CVehicle *car = (CVehicle *)&bank->m_groupB[i];
+        CVehicle *car = (CVehicle *)&bank->m_networkCars[i];
         ConstructVehiclePhysics(car);
         car->m_numWheels = 4;
         car->m_numWheelsCopy = 4;
@@ -255,7 +255,7 @@ void __stdcall ResetVehicleBank(CVehicleBank *bank)
         car->m_driverKind = DRIVERKIND_NETWORK;
     }
     for (int i = 0; i < 0x40; i++) {
-        CVehicle *extraCar = (CVehicle *)&bank->m_extra[i];
+        CVehicle *extraCar = (CVehicle *)&bank->m_trafficWrecks[i];
         ConstructVehiclePhysics(extraCar);
         extraCar->m_driverKind = DRIVERKIND_TRAFFIC;
     }
@@ -290,8 +290,8 @@ typedef char CheckA[sizeof(CBankCarA) == 0x1580 ? 1 : -1];
 typedef char CheckB[sizeof(CBankCarB) == 0x1560 ? 1 : -1];
 typedef char CheckS[offsetof(CVehicleBank, m_numSlots) == 0x1CB70 ? 1 : -1];
 typedef char CheckC[offsetof(CVehicleBank, m_contacts) == 0xE6C90 ? 1 : -1];
-typedef char CheckG[offsetof(CVehicleBank, m_groupA) == 0x26120 ? 1 : -1];
-typedef char CheckH[offsetof(CVehicleBank, m_groupB) == 0x2CCA0 ? 1 : -1];
+typedef char CheckG[offsetof(CVehicleBank, m_aiCars) == 0x26120 ? 1 : -1];
+typedef char CheckH[offsetof(CVehicleBank, m_networkCars) == 0x2CCA0 ? 1 : -1];
 typedef char CheckE[offsetof(CVehicleBank, m_numContacts) == 0xE9C90 ? 1 : -1];
 typedef char CheckI[offsetof(CVehicleBank, m_numCars) == 0xE6C80 ? 1 : -1];
 
@@ -392,15 +392,15 @@ bool ResetEntityTable(CVehicleBank *bank)
     if (PhysicsMonitor(28) == -1)
         PhysicsMonitor(28) = 0;
     {
-        int *p = (int *)((CVehicle *)bank->m_primary)->m_wheelMounts;
+        int *p = (int *)((CVehicle *)bank->m_localCars)->m_wheelMounts;
         int n = 2;
         do {
             Clear6(p);
-            p = (int *)((char *)p + sizeof(bank->m_primary[0]));
+            p = (int *)((char *)p + sizeof(bank->m_localCars[0]));
         } while (--n);
     }
     {
-        int *p = (int *)((CVehicle *)bank->m_groupA)->m_wheelMounts;
+        int *p = (int *)((CVehicle *)bank->m_aiCars)->m_wheelMounts;
         int n = 5;
         do {
             Clear6(p);
@@ -408,7 +408,7 @@ bool ResetEntityTable(CVehicleBank *bank)
         } while (--n);
     }
     {
-        int *p = (int *)((CVehicle *)bank->m_groupB)->m_wheelMounts;
+        int *p = (int *)((CVehicle *)bank->m_networkCars)->m_wheelMounts;
         int n = 5;
         do {
             Clear6(p);
@@ -416,7 +416,7 @@ bool ResetEntityTable(CVehicleBank *bank)
         } while (--n);
     }
     {
-        int *p = (int *)((CVehicle *)bank->m_extra)->m_wheelMounts;
+        int *p = (int *)((CVehicle *)bank->m_trafficWrecks)->m_wheelMounts;
         int n = 64;
         do {
             Clear6(p);
@@ -435,7 +435,7 @@ bool ResetEntityTable(CVehicleBank *bank)
     memset(bank->m_sweep, 0, sizeof(bank->m_sweep));
     memset(bank->m_contacts, 0, sizeof(bank->m_contacts));
     for (int i = 0; i < 0x40; i++) {
-        CPoolCar *e = &bank->m_extra[i];
+        CPoolCar *e = &bank->m_trafficWrecks[i];
         PrepareVehiclePhysics((CVehicle *)e);
         memset(&e->m_ownDef, 0, 0x80);
         memset(&e->m_ownDamage, 0, sizeof(e->m_ownDamage));
@@ -465,21 +465,21 @@ bool ResetEntityTable(CVehicleBank *bank)
     for (int i = 0; i < bank->m_numCars[0]; i++) {
         CRacer *racer = &g_raceState.racerPool[i];
         table->InitRacerSlot(racer, i);
-        racer->progress.car = (CCarEntity *)bank->m_primary[i];
+        racer->progress.car = (CCarEntity *)bank->m_localCars[i];
         bank->m_numSlots++;
     }
     bank->m_numCars[1] = g_raceState.numAIDrivers;
     for (int i = 0; i < bank->m_numCars[1]; i++) {
         CAIDriverSlot *drv = &g_raceState.aiDrivers[i];
         table->InitRacerSlot((CRacer *)drv, i);
-        ((CRacer *)drv)->progress.car = (CCarEntity *)&bank->m_groupA[i];
+        ((CRacer *)drv)->progress.car = (CCarEntity *)&bank->m_aiCars[i];
         bank->m_numSlots++;
     }
     bank->m_numCars[2] = g_raceState.numNet;
     for (int i = 0; i < bank->m_numCars[2]; i++) {
         CNetRacerSlot *net = &NetRacerSlots()[i];
         table->InitRacerSlot((CRacer *)net, i);
-        ((CNetPlayer *)g_netPlayers[net->m_player])->m_car = (CCarEntity *)&bank->m_groupB[i];
+        ((CNetPlayer *)g_netPlayers[net->m_player])->m_car = (CCarEntity *)&bank->m_networkCars[i];
         bank->m_numSlots++;
     }
     if (!g_session->mode->IsRoadRage()) {
@@ -514,7 +514,7 @@ bool ResetEntityTable(CVehicleBank *bank)
                     slot->box = (const CVec4 *)(g_streamIndex->m_propBoxes + rec->m_type * 0x70);
                     slot->dirty = 0;
                     slot->index = 0;
-                    InitCrashSlot(slot);
+                    UpdateSlotBounds(slot);
                     bank->m_numSlots++;
                 }
             }
@@ -540,13 +540,13 @@ int __cdecl CompareFloatsAscending(const float *a, const float *b)
 void ReleasePools(CVehicleBank *t)
 {
     for (int i = 0; i < t->m_numCars[0]; i++)
-        ((CBodySlots *)&t->m_primary[i])->Release();
+        ((CBodySlots *)&t->m_localCars[i])->Release();
     for (int i = 0; i < t->m_numCars[1]; i++)
-        ((CBodySlots *)&t->m_groupA[i])->Release();
+        ((CBodySlots *)&t->m_aiCars[i])->Release();
     for (int i = 0; i < t->m_numCars[2]; i++)
-        ((CBodySlots *)&t->m_groupB[i])->Release();
+        ((CBodySlots *)&t->m_networkCars[i])->Release();
     for (int i = 0; i < 0x40; i++)
-        ((CBodySlots *)&t->m_extra[i])->Release();
+        ((CBodySlots *)&t->m_trafficWrecks[i])->Release();
     for (int i = 0; i < 0x20; i++)
         ((CBodySlots *)&t->m_looseProps[i])->Release();
     for (int i = 0; i < 0x40; i++)
@@ -604,10 +604,10 @@ void RetireFinishedSlots(CVehicleBank *t)
                     k++;
                     e++;
                 } while (k < 0x20);
-                t->m_usedA &= ~((unsigned __int64)1 << s->index);
+                t->m_usedProps &= ~((unsigned __int64)1 << s->index);
                 ((CBodySlots *)o)->Release();
             } else if (s->type == SLOTTYPE_PART) {
-                t->m_usedB &= ~((unsigned __int64)1 << s->index);
+                t->m_usedParts &= ~((unsigned __int64)1 << s->index);
                 ((CBodySlots *)s->obj)->Release();
             }
             UnlinkSlot((CEntityTable *)t, i);
@@ -647,7 +647,7 @@ void LinkSlot(CEntityTable *table, int slotIndex)
     end->id = (unsigned short)slotIndex;
     end->value = xMax;
     end->isMin = 0;
-    float yMin = table->slots[slotIndex].f14, yMax = table->slots[slotIndex].f24;
+    float yMin = table->slots[slotIndex].minY, yMax = table->slots[slotIndex].maxY;
     end = &view->m_sweep[1][view->m_numSweep];
     end->id = (unsigned short)slotIndex;
     end->value = yMin;
@@ -695,7 +695,7 @@ void UnlinkSlot(CEntityTable *table, int index)
     }
 }
 
-typedef char CheckOff_BankParts[offsetof(CVehicleBank, m_usedB) == 0xE9C98 && offsetof(CVehicleBank, m_bodyParts) == 0xD3380 ? 1 : -1];
+typedef char CheckOff_BankParts[offsetof(CVehicleBank, m_usedParts) == 0xE9C98 && offsetof(CVehicleBank, m_bodyParts) == 0xD3380 ? 1 : -1];
 
 // FUNCTION: 0x00111340 AddBodyPart
 // Makes a part that came off `car` a loose object with an entity slot of type 7. When all 64 objects are taken, the one that
@@ -705,7 +705,7 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
     CVehicleBank *m = (CVehicleBank *) mgr;
     CLooseBodyPart *obj;
     CCarEntity *c = (CCarEntity *) car;
-    if (m->m_usedB == ~0ULL) {
+    if (m->m_usedParts == ~0ULL) {
         float best = -1.0f;
         int idx;
         {
@@ -741,7 +741,7 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
                         s->model = obj->m_matrix;
                         s->box = &obj->m_boxMax;
                         s->dirty = 0;
-                        InitCrashSlot(s);
+                        UpdateSlotBounds(s);
                         return (CCarView *) obj;
                     }
                 }
@@ -752,7 +752,7 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
         unsigned __int64 bit = 1;
         int i;
         for (i = 0; i < 64; ++i) {
-            if ((m->m_usedB & bit) == 0) {
+            if ((m->m_usedParts & bit) == 0) {
                 break;
             }
             bit <<= 1;
@@ -760,7 +760,7 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
         if (i == 64) {
             return 0;
         }
-        m->m_usedB |= bit;
+        m->m_usedParts |= bit;
         obj = &m->m_bodyParts[i];
         BindMgrObj((CCarObject *) car, part, kind, obj);
         if (c->m_crashed) {
@@ -773,16 +773,16 @@ CCarView *__stdcall AddBodyPart(CCarMgr *mgr, CCarView *car, int part, int kind)
         s->box = &obj->m_boxMax;
         s->dirty = 0;
         s->index = i;
-        InitCrashSlot(s);
+        UpdateSlotBounds(s);
         LinkSlot((CEntityTable *) m, m->m_numSlots);
         m->m_numSlots++;
     }
     return (CCarView *) obj;
 }
 
-// FUNCTION: 0x00111620 ?AddCrashedCar@CEntityTable@@QAEXPAUCCrashCar@@@Z
-// Gives a driving traffic car a slot (type 3); despite the names the car is not crashed.
-void CEntityTable::AddCrashedCar(CCrashCar *car)
+// FUNCTION: 0x00111620 ?AddTrafficCar@CEntityTable@@QAEXPAUCCrashCar@@@Z
+// Gives a driving traffic car a slot (type 3). The car is not crashed, despite the name of its class here.
+void CEntityTable::AddTrafficCar(CCrashCar *car)
 {
     CEntitySlot *s = &slots[Count()];
     s->model = &car->m_world;
@@ -792,7 +792,7 @@ void CEntityTable::AddCrashedCar(CCrashCar *car)
     s->dirty = 0;
     ((char *)s)[2] = 0;
     car->m_slot = s;
-    InitCrashSlot(s);
+    UpdateSlotBounds(s);
     LinkSlot(this, Count());
     slotCount += 1;
 }
@@ -808,13 +808,13 @@ void CEntityTable::InitRacerSlot(CRacer *racer, int index)
     CB3CollidingBody *vehicle;
     switch (racer->progress.kind) {
     case RACERKIND_PLAYER:
-        vehicle = (CB3CollidingBody *)((CVehicleBank *)this)->m_primary[index];
+        vehicle = (CB3CollidingBody *)((CVehicleBank *)this)->m_localCars[index];
         break;
     case RACERKIND_AI:
-        vehicle = (CB3CollidingBody *)&((CVehicleBank *)this)->m_groupA[index];
+        vehicle = (CB3CollidingBody *)&((CVehicleBank *)this)->m_aiCars[index];
         break;
     case RACERKIND_NETWORK:
-        vehicle = (CB3CollidingBody *)&((CVehicleBank *)this)->m_groupB[index];
+        vehicle = (CB3CollidingBody *)&((CVehicleBank *)this)->m_networkCars[index];
         break;
     }
     ((CPlayerCar *)vehicle)->SetInput((CPlayerInput *)racer);
@@ -846,7 +846,7 @@ void CEntityTable::InitRacerSlot(CRacer *racer, int index)
     slot->box = &((CVehicle *)slot->obj)->m_boxMax;
     slot->dirty = 0;
     ((char *)slot)[2] = (char)index;
-    InitCrashSlot(slot);
+    UpdateSlotBounds(slot);
 }
 
 // FUNCTION: 0x0010fbc0 ?Category@CEntitySlot@@QBEHXZ
@@ -1035,11 +1035,11 @@ static __forceinline bool GenerateContactsCall(CHullPairBlock *block)
 float __stdcall ContactImpulseBox(CB3TrafficVehicle *carB, CCarEntity *carA, const CVec4 *point, const CVec4 *vel, const CVec4 *normal, int stamp, CVec4 *force);
 extern int g_netClockTick;              // 0x004A1D9C
 
-// FUNCTION: 0x001135e0 HandleCarContact
+// FUNCTION: 0x001135e0 LooseObjectTrafficResponse
 // Despite the name: a loose prop or loose car part (slot a) against a driving traffic car (slot b). If their hulls touch,
 // an object that belongs to a crash crashes the traffic car (0x114910, 0x113960); any other only bounces off it, with the
 // impulse that 0x10A490 computes.
-void __stdcall HandleCarContact(void *world, CSlotContact *pair)
+void __stdcall LooseObjectTrafficResponse(void *world, CSlotContact *pair)
 {
     CCarEntity *carA = (CCarEntity *)pair->a->obj;
     CEntitySlot *slotB = pair->b;
@@ -1169,7 +1169,7 @@ static __forceinline float BoxFront(const CEntitySlot *slot)
 
 // FUNCTION: 0x00112e70 ?VehicleTrafficResponse@@
 // A racer's car (slot a, kinds 0/1/2/4) against a traffic car (slot b, kind 3). Contacts from the hull pair as for
-// HandleCarContact; a crash is allowed when g_collideTable says so and the traffic car is not flagged (+0x174 & 8).
+// LooseObjectTrafficResponse; a crash is allowed when g_collideTable says so and the traffic car is not flagged (+0x174 & 8).
 // A car not already crashed (+0x210) is first tested in 2D: the segment along its length against the traffic car's
 // (SegmentSegmentDistance); if they overlap the contact normal is that separation, and a hit slower than
 // m_crashResistance x 75 mph (20 in crash mode) is a bounce: the car is pushed out, gets a capped impulse and the mode is
@@ -1420,7 +1420,7 @@ void __stdcall RaceCarRaceCarResponse(CSlotContact *pair)
         return;
     carA->m_touchingCar = 1;
     carB->m_touchingCar = 1;
-    if (work.f1E4) {
+    if (work.touching) {
         CVec4 dA(_mm_sub_ps(work.matrixA.row[3].v, carA->m_matrix->row[3].v));
         CVec4 dB(_mm_sub_ps(work.matrixB.row[3].v, carB->m_matrix->row[3].v));
         dA.y = 0.0f;
@@ -1627,7 +1627,7 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
             pair->hit = BodiesTouch(boxA, matA, (int)boxB, matB, &carB->m_invMatrix, &depth, &pt, &dir);
         }
         if (pair->hit) {
-            work.f1E4 = 1;
+            work.touching = 1;
             work.matrixA.row[3].v = _mm_add_ps(carA->m_matrix->row[3].v, (dir * depth * 0.5f).v);
             work.matrixB.row[3].v = _mm_sub_ps(carB->m_matrix->row[3].v, (dir * depth * 0.5f).v);
             work.contactPoint = pt;
@@ -1643,7 +1643,7 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
         kA = 2;
     carA->m_touchingCar = 1;
     carB->m_touchingCar = 1;
-    if (work.f1E4) {
+    if (work.touching) {
         // How far the contact pushes each car out of the other.
         __m128 offA = _mm_sub_ps(work.matrixA.row[3].v, carA->m_matrix->row[3].v);
         __m128 offB = _mm_sub_ps(work.matrixB.row[3].v, carB->m_matrix->row[3].v);
@@ -1769,10 +1769,10 @@ void __stdcall BodyBodyResponse(SContactWorld world, CSlotContact *pair)
     }
 }
 
-// FUNCTION: 0x00114270 InitCrashSlot
+// FUNCTION: 0x00114270 UpdateSlotBounds
 // Works out the slot's bounding box in the world (minX.., maxX..) from the object's own box and its matrix. Used for every
 // type of slot, not only for crashes.
-void InitCrashSlot(CEntitySlot *slot)
+void UpdateSlotBounds(CEntitySlot *slot)
 {
     const CMatrix *m = slot->model;
     const CVec4 *box = slot->box;
@@ -1805,8 +1805,8 @@ void InitCrashSlot(CEntitySlot *slot)
     CVec4 maxZ = Vec4Max(zb, za);
     slot->minX = minX.x + minX.y + minX.z;
     slot->maxX = maxX.x + maxX.y + maxX.z;
-    slot->f14 = minY.x + minY.y + minY.z;
-    slot->f24 = maxY.x + maxY.y + maxY.z;
+    slot->minY = minY.x + minY.y + minY.z;
+    slot->maxY = maxY.x + maxY.y + maxY.z;
     slot->minZ = minZ.x + minZ.y + minZ.z;
     slot->maxZ = maxZ.x + maxZ.y + maxZ.z;
     CVec4 *lowCorner = (CVec4 *) & slot->minX;
@@ -1854,7 +1854,7 @@ bool DynamisePropBody(void *world, CEntitySlot *slot)
     unsigned __int64 bit = 1;
     SLoosePropTable *ct = &g_loosePropTable;
     do {
-        if ((((CVehicleBank *)world)->m_usedA & bit) == 0)
+        if ((((CVehicleBank *)world)->m_usedProps & bit) == 0)
             break;
         bit <<= 1;
     } while (++i < 16);
@@ -1899,7 +1899,7 @@ bool DynamisePropBody(void *world, CEntitySlot *slot)
     }
     s->index = (char)i;
     s->type = SLOTTYPE_LOOSE_PROP;
-    ((CVehicleBank *)world)->m_usedA |= bit;
+    ((CVehicleBank *)world)->m_usedProps |= bit;
     ct->props[ct->count] = *handle;
     unsigned *prop = &ct->props[ct->count];
     ct->count++;
@@ -1938,10 +1938,10 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->followDistance = 5.0f;
     c->type = 0;
     c->speedChange = 0.0f;
-    c->m_owner = 0xFF;
+    c->m_leavingVehicle = 0xFF;
     c->flow = 0.0f;
     c->exitSide = 0;
-    c->exitOffset = 0;
+    c->lanesToExit = 0;
     c->sidePathA = 0xFF;
     c->sidePathB = 0xFF;
     c->sidePointA = 0xFFFF;
@@ -2018,10 +2018,10 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
     other->type = SLOTTYPE_WRECK;
     int i = 0;
     for (; i < 0x40; i++) {
-        if (!t->m_extra[i].m_crashed)
+        if (!t->m_trafficWrecks[i].m_crashed)
             break;
     }
-    t->m_crashed[t->m_numCars[3]] = &t->m_extra[i];
+    t->m_crashed[t->m_numCars[3]] = &t->m_trafficWrecks[i];
     other->obj = (CCarObject *)t->m_crashed[t->m_numCars[3]];
     InitCrashRecord(t->m_crashed[t->m_numCars[3]], old, racerPoolSlot);
     StartTrafficCrashing((CRecordTable *)g_crashActionDirector, (ICrashSlotOwner *)t->m_crashed[t->m_numCars[3]], racerSlot);
@@ -2082,7 +2082,7 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
     }
     if (old->m_link) {
         old->m_link = 0;
-        old->m_linkDist = -1.0f;
+        old->m_linkParam = -1.0f;
     }
     if (g_trafficTimedSections) {
         if (old->m_trailer)
@@ -2239,10 +2239,10 @@ typedef char CheckOff_BlastIds[offsetof(CVehicleBank, m_crashed) == 0xE6B80 && o
 // How strong a car's crashbreaker is, and how far it reaches in metres.
 struct SBlastTune { float force; float range; };
 extern SBlastTune g_blastTable[];       // 0x005A8D18 per player car: force, range of its crashbreaker
-extern float g_blastRangeB;             // 0x003EBE84 20 m, with `narrow`
-extern float g_blastRangeA;             // 0x003EBE88 30 m, with `wide`
-extern float g_blastForceB;             // 0x003EBE8C 2
-extern float g_blastForceA;             // 0x003EBE90 3
+extern float g_blastRangeNarrow;             // 0x003EBE84 20 m, with `narrow`
+extern float g_blastRangeWide;             // 0x003EBE88 30 m, with `wide`
+extern float g_blastForceNarrow;             // 0x003EBE8C 2
+extern float g_blastForceWide;             // 0x003EBE90 3
 extern int   g_blastDirs;               // 0x003EBE94 6 ways a car is made to turn over, one after the other
 #include "core/vec4init.h"
 extern const CVec4F kPartAxisX;  // 0x0040ADE0 (1,0,0,0)
@@ -2340,11 +2340,11 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
     }
     float range, force;
     if (wide) {
-        range = g_blastRangeA;
-        force = g_blastForceA;
+        range = g_blastRangeWide;
+        force = g_blastForceWide;
     } else if (narrow) {
-        range = g_blastRangeB;
-        force = g_blastForceB;
+        range = g_blastRangeNarrow;
+        force = g_blastForceNarrow;
     } else {
         CgsID id = ((CCarEntity *)carIn)->m_racer->progress.CarId();
         range = BlastRangeOf(id);
@@ -2458,12 +2458,12 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
     // Loose parts, then loose props. The loops must name the bank itself, not the parameter.
     for (int i = 0; i < 64; i++) {
         CLooseBodyPart *o = &g_blastBank.m_bodyParts[i];
-        if (((1ULL << i) & g_blastBank.m_usedB) != 0 && o)
+        if (((1ULL << i) & g_blastBank.m_usedParts) != 0 && o)
             BlastObject(o, myPos, range, d, rv);
     }
     for (int i = 0; i < 32; i++) {
         CCrashObj *o = &g_blastBank.m_looseProps[i];
-        if (((1ULL << i) & g_blastBank.m_usedA) != 0 && o)
+        if (((1ULL << i) & g_blastBank.m_usedProps) != 0 && o)
             BlastObject(o, myPos, range, d, rv);
     }
     IgniteVehicle((const CPartVec3 *)&((const CCarEntity *)carIn)->Matrix().row[3], (CVehicle *)carIn);
@@ -2472,11 +2472,11 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
         c->m_damage->pointMask |= 0xF0;
         c->m_damage->pending |= DAMAGEFX_BURNT;
         const CPartVec3 *src = (const CPartVec3 *)&c->Matrix().row[3];
-        CPartVec3 *dst = (CPartVec3 *)c->m_damage->partTarget;
+        CPartVec3 *dst = (CPartVec3 *)c->m_damage->explosionPos;
         dst->x = src->x;
         dst->y = src->y;
         dst->z = src->z;
-        c->m_damage->partTargetTime = g_worldTime;
+        c->m_damage->explosionTime = g_worldTime;
     }
 }
 
@@ -2543,7 +2543,7 @@ void CSlotContact::CollideAndRespond(void *world)
         if (SlotIsPlain(a))
             VehicleTrafficResponse(world, this);
         else
-            HandleCarContact(world, this);
+            LooseObjectTrafficResponse(world, this);
     } else if (SlotIsRacer(a) && SlotIsRacer(b)) {
         if (!OBJ(a)->m_crashed && !OBJ(b)->m_crashed) {
             RaceCarRaceCarResponse(this);
@@ -2642,13 +2642,13 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int trafficType, void
                                 CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
                                 float strength, bool atOnce);     // 0x12FA40
 bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);     // 0x114610
-void InitCrashSlot(CEntitySlot *slot);                                  // 0x114270
+void UpdateSlotBounds(CEntitySlot *slot);                                  // 0x114270
 
 #define BANK ((CVehicleBank *)bank)
 #define BANK_SLOTS (((CEntityTable *)bank)->slots)
 
 // The slot type of a racer's car, from who drives it (CRaceProgress::kind). It has nothing to do with debris.
-static __forceinline int DebrisKind(int racerKind)
+static __forceinline int RacerSlotType(int racerKind)
 {
     switch (racerKind) {
     case RACERKIND_PLAYER: return SLOTTYPE_PLAYER_CAR;
@@ -2670,7 +2670,7 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
     CEntitySlot *s = BANK_SLOTS;
     for (int i = 0; i < BANK->m_numSlots; s++, i++) {
         if (s->type != SLOTTYPE_PROP)
-            InitCrashSlot(s);
+            UpdateSlotBounds(s);
     }
 #define sweep (BANK->m_sweep[0])   // must not be a local
     for (int i = 0; i < BANK->m_numSweep; i++) {
@@ -2692,7 +2692,7 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
                 short ia = *cur, ib = active[k];
                 if (BANK_SLOTS[ia].maxZ > BANK_SLOTS[ib].minZ && BANK_SLOTS[ib].maxZ > BANK_SLOTS[ia].minZ &&
                     CanSlotsInteract(&BANK_SLOTS[ia], &BANK_SLOTS[ib]) &&
-                    BANK_SLOTS[ia].f24 > BANK_SLOTS[ib].f14 && BANK_SLOTS[ib].f24 > BANK_SLOTS[ia].f14) {
+                    BANK_SLOTS[ia].maxY > BANK_SLOTS[ib].minY && BANK_SLOTS[ib].maxY > BANK_SLOTS[ia].minY) {
                     if (BANK->m_numContacts < 0x100) {
                         contacts[BANK->m_numContacts].b = &BANK_SLOTS[Max(ia, ib)];
                         contacts[BANK->m_numContacts].a = &BANK_SLOTS[Min(ia, ib)];
@@ -2727,32 +2727,32 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
     for (int i = 0; i < BANK->m_numContacts; i++)
         contacts[i].CollideAndRespond(bank);
     for (int i = 0; i < BANK->m_numCars[0]; i++)
-        ((CVehicle *)BANK->m_primary[i])->m_collisionOff = 0;
+        ((CVehicle *)BANK->m_localCars[i])->m_collisionOff = 0;
     for (int i = 0; i < BANK->m_numCars[1]; i++)
-        ((CVehicle *)&BANK->m_groupA[i])->m_collisionOff = 0;
+        ((CVehicle *)&BANK->m_aiCars[i])->m_collisionOff = 0;
     for (int i = 0; i < BANK->m_numCars[2]; i++)
-        ((CVehicle *)&BANK->m_groupB[i])->m_collisionOff = 0;
+        ((CVehicle *)&BANK->m_networkCars[i])->m_collisionOff = 0;
     for (int i = 0; i < BANK->m_numCars[3]; i++)
         ((CVehicle *)BANK->m_crashed[i])->m_collisionOff = 0;
     BuildNearLists(BANK);
     UpdateCrashDirector((CRecordTable *)g_crashActionDirector, dt);
     for (int i = 0; i < BANK->m_numCars[0]; i++)
-        ((CBodySlots *)BANK->m_primary[i])->Update(dt);
+        ((CBodySlots *)BANK->m_localCars[i])->Update(dt);
     for (int i = 0; i < BANK->m_numCars[1]; i++)
-        ((CBodySlots *)&BANK->m_groupA[i])->Update(dt);
+        ((CBodySlots *)&BANK->m_aiCars[i])->Update(dt);
     for (int i = 0; i < BANK->m_numCars[2]; i++)
-        ((CBodySlots *)&BANK->m_groupB[i])->Update(dt);
+        ((CBodySlots *)&BANK->m_networkCars[i])->Update(dt);
     for (int i = 0; i < BANK->m_numCars[3]; i++)
         ((CBodySlots *)BANK->m_crashed[i])->Update(dt);
     unsigned __int64 bit = 1;
     for (int i = 0; i < 32; i++) {
-        if (BANK->m_usedA & bit)
+        if (BANK->m_usedProps & bit)
             ((CBodySlots *)&BANK->m_looseProps[i])->Update(dt);
         bit <<= 1;
     }
     unsigned __int64 bitB = 1;
     for (int i = 0; i < 64; i++) {
-        if (BANK->m_usedB & bitB)
+        if (BANK->m_usedParts & bitB)
             ((CBodySlots *)&BANK->m_bodyParts[i])->Update(dt);
         bitB <<= 1;
     }
@@ -2761,7 +2761,7 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
         if (car->m_touching && car->m_contactKind == 1 && car->m_crashed) {
             CRacer *racer = car->m_racer;
             float strength = car->m_hitStrength;
-            int kind = DebrisKind(racer->progress.kind);
+            int kind = RacerSlotType(racer->progress.kind);
             SCarDamage *damage = car->m_damage;
             ImpactVehicleDeform((CCarDamageView *)damage, 0xC, &damage->fx, (CCarView *)car, (CCarDef *)car->m_def,
                              RACER_CAR_ID(racer), kind, 1,
@@ -2801,10 +2801,10 @@ float g_carTrafficDepthScale = 0.1f;                     // 0x003EBE74
 float g_bodyBodyFriction = -0.2f;                                  // 0x003EBE78 (nothing reads it)
 float g_crashPairTakedownGap = 1.5f;                     // 0x003EBE7C
 float g_carCarLightFraction = 0.3f;                      // 0x003EBE80
-float g_blastRangeB = 20.0f;                             // 0x003EBE84
-float g_blastRangeA = 30.0f;                             // 0x003EBE88
-float g_blastForceB = 2.0f;                              // 0x003EBE8C
-float g_blastForceA = 3.0f;                              // 0x003EBE90
+float g_blastRangeNarrow = 20.0f;                             // 0x003EBE84
+float g_blastRangeWide = 30.0f;                             // 0x003EBE88
+float g_blastForceNarrow = 2.0f;                              // 0x003EBE8C
+float g_blastForceWide = 3.0f;                              // 0x003EBE90
 int g_blastDirs = 6;                                     // 0x003EBE94
 float g_blastDebrisScale = 35.0f;                        // 0x003EBE98
 float g_blastSpinScale = 0.35f;                          // 0x003EBE9C

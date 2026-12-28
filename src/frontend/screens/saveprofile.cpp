@@ -108,10 +108,10 @@ bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s)
 void ShowSaveMessage(CB3MyBurnoutProfileSavePage *s, int kind);
 
 // 0x80170: shows the choice of the three slots.
-void ShowPrompt6Off();
+void ShowSaveSlotChoice();
 enum { HINTS_YES_NO = 0, HINTS_CONFIRM = 1, HINTS_CONTINUE = 2, HINTS_CONTINUE_RETRY = 3, HINTS_SLOTS = 4 };
 void ShowHintForKind(int kind);         // 0x801D0 (kind: HINTS_)
-void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s);     // 0x800C0
+void CancelNameEntry(CB3MyBurnoutProfileSavePage *s);     // 0x800C0
 void StartFormat();                   // 0x18AC0
 #define g_saveFromStart IN_OBJECT(g_game, 0x2d09d, bool *)  // 0x004D423D
 
@@ -189,7 +189,7 @@ void CB3MyBurnoutProfileSavePage::Update()
         }
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayKbDelete();
-            ScreenFinishLoadStep(s);
+            CancelNameEntry(s);
         }
         return;
     }
@@ -487,24 +487,24 @@ void ProcessSavePageCardEvent(CB3MyBurnoutProfileSavePage *s, int event)
             }
             break;
         case SAVEEVENT_ROOM:
-            ShowPrompt6Off();
+            ShowSaveSlotChoice();
             s->m_step = CSavePage::STEP_CHOOSE_SLOT;
             break;
         case 0x32:
             s->m_step = CSavePage::STEP_CHOOSE_SLOT;
-            ShowPrompt6Off();
+            ShowSaveSlotChoice();
             break;
         case 0x37:
             s->m_step = CSavePage::STEP_CHOOSE_SLOT;
-            ShowPrompt6Off();
+            ShowSaveSlotChoice();
             break;
         case SAVEEVENT_SLOTS_READ:
             s->m_step = CSavePage::STEP_CHOOSE_SLOT;
-            ShowPrompt6Off();
+            ShowSaveSlotChoice();
             break;
         case 0x39:
             s->m_step = CSavePage::STEP_CHOOSE_SLOT;
-            ShowPrompt6Off();
+            ShowSaveSlotChoice();
             break;
         case SAVEEVENT_NO_ROOM: {
             s->m_step = CSavePage::STEP_NO_SPACE;
@@ -673,7 +673,7 @@ void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s)
 
 // FUNCTION: 0x000800c0
 // The keyboard was left: looks for the saved games again, plays the "back" sound and hides the keyboard (g_widgetMgr+0xF40).
-void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s)
+void CancelNameEntry(CB3MyBurnoutProfileSavePage *s)
 {
     if (s->m_step != CSavePage::STEP_TYPE_NAME)
         return;
@@ -695,7 +695,7 @@ void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s)
 
 // FUNCTION: 0x00080170
 // Shows the choice of the three slots. Same as 0x7E8A0, but with false as the first argument.
-void ShowPrompt6Off()
+void ShowSaveSlotChoice()
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();

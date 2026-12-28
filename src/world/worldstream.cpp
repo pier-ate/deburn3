@@ -233,7 +233,7 @@ void CWorldStream::Stop()
             for (int j = 0; j < g_streamPool.m_numB; j++) {
                 if (m_blocksB[i] == g_streamPool.m_blocksB[j]) {
                     if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-                        g_memoryManager.m_crashStreamBlocksB[j].busy = kStatusDone;
+                        g_memoryManager.m_splitStreamBlocksB[j].busy = kStatusDone;
                     else
                         g_memoryManager.m_raceStreamBlocksB[j].busy = kStatusDone;
                     g_streamPool.m_blocksB[j] = 0;
@@ -811,7 +811,7 @@ void CStreamPool::Close()
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i]) {
             if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-                g_memoryManager.m_crashStreamBlocksA[i].busy = kStatusDone;
+                g_memoryManager.m_splitStreamBlocksA[i].busy = kStatusDone;
             else
                 g_memoryManager.m_raceStreamBlocksA[i].busy = kStatusDone;
             m_blocksA[i] = 0;
@@ -820,7 +820,7 @@ void CStreamPool::Close()
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i]) {
             if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-                g_memoryManager.m_crashStreamBlocksB[i].busy = kStatusDone;
+                g_memoryManager.m_splitStreamBlocksB[i].busy = kStatusDone;
             else
                 g_memoryManager.m_raceStreamBlocksB[i].busy = kStatusDone;
             m_blocksB[i] = 0;
@@ -843,7 +843,7 @@ SStreamBlock *CStreamPool::AcquireA()
 {
     for (int i = 0; i < m_numA; i++) {
         if (m_blocksA[i] == 0) {
-            CLock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_crashStreamBlocksA[i]
+            CLock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_splitStreamBlocksA[i]
                                                   : &g_memoryManager.m_raceStreamBlocksA[i];
             m_blocksA[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksA[i])
@@ -861,7 +861,7 @@ void CStreamPool::ReleaseA(SStreamBlock *block)
     for (int i = 0; i < m_numA; i++) {
         if (block == m_blocksA[i]) {
             if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) {
-                g_memoryManager.m_crashStreamBlocksA[i].busy = kStatusDone;
+                g_memoryManager.m_splitStreamBlocksA[i].busy = kStatusDone;
                 m_blocksA[i] = 0;
                 return;
             }
@@ -877,7 +877,7 @@ SStreamBlock *CStreamPool::AcquireB()
 {
     for (int i = 0; i < m_numB; i++) {
         if (m_blocksB[i] == 0) {
-            CLock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_crashStreamBlocksB[i]
+            CLock *lock = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_splitStreamBlocksB[i]
                                                   : &g_memoryManager.m_raceStreamBlocksB[i];
             m_blocksB[i] = (SStreamBlock *)lock->TryAcquire(g_memoryManager.mode);
             if (!m_blocksB[i])
@@ -895,7 +895,7 @@ void CStreamPool::ReleaseB(SStreamBlock *block)
     for (int i = 0; i < m_numB; i++) {
         if (block == m_blocksB[i]) {
             if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) {
-                g_memoryManager.m_crashStreamBlocksB[i].busy = kStatusDone;
+                g_memoryManager.m_splitStreamBlocksB[i].busy = kStatusDone;
                 m_blocksB[i] = 0;
                 return;
             }

@@ -10,7 +10,7 @@ CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+CTexture      *g_2dTexture, *g_2dBoundTexture, *g_aftertouchTexture;
 unsigned int   g_2dBatchCount;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
@@ -34,4 +34,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     g_widgets[i & 1]->Update(g_dt);     // Update is only reached through the vtable
 }
 struct CTexture **volatile g_escape46469C = g_feSharedIconTextures;
-bool *volatile g_escapeWideBar = &g_graphicsManager.m_hudWideBar;
+bool *volatile g_escapeWideBar = &g_graphicsManager.m_splitSideBySide;

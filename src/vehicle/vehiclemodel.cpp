@@ -129,7 +129,7 @@ void CB3PlayerCar::Update()
     }
     if (r->progress.aiControlled) {
         ((CB3AICar *)this)->CB3AICar::Update();
-        if (!m_crashing && r->progress.speedSpread < 0.5f
+        if (!m_crashing && r->progress.positionSpread < 0.5f
             && 5.0f > r->progress.car->m_speed * 2.2369363f
             && g_session && g_session->mode
             && g_session->mode->IsUsingTakedownCamera(m_playerIndex)) {
@@ -431,7 +431,7 @@ bool CopyWorldStreamIndex(SCrashPropTable *self)
     if (self->lock == 0) {
         unsigned held;
         if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-            held = g_memoryManager.m_crashSharedCarData.TryAcquire(g_memoryManager.mode);
+            held = g_memoryManager.m_splitSharedCarData.TryAcquire(g_memoryManager.mode);
         else
             held = g_memoryManager.m_raceSharedCarData.TryAcquire(g_memoryManager.mode);
         self->lock = held;
@@ -440,7 +440,7 @@ bool CopyWorldStreamIndex(SCrashPropTable *self)
             return false;
         }
     }
-    unsigned lockSize = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? g_memoryManager.m_crashSharedCarData.size : g_memoryManager.m_raceSharedCarData.size;
+    unsigned lockSize = g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? g_memoryManager.m_splitSharedCarData.size : g_memoryManager.m_raceSharedCarData.size;
     a.Init(self->lock, lockSize);
     SStreamIndex *idx = g_streamIndex;
     unsigned short count = idx->m_numPropMatrices;
@@ -602,7 +602,7 @@ bool CB3RaceCar::Prepare()
         if (owner == MEMMODE_FRONT_END)
             lock = &g_memoryManager.m_menuCarModels[r->progress.slot];
         else if (owner == MEMMODE_SPLIT_SCREEN)
-            lock = &g_memoryManager.m_crashCarModels[r->progress.slot];
+            lock = &g_memoryManager.m_splitCarModels[r->progress.slot];
         else
             lock = &g_memoryManager.m_raceCarModels[r->progress.slot];
         DEFINITION.model = (SCarPartModel *)lock->TryAcquire(owner);
@@ -617,7 +617,7 @@ bool CB3RaceCar::Prepare()
         if (g_memoryManager.mode == MEMMODE_FRONT_END)
             size = g_memoryManager.m_menuCarModels[0].size;
         else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-            size = g_memoryManager.m_crashCarModels[0].size;
+            size = g_memoryManager.m_splitCarModels[0].size;
         else
             size = g_memoryManager.m_raceCarModels[0].size;
         r->progress.loadId = g_loadQueue.Load(path, &r->progress.loaded, DEFINITION.model, size);
@@ -735,8 +735,8 @@ bool CB3RaceCar::Prepare()
             r->progress.slice = r->progress.roadSegment->m_track->m_nodes[r->progress.roadNode].m_slice;
         }
         r->progress.framesOffRoad = 0;
-        r->progress.speedSample = 0;
-        r->progress.speedSpread = 0.0f; r->progress.speedSamples[0] = 0.0f; r->progress.speedSamples[1] = 0.0f; r->progress.speedSamples[2] = 0.0f; r->progress.speedSamples[3] = 0.0f;
+        r->progress.positionSample = 0;
+        r->progress.positionSpread = 0.0f; r->progress.positionSamples[0] = 0.0f; r->progress.positionSamples[1] = 0.0f; r->progress.positionSamples[2] = 0.0f; r->progress.positionSamples[3] = 0.0f;
         if (g_raceState.trackIdHi | g_raceState.trackIdLo) {    // a track is loaded; trackIdHi must stay first
             ((CB3Score *)&r->progress)->Prepare(r->progress.slot);
             if (!g_replayRunning)
@@ -849,7 +849,7 @@ static float kShakeDurB = 0.75f;        // 0x3F737C
 static float kShakeAmpD = 10.0f;        // 0x3F7380
 static float kShakeSpinB = 720.0f;      // 0x3F7384
 
-// CRaceProgress::TimeSinceMarkA (0x198190) and its siblings, written out: true while no more than `margin` seconds have passed
+// CRaceProgress::TookSlamWithin (0x198190) and its siblings, written out: true while no more than `margin` seconds have passed
 // since `mark` (negative = never). Like those members it must go through the
 // `racer` pointer at every use.
 static __forceinline bool ShakeMarkWithin(CRaceProgress *q, float CRaceProgress::*mark, float margin)
@@ -934,7 +934,7 @@ void CB3RaceCar::Release()
             if (g_memoryManager.mode == MEMMODE_FRONT_END)
                 g_memoryManager.m_menuCarModels[slot].busy = 2;
             else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-                g_memoryManager.m_crashCarModels[slot].busy = 2;
+                g_memoryManager.m_splitCarModels[slot].busy = 2;
             else
                 g_memoryManager.m_raceCarModels[slot].busy = 2;
         }
@@ -1278,15 +1278,15 @@ void CB3NetworkCar::OnSetActive(bool active)
 // the car's position, not of its velocity, so the spread is only roughly how far the car moved in four frames.
 void UpdateSpeedSpread(CRacer *r)
 {
-    r->progress.speedSamples[r->progress.speedSample] = r->Position().Length();
-    r->progress.speedSample = (r->progress.speedSample + 1) % 4;
-    float hi = r->progress.speedSamples[0];
+    r->progress.positionSamples[r->progress.positionSample] = r->Position().Length();
+    r->progress.positionSample = (r->progress.positionSample + 1) % 4;
+    float hi = r->progress.positionSamples[0];
     float lo = hi;
     for (int i = 1; i < 4; i++) {
-        if (lo > r->progress.speedSamples[i])
-            lo = r->progress.speedSamples[i];
-        else if (r->progress.speedSamples[i] > hi)
-            hi = r->progress.speedSamples[i];
+        if (lo > r->progress.positionSamples[i])
+            lo = r->progress.positionSamples[i];
+        else if (r->progress.positionSamples[i] > hi)
+            hi = r->progress.positionSamples[i];
     }
-    r->progress.speedSpread = hi - lo;
+    r->progress.positionSpread = hi - lo;
 }

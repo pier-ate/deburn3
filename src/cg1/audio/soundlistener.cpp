@@ -40,11 +40,11 @@ const float krFullLevel = 1.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants581(float r) { return r * krHalfPower + r * krSilence + r * krSideLevel + r * krFullLevel; }
 
-static __forceinline void UpdateRight(CListenerRef *r)
+static __forceinline void UpdateLeft(CListenerRef *r)
 {
-    r->m_data->m_right.x = r->m_data->m_at.z * r->m_data->m_up.y - r->m_data->m_at.y * r->m_data->m_up.z;
-    r->m_data->m_right.y = r->m_data->m_at.x * r->m_data->m_up.z - r->m_data->m_at.z * r->m_data->m_up.x;
-    r->m_data->m_right.z = r->m_data->m_at.y * r->m_data->m_up.x - r->m_data->m_at.x * r->m_data->m_up.y;
+    r->m_data->m_left.x = r->m_data->m_at.z * r->m_data->m_up.y - r->m_data->m_at.y * r->m_data->m_up.z;
+    r->m_data->m_left.y = r->m_data->m_at.x * r->m_data->m_up.z - r->m_data->m_at.z * r->m_data->m_up.x;
+    r->m_data->m_left.z = r->m_data->m_at.y * r->m_data->m_up.x - r->m_data->m_at.x * r->m_data->m_up.y;
 }
 
 // FUNCTION: 0x001c9f10 ?Update@CListenerRef@@QAEXPBUCVec3f@@M@Z
@@ -78,7 +78,7 @@ void CListenerRef::SetAt(const CVec3f *at)
     CListenerData *f = m_data;
     CVec3f v = {at->x, at->y, at->z};
     f->m_at = v;
-    UpdateRight(this);
+    UpdateLeft(this);
     m_data->m_dirty |= LISTENER_NEW_AT;
 }
 
@@ -88,6 +88,6 @@ void CListenerRef::SetUpVector(const CVec3f *up)
     CListenerData *f = m_data;
     CVec3f v = {up->x, up->y, up->z};
     f->m_up = v;
-    UpdateRight(this);
+    UpdateLeft(this);
     m_data->m_dirty |= LISTENER_NEW_UP;
 }

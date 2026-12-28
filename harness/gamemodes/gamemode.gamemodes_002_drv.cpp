@@ -32,7 +32,7 @@ public:
 
 void CModeStub::DamageRaceCar(CRacer *racer, CRacer *attacker, int reason)
 {
-    if (!racer->progress.finished)
+    if (!racer->progress.isPursuer)
         CB3StageLogic::DamageRaceCar(racer, attacker, reason);
 }
 

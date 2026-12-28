@@ -112,7 +112,7 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
         m_root->size = CVec2(0.75f, 0.75f);
     AdjustScalingForSplitScreen();
     m_player = player;
-    m_arg = arg;
+    m_scoreWidget = arg;
     m_progress = &g_raceState.racerPool[player].progress;
     m_2c = 0;
     m_award = 0;
@@ -155,7 +155,7 @@ void CB3HUDPrimaryMessage::Refresh()
             return;
         centred = false;
     } else {
-        if (m_icon.tex0) {
+        if (m_icon.titleSprite) {
             CB3HUDPrimaryMessageHandler *icon = &m_icon;
             // ONLY-MATCHING: Free written in both arms, for the game's places on the stack
             if (crashMode)
@@ -231,9 +231,9 @@ void CB3HUDPrimaryMessage::Refresh()
     // Holding the points back and giving them free again brings up the score counter. Then the message, its sound, and the post
     // is cleared.
     int points = m_progress->combo.m_awardValue;
-    if (m_arg && points) {
-        SetHeldPoints(1, points, (CB3HUDScore *)m_arg);
-        SetHeldPoints(1, 0, (CB3HUDScore *)m_arg);
+    if (m_scoreWidget && points) {
+        SetHeldPoints(1, points, (CB3HUDScore *)m_scoreWidget);
+        SetHeldPoints(1, 0, (CB3HUDScore *)m_scoreWidget);
     } else
         points = 0;
     CHudSprite *root = m_root;
@@ -303,14 +303,14 @@ const SAwardRow *CB3HUDPrimaryMessage::FindAward()
 // FUNCTION: 0x00054c30 ?UpdateTransition@CB3HUDPrimaryMessage@@UAEXM_NHH@Z
 void CB3HUDPrimaryMessage::UpdateTransition(float t, bool fadeIn, int a, int b)
 {
-    if (t == 1.0f && m_icon.tex0)
+    if (t == 1.0f && m_icon.titleSprite)
         m_icon.Free();
 }
 
 // FUNCTION: 0x00054c60 ?StartTransition@CB3HUDPrimaryMessage@@UAEX_NHH@Z
 void CB3HUDPrimaryMessage::StartTransition(bool on, int state, int prevState)
 {
-    if (m_icon.tex0 && m_icon.duration > m_icon.time)
+    if (m_icon.titleSprite && m_icon.duration > m_icon.time)
         m_icon.time = m_icon.duration;
     if (state == HUDSTATE_CRASH) {
         m_timer = 0.5f;

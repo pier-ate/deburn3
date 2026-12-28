@@ -446,7 +446,7 @@ bool CVehicle::BindModel(const void *defp, const void *damagep)
     z[1] = 0.0f;
     z[2] = 0.0f;
     z[3] = 0.0f;
-    z = m_damage->partTarget;           // and partTargetTime: the place and time of the last explosion
+    z = m_damage->explosionPos;           // and explosionTime: the place and time of the last explosion
     z[0] = 0.0f;
     z[1] = 0.0f;
     z[2] = 0.0f;

@@ -381,7 +381,7 @@ void CB3CarSelectPage::RefreshPrompts()
             int sel = g_widgetMgr.m_carousel.m_pos;
             if (!g_widgetMgr.m_carousel.IsUnlocked(sel)) {
                 int car = FindCarIndex(((CCarouselView *)&g_widgetMgr.m_carousel)->SlotCar(sel));
-                int textId = car > -1 ? g_carNameIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS;
+                int textId = car > -1 ? g_carEarnedTextIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS;
                 g_widgetMgr.m_helpBar.SetHelpOne(g_textBank->strings[textId], 0, krPopupTop);
             } else {
                 g_widgetMgr.m_helpBar.Prepare();

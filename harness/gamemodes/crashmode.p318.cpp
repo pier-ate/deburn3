@@ -25,7 +25,7 @@ bool CB3Game::IsTeamCrashTwoPlayer()
     return false;
 }
 // 0x167DF0, 0x73C60, 0x167EC0, 0x23BD0: no arguments.
-int NoFlowActive() { g_fp318(); return g_sink318; }
+int NoIntroRunning() { g_fp318(); return g_sink318; }
 // w49h: distinct bodies (identical ones fold into one address: 0x73C60 / 0x167EC0 / 0x23BD0 mapped inconsistently).
 static volatile int g_sinkB318, g_sinkC318;
 void FeExitScreen() { g_fp318(); }

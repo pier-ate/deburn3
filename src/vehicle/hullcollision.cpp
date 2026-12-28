@@ -87,7 +87,7 @@ bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *a, CCollisionBod
 {
     CONV_STACK(pair); CONV_STACK(flag);
     CONV_ALIGN16_OBJ();
-    pair->f1E4 = 0;
+    pair->touching = 0;
     pair->flag = flag;
     pair->hullA = a->hull;
     pair->matrixA = *a->matrix;
@@ -242,7 +242,7 @@ bool CollideHulls(CCollisionPair *pair)
     worldB = TransformDirection(*matB, moveB);
     pair->matrixA.row[3] += moveA;
     pair->matrixB.row[3] += worldB;   // 0x1121F0 reads this back
-    pair->f1E4 = 1;
+    pair->touching = 1;
     return true;
 }
 
@@ -339,7 +339,7 @@ struct CManifoldOut
 {
     char    pad000[0xB0];
     CVec4   point;                      // +0xB0
-    CVec4   normalLocal;                // +0xC0 (in the world, in spite of its name)
+    CVec4   worldNormal;                // +0xC0
     CVec4   push;                       // +0xD0
     unsigned short faceInfo;            // +0xE0
 };
@@ -470,13 +470,13 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
         sumNormal = pair->axis;
         TransformDirectionsInline(&xf, &axisInA, &sumNormal, 1);
         pair->fixedAxis = true;
-        ((CManifoldOut *)w->m_pair)->normalLocal = sumNormal;
+        ((CManifoldOut *)w->m_pair)->worldNormal = sumNormal;
         float depth = ClipRayToHull(&plane, &axisInA, w->m_hull, &sumPoint);
         sumPush = sumNormal * depth * (float)used;
     } else {
         pair->fixedAxis = false;
         sumNormal.Normalise();
-        ((CManifoldOut *)w->m_pair)->normalLocal = TransformDirection(w->m_pair->matrixA, sumNormal);
+        ((CManifoldOut *)w->m_pair)->worldNormal = TransformDirection(w->m_pair->matrixA, sumNormal);
     }
     if (sumPush.Length() > 0.2f && !(LengthSq(sumNormal) < kVec4ZeroLenSq)) {
         dir = TransformDirection(w->m_pair->matrixA, sumNormal);

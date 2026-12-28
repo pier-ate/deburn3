@@ -108,7 +108,7 @@ void CScrapeMgr::Render()
     g_s3 += m_prepareStage + a + b;
 }
 
-// 0x13C10 out-of-line CVec4::Length (this=EAX): the plain twin FxTrailSparks calls (esc369, R6e).
+// 0x13C10 out-of-line CVec4::Length (this=EAX): the plain twin FxLoosePartSmoke calls (esc369, R6e).
 __declspec(noinline) float Vec4LengthPlain(const CVec4 &v) { return v.Length(); }
 
 // ---- p72_phys ----
@@ -176,9 +176,9 @@ void *volatile harness_escape_fire[] = {&g_fxFireSys};
 // h15b: SFxFireSys::Spawn (0x189D50) and SFxCarRows::StartExplosionFire (0x18A170) are the real bodies (corona.fire.cpp)
 // 0x184BE0 is the real body in src/physics/corona.cpp (p379_phys).
 typedef void (SFxCrashCarEx::*PFN_184BE0)(CB3EffectsManager *, SFxPoints);
-PIN_METHOD(SFxCrashCarEx, DoBurningSparks, PFN_184BE0);   // 0x184BE0: this=ECX
+PIN_METHOD(SFxCrashCarEx, DoRamSmoke, PFN_184BE0);   // 0x184BE0: this=ECX
 // SFxFireSys::SpawnFireBurst (0x18AB50) is the real body in src/physics/corona.cpp (mvploop92); its .data inputs:
-// SpawnParticlesAlongLine (0x183140) is the real body in src/physics/corona.cpp (p407_phys).
+// SpawnBits (0x183140) is the real body in src/physics/corona.cpp (p407_phys).
 // 0x14D2C0: this=ECX, car=EAX (used before the call, so it stays in the caller-saved register).
 void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
 {
@@ -249,15 +249,15 @@ static __declspec(noinline) void CallImpact(SCarBody *car, int kind, void *arg, 
 }
 extern int g_fxSparkKinds[];     // 0x0041A514
 extern char g_fxSparkFlags[];                           // 0x007547CC
-// 0x181A80 SpawnSparksAlongLine: the real body is in src/physics/corona.cpp (p363_phys).
+// 0x181A80 SpawnSmokeAlongLine: the real body is in src/physics/corona.cpp (p363_phys).
 extern float g_fxSparkRange[];   // 0x0041A538
 static __declspec(noinline) void CallCrashSparks(SCarBody *car, CB3EffectsManager *fx, const CVec2 *uv)
 {
-    FxCrashSparks(car, fx, uv);                 // 0x181a37: push edi; push ebx; mov eax,esi
+    FxBurntCarSmoke(car, fx, uv);                 // 0x181a37: push edi; push ebx; mov eax,esi
 }
 static __declspec(noinline) void CallTrail(SCarBody *car, CB3EffectsManager *fx)
 {
-    FxTrailSparks(fx, car);                   // 0x183b5e: eax = car, edi = fx
+    FxLoosePartSmoke(fx, car);                   // 0x183b5e: eax = car, edi = fx
 }
 static __declspec(noinline) void CallRand4(CRandom *rng, const SFxRandRange *rr, CVec4 *out)
 {
@@ -328,7 +328,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CScreenFlash *t, CRacer *car,
     FxCrashUpdate(&g_effectsManager, (SFxCrashCarEx *)e);    // 0x1aa8b7: eax = g_effectsManager, esi = car (no CVec4 in this frame)
     FxFadeByte(tbl, size, vel->x);              // 0x180970: p=ESI, target=XMM1
     hc->HitSound((CB3EffectsManager *)arg, tbl[0]);  // 0x183ada: esi = byte table lookup, edi = car
-    ArmTimer(t);                // 0x16847e: mov eax,0x5a9a00 (a record inside g_effectsManager)
+    StartScreenFlash(t);                // 0x16847e: mov eax,0x5a9a00 (a record inside g_effectsManager)
     g_effectsManager.ClearLists();          // 0x1ae4a4
     g_effectsManager.ResetAnchor();         // 0x1ae474
     g_effectsManager.UpdateRaceCarEffects(car);      // 0x18df94: push esi; mov eax,0x5a9a00

@@ -51,15 +51,15 @@ static inline COnlineScreenSelection *SelectionScreen()
     return reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_onlineSelectTrack);
 }
 
-// The menus of a track's tables and of a crash event's tables. (The two members' names are the wrong way round.)
+// The menus of a track's tables and of a crash event's tables. Both work with one class (their function table is shared).
 static inline CB3OnlineCrashRecordsMenuPage *TrackMenuScreen()
 {
-    return reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu);
+    return reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu);
 }
 
 static inline CB3OnlineCrashRecordsMenuPage *CrashMenuScreen()
 {
-    return reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu);
+    return reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu);
 }
 
 static inline CB3OnlineRankingsMenuPage *MenuScreen()
@@ -125,11 +125,11 @@ bool RankingsChoiceResult(CB3OnlineRankingsState *state, int result)
     }
     if (SelectionScreen()->m_kind == COnlineScreenSelection::ROW_TRACK) {
         state->m_mode = CB3OnlineRankingsState::MODE_TRACK_MENU;
-        reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(SelectionScreen()->m_track);
+        reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Open(SelectionScreen()->m_track);
         return true;
     }
     state->m_mode = CB3OnlineRankingsState::MODE_CRASH_MENU;
-    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Activate(SelectionScreen()->m_crashEvent);
+    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Activate(SelectionScreen()->m_crashEvent);
     return true;
 }
 
@@ -194,7 +194,7 @@ bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state)
         return true;
     case CFeFade::RESULT_BACK:
         state->m_mode = CB3OnlineRankingsState::MODE_TRACK_MENU;
-        reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(SelectionScreen()->m_track);
+        reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Open(SelectionScreen()->m_track);
         break;
     }
     return true;
@@ -215,7 +215,7 @@ bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state)
         return true;
     case CFeFade::RESULT_BACK:
         state->m_mode = CB3OnlineRankingsState::MODE_CRASH_MENU;
-        reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Activate(SelectionScreen()->m_crashEvent);
+        reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Activate(SelectionScreen()->m_crashEvent);
         break;
     }
     return true;
@@ -329,7 +329,7 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
                 SelectionScreen()->Prepare();
                 return;
             case MODE_TRACK_MENU:
-                reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(SelectionScreen()->m_track);
+                reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Open(SelectionScreen()->m_track);
                 return;
             case MODE_CRASH_MENU:
                 CrashMenuScreen()->Activate(SelectionScreen()->m_crashEvent);

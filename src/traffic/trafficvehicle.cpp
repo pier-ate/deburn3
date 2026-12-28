@@ -29,22 +29,22 @@
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 #include "core/startvalue.h"
-const float krUpdateRangeSq    = 62500.0f;
-const float krOncomingRange    = 60.0f;
+const float krRacerRangeSq    = 62500.0f;
+const float krNoticeRange    = 60.0f;
 const float krDodgeKeepRange   = 20.0f;
 const float krRacerPassedRange = 25.0f;
 const float krDodgeRange       = 40.0f;
 const float krDodgeSide        = 10.0f;
 const float krFullLateral      = 1.0f;
 const float krMinWheelRadius   = 0.1f;
-const float krLateralFineStep  = 0.01f;
-const float krLateralStep      = 0.03f;
-const float krDodgePush        = 10.0f;
+const float krSteerInStep  = 0.01f;
+const float krSteerBackStep      = 0.03f;
+const float krSteerLookAhead        = 10.0f;
 const float krBrakeSlope       = 0.1f;
 const float krLeanLimit        = -0.05f;
 const float krLeanStep         = 0.1f;
-const float krRemoveRangeSq    = 75625.0f;
-const float krCarSoundRange    = 100.0f;
+const float krDriveRangeSq    = 75625.0f;
+const float krInRangeListRange    = 100.0f;
 const float krCarNearRange     = 16.0f;
 const float krBlinkPeriod      = 0.6f;
 const float krHornLength       = 3.0f;
@@ -52,9 +52,9 @@ const float krScanInterval     = 0.4f;
 const float krSlowScanInterval = 0.8f;
 const float krDodgeLateral     = 1.5f;
 const float krFullBrake        = 1.0f;
-const float krDodgeTimeNear    = 3.0f;
-const float krDodgeTimeFar     = 2.0f;
-const float krAxleSpeed        = 0.2f;
+const float krDodgeSharpnessNear    = 3.0f;
+const float krDodgeSharpnessFar     = 2.0f;
+const float krLeanGain        = 0.2f;
 
 const float krHornTimes[25] = { 0.0f, 0.5f, 1.5f, 2.25f, StartValue(3.0f), 0.0f, 0.75f, 1.25f, 2.0f, 3.0f, 0.5f, 1.25f, 1.75f, 2.25f, 3.0f, 0.75f, 1.5f, 2.0f, 2.75f, 3.0f, 0.0f, 1.0f, 2.0f, 2.75f, 3.0f }; // 0x0041A440 the times of the horn's five patterns; the start-up function fills it from number 4 (0x0041A450) on
 
@@ -100,10 +100,10 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->followDistance = 5.0f;
     c->type = 0;
     c->speedChange = 0.0f;
-    c->m_owner = 0xFF;
+    c->m_leavingVehicle = 0xFF;
     c->flow = 0.0f;
     c->exitSide = 0;
-    c->exitOffset = 0;
+    c->lanesToExit = 0;
     c->sidePathA = 0xFF;
     c->sidePathB = 0xFF;
     c->sidePointA = 0xFFFF;
@@ -125,21 +125,21 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
 {
     bool nearAny = false;
     m_lights = CARLIGHT_ON | CARLIGHT_FRONT | CARLIGHT_REAR;
-    // The racers within 275 m, and a bit for each within 250 m. m_racerFlag lists the vehicles in range of a racer.
+    // The racers within 275 m, and a bit for each within 250 m. m_inRangeIndices lists the vehicles in range of a racer.
     for (int i = 0; i < count; i++) {
         if (!racers[i].active)
             continue;
         CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].rangePos);
         d.y = 0.0f;
         float d2 = LengthSq(d);
-        if (0 != (((d2 < krRemoveRangeSq) || (m_flags & TRAFFICFLAG_SPECIAL)) && (!(m_flags & TRAFFICFLAG_CRASHED)))) {
+        if (0 != (((d2 < krDriveRangeSq) || (m_flags & TRAFFICFLAG_SPECIAL)) && (!(m_flags & TRAFFICFLAG_CRASHED)))) {
             nearAny = true;
-            if ((d2 < krUpdateRangeSq) || (m_flags & TRAFFICFLAG_SPECIAL)) {
+            if ((d2 < krRacerRangeSq) || (m_flags & TRAFFICFLAG_SPECIAL)) {
                 m_racersInRange |= (1 << i);
             } else {
                 m_racersInRange &= (~(1 << i));
             }
-            g_trafficSystem.m_racerFlag[i][g_trafficSystem.m_numInRange[i]++] = m_index;
+            g_trafficSystem.m_inRangeIndices[i][g_trafficSystem.m_numInRange[i]++] = m_index;
         } else {
             m_racersInRange &= (~(1 << i));
         }
@@ -153,7 +153,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
             float dist = d.Length();
             g_trafficSystem.m_racerDist[i][m_index] = dist;
             if (nearAny) {
-                if ((dist < krCarSoundRange) || (m_flags & TRAFFICFLAG_SPECIAL)) {
+                if ((dist < krInRangeListRange) || (m_flags & TRAFFICFLAG_SPECIAL)) {
                     if (!(m_flags & TRAFFICFLAG_CRASHED)) {
                         if (dist < krCarNearRange) {
                             if (g_trafficSystem.m_numNearCars[i] < 8) {
@@ -224,12 +224,12 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
                     if (m_blink & BLINK_RIGHT)
                         m_lights |= CARLIGHT_RIGHT;
                 } else if (m_trailer) {
-                    if (!route->exitOffset && ((CTrafficAxle *)m_trailer)[1].m_path == route->path) {
+                    if (!route->lanesToExit && ((CTrafficAxle *)m_trailer)[1].m_path == route->path) {
                         m_blink = 0;
                         m_blinkTime = -1.0f;
                     }
                 } else {
-                    if (!route->exitOffset && ((CTrafficAxle *)this)[1].m_path == route->path) {
+                    if (!route->lanesToExit && ((CTrafficAxle *)this)[1].m_path == route->path) {
                         m_blink = 0;
                         m_blinkTime = -1.0f;
                     }
@@ -269,7 +269,7 @@ void CB3TrafficVehicle::Update(CTrafficRacer *racers, int count)
         m_route = 0;
         if (m_link) {
             m_link = 0;
-            m_linkDist = -1.0f;
+            m_linkParam = -1.0f;
         }
         if (g_trafficTimedSections) {
             if (m_trailer)
@@ -299,7 +299,7 @@ extern const float g_trafficTypeLean[12] = {             // 0x003A5E74
 bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
 {
     CTrafficAxle *axles = (CTrafficAxle *)this;
-    m_linkDist = -1.0f;
+    m_linkParam = -1.0f;
     m_route = 0;
     m_link = 0;
     axles[0].Reset();
@@ -332,8 +332,8 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_pitchSin = 0.0f;
     m_pitchCos = 1.0f;
     if (body) {
-        m_pitchGain = krAxleSpeed / body->boxMax.x;
-        m_rollGain = krAxleSpeed / body->boxMax.z;
+        m_pitchGain = krLeanGain / body->boxMax.x;
+        m_rollGain = krLeanGain / body->boxMax.z;
     } else {
         m_pitchGain = 0.2f;
         m_rollGain = 0.2f;
@@ -341,7 +341,7 @@ bool CB3TrafficVehicle::Setup(int type, unsigned char flags)
     m_type = (signed char)type;
     m_maxLean = g_trafficTypeLean[m_type];
     m_nextScan = 0.0f;
-    m_dodgeTime = 1.0f;
+    m_dodgeSharpness = 1.0f;
     for (int i = 0; i < TRAFFIC_MAX_RACERS; i++)
         m_racerAhead[i] = 0.0f;
     m_flags = TRAFFICFLAG_USED;
@@ -489,14 +489,14 @@ void CB3TrafficVehicle::Drive()
         step = 0.0f;
     // It steers at a point farther along the lane; the nearer that is, the sharper it moves over. When it has moved over too far
     // (`side` positive), it comes back gently.
-    float dodge = m_dodgeTime * 2.0f;
+    float dodge = m_dodgeSharpness * 2.0f;
     float reach = side > 0.0f ? 2.0f : 1.0f / dodge;
     {
     CVec4 delta;                        // the way to that point, then the new direction, then the new places of the axles
     if (g_frameTime * 225.0f > speed * step)
         delta = Vec4Add(toLane, lane->m.row[2] * (reach * g_frameTime * 2250.0f));
     else
-        delta = Vec4Add(toLane, lane->m.row[2] * (speed * reach * step * krDodgePush));
+        delta = Vec4Add(toLane, lane->m.row[2] * (speed * reach * step * krSteerLookAhead));
     if (IsNearZero(delta) || delta.NormaliseLength() == 0.0f)
         delta.z = 1.0f;
     // The front wheels turn by a limited step per frame: a small one further in, a larger one back.
@@ -508,15 +508,15 @@ void CB3TrafficVehicle::Drive()
         steerSin = 0.0f - turnAxis.Length();
     float change = steerSin - m_steerAngle;
     if (m_steerAngle > 0.0f) {
-        if (change > krLateralFineStep)
-            steerSin = m_steerAngle + krLateralFineStep;
-        if (-krLateralStep > change)
-            steerSin = m_steerAngle - krLateralStep;
+        if (change > krSteerInStep)
+            steerSin = m_steerAngle + krSteerInStep;
+        if (-krSteerBackStep > change)
+            steerSin = m_steerAngle - krSteerBackStep;
     } else {
-        if (change > krLateralStep)
-            steerSin = m_steerAngle + krLateralStep;
-        if (-krLateralFineStep > change)
-            steerSin = m_steerAngle - krLateralFineStep;
+        if (change > krSteerBackStep)
+            steerSin = m_steerAngle + krSteerBackStep;
+        if (-krSteerInStep > change)
+            steerSin = m_steerAngle - krSteerInStep;
     }
     m_steerAngle = steerSin;
     // The front axle goes along the steered direction, the rear one with the car as it stood.
@@ -639,7 +639,7 @@ void CB3TrafficVehicle::InitaliseTrailerPosition()
                 traffic.m_nearCarIds[i][traffic.m_numNearCars[i]++] = towed->m_index;      // g_nearTraffic / g_numNearTraffic
             if (dist < 100.0f)
                 traffic.m_aiNearCarIds[i][traffic.m_numAiNearCars[i]++] = towed->m_index;      // g_aiNearCarIds / g_aiNearCarCount
-            traffic.m_racerFlag[i][traffic.m_numInRange[i]++] = towed->m_index;
+            traffic.m_inRangeIndices[i][traffic.m_numInRange[i]++] = towed->m_index;
         }
         towed = towed->m_trailer;
     } while (towed);
@@ -738,7 +738,7 @@ void CB3TrafficVehicle::UpdateTrailerPosition()
                 traffic.m_nearCarIds[i][traffic.m_numNearCars[i]++] = m_index;         // g_nearTraffic / g_numNearTraffic
             if (dist < 100.0f && traffic.m_numAiNearCars[i] < 25)
                 traffic.m_aiNearCarIds[i][traffic.m_numAiNearCars[i]++] = m_index;         // g_aiNearCarIds / g_aiNearCarCount
-            traffic.m_racerFlag[i][traffic.m_numInRange[i]++] = m_index;
+            traffic.m_inRangeIndices[i][traffic.m_numInRange[i]++] = m_index;
         }
         // A part of a tram or monorail is drawn the other way round.
         if (follow) {
@@ -760,12 +760,12 @@ void CB3TrafficVehicle::ReleaseRoute()
     }
     if (m_link) {
         m_link = 0;
-        m_linkDist = -1.0f;
+        m_linkParam = -1.0f;
     }
 }
 
 // ==== data this file owns ====
-extern const float g_trafficDodgeTime[14] = {            // 0x003A5EA4
+extern const float g_trafficDodgeSharpness[14] = {            // 0x003A5EA4
     1.0f, 4.0f, 3.0f, 1.5f, 1.5f, 1.5f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.5f, 3.0f, 0.5f,
 };
 unsigned char g_trafficHornCycle;                        // 0x00499D20
@@ -784,7 +784,7 @@ void CB3TrafficVehicle::Reset()
     m_route = 0;
     m_link = 0;
     m_speed = 0.0f;
-    m_linkDist = -1.0f;
+    m_linkParam = -1.0f;
     memset(&m_matrix, 0, 0x80);
     unsigned char placeFlags = m_placeFlags;
     m_lights = 0;
@@ -808,7 +808,7 @@ void CB3TrafficVehicle::Reset()
     m_12c = 0.0f;
     m_steerAngle = 0.0f;
     m_wheelRadius = 0.0f;
-    m_dodgeTime = 1.0f;
+    m_dodgeSharpness = 1.0f;
     m_13c = 0.0f;
     m_hornRacer = -1;
     for (int timer = 0; timer < 3; timer++)
@@ -819,7 +819,7 @@ void CB3TrafficVehicle::Reset()
     m_pitchGain = 0.0f;
     m_maxLean = 0.0f;
     m_mass = 0.0f;
-    m_pos = 0.0f;
+    m_leaveParam = 0.0f;
     m_nextScan = 0.0f;
     m_rearHitch = 0.0f;
     m_frontHitch = 0.0f;
@@ -840,8 +840,8 @@ void CB3TrafficVehicle::Reset()
 void CB3TrafficVehicle::TryLink()
 {
     bool turning = (m_route->m_flags >> 2) & 1;
-    if (m_route->FindLink(&m_link, &m_linkDist, &m_pos, m_route->m_exitSide, turning) && turning) {
-        m_route->m_exitOffset = 0;
+    if (m_route->FindLink(&m_link, &m_linkParam, &m_leaveParam, m_route->m_exitSide, turning) && turning) {
+        m_route->m_lanesToExit = 0;
         m_route->m_flags &= ~ROUTEFLAG_PENDING;
     }
 }
@@ -855,12 +855,12 @@ void CB3TrafficVehicle::UpdateLink()
     CTrafficPath *link = m_link;
     if (link) {
         CTrafficRoute *route = m_route;
-        if (route->m_pathParam >= m_pos) {
-            EnterLink(link, m_linkDist);
+        if (route->m_pathParam >= m_leaveParam) {
+            EnterLink(link, m_linkParam);
             if (m_route->m_state == TRAFFICCAR_SLOWER || m_route->m_state == TRAFFICCAR_FASTER)
                 m_route->m_state = TRAFFICCAR_DRIVING;
         } else {
-            unsigned char laneCarId = g_laneCars[link->laneBase + (unsigned short)m_linkDist];
+            unsigned char laneCarId = g_laneCars[link->laneBase + (unsigned short)m_linkParam];
             CTrafficCar *nextCar;
             if (laneCarId != TRAFFICCAR_NONE)
                 nextCar = GetTrafficCar(GetTrafficCar(laneCarId)->carFollowing);
@@ -868,18 +868,18 @@ void CB3TrafficVehicle::UpdateLink()
                 nextCar = GetTrafficCar(link->firstCar);
             if (!nextCar)
                 return;
-            float gap = m_linkDist - nextCar->pathParam;
+            float gap = m_linkParam - nextCar->pathParam;
             if (gap < 3.0f) {
-                if (m_pos - route->m_pathParam > gap)
+                if (m_leaveParam - route->m_pathParam > gap)
                     route->m_state = TRAFFICCAR_SLOWER;
                 else
                     route->m_state = TRAFFICCAR_FASTER;
             }
         }
-    } else if (m_route->m_exitOffset > 0) {
+    } else if (m_route->m_lanesToExit > 0) {
         TryLink();
-        if (m_link && m_route->m_exitOffset > 0)
-            m_route->m_exitOffset--;
+        if (m_link && m_route->m_lanesToExit > 0)
+            m_route->m_lanesToExit--;
         if (!g_trafficScripted) {
             if (m_route->m_exitSide)
                 m_blink |= BLINK_LEFT;
@@ -913,7 +913,7 @@ void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float dist)
     bool special = (m_flags >> 2) & 1;              // TRAFFICFLAG_SPECIAL
     m_route->Attach(link, special, false);
     m_link = 0;
-    m_linkDist = 0.0f;
+    m_linkParam = 0.0f;
     m_route->m_flags &= ~ROUTEFLAG_PENDING;
 }
 // ==== end of data ====
@@ -948,12 +948,12 @@ void CB3TrafficVehicle::DoTrafficBehaviour(CTrafficRacer *racers, int count)
 
     if (now > m_nextScan) {
         m_route->m_lateral = 0.0f;
-        m_dodgeTime = 1.0f;
+        m_dodgeSharpness = 1.0f;
         m_nextScan = now;
         if (m_speed > 2.0f) {
             for (int i = 0; i < count; i++) {
                 float dist = g_trafficRacerDist[i][m_index];
-                if (dist >= 0.0f && dist < krOncomingRange) {
+                if (dist >= 0.0f && dist < krNoticeRange) {
                     float sameWay = m_matrix.row[2].Dot(racers[i].velocity);
                     if (sameWay > 0.0f) {
                         if (ApplyNiceSameWayBehaviour(racers, i, dist)) {
@@ -990,7 +990,7 @@ bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, 
             rel = Vec4Sub(racers[i].pos, frame->m.row[3]);
             float side = rel.Dot(frame->m.row[0]);
             if (side > -krDodgeSide && side < krDodgeSide) {
-                m_dodgeTime = MaxF(krDodgeTimeNear, m_dodgeTime);
+                m_dodgeSharpness = MaxF(krDodgeSharpnessNear, m_dodgeSharpness);
                 if (side > 0.0f)
                     m_route->m_lateral += krDodgeLateral;
                 else
@@ -1009,7 +1009,7 @@ bool CB3TrafficVehicle::ApplyNiceSameWayBehaviour(CTrafficRacer *racers, int i, 
     rel = Vec4Sub(racers[i].pos, frame->m.row[3]);
     float side = rel.Dot(frame->m.row[0]);
     if ((side > -6.0f && side < -1.0f) || (side > 1.0f && side < 6.0f)) {
-        m_dodgeTime = MaxF(krDodgeTimeFar, m_dodgeTime);
+        m_dodgeSharpness = MaxF(krDodgeSharpnessFar, m_dodgeSharpness);
         if (side > 0.0f)
             m_route->m_lateral += 1.0f;
         else
@@ -1052,7 +1052,7 @@ bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i,
             m_route->m_lateral += 1.5f;
         else
             m_route->m_lateral -= 1.5f;
-        m_dodgeTime = MaxF(g_trafficDodgeTime[m_type], m_dodgeTime);
+        m_dodgeSharpness = MaxF(g_trafficDodgeSharpness[m_type], m_dodgeSharpness);
     } else {
         float side = Vec4Sub(*racerPos, frame->m.row[3]).Dot(frame->m.row[0]);
         if (!((side > -6.0f && side < -1.0f) || (side > 1.0f && side < 6.0f)))
@@ -1061,7 +1061,7 @@ bool CB3TrafficVehicle::ApplyNiceOncomingBehaviour(CTrafficRacer *racers, int i,
             m_route->m_lateral += 1.5f;
         else
             m_route->m_lateral -= 1.5f;
-        m_dodgeTime = MaxF(g_trafficDodgeTime[m_type], m_dodgeTime);
+        m_dodgeSharpness = MaxF(g_trafficDodgeSharpness[m_type], m_dodgeSharpness);
     }
 
     dodged = true;

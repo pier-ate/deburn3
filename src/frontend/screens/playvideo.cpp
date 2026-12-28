@@ -89,7 +89,7 @@ bool CB3PlayVideoPage::Show(int textId, int film, bool canSkip, float seconds)
     }
     g_movieNumber = film;
     s->m_step = STEP_LOAD;
-    s->m_needButton = canSkip;
+    s->m_canSkip = canSkip;
     s->m_streaming = false;
     s->m_loaded = false;
     bool message = textId != TEXT_NONE;
@@ -102,7 +102,7 @@ bool CB3PlayVideoPage::Show(int textId, int film, bool canSkip, float seconds)
         FeFaderBegin(w, 4);
         w->Start(0);
         w->LayPattern();
-        if (s->m_needButton)
+        if (s->m_canSkip)
             g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     } else {
         // A black screen with the loading bar, until the film begins.
@@ -182,7 +182,7 @@ void CB3PlayVideoPage::Update()
             s->m_step = STEP_ENDED;
             return;
         }
-        if (NoticeAccept() && s->m_needButton) {
+        if (NoticeAccept() && s->m_canSkip) {
             // The films before the title end without a sound.
             int film = g_movieNumber;
             if (film != 0 && film != FEMOVIE_LOGOS_DUTCH && film != FEMOVIE_LOGOS_ENGLISH && film != FEMOVIE_LOGOS_FRENCH &&

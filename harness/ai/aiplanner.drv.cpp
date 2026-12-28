@@ -101,7 +101,7 @@ extern "C" __declspec(dllexport) void HarnessEntry6(CAISplineBlock *s, CVec4Raw 
 // 0x16d821: this=ECX, push node, push &out.
 extern "C" __declspec(dllexport) void HarnessEntry7(CRoadSeg *seg, unsigned short n, CVec4 *out)
 {
-    seg->GetRightVector(n, out);
+    seg->GetLeftVector(n, out);
 }
 
 // 0x172780 is a callback (qsort).
@@ -174,9 +174,9 @@ extern "C" __declspec(dllexport) void HarnessEntry13(CAILaneView *v, unsigned sh
 {
     // h3s: into the caller's local, as every game site does
     CVec4 right;
-    v->Right0(i, &right);
+    v->OutwardLeft(i, &right);
     *out = right;
-    v->Right1(i, &right);
+    v->OutwardRight(i, &right);
     out[1] = right;
 }
 
@@ -202,7 +202,7 @@ extern "C" __declspec(dllexport) void HarnessEntry16(CAISplineBlock *p, CRacer *
 // 0x15f0fb: lane view in ESI, node in AX, out in EDI.
 extern "C" __declspec(dllexport) void HarnessEntry17(CAILaneView *v, unsigned short i, CVec4 *out)
 {
-    bool b = AILaneRight2(v, i, out);
+    bool b = AILaneForward(v, i, out);
     g_fp();
     g_sink = b + *(int *)v;
     g_fsink = out->x;
@@ -212,7 +212,7 @@ extern "C" __declspec(dllexport) void HarnessEntry17(CAILaneView *v, unsigned sh
 // 0x15f87c: same shape, the other half.
 extern "C" __declspec(dllexport) void HarnessEntry20(CAILaneView *v, unsigned short i, CVec4 *out)
 {
-    bool b = AILaneRight3(i, v, out);
+    bool b = AILaneBackward(i, v, out);
     g_fp();
     g_sink = b + *(int *)v;
     g_fsink = out->x;

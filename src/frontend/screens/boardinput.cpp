@@ -46,10 +46,10 @@
 extern const float krBoardTextScale = 1.4f;                        // 0x003925A4 InitBoardLayout (0x8A0E0, boardbase.cpp)
 const float krBoardTextHeight   = 25.0f;
 extern const unsigned short kEllipsisText[2] = { 0x2026, 0 };      // 0x003925AC DrawPromptText's cut mark
-const float krPromptScrollDelay = 115.0f;
+const float krBoardWaitSeconds = 115.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants241(float r) { return r * krBoardTextHeight + r * krPromptScrollDelay + r * krPopupWidth; }
+inline float UnplacedConstants241(float r) { return r * krBoardTextHeight + r * krBoardWaitSeconds + r * krPopupWidth; }
 // g_feBoardCells 0x00467760 (SFeStep[9][5]): frontend/online/boardinput.h
 extern char    g_feBoardWorkText[];                           // 0x00468678
 
@@ -178,16 +178,16 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
             screen->UpdateInput(player);
             break;
         case CResultBoardPage::STATE_ASK_QUIT:
-            screen->PollPrompts();
+            screen->PollQuitPrompt();
             break;
         case CResultBoardPage::STATE_ASK_LEAVE:
-            screen->PollPromptsReady();
+            screen->PollLeaveEarlyPrompt();
             break;
         case CResultBoardPage::STATE_COUNTDOWN:
             screen->PollCountdown();
             break;
         case CResultBoardPage::STATE_WAIT_OTHERS:
-            screen->ResetDetail(player);
+            screen->UpdateWaitOthers(player);
             break;
         }
         screen->UpdateAutoLeave();
@@ -212,7 +212,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
     }
     float shownTime = screen->m_shownTime + g_timeStep;
     screen->m_shownTime = shownTime;
-    if (shownTime > 115.0f) {           // krPromptScrollDelay's value; must be a plain number
+    if (shownTime > 115.0f) {           // krBoardWaitSeconds's value; must be a plain number
         int pad = g_game.input.acceptPad;
         g_feFade.m_result = CFeFade::RESULT_DONE;
         g_feFade.m_startFlag = false;
@@ -241,7 +241,7 @@ static __forceinline void ShowBoardAgain(CB3OnlineCrashResultsPage *screen)
 
 // FUNCTION: 0x0008a940
 // "Are you sure you want to quit?": NO shows the board again, YES leaves the screen and the game.
-void CB3OnlineCrashResultsPage::PollPrompts()
+void CB3OnlineCrashResultsPage::PollQuitPrompt()
 {
     if (g_quitRequested)
         BoardLeave();
@@ -264,7 +264,7 @@ void BoardLeave();
 // FUNCTION: 0x0008aa40
 // "Are you sure you want to leave? Not all racers have finished": NO shows the board again, YES starts the
 // countdown (20 seconds) and tells the players.
-void CB3OnlineCrashResultsPage::PollPromptsReady()
+void CB3OnlineCrashResultsPage::PollLeaveEarlyPrompt()
 {
     if (g_quitRequested)
         BoardLeave();
@@ -434,7 +434,7 @@ void CB3OnlineCrashResultsPage::UpdateAutoLeave()
 
 // FUNCTION: 0x0008b180
 // STATE_WAIT_OTHERS, the prompt for a player who does not own the game: its button closes it and shows the table again.
-void CB3OnlineCrashResultsPage::ResetDetail(const CPad *player)
+void CB3OnlineCrashResultsPage::UpdateWaitOthers(const CPad *player)
 {
     if (g_quitRequested)
         BoardLeave();

@@ -53,7 +53,7 @@
 #include "cg1/unicode.h"
 
 // The file's own constants, in the game's order.
-const float krHintTextTop        = 340.0f;
+const float krPostEventMenuTop        = 340.0f;
 const float krSessionWaitSeconds = 115.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -140,7 +140,7 @@ void CMaskScreenView::BuildMenu(bool underFigures)
     list->pos = 0;
     list->count = (unsigned short)count;
     if (underFigures)
-        g_widgetMgr.m_vSelect.Setup(84.0f, krHintTextTop, 30.0f, 40.0f, list, m_items, false, 150.0f, false);
+        g_widgetMgr.m_vSelect.Setup(84.0f, krPostEventMenuTop, 30.0f, 40.0f, list, m_items, false, 150.0f, false);
     else
         g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, 400.0f, false);
     RefreshButtons();

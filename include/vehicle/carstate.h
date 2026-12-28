@@ -74,7 +74,7 @@ struct __declspec(align(16)) CCarSimState
     CCarSimSlot    sF30[2];                     // +0xF30
     int            iF60[36];                    // +0xF60
     CVec4          vFF0;                        // +0xFF0
-    CVec4          partTarget;                       // +0x1000 where (x, y, z) and when the car exploded
+    CVec4          explosion;                       // +0x1000 where (x, y, z) and when the car exploded
     int            i1010;                       // +0x1010
     char           c1014[16];                   // +0x1014 mode, flags, dirty, ...
     int            i1024, gear, engineRpm;         // +0x1024

@@ -1,5 +1,5 @@
 // The list of the online Road Rage: the name of the player's team as the title, and one row for each car of the blue team, in
-// race order, with the name and the distance to the finish. (The red team counts as finished from the start.)
+// race order, with the name and the distance to the finish. (The red team are the pursuers.)
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -91,15 +91,15 @@ static __forceinline void SetSplitBar(CHudSprite *spr, const CVec2 &anchor, cons
 }
 
 // FUNCTION: 0x00058ad0 ?Init@CB3HUDScoreList@@QAEXXZ
-// Creates the sprites: a bar, a name and a distance for each racer who has not finished, and the title with its bar. The title
-// is RED TEAM if the first racer (the player) counts as finished, else BLUE TEAM.
+// Creates the sprites: a bar, a name and a distance for each racer who is no pursuer, and the title with its bar. The title
+// is RED TEAM if the first racer (the player) is a pursuer, else BLUE TEAM.
 void CB3HUDScoreList::Init()
 {
     CHudView *view = &m_owner->players[m_player].view;
     m_ready = true;
     int n = 1;
     for (int r = 0; r < g_raceState.numRacers; r++) {
-        bool done = g_raceState.racers[r]->progress.finished;
+        bool done = g_raceState.racers[r]->progress.isPursuer;
         if (!done)
             n += 2;
     }
@@ -118,7 +118,7 @@ void CB3HUDScoreList::Init()
     int j = 0;
     int k;
     for (k = 0; k < g_raceState.numRacers; k++) {
-        if (g_raceState.racers[k]->progress.finished)
+        if (g_raceState.racers[k]->progress.isPursuer)
             continue;
         m_bars[j] = InitAllocSprite(view, m_poolBase, m_root);
         float y = (float)j * krScoreListRowPitch + krScoreListTop;
@@ -129,7 +129,7 @@ void CB3HUDScoreList::Init()
     SetSplitBar(m_bars[k], CVec2(-30.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(210.0f, 27.0f));
     CVec4 colA, colB;
     int id;
-    if (g_raceState.racerPool[0].progress.finished) {
+    if (g_raceState.racerPool[0].progress.isPursuer) {
         colA = g_hudManager.colourHi;
         colB = g_hudManager.colourMid;
         id = 0x89c;         // RED TEAM
@@ -284,7 +284,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             if (r->progress.rank == pos + 1)
                 break;
         }
-        if (r->progress.finished)
+        if (r->progress.isPursuer)
             continue;
 
         CVec4 colA, colB;
@@ -331,7 +331,7 @@ void __stdcall RefreshScoreList(CB3HUDScoreList *w)
             UTF16 space[2] = { 0x20, 0 };
             float distance;
             CRaceProgress *p = &r->progress;
-            if (g_raceState.racerPool[0].progress.finished) {
+            if (g_raceState.racerPool[0].progress.isPursuer) {
                 distance = g_raceState.racerPool[0].progress.gaps[idx];     // stored by UpdateRacerGaps 0x18E0E0
                 if (distance < 0.0f)
                     behind = true;

@@ -88,34 +88,34 @@ const float krEntryRowGap      = 3.0f;
 const float krEntrySweep       = 0.9f;
 const float krMoveStart        = 0.0f;
 // The phases of UpdateZoom, in seconds. Not all names say what happens in the phase; the comments do.
-const float krMoveInTime       = 0.3f;                  // the cursor's lines fade out
+const float krLinesFadeTime       = 0.3f;                  // the cursor's lines fade out
 const float krBoxGrowTime      = 0.4f;                  // four lines run in and frame the location
 const float krBoxHoldTime      = 0.2f;                  // the frame is filled
-const float krBoxShrinkTime    = 0.8f;                  // the map grows, the lines fade
-const float krBoxFadeTime      = 0.4f;                  // the rows of the list come in
+const float krMapGrowTime    = 0.8f;                  // the map grows, the lines fade
+const float krRowsInTime      = 0.4f;                  // the rows of the list come in
 const float krPanelInTime      = 0.3f;
 const float krPanelOutTime     = 0.3f;
 const float krPanelFadeTime    = 0.4f;
 const float krPanelSpeedPixels = 80.0f;
 const float krPanelLeftMargin  = 32.0f;
 // The lengths of the intro's phases in seconds, A = INTRO_FADE_IN to L = INTRO_CURSOR (krIntroPhase1 to 12 below: where each ends).
-const float krIntroStepA       = 0.1f;
-const float krIntroStepB       = 0.1f;
-const float krIntroStepC       = 0.0f;
-const float krIntroStepD       = 0.3f;
-const float krIntroStepE       = 0.025f;
-const float krIntroStepF       = 0.0f;
-const float krIntroStepG       = 0.0f;
-const float krIntroStepH       = 0.4f;
-const float krIntroStepI       = 0.0f;
-const float krIntroStepJ       = 0.5f;
-const float krIntroStepK       = 0.5f;
-const float krIntroStepL       = 0.3f;
+const float krIntroFadeInTime       = 0.1f;
+const float krIntroZoom1Time       = 0.1f;
+const float krIntroHold1Time       = 0.0f;
+const float krIntroZoom1LastTime       = 0.3f;
+const float krIntroFadeTo2Time       = 0.025f;
+const float krIntroZoom2Time       = 0.0f;
+const float krIntroHold2Time       = 0.0f;
+const float krIntroSlowDownTime       = 0.4f;
+const float krIntroHoldBackTime       = 0.0f;
+const float krIntroFadeBackTime       = 0.5f;
+const float krIntroFadeMapTime       = 0.5f;
+const float krIntroCursorTime       = 0.3f;
 const float krCursorSpare      = 40.0f;
 const float krCursorSpareB     = 4.0f;
 const float krCursorBarWidth   = 12.0f;
 const float krCursorBarHeight  = 6.0f;
-const float krCursorFlashTime  = 0.4f;                  // the cursor's way to another location
+const float krCursorMoveTime  = 0.4f;                  // the cursor's way to another location
 const float krFadedAlpha       = 0.35f;
 const float krFadedLow         = 0.15f;
 const float krEntryWidth       = 40.0f;
@@ -203,16 +203,16 @@ const float krInvEntryStaggerTime = 1.0f / krEntryStaggerTime;      // 0x005716B
 const float krEntryIconX = krEntryTextInsetX;                                 // 0x00571614 21
 const float krEntryIconWidth = krEntryIconPixels;                       // 0x0057165C 26
 const float krEntryIconHeight = krEntryIconWidth;                       // 0x005717B4 26
-const float krInvMoveInTime = 1.0f / krMoveInTime;                  // 0x00571630 3.33333
+const float krInvMoveInTime = 1.0f / krLinesFadeTime;                  // 0x00571630 3.33333
 const float krInvBoxGrowTime = 1.0f / krBoxGrowTime;                     // 0x00571620 2.5
 const float krInvBoxHoldTime = 1.0f / krBoxHoldTime;              // 0x00571794 5
-const float krInvBoxShrinkTime = 1.0f / krBoxShrinkTime;            // 0x00571748 1.25
-const float krInvBoxFadeTime = 1.0f / krBoxFadeTime;              // 0x005717B8 2.5
-const float krMoveInEnd = krMoveInTime;                            // 0x005715FC 0.3
+const float krInvBoxShrinkTime = 1.0f / krMapGrowTime;            // 0x00571748 1.25
+const float krInvBoxFadeTime = 1.0f / krRowsInTime;              // 0x005717B8 2.5
+const float krMoveInEnd = krLinesFadeTime;                            // 0x005715FC 0.3
 const float krBoxGrowEnd = krMoveInEnd + krBoxGrowTime;               // 0x0057176C 0.7
 const float krBoxHoldEnd = krBoxGrowEnd + krBoxHoldTime;               // 0x005717C4 0.9
-const float krBoxShrinkEnd = krBoxHoldEnd + krBoxShrinkTime;         // 0x00571798 1.7
-const float krBoxFadeEnd = krBoxShrinkEnd + krBoxFadeTime;      // 0x005717C0 2.1
+const float krBoxShrinkEnd = krBoxHoldEnd + krMapGrowTime;         // 0x00571798 1.7
+const float krBoxFadeEnd = krBoxShrinkEnd + krRowsInTime;      // 0x005717C0 2.1
 const float krBoxTotalTime = krBoxFadeEnd;                   // 0x00571668 2.1
 const float krInvPanelInTime = 1.0f / krPanelInTime;         // 0x005716A8 3.33333
 const float krInvPanelOutTime = 1.0f / krPanelOutTime;       // 0x005716B0 3.33333
@@ -222,20 +222,20 @@ const float krInvPanelSpeedPixels = 1.0f / krPanelSpeedPixels;   // 0x0057179C 0
 const float krPanelRightX = krMapWidth;                                 // 0x00571678 640
 const float krPanelLeftX = -krPanelLeftMargin;                    // 0x00571734 -32
 const float krPanelTravel = krPanelLeftX - krPanelRightX; // 0x005716BC -672
-const float krIntroPhase1 = krIntroStepA;                             // 0x00571560 0.1
-const float krIntroPhase2 = krIntroPhase1 + krIntroStepB;        // 0x00571690 0.2
-const float krIntroPhase3 = krIntroPhase2 + krIntroStepC;       // 0x00571564 0.2
-const float krIntroPhase4 = krIntroPhase3 + krIntroStepD;        // 0x005717D0 0.5
-const float krIntroPhase5 = krIntroPhase4 + krIntroStepE;     // 0x005715B8 0.525
-const float krIntroPhase6 = krIntroPhase5 + krIntroStepF; // 0x0057178C 0.525
-const float krIntroPhase7 = krIntroPhase6 + krIntroStepG; // 0x005716D4 0.525
-const float krIntroPhase8 = krIntroPhase7 + krIntroStepH;      // 0x0057161C 0.925
-const float krIntroPhase9 = krIntroPhase8 + krIntroStepI;        // 0x005717AC 0.925
-const float krIntroPhase10 = krIntroPhase9 + krIntroStepJ;     // 0x005716B8 1.425
-const float krIntroPhase11 = krIntroPhase10 + krIntroStepK;    // 0x005715BC 1.925
-const float krIntroPhase12 = krIntroPhase11 + krIntroStepL;        // 0x0057156C 2.225
-const float krIntroMapTime = krIntroStepA + krIntroStepB + krIntroStepD + krIntroStepE; // 0x00571590 0.525: the zoom into the first picture
-const float krIntroTextTime = krIntroStepH + krIntroStepE;         // 0x005716CC 0.425: the zoom into the second picture
+const float krIntroPhase1 = krIntroFadeInTime;                             // 0x00571560 0.1
+const float krIntroPhase2 = krIntroPhase1 + krIntroZoom1Time;        // 0x00571690 0.2
+const float krIntroPhase3 = krIntroPhase2 + krIntroHold1Time;       // 0x00571564 0.2
+const float krIntroPhase4 = krIntroPhase3 + krIntroZoom1LastTime;        // 0x005717D0 0.5
+const float krIntroPhase5 = krIntroPhase4 + krIntroFadeTo2Time;     // 0x005715B8 0.525
+const float krIntroPhase6 = krIntroPhase5 + krIntroZoom2Time; // 0x0057178C 0.525
+const float krIntroPhase7 = krIntroPhase6 + krIntroHold2Time; // 0x005716D4 0.525
+const float krIntroPhase8 = krIntroPhase7 + krIntroSlowDownTime;      // 0x0057161C 0.925
+const float krIntroPhase9 = krIntroPhase8 + krIntroHoldBackTime;        // 0x005717AC 0.925
+const float krIntroPhase10 = krIntroPhase9 + krIntroFadeBackTime;     // 0x005716B8 1.425
+const float krIntroPhase11 = krIntroPhase10 + krIntroFadeMapTime;    // 0x005715BC 1.925
+const float krIntroPhase12 = krIntroPhase11 + krIntroCursorTime;        // 0x0057156C 2.225
+const float krIntroMapTime = krIntroFadeInTime + krIntroZoom1Time + krIntroZoom1LastTime + krIntroFadeTo2Time; // 0x00571590 0.525: the zoom into the first picture
+const float krIntroTextTime = krIntroSlowDownTime + krIntroFadeTo2Time;         // 0x005716CC 0.425: the zoom into the second picture
 const CVec2 kMarkerOffset(krMarkerOffsetX, krMarkerOffsetY);            // 0x004080F0 no reader known
 const CVec4F kFadedColour(1.0f, 1.0f, 1.0f, krFadedAlpha);              // 0x00408100
 const CVec4F kGreyColour(0.3f, 0.3f, 0.3f, 1.0f);                       // 0x00408110 no reader known
@@ -246,7 +246,7 @@ const float krCursorStartX = -krCursorBarWidth;                      // 0x005716
 const float krCursorStartY = -krCursorBarHeight;             // 0x0057177C -6
 const float krCursorEndX = krCrossHairWidth + krCursorBarWidth; // 0x00571598 1548
 const float krCursorEndY = krCrossHairHeight + krCursorBarHeight; // 0x005716F4 1030
-const float krInvCursorFlashTime = 1.0f / krCursorFlashTime;         // 0x0057173C 2.5
+const float krInvCursorFlashTime = 1.0f / krCursorMoveTime;         // 0x0057173C 2.5
 const CVec2 kEntryBorder(krEntryBorderX, krEntryBorderY);               // 0x00408120 no reader known
 const CVec2 kEntrySize(krEntryWidth, krEntryHeight);                    // 0x00408128
 const CVec2 kSelectedEntrySize = kEntrySize * 1.5f;                    // 0x005716E8 ? ?
@@ -370,17 +370,17 @@ void FeSetPairAlpha(CFeSpritePair *pair, float alpha)
     pair->b->colour = c;
 }
 
-void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u);           // 0xD6670 (slot must be the first parameter: the order in which callers load the registers)
-void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag);   // 0xD6980
+void FeOpenNamePanel(CPickSlot *slot, const CVec2 *p, float u);           // 0xD6670 (slot must be the first parameter: the order in which callers load the registers)
+void __stdcall FeOpenCountPanel(const CVec2 *p, CPickSlot *slot, float u, bool flag);   // 0xD6980
 
 
 extern const float g_k396EB0;                            // 0x00396EB0 320 (loadingstrip.cpp)
 
-// FUNCTION: 0x000d6670 ?FeSlotSlideTo@@YAXPAUCPickSlot@@PBUCVec2@@M@Z
+// FUNCTION: 0x000d6670 ?FeOpenNamePanel@@YAXPAUCPickSlot@@PBUCVec2@@M@Z
 // Opens the panel with a name beside the point p of the map (in units of the map's node), u 0..1 = how far. The panel is
 // 20 wider than its longest text and grows downwards in the first 0.3 of u, to 30 high with one line of text and 50 with two;
-// in the rest the texts fade in. FeSlotSlideFrom does the same for the other panel; it closes nothing in spite of its name.
-void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
+// in the rest the texts fade in. FeOpenCountPanel does the same for the other panel.
+void FeOpenNamePanel(CPickSlot *slot, const CVec2 *p, float u)
 {
     if (!slot->spr0)
         return;
@@ -431,10 +431,10 @@ void FeSlotSlideTo(CPickSlot *slot, const CVec2 *p, float u)
     }
 }
 
-// FUNCTION: 0x000d6980 ?FeSlotSlideFrom@@YGXPBUCVec2@@PAUCPickSlot@@M_N@Z
+// FUNCTION: 0x000d6980 ?FeOpenCountPanel@@YGXPBUCVec2@@PAUCPickSlot@@M_N@Z
 // The same for the panel with the counts "won / unlocked" and their icon, or with the icon alone: 50 wide, and 50 high or, with
 // `flag`, 30. The two numbers stand side by side in its lower half, the icon in its middle (7 higher above numbers).
-void __stdcall FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag)
+void __stdcall FeOpenCountPanel(const CVec2 *p, CPickSlot *slot, float u, bool flag)
 {
     CPickCountSlot *countSlot = (CPickCountSlot *)slot;
     if (!countSlot->panel)
@@ -749,8 +749,8 @@ void __stdcall BuildEventListEntry(void *entryPtr, float offsetX, bool selected)
             if (w.m_viewState == CB3SatNavComponent::VIEW_ZOOM_IN) {
                 w.m_numJunctions++;
                 if (!g_eventListBuilt) {
-                    w.m_scrollTrail[w.m_numJunctions - 1] = v;
-                    w.m_scrollMax = w.m_numJunctions;
+                    w.m_listedJunctions[w.m_numJunctions - 1] = v;
+                    w.m_junctionCount = w.m_numJunctions;
                 }
             }
             v++;
@@ -1405,8 +1405,8 @@ bool CB3SatNavComponent::Prepare(int kind, int newRegion, int start)
     m_260 = 0;
     m_slotText = 0;
     m_nextJunction = 0;
-    m_scroll = 0;
-    m_scrollMax = 0;
+    m_junctionPos = 0;
+    m_junctionCount = 0;
     if (start != START_KEEP_LOCATION)
         m_isCrashJunction = false;
     memset(m_kindCounts, 0, sizeof(m_kindCounts));
@@ -2772,7 +2772,7 @@ void CB3SatNavComponent::OpenEventList()
                 sel = 5;            // must be set in the loop
             }
         } else {
-            m_scroll = found;
+            m_junctionPos = found;
         }
         // More than the six rows shown: an arrow above and one below, dim where the list ends.
         if (m_numEntries[m_pos] > 6) {
@@ -2782,11 +2782,11 @@ void CB3SatNavComponent::OpenEventList()
                 m_downArrow = (CFeSprite *)PickAlloc((int)m_listNode, rowLayer);
             CVec4 colUp;
             colUp = kFullColour;
-            if (m_scroll <= 0)
+            if (m_junctionPos <= 0)
                 colUp = kDimColour;
             CVec4 colDown;
             colDown = kDimColour;
-            if (m_scroll < m_scrollMax)
+            if (m_junctionPos < m_junctionCount)
                 colDown = kFullColour;
             SPickImage *up = (SPickImage *)m_upArrow;
             AssignRef(up->palette, 0);
@@ -3655,7 +3655,7 @@ void CB3SatNavComponent::BuildSlots()
         CPickSlot *slot0 = &m_nameSlots[0];
         slot0->spr2->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_feFade.m_white, text, (PFN_FeSpriteDraw)Draw2DTextB);
         CVec2 p = LayoutPointOff(m_region, m_pos);
-        FeSlotSlideTo(slot0, &p, 0.0f);
+        FeOpenNamePanel(slot0, &p, 0.0f);
     }
     // The second panel: "won / unlocked" with a gold tick, or the picture of a car to win.
     CFeSprite *icon;
@@ -3691,7 +3691,7 @@ void CB3SatNavComponent::BuildSlots()
     }
     float panelWidth = m_nameSlots[0].spr0->size.x / m_root->size.x;
     CVec2 besidePanel = LayoutPointOff(m_region, m_pos) + CVec2(panelWidth, 0.0f);
-    FeSlotSlideFrom(&besidePanel, (CPickSlot *)countSlot, 0.0f, false);
+    FeOpenCountPanel(&besidePanel, (CPickSlot *)countSlot, 0.0f, false);
 }
 
 // Must stay a wrapper: a direct call from UpdateLocationSlots puts BuildSlots's `this` on the stack.
@@ -3720,12 +3720,12 @@ void CB3SatNavComponent::UpdateLocationSlots(float dt)
     if (!nameSlot->spr0)
         BuildSlotsWrapped(this);
     if (!nameSlot->opensLeft) {
-        FeSlotSlideTo(nameSlot, &GetLayoutPointAt(m_region, m_pos, m_isCrashJunction), u);
-        FeSlotSlideFrom(&(GetLayoutPointAt(m_region, m_pos, m_isCrashJunction)
+        FeOpenNamePanel(nameSlot, &GetLayoutPointAt(m_region, m_pos, m_isCrashJunction), u);
+        FeOpenCountPanel(&(GetLayoutPointAt(m_region, m_pos, m_isCrashJunction)
                           + CVec2(nameSlot->spr0->size.x / m_root->size.x, 0.0f)), countSlot, u, 0);
     } else {
-        FeSlotSlideFrom(&GetLayoutPointAt(m_region, m_pos, m_isCrashJunction), countSlot, u, 0);
-        FeSlotSlideTo(nameSlot, &(GetLayoutPointAt(m_region, m_pos, m_isCrashJunction)
+        FeOpenCountPanel(&GetLayoutPointAt(m_region, m_pos, m_isCrashJunction), countSlot, u, 0);
+        FeOpenNamePanel(nameSlot, &(GetLayoutPointAt(m_region, m_pos, m_isCrashJunction)
                            - CVec2(countSlot->spr1->size.x / m_root->size.x, 0.0f)), u);
     }
 }
@@ -3761,7 +3761,7 @@ void CB3SatNavComponent::UpdateEventSlots(float dt)
     if (nameSlot->spr0) {
         float u = ClampF(sliding, 0.0f, 0.8f) * krInvPickSlide;
         CVec2 point = *GetTrackPoint(GetEventTrack(EventFirstId(m_shownEvent)));
-        FeSlotSlideTo(nameSlot, &point, u);
+        FeOpenNamePanel(nameSlot, &point, u);
     }
     CPickSlot *countSlot = (CPickSlot *)&m_countSlot;
     if (countSlot->spr1) {
@@ -3769,7 +3769,7 @@ void CB3SatNavComponent::UpdateEventSlots(float dt)
         CVec2 point = *GetTrackPoint(GetEventTrack(EventFirstId(m_shownEvent)));
         CVec2 besidePanel(nameSlot->spr0->size.x / m_root->size.x, 0.0f);
         point = point + besidePanel;
-        FeSlotSlideFrom(&point, countSlot, u, 1);
+        FeOpenCountPanel(&point, countSlot, u, 1);
     }
 }
 
@@ -3829,7 +3829,7 @@ void CB3SatNavComponent::BuildEventSlots()
     CVec2 p = s_pos;
     int entry = m_entries[g_widgetMgr.m_satNav.m_sel].index;
     slot->spr1->SetupFontText(18.0f, g_graphicsManager.m_font, &zero, &zero, &g_feFade.m_white, g_textBank->strings[EventKindText(entry)], (PFN_FeSpriteDraw)Draw2DTextB);
-    FeSlotSlideTo(slot, &p, 0.0f);
+    FeOpenNamePanel(slot, &p, 0.0f);
     // The second panel: an open race that can still win a car, or a Grand Prix without a medal.
     entry = m_entries[g_widgetMgr.m_satNav.m_sel].index;
     // ONLY-MATCHING: the selection is read a second time, before the call; `profile` is set before it and again after the call.
@@ -3952,7 +3952,7 @@ void CB3SatNavComponent::OpenLocation()
     m_stateTime = 0.0f;
     g_entryViewTime = 0.0f;
     m_nextJunction = 0;
-    m_scroll = 0;
+    m_junctionPos = 0;
     OpenEventList();
     CVec2 *listPos = (CVec2 *)m_listNode;
     if (listPos)
@@ -4030,17 +4030,17 @@ bool CB3SatNavComponent::MovePrev()
         if (m_sel == 0) {
             CVec4 c;
             c = on;
-            if (m_scroll <= 1)
+            if (m_junctionPos <= 1)
                 c = kDimColour;
             if (m_upArrow)
                 m_upArrow->colour = c;
             if (m_downArrow)
                 m_downArrow->colour = on;
-            int n = m_scroll;
+            int n = m_junctionPos;
             if (n > 0) {
                 n--;
-                m_scroll = n;
-                m_nextJunction = m_scrollTrail[n];
+                m_junctionPos = n;
+                m_nextJunction = m_listedJunctions[n];
                 Rebuild();
                 return true;
             }
@@ -4048,13 +4048,13 @@ bool CB3SatNavComponent::MovePrev()
         }
         CVec4 c;
         c = on;
-        if (m_scroll <= 1)
+        if (m_junctionPos <= 1)
             c = kDimColour;
         if (m_upArrow)
             m_upArrow->colour = c;
         if (m_downArrow)
             m_downArrow->colour = on;
-        m_scroll--;
+        m_junctionPos--;
     }
     if (m_sel == 0)
         return false;
@@ -4069,31 +4069,31 @@ bool CB3SatNavComponent::MoveNext()
     if (m_isCrashJunction) {
         CVec4 c;
         c = kFullColour;
-        int max = m_scrollMax;
+        int max = m_junctionCount;
         if (m_sel == 5) {
             int last = max - 1;
-            if (m_scroll + 1 >= last)
+            if (m_junctionPos + 1 >= last)
                 c = kDimColour;
             if (m_upArrow)
                 m_upArrow->colour = kFullColour;
             if (m_downArrow)
                 m_downArrow->colour = c;
-            int n = m_scroll;
+            int n = m_junctionPos;
             if (n < last) {
                 m_nextJunction = m_entries[1].index;
-                m_scroll = n + 1;
+                m_junctionPos = n + 1;
                 Rebuild();
                 return true;
             }
             return false;
         }
-        if (m_scroll + 1 >= max - 1)
+        if (m_junctionPos + 1 >= max - 1)
             c = kDimColour;
         if (m_upArrow)
             m_upArrow->colour = kFullColour;
         if (m_downArrow)
             m_downArrow->colour = c;
-        m_scroll++;
+        m_junctionPos++;
     }
     if (m_sel + 1 >= m_count)
         return false;

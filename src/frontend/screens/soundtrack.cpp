@@ -240,9 +240,9 @@ void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *s)
     FillSongRows(s);
 }
 
-void ApplySongOptions();                                     // 0x84DD0
+void RestoreSongOptions();                                     // 0x84DD0
 void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen);       // 0x84BA0
-void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen); // 0x84CF0
+void __stdcall SaveSongOptions(CB3MyBurnoutSettingsEATraxPage *screen); // 0x84CF0
 
 // True when any connected pad has just pressed menu button `button`.
 static __forceinline bool AnyPadJustPressed(int button)
@@ -274,10 +274,10 @@ void CB3MyBurnoutSettingsEATraxPage::Update()
         return;
     if (g_game.input.MenuAccept(0)) {
         g_options.playAtRandom = (m_playOrder == PLAYMODE_SHUFFLED);
-        ApplySoundtrackFlags(this);
+        SaveSongOptions(this);
         ((CMusicPlayerImpl *)&g_musicPlayer)->m_soundtrackIndex = m_soundtrack;   // 0x411B50
     } else if (g_game.input.MenuBack(0)) {
-        ApplySongOptions();
+        RestoreSongOptions();
     } else {
         if (AnyPadJustPressed(kPadX)) {
             g_sfx.PlaySelect();
@@ -586,7 +586,7 @@ void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen)
 // FUNCTION: 0x00084cf0
 // Accept: saves the settings of the game's own songs in g_options (its first bytes, one per song), then lets the player go
 // on in order or at random (g_options.playAtRandom, +0x3A).
-void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen)
+void __stdcall SaveSongOptions(CB3MyBurnoutSettingsEATraxPage *screen)
 {
     CMusicPreset preset = g_musicPreset;
     unsigned char *saved = (unsigned char *)&g_options;
@@ -611,9 +611,9 @@ void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen)
     ((CMusicPlayerImpl *)screen->m_player)->SetNextSong(screen->m_song);
 }
 
-// FUNCTION: 0x00084dd0 ApplySongOptions
+// FUNCTION: 0x00084dd0 RestoreSongOptions
 // Back: copies the saved per-song flags (the first bytes of the options block) into the table again.
-void ApplySongOptions()
+void RestoreSongOptions()
 {
     CMusicPreset preset = g_musicPreset;
     unsigned char saved;

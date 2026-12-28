@@ -39,7 +39,7 @@ struct SFxList
     int            m_08;                // +0x08 never used
 };
 
-void ArmTimer(CScreenFlash *t);       // 0x188720 (t in EAX) starts the bluish white flash
+void StartScreenFlash(CScreenFlash *t);       // 0x188720 (t in EAX) starts the bluish white flash
 
 struct CB3EffectsManager;
 // 0x187C70: fx=EDI, def=ESI, sidedIndicators=EBX, caller-pop.
@@ -177,11 +177,11 @@ void __stdcall FxImpact(SCarBody *car, void *arg, const CPlayerCar *car2, const 
 // 0x181A80 (kind=EAX, eleven stack dwords, ret 0x2C): lays smoke, dust or fire (g_fxSteamKinds[kind]) along a line; no sparks.
 // from: the place at the start of the frame, to: at its end; more: a factor on their number; force: even when the ring is full;
 // secondRing: a share for the second ring (render/trails.h).
-void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *from, const CVec4 *to,
+void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *from, const CVec4 *to,
                                     const CVec4 *vel, float length, float more, const CVec2 *uv,
                                     float opacity, char *carry, bool force, bool secondRing);   // bools (callers push the raw dwords: 0x180CBB, 0x185775)
 // 0x186D50 (car=EAX, fx and uv on the stack, ret 8): fire and smoke along the car's way for 5 s.
-void __stdcall FxCrashSparks(SCarBody *car, CB3EffectsManager *fx, const CVec2 *uv);
+void __stdcall FxBurntCarSmoke(SCarBody *car, CB3EffectsManager *fx, const CVec2 *uv);
 
 
 // 0x187AC0 (index=EDX with ECX unused, six stack dwords, ret 0x18): FxGlowStreak for every point of one slot, velBack for points with z < 0.
@@ -191,7 +191,7 @@ void __fastcall FxGlowStreaksSided(int unused, int index, SFxGlowOwner *owner, S
 
 // ---- 0x186C20 (the smoke behind a part that came off a car) ----
 // 0x186C20 (car=EAX, fx=EDI, caller-pop). fx must be the first parameter.
-void FxTrailSparks(CB3EffectsManager *fx, SCarBody *car);
+void FxLoosePartSmoke(CB3EffectsManager *fx, SCarBody *car);
 
 // ---- 0x1803C0 (the effects of a racer's car) ----
 // The car with the functions for its effects.
@@ -200,7 +200,7 @@ struct SFxCrashCarEx : public SCarBody
     void UpdateEffects(CB3EffectsManager *fx);                     // 0x1803C0 (this=ESI, ret 4)
     void DoVehicleSteam(CB3EffectsManager *fx, float intensity, const SFxPoints *lighting);   // 0x181610 (this=ECX, ret 0xC)
     void DoVehicleFire(CB3EffectsManager *fx, float intensity);    // 0x181780 (this=ECX, ret 8)
-    void DoBurningSparks(CB3EffectsManager *fx, SFxPoints pts); // 0x184BE0 (this=ECX, ret 0xC)
+    void DoRamSmoke(CB3EffectsManager *fx, SFxPoints pts); // 0x184BE0 (this=ECX, ret 0xC)
 };
 typedef char CheckSize_SFxCrashCarEx[((char *)&((SFxCrashCarEx *)0)->playerRacer - (char *)0) == 0x1580 ? 1 : -1];
 // 0x180EE0 (racer=EAX, fx and pts on the stack, ret 8).
@@ -258,7 +258,7 @@ struct SFxSteamKind
     // +0x08 how far off the line; the share of the velocity they keep; their own velocity sideways (+-m10) and up (0 to m14);
     // spin (+-m18, turns per second)
     float m08, m0c, m10, m14, m18;
-    float m1c;                          // +0x1C an upward push that grows with the speed (SpawnSparksAlongLine)
+    float m1c;                          // +0x1C an upward push that grows with the speed (SpawnSmokeAlongLine)
     // +0x20 size from m20 to m24; opacity from opacityMin to opacityMax; the shares of the first and second ring
     float m20, m24, opacityMin, opacityMax, m30, m34;
 };
@@ -270,7 +270,7 @@ void __stdcall FxSpawnGlass(int kind, unsigned char *carry, CB3EffectsManager *f
 
 // 0x183140 (kind=ECX, vel1=EAX, six more stack dwords, ret 0x1C): `number` small bits (g_fxGlassCone[kind]) around pos with a
 // velocity between vel1 and vel2, away from the surface with this normal. gritVel: for kind 3 only.
-void __stdcall SpawnParticlesAlongLine(const CVec4 *vel1, int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 &vel2, const CVec4 *gritVel, const CVec4 &normal,
+void __stdcall SpawnBits(const CVec4 *vel1, int kind, CB3EffectsManager *fx, const CVec4 *pos, const CVec4 &vel2, const CVec4 *gritVel, const CVec4 &normal,
                              float number, float h);
 
 // 0x1834E0 (end=EAX, fx/pos/start/normal/count/h/pts/crashed on the stack, ret 0x20; callers 0x1840F6 0x184710 0x185CB4).

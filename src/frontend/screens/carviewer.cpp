@@ -62,7 +62,7 @@ void CB3MyBurnoutRewardsCarPage::Update()
     }
     if (m_numCars <= 0)
         return;
-    ShowCarName();
+    ShowHowEarned();
     // Up and down go to the next car, left and right to the next class of cars.
     int sel = -1;
     if (g_game.input.MenuUp(0) && g_carousel.m_state == CB3CarouselComponent::STATE_IDLE && g_carousel.m_selected > 0) {
@@ -97,20 +97,20 @@ void CB3MyBurnoutRewardsCarPage::Update()
 // FUNCTION: 0x00080ff0
 // While the row stands still, the help text says how the selected car is earned ("AWARDED AT START OF COMPACT SERIES"; once
 // per change).
-void CB3MyBurnoutRewardsCarPage::ShowCarName()
+void CB3MyBurnoutRewardsCarPage::ShowHowEarned()
 {
     if (g_carousel.m_state != CB3CarouselComponent::STATE_IDLE) {
-        m_showName = true;
+        m_showHowEarned = true;
         return;
     }
-    if (m_showName) {
+    if (m_showHowEarned) {
         g_widgetMgr.m_helpBar.Release();
         int car = FindCarIndex(g_carousel.SlotCar(g_carousel.m_selected));
-        int textId = car > -1 ? g_carNameIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS;
+        int textId = car > -1 ? g_carEarnedTextIds[car] : TEXT_UNKNOWN_TRACK_CAPITALS;
         g_singleHelp.text = g_textBank->strings[textId];
         g_singleHelp.list.pos = 0;
         g_singleHelp.list.count = 1;
         g_widgetMgr.m_helpBar.SetHelp(&g_singleHelp, krPopupTop, &g_singleHelp.list, 0);
-        m_showName = false;
+        m_showHowEarned = false;
     }
 }

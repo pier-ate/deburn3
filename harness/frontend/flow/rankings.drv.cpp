@@ -153,8 +153,8 @@ static __declspec(noinline) void ExtraCallerA(int b)
     CgsID v = g_sink[b];
     OnlineListOpenOn((void *)&g_sink[b], (const char *)&g_sink[b + 1]);
     reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
-    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Activate(v);
-    reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(v + 1);
+    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Activate(v);
+    reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Open(v + 1);
     PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, b, v + 2);
     reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_onlineSelectTrack)->Prepare();
 }
@@ -163,8 +163,8 @@ static __declspec(noinline) void ExtraCallerB(int b)
     CgsID v = g_sink[b + 2];
     reinterpret_cast<COnlineScreenSelection *>(&g_screenMgr.m_onlineSelectTrack)->Prepare();
     PrepareRecordsDisplayPage(&g_screenMgr.m_onlineRecordsDisplayMenu, b + 1, v);
-    reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Open(v + 3);
-    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Activate(v + 4);
+    reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Open(v + 3);
+    reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Activate(v + 4);
     reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
     OnlineListOpenOn((void *)&g_sink[b + 3], (const char *)&g_sink[b + 4]);
 }

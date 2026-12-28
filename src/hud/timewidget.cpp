@@ -347,8 +347,8 @@ extern class CLetterboxWidget g_letterbox;  // 0x003FF2C8
 #define g_letterboxHdr IN_OBJECT(g_letterbox, 0, SHudWidgetHdr *)  // 0x003FF2C8
 extern class CB3HUDCrashCombo g_popupBarWidget;  // 0x003FF338
 #define g_popupBarWidgetHdr IN_OBJECT(g_popupBarWidget, 0, SHudWidgetHdr *)  // 0x003FF338
-extern class CB3HUDLap g_buttonWidget;  // 0x003FF304
-#define g_buttonWidgetHdr IN_OBJECT(g_buttonWidget, 0, SHudWidgetHdr *)  // 0x003FF304
+extern class CB3HUDLap g_impactTimeWidget;  // 0x003FF304
+#define g_buttonWidgetHdr IN_OBJECT(g_impactTimeWidget, 0, SHudWidgetHdr *)  // 0x003FF304
 
 // 0x003EAF28: the two sprite views' memory blocks (one per local player).
 extern void *g_hudViewMem[2];

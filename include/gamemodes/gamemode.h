@@ -113,7 +113,7 @@ public:
 
     int   m_numRoundsPlayed;                                         // +0x64
     int   m_totalScore;                                         // +0x68
-    bool  m_hudWasHidden, m_clearUpRequested, m_clearUpRequested2, m_guestsReady, m_restartOrdered, m_messageDelivered, m_crashResultsSent, m_resultsSent;   // +0x6C..+0x73
+    bool  m_crashBegan, m_clearUpRequested, m_clearUpRequested2, m_guestsReady, m_restartOrdered, m_messageDelivered, m_crashResultsSent, m_resultsSent;   // +0x6C..+0x73
 };
 typedef char CheckSize_CModeCStates[sizeof(CModeCStates) == 0x74 ? 1 : -1];
 
@@ -300,10 +300,10 @@ public:
     int   m_state;                                      // +0x68 (this mode's own state; hides the base's)
     int   m_numRoundsPlayed;                                         // +0x6C
     int   m_totalScore;                                         // +0x70
-    char  m_pad74[0xF4 - 0x74];
+    char  m_resultsText[0xF4 - 0x74];
     int   m_deliveredIds[8];                                      // +0xF4 (-1: free)
     bool  m_delivered[8];                                     // +0x114
-    bool  m_clearUpRequested, m_hudWasHidden, m_allResultsAreIn, m_nextRoundOrdered, m_firstContinueDone, m_secondContinueDone;     // +0x11C..+0x121
+    bool  m_clearUpRequested, m_crashBegan, m_allResultsAreIn, m_nextRoundOrdered, m_firstContinueDone, m_secondContinueDone;     // +0x11C..+0x121
     char  m_pad122[2];
 };
 

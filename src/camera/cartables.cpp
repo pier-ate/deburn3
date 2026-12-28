@@ -31,11 +31,11 @@ extern const int g_carClass[NUM_CARS] = {           // 0x003A01D8 how the car is
 extern const int g_carRank[NUM_CARS] = {            // 0x003A02E8 .. and its argument
 #include "carrank.inc"
 };
-extern const int g_carNameIds[NUM_CARS] = {         // 0x003A03F8 text ids of the unlock screen: how the car is earned ..
-#include "carnameids.inc"
+extern const int g_carEarnedTextIds[NUM_CARS] = {         // 0x003A03F8 text ids of the unlock screen: how the car is earned ..
+#include "carearnedtextids.inc"
 };
-extern const int g_carDescIds[NUM_CARS] = {         // 0x003A0508 .. and the title of its award
-#include "cardescids.inc"
+extern const int g_carEarnedTitleIds[NUM_CARS] = {         // 0x003A0508 .. and the title of its award
+#include "carearnedtitleids.inc"
 };
 // Per car: force and range of the wave a wrecked car sends out (vehicle/entitytable.cpp 0x115130). Steps of 0.5 and 10 over the
 // basic car. The game fills the table in a start-up function (0x2C1870), so every entry must be computed from the two

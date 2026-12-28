@@ -228,7 +228,7 @@ static __declspec(noinline) void CallE0E80()
     ALIGN_PROVIDER();
     g_picker.LeaveLocation();
 }
-// 0xD6670 (FeSlotSlideTo) is the real body in the src file now (p=ECX, slot=EDI, u=XMM0; realigns the stack).
+// 0xD6670 (FeOpenNamePanel) is the real body in the src file now (p=ECX, slot=EDI, u=XMM0; realigns the stack).
 static __declspec(noinline) void CallE0080(float t)
 {
     CVec2 al(t, t);

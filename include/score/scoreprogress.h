@@ -14,8 +14,8 @@ CThresholdTracker *ThresholdUpdate(CThresholdTracker *t, float v);
 void ScoreMarkTouching(CRaceProgress *progress, CRacer *other);
 
 // 0x00194550 / 0x001945A0 (score object in ESI): gate checks of the score update.
-void ScoreGateCheckA(CRaceProgress *s);
-void ScoreGateCheckB(CRaceProgress *s);
+void CheckLapGate(CRaceProgress *s);
+void CheckNextGate(CRaceProgress *s);
 
 // 0x00197680 / 0x001976D0 (CB3Score::RegisterNetworkSlam / RegisterNetworkTradingPaint):
 // `other` is the other racer's score object (read at +0xC8), `strength` is passed through.

@@ -18,7 +18,7 @@ CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+CTexture      *g_2dTexture, *g_2dBoundTexture, *g_aftertouchTexture;
 unsigned int   g_2dBatchCount;
 
 CB3HUDSpeedo g_speedWidget0;            // 0x003FDD48 (owned by the HUD manager TU)

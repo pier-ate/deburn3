@@ -158,9 +158,9 @@ void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 void CB3SingleEventGameOptionsPage::Release() {}
 CB3SingleEventGameOptionsPage g_screen;
 
-static __declspec(noinline) void CallerA(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenu(count); g_sk[12] = g_sk[13]; }
-static __declspec(noinline) void CallerD(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenuTwo(count); g_sk[12] = g_sk[13]; }
-static __declspec(noinline) void CallerE(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowMenuThree(count); g_sk[12] = g_sk[13]; }
+static __declspec(noinline) void CallerA(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowCrashMenu(count); g_sk[12] = g_sk[13]; }
+static __declspec(noinline) void CallerD(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowBurningLapMenu(count); g_sk[12] = g_sk[13]; }
+static __declspec(noinline) void CallerE(unsigned short count) { ALIGNED_FRAME(); g_screen.ShowRaceMenu(count); g_sk[12] = g_sk[13]; }
 static __declspec(noinline) void CallerB(CScreen *s) { ALIGNED_FRAME(); s->Update(); g_sk[14] = g_sk[15]; }
 static __declspec(noinline) void CallerC(CScreen *s) { ALIGNED_FRAME(); s->Update(); g_sk[13] = g_sk[14]; }
 
@@ -174,7 +174,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
     CallerA(count);
     CallerD(count);
     CallerE(count);
-    g_screen.ShowMenu(count);
+    g_screen.ShowCrashMenu(count);
     g_screen.Start(count);              // 0x8C920 (p560): this=ESI, mode=EAX
 }
 // ---- the driver of screens_031.cpp until q2x (tools/filemerge.py) ----

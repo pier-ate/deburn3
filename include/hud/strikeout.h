@@ -35,9 +35,9 @@ struct CStrikeSprite
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
     float        m_pad20, time, m_pad28;      // +0x20
-    float        alpha;                 // +0x2C not an alpha: the title's CPromptTextView::progress, the angle while it spins in, else 0 to 1
+    float        progress;                 // +0x2C the title's CPromptTextView::progress, the angle while it spins in, else 0 to 1
     char         m_pad30;                  // +0x30
-    unsigned char mode;                 // +0x31 the title's PROMPTTYPE_ (3 = dissolving)
+    unsigned char type;                 // +0x31 the title's PROMPTTYPE_ (3 = dissolving)
     unsigned char whiteness;                 // +0x32
     char         pad33[0x3C - 0x33];
     HudDrawFn    draw;                  // +0x3C
@@ -53,7 +53,7 @@ struct CStrikePipCtx
     struct CTexture *tex;               // +0x00 (C2DTexture)
     float        time;                  // +0x04
     int          count;                 // +0x08
-    bool         flag;                  // +0x0C (StrikePipDrawFar: draw the finishing icon)
+    bool         struckOut;                  // +0x0C (StrikePipDrawFar: draw the finishing icon)
 };
 // The sprite of an award's icon: `count` icons in a row, or with 0 one icon with a trail. With `flag` it is struck out.
 struct CStrikePip
@@ -64,7 +64,7 @@ struct CStrikePip
     struct CTexture *texture;           // +0x20
     float        time;                  // +0x24
     int          count;                 // +0x28
-    bool         flag;                  // +0x2C
+    bool         struckOut;                  // +0x2C
     char         pad2d[0x3C - 0x2D];
     HudDrawFn    draw;                  // +0x3C
 
@@ -80,9 +80,9 @@ struct CB3HUDPrimaryMessageHandler
     CFeTexDict *dict;                   // +0x00
     int         layerA;                 // +0x04
     int         layerB;                 // +0x08
-    void       *tex0;                   // +0x0C the title's sprite
-    void       *tex2;                   // +0x10 the icon's sprite (a CStrikePip; layerB), 0 for an award without one
-    void       *tex1;                   // +0x14 the points' sprite
+    void       *titleSprite;                   // +0x0C the title's sprite
+    void       *iconSprite;                   // +0x10 the icon's sprite (a CStrikePip; layerB), 0 for an award without one
+    void       *pointsSprite;                   // +0x14 the points' sprite
     CVec2       base;                   // +0x18 the title's centre
     float       width;                  // +0x20 the title's full size
     float       height;                 // +0x24
@@ -100,9 +100,9 @@ struct CB3HUDPrimaryMessageHandler
     // come in another order.
     void Init(CFeTexDict *d, int a, int b)
     {
-        tex0 = 0;
-        tex2 = 0;
-        tex1 = 0;
+        titleSprite = 0;
+        iconSprite = 0;
+        pointsSprite = 0;
         stage[0] = 0;
         stage[1] = 0;
         stage[2] = 0;
@@ -122,7 +122,7 @@ void StrikeScoreDraw(CHudSprite *spr, void *ctx);       // 0x00055400 (draw call
 bool StrikeIconSpinIn(CB3HUDPrimaryMessageHandler *icon);               // 0x00056300 (stage callback, cdecl)
 bool StrikeIconBurstOut(CB3HUDPrimaryMessageHandler *icon);             // 0x000568A0 (stage callback, cdecl)
 bool StrikeIconRunning(CB3HUDPrimaryMessageHandler *icon);              // 0x00056550 (stage callback, cdecl)
-bool StrikeIconHold(CB3HUDPrimaryMessageHandler *icon);                  // 0x00056570 (stage callback, cdecl)
+bool StrikeIconSquashOut(CB3HUDPrimaryMessageHandler *icon);                  // 0x00056570 (stage callback, cdecl)
 bool StrikeIconSlideIn(CB3HUDPrimaryMessageHandler *icon);              // 0x00056B30 (stage callback, cdecl)
 bool StrikeIconFadeOut(CB3HUDPrimaryMessageHandler *icon);              // 0x00056CF0 (stage callback, cdecl)
 
@@ -178,7 +178,7 @@ public:
 
     int            m_player;            // +0x20
     CRaceProgress   *m_progress;        // +0x24
-    int            m_arg;               // +0x28 (Init's last parameter)
+    int            m_scoreWidget;               // +0x28 (Init's last parameter)
     int            m_2c;                // +0x2C no reader found
     int            m_30;                // +0x30 (-1 until the first award) no reader found
     float          m_timer;             // +0x34

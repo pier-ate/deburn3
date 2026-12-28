@@ -84,8 +84,8 @@ void __stdcall SetupMovieSpriteWithBorder(CFeSpriteDef *out, const CVec2 *anchor
 // width of the border as a part of the sprite's size, the movie, and whether the border is wanted.
 struct SMovieSpriteData
 {
-    CVec2      invSize;                 // +0x00 (sprite +0x20) no inverse: the part of the picture to show, always (1, 1)
-    CVec2      pivot;                   // +0x08 (sprite +0x28) no pivot: the width of the border
+    CVec2      shownPart;               // +0x00 (sprite +0x20) the part of the picture to show, always (1, 1)
+    CVec2      border;                  // +0x08 (sprite +0x28) the width of the border
     CXmvMovie *movie;                   // +0x10 (sprite +0x30)
     bool       backdrop;                // +0x14 (sprite +0x34)
 };
@@ -224,7 +224,7 @@ void DrawMovieSprite(CFeSpriteDef *spr, void *vctx)
     Set2DZTestInline(true);
     if (ctx->backdrop) {
         // Equal arms: they turn the operands of both products to the game's order.
-        CVec2 off = MulXY(ctx ? ctx->pivot : ctx->pivot, spr->size);
+        CVec2 off = MulXY(ctx ? ctx->border : ctx->border, spr->size);
         SRectCorners rect;
         rect.lo = spr->pos - off;
         rect.hi = spr->size + spr->pos + off;
@@ -234,10 +234,10 @@ void DrawMovieSprite(CFeSpriteDef *spr, void *vctx)
     CVec2 origin(0.0f, 0.0f);
     const C2DColour *col = (const C2DColour *)&spr->colour;
     CVec2 ratio;
-    ratio = spr->size / ctx->invSize;
+    ratio = spr->size / ctx->shownPart;
     CVec2 corners[2];
     CVec2 uvOff, mn;                    // uvOff = ratio * uvs[0]
-    mn = MinXYWithProductY(ctx->invSize, 1.0f, 1.0f, uvOff, ratio, uvs[0]);
+    mn = MinXYWithProductY(ctx->shownPart, 1.0f, 1.0f, uvOff, ratio, uvs[0]);
     uvOff.x = ratio.x * uvs[0].x;
     {
         CVec2 q = uvOff;

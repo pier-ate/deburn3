@@ -18,7 +18,7 @@
 #include "core/consts/irradiance.h"
 #include "core/consts/twentyfive.h"
 
-const float krPartHiddenAngle = 1000.0f;                                // no angle: the wear of a part that is torn off
+const float krPartTornOffWear = 1000.0f;                                // no angle: the wear of a part that is torn off
 
 #include "core/consts/fadelevel.h"
 #include "core/consts/fifty.h"
@@ -50,7 +50,7 @@ const float krPartHiddenAngle = 1000.0f;                                // no an
 // The file's own constants. Must stay in the game's order; the names of the two derived ones decide their addresses.
 const float krPartSwingAngle    = 20.0f;
 const float krPartBendAngle     = 20.0f;
-const float krDebrisMaxHeight   = 5.5f;
+const float krShortCarLength   = 5.5f;
 const float krPartHitSwing      = 0.06f;
 const float krPartStillDistance = 0.01f;
 const float krPartShortLink     = 0.8f;
@@ -60,24 +60,24 @@ const float krPartSwingScale    = 2.0f;
 const float krPartSquash        = 0.9f;
 const float krPartValue80       = 80.0f;
 const float krPartFullOpen      = 1.0f;
-const float krDebrisSpeedScale  = 0.0125f;                              // 1 / 80
-const float krPartJitterF90     = 0.1f;
+const float krHitStrengthScale  = 0.0125f;                              // 1 / 80
+const float krWearToBendMost     = 0.1f;
 const float krPartHalf          = 0.5f;
-const float krPartJitterFC0     = 0.17f;
+const float krWearToHangMost     = 0.17f;
 const float krPartCloseDistance = 0.5f;
 const float krPartWearHigh      = 0.25f;                                // of an undamaged part
 const float krPartWearLow       = 0.1f;
 const float krPartHitTurn       = 0.25f;
-const float krPartTimeTurn      = 0.25f;
+const float krPartWearShare      = 0.25f;
 const float krPartWornShare     = 0.2f;                                 // a damaged part keeps a fifth of the two
 const float krPartRandomRange   = 0.3f;
-const float krPartWideShare     = 0.4f;
+const float krFrontAnchorShare     = 0.4f;
 const float krPartNarrowShare   = 0.5f;
-const float krPartJitterFD8     = 0.2f;
-const float krPartDoorLow1      = -0.55f;
-const float krPartDoorHigh1     = 0.45f;
-const float krPartDoorLow2      = -0.3f;
-const float krPartDoorHigh2     = 0.2f;
+const float krWearToTearScale     = 0.2f;
+const float krRacerFrontShiftLow      = -0.55f;
+const float krRacerFrontShiftHigh     = 0.45f;
+const float krRacerRearShiftLow      = -0.3f;
+const float krRacerRearShiftHigh     = 0.2f;
 const float krPartPushScale     = 0.01f;
 
 const float krPartWornHigh = krPartWearHigh * krPartWornShare;          // 0x005A8284 0.05
@@ -85,7 +85,7 @@ const float krPartWornLow = krPartWearLow * krPartWornShare;            // 0x005
 
 // Constants the game's file also has. This function only keeps them in the file; some of the values stand as numbers
 // in the code below, where the name would change the order of the instructions.
-inline float UnplacedConstants380(float r) { return r * krPartTurnAngle + r * krPartValue80 + r * krPartHitTurn + r * krPartNarrowShare + r * krPartDoorLow1 + r * krPartDoorLow2 + r * krPartPushScale; }
+inline float UnplacedConstants380(float r) { return r * krPartTurnAngle + r * krPartValue80 + r * krPartHitTurn + r * krPartNarrowShare + r * krRacerFrontShiftLow + r * krRacerRearShiftLow + r * krPartPushScale; }
 
 // Index of the part with the given type id, or -1.
 static inline int FindPartId(const SCarPartModel *m, int id)
@@ -112,7 +112,7 @@ static __forceinline float EdgeDistX(const CVec4 *p, const CVec4 *start, const C
 // Tables of a car's skin, with pointers into themselves that Init sets; only their size matters here.
 struct CVehicleTables { char data[0x4F8]; void Init(); };   // assets/vehiclelist.cpp (0x157190)
 void SidewaysDeformation(SCarPartFx *fx);               // 0x12D640 (the hinge solve)
-void __stdcall BlendPartSkin(void *record);        // 0x12B390
+void __stdcall MovePartsWithBones(void *record);        // 0x12B390
 extern CVec4 g_partSkinPoints[22];              // 0x005A8120 skinned point buffer (0x12EB2D, 0x12EB69)
 #endif
 
@@ -564,7 +564,7 @@ CVec4 CPartFxEnd::PartAnchor(bool atFront, unsigned char fromModel)
         v.v = _mm_add_ps(m_pose->partInput[idx].row[3].v, t.v);
     }
     float d = m_model->inputRest[other].row[3].y - m_model->inputRest[idx].row[3].y;
-    v.y += atFront ? d * krPartWideShare : d * krPartHalf;
+    v.y += atFront ? d * krFrontAnchorShare : d * krPartHalf;
     return v;
 }
 extern CVec4F g_boxScaleDefault;  // 0x0040AEE0 (0.2, 2, 0.5)
@@ -595,7 +595,7 @@ static __forceinline CVec4 ModelAnchor(CPartFxEnd *e, bool atFront, unsigned cha
         v.v = _mm_add_ps(e->m_pose->partInput[idx].row[3].v, t.v);
     }
     float d = e->m_model->inputRest[other].row[3].y - e->m_model->inputRest[idx].row[3].y;
-    v.y += atFront ? d * krPartWideShare : d * krPartHalf;
+    v.y += atFront ? d * krFrontAnchorShare : d * krPartHalf;
     return v;
 }
 
@@ -958,7 +958,7 @@ static __forceinline float AbsInline(float x) { return Abs(x); }   // inline asm
 extern CVec4F g_partAngleAxis2;  // 0x0040AF80 (.data; second axis vector after g_partAngleAxis)
 
 // CPartFx::PartPos (0x1289B0) again, for IsRoofDown; nothing to do with wheels.
-static __forceinline CVec4 WheelPartPos(CPartDyn *dyn, int part)
+static __forceinline CVec4 RoofPointPos(CPartDyn *dyn, int part)
 {
     CPartFx *fx = (CPartFx *)dyn;
     if (part == POINT_SIDE_PLUS_X)
@@ -1004,7 +1004,7 @@ extern CVec4F g_partAngleAxis2;  // 0x0040AF80
 bool CPartDyn::IsRoofDown()
 {
     CVec4 box[2];
-    PartBox6(this, WheelPartPos(this, POINT_ROOF), box);
+    PartBox6(this, RoofPointPos(this, POINT_ROOF), box);
     CMatrix pose = m_pose->partInput[g_partSlotTable[POINT_ROOF]];
     CVec4 position;
     position = pose.row[3];
@@ -1029,7 +1029,7 @@ static __forceinline CVec4 SlotPos(CPartFx *fx, int part)
 }
 
 // The height of the roof's two bones; must be a helper.
-static inline void SetFlapY(CPartFx *fx, float y)
+static inline void SetRoofHeight(CPartFx *fx, float y)
 {
     fx->m_pose->partInput[BONE_ROOF_FRONT].row[3].y = y;
     fx->m_pose->partInput[BONE_ROOF_REAR].row[3].y = y;
@@ -1059,7 +1059,7 @@ void CPartFx::DeformRoof(float t)
     PartBox6((CPartDyn *)this, SlotPos(this, POINT_ROOF), box);
     m_pose->wear = press * 0.25f + m_pose->wear;
     float y = MaxF(m_pose->partInput[BONE_ROOF_FRONT].row[3].y - press, box[1].y);
-    SetFlapY(this, y);
+    SetRoofHeight(this, y);
     // The upper piece of each door that is still in its place sinks with the roof.
     int i, k, off;
     float ratio;
@@ -1218,7 +1218,7 @@ float CPartFx::GetPairAngle(float scale, unsigned char squash, float *zOut, floa
     if (idxA < 0 || idxB < 0)
         return 0.0f;
     SCarDamage *pose = m_pose;
-    if (pose->partState[idxA] == PART_GONE3)
+    if (pose->partState[idxA] == PART_FLYING)
         return 0.0f;
     *angleOut = SignedAngleAbout(&model->partBase[idxB].row[0], &pose->partBase[idxB].row[0], &g_partAngleAxis);
     CVec4 posePt = Vec4Add(m_pose->partPairB[idxB * 2].row[3], m_pose->partPairB[idxB * 2 + 1].row[3]) * kHalf;
@@ -1386,9 +1386,9 @@ void CPartFx::DeformBumperLikeThing(int id, int part, int cornerPlus, int corner
     int i = FindPartId(m_model, id);
     if (i < 0)
         return;
-    if (m_pose->partState[i] == PART_GONE3)
+    if (m_pose->partState[i] == PART_FLYING)
         return;
-    m_pose->partWear[i] += strength * krPartTimeTurn;
+    m_pose->partWear[i] += strength * krPartWearShare;
 
     CVec4 d = Vec4Sub(PartMatrix(cornerMinus).row[3], CopyVec(PartMatrix(cornerPlus).row[3]));
     CVec4 span;
@@ -1489,10 +1489,10 @@ static __forceinline CVec4 ModelPartPos(const CPartFx *fx, int part)
     return fx->m_model->inputRest[g_partSlotTable[part]].row[3];
 }
 
-// FUNCTION: 0x0012ad60 ?PlayEffect@CPartEffects@@QAEXPAUCCarEntity@@_KMM@Z
+// FUNCTION: 0x0012ad60 ?DentBody@CPartEffects@@QAEXPAUCCarEntity@@_KMM@Z
 // Damage that a game mode does to the car by itself, without a hit (gamemodes/gamemode.cpp, when parts come off): presses the
 // roof down a little and pushes the two rear corners forward. `duration` is not used.
-void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration)
+void CPartEffects::DentBody(CCarEntity *car, CgsID id, float intensity, float duration)
 {
     CONV_STACK(id);
     CONV_STACK(intensity);
@@ -1538,7 +1538,7 @@ void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float 
 // FUNCTION: 0x0012b280
 // Bends part number `part` of the car by the function for its type, eight times in a row; nothing flashes. Used by the
 // game modes before a part comes off.
-void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float loudness)
+void CPartEffects::BendPart(CCarEntity *car, int part, float intensity, float loudness)
 {
     CONV_STACK(part);
     CONV_STACK(intensity);
@@ -1604,9 +1604,9 @@ static __forceinline CVec4 MirroredPoint(const CMatrix &m, const CVec4 &at)
     return TransformPoint(m, p);
 }
 
-// FUNCTION: 0x0012b390 ?BlendPartSkin@@YGXPAX@Z
-// Moves the parts and wheels with the bones, as described above. The name is wrong: no vertex of a skin is touched.
-void __stdcall BlendPartSkin(void *record)
+// FUNCTION: 0x0012b390 ?MovePartsWithBones@@YGXPAX@Z
+// Moves the parts and wheels with the bones, as described above; no vertex of a skin is touched.
+void __stdcall MovePartsWithBones(void *record)
 {
     SCarPartFx *fx = (SCarPartFx *)record;
     if (!fx->model || !fx->model->canDeform)
@@ -1622,7 +1622,7 @@ void __stdcall BlendPartSkin(void *record)
     axes.row[3] = g_vecOrigin;
     // The parts: each follows its two bones, what is left of the weight stays at rest.
     for (int i = 0; i < fx->def->model->numParts; i++) {   // numParts must be read in the loop test
-        if (fx->damage->partState[i] == PART_GONE3)
+        if (fx->damage->partState[i] == PART_FLYING)
             continue;
         bool mirror = false;
         blend.own.row[0].v = _mm_setzero_ps();
@@ -1701,7 +1701,7 @@ void __stdcall BlendPartSkin(void *record)
         return;
     // The wheels, in the same way; what they move up or down goes to the height at which the car's wheel is attached.
     for (int k = 0; k < 6; k++) {
-        if (fx->damage->wheelState[k] == PART_GONE3)
+        if (fx->damage->wheelState[k] == PART_FLYING)
             continue;
         float sum = 0.0f;                       // must be a variable of its own
         blend.own.row[0].v = _mm_setzero_ps();
@@ -1972,7 +1972,7 @@ static __forceinline float PartSign(float v)
 
 // The factor on the wear that tears a part off (wearToTear); no time. 0.5 for a racer's car that a rival has just taken
 // down, 0 for the two special models (ids 0xA1192600 / 0xA11A2000, 0x790798FB), 0.3 for a traffic car in a crash event, otherwise 1.
-static __forceinline float PartTimeScale(CPartDyn *dyn)
+static __forceinline float TearWearScale(CPartDyn *dyn)
 {
     // The car pointer must be read from the member at each use.
 #define PART_CAR (((SCarPartFx *)dyn)->car)
@@ -1995,14 +1995,14 @@ static __forceinline float PartTimeScale(CPartDyn *dyn)
 
 // FUNCTION: 0x0012c860 ?UpdatePartStates@CPartDyn@@QAEXXZ
 // What the wear does to the parts after a hit. A part that took more than wearToTear in this hit gets a wear of
-// krPartHiddenAngle, which is above every limit; one above wearToHang gets a wear 1 above it, to hang loose. The
+// krPartTornOffWear, which is above every limit; one above wearToHang gets a wear 1 above it, to hang loose. The
 // code that moves the parts takes them off or lets them hang (0x123000). Above wearToBend an undamaged part goes to
 // state 1 and stands 5 degrees open; the bonnet (type 4) hangs loose at once in half of the cases.
 // The last block is to let the bonnet hang loose when the front corners are too high, but it reads and writes entry i, which
 // the loop has left at the part count, not idx, and takes bone number idx for the height; so does the original.
 void CPartDyn::UpdatePartStates()
 {
-    float f = PartTimeScale(this);
+    float f = TearWearScale(this);
     // ONLY-MATCHING: unused locals, no code (core/deadlocals.h).
     DEAD_LOCALS_64();
     DEAD_LOCALS_64();
@@ -2012,7 +2012,7 @@ void CPartDyn::UpdatePartStates()
     // Every access must go through m_pose again.
     for (; i < m_owner->model->numParts; i++) {
         if (m_pose->partWear[i] - m_wearBefore[i] > m_pose->wearToTear[i] * f) {
-            m_pose->partWear[i] = krPartHiddenAngle;
+            m_pose->partWear[i] = krPartTornOffWear;
         } else {
             if (m_pose->partWear[i] > m_pose->wearToHang[i]) {
                 unsigned char state = m_pose->partState[i];
@@ -2399,7 +2399,7 @@ void SidewaysDeformation(SCarPartFx *fx)
         i = FindPartType(fx, PARTTYPE_BONNET);
     else
         i = FindPartType(fx, PARTTYPE_BOOT);
-    if (i >= 0 && fx->damage->partState[i] != PART_GONE3 && fx->damage->partState[i] != PART_GONE4) {
+    if (i >= 0 && fx->damage->partState[i] != PART_FLYING && fx->damage->partState[i] != PART_GONE) {
         CopyMatrixRows(&fx->damage->partBase[i], RotateAbout(&fx->damage->partBase[i], &rotHalf, &fx->damage->partBase[i].row[3]));
         fx->damage->partBase[i].row[3] = TransformDirection(rotHalf, fx->damage->partBase[i].row[3]);
     }
@@ -2428,7 +2428,7 @@ void SidewaysDeformation(SCarPartFx *fx)
                 unsigned char *states = (unsigned char *)fx->damage->partState;
                 int at = j ? j : j;
                 unsigned char *state = states ? states : states;
-                if (state[at] != PART_GONE3 && state[at] != PART_GONE4)
+                if (state[at] != PART_FLYING && state[at] != PART_GONE)
                     fx->damage->partBase[j] = RotateAbout(&fx->damage->partBase[j], &rotHalfC, &fx->damage->partBase[j].row[3]);
             }
         }
@@ -2493,7 +2493,7 @@ static __forceinline void SkinPoints(CSkinData *skin, const CMatrix *bones) { sk
 //   place where the end begins, and from there to the bone, stay as on the undamaged car; the front end also
 //   lifts the roof with it;
 // - the corner bones of that end are turned to the new shape (AimAtPartner, AimLinkParts), all bones that moved get their
-//   matrices (PosePart), and the wheels and parts follow (BlendPartSkin) and bend (UpdateFlyingBitsBones);
+//   matrices (PosePart), and the wheels and parts follow (MovePartsWithBones) and bend (UpdateFlyingBitsBones);
 // - if the model's hull has a skin, the car's own hull is made again from the moved points (PartMeshRefit);
 // - the wear shows: steam, loose parts, the damage level, wheels (LatchBrokenPoints, UpdatePartStates, UpdateWearLevel).
 // ONLY-MATCHING: `this` must be cast at every use, not kept in a local pointer.
@@ -2509,7 +2509,7 @@ void CPartDyn::WorkInHit()
     if (fx->hitStrength > 0.0f) {
         if (IsRoofHit()) {
             ((CPartFx *)fx)->DeformRoof(0.0f - fx->hitDir[1] * fx->hitStrength);
-            BlendPartSkin(fx);
+            MovePartsWithBones(fx);
         } else {
             fx->damage->deformed = 1;
             ((CPartFx *)fx)->NearestParts(&fx->hitPos, (char *)&fx->pairA, (char *)&fx->pairB, &fx->nearestDist);
@@ -2613,7 +2613,7 @@ void CPartDyn::WorkInHit()
             PosePart((CPartFx *)fx, boneB);
             PosePart((CPartFx *)fx, g_partPairTable[boneA]);
             PosePart((CPartFx *)fx, g_partPairTable[boneB]);
-            BlendPartSkin(fx);
+            MovePartsWithBones(fx);
             HitPartLoad(this, fx->hitStrength, fx->fullHitStrength);
         }
         // The collision hull is made again if the model's hull has a skin (CSkinData::flags bit 1, tested as a byte after the shift).
@@ -2705,7 +2705,7 @@ void __stdcall UpdateWearLevel(SCarPartFx *fx)
     if (car) {
         char kind = car->driverKind;
         if (kind == DRIVERKIND_LOCAL || kind == DRIVERKIND_AI || kind == DRIVERKIND_NETWORK) {
-            frontLow = krPartDoorLow1; frontHigh = krPartDoorHigh1; rearLow = -0.3f; rearHigh = krPartDoorHigh2;
+            frontLow = krRacerFrontShiftLow; frontHigh = krRacerFrontShiftHigh; rearLow = -0.3f; rearHigh = krRacerRearShiftHigh;
         }
     }
     if (frontMinusPush > 0.5f || frontMinusShift > frontHigh || frontLow > frontMinusShift) {
@@ -2872,7 +2872,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int trafficType, void
     if (trafficType >= 6 && trafficType <= 10) {
         fx->weightClass = HIT_WEIGHT_3;
     } else {
-        if (length > krDebrisMaxHeight)
+        if (length > krShortCarLength)
             fx->weightClass = HIT_WEIGHT_LONG;
         else
             fx->weightClass = HIT_WEIGHT_CAR;
@@ -2883,7 +2883,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int trafficType, void
             fx->weightClass = HIT_WEIGHT_2;
     }
     // Notes the hit and gives it the strength that belongs to the weight class.
-    fx->hitterType = slotType;
+    fx->ownSlotType = slotType;
     fx->hitKind = hitKind;
     fx->hitStrength = dist;
     fx->car = (SCarBody *)car;
@@ -2947,7 +2947,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int trafficType, void
     }
     if (1.0f >= fx->damageScale)
         fx->damageScale = 3.0f;
-    fx->hitStrength = fx->hitStrength * krDebrisSpeedScale;
+    fx->hitStrength = fx->hitStrength * krHitStrengthScale;
     // Do not name this local after a register (`cl`): the asm below would then write the register.
     float clamped;
 #if defined(_M_IX86)
@@ -3000,10 +3000,10 @@ void CPartEffects::Reset(CCarDef *def_, CCarDamage *damage_)
     for (int i = 0; i < def->model->numParts; i++) {
         float r;
         r = ((float)rng->Int() * g_breakerRandScale + 1.0f) * krPartHalf;
-        damage->wearToBend[i] = r * krPartJitterF90;
+        damage->wearToBend[i] = r * krWearToBendMost;
         r = ((float)rng->Int() * g_breakerRandScale + 1.0f) * krPartHalf;
-        damage->wearToHang[i] = r * krPartJitterFC0;
-        damage->wearToTear[i] = ((float)rng->Int() * g_breakerRandScale * krPartRandomRange + 0.7f) * krPartJitterFD8;
+        damage->wearToHang[i] = r * krWearToHangMost;
+        damage->wearToTear[i] = ((float)rng->Int() * g_breakerRandScale * krPartRandomRange + 0.7f) * krWearToTearScale;
     }
     // The bones, the parts with their pieces, and the wheels go back to the model's places.
     for (int i = 0; i < 8; i++) {
@@ -3066,7 +3066,7 @@ void CPartEffects::Reset(CCarDef *def_, CCarDamage *damage_)
     fx->weightClass = HIT_WEIGHT_CAR;
     fx->wreckOnWall = 0;
     fx->totalWear = 0.0f;
-    fx->hitterType = 8;
+    fx->ownSlotType = 8;
     fx->hitKind = 4;
     fx->hullRefitted = 0;
     for (i = 0; i < 6; i++)

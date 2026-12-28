@@ -112,7 +112,7 @@ static __forceinline void SetMusicMode6()
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is the screen flash)
 #define g_crashAftermathPage IN_OBJECT(g_screenMgr, 0xd90, char (*)[])  // 0x0055A120 (passed to 0x72A30)
-int  NoFlowActive();                    // 0x00167DF0
+int  NoIntroRunning();                    // 0x00167DF0
 void FeExitScreen();                    // 0x00073C60
 void StartAftermathCamera();                    // 0x00167EC0
 void ReturnToFrontEnd();                // 0x00023BD0
@@ -158,7 +158,7 @@ void CB3OfflineSingleCrashLogic::Update()
                 m_introStarted = true;
                 m_loadingScreenLeft = false;
             }
-            if ((char)NoFlowActive()) {
+            if ((char)NoIntroRunning()) {
                 if (g_musicPlayer.m_state == MUSICSTATE_OFF) {
                     if (!m_loadingScreenLeft) {
                         FeExitScreen();
@@ -370,8 +370,8 @@ static __forceinline void KickSlotCar(CSlotCar *car)
 {
     CVec4 dir;
     dir = kPartAxisY;
-    car->FireAirRamWithDirection(0x10, 0.5f, &dir);
-    car->FireAirRamWithDirection(0x80, 1.6f, &((CCarEntity *)car)->m_matrix->row[2]);
+    car->FireAirRamWithDirection(RAM_LIFT, 0.5f, &dir);
+    car->FireAirRamWithDirection(RAM_PUSH, 1.6f, &((CCarEntity *)car)->m_matrix->row[2]);
 }
 
 // FUNCTION: 0x00026a70 ?OnNonFatalCollision@CB3OfflineSingleCrashLogic@@UAEXPAUCCarEntity@@PAUCB3TrafficVehicle@@@Z

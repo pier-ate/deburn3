@@ -78,7 +78,7 @@ void CB3OnlineGameOptionsPage::BuildOptionList()
             do {
                 if (g_vehicleCategory[i] == cat && g_calculatedData.m_carUnlocked[i]) goto add;
                 i++;
-            } while (i < ONL_NUM_VEHICLE_CLASSES);
+            } while (i < ONL_NUM_VEHICLES);
             continue;
         }
     add:

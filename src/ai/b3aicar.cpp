@@ -53,9 +53,9 @@ const float krFarthestGap = 200.0f;
 const float krFullPace    = 1.0f;
 const float krFastGap     = 75.0f;
 const float krMediumGap   = 70.0f;
-const float krStartGap    = 50.0f;
-const float krGapAhead    = 1.0f;
-const float krGapBehind   = 5.0f;
+const float krOncomingLanePeriod    = 50.0f;
+const float krRoadDepthAllowed    = 1.0f;
+const float krRoadDepthSunk   = 5.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants469(float r) { return r * krFarGap + r * krFarthestGap + r * krFullPace + r * krFastGap + r * krMediumGap; }
@@ -106,7 +106,7 @@ bool CB3AICar::Prepare()
     if (!r->progress.Driver().Prepare())
         return false;
     m_planner.m_73c = 20.0f;
-    m_planner.m_oncomingWait = krStartGap;
+    m_planner.m_oncomingWait = krOncomingLanePeriod;
     m_planner.m_oncomingTimeLeft = 0.0f;
     m_planner.m_1f2 = true;
     m_planner.m_oncomingAllowed = false;
@@ -126,13 +126,13 @@ void CB3AICar::Update()
         m_planner.m_oncomingTimeLeft -= g_frameTime;
         if (m_planner.m_oncomingTimeLeft < 0.0f) {
             m_planner.m_oncomingAllowed = false;
-            m_planner.m_oncomingWait = krStartGap;
+            m_planner.m_oncomingWait = krOncomingLanePeriod;
         }
     } else {
         m_planner.m_oncomingWait -= g_frameTime;
         if (m_planner.m_oncomingWait < 0.0f) {
             m_planner.m_oncomingAllowed = true;
-            m_planner.m_oncomingTimeLeft = krStartGap;
+            m_planner.m_oncomingTimeLeft = krOncomingLanePeriod;
         }
     }
     CB3RaceCar::Update();
@@ -328,7 +328,7 @@ void CPlannedCar::UpdateOutOfRange()
         track = seg->m_track;
         const CRoadNode *link = &track->m_nodes[node];
         if (link->m_seg[0] == 0xFF || !g_roadSegs[link->m_seg[0]].m_track->ClearAhead(link->m_next[0], 1)) {
-            ((CAILaneView *)seg)->Right0(node, &dir);
+            ((CAILaneView *)seg)->OutwardLeft(node, &dir);
             AiNormalise(dir);
             m.row[3] += dir * (0.0f - (r->progress.carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_trackDataTables[4])[((const unsigned short *)track->m_points)[node * 2]]))));
             goto placed;
@@ -339,7 +339,7 @@ void CPlannedCar::UpdateOutOfRange()
         track = seg->m_track;
         const CRoadNode *link = &track->m_nodes[node];
         if (link->m_seg[1] == 0xFF || !g_roadSegs[link->m_seg[1]].m_track->ClearAhead(link->m_next[1], 1)) {
-            ((CAILaneView *)seg)->Right1(node, &dir);
+            ((CAILaneView *)seg)->OutwardRight(node, &dir);
             AiNormalise(dir);
             m.row[3] += dir * (0.0f - (r->progress.carWidth * 0.5f + dir.Dot(Vec4Sub(m.row[3], ((const CVec4 *)g_trackDataTables[4])[((const unsigned short *)track->m_points)[n * 2 + 1]]))));
         }
@@ -452,10 +452,10 @@ void CB3AICar::CheckSunkBelowRoad()
         float y = (edgeA - edgeB) * acrossShare + edgeB;
         r->progress.roadHeight = r->Position().y - y;
         float diff = r->progress.roadHeight - r->progress.car->m_wheels[0].m_radius;
-        if (diff > -krGapAhead) {
+        if (diff > -krRoadDepthAllowed) {
             r->progress.lastGoodSlice = (unsigned short)r->progress.slice;
             r->progress.framesBelowRoad = 0;
-        } else if (-krGapBehind > diff) {
+        } else if (-krRoadDepthSunk > diff) {
             if (++r->progress.framesBelowRoad > 60) {
                 ResetCarInSlice(r->progress.lastGoodSlice - 8, 0, r);
                 r->progress.framesBelowRoad = 0;
@@ -559,12 +559,12 @@ void CPlannedCar::OnSetActive(bool active)
 }
 
 // FUNCTION: 0x001716d0
-// How far apart a and b are sideways: |(a - b) . right|, both flattened (a's right vector,
+// How far apart a and b are sideways: |(a - b) . left|, both flattened (the vector to a's left,
 // used as-is when it has no horizontal length).
 float CarGapOther(const CRacer *a, const CRacer *b)
 {
     CVec4 diff = Vec4Sub(a->Position(), b->Position());
-    CVec4 dir = a->Right();
+    CVec4 dir = a->Left();
     dir.y = 0.0f;
     diff.y = 0.0f;
     CVec4 u;
@@ -572,6 +572,6 @@ float CarGapOther(const CRacer *a, const CRacer *b)
         dir.Normalise();
         u = dir;
     } else
-        u = a->Right();
+        u = a->Left();
     return Abs(diff.Dot(u));
 }

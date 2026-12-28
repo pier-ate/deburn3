@@ -14,7 +14,7 @@ enum EGameMode
     GAMEMODE_CAR_VIEWER   = 4
 };
 
-// CEventRequest::m_rules[0], also called g_gameSubMode: the kind of a single event (the switch of SetupMultiRace, eventrecords.cpp).
+// CEventRequest::m_rules[0], also called g_gameSubMode: the kind of a single event (the switch of SetupSingleEvent, eventrecords.cpp).
 enum ESingleEvent
 {
     SINGLE_RACE        = 0,

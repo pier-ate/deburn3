@@ -273,7 +273,7 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     ((CGraphicsManager *)self)->m_currentView = 0;
     ((CGraphicsManager *)self)->m_currentView2 = 0;
     v->m_mirrored = 0;
-    v->m_hudWideBar = 0;
+    v->m_splitSideBySide = 0;
     *(SVec2f *)&v->m_screenLast = *(SVec2f *)&v->m_screenOffset;
     // must be set group by group, the second group first
     g_blurTune.f10 = 0.18357098f;
@@ -422,7 +422,7 @@ void CGraphicsManager::SetSplitViews()
     first.y = 0;
     first.x = 0;
     float aspect, windowScale;
-    if (!m_hudWideBar) {
+    if (!m_splitSideBySide) {
         int w = m_width;
         int h = m_height;
         int half = h / 2;

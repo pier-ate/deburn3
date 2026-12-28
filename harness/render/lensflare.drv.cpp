@@ -19,7 +19,7 @@ extern int g_flareFrame;
 CFlareQuadVertex g_flareQuad[4];                    // this, g_flareVerts and g_flareSunVerts: flarevertices.cpp's
 CGraphicsManager g_graphicsManager;
 extern bool g_flareBehind;
-CVec2 g_flareScreen, g_flareProj;  extern float g_flareSizeY;  extern float g_flareSizeX;  extern float g_flareInvFov;  extern float g_flareAspect;
+CVec2 g_flareScreen, g_flareProj;  extern float g_sunHalfWidth;  extern float g_flareSize;  extern float g_flareInvFov;  extern float g_flareAspect;
 extern int g_flareWidth;  extern int g_flareHeight;
 CVec4 g_flareSunA, g_flareSunB;
 CVec4 g_flareA, g_flareP;

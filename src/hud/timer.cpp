@@ -45,7 +45,7 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool hideAtEnd)
     CHudView *view = &m_owner->players[m_player].view;
     int pool = m_poolId;
     m_progress = &g_raceState.racerPool[player].progress;
-    m_blink = hideAtEnd;
+    m_hideAtEnd = hideAtEnd;
     for (int i = 0; i < NUM_SPRITES; i++) {
         CHudSprite *root = m_root;
         m_sprites[i] = view->AllocSprite(pool, root);
@@ -69,13 +69,13 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool hideAtEnd)
 }
 
 // FUNCTION: 0x0005a5d0
-// Once the racer has finished, the timer goes on with the first one that has not.
+// If the racer is a pursuer (online Road Rage), the timer goes on with the first one that is not.
 void CB3HUDTimer::Update(float dt)
 {
-    if (m_progress->finished) {
+    if (m_progress->isPursuer) {
         for (int i = 0; i < g_raceState.numRacers; i++) {
             CRacer *racer = g_raceState.racers[i];
-            if (!racer->progress.finished) {
+            if (!racer->progress.isPursuer) {
                 m_progress = &racer->progress;
                 break;
             }
@@ -87,7 +87,7 @@ void CB3HUDTimer::Update(float dt)
 
 // FUNCTION: 0x0005a640
 // Writes the time; in the last 11 seconds its colour flashes once a second. It is hidden without a time limit (below 0), and with
-// m_blink (which does not make it blink) in the last two seconds.
+// m_hideAtEnd in the last two seconds.
 void CB3HUDTimer::Refresh()
 {
     CONV_STACK_THIS();
@@ -119,7 +119,7 @@ void CB3HUDTimer::Refresh()
     CVec2 pos(m_sprites[LABEL]->pos.x - 4.0f, krHudPanelHeight);
     m_sprites[TIME]->SetText(&pos, &pivot, &colour, &colour2, 56.0f, 1.25f, m_text, 0x61, FLT_MAX);
 
-    if ((m_blink && t < 2.0f) || m_progress->timeLimit < 0.0f)
+    if ((m_hideAtEnd && t < 2.0f) || m_progress->timeLimit < 0.0f)
         ((CHudPoolRec *)view->pools)[pool].flags = ((CHudPoolRec *)view->pools)->flags | 1;
     else
         ((CHudPoolRec *)view->pools)[pool].flags = ((CHudPoolRec *)view->pools)->flags & ~1;

@@ -67,7 +67,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     UseVec(c, a);
 
     // Rows from a quaternion (0x12D3E, 0x12E33).
-    g_v[1] = QuatRight(g_v[i]);
+    g_v[1] = QuatLeft(g_v[i]);
     g_v[2] = QuatUp(g_v[i]);
 
     // rgba.Set(colour): lea ecx,[colour]; lea esi,[rgba]; call (0x2C6AC/0x2C6B9).

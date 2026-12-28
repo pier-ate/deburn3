@@ -99,7 +99,7 @@ void CB3MyBurnoutProfileSaveState::OnMessage(int msg, int a, int b, int c)
             ConfirmNameEntry(flow);
             return;
         case CFeFade::RESULT_KEYBOARD_LEFT:
-            ScreenFinishLoadStep(flow);
+            CancelNameEntry(flow);
             return;
         case SAVEEVENT_DEVICE_ERROR:  ProcessSavePageCardEvent(flow, SAVEEVENT_DEVICE_ERROR); return;
         }

@@ -8,7 +8,7 @@
 #include "vehicle/entitytable.h"
 #include "vehicle/looseobjects.h"       // CCrashObj, CLooseBodyPart
 
-// A driving traffic car (CB3TrafficVehicle) as AddCrashedCar sees it; it is not crashed, despite both names.
+// A driving traffic car (CB3TrafficVehicle) as AddTrafficCar sees it; it is not crashed, despite the name.
 struct CCrashCar
 {
     char          pad00[0x70];
@@ -22,7 +22,7 @@ struct CCrashCar
 struct CVec2;
 float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *tB,
                              const CVec2 *r, const CVec2 *s, CVec2 *outA, CVec2 *outB);
-void InitCrashSlot(CEntitySlot *slot);                  // 0x00114270 (slot=EAX)
+void UpdateSlotBounds(CEntitySlot *slot);                  // 0x00114270 (slot=EAX)
 void LinkSlot(CEntityTable *table, int index);          // 0x00111AC0 (table=EAX, index=ECX)
 
 // One record per crashed traffic car (12 bytes each, at 0x0064AF64), here with the car that crashed it.

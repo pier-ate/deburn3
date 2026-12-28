@@ -253,8 +253,8 @@ void CB3AftermathComponent::Release()
         FreeBlockAt(t->m_dict->m_layers, t->m_bannerText, t->m_layerA);
         t->m_bannerText = 0;
     }
-    t->FreeSprites();
-    t->FreeAll();
+    t->FreeTexts();
+    t->FreeIcons();
     m_active = false;
 }
 
@@ -281,10 +281,10 @@ static __forceinline void RestartSprite(CFeSprite *spr, unsigned char state)
 static __forceinline void CopyRects(CFeTallyObj *t, int i, const CFeSpriteDef *sp)
 {
     const int *r = (const int *)sp;
-    ((int *)&t->m_v[0][i])[0] = r[0];
-    ((int *)&t->m_v[0][i])[1] = r[1];
-    ((int *)&t->m_v[1][i])[0] = r[2];
-    ((int *)&t->m_v[1][i])[1] = r[3];
+    ((int *)&t->m_textRest[0][i])[0] = r[0];
+    ((int *)&t->m_textRest[0][i])[1] = r[1];
+    ((int *)&t->m_textRest[1][i])[0] = r[2];
+    ((int *)&t->m_textRest[1][i])[1] = r[3];
 }
 
 // The sound of bonus `mode` (1-7).
@@ -323,22 +323,22 @@ static __forceinline void TallySetParent(CFeTallyObj *t, int parent)
 // The centre row shows `text` (TALLYMODE_POINTS of FeTallySetMode).
 static __forceinline void TallyShowCentre(CFeTallyObj *t, int parent, const wchar_t *text)
 {
-    if (!t->m_sprite[0] && text)
+    if (!t->m_textSprites[0] && text)
         t->ShowCentre(parent, false, text);
-    CopyRects(t, 0, t->m_sprite[0]);
+    CopyRects(t, 0, t->m_textSprites[0]);
     t->m_text[0] = text;
     t->m_textStartTime = g_audioTime;
     t->m_pulsing[0] = 1;
     t->m_turnedBright[0] = 0;
     t->m_turnedBack[0] = 0;
-    t->m_banner = 1;
+    t->m_centred = 1;
 }
 
 // The left and right rows show `text` and `text2` (TALLYMODE_POINTS_PAIR).
 static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_t *text, const wchar_t *text2)
 {
     for (int i = 0; i < 2; i++) {
-        if (!t->m_sprite[i]) {
+        if (!t->m_textSprites[i]) {
             if (i == 0) {
                 if (!text)
                     continue;
@@ -349,7 +349,7 @@ static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_
                 t->ShowRight(parent, false, text2);
             }
         }
-        CopyRects(t, i, t->m_sprite[i]);
+        CopyRects(t, i, t->m_textSprites[i]);
         if (i == 0)
             t->m_text[i] = text;
         else
@@ -358,7 +358,7 @@ static __forceinline void TallyShowPair(CFeTallyObj *t, int parent, const wchar_
         t->m_pulsing[i] = 1;
         t->m_turnedBright[i] = 0;
         t->m_turnedBack[i] = 0;
-        t->m_banner = 0;
+        t->m_centred = 0;
     }
 }
 
@@ -368,7 +368,7 @@ struct STallySide { int row, player; };     // TALLYSTEP_PAY_BONUSES' loop posit
 static __forceinline void TallyShowPrompt(CFeTallyObj *t, int parent, const wchar_t *text)
 {
     TallySetParent(t, parent);
-    t->FreeSprites();
+    t->FreeTexts();
     ShowPrompt(t, text, 4, &kTallyWhite);
 }
 
@@ -489,8 +489,8 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         CFeTallyObj *t = TallyOf(w);
         int parent = t->m_root;
         TallySetParent(t, parent);
-        t->FreeSprites();
-        t->Rebuild(parent, texture);
+        t->FreeTexts();
+        t->ShowIcon(parent, texture);
         PlayModeCue(arg);
         return;
     }
@@ -500,8 +500,8 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         CFeTallyObj *t = TallyOf(w);
         int parent = t->m_root;
         TallySetParent(t, parent);
-        t->FreeSprites();
-        t->RebuildPair(leftTexture, parent, rightTexture);
+        t->FreeTexts();
+        t->ShowIconPair(leftTexture, parent, rightTexture);
         PlayModeCue(arg);
         PlayModeCue(extra);
         return;
@@ -512,8 +512,8 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         CFeTallyObj *t = TallyOf(w);
         int parent = t->m_root;
         TallySetParent(t, parent);
-        t->FreeSprites();
-        t->RebuildPair(leftTexture, parent, rightTexture);
+        t->FreeTexts();
+        t->ShowIconPair(leftTexture, parent, rightTexture);
         TallySetParent(t, TallyLayer(w));
         t->m_pairMeeting = 1;
         g_sfx.PlayTallySwoosh(1.0f, 1.0f);
@@ -528,11 +528,11 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             int i = 0;
             if (texture) {
                 do {
-                    RestartSprite((CFeSprite *)t->m_extra[i], TALLYFX_GLOW);
+                    RestartSprite((CFeSprite *)t->m_icons[i], TALLYFX_GLOW);
                 } while (++i < 2);
             } else {
                 do {
-                    STallySprite *icon = (STallySprite *)t->m_extra[i];
+                    STallySprite *icon = (STallySprite *)t->m_icons[i];
                     if (icon) {
                         icon->anim.state = TALLYFX_GLOW | TALLYFX_RING;
                         icon->anim.ringed = 1;
@@ -545,7 +545,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
             TallySetParent(t, t->m_root);
             int i = 0;
             do {
-                STallySprite *icon = (STallySprite *)t->m_extra[i];
+                STallySprite *icon = (STallySprite *)t->m_icons[i];
                 if (icon) {
                     icon->anim.state = TALLYFX_GLOW | TALLYFX_RING;
                     icon->anim.ringed = 1;
@@ -573,7 +573,7 @@ void __stdcall TallyStartRow(int type, CB3AftermathComponent *w, int arg, int ex
         TallySetParent(t, t->m_root);
         int i = 0;
         do {
-            RestartSprite((CFeSprite *)t->m_extra[i], TALLYFX_GLOW);
+            RestartSprite((CFeSprite *)t->m_icons[i], TALLYFX_GLOW);
         } while (++i < 2);
         int &counted = w->m_countedIcon;
         counted++;
@@ -669,8 +669,8 @@ void CB3AftermathComponent::ResetTally()
         t->m_dict->Free(t->m_layerA, t->m_bannerText);
         t->m_bannerText = 0;
     }
-    t->FreeSprites();
-    t->FreeAll();
+    t->FreeTexts();
+    t->FreeIcons();
 }
 
 // FUNCTION: 0x000b69e0

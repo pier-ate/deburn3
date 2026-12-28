@@ -14,7 +14,7 @@ typedef _D3DGAMMARAMP D3DGAMMARAMP;
 typedef _D3DVIEWPORT8 D3DVIEWPORT8;
 struct SFeCell { float a, b; bool c; };                         // frontend/online/boardinput.h
 struct S2dScratch { float raw[0x1FC0 / 4]; };                   // cg1/twod.h
-struct SStreamGroupLevel { float master, volume; };             // cg1/audioengine.h
+struct SStreamGroupLevel { float frequencyScale, volume; };             // cg1/audioengine.h
 struct CVehicleStats { int raw[0xB0 / 4]; };                    // physics/vehiclestats.h
 struct SDomeVert { float x, y, z; unsigned diffuse; float u, v, u2, v2; };      // render/skydome.cpp
 struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; };    // render/lensflare.cpp

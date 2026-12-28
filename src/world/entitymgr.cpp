@@ -164,7 +164,7 @@ struct CB3WrongWayWall
     CRoadSeg      *seg;                 // +0x24CC the anchor
     unsigned short node;                // +0x24D0
     int            lastSplit;           // +0x24D4 the track slice of the anchor
-    bool           fadeIn;              // +0x24D8 the wall is drawn
+    bool           visible;              // +0x24D8 the wall is drawn
     bool           nearPlayer;          // +0x24D9 the player is within 6 slices: the wall can be hit
 
     void GatherWalls(int player);       // 0x1AB820 (this=ECX, ret 4)
@@ -180,7 +180,7 @@ bool PrepareWrongWayWall(void *buf)
     b->vertCount = 0;
     b->count = 0;
     b->nearPlayer = false;
-    b->fadeIn = false;
+    b->visible = false;
     b->lastSplit = -1;
     memset(b->quad, 0, sizeof(b->quad));
     memset(b->tri, 0, sizeof(b->tri));
@@ -540,10 +540,10 @@ behind:
 measured:
     if (dist > 20.0f) {
         wallColour.w = 0.0f;
-        fadeIn = false;
+        visible = false;
     } else {
         wallColour.w = ClampFi((20.0f - dist) * 0.05f, 0.0f, 0.2f);
-        fadeIn = racer->progress.crashing == 0;
+        visible = racer->progress.crashing == 0;
     }
     // Walk to the outermost lane on side 0 (left), then back 15 nodes.
     CRoadSeg *rs = seg;
@@ -665,7 +665,7 @@ void SetBlendMode(int mode);                                // 0x43D40 (mode=EAX
 void RenderWrongWayWall(CB3WrongWayWall *walls)
 {
     CB3WrongWayWall *buffer = walls;
-    if (buffer->fadeIn && buffer->vertCount > 0) {
+    if (buffer->visible && buffer->vertCount > 0) {
         BeginDebugDraw();
         BindDrawTexture(0);
         SetBlendMode(0);

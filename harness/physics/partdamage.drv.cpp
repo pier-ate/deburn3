@@ -19,8 +19,8 @@ extern int g_partSlotTable[];                     // 0x003EBFAC
 extern int g_partPairTable[];                     // 0x003EBF8C
 void __stdcall UpdateWearLevel(SCarPartFx *fx);     // 0x12EBA0 (fx on the stack, ret 4)
 PIN_FUNC(UpdateWearLevel);
-void __stdcall BlendPartSkin(void *record);       // 0x12B390 (record = fx on the stack, ret 4)
-PIN_FUNC(BlendPartSkin);
+void __stdcall MovePartsWithBones(void *record);       // 0x12B390 (record = fx on the stack, ret 4)
+PIN_FUNC(MovePartsWithBones);
 float g_breakerRandScale;                   // 0x0054F46C
 // 0x005A8284, 0x005A82A4
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
@@ -186,7 +186,7 @@ static __declspec(noinline) void CallBind(SCarPartFx *fx, SCarDefinition *def, S
 }
 static __declspec(noinline) void CallPlay(CPartEffects *e, CCarEntity *car, int a, int b, float t)
 {
-    e->PlayEffect(car, *(CgsID *)&e->m_a, 1.0f, t);     // 0x23db4: this=EBX, car=EAX, push 0.5f; push 1.0f
+    e->DentBody(car, *(CgsID *)&e->m_a, 1.0f, t);     // 0x23db4: this=EBX, car=EAX, push 0.5f; push 1.0f
 }
 static __declspec(noinline) void CallIK(CPartFx *fx, float a, float t, int sel)
 {
@@ -241,7 +241,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     PosePart(fx, 0);
     g_sinkI += part;
     g_sinkP = (int)fx;
-    ((CPartEffects *)fx)->FlashPart((CCarEntity *)out, part, a, t);   // 0x23d89: this=ESI, car=EAX
+    ((CPartEffects *)fx)->BendPart((CCarEntity *)out, part, a, t);   // 0x23d89: this=ESI, car=EAX
     for (int k = 0; k < n; k++) {           // 0x12b280: push edi; push ebx; mov ecx,4; mov eax,esi; call
         switch (sel) {
         case 0: fx->SwingType2(0, a, t); break;

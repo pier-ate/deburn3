@@ -9,9 +9,9 @@
 // 0x0010C550: kind byte 0, 1 or 2. Callers 0x111CD0 (twice, x = a slot byte at +0x242A / an EBX record).
 bool CrashKindIsLow(const unsigned char *kind);
 // 0x0010C570: x[+0x19] && x[+0x18] (bytes). Caller 0x10DD20 (x=EDI).
-bool CrashPairBytesSet(const unsigned char *x);
+bool HitSideOfHeavy(const unsigned char *x);
 // 0x0010C590: x[+0x0C] && x[+0x14] (dwords). Caller 0x10DD20 (x=EDI).
-bool CrashPairPtrsSet(const int *x);
+bool BothHitAtCorners(const int *x);
 
 // ---- src/vehicle/entitytable.cpp ----
 // 0x00114F30: this=EAX, two stack pointers (two stack CVec4 outputs in 0x113960), ret 8.
@@ -48,7 +48,7 @@ bool CrashPairPtrsSet(const int *x);
 // 0x001839E0: EBX (forwarded to 0x183BD0), one stack dword, ret 4.   0x00186E70: ECX, one stack dword, ret 4.
 // 0x00182920 FxSpawnImpact: EAX, seven stack dwords, ret 0x1C.        0x0017F7E0: two stack dwords, ret 8.
 // 0x00182AB0: many registers + stack, ret 0x1C (aligned frame).
-// 0x00183140 SpawnParticlesAlongLine (corona.h): kind=ECX, tbl=EAX, six stack dwords, ret 0x1C.
+// 0x00183140 SpawnBits (corona.h): kind=ECX, tbl=EAX, six stack dwords, ret 0x1C.
 // 0x00187E40 SFxHitCar::SpawnBodyScrapeSparks (corona.h): this=EAX, two stack dwords, ret 8.
 
 #endif

@@ -74,7 +74,7 @@ struct __declspec(align(16)) CCamRig
     // 0x159D60: this on the stack, mode=EAX, owner=ECX, pos=EDX, the rest on the stack, ret 0x18.
     void Start(int mode, CRigOwner *owner, const CVec4 *pos, int aim, float fov, int aspect, int stream, bool onCrossLine);
     void Resume(float aspect);                                      // 0x15A030 (this=EDI, ret 4; the caller pushes the raw dword)
-    void UpdateLookPoint();                                         // 0x15A710
+    void PlaceByAngle();                                         // 0x15A710
     void Export(CCamOut *out);                                      // 0x15B100
 };
 typedef char CheckSize_CCamRig[sizeof(CCamRig) == 0xE0 ? 1 : -1];
@@ -107,22 +107,22 @@ public:
 typedef char CheckSize_CB3BehaviourCluster[sizeof(CB3BehaviourCluster) == 0x1F0 ? 1 : -1];
 
 // 0x15B320: the camera in EAX, dt in XMM5 (caller-pop); glides the rig towards the goal.
-void CamReseed(CB3BehaviourCluster *cam, float dt);
-extern float g_camDampTime;                                           // 0x3F713C (1.0): CamReseed's damping time
+void GlideToGoal(CB3BehaviourCluster *cam, float dt);
+extern float g_camDampTime;                                           // 0x3F713C (1.0): GlideToGoal's damping time
 
 extern float g_camFovMin;                                           // 0x003F7128 (25.0)
 extern float g_camFovMax;                                           // 0x003F712C (90.0)
 extern float g_camDeadZoneSideA;                                             // 0x3F7110 (0.3) Resume/Prepare: how far to the side the car may be before the camera turns, as a share of the field of view; m_aim 1, 3
 extern float g_camDeadZoneUpA;                                              // 0x3F7114 (0.1) the same up and down
-extern float g_camScanSpeedA;                                         // 0x3F7118 (15.0) metres the picture shows at the car, m_aim 1
+extern float g_camShownWidthA;                                         // 0x3F7118 (15.0) metres the picture shows at the car, m_aim 1
 extern float g_camDeadZoneSideB;                                             // 0x3F711C (0.1) m_aim 2
 extern float g_camDeadZoneUpB;                                              // 0x3F7120 (0.1) m_aim 2
-extern float g_camScanSpeedB;                                         // 0x3F7124 (40.0) m_aim 2
+extern float g_camShownWidthB;                                         // 0x3F7124 (40.0) m_aim 2
 extern float g_camFovBlend;                                         // 0x3F7130 (0.2)
 // 0x159C90: basis=EAX, dir=ECX, angle=XMM1, out/height on the stack, caller-pop. Transforms
 // (dir->w * sin(angle), height, dir->w * cos(angle)) by the basis rows 0-2 with dir as the origin row, into *out.
 // Must keep the order of the parameters, for the caller 0x15A970.
 void Solve(CVec4 *out, const CVec4 *dir, const CMatrix *basis, float angle, float height);
-float __stdcall SlopeAngle(float rise, float run);                            // 0x159C10
+float __stdcall FovToShow(float rise, float run);                            // 0x159C10
 
 #endif

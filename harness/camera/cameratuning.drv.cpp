@@ -70,7 +70,7 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 }
 #endif
 CB3BehaviourOffset g_shot;
-CVec4F g_camRight(1.0f, 0.0f, 0.0f, 0.0f);      // 0x00414AD0
+CVec4F g_camAxisX(1.0f, 0.0f, 0.0f, 0.0f);      // 0x00414AD0
 extern float g_camMountFov;            // 0x003F7214
 // CRT x87 pow intrinsic (st1 ^ st0); the harness links no CRT. It clobbers EAX/ECX/EDX and the XMM
 // registers like the real one (Update 0x15E550 calls it through 0x244E9C).
@@ -95,7 +95,7 @@ extern float g_camMountSpeedMax;  extern float g_camMountPull;  extern float g_c
 // esc416: render/normaliselook_real.h here took 0x15F5E0 1021 -> 1012 but 0x162440 83 -> 143: kept opaque.
 static void *volatile g_normEscape;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
-void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_crashedTraffic, &g_numCrashedTraffic, &g_trafficSystem, g_trafficDrivers };
+void *volatile harness_escape_mount[] = { &g_camAxisX, &g_camMountFov, g_crashedTraffic, &g_numCrashedTraffic, &g_trafficSystem, g_trafficDrivers };
 CB3BehaviourRaceCarFollow g_mountCam;
 CB3BehaviourRotate g_chase;
 
@@ -176,9 +176,9 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
     return result;
 }
 
-// 0x1744F0 AILaneRight2 (i=AX, view=ESI, out=EDI: the game's body is a frameless leaf reading all three).
+// 0x1744F0 AILaneForward (i=AX, view=ESI, out=EDI: the game's body is a frameless leaf reading all three).
 CVec4F g_vecUp(0.0f, 1.0f, 0.0f, 0.0f); // 0x0040A8C0
-bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
+bool AILaneForward(CAILaneView *v, unsigned short i, CVec4 *out)
 {
     // the matched body of src/ai/aiplanner.cpp (mvploop86: the callee-saved v/out homes need this shape)
     unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
@@ -314,14 +314,14 @@ CRoadSegView * __fastcall WalkLanesToFindPosition(unsigned short idxHint, unsign
 }
 PIN_FUNC(WalkLanesToFindPosition);
 // 0x174610 / 0x174680 (ai/b3aicar.road.cpp), called from the V02 shot (0x15F5E0): v=ECX, i=EAX, out on the stack.
-bool CAILaneView::Right0(unsigned short i, CVec4 *out)
+bool CAILaneView::OutwardLeft(unsigned short i, CVec4 *out)
 {
     CONV_STACK(out);
     g_sink = i + (int)this;
     g_fp();
     return true;
 }
-bool CAILaneView::Right1(unsigned short i, CVec4 *out)
+bool CAILaneView::OutwardRight(unsigned short i, CVec4 *out)
 {
     CONV_STACK(out);
     g_sink = i + (int)this + 1;
@@ -330,7 +330,7 @@ bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 }
 // 0x174580 (ai/aiplanner): i=EAX, v=ESI, out=EDI, caller-pop.
 // esc362: the matched body of src/ai/aiplanner.cpp (the sum + g_fp() form had i=EAX v=EDX out on the stack).
-bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
+bool AILaneBackward(unsigned short i, CAILaneView *v, CVec4 *out)
 {
     unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
     if (a == b) {

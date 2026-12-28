@@ -45,16 +45,16 @@ struct CTrafficCar
     CLaneLimits  *gapTable;                 // +0x38 the gaps to other cars that it keeps, or 0
     unsigned short sidePointA;                // +0x3C the point beside it on the lane to its left (0xFFFF = none)
     unsigned short sidePointB;                // +0x3E and to its right
-    unsigned char m_owner;              // +0x40 the vehicle that has turned off in front of it and that it gives way to, 0xFF = none
+    unsigned char m_leavingVehicle;              // +0x40 the vehicle that has turned off in front of it and that it gives way to, 0xFF = none
     unsigned char path;                 // +0x41 index into g_paths
     unsigned char sidePathA;                 // +0x42 the lane to its left,
     unsigned char sidePathB;                 // +0x43 to its right; 0xFF = none
     unsigned char carInFront;               // +0x44 the car in FRONT on the lane (further along it), 0xFF = none
     unsigned char carFollowing;                // +0x45 the car that FOLLOWS on the lane, 0xFF = none
     unsigned char mode;                 // +0x46 1 driving, 2 stopping at a line, 3 held up by the car in front, 4 frightened
-                                        //       by a racer or a wreck, 5 held up by m_owner, 6 slower, 7 faster than the lane
+                                        //       by a racer or a wreck, 5 held up by m_leavingVehicle, 6 slower, 7 faster than the lane
     unsigned char gapTableSlot;                 // +0x47
-    unsigned char exitOffset;                 // +0x48 how many lanes it still has to move over (CRoadNode::PickOffset; 1 also for a turn), 0 = it stays on its lane
+    unsigned char lanesToExit;                 // +0x48 how many lanes it still has to move over (CRoadNode::PickOffset; 1 also for a turn), 0 = it stays on its lane
     unsigned char index;                 // +0x49 index of this car (g_trafficFrames)
     unsigned char driverIndex;                 // +0x4A
     unsigned char m_flags;              // +0x4B (CARFLAG_*)
@@ -79,7 +79,7 @@ enum
     TRAFFICCAR_OFF        = 0,
     TRAFFICCAR_HELD_UP    = 3,          // by the car in front
     TRAFFICCAR_FRIGHTENED = 4,          // by a racer or a wreck
-    TRAFFICCAR_GIVING_WAY = 5,          // to m_owner
+    TRAFFICCAR_GIVING_WAY = 5,          // to m_leavingVehicle
     TRAFFICCAR_SLOWER     = 6,          // than its lane
     TRAFFICCAR_FASTER     = 7
 };

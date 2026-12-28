@@ -6,7 +6,7 @@
 #include "camera/camerarig.h"           // CCamOut, CMatrix
 
 #include "core/vec4init.h"
-extern CVec4F g_camRight;               // 0x00414AD0 (1, 0, 0, 0)
+extern CVec4F g_camAxisX;               // 0x00414AD0 (1, 0, 0, 0)
 extern float g_camMountFov;             // 0x003F7214 (90.0)
 extern float g_camFramesPerSec;         // 0x003F720C (60.0) Update: damping steps per second
 extern float g_camMountFovHigh;         // 0x003F7210 (110.0) Update: fov at full boost (m_boostRamp 1)

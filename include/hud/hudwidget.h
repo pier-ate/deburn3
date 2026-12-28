@@ -264,7 +264,7 @@ void HudDrawAftertouchDPad(CHudSprite *spr, void *ctx);              // 0x0004FC
 
 // Texture binding for HUD batches is the 2D library's Set2DTexture (include/cg1/twod.h; the same
 // inline is in 0x4FCA0 and 0x1C1A60).
-extern CTexture *g_boostTexture;        // 0x004607C0
+extern CTexture *g_aftertouchTexture;        // 0x004607C0
 
 // Flush the 2D queue in a blend mode: another name for Set2DMode 0x001C82E0 (cg1/twod.h). For the polygon
 // 0x001C7710 use Draw2DTexturedStrip (cg1/twod.h).

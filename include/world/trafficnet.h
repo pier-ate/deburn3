@@ -51,7 +51,7 @@ inline void SetSlotBit(unsigned *bits, unsigned char n)
     bits[word] |= 1 << (n % 32);
 }
 
-extern unsigned char g_trafficLaneMask[0x3E80];          // 0x00494F00 the lane record at each point of all lanes, 0xFF = none
+extern unsigned char g_trafficLaneCars[0x3E80];          // 0x00494F00 the lane record at each point of all lanes, 0xFF = none
 extern unsigned char g_edgeBits[];                      // 0x00498D80 for each of these points two bits: in the stretch of player 0, 1
 
 // A vehicle that can appear on the track (0x18 bytes).
@@ -128,7 +128,7 @@ public:
     signed char     m_numModels;            // +0x34450
     char            m_pad34451[3];
     float           m_racerDist[6][254];    // +0x34454 distance from each racer to each traffic car (g_trafficRacerDist)
-    unsigned char   m_racerFlag[6][254];    // +0x35C24 per racer the m_numInRange vehicles in range of it (CB3TrafficVehicle::m_index)
+    unsigned char   m_inRangeIndices[6][254];    // +0x35C24 per racer the m_numInRange vehicles in range of it (CB3TrafficVehicle::m_index)
     unsigned char   m_aiNearCarIds[6][0x19];       // +0x36218
     unsigned char   m_nearCarIds[6][8];          // +0x362AE
     char            m_pad362DE[0x362E0 - 0x362DE];
@@ -152,7 +152,7 @@ public:
     unsigned char   m_removedRingHead;      // +0x36398 place of the oldest driver of the queue in m_removedRing
     unsigned char   m_removedRingPos;       // +0x36399 and of the next one
     char            m_pad3639A[0x3639C - 0x3639A];
-    unsigned char  *m_laneMask;             // +0x3639C 0x3E80 bytes (g_trafficLaneMask): no mask, the car at each point of all lanes, 0xFF = none (g_laneCars)
+    unsigned char  *m_laneCars;             // +0x3639C 0x3E80 bytes (g_trafficLaneCars): the car at each point of all lanes, 0xFF = none (g_laneCars)
     float           m_nextSectionTime;                // +0x363A0 when the next set of figures begins: its race time,
     unsigned short  m_nextSectionSlice;                // +0x363A4 or slice of the track
     unsigned char   m_nextSectionLap;                // +0x363A6 and lap
@@ -167,7 +167,7 @@ public:
     unsigned char   m_section;                // +0x363B1 the set of figures that comes next (CTrafficData::sections)
     unsigned char   m_stage;                // +0x363B2 step of the change to it: ETrafficStage
     unsigned char   m_sub;                  // +0x363B3 and how many of its pieces of lanes are done
-    unsigned char   m_laneChoice[3];        // +0x363B4 the loads that trailers carry on this track (RandomLane)
+    unsigned char   m_trailerLoads[3];        // +0x363B4 the loads that trailers carry on this track (RandomTrailerLoad)
     unsigned char   m_timedSections;        // +0x363B7 TRAFFICDATA_TIMED_SECTIONS: the next set of figures begins at a time
     unsigned char   m_scripted;             // +0x363B8 TRAFFICDATA_SCRIPTED: the cars start from the nodes' schedules
     unsigned char   m_hasEdgeBits;          // +0x363B9 two local players: g_edgeBits tells their stretches apart
@@ -195,12 +195,12 @@ public:
     void QueueFreeDriver(CB3TrafficVehicle *d);               // 0x1A41A0 (this=EAX, d=ECX)
     void QueueRemoved(CB3TrafficVehicle *d);               // 0x1A41F0 (this=EAX, d=ECX)
     CB3TrafficVehicle *TakeFreeDriver();                                // 0x1A38F0 (this=EDX)
-    unsigned char RandomLane();                         // 0x1A30B0 (this=ECX)
+    unsigned char RandomTrailerLoad();                         // 0x1A30B0 (this=ECX)
     CTrafficCar *AdvanceRouteCursor();                          // 0x1A3A10 (this=EAX)
     void FreeRoute(CTrafficCar *route);                 // 0x1A3A80 (this=ECX, route=EAX)
     void ReleaseCar(CB3TrafficVehicle *car, bool restart); // 0x1A3970 (this=ESI, car=EAX, ret 4)
     void SetModelCrashValue(struct SVehicleKey key, int slot);   // 0x1A2860 (this and the key by value on the stack, ret 0x10)
-    bool StepLaneChoice(int value, int idx);            // 0x1A33B0 (this=ESI, ret 8)
+    bool StepRacerSection(int value, int idx);            // 0x1A33B0 (this=ESI, ret 8)
     void SetModelCrashValues();                            // 0x1A2770 (this=ESI)
     bool UpdateLoad();                                  // 0x1A13F0 (this=EAX): the traffic load state machine (CB3World::Prepare step), true when done
     bool UpdateModelLoad();                             // 0x1A4260 (this on the stack, ret 4): steps the .btv traffic model loads, true when done

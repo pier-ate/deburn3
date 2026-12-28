@@ -931,7 +931,7 @@ void __stdcall FillCarouselEntries(CB3CarouselComponent *w)
         countA = 10;
         break;
     case FEICONKIND_SIGNATURE:
-        for (countA = 0; countA < 20; countA++)     // must count in countA itself; goalDone
+        for (countA = 0; countA < 20; countA++)     // must count in countA itself; signatureDone
             a[countA].unlocked = a[countA].drawUnlocked = prof[0x433 + countA];
         break;
     }

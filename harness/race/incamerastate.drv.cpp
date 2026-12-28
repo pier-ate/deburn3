@@ -1,6 +1,6 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/race/incamerastate.cpp.
-// p557: the OnMessage draft (0x168380) is visible; its callees (CChaseState::Setup, the blend Start, ArmTimer,
+// p557: the OnMessage draft (0x168380) is visible; its callees (CChaseState::Setup, the blend Start, StartScreenFlash,
 // the audio calls, CB3PlayerCameraManager helpers other than SetActiveBehaviour) stay unresolved.
 #include "race/playerflow.h"
 #include "race/incamerastate.h"

@@ -88,7 +88,7 @@ static int  g_det1, g_det2;
 float       g_sink3;
 
 // 0x12B280: this=ESI, car=EAX, three stack arguments, ret 0xC.
-void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float duration)
+void CPartEffects::BendPart(CCarEntity *car, int part, float intensity, float duration)
 {
     CONV_STACK(part); CONV_STACK(intensity); CONV_STACK(duration);
     m_car = car;
@@ -100,7 +100,7 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
 
 // 0x12AD60: this=EBX, car=EAX, four stack arguments, ret 0x10.
 // (NOT yet reproduced: this lands in EDI/ESI here; see docs/research/wave4-gameplay.md.)
-void CPartEffects::PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration)
+void CPartEffects::DentBody(CCarEntity *car, CgsID id, float intensity, float duration)
 {
     CONV_STACK(id); CONV_STACK(intensity); CONV_STACK(duration);
     m_b = car;

@@ -13,7 +13,7 @@ static volatile int g_s301;
 static volatile float g_f301;
 void *volatile harness_escape_p301[] = { &g_raceState, g_slotCars };
 // 0x12B390: one stack argument, ret 4.
-void __stdcall BlendPartSkin(void *record)
+void __stdcall MovePartsWithBones(void *record)
 {
     CONV_STACK(record);
     g_s301 = (int)record;

@@ -70,17 +70,17 @@ struct __declspec(align(16)) CAIBehaviour
     char   m_pad43[0x44 - 0x43];
     CRacer *m_owner;                    // +0x44 the racer that behaves so
     CRacer *m_target;                   // +0x48
-    float  m_flashTime;                 // +0x4C time left of the horn signal; then the wait before the next
-    float  m_flashStep;                 // +0x50 time to the next pattern bit
-    unsigned m_flashPattern;            // +0x54 bit 0 = CRaceProgress::hornOn, rotated every 0.05 s
-    bool   m_flashing;                  // +0x58
+    float  m_hornTime;                 // +0x4C time left of the horn signal; then the wait before the next
+    float  m_hornStep;                 // +0x50 time to the next pattern bit
+    unsigned m_hornPattern;            // +0x54 bit 0 = CRaceProgress::hornOn, rotated every 0.05 s
+    bool   m_hornSignal;                  // +0x58
 
     inline void Reset();
     bool Start(CRacer *owner);          // 0x169490 (ai/aibehaviourstart; this=ECX, owner=EAX, ret AL)
     void Update();                      // 0x169540 (ai/aibehaviour; this=EAX; the per-frame state machine)
     void UpdateGaps();                  // 0x16A7D0 (ai/aibehaviour; this=EAX)
-    void StartFlash(int mode);          // 0x16A830 (this=ESI, mode=EAX)
-    void UpdateFlash();                 // 0x16A8C0 (this=EAX)
+    void StartHornSignal(int mode);          // 0x16A830 (this=ESI, mode=EAX)
+    void UpdateHornSignal();                 // 0x16A8C0 (this=EAX)
     bool TryAttack();                   // 0x16A950 (this=ESI, ret AL)
 };
 

@@ -45,16 +45,16 @@ const float krTextHeightShare = 0.9f;
 const float krTextGap         = 10.0f;
 const float krButtonGap       = 16.0f;
 const float krPairGap         = 20.0f;
-const float krShortTime       = 60.0f;
-const float krLongTime        = 120.0f;
-const float krSlideDistance   = 320.0f;
-const float krFadeDistance    = 160.0f;
+const float krKind2Gap       = 60.0f;
+const float krKind3Gap        = 120.0f;
+const float krFlagGap   = 320.0f;
+const float krLastLineDistance    = 160.0f;
 const float krLowTarget       = 70.0f;
 const float krHighTarget      = 90.0f;
-const float krFadeInTime      = 1.0f;
+const float krLinesFadeTime      = 1.0f;
 const float krShowTime        = 3.0f;
 const float krFullFade        = 1.0f;
-const float krFadeOutTime     = 0.1f;
+const float krEndWaitTime     = 0.1f;
 extern const float krHintTextHeights[12] = { 28.0f, 28.0f, 36.0f, 48.0f, 25.0f, 25.0f, 22.0f, 22.0f, 40.0f, 28.0f, 120.0f, 24.0f }; // 0x00396384, by kind
 extern const int knHintColours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; // 0x003963B4: g_feFade colour index per kind
 
@@ -272,15 +272,15 @@ void CB3CreditsComponent::UpdateScroll(int arg)
         m_endTime -= dt;
         if (m_endTime <= 0.0f) {
             m_state = STATE_FADE;
-            m_endTime = krFadeInTime;
-            g_widgetMgr.m_background.m_fadeTime = (float)g_creditsMovieTime * 0.001f + krFadeInTime;
+            m_endTime = krLinesFadeTime;
+            g_widgetMgr.m_background.m_fadeTime = (float)g_creditsMovieTime * 0.001f + krLinesFadeTime;
         }
         break;
     case STATE_FADE: {
         m_endTime -= dt;
         float alpha = m_endTime;
         if (alpha <= 0.0f) {
-            m_endTime = krFadeOutTime;
+            m_endTime = krEndWaitTime;
             m_state = STATE_END;
             alpha = 0.0f;
         }
@@ -350,23 +350,23 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
                 unsigned short next = g_c518Table[i].style;
                 unsigned long nextKind = next & CREDIT_KIND;
                 if (nextKind == 2) {
-                    height += krShortTime;
+                    height += krKind2Gap;
                 } else if (1 == nextKind) {
                     height += krPairGap;
                 } else if (nextKind == 3) {
-                    height += krLongTime;
+                    height += krKind3Gap;
                 } else if (nextKind == 7) {
                     height += krTextGap;
                 } else if (nextKind == 5) {
                     height += krButtonGap;
                 }
                 if (next & CREDIT_GAP_BEFORE) {
-                    height += krSlideDistance;
+                    height += krFlagGap;
                 }
             }
         }
         if (style & CREDIT_GAP_AFTER) {
-            height += krSlideDistance;
+            height += krFlagGap;
         }
         if (style & CREDIT_DOUBLE_SPACE) {
             height = krHintTextHeights[kind] * krTextHeightShare + height;
@@ -413,7 +413,7 @@ CGt2dFrame *CB3CreditsComponent::AddLine(unsigned short style, int id)
     }
     if (++m_nextLine >= 0x2C2) {
         m_nextLine = -1;
-        m_endTime = krFadeDistance / m_speed;
+        m_endTime = krLastLineDistance / m_speed;
     }
     return ret;
 }

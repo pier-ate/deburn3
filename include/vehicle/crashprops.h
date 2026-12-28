@@ -31,7 +31,7 @@ struct CCrashProp
     char           padD0[0x160 - 0xD0];
     CCrashState    m_state;             // +0x160
 
-    CVec4 GetVec() const;               // 0x10C520 (this=ECX, result in EAX)
+    CVec4 GetDirection() const;               // 0x10C520 (this=ECX, result in EAX)
 };
 
 struct CEntityTable;
@@ -115,8 +115,8 @@ bool __stdcall DebugCrashEffect(int flags, const CVec4 *otherBox, SCrashModeObj 
 // steers a crashed traffic car towards its target car and throws it into a spin when it is close; or rolls one that slides.
 void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, CRandom *rng, float dt);
 
-// What an entity slot (CEntitySlot) is here: m_state its type, SLOTTYPE_.
-struct SCrashPartRef { char m_state; char pad01[0xB]; CPoolCar *m_car; };   // +0x0C the car, a racer's (CVehicle) or a wreck
+// What an entity slot (CEntitySlot) is here: type its type, SLOTTYPE_.
+struct SCrashPartRef { char type; char pad01[0xB]; CPoolCar *m_car; };   // +0x0C the car, a racer's (CVehicle) or a wreck
 // The contact (CSlotContact) as 0x10E690 reads it: the point, the strength of the hit at +0x20 and the two slots that touched.
 struct SCrashHit
 {
@@ -134,7 +134,7 @@ void __stdcall HandleCrashingVehicleVehicleCollision(CRandom *rng, SCrashHit *hi
 // One 0x3C-byte record (the table's +0x110 array; +0x20 is the float ClearRecordSpeed/0x10DD20 call f[0]).
 struct CCrashSlotRec
 {
-    int   quadrant, kind, quadA, edgeA, quadB, edgeB;   // what each is: SMvpCrashRec in src/vehicle/crashprops.cpp
+    int   ends, kind, sideA, cornerA, sideB, cornerB;   // what each is: SMvpCrashRec in src/vehicle/crashprops.cpp
     bool  side, hard, fast;
     int   otherType;
     float time, f24, f28, f2c;          // time left, seconds added to it, time it must still wait, 0.25

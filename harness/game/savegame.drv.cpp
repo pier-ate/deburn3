@@ -48,7 +48,7 @@ extern const CStateEntry g_memCardSlaveStates[7] = {       // q13x: src/profile/
 };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-extern int g_loadRetry;  // g_saveLoadPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_saveLoadResult: defined in src/game/savegame.cpp (tools/datadefs.py)
+extern int g_loadSlotsDone;  // g_preSaveCheckPending: defined in src/game/savegame.cpp (tools/datadefs.py)  // g_preSaveSlotsDone: defined in src/game/savegame.cpp (tools/datadefs.py)
 #include "common/soundmgrstorage.h"     // g_soundMgr 0x0040B310
 // Its virtuals (the object needs the vtable); not called here.
 void CSoundMgr::PauseAll() {}

@@ -53,7 +53,7 @@ public:
     CgsID m_tracks[kTourRounds];        // +0x30
     int   m_score[kTourPlayers];          // +0x58 this round's score, by player (or pair), like the next two
     int   m_total[kTourPlayers];          // +0x78 the score of all rounds
-    char  m_count[kTourPlayers];          // +0x98 cars crashed in all rounds
+    char  m_carsCrashed[kTourPlayers];          // +0x98 cars crashed in all rounds
     char  m_order[kTourPlayers];          // +0xA0 player by position, the highest total first
     char  m_lastOrder[kTourPlayers];      // +0xA8 the same before the round now played
     unsigned char m_round;              // +0xB0

@@ -116,7 +116,7 @@ void CB3OfflineRoadRageLogic::Update()
         bool restarted = false;
         bool canStopMusic = true;
         g_musicSongFlags |= 4;
-        g_musicPlayer.m_fade = g_sfxScaleD;
+        g_musicPlayer.m_fade = g_eventMusicFadeScale;
         g_musicOn = true;
         if (prevMusicMode != MUSICMODE_RACE) {
             g_musicPlayer.m_mode = MUSICMODE_RACE;
@@ -453,7 +453,7 @@ void CB3OfflineRoadRageLogic::OnPlayerCarDeath(CRacer *racer)
     int slot = racer->progress.slot;
     CSlotCar *car = g_slotCars[slot].car;
     StartCrashOfRaceCar(&g_crashActionDirector, car, slot, 0, 0);
-    car->FireAirRamWithDirection(10, 0.3f, &((CCarEntity *)car)->m_matrix->row[1]);
+    car->FireAirRamWithDirection(RAM_REAR | RAM_RIGHT, 0.3f, &((CCarEntity *)car)->m_matrix->row[1]);
     ((CCarEntity *)car)->m_damage->pending |= 0x18;
 }
 

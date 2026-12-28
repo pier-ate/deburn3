@@ -161,7 +161,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEntitySlot *s, CEntitySlot *
     if (s->CanCollide(t->obj ? t : s))
         g_sink = 4;
     g_sink = CollideKind(t, s);
-    g_entityTable.AddCrashedCar(car);
+    g_entityTable.AddTrafficCar(car);
 }
 
 // 0x1A39B0: mgr=EAX, car=EBX (kept direct: no aligned locals here).
@@ -287,10 +287,10 @@ void CCarEntity::ApplyImpulse(const CVec4 &force, const CVec4 &point)
     g_p227Out = point;
 }
 // h5v: no PIN_FUNC (a pinned target saves EDI / ESI at the entry; the game does it late: 0x1135E0 48 -> 11).
-void __stdcall HandleCarContact(void *world, CSlotContact *pair);
+void __stdcall LooseObjectTrafficResponse(void *world, CSlotContact *pair);
 extern "C" __declspec(dllexport) void HarnessEntry14(void *world, CSlotContact *pair)
 {
-    HandleCarContact(world, pair);
+    LooseObjectTrafficResponse(world, pair);
 }
 
 // ---- p236_veh: 0x111340 AddBodyPart (callers 0x1231F1, 0x125A7B, 0x125AFF: push b; push a; push car; push g_carMgr) ----
@@ -315,7 +315,7 @@ extern "C" __declspec(dllexport) void HarnessEntry525(CCarView *car, bool a, boo
 // 0x114270: slot=EAX (callers 0x110A46 ..., 0x111659).
 extern "C" __declspec(dllexport) void HarnessEntry16(CEntitySlot *s)
 {
-    InitCrashSlot(s);
+    UpdateSlotBounds(s);
 }
 
 // ---- callees of 0x114910 ----
@@ -391,7 +391,7 @@ void StartTrafficCrashing(CRecordTable *table, ICrashSlotOwner *owner, int index
 }
 // 0x17DA40 (state=EAX, car=EDI, obj and hit on the stack, ret 8).
 // The real body (src/fx/crashcount.cpp) with its inlined BreakerFindCar.
-void *volatile harness_escape_breaker[] = { g_breakerIdBase };
+void *volatile harness_escape_breaker[] = { g_trafficCrashValues };
 void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit)
 {
     for (int i = 0; i < state->m_numCars; i++) {
@@ -400,7 +400,7 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
     }
     state->m_hit[state->m_numCars] = hit;
     state->m_cars[state->m_numCars] = (int)car;
-    state->m_carValues[state->m_numCars] = g_breakerIdBase[*(unsigned char *)(obj + 0x176)];
+    state->m_carValues[state->m_numCars] = g_trafficCrashValues[*(unsigned char *)(obj + 0x176)];
     state->m_numCars++;
 }
 // 0x1A06F0 (this on the stack, ret 4), 0x1A0600 (this=EAX), 0x1A75A0 (this=ECX), 0x1A3970 (this=ESI, car=EAX, restart on the stack).

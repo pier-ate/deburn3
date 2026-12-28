@@ -367,7 +367,7 @@ void DrawBoostBarTrack(float glow, unsigned frame, CHudSprite *spr, float x)
     }
 }
 
-// SinCosVec (0x48680) inline, as in DrawBoostGlow's star. The whole vector is returned, z and w unset.
+// SinCosVec (0x48680) inline, as in DrawBoostMessage's star. The whole vector is returned, z and w unset.
 static __forceinline CVec4 SinCosVecInl(float a)
 {
     CVec4 r;
@@ -1105,8 +1105,8 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
     Set2DStateA(0);
     Set2DMode(1);
     DrawBoostFlameParticles(&kFlameSparks.first.x, spr, f->front, 20, f->m_clock, small);
-    if (0.0f < f->m_shade) {
-        DrawBoostSprite(spr, flags[1], f->m_shade);
+    if (0.0f < f->m_halo) {
+        DrawBoostSprite(spr, flags[1], f->m_halo);
     }
     if (0.0f < y) {
         if (y < unit) {
@@ -1114,15 +1114,15 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
         }
         DrawBoostFlameBody(spr, y, f->m_clock);
         DrawBoostFlameTiles(y, f->m_clock, spr);
-        DrawBoostFlameTongues(spr, f->m_glow, f->m_clock, y);
+        DrawBoostFlameTongues(spr, f->m_burnIn, f->m_clock, y);
         DrawBoostFlameGlow(spr, y, f->m_clock);
     }
     Set2DMode(0);
 }
 
 // FUNCTION: 0x0004b1c0
-// The sprite of a pop-up message, untinted. `flames` is really the message (SBoostMsg) that DrawBoostGlow gets as its context.
-void CBoostSprite::InitGlow(const CVec2 &at, const CVec2 &pivot, CBoostFlames *flames)
+// The sprite of a pop-up message, untinted. `flames` is really the message (SBoostMsg) that DrawBoostMessage gets as its context.
+void CBoostSprite::InitMessage(const CVec2 &at, const CVec2 &pivot, CBoostFlames *flames)
 {
     *(CBoostFlames **)&u = flames;
     CVec4 white;
@@ -1133,17 +1133,17 @@ void CBoostSprite::InitGlow(const CVec2 &at, const CVec2 &pivot, CBoostFlames *f
     pos = at - pivot * kMessageSize;
     size = kMessageSize;
     colour = white;
-    draw = DrawBoostGlow;
+    draw = DrawBoostMessage;
 }
 
 extern C2DTexture *g_boostPipTex;       // 0x00460940 the pips (left half) and the star (right half)
 
-// FUNCTION: 0x0004b280 BoostGlowLayout
+// FUNCTION: 0x0004b280 BoostMessageLayout
 // Lays out the text of a pop-up message as glyph rectangles (two corners and two UVs each) in g_2dCorners / g_2dUVs, starting at
 // `pos`, the font scaled by 26 * scale; returns the number of rectangles.
-int BoostGlowLayout(SBoostMsg *const *msg, const CVec2 *pos, const CVec2 *scale)
+int BoostMessageLayout(SBoostMsg *const *msg, const CVec2 *pos, const CVec2 *scale)
 {
-    const unsigned short *text = (const unsigned short *)(*msg)->_pad04;
+    const unsigned short *text = (const unsigned short *)(*msg)->text;
     unsigned short ch = *text;
     SMvpFont *font = MVP_FONT;
     CVec2 *corners = g_2dCorners;
@@ -1175,7 +1175,7 @@ static __forceinline CVec2 Negate(const CVec2 &a)
     return CVec2(0.0f - a.x, 0.0f - a.y);
 }
 
-// Small changes of a vector. They must go through functions: written out, the operands of the sums and products in DrawBoostGlow
+// Small changes of a vector. They must go through functions: written out, the operands of the sums and products in DrawBoostMessage
 // come in another order.
 static __forceinline void FlipX(CVec2 &v)
 {
@@ -1186,13 +1186,13 @@ static __forceinline void AddX(CVec2 &v, float dx)
     v.x += dx;
 }
 
-// FUNCTION: 0x0004b4d0 DrawBoostGlow
+// FUNCTION: 0x0004b4d0 DrawBoostMessage
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in
 // the sign shadow colour at the shadow offset +- its spread, four black copies at +- the spread, then each glyph
 // as a 4-point strip shaded left to right from the HUD text colour (pale yellow) to colourLo (yellow). Then, with a level > 0,
 // one pip per level after the text (the last one scaled by pipScale) and, while starFade > 0, a star spinning at angle
 // starAngle after the pips (alpha * starFade).
-void DrawBoostGlow(CHudSprite *spr, void *ctx)
+void DrawBoostMessage(CHudSprite *spr, void *ctx)
 {
     SBoostMsg *msg = *(SBoostMsg **)ctx;
     CVec2 scale = CVec2(kInvTextArea.x, kInvTextArea.y) * spr->size;
@@ -1212,7 +1212,7 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
             black.w = spr->colour.w * spr->colour.w;
             shadow.w = shadow.w * black.w;
             Set2DTexture((C2DTexture *)MVP_FONT->texture);
-            n = BoostGlowLayout((SBoostMsg *const *)ctx, &spr->pos, &scale);
+            n = BoostMessageLayout((SBoostMsg *const *)ctx, &spr->pos, &scale);
             // four shadow copies at offset +- spread, then four black ones at +- spread (spread.x flipped after each pass)
             int passes = 2;
             do {
@@ -1337,15 +1337,15 @@ void CBoostFlames::Reset()
     m_clock = 0.0f;
     m_barLength = 0.0f;
     m_fill = 0.0f;
-    m_shade = 0.0f;
-    m_glow = 0.0f;
+    m_halo = 0.0f;
+    m_burnIn = 0.0f;
     m_cueTime = 0.0f;
     m_barState[0] = false;
     m_barState[1] = false;
     m_barState[2] = false;
     m_small = false;
     m_lastEarned = 0.0f;
-    m_time = 0.0f;
+    m_dueParticles = 0.0f;
     m_level = 0.0f;
     m_frontIndex = 0;
     m_52c = 0;
@@ -1358,7 +1358,7 @@ static __forceinline void InitBoostMsg(SBoostMsg *m, int textIndex)
     m->level = -1;
     m->spr = 0;
     m->next = 0;
-    m->_pad04 = text;
+    m->text = text;
     m->pipScale = 1.0f;
     m->starAngle = 0.0f;
     m->starFade = 0.0f;
@@ -1368,7 +1368,7 @@ static __forceinline void InitBoostMsg(SBoostMsg *m, int textIndex)
 static __forceinline void InitBoostMsg0(SBoostMsg *m, int textIndex)
 {
     int text = (int)g_textBank->strings[textIndex];
-    m->_pad04 = text;
+    m->text = text;
     m->spr = 0;
     m->next = 0;
     m->pipScale = 1.0f;
@@ -1380,7 +1380,7 @@ static __forceinline void InitBoostMsg1(SBoostMsg *m, int textIndex)
 {
     int text = (int)g_textBank->strings[textIndex];
     m->spr = 0;
-    m->_pad04 = text;
+    m->text = text;
     m->next = 0;
     m->level = -1;
     m->pipScale = 1.0f;
@@ -1401,7 +1401,7 @@ bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool glow, bool b2,
     }
     AdjustScalingForSplitScreen();
     CHudView *view = &m_owner->players[m_player].view;
-    m_glow = glow;
+    m_showMessages = glow;
     m_ref = &g_raceState.racerPool[player].progress;
     m_flamePool = m_poolId + 1;
     m_flame = view->AllocSprite(m_flamePool, m_root);
@@ -1498,7 +1498,7 @@ static __forceinline float LerpRange(float a, float b, float t)
 // FUNCTION: 0x0004c390 ?Animate@CB3HUDBoostBar@@QAEXM@Z
 // One frame of the bar: its length (segments = boost level + 1, in quarters), the level-change mode +0x53A (1: a segment
 // lost, a burst of 20 back particles; 2: a segment gained) with its sounds and the gain shake, the fill, the strength of the
-// halo (m_shade) and of the flame (m_glow), the front particles while the bar fills or the car boosts (16 per second), and
+// halo (m_halo) and of the flame (m_burnIn), the front particles while the bar fills or the car boosts (16 per second), and
 // the flame sprite's slide.
 // The statement order matters in many places, and `m_cueTime = -0.5f` must stand in both branches.
 void CB3HUDBoostBar::Animate(float dt)
@@ -1598,11 +1598,11 @@ void CB3HUDBoostBar::Animate(float dt)
         m_flames.m_fill = 0.0f;
     }
     if (prog->boostBar.m_boosting || rising) {
-        m_flames.m_glow = dt * krBurnInRate + m_flames.m_glow;
-        if (1.0f < m_flames.m_glow)
-            m_flames.m_glow = 1.0f;
-        m_flames.m_time = dt * krSparkRate + m_flames.m_time;
-        if (1.0f <= m_flames.m_time) {
+        m_flames.m_burnIn = dt * krBurnInRate + m_flames.m_burnIn;
+        if (1.0f < m_flames.m_burnIn)
+            m_flames.m_burnIn = 1.0f;
+        m_flames.m_dueParticles = dt * krSparkRate + m_flames.m_dueParticles;
+        if (1.0f <= m_flames.m_dueParticles) {
             do {
                 CBoostFlameParticle *p = &m_flames.front[m_flames.m_frontIndex];
                 p->time = m_flames.m_clock;
@@ -1620,23 +1620,23 @@ void CB3HUDBoostBar::Animate(float dt)
                 p->_pad14[0] = spin * -31.415928f;
                 if (++m_flames.m_frontIndex == 20)
                     m_flames.m_frontIndex = 0;
-                m_flames.m_time -= 1.0f;
-            } while (1.0f <= m_flames.m_time);
+                m_flames.m_dueParticles -= 1.0f;
+            } while (1.0f <= m_flames.m_dueParticles);
         }
     } else {
         m_flame->pos = m_flamePos;
-        m_flames.m_glow = m_flames.m_glow - dt * 2.0f;
-        if (m_flames.m_glow < 0.0f)
-            m_flames.m_glow = 0.0f;
+        m_flames.m_burnIn = m_flames.m_burnIn - dt * 2.0f;
+        if (m_flames.m_burnIn < 0.0f)
+            m_flames.m_burnIn = 0.0f;
     }
     if (rising || m_ref->boostBar.m_earned > m_flames.m_lastEarned) {
-        m_flames.m_shade = dt * krHaloFadeInRate + m_flames.m_shade;
-        if (1.0f < m_flames.m_shade)
-            m_flames.m_shade = 1.0f;
+        m_flames.m_halo = dt * krHaloFadeInRate + m_flames.m_halo;
+        if (1.0f < m_flames.m_halo)
+            m_flames.m_halo = 1.0f;
     } else {
-        m_flames.m_shade = m_flames.m_shade - dt * krHaloFadeOutRate;
-        if (m_flames.m_shade < 0.0f)
-            m_flames.m_shade = 0.0f;
+        m_flames.m_halo = m_flames.m_halo - dt * krHaloFadeOutRate;
+        if (m_flames.m_halo < 0.0f)
+            m_flames.m_halo = 0.0f;
     }
     m_flames.m_lastEarned = m_ref->boostBar.m_earned;
     m_flame->pos = m_flamePos + CVec2(shake.x, 0.0f);
@@ -1644,11 +1644,11 @@ void CB3HUDBoostBar::Animate(float dt)
 
 extern float g_nearMissChainTime;           // 0x003F73D0 (5.0)
 
-// InitGlow must be called through this wrapper: called directly from a function with vector locals it gets fewer of its
+// InitMessage must be called through this wrapper: called directly from a function with vector locals it gets fewer of its
 // parameters in registers.
 static __forceinline void BoostMsgInitGlowW(CBoostSprite *spr, const CVec2 &at, const CVec2 &pivot, CBoostFlames *flames)
 {
-    spr->InitGlow(at, pivot, flames);
+    spr->InitMessage(at, pivot, flames);
 }
 
 // FUNCTION: 0x0004d130 ?UpdateBoostMessage@CB3HUDBoostBar@@QAE_NHPBUSBoostMsgSrc@@MM@Z
@@ -1665,15 +1665,15 @@ bool CB3HUDBoostBar::UpdateBoostMessage(int idx, const SBoostMsgSrc *src, float 
     bool created = false;
     signed char level = -1;
     bool had = old != 0;
-    if (src->kind) {
-        if (src->t0 >= least) {
+    if (src->active) {
+        if (src->value >= least) {
             level = src->levelA;
             active = true;
             if (m->level > level)
                 m->level = -1;
             goto update;
         }
-    } else if (src->t1 >= least) {
+    } else if (src->lastValue >= least) {
         level = src->levelB;
     }
     if (!had)
@@ -1691,7 +1691,7 @@ update:
         m->starFade = 0.0f;
     } else if (active) {
         if (idx == 2) {
-            m->starAngle = (1.0f - (m_ref->time - src->y) / g_nearMissChainTime) * krLastStarSpinRate * dt + m->starAngle;
+            m->starAngle = (1.0f - (m_ref->time - src->time) / g_nearMissChainTime) * krLastStarSpinRate * dt + m->starAngle;
             m->starFade = 1.0f;
         } else {
             m->starAngle = krStarRollRate * dt + m->starAngle;
@@ -1806,7 +1806,7 @@ void CB3HUDBoostBar::Update(float dt)
 {
     CONV_ALIGN_NEED();
     Animate(dt);
-    if (m_glow)
+    if (m_showMessages)
         MessagesUpdate(dt);
 }
 

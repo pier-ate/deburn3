@@ -15,7 +15,7 @@ g_boostSpriteTex,struct CTexture; CTexture *g_boostSpriteTex;
 g_boostTileTex,struct CTexture; CTexture *g_boostTileTex[30];
 g_boostWidget0,class CB3HUDBoostBar { public: char m[0x6b0]; }; CB3HUDBoostBar g_boostWidget0;
 g_boostWidget1,class CB3HUDBoostBar { public: char m[0x6b0]; }; CB3HUDBoostBar g_boostWidget1;
-g_buttonWidget,class CB3HUDLap { public: char m[0x34]; }; CB3HUDLap g_buttonWidget;
+g_impactTimeWidget,class CB3HUDLap { public: char m[0x34]; }; CB3HUDLap g_impactTimeWidget;
 g_carCursorArrowSizeData,struct SVec2Init { public: char m[0x20]; }; SVec2Init g_carCursorArrowSizeData;
 g_calculatedData,struct CB3ProfileCalculatedData { public: char m[0x278]; }; CB3ProfileCalculatedData g_calculatedData;
 g_countdownWidget,class CB3HUDCrashTimer { public: char m[0x38]; }; CB3HUDCrashTimer g_countdownWidget;

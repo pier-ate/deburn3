@@ -48,7 +48,7 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_ssClob();
     g_ssSink[7] = (int)dst + (int)fmt;
 }
-void ShowPrompt6Off() { g_ssSink[27]++; g_ssClob(); }
+void ShowSaveSlotChoice() { g_ssSink[27]++; g_ssClob(); }
 void StartPreSaveCheck() { g_ssSink[21]++; g_ssClob(); }
 void SwitchSaveFlow() { g_ssSink[28]++; g_ssClob(); }
 void HideHintWidget() { g_ssSink[24]++; g_ssClob(); }

@@ -141,7 +141,7 @@ bool __stdcall PrepareRoadRageResultsPage(int mask, CB3RoadRageResultsPage *scre
 // caller's dead msg and removes the calls and the msg stores from 0x6A130 (175); the game keeps them (8).
 struct SResultMsg
 {
-    unsigned char m_tag, finished, retired, playerFinished;                      // +0x00
+    unsigned char m_tag, isPursuer, retired, playerFinished;                      // +0x00
     int           finishReason, time, bestLapTime, takedowns, m_14, crashDamage, carsCrashed, crashMultiplier, cashBonus;
     unsigned char crashPickups, scoreStolen, pad2a[2];                         // +0x28
     int           crashTotal;                                         // +0x2C
@@ -158,13 +158,13 @@ struct SResultRec
     unsigned char crashPickups, scoreStolen, pad96[2];                         // +0x94
     int           crashTotal;                                         // +0x98
     char          pad9c[4];
-    unsigned char finished, retired, playerFinished;                             // +0xA0
+    unsigned char isPursuer, retired, playerFinished;                             // +0xA0
 };
 void PackResult(SResultMsg *m, const SResultRec *r)
 {
     SResultMsg *d = m;
     d->m_tag = 1;
-    d->finished = r->finished;
+    d->isPursuer = r->isPursuer;
     d->retired = r->retired;
     d->playerFinished = r->playerFinished;
     d->finishReason = r->finishReason;

@@ -40,7 +40,7 @@
 #include "core/conv.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
-extern const int kInviteChoiceTextIds[4] = { TEXT_RANK_NO_RESTRICTION, TEXT_RANK_WITHIN_1000, TEXT_RANK_WITHIN_2000, TEXT_RANK_WITHIN_5000 };   // 0x00393524
+extern const int kRankLimitTextIds[4] = { TEXT_RANK_NO_RESTRICTION, TEXT_RANK_WITHIN_1000, TEXT_RANK_WITHIN_2000, TEXT_RANK_WITHIN_5000 };   // 0x00393524
 const float krHelpTextHeight = 26.0f;
 
 const CVec2 kHelpPosition(320.0f, 352.0f);                              // 0x00405170
@@ -152,7 +152,7 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     m_bodies[0].shortened = m_nameItemText;
     SetMenuBody(&m_bodies[1], g_textBank->strings[TEXT_GAME_PASSWORD], m_passwordText, 1, OPTION_FIELD);
     m_bodies[1].shortened = m_passwordItemText;
-    SetMenuBody(&m_bodies[2], g_textBank->strings[TEXT_RANK_LIMIT], kInviteChoiceTextIds, 4, OPTION_CHOICE);   // 0x393524
+    SetMenuBody(&m_bodies[2], g_textBank->strings[TEXT_RANK_LIMIT], kRankLimitTextIds, 4, OPTION_CHOICE);   // 0x393524
     SetMenuRange(&m_bodies[3], g_textBank->strings[TEXT_PLAYER_LIMIT], &m_minPlayers, OPTION_RANGE);
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, &m_bodies[0]);
     unsigned char type = g_widgetMgr.m_vOptionsSelect.Items()[2].kind;
@@ -271,7 +271,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         case ROW_PASSWORD:
             m_state = STATE_PASSWORD_KEYBOARD;
             w.Show(true, 0);
-            w.SetAllowableCharacters(TEXT_LETTERS_MAIL);
+            w.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
             w.m_maxLength = 0x11;
             w.SetTextUtf8(m_passwordUtf8, false);
             break;

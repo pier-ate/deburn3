@@ -12,7 +12,7 @@ CVec2          g_hudAnchors[9], g_hudSlideDirs[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
 void *volatile harness_escape_hudTextures = &g_hudTextures;   // written elsewhere in the game (the HUD set-up loads it)
-CTexture *g_2dTexture, *g_2dBoundTexture;  extern CTexture *g_boostTexture;
+CTexture *g_2dTexture, *g_2dBoundTexture;  extern CTexture *g_aftertouchTexture;
 unsigned int   g_2dBatchCount;
 
 extern int g_hudIconTextures[];

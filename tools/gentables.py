@@ -39,8 +39,8 @@ TABLES = [
     # g7: int tables that were `extern` only (read through an unresolved zero stand-in in ltcgfull:
     # 0xBFCB0 / 0x71000 `[eax*4 + 0x10000000]`)
     ("g_vehicleCategory", 0x39FEA8, 67, "i32", "src/camera/vehiclecategory.inc"),
-    ("g_carNameIds", 0x3A03F8, 67, "i32", "src/camera/carnameids.inc"),
-    ("g_carDescIds", 0x3A0508, 67, "i32", "src/camera/cardescids.inc"),
+    ("g_carEarnedTextIds", 0x3A03F8, 67, "i32", "src/camera/carearnedtextids.inc"),
+    ("g_carEarnedTitleIds", 0x3A0508, 67, "i32", "src/camera/carearnedtitleids.inc"),
     # h8p: the same for IsCarEarned 0x1CBC0 (matched in its harness, 4 rows off in the whole-program link)
     ("g_carClass", 0x3A01D8, 67, "i32", "src/camera/carclass.inc"),
     ("g_carRank", 0x3A02E8, 67, "i32", "src/camera/carrank.inc"),

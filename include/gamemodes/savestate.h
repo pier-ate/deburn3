@@ -103,7 +103,7 @@ class CB3MCSlaveSavingState : public CState
 public:
     virtual void OnMessage(int msg, int context, int a, int b);   // 0x22040
 
-    int m_fileOpen;                     // +0x18 SetState's argument: nonzero = make the file anew (all callers pass 1); nothing is open yet
+    int m_recreateFile;                     // +0x18 SetState's argument: nonzero = make the file anew (all callers pass 1)
     enum                                // what is done as soon as the device has finished the step before
     {
         STEP_WRITE    = 1,

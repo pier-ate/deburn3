@@ -512,7 +512,7 @@ void UpdateBoostSound(CRacer *racer, CVehicleAudio *va)
     params.pos.y = r->Position().y;
     params.pos.z = r->Position().z;
     float boost = r->progress.boostBar.m_fill / g_boostBarSizes[3];
-    params.range = ((1.0f - boost) * 0.4f + 0.7f) * (float)va->m_boostLoopSound->m_data->m_sampleRate;  // the frequency: higher as the bar empties
+    params.frequency = ((1.0f - boost) * 0.4f + 0.7f) * (float)va->m_boostLoopSound->m_data->m_sampleRate;  // the frequency: higher as the bar empties
     // The roar: silent below an eighth of the bar, 0.75 at a half; there it falls back to 0.375 (as the game has it), and rises
     // to 0.75 at three quarters and 1 at the full bar.
     float v = 0.0f;
@@ -999,21 +999,21 @@ bool CEngineLayers::Load()
 }
 
 // FUNCTION: 0x0013dca0
-// The tyre sounds of a car: the wheels of the right and of the left side each sound from a place 3 m to that side. The
-// two side products must be taken into vectors of their own first.
+// The tyre sounds of a car: the wheels of the left and of the right side each sound from a place 3 m to that side. The
+// two side products (the same vector, to the left) must be taken into vectors of their own first.
 void CEngineLayers::Update(const CRacer *racer)
 {
     const CRacer *r = racer;
     bool isLocalPlayer = r->progress.kind == RACERKIND_PLAYER;
     CCarEntity *car = g_slotCars[r->progress.slot].car;
-    // The front and the last wheel of each side.
+    // The front and the last wheel of each side, the left one first.
     const void *wheels[2][2] = { { &car->m_wheels[1], &car->m_wheels[car->m_numWheels - 1] },
                                  { &car->m_wheels[0], &car->m_wheels[car->m_numWheels - 2] } };
     CVec4 pos[2];
-    CVec4 right = r->Right() * g_layerScaleB;
-    CVec4 left = r->Right() * g_layerScaleB;
-    pos[0] = Vec4Add(Vec4Add(r->Position(), right), r->At() * g_layerScaleA);
-    pos[1] = Vec4Add(Vec4Sub(r->Position(), left), r->At() * g_layerScaleA);
+    CVec4 toLeft = r->Left() * g_layerScaleB;
+    CVec4 offRight = r->Left() * g_layerScaleB;     // taken off
+    pos[0] = Vec4Add(Vec4Add(r->Position(), toLeft), r->At() * g_layerScaleA);
+    pos[1] = Vec4Add(Vec4Sub(r->Position(), offRight), r->At() * g_layerScaleA);
     UpdateLayerGroup(wheels[0], this, car->m_speed, &m_voices[0], &pos[0], 1, m_slip, r->progress.crashing, isLocalPlayer, car->m_gearbox.m_gear == -1);
     UpdateLayerGroup(wheels[1], this, car->m_speed, &m_voices[3], &pos[1], 0, &m_slip[2], r->progress.crashing, isLocalPlayer, car->m_gearbox.m_gear == -1);
 }

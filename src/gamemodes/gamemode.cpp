@@ -160,8 +160,8 @@ void DetachNextPart(CRacer *racer)
         }
         if (part >= 0 && CarDamage(car)->m_partState[part] == PART_ATTACHED) {
             if (car->m_driverKind == DRIVERKIND_LOCAL)
-                CarEffects(car)->FlashPart(car, part, 1.0f, krPartEffectTime);
-            CarEffects(car)->PlayEffect(car, *(const CgsID *)&racer->progress.carIdLow, 1.0f, krPartEffectTime);
+                CarEffects(car)->BendPart(car, part, 1.0f, krPartEffectTime);
+            CarEffects(car)->DentBody(car, *(const CgsID *)&racer->progress.carIdLow, 1.0f, krPartEffectTime);
             char &state = CarDamage(car)->m_partState[part];
             if (state == PART_ATTACHED || state == PART_LOOSE)
                 state = PART_DETACHED;
@@ -192,7 +192,7 @@ void UpdateCarDamage()
         numParts = layout->m_numParts;
         for (int i = 0; i < numParts; i++) {
             char state = CarDamage(car)->m_partState[i];
-            if (state != PART_GONE3 && state != PART_GONE4) {
+            if (state != PART_FLYING && state != PART_GONE) {
                 if (IsStructuralPart(layout->m_partType[i])) {
                     count++;
                 }
@@ -214,9 +214,9 @@ void UpdateCarDamage()
                 if (part >= 0) {
                     if (CarDamage(car)->m_partState[part] == PART_ATTACHED) {
                         if (car->m_driverKind == DRIVERKIND_LOCAL) {
-                            CarEffects(car)->FlashPart(car, part, 1.0f, krPartEffectTime);
+                            CarEffects(car)->BendPart(car, part, 1.0f, krPartEffectTime);
                         }
-                        CarEffects(car)->PlayEffect(car, *(const CgsID *)&car->m_racer->progress.carIdLow, 1.0f, krPartEffectTime);
+                        CarEffects(car)->DentBody(car, *(const CgsID *)&car->m_racer->progress.carIdLow, 1.0f, krPartEffectTime);
                         if (CarDamage(car)->m_partState[part] == PART_ATTACHED || CarDamage(car)->m_partState[part] == PART_LOOSE) {
                             CarDamage(car)->m_partState[part] = PART_DETACHED;
                         }
@@ -256,9 +256,9 @@ void UpdateCarDamage()
                     char s = CarDamage(car)->m_partState[part];
                     if (s == PART_ATTACHED || s == PART_LOOSE) {
                         if (car->m_driverKind == DRIVERKIND_LOCAL) {
-                            CarEffects(car)->FlashPart(car, part, 1.0f, krPartEffectTime);
+                            CarEffects(car)->BendPart(car, part, 1.0f, krPartEffectTime);
                         }
-                        CarEffects(car)->PlayEffect(car, *(const CgsID *)&car->m_racer->progress.carIdLow, 1.0f, krPartEffectTime);
+                        CarEffects(car)->DentBody(car, *(const CgsID *)&car->m_racer->progress.carIdLow, 1.0f, krPartEffectTime);
                         if (CarDamage(car)->m_partState[part] == PART_ATTACHED || CarDamage(car)->m_partState[part] == PART_LOOSE) {
                             CarDamage(car)->m_partState[part] = PART_DETACHED;
                         }

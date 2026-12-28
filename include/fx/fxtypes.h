@@ -48,7 +48,7 @@ void BreakerHit(char *player, char *car, CBreakerState *state);                 
 void BreakerRefresh(CBreakerState *state);          // 0x0017E0C0 (state=EDI)
 int CrashedCarValue(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); body in src/fx/crashcount.cpp
 
-void NetSendHeartbreaker(CNetSession *s);            // 0x0017C0F0 (s=ESI)
+void NetSendCrashbreaker(CNetSession *s);            // 0x0017C0F0 (s=ESI)
 void NetSendScoreStealer(CNetSession *s);            // 0x0017C130 (s=ESI)
 
 // 0x17AB50 owner: a list of up to 0x40 distinct values at +0x230.
@@ -59,7 +59,7 @@ struct CFxList
     char  pad11b[0x230 - 0x11b];
     int   m_items[0x40];            // +0x230
     int   m_count;                  // +0x330
-    int   m_total;                  // +0x334
+    int   m_itemsLeft;                  // +0x334
 };
 void FxListAdd(CFxList *l, int v);                  // 0x0017AB50 (l=EAX, v=EDI)
 
@@ -284,9 +284,9 @@ struct SFxObj
     int         m_itemsLeft;        // +0x334 of them without a record
     // Cars with the same slot number (UpdateComboCollidingPairs)
     int         m_slotAll;          // +0x338
-    int         m_slotKind5;        // +0x33C traffic of kind 5
-    int         m_slotKind1;        // +0x340 traffic of kind 1 and racers' cars
-    int         m_slotKind4;        // +0x344 traffic of kind 4
+    int         m_slotBuses;        // +0x33C traffic of kind 5
+    int         m_slotCars;        // +0x340 traffic of kind 1 and racers' cars
+    int         m_slotBigRigs;        // +0x344 traffic of kind 4
     int         m_slotRacers;       // +0x348
 
     CFxRecord *NewRecord() { return ((CFxSlot *)this)->NewRecord(); }
@@ -323,7 +323,7 @@ void FxContactsAddAll();
 struct SVehicleKey { int lo, hi; };
 #define g_trafficVehicleIds IN_OBJECT(g_game, 0x2b268, SVehicleKey (*)[128])  // 0x004D2408 (inside g_game)
 #define g_vehicleCrashValues IN_OBJECT(g_game, 0x2b868, int (*)[128])  // 0x004D2A08 (inside g_game)
-#define g_breakerIdBase IN_OBJECT(g_world, 0x39200, int (*)[])  // 0x00647C00 (indexed by byte at car+0x176)
+#define g_trafficCrashValues IN_OBJECT(g_world, 0x39200, int (*)[])  // 0x00647C00 (indexed by byte at car+0x176)
 extern float    g_breakerRandScale;     // 0x0054F46C
 void BreakerAddCar(CBreakerState *state, char *car);                              // 0x0017D980 (state=EAX, car=EBX)
 void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, bool hit);     // 0x0017DA40 (state=EAX, car=EDI, ret 8)

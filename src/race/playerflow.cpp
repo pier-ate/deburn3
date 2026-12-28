@@ -77,7 +77,7 @@ bool CFlowCameraTrack::Advance()
         flow->m_cutThisFrame = false;
         // MATCH_VOLATILE: the three members must be read once each, in this order. `curve ? curve : curve` must stay too.
         int mode = *(MATCH_VOLATILE bool *)&active ? 0 : 2;
-        const CCamKey *keys = *(CCamKey *MATCH_VOLATILE *)&target;
+        const CCamKey *keys = *(CCamKey *MATCH_VOLATILE *)&keyTable;
         int i = *(MATCH_VOLATILE int *)&index;
         int curve = ((unsigned char)keys[i].flags & 0xF0) != 0x10;
         flow->m_timer.Start(CAMVIEW_NEXT_KEY, curve ? curve : curve, CAMVIEW_KEY, len, mode);
@@ -665,7 +665,7 @@ void CB3PlayerCameraManager::SetActiveBehaviour(int what)
 // Whether the flight over the wrecks is over: false while an aftermath camera (CAMVIEW_AFTERMATH) is on and has not reached its
 // place yet, true at all other times.
 // FUNCTION: 0x00167dc0
-bool FlowsPaused()
+bool AftermathReached()
 {
     if (g_playerFlows[0].m_flags & PLAYERFLOW_AFTERMATH)
         return g_playerFlows[0].m_aftermathReached;
@@ -674,7 +674,7 @@ bool FlowsPaused()
 
 // 1 while no intro runs: neither player's m_introRunning is set.
 // FUNCTION: 0x00167df0
-int NoFlowActive()
+int NoIntroRunning()
 {
     if (!g_playerFlows[0].m_introRunning && !g_playerFlows[1].m_introRunning)
         return 1;
@@ -698,8 +698,8 @@ static inline float RaceDistance(CRaceProgress *p)
 
 // FUNCTION: 0x00167e10
 // How far the flow's racer has come in the race: a hundredth of the distance covered, on a circuit
-// with the laps already completed. (Not a share of the whole race, in spite of the name.)
-float CB3PlayerCameraManager::ProgressPercent()
+// with the laps already completed.
+float CB3PlayerCameraManager::ProgressDistance()
 {
     CRaceProgress *p = &g_entitySlots[m_racer].obj->racer->progress;
     return RaceDistance(p) * 0.01f;   // 0x3A7ED8; must be a number here, not a named constant

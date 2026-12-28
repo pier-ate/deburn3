@@ -48,7 +48,7 @@ void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
     case FLOW_MSG_ENTER: {
-        m_secondPage = true;
+        m_makersLogoNext = true;
         g_musicPlayer.SetMode(MUSICMODE_NONE);
         g_screenMgr.m_playVideo.Show(TEXT_NONE, LogoFilm(g_language), false, 1000.0f);
         break;
@@ -57,8 +57,8 @@ void CB3LogoVideosState::OnMessage(int msg, int a, int b, int c)
         switch (b) {
         case CFeFade::RESULT_DONE_0:
         case CFeFade::RESULT_DONE_2:
-            if (m_secondPage) {
-                m_secondPage = false;
+            if (m_makersLogoNext) {
+                m_makersLogoNext = false;
                 g_screenMgr.m_playVideo.Show(TEXT_NONE, FEMOVIE_LOGO_MAKERS, true, 1000.0f);
                 return;
             }

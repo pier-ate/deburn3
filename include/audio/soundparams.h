@@ -182,7 +182,7 @@ struct CListenerData
     CVec3f   m_velocity;                // +0x3C
     CVec3f   m_up;                      // +0x48
     CVec3f   m_at;                      // +0x54 the way it looks
-    CVec3f   m_right;                   // +0x60 m_up x m_at
+    CVec3f   m_left;                   // +0x60 m_up x m_at
     unsigned m_dirty;                   // +0x6C EListenerDirty
 };
 

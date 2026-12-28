@@ -8,7 +8,7 @@
 // What the shadow drawing knows of a view, at 0x0060E680 (0x19A3E0 writes the camera's place and the sun, 0x19A580 also the stream).
 struct __declspec(align(16)) CScoreShadowView
 {
-    unsigned int light[4];              // +0x00 the place of the camera, copied from CGraphicsManager::m_eye (0x660)
+    unsigned int eye[4];              // +0x00 the place of the camera, copied from CGraphicsManager::m_eye (0x660)
     class CWorldStream *stream;         // +0x10 the loaded track around this view's player
     char         pad14[0x20 - 0x14];
     CVec4        negSun;                // +0x20 the current environment entry's first vector, negated
@@ -25,7 +25,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *view, int viewIndex);
 struct CScoreShadowCaster
 {
     char  pad00[0x20];
-    CVec4 up;                           // +0x20 row 2 of the car's matrix: the way it faces, not up
+    CVec4 at;                           // +0x20 row 2 of the car's matrix: the way it faces
     CVec4 pos;                         // +0x30
     struct SCarPartModel *model;        // +0x40
     char  pad44[0x60 - 0x44];

@@ -166,7 +166,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_mpFp();
     g_mpSink = size;
 }
-extern float g_sfxScaleDefaults[];  extern float g_sfxScaleD;  extern float g_menuMusicFadeScale;  extern float g_identVolumeScale;  extern float g_djVolumeScale;
+extern float g_sfxScaleDefaults[];  extern float g_eventMusicFadeScale;  extern float g_menuMusicFadeScale;  extern float g_identVolumeScale;  extern float g_djVolumeScale;
 // g_sfxScaleC/D are not escaped: the game never takes their address, so LTCG schedules their loads
 // across pointer stores (SetMode's fade in 0x153F80, match_m18)
 void *volatile harness_escape_sfx[] = {&g_djVolumeScale, &g_identVolumeScale};   // esc284: g_sfxScaleDefaults unescaped (game W0 A0)

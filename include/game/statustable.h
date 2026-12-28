@@ -74,14 +74,14 @@ struct CB3MemoryManager
     CLock m_racePickups;                     // +0x344 pickups / splines, mode 1
     CLock m_raceSharedCarData;                     // +0x354 vehicle models, mode 1
     CLock m_raceTrafficModels[12];                 // +0x364 traffic models, mode 1
-    CLock m_crashCarModels[6];                  // +0x424 vehicle models by slot, mode 2
+    CLock m_splitCarModels[6];                  // +0x424 vehicle models by slot, mode 2
     CLock m_rec484;                     // +0x484
-    CLock m_crashStaticTrack;                     // +0x494 the track's fixed part, mode 2
-    CLock m_crashStreamBlocksA[19];                 // +0x4A4 world stream blocks A, mode 2
-    CLock m_crashStreamBlocksB[35];                 // +0x5D4 world stream blocks B, mode 2
-    CLock m_crashPickups;                     // +0x804 pickups / splines, mode 2
-    CLock m_crashSharedCarData;                     // +0x814 vehicle models, mode 2
-    CLock m_crashTrafficModels[12];                 // +0x824 traffic models, mode 2
+    CLock m_splitStaticTrack;                     // +0x494 the track's fixed part, mode 2
+    CLock m_splitStreamBlocksA[19];                 // +0x4A4 world stream blocks A, mode 2
+    CLock m_splitStreamBlocksB[35];                 // +0x5D4 world stream blocks B, mode 2
+    CLock m_splitPickups;                     // +0x804 pickups / splines, mode 2
+    CLock m_splitSharedCarData;                     // +0x814 vehicle models, mode 2
+    CLock m_splitTrafficModels[12];                 // +0x824 traffic models, mode 2
     CLock m_menuCarModels[2];                  // +0x8E4 vehicle models by slot, mode 0
     CLock m_globeData;                     // +0x904 the globe / scratch buffer
     CLock m_rec914;                     // +0x914

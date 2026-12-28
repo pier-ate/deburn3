@@ -50,7 +50,7 @@ struct SFilmMenu
 // Whether any vehicle of the category is unlocked (the loop the game expands five times).
 static __forceinline bool AnyUnlocked(int category)
 {
-    for (int i = 0; i < ONL_NUM_VEHICLE_CLASSES; i++) {
+    for (int i = 0; i < ONL_NUM_VEHICLES; i++) {
         if (g_vehicleCategory[i] == category && g_calculatedData.m_carUnlocked[i])
             return true;
     }

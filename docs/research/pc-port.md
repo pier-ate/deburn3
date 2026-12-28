@@ -2311,7 +2311,7 @@ pc.ini, fill.ini, old.ini; outputs out_<tag>/).
 - **Game audio** = everything else: the RW voice handles (the player car's channels and FX-in engine voices, menu
   cues) and the pool sounds (3D: AI engines, tyres, scrapes, impacts, ambience).
 
-**The game's own sliders** (Driver Details > Settings > AUDIO, CB3MyBurnoutSettingsAudioPage 0x82BB0): row 0 = g_audioVolumeB
+**The game's own sliders** (Driver Details > Settings > AUDIO, CB3MyBurnoutSettingsAudioPage 0x82BB0): row 0 = g_effectsVolume
 0x4AE1D4 (effects, percent), row 1 = g_audioVolumeA 0x4AE1D5 (music, percent). The music player scales
 the EA Trax stream, the DJ stream and the ident by A (Func_153BE0 0x153BE0: +0x620 = g_sfxScaleA x A / 100, +0x628
 = g_sfxScaleB x A / 100), the movie soundtracks by the louder of A and B (feloadtask.cpp). So on the Xbox the DJ

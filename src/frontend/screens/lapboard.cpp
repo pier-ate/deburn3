@@ -57,7 +57,7 @@ const float krWorstLapTime = 3.402823466e+38f;
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 const float krRankTextHeight   = 35.0f;
-const float krHeadingGap       = 13.0f;
+const float krPlayerRowGap       = 13.0f;
 const float krFirstColumnWidth = 40.0f;
 extern const int kBoardHeadingTexts[4] = { TEXT_BOARD_NAME, TEXT_BOARD_BEST_LAP, TEXT_BOARD_TOTAL_TIME, TEXT_BOARD_TAKEDOWNS };   // 0x00392114
 extern const int kBoardRankIds[6] = { TEXT_1ST, TEXT_1ST + 1, TEXT_1ST + 2, TEXT_1ST + 3, TEXT_1ST + 4, TEXT_1ST + 5 };   // 0x00392124
@@ -72,7 +72,7 @@ extern const float krTableHeight = (krListBottom - krListTop) - 20.0f;  // 0x005
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 // Some of them stand in the code as plain numbers and must stay so.
-inline float UnplacedConstants237(float r) { return r * krWorstLapTime + r * krRankTextHeight + r * krHeadingGap + r * krFirstColumnWidth + r * krPopupWidth; }
+inline float UnplacedConstants237(float r) { return r * krWorstLapTime + r * krRankTextHeight + r * krPlayerRowGap + r * krFirstColumnWidth + r * krPopupWidth; }
 
 // 0x8A730 (this=EAX, player=EDI): the online screens' shared per-frame update (boardinput.cpp).
 void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player);

@@ -59,10 +59,10 @@ extern const int g_signatureTextIds[];      // 0x0039E978 (hud/letterboxwidget.h
 
 // The texts per mode, for rewards the player has (On) and has not (Off).
 extern const int g_headlineTextIds[];    // 0x0039DDF0
-extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
+extern const int g_postcardTextIds[];    // 0x0039E8F8
 extern const int g_modeTextIdsOff1[];   // 0x0039E8D0
 extern const int g_signatureHelpTextIds[];   // 0x0039E9C8
-extern const int g_modeTextIds3[];      // 0x0039FB60 (shared by both)
+extern const int g_takedownTargetTextIds[];      // 0x0039FB60 (shared by both)
 
 // FUNCTION: 0x000d6160
 // The text for reward `index` of a kind (FEICONKIND_) when the player has it. There is no default case, as in the game.
@@ -71,9 +71,9 @@ const unsigned short *ModeTextOn(int index, int kind)
     const unsigned short *text;
     switch (kind) {
     case FEICONKIND_HEADLINE:  text = g_textBank->strings[g_headlineTextIds[index]]; break;
-    case FEICONKIND_POSTCARD:  text = g_textBank->strings[g_modeTextIdsOn1[index]]; break;
+    case FEICONKIND_POSTCARD:  text = g_textBank->strings[g_postcardTextIds[index]]; break;
     case FEICONKIND_SIGNATURE: text = g_textBank->strings[g_signatureTextIds[index]]; break;
-    case FEICONKIND_SKILL:     text = g_textBank->strings[g_modeTextIds3[index]]; break;
+    case FEICONKIND_SKILL:     text = g_textBank->strings[g_takedownTargetTextIds[index]]; break;
     }
     return text;
 }
@@ -92,7 +92,7 @@ const unsigned short * __stdcall ModeTextOff(int index, int kind, CB3RewardImage
     case FEICONKIND_SIGNATURE:
         return g_textBank->strings[g_signatureHelpTextIds[index]];
     case FEICONKIND_SKILL:
-        return g_textBank->strings[g_modeTextIds3[index]];
+        return g_textBank->strings[g_takedownTargetTextIds[index]];
     }
     CB3RewardImageComponent *tmp1;
     CB3RewardImageComponent *tmp2 = tmp1;

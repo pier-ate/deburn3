@@ -69,10 +69,10 @@ static __forceinline void OpenOptions(const CFeListPos *list, const COption *row
     g_widgetMgr.m_vOptionsSelect.OpenList((const SMenuHeader *)list, k240, rows);
 }
 
-// The menu for a road rage: the same body as a burning lap's, ShowMenuTwo. Start keeps two separate arms that both call
+// The menu for a road rage: the same body as a burning lap's, ShowBurningLapMenu. Start keeps two separate arms that both call
 // 0x8D490, as it has two equal mode tables (kStateMode1 / kStateMode2 below): two equal functions the linker folded
 // (/OPT:ICF).
-void CB3SingleEventGameOptionsPage::ShowMenuMode2(unsigned short selected)
+void CB3SingleEventGameOptionsPage::ShowRoadRageMenu(unsigned short selected)
 {
     CONV_STACK(selected);
     CFeListPos *list = &m_cursor;
@@ -219,16 +219,16 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
     switch (m_mode) {                   // must read the stored mode, not `mode`
 
     case SINGLE_BURNING_LAP:
-        ShowMenuTwo(0);
+        ShowBurningLapMenu(0);
         break;
     case SINGLE_ROAD_RAGE:
-        ShowMenuMode2(0);
+        ShowRoadRageMenu(0);
         break;
     case SINGLE_CRASH:
-        ShowMenu(0);
+        ShowCrashMenu(0);
         break;
     default:
-        ShowMenuThree(0);
+        ShowRaceMenu(0);
         break;
     }
     g_widgetMgr.m_background.Open(0);
@@ -458,10 +458,10 @@ static __forceinline void InitRangeInl(COption *o, const COptionRange *range, co
     o->shortened = 0;
 }
 
-// FUNCTION: 0x0008d330 ?ShowMenuThree@CB3SingleEventGameOptionsPage@@QAEXG@Z
+// FUNCTION: 0x0008d330 ?ShowRaceMenu@CB3SingleEventGameOptionsPage@@QAEXG@Z
 // The track row must get a whole InitChoiceInl in each arm, although only `disabled` differs.
-// The three-row variant of ShowMenuTwo: a third row for the number of opponents.
-void CB3SingleEventGameOptionsPage::ShowMenuThree(unsigned short selected)
+// The three-row variant of ShowBurningLapMenu: a third row for the number of opponents.
+void CB3SingleEventGameOptionsPage::ShowRaceMenu(unsigned short selected)
 {
     CONV_STACK(selected);
     CFeListPos *list = &m_cursor;
@@ -487,9 +487,9 @@ void CB3SingleEventGameOptionsPage::ShowMenuThree(unsigned short selected)
         g_widgetMgr.m_vOptionsSelect.SetItem(2, m_opponents, krItemTextCentreX[type]);
 }
 
-// FUNCTION: 0x0008d490 ?ShowMenuTwo@CB3SingleEventGameOptionsPage@@
+// FUNCTION: 0x0008d490 ?ShowBurningLapMenu@CB3SingleEventGameOptionsPage@@
 // The two-row variant: the region and the track.
-void CB3SingleEventGameOptionsPage::ShowMenuTwo(unsigned short selected)
+void CB3SingleEventGameOptionsPage::ShowBurningLapMenu(unsigned short selected)
 {
     CONV_STACK(selected);
     CFeListPos *list = &m_cursor;
@@ -513,7 +513,7 @@ void CB3SingleEventGameOptionsPage::ShowMenuTwo(unsigned short selected)
 
 // FUNCTION: 0x0008d590
 // The one-row variant for a crash event: only the list of junctions.
-void CB3SingleEventGameOptionsPage::ShowMenu(unsigned short selected)
+void CB3SingleEventGameOptionsPage::ShowCrashMenu(unsigned short selected)
 {
     CONV_STACK(selected);
     CFeListPos *list = &m_cursor;

@@ -18,7 +18,7 @@
 #include "core/consts/twentyfive.h"
 #include "core/consts/fadelevel.h"
 
-const float krMinBoostToShow  = 2.0f;
+const float krCrashSlowMoTime  = 2.0f;
 const float krLargeMotorShare = 0.9f;
 
 #include "core/consts/fifty.h"
@@ -53,13 +53,13 @@ const float krLargeMotorShare = 0.9f;
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krFullShare      = 1.0f;
-const float krLowBoost       = 5.0f;
+const float krAftertouchTime       = 5.0f;
 const float krMinSpeed       = 1.0f;
 const float krMaxAftertouch  = 0.4f;
 const float krTravelShare    = 0.75f;
 const float krSteerDeadAngle = 8.0f;
-const float krSteerMaxAngle  = 17.0f;
-const float krSteerMaxStep   = 1.2f;
+const float krAftertouchMaxRoll  = 17.0f;
+const float krAftertouchRollStep   = 1.2f;
 const float krSteerGain      = -0.5f;
 const float krPushShareLow   = 0.15f;
 const float krPushShareHigh  = 0.25f;
@@ -89,7 +89,7 @@ inline float UnplacedConstants373(float r) { return r * krFullShare + r * krMinS
 struct SPlayerTail
 {
     char pad000[0x4D99];
-    bool m_eventShunted;                // +0x4D99 no shunt: our player set off his crashbreaker (m_eventUsedCrashBreaker in netsession_min.h)
+    bool m_eventUsedCrashBreaker;                // +0x4D99 no shunt: our player set off his crashbreaker (m_eventUsedCrashBreaker in netsession_min.h)
     char pad4D9A[0x4DA0 - 0x4D9A];
     int  m_eventSendsLeft;              // +0x4DA0 messages that still carry the event
 };
@@ -312,7 +312,7 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
         else if (id == 0x77042838671E0800ui64)
             D->m_weightClass = 2;
     }
-    D->m_hitterType = slotType;
+    D->m_ownSlotType = slotType;
     D->m_hitKind = hitKind;
     D->m_hitStrength = strength;
     D->m_car = car;
@@ -728,7 +728,7 @@ void RegisterLocalPlayerUsedCrashBreaker(CNetSession *session)
         SPlayerTail *p = (SPlayerTail *)session->m_players[i];
         if (p) {
             p->m_eventSendsLeft = 5;
-            p->m_eventShunted = true;
+            p->m_eventUsedCrashBreaker = true;
         }
     }
 }
@@ -979,12 +979,12 @@ void CVehicle::GetDrivingControls()
     // How hard a hit the car takes: 0.3 for a second after a slam where the mode has that rule, 0.25 in a locked boost.
     CB3StageLogic *mode = g_session->mode;
     float resistance;
-    // The progress pointer must be set inside the condition and used for both the times and TimeSinceMarkC.
+    // The progress pointer must be set inside the condition and used for both the times and ResetWithin.
     CRaceProgress *prog;
     if (!mode->CarsBecomeFragileAfterBeingSlammed() ||
         (prog = &m_racer->progress, 0.0f > prog->racer->progress.slammedTime) ||
         prog->racer->progress.time > prog->racer->progress.slammedTime + 1.0f ||
-        prog->TimeSinceMarkC(1.0f)) {
+        prog->ResetWithin(1.0f)) {
         if (m_racer->progress.boostBar.m_locked && m_racer->progress.boostBar.m_boosting)
             resistance = 0.25f;
         else
@@ -1015,7 +1015,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     // In the crash modes the game runs slowly while A is held in the first two seconds, and for 0.9 s after an explosion.
     bool crashSlowMo;
     if (crashMode) {
-        if (car->m_boost < krMinBoostToShow) {      // must stay nested ifs
+        if (car->m_boost < krCrashSlowMoTime) {      // must stay nested ifs
             if ((car->m_buttons & CARBUTTON_BOOST) || g_autoImpactTime)
                 crashSlowMo = true;
             else
@@ -1136,7 +1136,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
     } else {
         aftertouchOn = car->m_aftertouchAllowed;
     }
-    if (aftertouchOn && (car->m_boost < krLowBoost || crashSlowMo) && 1.0f < car->m_speed &&
+    if (aftertouchOn && (car->m_boost < krAftertouchTime || crashSlowMo) && 1.0f < car->m_speed &&
         0.5f < Abs(car->m_steer) + Abs(car->m_stickY)) {
         q.v = UnpackQuat(car->Controls().packedCamera).v;
         CMatrix m;                      // must be a copy of the whole matrix
@@ -1180,9 +1180,9 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
         }
         if (car->m_usedRamp) {
             // The matrix turns by this frame's step; the sum (m_aftertouchRoll) only serves the 17 degree limit.
-            float step = ClampF(ang * -0.5f, -1.2f, krSteerMaxStep);
+            float step = ClampF(ang * -0.5f, -1.2f, krAftertouchRollStep);
             float roll = car->m_aftertouchRoll + step;
-            if (Abs(roll) <= krSteerMaxAngle) {
+            if (Abs(roll) <= krAftertouchMaxRoll) {
                 rot = CMatrix::Rotation(car->m_matrix->row[2], step);
                 CVec4 pos;
                 pos = car->m_matrix->row[3];
@@ -1196,7 +1196,7 @@ void __stdcall GetCrashingDrivingControls(CVehicle *car)
 
 // Slot 7: the car of a racer who has retired no longer hits other cars.
 // FUNCTION: 0x00118e10
-void CVehicle::MarkRacerFlag()
+void CVehicle::NoHitsWhenRetired()
 {
     if (m_racer->progress.retired)
         m_collisionOff |= 2;
@@ -1252,7 +1252,7 @@ CCarSimState &CCarSimState::operator=(const CCarSimState &o)
     iF60[24] = o.iF60[24]; iF60[25] = o.iF60[25]; iF60[26] = o.iF60[26]; iF60[27] = o.iF60[27]; iF60[28] = o.iF60[28]; iF60[29] = o.iF60[29];
     iF60[30] = o.iF60[30]; iF60[31] = o.iF60[31]; iF60[32] = o.iF60[32]; iF60[33] = o.iF60[33]; iF60[34] = o.iF60[34]; iF60[35] = o.iF60[35];
     vFF0 = o.vFF0;
-    partTarget = o.partTarget;
+    explosion = o.explosion;
     i1010 = o.i1010;
     c1014[0] = o.c1014[0]; c1014[1] = o.c1014[1]; c1014[2] = o.c1014[2]; c1014[3] = o.c1014[3];
     c1014[4] = o.c1014[4]; c1014[5] = o.c1014[5]; c1014[6] = o.c1014[6]; c1014[7] = o.c1014[7];
@@ -1322,7 +1322,7 @@ CCarStateBlock &CCarStateBlock::operator=(const CCarStateBlock &o)
 
 // FUNCTION: 0x00119c00
 // Slot 3: the car drives on after a crash: undoes the crash state (0x11FE90), puts the game's speed and the music back
-// to normal and restores the damage saved by 0x118E30. Parts that were gone (state 3) become state 4.
+// to normal and restores the damage saved by 0x118E30. Parts in PART_FLYING go to PART_GONE.
 void CVehicle::StopCrashingPlayer()
 {
     if (m_playerRacer->progress.m8EE) {
@@ -1334,8 +1334,8 @@ void CVehicle::StopCrashingPlayer()
         *(CCarSimState *)damage = *(CCarSimState *)saved;     // 0x118E60
         for (int i = 0; i < m_def->model->numParts; i++) {
             unsigned char *state = &m_damage->partState[i];
-            if (*state == PART_GONE3)
-                *state = PART_GONE4;
+            if (*state == PART_FLYING)
+                *state = PART_GONE;
         }
         m_aftertouched = 0;
     }
@@ -1368,7 +1368,7 @@ void CVehicle::ActivateCrashBreaker()
 extern const SLocalCarTable g_vtLocalCar = {                                        // 0x003B1160
     CAR_FREE(PlayerCarUpdate), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashingPlayer), CAR_SLOT(CVehicle::StopCrashingPlayer),
     CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream), CAR_SLOT(CVehicle::InitRacerSlot),
-    CAR_SLOT(CVehicle::MarkRacerFlag), CAR_SLOT(CVehicle::DoCrashBreaker), CAR_SLOT(CVehicle::GetDrivingControls) };
+    CAR_SLOT(CVehicle::NoHitsWhenRetired), CAR_SLOT(CVehicle::DoCrashBreaker), CAR_SLOT(CVehicle::GetDrivingControls) };
 
 // FUNCTION: 0x00119d60 ?DoCrashBreaker@CVehicle@@QAEXH@Z
 // Slot 8: the Crashbreaker: the player blows the wreck up. Kicks the car straight up and then from below at its front or rear and

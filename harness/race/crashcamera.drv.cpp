@@ -112,8 +112,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CB3PlayerCameraMan
     case 25: g_nPart = part; g_nRig = (CCamRig *)ctx; g_nOwner = (CRigOwner *)node; g_nPart->GetRigImpact(g_nRig, g_nOwner); break;
     case 24: { const CVec4 *v = (const CVec4 *)ctx; float t, dd; FlowSegDist(&t, &dd, v, v + 2, v + 1, v + 3); g_fsink3 = t + dd; break; }
     case 22: g_nPart = part; g_nSnap = (CB3ClusterRig *)ctx; g_nW = which != 0; g_nF = node != 0; ALIGN_UNTRUSTED_CALL(g_fsink3 = g_nPart->ShotWeight(g_nW, g_nSnap, g_nF)); break;
-    case 17: g_bSnap = (CB3ClusterRig *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build(g_bPart, g_bLeaf)); break;
-    case 18: g_bSnap = (CB3ClusterRig *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build2(g_bPart, g_bLeaf)); break;
+    case 17: g_bSnap = (CB3ClusterRig *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->BuildStill(g_bPart, g_bLeaf)); break;
+    case 18: g_bSnap = (CB3ClusterRig *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->BuildFollowing(g_bPart, g_bLeaf)); break;
     case 26: { float lo, hi; FlowProjectCars(0, (struct CFlowPathV *)node, (struct CFlowRecordV *)rec, &lo, &hi); g_projLo = lo; g_projHi = hi; break; }
     case 14: g_sink = part->IsAboveGround(ctx); break;
     case 7: g_sink = (int)rec->SumWeights(node); g_sink = (int)rec->BestLeaf(node); break;

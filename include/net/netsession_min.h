@@ -54,7 +54,7 @@ struct SNetOutEntry
 // A reliable message that has come: keeps a second copy from being handled (12 bytes).
 struct SNetSeen
 {
-    int seq;
+    int senderId;
     int stamp;
     int type;
 };
@@ -237,7 +237,7 @@ struct CNetPlayer
     unsigned char m_eventFlagsA[6];             // +0x4D8D per racer slot: what that racer did to one of ours,
     unsigned char m_eventFlagsB[6];             // +0x4D93 and what one of ours did to that racer (score/scorenet.h)
     unsigned char m_eventUsedCrashBreaker;               // +0x4D99 not a shunt: our player set off his crashbreaker (0x1176F0)
-    bool         m_eventHeartbreaker;           // +0x4D9A our car took the pickup that blows up the others (HBREAK)
+    bool         m_eventCrashbreakerPickup;           // +0x4D9A our car took the pickup that blows up the others (HBREAK)
     bool         m_eventScoreStealer;           // +0x4D9B our car took a score stealer
     unsigned char m_explodedTraffic;            // +0x4D9C the traffic car our car blew up, 0xFF = none
     unsigned char m_explodedTrafficIn;          // +0x4D9D the traffic car the player blew up, 0xFF = none
@@ -277,7 +277,7 @@ struct SNetSlot
     int            id;              // +0x00 player id, -1 = free
     char           name[16];        // +0x04
     // +0x14 to +0x43: the player's score as it was sent (SResultMsg, src/net/networkplayer.cpp)
-    unsigned char  m_tag, finished, retired, playerFinished;     // +0x14
+    unsigned char  m_tag, isPursuer, retired, playerFinished;     // +0x14
     int            finishReason;            // +0x18
     float          time;            // +0x1C
     float          bestLapTime;            // +0x20
@@ -290,7 +290,7 @@ struct SNetSlot
     unsigned char  crashPickups, scoreStolen;      // +0x3C
     char           pad3E[2];
     int            crashTotal;            // +0x40
-    int            scoreChange;            // +0x44
+    int            totalScore;            // +0x44
     int            m_48;            // +0x48 no reader found
     unsigned char  hasResult, resultShown;      // +0x4C
     char           pad4E[2];

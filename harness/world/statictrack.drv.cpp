@@ -31,7 +31,7 @@ static volatile float g_gf;
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-void *volatile g_bloomEsc[] = { &g_raceState, &g_game.trackList, g_cfgPath, g_loadQueueStorage, &g_memoryManager.mode, &g_memoryManager.m_menuStaticTrack, &g_memoryManager.m_crashStaticTrack, &g_memoryManager.m_raceStaticTrack };
+void *volatile g_bloomEsc[] = { &g_raceState, &g_game.trackList, g_cfgPath, g_loadQueueStorage, &g_memoryManager.mode, &g_memoryManager.m_menuStaticTrack, &g_memoryManager.m_splitStaticTrack, &g_memoryManager.m_raceStaticTrack };
 
 // 0x113F0 CLoadQueue::Cancel: this=ESI, id=EDI (both kept), calls out.
 bool CLoadQueue::Cancel(int id)

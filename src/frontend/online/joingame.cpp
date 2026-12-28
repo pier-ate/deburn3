@@ -706,7 +706,7 @@ void CB3OnlineJoinGamePage::Update()
                     if (m_listB[idx].m_flags & GAMEFLAG_PASSWORD) {
                         m_state = STATE_PASSWORD;
                         g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
-                        g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_MAIL);
+                        g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
                         g_widgetMgr.m_onScreenKeyboard.m_maxLength = 0x11;
                         g_widgetMgr.m_onScreenKeyboard.SetText(g_textBank->strings[TEXT_ENTER_GAME_PASSWORD], true);
                     } else if (JoinEntry(idx)) {

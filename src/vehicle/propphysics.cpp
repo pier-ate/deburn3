@@ -49,7 +49,7 @@ const float krPropMinY        = -2.0f;
 const float krPropMinSlope    = -1.0f;
 const float krPropLifeTime    = 10.0f;
 const float krPropMassPerArea = 200.0f;
-const float krPropMaxSpin     = 5.0f;
+const float krPropThrowSpeed     = 5.0f;
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants374(float r) { return r * krPropMinY + r * krPropMinSlope; }
@@ -148,7 +148,7 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
         else if (id == 0x77042838671E0800ui64)
             D->m_weightClass = HIT_WEIGHT_2;
     }
-    D->m_hitterType = slotType;
+    D->m_ownSlotType = slotType;
     D->m_hitKind = hitKind;
     D->m_hitStrength = dist;
     D->m_car = car;
@@ -495,10 +495,10 @@ void ConstructProp(CCrashObj *s)
     b->m_verts = b->m_vertStore;
     b->m_edges = b->m_edgeStore;
     b->m_10 = b->m_store10;
-    a->m_head = 0;
+    a->m_count = 0;
     a->m_triList = a->m_tris[0];
     a->m_idList = a->m_ids;
-    s->m_contactBuffer.m_head = -1;
+    s->m_contactBuffer.m_count = -1;
     s->m_contacts = (CContactList *)a;
 }
 
@@ -540,10 +540,10 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
     ((CVehicle *)this)->SetRealisticMomentsOfInertia();
     o->m_endTime = g_worldTime + krPropLifeTime;
     CPropContacts *a = &o->m_contactBuffer;
-    a->m_head = -1;
+    a->m_count = -1;
     o->m_contacts = (CContactList *)a;
     CPropContacts *p = (CPropContacts *)o->m_contacts;
-    p->m_head = 0;
+    p->m_count = 0;
     p->m_triList = p->m_tris[0];
     p->m_idList = p->m_ids;
     CRandom &rng = *(CRandom *)g_crashActionDirector;
@@ -554,7 +554,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
     vel.y *= 0.5f;
     vel.z = (float)(unsigned)rng.Int() * g_breakerRandScale;
     vel.z -= 0.5f;
-    float speed = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * krPropMaxSpin;
+    float speed = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * krPropThrowSpeed;
     vel *= speed;
     ((CVehicle *)this)->SetVelocity(vel);
     float top = o->m_boxMax.y;
@@ -601,16 +601,16 @@ void CVehicle::CollidePropWithWorld()
     int section = m_streamSection;
     CContactList *saved = m_contacts;
     CCrashObj *prop = (CCrashObj *)this;
-    int &head = prop->m_contactBuffer.m_head;
+    int &head = prop->m_contactBuffer.m_count;
     CVec4 &anchor = prop->m_anchor;
     float &radius = m_boundRadius;
     if (head != -1) {
         CVec4 pos = m_matrix->row[3];
         float dist = Vec4Sub(anchor, pos).Length();
         if (radius + dist > anchor.w)
-            prop->m_contactBuffer.m_head = -1;
+            prop->m_contactBuffer.m_count = -1;
     }
-    if (prop->m_contactBuffer.m_head == -1) {
+    if (prop->m_contactBuffer.m_count == -1) {
         CVec4 pos = m_matrix->row[3];
         anchor.x = pos.x;
         anchor.y = pos.y;

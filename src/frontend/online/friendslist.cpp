@@ -545,7 +545,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
             if (pressed) {
                 m_state = STATE_TYPE_NAME;
                 g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
-                g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
+                g_widgetMgr.m_onScreenKeyboard.SetAllowableCharacters(TEXT_LETTERS_NAME);
                 g_widgetMgr.m_onScreenKeyboard.m_maxLength = 0x10;
                 return;
             }
@@ -1491,7 +1491,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
             g_widgetMgr.m_messageBox.DoRelease();
             CB3OnScreenKeyboardComponent &panel = g_widgetMgr.m_onScreenKeyboard;
             panel.Show(true, 0);
-            panel.m_allowedTextId = TEXT_LETTERS_MAIL;
+            panel.m_allowedTextId = TEXT_LETTERS_PASSWORD;
             panel.SetupKeys(panel.m_shift ^ panel.m_capsLock, panel.m_symbols, panel.m_accents);
             panel.m_maxLength = 0x11;
             panel.SetText(g_textBank->strings[TEXT_ENTER_GAME_PASSWORD], true);

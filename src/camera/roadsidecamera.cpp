@@ -99,9 +99,9 @@ static __forceinline CVec4 ShotLanePoint(const int &side, const unsigned short &
 {
     CVec4 v;
     if (side == 1)
-        ((CAILaneView *)seg)->Right0(node, &v);
+        ((CAILaneView *)seg)->OutwardLeft(node, &v);
     else
-        ((CAILaneView *)seg)->Right1(node, &v);
+        ((CAILaneView *)seg)->OutwardRight(node, &v);
     v.Normalise();
     return v;
 }
@@ -136,11 +136,11 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         CRoadNode *nd = m_road->Node(m_node);
         CVec4 other;
         if (nd->m_seg[1] == 0xFF) {
-            ((CAILaneView *)road)->Right0(n, &other);
+            ((CAILaneView *)road)->OutwardLeft(n, &other);
             other.Normalise();
             other.v = _mm_add_ps(edge.v, (other * kShotSide).v);
         } else if (nd->m_seg[0] == 0xFF) {
-            ((CAILaneView *)road)->Right1(n, &other);
+            ((CAILaneView *)road)->OutwardRight(n, &other);
             other.Normalise();
             other.v = _mm_add_ps(edge.v, (other * kShotSide).v);
         } else {
@@ -151,7 +151,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         CMatrix look;       // only the eye (row 3) is read by CamLookAt: rows 0-2 stay unset as in the game
         look.row[3] = Lerp(edge, other, 0.5f);
         CVec4 aim;
-        AILaneRight3(n, (CAILaneView *)road, &aim);
+        AILaneBackward(n, (CAILaneView *)road, &aim);
         aim.Normalise();
         aim = aim * ahead;
         aim = Vec4Add(aim, look.row[3]);

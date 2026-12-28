@@ -144,7 +144,7 @@ bool UpdateSyncReplay(CB3OnlineTurnBasedCrashLogic *mode)                // mode
     g_fp();
     g_v02s += mode->m_clearUpRequested;
     g_fp();
-    mode->m_hudWasHidden = g_v02s != 0;
+    mode->m_crashBegan = g_v02s != 0;
     return g_v02s != 0;
 }
 #endif

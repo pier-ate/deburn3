@@ -4,7 +4,7 @@
 // Two different things are called a section. A CLoadSection is a set of figures (how many vehicles, how fast, the times of the
 // lights) that holds from a certain point of the race on. A CTrafficSection is a stretch of the track: only the stretch
 // around each local player and the two before it have traffic. "Lane" also has a second meaning in some names: the money
-// that a model is worth in a crash (SetModelCrashValue) and the load of a trailer (RandomLane).
+// that a model is worth in a crash (SetModelCrashValue) and the load of a trailer (RandomTrailerLoad).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -62,10 +62,10 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
     c->followDistance = 5.0f;
     c->type = 0;
     c->speedChange = 0.0f;
-    c->m_owner = 0xFF;
+    c->m_leavingVehicle = 0xFF;
     c->flow = 0.0f;
     c->exitSide = 0;
-    c->exitOffset = 0;
+    c->lanesToExit = 0;
     c->sidePathA = 0xFF;
     c->sidePathB = 0xFF;
     c->sidePointA = 0xFFFF;
@@ -134,21 +134,21 @@ void CB3TrafficSystem::Init()
         m_numNearCars[racer] = 0;
         for (int carIdx = 0; carIdx < 254; carIdx++) {
             m_racerDist[racer][carIdx] = 0.0f;
-            m_racerFlag[racer][carIdx] = 0;
+            m_inRangeIndices[racer][carIdx] = 0;
         }
         memset(m_aiNearCarIds[racer], 0, sizeof(m_aiNearCarIds[racer]));
         memset(m_nearCarIds[racer], 0, sizeof(m_nearCarIds[racer]));
     }
-    m_laneMask = g_trafficLaneMask;
+    m_laneCars = g_trafficLaneCars;
     m_sectionWindow = 0;
     for (int remaining = 0x3E80, byteIdx = 0; remaining; remaining--, byteIdx++)
-        m_laneMask[byteIdx] = 0xFF;
+        m_laneCars[byteIdx] = 0xFF;
     memset(g_edgeBits, 0, 4000);
 }
 
 // FUNCTION: 0x001a30b0
 // In spite of the name: which load a new trailer carries, one of the three that belong to this track (CB3TrafficVehicle::m_payload).
-unsigned char CB3TrafficSystem::RandomLane()
+unsigned char CB3TrafficSystem::RandomTrailerLoad()
 {
     m_seedA = (m_seedA << 16) + (m_seedA >> 16);
     m_seedA += m_seedB;
@@ -156,11 +156,11 @@ unsigned char CB3TrafficSystem::RandomLane()
     unsigned char r = (unsigned)m_seedA % 3;
     switch (r) {
     case 0:
-        return m_laneChoice[0];
+        return m_trailerLoads[0];
     case 1:
-        return m_laneChoice[1];
+        return m_trailerLoads[1];
     }
-    return m_laneChoice[2];
+    return m_trailerLoads[2];
 }
 
 // FUNCTION: 0x001a38f0
@@ -544,7 +544,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     d->m_matrix = ((CTrafficFrame *)m_frames)[((CTrafficCar *)d->m_route)->index].m;
     d->m_matrix.row[3] += d->m_matrix.row[1] * d->m_wheelRadius;
     if (!(d->m_flags & TRAFFICFLAG_SPECIAL) || type == TRAFFICTYPE_TRAM)
-        ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)d);
+        ((CEntityTable *)g_driverMgr)->AddTrafficCar((CCrashCar *)d);
     d->m_payload = 0;
     d->m_colour = paint;
     // The other cars of a train: two for the L-train, else one.
@@ -578,7 +578,7 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
             if (type == TRAFFICTYPE_TRAM || type == TRAFFICTYPE_MONORAIL)
                 t->m_frontHitch = t->m_rearHitch;
             if (type == TRAFFICTYPE_TRAM)
-                ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)t);
+                ((CEntityTable *)g_driverMgr)->AddTrafficCar((CCrashCar *)t);
             cur = t;
         }
     }
@@ -617,8 +617,8 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     t->m_wheelAngle = (float)(rng->a & 0xFF);
     t->m_placeFlags |= 1;
     t->m_matrix = d->m_matrix;
-    ((CEntityTable *)g_driverMgr)->AddCrashedCar((CCrashCar *)t);
-    t->m_payload = RandomLane();
+    ((CEntityTable *)g_driverMgr)->AddTrafficCar((CCrashCar *)t);
+    t->m_payload = RandomTrailerLoad();
     t->m_colour = trailerPaint;
     return d;
 }
@@ -667,7 +667,7 @@ struct CTrafficSection                  // 0x18 bytes
 // FUNCTION: 0x001a33b0
 // Moves the stretch of the track that local player `idx` is in (m_racerSection) one step towards the one that holds track slice
 // `value`. The track is a loop: the last stretch and the first are neighbours. Returns whether it moved.
-bool CB3TrafficSystem::StepLaneChoice(int value, int idx)
+bool CB3TrafficSystem::StepRacerSection(int value, int idx)
 {
     unsigned char &cur = m_racerSection[idx];
     CTrafficData *d = m_data;
@@ -924,7 +924,7 @@ static __forceinline void ReleaseRouteInline(CB3TrafficVehicle *d)
     }
     if (d->m_link) {
         d->m_link = 0;
-        d->m_linkDist = -1.0f;
+        d->m_linkParam = -1.0f;
     }
 }
 
@@ -997,7 +997,7 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
         g_edgeBits[idx] &= ~(unsigned char)(1 << bit);
     }
     while (lo <= hi) {
-        unsigned char id = world->m_laneMask[path->laneBase + lo];
+        unsigned char id = world->m_laneCars[path->laneBase + lo];
         if (id == 0xFF)
             return;
         CTrafficCar *car = (CTrafficCar *)&world->m_cars[id];
@@ -1026,7 +1026,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
     CB3TrafficSystem *tw = (CB3TrafficSystem *)world;
     unsigned char prev = world->m_racerSection[idx];
     CTrafficSection *sec;
-    if (tw->StepLaneChoice(key, idx)) {
+    if (tw->StepRacerSection(key, idx)) {
         CTrafficData *data = world->m_data;
         if (prev != data->numStretches - 1 && prev != 0)
             tw->m_movingForward = prev < world->m_racerSection[idx];
@@ -1038,7 +1038,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
         world->m_spansLeft[idx] = sec->numLinks;
         for (unsigned char n = 0; n < sec->numNodes; n++) {
             CRoadNode *node = &world->Node(sec->nodes[n]);
-            if (!(node->m_links->m_pad0C & 2))
+            if (!(node->m_links->m_specialFlags & 2))
                 node->RefreshTimes(t, true);
         }
         return;
@@ -1066,7 +1066,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
         else
             p = span->a;
         unsigned short laneBase = path->laneBase;
-        unsigned char slot = tw->m_laneMask[laneBase + p];
+        unsigned char slot = tw->m_laneCars[laneBase + p];
         if (slot == 0xFF)
             continue;
         CTrafficCar *car = (CTrafficCar *)tw->m_cars[slot];
@@ -1118,7 +1118,7 @@ bool CB3TrafficSystem::UpdateModelLoad()
             g_vehicleList.GetVehiclePath(path, *(CgsID *)g_trafficVehicleIds[laneIndex]);
             strcat(path, ".btv");
             m_modelRead = false;
-            int bufferSize = (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) ? g_memoryManager.m_crashTrafficModels[0].size : g_memoryManager.m_raceTrafficModels[0].size;
+            int bufferSize = (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) ? g_memoryManager.m_splitTrafficModels[0].size : g_memoryManager.m_raceTrafficModels[0].size;
             m_modelLoadId = g_loadQueue.Load(path, &m_modelRead, (void *)m_models[m_loadingModel], bufferSize);
             m_modelLoadState = MODELSTEP_WAIT;
             return false;
@@ -1404,9 +1404,9 @@ bool CB3TrafficSystem::UpdateLoad()
             tw->m_numLights = 0;
         }
         int v = TrackIndexOf(*(const CgsID *)&g_raceState.trackIdLo);
-        tw->m_laneChoice[0] = g_trackVariantLanes[v][0];
-        tw->m_laneChoice[1] = g_trackVariantLanes[v][1];
-        tw->m_laneChoice[2] = g_trackVariantLanes[v][2];
+        tw->m_trailerLoads[0] = g_trackVariantLanes[v][0];
+        tw->m_trailerLoads[1] = g_trackVariantLanes[v][1];
+        tw->m_trailerLoads[2] = g_trackVariantLanes[v][2];
         break;
     }
     }
@@ -1770,6 +1770,6 @@ void UpdateTrafficSystem(void *traffic)
 int g_unusedTrafficMonitorIds[5] = { -1, -1, -1, -1, -1 };       // 0x003F7630 (nothing reads them, nor those behind the next)
 int g_trafficLoadMonitorId = -1;                                  // 0x003F7644
 int g_unusedTrafficMonitorIds2[6] = { -1, -1, -1, -1, -1, -1 };   // 0x003F7648
-unsigned char g_trafficLaneMask[0x3E80];                 // 0x00494F00
+unsigned char g_trafficLaneCars[0x3E80];                 // 0x00494F00
 unsigned char g_edgeBits[4000];                          // 0x00498D80
 // ==== end of data ====

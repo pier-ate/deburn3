@@ -151,7 +151,7 @@ void CModeRaceSlots::Update()
         bool restarted = false;
         bool canStopMusic = true;
         g_musicSongFlags |= 4;
-        g_musicPlayer.m_fade = g_sfxScaleD;
+        g_musicPlayer.m_fade = g_eventMusicFadeScale;
         g_musicOn = true;
         if (prevMusicMode != MUSICMODE_RACE) {
             g_musicPlayer.m_mode = MUSICMODE_RACE;

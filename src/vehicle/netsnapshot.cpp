@@ -28,7 +28,7 @@ __declspec(selectany) void *volatile g_linkEscapeSnapshot[] = { &g_gameMode };
 // Called for g_snapshot only; returns false when the racer counts don't add up.
 bool CSnapshotBuffer::FillHeader()
 {
-    hdr.f08 = packetsWritten;
+    hdr.packetsWritten = packetsWritten;
     hdr.state = 1;
     hdr.numLocal = g_raceState.numLocal;
     hdr.numAIDrivers = g_raceState.numAIDrivers;
@@ -68,12 +68,12 @@ bool CSnapshotBuffer::FillHeader()
         CSnapRacer &out = hdr.racers[i];
         if (i < g_raceState.numRacers) {
             CRacer *r = g_raceState.racers[i];
-            out.a = r->progress.carIdLow;
-            out.b = r->progress.carIdHigh;
+            out.carIdLow = r->progress.carIdLow;
+            out.carIdHigh = r->progress.carIdHigh;
             hdr.racerFlag[i] = r->snapFlag;
         } else {
-            out.a = 0;
-            out.b = 0;
+            out.carIdLow = 0;
+            out.carIdHigh = 0;
             hdr.racerFlag[i] = 0;
         }
     }

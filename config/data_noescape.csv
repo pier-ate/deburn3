@@ -53,7 +53,7 @@ address,name,evidence
 0x00420C5C,g_debugVertexMax,esc639 batch: 0x14090
 0x00420C60,g_debugVertexCount,esc639 batch: 0x14090
 0x00460770,g_signA,esc639 batch: 0x4dd00
-0x004607C0,g_boostTexture,esc639 batch: 0x4dd00
+0x004607C0,g_aftertouchTexture,esc639 batch: 0x4dd00
 0x004607C4,g_signCore,esc639 batch: 0x4dd00
 0x00460840,g_signHealth,esc639 batch: 0x4dd00
 0x00460844,g_signFlare,esc639 batch: 0x4dd00

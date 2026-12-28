@@ -667,7 +667,7 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
     const CSoundParams *p = (const CSoundParams *)place;
     bool gainSet = false;
     float groupVol = g_streamGroupLevels[ch->group].volume;
-    float level = g_streamGroupLevels[ch->group].master;
+    float level = g_streamGroupLevels[ch->group].frequencyScale;
     if (p->m_frequency >= 0.0f)
         ch->pitch = p->m_frequency;
     float f;
@@ -748,7 +748,7 @@ void CPlayerChannel::Update()
     if (state != VOICESTATE_PAUSED) {
         unsigned char grp = (unsigned char)group;
         float vol = g_streamGroupLevels[grp].volume;
-        float master = g_streamGroupLevels[grp].master;
+        float master = g_streamGroupLevels[grp].frequencyScale;
         if (flags & VOICEF_NO_SLOWDOWN) {
             RwSoundSetFrequency((int)handleA, master * pitch);
             if (handleB)
@@ -788,7 +788,7 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params,
     RwSoundDetachHandle((void *)ch->handleA, (int)sound->m_data);
     if (ch->handleB)
         RwSoundDetachHandle((void *)ch->handleB, (int)sound->m_data);
-    float level = g_streamGroupLevels[ch->group].master;
+    float level = g_streamGroupLevels[ch->group].frequencyScale;
     float groupVol = g_streamGroupLevels[ch->group].volume;
     RwSoundSetLooped(ch->handleA, params->m_looped);
     if (ch->handleB)
@@ -1283,7 +1283,7 @@ void CStreamVoice::ApplyVolume()
     if (RwStreamGetState(handle) == RWSTREAMSTATE_PLAYING || RwStreamGetState(handle) == RWSTREAMSTATE_PAUSED) {
         float base = (flags18D & VOICEF_NO_SLOWDOWN) ? 1.0f : g_streamBasePitch;
         float groupVol = g_streamGroupLevels[m_streamGroup].volume;
-        float master = g_streamGroupLevels[m_streamGroup].master;
+        float master = g_streamGroupLevels[m_streamGroup].frequencyScale;
         for (unsigned i = 0; i < (unsigned)m_numLevels; i++) {
             SRwVoiceLevel q;
             q.index = i;
@@ -1729,7 +1729,7 @@ void CVoice::SetParams(const CSoundParams *params)
 {
     SSetVoiceRaw *v = (SSetVoiceRaw *)this;
     float groupVol = g_streamGroupLevels[v->group].volume;
-    float level = g_streamGroupLevels[v->group].master;
+    float level = g_streamGroupLevels[v->group].frequencyScale;
     if (IsPlaying()) {
         if (v->priority < g_audioLangC)
             v->priority++;
@@ -1819,7 +1819,7 @@ void CVoice::Update(float d)
         float master;
         float f;
         void *h;
-        master = g_streamGroupLevels[v->group].master;
+        master = g_streamGroupLevels[v->group].frequencyScale;
         if (v->flags & VOICEF_NO_SLOWDOWN) {
             v->sound->frequency = v->frequency * master;
             h = v->sound->handle;
@@ -1989,7 +1989,7 @@ void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
     v->cue = snd;
     RwSoundSetCallback((RwSound *)v->sound, (void *)snd->m_data);
     float groupVol = g_streamGroupLevels[v->group].volume;
-    float level = g_streamGroupLevels[v->group].master;
+    float level = g_streamGroupLevels[v->group].frequencyScale;
     int looped = params->m_looped != 0;
     if (looped)
         v->sound->flags8a |= 4;
@@ -2366,7 +2366,7 @@ void CSoundPlayer::Init(SPlayerInit *init)
     for (int i = 0; i < 140; i++, voice++)
         InitPoolVoice(voice, &cfg);
     for (unsigned long i = 0; i < 16; i++)
-        g_streamGroupLevels[i].volume = g_streamGroupLevels[i].master = 1.0f;
+        g_streamGroupLevels[i].volume = g_streamGroupLevels[i].frequencyScale = 1.0f;
     Update(1.0f, 1.0f, 0.0f, 0.0f);
 }
 

@@ -1392,13 +1392,13 @@ bool CStageBase::Prepare()
 {
     if (reset) {
         SRaceSetupData *data = &setup;
-        SetWorldCarNumbers(&g_world, data->numB, data->numOpponents, data->numA);
+        SetWorldCarNumbers(&g_world, data->numAIDrivers, data->numOpponents, data->numLocal);
         // must stay: the cars and colours read as the set-up's own members, not through `data`
         CRacer *racers = g_raceState.racerPool;
-        for (int i = 0; i < data->numA; i++)
+        for (int i = 0; i < data->numLocal; i++)
             FillCarSlot(&racers[i], setup.cars[i], setup.colours[i]);
         CAIDriverSlot *drivers = g_raceState.aiDrivers;
-        for (int i = 0; i < data->numB; i++)
+        for (int i = 0; i < data->numAIDrivers; i++)
             FillCarSlot(drivers[i].Racer(), setup.cars[2 + i], setup.colours[2 + i]);
         CNetRacerSlot *opponents = g_opponentSlots;
         for (int i = 0; i < data->numOpponents; i++)

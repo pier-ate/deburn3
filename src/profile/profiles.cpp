@@ -314,10 +314,10 @@ void CB3MCSlaveSavingState::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_ENTER:
         if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
             g_saveDevice.Poll(SAVEPOLL_LOOK, 0);
-        m_fileOpen = b;
+        m_recreateFile = b;
         g_saveDevice.m_current->m_error = 0;
         g_saveDevice.Poll(SAVEPOLL_WAIT, (DWORD *)&msg);
-        if (m_fileOpen) {
+        if (m_recreateFile) {
             CopySlotName((const char **)g_saveJob.m_block);
             m_step = STEP_RECREATE;
             return;

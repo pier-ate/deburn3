@@ -42,13 +42,13 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order.
-const float krSmallHeight  = 4.0f;
+const float krSmallHalfLength  = 4.0f;
 const float krSmallUp      = 1.2f;
-const float krSmallWidth   = 3.0f;
-const float krLargeHeight  = 6.0f;
+const float krSmallHalfWidth   = 3.0f;
+const float krLargeHalfLength  = 6.0f;
 const float krLargeUp      = 3.0f;
-const float krLargeWidth   = 4.0f;
-const float krTiltedHeight = 7.0f;
+const float krLargeHalfWidth   = 4.0f;
+const float krTiltedHalfLength = 7.0f;
 const float krTiltedUpNear = 1.0f;
 extern const float g_k3A3360 = 3.2f;                     // 0x003A3360
 #define krTiltedUpFar g_k3A3360
@@ -90,13 +90,13 @@ bool CB3CrashRamp::Setup(const char *rec)
     m_rec = (const CB3CrashModeRampStruct *)rec;
     int kind = t->kind;
     if (kind == RAMP_SMALL) {
-        halfLength = krSmallHeight; up5 = krSmallUp; up4 = krSmallUp; halfWidth = krSmallWidth;
+        halfLength = krSmallHalfLength; up5 = krSmallUp; up4 = krSmallUp; halfWidth = krSmallHalfWidth;
     } else if (kind == RAMP_LARGE) {
-        halfLength = krLargeHeight; up5 = krLargeUp; up4 = krLargeUp; halfWidth = krLargeWidth;
+        halfLength = krLargeHalfLength; up5 = krLargeUp; up4 = krLargeUp; halfWidth = krLargeHalfWidth;
     } else if (kind == RAMP_TILTED_A) {
-        halfLength = krTiltedHeight; up5 = krTiltedUpNear; up4 = krTiltedUpFar; halfWidth = krTiltedWidth;
+        halfLength = krTiltedHalfLength; up5 = krTiltedUpNear; up4 = krTiltedUpFar; halfWidth = krTiltedWidth;
     } else if (kind == RAMP_TILTED_B) {
-        halfLength = krTiltedHeight; up5 = krTiltedUpFar; up4 = krTiltedUpNear; halfWidth = krTiltedWidth;
+        halfLength = krTiltedHalfLength; up5 = krTiltedUpFar; up4 = krTiltedUpNear; halfWidth = krTiltedWidth;
     }
     CVec4 *c = m_points;
     c[0] = Vec4Sub(Vec4Add(t->pos, t->row2 * halfLength), t->row0 * halfWidth);

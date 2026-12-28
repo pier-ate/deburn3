@@ -81,7 +81,7 @@ bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
 
     float width;
     int text;
-    if (g_graphicsManager.m_hudWideBar) {
+    if (g_graphicsManager.m_splitSideBySide) {
         width = krTakedownNarrowBarWidth;
         text = TEXT_HUD_TD;
     } else {

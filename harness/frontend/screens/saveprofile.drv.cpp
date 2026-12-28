@@ -33,10 +33,10 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_ssClob();
     g_ssSink[7] = (int)dst + (int)fmt;
 }
-void ShowPrompt6On();
-void ShowPrompt6Off();
+void ShowLoadSlotChoice();
+void ShowSaveSlotChoice();
 void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);
-void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s);
+void CancelNameEntry(CB3MyBurnoutProfileSavePage *s);
 void ShowHintForKind(int kind);
 void HideHintWidget();
 bool OpenNameEntry(CB3MyBurnoutProfileSavePage *s);
@@ -189,10 +189,10 @@ __declspec(noinline) void CallConfirm()
 }
 __declspec(noinline) void CallP118()
 {
-    ShowPrompt6On();
-    ShowPrompt6Off();
+    ShowLoadSlotChoice();
+    ShowSaveSlotChoice();
     FormatUnsigned((const unsigned *)g_ssSink[0], (UTF16 *)g_ssSink[1], (const UTF16 *)g_ssSink[2]);
-    ScreenFinishLoadStep((CB3MyBurnoutProfileSavePage *)g_ssSink[3]);
+    CancelNameEntry((CB3MyBurnoutProfileSavePage *)g_ssSink[3]);
     ShowHintForKind(g_ssSink[4]);
     CallP9C();
 }

@@ -533,7 +533,7 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
         }
     }
     for (int j = 0; j < g_trafficSystem.m_numInRange[slot]; j++) {
-        CB3TrafficVehicle *drv = &g_trafficDrivers[g_trafficSystem.m_racerFlag[slot][j]];
+        CB3TrafficVehicle *drv = &g_trafficDrivers[g_trafficSystem.m_inRangeIndices[slot][j]];
         CVec4 d = Vec4Sub(drv->m_matrix.row[3], pos);
         CBoxBody *body = (CBoxBody *)drv->m_body;
         float r = body->m_radius + 1.5f;
@@ -573,9 +573,9 @@ bool CameraRayFilter(CShotPick2 *p, float *range)
     return true;
 }
 
-// Not a position, in spite of the name: the way a car goes, that is the direction it moves in, or, when it (nearly) stands, the direction it faces.
+// The way a car goes: the direction it moves in, or, when it (nearly) stands, the direction it faces.
 // Must stay a helper: Select below must have one call of Emit, not one per branch.
-static inline CVec4 SubjectPos(const CCarEntity *s)
+static inline CVec4 SubjectDirection(const CCarEntity *s)
 {
     if (kTenth > s->m_speed) {
         CVec4 r;
@@ -707,7 +707,7 @@ void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *look);
 // FUNCTION: 0x00162ef0
 void CCamCtl::Select(CCarEntity *s)
 {
-    CVec4 look = SubjectPos(s);
+    CVec4 look = SubjectDirection(s);
     Emit(this, s, &look);
 }
 

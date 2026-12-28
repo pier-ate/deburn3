@@ -176,7 +176,7 @@ struct SCarPartModel
     int            canDeform;           // +0xAC0 0 = the body never dents, the car only wears (0x12B390, 0x12E4D0)
     int            partType[CAR_MAX_PARTS]; // +0xAC4 one type id per part (0x12B280; gamemodes CPartLayout)
     unsigned char  partKind[CAR_MAX_PARTS]; // +0xADC the axis of the part's hinge: 0 = x, 1 = y, 2 = z (0x126520, 0x12B590)
-    unsigned char  bone[CAR_MAX_PARTS][2];  // +0xAE2 two bones per part (BlendPartSkin 0x12B390)
+    unsigned char  bone[CAR_MAX_PARTS][2];  // +0xAE2 two bones per part (MovePartsWithBones 0x12B390)
     unsigned char  wheelBone[6][2];     // +0xAEE two bones per wheel
     float          hingeLimit[CAR_MAX_PARTS];   // +0xAFC per part: how far it opens, degrees (0x126D40)
     float          weight[CAR_MAX_PARTS][2];    // +0xB14 how much each bone moves the part
@@ -260,7 +260,7 @@ struct SCarPartFx
     float           damageScale;              // +0x024 factor on the strength of a hit, = 1.0 on reset, 3 after the first hit (0x12FA40)
     float           meshExtents[4];           // +0x028 the height of the body at its four corners (CPartBoxProbe::m_s, 0x130C80)
     int             weightClass;              // +0x038 EHitWeight (physics/partfx.h)
-    int             hitterType;              // +0x03C ESlotType of this car, the one that is hit, in spite of the name; 8 on reset;
+    int             ownSlotType;            // +0x03C ESlotType of this car, the one that is hit; 8 on reset;
                                              //        no reader found
     int             hitKind;              // +0x040 0 another car, 1 the track or a blast, 3 the car viewer; 4 on reset
     unsigned char   wreckOnWall, hullRefitted, fragile, roofCrushed; // +0x044 flags (0x12AD60 writes +0x47)
@@ -323,8 +323,8 @@ struct SCarDamage
     float          wearToHang[6];       // +0xFC0 above it state 2, the part hangs on its hinge (0x123000); random 0.085..0.17
     float          wearToTear[6];       // +0xFD8 this much from one hit tears the part off (0x12C860); random 0.14..0.2
     float          ramKick[4];            // +0xFF0 (0x122830, 0x125100)
-    float          partTarget[3];           // +0x1000 no part's target: where the car was when it exploded (0x10E610)
-    float          partTargetTime;              // +0x100C and when, g_worldTime (0x10E610, 0x122830, 0x186D50 SFxFlashDmg)
+    float          explosionPos[3];     // +0x1000 where the car was when it exploded (0x10E610)
+    float          explosionTime;              // +0x100C and when, g_worldTime (0x10E610, 0x122830, 0x186D50 SFxFlashDmg)
     float          wear;                // +0x1010 of the whole car (0x12C530); sets `level`
     unsigned char  level;               // +0x1014 0 healthy, 1 worn, 2 worst (gamemodes CCarDamage::m_level)
     unsigned char  pending;             // +0x1015 DAMAGEFX_* (0x10E610, 0x10ED30, 0x125100, 0x12C530)
@@ -352,7 +352,7 @@ CARDAMAGE_OFFSET_CHECK(SCarDamage, partInput, 0x700);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, partPairB, 0xC00);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, wheelWear, 0xF78);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, partWear, 0xF90);
-CARDAMAGE_OFFSET_CHECK(SCarDamage, partTargetTime, 0x100C);
+CARDAMAGE_OFFSET_CHECK(SCarDamage, explosionTime, 0x100C);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, level, 0x1014);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, partFlags, 0x101C);
 CARDAMAGE_OFFSET_CHECK(SCarDamage, inAir, 0x1030);

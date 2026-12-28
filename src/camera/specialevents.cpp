@@ -16,7 +16,7 @@ extern const CgsID g_specialEvents[NUM_SPECIAL_EVENTS] = {      // 0x0039E880
     0x13F2A143415440D4ui64, 0x11E916D6FCA9F855ui64,
 };
 extern const int g_modeTextIdsOff1[10] = { 1818, 1820, 1821, 1822, 2460, 2461, 1824, 1825, 1819, 1827 }; // 0x0039E8D0
-extern const int g_modeTextIdsOn1[10] = { 1773, 1764, 1771, 1765, 1768, 1767, 2464, 2465, 1770, 2467 }; // 0x0039E8F8
+extern const int g_postcardTextIds[10] = { 1773, 1764, 1771, 1765, 1768, 1767, 2464, 2465, 1770, 2467 }; // 0x0039E8F8
 
 // FUNCTION: 0x00158610
 // The reference to the index must stay: it changes what the caller 0xDF960 keeps in registers over the call.

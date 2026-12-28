@@ -36,9 +36,9 @@ bool CAudioStream::Close() { bool r = m_inUse; g_ssClob(); return r; }
 // g_valueDB (0x004A1E94): moviegains.vdbptr.nogl.cpp
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
-const int g_carNameIds[NUM_CARS] = { 11, 12, 13 };      // 0x003A03F8
-extern const int g_carDescIds[NUM_CARS];
-const int g_carDescIds[NUM_CARS] ={ 21, 22, 23 };      // 0x003A0508
+const int g_carEarnedTextIds[NUM_CARS] = { 11, 12, 13 };      // 0x003A03F8
+extern const int g_carEarnedTitleIds[NUM_CARS];
+const int g_carEarnedTitleIds[NUM_CARS] ={ 21, 22, 23 };      // 0x003A0508
 float g_sfxVolumeScale = 1.0f;          // 0x3EBFCC
 float g_soundPitchScale = 1.0f;             // 0x3EBFD0
 extern "C" char g_soundMgrStorage[0x6B68];                  // 0x40B310 (has virtuals: raw storage)

@@ -50,7 +50,7 @@ char g_playerFlowsStorage[0xC50 * 2];
 #pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCB3PlayerCameraManager@@A=_g_playerFlowsStorage")
 float g_boostBarSizes[4];               // 0x003F72E4
 void *volatile harness_escape_slam[] = { g_playerFlowsStorage, g_boostBarSizes };
-// 0x194600 ScoreLapEvent is real source now (p555); the pin keeps its stdcall convention for ScoreGateCheckA.
+// 0x194600 ScoreLapEvent is real source now (p555); the pin keeps its stdcall convention for CheckLapGate.
 PIN_FUNC(ScoreLapEvent);
 PIN_FUNC(TradingPaintImpl);
 // UpdateTakeDownStats 0x197430 is real (src); its data:
@@ -77,8 +77,8 @@ void ScoreTailgateAward(CScoreCombo *combo, void *tracker);
 float TruncateTimeToHundredths(float t);
 // 0x1942F0 CRaceProgress::RacerAhead (this = x in EDI; src/score/score.cpp; declared in game/racers.h)
 void HandlePropHit(CRaceProgress *p);
-void ScoreComboPostB(CScoreCombo *combo);
-void ScoreComboPostC(CScoreCombo *combo);
+void PostTakedownDenied(CScoreCombo *combo);
+void PostLuckyEscape(CScoreCombo *combo);
 void __fastcall HandleNonFatalCollision(CRaceProgress *progress, int arg);
 void ProgressStartLap(CRaceProgress *p);
 extern float g_maxCrashWaitTime;
@@ -92,7 +92,7 @@ PIN_FUNC(HandleNonFatalCollision);
 #include "app/racetask.h"
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 extern int g_positionPoints[];
-void ProgressReplayHook(CRaceProgress *p);
+void FillCrashScore(CRaceProgress *p);
 void __stdcall ScorePositionAwards(CRaceProgress *p);
 void HandleCrashReset(CRaceProgress *p);
 void ScoreWindowAwards(CRaceProgress *p);
@@ -171,8 +171,8 @@ void CInput::Jolt(int type, int player, float amount, float time, float delay, f
 // ---- p226_score ----
 extern float g_tradeBoost;              // 0x3F742C
 extern int g_tradePoints;                 // 0x3F7438
-extern int g_tradePointsBonus;            // 0x3F7444
-void *volatile harness_escape_p226b[] = { &g_tradeBoost, &g_tradePoints, &g_tradePointsBonus };
+extern int g_boostingHitPoints;            // 0x3F7444
+void *volatile harness_escape_p226b[] = { &g_tradeBoost, &g_tradePoints, &g_boostingHitPoints };
 void CalculateScoreForOncoming(CRaceProgress *p, float dt);
 void CalculateScoreForDrift(CRaceProgress *p, float dt);
 extern float g_oncomingMinSpeed;       // 0x3F73A8
@@ -266,9 +266,9 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (b->progress.CheckIfNeedRevenge(&a->progress))
         r += 1;
     // 0x197e12 / 0x197dd0 / 0x11839a: push 1.0f; eax = progress
-    if (a->progress.TimeSinceMarkA(1.0f)) r += 2;
-    if (a->progress.TimeSinceMarkB(1.0f)) r += 3;
-    if (b->progress.TimeSinceMarkC(1.0f)) r += 4;
+    if (a->progress.TookSlamWithin(1.0f)) r += 2;
+    if (a->progress.TradedPaintWithin(1.0f)) r += 3;
+    if (b->progress.ResetWithin(1.0f)) r += 4;
     // 0x164270: lap progress
     r += a->progress.GetLapProgress();
     // net flag setters: mov edi,[racer slot]; mov esi,0x572980
@@ -276,8 +276,8 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     // 0x1979e0 (eax = opponent+0x10d0, ecx = other opponent)
     if (k == 20) ScoreMarkTouching(&((CCarEntity *)a)->m_racer->progress, ((CCarEntity *)b)->m_racer);
     if (k == 21) { ThresholdUpdate((CThresholdTracker *)((char *)&a->progress + 0x598), r + 3.0f); r += ((CThresholdTracker *)((char *)&a->progress + 0x598))->value; }
-    if (k == 22) ScoreGateCheckA(&a->progress);
-    if (k == 23) ScoreGateCheckB(&a->progress);
+    if (k == 22) CheckLapGate(&a->progress);
+    if (k == 23) CheckNextGate(&a->progress);
     if (k == 24) g_snapshot.Prepare();
     if (k == 40) UnregisterScoreTuning();       // 0x1564b2: plain call, no arguments
     if (k == 41) RegisterScoreTuning();           // 0x16538: plain call, no arguments
@@ -288,8 +288,8 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 26) RegisterNetworkSlam(true, a, &g_raceState.racers[slot]->progress, 0);
     if (k == 27) RegisterNetworkTradingPaint(true, g_raceState.racers[slot], &a->progress, 0);
     if (k == 28) RegisterNetworkTradingPaint(true, a, &g_raceState.racers[slot]->progress, 0);
-    if (k == 29) NetFlagSet_A(&g_netSession, slot, b->progress.finished);
-    if (k == 30) NetFlagSet_B(&g_netSession, slot, b->progress.finished);
+    if (k == 29) NetFlagSet_A(&g_netSession, slot, b->progress.isPursuer);
+    if (k == 30) NetFlagSet_B(&g_netSession, slot, b->progress.isPursuer);
     if (k == 40) r += a->progress.LapFraction();
     if (k == 41) r += TruncateTimeToHundredths(r);
     if (k == 42) ScoreComboAttach((CScoreCombo *)((char *)a + 0x124), b);
@@ -297,8 +297,8 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 44) ScoreTailgateAward((CScoreCombo *)((char *)a + 0x124), (char *)a + 0x598);
     if (k == 50 && a->progress.RacerAhead(&b->progress)) r += 5;
     if (k == 51) HandlePropHit(&a->progress);
-    if (k == 52) ScoreComboPostB((CScoreCombo *)((char *)a + 0x124));
-    if (k == 53) ScoreComboPostC((CScoreCombo *)((char *)a + 0x124));
+    if (k == 52) PostTakedownDenied((CScoreCombo *)((char *)a + 0x124));
+    if (k == 53) PostLuckyEscape((CScoreCombo *)((char *)a + 0x124));
     if (k == 54) HandleNonFatalCollision(&((CCarEntity *)a)->m_racer->progress, (int)b);
     if (k == 55) ProgressStartLap(&a->progress);
     if (k == 60) ScorePositionAwards(&a->progress);
@@ -326,7 +326,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 83 && ConfirmSlam((CCarEntity *)a, slot != 0, (CCarEntity *)b, (float)slot)) r += 10;
     if (k == 84 && ConfirmTradePaint((CCarEntity *)a, (CCarEntity *)b, (float)slot, k != 0)) r += 11;
     if (k == 85) { if (((CRacerEndBlock *)((char *)&g_raceState.racerPool[0] + 0x16D0))->SwapStolenScores(true, &g_raceState.racerPool[0])) r += 12; }
-    if (k == 86) ProgressReplayHook(&a->progress);
+    if (k == 86) FillCrashScore(&a->progress);
     switch (k) {
     case 0: NetFlag10_A(&g_netSession, slot); break;
     case 1: NetFlag10_B(&g_netSession, slot); break;

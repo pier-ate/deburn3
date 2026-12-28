@@ -81,7 +81,7 @@ bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int kind, int region)
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_hSelect.Init(kind, region, 0);
     screen->m_kind = kind;
-    screen->m_index = region;
+    screen->m_region = region;
     switch (kind) {
     case CB3RecordsSelectPage::KIND_CRASH:
         g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CRASH_RECORDS]);
@@ -253,7 +253,7 @@ bool CB3MyBurnoutRewardsCarPage::Show()
     CarViewerFillList();
     g_widgetMgr.m_carView.Prepare(false, true);     // 0xBFCB0: opens the showroom view
     g_widgetMgr.m_helpBar.Prepare();
-    s->m_showName = true;
+    s->m_showHowEarned = true;
     s->m_numCars = CarViewerNumCars();
     int sel = g_carousel.m_selected;
     CgsID car = g_carousel.SlotCar(sel);

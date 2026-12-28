@@ -111,32 +111,32 @@ void CB3MemoryManager::Update()
     CountDown(m_raceStreamBlocksA[9].busy);
     for (int i = 0; i < 18; i++)
         CountDown(m_raceStreamBlocksB[i].busy);
-    CountDown(m_crashPickups.busy);
-    CountDown(m_crashStaticTrack.busy);
+    CountDown(m_splitPickups.busy);
+    CountDown(m_splitStaticTrack.busy);
     CountDown(m_rec484.busy);
-    CountDown(m_crashSharedCarData.busy);
+    CountDown(m_splitSharedCarData.busy);
     for (int i = 0; i < 19; i++)
-        CountDown(m_crashStreamBlocksA[i].busy);
+        CountDown(m_splitStreamBlocksA[i].busy);
     for (int i = 0; i < 35; i++)
-        CountDown(m_crashStreamBlocksB[i].busy);
+        CountDown(m_splitStreamBlocksB[i].busy);
     CountDown(m_globalTextures.busy);
     CountDown(m_soundBanks.busy);
     for (int i = 0; i < 12; i++) {
         CountDown(m_raceTrafficModels[i].busy);
-        CountDown(m_crashTrafficModels[i].busy);
+        CountDown(m_splitTrafficModels[i].busy);
     }
     CountDown(m_raceCarModels[0].busy);
-    CountDown(m_crashCarModels[0].busy);
+    CountDown(m_splitCarModels[0].busy);
     CountDown(m_raceCarModels[1].busy);
-    CountDown(m_crashCarModels[1].busy);
+    CountDown(m_splitCarModels[1].busy);
     CountDown(m_raceCarModels[2].busy);
-    CountDown(m_crashCarModels[2].busy);
+    CountDown(m_splitCarModels[2].busy);
     CountDown(m_raceCarModels[3].busy);
-    CountDown(m_crashCarModels[3].busy);
+    CountDown(m_splitCarModels[3].busy);
     CountDown(m_raceCarModels[4].busy);
-    CountDown(m_crashCarModels[4].busy);
+    CountDown(m_splitCarModels[4].busy);
     CountDown(m_raceCarModels[5].busy);
-    CountDown(m_crashCarModels[5].busy);
+    CountDown(m_splitCarModels[5].busy);
     CountDown(m_menuCarModels[0].busy);
     CountDown(m_menuCarModels[1].busy);
     CountDown(m_menuEnvironment.busy);
@@ -171,12 +171,12 @@ int CB3MemoryManager::AcquireBlock(int type, int index)
         if (mode == MEMMODE_FRONT_END)
             return m_menuCarModels[index].TryAcquire(mode);
         else if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashCarModels[index].TryAcquire(mode);
+            return m_splitCarModels[index].TryAcquire(mode);
         else
             return m_raceCarModels[index].TryAcquire(mode);
     case MEMBLOCK_TRAFFIC_MODELS:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashTrafficModels[index].TryAcquire(mode);
+            return m_splitTrafficModels[index].TryAcquire(mode);
         else
             return m_raceTrafficModels[index].TryAcquire(mode);
     case 3:
@@ -190,24 +190,24 @@ int CB3MemoryManager::AcquireBlock(int type, int index)
         if (mode == MEMMODE_FRONT_END)
             return m_menuStaticTrack.TryAcquire(mode);
         else if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashStaticTrack.TryAcquire(mode);
+            return m_splitStaticTrack.TryAcquire(mode);
         else
             return m_raceStaticTrack.TryAcquire(mode);
     case MEMBLOCK_STREAM_A:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashStreamBlocksA[index].TryAcquire(mode);
+            return m_splitStreamBlocksA[index].TryAcquire(mode);
         else
             return m_raceStreamBlocksA[index].TryAcquire(mode);
     case MEMBLOCK_STREAM_B:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashStreamBlocksB[index].TryAcquire(mode);
+            return m_splitStreamBlocksB[index].TryAcquire(mode);
         else
             return m_raceStreamBlocksB[index].TryAcquire(mode);
     case MEMBLOCK_SNAPSHOTS:
         return m_snapshotBuffer.TryAcquire(mode);
     case MEMBLOCK_PICKUPS:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashPickups.TryAcquire(mode);
+            return m_splitPickups.TryAcquire(mode);
         else
             return m_racePickups.TryAcquire(mode);
     case MEMBLOCK_GLOBAL_TEXT:
@@ -216,7 +216,7 @@ int CB3MemoryManager::AcquireBlock(int type, int index)
         return m_headText.TryAcquire(mode);
     case MEMBLOCK_SHARED_CAR_DATA:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashSharedCarData.TryAcquire(mode);
+            return m_splitSharedCarData.TryAcquire(mode);
         else
             return m_raceSharedCarData.TryAcquire(mode);
     case MEMBLOCK_PROGRESSION:
@@ -255,13 +255,13 @@ void CB3MemoryManager::ReleaseBlock(int type, int index)
         if (mode == MEMMODE_FRONT_END)
             m_menuCarModels[index].busy = kStatusDone;
         else if (mode == MEMMODE_SPLIT_SCREEN)
-            m_crashCarModels[index].busy = kStatusDone;
+            m_splitCarModels[index].busy = kStatusDone;
         else
             m_raceCarModels[index].busy = kStatusDone;
         break;
     case MEMBLOCK_TRAFFIC_MODELS:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            m_crashTrafficModels[index].busy = kStatusDone;
+            m_splitTrafficModels[index].busy = kStatusDone;
         else
             m_raceTrafficModels[index].busy = kStatusDone;
         break;
@@ -277,19 +277,19 @@ void CB3MemoryManager::ReleaseBlock(int type, int index)
         if (mode == MEMMODE_FRONT_END)
             m_menuStaticTrack.busy = kStatusDone;
         else if (mode == MEMMODE_SPLIT_SCREEN)
-            m_crashStaticTrack.busy = kStatusDone;
+            m_splitStaticTrack.busy = kStatusDone;
         else
             m_raceStaticTrack.busy = kStatusDone;
         break;
     case MEMBLOCK_STREAM_A:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            m_crashStreamBlocksA[index].busy = kStatusDone;
+            m_splitStreamBlocksA[index].busy = kStatusDone;
         else
             m_raceStreamBlocksA[index].busy = kStatusDone;
         break;
     case MEMBLOCK_STREAM_B:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            m_crashStreamBlocksB[index].busy = kStatusDone;
+            m_splitStreamBlocksB[index].busy = kStatusDone;
         else
             m_raceStreamBlocksB[index].busy = kStatusDone;
         break;
@@ -298,7 +298,7 @@ void CB3MemoryManager::ReleaseBlock(int type, int index)
         break;
     case MEMBLOCK_PICKUPS:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            m_crashPickups.busy = kStatusDone;
+            m_splitPickups.busy = kStatusDone;
         else
             m_racePickups.busy = kStatusDone;
         break;
@@ -310,7 +310,7 @@ void CB3MemoryManager::ReleaseBlock(int type, int index)
         break;
     case MEMBLOCK_SHARED_CAR_DATA:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            m_crashSharedCarData.busy = kStatusDone;
+            m_splitSharedCarData.busy = kStatusDone;
         else
             m_raceSharedCarData.busy = kStatusDone;
         break;
@@ -358,11 +358,11 @@ int CB3MemoryManager::GetBlockSize(int type)
         if (mode == MEMMODE_FRONT_END)
             return m_menuCarModels[0].size;
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashCarModels[0].size;
+            return m_splitCarModels[0].size;
         return m_raceCarModels[0].size;
     case MEMBLOCK_TRAFFIC_MODELS:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashTrafficModels[0].size;
+            return m_splitTrafficModels[0].size;
         return m_raceTrafficModels[0].size;
     case 3:
         if (mode == MEMMODE_FRONT_END)
@@ -374,21 +374,21 @@ int CB3MemoryManager::GetBlockSize(int type)
         if (mode == MEMMODE_FRONT_END)
             return m_menuStaticTrack.size;
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashStaticTrack.size;
+            return m_splitStaticTrack.size;
         return m_raceStaticTrack.size;
     case MEMBLOCK_STREAM_A:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashStreamBlocksA[0].size;
+            return m_splitStreamBlocksA[0].size;
         return m_raceStreamBlocksA[0].size;
     case MEMBLOCK_STREAM_B:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashStreamBlocksB[0].size;
+            return m_splitStreamBlocksB[0].size;
         return m_raceStreamBlocksB[0].size;
     case MEMBLOCK_SNAPSHOTS:
         return m_snapshotBuffer.size;
     case MEMBLOCK_PICKUPS:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashPickups.size;
+            return m_splitPickups.size;
         return m_racePickups.size;
     case MEMBLOCK_GLOBAL_TEXT:
         return m_globalText.size;
@@ -396,7 +396,7 @@ int CB3MemoryManager::GetBlockSize(int type)
         return m_headText.size;
     case MEMBLOCK_SHARED_CAR_DATA:
         if (mode == MEMMODE_SPLIT_SCREEN)
-            return m_crashSharedCarData.size;
+            return m_splitSharedCarData.size;
         return m_raceSharedCarData.size;
     case MEMBLOCK_PROGRESSION:
         return m_progressionData.size;

@@ -41,14 +41,14 @@ inline void CAIBehaviour::Reset()
     // Reseeds the AI random generator (b first, as in ai/aiarbitrator).
     g_aiRandom.b = 0x02B9D6F8;
     g_aiRandom.a = 0xFD462907;
-    m_flashPattern = 0;
+    m_hornPattern = 0;
     m_target = 0;
-    m_flashing = false;
+    m_hornSignal = false;
     m_linedUp = false;
     m_canBlock = false;
     m_canMatchSpeed = false;
-    m_flashTime = 0.0f;
-    m_flashStep = 0.0f;
+    m_hornTime = 0.0f;
+    m_hornStep = 0.0f;
     m_sideGap = 0.0f;
     m_aheadGap = 0.0f;
 }

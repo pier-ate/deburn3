@@ -460,9 +460,9 @@ public:
     void Update();
     void Release();
     bool Show();                        // 0x818F0 (this in EAX): becomes the current screen
-    bool BuildGoalList();                  // 0x82010 (this ESI)
+    bool BuildStatList();                  // 0x82010 (this ESI)
 
-    enum                                // the lines of the list, in the order of g_goalNameIds
+    enum                                // the lines of the list, in the order of g_statNameIds
     {
         STAT_GAME_COMPLETE      = 0,
         STAT_BURNOUT_POINTS     = 1,
@@ -515,7 +515,7 @@ typedef char CheckLayout_CB3MyBurnoutRewardsStatsPage[sizeof(CB3MyBurnoutRewards
                                                       offsetof(CB3MyBurnoutRewardsStatsPage, m_firstRow) == 0x720 ? 1 : -1];
 // 0x82290: refreshes the five visible names and figures of a CB3MyBurnoutRewardsStatsPage (screen on the
 // stack, ret 4).
-void __stdcall RefreshGoalTexts(CB3MyBurnoutRewardsStatsPage *screen);
+void __stdcall RefreshStatTexts(CB3MyBurnoutRewardsStatsPage *screen);
 
 // size <= 0x4cc
 // Picks one of the 100 crash junctions from a list, for the crash modes with several players.
@@ -895,10 +895,10 @@ public:
     void UpdateMenu();                  // 0x8CDF0 (this=EDI)
     void UpdateScroll();                  // 0x8D020 (this on the stack, ret 4)
     // The menus, `selected` = the row to start on (always 0).
-    void ShowMenu(unsigned short selected);     // 0x8D590 (this=EDI, selected on the stack, ret 4): one row (crash)
-    void ShowMenuTwo(unsigned short selected);  // 0x8D490 (this=EDI, selected on the stack, ret 4): two rows (mode 1)
-    void ShowMenuMode2(unsigned short selected);    // the same code for mode 2 (road rage), at 0x8D490
-    void ShowMenuThree(unsigned short selected);    // 0x8D330 (this=EDI, selected on the stack, ret 4): three rows (race)
+    void ShowCrashMenu(unsigned short selected);     // 0x8D590 (this=EDI, selected on the stack, ret 4): one row (crash)
+    void ShowBurningLapMenu(unsigned short selected);  // 0x8D490 (this=EDI, selected on the stack, ret 4): two rows (mode 1)
+    void ShowRoadRageMenu(unsigned short selected);    // the same code for mode 2 (road rage), at 0x8D490
+    void ShowRaceMenu(unsigned short selected);    // 0x8D330 (this=EDI, selected on the stack, ret 4): three rows (race)
 };
 
 // size <= 0x2c
@@ -993,11 +993,11 @@ public:
     void Update();
     void Release();
     bool __stdcall Show();              // 0x80BD0 (this on the stack, ret 4; returns true)
-    void ShowCarName();                  // 0x80FF0 (this=ESI): shows how the selected car is earned once the row stands still
+    void ShowHowEarned();                  // 0x80FF0 (this=ESI): shows how the selected car is earned once the row stands still
 
     int  m_numCars;                     // +0x04 cars in the row; none: Update does nothing
     int  m_08, m_0C;                    // +0x08 cleared by Show, no reader found
-    bool m_showName;                    // +0x10 the help text about the car has to be shown again
+    bool m_showHowEarned;                    // +0x10 the help text about the car has to be shown again
     char m_pad11[0x18 - 0x11];
 };
 typedef char CheckSize_CB3MyBurnoutRewardsCarPage[sizeof(CB3MyBurnoutRewardsCarPage) == 0x18 ? 1 : -1];
@@ -1033,7 +1033,7 @@ public:
     void Release();
 
     int  m_kind;                        // +0x04 CB3RecordsSelectPage::KIND_: records of tracks, or of crash junctions
-    int  m_index;                       // +0x08 the region whose tracks or junctions it lists
+    int  m_region;                       // +0x08 the region whose tracks or junctions it lists
 };
 typedef char CheckSize_CB3MyBurnoutRecordsPage[sizeof(CB3MyBurnoutRecordsPage) == 0xC ? 1 : -1];
 
@@ -1388,7 +1388,7 @@ public:
     enum { STEP_LOAD = 0, STEP_SHOW = 1, STEP_PLAY = 2, STEP_ENDED = 3, STEP_SKIPPED = 4 };
     int   m_step;                       // +0x04 Update's state
     float m_length;                     // +0x08 the film's length in seconds; then the picture fades
-    bool  m_needButton;                 // +0x0C a button may end the film
+    bool  m_canSkip;                 // +0x0C a button may end the film
     bool  m_streaming;                  // +0x0D the movie's stream is ready (g_frontEnd.StreamReady)
     bool  m_loaded;                     // +0x0E the movie is loaded (g_frontEnd.LoadMovie)
     bool  m_message;                    // +0x0F a training film: it has a heading
@@ -1418,7 +1418,7 @@ public:
     virtual void Release();
     virtual void UpdateCrashScore();
     bool StartNextRow();                  // 0x72FE0 (this=ESI): steps the tally rows; true when finished
-    void QueueSeriesRow();                  // 0x73950 (this=EAX): queues the row with the medal, if there is one
+    void QueueMedalRow();                  // 0x73950 (this=EAX): queues the row with the medal, if there is one
     void QueueCashBonusRows();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
     void QueueTwoPlayerRows(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
     void QueueRows();                  // 0x73060 (this=EAX): queues all the result rows
@@ -1729,11 +1729,11 @@ public:
     ONLINE_SCREEN(CB3OnlineBuddiesMenuPage, 0x160)  m_onlineBuddiesMenu;
     ONLINE_SCREEN(CB3OnlineRankingsMenuPage, 0x38)  m_onlineRankingsMenu;
     ONLINE_SCREEN(CB3OnlineReadMailMenuPage, 0x2C)  m_onlineReadMailMenu;
-    ONLINE_SCREEN(CB3OnlineCrashRecordsMenuPage, 0x18)  m_onlineCrashRecordsMenu;
+    ONLINE_SCREEN(CB3OnlineCrashRecordsMenuPage, 0x18)  m_onlineTrackRecordsMenu;
     char           m_pad6E38[0x8];
     ONLINE_SCREEN(CB3OnlineRecordsDisplayMenuPage, 0xF30)  m_onlineRecordsDisplayMenu;  // the leaderboards
     ONLINE_SCREEN(CB3OnlineLobbySelectPage, 0x1790)  m_onlineLobbySelect;
-    ONLINE_SCREEN(CB3OnlineTrackRecordsMenuPageObject, 0x18)  m_onlineTrackRecordsMenu; // shares its function table (0x3AC084) with CB3OnlineCrashRecordsMenuPage
+    ONLINE_SCREEN(CB3OnlineTrackRecordsMenuPageObject, 0x18)  m_onlineCrashRecordsMenu; // shares its function table (0x3AC084) with CB3OnlineCrashRecordsMenuPage
     ONLINE_SCREEN(CB3OnlineNewsMenuPage, 0x38)  m_onlineNewsMenu;
     ONLINE_SCREEN(CB3OnlineOptimatchMenuPage, 0x1950)  m_onlineOptimatchMenu;   // a table of games to join
     CB3OnlineOptimatchOptionsPage  m_onlineOptimatchOptions;

@@ -1,4 +1,4 @@
-// p449_mix stand-ins for src/score/score.cpp: the Crash Breaker callees of ProgressReplayHook 0x198390.
+// p449_mix stand-ins for src/score/score.cpp: the Crash Breaker callees of FillCrashScore 0x198390.
 #include "common/conv.h"
 #include "game/racers.h"
 #include "fx/fxtypes.h"

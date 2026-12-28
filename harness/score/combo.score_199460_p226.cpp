@@ -5,7 +5,7 @@ static void (*volatile g_fp226)();
 static volatile int g_s226, g_s226b;
 
 // 0x16A830: this=ESI, mode=EAX, caller-pop.
-void CAIBehaviour::StartFlash(int mode)
+void CAIBehaviour::StartHornSignal(int mode)
 {
     g_s226 = mode;
     g_fp226();

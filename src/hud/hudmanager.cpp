@@ -66,7 +66,7 @@ extern CMessageWidget   g_messageWidget0;       // 0x003FE4B8
 extern CMessageWidget   g_messageWidget1;       // 0x003FF190
 extern CLetterboxWidget g_letterbox;            // 0x003FF2C8
 extern CB3HUDCrashCombo g_popupBarWidget;       // 0x003FF338
-extern CB3HUDLap    g_buttonWidget;         // 0x003FF304
+extern CB3HUDLap    g_impactTimeWidget;         // 0x003FF304
 extern CB3HUDCrashStyle g_crashBreaker0;     // 0x003FDF10
 extern CB3HUDCrashStyle g_crashBreaker1;     // 0x003FEF88
 extern CB3HUDCrashTimer g_countdownWidget;      // 0x003FDF70
@@ -155,7 +155,7 @@ bool CB3HUDManager::Setup()
     for (int j = 0; j < layoutMode; j++)
         players[j].ResetView();
     if (layoutMode == 2) {
-        if (g_graphicsManager.m_hudWideBar) {
+        if (g_graphicsManager.m_splitSideBySide) {
             static float halfWidth = g_hudViewWidth * 0.5f;
             HudSetRootRect(&players[0], 0.0f, 0.0f, halfWidth, g_hudViewHeight);
             HudSetRootRect(&players[1], halfWidth, 0.0f, halfWidth, g_hudViewHeight);
@@ -220,17 +220,17 @@ CB3HUDCrashStyle g_crashBreaker1;                        // 0x003FEF88
 CB3HUDPrimaryMessage g_strikeWidget1;                    // 0x003FEFE8
 CMessageWidget g_messageWidget1;                         // 0x003FF190
 CLetterboxWidget g_letterbox;                            // 0x003FF2C8
-CB3HUDLap g_buttonWidget;                                // 0x003FF304
+CB3HUDLap g_impactTimeWidget;                                // 0x003FF304
 CB3HUDCrashCombo g_popupBarWidget;                       // 0x003FF338
 
 // FUNCTION: 0x00052ce0
 // Prepares the list of an online Road Rage (layout 9) once the teams are known, with the timer for a player of the blue
-// team; the red team (its racers count as finished from the start) sees how far the blue team still has to go instead.
+// team; the red team (the pursuers) sees how far the blue team still has to go instead.
 void __stdcall HudInitModeWidgets(CB3HUDManager *hud)
 {
     g_scoreListWidget.Init();
     if (hud->hudLayout == HUDTYPE_ONLINE_ROAD_RAGE) {
-        if (g_raceState.racerPool[0].progress.finished) {
+        if (g_raceState.racerPool[0].progress.isPursuer) {
             g_distanceWidget.m_active = false;
             g_distanceWidget.m_initAnchor = 7;
             g_distanceWidget.m_initFlags = 1;
@@ -354,7 +354,7 @@ void HudInitLayoutWidgetsA(CB3HUDManager *hud)
     case HUDTYPE_ROAD_RAGE:
         g_letterbox.Init(0, 0, 6);
         g_popupBarWidget.Init(0, 8, 2);
-        g_buttonWidget.Init(0, 7, 2);
+        g_impactTimeWidget.Init(0, 7, 2);
         break;
     case HUDTYPE_ONLINE_RACE:
     case HUDTYPE_ONLINE_ROAD_RAGE:
@@ -364,7 +364,7 @@ void HudInitLayoutWidgetsA(CB3HUDManager *hud)
     case HUDTYPE_CRASH:
     case HUDTYPE_ONLINE_CRASH_TURNS:
     case HUDTYPE_CRASH_UNUSED:
-        g_buttonWidget.Init(0, 7, 2);
+        g_impactTimeWidget.Init(0, 7, 2);
         g_crashBreaker0.Init(0, 3, 2);
         break;
     case HUDTYPE_ONLINE_CRASH_COOP:
@@ -483,7 +483,7 @@ void CB3HUDManager::SetViews(int count)
 {
     layoutMode = count;
     if (count == 2) {
-        if (g_graphicsManager.m_hudWideBar) {
+        if (g_graphicsManager.m_splitSideBySide) {
             static float halfWidth = g_hudViewWidth * 0.5f;
             CB3HUD *a = &players[0];
             CVec2 *amin = &a->rectMin;

@@ -1,6 +1,6 @@
 // The online team mode with a time limit (CB3OnlineRoadRageRaceLogic): one team, the runners, races against the clock, the other,
-// the pursuers (the red team: m_onRedTeam in a player's key), tries to wreck its cars. In this mode `progress.finished` is true
-// for the pursuers from the start.
+// the pursuers (the red team: m_onRedTeam in a player's key), tries to wreck its cars. `progress.isPursuer` is true
+// for them from the start.
 // The base class shared with the other online modes is in onlinemode.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -179,7 +179,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
                 anyFlagged = true;
         }
         if (anyFlagged) {
-            if (g_raceState.racerPool[0].progress.finished) {
+            if (g_raceState.racerPool[0].progress.isPursuer) {
                 if (g_localFinishState == FINISH_NONE)
                     g_raceState.racerPool[0].Retire(FINISH_LOST);
             } else if (g_localFinishState == FINISH_NONE) {
@@ -194,7 +194,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
         bool allSettled = true;
         for (int i = 0; i < g_raceState.numRacers; i++) {
             CRacer *racer = g_raceState.racers[i];
-            if (racer->progress.finished)
+            if (racer->progress.isPursuer)
                 continue;
             int kind = racer->progress.kind;
             bool notDisabled = true;
@@ -207,12 +207,12 @@ void CB3OnlineRoadRageRaceLogic::Update()
             }
         }
         if (allSettled) {
-            if (g_raceState.racerPool[0].progress.finished) {
+            if (g_raceState.racerPool[0].progress.isPursuer) {
                 if (g_localFinishState == FINISH_NONE) {
                     bool noneLost = true;
                     for (int i = 0; i < g_raceState.numRacers; i++) {
                         CRacer *racer = g_raceState.racers[i];
-                        if (!racer->progress.finalScore.finished &&
+                        if (!racer->progress.finalScore.isPursuer &&
                             racer->progress.finalScore.finishReason == FINISH_LOST)
                             noneLost = false;
                     }
@@ -229,7 +229,7 @@ void CB3OnlineRoadRageRaceLogic::Update()
             }
         }
         // The time that a runner has left.
-        if (!g_raceState.racerPool[0].progress.finished) {
+        if (!g_raceState.racerPool[0].progress.isPursuer) {
             float raceTime = g_raceState.racerPool[0].progress.time;
             if (raceTime > 2.0f)
                 g_raceState.racerPool[0].progress.timeLeft = g_raceState.racerPool[0].progress.timeLimit - raceTime;
@@ -348,7 +348,7 @@ void CB3OnlineRoadRageRaceLogic::OnPreCrashReset(CCarEntity *car)
     else
         DamageRaceCar(racer, 0, DAMAGE_CRASHED);
     racer = car->m_racer;
-    if (racer->progress.kind == RACERKIND_PLAYER && !racer->progress.finished && racer->progress.carHealth == 0.0f)
+    if (racer->progress.kind == RACERKIND_PLAYER && !racer->progress.isPursuer && racer->progress.carHealth == 0.0f)
         OnPlayerCarDeath(racer);
     void *recorder = car->m_racer->progress.crashRecorder;
     if (recorder)
@@ -364,7 +364,7 @@ void CB3OnlineRoadRageRaceLogic::OnPostCrashReset(CCarEntity *car)
         m_timerB[idx] = 4.0f;
         m_timerC[idx] = 4.0f;
     }
-    if (!car->m_racer->progress.finished) {
+    if (!car->m_racer->progress.isPursuer) {
         BarSetFull(car->m_racer->progress.boostBar, false);
         CBoostBar &bar = car->m_racer->progress.boostBar;
         if (bar.m_level > 0) {
@@ -448,11 +448,11 @@ void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
             key = (CPlayerKey *)player->LobbyName();
         }
         if (key->m_onRedTeam) {
-            racer->progress.finished = true;
+            racer->progress.isPursuer = true;
             racer->progress.numLaps = g_raceState.pointToPoint ? 1 : -1;
             BarSetFull(racer->progress.boostBar, g_redTeamInfiniteBoost);
         } else {
-            racer->progress.finished = false;
+            racer->progress.isPursuer = false;
             racer->progress.timeLimit = startTime;
         }
     }
@@ -465,7 +465,7 @@ void CB3OnlineRoadRageRaceLogic::OnWorldPrepared()
 void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *victim, CRacer *attacker)
 {
     if (victim == &g_raceState.racerPool[0]) {
-        if (!victim->progress.finished && attacker->progress.finished) {
+        if (!victim->progress.isPursuer && attacker->progress.isPursuer) {
             victim->progress.carHealth -= 1.0f;
             if (victim->progress.carHealth < 0.0f)
                 victim->progress.carHealth = 0.0f;
@@ -473,7 +473,7 @@ void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *victim, CRacer *attacker)
             OnPlayerCarDeath(&g_raceState.racerPool[0]);
         }
     }
-    if (!victim->progress.finished && attacker->progress.finished) {
+    if (!victim->progress.isPursuer && attacker->progress.isPursuer) {
         if (g_game.current->mode->GetScoreModeFlags()) {
             AddPoints(attacker->progress.points, 2000);
             AddPoints(attacker->progress.takedownPoints, 2000);
@@ -486,7 +486,7 @@ void CB3OnlineRoadRageRaceLogic::OnTakedown(CRacer *victim, CRacer *attacker)
 // Slot 31: a player of the racing team who has crossed the line gets 3000 driving points.
 void CB3OnlineRoadRageRaceLogic::OnRaceCarFinished(CRacer *racer, int reason)
 {
-    if (racer->progress.kind == RACERKIND_PLAYER && reason == FINISH_FINISHED && !racer->progress.finished) {
+    if (racer->progress.kind == RACERKIND_PLAYER && reason == FINISH_FINISHED && !racer->progress.isPursuer) {
         if (g_game.current->mode->GetScoreModeFlags()) {
             AddPoints(racer->progress.points, 3000);
             AddPoints(racer->progress.drivingPoints, 3000);
@@ -517,7 +517,7 @@ bool ModeReturnTrue()
 // Only the cars of the racing team take damage.
 void CB3OnlineRoadRageRaceLogic::DamageRaceCar(CRacer *racer, CRacer *attacker, int reason)
 {
-    if (!racer->progress.finished)
+    if (!racer->progress.isPursuer)
         CB3StageLogic::DamageRaceCar(racer, attacker, reason);
 }
 

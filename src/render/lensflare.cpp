@@ -219,10 +219,10 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D
 
 // Written by SetupFlareA.
 extern bool  g_flareBehind;             // 0x0045D168 (the sun is behind the camera)
-extern float g_flareSizeX;              // 0x0045D16C
+extern float g_flareSize;              // 0x0045D16C
 extern int   g_flareWidth;              // 0x0045D12C
 extern int   g_flareHeight;             // 0x0045D130
-extern float g_flareSizeY;              // 0x0045D134
+extern float g_sunHalfWidth;              // 0x0045D134
 extern float g_flareAspect;             // 0x0045D178
 extern float g_flareInvFov;             // 0x0045D17C
 extern CVec2 g_flareScreen;             // 0x004D9200 the screen's size
@@ -254,7 +254,7 @@ static __forceinline void SetFlareValue(int &out, int value) { out = value; }
 
 // FUNCTION: 0x00032dc0 ?SetupFlareA@@YAXPBUCVec4@@0MM@Z
 // Sets up the sun flare for FlushFlareA, B and C: projects the sun's direction into the view, fills the
-// screen-size globals and builds the four corner positions (right/up from the direction, far-plane offsets).
+// screen-size globals and builds the four corner positions (right and down from the direction, far-plane offsets).
 // The first two parameters have the same type: do not exchange them, the sun turns blood red.
 void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float height, float size)
 {
@@ -263,7 +263,7 @@ void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float height, floa
     if (r.z <= 0.01f) {
         g_flareBehind = true;
     } else {
-        g_flareSizeX = size * 2.0f;
+        g_flareSize = size * 2.0f;
         g_flareSunA = *sunColour * 128.0f;
         g_flareSunB = *sunColour * 128.0f;
         int w = g_graphicsManager.m_viewWidth;
@@ -274,7 +274,7 @@ void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float height, floa
         aspect *= (1.0f / g_graphicsManager.m_viewWindowY);
         SetFlareValue(g_flareAspect, aspect * g_graphicsManager.m_viewWindowX);
         SetFlareValue(g_flareInvFov, 1.0f / g_graphicsManager.m_viewWindowX);
-        SetFlareValue(g_flareSizeY, g_flareInvFov * height);
+        SetFlareValue(g_sunHalfWidth, g_flareInvFov * height);
         SetFlareValue(g_flareProj.x, (1.0f / r.z) * r.x);
         g_flareBehind = false;
         SetFlareValue(g_flareWidth, w);
@@ -284,16 +284,16 @@ void SetupFlareA(const CVec4 *sunDir, const CVec4 *sunColour, float height, floa
     }
     {
         CVec4 right = FlareRight(*sunDir);
-        CVec4 upv = Vec4Cross(*sunDir, right);
-        upv.Normalise();
+        CVec4 down = Vec4Cross(*sunDir, right);
+        down.Normalise();
         CVec4 eye = *(const CVec4 *)g_graphicsManager.m_eye;
         CVec4 far8 = *sunDir * 8000.0f;
         right *= 6000.0f;
-        upv *= 6000.0f;
-        SetFlareXYZ(g_flareQuad[0], Vec4Add(Vec4Add(Vec4Add(right, upv), eye), far8));
-        SetFlareXYZ(g_flareQuad[1], Vec4Add(Vec4Add(Vec4Add(-right, upv), eye), far8));
-        SetFlareXYZ(g_flareQuad[2], Vec4Add(Vec4Add(Vec4Sub(-right, upv), eye), far8));
-        SetFlareXYZ(g_flareQuad[3], Vec4Add(Vec4Add(Vec4Sub(right, upv), eye), far8));
+        down *= 6000.0f;
+        SetFlareXYZ(g_flareQuad[0], Vec4Add(Vec4Add(Vec4Add(right, down), eye), far8));
+        SetFlareXYZ(g_flareQuad[1], Vec4Add(Vec4Add(Vec4Add(-right, down), eye), far8));
+        SetFlareXYZ(g_flareQuad[2], Vec4Add(Vec4Add(Vec4Sub(-right, down), eye), far8));
+        SetFlareXYZ(g_flareQuad[3], Vec4Add(Vec4Add(Vec4Sub(right, down), eye), far8));
     }
 }
 
@@ -311,7 +311,7 @@ void FlushFlareA()
 {
     if (g_flareBehind)
         return;
-    float hw = g_flareSizeY;
+    float hw = g_sunHalfWidth;
     float cx = g_flareProj.x * g_flareScreen.x;     // the order of the factors must stay
     float hh = g_flareAspect * hw;
     float cy = g_flareProj.y * g_flareScreen.y;
@@ -432,7 +432,7 @@ void FlushFlareC()
     if (g_flareBehind)
         return;
     CVec2 sun(g_flareProj.x * g_flareScreen.x, g_flareProj.y * g_flareScreen.y);
-    float halfW = g_flareSizeX * g_flareInvFov;
+    float halfW = g_flareSize * g_flareInvFov;
     float halfH = g_flareAspect * halfW;
     float left = sun.x - halfW;
     float right = sun.x + halfW;
@@ -924,11 +924,11 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
             dir = -env;
         }
         s->Update(f->m_ambient, dir);
-        if (s->def->drawLookingBack || !g_trailsPassA) {
+        if (s->def->drawLookingBack || !g_trailsLookingBack) {
             float now = g_worldTime;
-            if (now - s->lists[0].lastTime < s->lists[0].interval)
+            if (now - s->lists[0].lastTime < s->lists[0].life)
                 s->DrawList(&s->lists[0]);
-            if (g_trailsPassB && now - s->lists[1].lastTime < s->lists[1].interval)
+            if (g_trailsCrashing && now - s->lists[1].lastTime < s->lists[1].life)
                 s->DrawList(&s->lists[1]);
         }
     }
@@ -987,9 +987,9 @@ STrailCamHist g_trailCamHist[2][18];                     // 0x005492B0
 C2DTexture *g_flareTex;                                  // 0x0045D128
 int g_flareWidth;                                        // 0x0045D12C
 int g_flareHeight;                                       // 0x0045D130
-float g_flareSizeY;                                      // 0x0045D134
+float g_sunHalfWidth;                                      // 0x0045D134
 bool g_flareBehind;                                      // 0x0045D168
-float g_flareSizeX;                                      // 0x0045D16C
+float g_flareSize;                                      // 0x0045D16C
 int g_flareAlpha;                                        // 0x0045D170
 int g_flareQueryIdx;                                     // 0x0045D174
 float g_flareAspect;                                     // 0x0045D178

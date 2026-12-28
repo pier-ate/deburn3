@@ -197,12 +197,12 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
     bool stopA = stopB;
     float fade;
     if (mode == MUSICMODE_RACE) {
-        m.m_paused = 1;
-        fade = g_sfxScaleD;
+        m.m_inRace = 1;
+        fade = g_eventMusicFadeScale;
     } else {
-        m.m_paused = 0;
+        m.m_inRace = 0;
         if (mode == MUSICMODE_PRE_RACE || mode == MUSICMODE_CRASH)
-            fade = g_sfxScaleD;
+            fade = g_eventMusicFadeScale;
         else
             fade = g_menuMusicFadeScale;
     }
@@ -469,7 +469,7 @@ bool CB3FrontEnd::LoadMovie()
         }
         // The louder of the two settings.
         float musicVolume = (float)g_optionMusicVolume * 0.01f;
-        float effectsVolume = (float)g_audioVolumeB * 0.01f;
+        float effectsVolume = (float)g_effectsVolume * 0.01f;
         if (musicVolume > effectsVolume) {
             if (d->m_stream) {
                 float vol = g_feMovieGain * musicVolume;

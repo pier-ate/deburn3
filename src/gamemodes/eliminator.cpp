@@ -60,7 +60,7 @@
 #define g_trafficSpawnStopped IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_trafficActive's block; set when a human finishes)
 
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
-void ProgressReplayHook(CRaceProgress *p);      // 0x198390
+void FillCrashScore(CRaceProgress *p);      // 0x198390
 
 // FUNCTION: 0x00024bb0 ?Update@CB3OfflineLapEliminatorLogic@@UAEXXZ
 // Slot 2: an AI racer that is out is taken off the road; when only one racer is left (numActiveRacers counts all that still
@@ -90,7 +90,7 @@ void CB3OfflineLapEliminatorLogic::Update()
                 CB3StageLogic *mode = g_session->mode;
                 if (mode && (mode->GetOfflineGameModeType() == OFFLINETYPE_CRASH || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_TURNS || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COMPETITIVE || mode->GetOnlineGameModeType() == ONLINETYPE_CRASH_COOPERATIVE)) {
                     if (!g_snapshotReplaying)
-                        ProgressReplayHook(progress);
+                        FillCrashScore(progress);
                 }
                 if (g_session) {
                     mode = g_session->mode;
@@ -183,7 +183,7 @@ void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
     CSlotCar *car = g_slotCars[slot].car;
     if (!finisher->progress.crashing) {
         StartCrashOfRaceCar(g_crashActionDirector, car, slot, 0, 0);
-        car->FireAirRamWithDirection(10, 0.4f, &((CCarEntity *)car)->m_matrix->row[1]);
+        car->FireAirRamWithDirection(RAM_REAR | RAM_RIGHT, 0.4f, &((CCarEntity *)car)->m_matrix->row[1]);
         ((CCarEntity *)car)->m_damage->pending |= 0x18;
     }
     if (finisher->progress.kind == RACERKIND_PLAYER)

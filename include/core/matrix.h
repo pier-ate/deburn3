@@ -1,7 +1,6 @@
 // CMatrix: 4x4 row-major affine matrix of four CVec4 rows (side, up, at, pos), 64 bytes,
 // 16-byte aligned. Rows 0-2 hold the rotation; row 3 the translation. Row 0 of a car or a camera points to its LEFT
-// (row 1 x row 2), though much code calls it "right". Vectors are row vectors
-// (v' = v * M), so `a * b` applies a first, then b.
+// (row 1 x row 2). Vectors are row vectors (v' = v * M), so `a * b` applies a first, then b.
 //
 // All methods are header inlines; the game's separate copies sit at 0x116E0-0x11E4F (see src/core/vec4.cpp).
 // operator* and operator*= are SSE inline asm in the original too; operator*= repeats the asm instead of
@@ -344,8 +343,8 @@ inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
 // Rows of the rotation matrix of a unit quaternion q = (x, y, z, w). Scaling q by sqrt(2) first
 // turns every 2*a*b term into a plain product.
 
-// 0x00011D90: right vector (row 0); w is left unset.
-inline CVec4 QuatRight(const CVec4 &q)
+// 0x00011D90: row 0, the vector to the left; w is not set.
+inline CVec4 QuatLeft(const CVec4 &q)
 {
     CVec4 s = q * SQRT2;
     CVec4 r;
@@ -366,7 +365,7 @@ inline CVec4 QuatUp(const CVec4 &q)
     return r;
 }
 
-// 0x00013CA0: p * m for a point (w ignored): x*right + pos + y*up + z*at. Inline asm in the original too.
+// 0x00013CA0: p * m for a point (w ignored): x*left + pos + y*up + z*at. Inline asm in the original too.
 inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
 {
 #if defined(_M_IX86)
@@ -439,7 +438,7 @@ inline void TransformPointsInline(const CMatrix *m, CVec4 *dst, const CVec4 *src
 #endif
 }
 
-// 0x00031330: p * m for a direction (no translation): x*right + y*up + z*at.
+// 0x00031330: p * m for a direction (no translation): x*left + y*up + z*at.
 inline CVec4 TransformDirection(const CMatrix &m, const CVec4 &p)
 {
 #if defined(_M_IX86)
@@ -476,7 +475,7 @@ struct CQuat : CVec4
     CQuat() {}
     CQuat(__m128 m) : CVec4(m) {}
 
-    // 0x00013D10: the rotation matrix (rows as QuatRight, QuatUp and the at row; w and the translation row
+    // 0x00013D10: the rotation matrix (rows as QuatLeft, QuatUp and the at row; w and the translation row
     // are left unset). Must be a member (its callers show it).
     CMatrix ToMatrix() const
     {

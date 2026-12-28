@@ -102,8 +102,8 @@ static __declspec(noinline) void InitHelper()
     g_widget->Init(3, 1, g_a, g_fadeIn, g_b != 0, g_widget);
 }
 
-// 0x4B63E in DrawBoostGlow 0x4B4D0 (`and esp,-16`): msg=EAX, pos (the sprite's) and a scale local pushed.
-int BoostGlowLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 *scale);
+// 0x4B63E in DrawBoostMessage 0x4B4D0 (`and esp,-16`): msg=EAX, pos (the sprite's) and a scale local pushed.
+int BoostMessageLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 *scale);
 SBoostMsg *g_glowMsg;
 CVec2 g_glowPos;
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]
@@ -113,7 +113,7 @@ static __declspec(noinline) void GlowHelper()
     keep.x = g_dt; keep.y = g_dt; keep.z = 0.0f; keep.w = 0.0f;
     g_esc = &keep;
     CVec2 scale(g_dt, g_dt);
-    g_esc = (void *)(int)BoostGlowLayout(&g_glowMsg, &g_glowPos, &scale);
+    g_esc = (void *)(int)BoostMessageLayout(&g_glowMsg, &g_glowPos, &scale);
 }
 
 // .rdata float objects the src reads (core/rdataconst.h convention).
@@ -127,7 +127,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     // 0x4C0A9 / 0x4D2E2
     CB3HUDBoostBar *bw = g_widget;
     ((CBoostSprite *)g_spr[0])->InitFlame(g_at, g_piv, g_tint, &bw->m_flames);
-    // InitGlow (0x4B1C0): its only caller is 0x4D2E2, inside UpdateBoostMessage (src).
+    // InitMessage (0x4B1C0): its only caller is 0x4D2E2, inside UpdateBoostMessage (src).
     g_boostWidgets[1].m_flames.Reset();
     SinCosHelper();
     // 0x266790 builds the button UV rectangle (0x4D990)
@@ -140,7 +140,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     DrawBoostSprite(g_boostDrawSpr, g_boostShade, g_boostAlpha);
     InitHelper();
 }
-// DrawBoostGlow's inputs (values come from the game's data; addresses in the comments).
+// DrawBoostMessage's inputs (values come from the game's data; addresses in the comments).
 
 
 

@@ -358,7 +358,7 @@ struct CRoadNoiseDebug
 };
 extern CRoadNoiseDebug g_roadNoiseDebug;    // 0x00479DA0
 extern float g_roadNoiseStepForward;               // 0x003EC074 (5.5)
-extern float g_roadNoiseStepRight;                 // 0x003EC078 (5.5)
+extern float g_roadNoiseStepSide;                 // 0x003EC078 (5.5)
 extern const CgsID g_roadNoiseSoundIds[];          // 0x0039BBF8 (8 bytes each, indexed by wheel kind)
 
 // The sounds of all cars, at manager+0x10 (constructor 0x134FE0).

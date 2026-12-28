@@ -445,11 +445,11 @@ void CCarViewer::Update()
     if (OnlinePadLeftThumbPressed((char *)this))
         d->m_showOverlay = !d->m_showOverlay;
     if (OnlinePadDownPressed((char *)this)) {
-        CVec4 right;
-        right.v = QuatRight(d->m_viewRotation).v;
+        CVec4 left;
+        left.v = QuatLeft(d->m_viewRotation).v;
         CVec4 dir;
-        pos = right * 3.0f;
-        dir = right * -1.5f;
+        pos = left * 3.0f;
+        dir = left * -1.5f;
         dir.y = -0.5f;
         dir.Normalise();
         ImpactVehicleDeform((CCarDamageView *)damage, 12, &damage->fx, (CCarView *)g_raceState.racerPool[0].progress.car,

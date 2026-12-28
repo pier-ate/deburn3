@@ -12,12 +12,12 @@ CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
 void *volatile harness_escape_hudTextures = &g_hudTextures;   // written elsewhere in the game (wave1 rule 6)
-CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+CTexture      *g_2dTexture, *g_2dBoundTexture, *g_aftertouchTexture;
 unsigned int   g_2dBatchCount;
 
-CB3HUDLap g_buttonWidget;           // 0x003FF304 (owned by the HUD manager TU)
+CB3HUDLap g_impactTimeWidget;           // 0x003FF304 (owned by the HUD manager TU)
 
-CB3HUDComponent *g_widget = &g_buttonWidget;
+CB3HUDComponent *g_widget = &g_impactTimeWidget;
 float g_dt;
 
 // 0x4D990 (q4x: the source calls it for its start-up object; the real body is in render/hudboostbar.cpp)
@@ -41,8 +41,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     // Two call sites in the HUD manager (0x5335B, 0x533A2): push 0; mov eax,2; mov ecx,7;
     // mov edi,0x3FF304; call. The result is unused.
     if (i)
-        g_buttonWidget.Init(0, 7, 2);
+        g_impactTimeWidget.Init(0, 7, 2);
     else
-        g_buttonWidget.Init(0, 7, 2);
+        g_impactTimeWidget.Init(0, 7, 2);
     g_widget->Update(g_dt);             // Update is only reached through the vtable
 }

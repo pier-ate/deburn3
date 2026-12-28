@@ -55,7 +55,7 @@ int g_hudIconTextures[32];
 CB3HUDManager g_hudManager;
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-void *volatile harness_escape_strike5[] = { g_hudIconTextures, &g_hudManager, &g_graphicsManager.m_hudWideBar };
+void *volatile harness_escape_strike5[] = { g_hudIconTextures, &g_hudManager, &g_graphicsManager.m_splitSideBySide };
 // 0x5A920 FormatTitleText (dst=EAX, src=ECX, size and lastWord on the stack, caller-pop).
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
 {
@@ -216,7 +216,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float dt, int i)
     g_strike.m_icon.stage[0] = StrikeIconRunning;
     ALIGN_TAKE(g_alignTaken = (void *)&StrikeIconSlideIn);   // 0x56B30: address-taken (stage callback)
     g_sink = (int)&StrikeIconSpinIn;    // 0x56300: address-taken (stage callback)
-    g_sink = (int)&StrikeIconHold;      // 0x56570: address-taken (stage callback)
+    g_sink = (int)&StrikeIconSquashOut;      // 0x56570: address-taken (stage callback)
     g_sink = (int)&StrikeIconBurstOut;  // 0x568A0: address-taken (stage callback)
     g_sink = (int)&StrikeIconFadeOut;   // 0x56CF0: address-taken (stage callback)
     g_sink = (int)&StrikeScoreDraw;     // 0x55400: address-taken (draw callback)

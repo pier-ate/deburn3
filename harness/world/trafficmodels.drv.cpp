@@ -37,7 +37,7 @@ static void (*volatile g_fp)();
 static volatile float g_fsink;
 volatile int g_sink;
 extern unsigned char g_edgeBits[];
-extern unsigned char g_trafficLaneMask[];
+extern unsigned char g_trafficLaneCars[];
 void *volatile harness_escape[] = { &g_laneCars };
 
 
@@ -89,7 +89,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     c->UpdateFrame();
     c->UpdateSpeed(side, idx != 0, d != 0);   // 0x1A250E: this=EDI, three pushed
     c->Reset();
-    g_sink += g_trafficSystem.RandomLane();
+    g_sink += g_trafficSystem.RandomTrailerLoad();
     g_sink += (int)g_trafficSystem.TakeFreeDriver();
     g_sink += (int)g_trafficSystem.AdvanceRouteCursor();
     g_sink += g_trafficSystem.TestEdgeBit(side, idx);
@@ -137,7 +137,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CB3TrafficVeh
     g_fsink = TrafficCarGap((const CTrafficCar *)c, (const CTrafficCar *)d);
     g_fsink = TrafficCarJitter((const CTrafficCar *)c);
     g_fsink = CalcFormationSpeedChange(c);   // 0x19FE03: mov esi,edi
-    g_sink += g_trafficSystem.StepLaneChoice(side, idx);
+    g_sink += g_trafficSystem.StepRacerSection(side, idx);
     ((CTrafficRoute *)c)->Attach((CTrafficPath *)d, side != 0, idx != 0);
     g_trafficSystem.SetModelCrashValues();
     g_sink += node->Init((const CNodeLinks *)d);

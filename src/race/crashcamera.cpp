@@ -53,7 +53,7 @@ const float krFlowSpeedScale = 2.0f;
 
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krFlowWindowShare  = 0.75f;
-const float krShotAEyeDistance = 3.5f;
+const float krShotAEyeHeight = 3.5f;
 const float krShotAEyeRange    = 7.0f;
 const float krShotBEyeRange    = 14.0f;
 const float krFlowFull         = 1.0f;
@@ -62,14 +62,14 @@ const float krShotASide        = 3.5f;
 const float krShotRightAngle   = 90.0f;
 const float krShotAFov         = 60.0f;
 const float krShotFovStep      = 30.0f;
-const float krShotARoll        = 3.0f;
+const float krShotAAimDistance        = 3.0f;
 const float krShotAValue3      = 3.0f;
-const float krShotBRoll        = 6.0f;
+const float krShotBAimDistance        = 6.0f;
 const float krFlowEntryTime    = 1.5f;
 const float krShotValue25      = 2.5f;
-const float krShotCDistance    = 4.5f;
+const float krShotCHeight    = 4.5f;
 const float krShotCValue6      = 6.0f;
-const float krShotSmallestFov  = 8.0f;
+const float krImpactLeastAhead  = 8.0f;
 const float krShotCRange       = 14.0f;
 const float krFlowBetterScore  = 1.25f;
 
@@ -222,8 +222,8 @@ int FlowScanEntries(CB3CrashAnalyser *rec, float t0, float dt)
 // FUNCTION: 0x00165460
 void CB3CrashCameraDirector::Init(CB3PlayerCameraManager *flow)
 {
-    m_magicB = 0x2B9D6F8;
-    m_magicA = 0xFD462907;
+    m_randB = 0x2B9D6F8;
+    m_randA = 0xFD462907;
     if (g_frustumTestMonitorId == -1)
         g_frustumTestMonitorId = 0;
     m_context = &flow->m_pose;
@@ -276,7 +276,7 @@ void __stdcall FlowStartShot(CB3CrashCameraDirector *part, CMatrix *out, CB3Chil
     look = ctl.m_look;
     NormaliseLook(&look);
     int aspect = VIEW_ASPECT_BITS(part);
-    FlowShotSetup(1, &CVec4(entry->node.m_sphere.v), 180.0f, out, 6, entry, krShotAEyeDistance, krShotAEyeRange, krShotAFov, krShotARoll, pc, &look, aspect, part->m_flowIndex, 1, 1);
+    FlowShotSetup(1, &CVec4(entry->node.m_sphere.v), 180.0f, out, 6, entry, krShotAEyeHeight, krShotAEyeRange, krShotAFov, krShotAAimDistance, pc, &look, aspect, part->m_flowIndex, 1, 1);
 }
 
 // ClampF writing its result straight into the caller's variable. 0x1655A0 must use it instead of ClampF.
@@ -312,7 +312,7 @@ void CB3CrashCameraDirector::GetRigImpact(CCamRig *rig, CRigOwner *owner)
     CCarEntity *car = entry->m_car;
     float hi = kThirty;
     float fov;                          // first how far ahead the camera stands, then the field of view
-    ClampInto(fov, car->m_speed * entry->m_passTime * 1.5f, krShotSmallestFov, hi);   // must not be ClampF
+    ClampInto(fov, car->m_speed * entry->m_passTime * 1.5f, krImpactLeastAhead, hi);   // must not be ClampF
     switch (m_impactShot) {
     case 0:
         pos.x = 11.0f;
@@ -352,7 +352,7 @@ static __forceinline int PickShot(CB3CrashCameraDirector *part, CB3ClusterRig *s
 
 // FUNCTION: 0x00165750
 // A still shot of the entry's car, from the side that shows most (GetMostInterestingRigRotate): 14 m away and 5.5 m up.
-void CB3ClusterRig::Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
+void CB3ClusterRig::BuildStill(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
 {
     CONV_STACK(part);
     CONV_STACK(leaf);
@@ -370,13 +370,13 @@ void CB3ClusterRig::Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
     bool r = part->IsAboveGround((CWorldPos *)&place->row[3]);
     int idx = part->m_flowIndex;
     int aspect = VIEW_ASPECT_BITS(part);
-    FlowShotSetup(2, &CVec4(m_carPos.v), m_angle, (CMatrix *)this, 4, m_owner, 5.5f, krShotBEyeRange, 75.0f, krShotBRoll, &ctl, &look,
+    FlowShotSetup(2, &CVec4(m_carPos.v), m_angle, (CMatrix *)this, 4, m_owner, 5.5f, krShotBEyeRange, 75.0f, krShotBAimDistance, &ctl, &look,
                   aspect, idx, r, 0);
 }
 
 // FUNCTION: 0x00165840
-// Like Build, but the camera moves with the car (mode 0) and turns after it (m_aim 2, RIGAIM_CHASE_FAST).
-void CB3ClusterRig::Build2(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
+// Like BuildStill, but the camera moves with the car (mode 0) and turns after it (m_aim 2, RIGAIM_CHASE_FAST).
+void CB3ClusterRig::BuildFollowing(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
 {
     CONV_STACK(part);
     CONV_STACK(leaf);
@@ -394,7 +394,7 @@ void CB3ClusterRig::Build2(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
     bool r = part->IsAboveGround((CWorldPos *)&place->row[3]);
     int idx = part->m_flowIndex;
     int aspect = VIEW_ASPECT_BITS(part);
-    FlowShotSetup(0, &CVec4(m_carPos.v), m_angle, (CMatrix *)this, 4, m_owner, 5.5f, krShotBEyeRange, 75.0f, krShotBRoll, &ctl, &look,
+    FlowShotSetup(0, &CVec4(m_carPos.v), m_angle, (CMatrix *)this, 4, m_owner, 5.5f, krShotBEyeRange, 75.0f, krShotBAimDistance, &ctl, &look,
                   aspect, idx, r, 0);
     m_aim = RIGAIM_CHASE_FAST;
 }
@@ -576,7 +576,7 @@ noted:
             CFlowNode *n = rec->LargestCluster();
             if (!n)
                 goto done;
-            snap.Build(this, rec->BestLeaf(n));
+            snap.BuildStill(this, rec->BestLeaf(n));
             m_timeLeft = 5.0f;
             blendTime = 1.0f;
             m_shotState = CRASHSHOT_CLUSTER;
@@ -584,7 +584,7 @@ noted:
     } else {
         if (m_shotState != CRASHSHOT_CRASHBREAKER) {
             if (m_shotState != CRASHSHOT_FIRST) {
-                snap.Build2(this, (CFlowLeaf *)&rec->m_entries[rec->m_cur]);
+                snap.BuildFollowing(this, (CFlowLeaf *)&rec->m_entries[rec->m_cur]);
                 built = true;
                 blendTime = 0.5f;
             }
@@ -662,7 +662,7 @@ void CB3CrashCameraDirector::UpdateReplay(float dt)
             CFlowLeaf *leaf = m_record->BestLeaf(n);
             CB3ClusterRig snap;
             CB3ClusterRig *shot = &snap;        // must go through a pointer
-            shot->Build(this, leaf);
+            shot->BuildStill(this, leaf);
             FlowSnapCopy(&m_camera->m_rig, shot);
             m_flow->SetActiveBehaviour(CAMVIEW_CRASH);
         }
@@ -824,7 +824,7 @@ float CB3ClusterRig::FinishShot(CB3CrashCameraDirector *part)
     NormaliseLook(&look);
     float height;
     if (part->m_insideVehicle || IsPointInsideVehicleInl(part, m_mat.row[3])) {
-        height = krShotCDistance;
+        height = krShotCHeight;
         part->m_insideVehicle = true;
     } else {
         height = 1.5f;
@@ -853,7 +853,7 @@ int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, voi
     float height, distance, fov;
     int numCrashed = m_record->m_numCrashed;
     if (m_insideVehicle || numCrashed > 5) {
-        height = krShotCDistance;
+        height = krShotCHeight;
         distance = 14.0f;
         fov = 45.0f;
     } else {
@@ -979,10 +979,10 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
         if ((cur == 0 || (mode = cur->mode) == 0 ||
              (mode->GetOfflineGameModeType() != OFFLINETYPE_CRASH && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_TURNS && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_COMPETITIVE && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_COOPERATIVE)) &&
             !m_record->m_racerClose) {
-            m_magicA = (m_magicA << 16) + ((int)m_magicA >> 16);
-            m_magicA += m_magicB;
-            m_magicB += m_magicA;
-            FlowSnapCopy(snap, &cand[m_magicA & 15]);
+            m_randA = (m_randA << 16) + ((int)m_randA >> 16);
+            m_randA += m_randB;
+            m_randB += m_randA;
+            FlowSnapCopy(snap, &cand[m_randA & 15]);
             *(float *)out = best;
             return 1;
         }

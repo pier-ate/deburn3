@@ -82,8 +82,8 @@ const float krSlotEndDelay       = 0.0f;
 const float krRankBarSizeX       = 190.0f;
 const float krGapMessageTime     = 5.0f;
 const float krLongMessageTime    = 30.0f;
-const float krBoostPromptTime    = 4.0f;
-const float krLowBoostTime       = 4.0f;
+const float krTakedownMessageDelay    = 4.0f;
+const float krLastTakedownDelay       = 4.0f;
 const int kRankText[3] = { TEXT_ONE_MORE_TO_BRONZE, TEXT_ONE_MORE_TO_SILVER, TEXT_ONE_MORE_TO_GOLD };
 const int kRankGainText[3] = { TEXT_BRONZE_AT_TAKEDOWNS, TEXT_SILVER_AT_TAKEDOWNS, TEXT_GOLD_AT_TAKEDOWNS };
 const float krGapBehindLimit     = -300.0f;
@@ -364,7 +364,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
         float best = FLT_MAX;
         for (int i = 0; i < g_raceState.numRacers; i++) {
             CRacer *r = g_raceState.racers[i];
-            if (!r->progress.finished) {
+            if (!r->progress.isPursuer) {
                 CRaceProgress *rp = &r->progress;
                 float left;
                 if (g_raceState.pointToPoint) {
@@ -467,7 +467,7 @@ void __stdcall UpdateSmallMessage(CB3HUDScore *widget, float dt)
     // A takedown more: how many are needed for the next medal, with a text of its own when only one is missing.
     prog = widget->m_progress;
     if (prog->takedownTargets != 0 && prog->takedowns != widget->m_shownTakedowns &&
-        prog->takedownTime + krBoostPromptTime < prog->time) {
+        prog->takedownTime + krTakedownMessageDelay < prog->time) {
         int cur = prog->takedowns;
         widget->m_shownTakedowns = cur;
         int k = prog->takedownMedal;
@@ -501,7 +501,7 @@ afterRank:
     // Split-screen Road Rage: one takedown short of the win.
     if (g_game.current->mode == &g_roadRage2PLogic && widget->m_progress->takedowns == g_takedownTarget - 1) {
         if (widget->m_lastTakedownDelay == 0.0f)
-            widget->m_lastTakedownDelay = krLowBoostTime;
+            widget->m_lastTakedownDelay = krLastTakedownDelay;
         else {
             widget->m_lastTakedownDelay -= g_frameTime;
             if (widget->m_lastTakedownDelay <= 0.0f) {
@@ -532,7 +532,7 @@ afterRank:
         bool allBehind = true;
         bool allEscaping = true;
         int n = 0;
-        if (!local->finished) {
+        if (!local->isPursuer) {
             allBehind = false;
             allEscaping = false;
         }
@@ -541,12 +541,12 @@ afterRank:
             CRacer *const *racer = &g_raceState.racers[i];
             const float *gap = (const float *)((char *)racer + (0x18F0 - 0x24));     // each racer's distance to the local player
             CRacer *r = *racer;
-            if (!r->progress.finished && krGapBehindLimit < *gap)       // 0x00389854
+            if (!r->progress.isPursuer && krGapBehindLimit < *gap)       // 0x00389854
                 allBehind = false;
-            if (!r->progress.finished && *gap < krGapAheadLimit)
+            if (!r->progress.isPursuer && *gap < krGapAheadLimit)
                 allEscaping = false;
             {
-                if (!r->progress.finished && !r->progress.retired && (r->progress.kind != RACERKIND_NETWORK || !((CNetPlayer *)r->progress.ai)->m_dropped)) {
+                if (!r->progress.isPursuer && !r->progress.retired && (r->progress.kind != RACERKIND_NETWORK || !((CNetPlayer *)r->progress.ai)->m_dropped)) {
                     CRaceProgress *rp = &r->progress;
                     float d;
                     if (g_raceState.pointToPoint) {
@@ -575,7 +575,7 @@ afterRank:
                     }
                 }
             }
-            if (!r->progress.finished && !r->progress.retired &&
+            if (!r->progress.isPursuer && !r->progress.retired &&
                 (r->progress.kind != RACERKIND_NETWORK || !((CNetPlayer *)r->progress.ai)->m_dropped) &&
                 r->progress.finalScore.finishReason == FINISH_NONE)
                 n++;

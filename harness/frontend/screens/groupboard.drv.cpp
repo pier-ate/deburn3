@@ -297,14 +297,14 @@ __declspec(noinline) void AlignedHelper(CB3OnlineCrashResultsPage *s, int n, flo
     item->ReplaceRow((int)row);
     s->StoreRow((int)row);
     s->Open(n);
-    s->PollPrompts();
-    s->PollPromptsReady();
+    s->PollQuitPrompt();
+    s->PollLeaveEarlyPrompt();
     s->PollCountdown();
     s->UpdateAutoLeave();
     InitBoardLayout();
     BoardRowText();
     UpdateOnlineScreen(s, &g_onlinePlayers[g_onlineActivePlayer]);
-    s->ResetDetail((const CPad *)row);
+    s->UpdateWaitOthers((const CPad *)row);
     FormatTextNumber(dst, n, v);
     if (!NobodyRacing())
         g_ssSink[10] = 1;

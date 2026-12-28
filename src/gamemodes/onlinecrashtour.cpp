@@ -77,7 +77,7 @@ bool CB3OnlineCompCrashLogic::Prepare()
 {
     m_clearUpRequested = false;
     m_clearUpRequested2 = false;
-    m_hudWasHidden = false;
+    m_crashBegan = false;
     m_guestsReady = false;
     m_restartOrdered = false;
     m_messageDelivered = false;
@@ -138,15 +138,15 @@ void CB3OnlineCompCrashLogic::Update()
     case MODE_STATE_WAIT_COUNTDOWN:
         UpdateWaitCountdown();
         break;
-    // The run. It is over for the player when his crash has ended (m_hudWasHidden: the crash has begun); then his score is added
+    // The run. It is over for the player when his crash has ended (m_crashBegan: the crash has begun); then his score is added
     // to his total.
     case MODE_STATE_RACING:
         g_musicPlayer.SetModeOol(MUSICMODE_RACE);
-        if (m_hudWasHidden) {
+        if (m_crashBegan) {
             if (m_clearUpRequested)
                 g_raceState.racerPool[0].Retire(FINISH_CRASHED);
         } else if (g_player1Crashing) {
-            m_hudWasHidden = true;
+            m_crashBegan = true;
         }
         if (UpdateRacing()) {
             if (!g_replayPlaying) {

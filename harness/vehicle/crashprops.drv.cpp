@@ -48,7 +48,7 @@ void *volatile harness_escape[] = { &g_vecOut, &g_stateOut, g_netSessionStorage,
 // The CVec4 temporaries live in their own helper so HarnessEntry stays unaligned (R7d / e43).
 static __declspec(noinline) void VecCalls(CCrashProp *p, CCrashRecords *recs, int idx)
 {
-    CVec4 v = p->GetVec();
+    CVec4 v = p->GetDirection();
     g_vecOut = v;
     p->m_state.CopyTo(&g_stateOut);
 }
@@ -166,9 +166,9 @@ extern "C" __declspec(dllexport) void HarnessEntry9()
 {
     if (CrashKindIsLow(g_crashBytes))
         g_sink = 1;
-    if (CrashPairBytesSet(g_crashBytes))
+    if (HitSideOfHeavy(g_crashBytes))
         g_sink = 2;
-    if (CrashPairPtrsSet((const int *)g_crashBytes))
+    if (BothHitAtCorners((const int *)g_crashBytes))
         g_sink = 3;
 }
 

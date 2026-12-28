@@ -46,7 +46,7 @@
 #include "core/textbank.h"
 
 // The file's own constants, in the game's order.
-const float krRowRevealSeconds = 0.25f;
+const float krScoreCountSeconds = 0.25f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants193(float r) { return r * krPopupWidth; }
@@ -168,7 +168,7 @@ static inline RowColumn *Columns(void *s) { return (RowColumn *)Q(s)->kind; }
 
 // TallyStartRow 0xB5D80 (widgets/crashtallysprites) is declared in frontend/crashtally.h.
 
-bool FlowsPaused();                     // 0x167DC0
+bool AftermathReached();                     // 0x167DC0
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00 (its head is the screen flash)
 #define g_localCrashPickups IN_OBJECT(g_world, 0x12cf34, unsigned char *)  // 0x0073B934 racer 0's crash pickups (g_raceState.racerPool[0] + 0x1764); racer 1's at +0x27E0
@@ -198,7 +198,7 @@ void CB3CrashAftermathPage::Update()
     case CRowQueue::PHASE_SCORE: {
         if (player->menu.rep[kMenuAccept].pressed != 0)
             rows->started = true;
-        if (!rows->started && !FlowsPaused()) {
+        if (!rows->started && !AftermathReached()) {
             UpdateCrashScore();
             return;
         }
@@ -271,7 +271,7 @@ void CB3CrashAftermathPage::UpdateCrashScore()
     for (int i = 0; i < numPlayers; i++) {
         int cur = queue->pos[i];
         int limit = queue->limit[i];
-        int step = (int)((float)(limit - cur) / (krRowRevealSeconds / rate));
+        int step = (int)((float)(limit - cur) / (krScoreCountSeconds / rate));
         if (step > 0) {
             queue->pos[i] = cur + step;
             if (queue->pos[i] > limit)
@@ -378,7 +378,7 @@ void CB3CrashAftermathPage::QueueRows()
         Value(this)[queue->count] = 0;
         queue->count++;
         if ((void *)session->owner == (void *)&g_game.series)
-            QueueSeriesRow();
+            QueueMedalRow();
     }
     Kind(this)[queue->count] = TALLYSTEP_LONG_PAUSE;
     Arg(this)[queue->count] = 0;
@@ -636,7 +636,7 @@ void CB3CrashAftermathPage::QueueMultiplierRows(bool scoreStolen)
 
 // FUNCTION: 0x00073950
 // Queues the row with the medal of a world tour event; none without a medal.
-void CB3CrashAftermathPage::QueueSeriesRow()
+void CB3CrashAftermathPage::QueueMedalRow()
 {
     CRowQueue *queue = Q(this);
     switch (g_raceState.racerPool[0].progress.finalScore.crashMedal) {

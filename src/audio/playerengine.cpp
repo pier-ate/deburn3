@@ -71,7 +71,7 @@ inline float UnplacedConstants388(float r) { return r * krEngineMixFrontLeft + r
 const char *g_engineMiscCfg = "../export/ValueDB/Sound/Misc.cfg"; // 0x003EC06C (this copy of the two names is not read)
 const char *g_engineMiscGroup = "Sound/Misc";       // 0x003EC070
 float g_roadNoiseStepForward = 5.5f;                   // 0x003EC074
-float g_roadNoiseStepRight = 5.5f;                     // 0x003EC078
+float g_roadNoiseStepSide = 5.5f;                     // 0x003EC078
 
 // Takes a free sound set: the wave-dictionary bank first, then the five slots (inlined at 0x135F40).
 static __forceinline CVehicleSoundSet *AllocSoundSet()
@@ -316,11 +316,11 @@ void CVehicleAudio::UpdateRoadNoise(CRacer *racer)
     const unsigned char *wheels[2];
     wheels[0] = (const unsigned char *)&car->m_wheels[0];
     wheels[1] = (const unsigned char *)&car->m_wheels[1];
-    float stepRight = g_roadNoiseStepRight;
+    float stepSide = g_roadNoiseStepSide;
     float stepForward = g_roadNoiseStepForward;
     CVec4 pos[2];
-    pos[0] = Vec4Sub(Vec4Sub(*(const CVec4 *)wheels[0], r->Right() * stepRight), r->At() * stepForward);
-    pos[1] = Vec4Sub(Vec4Add(*(const CVec4 *)wheels[1], r->Right() * stepRight), r->At() * stepForward);
+    pos[0] = Vec4Sub(Vec4Sub(*(const CVec4 *)wheels[0], r->Left() * stepSide), r->At() * stepForward);
+    pos[1] = Vec4Sub(Vec4Add(*(const CVec4 *)wheels[1], r->Left() * stepSide), r->At() * stepForward);
     CSoundParams params;
     float speed = car->m_speed;
     g_trackAudio.m_playerSpeed = speed;

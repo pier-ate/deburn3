@@ -28,8 +28,8 @@ extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
 HEADER_INLINE(CVec4 LerpCall(const CVec4 &a, const CVec4 &b, float t))
 
 
-bool g_trailsPassB;                     // 0x0045D190
-bool g_trailsPassA;                     // 0x0045D191
+bool g_trailsCrashing;                     // 0x0045D190
+bool g_trailsLookingBack;                     // 0x0045D191
 
 static inline CVec4 ToVec4(float x, float y, float z, float w);     // defined above CTrail::Init
 
@@ -219,7 +219,7 @@ void CStreak::DrawList(CStreakList *list)
             float age = s->time - seg->time;
             if (age >= s->life || age <= 0.0f)
                 continue;
-            pos.v = (*(const CVec4 *)seg->colour * age).v;
+            pos.v = (*(const CVec4 *)seg->vel * age).v;
             pos.v = Vec4Add(pos, *(const CVec4 *)seg->pos).v;
             pos.v = Vec4Add(pos, s->accel * (age * age)).v;
             pos.v = TransformPoint(proj, pos).v;
@@ -236,7 +236,7 @@ void CStreak::DrawList(CStreakList *list)
                 float k0 = s->startSize;
                 t = age / peak;
                 float k1 = s->peakSize;
-                size = StreakLerp(k0, k1, t) * seg->u * 0.9f;
+                size = StreakLerp(k0, k1, t) * seg->size * 0.9f;
                 segColour = LerpCall(s->colour[0], s->colour[1], t);
             }
             else
@@ -244,7 +244,7 @@ void CStreak::DrawList(CStreakList *list)
                 t = (age - peak) / (s->life - peak);
                 float k0 = s->peakSize;
                 float k1 = s->endSize;
-                size = StreakLerp(k0, k1, t) * seg->u * 0.9f;
+                size = StreakLerp(k0, k1, t) * seg->size * 0.9f;
                 segColour = LerpCall(s->colour[1], s->colour[2], t);
             }
 
@@ -288,12 +288,12 @@ void CStreak::DrawList(CStreakList *list)
             switch (s->mode)
             {
             case STREAKMODE_PLAIN:
-                StreakScale(colour, seg->outer);
-                colour.w = seg->v * colour.w;
+                StreakScale(colour, seg->midLight);
+                colour.w = seg->opacity * colour.w;
                 break;
             case STREAKMODE_SPIN:
             {
-                a = seg->alpha * age * 6.2831855f;
+                a = seg->spin * age * 6.2831855f;
                 float sn = Sin(a);
                 float cs = Cos(a);
                 CVec4 u0, u1;
@@ -303,13 +303,13 @@ void CStreak::DrawList(CStreakList *list)
                 off[1].v = (sz * u1).v;
                 off[2] = -off[0];
                 off[3] = -off[1];
-                StreakScale(colour, seg->outer);
-                colour.w = seg->v * colour.w;
+                StreakScale(colour, seg->midLight);
+                colour.w = seg->opacity * colour.w;
                 break;
             }
             case STREAKMODE_FLICKER:
             {
-                a = seg->alpha * age * 6.2831855f;
+                a = seg->spin * age * 6.2831855f;
                 float sn = Sin(a);
                 float cs = Cos(a);
                 CVec4 u0, u1;
@@ -322,14 +322,14 @@ void CStreak::DrawList(CStreakList *list)
                 r[2] = -r[0];
                 r[3] = -r[1];
                 sz *= sq2;
-                float lobe = (float)(cs * seg->inner * sn * 2.0);   // sin(2a). 2.0 must be a double, the sum with outer below a float
+                float lobe = (float)(cs * seg->halfLightRange * sn * 2.0);   // sin(2a). 2.0 must be a double, the sum with outer below a float
                 off[0] = r[0] * sz;
                 off[1] = r[1] * sz;
-                t = lobe + seg->outer;
+                t = lobe + seg->midLight;
                 off[2] = r[2] * sz;
                 off[3] = r[3] * sz;
                 colour *= LerpCall(s->darkLight, s->sunLight, t);
-                colour.w = seg->v * colour.w;
+                colour.w = seg->opacity * colour.w;
                 break;
             }
             case STREAKMODE_LIT:
@@ -345,14 +345,14 @@ void CStreak::DrawList(CStreakList *list)
                 v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
                 v.y = s->dirY * v.y;
                 v.Normalise();
-                t = q.Dot(v) * seg->inner + seg->outer;
+                t = q.Dot(v) * seg->halfLightRange + seg->midLight;
                 colour *= LerpCall(s->darkLight, s->sunLight, t);
-                colour.w = seg->v * colour.w;
+                colour.w = seg->opacity * colour.w;
                 break;
             }
             case STREAKMODE_LIT_SPIN:
             {
-                a = seg->alpha * age * 6.2831855f;
+                a = seg->spin * age * 6.2831855f;
                 float sn = Sin(a);
                 float cs = Cos(a);
                 CVec4 u0, u1;
@@ -374,9 +374,9 @@ void CStreak::DrawList(CStreakList *list)
                 v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
                 v.y = s->dirY * v.y;
                 v.Normalise();
-                t = q.Dot(v) * seg->inner + seg->outer;
+                t = q.Dot(v) * seg->halfLightRange + seg->midLight;
                 colour *= LerpCall(s->darkLight, s->sunLight, t);
-                colour.w = seg->v * colour.w;
+                colour.w = seg->opacity * colour.w;
                 break;
             }
             case STREAKMODE_LIT_PER_CORNER:
@@ -384,7 +384,7 @@ void CStreak::DrawList(CStreakList *list)
                 v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
                 v.y = s->dirY * v.y;
                 v.Normalise();
-                a = seg->alpha * age * 6.2831855f;
+                a = seg->spin * age * 6.2831855f;
                 float sn = Sin(a);
                 float cs = Cos(a);
                 CVec4 u0, u1, u2, u3;
@@ -419,9 +419,9 @@ void CStreak::DrawList(CStreakList *list)
                 for (int k = 0; k < 4; k++)
                 {
                     CVec4 tv = r[k] * sv;
-                    t = tv.Dot(v) * seg->inner + seg->outer;
+                    t = tv.Dot(v) * seg->halfLightRange + seg->midLight;
                     CVec4 lit = colour * LerpCall(s->darkLight, s->sunLight, t);
-                    float al = lit.w * seg->v * 0.5f;
+                    float al = lit.w * seg->opacity * 0.5f;
                     al *= fade;
                     g_streakVerts[n + k].colour = StreakPackColour(lit.x, al, lit.y, lit.z);
                     a += 1.5707964f;
@@ -463,7 +463,7 @@ void CStreak::Init(int defIndex)
     int count0 = streak->def->count0;
     streak->lists[0].count = count0;
     streak->lists[0].next = 0;
-    streak->lists[0].interval = 0.0f;
+    streak->lists[0].life = 0.0f;
     if (count0 == 0)
         streak->lists[0].segs = 0;
     else
@@ -471,7 +471,7 @@ void CStreak::Init(int defIndex)
     int count1 = streak->def->count1;
     streak->lists[1].count = count1;
     streak->lists[1].next = 0;
-    streak->lists[1].interval = 0.0f;
+    streak->lists[1].life = 0.0f;
     if (count1 == 0)
         streak->lists[1].segs = 0;
     else
@@ -567,21 +567,21 @@ void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 
 // FUNCTION: 0x00035c00
 // Adds a particle to the first or the second ring. When the ring is full, that is when even the oldest particle is still
-// alive, it adds nothing and returns false, unless `force`. The parameters have the misleading names of CStreakSegment
-// (render/trails.h): colour = velocity, inner and width = brightness, u = size, v = opacity, alpha = spin.
-bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, float inner,
-                         float width, float u, float v, float alpha, bool force, bool second)
+// alive, it adds nothing and returns false, unless `force`. `darkLight` is the brightness of the
+// dark side, `lightRange` how much brighter the light side is; the others are as in CStreakSegment (render/trails.h).
+bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &velocity, float segTime, float darkLight,
+                         float lightRange, float size, float opacity, float spin, bool force, bool second)
 {
     CStreakList *list = second ? &lists[1] : &lists[0];
     CStreakSegment *seg = &list->segs[list->next];
-    float *c0 = seg->colour;
+    float *c0 = seg->vel;
     if (!force) {
-        if (time - seg->time < list->interval) {
+        if (time - seg->time < list->life) {
             return false;
         }
     }
     CVec4 c;
-    c.v = colour.v;                     // must be copied through .v, before the position is stored
+    c.v = velocity.v;                   // must be copied through .v, before the position is stored
     seg->pos[0] = pos.x;
     seg->pos[1] = pos.y;
     seg->pos[2] = pos.z;
@@ -589,11 +589,11 @@ bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, f
     c0[0] = c.x;
     c0[1] = c.y;
     c0[2] = c.z;
-    seg->alpha = alpha;
-    seg->inner = width * 0.5f;
-    seg->outer = inner + seg->inner;
-    seg->u = u;
-    seg->v = v;
+    seg->spin = spin;
+    seg->halfLightRange = lightRange * 0.5f;
+    seg->midLight = darkLight + seg->halfLightRange;
+    seg->size = size;
+    seg->opacity = opacity;
     list->lastTime = segTime;
     if (!list->next) {
         list->next = list->count;
@@ -652,8 +652,8 @@ void BeginTrails(bool passB, bool passA)
     RwXbSetRenderState(D3DRS_DITHERENABLE, TRUE);
     RwXbSetVertexShader(g_graphicsManager.m_trailVS);
     RwXbSetPixelShader(g_graphicsManager.m_trailPS);
-    g_trailsPassB = passB;
-    g_trailsPassA = passA;
+    g_trailsCrashing = passB;
+    g_trailsLookingBack = passA;
 }
 
 // FUNCTION: 0x00036070
@@ -812,7 +812,7 @@ void CTrail::AddPoint(const CVec4 &pos, const CVec4 &vel, float height, float ti
         if (!(disc >= vEnd * vEnd)) {
             float t = (Sqrt(disc) + vy) * (-1.0f / def->gravity);
             float dv = def->gravity * t;
-            float bounce = 0.0f - (dv + vy) * def->drag - dv;
+            float bounce = 0.0f - (dv + vy) * def->restitution - dv;
             float pz = pos.z;           // must stand before py, and pos.y must be read again below
             float py = pos.y;
             SetPointVec(&point->pos, pos.x, py, pz, (pos.y - height) - bounce * t - t * (t * (def->gravity * 0.5f)));

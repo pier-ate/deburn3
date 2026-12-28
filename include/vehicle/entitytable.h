@@ -67,8 +67,8 @@ struct CEntitySlot                      // 0x30 bytes
     const CMatrix *model;               // 0x04 world matrix of the object
     const CVec4 *box;                   // 0x08 the object's box: maximum, then minimum
     CCarObject *obj;                   // 0x0C
-    float       minX, f14, minZ, f1C;       // 0x10 bounding box in the world: minimum corner (f14 = y)
-    float       maxX, f24, maxZ, f2C;       // 0x20 maximum corner (f24 = y)
+    float       minX, minY, minZ, f1C;       // 0x10 bounding box in the world: minimum corner (minY = y)
+    float       maxX, maxY, maxZ, f2C;       // 0x20 maximum corner (maxY = y)
 
     // Whether the object is a CB3CollidingBody (vehicle/carfields.h): any car with physics, but also a loose prop (6) and a
     // loose car part (7).
@@ -109,8 +109,8 @@ struct CEntityTable                     // 0x64B310; the slot count (0x667E80) i
     // Removes the loose parts of the car in slot 'index' from the world (0x115FC0, vehicle/debugdisplay.cpp).
     void ResetRacerSlot(int index);     // EAX = index, table on the stack (ret 4)
     int  Count() const { return slotCount; }
-    // 0x00111620 (this=ESI, car=ECX): gives a driving traffic car a slot (type 3); despite the name it is not crashed.
-    void AddCrashedCar(struct CCrashCar *car);
+    // 0x00111620 (this=ESI, car=ECX): gives a driving traffic car a slot (type 3).
+    void AddTrafficCar(struct CCrashCar *car);
     // 0x00111230 (this=EAX, racer and pool index on the stack, ret 8): binds pool object 'index' of the racer's kind to its slot.
     void InitRacerSlot(struct CRacer *racer, int index);
     // 0x00114910 (this=ECX, six stack arguments, ret 0x18): turns the traffic car of slot 'other' into a crashed one.

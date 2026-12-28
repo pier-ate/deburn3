@@ -231,7 +231,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *
         if (blk->deformed)
             shine = 1.0f - blk->fx.totalWear * 0.6f;
         if (blk->pending & 0x10) {
-            float sinceExplosion = g_worldTime - blk->partTargetTime;
+            float sinceExplosion = g_worldTime - blk->explosionTime;
             if (sinceExplosion > 0.4f) {
                 scale = 0.25f;
                 shine *= 0.1f;

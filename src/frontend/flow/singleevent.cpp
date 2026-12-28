@@ -42,16 +42,16 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case FLOW_MSG_ENTER:
         if (c != 3)
-            ResetPick();
+            OpenKindMenu();
         else
-            Finish();
+            OpenEventMenu();
         break;
 
     case FLOW_MSG_RESULT:
         switch (b) {
         case CFeFade::RESULT_BACK:
             if (m_step)
-                ResetPick();
+                OpenKindMenu();
             else
                 g_menuFlow.SetState(kMenuStateMainMenu, 0);
             break;
@@ -90,7 +90,7 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
                     g_gameSubMode = SINGLE_RACE;
                     break;
                 }
-                Finish();
+                OpenEventMenu();
             }
             break;
         }
@@ -102,7 +102,7 @@ void CB3OnePlayerModeSelectState::OnMessage(int msg, int a, int b, int c)
 // FUNCTION: 0x00069ff0
 // Clears the tour pick and refills the four-item screen CB3GenericVSelectPage (g_screenMgr+0x214) for the
 // current sub-mode, then opens it.
-void CB3OnePlayerModeSelectState::ResetPick()
+void CB3OnePlayerModeSelectState::OpenKindMenu()
 {
     m_step = STEP_KIND;
     g_tourSetup.index = 0;
@@ -143,9 +143,9 @@ void CB3OnePlayerModeSelectState::ResetPick()
     menu->Activate();
 }
 
-// FUNCTION: 0x0006a100 ?Finish@CB3OnePlayerModeSelectState@@QAEXXZ
+// FUNCTION: 0x0006a100 ?OpenEventMenu@CB3OnePlayerModeSelectState@@QAEXXZ
 // Opens the screen for choosing the event, crash events or the others.
-void CB3OnePlayerModeSelectState::Finish()
+void CB3OnePlayerModeSelectState::OpenEventMenu()
 {
     m_step = STEP_EVENT;
     if (g_gameSubMode == SINGLE_CRASH)

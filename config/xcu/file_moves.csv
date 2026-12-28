@@ -69,7 +69,7 @@ va,name,from,to,row,confidence,kind
 0x043BF0,BindDrawTexture,src/render/shadow.cpp,src/render/shadowtexture.cpp,83,low,split
 0x043D40,SetBlendMode,src/render/shadow.cpp,src/render/blendmode.cpp,84,low,split
 0x043DF0,DrawDebugTriStrip,src/render/shadow.cpp,src/render/debugtristrip.cpp,85,low,split
-0x043EC0,DrawShadowConst5,src/track/roaddebug.cpp,src/track/shadowconst.cpp,86,low,inline copy
+0x043EC0,DrawRibbonTriangles,src/track/roaddebug.cpp,src/track/shadowconst.cpp,86,low,inline copy
 0x043EF0,DrawDebugLines,src/render/shadow.cpp,src/render/carvertexformat.cpp,87,low,split
 0x0458C0,CVec4::operator/=,src/render/blursetup.cpp,src/render/inchinmetres.cpp,91,low,split
 0x045EE0,SetScreenBlurStates,src/render/zoomblur.cpp,src/render/screenblurstates.cpp,93,low,split

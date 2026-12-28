@@ -22,12 +22,12 @@
 #include "world/trafficjunction.h"
 #include "world/trafficnode.h"
 
-// The file's own constants, in the game's order. Here krWreckStayTime is the longest wait of the car on lane 2, krOffTrackTime
-// that of the car on lane 3, and krUnseenTime the least time the other lanes are held.
+// The file's own constants, in the game's order. krLongestWait2 is the longest wait of the car on lane 2, krLongestWait3 that of
+// the car on lane 3, krLeastHold the least time the other lanes are held.
 const float krStoppedSpeed  = 0.1f;
-const float krWreckStayTime = 19.0f;
-const float krOffTrackTime  = 12.0f;
-const float krUnseenTime    = 3.0f;
+const float krLongestWait2 = 19.0f;
+const float krLongestWait3  = 12.0f;
+const float krLeastHold    = 3.0f;
 
 static __forceinline bool LaneIsClear(const CJunctionLaneSet *l, int lane)
 {
@@ -101,7 +101,7 @@ void CTrafficJunction::Update(bool crossingSide, float now)
                     m_lane2WaitStart = now;
                     m_lane2Waiting = 1;
                 // ONLY-MATCHING: both arms of ?: do the same.
-                } else if ((car ? now - m_lane2WaitStart : now - m_lane2WaitStart) > krWreckStayTime) {
+                } else if ((car ? now - m_lane2WaitStart : now - m_lane2WaitStart) > krLongestWait2) {
                     m_crossingCar = c;
                     m_lane2Car = TRAFFICCAR_NONE;
                     m_lane2Waiting = 0;
@@ -129,7 +129,7 @@ void CTrafficJunction::Update(bool crossingSide, float now)
         if (!m_lane3Waiting) {
             m_lane3WaitStart = now;
             m_lane3Waiting = 1;
-        } else if (now - m_lane3WaitStart > krOffTrackTime)
+        } else if (now - m_lane3WaitStart > krLongestWait3)
             goto lane3go;
         if (!JunctionAllClear(this, 0))
             return;
@@ -158,7 +158,7 @@ void CTrafficJunction::Update(bool crossingSide, float now)
         bool blocked = FrontBlocked(this, l);
         CTrafficCar *fc = FirstCar(2);
         bool through = (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK)) && LaneIsClear(l, 2) && LanesBeyondClear(this, l);
-        if (((dt > krUnseenTime && blocked) || through)) {
+        if (((dt > krLeastHold && blocked) || through)) {
             if (JunctionAllClear(this, -1)) {
                 m_crossingCar = TRAFFICCAR_NONE;
                 m_crossing = 0;
@@ -204,7 +204,7 @@ void CTrafficJunction::Update(bool crossingSide, float now)
         bool blocked = FrontBlocked(this, l);
         CTrafficCar *fc = FirstCar(3);
         bool through = (!fc || !(fc->m_flags & CARFLAG_PENDING_LINK)) && LaneIsClear(l, 3) && LanesBeyondClear(this, l);
-        if (((dt > krUnseenTime && blocked) || through)) {
+        if (((dt > krLeastHold && blocked) || through)) {
             if (JunctionAllClear(this, -1)) {
                 m_secondCrossingCar = TRAFFICCAR_NONE;
                 m_crossingCar = TRAFFICCAR_NONE;

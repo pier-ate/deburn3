@@ -54,7 +54,7 @@ struct SNumberArg
     const UTF16 *text;
 };
 
-void ShowPrompt6On();                                                       // 0x7E8A0
+void ShowLoadSlotChoice();                                                       // 0x7E8A0
 void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);   // 0x7E900
 
 typedef CB3MyBurnoutProfileLoadPage CLoadPage;     // for its states
@@ -68,27 +68,27 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
     case CLoadPage::STATE_SEARCH:
         switch (event) {
         case SAVEEVENT_ROOM:
-            ShowPrompt6On();
+            ShowLoadSlotChoice();
             s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
         case SAVEEVENT_NO_ROOM:
-            ShowPrompt6On();
+            ShowLoadSlotChoice();
             s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
         case 0x32:
-            ShowPrompt6On();
+            ShowLoadSlotChoice();
             s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
         case 0x37:
-            ShowPrompt6On();
+            ShowLoadSlotChoice();
             s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
         case SAVEEVENT_SLOTS_READ:
-            ShowPrompt6On();
+            ShowLoadSlotChoice();
             s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
         case 0x39:
-            ShowPrompt6On();
+            ShowLoadSlotChoice();
             s->m_state = CLoadPage::STATE_CHOOSE_SLOT;
             return;
         case 0x3A:
@@ -186,7 +186,7 @@ void ProcessLoadPageCardEvent(CB3MyBurnoutProfileLoadPage *s, int event)
 
 // FUNCTION: 0x0007e8a0
 // Replaces the message box with the choice of the save slots and sets the button prompts that belong to it.
-void ShowPrompt6On()
+void ShowLoadSlotChoice()
 {
     if (g_widgetMgr.m_profileMessageBox.m_active)
         g_widgetMgr.m_profileMessageBox.Release();

@@ -24,10 +24,10 @@ struct SFxFireSpawnKind
     float dirScale;                     // +0x14 x/z scale of the start offset in the velocity
     float velHalf;                      // +0x18 velocity jitter +-x/z
     float velYLo, velYHi;               // +0x1C, +0x20
-    float alphaHalf;                    // +0x24 spin, turns per second = +-this
-    float wX0, wY0, wZ0;                // +0x28, +0x2C, +0x30 least size, opacity and brightness on the dark side
-    float wZ1;                          // +0x34 most brightness on the dark side (the most of size and opacity is 1)
-    float wW0, wW1;                     // +0x38, +0x3C how much brighter the side in the light is: least and most
+    float spinHalf;                    // +0x24 spin, turns per second = +-this
+    float minSize, minOpacity, minDark;                // +0x28, +0x2C, +0x30 least size, opacity and brightness on the dark side
+    float maxDark;                          // +0x34 most brightness on the dark side (the most of size and opacity is 1)
+    float minLit, maxLit;                     // +0x38, +0x3C how much brighter the side in the light is: least and most
 };
 
 static __forceinline float FxRand(CRandom *r) { return (float)(unsigned)r->Int() * g_breakerRandScale; }
@@ -97,10 +97,10 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
         rangeB.base = loB;
         rangeB.scale.v = _mm_sub_ps(hiB.v, loB.v);
         SFxFloatRange spin;
-        SetFloatRange(spin, 0.0f - k->alphaHalf, k->alphaHalf);
-        hiD.z = k->wZ1;
-        hiD.w = k->wW1;
-        loD.x = k->wX0; loD.y = k->wY0; loD.z = k->wZ0; loD.w = k->wW0;
+        SetFloatRange(spin, 0.0f - k->spinHalf, k->spinHalf);
+        hiD.z = k->maxDark;
+        hiD.w = k->maxLit;
+        loD.x = k->minSize; loD.y = k->minOpacity; loD.z = k->minDark; loD.w = k->minLit;
         SFxRandRange rangeD;            // size, opacity, dark brightness, extra brightness in the light
         rangeD.base = loD;
         rangeD.scale.v = _mm_sub_ps(hiD.v, loD.v);
@@ -120,17 +120,17 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
             seg->pos[1] = q1.y;
             seg->pos[2] = q1.z;
             seg->time = epoch;
-            float *colour = seg->colour;    // holds the velocity
+            float *colour = seg->vel;    // holds the velocity
             colour[0] = vel.x;
             colour[1] = vel.y;
             colour[2] = vel.z;
             float r = (float)raw * g_breakerRandScale;
             float turn = r * spin.scale;
-            seg->alpha = turn + spin.base;
-            seg->inner = w.w * 0.5f;
-            seg->outer = seg->inner + w.z;
-            seg->u = w.x;
-            seg->v = w.y;
+            seg->spin = turn + spin.base;
+            seg->halfLightRange = w.w * 0.5f;
+            seg->midLight = seg->halfLightRange + w.z;
+            seg->size = w.x;
+            seg->opacity = w.y;
             streak->lists[1].lastTime = epoch;
             if (streak->lists[1].next == 0)
                 streak->lists[1].next = streak->lists[1].count;
@@ -150,9 +150,9 @@ struct SFxCarFireRec
     float radLo, radHi;                 // +0x10, +0x14 radius of the ball at ramp 0 and 1, in units of the box's `half`
     float ySquash;                      // +0x18 vertical squash of the direction
     float velScale;                     // +0x1C outward speed per radius
-    float a20, a24;                     // +0x20 spin, turns per second = +-this; +0x24 least size (the most is 1)
-    float maxZ;                         // +0x28 the most of the car's velocity that a particle keeps (a share)
-    float b2C, b30;                     // +0x2C, +0x30 least and most brightness
+    float spinHalf, minSize;                     // +0x20 spin, turns per second = +-this; +0x24 least size (the most is 1)
+    float maxCarVelocity;                         // +0x28 the most of the car's velocity that a particle keeps (a share)
+    float minBrightness, maxBrightness;                     // +0x2C, +0x30 least and most brightness
     float pad34;
 };
 typedef char CheckSize_SFxCarFireRec[sizeof(SFxCarFireRec) == 0x38 ? 1 : -1];
@@ -287,11 +287,11 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
         int count = rec->count;
         CStreak *streak = &g_effectsManager.streaks[rec->streak];
         float inv = 1.0f / (float)(count - 1);
-        hi1.z = rec->maxZ;
+        hi1.z = rec->maxCarVelocity;
         range1.scale.v = _mm_sub_ps(hi1.v, lo1.v);
-        hi2.x = rec->b30; hi2.z = rec->a20;
+        hi2.x = rec->maxBrightness; hi2.z = rec->spinHalf;
         CVec4 lo2;
-        lo2.x = rec->b2C; lo2.y = rec->a24; lo2.z = 0.0f - rec->a20;
+        lo2.x = rec->minBrightness; lo2.y = rec->minSize; lo2.z = 0.0f - rec->spinHalf;
         SFxRandRange range2;
         range2.base = lo2;
         range2.scale.v = _mm_sub_ps(hi2.v, lo2.v);
@@ -313,7 +313,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
             CStreakList *list = &streak->lists[1];
             CStreakSegment *seg = &list->segs[list->next];
             if (!s_evenInside) {
-                if (list->interval > streak->time - seg->time)
+                if (list->life > streak->time - seg->time)
                     break;
             }
             CVec4 vel;
@@ -322,15 +322,15 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
             seg->pos[1] = p.y;
             seg->pos[2] = p.z;
             seg->time = time;
-            float *colour = seg->colour;    // the velocity; must stay a pointer, as in Spawn 0x189D50
+            float *colour = seg->vel;    // the velocity; must stay a pointer, as in Spawn 0x189D50
             colour[0] = vel.x;
             colour[1] = vel.y;
             colour[2] = vel.z;
-            seg->alpha = q2.z;
-            seg->inner = 0.0f;
-            seg->outer = q2.x;
-            seg->u = q2.y;
-            seg->v = 1.0f;
+            seg->spin = q2.z;
+            seg->halfLightRange = 0.0f;
+            seg->midLight = q2.x;
+            seg->size = q2.y;
+            seg->opacity = 1.0f;
             list->lastTime = time;
             if (list->next == 0)
                 list->next = list->count;

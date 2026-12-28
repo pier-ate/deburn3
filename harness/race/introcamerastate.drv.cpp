@@ -34,12 +34,12 @@ void CFlowCamera::Start()
     int a = g_sink, b = g_sink;         // long-lived locals take ESI/EDI, leaving EBX for this
     g_fp();
     g_sink = a; g_sink = b; g_sink = a + b;
-    g_sink = time;
+    g_sink = numKeys;
     g_sink = mode;
 }
 
 // 0x167040: this in EAX.
-void CFlowCamera::Update() { g_sink = target; g_fp(); }
+void CFlowCamera::Update() { g_sink = keyTable; g_fp(); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which, int msg, int ctx, int a, int b)
 {

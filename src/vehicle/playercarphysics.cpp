@@ -14,12 +14,12 @@ extern const float g_k39B2B0;
 #include "core/consts/frametime.h"
 
 const float krGroundProbeY    = -20.0f;
-const float krTowPull         = 10.0f;
+const float krAirDownforce         = 10.0f;
 const float krMaxDownforce    = 100.0f;
 const float krDownforcePerMph = 0.1f;
-const float krSpinDampHigh    = -1.5f;
+const float krOffroadDragHigh    = -1.5f;
 const float krSpinDampMedium  = -1.2f;
-const float krSpinDampLow     = -0.9f;
+const float krOffroadDragLow     = -0.9f;
 const float krSteepSlopeY     = -0.7f;
 
 #include "core/consts/objectaxes.h"
@@ -65,18 +65,18 @@ const float krSlipSin           = 0.38941833f;
 const float krSlipSinOther      = -0.38941833f;
 const float krSlipCos           = 0.921061f;
 const float krStuckThrottle     = 0.1f;
-const float krFlipImpactHigh    = 27.5f;
+const float krWallCrashImpact    = 27.5f;
 const float krFlipImpactLow     = 10.0f;
 const float krFlipHeadOn        = 0.707f;
-const float krFlipGlancing      = 0.303f;
+const float krCrashModeHeadOnShare      = 0.303f;
 const float krLaunchPull        = 8.0f;
-const float krRestartDelay      = 3.0f;
+const float krMaxRearSlipDegrees      = 3.0f;
 const float krFullPedal         = 1.0f;
-const float krHalfPedal         = 0.5f;
+const float krGoodStartWindowEnd         = 0.5f;
 const float krLaunchPullSpecial = 4.0f;
 const float krSinkRate          = -5.0f;
 const float krFullShare         = 1.0f;
-const float krSteerShareA       = 0.6f;
+const float krTrafficInvulnerableTime       = 0.6f;
 const float krSteerShareB       = 0.6f;
 const float krSteerShareC       = 0.8f;
 const float krMaxTyreLoad       = 2000.0f;
@@ -84,16 +84,16 @@ const float krWreckDelay        = 0.6f;
 const float krHalfShare         = 0.5f;
 const float krKerbJoltSize      = 0.2f;
 const float krFollowSlack       = 9.0f;
-const float krWheelTravel       = 2.0f;
-const float krSpeedSlack        = 2.0f;
-const float krStraightLine      = 0.99f;
+const float krTopSpeedMargin       = 2.0f;
+const float krWheelSlipSpeed        = 2.0f;
+const float krSpinKept      = 0.99f;
 
 const float krTyreCurveNorm = 1.0f / (2.0f * krSlipSin - 2.0f * krSlipAngle * krSlipCos); // 0x005A8054 23.8164 1 / (2 sin 0.4 - 0.8 cos 0.4)
 extern const float krLeadMinSpeed = 55.0f * krMphToMps;                 // 0x005A8070 24.5872 55 mph
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 // Where the code below has one of these values as a number, it must stay a number: the name changes the order of the instructions.
-inline float UnplacedConstants375(float r) { return r * krGroundProbeY + r * krMaxDownforce + r * krSpinDampMedium + r * krSlipAngleOther + r * krSlipSinOther + r * krStuckThrottle + r * krFlipImpactHigh + r * krFlipImpactLow + r * krFlipHeadOn + r * krFlipGlancing + r * krFullPedal + r * krSinkRate + r * krFullShare + r * krSteerShareB + r * krMaxTyreLoad + r * krWreckDelay + r * krHalfShare + r * krKerbJoltSize; }
+inline float UnplacedConstants375(float r) { return r * krGroundProbeY + r * krMaxDownforce + r * krSpinDampMedium + r * krSlipAngleOther + r * krSlipSinOther + r * krStuckThrottle + r * krWallCrashImpact + r * krFlipImpactLow + r * krFlipHeadOn + r * krCrashModeHeadOnShare + r * krFullPedal + r * krSinkRate + r * krFullShare + r * krSteerShareB + r * krMaxTyreLoad + r * krWreckDelay + r * krHalfShare + r * krKerbJoltSize; }
 #include "hud/racestate.h"
 #include "vehicle/playercar.h"
 #include "game/eventrequest.h"
@@ -169,7 +169,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
         char *fixedAxis = &c->m_fixedAxis;
         *fixedAxis = *(char *)&pair->fixedAxis;
         c->m_contactPoint.v = pair->point.v;
-        c->m_contactNormal = pair->normalLocal;
+        c->m_contactNormal = pair->worldNormal;
         unsigned short *surface = &c->m_contactSurface;
         *surface = pair->faceInfo;
         c->m_contactEnds[0].v = pair->matrixB.row[0].v;
@@ -224,7 +224,7 @@ __forceinline void CB3CollidingBody::BodyContactStep()
         c->m_speed *= k;
     }
     CVec4 &w = c->m_angMomentum;
-    c->m_angMomentum *= krStraightLine;
+    c->m_angMomentum *= krSpinKept;
     if (c->m_driverKind == DRIVERKIND_PROP || c->m_driverKind == DRIVERKIND_PART) {
         float k = 0.95f;
         w.v = (w * k).v;
@@ -523,7 +523,7 @@ void CVehicle::CacheWorldTriangles(int frames)
 // FUNCTION: 0x0011f800
 // Damps the car's roll, the part of its spin about the forward axis (in the air only). It does not touch the velocity.
 // Must stay: `loss` scaled in place, and m_angMomentum without a reference local.
-void CVehicle::ClipVelocity()
+void CVehicle::DampAirRoll()
 {
     float rollPart = m_matrix->row[2].Dot(m_angMomentum);
     CVec4 loss = m_matrix->row[2] * rollPart;
@@ -749,8 +749,8 @@ void CVehicle::UpdateWheelStates()
                         w->m_skidState = WHEEL_SKIDS;
                     }
                 } else {
-                    if (m_speed * 2.2369363f < m_maxSpeedInBoost - krWheelTravel) {
-                        if (Abs(w->m_radius * w->m_spinRate) - len > krSpeedSlack) {
+                    if (m_speed * 2.2369363f < m_maxSpeedInBoost - krTopSpeedMargin) {
+                        if (Abs(w->m_radius * w->m_spinRate) - len > krWheelSlipSpeed) {
                             w->m_skidState = WHEEL_SKIDS;
                             goto drag;
                         }
@@ -797,7 +797,7 @@ void CVehicle::DoPhysicalEffects(int type)
     case 12: case 13:
         f = f * 0.0223693624f;
         f = f * m_mass;
-        f = f * krSpinDampLow;
+        f = f * krOffroadDragLow;
         imp = Vec4Add(imp, c0 * f);
         break;
     case 14: case 15:
@@ -809,7 +809,7 @@ void CVehicle::DoPhysicalEffects(int type)
     case 16: case 18: case 19: case 20:
         f = f * 0.0223693624f;
         f = f * m_mass;
-        f = f * krSpinDampHigh;
+        f = f * krOffroadDragHigh;
         imp = Vec4Add(imp, c0 * f);
         break;
     }
@@ -1437,7 +1437,7 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
         else if (id == 0x77042838671E0800ui64)
             D->m_weightClass = 2;
     }
-    D->m_hitterType = slotType;
+    D->m_ownSlotType = slotType;
     D->m_hitKind = hitKind;
     D->m_hitStrength = strength;
     D->m_car = car;
@@ -1926,10 +1926,10 @@ int CVehicle::DoDrivingWorldCollision()
             CMvpWallCrash rec;          // must be declared outside its if
             bool crash;
             if (g_game.IsCrashMode())
-                crash = jm > c->m_crashResistance * 10.0f && head > c->m_crashResistance * krFlipGlancing;
+                crash = jm > c->m_crashResistance * 10.0f && head > c->m_crashResistance * krCrashModeHeadOnShare;
             else
                 crash = *(char *)&c->m_contactSurface != 0x20 && !(c->m_collisionOff & 8)
-                        && jm > c->m_crashResistance * krFlipImpactHigh && head > c->m_crashResistance * 0.707f;
+                        && jm > c->m_crashResistance * krWallCrashImpact && head > c->m_crashResistance * 0.707f;
             if (c->m_racer->progress.kind != RACERKIND_NETWORK && crash) {
                 unsigned short sf = c->m_contactSurface;
                 rec.b1 = 0;
@@ -2127,7 +2127,7 @@ haveLock:
             c->m_goodStart = 1;
         if (c->m_goodStart && c->m_throttle < 0.5f && c->m_throttle < c->m_lastThrottle)
             c->m_goodStart = 0;
-        if (left <= 1.0f && left >= krHalfPedal) {
+        if (left <= 1.0f && left >= krGoodStartWindowEnd) {
             if (c->m_goodStart)
                 c->m_startStageA = c->m_wheelspin != 0;
             else
@@ -2355,7 +2355,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
         if (slipMag == 0.0f)
             slipMag = 1e-12f;
         float mc = MinF(c->m_mass, 2000.0f) * 16.0f;
-        float ra = MinF(Abs(ATan2(slipMag, wv) * 57.29578f), krRestartDelay) * 0.33333334f;
+        float ra = MinF(Abs(ATan2(slipMag, wv) * 57.29578f), krMaxRearSlipDegrees) * 0.33333334f;
         g = ra * mc;
         frl = 0.0f - rlat * g / slipMag;    // must stay two divisions
         frn = 0.0f - rlon * g / slipMag;
@@ -2540,8 +2540,8 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
     upAxis.x = 0.0f;
     upAxis.y = 1.0f;
     upAxis.z = 0.0f;
-    bool leftOn = c->m_wheels[0].m_onGround || c->m_wheels[2].m_onGround;
-    bool rightOn = c->m_wheels[1].m_onGround || c->m_wheels[3].m_onGround;
+    bool rightOn = c->m_wheels[0].m_onGround || c->m_wheels[2].m_onGround;
+    bool leftOn = c->m_wheels[1].m_onGround || c->m_wheels[3].m_onGround;
     CVec4 v;
     v.v = c->Velocity().v;
     const float &spd = c->m_speed;       // the game re-reads the speed and the steer input at every use
@@ -2627,8 +2627,8 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
             CVec4 r = Vec4Sub(airP, pos);
             c->m_torque += Vec4Cross(r, fl);
         }
-        car->ClipVelocity();
-        float down = (c->m_downforceCoef * mph * krDownforcePerMph + krTowPull) * c->m_mass;
+        car->DampAirRoll();
+        float down = (c->m_downforceCoef * mph * krDownforcePerMph + krAirDownforce) * c->m_mass;
         fl.x = 0.0f;                                    // the downforce
         fl.y = 0.0f - down;
         fl.z = 0.0f;
@@ -2773,9 +2773,9 @@ void __stdcall ApplyDrivingForces(CVehicle *car, float dt)
                 pt.y = 0.0f;
                 pt.z = 0.0f;
                 if (i < 2) {
-                    if ((c->m_wheels[0].m_onGround || c->m_wheels[1].m_onGround) && leftOn && rightOn)
+                    if ((c->m_wheels[0].m_onGround || c->m_wheels[1].m_onGround) && rightOn && leftOn)
                         pt = MvpScale(M.row[1], CAR_AT(float, m_rollDriftForceHeight));
-                } else if (wheel->m_onGround && leftOn && rightOn)
+                } else if (wheel->m_onGround && rightOn && leftOn)
                     pt = MvpScale(M.row[1], CAR_AT(float, m_rollDriftForceHeight));
                 MvpAddTo(pt, p);
                 MvpAddTo(CAR_AT(CVec4, m_force), fl);
@@ -2961,7 +2961,7 @@ void CCarSlot9Base::StepPhysics(int arg)
         return;
     }
     if (m_trafficInvulnerable) {
-        if (g_worldTime - m_trafficInvulnerableTime > krSteerShareA)
+        if (g_worldTime - m_trafficInvulnerableTime > krTrafficInvulnerableTime)
             m_trafficInvulnerable = 0;
         else
             m_collisionOff |= 0x10;
@@ -3078,11 +3078,11 @@ void CCarSlot9Base::StepPhysics(int arg)
     StartCrashInline(g_crashActionDirector, (CSlotCar *)this, m_racer->progress.slot, 0, (int)&rec);
     int finish = g_nearRampKinds[m_racer->progress.slot];
     if (finish == 2) {
-        ((CSlotCar *)this)->FireAirRamWithDirection(0x10, 0.65f, &m_matrix->row[1]);
-        ((CSlotCar *)this)->FireAirRamWithDirection(8, 0.9f, &m_matrix->row[1]);
+        ((CSlotCar *)this)->FireAirRamWithDirection(RAM_LIFT, 0.65f, &m_matrix->row[1]);
+        ((CSlotCar *)this)->FireAirRamWithDirection(RAM_RIGHT, 0.9f, &m_matrix->row[1]);
     } else if (finish == 3) {
-        ((CSlotCar *)this)->FireAirRamWithDirection(0x10, 0.65f, &m_matrix->row[1]);
-        ((CSlotCar *)this)->FireAirRamWithDirection(4, 0.9f, &m_matrix->row[1]);
+        ((CSlotCar *)this)->FireAirRamWithDirection(RAM_LIFT, 0.65f, &m_matrix->row[1]);
+        ((CSlotCar *)this)->FireAirRamWithDirection(RAM_LEFT, 0.9f, &m_matrix->row[1]);
     }
 }
 

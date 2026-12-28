@@ -106,7 +106,7 @@ extern float g_layerScaleB;  extern float g_layerScaleA;
 void *volatile harness_escape_layers[] = {&g_slotCars, &g_layerScaleA, &g_layerScaleB, &g_worldTime};
 
 // 0x136610 / 0x13DE10 globals: wheel-sound tuning (0x3EC074/78), sound ids (0x39BBF8), debug record (0x479DA0).
-extern float g_roadNoiseStepRight;  extern float g_roadNoiseStepForward;
+extern float g_roadNoiseStepSide;  extern float g_roadNoiseStepForward;
 extern const CgsID g_roadNoiseSoundIds[];
 extern CRoadNoiseDebug g_roadNoiseDebug;
 extern float g_slipRateLo;  extern float g_slipRateHi;  extern float g_humanLayerScale;

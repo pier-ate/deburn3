@@ -47,8 +47,8 @@ void ConfirmNameEntry(CB3MyBurnoutProfileSavePage *s)
     g_clob();
     g_sink[4] = (int)s;
 }
-// 0x800C0 ScreenFinishLoadStep: s=EAX.
-void ScreenFinishLoadStep(CB3MyBurnoutProfileSavePage *s)
+// 0x800C0 CancelNameEntry: s=EAX.
+void CancelNameEntry(CB3MyBurnoutProfileSavePage *s)
 {
     g_sink[5] = (int)s;
     W4A_NEEDS_ALIGNED();

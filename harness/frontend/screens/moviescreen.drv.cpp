@@ -28,12 +28,12 @@ int            g_buttonTextIds[10];
 float g_feMovieFadeA, g_feMovieFadeB;  
 // Text id tables shared with other modules (rdata in the game); only their loads matter here. The movie screen's own
 // tables are defined in src. (extern first: const has internal linkage.)
-extern const int kPlayText1[6], g_signatureTextIds[6], g_headlineTextIds[10], g_modeTextIdsOn1[6], g_headlineHelpTextIds[10];
+extern const int kPlayText1[6], g_signatureTextIds[6], g_headlineTextIds[10], g_postcardTextIds[6], g_headlineHelpTextIds[10];
 extern const unsigned g_headlineCrashDamage[10];
 const int kPlayText1[6] = { 0x6DA, 0x6DB, 0x6DC, 0x6DD };               // camera/regions.cpp (q7x)
 const int g_signatureTextIds[6] = { 0x697, 0x699, 0x69B, 0x69D, 0x69F, 0x6A1 };
 const int g_headlineTextIds[10] = { 1727, 1728, 1729, 1730, 1731 };      // assets/headlines.cpp (q7x)
-const int g_modeTextIdsOn1[6] = { 0x6ED, 0x6E4, 0x6EB, 0x6E5, 0x6E8, 0x6E7 };
+const int g_postcardTextIds[6] = { 0x6ED, 0x6E4, 0x6EB, 0x6E5, 0x6E8, 0x6E7 };
 const int g_headlineHelpTextIds[10] = { 1245, 1246, 1247, 1248, 1249 };           // assets/headlines.cpp (q7x)
 const unsigned g_headlineCrashDamage[10] = { 0xDBBA0, 0x9EB10, 0x927C0, 0xC3500, 0xDBBA0, 0xB71B0, 1, 2, 3, 4 };
 // esc312: re-escaped g_movieState, g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)

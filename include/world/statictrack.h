@@ -18,8 +18,9 @@ enum EStaticTrackStep
 struct CB3StaticTrack
 {
     bool  m_loaded;             // +0x00 cleared on reset
-    char  pad01[3];             // +0x01 [0] is in use: the offsets of m_data are pointers now
-    int   m_data;             // +0x04 cleared on reset
+    bool  m_relocated;          // +0x01 the offsets in m_data are pointers now
+    char  pad02[2];
+    int   m_data;               // +0x04 cleared on reset
     int   m_state;          // +0x08 ELoadStep, EStaticTrackStep
     unsigned m_loadId;        // +0x0C pending CLoadQueue request id (0 = none)
     float m_bloomThreshold;         // +0x10 registered in the value database
@@ -28,7 +29,7 @@ struct CB3StaticTrack
 
 #include "game/locks.h"
 
-// The three locks of the static data, one per mode, are g_memoryManager.m_menuStaticTrack (0x3FA5F4), m_crashStaticTrack and
+// The three locks of the static data, one per mode, are g_memoryManager.m_menuStaticTrack (0x3FA5F4), m_splitStaticTrack and
 // m_raceStaticTrack.
 
 // 0x19B110 (staticTrack on the stack, ret 4): cancels the pending load, clears the record, gives back the memory

@@ -33,12 +33,12 @@
 
 extern CStateMachine g_memCardSlave;  // 0x003F9A30 (a CB3MemCardSlaveFSM; game/locks.cpp)
 
-static const CgsID kScreenStart   = 0x93D12267889D607Fui64;
+static const CgsID kSlaveIdle   = 0x93D12267889D607Fui64;
 static const CgsID kSlaveCheckForCard    = 0x93D12267661960F7ui64;
 static const CgsID kSlaveDataSizeCheck     = 0x93D1226773392A6Fui64;
 static const CgsID kSlaveSaving   = 0x93D12267C53B0B63ui64;
 static const CgsID kSlaveLoading = 0x93D122679C8FCA23ui64;
-static const CgsID kSaveFlowIdle  = 0x93CB4D00AA95607Fui64;
+static const CgsID kMasterIdle  = 0x93CB4D00AA95607Fui64;
 
 // No task. The menus still hear whether there is a save device (0x30) or not (0x31).
 class CB3MCMasterIdleState : public CState
@@ -53,7 +53,7 @@ class CB3MCMasterPreSaveCheckState : public CState
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
     int m_checkPending;                 // +0x18 1 from the start until the slots' files were looked for; no reader found
-    int m_retry;                        // +0x1C 1 = the slots are done: the device was only looked for again, do not read them anew
+    int m_slotsDone;                        // +0x1C 1 = the slots are done: the device was only looked for again, do not read them anew
 };
 
 // Writes the profile. The menus hear 0x35 when it is done, 0x34 when it failed.
@@ -68,7 +68,7 @@ class CB3MCMasterLoadingState : public CState
 {
 public:
     virtual void OnMessage(int msg, int context, int a, int b);
-    int m_retry;                        // +0x18 1 = the slots were read, as in the state before a save
+    int m_slotsDone;                        // +0x18 1 = the slots were read, as in the state before a save
 };
 
 // When the game starts: is there room for a save, or are there three already? Tells the menus 0x2E (yes) or 0x2F (no) and
@@ -89,7 +89,7 @@ inline void NotifyMenuFlowInline(int a, int b)
 }
 
 // Passes the update on to the slave, which does the steps.
-inline void UpdateSaveScreens()
+inline void UpdateSlave()
 {
     if (g_memCardSlave.m_current)
         g_memCardSlave.m_current->OnMessage(STATEMSG_UPDATE, g_memCardSlave.m_context, 0, 0);
@@ -106,7 +106,7 @@ extern const CStateEntry g_memCardMasterStates[6] = {         // 0x003850A8
 void CB3MemCardSlaveFSM::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     CStateMachine::Init(context, table, clock);
-    CState *next = FindState(kScreenStart);
+    CState *next = FindState(kSlaveIdle);
     if (m_current != next) {
         OnLeave(next, 0);
         CState *prev = m_current;
@@ -125,7 +125,7 @@ void CB3MCMasterIdleState::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case STATEMSG_UPDATE:
-        UpdateSaveScreens();
+        UpdateSlave();
         break;
     case STATEMSG_NOTIFY:
         switch (a) {
@@ -147,21 +147,21 @@ void CB3MCMasterPreSaveCheckState::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_ENTER:
         g_memCardSlave.SetState(kSlaveCheckForCard, 0);
         m_checkPending = 1;
-        m_retry = 0;
+        m_slotsDone = 0;
         break;
     case STATEMSG_UPDATE:
-        UpdateSaveScreens();
+        UpdateSlave();
         break;
     case STATEMSG_NOTIFY:
         switch (a) {
         case SAVEFLOW_DEVICE_READY:
             NotifyMenuFlow(SAVEEVENT_DEVICE_READY, 0);
-            if (!m_retry)
+            if (!m_slotsDone)
                 g_memCardSlave.SetState(kSlaveDataSizeCheck, 0);
             break;
         case SAVEFLOW_NO_DEVICE:
             NotifyMenuFlow(SAVEEVENT_NO_DEVICE, 0);
-            m_retry = 0;
+            m_slotsDone = 0;
             break;
         case 2:
             NotifyMenuFlow(0x32, 0);
@@ -184,25 +184,25 @@ void CB3MCMasterPreSaveCheckState::OnMessage(int msg, int context, int a, int b)
             NotifyMenuFlow(SAVEEVENT_ROOM, 0);
             break;
         case 9:
-            m_retry = 1;
+            m_slotsDone = 1;
             m_checkPending = 0;
             NotifyMenuFlow(0x3A, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
         case SAVEFLOW_SLOTS_READ:
-            m_retry = 1;
+            m_slotsDone = 1;
             m_checkPending = 0;
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             NotifyMenuFlow(SAVEEVENT_SLOTS_READ, 0);
             break;
         case 0x11:
-            m_retry = 1;
+            m_slotsDone = 1;
             m_checkPending = 0;
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             NotifyMenuFlow(0x39, 0);
             break;
         case 0x12:
-            m_retry = 1;
+            m_slotsDone = 1;
             m_checkPending = 0;
             NotifyMenuFlow(0x3A, 0);
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
@@ -223,7 +223,7 @@ void CB3MCMasterSavingState::OnMessage(int msg, int context, int a, int b)
         g_memCardSlave.SetState(kSlaveSaving, b);
         break;
     case STATEMSG_UPDATE:
-        UpdateSaveScreens();
+        UpdateSlave();
         break;
     case STATEMSG_NOTIFY:
         switch (a) {
@@ -261,21 +261,21 @@ void CB3MCMasterLoadingState::OnMessage(int msg, int context, int a, int b)
     switch (msg) {
     case STATEMSG_ENTER:
         g_memCardSlave.SetState(kSlaveCheckForCard, 0);
-        m_retry = 0;
+        m_slotsDone = 0;
         break;
     case STATEMSG_UPDATE:
-        UpdateSaveScreens();
+        UpdateSlave();
         break;
     case STATEMSG_NOTIFY:
         switch (a) {
         case SAVEFLOW_DEVICE_READY:
             NotifyMenuFlow(SAVEEVENT_DEVICE_READY, 0);
-            if (!m_retry)
+            if (!m_slotsDone)
                 g_memCardSlave.SetState(kSlaveDataSizeCheck, 0);
             break;
         case SAVEFLOW_NO_DEVICE:
             NotifyMenuFlow(SAVEEVENT_NO_DEVICE, 0);
-            m_retry = 0;
+            m_slotsDone = 0;
             break;
         case 2:
             NotifyMenuFlow(0x32, 0);
@@ -301,12 +301,12 @@ void CB3MCMasterLoadingState::OnMessage(int msg, int context, int a, int b)
             break;
         case SAVEFLOW_SLOTS_READ:
             NotifyMenuFlow(SAVEEVENT_SLOTS_READ, 0);
-            m_retry = 1;
+            m_slotsDone = 1;
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
         case 0x11:
             NotifyMenuFlow(0x39, 0);
-            m_retry = 1;
+            m_slotsDone = 1;
             g_memCardSlave.SetState(kSlaveCheckForCard, 0);
             break;
         case 0x12:
@@ -333,31 +333,31 @@ void CB3MCMasterBootCheckState::OnMessage(int msg, int context, int a, int b)
         m_retry = 0;
         break;
     case STATEMSG_UPDATE:
-        UpdateSaveScreens();
+        UpdateSlave();
         break;
     case STATEMSG_NOTIFY:
         switch (a) {
         case SAVEFLOW_DEVICE_READY:
             if (g_saveDevice.m_freeClusters >= g_saveJob.m_clustersNeeded) {
-                    g_memCardSlave.SetState(kScreenStart, 0);
-                    g_memCardMaster.SetState(kSaveFlowIdle, 0);
+                    g_memCardSlave.SetState(kSlaveIdle, 0);
+                    g_memCardMaster.SetState(kMasterIdle, 0);
                     NotifyMenuFlowInline(SAVEEVENT_ROOM, 0);
             } else {
                     if (g_saveDevice.CountSaves(0) >= 3) {
-                        g_memCardSlave.SetState(kScreenStart, 0);
-                        g_memCardMaster.SetState(kSaveFlowIdle, 0);
+                        g_memCardSlave.SetState(kSlaveIdle, 0);
+                        g_memCardMaster.SetState(kMasterIdle, 0);
                         NotifyMenuFlow(SAVEEVENT_ROOM, 0);
                     } else {
-                        g_memCardSlave.SetState(kScreenStart, 0);
-                        g_memCardMaster.SetState(kSaveFlowIdle, 0);
+                        g_memCardSlave.SetState(kSlaveIdle, 0);
+                        g_memCardMaster.SetState(kMasterIdle, 0);
                         NotifyMenuFlow(SAVEEVENT_NO_ROOM, 0);
                     }
             }
             break;
         case SAVEFLOW_DEVICE_ERROR:
             NotifyMenuFlowInline(SAVEEVENT_ROOM, 0);
-            g_memCardSlave.SetState(kScreenStart, 0);
-            g_memCardMaster.SetState(kSaveFlowIdle, 0);
+            g_memCardSlave.SetState(kSlaveIdle, 0);
+            g_memCardMaster.SetState(kMasterIdle, 0);
             break;
         }
         break;

@@ -72,6 +72,6 @@ extern CBlendWave g_blendWavesB[3];     // 0x004A1DDC
 // 0x0015BC50 (wave=ESI, t on the stack, caller-pop, returns XMM0).
 float BlendWaveValue(const CBlendWave *wave, float t);
 
-extern float g_blendFrom0;              // 0x003F7200 (0.5) how long SHAKE_CRASHBREAKER lasts, seconds
+extern float g_crashbreakerShakeTime;              // 0x003F7200 (0.5) how long SHAKE_CRASHBREAKER lasts, seconds
 
 #endif

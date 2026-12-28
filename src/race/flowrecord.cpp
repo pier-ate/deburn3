@@ -53,9 +53,9 @@ const float krFlowOne         = 1.0f;
 const float krFlowZero        = 0.0f;
 const float krFlowRayLength   = 200.0f;
 const float krFlowRayWidth    = 10.0f;
-const float krFlowHiddenShare = 0.25f;
+const float krFlowFarShare = 0.25f;
 
-const float krReachRayInvLength = 1.0f / (krFlowRayLength * krFlowRayLength); // 0x005A9278 2.5e-05
+const float krReachRayOverLengthSq = 1.0f / (krFlowRayLength * krFlowRayLength); // 0x005A9278 2.5e-05
 const float krRayFlowReachOneOverWidthSq = 1.0f / (krFlowRayWidth * krFlowRayWidth); // 0x005A9288 0.01
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
@@ -571,7 +571,7 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
         else if (dist < 40.0f)
             f = 1.0f;
         else if (dist < kHundred)
-            f = krFlowHiddenShare;
+            f = krFlowFarShare;
         else
             f = 0.0f;
     }
@@ -657,7 +657,7 @@ float CFlowRay::Reach(const void *dir, const void *pos)
             if (t > 0.0f) {
                 CVec4 pickupPos2 = e->m_pos;
                 CVec4 fromCar = Vec4Sub(pickupPos2, *(const CVec4 *)pos);
-                float f = 1.0f - fromCar.Dot(fromCar) * krReachRayInvLength;
+                float f = 1.0f - fromCar.Dot(fromCar) * krReachRayOverLengthSq;
                 if (f > 0.0f) {
                     v[1] = Vec4Sub(v[0], *(const CVec4 *)dir * t);
                     float g = 1.0f - v[1].Dot(v[1]) * krRayFlowReachOneOverWidthSq;

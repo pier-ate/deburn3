@@ -13,8 +13,8 @@
 static void (*volatile g_fpV)();
 static volatile int g_sinkV;
 
-// g_sfxScaleD comes from training.music.cpp (m18)
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_sfxScaleD
+// g_eventMusicFadeScale comes from training.music.cpp (m18)
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_eventMusicFadeScale
 // esc312: re-escaped g_musicSongFlags, g_entityClockFlag (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile g_v02Esc[] = { &g_raceViewReset, &g_musicPlayer, &g_musicSongFlags }; // esc315: g_entityClockFlag is now g_raceClock.m_running, escaped with g_raceClock in crashmode.drv.cpp
 

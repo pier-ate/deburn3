@@ -240,7 +240,7 @@ void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 int g_roadRageTakedownPoints[16] = { 100, 250, 500, 1000, 1250, 1500, 1750, 2000, 0, 0, 0, 0, 0, 0, 0, 0 };
 // 0x198390: progress=EAX, clobbers like a call.
-void ProgressReplayHook(CRaceProgress *p)
+void FillCrashScore(CRaceProgress *p)
 {
     g_sink = (int)p;
     g_fp();

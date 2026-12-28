@@ -11,7 +11,7 @@
 
 #define g_musicOn IN_OBJECT(g_soundMgr, 0x489e, bool *)  // 0x0040FBAE
 extern float g_menuMusicFadeScale;               // 0x003EC930 (0.4 from Init: how loud the music of the menus is)
-extern float g_sfxScaleD;               // 0x003EC934 (0.7 from Init: how loud it is before and in an event; no sound effects)
+extern float g_eventMusicFadeScale;               // 0x003EC934 (0.7 from Init: how loud the music is before and in an event)
 
 struct CMusicPreset;                    // audio/musicpreset.h
 
@@ -97,12 +97,12 @@ public:
         bool stopA = stopB;
         float fade;
         if (mode == MUSICMODE_RACE) {
-            m_paused = 1;
-            fade = g_sfxScaleD;
+            m_inRace = 1;
+            fade = g_eventMusicFadeScale;
         } else {
-            m_paused = 0;
+            m_inRace = 0;
             if (mode == MUSICMODE_PRE_RACE || mode == MUSICMODE_CRASH)
-                fade = g_sfxScaleD;
+                fade = g_eventMusicFadeScale;
             else
                 fade = g_menuMusicFadeScale;
         }
@@ -183,7 +183,7 @@ public:
     char           m_pad558[0x564 - 0x558];
     unsigned char  m_564_0  : 1;        // +0x564
     unsigned char  m_564_1  : 1;
-    unsigned char  m_paused : 1;        // not "paused": the mode is MUSICMODE_RACE (SONGF_IN_RACE)
+    unsigned char  m_inRace : 1;        // the mode is MUSICMODE_RACE (SONGF_IN_RACE)
     unsigned char  m_564_3  : 1;
     unsigned char  m_564_4  : 1;
     unsigned char  m_564_5  : 3;

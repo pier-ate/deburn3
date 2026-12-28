@@ -85,7 +85,7 @@ struct CRoadSeg
 
     // 0x174A50 (this=EAX, a on the stack, b=ESI; ret 4): true when a is at or ahead of b.
     bool      IsAtOrAhead(unsigned short a, unsigned short b);
-    void      GetRightVector(unsigned short node, CVec4 *out);  // 0x1746F0 (this=ECX, ret 8); it points to the left
+    void      GetLeftVector(unsigned short node, CVec4 *out);   // 0x1746F0 (this=ECX, ret 8): the vector across the lane, to the left
     CRoadSeg *Step(unsigned short *node, int link);         // 0x175360 (this=EAX, node=ECX, link on the stack; ret 4)
 
     // 0x174740: node=EAX, this and out on the stack (ret 8). The direction of the lane at the node, not normalised.
@@ -153,16 +153,16 @@ struct CAILaneView : public CRoadSeg
 {
     float GetWidth(unsigned short i);  // 0x1748D0 (this=ECX, i=EAX): width of the lane at node i
     unsigned SideFlags(CVec4 *pos, unsigned short node, float thr);   // 0x173E40 (this=EAX, three stack args; ret 0xC)
-    bool Right0(unsigned short i, CVec4 *out);  // 0x174610 (this=ECX, i=EAX, out on the stack; ret 4)
-    bool Right1(unsigned short i, CVec4 *out);  // 0x174680 (same shape, the b halves)
+    bool OutwardLeft(unsigned short i, CVec4 *out);  // 0x174610 (this=ECX, i=EAX, out on the stack; ret 4)
+    bool OutwardRight(unsigned short i, CVec4 *out);  // 0x174680 (same shape, the b halves)
 };
 // 0x178AD0 (ai/aiplanner): node=EDI, out=ESI, three stack args (ret 0xC): a value forwarded to 0x178B80,
 // the lane view and the fraction t; the point t of the way across the lane at the node, stored in *out.
 void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *out, float t);
-// 0x1744F0 / 0x174580 (ai/ailane): i=EAX, v=ESI, out=EDI, caller-pop. Neither points to the right: AILaneRight2 = the way forwards at
-// right angles to the line across the road, AILaneRight3 = backwards; true when the lane has a width at the node.
-bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);     // must keep this parameter order for its caller 0x15F0A0
-bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
+// 0x1744F0 / 0x174580 (ai/ailane): i=EAX, v=ESI, out=EDI, caller-pop. AILaneForward = the way forwards at
+// right angles to the line across the road, AILaneBackward = backwards; true when the lane has a width at the node.
+bool AILaneForward(CAILaneView *v, unsigned short i, CVec4 *out);     // must keep this parameter order for its caller 0x15F0A0
+bool AILaneBackward(unsigned short i, CAILaneView *v, CVec4 *out);
 
 // 0x1785C0 (ai/aiplanner): slot=AL, three stack args (ret 0xC). As GetLaneUseFlags for lane number `slot`.
 int __stdcall RoadLaneCheck(CAIPlanner *a, unsigned char slot, unsigned short from, unsigned short to);

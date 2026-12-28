@@ -92,8 +92,8 @@ void CB3PlayerCameraStateIntro::Begin(CB3PlayerCameraManager *flow)
 {
     if (g_crashSceneActive && g_introClipLoaded) {
         CFlowCamera camera;
-        camera.target = g_cameraBuffer + 0x340;
-        camera.time = 50;
+        camera.keyTable = g_cameraBuffer + 0x340;
+        camera.numKeys = 50;
         camera.mode = CAMTRACK_BY_TIME;
         camera.active = true;
         flow->m_camera = camera;

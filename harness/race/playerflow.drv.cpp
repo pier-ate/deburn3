@@ -18,8 +18,8 @@ char g_playerFlowsStorage[0xC50 * 2];
 static void (*volatile g_fp)();
 volatile int g_sink;
 
-bool FlowsPaused();
-int NoFlowActive();
+bool AftermathReached();
+int NoIntroRunning();
 void CPlayerFlow_Stop(CB3PlayerCameraManager *f);
 // Tick 0x167940 globals (owned by other TUs).
 #define g_lastStepFrames IN_OBJECT(g_game, 0x2e20c, int *)  // 0x004D53AC
@@ -257,13 +257,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3PlayerCameraManager *flow,
     flow->m_camera.Update();
     ((CFlowCameraTrack *)&flow->m_camera)->Advance();
     g_sink = flow->IsPlayerVisible();
-    g_fret = flow->ProgressPercent();
+    g_fret = flow->ProgressDistance();
     flow->Shutdown();
     // 0x15b7d0 etc.: mov edi, idx; call 0x167c90 (esi = flow)
     flow->LeaveSubState(idx);
     flow->SetActiveBehaviour(idx);
-    g_sink = FlowsPaused();
-    g_sink = NoFlowActive();
+    g_sink = AftermathReached();
+    g_sink = NoIntroRunning();
     // 0x1AAA40: mov esi, 0x4cfb20; call 0x167aa0 (per flow)
     for (int i = 0; i < 2; i++)
         CPlayerFlow_Stop(&g_playerFlows[i]);

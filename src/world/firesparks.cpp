@@ -8,11 +8,11 @@
 struct CB3EffectsManager;
 extern CB3EffectsManager g_effectsManager;                          // 0x005A9A00
 
-// A flying spark (SSparkParticle) leaves trails with SpawnSparksAlongLine while it is alive.
+// A flying spark (SSparkParticle) leaves trails with SpawnSmokeAlongLine while it is alive.
 #include "physics/corona.h"
 
 // 0x00181A80 (physics/corona.cpp). kind = the kind of trail.
-void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,
+void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
                                     float width, char *flag, bool a, bool b);
 
@@ -55,7 +55,7 @@ void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
             else
                 fade = p->life * 1.25f;
             for (int i = 0; i < 3; i++)
-                SpawnSparksAlongLine(g_sparkKinds[i], &g_effectsManager, &newPos, &oldPos, &p->vel, length, fade,
+                SpawnSmokeAlongLine(g_sparkKinds[i], &g_effectsManager, &newPos, &oldPos, &p->vel, length, fade,
                                      &uv, fade, &g_sparkFlags[i], 1, 1);
             p->pos = newPos;
             p->vel += gravity.v * dt;

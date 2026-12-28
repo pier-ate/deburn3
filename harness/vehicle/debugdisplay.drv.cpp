@@ -19,9 +19,9 @@
 int g_fxContactCount;                   // 0x00734FA0
 void DrawEntityBoxes();
 #define g_numCrashedTraffic IN_OBJECT(g_world, 0x12359c, int *)  // 0x00731F9C
-extern int g_maxSlotsC;
-extern int g_maxMaskB;
-extern int g_maxMaskA;
+extern int g_maxCrashedTraffic;
+extern int g_maxLooseParts;
+extern int g_maxLooseProps;
 extern int g_maxEntities;
 extern int g_maxContacts;
 #define g_maskB IN_OBJECT(g_world, 0x1265a8, unsigned __int64 *)  // 0x00734FA8

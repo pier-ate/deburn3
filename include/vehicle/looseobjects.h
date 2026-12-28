@@ -64,7 +64,7 @@ bool __stdcall BindMgrObj(CCarObject *car, int part, char kind, CLooseBodyPart *
 // A contact list like CContactStore (vehicle/contactstore.h) with room for 8 triangles.
 struct CPropContacts
 {
-    int   m_head;                       // +0x00 number of contacts (-1 = not gathered)
+    int   m_count;                       // +0x00 number of contacts (-1 = not gathered)
     char *m_triList;                    // +0x04 = m_tris
     char *m_idList;                     // +0x08 = m_ids
     char  pad0c[4];

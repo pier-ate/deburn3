@@ -60,11 +60,11 @@ const float krNearRangeLongSq  = 19600.0f;
 const float krNearRangeShortSq = 15625.0f;
 const float krNearRangeInnerSq = 1600.0f;
 
-const float krSlideSpeed = 30.0f * krMphToMps;                          // 0x005A39EC 13.4112 30 mph
+const float krBrakeAboveSpeed = 30.0f * krMphToMps;                          // 0x005A39EC 13.4112 30 mph
 const float krBrakeSlowing = 5.0f * krMphToMps;                         // 0x005A3A20 2.2352 5 mph
-const float krBigMinSpeed = 30.0f * krMphToMps;                         // 0x005A3A10 13.4112 30 mph
+const float krDriftOverSpeed = 30.0f * krMphToMps;                         // 0x005A3A10 13.4112 30 mph
 const float krBehindLongSq = krNearRangeLongSq;                         // 0x005A39E0 19600
-const float krFollowCloseSq = krNearRangeShortSq;                       // 0x005A39FC 15625
+const float krBehindSimplePhysicsSq = krNearRangeShortSq;                       // 0x005A39FC 15625
 const float krRearInnerSq = krNearRangeInnerSq;                         // 0x005A3A04 1600
 
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
@@ -174,11 +174,11 @@ bool CVehicle::InitRacerSlotBase(void *racer)
     g_slotRand.b = 0xDEADF00D;
     g_slotRand.a = 0x21520FF2;
     char *slot = &((CRacer *)racer)->progress.slot;
-    CSlotRecord *r = &g_slotRec[*slot];
+    CSlotRecord *r = &g_startRevs[*slot];
     r->m_timeLeft = 0.0f;
     r->m_easingIn = 0;
-    g_slotFlagB[*slot] = 0;
-    g_slotFlagA[*slot] = 0;
+    g_revPattern[*slot] = 0;
+    g_revsUntilNewPattern[*slot] = 0;
     g_slotValue[*slot] = 0.0f;
     return true;
 }
@@ -356,15 +356,15 @@ void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
     int slot = r->progress.slot;
     if (!(slot & 1))
         return;
-    if (SlotIsIdle(&g_slotRec[slot])) {
-        CSlotRecord *rec = &g_slotRec[slot];
+    if (SlotIsIdle(&g_startRevs[slot])) {
+        CSlotRecord *rec = &g_startRevs[slot];
         if (g_slotValue[slot] > 0.0f)
             g_slotValue[slot] -= g_frameTime;
         CRandom *rnd = &g_slotRand;
         g_slotValue[slot] = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
         float hold = 1.5f * ((float)rnd->Int() * g_breakerRandScale);
         // any other value starts nothing (0x105071)
-        switch (g_slotFlagB[slot]) {
+        switch (g_revPattern[slot]) {
         case 0:
             StartSlotEase(rec, 0.4f, 0.2f, 0.01f, hold);
             break;
@@ -381,15 +381,15 @@ void __stdcall CPlayerCar::GetPreRaceDrivingControls(CPlayerCar *car)
             StartSlotEase(rec, 0.4f, 0.75f, 0.175f, hold);
             break;
         }
-        if (g_slotFlagA[slot] == 0) {
-            g_slotFlagA[slot] = rnd->Int() % 3;
-            g_slotFlagB[slot] = rnd->Int() % 5;
+        if (g_revsUntilNewPattern[slot] == 0) {
+            g_revsUntilNewPattern[slot] = rnd->Int() % 3;
+            g_revPattern[slot] = rnd->Int() % 5;
         } else {
-            g_slotFlagA[slot]--;
+            g_revsUntilNewPattern[slot]--;
         }
     }
-    StepRevEase(&g_slotRec[s->m_driver->progress.slot]);
-    SetSlotLevel(car, g_slotRec[s->m_driver->progress.slot].m_level);
+    StepRevEase(&g_startRevs[s->m_driver->progress.slot]);
+    SetSlotLevel(car, g_startRevs[s->m_driver->progress.slot].m_level);
 }
 
 // FUNCTION: 0x00105150
@@ -444,7 +444,7 @@ void CPlayerCar::FollowSpeed()
     }
 }
 
-// CRaceProgress::TimeSinceMarkA's body (0x198190), expanded in line by 0x105340: the last slam the racer took is less than
+// CRaceProgress::TookSlamWithin's body (0x198190), expanded in line by 0x105340: the last slam the racer took is less than
 // `window` seconds old.
 static __forceinline bool MarkedWithin(const CRaceProgress *p, float window)
 {
@@ -497,7 +497,7 @@ static __forceinline void BackOutOfTrouble(CPlayerCar *self, CVehicle *c)
 }
 
 // The pedal settings must be written out in each case, `ramp` must be set in an else, the two "last met" tests must keep
-// their two spellings, and the five redundant parentheses (`revving`, the 5 mph test, `ramp`, the krBigMinSpeed test,
+// their two spellings, and the five redundant parentheses (`revving`, the 5 mph test, `ramp`, the krDriftOverSpeed test,
 // the 13.4112f test) must stay: they decide the operand order of other sums.
 // FUNCTION: 0x00105340
 // Steering and throttle/brake for the AI-driven car (called from Controls when the racer's driveStage is 1): a
@@ -517,7 +517,7 @@ void CPlayerCar::GetRacingDrivingControls()
         return;
     }
     // Stuck: it wants to move but does not. After a second it backs out, for two seconds.
-    if (!(krLowThrottle > drv->progress.speedSpread) || !(drv->progress.Driver().m_desiredSpeed > 0.0f) || !((c->m_speed * 2.2369363f) < 5.0f)) {
+    if (!(krLowThrottle > drv->progress.positionSpread) || !(drv->progress.Driver().m_desiredSpeed > 0.0f) || !((c->m_speed * 2.2369363f) < 5.0f)) {
         c->m_stuckTime = -1.0f;
     } else if (c->m_stuckTime == -1.0f) {
         c->m_stuckTime = 1.0f;
@@ -555,7 +555,7 @@ void CPlayerCar::GetRacingDrivingControls()
             c->m_crashResistance = 0.05f;
             switch (drv->progress.Driver().m_difficultyType) {
             case 0:
-                if (p->TimeSinceMarkA(c->m_hitTotalOutOfControlTime * g_hitSteerHoldFraction)) {
+                if (p->TookSlamWithin(c->m_hitTotalOutOfControlTime * g_hitSteerHoldFraction)) {
                     steer = c->m_steer;
                 } else {
                     // MATCH_VOLATILE: the sign must be read back from memory (also in aibehaviour.cpp 0x169E80 / 0x16A4E0).
@@ -598,7 +598,7 @@ void CPlayerCar::GetRacingDrivingControls()
             c->m_throttle = 1.0f;
             goto ramp;
         }
-        if ((0.0f - krBigMinSpeed) > diff)
+        if ((0.0f - krDriftOverSpeed) > diff)
             goto braking;
         c->m_brake = 0.0f;
         if (!revving) {
@@ -622,7 +622,7 @@ void CPlayerCar::GetRacingDrivingControls()
             c->m_throttle = 1.0f;
             goto ramp;
         }
-        if (!attacking && 0.0f - krSlideSpeed > diff)
+        if (!attacking && 0.0f - krBrakeAboveSpeed > diff)
             goto braking;
         if (!revving) {
             c->m_pedal = 0.0f;
@@ -821,7 +821,7 @@ void __stdcall GradePlayerDistance(CPlayerCar *car, CNearResult *out, CRacer *ne
     if (s->m_driver->progress.RacerAhead(&nearest->progress))
         range = s->m_fullPhysics ? krNearRangeLongSq : krNearRangeShortSq;
     else
-        range = s->m_fullPhysics ? krBehindLongSq : krFollowCloseSq;
+        range = s->m_fullPhysics ? krBehindLongSq : krBehindSimplePhysicsSq;
     if (best > range)
         return;
     out->x = true;
@@ -945,8 +945,8 @@ void CPlayerCar::UpdatePlayerPlace()
 // ==== data this file owns ====
 #include "core/startvalue.h"
 float g_slotValue[7];                                    // 0x00478934
-CSlotRecord g_slotRec[6];                                // 0x00478950
-int g_slotFlagA[6];                                      // 0x004789F8
+CSlotRecord g_startRevs[6];                                // 0x00478950
+int g_revsUntilNewPattern[6];                                      // 0x004789F8
 CRandom g_slotRand;                                      // 0x00478A10
-int g_slotFlagB[6];                                      // 0x00478A18
+int g_revPattern[6];                                      // 0x00478A18
 // ==== end of data ====

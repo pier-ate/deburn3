@@ -27,9 +27,9 @@ void DrawEntityBoxes();                 // 0x00116310
 #define g_maskB IN_OBJECT(g_world, 0x1265a8, unsigned __int64 *)  // 0x00734FA8
 extern int g_maxEntities;               // 0x004A1DAC
 extern int g_maxContacts;                 // 0x004A1DB0
-extern int g_maxSlotsC;                 // 0x004A1DB4
-extern int g_maxMaskA;                  // 0x004A1DB8
-extern int g_maxMaskB;                  // 0x004A1DBC
+extern int g_maxCrashedTraffic;                 // 0x004A1DB4
+extern int g_maxLooseProps;                  // 0x004A1DB8
+extern int g_maxLooseParts;                  // 0x004A1DBC
 void UpdateDebugMaxima();               // 0x00116110
 
 extern int g_debugVertCount;            // 0x004A1DA4 vertices queued by the streamed-mesh debug callbacks
@@ -54,8 +54,8 @@ bool StreamDebugCallbackTris(SDebugTri *tri);   // 0x00116A10 (WalkMesh callback
 bool StreamDebugCallbackLines(SDebugTri *tri, int mode);    // 0x00116520 (WalkMesh callback)
 
 // FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@
-// Resets the loose parts that have come off the car in slot `index`, and marks its parts in the state PART_GONE3 as
-// PART_GONE4.
+// Resets the loose parts that have come off the car in slot `index`, and marks its parts in the state PART_FLYING as
+// PART_GONE.
 void CEntityTable::ResetRacerSlot(int index)
 {
     CONV_STACK_THIS();
@@ -86,12 +86,12 @@ void ResetDebugDisplay(CDebugDisplay *d)
     d->f18 = 1.5f;
     d->f1C = 0.3f;
     d->enabled = false;
-    d->show07 = false;
-    d->show08 = false;
+    d->showHullPass = false;
+    d->showEntityBoxes = false;
     d->b09 = false;
     d->b0B = false;
-    d->show06 = false;
-    d->showTrackMesh = false;
+    d->showTrack = false;
+    d->trackRandomColours = false;
     d->showCollisionTris = false;
     d->b0D = false;
     d->b0E = false;
@@ -100,7 +100,7 @@ void ResetDebugDisplay(CDebugDisplay *d)
     d->b11 = false;
     d->b12 = true;
     d->b13 = true;
-    d->i14 = 0;
+    d->trackColourMode = 0;
     d->numTriCars = 0;
     d->numHulls = 0;
     d->b01 = false;
@@ -126,8 +126,8 @@ void UpdateDebugMaxima()
         g_maxEntities = g_numEntities;
     if (g_fxContactCount > g_maxContacts)
         g_maxContacts = g_fxContactCount;
-    if (g_numCrashedTraffic > g_maxSlotsC)
-        g_maxSlotsC = g_numCrashedTraffic;
+    if (g_numCrashedTraffic > g_maxCrashedTraffic)
+        g_maxCrashedTraffic = g_numCrashedTraffic;
 
     int count = 0;
     unsigned __int64 bit = 1;
@@ -137,8 +137,8 @@ void UpdateDebugMaxima()
         COUNT_BIT(g_maskA);
         COUNT_BIT(g_maskA);
     }
-    if (count > g_maxMaskA)
-        g_maxMaskA = count;
+    if (count > g_maxLooseProps)
+        g_maxLooseProps = count;
 
     count = 0;
     bit = 1;
@@ -148,8 +148,8 @@ void UpdateDebugMaxima()
         COUNT_BIT(g_maskB);
         COUNT_BIT(g_maskB);
     }
-    if (count > g_maxMaskB)
-        g_maxMaskB = count;
+    if (count > g_maxLooseParts)
+        g_maxLooseParts = count;
 }
 
 // FUNCTION: 0x00116270
@@ -262,7 +262,7 @@ struct SDebugSurf
     unsigned short flags;               // +0x04 low byte = surface type, high byte = attribute bits
 };
 
-// WalkMesh callback of the streamed-mesh debug pass (mode = DrawStreamDebug's i14): queues a
+// WalkMesh callback of the streamed-mesh debug pass (mode = DrawStreamDebug's trackColourMode): queues a
 // triangle in a colour picked from the surface type (mode 3: from its attribute bits) and, like
 // StreamDebugCallbackTris, flushes past 61 vertices; then draws the triangle's normal as a line.
 // FUNCTION: 0x00116520 ?StreamDebugCallbackLines@@YA_NPAUSDebugTri@@H@Z
@@ -491,7 +491,7 @@ static __forceinline void DrawQueuedDebugVerts()
 }
 
 // FUNCTION: 0x00116cb0
-// Debug pass: draws the track mesh of the streamed block under the first racer, coloured at random per surface (showTrackMesh)
+// Debug pass: draws the track mesh of the streamed block under the first racer, coloured at random per surface (trackRandomColours)
 // or by the kind of surface.
 void DrawStreamDebug(CDebugDisplay *d)
 {
@@ -506,7 +506,7 @@ void DrawStreamDebug(CDebugDisplay *d)
     CVec4 query;
     query = pos;
     int slot = WorldSectionAt(ws, &query);
-    if (d->showTrackMesh) {
+    if (d->trackRandomColours) {
         g_debugLastSurfaceId = 0;
         g_debugColourRandom.b = 0x2B9D6F8;
         g_debugColourRandom.a = 0xFD462907;
@@ -515,7 +515,7 @@ void DrawStreamDebug(CDebugDisplay *d)
             return;
         WalkMesh(blk->collision, &pos, (void *)StreamDebugCallbackTris, 0);
     } else {
-        void *ctx = (void *)d->i14;
+        void *ctx = (void *)d->trackColourMode;
         SStreamBlock *blk = ws->ReadyB(slot);
         if (!blk)
             return;
@@ -530,8 +530,8 @@ int g_debugVertCount = 0;                                // 0x004A1DA4
 int g_debugLastSurfaceId = 0;                               // 0x004A1DA8
 int g_maxEntities = 0;                                   // 0x004A1DAC
 int g_maxContacts = 0;                                   // 0x004A1DB0
-int g_maxSlotsC = 0;                                     // 0x004A1DB4
-int g_maxMaskA = 0;                                      // 0x004A1DB8
-int g_maxMaskB = 0;                                      // 0x004A1DBC
+int g_maxCrashedTraffic = 0;                                     // 0x004A1DB4
+int g_maxLooseProps = 0;                                      // 0x004A1DB8
+int g_maxLooseParts = 0;                                      // 0x004A1DBC
 CVec4 g_debugColour;                                     // 0x005A7F90
 // ==== end of data ====

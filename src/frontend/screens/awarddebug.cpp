@@ -155,7 +155,7 @@ void CB3MyBurnoutDevelopmentPage::Update()
         case ROW_SIGNATURE :
             {
                 SProfileRecord *profile = g_profile;    // must stay
-                profile->goalDone[m_goal] = !profile->goalDone[m_goal];
+                profile->signatureDone[m_goal] = !profile->signatureDone[m_goal];
                 BuildItems();
                 break;
             }
@@ -225,7 +225,7 @@ void CB3MyBurnoutDevelopmentPage::Update()
     }
 }
 
-extern const int g_modeTextIds3[];      // 0x0039FB60 text id per takedown target
+extern const int g_takedownTargetTextIds[];      // 0x0039FB60 text id per takedown target
 extern const int g_signatureShortTextIds[];       // 0x0039EA18 text id per signature takedown
 
 static __forceinline void Fill(CMenuItem *item, unsigned short *text)
@@ -250,8 +250,8 @@ void CB3MyBurnoutDevelopmentPage::BuildItems()
     Utf8ToUnicode(text, m_texts[ROW_CRASH_DAMAGE], 0x40);
     _snprintf(text, 0x36, "[%s] ", g_calculatedData.m_targetMet[m_target] ? "UL" : "L");
     Utf8ToUnicode(text, m_texts[ROW_TAKEDOWN_TARGET], 0xA);
-    WStrNCat(m_texts[ROW_TAKEDOWN_TARGET], 0x36, g_textBank->strings[g_modeTextIds3[m_target]]);
-    _snprintf(text, 0x36, "[%s] ", profile->goalDone[m_goal] ? "UL" : "L");
+    WStrNCat(m_texts[ROW_TAKEDOWN_TARGET], 0x36, g_textBank->strings[g_takedownTargetTextIds[m_target]]);
+    _snprintf(text, 0x36, "[%s] ", profile->signatureDone[m_goal] ? "UL" : "L");
     Utf8ToUnicode(text, m_texts[ROW_SIGNATURE], 0xA);
     WStrNCat(m_texts[ROW_SIGNATURE], 0x36, g_textBank->strings[g_signatureShortTextIds[m_goal]]);
     _snprintf(text, 0x40, "DNAS err : %u", g_dnasError);

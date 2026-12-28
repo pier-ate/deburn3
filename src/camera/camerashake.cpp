@@ -53,7 +53,7 @@ bool CB3BehaviourEffect::Begin(float t)
     m_time = 0.0f;
     switch (m_mode) {
     case SHAKE_CRASHBREAKER:
-        m_duration = g_blendFrom0;
+        m_duration = g_crashbreakerShakeTime;
         m_strength = 1.0f;
         break;
     case SHAKE_PICTURE:
@@ -180,6 +180,6 @@ CBlendWave g_blendWaves[8] = {                           // 0x003F7140
     { 0.0f, 0.0f, 0.25f, 57.0f, 23.0f, 0.0f }, { 0.0f, 0.0f, 0.01f, 23.0f, 27.0f, 0.0f },
     { 0.0f, 0.0f, 0.01f, 7.0f, 23.0f, 0.0f }, { 0.0f, 1.0f, -1.0f, 1.0f, 0.0f, 3.0f }, { 0.0f, 1.0f, 1.0f, 53.0f, 27.0f, 1.0f },
 };
-float g_blendFrom0 = 0.5f;                               // 0x003F7200
+float g_crashbreakerShakeTime = 0.5f;                               // 0x003F7200
 CBlendWave g_blendWavesB[3] = { 0 };                     // 0x004A1DDC
 // ==== end of data ====

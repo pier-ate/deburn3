@@ -114,7 +114,7 @@ void CB3HUDEscapeDistance::Refresh()
     CRacer *leader = 0;
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CRacer *r = g_raceState.racers[i];
-        if (!r->progress.finished && !r->progress.retired
+        if (!r->progress.isPursuer && !r->progress.retired
             && (r->progress.kind != RACERKIND_NETWORK || !r->progress.ai->disabled)
             && (!leader || r->progress.rank < leader->progress.rank))
             leader = r;

@@ -13,8 +13,8 @@
 static void (*volatile g_clob)();
 static volatile int g_sk[8];
 typedef void (CFeTallyObj::*PFN_TallyFree)();
-PIN_METHOD(CFeTallyObj, FreeSprites, PFN_TallyFree);
-PIN_METHOD(CFeTallyObj, FreeAll, PFN_TallyFree);
+PIN_METHOD(CFeTallyObj, FreeTexts, PFN_TallyFree);
+PIN_METHOD(CFeTallyObj, FreeIcons, PFN_TallyFree);
 extern const char *g_tallyTextureNames[];
 void CGt2dFrame::FreeChildren() { g_sk[4] = (int)this; g_clob(); }    // 0x1C1740: this=ECX
 typedef void (CGt2dFrame::*PFN_FreeKids)();

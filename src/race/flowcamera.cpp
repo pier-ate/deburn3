@@ -72,13 +72,13 @@ void CFlowCamera::Start()
     }
     if (active) {
         if (mode == CAMTRACK_BY_PROGRESS)
-            self->now = self->flow->ProgressPercent();
+            self->now = self->flow->ProgressDistance();
         else
             self->now = self->flow->m_time;
         int i = 0;
-        if (0 < time) {
+        if (0 < numKeys) {
             CCamKey *k = self->Keys();
-            for (; i < time; i++, k++) {
+            for (; i < numKeys; i++, k++) {
                 if ((k->flags & 0x80000000) != 0x80000000 || k->time >= self->now)
                     break;
             }
@@ -104,7 +104,7 @@ void CFlowCamera::Update()
     if (!active)
         track->now += g_raceFrameTime;
     else if (mode == CAMTRACK_BY_PROGRESS)
-        track->now = track->flow->ProgressPercent();
+        track->now = track->flow->ProgressDistance();
     else
         track->now = track->flow->m_time;
     CCamKey *keys = track->Keys();

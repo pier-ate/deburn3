@@ -59,7 +59,7 @@ struct SProfileUnlocks
     bool m_trackOpen[36];               // +0x104 track variants (g_trackVariants)
     bool m_specialUnlocked[10];         // +0x128 special events (g_specialEvents)
     bool m_specialGold[10];             // +0x132 the same, won with gold
-    bool m_signatureDone[20];           // +0x13C signature takedowns (the record's goalDone)
+    bool m_signatureDone[20];           // +0x13C signature takedowns (the record's signatureDone)
     bool m_headlineDone[10];            // +0x150 headlines (the record's +0x447)
     bool m_seriesOpen[5];               // +0x15A car-class series [1..4]
     bool m_videoOpen[3];                // +0x15F race events video, crash events video, credits

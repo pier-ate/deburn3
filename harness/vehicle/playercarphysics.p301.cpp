@@ -46,7 +46,7 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
     return g_s301 != 0;
 }
 // 0x198210: this=EAX, one stack argument, ret 4.
-bool CRaceProgress::TimeSinceMarkC(float margin)
+bool CRaceProgress::ResetWithin(float margin)
 {
     CONV_STACK(margin);
     // esc372: a read-only body like the game's (racer+0x1410 mark vs +0x10DC time) was neutral for 0x117F90 (14).

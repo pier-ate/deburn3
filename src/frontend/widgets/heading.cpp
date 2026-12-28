@@ -64,7 +64,7 @@ const float krBannerHeight      = 128.0f;
 const float krHeadingTextSize   = 42.0f;
 const float krBandOffsetY       = 25.0f;
 const float krBandHeight        = 46.0f;
-const float krTitlePanelWidth   = 176.0f;
+const float krTitlePanelHeight   = 176.0f;
 const float krUnderlineWidth    = 320.0f;
 const float krUnderlineHeight   = 80.0f;
 const float krScreenLeft        = 0.0f;
@@ -72,18 +72,18 @@ const float krTitleTextSize     = 60.0f;
 const float krTitleTextMaxWidth = 384.0f;
 const float krBandLeftEnd       = 161.0f;
 const float krBandRightEnd      = 76.0f;
-const float krArrowSize         = 100.0f;
+const float krMedalSize         = 100.0f;
 const float krHiddenAlpha       = 0.0f;
 const float krTitleTextGap      = 160.0f;
-const float krArrowGap          = 100.0f;
+const float krMedalStartInset          = 100.0f;
 const float krRowIconWidth      = 44.0f;
 
 extern const float krTitleBandTotalWidth = krMenuTotalWidth;            // 0x00570730 640
 extern const float krBandBoxHeight = krBannerHeight;                    // 0x00570704 128
 extern const float krPanelTextRightA = krMenuPageRightEdge - krHeadingTextSize * 0.3f; // 0x0057072C 597.4
 extern const float krHeadingTextInsetY = krBandHeight + krArrowPixelInset; // 0x00570758 48
-extern const float krBarTitleOutY = -krTitlePanelWidth;                 // 0x005707EC -176
-extern const float krBarTitleSlidePixels = krTitlePanelWidth;           // 0x005707B0 176
+extern const float krBarTitleOutY = -krTitlePanelHeight;                 // 0x005707EC -176
+extern const float krBarTitleSlidePixels = krTitlePanelHeight;           // 0x005707B0 176
 const float krTitleTop = krScreenLeft;                                  // 0x00570748 0
 // the order of this sum and of the one below for krHiddenArrowTop must stay (0x2A7860, 0x2A7890)
 const float krOutNameTopY = krBarTitleOutY + krHeadingTextInsetY - krTitleTextSize * 0.4f; // 0x00570798 -152
@@ -94,14 +94,14 @@ const float krTitleBackExtent = krMenuTotalWidth;                       // 0x005
 const float krPageSizeY = krLayoutSizeY;                                // 0x00570774 480
 const float krPanelX = krMenuPageRightEdge;                             // 0x00570710 610
 extern const float krNameInnerFarX = krPanelX - krTitleTextGap;         // 0x00570760 450
-const float krArrowRollFactorInPixels = 360.0f / (krArrowSize * krPi);  // 0x005707F0 1.14592 degrees the medal turns per pixel it rolls
-const float krArrowX = krMenuPageRightEdge - krArrowGap;                // 0x005707CC 510
+const float krArrowRollFactorInPixels = 360.0f / (krMedalSize * krPi);  // 0x005707F0 1.14592 degrees the medal turns per pixel it rolls
+const float krArrowX = krMenuPageRightEdge - krMedalStartInset;                // 0x005707CC 510
 const float krLeftArrowX = krTitleTextSize * 0.5f;                      // 0x005707A4 30
 const float krArrowSlideDistanceB = krLeftArrowX - krArrowX;            // 0x00570808 -480
 extern const float krArrowsRowY = krRowIconWidth * 0.5f;                // 0x005707C0 22
 const float krSecondArrowOriginYA = krRowIconWidth * 0.5f;              // 0x005707FC 22
 const float krHeadingSmallArrowSpanX = krTitleTextSize * 0.5f;          // 0x005707BC 30
-extern const float krPanelHeight = krTitlePanelWidth;                   // 0x00570744 176
+extern const float krPanelHeight = krTitlePanelHeight;                   // 0x00570744 176
 extern const float krTextHeadingIndent = krTitleTextSize * krTitleSlant; // 0x00570754 12
 
 // Never called: it only keeps constants in the file that the game's file has too.
@@ -588,7 +588,7 @@ void CB3HeadingComponent::ShowMedal(int medal, int textId)
         } else {
             m_medalRolling = true;
             m_icon = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, m_layer + 2);
-            CVec2 size(krArrowSize, krArrowSize);
+            CVec2 size(krMedalSize, krMedalSize);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(krMenuTotalWidth, krArrowsRowY);
             ((CFeTitleSprite *)m_icon)->SetupArrow(&anchor, &pivot, &size, &g_feFade.m_white,
@@ -771,7 +771,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
     case HEADING_BRONZE: {
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
         w->m_icon = spr;
-        CVec2 size(krArrowSize, krArrowSize);
+        CVec2 size(krMedalSize, krMedalSize);
         CVec2 iconPivot(0.0f, 0.0f);
         CVec2 at(krMenuTotalWidth, krArrowsRowY);
         ((CFeTitleSprite *)spr)->SetupArrow(&at, &iconPivot, &size, &g_feFade.m_white,
@@ -800,7 +800,7 @@ bool __stdcall FeTitleSetStyle(CB3HeadingComponent *w, int style)
         int icon = g_feTitleIconIdx[style - HEADING_ICON_1];
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, w->m_layer + 2);
         w->m_icon = spr;
-        CVec2 size(krArrowSize, krArrowSize);
+        CVec2 size(krMedalSize, krMedalSize);
         CVec2 iconPivot(0.0f, 0.0f);
         CVec2 at(krHeadingSmallArrowSpanX, krSecondArrowOriginYA);
         ((CFeSprite *)spr)->SetImage(&at, &iconPivot, &size, &g_feFade.m_white,
@@ -887,7 +887,7 @@ void CB3HeadingComponent::UpdateFrame(int arg)
     case CFeFade::PHASE_SHOWN :
         // the medal has come to rest: a plain picture from now on
         if (m_medalToPlace) {
-            CVec2 size(krArrowSize, krArrowSize);
+            CVec2 size(krMedalSize, krMedalSize);
             CVec2 iconPivot(0.0f, 0.0f);
             CVec2 at(krLeftArrowX, krArrowsRowY);
             const CFeUVRect *uv = &g_iconRects[0];

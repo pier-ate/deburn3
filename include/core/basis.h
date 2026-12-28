@@ -10,7 +10,7 @@
 
 // 0x000BFB50 (dir=EAX, up=ECX, slot=EBX): row 2 = dir, row 0 = normalise(up x dir), row 1 = dir x row 0.
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up);
-// 0x00121C00 (a=EAX, b=ECX, slot=EBX): right/up/forward basis from two vectors.
+// 0x00121C00 (a=EAX, b=ECX, slot=EBX): the three rows of a basis from two vectors.
 CMatrix MakeBasis(const CVec4 &a, const CVec4 &b);
 
 static __forceinline CMatrix LookBasisCall(const CVec4 &dir, const CVec4 &up)

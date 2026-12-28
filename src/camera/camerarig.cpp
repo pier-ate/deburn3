@@ -40,7 +40,7 @@ void CB3BehaviourAftermath::Release(int)
 
 // FUNCTION: 0x00159c10
 // The field of view (degrees) that shows `rise` metres at the distance `run`, held between g_camFovMin and g_camFovMax.
-float __stdcall SlopeAngle(float rise, float run)
+float __stdcall FovToShow(float rise, float run)
 {
     float deg = AtanDeg(rise / run);
     return ClampF(deg, g_camFovMin, g_camFovMax);
@@ -176,7 +176,7 @@ void CCamRig::Resume(float aspect)
         pitch = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
     pitch = 0.0f - pitch;
     if (m_aim == RIGAIM_CHASE || m_aim == RIGAIM_CHASE_FAST) {
-        float shown = (m_aim == RIGAIM_CHASE) ? g_camScanSpeedA : g_camScanSpeedB;     // metres the picture shows at the car
+        float shown = (m_aim == RIGAIM_CHASE) ? g_camShownWidthA : g_camShownWidthB;     // metres the picture shows at the car
         Vec4Sub(m_owner->m_car->m_matrix->row[3], m_mat.row[3]).Length();     // the game computes this distance too, and does not use it
         m_fov = (ClampF(AtanDeg(shown / Vec4Sub(m_owner->m_car->m_matrix->row[3], m_mat.row[3]).Length()), g_camFovMin, g_camFovMax) - m_fov) * g_camFovBlend + m_fov;
     }
@@ -295,7 +295,7 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float angle, CMatrix *
 
 // FUNCTION: 0x0015a710
 // Puts the rig at its angle and distance from the subject, and keeps that place relative to the subject (m_offset).
-void CCamRig::UpdateLookPoint()
+void CCamRig::PlaceByAngle()
 {
     CMatrix look;
     for (int i = 0; i < 4; i++)
@@ -329,7 +329,7 @@ void CCamRig::Refresh()
         m_carPos.y = eye.y;
         m_carPos.z = eye.z;
     }
-    UpdateLookPoint();
+    PlaceByAngle();
     m_mat.row[3] = TransformPoint(m_look, m_offset);
     CVec4 *p = &m_mat.row[3];
     if (m_mode == RIGMOVE_ROAD) {
@@ -391,10 +391,10 @@ void CCamRig::Prepare(float aspect)
         }
         // Zoom with the distance, and turn by what is over the limits.
         if (m_aim == RIGAIM_CHASE || m_aim == RIGAIM_CHASE_FAST) {
-            float shown = (m_aim == RIGAIM_CHASE) ? g_camScanSpeedA : g_camScanSpeedB;
+            float shown = (m_aim == RIGAIM_CHASE) ? g_camShownWidthA : g_camShownWidthB;
             CVec4 way;
             way.v = _mm_sub_ps(carPos->v, m_mat.row[3].v);
-            m_fov = (SlopeAngle(shown, way.Length()) - m_fov) * g_camFovBlend + m_fov;
+            m_fov = (FovToShow(shown, way.Length()) - m_fov) * g_camFovBlend + m_fov;
             if (Abs(yaw) > limSide)
                 yaw = yaw - UnitSign(yaw) * limSide;
             else
@@ -531,11 +531,11 @@ void CCameraBase::Construct()
     ((char *)this)[4] = 0;
 }
 
-// FUNCTION: 0x0015b320 ?CamReseed@@YAXPAVCB3BehaviourCluster@@M@Z
+// FUNCTION: 0x0015b320 ?GlideToGoal@@YAXPAVCB3BehaviourCluster@@M@Z
 // Critically damped step (Game Programming Gems 4's SmoothCD) of the rig's distance, angle, height and field of view towards
 // those of m_goal, with velocity m_glideVelocity; without a goal the movement dies away. The angle goal is wrapped to within
 // 180 degrees of the current angle. `step` must be one variable that is set twice, and `wrap` a statement of its own.
-void CamReseed(CB3BehaviourCluster *cam, float dt)
+void GlideToGoal(CB3BehaviourCluster *cam, float dt)
 {
     CVec4 cur;
     cur.x = cam->m_rig.m_carPos.w;
@@ -585,7 +585,7 @@ void CamReseed(CB3BehaviourCluster *cam, float dt)
 void CB3BehaviourCluster::Update(CCamOut *out, float dt)
 {
     if (m_rig.m_mode == RIGMOVE_ROAD) {
-        CamReseed(this, dt);
+        GlideToGoal(this, dt);
         m_hasGoal = false;
     }
     m_rig.Export(out);
@@ -643,10 +643,10 @@ extern inline __declspec(noinline) void *FlowSnapCopy(void *dst, const CB3Cluste
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 float g_camDeadZoneSideA = 0.3f;                                // 0x003F7110
 float g_camDeadZoneUpA = 0.1f;                                 // 0x003F7114
-float g_camScanSpeedA = 15.0f;                           // 0x003F7118
+float g_camShownWidthA = 15.0f;                           // 0x003F7118
 float g_camDeadZoneSideB = 0.1f;                                // 0x003F711C
 float g_camDeadZoneUpB = 0.1f;                                 // 0x003F7120
-float g_camScanSpeedB = 40.0f;                           // 0x003F7124
+float g_camShownWidthB = 40.0f;                           // 0x003F7124
 float g_camFovMin = 25.0f;                             // 0x003F7128
 float g_camFovMax = 90.0f;                             // 0x003F712C
 float g_camFovBlend = 0.2f;                            // 0x003F7130

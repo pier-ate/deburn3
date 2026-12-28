@@ -666,7 +666,7 @@ void ReleaseWorld(CB3World *mgr)
         g_cameraBufferPtr = 0;
     }
     if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-        g_memoryManager.m_crashSharedCarData.busy = 2;
+        g_memoryManager.m_splitSharedCarData.busy = 2;
     else
         g_memoryManager.m_raceSharedCarData.busy = 2;
     w->m_crashProps.lock = 0;

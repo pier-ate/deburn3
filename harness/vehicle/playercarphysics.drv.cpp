@@ -63,7 +63,7 @@ static __declspec(noinline) void LookCalls() { g_lookOut = LookAt(g_va, g_vb); }
 // 0x118E10, 0x118E30 and 0x11A470 have no direct callers (virtual): pin them.
 typedef void (CVehicle::*PFN_v)();
 typedef void (CVehicle::*PFN_vii)(int, int);
-PIN_METHOD(CVehicle, MarkRacerFlag, PFN_v);
+PIN_METHOD(CVehicle, NoHitsWhenRetired, PFN_v);
 PIN_METHOD(CVehicle, StartCrashingPlayer, PFN_vii);
 PIN_METHOD(CVehicle, ClearTarget, PFN_v);
 typedef void (CVehicle::*PFN_vi)(int);
@@ -100,7 +100,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CGearboxGears 
     car->CopyDriveState();
     LookCalls();
     car->InitRacerSlot(&g_racers[n]);      // virtual (0x1177B0), pinned below
-    car->ClipVelocity();                   // 0x11DA4E: mov eax,ebx; call 0x11F800
+    car->DampAirRoll();                   // 0x11DA4E: mov eax,ebx; call 0x11F800
     car->ActivateCrashBreaker();                    // 0x1941A3: this=EAX
 }
 

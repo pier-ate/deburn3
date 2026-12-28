@@ -150,7 +150,7 @@ bool HudLoadSignTextures()
     g_signHud = FindInline(g_hudTextures, "hud");
     g_signFlare = FindInline(g_hudTextures, "boostflare");
     g_signHealth = FindInline(g_hudTextures, "health_bar");
-    g_boostTexture = FindInline(g_hudTextures, "Aftertouch");
+    g_aftertouchTexture = FindInline(g_hudTextures, "Aftertouch");
     g_hudBarTexture = (C2DTexture *)FindInline(g_hudTextures, "hud_element01");
     g_boostPipTex = (C2DTexture *)FindInline(g_hudTextures, "hud_boost_stars");
     return true;
@@ -247,7 +247,7 @@ void CB3HUDComponent::AdjustScalingForSplitScreen()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 C2DTexture *g_boostGlowTex[20];                         // 0x00460770
-CTexture *g_boostTexture;                                // 0x004607C0
+CTexture *g_aftertouchTexture;                                // 0x004607C0
 C2DTexture *g_boostSpriteTex;                            // 0x004607C4
 C2DTexture *g_boostTileTex[30];                          // 0x004607C8
 CTexture *g_signHealth;                                  // 0x00460840

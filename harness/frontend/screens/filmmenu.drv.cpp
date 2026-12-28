@@ -19,8 +19,8 @@ extern void *volatile harness_escape_g_feFade[];
 extern CB3Game g_game;
 int        g_feSink[16];
 
-extern const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES];
-const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0, 1, 2, 3, 4 };
+extern const int g_vehicleCategory[ONL_NUM_VEHICLES];
+const int g_vehicleCategory[ONL_NUM_VEHICLES] = { 0, 1, 2, 3, 4 };
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56B530, g_44D127
 void *volatile g_escape7B[] = { &g_textBank };  // g_textBank: the game reloads it after each item store (m32)
 static void (*volatile g_clob)();

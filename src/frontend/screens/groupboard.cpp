@@ -203,15 +203,15 @@ static __forceinline void FillBoardCell(int row, int col, int textId, const CVec
 }
 
 // FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ
-// Lays out the board's fixed texts: the row gaps, which split the racers into the two teams (by `finished`), each row's
+// Lays out the board's fixed texts: the row gaps, which split the racers into the two teams (by `isPursuer`), each row's
 // rank text (a record copied from the template) and the team's name in the middle of each group.
 // `numBlue + 1` must be written out at every use.
 void BoardRowText()
 {
-    int numBlue = 0;                    // not finished: the first group, the blue team
-    int numRed = 0;                     // finished: the second group, the red team
+    int numBlue = 0;                    // the first group, the blue team
+    int numRed = 0;                     // the pursuers: the second group, the red team
     for (int n = 0; n < g_raceState.numRacers; n++) {
-        if (g_raceState.racers[n]->progress.finished)
+        if (g_raceState.racers[n]->progress.isPursuer)
             numRed++;
         else
             numBlue++;
@@ -405,7 +405,7 @@ void __stdcall BoardApply(bool fit)
 {
     int numPending = g_raceState.numRacers;
     for (int i = 0; i < g_raceState.numRacers; i++) {
-        if (g_raceState.racers[i]->progress.finished)
+        if (g_raceState.racers[i]->progress.isPursuer)
             numPending--;
     }
     for (int r = 0; r < g_feBoardGrid.numRows; r++) {

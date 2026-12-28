@@ -44,11 +44,11 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order.
-const float krEnvSlotRange     = 15.0f;
+const float krPickupTestRange     = 15.0f;
 const float krPickupSeconds   = 30.0f;
-const float krEnvRadiusB       = 2.5f;
-const float krEnvRadiusC       = 2.7f;
-const float krEnvRadiusA       = 1.3f;
+const float krPickupRadius       = 2.5f;
+const float krPickupRadiusTwoPlayers       = 2.7f;
+const float krPickupRadiusHeartbreaker       = 1.3f;
 const float krModelFxHalfWidth = 1.4f;
 const float krModelFxAlpha     = 0.078125f;                             // 10 / 128
 const float krModelFxHeight    = 1.2f;
@@ -57,13 +57,14 @@ const float krModelFxHeight    = 1.2f;
 inline float UnplacedConstants477(float r) { return r * krModelFxHeight + r * krHalfFrame; }
 
 // FUNCTION: 0x0017c0f0
-void NetSendHeartbreaker(CNetSession *s)        // the crashbreaker, in spite of the name
+// Our car took the crashbreaker pickup: tells every other console with the next messages.
+void NetSendCrashbreaker(CNetSession *s)
 {
     for (int i = 0; i < s->m_numPlayers; i++) {
         CNetPlayer *p = s->m_players[i];
         if (p) {
             p->m_eventSendsLeft = 5;
-            p->m_eventHeartbreaker = true;
+            p->m_eventCrashbreakerPickup = true;
         }
     }
 }
@@ -137,7 +138,7 @@ void CB3CrashPickup::Update(float time)
             lenV.v = _mm_sqrt_ss(lenV.v);
             float dist;
             _mm_store_ss(&dist, lenV.v);
-            if (krEnvSlotRange > dist) {
+            if (krPickupTestRange > dist) {
                 CMatrix *cm = car->m_matrix;
                 CAabb box;
                 box.a.v = car->m_boxMax.v;
@@ -157,11 +158,11 @@ void CB3CrashPickup::Update(float time)
                     sphere.x = centre->x, sphere.y = centre->y, sphere.z = centre->z;
 #pragma inline_depth()
                 if ((int)m_rec->m_kind == PICKUP_HEARTBREAKER)
-                    sphere.w = krEnvRadiusA;
+                    sphere.w = krPickupRadiusHeartbreaker;
                 else if (!(g_session && g_session == &g_special) && !g_onlineStage)
-                    sphere.w = krEnvRadiusB;
+                    sphere.w = krPickupRadius;
                 else
-                    sphere.w = krEnvRadiusC;
+                    sphere.w = krPickupRadiusTwoPlayers;
                 if (SphereBoxClass(&sphere, &box)) {
                     CB3StageLogic *mode = g_session->mode;
                     bool battle = mode->IsCrashBattle();
@@ -192,7 +193,7 @@ void CB3CrashPickup::Update(float time)
                             int other;
                             if (battle) {
                                 other = (i == 0);
-                                NetSendHeartbreaker(&g_netSession);
+                                NetSendCrashbreaker(&g_netSession);
                             } else {
                                 other = i;
                             }

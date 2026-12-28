@@ -99,9 +99,9 @@ bool CB3OnlineTurnBasedCrashLogic::Prepare()
 {
     m_state = MODE_STATE_LAUNCH;
     if (CModeCRun::m_state == 0)
-        CModeCRun::m_state = AcquireForOwner(&g_memoryManager.m_menuCarModels[1].busy, &g_memoryManager.m_crashCarModels[1].busy, &g_memoryManager.m_raceCarModels[1].busy);
+        CModeCRun::m_state = AcquireForOwner(&g_memoryManager.m_menuCarModels[1].busy, &g_memoryManager.m_splitCarModels[1].busy, &g_memoryManager.m_raceCarModels[1].busy);
     if (m_modelBuffer2 == 0)
-        m_modelBuffer2 = AcquireForOwner(&g_memoryManager.m_globeData.busy, &g_memoryManager.m_crashCarModels[2].busy, &g_memoryManager.m_raceCarModels[2].busy);
+        m_modelBuffer2 = AcquireForOwner(&g_memoryManager.m_globeData.busy, &g_memoryManager.m_splitCarModels[2].busy, &g_memoryManager.m_raceCarModels[2].busy);
     ClearFlags();
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(CAMEVENT_INTRO, 0);
@@ -179,7 +179,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     case MODE_STATE_LAUNCH :
         g_musicPlayer.SetModeOol(MUSICMODE_PRE_RACE);
         if (UpdateLaunch(false, true)) {
-            m_hudWasHidden = false;
+            m_crashBegan = false;
             m_clearUpRequested = false;
             m_state = MODE_STATE_PREPARE_COUNTDOWN;
         }
@@ -207,16 +207,16 @@ void CB3OnlineTurnBasedCrashLogic::Update()
     case MODE_STATE_WAIT_COUNTDOWN :
         UpdateWaitCountdown();
         break;
-    // The run, or a replay of one. It is over when the player's crash has ended (m_hudWasHidden: the crash has begun), a replay also
+    // The run, or a replay of one. It is over when the player's crash has ended (m_crashBegan: the crash has begun), a replay also
     // when its recording is nearly used up. The score is added to the total, but not a second time for a replay.
     case MODE_STATE_RACING :
         {
-            if (m_hudWasHidden) {
+            if (m_crashBegan) {
                 if (m_clearUpRequested) {
                     g_raceState.racerPool[0].Retire(FINISH_CRASHED);
                 }
             } else if (g_player1Crashing) {
-                m_hudWasHidden = true;
+                m_crashBegan = true;
             }
             // ONLY-MATCHING: both arms of ?: do the same.
             bool snapshotDone = g_replayPlaying && (this ? g_snapshot.packetsRead : g_snapshot.packetsRead) + 4 >= g_snapshot.packetsWritten;
@@ -249,14 +249,14 @@ void CB3OnlineTurnBasedCrashLogic::Update()
         g_snapshot.FillHeader();
         SyncSnapshotToSession();
         m_state = STATE_WATCH;
-        m_hudWasHidden = false;
+        m_crashBegan = false;
         m_clearUpRequested = false;
         break;
     case STATE_SYNC_REPLAY :
         if (UpdateSyncReplay(this)) {
             SyncSnapshotToSession();
             m_state = STATE_WATCH;
-            m_hudWasHidden = false;
+            m_crashBegan = false;
             m_clearUpRequested = false;
         }
         break;
@@ -333,8 +333,8 @@ void CB3OnlineTurnBasedCrashLogic::Release()
         g_memoryManager.m_menuCarModels[1].busy = kStatusDone;
         g_memoryManager.m_globeData.busy = kStatusDone;
     } else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN) {
-        g_memoryManager.m_crashCarModels[1].busy = kStatusDone;
-        g_memoryManager.m_crashCarModels[2].busy = kStatusDone;
+        g_memoryManager.m_splitCarModels[1].busy = kStatusDone;
+        g_memoryManager.m_splitCarModels[2].busy = kStatusDone;
     } else {
         g_memoryManager.m_raceCarModels[1].busy = kStatusDone;
         g_memoryManager.m_raceCarModels[2].busy = kStatusDone;
@@ -416,17 +416,17 @@ const UTF16 *CB3OnlineTurnBasedCrashLogic::GetResultsPageString()
             if (m_replayPlayers[0] == g_netSession.m_localPlayerId) {
                 const UTF16 *format = g_textBank->strings[TEXT_WINNING_REPLAY];
                 playerName.text = (const char *)&g_localPlayerKey;
-                FormatWithText(playerName, (UTF16 *)&m_pad74, format);
+                FormatWithText(playerName, (UTF16 *)&m_resultsText, format);
             } else {
                 CNetPlayer *player = g_netSession.FindPlayer(m_replayPlayers[0]);
                 if (player) {
                     playerName.text = ((CB3NetworkPlayer *)player)->GetName();
-                    FormatWithText(playerName, (UTF16 *)&m_pad74, g_textBank->strings[TEXT_WINNING_REPLAY]);
+                    FormatWithText(playerName, (UTF16 *)&m_resultsText, g_textBank->strings[TEXT_WINNING_REPLAY]);
                 } else {
-                    *(UTF16 *)&m_pad74 = 0;
+                    *(UTF16 *)&m_resultsText = 0;
                 }
             }
-            return (UTF16 *)&m_pad74;
+            return (UTF16 *)&m_resultsText;
         }
         return g_textBank->strings[TEXT_YOUR_REPLAY];
     }
@@ -525,7 +525,7 @@ void CModeCRacing::GetGameModeScore(int, const CB3FinishedScore *score, int *out
 void CB3OnlineTurnBasedCrashLogic::ClearFlags()
 {
     m_clearUpRequested = false;
-    m_hudWasHidden = false;
+    m_crashBegan = false;
     m_allResultsAreIn = false;
     m_nextRoundOrdered = false;
     m_firstContinueDone = false;

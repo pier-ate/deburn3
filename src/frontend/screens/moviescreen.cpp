@@ -152,7 +152,7 @@ extern const UTF16 kPlayTextSep[] = { ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' ', ' 
 extern const int kPlayText1[];           // 0x0039FB50 mode 1: title text
 extern const int g_signatureTextIds[];          // 0x0039E978 mode 2: title text
 extern const int g_headlineTextIds[];    // 0x0039DDF0
-extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
+extern const int g_postcardTextIds[];    // 0x0039E8F8
 extern const int g_headlineHelpTextIds[];         // 0x0039DE18 mode 5: the second text
 extern const unsigned g_headlineCrashDamage[10];  // 0x0039DE4C
 #define g_movieNumber IN_OBJECT(g_game, 0x2d0a8, int *)  // 0x004D4248 (g_frontEnd+0x240: the film, an EFeMovie)
@@ -225,7 +225,7 @@ bool CB3MoviePage::Play(int movie, int kind, bool canSkip)
     case KIND_POSTCARD:
         textId = TEXT_SPECIAL_EVENT_POSTCARD;
         style = HEADING_ICON_1;
-        g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_modeTextIdsOn1[movie]]);
+        g_widgetMgr.m_helpBar.AwardPrepare(g_textBank->strings[g_postcardTextIds[movie]]);
         number = kPlayMovie4[movie];
         break;
     case KIND_HEADLINE: {

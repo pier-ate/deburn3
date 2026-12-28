@@ -31,7 +31,7 @@
 
 // The file's own constants, in the game's order.
 extern const float g_k39C514 = 1360.0f;                                 // 0x0039C514 read by the skid of the ambient loops (0x142E70, trafficaudio.cpp)
-#define krSkidMaxRpm g_k39C514
+#define krSkidMaxSpeed g_k39C514
 // enginesoundcfg.h's curve record shares its name with trafficaudio.h's CSoundCurve: rename it here.
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
@@ -96,7 +96,7 @@ float CSoundCurve::EvalPitch(float speed, float distance)
 {
     float x = speed < 0.0f ? -distance : distance;
     float t = speed / m_pitchMaxSpeed;
-    float s = (krSkidMaxRpm - speed) * 0.000735294132f;
+    float s = (krSkidMaxSpeed - speed) * 0.000735294132f;
     if (x >= g_dopplerPointDistances[0])
     {
         float v = (m_level * m_pitchBase + m_pitchSpeedScale * t) * 0.5f;

@@ -71,7 +71,7 @@ inline float UnplacedConstants44(float r) { return r * krAiDriveTime + r * krSlo
 
 // SetAIControlled 0x18CB60 (src/vehicle/vehiclemodel.cpp) for Release, which calls it with on = false.
 // ONLY-MATCHING: the arm for `on` never runs, but must stay.
-static __forceinline void SetModelOutInline(CRacer *racer, bool on)
+static __forceinline void SetAIControlledInline(CRacer *racer, bool on)
 {
     if (on == racer->progress.aiControlled)
         return;
@@ -160,7 +160,7 @@ void CModeSlotsBase::UpdateCameras()
         bool paused = g_replayPlaying;
         CPad *pad = &g_onlinePlayers[(&g_onlineActivePlayer)[(char)i]];
         if (!paused) {
-            if (g_playerCars[i].m_buttons & 0x10) {
+            if (g_playerCars[i].m_buttons & CARBUTTON_SHIFT_DOWN_2) {
                 if (!m_takedownCameras[i].armed) {
                     CStateMachine *flow = &g_playerFlows[i];
                     flow->Notify(CAMEVENT_LOOK_BACK, 0);
@@ -221,7 +221,7 @@ void SModeSlot::Release()
 {
     CRacer *racer = &g_raceState.racerPool[player];
     racer->progress.crashProtected = false;
-    SetModelOutInline(racer, false);
+    SetAIControlledInline(racer, false);
     CCarEntity *car = (CCarEntity *)g_slotCars[racer->progress.slot].car;
     if (car->m_powerslide == 4)
         car->m_powerslide = 0;

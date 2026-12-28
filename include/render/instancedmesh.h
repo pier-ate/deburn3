@@ -35,7 +35,7 @@ enum EMeshRange
 enum ETrackMaterial
 {
     TRACKMATERIAL_TINTED        = 1,    // tinted by the light of the place
-    TRACKMATERIAL_CAMERA_TINTED = 2,    // the same, probably by the direction it is seen from (its shader gets the camera's right)
+    TRACKMATERIAL_CAMERA_TINTED = 2,    // the same, probably by the direction it is seen from (its shader gets the camera's row 0, to the left)
     TRACKMATERIAL_SCREEN        = 3,    // with the picture of the scene as second texture, fixed to the screen
     TRACKMATERIAL_ADDITIVE      = 4,    // glows
     TRACKMATERIAL_NONE          = 5,    // nothing is set

@@ -55,7 +55,7 @@
 const float krCrashFxValueA    = 0.2f;
 const float krCrashFxNearAngle = 40.0f;
 const float krCrashFxValue10   = 10.0f;
-const float krCrashFxHoldTime  = 2.0f;
+const float krHardLandingSpeed  = 2.0f;
 const float krCrashFxValueB    = 0.2f;
 const float krCrashFxValue15   = 15.0f;
 const float krCrashFxSideAngle = 50.0f;
@@ -261,9 +261,9 @@ void ResetCrashCombo(SFxObj *o)
     o->m_itemCount = 0;
     o->m_itemsLeft = 0;
     o->m_slotAll = 0;
-    o->m_slotKind5 = 0;
-    o->m_slotKind1 = 0;
-    o->m_slotKind4 = 0;
+    o->m_slotBuses = 0;
+    o->m_slotCars = 0;
+    o->m_slotBigRigs = 0;
     o->m_slotRacers = 0;
     o->m_readIndex = -1;
     for (int i = 0; i < 0x40; i++)
@@ -314,7 +314,7 @@ void FxListAdd(CFxList *l, int v)
             }
             l->m_items[n] = v;
             l->m_count++;
-            l->m_total++;
+            l->m_itemsLeft++;
         }
     }
 }
@@ -375,9 +375,9 @@ void UpdateComboCollidingPairs(void *effect)
     if (owner == 0 || !fx->m_active)
         return;
     fx->m_slotAll = 0;
-    fx->m_slotKind5 = 0;
-    fx->m_slotKind1 = 0;
-    fx->m_slotKind4 = 0;
+    fx->m_slotBuses = 0;
+    fx->m_slotCars = 0;
+    fx->m_slotBigRigs = 0;
     fx->m_slotRacers = 0;
     int slot = owner->m_slot;
     for (int i = 0; i < g_numCrashedTraffic; i++) {
@@ -386,13 +386,13 @@ void UpdateComboCollidingPairs(void *effect)
             fx->m_slotAll++;
             switch (c->m_trafficKind) {
             case TRAFFICTYPE_CAR:
-                fx->m_slotKind1++;
+                fx->m_slotCars++;
                 break;
             case TRAFFICTYPE_BIG_RIG:
-                fx->m_slotKind4++;
+                fx->m_slotBigRigs++;
                 break;
             case TRAFFICTYPE_BUS:
-                fx->m_slotKind5++;
+                fx->m_slotBuses++;
                 break;
             }
         }
@@ -401,7 +401,7 @@ void UpdateComboCollidingPairs(void *effect)
         SFxCar *c = (SFxCar *)g_slotCars[i].car;
         if (c != 0 && c != owner && c->m_slot == slot) {
             fx->m_slotAll++;
-            fx->m_slotKind1++;
+            fx->m_slotCars++;
             fx->m_slotRacers++;
         }
     }
@@ -795,13 +795,13 @@ void SFxObj::UpdateSlideState()
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 // FUNCTION: 0x0017bb60
-// Called at a landing: a fall speed of krCrashFxHoldTime (2 m/s, in spite of the name) or more gives a record named after the way
+// Called at a landing: a fall speed of krHardLandingSpeed (2 m/s) or more gives a record named after the way
 // the car came down.
 void CFxSlot::AddLandingRecord()
 {
     static const int s_messages[7] = { CRASHREC_EMPTY, CRASHREC_SOFT_LANDING, CRASHREC_ROOF_WRECK, CRASHREC_EXHAUST_STAND,
         CRASHREC_NOSE_DIVE, CRASHREC_WING_MIRROR, CRASHREC_WING_MIRROR };    // 0x003B03C0, by ECarLies
-    if (m_orientation && m_landingSpeed >= krCrashFxHoldTime) {
+    if (m_orientation && m_landingSpeed >= krHardLandingSpeed) {
         int msg = s_messages[m_orientation];
         CFxRecord *r = NewRecord();
         r->type = msg;
@@ -868,11 +868,11 @@ void CalculateCrashDescription(char *fx)
     // a long flight, flips and rolls, and at last what it began with.
     if (o->m_takenDown)
         ev = CRASHNAME_TAKEN_OUT;
-    else if (o->m_slotKind5 >= 3)
+    else if (o->m_slotBuses >= 3)
         ev = CRASHNAME_THREES_A_CROWD;
-    else if (o->m_slotKind1 >= 5)
+    else if (o->m_slotCars >= 5)
         ev = CRASHNAME_MULTI_CAR_MAYHEM;
-    else if (o->m_slotKind4 >= 3)
+    else if (o->m_slotBigRigs >= 3)
         ev = CRASHNAME_TRUCK_FEST;
     else if (o->m_bestDrop > 15.0f && o->m_bestDropOrientation != LIES_BETWEEN) {
         switch (o->m_bestDropOrientation) {

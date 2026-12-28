@@ -61,7 +61,7 @@ void UpdateResultTotals(bool flag, CFrontEndRequest *block);               // 0x
 void FillEliminatorResults(CFrontEndRequest *block);                           // 0x61930 (block=EAX)
 void FillTwoPlayerRaceResults(CFrontEndRequest *block);                           // 0x61A20 (block=EAX)
 void FillTwoPlayerRoadRageResults(CFrontEndRequest *block);                           // 0x61AA0 (block=EAX)
-extern const int g_goalCarTable[20];                                // 0x0039FB00 (.rdata; key per goal)
+extern const int g_goalGroupTable[20];                                // 0x0039FB00 (.rdata; key per goal)
 // 0x627B0 (allTargets=AL, key=EDI, req and cur on the stack, ret 8).
 int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool allTargets);
 struct CFeFade;

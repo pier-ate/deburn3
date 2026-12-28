@@ -74,8 +74,8 @@ class CB3OnePlayerModeSelectState : public CState       // +0xe0, size <= 0x20: 
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
-    void ResetPick();                   // 0x69FF0 (this EAX): back to step 0, the menu of the four kinds of event
-    void Finish();                      // 0x6A100 (this EAX): not the end: goes on to step 1, the choice of the event
+    void OpenKindMenu();                   // 0x69FF0 (this EAX): back to step 0, the menu of the four kinds of event
+    void OpenEventMenu();                      // 0x6A100 (this EAX): goes on to step 1, the choice of the event
 
     enum { STEP_KIND, STEP_EVENT };     // m_step: the menu of the kinds of event, then the screen for choosing the event
     enum { ENTRY_RACE, ENTRY_TIME_ATTACK, ENTRY_ROAD_RAGE, ENTRY_CRASH, KIND_ENTRIES };     // the menu
@@ -479,7 +479,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     int  m_pad18;
-    bool m_secondPage;                  // +0x1C the second film is still to come
+    bool m_makersLogoNext;                  // +0x1C the second film is still to come
     char m_data1D[0x3];
 };
 

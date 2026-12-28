@@ -30,7 +30,7 @@ struct CTrafficRoute
     unsigned char m_carFollowing;                 // +0x45 the car that FOLLOWS on the lane, 0xFF = none
     unsigned char m_state;              // +0x46
     char          m_pad47;
-    unsigned char m_exitOffset;         // +0x48 how many lanes it still has to move over (CRoadNode::PickOffset; 1 also for a turn), 0 = it stays on its lane
+    unsigned char m_lanesToExit;         // +0x48 how many lanes it still has to move over (CRoadNode::PickOffset; 1 also for a turn), 0 = it stays on its lane
     unsigned char m_index;                 // +0x49 index of this car (g_trafficFrames)
     char          m_pad4A;
     unsigned char m_flags;              // +0x4B CARFLAG_* (world/trafficlight.h); 4: it takes a turn at the end of its lane
@@ -83,7 +83,7 @@ enum { TRAFFIC_MAX_RACERS = 6, TRAFFIC_MAX_CARS = 254 };
 // Per racer, the distance to each traffic car (rows of 254 floats, indexed by the car's m_index).
 #define g_trafficRacerDist IN_OBJECT(g_world, 0x39234, float (*)[][TRAFFIC_MAX_CARS])  // 0x00647C34
 extern unsigned char g_trafficHornCycle;                // 0x00499D20 (0-4)
-extern const float g_trafficDodgeTime[];                // 0x003A5EA4 (by CB3TrafficVehicle::m_type) values for m_dodgeTime, no times
+extern const float g_trafficDodgeSharpness[];                // 0x003A5EA4 (by CB3TrafficVehicle::m_type) values for m_dodgeSharpness
 #define g_trafficTimedSections IN_OBJECT(g_world, 0x3b197, unsigned char *)  // 0x00649B97 CB3TrafficSystem::m_timedSections
 #define g_trafficScripted IN_OBJECT(g_world, 0x3b198, unsigned char *)  // 0x00649B98 CB3TrafficSystem::m_scripted
 #define g_trafficRandom IN_OBJECT(g_world, 0x3b128, CRandom *)  // 0x00649B28
@@ -147,9 +147,9 @@ struct __declspec(align(16)) CB3TrafficVehicle
     CB3TrafficVehicle *m_trailer;          // +0x110 towed vehicle (removed with this one)
     CTrafficRoute *m_route;             // +0x114
     CTrafficPath  *m_link;              // +0x118 the path being joined
-    float          m_linkDist;          // +0x11C the point (path parameter) of m_link at which it joins, -1 = none
+    float          m_linkParam;          // +0x11C the point (path parameter) of m_link at which it joins, -1 = none
     float          m_wheelRadius;               // +0x120
-    float          m_dodgeTime;         // +0x124 no time: how sharply it moves over (1 as a rule, up to 4). It steers at a point
+    float          m_dodgeSharpness;         // +0x124 how sharply it moves over (1 as a rule, up to 4). It steers at a point
                                         //        ahead that comes nearer as this grows (Drive)
     float          m_wheelAngle;               // +0x128
     float          m_12c;               // +0x12C no reader found
@@ -165,7 +165,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     float          m_rollGain;               // +0x154
     float          m_pitchGain;               // +0x158
     float          m_maxLean;               // +0x15C
-    float          m_pos;               // +0x160 the point (path parameter) of its own lane at which it leaves for m_link
+    float          m_leaveParam;               // +0x160 the point (path parameter) of its own lane at which it leaves for m_link
     float          m_nextScan;          // +0x164 g_worldTime of the next racer scan
     float          m_mass;              // +0x168 kg (CVehicleSprings::mass of its model)
     int            m_slot;               // +0x16C

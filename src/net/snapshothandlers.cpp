@@ -54,7 +54,7 @@ struct CNetMsgData : CNetMsgHeader
 // Copies a snapshot block into the shared buffer, once per newer offset from the sender.
 void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
 {
-    CNetPlayer *player = FindSender(session, msg->seq);
+    CNetPlayer *player = FindSender(session, msg->senderId);
     char *buf = g_snapshotIn.data;
     if (buf && player) {
         int off = msg->offset;
@@ -69,11 +69,11 @@ void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
 // FUNCTION: 0x000fe1e0
 void HandleSnapHeaderDelivered(int unused, CNetMsgHeader *msg, CNetSession *session)
 {
-    if (msg->ack != session->m_localPlayerId) {
+    if (msg->receiverId != session->m_localPlayerId) {
         int i = 0;
         if (0 < session->m_numPlayers) {
             CNetPlayer **pp = session->m_players;
-            while (*pp == 0 || (*pp)->id != msg->ack) {
+            while (*pp == 0 || (*pp)->id != msg->receiverId) {
                 i++;
                 pp++;
                 if (!(i < session->m_numPlayers))
@@ -91,11 +91,11 @@ void HandleSnapHeaderDelivered(int unused, CNetMsgHeader *msg, CNetSession *sess
 // which SendSnapshotStep (0x1024C0) waits.
 void HandleSnapBlockDelivered(int unused, CNetMsgHeader *msg, CNetSession *session)
 {
-    if (msg->ack != session->m_localPlayerId) {
+    if (msg->receiverId != session->m_localPlayerId) {
         int i = 0;
         if (0 < session->m_numPlayers) {
             CNetPlayer **pp = session->m_players;
-            while (*pp == 0 || (*pp)->id != msg->ack) {
+            while (*pp == 0 || (*pp)->id != msg->receiverId) {
                 i++;
                 pp++;
                 if (!(i < session->m_numPlayers))
@@ -116,10 +116,10 @@ void HandleSnapBlockDelivered(int unused, CNetMsgHeader *msg, CNetSession *sessi
 // FUNCTION: 0x000fe2c0
 void NATDataMessageArrivedCallback(CNetMsgNATData *msg, int unused, CNetSession *session)
 {
-    if (msg->seq != session->m_localPlayerId) {
+    if (msg->senderId != session->m_localPlayerId) {
         for (int i = 0; i < session->m_numPlayers; i++) {
             CNetPlayer *p = session->m_players[i];
-            if (p && p->id == msg->seq) {
+            if (p && p->id == msg->senderId) {
                 if (session->m_players[i] == 0)
                     return;
                 msg->Receive(session->m_players[i]->m_receivedPeerIds, session->m_players[i]->m_receivedPeerStates);

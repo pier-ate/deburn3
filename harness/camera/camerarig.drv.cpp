@@ -18,8 +18,8 @@ volatile float g_fsink;
 volatile int g_sink;
 extern float g_camFovMin;
 extern float g_camFovMax;
-extern float g_camDeadZoneUpA;  extern float g_camScanSpeedA;  extern float g_camDeadZoneSideA;       // 0x3F7110..18
-extern float g_camDeadZoneUpB;  extern float g_camScanSpeedB;  extern float g_camDeadZoneSideB;       // 0x3F711C..24
+extern float g_camDeadZoneUpA;  extern float g_camShownWidthA;  extern float g_camDeadZoneSideA;       // 0x3F7110..18
+extern float g_camDeadZoneUpB;  extern float g_camShownWidthB;  extern float g_camDeadZoneSideB;       // 0x3F711C..24
 extern float g_camFovBlend;                                               // 0x3F7130
 
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_fsink = m->row[0].x; g_fp(); }
@@ -130,8 +130,8 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 
 extern "C" __declspec(dllexport) void HarnessEntry(CCamRig *r, CCamOut *o, float a, float b)
 {
-    g_fsink = SlopeAngle(a, b);         // 0x15acb3
-    r->UpdateLookPoint();               // 0x15a80a
+    g_fsink = FovToShow(a, b);         // 0x15acb3
+    r->PlaceByAngle();               // 0x15a80a
     r->Export(o);                       // 0x15b571
     r->Refresh();
     r->Resume(a);                       // 0x15a01b / 0x159e72

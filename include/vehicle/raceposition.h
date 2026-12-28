@@ -17,7 +17,7 @@ enum ETagStyle
     TAGSTYLE_REVENGE       = 2,         // red for a racer with a revenge due, orange for the one just hit
     TAGSTYLE_HEALTH        = 3,         // a triangle with a bar for the car's health
     TAGSTYLE_REVENGE_NAMED = 4,         // as REVENGE, always with the racer's name
-    TAGSTYLE_FINISHED      = 5          // with the name; red for a racer that is finished, else grey
+    TAGSTYLE_PURSUER       = 5          // with the name; red for a pursuer of the online Road Rage, else grey
 };
 
 // The tags over the rivals' cars during the race, not the results behind it: who gets a text, and which style is used.

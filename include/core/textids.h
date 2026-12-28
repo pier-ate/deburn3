@@ -321,7 +321,7 @@ enum
     TEXT_KEY_BACKSPACE                  = 0x27C,
     TEXT_KEY_DONE                       = 0x27D,
     TEXT_LETTERS_CHAT                   = 0x27E,
-    TEXT_LETTERS_PASSWORD               = 0x280,    // no accents, no signs
+    TEXT_LETTERS_NAME               = 0x280,    // no accents, no signs
     TEXT_LETTERS_EMAIL                  = 0x281,
     TEXT_LETTERS_GAME_NAME              = 0x282,
 
@@ -1017,7 +1017,7 @@ enum
     TEXT_NOW_WIN_GOLD_AFTER_CRASH_TOUR  = 0xC39,
     TEXT_LEAVING_LOBBY                  = 0xC3E,
     TEXT_EXITING_TO_LOBBY_IN            = 0xC42,
-    TEXT_LETTERS_MAIL                   = 0xC43,
+    TEXT_LETTERS_PASSWORD                   = 0xC43,
     TEXT_LOST_CONNECTION                = 0xC44,
     TEXT_OPTIMATCH                      = 0xC45,
     TEXT_QUICK_MATCH                    = 0xC46,

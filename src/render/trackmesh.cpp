@@ -264,8 +264,8 @@ void CInstancedMesh::SetType(int *t)
         c30.x = 1.0f; c30.y = 1.0f; c30.z = 1.0f; c30.w = 1.0f;
         CVec4 e = env * ty->a;
         pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
-        const CVec4 &right = target->m_placement.ToMatrix().row[0];
-        c10.x = right.x; c10.y = right.y; c10.z = right.z; c10.w = 1.0f;
+        const CVec4 &left = target->m_placement.ToMatrix().row[0];
+        c10.x = left.x; c10.y = left.y; c10.z = left.z; c10.w = 1.0f;
         RwXbSetVertexShader(g_graphicsManager.m_trackCameraTintVS);
         RwXbSetPixelShader(g_graphicsManager.m_trackCameraTintPS);
         D3DDevice_SetVertexShaderConstant1(0x64, &pc);

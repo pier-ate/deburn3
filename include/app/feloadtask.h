@@ -42,7 +42,7 @@ extern const char *g_feMovieGroup;      // 0x003C8388 "Sound/Front End"
 extern const char *g_feMovieCfg;        // 0x003C8384 "../export/ValueDB/Sound/Movie.cfg"
 extern float g_feMovieGain;             // 0x003C8380 (1.0)
 #define g_optionMusicVolume IN_OBJECT(g_game, 0x7035, signed char *)  // 0x004AE1D5 (percent)
-#define g_audioVolumeB IN_OBJECT(g_game, 0x7034, signed char *)  // 0x004AE1D4 (percent)
+#define g_effectsVolume IN_OBJECT(g_game, 0x7034, signed char *)  // 0x004AE1D4 (percent)
 
 // Decompressed texture dictionary fix-up (0x14730, table in ESI): fixes up the table, then
 // relocates each entry's texture.

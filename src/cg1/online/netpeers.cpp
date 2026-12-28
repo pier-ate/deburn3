@@ -184,7 +184,7 @@ bool CNATDataManager::Release()
 // FUNCTION: 0x001b6b00
 void NATTestConnectionMessageArrivedCallback(const CNetMsgHeader *msg, int unused, SPeerTable *table)
 {
-    int id = msg->seq;
+    int id = msg->senderId;
     table->Find(id)->m_heard = 1;         // a missing peer is dereferenced as is
 }
 
@@ -192,11 +192,11 @@ void NATTestConnectionMessageArrivedCallback(const CNetMsgHeader *msg, int unuse
 void NATTestConnectionMessageDeliveredCallback(bool delivered, const CNetMsgHeader *msg, SPeerTable *table)
 {
     if (delivered) {
-        int id = msg->ack;
+        int id = msg->receiverId;
         SPeerSlot *slot = table->Find(id);          // a missing peer is dereferenced as is
         slot->m_acked = 1;
     } else {
-        int id = msg->ack;
+        int id = msg->receiverId;
         SPeerSlot *slot = table->Find(id);
         if (slot->m_testState == 7)
             slot->m_testState = 6;
@@ -361,8 +361,8 @@ void CNetPlayer::SendMessages()
         CNetMsgHeader *m = m_sendSlots[i].msg;
         if (m->flags & NETMSG_PENDING) {
             if (!(m->flags & NETMSG_STALE)) {
-                m->seq = localId;
-                m_sendSlots[i].msg->ack = owner;
+                m->senderId = localId;
+                m_sendSlots[i].msg->receiverId = owner;
                 {
                     // ONLY-MATCHING: the byte must be read before the message pointer
                     unsigned char h = (unsigned char)gameId;
@@ -588,18 +588,18 @@ void CNetSession::ConstructManager(const int *ids, int base, int total, int stri
         e->done = true;
     }
     m_sessionMsgs[0].flags = 0;
-    m_sessionMsgs[0].seq = -1;
-    m_sessionMsgs[0].ack = -1;
+    m_sessionMsgs[0].senderId = -1;
+    m_sessionMsgs[0].receiverId = -1;
     m_sessionMsgs[0].type = -1;
     m_sessionMsgs[0].reliable = 0;
     m_sessionMsgs[1].flags = 0;
-    m_sessionMsgs[1].seq = -1;
-    m_sessionMsgs[1].ack = -1;
+    m_sessionMsgs[1].senderId = -1;
+    m_sessionMsgs[1].receiverId = -1;
     m_sessionMsgs[1].type = -1;
     m_sessionMsgs[1].reliable = 0;
     m_sessionMsgs[2].flags = 0;
-    m_sessionMsgs[2].seq = -1;
-    m_sessionMsgs[2].ack = -1;
+    m_sessionMsgs[2].senderId = -1;
+    m_sessionMsgs[2].receiverId = -1;
     m_sessionMsgs[2].type = -1;
     m_sessionMsgs[2].reliable = 0;
     m_sessionMsgs[0].dest = 0xFF;
@@ -834,7 +834,7 @@ void CNetSession::ReceiveMessages()
             if (msg->dest != session->m_gameId) {
                 ThrowAwayMessage(msg, fromAddr, fromPort);
             } else {
-                int playerId = msg->seq;
+                int playerId = msg->senderId;
                 CNetPlayer *player = FindPlayer(playerId);
                 if (player) {
                     DWORD knownAddr = player->m_address;
@@ -856,7 +856,7 @@ void CNetSession::ReceiveMessages()
                 }
             }
         } else {
-            CNetPlayer *ackedPlayer = FindPlayer(msg->ack);
+            CNetPlayer *ackedPlayer = FindPlayer(msg->receiverId);
             if (ackedPlayer)
                 ReceiveAckOrNack(ackedPlayer, msg);
         }
@@ -935,15 +935,15 @@ void CNetSession::AcceptMessage(CNetMsgHeader *msg, DWORD addr, DWORD port)
         } else {
             int type = msg->type;
             {
-                int receiverId = msg->ack;
-                int senderId = msg->seq;
+                int receiverId = msg->receiverId;
+                int senderId = msg->senderId;
                 {
                     slot->stamp = msg->stamp;
                 }
                 slot->type = type;
                 slot->flags = NETMSG_PENDING | NETMSG_STALE;
-                slot->seq = senderId;
-                slot->ack = receiverId;
+                slot->senderId = senderId;
+                slot->receiverId = receiverId;
             }
             slot->reliable = NETMSGREL_ACK;
             slot->dest = 0;
@@ -987,15 +987,15 @@ void CNetSession::ThrowAwayMessage(CNetMsgHeader *msg, DWORD addr, DWORD port)
         } else {
             int type = msg->type;
             {
-                int receiverId = msg->ack;
-                int senderId = msg->seq;
+                int receiverId = msg->receiverId;
+                int senderId = msg->senderId;
                 {
                     slot->stamp = msg->stamp;
                 }
                 slot->type = type;
                 slot->flags = NETMSG_PENDING | NETMSG_STALE;
-                slot->seq = senderId;
-                slot->ack = receiverId;
+                slot->senderId = senderId;
+                slot->receiverId = receiverId;
             }
             slot->reliable = NETMSGREL_NACK;
             slot->dest = 0;
@@ -1047,18 +1047,18 @@ bool CNetSession::MessageIsDuplicate(CNetMsgHeader *msg)
     }
     SNetSeen *e;
     for (i = 0, e = m_seen; i < 10; i++, e++) {
-        if (e->seq == msg->seq) {
+        if (e->senderId == msg->senderId) {
             if (CheckSeen(e, msg, i, found))
                 return true;
         }
     }
     if (found != -1) {
-        m_seen[found].seq = msg->seq;
+        m_seen[found].senderId = msg->senderId;
         m_seen[found].stamp = msg->stamp;
         m_seen[found].type = msg->type;
         return false;
     }
-    m_seen[m_nextSeen].seq = msg->seq;
+    m_seen[m_nextSeen].senderId = msg->senderId;
     m_seen[m_nextSeen].stamp = msg->stamp;
     m_seen[m_nextSeen].type = msg->type;
     if (++m_nextSeen >= 10) {
@@ -1085,9 +1085,9 @@ bool CNetSession::CheckForAck(CNetMsgHeader *msg)
             else if (bit != 2 && (msg->flags & 2))
                 msg->flags &= 0xfd;
             if (m_out[i].msg->stamp == msg->stamp && m_out[i].msg->type == msg->type &&
-                m_out[i].msg->seq == msg->seq && m_out[i].msg->ack == msg->ack) {
+                m_out[i].msg->senderId == msg->senderId && m_out[i].msg->receiverId == msg->receiverId) {
                 if (m_ackHook)
-                    m_ackHook(msg->seq, e->msg->type, e->msg->stamp);
+                    m_ackHook(msg->senderId, e->msg->type, e->msg->stamp);
                 m_out[i].done = true;
                 break;
             }
@@ -1116,7 +1116,7 @@ bool CNetSession::CheckForNack(CNetMsgHeader *msg)
             else if (bit != 2 && (msg->flags & 2))
                 msg->flags &= 0xfd;
             if (m_out[i].msg->stamp == msg->stamp && m_out[i].msg->type == msg->type &&
-                m_out[i].msg->seq == msg->seq && m_out[i].msg->ack == msg->ack) {
+                m_out[i].msg->senderId == msg->senderId && m_out[i].msg->receiverId == msg->receiverId) {
                 m_out[i].done = true;
                 break;
             }

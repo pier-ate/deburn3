@@ -155,9 +155,9 @@ void CSoundBankList::Unload(void *bank)
     // head store is chained (a single store also scores 4)
     void *id = bank;
     CSoundBank *b = (CSoundBank *)bank;
-    int refs = (unsigned char)b->pad3a8;
+    int refs = (unsigned char)b->m_refs;
     if (refs > 0) {
-        b->pad3a8 = refs - 1;
+        b->m_refs = refs - 1;
         return;
     }
     id = b->m_slotHandle;

@@ -57,8 +57,8 @@ enum ECameraTrackClock                  // CFlowCamera::mode: what decides which
 // (CFlowCameraTrack, 0x20 bytes in all, overlaying CB3PlayerCameraManager's padding at +0x60).
 struct CFlowCamera
 {
-    int  target;                        // +0x00 really CCamKey *keys
-    int  time;                          // +0x04 really the number of keys
+    int  keyTable;                      // +0x00 a CCamKey * (Keys())
+    int  numKeys;                       // +0x04
     int  mode;                          // +0x08 ECameraTrackClock
     bool active;                        // +0x0C driven by the race (otherwise by the frame clock)
 
@@ -74,7 +74,7 @@ struct CFlowCameraTrack : CFlowCamera
     int          index;                 // +0x18 current key
     bool         pending;               // +0x1C the current key still has to be entered
 
-    CCamKey *Keys() const { return (CCamKey *)target; }
+    CCamKey *Keys() const { return (CCamKey *)keyTable; }
     bool Advance();                     // 0x167150 (this=EDI)
 };
 
@@ -286,7 +286,7 @@ struct CB3PlayerCameraManager : CStateMachine
     virtual void Init(int context, const CStateEntry *table, CStateClock *clock);
     virtual void Shutdown();            // 0x167BE0 (thunk to CStateMachine::Shutdown 0x1B41F0)
     bool IsPlayerVisible();                 // 0x167BF0 (this=ESI) really: whether the player's own car is drawn
-    float ProgressPercent();            // 0x167E10 (this=EAX, result in XMM0)
+    float ProgressDistance();            // 0x167E10 (this=EAX, result in XMM0)
     void Setup(int index);              // 0x1673E0 (this=ECX, index=EAX)
     void Tick(float dt);                // 0x167940 (this=ESI, dt on the stack, ret 4)
 };

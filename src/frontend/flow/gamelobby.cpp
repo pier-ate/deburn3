@@ -52,7 +52,7 @@ static inline CB3OnlineLobbyPage *LobbyScreen() { return (CB3OnlineLobbyPage *)&
 
 template <class T> static inline T &FieldAt(void *p, int off) { return *(T *)((char *)p + off); }
 
-#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
+#define g_tourCarColours IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
 
 // The part of g_eventRequest at 0x463B0C-0x463BCF that says who drives what: the player count, then one car id
 // (two ints) and one colour per player (NumPlayers at +0x1C, m_cars at +0x80, m_colours at +0xC0 there).
@@ -280,13 +280,13 @@ void CLobbyFlowState::ApplyCarResult(int result)
             CB3CarSelectPage *staged = &g_screenMgr.m_carSelect;
             g_onlineCarId = ((SCarId &)staged->m_car).lo;
             g_onlineCarIdHi = ((SCarId &)staged->m_car).hi;
-            g_tourRaceArgs[0] = staged->m_colour;
+            g_tourCarColours[0] = staged->m_colour;
             SLobbyGameParams *params = &scr->m_params;
             g_netSession.m_lobby.GetGameParams(params);
             params->m_params[0] = g_onlineCarId;
             params->m_params[1] = g_onlineCarIdHi;
             ((char *)&params->m_params[2])[3] = 0;
-            params->m_params[2] |= (g_tourRaceArgs[0] << 24) | CB3OnlineLobbyPage::PARAM_IN_LOBBY;
+            params->m_params[2] |= (g_tourCarColours[0] << 24) | CB3OnlineLobbyPage::PARAM_IN_LOBBY;
             scr->m_paramsChanged = true;
             SLobbyGameInfo info;
             g_netSession.m_lobby.GetGameInfo(&info);
@@ -470,7 +470,7 @@ void CLobbyFlowState::ShowLobbyCar()
     if ((lobby->AmIInGame() || g_onlineStage) && IsSessionHost(lobby))
         goto none;
     if (cls != 7) {
-        for (int i = 0; i < ONL_NUM_VEHICLE_CLASSES; i++)
+        for (int i = 0; i < ONL_NUM_VEHICLES; i++)
             if (g_vehicleCategory[i] == cls && g_calculatedData.m_carUnlocked[i])
                 goto none;
         onlyCar = g_vehicleList.GetNthOfClass(g_listClassOfCategory[cls], 0);

@@ -82,7 +82,7 @@ bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
     m_yaw = 0.0f;
     m_pitch = pitch;
     CMatrix rot;
-    rot = CMatrix::Rotation(g_camRight, 0.0f - pitch);
+    rot = CMatrix::Rotation(g_camAxisX, 0.0f - pitch);
     CMatrix pitched = cam * rot;
     cam = pitched;
     // Turn it to where the car points.
@@ -107,7 +107,7 @@ bool CB3BehaviourRaceCarFollow::Prepare(CCamOut *out)
     cam = turned;
     // Move it to the car, and add the mount's own angle.
     cam.row[3] = Vec4Add(turned.row[3], anchor);
-    rot = CMatrix::Rotation(g_camRight, m_mount->row[3].x);
+    rot = CMatrix::Rotation(g_camAxisX, m_mount->row[3].x);
     CMatrix tilted = rot * cam;
     cam = tilted;
     CVec4 *shot = &out->quat;           // the turn, and behind it the position
@@ -166,7 +166,7 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
     float slope = carPose.row[2].y;
     m_pitch = (ATan2(slope, Sqrt(1.0f - slope * slope)) * kRadToDeg - m_pitch) * pitchBlend + m_pitch;
     CMatrix rot;
-    rot = CMatrix::Rotation(g_camRight, 0.0f - m_pitch);
+    rot = CMatrix::Rotation(g_camAxisX, 0.0f - m_pitch);
     CMatrix pitched = cam * rot;
     cam = pitched;
     rot = CMatrix::Rotation(g_camUp, m_yaw);
@@ -197,7 +197,7 @@ void CB3BehaviourRaceCarFollow::Update(CCamOut *out, float dt)
     cam = turned;
     // Move it to the car, and add the mount's own angle.
     cam.row[3] = Vec4Add(turned.row[3], anchor);
-    rot = CMatrix::Rotation(g_camRight, m_mount->row[3].x);
+    rot = CMatrix::Rotation(g_camAxisX, m_mount->row[3].x);
     CMatrix tilted = rot * cam;
     cam = tilted;
     // While the car boosts the view is wider and the camera nearer.

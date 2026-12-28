@@ -86,7 +86,7 @@ bool CB3HUDTimer::Init(int player, int anchor, int flags, bool blink)
     g_sink[4] = player;
     ALIGNED_FRAME();
     g_clobber();
-    m_blink = blink;
+    m_hideAtEnd = blink;
     m_shown = 0.0f;
     return true;
 }
@@ -202,7 +202,7 @@ bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, int arg)
     g_sink[4] = player;
     ALIGNED_FRAME();
     g_clobber();
-    m_arg = 0;
+    m_scoreWidget = 0;
     m_award = 0;
     return true;
 }

@@ -426,7 +426,7 @@ void CB3MyBurnoutProfileCreateNewPage::Release()
     memcpy(&g_profileCopyB, &g_calculatedData, sizeof(SProfileUnlocks));
 }
 
-void ShowPrompt6Off();                  // 0x00080170 (screens/saveprofile)
+void ShowSaveSlotChoice();                  // 0x00080170 (screens/saveprofile)
 
 #define PROFILE_PROMPT(IDX)     g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_YES_NO, g_textBank->strings[IDX], 1, 0);     if (g_widgetMgr.m_prompts.m_active)         g_widgetMgr.m_prompts.Release();     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONFIRM | HINT_CHANGE, PADARROW_UP_DOWN);     return;
 // FUNCTION: 0x0007d8b0
@@ -522,19 +522,19 @@ void ProcessNewProfileCardEvent(CB3MyBurnoutProfileCreateNewPage *screen, int ev
                 g_widgetMgr.m_profileMessageBox.Release();
             break;
         case SAVEEVENT_ROOM:
-            ShowPrompt6Off();
+            ShowSaveSlotChoice();
             state = CNewPage::STATE_CHOOSE_SLOT;
             break;
         case 0x32:
             state = CNewPage::STATE_CHOOSE_SLOT;
-            ShowPrompt6Off();
+            ShowSaveSlotChoice();
             break;
         case SAVEEVENT_LOAD_FAILED:
         case 0x37:
         case SAVEEVENT_SLOTS_READ:
         case 0x39:
             state = CNewPage::STATE_CHOOSE_SLOT;
-            ShowPrompt6Off();
+            ShowSaveSlotChoice();
             break;
         case SAVEEVENT_NO_ROOM: {
             state = CNewPage::STATE_NO_SPACE;

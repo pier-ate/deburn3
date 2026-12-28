@@ -258,7 +258,7 @@ bool CSnapshotBuffer::Prepare()
 {
     if (hdr.state != 1)
         return false;
-    packetsWritten = hdr.f08;
+    packetsWritten = hdr.packetsWritten;
     if (data == 0) {
         // esc187: the real body (score.cpp 0x190220: TryAcquire + f70) costs ReceiveSnapshot 0x2AEA0 5 -> 7.
         g_fp();
@@ -303,7 +303,7 @@ void CB3StageLogic::RecordGoals(const CRaceEvent *event, CRacer *racer)
     g_sink13 = (int)event + (int)racer;
 }
 // 0x199D60: this=ESI.
-void CScoreCombo::PostAwardC3()
+void CScoreCombo::PostBoostLocked()
 {
     g_fp();
     g_sink13 = (int)m_lastVictim;

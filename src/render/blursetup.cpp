@@ -34,7 +34,7 @@
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename
 // or move them alone.
 #include "core/vec4init.h"
-const float krBoostBlurTime   = 0.3f;
+const float krExplosionBlurTime   = 0.3f;
 const float krSwingWidth      = 2.5f;
 const float krSwingHeight     = 2.5f;
 const float krBlurMinSpeed    = 1.0f;
@@ -48,7 +48,7 @@ const float krSwingBRate = krTwoPi * 9.9f;                              // 0x005
 const float krSwingCRate = krTwoPi * 5.3f;                              // 0x0054F25C 33.3009
 const float krSwingDRate = krTwoPi * 7.8f;                              // 0x0054F244 49.0088
 const CVec4F kCentreWaves(krSwingARate, krSwingBRate, krSwingCRate, krSwingDRate); // 0x0054F230 25.7611 62.2035 33.3009 49.0088
-const CVec4F kBoostBlurAmplitude(2.5f, 2.5f, 2.5f, 2.5f);               // 0x003FC750
+const CVec4F kExplosionBlurAmplitude(2.5f, 2.5f, 2.5f, 2.5f);               // 0x003FC750
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants92(float r) { return r * krSwingWidth + r * krSwingHeight + r * krBlurMaxSpeed + r * krBlurFarDistance; }
@@ -115,12 +115,12 @@ bool BlurSetup(int player, SBlurParams *p)
         {
             // The explosion: strongest at once, gone after 0.3 s.
             float since = g_worldTime - ((CVehicle *)racer.car)->m_lastExplosionTime;  // must be read again, not `last`
-            if (since < krBoostBlurTime)
+            if (since < krExplosionBlurTime)
             {
                 float factor = since;
                 q.v = _mm_mul_ps(kCentreWaves.v, _mm_load1_ps(&factor));
                 q.v = CosV(q).v;
-                q *= kBoostBlurAmplitude;
+                q *= kExplosionBlurAmplitude;
                 p->centre.Set(q.x + q.y, q.z + q.w);
                 float len = Sqrt(p->centre.x * p->centre.x + p->centre.y * p->centre.y);
                 float reach = len + 0.5f;

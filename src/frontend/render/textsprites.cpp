@@ -499,8 +499,8 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
 // ---- The title text ----
 const float krTitleShear            = 0.2f;                             // the letters lean by a fifth of their height
 const float krTitleShadowWidth      = 0.07f;                            // the shadow's size, a share of the letters' height
-const float krTitleFaceLeft         = -0.005f;                          // the red face's shift at the first letter and at the last
-const float krTitleFaceBottomLeft   = -0.05f;
+const float krTitleFaceShiftFirst         = -0.005f;                          // the red face's shift at the first letter and at the last
+const float krTitleFaceShiftLast   = -0.05f;
 const float krTitleFullScale        = 1.0f;                             // no reader is known
 const float krTitleKerning          = -0.2f;                            // the title's letters stand closer
 const float krTitleTopRed           = 0.85f;                            // the face's colours
@@ -736,8 +736,8 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
         if (pass == 0) {
             c0.v = kTitleTop.v;
             c1.v = kTitleBottom.v;
-            a.Set(krTitleFaceLeft, 0.0f);
-            b.Set(krTitleFaceBottomLeft, 0.0f);
+            a.Set(krTitleFaceShiftFirst, 0.0f);
+            b.Set(krTitleFaceShiftLast, 0.0f);
         } else if (pass == 1) {
             c0.v = kTitleLightTop.v;
             c1.v = kTitleLightBottom.v;

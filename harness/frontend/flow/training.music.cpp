@@ -6,7 +6,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 
-float        g_menuMusicFadeScale = 0.455f, g_sfxScaleD = 0.6f;     // 0x3EC930/4 (.data; SetMode's fades)
+float        g_menuMusicFadeScale = 0.455f, g_eventMusicFadeScale = 0.6f;     // 0x3EC930/4 (.data; SetMode's fades)
 // (no escape: in the game the address is never taken, so LTCG knows no pointer store aliases them)
 unsigned __int64 g_music_73A190;
 CMusicPreset g_musicPreset;

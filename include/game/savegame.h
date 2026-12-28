@@ -88,7 +88,7 @@ struct SProfileRecord
     // Medals: -1 or 0 none, 1 bronze, 2 silver, 3 gold.
     char     raceMedal[73];             // +0x386
     char     crashMedal[100];           // +0x3CF
-    bool     goalDone[20];              // +0x433 the signature takedowns (the takedown targets are worked out from goalCounts)
+    bool     signatureDone[20];              // +0x433 the signature takedowns (the takedown targets are worked out from goalCounts)
     bool     headlineDone[10];          // +0x447
     bool     carOwned[67];              // +0x451
     char     lastRace;                  // +0x494 the last race driven,

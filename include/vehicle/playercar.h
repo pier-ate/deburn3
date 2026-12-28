@@ -35,7 +35,7 @@ struct CPlayerInput
     int           m_correctionSteps;           // +0x1A90
     bool          m_fullUpdate;           // +0x1A94
     bool          m_hasUpdate;           // +0x1A95
-    char          pad1A96[2];           // +0x1A96 a word: how many frames old the received state is (PredictCorrection)
+    char          m_stampsBehind[2];           // +0x1A96 a word: how many frames old the received state is (PredictCorrection)
     CRacerAI     *m_ai;           // +0x1A98
     char          pad1A9C[4];
     bool          m_localPhysics;           // +0x1AA0

@@ -156,14 +156,14 @@ static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
 {
     float fade;
     if (mode == MUSICMODE_RACE || mode == MUSICMODE_PRE_RACE || mode == MUSICMODE_CRASH)
-        fade = g_sfxScaleD;
+        fade = g_eventMusicFadeScale;
     else
         fade = g_menuMusicFadeScale;
     int old = mp->m_mode;
     bool restarted = false;
     bool stopB = true;
     bool stopA = stopB;
-    mp->m_paused = (mode == MUSICMODE_RACE);
+    mp->m_inRace = (mode == MUSICMODE_RACE);
     mp->m_fade = fade;
     g_musicOn = (mode == MUSICMODE_RACE || mode == MUSICMODE_CRASH);
     if (mp->m_mode == mode)
@@ -380,7 +380,7 @@ void CVehicleAudioMgr::UpdateGameAudio()
         (*fade)++;
     }
     // The sounds of the traffic, the racers and the track.
-    int players = session->setup.numA;
+    int players = session->setup.numLocal;
     if (players > 0) {
         for (int k = 0; k < players; k++)
             any |= *(unsigned char *)&g_raceState.racerPool[k].progress.boostBar.m_boosting;
@@ -553,36 +553,36 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
     if (stage != &g_frontEnd) {
         // What the local players do: boost, drive in the oncoming lanes, drift, fly, crash.
         unsigned char any = 0;
-        for (int i = 0; i < stage->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numLocal; i++)
             any |= pool[i].progress.boostBar.m_boosting;
         if (any)
             game->m_groupMask = AUDIOSCENE_ALWAYS | AUDIOSCENE_BOOST;
         any = 0;
-        for (int i = 0; i < stage->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numLocal; i++)
             any |= pool[i].progress.oncomingPaid;
         if (any)
             game->m_groupMask |= AUDIOSCENE_ONCOMING;
         any = 0;
-        for (int i = 0; i < stage->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numLocal; i++)
             any |= pool[i].progress.driftPaid;
         if (any)
             game->m_groupMask |= AUDIOSCENE_DRIFT;
         any = 0;
-        for (int i = 0; i < stage->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numLocal; i++)
             any |= pool[i].progress.airPaid;
         if (any)
             game->m_groupMask |= AUDIOSCENE_AIR;
         unsigned char local = 0;
         CLocalSlot *slots = &g_localSlotA;
-        for (int i = 0; i < stage->setup.numA; i++)
+        for (int i = 0; i < stage->setup.numLocal; i++)
             local |= (i < g_localCountA ? &slots[i] : 0)->m_crashed;
         if (local)
             game->m_groupMask |= AUDIOSCENE_CRASHED;
         // A rival close to one of them.
         bool found = false;
-        for (int i = 0; i < stage->setup.numA; i++) {
+        for (int i = 0; i < stage->setup.numLocal; i++) {
             int slot = pool[i].progress.slot;
-            for (int j = 0; j < stage->setup.numB; j++) {
+            for (int j = 0; j < stage->setup.numAIDrivers; j++) {
                 if (Abs(g_raceState.aiDrivers[j].Racer()->progress.gaps[slot]) < g_streamNearDist) {
                     found = true;
                     break;
@@ -645,7 +645,7 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
             set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[tracks[best] * 15 + g];
         else
             set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[tracks[worst] * 15 + g];
-        slots[g].level = src->master;
+        slots[g].level = src->frequencyScale;
         slots[g].volume = src->volume;
         slots[g].out = &set->m_out[g];
         slots[g].duration = 0.1f;

@@ -1018,7 +1018,7 @@
 <rect x="956" y="782" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/primarymessage.cpp: 2 members, 2 bare numbers</title></rect>
 <rect x="970" y="782" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/hud/scorelist.cpp: nothing found</title></rect>
 <rect x="984" y="782" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/speedo.cpp: 1 bare numbers</title></rect>
-<rect x="998" y="782" width="11" height="11" rx="2" fill="#d9a13b"><title>src/hud/strikeout.cpp: 9 bare numbers, 1 short names</title></rect>
+<rect x="998" y="782" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/strikeout.cpp: 8 bare numbers, 1 short names</title></rect>
 <rect x="1012" y="782" width="11" height="11" rx="2" fill="#8a93a3"><title>src/hud/stylisedtext2d.cpp: 3 short names</title></rect>
 <rect x="1026" y="782" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/hud/timer.cpp: nothing found</title></rect>
 <rect x="1040" y="782" width="11" height="11" rx="2" fill="#4f9cf0"><title>src/hud/timewidget.cpp: nothing found</title></rect>

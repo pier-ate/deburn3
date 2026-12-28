@@ -37,7 +37,7 @@ const float krPartBroken = 1000.0f;
 const float krPartEpsilon   = 0.001f;                                   // no reader found
 const float krPartWear      = 0.05f;                                    // no reader found
 const float krPartSpin      = 0.3f;                                     // no reader found
-const float krHalfTurnShare = 0.5f;
+const float krMinSpeedShare = 0.5f;
 const float krPartReach     = 0.12f;                                    // no reader found
 const float krPartFlip      = -1.0f;                                    // no reader found
 const float krPartLift      = 0.25f;                                    // no reader found
@@ -380,7 +380,7 @@ void __stdcall DetachPart(CCarEntity *car, int part)
 {
     char *state = &CarDamage(car)->m_partState[part];
     if (*state == PART_DETACHED) {
-        *state = PART_GONE3;
+        *state = PART_FLYING;
         CCarView *other = DetachFindPart((CCarView *)car, part);
         if (!other) {
             CarDamage(car)->m_partState[part] = PART_DETACHED;
@@ -487,7 +487,7 @@ bool CCarView::IsTouchingHorizontalSurface(bool withWheels)
                     do {
                         i--;
                         if (m_wheels[i].m_onGround) {
-                            if (m_damage->m_wheelState[i] != PART_GONE3) {
+                            if (m_damage->m_wheelState[i] != PART_FLYING) {
                                 char wheelSurface = m_wheels[i].m_surface;
                                 unsigned long wide = wheelSurface;
                                 type = wide & 0xFF;
@@ -520,7 +520,7 @@ bool __stdcall IsTouchingLevelSurface(CCarView *car, bool withWheels, float limi
     if (i != 0) {
         do {
             i--;
-            if (car->m_wheels[i].m_onGround && car->m_damage->m_wheelState[i] != PART_GONE3) {
+            if (car->m_wheels[i].m_onGround && car->m_damage->m_wheelState[i] != PART_FLYING) {
                 if (AngleBetween(&((CVehicle *)car)->m_wheels[i].m_contactNormal, &g_vecUp) < limit)
                     return true;
             }
@@ -595,8 +595,8 @@ void UpdateCrashSteering(CVehicle *car)
         } else {
             steep = 12.0f;
             float x = speed * 0.025f;
-            if (krHalfTurnShare > x)
-                x = krHalfTurnShare;
+            if (krMinSpeedShare > x)
+                x = krMinSpeedShare;
             else if (x > 1.0f)
                 x = 1.0f;
             c3 = x * 500000.0f;

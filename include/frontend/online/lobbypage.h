@@ -126,7 +126,7 @@ inline void FeReleaseBlockWidget(CB3TableSelectComponent &w)
 }
 
 // The kind of the message box, MSGBOX_ (g_widgetMgr+0xF04, 0x550E34). It keeps its value when the box closes.
-inline unsigned char FePromptState() { return *(unsigned char *)&g_widgetMgr.m_messageBox.m_mode; }
+inline unsigned char FeMessageBoxKind() { return *(unsigned char *)&g_widgetMgr.m_messageBox.m_mode; }
 
 // Whether this console controls the session (inlined in 0xA19B0, 0xA1450, 0xA41B0): in the menus the game's owner, in the
 // event the session's host. Without a game nobody does.
@@ -142,9 +142,9 @@ __forceinline bool OnlineIsController()
 }
 
 // Whether the message box is one with OK alone: the result of a request, not the text shown while it runs.
-inline bool FePromptWaiting()
+inline bool FeMessageBoxIsOk()
 {
-    if (FePromptState() == MSGBOX_OK)
+    if (FeMessageBoxKind() == MSGBOX_OK)
         return true;
     return false;
 }

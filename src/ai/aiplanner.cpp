@@ -66,9 +66,9 @@ inline float UnplacedConstants473(float r) { return r * krFullShare + r * krPlan
 __declspec(selectany) void *volatile g_linkEscapeAiWorldTime[] = { &g_worldTime };
 
 // FUNCTION: 0x001746f0
-// The vector across the lane at `node` (up x direction, not normalised). In spite of the name it points to the left, to side 0 with
-// the points m_a (as the first row of a car's matrix does).
-void CRoadSeg::GetRightVector(unsigned short node, CVec4 *out)
+// The vector across the lane at `node` (up x direction, not normalised). It points to the left, to side 0 with the points m_a, as the
+// first row of a car's matrix does.
+void CRoadSeg::GetLeftVector(unsigned short node, CVec4 *out)
 {
     CONV_STACK(node);
     CVec4 v;
@@ -292,7 +292,7 @@ void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned c
 
 // FUNCTION: 0x00174880
 // The vector across the lane at node `seg` (direction x up, not normalised), to the driver's right: from side 0 to side 1, the opposite
-// of GetRightVector's.
+// of GetLeftVector's.
 void __stdcall AILaneRight(CRoadSeg *lane, unsigned short seg, CVec4 *out)
 {
     CRoadSeg *s = lane;
@@ -517,9 +517,9 @@ bool CAIPathReset(CAISplineBlock *s, CRacer *racer)
     s->m_diverted = 0;
     s->m_second = 0;
     s->m_firstDir.v = _mm_setzero_ps();
-    s->m_firstRight.v = _mm_setzero_ps();
+    s->m_firstLeft.v = _mm_setzero_ps();
     s->m_lastDir.v = _mm_setzero_ps();
-    s->m_lastRight.v = _mm_setzero_ps();
+    s->m_lastLeft.v = _mm_setzero_ps();
     s->m_direction.v = _mm_setzero_ps();
     s->m_divertedDir.v = _mm_setzero_ps();
     s->m_splinePoint.v = _mm_setzero_ps();
@@ -531,7 +531,7 @@ bool CAIPathReset(CAISplineBlock *s, CRacer *racer)
     }
     return true;
 }
-bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);
+bool AILaneForward(CAILaneView *v, unsigned short i, CVec4 *out);
 
 // FUNCTION: 0x001748d0
 // The width of the lane at node `i`: the distance between its two edge points, height ignored.
@@ -763,7 +763,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
                     c *= 0.25f;
                     c = Vec4Sub(drv->Position(), c);
                     CVec4 left;
-                    dseg->GetRightVector(dnode, &left);
+                    dseg->GetLeftVector(dnode, &left);
                     if (c.Dot(left) > 0.0f) {
                         road.m_seg = &g_roadSegs[slot0];
                         road.m_node = next0;
@@ -2012,7 +2012,7 @@ float CRoadSeg::DistanceAlongLink(CVec4 *pos, unsigned short node)
     CVec4 diff;
     diff.v = _mm_sub_ps(pos->v, ((const CVec4 *)g_trackDataTables[4])[((const CAILaneLink *)m_track->m_points)[node].m_a].v);
     CVec4 forward;
-    if (!AILaneRight2((CAILaneView *)this, node, &forward))
+    if (!AILaneForward((CAILaneView *)this, node, &forward))
         GetRoadDirection(node, &forward);
     DistNormalise(forward);             // the game calls CVec4::Normalise (0x11640) out of line here
     __m128 sq = _mm_mul_ps(diff.v, forward.v);
@@ -2474,7 +2474,7 @@ static __forceinline void NormaliseInline(CVec4 *p)
 
 // FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ
 // Lays the spline through the six nodes round the car, all as far across the lane as the target point is, and takes from it the
-// directions at the car and two nodes ahead, the vectors across them to the left (m_firstRight and m_lastRight in spite of their names)
+// directions at the car and two nodes ahead, the vectors across them to the left (m_firstLeft and m_lastLeft)
 // and the point one node ahead.
 // In a corner with a wide apex, while heading for the apex or the end, it lays a second spline that crosses the lane evenly from
 // the point of the stage before (start or apex) to the target point. Then m_diverted is set and m_divertedDir and
@@ -2488,8 +2488,8 @@ void CAISplineBlock::CalculateSplineVectors()
         return;
     CVec4 *lastDir = &m_lastDir;
     CVec4 *firstDir = &m_firstDir;
-    CVec4 *firstRight = &m_firstRight;
-    CVec4 *lastRight = &m_lastRight;
+    CVec4 *firstLeft = &m_firstLeft;
+    CVec4 *lastLeft = &m_lastLeft;
     CVec4 *splinePoint = &m_splinePoint;
     CVec4 *direction = &m_direction;
     CVec4 *point = &m_point;
@@ -2500,15 +2500,15 @@ void CAISplineBlock::CalculateSplineVectors()
     AISplineEval(this, idx, (CAILaneView *)m_racer->progress.Planner().m_seg, lanes, firstDir, 0, lastDir, splinePoint);
     NormaliseInline(firstDir);
     NormaliseInline(lastDir);
-    _mm_store_ps((float *)firstRight, Vec4Cross(g_vecUp, *firstDir).v);
-    NormaliseInline(firstRight);
+    _mm_store_ps((float *)firstLeft, Vec4Cross(g_vecUp, *firstDir).v);
+    NormaliseInline(firstLeft);
     {
         // Through a copy: lastDir must be read before g_vecUp here.
         CVec4 last;
         last.v = lastDir->v;
-        _mm_store_ps((float *)lastRight, Vec4Cross(g_vecUp, last).v);
+        _mm_store_ps((float *)lastLeft, Vec4Cross(g_vecUp, last).v);
     }
-    NormaliseInline(lastRight);
+    NormaliseInline(lastLeft);
     // The second spline, for a corner with a wide apex.
     CRacer *racer = m_racer;
     if (racer->progress.Planner().m_cornerKind == CORNER_REAL && racer->progress.Planner().m_wideApex) {

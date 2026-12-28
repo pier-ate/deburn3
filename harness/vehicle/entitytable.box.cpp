@@ -32,7 +32,7 @@ bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *bodyA, CCollisio
 {
     CONV_STACK(pair); CONV_STACK(flag);
     CONV_ALIGN16_OBJ();
-    pair->f1E4 = 0;
+    pair->touching = 0;
     pair->flag = flag;
     pair->hullA = bodyA->hull;
     pair->matrixA = *bodyA->matrix;

@@ -57,10 +57,10 @@ void FeDrawListBar(CFeSpriteDef *spr, void *ctx) { g_ssSink[20] = (int)spr + (in
 static volatile int g_lsSink[8];
 static volatile float g_lsF;
 SGameProgress g_progress;
-extern const int g_modeTextIds3[20];
+extern const int g_takedownTargetTextIds[20];
 UTF16 g_defaultRecordName[5] = { '#', '@', '|', '^', 0 };
 extern UTF16 g_feRowNames[][9];
-extern const int g_modeTextIds3[];
+extern const int g_takedownTargetTextIds[];
 
 UTF16 g_thousandSep = ',';
 UTF16 g_minusSign = '-';

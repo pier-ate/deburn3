@@ -90,8 +90,8 @@ static __forceinline bool SegNodeClearInline(unsigned char slot, unsigned short 
 // being expanded.
 #define SIDE_DOT(r, a, b, n)     {         __m128 sq_ = _mm_mul_ps(_mm_sub_ps((a)->v, (b).v), (n).v);         __m128 yzwx_ = _mm_shuffle_ps(sq_, sq_, 0x39);         __m128 sum_ = _mm_add_ss(sq_, yzwx_);         __m128 zwxy_ = _mm_shuffle_ps(yzwx_, yzwx_, 0x39);         sum_ = _mm_add_ss(sum_, zwxy_);         _mm_store_ss(&(r), sum_);     }
 #include "core/startvalue.h"
-bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);
-bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
+bool AILaneForward(CAILaneView *v, unsigned short i, CVec4 *out);
+bool AILaneBackward(unsigned short i, CAILaneView *v, CVec4 *out);
 
 // FUNCTION: 0x00173790 ?GetFwdFrac@CRoadSegView@@QAEMGPAUCWorldPos@@@Z
 // How far along the road `ctx` is between node `idx` and the next, 0..1. A and B are the edges of the road at the first node, C
@@ -232,28 +232,28 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
     unsigned short b0 = l[0].m_b;
     unsigned short a1 = l[1].m_a;
     CVec4 outwards;
-    if (AILaneRight2(this, (unsigned short)(node + 1), &outwards)) {
+    if (AILaneForward(this, (unsigned short)(node + 1), &outwards)) {
         outwards.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], outwards)
         if (d > thr)
             flags = OUTSIDE_AHEAD;
     }
-    if (Right0(node, &outwards)) {
+    if (OutwardLeft(node, &outwards)) {
         outwards.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[a1], outwards)
         if (d > thr)
             flags |= OUTSIDE_SIDE0;
     }
-    if (Right1(node, &outwards)) {
+    if (OutwardRight(node, &outwards)) {
         outwards.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], outwards)
         if (d > thr)
             flags |= OUTSIDE_SIDE1;
     }
-    if (AILaneRight3(node, this, &outwards)) {
+    if (AILaneBackward(node, this, &outwards)) {
         outwards.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_trackDataTables[4])[b0], outwards)
@@ -343,9 +343,9 @@ float __stdcall AILaneTotalWidth(unsigned short from, CRoadSeg *lane, unsigned s
 }
 
 // FUNCTION: 0x001744f0
-// The way forwards at right angles to a lane link's cross edge: (a - b) x up, not to the right as the name says. A link whose two points are the same uses the next one and returns
-// false. Must stay: the links and the point table read again at each use, and the vector stored in each branch.
-bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
+// The way forwards at right angles to a lane link's cross edge: (a - b) x up. A link whose two points are the same uses the next
+// one and returns false. Must stay: the links and the point table read again at each use, and the vector stored in each branch.
+bool AILaneForward(CAILaneView *v, unsigned short i, CVec4 *out)
 {
     unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
     if (a == b) {
@@ -368,8 +368,8 @@ bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out)
 }
 
 // FUNCTION: 0x00174580
-// The opposite vector of AILaneRight2: (b - a) x up, backwards.
-bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
+// The opposite vector of AILaneForward: (b - a) x up, backwards.
+bool AILaneBackward(unsigned short i, CAILaneView *v, CVec4 *out)
 {
     unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
     if (a == b) {
@@ -391,9 +391,9 @@ bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
     return true;
 }
 
-// FUNCTION: 0x00174610 ?Right0@CAILaneView@@
+// FUNCTION: 0x00174610 ?OutwardLeft@CAILaneView@@
 // The outward vector of the lane's edge on the side of the points m_a, from link i to i + 1.
-bool CAILaneView::Right0(unsigned short i, CVec4 *out)
+bool CAILaneView::OutwardLeft(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;
     const CAILaneLink *l = m_track->m_points + idx;
@@ -403,9 +403,9 @@ bool CAILaneView::Right0(unsigned short i, CVec4 *out)
     return true;
 }
 
-// FUNCTION: 0x00174680 ?Right1@CAILaneView@@
+// FUNCTION: 0x00174680 ?OutwardRight@CAILaneView@@
 // The same for the edge on the side of the points m_b.
-bool CAILaneView::Right1(unsigned short i, CVec4 *out)
+bool CAILaneView::OutwardRight(unsigned short i, CVec4 *out)
 {
     unsigned idx = i;
     const CAILaneLink *l = m_track->m_points + idx;

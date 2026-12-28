@@ -11,7 +11,7 @@
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
 
-const float krStartCountdown = 30.0f;
+const float krCrashTimeLimit = 30.0f;
 
 #include "core/consts/smallranges.h"
 #include "core/consts/irradiance.h"
@@ -46,7 +46,7 @@ static __forceinline void ClearOnlinePadShort()
 // FUNCTION: 0x00028450
 bool CB3OnlineCoOpCrashLogic::Prepare()
 {
-    m_hudWasHidden = false;
+    m_crashBegan = false;
     m_clearUpRequested = false;
     m_clearUpRequested2 = false;
     m_guestsReady = false;
@@ -71,7 +71,7 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
 // The mode's state machine (per frame): up to the run as in CB3OnlineCompCrashLogic::Update (onlinecrashtour.cpp), then the
 // results; the owner's Continue orders the next start. The loops' player count `n` must stay read once.
 // The flags it shares with the competitive mode mean something else here: m_guestsReady is the owner's order for the next start,
-// which has arrived; m_restartOrdered tells the owner that a status message of his was delivered. m_hudWasHidden is set when the
+// which has arrived; m_restartOrdered tells the owner that a status message of his was delivered. m_crashBegan is set when the
 // player's crash begins, m_clearUpRequested when it has ended (both modes).
 void CB3OnlineCoOpCrashLogic::Update()
 {
@@ -111,11 +111,11 @@ void CB3OnlineCoOpCrashLogic::Update()
     // The run. It is over for the player when his crash has ended.
     case MODE_STATE_RACING:
         g_musicPlayer.SetModeOol(MUSICMODE_RACE);
-        if (m_hudWasHidden) {
+        if (m_crashBegan) {
             if (m_clearUpRequested)
                 g_raceState.racerPool[0].Retire(FINISH_CRASHED);
         } else if (g_player1Crashing) {
-            m_hudWasHidden = true;
+            m_crashBegan = true;
         }
         if (UpdateRacing()) {
             if (g_localFinishState == FINISH_FINISHED) {
@@ -253,7 +253,7 @@ bool CB3OnlineCoOpCrashLogic::AllowRestartButton()
 void CModeCRacing::OnWorldPrepared()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)
-        g_raceState.racers[i]->progress.timeLimit = krStartCountdown;
+        g_raceState.racers[i]->progress.timeLimit = krCrashTimeLimit;
     CB3StageLogic::OnWorldPrepared();
 }
 

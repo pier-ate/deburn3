@@ -92,7 +92,7 @@ extern void *volatile harness_escape_g_feFade[];
 extern float g_feFadeDuration;
 static void (*volatile g_clobS)();
 // 0x167DC0: a leaf returning a flag.
-bool FlowsPaused() { return g_sink[13] != 0; }
+bool AftermathReached() { return g_sink[13] != 0; }
 // 0xB5770 (this=EDI): realigns, calls out.
 bool CB3AftermathComponent::Open()
 {
@@ -140,7 +140,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(CB3CrashAftermathPage *s, boo
     if (sel == 0)
         r = s->StartNextRow();            // 0x72DFE: mov esi,...
     else if (sel == 1)
-        s->QueueSeriesRow();                // 0x73290
+        s->QueueMedalRow();                // 0x73290
     else if (sel == 2)
         s->QueueCashBonusRows();                // 0x73060 calls it with this in ESI
     else if (sel == 5)

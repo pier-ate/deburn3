@@ -362,7 +362,7 @@ void CB3OnlineDupNameMenuPage::Update()
                 return;
             m_state = STATE_KEYBOARD;
             w.Show(true, 0);
-            w.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
+            w.SetAllowableCharacters(TEXT_LETTERS_NAME);
             w.SetText(m_name, false);
             w.m_maxLength = 0x11;
             return;

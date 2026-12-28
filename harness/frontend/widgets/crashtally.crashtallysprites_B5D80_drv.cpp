@@ -110,7 +110,7 @@ void *volatile g_pinTally = (void *)&DrawTallySprite;      // a draw callback: k
 static __declspec(noinline) void RebuildPairCaller(CFeTallyObj *t, int a, int b, int c)
 {
     ALIGNED_FRAME();
-    t->RebuildPair(a, b, c);
+    t->ShowIconPair(a, b, c);
 }
 
 static __declspec(noinline) void UpdateCaller(CFeTallyObj *t, float dt)
@@ -163,14 +163,14 @@ extern "C" __declspec(dllexport) void HarnessEntry_widgets_002_B5D80(CB3Aftermat
     g_sk[2] = w->AddPoints(mode, idx);
     g_initTally = t;
     InitTallyCall();
-    t->FreeSprites();
+    t->FreeTexts();
     t->ShowCentre(parent, false, text);
     t->ShowLeft(parent, false, text);
     t->ShowRight(parent, false, text);
     // esc88: no direct AddTallyRow (0xB6D00) calls here; the game's only callers are the two in 0xB6BB0.
-    t->Rebuild(parent, idx);
+    t->ShowIcon(parent, idx);
     RebuildPairCaller(t, idx, parent, mode);
-    t->FreeSprites();
+    t->FreeTexts();
     UpdateCaller(t, g_audioTime);
     StartRowProvider((char *)text, idx);        // 0x73042: type=EAX, arg=ECX, tally=EDX, extra pushed
 }

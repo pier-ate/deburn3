@@ -9,7 +9,8 @@
 
 #include "vehicle/carentity.h"
 
-enum EPartState { PART_ATTACHED = 0, PART_LOOSE = 1, PART_DETACHED = 2, PART_GONE3 = 3, PART_GONE4 = 4 };
+// PART_FLYING: it has come off and is an object of its own (DetachPart 0x125A50); PART_GONE: that object has been taken away.
+enum EPartState { PART_ATTACHED = 0, PART_LOOSE = 1, PART_DETACHED = 2, PART_FLYING = 3, PART_GONE = 4 };
 
 // Vehicle definition's part layout (CCarDef +0x40).
 struct CPartLayout
@@ -37,10 +38,10 @@ struct CPartEffects
     void *m_c;                          // +0x18
     void *m_car;                        // +0x1C
     // 0x12B280 (this=ESI, car=EAX, ret 0xC): bends a part of the car's body.
-    void FlashPart(CCarEntity *car, int part, float intensity, float duration);
+    void BendPart(CCarEntity *car, int part, float intensity, float duration);
     // 0x12AD60 (this=EBX, car=EAX, ret 0x10): dents the whole body of the car (the roof down, the rear corners forward). `id`
     // is the racer's car id; it must be one 64-bit value, not two ints.
-    void PlayEffect(CCarEntity *car, CgsID id, float intensity, float duration);
+    void DentBody(CCarEntity *car, CgsID id, float intensity, float duration);
     // 0x12FEE0 (physics/partdamage; this=EAX, ret 8): bind the effects to a definition and damage state.
     void Reset(CCarDef *def, CCarDamage *damage);
 };

@@ -101,7 +101,7 @@ struct CPartDyn                         // SCarPartFx (physics/cardamage.h)
     float          m_damageScale;       // +0x24
     char           pad28[0x38 - 0x28];
     int            m_weightClass;       // +0x38 EHitWeight
-    int            m_hitterType, m_hitKind;          // +0x3C see SCarPartFx: not the hitter's type but that of this car
+    int            m_ownSlotType, m_hitKind;          // +0x3C see SCarPartFx
     char           pad44[2];
     char           m_fragile;                // +0x46 set: hits count one and a half times
     char           pad47[0x80 - 0x47];

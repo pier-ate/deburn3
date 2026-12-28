@@ -271,7 +271,7 @@ int EventKindText(int event)
 
 // FUNCTION: 0x00158260
 // The series that this event is the first of: 1 muscle ("0A0100USC2V1"), 2 coupe ("0A0200EUC1V1"), 3 sports ("0E0300EUC3V1"),
-// 4 super ("0C0400ASC1V2"); 8 for any other event. When it opens, so does the series (UpdateCupFlags, profile/profile.cpp).
+// 4 super ("0C0400ASC1V2"); 8 for any other event. When it opens, so does the series (UpdateSeriesOpen, profile/profile.cpp).
 int GetCupType(CgsID id)
 {
     if (id == 0x135D866657803A94ui64)

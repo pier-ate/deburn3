@@ -22,7 +22,7 @@ void CEngineVoice::Update3D(const float *gain, CSound3D *voice, float scale)
         params.pos.x = p[0];
         params.pos.y = p[1];
         params.pos.z = p[2];
-        params.range = gain[1];
+        params.frequency = gain[1];
         params.volume = gain[0] * scale;
         voice->SetParams(&params);
     }

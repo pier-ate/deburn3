@@ -620,7 +620,7 @@ void CMusicPlayer::Init()
     g_djVolumeScale = g_sfxScaleDefaults[0];
     g_identVolumeScale = g_sfxScaleDefaults[2];
     g_menuMusicFadeScale = g_sfxScaleDefaults[4];
-    g_sfxScaleD = g_sfxScaleDefaults[6];
+    g_eventMusicFadeScale = g_sfxScaleDefaults[6];
     p->m_djVolume = 0.0f;
     p->m_identVolume = 0.0f;
 }
@@ -699,7 +699,7 @@ bool CMusicPlayer::Release()
     bool restarted = false;
     bool stopB = true;
     bool stopA = stopB;
-    m_paused = 0;
+    m_inRace = 0;
     m_fade = g_menuMusicFadeScale;
     *(MATCH_VOLATILE bool *)&g_musicOn = false;   // ONLY-MATCHING form: m_mode must be read again after this store
     if (mode == m_mode)
@@ -775,12 +775,12 @@ void CMusicPlayer::SetModeOol(int mode)
     bool stopA = stopB;
     float fade;
     if (mode == MUSICMODE_RACE) {
-        m_paused = 1;
-        fade = g_sfxScaleD;         // 0x3EC934 in .data, not a literal
+        m_inRace = 1;
+        fade = g_eventMusicFadeScale;         // 0x3EC934 in .data, not a literal
     } else {
-        m_paused = 0;
+        m_inRace = 0;
         if (mode == MUSICMODE_PRE_RACE || mode == MUSICMODE_CRASH)
-            fade = g_sfxScaleD;
+            fade = g_eventMusicFadeScale;
         else
             fade = g_menuMusicFadeScale;     // 0x3EC930
     }
@@ -1597,7 +1597,7 @@ const char *g_bankLanguage[12] = { "E_", "E_", "J_", "G_", "F_", "S_", "I_", "E_
 float g_djVolumeScale = 1.0f;                                // 0x003EC928
 float g_identVolumeScale = 0.85f;                               // 0x003EC92C
 float g_menuMusicFadeScale = 0.455f;                              // 0x003EC930
-float g_sfxScaleD = 0.6f;                                // 0x003EC934
+float g_eventMusicFadeScale = 0.6f;                                // 0x003EC934
 float g_sfxScaleDefaults[9] = { 1.0f, 1.0f, 0.65f, 0.65f, 0.4f, 0.5f, 0.7f, 0.8f, 1.0f }; // 0x003EC938
 float g_djStreamVolume = 0.75f;                          // 0x003EC95C
 float g_djStreamVolumeSurround = 0.75f;                  // 0x003EC960

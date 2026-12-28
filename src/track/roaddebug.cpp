@@ -73,8 +73,8 @@ static __forceinline void SetDbgVertex(SRoadDbgVertex *v, const CVec4 &p, CRGBA 
 // Draws triangles of `count` vertices of 0x20 bytes, three each, with the view-projection matrix in vertex shader registers 0x70
 // on. In spite of the name it has nothing to do with shadows: the game has the called copy
 // between render/shadow.cpp's functions; only the function below uses it (called at 0x2C9E2 and 0x2CC8F, inlined in the loop).
-// FUNCTION: 0x00043ec0 ?DrawShadowConst5@@YAXHH@Z
-inline void DrawShadowConst5(int vertices, int count)
+// FUNCTION: 0x00043ec0 ?DrawRibbonTriangles@@YAXHH@Z
+inline void DrawRibbonTriangles(int vertices, int count)
 {
     D3DDevice_SetVertexShaderConstant4(0x70, g_graphicsManager.m_viewProjTransposed);
     RwXbDrawWithState(5, count, vertices, 0x20);
@@ -168,7 +168,7 @@ void DrawRoadDebug()
                     SetDbgVertex(&v[3], nearHi, colour1);
                     SetDbgVertex(&v[4], ends.lo, colour0);
                     SetDbgVertex(&v[5], ends.hi, colour0);
-                    DrawShadowConst5((int)v, 6);
+                    DrawRibbonTriangles((int)v, 6);
                 }
                 if (hasNext) {
                     // The same at the far end, pointing back along the link.
@@ -185,7 +185,7 @@ void DrawRoadDebug()
                     SetDbgVertex(&v[3], ends.hi, colour0);
                     SetDbgVertex(&v[4], ends.farLo, colour1);
                     SetDbgVertex(&v[5], farHi, colour1);
-                    DrawShadowConst5((int)v, 6);
+                    DrawRibbonTriangles((int)v, 6);
                 }
             } else {
                 SetDbgVertex(&v[0], ends.nearLo, colour1);
@@ -194,7 +194,7 @@ void DrawRoadDebug()
                 SetDbgVertex(&v[3], nearHi, colour1);
                 SetDbgVertex(&v[4], ends.farLo, colour1);
                 SetDbgVertex(&v[5], farHi, colour1);
-                DrawShadowConst5((int)v, 6);
+                DrawRibbonTriangles((int)v, 6);
             }
         }
 
@@ -233,7 +233,7 @@ void DrawRoadDebug()
                         SetDbgVertex(&v[3], nearHi, colour1);
                         SetDbgVertex(&v[4], ends.lo, colour0);
                         SetDbgVertex(&v[5], ends.hi, colour0);
-                        DrawShadowConst5((int)v, 6);
+                        DrawRibbonTriangles((int)v, 6);
                     }
                     if (hasNext) {
                         dir = Vec4Sub(ends.nearLo, ends.farLo);
@@ -249,7 +249,7 @@ void DrawRoadDebug()
                         SetDbgVertex(&v[3], ends.hi, colour0);
                         SetDbgVertex(&v[4], ends.farLo, colour1);
                         SetDbgVertex(&v[5], farHi, colour1);
-                        DrawShadowConst5((int)v, 6);
+                        DrawRibbonTriangles((int)v, 6);
                     }
                 } else {
                     SetDbgVertex(&v[0], ends.nearLo, colour1);
@@ -258,7 +258,7 @@ void DrawRoadDebug()
                     SetDbgVertex(&v[3], nearHi, colour1);
                     SetDbgVertex(&v[4], ends.farLo, colour1);
                     SetDbgVertex(&v[5], farHi, colour1);
-                    DrawShadowConst5((int)v, 6);
+                    DrawRibbonTriangles((int)v, 6);
                 }
             }
             nextSeg = LinkNode(seg, node).m_seg[1];

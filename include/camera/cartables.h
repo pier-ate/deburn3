@@ -15,7 +15,7 @@ extern const int   g_carClass[NUM_CARS];            // 0x003A01D8
 extern const int   g_carRank[NUM_CARS];             // 0x003A02E8
 extern const int   g_carTextIds[NUM_CARS];          // 0x0039FFB8 text id of the car's name
 extern const CgsID g_trafficIds[NUM_TRAFFIC_IDS];   // 0x003A06F0
-extern const int   g_carNameIds[NUM_CARS];           // 0x003A03F8 text id of how the car is earned ("AWARDED AT ..")
+extern const int   g_carEarnedTextIds[NUM_CARS];           // 0x003A03F8 text id of how the car is earned ("AWARDED AT ..")
 
 int   FindCarIndex(CgsID id);               // 0x00158A60 (cdecl)
 CgsID GetCarId(int index);                  // 0x00158AA0 (index=ECX, ret EDX:EAX)

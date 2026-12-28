@@ -187,7 +187,7 @@ struct CSoundBank
     void      *m_slotHandle;                   // +0x39C
     char       pad3a0[4];
     int        m_state;                 // +0x3A4 EBankState
-    char       pad3a8;
+    char       m_refs;
     signed char m_count;                // +0x3A9 entries in use
     void BuildEntries();                 // 0x001C9840 (this on the stack, ret 4): fills the entries from m_list
     void SortEntries();                 // 0x001C9900 (this on the stack, ret 4)
@@ -320,7 +320,7 @@ extern "C" void RwStreamRequest(int handle, SRwStreamRequest *r);      // 0x001F
 extern "C" int  RwaVoiceGetWave(int voice);                                   // 0x0020C280
 extern "C" int  RwaWaveGetSamplesFromBytes(int dst, int size);                           // 0x001FA7D0
 // The volume of one group of recordings (music, speech, engines ...), which the game turns up and down as a whole.
-struct SStreamGroupLevel { float master; float volume; };
+struct SStreamGroupLevel { float frequencyScale; float volume; };
 extern SStreamGroupLevel g_streamGroupLevels[];                        // 0x004A1BE8 (volume overlaps g_streamGroupVolumes[].m_volume)
 extern float g_streamBasePitch;                                       // 0x004A1EEC (stream volume when flag 0x10 of +0x18D is clear)
 

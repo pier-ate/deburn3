@@ -20,8 +20,8 @@ struct SRaceSetupData
     SCarId cars[12];                    // +0x008 (+0x10)
     CgsID  event;                       // +0x068 (+0x70) the event on that track
     int    colours[12];                 // +0x070 (+0x78) of the cars
-    int    numA;                        // +0x0A0 (+0xA8) cars of local players
-    int    numB;                        // +0x0A4 (+0xAC) cars of the AI
+    int    numLocal;                        // +0x0A0 (+0xA8) cars of local players
+    int    numAIDrivers;                        // +0x0A4 (+0xAC) cars of the AI
     int    numOpponents;                // +0x0A8 (+0xB0) cars of online opponents
     char   trackPath[0x1AC - 0xAC];     // +0x0AC (+0xB4) "tracks/US/C1_V1/Gamedata.bgd"
     bool   traffic;                        // +0x1AC (+0x1B4) there is traffic (CB3Game::StartTask copies it to g_trafficActive)

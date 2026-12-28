@@ -24,7 +24,7 @@ address,name,count,owner,reason
 0x005A7F90,g_debugColour,4,,"b6x: 0x5A7F9C is its [3]"
 0x00384F68,g_memCardSlaveStates,7,,"b6x: the file constants follow (0.0333667 first)"
 0x0039DD38,g_courseIds,10,,"b6x: 10 courses; ten ints 9 10 11 11 9 .. of another table follow at 0x39DD88"
-0x003EAF58,g_goalNameIds,30,,"b6x: 0x828F0 reads the two ints behind it as a table of their own (0x3EAFD0)"
+0x003EAF58,g_statNameIds,30,,"b6x: 0x828F0 reads the two ints behind it as a table of their own (0x3EAFD0)"
 0x003F7304,g_boostRate,4,,"b6x: 36.0 four times, then the int 0x1AC00"
 0x003F7660,g_wallSections,2,,"b6x: loop bound 2 in 0x1A5120's BuildWalls; code offsets follow"
 0x003EB0A8,g_rankBoardIds,10,,"b5x: 0 1 2 3 4 7 6 8 9 0"

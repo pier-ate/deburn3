@@ -95,7 +95,7 @@ int __cdecl CompareTagDistance(const void *a, const void *b)
 // The HUD car drawn by DrawTag (same view as src/vehicle/cartags.cpp).
 struct CHudCar
 {
-    void DrawTag(int idx, void *tags, int money, float scale, bool flag);   // 0x0018EF10
+    void DrawTag(int idx, void *tags, int money, float age, bool centred);  // 0x0018EF10
 };
 #define g_tagText IN_OBJECT(g_world, 0x126b50, char (*)[])  // 0x00735550 (text/tag block handed to DrawTag)
 struct CTagViewRaw { char pad[0x68]; CMatrix *m_matrix; };    // CViewCamera: its world matrix

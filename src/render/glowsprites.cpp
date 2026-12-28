@@ -79,12 +79,12 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
     CViewTarget *target = g_graphicsManager.m_currentView->m_target;     // must stay a local
     m = target->m_placement.ToMatrix();
     CVec4 eye = *(CVec4 *)g_graphicsManager.m_eye;
-    CVec4 right;
-    right.v = m.row[0].v;
+    CVec4 left;
+    left.v = m.row[0].v;
     CVec4 up;
     up.v = m.row[1].v;
     up.Normalise();
-    right.Normalise();
+    left.Normalise();
     NormaliseLook(&m);
     g_2dBoundTexture = tex;
     SGlowVertex q[4];
@@ -103,7 +103,7 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
             continue;
         if (inView.z >= s->range)
             continue;
-        CVec4 toRight = right * s->halfSize;
+        CVec4 toLeft = left * s->halfSize;
         CVec4 centre;
         centre = *(CVec4 *)s;
         CVec4 toTop = up * s->halfSize;
@@ -120,13 +120,13 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
         q[1].colour = col;
         q[2].colour = col;
         q[3].colour = col;
-        c0.v = _mm_sub_ps(_mm_sub_ps(_mm_add_ps(centre.v, toRight.v), toTop.v), push.v);
+        c0.v = _mm_sub_ps(_mm_sub_ps(_mm_add_ps(centre.v, toLeft.v), toTop.v), push.v);
         q[0].pos = *(RwV3d *)&c0;
-        c1.v = _mm_sub_ps(_mm_sub_ps(_mm_sub_ps(centre.v, toRight.v), toTop.v), push.v);
+        c1.v = _mm_sub_ps(_mm_sub_ps(_mm_sub_ps(centre.v, toLeft.v), toTop.v), push.v);
         q[1].pos = *(RwV3d *)&c1;
-        c2.v = _mm_sub_ps(_mm_add_ps(_mm_sub_ps(centre.v, toRight.v), toTop.v), push.v);
+        c2.v = _mm_sub_ps(_mm_add_ps(_mm_sub_ps(centre.v, toLeft.v), toTop.v), push.v);
         q[2].pos = *(RwV3d *)&c2;
-        c3.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(centre.v, toRight.v), toTop.v), push.v);
+        c3.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(centre.v, toLeft.v), toTop.v), push.v);
         q[3].pos = *(RwV3d *)&c3;
         q[0].u = 0.0f; q[0].v = 0.0f;
         q[1].u = 1.0f; q[1].v = 0.0f;

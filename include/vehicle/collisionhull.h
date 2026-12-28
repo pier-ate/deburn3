@@ -49,7 +49,7 @@ struct CCollisionPair
     // Results of BuildContactManifold (a car against the world). It also leaves the bounds of the touching area (smallest
     // and largest corner, in the car's space) in the first two rows of matrixB, which is not used for the world.
     CVec4          point;               // +0x0B0
-    CVec4          normalLocal;         // +0x0C0 in the world, not in the car's space
+    CVec4          worldNormal;         // +0x0C0 in the world, not in the car's space
     CVec4          push;                // +0x0D0
     unsigned short faceInfo;            // +0x0E0 the surface of the face that was hit
     char           pad0E2[0xF0 - 0xE2];
@@ -64,7 +64,7 @@ struct CCollisionPair
     CMatrix        invMatrixB;         // +0x160
     char           pad1A0[0x1E0 - 0x1A0];
     int            flag;                // +0x1E0
-    int            f1E4;                // +0x1E4 set to 1 once a contact was found
+    int            touching;                // +0x1E4 set to 1 once a contact was found
     char           pad1E8[0x1F0 - 0x1E8];
     CVec4          contactNormal;       // +0x1F0 (written by CollideHulls 0x10AC20)
     CVec4          contactPoint;        // +0x200

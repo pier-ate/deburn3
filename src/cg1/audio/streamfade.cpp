@@ -45,12 +45,12 @@ static __forceinline void StepGroupFade(SStreamGroupSlot *fade, SStreamGroupLeve
         float k = 1.0f - fade->time / fade->duration;
         const SStreamGroupOut *t = fade->out;
         float f0 = fade->level;
-        out->master = (t->level - f0) * k + f0;
+        out->frequencyScale = (t->level - f0) * k + f0;
         float f1 = fade->volume;
         out->volume = (t->volume - f1) * k + f1;
         fade->time -= d;
     } else if (const SStreamGroupOut *t = fade->out) {
-        out->master = t->level;
+        out->frequencyScale = t->level;
         out->volume = t->volume;
     }
 }

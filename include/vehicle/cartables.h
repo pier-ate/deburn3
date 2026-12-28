@@ -41,9 +41,9 @@ struct SPropCarTable { CarSlot slot[6]; };
 struct SCarTable { CarSlot update, release, arm, reset; const void *contacts; CarSlot idle; };
 struct SPoolCarTable { const void *update; CarSlot release, arm, reset; const void *contacts; CarSlot idle; };
 // ... 6 input / racer taken over, 7 input applied, 8 the crashed car explodes (DoCrashBreaker), 9 controls
-struct SRaceCarTable { SCarTable base; CarSlot setInput, applyInput, jolt, controls; };
+struct SRaceCarTable { SCarTable base; CarSlot setInput, applyInput, crashBreaker, controls; };
 // The same for the car of a player on this console.
-struct SLocalCarTable { SPoolCarTable base; CarSlot setInput, applyInput, jolt, controls; };
+struct SLocalCarTable { SPoolCarTable base; CarSlot setInput, applyInput, crashBreaker, controls; };
 
 extern const SRaceCarTable g_vtNetworkCar;          // 0x003B1138 (src/vehicle/networkcarphysics.cpp)
 extern const SLocalCarTable g_vtLocalCar;           // 0x003B1160 (src/vehicle/localplayercar.cpp)

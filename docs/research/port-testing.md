@@ -403,7 +403,7 @@ include/game/racers.h). The fields used (addresses for racer 0):
 | the finish counter (g_raceState + 8) | 0x73A18C | read |
 
 **`force_finish`: a finish line everywhere.** ScoreUpdate 0x1935F0 (src/score/score.cpp) checks the lap gate
-(`ScoreGateCheckA` 0x194550) once the split count reaches the lap slots; CrossedGate 0x19A9E0 (scoregate.cpp) is a
+(`CheckLapGate` 0x194550) once the split count reaches the lap slots; CrossedGate 0x19A9E0 (scoregate.cpp) is a
 sphere test plus a facing test; ScoreLapEvent 0x194600 advances the lap and, at numLaps, calls
 CRacer::Retire(1) 0x18E050: finished, place = ++finish counter. The macro builds a gate in memory that never runs
 in retail, the CHEATS screen g_screenMgr+0xC0 (0x559450..0x5595A4; its menu flow state C_vt_003AC100 has no

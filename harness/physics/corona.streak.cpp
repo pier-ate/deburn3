@@ -14,9 +14,9 @@ bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, f
     CONV_STACK(alpha); CONV_STACK(force); CONV_STACK(second);
     CStreakList *list = second ? &lists[1] : &lists[0];
     CStreakSegment *seg = &list->segs[list->next];
-    float *c0 = seg->colour;
+    float *c0 = seg->vel;
     if (!force) {
-        if (time - seg->time < list->interval) {
+        if (time - seg->time < list->life) {
             return false;
         }
     }
@@ -29,11 +29,11 @@ bool CStreak::AddSegment(const CVec4 &pos, const CVec4 &colour, float segTime, f
     c0[0] = c.x;
     c0[1] = c.y;
     c0[2] = c.z;
-    seg->alpha = alpha;
-    seg->inner = width * 0.5f;
-    seg->outer = inner + seg->inner;
-    seg->u = u;
-    seg->v = v;
+    seg->spin = alpha;
+    seg->halfLightRange = width * 0.5f;
+    seg->midLight = inner + seg->halfLightRange;
+    seg->size = u;
+    seg->opacity = v;
     list->lastTime = segTime;
     if (!list->next) {
         list->next = list->count;

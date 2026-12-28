@@ -35,7 +35,7 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
     CONV_STACK(cur);
     if (plain) {
         for (int i = cur + 1; i < 20; i++)
-            if (g_goalCarTable[i] == key || key == 4)
+            if (g_goalGroupTable[i] == key || key == 4)
                 return i;
     } else {
         int n = *(signed char *)((char *)req + 0x35C);
@@ -44,7 +44,7 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
             const int *p = (const int *)((char *)req + 0xE4);
             do {
                 int v = *p;
-                if (v != -1 && v > cur && (g_goalCarTable[v] == key || key == 4))
+                if (v != -1 && v > cur && (g_goalGroupTable[v] == key || key == 4))
                     return ((const int *)((char *)req + 0xE4))[i];
                 i++; p++;
             } while (i < n);
@@ -52,7 +52,7 @@ int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, int key, bool plain)
     }
     return -1;
 }
-extern const int g_goalCarTable[20] = { 0 };
+extern const int g_goalGroupTable[20] = { 0 };
 // esc404: the game's Setup 0xE9DA0 reads g_2dTextDraw[1] from memory ([0x3A7AE0]); this /GL const definition folds
 // it to `mov edx,0`. Moving the table into recordlist.rdata.nogl.cpp (stub entries) gave the memory read but
 // Setup went 544 -> 574 in its current first-draft form: retry once Setup's body is closer.

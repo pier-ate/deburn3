@@ -352,7 +352,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     }
 
     for (int k = 0; k < traffic->m_numInRange[racer]; k++) {
-        CB3TrafficVehicle *d = (CB3TrafficVehicle *)traffic->m_drivers[traffic->m_racerFlag[racer][k]];
+        CB3TrafficVehicle *d = (CB3TrafficVehicle *)traffic->m_drivers[traffic->m_inRangeIndices[racer][k]];
         unsigned char fl = d->m_flags;
         if (!(fl & TRAFFICFLAG_USED))
             continue;
@@ -561,7 +561,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             int idx = ids[at];
             // Where traffic drives on the left the lamps lie side by side, green on the driver's left, red on his right.
             if (!traffic->m_crossingSide) {
-                CVec4 away = glow->m_data->glowPoints[idx].up * -1.0f;
+                CVec4 away = glow->m_data->glowPoints[idx].facing * -1.0f;
                 CVec4 left = Vec4Cross(up, away);
                 switch (light->m_phase) {
                 case LIGHTPHASE_GREEN:
@@ -584,7 +584,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     for (int i = 0; i < traffic->m_data->numGlows; i++) {
         if (bit & ~word) {
             if (!traffic->m_crossingSide) {
-                CVec4 away = glow->m_data->glowPoints[i].up * -1.0f;
+                CVec4 away = glow->m_data->glowPoints[i].facing * -1.0f;
                 offset = Vec4Cross(up, away);
                 offset *= krHalfWidth;
             }
@@ -605,7 +605,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
 // `m_data->glowPoints[i]` must stay written out twice.
 void CB3TrafficSystem::DrawLightGlow(int i, const CVec4 *offset, const CVec4 *colour, const CTrafficRacer *racer)
 {
-    CVec4 away = m_data->glowPoints[i].up * -1.0f;
+    CVec4 away = m_data->glowPoints[i].facing * -1.0f;
     CVec4 pos = Vec4Add(m_data->glowPoints[i].pos, *offset);
     CVec4 diff = Vec4Sub(pos, racer->pos);
     float size = diff.NormaliseLength() * 0.004f + krMinStreakSize;

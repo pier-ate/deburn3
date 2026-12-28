@@ -124,7 +124,7 @@ done:
 
 // FUNCTION: 0x0015f0a0
 // Enter: the orbit camera's first pose. Same maths as Update but the basis is built facing along the
-// lane (AILaneRight2 + Emit), there is no ground snap and no Place. Which vector is used for what must stay.
+// lane (AILaneForward + Emit), there is no ground snap and no Place. Which vector is used for what must stay.
 bool CB3BehaviourRotate::Prepare(CCamOut *out)
 {
     CCarEntity *car = g_slotCars[m_slot].car;
@@ -132,7 +132,7 @@ bool CB3BehaviourRotate::Prepare(CCamOut *out)
     out->m_fov = 60.0f;
     m_angle = m_startAngle;
     CVec4 laneDir;
-    AILaneRight2((CAILaneView *)car->m_racer->progress.roadSegment, car->m_racer->progress.roadNode, &laneDir);
+    AILaneForward((CAILaneView *)car->m_racer->progress.roadSegment, car->m_racer->progress.roadNode, &laneDir);
     Emit((CCamCtl *)m_matRaw, car, &laneDir);
     float lim = krChaseLargestHeight - m_height;
     float rise = live->row[3].y - Mat().row[3].y;

@@ -12,8 +12,8 @@ enum { SNAP_MAX_RACERS = kMaxRacers };
 
 struct CSnapRacer                       // 8 bytes per racer at header+0x28
 {
-    int a;                              // racer+0x1970 the car's id, low half
-    int b;                              // racer+0x1974 high half
+    int carIdLow;                              // racer+0x1970 the car's id, low half
+    int carIdHigh;                              // racer+0x1974 high half
 };
 
 // Says which race the data behind it belongs to: kind, track, and how many racers of each sort.
@@ -21,7 +21,7 @@ struct CSnapHeader                      // 0x60 bytes, sent as-is
 {
     int        type;                    // +0x00 session type (0, 3, 4, 6, 7)
     int        state;                   // +0x04
-    int        f08;                     // +0x08
+    int        packetsWritten;                     // +0x08
     int        numLocal;                // +0x0C
     int        numAIDrivers;               // +0x10 computer drivers (CRaceState::numAIDrivers)
     unsigned   size;                    // +0x14 payload bytes

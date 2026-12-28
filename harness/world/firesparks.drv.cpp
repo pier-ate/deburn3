@@ -16,7 +16,7 @@ struct SSparkParticle;
 void __stdcall UpdateSparks(SSparkParticle *sparks, float dt);
 
 // 0x181A80: kind=EAX, eleven arguments on the stack, ret 0x2C.
-void __stdcall SpawnSparksAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,
+void __stdcall SpawnSmokeAlongLine(int kind, CB3EffectsManager *fx, const CVec4 *newPos, const CVec4 *oldPos,
                                     const CVec4 *vel, float length, float fade, const CVec2 *uv,
                                     float width, char *flag, bool a, bool b)
 {

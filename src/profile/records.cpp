@@ -412,7 +412,7 @@ SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event)
     return &records->events[FindCrashEventIndex(event)];
 }
 
-static __forceinline void ResetTimeRow(SRecordRow *row)
+static __forceinline void ResetRecordRow(SRecordRow *row)
 {
     CopyName(row->name, g_defaultRecordName);
     row->car = 0; row->colour = 0; row->player = -1;
@@ -435,11 +435,11 @@ void __stdcall ResetEventRecords(SRecords *records)
 {
     for (int e = 0; e < kNumRecordEvents; e++) {
         // each address must be worked out anew from `records` as an integer
-        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EC0));
-        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EDC));
-        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EF8));
-        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F14));
-        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F30));
+        ResetRecordRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EC0));
+        ResetRecordRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EDC));
+        ResetRecordRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EF8));
+        ResetRecordRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F14));
+        ResetRecordRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F30));
         ResetResultRow((SResultRow *)(((int)records + e * 0x17C) + 0x4F4C));
         ResetResultRow((SResultRow *)(((int)records + e * 0x17C) + 0x4F7C));
         ResetResultRow((SResultRow *)(((int)records + e * 0x17C) + 0x4FAC));

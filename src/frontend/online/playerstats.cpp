@@ -474,7 +474,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
 
 // The same for the calls of FormatValue (all of them reach IntToWStr 0x1B2EF0 or WStrFormat).
 static __forceinline void OptDistance(UTF16 *d, float m) { FormatDistanceText(d, m); }
-static __forceinline void OptCount(UTF16 *d, int v) { FormatCountText(d, v); }
+static __forceinline void OptCount(UTF16 *d, int v) { FormatPercentText(d, v); }
 static __forceinline void OptMoney(UTF16 *d, int v) { FormatMoney(d, v); }
 static __forceinline void OptBankText(UTF16 *d, int count, int total) { FormatBankText(d, count, total); }
 

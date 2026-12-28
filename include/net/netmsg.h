@@ -50,8 +50,8 @@ struct CNetMsgHeader
     unsigned char  dest;        // +0x01 the id of the game it belongs to (CNetSession::m_gameId), 0xFF = none
     unsigned char  reliable;    // +0x02 NETMSGREL_*
     char           type;        // +0x03 NETMSGTYPE_, -1 = none
-    int            seq;         // +0x04 no sequence number: the sender's player id (CNetPlayer::SendMessages), -1 = none
-    int            ack;         // +0x08 the receiver's player id, -1 = none. Both stay as they are in a receipt
+    int            senderId;         // +0x04 the sender's player id (CNetPlayer::SendMessages), -1 = none
+    int            receiverId;         // +0x08 the receiver's player id, -1 = none. Both stay as they are in a receipt
     unsigned short stamp;       // +0x0C network clock when posted (16-bit, wraps; see SeqDiff)
     short          padE;        // +0x0E
 
@@ -59,8 +59,8 @@ struct CNetMsgHeader
     void Reset()
     {
         flags = 0;
-        seq = -1;
-        ack = -1;
+        senderId = -1;
+        receiverId = -1;
         dest = 0xFF;
         stamp = 0xFFFF;
         type = -1;

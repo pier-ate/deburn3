@@ -222,9 +222,9 @@ public:
     unsigned short m_countText[0x40];   // +0x930
     float  m_clock;                     // +0x9B0
     int    m_nextJunction;              // +0x9B4 where the search for the next junction goes on
-    int    m_scroll;                    // +0x9B8 place of the selected junction in m_scrollTrail (not of the first row shown)
-    int    m_scrollMax;                 // +0x9BC how many junctions are listed
-    int    m_scrollTrail[12];           // +0x9C0 the junctions listed, also those out of sight
+    int    m_junctionPos;                    // +0x9B8 place of the selected junction in m_listedJunctions (not of the first row shown)
+    int    m_junctionCount;                 // +0x9BC how many junctions are listed
+    int    m_listedJunctions[12];           // +0x9C0 the junctions listed, also those out of sight
 };
 // Sprite helpers (0xD6600-0xE21D0). A flash sprite is the 0x40-byte sprite of
 // the picker's highlight; its +0x20.. fields drive the blink.

@@ -45,7 +45,7 @@ struct CVehicle : public CCarEntity
 
     float GetSpeed() const;                 // 0x00059840 (this=EAX, result in XMM0; src/hud/speedo.cpp)
     // 0x00118E10 (this=ECX; virtual, no direct callers): the car of a racer who has retired no longer hits other cars.
-    void MarkRacerFlag();
+    void NoHitsWhenRetired();
     // 0x00118E30 (this=ECX, two stack arguments, ret 8; virtual): saves the damage state, then StartCrashing (0x11FC60).
     void StartCrashingPlayer(int crasher, int crashInfo);
     // 0x0011A470 (this=ECX; virtual).
@@ -62,7 +62,7 @@ struct CVehicle : public CCarEntity
     // 0x00117730 (this=EAX): sets up a local player's car: ConstructVehiclePhysics, then the fields of its own.
     void ResetNetState();
     // 0x0011F800 (this=EAX): damps the car's roll in the air (its spin about the forward axis) by m_inAirCorkscrewDamping.
-    void ClipVelocity();
+    void DampAirRoll();
 
     // 0x00119C00 (this=ECX; virtual): leaves the crashed state: puts back the damage that the car had before the crash and the speed of
     // the game and its music.

@@ -76,10 +76,10 @@ bool CCrashObj::Init(const CMatrix *model, const float *boxVec, unsigned *prop)
     ((CVehicle *)this)->SetRealisticMomentsOfInertia();
     obj->m_endTime = g_worldTime + 10.0f;
     CPropContacts *bufA = &obj->m_contactBuffer;
-    bufA->m_head = -1;
+    bufA->m_count = -1;
     obj->m_contacts = (CContactList *)bufA;
     CPropContacts *buf = (CPropContacts *)obj->m_contacts;
-    buf->m_head = 0;
+    buf->m_count = 0;
     buf->m_triList = buf->m_tris[0];
     buf->m_idList = buf->m_ids;
     CRandom &rng = *(CRandom *)g_crashActionDirector;

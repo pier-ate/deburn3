@@ -21,7 +21,7 @@ void *volatile g_escapeGame[] = { g_eccGame };
 CgsID PickRandomTrackB();
 CgsID __stdcall PickRandomTrackInRegion(int region);
 CgsID g_pickOutB;
-const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
+const int g_vehicleCategory[ONL_NUM_VEHICLES] = { 1 };
 extern const int g_categoryTextIds[];
 int g_language;
 bool CFeListPos::Next()

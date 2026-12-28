@@ -43,7 +43,7 @@ int   g_fe_463B10_pad[24] = { 1 };
 #pragma data_seg(".hpair$e")
 int   g_fe_463B78_pad[14] = { 1 };
 #pragma data_seg(".hpair$f")
-#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0
+#define g_tourCarColours IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0
 #pragma data_seg()
 
 // 0x9C360: this and four ints on the stack (ret 0x14); holds an 8-aligned object in the original.
@@ -115,7 +115,7 @@ void CB3OnlineLobbyPage::Release() {}
 static void *volatile g_scEsc[4];
 #include "gamemodes/modec.h"
 extern const int g_listClassOfCategory[8]; extern const int g_listClassOfCategory[];
-const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0 };
+const int g_vehicleCategory[ONL_NUM_VEHICLES] = { 0 };
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 bool CNetSession::IsGameOwner() { g_clob(); g_sink[6] = m_numPlayers; g_sink[7] = m_localPlayerId; return m_isHost; }
 // 0x29B20 CNetSession::GetHostId: this=EAX.
@@ -346,7 +346,7 @@ void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feFade, &g_feFade, &g_in
 CB3OnlineLobbyState g_state590;
 
 // esc312: re-escaped g_onlineMenus, g_tourTrack, g_onlineRaceType, g_tourEvent (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_onlineCarId, &g_onlineCarIdHi, g_tourRaceArgs, &g_tourSetup, &g_localPlayerKey, &g_onlineStage, g_gameOptionsScreen, &g_numEventPlayers, &g_leaveLobbyPending, &g_eventState, &g_onlineMenus, &g_tourTrack, &g_onlineRaceType, &g_tourEvent };
+void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_onlineCarId, &g_onlineCarIdHi, g_tourCarColours, &g_tourSetup, &g_localPlayerKey, &g_onlineStage, g_gameOptionsScreen, &g_numEventPlayers, &g_leaveLobbyPending, &g_eventState, &g_onlineMenus, &g_tourTrack, &g_onlineRaceType, &g_tourEvent };
 
 CLobbyFlowState g_state;
 CB3OnlineJoinGameState g_state144;

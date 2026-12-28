@@ -110,8 +110,8 @@ struct __declspec(align(16)) CB3ClusterRig
     bool          m_onCrossLine;      // +0xD0 the height comes from the road's cross line instead of the ground
     char          padD1[0xE0 - 0xD1];
 
-    void Build(CB3CrashCameraDirector *part, CFlowLeaf *leaf);   // 0x165750 (this=EDI, ret 8)
-    void Build2(CB3CrashCameraDirector *part, CFlowLeaf *leaf);  // 0x165840 (this=EDI, ret 8)
+    void BuildStill(CB3CrashCameraDirector *part, CFlowLeaf *leaf);   // 0x165750 (this=EDI, ret 8)
+    void BuildFollowing(CB3CrashCameraDirector *part, CFlowLeaf *leaf);  // 0x165840 (this=EDI, ret 8)
     // 0x1664E0 (this=EAX, part on the stack, ret 4): final shot setup of the chosen
     // candidate; returns the flow weight inside its frustum (XMM0).
     float FinishShot(CB3CrashCameraDirector *part);
@@ -147,8 +147,8 @@ enum ECrashShot                         // m_shotState: what the crash camera sh
 
 struct CB3CrashCameraDirector
 {
-    unsigned     m_magicA;          // +0x00
-    unsigned     m_magicB;          // +0x04
+    unsigned     m_randA;          // +0x00
+    unsigned     m_randB;          // +0x04
     CB3CrashAnalyser *m_record;          // +0x08
     CB3PlayerCameraManager *m_flow;            // +0x0C
     SClusterCamera *m_camera;       // +0x10 CB3PlayerCameraManager::m_crashCamera

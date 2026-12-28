@@ -1383,7 +1383,7 @@ static void VisLog(DWORD index, HRESULT hr, UINT samples)
     }
     if (!s_on || g_xd3d.frame < s_a || g_xd3d.frame > s_b)
         return;
-    // the sun's test rectangle in the game's pixels (FlushFlareA 0x33130: half width g_flareSizeY 0x45D134, half
+    // the sun's test rectangle in the game's pixels (FlushFlareA 0x33130: half width g_sunHalfWidth 0x45D134, half
     // height g_flareAspect 0x45D178 x that)
     float hw = *(const float *)0x45D134, hh = *(const float *)0x45D178 * hw;
     fprintf(stderr, "deburn3: vislog frame %lu present %u %s index %lu %s %u (rect ~%.0f, scale %.3f x %.3f)\n",

@@ -251,7 +251,7 @@ void CB3MultiplayerNamesPage::Update()
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 keyboard.Show(true, 0);
-                keyboard.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
+                keyboard.SetAllowableCharacters(TEXT_LETTERS_NAME);
                 keyboard.SetText(m_names[1], true);
                 keyboard.m_maxLength = 9;
                 break;
@@ -260,7 +260,7 @@ void CB3MultiplayerNamesPage::Update()
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 keyboard.Show(true, 0);
-                keyboard.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
+                keyboard.SetAllowableCharacters(TEXT_LETTERS_NAME);
                 keyboard.SetText(m_names[0], true);
                 keyboard.m_maxLength = 9;
                 break;

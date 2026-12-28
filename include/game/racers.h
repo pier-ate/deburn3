@@ -228,9 +228,9 @@ struct CRaceProgress : public CB3FinishedScore
     bool      strongFlame;              // 0x831 (racer+0x1901) handed to CBoostBar::GetFlame for the boost flames' glow
     char      pad832[2];
     int       framesOffRoad;            // 0x834 (racer+0x1904) frames in which no road was found
-    int       speedSample;              // 0x838 (racer+0x1908) the next of speedSamples to write
-    float     speedSpread;              // 0x83C (racer+0x190C) the greatest of them minus the least (UpdateSpeedSpread)
-    float     speedSamples[4];          // 0x840 (racer+0x1910) no speeds: the length of the car's position in the last frames
+    int       positionSample;              // 0x838 (racer+0x1908) the next of positionSamples to write
+    float     positionSpread;              // 0x83C (racer+0x190C) the greatest of them minus the least (UpdateSpeedSpread)
+    float     positionSamples[4];       // 0x840 (racer+0x1910) the length of the car's position in the last frames
     int       kind;                     // 0x850 (racer+0x1920) ERacerKind
     CVehicleSound *voice;               // 0x854 (racer+0x1924) the sounds of its car, 0 for none: a CVehicleAudio or CVehicleAudioAI
     char      pad858[0x860 - 0x858];
@@ -301,9 +301,9 @@ struct CRaceProgress : public CB3FinishedScore
     // score.cpp. The racer is reached through the back pointer at +0xC8.
     void LinkRacer(struct CRacer *other);       // 0x00197720 (this=ECX, other=EAX)
     bool CheckIfNeedRevenge(CRaceProgress *other);       // 0x001941C0 (this=ECX, other=EAX)
-    bool TimeSinceMarkA(float margin);          // 0x00198190 (this=EAX, ret 4)
-    bool TimeSinceMarkB(float margin);          // 0x001981D0 (this=EAX, ret 4)
-    bool TimeSinceMarkC(float margin);          // 0x00198210 (this=EAX, ret 4)
+    bool TookSlamWithin(float margin);          // 0x00198190 (this=EAX, ret 4)
+    bool TradedPaintWithin(float margin);          // 0x001981D0 (this=EAX, ret 4)
+    bool ResetWithin(float margin);          // 0x00198210 (this=EAX, ret 4)
     void SetFinished(int reason);               // 0x001986A0 (this=ESI, reason on the stack, ret 4; ends the racer's race)
 
     // Distance covered within the current lap, interpolated between splits.
@@ -358,7 +358,7 @@ struct CB3Score : public CRaceProgress
 struct CRacer                           // 0x27E0 bytes
 {
     char          pad0000[0x10];
-    float         matrix[16];           // 0x0010 the car's place (Matrix(), Right() .. Position())
+    float         matrix[16];           // 0x0010 the car's place (Matrix(), Left() .. Position())
     char         *model;                // 0x0050 the car's loaded model (its box is at +0xE80)
     char          pad0054[0x64 - 0x54];
     float         speed;                // 0x0064 metres per second
@@ -379,9 +379,9 @@ struct CRacer                           // 0x27E0 bytes
 
     __forceinline SCarDefinition &Definition() { return *(SCarDefinition *)matrix; }        // +0x10 (physics/cardamage.h): place, model, lights
     __forceinline CMatrix &Matrix() { return *(CMatrix *)matrix; }        // not a CMatrix: that would move the racers in CRaceState
-    __forceinline CVec4 &Right() { return *(CVec4 *)&matrix[0]; }          // +0x10
+    __forceinline CVec4 &Left() { return *(CVec4 *)&matrix[0]; }           // +0x10 to the car's left
     __forceinline CVec4 &At() { return *(CVec4 *)&matrix[8]; }             // +0x30
-    __forceinline const CVec4 &Right() const { return *(const CVec4 *)&matrix[0]; }
+    __forceinline const CVec4 &Left() const { return *(const CVec4 *)&matrix[0]; }
     __forceinline const CVec4 &At() const { return *(const CVec4 *)&matrix[8]; }
     __forceinline const CVec4 &Position() const { return *(const CVec4 *)&matrix[12]; }    // +0x40
     __forceinline CVec4 &Ground() { return *(CVec4 *)ground; }              // +0x520

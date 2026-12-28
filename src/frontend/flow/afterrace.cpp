@@ -630,7 +630,7 @@ void AddMissingPlayers()
             slot->hasResult = 1;
             slot->m_tag = 1;
             slot->crashTotal = -1;
-            slot->scoreChange = -1;
+            slot->totalScore = -1;
         }
     }
 }

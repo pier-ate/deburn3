@@ -111,7 +111,7 @@ CVec2 CB3HUD::PivotPos(const CVec2 &pivot)
 }
 // 0x55C90 StrikeIconStart's tables (0x3895E8 / 0x4608F0) and callees.
 int g_hudIconTextures[32];
-void *volatile harness_escape_strike5[] = { g_hudIconTextures, &g_hudManager, &g_graphicsManager.m_hudWideBar };
+void *volatile harness_escape_strike5[] = { g_hudIconTextures, &g_hudManager, &g_graphicsManager.m_splitSideBySide };
 // 0x5AA60 CHudSprite::SetPromptText and 0x5C380 StrikeSpriteDraw: the real bodies, in strikeout.settext.cpp (h8d).
 
 // 0x1407B0 CSfxPlayer::PlayAward (this=EAX, three stack arguments, ret 0xC).
@@ -257,7 +257,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_strikeout_56DB0(float dt, int
     g_strike.m_icon.stage[0] = StrikeIconRunning;
     ALIGN_TAKE(g_alignTaken = (void *)&StrikeIconSlideIn);   // 0x56B30: address-taken (stage callback)
     g_sink = (int)&StrikeIconSpinIn;    // 0x56300: address-taken (stage callback)
-    g_sink = (int)&StrikeIconHold;      // 0x56570: address-taken (stage callback)
+    g_sink = (int)&StrikeIconSquashOut;      // 0x56570: address-taken (stage callback)
     g_sink = (int)&StrikeIconBurstOut;  // 0x568A0: address-taken (stage callback)
     g_sink = (int)&StrikeIconFadeOut;   // 0x56CF0: address-taken (stage callback)
     g_sink = (int)&StrikeScoreDraw;     // 0x55400: address-taken (draw callback)

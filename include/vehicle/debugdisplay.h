@@ -49,11 +49,11 @@ struct CDebugDisplay
     bool            b03;                // +0x03
     bool            showSkeletons;      // +0x04 (passed to CSkeleton::DrawDebug)
     bool            b05;                // +0x05
-    bool            show06;             // +0x06 the track mesh near the first racer (DrawStreamDebug 0x116CB0)
-    bool            show07;             // +0x07 the bodies' hulls and normals (DrawSkeletons 0x116270)
-    bool            show08;             // +0x08 the bodies' rectangles (DrawEntityBoxes 0x116310)
+    bool            showTrack;             // +0x06 the track mesh near the first racer (DrawStreamDebug 0x116CB0)
+    bool            showHullPass;             // +0x07 the bodies' hulls and normals (DrawSkeletons 0x116270)
+    bool            showEntityBoxes;             // +0x08 the bodies' rectangles (DrawEntityBoxes 0x116310)
     bool            b09;                // +0x09
-    bool            showTrackMesh;      // +0x0A with show06: a random colour per surface, not one by its kind
+    bool            trackRandomColours;      // +0x0A with showTrack: a random colour per surface, not one by its kind
     bool            b0B;                // +0x0B
     bool            showCollisionTris;  // +0x0C -> 0x116E30
     bool            b0D;                // +0x0D
@@ -63,7 +63,7 @@ struct CDebugDisplay
     bool            b11;                // +0x11
     bool            b12;                // +0x12 (reset to true)
     bool            b13;                // +0x13 (reset to true)
-    int             i14;                // +0x14 how StreamDebugCallbackLines colours the track, and what it leaves out (0..3)
+    int             trackColourMode;                // +0x14 how StreamDebugCallbackLines colours the track, and what it leaves out (0..3)
     float           f18;                // +0x18 (reset to 1.5)
     float           f1C;                // +0x1C (reset to 0.3)
     int             i20;                // +0x20

@@ -91,7 +91,7 @@ struct CRacer;
 bool __stdcall IsRoadPlaceFree(CRacer *self, int segment, short node);
 
 // 0x18E2F0 (node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10): goes across the lanes
-// from `node` of `seg` (to link 1's side when `flag`, really g_raceState.roadDirection, is false, link 0's when set) to the
+// from `node` of `seg` (to link 1's side when `flag`, that is g_raceState.roadDirection, is false, link 0's when set) to the
 // first node where a car may be put back and no other racer is; stores it in *outSeg / *outNode. Callers 0x1709F0, 0x18C940.
 // Declared as the member CRoadSeg::FindFreeRoadNode(node, self, flag, outSeg, outNode) in ai/airoad.h; must be a member.
 

@@ -64,7 +64,7 @@ const float krQueueReach = 0.8f;                                        // a car
 #include "core/startvalue.h"
 
 // The file's own constants, in the game's order.
-const float krLaneStepUp     = 0.08f;                                  // the names from here on are guesses. Read in this file: krLaneSpreadDown and krRoadEdgeC (TrafficCarJitter), krRoadEdgeC (12 %, CalcFormationSpeedChange), krRoadWidth
+const float krLaneStepUp     = 0.08f;                                  // from here to krRoadEdgeB the names are guesses; krFormationShare is 12 % (CalcFormationSpeedChange)
 const float krLaneStepDown   = -0.1f;
 const float krLaneSpreadUp   = 0.12f;
 const float krLaneSpreadDown = -0.15f;
@@ -82,7 +82,7 @@ const float krRoadLanes      = 4.0f;
 const float krRoadLanePair   = 2.0f;
 const float krRoadEdgeA      = 0.15f;
 const float krRoadEdgeB      = 0.12f;
-const float krRoadEdgeC      = 0.12f;
+const float krFormationShare      = 0.12f;
 const float krRoadWidth      = 3.5f;
 const float krRoadWidthScale = 1.5f;
 const float krRoadLength     = 15.0f;
@@ -92,7 +92,7 @@ extern const float g_k3A5A58 = 0.28f;                                   // 0x003
 const float krRoadEdgeD      = 0.15f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
-inline float UnplacedConstants512(float r) { return r * krLaneStepUp + r * krLaneStepDown + r * krLaneSpreadUp + r * krLaneSpreadDown + r * krLaneShare + r * krLaneHalf + r * krLaneGap + r * krLaneShareLow + r * krRoadWide + r * krRoadNarrow + r * krRoadSpeedLow + r * krRoadSpeedHigh + r * krRoadNear + r * krRoadFar + r * krRoadLanes + r * krRoadLanePair + r * krRoadEdgeA + r * krRoadEdgeB + r * krRoadEdgeC + r * krRoadWidth + r * krRoadWidthScale + r * krRoadLength + r * krRoadWidthB + r * krRoadSlope + r * krRoadEdgeD; }
+inline float UnplacedConstants512(float r) { return r * krLaneStepUp + r * krLaneStepDown + r * krLaneSpreadUp + r * krLaneSpreadDown + r * krLaneShare + r * krLaneHalf + r * krLaneGap + r * krLaneShareLow + r * krRoadWide + r * krRoadNarrow + r * krRoadSpeedLow + r * krRoadSpeedHigh + r * krRoadNear + r * krRoadFar + r * krRoadLanes + r * krRoadLanePair + r * krRoadEdgeA + r * krRoadEdgeB + r * krFormationShare + r * krRoadWidth + r * krRoadWidthScale + r * krRoadLength + r * krRoadWidthB + r * krRoadSlope + r * krRoadEdgeD; }
 
 // FUNCTION: 0x0019e6d0
 // Switches the light: green -> amber -> red -> green, leaving out phases with no time set. On green the queued cars
@@ -275,10 +275,10 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
     c->followDistance = 5.0f;
     c->type = 0;
     c->speedChange = 0.0f;
-    c->m_owner = 0xFF;
+    c->m_leavingVehicle = 0xFF;
     c->flow = 0.0f;
     c->exitSide = 0;
-    c->exitOffset = 0;
+    c->lanesToExit = 0;
     c->sidePathA = 0xFF;
     c->sidePathB = 0xFF;
     c->sidePointA = 0xFFFF;
@@ -490,7 +490,7 @@ bool CTrafficCar::SettleOnLane()
 // The car's speed for this frame. Crashed traffic cars and crashing racers in front frighten it, and when it comes too
 // close at more than 10 m/s it crashes too (speedChange = the change of speed, speedMps = the speed in
 // m/s, laneSpeed = the lane's speed in mph). It keeps its distance to the car in front on the lane (`carInFront`!) and to the vehicle
-// m_owner, and otherwise does what `mode` says: stop at stopDistance, or drive slower (55%) or faster (145%) than the lane.
+// m_leavingVehicle, and otherwise does what `mode` says: stop at stopDistance, or drive slower (55%) or faster (145%) than the lane.
 // `count`: the crashed traffic cars, below the racers. In timed sections and in scripted traffic it is not frightened, but it can crash.
 void CTrafficCar::UpdateSpeed(int count, bool timedSections, bool scripted)
 {
@@ -580,7 +580,7 @@ void CTrafficCar::UpdateSpeed(int count, bool timedSections, bool scripted)
         }
     }
     CTrafficFrame *frame = fr;              // the copy must stay
-    CB3TrafficVehicle *&lead = drv;         // must stay the same variable; from the m_owner tests on it is the vehicle ahead
+    CB3TrafficVehicle *&lead = drv;         // must stay the same variable; from the m_leavingVehicle tests on it is the vehicle ahead
     // The car in front.
     if (carInFront != TRAFFICCAR_NONE && !(lead->m_flags & TRAFFICFLAG_SPECIAL)) {
         CTrafficCar *inFront = &g_trafficCars[carInFront];
@@ -600,24 +600,24 @@ void CTrafficCar::UpdateSpeed(int count, bool timedSections, bool scripted)
             }
         }
     }
-    // The vehicle that turned off in front of it (m_owner): forgotten once it is out of the way, else kept at a distance.
-    if (m_owner != TRAFFICCAR_NONE && !(lead->m_flags & TRAFFICFLAG_SPECIAL)) {
-        lead = &g_trafficDrivers[m_owner];
+    // The vehicle that turned off in front of it (m_leavingVehicle): forgotten once it is out of the way, else kept at a distance.
+    if (m_leavingVehicle != TRAFFICCAR_NONE && !(lead->m_flags & TRAFFICFLAG_SPECIAL)) {
+        lead = &g_trafficDrivers[m_leavingVehicle];
         if (g_trafficTimedSections) {
             if (!lead->m_route || TrafficCarGap((const CTrafficCar *)lead->m_route, this) > 15.0f)
-                m_owner = TRAFFICCAR_NONE;
+                m_leavingVehicle = TRAFFICCAR_NONE;
         } else {
             if (((CTrafficAxle *)lead)[1].m_path != path) {
                 d.v = _mm_sub_ps(((CTrafficAxle *)lead)[1].m_pos.v, frame->m.row[3].v);
                 float lat = DotCall(d, frame->m.row[0]);
                 if (lat < -3.5f || lat > krRoadWidth)
-                    m_owner = TRAFFICCAR_NONE;
+                    m_leavingVehicle = TRAFFICCAR_NONE;
             }
             if (lead->m_placeFlags & 1)
-                m_owner = 0;            // vehicle 0, not TRAFFICCAR_NONE: probably a mistake of the original
+                m_leavingVehicle = 0;            // vehicle 0, not TRAFFICCAR_NONE: probably a mistake of the original
         }
     }
-    if (m_owner != TRAFFICCAR_NONE && !(lead->m_flags & TRAFFICFLAG_SPECIAL)) {
+    if (m_leavingVehicle != TRAFFICCAR_NONE && !(lead->m_flags & TRAFFICFLAG_SPECIAL)) {
         float gap;
         if (g_trafficTimedSections) {
             gap = TrafficCarGap((const CTrafficCar *)lead->m_route, this);
@@ -680,7 +680,7 @@ float TrafficCarJitter(const CTrafficCar *car)
         return car->panicSpeedChange;
     unsigned random = g_trafficRandom.Int();
     float change = (float)random * g_breakerRandScale * 5.0f - 2.0f;
-    return ClampF(change, krLaneSpreadDown, krRoadEdgeC);      // must stay the named constants
+    return ClampF(change, krLaneSpreadDown, krFormationShare);      // must stay the named constants
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -902,7 +902,7 @@ bool CTrafficRoute::FindLink(CTrafficPath **link, float *linkParam, float *ownPa
 {
     CTrafficPath *path = GetTrafficPath(m_path);
     unsigned cur = (unsigned) m_pathParam;
-    unsigned end = turning ? cur + 1 : (m_exitOffset > 1 ? cur + 1 : cur + 3);
+    unsigned end = turning ? cur + 1 : (m_lanesToExit > 1 ? cur + 1 : cur + 3);
     CDistanceTable *table = path->curve.m_table;
     int count = table->count;
     unsigned short last = (unsigned short) end;
@@ -993,12 +993,12 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool special, bool scripted)
         }
         if (!special && !scripted) {
             int offset = node->PickOffset(&r->exitSide, r->type, junction->links[LINK_POINT][i], &r->flow);
-            r->exitOffset = offset;
+            r->lanesToExit = offset;
             r->gapTable = node->NextTable(*(bool *) &r->exitSide, junction->links[LINK_POINT][i], offset, &r->gapTableSlot);
         }
         bool minus = r->exitSide != 0;
         int pt = junction->links[LINK_POINT][i];
-        int off = r->exitOffset;
+        int off = r->lanesToExit;
         const int k = minus ? pt - off : pt + off;
         r->laneSpeed = *(float *) node->m_speeds[k];
         CLaneLimits *table = r->gapTable;
@@ -1022,7 +1022,7 @@ void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
     for (int i = 0; i < path->numLanes; i++) {
         const CLaneEntry *entry = &g_laneEntries[path->lane[i]];
         if (entry->info->key == (int)car->pathParam + 4 + offset) {
-            if (CarCheckLane(car, car->type, &car->exitSide, &car->exitOffset, entry))
+            if (CarCheckLane(car, car->type, &car->exitSide, &car->lanesToExit, entry))
                 car->m_flags |= CARFLAG_PENDING_LINK;
             else
                 car->m_flags &= ~CARFLAG_PENDING_LINK;
@@ -1067,7 +1067,7 @@ float CalcFormationSpeedChange(CTrafficCar *car)
                     wantedGap = (otherTable->limit[nearest->gapTableSlot] + own) * 0.5f;
                 }
                 float over = Abs(dist) - wantedGap;
-                if (Abs(over) > wantedGap * krRoadEdgeC) {
+                if (Abs(over) > wantedGap * krFormationShare) {
                     result = UnitSignOf(dist) * over * 0.150000006f;
                     done = true;
                 } else {
@@ -1140,7 +1140,7 @@ float CalcFormationSpeedChange(CTrafficCar *car)
     if (count == 0) {
         return 0.0f;
     }
-    float most = car->laneSpeed * krRoadEdgeC;
+    float most = car->laneSpeed * krFormationShare;
     float least = 0.0f - most;
     return ClampF(result / count, least, most);
 }

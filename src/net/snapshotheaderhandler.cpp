@@ -75,7 +75,7 @@ struct SMsgSnapHeader
 // Takes the snapshot header a player sent and notes that it came.
 void HandleSnapHeader(CNetMsgHeader *msg, int unused, CNetSession *session)
 {
-    CNetPlayer *player = MsgPlayer(session, msg->seq);
+    CNetPlayer *player = MsgPlayer(session, msg->senderId);
     if (player && g_snapshotIn.header) {
         if (msg->flags & NETMSG_PENDING) {
             memcpy(g_snapshotIn.header, ((SMsgSnapHeader *)msg)->data, sizeof(((SMsgSnapHeader *)msg)->data));

@@ -7,7 +7,7 @@ extern const float g_k39BF24 = 3.1415927f;  // 0x0039BF24 (rdataconst.h)
 
 static void (*volatile g_fp)();
 volatile int g_sink;
-extern float g_blendFrom0;  // g_blendFrom1: defined in src/camera/camerashake.cpp (tools/datadefs.py)  // g_blendFrom3: defined in src/camera/camerashake.cpp (tools/datadefs.py)
+extern float g_crashbreakerShakeTime;  // g_blendFrom1: defined in src/camera/camerashake.cpp (tools/datadefs.py)  // g_blendFrom3: defined in src/camera/camerashake.cpp (tools/datadefs.py)
 
 void CFlowState::v0() {}
 void CFlowState::v1() {}

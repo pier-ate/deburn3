@@ -18,7 +18,7 @@ void CB3TrafficVehicle::ReleaseRoute()
     }
     if (m_link) {
         m_link = 0;
-        m_linkDist = -1.0f;
+        m_linkParam = -1.0f;
     }
 }
 void CB3TrafficVehicle::Remove()

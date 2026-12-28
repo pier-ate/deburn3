@@ -20,7 +20,7 @@ address,name,evidence
 0x003EC218,g_slipPositiveScale,q19x: 0x13b480
 0x003EC21C,g_slipLimitHi,q19x: 0x13b480
 0x003EC220,g_slipLimitLo,q19x: 0x13b480
-0x003EC934,g_sfxScaleD,q19x: 0x13ea20
+0x003EC934,g_eventMusicFadeScale,q19x: 0x13ea20
 0x003F9BA0,g_memCardMaster,q19x: 0x68d00
 0x003F9CC0,g_memoryManager,q19x: 0xc5b20
 0x00406780,g_buddyPanelSize,q19x: 0xbab00

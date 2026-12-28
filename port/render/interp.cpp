@@ -1426,7 +1426,7 @@ const struct { size_t lo, hi; } kPutBack[] = {
                             // g_timeNow - its last time in every render (agent 34: the extra frames see an
                             // interpolated g_timeNow)
     {0x45BB00, 0x45BB20},   // g_eaTraxDisplay: its clock (m_lastTime 0x45BB08) and timer
-    {0x45D120, 0x45D1A0},   // the sun flare's width / size / behind / aspect / fov, g_trailsPassB (its test ring
+    {0x45D120, 0x45D1A0},   // the sun flare's width / size / behind / aspect / fov, g_trailsCrashing (its test ring
                             // is set again after the hidden game frame: FlareRing below)
     {0x45D4C0, 0x45ED80},   // g_fxListParticles (SFxParticle[], 0x30 each)
     {0x4631D0, 0x463600},   // g_boostPipTex: the HUD's boost pips

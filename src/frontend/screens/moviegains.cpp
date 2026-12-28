@@ -83,7 +83,7 @@ static __forceinline void SetMusicMode(int mode)
     CMusicPlayer &p = g_musicPlayer;
     int old = p.m_mode;
     bool restarted = false;
-    p.m_paused = 0;
+    p.m_inRace = 0;
     p.m_fade = g_menuMusicFadeScale;     // the music fade global (0x3EC930; written at 0x153BA5)
     g_musicOn = false;
     if (old == mode)
@@ -131,7 +131,7 @@ struct SMovieGainData
 SMovieGainData s_movieGainData = { "ovid\\movie.xwb", 0.5f, 0.5f, "../export/ValueDB/Sound/Movie.cfg", "Sound/Front End" };  // 0x3EAF44
 bool g_feGainsRegistered = false;       // 0x004A1D45 (g_showAllAwards+1: the two gains are registered once)
 
-extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the title of its award: "SERIES UNLOCK" ..)
+extern const int g_carEarnedTitleIds[NUM_CARS];    // 0x003A0508 (per car, the title of its award: "SERIES UNLOCK" ..)
 
 // FUNCTION: 0x00071000 ?Show@CCarUnlockScreen@@QAE_N_KHH@Z
 // Shows the car-unlock screen: registers the movie gains once, silences the music,
@@ -177,10 +177,10 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int headingStyle)
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
 
     int carIndex = FindCarIndex(car);
-    int reasonId = carIndex > -1 ? g_carNameIds[carIndex] : TEXT_UNKNOWN_TRACK_CAPITALS;
+    int reasonId = carIndex > -1 ? g_carEarnedTextIds[carIndex] : TEXT_UNKNOWN_TRACK_CAPITALS;
     int titleId = TEXT_UNKNOWN_TRACK_CAPITALS;
     if (carIndex > -1)
-        titleId = g_carDescIds[carIndex];
+        titleId = g_carEarnedTitleIds[carIndex];
 
     // The car in the showroom, the text about it and the backdrop.
     g_widgetMgr.m_carView.Prepare(true, 0);        // Open

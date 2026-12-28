@@ -200,7 +200,7 @@ bool __stdcall CPlayerCar::PredictCorrection(CPlayerCar *car, int arg, CMatrix *
     car->PlaceAt(&car->m_input->m_netMatrix);
     if (car->WeWantToDoPhysics()) {
         CPlayerInput *in = car->m_input;
-        car->AdvanceSteps(arg, MinOutOfLine(*(unsigned short *)& in->pad1A96[0] - 1, 8));
+        car->AdvanceSteps(arg, MinOutOfLine(*(unsigned short *)& in->m_stampsBehind[0] - 1, 8));
     }
     const CMatrix *cur = car->m_matrix;
     out->row[0].v = cur->row[0].v;

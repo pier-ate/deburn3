@@ -31,13 +31,13 @@ struct CBoostFlames
     float       m_clock;                // +0x500 runs on with every frame
     float       m_barLength;            // +0x504 a quarter for each segment
     float       m_fill;                 // +0x508 where the boost in the bar ends, on the same scale
-    float       m_shade;                // +0x50C strength of the halo, 0..1 (rises while boost is earned)
-    float       m_glow;                 // +0x510 how far the flame has burnt in, 0..1 (rises while boosting)
+    float       m_halo;                // +0x50C strength of the halo, 0..1 (rises while boost is earned)
+    float       m_burnIn;                 // +0x510 how far the flame has burnt in, 0..1 (rises while boosting)
     float       m_cueTime;              // +0x514 time since the cue (m_barState[2]) began; starts at -0.5
     unsigned char m_barState[3];             // +0x518 [0] segments shown (0 in a crash event), [1] random byte, [2] EBoostCue
     bool        m_small;                // +0x51B half as wide
     float       m_lastEarned;                  // +0x51C CBoostBar::m_earned at the last update
-    float       m_time;                 // +0x520 front particles that are due (16 a second)
+    float       m_dueParticles;                 // +0x520 front particles that are due (16 a second)
     float       m_level;                // +0x524 only cleared
     int         m_frontIndex;                  // +0x528
     int         m_52c;                  // +0x52C written, never read
@@ -46,21 +46,21 @@ struct CBoostFlames
 };
 
 // The widget's two sprite kinds: the flame strip (draw 0x4AE40), with the CBoostFlames as its draw context in CHudSprite +0x20,
-// and a pop-up message (draw 0x4B4D0; the "Glow" in the names is wrong), with its SBoostMsg there.
+// and a pop-up message (draw 0x4B4D0), with its SBoostMsg there.
 struct CBoostSprite : CHudSprite
 {
     void InitFlame(const CVec2 &pos, const CVec2 &pivot, const CVec4 &colour, CBoostFlames *flames);   // 0x48800 (this on the stack, pos=EDX, pivot=ECX, ret 0xC)
-    void InitGlow(const CVec2 &pos, const CVec2 &pivot, CBoostFlames *flames);      // 0x4B1C0 (this=EAX, pos=EDX, pivot=ECX, flames=ESI)
+    void InitMessage(const CVec2 &pos, const CVec2 &pivot, CBoostFlames *flames);      // 0x4B1C0 (this=EAX, pos=EDX, pivot=ECX, flames=ESI)
 };
 void DrawBoostFlames(CHudSprite *spr, void *ctx);   // 0x4AE40
-void DrawBoostGlow(CHudSprite *spr, void *ctx);     // 0x4B4D0
+void DrawBoostMessage(CHudSprite *spr, void *ctx);     // 0x4B4D0
 void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha);   // 0x49E40 (spr=ESI, shade=AL, alpha on the stack)
 
 // One of the widget's pop-up messages (0x28 bytes, 7 at CB3HUDBoostBar+0x570; 0x4D130). The sprite's draw context is the message itself.
 struct SBoostMsg
 {
     CBoostSprite *spr;                  // +0x00 its sprite (0 = not shown)
-    int           _pad04;               // +0x04 the text (a wide string)
+    int           text;               // +0x04 the text (a wide string)
     float         timeLeft;             // +0x08 seconds until it is gone (set to 0.85 as long as the driver keeps at it)
     float         lastTimeLeft;         // +0x0C timeLeft at the last update: less than now = the message still grows
     float         y;                    // +0x10 screen y
@@ -76,11 +76,11 @@ typedef char CheckSize_SBoostMsg[sizeof(SBoostMsg) == 0x28 ? 1 : -1];
 // What 0x4D130 reads of the source record of one message: the start of a CThresholdTracker (score/scorestate.h).
 struct SBoostMsgSrc
 {
-    float       t0;                     // +0x00 the value so far (metres, seconds, near misses), not a time
-    float       y;                      // +0x04 race time when it was recorded
-    float       t1;                     // +0x08 the value of the time before
+    float       value;                  // +0x00 the value so far (metres, seconds, near misses)
+    float       time;                   // +0x04 race time when it was recorded
+    float       lastValue;              // +0x08 the value of the time before
     int         _pad0C;
-    bool        kind;                   // +0x10 the driver is still at it
+    bool        active;                 // +0x10 the driver is still at it
     signed char levelA;                 // +0x11 the highest threshold reached now,
     signed char levelB;                 // +0x12 and the time before
     signed char count;                  // +0x13 number of thresholds
@@ -108,7 +108,7 @@ public:
     CVec2        m_flamePos;            // +0x558 copy of the flame sprite's position
     CHudSprite  *m_flame;               // +0x560 moved between this widget's and the partner's pools
     bool         m_564, m_565, m_566, m_567, m_568, m_569;   // +0x564 cleared by Init, never read
-    bool         m_glow;                // +0x56A the pop-up messages are shown (Update)
+    bool         m_showMessages;                // +0x56A the pop-up messages are shown (Update)
     unsigned char m_lastLevel;                // +0x56B segment count last seen (0 = none yet; cleared by Init)
     float        m_baseY;               // +0x56C
     SBoostMsg    m_msgs[7];             // +0x570 pop-up messages

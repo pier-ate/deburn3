@@ -52,10 +52,10 @@
 #include "cg1/twod.h"                   // g_2dCorners
 
 // The file's own constants, in the game's order. The names of the calculated ones must stay: they set the order in memory.
-// Several names mislead; what the code does with them: krScoreColumnX and krRowEndIndent are heights, krPlaceInset and krTotalRowY
-// distances between rows; krScoreInset the x of a name in the match standings; krMedalIconX and krRoadRageIconX the x of the icons
-// there (first and second of a team), krRaceIconX in the series; krFlashFade how far a shadow moves; krIconShrinkTime the time of a
-// pulse of a number, krIconGrowth how many pulses; krIconRate, krIconZoom and krBeatSpeed pulses a second; krRowStartInPixels a time.
+// Several of those mislead: krIconRate, krIconZoom and krBeatSpeed are pulses a second, krRowStartInPixels is a time. Two others too:
+// krScoreColumnX and krRowEndIndent are heights. krRaceStatsRowsPitch and krRecordRowsPitch are the distances between rows, krResultNameX
+// the x of a name in the match standings, krTeamIconX and krResultIconX the x of the icons there (first and second of a team),
+// krSeriesIconX in the series; krFlashShadowShift is how far a shadow moves, krValuePulseTime the time of krValuePulseCount pulses.
 #include "core/vec4init.h"
 const float krRowInset         = 40.0f;
 const float krWideRowWidth     = 480.0f;
@@ -75,20 +75,20 @@ const float krEndTextSize      = 28.0f;
 const float krLabelTextSize    = 36.0f;
 const float krEndIconSize      = 30.0f;
 const float krHiddenRowX       = -190.0f;
-const float krRaceIconX        = 410.0f;
-const float krRoadRageIconX    = 370.0f;
-const float krMedalIconX       = 270.0f;
+const float krSeriesIconX        = 410.0f;
+const float krResultIconX    = 370.0f;
+const float krTeamIconX       = 270.0f;
 extern const float g_k3983BC   = 294.0f;                 // 0x003983BC (the copy that all code reads)
 #define krScoreColumnX g_k3983BC
-const float krScoreInset       = 60.0f;
+const float krResultNameX       = 60.0f;
 const float krUnusedColumn     = 0.0f;
 const float krRowSlideTime     = 0.4f;
 const float krRowFadeTime      = 0.25f;
 const float krRowFlashTime     = 0.2f;
-const float krIconShrinkTime   = 0.8f;
-const float krIconGrowth       = 2.0f;
+const float krValuePulseTime   = 0.8f;
+const float krValuePulseCount       = 2.0f;
 const float krIconSwapTime     = 0.25f;
-const float krPulseHeight      = 1.0f;
+const float krNextCarPulseRate      = 1.0f;
 const float krPulseRate        = 1.0f;
 const float krPulseIntroTime   = 2.0f;
 const float krRowTileWidth     = 38.0f;
@@ -96,14 +96,14 @@ const float krRowsLeft         = 232.0f;
 const float krRacerNameX       = 90.0f;
 const float krRowsCentreY      = 240.0f;
 const float krRowsPitch        = 44.0f;
-const float krPlaceInset       = 60.0f;
+const float krRaceStatsRowsPitch       = 60.0f;
 const float krPromptInset      = 60.0f;
-const float krIntroFadeTime    = 1.0f;
-const float krIntroRampTime    = 0.25f;
+const float krCountTime    = 1.0f;
+const float krRowSwapTime    = 0.25f;
 const float krIntroFallTime    = 0.25f;
 const float krFirstRowsY       = 150.0f;
 const float krFirstRowsPitch   = 34.0f;
-const float krTotalRowY        = 50.0f;
+const float krRecordRowsPitch        = 50.0f;
 const float krTotalRowX        = 330.0f;
 const float krTotalRowGap      = 50.0f;
 const float krTotalLabelX      = 340.0f;
@@ -128,7 +128,7 @@ const float krIconSpacing      = 40.0f;
 const float krIconFullAlpha    = 1.0f;
 const float krIconFlashTime    = 0.2f;
 const float krFlashGrowth      = 0.08f;
-const float krFlashFade        = 6.0f;
+const float krFlashShadowShift        = 6.0f;
 const float krFlashEnd         = 0.05f;
 
 const CVec2 kRowTextScale(1.2f, 1.2f);                                  // 0x004083D0
@@ -143,17 +143,17 @@ const float krInvRowInSeconds = 1.0f / krRowFadeTime;                   // 0x005
 const float krInvFlashLength = 1.0f / krRowFlashTime;                   // 0x00571A08 5
 const float krRowStartInPixels = krIconSwapTime;                        // 0x00571A0C 0.25
 const float krResultTurnRate = krTwoPi * 0.6f;                          // 0x00571AA4 3.76991
-const float krIconRate = 1.0f / krIconShrinkTime;                       // 0x005719DC 1.25
-const float krLargeFactorValue = krIconShrinkTime * krIconGrowth;       // 0x00571A80 1.6
+const float krIconRate = 1.0f / krValuePulseTime;                       // 0x005719DC 1.25
+const float krLargeFactorValue = krValuePulseTime * krValuePulseCount;       // 0x00571A80 1.6
 const float krSwapFactor = 1.0f / krIconSwapTime;                       // 0x005719F0 4
-const float krIconZoom = krPulseHeight;                                 // 0x00571998 1
+const float krIconZoom = krNextCarPulseRate;                                 // 0x00571998 1
 const float krBeatSpeed = krPulseRate;                                  // 0x00571990 1
 const CVec2 kRowEndPadding(40.0f, 0.0f);                                // 0x004083D8
 const CVec4F kRowColour(0.8f, 0.8f, 0.8f, 1.0f);                        // 0x004083E0
 const CVec4F kRowShadowColour(0.0f, 0.0f, 0.0f, 0.4f);                  // 0x004083F0
 const float krIntroSpan = krPulseIntroTime;                             // 0x00571A7C 2
-const float krIconInvIntroTime = krIntroFadeTime;                       // 0x00571A50 1
-const float krIconInversePulseRampDuration = 1.0f / krIntroRampTime;    // 0x00571A38 4
+const float krIconInvIntroTime = krCountTime;                       // 0x00571A50 1
+const float krIconInversePulseRampDuration = 1.0f / krRowSwapTime;    // 0x00571A38 4
 const float krIconSymbolBreadth = krRowInset * 2.0f;                    // 0x00571A24 80
 const CFeUVRect kUpperUV(0.5f, 0.0f, 0.75f, 0.5f);  // 0x005719F8
 const CFeUVRect kPulseSmallIconTextureInPixels(0.25f, 0.0f, 0.5f, 0.5f); // 0x00571A88
@@ -1098,7 +1098,7 @@ bool CB3PostEventComponent::PrepareRaceStats()
     Clear();
     m_page = PAGE_RACE_STATS;
     AddRecordRows();
-    LayoutRows(0, m_numItems, krScoreColumnX, krPlaceInset, krPulseRowOutAnchorX);  // the names mislead: centred on height 294, 60 apart
+    LayoutRows(0, m_numItems, krScoreColumnX, krRaceStatsRowsPitch, krPulseRowOutAnchorX);  // centred on height 294 (no x), 60 apart
     return true;
 }
 void FeRowRefreshItem(int index, CB3PostEventComponent *widget);
@@ -1126,7 +1126,7 @@ found:
     FeRowSetText(this, row, 1, g_raceState.racers[racer]->progress.name, 0.0f, krRacerNameX);
     FeRowLabel(m_valueTexts[slot], this, row, 3, 1.0f, -kThirty);
     FeRowLabel(m_valueTexts[slot], this, row, 4, 1.0f, kThirty);
-    FeRowIcon(this, row, racer, 2, krRaceIconX);
+    FeRowIcon(this, row, racer, 2, krSeriesIconX);
     if (racer == 0) {
         m_playerRow = (signed char)row;
         FeRowRefreshItem((signed char)row, this);
@@ -1237,7 +1237,7 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
             int id = player->id;
             lobbySlot = LobbyFindSlot(id);
             if (lobbySlot) {
-                score = lobbySlot->scoreChange;
+                score = lobbySlot->totalScore;
                 if (score < 0)
                     score = g_playerScore[racer];
             } else {
@@ -1287,15 +1287,15 @@ void __stdcall CB3PostEventComponent::SetupResultRow(int row, int slot, int race
     } else {
         text = g_textBank->strings[textIdx];
     }
-    FeRowSetText(this, row, 1, text, 0.0f, krScoreInset);
+    FeRowSetText(this, row, 1, text, 0.0f, krResultNameX);
     FeRowLabel(m_valueTexts[slot], this, row, 3, 1.0f, -kThirty);
     int icon = racer;
     if (g_frontEndRequest.m_teams) {
         icon = racer * 2;
-        FeRowIcon(this, row, icon, 4, krMedalIconX);
+        FeRowIcon(this, row, icon, 4, krTeamIconX);
         icon++;
     }
-    FeRowIcon(this, row, icon, 2, krRoadRageIconX);
+    FeRowIcon(this, row, icon, 2, krResultIconX);
 }
 
 // FUNCTION: 0x000e59a0 ?ShowResultStandings@@YA_NPAVCB3PostEventComponent@@@Z
@@ -1334,7 +1334,7 @@ bool ShowResultStandings(CB3PostEventComponent *component)
                 playerId = player->id;
                 SNetSlot *slot = LobbyFindSlotInline(playerId);
                 if (slot) {
-                    sortKey = slot->scoreChange;
+                    sortKey = slot->totalScore;
                     if (sortKey < 0)
                         sortKey = g_playerScore[i];
                 } else {
@@ -1783,7 +1783,7 @@ bool ShowRaceResults(CB3PostEventComponent *comp)
         comp->LayoutRows(firstRow, comp->m_numItems, krFirstRowsY, krFirstRowsPitch, colX);
         firstRow = comp->m_numItems;
         comp->AddRecordRows();
-        comp->LayoutRows(firstRow, comp->m_numItems, 330.0f, krTotalRowY, colX);     // 330 (0x38875C): another file's constant; rows 50 apart
+        comp->LayoutRows(firstRow, comp->m_numItems, 330.0f, krRecordRowsPitch, colX);     // 330 (0x38875C): another file's constant; rows 50 apart
         stackLastRow = g_frontEndRequest.m_crashEvent;
     } else {
         comp->AddUnlockRows();
@@ -2783,7 +2783,7 @@ void CFeRowItem::HighlightItem(float value, int slot)
         m_centre->size = CVec2(s, s);
     }
     if (m_shadow && m_bar) {
-        float shift = value * krFlashFade;      // up to 6 to the right and down
+        float shift = value * krFlashShadowShift;      // up to 6 to the right and down
         m_shadow->pos = CVec2(m_bar->pos.x + shift, m_bar->pos.y + shift);
         m_bar->colour = LerpCall(kRowColour, g_feFade.m_white, value);
     }

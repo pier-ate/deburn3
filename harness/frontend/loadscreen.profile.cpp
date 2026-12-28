@@ -26,11 +26,11 @@ void IncreaseBurnoutPointTotal(SProfileRecord *record, int amount)
 }
 
 // 0x1BC90 (record=ESI, mask=EDX), a leaf.
-void MarkGoals(SProfileRecord *record, const unsigned *mask)
+void MarkSignatureTakedowns(SProfileRecord *record, const unsigned *mask)
 {
     for (int i = 0; i < 20; i++) {
         if (mask[0x2A] & (1 << i))
-            record->goalDone[i] = true;
+            record->signatureDone[i] = true;
     }
 }
 

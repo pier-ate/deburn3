@@ -71,7 +71,7 @@ struct SViewConstBlock
 struct SCameraFrame
 {
     char  pad0[0x50];
-    float cam[4][4];                    // +0x50 camera matrix: right, up, at, position
+    float cam[4][4];                    // +0x50 camera matrix: left, up, at, position
 };
 
 #include "cg1/frustum.h"
@@ -586,7 +586,7 @@ void __stdcall RestoreBackBuffer(CGraphicsManager *gm)
 // FUNCTION: 0x00040310 ?BuildTexProjMatrix@@YGXPBUCMatrix@@PAVCGraphicsManager@@PAU1@@Z
 // Builds the 3x4 texture-projection matrix of the current view from its camera matrix, which gives a point of the world its
 // place on the screen as a texture coordinate (the water shows the mirrored sky with it): the x and y
-// columns are the camera's right/up axes scaled by -0.5/size plus half the look axis, the z
+// columns are the camera's left/up axes scaled by -0.5/size plus half the look axis, the z
 // column the look axis, and the translation row is dotted against them (centred on 0.5). The
 // source is a matrix laid out as four rows; the output is assembled in a local and block-copied.
 void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMatrix *out)
@@ -807,7 +807,7 @@ void __stdcall InitCubeProbe(SCubeProbe *probe)
 }
 
 // Points the cube-map probe at one of its six faces: renders into that face's surface, then builds
-// the face's camera matrix (right/up/look rows for +X,-X,+Y,-Y,+Z,-Z, translation = `pos`),
+// the face's camera matrix (side/up/look rows for +X,-X,+Y,-Y,+Z,-Z, translation = `pos`),
 // stores it at +0x80 and its inverse (NormaliseLook) at +0x40.
 // FUNCTION: 0x00040cf0
 void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)

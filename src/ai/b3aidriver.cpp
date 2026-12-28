@@ -91,7 +91,7 @@ static __forceinline __m128 AIDriftCross(__m128 a, __m128 b)
     return _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
 }
 
-// The copy must stay in a helper: written out in Update it changes how `this` reaches TargetSpeedA / TargetSpeedB.
+// The copy must stay in a helper: written out in Update it changes how `this` reaches LatestTimeSpeed / EarliestTimeSpeed.
 static __forceinline void CopyDriverDir(CB3AIDriver *d)
 {
     d->m_wantedDir = ((CAIPlanner *)d)->m_steerDir;
@@ -159,7 +159,7 @@ struct CAISteerCar
 struct CAISteerRacer
 {
     char          pad00[0x10];
-    CVec4         m_right;              // +0x10 (matrix row 0, which points to the car's left)
+    CVec4         m_left;              // +0x10 (matrix row 0, which points to the car's left)
     char          pad20[0x30 - 0x20];
     CVec4         m_at;                 // +0x30 (matrix row 2)
     char          pad40[0x2440 - 0x40];
@@ -488,7 +488,7 @@ void CB3AIDriver::CalculateSteerAngle()
     d->m_steerAngle = dot;
     float angle = AISteerAcos(dot) * 57.29578f;
     d->m_steerAngle = angle;
-    if (AISteerDot(d->m_racer->m_right, d->m_wantedDir) < 0.0f)
+    if (AISteerDot(d->m_racer->m_left, d->m_wantedDir) < 0.0f)
         d->m_steerAngle = 0.0f - angle;
     static float s_up = kAISteerRateUp;         // 0x754B28 (function static, guard bit 1 of 0x754B2C)
     static float s_back = kAISteerRateBack;     // 0x754B24 (function static, guard bit 2)
@@ -509,7 +509,7 @@ void CB3AIDriver::CalculateSteerAngle()
 
 // FUNCTION: 0x001724f0
 // Picks the speed the driver aims for this frame (m_desiredSpeed): the road speed limited by the steering angle
-// (SpeedForSteering), then by the profile's slow speed (TargetSpeedA, while the player it is behind crashes and its own
+// (SpeedForSteering), then by the profile's slow speed (LatestTimeSpeed, while the player it is behind crashes and its own
 // car is too far off to be simulated in full), or while racing as a catch-up / speed-match value, floored at the tuned minimum;
 // finally eased down when the car turns at another rate than wanted (m_yawRateError). On the grid at most 50 mph.
 void CB3AIDriver::CalculateDesiredSpeed()
@@ -552,7 +552,7 @@ void CB3AIDriver::CalculateDesiredSpeed()
         useTarget = false;
     }
     if (useTarget)
-        m_desiredSpeed = MinF(m_desiredSpeed, TargetSpeedA());
+        m_desiredSpeed = MinF(m_desiredSpeed, LatestTimeSpeed());
     if (Abs(m_yawRateError) > 1.0f) {
         float k = ClampF(Abs(m_yawRateError) * 0.125f, 0.0f, 1.0f);
         m_desiredSpeed = (1.0f - k) * m_desiredSpeed;
@@ -673,10 +673,10 @@ void CB3AIDriver::GenerateProfile()
 #undef T8
 }
 
-// FUNCTION: 0x00172bc0 ?TargetSpeedA@CB3AIDriver@@QAEMXZ
+// FUNCTION: 0x00172bc0 ?LatestTimeSpeed@CB3AIDriver@@QAEMXZ
 // The speed that takes the driver to its checkpoint in the latest time wanted for this lap, corrected by how early or late it
 // was at the one before; the minimum speed when there is no checkpoint.
-float CB3AIDriver::TargetSpeedA()
+float CB3AIDriver::LatestTimeSpeed()
 {
     const CTrackData *track = (const CTrackData *)g_trackDataTables[0];
     if (track && (signed char)m_checkpoint >= 0 && (int)track->numCheckpoints) {
@@ -696,9 +696,9 @@ float CB3AIDriver::TargetSpeedA()
     return g_aiTuning.m_minSpeedMps;
 }
 
-// FUNCTION: 0x00172d20 ?TargetSpeedB@CB3AIDriver@@QAEMXZ
-// Same as TargetSpeedA with the earliest time wanted, and the top speed when there is no checkpoint.
-float CB3AIDriver::TargetSpeedB()
+// FUNCTION: 0x00172d20 ?EarliestTimeSpeed@CB3AIDriver@@QAEMXZ
+// Same as LatestTimeSpeed with the earliest time wanted, and the top speed when there is no checkpoint.
+float CB3AIDriver::EarliestTimeSpeed()
 {
     const CTrackData *track = (const CTrackData *)g_trackDataTables[0];
     if (track && (signed char)m_checkpoint >= 0 && (int)track->numCheckpoints) {
@@ -921,8 +921,8 @@ float CB3AIDriver::CalcCatchupSpeed(float speed)
 void CB3AIDriver::UpdateTargetSpeed()
 {
     CONV_STACK_THIS();
-    float latestSpeed = TargetSpeedA();
-    float earliestSpeed = TargetSpeedB();
+    float latestSpeed = LatestTimeSpeed();
+    float earliestSpeed = EarliestTimeSpeed();
     CRacer *racer = m_racer;
     if (HasFullPhysics(racer)) {
         if (m_catchupOver) {

@@ -18,7 +18,7 @@ public:
     CHudSprite    *m_sprites[NUM_SPRITES]; // 0x20
     CRaceProgress *m_progress;          // 0x2C
     float          m_shown;             // 0x30 time shown, seconds
-    bool           m_blink;             // 0x34 hide during the last two seconds
+    bool           m_hideAtEnd;             // 0x34 hide during the last two seconds
     char           pad35;
     wchar_t        m_text[8];           // 0x36
 };

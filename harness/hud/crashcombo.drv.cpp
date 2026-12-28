@@ -10,7 +10,7 @@ CB3HUDManager g_hudManager;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
-CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
+CTexture      *g_2dTexture, *g_2dBoundTexture, *g_aftertouchTexture;
 unsigned int   g_2dBatchCount;
 
 S2dScratch g_2dScratch;                 // 0x0049FAD0 corners[508], 0x004A0AB0 uvs[508]

@@ -71,7 +71,7 @@ struct CRows3 { CVec4 r[3]; };          // the rotation rows of a CMatrix
 void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
 {
     CRacer *racer = g_raceState.racers[racerIndex];
-    *(CLightBlock *)view->light = *(const CLightBlock *)g_graphicsManager.m_eye;
+    *(CLightBlock *)view->eye = *(const CLightBlock *)g_graphicsManager.m_eye;
 
     {
         CVec4 dir = *(CVec4 *)&g_environment.m_entries[g_environment.m_entry];
@@ -126,7 +126,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
     if (!g_graphicsManager.m_blobShadowsOn)
         return;
     sv->stream = &g_worldStreams[view];
-    *(CLightBlock *)sv->light = *(const CLightBlock *)g_graphicsManager.m_eye;
+    *(CLightBlock *)sv->eye = *(const CLightBlock *)g_graphicsManager.m_eye;
     {
         CVec4 dir = *(CVec4 *)&g_environment.m_entries[g_environment.m_entry];
         sv->negSun = -dir;
@@ -147,7 +147,7 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
     }
     CB3TrafficSystem *traffic = &g_trafficSystem;
     for (int i = 0; i < traffic->m_numInRange[idx]; i++) {
-        CB3TrafficVehicle *d = (CB3TrafficVehicle *)traffic->m_drivers[traffic->m_racerFlag[idx][i]];
+        CB3TrafficVehicle *d = (CB3TrafficVehicle *)traffic->m_drivers[traffic->m_inRangeIndices[idx][i]];
         if (d->m_flags & 4)
             continue;
         if (d->m_placeFlags & 2)
@@ -184,7 +184,7 @@ void CScoreShadowCaster::DrawShadow(const CVec4 *groundNormal, float height, flo
     alpha = 1.0f - alpha;
     if (alpha > 0.0f) {
         CMatrix m2;
-        m2 = LookAt(*groundNormal, up);
+        m2 = LookAt(*groundNormal, at);
         m2.row[3] = pos;
         m2.row[3].y -= height;
         {

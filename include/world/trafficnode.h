@@ -72,7 +72,7 @@ int FindStreamUnitAt(const float *pos, CDriverBatch *batch);
 struct CGlowPoint
 {
     CVec4 pos;                          // the middle one of its three lamps (amber)
-    CVec4 up;                           // the way it shines, in spite of the name
+    CVec4 facing;                       // the way it shines
 };
 
 // 0x001A0F50 (this=ECX, other=EDX): gap between two traffic cars along the road, never negative,

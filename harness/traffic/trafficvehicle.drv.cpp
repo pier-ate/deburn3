@@ -123,7 +123,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CB3TrafficVehicle *d)
 
 // ---- the driver of traffic_005.cpp until q2x (tools/filemerge.py) ----
 extern unsigned char g_trafficHornCycle;                  // 0x00499D20
-extern const float g_trafficDodgeTime[];
+extern const float g_trafficDodgeSharpness[];
 void *volatile g_pins[] = { &g_worldTime };
 
 // 0x19FFA0 stand-in: this in ECX, t and out on the stack, ret 8.

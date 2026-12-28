@@ -65,10 +65,10 @@ extern __declspec(selectany) const float g_k3A340C = 10000.0f;
 #include <xtl.h>
 
 // The file's own constants, in the game's order.
-const float krShortestTimeA  = 0.1f;
-const float krShortestTimeB  = 0.1f;
+const float krLeastShareA  = 0.1f;
+const float krLeastShareB  = 0.1f;
 const float krNoTime         = 1.0f;
-const float krBreakerIdScale = 1.69f;
+const float krBreakerWearScale = 1.69f;
 const float krBreakerLowest  = -3.0f;
 const float krBreakerHighest = 3.0f;
 
@@ -164,7 +164,7 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
         return;
     state->m_hit[state->m_numCars] = hit;
     state->m_cars[state->m_numCars] = (int)car;
-    state->m_carValues[state->m_numCars] = g_breakerIdBase[((CB3TrafficVehicle *)obj)->m_modelIndex];
+    state->m_carValues[state->m_numCars] = g_trafficCrashValues[((CB3TrafficVehicle *)obj)->m_modelIndex];
     state->m_numCars++;
 }
 
@@ -311,9 +311,9 @@ void CBreakerState::ShareContact(char *car, float added, float addedOther, char 
     m_shares[0][otherIndex] = 1.0f / (share1 + share0) * share0 * addedOther + otherShare0;
     m_shares[1][otherIndex] = 1.0f / (share1 + share0) * share1 * addedOther + otherShare1;
     if (m_shares[0][index] > 0.0f && 0.1f > m_shares[0][index])
-        m_shares[0][index] = krShortestTimeA;
+        m_shares[0][index] = krLeastShareA;
     if (m_shares[1][index] > 0.0f && 0.1f > m_shares[1][index])
-        m_shares[1][index] = krShortestTimeB;
+        m_shares[1][index] = krLeastShareB;
     if (m_shares[0][otherIndex] > 0.0f && 0.1f > m_shares[0][otherIndex])
         m_shares[0][otherIndex] = 0.1f;
     if (m_shares[1][otherIndex] > 0.0f && 0.1f > m_shares[1][otherIndex])
@@ -358,7 +358,7 @@ int CrashedCarValue(CBreakerState *state, int car)
     if (f < 0.1f) {
         f = 0.1f;
     }
-    f *= krBreakerIdScale;
+    f *= krBreakerWearScale;
     if (1.0f < f) {
         f = 1.0f;
     }

@@ -217,8 +217,8 @@ void CB3MyBurnoutSettingsAudioPage::Update()
             }
             break;
         case ROW_EFFECTS:
-            if (g_audioVolumeB > 5) {
-                g_audioVolumeB -= 5;
+            if (g_effectsVolume > 5) {
+                g_effectsVolume -= 5;
                 beep = true;
             }
             break;
@@ -246,9 +246,9 @@ void CB3MyBurnoutSettingsAudioPage::Update()
             beep = true;
             break;
         case ROW_EFFECTS:
-            g_audioVolumeB += 5;
-            if (g_audioVolumeB > 100) {
-                g_audioVolumeB = 100;
+            g_effectsVolume += 5;
+            if (g_effectsVolume > 100) {
+                g_effectsVolume = 100;
                 break;
             }
             beep = true;
@@ -325,7 +325,7 @@ void CB3MyBurnoutSettingsAudioPage::ShowRowValue(int i)
         type = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;
         break;
     case ROW_EFFECTS:
-        volume = g_audioVolumeB;
+        volume = g_effectsVolume;
         value = volume / 5;
         g_widgetMgr.m_vOptionsSelect.Items()[i].count = (unsigned char)value;
         type = g_widgetMgr.m_vOptionsSelect.Items()[i].kind;

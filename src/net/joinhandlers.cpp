@@ -51,7 +51,7 @@ static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
 // FUNCTION: 0x000fdb40
 void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session)
 {
-    CNetPlayer *player = FindSender(session, msg->seq);
+    CNetPlayer *player = FindSender(session, msg->senderId);
     if (!player->m_gotHello) {
         session->m_numHello++;
         player->m_gotHello = true;
@@ -106,7 +106,7 @@ void HandlePlayerResult(CNetMsgPlayerResult *msg, int unused, CNetSession *sessi
 {
     if (!g_onlineStage)
         return;
-    int id = msg->seq;
+    int id = msg->senderId;
     SNetSlot *known = 0;
     for (int i = 0; i < session->m_numSlots; i++) {
         if (id == session->m_slots[i].id) {
@@ -132,7 +132,7 @@ void HandlePlayerResult(CNetMsgPlayerResult *msg, int unused, CNetSession *sessi
         RACER()->Retire(ns->finishReason);
         if (RACER()->progress.finalScore.SwapStolenScores(false, RACER())) {
             CRacerEndBlock *e = &RACER()->progress.finalScore;
-            ns->scoreChange += e->crashTotal - g_localCrashScore;
+            ns->totalScore += e->crashTotal - g_localCrashScore;
             ModeMoveScore(e->crashTotal, g_localCrashScore);
         }
         PackResult((SResultMsg *)&ns->m_tag, (const SResultRec *)&RACER()->progress.finalScore);
@@ -194,7 +194,7 @@ void HandleStartCountdown(CNetMsgStartCountdown *msg, int unused, CNetSession *s
     // MATCH_VOLATILE: needed for the unfolded compare.
     if (session->m_startReceived && session->m_sessionClock >= *(const MATCH_VOLATILE float *)&session->m_startTime)
         return;
-    int from = msg->seq;
+    int from = msg->senderId;
     struct { int id; float time; } list;
     int ids[8];
     if (msg->flags & NETMSG_PENDING) {

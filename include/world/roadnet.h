@@ -11,7 +11,7 @@ struct CNodeLinks
     int           *path;                // +0x00 per link: index into g_trafficPaths, 0xFF = none
     int           *point;               // +0x04 per link: the point of that path at which the node lies
     int            numLinks;            // +0x08
-    char           m_pad0C;             // +0x0C flags: 2 = the node starts one special vehicle (m_flags says which), 1 or 2 = CRoadNode::m_scripted
+    char           m_specialFlags;             // +0x0C flags: 2 = the node starts one special vehicle (m_flags says which), 1 or 2 = CRoadNode::m_scripted
     unsigned char  m_flags;             // +0x0D bit n selects CTrafficData::fixedKeys[n]
 };
 

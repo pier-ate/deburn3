@@ -46,7 +46,7 @@ int CRandomGen::Next()
 }
 // 0x111620 (matched in src/vehicle/entitytable.cpp): this=ESI, car=ECX.
 // Shaped like the real body: car only read before the calls, this used before and after them.
-void CEntityTable::AddCrashedCar(CCrashCar *car)
+void CEntityTable::AddTrafficCar(CCrashCar *car)
 {
     int n = *(int *)((char *)this + 0x1CB70);
     g_s2 = (int)car + n;

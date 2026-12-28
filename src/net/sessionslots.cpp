@@ -42,11 +42,11 @@ void __cdecl VoipShutdown(void *p);
 // FUNCTION: 0x000fe320
 void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session)
 {
-    if (msg->seq != session->m_localPlayerId) {
+    if (msg->senderId != session->m_localPlayerId) {
         int i = 0;
         if (0 < session->m_numPlayers) {
             CNetPlayer **pp = session->m_players;
-            while (*pp == 0 || (*pp)->id != msg->seq) {
+            while (*pp == 0 || (*pp)->id != msg->senderId) {
                 i++;
                 pp++;
                 if (!(i < session->m_numPlayers))
@@ -72,11 +72,11 @@ void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session)
 // FUNCTION: 0x000fe3a0
 void HandleModeValueDelivered(int unused, CNetMsgHeader *msg, CNetSession *session)
 {
-    if (msg->ack != session->m_localPlayerId) {
+    if (msg->receiverId != session->m_localPlayerId) {
         int i = 0;
         if (0 < session->m_numPlayers) {
             CNetPlayer **pp = session->m_players;
-            while (*pp == 0 || (*pp)->id != msg->ack) {
+            while (*pp == 0 || (*pp)->id != msg->receiverId) {
                 i++;
                 pp++;
                 if (!(i < session->m_numPlayers))
@@ -86,7 +86,7 @@ void HandleModeValueDelivered(int unused, CNetMsgHeader *msg, CNetSession *sessi
             if (player) {
                 CB3StageLogic *mode = SessionMode();
                 if (mode)
-                    mode->SetGameModeStatusMessageDelivered(msg->stamp, msg->ack);
+                    mode->SetGameModeStatusMessageDelivered(msg->stamp, msg->receiverId);
             }
         }
     }
@@ -160,7 +160,7 @@ void CNetSession::ResetSlots()
         slot->crashPickups = 0;
         slot->scoreStolen = 0;
         slot->crashTotal = 0;
-        slot->scoreChange = 0;
+        slot->totalScore = 0;
         slot->m_48 = 0;
         slot->hasResult = 0;
         slot->resultShown = 0;

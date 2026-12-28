@@ -58,7 +58,7 @@ bool __stdcall IsNewCrashEvent(SProfileRecord *profile, int entry, int x);
 // esc329: re-escaped g_eventRequest.m_series (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 void *volatile harness_escape[] = { &g_progressionData, &g_profileCopyB, &g_raceState, &g_eventRequest.m_series };
 void IncreaseBurnoutPointTotal(SProfileRecord *record, int amount);
-void UpdateCupFlags();
+void UpdateSeriesOpen();
 bool AllGoalsDoneFor(int key);
 bool OtherRegionHasNewEvent(SProfileRecord *record, int skip);
 CgsID GetLongestOncomingTrack();
@@ -69,7 +69,7 @@ void __stdcall AddCrashDamage(int delta, SProfileRecord *profile, int a, int b);
 // q18x: the tables' own files are assets/vehiclelist.cpp, headlines.cpp, events.cpp and camera/regions.cpp; copies for this harness
 extern const signed char g_headlineTracks[10] = { 0, 2, 4, 12, 14, 16, 18, 28, 30, 32 }; // 0x0039DE40
 extern const unsigned g_headlineCrashDamage[10] = { 2 };
-void MarkGoals(SProfileRecord *record, const unsigned *mask);
+void MarkSignatureTakedowns(SProfileRecord *record, const unsigned *mask);
 CgsID GetFavouriteVehicleID();
 void UpdateUnlockedCars(const SProfileRecord *record);
 void UpdateGoals(const SProfileRecord *record);
@@ -140,7 +140,7 @@ extern "C" __declspec(naked) void _CIpow()
     __asm ret
 }
 int  g_profileResets;
-extern const int g_goalCarTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
+extern const int g_goalGroupTable[20] = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3 }; // 0x0039FB00
 extern const char g_eventSelectable[kNumEvents] = { 1 };
 extern const int g_eventGroupSizes[7] = { 3, 3, 3, 3, 4, 4, 4 }; // 0x0039E778
 extern const CgsID g_events[kNumEvents] = { 5 };
@@ -200,7 +200,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_out = GetLongestOncomingVehicle(g_goalSetRec);
     g_out = GetLongestDriftTrack();
     g_out = GetLongestDriftVehicle(g_goalSetRec);
-    MarkGoals(&g_rec, g_mask);
+    MarkSignatureTakedowns(&g_rec, g_mask);
     if (g_goalSetRec->IsTrackOpen(id))
         g_sink = 1;
     g_out = GetFavouriteVehicleID();
@@ -211,7 +211,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_sink = HighestCrashEventGroup(ProfileArg(g_goalSetRec));
     ResetProfile(g_goalSetRec);
     IncreaseBurnoutPointTotal(g_goalSetRec, g_s4);
-    UpdateCupFlags();
+    UpdateSeriesOpen();
     g_sink = AllGoalsDoneFor(g_s5);
     g_goalSetRec->UpdateLongestOncoming(*(volatile float *)&g_s4, g_out, g_out);
     g_goalSetRec->UpdateLongestDrift(*(volatile float *)&g_s5, g_out, g_out);

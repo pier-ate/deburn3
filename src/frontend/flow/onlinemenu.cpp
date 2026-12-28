@@ -39,7 +39,7 @@
 
 // A result of the statistics. The same body as OnlineMenuReportResult: the linker folds the two into one at
 // 0x6EBA0. Keep the two bodies identical.
-void __stdcall FlowState164_Mode4(int result, CB3OnlineMenuState *state)
+void __stdcall OnlineMenuStatisticsResult(int result, CB3OnlineMenuState *state)
 {
     CONV_STACK(state);      // ONLY-MATCHING
     switch (result) {
@@ -120,7 +120,7 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
             OnlineMenuReportResult(b, this);
             return;
         case MODE_STATISTICS:
-            FlowState164_Mode4(b, this);
+            OnlineMenuStatisticsResult(b, this);
             return;
         default:
             OnlineMenuResult(b, this);

@@ -28,7 +28,7 @@ static CVec4 *volatile g_alignedPtr4;
 int   g_language;
 UTF16 g_thousandSep = ',';
 UTF16 g_minusSign = '-';
-extern int g_goalNameIds[];
+extern int g_statNameIds[];
 
 // 0x589E0: value=EAX, dst/fmt on the stack, caller-pop; calls out.
 void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
@@ -168,7 +168,7 @@ struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell call
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[12] = 1; }
 void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[13] = 1; }
 void *volatile g_goalEsc[] = { &g_graphicsManager.m_fontSmall };
-// .rdata float constants BuildGoalList loads by address
+// .rdata float constants BuildStatList loads by address
 extern const float g_k3A35C4 = 24.0f;
 extern const float g_k398CC0 = 240.0f;
 extern const float g_k395BE0 = 128.0f;
@@ -187,12 +187,12 @@ extern "C" __declspec(dllexport) bool HarnessEntryExtras() { return g_extrasSlid
 extern "C" __declspec(dllexport) bool HarnessEntry(UTF16 *buf, int value, float metres)
 {
     Aligned16Leaf();
-    FormatCountText(buf, value);
+    FormatPercentText(buf, value);
     FormatDistanceText(buf, metres);
     g_goalScreen.Show();
     g_goalScreen.Update();
     g_groupScreen.Update();
-    RefreshGoalTexts(&g_goalScreen);
-    g_ssSink[0] = FormatGoalText((int)value, (int)metres, buf);
+    RefreshStatTexts(&g_goalScreen);
+    g_ssSink[0] = FormatStatText((int)value, (int)metres, buf);
     return g_groupScreen.AllGoalsMet();
 }

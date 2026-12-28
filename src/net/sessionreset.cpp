@@ -32,14 +32,14 @@ void CNetSession::ResetMessages()
     CNetMsgHeader &m0 = m_sessionMsgs[0];
     CNetMsgHeader &m1 = m_sessionMsgs[1];
     m0.flags = 0;
-    m0.seq = -1;
+    m0.senderId = -1;
     BLOCK_BORDER(firstMessage)
-    m0.ack = -1;
+    m0.receiverId = -1;
     m0.type = -1;
     m0.reliable = 0;
     m1.flags = 0;
-    m1.seq = -1;
-    m1.ack = -1;
+    m1.senderId = -1;
+    m1.receiverId = -1;
     m1.type = -1;
     m1.reliable = 0;
     m0.dest = 0xFF;

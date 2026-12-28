@@ -129,7 +129,7 @@ void Emit(CCamCtl *ctl, CCarEntity *s, const CVec4 *pos)
     g_sink2 = (int)s;
     g_sink2 = *(int *)ctl;
 }
-static inline CVec4 SubjectPos(const CCarEntity *s)
+static inline CVec4 SubjectDirection(const CCarEntity *s)
 {
     if (0.1f > s->m_speed) {
         CVec4 r;
@@ -140,7 +140,7 @@ static inline CVec4 SubjectPos(const CCarEntity *s)
 }
 void CCamCtl::Select(CCarEntity *s)
 {
-    CVec4 pos = SubjectPos(s);
+    CVec4 pos = SubjectDirection(s);
     Emit(this, s, &pos);
 }
 

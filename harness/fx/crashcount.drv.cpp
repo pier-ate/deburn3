@@ -30,7 +30,7 @@ char g_netStorage[0x31000];
 #define g_netSession (*(CNetSession *)g_netStorage)
 char g_player[0x20000];
 char g_car[0x2000];
-void *volatile harness_escape[] = { &g_game, &g_raceState, &g_currentEvent, g_trafficVehicleIds, g_vehicleCrashValues, g_breakerIdBase, &g_breakerRandScale, &g_breakerState, g_netStorage, g_player, g_car, g_slotCars, g_nearRampKinds, &g_envChannel, &g_envA, &g_envB, &g_session, &g_vtObj };
+void *volatile harness_escape[] = { &g_game, &g_raceState, &g_currentEvent, g_trafficVehicleIds, g_vehicleCrashValues, g_trafficCrashValues, &g_breakerRandScale, &g_breakerState, g_netStorage, g_player, g_car, g_slotCars, g_nearRampKinds, &g_envChannel, &g_envA, &g_envB, &g_session, &g_vtObj };
 
 // 0x17310 CB3Game::IsCrashMode stand-in: this=EAX, ret AL.
 bool CB3Game::IsCrashMode()
@@ -76,7 +76,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, unsigned char a, unsig
     // 0x11214B: mov ecx,car; mov eax,&g_breakerState; push other; push b; push a; call
     g_breakerState.ShareContact(g_car + i, g_envA, g_envB, g_player);
     g_sink += g_vtp->Prepare();    // vtable slot 1 (this=ECX)
-    NetSendHeartbreaker(&g_netSession);
+    NetSendCrashbreaker(&g_netSession);
     g_opaque();
     NetSendScoreStealer(&g_netSession);
     // 0x112187: ebx = player, edi = car, esi = state

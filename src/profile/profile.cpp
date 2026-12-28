@@ -1,7 +1,7 @@
 // The player's progress: which races, crash events, cars and tracks a profile has unlocked, its medals and its goals. All of it
 // is worked out anew from the saved record (ApplyProfile) into g_calculatedData. An "event" with an index of 0 to 72 is a race, a
 // crash event has 0 to 99; a level is the best medal (PROFILEMEDAL_). A "goal" is one of the 20 takedown targets, except in
-// SProfileRecord::goalDone and MarkGoals, which are about the 20 signature takedowns.
+// SProfileRecord::signatureDone and MarkSignatureTakedowns, which are about the 20 signature takedowns.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -56,9 +56,9 @@ bool IsGoalDone(const SProfileRecord *record, int goal);        // 0x1D1D0 (reco
 void ResetProfileRecord(SProfileRecord *record);         // 0x1AF70 (record=EDX)
 bool ClearUnlocks(SProfileUnlocks *dst);           // 0x1B2B0 (dst=EDX)
 extern int  g_profileResets;                        // 0x0044CFC0 (g_profile+4)
-extern const int g_goalCarTable[20];                // 0x0039FB00
+extern const int g_goalGroupTable[20];                // 0x0039FB00
 bool ResetCalculatedData(CB3ProfileCalculatedData *data); // 0x1B3A0 (data=EDX)
-void UpdateCupFlags();                              // 0x1CED0
+void UpdateSeriesOpen();                              // 0x1CED0
 
 static inline int FindCarIdx(CgsID id)       // inlined copy of FindCarIndex (0x158A60)
 {
@@ -166,7 +166,7 @@ void ResetProfileRecord(SProfileRecord *record)
     for (int i = 0; i < kNumCrashEventIds; i++)
         record->crashMedal[i] = -1;
     for (int i = 0; i < 20; i++)
-        record->goalDone[i] = false;
+        record->signatureDone[i] = false;
     for (int i = 0; i < 10; i++)
         record->headlineDone[i] = false;
     for (int i = 0; i < NUM_CARS; i++)
@@ -572,11 +572,11 @@ void CommitPendingMedal(SProfileRecord *record)
 
 // FUNCTION: 0x0001bc90
 // Marks the signature takedowns of a race as done. `mask` is the race's CB3FinishedScore; its word 0x2A (+0xA8) has one bit for each.
-void MarkGoals(SProfileRecord *record, const unsigned *mask)
+void MarkSignatureTakedowns(SProfileRecord *record, const unsigned *mask)
 {
     for (int i = 0; i < 20; i++) {
         if (mask[0x2A] & (1 << i))
-            record->goalDone[i] = true;
+            record->signatureDone[i] = true;
     }
 }
 
@@ -622,7 +622,7 @@ int __fastcall FindNewTargetGroup(int group, int unusedEdx, int unusedStack)
             continue;
         int count = 0;
         for (int i = 0; i < 20; i++) {
-            if (g_goalCarTable[i] == group && g_profileCopyB.m_targetMet[i])
+            if (g_goalGroupTable[i] == group && g_profileCopyB.m_targetMet[i])
                 count++;
         }
         if (count < 5)
@@ -638,7 +638,7 @@ void EvaluateHeadlines(SProfileRecord *record);         // record=EAX
 void __stdcall EvaluateTrackUnlocking(SProfileRecord *record);
 void EvaluateMovieUnlocking(SProfileRecord *record);         // record=ESI
 void UpdateUnlockedCars(const SProfileRecord *record);
-void UpdateCupFlags();
+void UpdateSeriesOpen();
 void UpdateGoals(const SProfileRecord *record);
 
 // FUNCTION: 0x0001be60
@@ -652,12 +652,12 @@ void ApplyProfile(SProfileRecord *record)
     EvaluateFavourites(record);
     EvaluateGameCounts(record);
     for (int i = 0; i < 20; i++)
-        g_calculatedData.m_signatureDone[i] = record->goalDone[i];
+        g_calculatedData.m_signatureDone[i] = record->signatureDone[i];
     EvaluateHeadlines(record);
     UpdateGoals(record);
     UpdateUnlockedCars(record);
     EvaluateTrackUnlocking(record);
-    UpdateCupFlags();
+    UpdateSeriesOpen();
     EvaluateMovieUnlocking(record);
     float progress = MaxF((float)(g_calculatedData.m_medals[MEDALROW_WORLD].total + g_calculatedData.m_numCarsUnlocked - 3), 0.0f);   // the order of the sum must stay
     float curve = (float)pow(2.0, (double)(progress * 0.00421940908f));
@@ -695,7 +695,7 @@ void UnlockEverything(SProfileRecord *record)
     g_calculatedData.m_numHeadlines = 10;
     g_calculatedData.m_numTargetsMet = 20;
     for (int i = 0; i < 20; i++)
-        record->goalDone[i] = true;
+        record->signatureDone[i] = true;
     g_calculatedData.m_numSignatures = 20;
     for (int i = 0; i < 20; i++)
         g_calculatedData.m_targetMet[i] = true;
@@ -742,7 +742,7 @@ void LockEverything(SProfileRecord *record)
     for (int i = 0; i < 10; i++)
         record->headlineDone[i] = false;
     for (int i = 0; i < 20; i++)
-        record->goalDone[i] = false;
+        record->signatureDone[i] = false;
     for (int i = 0; i < 67; i++)
         record->carOwned[i] = false;
     memset(g_calculatedData.m_targetMet, 0, 20);
@@ -1149,7 +1149,7 @@ bool IsCarEarned(const SProfileRecord *record, int car)
     case CARUNLOCK_ALL_SIGNATURES:
         earned = true;
         for (int i = 0; i < 20; i++) {
-            if (!record->goalDone[i]) {
+            if (!record->signatureDone[i]) {
                 earned = false;
                 break;
             }
@@ -1211,7 +1211,7 @@ void UpdateUnlockedCars(const SProfileRecord *record)
 // FUNCTION: 0x0001ced0
 // Opens the series of muscle cars, coupes, sports and super cars (g_calculatedData.m_seriesOpen, by EVehicleClass) whose first
 // race is unlocked.
-void UpdateCupFlags()
+void UpdateSeriesOpen()
 {
     for (int i = 0; i < kNumEvents; i++) {
         if (g_calculatedData.m_eventUnlocked[i]) {
@@ -1272,7 +1272,7 @@ bool AllGoalsDoneFor(int key)
 {
     int count = 0;
     for (int i = 0; i < 20; i++) {
-        if (g_goalCarTable[i] == key && g_calculatedData.m_targetMet[i])
+        if (g_goalGroupTable[i] == key && g_calculatedData.m_targetMet[i])
             count++;
     }
     if (count >= 5)
@@ -1642,7 +1642,7 @@ void EvaluateGameCounts(SProfileRecord *record)
         g_calculatedData.m_offlineSlamPercent = (int)((float)record->offlineSlams / (float)(record->offlineSlams + g_calculatedData.m_offlineTakedowns) * kHundred);
     g_calculatedData.m_numSignatures = 0;
     for (int goal = 0; goal < 20; goal++) {
-        if (record->goalDone[goal])
+        if (record->signatureDone[goal])
             g_calculatedData.m_numSignatures++;
     }
 }

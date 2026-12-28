@@ -693,7 +693,7 @@ static __forceinline void FormatCaption(const UTF16 *text, const UTF16 *fmt, UTF
 }
 
 // FUNCTION: 0x000615d0
-// The results of an online Road Rage, the blue team (the runners) against the red (the pursuers, whose `finished` is true in
+// The results of an online Road Rage, the blue team (the runners) against the red (the pursuers, whose `isPursuer` is true in
 // this mode): the three texts and the heading's style by how the race ended for the local player (g_localFinishState) and
 // whether it is over for all runners; the heading "%1 FINISHED" is filled in with a racer's name.
 // Each arm at the end must call FormatCaption itself.
@@ -723,7 +723,7 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
             int i = 0;
             while (i < g_raceState.numRacers) {
                 CRacer *racer = g_raceState.racers[i];
-                if (!racer->progress.finished) {
+                if (!racer->progress.isPursuer) {
                     if (racer->progress.finalScore.finishReason == FINISH_NONE) {
                         allDone = false;
                     }
@@ -733,25 +733,25 @@ void FillOnlineRoadRageResults(CFrontEndRequest *block)
         }
         // A pursuer at the end of the course, or a runner who is wrecked while others still race: no winner is named. Otherwise
         // the side that has won.
-        if ((g_localFinishState == FINISH_FINISHED) && g_raceState.racerPool[0].progress.finalScore.finished) {
+        if ((g_localFinishState == FINISH_FINISHED) && g_raceState.racerPool[0].progress.finalScore.isPursuer) {
             block->m_headingStyle = REQUESTHEADING_PLAIN;
             titleId = TEXT_RESULTS;
             headingId = TEXT_PLAYER_FINISHED;
             captionId = TEXT_NONE;
             ownName = true;
-        } else if (!(g_localFinishState == FINISH_LOST && !g_raceState.racerPool[0].progress.finalScore.finished && !allDone)) {
+        } else if (!(g_localFinishState == FINISH_LOST && !g_raceState.racerPool[0].progress.finalScore.isPursuer && !allDone)) {
             switch (g_localFinishState) {
             case FINISH_FINISHED :
                 redWins = false;
                 break;
             case FINISH_LOST :
-                redWins = !g_raceState.racerPool[0].progress.finalScore.finished;
+                redWins = !g_raceState.racerPool[0].progress.finalScore.isPursuer;
                 break;
             case FINISH_WON :
-                redWins = g_raceState.racerPool[0].progress.finalScore.finished;
+                redWins = g_raceState.racerPool[0].progress.finalScore.isPursuer;
                 break;
             }
-            if (g_raceState.racerPool[0].progress.finalScore.finished != redWins) {
+            if (g_raceState.racerPool[0].progress.finalScore.isPursuer != redWins) {
                 titleId = TEXT_YOU_LOST;
                 block->m_headingStyle = REQUESTHEADING_PLAIN;
             } else {
@@ -1201,7 +1201,7 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers);
 void SetChallengeMedalPending(int level, SProfileRecord *record);                          // 0x1DFC0 (profile/profile)
 void __stdcall IncreaseTakeDownTotal(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);  // 0x1B820
 void IncreaseBurnoutPointTotal(SProfileRecord *record, int amount);                                   // 0x1B6F0
-void MarkGoals(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
+void MarkSignatureTakedowns(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
 extern int g_recordsKind;                    // 0x0044D670 (SubmitRaceRecords' result code)
 void __stdcall FindNewAwards(CFrontEndRequest *request);
 
@@ -1332,7 +1332,7 @@ void __stdcall OnRaceFinished(const void *request)
             IncreaseTakeDownTotal(score->takedowns, prof, car, track, req->m_online);
             prof->UpdateLongestOncoming(score->oncomingBest, car, track);
             IncreaseBurnoutPointTotal(prof, score->points);
-            MarkGoals(prof, (const unsigned *)score);
+            MarkSignatureTakedowns(prof, (const unsigned *)score);
             if (req->m_grandPrix) {
                 g_game.series.totalPoints += score->points;
                 g_game.series.totalTakedowns += score->takedowns;
@@ -1358,7 +1358,7 @@ void __stdcall OnRaceFinished(const void *request)
 }
 
 // The new awards: what g_calculatedData has open and g_profileCopyB, its copy from before the race, has not.
-#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
+#define g_tourCarColours IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0 (src/track/tournament.cpp)
 int __fastcall FindNewTargetGroup(int cup, int unusedEdx, int unusedStack);    // 0x1BDB0 (profile.cpp)
 bool __stdcall RegionHasNewEvent(bool crashEvents, SProfileRecord *record, int region);   // 0x1E3D0 (profile.cpp)
 bool __stdcall RegionHasJustUnlockedEvent(bool crashEvents, SProfileRecord *record, int region);   // 0x1E4C0 (profile.cpp)
@@ -1439,7 +1439,7 @@ void __stdcall FindNewAwards(CFrontEndRequest *request)
     }
     // Another region with a new event, for its movie.
     request->m_regionMovie = -1;
-    int currentRegion = g_tourRaceArgs[8];
+    int currentRegion = g_tourCarColours[8];
     for (int region = 0; region < 3; region++) {
         if (region != currentRegion && RegionHasNewEvent(LastWasCrash(profile), profile, region)) {
             if (currentRegion != REGION_US && RegionHasJustUnlockedEvent(LastWasCrash(profile), profile, REGION_US)) {

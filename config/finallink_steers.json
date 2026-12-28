@@ -1252,7 +1252,7 @@
 ],
 [
 "?OnlineMenuReportResult@@YGXHPAVCB3OnlineMenuState@@@Z",
-"?FlowState164_Mode4@@YGXHPAVCB3OnlineMenuState@@@Z"
+"?OnlineMenuStatisticsResult@@YGXHPAVCB3OnlineMenuState@@@Z"
 ],
 [
 "?FlowState130_PromptResult@@YGXHPAVCB3OnlineOpenLobbyState@@@Z",
@@ -1283,8 +1283,8 @@
 "?ReplaceRow@CB3RaceResultsPage@@UAEXH@Z"
 ],
 [
-"?ShowMenuTwo@CB3SingleEventGameOptionsPage@@QAEXG@Z",
-"?ShowMenuMode2@CB3SingleEventGameOptionsPage@@QAEXG@Z"
+"?ShowBurningLapMenu@CB3SingleEventGameOptionsPage@@QAEXG@Z",
+"?ShowRoadRageMenu@CB3SingleEventGameOptionsPage@@QAEXG@Z"
 ],
 [
 "?Update@CWaitForButtonPage@@UAEXXZ",

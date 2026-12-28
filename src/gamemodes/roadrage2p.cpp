@@ -69,7 +69,7 @@ bool CB3Offline2PRoadRageLogic::Prepare()
 }
 
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
-void ProgressReplayHook(CRaceProgress *p);      // 0x198390
+void FillCrashScore(CRaceProgress *p);      // 0x198390
 
 #define g_takedownTarget IN_OBJECT(g_eventRequest, 0x170, unsigned char *)  // 0x00463C60
 
@@ -84,7 +84,7 @@ static __forceinline void FinishLocalRacer(CRacer *r, int reason)
     p->finishReason = reason;
     p->state = RACESTATE_FINISHED;
     if (g_game.IsCrashMode() && !g_snapshotReplaying)
-        ProgressReplayHook(p);
+        FillCrashScore(p);
     if (g_game.IsCrashMode()) {
         if (g_snapshotReplaying)
             return;

@@ -49,7 +49,7 @@ extern const CStateEntry g_memCardSlaveStates[];  // 0x00384F68 (profile/profile
 #include "profile/calculateddata.h"
 
 // Options applied on load.
-#define g_steerX IN_OBJECT(g_graphicsManager.m_screenOffset, 0, float *)  // 0x004D6198
+#define g_screenOffsetX IN_OBJECT(g_graphicsManager.m_screenOffset, 0, float *)  // 0x004D6198
 // Applied with CGameOptions::ApplySound (0x20860, input/options.h; the same 0x40-byte block as
 // SGameOptions) and CSoundMgr::ApplyOptions (0x135350, g_soundMgr). The saved records are merged
 // with MergeRecords (0x1F6F0, profile/records.h).
@@ -64,9 +64,9 @@ static const CgsID kStateSlaveCheckForCard  = 0x93D12267661960F7ui64;
 static const CgsID kStateSlaveFormatting   = 0x93D1226778721623ui64;
 
 // Fields of the save flow's states (saveflow.cpp, CSaveFlowObject) that are set here when a state starts anew.
-#define g_saveLoadPending IN_OBJECT(g_memCardMaster, 0x48, int *)    // 0x003F9BE8 (m_preSaveCheck.m_checkPending)
-#define g_saveLoadResult IN_OBJECT(g_memCardMaster, 0x4c, int *)     // 0x003F9BEC (m_preSaveCheck.m_retry)
-#define g_loadRetry IN_OBJECT(g_memCardMaster, 0x80, int *)   // 0x003F9C20 (m_loading.m_retry)
+#define g_preSaveCheckPending IN_OBJECT(g_memCardMaster, 0x48, int *)    // 0x003F9BE8 (m_preSaveCheck.m_checkPending)
+#define g_preSaveSlotsDone IN_OBJECT(g_memCardMaster, 0x4c, int *)     // 0x003F9BEC (m_preSaveCheck.m_slotsDone)
+#define g_loadSlotsDone IN_OBJECT(g_memCardMaster, 0x80, int *)   // 0x003F9C20 (m_loading.m_slotsDone)
 
 // FUNCTION: 0x000182e0 ?CurrentStateId@@
 // The compiler's own copy of the header inline (include/cg1/statemachine.h).
@@ -234,8 +234,8 @@ void StartPreSaveCheck()
 {
     MarkSlotsEmpty();
     if (CurrentStateId(&g_memCardMaster) == kStateMasterPreSaveCheck) {
-        g_saveLoadResult = 0;
-        g_saveLoadPending = 1;
+        g_preSaveSlotsDone = 0;
+        g_preSaveCheckPending = 1;
         g_memCardSlave.SetState(kStateSlaveCheckForCard, 0);
         return;
     }
@@ -247,7 +247,7 @@ void StartLoad()
 {
     MarkSlotsEmpty();
     if (CurrentStateId(&g_memCardMaster) == kStateMasterLoading) {
-        g_loadRetry = 0;
+        g_loadSlotsDone = 0;
         g_memCardSlave.SetState(kStateSlaveCheckForCard, 0);
         return;
     }
@@ -279,7 +279,7 @@ void __stdcall LoadGame(int slot, int *loaded)
     g_saveGame.Load(slot);
     g_viewModeA = g_options.chaseView1 ? 2 : 5;
     g_viewModeB = g_options.chaseView2 ? 2 : 5;
-    g_steerX = g_options.screenX * 0.0075f;
+    g_screenOffsetX = g_options.screenX * 0.0075f;
     g_graphicsManager.m_screenOffset.y = g_options.screenY * -0.0075f;
     CGameOptions *options = (CGameOptions *)&g_options;
     options->ApplySound();

@@ -10,11 +10,11 @@
 
 static void (*volatile g_p3Fp)();
 static volatile int g_p3Sink;
-float g_sfxScaleD = 0.6f;
+float g_eventMusicFadeScale = 0.6f;
 float g_menuMusicFadeScale = 0.455f;     // 0x3EC930 (esc549: CMusicPlayer::SetMode's other fade; folded away for mode 5)
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_sfxScaleD
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_eventMusicFadeScale
 // esc329: re-escaped g_musicOn (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_p314[] = { &g_sfxScaleD, &g_musicOn };   // esc336: g_sfxScaleD escaped again
+void *volatile harness_escape_p314[] = { &g_eventMusicFadeScale, &g_musicOn };   // esc336: g_eventMusicFadeScale escaped again
 
 // CMusicPlayer: this=EAX unless noted.
 // esc357: 0x155330 this=EAX, ends in a tail jump: no use of this after the call (was ESI).

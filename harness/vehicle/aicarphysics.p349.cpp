@@ -27,7 +27,7 @@ __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a)
     return ClampF(d, -1.0f, 1.0f);
 }
 // 0x198190: this=EAX, one stack argument, ret 4; a leaf that touches only EAX, ECX, XMM0 and XMM1.
-bool CRaceProgress::TimeSinceMarkA(float margin)
+bool CRaceProgress::TookSlamWithin(float margin)
 {
     CONV_STACK(margin);
     char *racer = *(char **)((char *)this + 0xC8);

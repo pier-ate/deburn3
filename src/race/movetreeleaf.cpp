@@ -77,7 +77,7 @@ void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node)
 #include "core/startvalue.h"
 #include "camera/mountcamera.h"
 #include "camera/pathcamera.h"
-CVec4F g_camRight(1.0f, 0.0f, 0.0f, 0.0f);               // 0x00414AD0 only camera files read these, but they are this file's data
+CVec4F g_camAxisX(1.0f, 0.0f, 0.0f, 0.0f);               // 0x00414AD0 only camera files read these, but they are this file's data
 CVec4F g_camUp(0.0f, 1.0f, 0.0f, 0.0f);                  // 0x00414AE0
 CVec4F g_camForward(0.0f, 0.0f, 1.0f, 0.0f);             // 0x00414AF0 nothing reads it
 // The Hermite spline matrix, which HermiteBasis uses to move a camera between two key frames.

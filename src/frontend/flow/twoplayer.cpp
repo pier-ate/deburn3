@@ -229,7 +229,7 @@ void FlowStepD(CB3TwoPlayerModeSelectState *self)
 }
 
 // The same body as FlowStepD, called on FLOW_MSG_ENTER only: the linker folds the two into one at 0x6C720 (as
-// FlowState130_PromptResult2 0x6F0C0 and FlowState164_Mode4 0x6EBA0). Keep the two bodies identical.
+// FlowState130_PromptResult2 0x6F0C0 and OnlineMenuStatisticsResult 0x6EBA0). Keep the two bodies identical.
 void FlowStepDEnter(CB3TwoPlayerModeSelectState *self)
 {
     self->m_step = CB3TwoPlayerModeSelectState::STEP_KIND;

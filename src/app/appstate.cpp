@@ -104,11 +104,11 @@ void ApplyPauseRequests(CAppState *app)
 void CAppState::DrawDebug()
 {
     CDebugDisplay *d = &debug;
-    if (d->show07)
+    if (d->showHullPass)
         d->DrawSkeletons();
-    if (d->show08)
+    if (d->showEntityBoxes)
         DrawEntityBoxes();
-    if (d->show06)
+    if (d->showTrack)
         DrawStreamDebug(d);
     if (d->showCollisionTris)
         d->DrawCollisionTris();
@@ -262,8 +262,8 @@ static __forceinline void DrawGlyphSegment(const CVec4 &cursor, const CMatrix *v
 
 // FUNCTION: 0x000141d0 ?Draw@CText3D@@QAEXPAUCFont@@PBDPBUCMatrix@@MPBUCColourF@@@Z
 // The game's own mistake: the sign's place in g_glyphPunct is counted from '!', but the table starts at ':'.
-// Draws `text` as 3D line segments starting at `pos`, along the view matrix's right and up rows
-// (identity when view is null); the cursor advances along the right row by 1.3 * scale per
+// Draws `text` as 3D line segments starting at `pos`, along rows 0 (left) and 1 (up) of the
+// view matrix (identity when view is null); the cursor advances against row 0, to the right, by 1.3 * scale per
 // character. `font` is the debug font object and goes unused.
 void CText3D::Draw(CFont *font, const char *text, const CMatrix *view, float scale, const CColourF *colour)
 {

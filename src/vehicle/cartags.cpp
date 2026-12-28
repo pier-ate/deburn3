@@ -16,9 +16,9 @@
 #include "core/consts/heightrange.h"
 #include "core/consts/twentyfive.h"
 
-const float krTagFadeOutScale = 1.75f;
+const float krTagFadeOutEnd = 1.75f;
 const float krTagFadeInScale  = 0.5f;
-const float krTagFullScale    = 1.25f;
+const float krTagFadeOutStart    = 1.25f;
 
 #include "core/consts/fadelevel.h"
 #include "core/consts/movetime.h"
@@ -50,7 +50,7 @@ const float krTagFullScale    = 1.25f;
 // The file's own constants, in the original's order. Keep their names: they decide where some of them are stored.
 const float krTagHalf       = 0.5f;
 const float krTagGrowth     = 1.5f;
-const float krFlagScale     = 0.5f;
+const float krTagCentred     = 0.5f;
 const float krTagMaxWidth   = 320.0f;
 const float krTagFullAlpha  = 1.0f;
 const float krTagNearestZ   = 1.0f;
@@ -65,7 +65,7 @@ const float krTagFadeZCrash = 100.0f;
 const float krTagFullHeight = 1.0f;
 const float krTagMinWidth   = 20.0f;
 const float krTagMinHeight  = 7.0f;
-const float krTagBarZ       = 35.0f;
+const float krTagTextZ       = 35.0f;
 
 const float krNameFadeDepthValue = krTagFadeZCrash - krTagShrinkZ;      // 0x0060E570 25
 const float krTagMaxZ = krTagFadeZ + krTagFadeRange;                    // 0x0060E560 200
@@ -165,7 +165,7 @@ void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
                     place = 0;
                     for (int j = 0; j < n; j++) {
                         CRacer *r = g_raceState.racers[j];
-                        if (r != other && r->progress.IsAheadOf(&other->progress) && !r->progress.finished)
+                        if (r != other && r->progress.IsAheadOf(&other->progress) && !r->progress.isPursuer)
                             place++;
                     }
                 } else {
@@ -279,7 +279,7 @@ void CHudCar::DrawTag(int idx, void *tags, int money, float age, bool centred)
         break;
     }
 copied:
-    float pivotX = centred ? krFlagScale : 0.0f;
+    float pivotX = centred ? krTagCentred : 0.0f;
     DrawTagSprite(&pos, tags, text, -1, 0, 0, age, money, 1, pivotX);
 }
 
@@ -313,7 +313,7 @@ static SVec4Init kTagDimData(0.5f, 0.5f, 0.5f, 1.0f);                  // 0x4168
 // What DrawTagSprite reads of a racer. TAG_HEALTH is the health of its car, TAG_KIND a RACERKIND_ number.
 #define TAG_PROGRESS(r) (&((CRacer *)(r))->progress)
 #define TAG_STATE(r)    TAG_PROGRESS(r)->state
-#define TAG_FINISHED(r) TAG_PROGRESS(r)->finished
+#define TAG_PURSUER(r) TAG_PROGRESS(r)->isPursuer
 #define TAG_COMBO(r)    (&((CRacer *)(r))->progress.combo)
 #define TAG_HEALTH(r)     TAG_PROGRESS(r)->carHealth
 #define TAG_KIND(r)    TAG_PROGRESS(r)->kind
@@ -393,7 +393,7 @@ static __forceinline void TagDrawSprite(CFeSpriteDef &spr, SFeIconRect &out)
 //   amount and fades with its `age` in seconds: in until 0.5 and out from 1.25 to 1.75 (DrawTrafficValues always passes 0.5);
 //   a rival's tag is a triangle when far away and `text` when near, as `enabled` and the style (positionType, from the game mode)
 //   say (ETagStyle), with a bar for the car's health and the racer's name (always for a local player). By the style it is red
-//   for a racer with a revenge due, one that has finished or one whose car is nearly gone, and orange for the one just hit.
+//   for a racer with a revenge due, a pursuer or one whose car is nearly gone, and orange for the one just hit.
 // - Draws the triangle or the text, then the money tag's name and line, the health bar, the racer's name.
 // `tags` is the CB3RacePosition, `place` the tag's place in the drawing order, `racer` whose tag it is, `viewer` the local racer who sees
 // it. `pivotX` is where the text lies: 0 = to the right of the point, 0.5 = its middle on it.
@@ -445,13 +445,13 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
     else {
         if (((CB3RacePosition *)tags)->enabled[place] == 0) {
             box = true;
-            if (z < krTagBarZ && ((CB3RacePosition *)tags)->count == 1) {
+            if (z < krTagTextZ && ((CB3RacePosition *)tags)->count == 1) {
                 box = false;
                 ((CB3RacePosition *)tags)->enabled[place] = 1;
             }
         } else {
             box = false;
-            if (krTagBarZ < z && ((CB3RacePosition *)tags)->count == 1) {
+            if (krTagTextZ < z && ((CB3RacePosition *)tags)->count == 1) {
                 box = true;
                 ((CB3RacePosition *)tags)->enabled[place] = 0;
             }
@@ -494,11 +494,11 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
         else
             col1 = g_hudManager.colourLo * kTagDim;
         col2 = kTagGrey;
-        if (age < krTagFadeOutScale) {
+        if (age < krTagFadeOutEnd) {
             if (age < 0.5f)
                 alpha = age * 2.0f;
-            if (krTagFullScale < age)
-                alpha = (krTagFadeOutScale - age) * 2.0f;
+            if (krTagFadeOutStart < age)
+                alpha = (krTagFadeOutEnd - age) * 2.0f;
             if (alpha < 0.1f)
                 alpha = 0.0f;
         } else
@@ -543,10 +543,10 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int p
             name = true;
             break;
         }
-        case TAGSTYLE_FINISHED:
+        case TAGSTYLE_PURSUER:
             if (TAG_STATE((void *)racer) == RACESTATE_FINISHED)
                 box = true;
-            if (TAG_FINISHED((void *)racer)) {
+            if (TAG_PURSUER((void *)racer)) {
                 col1 = kTagRed;
                 name = true;    // must be written in both cases
                 box = true;

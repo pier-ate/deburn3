@@ -75,8 +75,8 @@ const float krHeadingTextSize     = 25.0f;
 const float krCellTextSize        = 20.0f;
 const float krSmallIconSize       = 12.0f;
 const float krTableIndent         = 15.0f;
-const float krTrackNameShare      = 0.4f;                               // width of the first column (the player's name), of the table's
-const float krVehicleNameShare    = 0.4f;                               // and of the second (time, takedowns, money, or the partner)
+const float krFirstColumnShare      = 0.4f;                               // width of the first column (the player's name), of the table's
+const float krSecondColumnShare    = 0.4f;                               // and of the second (time, takedowns, money, or the partner)
 const float krGoalIconShare       = 0.1f;
 const float krGoalTextShare       = 0.8f;
 const float krTableMargin         = 10.0f;
@@ -116,11 +116,11 @@ const float krCellY = krTableIndent * 0.5f;                             // 0x005
 const float krTextAreaExtentX = krBoxWidth - krTableIndent * 2.0f;      // 0x00571BE8 278
 extern const float krFirstX = krTableBoxPosX + krTableIndent;           // 0x00571AA8 317
 const CVec2 kTableIconSize(64.0f, 32.0f);                               // 0x004084C0
-const float krTrackBoxWidth = krTextAreaExtentX * krTrackNameShare;     // 0x00571BC8 111.2: width of the first column
+const float krTrackBoxWidth = krTextAreaExtentX * krFirstColumnShare;     // 0x00571BC8 111.2: width of the first column
 extern const float krSecondX = krFirstX + krTrackBoxWidth;            // 0x00571B94 428.2
-const float krVehicleNameExtentPixels = krTextAreaExtentX * krVehicleNameShare; // 0x00571B6C 111.2: width of the second column
+const float krVehicleNameExtentPixels = krTextAreaExtentX * krSecondColumnShare; // 0x00571B6C 111.2: width of the second column
 const float krThirdColumnLeftXInPixels = krSecondX + krVehicleNameExtentPixels; // 0x00571B64 539.4
-const float krTableThirdExtent = krTextAreaExtentX * (1.0f - krTrackNameShare - krVehicleNameShare); // 0x00571B9C 55.6
+const float krTableThirdExtent = krTextAreaExtentX * (1.0f - krFirstColumnShare - krSecondColumnShare); // 0x00571B9C 55.6
 const float krListIconMarginXPixels = krTableBoxPosX + krTableIndent;   // 0x00571B24 317
 const float krMedalPixelWidth = krTextAreaExtentX * krGoalIconShare;    // 0x00571AF4 27.8
 const CVec2 kGoalIconSize(18.0f, 18.0f);                                // 0x004084C8
@@ -135,9 +135,9 @@ const float krUnderlineExtent = krTextAreaExtentX + krTableMargin;      // 0x005
 // The times of UpdateFrame, in seconds. A target that was just met waits 0.3, then pulses for 1.2 (the first of each pair below);
 // the whole page grows for 0.3, then swells and shrinks twice in every 1.2 (the second).
 const float krOutWindow = krGoalIconShare * 3.0f;                       // 0x00571B3C 0.3: the wait before a target pulses
-const float krHoldTime = krTrackNameShare * 3.0f;                       // 0x00571AE0 1.2: how long it pulses
+const float krHoldTime = krFirstColumnShare * 3.0f;                       // 0x00571AE0 1.2: how long it pulses
 const float krLapInDuration = krGoalIconShare * 3.0f;                   // 0x00571B98 0.3: the page's first growth
-const float krGlowTime = krTrackNameShare * 3.0f;                       // 0x00571B60 1.2: its period (two pulses)
+const float krGlowTime = krFirstColumnShare * 3.0f;                       // 0x00571B60 1.2: its period (two pulses)
 const float krInvFadeTime = 1.0f / krOutWindow;                         // 0x00571B38 3.33333, not used
 const float krInvWaitLength = 1.0f / krHoldTime;                        // 0x00571B00 0.833333
 const float krInvInSpan = 1.0f / krLapInDuration;                       // 0x00571B20 3.33333
@@ -629,7 +629,7 @@ void __stdcall BuildTargetList(int page, CB3TabbedDisplayComponent *w, int count
 
 extern UTF16 g_defaultRecordName[5];            // 0x003C83D4 L"#@|^", the name of a record nobody holds
 extern UTF16 g_feRowNames[5][9];                // 0x004688B8 "-" for the rows without a holder
-extern const int g_modeTextIds3[20];            // 0x0039FB60 the texts of the targets, five per trophy
+extern const int g_takedownTargetTextIds[20];            // 0x0039FB60 the texts of the targets, five per trophy
 void __stdcall BuildRecordTable(int count, CB3TabbedDisplayComponent *w, int rows, const unsigned short *const *cellA,
                           const unsigned short *const *cellB, const int *cars, const int *frames,
                           const unsigned short *const *texts, const unsigned short *const *titles);
@@ -860,7 +860,7 @@ void CB3TabbedDisplayComponent::BuildPage(int cur)
         const UTF16 *list[6];           // must have six entries, only five are used
         int first = cur * 5;
         for (int j = 0; j < 5; j++)
-            list[j] = g_textBank->strings[g_modeTextIds3[first + j]];
+            list[j] = g_textBank->strings[g_takedownTargetTextIds[first + j]];
         BuildTargetList(cur, this, 5, list);
         break;
     }

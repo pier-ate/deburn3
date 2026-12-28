@@ -118,12 +118,12 @@ void *volatile g_ee4Escape3[] = { &g_feFade.m_white, &g_driverStatsHiddenColour,
                                   g_driverStatsIconUV0, g_driverStatsIconUV1, &g_driverIconsTexture, &g_graphicsManager.m_font };
 static volatile int g_ee4Sink2[4];
 // 0x1D010 AllGoalsDoneFor: key=ECX, a leaf (the real body: it clobbers only EAX/EDX).
-const int g_goalCarTable[20] = { 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3 };
+const int g_goalGroupTable[20] = { 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3 };
 bool AllGoalsDoneFor(int key)
 {
     int count = 0;
     for (int i = 0; i < 20; i++) {
-        if (g_goalCarTable[i] == key && g_calculatedData.m_targetMet[i])
+        if (g_goalGroupTable[i] == key && g_calculatedData.m_targetMet[i])
             count++;
     }
     if (count >= 5)

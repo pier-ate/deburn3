@@ -51,14 +51,14 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
 
 CB3Game g_game;
 
-// ---- SetupMultiRace (0x5F4A0) / SetupSplitScreen (0x5F7B0).
-CStageBase *SetupMultiRace(CEventRequest *request);
+// ---- SetupSingleEvent (0x5F4A0) / SetupSplitScreen (0x5F7B0).
+CStageBase *SetupSingleEvent(CEventRequest *request);
 CStageBase *SetupSplitScreen(CEventRequest *request);
 #include "camera/cartables.h"
 #include "frontend/online/gameoptions.h"
 #include "world/eventdata.h"
 const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
-const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
+const int g_vehicleCategory[ONL_NUM_VEHICLES] = { 1 };
 int FindCarIndex(CgsID id)              // 0x158A60 (camera/cartables)
 {
     for (int i = 0; i < NUM_CARS; i++) {
@@ -135,7 +135,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_sink = (int)PickEventCar(g_picks, 0, &g_eventRequest, g_slot);       // 0x5F1EE: push 0; push ebx; xor ecx,ecx; mov eax,esi
     g_eventRequest.Start();                 // 0x2816b: mov eax,0x463af0
-    g_sink = SetupMultiRace(&g_eventRequest)->m_id;
+    g_sink = SetupSingleEvent(&g_eventRequest)->m_id;
     g_sink = SetupSplitScreen(&g_eventRequest)->m_id;
     g_sink = SetupCrashParty(&g_eventRequest)->m_id;
     g_sink = SetupOnlineRace(&g_eventRequest)->m_id;

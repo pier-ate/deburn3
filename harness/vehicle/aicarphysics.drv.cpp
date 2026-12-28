@@ -37,12 +37,12 @@ typedef bool (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, InitRacerSlotBase, PFN_1049A0);
 float g_breakerRandScale;               // 0x0054F46C
 extern float g_slotValue[];             // 0x00478934
-extern CSlotRecord g_slotRec[];               // 0x00478950
-extern int g_slotFlagA[];             // 0x004789F8
+extern CSlotRecord g_startRevs[];               // 0x00478950
+extern int g_revsUntilNewPattern[];             // 0x004789F8
 extern CRandom g_slotRand;                 // 0x00478A10
-extern int g_slotFlagB[];             // 0x00478A18
+extern int g_revPattern[];             // 0x00478A18
 // esc329: re-escaped g_slotTables (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape[] = { &g_frameTime, g_slotCars, &g_worldTime, g_slotRec, (void *)&CPlayerCar::GetPreRaceDrivingControls };
+void *volatile harness_escape[] = { &g_frameTime, g_slotCars, &g_worldTime, g_startRevs, (void *)&CPlayerCar::GetPreRaceDrivingControls };
 
 void CallNear105FC0(CPlayerCar *car, CRacer *nearest, float best);     // aicarphysics.p289.cpp
 extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayerCar *car, float v, void *user)
@@ -61,6 +61,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayer
     car->UpdatePlayerPlace();
     car->LeaveFullPhysics();
     ((CAICarSlots *)car)->Update((int)user);
-    StepRevEase(&g_slotRec[(int)v]);
+    StepRevEase(&g_startRevs[(int)v]);
     CPlayerCar::GetPreRaceDrivingControls(car);
 }

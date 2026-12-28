@@ -25,11 +25,11 @@
 const char *g_cfgPathPrefix = "../export/ValueDB/TrackBloom/"; // 0x003F762C
 char g_cfgPath[100] = { 0 };                             // 0x004A1E30
 
-// The three per-owner lock/buffer slots (g_memoryManager.m_menuStaticTrack, g_memoryManager.m_crashStaticTrack, g_memoryManager.m_raceStaticTrack are their first words).
+// The three per-owner lock/buffer slots (g_memoryManager.m_menuStaticTrack, g_memoryManager.m_splitStaticTrack, g_memoryManager.m_raceStaticTrack are their first words).
 static inline CLock *BloomLock()
 {
     return g_memoryManager.mode == MEMMODE_FRONT_END ? &g_memoryManager.m_menuStaticTrack
-         : g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_crashStaticTrack
+         : g_memoryManager.mode == MEMMODE_SPLIT_SCREEN ? &g_memoryManager.m_splitStaticTrack
          : &g_memoryManager.m_raceStaticTrack;
 }
 
@@ -53,7 +53,7 @@ bool __stdcall PrepareStaticTrack(CB3StaticTrack *staticTrack)
         staticTrack->m_bloomIntensity = 1.0f;
         g_valueDB->m_registry.RegisterFloat("Threshold", "Bloom Parameters", &staticTrack->m_bloomThreshold, g_cfgPath, 0.0f, 1.0f, 0, 2);
         g_valueDB->m_registry.RegisterFloat("Intensity", "Bloom Parameters", &staticTrack->m_bloomIntensity, g_cfgPath, 0.0f, 1.0f, 0, 2);
-        staticTrack->pad01[0] = 0;
+        staticTrack->m_relocated = false;
         staticTrack->m_loaded = false;
         staticTrack->m_state = STATICSTEP_QUEUE;
         // fall through
@@ -61,7 +61,7 @@ bool __stdcall PrepareStaticTrack(CB3StaticTrack *staticTrack)
         if (g_memoryManager.mode == MEMMODE_FRONT_END)
             staticTrack->m_data = g_memoryManager.m_menuStaticTrack.TryAcquire(g_memoryManager.mode);
         else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-            staticTrack->m_data = g_memoryManager.m_crashStaticTrack.TryAcquire(g_memoryManager.mode);
+            staticTrack->m_data = g_memoryManager.m_splitStaticTrack.TryAcquire(g_memoryManager.mode);
         else
             staticTrack->m_data = g_memoryManager.m_raceStaticTrack.TryAcquire(g_memoryManager.mode);
         if (!staticTrack->m_data)
@@ -75,7 +75,7 @@ bool __stdcall PrepareStaticTrack(CB3StaticTrack *staticTrack)
         if (g_memoryManager.mode == MEMMODE_FRONT_END)
             size = g_memoryManager.m_menuStaticTrack.size;
         else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-            size = g_memoryManager.m_crashStaticTrack.size;
+            size = g_memoryManager.m_splitStaticTrack.size;
         else
             size = g_memoryManager.m_raceStaticTrack.size;
         staticTrack->m_loadId = g_loadQueue.Load(path, &staticTrack->m_loaded, (void *)staticTrack->m_data, size);
@@ -90,9 +90,9 @@ bool __stdcall PrepareStaticTrack(CB3StaticTrack *staticTrack)
         return false;
     case STATICSTEP_RELOCATE:
         staticTrack->m_loadId = 0;
-        if (!staticTrack->pad01[0]) {
+        if (!staticTrack->m_relocated) {
             ((CStaticWorld *)staticTrack->m_data)->Relocate();
-            staticTrack->pad01[0] = 1;
+            staticTrack->m_relocated = true;
         }
         staticTrack->m_state = LOADSTEP_READY;
         return true;
@@ -121,7 +121,7 @@ void __stdcall ReleaseStaticTrack(CB3StaticTrack *staticTrack)
     if (g_memoryManager.mode == MEMMODE_FRONT_END)
         g_memoryManager.m_menuStaticTrack.busy = 2;
     else if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-        g_memoryManager.m_crashStaticTrack.busy = 2;
+        g_memoryManager.m_splitStaticTrack.busy = 2;
     else
         g_memoryManager.m_raceStaticTrack.busy = 2;
     UnregisterValue(&staticTrack->m_bloomThreshold);

@@ -118,7 +118,7 @@ static __forceinline bool EdgeBitSet(const CB3TrafficSystem *tw, int side, unsig
 
 static inline int LinksScripted(const CNodeLinks *l)
 {
-    return (l->m_pad0C & 1) || (l->m_pad0C & 2);
+    return (l->m_specialFlags & 1) || (l->m_specialFlags & 2);
 }
 
 static __forceinline CLaneLimits *TakeTable(CRoadNode *node, int link, CTrafficCar *car)
@@ -248,7 +248,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int side, unsigned short
     trailerId.b = 0;
     unsigned char trailerPaint = 0;
     unsigned char first, last;
-    if (m_links->m_pad0C & 2) {
+    if (m_links->m_specialFlags & 2) {
         first = 6;
         last = 7;
     } else {
@@ -276,7 +276,7 @@ __declspec(noinline) void CRoadNode::StepLink(int link, int side, unsigned short
     ring->count--;
     ring->head = (ring->head + 1 >= ring->capacity) ? 0 : ring->head + 1;
     int type = *slot;
-    if (m_links->m_pad0C & 2) {
+    if (m_links->m_specialFlags & 2) {
         *(unsigned __int64 *)&key = GetTypeInfo();
         unsigned char f = m_links->m_flags;
         if (f & 1) {
@@ -485,7 +485,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
     unsigned char trailerPaint = 0;
     int index = m_links->path[link];
     CTrafficPath *path = index == 0xFF ? 0 : &g_trafficPaths[index];
-    if (m_links->m_pad0C & 2)
+    if (m_links->m_specialFlags & 2)
         return;
     int lo, hi;
     if (pos < point) {
@@ -556,7 +556,7 @@ void CRoadNode::RunLink(int link, int pos, int point, int side, int racers, int 
         int slot = PickSlot(link, sum);
         struct { int a, b; } key;       // must stay one 8-byte local
         unsigned char paint;
-        if (m_links->m_pad0C & 2) {
+        if (m_links->m_specialFlags & 2) {
             *(unsigned __int64 *)&key = GetTypeInfo();
             paint = 0;
         } else {
@@ -736,7 +736,7 @@ void CRoadNode::AssignLinkCars(int linkIndex)
         do {
             if (endPosF < car->pathParam)
                 break;
-            if (car->exitOffset == 0) {
+            if (car->lanesToExit == 0) {
                 car->gapTable = TakeTable(node, linkIndex, car);
             } else {
                 car->gapTableSlot = 0xFF;

@@ -86,7 +86,7 @@ struct CB3FinishedScore
     short        pad96;
     int          crashTotal;            // +0x98 the event's result in dollars
     int          crashes;               // +0x9C
-    bool         finished;              // +0xA0 online Road Rage: the racer is a pursuer, in the red team (gamemodes/onlineroadrage.cpp)
+    bool         isPursuer;              // +0xA0 online Road Rage: the racer is a pursuer, in the red team (gamemodes/onlineroadrage.cpp)
     bool         retired;               // +0xA1
     bool         playerFinished;        // +0xA2 a player crossed the line
     char         padA3;
@@ -338,7 +338,7 @@ struct CScoreCombo
     // the value is merged). mask selects the GetScoreModeFlags() bits that let the value count; force
     // posts even when the racer blocks awards. this=ESI, msg=EDI, three stack arguments (ret 0xC).
     inline bool Post(int msg, int value, int mask, bool force);
-    void PostAwardC3();                 // 0x199D60 (score/combo; this=ESI)
+    void PostBoostLocked();                 // 0x199D60 (score/combo; this=ESI)
     void ScoreEvent(int event);         // 0x199E10 (score/combo; this=ECX, event=EAX)
     void PostAward(int type, int value);    // 0x199EB0 (combo.cpp; this=ESI, type=EAX, value=ECX)
 };

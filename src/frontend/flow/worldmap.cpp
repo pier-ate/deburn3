@@ -53,7 +53,7 @@ extern int   g_profileResets;           // 0x0044CFC0 (game/gameobj.cpp) the pro
 #define g_viewSlot0 IN_OBJECT(g_game, 0x28930, CViewSlot *)  // 0x004CFAD0 (view slot 0)
 
 // The car class (g_eventRequest.m_carClasses) from the class' id.
-static __forceinline int EventKindOf(CgsID id)
+static __forceinline int CarClassOf(CgsID id)
 {
     switch (id) {
     case 0x9616458830000000ui64: return VCLASS_MSCL;
@@ -151,7 +151,7 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
                     g_eventRequest.m_slot = 0;
                     g_eventRequest.m_series->type = 1;
                     g_eventRequest.m_series->id = classId;
-                    g_eventRequest.m_carClasses[0] = EventKindOf(classId);
+                    g_eventRequest.m_carClasses[0] = CarClassOf(classId);
                     ChangeState(&g_menuFlow, kMenuStateCarSelect, 0);
                     return;
                 } else {
@@ -161,7 +161,7 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
                     CgsID id = CgsIDFromString(buf);
                     g_eventRequest.m_series->type = 2;
                     g_eventRequest.m_series->id = id;
-                    g_eventRequest.m_carClasses[0] = EventKindOf(classId);
+                    g_eventRequest.m_carClasses[0] = CarClassOf(classId);
                     *(CgsID *)&g_eventRequest.m_cars[0] = id;
                     g_eventRequest.m_slot = 0;
                     ChangeState(&g_menuFlow, kMenuStateCarSelect, 0);

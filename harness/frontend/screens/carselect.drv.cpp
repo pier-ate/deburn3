@@ -58,7 +58,7 @@ int FeLobbyPageTextId(int page)
 // (b6x) g_carousel is a place in g_widgetMgr now (core/inobject.h): one plain block is enough.
 extern "C" __declspec(align(16)) char g_widgetMgrStorage[0x7640] = { 1 };
 typedef char esc527_lobby_fits[sizeof(CCarouselView) <= 0x7640 - 0x61C0 ? 1 : -1];
-const int g_carNameIds[NUM_CARS] = { 11, 12, 13 };
+const int g_carEarnedTextIds[NUM_CARS] = { 11, 12, 13 };
 void *volatile g_720B0Escape[] = { &g_carousel, &g_textBank, &g_widgetMgr };
 
 // 0xBEA70: this=ECX, slot=EAX, returns EDX:EAX.

@@ -37,8 +37,8 @@
 #define g_tourTrack IN_OBJECT(g_eventRequest, 0xe8, CgsID *)  // 0x00463BD8
 #define g_tourPairs IN_OBJECT(g_eventRequest, 0x174, bool *)  // 0x00463C64
 #define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70
-#define g_tourRaceIds IN_OBJECT(g_onlineCarId, 0, CgsID (*)[])  // 0x00463B70
-#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0
+#define g_tourCarIds IN_OBJECT(g_onlineCarId, 0, CgsID (*)[])  // 0x00463B70
+#define g_tourCarColours IN_OBJECT(g_eventRequest, 0xc0, int (*)[])  // 0x00463BB0
 
 // ONLY-MATCHING: nothing reads this variable, but without it the code of 0xB4B10 and 0xF31E0 changes in the whole-program link.
 __declspec(selectany) void *volatile g_linkEscapeTour[] = { &g_tourPairs };
@@ -55,7 +55,7 @@ __forceinline void CB3TurnBasedCrashChallenge::Clear()
     for (int i = 0; i < kTourPlayers; i++) {
         m_score[i] = 0;
         m_total[i] = 0;
-        m_count[i] = 0;
+        m_carsCrashed[i] = 0;
         m_order[i] = i;
         m_lastOrder[i] = i;
     }
@@ -85,7 +85,7 @@ bool CB3TurnBasedCrashChallenge::Prepare()
     for (int i = 0; i < kTourPlayers; i++) {
         m_score[i] = 0;
         m_total[i] = 0;
-        m_count[i] = 0;
+        m_carsCrashed[i] = 0;
         m_order[i] = i;
         m_lastOrder[i] = i;
     }
@@ -109,10 +109,10 @@ void CB3TurnBasedCrashChallenge::OnChallengeFinishDriving()
 {
     bool split = g_game.current && g_game.current == &g_special;
     m_score[m_player] = g_raceState.racerPool[0].progress.finalScore.crashTotal;
-    m_count[m_player] += g_raceState.racerPool[0].progress.finalScore.carsCrashed;
+    m_carsCrashed[m_player] += g_raceState.racerPool[0].progress.finalScore.carsCrashed;
     if (split) {
         m_score[m_player] += g_raceState.racerPool[1].progress.finalScore.crashTotal;
-        m_count[m_player] += g_raceState.racerPool[1].progress.finalScore.carsCrashed;
+        m_carsCrashed[m_player] += g_raceState.racerPool[1].progress.finalScore.carsCrashed;
     }
     m_total[m_player] += m_score[m_player];
     unsigned char turns = m_numPlayers;
@@ -165,7 +165,7 @@ void CB3TurnBasedCrashChallenge::OnChallengeRestart()
     for (int i = 0; i < kTourPlayers; i++) {
         m_score[i] = 0;
         m_total[i] = 0;
-        m_count[i] = 0;
+        m_carsCrashed[i] = 0;
         m_order[i] = i;
         m_lastOrder[i] = i;
     }
@@ -187,14 +187,14 @@ void CB3TurnBasedCrashChallenge::LoadRace()
     strcat(setup->trackPath, g_gameDataFile);
     if (g_tourPairs) {
         unsigned char player = m_player * 2;
-        setup->CarId(0) = g_tourRaceIds[player];
-        setup->colours[0] = g_tourRaceArgs[player];
+        setup->CarId(0) = g_tourCarIds[player];
+        setup->colours[0] = g_tourCarColours[player];
         player++;
-        setup->CarId(1) = g_tourRaceIds[player];
-        setup->colours[1] = g_tourRaceArgs[player];
+        setup->CarId(1) = g_tourCarIds[player];
+        setup->colours[1] = g_tourCarColours[player];
     } else {
-        setup->CarId(0) = g_tourRaceIds[m_player];
-        setup->colours[0] = g_tourRaceArgs[m_player];
+        setup->CarId(0) = g_tourCarIds[m_player];
+        setup->colours[0] = g_tourCarColours[m_player];
     }
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_game.state = GAMESTATE_NEXT_TRACK;

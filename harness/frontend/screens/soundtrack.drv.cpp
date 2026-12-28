@@ -20,10 +20,10 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
 int SongFlagsToChoice(unsigned flags);
-void ApplySongOptions();
+void RestoreSongOptions();
 void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int song);
 void __stdcall SelectSoundtrack(int index, CB3MyBurnoutSettingsEATraxPage *screen);
-void __stdcall ApplySoundtrackFlags(CB3MyBurnoutSettingsEATraxPage *screen);
+void __stdcall SaveSongOptions(CB3MyBurnoutSettingsEATraxPage *screen);
 void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen);
 void __stdcall FillSongRows(CB3MyBurnoutSettingsEATraxPage *screen);
 void LayoutSongList(CB3MyBurnoutSettingsEATraxPage *screen);
@@ -69,8 +69,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     LayoutSongList(&g_screen);                    // second call site: keeps the single-caller layout out of line
     ALIGN_UNTRUSTED_CALL(NextSoundtrack(&g_screen));   // 0x84ba0: no direct callers
     FillSongRows(&g_screen);                              // 0x837F0: push esi
-    ApplySongOptions();
-    ApplySoundtrackFlags(&g_screen);
+    RestoreSongOptions();
+    SaveSongOptions(&g_screen);
     RestartSongPreview(&g_screen, g_screen.m_soundtrack);
     SelectSoundtrack(((CMusicPreset *)g_screen.m_preset)->index, &g_screen);
 }

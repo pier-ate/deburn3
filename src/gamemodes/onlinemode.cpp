@@ -60,11 +60,11 @@ const float krPursuerStartDelay = 7.0f;
 
 // The file's own constants, in the game's order.
 const float krEventStartDelay  = 5.0f;
-const float krVoteTimeout    = 10.0f;   // how long the start waits for a hello from every player
+const float krHelloTimeout    = 10.0f;   // how long the start waits for a hello from every player
 const float krRoadRageStartDelay       = 10.0f;
-const float krLoadTimeout    = 60.0f;   // the same in the turn-based crash mode
+const float krTurnHelloTimeout    = 60.0f;   // the same in the turn-based crash mode
 const float krSyncTimeout    = 35.0f;
-const float krResendTime     = 1.0f;    // the hello is sent at the earliest this long after the wait began
+const float krMinHelloWait     = 1.0f;    // the hello is sent at the earliest this long after the wait began
 const float krPlayerLostTime = 60.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -234,7 +234,7 @@ void CModeCOnline::OnTakedown(CRacer *victim, CRacer *attacker)
         // ONLY-MATCHING: the volatile read, as in CBoostBar::Reset 0x17A3C0
         attacker->progress.boostBar.m_minFill = *(MATCH_VOLATILE float *)&g_minBoostTime * attacker->progress.boostBar.m_rate;
     } else if (!attacker->progress.boostBar.m_full) {
-        attacker->progress.combo.PostAwardC3();
+        attacker->progress.combo.PostBoostLocked();
         CBoostBar *bar = &attacker->progress.boostBar;
         bar->m_full = true;
         bar->Add(bar->m_size);
@@ -382,9 +382,9 @@ waiting :
     if (mode->m_waitForAccept) {
         timeout = 45.0f;
     } else if (mode->IsTurnBased()) {
-        timeout = krLoadTimeout;
+        timeout = krTurnHelloTimeout;
     } else {
-        timeout = krVoteTimeout;
+        timeout = krHelloTimeout;
     }
     int present = 0;
     for (int i = 0; i < g_netSession.m_numPlayers; ++i) {
@@ -465,7 +465,7 @@ bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode)
     }
     g_netSession.UpdateHostKeepAlive(1);
     if (g_netSession.IsClockStable()) {
-        if (const_cast<float &>(g_timeNow) - mode->m_waitStartTime > krResendTime) {
+        if (const_cast<float &>(g_timeNow) - mode->m_waitStartTime > krMinHelloWait) {
             if (!mode->m_helloSent) {
                 if (!g_netSession.IsGameOwner()) {
                     PostMsg0A(&g_netSession.FindPlayer(g_netSession.GetHostId())->m_helloMsg);
@@ -499,7 +499,7 @@ bool CModeCOnline::UpdateWaitCountdown()
 
 // FUNCTION: 0x0002a5d0
 // The race online, once per frame: every racer gets a start time (3 seconds, or 7 for the pursuers of the road rage, whose
-// `finished` is set from the start) and its score is updated, START opens the pause page (the race goes on), and the result is
+// `isPursuer` is set from the start) and its score is updated, START opens the pause page (the race goes on), and the result is
 // whether every local racer has finished.
 bool UpdateRacing()
 {
@@ -510,7 +510,7 @@ bool UpdateRacing()
         CRacer *racer = g_raceState.racers[racerIdx];
         float *startTime = &racer->progress.startTime;
         if (0.0f > *startTime)
-            *startTime = racer->progress.finished ? krPursuerStartDelay : krRacerStartDelay;
+            *startTime = racer->progress.isPursuer ? krPursuerStartDelay : krRacerStartDelay;
         ScoreUpdate(&racer->progress);
     }
     // CPad::PressValue(kPadStart, true), written out.
@@ -624,7 +624,7 @@ bool UpdateSendResults()
     int score;
     mode->GetGameModeScore(g_netSession.m_localPlayerId, (const CB3FinishedScore *)&g_localFinishedScore, &score);
     msg.d[11] = score;                  // +0x2C: of this event (SNetSlot::crashTotal at the receiver)
-    msg.d[12] = mode->GetTotalScore();  // +0x30: over all rounds (SNetSlot::scoreChange, which is no change but this total)
+    msg.d[12] = mode->GetTotalScore();  // +0x30: over all rounds (SNetSlot::totalScore, which is no change but this total)
     for (int i = 0; i < n; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
         if (p) {
@@ -654,7 +654,7 @@ bool UpdateSendResults()
         CRacerEndBlock *prog = &g_raceState.racers[other ? other : other]->progress.finalScore;
         SNetSlot *slot = FindPeerSlot(id);
         int score[2] = { g_localCrashScore, prog->crashTotal };     // the first racer's and the other one's
-        slot->scoreChange += score[1] - score[0];
+        slot->totalScore += score[1] - score[0];
         int old = g_localCrashScore;
         g_session->mode->IncrementTotalScore(-prog->crashTotal);
         SessionMode()->IncrementTotalScore(old);
@@ -875,10 +875,10 @@ void SyncSnapshotToSession()
     int numLocal = g_snapshot.hdr.numLocal;
     int numAIDrivers = g_snapshot.hdr.numAIDrivers;
     bool changed = false;
-    if (s->setup.numA != numLocal || s->setup.numB != numAIDrivers || 0 != s->setup.numOpponents) {
+    if (s->setup.numLocal != numLocal || s->setup.numAIDrivers != numAIDrivers || 0 != s->setup.numOpponents) {
         changed = true;
-        s->setup.numA = numLocal;
-        s->setup.numB = numAIDrivers;
+        s->setup.numLocal = numLocal;
+        s->setup.numAIDrivers = numAIDrivers;
         s->setup.numOpponents = 0;
     }
     if (SNAPID(&s->setup.track) != SNAPID(&g_snapshot.hdr.trackLo)) {
@@ -1044,7 +1044,7 @@ int __stdcall PlaceByScore(int score, int playerId)
             if (!slot) {
                 entries[count].m_key = g_playerScore[i];
             } else {
-                entries[count].m_key = slot->scoreChange;
+                entries[count].m_key = slot->totalScore;
                 if (entries[count].m_key < 0) {
                     entries[count].m_key = g_playerScore[i];
                 }

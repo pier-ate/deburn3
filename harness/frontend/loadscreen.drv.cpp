@@ -49,7 +49,7 @@ extern "C" char g_specialStorage[0x1C0];
 char g_specialStorage[0x1C0];
 #pragma comment(linker, "/alternatename:?g_special@@3VCStageBase@@A=_g_specialStorage")
 int g_recordsKind;                           // 0x0044D670
-const int g_goalCarTable[20] = { 1, 2 };
+const int g_goalGroupTable[20] = { 1, 2 };
 static void (*volatile g_ldClob)();
 static void *volatile g_ldSink;
 
@@ -74,8 +74,8 @@ bool HudLoadSignTextures() { g_ldClob(); return false; }
 void CSpriteView::Reset() { g_ldSink = this; g_ldClob(); }
 // Flag tables FindNewAwards reads (0x44D4B8.. the copy of the unlocked tables).
 SProfileUnlocks g_profileCopyB;
-#define g_tourRaceArgs IN_OBJECT(g_eventRequest, 0xc0, int (*)[16])  // 0x00463BB0
-void *volatile g_ldEscFlags[] = { &g_profileCopyB, g_tourRaceArgs };
+#define g_tourCarColours IN_OBJECT(g_eventRequest, 0xc0, int (*)[16])  // 0x00463BB0
+void *volatile g_ldEscFlags[] = { &g_profileCopyB, g_tourCarColours };
 // 0x1BDB0 FindNewTargetGroup (cup=ECX, unused EDX, profile on the stack, ret 4).
 int g_ldShift;
 int __fastcall FindNewTargetGroup(int cup, int unusedEdx, int unusedStack)

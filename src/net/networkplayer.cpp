@@ -98,11 +98,11 @@ static __forceinline CNetPlayer *MsgPlayer(CNetSession *session, int id)
 }
 
 // FUNCTION: 0x000fd7d0 HandleConnectStamp
-// The player has got our first message (the player id is the header's `ack`, as in HandleSnapHeaderDelivered): the two consoles
+// The player has got our first message (the player id is the header's `receiverId`, as in HandleSnapHeaderDelivered): the two consoles
 // are connected. The session argument is not used; the game reads g_netSession.
 void HandleConnectStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
 {
-    CNetPlayer *player = MsgPlayer(&g_netSession, msg->ack);
+    CNetPlayer *player = MsgPlayer(&g_netSession, msg->receiverId);
     if (player && player->m_natState == NATSTATE_FOUND) {
         player->m_natState = NATSTATE_CONNECTED;
         player->m_live = true;
@@ -345,10 +345,10 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
     diff.row[3].v = rel.row[3].v;
     MatrixAxisAngle(&diff, &axis, &angle, &pos);
     if (angle < 2.0f) {
-        __m128 right, up, at;
+        __m128 left, up, at;
         CMatrix step;
-        right = a.row[0].v;
-        step.row[0].v = _mm_sub_ps(b.row[0].v, right);
+        left = a.row[0].v;
+        step.row[0].v = _mm_sub_ps(b.row[0].v, left);
         up = a.row[1].v;
         step.row[1].v = _mm_sub_ps(b.row[1].v, up);
         at = a.row[2].v;
@@ -359,7 +359,7 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
         step.row[1] *= t;
         step.row[2] *= t;
         step.row[3] *= t;
-        r.row[0].v = _mm_add_ps(right, step.row[0].v);
+        r.row[0].v = _mm_add_ps(left, step.row[0].v);
         r.row[1].v = _mm_add_ps(up, step.row[1].v);
         r.row[2].v = _mm_add_ps(at, step.row[2].v);
         r.row[3].v = _mm_add_ps(aPos.v, step.row[3].v);
@@ -619,7 +619,7 @@ static __forceinline void ClearInputTables(CNetPlayer *player)
     }
     int *cnt = &player->m_eventSendsLeft;
     if (*cnt <= 0) {
-        player->m_eventHeartbreaker = false;
+        player->m_eventCrashbreakerPickup = false;
         player->m_eventScoreStealer = false;
         player->m_eventUsedCrashBreaker = 0;
         player->m_explodedTraffic = 0xff;
@@ -1151,7 +1151,7 @@ struct SPoseTail
     int           powerslide;
     unsigned char crashed;
     unsigned char goodStart, boostStart;
-    unsigned char usedCrashBreaker, heartbreaker, scoreStealer, inactive;   // DealWithShuntsAndSlams event flags
+    unsigned char usedCrashBreaker, crashbreakerPickup, scoreStealer, inactive;   // DealWithShuntsAndSlams event flags
     char          pad1b[0x24 - 0x1b];
     unsigned char byOther;             // which side of the contact the local racer is
     char          pad25[3];
@@ -1196,7 +1196,7 @@ struct SPoseTailPack
     unsigned char        explodedTraffic;              // +0x0C
     char                 pad0d[3];
     int                  powerslide;              // +0x10 (1 / 2)
-    unsigned char        crashed, goodStart, boostStart, usedCrashBreaker, heartbreaker, scoreStealer, inactive;  // +0x14 flag bytes
+    unsigned char        crashed, goodStart, boostStart, usedCrashBreaker, crashbreakerPickup, scoreStealer, inactive;  // +0x14 flag bytes
     char                 pad1b;
     const unsigned char *eventFlagsA;              // +0x1C
     const unsigned char *eventFlagsB;              // +0x20
@@ -1787,7 +1787,7 @@ void CNetPlayer::SendCarPose()
     tail.eventFlagsA = m_eventFlagsA;
     tail.eventFlagsB = m_eventFlagsB;
     tail.usedCrashBreaker = m_eventUsedCrashBreaker;
-    tail.heartbreaker = m_eventHeartbreaker;
+    tail.crashbreakerPickup = m_eventCrashbreakerPickup;
     tail.scoreStealer = m_eventScoreStealer;
     tail.inactive = *(unsigned char *)&LOCAL_RACER.progress.active == 0;
     tail.racerSlot = ((CRacer *)m_race)->progress.slot;
@@ -2050,7 +2050,7 @@ static __forceinline void NetSlam(bool flag, CRacer *racer, CRaceProgress *other
 
 // FUNCTION: 0x00102810
 // The events that come with a player's car message. Each is sent several times, so after one the next five messages are
-// not looked at: `usedCrashBreaker` the player set off his crashbreaker (it goes off here too); `heartbreaker` he took the pickup that
+// not looked at: `usedCrashBreaker` the player set off his crashbreaker (it goes off here too); `crashbreakerPickup` he took the pickup that
 // blows up the others, so our car crashes and explodes; `scoreStealer` he took ours (message and sound). Then the
 // contact with another racer that the message names (ENetContact).
 void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
@@ -2063,7 +2063,7 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
             ((CNetVObj *)p->m_car)->S08(0);
             cooldown = 5;
         }
-        if (tail->heartbreaker) {
+        if (tail->crashbreakerPickup) {
             CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
             int idx = g_raceState.racerPool[0].progress.slot;
             CrashStartCall(g_crashActionDirector, (CSlotCar *)a, idx, 0, 0);
@@ -2164,14 +2164,14 @@ struct SResultRec
     char           pad96[2];
     int            crashTotal;            // +0x98
     char           pad9c[4];
-    unsigned char  finished, retired, playerFinished;    // +0xA0
+    unsigned char  isPursuer, retired, playerFinished;    // +0xA0
 };
 
 // The results as they are sent (message type 0xC, 0x30 bytes).
 struct SResultMsg
 {
     unsigned char  m_tag;           // +0x00 (1 on write)
-    unsigned char  finished, retired, playerFinished;    // +0x01
+    unsigned char  isPursuer, retired, playerFinished;    // +0x01
     int            finishReason;            // +0x04
     float          time;            // +0x08
     float          bestLapTime;            // +0x0C
@@ -2193,7 +2193,7 @@ void PackResult(SResultMsg *m, const SResultRec *r)
 {
     SResultMsg *d = m;
     d->m_tag = 1;
-    d->finished = r->finished;
+    d->isPursuer = r->isPursuer;
     d->retired = r->retired;
     d->playerFinished = r->playerFinished;
     d->finishReason = r->finishReason;
@@ -2213,7 +2213,7 @@ void PackResult(SResultMsg *m, const SResultRec *r)
 // The reverse: unpacks a message into a racer's results (record EAX, message ECX); all but finishReason.
 void UnpackResult(const SResultMsg *m, SResultRec *r)
 {
-    r->finished = m->finished;
+    r->isPursuer = m->isPursuer;
     r->retired = m->retired;
     r->playerFinished = m->playerFinished;
     r->time = m->time;
@@ -2593,7 +2593,7 @@ void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 
         msg->f2c |= 1;
     if (tail->usedCrashBreaker)
         msg->f2c |= 0x20;
-    if (tail->heartbreaker)
+    if (tail->crashbreakerPickup)
         msg->f2c |= 0x40;
     if (tail->inactive)
         msg->f2c |= 0x80;
@@ -2641,7 +2641,7 @@ struct SPoseTailFull
     unsigned char explodedTraffic;             // +0x0C
     char          pad0d[3];
     int           powerslide;             // +0x10
-    unsigned char crashed, goodStart, boostStart, usedCrashBreaker, heartbreaker, scoreStealer, inactive;     // +0x14
+    unsigned char crashed, goodStart, boostStart, usedCrashBreaker, crashbreakerPickup, scoreStealer, inactive;     // +0x14
     char          pad1b[0x24 - 0x1b];
     unsigned char byOther;             // +0x24
     char          pad25[3];
@@ -2676,7 +2676,7 @@ bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, 
         tail->goodStart = 0;
         tail->boostStart = 0;
         tail->usedCrashBreaker = 0;
-        tail->heartbreaker = 0;
+        tail->crashbreakerPickup = 0;
         tail->scoreStealer = 0;
         tail->inactive = 0;
         if (msg->f2c & 4)
@@ -2694,7 +2694,7 @@ bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, 
         if (msg->f2c & 0x20)
             tail->usedCrashBreaker = 1;
         if (msg->f2c & 0x40)
-            tail->heartbreaker = 1;
+            tail->crashbreakerPickup = 1;
         if (msg->f2c & 0x80)
             tail->inactive = 1;
         if (msg->f2d & 0x80) {

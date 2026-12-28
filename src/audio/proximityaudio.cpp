@@ -64,7 +64,7 @@ void CProximityAudio::Update()
         const CVec4 &reach = racer->At() * 20.0f;      // must be a reference; the sum below is overwritten, in the game too
         seg[1].v = _mm_add_ps(pos->v, reach.v);
         const CCarEntity *slotCar = g_slotCars[racer->progress.slot].car;
-        seg[1].v = _mm_add_ps(pos->v,(racer->Right() * (slotCar->m_steerAngle * 0.1f)).v);
+        seg[1].v = _mm_add_ps(pos->v,(racer->Left() * (slotCar->m_steerAngle * 0.1f)).v);
         seg[0].y += 5.0f;
         seg[1].y += 15.0f;
         SQueryHit hit;

@@ -115,10 +115,10 @@ extern inline __declspec(noinline) float CRandom::Float()   // w24a: the real le
 extern "C" __declspec(dllexport) void HarnessEntry_ai_004(char *ai, CAIBehaviour *b, int op)
 {
     if (op == 0) {
-        ((CAIBehaviour *)(ai + 0x1b70))->StartFlash(1);
+        ((CAIBehaviour *)(ai + 0x1b70))->StartHornSignal(1);
         return;
     }
-    b->UpdateFlash();
+    b->UpdateHornSignal();
     if (b->m_state == 2 && b->TryAttack())
         g_sink = 1;
     g_sink = b->m_state;

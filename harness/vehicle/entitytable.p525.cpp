@@ -21,10 +21,10 @@ static float RtF(float x) { return x + (float)g_p525rt; }
 static int RtI(int x) { return x + g_p525rt; }
 
 // Tuning values the game reads from .data (dynamic initialisers so LTCG cannot fold them).
-extern float g_blastRangeB;           // 0x003EBE84
-extern float g_blastRangeA;           // 0x003EBE88
-extern float g_blastForceB;            // 0x003EBE8C
-extern float g_blastForceA;            // 0x003EBE90
+extern float g_blastRangeNarrow;           // 0x003EBE84
+extern float g_blastRangeWide;           // 0x003EBE88
+extern float g_blastForceNarrow;            // 0x003EBE8C
+extern float g_blastForceWide;            // 0x003EBE90
 extern int g_blastDirs;                 // 0x003EBE94
 extern float g_blastDebrisScale;      // 0x003EBE98
 extern float g_blastSpinScale;        // 0x003EBE9C
@@ -85,13 +85,13 @@ void CSlotCar::FireAirRamWithDirection(int a, float b, void *c)
 void IgniteVehicle(const CPartVec3 *target, CVehicle *car)
 {
     SCarDamage *s = car->m_damage;
-    int *t = (int *)s->partTarget;
+    int *t = (int *)s->explosionPos;
     t[0] = ((const int *)target)[0];
     t[1] = ((const int *)target)[1];
     t[2] = ((const int *)target)[2];
     float time = g_worldTime;
     s->pending |= 0x18;
-    s->partTargetTime = time;
+    s->explosionTime = time;
     car->m_damage->pointMask |= 0xF0;
     s->pending &= 0xF9;
     if (2 != s->level) {

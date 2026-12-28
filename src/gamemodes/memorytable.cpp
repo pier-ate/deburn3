@@ -20,7 +20,7 @@
 extern "C" void __stdcall XPhysicalFree(void *address);
 #include "gamemodes/saveflow.h"
 
-static const CgsID kSaveFlowIdle = 0x93CB4D00AA95607Fui64;
+static const CgsID kMasterIdle = 0x93CB4D00AA95607Fui64;
 #include "gamemodes/memorytable.h"
 #include "core/inobject.h"
 #include "game/b3game.h"
@@ -49,7 +49,7 @@ static inline int TryAcquireInline(CLock &lock, int id)
 void CB3MemCardMasterFSM::Init(int context, const CStateEntry *table, CStateClock *clock)
 {
     CStateMachine::Init(context, table, clock);
-    CState *next = FindState(kSaveFlowIdle);
+    CState *next = FindState(kMasterIdle);
     if (m_current != next) {
         OnLeave(next, 0);
         CState *prev = m_current;
@@ -232,8 +232,8 @@ int CB3MemoryManagerXBox::GetOwnerValue(int type, int index)
         return 0;
     int m = mode;
     if (mode == MEMMODE_SPLIT_SCREEN) {
-        if (m_crashSharedCarData.owner < 0 || m_crashSharedCarData.owner == m)
-            return m_crashSharedCarData.value;
+        if (m_splitSharedCarData.owner < 0 || m_splitSharedCarData.owner == m)
+            return m_splitSharedCarData.value;
         return 0;
     }
     if (m_raceSharedCarData.owner < 0 || m_raceSharedCarData.owner == m)

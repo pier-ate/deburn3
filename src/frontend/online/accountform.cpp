@@ -228,7 +228,7 @@ void CB3CreateAccount1MenuPage::Update()
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
-                w.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
+                w.SetAllowableCharacters(TEXT_LETTERS_NAME);
                 w.SetTextUtf8(s->m_account->name, false);
                 w.m_maxLength = 0x11;
                 return;
@@ -237,7 +237,7 @@ void CB3CreateAccount1MenuPage::Update()
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
-                w.SetAllowableCharacters(TEXT_LETTERS_MAIL);
+                w.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
                 g_widgetMgr.m_onScreenKeyboard.m_masked = true;
                 w.SetTextUtf8(s->m_account->password, false);
                 w.m_maxLength = 0x11;
@@ -247,7 +247,7 @@ void CB3CreateAccount1MenuPage::Update()
                 if (g_widgetMgr.m_vSelect.m_active)
                     g_widgetMgr.m_vSelect.Release();
                 w.Show(true, 0);
-                w.SetAllowableCharacters(TEXT_LETTERS_MAIL);
+                w.SetAllowableCharacters(TEXT_LETTERS_PASSWORD);
                 g_widgetMgr.m_onScreenKeyboard.m_masked = true;
                 w.SetTextUtf8(s->m_confirm, false);
                 w.m_maxLength = 0x11;
