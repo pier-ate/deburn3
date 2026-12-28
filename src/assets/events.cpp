@@ -370,7 +370,7 @@ int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
                     status = 1;
             } else {
                 CVehicle *veh = FindEventVehicle(e);
-                if (veh && veh->m_10 != 0 && EventResult(profile, e) != 3)
+                if (veh && veh->m_carToWin != 0 && EventResult(profile, e) != 3)
                     status = 1;
                 else if (status == 0)
                     status = 4;

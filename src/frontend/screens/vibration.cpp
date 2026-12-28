@@ -89,7 +89,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
         body[0].m_choiceDisabled = 0;
         body[0].shortened = 0;
         header = (SMenuHeader *)&m_cursor;
-        header->columns = 1;
+        header->numRows = 1;
     } else {
         for (player = 0; player < 4; player++) {
             body[player].title = g_textBank->strings[player + 0xA8];
@@ -99,9 +99,9 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool x)
             body[player].shortened = 0;
         }
         header = (SMenuHeader *)&m_cursor;
-        header->columns = 4;
+        header->numRows = 4;
     }
-    header->count = 0;
+    header->row = 0;
     g_widgetMgr.m_vOptionsSelect.OpenList(header, 240.0f, body);
 #undef body
     if (x) {

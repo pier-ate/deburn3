@@ -802,7 +802,7 @@ end:
 
         CVehicle *ev = FindEventVehicle(e->index);
         if (!w.m_isCrashJunction && ev && icon != 0x3E &&
-            (ev->m_10 != 0 && icon != 0x3B || ev->kind == 2 && icon == 0x38)) {
+            (ev->m_carToWin != 0 && icon != 0x3B || ev->kind == 2 && icon == 0x38)) {
             CVec4 colour = g_feFade.m_white;
             colour.w = 0.0f;
             if (!e->badge)
@@ -1142,7 +1142,7 @@ int CB3SatNavComponent::CountEvents(int region, int slot)
             CVehicle *vehicle = FindEventVehicle(i);
             if (!vehicle)
                 continue;
-            if (vehicle->m_10 != 0 && ProfileEntryState(profile, 0x386, i) != 3)
+            if (vehicle->m_carToWin != 0 && ProfileEntryState(profile, 0x386, i) != 3)
                 m_numWithCar[s]++;
             else if (vehicle->kind == 2 && ProfileEntryState(profile, 0x386, i) < 1)
                 m_numWithCar[s]++;
@@ -1179,7 +1179,7 @@ int CB3SatNavComponent::CountEvents(int region, int slot)
                 ++m_numGold[s];
             CVehicle *vehicle = FindVehicle(i);
             if (vehicle) {
-                if (vehicle->m_10 != 0)
+                if (vehicle->m_carToWin != 0)
                     m_numWithCar[s]++;
             }
         }
@@ -3824,7 +3824,7 @@ void CB3SatNavComponent::BuildEventSlots()
         locked = g_calculatedData.m_crashUnlocked[entry] == 0;
     if (isVehicle || !veh || locked)
         return;
-    if (!((veh->m_10 != 0 && status != 3) || (veh->kind == 2 && status <= 0)))
+    if (!((veh->m_carToWin != 0 && status != 3) || (veh->kind == 2 && status <= 0)))
         return;
     m_countSlot.panel = g_feFade.m_texDict.Alloc(root, l11);
     CFeSpriteDef *badge = g_feFade.m_texDict.Alloc(root, l12);

@@ -5,8 +5,8 @@
 
 struct SMenuHeader                      // 4 bytes
 {
-    unsigned short count;               // +0x00
-    unsigned short columns;             // +0x02 (1 for the 0x8D590 screen)
+    unsigned short row;                 // +0x00 the selected row (OpenList keeps the header as a CFeListPos)
+    unsigned short numRows;             // +0x02 (1 for the 0x8D590 screen)
 };
 
 struct SMenuBody                        // 0x14 bytes

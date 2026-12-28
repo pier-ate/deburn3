@@ -145,8 +145,8 @@ bool CB3OnlineGameCreateOptionsPage::Activate()
     Utf8ToUnicode(m_nameUtf8, m_nameText, 0x20);
     Utf8ToUnicode(m_passwordUtf8, m_passwordText, 0x11);
     SMenuHeader *header = (SMenuHeader *) & m_row;
-    header->count = 0;
-    header->columns = 4;
+    header->row = 0;
+    header->numRows = 4;
     SetMenuBody(&m_bodies[0], g_textBank->strings[0x3B9], m_nameText, 1, 2);
     m_bodies[0].shortened = (int) m_nameItemText;
     SetMenuBody(&m_bodies[1], g_textBank->strings[0x3BA], m_passwordText, 1, 2);

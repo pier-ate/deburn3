@@ -56,7 +56,7 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
     CONV_STACK(body);
     ONL_ALIGNED_FRAME();
     g_onlSink[3] = (int)header;
-    g_onlSink[11] = header->columns;
+    g_onlSink[11] = header->numRows;
     g_beF[0] = centreX;
     XmmBusy1();
     g_beF[1] = centreX;

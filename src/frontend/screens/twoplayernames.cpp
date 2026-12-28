@@ -126,8 +126,8 @@ bool __stdcall NameEntryActivate(void *screen)
     CopyName(view->name[0], g_playerNames[0], 9);
     CopyName(view->name[1], g_playerNames[1], 9);
     SMenuHeader *header = (SMenuHeader *)((char *)screen + 0x48);   // view->header; ONLY-MATCHING: through `screen`
-    header->count = 0;
-    header->columns = 3;
+    header->row = 0;
+    header->numRows = 3;
     SetMenuBody(&view->body[0], g_textBank->strings[420], view->name[0], 1, 1);
     SetMenuBody(&view->body[1], g_textBank->strings[421], view->name[1], 1, 1);
     SetMenuBody(&view->body[2], g_textBank->strings[286], 0, 0, 0);

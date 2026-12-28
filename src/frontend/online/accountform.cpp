@@ -163,8 +163,8 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool flag)
     s->text[2][i] = 0;
     Utf8ToUnicode(s->account->email, s->text[3], 0x40);
     SMenuHeader *header = (SMenuHeader *)&s->count;
-    header->count = 0;
-    header->columns = 7;
+    header->row = 0;
+    header->numRows = 7;
     FillBody(&s->body[0], g_textBank->strings[0x3CE], s->text[0], 1, 2, 0);
     FillBody(&s->body[1], g_textBank->strings[0x3CF], s->text[1], 1, 2, 0);
     FillBody(&s->body[2], g_textBank->strings[0x3D0], s->text[2], 1, 2, 0);

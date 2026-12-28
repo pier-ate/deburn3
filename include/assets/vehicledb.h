@@ -16,7 +16,7 @@ struct CVehicleInfo
 struct CVehicle                         // 0x40 bytes
 {
     char          pad00[0x10];
-    CgsID         m_10;                 // +0x10 0 = the vehicle cannot be won (what the id names is not known)
+    CgsID         m_carToWin;           // +0x10 0 = this event wins no car (probably the car's id; only tested against 0)
     char          pad18[0x30 - 0x18];
     int           kind;                 // +0x30 2 = a series for points (the same record as series.h's CSeriesInfo)
     CVehicleInfo *info;                 // +0x34
