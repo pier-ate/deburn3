@@ -6,7 +6,7 @@
 #include "core/defs.h"                  // CgsID
 #include "frontend/feheap.h"            // CFeWidget
 #include "assets/events.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "core/vec2.h"
 #include "core/vec4.h"
 #include "cg1/uilist.h"                 // SUiItemList

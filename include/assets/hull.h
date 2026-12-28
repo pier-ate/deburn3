@@ -3,7 +3,9 @@
 #ifndef ASSETS_HULL_H
 #define ASSETS_HULL_H
 
-struct CHullVec                         // 16 bytes; w is the plane distance for planes
+struct CMatrix;
+
+struct CHullVec                      // 16 bytes; w is the plane distance for planes
 {
     float x, y, z, w;
 
@@ -34,13 +36,14 @@ struct CHull
     CHullVec      *planes;              // +0x04 one per triangle
     CHullVec      *verts;               // +0x08
     CHullEdge     *edges;               // +0x0C
-    void          *f10;                 // +0x10 the bones that move each vertex, only in the hull of a car that deforms (CSkinData::weights, assets/skin.h)
-    int            f14;                 // +0x14 bit 1: f10 is there (CSkinData::flags)
+    void          *weights;                 // +0x10 the bones that move each vertex, only in the hull of a car that deforms (CSkinData::weights, assets/skin.h)
+    int            flags;                 // +0x14 bit 1: weights is there (CSkinData::flags)
     unsigned char  numVerts;            // +0x18
     unsigned char  numTris;             // +0x19
     unsigned char  numEdges;            // +0x1A
 
     void MakeBox(const CHullVec &mn, const CHullVec &mx);   // 0x00156510 (this=EAX, mn=EDX, mx=ECX)
+    void DrawDebug(const CMatrix *model, bool labels);      // 0x00156D50 (this=ESI, model=EAX, ret 4): the edges
 };
 
 // Unit axis directions (0x004130C0, 16 bytes apart).

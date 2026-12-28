@@ -51,7 +51,7 @@ const float krLineWidth      = 1.9f;
 #include "profile/calculateddata.h"
 #include "camera/cartables.h"           // g_carIds
 #include "frontend/fetext.h"            // FormatTime, FormatDistance
-#include "assets/vehicledb.h"           // FindCrashEventIndex
+#include "assets/progressiondata.h"     // FindCrashEventIndex
 #include "assets/events.h"              // FindTrackIndex
 #include "game/savegame.h"              // g_progress
 #include "profile/records.h"            // SRecords (BuildPage's record tables)
@@ -259,8 +259,8 @@ bool CB3TabbedDisplayComponent::Setup(int mode, int idLow, int idHigh, int selec
     m_0B = false;
     CVec4 colour = g_feFade.m_white;
     m_pulseTime = -1.0f;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
-    CGt2dFrame *root = FeAddRootInline(&((CGt2dFrame *)g_feFade.m_texDict.m_textureId)->kids, parent);
+    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
+    CGt2dFrame *root = FeAddRootInline(&((CGt2dFrame *)g_feFade.m_texDict.m_rootNode)->kids, parent);
     m_root = root;
     colour.w = 0.0f;            // it starts invisible
     root->colour = colour;
@@ -545,7 +545,7 @@ void CB3TabbedDisplayComponent::SelectPrev()
         Select(index - 1);
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
@@ -562,7 +562,7 @@ void CB3TabbedDisplayComponent::SelectNext()
         Select(index + 1);
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);

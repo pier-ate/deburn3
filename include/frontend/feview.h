@@ -17,8 +17,8 @@ struct CSpeedBlurSettings
 };
 
 #define g_feView IN_OBJECT(g_graphicsManager.m_currentView, 0, CViewCamera **)  // 0x004D6520 the current view (cg1/viewcamera.h)
-#define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentView2, 0, SBlurView **)  // 0x004D6524 its effects (render/blurview.h)
-extern CVec2 g_feViewHeader;                    // 0x00409710 (0.5, 0.5)
+#define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentBlurView, 0, SBlurView **)  // 0x004D6524 its effects (render/blurview.h)
+extern CVec2 g_feBlurCentre;                    // 0x00409710 (0.5, 0.5)
 
 // 0x1C6F30 HudEndBatch (render2d/batch2d, app/racetask.h): closes the 2D batch.
 void HudEndBatch();

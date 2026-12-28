@@ -47,7 +47,7 @@ void CB3ControllerRemovedComponent::Init()
     m_disabled = false;
     for (char i = 0; i < 2; i++) {
         m_label[i] = 0;
-        m_frame[i] = 0;
+        m_textBackground[i] = 0;
         m_texts[i][0] = 0;
     }
 }
@@ -84,7 +84,7 @@ void CB3ControllerRemovedComponent::UpdateFrame(int arg)
 }
 
 // FUNCTION: 0x000c2ed0
-// Removes everything. p[-2] is the black field (m_frame) that belongs to the text *p; the loop must have this form.
+// Removes everything. p[-2] is the black field (m_textBackground) that belongs to the text *p; the loop must have this form.
 void CB3ControllerRemovedComponent::Reset()
 {
     CONV_STACK_THIS();
@@ -124,12 +124,12 @@ static __forceinline void EntryFormatInt(const int *value, UTF16 *dst, const UTF
 void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char pad)
 {
     int layer = m_layer + 1;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     CVec2 extent;                       // only x is used, but it must be a CVec2
     extent.x = krMenuInnerMaxX - 40.0f;
     CVec2 pos(50.0f, (float)slot * 135.0f + 105.0f);
     m_label[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
-    m_frame[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
+    m_textBackground[slot] = (CFeSprite *)g_feFade.m_texDict.Alloc(root, layer);
     // The widget itself, for its text parameters per controller.
     struct SBadgeView { char pad[0x20]; CFeTextBoxParams params[2]; };
 #define all (((SBadgeView *)this)->params)
@@ -159,7 +159,7 @@ void CB3ControllerRemovedComponent::CreateEntry(unsigned char slot, char pad)
     const CVec2 &margin = g_controllerMessageMargin;
     // m_label[slot] must be read at each use
     CVec2 size = m_label[slot]->size + margin * 2.0f;
-    m_frame[slot]->Place(m_label[slot]->pos - margin, CVec2(0.0f, 0.0f), size, black, Draw2DSprite);
+    m_textBackground[slot]->Place(m_label[slot]->pos - margin, CVec2(0.0f, 0.0f), size, black, Draw2DSprite);
 #undef all
 }
 
@@ -170,8 +170,8 @@ void CB3ControllerRemovedComponent::FreeEntry(unsigned char slot)
     if (m_label[slot]) {
         g_feFade.m_texDict.Free(layer, m_label[slot]);
         m_label[slot] = 0;
-        g_feFade.m_texDict.Free(layer, m_frame[slot]);
-        m_frame[slot] = 0;
+        g_feFade.m_texDict.Free(layer, m_textBackground[slot]);
+        m_textBackground[slot] = 0;
     }
 }
 
@@ -179,7 +179,7 @@ void CB3ControllerRemovedComponent::FreeEntry(unsigned char slot)
 // A half-transparent black rectangle over the whole screen.
 void CB3ControllerRemovedComponent::MakeBackdrop()
 {
-    int root = g_feFade.m_texDict.m_textureId;      // must be a local
+    int root = g_feFade.m_texDict.m_rootNode;      // must be a local
     CFeSprite *s = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_backdrop = s;
     CVec4 black;

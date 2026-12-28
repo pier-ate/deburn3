@@ -51,8 +51,8 @@ void AudioAttachEffects(void *, void *) {}
 void RwAudioFree(void *, int, int) {}
 
 // ---- hardware-voice parameters (the port never hands out hardware voices: port/rw/audio/rwasound.cpp), 3D
-// PORT 0x001F5A30 RwHandleRelease
-void RwHandleRelease(int) {}
+// PORT 0x001F5A30 RwMixLevelsDestroy
+void RwMixLevelsDestroy(int) {}
 // PORT 0x001FBBB0 RwSoundGetParam
 int RwSoundGetParam(void *, int, int, int) { return 0; }
 // PORT 0x001FBB40 RwSoundSetParam

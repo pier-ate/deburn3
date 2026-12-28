@@ -34,7 +34,7 @@
 #include "app/feloadtask.h"
 #include "frontend/screenmgr.h"
 #include "frontend/carpictures.h"
-#include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView.m_slotB
+#include "frontend/widgetmgr.h"         // g_widgetMgr.m_carView.m_visibleSlot
 #include "audio/musicplayer.h"
 #include "game/b3game.h"
 #include "app/appstate.h"
@@ -228,8 +228,8 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
             if (stopA)
                 m.StopAll();
             if (cur != MUSICMODE_SILENT && stopB) {
-                if (m.IsIdle() || !m.IsReady()) {
-                    m.Restart();
+                if (m.NeedsNewSong() || !m.IsSongAllowed()) {
+                    m.ChooseNextSong();
                     restarted = true;
                 }
                 if (m.m_noSongForMode)
@@ -244,8 +244,8 @@ static __forceinline void MusicSetModeFwd(CMusicPlayer &m, int mode)
     }
     if (cur == MUSICMODE_PRE_RACE) {
         m.StopDjStream();
-        if (!restarted && (!m.m_isBuiltIn || m.m_isIdle || !m.IsReady()))
-            m.Restart();
+        if (!restarted && (!m.m_isBuiltIn || m.m_needsNewSong || !m.IsSongAllowed()))
+            m.ChooseNextSong();
         m.m_state = MUSICSTATE_WAIT_SONG;
     }
 }
@@ -381,7 +381,7 @@ void CB3FrontEnd::Render()
     if (g_feFade.m_screen == &g_screenMgr.m_carSelect || g_feFade.m_screen == &g_screenMgr.m_myBurnoutRewardsCar ||
         g_feFade.m_screen == &g_screenMgr.m_carAward ||
         (g_feFade.m_screen == &g_screenMgr.m_awardPresentation && g_screenMgr.m_awardPresentation.m_flag))
-        RenderFrontEndWorld(&g_world, g_widgetMgr.m_carView.m_slotB);
+        RenderFrontEndWorld(&g_world, g_widgetMgr.m_carView.m_visibleSlot);
 }
 
 // FUNCTION: 0x00014d80

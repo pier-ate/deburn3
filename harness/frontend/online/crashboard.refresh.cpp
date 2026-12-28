@@ -100,8 +100,8 @@ bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, 
 // 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[15] = 3; }
 // The board tables 0x96BA0 fills (owned by other TUs).
-// SFeCell, SFeStyle, SFeStep: frontend/online/boardinput.h (esc491)
-SFeStep g_feBoardCells[9][5];
+// SFeBoardTrack, SFeStyle, SFeBoardCell: frontend/online/boardinput.h (esc491)
+SFeBoardCell g_feBoardCells[9][5];
 CFeTextRecord g_feBoardRecords[9][5];
 SFeGrid g_feBoardGrid;
 char g_feBoardBars[16];

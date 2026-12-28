@@ -147,7 +147,7 @@ bool BlurSetup(int player, SBlurParams *p)
         look.row[1].v = view.r1;
         look.row[2].v = view.r2;
         look.row[3].v = view.r3;
-        NormaliseLook(&look);
+        InvertRigid(&look);
         q.v = TransformPoint(look, oldPos).v;
         if (!(0.0f >= dt))
         {

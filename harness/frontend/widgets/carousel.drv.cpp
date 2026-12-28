@@ -88,7 +88,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec2 *pivot, const CVec4 *colou
 SProfileRecord *g_profile;                  // 0x44CFBC
 #include "profile/calculateddata.h"
 CB3ProfileCalculatedData g_calculatedData;   // 0x0044CFC8 (o5x: its address is taken in the game: a store through a pointer may change it)
-void *volatile g_escape4E0[] = { &g_vehicleList, &g_calculatedData, &g_carousel, &g_widgetMgr.m_carView.m_slotB, g_feShowCars };
+void *volatile g_escape4E0[] = { &g_vehicleList, &g_calculatedData, &g_carousel, &g_widgetMgr.m_carView.m_visibleSlot, g_feShowCars };
 
 
 CB3CarouselComponent g_w4E0;
@@ -120,7 +120,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int dt)
     x->CB3CarouselComponent::Release();
     x->BeginStepBack();
     LayoutClassName(x);
-    r += FeLobbyPageTextId(dt);
+    r += FeVehicleClassTextId(dt);
     CgsID id = ((CgsID)r << 32) | (unsigned)dt;
     if (FeVehicleAvailable(id)) r += 16;
     r += FeVehicleIndexInClass(id, dt != 0);

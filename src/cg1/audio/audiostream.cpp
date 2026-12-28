@@ -20,13 +20,13 @@ __forceinline void CAudioStream::ApplyPause(bool pause)
             if (pause) {
                 IDirectSoundStream_Pause(m_stream, DSSTREAMPAUSE_PAUSE);
                 m_state = STREAM_PAUSED;
-                m_flags &= ~STREAMF_PAUSE;
+                m_flags &= ~STREAMF_RESUME;
                 return;
             }
             IDirectSoundStream_Pause(m_stream, DSSTREAMPAUSE_RESUME);
             m_state = STREAM_PLAYING;
         }
-        m_flags &= ~STREAMF_PAUSE;
+        m_flags &= ~STREAMF_RESUME;
     }
 }
 
@@ -37,7 +37,7 @@ __forceinline void CAudioStream::ApplyStop()
             IDirectSoundStream_FlushEx(m_stream, 0, DSSTREAMFLUSHEX_ASYNC);
             m_flags |= STREAMF_FLUSHED;
         }
-        m_flags &= ~(STREAMF_PAUSE | STREAMF_HELD);
+        m_flags &= ~(STREAMF_RESUME | STREAMF_HELD);
         if (m_state >= STREAM_OPENING && m_state <= STREAM_DECODER)
             m_flags |= STREAMF_STOPPED;
         else
@@ -213,7 +213,7 @@ void CAudioStream::Init(BYTE *buffer, CFileDevice *fileDevice, int bufferSize)
     m_group = 0;
     m_playStart = 0;
     m_dataStart = 0;
-    m_rate = 0;
+    m_packetTime = 0;
     m_state = STREAM_IDLE;
     m_file = NULL;
     m_decoder = NULL;
@@ -323,13 +323,13 @@ bool CAudioStream::Play(const char *path, int song, int offset)
         m_state = STREAM_STARTING;
         memset(m_packetStatus, 0, sizeof(m_packetStatus));
         m_packetsDone = 0;
-        m_playPos = 0;
+        m_bytesRead = 0;
         SetPaused(true);
         WMAXMOFileHeader header;
         m_decoder->GetFileHeader(&header);
         format.wFormatTag = WAVE_FORMAT_PCM;
         format.wBitsPerSample = 16;
-        m_rate = 0x1f4000 / header.dwSampleRate;
+        m_packetTime = 0x1f4000 / header.dwSampleRate;
         m_duration = header.dwDuration;
         format.nSamplesPerSec = header.dwSampleRate;
         format.nChannels = (WORD)header.dwNumChannels;
@@ -366,7 +366,7 @@ bool CAudioStream::Close()
         Stop();
     m_format = NULL;
     m_entry = NULL;
-    m_rate = 0;
+    m_packetTime = 0;
     if (m_state == STREAM_DECODER)
         goto closing;
     if (m_file != NULL && m_file->Poll() == FILESTATE_BUSY)
@@ -389,12 +389,12 @@ void CAudioStream::SetPaused(bool pause)
 // FUNCTION: 0x001ce9f0
 // ApplyPause written out per arm: both arms' flushed tests share one `clear:` block (the game's
 // `and [mem]`), and a stream not in a pausable state skips straight to the final state store.
-// Lets the stream play; while a flush is under way STREAMF_PAUSE asks Update to do it afterwards. The gotos must stay: the game's
+// Lets the stream play; while a flush is under way STREAMF_RESUME asks Update to do it afterwards. The gotos must stay: the game's
 // branches meet in these places.
 void CAudioStream::Resume()
 {
     if (m_flags & STREAMF_FLUSHED) {
-        m_flags |= STREAMF_PAUSE;
+        m_flags |= STREAMF_RESUME;
         if (!(m_state == STREAM_PLAYING || m_state == STREAM_PAUSED || m_state == STREAM_STARTING ||
               m_state == STREAM_PRIMING) || (m_flags & STREAMF_HELD))
             goto done;
@@ -402,7 +402,7 @@ void CAudioStream::Resume()
             goto clear;
         IDirectSoundStream_Pause(m_stream, DSSTREAMPAUSE_PAUSE);
         m_state = STREAM_PAUSED;
-        m_flags &= ~STREAMF_PAUSE;
+        m_flags &= ~STREAMF_RESUME;
         goto done;
     }
     m_flags &= ~STREAMF_HELD;
@@ -414,7 +414,7 @@ void CAudioStream::Resume()
         m_state = STREAM_PLAYING;
     }
 clear:
-    m_flags &= ~STREAMF_PAUSE;
+    m_flags &= ~STREAMF_RESUME;
 done:
     m_state = STREAM_PLAYING;
 }
@@ -454,8 +454,8 @@ int CAudioStream::Update()
                 return CountFreePackets();
             }
             m_flags &= ~STREAMF_FLUSHED;
-            if (m_flags & STREAMF_PAUSE) {
-                m_flags &= ~STREAMF_PAUSE;
+            if (m_flags & STREAMF_RESUME) {
+                m_flags &= ~STREAMF_RESUME;
                 Resume();
             } else {
                 SetPaused(true);
@@ -507,7 +507,7 @@ int CAudioStream::Update()
                     m_stream->Process(&packet, NULL);
                     m_packetsQueued++;
                 }
-                m_playPos = SetFilePointer(m_handle, 0, NULL, FILE_CURRENT) - m_dataStart;
+                m_bytesRead = SetFilePointer(m_handle, 0, NULL, FILE_CURRENT) - m_dataStart;
                 m_stream->GetStatus(&streamStatus);
                 ++count;
             }

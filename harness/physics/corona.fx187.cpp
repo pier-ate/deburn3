@@ -8,4 +8,4 @@
 static void (*volatile g_fp187)();
 static void *volatile g_escape187;
 // 0x40AE0 (ret 4).
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_escape187 = m; g_fp187(); }
+void __stdcall InvertRigid(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_escape187 = m; g_fp187(); }

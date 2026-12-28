@@ -22,7 +22,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 
-const float krBarScale = 0.6f;
+const float krBarGapShare = 0.6f;
 
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
@@ -55,12 +55,12 @@ const float krItemGap       = 2.0f;
 const float krSlideShare    = 0.9f;
 const float krSlideDistance = 320.0f;
 const float krHalfWay       = 0.5f;
-const float krBarTravel     = 640.0f;
+const float krBarWidth     = 640.0f;
 const float krFullAlpha     = 1.0f;
 const float krNoTime        = 0.0f;
 
 const CVec2 kBarBorder(4.0f, 4.0f);                                     // 0x00408AF0
-const float krHighlightRatio = krBarScale;                              // 0x00572188 0.6
+const float krHighlightRatio = krBarGapShare;                              // 0x00572188 0.6
 const float krSelectCursorPaddingPixels = krHighlightRatio * 18.0f + kBarBorder.x; // 0x00572148 14.8
 const float krItemWindow = 1.0f - krSlideShare;                         // 0x005721AC 0.1
 const float krInvItemSpan = 1.0f / krItemWindow;                        // 0x00572150 10
@@ -146,7 +146,7 @@ void CB3VSelectComponent::MoveBar(float t)
     float half = 0.0f;
     t = (endGap - startGap) * t + startGap;     // from here on the gap itself
     float diff = t - endGap;
-    float width = diff + krBarTravel;
+    float width = diff + krBarWidth;
     float x = diff * -0.5f;
     if (m_centred)
         half = item->size.x * 0.5f;
@@ -279,9 +279,9 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float selectedH, 
     int l2 = layer + 2;
     int l3 = layer + 3;
     int textLayer = layer + 1;
-    m_glowTime = 0.4f;
+    m_menuFadeTime = 0.4f;
     m_maxTextWidth = maxWidth;
-    m_glowFading = false;
+    m_menuFadingOut = false;
     m_fromRight = fromRight;
     m_x = x;
     m_hiddenX = fromRight ? x + 320.0f : x - 320.0f;
@@ -291,7 +291,7 @@ bool CB3VSelectComponent::Setup(float x, float y, float itemH, float selectedH, 
     m_items = items;
     m_shown = -1;
     m_selectedHeight = selectedH;
-    CGt2dFrame *root = FrameAddChild((CGt2dFrame *)g_feFade.m_texDict.m_textureId);
+    CGt2dFrame *root = FrameAddChild((CGt2dFrame *)g_feFade.m_texDict.m_rootNode);
     m_root = (CFeSpriteDef *)root;
     // must go through the member, not `root`
     CGt2dFrame *r = (CGt2dFrame *)m_root;
@@ -413,7 +413,7 @@ static __forceinline void C558SlideOut(CB3VSelectComponent *w, const float &t, i
 
 // FUNCTION: 0x000f1410 ?UpdateFrame@CB3VSelectComponent@@
 // Slot 0, the per-frame update: slides the lines in and out, with StartSlide (m_slideTime) or while the screen opens and
-// closes. While it is shown: fades the whole menu out or in (m_glowTime, m_glowFading), and when the player moves to
+// closes. While it is shown: fades the whole menu out or in (m_menuFadeTime, m_menuFadingOut), and when the player moves to
 // another line plays the sound, redraws the old and the new line, moves the bar and flashes the line (m_pulseTime).
 // The order of the arms, and the x written out in each arm, must stay.
 void CB3VSelectComponent::UpdateFrame(int arg)
@@ -501,22 +501,22 @@ void CB3VSelectComponent::UpdateFrame(int arg)
         // the whole menu fades out or in within 0.4 s
         CVec4 rootColour = g_feFade.m_white;    // the alpha is set below
         float alpha;                        // first the time, then the alpha
-        alpha = m_glowTime;
-        if (m_glowFading) {
+        alpha = m_menuFadeTime;
+        if (m_menuFadingOut) {
             alpha -= dt;
-            m_glowTime = alpha;
+            m_menuFadeTime = alpha;
             if (alpha <= 0.0f) {
                 alpha = 0.0f;
-                m_glowTime = alpha;
+                m_menuFadeTime = alpha;
             } else {
                 alpha *= krInvFontScaleX;
             }
         } else {
             alpha += dt;
-            m_glowTime = alpha;
+            m_menuFadeTime = alpha;
             if (alpha >= 0.4f) {
                 alpha = 1.0f;
-                m_glowTime = 0.4f;
+                m_menuFadeTime = 0.4f;
             } else {
                 alpha *= krInvFontScaleX;
             }

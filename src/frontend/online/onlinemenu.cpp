@@ -46,7 +46,7 @@ static __forceinline void SetItem(CMenuItem *item, const unsigned short *text, b
 
 // FUNCTION: 0x000a6140 ?Activate@CB3OnlineMenuPage@@
 // Called by the online flow states at 0x6E90A, 0x6EA8D and 0x6EAE1. Builds the menu (the sixth entry only
-// while there are players met before, which g_numFriends counts), shows the player to friends as online again and leaves any lobby
+// while there are players met before, which g_numRecentPlayers counts), shows the player to friends as online again and leaves any lobby
 // game still open. Every entry must be filled through SetItem.
 bool CB3OnlineMenuPage::Activate()
 {
@@ -63,7 +63,7 @@ bool CB3OnlineMenuPage::Activate()
     SetItem(&m_items[2], g_textBank->strings[TEXT_LOBBY_SELECT], false);
     SetItem(&m_items[3], g_textBank->strings[TEXT_ONLINE_RECORDS], false);
     SetItem(&m_items[4], g_textBank->strings[TEXT_NEWS], false);
-    if (g_numFriends > 0)
+    if (g_numRecentPlayers > 0)
         SetItem(&m_items[5], g_textBank->strings[TEXT_OPTION_PLAYERS], false);
     else
         SetListPos(&m_list, 0, m_list.count - 1);

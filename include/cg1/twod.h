@@ -73,8 +73,8 @@ struct CFeHeapLayer;
 struct CSpriteView;
 struct CVec4;
 void Set2DPrimitive(int prim);                                       // 0x001C6A20 (prim=ESI)
-void Set2DStateA(int index);                                        // 0x001C8470 (index=ESI)
-void Set2DStateB(int index);                                        // 0x001C83D0 (index=ESI)
+void Set2DTextureAddress(int index);                                        // 0x001C8470 (index=ESI)
+void Set2DTextureFilter(int index);                                        // 0x001C83D0 (index=ESI)
 unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev);        // 0x001C6320 (rec=EDI, prev=EDX)
 unsigned Pack2DColour(const CVec4 *c);                              // 0x001C6920 (c=ECX)
 // 0x001C6660: totalSize=ECX, nodeCount=EDX, the rest on the stack (ret 0x10). Must keep nodeCount as

@@ -37,7 +37,7 @@ bool CB3ImageRowComponent::Setup(const float *colours, int count, const int *ids
     m_active = true;
     m_0B = false;
     m_count = count;
-    int parent = g_feFade.m_texDict.m_textureId;
+    int parent = g_feFade.m_texDict.m_rootNode;
     const CVec2 *pos = (const CVec2 *)places, *pivot = (const CVec2 *)pivots, *size = (const CVec2 *)sizes;
     const CVec2 *uv0 = (const CVec2 *)uvFrom, *uv1 = (const CVec2 *)uvTo;
     const CVec4 *colour = (const CVec4 *)colours;

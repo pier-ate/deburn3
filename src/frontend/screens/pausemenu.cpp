@@ -132,7 +132,7 @@ bool CB3PausePage::Activate(bool online, bool slideIn)
         v->m_items[5].text = g_textBank->strings[TEXT_CHANGE_VOICE_OUTPUT];
         v->m_items[5].disabled = false;
         v->m_items[5].isNew = false;
-        v->m_items[6].text = g_textBank->strings[g_buddyClient.m_state == BUDDYSTATE_6 ? TEXT_APPEAR_ONLINE : TEXT_APPEAR_OFFLINE];
+        v->m_items[6].text = g_textBank->strings[g_buddyClient.m_state == BUDDYSTATE_HIDDEN ? TEXT_APPEAR_ONLINE : TEXT_APPEAR_OFFLINE];
         v->m_items[6].disabled = false;
         v->m_items[6].isNew = false;
         v->m_list.pos = count;
@@ -406,7 +406,7 @@ void CB3PausePage::UpdateRetirePrompt(int player)
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -417,9 +417,9 @@ void CB3PausePage::UpdateRetirePrompt(int player)
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -439,7 +439,7 @@ void CB3PausePage::UpdateLeavePrompt(int player)
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -450,9 +450,9 @@ void CB3PausePage::UpdateLeavePrompt(int player)
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -472,7 +472,7 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -487,9 +487,9 @@ void CB3PausePage::UpdateStartAgainPrompt(int player)
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -512,7 +512,7 @@ void CB3PausePage::UpdateEndSessionPrompt(int player)
         g_widgetMgr.m_messageBox.DoRelease();
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -524,9 +524,9 @@ void CB3PausePage::UpdateEndSessionPrompt(int player)
         g_feFade.m_startFlag = true;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -632,15 +632,15 @@ void ToggleOnlinePresence(CB3PausePage *screen)
     int pos = list->pos;
     g_widgetMgr.m_vSelect.Release();
     int text;
-    if (BUDDYSTATE_6 == g_buddyClient.m_state) {
+    if (BUDDYSTATE_HIDDEN == g_buddyClient.m_state) {
         g_buddyClient.m_state = BUDDYSTATE_ONLINE;
         BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
-        BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
+        BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
         text = TEXT_APPEAR_OFFLINE;
     } else {
-        g_buddyClient.m_state = BUDDYSTATE_6;
+        g_buddyClient.m_state = BUDDYSTATE_HIDDEN;
         BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
-        BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_presence, &g_buddyClient, 0);
+        BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_hasHeadset, &g_buddyClient, 0);
         text = TEXT_APPEAR_ONLINE;
     }
     view->m_items[6].text = g_textBank->strings[text];

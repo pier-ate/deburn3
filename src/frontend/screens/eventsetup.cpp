@@ -284,9 +284,9 @@ void CB3SingleEventGameOptionsPage::UpdateMenu()
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 SfxPlayInline(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 SfxPlayInline(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -300,7 +300,7 @@ void CB3SingleEventGameOptionsPage::UpdateMenu()
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 SfxPlayInline(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
                 SfxPlayInline(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -405,7 +405,7 @@ void CB3SingleEventGameOptionsPage::UpdateScroll()
         g_widgetMgr.m_vOptionsSelect.SetItem(row, *value, krItemTextCentreX[type]);
     if (!g_sfx.m_verticalStarted) {      // CSfxPlayer::PlayVertical inlined
         g_sfx.m_verticalStarted = true;
-        if (g_sfx.m_enabled)
+        if (g_sfx.m_inGame)
             SfxPlayInline(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
         else
             SfxPlayInline(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);

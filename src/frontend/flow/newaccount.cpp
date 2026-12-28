@@ -126,7 +126,7 @@ void CB3OnlineCreateAccountState::OnMessage(int msg, int a, int b, int c)
         case CFeFade::RESULT_KEYBOARD_LEFT:
             switch (s->m_screen) {
             case SCREEN_OTHER_NAME:
-                NAMESCREEN->CloseCursor();
+                NAMESCREEN->CloseKeyboard();
                 break;
             case SCREEN_SECOND_PAGE:
                 DOBSCREEN->FinishEmail();

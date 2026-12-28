@@ -12,7 +12,7 @@ class CBuddyList
 {
 public:
     int GetPresence(const char *name, const char **presence);
-    int IsJoinable(const char *name, bool *joinable);
+    int PlaysSameGame(const char *name, bool *joinable);
 };
 
 static void (*volatile g_p5Clob)();
@@ -95,7 +95,7 @@ int CBuddyClient::Accept(const char *name, BuddyDoneT done, void *user)
     BuddyApiRespond(m_ref, name, 0, BuddyRespondCallback, this);
     return BuddyTranslateError(BuddyRosterJoinGame(entry, 0, 0));
 }
-// 0x1BE940 GetPresence / 0x1BE970 IsJoinable: name=EAX, this=ECX, out on the stack, ret 4.
+// 0x1BE940 GetPresence / 0x1BE970 PlaysSameGame: name=EAX, this=ECX, out on the stack, ret 4.
 // esc357: the game body's shape (peerjoin.cpp: find through this+0x118 first, then the getter); the sink
 // form (1 << this) had this on the stack, ret 8.
 static const char *P5BuddyPresence(void *b) { g_p5Esc[0] = b; g_p5Clob(); return (const char *)g_p5Sink[8]; }
@@ -110,7 +110,7 @@ int CBuddyList::GetPresence(const char *name, const char **presence)
     *presence = P5BuddyPresence(buddy);
     return 0;
 }
-int CBuddyList::IsJoinable(const char *name, bool *joinable)
+int CBuddyList::PlaysSameGame(const char *name, bool *joinable)
 {
     BuddyRosterT *buddy = BuddyApiFind(*(BuddyApiRefT **)((char *)this + 0x118), name);
     if (buddy == 0)

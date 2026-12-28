@@ -18,7 +18,7 @@ void CFrameTimer::Init(float stepMs, float maxBehindMs)
     m_stepTicks = (__int64)(freq.QuadPart * stepMs * 0.001f);
     QueryPerformanceFrequency(&freq);
     m_maxBehind = (__int64)(freq.QuadPart * maxBehindMs * 0.001f);
-    m_pending     = -1;
+    m_stepsDone     = -1;
     m_bonusFrames = 0;
 }
 
@@ -41,13 +41,13 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
     __int64 now = ReadTicks();
     __int64 behind;
     if (!m_paused) {
-        m_pending += m_lastFrames;
-        if (m_pending > 0) {
+        m_stepsDone += m_lastFrames;
+        if (m_stepsDone > 0) {
             // ONLY-MATCHING: equal arms, no code comes out of the condition
             __int64 last = m_lastCount.QuadPart;
             __int64 passed = this ? now - last : now - last;
-            AddTo(m_accum, passed);
-            behind = m_accum - m_stepTicks * m_pending;
+            AddTo(m_ticksPassed, passed);
+            behind = m_ticksPassed - m_stepTicks * m_stepsDone;
         } else {
             m_lastCount.QuadPart = now;
             m_lastFrames = minFrames;
@@ -68,8 +68,8 @@ int CFrameTimer::Update(int minFrames, int maxFrames)
             if (m_paused)
                 goto done;              // paused: no time to give up, and m_lastFrames stays
             __int64 kept = m_stepTicks * (maxFrames - minFrames);
-            SubFrom(m_accum, behind);
-            AddTo(m_accum, kept);
+            SubFrom(m_ticksPassed, behind);
+            AddTo(m_ticksPassed, kept);
         }
     }
     if (!m_paused)
@@ -85,7 +85,7 @@ done:
             frames += extra;
         else
             frames += extra;
-        m_accum += m_stepTicks * extra;
+        m_ticksPassed += m_stepTicks * extra;
     }
     m_bonusFrames = 0;
     return frames;

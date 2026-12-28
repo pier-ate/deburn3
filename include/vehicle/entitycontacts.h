@@ -83,7 +83,7 @@ struct CVehicleBank;                    // the whole entity table with its pools
 // 0x00114E60 (table=ESI): lists, for each racer, the crashed traffic cars closer than 16 m.
 void BuildNearLists(CVehicleBank *table);
 
-// qsort comparator (0x00110AD0, stack arguments, caller-pop). Despite the name the order is ascending.
+// qsort comparator (0x00110AD0, stack arguments, caller-pop).
 int __cdecl CompareFloatsAscending(const float *a, const float *b);
 
 // 0x00111140 (table=EAX): calls slot 1 (Release) of every object in the table's six pools.

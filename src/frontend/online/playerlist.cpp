@@ -10,8 +10,8 @@
 #include "core/consts/frametime.h"
 
 // The size of the headset icon; no arrow is drawn here.
-const float krArrowIconWidth  = 21.0f;
-const float krArrowIconHeight = 14.0f;
+const float krHeadsetIconWidth  = 21.0f;
+const float krHeadsetIconHeight = 14.0f;
 const float krTableTextHeight = 24.0f;
 
 #include "core/consts/objectaxes.h"
@@ -31,7 +31,7 @@ const float krTableTextHeight = 24.0f;
 #include "core/inobject.h"
 #include "audio/sfxplayer.h"
 #include "frontend/online/playerlist.h"
-#include "frontend/online/lobbyroom.h"              // CloseEntryWidgets
+#include "frontend/online/lobbyroom.h"              // ClosePlayerList
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
@@ -56,8 +56,8 @@ const float krMenuRowHeight     = 34.0f;
 const float krColumnGap         = 1.0f;
 const float krHeadingTextHeight = 24.0f;
 
-extern const CVec2 kClosePanelAnchor(48.0f, 112.0f);                    // 0x00405AA0
-extern const CVec2 kClosePanelSize(544.0f, 288.0f);                     // 0x00405AA8
+extern const CVec2 kTablePanelAnchor(48.0f, 112.0f);                    // 0x00405AA0
+extern const CVec2 kTablePanelSize(544.0f, 288.0f);                     // 0x00405AA8
 const float krActionsXInPixels = krMenuPageCentreX;                     // 0x0056F1AC 320
 const float krRoomActionMenuMiddleY = krTilePixels * 16.0f;             // 0x0056F140 256
 const CVec2 kPanelAnchor(48.0f, 112.0f);                                // 0x00405AB0
@@ -80,10 +80,10 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
 
 #include <stddef.h>
 
-// FUNCTION: 0x000ab850?OnlineFriendsActivate@@YA_NPAX@Z
+// FUNCTION: 0x000ab850?OnlinePlayersActivate@@YA_NPAX@Z
 // Makes PLAYERS the current screen (not the friends list): text buffers for the players met last, the title widgets and the
 // first state.
-bool OnlineFriendsActivate(void *screen)
+bool OnlinePlayersActivate(void *screen)
 {
     CB3OnlinePlayersMenuPage *page = (CB3OnlinePlayersMenuPage *)screen;
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -110,14 +110,14 @@ bool OnlineFriendsActivate(void *screen)
     text = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
     page->m_unusedText = text;
-    for (int i = 0; i < g_numFriends; i++)
+    for (int i = 0; i < g_numRecentPlayers; i++)
         Utf8ToUnicode(g_recentPlayers.names[(unsigned char)i], page->m_names[i], 0x10);
     g_widgetMgr.m_background.Open(0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     page->LayoutTable();
     g_widgetMgr.m_onScreenKeyboard.Prepare();
-    SetListPos(&page->m_nameList, 0, g_numFriends);
+    SetListPos(&page->m_nameList, 0, g_numRecentPlayers);
     page->m_state = CB3OnlinePlayersMenuPage::STATE_PLAYERS;
     page->CloseWidgets();
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_OPTION_PLAYERS]);
@@ -203,7 +203,7 @@ void CB3OnlinePlayersMenuPage::UpdateKeyboard()
         g_sfx.PlayKbMove();
     } else if (in->menu.rep[kMenuAccept].pressed) {
         CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
-        w.PressKey(w.m_page);
+        w.PressKey(w.m_selectedKey);
         g_sfx.PlayKbSelect();
     } else if (in->menu.rep[kMenuLeftTrigger].pressed) {
         g_widgetMgr.m_onScreenKeyboard.SelectShift();
@@ -254,7 +254,7 @@ void CB3OnlinePlayersMenuPage::CloseWidgets()
     }
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();
-    g_widgetMgr.m_table.PrepareSplitBackground(&kClosePanelAnchor, &g_feTextBoxSize, &kClosePanelSize, &m_table);
+    g_widgetMgr.m_table.PrepareSplitBackground(&kTablePanelAnchor, &g_playerTablePivot, &kTablePanelSize, &m_table);
     g_widgetMgr.m_table.FitToText();
 }
 
@@ -358,18 +358,18 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
         bar.m_0B = false;
         bar.m_list = &m_nameList;
         bar.m_shown = -1;
-        bar.m_firstCell = 1;
+        bar.m_firstLine = 1;
         bar.m_table = g_widgetMgr.m_table.m_text;
     }
-    bool changed = g_buddyClient.m_kicked;          // set by the library's event callback
-    g_buddyClient.m_kicked = false;
+    bool changed = g_buddyClient.m_changed;          // set by the library's event callback
+    g_buddyClient.m_changed = false;
     if (changed)
         LayoutTable();
     if (nav->menu.rep[kMenuUp].pressed && m_nameList.pos) {
         m_nameList.pos--;
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
@@ -379,7 +379,7 @@ void CB3OnlinePlayersMenuPage::UpdatePlayerList()
         m_nameList.pos++;
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
@@ -485,9 +485,9 @@ void CB3OnlinePlayersMenuPage::PollFriendRequestPrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, true);
     if (result == ANSWER_YES) {
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -570,9 +570,9 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, !OnlineIsController());
     if (result == ANSWER_YES) {
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -652,7 +652,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
     t->m_tableCols[COL_REQUEST].size = krTableTextHeight;
     t->m_tableCols[COL_REQUEST].gap = 7.0f;
     t->m_tableCols[COL_REQUEST].flexible = false;
-    t->m_tableCols[COL_HEADSET].size = krArrowIconWidth;
+    t->m_tableCols[COL_HEADSET].size = krHeadsetIconWidth;
     t->m_tableCols[COL_HEADSET].gap = 10.0f;
     t->m_tableCols[COL_HEADSET].flexible = false;
     t->m_tableCols[COL_NAME].flexible = false;
@@ -734,19 +734,19 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
         t->m_requestIcons[i].pivot = CVec2(0.5f, 0.5f);
     }
     // The headset icon: white, with its pivot on the left edge.
-    t->m_messageIcon.size = CVec2(krArrowIconWidth, krArrowIconHeight);
+    t->m_headsetIcon.size = CVec2(krHeadsetIconWidth, krHeadsetIconHeight);
     {
         CVec4 white;
         white.x = 1.0f;
         white.y = 1.0f;
         white.z = 1.0f;
         white.w = 1.0f;
-        t->m_messageIcon.colour = white;
+        t->m_headsetIcon.colour = white;
     }
-    t->m_messageIcon.texture = g_lobbyIconsTexture;
-    t->m_messageIcon.uv0 = g_iconRects[4].uv0;
-    t->m_messageIcon.uv1 = g_iconRects[4].uv1;
-    t->m_messageIcon.pivot = CVec2(0.0f, 0.5f);
+    t->m_headsetIcon.texture = g_lobbyIconsTexture;
+    t->m_headsetIcon.uv0 = g_iconRects[4].uv0;
+    t->m_headsetIcon.uv1 = g_iconRects[4].uv1;
+    t->m_headsetIcon.pivot = CVec2(0.0f, 0.5f);
 
     // The grid of cell callbacks.
     for (int row = 0; row < ROWS; row++) {
@@ -767,7 +767,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
                 t->m_cells[row][col].record = &t->m_extraCaption;
             } else if (col == COL_REQUEST) {
                 bool asked = false;
-                if (g_buddyClient.m_connected && row - 1 < g_numFriends)
+                if (g_buddyClient.m_connected && row - 1 < g_numRecentPlayers)
                     WasAskedAsFriend(g_recentPlayers.names[(unsigned char)(row - 1)], &asked);
                 if (!asked) {
                     t->m_cells[row][col].draw = 0;
@@ -779,7 +779,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
                 t->m_cells[row][col].record = &t->m_requestIcons[row - 1];
             } else if (col == COL_HEADSET) {
                 int headset = 0;
-                if (g_buddyClient.m_connected && row - 1 < g_numFriends) {
+                if (g_buddyClient.m_connected && row - 1 < g_numRecentPlayers) {
                     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, g_recentPlayers.names[(unsigned char)(row - 1)]);
                     if (entry)
                         headset = BuddyRosterPresence(entry);
@@ -791,7 +791,7 @@ void CB3OnlinePlayersMenuPage::LayoutTable()
                     t->m_cells[row][col].draw = (PTableCellCb)DrawFeIcon;
                     t->m_cells[row][col].measure = (PTableCellCb)FeGetIconSize;
                 }
-                t->m_cells[row][col].record = &t->m_messageIcon;
+                t->m_cells[row][col].record = &t->m_headsetIcon;
             } else if (col == COL_NAME) {
                 t->m_cells[row][col].draw = (PTableCellCb)DrawFeCellFitB;
                 t->m_cells[row][col].measure = (PTableCellCb)FeGetCellTextSize;
@@ -874,6 +874,6 @@ void CB3OnlinePlayersMenuPage::AddItem(int value, bool disabled, int textId)
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 #include "core/vec2init.h"
-CVec2 g_feTextBoxSize(0.0f, 0.0f);                       // 0x004A3080 the pivot of the table, no size
+CVec2 g_playerTablePivot(0.0f, 0.0f);                       // 0x004A3080 the pivot of the table
 CVec2 g_playerMenuPanelPivot(0.0f, 0.0f);                           // 0x004A3088
 // ==== end of data ====

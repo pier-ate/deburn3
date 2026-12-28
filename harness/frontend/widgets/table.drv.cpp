@@ -26,17 +26,6 @@ static volatile float g_sink;
 static void (*volatile g_clob9)();
 static volatile int g_sink9[8];
 static volatile float g_sinkF9[4];
-// 0x1C3380: text and out on the stack, index=EDI, ret 8; returns out (8-aligned frame in the game).
-// The real bodies (they are leaves that touch only XMM0/XMM1, so the caller keeps XMM2+ across them).
-struct CFeTextMetric { float a, b, c; };
-struct CFeTextLayout
-{
-    char           pad0[8];
-    int            lines;               // +0x08
-    int            cols;                // +0x0C
-    CFeTextMetric *rows;                // +0x10
-    CFeTextMetric *colv;                // +0x14
-};
 // 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink9[5] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"

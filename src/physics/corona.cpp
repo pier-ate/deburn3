@@ -363,7 +363,7 @@ void CB3EffectsManager::Construct()
         s.count = s.config->count;
         s.blendMode = s.config->blendMode;
         *(float *)&s.pointSize = s.config->size * 1.75f;
-        *(int *)&s.fadeHeight = *(const int *)&s.config->fadeDistance;    // the float's bits, copied through a register
+        *(int *)&s.fadeDistance = *(const int *)&s.config->fadeDistance;    // the float's bits, copied through a register
     }
     for (int i = 0; i < 6; i++)
         trails[i].Init(i);
@@ -2146,18 +2146,18 @@ void __stdcall FxHitContact(CB3EffectsManager *fx, CCollidingPair *pair)
     case SLOTTYPE_LOOSE_PROP:
         switch (s->m_type) {
         case SLOTTYPE_LOOSE_PROP: {
-            float t = pair->m_t;
+            float t = pair->m_impulse;
             break;
         }
         case SLOTTYPE_PART:
-            HitCarSound(s->m_car, pair->m_t);
+            HitCarSound(s->m_car, pair->m_impulse);
             break;
         default:
             break;
         }
         break;
     case SLOTTYPE_PART: {
-        float t = pair->m_t;
+        float t = pair->m_impulse;
         break;
     }
     default:
@@ -3242,7 +3242,7 @@ void DrawCarLightGlow(CB3EffectsManager *fx, SCarDefinition *car, unsigned char 
     CMatrix m;
     for (int i = 0; i < 4; i++)
         m.row[i].v = car->m.row[i].v;
-    NormaliseLook(&m);
+    InvertRigid(&m);
     CVec4 a;
     a.v = TransformPoint(m, fx->m_anchor).v;
     float len = a.NormaliseLength();

@@ -41,7 +41,7 @@ public:
 
     CMenuItem  m_items[8];              // +0x04 the reasons
     CFeListPos m_list;                  // +0x44 pos, count
-    const unsigned short *m_title;      // +0x48 the player's name in UTF-16, the second half of the title
+    const unsigned short *m_personaText;      // +0x48 the player's name in UTF-16, the second half of the title
     const char *m_persona;              // +0x4C the same in UTF-8, for the report
     int        m_state;                 // +0x50 EState
     int        m_mode;                  // +0x54 EMode: which reasons the list has

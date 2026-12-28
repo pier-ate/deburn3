@@ -120,7 +120,7 @@ bool CInput::MenuBack(char player) { g_ssSink[16] = player; MenuSink(6, (int)thi
 bool CInput::MenuUp(char player) { g_ssSink[16] = player; MenuSink(2, (int)this); return g_ssSink[18] != 0; }
 bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)this); return g_ssSink[19] != 0; }
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 // 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL (as in crashselect.drv.cpp).
 bool CInput::MenuAccept(char player)
 {

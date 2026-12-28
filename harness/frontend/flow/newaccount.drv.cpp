@@ -75,7 +75,7 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
     g_sink[14] = x - y;
 }
 // 0x92140: this=EAX.
-void CB3OnlineDupNameMenuPage::CloseCursor() { g_sink[7] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
+void CB3OnlineDupNameMenuPage::CloseKeyboard() { g_sink[7] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
 // 0x90C50: this=EAX.
 void CB3CreateAccount2MenuPage::OnKeyboardDone() { g_sink[8] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
 // 0x90EB0: this=EAX.

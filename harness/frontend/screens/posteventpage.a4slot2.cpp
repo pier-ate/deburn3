@@ -19,7 +19,7 @@ static void *volatile g_a4Esc[8];
 SFeGrid g_feBoardGrid;
 CFeTextRecord g_feBoardRecordTemplate;
 CFeTextRecord g_feBoardRecords[9][5];
-SFeStep g_feBoardCells[9][5];              // esc491: the shared type (frontend/online/boardinput.h)
+SFeBoardCell g_feBoardCells[9][5];              // esc491: the shared type (frontend/online/boardinput.h)
 extern UTF16 g_feBoardTexts[][5][35];
 UTF16 g_minusSign = '-';
 void *volatile g_a4Escape[] = { &g_widgetMgr.m_table.m_active, g_feBoardGridBytes, &g_feFade.m_caption, &g_feBoardRecordTemplate, g_feBoardRecords, g_feBoardCells,
@@ -51,7 +51,7 @@ bool CB3TableComponent::PrepareRowBackgrounds(void *c, void *b, int a, void *d, 
     g_a4Sink[10] = (int)c + (int)d + flag + (int)e + (int)f;
     return true;
 }
-SFeCell g_feBoardTracks[14];
+SFeBoardTrack g_feBoardTracks[14];
 char g_feBoardBars[16];
 
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.

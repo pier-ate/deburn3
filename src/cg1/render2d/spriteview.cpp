@@ -105,8 +105,8 @@ void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
 }
 
 void Set2DMode(int mode);                       // 0x001C82E0 (mode=ESI)
-void Set2DStateA(int index);
-void Set2DStateB(int index);
+void Set2DTextureAddress(int index);
+void Set2DTextureFilter(int index);
 
 // FUNCTION: 0x001c6320
 // Applies the changed bits of a layer's flags to the 2D state (blend mode, texture filter, texture addressing); returns the new
@@ -126,22 +126,22 @@ unsigned Apply2DPoolFlags(CFeHeapLayer *rec, unsigned prev)
     }
     if (diff & (LAYERFLAG_FIRST | LAYERFLAG_POINT_FILTER)) {
         if (rec->mode & LAYERFLAG_POINT_FILTER)
-            Set2DStateB(1);
+            Set2DTextureFilter(1);
         else
-            Set2DStateB(0);
+            Set2DTextureFilter(0);
     }
     if (diff & (LAYERFLAG_FIRST | LAYERFLAG_REPEAT)) {
         if (rec->mode & LAYERFLAG_REPEAT)
-            Set2DStateA(1);
+            Set2DTextureAddress(1);
         else
-            Set2DStateA(0);
+            Set2DTextureAddress(0);
     }
     return rec->mode;
 }
 
-int  Step2DPool(int prevClip, CFeHeapLayer *rec);    // 0x001C63A0 (prevClip=EAX, rec=ESI)
+int  Apply2DPoolClip(int prevClip, CFeHeapLayer *rec);    // 0x001C63A0 (prevClip=EAX, rec=ESI)
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);   // 0x001C8510 (hi=EAX, lo=ECX)
-extern int            g_2dModeB;                // 0x004A1B60
+extern int            g_2dScissorMode;                // 0x004A1B60
 
 // Component-wise min/max of two points. Both components must go into locals first, x before y.
 static inline CVec2 ClipMin(const CVec2 &a, const CVec2 &b)
@@ -161,20 +161,20 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
 // FUNCTION: 0x001c63a0
 // Applies the layer's clip rectangle (rec->m_clipNode) as the scissor when it differs from the previous
 // layer's, or switches the scissor off; returns the layer's clip. rec->m_clipNode must be read again at every use.
-int Step2DPool(int prevClip, CFeHeapLayer *rec)
+int Apply2DPoolClip(int prevClip, CFeHeapLayer *rec)
 {
     if ((int)rec->m_clipNode != prevClip) {
         if (rec->m_clipNode) {
-            CVec2 end = rec->m_clipNode->savedPos + rec->m_clipNode->savedSize;
+            CVec2 end = rec->m_clipNode->worldPos + rec->m_clipNode->worldSize;
             CVec2 lo, hi;
-            lo = ClipMin(rec->m_clipNode->savedPos, end);
-            hi = ClipMax(rec->m_clipNode->savedPos, end);
+            lo = ClipMin(rec->m_clipNode->worldPos, end);
+            hi = ClipMax(rec->m_clipNode->worldPos, end);
             Set2DScissor(&lo, &hi);
-        } else if (g_2dModeB) {
+        } else if (g_2dScissorMode) {
             if (g_2dBatchCount > 0)
                 Flush2D();
             D3DDevice_SetScissors(0, FALSE, NULL);
-            g_2dModeB = 0;
+            g_2dScissorMode = 0;
         }
     }
     return (int)rec->m_clipNode;
@@ -202,10 +202,10 @@ void Draw2DPool(CFeHeapLayer *rec)
             const CGt2dFrame *parent = ((CFeSpriteDef *)(node + 1))->node;
             CFeSpriteDef *s = (CFeSpriteDef *)(node + 1);       // behind the 8-byte block link
             SFeRect spr;
-            CVec2 scaled = s->pos * parent->savedSize;
-            spr.pos = scaled + parent->savedPos;
-            spr.size = s->size * parent->savedSize;
-            tint = s->colour * parent->savedColour;
+            CVec2 scaled = s->pos * parent->worldSize;
+            spr.pos = scaled + parent->worldPos;
+            spr.size = s->size * parent->worldSize;
+            tint = s->colour * parent->worldColour;
             spr.colour = Vec4Min(tint, white);
             ((PFN_FeRectDraw)s->draw)(&spr, &s->invSize);
             node = node->next;
@@ -281,7 +281,7 @@ void CSpriteView::Reset()
     }
     ((CGt2dFrame *)root)->FreeChildren();
     ResetNodeRect((CGt2dFrame *)root);
-    ResetNodeRect((CGt2dFrame *)&((CGt2dFrame *)root)->savedPos);    // the saved copy of the rectangle
+    ResetNodeRect((CGt2dFrame *)&((CGt2dFrame *)root)->worldPos);    // the saved copy of the rectangle
     ((CPool *)this)->RebuildFreeList();
     ((CPool *)blockPool)->RebuildFreeList();
 }
@@ -299,7 +299,7 @@ void CSpriteView::Render(int firstPool, int count)
     for (; count != 0; count--, rec++) {
         if (!(rec->mode & LAYERFLAG_HIDDEN) && rec->blocks.used) {
             flags = Apply2DPoolFlags(rec, flags);
-            clip = Step2DPool(clip, rec);
+            clip = Apply2DPoolClip(clip, rec);
             Draw2DPool(rec);
         }
     }
@@ -307,4 +307,4 @@ void CSpriteView::Render(int firstPool, int count)
         Flush2D();
     HudEndBatch();
 }
-extern int g_2dModeB;
+extern int g_2dScissorMode;

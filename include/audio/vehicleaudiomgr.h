@@ -105,7 +105,7 @@ typedef char CheckSize_CVehicleAudioCfg[sizeof(CVehicleAudioCfg) == 0x38 ? 1 : -
 extern CVehicleAudioCfg g_vehicleCfgs[6];       // 0x00479EC8
 
 // The tyre sounds of a car, in layers for each pair of wheels, in both vehicle sounds (+0x10; vehicleaudio.cpp).
-struct CEngineLayers
+struct CSkidLayers
 {
     void Stop();                        // 0x0013E4F0 (this on the stack, ret 4)
     void Clear();                       // 0x0013B480 (this=EAX): resets the layers
@@ -117,17 +117,17 @@ struct CEngineLayers
     union {
         int        m_state[10];         // +0x24 cleared by Load
         struct {
-            float  m_slip[4];           // +0x24 smoothed slip: the left front and last wheel, then the right ones (UpdateLayerGroup)
+            float  m_slip[4];           // +0x24 smoothed slip: the left front and last wheel, then the right ones (UpdateSkidSide)
             int    m_row[6];            // +0x34
         };
     };
     char           m_pad4C[4];
-    int            m_randA;             // +0x50 additive generator picking the sample start (UpdateLayerGroup)
+    int            m_randA;             // +0x50 additive generator picking the sample start (UpdateSkidSide)
     int            m_randB;             // +0x54
     void          *m_bank;              // +0x58 generic sound bank (0x1C9C80)
     char           m_pad5C[4];
 };
-typedef char CheckSize_CEngineLayers[sizeof(CEngineLayers) == 0x60 ? 1 : -1];
+typedef char CheckSize_CEngineLayers[sizeof(CSkidLayers) == 0x60 ? 1 : -1];
 
 // The sound player's voice records (inside CSoundPlayer, 0x0040B848, 0x40 bytes each) with the stack of free indices
 // (0x0040DFC8) and its depth (0x0040E0C8). There are 140 records, not the 158 of this view: the channels and the levels of
@@ -144,28 +144,28 @@ struct CVoiceRec
 
 // Per-layer constants (3 x 0x48 bytes at 0x003EC108), all tuned through the ValueDB (0x13B480; 0x13DAA0): the points of the
 // curves that give volume and pitch by the slip.
-struct CEngineLayerCfg
+struct CSkidLayerCfg
 {
     CgsID id;                           // +0x00 sound looked up in the generic bank
     float m_cfg[16];                    // +0x08
 };
-extern CEngineLayerCfg g_engineLayerCfg[3];     // 0x003EC108
-extern float g_layerScaleA;                     // 0x003EC208 (1.0) "Emitter Distance AT": metres that the skid sounds stand in front of the car
-extern float g_layerScaleB;                     // 0x003EC20C (3.0) "Emitter Distance RIGHT": and to its side
+extern CSkidLayerCfg g_skidLayerCfg[3];     // 0x003EC108
+extern float g_skidEmitterForward;                     // 0x003EC208 (1.0) "Emitter Distance AT": metres that the skid sounds stand in front of the car
+extern float g_skidEmitterSide;                     // 0x003EC20C (3.0) "Emitter Distance RIGHT": and to its side
 struct CVec4;
 // 0x0013DE10 (wheels=EAX, reversing=ECX, eight stack arguments, ret 0x20): updates the three voices of the two wheels of
 // one side (side: 1 left, 0 right; state = the smoothed slip of the two).
-void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers, float speed, CSfxVoice **voices,
+void __stdcall UpdateSkidSide(const void *const *wheels, CSkidLayers *layers, float speed, CSfxVoice **voices,
                                 const CVec4 *pos, unsigned char side, float *state, bool crashing, bool isLocalPlayer, bool reversing);
-// Tuning floats of UpdateLayerGroup (.data 0x003EC1E0-0x003EC220).
+// Tuning floats of UpdateSkidSide (.data 0x003EC1E0-0x003EC220).
 extern float g_slipRateLo;                      // 0x003EC1E0 (-0.4) lowest slip change per frame
 extern float g_slipRateHi;                      // 0x003EC1E4 (1.0)
-extern float g_humanLayerScale;                 // 0x003EC1E8 (0.5) volume scale while the car crashes
+extern float g_skidCrashVolumeScale;                 // 0x003EC1E8 (0.5) volume scale while the car crashes
 extern float g_wheelSlipScale[7];               // 0x003EC1EC (1.0 each, indexed by CWheelRec::m_skidState)
-extern float g_layerPitchBase[2];               // 0x003EC210 Hz added: 1000 on the left, -1000 on the right
+extern float g_skidPitchOffset[2];               // 0x003EC210 Hz added: 1000 on the left, -1000 on the right
 extern float g_slipPositiveScale;               // 0x003EC218 (0.025)
-extern float g_slipLimitHi;                     // 0x003EC21C (20.0) of the slip
-extern float g_slipLimitLo;                     // 0x003EC220 (20.0) of the spin (a wheel faster than the car)
+extern float g_maxSlip;                     // 0x003EC21C (20.0) of the slip
+extern float g_maxSpin;                     // 0x003EC220 (20.0) of the spin (a wheel faster than the car)
 extern bool g_surroundTuned;                    // 0x004A1DC4
 extern bool g_skidTuned;                        // 0x004A1DC6 the skid-layer tuning (Sound/Skids.cfg) is registered (Clear 0x13B480)
 extern float g_boostLoopVolume;              // 0x00479EC0 (ValueDB, Sound/Misc.cfg)
@@ -198,7 +198,7 @@ public:
     char               pad04[4];
     CVehicleSoundSlot *m_slot;                      // +0x08 (a g_vehicleAudioMgr.m_slots entry)
     char               pad0C[4];
-    CEngineLayers      m_layers;                    // +0x10
+    CSkidLayers      m_layers;                    // +0x10
     CVehicleAudioCfg  *m_cfg;                       // +0x70 ValueDB block (0x479EC8 + n * 0x38)
     CSfxVoice         *m_boostLoopVoice;                    // +0x74
     CSfxVoice         *m_boostFireVoice;                    // +0x78
@@ -228,12 +228,12 @@ public:
     int                m_prevGear;                  // +0x148 racer's gear counter last frame
     CEngineDecel       m_decel;                     // +0x14C
     CVoice            *m_voices[4];                 // +0x164
-    int                m_ids[4];                    // +0x174 the surface row (CVehicleAudioSet::m_row) that each voice plays
+    int                m_surfaceRows[4];                    // +0x174 the surface row (CVehicleAudioSet::m_row) that each voice plays
     float              m_smooth[2];                 // +0x184 smoothed slip (UpdateRoadNoise): kept, but nothing uses it
     CSound            *m_gearSound;                  // +0x18C
     CVoice            *m_gearVoice;                  // +0x190
     int                m_gearVoiceId;                     // +0x194
-    bool               m_boostBoosted;              // +0x198 not of the boost: the gear volume has been raised for surround sound (Init)
+    bool               m_gearVolumeRaised;              // +0x198 for surround sound (Init)
     char               pad199[0x1A0 - 0x199];
 };
 typedef char CheckSize_CVehicleAudio[sizeof(CVehicleAudio) == 0x1A0 ? 1 : -1];
@@ -277,14 +277,14 @@ public:
     // 0x1372F0 / 0x136F80: the base's.
     void UpdateCommon(CRacer *racer) { CVehicleSound::Update((int)racer); }
     bool InitCommon(CgsID id, int racerSlot) { return CVehicleSound::Init(id, racerSlot); }
-    void StopBassVoices();                                // 0x135C20 (this=EAX)
-    void StartBassVoices();                               // 0x135C80 (this on the stack, ret 4)
-    void UpdateBassVoices(CRacer *racer);                 // 0x135DC0 (this=ESI, racer=EAX)
+    void StopFlightVoices();                                // 0x135C20 (this=EAX)
+    void StartFlightVoices();                               // 0x135C80 (this on the stack, ret 4)
+    void UpdateFlightVoices(CRacer *racer);                 // 0x135DC0 (this=ESI, racer=EAX)
 
     char               pad04[4];
     CVehicleSoundSlot *m_slot;                      // +0x08 (a g_vehicleAudioMgr.m_slots entry)
     char               pad0C[4];
-    CEngineLayers      m_layers;                    // +0x10
+    CSkidLayers      m_layers;                    // +0x10
     void              *m_cfg;                       // +0x70 ValueDB block
     char               pad74[0xC0 - 0x74];
     int                m_player;                    // +0xC0 index in the manager's list
@@ -295,9 +295,9 @@ public:
     char               m_cfgPath[0x148 - 0xC8];     // +0xC8
     int                m_airFrames;                // +0x148 frames the car has been in the air
     void              *m_bank;                      // +0x14C sound/generic.awd
-    CSound            *m_bassSounds[2];             // +0x150
-    CVoice            *m_bassVoices[2];             // +0x158
-    int                m_bassIds[2];                // +0x160
+    CSound            *m_flightSounds[2];             // +0x150
+    CVoice            *m_flightVoices[2];             // +0x158
+    int                m_flightIds[2];                // +0x160
 };
 typedef char CheckSize_CVehicleAudioAI[sizeof(CVehicleAudioAI) == 0x168 ? 1 : -1];
 
@@ -395,8 +395,8 @@ typedef char CheckSize_CVehicleAudioMgr[sizeof(CVehicleAudioMgr) == 0x1148 ? 1 :
 // The one instance is g_soundMgr.m_vehicleAudio (audio/soundmgr.h); g_vehicleAudioMgr names it (core/inobject.h).
 // 0x0013B270 (set=stack, ret 4): updates every racer's engine voice and drives its sound slot (set = &g_vehicleAudioMgr.m_set).
 void __stdcall UpdateRacerSounds(CVehicleAudioSet *set);
-extern float g_vehicleSoundTwoPlayerSelf;       // 0x003EC0C0 split screen: volume of a car with the bank of high detail
-extern float g_vehicleSoundTwoPlayerOther;      // 0x003EC0C4 and of the others
+extern float g_vehicleSoundTwoPlayerHighDetail;       // 0x003EC0C0 split screen: volume of a car with the bank of high detail
+extern float g_vehicleSoundTwoPlayerLowDetail;      // 0x003EC0C4 and of the others
 extern float g_vehicleSoundCfgVolume;           // 0x003EC0CC
 extern float g_vehicleSoundSpeedLow;            // 0x003EC0D0
 extern float g_vehicleSoundSpeedHigh;           // 0x003EC0D4

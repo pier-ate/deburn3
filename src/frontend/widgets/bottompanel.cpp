@@ -35,7 +35,7 @@
 const float krPromptRaise     = 32.0f;
 const float krPromptBarHeight = 64.0f;
 const float krPromptWidth     = 600.0f;
-const float krSlideFromLeft   = -96.0f;
+const float krSlideUp   = -96.0f;
 
 const float krPromptY = krLayoutSizeY + krPromptRaise;                  // 0x00571288 512: lower edge of the upper panel
 const float krPromptsHomeX = krPromptRaise + krPromptBarHeight;         // 0x005712A0 96: its height
@@ -101,7 +101,7 @@ bool CB3PromptBarComponent::Refresh()
     int panelLayer = m_layer;
     m_active = true;
     m_0B = false;
-    CGt2dFrame *rootFrame = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *rootFrame = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     int frontLayer = panelLayer + 1;
     m_root = (CFeSpriteDef *)FeAddChildInline(rootFrame);
     FeResetRect(m_root);
@@ -168,7 +168,7 @@ void CB3PromptBarComponent::UpdateFrame(int arg)
         // fall through
     case CFeFade::PHASE_START:
     case CFeFade::PHASE_END: {
-        float off = g_feFade.m_progress * krSlideFromLeft;
+        float off = g_feFade.m_progress * krSlideUp;
         FeSetPos(m_root, 0.0f, off + krPromptBarSlideOverhang);
         break;
     }

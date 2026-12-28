@@ -24,9 +24,9 @@ extern "C" int RwaMixDescCreate(int a, int b) { g_c8dspfp(); return a + b; }
 extern "C" int RwaMixDescAddEntry(int obj, int a, int b) { g_c8dspfp(); return obj + a + b; }
 extern "C" int RwaMixLevelsCreate(int obj) { g_c8dspfp(); return obj; }
 extern "C" void RwaVoiceSetMixLevels(void *obj, int arg) { g_c8dspfp(); (void)obj; (void)arg; }
-extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level) { g_c8dspfp(); (void)voice; (void)channel; (void)level; }
+extern "C" void RwMixLevelsSet(void *voice, int channel, float level) { g_c8dspfp(); (void)voice; (void)channel; (void)level; }
 PIN_FUNC(RwDspSetValueF); PIN_FUNC(RwaVoiceSetMaxDistance); PIN_FUNC(RwaVoiceSetMinDistance); PIN_FUNC(RwaVoiceCreate); PIN_FUNC(RwaMixDescCreate);
-PIN_FUNC(RwaMixDescAddEntry); PIN_FUNC(RwaMixLevelsCreate); PIN_FUNC(RwaVoiceSetMixLevels); PIN_FUNC(RwVoiceSetChannelLevel);
+PIN_FUNC(RwaMixDescAddEntry); PIN_FUNC(RwaMixLevelsCreate); PIN_FUNC(RwaVoiceSetMixLevels); PIN_FUNC(RwMixLevelsSet);
 
 // Externals of the real CDspFilter::Commit (0x152CC0): 0x20A1B0 (RW DSP, cdecl) and its globals.
 #include "common/pin.h"

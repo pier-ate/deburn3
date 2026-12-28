@@ -41,7 +41,7 @@ void *volatile g_FD4Escape2[] = { g_menuFlowStorage,&g_feFadeDuration, &g_feFade
 // 0x20D40 CPad::StartButton: the real body (this=ECX, edge on the stack; keeps ECX).
 #include "../../../src/app/paddriving.cpp"
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 // 0x1B4230 CStateMachine::Notify: standard (virtual) convention.
 void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5, m_context, a, b); }
 void CStateMachine::Init(int, const CStateEntry *, CStateClock *) {}

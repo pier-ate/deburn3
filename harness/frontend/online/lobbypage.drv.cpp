@@ -67,10 +67,10 @@ void CB3OnScreenKeyboardComponent::Show(bool show, int arg)
     g_onlSink[4] = arg;
 }
 // 0x141440 CSfxPlayer::PlaySelect: this=EAX, calls out.
-void CSfxPlayer::PlaySelect() { g_onlSink[5] = m_enabled; g_onlClob(); }
-void CSfxPlayer::PlayBack() { g_onlSink[27] = m_started; g_onlClob(); }
+void CSfxPlayer::PlaySelect() { g_onlSink[5] = m_inGame; g_onlClob(); }
+void CSfxPlayer::PlayBack() { g_onlSink[27] = m_selectStarted; g_onlClob(); }
 // 0x1BBB70 CLobbyClient::GetHostPlayerId: virtual (standard thiscall, pinned); the call on the object is direct.
-int CLobbyClient::GetHostPlayerId() { g_onlClob(); return m_error; }
+int CLobbyClient::GetHostPlayerId() { g_onlClob(); return m_loginState; }
 typedef int (CLobbyClient::*PFN_OnlGetHost)();
 PFN_OnlGetHost volatile g_onlPinGHP = &CLobbyClient::GetHostPlayerId;
 // 0xFD6B0 CNetSession::RebuildPlayerList: this=EAX, calls out.
@@ -82,9 +82,9 @@ void CNetSession::RebuildPlayerList()
     g_onlClob();
 }
 // 0x1BD8F0 CLobbyClient::LockGame: this=ESI (kept), calls out.
-int CLobbyClient::LockGame() { g_onlClob(); g_onlSink[23] = m_error; g_onlSink[22] = m_busy; return 1; }
+int CLobbyClient::LockGame() { g_onlClob(); g_onlSink[23] = m_loginState; g_onlSink[22] = m_busy; return 1; }
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
-bool CNetSession::IsGameOwner() { g_onlClob(); g_onlSink[16] = m_numPlayers; g_onlSink[15] = m_localPlayerId; return m_isHost; }
+bool CNetSession::IsGameOwner() { g_onlClob(); g_onlSink[16] = m_numPlayers; g_onlSink[15] = m_localPlayerId; return m_onlineStage; }
 // 0x29B20 CNetSession::GetHostId: this=EAX.
 int CNetSession::GetHostId() { g_onlSink[14] = (int)this; g_onlClob(); return g_onlSink[17]; }
 // 0x1B7E70 CNetSession::FindPlayer: this=EDI, id=EBX (the real body).
@@ -277,7 +277,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.SetPlayerName(g_screenLobby.m_numRows, (const char *)b, c != 0, ((const char *)b)[0x32] != 0);
     g_screenLobby.SetRowRank(g_screenLobby.m_numRows, c, a != 0, ((const char *)b)[0x32] != 0);
     g_screenLobby.SetPlayerCar(a, (CgsID)b * c, c);
-    OnlineCheckLobbyReady();
+    OnlinePollCarNotAllowed();
     g_onlSink[12] = g_screenLobby.GetCarClass((CgsID)b * c);
     g_screenLobby.ClosePopup();
     g_onlEsc2[0] = (void *)OnPlayerTalking;

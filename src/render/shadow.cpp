@@ -36,7 +36,7 @@ inline float UnplacedConstants82(float r) { return r * krHalfFrame; }
 #include "score/scoreshadow.h"
 #include "physics/physicsdebug.h"       // DrawDebugTriStrip, DrawDebugLines, CDebugVertex
 
-unsigned char g_shadowFlag = 0;                          // 0x004A1D29
+unsigned char g_debugDrawOn = 0;                          // 0x004A1D29
 unsigned char g_texturedFlag = 0;                        // 0x004A1D2A
 // The next two are set by DrawGlobe (frontend/render/fe3d.cpp) around its textured and its grid pass.
 unsigned char g_globeTexturedPass = 0;                           // 0x004A1D2B
@@ -149,14 +149,14 @@ void BeginDebugDraw()
     RwXbSetStageState(0, D3DTSS_ALPHAARG2, D3DTA_TEXTURE);
     one = 1.0f;
     RwXbSetRenderState(D3DRS_LINEWIDTH, *(RwUInt32 *)&one);
-    g_shadowFlag = 1;
+    g_debugDrawOn = 1;
 }
 
 // FUNCTION: 0x00043b80
 // The end of debug drawing: back to normal alpha blending.
 void ResetAlphaBlend()
 {
-    g_shadowFlag = 0;
+    g_debugDrawOn = 0;
     RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
     RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
 }

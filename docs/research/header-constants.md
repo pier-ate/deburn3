@@ -524,7 +524,7 @@ Rows 1, 20, 21, 53-57, 274-278, 339-362 and 521-587; per file: report q16x. New 
    moves (g_2dScratch and g_2dTexture had to go back: some 40 drivers define them beside batch2d.cpp); (b) the initialiser is now read with the owner's type: `char m_cfg[0x40]` turned the floats of
    g_engineLayerCfg into bytes (400.0 -> 0) and every function still matched. `python tools/xcuvals.py --check FOLDER` for each folder that got something finds it (g_fxSparkDefs too).
 2. **A constant that other files read as `g_k<address>` is this file's own constant if the address lies in its run**: move the definition here with movedef.py, then `cN move g_k..` in the spec puts it in its place in
-   the block (0x3A69B8-0x3A69D0 pad.cpp, 0x3A7950 online/buddycompare, 0x3A7F38 audio/soundbanklist, 0x39A34C net/votecount). The name stays; the readers do not change. The definitions had been at the end of whatever file needed them first.
+   the block (0x3A69B8-0x3A69D0 pad.cpp, 0x3A7950 online/buddycompare, 0x3A7F38 audio/soundbanklist, 0x39A34C net/redteamcount). The name stays; the readers do not change. The definitions had been at the end of whatever file needed them first.
 3. **An array of `CVec2(1.0f, 2.0f)` calls with nothing but numbers is static data**, without a start-up function and without a change of the .bss order: g_meterUV0 / g_meterUV1 (0x409590) went home from vecdata.cpp that way.
    One named constant among the numbers makes start-up code of it (q13x, rule 5).
 4. **CTexRect** (include/render/texrect.h) has a constructor for each form of the start-up code: four numbers (0x2B4910), two corners divided by the texture's size (0x5727F8, 0x5727E0, 0x572838), a picture's place and

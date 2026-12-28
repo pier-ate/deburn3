@@ -142,7 +142,7 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     SplitId(p->m_params[5], p->m_params[0], g_tourTrack);
     SplitId(p->m_params[7], p->m_params[6], g_tourEvent);
     g_netSession.m_becameOwner = false;
-    g_netSession.m_lobby.CreateIdentGame(p);
+    g_netSession.m_lobby.CreateGame(p);
     strncpy(page->m_gameName, p->m_name, 0x20);
     return true;
 #undef page
@@ -206,13 +206,13 @@ void CB3OnlineGameCreatePage::Update()
             // Joins the game just made (the original always sends this password).
             SLobbyRequest request;
             request.gameId = -1;
-            request.a = g_onlineCarId;
-            request.b = g_onlineCarIdHi;
+            request.carIdLow = g_onlineCarId;
+            request.carIdHigh = g_onlineCarIdHi;
             request.c = 0;
             request.password = "password";
-            request.callbackA = NetSessionLobbyCallbackA;
+            request.playersCallback = NetSessionLobbyCallbackA;
             request.userA = &g_netSession;
-            request.callbackB = NetSessionLobbyCallbackB;
+            request.eventCallback = NetSessionLobbyCallbackB;
             request.userB = &g_netSession;
             lobby->CLobbyClient::Join(&request);
             m_state = GAMECREATE_STATE_WAIT_LOGIN;
@@ -231,7 +231,7 @@ void CB3OnlineGameCreatePage::Update()
             ShowLobbyError(lobby->m_lastError);
             return;
         case LOBBYREQ_DONE:
-            if (g_netSession.IsOnlineFlag5() && g_netSession.FindFreeSlot() > -1) {
+            if (g_netSession.ArePlayersFinal() && g_netSession.FindFreeSlot() > -1) {
                 g_sfx.PlayGameMade();
                 g_feFade.m_result = CFeFade::RESULT_DONE;
                 g_feFade.m_startFlag = false;

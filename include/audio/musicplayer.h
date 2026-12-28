@@ -55,10 +55,10 @@ public:
     void Init();                        // 0x153B00 (this in ESI; CAudioGame::Init)
     bool Release();                 // 0x153F80 (this in EDI; CAudioGame::Release)
     void StopAll();                 // 0x155330 (this in EAX)
-    bool IsIdle();                      // 0x153A20 (this in EAX): another song must be chosen (m_isIdle; always so for the player's own)
-    bool IsReady();                     // 0x153A40 (this in ESI): the current song is switched on for what is on screen
+    bool NeedsNewSong();                      // 0x153A20 (this in EAX): another song must be chosen (m_needsNewSong; always so for the player's own)
+    bool IsSongAllowed();                     // 0x153A40 (this in ESI): the current song is switched on for what is on screen
     void Update();                      // 0x153E50 (this in EAX)
-    void Restart();                     // 0x155420 (this on the stack, ret 4): stops the song and chooses the next one
+    void ChooseNextSong();                     // 0x155420 (this on the stack, ret 4): stops the song and chooses the next one
     void PrepareSong();                 // 0x153230 (this in EAX)
     void StopDjStream();                 // 0x1552E0 (this on the stack, ret 4)
     bool PrepareStep(int mode);         // 0x153BE0 (this=EAX, mode on the stack, ret 4)
@@ -127,8 +127,8 @@ public:
                 if (stopA)
                     StopAll();
                 if (m_mode != MUSICMODE_SILENT && stopB) {
-                    if (IsIdle() || !IsReady()) {
-                        Restart();
+                    if (NeedsNewSong() || !IsSongAllowed()) {
+                        ChooseNextSong();
                         restarted = true;
                     }
                     if (m_noSongForMode)
@@ -143,8 +143,8 @@ public:
         }
         if (m_mode == MUSICMODE_PRE_RACE) {
             StopDjStream();
-            if (!restarted && (!m_isBuiltIn || m_isIdle || !IsReady()))
-                Restart();
+            if (!restarted && (!m_isBuiltIn || m_needsNewSong || !IsSongAllowed()))
+                ChooseNextSong();
             m_state = MUSICSTATE_WAIT_SONG;
         }
     }
@@ -154,8 +154,8 @@ public:
         if (m_state != MUSICSTATE_START_SONG) {
             StopAll();
             if (m_mode != MUSICMODE_SILENT) {
-                if (IsIdle() || !IsReady()) {
-                    Restart();
+                if (NeedsNewSong() || !IsSongAllowed()) {
+                    ChooseNextSong();
                     restarted = true;
                 }
                 if (m_noSongForMode)
@@ -181,14 +181,14 @@ public:
     char           m_pad539[0x554 - 0x539];
     int            m_song;               // +0x554
     char           m_pad558[0x564 - 0x558];
-    unsigned char  m_564_0  : 1;        // +0x564
+    unsigned char  m_mayPlay  : 1;        // +0x564
     unsigned char  m_564_1  : 1;
     unsigned char  m_inRace : 1;        // the mode is MUSICMODE_RACE (SONGF_IN_RACE)
     unsigned char  m_564_3  : 1;
     unsigned char  m_564_4  : 1;
     unsigned char  m_564_5  : 3;
     char           m_hideSongText;
-    bool           m_isIdle;               // +0x566 the chosen song has been begun, or there is none: choose another next time
+    bool           m_needsNewSong;               // +0x566 the chosen song has been begun, or there is none: choose another next time
     char           m_pad567[0x5f4 - 0x567];
     int            m_state;             // +0x5F4 EMusicState
     MATCH_VOLATILE int m_mode;          // +0x5F8 EMusicMode (must stay volatile: 0x154110 and 0x153F80 read it again after every store)

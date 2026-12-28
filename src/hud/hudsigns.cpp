@@ -76,14 +76,14 @@ void HudResetSigns()
     CVec2 pad(krHudShadowOffset, krHudShadowOffset);
     for (int i = 0; i < 3; i++) {
         g_signStyle[i].colour = colour;
-        g_signStyle[i].pad = pad;
+        g_signStyle[i].shadowSpread = pad;
     }
-    g_signStyle[0].size.x = 2.2f;
-    g_signStyle[0].size.y = 2.2f;
-    g_signStyle[1].size.x = 3.0f;
-    g_signStyle[1].size.y = 3.0f;
-    g_signStyle[2].size.x = 4.0f;
-    g_signStyle[2].size.y = 4.0f;
+    g_signStyle[0].shadowOffset.x = 2.2f;
+    g_signStyle[0].shadowOffset.y = 2.2f;
+    g_signStyle[1].shadowOffset.x = 3.0f;
+    g_signStyle[1].shadowOffset.y = 3.0f;
+    g_signStyle[2].shadowOffset.x = 4.0f;
+    g_signStyle[2].shadowOffset.y = 4.0f;
     for (int i = 0; i < 30; i++)
         g_boostTileTex[i] = 0;
     memset(g_boostFlameTexTable, 0, sizeof(g_boostFlameTexTable));

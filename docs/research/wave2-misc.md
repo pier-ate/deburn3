@@ -59,7 +59,7 @@ Remaining:
 | audio/ambientreset | 1/1 | `CAmbientAudio::Reset` |
 | audio_005 | 0/1 | sound-parameter defaults and the FindSound stand-in (id must be EBX) |
 | audio_009 | 0/1 | same, plus the audio RNG |
-| net/votecount | 2/2 | player count callback + query |
+| net/redteamcount | 2/2 | player count callback + query |
 | vehicle/raceposition | 1/2 | `CRaceResults::Init`; comparator differs in load order only. `0x18E890` not attempted |
 | vehicle/carcontrols | 2/3 | control packing; Unpack differs by a byte vs dword `shr`. `0x18FFB0` not attempted |
 | camera/tracklookup | 6/6 | event/track tables (not camera code) |
@@ -69,7 +69,7 @@ Remaining:
 
 **Not attempted** (out of time; most are large SSE/maths or need several custom-convention stand-ins):
 world/firesparks, world/markerboard, world/trafficjunction, world/trafficaxle, world_010; C_vt_003AAE48; audio/enginedecel, audio_006,
-audio_007, audio/layeredloop, audio/musicstream; render/metersprite, render/panelexsprite, render/barsprite; vehicle/trackdebugdraw, vehicle/hulldebugdraw; audio/engineemitter,
+audio_007, audio/layeredloop, audio/musicstream; render/medalpilesprite, render/panelexsprite, render/barsprite; vehicle/trackdebugdraw, vehicle/hulldebugdraw; audio/engineemitter,
 audio/enginedspupdate. Observations for the next agent:
 - audio_006 (0x141B00) and audio/engineemitter (0x159060) build the same `CSoundParams` block as audio_005/009.
 - audio/enginedspupdate (0x159240) inlines `CDspFilter::ToFixed` (already NONMATCHING in audio/dspfilter) and calls
@@ -216,8 +216,8 @@ audio/enginedspupdate. Observations for the next agent:
 0x001FB100,RwSoundStop,func,cdecl,guess,disasm,RW audio
 0x001FB140,RwSoundSetCallback,func,cdecl,guess,disasm,RW audio
 0x0040F790,g_audioRandom,data,,likely,src/audio/audio_009.cpp,CRandom
-0x000FEE80,CountPlayer,func,cdecl,matched,src/net/votecount.cpp,"QueryPlayers callback"
-0x000FEEA0,FewerThanHalfFlagged,func,"ctx=ecx id=edx ret=al",matched,src/net/votecount.cpp,
+0x000FEE80,CountPlayer,func,cdecl,matched,src/net/redteamcount.cpp,"QueryPlayers callback"
+0x000FEEA0,FewerThanHalfFlagged,func,"ctx=ecx id=edx ret=al",matched,src/net/redteamcount.cpp,
 0x001BB6B0,CLobbyClient::QueryPlayers,func,"thiscall ret 0x18",likely,disasm,
 0x0018E820,CRaceResults::Init,func,"this=esi ret=al",matched,src/vehicle/raceposition.cpp,"world+0x126B50"
 0x0018E860,CompareRacers,func,cdecl,guess,src/vehicle/raceposition.cpp,NONMATCHING

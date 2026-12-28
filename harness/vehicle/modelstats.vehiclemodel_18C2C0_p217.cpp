@@ -82,4 +82,4 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     return m;
 }
 #pragma inline_depth()
-#include "../render/normaliselook_real.h"               // h2c: NormaliseLook 0x40AE0, the real body
+#include "../render/normaliselook_real.h"               // h2c: InvertRigid 0x40AE0, the real body

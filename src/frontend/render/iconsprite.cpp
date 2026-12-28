@@ -121,7 +121,7 @@ void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)
     CVec2 quad[4];
     CVec2 half;
     half = spr->size * 0.5f;
-    float angle = (c->rotValid >= 0 ? (float) c->rot : 0.0f) * 0.0174532924f;
+    float angle = (c->id >= 0 ? (float) c->rot : 0.0f) * 0.0174532924f;
     CMatrix2D m;
     m = IconRotation(angle);
     m.t = CVec2(spr->pos.x + half.x, spr->pos.y + half.y);

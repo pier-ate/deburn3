@@ -32,8 +32,8 @@ struct SObjD0 { char pad[0xd0]; SRec16 rec; SRec16 GetRec() const; };
 struct SReceivedCarMessage;
 bool IsStampNewer(const SReceivedCarMessage *entry, unsigned short stamp);
 unsigned short NetClockSinceBase();
-void PostMsg08(CNetMsgHeader *m);
-void PostMsg0A(CNetMsgHeader *m);
+void PostCarMessage(CNetMsgHeader *m);
+void PostHello(CNetMsgHeader *m);
 void __fastcall SendPlayerList(int unused, CNetPlayer *p);
 void PostSnapshotMsg(CNetMsgHeader *m, const CSnapshotBuffer *snap);
 void ClearPlayerLive(CNetPlayer *p);
@@ -94,9 +94,9 @@ CB3NetworkPlayer g_vtKeep;      // keeps the vtable (and Reset) alive
 // 0xFF090.. new targets
 CVec4 AbsVec(const CVec4 &a);
 struct SMat4 { CVec4 r[4]; };
-struct SMatHolder { char pad[0x70]; SMat4 m_cur; char pad_b0[0x204 - 0xb0]; SMat4 *m_master; };
+struct SMatHolder { char pad[0x70]; SMat4 m_inverse; char pad_b0[0x204 - 0xb0]; SMat4 *m_matrix; };
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src);
-struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char driverId; unsigned char blend; void Init(); SMatPair &operator=(const SMatPair &o); };
+struct SMatPair { SMat4 pose; SMat4 stepTurn; CVec4 z[3]; unsigned char driverId; unsigned char blend; void Init(); SMatPair &operator=(const SMatPair &o); };
 struct SReceivedCarMessage { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
 struct SReceivedMessages { char pad[0x5dc]; int m_appliedStamp; char pad5e0[0x176c - 0x5e0]; SReceivedCarMessage m_e[16]; int m_count; void Push(const SReceivedCarMessage *e); SReceivedCarMessage *FindAndPrune(unsigned short stamp); };
 void RemoveEntry(SReceivedMessages *r, SReceivedCarMessage *e);
@@ -106,7 +106,7 @@ void PackResult(SResultMsg *m, const SResultRec *r);
 void UnpackResult(const SResultMsg *m, SResultRec *r);
 struct CNetMsgBlob : CNetMsgHeader { unsigned size; int offset; char data[1]; void Post(unsigned n, const void *src, int v); };
 
-// NormaliseLook (0x40AE0, matched in water.cpp; ret 4): stand-in
+// InvertRigid (0x40AE0, matched in water.cpp; ret 4): stand-in
 #include "render/normaliselook_real.h"     // esc186: the real leaf body (was g_fp)
 CVec4 g_vecOrigin;
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
@@ -159,7 +159,7 @@ extern inline __declspec(noinline) CVec4 SinCosVec2(float a, float b)    // esc5
     r.w = Cos(b);
     return r;
 }
-struct SCarPoseMsg { unsigned char a, b, c; char tag; unsigned short pos[3]; unsigned short v[6]; };
+struct SCarPoseMsg { unsigned char a, b, c; char driver; unsigned short pos[3]; unsigned short v[6]; };
 struct CPoseMatrix : CMatrix { bool Unpack(const SCarPoseMsg *msg, char *tag, float *out1, float *out2); };
 // 0x101120 callees: 0x103FB0 (this=EAX matrix, msg=EDI, 5 stack args, ret 0x14), 0x102810 (stdcall), g_session.
 struct SNetCarInput { char pad00[2]; unsigned char buttons; unsigned char shortUpdate; char pad04; unsigned char goodStart, boostStart; char pad07; int powerslide; char pad0c[4]; };
@@ -294,8 +294,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     if (IsStampNewer((const SReceivedCarMessage *)p, s))
         g_sink++;
     g_sink += NetClockSinceBase();
-    PostMsg08(m);
-    PostMsg0A(&h->msg);
+    PostCarMessage(m);
+    PostHello(&h->msg);
     PostSnapshotMsg(m, &g_snapshot);
     p->ResetEventFlags();
     p->ApplyBufferedUpdate((SReceivedCarMessage *)h);

@@ -15,7 +15,7 @@
 #include "frontend/vehiclepick.h"
 #include "frontend/randomunlock.h"
 #include "frontend/menuflow.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];

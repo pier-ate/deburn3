@@ -15,7 +15,7 @@
 #include "render/graphicsmgr.h"
 
 #define g_gameSubMode IN_OBJECT(g_eventRequest, 0x8, int *)  // 0x00463AF8
-// g_k3A1248 (FeArrowDraw's pi/180), g_k3A7964 (FeTitleApplyStyle's title x) and g_k3A2928: heading.consts.nogl.cpp.
+// g_k3A1248 (FeMedalDraw's pi/180), g_k3A7964 (FeTitleShowWinner's title x) and g_k3A2928: heading.consts.nogl.cpp.
 #define g_screenMyBurnout IN_OBJECT(g_screenMgr, 0x2f0, char (*)[4])  // 0x00559680
 #define g_screenMyBurnoutDevelopment IN_OBJECT(g_screenMgr, 0xf14, char (*)[4])  // 0x0055A2A4
 #define g_screenMyBurnoutRecords IN_OBJECT(g_screenMgr, 0xff8, char (*)[4])  // 0x0055A388
@@ -124,18 +124,18 @@ void CSfxPlayer::PlayMedal(int medal, bool ding)
     g_feSink[10] = medal;
     g_feSink[11] = ding;
     g_feClob();
-    m_started = true;
-    g_feSink[12] = m_enabled;
+    m_selectStarted = true;
+    g_feSink[12] = m_inGame;
 }
 
 
 
-// FeTitleApplyStyle (0xC8CD0) callees and globals.
+// FeTitleShowWinner (0xC8CD0) callees and globals.
 #include "core/textbank.h"
 #include "net/netsession_min.h"
 #include "game/racers.h"
 void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);   // 0x5A920
-void __stdcall FeTitleApplyStyle(CB3HeadingComponent *w, int style);                     // 0xC8CD0
+void __stdcall FeTitleShowWinner(CB3HeadingComponent *w, int style);                     // 0xC8CD0
 // 0xC8F10 FeTitleSetStyle: frontend/widgetmgr.h
 extern "C" char g_netSessionStorage[0x31000];   // no vtable of CLobbyClient wanted
 char g_netSessionStorage[0x31000];
@@ -153,6 +153,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_widget.SetText(g_feSink[4], (const unsigned short *)g_feSink[5]);
     g_widget.ShowMedal(g_feSink[7], (short)g_feSink[8]);
     ShowWinnerCaption(g_feSink[9], &g_widget);
-    FeTitleApplyStyle(&g_widget, g_feSink[10]);
+    FeTitleShowWinner(&g_widget, g_feSink[10]);
     FeTitleSetStyle(&g_widget, g_feSink[11]);
 }

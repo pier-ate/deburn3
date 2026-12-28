@@ -67,7 +67,7 @@ bool CB3ConfirmPage::Show(int code, int textId)
 
     // The bar of the heading, without a text.
     CB3HeadingComponent &heading = g_widgetMgr.m_heading;
-    int texId = g_feFade.m_texDict.m_textureId;    // must be read before the layer
+    int texId = g_feFade.m_texDict.m_rootNode;    // must be read before the layer
     int layer = heading.m_layer;
     heading.m_active = true;
     heading.m_0B = false;
@@ -184,7 +184,7 @@ void CB3ConfirmPage::Update()
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -199,7 +199,7 @@ void CB3ConfirmPage::Update()
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);

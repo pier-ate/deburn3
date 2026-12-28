@@ -28,7 +28,7 @@ void *volatile g_escB[] = { &g_textBank, &g_graphicsManager.m_font };
 CFeFade g_feFade;                       // 0x00557880 (tools/partmember.py)
 void *volatile harness_escape_g_feFade[] = { &g_feFade };
 CB3Game      g_game;
-void *volatile g_escape4B8[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_feFade.m_texDict.m_textureId, &g_game };
+void *volatile g_escape4B8[] = { &g_feFade.m_texDict.m_layers, &g_feFade.m_nextLayer, &g_feFade.m_widgets, &g_feFade.m_texDict.m_rootNode, &g_game };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).

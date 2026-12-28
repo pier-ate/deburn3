@@ -219,7 +219,7 @@ bool CB3BehaviourTrackSide::Prepare(CCamOut *out)
         look.row[1].v = g_vecY.v;
         look.row[2].v = g_vecZ.v;
         look.row[3].v = a.row[3].v;
-        NormaliseLook(&look);
+        InvertRigid(&look);
         CVec4 d;
         d.v = TransformPoint(look, racer->Position()).v;
         float len = d.Length();
@@ -279,7 +279,7 @@ void CB3BehaviourTrackSide::Update(CCamOut *out, float dt)
     a = pose->ToMatrix();
     CMatrix look;
     look = a;
-    NormaliseLook(&look);
+    InvertRigid(&look);
     CVec4 d;
     d.v = TransformPoint(look, racer->row[3]).v;
     float s = d.Length();

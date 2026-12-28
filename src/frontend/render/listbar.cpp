@@ -63,7 +63,7 @@ inline float UnplacedConstants336(float r) { return r * krTabHeight; }
 
 // FUNCTION: 0x000f9650
 // DrawFeQuad with the picture of the menus' background.
-void DrawFeQuadIcon90(CFeQuad *quad, void *ctx)
+void DrawFeBackgroundQuad(CFeQuad *quad, void *ctx)
 {
     Set2DTexture(g_feIconTextures[FEICON_BACKGROUND]);
     DrawFeQuad(quad, ctx);
@@ -71,7 +71,7 @@ void DrawFeQuadIcon90(CFeQuad *quad, void *ctx)
 
 // FUNCTION: 0x000f96a0
 // DrawFeQuad with the picture of the grid.
-void DrawFeQuadIcon92(CFeQuad *quad, void *ctx)
+void DrawFeGridQuad(CFeQuad *quad, void *ctx)
 {
     Set2DTexture(g_feIconTextures[FEICON_GRID]);
     DrawFeQuad(quad, ctx);

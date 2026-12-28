@@ -568,11 +568,11 @@ void RwaStreamSetLooped(int handle, int loop)
     s->loop = loop != 0;
 }
 
-// RW 0x001F9170 RwStreamRequest
+// RW 0x001F9170 RwStreamSetPosition
 // The start position (command 8): req->query = {segment, mode (3 = by index), position, unit (1 seconds,
 // 2 frames)}. Applied when the stream next starts from stopped.
 struct SRwaRequest { int *query; int one; };
-void RwStreamRequest(int handle, SRwaRequest *req)
+void RwStreamSetPosition(int handle, SRwaRequest *req)
 {
     RwaStream *s = Get(handle);
     if (!s || !req || !req->query)
@@ -679,9 +679,9 @@ void RwStreamSetVoiceLevel(int handle, int *lv)
     ApplyLevels(s);
 }
 
-// RW 0x001F9460 RwStreamSetVolume
+// RW 0x001F9460 RwStreamSetPitch
 // The stream's linear volume (command 0x20).
-void RwStreamSetVolume(int handle, float volume)
+void RwStreamSetPitch(int handle, float volume)
 {
     RwaStream *s = Get(handle);
     if (!s)

@@ -52,7 +52,7 @@ const float krSixTenths = 0.6f;         // must stand in front of layout.h; prob
 #include "audio/soundmgr.h"          // g_audioTime
 #include "cg1/uilist.h"
 #include "game/eventrequest.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"
 #include "assets/trackregion.h"      // EventTrackRegion (BuildEventListEntry)
 #include "frontend/randomunlock.h"   // IsLocked
@@ -1377,7 +1377,7 @@ bool CB3SatNavComponent::Prepare(int kind, int newRegion, int start)
     CONV_STACK(start);
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     int outlineLayer = m_layer + 5;
     int titleBarLayer = m_layer + 0xE;
     int gridLayer = m_layer + 6;
@@ -1608,7 +1608,7 @@ bool CB3SatNavComponent::Prepare(int kind, int newRegion, int start)
         quad->uv0 = kBottomFadeArea.uv0;
         quad->uv1 = kBottomFadeArea.uv1;
         ((CFeSprite *)quad)->Place(CVec2(0.0f, krContentHeight), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, krHelpBarRowHeight),
-                                   g_feFade.m_white, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+                                   g_feFade.m_white, (PFN_FeSpriteFn)DrawFeBackgroundQuad);
     }
     m_grid = PickAllocAtOffset((int)root, gridLayerOffset);
     PickPlaceImageUvFirst((SPickImage *)m_grid, CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(krScrollPixelsX, krTileGridSizeY), g_feFade.m_colourF0,
@@ -2685,7 +2685,7 @@ extern const int           g_pickTitleText[];   // 0x0039F9B0 (per layout row: c
 // and the bar behind the selected row. The sum layer + 0xF must stand first.
 void CB3SatNavComponent::OpenEventList()
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     int layer = m_layer;
     int listImageLayer = layer + 0xF;
     int listGridLayer = layer + 0x10;
@@ -2987,7 +2987,7 @@ void CB3SatNavComponent::UpdateListCursor(float dt)
         PlaceBar(1.0f);
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 SfxPlayInline(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
                 SfxPlayInline(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
@@ -3171,7 +3171,7 @@ struct CTexDictNodes : CFeTexDict
 void CB3SatNavComponent::OpenIntro()
 {
     int layer = m_layer;
-    int parent = g_feFade.m_texDict.m_textureId;
+    int parent = g_feFade.m_texDict.m_rootNode;
     int layerC = layer + 2;
     int layerFar = layer + 10;
     for (int i = 0; i < 2; i++)
@@ -3581,7 +3581,7 @@ void CB3SatNavComponent::BuildSlots()
     int panelLayer = m_layer + 10;
     int countPanelLayer = m_layer + 11;
     int signLayer = m_layer + 12;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     int textLayer = m_layer + 13;
     CPickCountSlot *countSlot = &m_countSlot;
     {
@@ -3813,7 +3813,7 @@ void CB3SatNavComponent::BuildEventSlots()
     int textLayer = layer + 13;
     int countPanelLayer = layer + 11;
     int signLayer = layer + 12;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     CVec2 zero(0.0f, 0.0f);
     CgsID id = g_events[m_shownEvent];   // EventFirstId, must be written out here
     CgsID first = id < kNumEventGroups ? g_eventGroups[id][0] : id;

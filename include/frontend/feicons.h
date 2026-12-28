@@ -89,7 +89,7 @@ struct CFeIconCtx
     C2DTexture    *texture;             // +0x08
     signed char    rot;                 // +0x0C degrees
     char           pad0D;
-    signed char    rotValid;            // +0x0E the sprite's `id`; negative (a car's 0xFF) = no rotation
+    signed char    id;            // +0x0E the sprite's `id`; negative (a car's 0xFF) = no rotation
     char           pad0F[2];
     signed char    palette;             // +0x11 palette index (0 = the texture's own)
 };
@@ -177,7 +177,7 @@ struct CFeSpriteDef
     // 0x1C5E70 (render2d/moviesprite): a rectangle with a transition between two colours (four bytes r, g, b, a each), kept in
     // invSize. style: 0 = from left to right, 1 = from top to bottom (g_2dRectDraw). this, anchor, the colours and style on the
     // stack (ret 0x14), size=ECX, pivot=EDX.
-    void SetupScaledRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int firstColour, int secondColour, int style);
+    void SetupTwoToneRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int firstColour, int secondColour, int style);
 
     // 0x1C1BF0 / 0x1C4EE0 (render2d/sprites): SetupFontText with draw = g_2dTextDraw[style] (B: the
     // g_2dTextDrawB set), then textScale = *scale / size. this on the stack, style=EAX, text=EDX,
@@ -193,7 +193,7 @@ struct CFeSpriteDef
     void SetupCaptionTextB(float u0, float u1, float height, const unsigned short *text, const CVec2 *anchor, const CVec2 *pivot,
                            const CVec4 *colour, CFont *font, int extra);
 };
-// 0x1C5F40 (render2d/moviesprite): SetupScaledRect with the two colours packed to bytes (*255).
+// 0x1C5F40 (render2d/moviesprite): SetupTwoToneRect with the two colours packed to bytes (*255).
 // c0=ECX, the rest on the stack (ret 0x18).
 void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
                                   const CVec2 *size, const CVec4 *c1, int style);
@@ -233,8 +233,8 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx);    // 0xF9CE0
 // (0xF96F0: sprite=EAX, ctx=ECX). Called through pointers.
 struct CFeQuad;
 void DrawFeQuad(CFeQuad *quad, void *ctx);              // 0xF96F0
-void DrawFeQuadIcon90(CFeQuad *quad, void *ctx);        // 0xF9650 (texture 0x90)
-void DrawFeQuadIcon92(CFeQuad *quad, void *ctx);        // 0xF96A0 (texture 0x92)
+void DrawFeBackgroundQuad(CFeQuad *quad, void *ctx);        // 0xF9650 (texture 0x90)
+void DrawFeGridQuad(CFeQuad *quad, void *ctx);        // 0xF96A0 (texture 0x92)
 
 // 0xF67B0 (text=EAX, flags on the stack): width of a string in the bitmap font g_graphicsManager.m_font; the
 // sibling of MeasureFontText (0xF8480). flags: 0x20 = apply the space kerning, 0x40 = measure to
@@ -242,7 +242,7 @@ void DrawFeQuadIcon92(CFeQuad *quad, void *ctx);        // 0xF96A0 (texture 0x92
 float MeasureFeText(const unsigned short *text, unsigned char flags);
 
 // The box behind a key of the on-screen keyboard, drawn by 0xCF640 (the sibling of 0x1C4510). It has nothing to do with text.
-struct SFeScaledText                    // the object at +0x50 of its owner (size >= 0x20)
+struct SFeKeyBox                    // the object at +0x50 of its owner (size >= 0x20)
 {
     char  m_pad00[0x10];
     CVec2 pivot;                        // +0x10
@@ -258,6 +258,6 @@ struct SFeTextStyle                     // the draw parameters (size >= 0x40)
 // 0xCF640 (text=EAX, cellSize=ECX, pos and style on the stack, caller-pop): draws a box in the usual box colour (SetupText,
 // no text) at pos + cellSize * pivot, with the offset, scale and colour of `style` applied (colour clamped to 1).
 // The parameters must stay in this order.
-void FeDrawScaledText(const CVec2 *pos, const SFeTextStyle *style, const CVec2 *cellSize, const SFeScaledText *text);
+void FeDrawKeyBox(const CVec2 *pos, const SFeTextStyle *style, const CVec2 *cellSize, const SFeKeyBox *text);
 
 #endif

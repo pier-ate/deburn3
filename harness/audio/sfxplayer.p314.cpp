@@ -19,11 +19,11 @@ void *volatile harness_escape_p314[] = { &g_eventMusicFadeScale, &g_musicOn };  
 // CMusicPlayer: this=EAX unless noted.
 // esc357: 0x155330 this=EAX, ends in a tail jump: no use of this after the call (was ESI).
 void CMusicPlayer::StopAll() { g_p3Sink = m_mode; m_state = 13; g_p3Fp(); }
-bool CMusicPlayer::IsIdle() { g_p3Sink = m_state; return g_p3Sink != 0; }
-bool CMusicPlayer::IsReady() { g_p3Sink = m_mode; g_p3Fp(); g_p3Sink = m_state; return g_p3Sink != 0; }
-void CMusicPlayer::Restart() { CONV_STACK_THIS(); g_p3Sink = m_state; g_p3Fp(); g_p3Sink = m_isBuiltIn; }
+bool CMusicPlayer::NeedsNewSong() { g_p3Sink = m_state; return g_p3Sink != 0; }
+bool CMusicPlayer::IsSongAllowed() { g_p3Sink = m_mode; g_p3Fp(); g_p3Sink = m_state; return g_p3Sink != 0; }
+void CMusicPlayer::ChooseNextSong() { CONV_STACK_THIS(); g_p3Sink = m_state; g_p3Fp(); g_p3Sink = m_isBuiltIn; }
 void CMusicPlayer::PrepareSong() { g_p3Sink = m_state + 1; g_p3Fp(); }
-void CMusicPlayer::StopDjStream() { CONV_STACK_THIS(); g_p3Sink = m_mode; g_p3Fp(); g_p3Sink = m_isIdle; }
+void CMusicPlayer::StopDjStream() { CONV_STACK_THIS(); g_p3Sink = m_mode; g_p3Fp(); g_p3Sink = m_needsNewSong; }
 bool CMusicPlayer::PrepareStep(int a) { CONV_STACK(a); g_p3Sink = (int)this + a; g_p3Fp(); return g_p3Sink != 0; }
 // 0x154460 / 0x1543B0: this=ESI (used twice after a call).
 bool CMusicPlayerImpl::UnloadIdentBank() { g_p3Sink = ((int *)this)[0]; g_p3Fp(); g_p3Sink = ((int *)this)[1]; return g_p3Sink != 0; }

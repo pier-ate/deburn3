@@ -165,7 +165,7 @@ struct CAmbientSlot
 {
     void Release();                     // 0x00147700 (this=EDI)
     void UpdateSlot(float level);       // 0x00146FA0 (this=EDI, ret 4)
-    void Retire();                      // 0x00147CE0 (this=EDI): Release plus the count of trains (g_activeAmbientSlots)
+    void Retire();                      // 0x00147CE0 (this=EDI): Release plus the count of trains (g_activeTrains)
     bool Reset();                       // 0x00146DD0 (this=ESI): drops the slot's voice and defaults its parameters
     void InitTuning();                  // 0x00146A70 (this=EAX): registers the train/rails squeak tuning values once
     void UpdateVoice(float param);      // 0x00147DF0 (this=EDX, ret 4): hands the slot's car state to 0x146530
@@ -224,7 +224,7 @@ typedef char CheckSize_CAmbientSlot[sizeof(CAmbientSlot) == 0x130 ? 1 : -1];
 // 0x00147800 (driver=EAX, carId=ECX, racer=EDX, slot=ESI): hands a near traffic car to a free slot.
 void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId, int racer);
 
-extern int g_activeAmbientSlots;        // 0x004A1DC8 only those of trains
+extern int g_activeTrains;        // 0x004A1DC8 only those of trains
 
 // 0x00148520 (sound=EAX, the rest on the stack, ret 0x18): plays a looped 3D voice for a slot.
 void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *slot, float volume, float maxDistance,

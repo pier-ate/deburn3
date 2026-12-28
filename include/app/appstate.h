@@ -1,5 +1,5 @@
 // The application object at 0x004A4B90: the run and display flags, and the debug display. b3game.h's g_gameRunning is its first
-// byte; assets/skeldebug.h uses the same address as the font of the debug text, so its real type is not certain.
+// byte; assets/hulldebug.h uses the same address as the font of the debug text, so its real type is not certain.
 #ifndef APP_APPSTATE_H
 #define APP_APPSTATE_H
 

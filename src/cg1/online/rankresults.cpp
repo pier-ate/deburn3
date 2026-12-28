@@ -50,7 +50,7 @@ int CLobbyClient::SubmitRanking(char *record, const char *results, int size)
     m_busy = true;
     m_requestDone = false;
     m_failed = false;
-    m_resultReady = false;
+    m_sessionDropped = false;
     m_lastError = 0;
     LobbyApiRequest(m_lobby, LOBBYCMD_RANK, record, LobbyCallback, this);
     return GetLobbyStatus();
@@ -70,7 +70,7 @@ int CLobbyClient::LeaveGame()
         LobbyApiRequest(m_lobby, LOBBYCMD_GAMELEAVE, g_lobbyRecord, LobbyGameCallback, this);
     m_requestDone = false;
     m_failed = false;
-    m_resultReady = false;
+    m_sessionDropped = false;
     m_lastError = 0;
     m_busy = true;
     return GetLobbyStatus();
@@ -84,7 +84,7 @@ int CLobbyClient::MoveToLobby()
     LobbyApiRequest(m_lobby, LOBBYCMD_MOVE, record, LobbyCallback, this);
     m_requestDone = false;
     m_failed = false;
-    m_resultReady = false;
+    m_sessionDropped = false;
     m_lastError = 0;
     m_busy = true;
     return GetLobbyStatus();

@@ -12,7 +12,7 @@ struct CFeBarData
 {
     unsigned char  centre[4];           // RGBA bytes of the middle and inner edges
     unsigned char  outer[4];            // RGBA bytes of the outer edges
-    float          fadeFrac;            // share of the width that the solid middle takes
+    float          solidShare;            // share of the width that the solid middle takes
 };
 
 struct CFeBarSprite

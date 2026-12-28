@@ -51,7 +51,7 @@ bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 }
 
 // 0xFE760: kind=EAX; clobbers only EAX.
-int LobbyEventTextId(int kind) { return kind * 7 + 0x70; }
+int LobbyLoginErrorTextId(int kind) { return kind * 7 + 0x70; }
 
 // 0xFE7D0: code=EAX, this on the stack (ret 4).
 int CNetSession::ErrorTextId(int code)
@@ -104,7 +104,7 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
     return true;
 }
 // 0xB4770: screen on the stack, ret 4; calls out.
-bool __stdcall FeStatsScreenStart(void *screen)
+bool __stdcall FeUploadResultsStart(void *screen)
 {
     CONV_STACK(screen);
     W4A_NEEDS_ALIGNED();

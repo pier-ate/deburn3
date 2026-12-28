@@ -38,13 +38,13 @@ SOnlineBoardRow g_onlineBoard[8];
 // g_feBoardGridBytes: defined in src/frontend/screens/boardinput.cpp (tools/datadefs.py)
 extern char g_feBoardBars[];
 // 0x8A0E0's tables (defined here: the layouts are in src/frontend/screens/boardinput.cpp).
-// SFeCell, SFeStyle, SFeStep: frontend/online/boardinput.h (esc491)
+// SFeBoardTrack, SFeStyle, SFeBoardCell: frontend/online/boardinput.h (esc491)
 extern char g_feBoardWorkText[];
 char g_feBoardWorkText[72];                   // q33x: boardbase.cpp's
 char g_gapB[64] = { 1 };
-SFeCell g_feBoardTracks[14];
+SFeBoardTrack g_feBoardTracks[14];
 char g_gapA[64] = { 1 };
-extern SFeStep g_feBoardCells[][5];
+extern SFeBoardCell g_feBoardCells[][5];
 // 0x8B440 BoardRowText: the board records, the template, the row text ids and the two callbacks.
 extern CFeTextRecord g_feBoardRecords[9][5];
 extern CFeTextRecord g_feBoardRecordTemplate;

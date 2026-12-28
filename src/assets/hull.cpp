@@ -25,7 +25,7 @@ inline float UnplacedConstants415(float r) { return r * krMetresPerSecToMph + r 
 // Eight corners, two triangles per face with their planes, 18 edges (the box's twelve and a diagonal per face).
 void CHull::MakeBox(const CHullVec &mn, const CHullVec &mx)
 {
-    f14 = 0;
+    flags = 0;
     verts[0].Set(mn.x, mx.y, mx.z);
     verts[1].Set(mx.x, mx.y, mx.z);
     verts[2].Set(mx.x, mx.y, mn.z);

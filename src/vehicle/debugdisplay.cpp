@@ -1,4 +1,4 @@
-// Debug drawing of the physics (0x115FC0-0x116E30): collision skeletons, the entities' boxes and the track mesh near the
+// Debug drawing of the physics (0x115FC0-0x116E30): collision hulls, the entities' boxes and the track mesh near the
 // first racer. Also CEntityTable::ResetRacerSlot, which puts a racer's car back in one piece.
 #define OWN_g_fxContactCount            // must be here: config/inobject_keep.txt
 #include "core/inobject.h"
@@ -6,7 +6,7 @@
 #include "core/conv.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/debugdisplay.h"
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #include "game/racers.h"
 #include "vehicle/vehiclesim.h"
 #include "world/worldstream.h"
@@ -110,7 +110,7 @@ void ResetDebugDisplay(CDebugDisplay *d)
     d->i28 = 0;
     d->i2C = 150;
     d->b03 = false;
-    d->showSkeletons = false;
+    d->showHullNumbers = false;
     d->b05 = false;
     g_debugAlpha = 5.0f / 6.0f;
 }
@@ -154,7 +154,7 @@ void UpdateDebugMaxima()
 
 // FUNCTION: 0x00116270
 // Debug pass: draws the collision hull of every body, driving traffic included, and the hull's normals.
-void CDebugDisplay::DrawSkeletons()
+void CDebugDisplay::DrawBodyHulls()
 {
     for (int i = 0; i < g_numEntities; i++) {
         CEntitySlot *s = &g_entitySlots[i];
@@ -169,8 +169,8 @@ void CDebugDisplay::DrawSkeletons()
             continue;
         }
         if (shape) {
-            ((CSkeleton *)shape)->DrawDebug(s->model, showSkeletons);
-            DrawMeshNormals((CDebugMesh *)shape, s->model, shape->normals, shape->verts, showSkeletons);
+            ((CHull *)shape)->DrawDebug(s->model, showHullNumbers);
+            DrawMeshNormals((CDebugMesh *)shape, s->model, shape->normals, shape->verts, showHullNumbers);
         }
     }
 }

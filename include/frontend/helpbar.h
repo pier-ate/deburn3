@@ -67,7 +67,7 @@ typedef char CheckSize_CB3HelpBarComponent[sizeof(CB3HelpBarComponent) == 0x78 ?
 struct CFeHelpCtx
 {
     const unsigned short *text;
-    float                 offset;       // +0x04 how far it has scrolled, in seconds (100 pixels each)
+    float                 scrollTime;       // +0x04 how far it has scrolled, in seconds (100 pixels each)
     float                 width;        // +0x08 of the text and the gap
     float                 gap;          // +0x0C between the end of the text and its repetition
 };

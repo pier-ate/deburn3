@@ -1,7 +1,7 @@
 // Harness driver for src/render/radialblur.cpp (run with radialblur.rw.cpp).
 // Call sites: 0x3101B (Relocate on a loaded set), 0x30585/0x30ADC (SetPartMode: set in EAX, mode in
-// EDX), 0x31CE2/0x335F2 (BlurSlotSet: slot ECX, id ESI, value EDI), 0x3D9E7 (BeginView: this EAX,
-// view ECX), 0x307D2 (DrawBlurParts: view matrix in EAX, set in ESI, five pushes, callee pops).
+// EDX), 0x31CE2/0x335F2 (SetCarStageState: slot ECX, id ESI, value EDI), 0x3D9E7 (BeginView: this EAX,
+// view ECX), 0x307D2 (DrawMeshParts: view matrix in EAX, set in ESI, five pushes, callee pops).
 // Real d3d8ltcg.lib (RULES 17/19): SetVertexShaderConstant4 / SetStreamSource.
 // HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "core/inobject.h"
@@ -19,8 +19,8 @@ extern const float g_k39B2B0 = 0.35f;
 #include "cg1/twod.h"
 #include "world/environment.h"
 
-typedef void (SBlurSet::*PFN_Reloc)();
-PIN_METHOD(SBlurSet, Relocate, PFN_Reloc);
+typedef void (SCarMesh::*PFN_Reloc)();
+PIN_METHOD(SCarMesh, Relocate, PFN_Reloc);
 extern CGraphicsManager g_graphicsManager;
 #define g_audioTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
 int g_blurSlotValue[16], g_blurSlotQueued[16], g_blurSlotCount[4], g_blurSlotList[64];
@@ -32,7 +32,7 @@ static void (*volatile g_fp)();
 const void *volatile g_sinkP;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_2dBoundTexture
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&D3DDevice_SetStreamSource, (void *)&D3DDevice_SetVertexShaderConstant1, (void *)&D3DDevice_SetVertexShaderConstantNotInlineFast, &g_environment };
-extern char g_blurSlotTable[0x80];
+extern char g_modelDrawState[0x80];
 extern int g_blurTabB;  extern int g_blurTabA;
 extern float g_blurLevelMid[];  extern float g_blurLevelLo[];  extern float g_blurLevelHi[];
 extern float g_blurTabD;  extern float g_blurTabC;
@@ -51,7 +51,7 @@ static void *volatile g_sinkEndP;
 extern "C" RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_sinkEndP = camera; g_fp(); return (RwCamera *)g_sinkEndP; }
 
 // 0x31920: view matrix in EAX, leaf-ish constant set-up.
-// SetBlurConstants (0x31920) is the real function now (p205).
+// SetPlacementConstants (0x31920) is the real function now (p205).
 extern void *g_blurStageTex;
 
 // 0x31AB0 DrawPart is the real function now (src/render/radialblur.cpp); its callees:
@@ -60,14 +60,14 @@ CEnvironment g_environment;
 extern "C" void LightDraw(int a, int b, int c) { g_sinkP = (void *)(a + b + c); g_fp(); }   // 0x1D7D10 (cdecl)
 PIN_FUNC(LightDraw);
 void RwXbSetRenderStateOOL(unsigned state, unsigned value) { RwXbSetRenderState(state, value); }   // 0x15750
-SBlurPart g_drawParts[4];
+SCarMeshPart g_drawParts[4];
 CVec4 g_drawBlurTune[8];
 
 CMatrix g_blurMat;
 CVec4 g_dirOut[2];
 CVec4 g_dirIn[2];
 CMatrix g_view[2];
-SBlurSet *g_sets[4];
+SCarMesh *g_sets[4];
 SBlurFile *g_file;
 unsigned short g_passArg;   // the 16-bit pass byte the draw functions take (g15)
 
@@ -99,11 +99,11 @@ static __declspec(noinline) void DirsAligned(int a, int b)
     g_dirOut[0] = TransformDirection(g_view[a], g_dirIn[b]);
     g_dirOut[1] = TransformDirection(g_view[1], g_dirIn[0]);
 }
-static __declspec(noinline) void DirMatrix() { g_blurMat = BuildDirectionMatrix(&g_dirIn[0], g_blurArg0, g_blurArg1); }   // 0x3059E (aligned frame, own helper)
+static __declspec(noinline) void DirMatrix() { g_blurMat = BuildAxisRotation(&g_dirIn[0], g_blurArg0, g_blurArg1); }   // 0x3059E (aligned frame, own helper)
 bool FixupLoadedModel(void *buffer);
 static void *volatile g_modelBuf;
 static __declspec(noinline) void FixupModel() { FixupLoadedModel(g_modelBuf); }   // 0x18D2B6: buffer in ESI
-static __declspec(noinline) void RelocateFile() { RelocateBlurFile(g_file); }
+static __declspec(noinline) void RelocateFile() { RelocateModelLod(g_file); }
 char g_modelBlurBlob[0x400];
 void *volatile g_pinBlob = g_modelBlurBlob;
 static __declspec(noinline) void ModelBlur() { BeginVehicleRendering((SModelBlurLights *)g_modelBlurBlob); }   // 0x1A4F40 etc.: this in EDI
@@ -114,32 +114,32 @@ static __declspec(noinline) void TrafficPrepCall() { PrepareTrafficView(g_traffi
 extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
 {
     TrafficPrepCall();
-    SBlurSet *s = g_sets[which];
+    SCarMesh *s = g_sets[which];
     s->Relocate();
     RelocateFile();
     FixupModel();
     SetPartMode(s, a);
     SetPartMode(g_sets[1], b);
-    BlurSlotSet(0, 0xb, 4);
-    BlurSlotSet(a, 1, 3);
-    BlurSlotSet(b, 2, 3);
-    SetBlurGeometry(g_geoSrc, g_geo, g_blurArg0, g_blurArg1);
+    SetCarStageState(0, 0xb, 4);
+    SetCarStageState(a, 1, 3);
+    SetCarStageState(b, 2, 3);
+    SetMeshLightAndStreams(g_geoSrc, g_geo, g_blurArg0, g_blurArg1);
     EndVehicleRendering();                 // 0x1A52AA etc.
     QuadAligned(b);
-    g_sinkP = (const void *)(int)InitGlassOverlay(&g_graphicsManager);
+    g_sinkP = (const void *)(int)InitCarTexturesAndSwitches(&g_graphicsManager);
     g_sinkP = (const void *)(int)InitBlurView((SBlurView *)s);
     WaterAligned(a);
     WaterAligned2(b);
-    DrawBlurParts(&g_graphicsManager, a, &g_view[0], s, 1.0f, 0x3ff, g_passArg);
+    DrawMeshParts(&g_graphicsManager, a, &g_view[0], s, 1.0f, 0x3ff, g_passArg);
     DirsAligned(a, b);
     g_graphicsManager.SetView(a);           // 0x14C13 etc.: this=EDI, view pushed
     g_graphicsManager.FreeViewTargets();         // 0x16D12: this=ESI
     g_graphicsManager.SetSplitViews();      // 0x20A69 etc.: this=ESI
     DirMatrix();
     ModelBlur();
-    CreateEffectTargets(&g_graphicsManager);   // 0x2EFBC
-    InitBlurEffects(&g_graphicsManager);       // 0x3CB60: gm pushed
-    DrawBlurPartsSkinned(&g_graphicsManager, b, &g_view[0], 8, s, 1.0f, 0x3ff, g_passArg, g_view);   // 0x3079E etc.
+    CreateViewTargets(&g_graphicsManager);   // 0x2EFBC
+    InitViewsAndFonts(&g_graphicsManager);       // 0x3CB60: gm pushed
+    DrawMeshPartsSkinned(&g_graphicsManager, b, &g_view[0], 8, s, 1.0f, 0x3ff, g_passArg, g_view);   // 0x3079E etc.
 }
 // 0x18DF6F (DrawModel, p523): lod in EAX, push &car+0x90, push &car+0x10, push &g_modelBlurState (0x4D6C90); ret 0xC.
 #include "app/racetask.h"

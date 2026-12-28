@@ -49,7 +49,7 @@ const float krBoxTop        = 64.0f;
 const float krBoxHeight     = 352.0f;
 const float krBoxLeft       = 0.0f;
 const float krPictureHeight = 480.0f;
-const float krFlashTime     = 0.4f;
+const float krFadeTime     = 0.4f;
 const float krFadeStep      = 0.04f;
 const float krBoxFade       = 0.8f;
 const float krFadeLimit     = 0.8f;
@@ -66,7 +66,7 @@ const CTexRect kBackdropMiddleRect(0.0f, krFadeRow / 32.0f, krLayoutColumns / 64
 const float krBoxY = krTitleBarHeight + krHelpBarRowHeight;             // 0x0056FD0C 96 (set at 0x2A2960)
 const float krBoxSizeY = krLayoutSizeY - krBoxY * 2.0f;                 // 0x0056FD54 288
 const float krBoxFullHeightOnScreen = krLayoutSizeY - krTitleBarHeight * 2.0f; // 0x0056FE04 352
-const float krInvFadeWindow = 1.0f / krFlashTime;                       // 0x0056FDCC 2.5
+const float krInvFadeWindow = 1.0f / krFadeTime;                       // 0x0056FDCC 2.5
 const CVec4F kHalfWhite(1.0f, 1.0f, 1.0f, 0.5f);                        // 0x00406670
 const CVec4F kFullWhite(1.0f, 1.0f, 1.0f, 1.0f);                        // 0x00406680
 const CVec4F kDarkGrey(0.25f, 0.25f, 0.25f, 1.0f);                      // 0x00406690 no reader known, as the next
@@ -102,7 +102,7 @@ bool CB3BackgroundComponent::Open(int mode)
     int patternLayer = m_layer + 2;
     m_active = true;
     m_0B = false;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_rootNode;
     m_style = (char)mode;
     m_loadingShown = g_feFade.m_loading;
     m_fade = -1.0f;
@@ -252,7 +252,7 @@ bool CB3BackgroundComponent::Open(int mode)
 void CB3BackgroundComponent::Start(int mode)
 {
     CVec4 colour;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_rootNode;
     CVec4 base;
     CVec4 unused;
     CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(texId, m_layer + 1);
@@ -302,7 +302,7 @@ static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float 
     raw[9] = uv[1];
     raw[0xA] = uv[2];
     raw[0xB] = uv[3];
-    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), sz, colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), sz, colour, (PFN_FeSpriteFn)DrawFeBackgroundQuad);
 }
 // The first edge must read the height between its two uv pairs and hand it to the second.
 static __forceinline float FadeIconSized(CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
@@ -314,7 +314,7 @@ static __forceinline float FadeIconSized(CFeSprite *s, float anchorY, float f0, 
     uvs[0] = ((const CVec2 *)uv)[0];
     float h = krHelpBarRowHeight;
     uvs[1] = ((const CVec2 *)uv)[1];
-    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, h), colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, h), colour, (PFN_FeSpriteFn)DrawFeBackgroundQuad);
     return h;
 }
 static __forceinline void FadeIconSized(float h, CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
@@ -327,7 +327,7 @@ static __forceinline void FadeIconSized(float h, CFeSprite *s, float anchorY, fl
     raw[9] = uv[1];
     raw[0xA] = uv[2];
     raw[0xB] = uv[3];
-    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, h), colour, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+    s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, h), colour, (PFN_FeSpriteFn)DrawFeBackgroundQuad);
 }
 static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float f1, const int *uv,
                                    const CVec4 &colour)
@@ -340,7 +340,7 @@ static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float 
     raw[0xA] = uv[2];
     raw[0xB] = uv[3];
     s->Place(CVec2(0.0f, anchorY), CVec2(0.0f, 0.0f), CVec2(krMenuTotalWidth, krHelpBarRowHeight), colour,
-             (PFN_FeSpriteFn)DrawFeQuadIcon90);
+             (PFN_FeSpriteFn)DrawFeBackgroundQuad);
 }
 
 // FUNCTION: 0x000b9d10 ?FadeTo@CB3BackgroundComponent@@QAEXM@Z
@@ -349,7 +349,7 @@ static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float 
 void CB3BackgroundComponent::FadeTo(float target)
 {
     int layer = m_layer + 1;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_rootNode;
     if (!m_borders[0]) {
         for (int i = 0; i < 4; i++)
             m_borders[i] = g_feFade.m_texDict.Alloc(texId, layer);
@@ -378,7 +378,7 @@ void CB3BackgroundComponent::FadeTo(float target)
 // Lays the fine pattern (g_gridTexture) over the whole screen.
 void CB3BackgroundComponent::LayPattern()
 {
-    int parent = g_feFade.m_texDict.m_textureId;
+    int parent = g_feFade.m_texDict.m_rootNode;
     CFeSprite *spr = (CFeSprite *)g_feFade.m_texDict.Alloc(parent, m_layer + 2);
     m_pattern[0] = (CFeSpriteDef *)spr;
     float base = krOneOverTilePixels;
@@ -407,8 +407,8 @@ static __forceinline void LoaderImage(CFeSprite *s, const CVec2 &pos, const CVec
     uv[1] = uv1;
     s->Place(pos, pivot, size, colour, (PFN_FeSpriteFn)Draw2DImage);
 }
-// The pattern on the soft edge of a bar, fading from alpha f0 to f1. DrawFeQuadIcon92 (0xF96A0, chosen at 0xBA5D0), not
-// DrawFeQuadIcon90 as in FadeIcon.
+// The pattern on the soft edge of a bar, fading from alpha f0 to f1. DrawFeGridQuad (0xF96A0, chosen at 0xBA5D0), not
+// DrawFeBackgroundQuad as in FadeIcon.
 static __forceinline void LoaderQuad(CFeSprite *s, const CVec2 &pos, const CVec2 &pivot, const CVec2 &size,
                                      const CVec4 &colour, float f0, float f1, const CVec2 &uv0, const CVec2 &uv1)
 {
@@ -417,7 +417,7 @@ static __forceinline void LoaderQuad(CFeSprite *s, const CVec2 &pos, const CVec2
     ((float *)s)[0xD] = f1;
     *(CVec2 *)&raw[8] = uv0;
     *(CVec2 *)&raw[0xA] = uv1;
-    s->Place(pos, pivot, size, colour, (PFN_FeSpriteFn)DrawFeQuadIcon92);
+    s->Place(pos, pivot, size, colour, (PFN_FeSpriteFn)DrawFeGridQuad);
 }
 
 // FUNCTION: 0x000ba1c0 ?FadePatternTo@CB3BackgroundComponent@@QAEXM@Z
@@ -426,7 +426,7 @@ static __forceinline void LoaderQuad(CFeSprite *s, const CVec2 &pos, const CVec2
 void CB3BackgroundComponent::FadePatternTo(float alpha)
 {
     int layer = m_layer + 2;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_rootNode;
     if (!m_pattern[0]) {
         for (int i = 0; i < 4; i++)
             m_pattern[i] = g_feFade.m_texDict.Alloc(texId, layer);
@@ -549,7 +549,7 @@ void CB3BackgroundComponent::UpdateFrame(int arg)
     if (m_fade >= 0.0f) {
         float &timer = m_fade;          // must be a reference
         float done;
-        if (krFlashTime > timer) {
+        if (krFadeTime > timer) {
             done = timer * krInvFadeWindow;
         } else {
             done = 1.0f;

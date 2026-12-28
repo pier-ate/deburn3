@@ -49,7 +49,7 @@ void __stdcall OnlineMenuStatisticsResult(int result, CB3OnlineMenuState *state)
     case CFeFade::RESULT_DONE:
     case CFeFade::RESULT_BACK:
         state->m_mode = CB3OnlineMenuState::MODE_PLAYERS;
-        OnlineFriendsActivate(&g_screenMgr.m_onlinePlayersMenu);
+        OnlinePlayersActivate(&g_screenMgr.m_onlinePlayersMenu);
         break;
     }
 }
@@ -81,14 +81,14 @@ void CB3OnlineMenuState::OnMessage(int msg, int a, int b, int c)
                 OnlineListOpen(&g_screenMgr.m_onlineLobbySelect, -1, 0);
                 return;
             case MODE_PLAYERS:
-                OnlineFriendsActivate(&g_screenMgr.m_onlinePlayersMenu);
+                OnlinePlayersActivate(&g_screenMgr.m_onlinePlayersMenu);
                 return;
             case MODE_REPORT:
                 reinterpret_cast<CB3OnlineFeedbackPage *>(&g_screenMgr.m_onlineFeedback)
                     ->Activate(reinterpret_cast<const unsigned short *>(FriendsScreen()->m_name), CB3OnlineFeedbackPage::MODE_PLAYER);
                 return;
             case MODE_STATISTICS:
-                OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, FriendsScreen()->m_name);
+                OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, FriendsScreen()->m_name);
                 return;
             }
         } else if (from == kMenuStateOnlineOpenLobby) {
@@ -160,7 +160,7 @@ void OnlineMenuResult(int result, CB3OnlineMenuState *state)
             break;
         case CB3OnlineMenuState::ENTRY_PLAYERS:
             state->m_mode = CB3OnlineMenuState::MODE_PLAYERS;
-            OnlineFriendsActivate(&g_screenMgr.m_onlinePlayersMenu);
+            OnlinePlayersActivate(&g_screenMgr.m_onlinePlayersMenu);
             break;
         }
         break;
@@ -212,7 +212,7 @@ void OnlineMenuPlayersResult(int result, CB3OnlineMenuState *state)
         break;
     case CFeFade::RESULT_PLAYER_STATS:
         state->m_mode = CB3OnlineMenuState::MODE_STATISTICS;
-        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, FriendsScreen()->m_name);
+        OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, FriendsScreen()->m_name);
         break;
     case CFeFade::RESULT_KEYBOARD_DONE:
         FriendsScreen()->OnKeyboardDone();
@@ -237,7 +237,7 @@ void __stdcall OnlineMenuReportResult(int result, CB3OnlineMenuState *state)
     case CFeFade::RESULT_DONE:
     case CFeFade::RESULT_BACK:
         state->m_mode = CB3OnlineMenuState::MODE_PLAYERS;
-        OnlineFriendsActivate(&g_screenMgr.m_onlinePlayersMenu);
+        OnlinePlayersActivate(&g_screenMgr.m_onlinePlayersMenu);
         break;
     }
 }

@@ -171,9 +171,9 @@ void CMatrix::Orthonormalise()          // 0xFF270 (this=ESI; esc564: a CMatrix 
 static CMatrix g_matCopy170;
 static void __fastcall FSinkMat170(int a, int b) { g_sink += a ^ b; }
 static void (__fastcall *volatile g_fsinkMat170)(int, int) = FSinkMat170;
-// esc362: the real body (src/vehicle/rigidbody.cpp) + a NormaliseLook stand-in (0x40AE0, stdcall ret 4);
+// esc362: the real body (src/vehicle/rigidbody.cpp) + a InvertRigid stand-in (0x40AE0, stdcall ret 4);
 // the old copy/fastcall-sink form had m=EAX only and car on the stack.
-void __stdcall NormaliseLook(CMatrix *m)
+void __stdcall InvertRigid(CMatrix *m)
 {
     CONV_STACK(m);
     g_fp();
@@ -183,6 +183,6 @@ void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m)
 {
     *car->m_matrix = *m;
     car->m_invMatrix = *m;
-    NormaliseLook(&car->m_invMatrix);
+    InvertRigid(&car->m_invMatrix);
 }
 extern "C" __declspec(dllexport) void HarnessEntry41(CB3AICar *d) { d->CPlannedCar::UpdateOutOfRange(); }        // q30x: virtual, no pin

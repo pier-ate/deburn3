@@ -35,7 +35,7 @@ void ShuffleShorts(unsigned count, unsigned short *items);
 extern CMusicEntry g_musicEntries[44];
 
 // 0x00155060 (stdcall, ret 0xC): "tracks\<language><region>.xwb", the DJ's bank about the part of the world a track is in.
-void __stdcall BuildTrackBankPath(CgsID track, char *path);
+void __stdcall BuildRegionDjBankPath(CgsID track, char *path);
 
 class CMusicPlayerImpl;
 
@@ -134,12 +134,12 @@ enum
     SONG_UNPLAYED = 8                   // cleared once the song has played
 };
 
-// CMusicPlayerImpl::m_flags618. Bit 0x40 is cleared when a song begins; nobody sets it.
+// CMusicPlayerImpl::m_jobs. Bit 0x40 is cleared when a song begins; nobody sets it.
 enum
 {
     MUSICJOB_SONG_ON       = 0x01,      // the song has been started
     MUSICJOB_DJ_ON         = 0x02,      // the DJ's piece has been started
-    MUSICJOB_IDENT_ON      = 0x04,      // m_handle plays the ident
+    MUSICJOB_IDENT_ON      = 0x04,      // m_identVoice plays the ident
     MUSICJOB_IDENT_LOADING = 0x10,
     MUSICJOB_IDENT_UNLOAD  = 0x20,      // unload the ident's bank as soon as it is loaded
     MUSICJOB_SONG_HELD     = 0x80       // the song was paused for the DJ or a crash and goes on afterwards
@@ -169,14 +169,14 @@ public:
     // Must keep the order of the parameters, which decides their registers.
     void PickRaceDjBank(char *path, int *first, int *end);
     // 0x00154370 (this=EDI): stops the ident.
-    void ReleaseHandle();
+    void StopIdent();
     // 0x00154460 (this=ESI): unloads the ident's bank; false while it is still being loaded.
     bool UnloadIdentBank();
     // 0x001543B0 (this=ESI): loads the next ident's bank; false while it is still being loaded.
     bool LoadIdentBank();
     // 0x001544C0 / 0x00154A70 (this on the stack, ret 4), 0x00154800 / 0x00152F30 (this=EAX): per-mode
     // steps of CMusicPlayer::Update.
-    bool HandleActive();                // 0x154350 (this=EAX): the ident (+0x5EC) is playing
+    bool IsIdentPlaying();                // 0x154350 (this=EAX): the ident (+0x5EC) is playing
     void UpdateMenuMusic();
     void UpdateRaceMusic();
     void UpdatePreRaceMusic();
@@ -235,21 +235,21 @@ public:
     union
     {
         unsigned char  m_songFlags;     // +0x564 SONGF_*
-        unsigned char  m_564_0 : 1;     // SONGF_PLAY
+        unsigned char  m_mayPlay : 1;     // SONGF_PLAY
     };
     char           m_hideSongText;               // +0x565
-    bool           m_isIdle;               // +0x566 not idle: the chosen song has been begun (or there is none), so choose another next time
+    bool           m_needsNewSong;               // +0x566 not idle: the chosen song has been begun (or there is none), so choose another next time
     char           m_pad567;
     int            m_soundtrackIndex;   // +0x568 0 = EA Trax, else 1 + the index of a soundtrack of the dashboard
     char           m_djBankPath[0x20];  // +0x56C empty: none picked
     char           m_identBankPath[0x20];   // +0x58C
-    unsigned char  m_order[0x26];       // +0x5AC shuffled order of the DJ's pieces
+    unsigned char  m_djOrder[0x26];       // +0x5AC shuffled order of the DJ's pieces
     char           m_pad5D2[0x5D8 - 0x5D2];
     CgsID          m_djTrack;           // +0x5D8 the track m_djBankPath was picked for (menus)
-    CAudioStream  *m_streamObj2;        // +0x5E0 the DJ's stream
+    CAudioStream  *m_djStream;        // +0x5E0 the DJ's stream
     void          *m_identBank;               // +0x5E4 the bank of the next ident
     int            m_identSound;               // +0x5E8
-    CSoundHandle  *m_handle;            // +0x5EC the voice of the ident
+    CSoundHandle  *m_identVoice;            // +0x5EC the voice of the ident
     int            m_prepareState;      // +0x5F0 step of PrepareStep: ELoadStep, EMusicPrepareStep
     int            m_state;             // +0x5F4 step of the mode's update: EMusicState
     int            m_mode;              // +0x5F8 EMusicMode; volatile in CMusicPlayer
@@ -260,9 +260,9 @@ public:
     int            m_djEnd;             // +0x60C .. m_djEnd - 1 (0 = to the end of the bank)
     float          m_djWait;            // +0x610 seconds until the DJ talks in a race
     char           m_identIndex;               // +0x614
-    unsigned char  m_djOrderPos;               // +0x615 position in m_order
+    unsigned char  m_djOrderPos;               // +0x615 position in m_djOrder
     char           m_pad616[2];
-    unsigned       m_flags618;          // +0x618 MUSICJOB_*
+    unsigned       m_jobs;          // +0x618 MUSICJOB_*
     char           m_pad61C[4];
     float          m_djVolume;          // +0x620
     char           m_pad624[4];

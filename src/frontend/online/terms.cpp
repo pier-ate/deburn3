@@ -86,7 +86,7 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
     s->m_flag = flag;
     s->m_name = name;
     s->m_state = CB3OnlineLoginToLobbyPage::STATE_WAIT_LOBBY;
-    s->m_tag = password;
+    s->m_password = password;
     g_netSession.m_lobby.LogInToServer(name, password, 0);
     s->m_text = 0;
     s->m_download = 0;
@@ -293,12 +293,12 @@ void CB3OnlineLoginToLobbyPage::PollTermsText()
         PlayFeStartSound();
     } else if (g_game.input.MenuUp(0) && g_widgetMgr.m_pageText.ScrollUp()) {
         int row = m_list.pos;
-        int rowCount = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
+        int rowCount = g_widgetMgr.m_pageText.NumTextLines();
         m_list.pos = row - 1;
         m_list.count = rowCount;
     } else if (g_game.input.MenuDown(0) && g_widgetMgr.m_pageText.ScrollDown()) {
         int row = m_list.pos;
-        int rowCount = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
+        int rowCount = g_widgetMgr.m_pageText.NumTextLines();
         m_list.pos = row + 1;
         m_list.count = rowCount;
     }

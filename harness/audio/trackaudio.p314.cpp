@@ -22,11 +22,11 @@ __declspec(noinline) void CChannelLevels::SetLevel(int channel, float level)
 }
 
 // 0x1CC110: this=ECX. The real body (cg1/audio/audioengine): Prepare expands it inline in the game.
-int CVoiceList::CountKind1()
+int CVoiceList::CountOpening()
 {
     int n = 0;
     for (CVoiceNode *v = m_head; v; v = v->m_next) {
-        if (v->m_kind == 1)
+        if (v->m_state == 1)
             n++;
     }
     return n;

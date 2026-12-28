@@ -77,5 +77,5 @@ void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSour
     out->throttle[1] = throttle;
     out->throttle[2] = throttle;
     out->speedMph = car->m_speed * kMpsToMph;
-    out->f18 = turboLevel;
+    out->turboLevel = turboLevel;
 }

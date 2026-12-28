@@ -11,18 +11,18 @@ struct SEmitterPlace
 {
     float pos[3];           // +0x00 the car's position (player +0x40)
     float vel[3];           // +0x0C velocity of the player's car (car +0xB0)
-    int   zero18;           // +0x18 m_sound
-    float volL;             // +0x1C m_volume
-    float f20;              // +0x20 m_pitch
-    float volR;             // +0x24 m_frequency, in Hz
-    float minDist;          // +0x28 m_pan
-    float balance;          // +0x2C m_channelPan: -1 left .. 1 right, over the two channels of the recording
-    float volScale;         // +0x30 m_gain
-    float f34;              // +0x34 m_startDelay
-    float refDist;          // +0x38 m_maxDistance
-    float maxDist;          // +0x3C m_minDistance
-    int   handle;           // +0x40 m_startSample
-    unsigned char b44, b45, b46;    // the group, m_looped, m_ignoreVolumeOption
+    int   sound;           // +0x18 m_sound
+    float volume;             // +0x1C m_volume
+    float pitch;              // +0x20 m_pitch
+    float frequency;             // +0x24 m_frequency, in Hz
+    float pan;          // +0x28 m_pan
+    float channelPan;          // +0x2C m_channelPan: -1 left .. 1 right, over the two channels of the recording
+    float gain;         // +0x30 m_gain
+    float startDelay;              // +0x34 m_startDelay
+    float maxDistance;          // +0x38 m_maxDistance
+    float minDistance;          // +0x3C m_minDistance
+    int   startSample;           // +0x40 m_startSample
+    unsigned char group, looped, b46;    // the group, m_looped, m_ignoreVolumeOption
 };
 
 // A channel of the sound player (CPlayerChannel, cg1/audioengine.h).
@@ -31,18 +31,18 @@ struct SVoice
     char          pad00[0x14];
     void         *m_handle;     // +0x14
     char          pad18[0x2E - 0x18];
-    unsigned char m_type;       // +0x2E its state, EVoiceState
+    unsigned char m_state;       // +0x2E its state, EVoiceState
     char          pad2F[2];
     unsigned char m_flags;      // +0x31 VOICEF_*
 };
 
 struct CEngineEmitterPlayer;
 
-// The first outputs of a layer's curves: the volume (scaleL), the frequency in Hz (scaleR), and how loud the recording is on
+// The first outputs of a layer's curves: the volume, the frequency in Hz, and how loud the recording is on
 // the left (a) and on the right (b).
 struct SBalance
 {
-    float scaleL, scaleR, a, b;
+    float volume, frequency, left, right;
 
     // 0x159060: this=ESI, player=EDI, voice and two floats on the stack (ret 0xC). Must keep the
     // player behind the voice, for 0x149730.

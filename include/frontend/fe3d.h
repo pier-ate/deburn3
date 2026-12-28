@@ -12,13 +12,13 @@
 struct CSprite
 {
     char           pad00[0x2C];
-    unsigned short angle0;              // +0x2C pitch, 0..180 degrees -> 0..65535
-    unsigned short angle1;              // +0x2E yaw, 0..360 degrees -> 0..65535
+    unsigned short pitch;               // +0x2C 0..180 degrees -> 0..65535
+    unsigned short yaw;                 // +0x2E 0..360 degrees -> 0..65535
     unsigned short scale0;              // +0x30 0..1 -> 0..65535: the globe's spin (SGlobeParams)
     unsigned short scale1;              // +0x32 the same: how flat it is
 
     // 0x000F3170 (this=ESI, two floats on the stack, ret 8).
-    void SetAngles(float pitch, float yaw);
+    void SetAngles(float pitchDegrees, float yawDegrees);
     // 0x000F31B0 (this=ESI, two floats on the stack, ret 8).
     void SetScale(float x, float y);
 };

@@ -20,9 +20,9 @@ static volatile int g_brSink;
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 CB3World g_world;                 // 0x0060EA00
 unsigned char g_texturedFlag;          // 0x004A1D2A
-// esc329: re-escaped g_graphicsManager.m_feClearedFlag, g_graphicsManager.m_currentView2 (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
+// esc329: re-escaped g_graphicsManager.m_feClearedFlag, g_graphicsManager.m_currentBlurView (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // esc312: re-escaped g_graphicsManager.m_currentView, g_invViewWidth (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile harness_escape_render[] = { &g_graphicsManager, &g_raceState, &g_graphicsManager.m_currentView, &g_graphicsManager.m_feClearedFlag, &g_graphicsManager.m_currentView2 };
+void *volatile harness_escape_render[] = { &g_graphicsManager, &g_raceState, &g_graphicsManager.m_currentView, &g_graphicsManager.m_feClearedFlag, &g_graphicsManager.m_currentBlurView };
 
 // 0x34C2E0 D3DDevice_Clear: plain __stdcall (non-LTCG library), ret 0x18.
 void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DCOLOR color, float z, DWORD stencil)

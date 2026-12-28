@@ -19,7 +19,7 @@ extern const char *g_tallyTextureNames[];
 void CGt2dFrame::FreeChildren() { g_sk[4] = (int)this; g_clob(); }    // 0x1C1740: this=ECX
 typedef void (CGt2dFrame::*PFN_FreeKids)();
 PIN_METHOD(CGt2dFrame, FreeChildren, PFN_FreeKids);
-void *volatile g_esc488[] = { &g_hudTextures, g_tallyTextureNames, &g_feFade.m_texDict.m_textureId };
+void *volatile g_esc488[] = { &g_hudTextures, g_tallyTextureNames, &g_feFade.m_texDict.m_rootNode };
 static const char *const kNames[8] = { "HUD_crash_score01", "HUD_crash_score02", "HUD_crash_score03", "HUD_crash_breaker",
                                        "HUD_crash_x2", "HUD_crash_x4", "HUD_crash_skull", "HUD_crash_stealer" };
 static int InitNames() { for (int i = 0; i < 8; i++) g_tallyTextureNames[i] = kNames[i]; return 0; }

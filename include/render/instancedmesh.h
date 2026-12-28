@@ -94,9 +94,9 @@ inline void CInstancedMesh::SetBox(const SMeshBox &box)
     corners[7] = Vec4Add(corners[3], dy);
 }
 
-// The render states for the track (trackmesh.cpp): Render_Begin before it is drawn, ResetWaterPassStates after it, and those of
+// The render states for the track (trackmesh.cpp): Render_Begin before it is drawn, ResetTrackPassStates after it, and those of
 // the two passes of the water, the mirrored sky (SetMirroredSkyPassStates) and the waves.
-void ResetWaterPassStates();     // 0x39140
+void ResetTrackPassStates();     // 0x39140
 void SetMirroredSkyPassStates();       // 0x39D60
 void SetWaterPassStates();      // 0x39F60
 void Render_Begin();             // 0x38D10

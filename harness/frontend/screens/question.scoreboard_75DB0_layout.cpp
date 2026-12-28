@@ -98,7 +98,7 @@ extern struct SBoardStyle g_feBoardStyles[];  // 0x0056D6B0
 #define g_feBoardScoreStyle IN_OBJECT(g_feBoardStyles, 0x80, SResultStyle *)  // 0x0056D730
 SFeStyle g_feBoardStyleTemplate;
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
-SFeStep g_feBoardCells[9][5];             // esc491: the shared type (frontend/online/boardinput.h)
+SFeBoardCell g_feBoardCells[9][5];             // esc491: the shared type (frontend/online/boardinput.h)
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feBoardStyleTemplate
 // m15w: 0x56D890 is g_feBoardRecordTemplate.m_40 (scoreboard.drv.cpp), no global of its own
 void *volatile g_lyEscape[] = { g_feBoardTexts, &g_feBoardScoreStyle, g_feBoardCells, &g_numLocalRacers,
@@ -114,5 +114,5 @@ static void SetupBoxMetrics()
     g_fe_56AA6C = (float)g_lySink[3];
 }
 static int g_setupDummy2 = (SetupBoxMetrics(), 0);
-SFeCell g_feBoardTracks[14];
+SFeBoardTrack g_feBoardTracks[14];
 void *volatile g_lyEscape2[] = { g_feBoardTracks };

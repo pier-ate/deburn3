@@ -9,7 +9,7 @@
 #include "core/textids.h"
 #include "assets/events.h"
 #include "assets/trackregion.h"     // GetEventTrack/FindTrackIndex/GetTrackRegion inline twins
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
 #include "profile/calculateddata.h"
@@ -31,7 +31,7 @@ extern const unsigned int g_headlineCrashDamage[10] = {       // 0x0039DE4C the 
 // The line of text the map shows for the crash event `event` (0-99, an index in g_crashEventIds): what a bronze medal there
 // opens. The first event of a region in each rank of 20 opens several junctions, the last one a junction in the next region,
 // and the very last completes the crash tour. (89 says "in the USA" like 19 to 79, although the last of its rank is 99.)
-int EventText(int event)
+int CrashEventHelpTextId(int event)
 {
     switch (event) {
     case 0: case 6: case 14: case 20: case 26: case 34: case 40: case 46: case 54: case 60:

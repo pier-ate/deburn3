@@ -134,7 +134,7 @@ bool CB3CrashScore::Draw()
                 drew = true;
                 HudBeginBatch();
                 Set2DMode(0);
-                Set2DStateB(0);
+                Set2DTextureFilter(0);
             }
             ((CHudCar *)ents[i].car)->DrawTag(ents[i].index, g_tagText, ents[i].value, ents[i].age, false);
         }

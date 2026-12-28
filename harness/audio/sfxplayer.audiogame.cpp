@@ -99,5 +99,5 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
     CONV_STACK(place);
     g_escPlaceAg = place;
     g_agFp();
-    g_agSink = (int)voice + place->handle + (int)place->volL;
+    g_agSink = (int)voice + place->startSample + (int)place->volume;
 }

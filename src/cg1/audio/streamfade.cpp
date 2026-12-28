@@ -44,13 +44,13 @@ static __forceinline void StepGroupFade(SStreamGroupSlot *fade, SStreamGroupLeve
     if (fade->time >= 0.0f && fade->duration > 0.0f) {
         float share = 1.0f - fade->time / fade->duration;
         const SStreamGroupOut *target = fade->out;
-        float startPitch = fade->level;
-        out->frequencyScale = (target->level - startPitch) * share + startPitch;
+        float startPitch = fade->frequencyScale;
+        out->frequencyScale = (target->frequencyScale - startPitch) * share + startPitch;
         float startVolume = fade->volume;
         out->volume = (target->volume - startVolume) * share + startVolume;
         fade->time -= d;
     } else if (const SStreamGroupOut *target = fade->out) {
-        out->frequencyScale = target->level;
+        out->frequencyScale = target->frequencyScale;
         out->volume = target->volume;
     }
 }

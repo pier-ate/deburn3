@@ -127,12 +127,12 @@ bool InitGlobeSprite(CFeSpriteDef *spr)
 // FUNCTION: 0x000f3170
 // Packs the globe's angles (degrees) into 16 bits: pitch 0..180, yaw 0..360. The two multiplies must stay separate
 // statements: in one expression the compiler folds them.
-void CSprite::SetAngles(float pitch, float yaw)
+void CSprite::SetAngles(float pitchDegrees, float yawDegrees)
 {
-    float p = pitch * (1.0f / 180.0f);
-    float y = yaw * (1.0f / 360.0f);
-    angle0 = (unsigned short)(p * k65535);
-    angle1 = (unsigned short)(y * k65535);
+    float p = pitchDegrees * (1.0f / 180.0f);
+    float y = yawDegrees * (1.0f / 360.0f);
+    pitch = (unsigned short)(p * k65535);
+    yaw = (unsigned short)(y * k65535);
 }
 
 // FUNCTION: 0x000f31b0

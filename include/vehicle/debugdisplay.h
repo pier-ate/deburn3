@@ -47,10 +47,10 @@ struct CDebugDisplay
     bool            b01;                // +0x01
     bool            b02;                // +0x02
     bool            b03;                // +0x03
-    bool            showSkeletons;      // +0x04 (passed to CSkeleton::DrawDebug)
+    bool            showHullNumbers;      // +0x04 (passed to CHull::DrawDebug)
     bool            b05;                // +0x05
     bool            showTrack;             // +0x06 the track mesh near the first racer (DrawStreamDebug 0x116CB0)
-    bool            showHullPass;             // +0x07 the bodies' hulls and normals (DrawSkeletons 0x116270)
+    bool            showHullPass;             // +0x07 the bodies' hulls and normals (DrawBodyHulls 0x116270)
     bool            showEntityBoxes;             // +0x08 the bodies' rectangles (DrawEntityBoxes 0x116310)
     bool            b09;                // +0x09
     bool            trackRandomColours;      // +0x0A with showTrack: a random colour per surface, not one by its kind
@@ -77,7 +77,7 @@ struct CDebugDisplay
     CDebugHullEntry hulls[8];           // +0x1B50
     unsigned int    numHulls;           // +0x1ED0
 
-    void DrawSkeletons();               // 0x00116270 (this on the stack, ret 4)
+    void DrawBodyHulls();               // 0x00116270 (this on the stack, ret 4)
     void DrawCollisionTris();           // 0x00116E30 (this on the stack, ret 4)
     void DrawHulls();                   // 0x001170B0 (this on the stack, ret 4)
 };

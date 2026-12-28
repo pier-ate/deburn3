@@ -84,7 +84,7 @@ static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
 
 // ---- SuspensionStep and its helpers ----
 #include "physics/partfx.h"         // CPartDyn / CPartFx (the part-damage object at +0xCC4 +0x300), AddHit
-#include "render/water.h"           // NormaliseLook 0x40AE0
+#include "render/water.h"           // InvertRigid 0x40AE0
 // The sine as a polynomial: P(x2) * (x2 * x) + x (0x124C3F, 0x124DF4). `x` must be a reference here.
 static inline float SinSeries(float x2, const float &x)
 {
@@ -177,7 +177,7 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
     inv.row[1].v = om->row[1].v;
     inv.row[2].v = om->row[2].v;
     inv.row[3].v = om->row[3].v;
-    NormaliseLook(&inv);
+    InvertRigid(&inv);
     D->m_hitPos = TransformPoint(inv, *at);
     *(CVec4 *)D->m_hitDir = TransformDirection(inv, d);
     for (int i = 0; i < D->m_owner->model->numParts; i++)

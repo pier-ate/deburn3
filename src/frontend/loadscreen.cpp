@@ -170,9 +170,9 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     mgr->m_carView.Init();
     CB3EventFinishedComponent *eventFinished = &mgr->m_eventFinished;
     FeRegisterWidget(eventFinished, 1);
-    eventFinished->m_spriteA = 0;
+    eventFinished->m_headingText = 0;
     eventFinished->m_root = 0;
-    eventFinished->m_spriteB = 0;
+    eventFinished->m_captionText = 0;
     CB3PromptBarComponent *promptBar = &mgr->m_promptBar;
     FeRegisterWidget(promptBar, 2);
     promptBar->m_upperPanel = 0;
@@ -268,8 +268,8 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     keyboard->m_tableSprite = 0;
     CB3TitleScreenComponent *titleScreen = &mgr->m_titleScreen;
     FeRegisterWidget(titleScreen, 2);
-    titleScreen->m_root0 = 0;
-    titleScreen->m_root1 = 0;
+    titleScreen->m_root = 0;
+    titleScreen->m_promptClip = 0;
     titleScreen->m_criterionText = 0;
     titleScreen->m_eaText = 0;
     titleScreen->m_promptText = 0;
@@ -289,10 +289,10 @@ void InitFrontEndWidgets(CWidgetMgr *mgr)
     tip->m_cap = 0;
     CB3ReplaySymbolComponent *replaySymbol = &mgr->m_replaySymbol;
     FeRegisterWidget(replaySymbol, 2);
-    replaySymbol->m_iconA = 0;
-    replaySymbol->m_iconB = 0;
-    replaySymbol->m_barA = 0;
-    replaySymbol->m_barB = 0;
+    replaySymbol->m_circle = 0;
+    replaySymbol->m_letter = 0;
+    replaySymbol->m_topBar = 0;
+    replaySymbol->m_bottomBar = 0;
     mgr->m_prompts.Init();
     FeRegisterWidget(&mgr->m_aftermath, 2);
     FeRegisterWidget(&mgr->m_multiplayerWins, 1);

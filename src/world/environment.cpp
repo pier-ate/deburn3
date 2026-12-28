@@ -455,7 +455,7 @@ void CEnvironment::RenderBackdropTexture()
         g_2dBoundTexture = 0;
     }
     HudBeginBatch();
-    Set2DStateA(3);
+    Set2DTextureAddress(3);
     Set2DMode(3);
     // u of the time-of-day column: how much of the track the first racer has done.
     const CTrackData *track = *(const CTrackData **)&g_trackDataTables[0];

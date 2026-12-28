@@ -27,13 +27,13 @@ inline float UnplacedConstants278(float r) { return r * krPopupHeight + r * krPo
 #include "frontend/widgetmgr.h"
 #include "frontend/online/onlinefe.h"
 #include "net/netsession_min.h"
-#include "online/statkeys.h"
+#include "online/lobbyerrorbox.h"
 #include <string.h>
 #include "cg1/lobbyclient.h"
 #include "cg1/unicode.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "frontend/online/lobbypage.h"
 #include "frontend/online/gameoptions.h"    // the game's modes
 #include "game/racers.h"

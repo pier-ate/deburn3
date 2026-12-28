@@ -53,7 +53,7 @@ const float krRowIconHeight = 12.0f;
 #include "profile/calculateddata.h"
 #include "camera/cartables.h"           // g_carIds
 #include "frontend/fetext.h"            // FormatTime, FormatDistance
-#include "assets/vehicledb.h"           // FindCrashEventIndex
+#include "assets/progressiondata.h"     // FindCrashEventIndex
 #include "assets/events.h"              // FindTrackIndex
 #include "game/savegame.h"              // g_progress
 #include "profile/records.h"            // SRecords (BuildPage's record tables)
@@ -87,7 +87,7 @@ bool CB3TableComponent::PrepareSplitBackground(const void *anchorArg, const void
     const CVec2 *size = (const CVec2 *)sizeArg;
     m_active = true;
     m_0B = false;
-    unsigned long root = g_feFade.m_texDict.m_textureId;
+    unsigned long root = g_feFade.m_texDict.m_rootNode;
     m_flags = PANEL | HEADING_STRIP;
     m_headingPanel = 0;
     int layer = m_layer + 1;
@@ -99,7 +99,7 @@ bool CB3TableComponent::PrepareSplitBackground(const void *anchorArg, const void
         CVec2 head;
         head.x = anchor->x;
         CVec2 pos;
-        head.y = FeTextCharPos(m_text, &pos, 1)->y;
+        head.y = FeGridLinePos(m_text, &pos, 1)->y;
         back = *size;
         back.y = back.y - (head.y - anchor->y);
         CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
@@ -110,7 +110,7 @@ bool CB3TableComponent::PrepareSplitBackground(const void *anchorArg, const void
     }
     {
         back = *size;
-        CVec2 *line = FeTextCharSize(m_text, &lineSize, 0);
+        CVec2 *line = FeGridLineSize(m_text, &lineSize, 0);
         back.y = line->y;
         CFeSpriteSetup *strip = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
         m_headingStrip = strip;
@@ -146,7 +146,7 @@ bool CB3TableComponent::PrepareRowBackgrounds(void *anchorArg, void *sizeArg, in
     m_active = true;
     m_0B = false;
     int first = 1;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     m_flags = PANEL | BARS;
     if (fromFirst) {
         first = 0;
@@ -172,10 +172,10 @@ bool CB3TableComponent::PrepareRowBackgrounds(void *anchorArg, void *sizeArg, in
             CVec2 head;
             head.x = anchor->x;
             CVec2 pos;
-            head.y = FeTextCharPos(m_text, &pos, i)->y;
+            head.y = FeGridLinePos(m_text, &pos, i)->y;
             CVec2 sz = *size;
             CVec2 cs;
-            sz.y = FeTextCharSize(m_text, &cs, i)->y;
+            sz.y = FeGridLineSize(m_text, &cs, i)->y;
             CFeSpriteDef *s = g_feFade.m_texDict.Alloc(root, m_layer);
             m_bars[i] = s;
             s = m_bars[i];
@@ -225,7 +225,7 @@ bool CB3TableComponent::OpenHeadingAndBars(const void *list, const CVec2 *anchor
 {
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     m_flags = PANEL | BARS | BARS_FROM_FIRST;
     CFeSpriteDef *text = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     m_text = text;
@@ -237,10 +237,10 @@ bool CB3TableComponent::OpenHeadingAndBars(const void *list, const CVec2 *anchor
         CVec2 head;
         head.x = anchor->x;
         CVec2 pos;
-        head.y = FeTextCharPos(m_text, &pos, i)->y;
+        head.y = FeGridLinePos(m_text, &pos, i)->y;
         CVec2 sz = *size;
         CVec2 cs;
-        sz.y = FeTextCharSize(m_text, &cs, i)->y;
+        sz.y = FeGridLineSize(m_text, &cs, i)->y;
         if (i == 0) {
             CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
             m_headingPanel = panel;
@@ -285,7 +285,7 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
     CVec2 pad(1.0f, 2.0f);                 // ONLY-MATCHING: never read
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     m_flags = 0;
     if (panel)
         m_flags = PANEL;
@@ -452,17 +452,17 @@ void DrawFeIconRow(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow
     work.pos.x = right.x - cur.pos.x;
     work.pos.y = right.y - cur.pos.y;
     cur.pos = work.pos;
-    cur.pos.x = cur.pos.x + 18.0f - 1.0f - row->spacing;
+    cur.pos.x = cur.pos.x + 18.0f - 1.0f - row->iconWidth;
     cur.pos.y = cur.pos.y + 1.0f;
     for (int i = 0; i < row->count; i++) {
         DrawFeIcon(&cur.pos, size, a, b, row);
-        cur.pos.x = cur.pos.x - row->spacing - krRowIconGap;
+        cur.pos.x = cur.pos.x - row->iconWidth - krRowIconGap;
     }
 }
 void MeasureSpriteGrid(CFeSpriteDef *spr);        // 0x1C4A60
 
 // FUNCTION: 0x000ed680
-// The fixed size of one icon of a row (pairs with DrawFeIconRow 0xED530).
+// The size of a whole row of icons, always the same (pairs with DrawFeIconRow 0xED530).
 CVec2 SizeFeIconRow(void *text, CFeIconRow *row)
 {
     return CVec2(18.0f, krRowIconHeight);
@@ -510,10 +510,10 @@ void CB3TableComponent::FitToText()
                     float one = 1.0f;
                     float x = m_bars[i]->pos.x;
                     CVec2 at;
-                    float y = FeTextCharPos(m_text, &at, i)->y;
+                    float y = FeGridLinePos(m_text, &at, i)->y;
                     CVec2 sz = m_bars[i]->size;
                     CVec2 cs;
-                    float h = FeTextCharSize(m_text, &cs, i)->y;
+                    float h = FeGridLineSize(m_text, &cs, i)->y;
                     CFeSpriteDef *spr = m_bars[i];
                     sz.y = h;
                     CVec2 anchor(x, y);

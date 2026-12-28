@@ -73,7 +73,7 @@ struct CNATDataManager
     int          m_570;                 // +0x570
     int          m_574;                 // +0x574
     int          m_578;                 // +0x578
-    int          m_57C;                 // +0x57C the lobby server's address as a number (net/netsession.cpp)
+    int          m_lobbyAddress;                 // +0x57C the lobby server's address as a number (net/netsession.cpp)
     float       m_580;                 // +0x580 (-1 after Release)
     int          m_584;                 // +0x584
     int          m_588;                 // +0x588

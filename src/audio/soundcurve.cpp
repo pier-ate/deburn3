@@ -31,7 +31,7 @@
 
 // The file's own constants, in the game's order.
 extern const float g_k39C514 = 1360.0f;                                 // 0x0039C514 stands for the speed of sound in EvalPitch
-#define krSkidMaxSpeed g_k39C514
+#define krDopplerSoundSpeed g_k39C514
 // enginesoundcfg.h's curve record shares its name with trafficaudio.h's CSoundCurve: rename it here.
 #define CSoundCurve CSoundCurveCfg
 #include "audio/engineaudio.h"
@@ -97,7 +97,7 @@ float CSoundCurve::EvalPitch(float speed, float distance)
 {
     float signedDistance = speed < 0.0f ? -distance : distance;
     float speedPart = speed / m_pitchMaxSpeed;
-    float shift = (krSkidMaxSpeed - speed) * 0.000735294132f;       // 1 / 1360
+    float shift = (krDopplerSoundSpeed - speed) * 0.000735294132f;       // 1 / 1360
     if (signedDistance >= g_dopplerPointDistances[0])
     {
         float drive = (m_level * m_pitchBase + m_pitchSpeedScale * speedPart) * 0.5f;

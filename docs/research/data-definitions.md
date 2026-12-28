@@ -67,7 +67,7 @@ address order (`bss-order.md` 5: brute-force a readable variant into the needed 
   under `build/ltcgfull/standins/` that defines every still-unresolved data symbol with a header declaration and a
   fixed bound (const objects are skipped: their initialiser would matter). Headers that redefine each other's
   structs can't share a TU, hence one per header; headers that don't compile alone (5 today: `app/racetask.h`,
-  `assets/skeldebug.h`, `frontend/eventcars.h`, `fx/fxtypes.h`, `hud/racestate.h`) are skipped and listed;
+  `assets/hulldebug.h`, `frontend/eventcars.h`, `fx/fxtypes.h`, `hud/racestate.h`) are skipped and listed;
 - **escape**: stand-ins whose address escapes get `#pragma comment(linker, "/EXPORT:<mangled>,DATA")`, and every
   data symbol already defined in `src/` with a known address is `/EXPORT`ed the same way (`export_data`).
   `__declspec(dllexport)` can't be used: it clashes with the header's plain `extern` (C2370);

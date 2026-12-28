@@ -27,7 +27,7 @@ matching function in any file was lost.
 | frontend/render/panelexsprite | **1/1** (of 2) | same |
 | frontend/render/barsprite | 0/1 (of 2) | 3 diff lines: load order |
 | camera/camerashake | **3/3** (of 5) | the player flow's I04 blend object |
-| world_010/002/004/009/008, trackbloom, world/vehiclefire, render/metersprite, netsession, online/*, audio/engineemitter/008, C_vt_003A9384, vehicle/trackdebugdraw/008/009 | not started | |
+| world_010/002/004/009/008, trackbloom, world/vehiclefire, render/medalpilesprite, netsession, online/*, audio/engineemitter/008, C_vt_003A9384, vehicle/trackdebugdraw/008/009 | not started | |
 
 Totals: **53 functions matched out of 61 attempted.**
 
@@ -170,7 +170,7 @@ Totals: **53 functions matched out of 61 attempted.**
 
 ## Split corrections
 
-- **render/metersprite, render/panelsprite, render/panelexsprite and render/barsprite (0xFA4E0-0xFBCE0) are front-end 2D sprite code, not
+- **render/medalpilesprite, render/panelsprite, render/panelexsprite and render/barsprite (0xFA4E0-0xFBCE0) are front-end 2D sprite code, not
   networking.** Each pairs a set-up function with its draw callback (+0x3C), like
   render_010's `SetupText`/`DrawFeTextSprite`. They belong under `frontend/render`.
 - **hud/stylisedtext2d belongs to the same family:** 0x5AA60 is a text sprite set-up with three draw

@@ -52,7 +52,7 @@ bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 }
 
 // 0xFE760: kind=EAX; clobbers only EAX.
-int LobbyEventTextId(int kind) { return kind * 7 + 0x70; }
+int LobbyLoginErrorTextId(int kind) { return kind * 7 + 0x70; }
 
 // 0x1B6220: this=ECX (the real one is virtual slot 0 of CXNetLink).
 void CXNetLink::Release()

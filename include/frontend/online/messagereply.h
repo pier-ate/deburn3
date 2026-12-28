@@ -22,14 +22,14 @@ public:
 
     void Update();                       // 0xAF960 (this ECX): runs the state's handler while the screen is shown
     void Release();                       // 0x20CD0 (the shared empty function)
-    void CancelWait();                  // 0xAFBE0 (this ECX): hides the keyboard, back to the menu
+    void CloseKeyboard();                  // 0xAFBE0 (this ECX): hides the keyboard, back to the menu
     void PollPrompt();                  // 0xAFB60 (this on the stack, ret 4): STATE_SENDING
     void PollResultPrompt();                  // 0xB0160 (this unused): STATE_BLOCKED, leaves when the prompt is answered
 
     void UpdateMenu();                      // 0xAFCD0 (this EAX)
     void UpdateKeyboard();                      // 0xAFF30 (this on the stack, ret 4)
     void PollLeavePrompt();                      // 0xB03B0 (this on the stack, ret 4): STATE_ASK_CLOSE
-    void PollMutePrompt();                      // 0xB0270 (this EBX): STATE_ASK_BLOCK
+    void PollBlockQuestion();                      // 0xB0270 (this EBX): STATE_ASK_BLOCK
     bool Activate();                    // 0xAF7B0 (this on the stack, ret 4): makes the screen current and builds its widgets
     void SendEnteredText();             // 0xAF9E0 (this EBX)
 

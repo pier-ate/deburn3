@@ -18,8 +18,8 @@
 #include "core/consts/fadelevel.h"
 
 // The size of the lock, the icon of a game with a password; no arrow is drawn here.
-const float krArrowIconWidth  = 11.0f;
-const float krArrowIconHeight = 14.0f;
+const float krLockIconWidth  = 11.0f;
+const float krLockIconHeight = 14.0f;
 
 #include "core/consts/fifty.h"
 #include "core/consts/screen.h"
@@ -228,11 +228,11 @@ bool OnlineListAddId(int id, int name, int numPlayers, int limit, char last, CB3
     return true;
 }
 
-// Three words of an entry that are copied as one record (entry +0x20): the track's id and `extra`, the low half of the crash
+// Three words of an entry that are copied as one record (entry +0x20): the track's id and `crashEventLo`, the low half of the crash
 // event's id.
 struct SOnlineTrackWords
 {
-    int lo, hi, extra;
+    int lo, hi, crashEventLo;
 };
 union SOnlineTrackRef
 {
@@ -312,7 +312,7 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned rank, int gam
     SOnlineTrackRef track;
     track.w.lo = trackLo;
     track.w.hi = trackHi;
-    track.w.extra = crashEventLo;
+    track.w.crashEventLo = crashEventLo;
     if (g_game.trackList.Find(track.id) < 0)
         return true;
     // The game fits: into the next entry.
@@ -346,8 +346,8 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned rank, int gam
 
 // ShowResults must make these calls through helpers of their own: called directly, the called functions take their
 // parameters in other registers.
-static __forceinline void ResultsRowHeader(CB3OnlineOptimatchMenuPage *s, int row, int gameMode) { s->SetRowMode(row, gameMode); }
-static __forceinline void ResultsRowLabel(CB3OnlineOptimatchMenuPage *s, int row, int textIndex) { s->SetRowCarClass(row, textIndex); }
+static __forceinline void ResultsRowMode(CB3OnlineOptimatchMenuPage *s, int row, int gameMode) { s->SetRowMode(row, gameMode); }
+static __forceinline void ResultsRowCarClass(CB3OnlineOptimatchMenuPage *s, int row, int textIndex) { s->SetRowCarClass(row, textIndex); }
 static __forceinline void ResultsRowCount(CB3OnlineOptimatchMenuPage *s, int cur, int max, int row)
 {
     s->SetRowCount(cur, max, row);
@@ -403,7 +403,7 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
         g_widgetMgr.m_tableSelect.m_0B = false;
         g_widgetMgr.m_tableSelect.m_list = &m_cursor;
         g_widgetMgr.m_tableSelect.m_shown = -1;
-        g_widgetMgr.m_tableSelect.m_firstCell = 1;
+        g_widgetMgr.m_tableSelect.m_firstLine = 1;
         g_widgetMgr.m_tableSelect.m_table = g_widgetMgr.m_table.m_text;
         g_widgetMgr.m_table.FitToText();
         g_widgetMgr.m_scrollBar.Init(&kScrollPosition, &kScrollBarPivot, &m_cursor, krSessionScrollHeight);
@@ -413,8 +413,8 @@ bool CB3OnlineOptimatchMenuPage::ShowResults()
     int i;
     for (i = 0; i < m_count; i++) {
         Utf8ToUnicode(m_entries[i].name, m_nameTexts[1 + i], 0x20);
-        ResultsRowHeader(this, i, m_entries[i].m_gameMode);
-        ResultsRowLabel(this, i, m_entries[i].m_carClass);
+        ResultsRowMode(this, i, m_entries[i].m_gameMode);
+        ResultsRowCarClass(this, i, m_entries[i].m_carClass);
         ResultsRowCount(this, m_entries[i].players, m_entries[i].maxPlayers, i);
     }
     for (; i < ROWS; i++) {
@@ -502,14 +502,14 @@ bool CB3OnlineOptimatchMenuPage::SelectRow(int row)
     strncpy(m_name, m_entries[row].name, 0x20);
     m_request.gameId = m_entries[row].m_gameId;
     g_netSession.SetGameID(m_gameId);
-    *(SOnlineServiceId *)&m_request.a = g_lobbyServiceId;
+    *(SOnlineServiceId *)&m_request.carIdLow = g_lobbyServiceId;
     m_request.name = m_entries[row].name;
     m_request.userA = &g_netSession;
     m_request.userB = &g_netSession;
     m_request.c = 0;
     m_request.password = "";
-    m_request.callbackA = (void (*)(void *))PlayerListChangedCallback;
-    m_request.callbackB = (void (*)(void *))NotifyLobbyEvent;
+    m_request.playersCallback = (void (*)(void *))PlayerListChangedCallback;
+    m_request.eventCallback = (void (*)(void *))NotifyLobbyEvent;
     return true;
 }
 
@@ -559,10 +559,10 @@ static __forceinline bool RowBelowLimit(CB3OnlineOptimatchMenuPage *s, int row) 
 // The text box and panel after an error message (Update's STATE_ERROR): ShowTextPanel written out.
 static __forceinline void JoinShowTextPanel(const unsigned short *text)
 {
-    int texture = g_feFade.m_texDict.m_textureId;
+    int texture = g_feFade.m_texDict.m_rootNode;
     g_widgetMgr.m_text.m_active = true;
     g_widgetMgr.m_text.m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.lineGap = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
@@ -588,7 +588,7 @@ static __forceinline void JoinPlayBack()
 {
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
-        if (g_sfx.m_enabled)
+        if (g_sfx.m_inGame)
             JoinSfxPlay(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
             JoinSfxPlay(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -646,7 +646,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
-                if (g_sfx.m_enabled) {
+                if (g_sfx.m_inGame) {
                     JoinSfxPlay(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                     return;             // must stay, though there is nothing left to skip
                 }
@@ -691,7 +691,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
                 // ONLY-MATCHING: the volatile reads stop the compiler from merging these calls with those of STATE_BROWSING.
-                if (g_sfx.m_enabled)
+                if (g_sfx.m_inGame)
                     JoinSfxPlay(*(void *MATCH_VOLATILE *)&g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
                     JoinSfxPlay(*(void *MATCH_VOLATILE *)&g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -736,7 +736,7 @@ void CB3OnlineOptimatchMenuPage::Update()
         case LOBBYREQ_PENDING:
             return;
         case LOBBYREQ_DONE:
-            if (!g_netSession.IsOnlineFlag5())
+            if (!g_netSession.ArePlayersFinal())
                 return;
             if (!(g_netSession.FindFreeSlot() > -1))
                 return;
@@ -818,7 +818,7 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
     screen->m_table.workText = screen->m_workText;
     screen->m_table.maxSize = CVec2(-1.0f, -1.0f);
     screen->m_colTracks[P::COL_LOCK].gap = 7.0f;
-    screen->m_colTracks[P::COL_LOCK].size = krArrowIconWidth;
+    screen->m_colTracks[P::COL_LOCK].size = krLockIconWidth;
     screen->m_colTracks[P::COL_LOCK].flexible = false;
     screen->m_colTracks[P::COL_NAME].gap = 5.0f;
     screen->m_colTracks[P::COL_NAME].size = 238.0f;
@@ -847,7 +847,7 @@ void OnlineInitTable(CB3OnlineOptimatchMenuPage *screen)
         for (int col = 0; col < P::COLS; col++) {
             if (col == P::COL_LOCK) {
                 if (row > 0) {
-                    screen->m_lockIcons[row - 1].size = CVec2(krArrowIconWidth, krArrowIconHeight);
+                    screen->m_lockIcons[row - 1].size = CVec2(krLockIconWidth, krLockIconHeight);
                     screen->m_lockIcons[row - 1].colour = g_feFade.colour;
                     screen->m_lockIcons[row - 1].texture = (CTexture *)g_lobbyIconsTexture;
                     *(SOnlineWords2 *)&screen->m_lockIcons[row - 1].uv0 = *(const SOnlineWords2 *)&g_iconRects[9].uv0;

@@ -1,4 +1,4 @@
-# Matching notes: src/net/votecount.cpp
+# Matching notes: src/net/redteamcount.cpp
 
 How this file was matched, copied from its comments by tools/matchnotes.py. A record of work, not a description of the code.
 

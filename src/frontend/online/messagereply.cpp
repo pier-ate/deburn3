@@ -122,7 +122,7 @@ void CB3OnlineReadMailMenuPage::Update()
         PollResultPrompt();
         break;
     case STATE_ASK_BLOCK:
-        PollMutePrompt();
+        PollBlockQuestion();
         break;
     case STATE_ASK_CLOSE:
         PollLeavePrompt();
@@ -184,9 +184,9 @@ void CB3OnlineReadMailMenuPage::PollPrompt()
     }
 }
 
-// FUNCTION: 0x000afbe0 ?CancelWait@CB3OnlineReadMailMenuPage@@
+// FUNCTION: 0x000afbe0 ?CloseKeyboard@CB3OnlineReadMailMenuPage@@
 // Closes the keyboard, back to the menu; nothing is waited for here.
-void CB3OnlineReadMailMenuPage::CancelWait()
+void CB3OnlineReadMailMenuPage::CloseKeyboard()
 {
     switch (m_state) {
     case STATE_KEYBOARD:
@@ -303,7 +303,7 @@ void CB3OnlineReadMailMenuPage::UpdateKeyboard()
         keyboard.SelectNextDown();
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
-        keyboard.PressKey(keyboard.m_page);
+        keyboard.PressKey(keyboard.m_selectedKey);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedLeftTrigger(0)) {
         keyboard.SelectShift();
@@ -371,7 +371,7 @@ void MailBanBuddyCallback(bool worked, void *user)
 // FUNCTION: 0x000b0270
 // "Block messages from this person?": yes asks the server for it (the sender's name is at g_menuFlow+0x71E) and waits for the
 // answer, no goes back to the menu.
-void CB3OnlineReadMailMenuPage::PollMutePrompt()
+void CB3OnlineReadMailMenuPage::PollBlockQuestion()
 {
     switch (g_widgetMgr.m_messageBox.Poll(0, true)) {
     case ANSWER_YES: {

@@ -162,7 +162,7 @@ void CB3OnlineConnectingPage::Update()
         return;
     switch (m_state) {
     case STATE_STARTING_NETWORK:
-        PollAuth();
+        PollStartNetwork();
         break;
     case STATE_CONNECTING:
         PollConnected();
@@ -196,10 +196,10 @@ static __forceinline int PollLinkDrop()
     return status;
 }
 
-// FUNCTION: 0x00096520 ?PollAuth@CB3OnlineConnectingPage@@QAEXXZ
+// FUNCTION: 0x00096520 ?PollStartNetwork@CB3OnlineConnectingPage@@QAEXXZ
 // Before the connection, by m_phase: waits for the Xbox Live link and prepares the lobby client, prepares the net
 // session, starts its manager and then connects to the lobby server. Activate begins with the manager.
-void CB3OnlineConnectingPage::PollAuth()
+void CB3OnlineConnectingPage::PollStartNetwork()
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
     if (m_phase == PHASE_LINK) {

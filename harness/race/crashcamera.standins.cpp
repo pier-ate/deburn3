@@ -144,7 +144,7 @@ void CCamCtl::Select(CCarEntity *s)
     Emit(this, s, &pos);
 }
 
-// 0x40AE0 NormaliseLook: matrix on the stack, ret 4.
+// 0x40AE0 InvertRigid: matrix on the stack, ret 4.
 // esc186: the real leaf body plus asm clobbers of XMM3-7 (score-neutral against the old g_fp stand-in); the real
 // body alone cost 0x166790 375->399, an asm-clobber stand-in without the copy 0x165750/0x165840 8->16.
 // esc519: test without the asm clobbers (the real body is `extern inline` now: a COMDAT, clobber-all).

@@ -64,7 +64,7 @@ void CB3BehaviourFlyAround::Setup(CCamOut *out)
     look = CamLookAt(&look, (const CVec4 *)&car->row[3], &g_camUp);
     CMatrix basis;
     basis = *car;
-    NormaliseLook(&basis);
+    InvertRigid(&basis);
     d = TransformPoint(basis, look.row[3]);
     float l = d.Length();
     float s = d.y / l;
@@ -317,7 +317,7 @@ void CB3BehaviourFlyAround::Update(CCamOut *out, float dt)
     case MOVE_ON_CAR: {
         CMatrix look;
         CopyMatrix(look, Mat());
-        NormaliseLook(&look);
+        InvertRigid(&look);
         CopyMatrix(cur, cur * look);
         CopyMatrix(cur, cur * *car);
         break;

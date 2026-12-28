@@ -195,8 +195,8 @@ void CSfxPlayer::PlayVertical()
 }
 
 // 0xE84E0 UpdateStandings is now defined in src (p486_fe).
-// 0x141FF0 CSfxPlayer::PlayCountLoop: this=ESI, tests a flag byte at +0x69, plays a cue (calls out), sets it.
-void CSfxPlayer::PlayCountLoop()
+// 0x141FF0 CSfxPlayer::PlayTallyCount: this=ESI, tests a flag byte at +0x69, plays a cue (calls out), sets it.
+void CSfxPlayer::PlayTallyCount()
 {
     char *flag = (char *)this + 0x69;
     if (*flag == 0) {

@@ -63,7 +63,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     // As Activate (0x977D0) calls it: the title in a local, the persona text in the screen.
     const unsigned short *title = g_textBank->strings[0x42B];
     unsigned short *line = (unsigned short *)g_onlSink[0];
-    OnlineFormatPair(&title, line, L"%1 - %2", &g_screen6BE0.m_title);
+    OnlineFormatPair(&title, line, L"%1 - %2", &g_screen6BE0.m_personaText);
     CScreen *s = &g_screen6BE0;
     s->Update();
 }

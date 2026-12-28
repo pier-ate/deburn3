@@ -11,7 +11,7 @@
 // FUNCTION: 0x001424b0
 // The sound of row 1 to 4 of the takedown summary after an event (postevent.cpp), each louder than the one before. No
 // countdown.
-void CSfxPlayer::PlayCountdown(int step)
+void CSfxPlayer::PlayTakedownRow(int step)
 {
     if (step == 1) {
         Play(m_frontEndBank, SOUND_TAKE1, 0.4f, 1.0f, false, 0.0f);

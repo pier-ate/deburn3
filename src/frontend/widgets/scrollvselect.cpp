@@ -11,7 +11,7 @@
 #include "core/consts/frametime.h"
 #include "core/consts/smallranges.h"
 
-const float krArrowScale  = 0.6f;
+const float krBarGapShare  = 0.6f;
 const float krArrowWidth  = 17.0f;
 const float krArrowHeight = 9.0f;
 
@@ -50,14 +50,14 @@ extern const float krScrollListMenuExtentX;
 #include "core/vec4init.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
-// krArrowScale above and krBarExtraWidth belong to the bar: its share in the gap between the two arrows, its width at rest.
+// krBarGapShare above and krBarWidth belong to the bar: its share in the gap between the two arrows, its width at rest.
 // krScrollBarClearance is how much wider than the label that gap is.
 #include "core/vec4init.h"
 const float krSelectedLabelHeight = 40.0f;
 const float krSlideInShare        = 0.9f;                               // of the fade, spread over the rows
 const float krSlideDistance       = 320.0f;
 const float krHalf                = 0.5f;
-const float krBarExtraWidth       = 640.0f;
+const float krBarWidth       = 640.0f;
 const float krBarPivotX           = 0.0f;
 const float krBarPivotY           = 0.5f;
 const float krArrowPivotX         = 0.5f;
@@ -69,7 +69,7 @@ const float krLabelsIndentX = krMenuIndent;                             // 0x005
 const CVec2 kBarBorder(4.0f, 4.0f);                                     // 0x00408300
 const float krLabelPulseTime = krFontScaleX;                            // 0x005718C0 0.4 the flash of the selected label
 const float krInvLabelPulsePeriod = krInvFontScaleY;                    // 0x00571888 2.5
-const float krIconFraction = krArrowScale;                              // 0x005718EC 0.6
+const float krIconFraction = krBarGapShare;                              // 0x005718EC 0.6
 const float krRowSize = krMenuGapX;                                     // 0x005718C4 30 the label height
 extern const float krScrollBarClearance = krIconFraction * (krArrowHeight * 2.0f) + kBarBorder.x; // 0x00571950 14.8
 const float krSlideDuration = 1.0f - krSlideInShare;                    // 0x00571940 0.1 one row's slide
@@ -145,7 +145,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     m_maxTextWidth = width;
     m_arrowX = krLeftMenuArrowPositionX;
     m_x = krLeftRowX;
@@ -169,7 +169,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     CVec4 colour;
     colour = g_feFade.colour;
     if (m_list->pos == 0)
-        colour = g_feFade.m_highlight;
+        colour = g_feFade.m_dimmed;
     SetupSetImage((CFeSprite *)m_upArrow, CVec2(m_arrowX, y), CVec2(krArrowPivotX, krArrowPivotY),
                   CVec2(krArrowWidth, krArrowHeight), &colour, g_feSharedIconTextures[0],
                   &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
@@ -178,7 +178,7 @@ bool CB3ScrollVSelectComponent::Setup(CFeListPos *list, CMenuItem *items)
     float y2 = (float)(m_rows - 1) * krRowPitch + m_top;
     y2 += krVSelectScrollArrowOffset;
     if (m_list->pos == m_list->count - 1)
-        colour2 = g_feFade.m_highlight;
+        colour2 = g_feFade.m_dimmed;
     // the down arrow, below the last row (0xE2F9C)
     SetupSetImage((CFeSprite *)m_downArrow,
                   CVec2(m_arrowX, y2), CVec2(krArrowPivotX, krArrowPivotY), CVec2(krArrowWidth, krArrowHeight), &colour2, g_feSharedIconTextures[0],
@@ -226,7 +226,7 @@ void CB3ScrollVSelectComponent::LayoutLabel(int row)
         CMenuItem *item = &m_items[index];
         text = item->text;
         if (m_showGreyed && item->disabled)
-            colour = g_feFade.m_highlight;
+            colour = g_feFade.m_dimmed;
     } else {
         text = kSpaceText;
     }
@@ -259,7 +259,7 @@ void CB3ScrollVSelectComponent::MoveBar(float t)
     CVec2 pivot(krBarPivotX, krBarPivotY);
     CVec2 anchor(diff * -krHalf, (float)idx * krRowPitch + m_top);
     float labelLeft = m_x - m_pivotX * labelWidth;
-    bar->SetupBar(&anchor, &pivot, diff + krBarExtraWidth, labelLeft, t, &g_feFade.m_white);
+    bar->SetupBar(&anchor, &pivot, diff + krBarWidth, labelLeft, t, &g_feFade.m_white);
 }
 
 // MoveBar, inline, for Setup and for the slides in and out of UpdateFrame.
@@ -277,7 +277,7 @@ static __forceinline void SlideBar(CB3ScrollVSelectComponent *w, float t)
     // m_x and m_pivotX must be read through one pointer
     const float *place = &w->m_top;
     float labelLeft = place[1] - place[3] * labelWidth;
-    ((CFeSpriteSetup *)w->m_bar)->SetupBar(&anchor, &pivot, diff + krBarExtraWidth, labelLeft, t, &g_feFade.m_white);
+    ((CFeSpriteSetup *)w->m_bar)->SetupBar(&anchor, &pivot, diff + krBarWidth, labelLeft, t, &g_feFade.m_white);
 }
 
 // The two arrows fade with the slide time (at the first and the last entry they are as dim as disabled items). Each must
@@ -287,7 +287,7 @@ static __forceinline void FadeDownArrow(CB3ScrollVSelectComponent *w)
     CFeSpriteDef *down = w->m_downArrow;
     CVec4 c;
     c = down->colour;
-    float alpha = w->m_list->pos != w->m_list->count - 1 ? g_feFade.colour.w : g_feFade.m_highlight.w;
+    float alpha = w->m_list->pos != w->m_list->count - 1 ? g_feFade.colour.w : g_feFade.m_dimmed.w;
     // ONLY-MATCHING: volatile keeps the read behind the test (0xE3528, 0xE37F9, 0xE3841)
     c.w = *(MATCH_VOLATILE float *)&g_feFade.m_progress * alpha;
     down->colour = c;
@@ -298,7 +298,7 @@ static __forceinline void FadeArrows(CB3ScrollVSelectComponent *w)
     CFeSpriteDef *up = w->m_upArrow;
     CVec4 c;
     c = up->colour;
-    float alpha = w->m_list->pos != 0 ? g_feFade.colour.w : g_feFade.m_highlight.w;
+    float alpha = w->m_list->pos != 0 ? g_feFade.colour.w : g_feFade.m_dimmed.w;
     c.w = *(MATCH_VOLATILE float *)&g_feFade.m_progress * alpha;
     up->colour = c;
     FadeDownArrow(w);
@@ -315,7 +315,7 @@ static __forceinline void FadeArrowsIn(CB3ScrollVSelectComponent *w)
         float alpha = g_feFade.colour.w;
         c.w = (up ? g_feFade.m_progress : g_feFade.m_progress) * alpha;
     } else {
-        float alpha = g_feFade.m_highlight.w;
+        float alpha = g_feFade.m_dimmed.w;
         c.w = (up ? g_feFade.m_progress : g_feFade.m_progress) * alpha;
     }
     up->colour = c;
@@ -372,11 +372,11 @@ void CB3ScrollVSelectComponent::UpdateFrame(int arg)
         // the selection has moved: an arrow is dim at the end of the list, and every row shows another entry
         if ((int)m_list->pos != m_shown) {
             if (m_list->pos == 0)
-                CopyColour(m_upArrow->colour, g_feFade.m_highlight);
+                CopyColour(m_upArrow->colour, g_feFade.m_dimmed);
             else
                 CopyColour(m_upArrow->colour, g_feFade.colour);
             if (m_list->pos == m_list->count - 1)
-                CopyColour(m_downArrow->colour, g_feFade.m_highlight);
+                CopyColour(m_downArrow->colour, g_feFade.m_dimmed);
             else
                 CopyColour(m_downArrow->colour, g_feFade.colour);
             for (int i = 0; i < m_rows; i++)

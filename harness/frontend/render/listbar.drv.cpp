@@ -33,7 +33,7 @@ void *volatile harness_escape_g_feFade[] = { &g_feFade };
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0xF9850, a CFeSpriteDef draw callback (+0x3C)
 
 typedef void (*PFN_Draw)(CFeQuad *, void *);
-PFN_Draw volatile g_draw[2] = { &DrawFeQuadIcon90, &DrawFeQuadIcon92 };
+PFN_Draw volatile g_draw[2] = { &DrawFeBackgroundQuad, &DrawFeGridQuad };
 PFN_FeSpriteDraw volatile g_sprDraw = &FeDrawListBar;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeQuad *q, void *c)

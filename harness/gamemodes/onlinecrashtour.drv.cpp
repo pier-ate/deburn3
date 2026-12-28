@@ -37,7 +37,7 @@ bool CNetSession::IsGameOwner()          // this=ESI
 {
     g_fp();
     g_sink9 = m_numPlayers;
-    return m_isHost;
+    return m_onlineStage;
 }
 void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI)
 {

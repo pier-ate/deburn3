@@ -28,7 +28,7 @@
 #include "net/netsession_min.h"
 #include "audio/sfxplayer.h"
 #include "game/b3game.h"
-#include "assets/vehicledb.h"          // FindCrashEventIndex
+#include "assets/progressiondata.h"    // FindCrashEventIndex
 #include "camera/tracktables.h"         // FindTrackIndex
 #include "frontend/fetext.h"            // FormatMoney, FormatTime
 #include "cg1/wstring.h"
@@ -49,19 +49,19 @@
 #include "core/vec2init.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
-// They were made for something else than BuildTable uses them for: krHeadingTextHeight is the height of every text, krRowTextHeight
-// that of the ranks' rows, krFirstColumnLeft, krRankColumnGap, krNameColumnGap and krValueColumnGap are the gaps above the rows,
-// krTopMargin, krRowGap and krSectionGap those left of the columns.
-const float krFirstColumnLeft   = 0.0f;
+// What BuildTable uses them for: krCellTextHeight is the height of every text, krRankRowHeight
+// that of the ranks' rows, krOwnRowGap, krCaptionRowGap, krFirstRankRowGap and krRankRowGap are the gaps above the rows,
+// krPositionColumnGap, krBoardColumnGap and krPlayerNameGap those left of the columns.
+const float krOwnRowGap   = 0.0f;
 const float krHeadingIndent     = 0.0f;
-const float krRowTextHeight     = 32.0f;
-const float krRankColumnGap     = 18.0f;
-const float krNameColumnGap     = 2.0f;
-const float krValueColumnGap    = 8.0f;
-const float krTopMargin         = 12.0f;
-const float krRowGap            = 5.0f;
-const float krSectionGap        = 20.0f;
-const float krHeadingTextHeight = 26.0f;
+const float krRankRowHeight     = 32.0f;
+const float krCaptionRowGap     = 18.0f;
+const float krFirstRankRowGap     = 2.0f;
+const float krRankRowGap    = 8.0f;
+const float krPositionColumnGap         = 12.0f;
+const float krBoardColumnGap            = 5.0f;
+const float krPlayerNameGap        = 20.0f;
+const float krCellTextHeight = 26.0f;
 
 const float krTableLeft = krTilePixels * 3.0f;                          // 0x0056F41C 48
 const float krResultTableTopEdge = krTilePixels * 7.0f;                 // 0x0056F404 112
@@ -279,11 +279,11 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
                     if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
                         RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 0, first, field, 0x20);
                     if (strcmp(field, "-") == 0) {
-                        screen->m_labels[row][0].colour = g_feFade.m_highlight;
-                        screen->m_labels[row][1].colour = g_feFade.m_highlight;
-                        screen->m_labels[row][2].colour = g_feFade.m_highlight;
-                        screen->m_labels[row][3].colour = g_feFade.m_highlight;
-                        screen->m_labels[row][4].colour = g_feFade.m_highlight;
+                        screen->m_labels[row][0].colour = g_feFade.m_dimmed;
+                        screen->m_labels[row][1].colour = g_feFade.m_dimmed;
+                        screen->m_labels[row][2].colour = g_feFade.m_dimmed;
+                        screen->m_labels[row][3].colour = g_feFade.m_dimmed;
+                        screen->m_labels[row][4].colour = g_feFade.m_dimmed;
                     } else {
                         screen->m_labels[row][0].colour = g_feFade.colour;
                         screen->m_labels[row][1].colour = g_feFade.colour;
@@ -354,7 +354,7 @@ bool __stdcall SetupRankingData(CB3OnlineRecordsDisplayMenuPage *screen, int fir
     g_widgetMgr.m_tableSelect.m_active = true;
     g_widgetMgr.m_tableSelect.m_0B = false;
     g_widgetMgr.m_tableSelect.m_shown = -1;
-    g_widgetMgr.m_tableSelect.m_firstCell = 2;
+    g_widgetMgr.m_tableSelect.m_firstLine = 2;
     return true;
 }
 
@@ -584,7 +584,7 @@ void CB3OnlineRecordsDisplayMenuPage::RequestRows()
         else if (board == BOARD_CRASH || board == BOARD_TEAM_CRUSH)
             index = FindCrashEventIndex(m_key);
         if (m_page.pos == PAGE_OWN) {
-            if (g_netSession.m_lobby.RequestRankTop(0, g_rankBoardIds[board], index, -1) != LOBBYREQ_FAILED)
+            if (g_netSession.m_lobby.RequestRankAroundSelf(0, g_rankBoardIds[board], index, -1) != LOBBYREQ_FAILED)
                 m_phase = PHASE_WAIT_RANKS;
             else
                 ShowResultPrompt(0);
@@ -759,7 +759,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateMenu()
     g_feFade.m_phase = CFeFade::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
-        if (g_sfx.m_enabled)
+        if (g_sfx.m_inGame)
             g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -780,12 +780,12 @@ static __forceinline void SetListPos(CFeListPos *list, int pos, int count)
     list->count = count;
 }
 
-// FUNCTION: 0x000b1190 ?UpdateNormal@CB3OnlineRecordsDisplayMenuPage@@
+// FUNCTION: 0x000b1190 ?UpdateBrowsing@CB3OnlineRecordsDisplayMenuPage@@
 // PHASE_BROWSING: accept opens the highlighted player's statistics, back returns
 // to the menu, Y opens the friends list, up/down and the triggers (five ranks at a time) move the view and
 // refill the rows (SetupRankingData) when it scrolls past the first or last row.
 // The equal ends of the branches must be written out in each.
-void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
+void CB3OnlineRecordsDisplayMenuPage::UpdateBrowsing()
 {
     if (g_game.input.MenuAccept(0)) {
         int entry = m_view.pos + m_first;
@@ -795,9 +795,9 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -815,7 +815,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -908,45 +908,45 @@ void CB3OnlineRecordsDisplayMenuPage::BuildTable()
     m_table.cells = m_cells[0];
     m_table.workText = m_workText;
     m_table.maxSize = CVec2(-1.0f, -1.0f);
-    m_colTracks[COL_POSITION].gap = krTopMargin;
+    m_colTracks[COL_POSITION].gap = krPositionColumnGap;
     m_colTracks[COL_POSITION].size = 55.0f;
     m_colTracks[COL_POSITION].flexible = false;
-    m_colTracks[COL_VALUE].gap = krRowGap;
+    m_colTracks[COL_VALUE].gap = krBoardColumnGap;
     m_colTracks[COL_VALUE].size = 140.0f;
     m_colTracks[COL_VALUE].flexible = false;
-    m_colTracks[COL_NAME].gap = krSectionGap;
+    m_colTracks[COL_NAME].gap = krPlayerNameGap;
     m_colTracks[COL_NAME].size = 149.0f;
     m_colTracks[COL_NAME].flexible = false;
-    m_colTracks[COL_COUNTRY].gap = krRowGap;
+    m_colTracks[COL_COUNTRY].gap = krBoardColumnGap;
     m_colTracks[COL_COUNTRY].size = 80.0f;
     m_colTracks[COL_COUNTRY].flexible = false;
-    m_colTracks[COL_CAR].gap = krRowGap;
+    m_colTracks[COL_CAR].gap = krBoardColumnGap;
     m_colTracks[COL_CAR].size = 64.0f;
     m_colTracks[COL_CAR].flexible = false;
-    m_rowTracks[ROW_OWN].gap = krFirstColumnLeft;
-    m_rowTracks[ROW_OWN].size = krHeadingTextHeight;
+    m_rowTracks[ROW_OWN].gap = krOwnRowGap;
+    m_rowTracks[ROW_OWN].size = krCellTextHeight;
     m_rowTracks[ROW_OWN].flexible = false;
-    m_rowTracks[ROW_CAPTIONS].gap = krRankColumnGap;
-    m_rowTracks[ROW_CAPTIONS].size = krRowTextHeight;
+    m_rowTracks[ROW_CAPTIONS].gap = krCaptionRowGap;
+    m_rowTracks[ROW_CAPTIONS].size = krRankRowHeight;
     m_rowTracks[ROW_CAPTIONS].flexible = true;
-    m_rowTracks[2].gap = krNameColumnGap;
-    m_rowTracks[2].size = krRowTextHeight;
+    m_rowTracks[2].gap = krFirstRankRowGap;
+    m_rowTracks[2].size = krRankRowHeight;
     m_rowTracks[2].flexible = false;
-    m_rowTracks[3].gap = krValueColumnGap;
-    m_rowTracks[3].size = krRowTextHeight;
+    m_rowTracks[3].gap = krRankRowGap;
+    m_rowTracks[3].size = krRankRowHeight;
     m_rowTracks[3].flexible = false;
-    m_rowTracks[4].gap = krValueColumnGap;
-    m_rowTracks[4].size = krRowTextHeight;
+    m_rowTracks[4].gap = krRankRowGap;
+    m_rowTracks[4].size = krRankRowHeight;
     m_rowTracks[4].flexible = false;
-    m_rowTracks[5].gap = krValueColumnGap;
-    m_rowTracks[5].size = krRowTextHeight;
+    m_rowTracks[5].gap = krRankRowGap;
+    m_rowTracks[5].size = krRankRowHeight;
     m_rowTracks[5].flexible = false;
-    m_rowTracks[6].gap = krValueColumnGap;
-    m_rowTracks[6].size = krRowTextHeight;
+    m_rowTracks[6].gap = krRankRowGap;
+    m_rowTracks[6].size = krRankRowHeight;
     m_rowTracks[6].flexible = false;
     int i;
     for (i = 0; i < ROWS; i++) {
-        m_carIcons[i].size = CVec2(64.0f, krRowTextHeight);
+        m_carIcons[i].size = CVec2(64.0f, krRankRowHeight);
         m_carIcons[i].pivot = CVec2(0.5f, 0.5f);
         for (int j = 0; j < COLS; j++) {
             if (i == ROW_CAPTIONS) {
@@ -956,7 +956,7 @@ void CB3OnlineRecordsDisplayMenuPage::BuildTable()
                 Label(i * 5 + j).colour = g_feFade.colour;
                 Label(i * 5 + j).text = m_texts[0][i * 5 + j];
             }
-            Label(i * 5 + j).height = krHeadingTextHeight;
+            Label(i * 5 + j).height = krCellTextHeight;
             Label(i * 5 + j).font = g_graphicsManager.m_fontSmall;
             Label(i * 5 + j).style = 0;
             if (j == COL_VALUE) {
@@ -1014,7 +1014,7 @@ void CB3OnlineRecordsDisplayMenuPage::Update()
         UpdateWaitRanks();
         return;
     case PHASE_BROWSING:
-        UpdateNormal();
+        UpdateBrowsing();
         return;
     case PHASE_FAILED:
         PollBack();

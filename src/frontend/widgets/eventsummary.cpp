@@ -50,7 +50,7 @@
 #include "cg1/twod.h"                     // g_2dCorners
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
-const float krTitleTextSize  = 40.0f;
+const float krTargetTextSize  = 40.0f;
 const float krFirstLineY     = 140.0f;
 const float krLowerPromptY   = 400.0f;
 const float krUpperPromptY   = 360.0f;
@@ -58,10 +58,10 @@ const float krSummaryLeft    = 170.0f;
 const float krLabelGap       = 5.0f;
 const float krFirstRowY      = 210.0f;
 const float krPromptWidth    = 330.0f;
-const float krRowBlockHeight = 120.0f;
+const float krTwoRowsHeight = 120.0f;
 const float krBarOverhang    = 60.0f;
 const float krIconGap        = 5.0f;
-const float krPromptTextSize = 36.0f;
+const float krLineTextSize = 36.0f;
 const float krIconSize       = 32.0f;
 const float krIconRowHeight  = 40.0f;
 const float krRowTextSize    = 28.0f;
@@ -73,16 +73,16 @@ const float krPromptX = krMenuTotalWidth * 0.5f;                        // 0x005
 const float krRowTrackNameCentreX = krTitleX;                           // 0x00570640 320
 const float krLineAnchorY = krFirstLineY;                               // 0x00570568 140
 const float krCarX = krTitleX;                                          // 0x00570598 320
-const float krRowCarRowY = krLineAnchorY + krTitleTextSize * 2.0f;      // 0x005705E8 220
+const float krRowCarRowY = krLineAnchorY + krTargetTextSize * 2.0f;      // 0x005705E8 220
 const float krTitleTargetX = krTitleX;                                  // 0x00570574 320
-const float krGoalPosY = krRowCarRowY + krTitleTextSize;                // 0x00570570 260
+const float krGoalPosY = krRowCarRowY + krTargetTextSize;                // 0x00570570 260
 const float krRowX = krMenuTotalWidth * 0.5f;                           // 0x005705A0 320
-const float krRowGroupHeight = krRowBlockHeight;                        // 0x00570600 120
+const float krRowGroupHeight = krTwoRowsHeight;                        // 0x00570600 120
 const float krTitleEntryStepYPixels = krRowGroupHeight * 0.5f;          // 0x005705F8 60: from one row to the next
 const float krRowsX = krSummaryLeft + krMedalSize;                      // 0x00570604 220: right edge of the medal's name
 const float krNameX = krRowsX;                                          // 0x005705B8 220: middle of the medal
 const float krLinePosX = krNameX;                                       // 0x00570638 220: left end of the bar
-const float krTextX = krLinePosX + krTitleTextSize * 2.0f;              // 0x005705CC 300: left edge of the target
+const float krTextX = krLinePosX + krTargetTextSize * 2.0f;              // 0x005705CC 300: left edge of the target
 
 // Never called: it only keeps constants in the file that the game's file has too.
 inline float UnplacedConstants295(float r) { return r * krPromptWidth + r * krIconGap + r * krIconSize + r * krIconRowHeight + r * krPopupWidth; }
@@ -95,7 +95,7 @@ void CB3EventSummaryComponent::Init()
     for (int i = 0; i < 3; i++) {
         // must go through a pointer
         CEventSummaryRow *it = &m_items[i];
-        it->sprite = 0;
+        it->medalName = 0;
         it->medal = 0;
         memset(&it->pair, 0, sizeof(it->pair));
         it->bar = 0;
@@ -112,9 +112,9 @@ void CB3EventSummaryComponent::Init()
 #include "core/vec2init.h"
 extern SVec2Init g_summaryTextScaleData;  // 0x00407010 (1.2, 1.2): for the scale of the row texts
 #define g_summaryTextScale ((CVec2 &)g_summaryTextScaleData)
-// The tables of the three rows: gold, silver, bronze. The targets themselves are stored bronze first (kRacerOrder).
+// The tables of the three rows: gold, silver, bronze. The targets themselves are stored bronze first (kTargetOrder).
 static const signed char kRowIcon[4] = { 14, 15, 16, 0 };          // 0x396668
-static const signed char kRacerOrder[4] = { 2, 1, 0, 0 };          // 0x39666C
+static const signed char kTargetOrder[4] = { 2, 1, 0, 0 };          // 0x39666C
 static const signed char kRowPrompt[4] = { 1, 2, 3, 0 };           // 0x396670
 static const int kRowString[6] = { TEXT_TARGET_GOLD, TEXT_TARGET_SILVER, TEXT_TARGET_BRONZE, TEXT_TARGET_1ST_PLACE, TEXT_TARGET_2ND_PLACE, TEXT_TARGET_3RD_PLACE };   // 0x396674 "GOLD!", "SILVER!", "BRONZE!"; from 0x396680 "st PLACE", "nd PLACE", "rd PLACE"
 extern const wchar_t kRowBlanks[] = L"            ";                // 0x0039668C
@@ -156,13 +156,13 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     int *pair = &item->pair.a;
     for (int k = 2; k != 0; k--, pair++)
         *pair = (int)g_feFade.m_texDict.Alloc((int)m_root, layer2);
-    item->sprite = g_feFade.m_texDict.Alloc((int)m_root, layer2);
+    item->medalName = g_feFade.m_texDict.Alloc((int)m_root, layer2);
 
     {
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(krTextX, y);
         CFeSpriteDef *s = (CFeSpriteDef *)item->pair.a;
-        s->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, caption, g_2dTextDraw[2]);
+        s->SetupFontText(krTargetTextSize, g_graphicsManager.m_font, &anchor, &pivot, &g_feFade.m_caption, caption, g_2dTextDraw[2]);
         *(CVec2 *)&s->textScale = g_summaryTextScale / s->size;
     }
     float gap = 8.0f;
@@ -204,7 +204,7 @@ void CB3EventSummaryComponent::BuildRow(int index, const unsigned short *caption
     // the name of the medal, right-aligned
     {
         const wchar_t **label = (const wchar_t **)&g_textBank->strings[kRowString[index]];
-        ((CHudSprite *)item->sprite)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krRowsX, y)), TempVec2(CVec2(1.0f, 0.5f)), &g_feFade.m_white, kRowPrompt[index], 2, 0, 32.0f, *label, 0, 3.4028235e38f);
+        ((CHudSprite *)item->medalName)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krRowsX, y)), TempVec2(CVec2(1.0f, 0.5f)), &g_feFade.m_white, kRowPrompt[index], 2, 0, 32.0f, *label, 0, 3.4028235e38f);
     }
 }
 
@@ -327,7 +327,7 @@ static __forceinline void FeTitleLine(CFeSpriteDef **slot, const unsigned short 
     {
         CVec2 pivot(0.5f, 1.0f);
         CVec2 pos(krTitleX, y);
-        ((CHudSprite *)*slot)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, krPromptTextSize, (const wchar_t *)text, 0, FLT_MAX);
+        ((CHudSprite *)*slot)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, 1, 1, 0, krLineTextSize, (const wchar_t *)text, 0, FLT_MAX);
     }
     static float limit = krMenuTotalWidth - krBarOverhang;
     CVec2 size = (*slot)->size;
@@ -353,7 +353,7 @@ static __forceinline void FeFooterLine(CFeSpriteDef *spr, const unsigned short *
     else
         pos.y = krLowerPromptY;
     FeInlinePromptText(spr, (CPromptTextView *)&spr->invSize, g_graphicsManager.m_font, (const wchar_t *)text, &pos, &pivot,
-                       &g_feFade.m_white, 1, 1, 0, krPromptTextSize, 0, FLT_MAX);
+                       &g_feFade.m_white, 1, 1, 0, krLineTextSize, 0, FLT_MAX);
 }
 
 // Must stay a wrapper: a direct call from Show changes the registers of WStrFormat.
@@ -377,7 +377,7 @@ bool CB3EventSummaryComponent::Show(int mode)
     m_active = true;
     m_0B = false;
     int layer2 = m_layer + 2;
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     m_singleMedal = false;
     m_root = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_root);
@@ -419,7 +419,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feFade.m_strings.m_next;
             g_feFade.m_strings.m_next += 10;
-            int target = g_raceState.racerPool[0].progress.takedownTargets[kRacerOrder[i]];
+            int target = g_raceState.racerPool[0].progress.takedownTargets[kTargetOrder[i]];
             FeWriteSigned(buf, target);
             BuildRow(i, buf, g_textBank->strings[TEXT_TARGET_TAKEDOWNS], true);
         }
@@ -430,7 +430,7 @@ bool CB3EventSummaryComponent::Show(int mode)
         m_rows = 3;
         for (i = 0; i < m_rows; i++) {
             g_feFade.m_strings.m_next += 10;
-            float medalTime = g_raceState.racerPool[0].progress.lapTimeTargets[kRacerOrder[i]];
+            float medalTime = g_raceState.racerPool[0].progress.lapTimeTargets[kTargetOrder[i]];
             unsigned short *timeText = g_feFade.m_strings.AddTime(medalTime);
             BuildRow(i, timeText, kRowBlanks, false);
         }
@@ -580,9 +580,9 @@ bool CB3EventSummaryComponent::Show(int mode)
                     *slot = spr;
                     float y;            // must be set whole in each arm
                     if (m_rows > 0)
-                        y = (float)i * krPromptTextSize + krFirstLineY;
+                        y = (float)i * krLineTextSize + krFirstLineY;
                     else
-                        y = (float)i * krPromptTextSize + 220.0f;
+                        y = (float)i * krLineTextSize + 220.0f;
                     const int k = i ? i : i;
                     FeTitleLine(slot, text[k], y);
                 }
@@ -636,9 +636,9 @@ void CB3EventSummaryComponent::Release()
     } else {
         CEventSummaryRow *item = m_items;
         for (int n = 3; n != 0; n--, item++) {
-            if (item->sprite) {
-                g_feFade.m_texDict.Free(layerA, item->sprite);
-                item->sprite = 0;
+            if (item->medalName) {
+                g_feFade.m_texDict.Free(layerA, item->medalName);
+                item->medalName = 0;
             }
             int *pair = &item->pair.a;
             for (int k = 2; k != 0; k--, pair++) {

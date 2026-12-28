@@ -72,7 +72,7 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
     enum { TITLE_FLAGS = FETEXT_OUTLINE | FETEXT_SHADOW | FETEXT_ITALIC | FETEXT_NARROW };
     // A read without effect; it must stay, because it changes the order of the factors in the loop below.
     { float z = kHintTextStep.x; }
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     CTexDict *hud = g_hudTextures;
     int layer = w->m_layer;
     int textLayer = layer + 1;

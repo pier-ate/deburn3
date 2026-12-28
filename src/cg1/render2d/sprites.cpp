@@ -302,16 +302,16 @@ void FeFreeRootSprite(CFeSpriteDef *def)
 
 // FUNCTION: 0x001c1670
 // Places a node in its parent's saved rectangle: the saved position, size and colour become this
-// node's values scaled into `clip` (a parent's savedPos/savedSize/savedColour block), then the
+// node's values scaled into `clip` (a parent's worldPos/worldSize/worldColour block), then the
 // children follow with this node's saved block.
 void CGt2dFrame::Sync(const CVec2 *clip)
 {
-    // clip is a parent's {pos, size, colour} block (the savedPos/savedSize/savedColour of CGt2dFrame)
-    savedPos = clip[0] + clip[1] * pos;
-    savedSize = clip[1] * size;
-    savedColour = colour * *(const CVec4 *)&clip[2];
+    // clip is a parent's {pos, size, colour} block (the worldPos/worldSize/worldColour of CGt2dFrame)
+    worldPos = clip[0] + clip[1] * pos;
+    worldSize = clip[1] * size;
+    worldColour = colour * *(const CVec4 *)&clip[2];
     for (CFeBlock *k = kids.used; k; k = k->next)
-        ((CGt2dFrame *)(k + 1))->Sync(&savedPos);
+        ((CGt2dFrame *)(k + 1))->Sync(&worldPos);
 }
 
 // FUNCTION: 0x001c1740
@@ -337,15 +337,15 @@ void CGt2dScene::SaveRect()
 {
     CGt2dFrame *n = m_root;
     // pos and size are copied as four plain dwords, the colour with one movaps
-    int *dst = (int *)&n->savedPos;
+    int *dst = (int *)&n->worldPos;
     const int *src = (const int *)&n->pos;
     dst[0] = src[0];
     dst[1] = src[1];
     dst[2] = src[2];
     dst[3] = src[3];
-    n->savedColour = n->colour;
+    n->worldColour = n->colour;
     for (CFeBlock *k = m_root->kids.used; k; k = k->next)
-        ((CGt2dFrame *)(k + 1))->Sync(&m_root->savedPos);
+        ((CGt2dFrame *)(k + 1))->Sync(&m_root->worldPos);
 }
 
 // Place, size and colour of a sprite. The root of a view starts as a white square of size 1.
@@ -976,7 +976,7 @@ void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx);      // 0x1C35B0 (draw ca
 void MeasureSpriteGrid(CFeSpriteDef *spr);                // 0x1C4A60 (sprite=ESI)
 
 // FUNCTION: 0x001c32c0
-// Sets the sprite up as the grid `data` (SFeGridLayout) at anchor - pivot * size.
+// Sets the sprite up as the grid `data` (CFeGrid) at anchor - pivot * size.
 void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
     source = data;
@@ -991,30 +991,18 @@ void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, cons
     MeasureSpriteGrid(this);
 }
 
-// One row or column: the gap in front of it (a) and its size (b); their sum leads to the next one. As SFeGridMetric below.
-struct CFeTextMetric { float a, b, c; };
-// The grid of an anchored-rect sprite (kept at CFeSpriteDef +0x30), the same record as SFeGridLayout below; not a text.
-struct CFeTextLayout
-{
-    char           pad0[8];
-    int            lines;               // +0x08 the rows
-    int            cols;                // +0x0C
-    CFeTextMetric *rows;                // +0x10
-    CFeTextMetric *colv;                // +0x14
-};
-
 // FUNCTION: 0x001c3380
-// The top left corner of row `index` of a grid sprite.
-CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
+// The top left corner of row `index` of a grid sprite, whose CFeGrid is kept at CFeSpriteDef +0x30.
+CVec2 * __stdcall FeGridLinePos(CFeSpriteDef *text, CVec2 *out, int index)
 {
     CONV_STACK(text);       // must stay: 0xED6C0, which calls this, depends on it
     CFeSpriteDef *text_0 = text;
-    CFeTextLayout *lay = *(CFeTextLayout * *)& text_0->textScale;
+    CFeGrid *lay = *(CFeGrid * *)& text_0->textScale;
     if (!lay) {
         out->x = 0.0f;
         out->y = 0.0f;
         return out;
-    } else if (!lay || index < 0 || index > lay->lines) {
+    } else if (!lay || index < 0 || index > lay->rows) {
         out->x = 0.0f;
         out->y = 0.0f;
         return out;
@@ -1024,68 +1012,48 @@ CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
     {
         int i = 0;
         while (i < index) {
-            y = ((CFeTextLayout *)* (CFeTextLayout * *)& text_0->textScale)->rows[i].b + y + ((CFeTextLayout *)* (CFeTextLayout * *)& text_0->textScale)->rows[i].a;
+            y = ((CFeGrid *)* (CFeGrid * *)& text_0->textScale)->rowMetrics[i].size + y + ((CFeGrid *)* (CFeGrid * *)& text_0->textScale)->rowMetrics[i].gap;
             i++;
         }
     }
-    r.x = lay->colv[0].a + r.x;
-    r.y = lay->rows[index].a + y;
+    r.x = lay->colMetrics[0].gap + r.x;
+    r.y = lay->rowMetrics[index].gap + y;
     *out = r;
     return out;
 }
 
 // FUNCTION: 0x001c34a0
 // The size of row `index` of a grid sprite: its height and the width of all columns.
-CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
+CVec2 * __stdcall FeGridLineSize(CFeSpriteDef *text, CVec2 *out, int index)
 {
-    CONV_STACK(text);       // as in FeTextCharPos
-    CFeTextLayout *lay = *(CFeTextLayout **)&text->textScale;
-    if (!lay || index < 0 || index > lay->lines) {
+    CONV_STACK(text);       // as in FeGridLinePos
+    CFeGrid *lay = *(CFeGrid **)&text->textScale;
+    if (!lay || index < 0 || index > lay->rows) {
         out->x = 0.0f;
         out->y = 0.0f;
         return out;
     }
-    CFeTextMetric *rows = lay->rows;
-    CFeTextMetric *cv = lay->colv;
+    CFeGridMetric *rows = lay->rowMetrics;
+    CFeGridMetric *cv = lay->colMetrics;
     CVec2 r;
-    r.y = rows[index].b;
-    r.x = cv[0].b;
+    r.y = rows[index].size;
+    r.x = cv[0].size;
     int n = lay->cols;
     for (int i = 1; i < n; i++) {
-        r.x += cv[i].a;
-        r.x += cv[i].b;
+        r.x += cv[i].gap;
+        r.x += cv[i].size;
     }
     *out = r;
     return out;
 }
 
-
-// A laid-out grid of cells (the data of an anchored-rect sprite, CFeSpriteDef +0x30; draw callback 0x1C35B0): the tables of the
-// menus and of the results. A cell draws itself: a text, a number, a picture.
-struct SFeGridCell
-{
-    void (*draw)(CVec2 *pos, CVec2 *size, int arg, void *view, int cellArg);   // +0x00 (0 = empty cell)
-    int   m04;
-    int   cellArg;                      // +0x08
-};
-// A row or a column: the space in front of it and its size.
-struct SFeGridMetric { float offset, extent, c; };
-// The whole table: the rows, the columns and the cells, row by row. The screens have theirs as fixed data.
-struct SFeGridLayout
-{
-    char           pad0[8];
-    int            rows;                // +0x08
-    int            cols;                // +0x0C
-    SFeGridMetric *rowv;                // +0x10
-    SFeGridMetric *colv;                // +0x14
-    SFeGridCell   *cells;               // +0x18 (rows * cols)
-    int            arg;                 // +0x1C
-};
+// CFeGridCell::draw: a cell draws itself, a text, a number or a picture.
+typedef void (*PFN_DrawFeCell)(CVec2 *pos, CVec2 *size, void *textBuffer, void *view, void *data);
 // What the draw callback is given: which table to draw, and where.
 struct SFeGrid
 {
     char           pad0[0x10];
-    SFeGridLayout *layout;              // +0x10
+    CFeGrid       *layout;              // +0x10
     CFeIconXform  *view;                // +0x14 how places on the screen are turned into places in the table
 };
 
@@ -1102,19 +1070,19 @@ void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx)
     int cols = g->layout->cols;
     for (int r = 0; r < rows; r++) {
         pos.x = start.x;
-        pos.y = g->layout->rowv[r].offset + pos.y;
+        pos.y = g->layout->rowMetrics[r].gap + pos.y;
         for (int c = 0; c < cols; c++) {
-            const SFeGridLayout *lay = g->layout;
+            const CFeGrid *lay = g->layout;
             int col = c;
-            pos.x = lay->colv[col].offset + pos.x;
+            pos.x = lay->colMetrics[col].gap + pos.x;
             CVec2 size;
-            size.x = lay->colv[col].extent;
-            size.y = lay->rowv[r].extent;
+            size.x = lay->colMetrics[col].size;
+            size.y = lay->rowMetrics[r].size;
             if (lay->cells[r * cols + c].draw)
-                g->layout->cells[r * cols + c].draw(&pos, &size, g->layout->arg, g->view, g->layout->cells[r * cols + c].cellArg);
-            pos.x = g->layout->colv[c].extent + pos.x;
+                ((PFN_DrawFeCell)g->layout->cells[r * cols + c].draw)(&pos, &size, g->layout->textBuffer, g->view, g->layout->cells[r * cols + c].data);
+            pos.x = g->layout->colMetrics[c].size + pos.x;
         }
-        pos.y = g->layout->rowv[r].extent + pos.y;
+        pos.y = g->layout->rowMetrics[r].size + pos.y;
     }
 }
 
@@ -1510,8 +1478,7 @@ struct SFeMeasureCell
     void (*measure)(CVec2 *out, int arg, int cellArg);     // +0x04 (cdecl)
     int   cellArg;                                         // +0x08
 };
-// The grid of an anchored-rect sprite (CFeSpriteDef +0x30; SFeGridLayout with its
-// first cell dword a draw callback (+0x00) and the measure callback (+0x04)).
+// The grid of an anchored-rect sprite (CFeSpriteDef +0x30): a CFeGrid whose cells have the measure callback with its type.
 struct SFeMeasureGrid
 {
     float             maxW, maxH;                          // +0x00 (maxW -1 = neither is looked at)

@@ -110,7 +110,7 @@ void CB3MultiplayerModeSelectPage::Update()
                 else
                     disabled = 1;
                 g_widgetMgr.m_vSelect.Items()[i].disabled = disabled;
-                g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.Width());
+                g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.X());
             }
         }
     }

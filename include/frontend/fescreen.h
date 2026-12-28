@@ -11,9 +11,9 @@ const CgsID kSoundFeStart = 0xB701A7E2A9E00000ui64;
 // only in `loop`.
 __forceinline void PlayFeStartSound()
 {
-    if (!g_sfx.m_started) {
-        g_sfx.m_started = true;
-        if (g_sfx.m_enabled)
+    if (!g_sfx.m_selectStarted) {
+        g_sfx.m_selectStarted = true;
+        if (g_sfx.m_inGame)
             g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
@@ -37,7 +37,7 @@ __forceinline void PlayFeBackSound()
 {
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
-        if (g_sfx.m_enabled)
+        if (g_sfx.m_inGame)
             g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);

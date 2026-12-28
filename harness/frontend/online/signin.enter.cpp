@@ -109,7 +109,7 @@ extern CVec2 g_passcodePanelPivot;
 CFeTextBoxParams g_feTextBoxParams;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F598
 void *volatile g_enEscape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_signInWaitPanelPivot, &g_feFade.m_texDict, &g_graphicsManager.m_font,
-                                &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId };
+                                &g_feTextBoxParams, &g_feFade.m_texDict.m_rootNode };
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_enSink[12] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
 

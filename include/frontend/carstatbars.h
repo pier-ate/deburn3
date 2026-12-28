@@ -22,7 +22,7 @@ public:
     bool Open(bool showLocked);         // returns true
 
     CFeSpriteDef *m_darkArrows[2];      // +0x0C (layer + 1) the whole bars
-    CFeSpriteDef *m_sprites[2];         // +0x14 (layer + 2) the white arrows over them, cut off at the value
+    CFeSpriteDef *m_whiteArrows[2];         // +0x14 (layer + 2) the white arrows over them, cut off at the value
     CFeSpriteDef *m_labels[2];               // +0x1C (layer)
     float         m_cur[2];             // +0x24 eased values
     float         m_target[2];          // +0x2C targets

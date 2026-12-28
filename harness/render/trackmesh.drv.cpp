@@ -62,7 +62,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     SetMirroredSkyPassStates();
     Render_Begin();
     SetWaterPassStates();
-    ResetWaterPassStates();
+    ResetTrackPassStates();
     // 0x1ACEA9: mov eax, 0x549E50 (box in ECX)
     g_instancedMesh.SetBox(*g_box);
     // 0x1ADC76: mov edi, 0x549E50; vb in EAX, mode in ECX (0), rotate in BL, five pushes.

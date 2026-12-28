@@ -14,8 +14,8 @@ address,size,file,name,confidence,evidence
 0x001F58C0,196,audio/core/rwacore.c,_rwaTypeValueGetSize,guess,name made up from the role
 0x001F5990,105,audio/core/rwacore.c,RwaOpen,guess,name made up from the role
 0x001F5A00,15,audio/core/rwamixlev.c,RwaMixLevelsGetSize,guess,name made up from the role
-0x001F5A10,19,audio/core/rwamixlev.c,RwaMixLevelsSet,guess,name made up from the role; RwVoiceSetChannelLevel in config/symbols.csv
-0x001F5A30,37,audio/core/rwamixlev.c,RwaMixLevelsDestroy,guess,name made up from the role; RwHandleRelease in config/symbols.csv
+0x001F5A10,19,audio/core/rwamixlev.c,RwaMixLevelsSet,guess,name made up from the role; RwMixLevelsSet in config/symbols.csv
+0x001F5A30,37,audio/core/rwamixlev.c,RwaMixLevelsDestroy,guess,name made up from the role; RwMixLevelsDestroy in config/symbols.csv
 0x001F5A60,59,audio/core/rwamixlev.c,RwaMixLevelsInitialize,guess,name made up from the role
 0x001F5AA0,45,audio/core/rwamixlev.c,RwaMixLevelsCreate,guess,name made up from the role; RwaMixLevelsCreate in config/symbols.csv
 0x001F5AD0,6,audio/core/rwaobject.c,RootObjectAlloc,guess,name made up from the role
@@ -143,14 +143,14 @@ address,size,file,name,confidence,evidence
 0x001F90F0,58,audio/stream/rwastream.c,StreamDestruct,guess,name made up from the role
 0x001F9130,24,audio/stream/rwastream.c,StreamEndFrame,guess,name made up from the role
 0x001F9150,19,audio/stream/rwastream.c,StreamDefaultParams,guess,name made up from the role
-0x001F9170,175,audio/stream/rwastream.c,RwaStreamSetPosition,guess,name made up from the role; RwStreamRequest in config/symbols.csv
+0x001F9170,175,audio/stream/rwastream.c,RwaStreamSetPosition,guess,name made up from the role; RwStreamSetPosition in config/symbols.csv
 0x001F9220,233,audio/stream/rwastream.c,RwaStreamGetPosition,guess,name made up from the role; RwStreamGetInfo in config/symbols.csv
 0x001F9310,53,audio/stream/rwastream.c,RwaStreamSetLooped,guess,name made up from the role; RwaStreamSetLooped in config/symbols.csv
 0x001F9350,112,audio/stream/rwastream.c,RwaStreamOpen,guess,name made up from the role; RwaStreamOpen in config/symbols.csv
 0x001F93C0,53,audio/stream/rwastream.c,RwaStreamSetPlayState,guess,name made up from the role; RwStreamSetState in config/symbols.csv
 0x001F9400,11,audio/stream/rwastream.c,RwaStreamGetState,guess,name made up from the role; RwStreamGetState in config/symbols.csv
 0x001F9410,66,audio/stream/rwastream.c,RwaStreamSetSubstreamVolume,guess,name made up from the role; RwStreamSetVoiceLevel in config/symbols.csv
-0x001F9460,59,audio/stream/rwastream.c,RwaStreamSetPitch,guess,name made up from the role; RwStreamSetVolume in config/symbols.csv
+0x001F9460,59,audio/stream/rwastream.c,RwaStreamSetPitch,guess,name made up from the role; RwStreamSetPitch in config/symbols.csv
 0x001F94A0,302,audio/stream/rwastream.c,RwaStreamGetSegmentInfo,guess,name made up from the role; RwStreamQuery in config/symbols.csv
 0x001F95D0,148,audio/stream/rwastream.c,RwaStreamGetSubstreamInfo,guess,name made up from the role
 0x001F9670,31,audio/stream/rwastream.c,RwaStreamGetVoice,guess,name made up from the role; RwStreamGetVoice in config/symbols.csv
@@ -215,8 +215,8 @@ address,size,file,name,confidence,evidence
 0x001FB070,44,audio/core/rwasound.c,SoundDestruct,guess,name made up from the role
 0x001FB0A0,75,audio/core/rwasound.c,SoundBeginFrame,guess,name made up from the role
 0x001FB0F0,15,audio/core/rwasound.c,SoundDefaultParams,guess,name made up from the role
-0x001FB100,62,audio/core/rwasound.c,RwaSoundPlay,guess,name made up from the role; RwSoundStop in config/symbols.csv
-0x001FB140,87,audio/core/rwasound.c,RwaSoundSetWave,guess,name made up from the role; RwSoundSetCallback in config/symbols.csv
+0x001FB100,62,audio/core/rwasound.c,RwaSoundPlay,guess,name made up from the role; RwSoundPlay in config/symbols.csv
+0x001FB140,87,audio/core/rwasound.c,RwaSoundSetWave,guess,name made up from the role; RwSoundSetWave in config/symbols.csv
 0x001FB1A0,33,audio/core/rwasound.c,RwaSoundSetMixLevels,guess,name made up from the role; RwaSoundSetMixLevels in config/symbols.csv
 0x001FB1D0,30,audio/core/rwasound.c,SoundAttrSetPriority,guess,name made up from the role
 0x001FB1F0,32,audio/core/rwasound.c,SoundAttrGetPriority,guess,name made up from the role; RwaSoundGetByte84 in config/symbols.csv
@@ -653,13 +653,13 @@ address,size,file,name,confidence,evidence
 0x0020BCA0,8,audio/xbox/rwavoice.c,RwaVoiceGetFrequency,guess,name made up from the role
 0x0020BCB0,24,audio/xbox/rwavoice.c,RwaVoiceSetVolume,guess,name made up from the role; RwDspSetValue in config/symbols.csv
 0x0020BCD0,8,audio/xbox/rwavoice.c,RwaVoiceGetVolume,guess,name made up from the role; RwSoundGetGain in config/symbols.csv
-0x0020BCE0,53,audio/xbox/rwavoice.c,RwaVoicePlay,guess,name made up from the role; RwSoundStopHandle in config/symbols.csv
-0x0020BD20,14,audio/xbox/rwavoice.c,RwaVoiceIsPlaying,guess,name made up from the role; RwSoundHandleBusy in config/symbols.csv
+0x0020BCE0,53,audio/xbox/rwavoice.c,RwaVoicePlay,guess,name made up from the role; RwVoicePlay in config/symbols.csv
+0x0020BD20,14,audio/xbox/rwavoice.c,RwaVoiceIsPlaying,guess,name made up from the role; RwVoiceIsPlaying in config/symbols.csv
 0x0020BD30,120,audio/xbox/rwavoice.c,RwaVoiceSetPlayPosition,guess,name made up from the role; RwSoundSetPosition in config/symbols.csv
 0x0020BDB0,11,audio/xbox/rwavoice.c,RwaVoiceGetPlayPosition,guess,name made up from the role; RwSoundGetPosition in config/symbols.csv
 0x0020BDC0,35,audio/xbox/rwavoice.c,RwaVoiceSetLooped,guess,name made up from the role; RwSoundSetLooped in config/symbols.csv
 0x0020BDF0,180,audio/xbox/rwavoice.c,VoiceGetDefaultMixBins,guess,name made up from the role
-0x0020BEB0,962,audio/xbox/rwavoice.c,RwaVoiceSetWave,guess,name made up from the role; RwSoundDetachHandle in config/symbols.csv
+0x0020BEB0,962,audio/xbox/rwavoice.c,RwaVoiceSetWave,guess,name made up from the role; RwVoiceSetWave in config/symbols.csv
 0x0020C280,11,audio/xbox/rwavoice.c,RwaVoiceGetWave,guess,name made up from the role; RwaVoiceGetWave in config/symbols.csv
 0x0020C290,24,audio/xbox/rwavoice.c,RwaVoiceSetPan,guess,name made up from the role; RwSoundSetPan in config/symbols.csv
 0x0020C2B0,30,audio/xbox/rwavoice.c,RwaVoiceSetReverbLevel,guess,name made up from the role

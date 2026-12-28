@@ -181,12 +181,12 @@ static __forceinline void PostEventIntroCue() { g_sfx.PlayIntro(); }
 static __forceinline void PostEventCue1421A0() { g_sfx.PlayPointsCount(); }
 static __forceinline void PostEventCue141F90() { g_sfx.PlayTallySwoosh(0.75f, 1.25992f); }
 static __forceinline void PostEventMoveCue() { g_sfx.PlayVertical(); }
-static __forceinline void PlayTallyCountLoop() { g_sfx.PlayCountLoop(); }
+static __forceinline void PostEventTallyCountCue() { g_sfx.PlayTallyCount(); }
 static __forceinline void PostEventSwooshCue() { g_sfx.PlaySwoosh(); }
 static __forceinline void PostEventCashCue() { g_sfx.PlayCash(); }
 static __forceinline void PostEventCue1423C0() { g_sfx.PlayPointsMulti(); }
 static __forceinline void PlayTallyPointsTotal() { g_sfx.PlayPointsTotal(); }
-static __forceinline void PostEventCountdownCue(int step) { g_sfx.PlayCountdown(step); }
+static __forceinline void PostEventTakedownRowCue(int step) { g_sfx.PlayTakedownRow(step); }
 #define g_pointsGlobeTexture IN_OBJECT(g_carSlots, 0x638, struct CTexture **)  // 0x00464650
 
 #include "core/vec2init.h"
@@ -749,8 +749,8 @@ void CB3PostEventComponent::Clear()
 {
     m_active = true;
     m_0B = false;
-    CFeBlockList *blockList = &((CGt2dFrame *)g_feFade.m_texDict.m_textureId)->kids;
-    CGt2dFrame *feRoot = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CFeBlockList *blockList = &((CGt2dFrame *)g_feFade.m_texDict.m_rootNode)->kids;
+    CGt2dFrame *feRoot = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     CFeBlock *block = FeBlockTake(blockList);
     CGt2dFrame *node = (CGt2dFrame *)(block + 1);
     node->parent = feRoot;
@@ -2671,7 +2671,7 @@ void CB3PostEventComponent::UpdateStandings(float dt)
                 if (elapsed <= 1.0f) {
                     for (int k = 0; k < 8; k++)
                         if (m_oldValues[k] != m_newValues[k])
-                            PlayTallyCountLoop();
+                            PostEventTallyCountCue();
                 }
                 prog = 1.0f;
             } else {
@@ -2681,7 +2681,7 @@ void CB3PostEventComponent::UpdateStandings(float dt)
                 if (counted > 0.0f && 1.0f > counted) {
                     for (int k = 0; k < 8; k++)
                         if (m_oldValues[k] != m_newValues[k])
-                            PlayTallyCountLoop();
+                            PostEventTallyCountCue();
                 }
                 prog = counted * krIconInvIntroTime;
             }
@@ -2906,7 +2906,7 @@ void CB3PostEventComponent::UpdateSummary(int arg)
                             default: PlayTallyPointsTotal(); break;
                             }
                         } else if (m_summaryMode == SUMMARY_TAKEDOWNS) {
-                            PostEventCountdownCue(i);
+                            PostEventTakedownRowCue(i);
                         } else {
                             PlayTallyPointsTotal();
                         }

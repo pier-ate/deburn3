@@ -20,7 +20,7 @@ always: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`. `python tools/progress.py` went fr
 | `track/gamedata` | 10/15 | the series task (vtable 0x3A962C), `SeriesFinish/Abort`, and the single-race task (0x3A987C) |
 | `track/tournament` | 5/6 | the tournament task |
 | `track/neartrafficdebug`, `track/roaddebug` | not started | one function each (1.2 KB, 3.1 KB) |
-| `assets/skeldebug` | 0/1 | skeleton debug draw, first draft |
+| `assets/hulldebug` | 0/1 | skeleton debug draw, first draft |
 | `assets/meshdebug` | 0/1 | collision-normal debug draw, first draft |
 | `assets/assets_006` | 3/3 | `CVehicleTables::Init`, `CIdList::Contains`, `GetVehiclePath` |
 | `assets/vehiclelist` | 5/5 | `IndexOf`, `GetVehicleClass`, `GetNthOfClass`, `CountOfClass`, `GetTrackPath` |
@@ -28,7 +28,7 @@ always: `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL`. `python tools/progress.py` went fr
 | `assets/assets_010` | 3/4 | region/course lookups for the 100-entry table at 0x39D870 |
 | `assets/events` | 8/13 | the 73-entry career event table |
 
-New headers: `include/assets/idlist.h`, `events.h`, `skeldebug.h`, `include/game/locks.h`,
+New headers: `include/assets/idlist.h`, `events.h`, `hulldebug.h`, `include/game/locks.h`,
 `include/track/series.h`. Additive edits: `include/game/input.h`, `include/game/racers.h`
 (`CRacer::Retire`), `include/game/statustable.h`, `include/core/loadqueue.h`.
 
@@ -112,7 +112,7 @@ The driver now passes the game object as a parameter (the game reaches the queue
 
 ## Split corrections
 
-- **0x156EB0 is not a function.** It is the tail of 0x156D50, whose code runs to 0x156F1C. `assets/skeldebug`
+- **0x156EB0 is not a function.** It is the tail of 0x156D50, whose code runs to 0x156F1C. `assets/hulldebug`
   is 0x156D50-0x156F20 and `assets/meshdebug` starts at 0x156F20 (one function).
 - **0x21B40 (start of `profiles.cpp`) is `CInput::OutputRumble`**, and `input/padassignment` (0x21920-0x21B40) is
   input code too (`ReleasePlayers`, `ReleasePlayer`, `Poll`). The "profile" label fits neither. They share
@@ -148,7 +148,7 @@ The driver now passes the game object as a parameter (the game reaches the queue
   - `CB3Game::Set2f0` is inlined by 0x2D270, so it must be a header inline too.
   - `CStageBase + 8` is a race set-up block (`CRaceSetup` in `track/series.h`: track +0, race ids +8,
     event +0x68, race args +0x70, path +0xAC).
-- **`include/assets/vehicledb.h`**: `g_vehicleIds` (0x39D870) entries are named like `1G0000USC3V1`
+- **`include/assets/progressiondata.h`**: `g_vehicleIds` (0x39D870) entries are named like `1G0000USC3V1`
   (region at [6], course at [8]); assets_010 uses them as course entries. The name may be wrong.
 - **ValueDB**: `include/cg1/valuedb.h` and `include/physics/valuedb.h` still need merging. The rumble TU
   uses the cg1 one.
@@ -215,7 +215,7 @@ The driver now passes the game object as a parameter (the game reaches the queue
 0x0002D9F0,CTournament::Slot5,func,thiscall,matched,track/tournament,
 0x0002DAB0,CTournament::Slot6,func,thiscall,matched,track/tournament,
 0x0002DB60,CTournament::LoadRace,func,"this=stack ret 4",matched,track/tournament,
-0x00156D50,CSkeleton::DrawDebug,func,"this=esi model=eax ret 4",guess,assets/skeldebug,
+0x00156D50,CSkeleton::DrawDebug,func,"this=esi model=eax ret 4",guess,assets/hulldebug,
 0x00156F20,DrawMeshNormals,func,cdecl,guess,assets/meshdebug,
 0x00157190,CVehicleTables::Init,func,this=eax,matched,assets_006,
 0x001571C0,CIdList::Contains,func,"this=eax ret 8",matched,assets_006,

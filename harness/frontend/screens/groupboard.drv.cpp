@@ -18,8 +18,8 @@
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
 extern char g_feBoardBars[16];
-// SFeCell, SFeStyle, SFeStep:frontend/online/boardinput.h (esc491)
-SFeCell g_feBoardTracks[14];
+// SFeBoardTrack, SFeStyle, SFeBoardCell:frontend/online/boardinput.h (esc491)
+SFeBoardTrack g_feBoardTracks[14];
 extern CFeTextRecord g_feBoardRecordTemplate;
 extern CFeTextRecord g_feBoardRecords[9][5]; // q33x: boardinput.cpp's
 extern char g_feBoardWorkText[];
@@ -161,11 +161,11 @@ int            g_buttonTextIds[10];
 bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[24] = m_numPlayers; g_ssSink[25] = m_localPlayerId; return m_active; }
 // g_feBoardGridBytes: defined in src/frontend/screens/boardinput.cpp (tools/datadefs.py)
 extern char g_feBoardBars[];
-// SFeStep: frontend/online/boardinput.h (esc491)
+// SFeBoardCell: frontend/online/boardinput.h (esc491)
 extern char g_feBoardWorkText[];
 char g_gapB[64] = { 1 };
 char g_gapA[64] = { 1 };
-extern SFeStep g_feBoardCells[][5];
+extern SFeBoardCell g_feBoardCells[][5];
 extern CFeTextRecord g_feBoardRecordTemplate;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56DF94
 void *volatile g_bdEscape[] = { g_feBoardRecords, &g_feBoardRecordTemplate, &g_feFade.m_caption, &g_raceState,

@@ -8,7 +8,7 @@ bool CLobbyClient::OpenRankQuery(const char *product)
     RankQueryOpen(m_rankQuery, product, LobbyCallback, this);
     m_requestDone = false;
     m_failed = false;
-    m_resultReady = false;
+    m_sessionDropped = false;
     m_lastError = 0;
     m_busy = true;
     return true;

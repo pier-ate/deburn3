@@ -236,7 +236,7 @@ static __declspec(noinline) int JoinCaller(CLobbyClient *c, int *size, int a, in
 {
     SLobbyRequest req;
     memset(&req, 0, sizeof req);
-    req.gameId = a; req.a = b;
+    req.gameId = a; req.carIdLow = b;
     int r = c->Join(&req);
     SLobbyAccount acct;
     memset(&acct, 0, sizeof acct);
@@ -246,8 +246,8 @@ static __declspec(noinline) int JoinCaller(CLobbyClient *c, int *size, int a, in
     SLobbyCreateParams cp;
     memset(&cp, 0, sizeof cp);
     cp.m_maxSize = b;
+    r += g_lobbyClient.ChangeGame(&cp);
     r += g_lobbyClient.CreateGame(&cp);
-    r += g_lobbyClient.CreateIdentGame(&cp);
     return r;
 }
 
@@ -259,7 +259,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     r += c->GetMemoryRequirements(a);
     r += c->DisconnectFromServer();
     r += c->AbortRequest();
-    r += c->GetErrorText(buf);
+    r += c->GetAddressText(buf);
     r += c->GetRequestStatus2(a, b);
     if (c->IsLoggedIn()) r++;
     r += c->GetGameID();
@@ -289,14 +289,14 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     c->GetBuddyServer(buf, a, size);
     LobbyParseInts(size, buf);
     c->GetTosUrl(buf, a);
-    c->GetConfigUrl(buf, b);
+    c->GetNewsUrl(buf, b);
     LobbyFormatInts9(size, buf);
     LobbyFormatInts3(size, buf);
     if (c->HandleSessionDrop()) r++;
     if (c->CheckSelfPresent()) r++;
     if (c->DispatchListDone()) r++;
     c->SendSpam(buf[1] != 0, buf[0] != 0);
-    g_lobbyClient.GetNumGamesFound();
+    g_lobbyClient.GetNumRoomGames();
     r += g_lobbyClient.GetFreeSlots();
     g_pairTable.Reply(true, g_netTime, (unsigned short)a);
     LobbyParseInts3(size, buf);

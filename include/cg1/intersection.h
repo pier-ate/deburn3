@@ -84,8 +84,8 @@ struct SQuantMesh
     unsigned short *m_verts;            // +0x04 six bytes per vertex
     char            m_pad08[2];
     signed char     m_origin[3];        // +0x0A
-    unsigned char   m_dimA;             // +0x0D bytes per index record (SFloatMesh::m_stride)
-    unsigned char   m_dimB;             // +0x0E number of index records (SFloatMesh::m_count)
+    unsigned char   m_stride;             // +0x0D bytes per index record (SFloatMesh::m_stride)
+    unsigned char   m_count;             // +0x0E number of index records (SFloatMesh::m_count)
 };
 
 // 0x001B0F00 (return slot=EAX, index=EDX, mesh on the stack, ret 4): the vertex `index` in model space.

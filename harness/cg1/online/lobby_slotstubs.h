@@ -12,7 +12,7 @@ void  CLobbyClient::Construct(int a) { g_lobbySlotSink = a; }
 int   CLobbyClient::GetMemoryRequirements(int a) { return a + 1; }
 int   CLobbyClient::DisconnectFromServer() { return 2; }
 int   CLobbyClient::AbortRequest() { return 3; }
-int   CLobbyClient::GetErrorText(char *out) { *out = 0; return 4; }
+int   CLobbyClient::GetAddressText(char *out) { *out = 0; return 4; }
 int   CLobbyClient::GetRequestStatus2(int a, int b) { return a + b; }
 bool  CLobbyClient::IsLoggedIn() { return m_loggedIn; }
 int   CLobbyClient::GetGameID() { return m_gameId; }
@@ -31,8 +31,8 @@ bool  CLobbyClient::RegisterChatMessageCallback(int a, int b) { g_lobbySlotSink 
 void *CLobbyClient::GetCurrentLobbyName() { return m_room; }
 bool  CLobbyClient::AmIInGame() { return m_inGame; }
 void  CLobbyClient::Vfn42() { g_lobbySlotSink = 42; }
-int   CLobbyClient::CreateIdentGame(const SLobbyCreateParams *p) { g_lobbySlotSink = p->m_maxSize + 11; return 11; }
-int   CLobbyClient::CreateGame(const SLobbyCreateParams *p) { g_lobbySlotSink = p->m_maxSize; return 43; }
+int   CLobbyClient::CreateGame(const SLobbyCreateParams *p) { g_lobbySlotSink = p->m_maxSize + 11; return 11; }
+int   CLobbyClient::ChangeGame(const SLobbyCreateParams *p) { g_lobbySlotSink = p->m_maxSize; return 43; }
 void  CLobbyClient::Vfn44() { g_lobbySlotSink = 44; }
 void  CLobbyClient::Vfn45() { g_lobbySlotSink = 45; }
 void  CLobbyClient::Vfn46() { g_lobbySlotSink = 46; }

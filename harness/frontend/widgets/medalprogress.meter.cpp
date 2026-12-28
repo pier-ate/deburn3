@@ -1,5 +1,5 @@
-// 0xFA4E0 SetupMedalPile as the real body (metersprite.cpp: d=EBX direct, ret 0xC) plus the 2D-library
-// stand-ins that file needs (copied from harness/frontend/render/metersprite.drv.cpp). g_feFade.m_white is the driver's.
+// 0xFA4E0 SetupMedalPile as the real body (medalpilesprite.cpp: d=EBX direct, ret 0xC) plus the 2D-library
+// stand-ins that file needs (copied from harness/frontend/render/medalpilesprite.drv.cpp). g_feFade.m_white is the driver's.
 #include "frontend/barsprites.h"
 #include "cg1/twod.h"
 #include "core/conv.h"
@@ -18,4 +18,4 @@ void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;
 // esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 int g_rectsColourShift;
 // esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).
-#include "../../../src/frontend/render/metersprite.cpp"
+#include "../../../src/frontend/render/medalpilesprite.cpp"

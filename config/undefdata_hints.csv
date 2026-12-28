@@ -14,7 +14,7 @@ address,name,count,owner,reason
 0x003EB0D0,g_onlineMessages,20,,"b5x: 10 pairs; another int table follows (structs count in 4-byte units)"
 0x0039E348,g_eventTexts,219,,"b5x: 73 rows of 3; a CgsID table follows"
 0x003EBC98,g_promptButtons,20,,"b5x: 10 pairs; wide texts follow"
-0x0039E8D0,g_modeTextIdsOff1,10,,"b5x: ends at 0x39E8F8"
+0x0039E8D0,g_postcardHelpTextIds,10,,"b5x: ends at 0x39E8F8"
 0x004A1AE0,g_2dVSConst,8,,"b6x: g_2dTexelBias is its [6] and [7]"
 0x00417620,g_glowVecs,5,,"b6x: src/ reads [0]-[4]; the files' unit vectors follow at 0x417670"
 0x003EB094,g_rankingsCaptionIds,5,,"b6x: g_rankingsValueCaptionId is its [1]"

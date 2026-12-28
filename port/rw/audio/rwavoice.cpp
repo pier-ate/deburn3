@@ -4,7 +4,7 @@
 //
 // A handle keeps its parameters and a dirty mask at +0x28 the way the original does (setters only store and flag;
 // RenderWare's update pushes them to the hardware voice): 0x80 frequency (+0x50, Hz), 0x100 gain (+0x54, linear),
-// 0x200 pan (+0x58), 0x400 play state changed, 0x800 playing (what RwSoundHandleBusy reports), 0x2000 looped;
+// 0x200 pan (+0x58), 0x400 play state changed, 0x800 playing (what RwVoiceIsPlaying reports), 0x2000 looped;
 // +0xA4 the wave. The port applies them once a frame (RwaVoicesUpdate, from AudioEndFrame) and clears 0x800 when
 // the mixer has played the wave. 3D: port/rw/audio/rwa3d.cpp; levels and bins: Apply below (pc-port.md "Audio:
 // the Xbox mix"); FX-in voices (CEngineDsp's two filter voices) play a GP output bin on the front speakers
@@ -21,7 +21,7 @@
 namespace {
 
 // An output path (RwaMixDescCreate: a set of mix bins, RwaMixDescAddEntry adds one) and its path voice (RwaMixLevelsCreate) with one level
-// per bin (RwVoiceSetChannelLevel). A voice handle routed to a path voice (RwaVoiceSetMixLevels) plays at the loudest of its
+// per bin (RwMixLevelsSet). A voice handle routed to a path voice (RwaVoiceSetMixLevels) plays at the loudest of its
 // speaker levels scaled by its pan (front left / right: the game's stereo configuration folds the rest onto them),
 // and on its effect-send bins (DS 6..30) at their own levels: the engine layers' DSP-filter sends.
 struct RwaPath {
@@ -298,9 +298,9 @@ int RwaVoiceCreate(int, void *descp, int, int, int)
     return (int)(size_t)h;
 }
 
-// RW 0x0020BEB0 RwSoundDetachHandle
+// RW 0x0020BEB0 RwVoiceSetWave
 // RwaVoiceSetWave: the wave the voice plays (0 detaches it).
-void RwSoundDetachHandle(void *handle, int wave)
+void RwVoiceSetWave(void *handle, int wave)
 {
     RwaVoiceHandle *h = (RwaVoiceHandle *)handle;
     if (!h)
@@ -312,9 +312,9 @@ void RwSoundDetachHandle(void *handle, int wave)
     h->wave = (unsigned char *)(size_t)wave;
 }
 
-// RW 0x0020BCE0 RwSoundStopHandle
+// RW 0x0020BCE0 RwVoicePlay
 // RwaVoicePlay / Stop: play = 1 starts the wave, 0 stops it (applied at the next update).
-void RwSoundStopHandle(void *handle, int play)
+void RwVoicePlay(void *handle, int play)
 {
     RwaVoiceHandle *h = (RwaVoiceHandle *)handle;
     if (!h)
@@ -326,8 +326,8 @@ void RwSoundStopHandle(void *handle, int play)
     h->flags |= F_STATE;
 }
 
-// RW 0x0020BD20 RwSoundHandleBusy
-int RwSoundHandleBusy(void *handle)
+// RW 0x0020BD20 RwVoiceIsPlaying
+int RwVoiceIsPlaying(void *handle)
 {
     RwaVoiceHandle *h = (RwaVoiceHandle *)handle;
     return h ? (h->flags >> 11) & 1 : 0;
@@ -440,7 +440,7 @@ int RwaMixDescCreate(int, int)
 }
 
 // RW 0x001F63B0 RwaMixDescAddEntry
-// RwaPathAddBin: adds mix bin `bin`; returns its index (the channel id RwVoiceSetChannelLevel takes).
+// RwaPathAddBin: adds mix bin `bin`; returns its index (the channel id RwMixLevelsSet takes).
 int RwaMixDescAddEntry(int path, int, int bin)
 {
     RwaPath *p = (RwaPath *)(size_t)path;
@@ -468,8 +468,8 @@ int RwaMixLevelsCreate(int path)
     return (int)(size_t)v;
 }
 
-// RW 0x001F5A10 RwVoiceSetChannelLevel
-void RwVoiceSetChannelLevel(void *voice, int channel, float level)
+// RW 0x001F5A10 RwMixLevelsSet
+void RwMixLevelsSet(void *voice, int channel, float level)
 {
     RwaPathVoice *v = (RwaPathVoice *)voice;
     if (v && v->magic == kPathVoiceMagic && channel >= 0 && channel < 16) {

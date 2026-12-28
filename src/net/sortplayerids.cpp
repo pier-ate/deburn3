@@ -45,7 +45,7 @@ void CNetSession::SortPlayerIds()
     }
 
     int pivot;
-    if (m_isHost)
+    if (m_onlineStage)
         pivot = m_hostPlayerId;
     else
         pivot = m_lobby.GetHostPlayerId();

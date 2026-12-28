@@ -49,7 +49,7 @@ LobbyApiT *LobbyApiCreate(const char *pVers, int iArg2, int iArg3)
 // ourselves, registered with the race socket's port map (port/online/xonline.cpp PortNetSetPeer)
 // on5: with the server's virtual addresses, ADDRn is the player's virtual address and DBADDRn its real one
 // (PORT_LOBBY_ADDRFIELD); the room's user rows ('+usr': N, A, DBADDR, DBUDP) are registered too, as the peer
-// lookups read the room's user list (CLobbyClient::FindListEntry 0x1BD970)
+// lookups read the room's user list (CLobbyClient::GetMachineAddress 0x1BD970)
 static void PortLobbyPeers(const char *pRecord)
 {
     const char *pSelf = PortOnlineLobbyName()[0] ? PortOnlineLobbyName() : PortOnlineName();

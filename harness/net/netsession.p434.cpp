@@ -12,7 +12,7 @@ static volatile int q4_s1, q4_s2;
 
 
 // 0x1BD970: this=EDI, id=EBX (the real body, src/cg1/online/lobbyservices.cpp).
-void *CLobbyClient::FindListEntry(int id)
+void *CLobbyClient::GetMachineAddress(int id)
 {
     LobbyListUpdate(m_playerList);
     for (int i = 0; i < LobbyListCount(m_playerList); i++) {

@@ -42,7 +42,7 @@ extern int   g_language;                // 0x0045B9BC (many headers declare it a
 
 // The same for the sound: fields of the sound manager (audio/soundmgr.h).
 #define g_musicPlayerVolume IN_OBJECT(g_soundMgr, 0x62d8, float *)  // 0x004115E8
-#define g_sfxVolume2 IN_OBJECT(g_soundMgr, 0x62e4, float *)  // 0x004115F4
+#define g_musicStreamVolume IN_OBJECT(g_soundMgr, 0x62e4, float *)  // 0x004115F4
 #define g_djLineVolume IN_OBJECT(g_soundMgr, 0x68f8, float *)  // 0x00411C08 = g_djVolumeScale * volume
 #define g_identVolume IN_OBJECT(g_soundMgr, 0x6900, float *)  // 0x00411C10 = g_identVolumeScale * volume
 extern float g_djVolumeScale;               // 0x003EC928 (1.0)

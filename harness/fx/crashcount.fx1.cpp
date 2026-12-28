@@ -7,7 +7,7 @@
 #include "../../src/render/shadow.cpp"
 #include "physics/physicsdebug.h"
 #include "common/conv.h"
-extern unsigned char g_shadowFlag;
+extern unsigned char g_debugDrawOn;
 static void (*volatile g_p3Fp)();
 static void *volatile g_p3Sink;
 
@@ -74,7 +74,7 @@ void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data) {
 XGMATRIX *WINAPI XGMatrixTranspose(XGMATRIX *out, CONST XGMATRIX *in) { g_p3sink = (int)out + (int)in; g_p3fp(); return out; }
 void WINAPI D3DDevice_SetPixelShaderConstant(DWORD reg, CONST void *data, DWORD count) { g_p3sink = reg + (int)data + count; g_p3fp(); }
 XGMATRIX *WINAPI XGMatrixMultiply(XGMATRIX *out, CONST XGMATRIX *a, CONST XGMATRIX *b) { g_p3sink = (int)out + (int)a + (int)b; g_p3fp(); return out; }
-#include "../assets/skeldebug.app001.cpp"
+#include "../assets/hulldebug.app001.cpp"
 #include "race/playerflow.h"
 
 // g_playerFlows (0x004CFB20) as raw storage: CB3PlayerCameraManager is polymorphic.

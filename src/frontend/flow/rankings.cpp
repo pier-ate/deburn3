@@ -186,7 +186,7 @@ bool RankingsTrackTableResult(int result, CB3OnlineRankingsState *state)
     switch (result) {
     case CFeFade::RESULT_PLAYER_STATS:
         state->m_pick = CB3OnlineRankingsState::MODE_TRACK_TABLE;
-        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
+        OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
     case CFeFade::RESULT_FRIENDS_LIST:
@@ -207,7 +207,7 @@ bool RankingsCrashTableResult(int result, CB3OnlineRankingsState *state)
     switch (result) {
     case CFeFade::RESULT_PLAYER_STATS:
         state->m_pick = CB3OnlineRankingsState::MODE_CRASH_TABLE;
-        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
+        OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
     case CFeFade::RESULT_FRIENDS_LIST:
@@ -228,7 +228,7 @@ bool RankingsTableResult(int result, CB3OnlineRankingsState *state)
     switch (result) {
     case CFeFade::RESULT_PLAYER_STATS:
         state->m_pick = CB3OnlineRankingsState::MODE_TABLE;
-        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
+        OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
         state->m_mode = CB3OnlineRankingsState::MODE_STATISTICS;
         return true;
     case CFeFade::RESULT_FRIENDS_LIST:
@@ -377,7 +377,7 @@ void CB3OnlineRankingsState::OnMessage(int msg, int a, int b, int c)
                 return;
             }
             case MODE_STATISTICS:
-                OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
+                OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, reinterpret_cast<CB3OnlineRecordsDisplayMenuPage *>(&g_screenMgr.m_onlineRecordsDisplayMenu)->m_name);
                 return;
             case MODE_ERROR:
                 return;

@@ -274,7 +274,7 @@ void __stdcall FlowStartShot(CB3CrashCameraDirector *part, CMatrix *out, CB3Chil
     ((CCamCtl *)pc)->Select(entry->m_car);
     CMatrix look;
     look = ctl.m_look;
-    NormaliseLook(&look);
+    InvertRigid(&look);
     int aspect = VIEW_ASPECT_BITS(part);
     FlowShotSetup(1, &CVec4(entry->node.m_sphere.v), 180.0f, out, 6, entry, krShotAEyeHeight, krShotAEyeRange, krShotAFov, krShotAAimDistance, pc, &look, aspect, part->m_flowIndex, 1, 1);
 }
@@ -361,7 +361,7 @@ void CB3ClusterRig::BuildStill(CB3CrashCameraDirector *part, CFlowLeaf *leaf)
     ((CCamCtl *)&ctl)->Select(entry->m_car);
     CMatrix look;
     look = ctl.m_look;
-    NormaliseLook(&look);
+    InvertRigid(&look);
     {
         int ok;
         PickShot(part, this, &ok, entry, 0, true);
@@ -385,7 +385,7 @@ void CB3ClusterRig::BuildFollowing(CB3CrashCameraDirector *part, CFlowLeaf *leaf
     ((CCamCtl *)&ctl)->Select(entry->m_car);
     CMatrix look;
     look = ctl.m_look;
-    NormaliseLook(&look);
+    InvertRigid(&look);
     {
         int ok;
         PickShot(part, this, &ok, entry, 0, false);
@@ -821,7 +821,7 @@ float CB3ClusterRig::FinishShot(CB3CrashCameraDirector *part)
     CONV_STACK(part);
     CMatrix look;
     look = m_look;
-    NormaliseLook(&look);
+    InvertRigid(&look);
     float height;
     if (part->m_insideVehicle || IsPointInsideVehicleInl(part, m_mat.row[3])) {
         height = krShotCHeight;
@@ -904,7 +904,7 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
     }
     CMatrix look;
     look = ctl.m_look;
-    NormaliseLook(&look);
+    InvertRigid(&look);
     bool noneOk = true;
     bool allOk = true;
     bool ok[16];

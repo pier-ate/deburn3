@@ -19,15 +19,15 @@ static void (*volatile g_fmFp)();
 static volatile int g_fmSink, g_fmSink2, g_fmSink3, g_fmSink4;
 
 // 0x153A20 (this in EAX)
-bool CMusicPlayer::IsIdle()
+bool CMusicPlayer::NeedsNewSong()
 {
     if (!m_isBuiltIn)
         return true;
-    return m_isIdle;
+    return m_needsNewSong;
 }
 
 // 0x153A40 (this in ESI)
-bool CMusicPlayer::IsReady()
+bool CMusicPlayer::IsSongAllowed()
 {
     if (m_song == -1)
         return false;
@@ -70,7 +70,7 @@ void CMusicPlayer::StopAll()
 }
 
 // 0x155420 (this on the stack, ret 4)
-void CMusicPlayer::Restart()
+void CMusicPlayer::ChooseNextSong()
 {
     CONV_STACK_THIS();
     SFmPreset preset;
@@ -102,7 +102,7 @@ void CMusicPlayer::StopDjStream()
         PrepareSong();
         m_songs = 0;
     }
-    m_isIdle = false;
+    m_needsNewSong = false;
 }
 
 // 0x1CE920: this=EAX.

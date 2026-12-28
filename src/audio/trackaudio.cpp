@@ -49,7 +49,7 @@
 #include "vehicle/looseobjects.h"       // CCollidingBody
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
-const float krCueRepeatTime     = 3.0f;
+const float krCueMinImpulse     = 3.0f;
 const float krSoundRange40      = 40.0f;
 const CgsID kAirRamSound = 0x4ED677740EA40000ui64;  // "AIRRAM", 0x0039CB28
 const CgsID kCrashHornSound = 0xA3A389300F680000ui64;  // generic bank: +0x84C, "P1HORN", 0x0039CB30
@@ -78,10 +78,10 @@ const CgsID kLooseWheelSound = 0x5950A10FDA1B4380ui64;  // 0x0039CBE0
 extern const CgsID kCarAlarm = 0x5950493B04D7AF00ui64;  // "CARALARMLP", 0x0039CBE8 (read by 0x151EC0 in caralarms.cpp)
 const float krTrackHalf         = 0.5f;
 const float krVolumeStep        = 0.01f;
-const float krAlarmRange        = 15.0f;
+const float krAlarmMinSpeed        = 15.0f;
 const float krTrackThree        = 3.0f;
 extern const float g_k39CC00    = 0.85f;                 // 0x0039CC00 (the copy all code reads)
-#define krPropVolumeShare g_k39CC00
+#define krCrashEventVolumeShare g_k39CC00
 const float krSoundRange50      = 50.0f;
 const float krCarAlarmVolume    = 0.55f;
 static const CgsID kCratePayloadSounds[17] = {
@@ -374,8 +374,8 @@ void CAudioGame1150::LoadTuningDefaults()
     t->m_largeBodyPart.minVolume = 0.2f;
     t->m_largeBodyPart.minPitch = 0.8f;
     t->m_largeBodyPart.maxVolume = 1.0f;
-    t->m_largeBodyPart.flaggedVolume = 0.7f;
-    t->m_largeBodyPart.plainVolume = 0.5f;
+    t->m_largeBodyPart.worldVolume = 0.7f;
+    t->m_largeBodyPart.objectVolume = 0.5f;
 
     t->m_smallBodyPart.min = 8e+02f;
     t->m_smallBodyPart.max = 5e+03f;
@@ -383,8 +383,8 @@ void CAudioGame1150::LoadTuningDefaults()
     t->m_smallBodyPart.minVolume = 0.2f;
     t->m_smallBodyPart.minPitch = 0.8f;
     t->m_smallBodyPart.maxVolume = 1.0f;
-    t->m_smallBodyPart.flaggedVolume = 0.7f;
-    t->m_smallBodyPart.plainVolume = 0.5f;
+    t->m_smallBodyPart.worldVolume = 0.7f;
+    t->m_smallBodyPart.objectVolume = 0.5f;
 
     t->m_looseWheel.min = 1e+03f;
     t->m_looseWheel.max = 2.5e+03f;
@@ -392,8 +392,8 @@ void CAudioGame1150::LoadTuningDefaults()
     t->m_looseWheel.maxVolume = 1.0f;
     t->m_looseWheel.minPitch = 0.8f;
     t->m_looseWheel.maxPitch = 1.2f;
-    t->m_looseWheel.flaggedVolume = 1.0f;
-    t->m_looseWheel.plainVolume = 1.0f;
+    t->m_looseWheel.worldVolume = 1.0f;
+    t->m_looseWheel.objectVolume = 1.0f;
 
     // The ids are stored in halves, the low one first.
 #define SET_PROP_SOUND(prop, low, high, volume) \
@@ -473,26 +473,26 @@ void CAudioGame1150::Init()
     for (int i = 0; i < 6; ++i) {
         t->m_loops[i].m_sounds[1] = t->m_loops[i].m_sounds[0] = 0;
     }
-    t->m_loopFadeInEnd[1] = 55.0f;
-    t->m_loopFadeInStart[1] = 2.5f;
+    t->m_loopPitchEndSpeed[1] = 55.0f;
+    t->m_loopPitchStartSpeed[1] = 2.5f;
     t->m_loopPitchMax[1] = 1.2f;
     t->m_loopPitchMin[1] = 1.0f;
-    t->m_loopBendEnd[1] = 15.0f;
-    t->m_loopBendStart[1] = 5.5f;
+    t->m_loopGainEndSpeed[1] = 15.0f;
+    t->m_loopGainStartSpeed[1] = 5.5f;
     t->m_loopGainMax[1] = 0.2f;
     t->m_loopGainMin[1] = 0.0f;
-    t->m_loopFadeOutGain[1] = 1.0f;
-    t->m_loopFadeInGain[1] = 1.0f;
-    t->m_loopFadeInEnd[0] = 50.0f;
-    t->m_loopFadeInStart[0] = 2.0f;
+    t->m_loopNormalGain[1] = 1.0f;
+    t->m_loopCrashGain[1] = 1.0f;
+    t->m_loopPitchEndSpeed[0] = 50.0f;
+    t->m_loopPitchStartSpeed[0] = 2.0f;
     t->m_loopPitchMax[0] = 0.9f;
     t->m_loopPitchMin[0] = 0.6f;
-    t->m_loopBendEnd[0] = 20.0f;
-    t->m_loopBendStart[0] = 4.0f;
+    t->m_loopGainEndSpeed[0] = 20.0f;
+    t->m_loopGainStartSpeed[0] = 4.0f;
     t->m_loopGainMax[0] = 0.5f;
     t->m_loopGainMin[0] = 0.0f;
-    t->m_loopFadeOutGain[0] = 0.9f;
-    t->m_loopFadeInGain[0] = 1.0f;
+    t->m_loopNormalGain[0] = 0.9f;
+    t->m_loopCrashGain[0] = 1.0f;
     t->m_crashStreamVolume = 1.0f;
     t->m_crashModeStreamVolume = 0.85f;
     t->m_crash3StreamVolume = g_sfxGainCScale;
@@ -526,12 +526,12 @@ extern const CgsID kCarFireSound;       // 0x0039CB50 (track bank -> +0x858)
 extern const CgsID kHeartSound;       // 0x0039CB60 (track bank -> +0x85C)
 extern const CgsID kGlassDebrisSound;        // 0x0039CB80 (track bank, looped -> +0x854, the falling glass)
 
-// CVoiceList::CountKind1 0x1CC110, expanded inline in 0x14B600.
-static __forceinline int TrkCountKind1(CVoiceList *list)
+// CVoiceList::CountOpening 0x1CC110, expanded inline in 0x14B600.
+static __forceinline int TrkCountOpening(CVoiceList *list)
 {
     int n = 0;
     for (CVoiceNode *v = list->m_head; v; v = v->m_next) {
-        if (v->m_kind == STREAMVOICE_OPENING)
+        if (v->m_state == STREAMVOICE_OPENING)
             n++;
     }
     return n;
@@ -541,10 +541,10 @@ static __forceinline int TrkCountKind1(CVoiceList *list)
 static __forceinline void TrkStopSfxVoice(CSfxVoice *v)
 {
     if (v) {
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
     }
 }
@@ -735,7 +735,7 @@ bool CAudioGame1150::Prepare()
     // One stream opens at a time.
 wait_stream:
     if (t->m_crash3Stream->state != STREAMVOICE_OPENING &&
-        TrkCountKind1((CVoiceList *)&g_soundMgr.m_voicePool) != 0)
+        TrkCountOpening((CVoiceList *)&g_soundMgr.m_voicePool) != 0)
         return false;
     if (!((CFeStreamVoice *)t->m_crash3Stream)->Open(t->m_crash3StreamPath, 0, 4, 0))
         return false;
@@ -997,10 +997,10 @@ void CAudioGame1150::Release()
     for (unsigned long slot = 0; slot < kMaxCarAlarms; ++slot) {
         CSfxVoice *alarm = (CSfxVoice *) track->m_alarmVoices[slot];
         if (alarm) {
-            RwSoundStop(alarm->sound, 0);
-            RwSoundSetCallback(alarm->sound, 0);
+            RwSoundPlay(alarm->sound, 0);
+            RwSoundSetWave(alarm->sound, 0);
             alarm->active = false;
-            alarm->level = 0.0f;
+            alarm->startDelay = 0.0f;
             alarm->flags &= 1;
         }
         track->m_alarmVoices[slot] = 0;
@@ -1061,7 +1061,7 @@ void CCarEntity::PlayWorldContact(CTrackAudio *audio, float strength)
                     if (g_worldTime - audio->m_heartbeatTime < 1.0f)
                         return;
                 }
-                play = m_touching && audio->m_playerSpeed > krAlarmRange;       // 15 m/s, no range
+                play = m_touching && audio->m_playerSpeed > krAlarmMinSpeed;       // 15 m/s
             }
             if (play)
                 CallStartCrashStream(audio, &carPos);
@@ -1122,7 +1122,7 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
         params.m_sound = FindBankSound(m_bank, &kImpactNudgeSound, 1);
     float jit = Jitter(kTenth) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
@@ -1130,7 +1130,7 @@ void CTrackAudio::PlayTrafficWorldHit(CCarEntity *car)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = krSoundRange40;
     }
@@ -1195,7 +1195,7 @@ void CTrackAudio::PlayGlassFront(const CVec4 *worldPos, float strength, bool fro
         if (!inCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * krPropVolumeShare;
+        volume = volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1203,7 +1203,7 @@ void CTrackAudio::PlayGlassFront(const CVec4 *worldPos, float strength, bool fro
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kGlassFrontSound, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
-    params.m_priority = fromExplosion ? 1 : 3;
+    params.m_group = fromExplosion ? 1 : 3;
     g_soundMgr.m_player.Play(&params);
 }
 
@@ -1241,7 +1241,7 @@ void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *strengthBits, bool forc
         if (!inCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * krPropVolumeShare;
+        volume = volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1249,7 +1249,7 @@ void CTrackAudio::PlayGlassSides(const CVec4 *pos, void *strengthBits, bool forc
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kGlassSidesSound, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
@@ -1285,7 +1285,7 @@ void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *strengthBits, bool
         if (!inListenerCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * krPropVolumeShare;
+        volume = volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1293,7 +1293,7 @@ void CTrackAudio::PlayGlassWindscreen(const CVec4 *pos, void *strengthBits, bool
     params.m_pitch = 1.0f;
     params.m_sound = FindBankSound(m_bank, &kGlassWindscreenSound, 1);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * freqScale;
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
@@ -1320,7 +1320,7 @@ void CTrackAudio::PlayPayloadHit(CCarEntity *car, float impulse)
     // `car` is the loose piece, not a car.
     const SCarPayloadPart *rec = ((CLooseBodyPart *)car)->m_ownerCar->m_damage->payload->parts + ((CLooseBodyPart *)car)->m_partIndex;
     unsigned __int64 key = *(const unsigned __int64 *)rec;
-    if (krCueRepeatTime > impulse || m_payloadCooldown)     // 3: the least impulse, not a time
+    if (krCueMinImpulse > impulse || m_payloadCooldown)     // 3
         return;
     CgsID id;
     CSoundParams params;
@@ -1371,7 +1371,7 @@ void CTrackAudio::PlayPayloadHit(CCarEntity *car, float impulse)
         return;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     params.m_frequency *= Jitter(kTenth);
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
@@ -1379,7 +1379,7 @@ void CTrackAudio::PlayPayloadHit(CCarEntity *car, float impulse)
         if (!inCone)
             return;
         params.m_maxDistance = 1.5e+02f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = 5e+01f;
     }
@@ -1425,7 +1425,7 @@ void CTrackAudio::PlayPropHit(int idx, const CVec4 *pos, bool hitWorld, float im
     if (params.m_sound) {
         params.m_frequency = (float)(unsigned) params.m_sound->m_data->m_sampleRate;
         params.m_frequency = params.m_frequency * Jitter(0.1f);
-        params.m_priority = 3;
+        params.m_group = 3;
         params.m_maxDistance = krSoundRange50;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
@@ -1564,13 +1564,13 @@ void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
     case HITKIND_AI_CAR: case HITKIND_NETWORK_CAR: case HITKIND_PLAYER_CAR: case HITKIND_TRAFFIC: case HITKIND_WRECK:
         switch (pair->m_b->m_type) {
         case HITKIND_AI_CAR: case HITKIND_NETWORK_CAR: case HITKIND_PLAYER_CAR: case HITKIND_TRAFFIC: case HITKIND_WRECK:
-            PlayCarHit(&pos, pair, pair->m_t);
+            PlayCarHit(&pos, pair, pair->m_impulse);
             return;
         case HITKIND_PROP: case HITKIND_LOOSE_PROP:
             if (typeA != HITKIND_AI_CAR) {
                 const CCrashObj *prop = pair->m_b->m_car->Prop();
                 if (prop->m_prop)
-                    CallPropHit(this, g_propKinds[prop->PropType()], &pos, pair->m_t);
+                    CallPropHit(this, g_propKinds[prop->PropType()], &pos, pair->m_impulse);
             }
             return;
         case HITKIND_LOOSE_PART: {
@@ -1586,13 +1586,13 @@ void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
     case HITKIND_PROP: case HITKIND_LOOSE_PROP:
         switch (pair->m_b->m_type) {
         case HITKIND_AI_CAR: case HITKIND_NETWORK_CAR: case HITKIND_PLAYER_CAR: case HITKIND_TRAFFIC: case HITKIND_WRECK:
-            PlayCarHit(&pos, pair, pair->m_t);
+            PlayCarHit(&pos, pair, pair->m_impulse);
             return;
         case HITKIND_PROP: case HITKIND_LOOSE_PROP:
             if (pair->m_b->m_type != HITKIND_AI_CAR) {
                 const CCrashObj *prop = pair->m_b->m_car->Prop();
                 if (prop->m_prop)
-                    CallPropHit(this, g_propKinds[prop->PropType()], &pos, pair->m_t);
+                    CallPropHit(this, g_propKinds[prop->PropType()], &pos, pair->m_impulse);
             }
             return;
         case HITKIND_LOOSE_PART: {
@@ -1641,10 +1641,10 @@ void CTrackAudio::PlayLargePartDeform(const CVec4 *pos, float strength)
     params.m_sound = FindBankSound(m_bank, &kLargeDeformSound, 1);
     float rateScale = Jitter(kTenth) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
         params.m_maxDistance = 105.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = 35.0f;
     }
@@ -1671,7 +1671,7 @@ void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float strength)
     params.m_sound = FindBankSound(m_bank, &kSmallDeformSound, 1);
     float rateScale = Jitter(kTenth) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
         bool listenerFacing = false;
         for (int racer = 0; racer < g_numLocalRacers; racer++) {
@@ -1680,7 +1680,7 @@ void CTrackAudio::PlaySmallPartDeform(const CVec4 *pos, float strength)
         if (!listenerFacing)
             return;
         params.m_maxDistance = 105.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = 35.0f;
     }
@@ -1717,7 +1717,7 @@ void CTrackAudio::PlayWorldNudge(const CVec4 *pos, float strength)
     params.m_sound = FindBankSound(m_bank, &kImpactWorldSound, 1);
     float rateScale = Jitter(kTenth) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
         bool heard = false;
         for (int viewIndex = 0; viewIndex < g_numLocalRacers; viewIndex++)
@@ -1725,7 +1725,7 @@ void CTrackAudio::PlayWorldNudge(const CVec4 *pos, float strength)
         if (!heard)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = krSoundRange50;
     }
@@ -1765,7 +1765,7 @@ void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float strength, bool fromExpl
     params.m_sound = FindBankSound(m_bank, &kImpactFatalSound, 1);
     float jitteredScale = Jitter(kTenth) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitteredScale;
-    params.m_priority = fromExplosion ? 1 : 2;
+    params.m_group = fromExplosion ? 1 : 2;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
@@ -1773,7 +1773,7 @@ void CTrackAudio::PlayWorldCrash(const CVec4 *pos, float strength, bool fromExpl
         if (!inCone)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = krSoundRange50;
     }
@@ -1819,11 +1819,11 @@ void CTrackAudio::PlayCarNudge(const CVec4 *pos, float strength)
         if (!listenerFacesPos)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = krSoundRange40;
     }
-    params.m_priority = 12;
+    params.m_group = 12;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice)
         voice->SetMixLevels(krPropMixFrontLeft, krPropMixFrontRight, krPropMixCentre, krPropMixSub, krPropMixRearLeft, krPropMixRearRight, 1);
@@ -1860,7 +1860,7 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float impulse)
     params.m_sound = FindBankSound(m_bank, &kImpactFatalSound, 1);
     float jit = Jitter(kTenth) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
-    params.m_priority = 3;
+    params.m_group = 3;
     if (g_game.IsCrashMode()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
@@ -1868,7 +1868,7 @@ void CTrackAudio::PlayCarCrash(const CVec4 *pos, float impulse)
         if (!inCone)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = krSoundRange50;
     }
@@ -1976,11 +1976,11 @@ void CTrackAudio::PlayLargePartRemove(const CVec4 *pos, float strength)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = krSoundRange40;
     }
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
@@ -2012,11 +2012,11 @@ void CTrackAudio::PlaySmallPartRemove(const CVec4 *pos, float strength)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = krSoundRange40;
     }
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
@@ -2038,9 +2038,9 @@ void CTrackAudio::PlayLargeBodyPartHit(const CVec4 *pos, float strength, char hi
     float level = (m_largeBodyPart.maxVolume - m_largeBodyPart.minVolume) * frac + m_largeBodyPart.minVolume;
     float volume;
     if (hitWorld)
-        volume = m_largeBodyPart.flaggedVolume * level;
+        volume = m_largeBodyPart.worldVolume * level;
     else
-        volume = m_largeBodyPart.plainVolume * level;
+        volume = m_largeBodyPart.objectVolume * level;
     float pitch = (m_largeBodyPart.maxPitch - m_largeBodyPart.minPitch) * frac + m_largeBodyPart.minPitch;
     if (kTenth > pitch)
         return;
@@ -2060,11 +2060,11 @@ void CTrackAudio::PlayLargeBodyPartHit(const CVec4 *pos, float strength, char hi
         if (!listenerFacesPos)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = krSoundRange40;
     }
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
@@ -2084,9 +2084,9 @@ void CTrackAudio::PlaySmallBodyPartHit(const CVec4 *pos, float strength, char hi
     float level = (m_smallBodyPart.maxVolume - m_smallBodyPart.minVolume) * frac + m_smallBodyPart.minVolume;
     float volume;
     if (hitWorld)
-        volume = m_smallBodyPart.flaggedVolume * level;
+        volume = m_smallBodyPart.worldVolume * level;
     else
-        volume = m_smallBodyPart.plainVolume * level;
+        volume = m_smallBodyPart.objectVolume * level;
     float pitch = (m_smallBodyPart.maxPitch - m_smallBodyPart.minPitch) * frac + m_smallBodyPart.minPitch;
     if (kTenth > pitch)
         return;
@@ -2106,11 +2106,11 @@ void CTrackAudio::PlaySmallBodyPartHit(const CVec4 *pos, float strength, char hi
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * krPropVolumeShare;
+        params.m_volume = params.m_volume * krCrashEventVolumeShare;
     } else {
         params.m_maxDistance = krSoundRange40;
     }
-    params.m_priority = 3;
+    params.m_group = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
@@ -2131,9 +2131,9 @@ void CTrackAudio::PlayWheelHit(bool hitWorld, const CVec4 *pos, float strength)
     float level = (m_looseWheel.maxVolume - m_looseWheel.minVolume) * progress + m_looseWheel.minVolume;
     float volume;
     if (hitWorld)
-        volume = m_looseWheel.flaggedVolume * level;
+        volume = m_looseWheel.worldVolume * level;
     else
-        volume = m_looseWheel.plainVolume * level;
+        volume = m_looseWheel.objectVolume * level;
     float pitch = (m_looseWheel.maxPitch - m_looseWheel.minPitch) * progress + m_looseWheel.minPitch;
     if (!(kTenth > pitch)) {
     CgsSoundParams params;
@@ -2146,7 +2146,7 @@ void CTrackAudio::PlayWheelHit(bool hitWorld, const CVec4 *pos, float strength)
     float jitter = Jitter(kTenth) * pitch;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (!m_clockNotNormal) {
-        params.m_priority = 3;
+        params.m_group = 3;
         g_soundMgr.m_player.Play(&params);
     }
     }
@@ -2158,10 +2158,10 @@ void CTrackAudio::StopGlassDebris()
 {
     CSfxVoice *voice = (CSfxVoice *)m_glassDebrisVoice;
     if (voice) {
-        RwSoundStop(voice->sound, 0);
-        RwSoundSetCallback(voice->sound, 0);
+        RwSoundPlay(voice->sound, 0);
+        RwSoundSetWave(voice->sound, 0);
         voice->active = false;
-        voice->level = 0.0f;
+        voice->startDelay = 0.0f;
         voice->flags &= 1;
         m_glassDebrisVoice = 0;
     }
@@ -2221,7 +2221,7 @@ void CTrackAudio::UpdateGlassDebris()
                 params.m_volume = 0.0f;
                 params.m_sound = m_glassDebrisSound;
                 params.m_frequency = params.m_sound->m_data->m_sampleRate;
-                params.m_priority = 3;
+                params.m_group = 3;
                 CVoice *voice = g_soundMgr.m_player.Play(&params);
                 m_glassDebrisVoice = voice;
                 if (!voice)
@@ -2261,10 +2261,10 @@ void CTrackAudio::UpdateGlassDebris()
         if (!crashingCount) {
             CSfxVoice *voice = (CSfxVoice *)m_glassDebrisVoice;
             if (voice) {
-                RwSoundStop(voice->sound, 0);
-                RwSoundSetCallback(voice->sound, 0);
+                RwSoundPlay(voice->sound, 0);
+                RwSoundSetWave(voice->sound, 0);
                 voice->active = false;
-                voice->level = 0.0f;
+                voice->startDelay = 0.0f;
                 voice->flags &= 1;
                 m_glassDebrisVoice = 0;
             }
@@ -2288,7 +2288,7 @@ void CTrackAudio::StartLoop(const CVec3f *pos, CSound *sound, float volume, CSou
         voiceParams->m_sound = sound;
         params->m_frequency = (float) sound->m_data->m_sampleRate;
         *startTimeOut = g_worldTime;
-        params->m_priority = 3;
+        params->m_group = 3;
         *voiceOut = g_soundMgr.m_player.Play(params);
     }
 }
@@ -2302,10 +2302,10 @@ void CSoundParams::UpdateFade(const CVec3f *pos, CVoice **slot, float start, flo
     m_volume = level;
     if (level <= 0.0f) {
         CSfxVoice *voice = (CSfxVoice *)*slot;
-        RwSoundStop(voice->sound, 0);
-        RwSoundSetCallback(voice->sound, 0);
+        RwSoundPlay(voice->sound, 0);
+        RwSoundSetWave(voice->sound, 0);
         voice->active = false;
-        voice->level = 0.0f;
+        voice->startDelay = 0.0f;
         voice->flags &= 1;
         *slot = 0;
         return;
@@ -2338,7 +2338,7 @@ void CTrackAudio::PlayKerbBounces()
             params.m_volume = 1.0f;
             params.m_sound = FindBankSound(m_bank, &kKerbBounceSound, 1);
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 5;
+            params.m_group = 5;
             g_soundMgr.m_player.Play(&params);
         }
     }
@@ -2467,7 +2467,7 @@ void CTrackAudio::UpdateCrashStreams(bool active)
     int state = s->state;
     if (state == STREAMVOICE_OPENING || m_crashStream->state == STREAMVOICE_ENDED || m_crashStream->state == STREAMVOICE_CLOSED) {
         if (!m_crashStreamOpen) {
-            if (state == STREAMVOICE_OPENING || ((CVoiceList *) & g_soundMgr.m_voicePool)->CountKind1() == 0) {
+            if (state == STREAMVOICE_OPENING || ((CVoiceList *) & g_soundMgr.m_voicePool)->CountOpening() == 0) {
                 m_crashStreamOpen = ((CFeStreamVoice *) s)->Open(m_crashStreamPath, 0, 4, 0);
             }
         }
@@ -2500,7 +2500,7 @@ void CTrackAudio::StartHeartbeat()
         params.m_sound = m_heartSound;
         params.m_volume = 0.7f;
         params.m_looped = true;
-        params.m_priority = 2;
+        params.m_group = 2;
         CVoice *loopVoice = g_soundMgr.m_player.Play(&params);
         m_heartbeatVoice = loopVoice;
         loopVoice->m_rwSound->m_priority = 0xFF;
@@ -2579,14 +2579,14 @@ void CTrackAudio::PlayAirRam(const CVec3f *pos, float strength, bool isLocal)
     if (g_raceState.numLocal == 1) {
         if (m_airRamVoice)
             return;
-        params.m_priority = 3;
+        params.m_group = 3;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         m_airRamVoice = voice;
         m_loopStarted = true;
         if (voice)
             m_airRamVoiceId = voice->m_id;
     } else {
-        params.m_priority = 3;
+        params.m_group = 3;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         m_airRamVoice = voice;
         if (voice) {
@@ -2634,7 +2634,7 @@ void CTrackAudio::PlayExplosion(const CVec4 *pos)
     params.m_sound = sound;
     params.m_minDistance = kHundred;
     params.m_frequency = (float)sound->m_data->m_sampleRate;
-    params.m_priority = 2;
+    params.m_group = 2;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice) {
         voice->flags37 |= VOICEF_NO_SLOWDOWN;
@@ -2758,10 +2758,10 @@ void CTrackAudio::UpdateRadiatorSteam()
             // Must be read again through a reference: the voice then gets a register of its own.
             CSfxVoice *&slot = SFX_VOICE(m_radiatorSteamVoice);
             CSfxVoice *v = slot;
-            RwSoundStop(v->sound, 0);
-            RwSoundSetCallback(v->sound, 0);
+            RwSoundPlay(v->sound, 0);
+            RwSoundSetWave(v->sound, 0);
             v->active = false;
-            v->level = 0.0f;
+            v->startDelay = 0.0f;
             v->flags &= 1;
             SFX_VOICE(m_radiatorSteamVoice) = 0;
         }
@@ -2807,10 +2807,10 @@ void CTrackAudio::UpdateFireLoop()
             // Must be read again through a reference: the voice then gets a register of its own.
             CSfxVoice *&slot = SFX_VOICE(m_carFireVoice);
             CSfxVoice *voice = slot;
-            RwSoundStop(voice->sound, 0);
-            RwSoundSetCallback(voice->sound, 0);
+            RwSoundPlay(voice->sound, 0);
+            RwSoundSetWave(voice->sound, 0);
             voice->active = false;
-            voice->level = 0.0f;
+            voice->startDelay = 0.0f;
             voice->flags &= 1;
             SFX_VOICE(m_carFireVoice) = 0;
         }

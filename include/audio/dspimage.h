@@ -12,7 +12,7 @@ struct CDspImageDesc
     int         f08, f0c;               // +0x08 0x10, 0x11
     int         f10;                    // +0x10 0
     int         f14;                    // +0x14 0x7FC000
-    int         speakers;               // +0x18 a mode, not their number: 1 stereo, 2 mono, 4 surround (b3xboxfx.cpp)
+    int         speakerMode;               // +0x18 a mode, not their number: 1 stereo, 2 mono, 4 surround (b3xboxfx.cpp)
     int         f1c;                    // +0x1C 1
     int         f20, f24, f28, f2c, f30;    // +0x20 0
     float       f34;                    // +0x34 1.0

@@ -101,10 +101,10 @@ void CB3OnScreenKeyboardComponent::SetTextUtf8(const char *text, bool flag)
     S0Utf8Sink(1, text);
     g_s0Sink[29] = flag + (int)this;
 }
-// 0xF0CF0 SetSeparatorOn: this=EDX, item=EAX, value on the stack, ret 4.
+// 0xF0CF0 SetYesNo: this=EDX, item=EAX, value on the stack, ret 4.
 static void __fastcall S0SepSink(int a, int b) { g_s0Sink[30] = a + b; g_s0Clob2(); }
 PIN_FUNC(S0SepSink);
-void CB3VOptionsSelectComponent::SetSeparatorOn(int item, bool value)
+void CB3VOptionsSelectComponent::SetYesNo(int item, bool value)
 {
     CONV_STACK(value);
     g_s0Sink[31] = item;
@@ -123,7 +123,7 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
     g_s0Sink[15] = ((volatile int *)this)[2];
 }
 // 0x1B99D0 CLobbyClient::GetLobbyStatus: virtual, standard thiscall (pinned).
-int CLobbyClient::GetLobbyStatus() { g_s0Clob(); return m_error; }
+int CLobbyClient::GetLobbyStatus() { g_s0Clob(); return m_loginState; }
 typedef int (CLobbyClient::*PFN_S0GetRequestStatus)();
 PFN_S0GetRequestStatus volatile g_s0PinGRS = &CLobbyClient::GetLobbyStatus;
 // The sound cues (this=EAX).

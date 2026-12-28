@@ -41,7 +41,7 @@ bool CB3TextComponent::ShowPanelText(int flags, const CVec2 *textPos, const CVec
                                const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
                                float height, bool wrap, float wrapWidth, int boxFlags, int withEffects)
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     bool ok = ShowText(wrap, textPos, textPivot, (const unsigned short *)text, height, wrapWidth, boxFlags, withEffects);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_panel = panel;
@@ -57,7 +57,7 @@ bool CB3TextComponent::ShowText(bool wrap, const CVec2 *textPos, const CVec2 *te
 {
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     if (wrap) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
         g_feTextBoxParams.lineGap = 1.0f;
@@ -89,7 +89,7 @@ bool CB3TextComponent::ShowText(bool wrap, const CVec2 *textPos, const CVec2 *te
 // and width of the outline (+0x28) are kept here. Can be called again to change the text.
 bool CB3TextComponent::ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     if (!m_active) {
         m_active = true;
         m_0B = false;
@@ -104,7 +104,7 @@ bool CB3TextComponent::ShowCaption(const CVec2 *anchor, const CVec2 *pivot, int 
     m_shadowColour = colour;
     CFeSpriteDef *spr = m_text;
     m_shadowDistance = CVec2(3.0f, 3.0f);
-    m_shadowScale = CVec2(1.0f, 1.0f);
+    m_outlineWidth = CVec2(1.0f, 1.0f);
     spr->SetupFontText(height, g_graphicsManager.m_font, anchor, pivot, &g_feFade.colour, g_textBank->strings[textId], DrawFeCaptionText);
     CVec2 ts(1.0f / spr->size.x, 1.0f / spr->size.y);
     spr->textScale = *(CFeTextScale *)&ts;

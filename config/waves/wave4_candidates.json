@@ -75,7 +75,7 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/frontend/render/metersprite.cpp",
+   "tu": "src/frontend/render/medalpilesprite.cpp",
    "level": 4,
    "code_bytes": 658,
    "n_funcs": 2
@@ -129,7 +129,7 @@
    "n_funcs": 1
   },
   {
-   "tu": "src/online/statkeys.cpp",
+   "tu": "src/online/lobbyerrorbox.cpp",
    "level": 10,
    "code_bytes": 1655,
    "n_funcs": 3
@@ -617,7 +617,7 @@
    "n_funcs": 3
   },
   {
-   "tu": "src/frontend/screens/carviewer.cpp",
+   "tu": "src/frontend/screens/rewardscarpage.cpp",
    "level": 13,
    "code_bytes": 676,
    "n_funcs": 2

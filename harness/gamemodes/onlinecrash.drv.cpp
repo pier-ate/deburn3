@@ -14,7 +14,7 @@
 
 static int g_sink11;
 
-bool CNetSession::IsGameOwner() { g_fp(); g_sink11 = m_numPlayers; return m_isHost; }
+bool CNetSession::IsGameOwner() { g_fp(); g_sink11 = m_numPlayers; return m_onlineStage; }
 void CNetSession::ResetSlots()          // this=EDI (the loop takes ESI)
 {
     char *p = (char *)this;

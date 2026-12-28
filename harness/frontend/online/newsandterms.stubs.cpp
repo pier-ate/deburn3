@@ -14,8 +14,8 @@ PIN_FUNC(ProtoHttpRequest);
 PIN_FUNC(ProtoHttpDestroy);
 
 #include "common/conv.h"
-// 0x1BA710 CLobbyClient::GetConfigUrl: this=ESI (kept), buf and size on the stack, ret 8; calls out.
-void CLobbyClient::GetConfigUrl(char *buf, int size)
+// 0x1BA710 CLobbyClient::GetNewsUrl: this=ESI (kept), buf and size on the stack, ret 8; calls out.
+void CLobbyClient::GetNewsUrl(char *buf, int size)
 {
     CONV_STACK(buf);
     CONV_STACK(size);

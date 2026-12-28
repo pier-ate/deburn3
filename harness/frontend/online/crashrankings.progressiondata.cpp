@@ -1,6 +1,6 @@
 // Stand-in for FindCrashEventIndex (0x157720; `inline` in assets_008.cpp, called out of line here):
 // cdecl, the id on the stack, a search loop.
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 static volatile int g_vdbSink[64];
 int FindCrashEventIndex(CgsID id)
 {

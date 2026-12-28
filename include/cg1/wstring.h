@@ -48,7 +48,7 @@ UTF16 *WStrFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *arg1, const UTF16 *
                   const UTF16 *arg3, const UTF16 *arg4);              // 0x1B2FF0 (arg4 in EBX)
 
 // WStrFormat with one string argument. Must be used instead of a direct call by functions that hold a CVec2 or CVec4
-// (0xAA2F0 ShowJoinProgress, 0xC8CD0 FeTitleApplyStyle): a direct call there changes the registers of WStrFormat for the
+// (0xAA2F0 ShowJoinProgress, 0xC8CD0 FeTitleShowWinner): a direct call there changes the registers of WStrFormat for the
 // whole program.
 static __forceinline UTF16 *WStrFormat1(UTF16 *dst, const UTF16 *fmt, const UTF16 *arg)
 {

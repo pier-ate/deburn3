@@ -23,7 +23,7 @@ void (*g_2dFlushHook)();
 
 struct C2DVertex { float x, y, z; unsigned colour; float u, v; };
 C2DVertex g_2dVerts[256];               // 0x00752F78
-extern int g_2dModeB;                    // 0x004A1B60
+extern int g_2dScissorMode;                    // 0x004A1B60
 extern int g_2dPrim;                     // 0x004A1AD0
 float     g_2dColourScale = 255.0f;
 

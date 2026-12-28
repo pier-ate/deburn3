@@ -51,7 +51,7 @@ src, driver and extras was checked before and after each one.
 | ai/ai_004 | 3 | 3 | all MATCH; base of the synthetic cases |
 | race/replaycamerastate | 2 | 1 | mixed; jump table (0x168E50, MATCH) |
 | ai/aiarbitrator | 7 | 6 | mixed |
-| net/votecount | 2 | 2 | datacheck WRONG? findings (s_flaggedPlayers/s_players) |
+| net/redteamcount | 2 | 2 | datacheck WRONG? findings (s_flaggedPlayers/s_players) |
 | camera/placedcamera | 2 | 1 | mixed |
 | assets/assets_007 | 3 | 3 | all MATCH, no relocations at all |
 | vehicle/vehiclemodel | 34 | 23 | historical mapping-conflict function 0x18C940 (now differs on instructions) |
@@ -77,7 +77,7 @@ Functions at 100% per TU under each set-up. ddc = decompdecomp's options; defaul
 | ai/ai_004 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 0 |
 | race/replaycamerastate | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
 | ai/aiarbitrator | 7 | 6 | 6 | 6 | 6 | 6 | 6 | 1 |
-| net/votecount | 2 | 2 | 2 | 2 | 2 | 2 | 0 | 0 |
+| net/redteamcount | 2 | 2 | 2 | 2 | 2 | 2 | 0 | 0 |
 | camera/placedcamera | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
 | assets/assets_007 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 |
 | vehicle/vehiclemodel | 34 | 23 | 23 | 23 | 23 | 23 | 18 | 8 |
@@ -114,7 +114,7 @@ ai_004_swap: both MATCH, and only datacheck sees the swap.
   - 11 functions use harness stand-in storage with no declared original address (`u_g_playerFlowsStorage`,
     `u_g_trackerStorage`, `u_g_netSessionStorage`, ...).
   - 6 use statics or consts that LTCG placed after a global, so ours resolves to "wrong symbol + offset". These are
-    exactly datacheck's `WRONG?` (low-confidence) findings: net/votecount 0xFEE80/0xFEEA0, vehicle/aicarphysics 0x105AA0/0x105FC0,
+    exactly datacheck's `WRONG?` (low-confidence) findings: net/redteamcount 0xFEE80/0xFEEA0, vehicle/aicarphysics 0x105AA0/0x105FC0,
     race/crashcamera 0x165140/0x164480.
   - 1 is the one-past-the-end pointer and 1 the duplicated pool constant.
 - **map naming (106):** naming only (harness map names against the original's `a_<va>`).

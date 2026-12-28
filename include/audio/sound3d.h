@@ -29,7 +29,7 @@ struct CSound3DParams
     float maxDistance;                  // +0x38
     float minDistance;                  // +0x3C
     int   startSample;                  // +0x40 the sample to go on from, m_startSample (-1 = none)
-    bool  priority, looped, ignoreVolumeOption; // +0x44 m_priority, +0x45 m_looped
+    bool  group, looped, ignoreVolumeOption; // +0x44 m_priority, +0x45 m_looped
 
     // Same block and constructor as CSoundParams (audio/soundparams.h); the statement order is the
     // game's store order (0x159060, 0x159330).
@@ -48,7 +48,7 @@ struct CSound3DParams
         maxDistance = 50.0f;
         minDistance = 15.0f;
         startSample = -1;
-        priority = false;
+        group = false;
         looped = false;
         ignoreVolumeOption = false;
     }

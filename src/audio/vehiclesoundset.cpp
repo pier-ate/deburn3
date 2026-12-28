@@ -34,9 +34,9 @@
 // The file's own constants, in the game's order.
 const float krSoundSetSilence = 0.0f;
 const CgsID kFallbackSound = 0xBF2D5701878A8000ui64;  // "TURBINE", 0x0039C8E8
-const float krJitterPeriod    = 0.9f;
+const float krPlayerEngineIdleGain    = 0.9f;
 const float krJitterLow       = 0.0f;
-const float krJitterHigh      = 0.1f;
+const float krPlayerEngineNearGain      = 0.1f;
 const float krJitterFull      = 1.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -72,11 +72,11 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 static inline void StopStreamVoice(void *voice)
 {
     CPlayerChannel *r = (CPlayerChannel *)voice;
-    RwSoundStopHandle(r->handleA, 0);
-    RwSoundDetachHandle(r->handleA, 0);
+    RwVoicePlay(r->handleA, 0);
+    RwVoiceSetWave(r->handleA, 0);
     if (r->handleB) {
-        RwSoundStopHandle(r->handleB, 0);
-        RwSoundDetachHandle(r->handleB, 0);
+        RwVoicePlay(r->handleB, 0);
+        RwVoiceSetWave(r->handleB, 0);
     }
     r->state = 0;
     r->flags &= 1;
@@ -328,14 +328,14 @@ bool CVehicleSoundBank::LoadSet(char kind, CgsID id, int racerSlot)
                 CPlayerChannel *s = (CPlayerChannel *)((CVoiceSlotPool *)&g_soundMgr.m_player)->AllocStream();
                 m_channels[i] = s;
                 void *h = (void *)s->levelsA;
-                unsigned char n = s->countA;
+                unsigned char n = s->extraA;
                 for (int j = 0; j < n; j++)
-                    RwVoiceSetChannelLevel(h, j, 0.0f);
+                    RwMixLevelsSet(h, j, 0.0f);
                 s = m_channels[i];
                 h = (void *)s->levelsB;
-                n = s->countB;
+                n = s->extraB;
                 for (int j = 0; j < n; j++)
-                    RwVoiceSetChannelLevel(h, j, 0.0f);
+                    RwMixLevelsSet(h, j, 0.0f);
                 break;
             }
             case LAYER_VOICE:
@@ -350,9 +350,9 @@ bool CVehicleSoundBank::LoadSet(char kind, CgsID id, int racerSlot)
     }
     Stop();
     SoundCurveSetDefaults(&r->curve);
-    r->curve.m_idleGain = krJitterPeriod;
+    r->curve.m_idleGain = krPlayerEngineIdleGain;
     r->curve.m_midGain = 0.0f;
-    r->curve.m_nearGain = krJitterHigh;
+    r->curve.m_nearGain = krPlayerEngineNearGain;
     m_prevParams[0] = 0.0f;
     m_prevParams[1] = 0.0f;
     m_prevParams[2] = 0.0f;
@@ -439,11 +439,11 @@ void CVehicleSoundBank::Unload()
         switch (m_cfg->groups[i].kind & 0xF) {
         case LAYER_CHANNEL:
             if (CPlayerChannel *s = m_channels[i]) {
-                RwSoundStopHandle(s->handleA, 0);
-                RwSoundDetachHandle(s->handleA, 0);
+                RwVoicePlay(s->handleA, 0);
+                RwVoiceSetWave(s->handleA, 0);
                 if (s->handleB) {
-                    RwSoundStopHandle(s->handleB, 0);
-                    RwSoundDetachHandle(s->handleB, 0);
+                    RwVoicePlay(s->handleB, 0);
+                    RwVoiceSetWave(s->handleB, 0);
                 }
                 s->state = 0;
                 s->flags = 0;
@@ -452,10 +452,10 @@ void CVehicleSoundBank::Unload()
             break;
         case LAYER_VOICE:
             if (CSfxVoice *v = m_voice) {
-                RwSoundStop(v->sound, 0);
-                RwSoundSetCallback(v->sound, 0);
+                RwSoundPlay(v->sound, 0);
+                RwSoundSetWave(v->sound, 0);
                 v->active = false;
-                v->level = 0.0f;
+                v->startDelay = 0.0f;
                 v->flags = 0;
                 m_voice = 0;
             }
@@ -480,7 +480,7 @@ void CVehicleSoundBank::Start()
     CSoundParams params;
     int filters = 0;
     params.m_looped = true;
-    params.m_priority = 4;
+    params.m_group = 4;
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
         CEngineDsp &dsp = g_engineDsp;  // must be a reference, declared in the loop
         switch (m_cfg->groups[i].kind & 0xF) {
@@ -514,10 +514,10 @@ void CVehicleSoundBank::Stop()
             break;
         case LAYER_VOICE:
             if (CSfxVoice *v = m_voice) {
-                RwSoundStop(v->sound, 0);
-                RwSoundSetCallback(v->sound, 0);
+                RwSoundPlay(v->sound, 0);
+                RwSoundSetWave(v->sound, 0);
                 v->active = false;
-                v->level = 0.0f;
+                v->startDelay = 0.0f;
                 v->flags &= 1;
             }
             break;

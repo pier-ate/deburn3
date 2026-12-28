@@ -301,7 +301,7 @@ void MatrixAxisAngle(CMatrix *m, CVec4 *axis, float *angle, CVec4 *pos)
     t.row[1] = d1;
     t.row[2] = d2;
     t.row[3] = g_vecOrigin;
-    NormaliseLook(&t);
+    InvertRigid(&t);
     *pos = t.row[3];
     *pos += t.row[0] * m->row[3].x;
     *pos += t.row[1] * m->row[3].y;
@@ -338,7 +338,7 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
     diff.row[1].v = a.row[1].v;
     diff.row[2].v = a.row[2].v;
     diff.row[3].v = a.row[3].v;
-    NormaliseLook(&diff);
+    InvertRigid(&diff);
     const CMatrix &rel = diff * b;
     diff.row[0].v = rel.row[0].v;
     diff.row[1].v = rel.row[1].v;
@@ -414,18 +414,18 @@ struct SMat4
 struct SMatHolder
 {
     char   pad[0x70];
-    SMat4  m_cur;           // +0x70 the inverse
+    SMat4  m_inverse;           // +0x70 the inverse
     char   pad_b0[0x204 - 0xb0];
-    SMat4 *m_master;        // +0x204 the world matrix
+    SMat4 *m_matrix;        // +0x204 the world matrix
 };
 
 // FUNCTION: 0x000ffbf0
 // Sets the vehicle's world matrix and works out the inverse.
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src)
 {
-    *h->m_master = *src;
-    h->m_cur = *h->m_master;
-    NormaliseLook((struct CMatrix *)&h->m_cur);
+    *h->m_matrix = *src;
+    h->m_inverse = *h->m_matrix;
+    InvertRigid((struct CMatrix *)&h->m_inverse);
 }
 
 // FUNCTION: 0x000ffc50
@@ -463,7 +463,7 @@ struct SReceivedCarMessage
     unsigned short m_stamp;     // +0x26
     char           pad28[3];
     unsigned char  m_count;     // +0x2B traffic cars in the message
-    unsigned char  m_flags;     // +0x2C as SCarFullMsg::f2c: 4 = the player's car is a wreck on his console
+    unsigned char  m_flags;     // +0x2C as SCarFullMsg::carFlags: 4 = the player's car is a wreck on his console
     char           pad2d[3];
     char           m_poses[0x18][0x16];     // +0x30 SCarPoseMsg records
 };
@@ -488,8 +488,8 @@ bool IsStampNewer(const SReceivedCarMessage *entry, unsigned short stamp)
 // whether it goes there in steps (blend) or at once.
 struct SMatPair
 {
-    SMat4         a;        // +0x00
-    SMat4         b;        // +0x40
+    SMat4         pose;        // +0x00
+    SMat4         stepTurn;        // +0x40
     CVec4         z[3];     // +0x80
     unsigned char driverId;     // +0xB0
     unsigned char blend;     // +0xB1
@@ -500,14 +500,14 @@ struct SMatPair
 // FUNCTION: 0x000ffd50 ?Init@SMatPair@@QAEXXZ
 inline void SMatPair::Init()
 {
-    a.r[0].v = g_vecX.v;
-    a.r[1].v = g_vecY.v;
-    a.r[2].v = g_vecZ.v;
-    a.r[3].v = g_vecOrigin.v;
-    b.r[0].v = g_vecX.v;
-    b.r[1].v = g_vecY.v;
-    b.r[2].v = g_vecZ.v;
-    b.r[3].v = g_vecOrigin.v;
+    pose.r[0].v = g_vecX.v;
+    pose.r[1].v = g_vecY.v;
+    pose.r[2].v = g_vecZ.v;
+    pose.r[3].v = g_vecOrigin.v;
+    stepTurn.r[0].v = g_vecX.v;
+    stepTurn.r[1].v = g_vecY.v;
+    stepTurn.r[2].v = g_vecZ.v;
+    stepTurn.r[3].v = g_vecOrigin.v;
     z[0].v = _mm_setzero_ps();
     z[1].v = _mm_setzero_ps();
     z[2].v = _mm_setzero_ps();
@@ -527,7 +527,7 @@ void StepTransformBetween(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, con
     m.row[1].v = src->row[1].v;
     m.row[2].v = src->row[2].v;
     m.row[3].v = src->row[3].v;
-    NormaliseLook(&m);
+    InvertRigid(&m);
     *dst = m * *a;
     float f = (float)n;
     CVec4 d = Vec4Sub(a->row[3], src->row[3]);
@@ -613,7 +613,7 @@ void CNetPlayer::ClearPendingMessages()
 }
 
 // Clears the two event tables and, once they have been sent often enough, the other events (inlined into 0x100440).
-static __forceinline void ClearInputTables(CNetPlayer *player)
+static __forceinline void ClearSentEvents(CNetPlayer *player)
 {
     for (int i = 0; i < 6; i++) {
         player->m_eventFlagsA[i] = 0;
@@ -695,7 +695,7 @@ void CNetPlayer::ResetForGame()
             p[i] = 0;
     }
     m_sendInterval = -1;
-    m_nextSendStamp = -1;
+    m_lastSendStamp = -1;
     m_trafficSentStamp = 0xffff;
     SEQ_BLOCK(m_carMsg).ResetX();
     ResetBoundsAndMsg(&m_carMsgIn);
@@ -725,7 +725,7 @@ void CNetPlayer::ResetForGame()
     m_lostTicks = 0;
     m_eventSendsLeft = 0;
     m_eventCooldown = 0;
-    ClearInputTables(this);
+    ClearSentEvents(this);
 }
 
 #include "net/networkplayer.h"                  // CB3NetworkPlayer, the record's virtual interface (vtable 0x3AC6E8)
@@ -760,10 +760,10 @@ bool CB3NetworkPlayer::Prepare(const char *addr, int port, int transport, int pl
     self->m_lobbyInfo.address[0] = 0;
     self->m_lobbyInfo.vehicleIdLow = 0;
     self->m_lobbyInfo.vehicleIdHigh = 0;
-    self->m_lobbyInfo.flagsHigh = 0;
+    self->m_lobbyInfo.carColour = 0;
     self->m_lobbyInfo.id = -1;
     self->m_lobbyInfo.voiceState = 0;
-    self->m_lobbyInfo.valid = false;
+    self->m_lobbyInfo.inLobby = false;
     self->m_lobbyInfo.onRedTeam = false;
     self->ResetForGame();
     g_netComms.m_voicePeers[g_netComms.m_numVoicePeers].playerId = playerId;
@@ -1089,7 +1089,7 @@ unsigned short NetClockSinceBase()
 struct SCarPoseMsg
 {
     unsigned char  a, b, c;     // +0x00 the turns about Z, X and Y, a byte each (ExtractRotationBytes)
-    char           tag;         // +0x03 the car's traffic driver
+    char           driver;         // +0x03 the car's traffic driver
     unsigned short pos[3];      // +0x04 position as fractions of the (padded) world bounds
     unsigned short v[6];        // +0x0A sign-magnitude 8.8 fixed point: speed, then spin
 };
@@ -1178,15 +1178,15 @@ struct SCarFullMsg
 {
     unsigned char  flags;           // +0x00 CNetMsgHeader::flags, and the rest of the header
     char           pad01[0x0f];
-    unsigned char  rotA, rotB, rotC;// +0x10 the turns about Z, X and Y
+    unsigned char  rotZ, rotX, rotY;// +0x10 the turns about Z, X and Y
     unsigned char  carState;            // +0x13
     unsigned short pos[3];          // +0x14 position as fractions of the (padded) world bounds
     unsigned short v[6];            // +0x1A speed and spin, sign-magnitude 8.8
     unsigned short stamp;            // +0x26 ticks since the event began
     unsigned char  in[3];           // +0x28 the player's controls
     char           pad2b;
-    unsigned char  f2c;             // +0x2C 1 or 2 = powerslide, 4 = a wreck, 8 = good start, 0x10 = boost start, 0x20 = crashbreaker, 0x40 = its pickup, 0x80 = inactive
-    unsigned char  f2d;             // +0x2D the contact (PickMaskSlot); 0x80 = took a score stealer
+    unsigned char  carFlags;             // +0x2C 1 or 2 = powerslide, 4 = a wreck, 8 = good start, 0x10 = boost start, 0x20 = crashbreaker, 0x40 = its pickup, 0x80 = inactive
+    unsigned char  contact;             // +0x2D the contact (PickMaskSlot); 0x80 = took a score stealer
     unsigned char  finishFlags, explodedTraffic;      // +0x2E, +0x2F
 };
 
@@ -1345,7 +1345,7 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SReceivedCarMessage *e)
     CONV_STACK(e);
     SMatPair pair;
     p->m_posesReceived = 1;
-    UnpackPose((CPoseMatrix *)&pair.a, (const SCarPoseMsg *)e->m_poses[n], (char *)&pair.driverId,
+    UnpackPose((CPoseMatrix *)&pair.pose, (const SCarPoseMsg *)e->m_poses[n], (char *)&pair.driverId,
                (float *)&pair.z[0], (float *)&pair.z[1]);
     int id = pair.driverId;
     CEntitySlot *slot;
@@ -1372,7 +1372,7 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SReceivedCarMessage *e)
     ((SMatPair *)p->m_trafficPoses)[p->m_numTrafficPoses] = pair;
     SMatPair *stored = (SMatPair *)p->m_trafficPoses + p->m_numTrafficPoses;
     p->m_numTrafficPoses += 1;
-    StepTransformBetween(p->m_sendInterval, (CMatrix *)&stored->b, (CMatrix *)&stored->a, &stored->z[2], car->m_matrix);
+    StepTransformBetween(p->m_sendInterval, (CMatrix *)&stored->stepTurn, (CMatrix *)&stored->pose, &stored->z[2], car->m_matrix);
     unsigned char &moving = stored->blend;     // 1 = blend towards the pose, 0 = snap to it
     moving = 1;
     if (!(Abs(stored->z[2].x) <= 5.0f && Abs(stored->z[2].y) <= 5.0f && Abs(stored->z[2].z) <= 5.0f))
@@ -1384,8 +1384,8 @@ void __stdcall ApplyCarPose(int n, CNetPlayer *p, SReceivedCarMessage *e)
 // Copies one matrix-pair slot (dst = this in EAX, src in ECX).
 SMatPair &SMatPair::operator=(const SMatPair &o)
 {
-    a = o.a;
-    b = o.b;
+    pose = o.pose;
+    stepTurn = o.stepTurn;
     z[0] = o.z[0];
     z[1] = o.z[1];
     z[2] = o.z[2];
@@ -1457,11 +1457,11 @@ typedef char CheckSize_SPoseTail[sizeof(SPoseTail) == 0x30 ? 1 : -1];
 struct SPoseCar
 {
     char          pad000[0x70];
-    SMat4         m_cur;            // +0x70 the inverse of the world matrix
+    SMat4         m_inverse;            // +0x70 the inverse of the world matrix
     char          pad_b0[0xd0 - 0xb0];
-    CVec4         m_vel;            // +0xD0 the spin (CVehicle::m_angVelocity)
+    CVec4         m_spin;            // +0xD0 the spin (CVehicle::m_angVelocity)
     char          pad_e0[0x204 - 0xe0];
-    SMat4        *m_master;         // +0x204 the world matrix
+    SMat4        *m_matrix;         // +0x204 the world matrix
     char          pad208[0x2424 - 0x208];
     SPoseCar     *m_towed;          // +0x2424 the other one of a car and its trailer
     char          m_isTrailer;
@@ -1469,7 +1469,7 @@ struct SPoseCar
 };
 
 // The traffic car that an entry of m_trafficPoses moves, 0 if it is gone.
-static __forceinline SPoseCar *PoseRingCar(const SMatPair *e)
+static __forceinline SPoseCar *TrafficPoseCar(const SMatPair *e)
 {
     int id = e->driverId;
     if (!(g_trafficSystem.m_usedDrivers[(unsigned)id >> 5] & (1 << (id % 32))))
@@ -1502,7 +1502,7 @@ void __stdcall StickValuesIntoCrashingTrafficPhysics(CNetPlayer *p)
     if (v->m_posesReceived) {
         v->m_posesReceived = 0;
         for (int i = 0; i < v->m_numTrafficPoses; i++) {
-            SPoseCar *car = PoseRingCar(&POSES(v)[i]);
+            SPoseCar *car = TrafficPoseCar(&POSES(v)[i]);
             if (car) {
                 if (car->m_towed) {
                     int j;
@@ -1514,11 +1514,11 @@ void __stdcall StickValuesIntoCrashingTrafficPhysics(CNetPlayer *p)
                         continue;
                 }
                 ((CVehicle *)car)->SetVelocity(POSES(v)[i].z[0]);
-                car->m_vel = POSES(v)[i].z[1];
+                car->m_spin = POSES(v)[i].z[1];
                 if (!POSES(v)[i].blend) {
-                    CopyRows(*car->m_master, POSES(v)[i].a);
-                    car->m_cur = *car->m_master;
-                    NormaliseLook((CMatrix *)&car->m_cur);
+                    CopyRows(*car->m_matrix, POSES(v)[i].pose);
+                    car->m_inverse = *car->m_matrix;
+                    InvertRigid((CMatrix *)&car->m_inverse);
                 }
             }
         }
@@ -1527,17 +1527,17 @@ void __stdcall StickValuesIntoCrashingTrafficPhysics(CNetPlayer *p)
         for (int i = 0; i < v->m_numTrafficPoses; i++) {
             if (!POSES(v)[i].blend)
                 continue;
-            SPoseCar *car = PoseRingCar(&POSES(v)[i]);
+            SPoseCar *car = TrafficPoseCar(&POSES(v)[i]);
             if (car) {
                 SMat4 m;
                 CVec4 pos;
-                pos = car->m_master->r[3];
-                *(CMatrix *)&m = *(CMatrix *)car->m_master * *(CMatrix *)&POSES(v)[i].b;
+                pos = car->m_matrix->r[3];
+                *(CMatrix *)&m = *(CMatrix *)car->m_matrix * *(CMatrix *)&POSES(v)[i].stepTurn;
                 m.r[3].v = _mm_add_ps(pos.v, POSES(v)[i].z[2].v);
                 ((CMatrix &)m).Orthonormalise();
-                CopyRows(*car->m_master, m);
-                car->m_cur = *car->m_master;
-                NormaliseLook((CMatrix *)&car->m_cur);
+                CopyRows(*car->m_matrix, m);
+                car->m_inverse = *car->m_matrix;
+                InvertRigid((CMatrix *)&car->m_inverse);
             }
         }
         v->m_poseStepsLeft -= 1;
@@ -1688,7 +1688,7 @@ bool CNetPlayer::IsOurTurnToSend(unsigned *out)
     signed char burst = m_sendBurst;
     if (burst > 0) {
         m_sendBurst = burst - 1;
-        m_nextSendStamp = t;
+        m_lastSendStamp = t;
         *out = t;
         return true;
     }
@@ -1698,16 +1698,16 @@ bool CNetPlayer::IsOurTurnToSend(unsigned *out)
     if (slot == 5)
         want = freeIdx;
     if (rem == want) {
-        m_nextSendStamp = t;
+        m_lastSendStamp = t;
         *out = t;
         return true;
     }
     int turn = want - rem + t;
     if (turn > t)
         turn -= interval;
-    if (turn < 0 || turn <= m_nextSendStamp)
+    if (turn < 0 || turn <= m_lastSendStamp)
         return false;
-    m_nextSendStamp = turn;
+    m_lastSendStamp = turn;
     *out = turn;
     return true;
 }
@@ -1729,7 +1729,7 @@ struct CNetRecQueue
 #define LOCAL_RACER (g_raceState.racerPool[0])
 // (A macro: a __forceinline template accessor is not expanded under inline_depth(0) below.)
 #define NRAW(T, p, off) (*(T *)((char *)(p) + (off)))
-void PostMsg08(CNetMsgHeader *m);
+void PostCarMessage(CNetMsgHeader *m);
 
 #pragma inline_depth(0)     // CVec4::operator= (0x116A0) and FindFreeSlot stay calls here, as in the game
 // FUNCTION: 0x001020A0 ?SendCarPose@CNetPlayer@@
@@ -1827,12 +1827,12 @@ void CNetPlayer::SendCarPose()
             msg->Push((const SRec16 *)&velocity, (const SRec16 *)&spin, driver, matrix);
             count++;
         }
-        PostMsg08((CNetMsgHeader *)msg);
+        PostCarMessage((CNetMsgHeader *)msg);
         len = count * 0x16 + 0x30;
     } else {
         ((CPoseMatrixFull *)LOCAL_RACER.matrix)->PackFull((SCarFullMsg *)&m_carMsg, &velocity, &spin, (SByte3 *)LOCAL_RACER.progress.packedControls, &tail, (unsigned short)sendStamp);
         CNetRecQueue *msg = (CNetRecQueue *)&m_carMsg;
-        PostMsg08((CNetMsgHeader *)msg);
+        PostCarMessage((CNetMsgHeader *)msg);
         len = 0x30;
     }
     ResetEventFlags();
@@ -2018,7 +2018,7 @@ bool __stdcall AllPeersReady(CNetPlayer *p)
 // FUNCTION: 0x001027c0
 void CNetPlayer::ResetEventFlags()
 {
-    ClearInputTables(this);
+    ClearSentEvents(this);
 }
 
 // The player's car as DealWithShuntsAndSlams calls it (only the slots it uses).
@@ -2231,7 +2231,7 @@ void UnpackResult(const SResultMsg *m, SResultRec *r)
 }
 
 // FUNCTION: 0x00102c70
-void PostMsg0A(CNetMsgHeader *m)
+void PostHello(CNetMsgHeader *m)
 {
     unsigned short clock = (unsigned short)g_netClock;
     if (clock == 0xffff)
@@ -2469,10 +2469,10 @@ void CPoseMatrix::Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec
     if (neg) {
         char t = tag;
         *(MATCH_VOLATILE unsigned short *)&msg->v[5] = last;
-        *(MATCH_VOLATILE char *)&msg->tag = t;
+        *(MATCH_VOLATILE char *)&msg->driver = t;
     } else {
         msg->v[5] = last;
-        msg->tag = tag;
+        msg->driver = tag;
     }
 }
 
@@ -2523,7 +2523,7 @@ bool CPoseMatrix::Unpack(const SCarPoseMsg *msg, char *tag, float *out1, float *
     out2[0] = UnpackFixed88(msg->v[3]);
     out2[1] = UnpackFixed88(msg->v[4]);
     out2[2] = UnpackFixed88(msg->v[5]);
-    *tag = msg->tag;
+    *tag = msg->driver;
     return true;
 }
 extern int g_cpuMonitors[31];       // 0x00420BE0
@@ -2553,7 +2553,7 @@ void __stdcall PickMaskSlot(char *msg, const unsigned char *a, const unsigned ch
 void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 *vel2, const SByte3 *in, const SPoseTailPack *tail, unsigned short extra)
 {
     CONV_STACK_ASM(msg);    // as in Pack
-    ExtractRotationBytes(this, &msg->rotA, &msg->rotB, &msg->rotC);
+    ExtractRotationBytes(this, &msg->rotZ, &msg->rotX, &msg->rotY);
     CVec4 c1;
     CVec4 c2;
     CVec4 f;
@@ -2579,27 +2579,27 @@ void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 
     msg->carState = (unsigned char)tail->carState;
     msg->finishFlags = (unsigned char)tail->finishFlags;
     msg->explodedTraffic = tail->explodedTraffic;
-    msg->f2c = 0;
-    msg->f2d = 0;
+    msg->carFlags = 0;
+    msg->contact = 0;
     if (tail->crashed)
-        msg->f2c = 4;
+        msg->carFlags = 4;
     if (tail->goodStart)
-        msg->f2c |= 8;
+        msg->carFlags |= 8;
     if (tail->boostStart)
-        msg->f2c |= 0x10;
+        msg->carFlags |= 0x10;
     if (tail->powerslide == 1)
-        msg->f2c |= 2;
+        msg->carFlags |= 2;
     if (tail->powerslide == 2)
-        msg->f2c |= 1;
+        msg->carFlags |= 1;
     if (tail->usedCrashBreaker)
-        msg->f2c |= 0x20;
+        msg->carFlags |= 0x20;
     if (tail->crashbreakerPickup)
-        msg->f2c |= 0x40;
+        msg->carFlags |= 0x40;
     if (tail->inactive)
-        msg->f2c |= 0x80;
+        msg->carFlags |= 0x80;
     PickMaskSlot((char *)msg, tail->eventFlagsA, tail->eventFlagsB, tail->racerSlot);
     if (tail->scoreStealer) {
-        msg->f2d |= 0x80;
+        msg->contact |= 0x80;
         msg->stamp = extra;
         return;
     }
@@ -2619,7 +2619,7 @@ void CNetRecQueue::Push(const SRec16 *velocity, const SRec16 *spin, unsigned cha
 }
 
 // FUNCTION: 0x00103f80
-void PostMsg08(CNetMsgHeader *m)
+void PostCarMessage(CNetMsgHeader *m)
 {
     unsigned short clock = (unsigned short)g_netClock;
     if (clock == 0xffff)
@@ -2659,7 +2659,7 @@ bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, 
     SPoseTailFull *tail = (SPoseTailFull *)tailArg;
     if (msg->flags & NETMSG_PENDING) {
         CMatrix *m = this;
-        BuildRotationBytes(msg->rotA, msg->rotB, msg->rotC, m);
+        BuildRotationBytes(msg->rotZ, msg->rotX, msg->rotY, m);
         m->row[3] = UnpackPosition(msg->pos);
         m->Orthonormalise();
         a->x = UnpackFixed88(msg->v[0]);
@@ -2679,33 +2679,33 @@ bool CPoseMatrixFull::UnpackFull(const SCarPoseMsg *msgArg, CVec4 *a, CVec4 *b, 
         tail->crashbreakerPickup = 0;
         tail->scoreStealer = 0;
         tail->inactive = 0;
-        if (msg->f2c & 4)
+        if (msg->carFlags & 4)
             tail->crashed = 1;
-        if (msg->f2c & 8)
+        if (msg->carFlags & 8)
             tail->goodStart = 1;
-        if (msg->f2c & 0x10)
+        if (msg->carFlags & 0x10)
             tail->boostStart = 1;
-        if (msg->f2c & 1)
+        if (msg->carFlags & 1)
             tail->powerslide = 2;
-        else if (msg->f2c & 2)      // must not be written as a shift
+        else if (msg->carFlags & 2)      // must not be written as a shift
             tail->powerslide = 1;
         else
             tail->powerslide = 0;
-        if (msg->f2c & 0x20)
+        if (msg->carFlags & 0x20)
             tail->usedCrashBreaker = 1;
-        if (msg->f2c & 0x40)
+        if (msg->carFlags & 0x40)
             tail->crashbreakerPickup = 1;
-        if (msg->f2c & 0x80)
+        if (msg->carFlags & 0x80)
             tail->inactive = 1;
-        if (msg->f2d & 0x80) {
+        if (msg->contact & 0x80) {
             tail->scoreStealer = 1;
-            msg->f2d &= 0x7f;
+            msg->contact &= 0x7f;
         }
         tail->byOther = 0;
-        if (msg->f2d & 0x40)
+        if (msg->contact & 0x40)
             tail->byOther = 1;
-        tail->eventKind = (msg->f2d >> 3) & 7;
-        tail->otherRacer = msg->f2d & 7;
+        tail->eventKind = (msg->contact >> 3) & 7;
+        tail->otherRacer = msg->contact & 7;
         *(unsigned short *)extra = msg->stamp;
         return true;
     }

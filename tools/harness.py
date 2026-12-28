@@ -48,6 +48,9 @@ md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
 md.detail = True
 
 
+BUILD_ERROR = "build_error.txt"         # in the output directory of a build that failed: what the tool said
+
+
 class BuildError(Exception):
     """A compile, lib or link step failed; the message is the tool's output."""
 
@@ -235,8 +238,21 @@ def link_dll(objs, support_obj, flags, outdir, extra=()):
     return dll, mapf
 
 
+def failed(outdir, text=None):
+    """Notes in outdir that the last build failed with `text`, and takes away the DLL and map of the build before it: a tool
+    that scores the directory (tuscore.py) would take them for today's. Without `text`: forgets the note."""
+    names = [BUILD_ERROR] if text is None else ["case.dll", "case.map"]
+    for name in names:
+        if os.path.exists(os.path.join(outdir, name)):
+            os.remove(os.path.join(outdir, name))
+    if text is not None:
+        with open(os.path.join(outdir, BUILD_ERROR), "w", encoding="utf-8") as f:
+            f.write(text)
+
+
 def build(cases, flags, outdir, nogl_tu=False):
     os.makedirs(outdir, exist_ok=True)
+    failed(outdir)
     try:
         # A file named *.nogl.cpp is compiled without /GL: a stand-in for non-LTCG code (RenderWare, CRT,
         # XDK libraries), which LTCG cannot see into (esc5: such callees count as alignment-needing, R7b).
@@ -249,6 +265,7 @@ def build(cases, flags, outdir, nogl_tu=False):
                 for i, case in enumerate(cases)]
         return link_dll(link_order(cases, objs), build_support(outdir), flags, outdir, link_flags(cases))
     except BuildError as e:
+        failed(outdir, str(e))
         sys.exit(str(e))
 
 

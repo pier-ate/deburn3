@@ -123,7 +123,7 @@ static __forceinline void BarSetFull(CBoostBar &bar, bool full)
 // FUNCTION: 0x00029b20
 int CNetSession::GetHostId()
 {
-    if (m_isHost)
+    if (m_onlineStage)
         return m_hostPlayerId;
     return m_lobby.GetHostPlayerId();
 }
@@ -468,7 +468,7 @@ bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode)
         if (const_cast<float &>(g_timeNow) - mode->m_waitStartTime > krMinHelloWait) {
             if (!mode->m_helloSent) {
                 if (!g_netSession.IsGameOwner()) {
-                    PostMsg0A(&g_netSession.FindPlayer(g_netSession.GetHostId())->m_helloMsg);
+                    PostHello(&g_netSession.FindPlayer(g_netSession.GetHostId())->m_helloMsg);
                     mode->m_helloSent = true;
                 }
             }

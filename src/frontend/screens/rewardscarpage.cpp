@@ -90,7 +90,7 @@ void CB3MyBurnoutRewardsCarPage::Update()
         return;
     unsigned __int64 car = g_carousel.SlotCar(sel);
     if (car != 0 && ((CB3CarouselComponent *)&g_carousel)->IsUnlocked(sel))
-        g_widgetMgr.m_carView.SetSelection(car, g_carousel.SlotIndex(sel));
+        g_widgetMgr.m_carView.SetSelection(car, g_carousel.SlotColour(sel));
     else
         g_widgetMgr.m_carView.SetSelection(0, 0);
 }

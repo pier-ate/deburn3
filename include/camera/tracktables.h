@@ -21,8 +21,8 @@ const ETrackRegion REGION_OTHER = REGION_NONE;
 // The text ids of an event of g_events.
 struct CEventText
 {
-    int title;                          // how to open the event, "GET BRONZE IN .. TO UNLOCK THIS EVENT."
-    int subtitle;                       // what its medals give, "BRONZE UNLOCKS NEW EVENTS. .."
+    int lockedText;                          // how to open the event, "GET BRONZE IN .. TO UNLOCK THIS EVENT."
+    int openText;                       // what its medals give, "BRONZE UNLOCKS NEW EVENTS. .."
     int listText;                       // its name in the World Tour map's list, "RACE 1"
 };
 
@@ -42,7 +42,7 @@ extern const float      g_trackValues[NUM_TRACKS];      // 0x0039F4A0
 extern const CVec2      g_trackPoints[NUM_TRACKS];      // 0x0039F5C0
 
 bool  IsBonusEvent(CgsID id);                   // 0x001585A0 (cdecl)
-int   GetEventTextId(int event, bool locked);   // 0x001585F0 (event=EAX, locked=CL)
+int   GetEventHelpTextId(int event, bool locked);   // 0x001585F0 (event=EAX, locked=CL)
 bool  IsSpecialEvent(CgsID id);                 // 0x00158610 (cdecl)
 int   FindTrackIndex(CgsID id);                 // 0x00158640 (cdecl), -1 if unknown
 int   GetTrackNameId(int index);                // 0x00158680 (index=EAX)

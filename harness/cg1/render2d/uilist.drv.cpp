@@ -89,8 +89,8 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
     g_fp();
 }
 PIN_FUNC(D3DDevice_SetPalette);
-// 0x1C8470 Set2DStateA (index=ESI)
-// esc676: Set2DStateA = the real batch2d.cpp body (r2d6 case file).
+// 0x1C8470 Set2DTextureAddress (index=ESI)
+// esc676: Set2DTextureAddress = the real batch2d.cpp body (r2d6 case file).
 // 0x1C7710 Draw2DTexturedStrip: pts=EAX, colour=ECX, three on the stack; 8-aligned frame. Real declaration
 // order (colour, origin, pts, count, uvs) (esc99); colour pinned to ECX by a shift-count use.
 int g_stripColourShift;

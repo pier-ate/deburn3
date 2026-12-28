@@ -10,7 +10,7 @@
 #include "core/consts/frametime.h"
 #include "core/consts/smallranges.h"
 
-const float krRowOverlap  = 0.6f;
+const float krBarGapShare  = 0.6f;
 const float krArrowWidth  = 12.0f;
 const float krArrowHeight = 21.0f;
 
@@ -51,10 +51,10 @@ static const float kOptionLabelX = 68.0f;       // 0x398DE0 the labels' column; 
 const float krFlashTime      = 0.4f;
 const float krValueInset30   = 30.0f;
 const float krLabelHeight    = 40.0f;
-const float krSlideOverlap   = 0.9f;
+const float krSlideShare   = 0.9f;
 const float krSlideDistance  = 320.0f;
 const float krHalf           = 0.5f;
-const float krBarEndOffset   = 640.0f;
+const float krBarWidth   = 640.0f;
 static const float kValueTextSize = 26.0f;
 const float krBoxInset       = 5.0f;
 const float krSmallestHeight = 18.0f;
@@ -66,9 +66,9 @@ extern const unsigned short g_feEllipsis[2] = { 0x2026, 0 };      // 0x00398E18
 #include "core/startvalue.h"
 const CVec2 kSelectBorder(2.0f, 2.0f);                                  // 0x00408A20
 const float krReciprocalSelectTime = 1.0f / krFlashTime;                // 0x00572090 2.5
-const float krItemOverlapB = krRowOverlap;                              // 0x00572094 0.6
+const float krItemOverlapB = krBarGapShare;                              // 0x00572094 0.6
 extern const float krBarSpace = krItemOverlapB * 13.5f + kSelectBorder.x; // 0x00572034 10.1
-const float krItemOptionTimeDefault = 1.0f - krSlideOverlap;            // 0x005720FC 0.1
+const float krItemOptionTimeDefault = 1.0f - krSlideShare;            // 0x005720FC 0.1
 const float krOneOverRowWindow = 1.0f / krItemOptionTimeDefault;        // 0x00572060 10
 extern const float krFreshItemX = kOptionLabelX - krSlideDistance;      // 0x00572044 -252
 extern const float krItemTextCentreX[9] = { krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f, krSlideDistance + 209.0f, krSlideDistance + 1.0f, krSlideDistance + 1.0f }; // 0x00572104 321 321 321 321 321 321 529 321 321 the value column per item type
@@ -128,7 +128,7 @@ void CB3VOptionsSelectComponent::Init()
     m_leftArrow = 0;
     m_rightArrow = 0;
     m_bar = 0;
-    m_valueNode = 0;
+    m_valueClip = 0;
     m_root = 0;
 }
 
@@ -195,13 +195,13 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
 }
 
 // FUNCTION: 0x000ef170 ?OpenList@CB3VOptionsSelectComponent@@QAE_NPBUSMenuHeader@@MPBUCOption@@@Z
-// Opens the menu, centred on the height `centreY`: the node whose rectangle clips the values' texts (m_valueNode), the
+// Opens the menu, centred on the height `centreY`: the node whose rectangle clips the values' texts (m_valueClip), the
 // parent of all its sprites (m_root), the label and value of each row, and the bar of the selected row (m_bar).
 bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centreY, const COption *body)
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     int layer = m_layer;
     m_flashTime = -1.0f;
     m_list = (CFeListPos *)header;
@@ -209,11 +209,11 @@ bool CB3VOptionsSelectComponent::OpenList(const SMenuHeader *header, float centr
     m_shown = -1;
     float h = (float)header->numRows * 32.0f;
     m_top = centreY - h * 0.5f;
-    m_valueNode = (CFeSpriteDef *)FeAddChildInline(root);
-    FeResetRect(m_valueNode);
-    FeSetPos(m_valueNode, krItemTextCentreX[0], m_top - 48.0f);
-    FeSetSize(m_valueNode, kItemBoxSize.x - krBoxInset, h + 64.0f);
-    g_feFade.m_texDict.m_layers[m_layer + 3].m_clipNode = (CGt2dFrame *)m_valueNode;
+    m_valueClip = (CFeSpriteDef *)FeAddChildInline(root);
+    FeResetRect(m_valueClip);
+    FeSetPos(m_valueClip, krItemTextCentreX[0], m_top - 48.0f);
+    FeSetSize(m_valueClip, kItemBoxSize.x - krBoxInset, h + 64.0f);
+    g_feFade.m_texDict.m_layers[m_layer + 3].m_clipNode = (CGt2dFrame *)m_valueClip;
     m_root = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_root);
     if (m_list->count > 0) {
@@ -305,7 +305,7 @@ static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFad
 // the colours must be named members.
 static __forceinline void SetShade(CFeSpriteDef *s, bool disabled, const CVec4 &colour)
 {
-    __m128 c = g_feFade.m_highlight.v;
+    __m128 c = g_feFade.m_dimmed.v;
     if (!disabled)
         c = colour.v;
     s->colour.v = c;
@@ -562,7 +562,7 @@ void CB3VOptionsSelectComponent::MoveBar(float t)
     float diff = t - endGap;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(diff * -0.5f, (float)idx * 32.0f + m_top);
-    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, diff + krBarEndOffset, 68.0f, t, &g_feFade.m_white);
+    ((CFeSpriteSetup *)m_bar)->SetupBar(&anchor, &pivot, diff + krBarWidth, 68.0f, t, &g_feFade.m_white);
 }
 
 // Sets a sprite's x through a copy of the whole pair. The sprite must be passed by reference, and the helpers below must
@@ -712,7 +712,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
             float own = ClampF(t, off, krItemOptionTimeDefault + off);     // the time of this row
             CFeSpriteDef *label = m_labels[i];
             SetPosX(label, kOptionLabelX - (1.0f - (own - off) * krOneOverRowWindow) * 320.0f, tmp);
-            PlaceValueClip(m_valueNode, (1.0f - t) * 320.0f, m_top);
+            PlaceValueClip(m_valueClip, (1.0f - t) * 320.0f, m_top);
             if (m_boxes[i])
                 C4C8SlideValueIn(this, i, x0, tmp);
         }
@@ -806,7 +806,7 @@ void CB3VOptionsSelectComponent::UpdateFrame(int arg)
             flash = -1.0f;
         }
         float x0 = (1.0f - t) * 320.0f;
-        CFeSpriteDef *clip = m_valueNode;
+        CFeSpriteDef *clip = m_valueClip;
         // the offset must be written out here and in the loop; only labelX uses x0
         clip->pos = CVec2((1.0f - t) * 320.0f + krItemTextCentreX[0], m_top - 48.0f);
         float labelX = kOptionLabelX - x0;
@@ -883,15 +883,15 @@ void CB3VOptionsSelectComponent::Release()
     g_feFade.m_texDict.FreeInline(m_bar, layer);
     m_bar = 0;
     g_feFade.m_texDict.m_layers[m_layer + 3].m_clipNode = 0;
-    FeFreeNodeInline((CGt2dFrame *)m_valueNode);
-    m_valueNode = 0;
+    FeFreeNodeInline((CGt2dFrame *)m_valueClip);
+    m_valueClip = 0;
     FeFreeNodeInline((CGt2dFrame *)m_root);
     m_root = 0;
 }
 
 // FUNCTION: 0x000f0cb0
 // Sets the value of an item of any kind (an index, a number ..), unless it is an action or a Yes / No item.
-void CB3VOptionsSelectComponent::SetItemOn(int item, int value)
+void CB3VOptionsSelectComponent::SetItemValue(int item, int value)
 {
     unsigned char kind = Items()[item].kind;
     if (kind != OPTION_ACTION && kind != OPTION_YES_NO)
@@ -900,7 +900,7 @@ void CB3VOptionsSelectComponent::SetItemOn(int item, int value)
 
 // FUNCTION: 0x000f0cf0
 // Sets a Yes / No item: true = Yes, which is value 0.
-void CB3VOptionsSelectComponent::SetSeparatorOn(int item, bool value)
+void CB3VOptionsSelectComponent::SetYesNo(int item, bool value)
 {
     unsigned char kind = Items()[item].kind;
     int choice = 0;

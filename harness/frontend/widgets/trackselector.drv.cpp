@@ -4,7 +4,7 @@
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/fesprite.h"
 #include "assets/idlist.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"
 #include "cg1/cgsid.h"
 #include "track/texdict.h"

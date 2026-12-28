@@ -96,6 +96,6 @@ void __stdcall LayoutClassName(CB3CarouselComponent *w);        // 0xBCF50 (ret 
 void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w);        // 0xBCBA0 (ret 4)
 bool CarouselCarHasColours();                    // 0xBDF90
 int  FeVehicleIndexInClass(CgsID id, bool onlyEnabled);   // 0xBCA70 (cdecl): position among the class's (enabled) vehicles, -1 if absent
-int  FeLobbyPageTextId(int page);                   // 0xBCEF0 (page=EAX): text id of a class of vehicles (VCLASS_)
+int  FeVehicleClassTextId(int page);                   // 0xBCEF0 (page=EAX): text id of a class of vehicles (VCLASS_)
 bool __stdcall FeVehicleAvailable(CgsID id);        // 0xBD580 (ret 8): enabled, in the vehicle list and unlocked
 #endif

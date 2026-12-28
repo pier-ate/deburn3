@@ -23,7 +23,7 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 #include "online_standins.h"
 
 // The colours sit inside the front-end object at 0x557880, whose address escapes (recipe 7).
-void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_highlight };
+void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_dimmed };
 extern const int g_joinGameCarClassTexts[]; extern const int g_joinGameCarClassTexts[];
 extern const int g_onlineColCaptions[]; extern const int g_onlineColCaptions[];
 static void *volatile g_crtEsc[8];
@@ -103,10 +103,10 @@ void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_o
 // a stand-in that keeps the pointer puts Update's store of request.b one row early).
 int CLobbyClient::Join(const SLobbyRequest *request)
 {
-    g_onlSink[30] = request->a + request->b + request->c + request->gameId + (int)request->name + (int)request->password +
-                    (int)request->callbackA + (int)request->userA + (int)request->callbackB + (int)request->userB;
+    g_onlSink[30] = request->carIdLow + request->carIdHigh + request->c + request->gameId + (int)request->name + (int)request->password +
+                    (int)request->playersCallback + (int)request->userA + (int)request->eventCallback + (int)request->userB;
     g_onlClob();
-    return m_error;
+    return m_loginState;
 }
 typedef int (CLobbyClient::*PFN_OnlJoin)(const SLobbyRequest *);
 PFN_OnlJoin volatile g_onlPinJoin = &CLobbyClient::Join;

@@ -62,7 +62,7 @@ public:
     CFeStyledCell m_extraTexts[10];     // +0x670
     CFeStyledCell m_extraCaption;       // +0x990
     SOnlineIconCtx m_requestIcons[10];  // +0x9E0
-    SOnlineIconCtx m_messageIcon;       // +0xC60 the headset
+    SOnlineIconCtx m_headsetIcon;       // +0xC60 the headset
 
     CFeListPos m_menuList;              // +0xCA0 (pos, count) of the menu below
     CFeListPos m_nameList;              // +0xCA4 the same of the list of players shown first
@@ -90,6 +90,6 @@ void FriendRevokedCallback(char ok, void *user);
 inline int PromptState() { return g_widgetMgr.m_messageBox.m_mode; }
 
 // The table's pivot, passed to g_widgetMgr.m_table.PrepareSplitBackground between its anchor and size (0x405AA0, 0x405AA8).
-extern CVec2 g_feTextBoxSize;           // 0x004A3080
+extern CVec2 g_playerTablePivot;           // 0x004A3080
 
 #endif

@@ -55,7 +55,7 @@ bool CInput::StartButtonPressed(bool edge, char player)
 #include "audio/musicplayer.h"
 #include "frontend/fetitle.h"
 #include "frontend/online/lobbypage.h"
-#include "../flow/training.music.cpp"       // the music-player stand-ins (IsIdle, IsReady, Restart, ...)
+#include "../flow/training.music.cpp"       // the music-player stand-ins (NeedsNewSong, IsSongAllowed, ChooseNextSong, ...)
 
 static volatile float s_krBarTitleOutY[1]; extern const float krBarTitleOutY = s_krBarTitleOutY[0]; static volatile float s_krBarTitleSlidePixels[1]; extern const float krBarTitleSlidePixels = s_krBarTitleSlidePixels[0];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): krBarTitleOutY, krBarTitleSlidePixels

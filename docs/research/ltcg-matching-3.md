@@ -1300,7 +1300,7 @@ Read the game disassembly for each row before editing.
   lost every `line.a = p[i]` movaps copy and the p[] array itself (frame 0xE4 vs the game's 0x114, 43 `!<`):
   `g_linePtr = this;` (a `static CLine3D *volatile`) at the end of the stand-in, 309 -> 180. Look for this when the
   game's frame is BIGGER than ours and the missing rows are stores into a local passed by address. The other
-  CLine3D::Draw stand-ins (assets/skeldebug/005 drivers, harness/vehicle/debugdraw_standins.h) read only a.y/b.y: a lead,
+  CLine3D::Draw stand-ins (assets/hulldebug/005 drivers, harness/vehicle/debugdraw_standins.h) read only a.y/b.y: a lead,
   not measured.
 - **Frame overlay (esc434) again:** in 0x2C140 the game's loop puts q1 in green's slot, so the racer-box part
   (green, p[]) is its own `{ }` block: frame 0x114 = game, 180 -> 155. In 0x16EC70 the movaps copy of a member
@@ -4210,7 +4210,7 @@ symcalls.py: what a symbol calls in every existing harness build; memlab*.cpp: t
   noinline ASM_OPAQUE helper). Every harness that linked src/app/mathcopies.cpp for ToMatrix callers now includes it
   instead (mathcopies.cpp holds nothing else these TUs use: HEADER_INLINE markers and FillInvalidIds, called only by the
   CB3Game constructor). `harness.py --score all` per TU: assets/meshdebug 0x156F20 77 -> 64, physics/partdebugdraw 0x131F60 911 ->
-  888, playercarrumble 0x118410 427 -> 399; neutral (all functions): assets/skeldebug (also feeds fx/crashcount through
+  888, playercarrumble 0x118410 427 -> 399; neutral (all functions): assets/hulldebug (also feeds fx/crashcount through
   crashcount.fx1.cpp), cameratuning, C_vt_003AA118, render/trackmesh, render/glowsprites, render/blursetup, movieplayer, players.
   Not changed: traffic/carbody.wheels.cpp, traffic/trafficwreck.tow.cpp, physics/corona.fx17ff.cpp (another
   agent's files this round; their TUs have no NONMATCHING ToMatrix caller in comdatscan), ai/b3aicar.vec4.cpp and

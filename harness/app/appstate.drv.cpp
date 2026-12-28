@@ -13,7 +13,7 @@
 #include "physics/physicsdebug.h"
 #include "render/eatrax.h"
 #include "cg1/unicode.h"
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #define HARNESS_REAL_LINE3D_DRAW
 #include "vehicle/debugdraw_standins.h"
 void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos);
@@ -29,7 +29,7 @@ CGraphicsManager g_graphicsManager;
 extern struct SDebugVertex g_debugVertices[];
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, &g_trafficSystem, &g_graphicsManager, g_debugVertices };
 // Debug passes called by 0x13FB0 (stand-ins; conventions per the original).
-void CDebugDisplay::DrawSkeletons() { CONV_STACK_THIS(); g_sink = (int)this; g_opaque(); }
+void CDebugDisplay::DrawBodyHulls() { CONV_STACK_THIS(); g_sink = (int)this; g_opaque(); }
 void CDebugDisplay::DrawCollisionTris() { CONV_STACK_THIS(); g_sink = (int)this + 1; g_opaque(); }
 void CDebugDisplay::DrawHulls() { CONV_STACK_THIS(); g_sink = (int)this + 2; g_opaque(); }
 void DrawEntityBoxes() { g_sink = 3; g_opaque(); }

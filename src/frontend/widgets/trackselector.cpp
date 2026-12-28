@@ -28,7 +28,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/fesprite.h"
 #include "assets/idlist.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"
 #include "assets/trackregion.h"         // TrackIndexOf (FindTrackIndex 0x158640, inline)
 #include "track/texdict.h"
@@ -56,7 +56,7 @@ bool CB3HSelectComponent::Init(int mode, int region, int index)
 {
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     m_mode = mode;
     m_region = region;
     m_count = BuildList();
@@ -157,7 +157,7 @@ int CB3HSelectComponent::BuildList()
                 for (int i = 0; i < kNumCrashEventIds; i++) {
                     if (IsInRegion(i, m_region)) {
                         m_crashEvents[n] = g_crashEventIds[i];
-                        m_crashEventText[n] = VehicleNameText(i);
+                        m_crashEventText[n] = CrashEventNameText(i);
                         n++;
                     }
                 }

@@ -100,7 +100,7 @@ static __forceinline void Set2DZTestOff()
 
 // ---- 0x18EA50: the tags above the rivals (DrawRacePositions) ----
 void Set2DZTest(bool enable);         // 0x001C8690 (state2d.cpp)
-void Set2DStateB(int index);            // 0x001C83D0
+void Set2DTextureFilter(int index);            // 0x001C83D0
 
 // 0x18F060: draws the tag (see DrawTagSprite below).
 void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int place, int racer, int viewer,
@@ -180,7 +180,7 @@ void __stdcall DrawRacePositions(CB3RacePosition *results, int view)
                     begun = true;
                     HudBeginBatch();
                     Set2DMode(0);
-                    Set2DStateB(0);
+                    Set2DTextureFilter(0);
                     Set2DZTest(true);
                 }
                 DrawTagSprite(&pos, results, (unsigned short *)g_textBank->strings[TEXT_CAR_TAG_1ST + place], s, (int)other,
@@ -209,7 +209,7 @@ void __stdcall DrawTrafficValues(void *tags)
                 begun = true;
                 HudBeginBatch();
                 Set2DMode(0);
-                Set2DStateB(0);
+                Set2DTextureFilter(0);
                 Set2DZTestOff();
             }
             car->DrawTag(i, tags, money, 0.5f, false);

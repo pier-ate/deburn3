@@ -28,7 +28,7 @@ struct CTitleMark                       // 0x18, how the title cell's text is dr
 {
     CVec2        pos;                   // +0x00 the offset of the shadow
     float        height;                // +0x08
-    float        scale;                 // +0x0C the room between two lines, no scale
+    float        lineGap;                 // +0x0C the room between two lines
     CFont       *font;                  // +0x10
     short        firstLine, lastLine;                  // +0x14
 };
@@ -83,13 +83,13 @@ public:
     bool FormatValue(int index, UTF16 *dst, int wantValue);
 
     // +0x04 the 16 values from the server, read by FormatValue. m_score = the Burnout points; the longest way in the oncoming lane and
-    // its track are m_trackDistance and m_distanceTrack, the longest drift and its car m_carDistance and m_distanceCar.
-    int     m_score, m_crashDamage, m_favouriteCar, m_takedowns, m_trackDistance, m_distanceTrack, m_carDistance, m_distanceCar;
+    // its track are m_oncomingDistance and m_oncomingTrack, the longest drift and its car m_driftDistance and m_driftCar.
+    int     m_score, m_crashDamage, m_favouriteCar, m_takedowns, m_oncomingDistance, m_oncomingTrack, m_driftDistance, m_driftCar;
     int     m_onlineRaces, m_onlineCrashes, m_raceEventsCompleted, m_crashEventsCompleted, m_goldMedals, m_signatureTakedowns, m_takedownTargets, m_gameComplete;   // +0x24
     // +0x44..0x608: the first layout (0xAE800): six captions and value buffers, six rows of two cells,
     // a title cell, an icon cell, and a table of six rows and two columns.
     const UTF16 *m_caption[6];          // +0x44 text bank strings
-    UTF16  *m_buf[6];                   // +0x5C the values of the summary
+    UTF16  *m_summaryTexts[6];                   // +0x5C the values of the summary
     char    m_pad74[0x80 - 0x74];
     CListCell m_cells[12];              // +0x80 two cells per row
     UTF16  *m_workText;                 // +0x440 room for a text that is cut to its column
@@ -104,19 +104,19 @@ public:
     CFeGridMetric m_summaryRowSizes[6]; // +0x500
     CFeGridMetric m_summaryColSizes[2]; // +0x548
     CFeGridCell m_summaryGridCells[6][2];   // +0x560
-    CFeSpriteDef *m_sprites6[6];        // +0x5F0 the bars behind its rows, from the second row on
+    CFeSpriteDef *m_summaryBars[6];        // +0x5F0 the bars behind its rows, from the second row on
     int     m_numRows;                      // +0x608 handed to OpenHeadingAndBars, which has no use for it; nothing sets it
-    UTF16  *m_other[7];                 // +0x60C the values of the seven rows
+    UTF16  *m_valueTexts[7];                 // +0x60C the values of the seven rows
     char    m_pad628[0x630 - 0x628];
     CListCell m_cellB[7];               // +0x630 the value cells
-    UTF16  *m_text[7];                  // +0x860 the captions of the seven rows
+    UTF16  *m_captionTexts[7];                  // +0x860 the captions of the seven rows
     char    m_pad87c[0x880 - 0x87c];
     CListCell m_cellA[7];               // +0x880 the caption cells
     CFeGrid m_listGrid;                 // +0xAB0 the table of the whole list
     CFeGridMetric m_listRowSizes[7];    // +0xAD0
     CFeGridMetric m_listColSizes[2];    // +0xB24
     CFeGridCell m_listGridCells[7][2];  // +0xB3C
-    CFeSpriteDef *m_sprites[7];         // +0xBE4 the bars behind the rows
+    CFeSpriteDef *m_listBars[7];         // +0xBE4 the bars behind the rows
     int     m_index;                    // +0xC00 the selected value (EStat)
     CFeListPos m_pos;                   // +0xC04 the cursor of the menu
     CMenuItem m_items[2];               // +0xC08 the menu

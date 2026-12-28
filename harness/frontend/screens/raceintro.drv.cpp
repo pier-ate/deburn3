@@ -11,7 +11,7 @@
 #define SS_PLAY
 #include "screen_standins.h"
 #include "frontend/femode.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "frontend/fescreen.h"
 // 0x157720 FindCrashEventIndex: the real body (src/assets/assets_008.cpp, where it is `inline`; other files call the
 // out-of-line copy). esc674: screen_standins.h's SS_FINDVEHICLE model (xor of the id halves + LEAF_CLOBBER) kept

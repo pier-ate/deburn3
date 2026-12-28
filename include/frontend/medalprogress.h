@@ -29,8 +29,8 @@ public:
     CFeSprite *m_e[3];               // +0x40 no user known
     CFeSprite *m_medalsTexts[3];               // +0x4C (layer + 2)
     CFeSprite *m_eventsTexts[3];               // +0x58 (layer + 2)
-    const unsigned short *m_label[9];   // +0x64 the medals won, [region * 3 + MEDALS_]
-    const unsigned short *m_value[9];   // +0x88 "/" and the number of events, the same way
+    const unsigned short *m_medalsStrings[9];   // +0x64 the medals won, [region * 3 + MEDALS_]
+    const unsigned short *m_eventsStrings[9];   // +0x88 "/" and the number of events, the same way
     CFeSprite *m_title;              // +0xAC (layer + 2)
     char          m_padB0[0xD4 - 0xB0];
     int           m_current;            // +0xD4

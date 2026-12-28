@@ -38,7 +38,7 @@ struct CCollidingPair
 {
     CVec4        m_pos;                 // +0x00
     char         pad10[0x20 - 0x10];
-    float        m_t;                   // +0x20 how hard: the impulse, no time
+    float        m_impulse;                   // +0x20 how hard the hit was
     CCollidingSlot *m_a;                   // +0x24
     CCollidingSlot *m_b;                   // +0x28
 };
@@ -76,7 +76,7 @@ struct SPartCueWindow                   // 0x20 bytes
     float min, max;                     // +0x00
     float minVolume, maxVolume;         // +0x08
     float minPitch, maxPitch;           // +0x10
-    float flaggedVolume, plainVolume;   // +0x18 when the part hits the world, and when it hits a car or a prop
+    float worldVolume, objectVolume;   // +0x18 when the part hits the world, and when it hits a car or a prop
 };
 
 // The payload sounds' tuning ("Max/Min Impulse", "Max/Min Volume", registered by LoadTuningDefaults): the volume fades
@@ -129,16 +129,16 @@ struct CTrackAudio
     int           m_randA;                  // +0x520 the random number generator of these sounds
     int           m_randB;                  // +0x524
     // Tuning of the two layers of a CLayeredLoop (layeredloop.cpp reads these as globals of its own).
-    float         m_loopFadeInEnd[2];       // +0x528
-    float         m_loopFadeInStart[2];     // +0x530
-    float         m_loopBendEnd[2];         // +0x538
-    float         m_loopBendStart[2];       // +0x540
+    float         m_loopPitchEndSpeed[2];       // +0x528
+    float         m_loopPitchStartSpeed[2];     // +0x530
+    float         m_loopGainEndSpeed[2];         // +0x538
+    float         m_loopGainStartSpeed[2];       // +0x540
     float         m_loopPitchMax[2];        // +0x548
     float         m_loopPitchMin[2];        // +0x550
     float         m_loopGainMax[2];         // +0x558
     float         m_loopGainMin[2];         // +0x560
-    float         m_loopFadeOutGain[2];     // +0x568
-    float         m_loopFadeInGain[2];      // +0x570
+    float         m_loopNormalGain[2];     // +0x568
+    float         m_loopCrashGain[2];      // +0x570
     char          pad578[0x594 - 0x578];
     float         m_594;                    // +0x594 written, never read
     // The three glass cues, each a window as in SCueWindow.
@@ -346,11 +346,11 @@ struct CStreamVoice
     char          m_path[0x100];        // +0x000 the file it plays
     char          pad100[0x130 - 0x100];
     void         *m_table;              // +0x130 a record of 0x38 bytes for each piece of the memory it reads into
-    int           m_slotId;                // +0x134
+    int           m_memory;                // +0x134
     int           m_memorySize;         // +0x138
     int           m_numPieces;          // +0x13C
     int           m_numVoices;          // +0x140
-    int           m_mixers[2];          // +0x144 RenderWare Audio's objects behind m_voices
+    int           m_mixDescs[2];          // +0x144 RenderWare Audio's objects behind m_voices
     int           m_voices[2];          // +0x14C
     int           m_outs[2];            // +0x154
     float         m_levels[2];          // +0x15C volumes of the stream's voices

@@ -2,7 +2,7 @@
 #include "frontend/online/lobbyroom.h"
 #include "frontend/onscreenkeyboard.h"
 #include "core/conv.h"
-static volatile float s_kHelpTextSize[2]; extern const CVec2 kHelpTextSize(s_kHelpTextSize[0], s_kHelpTextSize[1]); static volatile float s_kHelpBoxSize[2]; extern const CVec2 kHelpBoxSize(s_kHelpBoxSize[0], s_kHelpBoxSize[1]); static volatile float s_kHelpBoxPivot[2]; extern const CVec2 kHelpBoxPivot(s_kHelpBoxPivot[0], s_kHelpBoxPivot[1]); static volatile float s_kHelpBoxPosition[2]; extern const CVec2 kHelpBoxPosition(s_kHelpBoxPosition[0], s_kHelpBoxPosition[1]);
+static volatile float s_kHelpTextSize[2]; extern const CVec2 kTypingTextSize(s_kHelpTextSize[0], s_kHelpTextSize[1]); static volatile float s_kHelpBoxSize[2]; extern const CVec2 kTypingBoxSize(s_kHelpBoxSize[0], s_kHelpBoxSize[1]); static volatile float s_kHelpBoxPivot[2]; extern const CVec2 kTypingBoxPivot(s_kHelpBoxPivot[0], s_kHelpBoxPivot[1]); static volatile float s_kHelpBoxPosition[2]; extern const CVec2 kTypingBoxPosition(s_kHelpBoxPosition[0], s_kHelpBoxPosition[1]);
 void *volatile g_a80f0Escape[] = { 0 };
 static void (*volatile g_a80f0Clob)();
 static volatile int g_a80f0Sink[4];

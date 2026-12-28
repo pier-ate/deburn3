@@ -391,7 +391,7 @@ public:
 
     void Update();
     void Release();
-    void SubmitRanking();                  // 0xB4B10 (this=EAX; statkeys.cpp)
+    void SubmitRanking();                  // 0xB4B10 (this=EAX; lobbyerrorbox.cpp)
     __forceinline struct CB3FinishedScore &Result() { return *(struct CB3FinishedScore *)m_data; }  // +0x04 the player's score (score/scorestate.h)
     int &State() { return m_state; }
 private:
@@ -986,7 +986,7 @@ public:
 typedef char CheckSize_ProfileSavePage[sizeof(CB3MyBurnoutProfileSavePage) == 0x28 ? 1 : -1];
 
 // size <= 0x18
-// The car viewer among the rewards: the cars in a row, with the name of the selected one (screens/carviewer.cpp).
+// The car viewer among the rewards: the cars in a row, with the name of the selected one (screens/rewardscarpage.cpp).
 class CB3MyBurnoutRewardsCarPage : public CScreen
 {
 public:

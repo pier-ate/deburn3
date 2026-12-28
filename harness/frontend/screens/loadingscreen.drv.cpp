@@ -35,7 +35,7 @@ float g_feBackgroundWidth;
 CFeUVRect g_iconRects[16];
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_feBackgroundWidth
 // esc329: re-escaped g_feFade.m_loading (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_p19Escape2[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_white, &g_iconRects, &g_feRandom, &g_feFade.m_loading };
+void *volatile g_p19Escape2[] = { &g_feFade.m_texDict.m_rootNode, &g_feFade.m_white, &g_iconRects, &g_feRandom, &g_feFade.m_loading };
 // 0xBA990 Close: this=EAX.
 void CB3BackgroundComponent::Close() { g_ssSink[6] = m_layer; g_ssClob(); }
 // 0xB9D10 FadeTo and 0xBA1C0: this=ESI, t on the stack, ret 4.

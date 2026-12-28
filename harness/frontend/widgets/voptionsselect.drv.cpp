@@ -103,12 +103,12 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 ab, int c)
     return true;
 }
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_esc4C8c[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, &g_feFade.m_strings.m_next };
+void *volatile g_esc4C8c[] = { &g_feFade.m_texDict.m_rootNode, &g_feFade.m_texDict.m_layers, &g_feFade.m_strings.m_next };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink[12] = (int)spr; }
 #define FE_SETIMAGE_UV0_FREE            // i7t: SetItem 0xEF600 14 -> 11 (the pin made its uv local escape)
 #include "frontend/widgets/fe_setimage.h"
 CFeUVRect g_iconRects[24];
-void *volatile g_esc4C8b[] = { g_feSharedIconTextures, &g_feFade.m_selected, &g_feFade.m_highlight, g_iconRects };
+void *volatile g_esc4C8b[] = { g_feSharedIconTextures, &g_feFade.m_selected, &g_feFade.m_dimmed, g_iconRects };
 
 static __declspec(noinline) void ArrowCaller(int item, float x)
 {
@@ -134,8 +134,8 @@ const COption *volatile g_menuBody;
 extern "C" __declspec(dllexport) int HarnessEntry(int item, bool on, float t)
 {
     CB3VOptionsSelectComponent *w = &g_w4C8;
-    w->SetItemOn(item, 0);            // 0x7AC02: ecx=item, edx=this, push 0
-    w->SetSeparatorOn(item, on);        // 0x8E525
+    w->SetItemValue(item, 0);            // 0x7AC02: ecx=item, edx=this, push 0
+    w->SetYesNo(item, on);        // 0x8E525
     w->SetItemEnabled(item, on);        // 0x7983E: esi=this, al, edi
     BarCallerA(t);
     BarCallerB(t);

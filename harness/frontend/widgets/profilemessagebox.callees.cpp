@@ -51,7 +51,7 @@ bool CB3TableComponent::Prepare(bool panel, const CVec2 *anchor, const CVec2 *pi
     CVec2 pad(1.0f, 2.0f);
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     m_flags = 0;
     if (panel)
         m_flags = 1;

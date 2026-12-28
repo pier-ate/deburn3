@@ -1312,7 +1312,7 @@ symmetric header operator+. Every symmetric form scores 12.
 ## esc576: a field copied into a local, and sums of globals that only the data check sees (2026-11-07)
 
 **Read the field at each use instead of a once-read float local.** C_vt_003ABE64::Func_B4B10 0xB4B10
-(online/statkeys, 1441 bytes) sat at 3 for four escalations (esc185/esc317 classed it a register tie: the RSURVDIST
+(online/lobbyerrorbox, 1441 bytes) sat at 3 for four escalations (esc185/esc317 classed it a register tie: the RSURVDIST
 value at +0x6C sits in EBX in the game, EAX in ours; 20+ forms on `dist` itself). The permuter (`--gen mix`, 89 s)
 found the cause in the block BEFORE it: the best lap was `float lap = *(float *)(this + 0x40);` used in two compares and
 `(int)(lap * 1000.0f)`. Reading `*(float *)((char *)this + 0x40)` at each of the three uses (no local) gives
@@ -1363,7 +1363,7 @@ Report docs/research/batches/esc578.txt; scratch build/agent_esc578/.
    (0x39CB90 = 0x72231F97E86ADBC0 = 0x14D8A0's id). `check()` now reports such operands as STATIC (information):
    read-only, past a named object, with the game's non-zero 4 bytes. The 17 MATCHes left at LOW are the same
    placement artefact for writable statics or zero/pointer values (gamemodes/crashmode 0x25500's g_25500_s0..guard,
-   net/votecount's s_players, environment's g_envEu*, kNearBands's `[eax*4 + array-4]` displacement in 0x105FC0).
+   net/redteamcount's s_players, environment's g_envEu*, kNearBands's `[eax*4 + array-4]` displacement in 0x105FC0).
    NONMATCHING: ORDER in 44 functions, WRONG in 75, ORDER? 121, ALIGN 23, LOW 67. Most WRONG rows are still
    mis-paired rows (0x171E30's kAISteerGainA/B: the game's arm order B, A, A, B is ours too; 0x1A6B40's horn table
    is a stand-in with other values; 0x13FE10's "Lap/Touch Message Volume" exist in the source). Read a WRONG row

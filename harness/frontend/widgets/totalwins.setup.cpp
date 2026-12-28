@@ -16,7 +16,7 @@ float            g_hudGridTop;
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
 // h6w: &g_textBank escaped again, as in the whole-program link (0xCD350 8 -> MATCH; esc567 had dropped it for 74 -> 68
 // while the source was still wrong).
-void *volatile g_stEscape[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_white, &g_feFade.m_strings.m_next, &g_textBank };
+void *volatile g_stEscape[] = { &g_feFade.m_texDict.m_rootNode, &g_feFade.m_white, &g_feFade.m_strings.m_next, &g_textBank };
 
 void DrawSplitBar(CHudSprite *spr, void *ctx) { g_stSink[2] = (int)spr; }
 

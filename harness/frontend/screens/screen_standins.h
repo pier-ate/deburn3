@@ -20,7 +20,7 @@
 //   SS_CA090      0xCA090 CB3HelpBarComponent::SetHelp (this=EAX, help=EBX, width=XMM0, 2 stack, ret 8)
 //   SS_FINDVEHICLE 0x157720 FindCrashEventIndex (cdecl)
 //   SS_CDDD0      0xCDDD0 CB3OnScreenKeyboardComponent::Show (this=ECX, show=AL, arg on the stack, ret 4)
-//   SS_F0CB0      0xF0CB0 CB3VOptionsSelectComponent::SetItemOn (this=EDX, item=ECX, on on the stack, ret 4)
+//   SS_F0CB0      0xF0CB0 CB3VOptionsSelectComponent::SetItemValue (this=EDX, item=ECX, on on the stack, ret 4)
 //   SS_ALLOC      0x1C6850 CFeTexDict::Alloc (this=ECX, layer=EAX, parent on the stack, ret 4)
 //   SS_SETUPRECT  0x1C18A0 CFeSpriteDef::SetupRect (this on the stack, size=ECX, pivot=EDX,
 //                 anchor=ESI, colour on the stack, ret 8)
@@ -121,11 +121,11 @@ void CB3OnScreenKeyboardComponent::Show(bool show, int arg)
 #endif
 
 #ifdef SS_F0CB0
-// 0xF0CB0 CB3VOptionsSelectComponent::SetItemOn: this=EDX, item=ECX, on on the stack, ret 4 (a pinned __fastcall
+// 0xF0CB0 CB3VOptionsSelectComponent::SetItemValue: this=EDX, item=ECX, on on the stack, ret 4 (a pinned __fastcall
 // takes item and this first, which homes them in ECX and EDX).
 static void __fastcall SsSinkFast2(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast2);
-void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
+void CB3VOptionsSelectComponent::SetItemValue(int item, int on)
 {
     CONV_STACK(on);
     SsSinkFast2(item, (int)this);

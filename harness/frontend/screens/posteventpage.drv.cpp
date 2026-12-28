@@ -49,7 +49,7 @@ void UpdateOnlineScreen(CB3OnlineCrashResultsPage *screen, CPad *player)
 }
 
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
-bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[2] = m_numPlayers; g_ssSink[3] = m_localPlayerId; return m_isHost; }
+bool CNetSession::IsGameOwner() { g_ssClob(); g_ssSink[2] = m_numPlayers; g_ssSink[3] = m_localPlayerId; return m_onlineStage; }
 // 0x2B220 MarkPlayersPending4, 0xFEEE0 NetAllPlayersFinished (no arguments, calls out).
 void MarkPlayersPending4() { g_ssClob(); g_ssSink[24] = 4; }
 bool NetAllPlayersFinished() { g_ssClob(); g_ssSink[25] = 1; return g_ssSink[26] != 0; }

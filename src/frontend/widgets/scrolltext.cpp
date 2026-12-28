@@ -109,7 +109,7 @@ bool CB3PageTextComponent::Setup(const CVec2f *pos, const CVec2f *size, const un
     CONV_STACK(mode);
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     CGt2dFrame *clip = FeAddChildInline(root);
     m_clip = (CFeSpriteDef *)clip;
     FeResetRect(m_clip);
@@ -226,7 +226,7 @@ bool CB3PageTextComponent::ScrollUp()
 // Puts the bar on the current line; makes it first if there is none.
 void CB3PageTextComponent::PlaceCursor()
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     if (!m_cursor)
         m_cursor = g_feFade.m_texDict.Alloc(root, m_layer + 1);
     CFeSpriteDef *frame = m_frame;

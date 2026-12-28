@@ -418,7 +418,7 @@ void CB3PostEventPage::Update()
             g_widgetMgr.m_heading.m_newText = view->m_caption;
             g_widgetMgr.m_helpBar.Release();
         }
-        g_widgetMgr.m_vSelect.m_glowFading = view->m_loadingShown;
+        g_widgetMgr.m_vSelect.m_menuFadingOut = view->m_loadingShown;
     }
     if (view->m_loadingShown)
         return;

@@ -230,7 +230,7 @@ void CB3AwardTextComponent::BuildTexts()
     int carName = TEXT_NONE;
     int line1 = TEXT_NONE;
     int line2 = TEXT_NONE;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     switch (m_mode) {
     case CB3MoviePage::KIND_TAKEDOWN_TARGET:    // a takedown trophy
         line1 = TEXT_YOU_WON_A_TAKEDOWN_TROPHY;

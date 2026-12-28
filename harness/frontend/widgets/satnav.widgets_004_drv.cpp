@@ -1,14 +1,14 @@
 // Harness driver for src/frontend/widgets/widgets_004.cpp (0xE21D0 PrevEntry).
 #include "widget_standins.h"
 #include "assets/events.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "frontend/randomunlock.h"
 // IsOnCourse / IsEventOnCourse stand-ins, g_unlocked / g_eventUnlocked, g_trackVariants storage
 // and the real CgsIDToString (shared with CB3SatNavComponent's 0xD80E0 case).
 // Stand-ins for src/frontend/widgets/satnav.cpp 0xD80E0 (p384_fron): IsOnCourse (region=EAX, entry=ECX,
 // course on the stack), FindCrashEventChallenge, the real events.cpp and the const tables the loops read (raw storage keeps the loads).
 #include "frontend/satnav.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"
 #include "frontend/randomunlock.h"
 #include "common/pin.h"

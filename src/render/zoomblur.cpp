@@ -56,7 +56,7 @@ struct SScreenBlurVertex                // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DI
     float t[4][2];
 };
 
-static __forceinline void Mvp_BlurVertex(SScreenBlurVertex *v, float x, float y, DWORD diffuse)
+static __forceinline void SetBlurVertex(SScreenBlurVertex *v, float x, float y, DWORD diffuse)
 {
     v->x = x;
     v->y = y;
@@ -120,10 +120,10 @@ void DrawScreenBlur(const float *p)
     s.x = powf(s.x, -1.25f);
     s.y = powf(s.y, -1.25f);
     SetClampedBlurTap(v, 3, c, left, top, right, bottom, s, a, b, d, e);
-    Mvp_BlurVertex(&v[0], 0.0f, 0.0f, diffuse);
-    Mvp_BlurVertex(&v[1], (float)hw, 0.0f, diffuse);
-    Mvp_BlurVertex(&v[2], (float)hw, (float)hh, diffuse);
-    Mvp_BlurVertex(&v[3], 0.0f, (float)hh, diffuse);
+    SetBlurVertex(&v[0], 0.0f, 0.0f, diffuse);
+    SetBlurVertex(&v[1], (float)hw, 0.0f, diffuse);
+    SetBlurVertex(&v[2], (float)hw, (float)hh, diffuse);
+    SetBlurVertex(&v[3], 0.0f, (float)hh, diffuse);
     SetScreenBlurStates();
     // must stay on the stack, not constant tables
     __declspec(align(16)) float c0[4] = { 0.0f, 0.25f, 0.5f, 0.5f };

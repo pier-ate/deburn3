@@ -63,7 +63,7 @@ LOBBY_V(25) LOBBY_V(26) LOBBY_V(27) LOBBY_V(28) LOBBY_V(29) LOBBY_V(31) LOBBY_V(
 LOBBY_V(34) LOBBY_V(35) LOBBY_V(36) LOBBY_V(37) LOBBY_V(38) LOBBY_V(39) LOBBY_V(40)
 int  CLobbyClient::GetPlayerInLobby(int index, PlayerListCb cb, void *ctx) { g_lib(117 + index); return (int)cb + (int)ctx; }
 int  CLobbyClient::ForAllGames(int a, int b, int c, LobbyGameListCb cb, void *ctx) { g_lib(115 + a + b + c); return (int)cb + (int)ctx; }
-int  CLobbyClient::GetLobbyStatus() { return m_error ? m_error : m_busy; }
+int  CLobbyClient::GetLobbyStatus() { return m_loginState ? m_loginState : m_busy; }
 int  CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return m_lastError; }   // m30: original (0x1BBB70) contains asm
 bool CLobbyClient::IsGameOwner() { return strcmp(m_game->m_owner, m_userName) == 0; }
 

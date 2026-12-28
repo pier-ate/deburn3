@@ -1,6 +1,6 @@
 // Draws the meshes of a car model: lighting constants, render states, and each part of a mesh with its texture and shader.
-// DrawModelAtLod 0x303D0 in carmodel.cpp is the main caller. The names with "Blur" are ours and mislead: a "blur set" is
-// a mesh of the model, a "blur part" one of its pieces with one material.
+// DrawModelAtLod 0x303D0 in carmodel.cpp is the main caller. The remaining names with "Blur" are ours and
+// mislead: nothing here blurs.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -55,8 +55,8 @@ const float krRefractionNone    = 1.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants63(float r) { return r * krRefractionVacuum + r * krRefractionAir + r * krRefractionDiamond + r * krRefractionGlass + r * krRefractionWater + r * krRefractionNone; }
 
-void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, unsigned short lampsOn);   // 0x31AB0
-float g_blurConst = 0.0f;                                                       // 0x004A1CF4
+void __stdcall DrawPart(CGraphicsManager *gm, SCarMeshPart *part, unsigned short lampsOn);   // 0x31AB0
+float g_carShine = 0.0f;                                                       // 0x004A1CF4
 void Flush2D();                                                                 // 0x1C69C0
 
 #define g_padTime IN_OBJECT(g_game, 0x7060, float *)  // 0x004AE200
@@ -86,14 +86,14 @@ static inline void InitBlurViewTail(SBlurView *view)
 extern const char *g_globalFontName;                                            // 0x003C84C8 "GlobalFont"
 extern const char *g_headFontName;                                              // 0x003C84CC "HeadFont"
 extern DWORD g_debugVertexShader;                                               // 0x00460764
-extern const DWORD g_blurVSDecl[];                                              // 0x00387CD4
+extern const DWORD g_debugVSDecl[];                                              // 0x00387CD4
 extern bool g_blurEffectsOn;                                                    // 0x004A1D28
 void Flush2D();                         // 0x001C69C0
 
 // FUNCTION: 0x000300a0
 // The state of a mesh's glass (EGlassState): cracked glass gets its texture and is half opaque, smashed glass 0.6, whole glass has
 // its own opacity.
-void SetPartMode(SBlurSet *s, int mode)
+void SetPartMode(SCarMesh *s, int mode)
 {
     signed char c = s->cur;
     if (c < 0)
@@ -116,16 +116,16 @@ void SetPartMode(SBlurSet *s, int mode)
 
 // FUNCTION: 0x00030120
 // Turns the file offsets of a freshly loaded set into pointers.
-void SBlurSet::Relocate()
+void SCarMesh::Relocate()
 {
     partsOff += (int)this;
     for (int i = 0; i < count; i++) {
-        SBlurPart *e = (SBlurPart *)((char *)parts + i * 0x1c);
+        SCarMeshPart *e = (SCarMeshPart *)((char *)parts + i * 0x1c);
         e->off_c += (int)e;
     }
 }
 
-// 0x45BB20..0x45BB8C: constant block written by ResetBlurSlotTable.
+// 0x45BB20..0x45BB8C: constant block written by ResetModelDrawState.
 extern int   g_blurTabA;                                // 0x0045BB20
 extern int   g_blurTabB;                                // 0x0045BB24
 extern float g_blurLevelLo[8];                          // 0x0045BB28
@@ -144,7 +144,7 @@ static __forceinline void SetRenderStateInline(RwUInt32 state, RwUInt32 value)
     }
     g_rwXbRenderState[state] = value;
 }
-void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
+void __stdcall SetMeshLightAndStreams(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
 
 // FUNCTION: 0x00031330
 HEADER_INLINE(CVec4 TransformDirection(const CMatrix &m, const CVec4 &p))
@@ -152,9 +152,9 @@ HEADER_INLINE(CVec4 TransformDirection(const CMatrix &m, const CVec4 &p))
 
 // FUNCTION: 0x000313a0
 // Sets state `id` of texture stage `slot` in the cache of RenderWare's Xbox driver (RwXbSetStageState): queues it once and
-// records its value. The "Blur" in the name is ours and wrong.
+// records its value. g_blurSlot.. are the driver's own arrays (g_rwXbStageState.. in rw/rwcore.h); they have nothing to do with blur.
 // Must stay `extern inline`: its callers in lensflare.cpp then assume that it changes every register, as in the game.
-extern inline void BlurSlotSet(int slot, int id, int value)
+extern inline void SetCarStageState(int slot, int id, int value)
 {
     if (!g_blurSlotQueued[slot + id * 4]) {
         int n = g_blurSlotCount[slot];
@@ -167,7 +167,7 @@ extern inline void BlurSlotSet(int slot, int id, int value)
 // FUNCTION: 0x000313e0
 // Builds the symmetric 4x4 matrix of an order-2 spherical-harmonic irradiance fit (Ramamoorthi and
 // Hanrahan's constants) from nine coefficients; returns `out`.
-CMatrix *BuildBlurMatrix(CMatrix *out, const void *shCoefficients)
+CMatrix *BuildIrradianceMatrix(CMatrix *out, const void *shCoefficients)
 {
     const float *L = (const float *) shCoefficients;
     CVec4 unused;
@@ -229,11 +229,11 @@ void __stdcall PrepareTrafficView(char *car, char *carDamage)
 // Prepares a mesh for drawing: its light (the matrix from the source's nine coefficients, scaled by `scale`) goes to shader
 // constant 0x60, and the object's two vertex buffers are bound to streams 0 and 1.
 // The copy t and the rows scaled from the last to the first must stay.
-void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale)
+void __stdcall SetMeshLightAndStreams(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale)
 {
     CMatrix m;
-    g_blurConst = constant;
-    const CMatrix *p = BuildBlurMatrix(&m, ((const SCarDefinition *)src)->light);
+    g_carShine = constant;
+    const CMatrix *p = BuildIrradianceMatrix(&m, ((const SCarDefinition *)src)->light);
     CMatrix t;
     t = *p;
     CVec4 r3 = t.row[3] * scale;
@@ -245,8 +245,8 @@ void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, 
     m.row[2].v = r2.v;
     m.row[3].v = r3.v;
     D3DDevice_SetVertexShaderConstant4(0x60, &m);
-    D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&((SModelBlurFile *)geo)->blob[0], 0x18);
-    D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)&((SModelBlurFile *)geo)->blob[1], 8);
+    D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&((SCarModelLod *)geo)->blob[0], 0x18);
+    D3DDevice_SetStreamSource(1, (D3DVertexBuffer *)&((SCarModelLod *)geo)->blob[1], 8);
 }
 
 extern void *g_blurStageTex;                            // 0x004D6C00
@@ -303,7 +303,7 @@ void EndVehicleRendering()
 // FUNCTION: 0x00031920
 // The mesh's place in the world goes (w column forced to 0,0,0,1) to vertex constant 0x74, and its product with the graphics
 // manager's view and projection matrix (+0x580) to 0x70, both transposed.
-void SetBlurConstants(const CMatrix *placement)
+void SetPlacementConstants(const CMatrix *placement)
 {
     float world[16];
     world[0] = placement->row[0].x;  world[1] = placement->row[0].y;  world[2] = placement->row[0].z;  world[3] = 0.0f;
@@ -326,7 +326,7 @@ void RwXbSetRenderStateOOL(unsigned state, unsigned value);                     
 // car's lamps that are on (SCarDefinition::lights without its two low bits): a part with one of these bits in its mask is a
 // lamp that is lit now. Parts with a bit of 0x300 are drawn twice: first with the opacity part->f4 (the glass itself), then
 // with a reflection.
-void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short lampsOn)
+void __stdcall DrawPart(CGraphicsManager *gmObj, SCarMeshPart *part, unsigned short lampsOn)
 {
     SModelDrawState *state = (SModelDrawState *)gmObj;
     CTexture *tex = state->textures[part->mode];
@@ -341,7 +341,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
         RwXbSetPixelShader(g_graphicsManager.m_carPassMaskFCPS);
     } else {
         // The constants of the reflecting parts, from the paint's levels or the glass's: vertex shader 0x6F, pixel shader 0xE
-        // (the colour of the light, and a level in w), 0xF (two levels) and 3 (how much this car shines, see SetBlurGeometry).
+        // (the colour of the light, and a level in w), 0xF (two levels) and 3 (how much this car shines, see SetMeshLightAndStreams).
         CVec4 lightAndLevel, glassColour, shine, vertexConst;
         {
             CVec4 light = g_environment.m_lightColour;
@@ -379,7 +379,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
             glassColour.z = 0.0f;
             glassColour.w = part->f4;
             SetRenderStateInline(D3DRS_ALPHABLENDENABLE, TRUE);
-            BlurSlotSet(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_ENABLE);
+            SetCarStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_ENABLE);
             RwXbSetPixelShader(g_graphicsManager.m_carGlassPS);
             D3DDevice_SetPixelShaderConstant(0xD, &glassColour, 1);
             LightDraw(D3DPT_TRIANGLESTRIP, (unsigned short)part->f10, part->off_c);
@@ -402,7 +402,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
         shine.x = 0.0f;
         shine.y = 0.0f;
         shine.z = 0.0f;
-        shine.w = g_blurConst;
+        shine.w = g_carShine;
         D3DDevice_SetPixelShaderConstant(3, &shine, 1);
     }
     LightDraw(D3DPT_TRIANGLESTRIP, (unsigned short)part->f10, part->off_c);
@@ -410,12 +410,12 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
 
 // FUNCTION: 0x00031e10
 // Draws every part of the set whose pass mask intersects `mask`.
-void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *placement, SBlurSet *set,
+void __stdcall DrawMeshParts(CGraphicsManager *gm, int unused1, const CMatrix *placement, SCarMesh *set,
                              float unused2, unsigned short mask, unsigned short lampsOn)
 {
     CONV_STACK(unused1);
     CONV_STACK(unused2);
-    SetBlurConstants(placement);
+    SetPlacementConstants(placement);
     RwXbSetVertexShader(g_graphicsManager.m_carVS);
     for (int i = 0; i < set->count; i++) {
         if ((set->parts[i].mask & mask) != 0)
@@ -427,13 +427,13 @@ void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *p
 // Draws the parts of a set that intersect `partMask` with a palette of `matrixCount` matrices: each matrix is transposed and its
 // first three rows go to vertex constants 0xA7.., then constants 0xA4..0xA6 get an identity 3x4. (The library adds 0x60 to
 // the numbers below.)
-void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *placement, int matrixCount, SBlurSet *set,
+void __stdcall DrawMeshPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *placement, int matrixCount, SCarMesh *set,
                                     float unused2, unsigned short partMask, unsigned short lampsOn, const CMatrix *matrices)
 {
     CONV_STACK(unused1);
     CONV_STACK(unused2);
     CONV_STACK(set);
-    SetBlurConstants(placement);
+    SetPlacementConstants(placement);
     RwXbSetVertexShader(g_graphicsManager.m_carSkinnedVS);
     CVec4 palette[8 * 3];
     CVec4 transposed[4];

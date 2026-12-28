@@ -19,14 +19,14 @@ volatile int g_abSink;
 void *volatile g_abEscape;
 
 // RenderWare audio: cdecl library code outside LTCG (pointer arguments escape).
-extern "C" void RwSoundStop(RwSound *sound, int flags) { g_abEscape = sound; g_abSink = flags; g_abFp(); }
-extern "C" void RwSoundSetCallback(RwSound *sound, void *cb) { g_abEscape = sound; g_abEscape = cb; g_abFp(); g_abSink = 2; }
-PIN_FUNC(RwSoundStop);
-PIN_FUNC(RwSoundSetCallback);
-extern "C" void RwSoundStopHandle(void *h, int flags) { g_abEscape = h; g_abSink = flags; g_abFp(); g_abSink = 4; }
-extern "C" void RwSoundDetachHandle(void *h, int flags) { g_abEscape = h; g_abSink = flags; g_abFp(); g_abSink = 3; }
-PIN_FUNC(RwSoundStopHandle);
-PIN_FUNC(RwSoundDetachHandle);
+extern "C" void RwSoundPlay(RwSound *sound, int flags) { g_abEscape = sound; g_abSink = flags; g_abFp(); }
+extern "C" void RwSoundSetWave(RwSound *sound, void *cb) { g_abEscape = sound; g_abEscape = cb; g_abFp(); g_abSink = 2; }
+PIN_FUNC(RwSoundPlay);
+PIN_FUNC(RwSoundSetWave);
+extern "C" void RwVoicePlay(void *h, int flags) { g_abEscape = h; g_abSink = flags; g_abFp(); g_abSink = 4; }
+extern "C" void RwVoiceSetWave(void *h, int flags) { g_abEscape = h; g_abSink = flags; g_abFp(); g_abSink = 3; }
+PIN_FUNC(RwVoicePlay);
+PIN_FUNC(RwVoiceSetWave);
 
 // 0x148EE0 CVehicleSoundSet::Load (this=ECX, ret 0x10) is real (src); pinned to keep it thiscall.
 // (p562: now CVehicleSoundSet::LoadSet, virtual: no pin needed.)
@@ -43,7 +43,7 @@ static CVoice *PlayImpl(const CSoundParams *params, const CSoundPlayer *player)
     g_abFp();
     g_abSink = player->m_pad[4] + player->m_pad[5];
     g_abFp();
-    g_abSink = params->m_priority + player->m_pad[2];
+    g_abSink = params->m_group + player->m_pad[2];
     return (CVoice *)(params->m_sound + player->m_pad[3]);
 }
 CVoice *CSoundPlayer::Play(const CSoundParams *params) { return PlayImpl(params, this); }
@@ -66,8 +66,8 @@ CPoolStream *CVoiceSlotPool::AllocStream()
     return g_abStreamRet;
 }
 // 0x1F5A10 (cdecl, outside LTCG).
-extern "C" void RwVoiceSetChannelLevel(void *v, int ch, float l) { g_abEscape = v; g_abSink = ch; g_abEscape = (void *)(int)l; g_abFp(); }
-PIN_FUNC(RwVoiceSetChannelLevel);
+extern "C" void RwMixLevelsSet(void *v, int ch, float l) { g_abEscape = v; g_abSink = ch; g_abEscape = (void *)(int)l; g_abFp(); }
+PIN_FUNC(RwMixLevelsSet);
 
 // 0x1CCDD0: this=EAX, returns AL (a jump-table leaf over the voice state; clobbers ECX/EDX).
 // The real body (0x1CCDD0 jump-table leaf: touches EAX/ECX/EDX only, XMM untouched), so callers
@@ -172,7 +172,7 @@ void CVoice::SetParams(const CSoundParams *params)
     g_abEscapeSet = params;
     g_abSink = m_id + params->m_startSample;
     g_abFp();
-    g_abSink = m_id + params->m_priority + flags37;
+    g_abSink = m_id + params->m_group + flags37;
     g_abFp();
     g_abSink = params->m_startSample + m_id + (int)m_fadeA + (int)m_fadeB;
     for (int i = g_abLoop; i != 0; i = g_abLoop + i)

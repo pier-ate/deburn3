@@ -343,7 +343,7 @@ void CB3OnePlayerStage::Render()
     }
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
+    g_graphicsManager.m_currentBlurView = 0;
 }
 
 // FUNCTION: 0x0001a830

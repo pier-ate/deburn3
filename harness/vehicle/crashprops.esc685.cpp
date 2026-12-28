@@ -20,8 +20,8 @@ bool CB3Game::IsTeamCrashTwoPlayer()
         return true;
     return false;
 }
-// 0x40AE0 NormaliseLook (m on the stack, ret 4).
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_e685sink = (int)m; g_e685fp(); }
+// 0x40AE0 InvertRigid (m on the stack, ret 4).
+void __stdcall InvertRigid(CMatrix *m) { CONV_STACK(m); g_e685sink = (int)m; g_e685fp(); }
 
 // g_playerFlows 0x4CFB20 (2 x 0xC50; CB3PlayerCameraManager is polymorphic, so raw storage).
 extern "C" char g_playerFlowsStorage[0x18A0];

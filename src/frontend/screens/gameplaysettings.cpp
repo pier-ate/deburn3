@@ -128,7 +128,7 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
                     return;
                 }
                 g_sfx.m_backStarted = true;
-                if (g_sfx.m_enabled) {
+                if (g_sfx.m_inGame) {
                     g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 } else {
                     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -144,12 +144,12 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
         {
             char &takedownCamera = ((char *) & g_options)[0x3B];
             takedownCamera = (1 != takedownCamera);
-            g_widgetMgr.m_vOptionsSelect.SetItemOn(v->m_list.pos, (int)takedownCamera);
+            g_widgetMgr.m_vOptionsSelect.SetItemValue(v->m_list.pos, (int)takedownCamera);
             break;
         }
     case ROW_IMPACT_TIME :
         g_autoImpactTime = !g_autoImpactTime;
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(v->m_list.pos, (int)(*(char *)&g_autoImpactTime != 0));
+        g_widgetMgr.m_vOptionsSelect.SetItemValue(v->m_list.pos, (int)(*(char *)&g_autoImpactTime != 0));
         break;
     }
     g_sfx.PlayVertical();

@@ -19,7 +19,7 @@ void PortRenderOnlyFrame()
     g_eaTraxDisplay.Render();
     RwObjectRelease(*reinterpret_cast<int *>(reinterpret_cast<char *>(g_graphicsManager.m_currentView) + 0x58));
     g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
+    g_graphicsManager.m_currentBlurView = 0;
     g_graphicsManager.m_feClearedFlag = false;
     RwCameraSetup(g_graphicsManager.m_rwCamera, 0, 1);
 }

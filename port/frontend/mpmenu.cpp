@@ -16,7 +16,7 @@
 //   the notice flag set while the merged menu is up; whether the notice is still due is kept in s_noticeDue and the
 //   ONLINE row shows it, as XBOX LIVE did.
 // - MULTIPLAYER opens the choice screen (CMpChoiceScreen below): the MULTIPLAYER heading (style 0xE with the game's
-//   MULTIPLAYER logo: FeTitleEventTextId 0xC8710 gives 4 for its multiplayer screens), the caption SELECT OPTION
+//   MULTIPLAYER logo: FeTitleMenuNameId 0xC8710 gives 4 for its multiplayer screens), the caption SELECT OPTION
 //   (0xC9), a two-row list (LOCAL: a port string; ONLINE: the game's 0x1C0) with the main menu's help lines for the
 //   two original rows (0xD6 RACE OR CRASH AGAINST ANOTHER PLAYER, 0xD7 PLAY BURNOUT 3 ONLINE), the Back / Select
 //   prompt bar (0x105, as Driver Details > SETTINGS) and the fader. A leaves through the fade with code 0 and
@@ -180,7 +180,7 @@ void CMpChoiceScreen::Open(int cursor)
     m_help[CHOICE_LOCAL] = g_textBank->strings[0x358 / 4];       // RACE OR CRASH AGAINST ANOTHER PLAYER
     m_help[CHOICE_ONLINE] = g_textBank->strings[0x35C / 4];      // PLAY BURNOUT 3 ONLINE
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, 480.0f, false);
-    // the heading as the game's multiplayer screens draw it: style 0xE, whose left-hand logo FeTitleEventTextId
+    // the heading as the game's multiplayer screens draw it: style 0xE, whose left-hand logo FeTitleMenuNameId
     // 0xC8710 picks by the current screen (4 = MULTIPLAYER for g_screenMgr+0x2A08, 0x55BD98): asked as that screen
     void *self = g_feFade.m_screen;
     g_feFade.m_screen = (char *)&g_screenMgr + 0x2A08;

@@ -85,7 +85,7 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
     g_ssSink[2] = ((volatile int *)this)[2];
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 void CB3PartyCrashSetupPage::Release() { g_ssClob(); }
 void CB3MyBurnoutTrainingPage::Release() { g_ssClob2(); }
 

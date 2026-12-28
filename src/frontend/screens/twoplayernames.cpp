@@ -165,7 +165,7 @@ void CB3MultiplayerNamesPage::Update()
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            keyboard.PressKey(keyboard.m_page);
+            keyboard.PressKey(keyboard.m_selectedKey);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -293,7 +293,7 @@ void CB3MultiplayerNamesPage::StoreName()
         if (length <= 0)
             return;
         WStrNCpy(m_names[0], g_widgetMgr.m_onScreenKeyboard.m_text, NAME_CAPACITY);
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(0, false);
+        g_widgetMgr.m_vOptionsSelect.SetItemValue(0, false);
         m_keyboard = KEYBOARD_HIDDEN;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         return;
@@ -305,7 +305,7 @@ void CB3MultiplayerNamesPage::StoreName()
         if (length <= 0)
             return;
         WStrNCpy(m_names[1], g_widgetMgr.m_onScreenKeyboard.m_text, NAME_CAPACITY);
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(1, false);
+        g_widgetMgr.m_vOptionsSelect.SetItemValue(1, false);
         m_keyboard = KEYBOARD_HIDDEN;
         g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
         return;

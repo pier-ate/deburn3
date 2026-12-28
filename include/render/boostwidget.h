@@ -10,9 +10,9 @@
 // One flame particle (0x20 bytes); time -9999 = unused.
 struct CBoostFlameParticle
 {
-    float pos[4];                       // +0x00 the place in bar sizes, then the speed (per second)
+    float posVel[4];                       // +0x00 the place in bar sizes, then the speed (per second)
     float time;                         // +0x10 clock at its birth
-    float _pad14[3];                    // +0x14 turning speed (radians per second), scale, alpha
+    float spinScaleAlpha[3];                    // +0x14 turning speed (radians per second), scale, alpha
 };
 
 // CBoostFlames::m_barState[2]: which animation of the bar is running.

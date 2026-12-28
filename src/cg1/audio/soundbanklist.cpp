@@ -52,12 +52,12 @@ struct SBankRaw
     char          pad000[0x370];
     char          name[0x28];           // +0x370 path, backslash separators
     void         *list;                 // +0x398 (CSoundBank::m_list)
-    void         *handle;               // +0x39C (CSoundBank::m_slotHandle) no handle: the address of its slot in audio memory
+    void         *slotAddress;               // +0x39C (CSoundBank::m_slotAddress) no handle: the address of its slot in audio memory
     int           size;                 // +0x3A0 the size argument
     int           state;                // +0x3A4 1 = empty, 2 = waiting for the file, 0x10 = being read, 0x100 = loaded
     unsigned char refs;                 // +0x3A8
     char          pad3a9;
-    char          flag;                 // +0x3AA the load flags argument: not 0 = FindSound looks into this bank
+    char          searched;                 // +0x3AA the load flags argument: not 0 = FindSound looks into this bank
     bool          loaded;               // +0x3AB
 };
 bool __stdcall BankRead(const char *name, int slot, SBankOwner *owner, SBankRaw *bank, int size);
@@ -77,7 +77,7 @@ bool CBankSlots::Layout(int base)
         origin = base;
     int offset = origin;
     for (int i = 0; i < m_count; i++) {
-        m_slots[i].m_loaded = false;
+        m_slots[i].m_used = false;
         m_slots[i].m_address = offset;
         offset += m_slots[i].m_size;
     }
@@ -115,7 +115,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
             bank->loaded = BankRead(name, 0, (SBankOwner *)list->m_loader, bank, size);
         if (!bank->loaded)
             return 0;
-        bank->flag = (char)flags;
+        bank->searched = (char)flags;
         return bank;
     }
     for (SBankNode *node = list->m_used; node; node = node->next) {
@@ -160,7 +160,7 @@ void CSoundBankList::Unload(void *bank)
         b->m_refs = refs - 1;
         return;
     }
-    address = b->m_slotHandle;
+    address = b->m_slotAddress;
     b->Unload();
     ((CBankSlots *)this)->Unmark((int)address);
     CBankSlots *list = (CBankSlots *)this;
@@ -183,13 +183,13 @@ void CSoundBankList::Unload(void *bank)
 
 // FUNCTION: 0x001c9e50 ?FindSound@CSoundBankList@@QAEPAUCSound@@PB_KH@Z
 // Looks a sound up in the banks that were loaded with a flag, the last one loaded first. The pointer to the bank must be taken
-// first and `flag` read through it.
+// first and `searched` read through it.
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 {
     CONV_STACK(flags);
     for (SBankNode *node = ((CBankSlots *)this)->m_used; node; node = node->next) {
         SBankRaw *b = (SBankRaw *)&node->bank;
-        if (*(bool *)&b->flag) {
+        if (*(bool *)&b->searched) {
             CSound *sound = FindBankSound(b, id, flags);
             if (sound)
                 return sound;
@@ -203,8 +203,8 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 int CBankSlots::Mark(int size)
 {
     for (int i = 0; i < m_count; i++) {
-        if (m_slots[i].m_size == size && !m_slots[i].m_loaded) {
-            m_slots[i].m_loaded = true;
+        if (m_slots[i].m_size == size && !m_slots[i].m_used) {
+            m_slots[i].m_used = true;
             return m_slots[i].m_address;
         }
     }
@@ -215,8 +215,8 @@ int CBankSlots::Mark(int size)
 void CBankSlots::Unmark(int address)
 {
     for (int i = 0; i < m_count; i++) {
-        if (m_slots[i].m_address == address && m_slots[i].m_loaded) {
-            m_slots[i].m_loaded = false;
+        if (m_slots[i].m_address == address && m_slots[i].m_used) {
+            m_slots[i].m_used = false;
             return;
         }
     }

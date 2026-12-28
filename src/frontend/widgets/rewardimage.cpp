@@ -62,13 +62,13 @@ extern const int g_signatureTextIds[];      // 0x0039E978 (hud/letterboxwidget.h
 // The texts per kind, for rewards the player has and (Help, Off) has not.
 extern const int g_headlineTextIds[];    // 0x0039DDF0
 extern const int g_postcardTextIds[];    // 0x0039E8F8
-extern const int g_modeTextIdsOff1[];   // 0x0039E8D0 of the postcards
+extern const int g_postcardHelpTextIds[];   // 0x0039E8D0 of the postcards
 extern const int g_signatureHelpTextIds[];   // 0x0039E9C8
 extern const int g_takedownTargetTextIds[];      // 0x0039FB60 (shared by both)
 
 // FUNCTION: 0x000d6160
 // The text for reward `index` of a kind (FEICONKIND_) when the player has it. There is no default case, as in the game.
-const unsigned short *ModeTextOn(int index, int kind)
+const unsigned short *RewardTextWon(int index, int kind)
 {
     const unsigned short *text;
     switch (kind) {
@@ -83,14 +83,14 @@ const unsigned short *ModeTextOn(int index, int kind)
 // FUNCTION: 0x000d61e0
 // The text while the player does not have it. For a headline that is one of the texts made by BuildMilestoneTexts. For
 // other kinds the result has no meaning; the code at the end must stay.
-const unsigned short * __stdcall ModeTextOff(int index, int kind, CB3RewardImageComponent *widget)
+const unsigned short * __stdcall RewardTextNotWon(int index, int kind, CB3RewardImageComponent *widget)
 {
     CONV_STACK(widget);
     switch (kind) {
     case FEICONKIND_HEADLINE:
         return widget->m_milestoneTexts[index];
     case FEICONKIND_POSTCARD:
-        return g_textBank->strings[g_modeTextIdsOff1[index]];
+        return g_textBank->strings[g_postcardHelpTextIds[index]];
     case FEICONKIND_SIGNATURE:
         return g_textBank->strings[g_signatureHelpTextIds[index]];
     case FEICONKIND_SKILL:
@@ -145,7 +145,7 @@ bool CB3RewardImageComponent::ShowReward(int inMiddle, int index, int dark, int 
     BuildMilestoneTextsW(this);
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     CVec2 pos;
     // where it goes
     if (inMiddle == 0) {

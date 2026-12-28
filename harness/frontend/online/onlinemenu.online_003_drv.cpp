@@ -4,7 +4,7 @@
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
-void *volatile g_escape57C390[] = { &g_numFriends };    // esc286: the game reads it after item 4's stores
+void *volatile g_escape57C390[] = { &g_numRecentPlayers };    // esc286: the game reads it after item 4's stores
 #define ONL_WIDGETS
 #define ONL_SHOW_C6690
 #define ONL_SETUP_F0EA0

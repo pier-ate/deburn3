@@ -10,7 +10,7 @@
 
 float g_feScrollAnchor; 
 
-void *volatile g_onl8330Escape[] = { &g_feFade.m_black, &g_feScrollAnchor, &g_feFade.m_texDict.m_textureId };
+void *volatile g_onl8330Escape[] = { &g_feFade.m_black, &g_feScrollAnchor, &g_feFade.m_texDict.m_rootNode };
 static void (*volatile g_onl8330Clob)();
 static volatile int g_onl8330Sink[8];
 static CVec4 *volatile g_onl8330Aligned;

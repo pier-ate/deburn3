@@ -59,7 +59,7 @@
 // krIconSpan and krPictureMiddleYB are the width and the height of the car's picture, krValueRise the height of the list's texts.
 const float krCellTextHeight  = 20.0f;
 const float krTitleTextHeight = 20.0f;
-extern const wchar_t kNoOptionText[] = L"---";  // 0x00394570
+extern const wchar_t kNoValueText[] = L"---";  // 0x00394570
 
 const float krRowFade = krFadeLevel * (2.0f / 3.0f);                    // 0x0056F230 0.233333
 const float krIconSpan = krTilePixels * 7.0f;                           // 0x0056F208 112
@@ -72,10 +72,10 @@ inline float UnplacedConstants267(float r) { return r * krPopupWidth; }
 extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C the single help entry
 
-// FUNCTION: 0x000adfe0 ?OnlineListOpenOn@@YG_NPAXPBD@Z
+// FUNCTION: 0x000adfe0 ?OpenPlayerStats@@YG_NPAXPBD@Z
 // Opens the screen for the player `name`: menu ("stats", "continue"), help bar, button hints, "retrieving profile data", and
 // asks the server for the player's values; the prompt becomes an error message when that fails at once.
-bool __stdcall OnlineListOpenOn(void *screen, const char *name)
+bool __stdcall OpenPlayerStats(void *screen, const char *name)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
@@ -87,7 +87,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
     g_feFade.m_phase = CFeFade::PHASE_FADE_IN;
     CB3OnlinePlayerStatsPage *page = (CB3OnlinePlayerStatsPage *)screen;
     // Room for the texts: the six values of the summary, seven rows of value and caption, the player's name.
-    unsigned short **slots = page->m_buf;       // (the captions of the summary are texts of the bank)
+    unsigned short **slots = page->m_summaryTexts;       // (the captions of the summary are texts of the bank)
     int left = 6;
     do {
         unsigned short *text = g_feFade.m_strings.m_next;
@@ -95,7 +95,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
         *slots = text;
         slots++;
     } while (--left);
-    slots = page->m_text;               // slots[-0x95] below is m_other
+    slots = page->m_captionTexts;               // slots[-0x95] below is m_valueTexts
     left = 7;
     do {
         unsigned short *text = g_feFade.m_strings.m_next;
@@ -156,7 +156,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
             lobby->m_busy = true;
             lobby->m_requestDone = false;
             lobby->m_failed = false;
-            lobby->m_resultReady = false;
+            lobby->m_sessionDropped = false;
             lobby->m_lastError = 0;
             lobby->m_statsPending = true;
             status = lobby->GetLobbyStatus();
@@ -237,10 +237,10 @@ void CB3OnlinePlayerStatsPage::Update()
             // that of tracks, 0x24, themselves pass).
             if (m_favouriteCar < 0 || m_favouriteCar > 0x43)
                 m_favouriteCar = 0;
-            if (m_distanceCar < 0 || m_distanceCar > 0x43)
-                m_distanceCar = 0;
-            if (m_distanceTrack < 0 || m_distanceTrack > 0x24)
-                m_distanceTrack = 0;
+            if (m_driftCar < 0 || m_driftCar > 0x43)
+                m_driftCar = 0;
+            if (m_oncomingTrack < 0 || m_oncomingTrack > 0x24)
+                m_oncomingTrack = 0;
             ShowSummary();
             return;
         }
@@ -354,11 +354,11 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
     m_state = STATE_SUMMARY;
     // The captions and values.
     m_caption[0] = g_textBank->strings[TEXT_FAVORITE_CAR];
-    m_buf[0][0] = 0;
+    m_summaryTexts[0][0] = 0;
     m_caption[1] = g_textBank->strings[TEXT_DRIVER_NAME];
     {
         const UTF16 *src = m_name;
-        UTF16 *dst = m_buf[1];
+        UTF16 *dst = m_summaryTexts[1];
         *dst = *src;
         while (*src != 0) {
             src++;
@@ -367,13 +367,13 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         }
     }
     m_caption[2] = g_textBank->strings[TEXT_STAT_BURNOUT_POINTS];
-    FORMAT_SIGNED(m_buf[2], m_score);
+    FORMAT_SIGNED(m_summaryTexts[2], m_score);
     m_caption[3] = g_textBank->strings[TEXT_STAT_CRASH_DAMAGE];
-    FormatMoney(m_buf[3], m_crashDamage);
+    FormatMoney(m_summaryTexts[3], m_crashDamage);
     m_caption[4] = g_textBank->strings[TEXT_BOARD_TAKEDOWNS];
-    FORMAT_SIGNED(m_buf[4], m_takedowns);
+    FORMAT_SIGNED(m_summaryTexts[4], m_takedowns);
     m_caption[5] = g_textBank->strings[TEXT_STAT_EVENTS_COMPLETED];
-    StatTotalText(m_crashEventsCompleted + m_raceEventsCompleted, m_buf[5], g_textBank->strings[TEXT_N_OF_M], 0xAD);
+    StatTotalText(m_crashEventsCompleted + m_raceEventsCompleted, m_summaryTexts[5], g_textBank->strings[TEXT_N_OF_M], 0xAD);
     // The table: two columns, a tall first row for the car's picture.
     m_summaryGrid.rows = 6;
     m_summaryGrid.rowMetrics = m_summaryRowSizes;
@@ -404,7 +404,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
                 text = m_caption[i];
                 m_cells[i * 2 + j].pivot = CVec2(0.0f, 0.5f);
             } else {
-                text = m_buf[i];
+                text = m_summaryTexts[i];
                 m_cells[i * 2 + j].pivot = CVec2(1.0f, 0.5f);
             }
             m_cells[i * 2 + j].colour = g_feFade.colour;
@@ -427,7 +427,7 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         char name[13];
         m_titleMark.pos = CVec2(0.0f, 0.0f);
         m_titleMark.font = g_graphicsManager.m_font;
-        m_titleMark.scale = 1.0f;
+        m_titleMark.lineGap = 1.0f;
         m_titleMark.height = krTitleTextHeight;
         m_titleMark.firstLine = -1;
         m_titleMark.lastLine = -1;
@@ -470,14 +470,14 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         pivot.y = 0.0f;
         anchor.x = 256.0f;
         anchor.y = 96.0f;
-        g_widgetMgr.m_table.OpenHeadingAndBars(&m_summaryGrid, &anchor, &pivot, &size, m_numRows, m_sprites6);
+        g_widgetMgr.m_table.OpenHeadingAndBars(&m_summaryGrid, &anchor, &pivot, &size, m_numRows, m_summaryBars);
     }
 }
 
-// The same for the calls of FormatValue (all of them reach IntToWStr 0x1B2EF0 or WStrFormat). OptCount writes a percentage,
+// The same for the calls of FormatValue (all of them reach IntToWStr 0x1B2EF0 or WStrFormat). OptPercent writes a percentage,
 // OptBankText "count of total".
 static __forceinline void OptDistance(UTF16 *dst, float metres) { FormatDistanceText(dst, metres); }
-static __forceinline void OptCount(UTF16 *dst, int percent) { FormatPercentText(dst, percent); }
+static __forceinline void OptPercent(UTF16 *dst, int percent) { FormatPercentText(dst, percent); }
 static __forceinline void OptMoney(UTF16 *dst, int dollars) { FormatMoney(dst, dollars); }
 static __forceinline void OptBankText(UTF16 *dst, int count, int total) { FormatBankText(dst, count, total); }
 
@@ -552,43 +552,43 @@ bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int wantValue)
             text = g_textBank->strings[textId];
         }
         if (!text)
-            text = kNoOptionText;
+            text = kNoValueText;
         WStrCopy(dst, text);
         break;
     }
     case STAT_LONGEST_ONCOMING:
-        if (m_trackDistance > 0) {
-            OptDistance(dst, (float)m_trackDistance);
+        if (m_oncomingDistance > 0) {
+            OptDistance(dst, (float)m_oncomingDistance);
             break;
         }
-        WStrCopy(dst, kNoOptionText);
+        WStrCopy(dst, kNoValueText);
         break;
     case STAT_LONGEST_ONCOMING_TRACK:
-        if (m_trackDistance > 0 && m_distanceTrack > -1 && m_distanceTrack < 0x24) {
-            int textId = TrackTextId(m_distanceTrack);
+        if (m_oncomingDistance > 0 && m_oncomingTrack > -1 && m_oncomingTrack < 0x24) {
+            int textId = TrackTextId(m_oncomingTrack);
             text = g_textBank->strings[textId];
             WStrNCpy(dst, text, 0x18);
             break;
         }
-        WStrCopy(dst, kNoOptionText);
+        WStrCopy(dst, kNoValueText);
         break;
     case STAT_LONGEST_DRIFT:
-        if (m_carDistance > 0) {
-            OptDistance(dst, (float)m_carDistance);
+        if (m_driftDistance > 0) {
+            OptDistance(dst, (float)m_driftDistance);
             break;
         }
-        WStrCopy(dst, kNoOptionText);
+        WStrCopy(dst, kNoValueText);
         break;
     case STAT_LONGEST_DRIFT_CAR:
-        if (m_carDistance > 0 && m_distanceCar > -1 && m_distanceCar < 0x43) {
-            int textId = CarTextId(m_distanceCar);
+        if (m_driftDistance > 0 && m_driftCar > -1 && m_driftCar < 0x43) {
+            int textId = CarTextId(m_driftCar);
             text = g_textBank->strings[textId];
             if (text) {
                 WStrCopy(dst, text);
                 break;
             }
         }
-        WStrCopy(dst, kNoOptionText);
+        WStrCopy(dst, kNoValueText);
         break;
     case STAT_SIGNATURE_TAKEDOWNS:
         OptBankText(dst, m_signatureTakedowns, 0x14);
@@ -597,7 +597,7 @@ bool CB3OnlinePlayerStatsPage::FormatValue(int index, UTF16 *dst, int wantValue)
         SignedText(dst, m_takedownTargets);
         break;
     case STAT_GAME_COMPLETE:
-        OptCount(dst, m_gameComplete);
+        OptPercent(dst, m_gameComplete);
         break;
     }
     return true;
@@ -644,13 +644,13 @@ bool CB3OnlinePlayerStatsPage::ShowWholeList()
         }
         m_cellA[i].pivot = CVec2(0.0f, 0.5f);
         m_cellA[i].colour = colour;
-        m_cellA[i].text = m_text[i];
+        m_cellA[i].text = m_captionTexts[i];
         m_cellA[i].height = krValueRise;
         m_cellA[i].font = g_graphicsManager.m_fontSmall;
         m_cellA[i].style = 0;
         m_cellB[i].pivot = CVec2(1.0f, 0.5f);
         m_cellB[i].colour = colour;
-        m_cellB[i].text = m_other[i];
+        m_cellB[i].text = m_valueTexts[i];
         m_cellB[i].height = krValueRise;
         m_cellB[i].font = g_graphicsManager.m_fontSmall;
         m_cellB[i].style = 0;
@@ -671,7 +671,7 @@ bool CB3OnlinePlayerStatsPage::ShowWholeList()
         pivot.y = 0.0f;
         anchor.x = 40.0f;
         anchor.y = 128.0f;
-        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, true, &m_listGrid, m_sprites);
+        g_widgetMgr.m_table.PrepareRowBackgrounds(&anchor, &size, 0, &pivot, true, &m_listGrid, m_listBars);
     }
     UpdateList();
     return true;
@@ -698,10 +698,10 @@ void CB3OnlinePlayerStatsPage::UpdateList()
     CONV_STACK_THIS();
     for (int i = 0; i < 7; i++) {
         int index = i + m_index - 3;
-        CFeSpriteDef **bar = &m_sprites[i];
+        CFeSpriteDef **bar = &m_listBars[i];
         if (index >= 0 && index < STATS) {
-            OptionCaption(index, m_text[i]);
-            FormatValue(index, m_other[i], 1);
+            OptionCaption(index, m_captionTexts[i]);
+            FormatValue(index, m_valueTexts[i], 1);
             CVec4 colour;
             colour.x = 1.0f;
             colour.y = 1.0f;
@@ -710,8 +710,8 @@ void CB3OnlinePlayerStatsPage::UpdateList()
             if (*bar)
                 (*bar)->colour = colour;
         } else {
-            m_text[i][0] = 0;
-            m_other[i][0] = 0;
+            m_captionTexts[i][0] = 0;
+            m_valueTexts[i][0] = 0;
             if (*bar) {
                 CVec4 colour;
                 colour.x = 0.0f;

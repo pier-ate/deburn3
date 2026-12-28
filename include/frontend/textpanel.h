@@ -36,7 +36,7 @@ inline bool CB3TextComponent::BuildText(bool wrap, const CVec2 *textPos, const C
 {
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     if (wrap) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
         g_feTextBoxParams.lineGap = 1.0f;
@@ -80,7 +80,7 @@ inline bool CB3TextComponent::ShowTextPanel(int flags, const CVec2 *textPos, con
                                          const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
                                          float height, bool wrap, const float &wrapWidth, int boxFlags, int withEffects)
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     bool ok = BuildText(wrap, textPos, textPivot, (const unsigned short *)text, height, wrapWidth, boxFlags, withEffects);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_panel = panel;

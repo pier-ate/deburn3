@@ -41,21 +41,21 @@ const float krWidgetPair = 2.0f;                                        // no re
 inline float UnplacedConstants321(float r) { return r * krWidgetPair; }
 
 // FUNCTION: 0x000ed960 ?UpdateFrame@CB3TableSelectComponent@@
-// Slot 0: once the screen is open, puts the frame on the chosen entry whenever that has changed. FeTextCharPos (0x1C3380) and
-// FeTextCharSize (0x1C34A0) give the place and the size of a line; the frame is 2 pixels wider at each side.
+// Slot 0: once the screen is open, puts the frame on the chosen entry whenever that has changed. FeGridLinePos (0x1C3380) and
+// FeGridLineSize (0x1C34A0) give the place and the size of a line; the frame is 2 pixels wider at each side.
 void CB3TableSelectComponent::UpdateFrame(int arg)
 {
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         unsigned index = m_list->pos;
         if (m_shown != (int)index) {
-            int root = g_feFade.m_texDict.m_textureId;
+            int root = g_feFade.m_texDict.m_rootNode;
             m_shown = index;
             // The second sum must read the members through a pointer: otherwise its order is another.
             CB3TableSelectComponent *v = this;
             CVec2 pivot, tmp2;
-            CVec2 pos = *FeTextCharPos(m_table, &pivot, m_firstCell + index);
+            CVec2 pos = *FeGridLinePos(m_table, &pivot, m_firstLine + index);
             pos.x -= 2.0f;
-            CVec2 size = *FeTextCharSize(m_table, &tmp2, m_firstCell + v->m_shown);
+            CVec2 size = *FeGridLineSize(m_table, &tmp2, m_firstLine + v->m_shown);
             size.x += 4.0f;
             if (!m_bar)
                 m_bar = g_feFade.m_texDict.Alloc(root, m_layer);

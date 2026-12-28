@@ -34,15 +34,14 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
-// "Title" is the line of Criterion and "Subtitle" that of EA, "CameraName" is the pulsing text, and krPromptTextSize and
-// krPromptsY belong to the copyright line at the bottom.
-const float krTitleY             = 26.0f;
-const float krSubtitleTextSize   = 21.0f;
-const float krTitleTextSize      = 26.0f;
-const float krSubtitleY          = 46.0f;
-const float krCameraNameY        = 414.0f;
-const float krCameraNameTextSize = 27.0f;
-const float krPromptTextSize     = 23.0f;
+// krPromptsY belongs to the copyright line at the bottom.
+const float krCriterionLineY             = 26.0f;
+const float krEaTextSize   = 21.0f;
+const float krCriterionTextSize      = 26.0f;
+const float krEaLineY          = 46.0f;
+const float krStartPromptY        = 414.0f;
+const float krStartPromptTextSize = 27.0f;
+const float krCopyrightTextSize     = 23.0f;
 const float krLogoWidth          = 455.0f;
 const float krLogoHeight         = 146.0f;
 
@@ -143,23 +142,23 @@ bool CB3TitleScreenComponent::Prepare()
     m_0B = false;
     CVec4 invisible = g_feFade.m_white;                 // its alpha is cleared below
     CVec4 normalColour = g_feFade.colour;               // front-end colour 0 (175, 210, 255)
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     CGt2dFrame *rootNode = FeAddChildNode(parent);
-    m_root0 = (CFeSpriteDef *)rootNode;
+    m_root = (CFeSpriteDef *)rootNode;
     invisible.w = 0.0f;
     rootNode->colour = invisible;
-    CGt2dFrame *clipNode = FeAddChildBlock((CGt2dFrame *)m_root0);
-    m_root1 = (CFeSpriteDef *)clipNode;
-    FeResetRect(m_root1);
-    m_root1->pos = ((const CVec2 *)&g_titlePromptArea)[0];
-    m_root1->size = ((const CVec2 *)&g_titlePromptArea)[1];
-    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_root1;
-    m_criterionText = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
-    m_eaText = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
-    m_promptText = g_feFade.m_texDict.Alloc((int)m_root0, m_layer + 1);
-    m_bottomTextLeft = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
-    m_bottomTextRight = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
-    m_logo = g_feFade.m_texDict.Alloc((int)m_root0, m_layer);
+    CGt2dFrame *clipNode = FeAddChildBlock((CGt2dFrame *)m_root);
+    m_promptClip = (CFeSpriteDef *)clipNode;
+    FeResetRect(m_promptClip);
+    m_promptClip->pos = ((const CVec2 *)&g_titlePromptArea)[0];
+    m_promptClip->size = ((const CVec2 *)&g_titlePromptArea)[1];
+    g_feFade.m_texDict.m_layers[m_layer + 1].m_clipNode = (CGt2dFrame *)m_promptClip;
+    m_criterionText = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
+    m_eaText = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
+    m_promptText = g_feFade.m_texDict.Alloc((int)m_root, m_layer + 1);
+    m_bottomTextLeft = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
+    m_bottomTextRight = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
+    m_logo = g_feFade.m_texDict.Alloc((int)m_root, m_layer);
     float titleX = krMenuPageCentreX;
     if (m_criterionText) {
         CVec4 grey;
@@ -168,18 +167,18 @@ bool CB3TitleScreenComponent::Prepare()
         grey.z = 0.9f;
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.0f);
-        CVec2 anchor(titleX, krTitleY);
-        m_criterionText->SetupFontText(krTitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_CRITERION_PRODUCTION], (PFN_FeSpriteDraw)Draw2DTextA);
+        CVec2 anchor(titleX, krCriterionLineY);
+        m_criterionText->SetupFontText(krCriterionTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_CRITERION_PRODUCTION], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     if (m_eaText) {
         CVec2 pivot(0.5f, 0.0f);
-        CVec2 anchor(titleX, krSubtitleY);
-        m_eaText->SetupFontText(krSubtitleTextSize, g_graphicsManager.m_font, &anchor, &pivot, &normalColour, g_textBank->strings[TEXT_IN_ASSOCIATION_WITH_EA], (PFN_FeSpriteDraw)Draw2DTextA);
+        CVec2 anchor(titleX, krEaLineY);
+        m_eaText->SetupFontText(krEaTextSize, g_graphicsManager.m_font, &anchor, &pivot, &normalColour, g_textBank->strings[TEXT_IN_ASSOCIATION_WITH_EA], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 pivot(0.5f, 1.0f);
-        CVec2 anchor(krNamePositionX, krCameraNameY);
-        m_promptText->SetupFontText(krCameraNameTextSize, g_graphicsManager.m_font, &anchor, &pivot, &invisible, g_textBank->strings[TEXT_PRESS_START], (PFN_FeSpriteDraw)Draw2DTextB);
+        CVec2 anchor(krNamePositionX, krStartPromptY);
+        m_promptText->SetupFontText(krStartPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &invisible, g_textBank->strings[TEXT_PRESS_START], (PFN_FeSpriteDraw)Draw2DTextB);
     }
     float labelX = krSubtitlePivotX;
     {
@@ -190,7 +189,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(labelX, krPromptsY);
-        m_bottomTextLeft->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_COPYRIGHT], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextLeft->SetupFontText(krCopyrightTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_COPYRIGHT], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -200,7 +199,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.5f, 0.5f);
         CVec2 anchor(labelX, krPromptsY);
-        m_bottomTextRight->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_ALL_RIGHTS_RESERVED], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextRight->SetupFontText(krCopyrightTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_ALL_RIGHTS_RESERVED], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     CVec2 leftSize = m_bottomTextLeft->size;
     CVec2 rightSize = m_bottomTextRight->size;
@@ -213,7 +212,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(leftX, krPromptsY);
-        m_bottomTextLeft->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_COPYRIGHT], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextLeft->SetupFontText(krCopyrightTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_COPYRIGHT], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec4 grey;
@@ -223,7 +222,7 @@ bool CB3TitleScreenComponent::Prepare()
         grey.w = 1.0f;
         CVec2 pivot(0.0f, 0.5f);
         CVec2 anchor(leftSize.x + leftX, krPromptsY);
-        m_bottomTextRight->SetupFontText(krPromptTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_ALL_RIGHTS_RESERVED], (PFN_FeSpriteDraw)Draw2DTextA);
+        m_bottomTextRight->SetupFontText(krCopyrightTextSize, g_graphicsManager.m_font, &anchor, &pivot, &grey, g_textBank->strings[TEXT_ALL_RIGHTS_RESERVED], (PFN_FeSpriteDraw)Draw2DTextA);
     }
     {
         CVec2 logoSize(krLogoWidth, krLogoHeight);
@@ -282,7 +281,7 @@ void CB3TitleScreenComponent::UpdateFrame(int arg)
         break;
     }
     }
-    m_root0->colour = rootColour;
+    m_root->colour = rootColour;
 }
 
 // FUNCTION: 0x000eeea0
@@ -305,10 +304,10 @@ void CB3TitleScreenComponent::Release()
     m_bottomTextLeft = 0;
     m_bottomTextRight = 0;
     m_logo = 0;
-    FeFreeRootSprite(m_root1);
-    m_root1 = 0;
-    FeFreeRootSprite(m_root0);
-    m_root0 = 0;
+    FeFreeRootSprite(m_promptClip);
+    m_promptClip = 0;
+    FeFreeRootSprite(m_root);
+    m_root = 0;
 }
 
 // FUNCTION: 0x000eef50
@@ -317,7 +316,7 @@ void CB3TitleScreenComponent::PlacePrompt(float t)
 {
     CFeSpriteDef *s = m_promptText;
     CVec2 a;
-    a.y = g_titlePromptArea.w * t + krCameraNameY;        // 0x4088DC, the height of that rectangle
+    a.y = g_titlePromptArea.w * t + krStartPromptY;        // 0x4088DC, the height of that rectangle
     CVec2 half(s->size.x * 0.5f, s->size.y);
     CVec2 h2 = half;
     a.x = krNamePositionX;

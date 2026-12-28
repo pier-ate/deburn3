@@ -14,17 +14,17 @@
 #include "core/textbank.h"
 #include "render/eatrax.h"           // CFont / CFontGlyph for the SetupFontText stand-in
 #include "render/graphicsmgr.h"
-bool __stdcall FeStatsScreenStart(void *screen);
+bool __stdcall FeUploadResultsStart(void *screen);
 
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
-extern CVec2 g_statsPanelPivot;
+extern CVec2 g_uploadResultsPanelPivot;
 // g_menuFlow as raw storage: defining a CB3MenuFlowFSM would need its constructor and every flow vtable
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 void *volatile g_s003Escape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_graphicsManager.m_font,
-                                  &g_menuFlow, &g_statsPanelPivot };
+                                  &g_menuFlow, &g_uploadResultsPanelPivot };
 static void DrawDummyA(CFeSpriteDef *spr, void *ctx) { g_ssSink[0] = (int)spr + (int)ctx; }
 static void DrawDummyB(CFeSpriteDef *spr, void *ctx) { g_ssSink[1] = (int)spr - (int)ctx; }
 static void DrawDummyC(CFeSpriteDef *spr, void *ctx) { g_ssSink[2] = (int)spr ^ (int)ctx; }
@@ -115,9 +115,9 @@ extern "C" __declspec(dllexport) void HarnessPanelAligned(CFeSpriteSetup *s, int
 extern "C" __declspec(dllexport) bool HarnessEntry(void *screen)
 {
     ALIGN_PROVIDER();
-    return FeStatsScreenStart(screen);          // 0x6E2E5: push 0x565060
+    return FeUploadResultsStart(screen);          // 0x6E2E5: push 0x565060
 }
 
-// Stand-ins for FeStatsScreenStart's remaining externals (p62_new left the driver unlinked).
+// Stand-ins for FeUploadResultsStart's remaining externals (p62_new left the driver unlinked).
 #include "common/pin.h"
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_ssSink[24] = (int)spr + (int)ctx; }

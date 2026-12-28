@@ -31,7 +31,7 @@ inline float UnplacedConstants190(float r) { return r * krPopupWidth; }
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "frontend/widgetmgr.h"
-#include "frontend/carousel.h"           // FeLobbyPageTextId (0xBCEF0)
+#include "frontend/carousel.h"           // FeVehicleClassTextId (0xBCEF0)
 #include "frontend/carpictures.h"
 #include "frontend/feicons.h"           // FEICONKIND_CAR
 #include "frontend/screenmgr.h"
@@ -175,7 +175,7 @@ bool __stdcall OpenCarShow(CB3CarSelectPage *s, int carClass, CgsID onlyCar, boo
     int sel = g_carousel.m_selected;
     CgsID slotCar = g_carousel.SlotCar(sel);
     if (slotCar != 0) {
-        CarShowSetCar(slotCar, g_carousel.SlotIndex(sel));
+        CarShowSetCar(slotCar, g_carousel.SlotColour(sel));
     } else {
         CarShowSetCar(0, 0);
     }
@@ -223,7 +223,7 @@ void CB3CarSelectPage::Update()
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
-            bool enabled = g_sfx.m_enabled;
+            bool enabled = g_sfx.m_inGame;
             g_sfx.m_backStarted = true;
             if (enabled)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
@@ -239,7 +239,7 @@ void CB3CarSelectPage::Update()
         // Accept takes the car, unless it is locked.
         if (g_game.input.MenuAccept((char)m_player)) {
             m_car = g_carousel.SlotCar(g_carousel.m_selected);
-            m_colour = g_carousel.SlotIndex(g_carousel.m_selected);
+            m_colour = g_carousel.SlotColour(g_carousel.m_selected);
             if (m_car != 0) {
                 int sel = g_carousel.m_selected;
                 if (m_onlyCar != 0 || g_widgetMgr.m_carousel.IsUnlocked(sel)) {
@@ -252,9 +252,9 @@ void CB3CarSelectPage::Update()
                     g_feFade.m_timer = g_feFadeDuration;
                     g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                     g_feFade.m_pad = g_game.input.acceptPad;
-                    if (!g_sfx.m_started) {
-                        bool enabled = g_sfx.m_enabled;
-                        g_sfx.m_started = true;
+                    if (!g_sfx.m_selectStarted) {
+                        bool enabled = g_sfx.m_inGame;
+                        g_sfx.m_selectStarted = true;
                         if (enabled)
                             g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
                         else
@@ -290,13 +290,13 @@ void CB3CarSelectPage::Update()
     if (g_game.input.MenuPressedX((char)m_player) && CarouselCarHasColours()) {
         int sel = g_carousel.m_selected;
         g_carousel.NextColour();
-        g_widgetMgr.m_carView.SetCarColour(g_carousel.SlotIndex(sel));
+        g_widgetMgr.m_carView.SetCarColour(g_carousel.SlotColour(sel));
         g_sfx.PlayPaint();
     }
     if (moved >= 0) {
         unsigned __int64 car = g_carousel.SlotCar(moved);
         if (car != 0 && g_widgetMgr.m_carousel.IsUnlocked(moved))
-            g_widgetMgr.m_carView.SetSelection(car, g_carousel.SlotIndex(moved));
+            g_widgetMgr.m_carView.SetSelection(car, g_carousel.SlotColour(moved));
         else
             g_widgetMgr.m_carView.SetSelection(0, 0);
     }
@@ -312,7 +312,7 @@ void CB3CarSelectPage::Release()
 
 // FUNCTION: 0x00071f30 ?FeSetScreenHeader@@YIXH_K@Z
 // Sets the page header text (widget g_widgetMgr+0xA98) for the screen opened with `mode`
-// (a car class) and `id` (OpenCarShow 0x717B0 stores both): FeLobbyPageTextId's title when a car is given, else the
+// (a car class) and `id` (OpenCarShow 0x717B0 stores both): FeVehicleClassTextId's title when a car is given, else the
 // class's; in a two-player event the name of the player who chooses.
 void __fastcall FeSetScreenHeader(int mode, CgsID id)
 {
@@ -321,7 +321,7 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
     {
         int textId = TEXT_SELECT_CAR;
         if (id != 0)
-            textId = FeLobbyPageTextId(mode);
+            textId = FeVehicleClassTextId(mode);
         else if (mode != CB3CarSelectPage::CLASS_ALL) {
             switch (mode) {
             case VCLASS_COMP: textId = TEXT_SELECT_COMPACT; break;

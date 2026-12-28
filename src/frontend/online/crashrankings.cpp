@@ -29,7 +29,7 @@
 inline float UnplacedConstants251(float r) { return r * krPopupWidth; }
 #include "frontend/online/onlinescreens.h"
 #include "frontend/widgetmgr.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "core/inobject.h"
 #include "core/conv.h"
 #include "frontend/online/crashboard.h"

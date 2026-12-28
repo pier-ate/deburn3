@@ -45,7 +45,7 @@ int g_buttonTextIds[10];
 CPromptButtons g_promptButtons[8];
 void *volatile g_promptEsc[] = { g_promptButtons };
 void *volatile g_fe572104Esc = (void *)krItemTextCentreX;
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
 void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {
@@ -88,16 +88,16 @@ void AlignedCaller(int n)
 {
     SS_ALIGNED_FRAME();
     if (n == 0)
-        g_screenKeyboard.PollConfirm();     // called from Update's state handler (0x983BA)
+        g_screenKeyboard.PollMessage();     // called from Update's state handler (0x983BA)
     else
-        g_screenKeyboard.ClearResult();     // called by the online flow (0x6D2AA, this in EAX)
+        g_screenKeyboard.CloseKeyboard();     // called by the online flow (0x6D2AA, this in EAX)
 }
 void AlignedCaller2(int n)
 {
     SS_ALIGNED_FRAME();
     g_widgetMgr.m_onScreenKeyboard.Show(true, n);       // another of CDDD0's many callers
-    g_screenKeyboard.ClearResult();
-    g_screenKeyboard.PollConfirm();
+    g_screenKeyboard.CloseKeyboard();
+    g_screenKeyboard.PollMessage();
 }
 static __declspec(noinline) void HarnessAligned(int n)
 {

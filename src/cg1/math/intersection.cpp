@@ -1374,7 +1374,7 @@ int FrustumTest(void *frustum, const void *corners)
 int CastSegmentMeshNearest(const CMoveSegment *seg, const SQuantMesh *mesh, SMeshHit *out)
 {
     const unsigned short *verts = mesh->m_verts;
-    int stride = mesh->m_dimA;
+    int stride = mesh->m_stride;
     const unsigned char *p = mesh->m_indices;
     const unsigned char *bestIndices = 0;
     int bestSecond = 0;
@@ -1382,7 +1382,7 @@ int CastSegmentMeshNearest(const CMoveSegment *seg, const SQuantMesh *mesh, SMes
     float bestV;
     CVec4 tri[3];
     CVec4 best[3];
-    const unsigned char *end = p + mesh->m_dimB * stride;
+    const unsigned char *end = p + mesh->m_count * stride;
     float t;
     float u;
     float v;
@@ -1411,7 +1411,7 @@ int CastSegmentMeshNearest(const CMoveSegment *seg, const SQuantMesh *mesh, SMes
             second = 1;
         } else {
             // matching: the equal arms emit no instruction, but take this load out of the EAX / ECX / EDX rotation
-            int next = mesh->m_dimA;
+            int next = mesh->m_stride;
             p += next ? next : next;
             second = 0;
         }
@@ -1439,8 +1439,8 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
 {
     int hit = 0;
     const unsigned char *p = mesh->m_indices;
-    unsigned int stride = mesh->m_dimA;
-    const unsigned char *end = p + mesh->m_dimB * stride;
+    unsigned int stride = mesh->m_stride;
+    const unsigned char *end = p + mesh->m_count * stride;
     int second = 0;
     CVec4 point;
     SMeshHit h;
@@ -1478,7 +1478,7 @@ int CastSegmentMesh(const CMoveSegment *seg, const SQuantMesh *mesh, PFN_MeshHit
 }
 
 // FUNCTION: 0x001b2940
-// Walks the leaf's index records (m_dimB records of m_dimA bytes): each is a triangle (i0 i1 i2) and, unless i3 is
+// Walks the leaf's index records (m_count records of m_stride bytes): each is a triangle (i0 i1 i2) and, unless i3 is
 // 0xFF, a second one (i2 i1 i3). Every triangle that touches the sphere is reported to cb
 // with its normal and index record.
 int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit cb, void *user)
@@ -1486,8 +1486,8 @@ int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit
     int any = 0;
     const unsigned char *rec = mesh->m_indices;
     const unsigned short *verts = mesh->m_verts;
-    int stride = mesh->m_dimA;
-    const unsigned char *end = rec + mesh->m_dimB * stride;
+    int stride = mesh->m_stride;
+    const unsigned char *end = rec + mesh->m_count * stride;
     int second = 0;
     // The triangle lives in the hit record's a/b/c; the contact callback (AddContactTri 0x10A8E0)
     // copies it from there.

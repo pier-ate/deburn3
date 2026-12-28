@@ -1,5 +1,5 @@
 // Limits how fast an engine-sound parameter may change; and turns the offsets in the loaded career data (Data/PrgData.bin,
-// assets/vehicledb.h) into pointers.
+// assets/progressiondata.h) into pointers.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -9,7 +9,7 @@
 #include "core/consts/frametime.h"
 #include "core/defs.h"
 #include "audio/engineaudio.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 
 // FUNCTION: 0x001595a0
 // The inline function of include/audio/engineaudio.h, which no caller expands. It must stay in the header: the callers then

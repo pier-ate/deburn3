@@ -50,25 +50,25 @@ struct CSfxVoice
     char          pad00[0x0C];
     RwSound      *sound;                // +0x0C
     char          pad10[0x30 - 0x10];
-    float         level;                // +0x30
+    float         startDelay;                // +0x30
     bool          active;               // +0x34
     char          pad35[2];
     unsigned char flags;                // +0x37 bit 0 kept on stop
 };
 
 // RenderWare audio (cdecl).
-extern "C" void RwSoundStop(RwSound *sound, int flags);        // 0x001FB100
-extern "C" void RwSoundSetCallback(RwSound *sound, void *cb);  // 0x001FB140
+extern "C" void RwSoundPlay(RwSound *sound, int flags);        // 0x001FB100
+extern "C" void RwSoundSetWave(RwSound *sound, void *cb);  // 0x001FB140
 
 // Stops a voice, detaches it and clears the owner's pointer (inlined at 0x142160, 0x1521C0).
 inline void ReleaseVoice(CSfxVoice *&voice)
 {
     CSfxVoice *v = voice;
     if (v) {
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
         voice = 0;
     }
@@ -77,14 +77,14 @@ inline void ReleaseVoice(CSfxVoice *&voice)
 // The player. The ids of its sounds are their names in base 40 (CgsID), given in capitals below.
 struct CSfxPlayer
 {
-    bool       m_enabled;               // +0x00 in an event, not in the menus (LoadBanks): which bank the cues of the menus come from
+    bool       m_inGame;               // +0x00 in an event, not in the menus (LoadBanks): which bank the cues of the menus come from
     char       m_01;                    // +0x01 only cleared
     char       pad02[2];
     CSfxVoice *m_voice;                // +0x04
     CVoice    *m_testVoiceA;            // +0x08 front-end sound test voices (0x141B00, 0x141D20)
     CVoice    *m_testVoiceB;            // +0x0C
     bool       m_verticalStarted;       // +0x10 front-end vertical-move cue played once (0x141400)
-    bool       m_started;               // +0x11 front-end start cue played once (0x411571)
+    bool       m_selectStarted;               // +0x11 front-end start cue played once (0x411571)
     bool       m_backStarted;           // +0x12 front-end back cue played once (0x411572)
     bool       m_swooshAlt;             // +0x13 alternates the two swoosh cues (0x142340)
     int        m_unusedTimer;                    // +0x14 counted down by Update, never set
@@ -133,7 +133,7 @@ struct CSfxPlayer
     void PlaySelect();                 // 0x00141440 (this=EAX; front end)
     void PlayBack();                 // 0x00141480 (this=EAX; front end, the "back" counterpart)
     void PlayTallySwoosh(float volume, float pitch);    // 0x00141F90 (this=ESI, ret 8)
-    void PlayCountLoop();                 // 0x00141FF0 (this=ESI) COUNT once; no loop
+    void PlayTallyCount();                 // 0x00141FF0 (this=ESI) COUNT once; no loop
     void StopVoice();                   // 0x00142160 (this=EDI)
     void PlayPointsCount();                 // 0x001421A0 (this=ESI)
     void PlayPointsTotal();                 // 0x001421D0 (this=EAX)
@@ -142,7 +142,7 @@ struct CSfxPlayer
     void PlayDing();                 // 0x00142420 (this=EAX)
     void PlayPaint();                 // 0x00142450 (this=ESI)
     void PlayTickBox();                 // 0x00142480 (this=EAX)
-    void PlayCountdown(int step);       // 0x001424B0 (this=EAX, step=ECX) the row 1 to 4 of the takedown summary, no countdown
+    void PlayTakedownRow(int step);       // 0x001424B0 (this=EAX, step=ECX) the row 1 to 4 of the takedown summary
 
     // sfxplayer.cpp cues (sound ids decoded from base 40).
     void PlayCount();                   // 0x00140FE0 (this=ESI) COUNT

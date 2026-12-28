@@ -264,7 +264,7 @@ void BoardRowText()
     }
     FillBoardCell(numBlue + 1 + i, COL_TEAM, TEXT_RED_TEAM, caption);    // "RED TEAM"
 }
-SFeStep g_feBoardCells[9][5];                               // 0x00467760
+SFeBoardCell g_feBoardCells[9][5];                               // 0x00467760
 extern CFeTextRecord g_feBoardRecordTemplate;
 void BoardRowText();                                 // 0x8B440 (no arguments)
 

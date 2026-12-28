@@ -22,7 +22,7 @@
 #include "core/conv.h"
 
 int FindTrackIndex(CgsID id);                   // 0x158640 (cdecl)
-#include "assets/vehicledb.h"           // FindCrashEventIndex (0x157720, cdecl): indexes the event records too
+#include "assets/progressiondata.h"     // FindCrashEventIndex (0x157720, cdecl): indexes the event records too
 
 // How a new value compares with that of a row. `mode` in this file says which answer puts the new entry in front of the old one.
 enum ERecordOrder

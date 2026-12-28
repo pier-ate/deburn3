@@ -1,5 +1,5 @@
 // Harness driver for src/assets/assets_008.cpp: call sites shaped like the originals.
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "../common/pin.h"
 
 // 19 other callers use the out-of-line cdecl copy; taking its address keeps it (and cdecl).

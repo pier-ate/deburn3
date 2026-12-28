@@ -83,7 +83,7 @@ void CB3GenericVSelectPage::Update()
             if (m_multiOnly[i]) {
                 char disabled = (m_singlePad || m_alwaysDisabled[i]) ? true : false;
                 g_widgetMgr.m_vSelect.Items()[i].disabled = disabled != 0;
-                g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.Width());
+                g_widgetMgr.m_vSelect.RefreshItem(i, g_widgetMgr.m_vSelect.Selected() == i, g_widgetMgr.m_vSelect.X());
             }
         }
     }

@@ -71,7 +71,7 @@ bool CB3EventFinishedComponent::Prepare()
     g_ssClob();
     m_time = 0.0f;
     g_ssClob();
-    g_ssSink[4] = (int)m_spriteA + (int)this;
+    g_ssSink[4] = (int)m_headingText + (int)this;
     return true;
 }
 

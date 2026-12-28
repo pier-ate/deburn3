@@ -24,16 +24,16 @@
 #include "assets/idlist.h"              // REGION_
 #include "assets/events.h"
 #include "assets/trackregion.h"     // GetEventTrack/FindTrackIndex/GetTrackRegion inline twins
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
 #include "profile/calculateddata.h"
 
 struct CEventText                                       // camera/tracktables.h
 {
-    int title;                          // how to open the event, "GET BRONZE IN .. TO UNLOCK THIS EVENT."
-    int subtitle;                       // what its medals give, "BRONZE UNLOCKS NEW EVENTS. .."
-    int pad;                            // its name in the map's list, "RACE 1", "BURNING LAP" (listText there)
+    int lockedText;                          // how to open the event, "GET BRONZE IN .. TO UNLOCK THIS EVENT."
+    int openText;                       // what its medals give, "BRONZE UNLOCKS NEW EVENTS. .."
+    int listText;                            // its name in the map's list, "RACE 1", "BURNING LAP" (listText there)
 };
 extern const CEventText g_eventTexts[kNumEvents];
 extern const CgsID g_bonusEvents[];
@@ -397,11 +397,11 @@ bool IsBonusEvent(CgsID id)
 
 // FUNCTION: 0x001585f0
 // The help line of the map for an event: how a locked one is opened, or what a medal in an open one gives.
-int GetEventTextId(int event, bool locked)
+int GetEventHelpTextId(int event, bool locked)
 {
     if (locked)
-        return g_eventTexts[event].title;
-    return g_eventTexts[event].subtitle;
+        return g_eventTexts[event].lockedText;
+    return g_eventTexts[event].openText;
 }
 
 int g_courseEventCount[kNumCourses];                     // 0x0047A088

@@ -21,7 +21,7 @@
 #include "core/consts/movetime.h"
 #include "core/consts/fardistance.h"
 
-const float krIconSlant = 0.6f;
+const float krHelpTextSlant = 0.6f;
 
 #include "core/consts/distances.h"
 #include "core/consts/layout.h"
@@ -53,7 +53,7 @@ const float krHelpTextGap     = 20.0f;
 const float krHelpTextStretch = 1.25f;
 const float krHelpBoxMargin   = 100.0f;
 const float krHelpBoxHeight   = 28.0f;
-const float krFadeInShare     = 0.8f;
+const float krAmountPulseTime     = 0.8f;
 const float krHalf            = 0.5f;
 const float krFullScale       = 1.0f;
 
@@ -61,7 +61,7 @@ extern const float krHelpMidX = krMenuTotalWidth * 0.5f;                // 0x005
 extern const float krHelpBarBaseY = krLayoutSizeY - 80.0f;              // 0x00570848 400
 extern const float krHelpBarSizeX = krMenuTotalWidth - 32.0f;           // 0x0057087C 608
 const CVec2 kInvBarExtent(1.0f / krHelpBarSizeX, 1.0f / krHelpBoxHeight); // 0x00407300 0.00164474
-const float krIconScaleX = krIconSlant;                                 // 0x005708C4 0.6: a factor of the letters' slant too
+const float krIconScaleX = krHelpTextSlant;                                 // 0x005708C4 0.6: a factor of the letters' slant too
 const float krHelpSlideDuration = krFontScaleX;                         // 0x00570814 0.4 s: half of an amount's pulse
 
 // Never called: it only keeps constants in the file that the game's file has too.
@@ -74,7 +74,7 @@ struct CFeHelpBox
     CVec2                 size;         // +0x08
     CVec4                 colour;       // +0x10
     const unsigned short *text;         // +0x20
-    float                 offset;         // +0x24 how far it has scrolled, in seconds (100 pixels each)
+    float                 scrollTime;         // +0x24 how far it has scrolled, in seconds (100 pixels each)
     float                 width;        // +0x28 of the text and the gap
     float                 gap;         // +0x2C
     char                  m_pad30[0x3C - 0x30];
@@ -100,7 +100,7 @@ void CFeHelpBox::Setup(const unsigned short *text, bool restart, bool atLeft, fl
     box->text = text;
     box->width = advance * krHelpTextSize + gapWidth;
     if (restart)
-        box->offset = atLeft ? (advance * krHalf + size.x) * 0.01f : 0.0f;
+        box->scrollTime = atLeft ? (advance * krHalf + size.x) * 0.01f : 0.0f;
     CVec2 pivot(0.5f, 0.5f);
     CVec2 off = pivot * size;
     CVec2 anchor(krHelpMidX, cy);
@@ -120,7 +120,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
     CVec2 scale = spr->size * kInvBarExtent;
     CVec2 box = spr->pos + spr->size;
     const unsigned short *text = ctx->text;
-    float off = ctx->offset * kHundred - boxW;
+    float off = ctx->scrollTime * kHundred - boxW;
     if (off > boxW) {
         float period = ctx->width;
         off -= (float)(int)(off / period) * period;
@@ -160,7 +160,7 @@ int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeS
     const CFontGlyph *g = g_graphicsManager.m_font->Find(*t);
     CVec2 *u = g_2dUVs;                 // &g_2dCorners[n] / &g_2dUVs[n], walked with n
     float baseline = spr->size.y + spr->pos.y;
-    float slant = krIconScaleX * scale->x * krIconSlant;
+    float slant = krIconScaleX * scale->x * krHelpTextSlant;
     CVec2 *c = g_2dCorners;
     unsigned n = 0;
     CVec2 texSize = g_graphicsManager.m_font->texSize;
@@ -481,7 +481,7 @@ bool CB3HelpBarComponent::Prepare()
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     m_sprites[0] = 0;
     m_mode = MODE_HELP;
     m_root = (CFeSpriteDef *)FeAddChildInlineG(root);
@@ -501,7 +501,7 @@ bool CB3HelpBarComponent::SetHelp(const CFeHelpText *help, float gap, CFeListPos
 {
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     m_gap = gap;
     m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineF((CGt2dFrame *)tex);
@@ -524,7 +524,7 @@ bool CB3HelpBarComponent::AwardPrepare(const unsigned short *text)
 {
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     m_sprites[0] = g_feFade.m_texDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineH((CGt2dFrame *)tex);
     FeResetRect(m_root);
@@ -549,7 +549,7 @@ bool CB3HelpBarComponent::AwardPrepare(const unsigned short *text)
 // on the right with an amount before it. Both amounts begin at 0. Each SetText call must have a block of its own.
 bool CB3HelpBarComponent::CrashScorePrepare(const unsigned short *text, const unsigned short *text2)
 {
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     m_active = true;
     m_0B = false;
     unsigned short *t0 = g_feFade.m_strings.m_next;
@@ -667,7 +667,7 @@ static __forceinline void HelpScrollText(CB3HelpBarComponent *bar, float dt)
         ((CFeHelpBox *)bar->m_sprites[0])->Setup(texts[idx], false, false, bar->m_gap);
     } else {
         CFeSpriteDef *box = bar->m_sprites[0];
-        CVec2 *scroll = &box->invSize;          // its y is CFeHelpBox::offset
+        CVec2 *scroll = &box->invSize;          // its y is CFeHelpBox::scrollTime
         // ONLY-MATCHING: equal arms, for 0xCA8F0
         scroll->y = (shown > 7 ? dt : dt) + scroll->y;
     }
@@ -693,7 +693,7 @@ void CB3HelpBarComponent::UpdateFrame(int arg)
             if (!bar->m_pulsing[i] || !g_crashSceneActive)
                 continue;
             float time = g_audioTime - bar->m_pulseStart[i];
-            if (time > krFadeInShare) {
+            if (time > krAmountPulseTime) {
                 bar->m_pulsing[i] = false;
                 bar->m_sprites[1 + i]->size = bar->m_baseSize[i];
                 bar->m_sprites[1 + i]->pos = bar->m_basePos[i];
@@ -761,7 +761,7 @@ void CB3HelpBarComponent::SetText(const unsigned short *text, bool restart, bool
     g_singleHelp.list.pos = 0;
     g_singleHelp.list.count = 1;
     g_singleHelp.text = text;
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     m_list = &g_singleHelp.list;
     m_texts = &g_singleHelp.text;
     m_shown = 0;

@@ -1,4 +1,4 @@
-// Stand-ins for src/render/radialblur.cpp's CreateEffectTargets (0x2ECC0): CRenderTarget::Create (0x1C8C10:
+// Stand-ins for src/render/radialblur.cpp's CreateViewTargets (0x2ECC0): CRenderTarget::Create (0x1C8C10:
 // this=ESI, width=EBX, height=EDI, depth on the stack, ret 4; an 8-aligned frame) and the RenderWare camera calls.
 #include "core/conv.h"
 #include "common/pin.h"

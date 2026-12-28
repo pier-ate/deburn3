@@ -40,7 +40,7 @@ extern "C" __declspec(dllexport) int HarnessLock(int lock)
 // 0xFD889: `mov ebx, eax; call` (edi = the client); the result goes to 0x2147A0.
 extern "C" __declspec(dllexport) void *HarnessFind(int id)
 {
-    void *r = g_lobbyClient.FindListEntry(id);
+    void *r = g_lobbyClient.GetMachineAddress(id);
     g_sink += id;
     return r;
 }

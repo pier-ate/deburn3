@@ -40,8 +40,8 @@ extern const float g_k396EB0;
 #include <float.h>
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
-const float krBlinkTime     = 0.3f;
-const float krShowTime      = 0.4f;
+const float krStayTime     = 0.3f;
+const float krFadeTime      = 0.4f;
 const float krPictureWidth  = 180.0f;
 const float krPictureHeight = 90.0f;
 const float krIconWidth     = 80.0f;
@@ -51,7 +51,7 @@ const float krBorderHeight  = 2.0f;
 const float krTextSize      = 22.0f;
 
 extern const CVec2 kHalfPivot(0.5f, 0.5f);                              // 0x004075D0
-const float krInvBlinkWindow = 1.0f / krShowTime;                       // 0x00570B44 2.5
+const float krInvBlinkWindow = 1.0f / krFadeTime;                       // 0x00570B44 2.5
 const float krBarPosY = krLayoutBottomEdge - 20.0f;                     // 0x00570B18 438
 const float krPictureBaseX = krPictureHeight;                           // 0x00570AE8 90: the left picture's first place
 const float krTextColumnX = krPictureWidth + krIconHeight;              // 0x00570B10 220: its last one before the middle
@@ -99,11 +99,11 @@ bool CB3LoadingBarComponent::Prepare(int arg)
     m_active = true;
     m_0B = false;
     m_holdTime = 0.0f;
-    m_fadeTimer = krShowTime;
+    m_fadeTimer = krFadeTime;
     m_place = PLACE_FIRST;
     m_step = STEP_APPEAR;
     int textLayer = layer + 1;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
     m_topLine = g_feFade.m_texDict.Alloc((int)m_root, layer);
     m_bottomLine = g_feFade.m_texDict.Alloc((int)m_root, layer);
@@ -219,7 +219,7 @@ void CB3LoadingBarComponent::UpdateFrame(int arg)
         m_fadeTimer -= dt;
         if (m_fadeTimer < 0.0f) {
             m_step = STEP_STAY;
-            m_holdTime = krBlinkTime;
+            m_holdTime = krStayTime;
             return;
         }
         float alpha = 1.0f - m_fadeTimer * krInvBlinkWindow;
@@ -241,7 +241,7 @@ void CB3LoadingBarComponent::UpdateFrame(int arg)
         m_holdTime -= dt;
         if (m_holdTime < 0.0f) {
             m_step = STEP_FADE;
-            m_fadeTimer = krShowTime;
+            m_fadeTimer = krFadeTime;
         }
         break;
     case STEP_FADE: {
@@ -267,7 +267,7 @@ void CB3LoadingBarComponent::UpdateFrame(int arg)
     }
     case STEP_MOVE: {
         m_step = STEP_APPEAR;
-        m_fadeTimer = krShowTime;
+        m_fadeTimer = krFadeTime;
         m_place--;
         // in the middle the large picture, after it the small one again
         if (m_place == PLACE_MIDDLE) {

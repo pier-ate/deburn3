@@ -166,7 +166,7 @@ extern "C" __declspec(dllexport) void HarnessEntry_audio_008(int k)
 {
     g_sfx.PlayTallySwoosh(1.0f, 1.0f);      // 0xB5DF3: mov esi,0x411560
     g_sfx.PlayTallySwoosh(g_vol, g_pitch);
-    g_sfx.PlayCountLoop();
+    g_sfx.PlayTallyCount();
     g_sink++;
 }
 

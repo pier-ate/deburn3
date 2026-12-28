@@ -213,7 +213,7 @@ void __stdcall HandleCrashStart(const CRaceResult *result, CRaceProgress *progre
     if (g_lastResult)
         ((char *)progress)[0x11F] = 1;
 }
-bool CNetSession::IsGameOwner() { g_fp(); g_sink13 = m_numPlayers; return m_isHost; }
+bool CNetSession::IsGameOwner() { g_fp(); g_sink13 = m_numPlayers; return m_onlineStage; }
 void CNetPlayer::ClearPendingMessages()          // this=ESI
 {
     g_fp();
@@ -313,7 +313,7 @@ void CScoreCombo::PostBoostLocked()
 // 0x17A530 (real body): this=ESI, amount on the stack, ret 4.
 #include "../../src/score/boostbar.cpp"
 // 0x102C70 (real body): m=EAX.
-void PostMsg0A(CNetMsgHeader *m)
+void PostHello(CNetMsgHeader *m)
 {
     unsigned short clock = (unsigned short)g_netClock;
     if (clock == 0xffff)

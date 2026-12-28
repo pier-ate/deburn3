@@ -140,7 +140,7 @@ int CLobbyClient::SelectRoom(int id)
 int CLobbyClient::LeaveGame()
 {
     g_a8Clob();
-    g_a8Sink[6] = m_error;
+    g_a8Sink[6] = m_loginState;
     return m_busy;
 }
 // 0x1B7CC0 CNetSession::ClearAllPlayers: this=ESI (kept), calls out.

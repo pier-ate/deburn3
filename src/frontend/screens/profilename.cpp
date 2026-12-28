@@ -88,7 +88,7 @@ void CB3MyBurnoutProfileRenamePage::Update()
         g_sfx.PlayKbMove();
     } else if (g_game.input.MenuAccept(0)) {
         CB3OnScreenKeyboardComponent &keyboard = g_widgetMgr.m_onScreenKeyboard;
-        keyboard.PressKey(keyboard.m_page);
+        keyboard.PressKey(keyboard.m_selectedKey);
         g_sfx.PlayKbSelect();
     } else if (g_game.input.MenuPressedLeftTrigger(0)) {
         g_widgetMgr.m_onScreenKeyboard.SelectShift();

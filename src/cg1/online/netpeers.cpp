@@ -134,7 +134,7 @@ void CNATDataManager::Construct()
     m_558 = -1;
     m_ip = -1;
     m_570 = -1;
-    m_57C = -1;
+    m_lobbyAddress = -1;
     m_580 = -1.0f;
     for (int slot = 0; slot < NET_PEER_SLOTS; slot++) {
         SPeerSlot *peerSlot = &table.slots[slot];
@@ -223,7 +223,7 @@ static __forceinline CNetPlayer *FindPlayerInline(CNetSession *session, int id)
 }
 
 // True when message `type` is registered with the player already (inlined at every use).
-static __forceinline bool HasInSlot(CNetPlayer *player, int type)
+static __forceinline bool HasMessageSlot(CNetPlayer *player, int type)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++)
         if (player->m_sendSlots[i].type == type)
@@ -241,9 +241,9 @@ void __stdcall RegisterNATMessageTypes(SPeerTable *table, int newId)
     CNetSession *session = manager->m_session;
     CNetPlayer *player = FindPlayerInline(session, newId);        // a missing player is dereferenced as is
     SPeerSlot *slot = table->Find(newId);                   // so is a missing peer slot
-    if (!HasInSlot(player, NETMSGTYPE_NAT_5))
+    if (!HasMessageSlot(player, NETMSGTYPE_NAT_5))
         RegisterMessageType(player, NETMSGTYPE_NAT_5, &slot->m_msgs[0], 0, 0x10, (int)NullFunction, 0, (int)table);
-    if (!HasInSlot(player, NETMSGTYPE_NAT_TEST))
+    if (!HasMessageSlot(player, NETMSGTYPE_NAT_TEST))
         RegisterMessageType(player, NETMSGTYPE_NAT_TEST, &slot->m_msgs[2], 0, 0x10, (int)NATTestConnectionMessageArrivedCallback, (int)NATTestConnectionMessageDeliveredCallback, (int)table);
 }
 
@@ -799,7 +799,7 @@ void CNetSession::SendMessages()
 // ---- 0x001B7EF0 receive pump -----------------------------------------------------------------
 void (*g_netTypeHook)(int) = 0;     // 0x004A1EC0 in front of the counters, as in the game
 int g_netRxPackets = 0; // 0x004A1EC4 datagrams taken off the transport (debug counter)
-int g_netRxEchoes = 0;  // 0x004A1EC8 datagrams from a known player address that were accepted
+int g_netRxAccepted = 0;  // 0x004A1EC8 datagrams from a known player address that were accepted
 
 // FUNCTION: 0x001b7ef0
 // Drains the transport's receive queue and routes each datagram: receipts; messages of another game or from an unknown
@@ -813,7 +813,7 @@ void CNetSession::ReceiveMessages()
         return;
     char addrText[16];
     g_netRxPackets = 0;
-    g_netRxEchoes = 0;
+    g_netRxAccepted = 0;
     // Must stay a loop with a flag.
     bool queueEmpty = false;
     while (!queueEmpty) {
@@ -846,7 +846,7 @@ void CNetSession::ReceiveMessages()
                         if (session->m_addressHook)
                             session->m_addressHook(player, fromAddr, knownAddr);
                     } else {
-                        g_netRxEchoes++;
+                        g_netRxAccepted++;
                         AcceptMessage(msg, fromAddr, fromPort);
                         if (!MessageIsDuplicate(msg))
                             player->ReceiveMessage(msg, size);
@@ -1173,7 +1173,7 @@ void CNetClockSync::Start()
 {
     CNetSession *session = m_session;
     CNetPlayer *player = FindPlayerInline(session, session->m_hostPlayerId);   // a missing player is dereferenced as is
-    if (!HasInSlot(player, NETMSGTYPE_CLOCK))
+    if (!HasMessageSlot(player, NETMSGTYPE_CLOCK))
         RegisterMessageType(player, NETMSGTYPE_CLOCK, &m_request.m_hdr, &m_reply.m_hdr, 0x20, 0, 0, 0);
     m_lastStamp = 0xFFFF;
     m_roundTripIndex = 0;

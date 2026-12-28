@@ -259,7 +259,7 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 // 0x1B99D0 CLobbyClient::GetLobbyStatus: virtual, standard thiscall (pinned).
-int CLobbyClient::GetLobbyStatus() { g_onlClob(); return m_error; }
+int CLobbyClient::GetLobbyStatus() { g_onlClob(); return m_loginState; }
 typedef int (CLobbyClient::*PFN_OnlGetRequestStatus)();
 PFN_OnlGetRequestStatus volatile g_onlPinGRS = &CLobbyClient::GetLobbyStatus;
 // 0x1B7CC0 CNetSession::ClearAllPlayers: this=ESI (kept), calls out.
@@ -307,7 +307,7 @@ int g_language;
 int CLobbyClient::LeaveGame()
 {
     g_onlClob();
-    g_onlSink[23] = m_error;
+    g_onlSink[23] = m_loginState;
     return m_busy;
 }
 #endif
@@ -410,7 +410,7 @@ int CLobbyClient::Join(const SLobbyRequest *request)
 {
     g_onlReqEsc = (void *)request;
     g_onlClob();
-    return m_error;
+    return m_loginState;
 }
 typedef int (CLobbyClient::*PFN_OnlJoin)(const SLobbyRequest *);
 PFN_OnlJoin volatile g_onlPinJoin = &CLobbyClient::Join;       // keeps thiscall: this=ECX

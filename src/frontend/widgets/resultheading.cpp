@@ -35,7 +35,7 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
-// krStartScale is the largest scale, not the first one. The derived ones from krTextFadeInFinish on are times, in seconds.
+// The derived ones from krTextFadeInFinish on are times, in seconds.
 const float krBannerY          = 120.0f;
 const float krSubtitleDrop     = 22.0f;
 const float krTitleTextSize    = 42.0f;
@@ -45,7 +45,7 @@ const float krShrinkTime       = 0.5f;
 const float krSubtitleDelay    = 0.2f;
 const float krSubtitleFadeTime = 0.2f;
 const float krNormalScale      = 1.0f;
-const float krStartScale       = 1.2f;
+const float krLargestScale       = 1.2f;
 
 const float krTitleBannerPivotX = krMenuTotalWidth * 0.5f;              // 0x00570510 320
 const float krFadeRate = 1.0f / krFadeInTime;                           // 0x005704D8 5
@@ -118,7 +118,7 @@ bool CB3EventFinishedComponent::Prepare()
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     m_time = 0.0f;
     int layer = m_layer;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
@@ -134,10 +134,10 @@ bool CB3EventFinishedComponent::Prepare()
         int n = len * 4;
         g_feFade.m_strings.m_next = dst + n;
         FormatTitleText((wchar_t *)dst, (const wchar_t *)text, n, false);
-        m_spriteA = g_feFade.m_texDict.Alloc((int)m_root, layer);
+        m_headingText = g_feFade.m_texDict.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
-        ((CHudSprite *)m_spriteA)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, g_frontEndRequest.m_headingStyle, 1, 0, krTitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
+        ((CHudSprite *)m_headingText)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &g_feFade.m_white, g_frontEndRequest.m_headingStyle, 1, 0, krTitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
     }
     text = g_frontEndRequest.m_caption;
     if (text) {
@@ -148,10 +148,10 @@ bool CB3EventFinishedComponent::Prepare()
         int n = len * 4;
         g_feFade.m_strings.m_next = dst + n;
         FormatTitleText((wchar_t *)dst, (const wchar_t *)text, n, false);
-        m_spriteB = g_feFade.m_texDict.Alloc((int)m_root, layer);
+        m_captionText = g_feFade.m_texDict.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(0.0f, krSubtitleDrop);
-        ((CHudSprite *)m_spriteB)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&g_resultHeadingStartColour, g_frontEndRequest.m_headingStyle, 1, 0, krSubtitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
+        ((CHudSprite *)m_captionText)->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, (const CVec4 *)&g_resultHeadingStartColour, g_frontEndRequest.m_headingStyle, 1, 0, krSubtitleTextSize, (const wchar_t *)dst, 0, FLT_MAX);
     }
     return true;
 }
@@ -192,19 +192,19 @@ void CB3EventFinishedComponent::Animate(int dt)
             m_time = *(float *)&dt + m_time;
         if (m_time < krTextFadeInFinish) {
             float k = krFadeRate * m_time;
-            scale = LerpF(scale, krStartScale, k);
+            scale = LerpF(scale, krLargestScale, k);
             colour.w = k;
         } else if (m_time < krMessageShrinkEndInPixels) {
-            scale = LerpF(krStartScale, 1.0f, (m_time - krTextFadeInFinish) * krMessageShrinkSpeed);
+            scale = LerpF(krLargestScale, 1.0f, (m_time - krTextFadeInFinish) * krMessageShrinkSpeed);
         } else if (!(krTitleSecondFadeStart > m_time)) {
             if (m_time < krTextFadeDone) {
-                if (m_spriteB) {
+                if (m_captionText) {
                     CVec4 v = g_feFade.m_white;
                     v.w = (m_time - krTitleSecondFadeStart) * krTextFadeSpeed;
-                    m_spriteB->colour.v = v.v;
+                    m_captionText->colour.v = v.v;
                 }
-            } else if (m_spriteB) {
-                m_spriteB->colour.v = g_feFade.m_white.v;
+            } else if (m_captionText) {
+                m_captionText->colour.v = g_feFade.m_white.v;
             }
         }
         m_root->size = CVec2(scale, scale);
@@ -218,15 +218,15 @@ void CB3EventFinishedComponent::Release()
 {
     int layer = m_layer;
     m_active = false;
-    if (m_spriteA) {
-        g_feFade.m_texDict.Free(layer, m_spriteA);
-        m_spriteA = 0;
+    if (m_headingText) {
+        g_feFade.m_texDict.Free(layer, m_headingText);
+        m_headingText = 0;
     }
     FeFreeRootSprite(m_root);
     m_root = 0;
-    if (m_spriteB) {
-        g_feFade.m_texDict.Free(layer, m_spriteB);
-        m_spriteB = 0;
+    if (m_captionText) {
+        g_feFade.m_texDict.Free(layer, m_captionText);
+        m_captionText = 0;
     }
 }
 

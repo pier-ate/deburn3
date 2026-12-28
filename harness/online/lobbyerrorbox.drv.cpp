@@ -1,15 +1,15 @@
-// Harness driver for src/online/statkeys.cpp.
+// Harness driver for src/online/lobbyerrorbox.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/widgetmgr.h"
 #include "frontend/online/onlinefe.h"
 #include "net/netsession_min.h"
-#include "online/statkeys.h"
+#include "online/lobbyerrorbox.h"
 #include "common/pin.h"
 #include "cg1/lobbyclient.h"
 #include "cg1/unicode.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "frontend/online/lobbypage.h"
 #include "game/racers.h"
 #include "game/b3game.h"

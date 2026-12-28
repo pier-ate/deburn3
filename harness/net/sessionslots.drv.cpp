@@ -17,7 +17,7 @@ void HandleModeValueDelivered(int unused, CNetMsgHeader *msg, CNetSession *sessi
 void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);
 bool ConnectionDropped(int unused, CNetSession *session);
 void __cdecl VoipShutdown(void *p);
-int LobbyEventTextId(int kind);
+int LobbyLoginErrorTextId(int kind);
 int LobbyErrorTextId(int code);
 int LobbyErrorTextIdLow(int code);
 bool IsReliableMsgType(int type);
@@ -113,7 +113,7 @@ void CStateMachine::OnEnter(CState *, int b) { g_sink = b * 3; g_fp(); }
     g_netSession.StartSendBurst();
     g_netSession.ClearPendingMessages(k != 0);
     g_sink += (int)g_netSession.FindSlot(k);
-    g_sink += LobbyEventTextId(k);
+    g_sink += LobbyLoginErrorTextId(k);
     g_sink += LobbyErrorTextId(k);
     g_sink += g_netSession.ErrorTextId(k);
     g_sink += LobbyErrorTextIdLow(k - 1100);

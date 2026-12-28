@@ -70,7 +70,7 @@ inline float UnplacedConstants520(float r) { return r * krDebugWallLow + r * krD
 // Called from the functions below.
 void __stdcall RenderWorldView(CB3World *mgr, int flag);   // 0x1AE340 (mgr on the stack, ret 4, flag=EBX)
 void Render_Begin();                                            // 0x38D10
-void ResetWaterPassStates();                                     // 0x39140 (src/render/trackmesh.cpp; tail-called)
+void ResetTrackPassStates();                                     // 0x39140 (src/render/trackmesh.cpp; tail-called)
 #define g_meshRenderer IN_OBJECT(g_world, 0x12adb0, CMeshRenderer *)  // 0x007397B0 (g_flowRecords[2])
 
 #include "render/water.h"
@@ -139,7 +139,7 @@ extern int   g_45D124;                                  // 0x0045D124 only clear
 #define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
-extern char g_blurSlotTable[];                                      // 0x004D6C90
+extern char g_modelDrawState[];                                      // 0x004D6C90
 struct CRacer;
 void DrawModel(CRacer *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
@@ -893,7 +893,7 @@ void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
             }
         }
     }
-    ResetWaterPassStates();
+    ResetTrackPassStates();
 }
 
 // FUNCTION: 0x001ad4a0
@@ -1051,7 +1051,7 @@ void __stdcall RenderTrackStream(CWorldStream *stream)
             g_meshRenderer.RenderWater(height, &index->listsB[water], reflected);
         }
     }
-    ResetWaterPassStates();
+    ResetTrackPassStates();
 }
 
 static __forceinline void DrawInstanceBlock(char count, const float *m, bool all)
@@ -1123,7 +1123,7 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
 #undef CUBE_REC
         }
     }
-    ResetWaterPassStates();
+    ResetTrackPassStates();
 }
 
 // ---- 0x1ADD60: the stream's second pass (blended materials and scenery) ----
@@ -1205,7 +1205,7 @@ void __stdcall RenderStreamDecals(CWorldStream *stream)
             offs[k] = block->links[k].offset;
         g_crashPropTable.Draw(17, (short)block->section, offs);
     }
-    ResetWaterPassStates();
+    ResetTrackPassStates();
 }
 
 // Draws a list of meshes of the current section after everything else of the track: not while the view's player crashes, in a
@@ -1227,7 +1227,7 @@ void RenderBlurredSection(void *task)
         Render_Begin();
         CMeshGroupList *list = &index->listsD[AheadGeometry(stream)->blurredList];
         g_meshRenderer.RenderList(list);
-        ResetWaterPassStates();
+        ResetTrackPassStates();
     }
 }
 
@@ -1383,31 +1383,31 @@ void __stdcall RenderWorldView(CB3World *mgr, int flag)
     g_environment.SpawnSunFlare();
     g_app.DrawDebug();
     if (g_game.pausedBy == -1)
-        RenderBloom(&g_graphicsManager, ((SBlurView *)g_graphicsManager.m_currentView2)->bloom,
+        RenderBloom(&g_graphicsManager, ((SBlurView *)g_graphicsManager.m_currentBlurView)->bloom,
                     *(unsigned char *)&g_playerFlows[flag].m_cutThisFrame);
     g_environment.SpawnFlareA();
     // FlushFlareC (0x33740): the sun-flare quads.
     if (g_environment.m_loaded && g_environment.m_hasFlare)
         FlushFlareC();
     g_environment.m_entry = -1;
-    g_graphicsManager.CompositeView(((SBlurView *)g_graphicsManager.m_currentView2)->bloom);
-    if (BlurSetup(flag, &((SBlurView *)g_graphicsManager.m_currentView2)->blur)) {
+    g_graphicsManager.CompositeView(((SBlurView *)g_graphicsManager.m_currentBlurView)->bloom);
+    if (BlurSetup(flag, &((SBlurView *)g_graphicsManager.m_currentBlurView)->blur)) {
         // 0x1AE629-0x1AE698: leaves the blur out in a crash mode of two players after its intro, but only when the session is
         // also g_tracker, which it then cannot be: the test never has an effect.
         if (!(IsCrashSetup2P(g_session) && g_game.IsCrashMode() && !g_session->mode->IsCrashIntroPlaying() &&
               g_session == &g_tracker)) {
-            const float *blur = (const float *)&((SBlurView *)g_graphicsManager.m_currentView2)->blur;
+            const float *blur = (const float *)&((SBlurView *)g_graphicsManager.m_currentBlurView)->blur;
             if (g_graphicsManager.m_feViewPasses && g_session != &g_special) {
                 DrawScreenBlur(blur);
                 DrawScreenBlur2(blur);
             }
         }
     } else if (!RacerOf(&ownWorld->m_playerCars[0])->progress.crashing && g_session != &g_tracker) {
-        FeViewDrawPasses((SBlurView *)g_graphicsManager.m_currentView2);
+        FeViewDrawPasses((SBlurView *)g_graphicsManager.m_currentBlurView);
     }
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
+    g_graphicsManager.m_currentBlurView = 0;
     RestoreBackBuffer(&g_graphicsManager);
 }
 
@@ -1443,7 +1443,7 @@ static __forceinline void RefreshLobbyViewBlock(CGraphicsManager *gm, const SRen
 static __forceinline void BeginLobbyView(CGraphicsManager *gm)
 {
     g_graphicsManager.m_currentView = (CViewCamera *)&gm->m_halfViews[0];
-    g_graphicsManager.m_currentView2 = gm->m_blurViews[0];
+    g_graphicsManager.m_currentBlurView = gm->m_blurViews[0];
     RwCameraBeginUpdate(gm->m_halfViews[0].camera);
     const SRenderView *target = (const SRenderView *)g_graphicsManager.m_currentView;
     float w = target->camera->viewWindowX;
@@ -1461,7 +1461,7 @@ static __forceinline void FlipLobbyCar(CRacer *car)
     car->matrix[13] = 0.0f - car->matrix[13];
     car->matrix[5] = 0.0f - car->matrix[5];
 }
-extern SBlurTune g_blurTune;                                        // 0x004D6FE0 (render/viewsetup.cpp)
+extern SBlurTune g_reflectionTune;                                        // 0x004D6FE0 (render/viewsetup.cpp)
 // ONLY-MATCHING: the call to RenderBloom (0x3E520) must stand in a function of its own; 0x34CEF0 depends on it.
 static __forceinline void LobbyBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)
 {
@@ -1505,16 +1505,16 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     DrawTrackMeshLists(&w->TrackRenderer(), 0);
     EnvDrawEffect();
     g_effectsManager.ResetAnchor();
-    BeginVehicleRendering((SModelBlurLights *)g_blurSlotTable);
+    BeginVehicleRendering((SModelBlurLights *)g_modelDrawState);
     if (cursor >= 0) {
         CRacer *car = RacerOf(w->m_racers[cursor]);
         SetLobbyLight(car, true);
         ((SCarDefinition *)car->matrix)->visible = 1;
         FlipLobbyCar(car);
-        g_blurTune.cullCCW = 1;         // the mirrored car's faces turn the other way
+        g_reflectionTune.cullCCW = 1;         // the mirrored car's faces turn the other way
         DrawModel((CRacer *)car);
         // ONLY-MATCHING: a store to the plain member moves down between the light's stores.
-        ((unsigned char *)&g_blurTune)[offsetof(SBlurTune, cullCCW)] = 0;
+        ((unsigned char *)&g_reflectionTune)[offsetof(SBlurTune, cullCCW)] = 0;
         SetLobbyLight(car, false);
         FlipLobbyCar(car);
         DrawModel((CRacer *)car);
@@ -1527,16 +1527,16 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
         SetupScoreShadow(&g_scoreShadowView, cursor);
     g_environment.SpawnSunFlare();
     if (g_game.pausedBy == -1)
-        LobbyBloom(&g_graphicsManager, ((SBlurView *)g_graphicsManager.m_currentView2)->bloom,
+        LobbyBloom(&g_graphicsManager, ((SBlurView *)g_graphicsManager.m_currentBlurView)->bloom,
                    *(unsigned char *)&g_playerFlows[0].m_cutThisFrame);
     g_environment.SpawnFlareA();
     if (g_environment.m_loaded && g_environment.m_hasFlare)
         FlushFlareC();
     g_environment.m_entry = -1;
-    Mvp_ViewComposite(((SBlurView *)g_graphicsManager.m_currentView2)->bloom);
+    Mvp_ViewComposite(((SBlurView *)g_graphicsManager.m_currentBlurView)->bloom);
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
+    g_graphicsManager.m_currentBlurView = 0;
     RestoreBackBuffer(&g_graphicsManager);
 }
 

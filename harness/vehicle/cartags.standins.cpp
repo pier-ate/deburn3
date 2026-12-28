@@ -32,5 +32,5 @@ void Set2DZTest(bool enable)
 // esc676: Flush2D = the real batch2d.cpp body (r2d6 case file).
 // 0x1C82E0 and 0x1C83D0: index=ESI.
 // esc676: Set2DMode = the real batch2d.cpp body (r2d6 case file).
-// esc676: Set2DStateB = the real batch2d.cpp body (r2d6 case file).
+// esc676: Set2DTextureFilter = the real batch2d.cpp body (r2d6 case file).
 // 0x18EF10 CHudCar::DrawTag is now decompiled in src/vehicle/cartags.cpp (callees: cartags.p170.cpp).

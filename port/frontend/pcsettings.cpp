@@ -450,7 +450,7 @@ void CPcSettingsScreen::Open(int page, int cursor)
         g_feFade.m_texDict.m_layers[hi].mode = 16;
         g_feFade.m_texDict.m_layers[lo].mode = 8;
     } else {
-        // the heading's left-hand logo (style 14) comes from FeTitleEventTextId 0xC8710, which looks the current screen
+        // the heading's left-hand logo (style 14) comes from FeTitleMenuNameId 0xC8710, which looks the current screen
         // up in a list of the game's screens (DRIVER DETAILS = 3 for the option screens): asked as the GAMEPLAY screen
         void *self = g_feFade.m_screen;
         g_feFade.m_screen = &g_screenMgr.m_myBurnoutSettingsGameplay;

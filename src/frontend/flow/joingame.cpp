@@ -35,7 +35,7 @@
 #include "frontend/online/creategame.h"
 #include "cg1/xnetlink.h"               // SetTitleKey
 #include "game/eventrequest.h"
-#include "frontend/onlineflowscreens.h"    // OnlineListOpenOn
+#include "frontend/onlineflowscreens.h"    // OpenPlayerStats
 #include "frontend/online/reportplayer.h"
 #include "gamemodes/modetext.h"             // FormatWithText (0x6D4C0)
 #include "gamemodes/modec.h"                // g_feFade

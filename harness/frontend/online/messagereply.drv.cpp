@@ -81,17 +81,17 @@ CB3OnlineReadMailMenuPage g_screen6DF4;
 void (*volatile g_onlPinCb)(bool, void *);
 void (*volatile g_onlPinCb2)(bool, int, int, void *);       // address taken by 0xB0270
 
-// CancelWait is called by a flow state (0x6CBA3) whose frame is aligned.
+// CloseKeyboard is called by a flow state (0x6CBA3) whose frame is aligned.
 static void AlignedCaller1()
 {
     ONL_ALIGNED_FRAME();
-    g_screen6DF4.CancelWait();
+    g_screen6DF4.CloseKeyboard();
 }
 static void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
     g_onlSink[6] = n;
-    g_screen6DF4.CancelWait();
+    g_screen6DF4.CloseKeyboard();
     g_onlPinCb(n != 0, 0);
 }
 // 0xAF9E0 is called by a flow state (0x6CB71) with an unaligned frame (this=EBX stays direct).

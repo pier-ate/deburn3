@@ -47,24 +47,24 @@ const float krIconTextSize = 24.0f;
 #include "app/feloader.h"
 
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
-// krHiddenScale is the place of "Resume" along the bar and krHalfShown the middle of it; krHiddenRowInsetY is the height of
+// krResumePlace is the place of "Resume" along the bar and krBarMiddle the middle of it; krHiddenRowInsetY is the height of
 // the bar while it is hidden and krHelpShift the way from there to its place; krLabelCentre is where the direction pad goes
 // when "Change Names" stands in the bar too.
 const float krBarWidth64      = 64.0f;
 const float krBarHeight32     = 32.0f;
-const float krButtonSize      = 30.0f;
-const float krSmallButtonSize = 31.0f;
+const float krButtonWidth      = 30.0f;
+const float krButtonHeight = 31.0f;
 const float krPromptTextSize  = 24.0f;
 const float krButtonGap       = 5.0f;
-const float krHalfShown       = 0.5f;
+const float krBarMiddle       = 0.5f;
 const float krIconGap         = 3.0f;
-extern const float krHintScales[11] = { 0.0f, 1.0f, 0.84f, 0.75f, 0.25f, 0.0f, 0.24f, 0.24f, 0.0f, 0.17f, 0.8f }; // 0x00397AF8: default place of each slot along the bar (0 = left end, 1 = right end)
+extern const float krHintPlaces[11] = { 0.0f, 1.0f, 0.84f, 0.75f, 0.25f, 0.0f, 0.24f, 0.24f, 0.0f, 0.17f, 0.8f }; // 0x00397AF8: default place of each slot along the bar (0 = left end, 1 = right end)
 // The slots from the left end of the bar to the right (0x397B24, .rdata), the order in which FitTexts visits them.
 extern const int kHintOrder[11] = { 5, 8, 0, 9, 6, 7, 4, 3, 10, 2, 1 };
-const float krHiddenScale     = 0.24f;
+const float krResumePlace     = 0.24f;
 
-const float krIconWidth = krButtonSize;                                 // 0x00571354 30
-const float krButtonRise = krSmallButtonSize;                           // 0x00571328 31
+const float krIconWidth = krButtonWidth;                                 // 0x00571354 30
+const float krButtonRise = krButtonHeight;                           // 0x00571328 31
 const float krShownOffsetY = krLayoutBottomEdge - krButtonRise * 0.5f;  // 0x00571364 442.5
 extern const float krLeftBaseX = krIconWidth * 0.5f + 30.0f;            // 0x00571348 45
 extern const float krRightLeft = krMenuPageRightEdge - krIconWidth * 0.5f; // 0x00571368 595
@@ -117,9 +117,9 @@ void CB3PromptsComponent::Init()
 void CB3PromptsComponent::AddHint(int textId, int slot, float place)
 {
     int layer = m_layer;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_rootNode;
     if (place < 0.0f)
-        place = krHintScales[slot];
+        place = krHintPlaces[slot];
     float pivotX = 0.0f;
     float buttonX = (krRightLeft - krLeftBaseX) * place + krLeftBaseX;
     float posY = krHiddenRowInsetY;
@@ -127,7 +127,7 @@ void CB3PromptsComponent::AddHint(int textId, int slot, float place)
         posY = krHiddenRowInsetY + krHelpShift;
     float textX;
     float halfWidth = 0.5f * g_feButtonSizes[slot].x + 5.0f;
-    if (place > krHalfShown) {
+    if (place > krBarMiddle) {
         pivotX = 1.0f;
         textX = buttonX - halfWidth;
     } else
@@ -214,7 +214,7 @@ void BuildNextSoundtrackPrompt(CB3PromptsComponent *w);             // 0xD43D0
 void BuildChatPrompt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_rootNode;
     float x = kAltAnchor.x;
     float y = kAltAnchor.y;
     float bx = x;
@@ -241,7 +241,7 @@ void BuildChatPrompt(CB3PromptsComponent *w)
 void CB3PromptsComponent::CreateTalkPrompt(bool inBar)
 {
     int layer = m_layer;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_rootNode;
     if (!m_upperTexts[1])
         m_upperTexts[1] = g_feFade.m_texDict.Alloc(texId, layer);
     float textOffsetX = g_feButtonSizes[5].x * 0.5f + 5.0f;
@@ -272,7 +272,7 @@ void CB3PromptsComponent::CreateTalkPrompt(bool inBar)
 void BuildSwitchTeamsPrompt(CB3PromptsComponent *w)
 {
     int layer = w->m_layer;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_rootNode;
     float x = g_feButtonSizes[3].x * 0.5f + 5.0f;
     x += kBackAnchor.x;
     if (!w->m_upperTexts[2])
@@ -292,7 +292,7 @@ void BuildSwitchTeamsPrompt(CB3PromptsComponent *w)
 void BuildNextSoundtrackPrompt(CB3PromptsComponent *prompts)
 {
     int layer = prompts->m_layer;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_rootNode;
     float labelX = kLowerRightAnchor.x - (g_feButtonSizes[3].x * 0.5f + 5.0f);
     if (!prompts->m_upperTexts[4])
         prompts->m_upperTexts[4] = g_feFade.m_texDict.Alloc(texId, layer);
@@ -311,7 +311,7 @@ void BuildNextSoundtrackPrompt(CB3PromptsComponent *prompts)
 void BuildPlayOrderPrompt(CB3PromptsComponent *prompts, bool randomly)
 {
     int layer = prompts->m_layer;
-    int texDictId = g_feFade.m_texDict.m_textureId;
+    int texDictId = g_feFade.m_texDict.m_rootNode;
     int stringId = randomly ? TEXT_PLAY_TRACKS_RANDOMLY : TEXT_PLAY_TRACKS_IN_ORDER;
     float labelX = kUpperRightAnchor.x - (g_feButtonSizes[8].x * 0.5f + 5.0f);
     if (!prompts->m_upperTexts[3])
@@ -332,7 +332,7 @@ void BuildPlayOrderPrompt(CB3PromptsComponent *prompts, bool randomly)
 void CB3PromptsComponent::AddFlagBoxHint(int textId, bool rightOfMiddle)
 {
     int layer = m_layer;
-    int texDictId = g_feFade.m_texDict.m_textureId;
+    int texDictId = g_feFade.m_texDict.m_rootNode;
     float anchorX = krLabelCentre;
     float anchorY = krHiddenRowInsetY;
     if (!rightOfMiddle)
@@ -446,7 +446,7 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
         if (m_prompts & HINT_START_GAME)
             stringId = 0x396;
         else if (m_prompts & HINT_RESUME) {
-            place = krHiddenScale;
+            place = krResumePlace;
             stringId = 0x145;
         }
         PromptsAddHint(this,stringId, 2, place);
@@ -576,7 +576,7 @@ void CB3PromptsComponent::FitTexts()
         if (!hint || 416.0f > hint->pos.y)
             continue;
         CVec2 pivot, anchor;
-        if (0.5f >= krHintScales[slot] || (slot == 2 && (m_prompts & 0x80))) {
+        if (0.5f >= krHintPlaces[slot] || (slot == 2 && (m_prompts & 0x80))) {
             anchor = hint->pos;
             pivot = CVec2(0.0f, 0.5f);
             anchor.y = hint->size.y * 0.5f + anchor.y;
@@ -595,7 +595,7 @@ void CB3PromptsComponent::FitTexts()
             if (m_notifyIcon
                 && m_notifyIcon->pos.x > hint->pos.x) {
                 limit = m_notifyIcon->pos.x - hint->pos.x - 5.0f;
-            } else if (j < 11 && m_flagBox && krHintScales[e] > 0.5f
+            } else if (j < 11 && m_flagBox && krHintPlaces[e] > 0.5f
                        && m_flagBox->pos.x > hint->pos.x) {
                 limit = m_flagBox->pos.x - hint->pos.x - 5.0f;
             } else {
@@ -625,7 +625,7 @@ void CB3PromptsComponent::FitTexts()
                     break;
             }
             // the limit must be worked out in each arm
-            if (m_flagBox && j >= 0 && 0.5f >= krHintScales[e]
+            if (m_flagBox && j >= 0 && 0.5f >= krHintPlaces[e]
                 && EndsBeyond(hint, m_flagBoxText)) {
                 limit = RightEdgeGap(hint, m_flagBoxText);
             } else {
@@ -634,7 +634,7 @@ void CB3PromptsComponent::FitTexts()
                     if (m_buttons[e] && 416.0f > m_texts[e]->pos.y)
                         continue;
                     if (m_buttons[e]) {
-                        if (0.5f >= krHintScales[e])
+                        if (0.5f >= krHintPlaces[e])
                             limit = RightEdgeGap(hint, m_texts[e]);
                         else
                             limit = RightEdgeGap(hint, m_buttons[e]);
@@ -669,7 +669,7 @@ static inline void SlideHint(CFeSpriteDef *spr, float y)
 void CB3PromptsComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
-    int parent = g_feFade.m_texDict.m_textureId;
+    int parent = g_feFade.m_texDict.m_rootNode;
     bool lit = false;
     int icon;
     unsigned __int64 shown = m_prompts;

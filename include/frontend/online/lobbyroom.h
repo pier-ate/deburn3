@@ -39,15 +39,15 @@ public:
     void LayoutPlayerTable();                  // 0xA86D0 (this EAX)
     void PollFriendPrompt();             // 0xA8E60 (this on the stack, ret 4): state 4
     void PollMailSentPrompt();                 // 0xA93B0 (this on the stack, ret 4): state 6
-    void LeaveState();                  // 0xA7FA0 (this ESI): opens the chat keyboard in place of what is shown
-    void RestoreState();                // 0xA7F50 (this EAX): closes the keyboard, back to m_returnState
+    void StartChat();                  // 0xA7FA0 (this ESI): opens the chat keyboard in place of what is shown
+    void LeaveKeyboard();                // 0xA7F50 (this EAX): closes the keyboard, back to m_returnState
     void OnKeyboardDone();                  // 0xA7D50 (this EAX): called by CB3OnlineOpenLobbyState's result handler
     void UpdateMenu();                  // 0xA71E0 (this EAX)
     void UpdateChat();                  // 0xA7410 (this on the stack, ret 4)
     void UpdateViewPlayers();                  // 0xA76D0 (this EBX)
     void UpdatePlayerSelected();                  // 0xA7A00 (this EAX; 0xA7A00-0xA7D33)
     void UpdateSendingMail();                  // 0xA9120 (this on the stack, ret 4)
-    void PollMutePrompt();                  // 0xA8F80 (this EAX)
+    void PollBlockQuestion();                  // 0xA8F80 (this EAX)
     void PollLobbyRequest();                  // 0xA8EA0 (no register arguments)
     void OpenChatKeyboard();                  // 0xA80F0 (this EAX)
     void ShowPlayerList();                  // 0xA8330 (this EDI)
@@ -86,7 +86,7 @@ inline void CloseMenuWidget();
 void CloseChatKeyboard();                      // 0xA8BA0
 
 // Closes the list of players: the table, its cursor bar and the scroll bar (0xA8D70).
-void CloseEntryWidgets();
+void ClosePlayerList();
 
 #define g_screenBDF4 IN_OBJECT(g_screenMgr, 0xb100, CB3OnlineOpenLobbyPage *)  // 0x00564490 (g_screenMgr+0xB100)
 

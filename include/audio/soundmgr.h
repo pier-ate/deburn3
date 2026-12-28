@@ -85,7 +85,7 @@ struct CVoicePool
     int         m_count;                // +0x1C
     int         m_slotSize;             // +0x20 set by CSlotTable::Layout
     CSlotEntry *m_slots;                // +0x24
-    int         m_wholeSlotId;          // +0x28 the start of the memory: the place of a voice that has all slots
+    int         m_base;          // +0x28 the start of the memory: the place of a voice that has all slots
     void       *m_memory;               // +0x2C of the nodes
     int         m_soleVoice;            // +0x30 the voice that has all slots, or 0
     char        m_pad34[4];

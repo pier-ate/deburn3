@@ -1,6 +1,6 @@
 // Convex collision hulls and the test of two hulls against each other (src/vehicle/hullcollision.cpp,
-// 0x10A9D0-0x10C3B0). The debug drawing reads the same hulls as CSkeleton (assets/skeldebug.h) and CDebugHull
-// (vehicle/debugdisplay.h).
+// 0x10A9D0-0x10C3B0). CHull is declared a second time in assets/hull.h, with the types that build
+// and draw it, and the debug drawing reads the same hulls as CDebugHull (vehicle/debugdisplay.h).
 #ifndef VEHICLE_COLLISIONHULL_H
 #define VEHICLE_COLLISIONHULL_H
 

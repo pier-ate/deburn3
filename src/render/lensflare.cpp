@@ -182,8 +182,8 @@ static __forceinline void FlareUV(CFlareVertex &v, float u, float w)
 // stores must come first.
 void InitFlareQuad()
 {
-    g_flareTex = 0;
-    g_flareArg = 0;
+    g_sunBlobTexture = 0;
+    g_flareTexture = 0;
     *(CFlareUV *)&g_flareVerts[0].u = FlareUV(0.0f, 0.0f);
     *(CFlareUV *)&g_flareVerts[1].u = FlareUV(1.0f, 0.0f);
     *(CFlareUV *)&g_flareVerts[2].u = FlareUV(1.0f, 1.0f);
@@ -199,9 +199,9 @@ void InitFlareQuad()
 bool SetFlareTextures(CTexture *sunBlob, int flare, void *sky)
 {
     CONV_STACK(sky);
-    g_flareTex = (C2DTexture *)sunBlob;
-    g_flareArg = flare;
-    g_flareTex2 = sky;
+    g_sunBlobTexture = (C2DTexture *)sunBlob;
+    g_flareTexture = flare;
+    g_flareSkyTexture = sky;
     g_flareQueryIdx = 0;
     g_flareFrame = 0;
     g_flareSunTex = g_hudTextures->Find("envmapsun");
@@ -324,8 +324,8 @@ void FlushFlareA()
         return;
     const float o = krFlarePixelCentre;
     const float z = 16775537.0f;
-    g_2dBoundTexture = g_flareTex;
-    g_rwXbStageTexture1 = (CTexture *)g_flareTex2;
+    g_2dBoundTexture = g_sunBlobTexture;
+    g_rwXbStageTexture1 = (CTexture *)g_flareSkyTexture;
     int red = (int)g_flareSunA.x;
     int green = (int)g_flareSunA.y;
     int blue;
@@ -377,9 +377,9 @@ void FlushFlareA()
     RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_TRUE);
     RwXbSetRenderStateOOL(D3DRS_SHADEMODE, D3DSHADE_GOURAUD);
     RwXbSetRenderStateOOL(D3DRS_CULLMODE, D3DCULL_NONE);
-    BlurSlotSet(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
-    BlurSlotSet(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
-    BlurSlotSet(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    SetCarStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
+    SetCarStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    SetCarStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
     RwXbSetVertexShader(g_graphicsManager.m_sunTestVS);
     RwXbSetPixelShader(g_graphicsManager.m_sunTestPS);
     // Draw it counted, then read the oldest count that has not been read yet.
@@ -399,9 +399,9 @@ void FlushFlareA()
         g_flareNoZ = false;
     }
     g_flareFrame++;
-    BlurSlotSet(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
-    BlurSlotSet(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
-    BlurSlotSet(1, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    SetCarStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
+    SetCarStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    SetCarStageState(1, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
     g_2dBoundTexture = 0;
     g_rwXbStageTexture1 = 0;
 }
@@ -454,7 +454,7 @@ void FlushFlareC()
     vis = MinF(vis, kUnity);
 
     // The flare itself, the upper half of the texture, round the sun.
-    C2DTexture *tex = (C2DTexture *)g_flareArg;
+    C2DTexture *tex = (C2DTexture *)g_flareTexture;
     if (tex) {
         g_2dBoundTexture = tex;
         D3DDevice_SetPalette(0, tex->palette);
@@ -486,11 +486,11 @@ void FlushFlareC()
     RwXbSetRenderStateOOL(D3DRS_SRCBLEND, D3DBLEND_ONE);
     RwXbSetRenderStateOOL(D3DRS_DESTBLEND, D3DBLEND_ONE);
     RwXbSetRenderStateOOL(D3DRS_CULLMODE, D3DCULL_NONE);
-    BlurSlotSet(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
-    BlurSlotSet(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    BlurSlotSet(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-    BlurSlotSet(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
-    BlurSlotSet(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+    SetCarStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+    SetCarStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    SetCarStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    SetCarStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+    SetCarStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
     RwXbSetVertexShader(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
     RwXbSetPixelShader(0);
     RwXbDrawWithState(D3DPT_QUADLIST, 4, (int)g_flareSunVerts, 0x30);
@@ -500,8 +500,8 @@ void FlushFlareC()
     if (g_flareGhosts) {
         float seed = g_worldTime * g_worldTime * 0.93456787f;
         seed = seed - (float)(int)seed;
-        BlurSlotSet(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-        BlurSlotSet(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+        SetCarStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+        SetCarStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
         for (int i = 0; i < 12; i++) {
             const SFlareGhost *gh = &g_flareGhostTab[i];
             seed = (seed - 0.93456787f) * (seed - 0.93456787f);
@@ -534,9 +534,9 @@ void FlushFlareC()
 
     // The usual states again, and no index buffer: the library's SetIndices(0), expanded (its own reference count is in bits
     // 19 to 22).
-    BlurSlotSet(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
-    BlurSlotSet(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-    BlurSlotSet(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    SetCarStageState(0, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    SetCarStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    SetCarStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
     RwXbSetRenderStateOOL(D3DRS_ZENABLE, D3DZB_TRUE);
     RwXbSetRenderStateOOL(D3DRS_CULLMODE, D3DCULL_CW);
     RwXbSetRenderStateOOL(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
@@ -589,7 +589,7 @@ void FlushFlareB()
     QUEUE_RS(D3DRS_DESTBLEND);
     g_rsValueTab[D3DRS_DESTBLEND] = D3DBLEND_INVSRCALPHA;
 }
-static bool s_trailSparksOn;            // 0x0045D192
+static bool s_trailCrashing;            // 0x0045D192
 static int  s_trailView;                // 0x0045D198
 #define g_raceFrameTime IN_OBJECT(g_game, 0x2e210, float *)  // 0x004D53B0 (g_game+0x2E210)
 #define g_pausedBy IN_OBJECT(g_game, 0x2e1dc, int *)  // 0x004D537C
@@ -609,7 +609,7 @@ void BeginTrailParticles(int view, bool crashing)
     char reset = (char)g_flowFlagsC20[view * 0xC50 + 0x26];
     float facing = g_549280.Dot(cam[2]);
     (void)facing;
-    s_trailSparksOn = crashing;
+    s_trailCrashing = crashing;
     s_trailView = view;
     if (g_pausedBy != -1) {
         if (*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 1) {
@@ -856,7 +856,7 @@ void __stdcall DrawLightTrails(CTrail *trail)
         }
     }
     D3DDevice_End();
-    if (!s_trailSparksOn)
+    if (!s_trailCrashing)
         return;
     for (k = 0; k < n; k++) {
         D3DDevice_Begin(D3DPT_QUADLIST);
@@ -971,8 +971,8 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
-int g_flareArg;                                          // 0x0045d138
-void *g_flareTex2;                                       // 0x0045d164
+int g_flareTexture;                                          // 0x0045d138
+void *g_flareSkyTexture;                                       // 0x0045d164
 // ==== end datadefs ====
 
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
@@ -985,7 +985,7 @@ SFlareUVSet g_flareGhostUV[4] = {                        // 0x003FB9E0
 };
 const CVec4 g_549280;                                    // 0x00549280
 STrailCamHist g_trailCamHist[2][18];                     // 0x005492B0
-C2DTexture *g_flareTex;                                  // 0x0045D128
+C2DTexture *g_sunBlobTexture;                                  // 0x0045D128
 int g_flareWidth;                                        // 0x0045D12C
 int g_flareHeight;                                       // 0x0045D130
 float g_sunHalfWidth;                                      // 0x0045D134

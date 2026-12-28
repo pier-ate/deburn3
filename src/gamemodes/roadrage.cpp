@@ -138,8 +138,8 @@ void CB3OfflineRoadRageLogic::Update()
                             goto stopped;
                     }
                     if (canRestartMusic) {
-                        if (g_musicPlayer.IsIdle() || !g_musicPlayer.IsReady()) {
-                            g_musicPlayer.Restart();
+                        if (g_musicPlayer.NeedsNewSong() || !g_musicPlayer.IsSongAllowed()) {
+                            g_musicPlayer.ChooseNextSong();
                             restarted = true;
                         }
                         if (g_musicPlayer.m_noSongForMode)
@@ -152,8 +152,8 @@ void CB3OfflineRoadRageLogic::Update()
                 stopped:
                     if (g_musicPlayer.m_mode == MUSICMODE_PRE_RACE) {
                         g_musicPlayer.StopDjStream();
-                        if (!restarted && (!g_musicPlayer.m_isBuiltIn || g_musicPlayer.m_isIdle || !g_musicPlayer.IsReady()))
-                            g_musicPlayer.Restart();
+                        if (!restarted && (!g_musicPlayer.m_isBuiltIn || g_musicPlayer.m_needsNewSong || !g_musicPlayer.IsSongAllowed()))
+                            g_musicPlayer.ChooseNextSong();
                         g_musicPlayer.m_state = MUSICSTATE_WAIT_SONG;
                     }
                 }

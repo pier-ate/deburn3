@@ -6,8 +6,7 @@
 #include "core/inobject.h"
 #include "core/matrix.h"
 
-// What the collision debug drawing reads of a hull: bone/vertex data at +4/+8 (see assets/skeldebug.h's
-// CSkeleton, which is the same object seen through different fields).
+// What the collision debug drawing reads of a hull (CHull, assets/hull.h).
 struct CDebugShape
 {
     int           pad00;

@@ -257,22 +257,19 @@ public:
 };
 
 // The box for a code of four characters (g_widgetMgr+0x7634, the last widget): a panel and a text ("****" while it is laid
-// out, then blanks). NumRows and FreeExtra are only called for the scrolling text box, CB3PageTextComponent, and are in
-// truth its functions: there +0x18 is the text and +0x24 the bar. Size unknown (>= 0x28).
+// out, then blanks). Size unknown (>= 0x24).
 class CB3PassCodeComponent : public CFeWidget
 {
     DECLARE_WIDGET_METHODS
 public:
     bool Init();                        // 0xD06F0 (this EDI)
-    int  NumRows();                     // 0xD06D0 (this EAX): the lines of a CB3PageTextComponent's text, 27 pixels each
-    void FreeExtra();                   // 0xD06B0 (this ESI): takes its bar away
 
     struct Text { unsigned short c[5]; };   // four characters and a terminator
     Text                    m_text;     // +0x0C
     struct CFeSpriteDef    *m_panel;    // +0x18
     int                     m_numTyped;
     struct CFeSpriteDef    *m_textSprite;   // +0x20
-    struct CFeSpriteDef    *m_extra;    // +0x24 only read as the bar of a CB3PageTextComponent
+    char                    m_pad24[4];
 };
 
 // The background behind the menus, which also fades the picture in and out.
@@ -369,8 +366,8 @@ class CB3TitleScreenComponent : public CFeWidget       // size <= 0x30
 public:
     void PlacePrompt(float t);           // 0xEEF50 (this=EAX, t on the stack, ret 4)
     bool Prepare();                  // 0xEE710 (this=EBX; returns true)
-    struct CFeSpriteDef *m_root0;       // +0x0C the parent of all the sprites
-    struct CFeSpriteDef *m_root1;       // +0x10 under it: a node whose rectangle clips the prompt (layer + 1)
+    struct CFeSpriteDef *m_root;       // +0x0C the parent of all the sprites
+    struct CFeSpriteDef *m_promptClip;       // +0x10 under it: a node whose rectangle clips the prompt (layer + 1)
     struct CFeSpriteDef *m_criterionText;          // +0x14
     struct CFeSpriteDef *m_eaText;          // +0x18
     struct CFeSpriteDef *m_promptText;          // +0x1C (layer + 1)
@@ -610,7 +607,7 @@ public:
     char                 m_pad0C[0x10 - 0x0C];
     CVec4                m_shadowColour;        // +0x10 (ShowCaption)
     CVec2                m_shadowDistance;      // +0x20
-    CVec2                m_shadowScale;         // +0x28
+    CVec2                m_outlineWidth;         // +0x28
     struct CFeSpriteDef *m_text;                // +0x30 (layer + 1)
     struct CFeSpriteDef *m_panel;               // +0x34
     char                 m_pad38[0x40 - 0x38];
@@ -630,7 +627,7 @@ public:
                struct CMenuItem *items, bool centred, float maxWidth, bool fromRight);
     void DoRelease() { CB3VSelectComponent::Release(); }    // 0xF1DB0 = Release (this ECX)
     // 0xF1160 (this and index on the stack, selected=CL, x=XMM5, ret 8): redraws item `index` at the column `x`;
-    // callers pass m_x (Width() returns it too).
+    // callers pass m_x (X() returns it too).
     void RefreshItem(int index, bool selected, float x);
     // 0xF0E70 (this=ESI, items=ECX, list=EDX, width on the stack, ret 4): Setup at the default
     // place (84, 240, 30, 40).
@@ -642,7 +639,7 @@ public:
     // 0xF1320 (this=EAX, t on the stack, ret 4): closes the bar's two arrows t (0..1) of the way
     // around the selected item.
     void MoveBar(float t);
-    float Width() const { return m_x; }         // the column of the items, not a width
+    float X() const { return m_x; }         // the column of the items
     // The screens read these two fields directly (0x7A1C0, 0x76740).
     struct CMenuItem *Items() const { return m_items; }
     int Selected() const { return m_shown; }
@@ -664,8 +661,8 @@ public:
     float                m_maxTextWidth;        // +0xC0
     float                m_slideTime;           // +0xC4
     float                m_pulseTime;           // +0xC8 of the selected label
-    float                m_glowTime;            // +0xCC the fade of the whole menu, 0 (out) to 0.4
-    bool                 m_glowFading;          // +0xD0 the menu fades out (posteventpage.cpp), else in
+    float                m_menuFadeTime;            // +0xCC the fade of the whole menu, 0 (out) to 0.4
+    bool                 m_menuFadingOut;          // +0xD0 the menu fades out (posteventpage.cpp), else in
     bool                 m_fromRight;           // +0xD1
     bool                 m_slidingOut;          // +0xD2
     bool                 m_keepSelected;        // +0xD3
@@ -725,7 +722,7 @@ public:
     struct CFeSpriteDef *m_table;               // +0x10 the table's text sprite
     struct CFeSpriteDef *m_bar;                 // +0x14
     int                  m_shown;               // +0x18 the row shown as selected
-    int                  m_firstCell;           // +0x1C the line of the table that entry 0 is on
+    int                  m_firstLine;           // +0x1C the line of the table that entry 0 is on
 };
 
 // The usual message box (g_widgetMgr+0xE70; widgets/messagebox.cpp): a text with up to two answers under it. `prompt` is the kind

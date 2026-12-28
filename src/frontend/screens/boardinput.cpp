@@ -50,7 +50,7 @@ const float krBoardWaitSeconds = 115.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants241(float r) { return r * krBoardTextHeight + r * krBoardWaitSeconds + r * krPopupWidth; }
-// g_feBoardCells 0x00467760 (SFeStep[9][5]): frontend/online/boardinput.h
+// g_feBoardCells 0x00467760 (SFeBoardCell[9][5]): frontend/online/boardinput.h
 extern char    g_feBoardWorkText[];                           // 0x00468678
 
 // ONLY-MATCHING: not used by anything; CB3OnlineCrashResultsPage::Open (0x89FE0) needs the address taken here. It leaves

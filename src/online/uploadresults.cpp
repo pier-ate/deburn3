@@ -31,7 +31,7 @@ inline float UnplacedConstants276(float r) { return r * krPopupWidth; }
 #include "frontend/online/lobbypage.h"
 #include "audio/sfxplayer.h"
 #include "net/netsession_min.h"
-#include "online/statkeys.h"
+#include "online/lobbyerrorbox.h"
 
 // A lobby request failed: shows the error and waits until the player has closed its box.
 static __forceinline void FailLobbyRequest(int &state, CLobbyClient *lobby)
@@ -83,9 +83,9 @@ void CB3OnlineUploadResultsPage::Update()
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -101,9 +101,9 @@ advance:
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);

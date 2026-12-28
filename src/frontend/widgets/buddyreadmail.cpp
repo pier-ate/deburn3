@@ -87,7 +87,7 @@ bool CB3BuddyReadMailComponent::Prepare(const char *sender, const char *date, co
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     float width = krHintTextCentreLineX;
     // room for the three texts
     unsigned short *senderText = g_feFade.m_strings.m_next;

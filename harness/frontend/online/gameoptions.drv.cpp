@@ -80,22 +80,22 @@ static volatile float s_krItemTextCentreX[9]; extern const float krItemTextCentr
 extern const int g_raceTypeTextIds[4];
 extern const int g_raceTypeTextIds[];
 void *volatile g_eccEsc2[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_gameOptionsPanelPivot, &g_graphicsManager.m_font, &g_feFade.m_texDict,
-                               &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId, &g_sfx, &g_textBank };
+                               &g_feTextBoxParams, &g_feFade.m_texDict.m_rootNode, &g_sfx, &g_textBank };
 CgsID PickRandomCrashEvent() { CgsID id = g_eccSh; return id; }
 struct CEccPinned { void Touch(); };
 void CEccPinned::Touch() { g_eccSink[7] = (int)this; g_eccClob(); }
 typedef void (CEccPinned::*PFN_EccTouch)();
 PFN_EccTouch volatile g_eccPinTouch = &CEccPinned::Touch;
 // 0x141440 CSfxPlayer::PlaySelect: this=EAX, calls out.
-void CSfxPlayer::PlaySelect() { g_eccSink[5] = m_enabled; g_eccClob(); }
+void CSfxPlayer::PlaySelect() { g_eccSink[5] = m_inGame; g_eccClob(); }
 // 0xEDD80 / 0xF0910 / 0xD5AD0 Release (called directly or through the vtable): this=ECX.
 void CB3TextComponent::Release() { ((CEccPinned *)this)->Touch(); g_eccSink[6] = 3; }
 void CB3VOptionsSelectComponent::Release() { ((CEccPinned *)this)->Touch(); }
 void CB3PromptsComponent::Release() { g_eccClob(); m_active = false; }
-// 0xF0CB0 SetItemOn: this=EDX, item=ECX, on on the stack, ret 4.
+// 0xF0CB0 SetItemValue: this=EDX, item=ECX, on on the stack, ret 4.
 static void __fastcall EccSinkFast2(int a, int b) { g_eccSink[0] = a + b; g_eccClob(); }
 PIN_FUNC(EccSinkFast2);
-void CB3VOptionsSelectComponent::SetItemOn(int item, int on)
+void CB3VOptionsSelectComponent::SetItemValue(int item, int on)
 {
     CONV_STACK(on);
     EccSinkFast2(item, (int)this);

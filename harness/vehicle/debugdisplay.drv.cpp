@@ -3,7 +3,7 @@
 #include "core/inobject.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/debugdisplay.h"
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #include "common/conv.h"
 #include "debugdraw_standins.h"
 #include "game/racers.h"
@@ -28,14 +28,14 @@ extern int g_maxContacts;
 void UpdateDebugMaxima();
 
 // 0x156D50: this=ESI, model=EAX, labels on the stack (ret 4).
-void CSkeleton::DrawDebug(const CMatrix *model, bool labels)
+void CHull::DrawDebug(const CMatrix *model, bool labels)
 {
     CONV_STACK(labels);
     g_ddSink = (int)model;
     g_ddFp();
-    g_ddSink = numBones;
+    g_ddSink = numVerts;
     g_ddFp();
-    g_ddSink = numLinks;
+    g_ddSink = numEdges;
 }
 
 // 0x156F20: five stack arguments, callee-pop.
@@ -109,7 +109,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *base, CCarObject *car, 
     DrawEntityBoxes();
     DrawStreamDebug((CDebugDisplay *)(base + 0x710));   // 0x13FDC: mov eax,esi
     // 0x13FC2: push esi; call 0x116270 (esi = app + 0x710)
-    ((CDebugDisplay *)(base + 0x710))->DrawSkeletons();
+    ((CDebugDisplay *)(base + 0x710))->DrawBodyHulls();
     ResetSlotSiteA(car);
     ResetSlotSiteB(base);
 }

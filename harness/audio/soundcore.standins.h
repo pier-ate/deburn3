@@ -81,7 +81,7 @@ static CVoice *PlayImpl(const CSoundParams *params, const CSoundPlayer *player)
     g_coreFp();
     g_coreSink = player->m_pad[4] + player->m_pad[5];
     g_coreFp();
-    g_coreSink = params->m_priority + player->m_pad[2];
+    g_coreSink = params->m_group + player->m_pad[2];
     return (CVoice *)(params->m_sound + player->m_pad[3]);
 }
 CVoice *CSoundPlayer::Play(const CSoundParams *params)
@@ -155,7 +155,7 @@ void CVoice::SetParams(const CSoundParams *params)
 #endif
     g_coreSink = m_id + params->m_startSample;
     g_coreFp();
-    g_coreSink = m_id + params->m_priority + flags37;
+    g_coreSink = m_id + params->m_group + flags37;
     g_coreFp();
     g_coreSink = params->m_startSample + m_id + (int)m_fadeA + (int)m_fadeB;
     for (int i = g_coreLoop; i != 0; i = g_coreLoop + i)

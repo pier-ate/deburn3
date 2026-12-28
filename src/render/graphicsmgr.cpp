@@ -86,7 +86,7 @@ const float krGammaPower       = 0.95f;                                 // the e
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants77(float r) { return r * krGraphicsScale + r * krGraphicsNearClip + r * krGraphicsFarClip + r * krGraphicsAspect; }
 
-void __stdcall InitBlurEffects(CGraphicsManager *gm);   // 0x2EF90 (render/radialblur.h)
+void __stdcall InitViewsAndFonts(CGraphicsManager *gm);   // 0x2EF90 (render/radialblur.h)
 void Reset2DRenderState();                               // 0x1BF760 (cg1/twod.h, which clashes with <xtl.h>)
 
 // The packed images of the three linked-in fonts (render/bitmapfonts.h). Construct copies them, back to back, into the block of the
@@ -99,7 +99,7 @@ D3DGAMMARAMP g_gammaRamp;                                // 0x0045D1A8
 unsigned g_3EAD54 = 0xFF80C0FF;                          // 0x003EAD54 a colour (nothing reads it)
 float g_unusedCountdown = -1.0f;                         // 0x003EAD58 counts down in CB3Game::Update, 24 per second; nothing starts it
 float g_3EAD5C = 0.3f;                                   // 0x003EAD5C (nothing reads it)
-unsigned long g_blurVSProgram[34] = {                    // 0x003EAD60 (created by InitBlurEffects, viewsetup.cpp)
+unsigned long g_debugVSProgram[34] = {                    // 0x003EAD60 (created by InitViewsAndFonts, viewsetup.cpp)
     0x00082078, 0x00000000, 0x00EE001B, 0x08361800, 0x20B08800, 0x00000000, 0x00EE201B, 0x08363800, 0x20B04800,
     0x00000000, 0x00EE401B, 0x08365800, 0x20B02800, 0x00000000, 0x00EE601B, 0x08367800, 0x20B01800, 0x00000000,
     0x0047401A, 0xC4355800, 0x20B0E800, 0x00000000, 0x0620121B, 0x980013FF, 0x10A8F848, 0x00000000, 0x0060061B,
@@ -184,7 +184,7 @@ void CGraphicsManager::Construct()
     CopyResourceImage(g_fontHead.dict, g_fontHead.size, block);
     CopyResourceImage(g_fontSmall.dict, g_fontSmall.size, block, true);
 
-    InitBlurEffects(this);
+    InitViewsAndFonts(this);
     GM_VS(g_vsDeclCar, g_vsCarCode, m_carVS);
     GM_VS(g_vsDeclCarSkinned, g_vsCarSkinnedCode, m_carSkinnedVS);
     GM_PS(g_psCarGlassDef, m_carGlassPS);

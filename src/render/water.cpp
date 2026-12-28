@@ -744,7 +744,7 @@ bool __stdcall LoadWaterTextures(CTexture **out)
 // the six off-diagonal elements) and the translation becomes the negated, transposed-rotated one.
 // The game's own code is assembly here too: the compiler would not write it like this (0x40AFE).
 // Must stay `extern inline`: its callers then assume that it changes every XMM register, as in the game.
-extern inline void __stdcall NormaliseLook(CMatrix *m)
+extern inline void __stdcall InvertRigid(CMatrix *m)
 {
 #if defined(_M_IX86)
     CMatrix t = *m;
@@ -808,7 +808,7 @@ void __stdcall InitCubeProbe(SCubeProbe *probe)
 
 // Points the cube-map probe at one of its six faces: renders into that face's surface, then builds
 // the face's camera matrix (side/up/look rows for +X,-X,+Y,-Y,+Z,-Z, translation = `pos`),
-// stores it at +0x80 and its inverse (NormaliseLook) at +0x40.
+// stores it at +0x80 and its inverse (InvertRigid) at +0x40.
 // FUNCTION: 0x00040cf0
 void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
 {
@@ -857,7 +857,7 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face)
     world->row[1] = m.row[1];
     world->row[2] = m.row[2];
     world->row[3] = p;
-    NormaliseLook(&m);
+    InvertRigid(&m);
     // ONLY-MATCHING: the last four stores must go through a byte pointer taken after the memcpy.
     memcpy(probe->view, &m, sizeof(CMatrix));
     char *base = (char *)probe;
@@ -919,7 +919,7 @@ void SetPlainTexturedPassStates()
 
 // ---- The blur at speed: FeViewPassA (0x41480) and FeViewPassB (0x41EC0) ----
 // FeViewDrawPasses 0x42AD0 runs them on frames where BlurSetup gives no zoom blur (in the race, every frame). The record is
-// g_graphicsManager.m_currentView2 (0x4D6340 in the race), a SBlurView.
+// g_graphicsManager.m_currentBlurView (0x4D6340 in the race), a SBlurView.
 extern "C" void RwXbDrawWithState(int mode, int count, int verts, int stride);   // 0x001D7D50 (cdecl)
 
 struct SScreenBlurVertex               // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX4

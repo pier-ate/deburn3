@@ -53,7 +53,7 @@ public:
     void RequestRows();                  // 0xB0AC0 (this on the stack, ret 4)
     void FillOwnRow();                  // 0xB1A70 (this EBX)
     void UpdateWaitRanks();                  // 0xB0E50 (this EAX)
-    void UpdateNormal();                  // 0xB1190 (this EAX)
+    void UpdateBrowsing();                  // 0xB1190 (this EAX)
     void SetupTableData();                  // 0xB08A0 (this EAX)
     void OpenMenu();                  // 0xB06F0 (this EAX)
     void BuildTable();                  // 0xB1660 (this EAX)

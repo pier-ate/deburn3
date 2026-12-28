@@ -34,7 +34,7 @@ void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5
 #include "frontend/voptionsselect.h"
 #include "frontend/menudesc.h"
 // 0x141400 (this=EAX)
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_feClob1(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_feClob1(); }
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
 void CB3VOptionsSelectComponent::SetItem(int item, int on, float scale)
 {

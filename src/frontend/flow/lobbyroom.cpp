@@ -102,10 +102,10 @@ void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
         g_screenBDF4.OnKeyboardDone();
         break;
     case CFeFade::RESULT_OPEN_KEYBOARD:
-        g_screenBDF4.LeaveState();
+        g_screenBDF4.StartChat();
         break;
     case CFeFade::RESULT_KEYBOARD_LEFT:
-        g_screenBDF4.RestoreState();
+        g_screenBDF4.LeaveKeyboard();
         break;
     case CFeFade::RESULT_FRIENDS_LIST:
         g_menuFlow.SetState(kMenuStateOnlineBuddies, 0);
@@ -117,7 +117,7 @@ void FlowState130_Mode0Result(int result, CB3OnlineOpenLobbyState *state)
         break;
     case CFeFade::RESULT_PLAYER_STATS:
         state->m_mode = CB3OnlineOpenLobbyState::MODE_STATISTICS;
-        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, g_screenBDF4.m_name);
+        OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, g_screenBDF4.m_name);
         break;
     }
 }

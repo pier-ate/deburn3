@@ -3,7 +3,7 @@
 #include "core/inobject.h"
 #include "frontend/vehiclepick.h"
 #include "frontend/randomunlock.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "core/conv.h"
@@ -68,7 +68,7 @@ CFeUVRect g_iconRects[16];              // 0x00557700
 // 0xFB900 DrawFeBar / 0x1C1A60 Draw2DImage: only their addresses are stored.
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
 void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { s_krScrollListMenuExtentX[0] = (float)(int)ctx; }
-void *volatile g_escapeEBC[] = { &g_feSharedIconTextures, &g_feFade.m_texDict.m_layers, &g_feFade, &g_feFade.m_highlight };
+void *volatile g_escapeEBC[] = { &g_feSharedIconTextures, &g_feFade.m_texDict.m_layers, &g_feFade, &g_feFade.m_dimmed };
 UTF16         g_minusSign = '-';
 UTF16        *g_texts[2];
 
@@ -127,7 +127,7 @@ void CB3PromptsComponent::SetPrompts(unsigned __int64 ab, int c)
     g_ssSink[2] = ((volatile int *)this)[2];
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 
 CB3CrashJunctionSelectPage g_screen;
 void CB3CrashJunctionSelectPage::Release() { g_ssClob(); }

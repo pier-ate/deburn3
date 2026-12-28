@@ -131,7 +131,7 @@ int CB3ProfileMessageBoxComponent::GetAnswer(int a, bool b)
     return g_ssSink[18] + b;
 }
 // 0x141440 CSfxPlayer::PlaySelect: this=EAX, calls out.
-void CSfxPlayer::PlaySelect() { ALIGN_NEED(); g_ssSink[13] = m_enabled; g_ssClob(); }
+void CSfxPlayer::PlaySelect() { ALIGN_NEED(); g_ssSink[13] = m_inGame; g_ssClob(); }
 // 0x18910 LoadGame: slot=ESI, loaded on the stack, ret 4.
 void __stdcall LoadGame(int slot, int *loaded)
 {

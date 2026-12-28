@@ -74,7 +74,7 @@ public:
     void PollCountdown();               // 0x8AB50 (this EAX): "leaving in ... seconds"; answer 1 cancels it
     void UpdateAutoLeave();                  // 0x8B0B0 (this ESI): leaves by itself 115 s after all have finished
     void PollQuitPrompt();                 // 0x8A940 (this EAX): "quit?" (answer 5 shows the board again, 4 leaves)
-    const unsigned short *m_shownTitle; // +0x40 the help text that is up (CB3StageLogic::GetResultsPageString)
+    const unsigned short *m_shownHelp; // +0x40 the help text that is up (CB3StageLogic::GetResultsPageString)
     char m_pad44[0x48 - 0x44];
     bool m_showTotal;                         // +0x48 with two players: a last row with the sum of their scores
     bool m_twoPlayers;                          // +0x49 the first two entries side by side; else only the local player's

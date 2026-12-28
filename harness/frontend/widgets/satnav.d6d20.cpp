@@ -3,7 +3,7 @@
 // (raw storage keeps the loads).
 #include "frontend/satnav.h"
 #include "frontend/screenmgr.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "camera/tracktables.h"
 #include "common/pin.h"
 #include "core/conv.h"

@@ -3328,7 +3328,7 @@ declaration (R9b). Tool: `python tools/swapcallargs.py --name F --order 1,2,0,3,
 Not done (merge item): the other callers still use the old-order overloads kept in include/cg1/twod.h and
 include/frontend/feicons.h (hud/stylisedtext2d, render2d/uilist, frontend/render/buttonsprite/003/004/005/007,
 frontend/widgets/heading/C_vt_003AB4C0/C_vt_003AB4D0/widgets/crashtallysprites, hud/strikeout, hud/crashcombo,
-hud/aftertouchicon, render/hudboostbar, render/eatrax, render/hudbar, frontend/render/metersprite/002/004, world/environment; and
+hud/aftertouchicon, render/hudboostbar, render/eatrax, render/hudbar, frontend/render/medalpilesprite/002/004, world/environment; and
 Draw2DStrip's local declarations in frontend/widgets/heading, CB3OnScreenKeyboardComponent, vehicle/cartags);
 convert each with swapcallargs + its harness stand-in, then delete the old declarations.
 **Done in esc100** (build/reports/esc100.txt): all 24 caller TUs converted, the old-order declarations deleted
@@ -3340,7 +3340,7 @@ colour) was 0x1C7710 with origin=spr, so its real order is `--order 4,0,3,1,2`, 
 which stack slot each old parameter really fills before choosing an order. (2) Several harnesses had no stand-in
 for the callee at all (render_004, render/flarevertices, hud/crashcombo, all `/FORCE:UNRESOLVED`): an unresolved callee
 gets plain cdecl, every argument pushed, so the caller's register set-up can't be compared; add a stand-in.
-(3) Harness files that `#include` another TU's src (medalprogress.meter.cpp -> render/metersprite, prompts.drv.cpp ->
+(3) Harness files that `#include` another TU's src (medalprogress.meter.cpp -> render/medalpilesprite, prompts.drv.cpp ->
 render/buttonsprite, loadingstrip.drv.cpp and hud/letterbox.standins.cpp -> widgets/gradientbar) carry their own copy of the
 stand-in: grep `#include "../../../src/<tu>.cpp"` when changing a callee's declaration.
 

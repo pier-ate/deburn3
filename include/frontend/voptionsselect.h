@@ -24,14 +24,14 @@ public:
     __forceinline void SetItem(int item, bool value, float x) { SetItem(item, (int)value, x); }
     // 0xF0CB0 (this=EDX, item=ECX, value on the stack, ret 4): SetItem at the column of the item's kind (krItemTextCentreX),
     // unless it is an action (0) or a yes / no item (6).
-    void SetItemOn(int item, int value);
-    __forceinline void SetItemOn(int item, bool value) { SetItemOn(item, (int)value); }
+    void SetItemValue(int item, int value);
+    __forceinline void SetItemValue(int item, bool value) { SetItemValue(item, (int)value); }
     // 0xF0D30 (this=ESI, on=AL, item=EDI): shows an item as disabled (!on) and refreshes it.
     // item must stay before on.
     void SetItemEnabled(int item, bool on);
     // 0xF0CF0 (this=EDX, item=EAX, value on the stack, ret 4): sets a yes / no item (6), and no other:
     // SetItem(item, !value, krItemTextCentreX[6]).
-    void SetSeparatorOn(int item, bool value);
+    void SetYesNo(int item, bool value);
     // 0xEFED0 (this=EAX, t on the stack, ret 4): closes the bar's two arrows t (0..1) of the way around
     // the selected item's label (the same job as CB3VSelectComponent::MoveBar).
     void MoveBar(float t);
@@ -53,7 +53,7 @@ public:
     CFeSpriteDef  *m_rightArrow;        // +0xA8
     unsigned short *m_numbers[9];       // +0xAC the texts of the numbers (type 5)
     CFeSpriteDef  *m_bar;               // +0xD0 the two arrows around the selected row's label
-    CFeSpriteDef  *m_valueNode;         // +0xD4 a node without children: its rectangle clips the value texts (layer + 3)
+    CFeSpriteDef  *m_valueClip;         // +0xD4 a node without children: its rectangle clips the value texts (layer + 3)
     CFeSpriteDef  *m_root;              // +0xD8 the parent of all the sprites
     int            m_shown;             // +0xDC the row shown as selected, or -1
     float          m_flashTime;         // +0xE0 the label's flash after a move, 0 to 0.4 (-1 = none)

@@ -81,7 +81,7 @@ CStreamVoice *CFeVoicePool::Acquire(bool all)
             }
         }
         size = p->m_slotSize * p->m_count;
-        address = p->m_wholeSlotId;
+        address = p->m_base;
         p->m_soleVoice = (int)v;
     } else {
         size = p->m_slotSize;

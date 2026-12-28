@@ -21,7 +21,7 @@
 0x3aedee 0x3af512       # the ends of "sound,crashmod.awd" and "Data,Intro.kfs"
 0x3c84c5-0x3c84c8       # g_playerOrder, eight bytes
 0x3f7b04        # g_decimalPoint
-0x3f7bd4 0x3f7bd6       # g_audioLangA, g_audioLangC
+0x3f7bd4 0x3f7bd6       # g_variantDigitAt, g_minSettingsHeard
 0x550c15 0x550c16 0x55cb81-0x55cb84     # flags in g_widgetMgr / g_screenMgr in front of a vtable pointer
 0x571db6        # g_feTextBoxParams
 0x4d53bd-0x4d53c0 0x55927d-0x559280     # flags in g_game and g_feFade

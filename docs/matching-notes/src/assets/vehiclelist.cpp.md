@@ -30,7 +30,7 @@ asserts, which are compiled out of the retail build; the loops remain.
 FUNCTION: 0x00157720
 A plain function in the game, not the out-of-line copy of an inline: its callers know which
 registers it leaves alone (0xE1CA0 keeps XMM0 across the call; f40a). The two lookups that
-expand the search use VehicleIdIndex (assets/vehicledb.h). The loop is written out here:
+expand the search use VehicleIdIndex (assets/progressiondata.h). The loop is written out here:
 `return VehicleIdIndex(id)` is expanded only in a small harness program, the whole-program link
 calls it (inliner budget).
 

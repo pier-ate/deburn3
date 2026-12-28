@@ -36,7 +36,7 @@ unsigned __int64 CCarouselView::SlotCar(int slot)
     return ((unsigned __int64)g_ssSink[34] << 32) | (unsigned)g_ssSink[35];
 }
 // 0xBEB10: this=ECX, slot=EAX.
-int CCarouselView::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[36] = slot; g_ssSink[37] <<= (int)this; g_ssClob(); return g_ssSink[38]; }
+int CCarouselView::SlotColour(int slot) { ALIGN_NEED(); g_ssSink[36] = slot; g_ssSink[37] <<= (int)this; g_ssClob(); return g_ssSink[38]; }
 // 0xC9F50: this=ECX.
 void CB3HelpBarComponent::UpdateFrame(int arg) { g_ssSink[39] = arg; }
 void CB3HelpBarComponent::Release() { g_ssSink[40] = 1; }

@@ -23,7 +23,7 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int answe
 }
 
 // The same, written out at the call site. Must be used where the game's function calls SetPromptTexts itself and pads
-// its stack for it (OnlineShowBackPrompt 0xB4520); through FeSetPrompt the compiler does not add that padding.
+// its stack for it (OnlineAskLeaveForDashboard 0xB4520); through FeSetPrompt the compiler does not add that padding.
 #define FE_SET_PROMPT_DIRECT(prompt, text, answer, keepHints)                                              \
     do {                                                                                                  \
         const unsigned short *fe_text_ = (text);                                                          \
@@ -66,10 +66,10 @@ __forceinline void FeBuddySetStatusTexts(CBuddyClient *buddy, const char *sameGa
 // Tells the buddy server that the player is online, with the status texts (inlined at 0xA6333 and 0x99336).
 __forceinline void FeBuddySendPresence(CBuddyClient *buddy)
 {
-    if (buddy->m_state != BUDDYSTATE_6) {
+    if (buddy->m_state != BUDDYSTATE_HIDDEN) {
         buddy->m_state = BUDDYSTATE_ONLINE;
         BuddyApiPresenceDiff(buddy->m_ref, buddy->m_statusOtherGame, buddy->m_statusLanguage);
-        BuddyApiPresence(buddy->m_ref, 1, buddy->m_presence, buddy->m_statusSameGame, 0);
+        BuddyApiPresence(buddy->m_ref, 1, buddy->m_hasHeadset, buddy->m_statusSameGame, 0);
     }
 }
 
@@ -79,7 +79,7 @@ extern int g_language;                          // 0x0045B9BC
 
 // Session fields without names in net/netsession_min.h.
 #define g_inLobbyGame IN_OBJECT(g_netSession, 0x939c, bool *)  // 0x0057BD1C lobby client +0x20: in a game
-#define g_numFriends IN_OBJECT(g_netSession, 0x9a10, unsigned char *)  // 0x0057C390 CRecentPlayers::count: the players met last, not friends
+#define g_numRecentPlayers IN_OBJECT(g_netSession, 0x9a10, unsigned char *)  // 0x0057C390 CRecentPlayers::count: the players met last
 
 
 
@@ -90,12 +90,12 @@ struct SLobbyRequest                    // 0x28 bytes
     int         gameId;                   // +0x00 -1: a new game (otherwise an existing slot)
     const char *name;                   // +0x04 (the slot >= 0 form only)
     const char *password;               // +0x08 the game's password
-    int         a;                      // +0x0C the first two of the player's three numbers in the game: the id of his car,
-    int         b;                      // +0x10 low and high half
+    int         carIdLow;                      // +0x0C the first two of the player's three numbers in the game: the id of his car,
+    int         carIdHigh;                      // +0x10 low and high half
     int         c;                      // +0x14 always 0
-    void      (*callbackA)(void *user); // +0x18
+    void      (*playersCallback)(void *user); // +0x18
     void       *userA;                  // +0x1C
-    void      (*callbackB)(void *user); // +0x20
+    void      (*eventCallback)(void *user); // +0x20
     void       *userB;                  // +0x24
 };
 #define g_onlineCarId IN_OBJECT(g_eventRequest, 0x80, int *)  // 0x00463B70 the id of the player's car, low half

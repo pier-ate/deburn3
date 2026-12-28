@@ -25,7 +25,7 @@ struct __declspec(align(16)) CShapeParticle
     RwV3d    vel;                   // +0x10
     float    landVelY;              // +0x1C: .. and its vertical speed there
     RwV3d    spin;                  // +0x20 the axis it turns about
-    float    size;                  // +0x2C not a size: turns per second
+    float    turnsPerSecond;        // +0x2C
     float    startTime;             // +0x30
     float    endTime;               // +0x34 = start + 4 seconds
     char     _pad38[8];

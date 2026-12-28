@@ -46,22 +46,22 @@
 const float krArrowSheetU       = 0.0390625f;
 const float krArrowSheetV       = 0.234375f;
 const float krPanelWidth        = 600.0f;
-const float krNarrowPanelX      = 32.0f;
-const float krWidePanelX        = 96.0f;
+const float krCarsPanelX      = 32.0f;
+const float krPicturesPanelX        = 96.0f;
 const float krPanelY            = 72.0f;
 extern const float g_k395BE0    = 128.0f;                // 0x00395BE0 (all other files read this one too)
 #define krMenuRowPitch g_k395BE0
 const float krSlideDistance     = 96.0f;
-const float krWidePanelHeight   = 312.0f;
-const float krNarrowPanelHeight = 344.0f;
-const float krFirstRowY         = 232.0f;
+const float krPicturesPanelHeight   = 312.0f;
+const float krCarsPanelHeight = 344.0f;
+const float krSelectedRowY         = 232.0f;
 const float krHighlightY        = 224.0f;
 const float krShortListY        = 232.0f;
 const float krShortHighlightY   = 224.0f;
 const float krMedalSize         = 60.0f;
-const float krMedalRowPitch     = 105.0f;
-const float krIconRowPitch      = 90.0f;
-const float krIconRowHeight     = 120.0f;
+const float krPictureRowPitch     = 105.0f;
+const float krCarRowPitch      = 90.0f;
+const float krCarPictureWidth     = 120.0f;
 const float krIconWidth         = 60.0f;
 const float krFadeInTime        = 0.1f;
 const float krFadeOutTime       = 0.2f;
@@ -70,9 +70,9 @@ const float krPulseTime         = 1.25f;
 const float krCaptionY          = 76.0f;
 const float krCaptionTextSize   = 26.0f;
 const float krCaptionGap        = 8.0f;
-const float krPromptY           = 380.0f;
+const float krCarNameY           = 380.0f;
 
-const float krSecondCaptionY = krWidePanelHeight - krNarrowPanelX;      // 0x00570064 280: height of the visible part of the car list
+const float krSecondCaptionY = krPicturesPanelHeight - krCarsPanelX;      // 0x00570064 280: height of the visible part of the car list
 const float krRowPitch = krMenuRowPitch;                                // 0x0056FFD8 128: how far the cars slide when the class changes
 const float krItemMove = krSlideDistance;                               // 0x0056FFCC 96: the same for the pictures, which have no classes
 const float krArrowLastX = krMenuPageRightEdge - krTilePixels;          // 0x0056FFC4 594: right edge of the right arrow
@@ -140,7 +140,7 @@ void CB3CarouselComponent::Init()
 
 // FUNCTION: 0x000bcef0
 // The text id of a class: compact, muscle, coupe, sports, super, (5) special, heavyweights.
-int FeLobbyPageTextId(int page)
+int FeVehicleClassTextId(int page)
 {
     switch (page) {
     case VCLASS_COMP: return TEXT_COMPACT_SERIES;
@@ -160,7 +160,7 @@ void __stdcall LayoutClassName(CB3CarouselComponent *w)
     CONV_STACK(w);
     CB3CarouselComponent *self = w;
     if (self->m_mode == VCLASS_NONE) {
-        const UTF16 *text = g_textBank->strings[FeLobbyPageTextId(self->m_page)];
+        const UTF16 *text = g_textBank->strings[FeVehicleClassTextId(self->m_page)];
         CTexture *tex = g_feTextures->Find("CarArrow");
         {
             CVec2 pivot(1.0f, 0.5f);
@@ -195,7 +195,7 @@ void CB3CarouselComponent::ShowCarName()
         const UTF16 *text = g_textBank->strings[textId];
         {
             CVec2 pivot(1.0f, 1.0f);
-            CVec2 pos(krMenuPromptRightEdgeOnScreen, krPromptY);
+            CVec2 pos(krMenuPromptRightEdgeOnScreen, krCarNameY);
             m_carName->SetText(&pos, &pivot, &g_feFade.m_text, &g_feFade.m_text2, krIconHelpFontHeightPixels, 1.5f, text, FETEXT_OUTLINE | FETEXT_NARROW, FLT_MAX);
         }
     }
@@ -269,18 +269,18 @@ bool CB3CarouselComponent::Prepare(int entry, int layout, int kind, bool panel)
     m_stateTime = 0.0f;
     m_kind = kind;
     m_layout = layout;
-    int texture = g_feFade.m_texDict.m_textureId;
+    int texture = g_feFade.m_texDict.m_rootNode;
     float x, w, y, h;
     if (layout == LAYOUT_PICTURES) {
-        x = krWidePanelX;
+        x = krPicturesPanelX;
         w = krSlideDistance;        // 0x00395BE4; must be this constant (the game's own choice)
-        h = krWidePanelHeight;
+        h = krPicturesPanelHeight;
         y = h;
     } else {
         float t = krSecondCaptionY;
-        x = krNarrowPanelX;
+        x = krCarsPanelX;
         w = 128.0f;
-        h = krNarrowPanelHeight;
+        h = krCarsPanelHeight;
         y = t;
     }
     if (panel) {
@@ -603,13 +603,13 @@ void CB3CarouselComponent::Release()
 CVec2 CB3CarouselComponent::GetEntryPosition(int index)
 {
     int layout = m_layout;
-    float baseY = krFirstRowY;
+    float baseY = krSelectedRowY;
     float step, slide;
     if (layout == LAYOUT_CARS) {
-        step = krIconRowPitch;
+        step = krCarRowPitch;
         slide = krRowPitch;
     } else {
-        step = krMedalRowPitch;
+        step = krPictureRowPitch;
         slide = krItemMove;                 // 0x56FFCC
     }
     if (m_layout == LAYOUT_PICTURES && m_kind == FEICONKIND_SIGNATURE) // must be read again, not `layout`
@@ -732,7 +732,7 @@ static __forceinline CCarouselPicture *ShownCarColours(int slot)
 // True when a car is shown and it has more than one colour (at most 6 count).
 bool CarouselCarHasColours()
 {
-    int slot = g_widgetMgr.m_carView.m_slotB;
+    int slot = g_widgetMgr.m_carView.m_visibleSlot;
     if (slot == -1)
         return false;
     int numColours = ShownCarColours(slot)->numColours;
@@ -779,7 +779,7 @@ void CB3CarouselComponent::BeginPageBack()
 // Gives the selected car its next colour, after the last one the first again.
 void CCarouselView::NextColour()
 {
-    int numColours = ShownCarColours(g_widgetMgr.m_carView.m_slotB)->numColours;
+    int numColours = ShownCarColours(g_widgetMgr.m_carView.m_visibleSlot)->numColours;
     SetColour((m_entries[m_selected].colour + 1) % Min(numColours, 6));
 }
 
@@ -1068,7 +1068,7 @@ void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w)
 {
     if (w->m_kind == FEICONKIND_CAR && w->m_onlyCar != -1)
         return;
-    int texture = g_feFade.m_texDict.m_textureId;
+    int texture = g_feFade.m_texDict.m_rootNode;
     int idx = w->m_prevPos - 1;
     if (w->m_state == CB3CarouselComponent::STATE_STEP_BACK)
         idx--;
@@ -1088,7 +1088,7 @@ void __stdcall LayoutVisibleEntries(CB3CarouselComponent *w)
         int kind = w->m_kind;
         if (kind == FEICONKIND_CAR) {
             int id = it->idx;
-            float width = krIconRowHeight;       // 120 x 60, the selected one 150 x 75
+            float width = krCarPictureWidth;       // 120 x 60, the selected one 150 x 75
             float height = 60.0f;
             if (w->m_state == CB3CarouselComponent::STATE_IDLE && w->m_pos == idx && it->drawUnlocked) {
                 width = 150.0f;

@@ -69,7 +69,7 @@ void CGameOptions::ApplySound()
 {
     g_soundMgr.SetSfxVolume(sfxVolume * kHundredth);
     g_musicPlayerVolume = musicVolume * kHundredth;
-    g_sfxVolume2 = g_musicPlayerVolume;
+    g_musicStreamVolume = g_musicPlayerVolume;
     g_djLineVolume = g_djVolumeScale * g_musicPlayerVolume;
     g_identVolume = g_identVolumeScale * g_musicPlayerVolume;
     if (djOn) {

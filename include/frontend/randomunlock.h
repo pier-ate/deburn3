@@ -7,7 +7,7 @@
 #include "profile/calculateddata.h"
 
 #include "core/defs.h"                // CgsID
-#include "assets/vehicledb.h"           // g_crashEventIds: the id of each entry (0x0039D870)
+#include "assets/progressiondata.h"     // g_crashEventIds: the id of each entry (0x0039D870)
 
 // The unlockables are the crash events: one id per entry in g_crashEventIds.
 enum { kNumUnlockables = kNumCrashEventIds };

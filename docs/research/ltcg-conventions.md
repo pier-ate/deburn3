@@ -346,7 +346,7 @@ Recipe:
   function with **no** aligned object: no CVec2/CVec4 locals or temporaries (pass globals: `CVec2 g_args[4]`), no
   ALIGN_PROVIDER, not called from such a function. Move CVec4-returning calls into their own
   `static __declspec(noinline)` helper. If the target installs a callback that needs an aligned entry, give that
-  callback its entry separately with `ALIGN_TAKE(g_alignTaken = (void *)&Callback)` (render/metersprite, render_007 drivers).
+  callback its entry separately with `ALIGN_TAKE(g_alignTaken = (void *)&Callback)` (render/medalpilesprite, render_007 drivers).
 - Game callee starts `push ebx; mov ebx,[esp+N]` (or a stack parameter loaded into a callee-saved register at entry):
   call it from a noinline helper holding an escaping CVec4 local (`CVec4 keep; ...; g_sink = &keep;`), like the
   game's `and esp,-16` callers; add ALIGN_PROVIDER() in that helper and ALIGN_NEED() in the stand-ins of its

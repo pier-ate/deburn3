@@ -53,8 +53,8 @@ extern unsigned g_2dVSConst[];
 extern int g_2dPrim;
 struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];
-// g_2dStateB: defined in src/cg1/render2d/batch2d.cpp (tools/datadefs.py)
-extern int g_2dStateBTab[];  extern int g_2dStateATab1[];  extern int g_2dStateATab0[];
+// g_2dTextureFilter: defined in src/cg1/render2d/batch2d.cpp (tools/datadefs.py)
+extern int g_2dFilterTable[];  extern int g_2dAddressVTable[];  extern int g_2dAddressUTable[];
 // esc62: sized past the highest index the src uses ([0x13 * 4]); at [16] the stores ran into the next globals and
 // tools/datacheck.py read them as wrong-global operands
 int g_blurSlotValue[0x100], g_blurSlotQueued[0x100], g_blurSlotCount[4], g_blurSlotList[0x400];
@@ -92,7 +92,7 @@ extern "C" void __stdcall D3DDevice_SetScissors(DWORD count, BOOL exclusive, con
 PIN_FUNC(D3DDevice_SetScissors);
 static volatile int g_ret;
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi);
-int Step2DPool(int acc, CFeHeapLayer *rec);
+int Apply2DPoolClip(int acc, CFeHeapLayer *rec);
 // 0x1C17F0: size=EAX, layers=ECX, view=EDX; bytesLeft is never read (g20: as in the real body)
 int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft)
 {
@@ -122,7 +122,7 @@ __declspec(noinline) void __stdcall D3D::DestroyResource(D3DResource *res)
         g_d3dDestroySink = res->Data;
     g_d3dFree(res, 0x24800000);
 }
-extern int g_2dModeB;                           // 0x4A1B60
+extern int g_2dScissorMode;                           // 0x4A1B60
 bool g_2dZTest;                        // 0x4A1B98 (state2d.cpp)
 extern D3DVIEWPORT8 g_2dViewport;
 // 0x1C17A0: this=EDI
@@ -291,8 +291,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 4: AllocSiteConst(count); AllocSitePtr((CFeTexDict *)mem, &layer, count); break;
     case 5: RenderSiteGlobal(); RenderSiteView(view); break;
     case 6: InitSpriteView(count, 0xF0, view, layer, count, mem); break;
-    case 7: Set2DStateA(count); break;
-    case 8: Set2DStateB(count); break;
+    case 7: Set2DTextureAddress(count); break;
+    case 8: Set2DTextureFilter(count); break;
     case 9: g_sink = Apply2DPoolFlags(rec, count); break;
     case 10: g_sink = Pack2DColour(col); break;
     case 12: DrawRectsAligned(col, v2, count); break;
@@ -305,12 +305,12 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 19: Draw2DTriangles(col, count, v2, v2 + 1, v2 + 2); break;
     case 13: Set2DPrimitive(count); break;
     case 21: Set2DScissor(v2 + 1, v2); break;
-    case 22: g_sink = Step2DPool(count, rec); break;
+    case 22: g_sink = Apply2DPoolClip(count, rec); break;
     case 25: TexStripAligned(g_2dCorners, col, v2, count, g_2dUVs); TexStripLocalSite(col, v2, v2 + 2); break;
     case 24: StripAligned(g_2dCorners, col, v2, count); StripLocalSite(col, v2, v2 + 2); break;
     case 27: ColVertsAligned(g_2dCorners, col, v2, count, g_2dUVs); break;
     case 26: QuadAligned(g_2dCorners, col, v2, count); break;
     case 23: FlatRectsAligned(g_2dCorners, col, v2, count); break;
-    case 11: spr->SetupScaledRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;
+    case 11: spr->SetupTwoToneRect(v2, v2 + 1, v2 + 2, (int)x, (int)y, count); break;
     }
 }

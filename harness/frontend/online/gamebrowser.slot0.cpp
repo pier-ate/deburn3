@@ -158,7 +158,7 @@ int CLobbyClient::Join(const SLobbyRequest *request)
 {
     g_s0ReqEsc = (void *)request;
     g_s0Clob();
-    return m_error;
+    return m_loginState;
 }
 typedef int (CLobbyClient::*PFN_S0Join)(const SLobbyRequest *);
 PFN_S0Join volatile g_s0PinJoin = &CLobbyClient::Join;

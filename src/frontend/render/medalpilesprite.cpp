@@ -27,7 +27,7 @@
 #include "frontend/fefade.h"
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
-const float krSegmentHeight = 11.0f;
+const float krMedalHeight = 11.0f;
 const float krSegmentPitch  = 11.0f;                                    // no reader found
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
@@ -49,7 +49,7 @@ void CFeSpriteSetup::SetupMedalPile(const CVec2 *anchor, const CVec2 *pivot, int
 {
     SFeMedalPileCtx *ctx = (SFeMedalPileCtx *)&invSize;
     int rows = (gold + silver + bronze + missing + 5) / 6;
-    float height = (float)rows * krSegmentHeight;
+    float height = (float)rows * krMedalHeight;
     CVec2 size(66.0f, height);
     ctx->invSize = CVec2(0.015151516f, 1.0f / height);
     ctx->rows = (signed char)rows;
@@ -64,8 +64,8 @@ void CFeSpriteSetup::SetupMedalPile(const CVec2 *anchor, const CVec2 *pivot, int
 }
 
 #define g_promptIconTex IN_OBJECT(g_carSlots, 0x5d4, C2DTexture *(*)[])  // 0x004645EC ([4] = the medals, four pictures below each other)
-CVec2 g_meterUV0[4] = { CVec2(0.1875f, 0.734375f), CVec2(0.1875f, 0.5f), CVec2(0.1875f, 0.296875f), CVec2(0.1875f, 0.0625f) };  // 0x00409590 (top-left UV of each kind's picture)
-CVec2 g_meterUV1[4] = { CVec2(0.8125f, 0.90625f), CVec2(0.8125f, 0.671875f), CVec2(0.8125f, 0.46875f), CVec2(0.8125f, 0.234375f) }; // 0x004095B0 (bottom-right UV)
+CVec2 g_medalUV0[4] = { CVec2(0.1875f, 0.734375f), CVec2(0.1875f, 0.5f), CVec2(0.1875f, 0.296875f), CVec2(0.1875f, 0.0625f) };  // 0x00409590 (top-left UV of each kind's picture)
+CVec2 g_medalUV1[4] = { CVec2(0.8125f, 0.90625f), CVec2(0.8125f, 0.671875f), CVec2(0.8125f, 0.46875f), CVec2(0.8125f, 0.234375f) }; // 0x004095B0 (bottom-right UV)
 
 // FUNCTION: 0x000fa5f0 ?DrawFeMedalPile@@
 // Draw callback of the medal pile: draws the medals of each kind (3 down to 0), one after another, six per line.
@@ -80,8 +80,8 @@ void DrawFeMedalPile(CFeSpriteDef *spr, void *ctx)
     int cell = 0;
     for (int kind = PROFILEMEDAL_GOLD; kind >= PROFILEMEDAL_NONE; kind--) {
         CVec2 uv[2];
-        uv[0] = g_meterUV0[kind];
-        uv[1] = g_meterUV1[kind];
+        uv[0] = g_medalUV0[kind];
+        uv[1] = g_medalUV1[kind];
         int i = 0;
         if (i < c->counts[kind]) {
             CVec2 origin(0.0f, 0.0f);

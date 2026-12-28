@@ -52,7 +52,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     *(int *)((char *)s + 0x38) = parent;
     return s;
 }
-void *volatile g_escPhase[] = { &g_feFade.m_phase, &g_feFade.m_texDict.m_textureId };
+void *volatile g_escPhase[] = { &g_feFade.m_phase, &g_feFade.m_texDict.m_rootNode };
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 #include "../../common/xmmparam.h"
 

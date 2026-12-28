@@ -198,7 +198,7 @@ struct SLobbyAccount
     bool        m_spamB;                // +0x21
 };
 
-// The settings of a game: CLobbyClient::CreateIdentGame (slot 11) makes it, CreateGame (slot 43, 0x1BC480) changes it.
+// The settings of a game: CLobbyClient::CreateGame (slot 11) makes it, ChangeGame (slot 43, 0x1BC480) changes it.
 struct SLobbyCreateParams
 {
     const char *m_name;                 // +0x00
@@ -236,7 +236,7 @@ public:
     virtual int  ConnectToServer(const char *name, int port);   // slot 8, 0x1BA970 (ret 8)
     virtual int  DisconnectFromServer();              // slot 9, 0x1BAA40
     virtual void LogInToServer(const char *name, const char *pass, int unused);     // slot 10, 0x1BA7E0 (ret 0xC): sends the session request with GTAG
-    virtual int  CreateIdentGame(const SLobbyCreateParams *params);   // slot 11, 0x1BAAF0 (ret 4): 'gcre' (same parameters as CreateGame)
+    virtual int  CreateGame(const SLobbyCreateParams *params);   // slot 11, 0x1BAAF0 (ret 4): 'gcre' (same parameters as ChangeGame)
     virtual int  Join(const struct SLobbyRequest *request);     // slot 12, 0x1BAD70 (ret 4; frontend/online/onlinefe.h has SLobbyRequest)
     virtual void LeaveCurrentGame();         // slot 13, 0x1BAF70
     virtual int  EndGame() { return GetLobbyStatus(); }    // slot 14: GetLobbyStatus() through the table (0x1213A0)
@@ -246,7 +246,7 @@ public:
     virtual int  ForAllPlayersInLobby(int first, int last, LobbyPlayerListCb cb, void *ctx);   // slot 18, 0x1BB5B0 (ret 0x10)
     virtual void ForAllPlayers(int a, int id, int b, int max, PlayerCallback cb, void *ctx);   // slot 19, 0x1BB6B0 (ret 0x18): `cb` for each player of game `id`
     virtual int  AbortRequest();        // slot 20, 0x1BB910
-    virtual int  GetErrorText(char *out);   // slot 21, 0x1BBB30 (ret 4): our own address as text
+    virtual int  GetAddressText(char *out);   // slot 21, 0x1BBB30 (ret 4): our own address as text
     virtual int  GetRequestStatus2(int a, int b);   // slot 22, 0x1BBB60 (ret 8)
     virtual bool IsLoggedIn();          // slot 23, 0x1BC810
     virtual int  GetGameID();           // slot 24, 0x1BC800
@@ -268,7 +268,7 @@ public:
     virtual void *GetAlternateAccountName(int index);   // slot 40, 0x1BC380 (+0x274, 16 bytes each)
     virtual bool IsGameOwner();         // slot 41 (+0xA4), 0x1BC7D0: m_game->m_owner == m_userName
     virtual void SetGameParams(const SLobbyGameParams *params);   // slot 42, 0x1BC3A0 (ret 4): 'gset' USERPARAMS
-    virtual int  CreateGame(const struct SLobbyCreateParams *params);   // slot 43, 0x1BC480 (ret 4)
+    virtual int  ChangeGame(const struct SLobbyCreateParams *params);   // slot 43, 0x1BC480 (ret 4)
     virtual int  GetGameParams(SLobbyGameParams *out);   // slot 44, 0x1BC640 (ret 4)
     virtual void GetGameInfo(struct SLobbyGameInfo *out);   // slot 45, 0x1BC710 (ret 4)
     virtual int  StartListGames(int count, int room, bool async, void *cb, int arg);   // slot 46, 0x1BB1E0 (ret 0x14): 'gsea' request
@@ -289,12 +289,12 @@ public:
     void Vfn18(); void Vfn19(); void Vfn28(); void Vfn37(); void Vfn38(); void Vfn39(); void Vfn42(); void Vfn44(); void Vfn45();
     void Vfn46(); void Vfn47(); void Vfn48(); void Vfn50();
 
-    int  GetNumGamesFound();               // 0x1BB020 (this=EAX): the number of games in our room
+    int  GetNumRoomGames();               // 0x1BB020 (this=EAX): the number of games in our room
     void RegisterAccount(const struct SLobbyAccount *account);   // 0x1BA310 (this=ESI, account=EDI): 'acct' request
     int  GetFreeSlots();                // 0x1BCA00 (this=EAX): 0 unless connected to a game
 
     // Steps and checks of the per-frame poll and other helpers.
-    bool CheckJoined();                 // 0x1B9EE0 (this=ESI): waits for our name to show up in m_searchList's game
+    bool CheckJoined();                 // 0x1B9EE0 (this=ESI): waits for our name to show up in m_roomGames's game
     bool ProcessLoginState();           // 0x1B9C80 (this=ESI): the steps of a login (LoginState below)
 
     bool PlayersChanged();              // 0x1B98A0 (this on the stack, ret 4)
@@ -307,7 +307,7 @@ public:
     bool OpenRankQuery(const char *product);                            // 0x1BD0A0 (this=ESI)
     bool CloseRankQuery();                                              // 0x1BD0E0 (this=ESI)
     int  RequestRankRange(int group, int board, int entry, int start, int count);        // 0x1BD150
-    int  RequestRankTop(int group, int board, int entry, int count);                     // 0x1BD1D0 the rows around the player himself
+    int  RequestRankAroundSelf(int group, int board, int entry, int count);                     // 0x1BD1D0 the rows around the player himself
     int  RequestRankUsers(int group, int board, int entry, int start, const void *users,
                           int numUsers);                                                // 0x1BD250 (numUsers=EDI)
     int  RequestRankSelf(int group, int board, int entry);                               // 0x1BD2D0
@@ -320,21 +320,21 @@ public:
     int  ReceiveWebText();                                              // 0x1BD6F0
     void FreeWebText();                                                 // 0x1BD830
     bool GetPlayerRank(const char *name, int *out);                     // 0x1BB530 (this=EDI, ret 8)
-    void GetConfigUrl(char *buf, int size);                             // 0x1BA710 (this=ESI, ret 8; 'NEWS_URL' of the 'conf' text)
+    void GetNewsUrl(char *buf, int size);                             // 0x1BA710 (this=ESI, ret 8; 'NEWS_URL' of the 'conf' text)
     void GetTosUrl(char *buf, int size);                                // 0x1BA6A0 (this=ESI, ret 8; 'TOSAC_URL' of the 'conf' text)
     void SendSpam(bool agreed, bool accepted);                          // 0x1BA620 (this=ESI, agreed=EDX, accepted=ECX); must keep this order of the parameters
     bool HandleSessionDrop();                                           // 0x1B9A60 (this=ESI)
     bool CheckSelfPresent();                                            // 0x1B9AD0 (this=ESI)
     bool DispatchListDone();                                            // 0x1B9C10 (this=ESI)
-    bool CheckSelfListed();             // 0x1BA050 (this=ESI): leaves the game once our id is missing from m_searchList's list
+    bool CheckSelfListed();             // 0x1BA050 (this=ESI): leaves the game once our id is missing from m_roomGames's list
     bool CheckKicked();                 // 0x1B9B40 (this=ESI): leaves the game once our name is missing from the player list
     int  UnlockGame();                                                  // 0x1BD870
     int  LockGame();                                                    // 0x1BD8F0
-    void *FindListEntry(int id);        // 0x1BD970 (this=EDI, id=EBX): the machine address of player `id` of the room, 0 = not there
+    void *GetMachineAddress(int id);        // 0x1BD970 (this=EDI, id=EBX): the machine address of player `id` of the room, 0 = not there
     // The callback of ListGames.
     typedef bool (*ListCallback)(char *name, int a, int b, unsigned c, int d, int e, int f, int g, unsigned h, unsigned i, int j, int k, int l, unsigned char flags, void *user);
 
-    // Values of m_error while ProcessLoginState runs the login sequence.
+    // Values of m_loginState while ProcessLoginState runs the login sequence.
     enum LoginState {
         LOGIN_IDLE = 0,
         LOGIN_WAIT_SELF_INFO = 1,       // waiting for our own account info
@@ -346,7 +346,7 @@ public:
     LobbyApiRefT *m_lobby;              // +0x04
     void       *m_session;              // +0x08 destroyed by 0x21B0A0 on logout
     int         m_sessionStatus;        // +0x0C what the log-in still needs: 0 nothing, 1 the terms accepted, 2 the mail questions answered (terms.cpp)
-    int         m_error;                // +0x10 LoginState, not an error
+    int         m_loginState;                // +0x10 LoginState
     bool        m_busy;                // +0x14
     bool        m_requestDone;              // +0x15
     bool        m_failed;               // +0x16
@@ -357,7 +357,7 @@ public:
     bool        m_listedInGame;         // +0x21 our name has been among the game's players
     bool        m_loggedIn;             // +0x22
     bool        m_sessionOpen;          // +0x23 the connection to the lobby stands
-    bool        m_resultReady;          // +0x24 the connection to the server has dropped (LobbyDiscCallback; HandleSessionDrop takes it)
+    bool        m_sessionDropped;          // +0x24 the connection to the server has dropped (LobbyDiscCallback; HandleSessionDrop takes it)
     bool        m_joinConfirmed;        // +0x25 CheckJoined has found us in the game
     char        m_pad26[0x28 - 0x26];
     int         m_missingPolls;         // +0x28 polls in which the server said that we are in no game
@@ -384,11 +384,11 @@ public:
     LobbyListenerT m_leaveCb;           // +0x3DC we are out of the game; its first argument is the reason (3: thrown out)
     int         m_leaveArg;             // +0x3E0
     void       *m_roomList;                  // +0x3E4
-    void       *m_searchList;              // +0x3E8 the games of the room we are in (list 5 of EA's library); our own game is looked up in it, no search fills it
-    void       *m_joinedGameList;                  // +0x3EC the games that the search of StartListGames found (list 4)
+    void       *m_roomGames;              // +0x3E8 the games of the room we are in (list 5 of EA's library); our own game is looked up in it
+    void       *m_foundGames;                  // +0x3EC the games that the search of StartListGames found (list 4)
     void       *m_playerList;                  // +0x3F0
     char        m_pad3f4[0x3fc - 0x3f4];
-    char        m_errorText[0x40c - 0x3fc]; // +0x3FC our own address as text ("a.b.c.d"), not an error
+    char        m_addressText[0x40c - 0x3fc]; // +0x3FC our own address as text ("a.b.c.d")
     LobbyListenerT m_disconnectCb;      // +0x40C the connection to the lobby is lost
     int         m_disconnectArg;        // +0x410
     char        m_pad414[0x438 - 0x414];

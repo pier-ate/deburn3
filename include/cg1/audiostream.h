@@ -41,7 +41,7 @@ enum EStreamState
 enum
 {
     STREAMF_FLUSHED  = 0x01,    // the packets of the DirectSound stream have been thrown away, and it may not have finished with them
-    STREAMF_PAUSE    = 0x02,    // the opposite: play on when the flush is over (Resume sets it, Update does it)
+    STREAMF_RESUME    = 0x02,    // the opposite: play on when the flush is over (Resume sets it, Update does it)
     STREAMF_STOPPED  = 0x08,    // stop as soon as the song is ready to play
     STREAMF_HELD     = 0x10,    // paused by the music player: SetPaused does nothing until Resume
 };
@@ -138,8 +138,8 @@ public:
     int                 m_packetsSize;              // +0x228
     int                 m_dataStart;        // +0x22C
     int                 m_playStart;          // +0x230 where in the file Play was asked to begin; nothing reads it
-    int                 m_playPos;          // +0x234 how many bytes of the song have been read (not played)
-    int                 m_rate;             // +0x238 no rate: milliseconds that one packet lasts
+    int                 m_bytesRead;          // +0x234 how many bytes of the song have been read (not played)
+    int                 m_packetTime;             // +0x238 no rate: milliseconds that one packet lasts
     DWORD               m_duration;              // +0x23C milliseconds
     CFileDevice        *m_device;           // +0x240
     CFile              *m_file;             // +0x244

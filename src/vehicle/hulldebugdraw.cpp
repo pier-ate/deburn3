@@ -1,6 +1,6 @@
 // Debug drawing of collision hulls (0x1170B0).
 #include "vehicle/debugdisplay.h"
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 
 // FUNCTION: 0x001170b0
 // Transforms each queued hull into world space and draws its triangles in white, then empties

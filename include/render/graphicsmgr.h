@@ -83,13 +83,13 @@ public:
     CVec2       m_screenLast;                   // +0x030 its last value
     struct CTexture *m_glassTextures[3];        // +0x038 unbroken, cracked, smashed
     struct CTexture *m_undersideTexture;        // +0x044 "VehicleUnderside"
-    unsigned char m_48;                         // +0x048 cleared by InitGlassOverlay, no reader found
-    unsigned char m_pad49;                         // +0x049 cleared by InitBlurEffects
+    unsigned char m_48;                         // +0x048 cleared by InitCarTexturesAndSwitches, no reader found
+    unsigned char m_pad49;                         // +0x049 cleared by InitViewsAndFonts
     char        _pad04A[2];
-    int         m_4c;                           // +0x04C cleared by InitGlassOverlay, no reader found
+    int         m_4c;                           // +0x04C cleared by InitCarTexturesAndSwitches, no reader found
     int         m_splitMode;                    // +0x050 0 full screen, 1 one of the half views, 2 both of them set up
     bool        m_viewHasWorld;                 // +0x054
-    unsigned char m_drawWorld, m_drawBlurredWorld;                   // +0x055 set to 1 by InitGlassOverlay, like all switches here
+    unsigned char m_drawWorld, m_drawBlurredWorld;                   // +0x055 set to 1 by InitCarTexturesAndSwitches, like all switches here
     unsigned char m_trackMeshesOn;           // +0x057 the streamed part of the track in the picture (world/entitymgr.cpp),
     unsigned char m_cubeTrackMeshesOn;          // +0x058 and in the environment cube map
     unsigned char m_sceneryOn;                  // +0x059 the instanced scenery in the picture,
@@ -107,14 +107,14 @@ public:
     float       m_carLodDistances[3];           // +0x068 15, 30, 60: up to here a car has its finest, second, third model
     float       m_trafficLodFar;                // +0x074
     float       m_trafficLodNear;               // +0x078
-    int         m_7c;                           // +0x07C cleared by InitGlassOverlay, no reader found
-    int         m_setupStage;                           // +0x080 1, then 0x17 (InitGlassOverlay)
+    int         m_7c;                           // +0x07C cleared by InitCarTexturesAndSwitches, no reader found
+    int         m_setupStage;                           // +0x080 1, then 0x17 (InitCarTexturesAndSwitches)
     char        _pad084[0x90 - 0x84];
     SRenderView m_halfViews[2];                 // +0x090 player 1 (or the one view of the race), player 2
     char        m_blurViews[2][0xA0];           // +0x1D0 a SBlurView (render/blurview.h) of each
     SRenderView m_fullView;                     // +0x310 the whole screen (the front end)
     CViewCamera *m_currentView;                 // +0x3B0
-    void       *m_currentView2;                 // +0x3B4 the view's effects, a SBlurView, 0 = none
+    void       *m_currentBlurView;                 // +0x3B4 the view's effects, a SBlurView, 0 = none
     int         m_3b8;                          // +0x3B8 cleared by Construct, never read
     int         m_displayWidth;                 // +0x3BC 640
     int         m_displayHeight;                // +0x3C0 480

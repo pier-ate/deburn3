@@ -1,7 +1,7 @@
 // Non-/GL stand-ins for src/frontend/widgets/globe.cpp (Prepare, 0xC5B20): the CRT's sprintf (0x243215) and
 // the read-only id tables, whose values the compiler must not see.
 #include "assets/events.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "hud/hudwidget.h"
 
 HudDrawFn g_hudFontTextDraw;            // 0x3A7B88

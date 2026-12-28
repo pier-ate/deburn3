@@ -13,7 +13,7 @@ struct CEngineAudioParams               // 0x1C bytes
     float gear;                         // +0x04
     float throttle[3];                  // +0x08 (three copies)
     float speedMph;                     // +0x14
-    float f18;                          // +0x18 how far the turbo is up (CEngineDecel::m_level; 0 for other cars)
+    float turboLevel;                          // +0x18 how far the turbo is up (CEngineDecel::m_level; 0 for other cars)
 };
 
 // The racer (CRacer) whose engine is heard; a racer who does not take part has no engine sound.

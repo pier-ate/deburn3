@@ -363,8 +363,8 @@ void CNetSession::Update()
             hs = 1;
         else
             hs = 0;
-        if (g_buddyClient.m_presence != hs) {
-            g_buddyClient.m_presence = hs;
+        if (g_buddyClient.m_hasHeadset != hs) {
+            g_buddyClient.m_hasHeadset = hs;
             if (g_buddyClient.m_ref)
                 BuddyApiSetPresence(g_buddyClient.m_ref, hs);
         }
@@ -559,7 +559,7 @@ bool CNetSession::IsHostAvailable(bool b)
 bool CNetSession::IsLastRanked()
 {
     int id;
-    if (m_isHost)
+    if (m_onlineStage)
         id = m_hostPlayerId;
     else
         id = m_lobby.GetHostPlayerId();
@@ -707,7 +707,7 @@ void CNetSession::UpdateHostKeepAlive(bool b)
             m_hostHeardStamp = 0;
     }
     int hostId;
-    if (m_isHost)
+    if (m_onlineStage)
         hostId = m_hostPlayerId;
     else
         hostId = m_lobby.GetHostPlayerId();
@@ -841,31 +841,31 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
         session->m_localPlayer.id = playerId;
         strcpy(session->m_localPlayer.address, address);
         // The top byte. Must be read as a byte, here and below: a shift gives other code.
-        session->m_localPlayer.flagsHigh = *((unsigned char *)&flags + 3);
+        session->m_localPlayer.carColour = *((unsigned char *)&flags + 3);
         strcpy(session->m_localPlayer.name, playerName);
         session->m_localPlayer.voiceState = 0;
         session->m_localPlayer.vehicleIdLow = vehicleIdLow;
         session->m_localPlayer.vehicleIdHigh = vehicleIdHigh;
-        session->m_localPlayer.valid = (flags & 1) == 1;
+        session->m_localPlayer.inLobby = (flags & 1) == 1;
         session->m_localPlayer.onRedTeam = (flags & 2) == 2;
     } else {
         session->RegisterPlayer(playerId, (int)address, 1000, 0);
         CNetPlayer *player = session->FindPlayer(playerId);
         player->m_lobbyInfo.id = playerId;
         strcpy(player->m_lobbyInfo.address, address);
-        player->m_lobbyInfo.flagsHigh = *((unsigned char *)&flags + 3);
+        player->m_lobbyInfo.carColour = *((unsigned char *)&flags + 3);
         strcpy(player->m_lobbyInfo.name, playerName);
         player->m_lobbyInfo.vehicleIdLow = vehicleIdLow;
         player->m_lobbyInfo.vehicleIdHigh = vehicleIdHigh;
         player->m_lobbyInfo.voiceState = 0;
-        player->m_lobbyInfo.valid = (flags & 1) == 1;
+        player->m_lobbyInfo.inLobby = (flags & 1) == 1;
         player->m_lobbyInfo.onRedTeam = (flags & 2) == 2;
         ((CRecentPlayers *)(self + 0x9970))->Add(playerName);
     }
     session->m_numListed++;
     if (isLast) {
         session->FinalisePlayerList();
-        session->m_hostPlayerId = session->m_isHost ? session->m_hostPlayerId : session->m_lobby.GetHostPlayerId();
+        session->m_hostPlayerId = session->m_onlineStage ? session->m_hostPlayerId : session->m_lobby.GetHostPlayerId();
         if (session->IsGameOwner())
             session->m_becameOwner = true;
     }
@@ -876,7 +876,7 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
 // FUNCTION: 0x000fd660
 bool CNetSession::IsGameOwner()
 {
-    if (!m_lobby.AmIInGame() && !m_isHost)
+    if (!m_lobby.AmIInGame() && !m_onlineStage)
         return false;
     if (m_onlineMenus)
         return m_lobby.IsGameOwner();
@@ -1015,7 +1015,7 @@ void __stdcall ProcessNATData(CNetSession *sess)
         int hostId = l->GetHostPlayerId();
         if (hostId == -1)
             return;
-        void *entry = l->FindListEntry(hostId);
+        void *entry = l->GetMachineAddress(hostId);
         sess->m_lookup = SocketLookupNew(entry, 0, 0, 0);
         sess->m_lookupPlayerId = -1;
     }
@@ -1047,7 +1047,7 @@ void __stdcall ProcessNATData(CNetSession *sess)
     for (int k = 0; k < g_netSession.m_numPlayers; k++) {
         CNetPlayer *p = g_netSession.m_players[k];
         if (p && sess->m_lookupPlayerId == -1 && p->m_natState == NATSTATE_NEW) {
-            void *entry = g_netSession.m_lobby.FindListEntry(p->id);
+            void *entry = g_netSession.m_lobby.GetMachineAddress(p->id);
             if (entry) {
                 SocketLookupStart(sess->m_lookup, 1000, entry);
                 p->m_natState = NATSTATE_LOOKING_UP;

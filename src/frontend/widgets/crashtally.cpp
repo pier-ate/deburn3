@@ -192,7 +192,7 @@ bool CB3AftermathComponent::Open()
     m_0B = false;
     int layer = m_layer;
     ((CFeTallyObj *)&m_tally)->Init(&g_feFade.m_texDict, layer + 1, layer);
-    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     CGt2dFrame *n0 = FeAddChildInline(root);
     m_root = n0;
     FeSetPos(n0, krTallyX, 170.0f);     // krTallyY, which must stand here as a number

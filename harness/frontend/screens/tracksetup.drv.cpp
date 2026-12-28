@@ -147,7 +147,7 @@ void CB3VOptionsSelectComponent::SetItemEnabled(int item, bool on)
     g_ssSink[14] = p[4] + item;
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 // 0x1582D0 (CgsID on the stack, cdecl): outside this TU.
 static volatile CgsID g_evTrackSink;
 CgsID GetEventTrack(CgsID event) { g_evTrackSink = event; g_ssClob(); return g_evTrackSink; }

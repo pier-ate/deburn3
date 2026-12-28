@@ -25,7 +25,7 @@
 #include "frontend/feview.h"
 #include "cg1/viewcamera.h"
 #include "frontend/scrollbar.h"
-CVec2 g_feViewHeader(0.5f, 0.5f);               // 0x00409710
+CVec2 g_feBlurCentre(0.5f, 0.5f);               // 0x00409710
 
 
 // FUNCTION: 0x000fac70
@@ -38,7 +38,7 @@ void FeEndView(int unused, const CSpeedBlurSettings *settings)
     if (g_2dBatchCount > 0)
         Flush2D();
     HudEndBatch();
-    *(CVec2 *)&rec->centreX = g_feViewHeader;
+    *(CVec2 *)&rec->centreX = g_feBlurCentre;
     rec->sizeW = settings->v[0];
     rec->sizeH = settings->v[1];
     rec->tapX = settings->v[2];

@@ -52,12 +52,12 @@ extern CB3SoundListener g_listenerCtl[2];       // 0x00411E80, 0x00411E9C
 // stack): the first dword is the bit mask of the scenes that are on (12 bits); the 15 group outputs sit at +0x3CB0.
 struct SStreamGroupDef                       // 12 bytes, g_streamGroupDefs[scene * 15 + group] (0x004191B0)
 {
-    float         level;                     // +0x00 of the pitch; 1 everywhere
+    float         frequencyScale;                     // +0x00 of the pitch; 1 everywhere
     float         volume;                    // +0x04
     unsigned char exclusive;                 // +0x08 (must not be followed by named padding: the start-up function 0x2BC0F0 leaves the three bytes alone)
 };
 // The volumes chosen for one group of recordings.
-struct SStreamGroupOut { float level, volume; };
+struct SStreamGroupOut { float frequencyScale, volume; };
 // The game's side of the sound (CAudioGame, audio/audiogame.h) as the choice of the volumes sees it: what goes on in the race
 // (m_mask, a bit each) decides how loud each group of recordings is.
 struct SStreamGroupSet
@@ -67,10 +67,10 @@ struct SStreamGroupSet
     SStreamGroupOut m_out[15];               // +0x3CB0
 };
 // The same group on the side of the player of the recordings: the pitch and volume it had when its fade began, and the chosen ones
-// that it goes to. `level` is the pitch here and above.
+// that it goes to. `frequencyScale` is the pitch here and above.
 struct SStreamGroupSlot                      // 0x14 bytes, 0x0040DE88 (g_soundMgr.m_player + 0x2644)
 {
-    float            level, volume;          // +0x00 copied from g_streamGroupLevels[group]
+    float            frequencyScale, volume;          // +0x00 copied from g_streamGroupLevels[group]
     SStreamGroupOut *out;                    // +0x08
     float            duration, time;         // +0x0C how long the way there takes, +0x10 what is left of it; both start at 0.1
 };

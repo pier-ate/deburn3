@@ -224,7 +224,7 @@ struct SCarDefinition
     signed char    colour;              // +0x59 index of the car's colour: which palette of its texture
     signed char    streamSection;       // +0x5A the track section under the car, -1 = none is loaded there (0x1A4710)
     signed char    visible;             // +0x5B 0 = its sphere is outside the view, 1 = wholly in it (0x314F0)
-    float          light[9];            // +0x5C coefficients of the light at the car (BuildBlurMatrix 0x313E0)
+    float          light[9];            // +0x5C coefficients of the light at the car (BuildIrradianceMatrix 0x313E0)
 };
 CARDAMAGE_OFFSET_CHECK(SCarDefinition, model, 0x40);
 CARDAMAGE_OFFSET_CHECK(SCarDefinition, light, 0x5C);

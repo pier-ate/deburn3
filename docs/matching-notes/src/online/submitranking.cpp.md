@@ -4,7 +4,7 @@ How this file was matched, copied from its comments by tools/matchnotes.py. A re
 
 ## File
 
-online/submitranking: the game's source file of row 278 of config/xcu/header_profiles.csv. Part of statkeys.cpp until q2x (tools/filesplit.py; the evidence is in
+online/submitranking: the game's source file of row 278 of config/xcu/header_profiles.csv. Part of lobbyerrorbox.cpp until q2x (tools/filesplit.py; the evidence is in
 config/xcu/row_functions.csv).
 
 ## 0x000B4B10 C_vt_003ABE64::Func_B4B10

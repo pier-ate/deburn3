@@ -49,14 +49,14 @@ static void *volatile g_crtEsc[8];
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
 PIN_FUNC(Utf8Sink);
-// 0x1BAAF0 CLobbyClient::CreateIdentGame: this=ECX, params on the stack, ret 4; the block escapes.
+// 0x1BAAF0 CLobbyClient::CreateGame: this=ECX, params on the stack, ret 4; the block escapes.
 static void *volatile g_onlParamsEsc;
-int CLobbyClient::CreateIdentGame(const SLobbyCreateParams *params)
+int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
 {
     CONV_STACK(params);
     g_onlParamsEsc = (void *)params;
     g_onlClob();
-    return m_error;
+    return m_loginState;
 }
 // 0x1B81B0 CNetSession::ClearBufferedMessages: this=ECX.
 // esc155: a leaf like the game's body (no call): the game's caller keeps this in ECX across it (`mov edi,ecx`).

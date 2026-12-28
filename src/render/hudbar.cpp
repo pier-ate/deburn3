@@ -18,8 +18,8 @@
 #include "render/texrect.h"
 const float krBarTextureWidth  = 64.0f;
 const float krBarTextureHeight = 32.0f;
-const float krBarCapWidth      = 38.0f;
-const float krBarCapHeight     = 19.0f;
+const float krBarLeftEndWidth      = 38.0f;
+const float krBarRightEndWidth     = 19.0f;
 const float krBarFirstPixel    = 0.0f;
 const float krBarBorder        = 1.0f;
 
@@ -28,8 +28,8 @@ CVec2 kFrameTextureSize(64.0f, 32.0f);                                  // 0x003
 CVec2 kFrameSize(62.0f, 28.0f);                                         // 0x003FC9F0
 float g_hudGridTop = krBarBorder / krBarTextureHeight;                 // 0x0054F394 0.03125 the bar's top; the HUD files read it too
 float g_hudGridBottom = (krBarTextureHeight - krBarBorder * 2.0f) / krBarTextureHeight; // 0x0054F374 0.9375 the bar's bottom; the HUD files read it too
-const float krPieceFirstPieceEdgeU = krBarCapWidth / krBarTextureWidth; // 0x0054F39C 0.59375
-const float krRightEdgeU = (krBarTextureWidth - krBarCapHeight) / krBarTextureWidth; // 0x0054F36C 0.703125
+const float krPieceFirstPieceEdgeU = krBarLeftEndWidth / krBarTextureWidth; // 0x0054F39C 0.59375
+const float krRightEdgeU = (krBarTextureWidth - krBarRightEndWidth) / krBarTextureWidth; // 0x0054F36C 0.703125
 const float krMiddleLeft = krPieceFirstPieceEdgeU;                      // 0x0054F380 0.59375
 const float krMiddleEnd = krRightEdgeU;                                 // 0x0054F37C 0.703125
 const CTexRect kBarFrameTexRect = CTexRect::OfPicture(kFrameOffset, kFrameSize, kFrameTextureSize); // 0x0054F358

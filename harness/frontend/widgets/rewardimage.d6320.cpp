@@ -80,7 +80,7 @@ void CHudSprite::SetPromptText(CFont *font, const CVec2 *pos, const CVec2 *pivot
     draw = fn;
 }
 
-void *volatile g_d63EscTex = &g_feFade.m_texDict.m_textureId;
+void *volatile g_d63EscTex = &g_feFade.m_texDict.m_rootNode;
 static C2DTexture *volatile g_d63Icon;
 // 0xF91D0 GetFeIcon: id=EAX, kind=ECX; a leaf. esc522: the real body (MATCH in
 // src/frontend/render/iconsprite.cpp); the symmetric `id + kind` sink let LTCG swap the two registers.

@@ -194,7 +194,7 @@ void CB3OnlineGameCreateOptionsPage::Update()
             UpdateScroll();
             break;
         case STATE_MESSAGE:
-            PollConfirm();
+            PollMessage();
             break;
         }
     }
@@ -224,9 +224,9 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -240,7 +240,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateMenu()
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -344,7 +344,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateKeyboard()
             }
         }
         if (g_game.input.MenuAccept(0)) {
-            keyboard.PressKey(keyboard.m_page);
+            keyboard.PressKey(keyboard.m_selectedKey);
             g_sfx.PlayKbSelect();
         }
     }
@@ -375,7 +375,7 @@ void CB3OnlineGameCreateOptionsPage::UpdateScroll()
     if (g_game.input.MenuLeft(0)) {
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
@@ -439,17 +439,17 @@ void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
         g_widgetMgr.m_vOptionsSelect.SetItem(m_row, 0, krItemTextCentreX[type]);
 }
 
-// FUNCTION: 0x00098b70 ?ClearResult@CB3OnlineGameCreateOptionsPage@@
+// FUNCTION: 0x00098b70 ?CloseKeyboard@CB3OnlineGameCreateOptionsPage@@
 // Closes the keyboard and goes back to the menu; what was typed is lost.
-void CB3OnlineGameCreateOptionsPage::ClearResult()
+void CB3OnlineGameCreateOptionsPage::CloseKeyboard()
 {
     m_state = STATE_MENU;
     g_widgetMgr.m_onScreenKeyboard.Show(false, 0);
 }
 
-// FUNCTION: 0x00098b90 ?PollConfirm@CB3OnlineGameCreateOptionsPage@@
+// FUNCTION: 0x00098b90 ?PollMessage@CB3OnlineGameCreateOptionsPage@@
 // The message about the password's length: OK goes back to the menu.
-void CB3OnlineGameCreateOptionsPage::PollConfirm()
+void CB3OnlineGameCreateOptionsPage::PollMessage()
 {
     if (g_widgetMgr.m_messageBox.Poll(0, true) == ANSWER_OK) {
         g_widgetMgr.m_messageBox.DoRelease();

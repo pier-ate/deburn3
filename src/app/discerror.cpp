@@ -131,7 +131,7 @@ void ShowDiscError(int drive, int arg)
         HudEndBatch();
         RwObjectRelease((int)g_graphicsManager.m_currentView->m_camera);
         g_graphicsManager.m_currentView = 0;
-        g_graphicsManager.m_currentView2 = 0;
+        g_graphicsManager.m_currentBlurView = 0;
         g_graphicsManager.m_feClearedFlag = false;
         RwCameraSetup((int)g_graphicsManager.m_fullView.camera, 0, 1);
     }

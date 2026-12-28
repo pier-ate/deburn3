@@ -119,7 +119,7 @@ struct CSoundParams
     float          m_maxDistance;       // +0x38
     float          m_minDistance;       // +0x3C
     unsigned int   m_startSample;             // +0x40 start offset in samples (-1 = none); must stay unsigned
-    unsigned char  m_priority;          // +0x44 not a priority: the sound's group, an index of g_streamGroupLevels (0x1CC910)
+    unsigned char  m_group;          // +0x44 an index of g_streamGroupLevels (0x1CC910)
     bool           m_looped;            // +0x45 repeats; Play (0x1CD8D0) then starts it even when silent or far away
     bool           m_ignoreVolumeOption;
 
@@ -142,7 +142,7 @@ struct CSoundParams
         m_maxDistance = 50.0f;
         m_minDistance = 15.0f;
         m_startSample = -1;
-        m_priority = 0;
+        m_group = 0;
         m_looped = false;
         m_ignoreVolumeOption = false;
     }

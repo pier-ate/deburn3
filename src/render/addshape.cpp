@@ -46,7 +46,7 @@ void CShapeParticlePool::AddParticle(const CVec4 &colour, float turnsPerSecond, 
     sp->x = spin.x;
     sp->y = spin.y;
     sp->z = spin.z;
-    p->size = turnsPerSecond;
+    p->turnsPerSecond = turnsPerSecond;
     p->startTime = time;
     p->endTime = time + 4.0f;
     CVec4 c = colour * kParticleColourScale;

@@ -79,8 +79,8 @@ struct SModelDrawState;
 struct SModelBlurLights;
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (0x1CC each, by view)
 #define g_viewRacerSlots IN_OBJECT(g_world, 0x12d18c, char (*)[])  // 0x0073BB8C (0x27E0 per view: the view's racer)
-extern char g_blurSlotTable[];  // 0x004D6C90
-#define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, SModelDrawState *)  // 0x004D6C90
+extern char g_modelDrawState[];  // 0x004D6C90
+#define g_modelBlurState IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
 #include "race/playerflow.h"
 #include "core/vec4init.h"
 extern SVec4Init g_axisXData;  // 0x004175F0 (1, 0, 0, 0)
@@ -380,7 +380,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
             if (r * r > d2) {
                 CMatrix m;
                 m = d->m_matrix;
-                NormaliseLook(&m);
+                InvertRigid(&m);
                 // The model's box. Must stay a struct: a CVec4[2] would call the array constructor.
                 struct SModelBox { CVec4 hi, lo; } bb;
                 CVec4 localEye;

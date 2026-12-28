@@ -78,7 +78,7 @@ extern CVec2 g_gameBrowserPanelPivot;
 extern float g_fe_56F024;
 CFeTextBoxParams g_feTextBoxParams;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_56F024
-void *volatile g_jnEscape[] = { &g_gameBrowserPanelPivot, &g_graphicsManager.m_font, &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId };
+void *volatile g_jnEscape[] = { &g_gameBrowserPanelPivot, &g_graphicsManager.m_font, &g_feTextBoxParams, &g_feFade.m_texDict.m_rootNode };
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_jnSink[12] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
 // k1o: SetupPanelEx needs one caller with a CVec2 of its own (as most of the game's callers have), or its `this`

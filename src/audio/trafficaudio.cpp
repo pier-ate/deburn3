@@ -94,11 +94,11 @@ static inline void StopStreamVoice(void *voice)
 {
     struct Raw { char pad[0x14]; void *h; char pad18[8]; void *h2; char pad24[10]; unsigned char type; char pad2f[2]; unsigned char flags; };
     Raw *r = (Raw *)voice;
-    RwSoundStopHandle(r->h, 0);
-    RwSoundDetachHandle(r->h, 0);
+    RwVoicePlay(r->h, 0);
+    RwVoiceSetWave(r->h, 0);
     if (r->h2) {
-        RwSoundStopHandle(r->h2, 0);
-        RwSoundDetachHandle(r->h2, 0);
+        RwVoicePlay(r->h2, 0);
+        RwVoiceSetWave(r->h2, 0);
     }
     r->type = 0;
     r->flags &= 1;
@@ -194,10 +194,10 @@ void CB3SoundCrashedTraffic::Update()
         // StopVoice (0x142C80), expanded here
         CSfxVoice *v = m_voice;
         if (v) {
-            RwSoundStop(v->sound, 0);
-            RwSoundSetCallback(v->sound, 0);
+            RwSoundPlay(v->sound, 0);
+            RwSoundSetWave(v->sound, 0);
             v->active = false;
-            v->level = 0.0f;
+            v->startDelay = 0.0f;
             v->flags &= 1;
             m_voice = 0;
             m_voiceId = 0;
@@ -212,10 +212,10 @@ void CB3SoundCrashedTraffic::Release()
 {
     CSfxVoice *v = m_voice;
     if (v) {
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
         m_voice = 0;
         m_voiceId = 0;
@@ -237,20 +237,20 @@ void CB3SoundCrashedTraffic::StopVoices()
 {
     CSfxVoice *v = (CSfxVoice *)m_voiceA;
     if (v) {
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
         m_voiceA = 0;
         m_voiceAId = 0;
     }
     v = (CSfxVoice *)m_voiceB;
     if (v) {
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
         m_voiceB = 0;
         m_voiceBId = 0;
@@ -317,10 +317,10 @@ void CB3SoundCrashedTraffic::StopVoice()
 {
     CSfxVoice *v = m_voice;
     if (v) {
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
         m_voice = 0;
         m_voiceId = 0;
@@ -780,7 +780,7 @@ void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *playerPo
         params.m_volume = volume;
         v->m_volume = volume;
         params.m_looped = false;
-        params.m_priority = 10;
+        params.m_group = 10;
         CgsID id2 = CgsIDFromString("bstpss01");
         CSound *whoosh = g_soundMgr.m_banks.FindSound(&id2, 0);
         params.m_frequency = (float)whoosh->m_data->m_sampleRate * v->m_pitch;
@@ -889,10 +889,10 @@ bool CAmbientSlot::Reset()
     m_carId = -1;
     m_active = 0;
     if (voice) {
-        RwSoundStop(voice->sound, 0);
-        RwSoundSetCallback(voice->sound, 0);
+        RwSoundPlay(voice->sound, 0);
+        RwSoundSetWave(voice->sound, 0);
         voice->active = false;
-        voice->level = 0.0f;
+        voice->startDelay = 0.0f;
         voice->flags &= 1;
         m_hornVoice = 0;
     }
@@ -1208,9 +1208,9 @@ void AssignAmbientSlot(CAmbientSlot *slot, CB3TrafficVehicle *driver, int carId,
         slot->m_soundA = g_soundMgr.m_banks.FindSound(&kTrainSqueakSound, 0);
         slot->m_squeakFrames = (unsigned char)(g_trafficSoundRandom.Int() % g_ambSqueakGap);
         slot->m_flags &= ~7;                    // the same three
-        if (g_activeAmbientSlots % 3 == 0)      // every third train squeaks (the count is of trains only)
+        if (g_activeTrains % 3 == 0)      // every third train squeaks (the count is of trains only)
             slot->m_flags |= 7;                 // AMBIENT_PITCH_RISES, 2 (nothing reads it), AMBIENT_SQUEAKS
-        g_activeAmbientSlots++;
+        g_activeTrains++;
         slot->m_hornVolume = 0.0f;
         return;
     case TRAFFIC_SOUND_TRAM:
@@ -1237,7 +1237,7 @@ void CAmbientSlot::Retire()
     ReleaseVoice(*(CSfxVoice **)&m_voiceB);
     ReleaseVoice(*(CSfxVoice **)&m_hornVoice);
     if (m_kind == TRAFFIC_SOUND_TRAIN)
-        g_activeAmbientSlots--;
+        g_activeTrains--;
     m_racer = -1;
     m_carId = -1;
     m_active = 0;
@@ -1285,7 +1285,7 @@ void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
     CSoundParams params;
     params.m_sound = sound;
     params.m_looped = true;
-    params.m_priority = 8;
+    params.m_group = 8;
     if (g_crashSceneActive)
         params.m_maxDistance = k500;
     params.m_startSample = slot->m_carId * 100 % 0xFD2;
@@ -1303,7 +1303,7 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
     CSound *sound = slot->m_soundB;
     CSoundParams params;
     params.m_sound = sound;
-    params.m_priority = 8;
+    params.m_group = 8;
     params.m_looped = true;
     if (g_crashSceneActive)
         params.m_maxDistance = k500;
@@ -1350,7 +1350,7 @@ void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
     params.m_y = slot->m_pos.y;
     params.m_z = slot->m_pos.z;
     params.m_looped = true;
-    params.m_priority = 9;
+    params.m_group = 9;
     slot->m_hornLevel = 0.0f;
     slot->m_hornVoice = g_soundMgr.m_player.Play(&params);
 }
@@ -1445,7 +1445,7 @@ void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *slot, float volu
     params.m_sound = sound;
     params.m_frequency = (float)sound->m_data->m_sampleRate * pitch;
     params.m_looped = true;
-    params.m_priority = 8;
+    params.m_group = 8;
     if (g_crashSceneActive)
         params.m_maxDistance = maxDistance * 10.0f;
     *out = g_soundMgr.m_player.Play(&params);
@@ -1602,6 +1602,6 @@ float g_offroadPeriodMax = 40.0f;                       // 0x003EC324
 float g_pitchCurveGainA[4];                              // 0x0047A034
 float g_pitchCurveGainB[4];                              // 0x0047A044
 float g_dopplerPointDistances[4];                              // 0x0047A054
-int g_activeAmbientSlots = 0;                            // 0x004A1DC8
+int g_activeTrains = 0;                            // 0x004A1DC8
 bool g_ambTuningRegistered = false;                      // 0x004A1DCC
 bool g_esmRegistered = false;                            // 0x004A1DCD

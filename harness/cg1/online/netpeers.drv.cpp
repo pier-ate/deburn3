@@ -160,7 +160,7 @@ extern "C" __declspec(dllexport) int HarnessAckOut(CNetSession *s, CNetMsgHeader
 extern "C" __declspec(dllexport) bool HarnessReleasePeers(CNetSession *s)
 {
     s->FinalisePlayerList();
-    return s->m_isHost;
+    return s->m_onlineStage;
 }
 
 // ---- p97_cg1 additions ----

@@ -26,7 +26,7 @@ bool CInput::MenuUp(char player) { g_s560Sink[16] = player; MenuSink560(2, (int)
 bool CInput::MenuDown(char player) { g_s560Sink[16] = player; MenuSink560(3, (int)this); return g_s560Sink[19] != 0; }
 
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_s560Clob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_s560Clob(); }
 // 0xCBDC0 (this=EAX).
 bool CFeListPos::Next() { g_s560Sink[1] = pos; g_s560Clob(); return g_s560Sink[2] != 0; }
 bool CFeListPos::Prev() { g_s560Sink[3] = pos; g_s560Clob(); return g_s560Sink[4] != 0; }
@@ -107,7 +107,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_s560Sink[10] 
 
 // 0x1C3380 / 0x1C34A0 text metrics (render2d/sprites): both hold an 8-aligned frame in the game.
 // 0x1C3380: text and out on the stack, index=EDI, ret 8; returns out.
-CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
+CVec2 * __stdcall FeGridLinePos(CFeSpriteDef *text, CVec2 *out, int index)
 {
     CONV_STACK(text);
     CONV_STACK(out);
@@ -120,7 +120,7 @@ CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
     return out;
 }
 // 0x1C34A0: out=EAX, index=EDX, text on the stack, ret 4; returns out.
-CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
+CVec2 * __stdcall FeGridLineSize(CFeSpriteDef *text, CVec2 *out, int index)
 {
     CONV_STACK(text);
     ALIGN_NEED();

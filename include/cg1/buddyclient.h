@@ -136,7 +136,7 @@ enum EBuddyState
 {
     BUDDYSTATE_OFFLINE = 0,
     BUDDYSTATE_ONLINE  = 1,
-    BUDDYSTATE_6       = 6,
+    BUDDYSTATE_HIDDEN       = 6,
 };
 
 // The player's list of friends on EA's server: who is online, invitations, blocked players. There is one (0x57C1CC), from logging
@@ -178,7 +178,7 @@ public:
     char          m_statusSameGame[0x64];   // +0x000 the texts of SetStatusTexts
     char          m_statusOtherGame[0x64];  // +0x064
     char          m_statusLanguage[3];  // +0x0C8 two letters
-    bool          m_kicked;             // +0x0CB
+    bool          m_changed;             // +0x0CB
     bool          m_busy;               // +0x0CC
     int           m_state;              // +0x0D0
     int           m_error;              // +0x0D4 EOnlineError
@@ -215,7 +215,7 @@ public:
         };
     };
     BuddyApiRefT *m_ref;                // +0x118
-    int           m_presence;           // +0x11C
+    int           m_hasHeadset;           // +0x11C
     bool          m_connected;          // +0x120
     bool          m_created;            // +0x121
     char          m_language;           // +0x122

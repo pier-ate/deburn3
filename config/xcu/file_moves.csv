@@ -40,7 +40,7 @@ va,name,from,to,row,confidence,kind
 0x02DDC0,HEADER_INLINE,src/track/vec2multiply.cpp,src/track/vec2subtract.cpp,57,low,inline copy
 0x02DDF0,CTexDict::Find,src/track/texdict.cpp,src/track/vec2subtract.cpp,57,low,merge
 0x0300A0,SetPartMode,src/render/radialblur.cpp,src/render/partmode.cpp,60,low,split
-0x030120,SBlurSet::Relocate,src/render/radialblur.cpp,src/render/carmeshrelocate.cpp,61,low,split
+0x030120,SCarMesh::Relocate,src/render/radialblur.cpp,src/render/carmeshrelocate.cpp,61,low,split
 0x032810,PushEffectTarget,src/render/skydome.cpp,src/render/flareghosts.cpp,65,low,split
 0x0328B0,HEADER_INLINE,src/render/flarevertices.cpp,src/render/lensflare.cpp,66,low,inline copy
 0x0328F0,HEADER_INLINE,src/render/flarevertices.cpp,src/render/lensflare.cpp,66,low,inline copy
@@ -70,7 +70,7 @@ va,name,from,to,row,confidence,kind
 0x043D40,SetBlendMode,src/render/shadow.cpp,src/render/blendmode.cpp,84,low,split
 0x043DF0,DrawDebugTriStrip,src/render/shadow.cpp,src/render/debugtristrip.cpp,85,low,split
 0x043EC0,DrawRibbonTriangles,src/track/roaddebug.cpp,src/track/shadowconst.cpp,86,low,inline copy
-0x043EF0,DrawDebugLines,src/render/shadow.cpp,src/render/carvertexformat.cpp,87,low,split
+0x043EF0,DrawDebugLines,src/render/shadow.cpp,src/render/debugvertexformat.cpp,87,low,split
 0x0458C0,CVec4::operator/=,src/render/blursetup.cpp,src/render/inchinmetres.cpp,91,low,split
 0x045EE0,SetScreenBlurStates,src/render/zoomblur.cpp,src/render/screenblurstates.cpp,93,low,split
 0x0485F0,Lerp,src/render/hudbar.cpp,src/render/hudboostbar.cpp,97,low,inline copy
@@ -127,7 +127,7 @@ va,name,from,to,row,confidence,kind
 0x115FC0,CEntityTable::ResetRacerSlot,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
 0x116080,ResetDebugDisplay,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
 0x116110,UpdateDebugMaxima,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
-0x116270,CDebugDisplay::DrawSkeletons,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
+0x116270,CDebugDisplay::DrawBodyHulls,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
 0x116310,DrawEntityBoxes,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
 0x116520,StreamDebugCallbackLines,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
 0x116A10,StreamDebugCallbackTris,src/vehicle/debugdisplay.cpp,src/vehicle/entitytable.cpp,371,low,merge
@@ -142,11 +142,11 @@ va,name,from,to,row,confidence,kind
 0x126D40,CVehicle::CollideHingedPartWithWorld,src/traffic/carbody.cpp,src/physics/vehicledamage.cpp,379,low,split
 0x1354A0,HEADER_INLINE,src/audio/soundmgrservice.cpp,src/audio/soundmgrpause.cpp,386,low,inline copy
 0x135500,CSoundMgr::Shutdown,src/audio/soundmgrshutdown.cpp,src/audio/soundmgrpause.cpp,386,low,merge
-0x13B480,CEngineLayers::Clear,src/audio/vehicleaudio.cpp,src/audio/tyresounds.cpp,390,low,split
-0x13DBC0,CEngineLayers::Load,src/audio/vehicleaudio.cpp,src/audio/tyresounds.cpp,390,low,split
-0x13DCA0,CEngineLayers::Update,src/audio/vehicleaudio.cpp,src/audio/tyresounds.cpp,390,low,split
-0x13DE10,UpdateLayerGroup,src/audio/vehicleaudio.cpp,src/audio/tyresounds.cpp,390,low,split
-0x13E4F0,CEngineLayers::Stop,src/audio/vehicleaudio.cpp,src/audio/tyresoundstop.cpp,391,low,split
+0x13B480,CSkidLayers::Clear,src/audio/vehicleaudio.cpp,src/audio/tyresounds.cpp,390,low,split
+0x13DBC0,CSkidLayers::Load,src/audio/vehicleaudio.cpp,src/audio/tyresounds.cpp,390,low,split
+0x13DCA0,CSkidLayers::Update,src/audio/vehicleaudio.cpp,src/audio/tyresounds.cpp,390,low,split
+0x13DE10,UpdateSkidSide,src/audio/vehicleaudio.cpp,src/audio/tyresounds.cpp,390,low,split
+0x13E4F0,CSkidLayers::Stop,src/audio/vehicleaudio.cpp,src/audio/tyresoundstop.cpp,391,low,split
 0x1418A0,CSfxPlayer::PlayTimerTick,src/audio/timerticks.cpp,src/audio/sfxplayer.cpp,395,low,merge
 0x141950,CSfxPlayer::PlayCountdownTick5,src/audio/timerticks.cpp,src/audio/sfxplayer.cpp,395,low,merge
 0x1419A0,CSfxPlayer::PlayCountdownTick10,src/audio/timerticks.cpp,src/audio/sfxplayer.cpp,395,low,merge
@@ -169,7 +169,7 @@ va,name,from,to,row,confidence,kind
 0x151EC0,CTrackAudio::AddCarAlarm,src/audio/caralarms.cpp,src/audio/trackaudio.cpp,405,low,merge
 0x1520D0,CTrackAudio::UpdateCarAlarms,src/audio/caralarms.cpp,src/audio/trackaudio.cpp,405,low,merge
 0x156AB0,CSkinData::Skin,src/assets/skin.cpp,src/assets/vehiclelist.cpp,416,low,merge
-0x156D50,CSkeleton::DrawDebug,src/assets/skeldebug.cpp,src/assets/vehiclelist.cpp,416,low,merge
+0x156D50,CSkeleton::DrawDebug,src/assets/hulldebug.cpp,src/assets/vehiclelist.cpp,416,low,merge
 0x156F20,DrawMeshNormals,src/assets/meshdebug.cpp,src/assets/vehiclelist.cpp,416,low,merge
 0x159C00,CB3BehaviourAftermath::Release,src/camera/camerarig.cpp,src/camera/pathcamera.cpp,432,low,split
 0x163870,CCamPathObj::BuildTangents,src/camera/cameratuning.cpp,src/camera/campath.cpp,444,low,split
@@ -231,7 +231,7 @@ va,name,from,to,row,confidence,kind
 0x1BD0A0,CLobbyClient::OpenRankQuery,src/cg1/online/openrankquery.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BD0E0,CLobbyClient::CloseRankQuery,src/cg1/online/rankrequests.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BD150,CLobbyClient::RequestRankRange,src/cg1/online/rankrequests.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
-0x1BD1D0,CLobbyClient::RequestRankTop,src/cg1/online/rankrequests.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
+0x1BD1D0,CLobbyClient::RequestRankAroundSelf,src/cg1/online/rankrequests.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BD250,CLobbyClient::RequestRankUsers,src/cg1/online/rankrequests.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BD2D0,CLobbyClient::RequestRankSelf,src/cg1/online/rankrequests.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BD370,CLobbyClient::GetRankField,src/cg1/online/rankresults.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
@@ -244,7 +244,7 @@ va,name,from,to,row,confidence,kind
 0x1BD830,CLobbyClient::FreeWebText,src/cg1/online/lobbyservices.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BD870,CLobbyClient::UnlockGame,src/cg1/online/lobbyservices.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BD8F0,CLobbyClient::LockGame,src/cg1/online/lobbyservices.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
-0x1BD970,CLobbyClient::FindListEntry,src/cg1/online/lobbyservices.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
+0x1BD970,CLobbyClient::GetMachineAddress,src/cg1/online/lobbyservices.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BDF00,BuddySendCallback,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BDF50,CBuddyClient::FindUser,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
 0x1BDF80,BuddyFindCallback,src/cg1/online/buddyclient.cpp,src/cg1/online/lobbyclient.cpp,544,low,merge
@@ -287,8 +287,8 @@ va,name,from,to,row,confidence,kind
 0x1C1B20,CFeSpriteDef::SetupFontText,src/cg1/render2d/sprites.cpp,src/cg1/render2d/basicsprites.cpp,559,low,split
 0x1C1BF0,CFeSpriteDef::SetupStyledText,src/cg1/render2d/sprites.cpp,src/cg1/render2d/basicsprites.cpp,559,low,split
 0x1C32C0,CFeSpriteDef::SetupAnchoredRect,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
-0x1C3380,FeTextCharPos,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
-0x1C34A0,FeTextCharSize,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
+0x1C3380,FeGridLinePos,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
+0x1C34A0,FeGridLineSize,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
 0x1C35B0,FeDrawAnchoredRect,src/cg1/render2d/sprites.cpp,src/cg1/render2d/anchoredrect.cpp,561,low,split
 0x1C3750,DrawFeCellFitB,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celldraw.cpp,562,low,split
 0x1C3A80,DrawFeCellFitA,src/cg1/render2d/sprites.cpp,src/cg1/render2d/celldraw.cpp,562,low,split
@@ -318,8 +318,8 @@ va,name,from,to,row,confidence,kind
 0x1C9B30,CSoundBankList::Init,src/cg1/audio/audioengine.cpp,src/cg1/audio/soundbank.cpp,579,low,split
 0x1CC010,CVoicePool::Release,src/cg1/audio/audioengine.cpp,src/cg1/audio/soundvoice.cpp,585,low,split
 0x1CC0C0,CVoicePool::StopAll,src/cg1/audio/audioengine.cpp,src/cg1/audio/soundvoice.cpp,585,low,split
-0x1CC110,CVoiceList::CountKind1,src/cg1/audio/audioengine.cpp,src/cg1/audio/soundvoice.cpp,585,low,split
-0x1CC130,BuildLangDir,src/cg1/audio/audioengine.cpp,src/cg1/audio/soundvoice.cpp,585,low,split
+0x1CC110,CVoiceList::CountOpening,src/cg1/audio/audioengine.cpp,src/cg1/audio/soundvoice.cpp,585,low,split
+0x1CC130,CopyVariantName,src/cg1/audio/audioengine.cpp,src/cg1/audio/soundvoice.cpp,585,low,split
 0x1CC230,Base36DigitValue,src/cg1/audio/audioengine.cpp,src/cg1/audio/soundvoice.cpp,585,low,split
 0x1CC260,MakeSoundPath,src/cg1/audio/audioengine.cpp,src/cg1/audio/soundvoice.cpp,585,low,split
 0x1CC2C0,InitPoolVoice,src/cg1/audio/audioengine.cpp,src/cg1/audio/soundvoice.cpp,585,low,split

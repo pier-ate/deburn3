@@ -61,11 +61,11 @@ const float krSpinSpeed              = 20.0f;
 const float krStartAngle             = 180.0f;
 const float krHeightShare            = 0.9f;
 const float krTargetShare            = 0.2f;
-const float krDistancePerLength      = 2.8f;
-const float krTiltAngle              = 5.0f;
-const float krFadeMargin             = 0.05f;
+const float krDistancePerRadius      = 2.8f;
+const float krNoiseFadeRate              = 5.0f;
+const float krNoiseStepTime             = 0.05f;
 const float krBackwards              = -1.0f;
-const float krFlashDelay             = 0.5f;
+const float krFlashLength             = 0.5f;
 const float krFrontTilt              = -5.0f;
 const float krRearTurn               = 15.0f;
 const float krRearTilt               = 10.0f;
@@ -76,7 +76,7 @@ const float krSideHeightShare        = 0.6f;
 const float krFrontDistancePerHeight = 1.5f;
 const float krRearDistancePerHeight  = 1.5f;
 const float krFarthestDistance       = 2.5f;
-const float krSwingRate              = 0.5f;
+const float krShotRate              = 0.5f;
 const float krShotLength3            = 3.0f;
 const float krFrontShotLength        = 2.0f;
 const float krRearShotLength         = 2.0f;
@@ -152,14 +152,14 @@ void CB3CarViewComponent::Init()
     Register(1);
     CGtCamera *comp = &m_component;
     comp->Construct();
-    m_fade = 0;
+    m_noiseSprite = 0;
     m_flash = 0;
     m_vehicle = 0;
     m_shownSlot = 0;
     m_colour = 0;
     m_introDone = 0;
-    m_slotA = -1;
-    m_slotB = -1;
+    m_loadingSlot = -1;
+    m_visibleSlot = -1;
 }
 
 #include "core/vec2init.h"
@@ -190,14 +190,14 @@ bool CB3CarViewComponent::Prepare(bool flash, char aside)
     AssignRef(m_random[0], (int)0xFD462907);   // ONLY-MATCHING: a plain store changes the order of the instructions
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     m_carAside = aside;
     m_unlockCamera = flash;
-    m_fade = 0;
+    m_noiseSprite = 0;
     m_flash = 0;
     if (!flash) {
         g_feFade.m_texDict.m_layers[m_layer].mode = 8;
-        m_fade = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, m_layer);
+        m_noiseSprite = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, m_layer);
     } else {
         g_feFade.m_texDict.m_layers[m_layer].mode = 2;
         m_flash = (CFeSprite *)g_feFade.m_texDict.Alloc(tex, m_layer);
@@ -211,10 +211,10 @@ bool CB3CarViewComponent::Prepare(bool flash, char aside)
     m_noiseTextures[3] = (int)g_feTextures->Find("Camchange4");
     m_noiseTextures[4] = (int)g_feTextures->Find("Camchange5");
     CVec4 colour;
-    if (m_fade) {
+    if (m_noiseSprite) {
         colour = g_feFade.m_white;
         colour.w = m_noiseAlpha;
-        m_fade->SetImage(&kPicturePosition, &kPicturePivot, &kPictureSize, &colour, (CTexture *)m_noiseTextures[0],
+        m_noiseSprite->SetImage(&kPicturePosition, &kPicturePivot, &kPictureSize, &colour, (CTexture *)m_noiseTextures[0],
                          &kPictureUV0, &kPictureUV1, 0);
     }
     if (m_flash) {
@@ -236,8 +236,8 @@ bool CB3CarViewComponent::Prepare(bool flash, char aside)
     m_zoom = krFullScale;
     m_cameraHeight = krFullScale;
     m_shownSlot = 0;
-    m_slotA = -1;
-    m_slotB = -1;
+    m_loadingSlot = -1;
+    m_visibleSlot = -1;
     m_lookAt.v = _mm_setzero_ps();
     g_feShowCars[0].m_carId[0] = -1;
     g_feShowCars[0].m_carId[1] = -1;
@@ -273,8 +273,8 @@ void CB3CarViewComponent::SetSelection(CgsID id, int colour)
 // Gives the shown car another colour.
 void CB3CarViewComponent::SetCarColour(int colour)
 {
-    if (m_slotB > -1)
-        g_feShowCars[m_slotB].colour = colour;
+    if (m_visibleSlot > -1)
+        g_feShowCars[m_visibleSlot].colour = colour;
 }
 
 // CValueRegistry::RegisterFloat (0x1AEE20), inline.
@@ -331,16 +331,16 @@ static __forceinline void ShowCarReset(int slot)
 
 // FUNCTION: 0x000c0230 ?UpdateLoadState@CB3CarViewComponent@@QAEXXZ
 // Changes the car, called every frame. LOAD_IDLE: when another car than the shown one is wanted (m_vehicle), loads it
-// into the free show car (m_slotA) and lets the picture of noise appear. LOAD_CHANGE: once the car is loaded and covered,
-// drops the old one, places the new one (m_slotB) and sets the camera for its size.
+// into the free show car (m_loadingSlot) and lets the picture of noise appear. LOAD_CHANGE: once the car is loaded and covered,
+// drops the old one, places the new one (m_visibleSlot) and sets the camera for its size.
 void CB3CarViewComponent::UpdateLoadState()
 {
     switch (m_loadStep) {
     case LOAD_IDLE:
         if (ShowCarId(m_shownSlot) != m_vehicle) {
-            m_slotA = (m_shownSlot + 1) % 2;
-            ((CB3PlayerCar *)ShowCar(m_slotA))->SetCar(m_vehicle);
-            g_feShowCars[m_slotA].colour = m_colour;
+            m_loadingSlot = (m_shownSlot + 1) % 2;
+            ((CB3PlayerCar *)ShowCar(m_loadingSlot))->SetCar(m_vehicle);
+            g_feShowCars[m_loadingSlot].colour = m_colour;
             m_loadStep = LOAD_CHANGE;
             m_noiseState = NOISE_FADE_IN;
             ((CSfxVoiceOwner *)&g_sfx)->PlayStart();
@@ -348,54 +348,54 @@ void CB3CarViewComponent::UpdateLoadState()
         break;
     case LOAD_CHANGE: {
         // the player has moved on meanwhile: read the newest choice, or stop when it is the car still shown
-        if (ShowCarId(m_slotA) != m_vehicle) {
-            if (ShowCarId(m_slotA) != 0) {
-                UnregisterValues(m_slotA);
-                ((CFeShowCarIface *)ShowCar(m_slotA))->Release();
-                ShowCarReset(m_slotA);
+        if (ShowCarId(m_loadingSlot) != m_vehicle) {
+            if (ShowCarId(m_loadingSlot) != 0) {
+                UnregisterValues(m_loadingSlot);
+                ((CFeShowCarIface *)ShowCar(m_loadingSlot))->Release();
+                ShowCarReset(m_loadingSlot);
             }
             if (ShowCarId(m_shownSlot) == m_vehicle) {
                 m_loadStep = LOAD_IDLE;
                 m_noiseState = NOISE_FADE_OUT;
-                m_slotA = -1;
+                m_loadingSlot = -1;
                 return;
             }
-            ((CB3PlayerCar *)ShowCar(m_slotA))->SetCar(m_vehicle);
+            ((CB3PlayerCar *)ShowCar(m_loadingSlot))->SetCar(m_vehicle);
         }
         // no car is wanted: show the empty stage
-        if (ShowCarId(m_slotA) == 0) {
+        if (ShowCarId(m_loadingSlot) == 0) {
             if (!m_unlockCamera) {
                 if (m_noiseState != NOISE_FULL)
                     return;
                 m_noiseState = NOISE_FADE_OUT;
             }
-            if (m_slotB != -1) {
-                UnregisterValues(m_slotB);
-                ((CFeShowCarIface *)ShowCar(m_slotB))->Release();
-                ShowCarReset(m_slotB);
-                m_slotB = -1;
+            if (m_visibleSlot != -1) {
+                UnregisterValues(m_visibleSlot);
+                ((CFeShowCarIface *)ShowCar(m_visibleSlot))->Release();
+                ShowCarReset(m_visibleSlot);
+                m_visibleSlot = -1;
             }
-            m_shownSlot = m_slotA;
-            m_slotB = -1;
-            m_slotA = -1;
+            m_shownSlot = m_loadingSlot;
+            m_visibleSlot = -1;
+            m_loadingSlot = -1;
             m_loadStep = LOAD_IDLE;
             return;
         }
         // read, and hidden by the noise: change the cars
-        if (!((CB3PlayerCar *)ShowCar(m_slotA))->Prepare())
+        if (!((CB3PlayerCar *)ShowCar(m_loadingSlot))->Prepare())
             return;
-        CFeShowCar *car = &g_feShowCars[m_slotA];
+        CFeShowCar *car = &g_feShowCars[m_loadingSlot];
         if (!m_unlockCamera) {
             if (m_noiseState != NOISE_FULL)
                 return;
             m_noiseState = NOISE_FADE_OUT;
         }
-        if (m_slotB != -1) {
-            UnregisterValues(m_slotB);
-            ((CFeShowCarIface *)ShowCar(m_slotB))->Release();
-            m_slotB = -1;
+        if (m_visibleSlot != -1) {
+            UnregisterValues(m_visibleSlot);
+            ((CFeShowCarIface *)ShowCar(m_visibleSlot))->Release();
+            m_visibleSlot = -1;
         }
-        RegisterVehicleValues(this, m_slotA);
+        RegisterVehicleValues(this, m_loadingSlot);
         SCarPartModel *mi = car->m_model;
         car->m_matrix[3].v = _mm_setzero_ps();
         // the light of the stage, and the height at which the wheels stand on the ground
@@ -433,9 +433,9 @@ void CB3CarViewComponent::UpdateLoadState()
             y = ka * v.y + y;
         }
         car->m_matrix[3].y = y;
-        m_shownSlot = m_slotA;
-        m_slotB = m_slotA;
-        m_slotA = -1;
+        m_shownSlot = m_loadingSlot;
+        m_visibleSlot = m_loadingSlot;
+        m_loadingSlot = -1;
         // the camera's angle, target and distance for this size of car
         if (!m_unlockCamera)
             m_cameraAngle = krStartAngle;
@@ -447,11 +447,11 @@ void CB3CarViewComponent::UpdateLoadState()
         m_lookAt = ext * krTargetShare;
         m_lookAt.x = 0.0f;
         m_lookAt.z = 0.0f;
-        m_cameraDistance = car->m_model->boundRadius * krDistancePerLength;
+        m_cameraDistance = car->m_model->boundRadius * krDistancePerRadius;
         if (m_cameraDistance > 8.0f && 12.0f > m_cameraDistance)
             m_cameraDistance = 8.0f;
         if (!m_unlockCamera)
-            SetCarColour(g_carousel.SlotIndex(g_carousel.m_selected));
+            SetCarColour(g_carousel.SlotColour(g_carousel.m_selected));
         m_loadStep = LOAD_IDLE;
     }
     }
@@ -517,8 +517,8 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
         cam = CMatrix::Rotation(kTurnAxis, g_unlockCameraAngles[0]);
         cam.row[3] = LerpCall(kSwingStart, kSwingEnd, t);
         if (!m_flashing) {
-            if (t > 1.0f && m_slotB != -1) {
-                StartFlash(krFlashDelay);
+            if (t > 1.0f && m_visibleSlot != -1) {
+                StartFlash(krFlashLength);
                 m_introDone = 1;
             }
         }
@@ -533,8 +533,8 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     // moves across the front of the car
     case SHOT_FRONT: {
         CVec4 to, from;
-        float done = m_shotTime * krSwingRate;
-        float *box = &g_feShowCars[m_slotB].m_model->boxMax.x;   // and boxMin in box[4]..
+        float done = m_shotTime * krShotRate;
+        float *box = &g_feShowCars[m_visibleSlot].m_model->boxMax.x;   // and boxMin in box[4]..
         float height = box[1] - box[5];
         float front = box[2];
         float farthest = krFarthestDistance;
@@ -551,7 +551,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
         cam.row[3] = LerpCall(from, to, done);
         if (!m_flashing) {
             if (m_shotTime + 0.06665f >= krFrontShotLength)
-                StartFlash(krFlashDelay);
+                StartFlash(krFlashLength);
         }
         if (done >= 1.0f) {
             m_shot = SHOT_REAR;
@@ -562,8 +562,8 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     // across its rear
     case SHOT_REAR: {
         CVec4 from, to;
-        float done = m_shotTime * krSwingRate;
-        float *box = &g_feShowCars[m_slotB].m_model->boxMax.x;   // and boxMin in box[4]..
+        float done = m_shotTime * krShotRate;
+        float *box = &g_feShowCars[m_visibleSlot].m_model->boxMax.x;   // and boxMin in box[4]..
         float height = box[1] - box[5];
         float rear = box[6];
         float farthest = krFarthestDistance;
@@ -592,7 +592,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     case SHOT_SIDE: {
         CVec4 from, to;
         float done = m_shotTime * 0.5f;
-        float *box = &g_feShowCars[m_slotB].m_model->boxMax.x;   // and boxMin in box[4]..
+        float *box = &g_feShowCars[m_visibleSlot].m_model->boxMax.x;   // and boxMin in box[4]..
         float height = box[1] - box[5];
         float side = box[0];
         float farthest = 6.5f;
@@ -615,7 +615,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     }
     // and circles it, going up and down, until the screen closes
     case SHOT_CIRCLE: {
-        float *box = &g_feShowCars[m_slotB].m_model->boxMax.x;   // and boxMin in box[4]..
+        float *box = &g_feShowCars[m_visibleSlot].m_model->boxMax.x;   // and boxMin in box[4]..
         m_cameraAngle = m_cameraAngle - frameTime * krSpinSpeed;
         if (m_cameraAngle > 360.0f)
             m_cameraAngle = m_cameraAngle - 360.0f;
@@ -687,7 +687,7 @@ void CB3CarViewComponent::UpdateCameraNoise(int dt)
         m_noiseAlpha = 1.0f;
         break;
     case NOISE_FADE_OUT:
-        m_noiseAlpha = m_noiseAlpha - frameTime * krTiltAngle;
+        m_noiseAlpha = m_noiseAlpha - frameTime * krNoiseFadeRate;
         if (m_noiseAlpha <= 0.0f) {
             m_noiseState = NOISE_GONE;
             m_noiseAlpha = 0.0f;
@@ -698,7 +698,7 @@ void CB3CarViewComponent::UpdateCameraNoise(int dt)
         g_sfx.StopVoice();
         break;
     case NOISE_FADE_IN:
-        m_noiseAlpha = frameTime * krTiltAngle + m_noiseAlpha;
+        m_noiseAlpha = frameTime * krNoiseFadeRate + m_noiseAlpha;
         if (m_noiseAlpha >= 1.0f) {
             m_noiseState = NOISE_FULL;
             m_noiseAlpha = 1.0f;
@@ -708,17 +708,17 @@ void CB3CarViewComponent::UpdateCameraNoise(int dt)
     if (m_time > m_nextNoiseTime) {
         int tex = m_noiseTextures[m_noiseIndex];
         if (tex != 0) {
-            int *image = (int *)m_fade->context;
+            int *image = (int *)m_noiseSprite->context;
             image[4] = tex;
             image[5] = 0;
             int next = (m_noiseIndex + 1) % 5;
-            m_nextNoiseTime = m_time + krFadeMargin;
+            m_nextNoiseTime = m_time + krNoiseStepTime;
             m_noiseIndex = next;
         }
     }
     CVec4 colour = g_feFade.m_white;
     colour.w = m_noiseAlpha;
-    m_fade->colour = colour;
+    m_noiseSprite->colour = colour;
 }
 
 // FUNCTION: 0x000c14d0
@@ -741,22 +741,22 @@ void CB3CarViewComponent::UpdateFrame(int arg)
 // FUNCTION: 0x000c1530
 void CB3CarViewComponent::Release()
 {
-    if (m_slotA != -1) {
-        UnregisterValues(m_slotA);
-        ((CFeShowCarIface *)& g_feShowCars[m_slotA])->Release();
-        m_slotA = -1;
+    if (m_loadingSlot != -1) {
+        UnregisterValues(m_loadingSlot);
+        ((CFeShowCarIface *)& g_feShowCars[m_loadingSlot])->Release();
+        m_loadingSlot = -1;
     }
-    if (m_slotB != -1) {
-        UnregisterValues(m_slotB);
-        ((CFeShowCarIface *)& g_feShowCars[m_slotB])->Release();
-        m_slotB = -1;
+    if (m_visibleSlot != -1) {
+        UnregisterValues(m_visibleSlot);
+        ((CFeShowCarIface *)& g_feShowCars[m_visibleSlot])->Release();
+        m_visibleSlot = -1;
     }
     m_loadStep = LOAD_IDLE;
     m_active = false;
     (&m_component)->Release();
-    if (m_fade) {
-        g_feFade.m_texDict.Free(m_layer, m_fade);
-        m_fade = 0;
+    if (m_noiseSprite) {
+        g_feFade.m_texDict.Free(m_layer, m_noiseSprite);
+        m_noiseSprite = 0;
     }
     if (m_flash) {
         g_feFade.m_texDict.Free(m_layer, m_flash);

@@ -27,7 +27,7 @@
 #include "render/graphicsmgr.h"
 
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_onlEscapeFr[] = { &g_numFriends, &g_feFade.m_strings.m_next };
+void *volatile g_onlEscapeFr[] = { &g_numRecentPlayers, &g_feFade.m_strings.m_next };
 // 0xACB90 (LayoutTable) is the real body in src/frontend/online/playerlist.cpp; the globals and
 // callbacks it uses:
 #define g_sentFriendRequestTexture IN_OBJECT(g_carSlots, 0x600, int *)  // 0x00464618 (g_carSlots+0x600)
@@ -71,9 +71,9 @@ void CB3TableComponent::FitToText() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_
 // 0x141440 CSfxPlayer::PlaySelect (this=EAX): the real body (src/audio/sfxplayer.cpp).
 void CSfxPlayer::PlaySelect()
 {
-    if (!m_started) {
-        m_started = true;
-        if (m_enabled)
+    if (!m_selectStarted) {
+        m_selectStarted = true;
+        if (m_inGame)
             Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
         else
             Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
@@ -135,12 +135,12 @@ void SentMailCallback(bool online, int index, int mode, void *user) { g_onlClob(
 void (*volatile g_onlPinCb2)(bool, int, int, void *);
 void BuddyAskFriendCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[19] = error; }
 // 0x141480 CSfxPlayer::PlayBack (this=EAX).
-void CSfxPlayer::PlayBack() { g_onlSink[20] = m_started; g_onlClob(); }
+void CSfxPlayer::PlayBack() { g_onlSink[20] = m_selectStarted; g_onlClob(); }
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
-bool CNetSession::IsGameOwner() { g_onlClob(); g_onlSink[16] = m_numPlayers; g_onlSink[15] = m_localPlayerId; return m_isHost; }
+bool CNetSession::IsGameOwner() { g_onlClob(); g_onlSink[16] = m_numPlayers; g_onlSink[15] = m_localPlayerId; return m_onlineStage; }
 void CB3OnlinePlayersMenuPage::Release() {}
 CB3OnlinePlayersMenuPage g_screenC0F0;
 
@@ -167,7 +167,7 @@ __declspec(noinline) void AlignedRest(int arg)
     s->CloseWidgets();
     s->PollFriendPrompt();
     s->AddItem(arg, true, 0x4e);
-    OnlineFriendsActivate(&g_screenC0F0);      // 0x6E7F6: this=EAX
+    OnlinePlayersActivate(&g_screenC0F0);      // 0x6E7F6: this=EAX
     g_screenC0F0.OnKeyboardCancel();
     g_screenC0F0.OnKeyboardDone();
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).

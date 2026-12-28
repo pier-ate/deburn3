@@ -30,7 +30,7 @@ void *volatile g_04CEscape[] = { &g_options, (void *)krItemTextCentreX, &g_textB
                                  &g_feFadeDuration, &g_feFade.m_result, &g_feFade.m_pad, g_onOffTextIds, g_manualAutomaticTextIds, g_menuFlowStorage, &g_autoImpactTime };
 
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 // 0x1B4230 CStateMachine::Notify: standard (virtual) convention.
 void CStateMachine::Notify(int a, int b) { if (m_current) m_current->OnMessage(5, m_context, a, b); }
 void CStateMachine::Init(int, const CStateEntry *, CStateClock *) {}

@@ -938,7 +938,7 @@ private:
         int room = s.room;
         if (s.keptAway) {
             // on3: a player kept in a started game stays listed in its room for the others: their lobby player
-            // listeners (and the peer lookups, CLobbyClient::FindListEntry) read the room's user list
+            // listeners (and the peer lookups, CLobbyClient::GetMachineAddress) read the room's user list
             if (Room *r = room_of(s.room)) r->users.erase(s.user);
             s.room = 0;
             room = 0;

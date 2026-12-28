@@ -47,13 +47,13 @@
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory: do not rename.
 // The kError.. ones belong to the entry of the pass code (ShowPasscode); an error has a message box.
-const float krErrorTextHeight   = 32.0f;
+const float krPassCodeTextHeight   = 32.0f;
 const float krMessageTextHeight = 32.0f;
 
 const CVec2 kErrorPosition(krMenuTotalWidth * 0.5f, 168.0f);            // 0x00405E90 320
-const CVec2 kErrorPivot(0.5f, 0.5f);                                    // 0x00405E98
-const CVec2 kErrorPanelAnchor(64.0f, 112.0f);                           // 0x00405EA0
-const CVec2 kErrorPanelSize(513.0f, 225.0f);                            // 0x00405EA8
+const CVec2 kPassCodePivot(0.5f, 0.5f);                                    // 0x00405E98
+const CVec2 kPassCodePanelAnchor(64.0f, 112.0f);                           // 0x00405EA0
+const CVec2 kPassCodePanelSize(513.0f, 225.0f);                            // 0x00405EA8
 const CVec2 kMessagePosition(krMenuTotalWidth * 0.5f, 168.0f);          // 0x00405EB0 320
 const float krMessageBoxPixelWidth = 512.0f - krTilePixels;             // 0x0056F598 496
 const CVec2 kMessagePivot(0.5f, 0.5f);                                  // 0x00405EB8
@@ -155,7 +155,7 @@ bool CB3OnlineSignInPage::Activate()
     view->m_passcodeFailures = 0;
     if (!g_sfx.m_verticalStarted) {
         g_sfx.m_verticalStarted = true;
-        if (g_sfx.m_enabled)
+        if (g_sfx.m_inGame)
             g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
@@ -185,7 +185,7 @@ void CB3OnlineSignInPage::Update()
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
-                if (g_sfx.m_enabled)
+                if (g_sfx.m_inGame)
                     g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
                     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -327,16 +327,16 @@ void CB3OnlineSignInPage::UpdateAccountList()
         }
     }
     if (g_game.input.MenuAccept(0)) {
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
         }
         if (list->pos == 0 || list->pos == 1) {
             m_exitAction = list->pos != 0;          // EXIT_NEW_ACCOUNT or EXIT_MANAGE_ACCOUNTS
-            OnlineShowBackPrompt();
+            OnlineAskLeaveForDashboard();
             m_state = STATE_ASK_LEAVE;
             m_exitResult = CFeFade::RESULT_BACK;
         } else {
@@ -364,7 +364,7 @@ void CB3OnlineSignInPage::UpdateAccountList()
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
-                if (g_sfx.m_enabled)
+                if (g_sfx.m_inGame)
                     g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
                     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -402,10 +402,10 @@ void OnlineEnterWait()
     }
     // ShowTextPanel (frontend/textpanel.h) written out; the texture must be read twice (`texture`, `root`).
     const unsigned short *text = g_textBank->strings[TEXT_SIGNING_IN_TO_LIVE];
-    int texture = g_feFade.m_texDict.m_textureId;
+    int texture = g_feFade.m_texDict.m_rootNode;
     g_widgetMgr.m_text.m_active = true;
     g_widgetMgr.m_text.m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     WaitTextBoxOffset();
     g_feTextBoxParams.lineGap = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
@@ -497,7 +497,7 @@ void CB3OnlineSignInPage::PollErrorPrompt()
     case MESSAGE_MUST_READ:
     case MESSAGE_NOT_CURRENT:
         if (answer == ANSWER_OK || answer == ANSWER_YES || answer == ANSWER_CUSTOM_1) {
-            OnlineShowBackPrompt();
+            OnlineAskLeaveForDashboard();
             m_exitResult = CFeFade::RESULT_BACK;
             m_exitAction = EXIT_MESSAGE;
             m_state = STATE_ASK_LEAVE;
@@ -508,7 +508,7 @@ void CB3OnlineSignInPage::PollErrorPrompt()
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
-                if (g_sfx.m_enabled)
+                if (g_sfx.m_inGame)
                     g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
                     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -517,7 +517,7 @@ void CB3OnlineSignInPage::PollErrorPrompt()
         return;
     case MESSAGE_NEW_MESSAGE:
         if (answer == ANSWER_OK || answer == ANSWER_YES) {
-            OnlineShowBackPrompt();
+            OnlineAskLeaveForDashboard();
             m_exitResult = CFeFade::RESULT_DONE;
             m_exitAction = EXIT_MESSAGE;
             m_state = STATE_ASK_LEAVE;
@@ -540,7 +540,7 @@ void CB3OnlineSignInPage::PollErrorPrompt()
         return;
     case MESSAGE_UPDATE_REQUIRED:
         if (answer == ANSWER_OK || answer == ANSWER_YES) {
-            OnlineShowBackPrompt();
+            OnlineAskLeaveForDashboard();
             m_exitResult = CFeFade::RESULT_BACK;
             m_exitAction = EXIT_TITLE_UPDATE;
             m_state = STATE_ASK_LEAVE;
@@ -555,7 +555,7 @@ void CB3OnlineSignInPage::PollErrorPrompt()
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -600,23 +600,23 @@ __declspec(noinline) void CB3OnlineSignInPage::ShowPasscode()
         g_widgetMgr.m_text.m_text = 0;
     }
     const unsigned short *text = view->m_promptText;
-    int texture = g_feFade.m_texDict.m_textureId;
+    int texture = g_feFade.m_texDict.m_rootNode;
     g_widgetMgr.m_text.m_active = true;
     g_widgetMgr.m_text.m_0B = false;
     ClearTextBoxOffset();
     g_feTextBoxParams.lineGap = 1.0f;
     g_feTextBoxParams.font = g_graphicsManager.m_font;
-    g_feTextBoxParams.size = krErrorTextHeight;
+    g_feTextBoxParams.size = krPassCodeTextHeight;
     g_feTextBoxParams.firstLine = -1;
     g_feTextBoxParams.lastLine = -1;
-    g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId,
+    g_widgetMgr.m_text.m_text = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_rootNode,
                                                                        g_widgetMgr.m_text.m_layer + 1);
-    g_widgetMgr.m_text.m_text->SetupTextBox(krMessageBoxPixelWidth, &kErrorPosition, &kErrorPivot, &g_feFade,
+    g_widgetMgr.m_text.m_text->SetupTextBox(krMessageBoxPixelWidth, &kErrorPosition, &kPassCodePivot, &g_feFade,
                                                                  text, &g_feTextBoxParams, 3, 0);
     g_widgetMgr.m_text.m_panel = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(texture, g_widgetMgr.m_text.m_layer);
     g_widgetMgr.m_text.m_panel = panel;
-    panel->SetupPanelEx(&kErrorPanelAnchor, &g_passcodePanelPivot, &kErrorPanelSize, 0x1b, 0);
+    panel->SetupPanelEx(&kPassCodePanelAnchor, &g_passcodePanelPivot, &kPassCodePanelSize, 0x1b, 0);
     if (g_widgetMgr.m_passCode.m_active) {
         g_feFade.m_texDict.Free(g_widgetMgr.m_passCode.m_layer, g_widgetMgr.m_passCode.m_panel);
         g_widgetMgr.m_passCode.m_panel = 0;
@@ -720,7 +720,7 @@ back:
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
-                if (g_sfx.m_enabled)
+                if (g_sfx.m_inGame)
                     g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
                     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -741,10 +741,10 @@ void CB3OnlineSignInPage::UpdateSessionStart()
     }
 }
 
-// FUNCTION: 0x000b4520 ?OnlineShowBackPrompt@@
+// FUNCTION: 0x000b4520 ?OnlineAskLeaveForDashboard@@
 // Not about going back: asks "continuing to the Xbox Dashboard will lose the game's progress, are you sure?", see PollExitPrompt.
 // Must use FE_SET_PROMPT_DIRECT, not FeSetPrompt.
-void OnlineShowBackPrompt()
+void OnlineAskLeaveForDashboard()
 {
     if (g_widgetMgr.m_messageBox.m_active)
         g_widgetMgr.m_messageBox.DoRelease();

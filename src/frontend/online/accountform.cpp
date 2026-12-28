@@ -262,11 +262,11 @@ void CB3CreateAccount1MenuPage::Update()
                 return;
             case ROW_CONTACT_ME:
                 s->m_account->spamA = s->m_account->spamA == 0;
-                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(ROW_CONTACT_ME, s->m_account->spamA);
+                g_widgetMgr.m_vOptionsSelect.SetYesNo(ROW_CONTACT_ME, s->m_account->spamA);
                 return;
             case ROW_SHARE_INFO:
                 s->m_account->spamB = s->m_account->spamB == 0;
-                g_widgetMgr.m_vOptionsSelect.SetSeparatorOn(ROW_SHARE_INFO, s->m_account->spamB);
+                g_widgetMgr.m_vOptionsSelect.SetYesNo(ROW_SHARE_INFO, s->m_account->spamB);
                 return;
             }
             return;
@@ -282,9 +282,9 @@ void CB3CreateAccount1MenuPage::Update()
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
             g_feFade.m_pad = g_game.input.acceptPad;
-            if (!g_sfx.m_started) {
-                g_sfx.m_started = true;
-                if (g_sfx.m_enabled)
+            if (!g_sfx.m_selectStarted) {
+                g_sfx.m_selectStarted = true;
+                if (g_sfx.m_inGame)
                     g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
                 else
                     g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
@@ -321,7 +321,7 @@ void CB3CreateAccount1MenuPage::Update()
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            w.PressKey(w.m_page);
+            w.PressKey(w.m_selectedKey);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -377,9 +377,9 @@ void CB3CreateAccount1MenuPage::Update()
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            if (!g_sfx.m_started) {
-                g_sfx.m_started = true;
-                if (g_sfx.m_enabled)
+            if (!g_sfx.m_selectStarted) {
+                g_sfx.m_selectStarted = true;
+                if (g_sfx.m_inGame)
                     g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
                 else
                     g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
@@ -421,7 +421,7 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
     case ROW_NAME:                      // 4 to 16 characters, the first no digit
         UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->m_account->name, 0x20);
         WStrNCpy(s->m_texts[ROW_NAME], g_widgetMgr.m_onScreenKeyboard.m_text, 0x20);
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(ROW_NAME, false);
+        g_widgetMgr.m_vOptionsSelect.SetItemValue(ROW_NAME, false);
         if (strlen(s->m_account->name) <= 16 && strlen(s->m_account->name) >= 4) {
             if (s->m_account->name[0] < '0' || s->m_account->name[0] > '9')
                 goto ok;
@@ -487,7 +487,7 @@ void CB3CreateAccount1MenuPage::OnKeyboardDone()
     case ROW_EMAIL: {                   // at least 6 characters, with a '.' and an '@', neither at the end
         UnicodeToUtf8(g_widgetMgr.m_onScreenKeyboard.m_text, s->m_account->email, 0x40);
         WStrNCpy(s->m_texts[ROW_EMAIL], g_widgetMgr.m_onScreenKeyboard.m_text, 0x40);
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(ROW_EMAIL, false);
+        g_widgetMgr.m_vOptionsSelect.SetItemValue(ROW_EMAIL, false);
         if (strlen(s->m_account->email) < 6) {
             BadEntry(s, TEXT_EMAIL_LENGTH);
             CheckForm();

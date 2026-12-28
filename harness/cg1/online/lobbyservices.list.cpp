@@ -1,4 +1,4 @@
-// Stand-ins for CLobbyClient::FindListEntry's library callees (non-LTCG cdecl, pinned).
+// Stand-ins for CLobbyClient::GetMachineAddress's library callees (non-LTCG cdecl, pinned).
 #include "cg1/lobbyclient.h"
 #include "common/pin.h"
 

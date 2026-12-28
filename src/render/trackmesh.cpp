@@ -108,7 +108,7 @@ void Render_Begin()
 // FUNCTION: 0x00039140
 // The end of what Render_Begin starts: restores the default render and texture-stage states after a part of the track (via the
 // RenderWare Xbox driver's deferred state queues), unbinds the vertex stream and releases the held resource.
-void ResetWaterPassStates()
+void ResetTrackPassStates()
 {
     RwXbSetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
     RwXbSetRenderState(D3DRS_COLORWRITEENABLE, D3DCOLORWRITEENABLE_ALL);
@@ -134,7 +134,7 @@ void ResetWaterPassStates()
 
 class CViewCamera;
 // A type record as SetType 0x393C0 reads it: kind = which shaders, flags = render states.
-struct SLightTypeA
+struct STrackMaterialA
 {
     int            kind;                // +0x00
     float          a;                   // +0x04 (tint scale)
@@ -153,7 +153,7 @@ struct SLightTypeA
 // Must stay: each case and each arm sends its constant itself, and `target` in the camera's case comes first.
 void CInstancedMesh::SetType(int *t)
 {
-    SLightTypeA *ty = (SLightTypeA *)t;
+    STrackMaterialA *ty = (STrackMaterialA *)t;
     type = t;
     const CVec4 &env = g_environment.m_lightColour;
     switch (*t) {
@@ -397,7 +397,7 @@ void SetWaterPassStates()
 
 
 // The same type record as SetTypeB 0x3A3C0 reads it.
-struct SLightTypeB
+struct STrackMaterialB
 {
     int            kind;                // +0x00
     int            pad04[2];
@@ -416,7 +416,7 @@ struct SRgba { float x, y, z, w; };
 // colour of the light, and there is no alpha test. The scroll constant must be built and sent in each arm of the flag test.
 void CInstancedMesh::SetTypeB(int *typeRecord)
 {
-    SLightTypeB *rec = (SLightTypeB *)typeRecord;
+    STrackMaterialB *rec = (STrackMaterialB *)typeRecord;
     type = typeRecord;
     RwXbSetRenderState(D3DRS_COLORWRITEENABLE, COLORWRITE_RGB);
     switch (*typeRecord) {

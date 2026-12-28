@@ -66,6 +66,6 @@ void CTrackAudio::PlayBodyPartHit(char flag, int type, const CVec4 *pos, float t
 void CTrackAudio::DealWithObjectObjectCollision(const CCollidingPair *pair)
 {
     g_s407 = m_randA << (int)pair;          // esc219: pair as a shift count = ECX (was EDX)
-    g_s407 += (int)pair->m_t;
+    g_s407 += (int)pair->m_impulse;
     g_fp407();
 }

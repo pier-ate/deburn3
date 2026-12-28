@@ -184,7 +184,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     CVec4 colour;
     colour = g_feFade.colour;
     if (w->m_list->pos == 0)
-        colour = g_feFade.m_highlight;
+        colour = g_feFade.m_dimmed;
     StartSetImage((CFeSprite *)w->m_upArrow, CVec2(w->m_arrowX, y), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour,
                   g_feSharedIconTextures[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
@@ -192,7 +192,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     float y2 = (float)(w->m_rows - 1) * krRowPitch + w->m_top;
     y2 += krVSelectScrollArrowOffset;
     if (w->m_list->pos == w->m_list->count - 1)
-        colour2 = g_feFade.m_highlight;
+        colour2 = g_feFade.m_dimmed;
     StartSetImage((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour2,
                   g_feSharedIconTextures[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     w->m_bar = StartNewSprite(tex, layer);
@@ -265,7 +265,7 @@ bool CB3CrashJunctionSelectPage::Start(bool withRandomRow, int round, int idLow,
     }
     // The scrolling menu.
     StartSetList(&m_list, m_picked, index);
-    StartScrollSetup(&g_widgetMgr.m_scrollVSelect, &m_list, (CMenuItem *)&m_items[0], g_feFade.m_texDict.m_textureId);
+    StartScrollSetup(&g_widgetMgr.m_scrollVSelect, &m_list, (CMenuItem *)&m_items[0], g_feFade.m_texDict.m_rootNode);
 #if defined(_M_IX86) && _MSC_VER < 1400
     // ONLY-MATCHING: never run and leaves no code, but decides the order of a sum above. Must stand behind the set-up.
     if (0) {

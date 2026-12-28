@@ -29,9 +29,9 @@ extern "C" int RwaMixDescCreate(int a, int b) { g_si = a + b; g_fp(); return g_s
 extern "C" int RwaMixDescAddEntry(int obj, int a, int b) { g_si = obj + a + b; g_fp(); return g_si; }
 extern "C" int RwaMixLevelsCreate(int obj) { g_si = obj; g_fp(); return g_si; }
 extern "C" void RwaVoiceSetMixLevels(void *obj, int arg) { g_si = (int)obj + arg; g_fp(); }
-extern "C" void RwVoiceSetChannelLevel(void *voice, int channel, float level) { g_si = (int)voice + channel; g_si = (int)level; g_fp(); }
+extern "C" void RwMixLevelsSet(void *voice, int channel, float level) { g_si = (int)voice + channel; g_si = (int)level; g_fp(); }
 PIN_FUNC(RwDspSetValueF); PIN_FUNC(RwaVoiceSetMaxDistance); PIN_FUNC(RwaVoiceSetMinDistance); PIN_FUNC(RwaVoiceCreate); PIN_FUNC(RwaMixDescCreate);
-PIN_FUNC(RwaMixDescAddEntry); PIN_FUNC(RwaMixLevelsCreate); PIN_FUNC(RwaVoiceSetMixLevels); PIN_FUNC(RwVoiceSetChannelLevel);
+PIN_FUNC(RwaMixDescAddEntry); PIN_FUNC(RwaMixLevelsCreate); PIN_FUNC(RwaVoiceSetMixLevels); PIN_FUNC(RwMixLevelsSet);
 
 struct CDspPair { char pad[0xB8]; CDspFilter a; char pad2[0x12C - 0xB8 - sizeof(CDspFilter)]; CDspFilter b; };
 CDspPair g_dsp[2];                      // 0x411C20 + player offset

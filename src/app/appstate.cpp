@@ -18,7 +18,7 @@
 #include "cg1/unicode.h"
 #include "cg1/fenode.h"
 #include "core/vec4.h"
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #include <stdio.h>
 
 void DrawEntityBoxes();                                         // 0x00116310 (vehicle/debugdisplay)
@@ -105,7 +105,7 @@ void CAppState::DrawDebug()
 {
     CDebugDisplay *d = &debug;
     if (d->showHullPass)
-        d->DrawSkeletons();
+        d->DrawBodyHulls();
     if (d->showEntityBoxes)
         DrawEntityBoxes();
     if (d->showTrack)

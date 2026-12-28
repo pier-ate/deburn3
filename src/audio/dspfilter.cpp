@@ -93,7 +93,7 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
     m_channel = RwaMixDescAddEntry(m_mixer, 0, 0x15);
     m_levels = RwaMixLevelsCreate(m_mixer);
     RwaVoiceSetMixLevels((void *)m_voice, m_levels);
-    RwVoiceSetChannelLevel((void *)m_levels, m_channel, 1.0f);
+    RwMixLevelsSet((void *)m_levels, m_channel, 1.0f);
     m_period = g_dspJitterBase;
     m_count = 0;
     g_dspJitterRandom.b = 0x2B9D6F8;

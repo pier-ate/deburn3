@@ -1,6 +1,6 @@
 // Harness driver for src/assets/meshdebug.cpp: the only caller is 0x1162E9
 // (five pushes, caller-pop).
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #include "common/conv.h"
 #include "common/pin.h"
 

@@ -1,25 +1,11 @@
-// Debug drawing of a collision hull: its edges (0x156D50) and its normals (0x156F20), with the 3D line and text they use.
-#ifndef ASSETS_SKELDEBUG_H
-#define ASSETS_SKELDEBUG_H
+// Debug drawing of a collision hull: its edges (CHull::DrawDebug) and its normals (0x156F20), with the 3D line and text they use.
+#ifndef ASSETS_HULLDEBUG_H
+#define ASSETS_HULLDEBUG_H
 
 #include "core/inobject.h"
 #include "core/matrix.h"
+#include "assets/hull.h"                // CHull
 #include "render/graphicsmgr.h"
-
-// A collision hull (CHull, assets/hull.h) as DrawDebug sees it; not a skeleton. The only caller, CDebugDisplay::DrawSkeletons,
-// passes the hulls of the cars and the traffic.
-struct CSkeleton
-{
-    char           pad00[8];
-    void          *bones;               // +0x08 the vertices, CVec4
-    unsigned char *links;               // +0x0C the edges, pairs of vertex numbers
-    char           pad10[0x18 - 0x10];
-    unsigned char  numBones;            // +0x18 number of vertices
-    char           pad19;
-    unsigned char  numLinks;            // +0x1A number of edges
-
-    void DrawDebug(const CMatrix *model, bool labels);  // 0x00156D50 (this=ESI, model=EAX, ret 4)
-};
 
 // The colour of a debug line or text.
 struct CColourF { float r, g, b, a; };

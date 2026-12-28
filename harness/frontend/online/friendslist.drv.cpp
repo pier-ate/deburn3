@@ -22,7 +22,7 @@ void *volatile g_lstEscape[] = { &g_widgetMgr.m_buddyDisplay.Raw<int>(0xE74), &g
 
 static void (*volatile g_brClob)();
 // 0x141440 CSfxPlayer::PlaySelect: this=EAX, calls out.
-void CSfxPlayer::PlaySelect() { g_feSink[5] = m_enabled; g_brClob(); }
+void CSfxPlayer::PlaySelect() { g_feSink[5] = m_inGame; g_brClob(); }
 void CB3OnlineBuddiesMenuPage::Release() {}
 CB3OnlineBuddiesMenuPage g_screen;
 CB3OnlineBuddiesMenuPage *volatile g_scrPtr = &g_screen;
@@ -57,7 +57,7 @@ void AlignedCaller2(int n)
 __declspec(noinline) void PlainCaller()
 {
     CB3OnlineBuddiesMenuPage *s = g_scrPtr;
-    s->PollBrowseInput();
+    s->PollFriendMenu();
     s->OnKeyboardDone();
     g_brClob();
     s->AddEntry(1, 2, true);
@@ -102,5 +102,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     ALIGN_TAKE((g_alignTaken = (void *)&LobbyMuteDone, g_alignTaken = (void *)&LobbyUnmuteDone,
                 g_alignTaken = (void *)&LobbyAcceptDone, g_alignTaken = (void *)&LobbyRejectDone,
                 g_alignTaken = (void *)&LobbyBlockDone, g_alignTaken = (void *)&LobbyInviteDone,
-                g_alignTaken = (void *)&LobbyRemoveDone, g_alignTaken = (void *)&LobbyAddDone, g_alignTaken = (void *)&LobbyAskDone));
+                g_alignTaken = (void *)&LobbyRemoveDone, g_alignTaken = (void *)&LobbyFindDone, g_alignTaken = (void *)&LobbyAskDone));
 }

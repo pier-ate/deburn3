@@ -23,7 +23,7 @@ void CFeBarSprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *s
     data.outer[1] = (unsigned char)(outerCol->y * 255.0f);
     data.outer[2] = (unsigned char)(outerCol->z * 255.0f);
     data.outer[3] = (unsigned char)(outerCol->w * 255.0f);
-    data.fadeFrac = solidShare;
+    data.solidShare = solidShare;
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;
@@ -80,7 +80,7 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     ci = inner * (bar->colour * krColourUnit);
     CVec4 co;
     co = outer * (bar->colour * krColourUnit);
-    float solidShare = data->fadeFrac;  // must be a local
+    float solidShare = data->solidShare;  // must be a local
     float solidWidth = bar->size.x * solidShare;
     float margin = (bar->size.x - solidWidth) * 0.5f;
     CVec2 side;                         // size of each fading end

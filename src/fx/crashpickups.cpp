@@ -149,7 +149,7 @@ void CB3CrashPickup::Update(float time)
                 mat.row[1].v = src[1].v;
                 mat.row[2].v = src[2].v;
                 mat.row[3].v = src[3].v;
-                NormaliseLook(&mat);
+                InvertRigid(&mat);
                 // depth 0 must stay for this call alone: the game calls TransformPoint, but expands the copy of its result
 #pragma inline_depth(0)
                 // One full expression: the returned temporary must outlive the three copies.

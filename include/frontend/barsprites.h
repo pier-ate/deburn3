@@ -1,4 +1,4 @@
-// Panels, bars and meters of the menus (src/frontend/render/metersprite.cpp to barsprite.cpp):
+// Panels, bars and meters of the menus (src/frontend/render/medalpilesprite.cpp to barsprite.cpp):
 // each function fills a CFeSpriteDef like CFeSpriteDef::SetupText (0xF9C00) and installs its own draw callback.
 // They are really members of CFeSpriteDef (frontend/feicons.h).
 #ifndef FRONTEND_BARSPRITES_H

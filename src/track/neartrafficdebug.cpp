@@ -2,7 +2,7 @@
 // car that the traffic update found within 16 m of it (g_nearTraffic), made larger by g_nearTrafficMargin on each side: that far
 // a near miss reaches.
 #include "core/matrix.h"
-#include "assets/skeldebug.h"           // CLine3D, CColourF
+#include "assets/hulldebug.h"           // CLine3D, CColourF
 #include "game/racers.h"
 #include "traffic/trafficcar.h"
 

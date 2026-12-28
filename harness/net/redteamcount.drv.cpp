@@ -1,4 +1,4 @@
-// Harness driver for src/net/votecount.cpp.
+// Harness driver for src/net/redteamcount.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // (q28x: the lobby's other slots are never called here)
 #include "common/pin.h"

@@ -239,10 +239,10 @@ int RwaSoundCreate(int, int, int, int, int)
     return (int)(size_t)s;
 }
 
-// RW 0x001FB140 RwSoundSetCallback
+// RW 0x001FB140 RwSoundSetWave
 // RwaSoundSetWave: the wave the sound plays; its rate becomes the sound's frequency unless the frequency is
 // fixed (0x20).
-void RwSoundSetCallback(void *sound, void *wave)
+void RwSoundSetWave(void *sound, void *wave)
 {
     RwaSound *s = (RwaSound *)sound;
     s->wave = (unsigned char *)wave;
@@ -250,9 +250,9 @@ void RwSoundSetCallback(void *sound, void *wave)
         s->frequency = (float)U32(s->wave, 0x2C);
 }
 
-// RW 0x001FB100 RwSoundStop
+// RW 0x001FB100 RwSoundPlay
 // RwaSoundPlay / Stop: play = 1 starts the sound (RenderWare play state 0), 0 stops it (state 1).
-void RwSoundStop(void *sound, int play)
+void RwSoundPlay(void *sound, int play)
 {
     RwaSound *s = (RwaSound *)sound;
     if (play) {

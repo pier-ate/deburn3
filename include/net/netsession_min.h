@@ -86,10 +86,10 @@ struct SLobbyPlayerInfo
     char address[16];           // +0x10
     int  vehicleIdLow;          // +0x20 the vehicle (a CgsID)
     int  vehicleIdHigh;
-    int  flagsHigh;             // +0x28 the top byte of the lobby's flags for the player: the colour of his car
+    int  carColour;             // +0x28 the top byte of the lobby's flags for the player: the colour of his car
     int  id;                    // +0x2C player id, -1 = none
     unsigned char voiceState;        // +0x30 the player's voice state, as sent for the lobby screen (CNetMsgVoiceState)
-    bool valid;                 // +0x31 bit 0 of the flags: the player is on the lobby screen
+    bool inLobby;                 // +0x31 bit 0 of the flags: the player is on the lobby screen
     bool onRedTeam;                 // +0x32 bit 1 of the flags: the player is on the red team (CPlayerKey::m_onRedTeam)
     char pad33[5];
 };
@@ -166,7 +166,7 @@ struct CNetPlayer
     int          m_delays[64];                  // +0x5E8 how late the last car messages were
     unsigned short m_trafficSentStamp;          // +0x6E8 clock when crashed traffic was last sent, 0xFFFF = never
     short        m_sendInterval;                // +0x6EA ticks between two car messages
-    int          m_nextSendStamp;               // +0x6EC despite its name the stamp of the last car message sent, -1 = none
+    int          m_lastSendStamp;               // +0x6EC of the last car message sent, -1 = none
     struct CNetRaceState *m_race;               // +0x6F0
     struct CCarEntity *m_car;                   // +0x6F4 the player's car, 0 = none
     CNetMsgHeader m_carMsg;                     // +0x6F8 (type 8) our car, 0x240 bytes
@@ -382,7 +382,7 @@ struct CNetSession
     unsigned     m_frameClockOffset;                       // +0x30DD0
     int          m_numFramesDropped;                       // +0x30DD4
     bool         m_countFramesDropped;                       // +0x30DD8
-    bool         m_isHost;                      // +0x30DD9 despite its name: an online event runs, on every console (g_onlineStage; set and cleared in onlinestage.cpp)
+    bool         m_onlineStage;                      // +0x30DD9 an online event runs, on every console (g_onlineStage; set and cleared in onlinestage.cpp)
     bool         m_onlineMenus;                       // +0x30DDA
     char         pad30ddb;
     int          m_numHello;                    // +0x30DDC players that sent their hello
@@ -439,7 +439,7 @@ struct CNetSession
     void ConstructManager(const int *ids, int base, int total, int stride, int count);   // 0x1B7460 (this=EDI, count=EAX, ids=ECX, 3 stack args, ret 0xC): resets the session for `count` players and the 32 entries, then 0x4E0 link Init
     void DestructManager();                         // 0x1B79C0 (this=EAX): clears the player tables; LOADSTEP_DESTROYED
     int  FindFreeSlot();                        // 0x1B7E40 (this=ECX): first empty m_players slot, -1 if none
-    bool IsOnlineFlag5() const { return m_playersFinal != 0; }   // the player list is complete
+    bool ArePlayersFinal() const { return m_playersFinal != 0; }   // the player list is complete
     void SetGameID(int id);                   // 0x1B7AB0 (this=ECX, id on the stack, ret 4)
     void UpdateHostKeepAlive(bool b);                    // 0x0FCE80 (this and flag on the stack, ret 8)
     void SetNewHost(int id);                    // 0x0FCD60 (this=ESI, id=EAX)

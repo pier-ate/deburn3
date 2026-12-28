@@ -14,10 +14,10 @@ public:
     void SlideBars(float phase);        // 0xD5F30 (this=ECX, phase=XMM4)
     bool Prepare();                  // 0xD5DD0 (this=EBX)
 
-    CFeSpriteDef *m_iconA;              // +0x0C the circle (layer + 1)
-    CFeSpriteDef *m_iconB;              // +0x10 the "R" (layer + 1)
-    CFeSpriteDef *m_barA;               // +0x14 the bar at the top (not in the crash events for two players)
-    CFeSpriteDef *m_barB;               // +0x18 the bar at the bottom (likewise)
+    CFeSpriteDef *m_circle;              // +0x0C the circle (layer + 1)
+    CFeSpriteDef *m_letter;              // +0x10 the "R" (layer + 1)
+    CFeSpriteDef *m_topBar;               // +0x14 the bar at the top (not in the crash events for two players)
+    CFeSpriteDef *m_bottomBar;               // +0x18 the bar at the bottom (likewise)
 };
 
 #endif

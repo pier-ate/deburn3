@@ -112,7 +112,7 @@ extern const float krPageScrollHeightInPixels;      // 0x0056ED58 (defined by th
 extern const CVec2 kScrollStart;                    // 0x0056ECD8 (defined by the source)
 extern CVec2 g_termsPanelPivot;
 // krBoxPixelWidth (the box height ShowTextPanel gets by value) is not escaped (match_m21/m24).
-void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, (void *)&krPageScrollHeightInPixels, (void *)&kScrollStart,&g_termsPanelPivot, &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font };
+void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, (void *)&krPageScrollHeightInPixels, (void *)&kScrollStart,&g_termsPanelPivot, &g_feFade.m_texDict.m_rootNode, &g_graphicsManager.m_font };
 CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 
@@ -182,8 +182,8 @@ bool CB3PageTextComponent::ScrollDown()
     LEAF_CLOBBER();     // esc186: a leaf in the game (was g_onlClob())
     return g_onlSink[23] != 0;
 }
-// 0xD06D0 CB3PassCodeComponent::NumRows (the shared body): this=EAX.
-int CB3PassCodeComponent::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
+// 0xD06D0 CB3PageTextComponent::NumTextLines (the shared body): this=EAX.
+int CB3PageTextComponent::NumTextLines() { return (int)ceil(m_text->size.y * (1.0f / 27.0f)); }
 char *g_lobbyRecord;
 // The lobby library (cdecl, outside LTCG).
 static void *volatile g_tosEsc[4];

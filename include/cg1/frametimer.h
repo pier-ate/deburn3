@@ -26,11 +26,11 @@ public:
     int           m_mode;               // +0x00 EFrameTimerMode
     int           m_pad04;
     LARGE_INTEGER m_lastCount;          // +0x08 the counter at the last Update
-    __int64       m_accum;              // +0x10 all the time passed since the start, in the counter's ticks, less what was given up
+    __int64       m_ticksPassed;              // +0x10 all the time passed since the start, in the counter's ticks, less what was given up
     __int64       m_maxBehind;          // +0x18 how far the game may be behind that before Update adds steps
     __int64       m_stepTicks;          // +0x20 what one step lasts
     int           m_lastFrames;         // +0x28 the steps of the last Update, without the bonus steps
-    int           m_pending;            // +0x2C not pending: all steps worked out since the start; -1 after Init
+    int           m_stepsDone;            // +0x2C not pending: all steps worked out since the start; -1 after Init
     int           m_bonusFrames;        // +0x30 steps to add at the next Update that needs none for time
     bool          m_paused;             // +0x34
 };

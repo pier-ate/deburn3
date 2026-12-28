@@ -146,7 +146,7 @@ New matches:
 - **`CSub` → `CSeriesView`** (b3game.h, member `series`). It adds `stage` (+0x10, 0x4D5220), which
   replaces screens/cheatmenu's separate `g_seriesStage` global. hud/buttonprompt and gameobj are updated. It is a
   data view, not `CSeries` itself (see the polymorphic-member rule below).
-- **0x39D870 is `g_vehicleIds`** (assets/vehicledb.h). randomunlock.h's `g_unlockableIds` is gone,
+- **0x39D870 is `g_vehicleIds`** (assets/progressiondata.h). randomunlock.h's `g_unlockableIds` is gone,
   and `kNumUnlockables = kNumVehicleIds`.
 - **`ClampF`** moved into `core/maths.h` after MaxF. `audio/audiomath.h` and the ai copy are gone.
   audio/enginecurves/011's plain-C static clamps were renamed `ClampValue` so they can't collide with it.

@@ -87,7 +87,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int k)
 }
 
 // ---- the driver of rankresults.cpp until q2x (tools/filemerge.py) ----
-void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_highlight };
+void *volatile g_escapeColours[] = { &g_feFade, &g_feFade.m_dimmed };
 static void *volatile g_crtEsc[8];
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
@@ -126,5 +126,5 @@ char g_screenStorage[0x1000];
 extern "C" __declspec(dllexport) int HarnessEntry_online_005(const char *name)
 {
     ALIGN_PROVIDER();
-    return OnlineListOpenOn(g_screenStorage, name);   // 0x6CB4E: push name; push screen; call
+    return OpenPlayerStats(g_screenStorage, name);   // 0x6CB4E: push name; push screen; call
 }

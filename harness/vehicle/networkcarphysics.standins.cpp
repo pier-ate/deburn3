@@ -39,22 +39,22 @@ void CVehicle::SetVelocityRatios(const CVec4 &v)
 struct SMatHolder
 {
     char   pad[0x70];
-    SMat4  m_cur;
+    SMat4  m_inverse;
     char   pad_b0[0x204 - 0xb0];
-    SMat4 *m_master;
+    SMat4 *m_matrix;
 };
-void __stdcall NormaliseLook(CMatrix *m)
+void __stdcall InvertRigid(CMatrix *m)
 {
     CONV_STACK(m);
     g_clob((int)m);
 }
-PIN_FUNC(NormaliseLook);
+PIN_FUNC(InvertRigid);
 
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src)
 {
-    *h->m_master = *src;
-    h->m_cur = *h->m_master;
-    NormaliseLook((struct CMatrix *)&h->m_cur);
+    *h->m_matrix = *src;
+    h->m_inverse = *h->m_matrix;
+    InvertRigid((struct CMatrix *)&h->m_inverse);
 }
 
 // 0xFFDD0: src=EDI, dst=ESI, three stack args.

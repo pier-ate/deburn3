@@ -43,7 +43,7 @@ const float krScrollHeight = kNewsSize.y;                               // 0x005
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants262(float r) { return r * krPopupWidth; }
-char *SkipBlockHeader(char *text);                      // 0x00104800 (include/vehicle/vehiclesim.h clashes with assets/vehicledb.h here)
+char *SkipBlockHeader(char *text);                      // 0x00104800 (include/vehicle/vehiclesim.h clashes with assets/progressiondata.h here)
 
 // Starts the back-out: the screen timer restarts, the screen fades out and the "back" cue plays once.
 static __forceinline void StartBackOut()
@@ -53,7 +53,7 @@ static __forceinline void StartBackOut()
     g_feFade.m_phase = CFeFade::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
-        if (g_sfx.m_enabled)
+        if (g_sfx.m_inGame)
             g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -69,7 +69,7 @@ static __forceinline bool CancelDownload()
     g_feFade.m_phase = CFeFade::PHASE_BACK;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
-        if (g_sfx.m_enabled)
+        if (g_sfx.m_inGame)
             g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -83,7 +83,7 @@ static __forceinline bool CancelDownload()
 static __forceinline void ReopenTextBox(CB3OnlineNewsMenuPage *s, const unsigned short *text)
 {
     g_widgetMgr.m_pageText.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize, text, 0x65);
-    unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
+    unsigned short rows = g_widgetMgr.m_pageText.NumTextLines();
     s->m_view.pos = 0;
     s->m_view.count = rows;
 }
@@ -122,7 +122,7 @@ static __forceinline bool PollTextDownload(CB3OnlineNewsMenuPage *s, bool skipHe
     s->m_state = CB3OnlineNewsMenuPage::STATE_MENU;
     g_widgetMgr.m_pageText.Release();
     g_widgetMgr.m_pageText.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize, text, 0x65);
-    s->m_view.count = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
+    s->m_view.count = g_widgetMgr.m_pageText.NumTextLines();
     unsigned short *pos = &s->m_view.pos;
     *pos = 0;
     g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
@@ -181,9 +181,9 @@ void CB3OnlineNewsMenuPage::Update()
             g_widgetMgr.m_pageText.PlaceCursor();
             m_state = STATE_READING;
             g_widgetMgr.m_vSelect.Items()[ENTRY_NEWS].disabled = true;
-            g_widgetMgr.m_vSelect.RefreshItem(ENTRY_NEWS, g_widgetMgr.m_vSelect.Selected() == ENTRY_NEWS, g_widgetMgr.m_vSelect.Width());
+            g_widgetMgr.m_vSelect.RefreshItem(ENTRY_NEWS, g_widgetMgr.m_vSelect.Selected() == ENTRY_NEWS, g_widgetMgr.m_vSelect.X());
             g_widgetMgr.m_vSelect.Items()[ENTRY_TERMS].disabled = true;
-            g_widgetMgr.m_vSelect.RefreshItem(ENTRY_TERMS, g_widgetMgr.m_vSelect.Selected() == ENTRY_TERMS, g_widgetMgr.m_vSelect.Width());
+            g_widgetMgr.m_vSelect.RefreshItem(ENTRY_TERMS, g_widgetMgr.m_vSelect.Selected() == ENTRY_TERMS, g_widgetMgr.m_vSelect.X());
             g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
             return;
         }
@@ -222,13 +222,13 @@ void CB3OnlineNewsMenuPage::Update()
         // Back to the menu.
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayBack();
-            ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->FreeExtra();
+            g_widgetMgr.m_pageText.RemoveBar();
             m_state = STATE_MENU;
             g_widgetMgr.m_prompts.SetPrompts(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
             g_widgetMgr.m_vSelect.Items()[ENTRY_NEWS].disabled = false;
-            g_widgetMgr.m_vSelect.RefreshItem(ENTRY_NEWS, g_widgetMgr.m_vSelect.Selected() == ENTRY_NEWS, g_widgetMgr.m_vSelect.Width());
+            g_widgetMgr.m_vSelect.RefreshItem(ENTRY_NEWS, g_widgetMgr.m_vSelect.Selected() == ENTRY_NEWS, g_widgetMgr.m_vSelect.X());
             g_widgetMgr.m_vSelect.Items()[ENTRY_TERMS].disabled = false;
-            g_widgetMgr.m_vSelect.RefreshItem(ENTRY_TERMS, g_widgetMgr.m_vSelect.Selected() == ENTRY_TERMS, g_widgetMgr.m_vSelect.Width());
+            g_widgetMgr.m_vSelect.RefreshItem(ENTRY_TERMS, g_widgetMgr.m_vSelect.Selected() == ENTRY_TERMS, g_widgetMgr.m_vSelect.X());
             return;
         }
         if (g_game.input.MenuPressedY(0))
@@ -236,14 +236,14 @@ void CB3OnlineNewsMenuPage::Update()
         // Scrolls the text; the scroll bar follows.
         if (g_game.input.MenuUp(0) && g_widgetMgr.m_pageText.ScrollUp()) {
             int pos = m_view.pos;
-            unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
+            unsigned short rows = g_widgetMgr.m_pageText.NumTextLines();
             m_view.pos = pos - 1;
             m_view.count = rows;
             return;
         }
         if (g_game.input.MenuDown(0) && g_widgetMgr.m_pageText.ScrollDown()) {
             int pos = m_view.pos;
-            unsigned short rows = ((CB3PassCodeComponent *)&g_widgetMgr.m_pageText)->NumRows();
+            unsigned short rows = g_widgetMgr.m_pageText.NumTextLines();
             m_view.pos = pos + 1;
             m_view.count = rows;
         }
@@ -304,7 +304,7 @@ void StartTextDownload()
     char url[0x100] = "";
     const char *source = "http://msgconn.beta.ea.com/easo/cso05/pub/TOSAC.txt";
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    lobby->GetConfigUrl(url, sizeof(url));
+    lobby->GetNewsUrl(url, sizeof(url));
     if (url[0])
         source = url;
     lobby->m_webHttp = ProtoHttpCreate(0x2000);

@@ -73,7 +73,7 @@ void DrawSparkList(CSparkPool *poolIn)
                     CVec4 pt;
                     pt = np;
                     CVec4 col = Lerp(pool->colourA, pool->colourB, t);
-                    float fade = 1.0f - pt.z / pool->fadeHeight;
+                    float fade = 1.0f - pt.z / pool->fadeDistance;
                     *(RwV3d *)p = *(RwV3d *)&pt;
                     p += 3;
                     int a = FloatToInt(fade * col.w);

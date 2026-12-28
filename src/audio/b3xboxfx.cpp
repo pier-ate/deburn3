@@ -34,13 +34,13 @@ void CSoundMgr::LoadEffects()
     CDspImageDesc desc;
     switch (XGetAudioFlags() & 0xFF) {
     case XC_AUDIO_FLAGS_STEREO:
-        desc.speakers = 1;
+        desc.speakerMode = 1;
         break;
     case XC_AUDIO_FLAGS_MONO:
-        desc.speakers = 2;
+        desc.speakerMode = 2;
         break;
     case XC_AUDIO_FLAGS_SURROUND:
-        desc.speakers = 4;
+        desc.speakerMode = 4;
         m_surround = true;
         break;
     }

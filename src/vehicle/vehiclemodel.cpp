@@ -956,8 +956,8 @@ void CB3RaceCar::Release()
     }
 }
 
-extern char g_blurSlotTable[];  // 0x004D6C90
-#define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, SModelDrawState *)  // 0x004D6C90
+extern char g_modelDrawState[];  // 0x004D6C90
+#define g_modelBlurState IN_OBJECT(g_modelDrawState, 0, SModelDrawState *)  // 0x004D6C90
 extern CB3EffectsManager g_effectsManager;                          // 0x005A9A00
 // 0x303D0 (radialblur.cpp)
 void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *block, int lod);
@@ -1255,7 +1255,7 @@ void __stdcall RepositionCarInLane(CB3PlayerCar *self)
     look->row[1] = mat.row[1];
     look->row[2] = mat.row[2];
     look->row[3] = mat.row[3];
-    NormaliseLook(look);
+    InvertRigid(look);
 }
 
 // FUNCTION: 0x0018e6b0

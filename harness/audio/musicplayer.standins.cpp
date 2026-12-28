@@ -248,18 +248,18 @@ void *volatile harness_escape_154800[] = {&g_onlineStage, &g_numLocalRacers, &g_
 #include "cg1/audioengine.h"
 // 0x1CC110: this=ECX (pinned). esc189: the matched leaf body (src/cg1/audio/audioengine.cpp) + LEAF_CLOBBER.
 #include "common/leafclob.h"
-int CVoiceList::CountKind1()
+int CVoiceList::CountOpening()
 {
     int n = 0;
     for (CVoiceNode *v = m_head; v; v = v->m_next) {
-        if (v->m_kind == 1)
+        if (v->m_state == 1)
             n++;
     }
     LEAF_CLOBBER();
     return n;
 }
 typedef int (CVoiceList::*PFN_CountKind1)();
-PIN_METHOD(CVoiceList, CountKind1, PFN_CountKind1);
+PIN_METHOD(CVoiceList, CountOpening, PFN_CountKind1);
 // 0x1CE500: this=EDI (used twice after a call), path on the stack, ret 4.
 bool CAudioStream::LoadBank(const char *path)
 {

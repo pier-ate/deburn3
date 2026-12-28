@@ -25,7 +25,7 @@ PIN_METHOD(CLobbyShutdown, Shutdown, ShutdownFn);
 // 0xB0AC0: the leaderboard screen's requests; board index in BL.
 extern "C" __declspec(dllexport) int HarnessRequests(char board, int a, int around)
 {
-    int r = g_lobby.RequestRankTop(0, g_boards[board], a, -1);
+    int r = g_lobby.RequestRankAroundSelf(0, g_boards[board], a, -1);
     if (r == 1) return 1;
     r = g_lobby.RequestRankUsers(2, g_boards[board], a, 0, &r, board);
     if (r == 1) return 2;

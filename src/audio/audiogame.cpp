@@ -57,13 +57,13 @@
 #include "net/netsession_min.h"         // g_menuFlow.m_current, g_netSession
 
 // The file's own constants, in the game's order. The names of the derived ones decide their order in memory.
-const float krTakeDuckLevel   = 0.08f;
+const float krTakeEndPitch   = 0.08f;
 const float krTakeLoopSeconds = 3.0f;
 
 // The first part of the take loop, in which the pitch of the other sounds falls, is a plain variable, so the point where it
 // turns (seconds before the end) is worked out at start-up.
 float g_takeFadeSeconds = 2.0f;                                             // 0x003EC22C
-extern const float krTakeFade = krTakeLoopSeconds - g_takeFadeSeconds;      // 0x005A8558 1
+extern const float krTakePitchTurnTime = krTakeLoopSeconds - g_takeFadeSeconds;      // 0x005A8558 1
 
 // How loud each of the 15 sound groups is in each scene: [scene * 15 + group] for the twelve scenes (EAudioScene), the bits of
 // the mask that UpdateStreamGroupMask sets. The row of AUDIOSCENE_DJ, from 0x004198B8, takes its volumes from variables:
@@ -187,8 +187,8 @@ static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
             if (stopA)
                 mp->StopAll();
             if (mp->m_mode != MUSICMODE_SILENT && stopB) {
-                if (mp->IsIdle() || !mp->IsReady()) {
-                    mp->Restart();
+                if (mp->NeedsNewSong() || !mp->IsSongAllowed()) {
+                    mp->ChooseNextSong();
                     restarted = true;
                 }
                 if (mp->m_noSongForMode)
@@ -203,8 +203,8 @@ static __forceinline void MusicSetModeReread(CMusicPlayer *mp, int mode)
     }
     if (mp->m_mode == MUSICMODE_PRE_RACE) {
         mp->StopDjStream();
-        if (!restarted && (!mp->m_isBuiltIn || mp->m_isIdle || !mp->IsReady()))
-            mp->Restart();
+        if (!restarted && (!mp->m_isBuiltIn || mp->m_needsNewSong || !mp->IsSongAllowed()))
+            mp->ChooseNextSong();
         mp->m_state = MUSICSTATE_WAIT_SONG;
     }
 }
@@ -482,7 +482,7 @@ void CAudioGame::StartTakeLoop()
         ((CSoundHandle *)m_takeVoice)->Stop();
         m_takeVoice = 0;
     }
-    params.m_priority = 1;
+    params.m_group = 1;
     m_takeVoice = g_soundMgr.m_player.PlayOnStream(&params);
     m_takeTime = krTakeLoopSeconds;
 }
@@ -497,7 +497,7 @@ void CAudioGame::UpdateTakeLoop()
     if (*timer > 0.0f) {
         if (m_takeVoice && ((CSoundHandle *)m_takeVoice)->IsActive()) {
             CgsSoundParams params;
-            if (*timer >= krTakeFade) {
+            if (*timer >= krTakePitchTurnTime) {
                 params.m_volume = 1.0f - TakeStartFade(*timer);
             } else {
                 float t2 = *timer;
@@ -516,10 +516,10 @@ void CAudioGame::UpdateTakeLoop()
             PlaceVoice((SVoice *)m_takeVoice, (const SEmitterPlace *)&params);
         }
         float v;
-        if (*timer >= krTakeFade)
-            v = 1.0f - (*timer - krTakeFade) / g_takeFadeSeconds;
+        if (*timer >= krTakePitchTurnTime)
+            v = 1.0f - (*timer - krTakePitchTurnTime) / g_takeFadeSeconds;
         else
-            v = *timer / krTakeFade;
+            v = *timer / krTakePitchTurnTime;
         float smooth = 0.0f;
         if (!(0.0f > v)) {
             if (v >= 1.0f)
@@ -527,7 +527,7 @@ void CAudioGame::UpdateTakeLoop()
             else
                 smooth = (3.0f - v * 2.0f) * v * v;
         }
-        g_soundPitchScale = LerpF(1.0f, krTakeDuckLevel, smooth);
+        g_soundPitchScale = LerpF(1.0f, krTakeEndPitch, smooth);
         *timer = *timer - (float)g_lastStepFrames * g_timeStep;
     }
     if (m_takeVoice && ((CSoundHandle *)m_takeVoice)->IsActive() && *timer <= 0.0f) {
@@ -605,7 +605,7 @@ void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
             game->m_groupMask = AUDIOSCENE_QUIET;
     }
     CMusicPlayerImpl *music = (CMusicPlayerImpl *)&game->m_music;
-    if (music->m_streamObj2 && music->m_streamObj2->m_state == STREAM_PLAYING && g_optionMusicVolume > 0)
+    if (music->m_djStream && music->m_djStream->m_state == STREAM_PLAYING && g_optionMusicVolume > 0)
         game->m_groupMask |= AUDIOSCENE_DJ;
     if (game->m_groupMask != oldMask)
         SelectStreamGroupLevels((SStreamGroupSet *)game);
@@ -648,7 +648,7 @@ void SelectStreamGroupLevels(SStreamGroupSet *set)
             set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[scenes[loudest] * 15 + g];
         else
             set->m_out[g] = *(const SStreamGroupOut *)&g_streamGroupDefs[scenes[quietest] * 15 + g];
-        slots[g].level = src->frequencyScale;
+        slots[g].frequencyScale = src->frequencyScale;
         slots[g].volume = src->volume;
         slots[g].out = &set->m_out[g];
         slots[g].duration = 0.1f;

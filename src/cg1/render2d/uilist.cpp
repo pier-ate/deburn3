@@ -60,7 +60,7 @@ void SUiPanel::Init(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *color,
     g_uiClock.m_time = 0.0f;
     g_uiClock.Update();
     g_uiClock.m_running = true;
-    m_count = texture;
+    m_texture = texture;
     // The list must be stored through a pointer of its own.
     SUiItemList **listSlot = &m_list;
     *listSlot = list;
@@ -212,7 +212,7 @@ void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *texture, SUiState *s
     corner++;
     *corner = origin + *corner * sc;
     if (texture) {
-        Set2DStateA(1);
+        Set2DTextureAddress(1);
         Set2DTexture(texture);
         CVec2 zero(0.0f, 0.0f);
         Draw2DTexturedStrip((const CVec4 *)colour, &zero, corners, 4, uvs);

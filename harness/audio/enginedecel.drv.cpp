@@ -52,9 +52,9 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     g_coreFp();
     return (void *)m_pad[0];
 }
-extern CEngineLayerCfg g_engineLayerCfg[3];
+extern CSkidLayerCfg g_skidLayerCfg[3];
 extern const char *g_genericBankPath;
-void *volatile harness_escape_va[] = {g_engineLayerCfg, &g_genericBankPath};
+void *volatile harness_escape_va[] = {g_skidLayerCfg, &g_genericBankPath};
 
 void *volatile harness_escape_pool[] = {g_voiceRecords, g_freeVoiceList, &g_numFreeVoices};
 
@@ -101,7 +101,7 @@ extern const char *g_miscSoundCfgPath;
 extern const char *g_boostGroupA;
 extern const char *g_boostGroupB;
 void *volatile harness_escape_boost[] = {&g_engineDuckTime, &g_boostVolumesRegistered, &g_boostVolume, &g_boostReadyVolume, &g_boostInVolume, &g_boostOutVolume, &g_boostChainVolume, &g_aiBoostInVolume, &g_aiBoostLoopVolume};
-// CEngineLayers::Clear (0x13B480) is the real body in src/audio/vehicleaudio.cpp.
+// CSkidLayers::Clear (0x13B480) is the real body in src/audio/vehicleaudio.cpp.
 extern const char *g_skidCfg, *g_skidGroup[7];
 void *volatile harness_escape_skid[] = { &g_skidCfg, g_skidGroup};
 // g_boostLoopVolume: defined in src/audio/vehicleaudio.cpp (tools/datadefs.py)
@@ -119,20 +119,20 @@ float g_boostBarSizes[4];
 void *volatile harness_escape_47A020[] = {&g_aiBoostOutVolume, g_boostBarSizes};
 void *volatile harness_escape_752D33 = &g_replayPlaying;
 
-// Globals read by CEngineLayers::Update (0x13DCA0): the slot table and two layer scales.
-extern float g_layerScaleB;  extern float g_layerScaleA;
+// Globals read by CSkidLayers::Update (0x13DCA0): the slot table and two layer scales.
+extern float g_skidEmitterSide;  extern float g_skidEmitterForward;
 #define g_worldTime IN_OBJECT(g_world, 0x20, float *)  // 0x0060EA20
-void *volatile harness_escape_layers[] = {&g_slotCars, &g_layerScaleA, &g_layerScaleB, &g_worldTime};
+void *volatile harness_escape_layers[] = {&g_slotCars, &g_skidEmitterForward, &g_skidEmitterSide, &g_worldTime};
 
 // 0x136610 / 0x13DE10 globals: wheel-sound tuning (0x3EC074/78), sound ids (0x39BBF8), debug record (0x479DA0).
 extern float g_roadNoiseStepSide;  extern float g_roadNoiseStepForward;
 extern const CgsID g_roadNoiseSoundIds[];
 extern CRoadNoiseDebug g_roadNoiseDebug;
-extern float g_slipRateLo;  extern float g_slipRateHi;  extern float g_humanLayerScale;
+extern float g_slipRateLo;  extern float g_slipRateHi;  extern float g_skidCrashVolumeScale;
 extern float g_wheelSlipScale[];
-extern float g_layerPitchBase[];
-extern float g_slipPositiveScale;  extern float g_slipLimitLo;  extern float g_slipLimitHi;
-void *volatile harness_escape_layertune[] = {&g_slipRateLo, &g_slipRateHi, &g_humanLayerScale, g_wheelSlipScale, g_layerPitchBase, &g_slipPositiveScale, &g_slipLimitHi, &g_slipLimitLo};
+extern float g_skidPitchOffset[];
+extern float g_slipPositiveScale;  extern float g_maxSpin;  extern float g_maxSlip;
+void *volatile harness_escape_layertune[] = {&g_slipRateLo, &g_slipRateHi, &g_skidCrashVolumeScale, g_wheelSlipScale, g_skidPitchOffset, &g_slipPositiveScale, &g_maxSlip, &g_maxSpin};
 void *volatile harness_escape_dbg[] = {&g_roadNoiseDebug};
 // CVehicleAudioSet::Init (0x137F50): the tuning globals it loads fresh for every registration.
 extern int g_playerCarSoundMonitorId, g_vehicleSoundMonitorId;

@@ -69,7 +69,7 @@ extern CFeTextRecord g_feBoardRecordTemplate;       // 0x0056D850 the text recor
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
 void FeGetCellTextSize(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
-// g_feBoardCells 0x00467760 (SFeStep[9][5], the board's cell callbacks): frontend/online/boardinput.h
+// g_feBoardCells 0x00467760 (SFeBoardCell[9][5], the board's cell callbacks): frontend/online/boardinput.h
 // The board's cell texts, 9 rows x 5 cells x 35 characters; row 0 is the header row (0x467AB4 is its score cell).
 extern UTF16 g_feBoardTexts[9][5][35];     // 0x00467A28
 

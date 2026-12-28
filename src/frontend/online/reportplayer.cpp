@@ -104,13 +104,13 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     g_widgetMgr.m_promptBar.Refresh();
     unsigned short *title = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x20;
-    m_title = title;
+    m_personaText = title;
     m_persona = (const char *)persona;
     Utf8ToUnicode((const char *)persona, title, 0x20);
     unsigned short *line = g_feFade.m_strings.m_next;
     g_feFade.m_strings.m_next += 0x40;
     const unsigned short *caption = g_textBank->strings[TEXT_FEEDBACK];
-    OnlineFormatPair(&caption, line, L"%1 - %2", &m_title);
+    OnlineFormatPair(&caption, line, L"%1 - %2", &m_personaText);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, line);
     if (m_mode == MODE_MESSAGE) {
         SetListPosCount(&m_list, 0, 1);

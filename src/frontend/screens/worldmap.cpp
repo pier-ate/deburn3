@@ -87,13 +87,13 @@ void CB3CrashNavPage::ShowTexts(bool blank, bool title)
                 if (g_widgetMgr.m_satNav.IsSelectedLocked()) {
                     helpId = (0xA15 + index);       // what opens the junction; the first of these texts is 0xA16
                 } else {
-                    helpId = EventText(index);
+                    helpId = CrashEventHelpTextId(index);
                 }
                 break;
             }
         case PAGE_TRACK :
             headingId = TEXT_SELECT_EVENT;
-            helpId = GetEventTextId(g_widgetMgr.m_satNav.m_entries[g_widgetMgr.m_satNav.m_sel].index, g_widgetMgr.m_satNav.IsSelectedLocked());
+            helpId = GetEventHelpTextId(g_widgetMgr.m_satNav.m_entries[g_widgetMgr.m_satNav.m_sel].index, g_widgetMgr.m_satNav.IsSelectedLocked());
             break;
         }
         heading = g_textBank->strings[headingId];
@@ -597,7 +597,7 @@ void CB3CrashNavPage::Update()
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-                if (g_sfx.m_started) {
+                if (g_sfx.m_selectStarted) {
                     g_frontEnd.m_movie.m_worldMapMoving = false;   // 0x004D423A
                     g_feFade.m_timer = g_feFadeDuration;
                     g_feFade.m_phase = CFeFade::PHASE_FORWARD;
@@ -605,8 +605,8 @@ void CB3CrashNavPage::Update()
                     g_feFade.m_startFlag = false;
                     return;
                 }
-                g_sfx.m_started = true;
-                if (g_sfx.m_enabled) {
+                g_sfx.m_selectStarted = true;
+                if (g_sfx.m_inGame) {
                     g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
                     return;
                 }
@@ -672,7 +672,7 @@ void CB3CrashNavPage::Update()
         }
         {
             bool loop = true;
-            if (!g_sfx.m_enabled) {
+            if (!g_sfx.m_inGame) {
                 loop = false;
                 g_feFade.m_timer = g_feFadeDuration;
             }
@@ -702,15 +702,15 @@ void CB3CrashNavPage::Update()
             g_feFade.m_result = 0;
             g_feFade.m_timer = g_feFadeDuration;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            if (g_sfx.m_started) {
+            if (g_sfx.m_selectStarted) {
                 g_feFade.m_timer = g_feFadeDuration;
                 g_feFade.m_phase = CFeFade::PHASE_FORWARD;
                 g_feFade.m_result = 0;
                 g_feFade.m_startFlag = false;
                 return;
             }
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame) {
                 g_feFade.m_startFlag = false;
                 g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
                 return;
@@ -719,7 +719,7 @@ void CB3CrashNavPage::Update()
             g_feFade.m_startFlag = false;
             g_feFade.m_result = 0;
             g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-            g_sfx.m_started = true;
+            g_sfx.m_selectStarted = true;
             g_feFade.m_timer = g_feFadeDuration;
             g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
             return;

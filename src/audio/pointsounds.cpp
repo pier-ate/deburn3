@@ -6,10 +6,10 @@ void CSfxPlayer::StopVoice()
 {
     CSfxVoice *voice = m_voice;
     if (voice) {
-        RwSoundStop(voice->sound, 0);
-        RwSoundSetCallback(voice->sound, 0);
+        RwSoundPlay(voice->sound, 0);
+        RwSoundSetWave(voice->sound, 0);
         voice->active = false;
-        voice->level = 0.0f;
+        voice->startDelay = 0.0f;
         voice->flags &= 1;
         m_voice = 0;
     }

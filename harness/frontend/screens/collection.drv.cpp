@@ -125,7 +125,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     g_clob();
     return (CFeSpriteDef *)g_sink[21];
 }
-void *volatile g_escapeBD180[] = { &g_feFade.m_texDict.m_textureId, &g_feFade.m_texDict.m_layers, (void *)&krSecondCaptionY,&g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
+void *volatile g_escapeBD180[] = { &g_feFade.m_texDict.m_rootNode, &g_feFade.m_texDict.m_layers, (void *)&krSecondCaptionY,&g_carouselPivot, &g_carouselUpArrowPosition, &g_carouselDownArrowPosition, &g_carouselArrowSize, &g_carouselDownArrowUv1, &g_carouselDownArrowUv0, &g_carouselUpArrowUv1, &g_carouselUpArrowUv0 };
 // 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
 bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
 {
@@ -146,7 +146,7 @@ bool CB3RewardImageComponent::ShowReward(int a, int index, int c, int mode)
     return true;
 }
 // 0xD6160: index=EAX, mode=ECX; returns the text.
-const unsigned short *ModeTextOn(int index, int mode)
+const unsigned short *RewardTextWon(int index, int mode)
 {
     ALIGN_NEED();
     g_sink[25] = index;
@@ -154,7 +154,7 @@ const unsigned short *ModeTextOn(int index, int mode)
     return (const unsigned short *)g_sink[26];
 }
 // 0xD61E0: index=EAX, mode=ECX, widget on the stack (ret 4).
-const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImageComponent *widget)
+const unsigned short * __stdcall RewardTextNotWon(int index, int mode, CB3RewardImageComponent *widget)
 {
     ALIGN_NEED();
     CONV_STACK(widget);
@@ -206,7 +206,7 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_clob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_clob(); }
 // 0xBDFF0 BeginStepForward: real body in src/frontend/widgets/carousel.cpp (included above).
 // 0xD65B0 (this=ECX).
 struct CPinnedEcx { void Touch(); };

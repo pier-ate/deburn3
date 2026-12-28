@@ -9,22 +9,22 @@
 #include "audio/sound3d.h"              // CSlotCar
 #include "audio/soundparams.h"          // EVoiceState
 
-extern "C" int RwSoundHandleBusy(void *handle);                       // 0x0020BD20 (cg1/audioengine.h)
+extern "C" int RwVoiceIsPlaying(void *handle);                       // 0x0020BD20 (cg1/audioengine.h)
 // PlaceVoice 0x1CA9A0 is in camera/emitterspec.h
 
 // FUNCTION: 0x00159060 ?PlaceEmitter@SBalance@@
 // Does nothing while the voice is not playing. The balance runs from -1 to 1 by which of the two sides (a left, b right) is
-// louder. The members volL and volR of the block are the volume and the frequency (camera/emitterspec.h).
-// Must stay: the return inside case PAUSED, volScale right after volL, and ratio set by if / else.
+// louder. The block is described in camera/emitterspec.h.
+// Must stay: the return inside case PAUSED, gain right after volume, and ratio set by if / else.
 void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float volumeScale, float frequencyScale) const
 {
     CONV_STACK(voice);
     bool active = false;
-    switch (voice->m_type) {
+    switch (voice->m_state) {
     case VOICESTATE_PLAYING:
     case VOICESTATE_FADE_OUT:
     case VOICESTATE_FADE_IN:
-        active = RwSoundHandleBusy(voice->m_handle) != 0;
+        active = RwVoiceIsPlaying(voice->m_handle) != 0;
         break;
     case VOICESTATE_PAUSED:
         if (voice->m_flags & VOICEF_HELD)
@@ -41,17 +41,17 @@ void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, f
     p.vel[0] = 0.0f;
     p.vel[1] = 0.0f;
     p.vel[2] = 0.0f;
-    p.zero18 = 0;
-    p.volL = -1.0f;
-    p.f20 = -1.0f;
-    p.volR = -1.0f;
-    p.minDist = FLT_MIN;
-    p.f34 = 0.0f;
-    p.refDist = 50.0f;
-    p.maxDist = 15.0f;
-    p.handle = -1;
-    p.b44 = 0;
-    p.b45 = 0;
+    p.sound = 0;
+    p.volume = -1.0f;
+    p.pitch = -1.0f;
+    p.frequency = -1.0f;
+    p.pan = FLT_MIN;
+    p.startDelay = 0.0f;
+    p.maxDistance = 50.0f;
+    p.minDistance = 15.0f;
+    p.startSample = -1;
+    p.group = 0;
+    p.looped = 0;
     p.b46 = 0;
 
     const CVec4 &carVel = g_playerSlots[player->m_slot].car->Velocity();
@@ -65,13 +65,13 @@ void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, f
 
     float hi, lo;
     bool aBigger;
-    if (a > b) {
-        hi = a;
-        lo = b;
+    if (left > right) {
+        hi = left;
+        lo = right;
         aBigger = true;
     } else {
-        hi = b;
-        lo = a;
+        hi = right;
+        lo = left;
         aBigger = false;
     }
     float ratio;
@@ -83,9 +83,9 @@ void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, f
         ratio = ratio - 1.0f;
     else
         ratio = 1.0f - ratio;
-    p.balance = ratio;
-    p.volL = scaleL * volumeScale;
-    p.volScale = p.volL;
-    p.volR = scaleR * frequencyScale;
+    p.channelPan = ratio;
+    p.volume = volume * volumeScale;
+    p.gain = p.volume;
+    p.frequency = frequency * frequencyScale;
     PlaceVoice(voice, &p);
 }

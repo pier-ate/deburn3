@@ -38,8 +38,8 @@ inline float UnplacedConstants223(float r) { return r * krPopupWidth; }
 #include "game/b3game.h"
 
 // 0xD6160 / 0xD61E0 (rewardimage.cpp): the text for entry `index` in `mode`, when it is won / not won yet.
-const unsigned short *ModeTextOn(int index, int mode);
-const unsigned short * __stdcall ModeTextOff(int index, int mode, CB3RewardImageComponent *widget);
+const unsigned short *RewardTextWon(int index, int mode);
+const unsigned short * __stdcall RewardTextNotWon(int index, int mode, CB3RewardImageComponent *widget);
 
 // FUNCTION: 0x00081090
 // Becomes the current screen and shows the first entry of the collection `mode`.
@@ -76,9 +76,9 @@ void CB3MyBurnoutRewardsHeadlinesPage::Update()
         g_feFade.m_phase = CFeFade::PHASE_FORWARD;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -143,10 +143,10 @@ void CB3MyBurnoutRewardsHeadlinesPage::ShowEntry(int index)
     const unsigned short *text;
     if (unlocked) {
         g_widgetMgr.m_rewardImage.ShowReward(0, index, 0, m_collection);
-        text = ModeTextOn(index, m_collection);
+        text = RewardTextWon(index, m_collection);
     } else {
         g_widgetMgr.m_rewardImage.ShowReward(0, index, 1, m_collection);
-        text = ModeTextOff(index, m_collection, &g_widgetMgr.m_rewardImage);
+        text = RewardTextNotWon(index, m_collection, &g_widgetMgr.m_rewardImage);
     }
     g_widgetMgr.m_helpBar.SetText(text, 1, 0, krPopupTop);
 }

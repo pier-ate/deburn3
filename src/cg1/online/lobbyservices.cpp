@@ -84,7 +84,7 @@ int CLobbyClient::UnlockGame()
     LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
     m_requestDone = false;
     m_failed = false;
-    m_resultReady = false;
+    m_sessionDropped = false;
     m_lastError = 0;
     m_busy = true;
     return GetLobbyStatus();
@@ -100,7 +100,7 @@ int CLobbyClient::LockGame()
     LobbyApiRequest(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
     m_requestDone = false;
     m_failed = false;
-    m_resultReady = false;
+    m_sessionDropped = false;
     m_lastError = 0;
     m_busy = true;
     return GetLobbyStatus();
@@ -108,7 +108,7 @@ int CLobbyClient::LockGame()
 
 // FUNCTION: 0x001bd970
 // The machine address of the player `id` in the lobby's list, or 0.
-void *CLobbyClient::FindListEntry(int id)
+void *CLobbyClient::GetMachineAddress(int id)
 {
     LobbyListUpdate(m_playerList);
     for (int i = 0; i < LobbyListCount(m_playerList); i++) {

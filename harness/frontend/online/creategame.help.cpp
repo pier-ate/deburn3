@@ -92,7 +92,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 extern CVec2 g_createGameHelpPanelPivot;
 CFeTextBoxParams g_feTextBoxParams;
 void *volatile g_hlEscape[] = { &g_widgetMgr.m_text.m_layer, &g_widgetMgr.m_text.m_active, &g_widgetMgr.m_text.Raw<void *>(0x30), &g_widgetMgr.m_text.Raw<void *>(0x34), &g_createGameHelpPanelPivot, &g_graphicsManager.m_font,
-                                &g_feTextBoxParams, &g_feFade.m_texDict.m_textureId };
+                                &g_feTextBoxParams, &g_feFade.m_texDict.m_rootNode };
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_hlSink[12] = (int)spr; }
 #include "../../../src/frontend/render/panelexsprite.cpp"
 // sv36_05: another of SetupPanelEx's game callers writes a CVec2 in its own body (R11), so the game's

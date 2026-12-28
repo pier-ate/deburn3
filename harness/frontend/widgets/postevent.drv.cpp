@@ -64,7 +64,7 @@ CFeUVRect g_iconRects[16];
 // 0xE6320 182 -> 169, 0xE68F0 90 -> 82, no MATCH lost.
 // h6w: &g_fe_571A14 and &g_fe_5719C8 dropped together (nothing takes their address in the whole program):
 // 0xE68F0 45 -> 6, 0xE6320 81 -> 52, 0xE5570 209 -> 202, no MATCH lost.
-void *volatile g_escape500[] = { &g_feFade.m_texDict.m_textureId, &g_leftRowsLeftX, &g_labelPlace, &g_feFade.m_widgets, &g_feFade.m_strings.m_next, &g_feFade.m_nextLayer, &g_feFade.m_phase, &g_graphicsManager.m_font, &g_textBank, &g_onlineStage, g_netCarName, &g_frontEndRequest,&g_feFade.m_selected, &g_feFade.m_caption, &g_feFade.m_white, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_zeroRowColour, &g_sfx, &g_driverIconsTexture, &g_pointsGlobeTexture, g_iconRects };
+void *volatile g_escape500[] = { &g_feFade.m_texDict.m_rootNode, &g_leftRowsLeftX, &g_labelPlace, &g_feFade.m_widgets, &g_feFade.m_strings.m_next, &g_feFade.m_nextLayer, &g_feFade.m_phase, &g_graphicsManager.m_font, &g_textBank, &g_onlineStage, g_netCarName, &g_frontEndRequest,&g_feFade.m_selected, &g_feFade.m_caption, &g_feFade.m_white, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_calculatedData, &g_profile, g_feIconSlotTextures, g_feIconFlags, &g_game, &g_raceState, &g_zeroRowColour, &g_sfx, &g_driverIconsTexture, &g_pointsGlobeTexture, g_iconRects };
 
 
 static void CallerA(int type, float f, int flag)

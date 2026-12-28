@@ -64,8 +64,8 @@ static __forceinline bool StopMusicTrack(bool &restarted)
         return false;
     p.StopAll();
     if (p.m_mode != MUSICMODE_SILENT) {
-        if (p.IsIdle() || !p.IsReady()) {
-            p.Restart();
+        if (p.NeedsNewSong() || !p.IsSongAllowed()) {
+            p.ChooseNextSong();
             restarted = true;
         }
         if (p.m_noSongForMode)
@@ -100,8 +100,8 @@ static __forceinline void SetMusicMode(int mode)
     }
     if (p.m_mode == MUSICMODE_PRE_RACE) {
         p.StopDjStream();
-        if (!restarted && (!p.m_isBuiltIn || p.m_isIdle || !p.IsReady()))
-            p.Restart();
+        if (!restarted && (!p.m_isBuiltIn || p.m_needsNewSong || !p.IsSongAllowed()))
+            p.ChooseNextSong();
         p.m_state = MUSICSTATE_WAIT_SONG;
     }
 }

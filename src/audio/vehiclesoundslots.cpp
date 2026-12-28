@@ -64,11 +64,11 @@ static inline CSfxVoice *AllocVoiceRec()
 static inline void StopStreamVoice(void *voice)
 {
     CPlayerChannel *r = (CPlayerChannel *)voice;
-    RwSoundStopHandle(r->handleA, 0);
-    RwSoundDetachHandle(r->handleA, 0);
+    RwVoicePlay(r->handleA, 0);
+    RwVoiceSetWave(r->handleA, 0);
     if (r->handleB) {
-        RwSoundStopHandle(r->handleB, 0);
-        RwSoundDetachHandle(r->handleB, 0);
+        RwVoicePlay(r->handleB, 0);
+        RwVoiceSetWave(r->handleB, 0);
     }
     r->state = 0;
     r->flags &= 1;
@@ -140,18 +140,18 @@ void CVehicleSoundSlot::Unload()
     Stop();
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
         CSfxVoice *v = m_voices[i];
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags = 0;
         m_voices[i] = 0;
         if (m_hasSecondVoices) {
             v = m_secondVoices[i];
-            RwSoundStop(v->sound, 0);
-            RwSoundSetCallback(v->sound, 0);
+            RwSoundPlay(v->sound, 0);
+            RwSoundSetWave(v->sound, 0);
             v->active = false;
-            v->level = 0.0f;
+            v->startDelay = 0.0f;
             v->flags = 0;
             m_secondVoices[i] = 0;
         }
@@ -172,7 +172,7 @@ void CVehicleSoundSlot::Start()
 {
     CSoundParams params;
     params.m_looped = true;
-    params.m_priority = 6;
+    params.m_group = 6;
     params.m_maxDistance = 150.0f;
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
         const CgsID *id = &m_cfg->groups[i].id;
@@ -190,17 +190,17 @@ void CVehicleSoundSlot::Stop()
 {
     for (unsigned i = 0; i < m_cfg->numGroups; i++) {
         CSfxVoice *v = m_voices[i];
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
         if (m_hasSecondVoices) {
             v = m_secondVoices[i];
-            RwSoundStop(v->sound, 0);
-            RwSoundSetCallback(v->sound, 0);
+            RwSoundPlay(v->sound, 0);
+            RwSoundSetWave(v->sound, 0);
             v->active = false;
-            v->level = 0.0f;
+            v->startDelay = 0.0f;
             v->flags &= 1;
         }
     }

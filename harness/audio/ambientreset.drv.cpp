@@ -9,10 +9,10 @@ volatile int g_audioSink;
 extern const CgsID kCarScrapeHighSound;  extern const CgsID kCarScrapeLowSound;
 void *volatile harness_escape = &g_ambientBank;
 
-extern "C" void RwSoundStop(RwSound *sound, int flags) { g_audioSink = flags; g_fp(); }
-extern "C" void RwSoundSetCallback(RwSound *sound, void *cb) { g_audioSink = (int)cb + 1; g_fp(); g_audioSink = 2; }
-PIN_FUNC(RwSoundStop);
-PIN_FUNC(RwSoundSetCallback);
+extern "C" void RwSoundPlay(RwSound *sound, int flags) { g_audioSink = flags; g_fp(); }
+extern "C" void RwSoundSetWave(RwSound *sound, void *cb) { g_audioSink = (int)cb + 1; g_fp(); g_audioSink = 2; }
+PIN_FUNC(RwSoundPlay);
+PIN_FUNC(RwSoundSetWave);
 
 // 0x1C99D0: id=EAX, bank/flags on the stack, ret 8.
 CSound *__stdcall FindBankSound(void *bank, const CgsID *id, int flags)

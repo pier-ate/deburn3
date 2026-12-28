@@ -1,6 +1,6 @@
 // Harness driver for src/audio/engineslew.cpp.
 #include "audio/engineaudio.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 
 struct CEngineAudioState
 {

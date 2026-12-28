@@ -4,7 +4,7 @@
 // HARNESS-LINK: xgraphicsltcg.lib d3d8ltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 // Harness driver for src/render/water.cpp (run with water.d3d.cpp).
 // Call sites: 0x3DA9F/0x42A4F (RestoreBackBuffer: `push &g_graphicsManager; call`), 0x1AD246 etc.
-// (SetViewTransforms: view pushed), 0x42C85 and 40 others (NormaliseLook: matrix pushed),
+// (SetViewTransforms: view pushed), 0x42C85 and 40 others (InvertRigid: matrix pushed),
 // 0x1AE6B9 (FeViewDrawPasses: record in EAX).
 #include <xtl.h>
 #include "core/conv.h"
@@ -24,7 +24,7 @@
 
 CGraphicsManager g_graphicsManager;
 CB3Game g_game;
-#define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentView2, 0, SBlurView **)  // 0x004D6524
+#define g_feViewRecord IN_OBJECT(g_graphicsManager.m_currentBlurView, 0, SBlurView **)  // 0x004D6524
 void *volatile g_pinWater[] = { &g_graphicsManager, &g_session, &g_game.crashSetup2P, &g_feViewRecord,
                                 &g_graphicsManager.m_feViewPasses };
 
@@ -110,8 +110,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     InitCubeProbe((SCubeProbe *)((char *)&g_graphicsManager + 0x9d0));
     SetViewTransforms(&g_views[i]);
     SetViewTransforms(&g_views[1]);
-    NormaliseLook(&g_mats[i]);
-    NormaliseLook(&g_mats[1]);
+    InvertRigid(&g_mats[i]);
+    InvertRigid(&g_mats[1]);
     DrawPassesAligned();
     g_graphicsManager.StartView(i);
     g_graphicsManager.ReflectView(g_sink * 0.5f);

@@ -502,8 +502,8 @@ void __stdcall RestartSongPreview(CB3MyBurnoutSettingsEATraxPage *screen, int so
     screen->m_preset->GetSong(song, &screen->m_entry, 0, 0);
     CMusicPlayer *player = screen->m_player;
     if (player->m_song != -1) {
-        player->m_isIdle = true;
-        player->m_564_0 = true;
+        player->m_needsNewSong = true;
+        player->m_mayPlay = true;
         if (player->m_isBuiltIn) {
             if (((CMusicPlayerImpl *)player)->m_streamState == TRAXSTREAM_STOPPED)
                 player->PrepareSong();

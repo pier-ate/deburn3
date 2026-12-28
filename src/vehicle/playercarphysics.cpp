@@ -1372,7 +1372,7 @@ void CVehicle::CollideWheels()
 
 
 #include "physics/partfx.h"         // CPartDyn / CPartFx (other views of SCarDamage::fx), AddHit
-#include "render/water.h"           // NormaliseLook 0x40AE0
+#include "render/water.h"           // InvertRigid 0x40AE0
 // The sine as the game computes it: P(x2) * (x2 * x) + x (0x124C3F, 0x124DF4).
 // `x` must be a reference here: it decides the order of the factors of `dt * rate` in SuspensionStep.
 static inline float SinSeries(float x2, const float &x)
@@ -1466,7 +1466,7 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
     inv.row[1].v = om->row[1].v;
     inv.row[2].v = om->row[2].v;
     inv.row[3].v = om->row[3].v;
-    NormaliseLook(&inv);
+    InvertRigid(&inv);
     D->m_hitPos = TransformPoint(inv, *at);
     *(CVec4 *)D->m_hitDir = TransformDirection(inv, d);
     for (int i = 0; i < D->m_owner->model->numParts; i++)

@@ -108,7 +108,7 @@ bool CMusicPlayer::PrepareStep(int a)
 // 0x140110 CSfxPlayer::LoadBanks: this=ESI, inGame=AL.
 bool CSfxPlayer::LoadBanks(bool inGame)
 {
-    m_enabled = inGame;
+    m_inGame = inGame;
     m_busy = 0;
     if (inGame) {
         if (m_frontEndBank) {

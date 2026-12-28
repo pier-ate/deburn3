@@ -9,26 +9,26 @@ address,name,evidence
 0x003EBFCC,g_sfxVolumeScale,q19x: 0x13ea20
 0x003EC0E0,g_skidCfg,q19x: 0x13b480
 0x003EC0E4,g_skidGroup,q19x: 0x13b480
-0x003EC108,g_engineLayerCfg,q19x: 0x13b480
+0x003EC108,g_skidLayerCfg,q19x: 0x13b480
 0x003EC1E0,g_slipRateLo,q19x: 0x13b480
 0x003EC1E4,g_slipRateHi,q19x: 0x13b480
-0x003EC1E8,g_humanLayerScale,q19x: 0x13b480
+0x003EC1E8,g_skidCrashVolumeScale,q19x: 0x13b480
 0x003EC1EC,g_wheelSlipScale,q19x: 0x13b480
-0x003EC208,g_layerScaleA,q19x: 0x13b480
-0x003EC20C,g_layerScaleB,q19x: 0x13b480
-0x003EC210,g_layerPitchBase,q19x: 0x13b480
+0x003EC208,g_skidEmitterForward,q19x: 0x13b480
+0x003EC20C,g_skidEmitterSide,q19x: 0x13b480
+0x003EC210,g_skidPitchOffset,q19x: 0x13b480
 0x003EC218,g_slipPositiveScale,q19x: 0x13b480
-0x003EC21C,g_slipLimitHi,q19x: 0x13b480
-0x003EC220,g_slipLimitLo,q19x: 0x13b480
+0x003EC21C,g_maxSlip,q19x: 0x13b480
+0x003EC220,g_maxSpin,q19x: 0x13b480
 0x003EC934,g_eventMusicFadeScale,q19x: 0x13ea20
 0x003F9BA0,g_memCardMaster,q19x: 0x68d00
 0x003F9CC0,g_memoryManager,q19x: 0xc5b20
 0x00406780,g_buddyPanelSize,q19x: 0xbab00
 0x00406788,g_buddyTableSize,q19x: 0xbab00
 0x00406790,g_buddyListPosition,q19x: 0xbab00
-0x00406C60,kHelpBoxPosition,q19x: 0xc1630
-0x00406C80,kPromptBoxPosition,q19x: 0xc1630
-0x00406C88,kPromptBoxSize,q19x: 0xc1630
+0x00406C60,kTypingBoxPosition,q19x: 0xc1630
+0x00406C80,kRoomBoxPosition,q19x: 0xc1630
+0x00406C88,kRoomBoxSize,q19x: 0xc1630
 0x00407B00,s_border,q19x: 0xd0150
 0x00409884,g_barHeight,q19x: 0x90fc0 0xfb810
 0x0040B310,g_soundMgr,q19x: 0x7af50 0x7cf30 0x7ffe0 0xdd850 0xe12d0 0x13ea20

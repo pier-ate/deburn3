@@ -32,7 +32,7 @@ static int (*volatile g_clob)(int) = Sink;
 
 // 0x114270: slot=EAX (kept).
 // (real now: src/vehicle/entitytable.cpp)
-// 0x40AE0 NormaliseLook and 0x11F890 (this=EDI, aligned frame, ret 8) stand-ins for 0x111230.
+// 0x40AE0 InvertRigid and 0x11F890 (this=EDI, aligned frame, ret 8) stand-ins for 0x111230.
 static CMatrix *volatile g_nlSink;
 #include "render/normaliselook_real.h"     // esc186: the real leaf body (was ASM_OPAQUE + g_clob)
 bool CVehicle::ResetOnTrack(bool a, int b)

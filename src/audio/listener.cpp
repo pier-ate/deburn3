@@ -93,8 +93,8 @@ bool CB3SoundListener::Reset(int player)
 }
 
 // Camera-flow state ids that drive the listener from the flow's pose.
-static const CgsID kFlowIdA = 0xBA38E6DCF8C737FFui64;           // "S_PCINTRO___"
-static const CgsID kFlowIdB = 0xBA38E82B9CC11F7Fui64;           // "S_PCREPLAY__"
+static const CgsID kCameraStateIntro = 0xBA38E6DCF8C737FFui64;           // "S_PCINTRO___"
+static const CgsID kCameraStateReplay = 0xBA38E82B9CC11F7Fui64;           // "S_PCREPLAY__"
 static const CgsID kCameraStateOutro = 0xBA38E7C8878337FFui64;           // "S_PCOUTRO___"
 static const CgsID kCameraStateCrashMode = 0xBA38E5FB73BF9888ui64;           // "S_PCCRASHMOD"
 static const CgsID kCameraStateCrash = 0xBA38E5FB73BFF1FFui64;           // "S_PCCRASH___"
@@ -119,7 +119,7 @@ void CB3SoundListener::Update()
         id = kNoStateId;
     } else {
         id = state->m_id;
-        if (id == kFlowIdA || id == kFlowIdB || id == kCameraStateOutro)
+        if (id == kCameraStateIntro || id == kCameraStateReplay || id == kCameraStateOutro)
             pose = true;
         else if (id == kCameraStateCrashMode) {
             if (g_game.IsCrashMode())

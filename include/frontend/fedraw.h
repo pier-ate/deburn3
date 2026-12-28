@@ -8,7 +8,7 @@
 struct CFeIconRow
 {
     char  m_pad00[0x10];
-    float spacing;                      // +0x10 the width of one icon, not the gap between two (krRowIconGap)
+    float iconWidth;                      // +0x10 of one icon; the gap between two is krRowIconGap
     char  m_pad14[0x40 - 0x14];
     CVec2 scale;                        // +0x40
     int   count;                        // +0x48

@@ -72,7 +72,7 @@ importing Burnout 3 now gives 908 source files instead of 981):
 | physics/vehicledamage | 3 | 2 | 2 | 0 | 2 | 3/3 | HARNESS-LINK |
 | ai/ai_004 | 3 | 3 | 3 | 0 | 3 | 3/3 | base of the planted cases |
 | ai/aiarbitrator | 7 | 6 | 6 | 0 | 6 | 7/7 | mixed |
-| net/votecount | 2 | 2 | 2 | 0 | 2 | 2/2 | datacheck WRONG? findings |
+| net/redteamcount | 2 | 2 | 2 | 0 | 2 | 2/2 | datacheck WRONG? findings |
 | assets/assets_007 | 3 | 3 | 3 | 0 | 3 | 3/3 | no relocations |
 | vehicle/aicarphysics | 19 | 14 | 14 | 0 | 14 | 19/19 | jump table, `.inc` stand-in |
 | render/graphicsmgr | 6 | 4 | 4 | 0 | 4 | 6/6 | HARNESS-LINK |

@@ -7,7 +7,7 @@
 #include "../render/rw.standins.cpp"
 #include "../../src/render/shadow.cpp"
 #include "common/pin.h"
-extern unsigned char g_shadowFlag;
+extern unsigned char g_debugDrawOn;
 extern unsigned char g_texturedFlag;
 extern int g_blendMode;
 void         *g_rwBoundTexture;         // 0x0075DB70
@@ -15,7 +15,7 @@ DWORD         g_debugVertexShader;      // 0x00460764
 static void (*volatile g_s7Fp)();
 static volatile int g_s7Sink;
 void *volatile g_s7ShadowEscape[] = { g_shadowQuad, g_shadowVerts, &g_debugVertexShader, g_graphicsManager.m_viewProjMatrix, g_graphicsManager.m_viewProjTransposed,
-                                      &g_hudTextures, &g_rwBoundTexture, &g_blendMode, &g_texturedFlag, &g_shadowFlag };
+                                      &g_hudTextures, &g_rwBoundTexture, &g_blendMode, &g_texturedFlag, &g_debugDrawOn };
 void *volatile g_s7D3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4 };
 
 // 0x2DDF0 (track/texdict): opaque here, only SetupBlobShadow calls it.

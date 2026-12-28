@@ -11,7 +11,7 @@ extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 #include "common/pin.h"
 #include "race/flowrecord.h"
 #include "core/vec4.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 
 static void (*volatile g_fp)();
 volatile float g_fsink;
@@ -22,7 +22,7 @@ extern float g_camDeadZoneUpA;  extern float g_camShownWidthA;  extern float g_c
 extern float g_camDeadZoneUpB;  extern float g_camShownWidthB;  extern float g_camDeadZoneSideB;       // 0x3F711C..24
 extern float g_camFovBlend;                                               // 0x3F7130
 
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); g_fsink = m->row[0].x; g_fp(); }
+void __stdcall InvertRigid(CMatrix *m) { CONV_STACK(m); g_fsink = m->row[0].x; g_fp(); }
 void *volatile g_escape;
 
 // 0x162D70: s in EAX, out on the stack (caller-pop); an 8-aligned frame.

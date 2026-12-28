@@ -622,7 +622,7 @@ void CVehicle::CollideHingedPartWithWorld(int part)
     CMatrix Mw, Minv;               // must be assigned afterwards, not initialised
     Mw = M;
     Minv = M;
-    NormaliseLook(&Minv);
+    InvertRigid(&Minv);
     CVec4 pushv, point, normal, v, imp;
     short surf;
     bool hit = BoxContactTriangles((char *)m_def->model->partBox[part], &Mw, &Minv, m_contacts, &point,

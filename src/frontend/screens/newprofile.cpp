@@ -172,7 +172,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            kb.PressKey(kb.m_page);
+            kb.PressKey(kb.m_selectedKey);
             g_sfx.PlayKbSelect();
             return;
         }

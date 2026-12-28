@@ -33,7 +33,7 @@ C2DTexture *g_glowTex;
 
 // 0x40AE0 (ret 4, CVec4-class aligned frame)
 static void *volatile g_normEscape;
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); CVec4 v; g_normEscape = &v; g_normEscape = m; g_fp(); }
+void __stdcall InvertRigid(CMatrix *m) { CONV_STACK(m); CVec4 v; g_normEscape = &v; g_normEscape = m; g_fp(); }
 // 0x1D7D50 RW draw (cdecl, outside LTCG)
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 {

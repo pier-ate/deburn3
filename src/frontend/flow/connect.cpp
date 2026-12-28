@@ -32,7 +32,7 @@
 #include "core/conv.h"
 
 // 0xFE760: the text id for an event of the lobby link.
-int LobbyEventTextId(int kind);
+int LobbyLoginErrorTextId(int kind);
 void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state);
 
 // FUNCTION: 0x0006ec60
@@ -135,8 +135,8 @@ void FlowState17C_ShowEventPrompt(CB3OnlineOpenConnectionState *state)
     state->m_mode = CB3OnlineOpenConnectionState::MODE_LINK_ERROR;
     int kind = g_xnetLink.m_errorKind;
     if (kind != 4 && kind != 3 && kind != 5) {
-        g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyEventTextId(kind), MSGBOX_OK);
+        g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyLoginErrorTextId(kind), MSGBOX_OK);
         return;
     }
-    g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyEventTextId(kind), MSGBOX_YES_NO);
+    g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyLoginErrorTextId(kind), MSGBOX_YES_NO);
 }

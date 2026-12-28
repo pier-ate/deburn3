@@ -11,10 +11,10 @@
 
 // The icons of the heading (Ready: the car's, HintArrow: the two arrows of the signal column, Voice), of a player who talks (Title)
 // and of a signal bar (Bar).
-const float krReadyIconWidth   = 21.0f;
-const float krReadyIconHeight  = 11.0f;
-const float krHintArrowWidth   = 9.0f;
-const float krHintArrowHeight  = 11.0f;
+const float krCarIconWidth   = 21.0f;
+const float krCarIconHeight  = 11.0f;
+const float krSignalArrowWidth   = 9.0f;
+const float krSignalArrowHeight  = 11.0f;
 const float krVoiceIconWidth   = 21.0f;
 const float krVoiceIconHeight  = 14.0f;
 const float krMuteIconWidth    = 10.0f;
@@ -23,8 +23,8 @@ const float krSignalIconWidth  = 13.0f;
 const float krSignalIconHeight = 13.0f;
 const float krBarIconWidth     = 3.0f;
 const float krBarIconHeight    = 12.0f;
-const float krTitleIconWidth   = 14.0f;
-const float krTitleIconHeight  = 14.0f;
+const float krTalkIconWidth   = 14.0f;
+const float krTalkIconHeight  = 14.0f;
 const float krRowTextHeight    = 24.0f;
 
 #include "core/consts/objectaxes.h"
@@ -69,12 +69,12 @@ const float krMenuRowHeight       = 34.0f;
 const float krSmallMenuTextHeight = 22.0f;
 const float krSmallMenuRowHeight  = 30.0f;
 const float krColumnGap           = 1.0f;
-const float krColumnTextHeight    = 24.0f;
+const float krFriendColumnWidth    = 24.0f;
 const float krHintPadding         = 2.0f;
 const float krHintFrames          = 60.0f;
 const float krHintTextWidth       = 500.0f;
-const float krValueBoxWidth       = 42.0f;
-const float krValueBoxHeight      = 21.0f;
+const float krCarPictureWidth       = 42.0f;
+const float krCarPictureHeight      = 21.0f;
 const float krValueBoxSpacing     = 28.0f;
 const float krValueBoxBorder      = 2.0f;
 
@@ -251,14 +251,14 @@ void CB3OnlineLobbyPage::HandleError(int code)
     FeSetPrompt(MSGBOX_OK, g_textBank->strings[g_netSession.ErrorTextId(code)], ANSWER_OK, false);
 }
 unsigned OnlineAverageRank();
-void OnlineCheckLobbyReady();
+void OnlinePollCarNotAllowed();
 
 // 0x102610 / 0x102730 (src/net/networkplayer.cpp).
 void __fastcall SendPlayerList(int unused, CNetPlayer *p);
 bool __stdcall AllPeersReady(CNetPlayer *p);
 typedef void *(__fastcall *PFN_PlayerSlot2)(CNetPlayer *);
 
-bool RedTeamIsSmaller(void *ctx, int id);           // 0xFEEA0 (src/net/votecount.cpp; ctx ECX, id EDX)
+bool RedTeamIsSmaller(void *ctx, int id);           // 0xFEEA0 (src/net/redteamcount.cpp; ctx ECX, id EDX)
 
 // FeStartScreenForward (0x63A80) as the game inlines it into the lobby screen's update: the
 // fade phase and timer restart, and the start cue played once.
@@ -271,9 +271,9 @@ static __forceinline void LobbyStartForward(int result, bool flag)
     g_feFade.m_phase = CFeFade::PHASE_FORWARD;
     if (result < 3)
         g_feFade.m_pad = g_game.input.acceptPad;
-    if (!g_sfx.m_started) {
-        g_sfx.m_started = true;
-        if (g_sfx.m_enabled)
+    if (!g_sfx.m_selectStarted) {
+        g_sfx.m_selectStarted = true;
+        if (g_sfx.m_inGame)
             g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -357,7 +357,7 @@ void CB3OnlineLobbyPage::Update()
         } else if (m_gameInfoChanged) {
             m_gameInfoChanged = false;
             if (g_netSession.IsGameOwner()) {
-                g_netSession.m_lobby.CreateGame((SLobbyCreateParams *)&m_gameInfo);
+                g_netSession.m_lobby.ChangeGame((SLobbyCreateParams *)&m_gameInfo);
                 m_state = STATE_UPDATING_GAME;
                 if (g_widgetMgr.m_messageBox.m_active)
                     g_widgetMgr.m_messageBox.DoRelease();
@@ -370,7 +370,7 @@ void CB3OnlineLobbyPage::Update()
                 int rank = OnlineAverageRank();
                 if (rank != m_gameInfo.m_rank) {
                     m_gameInfo.m_rank = rank;
-                    g_netSession.m_lobby.CreateGame((SLobbyCreateParams *)&m_gameInfo);
+                    g_netSession.m_lobby.ChangeGame((SLobbyCreateParams *)&m_gameInfo);
                     m_returnToChat = m_state == STATE_CHAT;
                     m_state = STATE_UPDATING_MEAN;
                     if (g_widgetMgr.m_messageBox.m_active)
@@ -470,7 +470,7 @@ void CB3OnlineLobbyPage::Update()
         UpdateConfirmLeave();
         return;
     case STATE_CAR_NOT_ALLOWED:
-        OnlineCheckLobbyReady();
+        OnlinePollCarNotAllowed();
         return;
     case STATE_MENU:
         UpdateNormalPageMode();
@@ -545,7 +545,7 @@ void CB3OnlineLobbyPage::UpdateKeyboard()
         g_sfx.PlayKbMove();
     } else if (OnlineConfirmPressed()) {
         CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
-        w.PressKey(w.m_page);
+        w.PressKey(w.m_selectedKey);
         g_sfx.PlayKbSelect();
     } else if (in->menu.rep[kMenuLeftTrigger].pressed) {
         g_widgetMgr.m_onScreenKeyboard.SelectShift();
@@ -928,7 +928,7 @@ void CB3OnlineLobbyPage::ShowPlayerMenu()
 }
 
 // Has the lobby remove the player (slot 2 of the player's vtable gives the lobby name), with reason 3.
-static __forceinline void NatReportPlayer(CNetPlayer *p)
+static __forceinline void KickUnlinkedPlayer(CNetPlayer *p)
 {
     g_netSession.m_lobby.KickPlayer(((PFN_PlayerSlot2)((void **)p->vtable)[2])(p), 3);
 }
@@ -997,11 +997,11 @@ void CB3OnlineLobbyPage::UpdateNATData()
             }
             if (k == -1) {
                 if (b == 0)
-                    NatReportPlayer(a);
+                    KickUnlinkedPlayer(a);
                 else if (i > j)
-                    NatReportPlayer(a);
+                    KickUnlinkedPlayer(a);
                 else
-                    NatReportPlayer(b);
+                    KickUnlinkedPlayer(b);
                 break;
             }
         }
@@ -1121,7 +1121,7 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
         w.m_0B = false;
         w.m_list = &m_cursor;
         w.m_shown = -1;
-        w.m_firstCell = 1;
+        w.m_firstLine = 1;
         w.m_table = g_widgetMgr.m_table.m_text;
     }
     int total = g_extraLobbyPlayers + g_netSession.m_numPlayers;    // must be in this order
@@ -1131,7 +1131,7 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
             m_cursor.pos = pos - 1;
             if (!g_sfx.m_verticalStarted) {
                 g_sfx.m_verticalStarted = true;
-                if (g_sfx.m_enabled)
+                if (g_sfx.m_inGame)
                     g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
                 else
                     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
@@ -1149,7 +1149,7 @@ void CB3OnlineLobbyPage::UpdateSelectPlayerPageMode()
             m_cursor.pos = pos + 1;
             if (!g_sfx.m_verticalStarted) {
                 g_sfx.m_verticalStarted = true;
-                if (g_sfx.m_enabled)
+                if (g_sfx.m_inGame)
                     g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
                 else
                     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
@@ -1290,9 +1290,9 @@ void CB3OnlineLobbyPage::UpdateBuddyBanningMode()
 {
     int result = g_widgetMgr.m_messageBox.Poll(0, !OnlineIsController());
     if (result == ANSWER_YES) {
-        if (!g_sfx.m_started) {
-            g_sfx.m_started = true;
-            if (g_sfx.m_enabled)
+        if (!g_sfx.m_selectStarted) {
+            g_sfx.m_selectStarted = true;
+            if (g_sfx.m_inGame)
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -1475,10 +1475,10 @@ void CB3OnlineLobbyPage::UpdateConfirmLeave()
     }
 }
 
-// FUNCTION: 0x000a19b0 ?OnlineCheckLobbyReady@@
+// FUNCTION: 0x000a19b0 ?OnlinePollCarNotAllowed@@
 // STATE_CAR_NOT_ALLOWED: OK on the message that the allowed cars have changed leads to the choice of a car, once
 // the lobby has answered.
-void OnlineCheckLobbyReady()
+void OnlinePollCarNotAllowed()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
     bool controller = OnlineIsController();
@@ -1525,7 +1525,7 @@ void CB3OnlineLobbyPage::LayoutScreen()
     m_table.workText = m_workBuffer;
     m_table.maxSize = CVec2(-1.0f, -1.0f);
     m_colTracks[PLAYER_COL_FRIEND].gap = 5.0f;
-    m_colTracks[PLAYER_COL_FRIEND].size = krColumnTextHeight;
+    m_colTracks[PLAYER_COL_FRIEND].size = krFriendColumnWidth;
     m_colTracks[PLAYER_COL_FRIEND].flexible = false;
     m_colTracks[PLAYER_COL_NAME].gap = 10.0f;
     m_colTracks[PLAYER_COL_NAME].size = 310.0f;
@@ -1591,10 +1591,10 @@ void CB3OnlineLobbyPage::LayoutScreen()
             m_headingIcons[PLAYER_COL_VOICE].size = CVec2(krVoiceIconWidth, krVoiceIconHeight);
             CopyUV(m_headingIcons[PLAYER_COL_VOICE], g_iconRects[4]);
         } else if (i == PLAYER_COL_CAR) {
-            m_headingIcons[PLAYER_COL_CAR].size = CVec2(krReadyIconWidth, krReadyIconHeight);
+            m_headingIcons[PLAYER_COL_CAR].size = CVec2(krCarIconWidth, krCarIconHeight);
             CopyUV(m_headingIcons[PLAYER_COL_CAR], g_iconRects[1]);
         } else if (i == PLAYER_COL_SIGNAL) {
-            m_headingIcons[PLAYER_COL_SIGNAL].size = CVec2(krHostPixelWidthPixels, krHintArrowHeight);
+            m_headingIcons[PLAYER_COL_SIGNAL].size = CVec2(krHostPixelWidthPixels, krSignalArrowHeight);
             CopyUV(m_headingIcons[PLAYER_COL_SIGNAL], g_iconRects[2]);
         }
         m_headingIcons[i].colour = g_feFade.colour;
@@ -1609,7 +1609,7 @@ void CB3OnlineLobbyPage::LayoutScreen()
     m_noCarText.style = 0;
     m_noCarText.text = m_noCarBuffer;
     Utf8ToUnicode("?", m_noCarBuffer, 2);
-    m_talkIcon.size = CVec2(krTitleIconWidth, krTitleIconHeight);
+    m_talkIcon.size = CVec2(krTalkIconWidth, krTalkIconHeight);
     m_talkIcon.colour = g_feFade.colour;
     m_talkIcon.texture = g_lobbyIconsTexture;
     CopyUV(m_talkIcon, g_iconRects[8]);
@@ -1635,7 +1635,7 @@ void CB3OnlineLobbyPage::LayoutScreen()
         m_rankTexts[r].text = m_rankBuffers[r];
         m_rankTexts[r].pivot = CVec2(1.0f, 0.0f);
         m_rankTexts[r].style = 0;
-        m_carIcons[r].size = CVec2(krValueBoxWidth, krValueBoxHeight);
+        m_carIcons[r].size = CVec2(krCarPictureWidth, krCarPictureHeight);
         m_carIcons[r].pivot = CVec2(0.5f, 0.5f);
         m_voiceIcons[r][VOICE_ICON_OFF].size = CVec2(13.0f, 15.0f);
         m_voiceIcons[r][VOICE_ICON_OFF].colour = g_feFade.colour;
@@ -1748,7 +1748,7 @@ inline void CB3OnlineLobbyPage::SetPlayerName(int row, const char *name, bool no
             if (redTeam)
                 m_nameTexts[row].colour.v = g_redTeamRowColours[2].v;      // must be `.v`: `=` stays a call
             else
-                OnlineCopyColour(&m_nameTexts[row].colour, g_feFade.m_highlight);
+                OnlineCopyColour(&m_nameTexts[row].colour, g_feFade.m_dimmed);
         } else {
             if (redTeam)
                 m_nameTexts[row].colour.v = g_redTeamRowColours[0].v;
@@ -1767,7 +1767,7 @@ static __forceinline void LobbySetRowLabelOff(CB3OnlineLobbyPage *p, int row, co
         if (row == p->m_cursor.pos && p->m_state == CB3OnlineLobbyPage::STATE_PLAYERS)
             p->m_nameTexts[row].colour = g_feFade.m_selected;
         else if (notReady)
-            p->m_nameTexts[row].colour = g_feFade.m_highlight;
+            p->m_nameTexts[row].colour = g_feFade.m_dimmed;
         else
             p->m_nameTexts[row].colour = g_feFade.colour;
     }
@@ -1813,7 +1813,7 @@ inline void CB3OnlineLobbyPage::SetRowRank(int row, int rank, bool notReady, boo
             if (redTeam)
                 m_rankTexts[row].colour = g_redTeamRowColours[2];
             else
-                m_rankTexts[row].colour = g_feFade.m_highlight;
+                m_rankTexts[row].colour = g_feFade.m_dimmed;
         } else {
             if (redTeam)
                 m_rankTexts[row].colour = g_redTeamRowColours[0];
@@ -1939,7 +1939,7 @@ inline void CB3OnlineLobbyPage::SetPlayerLatency(int row, int level)
 #pragma inline_depth()
 
 // SetPlayerHeadsetStatus(row, 0), no voice icon, as ClearRow inlines it (SetPlayerHeadsetStatus itself is a call everywhere else).
-static __forceinline void OnlineClearStyle(CB3OnlineLobbyPage *s, int row)
+static __forceinline void OnlineClearVoiceIcon(CB3OnlineLobbyPage *s, int row)
 {
     if (row >= s->m_top && (row -= s->m_top) < ONLINE_VISIBLE_ROWS) {
         s->m_cells[row + 1][PLAYER_COL_VOICE].draw = 0;
@@ -1969,7 +1969,7 @@ void CB3OnlineLobbyPage::ClearRow(int row)
         }
         SetRowRank(row, -1, false, false);
         SetPlayerCar(row, (CgsID)-1, 0);
-        OnlineClearStyle(this, row);
+        OnlineClearVoiceIcon(this, row);
         OnlineNoBars(this, row);
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
             m_cells[row + 1][PLAYER_COL_FRIEND].draw = 0;
@@ -2124,7 +2124,7 @@ void CB3OnlineLobbyPage::UpdateHints()
         if (idx != -1 && !m_items[idx].disabled && m_state == STATE_MENU) {
             g_widgetMgr.m_vSelect.Items()[idx].disabled = true;
         refresh:
-            g_widgetMgr.m_vSelect.RefreshItem(idx, g_widgetMgr.m_vSelect.Selected() == idx, g_widgetMgr.m_vSelect.Width());
+            g_widgetMgr.m_vSelect.RefreshItem(idx, g_widgetMgr.m_vSelect.Selected() == idx, g_widgetMgr.m_vSelect.X());
         }
     }
     {
@@ -2165,8 +2165,8 @@ struct SLobbyEntry
     CgsID m_id;                         // +0x20 the vehicle
     int   m_colour;                     // +0x28 of the car
     char  m_pad2C[4];
-    unsigned char m_style;              // +0x30 the voice state, VOICESTATE_
-    bool  m_valid;                      // +0x31 PARAM_IN_LOBBY: the player is on the lobby screen
+    unsigned char m_voiceState;              // +0x30 the voice state, VOICESTATE_
+    bool  m_inLobby;                      // +0x31 PARAM_IN_LOBBY: the player is on the lobby screen
     bool  m_redTeam;                    // +0x32
 };
 
@@ -2247,7 +2247,7 @@ void CB3OnlineLobbyPage::RebuildList()
             rank = LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'self')->m_rank;
             m_ownRow = i;
         }
-        if (!e->m_valid || !CheckCarClassLimit(e->m_id, e->m_redTeam)) {
+        if (!e->m_inLobby || !CheckCarClassLimit(e->m_id, e->m_redTeam)) {
             m_allCarsAllowed = false;
             notReady = true;
         }
@@ -2273,7 +2273,7 @@ void CB3OnlineLobbyPage::RebuildList()
         }
         SetPlayerCar(m_numRows, e->m_id, iconColour);
         OnlineNoBars(this, m_numRows);
-        SetPlayerHeadsetStatus(m_numRows, e->m_style);
+        SetPlayerHeadsetStatus(m_numRows, e->m_voiceState);
         if (g_buddyClient.m_connected) {
             BuddyRosterT *buddy = OnlineFindBuddy(&g_buddyClient, e->m_name);
             if (buddy == 0)
@@ -2373,7 +2373,7 @@ void CB3OnlineLobbyPage::RebuildList()
             w.m_0B = false;
             w.m_list = (CFeListPos *)p;
             w.m_shown = -1;
-            w.m_firstCell = 1;
+            w.m_firstLine = 1;
             w.m_table = table;
             // ONLY-MATCHING: the ternary has equal arms and leaves no instruction; it keeps `cur` in its register up to here.
             int top = cur ? m_top : m_top;
@@ -2655,7 +2655,7 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
         at.x -= 1.0f;
         {
             SOnlineIconCtx ic;
-            ic.size = CVec2(krHintArrowWidth, krHintArrowHeight);
+            ic.size = CVec2(krSignalArrowWidth, krSignalArrowHeight);
             ic.uv0 = g_iconRects[2].uv0;
             ic.colour.v = g_feFade.colour.v;
             ic.uv1 = g_iconRects[2].uv1;
@@ -2677,7 +2677,7 @@ void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, cons
             at = *origin + *extent * 0.5f;
             at.x += 10.0f;
             SOnlineIconCtx ic;
-            ic.size = CVec2(krHintArrowWidth, krHintArrowHeight);
+            ic.size = CVec2(krSignalArrowWidth, krSignalArrowHeight);
             ic.uv0 = g_iconRects[3].uv0;
             ic.colour.v = g_feFade.colour.v;
             ic.uv1 = g_iconRects[3].uv1;

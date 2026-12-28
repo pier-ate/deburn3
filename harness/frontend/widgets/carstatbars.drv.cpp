@@ -12,8 +12,8 @@ extern const float g_k3A7F34 = 10.0f;
 #include "render/graphicsmgr.h"
 
 // m22w: aligned apart from g_carCursorArrowPivot: Open's loop compares with the end of this array (0x570098), which must
-// not be the address of another object. (q33x: carstatbars.cpp defines g_carCursorPos now, as in the game)
-void *volatile g_escape578[] = { &g_carousel, &g_widgetMgr.m_carView.m_phys, &g_widgetMgr.m_carView.m_loadStep, &g_widgetMgr.m_carView.m_slotB,
+// not be the address of another object. (q33x: carstatbars.cpp defines g_carStatPos now, as in the game)
+void *volatile g_escape578[] = { &g_carousel, &g_widgetMgr.m_carView.m_phys, &g_widgetMgr.m_carView.m_loadStep, &g_widgetMgr.m_carView.m_visibleSlot,
                                  &g_feFade.m_progress, &g_feFade.m_phase };
 
 CB3CarStatsComponent g_w578;
@@ -24,7 +24,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int slot, float 
     g_w578.Init();                  // 0x60A76: lea eax,[edi+0x6428]
     w->Release();
     w->UpdateFrame(*(int *)&dt);
-    return g_carousel.SlotIndex(slot);    // 0x71A2C: eax=slot, ecx=0x5560F0
+    return g_carousel.SlotColour(slot);    // 0x71A2C: eax=slot, ecx=0x5560F0
 }
 
 // esc251: Open (0xBEC10)'s callees and data, ported from decompdecomp's driver.

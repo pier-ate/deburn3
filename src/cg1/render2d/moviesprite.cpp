@@ -27,7 +27,7 @@ const float krColourScale = 255.0f;                                     // no re
 
 void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx);       // 0x1C6020
 void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx);      // 0x1C61A0
-// two-tone rectangle callbacks by style (SetupScaledRect)
+// two-tone rectangle callbacks by style (SetupTwoToneRect)
 extern PFN_FeSpriteDraw const g_2dRectDraw[] = {            // 0x003A7BCC
     DrawFeTwoToneRect,
     DrawFeTwoToneRectB,
@@ -262,7 +262,7 @@ void DrawMovieSprite(CFeSpriteDef *spr, void *vctx)
 // FUNCTION: 0x001c5e70
 // A rectangle of two packed colours at anchor - pivot * size, with the draw callback g_2dRectDraw[style]. The colours lie in
 // invSize, which the callbacks read as their context; the sprite's own colour is white.
-void CFeSpriteDef::SetupScaledRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+void CFeSpriteDef::SetupTwoToneRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                    int firstColour, int secondColour, int style)
 {
     CONV_STACK_THIS();
@@ -307,7 +307,7 @@ void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec
     bytes1[1] = (unsigned char)(unsigned)scaled1.y;
     bytes1[2] = (unsigned char)(unsigned)scaled1.z;
     bytes1[3] = (unsigned char)(unsigned)scaled1.w;
-    spr->SetupScaledRect(anchor, pivot, size, *(int *)bytes0, *(int *)bytes1, style);
+    spr->SetupTwoToneRect(anchor, pivot, size, *(int *)bytes0, *(int *)bytes1, style);
 }
 void Flush2D();
 void Flush2D();

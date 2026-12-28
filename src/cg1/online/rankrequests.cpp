@@ -33,23 +33,23 @@ int CLobbyClient::RequestRankRange(int group, int board, int entry, int start, i
     m_busy = true;
     m_requestDone = false;
     m_failed = false;
-    m_resultReady = false;
+    m_sessionDropped = false;
     m_lastError = 0;
     if (RankQueryRequest(m_rankQuery, 0, start, count, 0, 0, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
     return GetLobbyStatus();
 }
 
-// Despite its name: the rows around the player's own place ("my leaderboard").
+// Asks for the rows around the player's own place ("my leaderboard").
 // FUNCTION: 0x001bd1d0
-int CLobbyClient::RequestRankTop(int group, int board, int entry, int count)
+int CLobbyClient::RequestRankAroundSelf(int group, int board, int entry, int count)
 {
     RankQueryReset(m_rankQuery, 1);
     if (RankQuerySelectBoard(m_rankQuery, group, board, entry) != 0)
         return LOBBYREQ_FAILED;
     m_requestDone = false;
     m_failed = false;
-    m_resultReady = false;
+    m_sessionDropped = false;
     m_lastError = 0;
     m_busy = true;
     if (RankQueryRequest(m_rankQuery, 0, RANK_START_OWN_PLACE, count, 0, 0, LobbyCallback, this) != 0)
@@ -68,7 +68,7 @@ int CLobbyClient::RequestRankUsers(int group, int board, int entry, int start, c
     m_busy = true;
     m_requestDone = false;
     m_failed = false;
-    m_resultReady = false;
+    m_sessionDropped = false;
     m_lastError = 0;
     if (RankQueryRequest(m_rankQuery, 0, start, numUsers, users, numUsers, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;
@@ -89,7 +89,7 @@ int CLobbyClient::RequestRankSelf(int group, int board, int entry)
     m_busy = true;
     m_requestDone = false;
     m_failed = false;
-    m_resultReady = false;
+    m_sessionDropped = false;
     m_lastError = 0;
     if (RankQueryRequest(m_rankQuery, 0, 0, 1, &users, 1, LobbyCallback, this) != 0)
         return LOBBYREQ_FAILED;

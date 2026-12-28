@@ -26,7 +26,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
     int l2 = w->m_layer + 2;
     w->m_active = true;
     w->m_0B = false;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_rootNode;
     w->m_style = (char)mode;
     w->m_loadingShown = g_feFade.m_loading;
     w->m_fade = -1.0f;

@@ -36,7 +36,7 @@
 #include "render/graphicsmgr.h"
 
 // The file's own constants, in the game's order.
-const float krStatsTextHeight = 32.0f;
+const float krMessageTextHeight = 32.0f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants275(float r) { return r * krPopupHeight + r * krPopupWidth; }
@@ -46,7 +46,7 @@ static CVec2 s_textPivot  = CVec2(0.5f, 0.5f);          // 0x4060F8
 static CVec2 s_panelAnchor = CVec2(64.0f, 112.0f);      // 0x406100
 static CVec2 s_panelSize  = CVec2(513.0f, 113.0f);      // 0x406108
 CFeHelpText g_feHelp;                                   // 0x0046889C (one help line)
-extern CVec2 g_statsPanelPivot;                               // 0x004A3140 (pivot (0, 0))
+extern CVec2 g_uploadResultsPanelPivot;                               // 0x004A3140 (pivot (0, 0))
 
 // CFeSpriteDef::SetupStyledTextB (0x1C4EE0) as the game expands it here: the text, then textScale = scale / size.
 static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float height, int style, const unsigned short *text,
@@ -65,7 +65,7 @@ static __forceinline void BuildCaption(CB3TextComponent *w, const CVec2 *textPos
 {
     w->m_active = true;
     w->m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     w->m_text = g_feFade.m_texDict.Alloc(root, w->m_layer + 1);
     SetupStyledTextInline(w->m_text, height, 1, text, CVec2(2.0f, 2.0f), textPos, textPivot,
                           &g_feFade.colour, g_graphicsManager.m_font);
@@ -76,7 +76,7 @@ static __forceinline void ShowCaptionPanel(CB3TextComponent *w, int flags, const
                                            const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                            const unsigned short *text, float height)
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     BuildCaption(w, textPos, textPivot, text, height);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feFade.m_texDict.Alloc(root, w->m_layer);
     w->m_panel = (CFeSpriteDef *)panel;
@@ -86,7 +86,7 @@ static __forceinline void ShowCaptionPanel(CB3TextComponent *w, int flags, const
 // FUNCTION: 0x000b4770
 // Makes the screen current: the title "update rankings", one help line and the same text over a panel. It first waits for the
 // request that is under way.
-bool __stdcall FeStatsScreenStart(void *screen)
+bool __stdcall FeUploadResultsStart(void *screen)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
         g_feFade.Reset();
@@ -104,13 +104,13 @@ bool __stdcall FeStatsScreenStart(void *screen)
     g_feHelp.text = help;
     g_feHelp.list.count = 1;
     g_widgetMgr.m_helpBar.SetHelp(&g_feHelp, krPopupTop, &g_feHelp.list, 1);
-    ShowCaptionPanel(&g_widgetMgr.m_text, 3, &s_textAnchor, &s_textPivot, &s_panelAnchor, &g_statsPanelPivot, &s_panelSize,
-                     g_textBank->strings[TEXT_UPDATE_RANKINGS], krStatsTextHeight);
+    ShowCaptionPanel(&g_widgetMgr.m_text, 3, &s_textAnchor, &s_textPivot, &s_panelAnchor, &g_uploadResultsPanelPivot, &s_panelSize,
+                     g_textBank->strings[TEXT_UPDATE_RANKINGS], krMessageTextHeight);
     g_menuFlow.m_onlineLoginToLobby.m_uploadResults = false;
     ((CB3OnlineUploadResultsPage *)screen)->State() = CB3OnlineUploadResultsPage::STATE_LOBBY_BUSY;
     return true;
 }
 
 // ==== data this file owns (values and order from the XBE) ====
-CVec2 g_statsPanelPivot(0.0f, 0.0f);                           // 0x004A3140
+CVec2 g_uploadResultsPanelPivot(0.0f, 0.0f);                           // 0x004A3140
 // ==== end of data ====

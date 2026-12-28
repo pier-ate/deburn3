@@ -39,7 +39,7 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     int layer = m_layer;
     m_list = list;
     m_active = true;
@@ -62,7 +62,7 @@ bool CB3ScrollBarComponent::Init(const CVec2 *anchor, const CVec2 *pivot, const 
         m_step -= perEntry * thumb;
     }
     m_thumb->Place(CVec2(m_left, m_list->pos * m_step + m_top + krTilePixels), CVec2(0.0f, 0.0f),
-                   CVec2(krThumbWidth, thumb), g_feFade.m_highlight, Draw2DSprite);
+                   CVec2(krThumbWidth, thumb), g_feFade.m_dimmed, Draw2DSprite);
     return true;
 }
 
@@ -77,11 +77,11 @@ void CB3ScrollBarComponent::SetupArrow(int which)
     if (which == 1) {
         icon = 16;
         if (m_list->pos == m_list->count - 1)
-            colour = g_feFade.m_highlight;
+            colour = g_feFade.m_dimmed;
         y = m_height + m_top - 8.0f;
     } else {
         if (m_list->pos == 0)
-            colour = g_feFade.m_highlight;
+            colour = g_feFade.m_dimmed;
         y = m_top + 8.0f;
     }
     CVec2 size(krArrowSize, krArrowSize);
@@ -109,7 +109,7 @@ void CB3ScrollBarComponent::UpdateFrame(int arg)
             PlaceThumb();
             m_thumb->size = CVec2(m_thumb->size.x, step);
             if (m_pos == m_count - 1)
-                m_down->colour = g_feFade.m_highlight;
+                m_down->colour = g_feFade.m_dimmed;
             else
                 m_down->colour = g_feFade.colour;
         }
@@ -117,11 +117,11 @@ void CB3ScrollBarComponent::UpdateFrame(int arg)
         if (pos != m_pos) {
             m_pos = pos;
             if (pos == 0)
-                m_up->colour = g_feFade.m_highlight;
+                m_up->colour = g_feFade.m_dimmed;
             else
                 m_up->colour = g_feFade.colour;
             if (m_pos == m_count - 1)
-                m_down->colour = g_feFade.m_highlight;
+                m_down->colour = g_feFade.m_dimmed;
             else
                 m_down->colour = g_feFade.colour;
             PlaceThumb();

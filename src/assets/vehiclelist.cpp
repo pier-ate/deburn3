@@ -1,5 +1,5 @@
 // The lists of the game's cars and tracks: the class, region and file path that follow from an ID. Then the 100 crash events:
-// their IDs, lookups in the progression data (assets/vehicledb.h), and which of them is on which course.
+// their IDs, lookups in the progression data (assets/progressiondata.h), and which of them is on which course.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -23,7 +23,7 @@
 #include <string.h>
 #include "assets/idlist.h"
 #include "cg1/cgsid.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"              // COURSE_
 #include "frontend/randomunlock.h"
 
@@ -32,11 +32,11 @@
 // weights of the vertices (CSkinWeight, assets/skin.h), in this order.
 struct CVehicleTables
 {
-    char *t0;                           // +0x00 -> +0x01C
-    char *t1;                           // +0x04 -> +0x0A0
-    char *t2;                           // +0x08 -> +0x320
-    char *t3;                           // +0x0C -> +0x480
-    char *t4;                           // +0x10 -> +0x4F8
+    char *tris;                           // +0x00 -> +0x01C
+    char *planes;                           // +0x04 -> +0x0A0
+    char *verts;                           // +0x08 -> +0x320
+    char *edges;                           // +0x0C -> +0x480
+    char *weights;                           // +0x10 -> +0x4F8
     char  data[0x4F8 - 0x14];
 
     void Init();
@@ -45,11 +45,11 @@ struct CVehicleTables
 // FUNCTION: 0x00157190
 void CVehicleTables::Init()
 {
-    t1 = &data[0xA0 - 0x14];
-    t0 = &data[0x1C - 0x14];
-    t2 = &data[0x320 - 0x14];
-    t3 = &data[0x480 - 0x14];
-    t4 = &data[0x4F8 - 0x14];
+    planes = &data[0xA0 - 0x14];
+    tris = &data[0x1C - 0x14];
+    verts = &data[0x320 - 0x14];
+    edges = &data[0x480 - 0x14];
+    weights = &data[0x4F8 - 0x14];
 }
 
 // FUNCTION: 0x001571c0
@@ -225,7 +225,7 @@ void CheckProgressionData()
 }
 
 // FUNCTION: 0x00157720
-// The same search as CrashEventIndexOf (assets/vehicledb.h). ONLY-MATCHING: must stay written out, not call it.
+// The same search as CrashEventIndexOf (assets/progressiondata.h). ONLY-MATCHING: must stay written out, not call it.
 int FindCrashEventIndex(CgsID id)
 {
     for (int i = 0; i < kNumCrashEventIds; i++)

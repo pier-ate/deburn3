@@ -34,11 +34,11 @@
 #include "frontend/feheaploop.h"        // FreeInLoop
 #include "render/graphicsmgr.h"
 
-// The file's own constants, in the game's order. The three heights are shares of the bar's, krPromptStretch the title's.
-const float krPromptIndent  = 24.0f;
+// The file's own constants, in the game's order. The three heights are shares of the bar's, krTitleHeight the title's.
+const float krTitleIndent  = 24.0f;
 const float krNameRaise     = 2.0f;
 const float krBarDrop       = 1.0f;
-const float krPromptStretch = 1.1f;
+const float krTitleHeight = 1.1f;
 const float krNumberHeight  = 1.2f;
 const float krNameHeight    = 0.7f;
 const float krNumberColumns[2] = { 0.55f, 0.83f }; // shares of the bar's width
@@ -76,7 +76,7 @@ bool CB3MultiplayerWinsComponent::Setup(const CVec2f *pos, const CVec2f *size)
 {
     m_active = true;
     m_0B = false;
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     int layer = m_layer;
     m_pos = *pos;
     m_size = *size;
@@ -98,7 +98,7 @@ bool CB3MultiplayerWinsComponent::Setup(const CVec2f *pos, const CVec2f *size)
 
     {   // the title must be a local, the two vectors must be built in the call
     const wchar_t *title = (const wchar_t *)g_textBank->strings[TEXT_TOTAL_WINS];
-    ((CHudSprite *)sprites[0])->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(m_pos.x + krPromptIndent, midY)), TempVec2(CVec2(0.0f, 0.5f)), &g_feFade.m_white, 1, 1, 0, m_size.y * krPromptStretch, title, 0, FLT_MAX);
+    ((CHudSprite *)sprites[0])->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(m_pos.x + krTitleIndent, midY)), TempVec2(CVec2(0.0f, 0.5f)), &g_feFade.m_white, 1, 1, 0, m_size.y * krTitleHeight, title, 0, FLT_MAX);
     }
     LayoutTexts();
     return true;

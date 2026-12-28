@@ -204,7 +204,7 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
         char  pad00[0x62D8];
         float volume;                   // +0x62D8 (g_musicPlayerVolume)
         char  pad62DC[8];
-        float volume2;                  // +0x62E4 (g_sfxVolume2)
+        float volume2;                  // +0x62E4 (g_musicStreamVolume)
         char  pad62E8[0x63A4 - 0x62E8];
         unsigned int streamFlags;       // +0x63A4 CMusicStream::m_flags, 8 = MUSICF_GO_ON
         char  pad63A8[0x6810 - 0x63A8];

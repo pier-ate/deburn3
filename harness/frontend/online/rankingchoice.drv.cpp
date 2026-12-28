@@ -19,7 +19,7 @@ extern const float g_k398CC0 = 240.0f;
 #include "common/align.h"
 #include "assets/idlist.h"
 #include "assets/events.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "frontend/onlineflowscreens.h"
 extern const CgsID g_crashEventIds[kNumCrashEventIds];
 const CgsID g_crashEventIds[kNumCrashEventIds] = { 0x1111, 0x2222 };

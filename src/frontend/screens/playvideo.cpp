@@ -106,7 +106,7 @@ bool CB3PlayVideoPage::Show(int textId, int film, bool canSkip, float seconds)
             g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     } else {
         // A black screen with the loading bar, until the film begins.
-        int tex = g_feFade.m_texDict.m_textureId;
+        int tex = g_feFade.m_texDict.m_rootNode;
         int layer = FeFaderBegin(w, 3);
         CFeSpriteDef *spr = g_feFade.m_texDict.Alloc(tex, layer);
         w->m_picture = spr;
@@ -157,7 +157,7 @@ void CB3PlayVideoPage::Update()
         w->m_active = false;
         w->Close();
         if (s->m_message) {
-            int textureId = g_feFade.m_texDict.m_textureId;
+            int textureId = g_feFade.m_texDict.m_rootNode;
             int layer = FeFaderBegin(w, 10);
             w->m_movieStarted = true;
             w->m_movieLoaded = true;

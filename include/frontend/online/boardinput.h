@@ -39,15 +39,15 @@ void InitBoardLayout();                                 // 0x8A0E0 (no arguments
 void BoardLeave();                                      // 0x8AFF0 (no arguments)
 // The table of the result boards, filled by InitBoardLayout 0x8A0E0 (frontend/online/onlinetable.h has the records; each
 // has a name of its own here because the types are part of the globals' link names: every user must declare them with these).
-struct SFeStep : STableCell {};
-struct SFeCell : STableTrack {};
+struct SFeBoardCell : STableCell {};
+struct SFeBoardTrack : STableTrack {};
 struct SFeGrid : STable {};
 enum { BOARD_MAX_ROWS = 9, BOARD_COLS = 5 };            // row 0 is the captions
 extern SFeGrid g_feBoardGrid;                           // 0x0056D810
 #define g_feBoardGridBytes ((char *)&g_feBoardGrid)            // the same address, for the harness
 extern char g_feBoardBars[16];                            // 0x00467738
-extern SFeStep g_feBoardCells[BOARD_MAX_ROWS][BOARD_COLS]; // 0x00467760 the cells
-extern SFeCell g_feBoardTracks[BOARD_MAX_ROWS + BOARD_COLS];    // 0x00467980 the rows' heights, then the columns' widths
+extern SFeBoardCell g_feBoardCells[BOARD_MAX_ROWS][BOARD_COLS]; // 0x00467760 the cells
+extern SFeBoardTrack g_feBoardTracks[BOARD_MAX_ROWS + BOARD_COLS];    // 0x00467980 the rows' heights, then the columns' widths
 #define BOARD_COLUMN(i) g_feBoardTracks[BOARD_MAX_ROWS + (i)]
 
 struct SFeStyle : SBoardStyle {};                       // also the style part of g_feBoardRecordTemplate (0x56D870)

@@ -129,10 +129,10 @@ bool CB3OnlineStage::Prepare()
             if (g_netSession.m_players[i])
                 g_netSession.m_players[i]->m_inGame = 1;
         }
-        if (g_buddyClient.m_state != BUDDYSTATE_6) {
+        if (g_buddyClient.m_state != BUDDYSTATE_HIDDEN) {
             g_buddyClient.m_state = (EBuddyState)5;
             BuddyApiPresenceDiff(g_buddyClient.m_ref, g_buddyClient.m_statusOtherGame, g_buddyClient.m_statusLanguage);
-            BuddyApiPresence(g_buddyClient.m_ref, 5, g_buddyClient.m_presence, g_buddyClient.m_statusSameGame, 0);
+            BuddyApiPresence(g_buddyClient.m_ref, 5, g_buddyClient.m_hasHeadset, g_buddyClient.m_statusSameGame, 0);
         }
         step = 7;
         g_sessionClock = 0.0f;
@@ -217,7 +217,7 @@ void CB3OnlineStage::Render()
     }
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
+    g_graphicsManager.m_currentBlurView = 0;
 }
 
 // FUNCTION: 0x0001adf0 ?Release@CB3OnlineStage@@UAEXXZ

@@ -192,7 +192,7 @@ void __stdcall AddHit(const float *dir, CPartDyn *hits, const CVec4 *pos, float 
     g_pcrS ^= (int)dir;
     g_pcrS ^= (int)hits;
 }
-// 0x40AE0 NormaliseLook (m on the stack, ret 4, aligned): rigid inverse in place (src/render/water.cpp).
+// 0x40AE0 InvertRigid (m on the stack, ret 4, aligned): rigid inverse in place (src/render/water.cpp).
 #include "render/water.h"
 #include "../render/normaliselook_real.h"      // h18v: the real body (the stand-in stored m)
 // 0x12E4D0: this=EAX, no stack arguments, aligned.

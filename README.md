@@ -46,11 +46,11 @@ for which no matching version is available), and our build tool, not the linker,
 |---|---|
 | The file is named after what is in it | 1,280 of 1,280 (100.0%) |
 | No functions, classes or globals named by address | 1,257 of 1,280 (98.2%) |
-| No fields named by offset | 1,062 of 1,280 (82.9%) |
+| No fields named by offset | 1,063 of 1,280 (83.0%) |
 | No memory read through a cast and a number | 1,273 of 1,280 (99.4%) |
-| No bare number for a state, a `case` or a text | 1,135 of 1,280 (88.6%) |
+| No bare number for a state, a `case` or a text | 1,134 of 1,280 (88.5%) |
 | No function with five or more names of one letter | 1,210 of 1,280 (94.5%) |
-| No matching diary in the comments | 1,278 of 1,280 (99.8%) |
+| No matching diary in the comments | 1,279 of 1,280 (99.9%) |
 | **All of them** | **922 of 1,280 (72.0%)** |
 <!-- /quality -->
 

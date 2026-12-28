@@ -89,6 +89,6 @@ void __stdcall StartCrashOfRaceCar(void *table, CSlotCar *car, int slot, int con
     g_esSink = crashInfo + (int)table;
     g_esSink = contactPair + (int)car + slot;
 }
-// i5b: the real leaves NormaliseLook 0x40AE0 and SphereBoxClass 0x1B1F90 (crashcount.math001.cpp). The old stand-ins
+// i5b: the real leaves InvertRigid 0x40AE0 and SphereBoxClass 0x1B1F90 (crashcount.math001.cpp). The old stand-ins
 // kept the pointers, so CB3CrashPickup::Update's sphere / box / matrix escaped (92 -> 84).
 #include "../render/normaliselook_real.h"

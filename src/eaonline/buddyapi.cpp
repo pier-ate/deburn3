@@ -720,7 +720,7 @@ void BuddyApiPresenceDiff(BuddyApiT *pApi, const char *pText, const char *pLangu
 
 // FUNCTION: 0x002116E0 _BuddyApiPresence
 // tells the server the player's state (iState, an index of s_apShow: 0 gone, 1 there, 5 in a race); iPresence is the presence
-// number (the game passes m_presence, -1 keeps the old one), iArg the status text for users of this game (a pointer), iDelay
+// number (the game passes m_hasHeadset, -1 keeps the old one), iArg the status text for users of this game (a pointer), iDelay
 // how many ms to wait before an unchanged state is sent again. The two separate `return -4` must stay
 int BuddyApiPresence(BuddyApiT *pApi, int iState, int iPresence, int iArg, int iDelay)
 {

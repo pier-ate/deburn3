@@ -20,7 +20,7 @@ public:
     void MakeBackdrop();                // 0xC32A0 (this=ESI)
 
     CFeSprite *m_backdrop;              // +0x0C
-    CFeSprite *m_frame[2];              // +0x10 (layer + 1) the black fields
+    CFeSprite *m_textBackground[2];              // +0x10 (layer + 1) the black fields
     CFeSprite *m_label[2];              // +0x18 (layer + 1) the texts on them
     char       m_pad20[0x50 - 0x20];       // the text settings of the two messages (CreateEntry's SBadgeView)
     unsigned short m_texts[2][0x80];    // +0x50

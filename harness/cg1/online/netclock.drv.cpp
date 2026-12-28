@@ -5,7 +5,7 @@
 #include "net/lobby_vstubs.h"
 
 static void (*volatile g_fp)();
-int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return m_error; }
+int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return m_loginState; }
 
 // online/netpeers 0x1B7160 / 0x1B7240: player=EAX, in=ECX, out=EDX (+5 stack, callee-pop) / id=ECX.
 #include "common/conv.h"

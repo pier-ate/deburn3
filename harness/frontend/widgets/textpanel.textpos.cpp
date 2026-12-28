@@ -15,23 +15,23 @@ static volatile float g_tpF, g_tpF2;
 // 0x1C34A0: out=EAX, index=EDX, text on the stack, ret 4; returns out.
 // esc285: the real leaf body (MATCH in src/cg1/render2d/sprites.cpp; keep in step), was an
 // opaque g_tpSink stand-in.
-CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
+CVec2 * __stdcall FeGridLineSize(CFeSpriteDef *text, CVec2 *out, int index)
 {
-    CFeTextLayout *lay = *(CFeTextLayout **)&text->textScale;
-    if (!lay || index < 0 || index > lay->lines) {
+    CFeGrid *lay = *(CFeGrid **)&text->textScale;
+    if (!lay || index < 0 || index > lay->rows) {
         out->x = 0.0f;
         out->y = 0.0f;
         return out;
     }
-    CFeTextMetric *rows = lay->rows;
-    CFeTextMetric *cv = lay->colv;
+    CFeGridMetric *rows = lay->rowMetrics;
+    CFeGridMetric *cv = lay->colMetrics;
     CVec2 r;
-    r.y = rows[index].b;
-    r.x = cv[0].b;
+    r.y = rows[index].size;
+    r.x = cv[0].size;
     int n = lay->cols;
     for (int i = 1; i < n; i++) {
-        r.x += cv[i].a;
-        r.x += cv[i].b;
+        r.x += cv[i].gap;
+        r.x += cv[i].size;
     }
     *out = r;
     return out;

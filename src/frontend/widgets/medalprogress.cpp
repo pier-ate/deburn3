@@ -58,8 +58,8 @@ const float krPanelRise = krSettingsMargin * 10.0f;                     // 0x005
 const float krValueMidX = krMeterWidth * 0.5f;                          // 0x00571174 47.5
 const float krPanelPositionX = krSettingsExtentX * 0.5f + krPanelX;     // 0x00571194 424
 const float krMeterBoxLastY = krBoxY + krPanelRise;                     // 0x00571160 336
-const CVec4F kMeterCentreColour(0.25882354f, 0.37254903f, 0.5568628f, 1.0f); // 0x00407D30 66, 95, 142
-const CVec4F kMeterEdgeColour(0.36862746f, 0.53333336f, 0.7921569f, 1.0f); // 0x00407D40 94, 136, 202
+const CVec4F kMeterEndColour(0.25882354f, 0.37254903f, 0.5568628f, 1.0f); // 0x00407D30 66, 95, 142
+const CVec4F kMeterMiddleColour(0.36862746f, 0.53333336f, 0.7921569f, 1.0f); // 0x00407D40 94, 136, 202
 const CVec4F kMeterShadowColour(0.0f, 0.0f, 0.0f, 0.6f);                // 0x00407D50
 // Of each block: left and upper edge, 80 below that (no reader known), and left and upper edge of its pile of medals.
 const float krBarStartX[3] = { krPanelX + 40.0f, krPanelX + 144.0f, krPanelX + 256.0f }; // 0x00571214 280 384 496
@@ -162,7 +162,7 @@ static __forceinline void WriteSignedN(UTF16 *p, int v)
 // Makes the picture behind the blocks and the title "MEDALS AWARDED" (text 0x9AB) above it.
 void CB3ProgressComponent::BuildPanel()
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     CTexture *texture = g_feSettingsTexture;
     CFeSprite *panel = (CFeSprite *)g_feFade.m_texDict.Alloc(root, m_layer);
     m_panel = panel;
@@ -193,7 +193,7 @@ static __forceinline void MeterSetup(CFeSpriteSetup *pile, const CVec2 *anchor, 
 // Makes the pile of medals of each region: gold, silver, bronze and those still missing.
 void CB3ProgressComponent::LayoutMeters()
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     int i = 0;                          // must stand before the pivot
     CVec2 pivot(0.0f, 0.0f);
     for (; i < 3; i++) {
@@ -207,7 +207,7 @@ void CB3ProgressComponent::LayoutMeters()
         MeterSetup(pile, &anchor, &pivot, gold, silver, bronze, missing);
     }
 }
-extern CVec4F g_feBarCentreB;  // 0x004A33F0 (all zero)
+extern CVec4F g_feBarOuterClear;  // 0x004A33F0 (all zero)
 
 // FUNCTION: 0x000d3060
 // Makes the block of each region: the medals, behind them a dark field between two thin lines, and below it the medals won
@@ -215,7 +215,7 @@ extern CVec4F g_feBarCentreB;  // 0x004A33F0 (all zero)
 // block, once their widths are known.
 void CB3ProgressComponent::Layout()
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     LayoutMeters();
     CVec2 size1(krMeterWidth, krMeterLineHeight);
     CVec2 zero1(0.0f, 0.0f);
@@ -241,16 +241,16 @@ void CB3ProgressComponent::Layout()
         fieldHeight += kThirty;
         {
             CVec2 pos(krBarStartX[row], krMeterAnchorY[row]);
-            ((CFeBarSprite *)m_topLines[row])->Setup(&pos, &zero1, &size1, &kMeterEdgeColour, 0.0f, &kMeterCentreColour);
+            ((CFeBarSprite *)m_topLines[row])->Setup(&pos, &zero1, &size1, &kMeterMiddleColour, 0.0f, &kMeterEndColour);
         }
         {
             CVec2 pos(krBarStartX[row], krMeterAnchorY[row] + fieldHeight + krMeterLineHeight);
-            ((CFeBarSprite *)m_bottomLines[row])->Setup(&pos, &zero2, &size2, &kMeterEdgeColour, 0.0f, &kMeterCentreColour);
+            ((CFeBarSprite *)m_bottomLines[row])->Setup(&pos, &zero2, &size2, &kMeterMiddleColour, 0.0f, &kMeterEndColour);
         }
         {
             size3.y = fieldHeight;
             CVec2 pos(krBarStartX[row], krMeterAnchorY[row] + krMeterLineHeight);
-            ((CFeBarSprite *)m_darkFields[row])->Setup(&pos, &zero3, &size3, &kMeterShadowColour, 0.0f, &g_feBarCentreB);
+            ((CFeBarSprite *)m_darkFields[row])->Setup(&pos, &zero3, &size3, &kMeterShadowColour, 0.0f, &g_feBarOuterClear);
         }
         // `value` must stand before `label`.
         CFeSpriteDef *&value = (CFeSpriteDef *&)m_eventsTexts[row];
@@ -259,7 +259,7 @@ void CB3ProgressComponent::Layout()
         {
             CFeSpriteDef *s = label;
             CVec2 pos(krValueMidX + krBarStartX[row], krMeterAnchorY[row] + pileHeight + 14.0f);
-            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot1, &g_feFade.m_selected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot1, &g_feFade.m_selected, m_medalsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;      // must go through a pointer
             *scale = inv;
@@ -274,7 +274,7 @@ void CB3ProgressComponent::Layout()
             CVec2 pos;
             pos = CVec2(indent + end.x, end.y + indent);
             CFeSpriteDef *s = value;
-            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot2, &g_feFade.colour, m_eventsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -284,7 +284,7 @@ void CB3ProgressComponent::Layout()
             CFeSpriteDef *s = label;
             left = krValueMidX + krBarStartX[row] - (value->size.x + s->size.x + 6.0f) * 0.5f;
             CVec2 pos(left,bar->size.y + bar->pos.y - 4.0f);
-            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot3, &g_feFade.m_selected, m_label[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(krRowLabelCharSize, g_graphicsManager.m_font, &pos, &pivot3, &g_feFade.m_selected, m_medalsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -292,7 +292,7 @@ void CB3ProgressComponent::Layout()
         {
             CVec2 pos(label->size.x + left + 3.0f, bar->size.y + bar->pos.y - 4.0f);
             CFeSpriteDef *s = value;
-            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot4, &g_feFade.colour, m_value[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
+            s->SetupFontText(kTwentyFour, g_graphicsManager.m_font, &pos, &pivot4, &g_feFade.colour, m_eventsStrings[row * 3 + m_current], (PFN_FeSpriteDraw)g_hudFontTextDraw);
             CVec2 inv(2.0f / s->size.x, 2.0f / s->size.y);
             CVec2 *scale = (CVec2 *)&s->textScale;
             *scale = inv;
@@ -316,10 +316,10 @@ bool CB3ProgressComponent::Open(int currentEntry)
             int silver = CellBm(row, col);
             int bronze = CellAm(row, col);
             WriteSignedN(text, bronze + silver + gold);
-            m_label[row * 3 + col] = text;
+            m_medalsStrings[row * 3 + col] = text;
             text += WStrLen(text) + 1;
             WriteSignedN(CatEnd(text, kSlashText), CellDm(row, col));
-            m_value[row * 3 + col] = text;
+            m_eventsStrings[row * 3 + col] = text;
             text += WStrLen(text) + 1;
         }
     }
@@ -386,4 +386,4 @@ void CB3ProgressComponent::SetValue(int current)
 
 #include "core/startvalue.h"
 #include "core/vec4init.h"
-CVec4F g_feBarCentreB(0.0f, 0.0f, 0.0f, 0.0f);           // 0x004A33F0
+CVec4F g_feBarOuterClear(0.0f, 0.0f, 0.0f, 0.0f);           // 0x004A33F0

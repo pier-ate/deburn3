@@ -12,7 +12,7 @@ struct CEventSummaryTexts { int a, b; void Clear() { a = 0; b = 0; } };
 // The sprites of one row: the medal with its name ("GOLD!") and, on a bar, the target for it.
 struct CEventSummaryRow                       // 0x14 bytes
 {
-    void      *sprite;                  // +0x00 the medal's name
+    void      *medalName;                  // +0x00 the medal's name
     CEventSummaryTexts pair;                    // +0x04
     void      *medal;                    // +0x0C its picture
     void      *bar;                    // +0x10

@@ -14,13 +14,13 @@ const float krVoiceIconWidth   = 21.0f;
 const float krVoiceIconHeight  = 14.0f;
 const float krBuddyIconWidth   = 24.0f;
 const float krBuddyIconHeight  = 24.0f;
-const float krIconColumnMargin = 24.0f;
-const float krNameColumnMargin = 24.0f;
-const float krHeaderRowMargin  = 24.0f;
-const float krBuddyRowMargin   = 24.0f;
+const float krStateIconColumnWidth = 24.0f;
+const float krVoiceColumnWidth = 24.0f;
+const float krHeaderRowHeight  = 24.0f;
+const float krBuddyRowHeight   = 24.0f;
 const float krNameHeaderSize   = 24.0f;
-const float krNameTextSize     = 24.0f;
-const float krStateTextSize    = 24.0f;
+const float krFriendStateTextSize     = 24.0f;
+const float krFriendNameTextSize    = 24.0f;
 
 #include "core/consts/objectaxes.h"
 #include "core/consts/speeds.h"
@@ -59,11 +59,11 @@ const float krStateTextSize    = 24.0f;
 // The file's own constants, in the game's order.
 const float krListAnchorY        = 1.0f;
 const float krStateHeaderSize    = 24.0f;
-const float krIconColumnWidth    = 9.0f;
-const float krHeaderRowShare     = 1.0f;
-const float krBuddyRowShare      = 1.0f;
+const float krIconColumnGap    = 9.0f;
+const float krHeaderRowGap     = 1.0f;
+const float krBuddyRowGap      = 1.0f;
 const float krColumnGap          = 10.0f;
-const float krStateColumnWidth   = 155.0f;
+const float krNameColumnWidth   = 155.0f;
 const float krTwoColumns         = 2.0f;
 const float krSelectedBrightness = 1.2f;
 
@@ -169,7 +169,7 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_textEnd = (unsigned short *)buf;
     }
     char name[0x10];                        // must be declared here
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     m_scroll = 0;
     m_inputEnabled = false;
     m_cursorBar = 0;
@@ -231,35 +231,35 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
     m_table.cells = m_hdrRow.cell;
     m_table.textBuffer = m_textEnd;
     m_table.maxSize = g_buddyTableSize;
-    m_colDims[0].gap = krIconColumnWidth;
-    m_colDims[0].size = krIconColumnMargin;
+    m_colDims[0].gap = krIconColumnGap;
+    m_colDims[0].size = krStateIconColumnWidth;
     m_colDims[0].flexible = true;
     m_colDims[1].gap = krColumnGap;
-    m_colDims[1].size = krNameColumnMargin;
+    m_colDims[1].size = krVoiceColumnWidth;
     m_colDims[1].flexible = true;
     m_colDims[2].gap = krColumnGap;
-    m_colDims[2].size = krStateColumnWidth;
+    m_colDims[2].size = krNameColumnWidth;
     m_colDims[2].flexible = false;
     m_colDims[3].gap = krColumnGap;
     m_colDims[3].size = 0.0f;
     m_colDims[3].flexible = true;
-    m_rowDims[0].gap = krHeaderRowShare;
-    m_rowDims[0].size = krHeaderRowMargin;
+    m_rowDims[0].gap = krHeaderRowGap;
+    m_rowDims[0].size = krHeaderRowHeight;
     m_rowDims[0].flexible = false;
     int i;
     for (i = 1; i < 10; i++) {
-        m_rowDims[i].gap = krBuddyRowShare;
-        m_rowDims[i].size = krBuddyRowMargin;
+        m_rowDims[i].gap = krBuddyRowGap;
+        m_rowDims[i].size = krBuddyRowHeight;
         m_rowDims[i].flexible = false;
     }
 
-    m_titles[0].colour = g_feFade.m_highlight;
+    m_titles[0].colour = g_feFade.m_dimmed;
     m_titles[0].height = krNameHeaderSize;
     m_titles[0].font = g_graphicsManager.m_fontSmall;
     m_titles[0].style = 0;
     m_titles[0].text = g_textBank->strings[TEXT_FRIEND_NAME];
     m_titles[0].pivot = CVec2(0.0f, 0.5f);
-    m_titles[1].colour = g_feFade.m_highlight;
+    m_titles[1].colour = g_feFade.m_dimmed;
     m_titles[1].height = krStateHeaderSize;
     m_titles[1].font = g_graphicsManager.m_fontSmall;
     m_titles[1].style = 0;
@@ -289,14 +289,14 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
         m_icons2[i].uv1 = g_iconRects[4].uv1;
         m_icons2[i].pivot = CVec2(0.0f, 0.5f);
         m_states[i].colour = g_feFade.colour;
-        m_states[i].height = krNameTextSize;
+        m_states[i].height = krFriendStateTextSize;
         m_states[i].font = g_graphicsManager.m_fontSmall;
         m_states[i].text = m_stateText[i];
         m_states[i].pivot = CVec2(0.0f, 0.5f);
         m_states[i].style = 0;
         m_names[i].colour = g_feFade.colour;
         unsigned short *nameText = m_nameText[i];
-        m_names[i].height = krStateTextSize;
+        m_names[i].height = krFriendNameTextSize;
         m_names[i].font = g_graphicsManager.m_fontSmall;
         m_names[i].style = 0;
         m_names[i].pivot = CVec2(0.0f, 0.5f);
@@ -345,15 +345,15 @@ bool CB3BuddyDisplayComponent::Prepare(int arg)
 }
 
 // FUNCTION: 0x000bb320 ?UpdateFrame@CB3BuddyDisplayComponent@@UAEXH@Z
-// Slot 0: refreshes the page when the server has reported a change (m_kicked), and gives each visible friend one picture: an
+// Slot 0: refreshes the page when the server has reported a change (m_changed), and gives each visible friend one picture: an
 // invitation, a message, and so on down to being online, and the loudspeaker if he has a headset. Plays a sound when one of
 // the visible friends has a message and none had one before.
 void CB3BuddyDisplayComponent::UpdateFrame(int arg)
 {
     if (!g_buddyClient.m_connected)
         return;
-    bool kicked = g_buddyClient.m_kicked;
-    g_buddyClient.m_kicked = false;
+    bool kicked = g_buddyClient.m_changed;
+    g_buddyClient.m_changed = false;
     if (kicked)
         RefreshPage(false);
     bool newMsg = false;
@@ -583,8 +583,8 @@ void CB3BuddyDisplayComponent::RefreshPage(bool keepCursor)
             Utf8ToUnicode(name, m_nameText[i - m_scroll], 0x10);
             bool selected = i - m_scroll == m_list.pos;
             if (blocked) {
-                m_names[i - m_scroll].colour = g_feFade.m_highlight;
-                m_states[i - m_scroll].colour = g_feFade.m_highlight;
+                m_names[i - m_scroll].colour = g_feFade.m_dimmed;
+                m_states[i - m_scroll].colour = g_feFade.m_dimmed;
                 if (selected) {
                     m_names[i - m_scroll].colour *= krSelectedBrightness;
                     m_states[i - m_scroll].colour *= krSelectedBrightness;
@@ -684,11 +684,11 @@ void CB3BuddyDisplayComponent::PlaceCursorBar()
     CVec2 anchor;
     {
         CVec2 t;
-        anchor = *FeTextCharPos(m_tableSprite, &t, m_list.pos + 1);
+        anchor = *FeGridLinePos(m_tableSprite, &t, m_list.pos + 1);
     }
     anchor.x = 7.0f;
     CVec2 tmp;
-    CVec2 size = *FeTextCharSize(m_tableSprite, &tmp, m_list.pos + 1);
+    CVec2 size = *FeGridLineSize(m_tableSprite, &tmp, m_list.pos + 1);
     size.x = g_buddyTableSize.x - 4.0f;
     CVec2 pivot(0.0f, 0.0f);
     m_cursorBar->SetupText(&anchor, &pivot, &size, FEBOX_FLAT_EDGES, 0.0f);

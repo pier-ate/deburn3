@@ -31,7 +31,7 @@ char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 CVec2 g_signInWaitPanelPivot;
 // esc312: re-escaped g_feFade.m_strings.m_next (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_e7Escape[] = { g_fe_559F8C, &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font, &g_feTextBoxParams,
+void *volatile g_e7Escape[] = { g_fe_559F8C, &g_feFade.m_texDict.m_rootNode, &g_graphicsManager.m_font, &g_feTextBoxParams,
                                 &g_singleHelp, g_menuFlowStorage, &g_feFade.m_strings.m_next };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4 (EBP frame, 8-aligned).

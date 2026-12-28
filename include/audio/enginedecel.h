@@ -13,7 +13,7 @@
 struct CEngineDecelCfg
 {
     int   m_offsetRange;                // +0x00 samples: the start offset grows as the level falls
-    float m_minRise;                    // +0x04 rpm a frame: how fast m_rpm may fall (negative: "Falloff Lag", -100)
+    float m_maxFallStep;                    // +0x04 rpm a frame: how fast m_rpm may fall (negative: "Falloff Lag", -100)
     float m_maxRise;                    // +0x08 and rise ("Rising Lag", 100)
     float m_trigger;                    // +0x0C a fall below this (negative) starts the sound
     float m_maxFall;                    // +0x10 (negative) also the full-level fall

@@ -16,9 +16,9 @@ int CBuddyList::GetPresence(const char *name, const char **presence)
     return 0;
 }
 
-// Despite its name: `joinable` says that he plays this title, not that his game can be joined.
+// `joinable` says that the friend plays this title, not that his game can be joined.
 // FUNCTION: 0x001be970
-int CBuddyList::IsJoinable(const char *name, bool *joinable)
+int CBuddyList::PlaysSameGame(const char *name, bool *joinable)
 {
     BuddyT *buddy = BuddyApiFind(m_buddyApi, name);
     if (buddy == 0)

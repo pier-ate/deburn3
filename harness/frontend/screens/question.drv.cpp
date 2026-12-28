@@ -46,8 +46,8 @@ int CB3MessageBoxComponent::Poll(char player, bool accept)
 }
 
 // 0x141440 / 0x141480: this=EAX; call out.
-void CSfxPlayer::PlaySelect() { g_feSink[3] = m_enabled; g_feClob2(); }
-void CSfxPlayer::PlayBack() { g_feSink[4] = m_started; g_feClob2(); }
+void CSfxPlayer::PlaySelect() { g_feSink[3] = m_inGame; g_feClob2(); }
+void CSfxPlayer::PlayBack() { g_feSink[4] = m_selectStarted; g_feClob2(); }
 
 void CB3ErrorPage::Release() {}          // 0x20CD0, the shared empty function
 CB3ErrorPage g_screenF0C;

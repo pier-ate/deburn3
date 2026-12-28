@@ -7,7 +7,7 @@
 #include "common/pin.h"
 #include "render/graphicsmgr.h"
 #include "score/scoreshadow.h"
-extern unsigned char g_shadowFlag;
+extern unsigned char g_debugDrawOn;
 extern unsigned char g_texturedFlag;
 extern int g_blendMode;
 void         *g_rwBoundTexture;         // 0x0075DB70

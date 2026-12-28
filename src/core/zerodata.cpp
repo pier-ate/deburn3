@@ -12,7 +12,7 @@ struct _D3DGAMMARAMP { unsigned char rgb[3][256]; };            // d3d8types.h
 struct _D3DVIEWPORT8 { unsigned long x, y, w, h; float minZ, maxZ; };
 typedef _D3DGAMMARAMP D3DGAMMARAMP;
 typedef _D3DVIEWPORT8 D3DVIEWPORT8;
-struct SFeCell { float a, b; bool c; };                         // frontend/online/boardinput.h
+struct SFeBoardTrack { float a, b; bool c; };                         // frontend/online/boardinput.h
 struct S2dScratch { float raw[0x1FC0 / 4]; };                   // cg1/twod.h
 struct SStreamGroupLevel { float frequencyScale, volume; };             // cg1/audioengine.h
 struct CVehicleStats { int raw[0xB0 / 4]; };                    // physics/vehiclestats.h

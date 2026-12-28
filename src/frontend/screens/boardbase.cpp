@@ -76,8 +76,8 @@ void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
 }
 
 // The two text-layout tables of the board (0x56D810 and 0x56D660 / 0x56D870), laid out by 0x8A0E0.
-// SFeCell, SFeStyle, SFeStep, g_feBoardTracks, g_feBoardStyleTemplate: frontend/online/boardinput.h
-// g_feBoardCells 0x00467760 (SFeStep[9][5]): frontend/online/boardinput.h
+// SFeBoardTrack, SFeStyle, SFeBoardCell, g_feBoardTracks, g_feBoardStyleTemplate: frontend/online/boardinput.h
+// g_feBoardCells 0x00467760 (SFeBoardCell[9][5]): frontend/online/boardinput.h
 extern char    g_feBoardWorkText[];                           // 0x00468678
 extern const float krBoardTextScale;                    // 0x003925A4 1.4 (boardinput.cpp)
 extern CFeTextRecord g_feBoardRecordTemplate;                       // 0x0056D850 the board's text record template
@@ -143,6 +143,6 @@ void CB3OnlineCrashResultsPage::StoreRow(int arg)
         }
     }
 }
-extern SFeStep g_feBoardCells[9][5];
+extern SFeBoardCell g_feBoardCells[9][5];
 extern char g_feBoardWorkText[72];
 extern CFeTextRecord g_feBoardRecordTemplate;

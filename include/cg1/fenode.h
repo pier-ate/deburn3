@@ -16,9 +16,9 @@ struct CGt2dFrame
     CVec2        pos;                   // +0x00
     CVec2        size;                  // +0x08
     CVec4        colour;                // +0x10
-    CVec2        savedPos;              // +0x20
-    CVec2        savedSize;             // +0x28
-    CVec4        savedColour;           // +0x30
+    CVec2        worldPos;              // +0x20
+    CVec2        worldSize;             // +0x28
+    CVec4        worldColour;           // +0x30
     CFeBlockList kids;                  // +0x40 {pool, first child}
     CGt2dFrame     *parent;                // +0x48
 

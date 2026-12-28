@@ -25,7 +25,7 @@
 #include "game/locks.h"
 #include "frontend/screenload.h"
 #include "app/feloadtask.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "ai/aituning.h"
 #include "cg1/savedevice.h"
 #include "cg1/spriteview.h"

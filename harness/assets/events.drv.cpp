@@ -6,12 +6,12 @@ volatile CgsID g_id;
 struct SEventPath { struct SUiItem *items; int count; };
 extern SEventPath g_eventPaths[28];                      // the picker reads it (q7x: without a reader its start-up function goes)
 bool IsBonusEvent(CgsID id);
-int  GetEventTextId(int type, bool title);
+int  GetEventHelpTextId(int type, bool title);
 struct CMenu { char pad[0x254]; int region; char pad2[0x300 - 0x258]; int event; };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int a, CMenu *m, SProfileRecord *profile, CgsID id)
 {
-    g_sink = EventText(a);                      // 0x7482e: mov eax,edi
+    g_sink = CrashEventHelpTextId(a);                      // 0x7482e: mov eax,edi
     CountCourseEvents();                        // 0x16196
     g_sink = FindEvent(id);                     // 0x1c3f5: push hi; push lo
     g_sink = (int)FindEventChallenge(a);          // 0x1e1e4: push esi
@@ -27,6 +27,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, CMenu *m, SProfileReco
     g_sink = g_eventPaths[a].count;
     if (IsBonusEvent(id))                       // 0x5121D: push hi; push lo
         g_sink = 2;
-    g_sink = GetEventTextId(a, m->event != 0);  // 0x74865: mov cl,al; mov eax,..
+    g_sink = GetEventHelpTextId(a, m->event != 0);  // 0x74865: mov cl,al; mov eax,..
     g_sink = GetRegionCourseStatus(m->region, a, profile);  // 0xd849f: push ebx; push ecx; push eax
 }

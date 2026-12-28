@@ -34,7 +34,7 @@ bool CB3OnlineMenuPage::Activate()
 }
 
 // 0xAB850: this=EAX.
-bool OnlineFriendsActivate(void *screen)
+bool OnlinePlayersActivate(void *screen)
 {
     g_sink[2] = (int)screen;
     W4A_NEEDS_ALIGNED();
@@ -53,7 +53,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     return true;
 }
 // 0xADFE0: all on the stack (ret 8).
-bool __stdcall OnlineListOpenOn(void *list, const char *settings)
+bool __stdcall OpenPlayerStats(void *list, const char *settings)
 {
     CONV_STACK(list);
     CONV_STACK(settings);
@@ -120,7 +120,7 @@ void OnlineMenuResult(int result, CB3OnlineMenuState *state);
 static __declspec(noinline) void ExtraCallerA(int b)
 {
     g_sink[10] = b;
-    OnlineFriendsActivate((void *)&g_sink[b]);
+    OnlinePlayersActivate((void *)&g_sink[b]);
     g_sink[11] = b + 1;
     reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
 }
@@ -128,7 +128,7 @@ static __declspec(noinline) void ExtraCallerB(int b)
 {
     g_sink[12] = b;
     reinterpret_cast<CB3OnlineMenuPage *>(&g_screenMgr.m_onlineMenu)->Activate();
-    OnlineFriendsActivate((void *)&g_sink[b + 1]);
+    OnlinePlayersActivate((void *)&g_sink[b + 1]);
     g_sink[13] = b;
 }
 

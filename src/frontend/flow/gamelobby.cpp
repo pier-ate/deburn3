@@ -36,7 +36,7 @@
 #include "frontend/online/creategame.h"
 #include "cg1/xnetlink.h"               // SetTitleKey
 #include "game/eventrequest.h"
-#include "frontend/onlineflowscreens.h"    // OnlineListOpenOn
+#include "frontend/onlineflowscreens.h"    // OpenPlayerStats
 #include "frontend/online/reportplayer.h"
 #include "gamemodes/modetext.h"             // FormatWithText (0x6D4C0)
 #include "gamemodes/modec.h"                // g_feFade
@@ -327,7 +327,7 @@ void CLobbyFlowState::HandleResult(int result)
                 if (mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE)
                     g_lobbyRace.m_raceArgs[0] = g_localPlayerKey.m_onRedTeam ? 6 : 7;
                 else
-                    g_lobbyRace.m_raceArgs[0] = g_netSession.m_localPlayer.flagsHigh;
+                    g_lobbyRace.m_raceArgs[0] = g_netSession.m_localPlayer.carColour;
             } else {
                 int slot = found ? i : i + 1;
                 g_lobbyRace.m_ids[slot][0] = player->m_lobbyInfo.vehicleIdLow;
@@ -335,7 +335,7 @@ void CLobbyFlowState::HandleResult(int result)
                 if (mode == CB3OnlineGameOptionsPage::MODE_ROAD_RAGE)
                     g_lobbyRace.m_raceArgs[slot] = player->m_lobbyInfo.onRedTeam ? 6 : 7;
                 else
-                    g_lobbyRace.m_raceArgs[slot] = player->m_lobbyInfo.flagsHigh;
+                    g_lobbyRace.m_raceArgs[slot] = player->m_lobbyInfo.carColour;
             }
         }
         // Leaves the lobby's server: from here on the consoles talk to each other. Then starts the race.
@@ -377,7 +377,7 @@ void CLobbyFlowState::HandleResult(int result)
         break;
     case CFeFade::RESULT_PLAYER_STATS:
         m_openScreen = SCREEN_PLAYER;
-        OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, LobbyScreen()->m_playerName);
+        OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, LobbyScreen()->m_playerName);
         break;
     }
 }

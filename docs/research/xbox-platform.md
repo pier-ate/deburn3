@@ -222,7 +222,7 @@ are port/audio/wma.cpp and port/rw/audio/rwawave.cpp (docs/research/pc-port.md "
   stopping), requested prepare (3) -> 5 (4 while buffering), requested play (2) -> 6, 3 again once every voice
   played out (7 = a voice starved). Query blocks: RwStreamQuery `{segment, mode (3 = by index; 1 / 2 by name /
   UUID), out length, unit (1 = seconds as a float, 2 = sample frames), out layer count}`, RwStreamGetInfo
-  `{out segment, mode, out position, unit}`, RwStreamRequest `{segment, mode, start position, unit}`,
+  `{out segment, mode, out position, unit}`, RwStreamSetPosition `{segment, mode, start position, unit}`,
   RwStreamGetVoice `{out voice, layer, 0}`, RwStreamSetVoiceLevel `{layer (-1 all), level}`; Rw1F9350's
   descriptor (12 dwords) has the file name at +0 and 1 (= by name) at +4. Rw20C280 returns a voice's +0xA4 (its
   wave), Rw1FA7D0 converts bytes of a wave format to sample frames.

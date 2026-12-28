@@ -40,7 +40,7 @@ const float krPromptScale = 0.6f;
 const float krLabelInset    = 16.0f;
 const float krLabelTextSize = 30.0f;
 const float krIconGap       = 2.0f;
-const float krBoxGap        = 10.0f;
+const float krLanguageIconGap        = 10.0f;
 const float krSlideShare    = 0.9f;
 const float krSlideDistance = 320.0f;
 const float krHalfWay       = 0.5f;
@@ -104,7 +104,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     m_active = true;
     m_0B = false;
     m_keepPrompts = keepPrompts;
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     m_mode = (char)prompt;
     m_panel = g_feFade.m_texDict.Alloc(tex, m_layer);
     m_text = g_feFade.m_texDict.Alloc(tex, m_layer + 1);
@@ -209,7 +209,7 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *corner, const float *size
     CONV_STACK(button1);
     CONV_STACK(button2);
     CONV_STACK(answer);
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     int panelFlags = FEPANEL_BOX;
     if (m_mode != 1 && !m_keepPrompts)
         panelFlags = FEPANEL_BOX | FEPANEL_OTHER_TEX;
@@ -259,7 +259,7 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *corner, const float *size
         }
         float iconH = kPromptIconSize.y;
         extra = iconH;
-        m_top = m_top - 32.0f - (krBoxGap + kPromptIconSize.y) * 2.0f;
+        m_top = m_top - 32.0f - (krLanguageIconGap + kPromptIconSize.y) * 2.0f;
         for (int i = 0; i < 3; i++) {
             if (!m_icons[i])
                 m_icons[i] = g_feFade.m_texDict.Alloc(tex, m_layer + 1);

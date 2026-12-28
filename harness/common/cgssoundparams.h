@@ -20,7 +20,7 @@ CgsSoundParams::CgsSoundParams() : CSoundParams(NoInit())
     m_maxDistance = 50.0f;
     m_minDistance = 15.0f;
     m_startSample = -1;
-    m_priority = 0;
+    m_group = 0;
     m_looped = false;
     m_ignoreVolumeOption = false;
 }

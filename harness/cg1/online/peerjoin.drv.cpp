@@ -22,7 +22,7 @@ extern "C" __declspec(dllexport) int HarnessBuddy(const char *name)
 {
     const char *presence;
     bool joinable;
-    if (g_buddyList.IsJoinable(name + 0x13c, &joinable) != 0)
+    if (g_buddyList.PlaysSameGame(name + 0x13c, &joinable) != 0)
         return -1;
     g_sink += joinable;
     if (g_buddyList.GetPresence(name, &presence) != 0)

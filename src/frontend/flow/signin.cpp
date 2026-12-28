@@ -38,9 +38,9 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
 #include "frontend/online/lobbylist.h"
 #define OnlineListOpen(s, a, b) ((CB3OnlineLobbySelectPage *)(void *)(s))->Activate((a), (b) != 0)
 // 0xB4770: stats screen start.
-bool __stdcall FeStatsScreenStart(void *screen);
+bool __stdcall FeUploadResultsStart(void *screen);
 // 0xFE760: lobby event text id.
-int LobbyEventTextId(int kind);
+int LobbyLoginErrorTextId(int kind);
 
 static inline CB3OnlineSignInPage *SignInScreen()
 {
@@ -149,7 +149,7 @@ void FlowState170_Mode2(int result, CB3OnlineLoginToLobbyState *state)
     case CFeFade::RESULT_SIGNED_IN:
         if (s->m_uploadResults) {
             s->m_sub = CB3OnlineLoginToLobbyState::SUB_UPLOADING;
-            FeStatsScreenStart(&g_screenMgr.m_onlineUploadResults);
+            FeUploadResultsStart(&g_screenMgr.m_onlineUploadResults);
         } else if (g_inLobbyGame) {
             g_menuFlow.SetState(kMenuStateOnlineMenu, 1);
         } else {
@@ -228,7 +228,7 @@ void FlowState170_Mode5(int result)
 }
 
 // FUNCTION: 0x0006e410
-// The results were sent to the rankings (FeStatsScreenStart): on to a waiting game or to the list of lobbies.
+// The results were sent to the rankings (FeUploadResultsStart): on to a waiting game or to the list of lobbies.
 void FlowState170_Mode6(int result, CB3OnlineLoginToLobbyState *state)
 {
     CB3OnlineLoginToLobbyState *s = state;
@@ -332,8 +332,8 @@ void FlowState170_ShowEventPrompt(CB3OnlineLoginToLobbyState *state)
     state->m_sub = CB3OnlineLoginToLobbyState::SUB_LINK_ERROR;
     int kind = g_xnetLink.m_errorKind;
     if (kind != 4 && kind != 6 && kind != 3 && kind != 5) {
-        g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyEventTextId(kind), MSGBOX_OK);
+        g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyLoginErrorTextId(kind), MSGBOX_OK);
         return;
     }
-    g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyEventTextId(kind), MSGBOX_YES_NO);
+    g_screenMgr.m_error.Show(TEXT_CONNECTING_TO_EA, LobbyLoginErrorTextId(kind), MSGBOX_YES_NO);
 }

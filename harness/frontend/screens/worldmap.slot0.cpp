@@ -51,8 +51,8 @@ bool CInput::MenuRight(char player) { g_s0Sink[5] = player; S0MenuSink(1, (int)t
 bool CInput::MenuPressedY(char player) { g_s0Sink[5] = player; S0MenuSink(4, (int)this); return g_s0Sink[11] != 0; }
 
 // CSfxPlayer sounds (this=EAX), each calls out (Play).
-void CSfxPlayer::PlaySelect() { g_s0Sink[12] = m_enabled; g_s0Clob(); }
-void CSfxPlayer::PlayBack() { g_s0Sink[13] = m_started; g_s0Clob(); }
+void CSfxPlayer::PlaySelect() { g_s0Sink[12] = m_inGame; g_s0Clob(); }
+void CSfxPlayer::PlayBack() { g_s0Sink[13] = m_selectStarted; g_s0Clob(); }
 void CSfxPlayer::PlayGTurn() { g_s0Sink[14] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayRoadshow() { g_s0Sink[15] = (int)this + 1; g_s0Clob(); }
 void CSfxPlayer::PlayIconHilite() { g_s0Sink[16] = m_busy; g_s0Clob(); }

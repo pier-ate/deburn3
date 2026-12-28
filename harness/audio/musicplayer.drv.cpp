@@ -58,28 +58,28 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
     if (p->IsPlaying())               // 0x154BD0 (this=ECX)
         r++;
     r += ((CMusicPlayer *)p)->NextSong();   // 0x153076 (this=EAX)
-    if (p->HandleActive())              // 0x154DF9 (this=EAX)
+    if (p->IsIdentPlaying())              // 0x154DF9 (this=EAX)
         r++;
     p->Pause();                   // 0x154b5e (this=ESI)
     p->Resume();                   // 0x154768 (this=EAX)
     p->Play();                   // 0x15477A
-    p->ReleaseHandle();                 // 0x154998 (this=EDI)
+    p->StopIdent();                 // 0x154998 (this=EDI)
     ((CMusicPlayer *)p)->StopDjStream(); // 0x14AD9 (this pushed)
     ((CMusicPlayer *)p)->ShuffleDjOrder(); // 0x153E05 (this=ECX)
-    BuildTrackBankPath(track, g_path);  // 0x15567D
+    BuildRegionDjBankPath(track, g_path);  // 0x15567D
     if (p->UnloadIdentBank())               // 0x154E0F (this=ESI)
         r++;
     if (p->ResetSongFlags())               // 0x153C50 (this=EAX)
         r++;
     p->SetNextSong(g_path[0]);          // 0x84DBA (this=EAX, song=ESI)
-    if (((CMusicPlayer *)p)->IsReady()) // 0x14A8D (this=ESI)
+    if (((CMusicPlayer *)p)->IsSongAllowed()) // 0x14A8D (this=ESI)
         r++;
     CSoundtrackInfo *st = (CSoundtrackInfo *)p;
     st->GetSong(g_path[1], (CMusicEntry *)g_path, (WCHAR *)g_path, g_path[2]);  // 0x8460B (this=EAX, index=ECX, out=ESI)
-    ((CMusicPlayer *)p)->Restart();     // 0x14A9B (this pushed)
+    ((CMusicPlayer *)p)->ChooseNextSong();     // 0x14A9B (this pushed)
     ((CMusicPlayer *)p)->StopAll(); // 0x14A6C (this=EAX)
     g_musicPlayer.PrepareSong();        // 0x14ABC (this=EAX = &g_musicPlayer)
-    if (((CMusicPlayer *)p)->IsIdle())   // 0x1541CD (this=EAX)
+    if (((CMusicPlayer *)p)->NeedsNewSong())   // 0x1541CD (this=EAX)
         r++;
     if (((CMusicPlayer *)p)->Release())  // 0x13F298 (this=EDI)
         r++;

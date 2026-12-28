@@ -42,21 +42,21 @@
 const float krPromptBarHeight = 64.0f;
 const float krLongestText     = 600.0f;
 const float krTextHeightShare = 0.9f;
-const float krTextGap         = 10.0f;
-const float krButtonGap       = 16.0f;
-const float krPairGap         = 20.0f;
+const float krKind7Gap         = 10.0f;
+const float krKind5Gap       = 16.0f;
+const float krKind1Gap         = 20.0f;
 const float krKind2Gap       = 60.0f;
 const float krKind3Gap        = 120.0f;
 const float krFlagGap   = 320.0f;
 const float krLastLineDistance    = 160.0f;
-const float krLowTarget       = 70.0f;
-const float krHighTarget      = 90.0f;
+const float krSlowSpeed       = 70.0f;
+const float krFastSpeed      = 90.0f;
 const float krLinesFadeTime      = 1.0f;
 const float krShowTime        = 3.0f;
 const float krFullFade        = 1.0f;
 const float krEndWaitTime     = 0.1f;
-extern const float krHintTextHeights[12] = { 28.0f, 28.0f, 36.0f, 48.0f, 25.0f, 25.0f, 22.0f, 22.0f, 40.0f, 28.0f, 120.0f, 24.0f }; // 0x00396384, by kind
-extern const int knHintColours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; // 0x003963B4: g_feFade colour index per kind
+extern const float krCreditTextHeights[12] = { 28.0f, 28.0f, 36.0f, 48.0f, 25.0f, 25.0f, 22.0f, 22.0f, 40.0f, 28.0f, 120.0f, 24.0f }; // 0x00396384, by kind
+extern const int knCreditColours[12] = { 1, 3, 3, 3, 1, 3, 1, 3, 17, 17, 17, 0 }; // 0x003963B4: g_feFade colour index per kind
 
 const CVec2 kViewportOrigin(0.0f, 71.0f);                               // 0x00406EC0
 const CVec2 kViewEnd(krMenuTotalWidth, krLayoutSizeY - krPromptBarHeight); // 0x00570410 640 416
@@ -87,8 +87,8 @@ static __forceinline void FeFreeNodeInline(CGt2dFrame *node)
 #include "frontend/scrollbar.h"           // CFeSprite
 #define g_creditsMovieTime IN_OBJECT(g_game, 0x2d094, unsigned int *)  // 0x004D4234 the time of the movie in milliseconds
 
-// The lines: the number of the text, and in `style` CREDIT_ flags and in the low byte the kind of line (krHintTextHeights
-// 0x396384, knHintColours 0x3963B4).
+// The lines: the number of the text, and in `style` CREDIT_ flags and in the low byte the kind of line (krCreditTextHeights
+// 0x396384, knCreditColours 0x3963B4).
 struct SC518Entry { unsigned short id, style; };
 enum
 {
@@ -103,7 +103,7 @@ enum
 enum { CREDITKIND_LOGO = 10 };          // the lower byte: with TEXT_NONE a picture
 extern SC518Entry g_c518Table[];        // 0x003EB150
 
-void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b);
+void FePlaceSideBySide(CGt2dFrame *a, CGt2dFrame *b);
 
 // CGt2dFrame::AddChild (0x1C1530), inline: a new node under `parent`.
 static __forceinline CFeBlock *FeTakeBlock(CGt2dFrame *parent)
@@ -152,15 +152,15 @@ bool CB3CreditsComponent::Prepare(bool atFourthLine)
 {
     m_active = true;
     m_0B = false;
-    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_textureId;
+    CGt2dFrame *parent = (CGt2dFrame *)g_feFade.m_texDict.m_rootNode;
     m_endTime = -1.0f;
     m_lineTime = 0.0f;
     m_nextLine = 0;
     m_counter = 0;
     m_current = 0;
     m_state = STATE_SCROLL;
-    m_speed = krLowTarget;
-    m_targetSpeed = krLowTarget;
+    m_speed = krSlowSpeed;
+    m_targetSpeed = krSlowSpeed;
     if (atFourthLine)
         m_nextLine = 3;
     for (int i = 0; i < 32; i++)
@@ -234,7 +234,7 @@ static __forceinline void C518ScrollSprite(CFeSprite *s, float step)
 }
 
 // Must stay a wrapper: a direct call from 0xC36F0 changes the registers of AddLine (0xC3E90), which 0xC3D00 calls.
-static __forceinline void C518UpdateTarget(CB3CreditsComponent *w)
+static __forceinline void C518AddNextLine(CB3CreditsComponent *w)
 {
     AddNextCreditsLine(w);
 }
@@ -260,7 +260,7 @@ void CB3CreditsComponent::UpdateScroll(int arg)
             if (m_lineTime <= 0.0f)
                 m_lineTime = 0.0f;
         } else {
-            C518UpdateTarget(this);
+            C518AddNextLine(this);
         }
         {
             float step = m_speed * dt;
@@ -312,7 +312,7 @@ bool CB3CreditsComponent::IsDone()
 // Takes the next of the 32 sprites for a new line; the line it showed is long out of sight.
 void CB3CreditsComponent::NextSprite()
 {
-    int tex = g_feFade.m_texDict.m_textureId;  // must be read here
+    int tex = g_feFade.m_texDict.m_rootNode;  // must be read here
     int slot = (int)m_counter % 32;
     m_counter++;
     if (!m_sprites[slot])
@@ -331,18 +331,18 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
         unsigned short style = g_c518Table[i].style;
         unsigned kind = style & CREDIT_KIND;
         CGt2dFrame *line = w->AddLine(style, g_c518Table[i].id);
-        float height = krHintTextHeights[kind] * krTextHeightShare;
+        float height = krCreditTextHeights[kind] * krTextHeightShare;
         i = w->m_nextLine;
         if (i != -1) {
             if (style & CREDIT_FAST) {
-                w->m_targetSpeed = krHighTarget;
+                w->m_targetSpeed = krFastSpeed;
             } else if (style & CREDIT_SLOW) {
-                w->m_targetSpeed = krLowTarget;
+                w->m_targetSpeed = krSlowSpeed;
             }
             if (style & CREDIT_PAIR) {
                 style = g_c518Table[i].style;
                 int id = g_c518Table[i].id;
-                FeCentreNodes(line, w->AddLine(style, id));
+                FePlaceSideBySide(line, w->AddLine(style, id));
             }
             // the gap above the line after it
             i = w->m_nextLine;
@@ -352,13 +352,13 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
                 if (nextKind == 2) {
                     height += krKind2Gap;
                 } else if (1 == nextKind) {
-                    height += krPairGap;
+                    height += krKind1Gap;
                 } else if (nextKind == 3) {
                     height += krKind3Gap;
                 } else if (nextKind == 7) {
-                    height += krTextGap;
+                    height += krKind7Gap;
                 } else if (nextKind == 5) {
-                    height += krButtonGap;
+                    height += krKind5Gap;
                 }
                 if (next & CREDIT_GAP_BEFORE) {
                     height += krFlagGap;
@@ -369,7 +369,7 @@ void __stdcall AddNextCreditsLine(CB3CreditsComponent *w)
             height += krFlagGap;
         }
         if (style & CREDIT_DOUBLE_SPACE) {
-            height = krHintTextHeights[kind] * krTextHeightShare + height;
+            height = krCreditTextHeights[kind] * krTextHeightShare + height;
         }
         w->m_lineTime = height / w->m_speed;
     }
@@ -390,14 +390,14 @@ CGt2dFrame *CB3CreditsComponent::AddLine(unsigned short style, int id)
     if (id != TEXT_NONE) {
         NextSprite();
         if (kind == 8 || kind == 9) {
-            float height = krHintTextHeights[kind];
+            float height = krCreditTextHeights[kind];
             void **strings = (void **)g_textBank->strings;
             ((CHudSprite *)m_current)->SetPromptText(g_graphicsManager.m_font, TempVec2(CVec2(krMenuTotalWidth * 0.5f, kViewEnd.y)), TempVec2(CVec2(0.5f, 0.0f)), &g_feFade.m_white, 1, 1, 0, height, (const wchar_t *)strings[id], 0, FLT_MAX);
         } else {
             CFeSpriteDef *spr = m_current;
             CVec2 pivot(0.5f, 0.0f);
             CVec2 anchor(krMenuTotalWidth * 0.5f, kViewEnd.y);
-            spr->SetupFontText(krHintTextHeights[kind], g_graphicsManager.m_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[knHintColours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
+            spr->SetupFontText(krCreditTextHeights[kind], g_graphicsManager.m_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[knCreditColours[kind]], g_textBank->strings[id], g_2dTextDraw[2]);
             CVec2 pixel(2.0f / spr->size.x, 2.0f / spr->size.y);
             spr->textScale = *(CFeTextScale *)&pixel;
         }
@@ -420,7 +420,7 @@ CGt2dFrame *CB3CreditsComponent::AddLine(unsigned short style, int id)
 
 // FUNCTION: 0x000c40c0
 // Puts two texts side by side: a ends 16 pixels left of the middle of the screen, b begins 16 pixels right of it.
-void FeCentreNodes(CGt2dFrame *a, CGt2dFrame *b)
+void FePlaceSideBySide(CGt2dFrame *a, CGt2dFrame *b)
 {
     static float half = krMenuTotalWidth * 0.5f;
     // The vectors must not get names: that would change the stack frame.

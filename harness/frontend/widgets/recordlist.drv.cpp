@@ -23,7 +23,7 @@ void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 // g_feTextLimit: defined in src/frontend/widgets/recordlist.cpp (tools/datadefs.py)
 // g_feTextLimitNarrow: defined in src/frontend/widgets/recordlist.cpp (tools/datadefs.py)
 int g_feSelectSink;
-void *volatile g_wEscape[] = { &g_feFade.m_texDict.m_textureId, &g_graphicsManager.m_font,&g_feFade.m_black };
+void *volatile g_wEscape[] = { &g_feFade.m_texDict.m_rootNode, &g_graphicsManager.m_font,&g_feFade.m_black };
 CB3TabbedDisplayComponent g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
 // Globals of 0xEA220 CB3TabbedDisplayComponent::UpdateFrame (the goal list's per-frame update) and its callee.
 #include "audio/sfxplayer.h"
@@ -52,7 +52,7 @@ CVec2 g_fe_4084B0(256.0f, 40.0f);       // 0x004084B0 (f42i: the .data pair, was
 void *volatile g_selEscape[] = { &g_feFade.m_white, &g_feFade.m_colour30, &g_feFade.m_selected };
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx) { g_ssSink[20] = (int)spr + (int)ctx; }
 // 0xEAC60 BuildPage is now real source (src/frontend/widgets/recordlist.cpp); its callees and data follow.
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"
 #include "frontend/fetext.h"
 #include "game/savegame.h"
@@ -79,7 +79,7 @@ void FormatDistance(UTF16 *out, float metres) { CONV_STACK(metres); g_lsSink[5] 
 // `edi = 0x5579D0` across the calls where the game reloads it before every one.
 void *volatile g_flEscape[] = { &g_feFade.m_panelWide };
 
-// HudFontTextWidth 0x1C0F50, SetupAnchoredRect 0x1C32C0, FeTextCharPos 0x1C3380, FeTextCharSize 0x1C34A0 and the image
+// HudFontTextWidth 0x1C0F50, SetupAnchoredRect 0x1C32C0, FeGridLinePos 0x1C3380, FeGridLineSize 0x1C34A0 and the image
 // and text draws: recordlist.r2d5.cpp (j1x: the real sprites.cpp).
 
 // esc512: XMM0-7 clobbers at the end of the real IntToWStr cost 0xEAC60 437 -> 478 here; esc514's `extern inline`

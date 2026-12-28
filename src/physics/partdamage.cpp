@@ -2911,7 +2911,7 @@ void __stdcall ImpactVehicleDeform(CCarDamageView *damage, int trafficType, void
     mat.row[1].v = src->row[1].v;
     mat.row[2].v = src->row[2].v;
     mat.row[3].v = src->row[3].v;
-    NormaliseLook(&mat);
+    InvertRigid(&mat);
     *(CVec4 *)&fx->hitPos = TransformPoint(mat, *pos);
     *(CVec4 *)fx->hitDir = TransformDirection(mat, d);
     // The wear of the parts before the hit, for UpdatePartStates.

@@ -8,7 +8,7 @@
 #include "core/conv.h"
 
 // The voice message that is sent to the player, and the one that comes from him (against their names); 0 if not registered.
-static inline CNetMsgHeader *FirstLiveIn(const CNetPlayer *player)
+static inline CNetMsgHeader *FirstLiveOut(const CNetPlayer *player)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++)
         if (player->m_sendSlots[i].type == NETMSGTYPE_VOICE)
@@ -16,7 +16,7 @@ static inline CNetMsgHeader *FirstLiveIn(const CNetPlayer *player)
     return 0;
 }
 
-static inline CNetMsgHeader *FirstLiveOut(const CNetPlayer *player)
+static inline CNetMsgHeader *FirstLiveIn(const CNetPlayer *player)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++)
         if (player->m_receiveSlots[i].type == NETMSGTYPE_VOICE)
@@ -32,8 +32,8 @@ void __stdcall ClearPendingVoiceMessages(CNetworkHeadset *headset)
     for (int i = 0; i < headset->m_session->m_numPlayers; i++) {
         CNetPlayer *player = headset->m_session->m_players[i];
         if (player) {
-            CNetMsgHeader *toPlayer = FirstLiveIn(player);
-            CNetMsgHeader *fromPlayer = FirstLiveOut(player);
+            CNetMsgHeader *toPlayer = FirstLiveOut(player);
+            CNetMsgHeader *fromPlayer = FirstLiveIn(player);
             toPlayer->flags &= ~NETMSG_PENDING;
             fromPlayer->flags &= ~NETMSG_PENDING;
         }

@@ -161,9 +161,9 @@ K(k_TransformPointsSSE)
     for (int i = 0; i < 3; i++) PV(out + 4 * i, dst[i]);
 }
 namespace wat {
-@FUNC src/render/water.cpp ^extern inline void __stdcall NormaliseLook@
+@FUNC src/render/water.cpp ^extern inline void __stdcall InvertRigid@
 }
-K(k_NormaliseLook) { CMatrix m = M(in); wat::NormaliseLook(&m); PM(out, m); }
+K(k_InvertRigid) { CMatrix m = M(in); wat::InvertRigid(&m); PM(out, m); }
 namespace v1108 {
 @FUNC src/vehicle/rigidbody.cpp ^static __forceinline CVec4 AbsOf\(@
 }
@@ -341,7 +341,7 @@ extern "C" const KernelRow KERNELS[] = {
     R(LerpSpillA, 9, 4, D_VEC, 0), R(LerpAB, 9, 4, D_VEC, 0), R(Dot4, 8, 1, D_VEC, 0), R(MinU, 2, 1, D_INT, 1),
     R(FeVec4Min, 8, 4, D_VEC, 0), R(FeVec4Equal, 8, 1, D_SMALLINT, 1), R(StreakMin3, 3, 1, D_ANY, 0),
     R(TransformVec3Array, 24, 12, D_VEC, 0), R(TransformPointsSSE, 28, 12, D_VEC, 0),
-    R(NormaliseLook, 16, 16, D_VEC, 0), R(AbsOf, 4, 4, D_VEC, 0), R(AbsOfQ, 4, 4, D_VEC, 0),
+    R(InvertRigid, 16, 16, D_VEC, 0), R(AbsOf, 4, 4, D_VEC, 0), R(AbsOfQ, 4, 4, D_VEC, 0),
     R(TagTransformPoint, 19, 4, D_VEC, 0), R(AbsIntCopy, 1, 1, D_INT, 1), R(MinForced, 2, 1, D_INT, 1),
     R(MaxForced, 2, 1, D_INT, 1), R(LerpVecAsm, 9, 4, D_VEC, 0), R(FxTransformPointExpand, 20, 4, D_VEC, 0),
     R(FxTransformDirectionExpand, 20, 4, D_VEC, 0), R(FxMaxF3, 3, 1, D_ANY, 0),

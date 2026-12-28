@@ -38,7 +38,7 @@ inline float UnplacedConstants271(float r) { return r * krPopupWidth; }
 #include "assets/trackregion.h"         // TrackIndexOf (FindTrackIndex 0x158640 expanded)
 #include "assets/idlist.h"
 #include "assets/events.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "cg1/cgsid.h"
 #include "frontend/fescreen.h"          // PlayFeStartSound, PlayFeBackSound
 #include "frontend/felist.h"
@@ -209,7 +209,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
         // PlayFeBackSound with the channel test inverted: must stay, it keeps this copy apart from the one below.
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (!g_sfx.m_enabled)
+            if (!g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
@@ -276,7 +276,7 @@ void CB3OnlineSelectTrackPage::UpdateScroll()
     }
     if (!g_sfx.m_verticalStarted) {
         g_sfx.m_verticalStarted = true;
-        if (g_sfx.m_enabled)
+        if (g_sfx.m_inGame)
             g_sfx.Play(g_sfx.m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);

@@ -140,8 +140,8 @@ void DrawFeIconAnchored(const CFeIconXform *xf, const CFeImageBox *icon, const C
 int g_flatColourShift;
 // esc676: Draw2DStrip = the real batch2d.cpp body (r2d6 case file).
 #include "core/vec4init.h"
-extern CVec4F g_textCellColour;
-void *volatile g_escape4A33 = &g_textCellColour;
+extern CVec4F g_keyNotSelectedColour;
+void *volatile g_escape4A33 = &g_keyNotSelectedColour;
 #include "frontend/fetextrecord.h"
 struct CFeStyledCell;
 extern const char g_feKbCursor[];
@@ -171,9 +171,9 @@ CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
 // The key cells' callbacks are reached only through the grid's cell table.
 void *volatile g_keyCellFns[] = { (void *)FeKeyCellMeasure, (void *)FeKeyCellDraw };
 PIN_FUNC(FeDrawArrowCell);
-extern "C" __declspec(dllexport) void HarnessEntry2(const SFeScaledText *t, const SFeTextStyle *st)
+extern "C" __declspec(dllexport) void HarnessEntry2(const SFeKeyBox *t, const SFeTextStyle *st)
 {
-    FeDrawScaledText(g_scaleArg + 1, st, g_scaleArg, t);    // 0xCF54E: from 0xCF510 (and esp,-16 frame)
+    FeDrawKeyBox(g_scaleArg + 1, st, g_scaleArg, t);    // 0xCF54E: from 0xCF510 (and esp,-16 frame)
 }
 // esc30: the provider frame lives in its own helper so the ALIGN_UNTRUSTED_CALL above is not an aligned edge (esc29).
 static __declspec(noinline) void ProviderCDDD0(int v)

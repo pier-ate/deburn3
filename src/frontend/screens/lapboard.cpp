@@ -95,7 +95,7 @@ static __forceinline void BoardAlign16()
 }
 
 // The board's cell tables (same layouts as src/frontend/online/crashboard.cpp).
-// SFeStep / g_feBoardCells 0x00467760: frontend/online/boardinput.h
+// SFeBoardCell / g_feBoardCells 0x00467760: frontend/online/boardinput.h
 extern CFeTextRecord g_feBoardRecords[9][5];                         // 0x0056C850
 extern CFeTextRecord g_feBoardRecordTemplate;                               // 0x0056D850 (template)
 extern UTF16 g_feBoardTexts[9][5][35];                             // 0x00467A28

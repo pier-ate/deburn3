@@ -42,13 +42,13 @@
 #include "gamemodes/memorytable.h"
 
 // The file's own constants, in the game's order.
-const float krBootStartHeight = 5.0f;
+const float krBootStartDistance = 5.0f;
 const float krBootStartFov   = 40.0f;
-const float krBootStartTurn   = 0.0f;
+const float krBootStartWheelSpin   = 0.0f;
 const float krBootTurnRate    = 2.5f;
 const float krBootZoomRate    = 0.05f;
-const float krBootMinHeight   = 0.5f;
-const float krBootMaxHeight   = 200.0f;
+const float krBootMinDistance   = 0.5f;
+const float krBootMaxDistance   = 200.0f;
 const float krBootDeadZone    = 0.3f;
 const float krBootSpinRate    = 10.0f;
 const float krBootWheelRate   = 6.0f;
@@ -261,10 +261,10 @@ struct SBootState
     CVec4 m_viewPosition;               // +0x200
     char  m_pad210[0x10];
     float m_cameraPitch, m_cameraYaw, m_wheelSpin, m_cameraDistance;
-    bool  m_debrisAButton, m_debrisBButton, m_colourButton, m_payloadButton, m_234;     // the button is held; m_234 is written, never read
+    bool  m_sideHitButton, m_topHitButton, m_colourButton, m_payloadButton, m_234;     // the button is held; m_234 is written, never read
     char  m_pad235[3];
     int   m_payload, m_needsSetup;      // +0x238 which load the lorry carries
-    float m_debrisStrength;             // +0x240 share of a hit's strength: 1 for the first one, then 0.333
+    float m_hitStrength;             // +0x240 share of a hit's strength: 1 for the first one, then 0.333
     int   m_step;                       // +0x244
     int   m_viewerMode;
     bool  m_overlayButton, m_showOverlay;   // +0x24C the button is held, the debug drawing is on
@@ -297,11 +297,11 @@ bool CCarViewer::Prepare()
             d->m_cameraPitch = kTwenty;
             d->m_cameraYaw = -135.0f;
         }
-        d->m_wheelSpin = krBootStartTurn;
-        d->m_cameraDistance = krBootStartHeight;
+        d->m_wheelSpin = krBootStartWheelSpin;
+        d->m_cameraDistance = krBootStartDistance;
         d->m_payload = 0;
         d->m_needsSetup = 1;
-        d->m_debrisStrength = 1.0f;
+        d->m_hitStrength = 1.0f;
         d->m_viewerMode = VIEWERMODE_BODY;
         d->m_hingeAxes[0][0] = 1.0f;
         d->m_hingeAxes[0][1] = 0.0f;
@@ -322,8 +322,8 @@ bool CCarViewer::Prepare()
         } else return false;
     case VIEWERSTEP_STAGE:
         CStageBase::Prepare();
-        d->m_debrisAButton = false;
-        d->m_debrisBButton = false;
+        d->m_sideHitButton = false;
+        d->m_topHitButton = false;
         d->m_colourButton = false;
         d->m_payloadButton = false;
         d->m_234 = false;
@@ -402,7 +402,7 @@ struct SBootPadBits
 {
     char          pad00[0x68];
     // CARLIGHT_ON, FLASH, FRONT (Y), REAR (A), BRAKE (X), LEFT (White), RIGHT (Black), REVERSE (B)
-    unsigned char m_0 : 1, m_1 : 1, m_axis19 : 1, m_axis16 : 1, m_axis18 : 1, m_axis21 : 1, m_axis20 : 1, m_axis17 : 1;
+    unsigned char m_0 : 1, m_1 : 1, m_front : 1, m_rear : 1, m_brake : 1, m_left : 1, m_right : 1, m_reverse : 1;
 };
 
 // FUNCTION: 0x00012ac0 ?Update@CCarViewer@@UAEXXZ
@@ -443,7 +443,7 @@ void CCarViewer::Update()
     d->m_cameraPitch += OnlinePadLeftStickY() * krBootTurnRate;
     float zoom = ActiveOnlinePad()->Value(kPadRightStickY);
     d->m_cameraDistance -= zoom * krBootZoomRate;
-    d->m_cameraDistance = ClampF(d->m_cameraDistance, krBootMinHeight, krBootMaxHeight);
+    d->m_cameraDistance = ClampF(d->m_cameraDistance, krBootMinDistance, krBootMaxDistance);
     d->m_wheelSpin = ActiveOnlinePad()->Value(kPadRightTrigger) * krBootSpinRate;
     if (OnlinePadLeftThumbPressed((char *)this))
         d->m_showOverlay = !d->m_showOverlay;
@@ -457,10 +457,10 @@ void CCarViewer::Update()
         dir.Normalise();
         ImpactVehicleDeform((CCarDamageView *)damage, 12, &damage->fx, (CCarView *)g_raceState.racerPool[0].progress.car,
                          (CCarDef *)car, g_raceState.racerPool[0].progress.CarId(), 2, 3, &pos, &dir,
-                         d->m_debrisStrength * 30000.0f, 0);
-        d->m_debrisAButton = true;
-        if (d->m_debrisStrength == 1.0f)
-            d->m_debrisStrength = 0.333f;
+                         d->m_hitStrength * 30000.0f, 0);
+        d->m_sideHitButton = true;
+        if (d->m_hitStrength == 1.0f)
+            d->m_hitStrength = 0.333f;
     }
     if (OnlinePadRightThumbPressed((char *)this)) {
         CVec4 up;
@@ -470,10 +470,10 @@ void CCarViewer::Update()
         dir = up * -1.0f;
         ImpactVehicleDeform((CCarDamageView *)damage, 12, &damage->fx, (CCarView *)g_raceState.racerPool[0].progress.car,
                          (CCarDef *)car, g_raceState.racerPool[0].progress.CarId(), 2, 3, &pos, &dir,
-                         d->m_debrisStrength * 10000.0f, 0);
-        d->m_debrisBButton = true;
-        if (d->m_debrisStrength == 1.0f)
-            d->m_debrisStrength = 0.333f;
+                         d->m_hitStrength * 10000.0f, 0);
+        d->m_topHitButton = true;
+        if (d->m_hitStrength == 1.0f)
+            d->m_hitStrength = 0.333f;
     }
     if (car->model->payloads) {
         float stickX = ActiveOnlinePad()->Value(kPadRightStickX);
@@ -493,29 +493,29 @@ void CCarViewer::Update()
     }
     UpdateMovingParts(car, damage);
     if (OnlinePadYHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis19 = 1;
+        ((SBootPadBits *)g_raceState.racers[0])->m_front = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis19 = 0;
+        ((SBootPadBits *)g_raceState.racers[0])->m_front = 0;
     if (OnlinePadAHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis16 = 1;
+        ((SBootPadBits *)g_raceState.racers[0])->m_rear = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis16 = 0;
+        ((SBootPadBits *)g_raceState.racers[0])->m_rear = 0;
     if (OnlinePadXHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis18 = 1;
+        ((SBootPadBits *)g_raceState.racers[0])->m_brake = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis18 = 0;
+        ((SBootPadBits *)g_raceState.racers[0])->m_brake = 0;
     if (OnlinePadWhiteHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis21 = 1;
+        ((SBootPadBits *)g_raceState.racers[0])->m_left = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis21 = 0;
+        ((SBootPadBits *)g_raceState.racers[0])->m_left = 0;
     if (OnlinePadBlackHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis20 = 1;
+        ((SBootPadBits *)g_raceState.racers[0])->m_right = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis20 = 0;
+        ((SBootPadBits *)g_raceState.racers[0])->m_right = 0;
     if (OnlinePadBHeld())
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis17 = 1;
+        ((SBootPadBits *)g_raceState.racers[0])->m_reverse = 1;
     else
-        ((SBootPadBits *)g_raceState.racers[0])->m_axis17 = 0;
+        ((SBootPadBits *)g_raceState.racers[0])->m_reverse = 0;
     {
         CMatrix *wheel = damage->wheelMatrix;
         for (int i = 0; i < car->model->numWheels; i++) {
@@ -612,7 +612,7 @@ void CCarViewer::Render()
     SCarPartModel *model = car->model;
     if (((SBootState *)this)->m_showOverlay) {
         g_graphicsManager.m_currentView = &g_viewCamera;
-        g_graphicsManager.m_currentView2 = &g_boostEffectView;
+        g_graphicsManager.m_currentBlurView = &g_boostEffectView;
         RwCameraBeginUpdate(g_graphicsManager.m_currentView->m_camera);
         g_graphicsManager.m_viewWindowX = g_graphicsManager.m_currentView->m_camera->viewWindowX;
         g_graphicsManager.m_viewWindowY = g_graphicsManager.m_currentView->m_camera->viewWindowY;
@@ -672,7 +672,7 @@ void CCarViewer::Render()
         }
         RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
         g_graphicsManager.m_currentView = 0;
-        g_graphicsManager.m_currentView2 = 0;
+        g_graphicsManager.m_currentBlurView = 0;
     }
 }
 

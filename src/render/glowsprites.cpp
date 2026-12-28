@@ -85,7 +85,7 @@ void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
     up.v = m.row[1].v;
     up.Normalise();
     left.Normalise();
-    NormaliseLook(&m);
+    InvertRigid(&m);
     g_2dBoundTexture = tex;
     SGlowVertex q[4];
     CVec4 c0, c1, c2, c3;

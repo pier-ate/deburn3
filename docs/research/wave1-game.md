@@ -52,7 +52,7 @@ Results of wave 1's `D_game` assignment: 19 leaf TUs from `config/tu_split.csv`,
     by tail `jmp`s from derived overrides at 0x23A64 and 0x23B6C, and the base vtable was never
     emitted.
   - Declaring them `virtual` is what gives the standard `thiscall` convention (see rule 6).
-- **Vehicle database** (`include/assets/vehicledb.h`): `g_vehicleDb` (0x4D1FE8) has groups,
+- **Vehicle database** (`include/assets/progressiondata.h`): `g_vehicleDb` (0x4D1FE8) has groups,
   which have classes (0x18 bytes), which have vehicles (0x40 bytes, `info` at +0x34, with the
   64-bit `CgsID` at `info+8`). `g_vehicleIds[100]` (0x39D870) maps IDs to save/unlock indices.
 - **`CHull::MakeBox`**: builds a box as a convex hull (8 vertices, 12 triangle planes, 18 edges).

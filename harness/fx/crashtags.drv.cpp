@@ -31,7 +31,7 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170 (tools/partmember.py)
 void *volatile harness_escape_g_graphicsManager[] = { &g_graphicsManager };
 void HudBeginBatch() { g_opaque(); g_sink += 3; }
 void Set2DMode(int mode) { g_sink = mode; g_opaque(); g_sink += mode; }          // 0x1C82E0 (mode=ESI)
-void Set2DStateB(int index) { g_sink = index + 1; g_opaque(); g_sink += index; } // 0x1C83D0 (index=ESI)
+void Set2DTextureFilter(int index) { g_sink = index + 1; g_opaque(); g_sink += index; } // 0x1C83D0 (index=ESI)
 // qsort (0x2434C0): harness/fx/crashtags.qsort.nogl.cpp (non-LTCG, keeps cdecl; esc353).
 // 0x18EF10 CHudCar::DrawTag: this=ESI, idx=EAX, rest on the stack, ret 0x10.
 struct CHudCar { void DrawTag(int idx, void *tags, int money, float scale, bool flag); };

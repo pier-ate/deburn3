@@ -1,6 +1,6 @@
 // Draws the normals of a collision hull, for debugging.
 #include <stdio.h>
-#include "assets/skeldebug.h"
+#include "assets/hulldebug.h"
 #include "core/matrix.h"                    // TransformPointsInline
 
 // The triangles of a CHull (assets/hull.h), as far as this file uses it.

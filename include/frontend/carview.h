@@ -99,10 +99,10 @@ public:
     int            m_loadStep;                // +0xA4
     int            m_noiseState;                // +0xA8
     char           m_shownSlot;                // +0xAC the show car used last (index into g_feShowCars); the next one goes into the other
-    signed char    m_slotA;             // +0xAD the show car that loads, -1 = none
-    signed char    m_slotB;             // +0xAE the show car that is seen, -1 = none
+    signed char    m_loadingSlot;             // +0xAD the show car that loads, -1 = none
+    signed char    m_visibleSlot;             // +0xAE the show car that is seen, -1 = none
     char           m_padAF;
-    CFeSprite     *m_fade;              // +0xB0 the picture of noise
+    CFeSprite     *m_noiseSprite;              // +0xB0 the picture of noise
     float          m_time;                // +0xB4
     int            m_random[2];         // +0xB8 state of a random number generator
     float          m_noiseAlpha;                // +0xC0 opacity of the noise (0..1)

@@ -132,14 +132,14 @@ CB3OnlineSignInPage g_screen;
 int AlignedCaller(unsigned kind)
 {
     ONL_ALIGNED_FRAME();
-    OnlineShowBackPrompt();
+    OnlineAskLeaveForDashboard();
     return OnlineMessageGroup(kind);
 }
 int AlignedCaller2(unsigned kind)
 {
     ONL_ALIGNED_FRAME();
     FeSetPrompt(2, g_textBank->strings[kind], 0, false);     // another caller of SetPromptTexts
-    OnlineShowBackPrompt();
+    OnlineAskLeaveForDashboard();
     return kind + 1;
 }
 // esc30: the aligned frame lives in its own helper (esc29). PollUserState is reached only from Update (0xB32CC,

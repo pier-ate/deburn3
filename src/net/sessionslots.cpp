@@ -202,7 +202,7 @@ static __forceinline void AbortLobbyRequest(CNetSession *session)
 bool ConnectionDropped(int unused, CNetSession *session)
 {
     CBuddyClient *buddy = (CBuddyClient *)session->m_buddies;
-    if (session->m_isHost) {
+    if (session->m_onlineStage) {
         buddy->Destroy();
         AbortLobbyRequest(session);
         g_initialMenuState = kMenuStateServerDisconnect;
@@ -260,7 +260,7 @@ bool CNetSession::IsClockStable()
 
 // FUNCTION: 0x000fe760
 // Text id for the kind of a login error.
-int LobbyEventTextId(int kind)
+int LobbyLoginErrorTextId(int kind)
 {
     switch (kind) {
     case 4:

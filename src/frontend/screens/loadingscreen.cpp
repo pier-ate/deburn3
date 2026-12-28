@@ -61,7 +61,7 @@ static __forceinline void ShowLoadBackdrop(CB3BackgroundComponent *w, bool backd
     int layer = g_widgetMgr.m_background.m_layer;
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;
-    int texId = g_feFade.m_texDict.m_textureId;
+    int texId = g_feFade.m_texDict.m_rootNode;
     w->m_active = true;
     w->m_0B = false;
     w->m_style = 6;
@@ -154,7 +154,7 @@ static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 
 
 // FUNCTION: 0x00077bc0
 // Starts the loading overlay: shows the fader with the loaded picture and its hint text; the picture's name
-// begins with GNRL (general), CARS or another kind and a number. m_textureId must be read before the layers,
+// begins with GNRL (general), CARS or another kind and a number. m_rootNode must be read before the layers,
 // these from g_widgetMgr.m_background and not through `w`, and m_picture set before `pos`.
 void ShowLoadPicture()
 {
@@ -163,7 +163,7 @@ void ShowLoadPicture()
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     w->m_active = false;
     w->Close();
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     int layer = g_widgetMgr.m_background.m_layer;
     int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
     int upperLayer = g_widgetMgr.m_background.m_layer + 2;

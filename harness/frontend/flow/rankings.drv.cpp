@@ -21,7 +21,7 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 // 0xADFE0: both on the stack (ret 8).
-bool __stdcall OnlineListOpenOn(void *list, const char *settings)
+bool __stdcall OpenPlayerStats(void *list, const char *settings)
 {
     CONV_STACK(list);
     CONV_STACK(settings);
@@ -151,7 +151,7 @@ bool RankingsStatsResult(int result, CB3OnlineRankingsState *state);
 static __declspec(noinline) void ExtraCallerA(int b)
 {
     CgsID v = g_sink[b];
-    OnlineListOpenOn((void *)&g_sink[b], (const char *)&g_sink[b + 1]);
+    OpenPlayerStats((void *)&g_sink[b], (const char *)&g_sink[b + 1]);
     reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
     reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Activate(v);
     reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Open(v + 1);
@@ -166,7 +166,7 @@ static __declspec(noinline) void ExtraCallerB(int b)
     reinterpret_cast<CB3OnlineTrackRecordsMenuPage *>(&g_screenMgr.m_onlineTrackRecordsMenu)->Open(v + 3);
     reinterpret_cast<CB3OnlineCrashRecordsMenuPage *>(&g_screenMgr.m_onlineCrashRecordsMenu)->Activate(v + 4);
     reinterpret_cast<CB3OnlineRankingsMenuPage *>(&g_screenMgr.m_onlineRankingsMenu)->Activate();
-    OnlineListOpenOn((void *)&g_sink[b + 3], (const char *)&g_sink[b + 4]);
+    OpenPlayerStats((void *)&g_sink[b + 3], (const char *)&g_sink[b + 4]);
 }
 
 extern "C" __declspec(dllexport) int HarnessEntry(int sel, int b)

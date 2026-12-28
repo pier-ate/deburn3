@@ -38,16 +38,16 @@
 // The file's own constants, in the game's order. The names of the derived ones must stay: they decide the order in memory.
 const float krAnchorLift     = 1.0f;
 const float krRowHeight      = 23.0f;
-const float krHelpTextSize   = 16.0f;
-const float krPromptTextSize = 9.0f;
+const float krStyle0Margin   = 16.0f;
+const float krRoomChatMargin = 9.0f;
 
-extern const CVec2 kHelpBoxPosition(48.0f, 192.0f);                     // 0x00406C60
-extern const CVec2 kHelpBoxPivot(0.0f, 1.0f);                           // 0x00406C68
-extern const CVec2 kHelpBoxSize(560.0f, 96.0f);                         // 0x00406C70
-extern const CVec2 kHelpTextSize(560.0f, 240.0f);                       // 0x00406C78
-extern const CVec2 kPromptBoxPosition(304.0f, 128.0f);                  // 0x00406C80
-extern const CVec2 kPromptBoxPivot(0.0f, 0.0f);                         // 0x004A3270
-extern const CVec2 kPromptBoxSize(305.0f, 241.0f);                      // 0x00406C88
+extern const CVec2 kTypingBoxPosition(48.0f, 192.0f);                     // 0x00406C60
+extern const CVec2 kTypingBoxPivot(0.0f, 1.0f);                           // 0x00406C68
+extern const CVec2 kTypingBoxSize(560.0f, 96.0f);                         // 0x00406C70
+extern const CVec2 kTypingTextSize(560.0f, 240.0f);                       // 0x00406C78
+extern const CVec2 kRoomBoxPosition(304.0f, 128.0f);                  // 0x00406C80
+extern const CVec2 kRoomBoxPivot(0.0f, 0.0f);                         // 0x004A3270
+extern const CVec2 kRoomBoxSize(305.0f, 241.0f);                      // 0x00406C88
 const CVec2 kChatBoxPosition(0.0f, 158.0f);                             // 0x00406C90
 const CVec2 kChatBoxPivot(0.0f, 1.0f);                                  // 0x00406C98
 const CVec2 kChatBoxSize(krMenuTotalWidth, 80.0f);                      // 0x00406CA0 640
@@ -76,22 +76,22 @@ void CB3ChatDisplayComponent::SetOrientation(int style)
     float margin;
     switch (style) {
     case 0:
-        m_position = kHelpBoxPosition;
-        m_pivot = kHelpBoxPivot;
-        m_boxSize = kHelpBoxSize;
-        m_textSize = kHelpTextSize;
-        m_table.maxSize = kHelpTextSize;
+        m_position = kTypingBoxPosition;
+        m_pivot = kTypingBoxPivot;
+        m_boxSize = kTypingBoxSize;
+        m_textSize = kTypingTextSize;
+        m_table.maxSize = kTypingTextSize;
         panelFlags = FEPANEL_LINES | FEPANEL_SMALL | FEPANEL_OPEN_START;
-        m_columns[0].gap = krHelpTextSize;
+        m_columns[0].gap = krStyle0Margin;
         break;
     case STYLE_ROOM:
-        m_position = kPromptBoxPosition;
-        m_pivot = kPromptBoxPivot;
-        m_boxSize = kPromptBoxSize;
-        m_textSize = kPromptBoxSize;
-        m_table.maxSize = kPromptBoxSize;
+        m_position = kRoomBoxPosition;
+        m_pivot = kRoomBoxPivot;
+        m_boxSize = kRoomBoxSize;
+        m_textSize = kRoomBoxSize;
+        m_table.maxSize = kRoomBoxSize;
         panelFlags = FEPANEL_LINES | FEPANEL_SMALL | FEPANEL_OPEN_END;
-        m_columns[0].gap = krPromptTextSize;
+        m_columns[0].gap = krRoomChatMargin;
         break;
     case STYLE_LOBBY_HOST:
         m_position = kChatBoxPosition;
@@ -200,7 +200,7 @@ static __forceinline void ResetRectInline(CFeSpriteDef *n, float one)
 bool CB3ChatDisplayComponent::PrepareWithoutStrings(int mode)
 {
     CONV_STACK(mode);
-    int tex = g_feFade.m_texDict.m_textureId;  // must be a local
+    int tex = g_feFade.m_texDict.m_rootNode;  // must be a local
     m_active = true;
     m_0B = false;
     m_panel = g_feFade.m_texDict.Alloc(tex, m_layer);

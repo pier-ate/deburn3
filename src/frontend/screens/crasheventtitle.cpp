@@ -30,7 +30,7 @@ inline float UnplacedConstants194(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/femode.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "core/conv.h"
 #include "frontend/fescreen.h"
 

@@ -41,7 +41,7 @@ public:
     virtual void ConnectToServer();
     virtual void DisconnectFromServer();
     virtual void LogInToServer();
-    virtual void CreateIdentGame();
+    virtual void CreateGame();
     virtual void Join();
     virtual void LeaveCurrentGame();
     virtual void EndGame();
@@ -51,7 +51,7 @@ public:
     virtual void ForAllPlayersInLobby();
     virtual void ForAllPlayers();
     virtual void AbortRequest();
-    virtual void GetErrorText();
+    virtual void GetAddressText();
     virtual void GetRequestStatus2();
     virtual void IsLoggedIn();
     virtual void GetUserId();
@@ -73,7 +73,7 @@ public:
     virtual void GetAlternateAccountName();
     virtual bool IsGameOwner();                                 // slot 41, 0x1BC7D0
     virtual void SetGameParams();
-    virtual void CreateGame();
+    virtual void ChangeGame();
     virtual void GetGameParams();
     virtual void GetGameInfo();
     virtual void StartListGames();
@@ -184,7 +184,7 @@ bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float strength, bool flag);
 bool ConfirmSlam(CCarEntity *a, bool shunt, CCarEntity *b, float strength);      // 0x00197BE0 (shunt=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
 int __stdcall PlaceByScore(int key, int id);   // 0x0002B3B0 (ret 8): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
 bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4): clock sync once per frame; returns whether the start time has come (g_netStartReceived)
-void PostMsg0A(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/networkplayer.cpp)
+void PostHello(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/networkplayer.cpp)
 bool UpdateRacing();                      // 0x0002A5D0: the race online, once per frame; returns whether the player here has finished
 void ScoreUpdate(CRaceProgress *progress);   // 0x001935F0 (progress=EAX; CB3Score::Update)
 void SyncSnapshotToSession();           // 0x0002AF10: copies the received snapshot's header into the session, then restarts the race clock

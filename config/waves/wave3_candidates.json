@@ -115,7 +115,7 @@
   "src/render/hudboostbar.cpp"
  ],
  "net": [
-  "src/frontend/render/metersprite.cpp",
+  "src/frontend/render/medalpilesprite.cpp",
   "src/frontend/render/barsprite.cpp",
   "src/frontend/render/panelexsprite.cpp",
   "src/frontend/render/panelsprite.cpp",
@@ -197,7 +197,7 @@
  ],
  "online": [
   "src/online/uploadresults.cpp",
-  "src/online/statkeys.cpp"
+  "src/online/lobbyerrorbox.cpp"
  ],
  "app": [
   "src/app/discerror.cpp",

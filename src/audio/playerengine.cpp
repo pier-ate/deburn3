@@ -102,13 +102,13 @@ bool CVehicleAudio::Init(CgsID id, int racerSlot)
 {
     // Must stay: the surround test negated with the reset arm first, the bank in a local for FindBankSound, a short counter
     bool ok = InitCommon(id, racerSlot);
-    if (!(g_soundMgr.m_surround && !m_boostBoosted)) {
-        m_boostBoosted = false;
+    if (!(g_soundMgr.m_surround && !m_gearVolumeRaised)) {
+        m_gearVolumeRaised = false;
     } else {
         m_cfg->m_gearVolume *= krGearVolumeScale;
         if (m_cfg->m_gearVolume > 1.0f)
             m_cfg->m_gearVolume = 1.0f;
-        m_boostBoosted = true;
+        m_gearVolumeRaised = true;
     }
     if (ok) {
         if (!m_slot)
@@ -126,13 +126,13 @@ bool CVehicleAudio::Init(CgsID id, int racerSlot)
     m_prevGear = 0;
     m_gearVoice = 0;
     for (short i = 0; i < 4; i++) {
-        m_ids[i] = 0;
+        m_surfaceRows[i] = 0;
         CSfxVoice *voice = (CSfxVoice *)m_voices[i];
         if (voice) {
-            RwSoundStop(voice->sound, 0);
-            RwSoundSetCallback(voice->sound, 0);
+            RwSoundPlay(voice->sound, 0);
+            RwSoundSetWave(voice->sound, 0);
             voice->active = false;
-            voice->level = 0.0f;
+            voice->startDelay = 0.0f;
             voice->flags = voice->flags & 1;
             m_voices[i] = 0;
         }
@@ -167,12 +167,12 @@ void CVehicleAudio::Stop()
 {
     for (int i = 0; i < 4; i++) {
         CSfxVoice *voice = (CSfxVoice *)m_voices[i];
-        m_ids[i] = 0;
+        m_surfaceRows[i] = 0;
         if (voice) {
-            RwSoundStop(voice->sound, 0);
-            RwSoundSetCallback(voice->sound, 0);
+            RwSoundPlay(voice->sound, 0);
+            RwSoundSetWave(voice->sound, 0);
             voice->active = false;
-            voice->level = 0.0f;
+            voice->startDelay = 0.0f;
             voice->flags &= 1;
             m_voices[i] = 0;
         }
@@ -228,7 +228,7 @@ void CVehicleAudio::Load(CgsID id)
         sprintf(m_cfgPath, "../Export/ValueDB/VehicleAudio/%s.cfg", name);
         g_valueDB->m_registry.RegisterFloat("Car Volume", "VehicleAudio", &m_cfg->m_volume, m_cfgPath, 0.0f, 0.0f, 0, 0);
         RegisterIntValue(&m_cfg->m_decel.m_offsetRange, "Wave Attack Offset", "VehicleAudio/Turbo", m_cfgPath);
-        g_valueDB->m_registry.RegisterFloat("Rpm to Turbo Falloff Lag", "VehicleAudio/Turbo", &m_cfg->m_decel.m_minRise, m_cfgPath, 0.0f, 0.0f, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Rpm to Turbo Falloff Lag", "VehicleAudio/Turbo", &m_cfg->m_decel.m_maxFallStep, m_cfgPath, 0.0f, 0.0f, 0, 0);
         g_valueDB->m_registry.RegisterFloat("Rpm to Turbo Rising Lag", "VehicleAudio/Turbo", &m_cfg->m_decel.m_maxRise, m_cfgPath, 0.0f, 0.0f, 0, 0);
         g_valueDB->m_registry.RegisterFloat("Rpm to Turbo Min Rpm", "VehicleAudio/Turbo", &m_cfg->m_decel.m_fadeStart, m_cfgPath, 0.0f, 0.0f, 0, 0);
         g_valueDB->m_registry.RegisterFloat("Rpm to Turbo Max Rpm Volume", "VehicleAudio/Turbo", &m_cfg->m_decel.m_fadeEnd, m_cfgPath, 0.0f, 0.0f, 0, 0);
@@ -248,7 +248,7 @@ void CVehicleAudio::Release()
     if (m_registered) {
         UnregisterValue(&m_cfg->m_volume);
         UnregisterValue(m_cfg);
-        UnregisterValue(&m_cfg->m_decel.m_minRise);
+        UnregisterValue(&m_cfg->m_decel.m_maxFallStep);
         UnregisterValue(&m_cfg->m_decel.m_maxRise);
         UnregisterValue(&m_cfg->m_decel.m_fadeStart);
         UnregisterValue(&m_cfg->m_decel.m_fadeEnd);
@@ -387,7 +387,7 @@ void CVehicleAudio::UpdateRoadNoise(CRacer *racer)
             if (params.m_sound) {
                 params.m_looped = true;
                 params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitchMul;
-                params.m_priority = 0;
+                params.m_group = 0;
                 m_voices[i] = g_soundMgr.m_player.Play(&params);
             }
         } else {

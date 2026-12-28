@@ -995,10 +995,10 @@ void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostF
         // Must be p[i] at each use: a reference to the particle changes the operand order of the sizes above.
         if (p[i].time > oldest && now > p[i].time) {
             float age = now - p[i].time;
-            CVec2 pos = *(const CVec2 *)&p[i].pos[0] + *(const CVec2 *)&p[i].pos[2] * age;
+            CVec2 pos = *(const CVec2 *)&p[i].posVel[0] + *(const CVec2 *)&p[i].posVel[2] * age;
             pos.y = pos.y + age * age * grav;
             CVec2 centre(pos.x * size.x, pos.y * size.y);
-            float ang = p[i]._pad14[0] * age;
+            float ang = p[i].spinScaleAlpha[0] * age;
             CVec4 col;
             CVec2 half;
             if (age < peak) {
@@ -1010,11 +1010,11 @@ void DrawBoostFlameParticles(const float *params, CHudSprite *spr, const CBoostF
                 half = baseC + deltaC * v;
                 col = LerpDirect(*(const CVec4 *)&params[8], *(const CVec4 *)&params[4], v);
             }
-            col.w *= p[i]._pad14[2];
+            col.w *= p[i].spinScaleAlpha[2];
             // a and b: the two half diagonals of the turned quad. Each corner's texture point must stand right behind the corner.
             CVec2 pts[4];
             CVec2 uvs[4];
-            CVec4 r = SinCosVecInl(ang) * p[i]._pad14[1];
+            CVec4 r = SinCosVecInl(ang) * p[i].spinScaleAlpha[1];
             CVec2 a(CosOf(r), SinOf(r));
             CVec2 b(0.0f - SinOf(r), CosOf(r));
             ScaleBy(a, half);
@@ -1059,7 +1059,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
         unit = 0.125f;
     }
     Set2DTexture(g_boostFlameTex);
-    Set2DStateA(1);
+    Set2DTextureAddress(1);
     switch (flags[2]) {
     case BOOSTCUE_GAINED :
         {
@@ -1102,7 +1102,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
         }
     }
     DrawBoostBarTrack(glow, frame, spr, x);
-    Set2DStateA(0);
+    Set2DTextureAddress(0);
     Set2DMode(1);
     DrawBoostFlameParticles(&kFlameSparks.first.x, spr, f->front, 20, f->m_clock, small);
     if (0.0f < f->m_halo) {
@@ -1537,13 +1537,13 @@ void CB3HUDBoostBar::Animate(float dt)
             for (int k = 0; k < 20; k++) {
                 CBoostFlameParticle *p = &m_flames.back[k];
                 p->time = t;
-                SetPair(p->pos, len, 0.5f);
-                SetPair(p->pos + 2, vx, vy);
+                SetPair(p->posVel, len, 0.5f);
+                SetPair(p->posVel + 2, vx, vy);
                 float spin = RandUnitInt(m_rng);
                 spin *= -15.707964f;
-                p->_pad14[1] = 1.0f - (float)k * 0.025f;
-                p->_pad14[2] = 1.0f;
-                p->_pad14[0] = spin;
+                p->spinScaleAlpha[1] = 1.0f - (float)k * 0.025f;
+                p->spinScaleAlpha[2] = 1.0f;
+                p->spinScaleAlpha[0] = spin;
                 t += 0.0495f;
                 vx += vxStep;
             }
@@ -1607,17 +1607,17 @@ void CB3HUDBoostBar::Animate(float dt)
                 CBoostFlameParticle *p = &m_flames.front[m_flames.m_frontIndex];
                 p->time = m_flames.m_clock;
                 unsigned yBits = RandStep(m_rng);
-                p->pos[0] = MaxF(m_flames.m_fill - 0.05f, 0.0f);
-                p->pos[1] = (float)yBits * krRandomIntToUnit * 0.5f;
-                float y = p->pos[1];
+                p->posVel[0] = MaxF(m_flames.m_fill - 0.05f, 0.0f);
+                p->posVel[1] = (float)yBits * krRandomIntToUnit * 0.5f;
+                float y = p->posVel[1];
                 unsigned xBits = RandStep(m_rng);
                 float r = (float)xBits * krRandomIntToUnit;
-                p->pos[2] = LerpRange(krSparkMinRateX, krSparkMaxRateX, r);
-                p->pos[3] = LerpF(krSparkFirstRise, krSparksLowerRise, y);
+                p->posVel[2] = LerpRange(krSparkMinRateX, krSparkMaxRateX, r);
+                p->posVel[3] = LerpF(krSparkFirstRise, krSparksLowerRise, y);
                 float spin = RandUnit(m_rng);
-                p->_pad14[1] = 1.0f;
-                p->_pad14[2] = 1.0f;
-                p->_pad14[0] = spin * -31.415928f;
+                p->spinScaleAlpha[1] = 1.0f;
+                p->spinScaleAlpha[2] = 1.0f;
+                p->spinScaleAlpha[0] = spin * -31.415928f;
                 if (++m_flames.m_frontIndex == 20)
                     m_flames.m_frontIndex = 0;
                 m_flames.m_dueParticles -= 1.0f;

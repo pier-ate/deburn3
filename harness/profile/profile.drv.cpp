@@ -10,7 +10,7 @@ extern const float g_k3A340C = 10000.0f;
 #include "assets/events.h"
 #include "gamemodes/racestats.h"
 #include <xtl.h>
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "frontend/flowscreens.h"
 #include "game/b3game.h"                // g_race.trackList
 #include "common/conv.h"

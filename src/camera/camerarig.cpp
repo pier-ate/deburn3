@@ -27,10 +27,10 @@
 #include "camera/cameratuning.h"
 #include "camera/pathcamera.h"
 #include "race/flowrecord.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "core/rdataconst.h"
 
-extern void __stdcall NormaliseLook(CMatrix *m);    // 0x40AE0 (render/water.cpp)
+extern void __stdcall InvertRigid(CMatrix *m);    // 0x40AE0 (render/water.cpp)
 
 // FUNCTION: 0x00159c00 ?Release@CB3BehaviourAftermath@@UAEXH@Z
 void CB3BehaviourAftermath::Release(int)
@@ -300,7 +300,7 @@ void CCamRig::PlaceByAngle()
     CMatrix look;
     for (int i = 0; i < 4; i++)
         look.row[i].v = m_look.row[i].v;
-    NormaliseLook(&look);
+    InvertRigid(&look);
     CVec4 *p = &m_mat.row[3];
     Solve(p, &m_carPos, &m_look, m_angle, m_height);
     m_offset.v = TransformPoint(look, *p).v;
@@ -370,7 +370,7 @@ void CCamRig::Prepare(float aspect)
         CMatrix *car = m_owner->m_car->m_matrix;
         CMatrix look;
         look = m_mat;
-        NormaliseLook(&look);
+        InvertRigid(&look);
         CVec4 *carPos = &car->row[3];
         // Where the car stands in the picture, in degrees from its middle.
         CVec4 toCar;

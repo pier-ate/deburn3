@@ -1,6 +1,6 @@
 // Two things: the radial blur of the screen at speed and in a crash (SBlurView; blursetup.cpp, zoomblur.cpp), and the meshes
-// of a car model (radialblur.cpp, carmodel.cpp). For the second the names with "Blur" are ours and mislead: a "blur set" is a
-// mesh of the model, a "blur part" one of its pieces with one material, a "blur file" one level of detail of the model.
+// of a car model (radialblur.cpp, carmodel.cpp). For the second the names with "Blur" are ours and mislead: a "blur file" is
+// one level of detail of the model.
 #ifndef RENDER_RADIALBLUR_H
 #define RENDER_RADIALBLUR_H
 
@@ -37,7 +37,7 @@ enum EGlassState
 };
 
 // One piece of a mesh, with one material (0x1C bytes).
-struct SBlurPart
+struct SCarMeshPart
 {
     int            f0;
     float          f4;                  // +0x04 opacity, set by SetPartMode
@@ -50,29 +50,29 @@ struct SBlurPart
 };
 
 // A mesh as loaded: both pointers are file offsets until Relocate().
-struct SBlurSet
+struct SCarMesh
 {
     signed char count;                  // +0x00
     signed char cur;                    // +0x01 the part that is glass (-1: none), for SetPartMode
     short       pad2;
-    union { int partsOff; SBlurPart *parts; };   // +0x04
+    union { int partsOff; SCarMeshPart *parts; };   // +0x04
     void Relocate();                                // 0x30120 (this in ECX)
 };
 
 // The meshes of one level of detail: the body without its panels, the 6 panels, the wheel at 3 speeds and 8 pieces of load.
-// All are file offsets until RelocateBlurFile (0x31010, file in EBX) turns them into pointers.
+// All are file offsets until RelocateModelLod (0x31010, file in EBX) turns them into pointers.
 struct SBlurFile
 {
-    union { int mainOff; SBlurSet *mainSet; };      // +0x00
-    union { int offA[6]; SBlurSet *setsA[6]; };     // +0x04
-    union { int offB[3]; SBlurSet *setsB[3]; };     // +0x1C
-    union { int offC[8]; SBlurSet *setsC[8]; };     // +0x28
+    union { int mainOff; SCarMesh *mainSet; };      // +0x00
+    union { int offA[6]; SCarMesh *setsA[6]; };     // +0x04
+    union { int offB[3]; SCarMesh *setsB[3]; };     // +0x1C
+    union { int offC[8]; SCarMesh *setsC[8]; };     // +0x28
 };
-void RelocateBlurFile(SBlurFile *file);                     // 0x31010 (file in EBX)
+void RelocateModelLod(SBlurFile *file);                     // 0x31010 (file in EBX)
 
 // One level of detail of a car model as loaded: SBlurFile, its two vertex buffers and the whole undamaged body as
 // one mesh.
-struct SModelBlurFile : SBlurFile
+struct SCarModelLod : SBlurFile
 {
     struct SData                        // a D3DVertexBuffer
     {
@@ -80,7 +80,7 @@ struct SModelBlurFile : SBlurFile
         unsigned int data;              // +0x4C / +0x58 offset from the file, then an address
         char         pad[4];
     } blob[2];                          // stream 0 (0x18 bytes per vertex), stream 1 (8 bytes)
-    SBlurSet     set60;                 // +0x60 body and panels together
+    SCarMesh     set60;                 // +0x60 body and panels together
 };
 
 struct CPackedTexture;
@@ -104,10 +104,10 @@ struct SLoadedModel
     int             m_pad10;               // +0x10
     float           radius;             // +0x14 of the bounding sphere (PrepareTrafficView 0x314F0)
     char            pad18[0x4C - 0x18];
-    SModelBlurFile *blur[5];            // +0x4C by level of detail; 0 = the model has none
+    SCarModelLod *blur[5];            // +0x4C by level of detail; 0 = the model has none
     CPackedTexture *tex;                // +0x60
-    SBlurSet       *setA;               // +0x64
-    SBlurSet       *setB;               // +0x68
+    SCarMesh       *setA;               // +0x64
+    SCarMesh       *setB;               // +0x68
     char            pad6c[0x1060 - 0x6C];
     int             tab1060[5];         // +0x1060 offsets from +0x1060
     char            pad1074[0x1664 - 0x1074];
@@ -120,7 +120,7 @@ struct SLoadedModel
     CEngineSoundCfg *cfg[2];            // +0x16DC
 };
 
-// The levels of the reflection on a car's paint (0x45BB20, written by ResetBlurSlotTable).
+// The levels of the reflection on a car's paint (0x45BB20, written by ResetModelDrawState).
 struct SBlurTuneTab
 {
     int   m_pad00, m_pad04;
@@ -130,39 +130,39 @@ struct SBlurTuneTab
     float f68, f6c;                     // +0x68, +0x6C the same two for glass
 };
 
-// The state shared by the draws of all cars (0x4D6C90 g_blurSlotTable). DrawBlurParts and DrawPart are declared with a
+// The state shared by the draws of all cars (0x4D6C90 g_modelDrawState). DrawMeshParts and DrawPart are declared with a
 // CGraphicsManager * for it, which is wrong.
 struct SModelDrawState
 {
     int           m_slots[6];           // +0x000
     bool          m_blur;               // +0x018 set while a car with keepBlur is drawn (DrawModel 0x18DE00); no reader is known
     char          pad019[0x334 - 0x19];
-    CTexture     *textures[5];          // +0x334 by SBlurPart::mode: the car's own, the underside, whole, cracked and smashed glass
+    CTexture     *textures[5];          // +0x334 by SCarMeshPart::mode: the car's own, the underside, whole, cracked and smashed glass
     char          pad348[0x350 - 0x348];
-    float         glassConst[4];        // +0x350 vertex shader constant 0x6F for glass (g_blurTune)
+    float         glassConst[4];        // +0x350 vertex shader constant 0x6F for glass (g_reflectionTune)
     float         paintConst[4];        // +0x360 ... and for everything else
     SBlurTuneTab *tune;                 // +0x370
     signed char   palette;              // +0x374 SCarDefinition::colour
     bool          cullCCW;              // +0x375 cull the counter-clockwise faces instead of the clockwise ones
 };
 
-void SetPartMode(SBlurSet *s, int mode);                    // 0x300A0 (s in EAX, mode in EDX)
+void SetPartMode(SCarMesh *s, int mode);                    // 0x300A0 (s in EAX, mode in EDX)
 void EndVehicleRendering();                                // 0x31800
-void BlurSlotSet(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
+void SetCarStageState(int slot, int id, int value);              // 0x313A0 (slot ECX, id ESI, value EDI)
 // Draws a mesh; lampsOn: the lamps that are on (SCarDefinition::lights). Must keep the order of the parameters, for the calls
 // in 0x303D0.
-void __stdcall DrawBlurParts(CGraphicsManager *gm, int unused1, const CMatrix *placement, SBlurSet *set,
+void __stdcall DrawMeshParts(CGraphicsManager *gm, int unused1, const CMatrix *placement, SCarMesh *set,
                              float unused2, unsigned short mask, unsigned short lampsOn);   // 0x31E10 (placement EAX, set ESI)
 
-// 0x31E70 (placement EAX, count ECX, the rest on the stack, ret 0x1C): DrawBlurParts with a matrix palette.
-void __stdcall DrawBlurPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *placement, int count, SBlurSet *set,
+// 0x31E70 (placement EAX, count ECX, the rest on the stack, ret 0x1C): DrawMeshParts with a matrix palette.
+void __stdcall DrawMeshPartsSkinned(CGraphicsManager *gm, int unused1, const CMatrix *placement, int count, SCarMesh *set,
                                     float unused2, unsigned short mask, unsigned short lampsOn, const CMatrix *matrices);
 
 // 0x315C0 (geo EAX, src ECX, constant XMM0, scale on the stack, ret 4): sets up a mesh's vertices for
-// drawing. geo is the SModelBlurFile, src the car's SCarDefinition (physics/cardamage.h).
+// drawing. geo is the SCarModelLod, src the car's SCarDefinition (physics/cardamage.h).
 struct SBlurGeometry;
 struct SBlurGeometrySrc;
-void __stdcall SetBlurGeometry(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
+void __stdcall SetMeshLightAndStreams(const SBlurGeometrySrc *src, SBlurGeometry *geo, float constant, float scale);
 
 #include "track/texdict.h"
 
@@ -176,9 +176,9 @@ struct SD3DDeviceIndices
     unsigned int *indexBuffer;          // +0xF98 the bound D3DIndexBuffer
 };
 
-bool ResetBlurSlotTable(void *table);                      // 0x30150 (table in EAX)
-CMatrix *BuildBlurMatrix(CMatrix *out, const void *src);    // 0x313E0 (out in EAX, src in ECX; returns out)
-CMatrix BuildDirectionMatrix(const CVec4 *axis, float sine, float cosine);   // 0x302A0 (result slot in EAX, three stack args)
+bool ResetModelDrawState(void *table);                      // 0x30150 (table in EAX)
+CMatrix *BuildIrradianceMatrix(CMatrix *out, const void *src);    // 0x313E0 (out in EAX, src in ECX; returns out)
+CMatrix BuildAxisRotation(const CVec4 *axis, float sine, float cosine);   // 0x302A0 (result slot in EAX, three stack args)
 
 // The constants for the reflection on a car's paint at 0x4D6FE0: the end of the SModelDrawState at 0x4D6C90, from its +0x350.
 // The first number of each group is the share of the light that is reflected at a right angle, ((n - air) / (n + air))^2 with the
@@ -195,17 +195,17 @@ struct SBlurTune
 #include "render/blurview.h"            // SBlurView, the screen effects of one view
 bool InitBlurView(SBlurView *view);                                             // 0x2EBE0 (view in EDI)
 
-void __stdcall CreateEffectTargets(CGraphicsManager *gm);   // 0x2ECC0 (gm on the stack, ret 4)
+void __stdcall CreateViewTargets(CGraphicsManager *gm);   // 0x2ECC0 (gm on the stack, ret 4)
 
-void __stdcall InitBlurEffects(CGraphicsManager *gm);    // 0x2EF90 (ret 4)
+void __stdcall InitViewsAndFonts(CGraphicsManager *gm);    // 0x2EF90 (ret 4)
 
-bool __stdcall InitGlassOverlay(CGraphicsManager *gm);       // 0x2F260 (ret 4)
+bool __stdcall InitCarTexturesAndSwitches(CGraphicsManager *gm);       // 0x2F260 (ret 4)
 
 extern int g_blurSlotValue[], g_blurSlotQueued[], g_blurSlotCount[], g_blurSlotList[];
 
 struct SModelBlurLights;
 void BeginVehicleRendering(SModelBlurLights *s);                   // 0x31690 (s in EDI)
-void SetBlurConstants(const CMatrix *placement);            // 0x31920 (placement in EAX)
+void SetPlacementConstants(const CMatrix *placement);            // 0x31920 (placement in EAX)
 void __stdcall PrepareTrafficView(char *car, char *carDamage);  // 0x314F0 (car in EDI, carDamage pushed)
 
 #endif

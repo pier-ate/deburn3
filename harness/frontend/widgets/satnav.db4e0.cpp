@@ -70,7 +70,7 @@ signed char g_eventRankStorage[96] = { 1, 2, 3 };
 void *volatile g_dbEscTables[] = { g_pickBgIconsStorage, g_eventRankStorage };
 
 // 0xF9650: draw callback, address taken only.
-void DrawFeQuadIcon90(CFeQuad *quad, void *ctx) { ASM_OPAQUE(); g_dbSink[13] = (int)quad + (int)ctx; }
+void DrawFeBackgroundQuad(CFeQuad *quad, void *ctx) { ASM_OPAQUE(); g_dbSink[13] = (int)quad + (int)ctx; }
 
 // Dynamic-initialiser constants (0 in the .data image, set by the start-up code in the game).
 

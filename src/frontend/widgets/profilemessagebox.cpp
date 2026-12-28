@@ -22,7 +22,7 @@
 #include "core/consts/fardistance.h"
 #include "core/consts/distances.h"
 
-const float krTextLineScale = 0.6f;
+const float krBarGapShare = 0.6f;
 
 #include "core/consts/layout.h"
 #include "core/consts/highlightfade.h"
@@ -50,9 +50,9 @@ const float krTextLineScale = 0.6f;
 // Some say something else than what they are used for: krBoxStatGap is the margin inside the box, krOpenWindow the time an
 // answer takes to slide in (a share of the whole slide) and krSlideRateInPixels one over it, krBoxBarBoxHeightPixels how much
 // wider than its label the gap between the bar's two arrows is.
-const float krStatRowGap     = 16.0f;
+const float krBoxMargin     = 16.0f;
 const float krStatTextInset  = 30.0f;
-const float krStatGapRows    = 2.0f;
+const float krStatLineGap    = 2.0f;
 const float krSlideShare     = 0.6f;
 const float krStatPanelWidth = 400.0f;
 const float krHalfPivot      = 0.5f;
@@ -62,15 +62,15 @@ const CVec2 kUpperBoxPosition(64.0f, 112.0f);                           // 0x004
 const CVec2 kUpperBoxSize(513.0f, 241.0f);                              // 0x00407C58
 const CVec2 kUpperBoxCentre(320.0f, 240.0f);                            // 0x00407C60
 const CVec2 kScreenCentre(320.0f, 240.0f);                              // 0x00407C68
-const float krMessageTotalWidth = kUpperBoxSize.x - krStatRowGap * 2.0f; // 0x00571074 481
-const float krBoxStatGap = krStatRowGap;                                // 0x005710B8 16
-extern const float krOpenWindow = 1.0f - krTextLineScale;               // 0x00571124 0.4
+const float krMessageTotalWidth = kUpperBoxSize.x - krBoxMargin * 2.0f; // 0x00571074 481
+const float krBoxStatGap = krBoxMargin;                                // 0x005710B8 16
+extern const float krOpenWindow = 1.0f - krBarGapShare;               // 0x00571124 0.4
 extern const float krSlideRateInPixels = 1.0f / krOpenWindow;           // 0x005710F0 2.5
-const float krSaveLabelShare = krTextLineScale;                         // 0x005710C0 0.6
+const float krSaveLabelShare = krBarGapShare;                         // 0x005710C0 0.6
 CVec2 kPromptPadding(4.0f, 4.0f);                                       // 0x00407C70
 const CVec2 kPromptIconSize(42.0f, 32.0f);                              // 0x00407C78
 const float krBoxBarBoxHeightPixels = krSaveLabelShare * 40.0f + kPromptPadding.x; // 0x00571118 28
-const int kStatSize = (int)(krStatTextSize + krStatGapRows);            // 0x005710B0 26
+const int kStatSize = (int)(krStatTextSize + krStatLineGap);            // 0x005710B0 26
 const CVec2 kStatLabelPivot(0.0f, 0.5f);                                // 0x00407C80
 const CVec2 kStatValuePivot(1.0f, 0.5f);                                // 0x00407C88
 
@@ -217,7 +217,7 @@ bool CB3ProfileMessageBoxComponent::Open(bool flag, int mode, const unsigned sho
     CONV_STACK(otherTexture);
     m_active = true;
     m_0B = false;
-    int parent = g_feFade.m_texDict.m_textureId;
+    int parent = g_feFade.m_texDict.m_rootNode;
     int panelFlags = FEPANEL_BOX;
     m_mode = (char)mode;
     m_showGreyed = flag;
@@ -376,7 +376,7 @@ void CB3ProfileMessageBoxComponent::UpdateFrame(int arg)
             } else {
                 CVec4 colour = m_labels[i]->colour;
                 if (m_showGreyed && m_items[i].disabled)
-                    colour = g_feFade.m_highlight;
+                    colour = g_feFade.m_dimmed;
                 colour.w = alpha;
                 m_labels[i]->colour = colour;
             }
@@ -818,7 +818,7 @@ static __forceinline void PrepareTableInline(CB3TableComponent &t, bool panel, c
     if (panelFitsText)
         t.m_flags |= CB3TableComponent::PANEL_FITS_TEXT;
     t.m_headingPanel = 0;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     CFeSpriteDef *text = AllocInline(root, g_feFade.m_texDict.m_layers + t.m_layer + 1);
     t.m_text = text;
     text->SetupAnchoredRect(data, anchor, &g_feFade.m_black, pivot, size);

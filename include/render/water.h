@@ -8,7 +8,7 @@
 struct SBlurView;                       // render/blurview.h
 void FeViewDrawPasses(SBlurView *rec);               // 0x42AD0 (record in EAX)
 void __stdcall SetViewTransforms(CGraphicsManager *gm);     // 0x405F0 (ret 4)
-void __stdcall NormaliseLook(struct CMatrix *m);        // 0x40AE0 (ret 4) inverts a matrix of a rotation and a position, despite its name
+void __stdcall InvertRigid(struct CMatrix *m);        // 0x40AE0 (ret 4) inverts a matrix of a rotation and a position
 void __stdcall RestoreBackBuffer(class CGraphicsManager *gm);   // 0x402C0 (ret 4)
 
 // 0x40660: refreshes the shader-constant block of the manager at +0x500

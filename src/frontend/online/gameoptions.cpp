@@ -35,7 +35,7 @@
 #include "core/conv.h"
 #include "audio/sfxplayer.h"
 #include "game/b3game.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "frontend/barsprites.h"
 #include "frontend/online/terms.h"
 #include "frontend/online/lobbyflow.h"
@@ -617,7 +617,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         m_state = STATE_MENU;
         PlayOptionsSelect();
         if (m_list.pos == ROW_RED_TEAM_BOOST) {
-            // SetSeparatorOn (0xF0CF0) expanded: only a yes / no row (OPTION_YES_NO) takes the value.
+            // SetYesNo (0xF0CF0) expanded: only a yes / no row (OPTION_YES_NO) takes the value.
             if (m_infiniteBoost == 1) {
                 if (g_widgetMgr.m_vOptionsSelect.Items()[ROW_RED_TEAM_BOOST].kind == OPTION_YES_NO)
                     g_widgetMgr.m_vOptionsSelect.SetItem(ROW_RED_TEAM_BOOST, 0, krItemTextCentreX[OPTION_YES_NO]);
@@ -626,7 +626,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
                     g_widgetMgr.m_vOptionsSelect.SetItem(ROW_RED_TEAM_BOOST, 1, krItemTextCentreX[OPTION_YES_NO]);
             }
         } else {
-            g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
+            g_widgetMgr.m_vOptionsSelect.SetItemValue(m_list.pos, *sel);
         }
     }
     // Another mode has other rows, another region other tracks: build the menu again.
@@ -641,7 +641,7 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
             m_numTracks = 1;
         }
         PlayOptionsSelect();
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
+        g_widgetMgr.m_vOptionsSelect.SetItemValue(m_list.pos, *sel);
         if (g_widgetMgr.m_text.m_active)
             g_widgetMgr.m_text.Release();
         switch (*sel) {
@@ -705,11 +705,11 @@ void CB3OnlineGameOptionsPage::ChangeTrackOption()
         // must be read twice: `root` for the panel, `texture` for the text.
         const unsigned short *text = g_textBank->strings[textId];
         float width = kHelpPanelSize.x - 16.0f;
-        int root = g_feFade.m_texDict.m_textureId;
+        int root = g_feFade.m_texDict.m_rootNode;
         {
             g_widgetMgr.m_text.m_active = true;
             g_widgetMgr.m_text.m_0B = false;
-            int texture = g_feFade.m_texDict.m_textureId;
+            int texture = g_feFade.m_texDict.m_rootNode;
             PanelTextBoxOffset();
             g_feTextBoxParams.lineGap = 1.0f;
             g_feTextBoxParams.font = g_graphicsManager.m_font;
@@ -777,7 +777,7 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
     if (m_list.pos != ROW_MODE) {
         m_state = STATE_MENU;
         PlayOptionsSelect();
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
+        g_widgetMgr.m_vOptionsSelect.SetItemValue(m_list.pos, *sel);
     }
     if (m_list.pos == ROW_MODE) {
         unsigned char oldMode = m_oldMode;
@@ -790,7 +790,7 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
             m_numTracks = 1;
         }
         PlayOptionsSelect();
-        g_widgetMgr.m_vOptionsSelect.SetItemOn(m_list.pos, *sel);
+        g_widgetMgr.m_vOptionsSelect.SetItemValue(m_list.pos, *sel);
         if (g_widgetMgr.m_text.m_active)
             g_widgetMgr.m_text.Release();
         switch (*sel) {
@@ -822,11 +822,11 @@ void CB3OnlineGameOptionsPage::ChangeCrashOption()
         // ShowTextPanel written out, as in ChangeTrackOption.
         const unsigned short *text = g_textBank->strings[textId];
         float width = kHelpPanelSize.x - 16.0f;
-        int root = g_feFade.m_texDict.m_textureId;
+        int root = g_feFade.m_texDict.m_rootNode;
         {
             g_widgetMgr.m_text.m_active = true;
             g_widgetMgr.m_text.m_0B = false;
-            int texture = g_feFade.m_texDict.m_textureId;
+            int texture = g_feFade.m_texDict.m_rootNode;
             PanelTextBoxOffset();
             g_feTextBoxParams.lineGap = 1.0f;
             g_feTextBoxParams.font = g_graphicsManager.m_font;

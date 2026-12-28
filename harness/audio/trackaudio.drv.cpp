@@ -150,9 +150,9 @@ extern float g_hornLoopVolume;
 void *volatile harness_escape_ta2[] = {&g_hornOdds};
 
 // MakeSoundPath 0x1CC260: the original passes the name in ESI and dir/ext/out/p4 on the stack: it forwards
-// name straight to BuildLangDir 0x1CC130 (p4=EAX, name=ESI). Shaped like the real pair (src/auto/b3_cg1_audio_audioengine.cpp).
-unsigned char g_audioLangA, g_audioLangB;
-__declspec(noinline) void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
+// name straight to CopyVariantName 0x1CC130 (p4=EAX, name=ESI). Shaped like the real pair (src/auto/b3_cg1_audio_audioengine.cpp).
+unsigned char g_variantDigitAt, g_variantCountAt;
+__declspec(noinline) void CopyVariantName(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
 {
     int mode = p4;
     if (name[b] == 0)
@@ -164,6 +164,6 @@ __declspec(noinline) void MakeSoundPath(const char *name, const char *dir, const
 {
     CONV_STACK(p4);
     char lang[0x100];
-    BuildLangDir(lang, g_audioLangA, g_audioLangB, name, p4);
+    CopyVariantName(lang, g_variantDigitAt, g_variantCountAt, name, p4);
     sprintf(out, "%s%s%s", dir, lang, ext);
 }

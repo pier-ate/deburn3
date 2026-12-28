@@ -75,7 +75,7 @@ void CTrackAudio::PlayPartRemove(int type, const CVec4 *pos, float t)
 __declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a) { return ClampF(b.Dot(a), -1.0f, 1.0f); }
 
 // 0x40AE0 (ret 4): normalises the look rows in place.
-void __stdcall NormaliseLook(CMatrix *m)
+void __stdcall InvertRigid(CMatrix *m)
 {
     CONV_STACK(m);
     g_esc = &m->row[0];

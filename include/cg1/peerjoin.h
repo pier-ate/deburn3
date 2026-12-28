@@ -106,7 +106,7 @@ class CBuddyList
 {
 public:
     int GetPresence(const char *name, const char **presence);   // 0x1BE940 (this=ECX, name=EAX)
-    int IsJoinable(const char *name, bool *joinable);           // 0x1BE970
+    int PlaysSameGame(const char *name, bool *joinable);           // 0x1BE970
 
     char          m_pad000[0x118];
     BuddyApiRefT *m_buddyApi;           // +0x118

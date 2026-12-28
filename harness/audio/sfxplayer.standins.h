@@ -21,7 +21,7 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
 }
 
 // RenderWare audio: cdecl library code outside LTCG.
-extern "C" void RwSoundStop(RwSound *sound, int flags) { g_sfxChannel = flags; g_sfxClobber(); }
-extern "C" void RwSoundSetCallback(RwSound *sound, void *cb) { g_sfxChannel = (int)cb + 1; g_sfxClobber(); g_sfxChannel = 2; }
-PIN_FUNC(RwSoundStop);
-PIN_FUNC(RwSoundSetCallback);
+extern "C" void RwSoundPlay(RwSound *sound, int flags) { g_sfxChannel = flags; g_sfxClobber(); }
+extern "C" void RwSoundSetWave(RwSound *sound, void *cb) { g_sfxChannel = (int)cb + 1; g_sfxClobber(); g_sfxChannel = 2; }
+PIN_FUNC(RwSoundPlay);
+PIN_FUNC(RwSoundSetWave);

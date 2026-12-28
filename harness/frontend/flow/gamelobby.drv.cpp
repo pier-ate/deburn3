@@ -117,7 +117,7 @@ static void *volatile g_scEsc[4];
 extern const int g_listClassOfCategory[8]; extern const int g_listClassOfCategory[];
 const int g_vehicleCategory[ONL_NUM_VEHICLES] = { 0 };
 // 0xFD660 CNetSession::IsGameOwner: this=ESI (kept), calls out.
-bool CNetSession::IsGameOwner() { g_clob(); g_sink[6] = m_numPlayers; g_sink[7] = m_localPlayerId; return m_isHost; }
+bool CNetSession::IsGameOwner() { g_clob(); g_sink[6] = m_numPlayers; g_sink[7] = m_localPlayerId; return m_onlineStage; }
 // 0x29B20 CNetSession::GetHostId: this=EAX.
 int CNetSession::GetHostId() { g_sink[5] = (int)this; g_clob(); return g_sink[4]; }
 // 0x1B7E70 CNetSession::FindPlayer: this=EDI, id=EBX (the real body).
@@ -194,7 +194,7 @@ void CB3OnlineGameCreateOptionsPage::OnKeyboardDone()
     g_sink[3] = p[5];
 }
 // 0x98B70: this=EAX.
-void CB3OnlineGameCreateOptionsPage::ClearResult() { g_sink[4] = (int)this; g_clob(); }
+void CB3OnlineGameCreateOptionsPage::CloseKeyboard() { g_sink[4] = (int)this; g_clob(); }
 // 0x98E80: both on the stack (ret 8); holds an 8-aligned frame.
 bool __stdcall PrepareGameCreatePage(void *screen, void *request)
 {
@@ -241,7 +241,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     return true;
 }
 // 0xADFE0: both on the stack (ret 8).
-bool __stdcall OnlineListOpenOn(void *list, const char *settings)
+bool __stdcall OpenPlayerStats(void *list, const char *settings)
 {
     CONV_STACK(list);
     CONV_STACK(settings);

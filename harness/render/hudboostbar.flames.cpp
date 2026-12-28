@@ -37,8 +37,8 @@ bool CB3Game::IsCrashMode()
 C2DTexture *g_boostFlameTex;
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_boostFlameTex
 
-// 0x1C8470 Set2DStateA (index=ESI)
-// esc676: Set2DStateA = the real batch2d.cpp body (r2d6 case file).
+// 0x1C8470 Set2DTextureAddress (index=ESI)
+// esc676: Set2DTextureAddress = the real batch2d.cpp body (r2d6 case file).
 // 0x1C82E0 Set2DMode (mode=ESI)
 // esc676: Set2DMode = the real batch2d.cpp body (r2d6 case file).
 

@@ -2,8 +2,8 @@
 // or crash event, or a series of races; the sets hold groups, and the groups hold challenges. Also the table of the crash events.
 // Nothing here is about cars, whatever the file's name says (those are in assets/idlist.h). Events are named by 64-bit ids (CgsID)
 // such as "1G0000USC3V1", which ends in the track.
-#ifndef ASSETS_VEHICLEDB_H
-#define ASSETS_VEHICLEDB_H
+#ifndef ASSETS_PROGRESSIONDATA_H
+#define ASSETS_PROGRESSIONDATA_H
 
 #include "core/inobject.h"
 #include "core/defs.h"                // CgsID
@@ -102,7 +102,7 @@ char IsInRegion(int entry, int region);
 
 // The text id of a crash event's name (index into g_crashEventIds; -1 = unknown). Written out inline
 // by its users (0xCB257, 0x73AE0, online/crashrankings).
-inline int VehicleNameText(int index)
+inline int CrashEventNameText(int index)
 {
     if (index >= 0)
         return index + 0x549;

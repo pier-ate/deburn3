@@ -152,7 +152,7 @@ void CB3TwoPlayerSplitScreenStage::Render()
     }
     RwCameraEndUpdate(g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
+    g_graphicsManager.m_currentBlurView = 0;
 }
 
 // FUNCTION: 0x00020c70

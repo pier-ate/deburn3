@@ -252,7 +252,7 @@ void CB3CollidingBody::UpdateBodyPart(float dt)
         offset = TransformDirection(*m_matrix, part->m_centreOffset);
         m_matrix->row[3] -= offset;
         m_invMatrix = *m_matrix;
-        NormaliseLook(&m_invMatrix);
+        InvertRigid(&m_invMatrix);
     }
     part->m_age += dt;
 }
@@ -286,7 +286,7 @@ void CCarView::StartLoosePart()
     look->row[1] = worldMat.row[1];
     look->row[2] = worldMat.row[2];
     look->row[3] = worldMat.row[3];
-    NormaliseLook(look);
+    InvertRigid(look);
     CVec4 vel = ((CPlayerCar *) part->m_ownerCar)->VelocityAt(&part->m_matrix->row[3]) * 1.0f;
     if (LOOSEPART_PAYLOAD == part->m_partKind) {
         CRandom &rng = *(CRandom *) g_crashActionDirector;
@@ -328,7 +328,7 @@ static __forceinline void MoveByOffset(CLooseBodyPart *car)
 {
     car->m_matrix->row[3] += TransformDirection(*car->m_matrix, car->m_centreOffset);
     car->m_invMatrix = *car->m_matrix;
-    NormaliseLook(&car->m_invMatrix);
+    InvertRigid(&car->m_invMatrix);
 }
 
 // FUNCTION: 0x001072a0
@@ -1034,7 +1034,7 @@ __forceinline void CVehicle::IntegrateStep(float dt)
     Mat3Mul(&t2, b->m_invInertia, r);
     b->m_invInertia = t2;
     b->m_invMatrix = *b->m_matrix;
-    NormaliseLook(&b->m_invMatrix);
+    InvertRigid(&b->m_invMatrix);
     CVec4 vel;
     vel.v = b->Velocity().v;
     SetVelocity(vel);

@@ -40,7 +40,7 @@ inline float UnplacedConstants135(float r) { return r * krPopupWidth; }
 #include "game/savegame.h"
 #include "cg1/cgsid.h"
 #include "cg1/statemachine.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/idlist.h"              // VCLASS_
 #include "track/series.h"
 

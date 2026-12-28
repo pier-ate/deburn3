@@ -188,7 +188,7 @@ C2DTexture *g_2dBoundTexture;
 void *volatile g_escBoundTex = &g_2dBoundTexture;
 unsigned int g_2dBatchCount;
 // esc330: distinct sink addresses keep otherwise identical stand-ins apart: SetPalette = SetRenderTarget,
-// Set2DMode = Set2DStateA and BeginEffectPass = PushEffectTarget = HudBeginBatch = HudEndBatch = Flush2D were each
+// Set2DMode = Set2DTextureAddress and BeginEffectPass = PushEffectTarget = HudBeginBatch = HudEndBatch = Flush2D were each
 // folded to one address (tools/foldaudit.py FOLD/CALL/icf, 0x1891F0).
 static volatile int g_envFold[8];
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_sink = (int)palette + stage; g_fp(); }
@@ -202,7 +202,7 @@ PIN_FUNC(D3DDevice_SetPalette);
 PIN_FUNC(D3DDevice_SetRenderTarget);
 PIN_FUNC(D3DResource_Release);
 static int g_sinkB;
-// esc676: Set2DStateA = the real batch2d.cpp body (r2d6 case file).
+// esc676: Set2DTextureAddress = the real batch2d.cpp body (r2d6 case file).
 // esc676: Set2DMode = the real batch2d.cpp body (r2d6 case file).
 // 0x1C7430: corners=EAX, colour=ECX, origin/count/uvs on the stack; the game's declaration order (esc100).
 // esc676: Draw2DRects = the real batch2d.cpp body (r2d6 case file).

@@ -18,7 +18,7 @@ extern const float g_k3A7950 = 20.0f;
 #define FE_FREEROOT_FUNC
 #include "widget_standins.h"
 #include "assets/events.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "game/savegame.h"
 #include "frontend/scrollbar.h"
 #include "frontend/barsprites.h"
@@ -38,7 +38,7 @@ void *volatile g_drvEscapeLayers = &g_feFade.m_texDict.m_layers;
 
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_fe_5717A8, g_fe_571570, g_fe_5715F8, g_fe_5716D8
 // esc312: re-escaped g_profile (tools/escapeaudit.py FIELD-OF-ADDR-TAKEN: a field of an object whose address the game takes; esc305 had un-escaped it)
-void *volatile g_drvEscape[] = { &g_feFade.m_selected,                                 &g_feFade.m_white, &g_feFade.m_texDict.m_textureId, &g_textBank, &g_profile };
+void *volatile g_drvEscape[] = { &g_feFade.m_selected,                                 &g_feFade.m_white, &g_feFade.m_texDict.m_rootNode, &g_textBank, &g_profile };
 static volatile int g_sink[8];
 
 // c1x: GetRegionCourseStatus 0x158400 is the real events.cpp body (.d80e0.cpp).
@@ -343,7 +343,7 @@ extern "C" __declspec(dllexport) int HarnessEntry_widgets_006()
     g_feSink[5] = (int)(a + b);
     CVec2 aligned(1.0f, 2.0f);
     g_feSink[3] = (int)&aligned;
-    g_feSink[4] = (int)&g_feFade.m_texDict.m_textureId;
+    g_feSink[4] = (int)&g_feFade.m_texDict.m_rootNode;
     if (w->IsSelectedLocked())       // 0x7480C: test al,al
         g_feClob();
     return 0;

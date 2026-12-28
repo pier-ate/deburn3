@@ -31,7 +31,7 @@ inline float UnplacedConstants191(float r) { return r * krPopupWidth; }
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/femode.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "frontend/menuflow.h"
 
 extern struct CFeHelpText g_feHelp;  // 0x0046889C

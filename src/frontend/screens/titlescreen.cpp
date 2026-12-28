@@ -100,7 +100,7 @@ bool __stdcall PrepareTitleScreenPage(CB3TitleScreenPage *screen)
     heading.m_medalToPlace = false;
     heading.m_medalRolling = false;
     heading.m_text = 0;
-    heading.m_backdrop = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
+    heading.m_backdrop = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_rootNode, layer);
     float extra = 0.0f;
     if (g_feFade.m_phase != CFeFade::PHASE_START)
         extra = krBarTitleSlidePixels;
@@ -135,7 +135,7 @@ void CB3TitleScreenPage::Update()
         g_feFade.m_phase = CFeFade::PHASE_BACK;
         if (!g_sfx.m_backStarted) {
             g_sfx.m_backStarted = true;
-            if (g_sfx.m_enabled)
+            if (g_sfx.m_inGame)
                 g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
             else
                 g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -177,9 +177,9 @@ void CB3TitleScreenPage::Update()
     g_feFade.m_startFlag = false;
     g_feFade.m_timer = g_feFadeDuration;
     g_feFade.m_phase = CFeFade::PHASE_FORWARD;
-    if (!g_sfx.m_started) {
-        g_sfx.m_started = true;
-        if (g_sfx.m_enabled)
+    if (!g_sfx.m_selectStarted) {
+        g_sfx.m_selectStarted = true;
+        if (g_sfx.m_inGame)
             g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);

@@ -8,7 +8,7 @@
 struct CNetMsgData : CNetMsgHeader
 {
     int  size;
-    int  pad14;
+    int  offset;
     char data[1];
     bool Receive(void *out);
 };

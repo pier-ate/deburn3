@@ -10,9 +10,9 @@
 void FlushFlareB();
 void FlushFlareC();
 CFlareVertex g_flareVerts[4];
-extern C2DTexture *g_flareTex;
-// g_flareArg: defined in src/render/lensflare.cpp (tools/datadefs.py)
-// g_flareTex2: defined in src/render/lensflare.cpp (tools/datadefs.py)
+extern C2DTexture *g_sunBlobTexture;
+// g_flareTexture: defined in src/render/lensflare.cpp (tools/datadefs.py)
+// g_flareSkyTexture: defined in src/render/lensflare.cpp (tools/datadefs.py)
 extern CTexture *g_flareSunTex;
 extern int g_flareQueryIdx;
 extern int g_flareFrame;
@@ -34,7 +34,7 @@ void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (v
                                  g_rsQueuedTab, g_rsValueTab };
 // RwXbDrawWithState (0x1D7D50, RW, cdecl): native in lensflare.rwshader.nogl.cpp (an IL copy got
 // inlined into FlushFlareB once FlushFlareA was added, match_m13).
-// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_flareCorners, g_flareTex, g_flareTex2, g_flareArg
+// esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_flareCorners, g_sunBlobTexture, g_flareSkyTexture, g_flareTexture
 void *volatile harness_escape[] = { &g_flareVerts, &g_flareSunTex, &g_flareQueryIdx, &g_flareFrame };
 
 // ---- 0x33130 (FlushFlareA) stand-ins and data ----
@@ -153,9 +153,9 @@ __declspec(noinline) void RwXbSetRenderStateOOL(unsigned state, unsigned value) 
     g_oolSink = state;
     OolSink(0, value);
 }
-// 0x313A0 BlurSlotSet: the matched body (slot ECX, id ESI, value EDI).
+// 0x313A0 SetCarStageState: the matched body (slot ECX, id ESI, value EDI).
 int g_blurSlotQueued[256], g_blurSlotValue[256], g_blurSlotCount[4], g_blurSlotList[256];
-extern inline void BlurSlotSet(int slot, int id, int value)     // h1f: clobber-all in the game: 0x33130 50 -> 33, 0x33740 389 -> 356
+extern inline void SetCarStageState(int slot, int id, int value)     // h1f: clobber-all in the game: 0x33130 50 -> 33, 0x33740 389 -> 356
 {
     if (!g_blurSlotQueued[slot + id * 4]) {
         int n = g_blurSlotCount[slot];

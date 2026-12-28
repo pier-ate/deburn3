@@ -32,20 +32,20 @@ extern const CFeIdPair kFeKeyRight;     // 0x00397404 (4,14)
 extern const CFeIdPair kFeKey2_11;      // 0x0039740C (2,11)
 
 // A cursor key, drawn by 0xCF820: the box behind it, then the arrow's colour and place and two flags. The box is also read
-// as an SFeScaledText or a CFeImageBox.
+// as an SFeKeyBox or a CFeImageBox.
 struct CFeArrowCell
 {
-    CVec4 colour;                       // +0x00 of the box; g_textCellColour (all zero) = not selected: the usual box colour
+    CVec4 colour;                       // +0x00 of the box; g_keyNotSelectedColour (all zero) = not selected: the usual box colour
     CVec2 pivot;                        // +0x10
     CVec2 size;                         // +0x18
     CVec4 tint;                         // +0x20 colour of the arrow
-    CVec2 arrowScale;                   // +0x30 the middle of the arrow in units of size (0.5, 0.5)
+    CVec2 arrowPivot;                   // +0x30 the middle of the arrow in units of size (0.5, 0.5)
     char  m_38;                         // +0x38 no reader found
     bool  visible;                      // +0x39
-    bool  pointsRight;                  // +0x3A the name is wrong: true = to the left
+    bool  pointsLeft;                   // +0x3A or to the right
 };
 // 0xCF820 (a draw callback, no direct callers; stack args, caller-pop): draws
-// the cell through FeDrawScaledText / DrawFeIconAnchored, then its three-point arrow with
+// the cell through FeDrawKeyBox / DrawFeIconAnchored, then its three-point arrow with
 // Draw2DStrip. The third argument is unused.
 void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const struct CFeIconXform *xf,
                      const CFeArrowCell *cell);
@@ -99,7 +99,7 @@ public:
     enum { ROWS = 5, COLUMNS = 15, KEYS = ROWS * COLUMNS };     // row 0 is the text field, column 0 the button icons
 
     int           m_cursor;             // +0x0C position in m_text
-    CFeIdPair     m_page;               // +0x10 the selected key
+    CFeIdPair     m_selectedKey;               // +0x10 the selected key
     unsigned char m_shift;                 // +0x18 one-shot shift, 0 / 1 (must stay a byte, not a bool)
     bool          m_capsLock;                 // +0x19 caps lock
     bool          m_symbols;                 // +0x1A
@@ -128,7 +128,7 @@ public:
     int           m_allowedTextId;      // +0x3208 the text that holds the characters that may be typed
     int           m_maxLength;          // +0x320C with the terminator: one character less can be typed
     unsigned __int64 m_savedPrompts;    // +0x3210 the button prompts before the keyboard was shown
-    int           m_savedFlagBox;       // +0x3218 and their PADARROW_ arrows
+    int           m_savedArrows;       // +0x3218 and their PADARROW_ arrows
     char          m_pad321C[4];
 };
 typedef char CheckSize_CB3OnScreenKeyboardComponent[sizeof(CB3OnScreenKeyboardComponent) == 0x3220 ? 1 : -1];

@@ -33,10 +33,10 @@ void *volatile g_escapeHeader[] = { g_playerNames, &g_feFade.m_strings.m_next, &
 // (escapeaudit ADDR-TAKEN); escaped per driver, not in screen_standins.h (trades between TUs).
 void *volatile g_esc342Fe[] = { &g_feFade.m_screen, &g_feFade.m_startFlag, &g_feFade.m_timer, &g_feFade.m_phase };
 
-// 0xBCEF0 FeLobbyPageTextId: page=EAX, cdecl. esc189: the matched leaf body (src/frontend/widgets/carousel.cpp)
+// 0xBCEF0 FeVehicleClassTextId: page=EAX, cdecl. esc189: the matched leaf body (src/frontend/widgets/carousel.cpp)
 // + LEAF_CLOBBER (it was an opaque g_ssClob call).
 #include "common/leafclob.h"
-int FeLobbyPageTextId(int page)
+int FeVehicleClassTextId(int page)
 {
     int id;
     switch (page) {
@@ -141,10 +141,10 @@ void CB3CarouselComponent::BeginStepBack() { g_ssSink[1] = (int)this; g_ssClob()
 void CB3CarouselComponent::BeginStepForward() { g_ssSink[3] = (int)this; g_ssClob(); }
 void CB3CarouselComponent::BeginPageBack() { ALIGN_NEED(); g_ssSink[6] = (int)this; g_ssClob(); }
 void CB3CarouselComponent::BeginPageForward() { ALIGN_NEED(); g_ssSink[7] = (int)this; g_ssClob(); }
-// 0xBEB10 SlotIndex: this=ECX, slot=EAX.
+// 0xBEB10 SlotColour: this=ECX, slot=EAX.
 // esc189: kept opaque. The matched leaf body + LEAF_CLOBBER took this=ESI, slot=EDX here (game ECX/EAX):
 // 0x717B0 459->469, 0x71AF0 90->111.
-int CCarouselView::SlotIndex(int slot) { ALIGN_NEED(); g_ssSink[8] = slot; g_ssSink[9] <<= (int)this; g_ssClob(); return g_ssSink[28]; }
+int CCarouselView::SlotColour(int slot) { ALIGN_NEED(); g_ssSink[8] = slot; g_ssSink[9] <<= (int)this; g_ssClob(); return g_ssSink[28]; }
 // 0xBE140 NextColour: this=ECX.
 void CCarouselView::NextColour() { ALIGN_NEED(); g_ssSink[29] <<= (int)this; g_ssClob(); }
 // 0xBCA70 FeVehicleIndexInClass: cdecl, three stack dwords.
@@ -156,7 +156,7 @@ void CB3CarViewComponent::SetCarColour(int v) { CONV_STACK(v); g_ssSink[10] = (i
 // 0xC0020 SetSelection: this=EAX, three stack args, ret 0xC.
 void CB3CarViewComponent::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c); ALIGN_NEED(); g_ssSink[15] = (int)this; g_ssClob(); g_ssSink[0] = (int)id + c; }
 // 0x141400 (this=EAX), 0x142450 (this=ESI).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 void CSfxPlayer::PlayPaint() { char *p = (char *)this; g_ssClob(); g_ssSink[4] = p[1]; g_ssClob(); g_ssSink[5] = p[2]; }
 
 // 0xC1530 / 0xBF860: this=ECX.

@@ -21,7 +21,7 @@ struct CCarouselEntry                   // 12 bytes
 };
 
 // An entry seen from the start of its 12-byte stride (the slot's offset +0xC): how the slot code
-// indexes the list (SlotIndex adds the slot * 12 first and the field offset after).
+// indexes the list (SlotColour adds the slot * 12 first and the field offset after).
 struct CCarouselRow
 {
     char            m_pad00[0x0C];
@@ -48,7 +48,7 @@ struct CCarouselView
     int             m_onlyCar;          // +0x260 the one car to show, -1 = all
 
     // 0xBEB10 (this=ECX, slot=EAX): the colour of a slot's car, modulo the number it has (0 while the class changes).
-    int SlotIndex(int slot);
+    int SlotColour(int slot);
     // 0xBEA70 (this=ECX, slot=EAX): the car id of a slot (0 when out of range).
     unsigned __int64 SlotCar(int slot);
     // 0xBE140 (this=ECX): the next colour of the selected car, of the colours it has (at most 6).

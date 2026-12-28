@@ -1,4 +1,4 @@
-// Callee stand-ins of FeTitleApplyStyle (0xC8CD0) for src/frontend/widgets/heading.cpp (own file: hudwidget.h's
+// Callee stand-ins of FeTitleShowWinner (0xC8CD0) for src/frontend/widgets/heading.cpp (own file: hudwidget.h's
 // CFont clashes with eatrax.h, which the driver pulls in).
 #include "hud/hudwidget.h"
 #include "hud/timerwidget.h"

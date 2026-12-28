@@ -51,7 +51,7 @@ void CB3MoviePage::Update()
     case PHASE_SHOW: {
         fader.m_active = false;
         fader.Close();
-        int texture = g_feFade.m_texDict.m_textureId;
+        int texture = g_feFade.m_texDict.m_rootNode;
         int layer = g_widgetMgr.m_background.m_layer;
         int lowerLayer = g_widgetMgr.m_background.m_layer + 1;
         int upperLayer = g_widgetMgr.m_background.m_layer + 2;

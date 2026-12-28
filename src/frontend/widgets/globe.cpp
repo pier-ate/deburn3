@@ -33,7 +33,7 @@
 #include "cg1/unicode.h"
 #include "assets/events.h"
 #include "assets/trackregion.h"          // EventTrackRegion (Prepare)
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "game/savegame.h"
 #include "game/b3game.h"
 #include "frontend/feicons.h"
@@ -172,7 +172,7 @@ bool CB3GlobeComponent::Prepare(int sel)
     m_active = true;
     m_0B = false;
     SProfileRecord *profile;
-    int parent = g_feFade.m_texDict.m_textureId;
+    int parent = g_feFade.m_texDict.m_rootNode;
     m_sprite = g_feFade.m_texDict.Alloc(parent, m_layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {
@@ -310,7 +310,7 @@ bool CB3GlobeComponent::Show()
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    m_sprite = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_textureId, layer);
+    m_sprite = g_feFade.m_texDict.Alloc(g_feFade.m_texDict.m_rootNode, layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {
             g_memoryManager.m_globeData.busy = 2;
@@ -530,7 +530,7 @@ static __forceinline void SetGlobePos(CVec4 &p, float x, float y, float z)
 void CB3GlobeComponent::UpdateFrame(int arg)
 {
     float dt = *(float *)&arg;
-    int parent = g_feFade.m_texDict.m_textureId;
+    int parent = g_feFade.m_texDict.m_rootNode;
     if (!m_sprite) {
         m_sprite = g_feFade.m_texDict.Alloc(parent, m_layer);
         if (!InitGlobeSprite(m_sprite)) {

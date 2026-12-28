@@ -8,6 +8,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dllcmp  # noqa: E402
+import harness  # noqa: E402
 import subscan  # noqa: E402
 import tuscore  # noqa: E402
 
@@ -48,6 +49,34 @@ def test_locate_and_pick():
         assert False, 'expected LookupError'
     except LookupError:
         pass
+
+
+def test_failed_build():
+    """A file that does not compile leaves no old DLL to score: tuscore.py says so and ends with an error."""
+    def broken(case, flags, obj):
+        raise harness.BuildError('case.cpp\nx.cpp(3) : error C2065: \'y\' : undeclared identifier\nmore\n')
+
+    def stop(f, *a):
+        try:
+            f(*a)
+        except SystemExit as e:
+            return str(e.code)
+        assert False, 'expected SystemExit'
+
+    old = harness.compile_obj
+    harness.compile_obj = broken
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            for n in ('case.dll', 'case.map'):
+                open(os.path.join(d, n), 'w').close()
+            assert 'C2065' in stop(harness.build, ['x.cpp'], '', d)
+            assert os.listdir(d) == [harness.BUILD_ERROR]
+            said = stop(tuscore.main, ['x.cpp', d])
+            assert 'does not build' in said and 'error C2065' in said
+        with tempfile.TemporaryDirectory() as d:
+            assert 'no dll/map' in stop(tuscore.main, ['x.cpp', d])
+    finally:
+        harness.compile_obj = old
 
 
 def test_objects():

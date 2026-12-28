@@ -22,7 +22,7 @@ struct SOnlineListEntry1                // 0x48 bytes
     int   m_crashEventLo;                         // +0x08
     int   m_crashEventHi;                         // +0x0C
     char name[0x20];                    // +0x10
-    int  m_kind;                          // +0x30 the game mode, CB3OnlineGameOptionsPage::EMode; MODE_NONE = an empty row
+    int  m_gameMode;                          // +0x30 the game mode, CB3OnlineGameOptionsPage::EMode; MODE_NONE = an empty row
     int  m_numPlayers;                          // +0x34 (the largest value seen)
     int  m_maxPlayers;                          // +0x38
     int  m_gameId;                          // +0x3C
@@ -87,7 +87,7 @@ public:
     STableTrack       m_colTracks[COLS];            // +0x1310
     STableCell        m_cells[1 + ROWS][COLS];      // +0x134C row 0 = the captions
     char              m_password[0x20]; // +0x15A4
-    char              m_hostName[0x20]; // +0x15C4 the name of the game chosen on another screen ("" = none)
+    char              m_wantedGameName[0x20]; // +0x15C4 the name of the game chosen on another screen ("" = none)
     SOnlineListEntry1 m_listA[ROWS];    // +0x15E8 filled by the lobby callback
     SOnlineListEntry1 m_listB[ROWS];    // +0x1870 the entries shown
     CFeListPos        m_cursor;         // +0x1AF8
@@ -96,7 +96,7 @@ public:
     int               m_first;          // +0x1B04 number of the first game shown
     int               m_count;          // +0x1B08 number of entries of m_listA
     int               m_numShown;       // +0x1B0C number of games in m_listB
-    int               m_hostGameId;     // +0x1B10 the game chosen on another screen
+    int               m_wantedGameId;     // +0x1B10 the game chosen on another screen
     bool              m_listChanged;    // +0x1B14 the callback has filled m_listA
     char              m_state;          // +0x1B15 EState
 };

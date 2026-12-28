@@ -56,7 +56,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
     return true;        // esc618: the game ends `mov al,1`
 }
 // 0x141440: this=EAX, calls out.
-void CSfxPlayer::PlaySelect() { g_e63Sink[3] = m_enabled; g_e63Clob(); }
+void CSfxPlayer::PlaySelect() { g_e63Sink[3] = m_inGame; g_e63Clob(); }
 // 0x17370 (this=ECX, leaf).
 bool CB3Game::IsInSeries() { return (int)current == g_e63Sink[4]; }
 // 0x104720: this=EAX, calls out.

@@ -40,7 +40,7 @@ struct CFeHeapLayer                     // 0x10 bytes
 struct CFeTexDict
 {
     // 0x1C6850: takes a free sprite node from a layer's heap and returns its payload (node+8);
-    // `parent` (in practice m_textureId) is stored at +0x38 of the node (this=ECX, layer=EAX,
+    // `parent` (in practice m_rootNode) is stored at +0x38 of the node (this=ECX, layer=EAX,
     // parent on the stack, ret 4). The parameters must stay in this order, and it must be called directly, not
     // through a wrapper with another order.
     struct CFeSpriteDef *Alloc(int parent, int layer);
@@ -68,9 +68,9 @@ struct CFeTexDict
     }
 
     char          m_pad00[0x14];
-    // +0x14 (0x557A34): the frontend's texture id, the `parent` every widget passes to Alloc. Must stay a
+    // +0x14 (0x557A34): the front end's root node, the `parent` every widget passes to Alloc. Must stay a
     // member, not a global of its own.
-    int           m_textureId;
+    int           m_rootNode;
     char          m_pad18[0x14];
     CFeHeapLayer *m_layers;             // +0x2C (0x557A4C)
 };
@@ -168,7 +168,7 @@ struct CFeFade
 
     CVec4 colour;                      // +0x000 the normal item colour
     CVec4 m_selected;                   // +0x010 the selected item
-    CVec4 m_highlight;                  // +0x020 the normal colour at an alpha of 0.4: a disabled item, an arrow at the end of a list
+    CVec4 m_dimmed;                  // +0x020 the normal colour at an alpha of 0.4: a disabled item, an arrow at the end of a list
     CVec4 m_colour30;                   // +0x030
     CVec4 m_text;                       // +0x040
     CVec4 m_text2;                      // +0x050

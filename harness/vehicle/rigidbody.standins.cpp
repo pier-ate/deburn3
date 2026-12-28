@@ -29,8 +29,8 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 
 
 // 0x40AE0 (ret 4).
-void __stdcall NormaliseLook(CMatrix *m) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(m); g_escape = m; g_clob(3); }
-PIN_FUNC(NormaliseLook);
+void __stdcall InvertRigid(CMatrix *m) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(m); g_escape = m; g_clob(3); }
+PIN_FUNC(InvertRigid);
 
 // 0x109EA0: this=ECX, aligned frame.
 void CVehicleBaseView::CollideWithWorld()

@@ -73,7 +73,7 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop
     g_sk[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 // 0x141400 (this=EAX).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_ssClob(); }
 // Stand-ins for the callees of 0x8D020 (p383_fron).
 #include "assets/idlist.h"
 #include "../../../src/cg1/valuedb/cgsid.cpp"

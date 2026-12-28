@@ -58,7 +58,7 @@ struct CSparkPool
     const SFxSparkDef *config;              // +0xE110
     void         *texture;                  // +0xE114: bound to stage 3 while drawing
     char          _padE118[0xE11C - 0xE118];
-    float         fadeHeight;               // +0xE11C the four from its settings
+    float         fadeDistance;               // +0xE11C the four from its settings
     DWORD         pointSize;                // +0xE120 (float bits, for D3DRS_POINTSIZE)
     int           next;                     // +0xE124 the next spark to write
     int           count;                    // +0xE128 from its settings

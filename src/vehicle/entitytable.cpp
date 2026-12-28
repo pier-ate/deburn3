@@ -840,7 +840,7 @@ void CEntityTable::InitRacerSlot(CRacer *racer, int index)
     look->row[1] = pose.row[1];
     look->row[2] = pose.row[2];
     look->row[3] = pose.row[3];
-    NormaliseLook(look);
+    InvertRigid(look);
     ((CPlayerCar *)vehicle)->ResetOnTrack(0, 0);
     slot->model = ((CB3CollidingBody *)slot->obj)->m_matrix;
     slot->box = &((CVehicle *)slot->obj)->m_boxMax;
@@ -1049,7 +1049,7 @@ void __stdcall LooseObjectTrafficResponse(void *world, CSlotContact *pair)
     c.hullA = (CDebugShape *)carA->m_hull;
     c.matrixB = *slotB->model;
     c.invMatrixB = *slotB->model;
-    NormaliseLook(&c.invMatrixB);
+    InvertRigid(&c.invMatrixB);
     CDebugShape *hull = 0;
     if (slotB->type == SLOTTYPE_TRAFFIC) {
         if (slotB->obj->body)
@@ -1200,7 +1200,7 @@ void __stdcall VehicleTrafficResponse(void *world, CSlotContact *pair)
     c.hullA = (CDebugShape *)&car->m_hullStorage;
     c.matrixB = *pair->b->model;
     c.invMatrixB = *pair->b->model;
-    NormaliseLook(&c.invMatrixB);
+    InvertRigid(&c.invMatrixB);
     c.hullB = pair->b->GetShape();
     c.flag = 1;
     bool canCrash = GenerateContactsCall(&c) && g_collideTable[slotB->Category()][pair->a->Category()];
@@ -1977,7 +1977,7 @@ bool __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
     CMatrix *snap = &carp->m_ownDef.m;
     *CAR->m_matrix = *snap;
     CAR->m_invMatrix = *snap;
-    NormaliseLook(&CAR->m_invMatrix);
+    InvertRigid(&CAR->m_invMatrix);
     SetTrafficMassAndSuspension(carp, &g_vehicleStats[old->m_modelIndex]);
     CAR->SetRealisticMomentsOfInertia();
     CAR->m_comHeight = (CAR->m_boxMax.y - CAR->m_boxMin.y) * 0.3f;

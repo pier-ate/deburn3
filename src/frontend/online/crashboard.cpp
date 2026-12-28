@@ -86,7 +86,7 @@ enum { COL_CAPTION, COL_PLAYER, COL_TOTAL, COL_PLAYER_2 };
 // Its rows. The last one has only the total of both players.
 enum { ROW_NAME, ROW_CRASH_SCORE, ROW_BONUS, ROW_MULTIPLIER, ROW_SCORE, ROW_CARS_TOTALED, ROW_COMBINED_SCORE, BOARD_ROWS };
 
-static inline void SetTitleText(const unsigned short *help)
+static inline void SetHelpLine(const unsigned short *help)
 {
     CONV_ALIGN_OBJ();
     g_widgetMgr.m_helpBar.SetText(help, 1, 0, 140.0f);   // (the 140 is read at 0x395D54, carstatbars.cpp's constant)
@@ -111,9 +111,9 @@ void CB3OnlineCrashResultsPage::Update()
         if (g_game.current && g_game.current->mode) {
             CB3StageLogic *mode = g_game.current->mode;
             const unsigned short *help = mode->GetResultsPageString();
-            if (m_shownTitle != help) {
-                m_shownTitle = help;
-                SetTitleText(help);
+            if (m_shownHelp != help) {
+                m_shownHelp = help;
+                SetHelpLine(help);
             }
         }
     }
@@ -165,14 +165,14 @@ extern CFeTextRecord g_feBoardRecords[9][5];         // 0x0056C850
 // The cell of the total of both players.
 #define g_boardTotalRecord (g_feBoardRecords[ROW_COMBINED_SCORE][COL_TOTAL])         // 0x0056D250 (its record)
 #define g_boardTotalText (g_feBoardTexts[ROW_COMBINED_SCORE][COL_TOTAL])         // 0x004682E8 (its text buffer)
-extern struct SFeStep g_feBoardCells[][5];  // 0x00467760
+extern struct SFeBoardCell g_feBoardCells[][5];  // 0x00467760
 #define g_boardTotalCell (g_feBoardCells[ROW_COMBINED_SCORE][COL_TOTAL])  // 0x004678E0
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);                    // 0x1C3DB0 (callback; only its address is stored)
 void FeGetCellTextSizeA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850 (callback; only its address is stored)
 
 // The board's cell and step tables (same layouts as src/frontend/screens/boardinput.cpp).
-// g_feBoardCells 0x00467760 (SFeStep[9][5]), g_feBoardTracks 0x00467980: frontend/online/boardinput.h
+// g_feBoardCells 0x00467760 (SFeBoardCell[9][5]), g_feBoardTracks 0x00467980: frontend/online/boardinput.h
 extern CFeTextRecord g_feBoardRecords[9][5];                         // 0x0056C850
 extern char g_feBoardBars[16];                                    // 0x00467738
 void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
@@ -539,7 +539,7 @@ done:
 // ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
 #include "core/startvalue.h"
 // The table's cells and rows, used by the other online score tables too.
-SFeCell g_feBoardTracks[14];                                 // 0x00467980
+SFeBoardTrack g_feBoardTracks[14];                                 // 0x00467980
 UTF16 g_feBoardTexts[9][5][35];                             // 0x00467A28
 extern char g_feBoardWorkText[];
 char g_feBoardWorkText[72];                                    // 0x00468678

@@ -1,6 +1,5 @@
-// The box for a code of four characters at the online sign-in (g_widgetMgr+0x7634), probably the pass code of Xbox Live. The
-// first two functions are in truth those of the scrolling text box (CB3PageTextComponent, scrolltext.cpp): every caller
-// passes g_widgetMgr.m_pageText, whose text is where this class has m_panel and whose bar is where it has m_extra.
+// The box for a code of four characters at the online sign-in (g_widgetMgr+0x7634), probably the pass code of Xbox Live. Also
+// the last two functions of the scrolling text box, CB3PageTextComponent (the others are in scrolltext.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -33,19 +32,19 @@
 
 // FUNCTION: 0x000d06b0
 // Takes the bar of the scrolling text box away.
-void CB3PassCodeComponent::FreeExtra()
+void CB3PageTextComponent::RemoveBar()
 {
-    if (m_extra) {
-        g_feFade.m_texDict.Free(m_layer + 1, m_extra);
-        m_extra = 0;
+    if (m_cursor) {
+        g_feFade.m_texDict.Free(m_layer + 1, m_cursor);
+        m_cursor = 0;
     }
 }
 
 // FUNCTION: 0x000d06d0
 // How many lines the text of the scrolling text box has; a line is 27 pixels high.
-int CB3PassCodeComponent::NumRows()
+int CB3PageTextComponent::NumTextLines()
 {
-    return (int)ceil(m_panel->size.y * (1.0f / 27.0f));
+    return (int)ceil(m_text->size.y * (1.0f / 27.0f));
 }
 
 // FUNCTION: 0x000d06f0
@@ -54,7 +53,7 @@ bool CB3PassCodeComponent::Init()
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
 
     CFeSpriteDef *panel = g_feFade.m_texDict.Alloc(root, layer);
     m_panel = panel;

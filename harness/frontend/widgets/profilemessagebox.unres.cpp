@@ -9,4 +9,4 @@ static void (*volatile g_u38Clob)();
 #include "../../../src/frontend/render/panelexsprite.cpp"
 
 // 0x141400: this=EAX (as harness/frontend/online/creategame.drv.cpp).
-void CSfxPlayer::PlayVertical() { m_enabled = false; g_u38Clob(); }
+void CSfxPlayer::PlayVertical() { m_inGame = false; g_u38Clob(); }

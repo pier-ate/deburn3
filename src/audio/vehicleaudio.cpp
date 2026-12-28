@@ -1,5 +1,5 @@
 // The sounds of a racer's car: gear changes, boost, the horn, and the skid layers of its wheels
-// (CEngineLayers), with their tuning values.
+// (CSkidLayers), with their tuning values.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -55,11 +55,11 @@ const float krLoopMixCentre     = 1.0f;
 const float krLoopMixSub        = 0.39f;
 const float krLoopMixRearLeft   = 1.0f;
 const float krLoopMixRearRight  = 1.0f;
-const float krTunedVolumeScale  = 0.625f;
+const float krBoostLoopSurroundScale  = 0.625f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants389(float r) { return r * krSpeedVolumeLow + r * krSpeedVolumeHigh + r * krSpeedPitchLow + r * krSpeedPitchHigh; }
-// Explicit zeros in the game's order. g_numVehicleCfgs must be defined in this file: CEngineLayers::Clear (0x13B480) differs otherwise.
+// Explicit zeros in the game's order. g_numVehicleCfgs must be defined in this file: CSkidLayers::Clear (0x13B480) differs otherwise.
 int g_numVehicleCfgs = 0;                                       // 0x004A1DC0
 bool g_surroundTuned = false;                                   // 0x004A1DC4
 bool g_boostVolumesRegistered = false;                          // 0x004A1DC5
@@ -84,7 +84,7 @@ struct CEngineWheelSurface {
     unsigned short kind : 8;            // +0xB0 surface kind
 };
 
-extern CEngineLayerCfg g_engineLayerCfg[3];              // 0x003EC108
+extern CSkidLayerCfg g_skidLayerCfg[3];              // 0x003EC108
 
 
 // FUNCTION: 0x00136c50
@@ -100,7 +100,7 @@ void CVehicleAudio::UpdateGearSound(CRacer *racer)
         params.m_x = r->Position().x;
         params.m_y = r->Position().y;
         params.m_z = r->Position().z;
-        params.m_priority = 4;
+        params.m_group = 4;
         m_gearVoice = g_soundMgr.m_player.Play(&params);
         if (m_gearVoice) {
             m_gearVoice->SetMixLevels(1.0f, 1.0f, 0.0f, 0.0f, 0.708f, 0.708f, 1);
@@ -172,10 +172,10 @@ void CVehicleAudio::ResetState()
 // Releases a looping voice without clearing the owner's pointer (the stores come later).
 static inline void StopLoop(CSfxVoice *v)
 {
-    RwSoundStop(v->sound, 0);
-    RwSoundSetCallback(v->sound, 0);
+    RwSoundPlay(v->sound, 0);
+    RwSoundSetWave(v->sound, 0);
     v->active = false;
-    v->level = 0.0f;
+    v->startDelay = 0.0f;
     v->flags &= 1;
 }
 
@@ -198,7 +198,7 @@ bool CVehicleSound::Init(CgsID id, int racerSlot)
     self->m_bc = 0;
     self->m_boostInReady = true;
     if (g_soundMgr.m_surround && !g_surroundTuned) {
-        g_boostLoopVolume = g_boostLoopVolume * krTunedVolumeScale;
+        g_boostLoopVolume = g_boostLoopVolume * krBoostLoopSurroundScale;
         g_surroundTuned = true;
     }
     CSfxVoice *voice = self->m_boostFireVoice;
@@ -255,7 +255,7 @@ void CVehicleAudio::FindConfig(CgsID id)
             continue;
         CVehicleAudioCfg *cfg = g_vehicleCfgs + i;
         m_cfg = i + g_vehicleCfgs;
-        cfg->m_decel.m_minRise = -100.0f;       // the game's own -100.0f constant (0x3B1748), not -kHundred
+        cfg->m_decel.m_maxFallStep = -100.0f;       // the game's own -100.0f constant (0x3B1748), not -kHundred
         cfg->m_decel.m_maxRise = kHundred;
         cfg->m_decel.m_trigger = -100.0f;
         cfg->m_decel.m_maxFall = -1000.0f;
@@ -347,7 +347,7 @@ void __stdcall StartBoostSound(CVehicleAudio *va, CRacer *racer)
         if (g_replayPlaying == 1)
             return;
         va->m_boostFade = 0.0f;
-        params.m_priority = 1;
+        params.m_group = 1;
         params.m_volume = 0.0f;
         params.m_looped = true;
         params.m_sound = va->m_boostLoopSound;
@@ -390,7 +390,7 @@ void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
         if (level > va->m_boostInGain)
             level = va->m_boostInGain;
         g_engineDuckTime = g_worldTime + kTenth;
-        params.m_priority = 1;
+        params.m_group = 1;
         float sml, mid, big;
         if (level < krLevelQuarter) {
             float t = level * 3.3333332008785725;     // the game's own double (0x3B1D60), not 10/3
@@ -443,7 +443,7 @@ void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
         va->m_boostInGain = 0.0f;
     } else if (r->progress.kind == RACERKIND_NETWORK) {
         if (va->m_boostInReady) {
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_volume = g_aiBoostInVolume;
             g_soundMgr.m_player.Play(&params);
             va->m_boostInReady = false;
@@ -485,7 +485,7 @@ void CRacerSound::StopBoostSound(CVehicleAudio *va)
     } else {
         params.m_volume = g_aiBoostOutVolume;
     }
-    params.m_priority = 1;
+    params.m_group = 1;
     params.m_looped = false;
     va->m_boostOutVoice = (CSfxVoice *)g_soundMgr.m_player.Play(&params);
     if (va->m_boostOutVoice)
@@ -585,7 +585,7 @@ void CVehicleAudio::UpdateHorn(CVehicleAudio *va, CRacer *racer)
         params.m_y = r->Position().y;
         params.m_z = r->Position().z;
         if (!va->m_hornVoice) {
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_looped = true;
             params.m_volume = 0.0f;
             params.m_sound = va->m_hornSound;
@@ -611,8 +611,8 @@ const char *g_soundSurfaceCfg = "../export/ValueDB/Sound/Surface.cfg";  // 0x003
 const char *g_soundSurfaceGroup[10] = { "None", "Tarmac", "Offline Tarmac", "Gravel", "Pavement", "Snow",
                                         "Offline Gravel", "Metal", "Wood", "Concrete" };
 // Tuning scales of the per-racer sound update (0x003EC0C0..0x003EC0D8).
-float g_vehicleSoundTwoPlayerSelf = 0.65f;          // 0x003EC0C0 volume scale in split screen: of the car with the bank of high detail, and of the others
-float g_vehicleSoundTwoPlayerOther = 1.0f;          // 0x003EC0C4
+float g_vehicleSoundTwoPlayerHighDetail = 0.65f;          // 0x003EC0C0 volume scale in split screen: of the car with the bank of high detail, and of the others
+float g_vehicleSoundTwoPlayerLowDetail = 1.0f;          // 0x003EC0C4
 float g_vehicleSoundMasterScale = 0.88f;            // 0x003EC0C8 applied to the master gain after its ValueDB load
 float g_vehicleSoundCfgVolume = 1.0f;               // 0x003EC0CC scales the config volume at cfg+0x24
 float g_vehicleSoundSpeedLow = 0.6f;                // 0x003EC0D0 low speed bound as a fraction of the car's top speed
@@ -706,7 +706,7 @@ void CVehicleAudioSet::Init()
         ((CVehicleAudio *)a)->ResetState();
         if (g_aiCarSoundMonitorId == -1)
             g_aiCarSoundMonitorId = 0;
-        CVoice **v = (CVoice **)a->m_bassVoices;
+        CVoice **v = (CVoice **)a->m_flightVoices;
         a->m_bank = 0;
         v[0] = 0;
         v[1] = 0;
@@ -732,8 +732,8 @@ void CVehicleAudioSet::Init()
     RegisterFloatInline("End Volume", g_soundMiscGroup, &g_vehicleSoundLayerMin, g_soundMiscCfg);
     RegisterFloatInline("Race Car Master Gain", g_soundMiscGroup, &g_vehicleSoundCfgVolume, g_soundMiscCfg);
     g_vehicleSoundCfgVolume = g_vehicleSoundMasterScale * g_vehicleSoundCfgVolume;
-    RegisterFloatInline("High Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerSelf, g_soundMiscCfg);
-    RegisterFloatInline("Low Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerOther, g_soundMiscCfg);
+    RegisterFloatInline("High Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerHighDetail, g_soundMiscCfg);
+    RegisterFloatInline("Low Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerLowDetail, g_soundMiscCfg);
 
     // Curve 0 (the tarmac voices 0 and 1 of UpdateRoadNoise); the surfaces go in the order of the groups' registration, not of the row.
     REG_C0(REG_ROW_INL, 0, 0);
@@ -838,7 +838,7 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
                     p.layer = (f + 0.5f) * p.layer;
                 }
                 if (g_raceState.numLocal > 1)
-                    p.volume = (slot->m_isHighDetail == 1 ? g_vehicleSoundTwoPlayerSelf : g_vehicleSoundTwoPlayerOther) * p.volume;
+                    p.volume = (slot->m_isHighDetail == 1 ? g_vehicleSoundTwoPlayerHighDetail : g_vehicleSoundTwoPlayerLowDetail) * p.volume;
             }
             slot->Update((CEngineAudioSource *)g_raceState.racers[i], p.volume, p.load, p.layer);
         }
@@ -846,14 +846,14 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
 }
 
 // The three layer blocks are 0x48 bytes apart from 0x003EC108; the tuned floats start at +8 of each.
-#define LCF(base, k) ((float *)g_engineLayerCfg + (base) + (k))
+#define LCF(base, k) ((float *)g_skidLayerCfg + (base) + (k))
 #define SKID_INL(name, gi, var) RegisterFloatInline(name, g_skidGroup[gi], var, g_skidCfg)
 
 // FUNCTION: 0x0013b480
 // Empties the skid layers (voices, sounds, bank), restarts the sample-start generator and, the first time, registers
 // the skid-layer tuning (Sound/Skids.cfg) with the ValueDB. The first 43 registrations are expanded inline.
 // The clearing loops must walk a pointer: memset and index loops give other code.
-void CEngineLayers::Clear()
+void CSkidLayers::Clear()
 {
     CSfxVoice **voice = m_voices;
     for (int n = 6; n != 0; n--)
@@ -867,10 +867,10 @@ void CEngineLayers::Clear()
     if (g_skidTuned)
         return;
 
-    SKID_INL("Maximum Slip", 0, &g_slipLimitHi);
-    SKID_INL("Maximum Spin", 0, &g_slipLimitLo);
-    SKID_INL("Emitter Distance AT", 0, &g_layerScaleA);
-    SKID_INL("Emitter Distance RIGHT", 0, &g_layerScaleB);
+    SKID_INL("Maximum Slip", 0, &g_maxSlip);
+    SKID_INL("Maximum Spin", 0, &g_maxSpin);
+    SKID_INL("Emitter Distance AT", 0, &g_skidEmitterForward);
+    SKID_INL("Emitter Distance RIGHT", 0, &g_skidEmitterSide);
     SKID_INL("SlipSpin Lag Min", 0, &g_slipRateLo);
     SKID_INL("SlipSpin Lag Max", 0, &g_slipRateHi);
     SKID_INL("Wheel Mode 'Driving' Multipler", 0, &g_wheelSlipScale[0]);
@@ -880,9 +880,9 @@ void CEngineLayers::Clear()
     SKID_INL("Wheel Mode 'Skid' Multipler", 0, &g_wheelSlipScale[4]);
     SKID_INL("Wheel Mode 'LockUp' Multipler", 0, &g_wheelSlipScale[5]);
     SKID_INL("Wheel Mode 'OutOfControl' Multipler", 0, &g_wheelSlipScale[6]);
-    SKID_INL("Left Pitch Offset", 0, &g_layerPitchBase[0]);
-    SKID_INL("Right Pitch Offset", 0, &g_layerPitchBase[1]);
-    SKID_INL("Crash Volume Multipler", 0, &g_humanLayerScale);
+    SKID_INL("Left Pitch Offset", 0, &g_skidPitchOffset[0]);
+    SKID_INL("Right Pitch Offset", 0, &g_skidPitchOffset[1]);
+    SKID_INL("Crash Volume Multipler", 0, &g_skidCrashVolumeScale);
     SKID_INL("Slip Speed Multipler", 0, &g_slipPositiveScale);
 
     // Sample 1: curve points of the slip and spin volume (group 1) and frequency (group 2).
@@ -968,7 +968,7 @@ static inline CSfxVoice *AllocVoice()
 // FUNCTION: 0x0013dbc0
 // Loads the generic bank, takes six voices and looks up the three layer sounds. Must stay: cfg and sound counted up in
 // statements of their own, and the state cleared by two loops that walk a pointer (not memset).
-bool CEngineLayers::Load()
+bool CSkidLayers::Load()
 {
     CONV_STACK_THIS();
     if (!m_bank) {
@@ -983,7 +983,7 @@ bool CEngineLayers::Load()
     }
     if (!m_sounds[0]) {
         CSound **sound = m_sounds;
-        const CEngineLayerCfg *cfg = g_engineLayerCfg;
+        const CSkidLayerCfg *cfg = g_skidLayerCfg;
         for (int n = 3; n != 0; n--) {
             *sound = FindBankSound(m_bank, &cfg->id, 0);
             cfg++;
@@ -1002,7 +1002,7 @@ bool CEngineLayers::Load()
 // FUNCTION: 0x0013dca0
 // The tyre sounds of a car: the wheels of the left and of the right side each sound from a place 3 m to that side. The
 // two side products (the same vector, to the left) must be taken into vectors of their own first.
-void CEngineLayers::Update(const CRacer *racer)
+void CSkidLayers::Update(const CRacer *racer)
 {
     const CRacer *r = racer;
     bool isLocalPlayer = r->progress.kind == RACERKIND_PLAYER;
@@ -1011,20 +1011,20 @@ void CEngineLayers::Update(const CRacer *racer)
     const void *wheels[2][2] = { { &car->m_wheels[1], &car->m_wheels[car->m_numWheels - 1] },
                                  { &car->m_wheels[0], &car->m_wheels[car->m_numWheels - 2] } };
     CVec4 pos[2];
-    CVec4 toLeft = r->Left() * g_layerScaleB;
-    CVec4 offRight = r->Left() * g_layerScaleB;     // taken off
-    pos[0] = Vec4Add(Vec4Add(r->Position(), toLeft), r->At() * g_layerScaleA);
-    pos[1] = Vec4Add(Vec4Sub(r->Position(), offRight), r->At() * g_layerScaleA);
-    UpdateLayerGroup(wheels[0], this, car->m_speed, &m_voices[0], &pos[0], 1, m_slip, r->progress.crashing, isLocalPlayer, car->m_gearbox.m_gear == -1);
-    UpdateLayerGroup(wheels[1], this, car->m_speed, &m_voices[3], &pos[1], 0, &m_slip[2], r->progress.crashing, isLocalPlayer, car->m_gearbox.m_gear == -1);
+    CVec4 toLeft = r->Left() * g_skidEmitterSide;
+    CVec4 offRight = r->Left() * g_skidEmitterSide;     // taken off
+    pos[0] = Vec4Add(Vec4Add(r->Position(), toLeft), r->At() * g_skidEmitterForward);
+    pos[1] = Vec4Add(Vec4Sub(r->Position(), offRight), r->At() * g_skidEmitterForward);
+    UpdateSkidSide(wheels[0], this, car->m_speed, &m_voices[0], &pos[0], 1, m_slip, r->progress.crashing, isLocalPlayer, car->m_gearbox.m_gear == -1);
+    UpdateSkidSide(wheels[1], this, car->m_speed, &m_voices[3], &pos[1], 0, &m_slip[2], r->progress.crashing, isLocalPlayer, car->m_gearbox.m_gear == -1);
 }
 
 // A point of the one-segment piecewise-linear curves that SideVolume and SidePitch look up at `level`.
 struct SLayerCurvePt { float x, y; };
-// The curves of one slip direction: volume, and one pitch curve per row (m_row is always 0). CEngineLayerCfg::m_cfg holds two:
+// The curves of one slip direction: volume, and one pitch curve per row (m_row is always 0). CSkidLayerCfg::m_cfg holds two:
 // "Slip", the car is faster than the wheel, and "Spin", the wheel is faster than the car.
 struct SLayerSide { SLayerCurvePt vol[2]; SLayerCurvePt pitch[1][2]; };
-struct SLayerCfgSides { CgsID id; SLayerSide side[2]; };        // slip, spin: CEngineLayerCfg with its curves typed (TODO: merge the two)
+struct SLayerCfgSides { CgsID id; SLayerSide side[2]; };        // slip, spin: CSkidLayerCfg with its curves typed (TODO: merge the two)
 static __forceinline float LayerClamp(float v, float lo, float hi)
 {
     if (lo > v)
@@ -1034,18 +1034,18 @@ static __forceinline float LayerClamp(float v, float lo, float hi)
     return v;
 }
 
-// Limits a wheel's slip to [-g_slipLimitLo, g_slipLimitHi].
+// Limits a wheel's slip to [-g_maxSpin, g_maxSlip].
 static __forceinline void SlipClamp(float &v)
 {
     if (v > 0.0f) {
-        if (v > g_slipLimitHi)
-            v = g_slipLimitHi;
+        if (v > g_maxSlip)
+            v = g_maxSlip;
     } else {
         float t = 0.0f - v;
         if (t < 0.0f)
             t = 0.0f;
-        else if (t > g_slipLimitLo)
-            t = g_slipLimitLo;
+        else if (t > g_maxSpin)
+            t = g_maxSpin;
         v = 0.0f - t;
     }
 }
@@ -1100,7 +1100,7 @@ static __forceinline float SlipWithSign(float v, float signedSpeed)
     return v;
 }
 
-// One step of the layers' additive generator (CEngineLayers::m_randA / m_randB).
+// One step of the layers' additive generator (CSkidLayers::m_randA / m_randB).
 struct SLayerRand { int a, b; };
 static __forceinline int LayerRandStep(SLayerRand *r)
 {
@@ -1112,10 +1112,10 @@ static __forceinline int LayerRandStep(SLayerRand *r)
 // FUNCTION: 0x0013de10
 // The skid sounds of the wheels of one side: the wheels' smoothed slip (only on hard ground, half as much on some
 // surfaces) makes a level, three layers turn it into volume and pitch curves and start, retune or stop their voice.
-// crashing = the racer is crashing (quieter by g_humanLayerScale), reversing = in reverse gear.
+// crashing = the racer is crashing (quieter by g_skidCrashVolumeScale), reversing = in reverse gear.
 // Most of the odd forms here (small helpers, results in locals of their own, calls repeated in each arm) are needed for
 // the bytes.
-void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers, float speed, CSfxVoice **voices,
+void __stdcall UpdateSkidSide(const void *const *wheels, CSkidLayers *layers, float speed, CSfxVoice **voices,
                                 const CVec4 *pos, unsigned char side, float *state, bool crashing,
                                 bool isLocalPlayer, bool reversing)
 {
@@ -1155,16 +1155,16 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         level += weight * v;
     }
     SlipClamp(level);
-    const SLayerCfgSides *cfg = (const SLayerCfgSides *)g_engineLayerCfg;
+    const SLayerCfgSides *cfg = (const SLayerCfgSides *)g_skidLayerCfg;
     for (int i = 0; i < 3; i++, cfg++) {
         // Must start from side[1].
         const SLayerSide *spinCurves = &cfg->side[1];
         const SLayerSide *slipCurves = spinCurves - 1;
         CSoundParams params;
         if (isLocalPlayer)
-            params.m_priority = 5;
+            params.m_group = 5;
         else
-            params.m_priority = 7;
+            params.m_group = 7;
         float rate = (float)layers->m_sounds[i]->m_data->m_sampleRate;
         int u = (side + i) ? 0 : 3;
         float vol, pitch;
@@ -1190,9 +1190,9 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
             float f = SidePitch(spinCurves, row, level);
             pitch = f + rate;
         }
-        float freq = (side ? g_layerPitchBase[0] : g_layerPitchBase[1]) + pitch;
+        float freq = (side ? g_skidPitchOffset[0] : g_skidPitchOffset[1]) + pitch;
         if (crashing)
-            vol = g_humanLayerScale * vol;
+            vol = g_skidCrashVolumeScale * vol;
         params.m_frequency = freq;
         params.m_volume = vol;
         SetLayerPos(params, *pos);
@@ -1201,10 +1201,10 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
         if (kNearZero >= av) {
             if (((CVoice *)voices[i])->IsPlaying()) {
                 CSfxVoice *sv = voices[i];
-                RwSoundStop(sv->sound, 0);
-                RwSoundSetCallback(sv->sound, 0);
+                RwSoundPlay(sv->sound, 0);
+                RwSoundSetWave(sv->sound, 0);
                 sv->active = false;
-                sv->level = 0.0f;
+                sv->startDelay = 0.0f;
                 sv->flags &= 1;
             }
         } else {
@@ -1224,24 +1224,24 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, CEngineLayers *layers
 
 // FUNCTION: 0x0013e4f0
 // Stops every layer voice (this on the stack) and drops the bank.
-void CEngineLayers::Stop()
+void CSkidLayers::Stop()
 {
     CONV_STACK_THIS();
     if (m_voices[0]) {
         for (int i = 0; i < 6; i++) {
             if (((CVoice *)m_voices[i])->IsPlaying()) {
                 CSfxVoice *v = m_voices[i];
-                RwSoundStop(v->sound, 0);
-                RwSoundSetCallback(v->sound, 0);
+                RwSoundPlay(v->sound, 0);
+                RwSoundSetWave(v->sound, 0);
                 v->active = false;
-                v->level = 0.0f;
+                v->startDelay = 0.0f;
                 v->flags &= 1;
             }
             CSfxVoice *v = m_voices[i];
-            RwSoundStop(v->sound, 0);
-            RwSoundSetCallback(v->sound, 0);
+            RwSoundPlay(v->sound, 0);
+            RwSoundSetWave(v->sound, 0);
             v->active = false;
-            v->level = 0.0f;
+            v->startDelay = 0.0f;
             v->flags = 0;
             m_voices[i] = 0;
         }
@@ -1258,7 +1258,7 @@ void CEngineLayers::Stop()
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 float g_boostLoopVolume;                              // 0x00479ec0
 const char *g_genericBankPath = "sound\\generic.awd";    // 0x003EC100
-CEngineLayerCfg g_engineLayerCfg[3] = {                  // 0x003EC108
+CSkidLayerCfg g_skidLayerCfg[3] = {                  // 0x003EC108
     { 0x5B568666B7D60000ui64, 0.0f, 0.0f, 5.0f, 0.75f, 2.0f, 100.0f, 7.0f, -2000.0f, 2.0f, 0.0f, 10.0f, 0.5f, 2.0f,
       -100.0f, 7.0f, 100.0f },
     { 0x5B568666BDF08000ui64, 4.0f, 0.0f, 7.0f, 0.95f, 4.0f, 100.0f, 7.0f, -1000.0f, 5.0f, 0.0f, 15.0f, 0.75f, 3.0f,
@@ -1268,14 +1268,14 @@ CEngineLayerCfg g_engineLayerCfg[3] = {                  // 0x003EC108
 };
 float g_slipRateLo = -0.4f;                              // 0x003EC1E0
 float g_slipRateHi = 1.0f;                               // 0x003EC1E4
-float g_humanLayerScale = 0.5f;                          // 0x003EC1E8
+float g_skidCrashVolumeScale = 0.5f;                          // 0x003EC1E8
 float g_wheelSlipScale[7] = { 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f }; // 0x003EC1EC
-float g_layerScaleA = 1.0f;                              // 0x003EC208
-float g_layerScaleB = 3.0f;                              // 0x003EC20C
-float g_layerPitchBase[2] = { 1000.0f, -1000.0f };       // 0x003EC210
+float g_skidEmitterForward = 1.0f;                              // 0x003EC208
+float g_skidEmitterSide = 3.0f;                              // 0x003EC20C
+float g_skidPitchOffset[2] = { 1000.0f, -1000.0f };       // 0x003EC210
 float g_slipPositiveScale = 0.025f;                      // 0x003EC218
-float g_slipLimitHi = 20.0f;                             // 0x003EC21C
-float g_slipLimitLo = 20.0f;                             // 0x003EC220
+float g_maxSlip = 20.0f;                             // 0x003EC21C
+float g_maxSpin = 20.0f;                             // 0x003EC220
 const char *g_soundTurboCfg = "../export/ValueDB/Sound/Turbo.cfg"; // 0x003EC224 (nothing reads these two)
 const char *g_soundTurboGroup = "Sound/Turbo";           // 0x003EC228
 float g_boostOutVolume;                                  // 0x00479EC4

@@ -45,7 +45,7 @@ void CFrameTimer::Init(float stepMs, float maxBehindMs)
     g_fp();
     m_stepTicks = (__int64)stepMs;
     m_maxBehind = (__int64)maxBehindMs;
-    m_pending = -1;
+    m_stepsDone = -1;
     m_bonusFrames = 0;
 }
 

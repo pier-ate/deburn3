@@ -59,10 +59,10 @@ bool CEngineDecel::Init(const char *name)
     CVoice *voice = m_voice;
     if (voice && voice->m_id == m_voiceId) {
         CSfxVoice *v = (CSfxVoice *)voice;
-        RwSoundStop(v->sound, 0);
-        RwSoundSetCallback(v->sound, 0);
+        RwSoundPlay(v->sound, 0);
+        RwSoundSetWave(v->sound, 0);
         v->active = false;
-        v->level = 0.0f;
+        v->startDelay = 0.0f;
         v->flags &= 1;
         m_voice = 0;
     }
@@ -109,7 +109,7 @@ static inline float ClampRise(float value, float lo, float hi)
 
 // FUNCTION: 0x0013e640
 // The turbo's speed follows the engine's while the throttle is down, and goes to 0 without it or in a gear change, at most
-// m_minRise down and m_maxRise up a frame. A bigger fall starts the dump valve (scaled by the fall) and is let through down to
+// m_maxFallStep down and m_maxRise up a frame. A bigger fall starts the dump valve (scaled by the fall) and is let through down to
 // m_maxFall. The level is a smoothstep of that speed between m_fadeStart and m_fadeEnd.
 void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
 {
@@ -136,8 +136,8 @@ void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
         ClampInPlace(change, cfg->m_maxFall, cfg->m_trigger);
         float fallRatio = change / cfg->m_maxFall;
         Start(racer, cfg, m_level * fallRatio);
-    } else if (change < cfg->m_minRise) {
-        change = cfg->m_minRise;
+    } else if (change < cfg->m_maxFallStep) {
+        change = cfg->m_maxFallStep;
     } else if (change >= cfg->m_maxRise) {
         change = cfg->m_maxRise;
     }

@@ -96,7 +96,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 94,src/render/shadow.cpp,0x043D40,0x043DF0,1,176,72,,rendering + effects,low,row 84; goes to src/render/blendmode.cpp; start low 0.35
 95,src/render/shadow.cpp,0x043DF0,0x043EC0,1,199,73,,rendering + effects,low,row 85; goes to src/render/debugtristrip.cpp; start low 0.35
 96,src/track/roaddebug.cpp,0x043EC0,0x043EF0,1,38,74,,rendering + effects,medium,row 86; goes to src/track/shadowconst.cpp; start medium 0.63: header-inline copies start
-97,src/render/shadow.cpp,0x043EF0,0x043FC0,1,199,75,,rendering + effects,low,row 87; goes to src/render/carvertexformat.cpp; start low 0.31
+97,src/render/shadow.cpp,0x043EF0,0x043FC0,1,199,75,,rendering + effects,low,row 87; goes to src/render/debugvertexformat.cpp; start low 0.31
 98,src/render/addspark.cpp,0x043FC0,0x044170,1,426,,,rendering + effects,low,row 88; a file of the game; start low 0.51
 99,src/render/sparkpool.cpp,0x044170,0x044BF0,4,2661,76,,rendering + effects,low,row 89; a file of the game; start low 0.51
 100,src/render/sparks.cpp,0x044BF0,0x0458C0,11,3214,77,,rendering + effects,low,row 90; a file of the game; start low 0.50
@@ -237,7 +237,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 235,src/frontend/screens/saveprofile.cpp,0x07F040,0x080290,10,4597,206,,"frontend screens (offline menus, options, debug cheats)",medium,row 219; a file of the game; start medium 0.87: another vtable class (0x3ABF54)
 236,src/frontend/screens/progress.cpp,0x080290,0x080730,3,1164,207,m:3abf44,"frontend screens (offline menus, options, debug cheats)",medium,row 220; a file of the game; start medium 0.89: another vtable class (0x3ABF44)
 237,src/frontend/screens/records.cpp,0x080730,0x080DE0,4,1677,208,m:3abfb4,"frontend screens (offline menus, options, debug cheats)",high,row 221; a file of the game; start high 0.94: another vtable class (0x3ABFB4)
-238,src/frontend/screens/carviewer.cpp,0x080DE0,0x081090,2,676,209,m:3abf5c,"frontend screens (offline menus, options, debug cheats)",high,row 222; a file of the game; start high 0.94: another vtable class (0x3ABF5C)
+238,src/frontend/screens/rewardscarpage.cpp,0x080DE0,0x081090,2,676,209,m:3abf5c,"frontend screens (offline menus, options, debug cheats)",high,row 222; a file of the game; start high 0.94: another vtable class (0x3ABF5C)
 239,src/frontend/screens/collection.cpp,0x081090,0x0813B0,5,766,210,m:3ac03c,"frontend screens (offline menus, options, debug cheats)",high,row 223; a file of the game; start high 0.95: another vtable class (0x3AC03C)
 240,src/frontend/screens/extrasmenu.cpp,0x0813B0,0x0817D0,3,1030,211,m:3abe9c,"frontend screens (offline menus, options, debug cheats)",high,row 224; a file of the game; start high 0.94: another vtable class (0x3ABE9C)
 241,src/frontend/screens/driverdetails.cpp,0x0817D0,0x0826F0,8,3811,212,m:3abeb4 m:3ac004,"frontend screens (offline menus, options, debug cheats)",high,row 225; a file of the game; start high 0.97: another vtable class (0x3ABEB4)
@@ -291,7 +291,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 289,src/online/trackrankings.cpp,0x0B4650,0x0B4770,1,288,261,,online stats record keys,high,row 274; a file of the game; start high 1.00: another class
 290,src/online/uploadresultsstart.cpp,0x0B4770,0x0B4930,1,434,262,,online stats record keys,high,row 275; a file of the game; start high 1.00: no call or data joins the two sides
 291,src/online/uploadresults.cpp,0x0B4930,0x0B4A90,1,338,263,m:3abe64,online stats record keys,high,row 276; a file of the game; start high 1.00: another vtable class (0x3ABE64); rule: class 0x3ABE64 first part; rows 275 and 279 fixed
-292,src/online/statkeys.cpp,0x0B4A90,0x0B4B10,1,116,264,,online stats record keys,high,row 277; a file of the game; start high 1.00: rule: stat keys; rows 275 and 279 fixed
+292,src/online/lobbyerrorbox.cpp,0x0B4A90,0x0B4B10,1,116,264,,online stats record keys,high,row 277; a file of the game; start high 1.00: rule: stat keys; rows 275 and 279 fixed
 293,src/online/submitranking.cpp,0x0B4B10,0x0B50C0,1,1441,265,,online stats record keys,low,row 278; a file of the game; start low 0.55: another vtable class (0x3ABE64); rule: stat keys; rows 275 and 279 fixed
 294,src/frontend/flow/connectionfailed.cpp,0x0B50C0,0x0B52A0,1,480,266,m:3ac1b0,frontend widgets / presentation,high,row 279; a file of the game; start high 1.00: another vtable class (0x3AC1B0); rule: vtable 0x3AC1B0 belongs to the menu states: the row with highlightfade.h
 295,src/frontend/widgets/gradientbar.cpp,0x0B52A0,0x0B5770,2,1214,,,frontend widgets / presentation,high,row 280; a file of the game; start high 1.00: another class; rule: 2D object with the maths header only
@@ -353,7 +353,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 351,src/frontend/render/iconsprite.cpp,0x0F9240,0x0F9650,3,1017,,,frontend 3D / render helpers,low,row 336; goes to src/frontend/render/listbar.cpp; start low 0.35
 352,src/frontend/render/listbar.cpp,0x0F9650,0x0F9C00,4,1435,322,,frontend 3D / render helpers,low,row 336
 353,src/frontend/render/boxsprite.cpp,0x0F9C00,0x0FA4E0,2,2254,324,,frontend 3D / render helpers,high,row 338; a file of the game; start high 1.00: rule: same
-354,src/frontend/render/metersprite.cpp,0x0FA4E0,0x0FA780,2,658,325,,online game session / networking,high,row 339; a file of the game; start high 1.00: rule: same
+354,src/frontend/render/medalpilesprite.cpp,0x0FA4E0,0x0FA780,2,658,325,,online game session / networking,high,row 339; a file of the game; start high 1.00: rule: same
 355,src/frontend/render/panelsprite.cpp,0x0FA780,0x0FAC70,2,1251,326,,online game session / networking,high,row 340; a file of the game; start high 1.00: rule: same
 356,src/render/radialblur2d.cpp,0x0FAC70,0x0FAD30,1,188,327,,online game session / networking,high,row 341; a file of the game; PS2 B3RadialBlur2dObject.cpp (high); start high 1.00: rule: CB3RadialBlur2dObject by its own
 357,src/frontend/render/panelexsprite.cpp,0x0FAD30,0x0FAE00,1,199,328,,online game session / networking,high,row 342; start high 1.00: rule: same
@@ -374,7 +374,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 372,src/net/snapshothandlers.cpp,0x0FE170,0x0FE320,4,397,,,online game session / networking,low,row 354; goes to src/net/sessionslots.cpp; start low 0.14
 373,src/net/sessionslots.cpp,0x0FE320,0x0FEDB0,14,2595,340,,online game session / networking,low,row 354
 374,src/net/sortplayerids.cpp,0x0FEDB0,0x0FEE80,2,199,,,online game session / networking,low,row 354; goes to src/net/sessionslots.cpp
-375,src/net/votecount.cpp,0x0FEE80,0x0FEEE0,2,77,341,,online game session / networking,low,row 355; a file of the game; start low 0.26
+375,src/net/redteamcount.cpp,0x0FEE80,0x0FEEE0,2,77,341,,online game session / networking,low,row 355; a file of the game; start low 0.26
 376,src/net/recentplayers.cpp,0x0FEEE0,0x0FEFD0,2,217,342,,online game session / networking,low,row 356; a file of the game; start low 0.26
 377,src/net/acosdeg.cpp,0x0FEFD0,0x0FF030,1,94,343,,online game session / networking,low,row 357; start low 0.49: header-inline copies start
 378,src/net/normalisefast.cpp,0x0FF030,0x0FF090,1,88,,,online game session / networking,low,row 357; goes to src/net/acosdeg.cpp
@@ -457,7 +457,7 @@ tu_index,provisional_path,start_va,end_va,n_funcs,code_bytes,xcu_segment,vtables
 455,src/assets/main.cpp,0x156400,0x156510,1,263,399,,asset lists: vehicles + tracks,high,row 414; a file of the game; start high 0.90
 456,src/assets/hull.cpp,0x156510,0x156AB0,1,1425,400,,asset lists: vehicles + tracks,high,row 415; a file of the game; start high 0.98: no call or data joins the two sides
 457,src/assets/skin.cpp,0x156AB0,0x156D50,1,662,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp; start low 0.26: another class
-458,src/assets/skeldebug.cpp,0x156D50,0x156F20,1,460,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp
+458,src/assets/hulldebug.cpp,0x156D50,0x156F20,1,460,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp
 459,src/assets/meshdebug.cpp,0x156F20,0x157190,1,623,,,asset lists: vehicles + tracks,low,row 416; goes to src/assets/vehiclelist.cpp
 460,src/assets/vehiclelist.cpp,0x157190,0x157C20,19,2574,402,,asset lists: vehicles + tracks,low,row 416
 461,src/assets/headlines.cpp,0x157C20,0x157CE0,1,180,403,,asset lists: vehicles + tracks,low,row 417; a file of the game; start low 0.58: no call or data joins the two sides

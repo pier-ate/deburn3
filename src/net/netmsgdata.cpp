@@ -22,11 +22,11 @@
 #include "net/netvoice.h"
 
 // A piece of a block that is too large for one message: the snapshot with the replay of the winner, which goes from one console
-// to all others (gamemodes/onlinemode.cpp). pad14 is the place of the piece in the block.
+// to all others (gamemodes/onlinemode.cpp). offset is the place of the piece in the block.
 struct CNetMsgData : CNetMsgHeader
 {
     int  size;                      // +0x10
-    int  pad14;                     // +0x14
+    int  offset;                     // +0x14
     char data[1];                   // +0x18
 
     bool Receive(void *out);

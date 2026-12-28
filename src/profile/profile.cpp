@@ -31,7 +31,7 @@
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
 #include "assets/events.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "core/conv.h"
 #include "frontend/flowscreens.h"
 #include "game/racers.h"
@@ -783,7 +783,7 @@ static inline int CrashEventSlot(CgsID id)
 }
 // FUNCTION: 0x0001c340
 // Which races (m_eventUnlocked) and crash junctions (m_crashUnlocked) a profile has unlocked, from the rules of the
-// challenges (CChallengeInfo::flags, assets/vehicledb.h). The first pass handles the races, the second the crash junctions
+// challenges (CChallengeInfo::flags, assets/progressiondata.h). The first pass handles the races, the second the crash junctions
 // by the same rules. A later rule overwrites an earlier one.
 // Must stay: one set of variables for both passes, and the arrays cleared by loops.
 void __stdcall EvaluateChallengeUnlocking(SProfileRecord *record)

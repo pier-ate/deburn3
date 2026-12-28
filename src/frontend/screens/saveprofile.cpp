@@ -148,7 +148,7 @@ void CB3MyBurnoutProfileSavePage::Update()
         }
         if (g_game.input.MenuAccept(0)) {
             CB3OnScreenKeyboardComponent &w = g_widgetMgr.m_onScreenKeyboard;
-            w.PressKey(w.m_page);
+            w.PressKey(w.m_selectedKey);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -266,7 +266,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             g_feFade.m_phase = CFeFade::PHASE_BACK;
             if (!g_sfx.m_backStarted) {
                 g_sfx.m_backStarted = true;
-                if (g_sfx.m_enabled)
+                if (g_sfx.m_inGame)
                     g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
                 else
                     g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -685,7 +685,7 @@ void CancelNameEntry(CB3MyBurnoutProfileSavePage *s)
     StartPreSaveCheck();
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
-        if (g_sfx.m_enabled)
+        if (g_sfx.m_inGame)
             g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);

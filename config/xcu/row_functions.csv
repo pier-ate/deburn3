@@ -60,7 +60,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 58,0x02DE40,0x02EB50,5,low,0.57,0.97,B22,no call or data joins the two sides,CB3EATraxDisplay,render/eatrax.cpp:5,,,src/render/eatrax.cpp
 59,0x02EBE0,0x02FFE0,10,low,0.24,0.73,T2,,CGraphicsManager,render/viewsetup.cpp:10,,,src/render/viewsetup.cpp
 60,0x0300A0,0x0300A0,1,medium,0.80,0.70,,no call or data joins the two sides,,render/radialblur.cpp:1,,,src/render/partmode.cpp
-61,0x030120,0x030120,1,low,0.45,0.38,,,SBlurSet,render/radialblur.cpp:1,,,src/render/carmeshrelocate.cpp
+61,0x030120,0x030120,1,low,0.45,0.38,,,SCarMesh,render/radialblur.cpp:1,,,src/render/carmeshrelocate.cpp
 62,0x030150,0x0310F0,5,low,0.50,0.55,W2,,,render/carmodel.cpp:5,,,src/render/carmodel.cpp
 63,0x031330,0x031E70,11,low,0.50,0.51,,header-inline copies start,,render/radialblur.cpp:11,,,src/render/radialblur.cpp
 64,0x032020,0x032580,4,low,0.59,0.79,B6,no call or data joins the two sides,,render/skydome.cpp:4,,,src/render/skydome.cpp
@@ -86,7 +86,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 84,0x043D40,0x043D40,1,low,0.35,0.18,,,,render/shadow.cpp:1,,,src/render/blendmode.cpp
 85,0x043DF0,0x043DF0,1,low,0.35,0.22,,,,render/shadow.cpp:1,,,src/render/debugtristrip.cpp
 86,0x043EC0,0x043EC0,1,medium,0.63,0.24,,header-inline copies start,,track/roaddebug.cpp:1,,,src/track/shadowconst.cpp
-87,0x043EF0,0x043EF0,1,low,0.31,0.26,,,,render/shadow.cpp:1,,,src/render/carvertexformat.cpp
+87,0x043EF0,0x043EF0,1,low,0.31,0.26,,,,render/shadow.cpp:1,,,src/render/debugvertexformat.cpp
 88,0x043FC0,0x043FC0,1,low,0.51,0.26,,,CSparkPool,render/addspark.cpp:1,,,src/render/addspark.cpp
 89,0x044170,0x044A20,4,low,0.51,0.29,,,,render/sparkpool.cpp:4,,,src/render/sparkpool.cpp
 90,0x044BF0,0x0453F0,11,low,0.50,0.58,T1,,CScrapeMgr CScrape,render/sparks.cpp:11,,,src/render/sparks.cpp
@@ -221,7 +221,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 219,0x07F040,0x080270,10,medium,0.87,0.78,,another vtable class (0x3ABF54),0x3ABF54,frontend/screens/saveprofile.cpp:10,,,src/frontend/screens/saveprofile.cpp
 220,0x080290,0x0806D0,3,medium,0.89,0.97,B1,another vtable class (0x3ABF44),0x3ABF44,frontend/screens/progress.cpp:3,,,src/frontend/screens/progress.cpp
 221,0x080730,0x080BD0,4,high,0.94,0.89,,another vtable class (0x3ABFB4),0x3ABFB4 CB3MyBurnoutRewardsCarPage,frontend/screens/records.cpp:4,,,src/frontend/screens/records.cpp
-222,0x080DE0,0x080FF0,2,high,0.94,0.88,,another vtable class (0x3ABF5C),0x3ABF5C,frontend/screens/carviewer.cpp:2,,,src/frontend/screens/carviewer.cpp
+222,0x080DE0,0x080FF0,2,high,0.94,0.88,,another vtable class (0x3ABF5C),0x3ABF5C,frontend/screens/rewardscarpage.cpp:2,,,src/frontend/screens/rewardscarpage.cpp
 223,0x081090,0x081320,5,high,0.95,0.93,,another vtable class (0x3AC03C),0x3AC03C,frontend/screens/collection.cpp:5,,,src/frontend/screens/collection.cpp
 224,0x0813B0,0x0816D0,3,high,0.94,1.00,B1 W5,another vtable class (0x3ABE9C),0x3ABE9C,frontend/screens/extrasmenu.cpp:3,,,src/frontend/screens/extrasmenu.cpp
 225,0x0817D0,0x082350,8,high,0.97,0.98,B1 T1,another vtable class (0x3ABEB4),0x3ABEB4,frontend/screens/driverdetails.cpp:8,,,src/frontend/screens/driverdetails.cpp
@@ -276,7 +276,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 274,0x0B4650,0x0B4650,1,high,1.00,0.97,B1,another class,CB3OnlineTrackRecordsMenuPage,online/trackrankings.cpp:1,,,src/online/trackrankings.cpp
 275,0x0B4770,0x0B4770,1,high,1.00,1.00,B1 W3,no call or data joins the two sides,,online/uploadresultsstart.cpp:1,,,src/online/uploadresultsstart.cpp
 276,0x0B4930,0x0B4930,1,high,1.00,1.00,,another vtable class (0x3ABE64); rule: class 0x3ABE64 first part; rows 275 and 279 fixed,0x3ABE64,online/uploadresults.cpp:1,,,src/online/uploadresults.cpp
-277,0x0B4A90,0x0B4A90,1,high,1.00,0.78,,rule: stat keys; rows 275 and 279 fixed,,online/statkeys.cpp:1,,,src/online/statkeys.cpp
+277,0x0B4A90,0x0B4A90,1,high,1.00,0.78,,rule: stat keys; rows 275 and 279 fixed,,online/lobbyerrorbox.cpp:1,,,src/online/lobbyerrorbox.cpp
 278,0x0B4B10,0x0B4B10,1,low,0.55,0.78,,another vtable class (0x3ABE64); rule: stat keys; rows 275 and 279 fixed,0x3ABE64,online/submitranking.cpp:1,,,src/online/submitranking.cpp
 279,0x0B50C0,0x0B50C0,1,high,1.00,1.00,,another vtable class (0x3AC1B0); rule: vtable 0x3AC1B0 belongs to the menu states: the row with highlightfade.h,0x3AC1B0,frontend/flow/connectionfailed.cpp:1,,,src/frontend/flow/connectionfailed.cpp
 280,0x0B52A0,0x0B53F0,2,high,1.00,1.00,,another class; rule: 2D object with the maths header only,CFeBarSprite,frontend/widgets/gradientbar.cpp:2,,,src/frontend/widgets/gradientbar.cpp
@@ -338,7 +338,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 336,0x0F9240,0x0F9850,7,low,0.35,0.51,B4 W10,,CFeSpriteDef,frontend/render/iconsprite.cpp:3 frontend/render/listbar.cpp:4,,,src/frontend/render/listbar.cpp
 337,,,0,,,,,no function found: constants only or inlined,,,,,
 338,0x0F9C00,0x0F9CE0,2,high,1.00,1.00,B1 W5,rule: same,CFeSpriteDef,frontend/render/boxsprite.cpp:2,,,src/frontend/render/boxsprite.cpp
-339,0x0FA4E0,0x0FA5F0,2,high,1.00,1.00,W4,rule: same,CFeSpriteSetup,frontend/render/metersprite.cpp:2,,,src/frontend/render/metersprite.cpp
+339,0x0FA4E0,0x0FA5F0,2,high,1.00,1.00,W4,rule: same,CFeSpriteSetup,frontend/render/medalpilesprite.cpp:2,,,src/frontend/render/medalpilesprite.cpp
 340,0x0FA780,0x0FA840,2,high,1.00,1.00,B1,rule: same,CFeSpriteSetup,frontend/render/panelsprite.cpp:2,,,src/frontend/render/panelsprite.cpp
 341,0x0FAC70,0x0FAC70,1,high,1.00,1.00,W2,rule: CB3RadialBlur2dObject by its own,,render/radialblur2d.cpp:1,B3RadialBlur2dObject.cpp,high,src/render/radialblur2d.cpp
 342,0x0FAD30,0x0FAE00,2,high,1.00,1.00,B14 W4,rule: same,CFeSpriteSetup,frontend/render/panelexsprite.cpp:1 frontend/render/panelexdraw.cpp:1,,,src/frontend/render/panelexsprite.cpp
@@ -354,7 +354,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 352,0x0FDB40,0x0FDE90,3,low,0.17,0.36,,,,net/joinhandlers.cpp:3,,,src/net/joinhandlers.cpp
 353,0x0FE100,0x0FE100,1,low,0.15,0.31,,,,net/snapshotheaderhandler.cpp:1,,,src/net/snapshotheaderhandler.cpp
 354,0x0FE170,0x0FEDF0,20,low,0.14,0.27,,,CNetSession,net/snapshothandlers.cpp:4 net/sessionslots.cpp:14 net/sortplayerids.cpp:2,,,src/net/sessionslots.cpp
-355,0x0FEE80,0x0FEEA0,2,low,0.26,0.28,,,,net/votecount.cpp:2,,,src/net/votecount.cpp
+355,0x0FEE80,0x0FEEA0,2,low,0.26,0.28,,,,net/redteamcount.cpp:2,,,src/net/redteamcount.cpp
 356,0x0FEEE0,0x0FEF30,2,low,0.26,0.23,,,CRecentPlayers,net/recentplayers.cpp:2,,,src/net/recentplayers.cpp
 357,0x0FEFD0,0x0FF090,3,low,0.49,0.20,,header-inline copies start,CVec4,net/acosdeg.cpp:1 net/normalisefast.cpp:1 net/networkplayer.cpp:1,,,src/net/acosdeg.cpp
 358,0x0FF0E0,0x0FFD20,10,low,0.14,0.16,,another vtable class (0x3B1160); header-inline copies start,CMatrix SObjD0 0x3B1160,net/networkplayer.cpp:10,,,src/net/rotationmaths.cpp
@@ -389,8 +389,8 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 387,0x1357E0,0x135DC0,9,high,0.96,0.77,,another vtable class (0x3AD15C),0x3AD15C,audio/vehicleaudioai.cpp:9,,,src/audio/vehicleaudioai.cpp
 388,0x135F40,0x136610,6,high,0.96,1.00,T3,another vtable class (0x3AD130),0x3AD130,audio/playerengine.cpp:6,,,src/audio/playerengine.cpp
 389,0x136C50,0x13B270,13,low,0.51,0.73,T1,another vtable class (0x3AD130),0x3AD130 CVehicleSound CRacerSound CVehicleAudioSet,audio/vehicleaudio.cpp:13,,,src/audio/vehicleaudio.cpp
-390,0x13B480,0x13DE10,4,low,0.31,0.38,,,CEngineLayers,audio/vehicleaudio.cpp:4,,,src/audio/tyresounds.cpp
-391,0x13E4F0,0x13E4F0,1,low,0.33,0.72,,,CEngineLayers,audio/vehicleaudio.cpp:1,,,src/audio/tyresoundstop.cpp
+390,0x13B480,0x13DE10,4,low,0.31,0.38,,,CSkidLayers,audio/vehicleaudio.cpp:4,,,src/audio/tyresounds.cpp
+391,0x13E4F0,0x13E4F0,1,low,0.33,0.72,,,CSkidLayers,audio/vehicleaudio.cpp:1,,,src/audio/tyresoundstop.cpp
 392,0x13E5B0,0x13E910,4,high,0.90,0.98,T1,another class,CEngineDecel,audio/enginedecel.cpp:4,,,src/audio/enginedecel.cpp
 393,0x13E980,0x13F9C0,9,high,0.98,0.88,B1,another class,CAudioGame CVehicleAudioMgr,audio/audiogame.cpp:9,,,src/audio/audiogame.cpp
 394,0x13FA60,0x13FB30,2,low,0.46,0.58,,another vtable class (0x3AD188),0x3AD188,audio/listener.cpp:2,,,src/audio/listener.cpp
@@ -415,7 +415,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 413,0x155FD0,0x156300,2,medium,0.88,0.94,B1 T1,another class,CProximityAudio,audio/proximityaudio.cpp:2,,,src/audio/proximityaudio.cpp
 414,0x156400,0x156400,1,high,0.90,0.88,,,,assets/main.cpp:1,,,src/assets/main.cpp
 415,0x156510,0x156510,1,high,0.98,1.00,W18,no call or data joins the two sides,CHull,assets/hull.cpp:1,,,src/assets/hull.cpp
-416,0x156AB0,0x157B40,22,low,0.26,0.87,T4,another class,CSkinData CSkeleton CVehicleTables CIdList,assets/skin.cpp:1 assets/skeldebug.cpp:1 assets/meshdebug.cpp:1 assets/vehiclelist.cpp:19,,,src/assets/vehiclelist.cpp
+416,0x156AB0,0x157B40,22,low,0.26,0.87,T4,another class,CSkinData CSkeleton CVehicleTables CIdList,assets/skin.cpp:1 assets/hulldebug.cpp:1 assets/meshdebug.cpp:1 assets/vehiclelist.cpp:19,,,src/assets/vehiclelist.cpp
 417,0x157C20,0x157C20,1,low,0.58,0.63,,no call or data joins the two sides,,assets/headlines.cpp:1,,,src/assets/headlines.cpp
 418,0x157CE0,0x1585F0,14,low,0.58,0.88,T7,no call or data joins the two sides,,assets/events.cpp:14,,,src/assets/events.cpp
 419,0x158610,0x158610,1,high,0.93,0.92,,no call or data joins the two sides,,camera/specialevents.cpp:1,,,src/camera/specialevents.cpp

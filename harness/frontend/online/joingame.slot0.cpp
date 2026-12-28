@@ -70,11 +70,11 @@ int CNetSession::FindFreeSlot()
             return i;
     return -1;
 }
-// 0x1BB020 CLobbyClient::GetNumGamesFound: this=EAX, leaf getter (request+0x18, 0 without a request).
+// 0x1BB020 CLobbyClient::GetNumRoomGames: this=EAX, leaf getter (request+0x18, 0 without a request).
 extern int LobbyRequestGetId(void *request);
-int CLobbyClient::GetNumGamesFound()
+int CLobbyClient::GetNumRoomGames()
 {
-    void *req = m_searchList;              // first use of this: EAX, dead afterwards
+    void *req = m_roomGames;              // first use of this: EAX, dead afterwards
     g_s0Clob();                         // the game's tail-calls the getter: callers keep values in EDI, not ECX
     if (req)
         return LobbyRequestGetId(req);

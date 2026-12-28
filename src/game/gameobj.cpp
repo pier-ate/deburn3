@@ -84,7 +84,7 @@
 #include "game/locks.h"
 #include "frontend/screenload.h"
 #include "app/feloadtask.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "render/water.h"
 #include "render/radialblur.h"
 #include "cg1/viewcamera.h"
@@ -767,7 +767,7 @@ bool CB3Game::LoadStep()
         RaceField<int>(this, 0x2E1E8) = GAMELOAD_PROFILE;
     case GAMELOAD_PROFILE:
         LoadWaterTextures((CTexture **)&g_graphicsManager.m_trailPS + 0x28 / 4);
-        if (!InitGlassOverlay(&g_graphicsManager))
+        if (!InitCarTexturesAndSwitches(&g_graphicsManager))
             return false;
         ResetProfile((SProfileRecord *)g_profileStorage);
         reinterpret_cast<SCurrentProfile *>(g_profileStorage)->MakeCurrent();
@@ -1006,9 +1006,9 @@ void CB3Game::Update()
             {
                 CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(p + 0x2E198);
                 timer->m_mode = 0;
-                timer->m_accum = 0;
+                timer->m_ticksPassed = 0;
                 timer->m_lastCount.QuadPart = 0;
-                timer->m_pending = 0;
+                timer->m_stepsDone = 0;
                 timer->m_lastFrames = 0;
                 timer->m_bonusFrames = 0;
             }
@@ -1074,7 +1074,7 @@ void CB3Game::Update()
     g_eaTraxDisplay.Render();
     RwObjectRelease((int)g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
-    g_graphicsManager.m_currentView2 = 0;
+    g_graphicsManager.m_currentBlurView = 0;
     g_graphicsManager.m_feClearedFlag = false;
     RwCameraSetup((int)g_graphicsManager.m_fullView.camera, 0, 1);
     reinterpret_cast<CB3PlayerCameraManager *>(p + 0x28980)->m_cutThisFrame = false;    // +0x295C6

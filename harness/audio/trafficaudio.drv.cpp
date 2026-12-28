@@ -36,7 +36,7 @@ static volatile int g_slotSink;
 extern const CgsID kFallbackSound;
 extern const CgsID kFallbackSound;
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
-extern int g_activeAmbientSlots;
+extern int g_activeTrains;
 void *volatile harness_escape_slot[] = { &g_crashSceneActive, &g_voiceRecords, &g_freeVoiceList, &g_numFreeVoices};
 static char g_bankObjStorage[0xC8];
 static CVehicleSoundBank *volatile g_bankObj;

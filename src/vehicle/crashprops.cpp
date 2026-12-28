@@ -741,7 +741,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
         {
             CMatrix inv;
             inv = *m;
-            NormaliseLook(&inv);
+            InvertRigid(&inv);
 #pragma inline_depth(0)
             la = TransformPoint(inv, pair->point);
 #pragma inline_depth()
@@ -753,7 +753,7 @@ void CSlotCar::StartRaceCarCrashing(void *table, int contactPair, int slot, int 
             {
                 CMatrix inv;
                 inv = *mb;
-                NormaliseLook(&inv);
+                InvertRigid(&inv);
 #pragma inline_depth(0)
                 lb = TransformPoint(inv, pair->point);
 #pragma inline_depth()

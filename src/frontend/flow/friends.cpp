@@ -122,21 +122,21 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
 
         case CFeFade::RESULT_FRIENDS_GAME:
             if (s->m_sub == SUB_FRIENDS)
-                JOINSCREEN->Prepare(FRIENDSLIST->m_hostName, FRIENDSLIST->m_sessionId,
+                JOINSCREEN->Prepare(FRIENDSLIST->m_gameName, FRIENDSLIST->m_roomId,
                                     FRIENDSLIST->m_joinPassword, FRIENDSLIST->m_gameId);
             s->m_sub = SUB_JOINING;
             break;
 
         case CFeFade::RESULT_FRIENDS_LOBBY:
             if (s->m_sub == SUB_FRIENDS)
-                LOBBYLIST->Activate(FRIENDSLIST->m_sessionId, true);
+                LOBBYLIST->Activate(FRIENDSLIST->m_roomId, true);
             s->m_sub = SUB_LOBBIES;
             break;
 
         case CFeFade::RESULT_PLAYER_STATS:
             if (s->m_sub == SUB_FRIENDS) {
                 s->m_returnSub = SUB_FRIENDS;
-                OnlineListOpenOn(&g_screenMgr.m_onlinePlayerStats, FRIENDSLIST->m_friendName);
+                OpenPlayerStats(&g_screenMgr.m_onlinePlayerStats, FRIENDSLIST->m_friendName);
             }
             s->m_sub = SUB_STATISTICS;
             break;
@@ -155,7 +155,7 @@ void CB3OnlineBuddiesState::OnMessage(int msg, int a, int b, int c)
         case CFeFade::RESULT_KEYBOARD_LEFT:
             switch (s->m_sub) {
             case SUB_MESSAGE:
-                MSGSCREEN->CancelWait();
+                MSGSCREEN->CloseKeyboard();
                 break;
             case SUB_FRIENDS:
                 FRIENDSLIST->OnKeyboardCancel();

@@ -202,7 +202,7 @@ static __forceinline bool BuildPromptText(CB3TextComponent *w, const CVec2 *text
 {
     w->m_active = true;
     w->m_0B = false;
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
     g_feTextBoxParams.font = g_graphicsManager.m_font;
     g_feTextBoxParams.lineGap = 1.0f;
@@ -219,7 +219,7 @@ static __forceinline bool ShowPromptBox(CB3TextComponent *w, int flags, const CV
                                         const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
                                         const unsigned short *text, float height)
 {
-    int root = g_feFade.m_texDict.m_textureId;
+    int root = g_feFade.m_texDict.m_rootNode;
     bool ok = BuildPromptText(w, textPos, textPivot, text, height, size->x, 3, 0);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)NewSprite(root, w->m_layer);
     w->m_panel = panel;
@@ -275,7 +275,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
     // selected, centred labels.
     CB3ScrollVSelectComponent *w = &g_widgetMgr.m_scrollVSelect;
     CFeListPos *list = (CFeListPos *)&m_pos;
-    int tex = g_feFade.m_texDict.m_textureId;
+    int tex = g_feFade.m_texDict.m_rootNode;
     w->m_active = true;
     float width = krMenuPageRightEdge - 30.0f - 64.0f;
     w->m_0B = false;
@@ -305,7 +305,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
     colour = g_feFade.colour;
     float y = (float)(w->m_rows - 1) * krRowPitch * 0.0f + w->m_top - krVSelectScrollArrowOffset;
     if (w->m_list->pos == 0)
-        colour = g_feFade.m_highlight;
+        colour = g_feFade.m_dimmed;
     SetImageHere((CFeSprite *)w->m_upArrow, CVec2(w->m_arrowX, y), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour, g_feSharedIconTextures[0], &g_iconRects[13].uv0, &g_iconRects[13].uv1, 0);
     CVec4 colour2;
@@ -314,7 +314,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
     float y2 = (float)(w->m_rows - 1) * krRowPitch + w->m_top;
     y2 += krVSelectScrollArrowOffset;
     if (w->m_list->pos == w->m_list->count - 1)
-        colour2 = g_feFade.m_highlight;
+        colour2 = g_feFade.m_dimmed;
     SetImageHere((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f),
                  CVec2(17.0f, 9.0f), &colour2, g_feSharedIconTextures[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
     w->m_bar = NewSprite(tex, layer);
@@ -328,7 +328,7 @@ bool CB3OnlineDupNameMenuPage::Activate(bool newAccount, bool personaExists)
         ShowPromptBox(&g_widgetMgr.m_text, 3, &kCaptionPosition, &kCaptionPivot, &kPanelAnchor, &g_nameEntryPanelPivot, &kPanelSize,
                       g_textBank->strings[TEXT_ACCOUNT_NAME_EXISTS], krMessageTextHeight);
     m_state = STATE_LIST;
-    m_flag = newAccount;
+    m_newAccount = newAccount;
     g_widgetMgr.m_onScreenKeyboard.Prepare();
     return true;
 }
@@ -392,7 +392,7 @@ void CB3OnlineDupNameMenuPage::Update()
             return;
         }
         if (g_game.input.MenuAccept(0)) {
-            w.PressKey(w.m_page);
+            w.PressKey(w.m_selectedKey);
             g_sfx.PlayKbSelect();
             return;
         }
@@ -433,7 +433,7 @@ void CB3OnlineDupNameMenuPage::Update()
         }
         if (g_game.input.MenuBack(0)) {
             g_sfx.PlayKbDelete();
-            CloseCursor();
+            CloseKeyboard();
         }
         return;
     }
@@ -502,7 +502,7 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
         FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_ACCOUNT_NAME_INVALID], ANSWER_OK, false);
         return;
     }
-    if (m_flag) {
+    if (m_newAccount) {
         CB3OnlineCreateAccountState *form = &g_menuFlow.m_onlineCreateAccount;
         _snprintf(born, 9, "%4d%02d%02d", form->m_year, form->m_month, form->m_day);
         *(short *)gender = form->m_male ? 0x4D : 0x46;       // 'M' or 'F'; must be ints
@@ -524,9 +524,9 @@ void CB3OnlineDupNameMenuPage::ConfirmName()
     FeSetPrompt(MSGBOX_TEXT, g_textBank->strings[TEXT_SIGNING_IN_TO_EA_DOTS], ANSWER_NONE, false);
 }
 
-// FUNCTION: 0x00092140 ?CloseCursor@CB3OnlineDupNameMenuPage@@
+// FUNCTION: 0x00092140 ?CloseKeyboard@CB3OnlineDupNameMenuPage@@
 // Closes the keyboard. Called by Update and the flow state (0x6CC60).
-void CB3OnlineDupNameMenuPage::CloseCursor()
+void CB3OnlineDupNameMenuPage::CloseKeyboard()
 {
     if (m_state == STATE_KEYBOARD) {
         m_state = STATE_LIST;

@@ -2,7 +2,7 @@
 // concatenation, the track/vehicle index lookups and the .rdata text-id tables.
 #include "frontend/online/lobbypage.h"
 #include "cg1/wstring.h"
-#include "assets/vehicledb.h"
+#include "assets/progressiondata.h"
 #include "assets/events.h"
 #include "common/conv.h"
 

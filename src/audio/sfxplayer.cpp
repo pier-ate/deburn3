@@ -136,7 +136,7 @@ void CSfxPlayer::Init()
 // switching first releases the other one and fails, so the caller retries next frame.
 bool CSfxPlayer::LoadBanks(bool inGame)
 {
-    m_enabled = inGame;
+    m_inGame = inGame;
     m_busy = 0;
     m_satNavDelay = 0;
     m_countBusy = 0;
@@ -177,7 +177,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
     m_cooldown = 0;
     m_shuntCooldown = 0;
     m_verticalStarted = false;
-    m_started = false;
+    m_selectStarted = false;
     m_backStarted = false;
     m_lastPlayers = -1;
     return true;
@@ -239,7 +239,7 @@ void CSfxPlayer::Update()
         }
     }
     m_verticalStarted = false;
-    m_started = false;
+    m_selectStarted = false;
     m_backStarted = false;
     if (g_session == &g_frontEnd && g_menuFlow.m_current) {
         struct Id { unsigned lo, hi; };
@@ -285,7 +285,7 @@ void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
     params.m_pos.x = pos.x;
     params.m_pos.y = pos.y;
-    params.m_priority = 2;
+    params.m_group = 2;
     params.m_pos.z = pos.z;
     if (human)
         g_engineDuckTime = g_worldTime + kPoint06;
@@ -318,7 +318,7 @@ void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
     g_engineDuckTime = g_worldTime + kPoint06;
     params.m_pos.x = pos.x;
     params.m_pos.y = pos.y;
-    params.m_priority = 2;
+    params.m_group = 2;
     params.m_pos.z = pos.z;
     if (human)
         params.m_volume = params.m_volume * krQuietCueVolume;
@@ -516,7 +516,7 @@ void CSfxPlayer::PlayBoostGain()
     if (params.m_sound) {
         params.m_volume = g_boostGainVolume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-        params.m_priority = 1;
+        params.m_group = 1;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
             voice->flags37 |= VOICEF_NO_SLOWDOWN;
@@ -536,7 +536,7 @@ void CSfxPlayer::PlayBoostLoss()
     if (params.m_sound) {
         params.m_volume = g_boostLossVolume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-        params.m_priority = 1;
+        params.m_group = 1;
         CVoice *voice = g_soundMgr.m_player.Play(&params);
         if (voice)
             voice->flags37 |= VOICEF_NO_SLOWDOWN;
@@ -567,7 +567,7 @@ void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool onVo
         params.m_volume = volume;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * pitch;
         params.m_startDelay = delay;
-        params.m_priority = 1;
+        params.m_group = 1;
         if (onVoice) {
             CVoice *voice = g_soundMgr.m_player.Play(&params);
             if (voice)
@@ -654,7 +654,7 @@ void CSfxPlayer::PlayVertical()
 {
     if (!m_verticalStarted) {
         m_verticalStarted = true;
-        if (m_enabled)
+        if (m_inGame)
             SfxPlayInline(m_gameBank, SOUND_VERTICAL, 0.6f, 1.0f, true, 0.0f);    // VERTICAL
         else
             SfxPlayInline(m_frontEndBank, SOUND_VERTICAL, 0.6f, 1.0f, false, 0.0f);
@@ -664,9 +664,9 @@ void CSfxPlayer::PlayVertical()
 // FUNCTION: 0x00141440
 void CSfxPlayer::PlaySelect()
 {
-    if (!m_started) {
-        m_started = true;
-        if (m_enabled)
+    if (!m_selectStarted) {
+        m_selectStarted = true;
+        if (m_inGame)
             SfxPlayInline(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);    // SELECT
         else
             SfxPlayInline(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -678,7 +678,7 @@ void CSfxPlayer::PlayBack()
 {
     if (!m_backStarted) {
         m_backStarted = true;
-        if (m_enabled)
+        if (m_inGame)
             SfxPlayInline(m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);    // BACK
         else
             SfxPlayInline(m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);
@@ -826,7 +826,7 @@ void PlayFlash()
         params.m_volume = 1.0f;
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
         params.m_startDelay = 0.0f;
-        params.m_priority = 1;
+        params.m_group = 1;
         CVoice *voice = g_soundMgr.m_player.PlayOnStream(&params);
         if (voice)
             voice->flags31 |= VOICEF_NO_SLOWDOWN;
@@ -845,7 +845,7 @@ void CSfxPlayer::StartSpeakerTest()
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_looped = true;
             params.m_pan = -1.0f;
             m_testVoiceA = g_soundMgr.m_player.Play(&params);
@@ -857,7 +857,7 @@ void CSfxPlayer::StartSpeakerTest()
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_looped = true;
             params.m_pan = 1.0f;
             m_testVoiceB = g_soundMgr.m_player.Play(&params);
@@ -877,7 +877,7 @@ void CSfxPlayer::StartEffectsTest()
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_looped = true;
             const CVec4 &pos = g_playerCar->m_matrix->row[3];
             params.m_x = pos.x;
@@ -895,7 +895,7 @@ void CSfxPlayer::StartEffectsTest()
         if (params.m_sound) {
             params.m_volume = 1.0f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_looped = true;
             const CVec4 &pos = g_playerCar->m_matrix->row[3];
             params.m_x = pos.x;
@@ -922,7 +922,7 @@ void CSfxPlayer::PlayTallySwoosh(float volume, float pitch)
 }
 
 // FUNCTION: 0x00141ff0
-void CSfxPlayer::PlayCountLoop()
+void CSfxPlayer::PlayTallyCount()
 {
     if (!m_busy) {
         Play(0, SOUND_COUNT, 0.6f, 1.0f, true, 0.0f);
@@ -942,7 +942,7 @@ void CSfxVoiceOwner::PlayStart()
         params.m_volume = 0.25f;        // 0x3B1730
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
         params.m_startSample = g_audioRandom.Int() % 80000;
-        params.m_priority = 1;
+        params.m_group = 1;
         voice = g_soundMgr.m_player.Play(&params);
         if (voice)
             voice->flags37 |= VOICEF_NO_SLOWDOWN;
@@ -960,7 +960,7 @@ void CSfxPlayer::PlayIntro()
         if (params.m_sound) {
             params.m_volume = 0.5f;
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-            params.m_priority = 1;
+            params.m_group = 1;
             params.m_pan = -1.0f;
             g_soundMgr.m_player.Play(&params);
         }

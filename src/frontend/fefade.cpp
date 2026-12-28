@@ -118,7 +118,7 @@ void CFeFade::Init()
     m_widgets = 0;
     m_startFlag = false;
     SetColour(m_selected, 212.0f, 231.0f, 255.0f, 1.0f);
-    SetColour(m_highlight, 175.0f, 210.0f, 255.0f, 0.4f);
+    SetColour(m_dimmed, 175.0f, 210.0f, 255.0f, 0.4f);
     SetColour(m_colour30, 88.0f, 147.0f, 180.0f, 1.0f);
     SetColour(m_text, 193.0f, 239.0f, 255.0f, 1.0f);
     SetColour(m_text2, 36.0f, 62.0f, 78.0f, 1.0f);
@@ -161,7 +161,7 @@ bool HudLoadSignTextures();             // 0x4DD00 (src/hud/hudsigns.cpp; the re
 bool CFeFade::Restart()
 {
     ((CHudView *)&m_texDict)->Reset();
-    CGt2dFrame *root = (CGt2dFrame *)m_texDict.m_textureId;
+    CGt2dFrame *root = (CGt2dFrame *)m_texDict.m_rootNode;
     root->pos.x = 0.0f;
     root->pos.y = 0.0f;
     root->size.x = 1.0f;
@@ -242,7 +242,7 @@ void CFeFade::Update()
     float height = (float)(g_graphicsManager.m_displayHeight - g_graphicsManager.m_safeAreaTop * 2);
     float dt = g_timeStep;
     CVec2 scale(width * krMenuTotalWidth * 2.44140625e-6f, height * krLayoutSizeY * 4.3402778e-6f);
-    ((CGt2dFrame *)m_texDict.m_textureId)->size = scale;
+    ((CGt2dFrame *)m_texDict.m_rootNode)->size = scale;
     // ONLY-MATCHING: reached through a byte pointer, not as members.
     char *self = (char *)this;
     float &timer = *(float *)(self + offsetof(CFeFade, m_timer));
@@ -375,9 +375,9 @@ void FeStartScreenForward(CFeFade *fade, int result, bool flag)
     fade->m_phase = CFeFade::PHASE_FORWARD;
     if (result < CFeFade::RESULT_BACK)
         fade->m_pad = g_game.input.acceptPad;
-    if (!g_sfx.m_started) {
-        g_sfx.m_started = true;
-        if (g_sfx.m_enabled)
+    if (!g_sfx.m_selectStarted) {
+        g_sfx.m_selectStarted = true;
+        if (g_sfx.m_inGame)
             g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(0, SOUND_SELECT, 0.4f, 1.0f, false, 0.0f);
@@ -397,7 +397,7 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
         fade->m_pad = g_game.input.acceptPad;
     if (!g_sfx.m_backStarted) {
         g_sfx.m_backStarted = true;
-        if (g_sfx.m_enabled)
+        if (g_sfx.m_inGame)
             g_sfx.Play(g_sfx.m_gameBank, SOUND_BACK, 0.2f, 1.0f, true, 0.0f);
         else
             g_sfx.Play(g_sfx.m_frontEndBank, SOUND_BACK, 0.2f, 1.0f, false, 0.0f);

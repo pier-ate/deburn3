@@ -31,9 +31,9 @@ extern CFlareVertex g_flareVerts[4];    // 0x004D9240
 struct CFlareQuadVertex { float x, y, z; unsigned int colour; float u, v; CFlareQuadVertex() {} };  // the constructor must stay, as above
 extern CFlareQuadVertex g_flareQuad[4];  // 0x004D9198
 #define g_flareCorners IN_OBJECT(g_flareQuad, 0x10, CFlareCorner (*)[4])  // 0x004D91A8
-extern C2DTexture  *g_flareTex;         // 0x0045D128 (texture drawn by FlushFlareA)
-extern int          g_flareArg;         // 0x0045D138
-extern void        *g_flareTex2;        // 0x0045D164
+extern C2DTexture  *g_sunBlobTexture;         // 0x0045D128 (texture drawn by FlushFlareA)
+extern int          g_flareTexture;         // 0x0045D138
+extern void        *g_flareSkyTexture;        // 0x0045D164
 extern CTexture    *g_flareSunTex;      // 0x0045D184 ("envmapsun")
 extern int          g_flareQueryIdx;    // 0x0045D174
 extern int          g_flareFrame;       // 0x0045D18C

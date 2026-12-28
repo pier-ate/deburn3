@@ -53,7 +53,7 @@
 
 extern const char kCameraCfgDir[] = "../Export/ValueDB/Camera/";    // 0x003A15DC
 
-int FindCrashEventIndex(CgsID id);         // 0x00157720 (include/assets/vehicledb.h)
+int FindCrashEventIndex(CgsID id);         // 0x00157720 (include/assets/progressiondata.h)
 #define g_tourEvent IN_OBJECT(g_eventRequest, 0x140, CgsID *)  // 0x00463C30 (include/frontend/online/lobbypage.h)
 extern int g_cameraBuffer;          // 0x0047A134
 #define g_trackDataTables IN_OBJECT(g_world, 0x12b764, int (*)[10])  // 0x0073A164
@@ -542,7 +542,7 @@ bool IsCameraInVehicle(const CVec4 &pos, int slot)
             box[1] = body->m_boxB;
             CMatrix m;
             m = drv->m_matrix;
-            NormaliseLook(&m);
+            InvertRigid(&m);
             CVec4 lp = TransformPointInl(m, pos);
             if (InBox(lp, box[0], box[1]))
                 return true;

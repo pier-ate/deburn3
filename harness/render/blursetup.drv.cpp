@@ -60,7 +60,7 @@ bool CB3PlayerCameraManager::TestFlag(int bit) const
 }
 static void (*volatile g_fp)();
 static void *volatile g_normEscape;
-void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
+void __stdcall InvertRigid(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
 // esc305: not escaped (game never takes the address, stores it directly; tools/escapeaudit.py DIRECT-RW): g_blurDir
 void *volatile harness_escape[] = { &g_blurOne, &g_audioTime, &g_worldTime, &g_raceState, g_playerFlowsStorage };
 extern "C" __declspec(dllexport) bool HarnessBlur(SBlurParams *p, int player)

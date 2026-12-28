@@ -105,7 +105,7 @@ inline void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pit
     params.m_y = pos.y;
     params.m_z = pos.z;
     params.m_looped = false;
-    params.m_priority = 10;
+    params.m_group = 10;
     params.m_maxDistance = 64.0f;
     params.m_sound = g_soundMgr.m_banks.FindSound(&kStaticPassSound, 1);
     params.m_frequency = (pitch * krWhooshPitchSpread + 0.8f) * params.m_sound->m_data->m_sampleRate;

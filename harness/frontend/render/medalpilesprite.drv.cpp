@@ -1,4 +1,4 @@
-// Harness driver for src/frontend/render/metersprite.cpp (shaped like render/panelexsprite's driver).
+// Harness driver for src/frontend/render/medalpilesprite.cpp (shaped like render/panelexsprite's driver).
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include "frontend/barsprites.h"
 #include "cg1/twod.h"

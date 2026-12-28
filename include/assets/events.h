@@ -62,7 +62,7 @@ extern int          g_courseEventCount[kNumCourses];    // 0x0047A088
 #define CGSID_POW40_5 102400000ui64
 #define CGSID_POW40_7 163840000000ui64
 
-int        EventText(int event);                          // 0x00157C20 (eax)
+int        CrashEventHelpTextId(int event);                          // 0x00157C20 (eax)
 void       CountCourseEvents();                         // 0x00157CE0
 int        FindEvent(CgsID id);                         // 0x00157E60 (cdecl)
 struct CChallengeInfo;

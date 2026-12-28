@@ -58,13 +58,13 @@ public:
 
 // 0xADFE0: opens the statistics of the player `name` (UTF-8): `screen` = CB3OnlinePlayerStatsPage, g_screenMgr+0xBDA0. All on the
 // stack (ret 8). Returns true.
-bool __stdcall OnlineListOpenOn(void *screen, const char *name);
+bool __stdcall OpenPlayerStats(void *screen, const char *name);
 
 // 0xB0460: opens the leaderboard screen g_screenMgr+0x6E40 on `board` (0 to 8), for some with a track or crash junction
 // (`place`). All on the stack (ret 0x10).
 bool __stdcall PrepareRecordsDisplayPage(void *screen, int board, CgsID place);   // returns true
 
 // 0xAB850: g_screenMgr+0xD020 (CB3OnlinePlayersMenuPage) activation (this EAX, no stack arguments).
-bool OnlineFriendsActivate(void *screen);       // returns true
+bool OnlinePlayersActivate(void *screen);       // returns true
 
 #endif

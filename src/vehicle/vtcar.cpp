@@ -149,7 +149,7 @@ void SetCarMatrix(CB3CollidingBody *car, const CMatrix *m)
 {
     *car->m_matrix = *m;
     car->m_invMatrix = *m;
-    NormaliseLook(&car->m_invMatrix);
+    InvertRigid(&car->m_invMatrix);
 }
 
 // v * m (v's w ignored).
