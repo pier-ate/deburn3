@@ -14,7 +14,7 @@
 #include "render/graphicsmgr.h"
 
 class CViewCamera;
-struct CModelBlurState { char pad00[0x18]; bool m_blur; };
+struct SModelDrawState { char pad00[0x18]; bool m_blur; };
 struct SModelBlurLights;
 
 static void (*volatile g_fpR)();
@@ -24,7 +24,7 @@ static void *volatile g_pR;
 
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[2])  // 0x007397C8
 extern char g_blurSlotTable[];  // 0x004D6C90
-#define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, CModelBlurState *)  // 0x004D6C90
+#define g_modelBlurState IN_OBJECT(g_blurSlotTable, 0, SModelDrawState *)  // 0x004D6C90
 extern float g_trafficDrawDist2;                         // 0x0060E944
 CVec4 g_axisX;                                    // 0x004175F0
 CVec4 g_axisY;                                    // 0x00417600
@@ -130,7 +130,7 @@ void SetupModelBlur(SModelBlurLights *s)
 void ResetBlurDeviceState() { g_fpR(); }
 
 // 0x303D0: lod=EAX, three stack args, ret 0xC.
-void __stdcall DrawModelAtLod(CModelBlurState *state, CMatrix *placement, void *block, int lod)
+void __stdcall DrawModelAtLod(SModelDrawState *state, CMatrix *placement, void *block, int lod)
 {
     ALIGN_NEED();
     g_sR = lod;

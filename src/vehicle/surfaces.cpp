@@ -47,6 +47,7 @@ const float krNearContactSq = 256.0f;
 #include "render/water.h"
 #include "vehicle/netsnapshot.h"
 #include "vehicle/carentity.h"
+#include "vehicle/vehiclemodelset.h"    // CStartPlace
 #include "vehicle/crashprops.h"
 #include "world/trafficlight.h"
 #include "gamemodes/modec.h"
@@ -923,54 +924,42 @@ void CEntityTable::AddCrashedCar(CCrashCar *car)
     slotCount += 1;
 }
 
-// What 0x111230 reads of a racer: the pose it copies (+0x1798), its kind (+0x1920) and slot (+0x19BC).
-struct CRacerPoseView
-{
-    char            pad0000[0x1798];
-    CMatrix       **m_pose;             // +0x1798
-    char            pad179C[0x1920 - 0x179C];
-    int             m_kind;             // +0x1920 0 local player, 1 AI, 2 network player
-    char            pad1924[0x19BC - 0x1924];
-    signed char     m_slot;             // +0x19BC
-};
-
 // FUNCTION: 0x00111230
-// Gives a racer car number `index` of the pool for its kind (m_kind) and the entity slot of its number, and places the car
+// Gives a racer car number `index` of the pool for its kind and the entity slot of its number, and places the car
 // where the racer's record says.
 // The matrix `look` (the inverse of the pose) must be copied row by row through a pointer local.
 void CEntityTable::InitRacerSlot(CRacer *racer, int index)
 {
     CONV_STACK(racer);
     CONV_STACK(index);
-    CRacerPoseView *r = (CRacerPoseView *)racer;
     CB3CollidingBody *vehicle;
-    switch (r->m_kind) {
-    case 0:
+    switch (racer->progress.kind) {
+    case RACERKIND_PLAYER:
         vehicle = (CB3CollidingBody *)((CVehicleBank *)this)->m_primary[index];
         break;
-    case 1:
+    case RACERKIND_AI:
         vehicle = (CB3CollidingBody *)&((CVehicleBank *)this)->m_groupA[index];
         break;
-    case 2:
+    case RACERKIND_NETWORK:
         vehicle = (CB3CollidingBody *)&((CVehicleBank *)this)->m_groupB[index];
         break;
     }
     ((CPlayerCar *)vehicle)->SetInput((CPlayerInput *)racer);
-    CEntitySlot *slot = &slots[r->m_slot];
-    switch (r->m_kind) {
-    case 0:
+    CEntitySlot *slot = &slots[racer->progress.slot];
+    switch (racer->progress.kind) {
+    case RACERKIND_PLAYER:
         slot->type = 2;
         break;
-    case 1:
+    case RACERKIND_AI:
         slot->type = 0;
         break;
-    case 2:
+    case RACERKIND_NETWORK:
         slot->type = 1;
         break;
     }
     slot->obj = (CCarObject *)vehicle;
     CMatrix pose;
-    pose = **r->m_pose;
+    pose = (*racer->progress.startPlace)->m_place;
     CMatrix *matrix = vehicle->m_matrix;
     *matrix = pose;
     CMatrix *look = &vehicle->m_invMatrix;

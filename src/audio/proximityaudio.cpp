@@ -49,37 +49,22 @@ void CProximityAudio::Update()
 {
     CONV_STACK_THIS();
     struct SQueryHit { char pad00[0x60]; const unsigned short *surface; char pad64[0x70 - 0x64]; };
-    struct SRacerView
-    {
-        char  pad00[0x10];
-        CVec4 dirB;                     // +0x10
-        char  pad20[0x10];
-        CVec4 dirA;                     // +0x30 velocity
-        CVec4 pos;                      // +0x40
-        char  pad50[0x11EE - 0x50];
-        bool  active;                   // +0x11EE
-        char  pad11EF[0x19BC - 0x11EF];
-        signed char slot;               // +0x19BC
-        char  pad19BD[0x2440 - 0x19BD];
-        const CSlotCar *car;            // +0x2440
-    };
-    const CRacer *racer = g_raceState.racerPool;    // must be walked, not indexed
+    CRacer *racer = g_raceState.racerPool;      // must be walked, not indexed
     for (int i = 0; i < g_raceState.numLocal; i++, racer++) {
         CWorldStream *ws = &g_worldStreams[i];
-        const SRacerView *rv = (const SRacerView *)racer;
-        const CVec4 *pos = &rv->pos;
-        if (!rv->car || !rv->active)
+        const CVec4 *pos = &racer->Position();
+        if (!racer->progress.car || !racer->progress.boostBar.m_boosting)
             continue;
-        float speed = rv->car->velocity.Length();
+        float speed = ((const CSlotCar *)racer->progress.car)->velocity.Length();
         if (krWhooshMinSpeed > speed)
             continue;
         int section = WorldSectionAt(ws, pos);
         CVec4 seg[2];
         seg[0].v = _mm_load_ps(&pos->x);
-        const CVec4 &reach = rv->dirA * 20.0f;      // must be a reference; the sum below is overwritten, in the game too
+        const CVec4 &reach = racer->At() * 20.0f;      // must be a reference; the sum below is overwritten, in the game too
         seg[1].v = _mm_add_ps(pos->v, reach.v);
-        const CSlotCar *slotCar = (const CSlotCar *)g_slotCars[rv->slot].car;
-        seg[1].v = _mm_add_ps(pos->v,(rv->dirB * (slotCar->steerAngle * 0.1f)).v);
+        const CSlotCar *slotCar = (const CSlotCar *)g_slotCars[racer->progress.slot].car;
+        seg[1].v = _mm_add_ps(pos->v,(racer->Right() * (slotCar->steerAngle * 0.1f)).v);
         seg[0].y += 5.0f;
         seg[1].y += 15.0f;
         SQueryHit hit;
@@ -92,7 +77,7 @@ void CProximityAudio::Update()
             if (g_worldTime > m_nextTime && m_lastTime == 0.0f) {
                 CVec4 p;
                 p = *pos;
-                p += rv->dirA * 10.0f;
+                p += racer->At() * 10.0f;
                 PlaySound(p, 1.0f, g_vehicleAudioMgr.m_set.m_whooshPitch[i] + 1.0f);
                 m_nextTime = g_worldTime + krWhooshInterval;
                 m_lastTime = g_worldTime;
@@ -101,7 +86,7 @@ void CProximityAudio::Update()
             if (m_lastTime != 0.0f && g_worldTime - m_lastTime > krWhooshRepeatTime) {
                 CVec4 p;
                 p = *pos;
-                p += rv->dirA * 10.0f;
+                p += racer->At() * 10.0f;
                 PlaySound(p, 1.0f, g_vehicleAudioMgr.m_set.m_whooshPitch[0] + 1.0f);
             }
             m_lastTime = 0.0f;

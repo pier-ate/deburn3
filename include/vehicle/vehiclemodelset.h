@@ -4,7 +4,7 @@
 #ifndef VEHICLE_VEHICLEMODELSET_H
 #define VEHICLE_VEHICLEMODELSET_H
 
-struct CVec4;
+#include "core/matrix.h"
 
 // Two blocks of the event's file in one struct: the header (m_data, CEventHeader), of which only m_stat is read, and the
 // CEnvData (m_altData), of which only the numbers are.
@@ -58,12 +58,20 @@ struct CModelFx2                // 0x70 bytes; 0x17D1F0 (this=EDI, arg pushed, r
     void Update(int arg);
 };
 
+// A place on the start grid, in the event's file (CEnvData::m_grid).
+struct CStartPlace              // 0x50 bytes
+{
+    CMatrix m_place;            // +0x00
+    int     m_streamSection;    // +0x40 the track section it lies in
+    char    pad44[0x50 - 0x44];
+};
+
 // The event's data (CB3GameData).
 struct CVehicleModelSet
 {
     CModelFx1          m_fx1[20];       // +0x000 the pickups
     CModelFx2          m_fx2[5];        // +0x140 the ramps
-    void              *m_startPlaces[6];    // +0x370 the places on the start grid: a matrix each (row 3 = position)
+    CStartPlace       *m_startPlaces[6];    // +0x370 the places on the start grid, by racer slot or as the mode deals them out
     CLightSlot         m_brakeLights[2];    // +0x388 the start markers
     CLightSlot         m_rearLights[2];     // +0x3A8 the finish markers
     CLightSlot8        m_indicators[4];     // +0x3C8 the first of the checkpoint markers (CB3GameData::m_pairs)

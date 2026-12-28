@@ -813,8 +813,8 @@ int __cdecl VehicleDistanceQSortCallback(const void *a, const void *b)
     return 1;
 }
 extern char g_blurSlotTable[];                                      // 0x004D6C90
-struct CModelDrawView;
-void DrawModel(CModelDrawView *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
+struct CRacer;
+void DrawModel(CRacer *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
 struct SCarDrawSort { CRacer *car; float dist; };
 // What the drawing code needs of a racer's car (+0x10 of the racer).
 static __forceinline SCarDefinition &DrawnCar(CRacer *racer) { return *(SCarDefinition *)racer->matrix; }
@@ -895,7 +895,7 @@ void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
     // ONLY-MATCHING: the draw loop counts in `view`, which is no longer needed
     for (view = 0; view < w->m_numRacers; view++)
         if (list[view].car)
-            DrawModel((CModelDrawView *)list[view].car);
+            DrawModel((CRacer *)list[view].car);
     ResetBlurDeviceState();
 }
 

@@ -539,56 +539,43 @@ extern float g_streamNearDist;          // 0x003EC240 (.data, 10.0)
 // current; the front-end loader session keeps only the mask's tail rules (1, 0x400).
 void __stdcall UpdateStreamGroupMask(CAudioGame *audio)
 {
-    struct RacerView
-    {
-        char          pad0000[0x11EE];
-        unsigned char m_boosting;
-        char          pad11ef[0x1498 - 0x11EF];
-        unsigned char m_airPaid;
-        unsigned char m_oncomingPaid;
-        unsigned char m_driftPaid;
-        char          pad149b[0x19BC - 0x149B];
-        signed char   m_slot;
-        char          pad19bd[0x27E0 - 0x19BD];
-    };
-    struct LocalView { char pad00[0x210]; unsigned char m_crashed; char pad211[0x4AD0 - 0x211]; };
     CAudioGame *a = audio;
     CStageBase *s = g_session;
     if (s == &g_tracker)
         return;
     unsigned int oldMask = a->m_groupMask;
     a->m_groupMask = 1;
-    RacerView *pool = (RacerView *)g_raceState.racerPool;
+    CRacer *pool = g_raceState.racerPool;
     if (s != &g_frontEnd) {
         unsigned char any = 0;
         for (int i = 0; i < s->setup.numA; i++)
-            any |= pool[i].m_boosting;
+            any |= pool[i].progress.boostBar.m_boosting;
         if (any)
             a->m_groupMask = 3;
         any = 0;
         for (int i = 0; i < s->setup.numA; i++)
-            any |= pool[i].m_oncomingPaid;
+            any |= pool[i].progress.oncomingPaid;
         if (any)
             a->m_groupMask |= 4;
         any = 0;
         for (int i = 0; i < s->setup.numA; i++)
-            any |= pool[i].m_driftPaid;
+            any |= pool[i].progress.driftPaid;
         if (any)
             a->m_groupMask |= 0x20;
         any = 0;
         for (int i = 0; i < s->setup.numA; i++)
-            any |= pool[i].m_airPaid;
+            any |= pool[i].progress.airPaid;
         if (any)
             a->m_groupMask |= 0x40;
         unsigned char local = 0;
-        LocalView *slots = (LocalView *)&g_localSlotA;
+        CLocalSlot *slots = &g_localSlotA;
         for (int i = 0; i < s->setup.numA; i++)
             local |= (i < g_localCountA ? &slots[i] : 0)->m_crashed;
         if (local)
             a->m_groupMask |= 8;
         bool found = false;
         for (int i = 0; i < s->setup.numA; i++) {
-            int slot = pool[i].m_slot;
+            int slot = pool[i].progress.slot;
             for (int j = 0; j < s->setup.numB; j++) {
                 if (Abs(g_raceState.aiDrivers[j].Racer()->progress.gaps[slot]) < g_streamNearDist) {
                     found = true;

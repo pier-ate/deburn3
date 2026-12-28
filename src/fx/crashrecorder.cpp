@@ -156,7 +156,6 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
 
 template <class T> static inline T &FxRawAt(void *base, int off) { return *(T *)((char *)base + off); }
 
-struct CModelFx;
 struct CCarView;
 struct CRaceResult;
 bool __stdcall IsTouchingLevelSurface(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
@@ -205,9 +204,8 @@ void CalculateCrashDescription(char *fx);             // 0x17BBC0 (end-of-crash 
 // FUNCTION: 0x0017a8b0
 // Resets the crash-summary recorder: the 16-record ring (type 0x1F = empty), the counters, the
 // timers (-1 = not started) and the per-axis/landing statistics.
-void ResetCrashCombo(CModelFx *obj)
+void ResetCrashCombo(SFxObj *o)
 {
-    SFxObj *o = (SFxObj *)obj;
     CFxRecord *ring = (CFxRecord *)o;
     for (int i = 0; i < 16; i++) {
         ring[i].b = 0x1F;
@@ -336,7 +334,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
 {
     char *fx = (char *)effect;
     SFxObj *o = (SFxObj *)fx;
-    ResetCrashCombo((CModelFx *)fx);
+    ResetCrashCombo(o);
     CRacer *owner = o->m_racer;
     // m_car must stay read through the field, not through a local.
     o->m_car = (SFxCar *)g_slotCars[(signed char)owner->progress.slot].car;

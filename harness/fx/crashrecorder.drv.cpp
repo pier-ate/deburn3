@@ -62,16 +62,16 @@ extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, co
 
 // Round M8: 0x197803 (HandleCrashStart, score.cpp): esi = effect, edi = result; 0x18C4F0 (vehiclemodel):
 // eax = racer + 0x2480.
-struct CModelFx;
+struct SFxObj;
 struct CRaceResult;
-void ResetCrashCombo(CModelFx *obj);
+void ResetCrashCombo(SFxObj *obj);
 void FxBeginResult(const CRaceResult *result, void *effect);
 extern "C" __declspec(dllexport) void HarnessEntryM8(const CRaceResult *result, char *racer, int k)
 {
     if (k)
         FxBeginResult(result, racer + 0x2480);
     g_opaque();
-    ResetCrashCombo((CModelFx *)(racer + 0x2480));
+    ResetCrashCombo((SFxObj *)(racer + 0x2480));
     g_opaque();
     g_sink = (int)racer;
 }

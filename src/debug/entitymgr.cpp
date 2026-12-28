@@ -143,8 +143,8 @@ extern int   g_45D124;                                  // 0x0045D124 (placehold
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
 extern char g_blurSlotTable[];                                      // 0x004D6C90
-struct CModelDrawView;
-void DrawModel(CModelDrawView *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
+struct CRacer;
+void DrawModel(CRacer *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);
 void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view);
 
@@ -1500,12 +1500,12 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
         ((SCarDefinition *)car->matrix)->visible = 1;
         FlipLobbyCar(car);
         g_blurTune.cullCCW = 1;         // the mirrored car's faces turn the other way
-        DrawModel((CModelDrawView *)car);
+        DrawModel((CRacer *)car);
         // ONLY-MATCHING: a store to the plain member moves down between the light's stores.
         ((unsigned char *)&g_blurTune)[offsetof(SBlurTune, cullCCW)] = 0;
         SetLobbyLight(car, false);
         FlipLobbyCar(car);
-        DrawModel((CModelDrawView *)car);
+        DrawModel((CRacer *)car);
     }
     ResetBlurDeviceState();
     g_effectsManager.ClearLists();

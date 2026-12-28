@@ -168,7 +168,7 @@ const char *g_boostGroupB = "Sound/Boost";          // 0x003EC088
 void CVehicleAudio::ResetState()
 {
     m_slot = 0;
-    m_c5 = false;
+    m_inUse = false;
     m_layers.Clear();
     if (g_boostVolumesRegistered) {
         m_kind = 0;
@@ -861,14 +861,10 @@ void CVehicleAudioSet::Init()
 // Must stay: the three arms that set `t`, the boost factor in two statements, and racers[i] read again for Update.
 void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
 {
-    struct Model { char pad00[0x11D4]; float m_boost; char pad11D8[0x11EE - 0x11D8]; bool m_boosting; char pad11EF[0x27D0 - 0x11EF]; int m_layer; };
-    struct Car { char pad00[0xBC]; float m_speed; char pad0C0[0x13D4 - 0xC0]; float m_topSpeed; char pad13D8[0x13F4 - 0x13D8]; Model *m_model; };
-    struct Racer { char pad00[0x1924]; CVehicleAudioAI *m_voice; char pad1928[0x19BC - 0x1928]; signed char m_slot; };
-    struct Voice { char pad00[0x70]; struct { char pad00[0x24]; float m_volume; } *m_cfg; char pad74[0xC6 - 0x74]; bool m_kind; char pad_c7[0x158 - 0xC7]; float m_load; };
     CVehicleSoundSlot *slots[6];
     for (int i = 0; i < g_raceState.numRacers; i++) {
-        Racer *racer = (Racer *)g_raceState.racers[i];
-        CVehicleAudioAI *voice = racer->m_voice;
+        CRacer *racer = g_raceState.racers[i];
+        CVehicleAudio *voice = (CVehicleAudio *)racer->progress.voice;    // or a CVehicleAudioAI; both have m_slot, m_cfg and m_kind at the same places
         if (voice) {
             voice->Update((int)racer);
             slots[i] = voice->m_slot;
@@ -879,17 +875,17 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
     for (int i = 0; i < g_raceState.numRacers; i++) {
         CVehicleSoundSlot *slot = slots[i];
         if (slot) {
-            Racer *racer = (Racer *)g_raceState.racers[i];
-            Voice *voice = (Voice *)racer->m_voice;
+            CRacer *racer = g_raceState.racers[i];
+            CVehicleAudio *voice = (CVehicleAudio *)racer->progress.voice;
             struct { float layer, volume, load; } p;
             p.load = 0.0f;
             p.layer = 1.0f;
             p.volume = voice->m_cfg->m_volume * g_vehicleSoundCfgVolume;
             if (voice->m_kind) {
-                p.load = voice->m_load;
-                Car *car = (Car *)g_slotCars[racer->m_slot].car;
-                float lo = car->m_topSpeed * g_vehicleSoundSpeedLow;
-                float hi = car->m_topSpeed * g_vehicleSoundSpeedHigh;
+                p.load = voice->m_decel.m_level;
+                CCarEntity *car = (CCarEntity *)g_slotCars[racer->progress.slot].car;
+                float lo = car->m_maxSpeedInBoost * g_vehicleSoundSpeedLow;
+                float hi = car->m_maxSpeedInBoost * g_vehicleSoundSpeedHigh;
                 float speed = car->m_speed * 2.2369363f;    // m/s to mph
                 float t;
                 if (lo > speed)
@@ -900,11 +896,11 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
                     t = speed;
                 if (!(Abs(hi - lo) <= kNearZero)) {       // must stay `!(<=)`: a NaN range enters
                     t = (t - lo) / (hi - lo);
-                    set->m_whooshPitch[car->m_model->m_layer] = t;
+                    set->m_whooshPitch[car->m_racer->progress.playerIndex] = t;
                     p.layer = (g_vehicleSoundLayerMin - 1.0f) * t + 1.0f;
                 }
-                if (car->m_model->m_boosting) {
-                    float f = (1.0f - car->m_model->m_boost / g_boostBarSizes[3]) * 0.5f;
+                if (car->m_racer->progress.boostBar.m_boosting) {
+                    float f = (1.0f - car->m_racer->progress.boostBar.m_fill / g_boostBarSizes[3]) * 0.5f;
                     p.layer = (f + 0.5f) * p.layer;
                 }
                 if (g_raceState.numLocal > 1)

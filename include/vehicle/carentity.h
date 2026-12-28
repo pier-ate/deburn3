@@ -23,7 +23,8 @@ struct CCarEntity
     CVec4    m_angImpulse;      // +0x100
     CVec4    m_force;           // +0x110
     CVec4    m_torque;          // +0x120
-    char     pad130[0x204 - 0x130];
+    CVec4    m_pushOut;         // +0x130 (CCarFields::m_pushOut)
+    char     pad140[0x204 - 0x140];
     CMatrix *m_matrix;          // +0x204: world matrix (row 3 = position)
     char     pad208[0x20D - 0x208];
     unsigned char m_debugSlot;  // +0x20D index of this car's CDebugDisplay triangle list
@@ -34,7 +35,9 @@ struct CCarEntity
     signed char m_streamSection;   // +0x216 the track section the car is on: its slot in the world stream (< 0 none),
     signed char m_streamIndex;  // +0x217 and the stream (g_worldStreams)
     signed char m_racerIndex;         // +0x218 the racer's slot, -1 for none
-    char     pad219[0xCC0 - 0x219];
+    char     pad219[0x870 - 0x219];
+    float    m_wheelRadius;             // +0x870 of the first wheel (SCarWheel::radius, physics/cardamage.h)
+    char     pad874[0xCC0 - 0x874];
     struct SCarDefinition *m_def;       // +0xCC0 the car's model as it is drawn (physics/cardamage.h),
     struct SCarDamage *m_damage;        // +0xCC4 and what is broken of it
     char     padCC8[0x1160 - 0xCC8];

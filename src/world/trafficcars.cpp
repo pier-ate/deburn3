@@ -60,6 +60,7 @@ const float krQueueReach = 0.8f;                                        // a car
 #include <stdlib.h>
 #include "core/vec4init.h"
 #include "world/trafficjunction.h"
+#include "vehicle/poolcar.h"
 #include "core/startvalue.h"
 
 // The file's own constants, in the game's order.
@@ -304,12 +305,6 @@ static __forceinline float UnitSignOf(float x)
 }
 CSlotCar *__stdcall InduceTrafficVehicleCrash(CCarMgr *mgr, CRacer *other, CRacer *racer, int zero);   // 0x111750 (gamemodes/offlinemodes.h)
 
-namespace {
-struct SCarBodyView { char m_pad0[0xE88]; float halfLength; };                              // body +0xE88
-struct SFlowCarView { char m_pad0[0x1390]; CVec4 pos; SCarBodyView *body; };                    // racer +0x1390 / +0x13A0
-struct SRacerView   { char m_pad0[0x40]; CVec4 pos; SCarBodyView *body; char m_pad54[0x18FA - 0x54]; unsigned char active; };
-}
-
 // ONLY-MATCHING: UpdateSpeed calls Length / Dot at some places and inlines them at the others.
 #pragma inline_depth(0)
 static __forceinline float LengthCall(const CVec4 &v) { return v.Length(); }
@@ -548,12 +543,12 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
     }
     if (!(drv->m_flags & 6)) {
         for (int i = 0; i < numFlow; i++) {
-            SFlowCarView *c = (SFlowCarView *)g_flowCars[i];
-            d.v = _mm_sub_ps(c->pos.v, fr->m.row[3].v);
+            CPoolCar *c = (CPoolCar *)g_flowCars[i];
+            d.v = _mm_sub_ps(c->m_ownDef.m.row[3].v, fr->m.row[3].v);
             dist = d.Length();
             along = d.Dot(fr->m.row[2]);
             if (dist < reach && along > 0.0f) {
-                float gap = dist - (c->body->halfLength + frontZ + 2.0f);
+                float gap = dist - (c->m_ownDef.model->anchorA.z + frontZ + 2.0f);
                 gap = MaxF(gap, 0.0f);
                 if (speedMps > gap * 0.5f && (mode == 1 || stopDistance < 0.5f)) {
                     if (!(skipA || skipB)) {
@@ -582,13 +577,13 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
         if (!(drv->m_flags & 2)) {
             numFlow = g_raceState.numRacers;    // the parameter must stay used again
             for (int i = 0; i < numFlow; i++) {
-                SRacerView *r = (SRacerView *)g_raceState.racers[i];
-                if (r && r->active) {
-                    d.v = _mm_sub_ps(r->pos.v, fr->m.row[3].v);
+                CRacer *r = g_raceState.racers[i];
+                if (r && r->progress.crashing) {
+                    d.v = _mm_sub_ps(r->Position().v, fr->m.row[3].v);
                     dist = LengthCall(d);
                     along = d.Dot(fr->m.row[2]);
                     if (dist < reach && along > 0.0f) {
-                        float gap = dist - (r->body->halfLength + frontZ + 2.0f);
+                        float gap = dist - (r->Definition().model->anchorA.z + frontZ + 2.0f);
                         gap = MaxF(gap, 0.0f);
                         if (speedMps > gap * 0.5f && (mode == 1 || stopDistance < 0.5f)) {
                             if (!(skipA || skipB)) {

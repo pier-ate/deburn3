@@ -219,7 +219,7 @@ public:
     int                m_bc;                        // +0xBC
     char               padC0[4];
     bool               m_boostInReady;                        // +0xC4
-    bool               m_c5;                        // +0xC5
+    bool               m_inUse;                     // +0xC5 a racer has claimed it (CB3PlayerCar::PrepareSound)
     unsigned char      m_kind;                      // +0xC6
     bool               m_registered;                // +0xC7
     char               m_cfgPath[0x148 - 0xC8];     // +0xC8
@@ -285,7 +285,9 @@ public:
     void              *m_cfg;                       // +0x70 ValueDB block
     char               pad74[0xC0 - 0x74];
     int                m_player;                    // +0xC0 index in the manager's list
-    char               padC4[0xC7 - 0xC4];
+    char               padC4;
+    bool               m_inUse;                     // +0xC5 as in CVehicleAudio
+    char               padC6;
     bool               m_registered;                // +0xC7
     char               m_cfgPath[0x148 - 0xC8];     // +0xC8
     int                m_idleFrames;                // +0x148 frames the car has been idle

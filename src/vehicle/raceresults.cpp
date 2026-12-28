@@ -55,92 +55,52 @@ int CompareRacers(const void *a, const void *b)
     return (*(CRacer *const *)a)->progress.IsAheadOf(&(*(CRacer *const *)b)->progress) ? -1 : 1;
 }
 
-// The racer fields the placement update uses.
-struct SRacerRankView
-{
-    char  pad00[0x10D0];
-    short rank;                         // +0x10D0
-    char  pad10D2[2];
-    int   rank2;                        // +0x10D4
-    char  pad10D8[0x1138 - 0x10D8];
-    int   keyA;                         // +0x1138 (larger is ahead)
-    char  pad113C[0x116C - 0x113C];
-    int   keyB;                         // +0x116C (smaller is ahead)
-    char  pad1170[0x1198 - 0x1170];
-    struct SRacerRankView *link;        // +0x1198
-    char  pad119C[0x1920 - 0x119C];
-    int   kind;                         // +0x1920
-    char  pad1924[0x19A8 - 0x1924];
-    unsigned char flagA;                // +0x19A8
-    char  pad19A9[0x19BC - 0x19A9];
-    char  slot;                         // +0x19BC
-};
-
-// Whether racer `b` places ahead of racer `a` in the network ranking.
-static inline bool RankAhead(const SRacerRankView *b, const SRacerRankView *a)
-{
-    const SRacerRankView *bl = b->link;
-    const SRacerRankView *al = a->link;
-    if (bl->flagA != al->flagA)
-        return bl->flagA != 0;
-    if (b->keyA > a->keyA)
-        return true;
-    if (b->keyA < a->keyA)
-        return false;
-    if (b->keyB < a->keyB)
-        return true;
-    if (b->keyB > a->keyB)
-        return false;
-    return bl->slot > al->slot;
-}
-
-
 // FUNCTION: 0x0018e890 UpdateRaceResults
 // Called every frame with the results block; works out the order again every 30th call: `rank` by IsAheadOf, and, if the
-// session's mode asks for it, `rank2` by the network rules. localSlot becomes the best placed racer of kind 0.
+// session's mode asks for it, `takedownRank`: those who take part first, then most takedowns, fewest crashes, highest slot. localSlot becomes the best placed racer of kind 0.
 void __stdcall UpdateRaceResults(CRaceResults *r)
 {
     if (r->count == 0)
     {
-        union { SRacerRankView *p[kMaxRacers]; int rank[kMaxRacers]; } buf;
+        union { CRacer *p[kMaxRacers]; int rank[kMaxRacers]; } buf;
         int n = g_raceState.numRacers;
         if (n > 0)
             memcpy(buf.p, g_raceState.racers, n * sizeof(CRacer *));
         qsort(buf.p, n, sizeof(CRacer *), CompareRacers);
         for (int i = 0; i < n; i++)
-            buf.p[i]->rank = (short)(i + 1);
+            buf.p[i]->progress.rank = (short)(i + 1);
         CStageBase *s = g_session;
         CB3StageLogic *gm = s ? s->mode : 0;
         if (s && gm && gm->IsRoadRage())
         {
             for (int i = 0; i < n; i++)
             {
-                SRacerRankView *a = (SRacerRankView *)g_raceState.racers[i];
+                CRacer *a = g_raceState.racers[i];
                 int rk = 1;
                 for (int j = 0; j < n; j++)
                 {
-                    SRacerRankView *b = (SRacerRankView *)g_raceState.racers[j];
+                    CRacer *b = g_raceState.racers[j];
                     if (b == a)
                         continue;
-                    SRacerRankView *al = a->link;
-                    SRacerRankView *bl = b->link;
-                    if (bl->flagA == al->flagA)
+                    CRacer *al = a->progress.racer;
+                    CRacer *bl = b->progress.racer;
+                    if (bl->progress.active == al->progress.active)
                     {
-                        int ka = a->keyA, kb = b->keyA;
+                        int ka = a->progress.takedowns, kb = b->progress.takedowns;
                         if (kb > ka)
                             goto ahead;
                         if (kb < ka)
                             continue;
-                        ka = a->keyB; kb = b->keyB;
+                        ka = a->progress.crashes; kb = b->progress.crashes;
                         if (kb < ka)
                             goto ahead;
                         if (kb > ka)
                             continue;
-                        if (bl->slot > al->slot)
+                        if (bl->progress.slot > al->progress.slot)
                             goto ahead;
                         continue;
                     }
-                    if (!bl->flagA)
+                    if (!bl->progress.active)
                         continue;
                 ahead:
                     rk++;
@@ -149,18 +109,18 @@ void __stdcall UpdateRaceResults(CRaceResults *r)
             }
             for (int i = 0; i < n; i++)
             {
-                SRacerRankView *c = (SRacerRankView *)g_raceState.racers[i];
-                c->rank2 = buf.rank[i];
+                CRacer *c = g_raceState.racers[i];
+                c->progress.takedownRank = buf.rank[i];
             }
         }
         int best = g_raceState.numRacers;
         for (int i = 0; i < g_raceState.numRacers; i++)
         {
-            SRacerRankView *c = (SRacerRankView *)g_raceState.racers[i];
-            if (c->kind == 0 && c->rank < best)
+            CRacer *c = g_raceState.racers[i];
+            if (c->progress.kind == RACERKIND_PLAYER && c->progress.rank < best)
             {
                 r->localSlot = i;
-                best = c->rank;
+                best = c->progress.rank;
             }
         }
     }

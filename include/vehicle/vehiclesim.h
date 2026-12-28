@@ -193,7 +193,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt);
 // 0x00126520 (car, part and dt on the stack, ret 0xC; carbody.cpp).
 void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt);
 // 0x0018DA00 (racer=ESI; vehiclemodel.cpp).
-void UpdateWobble(void *racer);
+void UpdateWobble(CRacer *racer);
 extern float g_rumbleAnchorPad;         // 0x003EBF5C (.data, 0.5)
 extern int   g_raceCarPhysicsMonitorId;                  // 0x003EBF60 (.data, init -1)
 

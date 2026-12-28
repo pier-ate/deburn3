@@ -73,20 +73,6 @@ CVec4 CosV(const CVec4 &a)
     return r;
 }
 
-// Field view of the racer for the blur: the boost car (+0x2440), and three values read for the
-// player (0x73B388/8C/BE in g_raceState.racerPool for the first one).
-struct CBlurRacerView
-{
-    char       pad0000[0x11B8];
-    float      f11B8, f11BC;
-    char       pad11C0[0x11EE - 0x11C0];
-    bool       f11EE;
-    char       pad11EF[0x2440 - 0x11EF];
-    CPlayerCar *car;                    // +0x2440 g_playerCar for racerPool[0]
-    char       pad2444[0x27E0 - 0x2444];
-};
-typedef char CheckSize_CBlurRacerView[sizeof(CBlurRacerView) == 0x27E0 ? 1 : -1];
-
 #include "core/vec4init.h"
 
 static __forceinline float Radius(const CVec2 &v) { return Sqrt(v.x * v.x + v.y * v.y); }
@@ -110,7 +96,7 @@ struct SMatrixRows
 // own values ask for it, the centre is the point the camera moves towards, and the strength grows with its speed.
 bool BlurSetup(int player, SBlurParams *p)
 {
-#define racer (((CBlurRacerView *)g_raceState.racerPool)[player])
+#define racer (g_raceState.racerPool[player].progress)
     CVec4 oldPos;
     oldPos.v = p->pos.v;
     float oldTime = p->time;
@@ -124,10 +110,10 @@ bool BlurSetup(int player, SBlurParams *p)
         return false;
     {
         CVec4 q;                                // the early branch's cosine, then the old position in view space (must stay one local)
-        float last = racer.car->lastBoostTime;
+        float last = ((CPlayerCar *)racer.car)->lastBoostTime;
         if (last > 0.0f && !(g_playerFlows[player].m_flags & 0x2000))
         {
-            float t = g_worldTime - racer.car->lastBoostTime;   // must be read again, not `last`
+            float t = g_worldTime - ((CPlayerCar *)racer.car)->lastBoostTime;   // must be read again, not `last`
             if (t < krBoostBlurTime)
             {
                 float tt = t;
@@ -149,7 +135,7 @@ bool BlurSetup(int player, SBlurParams *p)
         bool strong = (g_playerFlows[player].m_flags & 0x400) != 0;
         if (!strong)
         {
-            if (!racer.f11EE || !(BoostBlend(racer.f11B8, racer.f11BC) > 0.0f))
+            if (!racer.boostBar.m_boosting || !(BoostBlend(racer.boostBar.m_carried, racer.boostBar.m_onsetPulse) > 0.0f))
                 return false;
         }
         float dt = now - oldTime;
@@ -191,10 +177,10 @@ bool BlurSetup(int player, SBlurParams *p)
                 p->scaleX = v;
                 p->scaleY = v;
                 p->strength = amount;
-                if (racer.f11EE && (g_playerFlows[player].TestFlag(2) || g_playerFlows[player].TestFlag(5)))
+                if (racer.boostBar.m_boosting && (g_playerFlows[player].TestFlag(2) || g_playerFlows[player].TestFlag(5)))
                 {
-                    float b2 = racer.f11BC - 1.0f;      // must come before a2, see BoostBlend
-                    float a2 = racer.f11B8 - 1.0f;
+                    float b2 = racer.boostBar.m_onsetPulse - 1.0f;      // must come before a2, see BoostBlend
+                    float a2 = racer.boostBar.m_carried - 1.0f;
                     float grip = (1.0f - a2 * a2) * (1.0f - b2 * b2) * 0.65f;
                     p->strength = grip * amount;
                 }

@@ -143,7 +143,4 @@ typedef char CheckSize_SEntityLayout[sizeof(SEntNetworkRacer) == 0x1AB0 && sizeo
 
 inline SEntityLayout *WorldMembers(CB3World *world) { return (SEntityLayout *)world; }
 
-// What every kind of racer has in common, seen as the race code sees it (game/racers.h).
-inline CRacer *RacerOf(CB3RaceCar *car) { return (CRacer *)car; }
-
 #endif
