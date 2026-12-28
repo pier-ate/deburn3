@@ -99,8 +99,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     ALIGN_UNTRUSTED_CALL(PlainCaller());
     PromptCaller();
     AlignedHelper(n);
-    ALIGN_TAKE((g_alignTaken = (void *)&LobbyPromptCb0, g_alignTaken = (void *)&LobbyPromptCb1,
-                g_alignTaken = (void *)&LobbyPromptCb3, g_alignTaken = (void *)&LobbyPromptCb4,
-                g_alignTaken = (void *)&LobbyPromptCb5, g_alignTaken = (void *)&LobbyPromptCb6,
-                g_alignTaken = (void *)&LobbyPromptCb2, g_alignTaken = (void *)&LobbyAddDone, g_alignTaken = (void *)&LobbyPromptCb7));
+    ALIGN_TAKE((g_alignTaken = (void *)&LobbyMuteDone, g_alignTaken = (void *)&LobbyUnmuteDone,
+                g_alignTaken = (void *)&LobbyAcceptDone, g_alignTaken = (void *)&LobbyRejectDone,
+                g_alignTaken = (void *)&LobbyBlockDone, g_alignTaken = (void *)&LobbyInviteDone,
+                g_alignTaken = (void *)&LobbyRemoveDone, g_alignTaken = (void *)&LobbyAddDone, g_alignTaken = (void *)&LobbyAskDone));
 }

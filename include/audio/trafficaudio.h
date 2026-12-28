@@ -19,16 +19,16 @@ struct CWaveBank
 {
     void Init();                        // 0x00148C10 (this=EAX)
 
-    char  m_00[8];
+    char  m_pad00[8];
     float m_prevParams[7];                      // +0x08..0x20 zeroed by Init
-    char  m_24[0x30 - 0x24];
+    char  m_pad24[0x30 - 0x24];
     int   m_bank, m_cfg, m_loadState, m_3c;       // zeroed by Init
-    char  m_40[0x5D - 0x40];
+    char  m_pad40[0x5D - 0x40];
     char  m_inUse;                         // +0x5D (zeroed by Init)
     bool m_isHighDetail;                          // +0x5E
     char m_5f[0x98 - 0x5F];
     int  m_voice;                          // +0x98
-    char m_9c[0xC8 - 0x9C];
+    char m_pad9C[0xC8 - 0x9C];
 };
 typedef char CheckSize_CWaveBank[sizeof(CWaveBank) == 0xC8 ? 1 : -1];
 
@@ -85,7 +85,7 @@ struct CAmbientLoop
     float         m_skidPitch;          // +0x30
     float         m_skidLevel;          // +0x34
     int           m_voiceFrames;        // +0x38 fades the two crash voices in
-    char          m_3c[0x44 - 0x3C];
+    char          m_pad3C[0x44 - 0x3C];
     void         *m_genericBank;        // +0x44
     CSound       *m_crashSound;         // +0x48 "crashescap"
     CVoice       *m_voiceA;             // +0x4C the crash sound twice, at slightly different pitches
@@ -164,11 +164,11 @@ struct CAmbientSlot
     void UpdateParams(float rateMul, float volMul);   // 0x00148400 (this=EAX, ret 8): re-applies position, volume and pitch to the voice at +0xC0
 
     CB3TrafficVehicle *m_driver;        // +0x00 (0: the slot is free)
-    char          m_04[0x10 - 0x04];
+    char          m_pad04[0x10 - 0x04];
     CAmbientVoice m_whoosh;             // +0x10
     CSoundCurve   m_curve;              // +0x50 pitch and gain by distance and speed
     CSoundCurve   m_curve2;             // +0x7C only set
-    char          m_a8[0xB0 - 0xA8];
+    char          m_padA8[0xB0 - 0xA8];
     CVec4         m_pos;                // +0xB0
     CVoice       *m_voiceA;             // +0xC0 the tyres (a train: the squeak)
     CVoice       *m_voiceB;             // +0xC4 the engine of a bus or lorry (a train: the rails)
@@ -196,7 +196,7 @@ struct CAmbientSlot
     int           m_voiceBId;           // +0x11C
     int           m_kind;               // +0x120 ETrafficSoundKind
     char          m_active;             // +0x124
-    char          m_125;
+    char          m_pad125;
     char          m_hornRising;         // +0x126
     signed char   m_hornStep;           // +0x127 position in the row of g_ambHornTable
     signed char   m_hornPattern;        // +0x128 row of g_ambHornTable
@@ -204,7 +204,7 @@ struct CAmbientSlot
     char          m_hornOnFrames;       // +0x12A
     char          m_hornOffFrames;      // +0x12B
     signed char   m_racer;              // +0x12C racer slot it follows (-1 = free)
-    char          m_12d[3];
+    char          m_pad12D[3];
 };
 typedef char CheckSize_CAmbientSlot[sizeof(CAmbientSlot) == 0x130 ? 1 : -1];
 
@@ -287,11 +287,11 @@ struct CAmbientSlots
     bool          m_isMuted;            // +0x0D0
     unsigned char m_cycleHigh;          // +0x0D1 variant counter of the high horn
     unsigned char m_cycleLow;           // +0x0D2 variant counter of the low horn
-    char          m_d3;
+    char          m_padD3;
     int           m_numHorns;           // +0x0D4 slots that sound their horn
     float         m_racerLevels[2];     // +0x0D8 per local racer: 0 at rest, 1 while it is boosting (racer+0x11EE)
     int           m_numNearCars;        // +0x0E0
-    char          m_e4[0xF0 - 0xE4];
+    char          m_padE4[0xF0 - 0xE4];
     CAmbientSlot  m_slots[16];          // +0x0F0
     CAmbientLoop  m_loops[16];          // +0x13F0
 };

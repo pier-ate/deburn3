@@ -363,7 +363,7 @@ struct CFeIconBoxData
 {
     CgsID id;                           // +0x00 name of the image (CgsID text, trailing spaces cut)
     int   index;                        // +0x08 frame number, wraps over the image's frame count
-    int   m_0c;
+    int   m_pad0C;
     CVec2 pivot;                        // +0x10
     CVec2 size;                         // +0x18
 };

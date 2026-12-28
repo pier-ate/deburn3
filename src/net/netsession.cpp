@@ -862,11 +862,11 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
         strcpy(session->m_localPlayer.address, address);
         session->m_localPlayer.flagsHigh = *((unsigned char *)&flags + 3);
         strcpy(session->m_localPlayer.name, playerName);
-        session->m_localPlayer.style = 0;
+        session->m_localPlayer.voiceState = 0;
         session->m_localPlayer.vehicleIdLow = stat0;
         session->m_localPlayer.vehicleIdHigh = stat1;
         session->m_localPlayer.valid = (flags & 1) == 1;
-        session->m_localPlayer.flag2 = (flags & 2) == 2;
+        session->m_localPlayer.onRedTeam = (flags & 2) == 2;
     } else {
         session->RegisterPlayer(playerId, (int)address, 1000, 0);
         CNetPlayer *player = session->FindPlayer(playerId);
@@ -876,9 +876,9 @@ bool LobbyPlayerCallback(const char *playerName, int playerId, bool isLocal, int
         strcpy(player->m_lobbyInfo.name, playerName);
         player->m_lobbyInfo.vehicleIdLow = stat0;
         player->m_lobbyInfo.vehicleIdHigh = stat1;
-        player->m_lobbyInfo.style = 0;
+        player->m_lobbyInfo.voiceState = 0;
         player->m_lobbyInfo.valid = (flags & 1) == 1;
-        player->m_lobbyInfo.flag2 = (flags & 2) == 2;
+        player->m_lobbyInfo.onRedTeam = (flags & 2) == 2;
         ((CRecentPlayers *)(self + 0x9970))->Add(playerName);
     }
     session->m_numListed++;

@@ -17,8 +17,8 @@
 #include "render/graphicsmgr.h"
 
 #include "../../src/app/paddriving.cpp"     // CPad::Accelerate/Brake/SteerX (matching)
-#include "../../src/app/padbuttons.cpp"     // CPad::Button14/17/18
-#include "../../src/app/padcombo.cpp"       // CPad::Button16 (out-of-line copy)
+#include "../../src/app/padbuttons.cpp"     // CPad::LeftThumbButton/17/18
+#include "../../src/app/padcombo.cpp"       // CPad::ButtonA (out-of-line copy)
 #include "../../src/score/boostbar.cpp"    // CBoostBar::TryStart
 
 static void (*volatile g_fp301)();

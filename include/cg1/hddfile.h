@@ -41,9 +41,9 @@ public:
 class CFile : public IFile
 {
 public:
-    int             m_04;
+    int             m_pad04;
     int             m_owner;        // +0x08
-    int             m_0C;
+    int             m_pad0C;
     unsigned __int64 m_size;        // +0x10
     unsigned __int64 m_pos;         // +0x18
     int             m_state;        // +0x20 EFileState

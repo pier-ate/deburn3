@@ -710,9 +710,9 @@ void CNetSession::SetGameID(int id)
 
 struct SPeerOwnerTimer                  // SPeerOwner as seen by the session: slot 4 takes a timeout
 {
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
+    virtual void Disconnect();
+    virtual void SendTo();
+    virtual void RecvFrom();
     virtual void Slot3();
     virtual void Start(int ms);         // slot 4
 };

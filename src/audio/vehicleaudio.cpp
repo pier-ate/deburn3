@@ -864,7 +864,7 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
     struct Model { char pad00[0x11D4]; float m_boost; char pad11D8[0x11EE - 0x11D8]; bool m_boosting; char pad11EF[0x27D0 - 0x11EF]; int m_layer; };
     struct Car { char pad00[0xBC]; float m_speed; char pad0C0[0x13D4 - 0xC0]; float m_topSpeed; char pad13D8[0x13F4 - 0x13D8]; Model *m_model; };
     struct Racer { char pad00[0x1924]; CVehicleAudioAI *m_voice; char pad1928[0x19BC - 0x1928]; signed char m_slot; };
-    struct Voice { char pad00[0x70]; struct { char pad00[0x24]; float m_volume; } *m_cfg; char pad74[0xC6 - 0x74]; bool m_c6; char pad_c7[0x158 - 0xC7]; float m_f18; };
+    struct Voice { char pad00[0x70]; struct { char pad00[0x24]; float m_volume; } *m_cfg; char pad74[0xC6 - 0x74]; bool m_kind; char pad_c7[0x158 - 0xC7]; float m_load; };
     CVehicleSoundSlot *slots[6];
     for (int i = 0; i < g_raceState.numRacers; i++) {
         Racer *racer = (Racer *)g_raceState.racers[i];
@@ -885,8 +885,8 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
             p.load = 0.0f;
             p.layer = 1.0f;
             p.volume = voice->m_cfg->m_volume * g_vehicleSoundCfgVolume;
-            if (voice->m_c6) {
-                p.load = voice->m_f18;
+            if (voice->m_kind) {
+                p.load = voice->m_load;
                 Car *car = (Car *)g_slotCars[racer->m_slot].car;
                 float lo = car->m_topSpeed * g_vehicleSoundSpeedLow;
                 float hi = car->m_topSpeed * g_vehicleSoundSpeedHigh;
@@ -908,7 +908,7 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
                     p.layer = (f + 0.5f) * p.layer;
                 }
                 if (g_raceState.numLocal > 1)
-                    p.volume = (*((char *)slot + 0x5E) == 1 ? g_vehicleSoundTwoPlayerSelf : g_vehicleSoundTwoPlayerOther) * p.volume;
+                    p.volume = (slot->m_isHighDetail == 1 ? g_vehicleSoundTwoPlayerSelf : g_vehicleSoundTwoPlayerOther) * p.volume;
             }
             slot->Update((CEngineAudioSource *)g_raceState.racers[i], p.volume, p.load, p.layer);
         }

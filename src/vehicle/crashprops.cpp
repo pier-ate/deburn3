@@ -935,7 +935,7 @@ tail:
     } else {
         float tm;
         if (replay)
-            tm = g_game.Is390() ? krBombTime50Hz : krBombTime;
+            tm = g_game.IsTeamCrashTwoPlayer() ? krBombTime50Hz : krBombTime;
         else
             tm = krShortBombTime;
         rec->time = tm;

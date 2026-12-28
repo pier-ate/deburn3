@@ -259,7 +259,7 @@ void FlowState170_Mode7(int result)
     }
 }
 
-#define g_fe_55FC44 IN_OBJECT(g_screenMgr, 0x68b4, char *)  // 0x55FC44 cleared when the flow starts
+#define g_signInTermsFlag IN_OBJECT(g_screenMgr, 0x68b4, char *)  // 0x55FC44 cleared when the flow starts
 
 // FUNCTION: 0x0006e4c0 ?OnMessage@CB3OnlineLoginToLobbyState@@UAEXHHHH@Z
 // The state's message handler (slot 0). msg 0 resets the flow flags, msg 3 (`a` = the state being
@@ -273,7 +273,7 @@ void CB3OnlineLoginToLobbyState::OnMessage(int msg, int context, int a, int b)
         s->m_returnToLobby = false;
         s->m_gamertagCopied = false;
         s->m_uploadResults = false;
-        g_fe_55FC44 = 0;
+        g_signInTermsFlag = 0;
         break;
     case 3: {
         const CState *next = reinterpret_cast<const CState *>(a);

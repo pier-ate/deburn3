@@ -176,7 +176,7 @@ struct SPopGlyph
 };
 struct SPopFont
 {
-    int            m_00;
+    int            m_pad00;
     void          *texture;             // 0x04
     CVec2          texSize;             // 0x08
     char           pad10[0x1C - 0x10];

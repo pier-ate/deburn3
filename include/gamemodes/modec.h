@@ -224,7 +224,7 @@ struct SBlock200 { int m_d[50]; };
 #define g_worldReady IN_OBJECT(g_game, 0x2e1ec, bool *)  // 0x004D538C
 #define g_introRunning1 IN_OBJECT(g_game, 0x295c7, bool *)  // 0x004D0767 / 0x004D13B7
 #define g_introRunning2 IN_OBJECT(g_game, 0x2a217, bool *)    // 0x004D13B7
-#define g_40FC80 IN_OBJECT(g_soundMgr, 0x4970, bool *)  // 0x0040FC80
+#define g_ambientMuted IN_OBJECT(g_soundMgr, 0x4970, bool *)  // 0x0040FC80
 int __stdcall PlaceByScoreF(float key, int id);   // 0x0002B4C0 (ret 8): the local player's place among the lobby, 7 if absent
 
 // Score functions called by the online modes' V25 (0x29F30); they are in score.cpp.

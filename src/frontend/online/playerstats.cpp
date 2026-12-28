@@ -438,8 +438,8 @@ void CB3OnlinePlayerStatsPage::ShowSummary()
         for (char *p = name + 11; *p == ' ' && p >= name; p--)
             *p = 0;
         m_icon.colour = g_feFade.m_white;
-        m_icon.pivot = CVec2(krIconSpan, krPictureMiddleYB);
-        m_icon.m_18 = CVec2(1.0f, 0.5f);
+        m_icon.size = CVec2(krIconSpan, krPictureMiddleYB);
+        m_icon.pivot = CVec2(1.0f, 0.5f);
         m_icon.uv0 = CVec2(0.0f, 0.0f);
         m_icon.uv1 = CVec2(1.0f, 1.0f);
         m_iconTex = g_feTextures->Find(name);

@@ -18,7 +18,7 @@ public:
     // The five texts: 0 "CONGRATULATIONS", 1 and 2 the lines, 3 "UNLOCKED!", 4 the car's name.
     struct CFeSpriteDef *m_sprites[5];  // +0x0C
     bool  m_played[5];                  // +0x20 the text's sound has been played
-    char  m_25[3];
+    char  m_pad25[3];
     CVec2 m_linePosition[2];            // +0x28 of texts 1 and 2 at their normal size
     CVec2 m_lineSize[2];                // +0x38
     float m_startTime[5];               // +0x48 when each text appears
@@ -27,7 +27,7 @@ public:
     float m_length;                     // +0x74 of the whole, 9 s for a car and 1 s otherwise
     int   m_which;                      // +0x78 which car, event or lap
     int   m_mode;                       // +0x7C the kind of reward, 1 to 11
-    char  m_80[0x88 - 0x80];
+    char  m_pad80[0x88 - 0x80];
 };
 typedef char CheckSize_CB3AwardTextComponent[sizeof(CB3AwardTextComponent) == 0x88 ? 1 : -1];
 

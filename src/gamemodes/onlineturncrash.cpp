@@ -297,7 +297,7 @@ void CB3OnlineTurnBasedCrashLogic::Update()
         break;
     case 14 :
         g_feFade.CloseScreen();
-        g_game.Set2f0(&g_frontEnd);
+        g_game.LeaveFor(&g_frontEnd);
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
         m_state = 15;
         break;
@@ -309,12 +309,12 @@ void CB3OnlineTurnBasedCrashLogic::UpdateCameras()
 {
     if (!g_feFade.m_inGameMenu && m_state == 6 && !g_noFrontEndReturn) {
         CPad &pad = g_game.input.pads[g_game.input.padOfPlayer[0]];
-        if (pad.Button18() != 0.0f) {
+        if (pad.ButtonX() != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
             flow.Notify(8, 0);
             return;
         }
-        if (pad.Button19Press() != 0.0f) {
+        if (pad.ButtonYPress() != 0.0f) {
             CStateMachine &flow = g_playerFlows[0];
             flow.Notify(7, 0);
         }

@@ -77,7 +77,7 @@ struct CFeHelpBox
     float                 offset;         // +0x24 text offset
     float                 width;        // +0x28 text width
     float                 gap;         // +0x2C
-    char                  m_30[0x3C - 0x30];
+    char                  m_pad30[0x3C - 0x30];
     PFN_FeSpriteDraw      draw;         // +0x3C
 
     void Setup(const unsigned short *text, bool a, bool b, float c);    // 0x000C9870
@@ -87,7 +87,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctx);     // 0x000C9990
 // The start of the bitmap font (CFont of render/eatrax.h; hud/hudwidget.h has another CFont).
 struct CFontView
 {
-    int         m_00;
+    int         m_pad00;
     C2DTexture *texture;                // +0x04
 };
 
@@ -151,7 +151,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
 struct SGlyph { CVec2 uv, uvSize, offset; float advance; unsigned short code; };
 struct SFont
 {
-    int m_00; void *texture; CVec2 texSize; char pad10[0xC]; SGlyph *last; SGlyph *buckets[128];
+    int m_pad00; void *texture; CVec2 texSize; char pad10[0xC]; SGlyph *last; SGlyph *buckets[128];
     const SGlyph *Find(unsigned short ch) const
     {
         const SGlyph *gl = buckets[ch & 0x7F];

@@ -132,7 +132,7 @@ bool CInput::MenuUp(char player) { g_ssSink[16] = player; S0MenuSink(2, (int)thi
 bool CInput::MenuDown(char player) { g_ssSink[16] = player; S0MenuSink(3, (int)this); return g_ssSink[19] != 0; }
 bool CInput::MenuLeft(char player) { g_ssSink[16] = player; S0MenuSink(0, (int)this); return g_ssSink[21] != 0; }
 bool CInput::MenuRight(char player) { g_ssSink[16] = player; S0MenuSink(4, (int)this); return g_ssSink[22] != 0; }
-bool CInput::MenuPressed19(char player) { g_ssSink[16] = player; S0MenuSink(5, (int)this); return g_ssSink[20] != 0; }
+bool CInput::MenuPressedX(char player) { g_ssSink[16] = player; S0MenuSink(5, (int)this); return g_ssSink[20] != 0; }
 // 0xBDED0.. (this=EAX): leaves.
 bool CB3CarouselComponent::CanStepBack() { g_ssSink[22] = (int)this; g_ssClob(); return g_ssSink[23] != 0; }
 bool CB3CarouselComponent::CanStepForward() { g_ssSink[24] = (int)this; g_ssClob(); return g_ssSink[25] != 0; }

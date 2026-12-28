@@ -39,7 +39,7 @@ struct CFixupHeader
     int            m_20;                // +0x20
     CFixupRecord  *m_records;                // +0x24
     unsigned short m_count;             // +0x28
-    short          m_2A;
+    short          m_pad2A;
     int            m_2C;                // +0x2C
     void Fixup();                       // 0x001B02B0 (this=ECX)
 };

@@ -58,7 +58,7 @@ bool CB3MessageBoxComponent::SetPromptTexts(int prompt, const unsigned short *te
 // 0x141440: this=EAX, calls out.
 void CSfxPlayer::PlaySelect() { g_e63Sink[3] = m_enabled; g_e63Clob(); }
 // 0x17370 (this=ECX, leaf).
-bool CB3Game::Is370() { return (int)current == g_e63Sink[4]; }
+bool CB3Game::IsInSeries() { return (int)current == g_e63Sink[4]; }
 // 0x104720: this=EAX, calls out.
 int CNetComms::CycleVoiceMode() { g_e63Sink[5] = (int)this; g_e63Clob(); return g_e63Sink[6]; }
 
@@ -116,8 +116,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     Call86B50(&g_screen);
     CallActivate();
 }
-// Is370 has many callers in the game (thiscall, this=ECX): its address escapes so LTCG keeps that convention.
-bool (CB3Game::*volatile g_eecIs370)() = &CB3Game::Is370;
+// IsInSeries has many callers in the game (thiscall, this=ECX): its address escapes so LTCG keeps that convention.
+bool (CB3Game::*volatile g_eecIs370)() = &CB3Game::IsInSeries;
 #include "vehicle/netsnapshot.h"
 void *volatile g_eecEsc2[] = { &g_session };
 

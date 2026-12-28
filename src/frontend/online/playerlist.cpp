@@ -42,7 +42,7 @@ const float krTableTextHeight = 24.0f;
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/messagereply.h"              // SentMailCallback
 #include "frontend/online/lobbypage.h"                 // OnlineIsController
-#include "frontend/online/friendslist.h"               // LobbyPromptCb0
+#include "frontend/online/friendslist.h"               // LobbyMuteDone
 #include "net/fesprites.h"
 #include "frontend/feheap.h"
 #include "game/raceobj.h"
@@ -621,7 +621,7 @@ void CB3OnlinePlayersMenuPage::PollMutePrompt()
             else
                 g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
         }
-        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyPromptCb0;
+        g_buddyClient.m_muteDone = (BuddyDoneT)LobbyMuteDone;
         g_buddyClient.m_muteUser = this;
         int error = BuddyTranslateError(
             BuddyApiMute(g_buddyClient.m_ref, m_name, BuddyMuteCallback, &g_buddyClient));
@@ -685,10 +685,10 @@ struct SOnlineCellRow3AC0F0             // a row of the grid: four cells (0x30 b
 };
 struct SOnlineTextRec3AC0F0             // 0x50 bytes: the label's sprite record
 {
-    char        m_00[0x20];
+    char        m_pad00[0x20];
     CVec4       colour;                 // +0x20
     CVec2       pivot;                  // +0x30
-    char        m_38[8];
+    char        m_pad38[8];
     float       height;                 // +0x40
     CFont      *font;                   // +0x44
     const UTF16 *text;                  // +0x48
@@ -701,11 +701,11 @@ struct SOnlineIconRec3AC0F0             // 0x40 bytes: an icon's sprite record
     CVec2       pivot;                  // +0x18
     CFeUVRect   uv;                     // +0x20
     int         texture;                // +0x30
-    char        m_34[0xC];
+    char        m_pad34[0xC];
 };
 struct SOnlineTable3AC0F0               // the screen up to +0xD48 (16-aligned for the CVec4 colours)
 {
-    char        m_00[0x18];
+    char        m_pad00[0x18];
     CVec2       m_extent;               // +0x18
     int         m_rowCount;             // +0x20
     int         m_colCount;             // +0x24
@@ -722,7 +722,7 @@ struct SOnlineTable3AC0F0               // the screen up to +0xD48 (16-aligned f
     SOnlineTextRec3AC0F0 m_caption;     // +0x990
     SOnlineIconRec3AC0F0 m_icons[10];   // +0x9E0
     SOnlineIconRec3AC0F0 m_arrow;       // +0xC60
-    char        m_ca0[0xCF4 - 0xCA0];
+    char        m_padCA0[0xCF4 - 0xCA0];
     UTF16      *m_names[10];            // +0xCF4
     UTF16      *m_extra[10];            // +0xD1C
     UTF16      *m_workText;                  // +0xD44

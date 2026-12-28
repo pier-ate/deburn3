@@ -55,7 +55,7 @@ public:
     signed char   m_shown;              // +0x6D the entry whose text is shown, -1 = none yet
     unsigned char m_mode;               // +0x6E (Mode)
     bool          m_pulsing[2];         // +0x6F
-    char          m_71[0x78 - 0x71];
+    char          m_pad71[0x78 - 0x71];
 };
 typedef char CheckSize_CB3HelpBarComponent[sizeof(CB3HelpBarComponent) == 0x78 ? 1 : -1];
 

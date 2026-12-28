@@ -65,9 +65,9 @@ struct CRacerVtView
     virtual void OnSetActive(bool restart);
 };
 
-#define g_649B9E IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_taskFlag649B9B's block; set when a human finishes)
+#define g_trafficSpawnStopped IN_OBJECT(g_world, 0x3b19e, char *)  // 0x00649B9E (byte +3 of g_trafficActive's block; set when a human finishes)
 
-#define g_64B30C IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
+#define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
 void ProgressReplayHook(CRaceProgress *p);      // 0x198390
 
 // FUNCTION: 0x00024bb0 ?Update@CB3OfflineLapEliminatorLogic@@UAEXXZ
@@ -97,13 +97,13 @@ void CB3OfflineLapEliminatorLogic::Update()
             if (g_session) {
                 CB3StageLogic *mode = ((CLink *)g_session)->mode;
                 if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
-                    if (!g_64B30C)
+                    if (!g_snapshotReplaying)
                         ProgressReplayHook(progress);
                 }
                 if (g_session) {
                     mode = ((CLink *)g_session)->mode;
                     if (mode && (mode->GetOfflineGameModeType() == 6 || mode->GetOnlineGameModeType() == 3 || mode->GetOnlineGameModeType() == 4 || mode->GetOnlineGameModeType() == 5)) {
-                        if (g_64B30C)
+                        if (g_snapshotReplaying)
                             break;
                         int score = progress->crashTotal;
                         int bronze = (int)g_currentEvent->bronzeTarget;
@@ -118,7 +118,7 @@ void CB3OfflineLapEliminatorLogic::Update()
                     }
                 }
             }
-            if (!g_64B30C)
+            if (!g_snapshotReplaying)
                 memcpy(&racer->progress.finalScore, progress, sizeof(CB3FinishedScore));
             break;
         }
@@ -195,7 +195,7 @@ void CB3OfflineLapEliminatorLogic::EliminateRacer(CRacer *finisher)
         ((CCarEntity *)car)->m_damage->pending |= 0x18;
     }
     if (finisher->progress.kind == 0)
-        g_649B9E = 1;
+        g_trafficSpawnStopped = 1;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer *other = &g_raceState.racerPool[i];
         if (other && other->progress.active && other != finisher) {

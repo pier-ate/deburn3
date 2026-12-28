@@ -19,7 +19,7 @@ public:
     // 0xCD5E0 (this on the stack, ret 4): fills the two columns of tally text (player name above, number below).
     void LayoutTexts();
     CFeSpriteDef *m_sprites[6];         // +0x0C
-    char          m_24[0x40 - 0x24];
+    char          m_pad24[0x40 - 0x24];
 };
 
 #endif

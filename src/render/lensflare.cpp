@@ -362,7 +362,7 @@ void FlushFlareA()
     EnvDirToAngle(&angle[2], &dir[2].x, &radial[2]);
     EnvDirToAngle(&angle[3], &dir[3].x, &radial[3]);
     // ONLY-MATCHING: a reference: the sums below then start from the sky's value
-    const float &skyU = *(const float *)((char *)&g_environment + 0x134);
+    const float &skyU = g_environment.m_skyTime;
     g_flareVerts[0].u2 = (angle[0] + skyU) * 2.0f;  g_flareVerts[0].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[0].y;
     g_flareVerts[1].u2 = (angle[1] + skyU) * 2.0f;  g_flareVerts[1].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[1].y;
     g_flareVerts[2].u2 = (angle[2] + skyU) * 2.0f;  g_flareVerts[2].v2 = 1.0f - 1.0f / krSkyDomeStart * dir[2].y;

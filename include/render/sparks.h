@@ -122,7 +122,7 @@ struct CScrapeMgr
     CScrapeStack     free;                              // +0x8A00
     CScrape         *freeItems[SCRAPE_MAX_TRAILS];      // +0x8A0C
     CScrapeTrailList lists[SCRAPE_NUM_TYPES];           // +0x8A8C
-    int              m_8B14;                            // +0x8B14 (-1 until Init)
+    int              m_prepareStage;                            // +0x8B14 (-1 until Init)
 
     CScrapeMgr();                       // 0x44BF0 (this in EAX)
     bool     Init();                    // 0x44CF0 (this in EDX)

@@ -71,7 +71,7 @@ void CB3PauseState::OnMessage(int msg, int a, int b, int c)
             g_frontEndRequest.CacheSessionFlags();
             g_menuFlow.SetState(kMenuStateLoading, 0);
             g_initialMenuState = kMenuStateAutoSave;
-            g_game.Set2f0(&g_frontEnd);
+            g_game.LeaveFor(&g_frontEnd);
             if (g_game.IsCrashMode())
                 g_graphicsManager.m_hudOn = 1;
             break;

@@ -137,7 +137,7 @@ void CB3HUDPrimaryMessage::Refresh()
         return;
     CVec2 pos;                          // the pivot, then the screen position, then its share of the root sprite
     bool flagB;
-    bool special = *((char *)own + 0xE0) != 0;
+    bool special = own->letterbox;
     int state = own->players[m_player].state;
     if (special && !replay && (state == 2 || state == 3)) {
         unsigned char kind = row->kind;
@@ -186,7 +186,7 @@ void CB3HUDPrimaryMessage::Refresh()
             pos = m_owner->players[m_player].PivotPos(pos);
         }
     }
-    int arg = *(unsigned short *)&row->m_02;
+    int arg = *(unsigned short *)&row->textLow;
     int mode;
     switch (row->kind) {
     case 4:  mode = 6; break;

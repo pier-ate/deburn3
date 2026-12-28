@@ -46,10 +46,10 @@ inline float UnplacedConstants235(float r) { return r * krPopupWidth; }
 #define g_acceptPad IN_OBJECT(g_game, 0x7ba4, signed char *)  // 0x004AED44 (g_game+0x7BA4)
 extern const float krBackgroundMenuExtentY;     // 0x0056FDE8 (background.cpp's copy of the screen height)
 
-// Update must call ButtonAPressed through this helper: called directly, it takes its parameters in other registers.
+// Update must call StartButtonPressed through this helper: called directly, it takes its parameters in other registers.
 static __forceinline bool NoticeAccept()
 {
-    return g_game.input.MenuAccept(0) || g_game.input.ButtonAPressed(true, 0);
+    return g_game.input.MenuAccept(0) || g_game.input.StartButtonPressed(true, 0);
 }
 
 // The screen's fields.

@@ -174,7 +174,7 @@ void CB3OnlineStage::Update()
         if (owner)
             owner->Update();
         if (mode->WantsExit() && g_game.mode == 5) {
-            g_game.thing = &g_frontEnd;
+            g_game.nextTask = &g_frontEnd;
             g_game.state = 6;
         }
         g_hudManager.Update(g_timeStep);

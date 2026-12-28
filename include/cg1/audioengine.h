@@ -157,7 +157,7 @@ struct CBankEntry                       // 0x10 bytes
 {
     CgsID id;                           // +0x00 CgsIDFromString of the sound's name
     void *sound;                        // +0x08 entry of the bank's list
-    int   m_0c;
+    int   m_pad0C;
 };
 struct CSoundBank
 {

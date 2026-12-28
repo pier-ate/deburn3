@@ -59,7 +59,7 @@ CScrapeMgr::CScrapeMgr()
     t.endWidth = 1.5f;
     t.fadeTime = 15.0f;
     free.Init(freeItems, SCRAPE_MAX_TRAILS);
-    m_8B14 = -1;
+    m_prepareStage = -1;
     g_scrapeRandom.b = 0x02B9D6F8;
     g_scrapeRandom.a = 0xFD462907;
 }
@@ -79,8 +79,8 @@ bool CScrapeMgr::Init()
         l.max = SCRAPE_MAX_TRAILS;
         memset(l.items, 0, sizeof(l.items));
     }
-    if (m_8B14 == -1)
-        m_8B14 = 0;
+    if (m_prepareStage == -1)
+        m_prepareStage = 0;
     return true;
 }
 

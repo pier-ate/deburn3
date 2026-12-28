@@ -462,7 +462,7 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
 {
     CListenerSet *listeners = &m_listeners;
     for (unsigned i = 0; i < listeners->m_count; i++)
-        listeners->m_listeners[i]->Slot0();
+        listeners->m_listeners[i]->Update();
     for (CVoiceNode *n = ((CVoiceList *)&m_voicePool)->m_head; n; n = n->m_next)
         ((CStreamVoice *)((char *)n + 8))->Update();
     ((CAudioStreamPool *)&m_streams)->Update();
@@ -1335,7 +1335,7 @@ struct SStreamVoiceRaw
     int  handle;                        // +0x16C
     int  state;                         // +0x170
     int  channel[6];                    // +0x174 channel ids (levels: b b c c d e)
-    int  m_190;
+    int  m_pad190;
 };
 
 // FUNCTION: 0x001cbca0

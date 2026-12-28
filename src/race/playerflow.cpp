@@ -232,7 +232,7 @@ struct CMvpFlowContext                  // +0x250: slots 0, 2
     }
 };
 
-#define g_raceRec737710 IN_OBJECT(g_world, 0x128d10, char (*)[])  // 0x00737710 per player records (stride 0x1050)
+#define g_flowRecordBytes IN_OBJECT(g_world, 0x128d10, char (*)[])  // 0x00737710 per player records (stride 0x1050)
 
 static inline unsigned __int64 MvpRacerId(int racer)
 {
@@ -247,7 +247,7 @@ struct CFlowChaseShot : CFlowState
     unsigned __int64 m_id;              // +0x10
     char             m_pad18[8];
     int              m_racer;           // +0x20
-    bool             m_24;
+    bool             m_pad24;
     bool             m_25;              // +0x25
     bool             m_second;              // +0x26 the second shot of the pair
 
@@ -259,7 +259,7 @@ struct CFlowChaseShot : CFlowState
         CReplaySlot *slot = AcquireSlot(m_id);
         m_25 = false;
         m_second = second;
-        m_placement = (char *)slot + 0x60;
+        m_placement = (char *)slot->m_follow;
     }
 };
 
@@ -342,7 +342,7 @@ struct CFlowKeyState : CFlowState
 
     void Attach(int index, char *table)
     {
-        m_record = g_raceRec737710 + index * 0x1050;
+        m_record = g_flowRecordBytes + index * 0x1050;
         m_posed = false;
         m_fixed = false;
         m_table = table;
@@ -392,7 +392,7 @@ struct CPlayerFlowMembers : CStateMachine
     char             m_padAD0[0xB60 - 0xAD0 - sizeof(CB3BehaviourFlyAround)];
     CFlowIndexState  m_trackSide;             // +0xB60 state 8
     char             m_padB78[0xB90 - 0xB78];
-    CFlowState       m_b90;             // +0xB90 state 9
+    CFlowState       m_emptyState;             // +0xB90 state 9
     char             m_padB98[0xBD0 - 0xB98];
     CFlowKeyState    m_aftermath;             // +0xBD0 state 13
     char             m_padC1C[0xC20 - 0xC1C];
@@ -438,7 +438,7 @@ bool PreparePlayerCamera(void *flowp)
     (&flow->m_rotate)->v0();
     (&flow->m_crashCamera)->v0();
     (&flow->m_lastCrashCamera)->v0();
-    (&flow->m_b90)->v0();
+    (&flow->m_emptyState)->v0();
     (&flow->m_secondShake)->v0();
     flow->m_timer.Attach((CB3PlayerCameraManager *)flow);
     flow->m_shake.Attach((CB3PlayerCameraManager *)flow);
@@ -476,7 +476,7 @@ bool PreparePlayerCamera(void *flowp)
     flow->m_states[10] = &flow->m_timer;
     flow->m_states[11] = &flow->m_keyCamera;
     flow->m_states[12] = &flow->m_nextKeyCamera;
-    flow->m_states[9] = &flow->m_b90;
+    flow->m_states[9] = &flow->m_emptyState;
     flow->m_states[13] = &flow->m_aftermath;
     flow->m_states[8] = &flow->m_trackSide;
     flow->m_states[17] = &flow->m_replay5;

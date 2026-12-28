@@ -2,22 +2,22 @@
 #include "core/defs.h"
 #include "game/input.h"
 
-// FUNCTION: 0x000211b0 ?ClampedButton16@CPad@@
-// The plain copy of the header inline CPad::Button16 (include/game/input.h).
-float CPad::ClampedButton16()
+// FUNCTION: 0x000211b0 ?ClampedButtonA@CPad@@
+// The plain copy of the header inline CPad::ButtonA (include/game/input.h).
+float CPad::ClampedButtonA()
 {
-    float v = Value(16);
+    float v = Value(kPadA);
     if (v > 1.0f)
         v = 1.0f;
     return v;
 }
 
 // FUNCTION: 0x00021210
-// A fixed button combination: 18, 22 and 23 held, 12, 13, 17, 19, 20 and 21 released.
+// A fixed button combination: X and both triggers held, the other buttons but A released.
 // Only called from 0x17B70 (loop over the four pads); probably a debug/cheat combo.
 bool CPad::IsComboHeld()
 {
-    return Value(17) == 0.0f && Value(18) != 0.0f && Value(19) == 0.0f && Value(20) == 0.0f &&
-           Value(21) == 0.0f && Value(12) == 0.0f && Value(13) == 0.0f && Value(22) != 0.0f &&
-           Value(23) != 0.0f;
+    return Value(kPadB) == 0.0f && Value(kPadX) != 0.0f && Value(kPadY) == 0.0f && Value(kPadBlack) == 0.0f &&
+           Value(kPadWhite) == 0.0f && Value(kPadStart) == 0.0f && Value(kPadBack) == 0.0f && Value(kPadLeftTrigger) != 0.0f &&
+           Value(kPadRightTrigger) != 0.0f;
 }

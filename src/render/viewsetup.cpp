@@ -352,8 +352,8 @@ bool __stdcall InitGlassOverlay(CGraphicsManager *gm)
     gm->m_48 = 0;
     gm->m_4c = 0;
     gm->m_5c = 0;
-    gm->m_55 = 1;
-    gm->m_56 = 1;
+    gm->m_drawWorld = 1;
+    gm->m_drawBlurredWorld = 1;
     gm->m_farLightChainsOn = 1;
     gm->m_nearLightChainsOn = 1;
     gm->m_sceneryOn = 1;

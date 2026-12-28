@@ -73,7 +73,7 @@ public:
     int        m_scroll;                // +0x460 number of the first player shown
     int        m_ownRow;                // +0x464 the row of this console's player (-1 = not shown)
     int        m_numListed;             // +0x468 rows filled by OnlineMenuRowCallback
-    int        m_46c;                   // +0x46C (up to the next screen of g_screenMgr)
+    int        m_pad46C;                   // +0x46C (up to the next screen of g_screenMgr)
 };
 typedef char CheckLayout_COnlineScreen3ABDF4[sizeof(CB3OnlineOpenLobbyPage) == 0x470 &&
                                              offsetof(CB3OnlineOpenLobbyPage, m_table) == 0x58 &&

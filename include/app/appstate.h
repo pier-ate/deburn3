@@ -17,7 +17,7 @@ struct CAppState
     bool  showRoadDebug;
     bool  m_25f2;
     bool  m_25f3;
-    bool  m_25f4;                       // 0x25F4 while clear, CB3Game::Update keeps g_taskFlag649B9B at 0
+    bool  m_trafficEnabled;                       // 0x25F4 while clear, CB3Game::Update keeps g_trafficActive at 0
     char  pad25f5[0x25FC - 0x25F5];
     int   m_25fc;                       // 0x25FC
     float m_textX;                      // 0x2600 the cursor of the debug readout (0x14470)

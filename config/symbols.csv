@@ -2,10 +2,10 @@ address,name,kind,convention,confidence,source,notes
 0x00011610,CVec4::operator*,func,this=edx s=xmm0 ret=eax,matched,core/vec4,
 0x000114E0,Min,func,cdecl,matched,core/vec4,MMX inline asm (symbols.csv had MaxInt_MMX?)
 0x00011510,Max,func,cdecl,matched,core/vec4,MMX inline asm
-0x000172D0,CB3Game::Check2d0,func,this=eax,matched,harness case01,placeholder name
-0x000172F0,CB3Game::Set2f0,func,this=eax stack1 callee-pop,matched,harness case01,placeholder name; mode==5 -> state=6
-0x00017370,CB3Game::Is370,func,this=ecx,matched,harness case01,placeholder name
-0x00017390,CB3Game::Is390,func,this=eax,matched,harness case01,placeholder name
+0x000172D0,CB3Game::IsRunning,func,this=eax,matched,harness case01,placeholder name
+0x000172F0,CB3Game::LeaveFor,func,this=eax stack1 callee-pop,matched,harness case01,placeholder name; mode==5 -> state=6
+0x00017370,CB3Game::IsInSeries,func,this=ecx,matched,harness case01,placeholder name
+0x00017390,CB3Game::IsTeamCrashTwoPlayer,func,this=eax,matched,harness case01,placeholder name
 0x00018510,CSave::ValidateSlot,func,this=ecx slot=eax,guess,disasm,returns 2 bad / 1 / 0
 0x000185C0,CSave::Checksum,func,this=ecx slot=eax,matched,harness case07 SumR,sums 0x3A04 ints
 0x000185F0,CSave::VerifySignature,func,this=ecx slot=eax,guess,disasm,XCalculateSignature over 0xE9EC bytes
@@ -236,15 +236,15 @@ address,name,kind,convention,confidence,source,notes
 0x004D1FD8,g_feRandom,data,,likely,,CRandom
 0x00557A54,g_feFade.m_nextLayer,data,,likely,,was g_feNextLayer
 0x00557A58,g_feFade.m_widgets,data,,likely,,was g_feWidgets
-0x00020D40,CPad::Button12,func,this=ecx edge=stack ret=eax,matched,app/paddriving,"value 12, optional edge"
+0x00020D40,CPad::StartButton,func,this=ecx edge=stack ret=eax,matched,app/paddriving,"value 12, optional edge"
 0x00020E10,CPad::Brake,func,this=ecx ret=xmm0,matched,app/paddriving,value 22 clamped to 1
 0x00020E70,CPad::SteerX,func,this=eax ret=xmm0,matched,app/paddriving,v3-v2+v24 clamped
-0x00020F50,CPad::Axis0,func,this=eax ret=xmm0,matched,app/padaxis,v0-v1+v25 clamped
-0x00021030,CPad::Button14,func,this=ecx ret=xmm0,matched,app/padbuttons,
-0x00021080,CPad::Button17,func,this=ecx ret=xmm0,matched,app/padbuttons,
-0x000210E0,CPad::Button18,func,this=ecx ret=xmm0,matched,app/padbuttons,
-0x00021140,CPad::Button19Press,func,this=ecx ret=xmm0,matched,app/padbuttons,
-0x000211B0,CPad::ClampedButton16,func,this=ecx ret=xmm0,matched,app/padcombo,plain copy of the header inline CPad::Button16 (R6e esc40; 0x117F90 keeps xmm2 across it)
+0x00020F50,CPad::SteerY,func,this=eax ret=xmm0,matched,app/padaxis,v0-v1+v25 clamped
+0x00021030,CPad::LeftThumbButton,func,this=ecx ret=xmm0,matched,app/padbuttons,
+0x00021080,CPad::ButtonB,func,this=ecx ret=xmm0,matched,app/padbuttons,
+0x000210E0,CPad::ButtonX,func,this=ecx ret=xmm0,matched,app/padbuttons,
+0x00021140,CPad::ButtonYPress,func,this=ecx ret=xmm0,matched,app/padbuttons,
+0x000211B0,CPad::ClampedButtonA,func,this=ecx ret=xmm0,matched,app/padcombo,plain copy of the header inline CPad::ButtonA (R6e esc40; 0x117F90 keeps xmm2 across it)
 0x00021210,CPad::IsComboHeld,func,this=ecx ret=eax,matched,app/padcombo,debug button combo; caller 0x17B70
 0x0002DD30,CLapCounter::IsOnLastLap,func,this=ecx ret=al,matched,track_003,this=0x4D5270
 0x0002DDF0,CTexDict::Find,func,this=esi stack1 callee-pop,matched,track/texdict,
@@ -619,11 +619,11 @@ address,name,kind,convention,confidence,source,notes
 0x00017890,CInput::MenuDown,func,this=edx player=al,matched,game_001,
 0x000178D0,CInput::MenuLeft,func,this=edx player=al,matched,game_001,
 0x00017910,CInput::MenuRight,func,this=edx player=al,matched,input/menuinput,
-0x00017950,CInput::MenuPressed19,func,this=edx player=al,matched,input/menuinput,
-0x00017990,CInput::MenuPressed10,func,this=edx player=al,matched,input/menuinput,
-0x000179D0,CInput::ButtonAPressed,func,this=esi player=al edge=bl,guess,input/menuinput,
-0x00017A70,CInput::MenuPressed12,func,this=edx player=al,matched,input/menuinput,
-0x00017AB0,CInput::MenuPressed13,func,this=edx player=al,matched,input/menuinput,
+0x00017950,CInput::MenuPressedX,func,this=edx player=al,matched,input/menuinput,
+0x00017990,CInput::MenuPressedY,func,this=edx player=al,matched,input/menuinput,
+0x000179D0,CInput::StartButtonPressed,func,this=esi player=al edge=bl,guess,input/menuinput,
+0x00017A70,CInput::MenuPressedLeftTrigger,func,this=edx player=al,matched,input/menuinput,
+0x00017AB0,CInput::MenuPressedRightTrigger,func,this=edx player=al,matched,input/menuinput,
 0x00017AF0,CInput::MenuPressed16,func,this=edx player=al,matched,input/menuinput,no callers
 0x00017B30,CInput::MenuPressed17,func,this=edx player=al,matched,input/menuinput,no callers
 0x00017B70,CInput::AnyComboHeld,func,this=edx,guess,input/menuinput,
@@ -1538,7 +1538,7 @@ address,name,kind,convention,confidence,source,notes
 0x004D6198,g_graphicsManager.m_screenOffset,data,CVec2,likely,src/game/gameobj.cpp,was g_screenOffset; = g_screenOffsetX/Y
 0x004D61A0,g_graphicsManager.m_screenLast,data,CVec2,likely,src/game/gameobj.cpp,was g_screenLast
 0x004D618C,g_graphicsManager.m_screenAccumX,data,float,likely,src/game/gameobj.cpp,was g_screenAccumX; Y at 0x4D6190
-0x00649B9B,g_taskFlag649B9B,data,char,guess,src/game/gameobj.cpp,copy of current task byte +0x1B4
+0x00649B9B,g_trafficActive,data,char,guess,src/game/gameobj.cpp,copy of current task byte +0x1B4
 0x001B8DE0,CNetMsgPairTable::Reply,func,this=edi enable=bl xmm0 stack[stamp] ret 4,likely,r3_cg1,answers pending request pairs
 0x001B8FD0,LobbyParseInts3,func,out=ebx str=eax,likely,r3_cg1,three comma-separated ints or -1
 0x001B90F0,LobbyPushCallback,func,cdecl,likely,r3_cg1,'kick' REASON / 'news' BUDDY_URL+BUDDY_PORT
@@ -1578,7 +1578,7 @@ address,name,kind,convention,confidence,source,notes
 0x001CC010,CVoicePool::Release,func,this=eax voice=stack ret 4,guess,src/audio/trackaudio.cpp,
 0x001F9310,RwStreamCmd_1F9310,func,cdecl,guess,src/audio/trackaudio.cpp,
 0x001F93C0,RwStreamSetState,func,cdecl,guess,src/audio/trackaudio.cpp,
-0x00028D70,CModeCStated::UpdateCameras,func,this=ecx,likely,src/gamemodes/onlineroadrage.cpp,slot 3 of 0x3A9280/9528/9EA0/AA240 (ICF); first pad leaves state 6; inlines CPad::Button18
+0x00028D70,CModeCStated::UpdateCameras,func,this=ecx,likely,src/gamemodes/onlineroadrage.cpp,slot 3 of 0x3A9280/9528/9EA0/AA240 (ICF); first pad leaves state 6; inlines CPad::ButtonX
 0x00028E50,CB3OnlineRoadRageRaceLogic::OnV25,func,this=ecx ret 0x10,matched,src/gamemodes/onlineroadrage.cpp,slot 25: Func_29F30 then DamageRaceCar by kind
 0x00028FF0,CB3OnlineRoadRageRaceLogic::OnPreCrashReset,func,this=ecx ret 4,matched,src/gamemodes/onlineroadrage.cpp,slot 19 (car)
 0x00029080,CB3OnlineRoadRageRaceLogic::OnV20,func,this=ecx ret 4,likely,src/gamemodes/onlineroadrage.cpp,slot 20 (car); NONMATCHING
@@ -1637,7 +1637,7 @@ address,name,kind,convention,confidence,source,notes
 0x0073B8AC,g_localFinishTime,data,,guess,gamemodes/onlinemode,float: racerPool[0]+0x16DC local score key used by 0x2B4C0
 0x0073B938,g_localCrashScore,data,,guess,gamemodes/onlinemode,int: racerPool[0]+0x1768 compared in 0x2AC30
 0x004D538C,g_game+0x2E1EC,data,,guess,gamemodes/onlinemode,bool race flag tested and cleared by 0x2A060
-0x0040FC80,g_40FC80,data,,guess,gamemodes/onlinemode,bool set by 0x2A060 when CanRestart is false
+0x0040FC80,g_ambientMuted,data,,guess,gamemodes/onlinemode,bool set by 0x2A060 when CanRestart is false
 0x000BDED0,CB3CarouselComponent::CanStepForward,func,this=eax,likely,src/frontend/widgets/carousel.cpp,r2_fe
 0x000BDEF0,CB3CarouselComponent::CanStepBack,func,this=eax,likely,src/frontend/widgets/carousel.cpp,r2_fe
 0x000BDF60,CB3CarouselComponent::CanPageBack,func,this=eax,likely,src/frontend/widgets/carousel.cpp,r2_fe
@@ -1790,11 +1790,11 @@ address,name,kind,convention,confidence,source,notes
 0x0017BB60,CFxSlot::AddLandingRecord,function,thiscall(ecx),medium,n2_fx,after 2.0s emits a record via 0x17ADD0
 0x0017ADD0,CFxSlot::NewRecord,function,custom(ecx preserved; returns eax),low,n2_fx,stand-in only; allocates a 0x10-byte record
 0x0017DF50,CrashedCarValue,function,custom(eax=state ecx=car),low,n2_fx,stand-in only; clobbers eax ecx edx
-0x00012200,OnlinePadAxis0Active,func,cdecl,medium,n2_app,|value[0]| >= 0.3 on the active online pad
-0x00012280,OnlinePadAxis21Active,func,cdecl,medium,n2_app,|value[21]| >= 0.3 on the active online pad
-0x00012300,OnlinePadAxis20Active,func,cdecl,medium,n2_app,|value[20]| >= 0.3 on the active online pad
-0x00012380,OnlinePadAxis19Active,func,cdecl,medium,n2_app,|value[19]| >= 0.3 on the active online pad
-0x00012580,OnlinePadValue26,func,cdecl,medium,n2_app,returns CPad::Value(26) of the active online pad (result ignored)
+0x00012200,OnlinePadUpHeld,func,cdecl,medium,n2_app,|value[0]| >= 0.3 on the active online pad
+0x00012280,OnlinePadWhiteHeld,func,cdecl,medium,n2_app,|value[21]| >= 0.3 on the active online pad
+0x00012300,OnlinePadBlackHeld,func,cdecl,medium,n2_app,|value[20]| >= 0.3 on the active online pad
+0x00012380,OnlinePadYHeld,func,cdecl,medium,n2_app,|value[19]| >= 0.3 on the active online pad
+0x00012580,OnlinePadRightStickX,func,cdecl,medium,n2_app,returns CPad::Value(26) of the active online pad (result ignored)
 0x00012760,CCarViewer::Reset,method,thiscall,high,n2_app,vtable 0x3A9154 slot 0
 0x00013AD0,CCarViewer::Stop,method,thiscall,high,n2_app,vtable 0x3A9154 slot 4
 0x00014730,FixupTextureTable,func,custom,high,n2_app,table in ESI; fixes up the packed table then each CPackedTexture
@@ -2664,7 +2664,7 @@ address,name,kind,convention,confidence,source,notes
 0x00197D20,ConfirmTradePaint,func,eax ebx + 2 stack cdecl,guess,src/gamemodes/onlinemode.cpp,score-side pair event kinds 3/4 (a=EAX b=EBX; d and flag on stack); returns AL; not decompiled
 0x00197BE0,ConfirmSlam,func,al ecx edi + 1 stack cdecl,guess,src/gamemodes/onlinemode.cpp,score-side pair event kinds 5/6 (flag=AL a=ECX b=EDI d on stack); returns AL; not decompiled
 0x003F73FC,g_takedownBoost,data,float,likely,src/gamemodes/crashmode.cpp,720.0 boost earned per mode event (inlined CBoostBar::Add argument)
-0x00649B9E,g_649B9E,data,bool,guess,src/gamemodes/crashmode.cpp,set to 1 by CB3OfflineLapEliminatorLogic::EliminateRacer when a human racer finishes (byte +3 of the 0x649B9B task-flag block)
+0x00649B9E,g_trafficSpawnStopped,data,bool,guess,src/gamemodes/crashmode.cpp,set to 1 by CB3OfflineLapEliminatorLogic::EliminateRacer when a human racer finishes (byte +3 of the 0x649B9B task-flag block)
 0x00076010,CB3EventFinishedPage::Activate,func,thiscall-esi,medium,p32_fe,this=ESI returns bool; caller 0x6731E/0x6AB1F
 0x00076110,CB3EventFinishedPage::ShowResult,func,thiscall-eax,medium,p32_fe,arms leave timer + opens widgets
 0x00076270,CB3EventFinishedPage::Update,func,thiscall,medium,p32_fe,virtual slot 0
@@ -3619,10 +3619,10 @@ address,name,kind,convention,confidence,source,notes
 0x001C8510,Set2DScissor,function,custom(eax=hi;ecx=lo),medium,p130_cg1,clips the (lo,hi) rectangle to g_2dViewport and calls D3DDevice_SetScissors; sets g_2dModeB 1 (scissor) or 2 (empty)
 0x001C1060,FeWrapLine,function,custom(ecx=cursor;edx=text;edi=font;xmm3=scale;stack next flag;ret8),low,p130_cg1,finds the end of the text line starting at text (not decompiled)
 0x001B1050,TriangleBoxTest,function,custom(ecx edx edi + 2 stack),low,p130_cg1,called by 0x1B2940 per triangle; not decompiled
-0x00011FB0,OnlinePadAxis14Latch,func,"obj=ecx",likely,src/app/boottask.cpp,matched
-0x00012400,OnlinePadAxis16Active,func,"",likely,src/app/boottask.cpp,matched
-0x00012480,OnlinePadAxis18Active,func,"",likely,src/app/boottask.cpp,matched
-0x00012500,OnlinePadAxis17Active,func,"",likely,src/app/boottask.cpp,matched
+0x00011FB0,OnlinePadLeftThumbPressed,func,"obj=ecx",likely,src/app/boottask.cpp,matched
+0x00012400,OnlinePadAHeld,func,"",likely,src/app/boottask.cpp,matched
+0x00012480,OnlinePadXHeld,func,"",likely,src/app/boottask.cpp,matched
+0x00012500,OnlinePadBHeld,func,"",likely,src/app/boottask.cpp,matched
 0x00013B20,FillInvalidIds,func,"p=eax",likely,src/app/mathcopies.cpp,matched
 0x00014170,DrawDebugString,func,"text=edx ret 0x10",likely,src/app/appstate.cpp,matched
 0x001C1250,DrawFontString,func,"stdcall ret 0x18 (font,text,a,b,size,pos)",guess,src/app/appstate.cpp,placeholder
@@ -3631,11 +3631,11 @@ address,name,kind,convention,confidence,source,notes
 0x000B08A0,CB3OnlineRecordsDisplayMenuPage::SetupTableData,func,this=eax,unverified,p129_hot,tail-called by UpdateMenu when MenuAccept (not decompiled)
 0x005719D4,g_leftRowsLeftX,data,float,low,p129_hot,x position/ spacing z argument of LayoutRows in PrepareSummary
 0x0073A174,g_pickupState[4],data,CVec4 *,low,p129_hot,road point table pointer read by CRoadSeg::Point 0x174740 (already used as g_pickupState[4] in ai/aiplanner)
-0x00012040,OnlinePadAxis1Latch,function,thiscall-ecx,medium,p133_app,Value(1) edge latch obj+0x230
-0x000120D0,OnlinePadAxis15Latch,function,thiscall-ecx,medium,p133_app,Value(15) edge latch obj+0x231
-0x00012170,OnlinePadAxis12Latch,function,thiscall-ecx,medium,p133_app,Value(12) edge latch obj+0x232
-0x000125E0,OnlinePadClamped24,function,cdecl,medium,p133_app,Value(24) dead zone 0.3 clamp +-1
-0x000126A0,OnlinePadClamped25,function,cdecl,medium,p133_app,Value(25) dead zone 0.3 clamp +-1
+0x00012040,OnlinePadDownPressed,function,thiscall-ecx,medium,p133_app,Value(1) edge latch obj+0x230
+0x000120D0,OnlinePadRightThumbPressed,function,thiscall-ecx,medium,p133_app,Value(15) edge latch obj+0x231
+0x00012170,OnlinePadStartPressed,function,thiscall-ecx,medium,p133_app,Value(12) edge latch obj+0x232
+0x000125E0,OnlinePadLeftStickX,function,cdecl,medium,p133_app,Value(24) dead zone 0.3 clamp +-1
+0x000126A0,OnlinePadLeftStickY,function,cdecl,medium,p133_app,Value(25) dead zone 0.3 clamp +-1
 0x00014C80,CB3FrontEnd::Update,function,thiscall,medium,p133_app,vslot2 of 0x3A9E7C
 0x00197260,UpdateGrinding,func,eax,guess,src/score/score.cpp,CB3Score near-miss streak step (progress=EAX; ThresholdUpdate+boost bar add, pays streak via 0x19A050); NONMATCHING only a float product order
 0x00197F90,CarsMeeting,func,eax ecx,matched,src/score/score.cpp,car pair meeting classifier from orientation matrices (+0x204): 1 head-on cue / 2-3 side on / 0 none; declared (b=ECX a=EAX)
@@ -4885,7 +4885,7 @@ address,name,kind,convention,confidence,source,notes
 0x00105340,CPlayerCar::GetRacingDrivingControls,function,thiscall,low,p349_vehi,AI car steering/pedals with drift lock (+0x157C reverse countdown +0x1578 standstill detector)
 0x0018D0E0,CB3NetworkCar::Func_18D0E0,function,thiscall,low,p349_vehi,.bgv model loader state machine (+0x1978 states 1/24 2 3 23)
 0x003EBDC8,g_cadCfgPath,data,,low,p349_vehi,const char * init 0x3AC8B4 cad.cfg path
-0x00735520,g_vehicleModelSet.m_loaded,data,,medium,p349_vehi,g_735520 is CVehicleModelSet::m_loaded (+0x560); 0x73552C is m_altData (+0x56C)
+0x00735520,g_vehicleModelSet.m_loaded,data,,medium,p349_vehi,g_gameDataLoaded is CVehicleModelSet::m_loaded (+0x560); 0x73552C is m_altData (+0x56C)
 0x0041A4AC,g_41A4AC,data,,low,p349_vehi,float 0.5 neighbour of g_flowTune 0x41A4B0
 0x005A39EC,g_5A39EC,data,,low,p349_vehi,float 0.0 (g_5A39D8+0x14) used by 0x105340
 0x005A3A10,g_5A3A10,data,,low,p349_vehi,float 0.0 (g_5A39D8+0x38) used by 0x105340
@@ -5489,7 +5489,7 @@ address,name,kind,convention,confidence,source,notes
 0x000E9C50,RefreshMissingResults,function,stdcall,medium,p426_mix,RACE RESULTS: re-lays out value text of rows whose tag word lacks 0x400 (w on stack ret 4)
 0x00079B20,CB3MultiplayerGameOptionsPage::ShowMenuOneCol,function,thiscall-edi,high,p426_mix,one-column options menu for modes 2 and 3 (count on stack ret 4)
 0x00014090,CLine3D::Draw,function,thiscall-edi,high,p426_mix,queues a debug line into g_debugVerts4A4390 (flushes when full)
-0x0055FC44,g_fe_55FC44,data,,medium,p428_mix,byte cleared by CB3OnlineLoginToLobbyState::OnMessage msg 0
+0x0055FC44,g_signInTermsFlag,data,,medium,p428_mix,byte cleared by CB3OnlineLoginToLobbyState::OnMessage msg 0
 0x000826F0,CB3MyBurnoutRewardsTrophiesPage::Update,function,thiscall,medium,p428_mix,goal group chooser per-frame input (NONMATCHING)
 0x0006E4C0,CB3OnlineLoginToLobbyState::OnMessage,function,thiscall,medium,p428_mix,sign-in flow state message handler (NONMATCHING)
 0x00119D60,CVehicle::DoCrashBreaker,function,thiscall,medium,p429_mix,virtual slot 8 of C_vt_003B1160; crash jolt (125100 x2, flow Notify(6 0), ResetPeerStates, DoCrashBreaker)
@@ -6477,7 +6477,7 @@ address,name,kind,convention,confidence,source,notes
 0x00224400,SslUpdate,func,cdecl,high,ea19e,EA online SDK (non-/GL) ProtoSSL: socket pump + SSL2 client handshake state machine (states 1-3 connect, 10-16 handshake); callers ProtoHttpUpdate 0x2190F4 / ProtoAries 0x221800 0x2218DD
 0x00223500,SslCertVerify,func,cdecl,likely,ea19e,EA online SDK ProtoSSL: parses / verifies the SERVER-HELLO certificate into SslRecT::Cert (+0x81F4); (pSsl, pCert, pData, iLen) < 0 = rejected; not written
 0x00370C68,s_aSslCipher,data,,high,ea19e,"EA online SDK ProtoSSL: the CLIENT-HELLO cipher spec {01 00 80} (SSL_CK_RC4_128_WITH_MD5), 3 bytes"
-0x0057BD1E,g_fe_57BD1E,data,,low,h2l,bool tested once by PrepareMainMenuPage (0x77F6F); both arms make the same Prepare call; only reference in the XBE
+0x0057BD1E,g_lobbyLoggedIn,data,,low,h2l,bool tested once by PrepareMainMenuPage (0x77F6F); both arms make the same Prepare call; only reference in the XBE
 0x004D539C,g_textBankBuffer,data,,high,h17d,buffer for Data/Global??.bin (g_game+0x2E1FC); read by 0x774B0
 0x004D53A0,g_headBankBuffer,data,,high,h17d,buffer for Data/Head??.bin (g_game+0x2E200); read by 0x774B0
 0x002233D0,SslCaDecrypt,func,custom,high,l4t,EA online SDK ProtoSSL: decrypts a signature with an authority's key (static)

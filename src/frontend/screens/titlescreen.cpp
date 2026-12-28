@@ -150,7 +150,7 @@ void CB3TitleScreenPage::Update()
         g_feFade.m_pad = g_game.input.acceptPad;
         break;
     case 0:
-        if (!g_game.input.ButtonAPressed(true, -1))
+        if (!g_game.input.StartButtonPressed(true, -1))
             return;
         if (!(g_audioTime > *startTime + krAcceptDelaySeconds))
             return;

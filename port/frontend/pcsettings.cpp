@@ -634,7 +634,7 @@ void CPcSettingsScreen::Update()
             ShowRow(i);
         return;
     }
-    if (s_inRace && (char)pad->Button12(true)) {
+    if (s_inRace && (char)pad->StartButton(true)) {
         // Start resumes the race from any page, as from the pause menu's AUDIO screen (CB3MyBurnoutSettingsAudioPage::Update 0x82BB0:
         // code 6 with the slide-out, which the options flow state turns into the race state +0x30). The settings stay
         // as they are now (every change is already live) and are saved, as a Confirm would.

@@ -150,7 +150,7 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 void CB3CarViewComponent::Init()
 {
     Register(1);
-    C_vt_003A9AEC *comp = &m_component;
+    CChildGroup *comp = &m_component;
     comp->Init();
     m_fade = 0;
     m_flash = 0;
@@ -223,7 +223,7 @@ bool CB3CarViewComponent::Prepare(bool flash, char m90)
         colour.w = 0.0f;
         m_flash->Place(kPicturePosition, kPicturePivot, kPictureSize, colour, Draw2DSprite);
     }
-    C_vt_003A9AEC *comp = &m_component;
+    CChildGroup *comp = &m_component;
     comp->Activate();
     g_viewCamera.m_target = (CViewTarget *)comp;
     ((CViewTarget *)comp)->m_camera = &g_viewCamera;
@@ -481,7 +481,7 @@ void CB3CarViewComponent::UpdateTurntable(int dt)
         m.row[3] -= d;
     }
     ((CViewTarget *)&m_component)->m_placement.FromMatrix(m);
-    C_vt_003A9AEC *comp = &m_component;
+    CChildGroup *comp = &m_component;
     g_viewCamera.m_target = (CViewTarget *)comp;
     CViewCamera *cam = &g_viewCamera;
     g_viewCamera.m_target->m_camera = cam;
@@ -622,7 +622,7 @@ void CB3CarViewComponent::UpdateUnlockCamera(int dt)
     }
     }
     ((CViewTarget *)&m_component)->m_placement.FromMatrix(cam);
-    C_vt_003A9AEC *comp = &m_component;
+    CChildGroup *comp = &m_component;
     float step = g_timeStep;
     comp->Notify(step);
     ((CViewTarget *)&m_component)->m_fov = krViewFov;

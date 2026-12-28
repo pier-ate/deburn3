@@ -10,11 +10,11 @@ static int g_e685sink;
 
 // 0x15510 CRandomGen::Next (this=EAX, result EAX).
 int CRandomGen::Next() { g_e685sink = (int)this; g_e685fp(); return g_e685sink; }
-// 0x17390 CB3Game::Is390 (this=EAX).
+// 0x17390 CB3Game::IsTeamCrashTwoPlayer (this=EAX).
 // Real body (src/game/gameobj.cpp): a leaf that only touches EAX, so 0x10DD20 keeps `racer` in ECX over it (h16v).
 extern char g_specialModeE685[4];
 char g_specialModeE685[4];
-bool CB3Game::Is390()
+bool CB3Game::IsTeamCrashTwoPlayer()
 {
     if (current && (void *)current == (void *)g_specialModeE685)
         return true;

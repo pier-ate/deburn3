@@ -749,7 +749,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateMenu()
             (*selectedIndex)++;
             return;
         }
-        if (!g_game.input.MenuPressed10(0))
+        if (!g_game.input.MenuPressedY(0))
             return;
         g_feFade.m_result = 0x24;
     }
@@ -807,7 +807,7 @@ void CB3OnlineRecordsDisplayMenuPage::UpdateNormal()
         OpenMenu();
         return;
     }
-    if (g_game.input.MenuPressed10(0)) {
+    if (g_game.input.MenuPressedY(0)) {
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;

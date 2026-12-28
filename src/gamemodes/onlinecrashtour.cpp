@@ -220,7 +220,7 @@ void CB3OnlineCompCrashLogic::Update()
         break;
     }
     case 16:
-        g_game.Set2f0(&g_frontEnd);
+        g_game.LeaveFor(&g_frontEnd);
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);
         break;
     case 15:

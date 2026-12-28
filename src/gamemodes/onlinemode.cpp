@@ -181,7 +181,7 @@ void CModeCOnline::OnQuit()
         netClock = 0;
     g_netClockBase = netClock;
     g_netSession.ResetNumFramesDropped();
-    g_40FC80 = false;
+    g_ambientMuted = false;
 }
 
 // FUNCTION: 0x00029d10
@@ -308,7 +308,7 @@ bool CModeCOnline::UpdateLaunch(bool request, bool finish)
                 }
                 g_frontEndFlow.SetState(kFrontEndReturnState4, 0);
                 if (!CanRestart())
-                    g_40FC80 = true;
+                    g_ambientMuted = true;
             }
             m_loadingTrack = false;
             return true;
@@ -539,7 +539,7 @@ bool UpdateRacing()
     if (Abs(stickValue) > 0.15f)
         input->lastActive = const_cast<float &>(g_timeNow);
     if (stickValue > 0.0f && !g_feFade.m_screen) {
-        *((char *)&g_soundMgr + 0x6B4D) = 1;
+        g_soundMgr.m_quiet = 1;
         g_raceState.racerPool[0].progress.m8ED = 0;
         g_game.input.SetRumbleEnabled(true);
         g_game.input.rumbleOff = true;
@@ -1041,7 +1041,7 @@ bool CModeCOnline::QuitIfRequested()
             g_feFade.Reset();
         g_menuFlow.m_onlineLoginToLobby.m_returnToLobby = true;
         if (g_game.mode == 5) {
-            g_game.thing = &g_frontEnd;
+            g_game.nextTask = &g_frontEnd;
             g_game.state = 6;
         }
         g_frontEndFlow.SetState(kFrontEndReturnState2, 0);

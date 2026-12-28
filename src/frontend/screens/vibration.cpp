@@ -191,7 +191,7 @@ void CB3MyBurnoutSettingsControllerPage::Update()
         g_feFade.m_result = 1;
         g_feFade.m_startFlag = false;
         PlayFeBackSound();
-    } else if ((char)pad->Button12(true)) {
+    } else if ((char)pad->StartButton(true)) {
         // each arm must play the sound itself
         if (m_mode == 0) {
             g_feFade.m_phase = 4;

@@ -54,7 +54,7 @@ extern const float krItemTextCentreX[9];  // 0x00572104 the scale per item type
 // The form's fields.
 struct SEaFormView
 {
-    char           m_00[4];
+    char           m_pad00[4];
     char           confirm[0x20];       // +0x04
     SMenuBody      body[7];             // +0x24 the menu bodies handed to CB3VOptionsSelectComponent::OpenList
     unsigned short *text[4];            // +0xB0 name, password, confirmation, e-mail (UTF-16)
@@ -333,12 +333,12 @@ void CB3CreateAccount1MenuPage::Update()
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressedLeftTrigger(0)) {
             w.SelectShift();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
             w.SelectCapsLock();
             return;

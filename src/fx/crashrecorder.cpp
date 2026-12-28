@@ -341,7 +341,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     o->m_car = (SFxCar *)g_slotCars[(signed char)owner->progress.slot].car;
     o->m_endRequested = false;
     o->m_active = true;
-    o->m_takenDown = FxRawAt<char>(owner, 0x15D6);
+    o->m_takenDown = owner->progress.takenDown;
     o->m_startTime = g_worldTime;
     o->m_startPos = o->m_car->m_matrix->row[3];
     o->m_lastPos = o->m_car->m_matrix->row[3];
@@ -349,7 +349,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     o->m_slideOrientation = 1;
     o->m_takedownResult = false;
     o->m_otherModel = 0;
-    if (o->m_car->m_1540) {
+    if (o->m_car->m_usedRamp) {
         CFxRecord *r = FxNewRecord(fx);
         r->d = 0.0f;
         r->a = 0;
@@ -942,7 +942,7 @@ void CalculateCrashDescription(char *fx)
         }
     }
     if (ev != SCOREEVENT_NONE)
-        ((CScoreCombo *)((char *)owner + 0x11F4))->ScoreEvent(ev);
+        owner->progress.combo.ScoreEvent(ev);
 }
 
 struct SFmtStr

@@ -69,7 +69,7 @@ void DrawShapePool(CShapeParticlePool *pool, float time)
     g_s3 += pool->maxParticles + a;
 }
 // 0x3B2B0: this on the stack, ret 4.
-void CSkidMgr::Render() { CONV_STACK_THIS(); g_s3 = buffer; g_fp(); g_s3 = m_21638; }
+void CSkidMgr::Render() { CONV_STACK_THIS(); g_s3 = buffer; g_fp(); g_s3 = m_prepareStage; }
 // 0x3B180 CSkidMgr::Update: this=EDI.
 void CSkidMgr::Update()
 {
@@ -77,16 +77,16 @@ void CSkidMgr::Update()
     g_fp();
     g_s3 = buffer + a;
     g_fp();
-    g_s3 += m_21638 + a;
+    g_s3 += m_prepareStage + a;
 }
 // 0x44D70 CScrapeMgr::Update: this=EBX.
 void CScrapeMgr::Update()
 {
     int a = g_s1, b = g_s2;
     g_fp();
-    g_s3 = m_8B14 + a + b;
+    g_s3 = m_prepareStage + a + b;
     g_fp();
-    g_s3 += m_8B14 + a + b;
+    g_s3 += m_prepareStage + a + b;
 }
 // 0x18AF90 UpdateSparks: two stack dwords, ret 8; realigns the stack.
 struct SSparkParticle;
@@ -103,9 +103,9 @@ void CScrapeMgr::Render()
 {
     int a = g_s1, b = g_s2;
     g_fp();
-    g_s3 = m_8B14 + a + b;
+    g_s3 = m_prepareStage + a + b;
     g_fp();
-    g_s3 += m_8B14 + a + b;
+    g_s3 += m_prepareStage + a + b;
 }
 
 // 0x13C10 out-of-line CVec4::Length (this=EAX): the plain twin FxTrailSparks calls (esc369, R6e).
@@ -373,14 +373,14 @@ bool CSkidMgr::Init()
     free.count = 0;
     for (int i = 0; i < SKID_MAX_SKIDS; i++) skids[i].typeIndex = -1;
     buffer = 0;
-    if (m_21638 == -1) m_21638 = 0;
+    if (m_prepareStage == -1) m_prepareStage = 0;
     return true;
 }
 bool CScrapeMgr::Init()
 {
     free.count = 0;
     for (int i = 0; i < SCRAPE_MAX_TRAILS; i++) trails[i].typeIndex = -1;
-    if (m_8B14 == -1) m_8B14 = 0;
+    if (m_prepareStage == -1) m_prepareStage = 0;
     return true;
 }
 static __declspec(noinline) void CallConstruct() { g_effectsManager.Construct(); }   // 0x1a9f7a: mov ebx,0x5a9a00

@@ -184,7 +184,7 @@ bool CB3GlobeComponent::Prepare(int sel)
     m_state = 0;
     m_stateTime = 0.0f;
     profile = g_profile;
-    g_frontEnd.m_232 = false;
+    g_frontEnd.m_worldMapMoving = false;
 
     for (int i = 0; i < 3; i++) {
         m_regionFinished[i] = 0;

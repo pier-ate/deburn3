@@ -193,10 +193,10 @@ void CB3OnlineCrashResultsPage::SetMask(unsigned __int64 mask)
     ((int *)this)[15] = (int)(mask >> 32);
 }
 // 0x172F0: this=EAX, one stack arg (ret 4).
-void CB3Game::Set2f0(CB3FrontEnd *t)
+void CB3Game::LeaveFor(CB3FrontEnd *t)
 {
     if (mode == 5) {
-        thing = t;
+        nextTask = t;
         state = 6;
     }
 }

@@ -59,9 +59,9 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int player);  // 0
 CRaceSetup *SetupMultiRace(CEventRequest *request);    // 0x5F4A0
 CRaceSetup *SetupTeamRace(CEventRequest *request);     // 0x5F7B0
 
-#define g_735540 IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
-#define g_73553C IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
-#define g_73554B IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
+#define g_gameDataValue IN_OBJECT(g_world, 0x126b40, int *)  // 0x00735540
+#define g_gameDataKind IN_OBJECT(g_world, 0x126b3c, int *)  // 0x0073553C
+#define g_sharedTraffic IN_OBJECT(g_world, 0x126b4b, bool *)  // 0x0073554B
 #define g_raceOver IN_OBJECT(g_world, 0x144332, bool *)  // 0x00752D32
 #define g_raceSetupPlayer IN_OBJECT(g_game, 0x2d0cb, char *)  // 0x004D426B
 
@@ -123,9 +123,9 @@ const CgsID kStateLoading = 0x94413FA737AAA797ui64;    // "MFS_LOADINGS"
 // Build the race set-up for the requested mode, give it the cars, and start loading.
 void CEventRequest::Start()
 {
-    g_73553C = 9;
-    g_735540 = 3;
-    g_73554B = false;
+    g_gameDataKind = 9;
+    g_gameDataValue = 3;
+    g_sharedTraffic = false;
     CRaceSetup *setup;
     switch (m_mode) {
     case 0:
@@ -156,7 +156,7 @@ void CEventRequest::Start()
     ChangeState(&g_menuFlow, kStateLoading, 0);
     ResetFrontEndRequest(&g_frontEndRequest);
     if (g_game.mode == 5) {
-        g_game.thing = reinterpret_cast<CB3FrontEnd *>(setup);
+        g_game.nextTask = reinterpret_cast<CB3FrontEnd *>(setup);
         g_game.state = 6;
     }
 }
@@ -506,7 +506,7 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
     data->numA = 1;
     data->cars[0] = request->m_cars[0];
     data->colours[0] = request->m_colours[0];
-    data->flag = request->m_171 != false;
+    data->flag = request->m_trafficOn != false;
     switch (request->m_rules[0]) {
     case 0:
         g_crashSetup1P.m_mode = &g_singleRaceLogic;
@@ -563,7 +563,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
     data->colours[0] = request->m_colours[0];
     data->cars[1] = request->m_cars[1];
     data->colours[1] = request->m_colours[1];
-    data->flag = request->m_171 != false;
+    data->flag = request->m_trafficOn != false;
     switch (request->m_rules[1]) {
     case 0:
         g_game.crashSetup2P.m_mode = &g_race2PLogic;
@@ -721,7 +721,7 @@ CRaceSetup *SetupOnlineRace(CEventRequest *request)
             data->colours[6 + i] = request->m_colours[i];
         }
     }
-    data->flag = request->m_171 != false;
+    data->flag = request->m_trafficOn != false;
     SetupOnlineRaceMode(data, request);
     if (request->m_leaveLobby) {
         request->m_leaveLobby = false;

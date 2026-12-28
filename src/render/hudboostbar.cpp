@@ -880,7 +880,7 @@ struct SMvpGlyph
 };
 struct SMvpFont
 {
-    int          m_00;
+    int          m_pad00;
     C2DTexture  *texture;               // 0x04
     CVec2        texSize;               // 0x08
     char         pad10[0x1C - 0x10];
@@ -1716,17 +1716,17 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
 {
     CVec4 colour;
     bool created = false;
-    if (UpdateBoostMessage(0, (const SBoostMsgSrc *)((const char *)m_ref + 0x374), krMessageTopLevel, dt))
+    if (UpdateBoostMessage(0, (const SBoostMsgSrc *)&m_ref->oncoming, krMessageTopLevel, dt))
         created = true;
-    if (UpdateBoostMessage(1, (const SBoostMsgSrc *)((const char *)m_ref + 0x390), 0.0f, dt))
+    if (UpdateBoostMessage(1, (const SBoostMsgSrc *)&m_ref->drift, 0.0f, dt))
         created = true;
-    if (UpdateBoostMessage(2, (const SBoostMsgSrc *)((const char *)m_ref + 0x418), 0.0f, dt))
+    if (UpdateBoostMessage(2, (const SBoostMsgSrc *)&m_ref->nearMiss, 0.0f, dt))
         created = true;
-    if (UpdateBoostMessage(4, (const SBoostMsgSrc *)((const char *)m_ref + 0x598), krMessageLowLevel, dt))
+    if (UpdateBoostMessage(4, (const SBoostMsgSrc *)&m_ref->tailgating, krMessageLowLevel, dt))
         created = true;
-    if (UpdateBoostMessage(5, (const SBoostMsgSrc *)((const char *)m_ref + 0x5c4), krMessageLowLevel, dt))
+    if (UpdateBoostMessage(5, (const SBoostMsgSrc *)&m_ref->grinding, krMessageLowLevel, dt))
         created = true;
-    if (UpdateBoostMessage(6, (const SBoostMsgSrc *)((const char *)m_ref + 0x564), krMessageLowLevel, dt))
+    if (UpdateBoostMessage(6, (const SBoostMsgSrc *)&m_ref->rubbing, krMessageLowLevel, dt))
         created = true;
     float rate = dt * krMessageSpeed;
     float base = m_baseY - krMessageDrop;

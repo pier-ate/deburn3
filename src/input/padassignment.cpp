@@ -20,7 +20,7 @@ inline float UnplacedConstants30(float r) { return r * krSmallMotorScale; }
 class CPadDeviceVt
 {
 public:
-    virtual void V00();
+    virtual void ClearFeedback();
     virtual void Update();                          // +0x04
     virtual void EnableRumble(bool on);             // +0x08
     virtual void Open(CInput *input, int port);     // +0x0C

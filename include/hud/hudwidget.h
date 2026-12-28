@@ -40,7 +40,7 @@ struct CHudSprite
     CVec4        colour;        // 0x10
     float        u;             // 0x20 texture scale/offset used by the bar draw callback
     float        v;             // 0x24
-    int          m_28;          // 0x28
+    int          m_pad28;          // 0x28
     struct SHudSignStyle *style;        // 0x2C the countdown's text (hud/signstyle.h); other callbacks keep something else here
     CVec2        textScale;     // 0x30 font text: 2 / size (awards)
     CHudSprite  *parent;        // 0x38

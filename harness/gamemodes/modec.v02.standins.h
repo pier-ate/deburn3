@@ -123,7 +123,7 @@ void CNetSession::ClearPendingMessages(bool full)
     g_fp();
 }
 void CEventRequest::Start() { g_v02s = (int)this + 13; g_fp(); }
-void CB3Game::Set2f0(CB3FrontEnd *t) { CONV_STACK(t); g_v02s = (int)this + 10; g_fp(); }
+void CB3Game::LeaveFor(CB3FrontEnd *t) { CONV_STACK(t); g_v02s = (int)this + 10; g_fp(); }
 #ifndef HAVE_V02_SETSTATE
 void CStateMachine::SetState(CgsID id, int arg)     // this and id on the stack, arg in EDI, ret 0xC
 {

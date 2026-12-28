@@ -167,7 +167,7 @@ bool CB3HUDManager::Setup()
         players[0].FreeSprites();
         players[1].FreeSprites();
     }
-    *((char *)this + 0xE0) = 0;
+    letterbox = false;
     PrepareNormalComponents();
     HudInitLayoutWidgetsA(this);
     HudInitLayoutWidgetsB(this);
@@ -268,7 +268,7 @@ void CB3HUDManager::PrepareNormalComponents()
         g_speedWidget0.Init(0, 5, 1);
         g_awardsWidget0.Init(0, 1, 1, false);
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
-        if (g_game.Is370())
+        if (g_game.IsInSeries())
             g_timerWidget.Init(0, 7, 1, false);
         break;
     case 9:
@@ -284,7 +284,7 @@ void CB3HUDManager::PrepareNormalComponents()
     case 5:
         g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
         g_speedWidget0.Init(0, 5, 1);
-        g_timeWidget.Init(0, 1, 1, true, g_game.Is370());
+        g_timeWidget.Init(0, 1, 1, true, g_game.IsInSeries());
         if (hudLayout == 4) {
             g_barWidget0.Prepare(0, 1, 0, 0xEF);
             g_lapWidget0.Init(0, 7, 1, false);

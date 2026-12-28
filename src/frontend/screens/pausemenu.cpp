@@ -415,7 +415,7 @@ void UpdatePauseMakeChoice(CB3PausePage *screen, COnlinePlayerInput *player)
                 ExitMenuPrompt(strings, strings[0x4C4 / 4]);
             } else {
                 int msg = 0x12F;
-                if (g_game.Is370())
+                if (g_game.IsInSeries())
                     msg = 0x130;
                 s->m_state = 0;
                 strings = g_textBank->strings;

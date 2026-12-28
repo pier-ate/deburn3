@@ -90,9 +90,9 @@ static __forceinline void BrowseListGames(int first, void *screen)
 
 // FUNCTION: 0x0009c360 ?Prepare@CB3OnlineJoinGamePage@@
 // Opens the screen: allocates its text blocks, shows the title, the help bar and the text box with its panel. With a
-// host name (a game already chosen, e.g. a friend's) it remembers the names and asks the lobby to move to its room;
+// host name (a game already chosen, e.g. a friend's) it remembers the name and the password and asks the lobby to move to its room;
 // else it clears both tables and asks the lobby for the list of games.
-bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char *roomName, int value)
+bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char *password, int gameId)
 {
     CONV_STACK_THIS();
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {
@@ -143,7 +143,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
 
     g_netSession.m_becameOwner = false;
     if (hostName) {
-        m_hostGameId = value;
+        m_hostGameId = gameId;
         m_state = STATE_MOVING_TO_ROOM;
 #if defined(_M_IX86) && _MSC_VER < 1400
         // ONLY-MATCHING: the two strcpy of the #else written out; the ternaries have equal arms and do nothing.
@@ -161,7 +161,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
             } while (c);
         }
         {
-            const char *s = roomName;
+            const char *s = password;
             int off = m_password - s;
             char c;
             do {
@@ -173,7 +173,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *hostName, int roomId, const char
         }
 #else
         strcpy(m_hostName, hostName);
-        strcpy(m_password, roomName);
+        strcpy(m_password, password);
 #endif
         const unsigned short *const *strings = g_textBank->strings;
         const unsigned short *prompt = strings[0xA8 / 4];
@@ -730,7 +730,7 @@ void CB3OnlineJoinGamePage::Update()
             g_feFade.m_result = 3;
             goto leaveBack;
         }
-        if (g_game.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressedY(0)) {
             g_feFade.m_result = 0x24;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
@@ -888,7 +888,7 @@ void CB3OnlineJoinGamePage::Update()
         UpdateList();
         if (g_game.input.MenuBack(0))
             goto closing;
-        if (!g_game.input.MenuPressed10(0))
+        if (!g_game.input.MenuPressedY(0))
             return;
         g_feFade.m_result = 0x24;
     leaveBack:
@@ -977,12 +977,12 @@ void CB3OnlineJoinGamePage::Update()
             BrowseSfxKbMove();
             return;
         }
-        if (g_game.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressedLeftTrigger(0)) {
             dlg.SelectShift();
             BrowseSfxKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressedRightTrigger(0)) {
             dlg.SelectCapsLock();
             BrowseSfxKbSelect();
             return;

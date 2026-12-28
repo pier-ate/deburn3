@@ -234,7 +234,7 @@ void CB3OnlineLobbySelectPage::Update()
                 RefreshCounts();
                 return;
             }
-            if (g_game.input.MenuPressed10(0)) {
+            if (g_game.input.MenuPressedY(0)) {
                 g_feFade.m_result = 0x24;
                 g_feFade.m_startFlag = false;
                 g_feFade.m_timer = g_feFadeDuration;

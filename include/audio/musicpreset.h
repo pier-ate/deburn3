@@ -19,7 +19,7 @@ struct CMusicPreset                     // the soundtrack, 0x58 bytes
 {
     int          id;
     unsigned     count;                 // +0x04 number of entries (0x2C = 44)
-    char         m_08[4];
+    char         m_pad08[4];
     wchar_t      name[0x20];            // +0x0C
     CMusicEntry *entries;               // +0x4C
     int          index;

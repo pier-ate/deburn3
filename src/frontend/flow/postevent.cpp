@@ -103,7 +103,7 @@ void __stdcall FlowStepB(CB3PostEventState *self, bool a, signed char code)
     g_menuFlow.SetState(kMenuStateLoading, 0);
     g_initialMenuState = kMenuStateAutoSave;
     if (g_game.mode == 5) {
-        g_game.thing = &g_frontEnd;
+        g_game.nextTask = &g_frontEnd;
         g_game.state = 6;
     }
 }
@@ -137,7 +137,7 @@ void CB3PostEventState::OnMessage(int msg, int a, int b, int c)
             case 11:
                 g_menuFlow.SetState(kMenuStateLoading, 0);
                 g_initialMenuState = kMenuStateAutoSave;
-                g_game.Set2f0(&g_frontEnd);
+                g_game.LeaveFor(&g_frontEnd);
                 break;
             case 8:
                 if (g_frontEndRequest.m_grandPrix) {

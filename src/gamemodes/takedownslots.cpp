@@ -164,7 +164,7 @@ void CModeSlotsBase::UpdateCameras()
                     flow->Notify(8, 0);
                 }
             } else {
-                if (pad->Button19Press() != 0.0f) {
+                if (pad->ButtonYPress() != 0.0f) {
                     CStateMachine *flow = &g_playerFlows[i];
                     flow->Notify(7, 0);
                 }

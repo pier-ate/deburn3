@@ -196,7 +196,7 @@ static __forceinline void CopyXYZ(float *d, const CVec4 *s)
     d[1] = s->y;
     d[2] = s->z;
 }
-// The bodies of CPad::Button17 0x21080 / Button18 0x210E0 (src/app/padbuttons.cpp), expanded in 0x118410; 0x117F90 calls
+// The bodies of CPad::ButtonB 0x21080 / ButtonX 0x210E0 (src/app/padbuttons.cpp), expanded in 0x118410; 0x117F90 calls
 // the functions.
 static __forceinline float PadButton17(CPad *pad) { float v = pad->Value(17); if (v > 1.0f) v = 1.0f; return v; }
 static __forceinline float PadButton18(CPad *pad) { float v = pad->Value(18); if (v > 1.0f) v = 1.0f; return v; }
@@ -1034,20 +1034,20 @@ void CVehicle::GetDrivingControls()
     c->m_buttons = 0;
     if (c->m_racer->m_boosting)
         c->m_pedal = 1.0f;
-    if (pad->Button17() > 0.1f)
+    if (pad->ButtonB() > 0.1f)
         c->m_buttons |= 1;
-    if (pad->Button18() > 0.1f)
+    if (pad->ButtonX() > 0.1f)
         c->m_buttons |= 2;
-    if (pad->Button18() > 0.1f)
+    if (pad->ButtonX() > 0.1f)
         c->m_buttons |= 0x10;
     if (g_graphicsManager.m_mirrored)
         c->m_steer = 0.0f - c->m_steer;
     bool boosting = c->m_autoBoost;
     if (c->m_racer->m_boostLocked && c->m_racer->m_boosting)
         boosting = true;
-    if ((pad->ClampedButton16() > 0.1f && c->m_gear > 0) || boosting)
+    if ((pad->ClampedButtonA() > 0.1f && c->m_gear > 0) || boosting)
         c->m_buttons |= 4;
-    if (pad->Button14() > 0.1f)
+    if (pad->LeftThumbButton() > 0.1f)
         c->m_buttons |= 8;
     ((CCarControls *)&c->m_buttons)->Receive(&g_snapshot, false);
     if (c->m_buttons & 4) {
@@ -1178,7 +1178,7 @@ void __stdcall GetCrashingDrivingControls(CCtlCarView *car)
         brake = 1.0f;
     car->m_controls.shift = brake;
     car->m_controls.steer = pad->SteerX();
-    car->m_controls.aux = pad->Axis0();
+    car->m_controls.aux = pad->SteerY();
     car->m_controls.buttons = 0;
     if (!g_noFrontEndReturn) {
         int slot = car->m_racer->m_playerIndex;
@@ -1201,7 +1201,7 @@ void __stdcall GetCrashingDrivingControls(CCtlCarView *car)
         car->m_controls.buttons |= 1;
     if (PadButton18(pad) > kTenth)
         car->m_controls.buttons |= 2;
-    if (pad->Button16() != 0.0f)
+    if (pad->ButtonA() != 0.0f)
         car->m_controls.buttons |= 4;
     CMemStream *s = (CMemStream *)&g_snapshot.f60;
     if ((unsigned)(s->m_size + (s->m_base - s->m_cur)) >= 8) {

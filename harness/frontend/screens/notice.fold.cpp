@@ -29,11 +29,11 @@ bool CB3FrontEnd::LoadMovie() { CONV_STACK_THIS(); g_c6Sink[1] = (int)this; g_c6
 // esc357: this used after the call (was before it: EAX).
 bool CB3FrontEnd::StreamReady() { g_c6Op(); g_c6Sink[3] = (int)this; return ((char *)this)[6] != 0; }
 // 0x17790 / 0x179D0: this kept in ESI, call out (GetPads). esc357: player=EAX first (passed on to 0x17BB0),
-// this=ESI after the call, caller-pop (CB3MoviePage's esc355 form); ButtonAPressed edge=EBX.
+// this=ESI after the call, caller-pop (CB3MoviePage's esc355 form); StartButtonPressed edge=EBX.
 bool CInput::MenuAccept(char player) { g_c6Sink[5] = player; g_c6Op(); g_c6Sink[13] = (int)this; return pads[0].index != 0; }
 // esc431 tried gamemodes/crashmode.v02 / CB3TitleScreenPage's SAME form (m_b38 store, edge summed after the call): 0x871D0
 // 137 -> 137, reverted.
-bool CInput::ButtonAPressed(bool edge, char player) { g_c6Sink[6] = player; g_c6Op(); g_c6Sink[14] = (int)this + edge; return edge && pads[1].index != 0; }
+bool CInput::StartButtonPressed(bool edge, char player) { g_c6Sink[6] = player; g_c6Op(); g_c6Sink[14] = (int)this + edge; return edge && pads[1].index != 0; }
 // 0xB9620 Open: this on the stack, ret 8 (mode + this). esc357: mode pinned too (was this=ECX, ret 4).
 bool CB3BackgroundComponent::Open(int mode) { CONV_STACK_THIS(); CONV_STACK(mode); g_c6Sink[7] = (int)this + mode; g_c6Op(); return g_c6Sink[8] != 0; }
 // 0xBA990 Close (this=EAX), 0xB9D10 FadeTo (this=ESI, target on the stack): call out.

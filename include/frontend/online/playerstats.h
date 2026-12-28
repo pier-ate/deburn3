@@ -85,8 +85,8 @@ typedef char CheckSize_CTitleCell[sizeof(CTitleCell) == 0x30 ? 1 : -1];
 struct CIconCell                        // 0x30: the car icon drawn by 0x1C4320
 {
     CVec4        colour;                // +0x00
-    CVec2        pivot;                 // +0x10
-    CVec2        m_18;                  // +0x18
+    CVec2        size;                 // +0x10
+    CVec2        pivot;                  // +0x18
     CVec2        uv0;                  // +0x20
     CVec2        uv1;                  // +0x28
 };

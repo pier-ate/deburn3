@@ -18,7 +18,7 @@ public:
     CFeListPos m_view;                  // +0x18 first visible line, rows of text (the scroll bar's list)
     char      *m_text;                  // +0x1C the downloaded text (the lobby client's buffer)
     unsigned short *m_wide;             // +0x20 its UTF-16 copy
-    int        m_24;
+    int        m_pad24;
     int        m_state;                 // +0x28 0: reading, 1: text cursor, 2: downloading, 3: accepted
     char       m_pad2c[0x38 - 0x2c];    // (up to the next screen of g_screenMgr)
 };

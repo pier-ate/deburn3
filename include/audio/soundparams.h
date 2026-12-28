@@ -9,7 +9,7 @@
 struct CSoundFormat
 {
     unsigned      m_sampleRate;         // +0x00
-    unsigned      m_04;
+    unsigned      m_pad04;
     unsigned      m_size;               // +0x08 in bytes
     unsigned char m_bits;               // +0x0C bits of a sample
     char          m_pad0D[0x1C - 0x0D];
@@ -178,7 +178,7 @@ struct CSoundListener;                  // audio/listener.h
 
 struct CAudioListener
 {
-    virtual void Slot0();
+    virtual void Update();
     virtual void Init(int index);       // slot 1
 };
 

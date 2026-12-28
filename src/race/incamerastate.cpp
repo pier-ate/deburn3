@@ -38,7 +38,7 @@ extern CB3EffectsManager  g_effectsManager;                     // 0x005A9A00 (i
 #define g_camFlag1 IN_OBJECT(g_game, 0x2e21d, bool *)  // 0x004D53BD
 #define g_camFlag2 IN_OBJECT(g_game, 0x2e21e, bool *)  // 0x004D53BE
 extern float g_soundPitchScale;                 // 0x003EBFD0
-#define g_flow411E50 IN_OBJECT(g_soundMgr, 0x6b40, float *)  // 0x00411E50 (reset to 0 when the state is left)
+#define g_takeTimeLeft IN_OBJECT(g_soundMgr, 0x6b40, float *)  // 0x00411E50 (reset to 0 when the state is left)
 #define g_racerSlotCars IN_OBJECT(g_world, 0x3c98c, char (*)[])  // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
 
 // Must be taken at each use, not into locals.
@@ -193,7 +193,7 @@ void CB3PlayerCameraStateInGame::OnMessage(int msg, int context, int a, int b)
         }
         return;
     case STATEMSG_LEAVE:                    // must be the last case
-        g_flow411E50 = 0.0f;
+        g_takeTimeLeft = 0.0f;
         g_soundPitchScale = 1.0f;
         g_camFlag2 = true;
         return;

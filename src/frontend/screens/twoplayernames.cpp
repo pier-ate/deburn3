@@ -52,7 +52,7 @@ inline float UnplacedConstants209(float r) { return r * krPopupWidth; }
 // bodies from +4, the two name buffers, and the menu header.
 struct CNameEntryView
 {
-    char            m_00[4];
+    char            m_pad00[4];
     SMenuBody       body[3];            // +0x04, +0x18, +0x2C
     UTF16          *name[2];            // +0x40, +0x44
     SMenuHeader     header;             // +0x48
@@ -179,12 +179,12 @@ void CB3MultiplayerNamesPage::Update()
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed12(0)) {
+        if (g_game.input.MenuPressedLeftTrigger(0)) {
             w.SelectShift();
             g_sfx.PlayKbSelect();
             return;
         }
-        if (g_game.input.MenuPressed13(0)) {
+        if (g_game.input.MenuPressedRightTrigger(0)) {
             g_sfx.PlayKbSelect();
             w.SelectCapsLock();
             return;

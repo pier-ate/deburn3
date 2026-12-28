@@ -217,7 +217,7 @@ void CB3OnlineOpenLobbyPage::UpdateMenu()
     } else if (g_game.input.MenuUp(0) && m_list.pos != 0) {
         m_list.pos--;
     } else if (g_game.input.MenuDown(0) && m_list.Next()) {
-    } else if (g_game.input.MenuPressed10(0)) {
+    } else if (g_game.input.MenuPressedY(0)) {
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -228,7 +228,7 @@ void CB3OnlineOpenLobbyPage::UpdateMenu()
 
 // FUNCTION: 0x000a7410 ?UpdateChat@CB3OnlineOpenLobbyPage@@QAEXXZ
 // State 1, typing a chat line: moves over the on-screen keyboard and presses its keys; back (any pad's sixth repeat)
-// restores the saved state, MenuPressed10 leaves the screen.
+// restores the saved state, MenuPressedY leaves the screen.
 void CB3OnlineOpenLobbyPage::UpdateChat()
 {
     CONV_STACK_THIS();
@@ -267,12 +267,12 @@ void CB3OnlineOpenLobbyPage::UpdateChat()
         g_sfx.PlayKbSelect();
         return;
     }
-    if (g_game.input.MenuPressed12(0)) {
+    if (g_game.input.MenuPressedLeftTrigger(0)) {
         w.SelectShift();
         g_sfx.PlayKbSelect();
         return;
     }
-    if (g_game.input.MenuPressed13(0)) {
+    if (g_game.input.MenuPressedRightTrigger(0)) {
         w.SelectCapsLock();
         g_sfx.PlayKbSelect();
         return;
@@ -301,7 +301,7 @@ void CB3OnlineOpenLobbyPage::UpdateChat()
             return;
         }
     }
-    if (g_game.input.MenuPressed10(0)) {
+    if (g_game.input.MenuPressedY(0)) {
         bool started = g_sfx.m_started;
         float timer = g_feFadeDuration;
         g_feFade.m_result = 0x24;
@@ -418,7 +418,7 @@ void CB3OnlineOpenLobbyPage::UpdateViewPlayers()
     } else if (g_game.input.MenuBack(0)) {
         CloseEntryWidgets();
         ResetMenu();
-    } else if (g_game.input.MenuPressed10(0)) {
+    } else if (g_game.input.MenuPressedY(0)) {
         bool started = g_sfx.m_started;
         float timer = g_feFadeDuration;
         g_feFade.m_result = 0x24;
@@ -507,7 +507,7 @@ void CB3OnlineOpenLobbyPage::UpdatePlayerSelected()
         m_list.pos--;
     } else if (g_game.input.MenuDown(0) && m_list.pos + 1 < m_list.count) {
         m_list.pos++;
-    } else if (g_game.input.MenuPressed10(0)) {
+    } else if (g_game.input.MenuPressedY(0)) {
         g_feFade.m_result = 0x24;
         g_feFade.m_startFlag = false;
         g_feFade.m_timer = g_feFadeDuration;
@@ -1018,10 +1018,10 @@ void CB3OnlineOpenLobbyPage::UpdateSendingMail()
     } else if (g_game.input.MenuAccept(0)) {
         w.PressKey(w.m_page);
         g_sfx.PlayKbSelect();
-    } else if (g_game.input.MenuPressed12(0)) {
+    } else if (g_game.input.MenuPressedLeftTrigger(0)) {
         w.SelectShift();
         g_sfx.PlayKbSelect();
-    } else if (g_game.input.MenuPressed13(0)) {
+    } else if (g_game.input.MenuPressedRightTrigger(0)) {
         w.SelectCapsLock();
         g_sfx.PlayKbSelect();
     } else {

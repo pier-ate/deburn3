@@ -172,13 +172,13 @@ float MeasureFeText(const unsigned short *text, unsigned char flags);
 // The scaled-text draw at 0xCF640 (the sibling of 0x1C4510).
 struct SFeScaledText                    // the object at +0x50 of its owner (size >= 0x20)
 {
-    char  m_00[0x10];
+    char  m_pad00[0x10];
     CVec2 pivot;                        // +0x10
     CVec2 size;                         // +0x18
 };
 struct SFeTextStyle                     // the draw parameters (size >= 0x40)
 {
-    char  m_00[0x20];
+    char  m_pad00[0x20];
     CVec2 offset;                       // +0x20
     CVec2 scale;                        // +0x28
     CVec4 colour;                       // +0x30

@@ -68,7 +68,7 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID vehicle)
 }
 
 // FUNCTION: 0x000968f0 ?Update@CB3OnlineCrashRecordsMenuPage@@
-// Accept fades to the next screen; back, or the online home button (MenuPressed10), backs out.
+// Accept fades to the next screen; back, or the online home button (MenuPressedY), backs out.
 void CB3OnlineCrashRecordsMenuPage::Update()
 {
     if (g_feFade.m_phase == 5) {
@@ -86,7 +86,7 @@ void CB3OnlineCrashRecordsMenuPage::Update()
         }
         if (g_game.input.MenuDown(0) && m_list.Next())
             return;
-        if (g_game.input.MenuPressed10(0))
+        if (g_game.input.MenuPressedY(0))
             OnlineScreenBack(0x24);
     }
 }

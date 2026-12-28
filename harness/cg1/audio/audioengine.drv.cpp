@@ -47,7 +47,7 @@ int RwSoundGetPosition(void *h);
 PIN_FUNC(RwSoundGetGain); PIN_FUNC(RwSoundSetPosition); PIN_FUNC(RwSoundGetPosition);
 PIN_FUNC(RwSoundDetachHandle); PIN_FUNC(RwSoundHandleBusy); PIN_FUNC(AudioSetListenerMode);
 
-void CAudioListener::Slot0() { g_sink = 1; }
+void CAudioListener::Update() { g_sink = 1; }
 void CAudioListener::Init(int i) { g_sink = i; }
 
 // --- p4_cg1 stand-ins ---

@@ -756,9 +756,9 @@ bool CB3NetworkPlayer::Prepare(const char *addr, int a28, int a4, int playerId, 
     self->m_lobbyInfo.vehicleIdHigh = 0;
     self->m_lobbyInfo.flagsHigh = 0;
     self->m_lobbyInfo.id = -1;
-    self->m_lobbyInfo.style = 0;
+    self->m_lobbyInfo.voiceState = 0;
     self->m_lobbyInfo.valid = false;
-    self->m_lobbyInfo.flag2 = false;
+    self->m_lobbyInfo.onRedTeam = false;
     self->ResetForGame();
     g_netComms.m_voicePeers[g_netComms.m_numVoicePeers].playerId = playerId;
     g_netComms.m_voicePeers[g_netComms.m_numVoicePeers].active = false;
@@ -1193,7 +1193,7 @@ struct SPoseTailPack
     char                 pad1b;
     const unsigned char *eventFlagsA;              // +0x1C
     const unsigned char *eventFlagsB;              // +0x20
-    int                  m_24[3];           // never set or read, but the record must be 0x30 bytes: its size
+    int                  m_pad24[3];           // never set or read, but the record must be 0x30 bytes: its size
                                             // decides where it lies in the frame of 0x1020A0
 };
 
@@ -2674,7 +2674,7 @@ void PostMsg08(CNetMsgHeader *m)
 // The decoded tail as UnpackFull fills it (SPoseTail above names only what the callers read).
 struct SPoseTailFull
 {
-    int           m_00;
+    int           m_pad00;
     int           carState;             // +0x04
     int           finishFlags;             // +0x08
     unsigned char explodedTraffic;             // +0x0C

@@ -136,7 +136,7 @@ public:
     unsigned char   m_active;               // +0x363BB
     unsigned char   m_movingForward;                // +0x363BC
     unsigned char   m_loadingSection;       // +0x363BD StepSectionLoad runs
-    unsigned char   m_363BE;                // +0x363BE
+    unsigned char   m_spawnStopped;                // +0x363BE
     char            m_pad363BF;
     char            m_drawPose[0x1040];     // +0x363C0 SCarDamage (physics/cardamage.h): filled for each car as it is drawn
     int             m_37400;                // +0x37400

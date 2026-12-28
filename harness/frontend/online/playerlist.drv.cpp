@@ -108,7 +108,7 @@ PIN_FUNC(BuddyApiFind);
 PIN_FUNC(BuddyApiMute);
 PIN_FUNC(BuddyRosterSetMark);
 void BuddyMuteCallback(BuddyApiRefT *ref, int event, int error, void *user) { g_onlClob(); g_onlSink[25] = error; }
-void LobbyPromptCb0(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
+void LobbyMuteDone(bool ok, void *user) { g_onlClob(); g_onlSink[24] = ok; }
 PIN_FUNC(BuddyRosterIsAsked);
 PIN_FUNC(BuddyRosterIsFriend);
 PIN_FUNC(BuddyRosterIsMuted);

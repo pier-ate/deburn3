@@ -17,7 +17,7 @@ struct CFeFrontEnd
     unsigned short *AddTime(float seconds);     // 0xE3AF0 (this=EDI, seconds=XMM0)
     unsigned short *AddMoney(int value);        // 0xE3B30 (this=EDI, value=EDX)
 
-    char            m_00[0x19F8];
+    char            m_pad00[0x19F8];
     unsigned short *m_next;                     // +0x19F8
 };
 
@@ -102,10 +102,10 @@ public:
     signed char   m_introDone;          // +0x1FC the player's row has pulsed for the first time
     signed char   m_countValues;        // +0x1FD the standings count their values first
     signed char   m_nextCarRow;         // +0x1FE the row of a car just won, -1 = none
-    char          m_1ff;
+    char          m_pad1FF;
     int           m_summaryMode;        // +0x200 PrepareSummary's mode
     bool          m_finished;           // +0x204 everything has been shown
-    char          m_205[0x208 - 0x205];
+    char          m_pad205[0x208 - 0x205];
 };
 
 typedef char CheckSize_CB3PostEventComponent[sizeof(CB3PostEventComponent) == 0x208 ? 1 : -1];

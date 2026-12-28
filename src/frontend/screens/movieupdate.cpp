@@ -5,7 +5,7 @@
 #include "audio/musicplayer.h"
 
 // Update must make these three calls through the helpers: called directly, functions further down (CMovieFrame::Create
-// 0x1C9200, FindSound 0x1C9E50, ButtonAPressed 0x179D0) take their parameters in other registers.
+// 0x1C9200, FindSound 0x1C9E50, StartButtonPressed 0x179D0) take their parameters in other registers.
 static __forceinline bool MovieStreamReady()
 {
     return g_frontEnd.StreamReady();
@@ -18,7 +18,7 @@ static __forceinline void MovieSkipSound()
 
 static __forceinline bool MovieAccept()
 {
-    return g_game.input.MenuAccept(0) || g_game.input.ButtonAPressed(true, 0);
+    return g_game.input.MenuAccept(0) || g_game.input.StartButtonPressed(true, 0);
 }
 
 // ONLY-MATCHING: gives Update its 16-byte aligned stack frame.

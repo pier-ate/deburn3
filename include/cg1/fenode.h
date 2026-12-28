@@ -54,7 +54,7 @@ struct CFeIconData
 // The icon's transform block (the `b` argument of the draw callbacks; only the fields used here).
 struct CFeIconXform
 {
-    char  m_00[0x20];
+    char  m_pad00[0x20];
     CVec2 offset;                       // +0x20
     CVec2 scale;                        // +0x28
     CVec4 tint;                         // +0x30

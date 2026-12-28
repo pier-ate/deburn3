@@ -26,7 +26,7 @@ bool CInput::MenuAccept(char player) { g_sink[0] = player; g_efOp(); g_sink[1] =
 // esc431: 0x179D0 player=AL, edge=BL, this=ESI, calls out (gamemodes/crashmode.v02 / CB3TitleScreenPage's SAME form; was a
 // leaf with player=EAX, edge=ECX, ret 4).
 static volatile int g_btnSink[2];
-bool CInput::ButtonAPressed(bool edge, char player)
+bool CInput::StartButtonPressed(bool edge, char player)
 {
     g_btnSink[0] = player;
     g_efOp();

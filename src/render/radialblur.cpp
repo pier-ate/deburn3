@@ -338,7 +338,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, unsigned short
     } else {
         CVec4 e, g, h, v;
         {
-            CVec4 env = *(const CVec4 *)((char *)&g_environment + 0x60);
+            CVec4 env = g_environment.m_lightColour;
             e.x = env.x;
             e.y = env.y;
             e.z = env.z;

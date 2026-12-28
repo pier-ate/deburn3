@@ -583,7 +583,7 @@ void CB3Game::Init()
     g_499E48 = 0;
     quit = false;
     current = 0;
-    thing = 0;
+    nextTask = 0;
     globalTxdBuf = 0;
     RESET_PART(frontEnd);
     RESET_PART(carViewer);
@@ -879,7 +879,7 @@ bool CB3Game::LoadStep()
     frameSteps = 1;
     options->Apply();
     g_soundMgr.ApplyOptions(options);
-    thing = reinterpret_cast<CB3FrontEnd *>(p + 0x2CE68);
+    nextTask = reinterpret_cast<CB3FrontEnd *>(p + 0x2CE68);
     loadStep = 0x17;
     mode = 1;
     state = 1;
@@ -916,8 +916,8 @@ void CB3Game::Update()
         reinterpret_cast<CRaceClock *>(p + 0x7040)->Update();
         g_raceClock.Update();
         g_feFade.m_loading = true;
-        current = reinterpret_cast<CLink *>(thing);
-        thing = 0;
+        current = reinterpret_cast<CLink *>(nextTask);
+        nextTask = 0;
         reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
         g_feFade.Update();
         state = 7;
@@ -938,8 +938,8 @@ void CB3Game::Update()
         ReleaseWorld(&g_world);
         loading = false;
         current->Stop();
-        current = reinterpret_cast<CLink *>(thing);
-        thing = 0;
+        current = reinterpret_cast<CLink *>(nextTask);
+        nextTask = 0;
         saverOn = false;
         saverRequest = false;
         reinterpret_cast<CStateMachine *>(&g_menuFlow)->CStateMachine::Update();
@@ -1033,8 +1033,8 @@ void CB3Game::Update()
             int step = stepNormal;
             if (step == 3)
                 step = stepSaver;
-            // the `(char)` must stay: Check2d0 returns an int and only its low byte is tested here
-            if (pausedBy == -1 && !(char)g_game.Check2d0())
+            // the `(char)` must stay: IsRunning returns an int and only its low byte is tested here
+            if (pausedBy == -1 && !(char)g_game.IsRunning())
                 RaceField<bool>(this, 0x2E1CC) = false;
             else
                 RaceField<bool>(this, 0x2E1CC) = true;
@@ -1057,8 +1057,8 @@ void CB3Game::Update()
                     if (RaceField<CPad *>(this, 0x28954)->AnyButton())
                         RaceField<float>(this, 0x28970) = g_audioTime;
                     UpdateDebugMaxima();
-                    if (!g_app.m_25f4)
-                        g_taskFlag649B9B = 0;
+                    if (!g_app.m_trafficEnabled)
+                        g_trafficActive = 0;
                     if (g_3EAD58 >= 0.0f)
                         g_3EAD58 = g_3EAD58 - g_timeStep * 24.0f;
                     // the race goes on only while no player has paused it
@@ -1113,7 +1113,7 @@ void CB3Game::ShutdownRace()
     g_netSession.Destruct();
     quit = false;
     current = 0;
-    thing = 0;
+    nextTask = 0;
     reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x28980)->Shutdown();
     reinterpret_cast<CB3PlayerCameraManager *>(reinterpret_cast<char *>(this) + 0x295D0)->Shutdown();
     RaceField<int>(this, 0x2E18C) = 0;
@@ -1150,7 +1150,7 @@ bool CB3Game::StartTask()
         else
             timer->Init(16.666666f, 0.0f);
     }
-    g_taskFlag649B9B = *(reinterpret_cast<char *>(TaskOf(this)) + 0x1b4);
+    g_trafficActive = *(reinterpret_cast<char *>(TaskOf(this)) + 0x1b4);
     return true;
 }
 
@@ -1282,7 +1282,7 @@ bool CB3Game::BeginTask()
 }
 
 // FUNCTION: 0x000172d0
-int CB3Game::Check2d0()
+int CB3Game::IsRunning()
 {
     if (worldRunning && g_paused)
         return 0;
@@ -1290,10 +1290,10 @@ int CB3Game::Check2d0()
 }
 
 // FUNCTION: 0x000172f0
-void CB3Game::Set2f0(CB3FrontEnd *t)
+void CB3Game::LeaveFor(CB3FrontEnd *t)
 {
     if (mode == 5) {
-        thing = t;
+        nextTask = t;
         state = 6;
     }
 }
@@ -1324,7 +1324,7 @@ bool CB3Game::IsCrashMode()
 }
 
 // FUNCTION: 0x00017370
-bool CB3Game::Is370()
+bool CB3Game::IsInSeries()
 {
     if (current && current->owner == reinterpret_cast<CTask *>(&series))
         return true;
@@ -1332,7 +1332,7 @@ bool CB3Game::Is370()
 }
 
 // FUNCTION: 0x00017390
-bool CB3Game::Is390()
+bool CB3Game::IsTeamCrashTwoPlayer()
 {
     if (current && current == &g_special)
         return true;

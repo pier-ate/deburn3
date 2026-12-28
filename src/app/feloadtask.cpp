@@ -179,7 +179,7 @@ extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
 #define g_worldTrackBloom IN_OBJECT(g_world, 0x12adb0, CTrackBloom *)  // 0x007397B0
 
 #define g_loadQueue IN_OBJECT(g_game, 0x7c3c, CLoadQueue *)  // 0x004AEDDC (g_game+0x7C3C)
-#define g_raceW4AED89 IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89 (g_game+0x7BE9, two bytes set to 1)
+#define g_rumbleStop IN_OBJECT(g_game, 0x7be9, unsigned short *)  // 0x004AED89 (g_game+0x7BE9, two bytes set to 1)
 extern float g_menuMusicFadeScale;                   // 0x003EC930
 extern int g_language;                      // 0x0045B9BC
 bool PlayerListChangedCallback(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
@@ -266,7 +266,7 @@ bool CB3FrontEnd::Start()
             return false;
         g_raceViewReset = false;
         g_raceViewFlag = false;
-        g_raceW4AED89 = 0x101;
+        g_rumbleStop = 0x101;
         g_soundMgr.StopAll();
         memset(d->m_setup, 0, sizeof(d->m_setup));
         state = 2;

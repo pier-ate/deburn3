@@ -155,7 +155,7 @@ void CB3OnlineSelectTrackPage::Update()
 
 // FUNCTION: 0x000b2860 ?UpdateMenu@CB3OnlineSelectTrackPage@@QAEXXZ
 // The menu's input. Accept on an enabled row stores the choice (a track or a crash event) and leaves the screen; back
-// and MenuPressed10 leave too; up/down move the cursor and switch the accept prompt; left/right change the row's
+// and MenuPressedY leave too; up/down move the cursor and switch the accept prompt; left/right change the row's
 // value (0xB2B90).
 // The locals `timer` and `eventIdHigh` must stay, and the two ways back must be written differently.
 void CB3OnlineSelectTrackPage::UpdateMenu()
@@ -212,7 +212,7 @@ void CB3OnlineSelectTrackPage::UpdateMenu()
         }
         return;
     }
-    if (g_game.input.MenuPressed10(0)) {
+    if (g_game.input.MenuPressedY(0)) {
         OnlineScreenBack(0x24);
         return;
     }

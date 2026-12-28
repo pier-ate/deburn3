@@ -38,7 +38,7 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCB3MenuFlowFSM@@A=_g_menuFlowStorage")
 void *volatile g_FD4Escape2[] = { g_menuFlowStorage,&g_feFadeDuration, &g_feFade.m_result, &g_feFade.m_pad };
-// 0x20D40 CPad::Button12: the real body (this=ECX, edge on the stack; keeps ECX).
+// 0x20D40 CPad::StartButton: the real body (this=ECX, edge on the stack; keeps ECX).
 #include "../../../src/app/paddriving.cpp"
 // 0x141400 (this=EAX).
 void CSfxPlayer::PlayVertical() { m_enabled = false; g_ssClob(); }

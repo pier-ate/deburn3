@@ -39,7 +39,7 @@ public:
     float      m_from;                  // +0x10
     float      m_to;                    // +0x14
     int        m_mode;                  // +0x18
-    int        m_1C;                    // +0x1C
+    int        m_clockKind;                    // +0x1C
 };
 
 // The camera shake (vtable 0x3AA118): each mode adds up some decaying sine waves.

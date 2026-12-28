@@ -22,7 +22,7 @@ public:
 
     char m_oldOptions[0x40];            // +0x18 the options before the change (an SGameOptions)
     int  m_mode;                        // +0x58 0 = the pause menu is up, 1 = an option screen
-    int  m_5C;
+    int  m_pad5C;
 };
 
 class CB3PauseState : public CState       // +0x90, size <= 0x18
@@ -43,7 +43,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     float m_shownTime;                  // +0x18 clock time the menu was shown
-    int   m_1C;
+    int   m_pad1C;
 };
 
 class CB3OnePlayerModeSelectState : public CState       // +0xe0, size <= 0x20: picks a World Tour event
@@ -80,7 +80,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     int m_mode;                         // +0x18 (1: "back" goes to the state at +0x1A8)
-    int m_1C;
+    int m_pad1C;
 };
 
 class CB3PartyCrashSetupState : public CState       // +0x158, size <= 0x20
@@ -186,7 +186,7 @@ public:
     char m_groupShown;                  // +0x2C
     bool m_toMainMenu;                  // +0x2D
     bool m_done;                        // +0x2E the screens finished
-    char m_2F;
+    char m_pad2F;
 };
 
 class CB3MyBurnoutExtrasState : public CState       // +0x290, size <= 0x20: the movie / intro screens
@@ -210,7 +210,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     int m_mode;                         // +0x18 0 = choosing, 1 = a choice was opened
-    int m_1C;
+    int m_pad1C;
 };
 
 class CB3MyBurnoutProgressState : public CState       // +0x2e8, size <= 0x18
@@ -231,7 +231,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     int m_phase;                        // +0x18 0 = menu, 1 = a sub-screen is open, 2 = the movie plays
-    int m_1C;
+    int m_pad1C;
 private:
     void ResultMenu(int b);             // 0x69340 (b=EAX, this on the stack, ret 4)
     void ResultSub(int b);              // 0x693F0 (b=EAX, this=ESI)
@@ -315,7 +315,7 @@ class CB3MyBurnoutVideosState : public CState       // +0x490, size <= 0x28
 public:
     void OnMessage(int msg, int a, int b, int c);
 private:
-    int              m_18;
+    int              m_pad18;
     unsigned __int64 m_returnId;        // +0x20: id of the state that entered this one
 };
 
@@ -347,7 +347,7 @@ class CB3LogoVideosState : public CState       // +0x508, size <= 0x20: the lega
 public:
     void OnMessage(int msg, int a, int b, int c);
 
-    int  m_18;
+    int  m_pad18;
     bool m_secondPage;                  // +0x1C the notice's second page is still to come
     char m_data1D[0x3];
 };
@@ -358,7 +358,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     float m_shownTime;                  // +0x18 clock time the title was shown
-    int   m_1C;
+    int   m_pad1C;
 };
 
 class CB3LanguageSelectState : public CState       // +0x548, size <= 0x20
@@ -367,7 +367,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     float m_shownTime;                  // +0x18 clock time the language screen was shown
-    int   m_1C;
+    int   m_pad1C;
 };
 
 class CB3TitleSequenceState : public CState       // +0x568, size <= 0x28
@@ -376,7 +376,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     CgsID m_from;                       // +0x18 id of the state that entered this one
-    int   m_20, m_24;
+    int   m_pad20, m_pad24;
 };
 
 class CB3OnlineLobbyState : public CState       // +0x590, size <= 0x20
@@ -393,7 +393,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     int m_mode;                         // +0x18 the screen that is up
-    int m_1C;
+    int m_pad1C;
 };
 
 class CB3OnlineGameCreateState : public CState       // +0x5d0, size <= 0x20
@@ -402,7 +402,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     int m_mode;                         // +0x18 the screen that is up
-    int m_1C;
+    int m_pad1C;
 };
 
 class CB3OnlineJoinGameState : public CState       // +0x5f0, size <= 0x20
@@ -411,7 +411,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     int m_mode;                         // +0x18 the screen that is up
-    int m_1C;
+    int m_pad1C;
 };
 
 class CB3OnlineOpenConnectionState : public CState       // +0x610, size <= 0x20: connecting to the online lobby
@@ -420,7 +420,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     int m_mode;                         // +0x18 the screen that is up
-    int m_1C;
+    int m_pad1C;
 };
 
 class CB3OnlineLoginToLobbyState : public CState       // +0x630, size <= 0x90: the Xbox Live sign-in
@@ -434,10 +434,10 @@ public:
     bool m_gamertagCopied;                          // +0x80 (0x567820) the gamertag was copied
     bool m_uploadResults;                          // +0x81 (0x567821)
     bool m_returnToLobby;                          // +0x82 (0x567822)
-    char m_83;
+    char m_pad83;
     int  m_failure;                     // +0x84 index of the failure message
     int  m_sub;                         // +0x88 sub-state 0..7
-    int  m_8C;
+    int  m_pad8C;
 };
 typedef char CheckLayout_CB3OnlineLoginToLobbyState[offsetof(CB3OnlineLoginToLobbyState, m_returnToLobby) == 0x82 && sizeof(CB3OnlineLoginToLobbyState) == 0x90 ? 1 : -1];
 
@@ -509,7 +509,7 @@ public:
     void OnMessage(int msg, int a, int b, int c);
 
     int m_mode;                         // +0x18 the screen that is up
-    int m_1C;
+    int m_pad1C;
 };
 
 class CB3ServerDisconnectState : public CState       // +0x948, size <= 0x20: what follows when the lobby fails

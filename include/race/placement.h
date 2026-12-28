@@ -13,7 +13,7 @@ unsigned PackQuat(const CQuat *q);
 
 struct CPlacement
 {
-    int      m_00;
+    int      m_pad00;
     float    m_pos[3];                  // +0x04
     unsigned m_rot;                     // +0x10 packed rotation (UnpackQuat)
     unsigned m_flags;                   // +0x14 low 4 bits: kind

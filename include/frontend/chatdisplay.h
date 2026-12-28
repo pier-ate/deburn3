@@ -19,7 +19,7 @@ public:
 
     enum { ROWS = 10, COLUMNS = 2 };    // a row is a name and a text
 
-    char           m_0C[0x10 - 0x0C];
+    char           m_pad0C[0x10 - 0x0C];
     CFeGrid        m_table;             // +0x10
     CFeGridMetric  m_rows[ROWS];        // +0x30
     CFeGridMetric  m_columns[COLUMNS];  // +0xA8
@@ -33,8 +33,8 @@ public:
     CVec2          m_textSize;          // +0x858 the size of the table
     CFeSpriteDef *m_tableSprite;                // +0x860 on layer m_layer + 1
     CFeSpriteDef *m_panel;                // +0x864 on layer m_layer
-    CFeSpriteDef *m_root;               // +0x868 root/clip node (layer m_layer + 1's m_0C)
-    char          m_86C[4];
+    CFeSpriteDef *m_root;               // +0x868 root/clip node (layer m_layer + 1's m_pad0C)
+    char          m_pad86C[4];
 };
 typedef char CheckSize_CB3ChatDisplayComponent[sizeof(CB3ChatDisplayComponent) == 0x870 ? 1 : -1];
 

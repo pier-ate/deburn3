@@ -5,7 +5,7 @@
 struct CCarInput { char pad[0x1404]; float brake, steerX, steerY; };
 CCarInput g_car;
 
-// 0x1185bc: mov eax,ebx; call SteerX (0x20E70); store; call Axis0 (0x20F50); store.
+// 0x1185bc: mov eax,ebx; call SteerX (0x20E70); store; call SteerY (0x20F50); store.
 // SteerX is another TU's function with the same body shape, so a copy stands in for it.
 float SteerXStandIn(CPad *pad)
 {
@@ -26,5 +26,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPad *pad, float b)
         b = 1.0f;
     g_car.brake = b;
     g_car.steerX = SteerXStandIn(pad);
-    g_car.steerY = pad->Axis0();
+    g_car.steerY = pad->SteerY();
 }

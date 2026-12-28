@@ -30,7 +30,7 @@ public:
     const unsigned short *m_label[9];   // +0x64 label strings, row * 3 + column
     const unsigned short *m_value[9];   // +0x88 value strings
     CFeSprite *m_title;              // +0xAC (layer + 2)
-    char          m_b0[0xD4 - 0xB0];
+    char          m_padB0[0xD4 - 0xB0];
     int           m_current;            // +0xD4
 };
 

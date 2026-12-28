@@ -18,7 +18,7 @@ void *volatile g_p318Esc[] = { &g_effectsManager, g_crashAftermathPage, &g_hudHi
 
 // 0x17390 (real body shape): this=EAX, returns AL.
 CLink *volatile g_special318;
-bool CB3Game::Is390()
+bool CB3Game::IsTeamCrashTwoPlayer()
 {
     if (current && current == g_special318)
         return true;

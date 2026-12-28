@@ -382,7 +382,7 @@ struct SView2DRoot
     SRect2D     b;                      // +0x20
     SView2DLink m_link;                 // +0x40
     int         m_48;
-    void       *m_4C;
+    void       *view;
 };
 struct SPoolView2D : CPool
 {
@@ -404,7 +404,7 @@ int InitPoolView2D(int size, int layers, CSpriteView *view, int bytesLeft)
     v->m_root->b.SetUnit();
     v->m_root->m_link.Init(v);
     v->m_root->m_48 = 0;
-    v->m_root->m_4C = v;
+    v->m_root->view = v;
     int bytes = layers * 0x60 + 0x10;
     v->Init(0x50, 0x10, layers, v->m_root, poolMem, bytes);
     return (int)poolMem + bytes;

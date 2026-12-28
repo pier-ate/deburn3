@@ -116,7 +116,7 @@ void CVehicleSoundSlot::Update(CEngineAudioSource *src, float volume, float load
     }
     if (!m_started)
         Start();
-    if (m_60)
+    if (m_updateStopped)
         return;
     CEngineAudioParams params;
     GetEngineParamsOf(&params, *src, load);

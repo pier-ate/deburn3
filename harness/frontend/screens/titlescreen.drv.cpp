@@ -42,8 +42,8 @@ bool CInput::MenuAccept(char player)
     g_ssSink[13] = (int)this + (int)pads[1].index;
     return g_ssSink[12] != 0;
 }
-// 0x179D0 CInput::ButtonAPressed: player=AL, edge=BL, this=ESI.
-bool CInput::ButtonAPressed(bool edge, char player)
+// 0x179D0 CInput::StartButtonPressed: player=AL, edge=BL, this=ESI.
+bool CInput::StartButtonPressed(bool edge, char player)
 {
     g_ssSink[14] = player;
     g_ssClob();

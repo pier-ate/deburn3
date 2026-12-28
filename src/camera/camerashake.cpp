@@ -33,7 +33,7 @@ void CB3BehaviourEffect::Reset()
     m_04 = false;
     m_owner = 0;
     m_mode = 2;
-    m_1C = 0;
+    m_clockKind = 0;
 }
 
 // FUNCTION: 0x0015b690 ?Start@CB3BehaviourEffect@@
@@ -41,7 +41,7 @@ void CB3BehaviourEffect::Start(int mode, int a)
 {
     SFlowView *owner = m_owner;
     m_mode = mode;
-    m_1C = a;
+    m_clockKind = a;
     if (owner->m_live)
         owner->m_shakeState->Prepare(owner->m_pose);
     owner->m_flags |= 0x8000;
@@ -73,7 +73,7 @@ bool CB3BehaviourEffect::Begin(float t)
 }
 
 // FUNCTION: 0x0015b750 ?Update@CB3BehaviourEffect@@
-// Advances the blend clock (frame time, or the audio clock in mode 1 of m_1C), leaves the flow's
+// Advances the blend clock (frame time, or the audio clock in mode 1 of m_clockKind), leaves the flow's
 // sub-state 15 once the blend is over, otherwise sums the wave values of the current mode into three
 // turn angles and a shift, scales them by m_to, builds the turn matrix about its own axes and applies it
 // to the object's pose. A sixth value is added to m_fov, the camera's field of view.
@@ -86,9 +86,9 @@ void CB3BehaviourEffect::Update(CFlowPoseObj *obj, float dt)
     float a24 = 0.0f;
     float a18 = 0.0f;
     float a1c = 0.0f;
-    if (m_1C == 0) {
+    if (m_clockKind == 0) {
         m_time = dt + m_time;
-    } else if (m_1C == 1) {
+    } else if (m_clockKind == 1) {
         dt = (float)g_lastStepFrames * g_timeStep;
         m_time = dt + m_time;
     }

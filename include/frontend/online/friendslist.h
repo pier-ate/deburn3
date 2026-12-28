@@ -45,8 +45,7 @@ public:
 
     char   m_friendName[0x10];          // +0x04 the friend another screen is told about, or the name typed
     char   m_hostName[0x20];            // +0x014 (0x95190: strncpy target)
-    bool   m_messageText;                        // +0x034
-    char   m_pad35[0x54 - 0x35];
+    char   m_joinPassword[0x20];        // +0x034 the typed password of the friend's game (CB3OnlineJoinGamePage::Prepare)
     int    m_gameId;                    // +0x054
     int    m_sessionId;                 // +0x058
     CFeListPos m_view;                  // +0x5C first visible entry, entries (the scroll bar's list)
@@ -79,17 +78,17 @@ void FriendRevokedCallback(char flag, void *user);        // 0xAC920 (src/fronte
 
 // Prompt answer callbacks: the buddy client calls them as cb(ok, user) (BuddyMuteCallback 0x1BDFD0, two cdecl
 // stack arguments). The unused `user` must stay.
-void LobbyPromptCb0(bool ok, void *user);         // 0x94E90
-void LobbyPromptCb1(bool ok, void *user);         // 0x94F10
-void LobbyPromptCb3(bool ok, void *user);         // 0x95010
-void LobbyPromptCb4(bool ok, void *user);         // 0x95090
-void LobbyPromptCb5(bool ok, void *user);         // 0x95110
-void LobbyPromptCb6(bool ok, void *user);         // 0x95E60
+void LobbyMuteDone(bool ok, void *user);         // 0x94E90
+void LobbyUnmuteDone(bool ok, void *user);         // 0x94F10
+void LobbyAcceptDone(bool ok, void *user);         // 0x95010
+void LobbyRejectDone(bool ok, void *user);         // 0x95090
+void LobbyBlockDone(bool ok, void *user);         // 0x95110
+void LobbyInviteDone(bool ok, void *user);         // 0x95E60
 // 0x95190: a callback of the lobby library.
 bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int userId, bool flagB,
                      unsigned flags, CB3OnlineBuddiesMenuPage *screen);
-void LobbyPromptCb2(bool ok, CB3OnlineBuddiesMenuPage *screen);   // 0x94DF0 (state 10: the confirm prompt)
-void LobbyPromptCb7(bool ok, CB3OnlineBuddiesMenuPage *screen);   // 0x94F90
+void LobbyRemoveDone(bool ok, CB3OnlineBuddiesMenuPage *screen);   // 0x94DF0 (state 10: the confirm prompt)
+void LobbyAskDone(bool ok, CB3OnlineBuddiesMenuPage *screen);   // 0x94F90
 void LobbyAddDone(bool ok, CB3OnlineBuddiesMenuPage *screen);     // 0x94DD0 (FindUser's done callback)
 
 #endif

@@ -59,7 +59,7 @@ struct CFeKeyCell
     CVec2         cursorOffset;         // +0x78 of a '|' behind the text (-1 = no cursor)
     bool          fixedSize;            // +0x80 measure as (0, size.y) / draw with box.size
     bool          enabled;              // +0x81
-    char          m_82[0x90 - 0x82];
+    char          m_pad82[0x90 - 0x82];
 };
 typedef char CheckSize_CFeKeyCell[sizeof(CFeKeyCell) == 0x90 ? 1 : -1];
 
@@ -106,14 +106,14 @@ public:
     bool          m_replaceText;        // +0x1D the first key pressed replaces the whole text
     bool          m_cursorShown;        // +0x1E the bright half of the cursor's blinking
     float         m_blinkTime;          // +0x20
-    char          m_24[4];
+    char          m_pad24[4];
     CFeGrid       m_table;              // +0x28
     CFeSpriteDef *m_panel;                 // +0x48 on layer m_layer
     CFeSpriteDef *m_tableSprite;                 // +0x4C on layer m_layer + 1
     CFeGridMetric m_rows[ROWS];         // +0x50
     CFeGridMetric m_columns[COLUMNS];   // +0x8C
     CFeGridCell   m_cells[KEYS];        // +0x140
-    char          m_4C4[0x4D0 - 0x4C4];
+    char          m_pad4C4[0x4D0 - 0x4C4];
     CFeIconData   m_icons[4];           // +0x4D0 the button icons in column 0
     CFeKeyCell    m_keys[KEYS];         // +0x5D0
     CFeArrowCell  m_arrows[2];          // +0x3000 cursor left / right
@@ -127,7 +127,7 @@ public:
     int           m_maxLength;          // +0x320C
     unsigned __int64 m_savedPrompts;    // +0x3210 the button prompts before the keyboard was shown
     int           m_savedFlagBox;       // +0x3218
-    char          m_321C[4];
+    char          m_pad321C[4];
 };
 typedef char CheckSize_CB3OnScreenKeyboardComponent[sizeof(CB3OnScreenKeyboardComponent) == 0x3220 ? 1 : -1];
 typedef char CheckOffs_CB3OnScreenKeyboardComponent[offsetof(CB3OnScreenKeyboardComponent, m_keys) == 0x5D0 &&

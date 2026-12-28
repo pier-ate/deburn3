@@ -16,30 +16,30 @@
 struct CFeShowCar
 {
     void **vtbl;                        // +0x00 (slot 2, +8: release; called as thiscall)
-    char   m_04[0x10 - 0x4];
+    char   m_pad04[0x10 - 0x4];
     CVec4  m_matrix[4];                 // +0x10 a CMatrix, row 3 = the position (core/matrix.h must not be included here)
     struct SCarPartModel *m_model;      // +0x50 (physics/cardamage.h)
-    char   m_54[0x69 - 0x54];
+    char   m_pad54[0x69 - 0x54];
     unsigned char colour;                 // +0x69 the colour
-    char   m_6a[0x6c - 0x6a];
+    char   m_pad6A[0x6c - 0x6a];
     float  m_lights[9];                 // +0x6C
-    char   m_90[0x560 - 0x90];
+    char   m_pad90[0x560 - 0x90];
     float  m_frontAxleHeight;           // +0x560
-    float  m_564;
+    float  m_pad564;
     float  m_rearAxleHeight;            // +0x568
-    char   m_56c[0x1970 - 0x56c];
+    char   m_pad56C[0x1970 - 0x56c];
     int    m_carId[2];                  // +0x1970 a CgsID in two halves (-1: none)
-    char   m_1978[0x1980 - 0x1978];
+    char   m_pad1978[0x1980 - 0x1978];
     int    m_category;                  // +0x1980 g_vehicleCategory of the car
-    char   m_1984[0x2470 - 0x1984];
+    char   m_pad1984[0x2470 - 0x1984];
 };
 #define g_feShowCars IN_OBJECT(g_world, 0x130790, CFeShowCar (*)[])  // 0x0073F190
 // The show cars are the AI drivers of a race: game/racers.h g_raceState.aiDrivers[5], table 0x3B1204.
 // The showroom car seen through its vtable (the objects are raw storage here).
 struct CFeShowCarIface
 {
-    virtual void Slot0() = 0;
-    virtual void Slot1() = 0;
+    virtual void Prepare() = 0;
+    virtual void Update() = 0;
     virtual void Release() = 0;         // +8
 };
 
@@ -62,25 +62,25 @@ public:
     void UpdateCameraNoise(int dt);            // 0xC1350 (this=ESI, dt bits on the stack, ret 4)
 
     char           m_introDone;                // +0x0C
-    char           m_0d[3];
+    char           m_pad0D[3];
     float          m_phys[2][2];        // +0x10 per-slot mass and boost speed (bound to the value registry)
-    C_vt_003A9AEC  m_component;         // +0x20 (0x50 bytes)
+    CChildGroup    m_component;        // +0x20 (0x50 bytes)
     CVec4          m_lookAt;            // +0x70 the point the camera looks at
     float          m_cameraHeight;                // +0x80
     float          m_cameraDistance;                // +0x84
     float          m_cameraAngle;                // +0x88
     float          m_zoom;                // +0x8C
     char           m_carAside;                // +0x90
-    char           m_91[0x98 - 0x91];
+    char           m_pad91[0x98 - 0x91];
     CgsID          m_vehicle;           // +0x98 (the id of the car shown)
     char           m_colour;                // +0xA0
-    char           m_a1[3];
+    char           m_padA1[3];
     int            m_loadStep;                // +0xA4
     int            m_noiseState;                // +0xA8
     char           m_shownSlot;                // +0xAC
     signed char    m_slotA;             // +0xAD (index into g_feShowCars, -1 = none)
     signed char    m_slotB;             // +0xAE
-    char           m_af;
+    char           m_padAF;
     CFeSprite     *m_fade;              // +0xB0
     float          m_time;                // +0xB4
     int            m_random[2];         // +0xB8 state of a random number generator
@@ -90,14 +90,14 @@ public:
     int            m_noiseIndex;                // +0xCC index into m_noiseTextures
     int            m_noiseTextures[5];             // +0xD0 texture ids to step through (0 = none)
     char           m_unlockCamera;                // +0xE4
-    char           m_e5[3];
+    char           m_padE5[3];
     int            m_shot;                // +0xE8
     float          m_shotTime;                // +0xEC
     CFeSprite     *m_flash;             // +0xF0
     float          m_flashTime;         // +0xF4
     float          m_flashLength;       // +0xF8
     bool           m_flashing;          // +0xFC
-    char           m_fd[3];
+    char           m_padFD[3];
 };
 
 typedef char CheckSize_CB3CarViewComponent[sizeof(CB3CarViewComponent) == 0x100 ? 1 : -1];

@@ -5,43 +5,43 @@
 
 struct CCarouselPicture
 {
-    char          m_00[0x69];
+    char          m_pad00[0x69];
     unsigned char numColours;                // +0x69 (the modulus of a slot's index)
 };
 
 struct CCarouselEntry                    // 12 bytes
 {
     CCarouselPicture *tex;             // +0x00
-    unsigned char   m_04[3];            // +0x04
+    unsigned char   m_pad04[3];            // +0x04
     unsigned char   unlocked;               // +0x07
     signed char     colour;              // +0x08
-    char            m_09[3];
+    char            m_pad09[3];
 };
 
 // An entry seen from the start of its 12-byte stride (the slot's offset +0xC): how the slot code
 // indexes the list (SlotIndex adds the slot * 12 first and the field offset after).
 struct CCarouselRow
 {
-    char            m_00[0x0C];
+    char            m_pad00[0x0C];
     CCarouselPicture *tex;             // +0x0C
-    unsigned char   m_10[3];
+    unsigned char   m_pad10[3];
     unsigned char   unlocked;               // +0x13
     signed char     colour;              // +0x14
 };
 
 struct CCarouselView
 {
-    char            m_00[0x0C];
+    char            m_pad00[0x0C];
     CCarouselEntry   m_entries[40];      // +0x0C (two groups of 20; flag of entry i+20 at +0x103)
     struct CFeSpriteDef *m_pictures[4]; // +0x1EC the visible rows
-    char            m_1FC[0x234 - 0x1FC];
+    char            m_pad1FC[0x234 - 0x1FC];
     int             m_kind;              // +0x234 (0x556324)
     int             m_state;            // +0x238 (0x556328; 3 and 4: the class changes)
-    char            m_23C[0x244 - 0x23C];
+    char            m_pad23C[0x244 - 0x23C];
     int             m_selected;         // +0x244 (0x556334)
     int             m_count;            // +0x248
     int             m_countB;           // +0x24C entries of the second group
-    char            m_250[0x260 - 0x250];
+    char            m_pad250[0x260 - 0x250];
     int             m_onlyCar;          // +0x260 the one car to show, -1 = all
 
     // 0xBEB10 (this=ECX, slot=EAX): a slot's index modulo its player's count (0 in states 3, 4).

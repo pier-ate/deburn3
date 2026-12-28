@@ -241,7 +241,7 @@ union SOnlineTrackRef
 // Returns false once the join progress is shown (stop listing), true to continue.
 // `kind` must be signed for the shift, the entry written as full member paths.
 bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int level, int players,
-                   int maxPlayers, int m_44, int kind, int cls, int trackHi, int m_28, int m_2c,
+                   int maxPlayers, int roomId, int kind, int cls, int trackHi, int trackExtra, int crashEventHi,
                    unsigned char flags, CB3OnlineOptimatchMenuPage *screen)
 {
     if ((signed char)kind != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
@@ -301,19 +301,19 @@ bool OnlineAddGame(const char *name, int id, int trackLo, unsigned value, int le
     SOnlineTrackRef track;
     track.w.lo = trackLo;
     track.w.hi = trackHi;
-    track.w.extra = m_28;
+    track.w.extra = trackExtra;
     if (g_game.trackList.Find(track.id) < 0)
         return true;
     SOnlineGameEntry e;
     e.m_gameId = id;
     strncpy(e.name, name, 0x20);
-    e.m_crashEventHi = m_2c;
+    e.m_crashEventHi = crashEventHi;
     e.maxPlayers = maxPlayers;
     e.m_gameMode = level;
     e.players = players;
     *(SOnlineTrackWords *)&e.m_trackLo = track.w;
     e.rankDifference = diff;
-    e.m_roomId = m_44;
+    e.m_roomId = roomId;
     e.m_carClass = (cls >> 8) & 0xFF;
     // ONLY-MATCHING: the ternary decides nothing, both arms are the same.
     if (screen->m_cur == 9 &&
@@ -623,7 +623,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             JoinPlayBack();
             return;
         }
-        if (g_game.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressedY(0)) {
             g_feFade.m_result = 0x24;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
@@ -667,7 +667,7 @@ void CB3OnlineOptimatchMenuPage::Update()
             g_feFade.m_result = 0x18;
             goto startTail;
         }
-        if (g_game.input.MenuPressed10(0)) {
+        if (g_game.input.MenuPressedY(0)) {
             g_feFade.m_result = 0x24;
             g_feFade.m_startFlag = false;
             g_feFade.m_timer = g_feFadeDuration;
