@@ -195,7 +195,7 @@ bool CModeCStates::ClearUpCrash(int racerIndex)
 }
 
 // FUNCTION: 0x00028840
-void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageDelivered(int, int)
+void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int)
 {
     m_restartOrdered = true;
 }

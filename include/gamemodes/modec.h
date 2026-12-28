@@ -176,8 +176,8 @@ int __stdcall PlaceByScoreF(float key, int id);   // 0x0002B4C0 (ret 8): the loc
 
 // Score functions called by the online modes' OnRaceCarCollision (0x29F30); they are in score.cpp.
 bool ConfirmGrinding(CRacer *a, CRacer *b);                                 // 0x00197EA0 (a=ECX, b=EAX; returns AL)
-bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag);       // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
-bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
+bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float strength, bool flag);     // 0x00197D20 (a=EAX, b=EBX, two stack arguments, caller pops; returns AL)
+bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, float strength);       // 0x00197BE0 (flag=AL, a=ECX, b=EDI, d on the stack, caller pops; returns AL)
 int __stdcall PlaceByScore(int key, int id);   // 0x0002B3B0 (ret 8): the place of (score, player id) among the lobby sorted by CompareRankEntries, 7 if absent
 bool __stdcall UpdateWaitInitCountdownClient(CModeCOnline *mode);   // 0x0002A440 (mode on the stack, ret 4): per-frame online clock sync and host-migration check; returns g_netStartReceived
 void PostMsg0A(CNetMsgHeader *m);       // 0x00102C70 (m=EAX; src/net/networkplayer.cpp)

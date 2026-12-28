@@ -45,8 +45,8 @@ public:
     virtual void OnTakedown(CRacer *victim, CRacer *attacker) = 0;                      // slot 23
     virtual void OnBoostStart(CCarEntity *car);         // slot 24, 0x249B0 (nothing in every mode)
     // slot 25: two racers' cars touch. kind: 1 plain bump, 2 grinding, 3 / 5 light / hard side swipe, 4 / 6 light / hard shunt
-    // from behind. `strength` holds the bits of a float. Returns whether the hit counts.
-    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength) = 0;
+    // from behind; strength: 0 to 1. Returns whether the hit counts.
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength) = 0;
     virtual void OnRaceCarStartNewLap(CRacer *racer);   // slot 26
     virtual void OnWorldPrepared();                     // slot 27, 0x241E0 (base): the world is loaded: resets the players' timers and the race's counters
     virtual void UpdateLoading();                       // slot 28: per frame while the world loads
@@ -70,7 +70,7 @@ public:
     virtual bool CanRestart();                          // slot 46 (+0xB8): races and road rage, which begin with a countdown; false for crash and online
     virtual bool DisplayDollarValuesAboveTraffic();     // slot 47
     virtual bool DoAfterTouchNotSlowMo();               // slot 48
-    virtual void SetGameModeStatusMessageDelivered(int stamp, int playerId);            // slot 49 (online): a player has got our message
+    virtual void SetGameModeStatusMessageDelivered(unsigned short stamp, int playerId); // slot 49 (online): a player has got our message
     virtual void SetGameModeStatusMessageArrived(int playerId, unsigned char status);   // slot 50 (online)
     virtual void LeaveLobby();                          // slot 51 (online): called when an online game is set up; resets the rounds and scores
     virtual bool AllowRestartButton();                  // slot 52 (online): this console may start the next round or a new game

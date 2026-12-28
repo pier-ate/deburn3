@@ -2038,7 +2038,7 @@ void CNetPlayer::ResetEventFlags()
     ClearInputTables(this);
 }
 
-// Views of the objects DealWithShuntsAndSlams calls through vtables (only the slots it uses).
+// The player's car as DealWithShuntsAndSlams calls it (only the slots it uses).
 class CNetVObj
 {
 public:
@@ -2046,15 +2046,6 @@ public:
     virtual void S02(int a, int b);
     virtual void S03(); virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
     virtual void S08(int a);
-};
-class CNetVMode
-{
-public:
-    virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
-    virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
-    virtual void S08(); virtual void S09(); virtual void S10(); virtual void S11();
-    virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
-    virtual int  S16();
 };
 // The sub-object at (local racer + 0x13F4)->+0x11F4 (a hit/shunt timer block).
 struct SShuntBlock
@@ -2117,11 +2108,11 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
             SShuntBlock *r = (SShuntBlock *)(((SLocalSlotView *)a)->m_racer + 0x11f4);
             if (!g_game.IsCrashMode() && r->m_award > 0xd0) {
                 CSnapSession *session = g_session;
-                if (((CNetVMode *)((CStageBase *)session)->mode)->S16())
+                if (session->m_mode->GetScoreModeFlags())
                     r->m_awardValue = Max(0, r->m_awardValue);
             } else {
                 r->m_forced = 1;
-                ((CNetVMode *)((CStageBase *)g_session)->mode)->S16();
+                g_session->m_mode->GetScoreModeFlags();
                 r->m_award = 0xd0;
                 r->m_awardValue = Max(0, r->m_awardValue);
                 r->m_awardTime = r->m_racer->progress.time;

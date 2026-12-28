@@ -251,11 +251,11 @@ void CModeCOnline::OnTakedown(CRacer *victim, CRacer *attacker)
     }
 }
 
-// FUNCTION: 0x00029f30 ?OnRaceCarCollision@CModeCOnline@@UAE_NHPAUCCarEntity@@0H@Z
+// FUNCTION: 0x00029f30 ?OnRaceCarCollision@CModeCOnline@@UAE_NHPAUCCarEntity@@0M@Z
 // Online mode's reaction to a car-vs-car event (virtual slot 25): the event kind picks one score
 // callee (1 = mutual "met" marks, 2 = racer check, 3/4 and 5/6 = trade/slam variants); false for an
 // unknown kind. GAME BUG (0x29F30, kept for matching): kind 1 returns `result` without setting it.
-bool CModeCOnline::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength)
+bool CModeCOnline::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength)
 {
     bool result;
     switch (kind) {

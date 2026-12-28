@@ -40,7 +40,7 @@ public:
     void BeginCountdownSync();                                  // 0x2A160 (this=EAX): clears m_helloSent, tells the session
     bool UpdateWaitCountdown();                                  // 0x2A580 (this=ESI): refreshes m_raceStartTime from the lobby, returns false
     bool QuitIfRequested();                                  // 0x2B2B0 (this=EAX): leaves to the front end if m_quitRequested
-    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength);  // 0x29F30 (ret 0x10; slot 25 of the online modes)
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength);  // 0x29F30 (ret 0x10; slot 25 of the online modes)
     virtual void OnTakedown(CRacer *victim, CRacer *attacker);             // 0x29DF0 (ret 8; slot 23 of the online modes)
     bool UpdateLaunch(bool a, bool b);                    // 0x2A060 (this=ESI, a=AL, b on the stack, ret 4)
     void PrepareToSyncReplay();                                  // 0x2AC30 (this=ESI): picks the lobby slot 0 player
@@ -167,7 +167,7 @@ public:
     virtual void DamageRaceCar(CRacer *racer, CRacer *attacker, int reason);    // 0x29810
     virtual void OnPreCrashReset(CCarEntity *car);                  // 0x28FF0
     virtual int  AssignStartPositionIndex(int racerIndex);                     // 0x29830
-    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength);    // 0x28E50 (ret 0x10)
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength);    // 0x28E50 (ret 0x10)
     virtual void OnPostCrashReset(CCarEntity *car);                  // 0x29080 (ret 4)
     virtual void OnPlayerCarDeath(CRacer *racer);                    // 0x28F10 (ret 4)
     virtual void OnTakedown(CRacer *victim, CRacer *attacker);             // 0x296C0 (ret 8)
@@ -189,7 +189,7 @@ public:
     virtual void Update();                                 // 0x27DE0 (the mode's state machine)
     virtual void OnQuit();                              // 0x28250
     virtual void OnGameOwnerChanged(int oldOwner, int newOwner);                     // 0x283A0
-    virtual void SetGameModeStatusMessageDelivered(int stamp, int playerId);                     // 0x282F0
+    virtual void SetGameModeStatusMessageDelivered(unsigned short stamp, int playerId);           // 0x282F0
     virtual void SetGameModeStatusMessageArrived(int playerId, unsigned char status);       // 0x282A0
     virtual void LeaveLobby();                                 // 0x28300
     virtual bool AllowRestartButton();                                 // 0x28310
@@ -211,7 +211,7 @@ public:
     virtual int  GetTitleType() { return 18; }                // folded into 0x156B0, 0x297F0, 0x29800
     virtual int  GetOnlineGameModeType() { return 5; }
     virtual bool IsCooperative() { return true; }
-    virtual void SetGameModeStatusMessageDelivered(int stamp, int playerId);                     // 0x28840
+    virtual void SetGameModeStatusMessageDelivered(unsigned short stamp, int playerId);           // 0x28840
     virtual void SetGameModeStatusMessageArrived(int playerId, unsigned char status);       // 0x28850
     virtual void LeaveLobby();                                 // 0x28890
     virtual bool AllowRestartButton();                                 // 0x288A0
@@ -235,7 +235,7 @@ public:
     virtual bool StartReplay();                                 // 0x2BE10
     virtual int  GetHUDType();                                 // 0x2BCA0
     virtual bool ClearUpCrash(int racerIndex);                           // 0x2BE40
-    virtual void SetGameModeStatusMessageDelivered(int stamp, int playerId);                     // 0x2BE90
+    virtual void SetGameModeStatusMessageDelivered(unsigned short stamp, int playerId);           // 0x2BE90
     virtual void SetGameModeStatusMessageArrived(int playerId, unsigned char status);    // 0x2BE50
     virtual void LeaveLobby();                                 // 0x2BED0
     virtual bool IsAftermathPlaying();                              // 0x2C070

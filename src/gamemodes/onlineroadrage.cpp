@@ -272,7 +272,7 @@ void CModeCStated::OnQuit()
 
 // FUNCTION: 0x00028e50
 // Slot 25: `attacker` has hit `victim` in the way `kind`; the victim takes the damage for it, and hard hits also knock a part off.
-bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength)
+bool CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength)
 {
     bool ok = CModeCOnline::OnRaceCarCollision(kind, attacker, victim, strength);
     if (ok) {

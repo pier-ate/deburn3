@@ -465,7 +465,7 @@ void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageArrived(int playerId,
 }
 
 // FUNCTION: 0x0002be90
-void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered(int, int playerId)
+void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int playerId)
 {
     for (int i = 0; i < 8; i++) {
         if (m_deliveredIds[i] == playerId)

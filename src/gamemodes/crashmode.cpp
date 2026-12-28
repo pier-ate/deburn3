@@ -417,8 +417,8 @@ void CB3OfflineSingleCrashLogic::OnCrashStart(CCarEntity *car, const CRaceResult
     m_numCrashes[car->m_racer->progress.slot] = car->m_racer->progress.roadNode;
 }
 
-// FUNCTION: 0x00026ba0 ?OnRaceCarCollision@CB3OfflineSingleCrashLogic@@UAE_NHPAUCCarEntity@@0H@Z
-bool CB3OfflineSingleCrashLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return true; }
+// FUNCTION: 0x00026ba0 ?OnRaceCarCollision@CB3OfflineSingleCrashLogic@@UAE_NHPAUCCarEntity@@0M@Z
+bool CB3OfflineSingleCrashLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return true; }
 
 // FUNCTION: 0x00026bb0 ?GetGameModeScore@CB3OfflineSingleCrashLogic@@UAEXHPBUCB3FinishedScore@@PAH@Z
 void CB3OfflineSingleCrashLogic::GetGameModeScore(int, const CB3FinishedScore *score, int *out)

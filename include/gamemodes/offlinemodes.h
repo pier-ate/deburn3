@@ -108,7 +108,7 @@ public:
     virtual void Update();                                                     // 0x00026D30 (0x3A9048, 0x3A9770, 0x3A9FB8; the tail of 0x3A9D50's)
     virtual bool StartReplay();                                                     // 0x000271F0
     virtual void OnCrashStart(CCarEntity *car, const CRaceResult *result); // 0x00027250 (slot 18, ret 8)
-    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength);        // 0x00027500 (slot 25, ret 0x10)
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength);        // 0x00027500 (slot 25, ret 0x10)
 };
 
 // Burning lap: one car against the clock (g_game+0x2D9EC).
@@ -126,7 +126,7 @@ public:
     virtual int  GetResultsPageType() { return 2; }                                        // folded into 0x271E0
     virtual int  GetOfflineGameModeType() { return 4; }                                        // folded into 0x1F30D0
     virtual void OnRaceCarStartNewLap(CRacer *unused);                                       // 0x249D0 (slot 26, ret 4)
-    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength);        // 0x000249C0 (false, ret 0x10)
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength);        // 0x000249C0 (false, ret 0x10)
     virtual float GetBoostEarnScale();                                      // 0x00024B50 (slot 43: 3.0)
     virtual int  GetCheckpointMarkerFlags();                                                     // 0x000156B0: 18 (also 0x3A9EA0 slot 13, ICF; gameobj)
     virtual void Construct();                                                     // 0x00024750 (slot 0: slots, flags and m_state reset)
@@ -154,7 +154,7 @@ public:
     virtual void Construct();                                 // 0x00025FC0: m_finished51, m_state cleared
     virtual void Release();                                 // 0x00026890: m_finished51, m_state, m_worldPrepared cleared
     virtual bool HasStageFinished();                                 // 0x00026B40: m_finished51
-    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength);    // 0x00026BA0 (true, ret 0x10)
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength);    // 0x00026BA0 (true, ret 0x10)
     virtual bool IsAftermathPlaying();                              // 0x00026C10: m_state == 4
     virtual bool CanAdjustCameras();                                 // 0x000155F0: m_state == 3 (gameobj)
     virtual bool IsCrashIntroPlaying();                                 // 0x00015610: m_state is 1 or 4 (gameobj)
@@ -239,7 +239,7 @@ public:
     virtual void OnWorldPrepared();                        // 0x25AB0 (slot 27; shared with 0x3A9B18)
     virtual void OnPreCrashReset(CCarEntity *car);                  // 0x25850 (slot 19, ret 4)
     virtual void OnTakedown(CRacer *victim, CRacer *attacker);             // 0x25A30 (slot 23, ret 8)
-    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength);    // 0x25970 (slot 25, ret 0x10)
+    virtual bool OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength);    // 0x25970 (slot 25, ret 0x10)
     virtual void OnPlayerCarDeath(CRacer *racer);                    // 0x25C50 (slot 29, ret 4)
     virtual bool Prepare();                                 // 0x25040 (sets +0x4C/+0x4D, then tail-calls CModeRaceSlots::Prepare)
     virtual void Update();                                 // 0x25050 (slot 2; shared with 0x3A9B18)

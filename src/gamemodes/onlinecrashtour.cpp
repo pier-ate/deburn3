@@ -295,7 +295,7 @@ void CB3OnlineCompCrashLogic::SetGameModeStatusMessageArrived(int playerId, unsi
 }
 
 // FUNCTION: 0x000282f0
-void CB3OnlineCompCrashLogic::SetGameModeStatusMessageDelivered(int, int)
+void CB3OnlineCompCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int)
 {
     m_messageDelivered = true;
 }

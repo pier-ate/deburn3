@@ -33,6 +33,7 @@
 #include "game/racers.h"
 #include "score/scoreprogress.h"
 #include "vehicle/netsnapshot.h"
+#include "gamemodes/gamemode.h"         // CModeCStates
 #include <string.h>
 
 static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
@@ -80,43 +81,19 @@ struct CNetPlayerNameView
     virtual const char *GetName();
 };
 
-// The game-mode object behind g_session+0x1B8 (vtable slot 37: kind, slot 59: score delta).
-class CModeObj
-{
-public:
-    virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release();
-    virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay();
-    virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode();
-    virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset();
-    virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart();
-    virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath();
-    virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack();
-    virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType();
-    virtual int  Kind();                                    // slot 37 (+0x94)
-    virtual void IsTurnBased(); virtual void IsCooperative();
-    virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage();
-    virtual void IsCrashType(); virtual void CanRestart(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered();
-    virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed();
-    virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera(); virtual void GetGameModeScore(); virtual void GetTotalScore();
-    virtual void AddScore(int v);                           // slot 59 (+0xEC)
-
-    char   pad04[4];
-    int    m_pad08, m_pad0C;
-    char   pad10[0x72 - 0x10];
-    bool   m_crashResultsSent, m_resultsSent;
-};
-static __forceinline CModeObj *Mode() { return (CModeObj *)((CStageBase *)g_session)->mode; }
+// The rules of the game mode that runs; in the online crash modes, whose results come here, a CModeCStates.
+static __forceinline CModeCStates *Mode() { return (CModeCStates *)((CStageBase *)g_session)->mode; }
 // The stage's track, the first thing in its race set-up (CStageBase +8), as the two halves ApplyPendingProfile gets.
 struct SStageTrackView { int pad00[2]; int trackLo, trackHi; };
 static __forceinline const SStageTrackView *StageTrack() { return (const SStageTrackView *)g_session; }
-static __forceinline int ModeKind(CModeObj *m) { return m->Kind(); }
-static __forceinline void ModeAddScore(CModeObj *m, int v) { m->AddScore(v); }
+static __forceinline int ModeKind(CB3StageLogic *m) { return m->GetOnlineGameModeType(); }
+static __forceinline void ModeAddScore(CB3StageLogic *m, int v) { m->IncrementTotalScore(v); }
 // Takes `sub` off the mode's score and adds `add`. Both values must be read before the first AddScore, so they must be
 // parameters by value.
 static __forceinline void ModeMoveScore(int sub, int add)
 {
     const CStageBase *session = (const CStageBase *)g_session;      // must be a local for the first call only
-    ((CModeObj *)session->mode)->AddScore(-sub);
+    session->mode->IncrementTotalScore(-sub);
     ModeAddScore(Mode(), add);
 }
 

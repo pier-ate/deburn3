@@ -368,11 +368,11 @@ void CModeSlots::OnTakedown(CRacer *victim, CRacer *attacker)
 }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x00027500 ?OnRaceCarCollision@CModeRaceSlots@@UAE_NHPAUCCarEntity@@0H@Z
+// FUNCTION: 0x00027500 ?OnRaceCarCollision@CModeRaceSlots@@UAE_NHPAUCCarEntity@@0M@Z
 // Rule check for slot 25's event kinds 1..6 (the jump table at 0x27658): kind 1 marks the two cars as touching,
 // 2 is grinding, 3/4 trading paint and 5/6 slams; for 5/6 the result also counts
 // towards the "second hit" bonus (m_slamCount reaching 2 posts message 0x90 to the combo of the victim's racer).
-bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, int strength)
+bool CModeRaceSlots::OnRaceCarCollision(int kind, CCarEntity *attacker, CCarEntity *victim, float strength)
 {
     bool passed;
     bool bonusEligible = false;

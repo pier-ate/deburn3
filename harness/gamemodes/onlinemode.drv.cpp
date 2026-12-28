@@ -104,7 +104,7 @@ bool ConfirmGrinding(CRacer *a, CRacer *b)
     return g_sink13 != 0;
 }
 // 0x197D20: a=EAX, b=EBX, two stack arguments (caller pops), returns AL.
-bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag)
+bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, float d, bool flag)
 {
     CONV_STACK(d); CONV_STACK(flag);
     __asm xor esi, esi
@@ -117,7 +117,7 @@ bool ConfirmTradePaint(CCarEntity *a, CCarEntity *b, int d, bool flag)
     return g_sink13 != 0;
 }
 // 0x197BE0: flag=AL, a=ECX, b=EDI, d on the stack (caller pops), returns AL.
-bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, int d)
+bool ConfirmSlam(CCarEntity *a, bool flag, CCarEntity *b, float d)
 {
     CONV_STACK(d);
     __asm xor esi, esi
@@ -612,7 +612,7 @@ bool CB3OnlineCoOpCrashLogic::IsAftermathPlaying() { return m_state == 9; }
 void CB3OnlineCoOpCrashLogic::Update() { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink13 = 2; }
 void CB3OnlineCoOpCrashLogic::OnQuit() { g_sink13 = 7; }
 bool CModeCStates::ClearUpCrash(int) { return false; }
-void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageDelivered(int, int) { g_sink13 = 49; }
+void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int) { g_sink13 = 49; }
 void CB3OnlineCoOpCrashLogic::SetGameModeStatusMessageArrived(int, unsigned char) { g_sink13 = 50; }
 void CB3OnlineCoOpCrashLogic::LeaveLobby() { g_sink13 = 51; }
 bool CB3OnlineCoOpCrashLogic::AllowRestartButton() { return false; }
@@ -671,7 +671,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CB3StageLogic *mode, int a, in
     g_mode98a0.Prepare();
     mode->OnPostCrashReset(car);                     // 0x29D30 is only reached through the vtable
     g_modeAA240.CB3OnlineRoadRageRaceLogic::OnPostCrashReset(car);
-    g_modeAA240.CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(a, car, car2, b);
+    g_modeAA240.CB3OnlineRoadRageRaceLogic::OnRaceCarCollision(a, car, car2, *(float *)&b);
     g_modeAA240.OnPreCrashReset(car);
     r += g_modeAA240.AssignStartPositionIndex(a);
     r += g_pCompareF(0, 0);

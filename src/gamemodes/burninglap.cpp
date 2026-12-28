@@ -179,8 +179,8 @@ void CModeSlots::OnPostCrashReset(CCarEntity *car)
 // FUNCTION: 0x000249b0 ?OnPropHit@CB3StageLogic@@UAEXPAUCCarEntity@@@Z
 void CB3StageLogic::OnPropHit(CCarEntity *) {}
 
-// FUNCTION: 0x000249c0 ?OnRaceCarCollision@CB3OfflineBurningLapLogic@@UAE_NHPAUCCarEntity@@0H@Z
-bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, int) { return false; }
+// FUNCTION: 0x000249c0 ?OnRaceCarCollision@CB3OfflineBurningLapLogic@@UAE_NHPAUCCarEntity@@0M@Z
+bool CB3OfflineBurningLapLogic::OnRaceCarCollision(int, CCarEntity *, CCarEntity *, float) { return false; }
 
 // FUNCTION: 0x000249d0 ?OnRaceCarStartNewLap@CB3OfflineBurningLapLogic@@UAEXPAUCRacer@@@Z
 // Outside a series, the drive ends after 1500 seconds.
