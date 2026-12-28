@@ -1,5 +1,5 @@
-// The world entity table at 0x0064B310 and its 0x30-byte slots: every object that can be
-// hit, that is the racers' cars, traffic cars and crashed cars.
+// The world entity table at 0x0064B310 and its 0x30-byte slots: every object that can be hit, that is the racers' cars,
+// the traffic (driving and crashed), the props at the roadside and loose car parts.
 #ifndef VEHICLE_ENTITYTABLE_H
 #define VEHICLE_ENTITYTABLE_H
 
@@ -20,7 +20,7 @@ struct CCarPartInfo { char pad00[0x0C]; signed char count; };   // +0x0C part co
 struct CCarModelInfo { char pad00[0x40]; CCarPartInfo *parts; };    // +0x40
 struct CCarPartState { char pad00[0x4AC]; char wheelState[6]; char state[1]; };     // state bytes per wheel at +0x4AC, per part at +0x4B2
 
-// An entity's object: a car.
+// An entity's object, seen as a car. Which members exist depends on the slot's type.
 struct CCarObject
 {
     virtual void v0();
@@ -28,7 +28,7 @@ struct CCarObject
     virtual void v2();
     virtual void Reset();               // slot 3 (+0x0C)
     char           pad04[0xB0 - 0x04];
-    CBodyObject   *body;                // 0xB0 (crashed cars, type 3)
+    CBodyObject   *body;                // 0xB0 (driving traffic cars, type 3)
     char           padB4[0x208 - 0xB4];
     CDebugShape   *shape;               // 0x208
     char           pad20C[0x2B0 - 0x20C];
@@ -43,29 +43,32 @@ struct CCarObject
 
 struct CEntitySlot                      // 0x30 bytes
 {
-    char        type;                   // 0x00 0 = free?, 1, 2, 4, 6, 7 = car kinds, 3 = crashed car
-    char        dirty;                  // 0x01
+    // 0x00: 0 an AI racer's car, 1 a network player's, 2 a local player's, 3 a driving traffic car, 4 a crashed traffic
+    // car, 5 a prop at the roadside, 6 a prop knocked loose, 7 a loose car part, 8 nothing (waits to be removed)
+    char        type;
+    char        dirty;                  // 0x01 1 = remove the slot (RetireFinishedSlots)
     unsigned char index;                // 0x02 kinds 6 and 7: which pool object it is
     char        pad03;
     const CMatrix *model;               // 0x04 world matrix of the object
     const CVec4 *box;                   // 0x08 the object's box: maximum, then minimum
     CCarObject *obj;                   // 0x0C
-    float       minX, f14, minZ, f1C;       // 0x10 bounding rectangle (x/z extents)
-    float       maxX, f24, maxZ, f2C;       // 0x20
+    float       minX, f14, minZ, f1C;       // 0x10 bounding box in the world: minimum corner (f14 = y)
+    float       maxX, f24, maxZ, f2C;       // 0x20 maximum corner (f24 = y)
 
-    // Kinds 0, 1, 2, 4, 6 and 7 are cars.
+    // Whether the object is a CB3CollidingBody (vehicle/carfields.h): any car with physics, but also a loose prop (6) and a
+    // loose car part (7).
     bool IsCar() const
     {
         return type == 2 || type == 0 || type == 1 || type == 4 || type == 6 || type == 7;
     }
 
-    // Kinds 0, 1, 2 and 4 only (0x0010FB50, slot in EAX).
+    // Whether it is a real car with physics: a racer's or a crashed traffic car (0x0010FB50, slot in EAX).
     bool IsPlainCar() const
     {
         return type == 2 || type == 0 || type == 1 || type == 4;
     }
 
-    // 0x0010FB70 (this=EDX): the collision shape of a car (+0x208) or of a crashed car's body, or 0.
+    // 0x0010FB70 (this=EDX): the collision hull of a body with physics (+0x208) or of a driving traffic car's model, or 0.
     CDebugShape *GetShape() const;
     // 0x0010FBC0 (this=ECX): row/column of the 7x7 collision table.
     int  Category() const;
@@ -74,7 +77,7 @@ struct CEntitySlot                      // 0x30 bytes
 };
 
 extern const bool g_collideTable[7][7];  // 0x0039AE50 (src/vehicle/surfaces.cpp)
-// 0x0010FC50 (self=EDI, other on the stack, ret 4): g_collideKind[other cat][self cat], with the player/opponent special case.
+// 0x0010FC50 (self=EDI, other on the stack, ret 4): how the contact moves `other`, from g_collideKind (2 = not at all).
 int __stdcall CollideKind(const CEntitySlot *other, const CEntitySlot *self);
 extern const int g_collideKind[7][7];    // 0x0039AE88 (src/vehicle/surfaces.cpp)
 
@@ -87,14 +90,14 @@ struct CEntityTable                     // 0x64B310; the slot count (0x667E80) i
     char        padSlots[0x1CB70 - 0x70 - sizeof(CEntitySlot)];
     int         slotCount;              // 0x1CB70
 
-    // Clears 'dirty'-flagged states of the car that owns racer slot 'index' (0x115FC0).
+    // Removes the loose parts of the car in slot 'index' from the world (0x115FC0, vehicle/debugdisplay.cpp).
     void ResetRacerSlot(int index);     // EAX = index, table on the stack (ret 4)
     int  Count() const { return slotCount; }
-    // 0x00111620 (this=ESI, car=ECX): appends a crashed car (type 3) as a new slot.
+    // 0x00111620 (this=ESI, car=ECX): gives a driving traffic car a slot (type 3); despite the name it is not crashed.
     void AddCrashedCar(struct CCrashCar *car);
     // 0x00111230 (this=EAX, racer and pool index on the stack, ret 8): binds pool object 'index' of the racer's kind to its slot.
     void InitRacerSlot(struct CRacer *racer, int index);
-    // 0x00114910 (this=ECX, six stack arguments, ret 0x18): contact set-up between 'other' and the table.
+    // 0x00114910 (this=ECX, six stack arguments, ret 0x18): turns the traffic car of slot 'other' into a crashed one.
     void CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c);
 };
 

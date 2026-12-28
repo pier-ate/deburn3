@@ -1,5 +1,10 @@
-// The traffic system (CB3TrafficSystem): the pools of traffic vehicles and lane records (CTrafficCar), spawning, routes over the
-// road nodes, junctions and traffic lights, and which road sections are active around the players.
+// The traffic system (CB3TrafficSystem): its pools of vehicles and of lane records (CTrafficCar, the place of a vehicle on its
+// lane), putting new vehicles on the road, loading their models, and the update of everything each frame.
+//
+// Two different things are called a section. A CLoadSection is a set of figures (how many vehicles, how fast, the times of the
+// lights) that holds from a certain point of the race on. A CTrafficSection is a stretch of the track: only the stretch
+// around each local player and the two before it have traffic. "Lane" also has a second meaning in some names: the money
+// that a model is worth in a crash (SetLaneByKey) and the load of a trailer (RandomLane).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -71,8 +76,9 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
 // CB3TrafficSystem
 
 // FUNCTION: 0x001a3ea0
-// Resets the traffic system: reseeds its random generator, links the 254 driver and car pool entries into free lists, and
-// clears the per-racer tables, removed ring, lane mask and edge bits. The seeds must stay written through their own pointer.
+// Makes the traffic system empty for a new race: sets the random generator to its fixed start, links all 254 vehicles and 254
+// lane records into the lists of free ones, and clears what is known per racer and which car is where on the lanes.
+// The seeds must stay written through their own pointer.
 void CB3TrafficSystem::Init()
 {
     {
@@ -141,6 +147,7 @@ void CB3TrafficSystem::Init()
 }
 
 // FUNCTION: 0x001a30b0
+// No lane: which load a new trailer carries, one of the three that belong to this track (CB3TrafficVehicle::m_payload).
 unsigned char CB3TrafficSystem::RandomLane()
 {
     m_seedA = (m_seedA << 16) + (m_seedA >> 16);
@@ -157,7 +164,7 @@ unsigned char CB3TrafficSystem::RandomLane()
 }
 
 // FUNCTION: 0x001a38f0
-// Takes the first free vehicle from the pool, or returns 0.
+// Takes the first free vehicle from the pool, or returns 0. "Pending" means free, but m_numPending counts those in use.
 CB3TrafficVehicle *CB3TrafficSystem::PopPending()
 {
     CB3TrafficVehicle *d = m_pendingHead;
@@ -174,6 +181,8 @@ CB3TrafficVehicle *CB3TrafficSystem::PopPending()
 }
 
 // FUNCTION: 0x001a3a10
+// Takes the first free lane record, or returns 0. Free ones are linked by `behind`. In spite of their names m_freeRoutes and
+// CARFLAG_FREE mark the records in use, as m_freeDrivers does for the vehicles.
 CTrafficCar *CB3TrafficSystem::AdvanceRouteCursor()
 {
     CTrafficCar *c = m_routeCursor;
@@ -187,7 +196,8 @@ CTrafficCar *CB3TrafficSystem::AdvanceRouteCursor()
 }
 
 // FUNCTION: 0x001a4150 ?TestEdgeBit@CB3TrafficSystem@@QAE_NHG@Z
-// Whether a lane edge is marked as active for one of the two players: g_edgeBits holds a pair of bits per edge. Must stay
+// With two players: whether point `index` of the lanes lies in the stretch of the OTHER player than `side`, so that one player's
+// traffic is not changed for the other. g_edgeBits has one bit per player for each point of all lanes. Must stay
 // `extern inline` (RunLink 0x1A6070 needs it), with the shift built in steps in bytes.
 extern inline __declspec(noinline) bool CB3TrafficSystem::TestEdgeBit(int side, unsigned short index)
 {
@@ -208,6 +218,8 @@ extern inline __declspec(noinline) bool CB3TrafficSystem::TestEdgeBit(int side, 
 }
 
 // FUNCTION: 0x001a3970
+// Gives a vehicle back to the pool, online only after 120 frames (QueueRemoved). With `restart` it also leaves the entity table,
+// unless it is a special type (flag 4: 6 to 10), which is not in the table, but for type 8, or has crashed (flag 2).
 void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 {
     if (g_trafficFrozen2)
@@ -223,6 +235,7 @@ void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 }
 
 // FUNCTION: 0x001a3a80
+// Gives a lane record back to the pool.
 void CB3TrafficSystem::FreeRoute(CTrafficCar *route)
 {
     route->Reset();
@@ -233,41 +246,41 @@ void CB3TrafficSystem::FreeRoute(CTrafficCar *route)
 }
 
 // ---------------------------------------------------------------------------------------------
-// Staged loading of one road section (0x1A3AE0). The state machine runs one stage per call.
+// Changing to the next set of traffic figures (0x1A3AE0), one step per call.
 
-// One 6-byte lane point of a section's list (read by 0x1A3470).
+// A piece of one lane (read by 0x1A3470).
 struct CLaneSpan
 {
-    short a, b;                         // +0x00, +0x02
-    unsigned char path;                 // +0x04
-    unsigned char kind;                 // +0x05
+    short a, b;                         // +0x00, +0x02 from point a to point b of the lane
+    unsigned char path;                 // +0x04 the lane, index into g_trafficPaths
+    unsigned char kind;                 // +0x05 0 = gets traffic while the players drive forward round the track, 1 or 2 = backward
 };
-// One 0x58-byte record of the level's section table (CTrafficDataEx +0x4C/+0x50): per stage, the arrays it hangs
-// onto the world's nodes, lights and lane table.
+// A set of figures for the whole traffic (CTrafficData::sections): the speeds, amounts and times that the nodes, lights and lanes
+// use from startSlice of startLap on, or from carTime on.
 struct CLoadSection
 {
-    CLaneSpan     *spans;               // +0x00 stage 1: lane spans stepped one per call
-    float         *nodeValues;          // +0x04 stage 2: 4 bytes each
-    unsigned char *valueNode;           // +0x08 stage 2
-    unsigned char *valueLink;           // +0x0C stage 2
-    char          *times;               // +0x10 stage 3: 0x1C bytes each
+    CLaneSpan     *spans;               // +0x00 stage 1: pieces of lanes to fill or empty
+    float         *nodeValues;          // +0x04 stage 2: speeds, mph (CRoadNode::m_speeds)
+    unsigned char *valueNode;           // +0x08 for which node
+    unsigned char *valueLink;           // +0x0C and which of its links
+    char          *times;               // +0x10 stage 3: 7 floats each, vehicles per minute (CRoadNode::m_flows)
     unsigned char *timesNode;           // +0x14
     unsigned char *timesGroup;          // +0x18
-    CDistanceTable *tables;             // +0x1C stage 4
+    CDistanceTable *tables;             // +0x1C stage 4 (CRoadNode::m_tables)
     unsigned char *tableNode;           // +0x20
     unsigned char *tableGroup;          // +0x24
-    char          *laneInfos;           // +0x28 stage 5: 0x48 bytes each
+    char          *laneInfos;           // +0x28 stage 5: 0x48 bytes each, which way out cars take (CLaneEntry::percents)
     unsigned char *laneIndex;           // +0x2C
     CLightTiming  *lightTimings;        // +0x30 stage 0: 0x10 bytes each
     unsigned char *lightIndex;          // +0x34
-    char          *events;              // +0x38 stage 6: 0xC bytes each (+0xA node, +0xB link)
+    char          *events;              // +0x38 stage 6: planned vehicles, a CLinkSchedule each (then +0xA node, +0xB link)
     int            numEvents;           // +0x3C
     int            numValues;           // +0x40
     int            numTimes;            // +0x44
     int            numTables;           // +0x48
-    float          carTime;             // +0x4C
-    unsigned short startSlice;                // +0x50
-    unsigned char  startLap;                // +0x52
+    float          carTime;             // +0x4C race time at which this set begins, with TRAFFICDATA_TIMED_SECTIONS
+    unsigned short startSlice;                // +0x50 or the track slice and
+    unsigned char  startLap;                // +0x52 the lap of the leading player
     unsigned char  numSpans;            // +0x53
     unsigned char  numLaneInfos;        // +0x54
     unsigned char  numLights;           // +0x55
@@ -279,7 +292,7 @@ struct CLoadSectionTable
     CLoadSection *sections;             // +0x4C
     int           numSections;          // +0x50
 };
-// The world as the section loader reads it.
+// CB3TrafficSystem with typed records, for StepSectionLoad.
 struct CLoadWorld
 {
     CLoadSectionTable *m_data;          // +0x000000
@@ -308,8 +321,9 @@ void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // FUNCTION: 0x001a3ae0
-// Hangs the arrays of the next section onto the world, one stage per call: lights, lane spans, node values, times, tables, lane
-// infos, events; stage 7 goes on to the next section. Must stay: the stage stepped in both arms of case 1, and one `i` shared
+// Puts the next set of figures into force, one stage per call: 0 the times of the lights, 1 the pieces of lanes to fill or empty,
+// 2 speeds, 3 amounts of vehicles, 4 the tables of the gaps between cars, 5 the ways out, 6 planned vehicles; stage 7 finds
+// out when the set after it begins. Must stay: the stage stepped in both arms of case 1, and one `i` shared
 // by cases 4 and 5 only.
 void __stdcall StepSectionLoad(CLoadWorld *world, float t)
 {
@@ -417,6 +431,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t)
 }
 
 // FUNCTION: 0x001a41a0
+// Appends a vehicle to the list of free ones.
 void CB3TrafficSystem::QueuePending(CB3TrafficVehicle *d)
 {
     if (m_pendingHead == 0) {
@@ -432,6 +447,7 @@ void CB3TrafficSystem::QueuePending(CB3TrafficVehicle *d)
 }
 
 // FUNCTION: 0x001a41f0
+// Appends a vehicle to the list of removed ones, which it leaves for the free ones after 120 frames.
 void CB3TrafficSystem::QueueRemoved(CB3TrafficVehicle *d)
 {
     if (m_removedHead == 0) {
@@ -453,6 +469,7 @@ void CB3TrafficSystem::QueueRemoved(CB3TrafficVehicle *d)
 struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
 
 // FUNCTION: 0x001a2860
+// No lane: looks up what the vehicle with the id `key` is worth in a crash, for model `slot` of this track.
 void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
 {
     CONV_STACK_THIS();
@@ -476,9 +493,13 @@ void CB3TrafficSystem::SetLaneByKey(SLaneKey key, int slot)
 static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *car, bool restart) { w->ReleaseCar(car, restart); }
 #pragma inline_depth(1)
 // FUNCTION: 0x001a2b20
-// Puts a new traffic vehicle on a road: takes a vehicle and a lane record from the pools, gives it the model with the id
-// key0/key1, places it on the path at pathParam, and adds the vehicles behind it: one or two more of the same model for types
-// 7 to 9, and one with the model e2/e3 if `mask` (its type) is set. Returns 0 if a pool is empty or a step fails.
+// Puts a new traffic vehicle on a road:
+// - takes a vehicle and a lane record from the pools and gives it the model with the id key0/key1;
+// - places it on the path at pathParam, a little left or right of the middle of the lane;
+// - adds the vehicles behind it: one or two more of the same model for types 7 to 9, and for a truck a trailer of type `mask`
+//   (0 = none) with the model e2/e3.
+// nodeValue is the lane's speed in mph, flow the vehicles of this type per minute, a0 and a1 the colours of vehicle and
+// trailer, a2 goes to Setup. Returns 0 if a pool is empty or a step fails.
 CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
                                            float nodeValue, float flow, unsigned char a0, unsigned char a1, unsigned char a2)
 {
@@ -652,8 +673,8 @@ extern SFxGlowOwner g_fxGlowOwner;                      // 0x005A9A00 (the coron
 extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 
 // FUNCTION: 0x001a33b0
-// Moves the section that a racer is in one step towards the one that holds `value` (the track is a loop: the last section and
-// the first are neighbours). Returns whether it moved.
+// Moves the stretch of the track that local player `idx` is in (m_racerSection) one step towards the one that holds track slice
+// `value`. The track is a loop: the last stretch and the first are neighbours. Returns whether it moved.
 bool CB3TrafficSystem::StepLaneChoice(int value, int idx)
 {
     struct SSeg { int m_00, lo, hi, m_0C, m_10, m_14; };
@@ -686,7 +707,7 @@ bool CB3TrafficSystem::StepLaneChoice(int value, int idx)
 #include "race/flowrecord.h"
 #include "traffic/trafficcar.h"
 
-// Points a link ring at its 2-byte buffer (ResetAll expands it for the four rings of every node).
+// Gives a link's queue of due vehicles its place for two entries (ResetAll expands it for the four queues of every node).
 static __forceinline void InitLinkRing(CLinkRing *r, unsigned char *buf)
 {
     r->data = buf;
@@ -694,8 +715,8 @@ static __forceinline void InitLinkRing(CLinkRing *r, unsigned char *buf)
 }
 
 // FUNCTION: 0x001a10e0
-// Clears the whole traffic system (once, from CB3World::Construct): drivers, cars, road nodes (with their link rings), the 12
-// model slots and the lane weight tables. The last values must stay written through the `weights` pointer.
+// Clears the whole traffic system (once, from CB3World::Construct): vehicles, lane records, road nodes, the 12 models,
+// and some values at the end that nothing is known to read. The last values must stay written through the `weights` pointer.
 void CB3TrafficSystem::ResetAll()
 {
     memset(m_drivers, 0, sizeof(m_drivers));
@@ -738,7 +759,8 @@ void CB3TrafficSystem::ResetAll()
 }
 
 // FUNCTION: 0x001a2770
-// Looks up the bodies of the level's traffic models by their ids: those of the first spawn table, then the fixed ones.
+// Looks up what each of the track's traffic models is worth in a crash: first those of the spawn tables, then the ones chosen
+// one by one. It reads on past the end of the first table, so the others must lie behind it in the file.
 // The ids must stay passed by value as SLaneKey.
 void CB3TrafficSystem::SetLanesFromData()
 {
@@ -784,14 +806,15 @@ typedef char CheckSize_CLanePoint[sizeof(CLanePoint) == 0x12 ? 1 : -1];
 
 
 // ---------------------------------------------------------------------------------------------
-// Per-frame update of the traffic world's road sections (called from CB3World::Prepare, 0x1AA5C1).
+// Which stretch of the track has traffic: filled at the start of the race (UpdateTrafficSections, called from
+// CB3World::Prepare, 0x1AA5C1), then moved on with each local player (UpdateRacerSection).
 
-// What the world's m_data (+0x00) points to for the section table (the level's traffic description).
+// A stretch of the track, in the track's traffic data (CTrafficData, +0xA4).
 struct CTrafficSection                  // 0x18 bytes
 {
-    const CLaneSpan *spans;             // +0x00 numLinks lane spans
-    int            lo;                  // +0x04 first value (a racer's section key) in the section
-    int            hi;                  // +0x08 last value in the section
+    const CLaneSpan *spans;             // +0x00 numLinks pieces of lanes to fill or empty when a player comes here
+    int            lo;                  // +0x04 first slice of the track that belongs to it
+    int            hi;                  // +0x08 last one
     const unsigned short *offsets;      // +0x0C per node: added to the lane points of its links (CRoadNode::StepLink)
     unsigned char *nodes;               // +0x10 indices into the world's nodes
     unsigned char  numLinks;            // +0x14
@@ -805,14 +828,15 @@ struct CTrafficSections
     int               numSections;      // +0xA8 (read as a dword by the loop, as a byte by the neighbours)
 };
 
-// The world as 0x1A28B0 reads it: the node array at +0x04 (0x118 bytes each) and the per-racer section state.
+// CB3TrafficSystem as the functions on stretches (0x1A28B0) read it. m_stepMode is its m_timedSections, m_flushMode its
+// m_scripted.
 struct CTrafficWorldView
 {
     CTrafficSections *m_data;           // +0x00
     CRoadNode         m_nodes[1];       // +0x04
     char              m_pad11C[0x363A7 - 0x11C];
-    unsigned char     m_section[2];     // +0x363A7 per local racer: the section it is in
-    unsigned char     m_spansLeft[2];   // +0x363A9 per local racer: spans still to step
+    unsigned char     m_section[2];     // +0x363A7 per local player: the stretch it is in
+    unsigned char     m_spansLeft[2];   // +0x363A9 per local player: its pieces of lanes still to do
     char              m_pad363AB[2];
     unsigned char     m_numNodes;       // +0x363AD
     char              m_pad363AE[0x363B7 - 0x363AE];
@@ -825,7 +849,7 @@ struct CTrafficWorldView
 // 0x1A3470. The order of the parameters must stay.
 void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
 
-// A local racer's object: slot 6 gives the key matched against the sections' [lo, hi].
+// A local player's racer: slot 6 (GetSlice, vehicle/modelbase.h) is the slice of the track it is in.
 struct CPlayerRacerSlots
 {
     virtual void Prepare();
@@ -839,7 +863,9 @@ struct CPlayerRacerSlots
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 #define g_racers IN_OBJECT(g_world, 0x12b7d0, char (*)[])  // 0x0073A1D0 (0x27E0 bytes each)
 
-// For each local racer: finds the road section it is in and steps the lane spans of that section and of the two before it.
+// Puts the first traffic on the road before a race starts, on one of three ways: all vehicles of the plan (m_flushMode), every
+// lane filled once (m_stepMode), or for each local player the stretch it is in and the two before it. `a` and `b` are the
+// event's start markers and their number, handed on to RunLink, which keeps 160 m round them free.
 // Must stay: m_section[r] read again in every arm, and the copy racerIndex.
 // FUNCTION: 0x001a28b0
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
@@ -910,7 +936,7 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
     }
 }
 
-// The inlined copy of TestEdgeBit (0x1A4150) in UpdateRacerSection. It must return the comparison.
+// The inlined copy of TestEdgeBit (0x1A4150) in UpdateRacerSection and StepLaneSpan. It must return the comparison.
 static __forceinline bool EdgeBitSet(const CB3TrafficSystem *tw, int side, unsigned short index)
 {
     if (tw->m_hasEdgeBits == 0)
@@ -967,9 +993,10 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
 }
 
 // FUNCTION: 0x001a3470
-// Steps one lane span [a, b] of a path (CLaneSpan: lane-edge positions, path, kind). Depending on the kind and the world's
-// mode flag it either marks the span's edge-bit pairs and runs the junction links inside it (RunLink), or clears the pairs
-// and releases the traffic cars standing in it. `racer` selects the bit of each pair; `a`/`b` pass through to RunLink.
+// Fills or empties one piece of a lane for local player `racer`, by the piece's kind and the way the player drives round the
+// track. Filling marks its points as the player's (g_edgeBits) and has each node along it start its vehicles (RunLink, which
+// also gets `a` and `b`). Emptying takes the marks away and removes the vehicles there that are not the other player's too,
+// up to the first gap or a vehicle of a special type (6 to 10, but not 8).
 void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int a, int b, int racer)
 {
     CB3TrafficSystem *world = (CB3TrafficSystem *)view;
@@ -1040,8 +1067,9 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
 }
 
 // FUNCTION: 0x001a3110 ?UpdateRacerSection@@YGXHPAUCTrafficWorldView@@MH@Z
-// Called per frame for each local racer idx; key = the racer's section key. Moves on to the next section when StepLaneChoice
-// says so, otherwise works through the current section's lane spans, one per call, and then its road nodes.
+// Called per frame for each local player idx; key = the slice of the track it is in. When the player comes to another stretch,
+// notes which way it drives and sets the times of the vehicles to come. In the frames after that fills or empties the
+// stretch's pieces of lanes, one per call; then lets its nodes start vehicles and removes those that reach the end of a piece.
 void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, int idx)
 {
     CONV_STACK(world);
@@ -1076,7 +1104,7 @@ void __stdcall UpdateRacerSection(int key, CTrafficWorldView *world, float t, in
         CRoadNode *node = &world->m_nodes[sec->nodes[n]];
         node->UpdateLinks(*(bool *)&world->m_flushMode, idx, sec->offsets[n], t, *(bool *)&world->m_stepMode);
     }
-    // Traffic cars that would be left ahead of the racer's span: remove them (unless scripted).
+    // Removes the vehicle at the end of each piece, unless the other player has that place too or its type is special.
     for (int i = 0; i < sec->numLinks; i++) {
         const CLaneSpan *span = &sec->spans[i];
         if (span->b < span->a)
@@ -1117,7 +1145,7 @@ extern int g_trafficLoadMonitorId;               // 0x003F7644 (-1 until the fir
 bool FixupLoadedModel(void *buffer);    // 0x000310F0
 
 // FUNCTION: 0x001a4260
-// Steps the state machine that streams each traffic vehicle's .btv model through the load queue; returns true once idle/finished.
+// Loads the .btv models of the track's traffic, one after the other through the load queue; true when all are in.
 bool CB3TrafficSystem::UpdateModelLoad()
 {
     CONV_STACK_THIS();
@@ -1163,10 +1191,11 @@ bool CB3TrafficSystem::UpdateModelLoad()
 }
 
 // ---------------------------------------------------------------------------------------------
-// 0x1A13F0: the traffic load step (called from CB3World::Prepare). States (+0x374F8; ResetAll sets 1): 1/0x18 take the
-// twelve model locks, 2 collects the vehicle ids of the level's spawn tables, 3 loads the traffic models
-// (UpdateModelLoad) and registers their physics stats, 4 (re-run on every call, returns true) resets the
-// drivers, lane records, nodes, junctions, lane entries and lights from the level's traffic data.
+// 0x1A13F0: loads the traffic of a track (called from CB3World::Prepare until it returns true). States (+0x374F8; ResetAll
+// sets 1): 1/0x18 get the memory for twelve models; 2 collects the ids of the vehicles in the track's traffic data; 3 loads
+// their models (UpdateModelLoad) and sets up their springs and weights; 4 empties the pools and sets up everything else from the
+// data: the kind of traffic, the first set of figures, junctions, nodes, lanes, lights, and the loads of the trailers.
+// State 4 stays, so a call for the next race on the same track does only that.
 #include "game/locks.h"
 #include "physics/vehiclestats.h"
 #include "game/raceobj.h"
@@ -1180,7 +1209,7 @@ bool CB3TrafficSystem::UpdateModelLoad()
 #include "world/trafficjunction.h"
 
 #define g_worldTrackData IN_OBJECT(g_world, 0x12b764, int **)  // 0x0073A164 (a CTrackData)
-extern const unsigned char g_trackVariantLanes[][3];    // 0x0039EE90 (per g_trackVariants entry)
+extern const unsigned char g_trackVariantLanes[][3];    // 0x0039EE90 per track (g_trackVariants): the three loads that its trailers carry
 void __stdcall StepSectionLoad(CLoadWorld *world, float t);
 
 static __forceinline void TrafficLoad_AddId(CB3TrafficSystem *tw, CgsID id)
@@ -1458,8 +1487,8 @@ static __forceinline void ClearAxle(CTrafficAxle *a)
 }
 
 // FUNCTION: 0x001a1e10
-// The traffic release (from CB3World::Release). Clears the road nodes, resets the drivers and lane records, unregisters the
-// vehicle stats, frees the twelve model locks and parks the load state at 0x18. The lock pointers must stay compared as ints.
+// Unloads the traffic of a track (from CB3World::Release): clears the nodes, vehicles and lane records, gives back the
+// memory of the models, and sets both loads to start again (state 0x18). The lock pointers must stay compared as ints.
 void __stdcall ReleaseTrafficSystem(void *traffic)
 {
     CONV_ALIGN16_OBJ();
@@ -1525,7 +1554,7 @@ struct CRacerCalls
     virtual void v0C();
     virtual void v10();
     virtual CVec4 RangePosition();                  // +0x14 where distances to the traffic are measured from
-    virtual int Progress();                         // +0x18, must stay int
+    virtual int Progress();                         // +0x18 GetSlice, the slice of the track it is in; must stay int
 };
 
 // ONLY-MATCHING: the update has aligned locals, so it must call these functions of the file through wrappers.
@@ -1542,7 +1571,7 @@ static __forceinline void TrafficUpdateNodeLinks(CRoadNode *node, bool frozen, i
     node->UpdateLinks(frozen, racer, 0, now, loading);
 }
 
-// Removed drivers whose ring counter runs out go back to the pending queue (inlined in Update).
+// Counts one frame down for each removed vehicle; one whose 120 frames are over is free again (inlined in Update).
 static __forceinline void TrafficDrainRemoved(CB3TrafficSystem *ts)
 {
     CB3TrafficVehicle *d = ts->m_removedHead;
@@ -1602,10 +1631,14 @@ struct __declspec(align(16)) CRacerViewRec
     unsigned char m_hornOn;
 };
 
-// 0x1A20F0 CB3TrafficSystem::Update: drains the removed-driver ring into the pending queue, reads the
-// racers' progress, decides when the section load starts (m_loadingSection), builds the racers' view of themselves
-// (CTrafficRacer x count), then updates the lane cars (speed, advance, settle), the drivers, junctions, lights and
-// the racers' sections or the road nodes' links.
+// 0x1A20F0 CB3TrafficSystem::Update, every frame:
+// - frees removed vehicles whose time is over;
+// - finds the slice and lap of the leading local player, and by them or by the time starts the next set of figures;
+// - notes where each racer is, how fast and how big (CTrafficRacer);
+// - moves the lane records in use: speed, way along the lane, place among the others;
+// - updates the vehicles in use, then the places of the towed ones;
+// - updates junctions and lights;
+// - brings new traffic: round each local player, or, with a plan or timed sets, from all nodes.
 // The order of the declarations and stores must stay as it is, and so must the values read again.
 // FUNCTION: 0x001a20f0
 void UpdateTrafficSystem(void *traffic)
@@ -1618,7 +1651,7 @@ void UpdateTrafficSystem(void *traffic)
     if (!tw->m_active)
         return;
     TrafficDrainRemoved(tw);
-    // Racer progress: the leader's when two racers drive (m_hasEdgeBits), else racer 0's.
+    // With two local players (m_hasEdgeBits) that of the one who has driven further without a crash, else player 0's.
     unsigned short leadProgress;    // GAME BUG (0x1A20F0, kept for matching): unset when no racer's +0x1358 is > 0
     unsigned char leadLap;
     if (tw->m_hasEdgeBits) {
@@ -1712,7 +1745,7 @@ void UpdateTrafficSystem(void *traffic)
         tw->m_numAiNearCars[i] = 0;
         tw->m_numNearCars[i] = 0;
     }
-    // Lane cars in use.
+    // The lane records in use.
     char *laneCar = (char *)tw->m_cars;
     int n = 0;
     unsigned short word = 0;
@@ -1738,7 +1771,7 @@ void UpdateTrafficSystem(void *traffic)
     for (int i = 0; i < n; i++)
         if (((CTrafficCar *)list[i])->m_flags & 1)
             ((CTrafficCar *)list[i])->SettleOnLane();
-    // Active drivers.
+    // The vehicles in use.
     char *rec = (char *)tw->m_drivers;
     unsigned short w = 0;
     n = 0;

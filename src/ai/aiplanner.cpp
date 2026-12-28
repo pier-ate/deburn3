@@ -1,5 +1,11 @@
-// The AI drivers' way along the road: walking the road segments and their links, the planner that picks the point to
-// steer for (CAIPlanner), and the spline through the lane points ahead (CAISplineBlock). Many names are placeholders.
+// How the AI drivers find their way along the road. Three parts:
+// - walking the road network (include/ai/airoad.h): along a lane from node to node, or sideways to the next lane;
+// - CAIPlanner: keeps the driver's lane and node, looks up the next corner in the track's corner table and picks the point to
+//   steer for: the corner's start, its apex, then its end, each at a chosen edge of the road;
+// - CAISplineBlock: the smooth curve through the nodes ahead, and the direction it gives.
+// Words: a road segment (CRoadSeg) is one lane; "link 0 / 1" or "side" leads to the lane beside it on that side; a node's two
+// points m_a and m_b are its lane's edges on side 0 and on side 1. Where a side is counted from 1 (AILanePoint, the corner's
+// edge positions), side 1 is link 0 and side 2 is link 1. Many names are placeholders.
 #define OWN_g_pickupState            // g_pickupState belongs to this file (config/inobject_keep.txt)
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -60,7 +66,7 @@ inline float UnplacedConstants473(float r) { return r * krFullShare + r * krPlan
 __declspec(selectany) void *volatile g_linkEscapeAiWorldTime[] = { &g_worldTime };
 
 // FUNCTION: 0x001746f0
-// The right-hand vector (up x direction, not normalised) of the segment at `node`.
+// The vector across the lane at `node` (up x direction, not normalised). It points to side 0, the one of the points m_a.
 void CRoadSeg::GetRightVector(unsigned short node, CVec4 *out)
 {
     CONV_STACK(node);
@@ -69,12 +75,12 @@ void CRoadSeg::GetRightVector(unsigned short node, CVec4 *out)
     *out = Vec4Cross(g_vecUp, v);
 }
 
-// An entry of a track's point list: two indices into the road point table.
+// The two edges of a lane at a node, as indices into the table of all road points (g_pickupState[4]).
 struct SRoadPtPair { unsigned short m_a, m_b; };
 
 // FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z
-// The direction of the road at `node`, not normalised: the four points of the next two entries minus the four points of
-// this entry and the next. The entries are index pairs into the road point table (g_pickupState[4]).
+// The direction of the lane at `node` (not a point), not normalised: the edge points of the second and third node ahead minus
+// those of this node and the next. A track that loops goes on at its start, an open one repeats its last pair of points.
 void CRoadSeg::Point(unsigned short node, CVec4 *out)
 {
     CONV_STACK_THIS();      // none on `out`: it would change the callers' code (0x1772A0)
@@ -117,7 +123,7 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
 }
 
 // FUNCTION: 0x00174a50
-// True when node a is ahead of node b along the track (within half its length on a loop).
+// True when node a is at or ahead of node b, so the name says the opposite. On a loop, ahead means by less than half of it.
 // Must stay free of stores through pointers or references: the callers' code depends on it (0x176AF0).
 bool CRoadSeg::IsBefore(unsigned short a, unsigned short b)
 {
@@ -137,7 +143,7 @@ bool CRoadSeg::IsBefore(unsigned short a, unsigned short b)
 }
 
 // FUNCTION: 0x00174fe0
-// Neighbour segment across `link` from *node (0 if none); advances *node onto it.
+// The lane beside *node on side `link` (0 if none); *node becomes the node there.
 // The parameter order and the second read of seg->m_track must stay: they decide the registers.
 CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link)
 {
@@ -149,7 +155,7 @@ CRoadSeg *RoadNextOnLink(unsigned short *node, CRoadSeg *seg, int link)
 }
 
 // FUNCTION: 0x00175360
-// Follows `link` from *node to the next stop (RoadFind, forwards); returns that segment and writes its node to *node.
+// The first lane on side `link` of *node that is blocked or of kind 4 (RoadFind, forwards); *node becomes the node there.
 CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
 {
     unsigned char id = m_id;
@@ -157,7 +163,8 @@ CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
     return &g_roadSegs[id];
 }
 
-// For each node of a road segment (CKeyHandle, really a CRoadSeg) the numbers of the two points at the edges of the road.
+// The same pair of edge points under the name that the position search uses. Its CKeyHandle is a road segment (CRoadSeg), its
+// CKeyCtx a position (CVec4).
 struct CKeySegPoints { unsigned short m_a, m_b; };
 bool RoadRangeClear(unsigned char slot, unsigned short count, unsigned short start);
 
@@ -219,7 +226,8 @@ void CAIPlanner::UpdateRoadDistance()
 }
 
 // FUNCTION: 0x00178aa0
-// The path's current direction (m_divertedDirection when m_diverted is set, else m_direction).
+// Really a point: the one at the car's node of the spline in use (the second one when m_diverted is set). The caller weighs the
+// risk at that place.
 CVec4Raw CAIPathState::GetDirection()
 {
     if (m_diverted) {
@@ -229,9 +237,8 @@ CVec4Raw CAIPathState::GetDirection()
 }
 
 // FUNCTION: 0x00175190
-// Follows `link` from `node` of `seg` through successive segments while the node reached is
-// clear (CRoadTrack::ClearAhead(next, 1)); outSeg/outNode get the last clear segment and node
-// (0xFF / 0xFFFF when there is none).
+// Goes sideways from `node` of `seg`, lane by lane on side `link`, while the node reached is not blocked: outSeg and outNode
+// get the outermost lane that can be driven on and the node there (0xFF / 0xFFFF when there is none).
 void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode)
 {
     CONV_STACK(seg);
@@ -254,8 +261,9 @@ void __stdcall RoadStepFind(CRoadSeg *seg, unsigned short node, int link, unsign
 }
 
 // FUNCTION: 0x001752a0
-// From `node` of `seg`, follows link `link` road to road until the node reached is a stop (forwards: kind 4 or 5;
-// backwards: kind 5 with no further link); reports the segment id and node. No link: the start itself.
+// Goes sideways from `node` of `seg`, lane by lane on side `link`, until a node stops it: with `fwd` one of kind 4 or 5, without
+// it one of kind 5 that has no further lane beside it. Reports that lane's id and node; the start itself when it has no
+// lane on that side.
 // `node` must not be reassigned (the walk has its own `next`): that would change the calling convention.
 void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned char *outSeg, unsigned short *outNode,
                         bool fwd)
@@ -287,7 +295,8 @@ void __stdcall RoadFind(CRoadSeg *seg, unsigned short node, int link, unsigned c
 }
 
 // FUNCTION: 0x00174880
-// The sideways vector of the lane at a node (direction x up, not normalised): GetRightVector's with the other sign.
+// The vector across the lane at node `seg` (direction x up, not normalised): the opposite of GetRightVector's, from side 0
+// to side 1.
 void __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out)
 {
     CRoadSeg *s = (CRoadSeg *)lane;
@@ -297,7 +306,8 @@ void __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out)
 }
 
 // FUNCTION: 0x00175250
-// The last clear segment along `link` from *node (RoadStepFind), or this one when there is none; updates *node.
+// The outermost lane on side `link` of *node that can be driven on (RoadStepFind), or this one when there is none; updates
+// *node.
 CRoadSeg *CRoadSeg::StepSeg(unsigned short *node, int link)
 {
     unsigned char id = m_id;
@@ -337,6 +347,7 @@ float CRoadSeg::Span(unsigned short a, unsigned short b)
 }
 
 // FUNCTION: 0x001782b0
+// How far along the road the car is between the planner's node and the next, as a fraction (at most 1).
 float CAIPlanner::DistanceToCarSeg()
 {
     CCarEntity *car = m_driver->m_car;
@@ -345,7 +356,7 @@ float CAIPlanner::DistanceToCarSeg()
 }
 
 // FUNCTION: 0x001787d0
-// Sets m_driftCorner: heading for the middle or far lane node (m_cornerStage 1 or 2) of a corner slow enough to drift
+// Sets m_driftCorner: heading for the apex or the end (m_cornerStage 1 or 2) of a corner slow enough to drift
 // through, and the car faster than the drift threshold. Each test must keep its own `= false`.
 void CAIPlanner::UpdateDriftFlag()
 {
@@ -369,8 +380,8 @@ void CAIPlanner::UpdateDriftFlag()
 }
 
 // FUNCTION: 0x00178250
-// How far (0..1) the car is along the planner's current node. `extern inline` must stay: it changes the code of the
-// callers 0x1712E0 and 0x178100.
+// How far across its lane the car is at the planner's node: 0 at the edge on side 0, 1 at the other (outside 0..1 beside it).
+// `extern inline` must stay: it changes the code of the callers 0x1712E0 and 0x178100.
 extern inline __declspec(noinline) float CAIPlanner::DistanceToCarSegFwd()
 {
     CCarEntity *car = m_driver->m_car;
@@ -397,8 +408,9 @@ float CRoadSeg::DistanceAtNode(float t)
     return lo;
 }
 
-// Lane flags contributed by one node of a track for a planner (as RoadLaneState, added to r).
-// When the driver's m_kind is 0 (probably a human driver) the first loop of LanesAreSideBySide adds 1 only for kind-4 nodes,
+// Adds to r what one node gives this planner's driver: nothing when it may be used, 1 when it should be avoided, 4 when it must
+// not be used. It depends on what the driver is allowed now: nodes of kind 4, and the oncoming lanes (kinds 1 and 3).
+// For the player's own car (m_kind 0) the first loop of LanesAreSideBySide adds 1 only for kind-4 nodes,
 // but its other two loops add 1 for every node, without looking at it (0x178420, 0x1784A0): checkKind.
 static __forceinline void LaneNodeFlags(unsigned &r, const CRoadNode *nd, const CAIPlanner *p, bool checkKind)
 {
@@ -424,9 +436,9 @@ static __forceinline void LaneNodeFlags(unsigned &r, const CRoadNode *nd, const 
 }
 
 // FUNCTION: 0x00178310
-// Lane flags over the nodes from..to of this segment's track (wrapping on a loop; clamped to the
-// last node with bit 2 set on an open track): 4 = a blocked node at the start, else the OR of
-// each node's LaneNodeFlags.
+// Whether this planner's driver may use the nodes from..to of this lane; the name is wrong, no lanes are compared. 0 = yes;
+// else the sum of the bits: 4 = must not (always when node `from` is blocked), 1 = should avoid it, 2 = an open track ends
+// before `to`.
 int CRoadSeg::LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to)
 {
     CONV_STACK(pl); CONV_STACK(to);
@@ -455,7 +467,8 @@ int CRoadSeg::LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned s
 }
 
 // FUNCTION: 0x001785c0
-// 4 = no route; otherwise the lane flags (LanesAreSideBySide) of the nodes from..to on the slot's track.
+// As LanesAreSideBySide for the lane with the number `slot`: also 4 when there is no such lane (0xFF) or when any of the nodes
+// is blocked. 0 = the driver may use it.
 // The planner must stay the first parameter (order of evaluation in the callers).
 int __stdcall RoadLaneCheck(CAIPlanner *a, unsigned char slot, unsigned short from, unsigned short to)
 {
@@ -474,8 +487,9 @@ none:
 }
 
 // FUNCTION: 0x00174f70
-// Moves *node by delta along this segment (wrapping on a loop); off the end it steps to a
-// neighbouring segment (link 0, then 1) and returns it.
+// Moves *node by delta along the lane (round a loop). Past the end of an open track it steps to the lane beside it instead, on
+// side 0 or else side 1, if that is not blocked, but leaves *node as it was: the node there (`n`) is lost, probably the game's
+// mistake. Returns the lane, 0 if there is none.
 // Must stay as they are: the parameter order, `n` declared late, seg->m_track read each time, the nested `if (!r)`.
 CRoadSeg *RoadAdvanceNode(unsigned short *node, signed char delta, CRoadSeg *seg)
 {
@@ -499,7 +513,8 @@ CRoadSeg *RoadAdvanceNode(unsigned short *node, signed char delta, CRoadSeg *seg
 }
 
 // FUNCTION: 0x00178830
-// Clears the path follower; `v` is its driver (+0x154, stored as an int). Always returns true.
+// Clears the planner's spline (`p` is its CAISplineBlock) and gives it its driver `v`, a pointer passed as an int. Always
+// returns true.
 bool CAIPathReset(CAIPathState *p, int v)
 {
     CAISplineBlock *s = (CAISplineBlock *)p;
@@ -524,7 +539,7 @@ bool CAIPathReset(CAIPathState *p, int v)
 bool AILaneRight2(CAILaneView *v, unsigned short i, CVec4 *out);
 
 // FUNCTION: 0x001748d0
-// The flat length (height ignored) of link `i`, between its two points.
+// The width of the lane at node `i`: the distance between its two edge points, height ignored.
 float CAILaneView::SegLength(unsigned short i)
 {
     const CAILaneLink *l = m_links->m_links + i;
@@ -536,7 +551,7 @@ float CAILaneView::SegLength(unsigned short i)
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x001781c0
-// The point `dist` (a fraction of the link's flat length) along the planner's current link.
+// The point at `node` of the planner's lane that lies `dist` of the way across it (0 = the edge on side 0, 1 = the other).
 void CAIPlanner::PointAlong(unsigned short node, float dist, CVec4 *out)
 {
     const CAILaneLink *l = ((CAILaneView *)m_seg)->m_links->m_links + node;
@@ -554,7 +569,7 @@ void CAIPlanner::PointAlong(unsigned short node, float dist, CVec4 *out)
 #pragma inline_depth()
 
 // FUNCTION: 0x00178100
-// *out = the point on `node` as far along as the car is on its own node, kept between 0.4 and 0.6 of the way.
+// *out = the point at `node` as far across the lane as the car is now, kept near the middle (0.4 to 0.6 of the way).
 void CAIPlanner::SetAheadPoint(unsigned short node, CVec4 *out)
 {
     float lo = 0.4f;
@@ -568,9 +583,7 @@ void CAIPlanner::SetAheadPoint(unsigned short node, CVec4 *out)
 }
 
 // FUNCTION: 0x00174ee0 ?AdvanceNode@CRoadSeg@@QAEPAU1@PAGC@Z
-// Moves *node by delta along this segment (wrapping on a loop); off the end of a non-looped
-// track it steps onto the first reachable neighbour (link 0, then 1). Returns the segment.
-// As RoadAdvanceNode 0x174F70, but the link-0 step is taken even onto a blocked node.
+// As RoadAdvanceNode, but the lane it steps to at the end of an open track may be blocked.
 CRoadSeg *CRoadSeg::AdvanceNode(unsigned short *node, signed char delta)
 {
     CONV_STACK(delta);
@@ -601,7 +614,7 @@ CRoadSeg *CRoadSeg::AdvanceNode(unsigned short *node, signed char delta)
 }
 
 // FUNCTION: 0x00175020 ?StepLink@CRoadSeg@@QAEPAU1@HPAG@Z
-// Steps along link 0/1 to the neighbouring segment if its first node ahead is not blocked.
+// The lane beside *node on side `link`, with *node set to the node there; 0 when there is none or that node is blocked.
 // Must stay as they are: m_track->m_nodes read each time, the null test on `s`, one `return 0`, `left` before `k`.
 CRoadSeg *CRoadSeg::StepLink(int link, unsigned short *node)
 {
@@ -636,8 +649,8 @@ CRoadSeg *CRoadSeg::StepLink(int link, unsigned short *node)
 }
 // FUNCTION: 0x00178520 ?RoadLaneState@@YGIPAUCAIPlanner@@PAUCRoadSeg@@G@Z
 // Must stay a free function with this parameter order. airoad.h also declares it as a member, which is unused.
-// Lane state of node `node` on this segment for the planner: 4 = blocked, 1 = lane free, 4/1
-// from the planner's side flags otherwise.
+// Whether this planner's driver may use one node: 0 = yes, 1 = should avoid it, 4 = must not or blocked. The rules are
+// LaneNodeFlags'.
 unsigned __stdcall RoadLaneState(CAIPlanner *pl, CRoadSeg *seg, unsigned short node)
 {
     unsigned r = 0;
@@ -659,7 +672,7 @@ unsigned __stdcall RoadLaneState(CAIPlanner *pl, CRoadSeg *seg, unsigned short n
     return r;
 }
 
-// The segment reached from node `n` of `s` along link `link` (0 / 1), or 0 at the end of the track.
+// The lane beside node `n` of `s` on side `link`, or 0 when there is none; *next = the node there. Not used.
 static inline CRoadSeg *MvpLinkSeg(CRoadSeg *s, unsigned short n, int link, unsigned short *next)
 {
     const CRoadNode &nd = s->m_track->m_nodes[n];
@@ -694,8 +707,8 @@ struct SPlannerRoad
 #else
 #define HOPPED_FLAG(name) bool name = false
 #endif
-// One walk of UpdateCurrentSegment's lane hop: from node `n` of the planner's segment along `link`, stop at the first
-// segment whose node range is not clear ahead (or at the end of the track), hop to the first one whose lane check fails.
+// One walk of UpdateCurrentSegment's lane change: goes from node `n` of `s` sideways on side `link` and moves the planner to the
+// first lane whose next 8 nodes the driver may use. Gives up (false) at a blocked node or where there is no further lane.
 static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoadSeg *s, unsigned short n, int link)
 {
     int slot = s->m_track->m_nodes[n].m_seg[link];
@@ -719,16 +732,16 @@ static __forceinline bool HopAlongLink(CAIPlanner *pl, SPlannerRoad &road, CRoad
 #define EQ_ARMS(cond, value) ((cond) ? (value) : (value))
 
 // FUNCTION: 0x00176290 UpdateCurrentSegment
-// Keeps the planner's segment/node (+0x1D4/+0x1D8) on the car (the game's class is probably CB3AITarget):
-// - no node yet: the driver's segment/node if clear, else the clear neighbour along link 0/1 (both clear: the
-//   side of the lane centre the driver is on), else the nearest drivable segment (0x173CB0);
-// - when the lanes beside the node are not side by side (0x178310), hop to the first linked segment whose lane
-//   check (0x1785C0) fails, along link 0 then link 1;
-// - then KeyNodeFlags 0x174050 against the car position steps the node +1 (bit 4) or -1 (bit 8), wrapping on a
-//   looped track and handing over to the linked segment (or the nearest one) at the ends.
-// The end-of-track arms' flag [esp+0xf] ("the link-0 hop was taken") is only ever set to true: the original declares it
-// without a value, so when link 0 is not clear it reads stack garbage and may skip link 1. HOPPED_FLAG keeps that for the
-// matching build and starts it at false everywhere else.
+// Keeps the planner's lane and node up with the car (the game's class is probably CB3AITarget):
+// 1. No node yet: the driver's own lane and node if not blocked, else the lane beside it on side 0 or 1 (both possible: the
+//    side of the lane's middle the driver is on), else the nearest lane that can be driven on.
+// 2. The driver may not use, or should avoid, the lane's next 8 nodes: change to the first lane it may use, looking on side 0,
+//    then on side 1.
+// 3. The car has left the node's stretch (KeyNodeFlags): one node on (bit 4) or back (bit 8). At the end of an open track it
+//    goes over to the lane beside it, or to the nearest one.
+// The flag `hopped` ("side 0 was taken") of step 3 is only ever set to true: the original declares it without a value, so when
+// side 0 is blocked it reads stack garbage and may skip side 1. HOPPED_FLAG keeps that for the matching build and starts it at
+// false everywhere else.
 // Always returns true. The order of the reads (HopAlongLink's slot before the node index, slot1 before next0) must stay.
 bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
 {
@@ -785,8 +798,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
         }
     }
 
-    // Lanes not side by side: hop to the first linked segment that fails the lane check, along link 0 then link 1
-    // (the game expands the walk twice).
+    // The way ahead is not free for this driver: change lanes, side 0 first (the game expands the walk twice).
     {
         CRoadSeg *s = road.m_seg;
         unsigned short n = road.m_node;
@@ -798,7 +810,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
 
     unsigned flags = road.m_seg->KeyNodeFlags(road.m_node, (CKeyCtx *)&carPos);
     unsigned short next;                // must be one variable for every link's node
-    if (flags & 4) {
+    if (flags & 4) {                    // the car is past the node's stretch
         CRoadSeg *s = road.m_seg;
         if (road.m_node == s->m_track->m_count - 1) {
             int at = road.m_node;
@@ -833,7 +845,7 @@ bool __stdcall UpdateCurrentSegment(CAIPlanner *pl)
         }
         return true;
     }
-    if (flags & 8) {
+    if (flags & 8) {                    // the car is before it
         if (road.m_node == 0) {
             CRoadSeg *s = road.m_seg;
             if (s->m_track->m_loops) {
@@ -893,8 +905,8 @@ struct SDriverRoad
     unsigned char  m_lane;              // +0x18CA
 };
 
-// UpdateTarget's walk from the planner's position along `link` towards the driver's segment `dseg`: true when it is
-// reached, false at the end of the track. `end` is the last segment passed.
+// UpdateTarget's walk from the planner's lane sideways on side `link`: true when it comes to the driver's lane `dseg`, false
+// when there is no further lane. `end` is the last lane reached.
 static __forceinline bool WalkToDriver(const SPlannerRoad &road, int link, const CRoadSeg *dseg, CRoadSeg *&end)
 {
     end = road.m_seg;
@@ -917,7 +929,7 @@ static __forceinline bool WalkToDriverAgain(const SPlannerRoad &road, int link, 
     return WalkToDriver(road, link, dseg, end);
 }
 
-// The same walk, given up at the first segment whose node reached is not clear ahead.
+// The same walk, given up at the first lane that is blocked at the node reached.
 // `next` must be the caller's, one 16-bit variable for both clear walks: that decides the places on the stack.
 static __forceinline bool WalkToDriverWhileClear(const SPlannerRoad &road, int link, const CRoadSeg *dseg, CRoadSeg *&end, unsigned short &next)
 {
@@ -943,11 +955,12 @@ static __forceinline bool WithinRange(float x, float k)
 }
 
 // FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ
-// Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road position
-// (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_cornerStage (0 -> 1 -> 2 -> 4) when the car passes the lane
-// nodes m_cornerStartNode/m_cornerApexNode/m_cornerEndNode (or is close to / level with its target point), and refreshes the target offset (+0x280),
-// distance (+0x1E0), brake distance, spline vectors and behaviour. Without UpdateCurrentSegment the node would not follow
-// the car and the rivals would steer for a point behind them.
+// The planner's update for one frame:
+// 1. its lane and node follow the car (UpdateCurrentSegment); where the driver has come to be on another lane, the planner
+//    takes that one over, unless the driver may not use it and it lies beside the planner's own;
+// 2. when the car passes the corner's start, apex or end, or is close to its target point, the target moves on to the next of
+//    them (m_cornerStage 0 -> 1 -> 2 -> 4);
+// 3. what follows from it: the offset to the target point, the speed for the road ahead, the spline and the behaviour.
 // Must stay as they are: both sides of the segment compare read in place and dseg only behind it; the position as members
 // of `road`, not through references; the segment stored before m_driver is read; slot1 read before n1.
 void CAIPlanner::UpdateTarget()
@@ -970,8 +983,8 @@ void CAIPlanner::UpdateTarget()
         } else {
             unsigned short here = drv->m_node;
             unsigned short next;                // the node reached, one variable for both clear walks
-            CRoadSeg *last;                     // the last segment of the link-1 walk (set by it)
-            // The driver's segment reached along a link: the planner keeps its own position.
+            CRoadSeg *last;                     // the last lane reached by the walk on side 1
+            // The driver's lane lies beside the planner's: the planner keeps its own.
             if (!dseg->m_track->ClearAhead(here, 1)) {
                 if (WalkToDriver(road, 0, dseg, last) || WalkToDriverAgain(road, 1, dseg, last))
                     goto located;
@@ -985,7 +998,8 @@ void CAIPlanner::UpdateTarget()
                 road.m_node = d1->m_node;
                 road.m_lane = d1->m_lane;
             } else {
-                // The driver's node index read in the last segment's track (as the original does).
+                // The driver's node number is used in the last lane's track, although it belongs to the driver's lane (as the
+                // original does).
                 const SDriverRoad *d2 = (const SDriverRoad *)m_driver;
                 unsigned char slot = last->m_track->m_nodes[d2->m_node].m_seg[0];
                 const CRoadNode &nd = last->m_track->m_nodes[d2->m_node];
@@ -1010,6 +1024,7 @@ void CAIPlanner::UpdateTarget()
         force = true;
     }
 located:
+    // Is the car close to its target point, or level with it along the road?
     CVec4 d;
     d = Vec4Sub(m_targetPoint, m_driver->m_car->GetPosition());
     float len = d.Length();
@@ -1024,7 +1039,7 @@ located:
     float dot = dir.Dot(d);
     bool step = WithinRange(dot, g_aiTuning.m_perpDistUpdateTargetPos) ? true : force;
     bool calc = false;
-    switch (m_cornerStage) {
+    switch (m_cornerStage) {            // then, or when it has passed the node, go on to the next stage of the corner
     case 0:
         if (step || s->IsBefore(n, (unsigned short)m_cornerStartNode)) {
             m_cornerStage = 1;
@@ -1057,7 +1072,8 @@ located:
 }
 
 // FUNCTION: 0x00176090 ?ResetLanes@CAIPlanner@@QAEXXZ
-// Resets the lane-tracking state to "no lane": nodes follow the planner's node, side slots empty.
+// Forgets the corner, so that the next update looks for one again: its end and the target are the planner's own node, its other
+// nodes and edge positions are empty.
 void CAIPlanner::ResetLanes()
 {
     m_cornerKind = m_cornerStage = 2;
@@ -1086,9 +1102,8 @@ void CAIPlanner::ResetLanes()
 
 
 // FUNCTION: 0x00175390 ?AILanePoint@@YGXPAUCAISegHolder@@GHPAUCVec4@@@Z
-// The road point at a node's left (side == 1) or right edge, after following the node's link
-// (side == 1: link 0, else link 1) through successive segments while the node reached is clear.
-// `lane` is the segment and `seg` the node index.
+// The edge of the drivable road beside a node: goes sideways (side 1: link 0, else link 1) lane by lane while the lane is not
+// blocked and gives the outer edge point of the last one. `lane` is the road segment and `seg` the node.
 void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out)
 {
     unsigned short node = seg;
@@ -1118,8 +1133,8 @@ void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVe
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x001754b0
-// Signed distance of `pos` from the lane's start point along the lane's flat right vector
-// (direction x up, y cleared, normalised), divided by AILaneLength. `lane` is the segment, `seg` the node index.
+// How far across the whole drivable road `pos` is at a node: 0 at its edge on side 1, 1 at the opposite edge (all lanes that are
+// not blocked; AILaneLength is their width). `lane` is the road segment, `seg` the node.
 float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4 *pos)
 {
     float len = AILaneLength(seg, lane, seg);
@@ -1146,7 +1161,8 @@ float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4
 }
 #pragma inline_depth()
 
-// A node of a road track (10 bytes): the links to the next segments live at +4/+5 (segment) and +6/+8 (node).
+// A node of a road track (CRoadNode) with the lanes beside it as separate fields: m_seg / m_node on side 0, m_seg2 / m_node2 on
+// side 1.
 struct SRoadNodeLinks
 {
     unsigned short m_0;
@@ -1184,7 +1200,8 @@ static __forceinline void UpdateRoadDistanceInl(CAIPlanner *p)
     p->m_targetAcross = p->m_seg->Distance(p->m_targetNode, &p->m_targetPoint, 0.0f);
 }
 
-// The lane's three edge points (current, middle, far) on the side the lane step picked (1 = left, 2 = right).
+// Works out the corner's three points at the edges of the road: the start and the end on its outside, the apex on its inside.
+// `side` is m_cornerSide: 2 = the outside is side 2, otherwise (4) it is side 1.
 // The side and the first node must be parameters: after the lane step the game tests its own copies (0x177075, 0x1770A6).
 static __forceinline void LaneEdgeSetup(CAIPlanner *p, const int &side, const unsigned short &first)
 {
@@ -1205,7 +1222,7 @@ static __forceinline void LaneEdgeSetup(CAIPlanner *p, const int &side, const un
     }
 }
 
-// Moves the planner onto a node of another segment and forgets its lane.
+// Moves the planner onto a node of another lane.
 static __forceinline void StepOntoRoad(CAIPlanner *p, CRoadSeg *road, unsigned short node)
 {
     SPlannerRoad &at = *(SPlannerRoad *)p;
@@ -1214,13 +1231,13 @@ static __forceinline void StepOntoRoad(CAIPlanner *p, CRoadSeg *road, unsigned s
     at.m_lane = 0;
 }
 
-// The planner's current road segment. TODO: CAIPlanner's +0x1D4 as a member.
+// The planner's current lane (CAIPlanner::m_seg), read through the view above.
 static __forceinline CRoadSeg *&SegOf(CAIPlanner *p)
 {
     return ((SPlannerRoad *)p)->m_seg;
 }
 
-// The lane node to head for, with the state that says which of the three it is (0 near, 1 middle, 2 far).
+// Heads for `node`; the state says which of the corner's nodes it is (0 start, 1 apex, 2 end).
 static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned short node)
 {
     p->m_cornerStage = state;
@@ -1228,16 +1245,21 @@ static __forceinline void ChooseLaneNode(CAIPlanner *p, int state, unsigned shor
 }
 
 // FUNCTION: 0x00176af0
-// Moves the planner's target on to the next lane step and chooses which of its three nodes (m_cornerStartNode near, m_cornerApexNode middle,
-// m_cornerEndNode far) to head for. The repeated ends, the two whole AILaneStep calls and the order of the stores must stay.
+// Moves the planner's target point on.
+// - No corner known (m_cornerKind 2, also after passing one): looks for the next one on this lane, then on the lanes beside it
+//   (side 0, then side 1), and heads for its start, apex or end, whichever lies ahead. If there is none it makes one up from
+//   here to the end of the track, with no limit on the speed.
+// - Heading for the apex: takes its point.
+// - Heading for the end: if the next corner starts less than 12 nodes behind this one's end, goes over to it at once; if
+//   not, takes the end's point.
+// The repeated ends, the two whole AILaneStep calls and the order of the stores must stay.
 void CAIPlanner::CalculateNextTargetPosition()
 {
     CONV_STACK_THIS();
     // The segment, the state (m_cornerStage), the chosen node (m_targetNode) and m_driftCorner must be used as members, not through references.
 
     if (m_cornerKind != 0 && m_cornerKind != 1) {
-        // Lane following is off (or being re-acquired): step the lanes, hopping to the linked segments until
-        // one has a lane step (link 0 first, then link 1).
+        // Look for a corner; the planner itself moves over to the lane where one is found.
         if (!StepLanes()) {
             CRoadSeg *startSeg = SegOf(this);
             int startNode = (unsigned short)m_node;
@@ -1268,7 +1290,7 @@ void CAIPlanner::CalculateNextTargetPosition()
             } while (!StepLanes());
             goto stepped;
         noStep:
-            // no lane step found: start from the node itself, half way along its track
+            // No corner anywhere: from this node to the end of the track, "apex" half way, at 5000 (as good as no limit).
             m_cornerSide = 0;
             m_cornerStartNode = m_node;
             m_cornerEndNode = SegOf(this)->m_track->m_count - 1;
@@ -1290,7 +1312,7 @@ void CAIPlanner::CalculateNextTargetPosition()
         if (m_cornerSide != 0)
             LaneEdgeSetup(this, m_cornerSide, *(const unsigned short *)&m_cornerStartNode);
         {
-            if (SegIsBefore(SegOf(this), m_node, m_cornerApexNode))
+            if (SegIsBefore(SegOf(this), m_node, m_cornerApexNode))     // already past the apex
                 goto apply_node218;
             unsigned short first = (unsigned short)m_cornerStartNode;
             if (SegOf(this)->IsBefore((unsigned short)m_node, first)) {
@@ -1320,6 +1342,7 @@ void CAIPlanner::CalculateNextTargetPosition()
             return;
         case 2: {
             {
+                // The corner after this one, and whether it starts before the node 12 behind this one's end.
                 CRoadSeg *s = SegOf(this);
                 int n = (unsigned short)m_cornerEndNode + 12;
                 if (s->m_track->m_loops)
@@ -1390,8 +1413,8 @@ void CAIPlanner::CalculateNextTargetPosition()
 }
 
 // FUNCTION: 0x001771d0
-// Steps the planner's lane state: from its lane-following node (+0x210) or, when that is unset,
-// from the planner's node (+0x1D8). The two calls differ only in that argument.
+// Looks for the next corner on the planner's lane, from its target node or, when that is unset, from its own node, and stores it
+// in the planner's corner fields. False when there is none.
 bool CAIPlanner::StepLanes()
 {
     if ((unsigned short)m_targetNode == 0xFFFF) {
@@ -1402,7 +1425,7 @@ bool CAIPlanner::StepLanes()
                       &m_cornerSpeed, &m_29c, &m_cornerAngle, &m_cornerSide, &m_cornerKind, &m_takeDrifting, &m_wideApex);
 }
 
-// An entry of the lane-step table (g_pickupState[2], 12 bytes, sorted by m_seg; count g_pickupState[6]).
+// A corner of the track: an entry of the corner table (g_pickupState[2], 12 bytes, sorted by m_seg; count g_pickupState[6]).
 struct SLaneStepEntry
 {
     unsigned short m_startNode;                 // +0x00
@@ -1411,7 +1434,7 @@ struct SLaneStepEntry
     unsigned short m_speed;                 // +0x06 (a float for the caller)
     unsigned char  m_seg;               // +0x08
     unsigned char  m_09;
-    unsigned char  m_flags;             // +0x0A bit 2: j; low two bits: the state
+    unsigned char  m_flags;             // +0x0A low two bits: 0 = has no side, 1 = m_cornerSide 2, else 4; bit 4: m_wideApex
     unsigned char  m_0b;
 };
 #define LANE_TABLE ((SLaneStepEntry *)g_pickupState[2])
@@ -1434,13 +1457,15 @@ static __forceinline unsigned short LaneStepNode(const CRoadSeg *seg, unsigned s
     return LaneWrapNode(seg, node + delta);
 }
 
-// The tail of the lane step: the angle (degrees) between the directions at the two nodes.
+// The end of AILaneStep: the angle (degrees) between the directions of the road at the planner's corner start and end.
 #define LANE_STEP_ANGLE(self, seg)     do {         (seg)->Point((self)->m_cornerStartNode, &p0);         (seg)->Point((self)->m_cornerEndNode, &p1);         p0.Normalise();         p1.Normalise();         (self)->m_cornerAngle = AIAcosf(p0.Dot(p1)) * 57.29578f;     } while (0)
 
 // FUNCTION: 0x001772a0
-// Looks the segment up in the lane table (sorted by segment): the nearest corner entry ahead of `node` gives the lane
-// state, and its first and last nodes are moved outwards by the corner distance, which grows with the speed (more when
-// drifting). Without one, a corner whose last node is still ahead is taken as it is. *f = the corner's angle in degrees.
+// Finds the next corner of a lane in the corner table. It is the nearest one whose apex is ahead of `node`; its start and end
+// are moved outwards by a number of nodes that grows with the car's speed (other values when the corner is one to drift).
+// Without one, a corner whose end is still ahead is taken as it is. False when there is neither.
+// Out: *a, *b, *c = start, apex and end node, *d = speed, *e = 0 (m_29c), *g = m_cornerSide, *h = m_cornerKind,
+// *i = m_takeDrifting, *j = m_wideApex. The angle always goes into self->m_cornerAngle, from self's own start and end.
 bool __stdcall AILaneStep(CAIPlanner *self, CRoadSeg *seg, unsigned short node, short *a, short *b, short *c,
                           float *d, float *e, float *f, int *g, int *h, char *i, char *j)
 {
@@ -1554,7 +1579,7 @@ static __forceinline void LaneAfter(CVec4 *at, CAILaneView *v, unsigned short no
     AILaneAfter(at, v, node, unk, out);
 }
 
-// The point `t` (a fraction of the flat link length) along link `node`; a degenerate link gives its end point.
+// The point `t` of the way across the lane at `node`; where the lane has no width, its edge point.
 // As CAIPlanner::PointAlong (0x1781C0) plus that case. Must be defined under inline_depth(0): the game calls
 // CVec4::Normalise (0x11640) and SegLength out of line here.
 #pragma inline_depth(0)
@@ -1579,8 +1604,8 @@ static __forceinline void LanePointAt(CAILaneView *v, unsigned short node, CVec4
 #pragma inline_depth()
 
 // FUNCTION: 0x00178ad0
-// The point `t` (a fraction of the flat link length) along link `node` of a lane view, written to *out and then
-// moved sideways where the lane must be left (AILaneAfter 0x178B80). `unk` is the spline block.
+// *out = the point `t` of the way across the lane at `node`. `unk` is the spline block. The call behind it (AILaneAfter,
+// 0x178B80) was probably meant to move the point off a lane the driver may not use, but it leaves it as it is.
 void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *out, float t)
 {
     LanePointAt(v, node, out, t);
@@ -1595,8 +1620,8 @@ static __forceinline float DistSegLength(CAILaneView *v, unsigned short node) { 
 #pragma inline_depth()
 
 // FUNCTION: 0x00175930
-// How far `pos` is along link `node` (from its first to its second point), between `f` from either end, as a
-// fraction of the usable length (0.5 for a degenerate link). `extern inline` must stay: it changes the code of 0x178E10.
+// How far across the lane `pos` is at `node`: 0 at `f` metres inside the edge m_a, 1 at `f` metres inside the edge m_b (0.5 where
+// the lane has no width; not limited to 0..1). `extern inline` must stay: it changes the code of 0x178E10.
 extern inline __declspec(noinline) float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
 {
     CAILaneView *v = (CAILaneView *)this;
@@ -1619,7 +1644,7 @@ extern inline __declspec(noinline) float CRoadSeg::Distance(unsigned short node,
 }
 
 // FUNCTION: 0x00175860
-// Fraction (capped at 1) of the way along link `node`'s span that `pos` projects to.
+// How far along the road `pos` is from `node` to the next node, as a fraction (at most 1, negative before the node).
 float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
 {
     // Every distance must be read through m_track again, without a local.
@@ -1647,8 +1672,8 @@ float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
 #pragma inline_depth(0)             // FollowLink / GetSplineIndices below: the game calls the helpers out of line
 
 // FUNCTION: 0x001750c0 ?FollowLink@CRoadSeg@@QAEPAU1@PAGH@Z
-// Follows `link` from *node, hopping segment to segment while the node reached is blocked
-// (kind 5); returns the segment where it settled (0 if the link runs out) and updates *node.
+// The nearest lane on side `link` of *node that is not blocked there, passing over the blocked ones; updates *node. 0 if there
+// is none.
 // The same forms must stay as in StepLink 0x175020.
 CRoadSeg *CRoadSeg::FollowLink(unsigned short *node, int link)
 {
@@ -1691,9 +1716,9 @@ CRoadSeg *CRoadSeg::FollowLink(unsigned short *node, int link)
 
 #pragma inline_depth(0)
 // FUNCTION: 0x00178d20 ?GetSplineIndices@CRoadTrack@@QAE_NGPAH@Z
-// The six spline control indices around `node` (node-1, node, node+1 .. node+4), wrapped on a
-// looped track or with the index clamped to the track otherwise; false when the track has fewer
-// than six nodes. The looped arm must use the parameter itself, not a copy.
+// The six nodes for the spline: the one before `node`, `node` itself and the four after it. They go round a loop; on an open
+// track they stay inside it. False when the track has fewer than six nodes.
+// The looped arm must use the parameter itself, not a copy.
 bool CRoadTrack::GetSplineIndices(unsigned short node, int *out)
 {
     int count = m_count;
@@ -1849,8 +1874,8 @@ CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned 
 }
 
 // FUNCTION: 0x00175a10
-// Starts the planner: resets the path follower and the behaviour timer, clears every lane/steering
-// slot and sets the "no node yet" markers. Always returns true.
+// Starts the planner: clears its spline and its behaviour, and it has no lane, node or corner yet. Lanes it should not use
+// are only to be avoided (the "soft" flags), and it may use the oncoming ones. Always returns true.
 bool CAIPlanner::Prepare()
 {
     CAIPathReset((CAIPathState *)&m_path, (int)m_driver);
@@ -1906,8 +1931,8 @@ static __forceinline float SegDistanceAt(CRoadSeg *s, float t)
 }
 
 // FUNCTION: 0x00174be0
-// Track distance travelled from node b to node a (fractional nodes); a looped track adds a full lap
-// when b is past a. No volatile reads here: they would change the code of its caller 0x178E10.
+// The distance along the track from node b to node a (both with a fraction); on a loop a full lap is added when b is past a.
+// No volatile reads here: they would change the code of its caller 0x178E10.
 float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
 {
     CONV_STACK(seg);
@@ -1919,9 +1944,8 @@ float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
 }
 
 // FUNCTION: 0x00176150 ?UpdateRoadSpeed@CAIPlanner@@QAEXXZ
-// Sets the speed for the road ahead (m_roadSpeed): the corner's (scaled 1.02 when m_takeDrifting is set), plus the tuning factor
-// times the distance to the corner's first node while the car has not reached it; without a corner the driver's own
-// target speed. Never more than the driver's value.
+// Sets the speed for the road ahead (m_roadSpeed): the corner's (2 % more when it is taken drifting), and until the car is in
+// the corner some more for each metre to its start; without a corner the driver's own target speed. Never more than that.
 void CAIPlanner::UpdateRoadSpeed()
 {
     if (m_cornerKind == 0 && m_cornerSpeed > 0.0f) {
@@ -1947,8 +1971,9 @@ void CAIPlanner::UpdateRoadSpeed()
 
 #pragma inline_depth(0)             // the game tail-jumps to CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x001769e0
-// Latches the lane chosen by the lane picker (m_cornerStage = which of the three candidates; m_cornerKind = 0: take the
-// stored candidate position, otherwise aim at the point ahead on that candidate's node).
+// Sets the target point and node from the stage of the corner (0 start, 1 apex, 2 end). In a real corner (m_cornerKind 0) the
+// point is the edge position worked out for that stage; otherwise it is the point at that node as far across as the car is
+// now. For a corner's end it also keeps the direction of the road there (m_exitDir).
 // The copies must go through _mm_store_ps: with `m_targetPoint.v = ...` the node is read before the store.
 void CAIPlanner::ApplyLaneChoice()
 {
@@ -1999,8 +2024,8 @@ void CAIPlanner::ApplyLaneChoice()
 #pragma inline_depth()
 
 // FUNCTION: 0x00174af0
-// How far `pos` is from the link's first point, measured on the vector AILaneRight2 gives (the road direction if it gives
-// none), at most the link's length along the track. Used by UpdateRoadSpeed (0x176150).
+// How far in metres `pos` is past `node` along the road, at most the distance to the next node; not sideways, as the name says.
+// Measured at right angles to the line across the lane, or along the road's direction where the lane has no width.
 float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
 {
     // m_track->m_distances must be read at every use, without a local, as in DistanceTo 0x175860.
@@ -2080,9 +2105,9 @@ static __forceinline CRoadSeg *RoadAdvanceNodeInl(signed char delta, unsigned sh
 }
 
 // FUNCTION: 0x001756e0 ?KeyLookupSeg@@YIPAUCRoadSeg@@HPAU1@PAGPAUCKeyCtx@@@Z
-// As KeyLookup (0x175570), but it never steps sideways or backwards onto a blocked segment (StepLink): starts at node
-// *idx of `start`, follows the key flags towards the node nearest ctx (at most 0x80 steps, never reversing), writes the
-// node to *idx and returns the segment reached. KeyNodeFlags must be called with `node`, not `cur`.
+// As KeyLookup (0x175570), but it never changes to a lane that is blocked: starts at node *idx of `start`, goes towards the node
+// nearest the position ctx (at most 0x80 steps, never reversing), writes the node to *idx and returns the lane reached.
+// KeyNodeFlags must be called with `node`, not `cur`.
 CRoadSeg * __fastcall KeyLookupSeg(int unused, CRoadSeg *start, unsigned short *idx, CKeyCtx *ctx)
 {
     CRoadSeg *seg = start;
@@ -2156,8 +2181,8 @@ static __forceinline bool LaneClearAhead(CRoadTrack *t, unsigned short from, uns
 }
 
 // FUNCTION: 0x00178630
-// True when from each of `count` nodes starting at `node` (wrapping on a looped track) the lane reaches `target`:
-// walk from the node along link 0 (stopping when the next node is of kind 5), else along link 1.
+// Whether a car could change from lane `seg` to lane `target` at each of the `count` nodes from `node` on: going sideways on
+// side 0, or else on side 1, `target` is reached without crossing a blocked lane. False where an open track ends.
 bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short node, unsigned short count)
 {
     CONV_STACK(seg); CONV_STACK(target); CONV_STACK(node); CONV_EXPOSE(count);
@@ -2214,9 +2239,9 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
 #define PLANNER_OF(block) (&((CB3AICar *)((CAISplineBlock *)(block))->m_racer)->m_planner)
 
 // FUNCTION: 0x00178b80
-// Walks the lane from `node` of the view (a road segment) along the side (link 0 or 1) that KeyNodeFlags(at)
-// selects, one node at a time while the next node is clear and its lane state (0x178520) has bit 4 clear. The walk's
-// result is not used: *out is only written (*out = *at) when neither side is selected. `unk` is the spline block.
+// Has no effect for its only caller, which passes the same vector as `at` and `out`. If the point `at` lies beside the lane at
+// `node`, it goes from lane to lane on that side as long as the driver may use them, but does nothing with the result; else
+// it copies *at to *out. `unk` is the spline block.
 void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int unk, CVec4 *out)
 {
     CRoadSeg *seg = (CRoadSeg *)v;
@@ -2254,13 +2279,13 @@ void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int u
     }
 }
 
-// What CAIPlannerPath::Direction reads (offsets from the path, planner+0x10; names are placeholders).
+// What CAIPlannerPath::Direction reads of the driver (CB3AICar; from +0x1A00 on it is the planner's fields) and of the spline.
 struct CAIPathRacerView
 {
     char    m_pad000[0x40];
     CVec4   m_pos;                      // +0x40
     char    m_pad050[0x1BF8 - 0x50];
-    int     m_cornerStage;                     // +0x1BF8 2 = following a lane
+    int     m_cornerStage;                     // +0x1BF8 2 = heading for the corner's end
     int     m_cornerKind;                     // +0x1BFC
     char    m_pad1C00[0x1C40 - 0x1C00];
     CVec4   m_cornerExit;                     // +0x1C40
@@ -2281,9 +2306,9 @@ struct CAIPathView
 };
 
 // FUNCTION: 0x001788a0
-// The direction the planner steers along (written to out, normalised unless the lane-following
-// shortcut applies) and, returned, how many seconds away the point is: the shortcut returns the projection of the
-// next lane point onto the lane direction, divided by the speed and clamped to 0.1..0.5.
+// *out = the direction to steer in, a unit vector; returns how many seconds away the point it leads to is (at 1 m/s or less,
+// how many metres). In a powerslide on the way out of a corner it is the direction of the road at the corner's end, and the time
+// is kept between 0.1 and 0.5. Otherwise it is mostly the spline's direction, drawn a little towards the spline's point.
 // `out->v = ..` and the two steps at the end must stay as they are.
 float CAIPlannerPath::Direction(CVec4 *out)
 {
@@ -2325,10 +2350,10 @@ float CAIPlannerPath::Direction(CVec4 *out)
 float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to);
 
 // FUNCTION: 0x001792f0 ?AISplineEval@@YGXPAUCAISplineBlock@@PBHPAUCAILaneView@@PBMPAUCVec4@@444@Z
-// Evaluates the cubic spline through six lane points: each point is AILaneLerp'ed along its lane, then the
-// racer's clamped parameter gives the basis weights; `pos` (p8) is the point between the middle control
-// points, p5/p6/p7 the tangents through the first, middle and last four. Near the end of an open track the
-// missing tangents are copied from the neighbouring one.
+// Evaluates the spline (a cubic B-spline) through the six nodes `nodes`, each point lying lanes[i] of the way across the lane,
+// at the car's share of the way from its node to the next. Out, each only if wanted: p5 = the direction where the car is, p6 =
+// one node further on, p7 = two nodes further on, p8 = the point one node further on.
+// Near the end of an open track the directions ahead are copied from the one before.
 void __stdcall AISplineEval(CAISplineBlock *s, const int *nodes, CAILaneView *seg, const float *lanes,
                             CVec4 *p5, CVec4 *p6, CVec4 *p7, CVec4 *p8)
 {
@@ -2386,8 +2411,8 @@ void __stdcall AISplineEval(CAISplineBlock *s, const int *nodes, CAILaneView *se
     }
 }
 
-// The planner fields 0x1778C0 reads: the lane's segment (+0x1D4), an offset distance (+0x298) and the owning
-// racer (+4, whose +0x2444 is a scale).
+// What CalculateNearEdgePosition reads of the planner. m_cornerRadius is CAIPlanner::m_cornerSpeed, compared here with a tuning
+// value that the game itself calls a corner radius.
 struct CAINearEdgeOwner { char pad00[0x2444]; float m_carWidth; };
 struct CAINearEdgeView
 {
@@ -2424,9 +2449,9 @@ static __forceinline void NormaliseOutOfLine(CVec4 &d)
 #pragma inline_depth()
 
 // FUNCTION: 0x001778c0 ?CalculateNearEdgePosition@CAIPlanner@@QAEXGHPAUCVec4@@PAEPAG@Z
-// Walks the lane (link `side`) from `node` along the following segments while the lanes ahead stay clear and
-// side by side, stores the segment and node reached, and the point `m_cornerRadius / cornerRadius` (clamped) of the way
-// along the edge there, from the start point of the first link, to *out.
+// The point for the start or the end of a corner, near the edge of the road on side `side` (1 or 2). Goes from `node` lane by
+// lane to that side while the driver may use the next 8 nodes, and reports the lane and node reached. The point itself is
+// the edge of the planner's own lane, moved inwards by up to the car's width: the faster the corner, the further.
 void CAIPlanner::CalculateNearEdgePosition(unsigned short node, int side, CVec4 *out, unsigned char *outSeg, unsigned short *outNode)
 {
     CONV_STACK_THIS();
@@ -2499,11 +2524,11 @@ struct CSplineVecRacer
     CRoadSeg      *m_seg;               // +0x1BD4
     unsigned short m_node;              // +0x1BD8
     char           pad1BDA[2];
-    float          m_targetAcross;              // +0x1BDC lane offset the six points are placed at
+    float          m_targetAcross;              // +0x1BDC how far across the lane the six points are placed
     char           pad1BE0[0x1BF3 - 0x1BE0];
     bool           m_wideApex;              // +0x1BF3
     char           pad1BF4[0x1BF8 - 0x1BF4];
-    int            m_cornerStage;              // +0x1BF8 1 / 2 = a diversion is active
+    int            m_cornerStage;              // +0x1BF8 1 = heading for the apex, 2 = for the end
     int            m_cornerKind;              // +0x1BFC
     char           pad1C00[0x1C14 - 0x1C00];
     unsigned short m_cornerStartNode, m_cornerApexNode, m_cornerEndNode;    // +0x1C14, +0x1C16, +0x1C18
@@ -2528,11 +2553,11 @@ static __forceinline void NormaliseInline(CVec4 *p)
 }
 
 // FUNCTION: 0x00178e10 ?CalculateSplineVectors@CAISplineBlock@@QAEXXZ
-// Builds the six control points through the car's current segment/node (the six nodes from GetSplineIndices)
-// and derives the edge directions m_firstDir/m_lastDir (tangents at the ends of the middle span, normalised), their
-// right vectors (up x dir) and the point m_splinePoint. While a diversion is active (car mode 1 or 2) it
-// builds a second spline whose lane offsets blend from the distance to the car's diversion point to the
-// car's lane offset; the second set (m_divertedDir/m_divertedPoint) is flagged in m_diverted, otherwise m_point/m_direction copy m_splinePoint/m_lastDir.
+// Lays the spline through the six nodes round the car, all as far across the lane as the target point is, and takes from it the
+// directions at the car and two nodes ahead, the vectors across them and the point one node ahead.
+// In a corner with a wide apex, while heading for the apex or the end, it lays a second spline that crosses the lane evenly from
+// the point of the stage before (start or apex) to the target point. Then m_diverted is set and m_divertedDir and
+// m_divertedPoint are the way to follow; otherwise m_direction and m_point are, copied from the first spline.
 void CAISplineBlock::CalculateSplineVectors()
 {
     int idx[6];
@@ -2573,14 +2598,14 @@ void CAISplineBlock::CalculateSplineVectors()
             float d = seg->Distance(n, &car->m_cornerStart, 0.0f);
             float inv = 1.0f / span;
             for (int i = 0; i < 6; i++) {
-                float x = RoadSpanBetween(seg, (float)idx[i], b) * inv;
+                float x = RoadSpanBetween(seg, (float)idx[i], b) * inv;     // 0 at the start, 1 at the apex
                 lanes[i] = (1.0f - x) * d + ((CSplineVecRacer *)m_racer)->m_targetAcross * x;
             }
             m_second = true;
             AISplineEval(this, idx, (CAILaneView *)((CSplineVecRacer *)m_racer)->m_seg, lanes, 0, 0, p130, &m_divertedPoint);
             p130->Normalise();
             m_diverted = true;
-        } else if (car->m_cornerStage == 2) {
+        } else if (car->m_cornerStage == 2) {       // the same from the apex to the end
             CRoadSeg *seg = car->m_seg;
             unsigned short n = car->m_cornerApexNode;
             float b = (float)n;
@@ -2644,12 +2669,13 @@ none:
 }
 
 // FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z
-// From node216 on the planner's segment: while the lanes there are blocked, step along link `lane` (then from the
-// start along the other link) to the first node whose lanes are free; from there walk link `lane` while the lanes
-// ahead stay clear (taking a step only when RoadLinkReaches says the lane reaches it from node214 within
-// min(node216 - node214, 20) nodes). *outSeg/*outNode get the last step taken (0xFF/0xFFFF if none). *out is the
-// edge point of the node reached, moved along the edge (towards the other point of its pair) by the owner's
-// +0x2444 (0 if the walk ended on a different segment), + that again if m_wideApex, + "far away from true apex" if m_drifting.
+// The point for the apex of a corner, near the edge of the road on side `side` (1 or 2). node216 is the apex, node214 the start.
+// 1. If the driver must not use the planner's lane at the apex: the first lane it may use, on that side, else on the other.
+// 2. From there outwards, lane by lane, to the last lane the driver may use and can change to all the way from the start to the
+//    apex (at most 20 nodes, RoadLinkReaches). Lanes to be avoided are passed over.
+// 3. The point is that lane's edge moved inwards by the car's width (by nothing if the walk ended on a lane to be avoided), by
+//    the width again if m_wideApex is set, and by a tuned distance if the corner is taken drifting.
+// *outSeg and *outNode get the lane and node chosen (0xFF / 0xFFFF for the planner's own).
 struct CAIEdgeView
 {
     char              pad00[4];
@@ -2681,7 +2707,7 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
     unsigned cnt = Min(StepNode(*(CRoadSeg *MATCH_VOLATILE *)&v->m_seg, node216, (short)-(short)node214), 0x14);
     CRoadSeg *edgeSeg = curSeg;
     if (curSeg->LanesAreSideBySide(node216, this, node216 + 8) & 4) {
-        // blocked here: find the first free node along link `lane`, else along the other link from the start
+        // step 1: the first free lane on side `lane`, else, from the planner's lane again, on the other side
         if (curSeg->LanesAreSideBySide(node216, this, node216 + 8) != 0) {
             unsigned nn;
             do {
@@ -2713,7 +2739,7 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
             edgeSeg = curSeg;
         }
     }
-    // the walk along link `lane` from (curSeg, cur)
+    // step 2: outwards on side `lane`; walkSeg is the lane reached, curSeg the one chosen
     float dist;
     {
         curSeg = edgeSeg;
@@ -2744,6 +2770,7 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
         else
             dist = 0.0f;
     }
+    // step 3
     if (v->m_wideApex)
         dist = v->m_owner->m_carWidth + dist;
     if (v->m_drifting)

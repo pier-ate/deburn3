@@ -1,4 +1,5 @@
-// The lights and effects of a vehicle's model, each frame (0x18BF70).
+// Draws the markers over the road: start, checkpoints, finish, and a crash event's pickups and ramps (0x18BF70). The names
+// speak of a car's lights by mistake, see vehicle/vehiclemodelset.h.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -32,7 +33,7 @@ const float krModelFxScale = 2.1f;
 // The original file has these constants too, but where it reads them is not known. This function only keeps them.
 inline float UnplacedConstants485(float r) { return r * krModelFxTime + r * krModelFxScale; }
 
-// The game-mode rules object's slot 15 (+0x3C): which model lights to show. gamemode.h declares
+// The game-mode rules object's slot 15 (+0x3C): which markers to show. gamemode.h declares
 // the slot as `void V15()`.
 class CLightRules
 {
@@ -46,10 +47,10 @@ public:
 
 enum
 {
-    kLightBrake     = 0x01,
-    kLightLastLap   = 0x02,
-    kLightIndicator = 0x04,
-    kLightAlt       = 0x18
+    kLightBrake     = 0x01,     // the start markers, until the racer has crossed the line
+    kLightLastLap   = 0x02,     // the finish markers, in the last lap
+    kLightIndicator = 0x04,     // the checkpoints
+    kLightAlt       = 0x18      // the finish markers in every lap, before the last one as checkpoints
 };
 
 // UpdateLights must call CModelFx1::Update through this wrapper, or both change.
@@ -59,8 +60,8 @@ static __forceinline void UpdateFx1(CModelFx1 *fx, int player)
 }
 
 // FUNCTION: 0x0018bf70
-// Sets the colours of the brake, rear and indicator lights for the given player's car and
-// updates the model's effects.
+// Draws the markers that the game mode asks for and the racer's lap calls for, as `player` sees them; then, in any game mode,
+// the pickups and the ramps' boxes.
 void CVehicleModelSet::UpdateLights(int player)
 {
     bool replay = g_game.IsCrashMode();

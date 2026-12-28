@@ -1,5 +1,7 @@
-// The racer objects (CB3PlayerCar and their base class): loading the car's model, start and respawn on the road,
-// the per-frame update, and small accessors (0x18C2C0-0x18E820).
+// The racers: their base class CB3RaceCar and the local player's CB3PlayerCar (0x18C2C0-0x18E820). Loading and drawing the
+// car's model, following the car along the road, putting it back there, the end of its race, the gaps between racers.
+// "Model" in the names here is the racer (CRacer, game/racers.h) with its car model; the car that moves is CPlayerCar.
+// The many structs are views of that one object, each with only the fields that one function needs.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -62,7 +64,7 @@ struct CAIDriverView2
     char    pad00[0x19AB];
     bool    m_atReplayPlace;                     // +0x19AB
 };
-// What the racer-id check reads of another racer.
+// What IsRoadPlaceFree reads of another racer: where it is on the road.
 struct CRacerIdView
 {
     char    pad00[0x18C4];
@@ -70,7 +72,7 @@ struct CRacerIdView
     short   m_node;                     // +0x18C8
 };
 
-// What 0x18CB60 reads of the model's car (+0x2440).
+// What SetAIControlled writes in the racer's car (+0x2440).
 struct CModelCar
 {
     char  pad0000[0x1524];
@@ -84,7 +86,8 @@ struct CModelCarView
     CModelCar *m_car;                   // +0x2440
 };
 
-// Every field 0x18D020 clears.
+// The fields that ResetModelState (0x18D020) sets. +0x390 begins the damage solver (SCarPartFx): its random numbers, then its
+// four waiting hits (m_hitTime is a strength); "lights" are the markers over the road, see vehicle/vehiclemodelset.h.
 struct CModelFlat
 {
     char    pad0000[0x50];
@@ -140,7 +143,7 @@ struct CRacerView
     char          pad27D4[0x27D9 - 0x27D4];
     bool          m_watching;               // +0x27D9
 };
-// What of the local-player record 0x18CAF0 reads: a signed byte at +0x216; records are 0x4AD0 apart.
+// What RacerSection reads of a local player's car: the track section it is in; the cars are 0x4AD0 apart.
 struct CLocalSlotView
 {
     char        pad000[0x216];
@@ -148,7 +151,8 @@ struct CLocalSlotView
     char        pad217[0x4AD0 - 0x217];
 };
 
-// The task's mode object (g_session->mode, +0x1B8), seen only through slot 31 (+0x7C).
+// The rules of the game mode (CB3StageLogic, g_session's +0x1B8), seen through the two slots used here. OnRetire is
+// OnRaceCarFinished, PlayerWaiting is IsUsingTakedownCamera: the player is being shown a takedown.
 class CRetireListener
 {
 public:
@@ -175,14 +179,14 @@ struct CSessionView
     char             pad000[0x1B8];
     CRetireListener *m_mode;            // +0x1B8
 };
-// What 0x18E050 reads of a slot car: a signed byte at +0x216.
+// What Retire reads of the racer's car: the track section it is in.
 struct CSlotCarView
 {
     char        pad000[0x216];
     signed char m_streamSection;
 };
 #define g_snapshotReplaying IN_OBJECT(g_world, 0x3c90c, bool *)  // 0x0064B30C
-struct CProgressCopy { int d[0x32]; };  // the 0xC8 bytes at +0x10D0 / +0x16D0
+struct CProgressCopy { int d[0x32]; };  // a CB3FinishedScore: the running score at +0x10D0, its copy at +0x16D0
 
 // The in-use flag at +0xC5 of an AI engine voice (vehicleaudiomgr.h pads it).
 struct CAIVoiceView
@@ -192,7 +196,6 @@ struct CAIVoiceView
     char pad_c6[0x168 - 0xC6];
 };
 
-// ---- CB3PlayerCar slot 1 (0x18C510): per-frame update of the front-end/AI model ----
 #include "debug/entitymgr.h"
 
 #include "core/loadqueue.h"
@@ -205,7 +208,6 @@ struct CAIVoiceView
 #include "render/graphicsmgr.h"
 #include "core/matrix.h"
 
-// ---- 0x18D0E0, the .bgv model loader state machine ----
 #include "assets/idlist.h"
 #include "vehicle/vehiclemodelset.h"
 #include "game/locks.h"
@@ -214,15 +216,15 @@ struct CAIVoiceView
 #include "physics/cardamage.h"
 #endif
 
-// ---- views of the model object (CB3PlayerCar / CB3AICar / CB3NetworkCar share one layout) ----
+// ---- views of the racer (CB3PlayerCar / CB3AICar / CB3NetworkCar share one layout) ----
 
-// What the position holder at +0x1798 exposes.
+// The racer's place on the start grid (+0x1798): a matrix, and the track section it lies in.
 struct CPosHolder
 {
     char pad00[0x40];
     int  m_streamSection;                          // +0x40
 };
-// The effect sub-object at model+0x2480.
+// The recorder of the player's crash at +0x2480 (SFxObj, src/fx/crashrecorder.cpp).
 struct CModelFx
 {
     char  pad000[0x118];
@@ -230,7 +232,7 @@ struct CModelFx
     char  pad119;
     char  m_active;                        // +0x11A
     char  pad11B[0x224 - 0x11B];
-    void *m_racer;                        // +0x224 back pointer to the model
+    void *m_racer;                        // +0x224 back pointer to the racer
     int   m_car;                        // +0x228
     char  pad22C[0x334 - 0x22C];
     int   m_itemsLeft;                     // +0x334
@@ -241,7 +243,7 @@ struct CModelView
     char          pad0000[0x1798];
     CPosHolder  **m_carSlot;               // +0x1798
     char          pad179C[0x2474 - 0x179C];
-    unsigned char m_2474;               // +0x2474
+    unsigned char m_2474;               // +0x2474 the controls packed for the network (CRaceProgress::packedControls)
     unsigned char m_2475;               // +0x2475
     unsigned char m_2476;               // +0x2476
     char          pad2477[0x2480 - 0x2477];
@@ -255,7 +257,8 @@ struct CModelView
 extern void ResetCrashCombo(CModelFx *fx);  // 0x17A8B0 (crashrecorder.cpp)
 
 // FUNCTION: 0x0018c470
-// Set-up when the car's model is loaded: the AI car's (0x1706A0), then the player's own state and effects.
+// A step of loading the player's car, like the AI car's (0x1706A0); the result is true when it is done. Then sets the track
+// section to load for the player to that of its place on the grid, and clears the player's own state and crash recorder.
 bool CB3PlayerCar::Prepare()
 {
     CModelView *v = (CModelView *)this;
@@ -276,9 +279,7 @@ bool CB3PlayerCar::Prepare()
     return ok;
 }
 
-// ---- CB3NetworkCar ----
-
-// 0x10A960 (src/vehicle/rigidbody.cpp): re-seeds the car's force accumulators.
+// 0x10A960 (src/vehicle/rigidbody.cpp): stops the car where it is.
 extern void StopImmediately(CPlayerCar *car);
 // hud/racestate.h's CCarMgr (that header cannot be included here: it has a CPlayerCar of its own), with GetPlayerCar
 // (0x1A8F0). The two cars are 0x4AD0 apart; the CPlayerCar known here is shorter, so the distance is written out. Both
@@ -322,15 +323,15 @@ struct CModelStateView
     float         m_stuckTime;               // +0x27D4
     bool          m_aiControlled;               // +0x27D8
 };
-// The model object as CB3RaceCar::Update 0x18D790 sees it (vtable 0x3B11C8 family): the road-key tracking fields.
-// 0x18D790 is the base class's own slot 1; the overrides 0x18C3B0, 0x18C510 and 0x170820 call it. It must stay virtual
-// and must always be called qualified.
+// The racer as CB3RaceCar::Update 0x18D790 sees it: where it is on the road (m_key, m_node, m_keyFlag, m_keyOut: segment,
+// node, lane and how far through the node). 0x18D790 is the base class's own slot 1; the overrides 0x18C3B0, 0x18C510 and
+// 0x170820 call it. It must stay virtual and must always be called qualified.
 struct CModelSlot1
 {
     void           *vtable;
     char            pad04[0x30 - 4];
     CVec4           m_forward;               // +0x30
-    CVec4           m_pos;               // +0x40 (the position the key is acquired for)
+    CVec4           m_pos;               // +0x40 the car's position
     char            pad50[0x10D8 - 0x50];
     int             m_finishState;             // +0x10D8
     char            pad10DC[0x1798 - 0x10DC];
@@ -377,8 +378,8 @@ static __forceinline void ZeroModelDir(CModelSlot1View *v)
 
 // FUNCTION: 0x0018c510
 // The per-frame update of a player's racer. While the AI drives the car (+0x27D8) it runs the AI car's update, and a car
-// that stands still for 0.25 s while the mode waits for the player is put back on the road. Otherwise it runs the base
-// update, and when the race is over for the player (+0x134C = 3) it hands the car to the AI.
+// that is stuck (slower than 5 mph for 0.25 s) while the player is being shown a takedown is put back on the road. Otherwise
+// it runs the base update, and when the race is over for the player (+0x134C = 3) it hands the car to the AI.
 void CB3PlayerCar::Update()
 {
     CModelStateView *s = (CModelStateView *)this;
@@ -403,7 +404,7 @@ void CB3PlayerCar::Update()
                 s->m_stuckTime = -1.0f;
                 CPlayerCar *car = g_carMgr.GetPlayerCar(m_playerIndex);
                 StopImmediately(car);
-                // The byte at 0x73A19A (CRaceState +0x16), as in StopCrashing; not pointToPoint (+0x14).
+                // The byte at 0x73A19A is g_raceState.roadDirection, as in StopCrashing; not pointToPoint.
                 // ONLY-MATCHING: the choice between two equal values.
                 ResetCarInAILanes(this, s ? *((bool *)&g_raceState + 0x16) : *((bool *)&g_raceState + 0x16));
                 ((CVehicle *)car)->ResetOnTrack(1, 0);
@@ -434,7 +435,7 @@ void CB3PlayerCar::Release()
     m_watching = false;
 }
 
-// What 0x18C6F0 reads of the model: the claimed audio voice, the car id and the slot.
+// What PrepareSound uses of the racer: the claimed engine voice, the car's id and the racer's slot.
 struct CVoiceHolderView
 {
     char          pad00[0x1924];
@@ -513,8 +514,8 @@ struct CSlot4View
 };
 
 // FUNCTION: 0x0018c820
-// Puts the car back on the road after a crash (0x18C940), resets the AI driver if it has the car, and tells the
-// player's flow and HUD.
+// The crash is over: puts the car back on the road (0x18C940), resets the AI driver if it has the car, and tells the
+// player's camera and HUD.
 void CB3PlayerCar::StopCrashing()
 {
     CLocalSlotView *MATCH_VOLATILE slot;   // MATCH_VOLATILE: not used afterwards, but must stay
@@ -522,7 +523,7 @@ void CB3PlayerCar::StopCrashing()
         slot = (CLocalSlotView *)&g_localSlotA + m_playerIndex;
     else
         slot = 0;
-    // The byte at 0x73A19A (CRaceState +0x16, no name yet), not pointToPoint (+0x14).
+    // The byte at 0x73A19A is g_raceState.roadDirection, not pointToPoint.
     ResetCarInAILanes(this, *((bool *)&g_raceState + 0x16));
     if (((CSlot4View *)this)->m_aiControlled) {
         CB3AICar *ai = (CB3AICar *)this;
@@ -558,8 +559,10 @@ extern void __stdcall RepositionCarInLane(CB3PlayerCar *self);     // 0x18E3E0
 static __forceinline void PlaceAtFreeNode(CB3PlayerCar *self) { RepositionCarInLane(self); }
 
 // FUNCTION: 0x0018c940
-// The respawn placement after a crash. Walks the racer's road position to the end of the chain of linked segments in the
-// travel direction, then searches (wrapping on a looped track) from there for the first free node and puts the car there.
+// Puts the car back on the road after a crash. The road has several lanes side by side, each a segment whose nodes link to
+// the next lane on either side: goes over to the last lane on one side, then looks for the first lane back from there where
+// a car may stand and no other racer is (FindFreeRoadNode); if there is none, the same one node further on, and so on.
+// `pointToPoint` is really g_raceState.roadDirection and picks the side.
 // The same code as CB3AICar::PutBackOnRoad (0x1709F0, ai/b3aicar.cpp); keep the two alike.
 void __stdcall ResetCarInAILanes(CB3PlayerCar *self, bool pointToPoint)
 {
@@ -618,9 +621,9 @@ int CB3PlayerCar::GetSlice()
     return m_slice;
 }
 
-// ---- racer accessors ----
-
 // FUNCTION: 0x0018caf0
+// The track section that a local player sees: its car's, or while it watches others (m_watching) the one where its race ended
+// or, in a crash scene, where its camera is.
 int RacerSection(CRacer *racer)
 {
     CRacerView *r = (CRacerView *)racer;
@@ -634,6 +637,7 @@ int RacerSection(CRacer *racer)
 }
 
 // FUNCTION: 0x0018cb60
+// Hands a local player's car to the AI, or back to the player.
 void SetAIControlled(CB3AICar *self, bool on)
 {
     CModelView *v = (CModelView *)self;
@@ -652,9 +656,10 @@ void SetAIControlled(CB3AICar *self, bool on)
         car->m_powerslide = 0;
 }
 
-// Carves the world-stream copy out of a locked block with a bump allocator (limit/cursor/alignment in a local
-// CFeStreamBuffer-shaped record): the matrix table, the byte table, the per-section pointer tables and the
-// run-length entry lists copied from g_streamIndex. Returns false only when the lock can't be taken.
+// ---- the table of the track's props (0x18CBC0) ----
+// The game's own copy of the track's props (lamp posts, signs ...), which it changes as they are knocked over: the table
+// SCrashPropTable (debug/entitymgr.h), called SStreamCopy here. Its arrays are carved out of one block of memory by the
+// allocator SStreamArena, a CFeStreamBuffer.
 extern CFeStreamBuffer *g_memHookOwner;    // 0x004A1ED8
 struct SStreamArena
 {
@@ -710,7 +715,7 @@ struct SStreamArena
         }
     }
 };
-struct SStreamRun { unsigned short value; unsigned char index; unsigned char zero; };
+struct SStreamRun { unsigned short value; unsigned char index; unsigned char zero; };     // SCrashProp: matrix, type, state
 struct SStreamCopy
 {
     unsigned     base;                  // +0x00 the locked block's address (TryAcquire's value)
@@ -720,10 +725,11 @@ struct SStreamCopy
     unsigned short m_numMatrices;                // +0x10
     unsigned char  m_numKinds;                // +0x12
     char         pad13;
-    unsigned char **counts;             // +0x14 [section] -> byte table
-    SStreamRun ***lists;                // +0x18 [section] -> [byte] -> entries
-    int          m_1c[0x20];            // +0x1C
+    unsigned char **counts;             // +0x14 [section][type] number of props
+    SStreamRun ***lists;                // +0x18 [section][type] -> props
+    int          m_1c[0x20];            // +0x1C the props that are loose, none yet
 };
+// The same tables in the track's file.
 struct SStreamIndexView
 {
     char            pad00[0x36];
@@ -738,7 +744,8 @@ struct SStreamIndexView
     short           m_numSections;               // +0x54
 };
 // FUNCTION: 0x0018cbc0
-// Makes the world-stream copy described above SStreamArena. In the original `a` is a CFeStreamBuffer (app/feloadtask.h)
+// Fills the table of props from the track's (g_streamIndex), all standing. False only if there is no memory block yet; if
+// the block is too small it gives up and still returns true. In the original `a` is a CFeStreamBuffer (app/feloadtask.h)
 // whose destructor releases it again; here those second calls are written out by hand.
 bool CopyWorldStreamIndex(SStreamCopy *self)
 {
@@ -821,7 +828,8 @@ out:
 }
 
 // FUNCTION: 0x0018d020
-// Clears the model's state before a new load. The loop over the two entries at +0x133C must stay a loop.
+// The racer's state before its first car is loaded: no car, no engine voice, no hits, no gates.
+// The loop over the two entries at +0x133C must stay a loop.
 void ResetModelState(CB3AICar *self)
 {
     CModelFlat *m = (CModelFlat *)self;
@@ -851,29 +859,29 @@ void ResetModelState(CB3AICar *self)
     m->m_197c = 0;
     m->m_loadStep = 1;
 }
-// The session's mode object (g_session+0x1B8): only slot 60 (+0xF0) is called here, with the model slot.
+// The rules of the game mode (g_session+0x1B8): only slot 60 (+0xF0) is called here, which gives a racer's place on the grid.
 class CSessionSlotMap
 {
 public:
     virtual void Construct(); virtual void Prepare(); virtual void Update(); virtual void UpdateCameras(); virtual void Release(); virtual void Destruct(); virtual void StartLoadingTrack(); virtual void OnQuit(); virtual void HasStageFinished(); virtual void StartReplay(); virtual void GetHUDType(); virtual void GetRacePositionType(); virtual void GetResultsPageType(); virtual void GetTitleType(); virtual void GetAIMode(); virtual void GetCheckpointMarkerFlags(); virtual void GetScoreModeFlags(); virtual void GetResultsPageString(); virtual void OnCrashStart(); virtual void OnPreCrashReset(); virtual void OnPostCrashReset(); virtual void OnNonFatalCollision(); virtual void OnPropHit(); virtual void OnTakedown(); virtual void OnBoostStart(); virtual void OnRaceCarCollision(); virtual void OnRaceCarStartNewLap(); virtual void OnWorldPrepared(); virtual void UpdateLoading(); virtual void OnPlayerCarDeath(); virtual void OnNetworkCarDeath(); virtual void OnRaceCarFinished(); virtual void OnGameOwnerChanged(); virtual void ClearUpCrash(); virtual void PlayerCarShouldResetAtFrontOfPack(); virtual void CarsBecomeFragileAfterBeingSlammed(); virtual void GetOfflineGameModeType(); virtual void GetOnlineGameModeType(); virtual void IsTurnBased(); virtual void IsCooperative(); virtual void IsCrashBattle(); virtual void IsCrashIntroPlaying(); virtual void UseCrashBattleScoring(); virtual void GetBoostEarnScale(); virtual void IsRoadRage(); virtual void IsCrashType(); virtual void CanRestart(); virtual void DisplayDollarValuesAboveTraffic(); virtual void DoAfterTouchNotSlowMo(); virtual void SetGameModeStatusMessageDelivered(); virtual void SetGameModeStatusMessageArrived(); virtual void LeaveLobby(); virtual void AllowRestartButton(); virtual void CanEndEarly(); virtual void SetFirstResultsPageContinuePressed(); virtual void SetSecondResultsPageContinuePressed(); virtual void IsUsingTakedownCamera(); virtual void GetGameModeScore(); virtual void GetTotalScore(); virtual void IncrementTotalScore();
     virtual int MapSlot(int slot);          // slot 60 (+0xF0)
 };
-// g_session itself: slot 6 (+0x18) returns a value the loader stores at +0x1394.
+// g_session itself, for its slot 6 (+0x18).
 class CSessionHandle
 {
 public:
     virtual void Reset(); virtual void Start(); virtual void Update(); virtual void Render(); virtual void Stop(); virtual void IsFinished();
     virtual int  GetLapCount();
 };
-// The loaded .bgv model data at +0x50 (the value CLock::TryAcquire returns).
+// The loaded .bgv file at +0x50 (SCarPartModel, physics/cardamage.h). The value CLock::TryAcquire returns.
 struct CBgvData
 {
     char          pad00[0x0C];
-    signed char   m_numParts;                     // +0x0C number of matrices copied to +0x210
-    signed char   m_numWheels;                     // +0x0D number copied to +0x90 (and of scaled values at +0x1C)
+    signed char   m_numParts;                     // +0x0C
+    signed char   m_numWheels;                     // +0x0D
     char          pad0e[0x18 - 0x0E];
-    float         m_wheelScale;                     // +0x18 scale
-    float         m_wheelRadius[1];                  // +0x1C values
+    float         m_wheelScale;                     // +0x18 factor on the wheels' radius
+    float         m_wheelRadius[1];                  // +0x1C one per wheel
     char          pad20[0x60 - 0x20];
     CBgvData     *m_colourTexture;                     // +0x60
     char          pad64[0x69 - 0x64];
@@ -882,7 +890,9 @@ struct CBgvData
     CMatrix       m_wheelRest[6];                 // +0xB80
     CMatrix       m_partBase[6];                 // +0xD00
 };
-// What 0x18D0E0 touches of the model object. The offsets are the game's; the object is a CB3NetworkCar.
+// The racer as Prepare (0x18D0E0) sets it. The offsets are the game's. From +0x10 a SCarDefinition, from +0x90 a SCarDamage
+// (physics/cardamage.h). The "lights" are its gates: m_brakeLights = CRaceProgress::startGate, m_rearLights = lapGate,
+// m_numIndicators and m_indicators = numGates and gates; m_lightSet says which of the two start and lap gates are its own.
 struct CBgvModelView
 {
     void             *vptr;                 // +0x00
@@ -969,8 +979,12 @@ static __forceinline void ModelVehiclePath(const CgsID *id, char *path)
 }
 #pragma inline_depth(0)                 // the game calls GetAltValue (0x18C260) out of line
 // FUNCTION: 0x0018d0e0
-// Loads the car's model, one step per call: finds the lights and the model slot, starts loading the .bgv file, waits
-// for it, then sets every field of the racer to its start value. Returns false until it is done (then PrepareSound's result).
+// Loads the car's model, one step per call. Returns false until it is done (then PrepareSound's result):
+// - 1, 24: finds the racer's place on the grid, its gates and the number of laps;
+// - 2: gets the memory and starts loading the .bgv file;
+// - 3: waits for it and turns its offsets into pointers;
+// - 23: sets the car to undamaged and every field of the racer to its start value, finds its place on the road, and makes
+//   the racer's score ready.
 // The base class's own slot 0; the overrides 0x18C2C0 and 0x1706A0 call it. The matrix rows are copied one by one
 // because CMatrix::operator= would become a call here.
 bool CB3RaceCar::Prepare()
@@ -1065,7 +1079,7 @@ bool CB3RaceCar::Prepare()
             ff[i] = 0.0f;
         if (v->m_paint >= v->m_model->m_colourTexture->m_numColours)
             v->m_paint = v->m_paint % v->m_model->m_colourTexture->m_numColours;
-        // Sets up the part effects (v+0x390) from the car's definition (v+0x10; its +0x40 is m_model) and damage (v+0x90).
+        // Sets up the damage solver (v+0x390) from the car's definition (v+0x10; its +0x40 is m_model) and damage (v+0x90).
 #pragma inline_depth(1)                 // for this statement only
         PartFxSetup((SCarPartFx *)v->m_partEffects, (SCarDefinition *)def, (SCarDamage *)v->m_wheelMatrices);
 #pragma inline_depth(0)
@@ -1141,7 +1155,7 @@ bool CB3RaceCar::Prepare()
         v->m_framesOffRoad = 0;
         v->m_speedSample = 0;
         v->m_speedSpread = 0.0f; v->m_speedSample0 = 0.0f; v->m_speedSample1 = 0.0f; v->m_speedSample2 = 0.0f; v->m_speedSample3 = 0.0f;
-        if (g_raceState.trackIdHi | g_raceState.trackIdLo) {    // trackIdHi must stay first
+        if (g_raceState.trackIdHi | g_raceState.trackIdLo) {    // a track is loaded; trackIdHi must stay first
             ((CB3Score *)&((CRacer *)v)->progress)->Prepare(v->m_slot);
             if (!g_raceOver)
                 ((CB3FinishedScore *)&((CRacer *)v)->progress.finalScore)->Prepare((short)(unsigned)v->m_slot);
@@ -1159,11 +1173,11 @@ bool CB3RaceCar::Prepare()
 }
 #pragma inline_depth()
 
-// ---- 0x18E710: speed history of a model (four samples) and the spread between its fastest and slowest ----
+// What UpdateSpeedSpread (0x18E710) uses of the racer.
 struct CModelSpeedView
 {
     char  pad0000[0x40];
-    CVec4 m_velocity;                   // +0x40
+    CVec4 m_velocity;                   // +0x40 no velocity: the car's position (CRacer::Position)
     char  pad0050[0x1908 - 0x50];
     int   m_head;                       // +0x1908 index of the next sample
     float m_spread;                     // +0x190C max - min of the samples
@@ -1180,9 +1194,11 @@ static __forceinline void VmNormaliseOutOfLine(CVec4 &v) { v.Normalise(); }
 void UpdateSpeedSpread(CModelSpeedView *m);
 void __stdcall UpdateRacerGaps(CRacer *me);
 // FUNCTION: 0x0018d790
-// The per-frame update every racer shares: follows the car along the road graph (segment, node and direction), puts a
-// car that has left the road back on it, notes the end of a point-to-point race, and refreshes the gaps to the other
-// racers and the speed spread.
+// The per-frame update every racer shares:
+// - finds the car's place on the road (segment, node, lane, direction, oncoming lane or not);
+// - when there is no road at all, puts the car back, except a network player's, and ends its crash if it had one;
+// - in a point-to-point race, takes a racer that has finished out of play at the end of the road;
+// - refreshes the gaps to the other racers and the speed spread.
 void CB3RaceCar::Update()
 {
     CModelSlot1 *m = (CModelSlot1 *)this;
@@ -1249,11 +1265,11 @@ void CB3RaceCar::Update()
     }
 }
 
-// What 0x18DD20 clears on the model object.
+// What Release (0x18DD20) clears in the racer; the "lights" are its gates, see CBgvModelView.
 struct CModelResetView
 {
     char              pad0000[0x50];
-    int               m_model;                         // +0x50 set while the part effects are live
+    int               m_model;                         // +0x50 the car's model file, 0 = none
     char              pad54[0x1360 - 0x54];
     int               m_brakeLights, m_rearLights;               // +0x1360
     char              pad1368[0x13B0 - 0x1368];
@@ -1270,31 +1286,33 @@ struct CModelResetView
     signed char       m_slot;                       // +0x19BC
 };
 
-// What 0x18DA00 reads and writes of the model object (and of the object at +0x1198, which has the same layout).
+// What UpdateWobble (0x18DA00) uses of the racer. "Replay" in these names is wrong: it is where the car is drawn while a slam
+// shakes it, a little off its real place.
 struct CModelShakeSrc { char pad00[0x50]; float pad50; };
 struct CModelShakeView
 {
     char    pad00[0x10];
-    CMatrix m_matrix;                       // +0x10 placement
-    CModelShakeSrc *m_model;               // +0x50 (its +0xE88 is the pivot height)
-    float   m_rollSin, m_rollCos, m_pitchSin, m_pitchCos;     // +0x54 sin/cos pairs of the two wobbles
+    CMatrix m_matrix;                       // +0x10 where the car is
+    CModelShakeSrc *m_model;               // +0x50 (its +0xE88 is the z of the car's front)
+    float   m_rollSin, m_rollCos, m_pitchSin, m_pitchCos;     // +0x54 tilt of the body, two sin/cos pairs
     char    pad64[0x10DC - 0x64];
-    float   m_time;                     // +0x10DC
+    float   m_time;                     // +0x10DC race time
     char    pad10E0[0x1198 - 0x10E0];
-    CModelShakeView *m_self;            // +0x1198 the model it follows
+    CModelShakeView *m_self;            // +0x1198 the racer itself
     char    pad119C[0x158C - 0x119C];
-    float   m_lastKickTime;                     // +0x158C
+    float   m_lastKickTime;                     // +0x158C CRaceProgress::slamTime, the last slam given
     char    pad1590[0x1598 - 0x1590];
-    float   m_lastHitTime;                     // +0x1598
-    char    m_wobbleKind;                     // +0x159C wobble kind (0 = body roll, 1 = pitch kick)
+    float   m_lastHitTime;                     // +0x1598 slammedTime, the last one taken
+    char    m_wobbleKind;                     // +0x159C the last slam, given or taken, was 0 = from the side, 1 = a shunt
     char    pad159D[0x1920 - 0x159D];
-    int     m_kind;                     // +0x1920
+    int     m_kind;                     // +0x1920 ERacerKind
     char    pad1924[0x1930 - 0x1924];
-    CMatrix m_replayMatrix;                     // +0x1930 replay placement (row 3 = +0x1960)
+    CMatrix m_replayMatrix;                     // +0x1930 where the car is drawn (row 3 = +0x1960)
     char    pad1970[0x19AB - 0x1970];
     bool    m_atReplayPlace;                     // +0x19AB
 };
-// The model-wobble constants (.data 0x3F7368-0x3F7384); must not be const.
+// How long (Dur, seconds), how far (Amp, degrees) and how fast (Spin, degrees a second) UpdateWobble shakes the car: the first
+// five after a slam taken, the rest after a shunt given (.data 0x3F7368-0x3F7384). Must not be const.
 static float kShakeDur = 1.25f;         // 0x3F7368
 static float kShakeAmpA = 7.5f;         // 0x3F736C
 static float kShakeAmpB = 15.0f;        // 0x3F7370
@@ -1304,8 +1322,8 @@ static float kShakeDurB = 0.75f;        // 0x3F737C
 static float kShakeAmpD = 10.0f;        // 0x3F7380
 static float kShakeSpinB = 720.0f;      // 0x3F7384
 
-// The mark-window test of CRaceProgress::TimeSinceMarkA (0x198190) and its siblings, expanded: true while the
-// racer's race time is within `margin` of `mark` (a negative mark = unset). Like those members it must go through the
+// CRaceProgress::TimeSinceMarkA (0x198190) and its siblings, written out: true while no more than `margin` seconds have passed
+// since `mark` (negative = never). Like those members it must go through the
 // `racer` pointer at every use.
 static __forceinline bool ShakeMarkWithin(CRaceProgress *q, float CRaceProgress::*mark, float margin)
 {
@@ -1316,8 +1334,10 @@ static __forceinline bool ShakeMarkWithin(CRaceProgress *q, float CRaceProgress:
     return true;
 }
 
-// Replay model wobble: for a short window after the follow-time mark, tilts the replay placement about
-// the pivot and stores the sin/cos pair of the wobble angle (m_rollSin/m_rollCos for kind 0, m_pitchSin/m_pitchCos for kind 1).
+// Shakes the drawn car after a slam, dying away; the car itself does not move. A car slammed from the side swings about the
+// vertical at its front end (m_replayMatrix, by less for the player's own car) and rolls; one that has shunted another
+// nods. For the roll and the nod the angle w, up to 7.5 and 10, goes into Sin and Cos as radians, and DrawModel sets
+// both back to none before it draws, so only the swing is seen.
 // FUNCTION: 0x0018da00
 void UpdateWobble(void *racer)
 {
@@ -1367,8 +1387,8 @@ void UpdateWobble(void *racer)
 }
 
 // FUNCTION: 0x0018dd20
-// Unloads the model: cancels a load that still runs, stops the engine voice, frees the model's slot and its part
-// effects. The base class's own slot 2 (vehicle/modelbase.h).
+// Unloads the model: cancels a load that still runs, stops the engine voice, frees the model's memory and resets the
+// damage. The base class's own slot 2 (vehicle/modelbase.h).
 void CB3RaceCar::Release()
 {
     {
@@ -1400,7 +1420,7 @@ void CB3RaceCar::Release()
             }
             v->m_model = 0;
         }
-        if (g_raceState.trackIdHi | g_raceState.trackIdLo) {     // trackIdHi must stay first
+        if (g_raceState.trackIdHi | g_raceState.trackIdLo) {     // a track is loaded; trackIdHi must stay first
             v->m_brakeLights = 0;
             v->m_rearLights = 0;
             {
@@ -1414,25 +1434,25 @@ void CB3RaceCar::Release()
     }
 }
 
-// What 0x18DE00 reads and rewrites of the model object.
+// What DrawModel (0x18DE00) uses of the racer.
 struct CModelDrawView
 {
     char    pad00[0x10];
-    CMatrix m_matrix;                       // +0x10 placement (row 3 = position at +0x40)
+    CMatrix m_matrix;                       // +0x10 where the car is (row 3 = position at +0x40)
     char    pad50[0x54 - 0x50];
     float   m_rollSin, m_rollCos, m_pitchSin, m_pitchCos;     // +0x54 (reset to 0, 1, 0, 1)
     char    pad64[0x90 - 0x64];
-    char    m_wheelMatrices[1];                    // +0x90 (a block handed to the draw routine)
+    char    m_wheelMatrices[1];                    // +0x90 the car's damage, SCarDamage
     char    pad91[0x18F8 - 0x91];
     bool    m_visible;                     // +0x18F8 drawn at all
     char    pad18F9[1];
-    bool    m_crashing;                     // +0x18FA no corona/effects pass
+    bool    m_crashing;                     // +0x18FA then its effects are not updated here
     char    pad18FB[0x18FE - 0x18FB];
     bool    m_keepBlur;                     // +0x18FE keep the blur flag set across the draw
     char    pad18FF[0x1930 - 0x18FF];
-    CMatrix m_replayMatrix;                     // +0x1930 replay placement
+    CMatrix m_replayMatrix;                     // +0x1930 where to draw it while a slam shakes it (UpdateWobble)
     char    pad1970[0x19AB - 0x1970];
-    bool    m_atReplayPlace;                     // +0x19AB draw at the replay placement
+    bool    m_atReplayPlace;                     // +0x19AB draw it there
 };
 // The draw block at 0x4D6C90; its byte at +0x18 (0x4D6CA8) is the blur flag.
 struct CModelBlurState
@@ -1534,9 +1554,9 @@ void CB3NetworkCar::StopCrashing()
     d->m_stoppedCrashing = true;
 }
 
-// ---- retiring a racer ----
-
 // FUNCTION: 0x0018e050
+// The race is over for this racer, for `reason` (EFinishReason): tells the game mode, remembers where it was on the track, and
+// keeps a copy of its score; one that crossed the line gets the next rank.
 void CRacer::Retire(int reason)
 {
     CONV_STACK(reason);     // ONLY-MATCHING: keeps the parameter on the stack
@@ -1573,8 +1593,9 @@ static __forceinline float RacerDistance(CRacer *racer)
 }
 
 // FUNCTION: 0x0018e0e0
-// Rubber-band gap of a racer: stores the distance to every other racer; the biggest 0.005-scaled lead of an
-// AI-controlled racer (or of a racer in last place) becomes the bonus of its boost bar, capped at 8.
+// Stores how far along the track every other racer is ahead of `me`. A racer that is behind also earns more boost: the bonus
+// of its boost bar is 0.005 for each metre behind the leading network player, or behind an AI racer that is itself in last
+// place; at most 8.
 void __stdcall UpdateRacerGaps(CRacer *me)
 {
     float best = 0.0f;
@@ -1642,9 +1663,10 @@ bool __stdcall IsRoadPlaceFree(CRacer *self, int id, short stamp)
 }
 
 // FUNCTION: 0x0018e2f0 ?FindFreeRoadNode@CRoadSeg@@QAE_NHPAUCRacer@@_NPAPAU1@PAG@Z
-// Walks along the road from `node` to the first place where a car may be put back (by the node's flags) and no other
-// racer is. In the loop every node is read through Node(n); no local for the node array. Must stay `inline`; probably
-// it was written in the class in a header.
+// Goes from lane to lane across the road, starting beside `node`, to the first where a car may be put back (by the node's
+// flags) and no other racer is. False if there is none.
+// In the loop every node is read through Node(n); no local for the node array. Must stay `inline`;
+// probably it was written in the class in a header.
 inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadSeg **outSeg,
                                 unsigned short *outNode)
 {
@@ -1675,8 +1697,7 @@ inline bool CRoadSeg::FindFreeRoadNode(int node, CRacer *self, bool flag, CRoadS
     return found;
 }
 
-// 0x18E3E0: places the car on the road point between the model's road node and the next one,
-// facing along the road, and normalises its matrix. Callers 0x170B0B, 0x170B1D (AI driver) and 0x18CA47, 0x18CA59 (0x18C940).
+// What RepositionCarInLane (0x18E3E0) uses of the racer. Callers 0x170B0B, 0x170B1D (AI driver) and 0x18CA47, 0x18CA59 (0x18C940).
 struct CModelTrackView
 {
     char            pad0000[0x18C4];
@@ -1702,6 +1723,8 @@ static __forceinline CMatrix UprightBasis(const CVec4 &dir)
 }
 
 // FUNCTION: 0x0018e3e0
+// Puts the car at the racer's place on the road (segment, node, progress), facing along it. The node's flags say where across the
+// lane: at a fifth, four fifths or the middle.
 void __stdcall RepositionCarInLane(CB3PlayerCar *self)
 {
     CModelTrackView *m = (CModelTrackView *)self;
@@ -1767,7 +1790,8 @@ void CB3NetworkCar::OnSetActive(bool restart)
 }
 
 // FUNCTION: 0x0018e710
-// Stores this frame's speed over the oldest of the four samples and works out the spread again.
+// Was meant to keep the last four speeds and the difference between the highest and the lowest. But it takes the length of
+// the car's position, not of its velocity, so the spread is only roughly how far the car moved in four frames.
 void UpdateSpeedSpread(CModelSpeedView *m)
 {
     m->m_samples[m->m_head] = m->m_velocity.Length();
