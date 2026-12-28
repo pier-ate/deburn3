@@ -21,8 +21,8 @@
   },
   "Game data": {
    "copied": 128810,
-   "done": 466332,
-   "other": 60
+   "done": 466320,
+   "other": 72
   },
   "Graphics libraries": {
    "libdone": 77584
@@ -63,15 +63,15 @@
    "todo": 140
   }
  },
- "placed_by_tool": 434164,
+ "placed_by_tool": 434152,
  "redirected_operands": 46,
  "sha1_equal": true,
  "size": 4308992,
  "states": {
   "copied": 271291,
-  "done": 3121266,
+  "done": 3121254,
   "libdone": 875494,
-  "other": 40789,
+  "other": 40801,
   "todo": 152,
   "wrong": 0
  }
