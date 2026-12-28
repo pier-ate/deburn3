@@ -103,8 +103,8 @@ static __forceinline CNetPlayer *MsgPlayer(CNetSession *session, int id)
 void HandleConnectStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
 {
     CNetPlayer *player = MsgPlayer(&g_netSession, msg->ack);
-    if (player && player->m_lookupState == 2) {
-        player->m_lookupState = 3;
+    if (player && player->m_natState == 2) {
+        player->m_natState = 3;
         player->m_live = true;
     }
 }
@@ -564,7 +564,7 @@ void CNetPlayer::Construct(int owner, int value)
 {
     m_inGame = 0;
     Reset(owner);
-    m_joinPeer = value;
+    m_headset = value;
     InitSnapState((SNetPlayerSnapView *)this);
     ResetBoundsAndMsg(&m_carMsgIn);
     m_resultMsg.Reset();
@@ -574,13 +574,13 @@ void CNetPlayer::Construct(int owner, int value)
     m_pingMsgIn.Reset();
     m_pongMsg.Reset();
     m_pongMsgIn.Reset();
-    m_msg11.Reset();
-    m_msg11In.Reset();
+    m_voiceStateMsg.Reset();
+    m_voiceStateMsgIn.Reset();
     m_peersMsg.Reset();
-    m_tickMsg.Reset();
-    m_voteMsg.Reset();
-    m_orderMsg.Reset();
-    m_gridMsg.Reset();
+    m_keepAliveMsg.Reset();
+    m_keepAliveMsgIn.Reset();
+    m_newHostMsg.Reset();
+    m_newHostMsgIn.Reset();
     m_snapHeaderMsg.Reset();
     m_snapHeaderMsgIn.Reset();
     m_snapChunkMsg.Reset();
@@ -736,12 +736,12 @@ bool CB3NetworkPlayer::Prepare(const char *addr, int a28, int a4, int playerId, 
     self->RegisterMessages();
     self->m_race = race;
     self->m_car = 0;
-    self->m_lookupState = 0;
+    self->m_natState = 0;
     self->m_inGame = 0;
     // Three {ids[8] = -1, states[8] = 5} tables: ours, ours as last sent, the player's.
     int *t0 = self->m_peerIds;
     int *t1 = self->m_sentPeerIds;
-    int *t2 = self->m_blockA;
+    int *t2 = self->m_receivedPeerIds;
     for (int i = 0; i < 8; i++) {
         t0[i] = -1;
         t1[i] = -1;
@@ -765,7 +765,7 @@ bool CB3NetworkPlayer::Prepare(const char *addr, int a28, int a4, int playerId, 
     g_netComms.m_voicePeers[g_netComms.m_numVoicePeers].addr[0] = 0;
     g_netComms.m_numVoicePeers++;
     for (int slot = 0; slot < self->m_numMsgSlots; slot++)
-        if (self->m_inSlots[slot].state == 6)
+        if (self->m_inSlots[slot].type == 6)
             goto haveSlot;
     RegisterMessageType(self, 6, &self->m_connectMsg, 0, 0x10, (int)NullFunction, (int)HandleConnectStamp, (int)&g_netSession);
 haveSlot:
@@ -974,11 +974,11 @@ void CNetPlayer::CheckForNewMessages(unsigned short id)
 }
 
 // Receive handlers installed by RegisterMessages (src/net/snapshothandlers.cpp, sessionslots.cpp).
-struct CNetMsgBlocks;
+struct CNetMsgNATData;
 struct CNetMsgData;
 struct CNetMsgPeers;
 void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session);
-void HandleBlocks(CNetMsgBlocks *msg, int unused, CNetSession *session);
+void NATDataMessageArrivedCallback(CNetMsgNATData *msg, int unused, CNetSession *session);
 void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
 void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session);
 void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session);
@@ -992,10 +992,10 @@ void HandlePlayerResult(CNetMsgJoin *msg, int unused, CNetSession *session);    
 // Installs the player's in/out message slot pairs (id, size, handlers) in the original's order.
 void CNetPlayer::RegisterMessages()
 {
-    void *joinPeer = (void *)m_joinPeer;
+    void *joinPeer = (void *)m_headset;
     if (joinPeer) {
-        RegisterMessageType(this, 3, &m_joinMsg, 0, 0x20, (int)JoinPacketCallback, 0, (int)joinPeer);
-        RegisterMessageType(this, 2, &m_joinInfoMsg, &m_joinInfoMsgIn, 0x70, 0, 0, 0);
+        RegisterMessageType(this, 3, &m_talkControlMsg, 0, 0x20, (int)HeadsetControlMessageArrivedCallback, 0, (int)joinPeer);
+        RegisterMessageType(this, 2, &m_voiceMsg, &m_voiceMsgIn, 0x70, 0, 0, 0);
     }
     RegisterMessageType(this, 8, &m_carMsg, &m_carMsgIn, 0x240, 0, 0, 0);
     RegisterMessageType(this, 0xb, &m_startMsg, 0, 0x38, (int)HandleStartCountdown, 0, (int)&g_netSession);
@@ -1003,10 +1003,10 @@ void CNetPlayer::RegisterMessages()
     RegisterMessageType(this, 0xc, &m_resultMsg, 0, 0x48, (int)HandlePlayerResult, 0, (int)&g_netSession);
     RegisterMessageType(this, 0xd, &m_pingMsg, &m_pingMsgIn, 0x14, 0, 0, 0);
     RegisterMessageType(this, 0xe, &m_pongMsg, &m_pongMsgIn, 0x14, 0, 0, 0);
-    RegisterMessageType(this, 9, &m_peersMsg, 0, 0x50, (int)HandleBlocks, 0, (int)&g_netSession);
-    RegisterMessageType(this, 0x11, &m_msg11, &m_msg11In, 0x14, 0, 0, 0);
-    RegisterMessageType(this, 0xf, &m_tickMsg, &m_voteMsg, 0x14, 0, 0, 0);
-    RegisterMessageType(this, 0x10, &m_orderMsg, &m_gridMsg, 0x34, 0, 0, 0);
+    RegisterMessageType(this, 9, &m_peersMsg, 0, 0x50, (int)NATDataMessageArrivedCallback, 0, (int)&g_netSession);
+    RegisterMessageType(this, 0x11, &m_voiceStateMsg, &m_voiceStateMsgIn, 0x14, 0, 0, 0);
+    RegisterMessageType(this, 0xf, &m_keepAliveMsg, &m_keepAliveMsgIn, 0x14, 0, 0, 0);
+    RegisterMessageType(this, 0x10, &m_newHostMsg, &m_newHostMsgIn, 0x34, 0, 0, 0);
     RegisterMessageType(this, 0x12, &m_snapHeaderMsg, 0, 0x70, (int)HandleSnapHeader, (int)HandleMark, (int)&g_netSession);
     RegisterMessageType(this, 0x13, &m_snapChunkMsg, 0, 0x400, (int)HandleSnapBlock, (int)HandleStamp, (int)&g_netSession);
     RegisterMessageType(this, 0x14, &m_modeMsg, 0, 0x14, (int)HandleModeValue, (int)HandleModeStamp, (int)&g_netSession);
@@ -1968,7 +1968,7 @@ void __fastcall SendPlayerList(int unused, CNetPlayer *p)
         CNetPlayer *pl = g_netSession.m_players[i];
         if (pl) {
             v->list.ids[i] = pl->id;
-            v->list.states[i] = pl->m_lookupState;
+            v->list.states[i] = pl->m_natState;
         }
     }
     for (int i = 0; i < 8; i++) {
@@ -1977,7 +1977,7 @@ void __fastcall SendPlayerList(int unused, CNetPlayer *p)
     }
     return;
 changed:
-    if (!(v->msg.flags & NETMSG_PENDING) && p->m_lookupState == 3) {
+    if (!(v->msg.flags & NETMSG_PENDING) && p->m_natState == 3) {
         // The copy must count in bytes. ids stand 32 bytes in front of states in both tables.
         for (int k = 0; k < 32; k += 4) {
             *(int *)((char *)v->msg.ids + k) = *(const int *)((const char *)states + k - 32);
@@ -2005,7 +2005,7 @@ changed:
 static __forceinline void CheckPeerAcked(CNetPlayer *p, int id, bool &ok)
 {
     for (int k = 0; k < NET_MAX_PLAYERS; k++)
-        if (p->m_blockA[k] == id && p->m_blockB[k] == 3)
+        if (p->m_receivedPeerIds[k] == id && p->m_receivedPeerStates[k] == 3)
             return;
     ok = false;
 }
@@ -2178,7 +2178,7 @@ void ClearPlayerLive(CNetPlayer *p)
         unsigned char *b = (unsigned char *)&p->m_live;
         if (*b) {
             *b = 0;
-            p->m_lookupState = 0;
+            p->m_natState = 0;
         }
     }
 }

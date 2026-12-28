@@ -15,8 +15,8 @@ extern int s_xvoiceCfgB;   // PORT 0x0041D28C
 extern int s_xvoiceCfgC;   // PORT 0x0041D290
 
 extern "C" {
-// PORT 0x002423E0 XVoiceFunc_2423E0
-void XVoiceFunc_2423E0(int a, int b, int c)
+// PORT 0x002423E0 VoipSetEffects
+void VoipSetEffects(int a, int b, int c)
 {
     s_xvoiceCfgA = a;
     s_xvoiceCfgB = b;
@@ -53,7 +53,7 @@ int LobbyRequestGetId(void *request) { return request ? *(int *)((char *)request
 void *LobbyApiGetInfo(LobbyApiT *api, int tag) { return LobbyApiGetRecord(api, tag); }
 // PORT 0x0021B0A0 LobbyApiDestroySession = LobbySessionDestroy
 void LobbyApiDestroySession(LobbySessionT *session) { LobbySessionDestroy(session); }
-// PORT 0x00210D80 XlUserGetLanguage = XlUserGetName (the signed-in user's gamertag; 1 when there is one)
+// PORT 0x00210D80 XlUserGetLanguage = XlUserGetName (the state text of the friend whose invitation was accepted; 1 when there is one)
 int XlUserGetLanguage(char *buf, int size) { return XlUserGetName(buf, (unsigned)size); }
 }
 

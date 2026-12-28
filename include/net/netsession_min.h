@@ -7,7 +7,7 @@
 #include "net/netmsg.h"
 #include "cg1/lobbyclient.h"
 #include "cg1/xnetlink.h"           // CNetTransport
-#include "cg1/netpeers.h"           // SPeerLink
+#include "cg1/netpeers.h"           // CNATDataManager
 
 enum
 {
@@ -18,10 +18,10 @@ enum
 
 // The transport at the session's +0x7C is cg1/xnetlink.h's CNetTransport (CXNetLink).
 
-// Entry of a player's message tables (0x18 bytes; cg1/peerjoin.h's SJoinMsgSlot is the same).
+// Entry of a player's message tables (0x18 bytes; cg1/peerjoin.h's SHeadsetMsgSlot is the same).
 struct SNetMsgSlot
 {
-    int            state;       // +0x00 the message type, -1 = free
+    int            type;       // +0x00 the message type, -1 = free
     int            size;
     CNetMsgHeader *msg;         // +0x08
     // Of the messages that arrive only (m_outSlots); functions and argument as RegisterMessageType got them.
@@ -115,7 +115,7 @@ struct CNetPlayer
     bool         m_live;                        // +0x4B0 the other console answered; its delay is measured from now on
     char         pad4b1[7];
     SLobbyPlayerInfo m_lobbyInfo;                  // +0x4B8 what the lobby says about the player
-    int          m_lookupState;                         // +0x4F0
+    int          m_natState;                    // +0x4F0 reaching the player: 0 not begun, 1 address looked up, 2 found, 3 connected, 4 failed
     unsigned char m_gotHello;                   // +0x4F4 (set by the hello handler 0xFDB40)
     char         m_snapHeaderAcked;             // +0x4F5 the player confirmed our snapshot header
     unsigned short m_newestStamp;                       // +0x4F6 newest stamp seen (0xFFFF = none)
@@ -126,8 +126,8 @@ struct CNetPlayer
     int          m_peerStates[8];               // +0x520 and states
     int          m_sentPeerIds[8];              // +0x540 the two tables as last sent
     int          m_sentPeerStates[8];           // +0x560
-    int          m_blockA[8];                   // +0x580 (received by the two-block message)
-    int          m_blockB[8];                   // +0x5A0
+    int          m_receivedPeerIds[8];          // +0x580 the player's own two tables, by message type 9
+    int          m_receivedPeerStates[8];                   // +0x5A0
     CNetMsgHeader m_connectMsg;                 // +0x5C0 (type 6)
     float        m_connectTime;                 // +0x5D0 its payload
     unsigned char m_inGame;                        // +0x5D4
@@ -156,22 +156,22 @@ struct CNetPlayer
     SNetTimeStampMsg m_pingMsgIn;               // +0xC1C the player's time
     SNetTimeStampMsg m_pongMsg;                 // +0xC30 (type 0xE) the player's time sent back
     SNetTimeStampMsg m_pongMsgIn;               // +0xC44 our time come back
-    CNetMsgHeader m_msg11;                      // +0xC58 (type 0x11)
-    char         m_msg11Data[4];
-    CNetMsgHeader m_msg11In;                    // +0xC6C
-    char         m_msg11InData[4];
+    CNetMsgHeader m_voiceStateMsg;                      // +0xC58 (type 0x11)
+    char         m_voiceStateMsgData[4];
+    CNetMsgHeader m_voiceStateMsgIn;                    // +0xC6C
+    char         m_voiceStateMsgInData[4];
     CNetMsgHeader m_peersMsg;                   // +0xC80 (type 9) m_peerIds and m_peerStates
     char         m_peersMsgData[0x40];
-    CNetMsgHeader m_tickMsg;                    // +0xCD0 (type 0xF); payload int at +0xCE0
-    int          m_tickValue;                   // +0xCE0
-    CNetMsgHeader m_voteMsg;                    // +0xCE4 payload: a player id at +0xCF4
-    int          m_voteId;                      // +0xCF4
-    CNetMsgHeader m_orderMsg;                   // +0xCF8 (type 0x10) payload: the id list below at +0xD08
-    int          m_orderFirst;                  // +0xD08
-    int          m_orderIds[8];                 // +0xD0C
-    CNetMsgHeader m_gridMsg;                    // +0xD2C; payload: 9 ints at +0xD3C
-    int          m_gridFirst;                   // +0xD3C
-    int          m_grid[8];                     // +0xD40
+    CNetMsgHeader m_keepAliveMsg;               // +0xCD0 (type 0xF) the host is still there
+    int          m_keepAliveHostId;             // +0xCE0 its payload: the host's player id
+    CNetMsgHeader m_keepAliveMsgIn;             // +0xCE4 the same as received
+    int          m_keepAliveInHostId;           // +0xCF4
+    CNetMsgHeader m_newHostMsg;                 // +0xCF8 (type 0x10) names a new host
+    int          m_newHostId;                   // +0xD08 its payload: the new host's player id
+    int          m_newHostToldIds[8];           // +0xD0C and the players that have been told, -1 = free
+    CNetMsgHeader m_newHostMsgIn;               // +0xD2C the same as received
+    int          m_newHostInId;                 // +0xD3C
+    int          m_newHostInToldIds[8];         // +0xD40
     CNetMsgHeader m_snapHeaderMsg;              // +0xD60 (type 0x12) the snapshot's header, 0x70 bytes
     char         m_snapHeaderMsgData[0x60];
     CNetMsgHeader m_snapHeaderMsgIn;            // +0xDD0
@@ -182,14 +182,14 @@ struct CNetPlayer
     char         m_snapChunkMsgInData[0x3f0];
     CNetMsgHeader m_modeMsg;                    // +0x1640 (type 0x14) a value for the game mode
     int          m_modeMsgValue;                // +0x1650
-    int          m_joinPeer;                    // +0x1654 the voice object the join messages are for (session +0xFAC)
+    int          m_headset;                     // +0x1654 the CNetworkHeadset the talk control messages are for (session +0xFAC)
     char         pad1658[8];
-    CNetMsgHeader m_joinInfoMsg;                // +0x1660 (type 2) 0x70 bytes
-    char         m_joinInfoMsgData[0x60];
-    CNetMsgHeader m_joinInfoMsgIn;              // +0x16D0
-    char         m_joinInfoMsgInData[0x60];
-    CNetMsgHeader m_joinMsg;                    // +0x1740 (type 3) 0x20 bytes
-    char         m_joinMsgData[0x10];
+    CNetMsgHeader m_voiceMsg;                // +0x1660 (type 2) 0x70 bytes
+    char         m_voiceMsgData[0x60];
+    CNetMsgHeader m_voiceMsgIn;              // +0x16D0
+    char         m_voiceMsgInData[0x60];
+    CNetMsgHeader m_talkControlMsg;                    // +0x1740 (type 3) 0x20 bytes
+    char         m_talkControlMsgData[0x10];
     int          m_snapSendState;               // +0x1760 sending the snapshot: 0 header, 1 its ack, 2 chunk, 3 its ack, 4 done
     int          m_snapSendChunk;               // +0x1764 chunk that is being sent
     unsigned short m_snapSendClock;             // +0x1768 clock when it was sent
@@ -226,8 +226,8 @@ struct CNetPlayer
     void UnRegisterAllMessages();                         // 0x1B7380 (this=EDI)
     void ClearPendingMessages();                         // 0x1002F0 (this=ESI)
     void ResetMessages();
-    bool PostTick();                            // 0x0FC300 (this=EAX): queue the clock tick message
-    bool TakeGrid(int *first, int *grid);       // 0x0FC360 (this=EAX, grid=ECX, first=ESI)
+    bool PostHostKeepAlive();                            // 0x0FC300 (this=EAX): queues the host's keep-alive message
+    bool TakeNewHost(int *first, int *grid);       // 0x0FC360 (this=EAX, grid=ECX, first=ESI)
     void SendMessages();                         // 0x1B6E10 (this=ESI)
     void UpdateSendMessageLength(int type, int size);     // 0x1B73F0 (this=ESI, type=EDI, size on the stack, ret 4): the size of the messages of that type
     void Reset(int owner);                      // 0x1B6DB0 (this=ESI, owner=EAX): clears the record, strncpy "0.0.0.0" into +0x14
@@ -277,8 +277,8 @@ enum
 
 typedef char CheckOff_CNetPlayer_ping[offsetof(CNetPlayer, m_ping) == 0x5D8 ? 1 : -1];
 typedef char CheckOff_CNetPlayer_carMsg[offsetof(CNetPlayer, m_carMsg) == 0x6F8 ? 1 : -1];
-typedef char CheckOff_CNetPlayer_tickMsg[offsetof(CNetPlayer, m_tickMsg) == 0xCD0 ? 1 : -1];
-typedef char CheckOff_CNetPlayer_joinPeer[offsetof(CNetPlayer, m_joinPeer) == 0x1654 ? 1 : -1];
+typedef char CheckOff_CNetPlayer_keepAliveMsg[offsetof(CNetPlayer, m_keepAliveMsg) == 0xCD0 ? 1 : -1];
+typedef char CheckOff_CNetPlayer_headset[offsetof(CNetPlayer, m_headset) == 0x1654 ? 1 : -1];
 typedef char CheckOff_CNetPlayer_numPoses[offsetof(CNetPlayer, m_numTrafficPoses) == 0x4D70 ? 1 : -1];
 typedef char CheckOff_CNetPlayer_dropped[offsetof(CNetPlayer, m_dropped) == 0x4D8C ? 1 : -1];
 typedef char CheckSize_CNetPlayer[sizeof(CNetPlayer) == 0x4DB0 ? 1 : -1];
@@ -313,7 +313,7 @@ struct CNetSession
     SNetSeen       m_seen[10];                  // +0x324 the last reliable messages that came
     int            m_nextSeen;                  // +0x39C next one to be overwritten
     CNetMsgHeader  m_sessionMsgs[NET_SESSION_MSGS];   // +0x3A0, header-only messages
-    SPeerLink      m_peerLink;                  // +0x4E0
+    CNATDataManager      m_natDataManager;                  // +0x4E0
     char           m_comms[0x91b8 - 0xfac];     // +0xFAC the start of a CNetComms (g_netComms, net/netvoice.h)
     struct VoipRefT *m_voip;                    // +0x91B8 CNetComms::m_voip
     char           pad91bc[0x92a8 - 0x91bc];
@@ -345,7 +345,7 @@ struct CNetSession
     int          m_numListed;                   // +0x30D9C players the lobby has named since the list was begun
     int          m_rankOrder[NET_MAX_PLAYERS];  // +0x30DA0 player ids, sorted; -1 = empty
     int          m_lobbyHostId;                 // +0x30DC0 the host's player id in the lobby, -1 = none (g_hostPlayerId)
-    unsigned short m_keepAliveSentStamp;                     // +0x30DC4 stamp of the last tick message
+    unsigned short m_keepAliveSentStamp;                     // +0x30DC4 clock when the last keep-alive message was sent
     unsigned short m_hostHeardStamp;                     // +0x30DC6
     bool         m_restartHostTimeout;                       // +0x30DC8
     bool         m_connecting;                  // +0x30DC9 the link is being brought up (g_netConnecting)
@@ -373,9 +373,9 @@ struct CNetSession
     int          m_30E0C;                       // +0x30E0C
     char         pad30e10[8];
     int          m_30E18;                       // +0x30E18 starts at 0x3C
-    void        *m_probe;                       // +0x30E1C the block of the look-up that is running (Crt_2147A0), 0 = none
-    int          m_probePlayerId;               // +0x30E20 the player it asks about, -1 = none
-    float        m_probeTime;                   // +0x30E24 its time, for the limit of 15 seconds
+    void        *m_lookup;                       // +0x30E1C the block of the look-up that is running (SocketLookupNew), 0 = none
+    int          m_lookupPlayerId;               // +0x30E20 the player it asks about, -1 = none
+    float        m_lookupTime;                   // +0x30E24 its time, for the limit of 15 seconds
 
     void ResetMessages();
     void SortPlayerIds();
@@ -445,6 +445,6 @@ typedef char CheckOff_CNetSession_pool[offsetof(CNetSession, m_playerPool) == 0x
 typedef char CheckOff_CNetSession_slots[offsetof(CNetSession, m_slots) == 0x30800 ? 1 : -1];
 typedef char CheckOff_CNetSession_lobbyHost[offsetof(CNetSession, m_lobbyHostId) == 0x30DC0 ? 1 : -1];
 typedef char CheckOff_CNetSession_frameClock[offsetof(CNetSession, m_frameClockOffset) == 0x30DD0 ? 1 : -1];
-typedef char CheckOff_CNetSession_probeTime[offsetof(CNetSession, m_probeTime) == 0x30E24 ? 1 : -1];
+typedef char CheckOff_CNetSession_lookupTime[offsetof(CNetSession, m_lookupTime) == 0x30E24 ? 1 : -1];
 
 #endif

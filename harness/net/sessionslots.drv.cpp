@@ -16,7 +16,7 @@ int CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return 3; }
 void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
 void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);
 bool LeaveOnlineSession(int unused, CNetSession *session);
-void __cdecl Crt_2425D0(void *p);
+void __cdecl VoipShutdown(void *p);
 int LobbyEventTextId(int kind);
 int LobbyErrorTextId(int code);
 int LobbyErrorTextIdLow(int code);
@@ -59,7 +59,7 @@ char g_menuFlowStorage[0x970];
 void CBuddyClient::Destroy() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }     // this=ESI
 void CNetSession::ClearAllPlayers() { g_fp(); g_sink = m_numPlayers; g_sink = m_localPlayerId; }  // this=ESI
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_fp(); }                 // this=EAX
-void __cdecl Crt_2425D0(void *p) { CONV_STACK(p); static const void *volatile s; s = p; g_fp(); }
+void __cdecl VoipShutdown(void *p) { CONV_STACK(p); static const void *volatile s; s = p; g_fp(); }
 void CNetPlayer::ResetForGame() { g_fp(); g_sink = id; g_fp(); g_sink += id; }                  // this=ESI
 CState *CStateMachine::FindState(CgsID id)
 {

@@ -8,4 +8,4 @@ static const void *volatile g_rwUpdate, *volatile g_rwCancel;
 extern "C" void RwFileFunc_1F56A0(void *update) { g_rwUpdate = update; }  // 0x1F56A0
 extern "C" void RwFileFunc_1F56B0(void *cancel) { g_rwCancel = cancel; }  // 0x1F56B0
 extern "C" char *strncpy(char *d, const char *s, unsigned int n) { g_rwsink = s; g_rwsink = d; g_rwint = n; return d; }
-extern "C" void XVoiceFunc_2423E0(int a, int b, int c) { g_rwint = a + b + c; }  // 0x2423E0
+extern "C" void VoipSetEffects(int a, int b, int c) { g_rwint = a + b + c; }  // 0x2423E0

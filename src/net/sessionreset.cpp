@@ -24,7 +24,7 @@
 void CNetSession::ResetMessages()
 {
     m_active = false;
-    m_transport->Vfn13();
+    m_transport->ClearSendBuffer();
     for (int i = 0; i < m_numPlayers; i++) {
         if (m_players[i])
             m_players[i]->ResetMessages();

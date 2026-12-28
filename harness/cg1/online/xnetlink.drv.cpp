@@ -81,7 +81,7 @@ extern "C" __declspec(dllexport) int HarnessSession(char *session)
     g_pick();
     reinterpret_cast<CXNetLink *>(session + 0x92a8)->Reset();
     g_pick();
-    return reinterpret_cast<CXNetLink *>(session + 0x92a8)->Connect();
+    return reinterpret_cast<CXNetLink *>(session + 0x92a8)->UpInterface();
 }
 
 // 0xB3340: `push ebx; mov edi, 0x57bc28; call`.
@@ -97,12 +97,12 @@ extern "C" __declspec(dllexport) int HarnessVirtual(CXNetLink *link, int which, 
     DWORD a, b;
     void *p;
     switch (which) {
-    case 0: link->Disconnect(); break;
+    case 0: link->Release(); break;
     case 1: link->SendTo(buf, which, 0x0a000001, 1000); break;
-    case 2: return link->RecvFrom(&p, &a, &b);
-    case 8: return link->GetType(1, 2);
+    case 2: return link->ReceiveFrom(&p, &a, &b);
+    case 8: return link->Connect(1, 2);
     case 10: return link->Send(buf, 4);
-    case 11: return link->Recv(buf, 4);
+    case 11: return link->Receive(buf, 4);
     }
     return 0;
 }

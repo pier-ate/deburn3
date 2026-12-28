@@ -91,7 +91,7 @@ address,name,kind,convention,confidence,source,notes
 0x00011F10,CRGBA::Set,func,this=esi c=ecx,matched,core/vec4,
 0x004AEDDC,g_loadQueue,data,,likely,core/loadqueue,CB3Game+0x7C3C
 0x004AED9C,g_fileDevice,data,,guess,core/loadqueue,CFileDevice*
-0x000FBCE0,CNetMsgBlocks::Receive,func,this=eax outA=edx outB=ecx ret=al,matched,net/netmsgblocks,
+0x000FBCE0,CNetMsgNATData::Receive,func,this=eax outA=edx outB=ecx ret=al,matched,net/netmsgblocks,
 0x000FBD50,CNetMsgCarEvent::Post,func,this=eax ev=dl,matched,net/netmsgcarevent,car+0x1640; type 0x14
 0x000FBD90,CNetMsgVoiceState::Post,func,this=eax st=dl,matched,net/netmsgvoicestate,type 0x11
 0x000FBDD0,IpFromString,func,text on stack (caller pops),matched,net/ipaddress,sscanf %d.%d.%d.%d
@@ -397,15 +397,15 @@ address,name,kind,convention,confidence,source,notes
 0x0049C120,g_frameStep,data,,likely,disasm,float seconds per frame
 0x001BE940,CBuddyList::GetPresence,func,this=ecx name=eax ret 4,matched,src/cg1/online/buddypresence.cpp,object 0x57C1CC
 0x001BE970,CBuddyList::IsJoinable,func,this=ecx name=eax ret 4,matched,src/cg1/online/buddypresence.cpp,
-0x001BE9B0,ClearPendingSends,func,stdcall ret 4,guess,src/cg1/online/pendingsends.cpp,
-0x001BEA60,JoinPacketCallback,func,cdecl,guess,src/cg1/online/peerjoin.cpp,address taken at 0x100CD0
-0x001BEA90,CPeerJoin::OnIdle,func,this=edx type=ecx from=eax ret 4,matched,src/cg1/online/peerjoin.cpp,
-0x001BEAE0,CPeerJoin::OnHosting,func,this=edx ret 4,guess,src/cg1/online/peerjoin.cpp,
-0x001BEC20,CPeerJoin::OnJoining,func,this=edx ret 4,matched,src/cg1/online/peerjoin.cpp,
-0x001BEC90,CPeerJoin::OnRestarting,func,this=edx type=eax from=ecx ret 4,matched,src/cg1/online/peerjoin.cpp,
-0x001BED00,CPeerJoin::OnPacket,func,this=edx type=ecx from=esi port=eax ret 4,guess,src/cg1/online/peerjoin.cpp,
-0x001BED80,CPeerJoin::Restart,func,this=esi host=eax ret 4,guess,src/cg1/online/peerjoin.cpp,
-0x001BEDF0,CPeerJoin::QueueEvent,func,this=ebx ret 8,matched,src/cg1/online/peerjoin.cpp,5-entry queue at +0x81DC/+0x81F0
+0x001BE9B0,ClearPendingVoiceMessages,func,stdcall ret 4,guess,src/cg1/online/pendingsends.cpp,
+0x001BEA60,HeadsetControlMessageArrivedCallback,func,cdecl,guess,src/cg1/online/peerjoin.cpp,address taken at 0x100CD0
+0x001BEA90,CNetworkHeadset::ReceiveStatusMessageIdle,func,this=edx type=ecx from=eax ret 4,matched,src/cg1/online/peerjoin.cpp,
+0x001BEAE0,CNetworkHeadset::ReceiveStatusMessageRequestingTalk,func,this=edx ret 4,guess,src/cg1/online/peerjoin.cpp,
+0x001BEC20,CNetworkHeadset::ReceiveStatusMessageOtherPlayerRequestingTalk,func,this=edx ret 4,matched,src/cg1/online/peerjoin.cpp,
+0x001BEC90,CNetworkHeadset::ReceiveStatusMessageOtherPlayerTalking,func,this=edx type=eax from=ecx ret 4,matched,src/cg1/online/peerjoin.cpp,
+0x001BED00,CNetworkHeadset::ReceiveStatusMessage,func,this=edx type=ecx from=esi port=eax ret 4,guess,src/cg1/online/peerjoin.cpp,
+0x001BED80,CNetworkHeadset::ChangeControlStateToOtherPlayerTalking,func,this=esi host=eax ret 4,guess,src/cg1/online/peerjoin.cpp,
+0x001BEDF0,CNetworkHeadset::SetStatusToSend,func,this=ebx ret 8,matched,src/cg1/online/peerjoin.cpp,5-entry queue at +0x81DC/+0x81F0
 0x0017A530,CBoostBar::Add,func,this=esi amount=stack ret 4,matched,score_001,
 0x0017A5B0,CBoostBar::TryStart,func,this=esi car=eax ret=al,matched,score_002,
 0x00179F30,CBoostBar::GetFlame,func,this=ecx out=eax strong=stack ret 4,matched,score/boostfx,
@@ -1030,13 +1030,13 @@ address,name,kind,convention,confidence,source,notes
 0x0049C124,g_titleKey,data,,likely,src/cg1/online/xnetlink.cpp,
 0x004A1EBC,g_titleKeySet,data,,likely,src/cg1/online/xnetlink.cpp,
 0x001B5E70,CXNetLink::Reset,func,this=esi,guess,src/cg1/online/xnetlink.cpp,instance 0x57BC28 = session+0x92A8
-0x001B5EE0,CXNetLink::Connect,func,this=eax,matched,src/cg1/online/xnetlink.cpp,NetConn + Xbox Live user list
-0x001B6220,CXNetLink::Disconnect,func,thiscall,matched,src/cg1/online/xnetlink.cpp,vtable 0x3AC7CC slot 0
+0x001B5EE0,CXNetLink::UpInterface,func,this=eax,matched,src/cg1/online/xnetlink.cpp,NetConn + Xbox Live user list
+0x001B6220,CXNetLink::Release,func,thiscall,matched,src/cg1/online/xnetlink.cpp,vtable 0x3AC7CC slot 0
 0x001B62A0,CXNetLink::SendTo,func,thiscall ret 0x10,matched,src/cg1/online/xnetlink.cpp,slot 1
-0x001B6310,CXNetLink::RecvFrom,func,thiscall ret 0xc,guess,src/cg1/online/xnetlink.cpp,slot 2
-0x001B6410,CXNetLink::GetType,func,thiscall ret 8,matched,src/cg1/online/xnetlink.cpp,"slot 8, returns 4"
+0x001B6310,CXNetLink::ReceiveFrom,func,thiscall ret 0xc,guess,src/cg1/online/xnetlink.cpp,slot 2
+0x001B6410,CXNetLink::Connect,func,thiscall ret 8,matched,src/cg1/online/xnetlink.cpp,"slot 8, returns 4"
 0x001B6420,CXNetLink::Send,func,thiscall ret 8,matched,src/cg1/online/xnetlink.cpp,slot 10
-0x001B6440,CXNetLink::Recv,func,thiscall ret 8,matched,src/cg1/online/xnetlink.cpp,slot 11
+0x001B6440,CXNetLink::Receive,func,thiscall ret 8,matched,src/cg1/online/xnetlink.cpp,slot 11
 0x001B6460,CXNetLink::OpenSocket,func,this=esi port=eax,matched,src/cg1/online/xnetlink.cpp,"UDP, non-blocking"
 0x001B64E0,CXNetLink::UpdateUsers,func,this=edi ret 4,matched,src/cg1/online/xnetlink.cpp,
 0x002151D0,NetConnStartup,func,cdecl,guess,disasm,EA online lib
@@ -1337,8 +1337,8 @@ address,name,kind,convention,confidence,source,notes
 0x001A41F0,CB3TrafficSystem::QueueRemoved,func,this=eax d=ecx,matched,src/world/trafficmodels.cpp,
 0x001A46B0,CompareByFloat4,func,cdecl,matched,src/world/trafficdraw.cpp,
 0x001A46D0,CompareByKeyByte9,func,cdecl,matched,src/world/trafficdraw.cpp,
-0x000FC300,CNetPlayer::PostTick,func,this=eax,matched,src/net/netsession.cpp,
-0x000FC360,CNetPlayer::TakeGrid,func,this=eax grid=ecx first=esi,matched,src/net/netsession.cpp,
+0x000FC300,CNetPlayer::PostHostKeepAlive,func,this=eax,matched,src/net/netsession.cpp,
+0x000FC360,CNetPlayer::TakeNewHost,func,this=eax grid=ecx first=esi,matched,src/net/netsession.cpp,
 0x000FC990,CNetSession::PostUpdate,func,this=esi,matched,src/net/netsession.cpp,
 0x000FCBF0,CNetSession::SendHostKeepAlive,func,this=eax,matched,src/net/netsession.cpp,
 0x000FCD00,CNetSession::IsLastRanked,func,this=esi,matched,src/net/netsession.cpp,
@@ -1346,7 +1346,7 @@ address,name,kind,convention,confidence,source,notes
 0x000FD720,NotifyLobbyEvent,func,cdecl value session=stack,matched,src/net/netsession.cpp,
 0x000FD760,CNetSession::ParseLobbyAddress,func,this=stack ret 4,matched,src/net/netsession.cpp,
 0x000FE230,HandleStamp,func,cdecl,matched,src/net/snapshothandlers.cpp,
-0x000FE2C0,HandleBlocks,func,cdecl,matched,src/net/snapshothandlers.cpp,
+0x000FE2C0,NATDataMessageArrivedCallback,func,cdecl,matched,src/net/snapshothandlers.cpp,
 0x000FE590,CNetSession::FindSlot,func,this=esi id=edi,matched,src/net/sessionslots.cpp,
 0x000FE760,LobbyEventTextId,func,kind=eax,matched,src/net/sessionslots.cpp,
 0x000FECE0,LobbyErrorTextId,func,code=eax,matched,src/net/sessionslots.cpp,
@@ -1900,12 +1900,12 @@ address,name,kind,convention,confidence,source,notes
 0x000828C0,CB3MyBurnoutRewardsTrophiesPage::AllGoalsMet,func,this=eax,matched,src/frontend/screens/goalgroups.cpp,
 0x003EAF58,g_goalNameIds,data,,likely,disasm,"30 text ids (0x4D7,0x4B0..); s_itemArg+0x24"
 0x001B6840,SPeerSlot::Reset,function,custom(eax=this ecx=id),medium,p3_cg1,resets one 0x90-byte peer slot; id stored at +0x14
-0x001B6BC0,SPeerTable::ResetAll,function,custom(eax=this),high,p3_cg1,Reset(-1) on 8 slots
-0x001B6B00,OnPeerMsg,function,cdecl,medium,p3_cg1,sets slot+0x58=1 for msg->id (no direct callers)
+0x001B6BC0,SPeerTable::ResetFinaliseNATDataVariables,function,custom(eax=this),high,p3_cg1,Reset(-1) on 8 slots
+0x001B6B00,NATTestConnectionMessageArrivedCallback,function,cdecl,medium,p3_cg1,sets slot+0x58=1 for msg->id (no direct callers)
 0x001B6DB0,CNetPlayer::Reset,function,custom(esi=this eax=owner),medium,p3_cg1,clears record and message slot tables (NONMATCHING)
 0x001B6E10,CNetPlayer::SendMessages,function,custom(esi=this),low,p3_cg1,per-player pump called from CNetSession::SendMessages
 0x001B73F0,CNetPlayer::UpdateSendMessageLength,function,custom(esi=this edi=state; ret 4),high,p3_cg1,sets m_inSlots[i].m_04 of the slot whose state matches
-0x001B7420,SetPeerValue,function,custom(edx=table esi=value edi=id),high,p3_cg1,peer slot +0x18 = value
+0x001B7420,SetPeerPort,function,custom(edx=table esi=value edi=id),high,p3_cg1,peer slot +0x18 = value
 0x001C6AF0,Set2DTextureOutOfLine,function,custom(esi=tex),high,p3_cg1,out-of-line Set2DTexture
 0x001C8650,Set2DTexelBias,function,cdecl,high,p3_cg1,flushes then writes g_2dTexelBias
 0x004A1AF8,g_2dTexelBias,data,,medium,p3_cg1,CVec2 UV bias (0.1f after the 2D setup)
@@ -1989,7 +1989,7 @@ address,name,kind,convention,confidence,source,notes
 0x00101FA0,CNetPlayer::IsOurTurnToSend,func,this=esi stack out ret 4,matched,net/networkplayer,next send stamp
 0x000FF550,MatrixToQuatAxis,func,out=eax m=ecx,matched,net/networkplayer,largest-diagonal quaternion axis from 3x3 + NormaliseLength
 0x00100440,CNetPlayer::ResetForGame,func,this=esi,unmatched,net/networkplayer,resets player record (called from FE410 over session+0x307E0[8])
-0x002425D0,Crt_2425D0,func,cdecl 1 ptr arg,unmatched,crt,non-LTCG; releases the block at session+0x91B8
+0x002425D0,VoipShutdown,func,cdecl 1 ptr arg,unmatched,crt,non-LTCG; releases the block at session+0x91B8
 0x00420C18,g_420C18,data,int,low,net/networkplayer,-1 -> 0 in 0x103860
 0x003EBDB4,g_sampleRingSize,data,int,medium,net/networkplayer,30; ring length of SSampleRing
 0x0040A210,g_boundsMargin,data,CVec4,medium,net/networkplayer,0.01 x3 margin
@@ -2048,9 +2048,9 @@ address,name,kind,convention,confidence,source,notes
 0x001CA620,CSoundMgr::ReleaseEngine,function,"this on stack, ret 4",high,p6_cg1,"releases listeners, voice list, stream pool"
 0x001CB970,CStreamVoice::Release,function,custom(edi=this),high,p6_cg1,frees stream handles
 0x001CBB50,CStreamVoice::GetPlayingInfo,function,custom(esi=this) ret 8,high,p6_cg1,reads level/value of a playing stream
-0x001B6A20,SPeerLink::Attach,function,"custom(ecx=this,eax=owner) ret 8",high,p6_cg1,session+0x4E0 link
-0x001B6A90,SPeerLink::Close,function,custom(esi=this),high,p6_cg1,
-0x001B6CD0,SPeerLink::Open,function,"custom(esi=this,eax=owner) ret 4",high,p6_cg1,
+0x001B6A20,CNATDataManager::Prepare,function,"custom(ecx=this,eax=owner) ret 8",high,p6_cg1,session+0x4E0 link
+0x001B6A90,CNATDataManager::Release,function,custom(esi=this),high,p6_cg1,
+0x001B6CD0,CNATDataManager::PreparePortMap,function,"custom(esi=this,eax=owner) ret 4",high,p6_cg1,
 0x001B7100,ReceiveAckOrNack,function,"custom(ebx=msg,esi=player)",high,p6_cg1,calls the handler registered for msg->type
 0x001B7380,CNetPlayer::UnRegisterAllMessages,function,custom(edi=this),high,p6_cg1,clears message slot tables
 0x001E0E00,GetOnlineMemHooks,function,cdecl,med,p6_cg1,returns 0x7593D4 (hook table; slot 1 = g_onlineFree)
@@ -2370,7 +2370,7 @@ address,name,kind,convention,confidence,source,notes
 0x0006EA50,OnlineMenuLobbiesResult,func,eax=result state=stack ret 4,likely,p15_fe,CB3OnlineMenuState handler: state 928 / ABDFC activate
 0x0006EE90,FlowState17C_ShowEventPrompt,func,eax=state,likely,p15_fe,CB3OnlineOpenConnectionState sub-state 2 prompt (also called from 0x6ECC0)
 0x0006EC60,FlowState17C_6EC60,func,eax=result state=stack ret 4,likely,p15_fe,CB3OnlineOpenConnectionState handler
-0x0006ED80,ConnectEventPromptResult,func,eax=result,likely,p15_fe,CB3OnlineOpenConnectionState handler: leaves + CXNetLink::Disconnect (tail jmp)
+0x0006ED80,ConnectEventPromptResult,func,eax=result,likely,p15_fe,CB3OnlineOpenConnectionState handler: leaves + CXNetLink::Release (tail jmp)
 0x000ADFE0,OnlineListOpenOn,func,stdcall (list settings) ret 8,likely,p15_fe,online list screen open on g_screenMgr+0xBDA0
 0x000B4650,CB3OnlineTrackRecordsMenuPage::Open,func,this=eax vehicle=stack ret 8,likely,p15_fe,sibling of AC084::Activate; this = g_screenMgr+0x6E20
 0x000B0460,PrepareRecordsDisplayPage,func,stdcall (screen mode vehicle) ret 0x10,likely,p15_fe,settings screen g_screenMgr+0x6E40 open (mode 5/6)
@@ -2771,7 +2771,7 @@ address,name,kind,convention,confidence,source,notes
 0x0006F900,CB3OnlineRankingsState::OnMessage,function,thiscall,medium,p45_hot,msg 0 reset 2 close rank query 3 entered state 5 dispatch result to FlowState108_* by +0x18
 0x000FC9F0,CNetSession::Release,func,thiscall,likely,p46_hot,frees +0x91B8/+0x30E1C; releases players; closes link; destroys buddy client; resets lobby/transport
 0x00029970,CB3OnlineSingleRaceLogic::Update,func,thiscall,likely,p46_hot,state machine of the online group C mode (slot 2)
-0x00214820,SocketLookupFree,func,cdecl,likely,ea4b,XNetDnsRelease(+0x54) then OnlineFree 0x1FEDC0 (was Crt_214820)
+0x00214820,SocketLookupFree,func,cdecl,likely,ea4b,XNetDnsRelease(+0x54) then OnlineFree 0x1FEDC0
 0x0036B8EC,__imp_KeWaitForSingleObject,data,,likely,p46_hot,kernel import thunk ordinal 159 (called from Release inlined D3D wait)
 0x001530D0,CMusicPlayer::UpdateSongText,function,custom(eax=this),low,p47_hot,stream state machine advance called by Stop
 0x00129D00,CPartFx::DeformDoor,function,custom(eax=this;xmm1=intensity;ret 8),low,p47_hot,called by FlashPart for part types 0/1
@@ -3273,7 +3273,7 @@ address,name,kind,convention,confidence,source,notes
 0x001A0F50,TrafficCarGap,function,custom(self=ECX;other=EDX),medium,p84_world,gap between two traffic cars
 0x001A33B0,CB3TrafficSystem::StepLaneChoice,function,thiscall(this=ESI;ret 8),medium,p84_world,steps lane/segment byte at +0x363A7+idx
 0x0019FEC0,TrafficCarJitter,function,custom(car=EAX),medium,p84_world,m_1C or clamped random
-0x001B6B40,PeerMsgSetFlag,function,cdecl,medium,p83_cg1,callback; set slot byte +0x59 or state 7->6
+0x001B6B40,NATTestConnectionMessageDeliveredCallback,function,cdecl,medium,p83_cg1,callback; set slot byte +0x59 or state 7->6
 0x001B6D40,NetPeerStampStale,function,stdcall(eax=idx edx=session),medium,p83_cg1,session peer entry stamp older than 10 ticks
 0x001B79C0,CNetSession::DestructManager,function,thiscall(eax),medium,p83_cg1,clears player tables state=0x19
 0x001B88F0,SNetMsgPair::Unregister,function,thiscall(eax),medium,p83_cg1,removes slot-1 message of the host-id player
@@ -3354,7 +3354,7 @@ address,name,kind,convention,confidence,source,notes
 0x0005E6C0,CEventRequest::Reset,function,thiscall this=ecx,likely,p94_game,clears g_eventRequest (0x463AF0) to defaults; caller 0x14760
 0x003C84B4,g_roadRageMedalTakedowns,data,int[3],likely,p94_game,2/4/6 initially; overwritten by 0x25AB0 with truncated lap-source tuning
 0x00463B28,g_startDamagePercent,data,int,low,p94_game,percent-ish handicap scale read by 0x25AB0 (x0.01)
-0x001B6BF0,NetPeerAssign,func,stdcall(EAX=id;stack=table),low,p97_cg1,assigns peer slot for id; ret 4; not decompiled
+0x001B6BF0,RegisterNATMessageTypes,func,stdcall(EAX=id;stack=table),low,p97_cg1,assigns peer slot for id; ret 4; not decompiled
 0x004A1EC0,g_netTypeHook,data,,low,p97_cg1,function pointer called with msg type by 0x1B7040 when size>16
 0x00152720,CEngineDsp::Update,func,thiscall-esi,high,p96_aud,sets both filter handles' position/value from the slot car
 0x001CBA60,CStreamVoice::ApplyVolume,func,thiscall-esi,high,p96_aud,applies group volume and per-voice levels to the stream
@@ -3447,7 +3447,7 @@ address,name,kind,convention,confidence,source,notes
 0x001C4750,FeDrawCellText,function,cdecl,medium,p110_cg1,out=stack+4 cell=stack+0xC; lays styled cell text out (set B) and returns sprite size
 0x001C4850,FeDrawCellTextA,function,cdecl,medium,p110_cg1,set A twin of 0x1C4750 (Draw2DTextA); placeholder name
 0x001B6640,CXNetLink::SelectUser,function,thiscall,high,p110_cg1,this+name on stack ret 8; selects user by gamertag and writes NETCFG/SERVICEID record
-0x001B6900,SPeerLink::Init,function,thiscall,high,p110_cg1,this=ESI; resets peer link state
+0x001B6900,CNATDataManager::Construct,function,thiscall,high,p110_cg1,this=ESI; resets peer link state
 0x001CB5B0,CStreamVoice::OpenFile,func,this=esi;ret 8,guess,p109_aud,starts the stream file; stack path then b
 0x001CAD10,CPlayerChannel::Update,func,this=eax,guess,p109_aud,per-frame levels of one player channel then PoolStreamUpdate
 0x001CB6C0,CFeStreamVoice::Open,func,this=eax;path=ecx;c=edi;ret 8,guess,p109_aud,opens/advances the soundtrack voice state machine
@@ -5510,9 +5510,9 @@ address,name,kind,convention,confidence,source,notes
 0x003C83D4,g_defaultRecordName,data,,medium,p433_dbg,L"#@|^" placeholder name of an empty leaderboard row (.data)
 0x00165140,FlowProjectCars,function,fastcall(unused ECX; path=EDX; rec/lo/hi on stack; ret 0xC),high,p434_mix,projects each live flow entry's car onto the camera path: entry m_58 = distance along, m_5C = distance to it; outputs min/max along
 0x000FD830,ProcessNATData,function,stdcall(sess) ret 4,medium,p434_mix,lobby peer sync once a frame: resolves a state-0 player's address through the +0x30E1C block (state 0->1->2/4), connects the voice peer
-0x00214910,Crt_214910,function,cdecl(blk; outA; outB) non-LTCG,low,p434_mix,polls the lobby address block: returns >0 when resolved (outA = ip, outB = port?)
-0x002147A0,Crt_2147A0,function,cdecl(entry;0;0;0) non-LTCG,low,p434_mix,creates the lobby address block from a list entry
-0x00214840,Crt_214840,function,cdecl(blk; ms; entry) non-LTCG,low,p434_mix,starts the lookup of an entry with a timeout in ms
+0x00214910,SocketLookupPoll,function,cdecl(blk; outA; outB) non-LTCG,low,p434_mix,polls the lobby address block: returns >0 when resolved (outA = ip, outB = port?)
+0x002147A0,SocketLookupNew,function,cdecl(entry;0;0;0) non-LTCG,low,p434_mix,creates the lobby address block from a list entry
+0x00214840,SocketLookupStart,function,cdecl(blk; ms; entry) non-LTCG,low,p434_mix,starts the lookup of an entry with a timeout in ms
 0x001AD7A0,RenderTrackStream,func,stdcall,medium,p435_mix,"culls 17 stream blocks, draws light chains, mesh groups and water between Render_Begin/End; stream on stack ret 4"
 0x000214B0,ShowDiscError,func,stdcall,high,p435_mix,"noreturn disc error screen (multi-language); ends 0x2175F"
 0x0017CBB0,CModelFx1::Update,function,thiscall(ret 4),medium,p436_mix,"this=EBX, player pushed; shadow quad (6 verts) build + draw via BeginDebugDraw/BindShadowTexture/SetVertexShaderConstant4/DrawPrimitive; not decompiled"

@@ -28,7 +28,7 @@ void CXNetLink::Reset()
 }
 
 // 0x1B5EE0: this=EAX, returns the link state.
-int CXNetLink::Connect()
+int CXNetLink::UpInterface()
 {
     s_sink[3] = (int)this;
     s_fp();

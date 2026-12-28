@@ -1,4 +1,4 @@
-// The real CNetMsgBlocks::Receive (0xFBCE0), the tail-call target of HandleBlocks.
+// The real CNetMsgNATData::Receive (0xFBCE0), the tail-call target of NATDataMessageArrivedCallback.
 #include "../../src/net/netmsgblocks.cpp"
 
 // Stand-in for CNetMsgData::Receive (0x104410, src/net/netmsgdata.cpp; this=EAX, out=EDX).

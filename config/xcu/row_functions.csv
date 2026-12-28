@@ -343,7 +343,7 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 341,0x0FAC70,0x0FAC70,1,high,1.00,1.00,W2,rule: CB3RadialBlur2dObject by its own,,render/radialblur2d.cpp:1,B3RadialBlur2dObject.cpp,high,src/render/radialblur2d.cpp
 342,0x0FAD30,0x0FAE00,2,high,1.00,1.00,B14 W4,rule: same,CFeSpriteSetup,frontend/render/panelexsprite.cpp:1 frontend/render/panelexdraw.cpp:1,,,src/frontend/render/panelexsprite.cpp
 343,0x0FB810,0x0FB900,2,high,1.00,1.00,B7 W1,rule: same,CFeSpriteSetup,frontend/render/barsprite.cpp:2,,,src/frontend/render/barsprite.cpp
-344,0x0FBCE0,0x0FBCE0,1,high,0.97,0.92,,no call or data joins the two sides,CNetMsgBlocks,net/netmsgblocks.cpp:1,,,src/net/netmsgblocks.cpp
+344,0x0FBCE0,0x0FBCE0,1,high,0.97,0.92,,no call or data joins the two sides,CNetMsgNATData,net/netmsgblocks.cpp:1,,,src/net/netmsgblocks.cpp
 345,0x0FBD50,0x0FBD50,1,medium,0.86,0.77,,another class,CNetMsgCarEvent,net/netmsgcarevent.cpp:1,,,src/net/netmsgcarevent.cpp
 346,0x0FBD90,0x0FBD90,1,medium,0.86,0.65,,another class,CNetMsgVoiceState,net/netmsgvoicestate.cpp:1,,,src/net/netmsgvoicestate.cpp
 347,0x0FBDD0,0x0FBE20,2,medium,0.73,0.50,,no call or data joins the two sides,,net/ipaddress.cpp:2,,,src/net/ipaddress.cpp
@@ -542,12 +542,12 @@ row,first_va,last_va,n_funcs,start,start_p,row_p,evidence,why,classes,present,ps
 540,0x1B5880,0x1B58E0,2,medium,0.89,0.21,,another class,CFrameTimer,cg1/timer/timer.cpp:2,,,src/cg1/timer/timer.cpp
 541,0x1B5A80,0x1B5B60,3,low,0.59,0.12,,another class,CRaceClock,cg1/timer/raceclock.cpp:3,,,src/cg1/timer/raceclock.cpp
 542,0x1B5BC0,0x1B5CE0,3,low,0.59,0.06,,another class,CDateTime,cg1/timer/datetime.cpp:3,,,src/cg1/timer/datetime.cpp
-543,0x1B5D90,0x1B88F0,56,low,0.42,0.07,,another vtable class (0x3AC7CC),0x3AC7CC SPeerSlot SPeerLink SPeerTable CNetPlayer CNetSession,cg1/online/xnetlink.cpp:12 cg1/online/netpeers.cpp:44,,,src/cg1/online/netpeers.cpp
+543,0x1B5D90,0x1B88F0,56,low,0.42,0.07,,another vtable class (0x3AC7CC),0x3AC7CC SPeerSlot CNATDataManager SPeerTable CNetPlayer CNetSession,cg1/online/xnetlink.cpp:12 cg1/online/netpeers.cpp:44,,,src/cg1/online/netpeers.cpp
 544,0x1B8960,0x1BE740,152,medium,0.88,0.84,T3,another vtable class (0x3AC6F8),CNetClockSync CNetMsgPairTable 0x3AC6F8 CBuddyClient,cg1/online/netclock.cpp:4 cg1/online/lobbyclient.cpp:108 cg1/online/openrankquery.cpp:1 cg1/online/rankrequests.cpp:5 cg1/online/rankresults.cpp:5 cg1/online/lobbyservices.cpp:6 cg1/online/buddyclient.cpp:23,,,src/cg1/online/lobbyclient.cpp
 545,0x1BE780,0x1BE780,1,low,0.59,0.13,,no call or data joins the two sides,,cg1/online/buddycompare.cpp:1,,,src/cg1/online/buddycompare.cpp
 546,0x1BE940,0x1BE970,2,high,0.94,0.13,,no call or data joins the two sides,CBuddyList,cg1/online/buddypresence.cpp:2,,,src/cg1/online/buddypresence.cpp
 547,0x1BE9B0,0x1BE9B0,1,medium,0.62,0.17,,no call or data joins the two sides,,cg1/online/pendingsends.cpp:1,,,src/cg1/online/pendingsends.cpp
-548,0x1BEA60,0x1BEDF0,8,low,0.48,0.20,,no call or data joins the two sides,CPeerJoin,cg1/online/peerjoin.cpp:8,,,src/cg1/online/peerjoin.cpp
+548,0x1BEA60,0x1BEDF0,8,low,0.48,0.20,,no call or data joins the two sides,CNetworkHeadset,cg1/online/peerjoin.cpp:8,,,src/cg1/online/peerjoin.cpp
 549,0x1BEEF0,0x1BEEF0,1,medium,0.78,0.20,,another class,CPackedTable,cg1/online/packedtable.cpp:1,,,src/cg1/online/packedtable.cpp
 550,0x1BEF30,0x1BEFF0,2,medium,0.78,0.21,,another class,CPool,cg1/online/pool.cpp:2,,,src/cg1/online/pool.cpp
 551,0x1BF040,0x1BF590,5,medium,0.76,0.21,,another class,CSphereTree,cg1/math/spheretree.cpp:5,,,src/cg1/math/spheretree.cpp

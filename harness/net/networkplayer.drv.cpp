@@ -47,7 +47,7 @@ void CNetPlayer::UnRegisterAllMessages()
     for (int i = 0; i < m_numMsgSlots; i++) {
         g_fp();
         g_sink += i + id;
-        m_inSlots[i].state = 0;
+        m_inSlots[i].type = 0;
     }
     g_sink = (int)this;
 }
@@ -213,12 +213,12 @@ void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in
 {
     CONV_STACK(id); CONV_STACK(size); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     SNetMsgSlot *inSlot = &player->m_inSlots[player->m_numMsgSlots];
-    inSlot->state = id;
+    inSlot->type = id;
     inSlot->msg = in;
     inSlot->size = size;
     SNetMsgSlot *outSlot = &player->m_outSlots[player->m_numMsgSlots];
     outSlot->size = size;
-    outSlot->state = id;
+    outSlot->type = id;
     outSlot->msg = out;
     player->m_outSlots[player->m_numMsgSlots].handler = a;
     player->m_outSlots[player->m_numMsgSlots].ackHandler = b;
@@ -229,11 +229,11 @@ void __stdcall RegisterMessageType(CNetPlayer *player, int id, CNetMsgHeader *in
     player->m_numMsgSlots++;
 }
 // Handler addresses installed by RegisterMessages (only their addresses matter).
-struct CNetMsgBlocks; struct CNetMsgData; struct CNetMsgPeers;
+struct CNetMsgNATData; struct CNetMsgData; struct CNetMsgPeers;
 static int g_hd[12];
-void JoinPacketCallback(SJoinPacket *, int, CPeerJoin *) { g_hd[0]++; g_fp(); }
+void HeadsetControlMessageArrivedCallback(SHeadsetControlMessage *, int, CNetworkHeadset *) { g_hd[0]++; g_fp(); }
 void HandleHello(CNetMsgHeader *, int, CNetSession *) { g_hd[1]++; g_fp(); }
-void HandleBlocks(CNetMsgBlocks *, int, CNetSession *) { g_hd[2]++; g_fp(); }
+void NATDataMessageArrivedCallback(CNetMsgNATData *, int, CNetSession *) { g_hd[2]++; g_fp(); }
 void HandleStamp(int, CNetMsgHeader *, CNetSession *) { g_hd[3]++; g_fp(); }
 void HandleSnapBlock(CNetMsgData *, int, CNetSession *) { g_hd[4]++; g_fp(); }
 void HandleMark(int, CNetMsgHeader *, CNetSession *) { g_hd[5]++; g_fp(); }

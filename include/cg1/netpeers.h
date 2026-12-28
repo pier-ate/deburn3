@@ -14,9 +14,9 @@ struct SPeerSlot
     int            state;               // +0x00 (4 = idle after Reset)
     int            m_04, m_08, m_0C, m_10;
     int            id;                  // +0x14 peer id, -1 = free
-    int            m_port;              // +0x18 the last message came from this port (SetPeerValue), -1 = none
+    int            m_port;              // +0x18 the last message came from this port (SetPeerPort), -1 = none
     int            m_1C;
-    int            m_20;                // +0x20 state of the connection test: from 7 back to 6 when the peer refuses our message
+    int            m_testState;                // +0x20 state of the connection test: from 7 back to 6 when the peer refuses our message
     int            m_24, m_28;
     float          m_2C;
     int            m_30;
@@ -26,7 +26,7 @@ struct SPeerSlot
     unsigned char  m_heard;             // +0x58 the peer's test message (type 4) has come
     unsigned char  m_acked;             // +0x59 the peer confirmed ours
     unsigned char  m_5A, m_5B, m_5C, m_5D;
-    unsigned char  m_tellOwner;                // +0x5E the link's socket is suspended for this peer: resumed when the slot is given up
+    unsigned char  m_socketSuspended;                // +0x5E the link's socket is suspended for this peer: resumed when the slot is given up
     char           pad5F;
     CNetMsgHeader  m_msgs[3];           // +0x60 what is sent to the peer: type 5 (done), (not used), type 4 (test)
 
@@ -39,7 +39,7 @@ struct SPeerTable
 {
     SPeerSlot slots[NET_PEER_SLOTS];
 
-    void ResetAll();                    // 0x1B6BC0 (this=EAX): Reset(-1) on every slot
+    void ResetFinaliseNATDataVariables();                    // 0x1B6BC0 (this=EAX): Reset(-1) on every slot
     SPeerSlot *Find(int id)
     {
         for (int i = 0; i < NET_PEER_SLOTS; i++)
@@ -54,14 +54,14 @@ struct CNetSession;                     // net/netsession_min.h
 
 // Gets the consoles behind address translating routers (NAT) to reach each other: the peer table at +0, the game's
 // link and the state of the work. Sits at +0x4E0 of the session (this = ECX/ESI).
-struct SPeerLink
+struct CNATDataManager
 {
     SPeerTable   table;                 // +0x000
     int          m_480;                 // +0x480 4, as SPeerSlot::state
     int          m_pad484[4];              // +0x484 -1
     char         pad494[0x524 - 0x494];
-    CXNetLink   *m_owner;               // +0x524 the session's link; 0 = not prepared
-    CNetSession *m_arg;                 // +0x528
+    CXNetLink   *m_transport;               // +0x524 the session's link; 0 = not prepared
+    CNetSession *m_session;                 // +0x528
     char         pad52c[0x53C - 0x52C];
     int          m_ignoredAddress;      // +0x53C datagrams from it are thrown away (ReceiveMessages), -1 = none
     int          m_540;                 // +0x540
@@ -73,7 +73,7 @@ struct SPeerLink
     int          m_574;                 // +0x574
     int          m_578;                 // +0x578
     int          m_57C;                 // +0x57C
-    float        m_580;                 // +0x580 (-1 after Close)
+    float        m_580;                 // +0x580 (-1 after Release)
     int          m_584;                 // +0x584
     int          m_588;                 // +0x588
     int          m_58C;                 // +0x58C
@@ -85,18 +85,18 @@ struct SPeerLink
     int          m_AC8;                 // +0xAC8
 
     // `time` has the bits of a float, the time now; it is not read.
-    bool Attach(CXNetLink *link, CNetSession *session, int time);    // 0x1B6A20 (this=ECX, link=EAX, ret 8)
-    void Init();                        // 0x1B6900 (this=ESI): the constructor-style reset of the whole link
-    bool Close();                       // 0x1B6A90 (this=ESI)
-    bool Open(CXNetLink *link, CNetSession *session);       // 0x1B6CD0 (this=ESI, link=EAX, ret 4)
+    bool Prepare(CXNetLink *link, CNetSession *session, int time);    // 0x1B6A20 (this=ECX, link=EAX, ret 8)
+    void Construct();                        // 0x1B6900 (this=ESI): the constructor-style reset of the whole link
+    bool Release();                       // 0x1B6A90 (this=ESI)
+    bool PreparePortMap(CXNetLink *link, CNetSession *session);       // 0x1B6CD0 (this=ESI, link=EAX, ret 4)
 };
-typedef char CheckSize_SPeerLink[sizeof(SPeerLink) == 0xACC ? 1 : -1];
+typedef char CheckSize_CNATDataManager[sizeof(CNATDataManager) == 0xACC ? 1 : -1];
 
 // 0x1B6B40 (cdecl; reached through a pointer): our test message (type 4) reached the peer that msg->ack names, or was refused.
-void PeerMsgSetFlag(bool delivered, const CNetMsgHeader *msg, SPeerTable *table);
-// 0x1B6BF0 (id=EAX, table on the stack, ret 4): registers message types 5 and 4 for the player. `table` is the start of a SPeerLink.
-void __stdcall NetPeerAssign(SPeerTable *table, int id);
-void SetPeerValue(SPeerTable *table, int id, int port);                    // 0x1B7420 (table=EDX, port=ESI, id=EDI)
-void OnPeerMsg(const CNetMsgHeader *msg, int unused, SPeerTable *table);         // 0x1B6B00 (cdecl; reached through a pointer)
+void NATTestConnectionMessageDeliveredCallback(bool delivered, const CNetMsgHeader *msg, SPeerTable *table);
+// 0x1B6BF0 (id=EAX, table on the stack, ret 4): registers message types 5 and 4 for the player. `table` is the start of a CNATDataManager.
+void __stdcall RegisterNATMessageTypes(SPeerTable *table, int id);
+void SetPeerPort(SPeerTable *table, int id, int port);                    // 0x1B7420 (table=EDX, port=ESI, id=EDI)
+void NATTestConnectionMessageArrivedCallback(const CNetMsgHeader *msg, int unused, SPeerTable *table);         // 0x1B6B00 (cdecl; reached through a pointer)
 
 #endif

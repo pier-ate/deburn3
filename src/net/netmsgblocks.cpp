@@ -18,21 +18,21 @@
 #include "core/consts/fadelevel.h"
 #include "net/netmsg.h"
 
-struct CNetMsgBlocks : CNetMsgHeader
+struct CNetMsgNATData : CNetMsgHeader
 {
-    int a[8];                   // +0x10
-    int b[8];                   // +0x30
+    int ids[8];                   // +0x10
+    int states[8];                   // +0x30
 
     bool Receive(int *outA, int *outB);
 };
 
 // FUNCTION: 0x000FBCE0
-bool CNetMsgBlocks::Receive(int *outA, int *outB)
+bool CNetMsgNATData::Receive(int *outA, int *outB)
 {
     if (flags & NETMSG_PENDING) {
         for (int i = 0; i < 8; i++) {
-            outA[i] = a[i];
-            outB[i] = b[i];
+            outA[i] = ids[i];
+            outB[i] = states[i];
         }
         flags &= ~NETMSG_PENDING;
         return true;

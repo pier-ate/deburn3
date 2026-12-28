@@ -31,10 +31,10 @@ extern "C" __declspec(dllexport) int HarnessBuddy(const char *name)
 }
 
 // The net session registers the packet callback by address (0x100CD0).
-void (*volatile g_joinCallback)(SJoinPacket *, int, CPeerJoin *) = JoinPacketCallback;
-extern "C" __declspec(dllexport) void HarnessEntry(CPeerJoin *join, SJoinPacket *packet)
+void (*volatile g_joinCallback)(SHeadsetControlMessage *, int, CNetworkHeadset *) = HeadsetControlMessageArrivedCallback;
+extern "C" __declspec(dllexport) void HarnessEntry(CNetworkHeadset *join, SHeadsetControlMessage *packet)
 {
-    // OnPacket's only caller in the game is JoinPacketCallback; reach it through the callback pointer
+    // OnPacket's only caller in the game is HeadsetControlMessageArrivedCallback; reach it through the callback pointer
     // so the linker picks OnPacket's registers from that call site alone.
     g_joinCallback(packet, 0, join);
 }

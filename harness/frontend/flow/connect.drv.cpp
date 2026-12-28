@@ -55,7 +55,7 @@ bool CB3ErrorPage::Show(int titleId, int messageId, int prompt)
 int LobbyEventTextId(int kind) { return kind * 7 + 0x70; }
 
 // 0x1B6220: this=ECX (the real one is virtual slot 0 of CXNetLink).
-void CXNetLink::Disconnect()
+void CXNetLink::Release()
 {
     g_sink[5] = (int)this;
     g_clob();

@@ -63,7 +63,7 @@ void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
         g_menuFlow.SetState(kMenuStateOnlineLoginToLobby, 0);
         break;
     case 3:
-        g_xnetLink.CXNetLink::Disconnect();     // must be qualified, here and below: a direct call, not one through the vtable
+        g_xnetLink.CXNetLink::Release();     // must be qualified, here and below: a direct call, not one through the vtable
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
         break;
     case 0x14:
@@ -74,7 +74,7 @@ void FlowState17C_6ECC0(int result, CB3OnlineOpenConnectionState *state)
         reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;                // 0x5A374B
         break;
     case 0x29:
-        g_xnetLink.CXNetLink::Disconnect();
+        g_xnetLink.CXNetLink::Release();
         state->m_mode = 0;
         break;
     }
@@ -87,7 +87,7 @@ void ConnectEventPromptResult(int result)
     switch (result) {
     case 3:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
-        g_xnetLink.CXNetLink::Disconnect();
+        g_xnetLink.CXNetLink::Release();
         break;
     case 1:
         g_menuFlow.SetState(kMenuStateMainMenu, 0);
@@ -96,7 +96,7 @@ void ConnectEventPromptResult(int result)
             reinterpret_cast<char *>(&g_game)[0x2E1D8] = 1;                  // 0x4D5378
             reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
         }
-        g_xnetLink.CXNetLink::Disconnect();
+        g_xnetLink.CXNetLink::Release();
         break;
     }
 }

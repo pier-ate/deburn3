@@ -769,7 +769,7 @@ int PortNetLocalPort(void) { return PORT_GAME_UDP_PORT + PortOnlineGet().portOff
 
 static uintptr_t s_raceSock = (uintptr_t)~(uintptr_t)0;   // the game's race socket (PortNetBind)
 
-// on6: CXNetLink::RecvFrom 0x1B6310 polls its socket with select() before recvfrom: a datagram that came over a
+// on6: CXNetLink::ReceiveFrom 0x1B6310 polls its socket with select() before recvfrom: a datagram that came over a
 // peer's ICE connection (port/online/nat.cpp) makes the race socket readable too
 int PortNetSelect(int n, void *readfds, void *writefds, void *exceptfds, const void *timeout)
 {
@@ -1085,7 +1085,7 @@ int PortNetBind(uintptr_t s, const void *addr, int len)
     sockaddr_in a;
     memcpy(&a, addr, sizeof a < (size_t)len ? sizeof a : (size_t)len);
     a.sin_port = OffsetPort(a.sin_port, 1);
-    // CXNetLink::Connect 0x1B5EE0 opens the socket at boot whenever NetConn reports any state (also '-ini', no
+    // CXNetLink::UpInterface 0x1B5EE0 opens the socket at boot whenever NetConn reports any state (also '-ini', no
     // network); without a server it gets a port of the system's choice, so parallel offline runs never collide
     if (!PortOnlineGet().enabled)
         a.sin_port = 0;

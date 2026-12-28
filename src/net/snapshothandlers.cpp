@@ -20,10 +20,10 @@
 #include <string.h>
 
 // Message with two 8-word blocks (src/net/netmsgblocks.cpp).
-struct CNetMsgBlocks : CNetMsgHeader
+struct CNetMsgNATData : CNetMsgHeader
 {
-    int a[8];                   // +0x10
-    int b[8];                   // +0x30
+    int ids[8];                   // +0x10
+    int states[8];                   // +0x30
 
     bool Receive(int *outA, int *outB);
 };
@@ -112,7 +112,7 @@ void HandleStamp(int unused, CNetMsgHeader *msg, CNetSession *session)
 }
 
 // FUNCTION: 0x000fe2c0
-void HandleBlocks(CNetMsgBlocks *msg, int unused, CNetSession *session)
+void NATDataMessageArrivedCallback(CNetMsgNATData *msg, int unused, CNetSession *session)
 {
     if (msg->seq != session->m_localPlayerId) {
         for (int i = 0; i < session->m_numPlayers; i++) {
@@ -120,7 +120,7 @@ void HandleBlocks(CNetMsgBlocks *msg, int unused, CNetSession *session)
             if (p && p->id == msg->seq) {
                 if (session->m_players[i] == 0)
                     return;
-                msg->Receive(session->m_players[i]->m_blockA, session->m_players[i]->m_blockB);
+                msg->Receive(session->m_players[i]->m_receivedPeerIds, session->m_players[i]->m_receivedPeerStates);
                 return;
             }
         }

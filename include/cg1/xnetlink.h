@@ -2,7 +2,7 @@
 // One instance lives in the net session at +0x92A8 (0x57BC28). It brings up EA's NetConn, reads the signed-in Xbox Live users and owns the
 // game's UDP socket (sendto/recvfrom on a non-blocking socket, plus the stream send/recv slots).
 //
-// The empty slots (3, 4, 5, 6, 7, 9, 12, 13) are the transport interface's defaults; the linker
+// The empty slots (3, 4, 5, 6, 7, 9, 12, 13) do something on the PS2 only, whose link has the same interface; the linker
 // folded them into equal functions (0x20CD0, 0x249B0, 0x23C10, 0x1F30D0). The interface is CNetTransport
 // below, which the net session holds at +0x7C (net/netsession_min.h).
 #ifndef CG1_XNETLINK_H
@@ -12,7 +12,7 @@
 #include <winsockx.h>
 #include "cg1/netconn.h"
 
-// Results of CXNetLink::Connect().
+// Results of CXNetLink::UpInterface().
 enum EXNetLinkStatus
 {
     XNETLINK_CONNECTED = 1,             // a step completed (or the link came up)
@@ -35,43 +35,43 @@ typedef void (*SendHook)(const void *buf);
 class CNetTransport
 {
 public:
-    virtual void Disconnect() = 0;                                      // slot 0
+    virtual void Release() = 0;                                      // slot 0
     virtual void SendTo(const void *buf, int len, DWORD addr, WORD port) = 0;   // slot 1
-    virtual int  RecvFrom(void **buf, DWORD *addr, DWORD *port) = 0;    // slot 2
-    virtual void Vfn03() = 0;
-    virtual void Vfn04(int) = 0;
-    virtual bool Vfn05() = 0;
-    virtual void Vfn06() = 0;
-    virtual void Vfn07() = 0;
-    virtual int  GetType(int a, int b) = 0;                             // slot 8
-    virtual int  Vfn09() = 0;
+    virtual int  ReceiveFrom(void **buf, DWORD *addr, DWORD *port) = 0;    // slot 2
+    virtual void SuspendSocket() = 0;
+    virtual void ResumeSocket(int) = 0;
+    virtual bool SocketIsSuspended() = 0;
+    virtual void TCPCreate() = 0;
+    virtual void TCPDestroy() = 0;
+    virtual int  Connect(int a, int b) = 0;                             // slot 8
+    virtual int  Disconnect() = 0;
     virtual int  Send(const void *buf, int len) = 0;                    // slot 10
-    virtual int  Recv(void *buf, int len) = 0;                          // slot 11
-    virtual void Vfn12(int) = 0;
-    virtual void Vfn13() = 0;           // slot 13: called by CNetSession::ResetMessages
+    virtual int  Receive(void *buf, int len) = 0;                          // slot 11
+    virtual void ChangePort(int) = 0;
+    virtual void ClearSendBuffer() = 0;           // slot 13: called by CNetSession::ResetMessages
 };
 
 // The link.
 class CXNetLink : public CNetTransport
 {
 public:
-    virtual void Disconnect();                                          // 0x1B6220 slot 0
+    virtual void Release();                                          // 0x1B6220 slot 0
     virtual void SendTo(const void *buf, int len, DWORD addr, WORD port);   // 0x1B62A0 slot 1
-    virtual int  RecvFrom(void **buf, DWORD *addr, DWORD *port);        // 0x1B6310 slot 2
-    virtual void Vfn03() {}
-    virtual void Vfn04(int) {}
-    virtual bool Vfn05() { return false; }
-    virtual void Vfn06() {}
-    virtual void Vfn07() {}
-    virtual int  GetType(int a, int b);                                 // 0x1B6410 slot 8
-    virtual int  Vfn09() { return 4; }
+    virtual int  ReceiveFrom(void **buf, DWORD *addr, DWORD *port);        // 0x1B6310 slot 2
+    virtual void SuspendSocket() {}
+    virtual void ResumeSocket(int) {}
+    virtual bool SocketIsSuspended() { return false; }
+    virtual void TCPCreate() {}
+    virtual void TCPDestroy() {}
+    virtual int  Connect(int a, int b);                                 // 0x1B6410 slot 8
+    virtual int  Disconnect() { return 4; }
     virtual int  Send(const void *buf, int len);                        // 0x1B6420 slot 10
-    virtual int  Recv(void *buf, int len);                              // 0x1B6440 slot 11
-    virtual void Vfn12(int) {}
-    virtual void Vfn13() {}
+    virtual int  Receive(void *buf, int len);                              // 0x1B6440 slot 11
+    virtual void ChangePort(int) {}
+    virtual void ClearSendBuffer() {}
 
     void Reset();                       // 0x1B5E70 (this=ESI)
-    int  Connect();                     // 0x1B5EE0 (this=EAX), EXNetLinkStatus
+    int  UpInterface();                     // 0x1B5EE0 (this=EAX), EXNetLinkStatus
     void OpenSocket(int port);          // 0x1B6460 (this=ESI, port=EAX)
     bool UpdateUsers(SXlUserList *list);    // 0x1B64E0 (this=EDI, ret 4)
     int  SelectUser(const char *gamertag); // 0x1B6640 (this on the stack, ret 8): selects the signed-in user by name, 0 = found, 2 = not found
@@ -86,12 +86,12 @@ public:
     char        m_addrText[0x10];       // +0x1C "a.b.c.d"
     int         m_2c[4];                // +0x2C
     SendHook    m_sendHook;             // +0x3C
-    bool        m_connected;                   // +0x40 set by CNetSession once Connect is done
+    bool        m_connected;                   // +0x40 set by CNetSession once UpInterface is done
     char        m_pad41[3];
     XNKID       m_keyId;                // +0x44 registered with XNetRegisterKey
     XNKEY       m_key;                  // +0x4C
     XNADDR      m_xnAddr;               // +0x5C
-    int         m_state;                // +0x80 Connect() step
+    int         m_state;                // +0x80 UpInterface() step
     char        m_pad84[0x9c - 0x84];
     XlUserRefT *m_users;                // +0x9C
     char        m_gamertag[0x18];       // +0xA0
@@ -99,15 +99,15 @@ public:
     char       *m_userRecords;          // +0xBC 0x100 bytes per user, name at +8
     char        m_padc0[4];
     bool        m_keyRegistered;        // +0xC4
-    bool        m_liveC5;               // +0xC5
-    bool        m_liveC6;               // +0xC6
+    bool        m_startedByInvite;               // +0xC5
+    bool        m_invitePending;               // +0xC6
     bool        m_liveC7;               // +0xC7
     int         m_port;                 // +0xC8
     DWORD       m_addr;                 // +0xCC host order
     SOCKET      m_socket;               // +0xD0
 
 private:
-    // The recvfrom half of RecvFrom, expanded there.
+    // The recvfrom half of ReceiveFrom, expanded there.
     int  ReadDatagram(void **buf, DWORD *addr, DWORD *port);
 };
 typedef char CheckSize_CXNetLink[sizeof(CXNetLink) == 0xD4 ? 1 : -1];

@@ -3,7 +3,7 @@
 # header that declares the name has the macro under `#ifndef OWN_<name>`; the file defines OWN_<name> above its includes.
 # In the whole-program link the name of such a file is still a second object: it must be tied to the big one some other way.
 # q17x tested every row again (a scratch copy without the OWN_ line): the ones below still cost their function, 21 others are
-# gone. If a method of the place is then called by vtable, call it qualified (g_xnetLink.CXNetLink::Disconnect(), 0x6ECC0).
+# gone. If a method of the place is then called by vtable, call it qualified (g_xnetLink.CXNetLink::Release(), 0x6ECC0).
 g_textBank          frontend/online/crashboard frontend/screens/scoreboard fx/crashrecorder # 0x97520 (8) 0x759F0 (6) 0x17A720 (164)
 g_pickupState      ai/aiplanner ai/b3aidriver ai/ailane                           # 0x1772A0
 g_feFlagBoxTexture  frontend/render/arrowbox          # 0xF2570

@@ -3,10 +3,10 @@
 // (player+0x5A0).
 #include "net/netmsg.h"
 
-struct CNetMsgBlocks : CNetMsgHeader
+struct CNetMsgNATData : CNetMsgHeader
 {
-    int a[8];
-    int b[8];
+    int ids[8];
+    int states[8];
     bool Receive(int *outA, int *outB);
 };
 
@@ -34,7 +34,7 @@ struct CMsgEnvelope
     int sender;                 // +0x04
 };
 
-extern "C" __declspec(dllexport) bool HarnessEntry(CMsgEnvelope *env, CNetMsgBlocks *msg, CSessionStandIn *s)
+extern "C" __declspec(dllexport) bool HarnessEntry(CMsgEnvelope *env, CNetMsgNATData *msg, CSessionStandIn *s)
 {
     if (env->sender != s->localId) {
         for (int i = 0; i < s->numPlayers; i++) {

@@ -634,9 +634,9 @@ void CB3OnlineLobbyPage::UpdateVoIP()
     for (int i = 0; i < count; i++) {
         CNetPlayer *player = g_netSession.m_players[i];
         if (player != 0) {
-            unsigned char &flags = player->m_msg11In.flags;
+            unsigned char &flags = player->m_voiceStateMsgIn.flags;
             if (flags & 1) {
-                unsigned char voice = player->m_msg11InData[0];         // CNetMsgVoiceState::state
+                unsigned char voice = player->m_voiceStateMsgInData[0];         // CNetMsgVoiceState::state
                 flags &= 0xFE;
                 player->m_lobbyInfo.voiceState = voice;
             }
@@ -663,7 +663,7 @@ void CB3OnlineLobbyPage::UpdateVoIP()
                     break;
                 }
                 if (post)
-                    ((CNetMsgVoiceState *)&player->m_msg11)->Post(state);
+                    ((CNetMsgVoiceState *)&player->m_voiceStateMsg)->Post(state);
                 // Must be a volatile store: it keeps `posted` in memory, as in the game.
                 *(MATCH_VOLATILE bool *)&posted = true;
             }
@@ -949,7 +949,7 @@ static __forceinline void NatReportPlayer(CNetPlayer *p)
 // Per-frame NAT check of the lobby: sends every player the player list, notes (+0x13A4) whether
 // all are ready, and when this machine is the host and not everyone is, looks for pairs of players whose link has
 // state 4 (probably: failed) and reports the later one to the lobby. An empty slot is the local player. The tables
-// are eight player ids (+0x500, m_blockA +0x580) and eight link states (+0x520, m_blockB +0x5A0).
+// are eight player ids (+0x500, m_receivedPeerIds +0x580) and eight link states (+0x520, m_receivedPeerStates +0x5A0).
 void CB3OnlineLobbyPage::UpdateNATData()
 {
     CONV_STACK_THIS();
@@ -962,7 +962,7 @@ void CB3OnlineLobbyPage::UpdateNATData()
     }
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         CNetPlayer *p = g_netSession.m_players[i];
-        if (p && p->m_lookupState != 3) {
+        if (p && p->m_natState != 3) {
             m_allLinked = false;
             break;
         }
@@ -993,15 +993,15 @@ void CB3OnlineLobbyPage::UpdateNATData()
             if (b == 0) {
                 for (k = 0; k < 8; k++) {
                     if ((a->m_peerIds[k] == a->id && a->m_peerStates[k] == 4) ||
-                        (a->m_blockA[k] == g_netSession.m_localPlayerId && a->m_blockB[k] == 4)) {
+                        (a->m_receivedPeerIds[k] == g_netSession.m_localPlayerId && a->m_receivedPeerStates[k] == 4)) {
                         k = -1;
                         break;
                     }
                 }
             } else {
                 for (k = 0; k < 8; k++) {
-                    if ((a->m_blockA[k] == b->id && a->m_blockB[k] == 4) ||
-                        (b->m_blockA[k] == a->id && b->m_blockB[k] == 4)) {
+                    if ((a->m_receivedPeerIds[k] == b->id && a->m_receivedPeerStates[k] == 4) ||
+                        (b->m_receivedPeerIds[k] == a->id && b->m_receivedPeerStates[k] == 4)) {
                         k = -1;
                         break;
                     }
