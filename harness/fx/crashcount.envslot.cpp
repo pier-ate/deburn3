@@ -58,10 +58,10 @@ void CSfxPlayer::PlayCBreak() { g_esSink = (int)this + 2; g_esOp(); }
 // esc355: the real bodies (sfxplayer.cpp; crashtallysprites.tally.cpp's form) over a Play stand-in: the opaque
 // forms came out this=EAX (standinaudit DIFF:regs).
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
-    g_esSink = channel;
+    g_esSink = (int)bank;
     g_esOp();
     g_esSink = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }

@@ -4129,8 +4129,8 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
         barsT = 0.0f;
         if (m_viewState == 5 && !g_sfx.m_satNavDelay) {
             g_sfx.m_satNavDelay = 0x1E;
-            int channel = g_sfx.m_frontEndBank;
-            SfxPlayInline(channel, 0xE137F7FCF1000000ui64, 0.3f, 1.0f, false, 0.0f);
+            void *bank = g_sfx.m_frontEndBank;
+            SfxPlayInline(bank, 0xE137F7FCF1000000ui64, 0.3f, 1.0f, false, 0.0f);
         }
     } else {
         if (t <= krBoxGrowEnd) {
@@ -4145,8 +4145,8 @@ void CB3SatNavComponent::UpdateZoom(float t, bool flag)
             barsT = 0.0f;
             if (!g_sfx.m_countBusy) {
                 g_sfx.m_countBusy = 0x3C;
-                int channel = g_sfx.m_frontEndBank;
-                SfxPlayInline(channel, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
+                void *bank = g_sfx.m_frontEndBank;
+                SfxPlayInline(bank, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
             }
         } else {
             if (t <= krBoxHoldEnd) {

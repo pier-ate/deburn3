@@ -24,10 +24,10 @@ void CSfxPlayer::PlaySelect() { g_s0Sink[0] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayBack() { g_s0Sink[1] = (int)this; g_s0Clob(); }
 
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
-    g_s0Sink[2] = channel;
+    g_s0Sink[2] = (int)bank;
     g_s0Clob();
     g_s0Sink[3] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }

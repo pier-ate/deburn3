@@ -25,6 +25,7 @@ inline float CosF(float a)
 
 // ---- the meshes of a car model (radialblur.cpp) ----
 #include "core/matrix.h"
+#include "core/vec2.h"
 #include "render/graphicsmgr.h"
 
 // One piece of a mesh, with one material (0x1C bytes).
@@ -162,7 +163,28 @@ bool ResetBlurSlotTable(void *table);                      // 0x30150 (table in 
 CMatrix *BuildBlurMatrix(CMatrix *out, const void *src);    // 0x313E0 (out in EAX, src in ECX; returns out)
 CMatrix BuildDirectionMatrix(const CVec4 *n, float a, float b);   // 0x302A0 (result slot in EAX, three stack args)
 
-// The radial blur of one player's view, with the defaults InitBlurView gives it (0xA0 bytes at graphics manager +0x1D0 and +0x270).
+// The constants for the reflection on a car's paint at 0x4D6FE0: the end of the SModelDrawState at 0x4D6C90, from its +0x350.
+struct SBlurTune
+{
+    float f00, f04, f08, f0c;           // +0x00 SModelDrawState::glassConst
+    float f10, f14, f18, f1c;           // +0x10 SModelDrawState::paintConst
+    char pad20[5];
+    unsigned char cullCCW;              // +0x25 SModelDrawState::cullCCW
+    SBlurTune() {}                      // must stay: it decides where the object lies in memory
+};
+
+// The zoom blur that BlurSetup works out for a frame and DrawScreenBlur draws.
+struct SBlurParams
+{
+    CVec4 pos;                          // +0x00 view position + 10 * forward
+    CVec2 centre;                       // +0x10 blur centre (0.5 +- offset)
+    float scaleX, scaleY;               // +0x18
+    float strength;                     // +0x20
+    float time;                         // +0x24 g_audioTime when it was worked out
+};
+
+// The screen effects of one player's view, with the defaults InitBlurView gives them (0xA0 bytes at graphics manager +0x1D0 and
+// +0x270). SetupBoostFx writes the same object as a CBoostFx (score/boostfx.h), FeViewDrawPasses draws from it.
 struct SBlurView
 {
     float          f00, f04, f08, f0c;                  // +0x00 0.5
@@ -173,16 +195,14 @@ struct SBlurView
     unsigned char  b30;                                 // +0x30
     char           pad31[0x40 - 0x31];
     CTexture      *mask;                                // +0x40 "radialblurmask"
-    char           pad44[0x60 - 0x44];
-    CVec4          zero60;                              // +0x60
-    float          f70, f74;                            // +0x70 0.5
-    float          f78, f7c;                            // +0x78 0.9999
-    float          f80;                                 // +0x80 0
-    float          f84;                                 // +0x84 audio time
-    char           pad88[0x90 - 0x88];
-    float          f90, f94;                            // +0x90 0
+    char           pad44[0x50 - 0x44];
+    float          bloom[4];                            // +0x50 the `view` of RenderBloom and CompositeView (render/water.cpp)
+    SBlurParams    blur;                                // +0x60
+    float          fogEnd;                              // +0x90 the environment's, each frame
+    float          f94;                                 // +0x94 0
     float          f98;                                 // +0x98 1.0
 };
+typedef char CheckSize_SBlurView[sizeof(SBlurView) == 0xA0 ? 1 : -1];
 bool InitBlurView(SBlurView *view);                                             // 0x2EBE0 (view in EDI)
 
 void __stdcall CreateEffectTargets(CGraphicsManager *gm);   // 0x2ECC0 (gm on the stack, ret 4)

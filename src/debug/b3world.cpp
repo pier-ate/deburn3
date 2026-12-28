@@ -115,10 +115,10 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "core/vec2.h"
 
 // FUNCTION: 0x001a98f0
-// Copies a wide-character name (15 characters at most, always terminated) into a racer. `mgr` is the racer, not the world.
-void SetRacerName(CB3World *mgr, const short *src)
+// Copies a wide-character name (15 characters at most, always terminated) into a racer.
+void SetRacerName(CRacer *racer, const short *src)
 {
-    short *dst = (short *)((CRacer *)mgr)->progress.name;
+    short *dst = (short *)racer->progress.name;
     short *end = dst + 15;
     *dst = *src;
     while (dst < end) {
@@ -150,10 +150,10 @@ extern const SPropCarTable g_vtPropCar20 = {                                    
     CAR_SLOT(CVehicle::CollidePropWithWorld), CAR_SLOT(SVehicleFlags::IsOutsideStream) };
 extern const SCarTable g_vtCarBase = {                                              // 0x003B1188
     CAR_SLOT(CVehicle::CrashStep), CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3VehiclePhysics::Reset),
-    CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0) };
+    CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream) };
 extern const SPoolCarTable g_vtPoolCar = {                                          // 0x003B11EC
     CAR_FREE(PoolCarUpdate), CAR_SLOT(CB3TrafficPhysics::ReleaseCrashed), CAR_SLOT(CB3VehiclePhysics::Arm), CAR_SLOT(CB3TrafficPhysics::StopCrashing),
-    CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0) };
+    CAR_FREE(CarGatherContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream) };
 
 // ---- 0x1A99F0: the constructor of the manager's CEntTypeE block (0xEE950 bytes at +0x3C910) ----
 // Only the embedded vehicle-record classes are constructed: 2 + 5 + 5 + 0x40 objects of one wheel-bearing
@@ -493,11 +493,11 @@ finish:
             if (g_onlineStage)
                 SetViewName(racer, g_localOnlineName);
             else
-                SetRacerName((CB3World *)racer, g_racerNameTexts + racer->progress.playerIndex * 0x12);
+                SetRacerName(racer, g_racerNameTexts + racer->progress.playerIndex * 0x12);
             break;
         case RACERKIND_AI: {
             // text ids 0x2FC.. (the bank's string table at +0x0C, 0xBF0 bytes in)
-            SetRacerName((CB3World *)racer,
+            SetRacerName(racer,
                               (const short *)g_textBank->strings[i - w->m_numPlayerCars + 0x2FC]);
             break;
         }
@@ -849,7 +849,7 @@ void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
         CWorldStream *stream = &w->m_streams[view];
         DrawnCar(car).streamSection = (signed char)WorldSectionAt(stream, &DrawnCar(car).m.row[3]);
         int section = DrawnCar(list[i].car).streamSection;
-        if (!stream->m_flush)
+        if (!stream->m_ringsLoaded)
             continue;
         if (section == -1) {
             list[i].car = 0;
@@ -888,7 +888,7 @@ void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
         if (!car)
             continue;
         CWorldStream *stream = &w->m_streams[view];
-        if (stream->m_flush && DrawnCar(car).streamSection >= 0) {
+        if (stream->m_ringsLoaded && DrawnCar(car).streamSection >= 0) {
             CWorldStream *ls = &g_worldStreams[stream->m_owner];
             ls->SampleLight(DrawnCar(car).streamSection, &DrawnCar(car).m.row[3], (SLight *)DrawnCar(car).light, 20.0f);
         }

@@ -329,7 +329,7 @@ void CModelFx1::Update(int player)
         return;
     CVec4 centre;
     centre.v = fx->m_pos->v;
-    CQuatPos *qp = (CQuatPos *)((char *)&g_playerFlows[player] + 0x270);
+    CQuatPos *qp = (CQuatPos *)g_playerFlows[player].m_pose.m_orientation;
     CMatrix m;
     m = qp->ToMatrix();
     const CVec4 &right = m.row[0];

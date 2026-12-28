@@ -278,10 +278,10 @@ bool CFeFade::CloseScreen() { g_s6[1] = (int)this; g_clob(); return g_s6[2] != 0
 // 0xFE410 CNetSession::ResetNetworkTime: this=EAX.
 void CNetSession::ResetNetworkTime() { g_s6[3] = (int)this; g_clob(); }
 // 0x141010 CSfxPlayer::Play: channel=EAX, the rest on the stack, ret 0x18.
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
-    g_s6[4] = channel;
+    g_s6[4] = (int)bank;
     g_clob();
     g_s6[5] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }

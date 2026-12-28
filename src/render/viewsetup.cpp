@@ -102,15 +102,15 @@ bool InitBlurView(SBlurView *view)
     view->mask = textures->Find("radialblurmask");
     CVec4 zero;
     zero.v = _mm_setzero_ps();
-    view->zero60 = zero;
-    view->f70 = 0.5f;
-    view->f74 = 0.5f;
-    view->f78 = 0.9999f;
-    view->f7c = 0.9999f;
-    float *t = &view->f80;
+    view->blur.pos = zero;
+    view->blur.centre.x = 0.5f;
+    view->blur.centre.y = 0.5f;
+    view->blur.scaleX = 0.9999f;
+    view->blur.scaleY = 0.9999f;
+    float *t = &view->blur.strength;    // and blur.time behind it
     t[0] = 0.0f;
     t[1] = g_audioTime;
-    view->f90 = 0.0f;
+    view->fogEnd = 0.0f;
     view->f94 = 0.0f;
     view->f98 = 1.0f;
     return true;
@@ -202,14 +202,7 @@ extern DWORD g_debugVertexShader;                                               
 extern const DWORD g_blurVSDecl[];                                              // 0x00387CD4
 extern DWORD g_blurVSProgram[];                                                 // 0x003EAD60 (graphicsmgr.cpp)
 extern bool g_blurEffectsOn;                                                    // 0x004A1D28
-struct SBlurTune                                                                // 0x004D6FE0
-{
-    float f00, f04, f08, f0c, f10, f14, f18, f1c;
-    char pad20[5];
-    unsigned char b25;
-    SBlurTune() {}                      // must stay: it decides where the object lies in memory
-};
-SBlurTune g_blurTune;                                   // 0x004D6FE0
+SBlurTune g_blurTune;                                  // 0x004D6FE0
 #define g_modelBlurResetState IN_OBJECT(g_blurSlotTable, 0, int (*)[6])  // 0x004D6C90
 void Init2DState();                                                             // 0x1C7150
 void FontEqualiseDigits(CFont *font);                                           // 0x1C1480
@@ -243,10 +236,10 @@ static __forceinline void SetBlurTimes(SBlurEffectsView *v)
     v->t68[4] = 80.0f;
 }
 
-// The scale part of InitBlurView's defaults (+0x90, +0x94, +0x98).
+// The last part of InitBlurView's defaults (+0x90, +0x94, +0x98).
 static __forceinline void ResetBlurScale(SBlurView *view)
 {
-    view->f90 = 0.0f;
+    view->fogEnd = 0.0f;
     view->f94 = 0.0f;
     view->f98 = 1.0f;
 }
@@ -307,7 +300,7 @@ void __stdcall InitBlurEffects(CGraphicsManager *gm)
     g_blurTune.f04 = 0.96005625f;
     g_blurTune.f08 = 1.0f;
     g_blurTune.f0c = 1.0f;
-    g_blurTune.b25 = 0;
+    g_blurTune.cullCCW = 0;
     {
         int i = 0;
         while (i < 6) {

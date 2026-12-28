@@ -304,7 +304,7 @@ void CEnvironment::Update(float dt)
     for (int i = 0; i < g_raceState.numLocal; i++) {
         if (tint)
             UpdateSunByPlace(this, i);
-        *(int *)&((SBlurView *)g_graphicsManager.m_blurViews[i])->f90 = *(const int *)&m_entries[i].m_fogEnd;
+        *(int *)&((SBlurView *)g_graphicsManager.m_blurViews[i])->fogEnd = *(const int *)&m_entries[i].m_fogEnd;
     }
 }
 

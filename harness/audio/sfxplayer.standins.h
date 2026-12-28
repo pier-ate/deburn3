@@ -6,16 +6,16 @@
 void *volatile harness_escape_sfx = &g_sfx;
 static void (*volatile g_sfxClobber)();
 
-// 0x141010: channel=EAX, `this` unused, six stack dwords, ret 0x18.
+// 0x141010: bank=EAX, `this` unused, six stack dwords, ret 0x18.
 volatile int g_sfxChannel;
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id);
     CONV_STACK(volume);
     CONV_STACK(pitch);
     CONV_STACK(loop);
     CONV_STACK(fade);
-    g_sfxChannel = channel;
+    g_sfxChannel = (int)bank;
     g_sfxClobber();
     g_sfxChannel = (int)id + (int)volume + (int)pitch + loop + (int)fade;
 }

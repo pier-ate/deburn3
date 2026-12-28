@@ -78,7 +78,7 @@ void UnpackLight(const SPackedLight *p, SLight *light)
 void CWorldStream::Reset()
 {
     m_splitScreen = false;
-    m_flush = false;
+    m_ringsLoaded = false;
     m_doneA = false;
     m_doneB = false;
     m_locked = false;
@@ -118,7 +118,7 @@ bool CWorldStream::Start(bool splitScreen, int owner)
         g_streamOwner = -1;
         m_splitScreen = splitScreen;
         m_owner = owner;
-        m_flush = m_locked = false;
+        m_ringsLoaded = m_locked = false;
         m_doneA = false;
         m_doneB = false;
         m_phase = 0;
@@ -187,7 +187,7 @@ bool CWorldStream::Start(bool splitScreen, int owner)
                         }
                     }
                 }
-                m_doneA = m_flush = false;
+                m_doneA = m_ringsLoaded = false;
                 m_doneB = false;
                 m_phase = 0;
                 m_stepA = 0;
@@ -207,7 +207,7 @@ bool CWorldStream::Start(bool splitScreen, int owner)
         m_state = 5;
     case 5 :
         Update();
-        if (!m_flush) {
+        if (!m_ringsLoaded) {
             return false;
         }
         m_curB = 8;
@@ -246,7 +246,7 @@ void CWorldStream::Stop()
             m_blocksB[i] = 0;
         }
     }
-    m_flush = false;
+    m_ringsLoaded = false;
     m_doneA = false;
     m_doneB = false;
     m_slotB = -1;
@@ -358,14 +358,14 @@ void CWorldStream::Update()
             m_phase = 1;
         else if (m_loadedB < m_wantB)
             m_phase = 2;
-        if (m_doneA && m_doneB && !m_flush)
-            m_flush = true;
+        if (m_doneA && m_doneB && !m_ringsLoaded)
+            m_ringsLoaded = true;
         break;
     case 1:
         if (m_stepA == 0)
             m_stepA = 1;
         if (StepA()) {
-            if (!m_flush) {
+            if (!m_ringsLoaded) {
                 m_loadedA++;
                 m_nextA = (m_nextA + 1) % count;
                 if (m_loadedA >= m_wantA)
@@ -379,7 +379,7 @@ void CWorldStream::Update()
         if (m_stepB == 0)
             m_stepB = 1;
         if (StepB()) {
-            if (!m_flush) {
+            if (!m_ringsLoaded) {
                 m_loadedB++;
                 m_nextB = (m_nextB + 1) % count;
                 if (m_loadedB >= m_wantB)
@@ -389,7 +389,7 @@ void CWorldStream::Update()
         }
         break;
     case 3:
-        if (m_flush) {
+        if (m_ringsLoaded) {
             m_loadedA++;
             m_loadedB++;
             m_nextA = (m_nextA + 1) % count;
@@ -565,7 +565,7 @@ inline int AbsIntCopy(int x)
 // Must stay: the two blocks are read through `links`, not as m_curGeometry / m_wantedGeometry, and `distant` is set in each arm.
 void CWorldStream::Link()
 {
-    if (!m_flush) {
+    if (!m_ringsLoaded) {
         return;
     }
     SStreamBlock *blockA = ReadyA(m_curA);

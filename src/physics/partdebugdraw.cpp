@@ -130,11 +130,11 @@ static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi,
 {
     void *m = dbg->m_model;
     CVec4 L;
-    L = ModelOf(m)->inputs()[lo].row[3];
-    d = Vec4Sub(ModelOf(m)->inputs()[hi].row[3], L);
+    L = ModelOf(m)->inputRest[lo].row[3];
+    d = Vec4Sub(ModelOf(m)->inputRest[hi].row[3], L);
     d.x = 0.0f;
     d.Normalise();
-    float t = Vec4Sub(ModelOf(m)->inputs()[3].row[3], L).Dot(d);
+    float t = Vec4Sub(ModelOf(m)->inputRest[3].row[3], L).Dot(d);
     void *o = dbg->m_owner;
     d = Vec4Add(L, d * t);              // the direction's vector now holds the point on the segment
     float len = PoseOf(o)->partInput[3].row[0].Length();
@@ -149,7 +149,7 @@ static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi,
 static __forceinline CVec4 PartAnchorAt(void *o, void *m, int idx, int other, bool wide, CVec4 &v)
 {
     v = Vec4Add(PoseOf(o)->partInput[idx].row[3], PoseOf(o)->partInput[idx].row[2] * ModelOf(m)->partScale[idx]);
-    v.y += (ModelOf(m)->inputs()[other].row[3].y - ModelOf(m)->inputs()[idx].row[3].y) * (wide ? 0.4f : 0.5f);
+    v.y += (ModelOf(m)->inputRest[other].row[3].y - ModelOf(m)->inputRest[idx].row[3].y) * (wide ? 0.4f : 0.5f);
     return v;
 }
 

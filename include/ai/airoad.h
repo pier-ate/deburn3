@@ -9,8 +9,9 @@
 // A point of the road with its two ways on. 10 bytes.
 struct CRoadNode
 {
-    unsigned char  m_pad00[3];
-    unsigned char  m_flags;             // +0x03 (flags & 7) == 5 blocks
+    short          m_slice;             // +0x00 the slice of the track it lies in (CRaceProgress::slice)
+    unsigned char  m_pad02;
+    unsigned char  m_flags;           // +0x03 (flags & 7) == 5 blocks
     unsigned char  m_seg[2];            // +0x04 segment reached along link 0/1 (0xFF = none)
     unsigned short m_next[2];           // +0x06 node reached along link 0/1
 };

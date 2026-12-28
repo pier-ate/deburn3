@@ -73,16 +73,6 @@ CVec4 CosV(const CVec4 &a)
     return r;
 }
 
-// The block BlurSetup fills; it lives at g_graphicsManager.m_currentView2 + 0x60.
-struct SBlurParams
-{
-    CVec4 pos;                          // +0x00 view position + 10 * forward
-    CVec2 centre;                       // +0x10 blur centre (0.5 +- offset)
-    float f18, f1c;                     // +0x18 blur scale
-    float f20;                          // +0x20 blur strength
-    float f24;                          // +0x24 time stamp (g_audioTime)
-};
-
 // Field view of the racer for the blur: the boost car (+0x2440), and three values read for the
 // player (0x73B388/8C/BE in g_raceState.racerPool for the first one).
 struct CBlurRacerView
@@ -123,13 +113,13 @@ bool BlurSetup(int player, SBlurParams *p)
 #define racer (((CBlurRacerView *)g_raceState.racerPool)[player])
     CVec4 oldPos;
     oldPos.v = p->pos.v;
-    float oldTime = p->f24;
+    float oldTime = p->time;
     float now = g_audioTime;
     CViewTarget *cam = g_graphicsManager.m_currentView->m_target;
     SMatrixRows view(cam->m_placement.ToMatrix());
     p->pos.v = _mm_add_ps(view.r3, ScaleRow(view.r2, krBlurAimDistance));
-    p->f24 = now;
-    p->f20 = 0.0f;
+    p->time = now;
+    p->strength = 0.0f;
     if (!racer.car)
         return false;
     {
@@ -151,8 +141,8 @@ bool BlurSetup(int player, SBlurParams *p)
                 // ONLY-MATCHING: equal arms, for the choice of registers
                 float u = p ? t * 3.3333333f : t * 3.3333333f;
                 float s = 1.0f - u * u;
-                p->f20 = s;
-                p->f1c = p->f18 = 1.0f - ((p->f20 * 0.9f + 0.1f) / reach) * krBlurZoom;
+                p->strength = s;
+                p->scaleY = p->scaleX = 1.0f - ((p->strength * 0.9f + 0.1f) / reach) * krBlurZoom;
                 return true;
             }
         }
@@ -198,15 +188,15 @@ bool BlurSetup(int player, SBlurParams *p)
                 float w = p ? amount * half : amount * half;
                 w += half;
                 float v = 1.0f - w / len * krBlurZoom;
-                p->f18 = v;
-                p->f1c = v;
-                p->f20 = amount;
+                p->scaleX = v;
+                p->scaleY = v;
+                p->strength = amount;
                 if (racer.f11EE && (g_playerFlows[player].TestFlag(2) || g_playerFlows[player].TestFlag(5)))
                 {
                     float b2 = racer.f11BC - 1.0f;      // must come before a2, see BoostBlend
                     float a2 = racer.f11B8 - 1.0f;
                     float grip = (1.0f - a2 * a2) * (1.0f - b2 * b2) * 0.65f;
-                    p->f20 = grip * amount;
+                    p->strength = grip * amount;
                 }
             }
         }

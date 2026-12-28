@@ -54,8 +54,8 @@ struct SBoostMsg
 {
     CBoostSprite *spr;                  // +0x00 glow sprite (0 = free)
     int           _pad04;
-    float         timeLeft;                 // +0x08 glow strength (0.85 while the message is current)
-    float         m_0C;                 // +0x0C copy of +0x08 for the draw
+    float         timeLeft;             // +0x08 glow strength (0.85 while the message is current)
+    float         lastTimeLeft;         // +0x0C timeLeft at the last update: less than now = the message still grows
     float         y;                    // +0x10 screen y
     SBoostMsg    *next;                 // +0x14 list of the live messages (widget +0x688)
     signed char   level;                // +0x18 highest level reached (-1 = none)

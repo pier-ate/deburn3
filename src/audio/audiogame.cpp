@@ -463,11 +463,11 @@ void CAudioGame::Release()
     m_trackAudio.Release();
     ((CAmbientSlots *)&m_ambientAudio)->ReleaseAll();
     if (m_sfx.m_gameBank) {
-        g_soundMgr.m_banks.Unload((void *)m_sfx.m_gameBank);
+        g_soundMgr.m_banks.Unload(m_sfx.m_gameBank);
         m_sfx.m_gameBank = 0;
     }
     if (m_sfx.m_frontEndBank) {
-        g_soundMgr.m_banks.Unload((void *)m_sfx.m_frontEndBank);
+        g_soundMgr.m_banks.Unload(m_sfx.m_frontEndBank);
         m_sfx.m_frontEndBank = 0;
     }
     m_music.Release();

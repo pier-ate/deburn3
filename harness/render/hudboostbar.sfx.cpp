@@ -6,10 +6,10 @@
 static void (*volatile g_sfxClob)();
 static void *volatile g_sfxSink;
 void *volatile g_sfxEscape[] = { &g_sfx };
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
-    g_sfxSink = (void *)channel;
+    g_sfxSink = bank;
     g_sfxClob();
     g_sfxSink = (void *)((int)id + (int)volume + (int)pitch + loop + *(int *)&fade);
 }

@@ -7,9 +7,9 @@
 typedef bool (SVehicleFlags::*PFN_Flags2)();
 PIN_METHOD(SVehicleFlags, IsOutsideStream, PFN_Flags2);
 typedef int (SVehicleFlags::*PFN_Flags)();
-PIN_METHOD(SVehicleFlags, Func_1A98D0, PFN_Flags);
+PIN_METHOD(SVehicleFlags, IsCarOutsideStream, PFN_Flags);
 
 extern "C" __declspec(dllexport) int HarnessEntry(SVehicleFlags *v)
 {
-    return v->Func_1A98D0() + v->IsOutsideStream();
+    return v->IsCarOutsideStream() + v->IsOutsideStream();
 }

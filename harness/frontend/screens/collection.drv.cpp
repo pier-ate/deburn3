@@ -190,7 +190,7 @@ bool CInput::MenuBack(char player) { g_sink[16] = player; MenuSink(1, (int)this)
 bool CInput::MenuUp(char player) { g_sink[16] = player; MenuSink(2, (int)this); return g_sink[18] != 0; }
 bool CInput::MenuDown(char player) { g_sink[16] = player; MenuSink(3, (int)this); return g_sink[19] != 0; }
 // 0x141010: channel=EAX, the rest on the stack, ret 0x18.
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id);
     CONV_STACK(volume);
@@ -201,7 +201,7 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     // address-taken function): LTCG then takes UpdateFrame's entry as aligned, so UpdateFrame has no `and esp,-8` and its
     // callee ShowEntry 0x81320 keeps the pad-only frame. History (esc375): with ALIGN_NEED here ShowEntry
     // matched but UpdateFrame realigned (91); without it and without the export UpdateFrame matched and ShowEntry realigned.
-    g_sink[0] = channel;
+    g_sink[0] = (int)bank;
     g_clob2();
     g_sink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }

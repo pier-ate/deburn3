@@ -117,13 +117,13 @@ struct CZero8 { int v[8]; void Clear() { v[0] = 0; v[1] = 0; v[2] = 0; v[3] = 0;
 struct CRumbleTable
 {
     // A CHull (vehicle/collisionhull.h): five pointers to the arrays of a box, which stand behind it.
-    char *m_0;                          // +0x00
+    char *m_tris;                       // +0x00
     char *m_planes;                     // +0x04
     char *m_verts;                      // +0x08
-    char *m_c;                          // +0x0C the edges
+    char *m_edges;                      // +0x0C
     char *m_10;                         // +0x10
     char  m_counts[8];                  // +0x14
-    char  m_store0[0x40 - 0x1C];        // +0x1C
+    char  m_triStore[0x40 - 0x1C];      // +0x1C
     char  m_planeStore[0x100 - 0x40];   // +0x40
     char  m_vertStore[0x180 - 0x100];   // +0x100
     char  m_edgeStore[0x1A4 - 0x180];   // +0x180
@@ -184,9 +184,9 @@ void ConstructBodyPart(CRumbleSlotB *slot)
     CRumbleTable *table = &slot->m_hullStorage;
     memset(table, 0, sizeof(CRumbleTable));
     table->m_planes = table->m_planeStore;
-    table->m_0 = table->m_store0;
+    table->m_tris = table->m_triStore;
     table->m_verts = table->m_vertStore;
-    table->m_c = table->m_edgeStore;
+    table->m_edges = table->m_edgeStore;
     table->m_10 = table->m_store10;
 }
 
@@ -245,9 +245,9 @@ template <class T> static __forceinline void InitBoxHull(T *o)
 {
     CRumbleTable *b = &o->m_hullStorage;
     b->m_planes = b->m_planeStore;
-    b->m_0 = b->m_store0;
+    b->m_tris = b->m_triStore;
     b->m_verts = b->m_vertStore;
-    b->m_c = b->m_edgeStore;
+    b->m_edges = b->m_edgeStore;
     b->m_10 = b->m_store10;
     ((CHull *)b)->MakeBox(*(const CHullVec *)&o->m_boxMin, *(const CHullVec *)&o->m_boxMax);
 }
@@ -373,7 +373,7 @@ struct CBoxCarVtbl                      // the virtual slots of the object (a po
 struct CBoxCar
 {
     char          pad00[0x10];
-    float         m_10;                 // +0x10 mass
+    float         m_invInertiaX;        // +0x10 inverse inertia about the part's own x axis (a wheel's axle)
     char          pad14[0x70 - 0x14];
     CMatrix       m_invMatrix;                 // +0x70 copy of the matrix
     char          padB0[0xBC - 0xB0];
@@ -439,7 +439,7 @@ void CCarView::StartLoosePart()
     }
     ((CVehicle *) part)->SetVelocity(vel);
     if (part->m_partKind == 0) {
-        part->m_angImpulse = part->m_matrix->row[0] * (part->m_speed / part->m_10);
+        part->m_angImpulse = part->m_matrix->row[0] * (part->m_speed / part->m_invInertiaX);
     } else {
         part->m_angMomentum = part->m_ownerCar->m_angMomentum;
         float massRatio = part->m_mass / part->m_ownerCar->m_mass;

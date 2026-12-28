@@ -16,7 +16,7 @@ bool SVehicleFlags::IsOutsideStream()
 }
 
 // FUNCTION: 0x001a98d0
-int SVehicleFlags::Func_1A98D0()
+int SVehicleFlags::IsCarOutsideStream()
 {
     if (m_streamSection != -1 && m_wheelsCollided)
         return 0;

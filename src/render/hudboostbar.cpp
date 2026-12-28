@@ -1696,7 +1696,7 @@ update:
     }
     if (active)
         m->timeLeft = 0.85f;
-    m->m_0C = m->timeLeft;
+    m->lastTimeLeft = m->timeLeft;
     return created;
 }
 
@@ -1763,8 +1763,8 @@ void CB3HUDBoostBar::MessagesUpdate(float dt)
             float fade = m->timeLeft * (1.0f / krMessageFadeTime);
             grow = kMessageSize * ((krUnitScale - fade) * krMessageShrink);
             alpha = fade;
-        } else if (!(m->m_0C > m->timeLeft)) {
-            float d = (m->timeLeft - m->m_0C) * (1.0f / krMessageGrowTime);
+        } else if (!(m->lastTimeLeft > m->timeLeft)) {
+            float d = (m->timeLeft - m->lastTimeLeft) * (1.0f / krMessageGrowTime);
             grow = kMessageSize * d * krMessageGrowth;
         }
         colour.w = alpha;

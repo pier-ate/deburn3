@@ -891,7 +891,7 @@ static __forceinline float PlayerFlashTime(int view)
 // while g_aftermathTint is set.
 void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
 {
-    char *f = (char *)fx;
+    CB3EffectsManager *f = fx;          // must stay: without the copy other functions change in the whole-program link
     if (!g_graphicsManager.m_coronaPassOn)
         return;
     bool sparksOn = (&g_hudHidden)[view * 0x27E0];
@@ -912,7 +912,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
             CVec4 env = g_environment.m_entries[g_environment.m_entry].m_sunDir;
             dir = -env;
         }
-        s->Update(*(const CVec4 *)(f + 0x64530), dir);
+        s->Update(f->m_ambient, dir);
         if (s->Style()->f5D || !g_trailsPassA) {
             float now = g_worldTime;
             if (now - s->lists[0].lastTime < s->lists[0].interval)
@@ -924,7 +924,7 @@ void __stdcall CoronaFxDraw(CB3EffectsManager *fx, int view)
     EndTrails();
     BeginGlowSprites();
     for (int i = 0; i < 3; i++)
-        DrawGlowPool((CGlowPool *)&fx->lists[i], *(C2DTexture **)(f + 0x64560 + i * 4));
+        DrawGlowPool((CGlowPool *)&fx->lists[i], (C2DTexture *)f->m_listTextures[i]);
     EndGlowSprites();
     BeginTrailParticles(view, sparksOn);
     for (int i = 0; i < 6; i++)

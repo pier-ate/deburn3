@@ -370,7 +370,7 @@ void CAICarSlots::Controls()
 // The AI car's virtual functions, written out (vehicle/cartables.h).
 extern const SRaceCarTable g_vtAICar = {                                            // 0x003B1240
     CAR_SLOT(CAICarSlots::Update), CAR_SLOT(CVehicle::ReleaseTuning), CAR_SLOT(CVehicle::StartCrashing), CAR_SLOT(CVehicle::StopCrashing),
-    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::Func_1A98D0), CAR_SLOT(CVehicle::InitRacerSlotBase),
+    CAR_FREE(PlayerCar_GatherCrashContacts), CAR_SLOT(SVehicleFlags::IsCarOutsideStream), CAR_SLOT(CVehicle::InitRacerSlotBase),
     CAR_SLOT(SCarNoSlot::None), CAR_SLOT(CCarView::DoCrashBreaker), CAR_SLOT(CAICarSlots::Controls) };
 
 // The racer's timing/slot fields 0x104E20 reads.

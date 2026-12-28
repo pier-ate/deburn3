@@ -11,13 +11,13 @@ static volatile int g_boostLossSink;
 // 0x00140DF0: this=EAX, caller-pop (no args), calls out.
 void CSfxPlayer::PlayBoostGain()
 {
-    g_boostGainSink = m_gameBank;
+    g_boostGainSink = (int)m_gameBank;
     g_boostCueClob();
 }
 
 // 0x00140EF0: this=EAX, caller-pop (no args), calls out.
 void CSfxPlayer::PlayBoostLoss()
 {
-    g_boostLossSink = m_gameBank + 1;
+    g_boostLossSink = (int)m_gameBank + 1;
     g_boostCueClob();
 }

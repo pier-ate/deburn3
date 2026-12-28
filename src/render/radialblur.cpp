@@ -62,13 +62,13 @@ void Flush2D();                                                                 
 // The +0x70 block of InitBlurView. ONLY-MATCHING: an inline helper, with a volatile read of the audio time.
 static inline void InitBlurViewTail(SBlurView *view)
 {
-    view->f70 = 0.5f;
-    view->f74 = 0.5f;
-    view->f78 = 0.9999f;
-    view->f7c = 0.9999f;
-    view->f80 = 0.0f;
-    view->f84 = *(volatile float *)&g_audioTime;
-    view->f90 = 0.0f;
+    view->blur.centre.x = 0.5f;
+    view->blur.centre.y = 0.5f;
+    view->blur.scaleX = 0.9999f;
+    view->blur.scaleY = 0.9999f;
+    view->blur.strength = 0.0f;
+    view->blur.time = *(volatile float *)&g_audioTime;
+    view->fogEnd = 0.0f;
     view->f94 = 0.0f;
     view->f98 = 1.0f;
 }

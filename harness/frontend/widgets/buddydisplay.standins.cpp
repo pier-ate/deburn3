@@ -53,10 +53,10 @@ int CBuddyClient::GetBuddyState(const char *name, int *out)
     return 5;
 }
 // 0x141010 (channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18).
-void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+void CSfxPlayer::Play(void *bank, CgsID id, float volume, float pitch, bool loop, float fade)
 {
     CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
-    g_s560Sink[26] = channel;
+    g_s560Sink[26] = (int)bank;
     g_s560Clob();
     g_s560Sink[27] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
