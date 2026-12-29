@@ -259,6 +259,8 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0xA4CB0 | Menus, online | The box "joining" of a friend's lobby shows CANCEL, but nothing asks for the answer | Cancel does nothing | 1 |
 | 0xB0E50, 0xB22DB | Menus, online | "My leaderboard" puts the cursor two rows above the player's own; for the first two of a list longer than five it falls below 0 | The wrong row is marked; for those two none, and down does nothing | 1 |
 | 0x901E2 | Menus, online | Terms that failed to load while the player waits are read through a null pointer | Nothing: the page is never opened | 1 |
+| 0xF8480 | Menus | The menu's name in the heading is measured in the ordinary font and drawn in the font of the headings (0xF848B, 0xF8BA1); the width comes out up to 9% too large | The title at the right gets up to 22 of 640 points less room, so a long one is made smaller a little too early | 2 |
+| 0xF31E0 | Menus | The globe is drawn with 65 strips on 64 columns; the last has no width, and its lowest row reads behind the table (DrawGlobe) | Nothing | 2 |
 | 0x241E0 | Race | The reset of the race statistics leaves counts[14] | Revenge takedowns carry over into the next race's count | 2 |
 | 0x25850 | Road Rage | Gives rivals difficulty type 2, which they have already | "Harder after a takedown with the boost bar locked" does nothing | 2 |
 | 0x23DE0 | Road Rage | Would loop for ever if a model had the same front part twice | None with the game's cars, as far as known | 1 |
