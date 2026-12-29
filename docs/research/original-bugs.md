@@ -103,6 +103,7 @@ mistake: *read in the code* means that the code contradicts itself or can never 
 | 0x1645A0 | CB3CrashAnalyser::UpdateCollisionOdds | Compares each car with as many rows as there are entries, although fewer rows were filled | The number of filled rows | Not known; now and then a wrong choice of what to look at | read in the code |
 | 0x15F0A0 | CB3BehaviourRotate::Prepare | Sets the angle to start at but does not use it for the first picture | The first picture at that angle | One picture from another side when this camera starts | probably |
 | 0x15D7C0 | CFlowTimer::TrackPose | Moves the camera towards a point that was never set | The place of the camera | Not known; perhaps a jerk while one camera passes into another | read in the code |
+| 0x165EF0 | FlowKindCallback | When the crash camera looks whether something hides its new place, it ignores the kind of surface that is called "camera collision only" | Such a surface counts | Not known; perhaps the camera glides through one where it should cut | probably |
 | 0x15F550 | FovFromDist | Halves the angle under which 10 m are seen at the car's distance and takes that as the whole field of view | The whole angle | Cameras beside the road are zoomed in twice as far | probably |
 | 0x1629A0 | CameraRayFilter | For one kind of surface it tests a share of the way (0 to 1) against 10, which it can never reach | A smaller number, or metres | Nothing that can be told | probably |
 
