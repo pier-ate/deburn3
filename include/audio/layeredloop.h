@@ -1,12 +1,14 @@
-// The scraping of a racer's car along a wall or another car, a looped sound in two layers: six of them, stride 0x40, at +0x10 of
-// audio/trackaudio.h's CTrackAudio (updated from 0x14C930). Each layer gets louder and higher over its own
-// ranges of m_value; both play at the same time. Code: layeredloop.cpp.
+// The scraping of a player's car along a wall, another car or a loose object, a looped sound in two layers. There are six, one for
+// each racer's slot, stride 0x40, at +0x10 of audio/trackaudio.h's CTrackAudio (updated from 0x14C930), but only the cars of the
+// players on this console set theirs off (PlayWorldContact, PlayCarHit in trackaudio.cpp). Each layer gets louder and higher over
+// its own ranges of m_value; both play at the same time. Code: layeredloop.cpp.
 #ifndef AUDIO_LAYEREDLOOP_H
 #define AUDIO_LAYEREDLOOP_H
 
 #include "audio/soundparams.h"
 
-// One such loop. Nobody stops it: it dies away within m_life frames when its owner no longer sets m_trigger.
+// One such loop. During an event nobody stops it: it dies away within m_life frames when its owner no longer sets m_trigger, and
+// fades out sooner when the car gets too slow.
 struct CLayeredLoop                     // 0x40 bytes
 {
     CVec3f  m_pos;                      // +0x00
@@ -18,7 +20,7 @@ struct CLayeredLoop                     // 0x40 bytes
     float   m_value;                    // +0x2C drives both layers: the speed of the car
     float   m_volume;                   // +0x30
     char    pad34[4];
-    int     m_life;                     // +0x38 frames left (volume x 0.04 per frame)
+    int     m_life;                     // +0x38 frames left; the volume is this x 0.04. Each contact adds 2, up to 25 or 26
     bool    m_trigger;                  // +0x3C set by the owner, consumed by Update
     char    pad3D[3];
 

@@ -1,4 +1,4 @@
-// The dump valve of the turbo, heard when the driver lets go of the accelerator (CEngineDecel).
+// The dump valve of the turbo, heard when the driver lets go of the accelerator or changes gear (CEngineDecel).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

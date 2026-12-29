@@ -9,13 +9,13 @@
 
 class CB3PlayerCameraManager;                      // race/playerflow.h
 
-// The audio engine's object with the volume of all 3D sound.
+// RenderWare Audio's listener of the sound hardware (RwaPhysListener, renderware/audio/rwalistener.h), one for all players.
 struct CSoundListener
 {
     char          pad00[0x68];
-    float         m_gain;               // +0x68 set to 0 by a reset in a crash event, else 1
+    float         m_gain;               // +0x68 not a volume but the Doppler factor: how much a speed changes the pitch; 0 in a crash event, else 1
     char          pad6C[4];
-    unsigned int  m_flags70;            // +0x70 bit 5: m_gain changed
+    unsigned int  m_flags70;            // +0x70 what changed; bit 5: m_gain
 
     void SetLevel(float level)
     {
@@ -30,7 +30,7 @@ inline CSoundListener *CurrentListener()
     return g_soundMgr.m_listeners.m_mixer;
 }
 
-// Moves the engine's listener with the player's camera. The same object as cg1/audioengine.h's CListenerRef.
+// Moves the engine's listener with the player's car, or with his camera. The same object as cg1/audioengine.h's CListenerRef.
 class CB3SoundListener
 {
 public:
@@ -39,7 +39,7 @@ public:
 
     float           m_lastTime;               // +0x04 time of the last update
     CListenerData  *m_listener;         // +0x08
-    bool            m_followsCamera;               // +0x0C it follows a fixed camera, not the car
+    bool            m_followsCamera;               // +0x0C it is at the camera (intro, crash, replay, outro), not behind the car
     CB3PlayerCameraManager    *m_flow;             // +0x10 &g_playerFlows[player] (only when a track is chosen)
     int             m_slot;             // +0x14 the player's racer slot
     float           m_outroRise;               // +0x18 how far the listener has risen in an outro (at most 500)

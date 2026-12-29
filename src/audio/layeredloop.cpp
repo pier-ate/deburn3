@@ -29,7 +29,7 @@ const float krLayerFadeHigh = 0.75f;                                    // no re
 
 const float krLayerLow = 1.0f - krLayerFadeHigh;                        // 0x005A8890 0.25
 
-// Per-layer tuning (0x0040F798-0x0040F7E4): members of g_trackAudio (m_loopFadeInEnd .. m_loopFadeInGain, +0x528 on), set by
+// Per-layer tuning (0x0040F798-0x0040F7E4): members of g_trackAudio (m_loopPitchEndSpeed .. m_loopCrashGain, +0x528 on), set by
 // CAudioGame1150::Init (0x14B3D0). The pitch goes from Min to Max between two speeds, the volume between two others.
 #define s_pitchEndSpeed   IN_OBJECT(g_soundMgr, 0x4488, float (*)[2])   // 0x0040F798
 #define s_pitchStartSpeed IN_OBJECT(g_soundMgr, 0x4490, float (*)[2])   // 0x0040F7A0 also the start threshold
@@ -48,8 +48,9 @@ static inline float Saturate(float x)
 }
 
 // FUNCTION: 0x00152290
-// Per frame: m_fade runs up while a local player is crashing (`crashing`), else down, in tenths; the layers start when they
-// may, and the playing ones follow the value. Without a new trigger the loop dies when m_life has run out.
+// Per frame: m_fade runs up while a local player is crashing (`crashing`, worked out in CTrackAudio::Update; not once his car is
+// wrecked for good in a Road Rage), else down, in tenths; the layers start when they may, and the playing ones follow the
+// value. Without a new trigger the loop dies when m_life has run out.
 void CLayeredLoop::Update(bool crashing)
 {
     if (crashing) {
@@ -94,7 +95,7 @@ void CLayeredLoop::Start(int layer, CSound *sound)
 
 // FUNCTION: 0x00152400
 // Sets the pitch and the volume of one playing layer from m_value (volume also from the fade and the life left), or
-// lets the layer fade out when m_value is below its start. `life` must stay a local between pitch and gain.
+// lets the layer fade out when m_value is below its start or no life is left. `life` must stay a local between pitch and gain.
 void CLayeredLoop::UpdateLayer(int layer)
 {
     if (!(s_pitchStartSpeed[layer] > m_value) && !(s_gainStartSpeed[layer] > m_value) && m_life > 0) {

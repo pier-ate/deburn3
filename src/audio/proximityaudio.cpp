@@ -1,4 +1,4 @@
-// The whoosh when a fast car drives in under a bridge or a roof, or out again (CProximityAudio).
+// The whoosh when a player who boosts drives in under a bridge or a roof, or out again (CProximityAudio).
 #include "core/consts/barrier.h"
 #include "core/consts/frametime.h"
 #include "core/consts/units.h"
@@ -44,7 +44,10 @@ const float krWhooshPitchSpread = krWhooshPitchHigh - krWhooshPitchLow; // 0x005
 // Per-frame proximity whoosh: for every local racer who boosts at 25 m/s or more it casts a short ray from above the car
 // upwards into the world, moved to the side a little by the steering: is it under something? Then the whoosh plays
 // once (m_nextTime keeps it from repeating) and the time is remembered; when the roof ends it plays once more if
-// the first whoosh is more than half a second old (with the first player's pitch, whoever's car it is).
+// the first whoosh is more than half a second old (with the first player's pitch, whoever's car it is). Chevron walls (surface
+// kind 0x20), kind 0x21 and surfaces with the flag 0x100 count neither as a roof nor as open sky.
+// The two players of a split screen share m_lastTime: with one under a roof and the other in the open, both boosting, the
+// one in the open clears it in every frame and the whoosh comes again every half second.
 void CProximityAudio::Update()
 {
     CONV_STACK_THIS();
@@ -95,8 +98,9 @@ void CProximityAudio::Update()
 }
 
 // FUNCTION: 0x00156300
-// Plays the whoosh at `pos`; `pitch` runs over the pitch range. Must stay `inline`; the store of m_looped (already
-// false from the constructor) must stay too.
+// Plays the whoosh at `pos`. A `pitch` of 0 to 1 would give 0.8 to 1.2 of the recording's rate (krWhooshPitchLow and High), but
+// Update passes 1 to 2, by the speed of the car: 1.2 to 1.6. Must stay `inline`; the store of m_looped (already false from the
+// constructor) must stay too.
 inline void CProximityAudio::PlaySound(const CVec4 &pos, float volume, float pitch)
 {
     CSoundParams params;

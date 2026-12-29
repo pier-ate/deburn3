@@ -453,7 +453,8 @@ void __stdcall PlayBoostIn(CRacer *racer, CVehicleAudio *va)
 
 // FUNCTION: 0x00137950
 // The boost ends: fades its two loops out and plays "BoostOut", louder and lower the more boost is left.
-// `this` is the racer.
+// `this` is the racer. Only a local player's car has the loops, so for the others it returns at once and their volume of
+// "BoostOut" is never used.
 void CRacerSound::StopBoostSound(CVehicleAudio *va)
 {
     const CRacer *r = (const CRacer *)this;
@@ -575,7 +576,8 @@ void CVehicleAudio::UpdateBoostOut(CVehicleAudio *va, CRacer *racer)
 }
 
 // FUNCTION: 0x00137e20
-// The player's horn: started while it is held, moved with the car, faded out afterwards.
+// The horn of a racer's car: started while it is held, moved with the car, faded out afterwards. It starts with the volume 0 and
+// nothing here raises it (SetParams leaves a volume that is not set as it is), so it is not heard.
 void CVehicleAudio::UpdateHorn(CVehicleAudio *va, CRacer *racer)
 {
     const CRacer *r = racer;

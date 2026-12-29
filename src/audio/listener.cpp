@@ -60,8 +60,8 @@
 const float krListenerLevel     = 1.0f;
 const float krListenerMaxHeight = 500.0f;
 
-// Sets the current listener's level and marks it changed. The dirty word must be read and written
-// through volatile in both arms.
+// Sets the Doppler factor of the sound hardware's listener (not a volume, see CSoundListener) and marks it changed. The dirty
+// word must be read and written through volatile in both arms.
 static __forceinline void SetListenerLevel(float level)
 {
     CurrentListener()->m_gain = level;
@@ -70,6 +70,7 @@ static __forceinline void SetListenerLevel(float level)
 
 // FUNCTION: 0x0013fa60 ?Reset@CB3SoundListener@@UAE_NH@Z
 // Sets the listener's velocity to zero and binds it to a local player (his cameras and car only when a track is chosen).
+// Switches the Doppler effect of the 3D sounds off for a crash event and on for everything else.
 bool CB3SoundListener::Reset(int player)
 {
     CVec3f zero;
@@ -105,8 +106,9 @@ static const CgsID kNoStateId = 0x6D6123044330FCCFui64;        // "FSM_NOSTATE_"
 #define FLOW_POS(f)  (((CCamOut *)(f)->m_context)->pos)
 
 // FUNCTION: 0x0013fb30
-// Places the 3D-audio listener: from the camera flow's pose while it plays a fixed camera, else
-// behind the player's car. The step along row[1] must be added in each arm.
+// Places the 3D-audio listener: 1 m behind the camera in an intro, crash, replay or outro, else 1 m behind the middle of the
+// player's car and 2 m above it, facing as the car does (as the camera does, once the car has crashed). In the outro of Road Rage
+// it rises by 1 m a frame, up to 500, so that the race fades away. The step along row[1] must be added in each arm.
 void CB3SoundListener::Update()
 {
     CB3PlayerCameraManager *flow = m_flow;

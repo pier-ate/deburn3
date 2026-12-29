@@ -35,6 +35,30 @@
     "sha256": "e2f660745c53d0ef9c2b9f185c3316c97372d28f9917d18617836865d7d35c4d",
     "evidence": "First reader rv6 (report): one function, split off the old aicar.h. Second reader (rvl): worked out the sign of CarGapAhead in aigaps.cpp (minus the distance from b to a along a's road, so above 0 when b is ahead) and compared it with its use in CalcSpeedMatchSpeed (b3aidriver.cpp); the header says the same. Nothing to correct."
   },
+  "include/audio/enginedecel.h": {
+    "sha256": "76ba4208081dd52258b87e25434290763fc621f8392a975f0ca91c4eef80657f",
+    "evidence": "The settings were compared with the names under which playerengine.cpp registers them (falloff and rising lag, dump valve volumes); m_level goes into the engine's curves through vehicleaudio.cpp. Second reader (rvo): vehicleaudio.cpp does not load the settings, it sets start values with volumes of 0; playerengine.cpp fills them from vdb.xml. That and the gear change as a trigger corrected in the head."
+  },
+  "include/audio/enginesoundcfg.h": {
+    "sha256": "f090d3a1a5377421f0be2314dfdafa308ed0454fc1d4517c36fd119d3c80d4f2",
+    "evidence": "The three layer kinds were compared with the switch in CVehicleSoundBank::Update and Start, the limits with LimitParamChange, the offsets with Relocate. Second reader (rvo): not one per car but two per car model (vehiclesoundset.cpp picks by m_isHighDetail), only CVehicleSoundBank looks at the layer kinds, and the channels are the sound player's 16, not a player's own; all three corrected."
+  },
+  "include/audio/layeredloop.h": {
+    "sha256": "2ed1f31c7287411d75b27b3481e7e07f5a1df2698f0777fd348152c9f0dc4e47",
+    "evidence": "Members compared with their writers in trackaudio.cpp: m_value is the car's speed, m_life grows by 2 a contact up to 25 or so. Second reader (rvo): only the cars of players on this console feed the six loops, loose objects do so too, and a loop also fades when the car gets slow; the comments said or implied otherwise and are corrected."
+  },
+  "include/audio/musicpreset.h": {
+    "sha256": "ae0cc4f10ddef3894d158fa340cb029a538a4bc09c9310aa3d0be1192af54229",
+    "evidence": "The flags of a song were compared with NextSong (menus, race, crash event) and UpdateStream, which clears 8 once the song has played; both agree. Second reader (rvo): the undescribed members were followed through LoadSoundtrack, musicplayer.cpp and soundtrack.cpp and described: total length, index, isBuiltIn."
+  },
+  "include/audio/musicstream.h": {
+    "sha256": "593194a4177a569b836dfc752eee601c7ad9ea81304fab111aa20917e7aba0e1",
+    "evidence": "States and flags compared with musicstream.cpp, musicplayer.cpp, options.cpp and the pause; corrected: only the user's own soundtracks go through it, not EA Trax; nothing draws from g_musicRandom; what the decoder state waits for. Second reader (rvo): searched all readers of the flags; MUSICF_HELD is read in soundmgrpause.cpp too, which the comment left out; MUSICF_GO_ON does lead to NextSong as said."
+  },
+  "include/audio/proximityaudio.h": {
+    "sha256": "2bcd1e19cf4849cf09f7c7201ca3dc3d60520cf0b70983c38deb599255bf7d32",
+    "evidence": "Both times compared with all writes in proximityaudio.cpp. Second reader (rvo): not for all cars, as the first reader had left it: the loop runs over the players on this console and only while they boost; one object serves both players of a split screen. Corrected."
+  },
   "include/camera/flowblend.h": {
     "sha256": "ce74bd12d661a99fb03f60e379be2806c6d93576def2a0a434910fc9df68298d",
     "evidence": "Compared the kinds of shake and the clocks with the callers in race/crashmodecamerastate.cpp and race/incamerastate.cpp and the members with camerashake.cpp. m_04 stays a number: no reader was found, and the comment says so. Second reader (rvg): SHAKE_TREMBLE fits waves 3 to 5, read from the game at 0x3F7188; only Reset sets it. Compared the class with CFlowState (race/playerflow.h) and the calls in playerflow.cpp: m_04 is m_posed there, and Begin is Enter, whose argument is the address of the pose and not a time; both are now said. Names changed since (rn2): m_04 -> m_posed, nothing else."
@@ -390,6 +414,58 @@
   "src/assets/main.cpp": {
     "sha256": "16a48421df3e4e0da2cf107bbea832b56146383ceab4d1c4b7e9ffd3a0dc731b",
     "evidence": "Followed from the start-up code (call at 0x1D27EF) into Init, LoadStep, Update and ShutDownGame; all places that set g_game.quit found and named, the readers of the event ids checked (eventrecords.cpp). Second reader (rvm): the three places that set quit found again. Corrected: the online ids are not one pair for each race type but six times the single race's, and only the forward ones are read (online only the first)."
+  },
+  "src/audio/caralarms.cpp": {
+    "sha256": "ee96505bdf275d7f8c6ee8a793e8611ff1f50f7ebf2c68ef2476d47defa326da",
+    "evidence": "The comment said every eighth hit; its caller CrashStep (playercarphysics.cpp) shows that it is called in every step for each wreck that lies still. Corrected. Second reader (rvo): compared with CrashStep and with the disassembly of 0x151EC0 and 0x1520D0, including what happens without a free voice; nothing to correct."
+  },
+  "src/audio/enginecurves.cpp": {
+    "sha256": "5f9067f6d2f6effebe8f31fadb2adf510790315633cd99e631c48dc60124b4cc",
+    "evidence": "Followed from both engine updates (0x149730, 0x14A0D0) to the use of the outputs; the read of one point past the curve was checked and explained (harmless). The two number tables stay: nothing reads them. Second reader (rvo): the curve arithmetic was worked through and agrees; the address behind the second number table was wrong (0x3A0B60 by the data, not 0x3A0B5C) and is corrected."
+  },
+  "src/audio/enginedecel.cpp": {
+    "sha256": "4afe05d8c66f35dfa4d305dc0257f02712242e64f0e3390c2a45ed27f614c007",
+    "evidence": "Followed from CVehicleAudio::Update with the default settings of vehicleaudio.cpp; the sound's id is DUMP. Added that a gear change sets it off as well, as the condition on m_shifting shows. Second reader (rvo): every formula and default was worked through against the comments; nothing to correct."
+  },
+  "src/audio/enginedspupdate.cpp": {
+    "sha256": "eb9f2136411724bb4680f0aceba24ddf719452b01967257f36d9b9ea6fc98b90",
+    "evidence": "Followed from the engine update, which counts the filter entries, to CDspFilter::SetParam and Commit; the three entry kinds named in the head agree with the switch. Second reader (rvo): checked the 13 reads in the disassembly (0x159301); the last lies behind the layer's 20 outputs, harmless because SetParam uses ids 0 to 2 only. Added to the comment."
+  },
+  "src/audio/engineemitter.cpp": {
+    "sha256": "d6064b9746c5a1edbde04679913cb219c711acf8ca106bd6ab3eb12d8f1be0d1",
+    "evidence": "Followed from CVehicleSoundBank::Update (layer kind 0) to PlaceVoice; the balance was worked out for both sides and the comment, which named the sides a and b, corrected. Second reader (rvo): balance worked out again and agrees; the local aBigger is now leftLouder, and the comment now says that a held voice is placed as well (VOICEF_HELD)."
+  },
+  "src/audio/enginevoicemove.cpp": {
+    "sha256": "b22a4af78efa26670e038970216e04b99399003ac3fb60d1a6cb21c5d6489b78",
+    "evidence": "Followed from both engine updates; the first two curve outputs are volume and frequency here as in engineemitter.cpp. Second reader (rvo): compared with both callers and with the outputs of EvaluateCurve; nothing to correct."
+  },
+  "src/audio/layeredloop.cpp": {
+    "sha256": "2219c3aaaf7d39fb99a728676c8034a939ea0e142755a32539c91bcc65d9200a",
+    "evidence": "The scraping loop was followed from the contacts that feed it (PlayWorldContact 0x14D0F0 and the hit of two cars in trackaudio.cpp) to its end when m_life runs out; the settings' order agrees with their start values. Second reader (rvo): the comment named two members that no longer exist (now m_loopPitchEndSpeed to m_loopCrashGain); added when a layer fades and where `crashing` comes from."
+  },
+  "src/audio/musicstream.cpp": {
+    "sha256": "aca3232dd3981cd1375cf8945fb7186b1099223262850c9e20d3853d3adcf671",
+    "evidence": "The state machine was followed from the calls in musicplayer.cpp (Play, PrepareSong, Pause, Resume) to the end of a song and NextSong; comments agree. Second reader (rvo): followed the states again and compared the packet size with krStreamBlockTime; the bare file states 1 and 2 are now explained (FILESTATE_OPEN, FILESTATE_BUSY)."
+  },
+  "src/audio/pointsounds.cpp": {
+    "sha256": "fbbf4fa61ae271ec5d1c789c6a06f7f3696e8b721801a23a309f3d667f3477be",
+    "evidence": "The two points sounds are called by the count of the points after an event (postevent.cpp); sound names agree with soundids.h. Second reader (rvo): StopVoice has nothing to do with points; it is called by the car selection (carstats.cpp), and no code stores a voice in m_voice (all references to 0x411564 checked), so it never does anything. Comment added."
+  },
+  "src/audio/proximityaudio.cpp": {
+    "sha256": "9223f2820875d53267e93f036ae16a9c5dbdd302c8d290b5d7a1e032032667c3",
+    "evidence": "The pitch was followed from vehicleaudio.cpp, which writes 0 to 1, to the sound: 1.2 to 1.6, not the range of the constants as the comment said. Added which surfaces do not count and that two players share one memory. Second reader (rvo): pitch and shared times confirmed in the disassembly (0x155FD0, 0x156300); the first line said any fast car, it is a player who boosts. Corrected."
+  },
+  "src/audio/shuffle.cpp": {
+    "sha256": "5b016dcca44b326ee0bf3c34595c7628defbaf19be83af6cd5df6713726347e8",
+    "evidence": "Its one caller shuffles the order of the DJ's pieces, not song numbers as the comment said; corrected. Second reader (rvo): the file's first line still said songs; corrected after its only caller, CMusicPlayer::ShuffleDjOrder. The songs use ShuffleShorts in musicplayer.cpp."
+  },
+  "src/audio/soundmgrpause.cpp": {
+    "sha256": "3b019957d4f380be2de1d262e104fc2026ffc99f6dc2b43db4cc9ce34511babd",
+    "evidence": "The number 0x10 was identified as MUSICF_HELD through its writers in musicplayer.cpp and explained; added that the effects volume never goes below a tenth. Second reader (rvo): the lower limit of a tenth was confirmed in the disassembly (0x135740), the pause compared with game/gameobj.cpp; nothing to correct."
+  },
+  "src/audio/timerticks.cpp": {
+    "sha256": "c94280ce7547b4e22513615a1e05e5837fb0ddfa985321839efa4a38e9da0fc2",
+    "evidence": "The three ticks were followed to their callers: the last place (hud/pos.cpp), the time to beat (hud/timewidget.cpp) and the last ten seconds of Road Rage (sfxplayer.cpp); the pause of five frames was added. Second reader (rvo): callers confirmed and named in the comments; a TODO about a missing member was out of date (CRaceProgress::crashing exists) and is replaced."
   },
   "src/camera/blendcamera.cpp": {
     "sha256": "83e6efc77b1ee2b10fcce4e1805060d3b1df5f1eee749f758bebd92f956e1481",

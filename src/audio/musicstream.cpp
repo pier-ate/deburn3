@@ -112,7 +112,7 @@ void CMusicStream::Update()
     switch (m_state) {
     case MUSIC_OPENING :
         {
-            unsigned fileStatus = m_file->Poll();
+            unsigned fileStatus = m_file->Poll();       // FILESTATE_* (cg1/hddfile.h): 2 = busy, 1 = open
             if (fileStatus == 2) {
                 break;
             }

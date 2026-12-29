@@ -195,7 +195,7 @@ extern const float g_sfxScaleBc;
 #pragma comment(linker, "/alternatename:?g_sfxScaleBc@@3MB=?g_identVolumeScale@@3MA")
 
 // FUNCTION: 0x00135350 ?ApplyOptions@CSoundMgr@@QAEXPBUCGameOptions@@@Z
-// Applies the player's sound options: the volumes, the DJ on or off (without him the song repeats) and the songs' flags.
+// Applies the player's sound options: the volumes, the DJ on or off (without him the songs follow each other) and the songs' flags.
 // Must stay: g_sfxScaleBc, a second, const name of g_identVolumeScale, and the volatile stores.
 void CSoundMgr::ApplyOptions(const CGameOptions *options)
 {

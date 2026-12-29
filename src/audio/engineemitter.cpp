@@ -13,8 +13,9 @@ extern "C" int RwVoiceIsPlaying(void *handle);                       // 0x0020BD
 // PlaceVoice 0x1CA9A0 is in camera/emitterspec.h
 
 // FUNCTION: 0x00159060 ?PlaceEmitter@SBalance@@
-// Does nothing while the voice is not playing. The balance runs from -1 to 1 by which of the two sides (a left, b right) is
-// louder. The block is described in camera/emitterspec.h.
+// Does nothing unless the voice is playing, or paused while it played (VOICEF_HELD). The balance runs from -1 to 1 by which of the
+// two sides is louder: 0 when they are equal, -1 with the left alone, 1 with the right alone. The block is described in
+// camera/emitterspec.h.
 // Must stay: the return inside case PAUSED, gain right after volume, and ratio set by if / else.
 void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, float volumeScale, float frequencyScale) const
 {
@@ -64,22 +65,22 @@ void SBalance::PlaceEmitter(SVoice *voice, const CEngineEmitterPlayer *player, f
     p.pos[2] = player->m_pos[2];
 
     float hi, lo;
-    bool aBigger;
+    bool leftLouder;
     if (left > right) {
         hi = left;
         lo = right;
-        aBigger = true;
+        leftLouder = true;
     } else {
         hi = right;
         lo = left;
-        aBigger = false;
+        leftLouder = false;
     }
     float ratio;
     if (hi != 0.0f)
         ratio = (1.0f / hi) * lo;
     else
         ratio = 1.0f;
-    if (aBigger)
+    if (leftLouder)
         ratio = ratio - 1.0f;
     else
         ratio = 1.0f - ratio;

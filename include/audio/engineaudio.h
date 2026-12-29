@@ -6,10 +6,10 @@
 #include "audio/enginesoundcfg.h"
 
 // The state of one engine in one frame. Read as an array of seven floats: CSoundCurve::input is the number of the one that a
-// curve follows. Each next player's engine is made to turn 2% faster, probably so that two equal cars do not sound as one.
+// curve follows. The engine of each next racer, rivals too, is made to turn 2% faster, probably so that equal cars do not sound as one.
 struct CEngineAudioParams               // 0x1C bytes
 {
-    float rpm;                          // +0x00 engine rad/s x 60/2pi, x (1 + 0.02 * player)
+    float rpm;                          // +0x00 engine rad/s x 60/2pi, x (1 + 0.02 * slot)
     float gear;                         // +0x04
     float throttle[3];                  // +0x08 (three copies)
     float speedMph;                     // +0x14
@@ -22,14 +22,14 @@ struct CEngineAudioSource
     char pad0000[0x19A8];
     char m_active;                      // +0x19A8 a bool: the racer takes part (CRaceProgress::active)
     char pad19A9[0x19BC - 0x19A9];
-    char m_player;                      // +0x19BC
+    char m_player;                      // +0x19BC the racer's slot (CRaceProgress::slot), 0 for the first player; rivals have one too
 };
 
 // 0x001594E0 (src=EAX, out=EDX, turboLevel on the stack, ret 4). Must have src after out and not be a member: the callers set up
 // src first.
 void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float turboLevel);
 
-// Per-parameter limits on the change between two frames (component 1, the gear, isn't limited):
+// Per-parameter limits on the change between two frames (the gear, component 1, and the turbo, 6, are not limited):
 // CEngineSoundCfg::limits.
 // Must stay a plain C clamp, not core/maths.h's ClampF in assembly.
 static inline float ClampValue(float v, float lo, float hi)

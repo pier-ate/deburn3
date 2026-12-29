@@ -16,7 +16,8 @@
 HEADER_INLINE(void CSoundMgr::StopAll())
 
 // FUNCTION: 0x001356e0
-// vtable slot 0: pause.
+// vtable slot 0: pauses every voice, and the stream with a song of the user's own soundtracks unless the music player itself has
+// paused it (m_musicFlags bit 0x10 = MUSICF_HELD, audio/musicstream.h).
 void CSoundMgr::PauseAll()
 {
     PauseVoices();
@@ -25,7 +26,7 @@ void CSoundMgr::PauseAll()
 }
 
 // FUNCTION: 0x00135710
-// vtable slot 1: resume.
+// vtable slot 1: resumes the same; a song that the music player holds stays paused.
 void CSoundMgr::UnpauseAll()
 {
     if (!(m_musicFlags & 0x10))
@@ -34,7 +35,7 @@ void CSoundMgr::UnpauseAll()
 }
 
 // FUNCTION: 0x00135740
-// Sets the effects volume (0.1 .. 1).
+// Sets the effects volume, 0.1 to 1: even with the option at 0 the effects stay at a tenth.
 void CSoundMgr::SetSfxVolume(float volume)
 {
     volume = ClampF(volume, kTenth, 1.0f);

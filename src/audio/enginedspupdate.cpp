@@ -7,7 +7,8 @@
 
 // FUNCTION: 0x00159240
 // Sends the settings of an entry to a filter; `filter` counts the filter entries of the one car that has the filters, not the
-// players. The filters lie 0x74 bytes apart from g_engineDsp+0xB8.
+// players. The filters lie 0x74 bytes apart from g_engineDsp+0xB8. The settings are the 20 outputs of the layer's curves, so the
+// parameter 12 is read from the next layer's outputs; it does no harm, as SetParam uses only the parameters 0 to 2.
 void UpdateEngineDsp(const SDspSettings *settings, int filter)
 {
     int off = filter * sizeof(SDspFilterSlot);

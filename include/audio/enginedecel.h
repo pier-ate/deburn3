@@ -1,6 +1,7 @@
-// The dump valve of the turbo of a player's car ("Dump Valve .." of VehicleAudio/Turbo): a one-shot started when the
-// engine speed falls quickly (off throttle), the louder the more the turbo was up. Object at
-// CVehicleAudio+0x14C, its configuration at CVehicleAudio+0x70 (vehicleaudio.cpp loads it).
+// The dump valve of the turbo of a player's car ("Dump Valve .." of VehicleAudio/Turbo): a one-shot started when the driver lets go
+// of the accelerator or changes gear, the louder the more the turbo was up. Object at CVehicleAudio+0x14C. Its configuration is the
+// first part of the block that CVehicleAudio+0x70 points to: FindConfig (vehicleaudio.cpp) sets start values, with volumes of 0,
+// and Load (playerengine.cpp) puts in what Data/vdb.xml has for the car model.
 // Code: enginedecel.cpp.
 #ifndef AUDIO_ENGINEDECEL_H
 #define AUDIO_ENGINEDECEL_H

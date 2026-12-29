@@ -7,8 +7,9 @@
 extern const CgsID kCarAlarm;           // 0x0039CBE8 "CARALARMLP" (trackaudio.cpp)
 
 // FUNCTION: 0x00151ec0
-// In a crash event every eighth hit sets off an alarm on the car (up to four cars): half the time the alarm sound, else
-// the horn. It goes on at the place where the car was hit.
+// Called in every step for every wreck that lies still, but the player's (CrashStep in playercarphysics.cpp). In a crash event every
+// eighth such call sets off an alarm on its car, on four cars at most: half the time the alarm sound, else the horn. It goes on at
+// the place where the car came to rest.
 void CTrackAudio::AddCarAlarm(CCarEntity *car)
 {
     CONV_STACK_THIS();

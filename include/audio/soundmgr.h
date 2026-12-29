@@ -188,7 +188,7 @@ public:
     char          m_music[0x6370 - 0x62D8]; // +0x62D8 CMusicPlayer (0x004115E8)
     void         *m_musicStream;        // +0x6370 its CMusicStream::m_stream (IDirectSoundStream)
     char          m_pad6374[0x63A4 - 0x6374];
-    unsigned long m_musicFlags;         // +0x63A4 its CMusicStream::m_flags (0x10: stopped)
+    unsigned long m_musicFlags;         // +0x63A4 its CMusicStream::m_flags (0x10 = MUSICF_HELD: the music player has paused it)
     char          m_pad63A8[0x68D4 - 0x63A8];
     int           m_musicMode;          // +0x68D4 (0x00411BE4) 1/2/3 set by the event page screens, 4 by the car screens
     char          m_pad68D8[0x6905 - 0x68D8];

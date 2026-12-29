@@ -1,4 +1,4 @@
-// The random order of the songs (ShuffleBytes).
+// The random order of the DJ's pieces (ShuffleBytes); that of the songs is made in musicplayer.cpp.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -54,7 +54,8 @@ extern const float krStreamBlockTime = (float)knMusicBlockSamples / 44.1f; // 0x
 inline float UnplacedConstants411(float r) { return r * krMusicFront + r * krMusicRear + r * krMusicCentre + r * krMusicSub; }
 
 // FUNCTION: 0x001556c0 ShuffleBytes
-// Puts the bytes (song numbers) in a random order.
+// Puts the bytes in a random order. Only the order of the DJ's pieces is shuffled with it (CMusicPlayer::ShuffleDjOrder); the songs
+// have ShuffleShorts.
 void ShuffleBytes(unsigned count, unsigned char *bytes)
 {
     for (unsigned i = 0; i < count; i++) {

@@ -3,8 +3,8 @@
 #include "gamemodes/memorytable.h"
 
 // FUNCTION: 0x00135500
-// Fades the effects out over 30 frames, stops everything, unloads the generic bank and flushes
-// for another 30 frames. True once the engine reports idle.
+// Sets the volume of the effects and engines to 0 at once and runs the sound engine 30 times with it, stops everything, unloads the
+// generic bank and runs the engine 30 times more. IsIdle does not ask: it frees the engine's banks and voices, and always says true.
 bool CSoundMgr::Shutdown()
 {
     g_sfxVolumeScale = 0.0f;

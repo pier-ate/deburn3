@@ -53,8 +53,8 @@ void CEngineSoundCfg::Relocate()
 }
 
 // FUNCTION: 0x001594e0
-// The engine speed goes from radians a second to turns a minute, and is raised by 2% for the second player's car. While
-// boosting the throttle counts as pressed at least as far as 0.8.
+// The engine speed goes from radians a second to turns a minute, and is raised by 2% times the racer's slot (0 for the first player,
+// 10% for the last of six). While boosting the throttle counts as pressed at least as far as 0.8, in a gear change as let go.
 void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float turboLevel)
 {
     CCarEntity *car = g_playerSlots[src.m_player].car;
