@@ -8,10 +8,10 @@
 class CB3AICar : public CPlannedCar             // slots 3, 5, 6, 8 and 9: vehicle/modelbase.h
 {
 public:
-    virtual bool Prepare();                       // 0x1706A0 (result in AL: false when the model failed to load)
+    virtual bool Prepare();                       // 0x1706A0 (result in AL: true when the model is loaded and the driver ready)
     virtual void Update();                       // 0x170820
-    virtual void Release();                       // 0x170990 (reset car state)
-    virtual void StopCrashing();                       // 0x1709B0 (restart)
+    virtual void Release();                       // 0x170990 (stops the engine sound, frees the model: ReleaseBase)
+    virtual void StopCrashing();                       // 0x1709B0 (the crash is over: back on the road)
     virtual bool PrepareSound();                       // 0x171100
 
     // 0x18DD20 is the family base's own slot 2 (vehicle/modelbase.h); this must call it qualified.
@@ -19,7 +19,7 @@ public:
     static void __stdcall PutBackOnRoad(CB3AICar *d, bool fromRight);   // 0x1709F0 (ret 8, both on the stack)
     void UpdateDead();                        // 0x1714C0 (this=ECX)
     void CheckSunkBelowRoad();                         // 0x1712E0 (this=EAX; called from Update 0x170820)
-    void UpdateAICheckpoint();                         // 0x1711B0 (this=ECX; called from Update 0x170820 and CModelSlot1 0x18C66E)
+    void UpdateAICheckpoint();                         // 0x1711B0 (this=ECX; called from Update 0x170820 and CB3PlayerCar::Update 0x18C510)
 
     char    m_pad04[0x10 - 4];
     float   m_matrix[4][4];                         // +0x10 where the car is drawn (a CMatrix)

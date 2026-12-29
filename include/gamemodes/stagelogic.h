@@ -104,7 +104,7 @@ public:
     virtual void Destruct();                            // slot 5
     virtual void StartLoadingTrack();                   // slot 6
     virtual void OnIntroFinished() = 0;                          // slot 7 (+0x1C): the intro is over: the clock runs and the players' cameras take over
-    virtual bool HasStageFinished();                    // slot 8, 0x2BC90 (most modes: m_finished): the stage may go on to the replay
+    virtual bool HasStageFinished();                    // slot 8, 0x2BC90 (most modes: m_finished): the event is over: on to the replay, online back to the menus
     virtual bool StartReplay();                         // slot 9, 0x23C10 (base): sets the mode up for the replay; false = there is none
     virtual int  GetHUDType() = 0;                      // slot 10: which set of widgets CB3HUDManager shows (its hudLayout)
     virtual int  GetRacePositionType();                 // slot 11 (+0x2C): how the tags over the rivals' cars look, ETagStyle (vehicle/raceposition.h); not how they are ranked
@@ -149,7 +149,7 @@ public:
     virtual void SetGameModeStatusMessageDelivered(unsigned short stamp, int playerId); // slot 49 (online): a player has got our message
     virtual void SetGameModeStatusMessageArrived(int playerId, unsigned char status);   // slot 50 (online)
     virtual void LeaveLobby();                          // slot 51 (online): called when an online game is set up; resets the rounds and scores
-    virtual bool AllowRestartButton();                  // slot 52 (online): this console may start the next round or a new game
+    virtual bool AllowRestartButton();                  // slot 52 (online): this console may order the next round, after the last one the way back to the lobby
     virtual bool CanEndEarly();                         // slot 53 (+0xD4): the pause menu offers a row to stop here (burning lap)
     virtual void SetFirstResultsPageContinuePressed();  // slot 54 (online)
     virtual void SetSecondResultsPageContinuePressed(); // slot 55 (online)

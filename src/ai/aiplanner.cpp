@@ -5,7 +5,7 @@
 // - CAISplineBlock: the smooth curve through the nodes ahead, and the direction it gives.
 // Words: a road segment (CRoadSeg) is one lane; "link 0 / 1" or "side" leads to the lane beside it on that side; a node's two
 // points m_a and m_b are its lane's edges on side 0 and on side 1. Side 0 is the left and side 1 the right, seen in driving
-// direction. The parameters `side` of AILanePoint and the edge positions are ERoadEdge, which counts from 1. Many names are placeholders.
+// direction. The parameters `side` of AILanePoint and the edge positions are ERoadEdge, which counts from 1.
 #define OWN_g_trackDataTables            // g_trackDataTables belongs to this file (config/inobject_keep.txt)
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -464,8 +464,8 @@ int CRoadSeg::GetLaneUseFlags(unsigned short from, CAIPlanner *pl, unsigned shor
 }
 
 // FUNCTION: 0x001785c0
-// As GetLaneUseFlags for the lane with the number `slot`: also forbidden when there is no such lane (0xFF) or when any of the
-// nodes is blocked. 0 = the driver may use it.
+// As GetLaneUseFlags for the lane with the number `slot`: also forbidden when there is no such lane (0xFF) or when one of the
+// nodes before `to` is blocked. 0 = the driver may use it.
 // The planner must stay the first parameter (order of evaluation in the callers).
 int __stdcall RoadLaneCheck(CAIPlanner *planner, unsigned char slot, unsigned short from, unsigned short to)
 {
@@ -1549,12 +1549,12 @@ bool __stdcall AIFindNextCorner(CAIPlanner *self, CRoadSeg *seg, unsigned short 
 }
 
 // 0x178B80 (defined below). Must be a free function with this parameter order: they decide the registers.
-void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int unk, CVec4 *out);
+void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int spline, CVec4 *out);
 
 // AILaneLerp must call 0x178B80 through this inline: a direct call would change the callee's calling convention.
-static __forceinline void LaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int unk, CVec4 *out)
+static __forceinline void LaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int spline, CVec4 *out)
 {
-    AILaneAfter(at, v, node, unk, out);
+    AILaneAfter(at, v, node, spline, out);
 }
 
 // The point `t` of the way across the lane at `node`; where the lane has no width, its edge point.
@@ -1582,12 +1582,12 @@ static __forceinline void LanePointAt(CAILaneView *v, unsigned short node, CVec4
 #pragma inline_depth()
 
 // FUNCTION: 0x00178ad0
-// *out = the point `t` of the way across the lane at `node`. `unk` is the spline block. The call behind it (AILaneAfter,
+// *out = the point `t` of the way across the lane at `node`. `spline` is the CAISplineBlock. The call behind it (AILaneAfter,
 // 0x178B80) was probably meant to move the point off a lane the driver may not use, but it leaves it as it is.
-void __stdcall AILaneLerp(int unk, CAILaneView *v, unsigned short node, CVec4 *out, float t)
+void __stdcall AILaneLerp(int spline, CAILaneView *v, unsigned short node, CVec4 *out, float t)
 {
     LanePointAt(v, node, out, t);
-    LaneAfter(out, v, node, unk, out);
+    LaneAfter(out, v, node, spline, out);
 }
 
 // The game calls CVec4::Normalise (0x11640) and GetWidth out of line in Distance but expands CVec4::Dot: only these
@@ -1741,7 +1741,8 @@ bool CRoadTrack::GetSplineIndices(unsigned short node, int *out)
 
 // FUNCTION: 0x00174960
 // Keeps a car's place on the road (the segment *hp and the node *idxp in it) up to date for its position ctx: searches the whole
-// road when it has no segment yet, then walks on from there. *out, if wanted, is how far it is between the node and the next.
+// road when it has no segment yet, then walks on from there. *out, if wanted, is how far it is between the node and the next, 0..1
+// (`alt`: worked out the simpler way, GetFwdFracByMiddle).
 // False when ctx is the zero vector or no road is loaded. The test `idx == -1` is never true: the node is unsigned, so 0xFFFF.
 bool UpdateCurrentAILaneSegment(CRoadSegView **hp, unsigned char *flag, float *out, bool alt, unsigned short *idxp, CWorldPos *ctx)
 {
@@ -1853,7 +1854,8 @@ CRoadSegView * __fastcall WalkLanesToFindPosition(unsigned short idxHint, unsign
 
 // FUNCTION: 0x00175a10
 // Starts the planner: clears its spline and its behaviour, and it has no lane, node or corner yet. Lanes it should not use
-// are only to be avoided (the "soft" flags), and it may use the oncoming ones. Always returns true.
+// are only to be avoided (the "soft" flags), and it may use the oncoming ones until
+// CB3AICar::Prepare takes that back. Always returns true.
 bool CAIPlanner::Prepare()
 {
     CAIPathReset(&m_spline, m_driver);
@@ -2220,8 +2222,8 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
 // FUNCTION: 0x00178b80
 // Has no effect for its only caller, which passes the same vector as `at` and `out`. If the point `at` lies beside the lane at
 // `node`, it goes from lane to lane on that side as long as the driver may use them, but does nothing with the result; else
-// it copies *at to *out. `unk` is the spline block.
-void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int unk, CVec4 *out)
+// it copies *at to *out. `spline` is the CAISplineBlock.
+void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int spline, CVec4 *out)
 {
     CRoadSeg *seg = (CRoadSeg *)v;
     unsigned f = seg->OutsideFlags(node, (CWorldPos *)at);
@@ -2242,7 +2244,7 @@ void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int u
     if (!SegNodeClear(id, n))
         use = LANEUSE_FORBIDDEN;
     else
-        use = RoadLaneState(PLANNER_OF(unk), &g_roadSegs[id], n);
+        use = RoadLaneState(PLANNER_OF(spline), &g_roadSegs[id], n);
     while (!(use & LANEUSE_FORBIDDEN)) {
         unsigned char ahead = nd->m_seg[side];      // must be read once, in front of the test
         if (use & LANEUSE_AVOID)
@@ -2254,7 +2256,7 @@ void __stdcall AILaneAfter(CVec4 *at, CAILaneView *v, unsigned short node, int u
         if (!SegNodeClearInline(id, n))
             use = LANEUSE_FORBIDDEN;
         else
-            use = RoadLaneState(PLANNER_OF(unk), &g_roadSegs[id], n);
+            use = RoadLaneState(PLANNER_OF(spline), &g_roadSegs[id], n);
     }
 }
 

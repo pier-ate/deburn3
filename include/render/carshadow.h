@@ -16,8 +16,8 @@ struct __declspec(align(16)) CCarShadowView
 
 // 0x0019A3E0 (view=EAX, racerIndex=ECX; caller 0x1AE9FE passes view=0x60E680).
 void DrawCarShadow(CCarShadowView *view, int racerIndex);
-// 0x0019A580 (view and viewIndex on the stack, ret 8; caller 0x1AE4B9 passes g_environment+0x640): the blob
-// shadows of the racers, the view racer's near traffic and the HUD cars.
+// 0x0019A580 (view and viewIndex on the stack, ret 8; caller 0x1AE4B9 passes g_environment+0x640): the shadows
+// of the racers, of the traffic near the view's racer and of the crashed traffic cars.
 void __stdcall DrawBlobShadows(CCarShadowView *view, int viewIndex);
 
 // The caster of the shadow: a car's SCarDefinition (physics/cardamage.h), of which this names what the shadow needs. A racer has
@@ -29,7 +29,7 @@ struct CCarShadowCaster
     CVec4 pos;                         // +0x30
     struct SCarPartModel *model;        // +0x40
     char  pad44[0x60 - 0x44];
-    float strength;                     // +0x60
+    float strength;                     // +0x60 SCarDefinition::light[1], how much more light comes from above: the less, the fainter the shadow
     // 0x0019A7C0 (this=EAX, three stack arguments, ret 0xC; 0x19A580 passes a copy of a CVec4, a float and 0.06).
     void DrawShadow(const CVec4 *groundNormal, float height, float planeOffset);
 };

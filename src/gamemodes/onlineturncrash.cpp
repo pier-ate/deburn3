@@ -133,8 +133,8 @@ void CB3OnlineTurnBasedCrashLogic::Update()
         m_allResultsAreIn = true;
     }
     // What goes before the state: the owner's order for the next round; the first Continue, once all results are in (on to the best
-    // player's replay); the second Continue (leave after the last round; before it the owner sends the order). Neither Continue
-    // counts in STATE_WAIT_REPLAY, while a replay is being loaded.
+    // player's replay); the second Continue (leave after the last round; before it the owner sends the order). In
+    // STATE_WAIT_REPLAY, while a replay is being loaded, both wait.
     if (m_nextRoundOrdered) {
         m_state = STATE_START_ROUND;
     } else if (m_firstContinuePressed && !m_firstContinueDone && m_state != STATE_WAIT_REPLAY && m_allResultsAreIn) {
@@ -373,7 +373,7 @@ void CB3OnlineTurnBasedCrashLogic::OnIntroFinished()
 }
 
 // FUNCTION: 0x0002bc90
-// Slot 8 of most modes: whether the event is over, so that the stage may go on to the replay.
+// Slot 8 of most modes: whether the event is over. The offline stages then go on to the replay, the online stage back to the menus.
 bool CB3StageLogic::HasStageFinished()
 {
     return m_finished;
@@ -452,6 +452,8 @@ bool CB3OnlineTurnBasedCrashLogic::ClearUpCrash(int)
     return false;
 }
 
+// The status bits 1, 2 and 4 are those of every online mode (COnlineRaceMode's version, onlinemode.cpp). 8: the owner's order for
+// the next round.
 // FUNCTION: 0x0002be50
 void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageArrived(int playerId, unsigned char status)
 {
@@ -471,9 +473,10 @@ void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageArrived(int playerId,
         m_nextRoundOrdered = true;
 }
 
-// Slot 49: player `playerId` has got the order for the next round. GAME BUG (0x2BE90, kept for matching): the loop goes on after
-// it has written the id, so the first player fills all free entries and no other one is noted. With more than one other player
-// STATE_WAIT_ORDER_SENT therefore ends only when the ones not noted have dropped out.
+// Slot 49: player `playerId` has got a status message of ours (any one; the owner waits here for the order for the next round).
+// GAME BUG (0x2BE90, kept for matching): the loop goes on after it has written the id, so the first player fills all free entries
+// and no other one is noted. With more than one other player STATE_WAIT_ORDER_SENT therefore ends only when the ones not noted have
+// dropped out.
 // FUNCTION: 0x0002be90
 void CB3OnlineTurnBasedCrashLogic::SetGameModeStatusMessageDelivered(unsigned short, int playerId)
 {

@@ -347,7 +347,8 @@ float CRaceProgress::GetLapProgress()
 }
 
 // FUNCTION: 0x00190220 ?Prepare@CSnapshotBuffer@@
-// Takes the snapshot buffer lock the first time a snapshot is received and resets the buffer.
+// Makes the buffer ready for a recording or for the replay of one that has arrived, if its header is filled in (state 1): the first
+// time it takes the memory for the packets.
 bool CSnapshotBuffer::Prepare()
 {
     if (hdr.state != 1)
@@ -771,8 +772,9 @@ void PostTakedownDenied(CScoreCombo *combo);
 void PostLuckyEscape(CScoreCombo *combo);
 
 // FUNCTION: 0x00197920 ?HandleNonFatalCollision@@YIXPAUCRaceProgress@@H@Z
-// The racer touched a traffic car (`arg`, a CB3TrafficVehicle) without a crash. If a rival has just hit the racer, that rival's
-// takedown is denied. The traffic car no longer counts for a near miss.
+// The racer touched a traffic car (`arg`, a CB3TrafficVehicle) without a crash. If the racer and a rival have hit each other within
+// the last second (contactRacer: whichever of the two gave the hit), that is a takedown denied (ScoreWindowAwards). The traffic car
+// no longer counts for a near miss.
 // The window test must stay `!(time > field + g)` with the field read twice.
 void __fastcall HandleNonFatalCollision(CRaceProgress *p, int arg)
 {
@@ -917,9 +919,9 @@ void HandleCrashReset(CRaceProgress *p)
 }
 
 // FUNCTION: 0x00195ce0
-// Pays out the two "Denied" awards ("You Were Lucky" g_youWereLuckyPoints, "Takedown Denied" g_takedownDeniedPoints) while the crash wait
-// time (g_maxCrashWaitTime) since the other racer's hit is still running. The rival gets the message TAKEDOWN DENIED, but the points of
-// both go to this racer, who escaped.
+// Pays out the two "Denied" awards ("You Were Lucky" g_youWereLuckyPoints, "Takedown Denied" g_takedownDeniedPoints) while the crash
+// wait time (g_maxCrashWaitTime) since the hit between the two racers is still running. The rival gets the message TAKEDOWN DENIED,
+// but the points of both go to this racer, who escaped.
 void ScoreWindowAwards(CRaceProgress *p)
 {
     if (!p->takedownDenied)
@@ -1334,8 +1336,9 @@ struct CWorldRaceView4D8
 };
 
 // FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z
-// Pays out the takedowns against every racer whose window has closed, or that were made by aftertouch. Must stay: the plain
-// for loop with a pointer to the current time, and the victim read through CWorldRaceView4D8.
+// Pays out the takedowns that UpdateTakeDownStats noted, one second later (g_carClearWaitTime), those by aftertouch at once. A racer
+// who is crashing at that moment loses it, unless it was by aftertouch. Must stay: the plain for loop with a pointer to the
+// current time, and the victim read through CWorldRaceView4D8.
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
 {
     for (int i = 0; i < g_raceState.numRacers; i++) {
@@ -1880,9 +1883,10 @@ extern int   g_tradePoints;                    // 0x003F7438 (25)
 extern int   g_boostingHitPoints;               // 0x003F7444 (15)
 
 // FUNCTION: 0x001987a0
-// Pays out Trading Paint between the cars a and b: award and boost for `a`'s racer, boost for `b`'s too unless a ran into the
-// back of b (that is a NUDGE for a alone); an AI racer that trades paint with a human may sound its horn. `flag` is
-// never read; it and `m` must stay one-member structs passed by value.
+// Pays out Trading Paint between the cars a and b: the award with its points (ScoreComboStep) and a boost for both racers. If a ran
+// into the back of b it is a NUDGE instead, and only `a`'s racer gets the boost. When it is no nudge and one of the two is an AI
+// racer, the other a player, the AI racer sounds its horn half of the time. `flag` is never read; it and `m` must stay one-member
+// structs passed by value.
 bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
 {
     CRaceProgress *pa = &SLOT_RACER(a)->progress;
@@ -2034,8 +2038,8 @@ void DetectAndScoreTailgating(CRaceProgress *p)
 }
 
 // ---- 0x192EA0 CB3Score::Prepare --------------------------------
-// Called by CVehicleModel's set-up (0x18D707) for each racer's score block (racer+0x10D0): the finished-score record, the
-// racer back pointer (+0xC8), the boost bar, the combo, and the score-event slots.
+// Called by CB3RaceCar::Prepare (0x18D707) for each racer's score block (racer+0x10D0): sets up the finished-score record, the
+// racer back pointer (+0xC8), the boost bar, the combo, the value trackers and all the times and flags behind them.
 #include "score/boostbar.h"
 #include "camera/cameratuning.h"
 #include "world/eventdata.h"
@@ -2232,7 +2236,7 @@ bool CB3Score::Prepare(int slot)
             ((CRoadSegView *)seg)->GetFwdFrac(node, (CWorldPos *)&pos);
         }
     }
-    // The game has no `if (seg)` here: with no start key found it reads through the null segment (low memory,
+    // The game has no `if (seg)` here: with no road found near the gate it reads through the null segment (low memory,
     // harmless on the Xbox). Kept as the game's code; a port must guard it (seg == 0 skips the store).
     // MATCH_VOLATILE on `found`: ONLY-MATCHING.
     int gateSplit = NodeSplitOf((const SSplitSeg *)seg, *(MATCH_VOLATILE unsigned short *)&found);
@@ -2597,7 +2601,7 @@ void DetectAndScoreNearMiss(CRaceProgress *p)
 }
 
 // ---- The rubbing and crash-escape detectors ------------------------------
-extern float g_crashEscapeRadius;             // 0x003F73D4 (8.0) crash near miss: corner distance (m)
+extern float g_crashEscapeRadius;             // 0x003F73D4 (8.0) crash escape: how near the wreck must be, by the centres or the bumpers (m)
 extern float g_crashEscapeInterval;             // 0x003F73D8 (1.0) crash escape: time after leaving the wreck (s)
 extern float g_crashEscapeClearTime;             // 0x003F73DC (3.0) crash escape: time between two escapes of one slot (s)
 extern float g_crashEscapeMinSpeed;             // 0x003F73E0 (70.0) crash escape: minimum speed (mph)
@@ -3464,11 +3468,11 @@ extern const unsigned char g_slamMsgVictim[];       // 0x003A4B28
 
 extern float g_takedownContactMin;      // 0x003F740C (0.5): contact time with a rival that counts for a takedown
 
-// Credit a crash of the racer owning `p` to every rival that had it in contact (the contact timer
-// over 0.5 s) or was tailgating it (a Psyche Out), within 160 m:
-// the rival's takedown time for this slot and its flags (aftertouch, Psyche Out).
-// The racer that hit it last (within a second) gets the same, and the crash record's other racer
-// when it is a crashing local human who steered the wreck into this one.
+// Notes the crash of the racer owning `p` as a takedown of every rival that had it in contact (the contact timer over 0.5 s) or
+// was tailgating it (a Psyche Out), within 160 m: the rival's takedown time for this slot and its flags (aftertouch, Psyche Out).
+// CalculateScoreForTakedowns pays it. The other racer of its last hit (contactRacer, within a second, also when `p` gave that hit)
+// gets the time without a flag, and the crash record's other racer the time and the aftertouch flag, when it is a crashing player
+// here who steered the wreck into this one.
 // The game reads m_aftertouched even when the slot is out of range (a null car).
 
 // ONLY-MATCHING: a copy of vec4.h's LengthSq that is always inlined.

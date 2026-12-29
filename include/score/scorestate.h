@@ -11,7 +11,8 @@ enum EFinishReason
 {
     FINISH_NONE     = 0,                // still racing
     FINISH_FINISHED = 1,                // crossed the line
-    FINISH_OUT      = 2,                // the time was up, or put out of an eliminator
+    FINISH_OUT      = 2,                // the time was up, put out of an eliminator, the online game left, or not home yet when a
+                                        // race of a Grand Prix ended
     FINISH_RETIRED  = 3,                // the player gave up in the pause menu (online)
     FINISH_LOST     = 4,                // Road Rage: the car is wrecked without a medal, or the other side has won
     FINISH_WON      = 5,                // the last one left, or enough takedowns
@@ -33,7 +34,7 @@ enum ECrashPickups
     CRASHPICKUP_HALF       = 1,         // the heartbreaker
     CRASHPICKUP_DOUBLE     = 2,
     CRASHPICKUP_FOUR_TIMES = 4,
-    CRASHPICKUP_STEALER    = 8,         // the two players change their scores
+    CRASHPICKUP_STEALER    = 8,         // the two players exchange their scores (SwapStolenScores)
 };
 
 // The score of a race. A racer has two: the running one, which begins its CRaceProgress, and the copy made when its race ends.
@@ -82,13 +83,13 @@ struct CB3FinishedScore
     int          crashMultiplier;       // +0x8C 1, 2, 4 or -2 (= half); 0 while it is not known
     int          cashBonus;             // +0x90
     unsigned char crashPickups;         // +0x94 1 = half, 2 = double, 4 = four times, 8 = score stealer
-    bool         scoreStolen;           // +0x95
+    bool         scoreStolen;           // +0x95 the racer took a score stealer
     short        pad96;
     int          crashTotal;            // +0x98 the event's result in dollars
     int          crashes;               // +0x9C
     bool         isPursuer;              // +0xA0 online Road Rage: the racer is a pursuer, in the red team (gamemodes/onlineroadrage.cpp)
-    bool         retired;               // +0xA1
-    bool         playerFinished;        // +0xA2 a player crossed the line
+    bool         retired;               // +0xA1 FINISH_OUT or FINISH_RETIRED; set in the online Road Rage for a car that is wrecked for good
+    bool         playerFinished;        // +0xA2 the racer is a player and crossed the line (no pursuer)
     char         padA3;
     int          slams;                 // +0xA4
     unsigned     signatureTakedowns;    // +0xA8 one bit per signature takedown
@@ -131,13 +132,14 @@ struct CThresholdTracker
     signed char    level;               // +0x11 highest threshold reached, -1 for none
     signed char    prevLevel;           // +0x12
     signed char    count;               // +0x13
-    int            kind;                // +0x14 0 air, 1 oncoming, 2 drift, 3 rubbing, 4 tailgating, 5 grinding, 6 near misses, 7 speed
+    int            kind;                // +0x14 0 air, 1 oncoming, 2 drift, 3 rubbing, 4 tailgating, 5 grinding, 6 near misses, 7 fast boosting
     CRaceProgress *owner;               // +0x18
 };
 
 struct CScoreCombo;
 
-// What caused a racer's crash. Credit (0x1994D0, combo.cpp) reads it for the takedown kind.
+// What caused a racer's crash. Read by Credit (0x1994D0, combo.cpp) for the kind of the takedown, by the crash recorder
+// (fx/crashrecorder.cpp) and for the profile's counts (profile/profile.cpp).
 struct CAwardTracker
 {
     bool    m_hitWall;                  // +0x00 the car hit a wall, no racer (vehicle/playercarphysics.cpp CMvpWallCrash)
@@ -322,7 +324,7 @@ struct CScoreCombo
     int     m_spreeCount;               // +0x11C
     float   m_revengeEnd;               // +0x120 probably the same for a double revenge; never set
     int     m_revengeCount;             // +0x124
-    int     m_numAftertouch;            // +0x128 aftertouch takedowns so far
+    int     m_numAftertouch;            // +0x128 aftertouch takedowns in this crash
     int     m_signature;                // +0x12C number of the last signature takedown, -1 for none
     int     m_award;                    // +0x130 award message shown (a row of g_awardRowTab, hud/primarymessage.cpp); a higher one replaces a lower
     int     m_awardValue;               // +0x134
@@ -335,7 +337,7 @@ struct CScoreCombo
     int     m_variant;                  // +0x150 cycles the variant messages of an event (0..1000)
 
     int  ComboVictim() const;          // 0x19A030 (this=EAX): the last victim (a CRacer *) while a combo runs, else 0
-    // 0x199350 (score.cpp): posts message msg unless one with a higher id is showing (then only
+    // 0x199350 (score/combo.h): posts message msg unless one with a higher id is showing (then only
     // the value is merged). mask selects the GetScoreModeFlags() bits that let the value count; force
     // posts even when the racer blocks awards. this=ESI, msg=EDI, three stack arguments (ret 0xC).
     inline bool Post(int msg, int value, int mask, bool force);

@@ -84,7 +84,7 @@ bool CB3OnlineCompCrashLogic::Prepare()
     m_messageDelivered = false;
     m_state = MODE_STATE_LAUNCH;
     RwXbSetRenderState(0x7F, 0x80000001);       // D3DRS_PRESENTATIONINTERVAL: wait for the refresh, but show a late picture at once
-    g_frameTimerMode = 2;
+    g_frameTimerMode = 2;                       // TIMERMODE_KEEP_TIME (cg1/frametimer.h)
     g_crashSceneActive = true;
     m_resultsSent = false;
     CStateMachine &flow = g_playerFlows[0];
@@ -253,7 +253,7 @@ void COnlineJointCrashMode::Release()
 {
     m_state = 0;
     RwXbSetRenderState(0x7F, 0x80000001);
-    g_frameTimerMode = 1;
+    g_frameTimerMode = 1;       // TIMERMODE_CATCH_UP (cg1/frametimer.h)
     g_raceClockHeld = false;
     if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();
@@ -282,6 +282,8 @@ void CB3OnlineCompCrashLogic::OnIntroFinished()
     m_numRoundsPlayed++;
 }
 
+// The status bits 1, 2 and 4 are those of every online mode (COnlineRaceMode's version, onlinemode.cpp). 8: the other player has all
+// results; 0x10: the owner's order for the next round. Nothing in the game sends 0x20.
 // FUNCTION: 0x000282a0
 void CB3OnlineCompCrashLogic::SetGameModeStatusMessageArrived(int playerId, unsigned char status)
 {
@@ -320,8 +322,9 @@ void CB3OnlineCompCrashLogic::LeaveLobby()
 }
 
 // FUNCTION: 0x00028310
-// True when this console may start the next round or a new game: it is in an online game, the host or the game's owner, and either all
-// rounds are played, or it is at the results as the owner, or the next round is being ordered or started.
+// True when this console may order the next round or, after the last one, take everybody back to the lobby: it is in an online game,
+// the host or the game's owner, and either all rounds are played, or it is at the results as the owner, or the next round is being
+// ordered or started.
 bool CB3OnlineCompCrashLogic::AllowRestartButton()
 {
     if (LobbyIface().AmIInGame() || g_modeOnlineStage) {

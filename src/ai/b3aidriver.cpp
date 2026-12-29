@@ -182,7 +182,7 @@ struct CAISteerDriver
     char          pad7C0[0x9C0 - 0x7C0];
     float         m_steerAngle;                // +0x9C0 steering angle
     char          pad9C4[0x9C8 - 0x9C4];
-    float         m_steerDist;                // +0x9C8
+    float         m_steerDist;                // +0x9C8 seconds to the point it steers at (the planner's m_steerTime)
     float         m_lastSteerAngle;                // +0x9CC last steering angle
     float         m_roadTargetSpeed;                // +0x9D0
     float         m_yawRateError;                // +0x9D4
@@ -208,7 +208,7 @@ static __forceinline float AISteerAcos(float d)
 extern CAITuning g_aiTuning;
 
 // FUNCTION: 0x001718a0 ?Prepare@CB3AIDriver@@QAE_NXZ
-// Resets the driver's steering state (the planner block at driver+0x1A00), then builds
+// Resets the driver's steering state and its planner (the first part of the same object, at racer+0x1A00), then builds
 // the profile and difficulty index. Returns false if the planner has no steering to start.
 bool CB3AIDriver::Prepare()
 {
@@ -260,7 +260,7 @@ bool CB3AIDriver::Prepare()
 }
 
 // FUNCTION: 0x00171a10
-// Per-frame update of the AI driver (the planner block at driver+0x1A00): target speed, steering,
+// Per-frame update of the AI driver and its planner: target speed, steering,
 // how early or late it was at the checkpoint just passed (m_timeError), drift, desired speed and the boost grant.
 void CB3AIDriver::Update()
 {
@@ -511,8 +511,9 @@ void CB3AIDriver::CalculateSteerAngle()
 // FUNCTION: 0x001724f0
 // Picks the speed the driver aims for this frame (m_desiredSpeed): the road speed limited by the steering angle
 // (SpeedForSteering), then by the profile's slow speed (LatestTimeSpeed, while the player it is behind crashes and its own
-// car is too far off to be simulated in full), or while racing as a catch-up / speed-match value, floored at the tuned minimum;
-// finally eased down when the car turns at another rate than wanted (m_yawRateError). On the grid at most 50 mph.
+// car is too far off to be simulated in full), or while racing as a catch-up / speed-match value, floored at the tuned minimum
+// (at 0 in road rage); finally eased down when the car turns at another rate than wanted (m_yawRateError). Before a rolling start it
+// is at most 50 mph.
 void CB3AIDriver::CalculateDesiredSpeed()
 {
     bool useTarget = false;

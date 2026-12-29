@@ -42,10 +42,10 @@ struct CB3AIDriver
     bool    m_wasTargetAhead;                      // +0xA30
     bool    m_catchupOver;                      // +0xA31
 
-    bool Prepare();                     // 0x1718A0 (this=ESI; the planner at driver+0x1A00, called from CB3AICar::Prepare 0x1706A0)
+    bool Prepare();                     // 0x1718A0 (this=ESI; also prepares the planner, called from CB3AICar::Prepare 0x1706A0)
     void GenerateProfile();             // 0x172870 (this=EAX)
     int  CalcDifficultyIndex();         // 0x1727C0 (this on the stack, ret 4)
-    void Update();                      // 0x171A10 (this=EAX; the planner at driver+0x1A00; called from CB3AICar::Update 0x170820)
+    void Update();                      // 0x171A10 (this=EAX; also runs the planner; called from CB3AICar::Update 0x170820)
     void UpdateBoostGrant();            // 0x171D90 (this=EDI; called from Update 0x171A10)
     void UpdateTargetSpeed();           // 0x173690 (this on the stack, ret 4; called from Update 0x171A10)
     float SpeedForSteering(float speed);    // 0x172E80 (this=EAX, speed on the stack, ret 4; result XMM0)

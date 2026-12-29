@@ -902,7 +902,7 @@ void CPlayerCar::LeaveFullPhysics()
 
 // FUNCTION: 0x00106290
 // The car comes near a player: places it on the road and starts its full physics at its speed. On a blocked node of the road
-// it is only put back in another lane, and the next frame tries again.
+// it is only put back at a free one (CB3AICar::PutBackOnRoad), and the next frame tries again.
 // The forces must be cleared with CPlayerCar::ZeroForcesV, not the base's ZeroForces.
 void CPlayerCar::EnterFullPhysics()
 {

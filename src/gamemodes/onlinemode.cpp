@@ -289,16 +289,16 @@ void COnlineRaceMode::LeaveLobby()
 }
 
 // FUNCTION: 0x0002a060
-// Loads the track, per frame until it returns true. Loading starts at once, or with `request` only when the player accepts or
-// the camera's introduction to the event is over (race/introcamerastate.cpp). When the world is there, with `finish` the race clock
-// stops and the menus show the event's info screen, which waits for the common start.
-bool CB3OnlineStageLogic::UpdateLaunch(bool request, bool finish)
+// Loads the track, per frame until it returns true. Loading starts at once, or with `waitForAccept` only when the player accepts
+// or the camera's introduction to the event is over (race/introcamerastate.cpp). When the world is there, with `showInfo` the race
+// clock stops and the menus show the event's info screen, which waits for the common start.
+bool CB3OnlineStageLogic::UpdateLaunch(bool waitForAccept, bool showInfo)
 {
     g_netSession.UpdateHostKeepAlive(0);
-    m_waitForAccept = request;
+    m_waitForAccept = waitForAccept;
     if (m_loadingTrack) {
         if (g_game.worldLoaded) {
-            if (finish) {
+            if (showInfo) {
                 g_raceClockHeld = true;
                 if (g_raceClock.m_running) {
                     g_raceClock.Update();
@@ -311,7 +311,7 @@ bool CB3OnlineStageLogic::UpdateLaunch(bool request, bool finish)
             m_loadingTrack = false;
             return true;
         }
-    } else if (!request || g_game.input.pads[g_game.input.padOfPlayer[0]].menu.rep[kMenuAccept].pressed != 0
+    } else if (!waitForAccept || g_game.input.pads[g_game.input.padOfPlayer[0]].menu.rep[kMenuAccept].pressed != 0
                || (!g_introRunning1 && !g_introRunning2)) {
         g_game.state = GAMESTATE_LOAD_WORLD;
         g_crashSceneActive = g_game.worldLoaded = false;
@@ -613,8 +613,9 @@ static __forceinline int GmBreakerScale(int damage, int multiplier, int bonus)
 
 // FUNCTION: 0x0002a720 ?UpdateSendResults@@YA_NXZ
 // After the event: sends our result to all players (message type 0xC). In the Double Impact a score stealer swaps the two
-// players' crash scores; in the Team Crush both players' pickups together make one multiplier (GmMultiplierKind), and both totals
-// go up. In both the crash damage is then added to the profile, once. Always returns true.
+// players' crash scores; in the Team Crush both players' pickups together make one multiplier (GmMultiplierKind), and the common
+// total goes up by both scores. In both modes the crash score (in the Team Crush the sum of the two) is then added to the profile,
+// once. Always returns true.
 bool UpdateSendResults()
 {
     g_netSession.UpdateHostKeepAlive(false);

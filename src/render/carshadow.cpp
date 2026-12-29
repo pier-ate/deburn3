@@ -66,8 +66,8 @@ struct CLightBlock { unsigned int v[4]; };  // CCarShadowView::eye, copied at on
 struct CRows3 { CVec4 r[3]; };          // the rotation rows of a CMatrix
 
 // FUNCTION: 0x0019a3e0
-// Draws the shadow of a racer's car alone: fills the view (the camera's place, the negated sun direction) and draws the
-// car's box on the ground (y = 0) with a look-at matrix.
+// Draws the shadow of the one car that the garage shows (0x1AE6F0, world/entitymgr.cpp): fills the view (the camera's place, the
+// negated sun direction) and draws the car's box on the ground (y = 0) with a look-at matrix.
 void DrawCarShadow(CCarShadowView *view, int racerIndex)
 {
     CRacer *racer = g_raceState.racers[racerIndex];
@@ -116,8 +116,9 @@ void DrawCarShadow(CCarShadowView *view, int racerIndex)
 
 // FUNCTION: 0x0019a580 ?DrawBlobShadows@@YGXPAUCCarShadowView@@H@Z
 // sv = g_environment+0x640 (0x60E680), view = the index of the player's view. Notes the camera's
-// place and the sun, then draws a DrawShadow 0x19A7C0 for every visible racer, every near traffic car of this view's racer and
-// every traffic car that has become a physics car.
+// place and the sun, then calls DrawShadow 0x19A7C0 for every visible racer, every near traffic car of this view's racer and
+// every traffic car that has become a physics car. The players' cars get none while this view's camera sits in its own player's car
+// (IsPlayerVisible); on a split screen that is so for the other player's car too.
 void __stdcall DrawBlobShadows(CCarShadowView *sv, int view)
 {
     CONV_STACK(sv);
@@ -148,9 +149,9 @@ void __stdcall DrawBlobShadows(CCarShadowView *sv, int view)
     CB3TrafficSystem *traffic = &g_trafficSystem;
     for (int i = 0; i < traffic->m_numInRange[idx]; i++) {
         CB3TrafficVehicle *d = (CB3TrafficVehicle *)traffic->m_drivers[traffic->m_inRangeIndices[idx][i]];
-        if (d->m_flags & 4)
+        if (d->m_flags & 4)             // a special type (6 to 10)
             continue;
-        if (d->m_placeFlags & 2)
+        if (d->m_placeFlags & 2)        // the camera is inside it
             continue;
         if (!d->m_visible)
             continue;

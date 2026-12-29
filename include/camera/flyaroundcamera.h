@@ -23,7 +23,7 @@ public:
                                         //       align the class to 16 and move the fields)
     float  m_distance;                        // +0x50 distance to the followed car (Setup)
     float  m_yaw;                        // +0x54 yaw to it, degrees
-    float  m_orbitAngle;                        // +0x58
+    float  m_orbitAngle;                        // +0x58 degrees, only used with m_autoOrbit
     float  m_pitch;                        // +0x5C pitch to it, degrees
     int    m_padIndex;                        // +0x60
     int    m_player;                    // +0x64 local player index
@@ -34,8 +34,8 @@ public:
     int    m_moveMode;                        // +0x74 how it goes with the car: not at all, turned with it, only moved with it, round it
     char   m_name[9];                   // +0x78 "Player 1" / "Player 2"
     char   pad81[0x88 - 0x81];
-    bool   m_invertPitch;                        // +0x88
-    bool   m_autoOrbit;                        // +0x89
+    bool   m_invertPitch;                        // +0x88 nothing sets it
+    bool   m_autoOrbit;                        // +0x89 circles by itself, 3 degrees a frame; nothing sets it
 
     CMatrix &Mat() { return *(CMatrix *)m_carMatrix; }
 

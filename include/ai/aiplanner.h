@@ -126,8 +126,8 @@ struct __declspec(align(16)) CAIPlanner
     int             m_edgeSides[3];           // +0x26C and which edge: ERoadEdge
     char            m_pad278[0x280 - 0x278];
     CVec4           m_targetOffset;     // +0x280 from the car to m_targetPoint
-    unsigned char   m_lane;             // +0x290 0xFF = none
-    bool            m_restrictedSoft;   // +0x291 what a node of kind 4 gives when it is not free: 1 or 4 (0x178520)
+    unsigned char   m_lane;             // +0x290 not a lane number: 0 once it has a lane (m_seg), 0xFF = none yet
+    bool            m_restrictedSoft;  // +0x291 what a node of kind 4 gives when it is not free: 1 or 4 (0x178520)
     bool            m_oncomingSoft;              // +0x292 the same for kinds 1 and 3
     bool            m_293;              // +0x293 written, never read
     bool            m_294;              // +0x294 written, never read

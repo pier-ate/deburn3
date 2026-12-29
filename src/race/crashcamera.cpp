@@ -348,9 +348,9 @@ void CB3CrashCameraDirector::GetRigImpact(CCamRig *rig, CRigOwner *owner)
     RigStart(rig, 4, owner, &pos, 2, fov, VIEW_ASPECT_BITS(this), m_flowIndex, ok);
 }
 
-static __forceinline int PickShot(CB3CrashCameraDirector *part, CB3ClusterRig *snap, void *ctl, CB3ChildBody *e, int a, bool b)
+static __forceinline int PickShot(CB3CrashCameraDirector *part, CB3ClusterRig *snap, void *out, CB3ChildBody *e, int keep, bool countCars)
 {
-    return part->GetMostInterestingRigRotate(snap, ctl, e, a, b);
+    return part->GetMostInterestingRigRotate(snap, out, e, keep, countCars);
 }
 
 // FUNCTION: 0x00165750
@@ -738,17 +738,17 @@ struct CFlowTangent
 // The view window of a view's camera: the tangents of the half view angles.
 #define VIEW_WINDOW(view) (*(const CVec2 *)&(view)->m_camera->viewWindowX)
 
-// ShotWeight's sphere-tree path (b false) as the game inlines it into 0x1664E0 (a true) and 0x1662A0
-// (a false); the out-of-line 0x166DA0 is only called from 0x166790.
+// ShotWeight without countCars, as the game inlines it into 0x1664E0 (ownFov true) and 0x1662A0
+// (ownFov false); the out-of-line 0x166DA0 is only called from 0x166790.
 // The owner must be read again into a local after the branch, and the window's horizontal tangent must be copied as a
 // struct.
-static __forceinline float FlowSnapWeight(CB3CrashCameraDirector *part, CB3ClusterRig *snap, bool a)
+static __forceinline float FlowSnapWeight(CB3CrashCameraDirector *part, CB3ClusterRig *snap, bool ownFov)
 {
     CVec2 offset(0.0f, 0.0f);
     CFrustumPlanes planes;
     CVec2 window;
     float x, y;
-    if (a) {
+    if (ownFov) {
         float half = snap->m_fov * 0.5f;
         float rad = half * kDegToRad;
         x = Tan(rad);
@@ -766,16 +766,16 @@ static __forceinline float FlowSnapWeight(CB3CrashCameraDirector *part, CB3Clust
 }
 
 // PickShot for another candidate. Must read the current entry (the camera's m_owner) itself.
-static __forceinline int PickOtherShot(CB3CrashCameraDirector *part, CB3ClusterRig *snap, float *ctl, SClusterCamera *camera)
+static __forceinline int PickOtherShot(CB3CrashCameraDirector *part, CB3ClusterRig *snap, float *out, SClusterCamera *camera)
 {
-    return part->GetMostInterestingRigRotate(snap, ctl, camera->m_rig.m_owner, 1, false);
+    return part->GetMostInterestingRigRotate(snap, out, camera->m_rig.m_owner, 1, false);
 }
 
 // FUNCTION: 0x001662a0 ?FindInterpRig@CB3CrashCameraDirector@@QAE_NPAX@Z
 // Looks for a better shot of the same car (p = the crash camera): scores the current shot, builds the best other candidate and
 // switches to it when it scores more than 1.25x better or the current one is no longer usable (scenery hid the car from it, or in
 // CRASHSHOT_FOLLOWING the camera is over a blocked part of the road or inside a vehicle). A candidate that can be reached without
-// passing a blocked place (result 1) is set as the goal that the rig glides to round the car;
+// passing a blocked place (result 1) is set as the goal that the rig glides to round the car, if the rig follows the car (RIGMOVE_ROAD);
 // otherwise the flow blends to it over 0.75 s (timer mode 1, sub-state 10).
 bool CB3CrashCameraDirector::FindInterpRig(void *p)
 {
@@ -847,13 +847,13 @@ float CB3ClusterRig::FinishShot(CB3CrashCameraDirector *part)
 // Picks height, distance and field of view by the number of cars that the crash has set off, and forwards to
 // GetBestFitRigRotate: above five cars, or once the camera has been inside a vehicle, 14 m away; below three (in a race only if
 // no racer comes close behind) 6 m; else 8 m. Must be called through PickShot.
-int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, void *ctl, CB3ChildBody *e, int a, bool b)
+int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, void *out, CB3ChildBody *e, int keep, bool countCars)
 {
     CONV_STACK(snap);
-    CONV_STACK(ctl);
+    CONV_STACK(out);
     CONV_STACK(e);
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(keep);
+    CONV_STACK(countCars);
     float height, distance, fov;
     int numCrashed = m_record->m_numCrashed;
     if (m_insideVehicle || numCrashed > 5) {
@@ -874,7 +874,7 @@ int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, voi
             fov = 60.0f;
         }
     }
-    return GetBestFitRigRotate(e, snap, ctl, height, distance, fov, a, b);
+    return GetBestFitRigRotate(e, snap, out, height, distance, fov, keep, countCars);
 }
 
 // FUNCTION: 0x00166790
@@ -882,11 +882,11 @@ int CB3CrashCameraDirector::GetMostInterestingRigRotate(CB3ClusterRig *snap, voi
 // degrees apart starting one step past the current shot's angle), marks the ones whose place is
 // not over a blocked part of the road (kind 5), scores those (ShotWeight; doubled within 25 degrees of straight behind the car
 // while a racer is close behind) visiting them 0..8 then 15 down, and applies one to `snap`: the best; with `keep` the best of
-// those before the first unusable one on its side if that scores at least as well; when every candidate is usable
-// (and it is no crash event, on or offline, and no racer is close) a random one. *out = the score;
+// those before the first unusable one on its side if that scores at least as well; without `keep`, when every candidate is usable
+// (and it is no crash event, on or offline, and no racer is close) a random one. *out = the best score, also of a random one;
 // returns 0 (none usable), 1 (reached without passing an unusable place) or 2.
 int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *snap, void *out, float height, float distance, float fov,
-                                int keep, bool b)
+                                int keep, bool countCars)
 {
     CONV_STACK(snap);
     CONV_STACK(out);
@@ -894,7 +894,7 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
     CONV_STACK(distance);
     CONV_STACK(fov);
     CONV_STACK(keep);
-    CONV_STACK(b);
+    CONV_STACK(countCars);
     float angle, step;
     CFlowShotCtl ctl;
     if ((char)keep) {
@@ -939,7 +939,7 @@ int CB3CrashCameraDirector::GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *
     bool sawBad = false;
     for (i = 0; i < 16; i++) {
         if (ok[j]) {
-            float s = ShotWeight(true, &cand[j], b);
+            float s = ShotWeight(true, &cand[j], countCars);
             if (m_record->m_racerClose && Abs(180.0f - cand[j].m_angle) <= kTwentyFive)
                 s *= 2.0f;
             if (s > best) {
@@ -1068,19 +1068,19 @@ struct __declspec(align(16)) AlignedPlanes
 };
 
 // FUNCTION: 0x00166da0
-// Builds the view frustum for a snapshot (from its field of view, or the view's own window when `a`
-// is false) and returns how much of interest is inside it: with
-// `b` the number of the record's cars in view, else their scores (GetFrustumInterest).
-float CB3CrashCameraDirector::ShotWeight(bool a, CB3ClusterRig *snap, bool b)
+// Builds the view frustum for a shot (from its own field of view with `ownFov`, else from the window that the view has now)
+// and returns how much of interest is inside it: with
+// `countCars` the number of the record's cars in view, else their scores (GetFrustumInterest).
+float CB3CrashCameraDirector::ShotWeight(bool ownFov, CB3ClusterRig *snap, bool countCars)
 {
-    CONV_STACK(b);
+    CONV_STACK(countCars);
     CB3CrashCameraDirector *part = this;
     CVec2 offset(0.0f, 0.0f);           // no shift off the view axis
     CVec2 window;                       // half extents: tan(fov / 2), and that over the aspect ratio
     FlowAlign16();
     CFrustumPlanes planes;
     float y;
-    if (a) {
+    if (ownFov) {
         float half = snap->m_fov * 0.5f;
         float rad = half * kDegToRad;
         window.x = Tan(rad);
@@ -1093,7 +1093,7 @@ float CB3CrashCameraDirector::ShotWeight(bool a, CB3ClusterRig *snap, bool b)
     window.y = y * krFlowWindowShare;
     BuildFrustumPlanes(&planes, snap->m_mat, window, offset, part->m_context->m_view->m_nearClip,
                        part->m_context->m_view->m_farClip);
-    if (b) {
+    if (countCars) {
         float acc = 0.0f;
         FlowTreeQuery(part->m_record, (const CVec4 *)&planes, (SphereQueryFn)FlowStepCallback, &acc);
         return acc;

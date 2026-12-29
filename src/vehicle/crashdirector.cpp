@@ -332,7 +332,7 @@ void __stdcall UpdateCrashingRaceCar(int index, CB3CrashActionDirector *table, i
 }
 
 // ---- 0x10D1C0 ----
-CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec);     // 0x00164830 (src/race/crashcamera.cpp)
+CB3ChildBody *FlowFastestEntry(CB3CrashAnalyser *rec);     // 0x00164830 (src/race/flowrecord.cpp)
 #define g_numLocalRacers IN_OBJECT(g_world, 0x12b7c0, int *)  // 0x0073A1C0
 
 #pragma inline_depth(0)
@@ -514,7 +514,7 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
         mark->thrown = true;
         return;
     }
-    // No target: roll it over when it has slid sideways on all its wheels for half a second.
+    // No target: roll it over if it slides sideways after more than half a second with all its wheels on the ground.
     float timer;
     bool allOn = true;
     for (int w = 0; w < car->m_numWheels; w++)
@@ -637,8 +637,9 @@ bool __stdcall DebugCrashEffect(int flags, const CVec4 *otherBox, CB3CrashAction
 #pragma inline_depth()
 
 // FUNCTION: 0x0010dca0
-// A racer's car starts to crash, in the crash slot of racer `slot`; in the modes in which several players crash together always
-// in its own.
+// A racer's car starts to crash, in the crash slot of racer `slot`; always in its own in the crash modes for several players:
+// Double Impact and the online one against each other (IsCrashBattle), Team Crush, Crash Party with two controllers and the
+// online team mode.
 void __stdcall StartCrashOfRaceCar(CB3CrashActionDirector *table, CSlotCar *car, int slot, const CSlotContact *contactPair,
                                    const CRaceResult *crashInfo)
 {
@@ -664,7 +665,7 @@ usePlayerSlot:
 // fast this one was and of what type the other is, and gives the car a push that fits (FireAirRam, and one straight up); some
 // of it by chance, and a player below 120 mph gets none one time in four. After a hit with a wall only a
 // head-on car (fwd . wall normal < -0.707) is pushed. Then the crash time (3 s in a race, 15 s in the crash
-// modes, 17 s in the two-player team crash; 7 s and 15 s for a network player), and the player's camera manager is told.
+// modes, 17 s in those on a split screen; 7 s and 15 s for a network player), and the player's camera manager is told.
 void CSlotCar::StartRaceCarCrashing(CB3CrashActionDirector *table, const CSlotContact *contactPair, int slot, const CRaceResult *crashInfo)
 {
     CVehicle *c = (CVehicle *)this;

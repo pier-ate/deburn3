@@ -1,4 +1,5 @@
-// The loose props a crash knocks over (CCrashObj, virtual function table 0x3B1120): start, air drag, contacts with the world.
+// The props at the roadside that a car or another loose object has knocked loose (CCrashObj, virtual function table
+// 0x3B1120): start, air drag, contacts with the world.
 // Also LookAt, which makes a matrix from an up and a forward direction for the cars too.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
@@ -129,8 +130,9 @@ void ConstructProp(CCrashObj *s)
 
 // FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z
 // Turns a prop into a loose object: model = its matrix (moved in place from now on), vec = the two corners of its box,
-// prop = its entry in the prop table (g_loosePropTable). Works out its mass from the ground area, lets it live for 10 seconds,
-// and throws it off in a random direction, never down, at less than 9 m/s. Each random component must be scaled and shifted
+// prop = its entry in the prop table (g_loosePropTable). Works out its mass from the ground area, sets its end time 10 seconds on
+// (it does not go by itself then: DynamisePropBody takes the object that ends first when none is free), and throws it off in
+// a random direction, never down, at less than 9 m/s. Each random component must be scaled and shifted
 // in two statements.
 bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *prop)
 {

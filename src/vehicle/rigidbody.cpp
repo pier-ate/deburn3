@@ -154,8 +154,8 @@ static __forceinline void InitBoxHull(CLooseBodyPart *o)
 }
 
 // FUNCTION: 0x001069c0
-// Binds a free loose-part object to a part of a car (kind: ELoosePartKind; a wheel collides as a sphere, the others as boxes):
-// sets up its owner, collision shape, size and mass (260 for any part), then its inertia (SetRealisticMomentsOfInertia).
+// Binds a free loose-part object to a part of a car (kind: ELoosePartKind; a wheel meets the road and the walls as a sphere, all
+// else are boxes): sets up its owner, collision shape, size and mass (260 for any part), then its inertia (SetRealisticMomentsOfInertia).
 bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, CLooseBodyPart *obj)
 {
     CLooseBodyPart *bound = obj;

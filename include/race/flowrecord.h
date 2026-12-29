@@ -13,7 +13,8 @@
 
 struct CB3PlayerCameraManager;
 
-// Leaf the node tree points at; +0x00 doubles as an accumulator, +0x60 is the weight.
+// What a node of the tree weighs. The node of a car points at the car's CB3ChildBody, of which only m_score (+0x60) is read here; the
+// node of a group points into CB3CrashAnalyser::m_weights, where only the float at +0x00, the sum of its cars, exists.
 struct CFlowLeaf
 {
     float m_weightSum;                     // +0x00
@@ -67,9 +68,9 @@ struct CB3CrashAnalyser : CSphereTree
     int         m_numEntries;       // +0x1030
     int         m_nextEntry;             // +0x1034
     int         m_numCrashed;             // +0x1038 cars that this racer's crash set off (counted by CB3VehiclePhysics::Arm); below 3 the crash camera may come closer
-    int         m_slot;             // +0x103C
+    int         m_slot;             // +0x103C the owner's m_racerIndex: a car crashed by this racer belongs to the crash
     float       m_sinceAward;       // +0x1040 seconds since a car of the flow camera's path was counted
-    int         m_ownerSlice;       // +0x1044 CRaceProgress::slice of the owner at the start
+    int         m_ownerSlice;       // +0x1044 CRaceProgress::slice of the owner at the start (nothing reads it)
     bool        m_racerClose;       // +0x1048 a racer is close behind the owner
     bool        m_active;             // +0x1049
     char        pad104A[0x1050 - 0x104A];
@@ -171,8 +172,8 @@ struct CB3CrashCameraDirector
     bool IsAboveGround(CWorldPos *ctx); // 0x166C90 (this=EAX, ctx=ESI)
     void Update(float dt);          // 0x165940 (this=EAX, ret 4)
     void UpdateTally(float dt);     // 0x165F30 (this=EBX, ret 4)
-    // 0x166DA0 (this=ESI, a=AL, snap=ECX, b stack, ret 4): frustum weight of the entries around the snapshot.
-    float ShotWeight(bool a, CB3ClusterRig *snap, bool b);
+    // 0x166DA0 (this=ESI, ownFov=AL, snap=ECX, countCars on the stack, ret 4): how much a shot shows: the number of cars, or their scores.
+    float ShotWeight(bool ownFov, CB3ClusterRig *snap, bool countCars);
     void UpdateCrashMode(float dt);     // 0x1659A0 (this=ESI, ret 4)
     // 0x1655A0 (this=EDI, rig and owner on the stack, ret 8): puts the rig at the next of four places beside a car that is about to hit another.
     void GetRigImpact(struct CCamRig *rig, struct CRigOwner *owner);
@@ -181,13 +182,13 @@ struct CB3CrashCameraDirector
     bool FindInterpRig(void *p);
     // 0x1666A0 (this=EAX, five stack args, ret 0x14): picks height, distance and field of view by the size of
     // the crash and forwards to GetBestFitRigRotate (returns its 0/1/2 in EAX; 0x1662A0 reads it).
-    int  GetMostInterestingRigRotate(CB3ClusterRig *snap, void *ctl, CB3ChildBody *e, int a, bool b);
+    int  GetMostInterestingRigRotate(CB3ClusterRig *snap, void *out, CB3ChildBody *e, int keep, bool countCars);
     // 0x166790 (this=EDI, e=EAX, seven stack args, ret 0x1C): builds 16 candidate
     // shots around the entry, scores them and applies the chosen one to `snap`; *out = its score.
-    int GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *snap, void *out, float f1, float f2, float f3, int keep, bool b);
+    int GetBestFitRigRotate(CB3ChildBody *e, CB3ClusterRig *snap, void *out, float height, float distance, float fov, int keep, bool countCars);
 };
 
-bool IsCameraInVehicle(const CVec4 &p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)
+bool IsCameraInVehicle(const CVec4 &pos, int slot);   // 0x162440 (cdecl, camera/cameratuning.cpp)
 void __stdcall FlowSegDist(float *outT, float *outDist, const CVec4 *a, const CVec4 *c, const CVec4 *b, const CVec4 *d);   // 0x164480 (flowrecord.cpp; velocity a at c, velocity b at d)
 
 #define g_flowRecords IN_OBJECT(g_world, 0x128d10, CB3CrashAnalyser (*)[])  // 0x00737710, stride 0x1050; two records (one per local player), ending at 0x7397B0

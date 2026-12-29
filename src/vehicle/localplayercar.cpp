@@ -554,7 +554,7 @@ void CVehicle::GetDrivingControls()
     m_throttle = m_accelMultiplier * m_pedal;
     if (m_throttle > 1.0f)
         m_throttle = 1.0f;
-    // Crash on purpose: two kicks from below that turn the car over.
+    // Crash on purpose: a kick from below at one corner turns the car over.
     if (m_mayCrash) {
         if (m_buttons & CARBUTTON_BOOST) {
             CrashStartRacer(this, ri->progress.slot, 0, 0);

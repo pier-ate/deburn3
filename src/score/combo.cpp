@@ -457,7 +457,8 @@ void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, unsigned char psy
 #pragma inline_depth(0)
 // FUNCTION: 0x00199ab0
 // Pays and posts the crash-escape award for the wreck in slot `idx`: the message and the points by the nearest distance in metres;
-// if the wreck flew over the racer, the message names what flew instead (the points stay).
+// if the wreck flew over the racer, the message names what flew instead (the points stay). The distance noted is always less than 8
+// (g_crashEscapeRadius, DetectCrashNearMiss), so the plain CRASH ESCAPE! with its 25 points never comes.
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx)
 {
     CRacer *racer = combo->m_racer;

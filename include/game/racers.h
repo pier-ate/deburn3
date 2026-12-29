@@ -251,7 +251,7 @@ struct CRaceProgress : public CB3FinishedScore
     float     m8E0, m8E4, m8E8;         // 0x8E0
     char      slot;                     // 0x8EC (racer+0x19BC) index into g_racerSlots (signed)
     char      controlsOn;               // 0x8ED (racer+0x19BD) the player's pad drives the car; cleared when a player opens the pause page online
-    bool      mayStopCrashing;          // 0x8EE (racer+0x19BE) the crash of its car may end (CVehicle::StopCrashing)
+    bool      mayStopCrashing;          // 0x8EE (racer+0x19BE) the crash of its car may end (CVehicle::StopCrashing); set at the set-up, nothing clears it
     char      pad8EF;
     float     driveDir[4];              // 0x8F0 (racer+0x19C0) AI drivers: the way the car goes while it moves without physics,
     float     lastDriveDir[4];          // 0x900 (racer+0x19D0) and in the last frame
@@ -268,7 +268,7 @@ struct CRaceProgress : public CB3FinishedScore
     char      pad1328[0x133C - 0x1328];
     float     catchupAllowedTime;                    // 0x133C (racer+0x240C) an AI car's: race time five seconds after it was taken down
     char      pad1340[0x1347 - 0x1340];
-    bool      wantsBoost;                    // 0x1347 (racer+0x2417) set in every frame of a takedown that is being shown (STakedownShow::Update)
+    bool      wantsBoost;                    // 0x1347 (racer+0x2417) set while a takedown is shown and the computer drives, if the player was boosting (STakedownShow::Update)
     char      pad1348[0x1370 - 0x1348];
     CCarEntity *car;                    // 0x1370 (racer+0x2440) the car (local players and AI drivers)
     float     carWidth;                 // 0x1374 (racer+0x2444) of the car's box, metres
@@ -298,7 +298,7 @@ struct CRaceProgress : public CB3FinishedScore
     char      pad170A[0x1710 - 0x170A];
 
     float LapDistance();                // 0x00194380 (this=ECX, ret XMM0)
-    float LapFraction();                // 0x00194430 (this=ECX, ret XMM0) lap progress / lap length, 0 if unset
+    float LapFraction();                // 0x00194430 (this=ECX, ret XMM0) the share of the race driven: LapProgress / the length of numLaps laps, 0 before the start line
     // score.cpp. The racer is reached through the back pointer at +0xC8.
     void LinkRacer(struct CRacer *other);       // 0x00197720 (this=ECX, other=EAX)
     bool CheckIfNeedRevenge(CRaceProgress *other);       // 0x001941C0 (this=ECX, other=EAX)
@@ -431,7 +431,7 @@ struct CRaceState
     int      numFinished;               // 0x08 (0x73A18C) racers that came to the end of the race; the next one's rank
     int      trackIdLo;                       // 0x0C (0x73A190) the loaded track, a CgsID, 0 for none (SetWorldTrackID 0x1AAE30)
     int      trackIdHi;                       // 0x10 (0x73A194)
-    bool     pointToPoint;              // 0x14 (0x73A198) probably
+    bool     pointToPoint;              // 0x14 (0x73A198) the course has an end and no laps (LapDistance); from the list of tracks (SetWorldTrackID)
     bool     trackNameHasM;             // 0x15 (0x73A199) the fourth letter of the track's name is an M
     bool     roadDirection;             // 0x16 (0x73A19A) a car is put back on the road from its right edge (else from the left): probably, traffic drives on the right
     char     pad17;
