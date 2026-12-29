@@ -36,7 +36,8 @@
 #include <string.h>
 
 // FUNCTION: 0x00064500
-// Picks the next menu-flow state from the request flags.
+// Picks the next menu-flow state from the request flags. The 0x3D only means "begin with the kind of game": that state
+// (flow/twoplayer.cpp) asks whether it is 3.
 __declspec(noinline) void FlowPickNext()
 {
     if (g_frontEndRequest.m_inSeries) {

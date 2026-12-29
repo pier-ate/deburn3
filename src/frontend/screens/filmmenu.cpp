@@ -121,7 +121,7 @@ bool PrepareVideosPage(SFilmMenu *screen)
 #include "core/startvalue.h"
 // ==== end of data ====
 
-enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
+enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };       // kMenuUp, kMenuDown, kMenuAccept, kMenuBack (game/input.h)
 
 // FUNCTION: 0x0007bc60
 // While idle: accept picks the highlighted entry (unless locked), back leaves, up/down move.

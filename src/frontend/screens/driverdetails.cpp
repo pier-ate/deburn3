@@ -62,7 +62,8 @@ void FormatPercentText(UTF16 *dst, int value)
 }
 
 // FUNCTION: 0x00081800
-// Writes a distance in metres as "<number> <unit>": feet for languages 0 and 1, metres otherwise.
+// Writes a distance in metres with its unit: feet for the two kinds of English (LANGUAGE_ 0 and 1, frontend/flow.h), metres
+// otherwise. Only for German, French and Spanish (3 to 5) a space is put before the unit.
 void FormatDistanceText(UTF16 *dst, float metres)
 {
     int lang = g_language;
@@ -149,7 +150,8 @@ static __forceinline void RefreshGoalTextsW(CB3MyBurnoutRewardsStatsPage *screen
 
 // FUNCTION: 0x000819a0 ?Update@CB3MyBurnoutRewardsStatsPage@@
 // Per-frame input of the list of figures: back leaves the screen, up/down scroll the list (first visible row
-// 0..25) and the two scroll arrows dim at either end.
+// 0..25) and the two scroll arrows dim at either end. Back leaves with the fade and the sound of
+// "accept", as it does on the pages of the REWARDS menu and on RECORDS.
 void CB3MyBurnoutRewardsStatsPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)

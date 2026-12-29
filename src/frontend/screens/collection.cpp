@@ -1,5 +1,6 @@
 // A screen of the REWARDS menu that shows one of three collections as a row of pictures with a text
-// (CB3MyBurnoutRewardsHeadlinesPage, g_screenMgr+0x1090). m_collection says which. g_carousel is that row, not a lobby.
+// (CB3MyBurnoutRewardsHeadlinesPage, g_screenMgr+0x1090): the signature takedowns, the postcards of the special events or the
+// crash headlines; m_collection (FEICONKIND_) says which. g_carousel is the row.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

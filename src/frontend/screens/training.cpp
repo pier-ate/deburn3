@@ -77,7 +77,7 @@ bool CB3MyBurnoutTrainingPage::Activate()
 #include "core/startvalue.h"
 // ==== end of data ====
 
-enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
+enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };       // kMenuUp, kMenuDown, kMenuAccept, kMenuBack (game/input.h)
 
 // FUNCTION: 0x00085590
 // Idle input of the pick list: accept stores the highlighted entry, back leaves, up/down move.

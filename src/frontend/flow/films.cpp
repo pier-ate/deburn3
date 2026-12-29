@@ -96,7 +96,7 @@ static __forceinline void StartStep(CB3MyBurnoutExtrasState *s, int film, int ca
 
 // FUNCTION: 0x00067eb0 ?OnMessage@CB3MyBurnoutExtrasState@@
 // Entering opens the menu on its first entry. Accept starts the chosen film, back leads to the driver details. A result that
-// arrives while a film is running reopens the menu.
+// arrives while a film is running reopens the menu. m_done means that a film is running, not that it is over.
 void CB3MyBurnoutExtrasState::OnMessage(int msg, int a, int b, int c)
 {
     CB3MyBurnoutExtrasState *s = this;

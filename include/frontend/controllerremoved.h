@@ -24,7 +24,7 @@ public:
     CFeSprite *m_label[2];              // +0x18 (layer + 1) the texts on them
     char       m_pad20[0x50 - 0x20];       // the text settings of the two messages (CreateEntry's SBadgeView)
     unsigned short m_texts[2][0x80];    // +0x50
-    bool       m_disabled;              // +0x250
+    bool       m_disabled;              // +0x250 no message is shown; no code sets it
     char       m_pad251[7];
 };
 

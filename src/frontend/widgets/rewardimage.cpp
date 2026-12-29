@@ -1,6 +1,6 @@
-// The large picture of a collected reward on the screens CB3MyBurnoutRewardsHeadlinesPage and
-// CB3MyBurnoutRewardsTrophiesPage: bright if the player has it, dark if not. Also the texts that go with it. There are three
-// kinds of rewards (FEICONKIND_): ten headlines, ten postcards (special events won with gold) and twenty signature takedowns.
+// The large picture of a collected reward on the screen CB3MyBurnoutRewardsHeadlinesPage (screens/collection.cpp), always at the
+// right: bright if the player has it, dark if not. Also the texts that go with it. That screen shows three kinds of rewards
+// (FEICONKIND_): ten headlines, ten postcards (special events won with gold) and twenty signature takedowns.
 #include "core/consts/barrier.h"
 #include "core/consts/randomfloat.h"
 #include "core/consts/units.h"

@@ -120,8 +120,10 @@ void CB3CrashNavPage::ShowTexts(bool blank, bool title)
 
 // FUNCTION: 0x00074940
 // Makes this the current screen: starts the menu music, lists the three regions (name, locked, whether something in it is
-// new), then opens the page `mode` (PAGE_) with `region` selected: the globe or the map of the region, with its place
-// `location`.
+// new), then opens the page `mode` (PAGE_) with `region` selected: the globe or the map of the region. `location` is no place
+// but CB3SatNavComponent's START_: whether the map looks for a place with something new or keeps the last one.
+// The prompts 0x800000105 are HINT_BACK, HINT_SELECT and HINT_CHANGE, and "Driver Details" on Y, which has no name in the enum
+// (widgets/prompts.cpp); 0x800000101 is the same without "select".
 // Must use SetModeForwarded and write the item through a reference.
 bool CB3CrashNavPage::Prepare(int region, int mode, int location)
 {
@@ -181,8 +183,9 @@ bool CB3CrashNavPage::Prepare(int region, int mode, int location)
 
 // g_soundMgr.m_musicMode is 0x411BE4, g_soundMgr.m_songChosen 0x411C15.
 
-// Starts the fade-out to the next screen: `code` goes to g_feFade.m_result, the confirming pad is remembered
-// when `pad` is set (Update's exits).
+// Not used: Update has each of its exits written out.
+// Starts the fade-out to the next screen: `code` goes to g_feFade.m_result, the confirming pad is remembered when `pad` is
+// set.
 static __forceinline void LeaveScreen(int code, bool pad)
 {
     if (pad)
@@ -216,7 +219,8 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 // The screen's per-frame update. The pages: the globe with the list of regions, the map of a region with its places
 // (g_widgetMgr.m_satNav), and the events of the chosen place, a crash junction or a race track.
 // Each page answers accept, back, the directions and Y, which leaves the map for the driver details.
-// g_soundMgr.m_musicMode is 1, 2 or 3 for the three kinds of page; only the flow reads it, and only whether it is set.
+// g_soundMgr.m_musicMode is 1, 2 or 3 for the three kinds of page (4 on the car selection). It is only
+// compared here, to clear m_songChosen when the globe or the map opens, and the flow asks whether it is set.
 void CB3CrashNavPage::Update()
 {
     // ONLY-MATCHING: the game stores g_profile here and never reads it; without volatile the store goes away.

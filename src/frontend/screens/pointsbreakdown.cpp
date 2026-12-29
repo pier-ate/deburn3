@@ -1,4 +1,5 @@
-// A screen after an event in one of three modes (CB3EventPointsPage, g_screenMgr+0x37E0; widget CB3PostEventComponent).
+// The screen after an event that counts up what it brought: Burnout Points, takedowns or crash cash (CB3EventPointsPage,
+// g_screenMgr+0x37E0; the table is the widget CB3PostEventComponent). The awards (flow/awards.cpp) open it.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -75,7 +76,7 @@ void CB3EventPointsPage::Update()
     if (g_feFade.m_phase == CFeFade::PHASE_SHOWN) {
         if (counting) {
             if (g_game.input.MenuAccept(0))
-                g_widgetMgr.m_postEvent.m_clock = krPopupWidth;
+                g_widgetMgr.m_postEvent.m_clock = krPopupWidth;     // 600 seconds: later than anything on it ends
         } else if (g_game.input.MenuAccept(0)) {
             BeginScreenExit(false);
         }

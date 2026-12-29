@@ -1,5 +1,5 @@
-// The bar "TOTAL WINS" of the crash events for two players: the title at the left, then the name of each player with the
-// number of rounds won.
+// The bar "TOTAL WINS" on the menu of the kinds of game for two players (screens/twoplayermodeselect.cpp): the title at the
+// left, then the name of each player with the number of events won against the other: races, Road Rages and Double Impact.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -127,7 +127,7 @@ static __forceinline UTF16 *IntToWStrFwd(UTF16 *dst, unsigned value)
 }
 
 // FUNCTION: 0x000cd5e0
-// Writes the name of each player over the bar and the number of rounds won into it. `c` must be a local.
+// Writes the name of each player over the bar and the number of events won into it. `c` must be a local.
 void CB3MultiplayerWinsComponent::LayoutTexts()
 {
     CONV_STACK_THIS();

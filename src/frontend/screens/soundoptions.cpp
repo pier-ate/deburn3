@@ -68,8 +68,8 @@ static __forceinline void SoundScreenAlign16()
 }
 
 // FUNCTION: 0x000828f0 ?Prepare@CB3MyBurnoutSettingsAudioPage@@
-// Opens the screen: lays out the option rows (in a crash event one row, in an online race
-// two, else three), opens the header widgets, starts the speaker or effects test and shows
+// Opens the screen: lays out the option rows (in a crash event or an event of two players one row, in an
+// online race two, else three), opens the header widgets, starts the speaker or effects test and shows
 // the value of every row. `paused`: the screen was opened from the pause menu.
 // The walked `row` pointer and the locals `list`, `rows` and `shown` must stay.
 bool CB3MyBurnoutSettingsAudioPage::Prepare(bool paused)
@@ -226,6 +226,7 @@ void CB3MyBurnoutSettingsAudioPage::Update()
         if (beep)
             g_sfx.PlayVertical();
         ShowRowValue(v->m_list.pos);
+        // 5 is STATEMSG_NOTIFY: the state makes the new volumes heard.
         if (g_menuFlow.m_current)
             g_menuFlow.m_current->OnMessage(5, g_menuFlow.m_context, CFeFade::RESULT_OPTIONS_CHANGED, 0);
     } else if (pad->menu.rep[kMenuRight].pressed) {
@@ -303,7 +304,8 @@ void CB3MyBurnoutSettingsAudioPage::Release()
 }
 
 // FUNCTION: 0x00082f30
-// Shows the value of option row i (selected by the row's kind) on the sound-options menu.
+// Shows the value of option row i (selected by the row's kind) on the sound-options menu. int 0x11 + i of the page is
+// m_rows[i], byte 0x39 of the options is djOn.
 void CB3MyBurnoutSettingsAudioPage::ShowRowValue(int i)
 {
     int value;

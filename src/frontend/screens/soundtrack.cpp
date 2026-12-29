@@ -244,7 +244,7 @@ void RestoreSongOptions();                                     // 0x84DD0
 void __stdcall NextSoundtrack(CB3MyBurnoutSettingsEATraxPage *screen);       // 0x84BA0
 void __stdcall SaveSongOptions(CB3MyBurnoutSettingsEATraxPage *screen); // 0x84CF0
 
-// True when any connected pad has just pressed menu button `button`.
+// True when one of player 1's pads (all that no other player has, until the player has one) has just pressed `button` (kPadX ..).
 static __forceinline bool AnyPadJustPressed(int button)
 {
     CPad *pads[kNumPads];
@@ -463,8 +463,8 @@ int SongFlagsToChoice(unsigned flags)
 }
 
 // FUNCTION: 0x00084a00 SetSongChoice
-// Applies a setting to a song: the flags go to the song's entry and to the selection. A song
-// whose bit 3 is set can't be turned off.
+// Applies a setting to a song: the flags go to the song's entry and to the selection. A song that has never played
+// (SONG_UNPLAYED) can't be turned off; the caller then steps on to the next setting.
 bool CB3MyBurnoutSettingsEATraxPage::SetSongChoice(int song, int choice)
 {
     unsigned char flags = (unsigned char)m_entry.flags;

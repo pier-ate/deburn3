@@ -47,7 +47,7 @@ void CB3MyBurnoutProfileState::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kMenuStateMyBurnoutProfileSave, 0);
                 break;
             case PROFILEANSWER_AUTOSAVE:
-                if (g_game.padRumble[0x13])
+                if (g_game.padRumble[0x13])     // no pad: this byte is g_options.autosave (game/savegame.h)
                     g_menuFlow.SetState(kMenuStateMyBurnoutAutoSave, 0);
                 else
                     g_menuFlow.SetState(kMenuStateMyBurnoutProfileSave, 1);

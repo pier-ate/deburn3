@@ -1,6 +1,6 @@
 // The screen of the records (CB3MyBurnoutRecordsPage), RACE RECORDS, CRASH RECORDS or TEAM CRUSH: a < name > selector
 // (g_widgetMgr.m_hSelect) steps through the tracks or crash junctions, and a list (m_tabbedDisplay) shows the records of the
-// chosen one. Also the opening of the REWARDS menu's car viewer (CB3MyBurnoutRewardsCarPage).
+// chosen one. Also the opening of the REWARDS menu's garage (CB3MyBurnoutRewardsCarPage; the rest of it is in rewardscarpage.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -125,7 +125,8 @@ bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int kind, int region)
 
 // FUNCTION: 0x000809d0 ?Update@CB3MyBurnoutRecordsPage@@UAEXXZ
 // Per-frame update while the screen is shown: back leaves, left/right step the selector and rebuild the list
-// for the screen's kind, up/down move the list's highlight.
+// for the screen's kind, up/down move the list's highlight. Back has the fade and the sound of "accept", as on the pages of the
+// REWARDS menu.
 void CB3MyBurnoutRecordsPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)
@@ -214,7 +215,7 @@ static __forceinline void CarViewerSetCar(CgsID car, int colour)
 }
 
 // FUNCTION: 0x00080BD0 ?Show@CB3MyBurnoutRewardsCarPage@@
-// Opens the car viewer YOUR GARAGE (g_screenMgr+0x1078, 0x55A408):
+// Opens YOUR GARAGE (g_screenMgr+0x1078, 0x55A408):
 // becomes the current screen, shows the title and the row of cars and puts the selected one on show.
 bool CB3MyBurnoutRewardsCarPage::Show()
 {

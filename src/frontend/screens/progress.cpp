@@ -66,8 +66,8 @@ static __forceinline void ShowBuildMenu(CB3MyBurnoutProgressPage *screen)
 }
 
 // FUNCTION: 0x00080290
-// Makes this the current screen: builds the four-entry menu with its caption and help line, opens the
-// grid panel and shows the page for the cursor.
+// Makes this the current screen: builds the four-entry menu with its caption and help line, and shows the medals
+// (g_widgetMgr.m_progress) of the entry that was selected last.
 bool CB3MyBurnoutProgressPage::Show()
 {
     CONV_STACK_THIS();      // ONLY-MATCHING
@@ -114,8 +114,8 @@ bool CB3MyBurnoutProgressPage::Show()
 }
 
 // FUNCTION: 0x000804d0 ?Update@CB3MyBurnoutProgressPage@@UAEXXZ
-// Per-frame input of the menu: back leaves, up/down move the cursor (re-laying out the grid
-// panel), accept on the last entry opens the stats.
+// Per-frame input of the menu: back leaves, up/down move the cursor and change the medals shown, accept on the last entry
+// opens the stats.
 void CB3MyBurnoutProgressPage::Update()
 {
     if (g_feFade.m_phase != CFeFade::PHASE_SHOWN)

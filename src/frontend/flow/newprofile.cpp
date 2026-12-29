@@ -64,7 +64,7 @@ void CB3MyBurnoutProfileCreateNewState::OnMessage(int msg, int a, int b, int c)
             case CB3MyBurnoutProfileCreateNewPage::STATE_NO_SPACE:
             case CB3MyBurnoutProfileCreateNewPage::STATE_ASK_OVERWRITE:
                 screen->m_state = CB3MyBurnoutProfileCreateNewPage::STATE_NO_DEVICE;
-                FeProfileMenuSetup(2, screen);
+                FeProfileMenuSetup(2, screen);      // there is no message 2: it only closes the box
                 return;
             // These do nothing but must stay, as RESULT_OPEN_KEYBOARD below: the game's jump tables (0x68958, 0x688CC)
             // have an entry for them.

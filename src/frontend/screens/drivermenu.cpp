@@ -76,7 +76,8 @@ extern struct CFeHelpText g_feHelp;  // 0x0046889C
 #define g_singleHelp IN_OBJECT(g_feHelp, 0, CFeHelpText *)  // 0x0046889C
 
 // FUNCTION: 0x0007be00
-// Makes the screen current, snapshots the profile, fills in its seven entries and lays the menu out.
+// Makes the screen current, works out what the profile has open and notes that as already seen (g_profileCopyB), and opens the
+// menu with its seven entries.
 bool CB3MyBurnoutPage::Activate()
 {
     SetCurrentScreen(this);

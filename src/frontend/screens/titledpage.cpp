@@ -31,7 +31,7 @@ inline float UnplacedConstants187(float r) { return r * krPopupWidth; }
 #include "frontend/widgetmgr.h"
 
 // FUNCTION: 0x00070b40
-// Becomes the current screen and shows page `index` (0..3) with its title.
+// Becomes the current screen and shows page `index` (0..3) with its title. The 4 is the list LIST_NEW_TROPHIES.
 bool CB3AwardPresentationPage::Show(int index)
 {
     SetCurrentScreen(this);

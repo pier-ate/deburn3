@@ -207,7 +207,7 @@ void CB3MyBurnoutProfileSavePage::Update()
             StartPreSaveCheck();
             g_sfx.PlayBack();
             break;
-        case STEP_NO_SPACE:
+        case STEP_NO_SPACE:             // its YES and NO are answered nowhere; the Xbox never sends SAVEEVENT_NO_ROOM here
         case STEP_CHOOSE_SLOT:
         case STEP_UNUSABLE:
             if (!g_saveFromStart)

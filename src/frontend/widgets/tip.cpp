@@ -86,6 +86,7 @@ bool __stdcall ShowHintPanel(CB3TipComponent *w, int kind, int textId)
         head->SetText(&kHintTitlePosition, &pivot, &g_feFade.m_text, &g_feFade.m_text2, krHintTitleHeight, kHintTitleSpacing, g_textBank->strings[textId], TITLE_FLAGS, krHintTitleWidth);
         return true;
     }
+    // The last hint of each list never comes: there are 15 from 0x8D6 on (0x900) and 11 from 0x904 on (0x922).
     int base;
     if (kind == TIP_PLAYED)
         base = (g_feRandom.Int() % 14 + 0x2F2) * 3;     // from text 0x8D6 on

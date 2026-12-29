@@ -152,7 +152,7 @@ static __forceinline void StartSlideBar(CB3ScrollVSelectComponent *w, float t)
     StartSetupBar((CFeSpriteSetup *)w->m_bar, &anchor, &pivot, 640.0f + diff, left, slid, &g_feFade.m_white);
 }
 
-static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeListPos *list, CMenuItem *items, int tex)
+static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeListPos *list, CMenuItem *items, int parent)
 {
     int layer = w->m_layer;
     w->m_active = true;
@@ -174,12 +174,12 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
     w->m_top = krMenuLeftBarMidY - krRowPitch * 3.0f;
     w->m_pulseTime = -1.0f;
     for (int i = 0; i < w->m_rows; i++) {
-        w->m_labels[i] = StartNewSprite(tex, layer1 * sizeof(CFeHeapLayer));
+        w->m_labels[i] = StartNewSprite(parent, layer1 * sizeof(CFeHeapLayer));
         w->LayoutLabel(i);
     }
     layer *= sizeof(CFeHeapLayer);          // from here on the byte offset
-    w->m_upArrow = StartNewSprite(tex, layer);
-    w->m_downArrow = StartNewSprite(tex, layer);
+    w->m_upArrow = StartNewSprite(parent, layer);
+    w->m_downArrow = StartNewSprite(parent, layer);
     float y = (float)(w->m_rows - 1) * krRowPitch * slide + w->m_top - krVSelectScrollArrowOffset;
     CVec4 colour;
     colour = g_feFade.colour;
@@ -195,7 +195,7 @@ static __forceinline void StartScrollSetup(CB3ScrollVSelectComponent *w, CFeList
         colour2 = g_feFade.m_dimmed;
     StartSetImage((CFeSprite *)w->m_downArrow, CVec2(w->m_arrowX, y2), CVec2(0.5f, 0.5f), CVec2(17.0f, 9.0f), &colour2,
                   g_feSharedIconTextures[0], &g_iconRects[14].uv0, &g_iconRects[14].uv1, 0);
-    w->m_bar = StartNewSprite(tex, layer);
+    w->m_bar = StartNewSprite(parent, layer);
     StartSlideBar(w, 0.0f);
 }
 

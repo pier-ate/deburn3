@@ -1,5 +1,5 @@
 // Two black bars that slide in at the top and the bottom of the screen, with a circle and an "R" (text 0x1AE) in the
-// upper left corner. In the crash events for two players there are no bars.
+// upper left corner, over a replay (CB3ReplayPage). On the split screen (g_special), in a race or a crash event, there are no bars.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

@@ -424,7 +424,7 @@ void CB3PostEventPage::Update()
         return;
     if (ready) {
         if (g_game.input.MenuAccept(0))
-            g_widgetMgr.m_postEvent.m_clock = krPopupWidth;
+            g_widgetMgr.m_postEvent.m_clock = krPopupWidth;     // 600 seconds: later than anything on it ends
         return;
     }
     if (view->m_medalPending) {

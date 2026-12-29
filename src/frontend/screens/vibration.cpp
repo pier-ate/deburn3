@@ -1,5 +1,5 @@
-// The controller vibration screen (CB3MyBurnoutSettingsControllerPage, g_screenMgr+0x22C0): on / off for each player's controller, or in the
-// pause menu only for that of the player who paused.
+// The controller vibration screen (CB3MyBurnoutSettingsControllerPage, g_screenMgr+0x22C0): on / off for each of the four controllers, or
+// in the pause menu only for that of the player who paused.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -55,7 +55,7 @@ static inline void SetPadMenuBody(COption *option, int count)
 
 // FUNCTION: 0x00082FC0 ?Prepare@CB3MyBurnoutSettingsControllerPage@@QAE_N_N@Z
 // Shows the vibration settings. In the pause menu there is one menu entry, for the pad of the player who paused;
-// otherwise four entries, one per player. Both callers ignore the result.
+// otherwise four entries, one per controller, whether it is connected or not. Both callers ignore the result.
 bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
 {
     if (g_feFade.m_screen == &g_screenMgr.m_loadingScreen) {

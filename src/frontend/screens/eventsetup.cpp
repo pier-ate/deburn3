@@ -1,7 +1,7 @@
 // SELECT OPTIONS for a single event (CB3SingleEventGameOptionsPage, g_screenMgr+0x2340): the player picks the region, the
 // track and, in a race, the number of rivals. "Random" is the first entry of the lists. The rows depend on the kind of event
-// (m_mode, g_gameSubMode): 0 race, 1 time attack, 2 road rage, 3 crash. For a crash event there is one row with the junction,
-// but the flow opens another screen for those (flow/singleevent.cpp).
+// (m_mode, g_gameSubMode): 0 race, 1 time attack (a burning lap), 2 road rage, 3 crash. For a crash event there is
+// one row with the junction, but the flow opens another screen for those (flow/singleevent.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -239,7 +239,8 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
 }
 
 // FUNCTION: 0x0008cdb0
-// Per-frame update: while the screen is shown, runs the step for its sub-state.
+// Per-frame update: while the screen is shown, runs the step for its sub-state. Nothing sets STATE_SCROLL: UpdateMenu calls
+// UpdateScroll itself.
 void CB3SingleEventGameOptionsPage::Update()
 {
     CONV_ALIGN_OBJ();       // ONLY-MATCHING
@@ -263,8 +264,9 @@ static __forceinline void EventMoveCue()
 }
 
 // FUNCTION: 0x0008cdf0 ?UpdateMenu@CB3SingleEventGameOptionsPage@@
-// The step of STATE_MENU: accept starts the selected event (a crash event with its track, otherwise a race
-// track), back leaves with the back cue, up/down move the selection with the move cue, left/right change the row's value.
+// The step of STATE_MENU: accept keeps what is set (a crash event with its track, otherwise a track and the number of
+// opponents) for the flow, which goes on to the choice of a car; back leaves with the back cue, up/down move the selection with
+// the move cue, left/right change the row's value. The flow never opens the menu for a crash event.
 void CB3SingleEventGameOptionsPage::UpdateMenu()
 {
     unsigned short *selected = &m_cursor.pos;
@@ -321,7 +323,8 @@ void CB3SingleEventGameOptionsPage::UpdateMenu()
         UpdateScroll();
 }
 
-// The rows (ROW_) of the menu by mode: a race, a burning lap, a road rage, a crash event.
+// The rows (ROW_) of the menu by mode: a race, a burning lap, a road rage, a crash event. 0 = the region, 1 = the track,
+// 2 = the crash event, 3 = the opponents.
 static const int kStateMode0[3]  = { 0, 1, 3 };         // 0x392808
 static const int kStateMode1[2]  = { 0, 1 };            // 0x392814
 static const int kStateMode2[2]  = { 0, 1 };            // 0x39281C
@@ -378,7 +381,7 @@ void CB3SingleEventGameOptionsPage::UpdateScroll()
         break;
     }
 
-    // Left on any pad, or right.
+    // Left on one of player 1's pads (CInput::GetPads), or right.
     int old = *value;
     CPad *pads[kNumPads];
     g_game.input.GetPads(pads, 0);

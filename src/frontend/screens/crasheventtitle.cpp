@@ -41,7 +41,7 @@ bool CB3CrashIntroPage::Activate()
 {
     CONV_ALIGN_NEED();      // ONLY-MATCHING
     CStageBase *stage = g_game.current;
-    stage->mode->GetTitleType();
+    stage->mode->GetTitleType();        // the answer is not used
     SetCurrentScreen(this);
 
     int index = FindCrashEventIndex(stage->setup.event);

@@ -61,7 +61,7 @@ static __forceinline bool GroupGoalsMet(int group)
 
 // FUNCTION: 0x000826f0 ?Update@CB3MyBurnoutRewardsTrophiesPage@@UAEXXZ
 // The per-frame input: up/down changes the group, accept leaves for the film of a
-// won trophy, back leaves; back in PHASE_VIEWING returns to PHASE_CHOOSING.
+// won trophy, back leaves. PHASE_VIEWING, in which back only returns to PHASE_CHOOSING, is set nowhere.
 // The local `zero` must stay.
 void CB3MyBurnoutRewardsTrophiesPage::Update()
 {

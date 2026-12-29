@@ -1,5 +1,5 @@
 // Widget CB3ReplaySymbolComponent (g_widgetMgr+0x5B3C, size 0x1C): shown during a replay. A circle with
-// an "R" in the upper left corner, and two black bars that slide in at the top and the bottom (not in crash events for two players).
+// an "R" in the upper left corner, and two black bars that slide in at the top and the bottom (not on the split screen).
 #ifndef FRONTEND_REPLAYSYMBOL_H
 #define FRONTEND_REPLAYSYMBOL_H
 
@@ -16,7 +16,7 @@ public:
 
     CFeSpriteDef *m_circle;              // +0x0C the circle (layer + 1)
     CFeSpriteDef *m_letter;              // +0x10 the "R" (layer + 1)
-    CFeSpriteDef *m_topBar;               // +0x14 the bar at the top (not in the crash events for two players)
+    CFeSpriteDef *m_topBar;               // +0x14 the bar at the top (not on the split screen)
     CFeSpriteDef *m_bottomBar;               // +0x18 the bar at the bottom (likewise)
 };
 

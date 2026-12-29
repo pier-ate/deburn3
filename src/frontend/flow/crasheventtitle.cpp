@@ -28,7 +28,8 @@
 #include "vehicle/snapshotbuffer.h"
 
 // FUNCTION: 0x00066c00
-// Shows the screen (g_screenMgr+0xC14) on enter; its result 2 is forwarded to the game mode (slot 6).
+// Shows the screen (g_screenMgr+0xC14) on enter. Its only result tells the game mode to load the track. It comes when a player
+// confirms, or when the game mode closes the screen after the flight over the junction (FeExitScreen, gamemodes/crashmode.cpp).
 void CB3CrashIntroState::OnMessage(int msg, int a, int b, int c)
 {
     switch (msg) {
@@ -48,6 +49,7 @@ void CB3CrashIntroState::OnMessage(int msg, int a, int b, int c)
     }
 }
 
+// Nothing in this file uses the rest of it.
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"

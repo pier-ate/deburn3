@@ -1,5 +1,5 @@
 // Widget CB3ProgressComponent (g_widgetMgr+0x6548, size 0xd8): the panel MEDALS AWARDED of the PROGRESS
-// screen. For each of the three regions: a pile of medals, the medals won and the events (counted from 0x44D170).
+// screen. For each of the three regions: a pile of medals, the medals won and the events (from g_calculatedData).
 #ifndef FRONTEND_MEDALPROGRESS_H
 #define FRONTEND_MEDALPROGRESS_H
 

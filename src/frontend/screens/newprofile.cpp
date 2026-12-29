@@ -140,6 +140,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, CB3MyBurnoutProfileCreate
 // FUNCTION: 0x0007cf30 ?Update@CB3MyBurnoutProfileCreateNewPage@@
 // Per-frame update, only while the screen is shown. With the keyboard open the pad moves its cursor and A presses the key
 // under it; every other state acts on the answer in the message box.
+// The question of STATE_NO_SPACE is answered nowhere here; the check before a save does not send SAVEEVENT_NO_ROOM.
 // The repeated blocks (STATE_UNUSABLE, the ways back to the menu, the three save slots) must stay written out one by one.
 void CB3MyBurnoutProfileCreateNewPage::Update()
 {
@@ -418,7 +419,7 @@ void CB3MyBurnoutProfileCreateNewPage::Update()
 }
 
 // FUNCTION: 0x0007d880
-// Reloads the profile and the unlock tables after the saves were reset.
+// Stops what the save system is doing, works out again what the profile has open, and notes that as already seen (g_profileCopyB).
 void CB3MyBurnoutProfileCreateNewPage::Release()
 {
     ResetSaveFlows();

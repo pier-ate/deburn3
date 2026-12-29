@@ -1,5 +1,6 @@
-// Menu-flow state of the extras (CB3MyBurnoutRewardsState, g_menuFlow+0x318): the menu, and a screen or film for the chosen entry;
-// m_phase says which one is open.
+// Menu-flow state of the REWARDS menu (CB3MyBurnoutRewardsState, g_menuFlow+0x318): the menu, and a screen or film for the chosen
+// entry; m_phase says which one is open. "Extras" in the names here means the rewards: the menu that the game calls EXTRAS is
+// the one of films (flow/films.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -76,13 +77,13 @@ void CB3MyBurnoutRewardsState::ResultMenu(int result)
         g_screenMgr.m_myBurnoutRewardsCar.Show();
         break;
     case ENTRY_SIGNATURES:
-        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(2);
+        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(2);        // FEICONKIND_SIGNATURE
         break;
     case ENTRY_SPECIAL_EVENTS:
-        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(1);
+        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(1);        // FEICONKIND_POSTCARD
         break;
     case ENTRY_HEADLINES:
-        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(0);
+        g_screenMgr.m_myBurnoutRewardsHeadlines.Show(0);        // FEICONKIND_HEADLINE
         break;
     }
     m_phase = PHASE_SUB_SCREEN;

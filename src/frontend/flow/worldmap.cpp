@@ -45,14 +45,15 @@ inline float UnplacedConstants135(float r) { return r * krPopupWidth; }
 #include "track/series.h"
 
 bool OtherRegionHasNewEvent(SProfileRecord *record, int skip);     // 0x1E5C0 (profile.cpp)
-extern int   g_profileResets;           // 0x0044CFC0 (game/gameobj.cpp) the profile serial the list was built for
+extern int   g_profileResets;           // 0x0044CFC0 (game/gameobj.cpp) counts the calls of ResetProfile: a profile is loaded or made, save slots are emptied
 // ONLY-MATCHING: CSoundMgr's m_musicMode and m_songChosen by their places: with audio/soundmgr.h included, two loads of
 // 0x66C40 change places.
 #define g_menuMusicMode IN_OBJECT(g_soundMgr, 0x68D4, int *)      // 0x00411BE4
 #define g_menuSongChosen IN_OBJECT(g_soundMgr, 0x6905, bool *)    // 0x00411C15
 #define g_viewSlot0 IN_OBJECT(g_game, 0x28930, CViewSlot *)  // 0x004CFAD0 (view slot 0)
 
-// The car class (g_eventRequest.m_carClasses) from the class' id.
+// The car class (g_eventRequest.m_carClasses) from the class' id, which is its name: "MSCL", "CUPE", "HSPC", "SPRT", "SUPR"
+// (cg1/cgsid.h).
 static __forceinline int CarClassOf(CgsID id)
 {
     switch (id) {
@@ -65,7 +66,7 @@ static __forceinline int CarClassOf(CgsID id)
     return VCLASS_COMP;
 }
 
-// CStateMachine::FindState (0x1B4260), written out; only the online arm below must use this one.
+// CStateMachine::FindState (0x1B4260), written out; only the arm for crash junctions below must use this one.
 static __forceinline CState *FindStateInline(CStateMachine *sm, CgsID id)
 {
     for (const CStateEntry *e = sm->m_table; e->m_id != 0; e++) {
@@ -101,7 +102,7 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
     switch (msg) {
     case STATEMSG_NOTIFY:
         switch (b) {
-        case CFeFade::RESULT_DONE_2:
+        case CFeFade::RESULT_DONE_2:        // the map page gives no such result (screens/worldmap.cpp)
             g_screenMgr.m_crashNav.Prepare(g_widgetMgr.m_satNav.m_region,
                                            g_widgetMgr.m_satNav.m_isCrashJunction ? CB3CrashNavPage::PAGE_JUNCTION
                                                                                  : CB3CrashNavPage::PAGE_TRACK,
@@ -180,12 +181,14 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
             // Remembers the page for the way back.
             m_page = g_screenMgr.m_crashNav.m_page;
             g_eventRequest.m_region = g_screenMgr.m_crashNav.m_region;
+            // The counter takes the member's value, not the other way round. Nothing writes the member, so both are 0 now and
+            // differ on the way back if ResetProfile ran meanwhile: a profile was loaded or made, or saved from the PROFILE menu.
             g_profileResets = m_profileResets;
             if (g_menuMusicMode) {
                 g_menuSongChosen = false;
                 g_menuMusicMode = 0;
             }
-            g_menuFlow.SetState(kMenuStateMyBurnout, 1);
+            g_menuFlow.SetState(kMenuStateMyBurnout, CB3MyBurnoutState::FROM_WORLD_TOUR);
             return;
         }
         return;
@@ -207,7 +210,7 @@ void CB3CrashNavState::OnMessage(int msg, int a, int b, int c)
             // After an event: the map of its region, unless another region has something new.
             g_screenMgr.m_crashNav.Prepare(region, CB3CrashNavPage::PAGE_REGION_MAP, CB3SatNavComponent::START_NEW);
         } else if (b == (int)&g_menuFlow.m_myBurnout) {
-            // Back from the driver details: the page that was open, unless another profile was loaded there.
+            // Back from the driver details: the page that was open, or the globe if a profile was loaded, made or saved there.
             if (m_profileResets != g_profileResets) {
                 region = 0;
                 m_page = CB3CrashNavPage::PAGE_GLOBE;

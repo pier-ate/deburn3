@@ -43,7 +43,7 @@ extern const float krItemTextCentreX[9];  // 0x00572104 where the value's text i
 extern int   g_onOffTextIds[];             // 0x003EAFE4 the texts of the first row
 extern int   g_manualAutomaticTextIds[];             // 0x003EAFEC and of the second
 
-enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_SELECT = 4, MENU_BACK = 6 };
+enum { MENU_LEFT = 0, MENU_RIGHT = 1, MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };   // as kMenuLeft .. in game/input.h
 
 // FUNCTION: 0x00084e20
 // Opens the screen: lays out the two rows and shows their values from the options.
@@ -109,7 +109,7 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
     // Accept keeps the changes, back takes them back.
     if (!pad->menu.rep[MENU_LEFT].pressed) {
         if (!pad->menu.rep[MENU_RIGHT].pressed) {
-            if (pad->menu.rep[MENU_SELECT].pressed) {
+            if (pad->menu.rep[MENU_ACCEPT].pressed) {
                 // m_result must be set before m_pad.
                 g_feFade.m_result = CFeFade::RESULT_DONE;
                 g_feFade.m_pad = g_game.input.acceptPad;
@@ -138,7 +138,7 @@ void CB3MyBurnoutSettingsGameplayPage::Update()
             return;
         }
     }
-    // Left or right: the other value of the selected row.
+    // Left or right: the other value of the selected row. Byte 0x3B of the options is takedownCamera.
     switch (v->m_list.pos) {
     case ROW_TAKEDOWN_CAMERA :
         {

@@ -521,7 +521,7 @@ typedef char CheckLayout_CB3MyBurnoutRewardsStatsPage[sizeof(CB3MyBurnoutRewards
 void __stdcall RefreshStatTexts(CB3MyBurnoutRewardsStatsPage *screen);
 
 // size <= 0x4cc
-// Picks one of the 100 crash junctions from a list, for the crash modes with several players.
+// Picks one of the 100 crash junctions from a list: for a single crash event and the crash modes with several players.
 class CB3CrashJunctionSelectPage : public CScreen
 {
 public:
