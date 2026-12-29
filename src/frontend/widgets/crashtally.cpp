@@ -250,7 +250,7 @@ void CB3AftermathComponent::Release()
     }
     CFeTallyObj *t = (CFeTallyObj *)&m_tally;
     if (t->m_bannerText) {
-        FreeBlockAt(t->m_dict->m_layers, t->m_bannerText, t->m_layerA);
+        FreeBlockAt(t->m_pool->m_layers, t->m_bannerText, t->m_textLayer);
         t->m_bannerText = 0;
     }
     t->FreeTexts();
@@ -317,7 +317,7 @@ static __forceinline void TallySetParent(CFeTallyObj *t, int parent)
 {
     t->m_parent = parent;
     if (!t->m_bannerText)
-        t->m_bannerText = t->m_dict->Alloc(parent, t->m_layerA);
+        t->m_bannerText = t->m_pool->Alloc(parent, t->m_textLayer);
 }
 
 // The centre row shows `text` (TALLYMODE_POINTS of FeTallySetMode).
@@ -666,7 +666,7 @@ void CB3AftermathComponent::ResetTally()
     m_stepStart = 0.0f;
     CFeTallyObj *t = (CFeTallyObj *)&m_tally;
     if (t->m_bannerText) {
-        t->m_dict->Free(t->m_layerA, t->m_bannerText);
+        t->m_pool->Free(t->m_textLayer, t->m_bannerText);
         t->m_bannerText = 0;
     }
     t->FreeTexts();

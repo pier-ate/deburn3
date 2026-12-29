@@ -45,7 +45,7 @@ void StartBootCheck();                            // 0x00018810 (src/game/savega
 bool CB3BootMemoryCardPage::Show()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[TEXT_SELECT_OPTION]);
     unsigned short *text = g_frontEndShared.m_strings.m_next;

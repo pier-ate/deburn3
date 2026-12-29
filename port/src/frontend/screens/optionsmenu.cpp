@@ -34,7 +34,7 @@ bool CB3MyBurnoutSettingsPage::Activate()
     s_rows[4].isNew = false;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, s_rows, false, krScreenWidth, false);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SETTINGS]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;

@@ -60,7 +60,7 @@ bool __stdcall ShowRecordsSelect(CB3RecordsSelectPage *self, int mode)
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     int icon = FEICON_GLOBE;
     g_widgetMgr.m_imageRow.Setup(&kPictureColour.x, 1, &icon, &kPicturePosition.x, &kPicturePivot.x, &kPictureSize.x, &kPictureOffset.x, &kPictureScale.x);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     view->m_page = mode;
@@ -272,7 +272,7 @@ bool CB3ReplayPage::Prepare(bool showText)
     g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
     g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     if (fader.m_loadingShown) {
-        fader.Start(0);
+        fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         fader.LayPattern();
     }
     g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);

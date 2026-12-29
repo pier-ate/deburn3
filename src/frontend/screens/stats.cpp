@@ -109,7 +109,7 @@ bool CB3MyBurnoutRewardsStatsPage::Show()
     g_frontEndShared.m_startFlag = false;
     g_frontEndShared.m_timer = 0.0f;
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CANCEL | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_STATS]);
@@ -524,7 +524,7 @@ bool CB3MyBurnoutRewardsTrophiesPage::Show()
     g_frontEndShared.m_startFlag = false;
     g_frontEndShared.m_timer = 0.0f;
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     m_group = 0;
     g_widgetMgr.m_prompts.Prepare(0, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();

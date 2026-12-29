@@ -49,6 +49,7 @@
 #include "core/loadqueue.h"
 #include "game/racers.h"
 #include "input/options.h"
+#include "vehicle/surfacetypes.h"
 #include <stdio.h>
 
 extern const char kCameraCfgDir[] = "../Export/ValueDB/Camera/";    // 0x003A15DC
@@ -559,7 +560,7 @@ bool CameraRayFilter(CShotPick2 *p, float *range)
 {
     unsigned short flags = p->m_surface->m_flags;
     unsigned type = flags & 0xFF;
-    if (type == 0x22 || type == 0x23 || type == 0x24 || type == 0x20)
+    if (type == SURFACE_CAMERA_COLLISION_ONLY || type == SURFACE_SHADOW || type == SURFACE_DRIVE_COLLIDE_ONLY || type == SURFACE_GAME_CHEVRONS)
         return true;
     if (*range > p->m_fraction) {
         if ((flags & 0x800) && *range - p->m_fraction < 0.5f)
@@ -744,7 +745,8 @@ bool GroundRayFilter(CShotPick *p, float *range)
 {
     unsigned short flags = p->m_surface->m_flags;
     unsigned type = flags & 0xFF;
-    if (type != 0x22 && type != 0x23 && type != 0x24 && type != 0x20 && !(flags & 0x800)) {
+    if (type != SURFACE_CAMERA_COLLISION_ONLY && type != SURFACE_SHADOW && type != SURFACE_DRIVE_COLLIDE_ONLY && type != SURFACE_GAME_CHEVRONS
+        && !(flags & 0x800)) {
         float d = p->m_hitY - range[0];
         if (p->m_normalY > 0.5f) {
             float ad = Abs(d);

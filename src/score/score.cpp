@@ -348,11 +348,11 @@ float CRaceProgress::GetLapProgress()
 }
 
 // FUNCTION: 0x00190220 ?Prepare@CSnapshotBuffer@@
-// Makes the buffer ready for a recording or for the replay of one that has arrived, if its header is filled in (state 1): the first
+// Makes the buffer ready for a recording or for the replay of one that has arrived, if its header is filled in: the first
 // time it takes the memory for the packets.
 bool CSnapshotBuffer::Prepare()
 {
-    if (hdr.state != 1)
+    if (hdr.state != SNAPSTATE_FILLED)
         return false;
     packetsWritten = hdr.packetsWritten;
     if (data == 0) {
@@ -1928,9 +1928,9 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, SMeetArg m, SMeetFlag flag)
     if (!fromBehind) {
         CRacer *ra = SLOT_RACER(a);
         if (ra->progress.kind == RACERKIND_PLAYER && SLOT_RACER(b)->progress.kind == RACERKIND_AI)
-            SLOT_RACER(b)->progress.Behaviour().StartHornSignal(1);
+            SLOT_RACER(b)->progress.Behaviour().StartHornSignal(HORNCHANCE_HALF);
         else if (ra->progress.kind == RACERKIND_AI && SLOT_RACER(b)->progress.kind == RACERKIND_PLAYER)
-            ra->progress.Behaviour().StartHornSignal(1);
+            ra->progress.Behaviour().StartHornSignal(HORNCHANCE_HALF);
     }
     return true;
 }

@@ -1492,7 +1492,7 @@ void __stdcall RenderFrontEndWorld(CB3World *mgr, int cursor)
     if (cursor >= 0) {
         CRacer *car = RacerOf(w->m_racers[cursor]);
         SetLobbyLight(car, true);
-        ((SCarDefinition *)car->matrix)->visible = 1;
+        ((SCarDefinition *)car->matrix)->visible = SPHERETEST_CROSSING;
         FlipLobbyCar(car);
         g_reflectionTune.cullCCW = 1;         // the mirrored car's faces turn the other way
         DrawModel((CRacer *)car);

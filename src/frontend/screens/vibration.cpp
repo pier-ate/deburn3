@@ -116,7 +116,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
         fader.m_loadingShown = g_frontEndShared.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
-        fader.m_style = 7;
+        fader.m_style = CB3BackgroundComponent::STYLE_NOTHING;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
@@ -131,7 +131,7 @@ bool CB3MyBurnoutSettingsControllerPage::Prepare(bool inGame)
                 g_widgetMgr.m_vOptionsSelect.SetItem(i, (int)(g_game.padRumble[i] == 0), krValueColumnX[type]);
         }
         g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CONTROLLERS]);
-        g_widgetMgr.m_background.Open(0);
+        g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         g_widgetMgr.m_prompts.Prepare(HINT_CANCEL | HINT_CONFIRM | HINT_CHANGE, PADARROW_ALL);
         m_mode = MODE_MENUS;
     }

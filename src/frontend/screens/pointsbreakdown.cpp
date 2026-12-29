@@ -61,7 +61,7 @@ bool __stdcall PrepareEventPointsPage(CB3EventPointsPage *screen, int mode)
     }
     g_widgetMgr.m_postEvent.PrepareSummary(mode);
     g_widgetMgr.m_heading.SetText(style, g_textBank->strings[text]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;

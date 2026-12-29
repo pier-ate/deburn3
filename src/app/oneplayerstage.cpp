@@ -116,14 +116,14 @@ bool CB3OnePlayerStage::Prepare()
     g_hudManager.players[0].rectMax.x = g_hudSafeRight;
     g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
     g_hudManager.hudLayout = layout;
-    g_hudManager.layoutMode = 1;
+    g_hudManager.numViews = 1;
     g_audioNumPlayers = 1;
     g_hudManager.players[1].rectMin.x = 0.0f;
     g_hudManager.players[1].rectMin.y = 0.0f;
     g_hudManager.players[1].rectMax.x = 0.0f;
     g_hudManager.players[1].rectMax.y = 0.0f;
     g_initialMenuState = kMenuStateMainMenu;
-    g_frameTimerMode = 0;
+    g_frameTimerMode = TIMERMODE_FIXED;
     return true;
 }
 
@@ -141,11 +141,11 @@ void CB3OnePlayerStage::Update()
             g_game.state = GAMESTATE_START_REPLAY;
         if (g_player1Crashing) {
             if (!g_halfRateOn) {
-                g_frameTimerMode = 0;
+                g_frameTimerMode = TIMERMODE_FIXED;
                 g_halfRateRequest = true;
             }
         } else if (g_halfRateOn) {
-            g_frameTimerMode = 1;
+            g_frameTimerMode = TIMERMODE_CATCH_UP;
             g_halfRateRequest = false;
         }
     }
@@ -364,7 +364,7 @@ void CB3OnePlayerStage::Release()
     float now = g_timeNow;
     g_player1Active = true;
     g_player2Active = true;
-    g_frameTimerMode = 1;
+    g_frameTimerMode = TIMERMODE_CATCH_UP;
     g_replayRunning = false;
     g_player1LastInputTime = now;
     g_player2LastInputTime = now;

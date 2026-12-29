@@ -62,7 +62,7 @@ bool CB3OnlineOptimatchOptionsPage::Prepare(const SLobbyFilter *filter)
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     view->m_filter = filter;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_OPTIMATCH]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_FRIENDS | HINT_OPTIMATCH, 0);
     g_widgetMgr.m_promptBar.Refresh();
     view->m_list.pos = 0;

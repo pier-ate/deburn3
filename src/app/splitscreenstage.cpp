@@ -106,7 +106,7 @@ bool CB3TwoPlayerSplitScreenStage::Prepare()
     g_audioNumPlayers = 2;
     g_initialMenuState = kMenuStateMainMenu;
     g_halfRateRequest = true;
-    g_frameTimerMode = 0;
+    g_frameTimerMode = TIMERMODE_FIXED;
     return true;
 }
 

@@ -43,7 +43,7 @@ void PortHudLayoutFrame()
     float widen = edges ? 320.0f * (gfx::DisplayAspect() / (4.0f / 3.0f) - 1.0f) : 0.0f;
     if (widen < 0.0f)
         widen = 0.0f;
-    int n = g_hudManager.layoutMode;
+    int n = g_hudManager.numViews;
     if (n < 1 || n > 2)
         return;
     float right = g_hudSafeRight;

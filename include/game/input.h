@@ -136,6 +136,9 @@ enum
     kMenuLeftTriggerAgain,              // 16
     kMenuRightTriggerAgain,             // 17
     kMenuX = 19,
+    kMenuXAgain,                        // 20 X, for a second use of the button on the same page
+    kMenuYAgain,                        // 21 Y
+    kMenuXAgain2,                       // 22 X
     kMenuNumRepeats = 31,              // 0x18110 resets 31; slots 23-26 are the axes without repeat
 };
 
@@ -242,6 +245,14 @@ struct CPadPort                         // 0x20 bytes
 {
     int   state;                        // +0x00 PADPORT_INSERTED while a controller is there
     char  pad04[0x1C];
+};
+
+// The "jolt type (0=samll,1=large)" of the tuning values g_rumble..JoltType..: which of the controller's two motors a jolt is for
+// (CInput::Jolt).
+enum EJoltType
+{
+    JOLTTYPE_SMALL = 0,
+    JOLTTYPE_LARGE = 1
 };
 
 struct CInput

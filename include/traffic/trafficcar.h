@@ -104,7 +104,7 @@ struct __declspec(align(16)) CB3TrafficVehicle
     unsigned char  m_lights;            // +0x0C8 CARLIGHT_* (as SCarDefinition::lights)
     unsigned char  m_colour;                // +0x0C9
     signed char    m_streamSection;     // +0x0CA the track section under the car, -1 = none is loaded there (0x1A4710)
-    unsigned char  m_visible;           // +0x0CB its sphere is in the view
+    unsigned char  m_visible;           // +0x0CB is its sphere in the view: SPHERETEST_ (cg1/spheretree.h)
     float          m_light[9];             // +0x0CC the light at its place (a SLight); constants by Setup (0x1A7210)
     float          m_racerAhead[TRAFFIC_MAX_RACERS];   // +0x0F0 how far ahead of it each racer is (m), negative = behind it
     CB3TrafficVehicle *m_next;             // +0x108 the next in the list it waits in (free, pending or removed)

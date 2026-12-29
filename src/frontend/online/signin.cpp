@@ -130,7 +130,7 @@ bool CB3OnlineSignInPage::Activate()
     unsigned short *buffer = g_frontEndShared.m_strings.m_next;
     g_frontEndShared.m_strings.m_next += 0x200;
     view->m_promptText = buffer;
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[TEXT_RETRIEVING_GAMERTAG];
@@ -452,8 +452,8 @@ void CB3OnlineSignInPage::PollUserState()
     XlUserRefT *ref = g_netSession.m_link.m_users;
     int state = XlUserGetState(ref);
     switch (XlUserGetError(ref, state)) {
-    case 0:                             // no error
-    case 4:                             // the state has just changed
+    case XLUSERERROR_NONE:
+    case XLUSERERROR_OTHER_STATE:       // the state has just changed
         switch (state) {
         case XLUSER_SIGNED_IN:
             OnlineScreenAccept();

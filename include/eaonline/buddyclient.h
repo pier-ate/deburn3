@@ -4,6 +4,8 @@
 #ifndef EAONLINE_BUDDYCLIENT_H
 #define EAONLINE_BUDDYCLIENT_H
 
+#include "eaonline/sharedvalues.h"      // BUDDYANSWER_
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -22,17 +24,6 @@ enum
     BUDDYCLIENTSTATE_ONLINE = 5,
     BUDDYCLIENTSTATE_DISCONNECTED = 6,
     BUDDYCLIENTSTATE_RECONNECT_WAIT = 7     // until iDeadline
-};
-
-// The answers to a friend request (BuddyClientRespondBuddy) and to a game invite (BuddyClientRespondGame): indices of s_apAnswer
-// and s_aReplyModes in buddyclient.cpp
-enum
-{
-    BUDDYANSWER_ACCEPT = 0,
-    BUDDYANSWER_REJECT = 1,
-    BUDDYANSWER_TAKE_BACK = 2,              // not an answer: withdraws our own request or invite
-    BUDDYANSWER_BLOCK = 3,                  // friend requests only
-    BUDDYANSWER_REMOVE = 4                  // game invites only (for a friend BuddyClientDropRec uses its letter)
 };
 
 // event callback: (client, event record, user)

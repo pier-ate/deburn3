@@ -108,7 +108,7 @@ bool CB3ConfirmPage::Show(int code, int textId)
     g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 16;
     g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
     if (fader.m_loadingShown) {
-        fader.Start(0);
+        fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         fader.LayPattern();
     }
 

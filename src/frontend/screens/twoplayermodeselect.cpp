@@ -64,7 +64,7 @@ bool CB3MultiplayerModeSelectPage::Activate()
     list->count = itemCount;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, krMenuTotalWidth, false);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[m_titleId]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_CHANGE_NAMES, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     for (int i = 0; i < 2; i++) {
@@ -80,8 +80,6 @@ bool CB3MultiplayerModeSelectPage::Activate()
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 // ==== end datadefs ====
-
-enum { PAD_BUTTON_MENU20 = 20 };        // menu repeat slot 20: pad+0x100, "Change": the players' names
 
 // FUNCTION: 0x0007a1c0
 // Re-enables the items that depend on the number of pads when a pad is plugged in or out, then
@@ -120,7 +118,7 @@ void CB3MultiplayerModeSelectPage::Update()
         g_game.input.GetPads(pads, 0);
         for (char i = 0; i < kNumPads; i++) {
             if (pads[i]) {
-                if (pads[i]->menu.rep[PAD_BUTTON_MENU20].pressed) {
+                if (pads[i]->menu.rep[kMenuXAgain].pressed) {        // "Change Names"
                     g_frontEndShared.m_result = CFrontEndShared::RESULT_EDIT_NAMES;
                     g_frontEndShared.m_startFlag = false;
                     g_frontEndShared.m_timer = g_feFadeDuration;

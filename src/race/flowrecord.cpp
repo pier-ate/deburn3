@@ -178,7 +178,7 @@ void CB3CrashAnalyser::AddCollidingBody(CCarEntity *car)
     e->node.m_link.m_prev = &m_pending;
     m_pending.m_next->m_prev = &e->node.m_link;
     m_pending.m_next = &e->node.m_link;
-    *(float *)&e->m_contactStamp = 0.0f;    // must be stored as a float
+    *(float *)&e->m_contactImpulse = 0.0f;    // must be stored as a float
     e->m_sinceContact = 0.0f;
     e->m_score = 0.0f;
     e->m_closeness = 0.0f;
@@ -262,7 +262,7 @@ static inline bool IsFlowFxKind(unsigned char t)
 
 // FUNCTION: 0x001643b0
 // For every active contact between two cars, resets the entries whose car is one of the
-// pair (it no longer is about to hit something) and notes in them how hard the contact was (m_stamp). The two entities must
+// pair (it no longer is about to hit something) and notes in them how hard the contact was (m_impulse). The two entities must
 // be named members (e0, e1), not an array, and the two cases must be written out, each with its own order of stores.
 void CB3CrashAnalyser::ApplyContacts()
 {
@@ -278,14 +278,14 @@ void CB3CrashAnalyser::ApplyContacts()
                 char *car = (char *)e->m_car;
                 if (car != c->e0->owner) {
                     if (car == c->e1->owner) {
-                        e->m_contactStamp = c->m_stamp;
+                        e->m_contactImpulse = c->m_impulse;
                         e->m_passTime = 0.0f;
                         e->m_sinceContact = e->m_closeness = 0.0f;
                         e->m_closestTo = 0;
                         e->m_touched = true;
                     }
                 } else {
-                    e->m_contactStamp = c->m_stamp;
+                    e->m_contactImpulse = c->m_impulse;
                     e->m_closeness = e->m_sinceContact = 0.0f;
                     e->m_passTime = 0.0f;
                     e->m_closestTo = 0;

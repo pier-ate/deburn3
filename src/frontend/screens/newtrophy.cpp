@@ -38,7 +38,7 @@ bool CB3AwardPresentationPage::Show(int index)
     SetCurrentScreen(this);
     ((CB3AwardPresentationPage *)g_frontEndShared.m_screen)->m_flag = false;
     g_widgetMgr.m_tabbedDisplay.Setup(CB3TabbedDisplayComponent::LIST_NEW_TROPHIES, 0, 0, index, 1, 1);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
     g_widgetMgr.m_heading.SetText(HEADING_ICON_4, g_textBank->strings[g_targetGroupTitles[index]]);
     g_widgetMgr.m_promptBar.Refresh();

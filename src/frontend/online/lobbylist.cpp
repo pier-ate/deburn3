@@ -81,7 +81,7 @@ bool CB3OnlineLobbySelectPage::Activate(int roomId, bool toFriend)
     g_frontEndShared.m_strings.m_next += 0x20;
     m_text = playersText;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_LOBBY_SELECT]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     // The list: "retrieving games" until the server has sent the lobbies.
     if (roomId == -1) {
         CFeHelpText *help = &g_singleHelp;

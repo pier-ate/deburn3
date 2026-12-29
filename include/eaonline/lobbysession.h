@@ -4,26 +4,14 @@
 #ifndef EAONLINE_LOBBYSESSION_H
 #define EAONLINE_LOBBYSESSION_H
 
+#include "eaonline/sharedvalues.h"      // LOBBYSESSION_, the states
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 struct LobbySessionT;
 struct LobbyApiEventT;      // lobbyapi.h
-
-// the states of a session (LobbySessionT::aState)
-enum
-{
-    LOBBYSESSION_NONE = 0,          // the bottom of the stack
-    LOBBYSESSION_CONNECT = 1,       // to be connected
-    LOBBYSESSION_SIGN_IN = 2,       // to be signed in
-    LOBBYSESSION_TERMS = 3,         // the terms of service have to be accepted: the server refused with 'tosa'
-    LOBBYSESSION_SHARE = 4,         // the questions about mail and sharing have to be answered: refused with 'shar'
-    LOBBYSESSION_DUPLICATE = 5,     // the sign-in was refused with 'dupl' (elsewhere the server says so of a name that is taken)
-    LOBBYSESSION_SIGNED_IN = 6,
-    LOBBYSESSION_STATES = 7,
-    LOBBYSESSION_BACK = 0x1000      // no state: goes back to the one below (LobbySessionSetState, LobbySessionTransition)
-};
 
 // how a step is going (LobbySessionT::iStatus, LobbySessionGetResult, the callback)
 enum

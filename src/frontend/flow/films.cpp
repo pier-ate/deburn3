@@ -76,8 +76,8 @@ static __forceinline void StartStep(CB3MyBurnoutExtrasState *s, int film, int ca
     }
     MOVIESCREEN->m_fadeTime = krIntroMovieSeconds;
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
-    FeFaderBegin(w, 4);
-    w->Start(0);
+    FeFaderBegin(w, CB3BackgroundComponent::STYLE_PATTERN);
+    w->Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     w->LayPattern();
     g_frontEnd.m_movieNumber = film;
     g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);

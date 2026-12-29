@@ -390,7 +390,7 @@ static __forceinline CVec4 HudColour(float x, float y, float z, float w)
 // HUD its colours.
 void CB3HUDManager::Construct()
 {
-    layoutMode = 0;
+    numViews = 0;
     hudLayout = HUDTYPE_NONE;
     g_positionWidgetHdr0.owner = this;
     g_positionWidgetHdr0.next = 0;

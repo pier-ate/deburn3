@@ -235,7 +235,7 @@ static __forceinline void SetUpMovieBackground()
 static __forceinline void StartMovieBackground(int movie)
 {
     SetUpMovieBackground();
-    g_widgetMgr.m_background.Start(0);
+    g_widgetMgr.m_background.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_background.LayPattern();
     g_frontEnd.m_movieNumber = movie;
     g_widgetMgr.m_prompts.Prepare(0, 3);

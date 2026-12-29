@@ -112,7 +112,7 @@ bool OnlinePlayersActivate(void *screen)
     page->m_unusedText = text;
     for (int i = 0; i < g_numRecentPlayers; i++)
         Utf8ToUnicode(g_recentPlayers.names[(unsigned char)i], page->m_names[i], 0x10);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     page->LayoutTable();

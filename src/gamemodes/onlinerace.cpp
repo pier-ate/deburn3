@@ -79,7 +79,7 @@ void COnlineStateMode::OnGameOwnerChanged(int, int newOwner)
 bool CB3OnlineSingleRaceLogic::Prepare()
 {
     m_state = MODE_STATE_LAUNCH;
-    g_frameTimerMode = 2;
+    g_frameTimerMode = TIMERMODE_KEEP_TIME;
     CStateMachine &flow = g_playerFlows[0];
     flow.Notify(CAMEVENT_INTRO, 0);
     m_crashNode[0] = 0;
@@ -149,7 +149,7 @@ void CB3OnlineSingleRaceLogic::Update()
 void COnlineRaceMode::Release()
 {
     m_state = 0;
-    g_frameTimerMode = 1;
+    g_frameTimerMode = TIMERMODE_CATCH_UP;
     g_raceClockHeld = false;
     if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();

@@ -273,7 +273,7 @@ bool CB3CrashJunctionSelectPage::Start(bool withRandomRow, int round, int idLow,
         StartSlideBar(&g_widgetMgr.m_scrollVSelect, 0.0f);
     }
 #endif
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;

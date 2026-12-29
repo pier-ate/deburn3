@@ -1869,10 +1869,10 @@ CVehicleStats g_vehicleStats[12];                        // 0x00479560
 
 // FUNCTION: 0x00120ba0
 // Turns a free pool car into the crashed copy of `old` (the driving traffic car that crashes): copies its definition (0x120EC0),
-// notes whose wreck it is (`racerPoolSlot`, see CPoolCar::m_racerSlot), copies the model's part and wheel
+// notes whose wreck it is (`ownerSlot`, see CPoolCar::m_racerSlot), copies the model's part and wheel
 // matrices and the wheel radii, binds the car to them (0x122830), and sets its matrices, the mass and suspension
 // (SetTrafficMassAndSuspension), the moments of inertia (0x109BB0) and the speed, straight ahead of the car.
-bool __stdcall InitTrafficWreck(CPoolCar *carp, void *oldp, int racerPoolSlot)
+bool __stdcall InitTrafficWreck(CPoolCar *carp, void *oldp, int ownerSlot)
 {
     // The parameter must be cast at each use (CAR), not copied; `i` must be declared after CopyCarDefinition.
 #define CAR ((CVehicle *)carp)
@@ -1907,7 +1907,7 @@ bool __stdcall InitTrafficWreck(CPoolCar *carp, void *oldp, int racerPoolSlot)
     CAR->m_velocityX = vel.x;
     CAR->m_velocityY = vel.y;
     CAR->m_velocityZ = vel.z;
-    carp->m_racerSlot = (char)racerPoolSlot;
+    carp->m_racerSlot = (char)ownerSlot;
     carp->m_driver = old->m_index;
     carp->m_towPartner = 0;
     carp->m_isTrailer = 0;
@@ -1927,12 +1927,12 @@ static __forceinline void SlotReleaseCar(CB3TrafficVehicle *old) { g_trafficSyst
 
 // FUNCTION: 0x00114910 ?CrashTrafficBody@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z
 // Turns the traffic car of slot `other` into a crashed one: a free pool car becomes its copy (InitTrafficWreck) and takes the
-// slot, as part of racer `racerSlot`'s crash (StartTrafficCrashing); `racerPoolSlot` is the player whose wreck it counts as
-// (CPoolCar::m_racerSlot: the first one at this console, or the network player who reported the crash). In the crash modes the
-// crashbreaker's counting is told, with `counted`. With `withTrailer` its trailer is crashed too, with `withTruck` the
-// truck that tows it, and the two copies are coupled. Then the traffic car leaves its route and is given back to the traffic
-// system; with g_trafficTimedSections it is only marked as crashed.
-void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int counted, int withTruck, int withTrailer)
+// slot, as part of the crash of the racer in race slot `crashSlot` (StartTrafficCrashing); `ownerSlot` is the player whose
+// wreck it counts as (CPoolCar::m_racerSlot: the first one at this console, or the network player who reported the crash). In
+// the crash modes the crashbreaker's counting is told, with `counted`. With `withTrailer` its trailer is crashed too, with
+// `withTruck` the truck that tows it, and the two copies are coupled. Then the traffic car leaves its route and is given back to
+// the traffic system; with g_trafficTimedSections it is only marked as crashed.
+void CEntityTable::CrashTrafficBody(CEntitySlot *other, int ownerSlot, int crashSlot, int counted, int withTruck, int withTrailer)
 {
     CB3TrafficVehicle *old = (CB3TrafficVehicle *)other->obj;
     CVehicleBank *t = (CVehicleBank *)this;
@@ -1944,8 +1944,8 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
     }
     t->m_crashed[t->m_numCars[3]] = &t->m_trafficWrecks[i];
     other->obj = (CCarObject *)t->m_crashed[t->m_numCars[3]];
-    InitTrafficWreck(t->m_crashed[t->m_numCars[3]], old, racerPoolSlot);
-    StartTrafficCrashing(&g_crashActionDirector, t->m_crashed[t->m_numCars[3]], racerSlot);
+    InitTrafficWreck(t->m_crashed[t->m_numCars[3]], old, ownerSlot);
+    StartTrafficCrashing(&g_crashActionDirector, t->m_crashed[t->m_numCars[3]], crashSlot);
     other->model = t->m_crashed[t->m_numCars[3]]->m_matrix;
     other->box = &t->m_crashed[t->m_numCars[3]]->m_boxMax;
     t->m_numCars[3]++;
@@ -1962,7 +1962,7 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
             if (slots[j].type == SLOTTYPE_TRAFFIC && (void *)slots[j].obj == old->m_trailer)
                 break;
         }
-        CrashTrafficBody(&slots[j], racerPoolSlot, racerSlot, counted, 0, 1);
+        CrashTrafficBody(&slots[j], ownerSlot, crashSlot, counted, 0, 1);
         CPoolCar *trailer = (CPoolCar *)slots[j].obj;
         CPoolCar *mine = (CPoolCar *)other->obj;
         trailer->m_isTrailer = 1;
@@ -1977,7 +1977,7 @@ void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int r
             if (slots[j].type == SLOTTYPE_TRAFFIC && (void *)slots[j].obj == old->m_leader)
                 break;
         }
-        CrashTrafficBody(&slots[j], racerPoolSlot, racerSlot, counted, 1, 0);
+        CrashTrafficBody(&slots[j], ownerSlot, crashSlot, counted, 1, 0);
         CPoolCar *truck = (CPoolCar *)slots[j].obj;
         CPoolCar *mine = (CPoolCar *)other->obj;
         mine->m_isTrailer = 1;
@@ -2568,7 +2568,7 @@ static __forceinline int RacerSlotType(int racerKind)
     case RACERKIND_PLAYER: return SLOTTYPE_PLAYER_CAR;
     case RACERKIND_NETWORK: return SLOTTYPE_NETWORK_CAR;
     case RACERKIND_AI:
-    case 3: return SLOTTYPE_AI_CAR;     // must be one arm for both
+    case RACERKIND_GHOST: return SLOTTYPE_AI_CAR;   // must be one arm for both
     default: return SLOTTYPE_AI_CAR;
     }
 }
@@ -2682,9 +2682,9 @@ void __stdcall UpdateEntityPhysics(void *bankp, float dt)
             ImpactVehicleDeform(damage, 0xC, &damage->fx, (CCarView *)car, car->m_def,
                              RACER_CAR_ID(racer), kind, DAMAGECAUSE_WORLD,
                              &car->m_contactPoint, &car->m_contactNormal, strength, 0);
-            car->m_damage->fx.wreckOnWall = 1;
+            car->m_damage->fx.wreckOnWorld = 1;
         } else {
-            car->m_damage->fx.wreckOnWall = 0;
+            car->m_damage->fx.wreckOnWorld = 0;
         }
     }
 }

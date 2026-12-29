@@ -5,6 +5,8 @@
 #ifndef CG1_BUDDYCLIENT_H
 #define CG1_BUDDYCLIENT_H
 
+#include "eaonline/sharedvalues.h"      // BUDDYANSWER_
+
 struct BuddyApiRefT;
 struct BuddyRosterT;
 // A message from the buddy server.
@@ -120,9 +122,11 @@ enum EOnlineError
     ONLINEERROR_NOT_AUTHORISED = 12,
     ONLINEERROR_TIMEOUT        = 13,
     ONLINEERROR_CANCELLED      = 14,
-    ONLINEERROR_UNKNOWN        = 17     // any number of EA's that BuddyTranslateError does not know
+    ONLINEERROR_UNKNOWN        = 17,    // any number of EA's that BuddyTranslateError does not know
+    ONLINEERROR_CANNOT_JOIN    = 18     // BuddyRosterJoinGame: he is no friend of ours, or plays another game
 };
-// The connection to the server of the friends lists as EA's library tells it (BuddyApiRefT::iState, BuddyStateCallback).
+// The connection to the server of the friends lists as EA's library tells it (BuddyApiRefT::iState, BuddyStateCallback). The
+// library's own names for the same numbers are BUDDYAPISTATE_ (eaonline/buddyapi.h).
 enum EBuddyConnection
 {
     BUDDYCONN_OFFLINE        = 0,

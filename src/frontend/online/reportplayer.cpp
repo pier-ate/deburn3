@@ -99,7 +99,7 @@ bool CB3OnlineFeedbackPage::Activate(const unsigned short *persona, int mode)
     g_frontEndShared.m_timer = 0.0f;
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_mode = mode;
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     unsigned short *title = g_frontEndShared.m_strings.m_next;

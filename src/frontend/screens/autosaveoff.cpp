@@ -44,7 +44,7 @@ inline float UnplacedConstants210(float r) { return r * krPopupWidth; }
 bool CB3MyBurnoutAutoSavePage::Activate()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_AUTOSAVE_OFF]);
     g_widgetMgr.m_promptBar.Refresh();
     if (g_widgetMgr.m_profileMessageBox.m_active)

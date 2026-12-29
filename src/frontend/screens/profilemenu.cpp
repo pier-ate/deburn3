@@ -218,7 +218,7 @@ bool CB3MyBurnoutProfilePage::Activate()
     SetCurrentScreen(this);
     g_widgetMgr.m_profileMessageBox.Open(false, PROFILEBOX_PROFILE_MENU, 0, 0, 0);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_PROFILE]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;

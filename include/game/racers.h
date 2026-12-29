@@ -45,6 +45,7 @@ enum ERacerKind
     RACERKIND_PLAYER  = 0,              // a local player
     RACERKIND_AI      = 1,
     RACERKIND_NETWORK = 2,              // a player on another console
+    RACERKIND_GHOST   = 3               // "Ghost car" (world/b3world.cpp); no racer has it
 };
 
 // CRaceProgress::attackMode: how fiercely the AI drivers behave (CB3StageLogic::GetAIMode).

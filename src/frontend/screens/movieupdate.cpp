@@ -115,7 +115,7 @@ void CB3MoviePage::Update()
         fader.m_68 = false;
         g_frontEndShared.m_spritePool.m_layers[upperLayer].mode = 0x10;
         g_frontEndShared.m_spritePool.m_layers[lowerLayer].mode = 8;
-        fader.Start(0);
+        fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         fader.LayPattern();
         // Each arm must do all of its own stores, in this order.
         if (m_phase == PHASE_ENDED) {

@@ -392,9 +392,9 @@ extern SVec4Init g_bootAxisXData;  // 0x003F7F70
 #define g_viewerAxisX ((CVec4 &)g_bootAxisXData)
 
 // 0x12FA40 (physics/partdamage.cpp): dents the car's body with one hit at `pos` in the direction `dir`; `dist` is the strength of
-// the hit. A hitKind of 3 is the car viewer's.
+// the hit, damageCause an EDamageCause (physics/cardamage.h).
 void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
-                                CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
+                                CgsID owner, int slotType, int damageCause, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool atOnce);
 
 // The lights of the first racer's car (SCarDefinition::lights at racer+0x68), which Update switches by the pad.
@@ -456,7 +456,7 @@ void CCarViewer::Update()
         dir.y = -0.5f;
         dir.Normalise();
         ImpactVehicleDeform(damage, 12, &damage->fx, (CCarView *)g_raceState.racerPool[0].progress.car,
-                         car, g_raceState.racerPool[0].progress.CarId(), 2, 3, &pos, &dir,
+                         car, g_raceState.racerPool[0].progress.CarId(), 2, DAMAGECAUSE_VIEWER, &pos, &dir,
                          d->m_hitStrength * 30000.0f, 0);
         d->m_sideHitButton = true;
         if (d->m_hitStrength == 1.0f)
@@ -469,7 +469,7 @@ void CCarViewer::Update()
         pos = up * 2.0f;
         dir = up * -1.0f;
         ImpactVehicleDeform(damage, 12, &damage->fx, (CCarView *)g_raceState.racerPool[0].progress.car,
-                         car, g_raceState.racerPool[0].progress.CarId(), 2, 3, &pos, &dir,
+                         car, g_raceState.racerPool[0].progress.CarId(), 2, DAMAGECAUSE_VIEWER, &pos, &dir,
                          d->m_hitStrength * 10000.0f, 0);
         d->m_topHitButton = true;
         if (d->m_hitStrength == 1.0f)

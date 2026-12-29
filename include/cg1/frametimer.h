@@ -6,15 +6,7 @@
 #define CG1_FRAMETIMER_H
 
 #include <xtl.h>
-
-// CFrameTimer::m_mode, set from the stage's wish (g_frameTimerMode).
-enum EFrameTimerMode
-{
-    TIMERMODE_FIXED     = 0,    // every picture is the same number of steps: the game slows down with the drawing
-    TIMERMODE_CATCH_UP  = 1,    // more steps when the drawing was slow, but time beyond the most steps is given up
-    TIMERMODE_KEEP_TIME = 2,    // the same, and that time is made up for later
-    TIMERMODE_NO_OVERRIDE = 3   // only in CB3Game::timerModeOverride: take the stage's timerMode
-};
+#include "cg1/frametimermode.h"         // EFrameTimerMode
 
 // Says how many steps of the game to work out before the next picture is drawn, so that the game keeps its speed when drawing
 // is slow. What becomes of the time beyond the most steps that a frame may have, m_mode says.

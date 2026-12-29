@@ -67,7 +67,7 @@ void HideHintWidget();
 bool PrepareProfileSavePage(CB3MyBurnoutProfileSavePage *s)
 {
     SetCurrentScreen(s);
-    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
     unsigned short *text = g_frontEndShared.m_strings.m_next;
     g_frontEndShared.m_strings.m_next += 0x100;

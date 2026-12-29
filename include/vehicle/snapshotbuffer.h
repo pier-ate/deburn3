@@ -18,11 +18,13 @@ struct CSnapRacer                       // 8 bytes per racer at header+0x28
     int carIdHigh;                              // racer+0x1974 high half
 };
 
+enum { SNAPSTATE_FILLED = 1 };          // CSnapHeader::state: FillHeader has filled the header in
+
 // Says which race the packets belong to: kind, track, and how many racers of each sort.
 struct CSnapHeader                      // 0x60 bytes, sent as-is
 {
     int        type;                    // +0x00 the kind of race, by FillHeader's own numbers; no reader found
-    int        state;                   // +0x04 1 = filled in; Prepare refuses any other value
+    int        state;                   // +0x04 SNAPSTATE_FILLED; Prepare refuses any other value
     int        packetsWritten;                     // +0x08 how many packets there are
     int        numLocal;                // +0x0C
     int        numAIDrivers;               // +0x10 computer drivers (CRaceState::numAIDrivers)

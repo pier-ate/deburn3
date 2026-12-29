@@ -2830,7 +2830,7 @@ extern CVec4F g_dentScaleB;           // 0x0040AF50
 
 // FUNCTION: 0x0012fa40 ?ImpactVehicleDeform@@YGXPAUSCarDamage@@HPAUSCarPartFx@@PAUCCarView@@PAUSCarDefinition@@_KHHPBUCVec4@@5M_N@Z
 // One hit on a car dents its body. pos and dir are in the world, block is the damage solver of the car (SCarDamage::fx),
-// trafficType that of a traffic car (1 or 12 for others), slotType the ESlotType of this car, hitKind an EDamageCause.
+// trafficType that of a traffic car (1 or 12 for others), slotType the ESlotType of this car, damageCause an EDamageCause.
 // - a weak hit (below 1500) that points almost straight up counts only with its sideways part;
 // - the weight class (3 for the types 6..10, else by the model's size along z, with a few cars fixed by id) sets how much
 //   of the strength counts;
@@ -2838,12 +2838,12 @@ extern CVec4F g_dentScaleB;           // 0x0040AF50
 // - unless atOnce is set, a strong hit is spread over time: this frame takes a limited share, AddHit keeps the rest;
 // - WorkInHit (0x12E4D0) then bends the car.
 void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
-                                CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
+                                CgsID owner, int slotType, int damageCause, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool atOnce)
 {
     CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(slotType);
     // `dir` must have no CONV_STACK: it would change the caller HitAtBoxPoint.
-    CONV_STACK(hitKind); CONV_STACK(pos); CONV_STACK(dist); CONV_STACK(atOnce);
+    CONV_STACK(damageCause); CONV_STACK(pos); CONV_STACK(dist); CONV_STACK(atOnce);
     SCarPartFx *fx = block;
     SCarPartFx *dyn = block;
     fx->damage = damage;
@@ -2857,7 +2857,7 @@ void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPart
         return;
     if (0.0f >= dist)
         return;
-    if (fx->fragile && hitKind == DAMAGECAUSE_LANDING)
+    if (fx->fragile && damageCause == DAMAGECAUSE_LANDING)
         return;
     // A weak hit that points up: only its sideways part.
     CVec4 d;
@@ -2890,7 +2890,7 @@ void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPart
     }
     // Notes the hit and gives it the strength that belongs to the weight class.
     fx->ownSlotType = slotType;
-    fx->hitKind = hitKind;
+    fx->damageCause = damageCause;
     fx->hitStrength = dist;
     fx->car = (CCarEntity *)car;
     fx->carId = owner;                // must be set here
@@ -2936,7 +2936,7 @@ void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPart
             *v *= g_dentScaleB;
         else
             *v *= g_dentScaleA;
-        if (hitKind != DAMAGECAUSE_LANDING) {   // which keeps its strength as it is
+        if (damageCause != DAMAGECAUSE_LANDING) {   // which keeps its strength as it is
             fx->hitStrength = v->Length() * fx->damageScale;
             fx->hitDir[1] = fx->hitDir[1] / fx->damageScale;
         }
@@ -3070,10 +3070,10 @@ void SCarPartFx::Reset(SCarDefinition *def_, SCarDamage *damage_)
     fx->damage = 0;
     fx->model = 0;
     fx->weightClass = HIT_WEIGHT_CAR;
-    fx->wreckOnWall = 0;
+    fx->wreckOnWorld = 0;
     fx->totalWear = 0.0f;
     fx->ownSlotType = 8;
-    fx->hitKind = DAMAGECAUSE_NONE;
+    fx->damageCause = DAMAGECAUSE_NONE;
     fx->hullRefitted = 0;
     for (i = 0; i < 6; i++)
         fx->wearBefore[i] = 0.0f;

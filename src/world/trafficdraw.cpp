@@ -376,7 +376,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         if (!vis)
             continue;
         unsigned char inside = 0;
-        if ((g_playerFlows[view].m_flags & 4) && vis == 1) {
+        if ((g_playerFlows[view].m_flags & 4) && vis == SPHERETEST_CROSSING) {
             float r = DRIVER_DEF(d)->model->boundRadius;
             if (r * r > d2) {
                 CMatrix m;

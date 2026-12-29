@@ -167,15 +167,16 @@ enum EGarageLists
 
 // The static world block (header of the loaded file). SStreamIndex (world/worldstream.h) is a second view of it, for the streamer; its
 // m_propKinds is kindOfProp here, not propKinds. CTexAnimSet (world/texanim.h) is a second view of its head, for the moving textures:
-// data10 is its `active`, a list of shorts with the numbers of the instances whose texture moves, pad0E their count (`numActive`).
+// movingInstances is its `active`, a list of shorts with the numbers of the instances whose texture moves, numMovingInstances its
+// `numActive`.
 // What data5C is is not known.
 struct CStaticWorld
 {
     char             pad00[8];
     CStaticInstance *instances;         // +0x08
     short            numInstances;      // +0x0C
-    short            pad0E;
-    char            *data10;            // +0x10
+    short            numMovingInstances;    // +0x0E
+    char            *movingInstances;   // +0x10
     signed char      firstListMode1;    // +0x14 DrawTrackMeshLists: mode 0 draws groupLists below this one,
     signed char      firstListMode2;    // +0x15 mode 1 the ones below this, mode 2 the rest
     short            numObjects;        // +0x16

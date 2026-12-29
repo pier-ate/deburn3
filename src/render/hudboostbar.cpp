@@ -1341,7 +1341,7 @@ static __forceinline void InitBoostMsg1(SBoostMsg *m, int textIndex)
 bool CB3HUDBoostBar::Init(int anchor, int flags, int player, bool showMessages, bool small, CB3HUDComponent *partner)
 {
     CB3HUDComponent::Init(2, player, 9, 1, anchor, flags);
-    if (m_owner->layoutMode == 2) {     // two players share the screen
+    if (m_owner->numViews == 2) {     // two players share the screen
         CVec2 scale(0.75f, 0.75f);
         m_root->size = scale;
     }

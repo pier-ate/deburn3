@@ -1056,16 +1056,16 @@ struct CContactAccum
 };
 
 // FUNCTION: 0x0011ac30
-// Adds one triangle to the car's contact sums, if it cuts the car's box. Left out: in a crash event a crash ramp (surface
-// 0x26), and everything while a wheel is on one; a wall with two corners close together; and a floor that touches the box
+// Adds one triangle to the car's contact sums, if it cuts the car's box. Left out: in a crash event a crash ramp, and
+// everything while a wheel is on one; a wall with two corners close together; and a floor that touches the box
 // higher than 0.35 m above the car's origin.
 void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigned short surface, CContactAccum *acc)
 {
     if (g_game.IsCrashMode()) {
-        if ((char)surface == 0x26)
+        if ((char)surface == SURFACE_CRASH_RAMP)
             return;
         for (int i = 0; i < car->m_numWheels; i++) {
-            if (*(char *)&car->m_wheels[i].m_surface == 0x26)
+            if (*(char *)&car->m_wheels[i].m_surface == SURFACE_CRASH_RAMP)
                 return;
         }
     }
@@ -1219,8 +1219,8 @@ void __fastcall PlayerCar_GatherCrashContacts(CVehicle *car)
 
 // FUNCTION: 0x00123790 ?CastWheelRay@CVehicle@@
 // Casts a line from top to bot through the triangles near the car (m_contacts) and gives the nearest hit: the triangle's
-// index and the distance from top in metres. For a racer's car that has not crashed only ground (types 0..20) and crash ramps
-// (0x26) count; a crashed car ignores triangles that do not face the same way as its roof. As a side effect the damage that
+// index and the distance from top in metres. For a racer's car that has not crashed only ground and crash ramps count; a
+// crashed car ignores triangles that do not face the same way as its roof. As a side effect the damage that
 // the car takes from hits (damageScale) is 0.2 while a crash ramp comes last in the list, and goes back to 1.2 after it.
 bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float *dist)
 {
@@ -1234,7 +1234,8 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
     *idx = -1;
     for (int i = 0; i < car->m_contacts->count; i++) {
         int id = ((const CSurfaceId *)car->m_contacts->ids)[i].Type();
-        bool ok = !driven || car->m_crashed || id == 0x26 || (id >= 0 && id <= 0xB) || (id >= 0xC && id <= 0x14);
+        bool ok = !driven || car->m_crashed || id == SURFACE_CRASH_RAMP || (id >= SURFACE_NONE && id <= SURFACE_ROAD_SNOW)
+            || (id >= SURFACE_OFFLINE_TARMAC && id <= SURFACE_OFFLINE_RUMBLE_STRIP);
         if ((!car->m_crashed || !(car->m_contacts->tris[i].row[3].Dot(car->m_matrix->row[1]) < 0.25f)) && ok) {
             // Each corner must be reached through m_contacts again: a local pointer to the triangle gives other registers.
             float t, u, v;
@@ -1245,7 +1246,7 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
                 *idx = i;
             }
         }
-        if (id == 0x26) {
+        if (id == SURFACE_CRASH_RAMP) {
             car->m_damage->fx.damageScale = kFifth;
         } else {
             SCarDamage *damage = car->m_damage;
@@ -1427,7 +1428,7 @@ static __forceinline void ImpactVehicleDeformInl(SCarDamage *damage, int traffic
             D->weightClass = HIT_WEIGHT_2;
     }
     D->ownSlotType = slotType;
-    D->hitKind = damageCause;
+    D->damageCause = damageCause;
     D->hitStrength = strength;
     D->car = car;
     D->carId = id;

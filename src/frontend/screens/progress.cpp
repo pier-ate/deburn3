@@ -77,7 +77,7 @@ bool CB3MyBurnoutProgressPage::Show()
     }
     ShowBuildMenu(this);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_PROGRESS]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *help = g_textBank->strings[TEXT_HELP_PROGRESS];
     g_singleHelp.list.pos = 0;

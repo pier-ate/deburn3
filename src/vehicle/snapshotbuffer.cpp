@@ -30,7 +30,7 @@ __declspec(selectany) void *volatile g_linkEscapeSnapshot[] = { &g_gameMode };
 bool CSnapshotBuffer::FillHeader()
 {
     hdr.packetsWritten = packetsWritten;
-    hdr.state = 1;
+    hdr.state = SNAPSTATE_FILLED;
     hdr.numLocal = g_raceState.numLocal;
     hdr.numAIDrivers = g_raceState.numAIDrivers;
     hdr.trackLo = g_raceState.trackIdLo;

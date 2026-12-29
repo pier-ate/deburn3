@@ -109,7 +109,7 @@ bool __stdcall NameEntryActivate(void *screen)
     view->m_names[1] = text;
     *text = 0;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_ENTER_NAMES]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     CopyName(view->m_names[0], g_playerNames[0], 9);

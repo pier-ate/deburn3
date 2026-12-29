@@ -43,7 +43,7 @@ struct CB3ChildBody
     CCarEntity   *m_car;            // +0x40 with m_driverKind 4 a traffic wreck (CPoolCar), which has no racer
     CB3ChildBody *m_closestTo;      // +0x44 the entry of the car it will come closest to
     float         m_sinceContact;             // +0x48 seconds since it was added or touched another car (probably)
-    int           m_contactStamp;   // +0x4C no stamp: the bits of a float, how hard its last contact was (SFxContactRec::m_stamp); no reader found
+    int           m_contactImpulse; // +0x4C the bits of a float: how hard its last contact was (SFxContactRec::m_impulse); no reader found
     float         m_closeness;      // +0x50 how close it will come to m_closestTo: 0 = not near, 1 = centre on centre
     float         m_passTime;       // +0x54 and when
     float         m_pathAlong;      // +0x58 where it is along the flow camera's path,

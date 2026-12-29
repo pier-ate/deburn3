@@ -37,10 +37,10 @@ CgsID VehicleIdOf(const CCarEntity *car)
     return 0;
 }
 
-// 0x12FA40 (partdamage.cpp): one hit on the car's parts. `dist` is the strength of the hit, hitKind an EDamageCause
+// 0x12FA40 (partdamage.cpp): one hit on the car's parts. `dist` is the strength of the hit, damageCause an EDamageCause
 // (physics/cardamage.h).
 void __stdcall ImpactVehicleDeform(SCarDamage *damage, int trafficType, SCarPartFx *block, CCarView *car, SCarDefinition *def,
-                                CgsID owner, int slotType, int hitKind, const CVec4 *pos, const CVec4 *dir,
+                                CgsID owner, int slotType, int damageCause, const CVec4 *pos, const CVec4 *dir,
                                 float dist, bool atOnce);
 
 // A 3-vector local; must be aligned to 16 bytes.

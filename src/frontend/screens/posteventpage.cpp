@@ -267,14 +267,14 @@ void CPostEventView::Init(bool slideIn, const unsigned short *list, int id)
     int hi = g_widgetMgr.m_background.m_layer + 2;
     fader.m_loadingShown = g_frontEndShared.m_loading;
     fader.m_0B = false;
-    fader.m_style = 8;
+    fader.m_style = CB3BackgroundComponent::STYLE_LOADING;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
     g_frontEndShared.m_spritePool.m_layers[hi].mode = 16;
     g_frontEndShared.m_spritePool.m_layers[lo].mode = 8;
     if (fader.m_loadingShown) {
-        fader.Start(0);
+        fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         fader.LayPattern();
     }
 

@@ -89,7 +89,7 @@ public:
     virtual void Destruct();                                 // 0x28240
     virtual void OnGameOwnerChanged(int oldOwner, int newOwner);                     // 0x298D0
 
-    int   m_state;                                      // +0x60
+    int   m_state;                                      // +0x60 (CB3OnlineTurnBasedCrashLogic keeps a block of memory here)
 };
 
 // What the three online crash modes share. OnWorldPrepared gives every racer a time limit of 30 seconds.

@@ -493,7 +493,7 @@ finish:
         case RACERKIND_NETWORK:
             SetViewName(racer, ((IViewOwner *)((SEntNetworkRacer *)racer)->m_player)->Name());
             break;
-        case 3:                                     // a kind of racer that no car has
+        case RACERKIND_GHOST:                       // a kind of racer that no car has
             SetViewName(racer, "Ghost car");            // 0x003B1268
             break;
         }

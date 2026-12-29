@@ -98,7 +98,7 @@ bool __stdcall PrepareGameCreatePage(void *screen, void *MATCH_VOLATILE request)
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     page->m_text = text;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CREATE_GAME]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
 
     struct { UTF16 buf[0x40]; UTF16 empty[0x1E]; UTF16 *name; } s;

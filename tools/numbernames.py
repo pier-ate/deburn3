@@ -7,13 +7,16 @@ usage: python tools/numbernames.py [path ..]          # what would change, and t
 
 The lists: TEXT_ core/textids.h, SOUND_ audio/soundids.h, CAMSTATE_ race/playerflow.h, MCSTATE_ gamemodes/savestate.h, STATEID_NONE cg1/statemachine.h,
 kMenuState.. frontend/menustates.h, CFeFade::PHASE_ frontend/fefade.h, GAMEMODE_ SINGLE_ MULTI_ EVENTSTATE_ OFFLINETYPE_ ONLINETYPE_ GAMESTATE_ game/gamemodes.h,
-DRIVERKIND_ vehicle/driverkind.h, NETMSGTYPE_ net/netmsg.h. The names and numbers are read from these headers.
+DRIVERKIND_ vehicle/driverkind.h, NETMSGTYPE_ net/netmsg.h, CB3BackgroundComponent::STYLE_ frontend/widgetmgr.h. The names and numbers are read from these
+headers.
 
 A number is replaced only where its meaning is certain:
   - a text: strings[N] and strings[N / 4] (a byte offset), a large number inside another index of strings; the arguments in TEXT_ARGS; what is put into or
     compared with a variable that is a text number by its name (TEXT_VARS) or is `int text` / `int title`; what a function named ..TextId.. returns; TEXT_TABLES;
   - an id: its 64 bits, anywhere but in a constant of its own (`const CgsID kX = ..`), which is data of the game with a place of its own;
-  - what is put into, compared with or a `case` for one of MEMBERS.
+  - what is put into, compared with or a `case` for one of MEMBERS;
+  - the style of the menus' background: Open(N) and Start(N), m_style and FeFaderBegin(.., N), of m_background or of a parameter or local that is declared as a
+    CB3BackgroundComponent & or *, to the end of its block. Other widgets have an Open and a Start with a number too.
 Everything else is for a reader to decide: `phase`, a copy of m_phase, is not touched.
 
 --apply and --check compare old and new token by token, with each name turned back into its number (and N / 4 worked out): a difference stops the run
@@ -48,8 +51,12 @@ MEMBERS = [(r"g_frontEndShared\.m_phase", "PHASE_", "CFrontEndShared::"),
            (r"g_gameMode|g_eventRequest\.m_mode", "GAMEMODE_", ""), (r"g_gameSubMode|(?:g_eventRequest\.|\w+->)?m_rules\[0\]", "SINGLE_", ""),
            (r"g_twoPlayerMode|(?:g_eventRequest\.|\w+->)?m_rules\[[12]\]", "MULTI_", ""), (r"g_eventState|g_eventRequest\.m_state", "EVENTSTATE_", "")]
 HEADERS = ["core/textids.h", "audio/soundids.h", "race/playerflow.h", "gamemodes/savestate.h", "cg1/statemachine.h", "frontend/menustates.h", "frontend/fefade.h", "game/gamemodes.h",
-           "vehicle/driverkind.h", "net/netmsg.h"]
-NAMES = re.compile(r"\b(TEXT_|SOUND_|CAMSTATE_|MCSTATE_|STATEID_|kMenuState|PHASE_|GAMEMODE_|SINGLE_|MULTI_|EVENTSTATE_|OFFLINETYPE_|ONLINETYPE_|GAMESTATE_|DRIVERKIND_|NETMSGTYPE_)\w+")
+           "vehicle/driverkind.h", "net/netmsg.h", "frontend/widgetmgr.h"]
+NAMES = re.compile(r"\b(TEXT_|SOUND_|CAMSTATE_|MCSTATE_|STATEID_|kMenuState|PHASE_|GAMEMODE_|SINGLE_|MULTI_|EVENTSTATE_|OFFLINETYPE_|ONLINETYPE_|GAMESTATE_|DRIVERKIND_|NETMSGTYPE_|"
+                   r"STYLE_)\w+")
+BACKGROUND = "CB3BackgroundComponent"
+ONLY_CLASS = {"frontend/widgetmgr.h": BACKGROUND}       # of this header only the lists inside this class
+SCOPES = {"PHASE_": "CFrontEndShared", "STYLE_": BACKGROUND}
 SKIP = ("/eaonline/", "/renderware/")
 
 
@@ -154,7 +161,26 @@ class Lists:
 def header_of(name):
     return next((h for p, h in (("TEXT_", "core/textids.h"), ("SOUND_", "audio/soundids.h"), ("CAMSTATE_", "race/playerflow.h"), ("MCSTATE_", "gamemodes/savestate.h"),
                                 ("STATEID_", "cg1/statemachine.h"), ("kMenuState", "frontend/menustates.h"), ("PHASE_", "frontend/fefade.h"),
-                                ("DRIVERKIND_", "vehicle/driverkind.h"), ("NETMSGTYPE_", "net/netmsg.h")) if name.startswith(p)), "game/gamemodes.h")
+                                ("DRIVERKIND_", "vehicle/driverkind.h"), ("NETMSGTYPE_", "net/netmsg.h"),
+                                ("STYLE_", "frontend/widgetmgr.h")) if name.startswith(p)), "game/gamemodes.h")
+
+
+def backgrounds(b):
+    """[(name, start, end)]: where in the blanked text a name is a CB3BackgroundComponent"""
+    out = [("m_background", 0, len(b))]
+    for m in re.finditer(r"\b%s\s*[&*]\s*(\w+)\s*([=,);])" % BACKGROUND, b):
+        a = m.end()
+        if m[2] in ",)":                        # a parameter: the body of the function, if there is one
+            k = re.compile(r"[^;{}]*\{").match(b, a)
+            if k:
+                out.append((m[1], k.end(), closing(b, k.end() - 1)))
+            continue
+        depth, e = 0, a
+        while e < len(b) and depth >= 0:
+            depth += (b[e] == "{") - (b[e] == "}")
+            e += 1
+        out.append((m[1], a, e))
+    return out
 
 
 def rewrite(t, lists, visible=lambda header: 0):
@@ -255,6 +281,15 @@ def rewrite(t, lists, visible=lambda header: 0):
         k = re.fullmatch(r"\s*(0x[0-9A-Fa-f]+|\d+)\s*", b[a:e])
         if k and int(k[1], 0) in lists.by["NETMSGTYPE_"]:
             put(a + k.start(1), a + k.end(1), lists.by["NETMSGTYPE_"][int(k[1], 0)], "NETMSGTYPE_")
+    for name, a, e in backgrounds(b):
+        for m in re.compile(r"\b%s\s*(?:(?:\.|->)\s*(?:(?:Open|Start)\s*\(|m_style\s*(?:==|!=|=))|,)\s*(0x[0-9A-Fa-f]+|\d+)(?![\w.])" % name).finditer(b, a, e):
+            v = int(m[1], 0)
+            if re.match(r"\w+\s*,", m[0]) and not re.search(r"\bFeFaderBegin\s*\([^();]*$", b[max(0, m.start() - 80):m.start()]):
+                continue
+            if v in lists.by["STYLE_"]:
+                put(m.start(1), m.end(1), BACKGROUND + "::" + lists.by["STYLE_"][v], "STYLE_")
+            else:
+                missing["STYLE_%d" % v] += 1
 
     out, p = [], 0
     for a in sorted(edits):
@@ -271,7 +306,7 @@ def tokens(t, names):
     out = []
     for x in TOKEN.findall(srctext.code(t)):
         if x in names:
-            if out[-2:] == ["CFrontEndShared", "::"] and x.startswith("PHASE_"):
+            if out[-1:] == ["::"] and out[-2:-1] == [SCOPES.get(NAMES.match(x)[1])]:
                 del out[-2:]
             x = str(names[x])
         elif re.fullmatch(r"0[xX][0-9A-Fa-f]+(?:ui64|ULL)?|\d+", x):
@@ -296,6 +331,17 @@ def same(old, new, names):
 def read(path):
     with open(path, encoding="utf-8", newline="") as f:
         return f.read()
+
+
+def read_lists():
+    """the texts of HEADERS, the ones of ONLY_CLASS cut down to that class"""
+    for h in HEADERS:
+        t = read(os.path.join("include", h))
+        if h in ONLY_CLASS:
+            t = blank(t)
+            m = re.search(r"\bclass\s+%s\b[^;{]*\{" % ONLY_CLASS[h], t)
+            t = t[m.start():closing(t, m.end() - 1)]
+        yield t
 
 
 def sources(paths):
@@ -347,7 +393,7 @@ def main():
             print(f"0x{int(x, 16):016X}  {id_name(int(x, 16)).rstrip()}" if x.lower().startswith("0x") else f"0x{name_id(x):016X}  {x.upper()}")
         return 0
     os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    names = constants(read(os.path.join("include", h)) for h in HEADERS)
+    names = constants(read_lists())
     lists, visible = Lists(names), includer()
     listfiles = {"include/" + h for h in HEADERS}
     if args and args[0] == "--check":

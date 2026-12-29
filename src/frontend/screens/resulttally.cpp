@@ -88,10 +88,10 @@ bool __stdcall PrepareCrashAftermathPage(CB3CrashAftermathPage *screen)
     page->m_splitScreen = g_session && g_session == &g_splitScreenStage;
 
     CB3BackgroundComponent &fader = g_widgetMgr.m_background;
-    int layer = FeFaderBegin(&fader, 8);
+    int layer = FeFaderBegin(&fader, CB3BackgroundComponent::STYLE_LOADING);
     (void)layer;
     if (fader.m_loadingShown) {
-        fader.Start(0);
+        fader.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         fader.LayPattern();
     }
     g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);
@@ -209,11 +209,11 @@ void CB3CrashAftermathPage::Update()
         }
         g_widgetMgr.m_aftermath.Open();
         QueueRows();
-        // 0x19: the cameras go behind the largest group of wrecks (race/crashmodecamerastate.cpp)
+        // the cameras go behind the largest group of wrecks (race/crashmodecamerastate.cpp)
         CStateMachine *flow0 = &g_playerFlows[0];
-        flow0->Notify(0x19, 0);
+        flow0->Notify(CAMEVENT_TALLY, 0);
         CStateMachine *flow1 = &g_playerFlows[1];
-        flow1->Notify(0x19, 0);
+        flow1->Notify(CAMEVENT_TALLY, 0);
         break;
     }
     case PHASE_ROWS:

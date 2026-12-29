@@ -100,7 +100,7 @@ bool CB3PlayVideoPage::Show(int textId, int film, bool canSkip, float seconds)
         g_widgetMgr.m_heading.SetText(HEADING_PLAIN, g_textBank->strings[textId]);
         g_widgetMgr.m_promptBar.Refresh();
         FeFaderBegin(w, CB3BackgroundComponent::STYLE_PATTERN);
-        w->Start(0);
+        w->Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         w->LayPattern();
         if (s->m_canSkip)
             g_widgetMgr.m_prompts.Prepare(HINT_CONTINUE, PADARROW_UP_DOWN);

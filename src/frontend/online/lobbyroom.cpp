@@ -97,7 +97,7 @@ bool CB3OnlineOpenLobbyPage::Open()
     m_titleText = text;
     Utf8ToUnicode(g_netSession.m_lobby.m_room + 0x1C, m_titleText, 0x20);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, m_titleText);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_chatDisplay.Prepare(CB3ChatDisplayComponent::STYLE_ROOM);

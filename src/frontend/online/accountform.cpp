@@ -135,7 +135,7 @@ bool __stdcall EaFormShow(CB3CreateAccount1MenuPage *screen, bool nameFixed)
         s->m_texts[3] = t;
         *t = 0;
     }
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     s->m_account = (SEaAccount *)&g_menuFlow.m_onlineCreateAccount.m_month;

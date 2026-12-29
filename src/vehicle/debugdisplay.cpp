@@ -67,7 +67,7 @@ void CEntityTable::ResetRacerSlot(int index)
     for (i = 0; i < Count(); i++) {
         CEntitySlot *s = &slots[i];
         // must be a bool local
-        bool ownPart = slots[i].IsBody() && s->type == SLOTTYPE_PART && s->obj->target == racer;
+        bool ownPart = slots[i].IsBody() && s->type == SLOTTYPE_PART && s->obj->ownerCar == racer;
         if (ownPart) {
             s->obj->Reset();
             s->dirty = 1;

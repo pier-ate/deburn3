@@ -282,7 +282,7 @@ bool CB3MoviePage::Play(int movie, int kind, bool canSkip)
     // The background with the film, "continue" if it can be skipped, else the text about the award, and the title.
     CB3BackgroundComponent *w = &g_widgetMgr.m_background;
     FeFaderBegin(w, CB3BackgroundComponent::STYLE_PATTERN);
-    w->Start(0);
+    w->Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     w->LayPattern();
     g_movieNumber = number;
     if (canSkip) {

@@ -2256,7 +2256,7 @@ address,name,kind,convention,confidence,source,notes
 0x001B23F0,FrustumTest,func,"cdecl frustum,corners8",likely,p2_dbg,math/intersection; g_graphicsManager+0x680 vs 8 corners; returns 0..3
 0x001D7D10,LightDraw,func,cdecl 3 ints,likely,p2_dbg,RW; light volume draw
 0x0003A3C0,CInstancedMesh::SetTypeB,func,this=eax type=esi,likely,p2_dbg,render/trackmesh sibling of SetType
-0x0006DD70,LobbyFlowApplyResult,func,state=edx result=eax,likely,p10_fe,CB3OnlineLobbyState::ApplyResult
+0x0006DD70,LobbyFlowApplyResult,func,state=edx result=eax,likely,p10_fe,CB3OnlineLobbyState::ApplyOptionsResult
 0x0006DE20,LobbyFlowBackToLobby,func,result=eax,likely,p10_fe,SetState(kMenuStateOnlineOpenLobby)
 0x0006E060,CB3OnlineLobbyState::PlayerScreenResult,func,result=eax this on stack ret 4,likely,p10_fe,
 0x00089FE0,CB3OnlineCrashResultsPage::Open,func,this=eax ret 4,likely,p10_fe,becomes current screen

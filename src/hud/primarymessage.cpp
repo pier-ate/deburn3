@@ -111,7 +111,7 @@ int CB3HUDPrimaryMessageHandler::IsDone()
 bool CB3HUDPrimaryMessage::Init(int player, int anchor, int flags, CB3HUDScore *scoreWidget)
 {
     CB3HUDComponent::Init(2, player, 3, 0, anchor, flags);     // two pools: the icon's, and in front of it that of the title and the points
-    if (m_owner->layoutMode == 2)           // split screen
+    if (m_owner->numViews == 2)           // split screen
         m_root->size = CVec2(0.75f, 0.75f);
     AdjustScalingForSplitScreen();
     m_player = player;
@@ -183,7 +183,7 @@ void CB3HUDPrimaryMessage::Refresh()
             atLeftEdge = true;
         }
     } else {
-        if (m_owner->layoutMode == 2) {
+        if (m_owner->numViews == 2) {
             if (row->kind == AWARDKIND_CRASHED) {
                 pos = m_owner->players[m_player].GetAlignPos(HUDANCHOR_TOP_LEFT);
                 pos.x += 64.0f;

@@ -153,9 +153,9 @@ bool CB3HUDManager::Setup()
         for (i = 0; i < 2; i++)
             HudDropWidgets(&players[i]);
     }
-    for (int j = 0; j < layoutMode; j++)
+    for (int j = 0; j < numViews; j++)
         players[j].ResetView();
-    if (layoutMode == 2) {
+    if (numViews == 2) {
         if (g_graphicsManager.m_splitSideBySide) {
             static float halfWidth = g_hudViewWidth * 0.5f;
             HudSetRootRect(&players[0], 0.0f, 0.0f, halfWidth, g_hudViewHeight);
@@ -174,7 +174,7 @@ bool CB3HUDManager::Setup()
     HudInitLayoutWidgetsA(this);
     HudInitLayoutWidgetsB(this);
     HudInitMessageWidgets(this);
-    for (i = 0; i < layoutMode; i++) {
+    for (i = 0; i < numViews; i++) {
         CB3HUD *p = &players[i];
         p->state = HUDSTATE_NOTHING;
         p->prevState = HUDSTATE_ALL;
@@ -443,7 +443,7 @@ void HudInitMessageWidgets(CB3HUDManager *hud)
 // FUNCTION: 0x000535e0
 void CB3HUDManager::Update(float dt)
 {
-    for (int i = 0; i < layoutMode; i++)
+    for (int i = 0; i < numViews; i++)
         players[i].Update(dt);
 }
 
@@ -453,7 +453,7 @@ void CB3HUDManager::Update(float dt)
 void __stdcall HudSetAllStates(CB3HUDManager *hud)
 {
     CONV_STACK(hud);
-    for (int i = 0; i < hud->layoutMode; i++)
+    for (int i = 0; i < hud->numViews; i++)
         hud->players[i].SetState(HUDSTATE_DRIVING);
 }
 
@@ -461,7 +461,7 @@ void __stdcall HudSetAllStates(CB3HUDManager *hud)
 // After the race: takes everything off the screen and out of the widget lists. The widgets themselves are static objects.
 void CB3HUDManager::Shutdown()
 {
-    for (int i = 0; i < layoutMode; i++) {
+    for (int i = 0; i < numViews; i++) {
         CB3HUD *p = &players[i];
         p->FreeSprites();
         CB3HUDComponent *w = p->widgets;
@@ -472,7 +472,7 @@ void CB3HUDManager::Shutdown()
         }
         p->widgets = 0;
     }
-    layoutMode = 0;
+    numViews = 0;
     hudLayout = HUDTYPE_NONE;
     setupStage = LOADSTEP_RELEASED;
 }
@@ -481,7 +481,7 @@ void CB3HUDManager::Shutdown()
 void CB3HUDManager::Render()
 {
     if (g_graphicsManager.m_hudOn) {
-        for (int i = 0; i < layoutMode; i++)
+        for (int i = 0; i < numViews; i++)
             ((CSpriteView *)&players[i].view)->Render(0, players[i].viewNumPools);
     }
 }
@@ -491,7 +491,7 @@ void CB3HUDManager::Render()
 // The pointers a, b, amin and amax must stay: they keep the stores in the game's order.
 void CB3HUDManager::SetViews(int count)
 {
-    layoutMode = count;
+    numViews = count;
     if (count == 2) {
         if (g_graphicsManager.m_splitSideBySide) {
             static float halfWidth = g_hudViewWidth * 0.5f;

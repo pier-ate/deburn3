@@ -352,11 +352,11 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
         break;
     }
     m_slideTime = fadeAlpha;
-    // The numbers are the texts that the HINT_ names are named after; both masks hold all the bits tested below them.
+    // Both masks, HINTS_ON_B and HINTS_ON_A, hold all the bits tested below them.
     // slot 0, at the left end: back and its like
     if (promptFlags & HINTS_ON_B) {
         if (promptFlags & HINT_BACK)
-            stringId = 0x13D;
+            stringId = TEXT_PROMPT_BACK;
         else if (promptFlags & HINT_CANCEL)
             stringId = TEXT_PROMPT_CANCEL;
         else if (promptFlags & HINT_NO)
@@ -364,30 +364,30 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
         else if (promptFlags & HINT_BACK_RETRY)
             stringId = TEXT_BOX_RETRY;
         else if (promptFlags & HINT_QUIT)
-            stringId = 0x148;
+            stringId = TEXT_PROMPT_QUIT;
         else if (promptFlags & HINT_QUIT_TO_LOBBY)
-            stringId = 0x2F2;
+            stringId = TEXT_PROMPT_QUIT_TO_LOBBY;
         else if (promptFlags & HINT_REPLAY)
-            stringId = 0x2ED;
+            stringId = TEXT_PROMPT_REPLAY;
         else if (promptFlags & HINT_WINNING_REPLAY)
-            stringId = 0x258;
+            stringId = TEXT_PROMPT_WINNING_REPLAY;
         else if (promptFlags & HINT_LEAVE_GAME)
-            stringId = 0x146;
+            stringId = TEXT_PROMPT_LEAVE_GAME;
         else if (promptFlags & HINT_SIGN_OUT)
-            stringId = 0x82;
+            stringId = TEXT_PROMPT_SIGN_OUT;
         else if (promptFlags & HINT_CLOSE)
-            stringId = 0xBFB;
+            stringId = TEXT_PROMPT_CLOSE;
         PromptsAddHint(this,stringId, 0, -1.0f);
     }
     // slot 1, at the right end: select and its like
     unsigned __int64 flags = m_prompts;
     if (flags & HINTS_ON_A) {
         if (flags & HINT_SELECT)
-            stringId = 0x13F;
+            stringId = TEXT_PROMPT_SELECT;
         else if (flags & HINT_CONFIRM)
-            stringId = 0x140;
+            stringId = TEXT_PROMPT_CONFIRM;
         else if (flags & HINT_CONTINUE)
-            stringId = 0x144;
+            stringId = TEXT_PROMPT_CONTINUE;
         else if (flags & HINT_YES)
             stringId = TEXT_BOX_YES;
         else if (flags & HINT_OK)
@@ -397,27 +397,27 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
         else if (flags & HINT_CONTINUE_TO_LOBBY)
             stringId = TEXT_CONTINUE_TO_LOBBY;
         else if (flags & HINT_CREATE_GAME)
-            stringId = 0xC3D;           // "Create Game"
+            stringId = TEXT_PROMPT_CREATE_GAME;
         else if (flags & HINT_NEXT_ROUND)
-            stringId = 0xBF6;           // "Next Round"
+            stringId = TEXT_PROMPT_NEXT_ROUND;
         else if (flags & HINT_OPTIMATCH)
-            stringId = 0xC4D;           // "OptiMatch"
+            stringId = TEXT_PROMPT_OPTIMATCH;
         PromptsAddHint(this,stringId, 1, -1.0f);
     }
     // slot 2, the START button
     if (m_prompts & (HINT_RESUME | HINT_START_GAME)) {
         float place = -1.0f;
         if (m_prompts & HINT_START_GAME)
-            stringId = 0x396;
+            stringId = TEXT_PROMPT_START_GAME;
         else if (m_prompts & HINT_RESUME) {
             place = krResumePlace;
-            stringId = 0x145;
+            stringId = TEXT_PROMPT_RESUME;
         }
         PromptsAddHint(this,stringId, 2, place);
     }
     // the prompts above the bar, and "Color" and "CHANGE VOICE OUTPUT" in it
     if (m_prompts & HINT_COLOUR)
-        PromptsAddHint(this,0x986, 6, -1.0f);
+        PromptsAddHint(this, TEXT_PROMPT_COLOR, 6, -1.0f);
     if (m_prompts & 0x200)
         CreateTalkPrompt(0);
     if (m_prompts & 0x400000)
@@ -432,30 +432,30 @@ bool CB3PromptsComponent::Prepare(unsigned __int64 promptFlags, int arrows)
         BuildPlayOrderPrompt(this, (m_prompts & HINT_PLAYS_RANDOMLY) == HINT_PLAYS_RANDOMLY);
     // the other slots of the bar
     if (m_prompts & HINT_PROFILE) {
-        stringId = 0x143;
+        stringId = TEXT_PROMPT_PROFILE;
         PromptsAddHint(this,stringId, 3, -1.0f);
     }
     if (m_prompts & (HINT_FRIENDS | HINT_OPTIONS)) {
         if (m_prompts & HINT_FRIENDS)
-            stringId = 0x13;
+            stringId = TEXT_PROMPT_FRIENDS;
         else if (m_prompts & HINT_OPTIONS)
-            stringId = 0xBF0;           // "Options"
+            stringId = TEXT_PROMPT_OPTIONS;
         PromptsAddHint(this,stringId, 4, -1.0f);
     }
     if (m_prompts & HINT_DELETE)
-        PromptsAddHint(this,0x411, 4, -1.0f);
+        PromptsAddHint(this, TEXT_PROMPT_DELETE, 4, -1.0f);
     if (m_prompts & HINT_CHANGE)
         PromptsFlagBox(this, TEXT_PROMPT_CHANGE,(m_prompts & HINT_CHANGE_NAMES) != 0);
     if (m_prompts & HINT_CHANGE_NAMES)
-        PromptsAddHint(this,0x9CF, 7, -1.0f);       // "Change Names"
+        PromptsAddHint(this, TEXT_PROMPT_CHANGE_NAMES, 7, -1.0f);
     if (m_prompts & HINT_APPEAR_OFFLINE)
-        PromptsAddHint(this,0x28, 9, -1.0f);        // "Appear Offline"
+        PromptsAddHint(this, TEXT_PROMPT_APPEAR_OFFLINE, 9, -1.0f);
     if (m_prompts & HINT_APPEAR_ONLINE)
-        PromptsAddHint(this,0x29, 9, -1.0f);        // "Appear Online"
+        PromptsAddHint(this, TEXT_PROMPT_APPEAR_ONLINE, 9, -1.0f);
     if (m_prompts & HINT_SEARCH)
-        PromptsAddHint(this,0x20, 10, -1.0f);       // "Search"
+        PromptsAddHint(this, TEXT_PROMPT_SEARCH, 10, -1.0f);
     if (m_prompts & HINT_DRIVER_DETAILS)
-        PromptsAddHint(this,0xBE2, 9, -1.0f);       // "Driver Details"
+        PromptsAddHint(this, TEXT_PROMPT_DRIVER_DETAILS, 9, -1.0f);
     // what is there already makes no sound
     m_messageCued = g_buddyClient.HasMessages() ? true : false;
     m_inviteCued = g_buddyClient.HasGameInvites() ? true : false;

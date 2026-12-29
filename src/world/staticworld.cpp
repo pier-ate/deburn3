@@ -31,8 +31,8 @@ void CStaticWorld::Relocate()
     int base = (int) this;
     int i_1;
     {
-        if (data10)
-            data10 += base;
+        if (movingInstances)
+            movingInstances += base;
         {
             char **tmp3;
             if (instances) {

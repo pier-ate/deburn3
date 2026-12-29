@@ -333,7 +333,7 @@ bool CB3FrontEnd::Prepare()
         g_netSession.ClearAllPlayers();
     ((CStateMachine *)&g_menuFlow)->SetState(*(CgsID *)d->m_firstMenuState, 0);
     CStageBase::Prepare();
-    g_frameTimerMode = 1;
+    g_frameTimerMode = TIMERMODE_CATCH_UP;
     g_halfRateRequest = false;
     if (!g_rsQueuedTab[D3DRS_PRESENTATIONINTERVAL]) {       // a picture every refresh, a late one at once
         g_rsQueuedTab[D3DRS_PRESENTATIONINTERVAL] = 1;

@@ -78,7 +78,7 @@ bool CB3MyBurnoutSettingsGameplayPage::Prepare()
     if (type != OPTION_ACTION && type != OPTION_YES_NO)
         g_widgetMgr.m_vOptionsSelect.SetItem(ROW_IMPACT_TIME, (int)(*(char *)&g_autoImpactTime != 0), krValueColumnX[type]);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_GAMEPLAY]);    // +0x25F4
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_CANCEL | HINT_CONFIRM | HINT_CHANGE, PADARROW_ALL);
     g_widgetMgr.m_promptBar.Refresh();
     return true;

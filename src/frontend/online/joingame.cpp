@@ -128,7 +128,7 @@ bool CB3OnlineJoinGamePage::Prepare(const char *gameName, int roomId, const char
     m_joiningText = text;
     // The heading and the text "retrieving games".
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_ACTIVE_RACES]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_FRIENDS, 0);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_onScreenKeyboard.Prepare();

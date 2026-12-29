@@ -100,7 +100,7 @@ bool PrepareVideosPage(CB3MyBurnoutExtrasPage *screen)
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &screen->m_list, items, false,
                               krMenuTotalWidth, false);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_EXTRAS]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     return true;

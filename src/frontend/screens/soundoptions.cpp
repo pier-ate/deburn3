@@ -143,7 +143,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool paused)
         fader.m_loadingShown = g_frontEndShared.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
-        fader.m_style = 7;
+        fader.m_style = CB3BackgroundComponent::STYLE_NOTHING;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
@@ -155,7 +155,7 @@ bool CB3MyBurnoutSettingsAudioPage::Prepare(bool paused)
     case MODE_SETTINGS:
         hints = HINT_CANCEL | HINT_CONFIRM | HINT_CHANGE;
         g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_AUDIO]);
-        g_widgetMgr.m_background.Open(0);
+        g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         g_sfx.StartSpeakerTest();
         break;
     }

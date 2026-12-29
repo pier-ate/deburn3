@@ -101,7 +101,7 @@ bool __stdcall PrepareRewardsPage(CB3MyBurnoutRewardsPage *list)
     view->m_08 = -1;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &view->m_list, firstItem, false, krScreenWidth, false);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_REWARDS]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     const unsigned short *helpText = g_textBank->strings[TEXT_HELP_REWARDS];

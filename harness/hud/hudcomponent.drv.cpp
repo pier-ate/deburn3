@@ -53,7 +53,7 @@ void CTestWidget::Update(float dt) { m_pad[0]++; }
 bool CTestWidget::Init(int player, int anchor, int flags)
 {
     CB3HUDComponent::Init(1, player, 4, 1, anchor, flags);
-    if (m_owner->layoutMode == 2)
+    if (m_owner->numViews == 2)
         m_root->size = CVec2(0.75f, 0.75f);
     AdjustScalingForSplitScreen();
     return true;

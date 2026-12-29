@@ -138,7 +138,7 @@ bool CB3CrashNavPage::Prepare(int region, int mode, int location)
     m_regionMenuShown = false;
     m_textBlank = false;
     g_mapBackgroundPending = false;
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     for (int i = 0; i < 3; i++) {
         bool locked = !IsRegionAvailable(i);
         bool hasContent = RegionHasNewEvent(true, profile, i) || RegionHasNewEvent(false, profile, i);
@@ -219,8 +219,8 @@ static __forceinline void FeFaderBegin(CB3BackgroundComponent *w, char style)
 // (g_widgetMgr.m_satNav), and the events of the chosen place, a crash junction or a race track.
 // Each page answers accept, back, the directions and Y, which leaves the map for the driver details.
 // Each page also tells the music player what is shown, for the DJ (EDjMenuMode, audio/musicplayerdata.h): g_soundMgr.m_djMenuMode
-// becomes DJMENU_MAP_1 (globe), DJMENU_MAP_2 (map) or DJMENU_EVENT (events). He talks only with the last of them. The globe and
-// the map clear g_soundMgr.m_djDone, so that he talks about the next track.
+// becomes DJMENU_GLOBE, DJMENU_MAP or DJMENU_EVENT. He talks only with the last of them. The globe and the map clear
+// g_soundMgr.m_djDone, so that he talks about the next track.
 void CB3CrashNavPage::Update()
 {
     // g_soundMgr.m_djMenuMode is 0x411BE4, m_djDone 0x411C15.
@@ -231,11 +231,11 @@ void CB3CrashNavPage::Update()
     m_region = g_widgetMgr.m_globe.m_region;
     switch (m_page) {
     case PAGE_GLOBE:
-        if (g_mapBackgroundPending && g_widgetMgr.m_background.Open(0))
+        if (g_mapBackgroundPending && g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE))
             g_mapBackgroundPending = false;
-        if (g_soundMgr.m_djMenuMode != DJMENU_MAP_1) {
+        if (g_soundMgr.m_djMenuMode != DJMENU_GLOBE) {
             g_soundMgr.m_djDone = 0;
-            g_soundMgr.m_djMenuMode = DJMENU_MAP_1;
+            g_soundMgr.m_djMenuMode = DJMENU_GLOBE;
         }
         // The globe has arrived: the list of regions opens. It has come near: the map of the region opens.
         switch (g_widgetMgr.m_globe.m_state) {
@@ -327,13 +327,13 @@ void CB3CrashNavPage::Update()
         // The background and the music of the page; it waits until the map is there and its cursor stands still.
         if (g_mapBackgroundPending) {
             FeFaderBegin(&g_widgetMgr.m_background, CB3BackgroundComponent::STYLE_PATTERN);
-            g_widgetMgr.m_background.Start(0);
+            g_widgetMgr.m_background.Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
             g_widgetMgr.m_background.LayPattern();
             g_mapBackgroundPending = false;
         }
-        if (g_soundMgr.m_djMenuMode != DJMENU_MAP_2) {
+        if (g_soundMgr.m_djMenuMode != DJMENU_MAP) {
             g_soundMgr.m_djDone = 0;
-            g_soundMgr.m_djMenuMode = DJMENU_MAP_2;
+            g_soundMgr.m_djMenuMode = DJMENU_MAP;
         }
         {
             int picker = *(signed char *)&g_widgetMgr.m_satNav.m_viewState;

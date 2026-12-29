@@ -84,7 +84,7 @@ bool CB3OnlineCompCrashLogic::Prepare()
     m_messageDelivered = false;
     m_state = MODE_STATE_LAUNCH;
     RwXbSetRenderState(0x7F, 0x80000001);       // D3DRS_PRESENTATIONINTERVAL: wait for the refresh, but show a late picture at once
-    g_frameTimerMode = 2;                       // TIMERMODE_KEEP_TIME (cg1/frametimer.h)
+    g_frameTimerMode = TIMERMODE_KEEP_TIME;
     g_crashSceneActive = true;
     m_resultsSent = false;
     CStateMachine &flow = g_playerFlows[0];
@@ -253,7 +253,7 @@ void COnlineJointCrashMode::Release()
 {
     m_state = 0;
     RwXbSetRenderState(0x7F, 0x80000001);
-    g_frameTimerMode = 1;       // TIMERMODE_CATCH_UP (cg1/frametimer.h)
+    g_frameTimerMode = TIMERMODE_CATCH_UP;
     g_raceClockHeld = false;
     if (!g_waitsForTrack && !g_raceClock.m_running) {
         g_raceClock.Update();

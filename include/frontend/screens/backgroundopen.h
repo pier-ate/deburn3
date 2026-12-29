@@ -145,7 +145,7 @@ static __forceinline bool OpenBackground(CB3BackgroundComponent *w, int mode)
         // fall through
     case CB3BackgroundComponent::STYLE_PATTERN:
     default:
-        w->Start(0);
+        w->Start(CB3BackgroundComponent::STYLE_DARK_MOVIE);
         w->LayPattern();
         return true;
     case CB3BackgroundComponent::STYLE_NOTHING:

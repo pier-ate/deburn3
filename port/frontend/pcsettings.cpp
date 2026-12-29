@@ -443,7 +443,7 @@ void CPcSettingsScreen::Open(int page, int cursor)
         fader.m_loadingShown = g_frontEndShared.m_loading;
         fader.m_active = true;
         fader.m_0B = false;
-        fader.m_style = 7;
+        fader.m_style = CB3BackgroundComponent::STYLE_NOTHING;
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
@@ -456,7 +456,7 @@ void CPcSettingsScreen::Open(int page, int cursor)
         g_frontEndShared.m_screen = &g_screenMgr.m_myBurnoutSettingsGameplay;
         g_widgetMgr.m_heading.SetText(0xE, m_caption);
         g_frontEndShared.m_screen = self;
-        g_widgetMgr.m_background.Open(0);
+        g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     }
     // the prompts: Cancel / Change / Confirm on a category page, as GAMEPLAY and AUDIO; Back / Change / Select on the
     // top and keyboard pages (B goes back, A picks a row), as the SETTINGS menu
@@ -592,7 +592,7 @@ void CPcSettingsScreen::Leave(int code, bool accept)
 
 void CPcSettingsScreen::Update()
 {
-    if (g_frontEndShared.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (m_page == PAGE_DISPLAY && m_fullscreenShown != PortSettingsGet().fullscreen) {
         m_fullscreenShown = PortSettingsGet().fullscreen;   // F11 toggled it while the page is open
@@ -643,7 +643,7 @@ void CPcSettingsScreen::Update()
         g_frontEndShared.m_result = 6;
         g_frontEndShared.m_startFlag = true;
         g_frontEndShared.m_timer = g_feFadeDuration;
-        g_frontEndShared.m_phase = 4;
+        g_frontEndShared.m_phase = CFrontEndShared::PHASE_BACK;
         PlayFeBackSound();
         return;
     }

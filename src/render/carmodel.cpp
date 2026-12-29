@@ -248,7 +248,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
             SetRenderStateInline(D3DRS_CULLMODE, D3DCULL_CW);
 #endif
         if (damage->deformed)
-            SkinnedDraw(&M, 8, state, (car->visible == 1) ? 2 : 0, lo->body, 1.0f, 0xFF, lampsOn, damage->partResult);
+            SkinnedDraw(&M, 8, state, (car->visible == SPHERETEST_CROSSING) ? 2 : 0, lo->body, 1.0f, 0xFF, lampsOn, damage->partResult);
         else
             Mvp_DrawParts(&M, &lo->set60, state, car->visible, 0x3FF, lampsOn);
     }
@@ -290,7 +290,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
             int pass;
             switch ((signed char)damage->partState[idx]) {
             case PART_FLYING:           // came off and lies about: drawn even where the car itself is out of the view
-                pass = 1;
+                pass = SPHERETEST_CROSSING;
                 break;
             case PART_GONE:
                 continue;
@@ -302,7 +302,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
             if (!pass)
                 continue;
             if (damage->partFlags[idx])
-                SkinnedDraw(&parts[idx], 2, state, (pass == 1) ? 2 : 0, sets->panels[idx], 1.0f, 0x3FF, lampsOn,
+                SkinnedDraw(&parts[idx], 2, state, (pass == SPHERETEST_CROSSING) ? 2 : 0, sets->panels[idx], 1.0f, 0x3FF, lampsOn,
                             ((const SMatrixPair *)damage->partPairA)[idx].m);
             else
                 Mvp_DrawParts(&parts[idx], sets->panels[idx], state, pass, 0x3FF, lampsOn);
@@ -311,7 +311,7 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
         if (car->visible) {
             M = T;
             if (damage->deformed)
-                SkinnedDraw(&M, 8, state, (car->visible == 1) ? 2 : 0, lo->body, 1.0f, 0x300, lampsOn, damage->partResult);
+                SkinnedDraw(&M, 8, state, (car->visible == SPHERETEST_CROSSING) ? 2 : 0, lo->body, 1.0f, 0x300, lampsOn, damage->partResult);
             else
                 Mvp_DrawParts(&M, lo->body, state, car->visible, 0x300, lampsOn);
         }
@@ -323,8 +323,8 @@ void __stdcall DrawModelAtLod(SModelDrawState *state, SCarDefinition *car, SCarD
         int pass = car->visible;
         CMatrix W;
         W = damage->wheelMatrix[i];
-        if (damage->wheelState[i] == 3)
-            pass = 1;
+        if (damage->wheelState[i] == PART_FLYING)
+            pass = SPHERETEST_CROSSING;
         else
             W = MatMul(W, M);
         const float *spin = &damage->wheelSpinRate[i];

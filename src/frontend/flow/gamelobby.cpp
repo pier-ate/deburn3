@@ -156,7 +156,7 @@ void CB3OnlineLobbyState::OnMessage(int msg, int a, int b, int c)
             st->HandleResult(b);
             break;
         case CB3OnlineLobbyState::SCREEN_GAME_OPTIONS:
-            st->ApplyResult(b);
+            st->ApplyOptionsResult(b);
             break;
         case CB3OnlineLobbyState::SCREEN_MESSAGE:
             LobbyFlowBackToLobby(b);
@@ -383,7 +383,7 @@ void CB3OnlineLobbyState::HandleResult(int result)
 // FUNCTION: 0x0006dd70
 // The game options screen has ended: accept takes the changed settings over, back reads the player's parameters again; both then
 // open the lobby screen.
-void CB3OnlineLobbyState::ApplyResult(int result)
+void CB3OnlineLobbyState::ApplyOptionsResult(int result)
 {
     CB3OnlineLobbyPage *scr = LobbyScreen();
     if (result >= 0) {

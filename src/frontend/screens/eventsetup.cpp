@@ -231,7 +231,7 @@ bool CB3SingleEventGameOptionsPage::Start(int mode)
         ShowRaceMenu(0);
         break;
     }
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     m_state = STATE_MENU;

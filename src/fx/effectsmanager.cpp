@@ -178,10 +178,7 @@ inline void *operator new(size_t, void *p, int) throw() { return p; }
 inline void operator delete(void *, void *, int) throw() {}
 #include "render/scrapes.h"
 #include "vehicle/surfacetypes.h"
-#include "fx/fxtypes.h"                 // JOLTTYPE_
-
-// The kinds of skid mark (render/skids.h: an index of g_skidTypes).
-enum ESkidKind { SKIDKIND_ROAD = 1, SKIDKIND_DIRT = 2, SKIDKIND_SNOW = 3 };
+#include "fx/fxtypes.h"
 
 // Scrape and skid marks must be added through these two wrappers, not by calling AddPoint directly.
 static __forceinline void FxScrapeAddPoint(CScrapeEmitter *e, CScrapeMgr *mgr, const CVec4 &pos, const CVec4 &normal,

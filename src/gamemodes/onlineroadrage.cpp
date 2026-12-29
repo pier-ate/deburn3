@@ -112,7 +112,7 @@ static inline CB3StageLogic *SessionMode()
 bool CB3OnlineRoadRageRaceLogic::Prepare()
 {
     m_state = MODE_STATE_LAUNCH;
-    g_frameTimerMode = 2;
+    g_frameTimerMode = TIMERMODE_KEEP_TIME;
     for (int i = 0; i < 6; i++)
         m_carHealth[i] = kHundred;
     m_numPursuersPlaced = 0;

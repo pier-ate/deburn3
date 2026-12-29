@@ -50,7 +50,7 @@ bool CB3OnlineCrashRecordsMenuPage::Activate(CgsID crashEvent)
     else
         text = TEXT_LOBBY_INVALID_GAME_ID;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[text]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     m_list.pos = 0;

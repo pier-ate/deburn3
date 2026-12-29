@@ -77,7 +77,7 @@ bool __stdcall OpenDetail(CB3MyBurnoutRecordsPage *screen, int kind, int region)
 {
     SetCurrentScreen(screen);
     int arrows = PADARROW_LEFT_RIGHT;
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_hSelect.Init(kind, region, 0);
     screen->m_kind = kind;
@@ -236,7 +236,7 @@ bool CB3MyBurnoutRewardsCarPage::Show()
     g_widgetMgr.m_background.m_loadingShown = g_frontEndShared.m_loading;
     g_widgetMgr.m_background.m_active = true;
     g_widgetMgr.m_background.m_0B = false;
-    g_widgetMgr.m_background.m_style = 0xB;
+    g_widgetMgr.m_background.m_style = CB3BackgroundComponent::STYLE_BARS;
     g_widgetMgr.m_background.m_fade = -1.0f;
     g_widgetMgr.m_background.m_fadeTime = -1.0f;
     g_widgetMgr.m_background.m_68 = false;

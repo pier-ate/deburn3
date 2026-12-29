@@ -83,9 +83,9 @@ struct CFeTallySprite : CFeSpriteDef
 // CB3AftermathComponent::m_root and m_rowNodes, so the component cannot hold it as a member without giving up those two.
 struct CFeTallyObj                      // 0x6C bytes
 {
-    CFeSpritePool   *m_dict;               // +0x00 where the sprites come from (g_frontEndShared.m_spritePool)
-    int           m_layerA;             // +0x04 the texts' layer (the widget's + 1)
-    int           m_layerB;             // +0x08 the icons' layer (the widget's)
+    CFeSpritePool *m_pool;              // +0x00 where the sprites come from (g_frontEndShared.m_spritePool)
+    int           m_textLayer;          // +0x04 of the texts and the banner (the widget's + 1)
+    int           m_iconLayer;          // +0x08 of the icons (the widget's)
     void         *m_bannerText;                 // +0x0C the banner's sprite
     CFeSpriteDef *m_textSprites[2];          // +0x10 of player 1, or in the middle; of player 2
     CFeSpriteDef *m_icons[2];           // +0x18 likewise
@@ -104,7 +104,7 @@ struct CFeTallyObj                      // 0x6C bytes
     char          m_pad64[0x6c - 0x64];
 
     // `parent`: a node (CGt2dFrame *). `second`: the text in its bright form.
-    void Init(CFeSpritePool *dict, int layerA, int layerB);        // 0xB79A0 (this=EAX, ret 0xC)
+    void Init(CFeSpritePool *pool, int textLayer, int iconLayer);       // 0xB79A0 (this=EAX, ret 0xC)
     void FreeTexts();                                         // 0xB8360 (this=ECX)
     void ShowCentre(int parent, bool second, const wchar_t *text);      // 0xB84C0
     void ShowLeft(int parent, bool second, const wchar_t *text);       // 0xB8550

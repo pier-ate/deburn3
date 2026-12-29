@@ -12,9 +12,10 @@ assert n.name_id("SELECT") == 0xB701A7E2A9E00000 and n.id_name(0x53706B33CF00000
 assert n.id_name(n.name_id("S_PCINGAME__")) == "S_PCINGAME__"
 
 NAMES = n.constants(["enum { TEXT_A = 0x100, TEXT_B, /* no */ TEXT_LOW = 0x15 };\nenum EPhase { PHASE_START, PHASE_END, PHASE_FADE_IN };  // x\n#define SOUND_SELECT 0xB701A7E2A9E00000ui64\n",
-                     "const unsigned __int64 kMenuStateGame = 0x94413EDB6B01A028ui64;   // y\nenum { DRIVERKIND_NONE, DRIVERKIND_LOCAL };\nenum { ONLINETYPE_RACE, ONLINETYPE_X = 5, OTHER = 7 };"])
+                     "const unsigned __int64 kMenuStateGame = 0x94413EDB6B01A028ui64;   // y\nenum { DRIVERKIND_NONE, DRIVERKIND_LOCAL };\nenum { ONLINETYPE_RACE, ONLINETYPE_X = 5, OTHER = 7 };\nenum { STYLE_DARK, STYLE_CLEAR };"])
 assert NAMES == {"TEXT_A": 0x100, "TEXT_B": 0x101, "TEXT_LOW": 0x15, "PHASE_START": 0, "PHASE_END": 1, "PHASE_FADE_IN": 2, "SOUND_SELECT": 0xB701A7E2A9E00000,
-                 "kMenuStateGame": 0x94413EDB6B01A028, "DRIVERKIND_NONE": 0, "DRIVERKIND_LOCAL": 1, "ONLINETYPE_RACE": 0, "ONLINETYPE_X": 5}
+                 "kMenuStateGame": 0x94413EDB6B01A028, "DRIVERKIND_NONE": 0, "DRIVERKIND_LOCAL": 1, "ONLINETYPE_RACE": 0, "ONLINETYPE_X": 5,
+                 "STYLE_DARK": 0, "STYLE_CLEAR": 1}
 L = n.Lists(NAMES)
 
 
@@ -55,13 +56,24 @@ assert n.rewrite("c->m_driverKind = 1;", L, lambda h: None if h == "vehicle/driv
 assert n.rewrite("c->m_driverKind = 1; c->m_driverKind = 1;", L, lambda h: 20)[0] == "c->m_driverKind = 1; c->m_driverKind = DRIVERKIND_LOCAL;"        # the #include stands between
 assert n.early("x = TEXT_A;", NAMES, lambda h: 20) == ["TEXT_A"] and not n.early("x = TEXT_A;  // y", NAMES, lambda h: 0)
 
+# the background: only what is a CB3BackgroundComponent, and only as far as its name reaches
+B = "CB3BackgroundComponent::"
+new("g_widgetMgr.m_background.Open(0); g_widgetMgr.m_credits.Open(0); g_widgetMgr.m_background.Start(1); g.m_background.OpenBox(1); g.m_background.Open(1.0f);",
+    "g_widgetMgr.m_background.Open(%sSTYLE_DARK); g_widgetMgr.m_credits.Open(0); g_widgetMgr.m_background.Start(%sSTYLE_CLEAR); g.m_background.OpenBox(1); g.m_background.Open(1.0f);" % (B, B))
+new("void F()\n{\n    if (x) {\n        CB3BackgroundComponent *w = &g.m_background;\n        w->m_style = 1;\n        w->Start(0);\n    }\n    w->Start(0);\n}\nvoid G(CFeWidget *w)\n{\n    w->Start(0);\n}\n",
+    "void F()\n{\n    if (x) {\n        CB3BackgroundComponent *w = &g.m_background;\n        w->m_style = %sSTYLE_CLEAR;\n        w->Start(%sSTYLE_DARK);\n    }\n    w->Start(0);\n}\nvoid G(CFeWidget *w)\n{\n    w->Start(0);\n}\n" % (B, B))
+new("int FeFaderBegin(CB3BackgroundComponent *w, char style)\n{\n    w->Open(1);\n}\nx = FeFaderBegin(&g.m_background, 0); y = Other(&g.m_background, 0); w->Open(1);",
+    "int FeFaderBegin(CB3BackgroundComponent *w, char style)\n{\n    w->Open(%sSTYLE_CLEAR);\n}\nx = FeFaderBegin(&g.m_background, %sSTYLE_DARK); y = Other(&g.m_background, 0); w->Open(1);" % (B, B))
+assert n.same("w->Open(1);", "w->Open(COther::STYLE_CLEAR);", NAMES), "another class's name is not taken for this one's"
+
 # the proof sees another number, another name, another comment
 assert n.same("b->strings[0x100];", "b->strings[TEXT_B];", NAMES)
 assert n.same("a = 1;  // x", "a = 1;  // y", NAMES) and n.same("a = 1;", "a = 1; b;", NAMES) and n.same("x[0x10 / 4]", "x[4]", NAMES)
 assert n.same("a = 010;", "a = 8;", NAMES) is None
 
 # the shared lists themselves: no number twice, no name of a sound that its id does not spell
-real = n.constants(n.read(os.path.join("include", h)) for h in n.HEADERS)
+real = n.constants(n.read_lists())
+assert sorted(v for k, v in real.items() if k.startswith("STYLE_")) == list(range(12)), "the styles of the background, not those of the chat window"
 texts = [v for k, v in real.items() if k.startswith("TEXT_")]
 assert len(texts) == len(set(texts)) and texts == sorted(texts) and max(texts) == 0xF90, "TEXT_ out of order or doubled"
 for k, v in real.items():

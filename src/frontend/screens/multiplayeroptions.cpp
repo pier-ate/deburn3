@@ -79,7 +79,7 @@ bool CB3PartyCrashSetupPage::Activate()
 
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_PARTY_CRASH]);
     LayoutRows(ROW_PARTY_TYPE);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CONTINUE | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     m_state = STATE_MENU;

@@ -29,8 +29,15 @@ enum EMarkBlend
     MARKBLEND_SUBTRACT = 3
 };
 
-// One skid type (table at 0x003E7BC8, 0x50 bytes each, all named "fxskid"). 1 is the usual mark, 2 the one in dirt, 3 the one in
-// snow; nothing asks for 0, and 4 is empty.
+// The skid types that are used, the index of g_skidTypes. Nothing asks for 0, and 4 is empty.
+enum ESkidKind
+{
+    SKIDKIND_ROAD = 1,                  // the usual mark
+    SKIDKIND_DIRT = 2,
+    SKIDKIND_SNOW = 3
+};
+
+// One skid type (table at 0x003E7BC8, 0x50 bytes each, all named "fxskid").
 struct CSkidType
 {
     char  texName[0x20];        // +0x00

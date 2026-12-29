@@ -7,10 +7,6 @@ struct CNetSession;
 // The multiplier pickups a player took in a crash (CB3CrashScore::m_multiplierPickups).
 enum EMultiplierPickup { MULTIPLIER_HEARTBREAKER = 0, MULTIPLIER_1 = 1, MULTIPLIER_2 = 2 };
 
-// The "jolt type (0=samll,1=large)" of the tuning values g_rumble..JoltType..: which of the controller's two motors a jolt is for
-// (CInput::Jolt 0x17EC0).
-enum EJoltType { JOLTTYPE_SMALL = 0, JOLTTYPE_LARGE = 1 };
-
 #include "fx/breakerstate.h"            // CB3CrashScore: the count of a crash event
 #include "core/inobject.h"
 #define g_crashScore IN_OBJECT(g_world, 0x12b260, CB3CrashScore *)  // 0x00739C60
@@ -252,11 +248,11 @@ typedef char CheckOffset_SFxCar[offsetof(SFxCar, m_trafficKind) == 0x2420 ? 1 : 
 
 // The contacts between two entities in this frame, records of 0x30 bytes: CCollidingPair (audio/trackaudio.h). The table begins at
 // 0x731FA0 (g_fxCollidingPairs, src/fx/effectsmanager.cpp); the two views here begin inside a record. SFxContactRec, for
-// CB3CrashAnalyser::ApplyContacts 0x1643B0, begins at its +0x20 (0x731FC0): m_stamp is no stamp but the bits of the float
+// CB3CrashAnalyser::ApplyContacts 0x1643B0, begins at its +0x20 (0x731FC0): m_impulse is an int with the bits of the float
 // CCollidingPair::m_impulse, how hard the hit was. The two entity pointers must be single members there. SFxContact, for
 // FxContactsAddAll 0x17AAC0, begins at the pointers, +0x24 (0x731FC4).
 struct SFxEnt { unsigned char type; char pad[0xb]; char *owner; };   // owner at +0xC
-struct SFxContactRec { int m_stamp; SFxEnt *e0, *e1; bool active; char pad[0x30 - 0x0D]; };
+struct SFxContactRec { int m_impulse; SFxEnt *e0, *e1; bool active; char pad[0x30 - 0x0D]; };
 #define g_fxContactTable IN_OBJECT(g_world, 0x1235c0, SFxContactRec (*)[])  // 0x00731FC0
 // One record seen from its two pointers (each view record ends with the next record's m_impulse).
 struct SFxContact { SFxEnt *e[2]; bool active; char pad[0x30 - 9]; };

@@ -76,6 +76,7 @@ struct SCameraFrame
 
 #include "cg1/frustum.h"
 #include "world/environment.h"
+#include "world/staticworld.h"          // GARAGELISTS_
 
 #include "game/racers.h"
 #include "vehicle/vehiclesim.h"
@@ -549,9 +550,9 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
         XGMatrixTranspose((XGMATRIX *)gm->m_viewProjTransposed, (XGMATRIX *)gm->m_viewProjMatrix);
         BuildTexProjMatrix((CMatrix *)gm->probe.camera, gmObj, (CMatrix *)gm->m_texProjMatrix);
         D3DDevice_Clear(0, NULL, D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL | D3DCLEAR_TARGET_A, 0, 1.0f, 0);
-        DrawTrackMeshLists(&g_meshRenderer, 0);
-        DrawTrackMeshLists(&g_meshRenderer, 1);
-        DrawTrackMeshLists(&g_meshRenderer, 2);
+        DrawTrackMeshLists(&g_meshRenderer, GARAGELISTS_BEFORE_CAR);
+        DrawTrackMeshLists(&g_meshRenderer, GARAGELISTS_AFTER_CAR);
+        DrawTrackMeshLists(&g_meshRenderer, GARAGELISTS_LAST);
         if (g_environment.m_loaded) {
             float c[4];
             c[0] = 0.5f;

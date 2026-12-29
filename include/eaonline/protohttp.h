@@ -4,6 +4,8 @@
 #ifndef EAONLINE_PROTOHTTP_H
 #define EAONLINE_PROTOHTTP_H
 
+#include "eaonline/sharedvalues.h"      // HTTPMODE_
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -19,15 +21,6 @@ enum
     HTTPSTATE_BODY = 5,             // reads its body
     HTTPSTATE_DONE = 6,
     HTTPSTATE_FAILED = 7
-};
-
-// what a request wants (ProtoHttpT::iMode)
-enum
-{
-    HTTPMODE_HEADER = 1,            // only the header
-    HTTPMODE_HEADER_AND_BODY = 2,
-    HTTPMODE_BODY = 3,              // any other value does the same
-    HTTPMODE_BODY_CUT = 4           // the body; what the buffer has no room for is thrown away
 };
 
 typedef struct ProtoHttpT

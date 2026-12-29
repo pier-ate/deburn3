@@ -173,7 +173,7 @@ bool CB3OnlineLobbyPage::Open(int arg)
     m_optionsText = text;
     m_allCarsAllowed = false;
     m_listBuilt = false;
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_helpBar.Prepare();
     LayoutScreen();

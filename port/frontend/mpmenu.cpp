@@ -134,8 +134,8 @@ void OpenMergedMainMenu()
     v->list.pos = (unsigned short)pos;
     v->list.count = kMergedRows;
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, v->items, false, 480.0f, false);
-    g_widgetMgr.m_heading.SetText(4, g_textBank->strings[0x324 / 4]);
-    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_heading.SetText(4, g_textBank->strings[TEXT_SELECT_OPTION]);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
     g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)v->help, 80.0f, &v->list, 0);
     g_widgetMgr.m_prompts.Prepare(0x104, 3);
     g_widgetMgr.m_promptBar.Refresh();
@@ -177,16 +177,16 @@ void CMpChoiceScreen::Open(int cursor)
         m_items[i].disabled = false;     // (set = greyed)
         m_items[i].isNew = false;
     }
-    m_help[CHOICE_LOCAL] = g_textBank->strings[0x358 / 4];       // RACE OR CRASH AGAINST ANOTHER PLAYER
-    m_help[CHOICE_ONLINE] = g_textBank->strings[0x35C / 4];      // PLAY BURNOUT 3 ONLINE
+    m_help[CHOICE_LOCAL] = g_textBank->strings[TEXT_HELP_MULTIPLAYER];       // RACE OR CRASH AGAINST ANOTHER PLAYER
+    m_help[CHOICE_ONLINE] = g_textBank->strings[TEXT_HELP_ONLINE];      // PLAY BURNOUT 3 ONLINE
     g_widgetMgr.m_vSelect.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, 480.0f, false);
     // the heading as the game's multiplayer screens draw it: style 0xE, whose left-hand logo FeTitleMenuNameId
     // 0xC8710 picks by the current screen (4 = MULTIPLAYER for g_screenMgr+0x2A08, 0x55BD98): asked as that screen
     void *self = g_frontEndShared.m_screen;
     g_frontEndShared.m_screen = (char *)&g_screenMgr + 0x2A08;
-    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[0x324 / 4]);    // SELECT OPTION
+    g_widgetMgr.m_heading.SetText(0xE, g_textBank->strings[TEXT_SELECT_OPTION]);    // SELECT OPTION
     g_frontEndShared.m_screen = self;
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_helpBar.SetHelp((const CFeHelpText *)m_help, 80.0f, &m_list, 0);
     g_widgetMgr.m_prompts.Prepare(0x105, 3);                            // Back / Select
     g_widgetMgr.m_promptBar.Refresh();
@@ -212,7 +212,7 @@ void CMpChoiceScreen::Leave(int code, bool accept)
 // As the main menu's Update 0x782C0 / UpdateMenu 0x78160 and the SETTINGS menu's Update 0x852B0
 void CMpChoiceScreen::Update()
 {
-    if (g_frontEndShared.m_phase != 5)
+    if (g_frontEndShared.m_phase != CFrontEndShared::PHASE_SHOWN)
         return;
     if (m_state == 0) {
         // the notice box (CB3MainMenuPage::PollPrompt 0x780D0): dismissed -> on into the Xbox Live flow
@@ -226,7 +226,7 @@ void CMpChoiceScreen::Update()
             s_noticeDue = false;
             NoticeShown() = true;
             m_state = 0;
-            FeSetPrompt(2, g_textBank->strings[0x3E20 / 4], 15, false);
+            FeSetPrompt(2, g_textBank->strings[TEXT_EUROPEAN_PLAYERS_WARNING], 15, false);
             return;
         }
         Leave(0, true);

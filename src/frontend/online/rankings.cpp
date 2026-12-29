@@ -450,7 +450,7 @@ bool __stdcall PrepareRecordsDisplayPage(void *screen, int board, CgsID place)
         g_rankingsValueCaptionId = TEXT_RANKING_CRASH_TOTAL;
         break;
     }
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_SELECT | HINT_FRIENDS | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     page->BuildTable();

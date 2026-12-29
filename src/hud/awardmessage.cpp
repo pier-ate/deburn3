@@ -371,7 +371,7 @@ void __stdcall AwardMessageStart(int mode, CB3HUDPrimaryMessageHandler *icon, co
     } else {
         pivot.x = 0.5f;
         pivot.y = 0.0f;
-        maxWidth = (g_hudManager.layoutMode == 2 && g_graphicsManager.m_splitSideBySide) ? 256.0f : 512.0f;
+        maxWidth = (g_hudManager.numViews == 2 && g_graphicsManager.m_splitSideBySide) ? 256.0f : 512.0f;
     }
     switch (def->flags & AwardMessageDef::ICON_PLACE) {
     case AwardMessageDef::ICON_BEFORE_TITLE:

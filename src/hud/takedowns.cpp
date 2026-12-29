@@ -57,7 +57,7 @@ inline float UnplacedConstants116(float r) { return r * krTakedownNextRowGap + r
 bool CB3HUDTakedowns::Init(int player, int anchor, int flags, bool alt)
 {
     CB3HUDComponent::Init(2, player, 5, 1, anchor, flags);
-    if (m_owner->layoutMode == 2)
+    if (m_owner->numViews == 2)
         m_root->size = CVec2(0.75f, 0.75f);
 
     CHudView *view = &m_owner->players[m_player].view;

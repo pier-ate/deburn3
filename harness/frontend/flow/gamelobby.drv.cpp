@@ -353,7 +353,7 @@ CB3OnlineJoinGameState g_state144;
 CB3OnlineGameCreateState g_state1A8;
 extern "C" __declspec(dllexport) void HarnessEntry(int result)
 {
-    g_state.ApplyResult(result);
+    g_state.ApplyOptionsResult(result);
     LobbyFlowBackToLobby(result);
     g_state.PlayerScreenResult(result);
     g_state.ApplyCarResult(result);

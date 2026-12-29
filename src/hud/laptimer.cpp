@@ -40,7 +40,7 @@ inline float UnplacedConstants107(float r) { return r * krHudIconHeight + r * kr
 bool CB3HUDLapTimer::Init(int player, int anchor, int flags, bool compact)
 {
     CB3HUDComponent::Init(1, player, 4, 1, anchor, flags);
-    if (m_owner->layoutMode == 2)           // split screen
+    if (m_owner->numViews == 2)           // split screen
         m_root->size = CVec2(0.75f, 0.75f);
 
     CHudView *view = &m_owner->players[m_player].view;

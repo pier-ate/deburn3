@@ -574,7 +574,7 @@ public:
     };
 
     // The results of the lobby page and of the screens opened from it (src/frontend/flow/gamelobby.cpp).
-    void ApplyResult(int result);       // 0x6DD70 (this EDX, result EAX)
+    void ApplyOptionsResult(int result);       // 0x6DD70 (this EDX, result EAX)
     void PlayerScreenResult(int result);    // 0x6E060 (result EAX, this on the stack, ret 4)
     void PlayerScreenResult2(int result);   // also 0x6E060: does the same as PlayerScreenResult, but must stay a function of its own (OnMessage 0x6D4C0)
     void ShowLobbyCar();                // 0x6DE50 (this on the stack, ret 4): shows the lobby car pick for the game's class

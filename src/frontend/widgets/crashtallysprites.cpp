@@ -118,7 +118,7 @@ static __forceinline void TallySetParent(CFeTallyObj *t, int parent)
 {
     t->m_parent = parent;
     if (!t->m_bannerText)
-        t->m_bannerText = t->m_dict->Alloc(parent, t->m_layerA);
+        t->m_bannerText = t->m_pool->Alloc(parent, t->m_textLayer);
 }
 
 // The centre row shows `text` (TALLYMODE_POINTS).
@@ -427,9 +427,9 @@ static inline void SetVec2(CVec2 &dst, const CVec2 &v)
 }
 
 // FUNCTION: 0x000b79a0
-// Empties the tally: no sprites, nothing moving. `dict` and the two layers (texts, icons) are where its sprites come from.
+// Empties the tally: no sprites, nothing moving. `pool` and the two layers are where its sprites come from.
 // The two zeros must not become a named variable: that would change the stack frame.
-void CFeTallyObj::Init(CFeSpritePool *dict, int layerA, int layerB)
+void CFeTallyObj::Init(CFeSpritePool *pool, int textLayer, int iconLayer)
 {
     m_bannerText = 0;
     for (int i = 0; i < 2; i++) {
@@ -439,9 +439,9 @@ void CFeTallyObj::Init(CFeSpritePool *dict, int layerA, int layerB)
         m_turnedBright[i] = 0;
         m_turnedBack[i] = 0;
     }
-    m_dict = dict;
-    m_layerA = layerA;
-    m_layerB = layerB;
+    m_pool = pool;
+    m_textLayer = textLayer;
+    m_iconLayer = iconLayer;
     for (int j = 0; j < 2; j++) {
         SetVec2(m_textRest[0][j], CVec2(0.0f, 0.0f));
         SetVec2(m_textRest[1][j], CVec2(0.0f, 0.0f));
@@ -649,7 +649,7 @@ void CFeTally::Update(float dt)
                 icon->pos = newCentre - icon->size * CVec2(0.5f, 0.0f);
                 t->m_pairMeeting = 0;
                 if (t->m_icons[1])
-                    FreeTallySprite(t->m_dict, t->m_layerB, t->m_icons[1]);
+                    FreeTallySprite(t->m_pool, t->m_iconLayer, t->m_icons[1]);
             } else {
                 CVec2 newCentre(centre.x + 120.0f / (0.8f / dt), centre.y);
                 icon->pos = newCentre - icon->size * CVec2(0.5f, 0.0f);
@@ -664,7 +664,7 @@ void CFeTally::Update(float dt)
                     icon->pos = CVec2(0.0f, centre.y) - icon->size * CVec2(0.5f, 0.0f);
                     t->m_pairMeeting = 0;
                     if (t->m_icons[0])
-                        FreeTallySprite(t->m_dict, t->m_layerB, t->m_icons[0]);
+                        FreeTallySprite(t->m_pool, t->m_iconLayer, t->m_icons[0]);
                 } else {
                     CVec2 newCentre(centre.x - 120.0f / (0.8f / dt), centre.y);
                     icon->pos = newCentre - icon->size * CVec2(0.5f, 0.0f);
@@ -682,7 +682,7 @@ void CFeTallyObj::FreeTexts()
 {
     for (int i = 0; i < 2; i++) {
         if (m_textSprites[i]) {
-            m_dict->FreeInline(m_textSprites[i], m_layerA);
+            m_pool->FreeInline(m_textSprites[i], m_textLayer);
             m_textSprites[i] = 0;
         }
     }
@@ -700,7 +700,7 @@ void CFeTallyObj::FreeIcons()
                     while (i < 2) {
                         if (m_icons[i]) {
                             CFeSpriteDef **tmp0 = m_icons;
-                            m_dict->FreeInline(tmp0[i], m_layerB);
+                            m_pool->FreeInline(tmp0[i], m_iconLayer);
                             m_icons[i] = 0;
                         }
                         i++;
@@ -717,7 +717,7 @@ void CFeTallyObj::ShowCentre(int parent, bool second, const wchar_t *text)
 {
     int style = (second != 0) + 1;
     if (!m_textSprites[0])
-        m_textSprites[0] = m_dict->Alloc(parent, m_layerA);
+        m_textSprites[0] = m_pool->Alloc(parent, m_textLayer);
     CVec2 pivot(0.5f, 0.0f);
     CVec2 pos(0.0f, 55.0f);
     ((CHudSprite *)m_textSprites[0])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &kTallyWhite, style, 1, 0, krValueTextSize, text, 0, FLT_MAX);
@@ -730,7 +730,7 @@ void CFeTallyObj::ShowLeft(int parent, bool second, const wchar_t *text)
     if (text) {
         int style = (second != 0) + 1;
         if (!m_textSprites[0])
-            m_textSprites[0] = m_dict->Alloc(parent, m_layerA);
+            m_textSprites[0] = m_pool->Alloc(parent, m_textLayer);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(-120.0f, 55.0f);
         ((CHudSprite *)m_textSprites[0])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &kTallyWhite, style, 1, 0, krValueTextSize, text, 0, FLT_MAX);
@@ -744,7 +744,7 @@ void CFeTallyObj::ShowRight(int parent, bool second, const wchar_t *text)
     if (text) {
         int style = (second != 0) + 1;
         if (!m_textSprites[1])
-            m_textSprites[1] = m_dict->Alloc(parent, m_layerA);
+            m_textSprites[1] = m_pool->Alloc(parent, m_textLayer);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(120.0f, 55.0f);
         ((CHudSprite *)m_textSprites[1])->SetPromptText(g_graphicsManager.m_font, &pos, &pivot, &kTallyWhite, style, 1, 0, krValueTextSize, text, 0, FLT_MAX);
@@ -756,14 +756,14 @@ void CFeTallyObj::ShowRight(int parent, bool second, const wchar_t *text)
 void CFeTallyObj::ShowIcon(int parent, int iconTexture)
 {
     if (*(CFeSpriteDef * MATCH_VOLATILE *)&m_icons[0]) {   // ONLY-MATCHING: volatile
-        m_dict->Free(m_layerB, m_icons[0]);
+        m_pool->Free(m_iconLayer, m_icons[0]);
         m_icons[0] = 0;
     }
     CVec2 size(krMedalSize, krMedalSize);
     CVec2 pivot(0.5f, 0.0f);
     CVec2 anchor(0.0f, 55.0f);
-    int layer = m_layerB;
-    CFeSpritePool *dict = m_dict;
+    int layer = m_iconLayer;
+    CFeSpritePool *dict = m_pool;
     m_icons[0] = dict->Alloc(parent, layer);
     SetupTallySprite(m_icons[0], &anchor, &pivot, &size, iconTexture, 0);
     STallyAnim *anim = &((STallySprite *)m_icons[0])->anim;
@@ -778,13 +778,13 @@ void CFeTallyObj::ShowIconPair(int leftTexture, int parent, int rightTexture)
     CONV_STACK_ASM(parent);     // ONLY-MATCHING: `parent` stays on the stack
     if (leftTexture) {
         if (*(CFeSpriteDef * MATCH_VOLATILE *)&m_icons[0]) {   // ONLY-MATCHING: volatile
-            m_dict->Free(m_layerB, m_icons[0]);
+            m_pool->Free(m_iconLayer, m_icons[0]);
             m_icons[0] = 0;
         }
         CVec2 size(krMedalSize, krMedalSize);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(-120.0f, 55.0f);
-        m_icons[0] = m_dict->Alloc(parent, m_layerB);
+        m_icons[0] = m_pool->Alloc(parent, m_iconLayer);
         SetupTallySprite(m_icons[0], &anchor, &pivot, &size, leftTexture, 0);
         STallyAnim *anim = &((STallySprite *)m_icons[0])->anim;
         anim->state = TALLYFX_SPIN;
@@ -792,13 +792,13 @@ void CFeTallyObj::ShowIconPair(int leftTexture, int parent, int rightTexture)
     }
     if (rightTexture) {
         if (m_icons[1]) {
-            m_dict->Free(m_layerB, m_icons[1]);
+            m_pool->Free(m_iconLayer, m_icons[1]);
             m_icons[1] = 0;
         }
         CVec2 size(krMedalSize, 70.0f);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(120.0f, 55.0f);
-        m_icons[1] = m_dict->Alloc(parent, m_layerB);
+        m_icons[1] = m_pool->Alloc(parent, m_iconLayer);
         SetupTallySprite(m_icons[1], &anchor, &pivot, &size, rightTexture, 0);
         STallyAnim *anim = &((STallySprite *)m_icons[1])->anim;
         anim->state = TALLYFX_SPIN;

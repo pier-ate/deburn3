@@ -125,7 +125,7 @@ bool __stdcall EaDobShow(CB3CreateAccount2MenuPage *screen)
         *text = 0;
     }
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_NEW_ACCOUNT_STEP_2]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(HINT_BACK | HINT_CHANGE, PADARROW_UP_DOWN);
     g_widgetMgr.m_promptBar.Refresh();
     s->m_account = (SEaAccount *)&g_menuFlow.m_onlineCreateAccount.m_month;
@@ -730,7 +730,7 @@ void StartEaTosDownload()
     lobby->m_webReceived = 0;
     lobby->m_webSize = 0;
     lobby->m_webPollsLeft = 0x708;
-    ProtoHttpRequest(g_termsRequest, source, 3);
+    ProtoHttpRequest(g_termsRequest, source, HTTPMODE_BODY);
     g_termsBuffer = 0;
 }
 

@@ -76,7 +76,7 @@ bool SCarPartFx::Prepare(SCarDefinition *def_, SCarDamage *damage_)
     SPartMatrixSlot sidePlus, sideMinus;
     CONV_STACK(def_); CONV_STACK(damage_);
     model = 0;
-    wreckOnWall = 0;
+    wreckOnWorld = 0;
     damage = 0;
     hits[0].dirTime.w = 0.0f;
     hits[1].dirTime.w = 0.0f;

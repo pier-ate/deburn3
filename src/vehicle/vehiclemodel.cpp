@@ -513,7 +513,7 @@ void ResetModelState(CB3AICar *self)
     r->progress.carIdHigh = 0;
     r->progress.carCategory = 8;
     r->Definition().model = 0;
-    r->Damage().fx.wreckOnWall = 0;
+    r->Damage().fx.wreckOnWorld = 0;
     r->Damage().fx.damage = 0;
     r->Damage().fx.model = 0;
     r->Damage().fx.hits[0].dirTime.w = 0.0f;

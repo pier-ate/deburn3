@@ -238,7 +238,7 @@ struct CB3HUDManager
     CVec4      red;       // 0x140 0x54FA40 (194, 41, 35) red; the timer's blink (hud/timer.cpp)
     CVec4      yellow;        // 0x150 0x54FA50 (249, 240, 40) yellow
     CVec4      shadowColour;       // 0x160 (0, 0, 0, 0.75) shadow
-    int        layoutMode;      // 0x170 number of player views (2 = split screen: widgets scale to 0.75)
+    int        numViews;        // 0x170 number of player views (2 = split screen: widgets scale to 0.75)
     int        hudLayout;           // 0x174 the game mode's HUD layout (CB3StageLogic::GetHUDType)
     int        setupStage;           // 0x178 set-up stage (LOADSTEP_READY, 0x17, once CB3HUDManager::Setup has run)
 

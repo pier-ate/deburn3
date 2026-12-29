@@ -55,7 +55,7 @@ bool CB3OnlineCoOpCrashLogic::Prepare()
     m_restartOrdered = false;
     m_state = MODE_STATE_LAUNCH;
     RwXbSetRenderState(0x7F, 0x80000001);       // D3DRS_PRESENTATIONINTERVAL: wait for the refresh, but show a late picture at once
-    g_frameTimerMode = 2;                       // TIMERMODE_KEEP_TIME (cg1/frametimer.h)
+    g_frameTimerMode = TIMERMODE_KEEP_TIME;
     g_crashSceneActive = true;
     m_crashResultsSent = false;
     CStateMachine &flow = g_playerFlows[0];

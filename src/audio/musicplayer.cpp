@@ -904,8 +904,8 @@ void CMusicPlayerImpl::UpdateMenuMusic()
     // The DJ: choose the bank about the track, then a piece of it (not the last one again), and let him speak once.
     switch (m_djMenuMode) {
     case DJMENU_OFF:
-    case DJMENU_MAP_1:
-    case DJMENU_MAP_2:
+    case DJMENU_GLOBE:
+    case DJMENU_MAP:
         ((CMusicPlayer *)this)->StopDjStream();
         m_jobs &= ~MUSICJOB_DJ_ON;
         m_djDone = false;

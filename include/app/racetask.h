@@ -14,6 +14,7 @@
 #include "core/defs.h"
 #include "gamemodes/challenge.h"
 #include "app/stagebase.h"
+#include "cg1/frametimermode.h"         // TIMERMODE_, for g_frameTimerMode
 #include "gamemodes/stagelogic.h"       // the rules of the game mode, CStageBase::mode
 
 // What the three race stages share. In the PS2 prototype each has these functions of its own; here the linker keeps one of each.
@@ -96,7 +97,7 @@ struct CPad;
 // The picture rate and the frame timer: halfRateRequest, halfRateOn and timerMode of CB3Game (game/b3game.h).
 #define g_halfRateRequest IN_OBJECT(g_game, 0x2e1ed, bool *)  // 0x004D538D a stage asks for 30 pictures a second instead of 60
 #define g_halfRateOn IN_OBJECT(g_game, 0x2e1ee, bool *)  // 0x004D538E it is so
-#define g_frameTimerMode IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390 TIMERMODE_ (cg1/frametimer.h)
+#define g_frameTimerMode IN_OBJECT(g_game, 0x2e1f0, int *)  // 0x004D5390 TIMERMODE_ (cg1/frametimermode.h)
 
 #define g_audioNumPlayers IN_OBJECT(g_vehicleAudioMgr, 0x8, int *)  // 0x0040E128
 

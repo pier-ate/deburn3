@@ -157,7 +157,7 @@ bool CB3OnlineStage::Prepare()
         g_hudManager.players[0].rectMin.y = 22.0f;
         g_hudManager.players[0].rectMax.x = g_hudSafeRight;
         g_hudManager.players[0].rectMax.y = g_hudSafeBottom;
-        g_hudManager.layoutMode = 1;
+        g_hudManager.numViews = 1;
         g_audioNumPlayers = 1;
         g_hudManager.hudLayout = hudLayout;
         g_hudManager.players[1].rectMin.x = 0.0f;
@@ -256,7 +256,7 @@ void CB3OnlineStage::Release()
          p += sizeof(CNetPlayer))
         *p = 0;
     step = LOADSTEP_RELEASED;
-    g_frameTimerMode = 1;
+    g_frameTimerMode = TIMERMODE_CATCH_UP;
     FeBuddySendPresence(&g_buddyClient);
     g_memoryManager.m_modeHold = 2;
 }

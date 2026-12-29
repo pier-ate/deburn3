@@ -4,6 +4,8 @@
 #ifndef CG1_LOBBYCLIENT_H
 #define CG1_LOBBYCLIENT_H
 
+#include "eaonline/sharedvalues.h"      // HTTPMODE_, LOBBYSESSION_
+
 // EA's online library (0x210000-0x221000): plain cdecl. A rank (leaderboard) query
 // object; selectors are four-character codes.
 struct RankQueryT;

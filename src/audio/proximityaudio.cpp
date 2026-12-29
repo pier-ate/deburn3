@@ -25,6 +25,7 @@
 #include "audio/sound3d.h"
 #include "world/worldstream.h"
 #include "vehicle/vehiclesim.h"
+#include "vehicle/surfacetypes.h"
 #include "game/racers.h"
 #include "world/entitymgr.h"
 #include "core/conv.h"
@@ -44,8 +45,8 @@ const float krWhooshPitchSpread = krWhooshPitchHigh - krWhooshPitchLow; // 0x005
 // Per-frame proximity whoosh: for every local racer who boosts at 25 m/s or more it casts a short ray from above the car
 // upwards into the world, moved to the side a little by the steering: is it under something? Then the whoosh plays
 // once (m_nextTime keeps it from repeating) and the time is remembered; when the roof ends it plays once more if
-// the first whoosh is more than half a second old (with the first player's pitch, whoever's car it is). Chevron walls (surface
-// kind 0x20), kind 0x21 and surfaces with the flag 0x100 count neither as a roof nor as open sky.
+// the first whoosh is more than half a second old (with the first player's pitch, whoever's car it is). Chevron walls,
+// invisible surfaces and those with the flag 0x100 count neither as a roof nor as open sky.
 // The two players of a split screen share m_lastTime: with one under a roof and the other in the open, both boosting, the
 // one in the open clears it in every frame and the whoosh comes again every half second.
 void CProximityAudio::Update()
@@ -75,7 +76,7 @@ void CProximityAudio::Update()
             unsigned short flags = hit.surface[2];
             if (flags & 0x100)
                 continue;
-            if ((flags & 0xFF) == 0x21 || (flags & 0xFF) == 0x20)
+            if ((flags & 0xFF) == SURFACE_INVISIBLE || (flags & 0xFF) == SURFACE_GAME_CHEVRONS)
                 continue;
             if (g_worldTime > m_nextTime && m_lastTime == 0.0f) {
                 CVec4 p;

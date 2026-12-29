@@ -985,7 +985,7 @@ void CLobbyClient::LogInToServer(const char *name, const char *pass, int unused)
     m_sessionDropped = false;
     m_lastError = 0;
     LobbySessionGetResult(m_session, LobbySessionGetState(m_session));
-    LobbySessionTransition(m_session, 2, 0, this);
+    LobbySessionTransition(m_session, LOBBYSESSION_SIGN_IN, 0, this);
     int id = LobbySessionGetState(m_session);
     record = g_lobbyRecord;
     record[0] = 0;
@@ -1028,7 +1028,7 @@ int CLobbyClient::ConnectToServer(const char *name, int port)
     m_lastError = 0;
     m_session = LobbySessionCreate(m_lobby, (const char *)LobbySessionMessages);     // a table of numbers, not a text
     LobbySessionGetResult(m_session, LobbySessionGetState(m_session));
-    LobbySessionTransition(m_session, 1, 0, this);
+    LobbySessionTransition(m_session, LOBBYSESSION_CONNECT, 0, this);
     int id = LobbySessionGetState(m_session);
     char *record = g_lobbyRecord;
     *record = 0;

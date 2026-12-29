@@ -220,7 +220,7 @@ struct SCarDefinition
                                         //       choose the passes that change parts' pixel shader (DrawPart)
     signed char    colour;              // +0x59 index of the car's colour: which palette of its texture
     signed char    streamSection;       // +0x5A the track section under the car, -1 = none is loaded there (0x1A4710)
-    signed char    visible;             // +0x5B 0 = its sphere is outside the view, 1 = wholly in it (0x314F0)
+    signed char    visible;             // +0x5B how its sphere lies to the view, SPHERETEST_ (cg1/spheretree.h; 0x314F0)
     float          light[9];            // +0x5C coefficients of the light at the car (BuildIrradianceMatrix 0x313E0)
 };
 CARDAMAGE_OFFSET_CHECK(SCarDefinition, model, 0x40);
@@ -239,7 +239,7 @@ struct SCarPartHit
     char          pad21[0x0F];
 };
 
-// SCarPartFx::hitKind: what the car hit (ImpactVehicleDeform 0x12FA40).
+// SCarPartFx::damageCause: what the car hit (ImpactVehicleDeform 0x12FA40).
 enum EDamageCause
 {
     DAMAGECAUSE_CAR     = 0,            // another car
@@ -274,8 +274,8 @@ struct SCarPartFx
     int             weightClass;              // +0x038 EHitWeight (physics/partfx.h)
     int             ownSlotType;            // +0x03C ESlotType of this car, the one that is hit; 8 on reset;
                                              //        no reader found
-    int             hitKind;              // +0x040 EDamageCause
-    unsigned char   wreckOnWall;        // +0x044 a racer's wreck touches the world, wall or ground (0x110AF0); no reader found
+    int             damageCause;        // +0x040 EDamageCause
+    unsigned char   wreckOnWorld;       // +0x044 a racer's wreck touches the world, wall or ground (0x110AF0); no reader found
     unsigned char   hullRefitted;       // +0x045 the hull has been fitted to the dented body (0x12E4D0); no reader found
     unsigned char   fragile;            // +0x046 hits count one and a half times, hard landings not at all; no place that sets it was found
     unsigned char   roofCrushed;        // +0x047 DentBody was here: from then on the wheels do not follow the bones (0x12B390)

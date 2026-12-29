@@ -57,7 +57,7 @@ extern inline __declspec(noinline) float CVehicle::GetSpeed() const
 bool CB3HUDSpeedo::Init(int player, int anchor, int flags)
 {
     CB3HUDComponent::Init(1, player, 3, 1, anchor, flags);
-    if (m_owner->layoutMode == 2)           // split screen
+    if (m_owner->numViews == 2)           // split screen
         m_root->size = CVec2(0.75f, 0.75f);
 
     CHudView *view = &m_owner->players[m_player].view;

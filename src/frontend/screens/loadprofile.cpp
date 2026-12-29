@@ -109,7 +109,7 @@ bool PrepareProfileLoadPage(CB3MyBurnoutProfileLoadPage *screen)
     g_frontEndShared.m_startFlag = false;
     g_frontEndShared.m_timer = 0.0f;
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
-    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_LOAD_PROFILE]);
     unsigned short *text = g_frontEndShared.m_strings.m_next;
     g_frontEndShared.m_strings.m_next += 0x100;

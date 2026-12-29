@@ -72,7 +72,7 @@ bool __stdcall OnlineTermsShow(CB3OnlineLoginToLobbyPageStorage *screen, const c
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     ((CB3OnlineLoginToLobbyPage *)screen)->m_unusedText = text;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_SIGNING_IN_TITLE]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     const unsigned short *help = g_textBank->strings[TEXT_SIGNING_IN_TO_EA_DOTS];
     g_singleHelp.list.pos = 0;
     g_singleHelp.text = help;
@@ -211,7 +211,7 @@ void StartTosDownload()
     lobby->m_webReceived = 0;
     lobby->m_webSize = 0;
     lobby->m_webPollsLeft = 1800;
-    ProtoHttpRequest(g_termsRequest, source, 3);
+    ProtoHttpRequest(g_termsRequest, source, HTTPMODE_BODY);
     g_termsBuffer = 0;
 }
 

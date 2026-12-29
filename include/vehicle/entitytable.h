@@ -34,7 +34,7 @@ struct CCarObject
     char           padB4[0x208 - 0xB4];
     CDebugShape   *shape;               // 0x208
     char           pad20C[0x2B0 - 0x20C];
-    CCarObject    *target;              // 0x2B0 of a loose part: the car it came off (CLooseBodyPart::m_ownerCar)
+    CCarObject    *ownerCar;            // 0x2B0 of a loose part: the car it came off (CLooseBodyPart::m_ownerCar)
     char           pad2B4[0xCC0 - 0x2B4];
     CCarModelInfo *model;               // 0xCC0
     CCarPartState *partState;           // 0xCC4
@@ -115,7 +115,8 @@ struct CEntityTable                     // 0x64B310; the slot count (0x667E80) i
     // 0x00111230 (this=EAX, racer and pool index on the stack, ret 8): binds pool object 'index' of the racer's kind to its slot.
     void InitRacerSlot(struct CRacer *racer, int index);
     // 0x00114910 (this=ECX, six stack arguments, ret 0x18): turns the traffic car of slot 'other' into a crashed one.
-    void CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int counted, int withTruck, int withTrailer);
+    // ownerSlot: the race slot of the player whose wreck it counts as; crashSlot: that of the racer whose crash it is part of.
+    void CrashTrafficBody(CEntitySlot *other, int ownerSlot, int crashSlot, int counted, int withTruck, int withTrailer);
 };
 
 #endif

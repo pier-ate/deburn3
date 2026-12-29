@@ -83,7 +83,7 @@ bool CB3OnlineBuddiesMenuPage::Activate()
     g_frontEndShared.m_strings.m_next += 0x8A8 / 2;
     m_listText = buf;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_FRIENDS]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_prompts.Prepare(g_buddyClient.m_state == BUDDYSTATE_HIDDEN
                                       ? HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_SEARCH | HINT_APPEAR_ONLINE
                                       : HINT_BACK | HINT_SELECT | HINT_CHANGE | HINT_SEARCH | HINT_APPEAR_OFFLINE, PADARROW_UP_DOWN);
@@ -504,7 +504,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[21].pressed != 0;     // Y (a repeat slot without a kMenu name, as 22)
+                pressed = p->menu.rep[kMenuYAgain].pressed != 0;     // "Appear Offline" / "Appear Online"
             if (pressed) {
                 unsigned __int64 flags = g_widgetMgr.m_prompts.m_prompts;
                 flags &= ~(HINT_APPEAR_OFFLINE | HINT_APPEAR_ONLINE);
@@ -536,7 +536,7 @@ void CB3OnlineBuddiesMenuPage::PollRosterList()
             CPad *p = pads[i];
             bool pressed = false;
             if (p)
-                pressed = p->menu.rep[22].pressed != 0;     // X
+                pressed = p->menu.rep[kMenuXAgain2].pressed != 0;    // "Search"
             if (pressed) {
                 m_state = STATE_TYPE_NAME;
                 g_widgetMgr.m_onScreenKeyboard.Show(true, 0);
@@ -612,7 +612,7 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
         FeSetPrompt(MSGBOX_OK, g_textBank->strings[TEXT_INVITE_FAILED], ANSWER_NONE, false);
         return;
     // Joins as with JOIN (the invitation itself is then answered with Decline), or, if the friend plays another game, asks for
-    // its disc. The error 0x12 (-110 of the library, BuddyRosterJoinGame) says that he cannot be joined; it asks all the same.
+    // its disc. When the library answers that he cannot be joined it asks all the same.
     case ACTION_ACCEPT_INVITE:
         g_buddyClient.PlaysSameGame(m_name, &sameGame);
         if (sameGame) {
@@ -625,7 +625,7 @@ void CB3OnlineBuddiesMenuPage::RunMenuEntry()
             return;
         } else {
             int error = g_buddyClient.Accept(m_name, 0, 0);
-            if (error == 0 || error == 0x12) {
+            if (error == ONLINEERROR_NONE || error == ONLINEERROR_CANNOT_JOIN) {
                 CUtf8Text presence;
                 g_buddyClient.GetPresence(m_name, &presence.text);
                 FormatPresence(presence, m_messageBuffer, g_textBank->strings[TEXT_INSERT_DISC]);

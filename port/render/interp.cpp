@@ -279,7 +279,7 @@ void XAddUiView(XList &l, UiView *v, int poolCount)
 }
 
 // Which sprite views the frame draws: the race HUD's player views (CB3HUDManager::Render 0x536C0, g_hudManager
-// 0x54F900: players[i].view at +0x14 + i * 0x70, layoutMode +0x170) and the front end's sprites (the Update tail:
+// 0x54F900: players[i].view at +0x14 + i * 0x70, numViews +0x170) and the front end's sprites (the Update tail:
 // g_frontEndShared.m_texDict 0x557A20, g_frontEndShared.m_viewCamera pool records, while g_frontEndShared.m_screen 0x557A70 or g_padPromptActive).
 void CaptureUi(XList &l, bool race)
 {

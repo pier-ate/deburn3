@@ -84,7 +84,7 @@ bool CB3OnlineConnectingPage::Activate()
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_text = heap;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
     m_state = STATE_STARTING_NETWORK;
     m_phase = PHASE_MANAGER;
@@ -115,7 +115,7 @@ bool CB3OnlineConnectingPage::ActivateConnecting()
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
     m_text = heap;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_CONNECTING_TO_EA]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_text.ShowTextPanel(3, &kMessagePosition, &kMessagePivot, &kPanelAnchor, &g_connectPanelPivot, &kPanelSize,
                                       (int)g_textBank->strings[TEXT_CONNECTING_TO_EA_DOTS], krMessageTextHeight, true, krBoxPixelWidth, 0x67, 0);

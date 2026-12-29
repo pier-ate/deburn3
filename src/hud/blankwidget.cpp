@@ -37,7 +37,7 @@ const CVec2 kBlankSize(48.0f, 24.0f);                                   // 0x003
 bool CBlankWidget::Init(int anchor, int flags, int player)
 {
     CB3HUDComponent::Init(1, player, 2, 1, anchor, flags);
-    if (m_owner->layoutMode == 2)
+    if (m_owner->numViews == 2)
         m_root->size = CVec2(0.75f, 0.75f);
     m_50 = 0;
     m_texture = g_lobbyIconsTexture;

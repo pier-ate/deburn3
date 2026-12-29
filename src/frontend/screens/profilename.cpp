@@ -51,7 +51,7 @@ inline float UnplacedConstants218(float r) { return r * krPopupWidth; }
 bool CB3MyBurnoutProfileRenamePage::Show()
 {
     SetCurrentScreen(this);
-    g_widgetMgr.m_background.Open(1);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_RENAME_PROFILE]);
     g_widgetMgr.m_onScreenKeyboard.Prepare();

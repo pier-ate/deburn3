@@ -54,7 +54,7 @@ bool CB3HUDCrashStyle::Init(int player, int anchor, int flags)
 {
     CONV_STACK_THIS();
     CB3HUDComponent::Init(2, player, 4, 0, anchor, flags);
-    if (m_owner->layoutMode == 2)           // split screen
+    if (m_owner->numViews == 2)           // split screen
         m_root->size = CVec2(0.75f, 0.75f);
 
     CHudView *view = &m_owner->players[m_player].view;

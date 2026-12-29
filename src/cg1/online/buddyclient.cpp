@@ -206,7 +206,7 @@ int BuddyTranslateError(int code)
     case -107:  return ONLINEERROR_TIMEOUT;
     case -108:  return ONLINEERROR_CANCELLED;
     case -109:  return 15;
-    case -110:  return 18;
+    case -110:  return ONLINEERROR_CANNOT_JOIN;
     default:    return ONLINEERROR_UNKNOWN;
     }
 }
@@ -291,7 +291,7 @@ int CBuddyClient::Accept(const char *name, BuddyDoneT done, void *user)
         return ONLINEERROR_NOT_FOUND;
     m_respondDone = done;
     m_respondUser = user;
-    BuddyApiRespond(m_ref, name, 0, BuddyRespondCallback, this);
+    BuddyApiRespond(m_ref, name, BUDDYANSWER_ACCEPT, BuddyRespondCallback, this);
     return BuddyTranslateError(BuddyRosterJoinGame(entry, 0, 0));
 }
 
@@ -300,7 +300,7 @@ int CBuddyClient::Decline(const char *name, BuddyDoneT done, void *user)
 {
     m_respondDone = done;
     m_respondUser = user;
-    return BuddyTranslateError(BuddyApiRespond(m_ref, name, 1, BuddyRespondCallback, this));
+    return BuddyTranslateError(BuddyApiRespond(m_ref, name, BUDDYANSWER_REJECT, BuddyRespondCallback, this));
 }
 
 // FUNCTION: 0x001be710
@@ -308,7 +308,7 @@ int CBuddyClient::CancelInvite(const char *name, BuddyDoneT done, void *user)
 {
     m_respondDone = done;
     m_respondUser = user;
-    return BuddyTranslateError(BuddyApiRespond(m_ref, name, 2, BuddyRespondCallback, this));
+    return BuddyTranslateError(BuddyApiRespond(m_ref, name, BUDDYANSWER_TAKE_BACK, BuddyRespondCallback, this));
 }
 
 // FUNCTION: 0x001be740

@@ -31,7 +31,7 @@ enum EXNetLinkStep
     XNETSTEP_DONE        = 5
 };
 
-// What XlUserGetState answers (eaonline/xluserxbox.h).
+// What XlUserGetState answers. The library's own names for the same numbers are XLUSERSTATE_ (eaonline/xluserxbox.h).
 enum EXlUserState
 {
     XLUSER_STARTING    = 1,
@@ -40,7 +40,13 @@ enum EXlUserState
     XLUSER_PASS_CODE   = 4,             // its pass code is wanted
     XLUSER_SIGNED_IN   = 5
 };
-enum { XLUSERERROR_FAILED = 3 };        // what XlUserGetError answers when the state went wrong
+// What XlUserGetError answers for the state that is asked about; the library's own names are XLUSERSTATUS_.
+enum EXlUserError
+{
+    XLUSERERROR_NONE        = 0,
+    XLUSERERROR_FAILED      = 3,        // the state went wrong
+    XLUSERERROR_OTHER_STATE = 4         // it isn't the current state any more
+};
 
 // The signed-in user list handed to UpdateUsers: a count and that many name pointers.
 struct SXlUserList

@@ -250,11 +250,11 @@ PIN_FUNC(sscanf);
 void *volatile harness_escape_pose[] = {&g_trafficDrivers, &g_trafficSystem, &g_carMgr};
 void __stdcall ApplyCarPose(int n, CNetPlayer *p, SReceivedCarMessage *e);
 // 0x114910 (online/vehicle surfaces; this=ECX, six stack args, ret 0x18): stand-in.
-void CEntityTable::CrashTrafficBody(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)
+void CEntityTable::CrashTrafficBody(CEntitySlot *other, int ownerSlot, int crashSlot, int a, int b, int c)
 {
-    CONV_STACK(other); CONV_STACK(racerPoolSlot); CONV_STACK(racerSlot); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
+    CONV_STACK(other); CONV_STACK(ownerSlot); CONV_STACK(crashSlot); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
     g_escape = other;
-    g_sink = racerPoolSlot + racerSlot + a + b + c + (int)this;
+    g_sink = ownerSlot + crashSlot + a + b + c + (int)this;
     g_fp();
 }
 typedef void (CEntityTable::*PFN_114910)(CEntitySlot *, int, int, int, int, int);

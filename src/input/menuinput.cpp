@@ -349,8 +349,6 @@ bool CInput::UpdateRumble(char player)
     return changed;
 }
 
-enum { kJoltSmall = 0, kJoltLarge = 1 };
-
 // FUNCTION: 0x00017ec0
 // A jolt of one of the two motors. Called with the rumble.cfg values ("Big Air jolt type", "... Jolt Amount",
 // "... Jolt time", "... Fade time"; input/rumbletuning.cpp). `delay` is not used. `mask` must have bit 0 (CanRumble). No jolt
@@ -362,10 +360,10 @@ void CInput::Jolt(int type, int player, float amount, float time, float delay, f
     CONV_STACK(player);
     CONV_STACK(delay);
     switch (type) {
-    case kJoltSmall:
+    case JOLTTYPE_SMALL:
         JoltSmall(player, time, mask);
         break;
-    case kJoltLarge:
+    case JOLTTYPE_LARGE:
         JoltLarge(player, amount, time, fade, mask);
         break;
     }

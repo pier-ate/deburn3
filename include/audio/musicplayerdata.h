@@ -119,9 +119,9 @@ enum EMusicPrepareStep
 enum EDjMenuMode
 {
     DJMENU_OFF   = 0,
-    DJMENU_MAP_1 = 1,                   // two states of the world map in which no event is chosen yet
-    DJMENU_MAP_2 = 2,
-    DJMENU_EVENT = 3,                   // the world map shows an event
+    DJMENU_GLOBE = 1,                   // the three pages of the world map: the globe,
+    DJMENU_MAP   = 2,                   // the map of a region
+    DJMENU_EVENT = 3,                   // and the events of a place
     DJMENU_CARS  = 4                    // the cars are up
 };
 

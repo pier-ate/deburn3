@@ -78,7 +78,7 @@ bool CB3AutoSavePage::Activate()
     g_frontEndShared.m_startFlag = false;
     g_frontEndShared.m_timer = 0.0f;
     g_frontEndShared.m_phase = CFrontEndShared::PHASE_FADE_IN;
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     // g_options.autosave is a flag (SGameOptions::autosave).
     if (g_options.autosave)
         g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_AUTOSAVE]);

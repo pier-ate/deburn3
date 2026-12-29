@@ -140,7 +140,7 @@ bool CB3OnlineNewsMenuPage::Activate()
     m_wide = 0;
     m_text = 0;
     g_widgetMgr.m_heading.SetText(HEADING_MENU, g_textBank->strings[TEXT_NEWS_TITLE]);
-    g_widgetMgr.m_background.Open(0);
+    g_widgetMgr.m_background.Open(CB3BackgroundComponent::STYLE_DARK_MOVIE);
     g_widgetMgr.m_promptBar.Refresh();
     g_widgetMgr.m_pageText.Setup((const CVec2f *)&kNewsAnchor, (const CVec2f *)&kNewsSize,g_textBank->strings[TEXT_RETRIEVING_LIVE_NEWS], 0x65);
     unsigned short lineCount = (unsigned short)ceil(g_widgetMgr.m_pageText.m_text->size.y * (1.0f / 27.0f));
@@ -311,6 +311,6 @@ void StartTextDownload()
     lobby->m_webReceived = 0;
     lobby->m_webSize = 0;
     lobby->m_webPollsLeft = 1800;
-    ProtoHttpRequest(lobby->m_webHttp, source, 3);
+    ProtoHttpRequest(lobby->m_webHttp, source, HTTPMODE_BODY);
     lobby->m_webText = 0;
 }
