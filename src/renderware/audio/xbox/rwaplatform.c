@@ -7,7 +7,7 @@
 #include "renderware/audio/rwawavesource.h"
 #include "renderware/audio/rwaxboxwave.h"
 
-/* what follows is the same without attributes and interfaces for the first three; nothing uses it */
+/* like classOpenTable below, but the first three classes get no attributes and no interface; nothing uses it */
 // GLOBAL: 0x003C3800
 RwaOpenFn _rwaXboxClassRegisterTable[] = {
     (RwaOpenFn)_rwaDeviceClassRegister,

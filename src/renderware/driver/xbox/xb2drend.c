@@ -51,8 +51,8 @@ static DWORD colorShader = 0;
 static DWORD textureShader = 0;
 
 /*
- * The vertex shaders' code for the hardware: the position in pixels plus constant 0 (set by SETSCREENOFFSET below), and the
- * colour and the texture coordinates as they are. The game's words; their source is not known.
+ * The vertex shaders' code for the hardware. Constant 0 (set by SETSCREENOFFSET below) is added to the pixels x and y and multiplied
+ * with z and 1/rhw; the colour and the texture coordinates go through as they are. The game's words; their source is not known.
  */
 // GLOBAL: 0x003C0BD8
 static DWORD colorTextureFunction[] = {
@@ -83,7 +83,8 @@ static DWORD textureFunction[] = {
     0x00000000, 0x004C001B, 0x1436186C, 0x20703801
 };
 
-/* from pixels to what the shaders add to a position; constant 0 for D3D is the hardware's 96 */
+/* what the shaders apply to a position: in x and y the viewport's corner, in z the scale of the depth, in w 1. Constant 0 for D3D is the
+   hardware's 96 */
 #define SETSCREENOFFSET()                                           \
     do {                                                            \
         __declspec(align(16)) D3DVECTOR4 offset;                    \

@@ -103,7 +103,7 @@ static void *WorldOpen(void *instance, RwInt32 offset, RwInt32 size)
     return instance;
 }
 
-/* until the callback returns NULL */
+/* until the callback returns NULL. stack[0] is never filled: the leaf that takes it makes sp -1, and with that the loop ends */
 // FUNCTION: 0x001ED140
 RpWorld *RpWorldForAllWorldSectors(RpWorld *world, RpWorldSectorCallBack fpCallBack, void *pData)
 {

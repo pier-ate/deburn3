@@ -106,7 +106,8 @@ static int __cdecl compareTriangles(const void *a, const void *b)
 }
 
 /* makes the resource entry for the meshes, in the arena or (ownMemory) from the heap: a piece with its own copy of the indices for
-   each mesh, lists sorted for the vertex cache; the callback then makes the vertex buffer. NULL if the callback fails */
+   each mesh, triangle lists sorted by vertex numbers (probably for the vertex cache); the callback then makes the vertex buffer.
+   NULL if the callback fails */
 // FUNCTION: 0x001F4B40
 RxXboxResEntry *_rxXbInstance(void *object, void *owner, RwResEntry **ownerRef, RpMeshHeader *mesh, RwInt32 numVertices,
                               RxXboxAllInOneInstanceCallBack instance, RwBool ownMemory)
@@ -158,7 +159,8 @@ RxXboxResEntry *_rxXbInstance(void *object, void *owner, RwResEntry **ownerRef, 
     header->vertexBuffer = NULL;
     header->numVertices = numVertices;
 
-    /* a triangle strip that takes more indices than the triangles do in a list becomes a list */
+    /* a triangle strip that takes more indices than the triangles do in a list becomes a list. 0x55555555 is a third of the largest
+       number, for an owner of another type; there is none */
     primType = RPMESHGLOBAL(meshFlagsToPrimType[mesh->flags & rpMESHHEADERPRIMMASK]);
     stripToList = FALSE;
     if (primType == rwPRIMTYPETRISTRIP) {

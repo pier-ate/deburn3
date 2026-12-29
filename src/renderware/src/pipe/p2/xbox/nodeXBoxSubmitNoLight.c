@@ -75,12 +75,11 @@ static RxNodeDefinition nodeSubmitNoLight = {
 // GLOBAL: 0x0041B210
 static const NoLightPool *pool = NULL;
 
-/* a device's vertex is x, y, z, color and, with texture coordinates, u, v; the floats are copied as whole numbers */
-
 /* vertices of this many bytes or more, and all with indices, go through a vertex buffer instead of the push buffer */
 #define NOLIGHTMAXPUSHSIZE 0x2000
 
-/* draws the vertices in `pool` without lights: vertex colour times texture */
+/* draws the vertices in `pool` without lights: vertex colour times texture. A device's vertex is x, y, z, color and, with texture
+   coordinates, u, v; the floats are copied as whole numbers */
 // FUNCTION: 0x001EB9F0
 static RwBool _rxXbSubmitNoLightNode(RxPipelineNode *self, const RxPipelineNodeParam *params)
 {

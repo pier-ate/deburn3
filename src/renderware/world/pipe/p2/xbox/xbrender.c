@@ -35,6 +35,7 @@ static D3DMATERIAL8 d3dMaterial = {
 };
 
 #define COLORASINT(color) (*(const RwUInt32 *)(color))
+/* xbpixelshader.c keeps the address of an RpXbPixelShader there; the address itself goes to D3D as the shader's handle */
 #define MATERIALPIXELSHADER(material) (*RWPLUGINOFFSET(DWORD, material, _rpXbMaterialPixelShaderOffset))
 
 /* where the device's lights take the colours from */

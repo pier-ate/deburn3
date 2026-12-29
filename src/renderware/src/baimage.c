@@ -147,7 +147,7 @@ RwImage *RwImageCreate(RwInt32 width, RwInt32 height, RwInt32 depth)
     return image;
 }
 
-/* pixels and palette in one block */
+/* pixels and palette in one block; an image of 4 bits also has one byte for each pixel */
 // FUNCTION: 0x001DF260
 RwImage *RwImageAllocatePixels(RwImage *image)
 {

@@ -79,8 +79,9 @@ const RwUUID *_rwaUUIDCopy(const RwUUID *src, RwUUID *dst, RwBool swapEndian)
     return src;
 }
 
-/* The game's own mistake: the test for the second string has <= 'A' where the one for the first has >= 'A', so capital letters of the
-   second string are not masked (which changes nothing) and digits are (which makes '0' .. '9' of b differ from those of a). */
+/* Compares n characters without regard to capital letters; it does not stop at the end of a string. The library's own mistake: the test for
+   the second string has <= 'A' where the one for the first has >= 'A', so capital letters of the second string are not masked (which
+   changes nothing) and digits are (which makes '0' .. '9' of b differ from those of a). */
 // FUNCTION: 0x001FE420
 RwInt32 _rwaStrnicmp(const RwChar *a, const RwChar *b, RwInt32 n)
 {

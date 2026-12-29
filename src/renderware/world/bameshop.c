@@ -4,6 +4,7 @@
  * several tries is taken; the only method in the game, the default one (0x001EF710), does not ask for that.
  *
  * The choice of a method and the triangle lists are not linked into the game.
+ * Nothing in the game refers to MeshopStatic, which holds the method: no strips are built in it.
  */
 #include <stdlib.h>
 #include <string.h>

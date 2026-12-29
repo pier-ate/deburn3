@@ -1,6 +1,7 @@
 /*
  * RenderWare Graphics 3.6 (RW36Active), rwsdk/driver/xbox/xbsprite.c: drawing and clearing rasters: the driver's side of
- * RwRasterRender, RwRasterRenderFast, RwRasterRenderScaled, RwRasterClear and RwRasterClearRect.
+ * RwRasterRender, RwRasterRenderFast, RwRasterRenderScaled, RwRasterClear and RwRasterClearRect. They are only in the driver's table
+ * (xbdevice.c): RenderWare's functions that call them are not linked into the game.
  *
  * Written from the game's code; no other source of this file is known. Names of functions and variables are descriptive.
  */
@@ -389,7 +390,7 @@ RwBool _rwXbRasterClearPixels(RwRect *rect, RwInt32 pixelValue)
                     break;
                 }
                 default:
-                    RWERROR((0x8000000C));
+                    RWERROR((E_RW_INVRASTERDEPTH));
                     break;
                 }
             }
@@ -403,7 +404,7 @@ RwBool _rwXbRasterClearPixels(RwRect *rect, RwInt32 pixelValue)
         break;
 
     default:
-        RWERROR((0x8000000D));
+        RWERROR((E_RW_INVRASTERFORMAT));
         return FALSE;
     }
     return TRUE;

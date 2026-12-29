@@ -708,6 +708,7 @@ RwInt32 _rpXbInstanceTangentsPacked(RwUInt8 *mem, const RwV3d *positions, const 
 /* the plugin data of a geometry or a world */
 #define VERTEXFORMAT(object, offset) RWPLUGINOFFSET(RpXbVertexFormat, object, offset)
 
+/* 0: no format chosen; it is the destructor too */
 // FUNCTION: 0x001F3060
 static void *formatConstructor(void *object, RwInt32 offsetInObject, RwInt32 sizeInObject)
 {

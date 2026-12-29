@@ -11,7 +11,8 @@
 
 #define rpRIGHTSSIZE ((RwInt32)(sizeof(RwUInt32) * 2))
 
-/* older streams have the plugin's id only */
+/* older streams have the plugin's id only. What the two variables get is read by nothing in the game: the functions that read whole
+   objects from a stream are not linked into it */
 #define RpRightsRead(stream, binaryLength, lastPluginId, lastExtraData)                             \
     if (!RwStreamReadInt32((stream), (RwInt32 *)&(lastPluginId), sizeof(RwUInt32))) {               \
         return NULL;                                                                                \

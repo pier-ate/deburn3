@@ -114,6 +114,8 @@ static void *materialPixelShaderCopy(void *dstObject, const void *srcObject, RwI
     return dstObject;
 }
 
+/* a pointer to a pixel shader in every material, under the plugin id 0x0501, which is also that of the engine's materials (baworld.c).
+   Returns the pointer's offset, -1 for a failure; the only caller ignores it */
 // FUNCTION: 0x001F3A60
 RwBool _rpXbPixelShaderPluginAttach(void)
 {

@@ -23,7 +23,7 @@ typedef struct RpLight {
     RwObjectHasFrame object;            /* +0x00 */
     RwReal     radius;                  /* +0x14 */
     RwRGBAReal color;                   /* +0x18 */
-    RwReal     minusCosAngle;           /* +0x28, of the cone of a spot light */
+    RwReal     minusCosAngle;           /* +0x28, spot lights: minus the cosine of half the cone's angle */
     RwLinkList WorldSectorsInLight;     /* +0x2C */
     RwLLLink   inWorld;                 /* +0x34 */
     RwUInt16   lightFrame;              /* +0x3C */
@@ -43,7 +43,7 @@ typedef struct RpLight {
 
 /* ---- materials (world/bamateri.c, bamatlst.c) --------------------------------------------------------------------- */
 
-#define rwID_WORLDPLUGIN    2           /* the pluginId of the world's own pipelines */
+#define rwID_WORLDPLUGIN    2           /* the pluginId of the world's own pipelines and of its errors */
 #define rwID_MATERIALMODULE 0x0007
 
 typedef struct RwSurfaceProperties {

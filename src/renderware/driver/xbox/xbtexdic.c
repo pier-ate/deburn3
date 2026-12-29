@@ -62,7 +62,8 @@ typedef struct NativeRasterHeaderOld {
     RwUInt8  compressed;                /* +0x0F */
 } NativeRasterHeaderOld;                /* 0x10 */
 
-/* the bytes of the texture pInOut in a stream, chunk header included */
+/* the bytes of the texture pInOut in a stream, chunk header (12 bytes) included. A palette for 4 bits has 32 places, the fewest that
+   D3D knows, not 16 */
 // FUNCTION: 0x001E6710
 RwBool _rwXbNativeTextureGetSize(void *pOut, void *pInOut, RwInt32 nIn)
 {
@@ -321,7 +322,7 @@ RwBool _rwXbNativeTextureRead(void *pOut, void *pInOut, RwInt32 nIn)
         }
         ext->face = 0;
     } else if (version < NATIVETEXTUREVERSIONSIZES) {
-        /* the levels follow one another in the texture's memory, which this address does not cache */
+        /* the levels follow one another in the texture's memory; 0x80000000 is where the program sees D3D's physical address */
         D3DBaseTexture *d3dTexture = ext->d3d.texture;
         RwUInt8        *pixels = (RwUInt8 *)(d3dTexture->Data | 0x80000000);
         RwUInt32        i;

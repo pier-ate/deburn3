@@ -56,6 +56,7 @@ RwInt32 RwaListFind(const RwaList *list, const void *data)
     return -1;
 }
 
+/* NULL behind the end; but index 0 of an empty list gives the word that stands behind the list */
 // FUNCTION: 0x001FE140
 void *RwaListGet(const RwaList *list, RwInt32 index)
 {

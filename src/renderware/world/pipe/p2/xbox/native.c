@@ -56,7 +56,7 @@ static RwStream *_rpNativeWrite(RwStream *stream, RxXboxResEntry *repEntry, RwUI
     return stream;
 }
 
-/* NULL: the stream does not hold what it should */
+/* NULL: the stream does not hold what it should. 0x3050D: rwMEMHINTDUR_EVENT and the id of the pipelines' module, as in xbpipe.c */
 // FUNCTION: 0x001F1310
 static RxXboxResEntry *_rpNativeRead(RwStream *stream, RwResEntry **repEntry, const RpMesh *mesh)
 {

@@ -51,7 +51,8 @@ static RwInt32 numLightsEnabled = 0;
     } while (0)
 
 /*
- * The device's ambient light is the sum of the ambient ones among them.
+ * The world's lights without a place. The device's ambient light becomes the sum of the ambient ones; the directional ones become
+ * lights of the device, but only if `directional` is TRUE (the callers pass whether the vertices have normals).
  * Each branch has a pointer of its own to the light's colour: that decides in which order the compiler reads the sum back.
  */
 // FUNCTION: 0x001F3D40
@@ -113,6 +114,8 @@ RwBool _rpXbLightsSetGlobal(RwInt32 *numLights, RwUInt32 lightFlags, RwBool dire
     return anyLight;
 }
 
+/* Fades with the square of the distance: at the radius a sixth is left, beyond it D3D cuts the light off. RenderWare's cone angle is
+   half of D3D's Theta and Phi. FALSE: no kind that this driver knows */
 // FUNCTION: 0x001F3FC0
 RwBool _rpXbLightSetLocal(RpLight *light, RwInt32 *numLights)
 {

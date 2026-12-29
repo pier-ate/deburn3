@@ -223,7 +223,7 @@ RwBool RwaRegisterClasses(void)
     return FALSE;
 }
 
-/* bytes of a value; 0 = not known. The double (0x800, a guess for its kind) has 4 like the float. */
+/* bytes of a value; 0 = not known. Kind 0x800 stands where a double is to be expected, but has 4 like the float. */
 // FUNCTION: 0x001F58C0
 RwUInt32 _rwaTypeValueGetSize(RwUInt32 kind)
 {
@@ -245,7 +245,7 @@ RwUInt32 _rwaTypeValueGetSize(RwUInt32 kind)
         return 16;
     case rwaTYPEKINDREAL:
         return 4;
-    case 0x800:
+    case rwaTYPEKIND800:
         return 4;
     case rwaTYPEKINDPOINTER:
         return 4;
