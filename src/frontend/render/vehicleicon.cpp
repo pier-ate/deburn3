@@ -29,7 +29,7 @@ const float krTextureShare2        = 0.0390625f;
 const float krTextureShare3        = 0.0390625f;
 const float krTextureShare4        = 0.234375f;
 const float krTextureShare5        = 0.046875f;
-extern const float g_k399524       = 0.046875f;          // 0x00399524 the copy all code reads
+extern const float g_k399524       = 0.046875f;          // 0x00399524 the one that SetItem reads
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants334(float r)

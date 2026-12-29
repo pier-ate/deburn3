@@ -67,7 +67,7 @@ float __stdcall FeWrapLine(CFont *font, const unsigned short *text, const unsign
 #include "core/vec2init.h"
 
 // FUNCTION: 0x000c1630 ?SetOrientation@CB3ChatDisplayComponent@@QAEXH@Z
-// Gives the box its place and size, `style` = STYLE_; who uses 0 is not known. The gap of the first column is the left
+// Gives the box its place and size, `style` = STYLE_; nobody passes 0. The gap of the first column is the left
 // margin.
 void CB3ChatDisplayComponent::SetOrientation(int style)
 {

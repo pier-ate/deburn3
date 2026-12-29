@@ -1,5 +1,5 @@
 // A sprite of the front end: a framed panel. (Not network code.) Its drawing (0xFAE00) is in panelexdraw.cpp, because
-// 22 test drivers include this file next to a DrawFePanelEx of their own.
+// some twenty test drivers (harness/) include this file next to a DrawFePanelEx of their own.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

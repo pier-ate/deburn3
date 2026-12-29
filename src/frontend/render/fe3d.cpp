@@ -413,7 +413,7 @@ void DrawGlobeBackdrop(const CVec4 *where, unsigned colourArg, float angle)
 // FUNCTION: 0x000f31e0 ?DrawGlobe@@YAXPAUCFeSpriteDef@@PAX@Z
 // Draw callback of the globe's sprite: turns the globe by its angles, draws the black quads (DrawGlobeQuads), the grid lines, then
 // (phase 0x80 on) the textured surface and one highlighted region (`mode`), and last the halo. `flat` blends every vertex from
-// the globe to the map. The locals' order, scopes and shared use must stay: they decide the stack slots and registers.
+// the globe to the map; hardly ever seen, for CB3GlobeComponent sets it only when the globe has just become invisible. The locals' order, scopes and shared use must stay: they decide the stack slots and registers.
 void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
 {
     SGlobeParams *ctx = (SGlobeParams *)ctxp;
@@ -575,7 +575,8 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
             rowLim = ((0x80 - (int)ctx->phase) * 0x21) / 0x7F + 0x21;
         else
             rowLim = 0;
-        // Textured strips of the globe: one strip per column, rows below rowLim skipped.
+        // Textured strips of the globe: one strip per column, rows below rowLim skipped. The 65th strip is one too many: its
+        // column j + 1 is the first one of the next row.
         for (j = 0; j < 65; j++) {
             for (i = 0; i < 33; i++) {
                 if (i < rowLim)
@@ -605,6 +606,8 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
         unsigned stripColour = *(unsigned *)&colA;
 
         // The picture of the chosen region laid over the globe, 16 columns wide and 16 or 8 rows high. `flat` does not move it.
+        // Shown while a region is chosen; the globe then stands still, and n is 38, 59 or 11 (USA, Europe, Far East). For the
+        // first two all columns are past 64, that is 14 to 31 of the next row; the first rows below (19, 15) allow for that.
         switch (ctx->mode) {
         case REGION_AS:
             BindDrawTexture(g_farEastTexture);

@@ -245,7 +245,7 @@ void CB3MessageBoxComponent::LayoutPrompt(const float *corner, const float *size
         rows = m_list.count;
     else
         rows = 0;
-    // a sprite for each answer; the first stands so high that the last one is 32 above the lower edge of the panel
+    // a sprite for each answer; the first stands so high that the middle of the last one is about 32 above the lower edge of the panel
     float extra;                        // the height of an answer
     if (mode == MSGBOX_LANGUAGES) {
         rows = 3;

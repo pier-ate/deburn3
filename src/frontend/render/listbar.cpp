@@ -11,7 +11,7 @@
 #include "core/consts/smallranges.h"
 
 const float krTabHeight     = 32.0f;
-const float krTabLeftWidth  = 38.0f;                                    // the two sizes of the bar: left cap, right cap
+const float krTabLeftWidth  = 38.0f;                                    // the caps of the small bar: left, right (the large one's: krWideTab..)
 const float krTabRightWidth = 17.0f;
 
 #include "core/consts/objectaxes.h"

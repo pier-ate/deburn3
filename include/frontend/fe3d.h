@@ -7,8 +7,7 @@
 #include "game/memoryblock.h"
 #include "core/colour.h"
 
-// A front-end sprite record as the 3D helpers' callers set it up (the widgets' CFeSpriteDef at
-// +0x20 of a CB3HUDComponent-style owner). Only the packed angle/scale words are modelled.
+// The globe's sprite: a CFeSpriteDef (feicons.h) of which only the four packed words are named here.
 struct CSprite
 {
     char           pad00[0x2C];
@@ -33,7 +32,7 @@ extern SVec4Init g_unitZData;           // 0x00408F30
 #define g_unitZ ((CVec4 &)g_unitZData)
 
 // The globe the front end draws: a 33 x 65 lat/long grid of per-vertex vectors, generated into the
-// scratch buffer held by the lock at 0x003FA5C4 (CMemoryBlock::address).
+// memory block of the globe, g_memoryManager.m_globeData (0x003FA5C4).
 enum { kGlobeRows = 33, kGlobeCols = 65, kGlobeVerts = kGlobeRows * kGlobeCols };
 
 // One vertex of the globe's lines, strips and quads (Xbox vertex format: position, texture coordinates, then the

@@ -16,7 +16,7 @@ enum
     FEPANEL_LINE_RIGHT  = 0x010,
     FEPANEL_GRADIENT_A  = 0x020,        // direction of the top and bottom lines' gradient
     FEPANEL_GRADIENT_B  = 0x040,
-    FEPANEL_PLAIN       = 0x080,        // the list colour instead of the frame's
+    FEPANEL_PLAIN       = 0x080,        // filled with black (m_black) instead of the dark frame colour; no call sets it
     FEPANEL_OTHER_TEX   = 0x100,        // the other corner textures
 
     FEPANEL_LINES       = 0x018,        // left and right

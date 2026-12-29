@@ -1,5 +1,6 @@
-// The box for a code of four characters at the online sign-in (g_widgetMgr+0x7634), probably the pass code of Xbox Live. Also
-// the last two functions of the scrolling text box, CB3PageTextComponent (the others are in scrolltext.cpp).
+// The box for the pass code of Xbox Live, four characters, at the online sign-in (g_widgetMgr+0x7634): it shows a star for each
+// button pressed (ShowPasscode in online/signin.cpp opens it, the same file writes the stars). Also the last two functions
+// of the scrolling text box, CB3PageTextComponent (the others are in scrolltext.cpp).
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"

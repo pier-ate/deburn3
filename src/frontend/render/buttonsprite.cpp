@@ -67,7 +67,9 @@ void InitFeGlyphUvs()
 }
 
 // FUNCTION: 0x000f2140 ?SetupButton@CFeSpriteDef@@QAEXPBUCVec2@@0H@Z
-// Makes this sprite the picture of button `id`, in its own size, with `pivot` (0..1) at `anchor`.
+// Makes this sprite the picture of button `id`, in its own size, with `pivot` (0..1) at `anchor`. The ids are the places along
+// the bar of prompts (widgets/prompts.cpp), so several have the same picture: 0 = B, 1 = A, 2 = START, 3, 6, 7 and 10 = X, 4, 8
+// and 9 = Y, 5 = the button that changes the voice output.
 void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
 {
     CVec2 glyph = g_feButtonSizes[id];
@@ -118,7 +120,7 @@ void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
 #undef ctx
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns ====
 // The tables must be made with constructors.
 CVec2 g_feButtonSizes[11] = {                            // 0x00408BA0
     CVec2(24.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(30.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(24.0f, 24.0f), CVec2(18.0f, 18.0f),

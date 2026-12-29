@@ -31,7 +31,7 @@ const float krPanelBorder      = 2.0f;                                  // no re
 const float krPanelTextureSize = 32.0f;
 const float krPanelMiddle      = 0.5f;
 
-const CTexRect kCapRect((krPanelTextureSize - 1.0f) / krPanelTextureSize, (krPanelTextureSize - 1.0f) / krPanelTextureSize, 1.0f, 1.0f); // 0x00572748 ? ? ? ? the last pixel of the texture, for the plain body (not the end cap)
+const CTexRect kCapRect((krPanelTextureSize - 1.0f) / krPanelTextureSize, (krPanelTextureSize - 1.0f) / krPanelTextureSize, 1.0f, 1.0f); // 0x00572748 the last pixel of the texture, for the plain body (not the end cap)
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants340(float r) { return r * krPanelBorder; }
@@ -57,8 +57,8 @@ static inline CVec2 PanelMid(const CVec2 &a, const CVec2 &b) { return a + (b - a
 // (Must stay: q[4] and q[5] are set with CVec2::Set; corner 18 and the colours are written straight into the scratch array,
 // not through a pointer or a reference.)
 // FUNCTION: 0x000fa840 ?DrawFePanel@@
-// Draw callback of the panel sprite: a plain black body, along its top edge a strip two pixels high, brighter in the middle, and
-// a curved end cap below the strip's right end.
+// Draw callback of the panel sprite: a plain black body; on its top edge a strip two pixels high, brighter in the middle, which
+// ends 32 pixels before the right edge; and in those 32 pixels a curved end cap that rises above the strip.
 void DrawFePanel(CFeSpriteDef *spr, void *ctx)
 {
     const CVec2 *scale = (const CVec2 *)ctx;

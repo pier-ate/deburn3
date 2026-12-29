@@ -1,4 +1,4 @@
-// Front-end text-sprite helpers (src/frontend/render/flarevertices.cpp, 0xF8480-0xF8696).
+// The big slanted title text as a sprite (src/frontend/render/textsprites.cpp, 0xF8480 on).
 #ifndef FRONTEND_TEXTSPRITE_H
 #define FRONTEND_TEXTSPRITE_H
 

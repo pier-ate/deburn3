@@ -31,8 +31,8 @@
 #include "core/vec2init.h"
 
 // FUNCTION: 0x000f67b0
-// The width of `text`, 0 if no letter of it can be seen. Flags: 0x20 italic (closer letters), 0x40 count the
-// full advance of the first and last letter instead of only what is drawn. `first`, the sums into `sum`, the
+// The width of `text`, 0 if no letter of it can be seen. Flags: FETEXT_NARROW (0x20) = the letters stand closer,
+// FETEXT_KEEP_OFFSET (0x40) = count the full advance of the first and last letter instead of only what is drawn. `first`, the sums into `sum`, the
 // return inside the last `if` and `visible = visible || ..` must stay as they are.
 float MeasureFeText(const unsigned short *text, unsigned char flags)
 {
@@ -73,12 +73,13 @@ CVec2 g_feGlowOffsets[8] = {                             // 0x00408FE0
 };
 
 // The file's own constants, in the game's order.
-const float krTextGlowAlpha    = 0.3f;                                  // the same seven numbers as in textsprites.cpp: only the kerning is read here
-const float krTextShadowOffset = 1.2f;
-const float krTextGlowOffset   = 2.5f;
+// The same seven numbers as in textsprites.cpp, which says what they do; several names do not fit. Only the kerning is used here.
+const float krTextGlowAlpha    = 0.3f;                                  // not the glow: how far italic letters lean
+const float krTextShadowOffset = 1.2f;                                  // of the outline
+const float krTextGlowOffset   = 2.5f;                                  // of the shadow
 const float krTextShadowAlpha  = 0.75f;
-const float krItalicKerning    = -0.2f;                                 // the italic text's letters stand closer
-const float krTextGlowStep     = 0.2f;
+const float krItalicKerning    = -0.2f;                                 // of FETEXT_NARROW, not of italic text: part of a space's advance
+const float krTextGlowStep     = 0.2f;                                  // the glow's strength
 const float krTextGlowScale    = 0.06f;
 
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.

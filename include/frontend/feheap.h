@@ -1,7 +1,7 @@
 // CFeWidget, the base of the front end's widgets. The sprite pool (CFeSpritePool) is in frontend/fefade.h.
 //
-// Widgets allocate from per-layer heaps. Each widget owns two layer numbers (m_layer and
-// m_layer + 1), handed out 5 at a time from g_frontEndShared.m_nextLayer as widgets register. Blocks carry an
+// Widgets allocate from per-layer heaps. Each widget owns the layers from m_layer on, as many as it asks for when it
+// registers (1 to 6), handed out from g_frontEndShared.m_nextLayer. A higher layer is drawn later. Blocks carry an
 // 8-byte header {next, prev} in front of the memory; the layer keeps the list of blocks in use,
 // its heap keeps the free list. Freeing is CFeSpritePool::Free (FeFree).
 #ifndef FRONTEND_FEHEAP_H
@@ -9,7 +9,7 @@
 
 #include "frontend/fefade.h"
 
-// I11 widget base (classes.md; 45 instances in g_widgetMgr 0x54FF30).
+// The base of all widgets; the objects themselves are members of g_widgetMgr (0x54FF30, frontend/widgetmgr.h).
 class CFeWidget
 {
 public:

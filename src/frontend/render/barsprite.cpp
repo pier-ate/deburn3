@@ -19,8 +19,8 @@ CVec2 g_barTipSize(12.5f, 14.0f);       // 0x00409880
 const float krBarTextureWidth = 32.0f;
 const float krBarTextureHeight = 32.0f;
 
-const CTexRect kBarUV(13.5f / krBarTextureWidth, 1.0f / krBarTextureHeight, 14.5f / krBarTextureWidth, (g_barHeight + 1.0f) / krBarTextureHeight); // 0x00572848 ? ? ? ? the last column of the arrow, for the body
-const CTexRect kTipUV(1.0f / krBarTextureWidth, 1.0f / krBarTextureHeight, (g_barTipWidth + 1.0f) / krBarTextureWidth, (g_barHeight + 1.0f) / krBarTextureHeight); // 0x00572868 ? ? ? ?
+const CTexRect kBarUV(13.5f / krBarTextureWidth, 1.0f / krBarTextureHeight, 14.5f / krBarTextureWidth, (g_barHeight + 1.0f) / krBarTextureHeight); // 0x00572848 the last column of the arrow, for the body
+const CTexRect kTipUV(1.0f / krBarTextureWidth, 1.0f / krBarTextureHeight, (g_barTipWidth + 1.0f) / krBarTextureWidth, (g_barHeight + 1.0f) / krBarTextureHeight); // 0x00572868 the arrow's tip
 
 // FUNCTION: 0x000fb810 ?SetupBar@CFeSpriteSetup@@
 // Sets up the pair of arrows, `width` wide in all: `a` = where the left arrow's tip ends, `b` = the gap between the tips.
@@ -44,7 +44,7 @@ void Draw2DColouredVerts(const CVec2 *origin, const CVec2 *points, int count, co
 // Some drivers under harness/frontend include this file next to a DrawFeBar of their own; they define
 // B3_NET005_DRAWFEBAR_STANDIN before the include. The game's build never does.
 #ifndef B3_NET005_DRAWFEBAR_STANDIN
-// The arrow tip's size: the scaled bar size times (g_barTipWidth, g_barHeight).
+// The arrow tip's size on the screen; `s` is the size of one pixel in the sprite's present scale.
 static __forceinline CVec2 ArrowSize(const CVec2 &s)
 {
     CVec2 r;
@@ -61,7 +61,7 @@ static __forceinline CVec2 ArrowSize(const CVec2 &s)
 void DrawFeBar(CFeSpriteDef *spr, void *ctx)
 {
     const float *c = (const float *)ctx;
-    CVec2 barSize = spr->size * *(const CVec2 *)c;
+    CVec2 barSize = spr->size * *(const CVec2 *)c;  // one pixel, not the bar: the size now times 1 / the size at the set-up
     const CVec2 &scaled = barSize;          // ONLY-MATCHING: must be read through a reference
     CVec2 arrow = ArrowSize(scaled);
     CVec2 head(c[2] * scaled.x, spr->size.y);

@@ -39,12 +39,12 @@ const float krWindowRowTotalHeight = krTextSize + krLineGap;            // 0x005
 
 CVec2 s_border(16.0f, 16.0f);                   // 0x407B00 the margin; must not be static
 
-// How the 2D library shall set the text (0x570F10).
+// How the 2D library shall set the text (0x570F10): the same layout as CFeTextBoxParams (frontend/textboxparams.h).
 struct CFeTextWindow
 {
     CVec2          origin;              // +0x00
     float          height;              // +0x08 (26)
-    float          scale;               // +0x0C (1)
+    float          scale;               // +0x0C the gap between two lines (1)
     void          *font;                // +0x10
     short          firstLine;           // +0x14 the first line that is drawn
     short          numLines;            // +0x16 how many are drawn

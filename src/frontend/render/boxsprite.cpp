@@ -87,12 +87,12 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
 {
     const SFeBoxTail *t = (const SFeBoxTail *)ctx;
     const CVec4 &panelA = g_frontEndShared.m_panelA;    // must be a reference
-    CVec4 hi = g_frontEndShared.m_panelB * spr->colour;
-    CVec4 lo = panelA * spr->colour;
-    CVec4 mid1 = Lerp(hi, lo, 0.2f);
+    CVec4 dark = g_frontEndShared.m_panelB * spr->colour;
+    CVec4 bright = panelA * spr->colour;
+    CVec4 nearDark = Lerp(dark, bright, 0.2f);
     CVec4 mid;
-    mid = Vec4Add(hi, lo) * 0.5f;
-    CVec2 ext;
+    mid = Vec4Add(dark, bright) * 0.5f;
+    CVec2 ext;                          // one pixel, in the present scale of the sprite
     const CVec2 &size = spr->size;      // must be a reference, like `br` below
     ext = size * t->invSize;
     CVec2 b = ext * krBoxBevelThickness;
@@ -135,17 +135,17 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         Draw2DFlatRects(&shadow, &zero, g_feBoxPts, 2);
     }
     if (t->flags & FEBOX_FLAT_EDGES) {
-        // ONLY-MATCHING: four equal products, through references, hi first.
+        // ONLY-MATCHING: four equal products, through references, `dark` first.
         const CVec4 &flat = g_frontEndShared.m_panelA;
         const CVec4 &col = spr->colour;
-        hi = flat * col;
-        lo = flat * col;
-        mid1 = flat * col;
+        dark = flat * col;
+        bright = flat * col;
+        nearDark = flat * col;
         mid = flat * col;
     }
     if ((t->flags & FEBOX_BEVEL) || (t->flags & FEBOX_FLAT_EDGES)) {
         CVec2 *p = g_feBoxPts;
-        // The left edge: a bar of 2*bevel width from the top-left to the bottom-left corner.
+        // The left edge: a bar two pixels wide from the top-left to the bottom-left corner.
         p[0] = r[0] - b;
         p[1] = nb + r[0];
         p[2] = r[0] - nb;
@@ -155,19 +155,19 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         p[6] = r[1] - nb;
         p[7] = r[1] + b;
         for (int i = 0; i < 4; i++) {
-            g_feBoxColours[i] = hi;
-            g_feBoxColours[i + 4] = mid1;
+            g_feBoxColours[i] = dark;
+            g_feBoxColours[i + 4] = nearDark;
         }
         DrawFeColouredQuad(&zero, g_feBoxPts, 8, g_feBoxColours);
         // The right edge: the same bar, moved by the width.
         g_feBoxColours[0] = mid;                    // must be written out, no loop
-        g_feBoxColours[4] = lo;
+        g_feBoxColours[4] = bright;
         g_feBoxColours[1] = mid;
-        g_feBoxColours[5] = lo;
+        g_feBoxColours[5] = bright;
         g_feBoxColours[2] = mid;
-        g_feBoxColours[6] = lo;
+        g_feBoxColours[6] = bright;
         g_feBoxColours[3] = mid;
-        g_feBoxColours[7] = lo;
+        g_feBoxColours[7] = bright;
         CVec2 right(spr->size.x, 0.0f);
         DrawFeColouredQuad(&right, g_feBoxPts, 8, g_feBoxColours);
         // The top edge, between the bars.
@@ -175,23 +175,23 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         p[1] = p[3];
         p[2] = r[2] - b;
         p[3] = r[2] - nb;
-        g_feBoxColours[0] = hi;
-        g_feBoxColours[1] = hi;
+        g_feBoxColours[0] = dark;
+        g_feBoxColours[1] = dark;
         g_feBoxColours[2] = mid;
         g_feBoxColours[3] = mid;
         DrawFeColouredQuad(&zero, g_feBoxPts, 4, g_feBoxColours);
         // The bottom edge: the top one moved down by the height.
-        g_feBoxColours[0] = mid1;
-        g_feBoxColours[1] = mid1;
-        g_feBoxColours[2] = lo;
-        g_feBoxColours[3] = lo;
+        g_feBoxColours[0] = nearDark;
+        g_feBoxColours[1] = nearDark;
+        g_feBoxColours[2] = bright;
+        g_feBoxColours[3] = bright;
         CVec2 down(0.0f, spr->size.y);
         DrawFeColouredQuad(&down, g_feBoxPts, 4, g_feBoxColours);
     }
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns ====
 #include "core/vec4init.h"
 SVec4Init g_feBoxShadesData[4] = {                       // 0x004094A0
     SVec4Init(1.0f, 1.0f, 1.0f, 0.49803922f), SVec4Init(1.0f, 1.0f, 1.0f, 0.9607843f),

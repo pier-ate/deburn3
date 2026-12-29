@@ -12,7 +12,8 @@ struct CTexture;
 extern struct CTexture *g_feSharedIconTextures[32];  // 0x00464654
 #endif
 
-#define g_backdropTexture   (g_feSharedIconTextures[1])       // 0x00464658 letterbox bars, picker panel image
+// [0] is "FE", the sheet of arrows and other small signs whose places are in g_iconRects (scrollbar.h).
+#define g_backdropTexture   (g_feSharedIconTextures[1])      // 0x00464658 letterbox bars, picker panel image
 #define g_feLogoTexture         (g_feSharedIconTextures[2])       // 0x0046465C "b3logo", the game's logo
 #define g_gridTexture          (g_feSharedIconTextures[3])       // 0x00464660 picker panel image (second)
 #define g_feTitleArcTexture (g_feSharedIconTextures[5])       // 0x00464668 the title's blue arc

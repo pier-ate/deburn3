@@ -197,7 +197,7 @@ bool CB3GlobeComponent::Prepare(int sel)
         for (int j = 0; j < 73; j++) {
             m_total++;
             CgsID id = g_events[j];
-            if (id < 7)
+            if (id < 7)                 // a series of events: its first event says the region
                 id = *g_eventGroups[(unsigned)id];
             if (i == EventTrackRegion(id)) {
                 m_regionTotal[i]++;

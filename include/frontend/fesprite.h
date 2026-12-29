@@ -13,9 +13,6 @@ void FeFreeRootSprite(CFeSpriteDef *node);
 struct CTexDict;
 #define g_feTextures IN_OBJECT(g_game, 0x2d030, CTexDict **)  // 0x004D41D0
 
-// Text colours of g_frontEndShared (0x557880): +0x40 the text, +0x50 its shadow/outline.
-
-
 // What the draw callbacks get, and the functions they call, of the 2D text/image sprite draws (0x1C1A60-0x1C51A0).
 struct CTexture;
 struct CFeTextCtx       // = &sprite->invSize: what SetupFontText stored (+0x20 font, +0x24 text, +0x28 1/width)
@@ -24,7 +21,7 @@ struct CFeTextCtx       // = &sprite->invSize: what SetupFontText stored (+0x20 
     const unsigned short  *text;
     float                  invWidth;
 };
-struct CFeImageCtx      // = &sprite->m_20 as CFeSprite::SetImage fills it
+struct CFeImageCtx      // = the sprite's bytes from +0x20 on, as CFeSprite::SetImage fills them
 {
     CVec2     uv0, uv1;
     CTexture *texture;

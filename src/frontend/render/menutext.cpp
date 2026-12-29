@@ -1,5 +1,5 @@
-// The draw callback of the entries of the message boxes, the scrolling lists and the satnav's labels; the widgets install it
-// through SetupFontText.
+// The draw callback of the entries of menus, options, scrolling lists and message boxes, and of the satnav's labels; the
+// widgets install it through SetupFontText.
 #include "core/consts/barrier.h"
 #include "core/consts/allmaths.h"
 #include "core/consts/worldaxes.h"
@@ -21,7 +21,7 @@ const float krShadowAlpha = 0.75f;
 
 // A colour over a number: the divisor goes through memory, as in CVec4::operator* (0x2B5380).
 inline CVec4 ColourOver(const CVec4F &c, float d) { CVec4 r; r.v = _mm_div_ps(c.v, _mm_load1_ps(&d)); return r; }
-extern const CVec4 kRingTint = ColourOver(CVec4F(1.0f, 1.0f, 1.0f, krPulseAlpha), 5.0f); // 0x00572470 ? one of the pulse's rings
+extern const CVec4 kRingTint = ColourOver(CVec4F(1.0f, 1.0f, 1.0f, krPulseAlpha), 5.0f); // 0x00572470 one of the pulse's rings
 
 
 // A colour from four values, inlined.
@@ -36,9 +36,10 @@ static __forceinline void SetTextColour(CVec4 *colour, float r, float g, float b
 // These must stay: `shadowOffset` a const reference with `outlineOffset` built before the draw, SetTextColour for both black colours
 // (0xF2A03), `-1.0f * 0.0f`, and a colour local per branch.
 // FUNCTION: 0x000f29b0 DrawFeMenuText
-// ctx = the text fields at +0x20 (font, text, 1/width, m_2C, textScale). Draws a drop shadow (3x the
-// text scale), a four-way black outline and the text; then, with m_2C (+0x2C) >= 0, the selection
-// effect: below 2 a horizontal smear fading with m_2C, from 2 on four vertical rings growing with m_2C.
+// ctx = the text fields at +0x20 (font, text, 1/width, drawParam, textScale); fields[3] is drawParam (+0x2C), fields[4] and
+// [5] textScale. Draws a drop shadow (3x the text scale), a four-way black outline and the text. Then drawParam, which the
+// widget sets in each frame, chooses an effect: -1 none; 0..1 a line that was just selected, whose sideways smear widens and
+// fades; from 2 on the chosen line (2 + the time of its flash), with four copies above and four below that move apart.
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctxp)
 {
     CFeTextCtx *ctx = (CFeTextCtx *)ctxp;

@@ -492,7 +492,7 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
     }
 }
 
-// ==== data this file owns (b5x; tools/defdata.py, values and order from the XBE) ====
+// ==== data this file owns ====
 // (none: g_feGlowOffsets (0x408FE0) belongs to textwidth.cpp)
 // ==== end of data ====
 
@@ -532,7 +532,9 @@ inline float UnplacedConstants333(float r) { return r * krTitleFullScale; }
 void DrawTextSpriteCb(CTextSprite *spr, void *ctx);     // 0xF8B90
 
 // FUNCTION: 0x000f8480
-// The width of a title string at height 1 (0 when no glyph is visible).
+// The width of a title string at height 1 (0 when no glyph is visible). It measures with the ordinary font m_font (0xF848B),
+// although DrawTextSpriteCb draws the title with m_fontTitle (0xF8BA1): the width comes out up to a tenth
+// too large, in the game too. Only the name of the menu at the left of the heading is measured here.
 float MeasureFontText(const wchar_t *text)
 {
     CFont *font = g_graphicsManager.m_font;

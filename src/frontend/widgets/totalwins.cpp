@@ -43,7 +43,7 @@ const float krNumberHeight  = 1.2f;
 const float krNameHeight    = 0.7f;
 const float krNumberColumns[2] = { 0.55f, 0.83f }; // shares of the bar's width
 
-const CVec2 kTextStretch(1.2f, 1.2f);                                   // 0x00407880
+const CVec2 kTextStretch(1.2f, 1.2f);                                   // 0x00407880 no stretch: how far the outline stands out, in pixels
 // The brackets must stay: the game multiplies twice.
 extern const CVec2 kBarPos(0.5f * (krMenuTotalWidth * 0.25f), krLayoutSizeY * 0.24f); // 0x00570D40 80 115.2
 extern const CVec2 kBarBox(krMenuTotalWidth * 0.75f, 32.0f);            // 0x00407888 480
