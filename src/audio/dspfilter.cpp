@@ -151,7 +151,7 @@ static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int 
 
 // FUNCTION: 0x00152cc0
 // Sends the filter's values to the DSP, not in every call but after 15 to 24 of them, a new random number each time. The filter is
-// the first member of a SDspFilterSlot. The ids are offsets in the effect's memory (SDspParam).
+// the first member of a SDspFilterSlot. 0x1C to 0x34 are offsets in the effect's memory (SDspParam).
 // ONLY-MATCHING form: the volatile reads of two values and one handle, where the game loads the value first.
 void CDspFilter::Commit()
 {

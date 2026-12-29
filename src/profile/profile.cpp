@@ -1050,9 +1050,9 @@ void __stdcall EvaluateTrackUnlocking(SProfileRecord *record)
     }
 }
 
-extern const CgsID g_carUnlockEvents[]; // 0x003A0620 the event that unlocks a car, by rank
+extern const CgsID g_carUnlockEvents[]; // 0x003A0620 the races that unlock a car; g_carUnlockArg is the place in it
 
-// The unlock argument of car `car`: the event index for kinds 1/2, else its g_carUnlockArg value (0 for no car).
+// The unlock argument of car `car`: the race's index for CARUNLOCK_RACE_OPEN and _GOLD, else its g_carUnlockArg value (0 for no car).
 static inline int CarUnlockArg(int car)
 {
     if (car == -1 || car >= NUM_CARS)

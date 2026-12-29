@@ -56,7 +56,7 @@ SBlastTune g_blastTable[NUM_CARS] = {                    // 0x005A8D18
     WRECK_WAVE(0), WRECK_WAVE(1), WRECK_WAVE(1), WRECK_WAVE(1), WRECK_WAVE(2), WRECK_WAVE(2), WRECK_WAVE(2), WRECK_WAVE(3),
     WRECK_WAVE(3), WRECK_WAVE(3), WRECK_WAVE(3),
 };
-extern const CgsID g_carUnlockEvents[NUM_UNLOCK_EVENTS] = {     // 0x003A0620 the event that unlocks a car, by rank
+extern const CgsID g_carUnlockEvents[NUM_UNLOCK_EVENTS] = {     // 0x003A0620 the races that unlock a car; g_carUnlockArg is the place in it
 #include "carunlockevents.inc"
 };
 extern const CgsID g_trafficIds[NUM_TRAFFIC_IDS] = {            // 0x003A06F0

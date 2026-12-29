@@ -637,7 +637,7 @@ bool CWorldStream::QueryB(int slot, const void *a, void *b)
     return hit;
 }
 
-// Hands the collision triangles of lighting block `slot` to WalkMesh (cg1/intersection.cpp) with fn, a and b.
+// Hands the collision triangles of lighting block `slot` to WalkMesh (cg1/math/intersection.cpp) with fn, a and b.
 // FUNCTION: 0x0019d3b0 ?WalkB@CWorldStream@@
 bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 {

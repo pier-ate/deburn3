@@ -113,7 +113,7 @@ struct CTrafficPath
     unsigned short laneBase;            // +0x04 first entry in g_laneCars
     unsigned char  nodes[24];           // +0x06 the road nodes that start cars on it (index into CB3TrafficSystem::m_nodes)
     unsigned char  nodeLinks[24];       // +0x1E and which link of each node it is
-    unsigned char  lanes[16];           // +0x36 its lane entries
+    unsigned char  lanes[16];           // +0x36 the turns that begin on it: index into g_laneEntries (world/trafficnode.h)
     unsigned char  firstCar;           // +0x46 car nearest the end, 0xFF = none
     unsigned char  ownIndex;                // +0x47 this path's own index in g_trafficPaths
     unsigned char  numNodes;            // +0x48

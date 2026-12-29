@@ -36,8 +36,8 @@ enum { kNoChallengeKey = 0xFF };        // an unused entry of CChallengeInfo::ke
 
 struct CChallengeInfo                   // 0x40 bytes
 {
-    CgsID         id;                   // +0x00
-    int           type;                 // +0x08 how many names the id is made of (0x66C40)
+    CgsID         id;                   // +0x00 not the event's: the class of cars it is driven with, "COMP", or the one car; 0 = none named
+    int           type;                 // +0x08 how many names the id is made of. The map writes both when the event is picked (0x66C40)
     char          pad0C[0x10 - 0x0C];
     CgsID         m_carToWin;           // +0x10 the car that a gold medal wins, "COMPCAR4"; 0 = none. The code only asks whether there is one
     char          pad18[0x1C - 0x18];

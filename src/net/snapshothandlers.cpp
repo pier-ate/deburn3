@@ -97,7 +97,7 @@ void HandleSnapBlockDelivered(int delivered, CNetMsgHeader *msg, CNetSession *se
 }
 
 // FUNCTION: 0x000fe2c0
-// A player tells which other consoles he can reach; the lobby reads it from his record.
+// A player tells how far his console has come with reaching each of the others (ENatState); the lobby reads it from his record.
 void NATDataMessageArrivedCallback(CNetMsgPeers *msg, int unused, CNetSession *session)
 {
     if (msg->senderId != session->m_localPlayerId) {

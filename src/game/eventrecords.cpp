@@ -239,7 +239,7 @@ SEventEntry *FindEvent(const SEventKey *key)
 }
 
 // One type for two records, because the game reads the request's m_series (+0x118) and m_stages (+0x12C) as one table of pointers:
-// [0] is the event itself (CChallengeInfo, track/series.h), [5 + n] its stage n (CChallengeStage).
+// [0] is the event itself (CChallengeInfo, assets/progressiondata.h), [5 + n] its stage n (CChallengeStage).
 struct SStageRec
 {
     CgsID track;                        // +0x00 the stage's track; of the event itself its id: the class or the car that it is driven with

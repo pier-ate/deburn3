@@ -15,7 +15,7 @@
 #include "gamemodes/challenge.h"
 #include "track/crashtournament.h"
 
-// One race of a series: the start of a CChallengeStage (track/series.h), the track and the event on it.
+// One race of a series: the start of a CChallengeStage (assets/progressiondata.h), the track and the event on it.
 struct CEventInfo
 {
     char             pad[8];            // the track's id

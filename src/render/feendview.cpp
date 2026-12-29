@@ -29,9 +29,12 @@ CVec2 g_feBlurCentre(0.5f, 0.5f);               // 0x00409710
 
 
 // FUNCTION: 0x000fac70
-// Closes the view that is open: draws what is still waiting, adds the speed blur with these settings, lets the view go and shows the
-// picture. (This function's code also depends on FeEndViewQuad in frontend/widgets/satnav.cpp, which takes its
-// address for OpenIntro.)
+// The draw function of a sprite (PFN_FeSpriteDraw) that draws nothing itself: what was drawn before it gets the speed blur, what comes
+// after it stays sharp. It draws the 2D batch that is still waiting, runs the two passes of the blur (unless they are switched off or
+// two players share the screen), ends the view's camera and begins the view of the whole screen, in the 2D library's state. `unused`
+// is the sprite; `settings` are its members from +0x20 on, filled by FeEndViewQuad (frontend/widgets/satnav.cpp) for the map's intro,
+// the only user.
+// (This function's code also depends on FeEndViewQuad, which takes its address.)
 void FeEndView(int unused, const CSpeedBlurSettings *settings)
 {
     SBlurView *rec = g_feViewRecord;
