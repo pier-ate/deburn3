@@ -65,6 +65,9 @@ keeping (and saving) the settings.
 
 ## Bugs of the original game fixed
 
+The port is meant to be faithful to the original, with improvements around it: resolution, frame rate, options, online play. After
+20 years the game's bugs belong to it, so they stay, and `docs/research/original-bugs.md` lists them. Only what breaks the game is fixed:
+
 | Bug | On the Xbox | Port fix | Where |
 |---|---|---|---|
 | The lobby client believes the number of players and parts that a server sends for a game (LobbyApiGameDecode 0x216810) and writes past its lists of 8 and 2 | nothing with EA's own server | at most 8 players and 2 parts are read, with a line in the log; a room's number of people is not limited | `port/src/eaonline/lobbyapi.cpp`; test: `python tools/test_lobbylimits.py` |

@@ -888,6 +888,16 @@ python tools/onlinetest.py --exe build/port/deburn3_on3.exe [--out build/onlinet
     distinct addresses keep the direct path closed; with one shared address the first run picked srflx/prflx), and
     `nat` also wants `relay` in every selected pair.
   - `udp_rx` also counts datagrams received over ICE (relay mode receives none on the plain socket).
+- **cp1 option `--crash-party`** (with `--players N`): a Crash Party of 3 rounds instead of a race, up to the start of round 2.
+  - The mode is chosen in CREATE GAME's second page (GAME MODE, one step left of the first; junction 1).
+  - Everyone drives straight on until the crash is over, presses Continue once all results are in, and A presses Next Round
+    during the winner's replay. Nothing is forced.
+  - Milestone `race` = every instance began round 2. The line `A after the order` lists the players whom A noted as having the
+    order: only the first one, a bug of the original (0x2BE90) that has no effect in play (batches/cp1.md) and is not fixed.
+  - `--owner-waits` pins the others' `m_dropped` to 0 on A's console from the order on. In this mode the game leaves it at 1,
+    so that A's STATE_WAIT_ORDER_SENT ends at once; with the pin and three players A waits for ever, so this run must fail.
+  - `--after-order LINES`: extra script lines of A after the order.
+- Limit of the test:
   - Never run two onlinetests at once: both bind the same UDP ports (41000, 41010, ...), and the second's instances
     fail to bind (`bind FAILED` in err.log).
 

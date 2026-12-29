@@ -25,8 +25,13 @@ on6: --nat auto|off|relay ($B3_ONLINE_NAT, default auto; milestone `nat` for aut
 ICE and >= 100 race datagrams received over it; relay starts the server with --turn 1, binds each instance's agents
 to its own loopback address 127.0.0.11, .12, ... and wants relay candidates in every selected pair).
 
+cp1: --crash-party (with --players 2 or 3): a Crash Party instead of the race. Everyone crashes, all go on to the
+winner's replay, A orders round 2; milestone `race`: every instance began round 2. It also prints which players A noted
+as having the order: only the first one, a bug of the original (0x2BE90) without effect in play (batches/cp1.md).
+
 usage: python tools/onlinetest.py [--exe build/port/deburn3_online.exe] [--out build/onlinetest/<stamp>]
                                   [--race-seconds 30] [--timeout S] [--players 2] [--races 1] [--profile-names]
+                                  [--crash-party]
 Outputs: <out>/lobby.log (the server's debug log), <out>/a/ and <out>/b/ (err.log with the state / event / online
 lines, shots, script.txt, result.json), <out>/summary.json.
 """
@@ -189,6 +194,66 @@ frames 30
 mark room{n}
 """
 
+# cp1: --crash-party. The mode is chosen on the page GAME MODE of CREATE GAME (g_screenMgr+0xB570 = 0x564900,
+# CB3OnlineGameOptionsPage): m_mode +0x6E4 (4 = Crash Party; left of the first one), m_list.pos +4, m_trackChoice +0x6EC
+# (0 a random junction, 1 the first one).
+PARTY_OPTIONS = """
+cursor 0x564FE4/4 4 right left
+press down
+frames 20
+cursor 0x564904/2 1 up down
+cursor 0x564FEC/4 1 left right
+peek 0x564FE4/4
+peek 0x564FF0/4
+shot options
+"""
+# g_onlineTurnCrash 0x4D50E4 (CB3OnlineTurnBasedCrashLogic): m_state +0x68 (6 a run or a replay, 7 and up after it, 12
+# STATE_WAIT_ORDER_SENT), m_numRoundsPlayed +0x6C (counts at the round's start), m_deliveredIds +0xF4 (8 player ids, -1
+# free), +0x49 / +0x4A the first / second Continue, +0x11E all results are in, +0x11F the order has arrived, +0x120 the first
+# Continue was acted upon
+PARTY_PEEKS = "peek 0x4D514C/4\n" + "".join(f"peek 0x{0x4D51D8 + 4 * i:X}/4\n" for i in range(8))
+
+
+def party_player(i):
+    """Address of the i-th joiner's CNetPlayer on A's console (0-based; id +8 is i + 2, checked by check_party)."""
+    return 0x59E3B0 - 0x4DB0 * i
+
+
+
+# Round 1: straight ahead until the crash is over (30 s at most), the first Continue once all results are in, the winner's
+# replay. Every player goes through it; then the owner's second Continue orders round 2.
+PARTY_ROUND1 = """
+wait task=online mem:0x4D514C/4==6 mem:0x4D5150/4==1 timeout 9000
+mark round1
+hold rt 0
+frames 200
+shot round1
+wait mem:0x4D514C/4>=7 timeout 5400
+release all
+mark crashed
+wait mem:0x4D5202/1==1 timeout 7200
+press a until mem:0x4D512D/1==1 every 180 tries 40
+mark continue1
+"""
+PARTY_ORDER = """
+wait mem:0x4D5204/1==1 mem:0x4D514C/4==6 timeout 7200
+frames 120
+shot winner
+{players}press a until mem:0x4D512E/1==1 every 180 tries 20
+mark order
+{pins}""" + ("frames 1\n" + PARTY_PEEKS) * 8 + """mark ordered
+{extra}wait mem:0x4D514C/4!=12 timeout 3600
+unpin all
+"""
+PARTY_ROUND2 = """
+wait task=online mem:0x4D514C/4==6 mem:0x4D5150/4==2 timeout 9000
+mark round2
+hold rt 0
+frames 200
+shot round2
+release all
+"""
+
 # on5: names of the instances (B3_ONLINE_NAME) and, with --profile-names, the names the server signs them in as
 NAMES = ["Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel"]
 PROFILE_NAMES = ["BURNOUT"] + [f"BURNOUT{i}" for i in range(2, 9)]
@@ -252,7 +317,7 @@ def mark(log, name):
     return parts[1] if len(parts) > 1 else None
 
 
-def check(log, name, race_seconds, races=1, players=2):
+def check(log, name, race_seconds, races=1, players=2, party=False):
     """Milestones of one instance from its err.log."""
     m = {}
     m["signin"] = "deburn3: online: signed in" in log
@@ -286,9 +351,25 @@ def check(log, name, race_seconds, races=1, players=2):
         all(m[f"lobby{k}"] for k in range(2, races + 1))
     m["no_trap"] = "TRAP" not in log and "CRASH" not in log
     m["done"] = "deburn3: script done" in log
+    if party:
+        for name_ in ("round1", "crashed", "continue1", "round2"):
+            m[name_] = mark(log, name_) is not None
+        m["raced"] = m["round1"] and m["crashed"] and m["round2"]
     sn = re.findall(r"deburn3: online: the server signed us in as '([^']*)'", log)
     m["lobby_name"] = sn[-1] if sn else ""
     return m
+
+
+def check_party(log, players):
+    """(ids noted on A's console as having the order, the wait's m_state values frame by frame)."""
+    after = mark(log, "order")
+    text = after.split("deburn3: script mark ordered frame", 1)[0] if after is not None else ""
+    peeks = [(int(va, 16), int(v)) for va, v in re.findall(r"script peek (\w+)/4 = \w+ \((\d+)", text)]
+    noted = sorted({v for va, v in peeks if 0x4D51D8 <= va < 0x4D51F8 and v != 0xFFFFFFFF})
+    for i in range(players - 1):        # the addresses of the joiners' records must still be right
+        if f"script peek {party_player(i) + 8:08X}/4 = {i + 2:X} " not in log:
+            print(f"onlinetest: no player {i + 2} at {party_player(i):#x}: party_player is wrong for this build")
+    return noted, [v for va, v in peeks if va == 0x4D514C]
 
 
 def main():
@@ -315,6 +396,14 @@ def main():
                          "connected over ICE, race datagrams received over it), off = on5's plain sockets, relay = "
                          "relay candidates only through the server's TURN (started with --turn 1; milestone `nat` "
                          "also wants relay candidates selected)")
+    ap.add_argument("--crash-party", action="store_true",
+                    help="(cp1) a Crash Party instead of a race, from round 1 to round 2 (milestone `race`: every "
+                         "instance began round 2); not with --races")
+    ap.add_argument("--owner-waits", action="store_true",
+                    help="(cp1) with --crash-party: from the order on, A's console takes the others for connected "
+                         "(m_dropped pinned to 0; in this mode the game never clears it), so A waits until all are noted")
+    ap.add_argument("--after-order", default="", metavar="LINES",
+                    help="(cp1) A's extra lines (\\n-separated) after it has ordered round 2")
     ap.add_argument("--script-a", help="replace A's script (a file)")
     ap.add_argument("--script-b", help="replace the joiners' script (a file)")
     ap.add_argument("--start", default=None, help="A's start lines (\\n-separated) after B joined")
@@ -344,7 +433,7 @@ def main():
     if not 2 <= n <= 8:
         raise SystemExit("onlinetest: --players must be 2 to 8")
     if a.timeout is None:
-        a.timeout = 420 + 300 * (a.races - 1) + 60 * (n - 2)
+        a.timeout = 420 + 300 * (a.races - 1) + 60 * (n - 2) + (300 if a.crash_party else 0)
     steps = a.race_seconds * 60
 
     def races(host):
@@ -380,6 +469,20 @@ def main():
     script_a = open(a.script_a, encoding="utf-8").read() if a.script_a else \
         SCRIPT_A.format(np=NUM_PLAYERS, n=n, start=start) + races(True)
     script_b = open(a.script_b, encoding="utf-8").read() if a.script_b else SCRIPT_B.format(join=join) + races(False)
+
+    if a.crash_party:
+        if a.races != 1 or a.script_a or a.script_b:
+            raise SystemExit("onlinetest: --crash-party goes without --races and --script-a / -b")
+        create = CREATE.replace("press a until screen=+0x4CEC", PARTY_OPTIONS + "press a until screen=+0x4CEC")
+        script_a = (TO_ROOM + create + SCRIPT_A[len(TO_ROOM + CREATE):]).format(np=NUM_PLAYERS, n=n, start=start)
+        joiners = [party_player(i) for i in range(n - 1)]
+        # id, m_dropped, m_inGame, m_race, m_car of each joiner
+        fields = "".join(f"peek 0x{p + 8:X}/4\npeek 0x{p + 0x4D8C:X}/1\npeek 0x{p + 0x5D4:X}/1\n"
+                         f"peek 0x{p + 0x6F0:X}/4\npeek 0x{p + 0x6F4:X}/4\n" for p in joiners)
+        pins = "".join(f"pin 0x{p + 0x4D8C:X}/1 0\n" for p in joiners) if a.owner_waits else ""
+        script_a += PARTY_ROUND1 + PARTY_ORDER.format(
+            players=fields, pins=pins, extra=a.after_order.replace("\\n", "\n")) + PARTY_ROUND2
+        script_b = SCRIPT_B.format(join=join) + PARTY_ROUND1 + PARTY_ROUND2
 
     port = free_port()
     lobby_log = os.path.join(out, "lobby.log")
@@ -440,7 +543,7 @@ def main():
     srv["created"] = re.search(r"\S+ created game", lobby) is not None
     srv["joined"] = len(re.findall(r"\S+ joined game", lobby)) >= n - 1
     srv["started"] = len(re.findall(r"<- gsta", lobby)) >= a.races
-    ms = [check(inst.log(), inst.name, a.race_seconds, a.races, n) for inst in insts]
+    ms = [check(inst.log(), inst.name, a.race_seconds, a.races, n, a.crash_party) for inst in insts]
     status = [(inst.result or {}).get("status") for inst in insts]
     summary = {"out": out, "server": srv, "signed_in_as": signed, "players": n, "races": a.races}
     for inst, m, st in zip(insts, ms, status):
@@ -454,6 +557,10 @@ def main():
         "race": all(m["raced"] for m in ms),
         "clean": all(m["no_trap"] and m["done"] for m in ms) and all(st == "PASS" for st in status),
     }
+    if a.crash_party:
+        noted, states = check_party(A.log(), n)
+        summary["noted"], summary["order_states"] = noted, states
+        print(f"A after the order: noted players {noted}, m_state per frame {states}")
     if a.nat != "off":
         # on6: every instance's ICE came up with each other player and carried race datagrams (>= 100 received);
         # nat = relay: through the TURN relay on at least one side of every pair
