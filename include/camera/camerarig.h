@@ -8,7 +8,8 @@
 struct CRigOwner;
 struct CCamLens;                // camera/cameratuning.h
 
-// Output record filled by CCamRig::Export (0x15B100).
+// Output record filled by CCamRig::Export (0x15B100): the pose of the camera (quat turns it, pos is its place) and its picture.
+// m_14, m_44, m_48 and m_4c are only copied when two cameras are blended (camera/blendcamera.cpp); nothing else reads or sets them.
 struct __declspec(align(16)) CCamOut
 {
     char        pad00[0x10];

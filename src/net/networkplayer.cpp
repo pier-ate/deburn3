@@ -680,8 +680,8 @@ struct SSeqBlock
 void ResetBoundsAndMsg(CNetMsgHeader *m);
 
 // FUNCTION: 0x00100440 ?ResetForGame@CNetPlayer@@
-// Clears the player's record to its idle state (called for all eight records by ResetNetworkTime, and from Prepare). The loop that
-// zeroes 0x40 words must stay a loop, not a memset.
+// Clears the player's record to its idle state (called for all eight records by CNetSession::ResetForNewEvent, and from Prepare). The
+// loop that zeroes 0x40 words must stay a loop, not a memset.
 void CNetPlayer::ResetForGame()
 {
     m_gotHello = 0;

@@ -91,7 +91,7 @@ __declspec(noinline) inline CVehicleAudioSet::CVehicleAudioSet()
 {
 }
 
-extern float g_sfxVolumeStep;           // 0x003EC064 (0.01: a .data float owned elsewhere)
+extern float g_sfxVolumeStep;           // 0x003EC064 (0.01, defined above)
 
 // CMemoryBlock::TryAcquire (0x18BB0) as the game inlines it in this file.
 static __forceinline int TryAcquireInline(CMemoryBlock &block, int id)

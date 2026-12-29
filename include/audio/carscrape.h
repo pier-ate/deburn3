@@ -33,11 +33,11 @@ struct CB3SoundScrape
 // Random number generator for audio variation (0x0040F790); CRandom::Int is its integer step.
 #define g_audioRandom IN_OBJECT(g_soundMgr, 0x4480, CRandom *)  // 0x0040F790
 
-extern const CgsID kStaticLoopSound;         // 0x0039C330
-extern const CgsID kFallbackSound;      // 0x0039C8E8 (looked up in the banks when a set's sound is missing, 0x149B30)
-extern const CgsID kSlamSound;         // 0x0039C360 (used by 0x140610)
-extern const CgsID kShuntSound;          // 0x0039C358 (kStaticLoopSound+0x28; used by 0x140480)
-#define kMenuSound IN_OBJECT(g_soundMgr, 0x4e4, const CgsID *)  // 0x0040B7F4-relative local id 0x6C51001C37800000
+extern const CgsID kStaticLoopSound;         // 0x0039C330 "STATICLP"
+extern const CgsID kFallbackSound;      // 0x0039C8E8 "TURBINE" (looked up in the banks when a set's sound is missing, 0x149B30)
+extern const CgsID kSlamSound;         // 0x0039C360 "SLAM" (used by 0x140610)
+extern const CgsID kShuntSound;          // 0x0039C358 "SHUNT" (used by 0x140480)
+#define kMenuSound IN_OBJECT(g_soundMgr, 0x4e4, const CgsID *)  // 0x0040B7F4 not a sound id: the list of banks, CSoundMgr::m_banks; nothing uses this
 
 void PlayFlash();                    // 0x001419F0
 

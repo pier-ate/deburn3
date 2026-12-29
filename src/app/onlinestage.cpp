@@ -74,7 +74,7 @@ void CB3OnlineStage::Construct()
 }
 
 // FUNCTION: 0x0001a930 ?Prepare@CB3OnlineStage@@UAE_NXZ
-// Sets an online race up, all steps in one call (after Release it begins again; 2 to 5 have nothing to do): link the other players to
+// Sets an online race up, all steps in one call (after Release it begins again; 3 to 5 have nothing to do, 7 to 23 only the end part): link the other players to
 // their cars, sort all by id, tell the friends that the player is in a race, start to match the consoles' clocks, then what
 // CB3OnePlayerStage::Prepare does. False for the first two frames, as there. After the race the menus begin with the autosave.
 // g_player1LastInputTime: when the player last pressed something. The `started` flag, the empty steps and the `goto` must stay.

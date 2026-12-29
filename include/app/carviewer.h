@@ -1,8 +1,8 @@
 // The developers' car viewer (CCarViewer, vtable 0x3A9154, g_game+0x2D0F0; src/app/carviewer.cpp): one car on an empty stage, with a camera
 // that the pad turns round it (what each button does: CCarViewer::Update). The menus of the retail game never start
 // it; SetupCarViewer (game/eventrequest.h) would.
-// Also the viewer's reads of the pad (0x11FB0-0x126A0). "OnlinePad" is a misnomer: they read the first player's pad
-// (g_padOfPlayer1), and the retail game never calls them, as it never starts the viewer.
+// Also the viewer's reads of the pad, ViewerPad.. (0x11FB0-0x126A0): the pad is the first player's (g_padOfPlayer1). The retail
+// game never calls them, as it never starts the viewer.
 #ifndef APP_CARVIEWER_H
 #define APP_CARVIEWER_H
 

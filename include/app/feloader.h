@@ -76,7 +76,7 @@ struct CB3FrontEnd : CStageBase         // slots 5 and 6: the base's
     virtual void Construct();           // slot 0, 0x14760
     virtual bool Prepare();             // slot 1, 0x14860: the front-end load steps
     virtual void Update();              // slot 2, 0x14C80: runs the open movie and its sound
-    virtual void Render();              // slot 3, 0x14D20: clears the screen; the lobby's 3D pass on the car-pick screens
+    virtual void Render();              // slot 3, 0x14D20: clears the screen, and draws the 3D car on the four screens that show one
     virtual void Release();             // slot 4, 0x14D80: leaves the front end
     virtual void Destruct();            // slot 7, 0x15500: stores 0x19 at +0x238
     bool OpenMovieSound();                   // 0x14FB0 (this on the stack): opens the sound of the movie

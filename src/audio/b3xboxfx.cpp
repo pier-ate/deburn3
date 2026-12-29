@@ -25,6 +25,7 @@
 
 // FUNCTION: 0x0014a4e0
 // Virtual (vtable 0x3AD174 slot 3), this in ECX.
+// What the fields f00 .. f3c and the eleven pairs of route mean stands in audio/dspimage.h.
 void CSoundMgr::LoadEffects()
 {
     g_audioDevice = AudioOpenDevice(0, 1);

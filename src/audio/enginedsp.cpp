@@ -23,6 +23,8 @@ const float krDspLevel = 1.0f;
 // Constants the game's file also has; where it reads them is not known. Like the headers' inline functions this one only keeps them in the file.
 inline float UnplacedConstants408(float r) { return r * krDspGain + r * krDspLevel + r * krTwoPi; }
 
+// Makes the two filters. g_soundFilterOutputs gets two pairs: the output of RenderWare Audio that leads into a filter (0xE, 0xF),
+// and the filter's voice. 0x11 and 0x12 are the mix bins that a filter reads and writes. Nothing here writes the fifth entry.
 // FUNCTION: 0x001526a0
 void CEngineDsp::Init(void *effects)
 {

@@ -13,7 +13,7 @@
 #include "audio/trackaudio.h"
 #include "audio/soundmgr.h"
 
-// The two audio objects LoadMovie uses for a movie's sound, with the one function of each that their own headers do not
+// The two audio objects OpenMovieSound uses for a movie's sound, with the one function of each that their own headers do not
 // have: the engine's stream voices, and one of them.
 struct CFeVoicePool : public CVoicePool
 {
@@ -26,7 +26,7 @@ struct CFeStreamVoice : public CStreamVoice
     bool Open(const char *path, int startSample, int numBuffers, int segment);
 };
 
-// The loader's per-movie tables (LoadMovie indexes them with CB3FrontEnd::m_movieNumber).
+// The loader's per-movie tables (OpenMovieSound and OpenMovieFile index them with CB3FrontEnd::m_movieNumber).
 enum
 {
     FEMOVIEID_MENU   = 0x22,            // the main menu's film: its sound is a file of its own, played by a voice
@@ -37,7 +37,7 @@ extern const int g_feMovieFlags[];      // 0x00383A10 CXmvMovie::m_flags: 1 = th
 extern const char *g_feVoiceFile;       // 0x003C837C "tracks\_femain.rws"
 extern const char *g_feMovieBank;       // 0x003C8378 "ovid\movie.xwb"
 extern const char *const g_feMovieNames[];  // 0x00383600 each movie's file name (the first ten with a %d for the frame rate)
-extern const int g_feMovieSizes[];      // 0x00383C18 heights in pixels; StreamReady reads them and does not use them
+extern const int g_feMovieSizes[];      // 0x00383C18 heights in pixels; OpenMovieFile reads them and does not use them
 extern char g_feMovieName[];            // 0x00420C64 the formatted file name
 extern const char *g_feMovieGroup;      // 0x003C8388 "Sound/Front End"
 extern const char *g_feMovieCfg;        // 0x003C8384 "../export/ValueDB/Sound/Movie.cfg"

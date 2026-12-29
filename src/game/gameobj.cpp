@@ -1418,7 +1418,7 @@ bool CStageBase::Prepare()
         lodDistances[0] = 15.0f;
         lodDistances[1] = 30.0f;
         lodDistances[2] = 60.0f;
-        lodDistances[3] = 20.0f;        // the two members behind the array: m_trafficLodFar, m_trafficLodNear
+        lodDistances[3] = 20.0f;        // the two members behind the array: m_trafficLodNear, m_trafficLodFar
         lodDistances[4] = 80.0f;
         reset = false;
     }

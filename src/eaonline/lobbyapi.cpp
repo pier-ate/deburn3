@@ -584,7 +584,7 @@ int LobbyApiRequest(LobbyApiT *pApi, int iCmd, const char *pRecord, LobbyApiCall
                 while ((pHandle = (void **)EaTableIterNext(pApi->aList[0].pTable, 0)) != 0)
                 {
                     pRoom = (char *)LobbyListRecord(pApi->aList[0].pList, pHandle);
-                    if (_stricmp(pRoom + 0x1C, aText) == 0)
+                    if (_stricmp(pRoom + 0x1C, aText) == 0)     // LobbyApiRoomInfoT::aName
                     {
                         TagFieldCopyStr(aBuffer, sizeof(aBuffer), pRecord);
                         TagFieldSetNumber(aBuffer, sizeof(aBuffer), "IDENT", *(int *)pRoom);

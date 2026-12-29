@@ -40,7 +40,7 @@ extern const CgsID g_beginnerEvents[];
 
 // The file's own constants, in the game's order: tables of the career events; the index is the event's place in g_events.
 // tools/gentables.py writes the long ones from the game's executable.
-// The test build of the navigation screen brings tables of its own (satnav.d80e0.cpp), hence the #ifndef.
+// The #ifndef: a test build that includes this file behind frontend/satnav.h has the tables from elsewhere.
 #ifndef FRONTEND_SATNAV_H
 #include "assets/uipaths.h"
 extern const CgsID g_events[kNumEvents] = {             // 0x0039DF38 id, or the number of a group (a cup)

@@ -18,7 +18,8 @@ int TagFieldSetNumber(char *pRecord, int iLength, const char *pName, int iValue)
 int TagFieldGetNumber(const char *pData, int iDefval);                                   // 0x213DA0
 int sprintf(char *pBuf, const char *pFormat, ...);                  // 0x243215 (CRT)
 
-char *BuddyUtf8ToAnsi(char *pOut, int iSize, const char *pText, int iLen, int iArg); // 0x2205E0
+char *BuddyUtf8ToAnsi(char *pOut, int iSize, const char *pText, int iDefault, int iTable); // 0x2205E0 (iDefault = the character that
+                                                                    // stands for those the table does not have)
 const char *TagFieldFind(const char *pRecord, const char *pName);   // 0x2134B0
 int TagFieldGetString(const char *pData, char *pBuf, int iLength, const char *pDefault); // 0x214040
 void LobbyListSetSort(void *pList, void *pSortA, int iSortB, void *pSort); // 0x21C270
@@ -1774,8 +1775,8 @@ void BuddyApiConnectCb(void *pClient, BuddyMsgT *pMsg, BuddyApiT *pApi)
     }
 }
 
-// 1 if another message may be queued: at the limit, BuddyApiJettisonOldMsg has to free one first (inlined in 0x212C60:
-// the two-return inline leaves `!ProbeAll()` in a stack home)
+// 1 if another message may be queued: at the limit, BuddyApiJettisonOldMsg has to free one first. Must have one
+// return.
 static __inline int BuddyApiMsgRoom(BuddyApiT *pApi)
 {
     int iRoom = 1;

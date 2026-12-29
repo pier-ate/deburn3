@@ -110,18 +110,18 @@ struct CSoundParams
     float          m_vx, m_vy, m_vz;    // +0x0C velocity
     CSound        *m_sound;             // +0x18
     float          m_volume;            // +0x1C
-    float          m_pitch;                // +0x20
+    float          m_pitch;                // +0x20 trackaudio.cpp sets it to 1, no reader found: m_frequency is what counts
     float          m_frequency;         // +0x24 (Hz; -1 = sound's own rate)
     float          m_pan;               // +0x28 -1 left .. 1 right (FLT_MIN = centred/unset)
-    float          m_channelPan;
-    float          m_gain;
+    float          m_channelPan;        // +0x2C between the two engine filters (CEngineDsp): -1 only the first, 1 only the second
+    float          m_gain;              // +0x30 a volume of which 0.375 is played, before m_volume; only the channels of PlayOnStream read it
     float          m_startDelay;                // +0x34 seconds to wait before the sound starts (not a fade: 0x1CC700)
     float          m_maxDistance;       // +0x38
     float          m_minDistance;       // +0x3C
     unsigned int   m_startSample;             // +0x40 start offset in samples (-1 = none); must stay unsigned
     unsigned char  m_group;          // +0x44 an index of g_streamGroupLevels (0x1CC910)
     bool           m_looped;            // +0x45 repeats; Play (0x1CD8D0) then starts it even when silent or far away
-    bool           m_ignoreVolumeOption;
+    bool           m_ignoreVolumeOption; // +0x46 the player's volume for the effects does not apply
 
     // 0x00150AF0 (this=ECX, pos=EAX, four stack arguments, ret 0x10): fades the voice in
     // *slot out over `duration` from `start`; stops it when the level reaches zero.

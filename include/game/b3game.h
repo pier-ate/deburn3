@@ -26,7 +26,7 @@ struct CEventInfo
 // of its data only, so that CB3Game does not need the class; comparisons with CStageBase::owner cast its address.
 struct CSeriesView
 {
-    char        pad[8];                 // vptr, m_04
+    char        pad[8];                 // vptr, m_type (CHALLENGETYPE_)
     struct CChallengeInfo *info;           // +0x08 (0x4D5218) CB3ChampionshipChallenge::m_info
     CEventInfo *event;                  // +0x0C (0x4D521C) CB3ChampionshipChallenge::m_firstStage
     int         stage;                  // +0x10 (0x4D5220) CB3ChampionshipChallenge::m_stage
@@ -60,7 +60,7 @@ enum EGameLoadStep
 struct CB3Game
 {
     CB3Game() {}                      // must stay: it places g_game among the start-up objects; the real constructor 0x15790 is ConstructGame
-    char        pad0[0x7000];
+    char        pad0[0x7000];           // its first 0x3000 bytes take Data/EALogin.ico (LoadStep, GAMELOAD_LOGIN_ICON)
     char        options[0x2C];          // 0x7000 CGameOptions (input/options.h), to 0x7040; padRumble is its rumble[4] and what follows
     bool        padRumble[0x14];        // 0x702C (0x004AE1CC) per-pad vibration switch (front end); CB3MyBurnoutProfileState reads [0x13]
     // The clock of the program: it also runs in the menus and in a pause, unlike g_raceClock. g_timeStep and g_timeNow (g_audioTime)

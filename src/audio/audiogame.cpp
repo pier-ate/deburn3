@@ -140,8 +140,8 @@ void CAudioGame::Init()
         g_audioGameMonitorId = 0;
 }
 
-// TODO(merge): audio/trafficaudio.h's CAmbientSlots (same object as CAmbientSlotsPlace) can't be included
-// next to vehicleaudiomgr.h (CVehicleSoundSlot is defined by both); this is the one method used here.
+// The CAmbientSlots of audio/trafficaudio.h once more, with only the three methods used here (the object is the same as
+// CAmbientSlotsPlace).
 struct CAmbientSlots
 {
     void ReleaseAll();                  // 0x00146280 (this=EAX)

@@ -42,9 +42,9 @@ extern "C" void AudioListenerPrepareB(int handle);                  // 0x001F781
 struct SSoundConfig                     // 0x4C bytes
 {
     int          m_numBankSlots;                  // +0x00 11
-    const void  *m_bankSlotSizes;                  // +0x04 table 0x3EBFE0
-    int          m_numStreamVoices;                  // +0x08 2
-    int          m_streamPieces;                  // +0x0C 4
+    const void  *m_bankSlotSizes;                  // +0x04 g_soundEngineTable: a row {address, size, taken} for each slot
+    int          m_numStreamVoices;                  // +0x08 2, the voices of the CVoicePool
+    int          m_streamPieces;                  // +0x0C 4, the parts of a voice's memory
     int          m_numStreams;                  // +0x10 2
     int          m_streamMemory;                  // +0x14 value of the lock at 0x3FA69C (0 if not acquired)
     int          m_streamMemorySize;                  // +0x18 that lock's third word (0x3FA6A4)
@@ -52,7 +52,7 @@ struct SSoundConfig                     // 0x4C bytes
     int          m_effects, m_listeners;            // +0x20 (not written)
     const void  *m_soundObject;                  // +0x28 table 0x47A064
     int          m_mode;                  // +0x2C 2
-    int          m_mix10, m_mix14, m_mix18, m_mix1c, m_mix20, m_mix24;   // +0x30 0x13 .. 0x18
+    int          m_mix10, m_mix14, m_mix18, m_mix1c, m_mix20, m_mix24;   // +0x30 0x13 .. 0x18, mix bins of DirectSound
     bool         m_surround;            // +0x48
 };
 
@@ -92,9 +92,10 @@ struct CVoicePool
 };
 typedef char CheckSize_CVoicePool[sizeof(CVoicePool) == 0x38 ? 1 : -1];
 
-// The music player sits inside the manager at +0x62D8 (g_musicPlayer, 0x004115E8;
-// audio/musicplayer.h). m_music below stays a byte range: CMusicPlayer's known fields run to
-// +0x5F8, past the manager fields that follow m_music, so the two layouts disagree somewhere.
+// CSoundMgr names some members of the objects inside it once more. The music player (CMusicPlayer, audio/musicplayer.h;
+// g_musicPlayer, 0x004115E8) begins at +0x62D8: m_music is only its start, and m_musicStream, m_musicFlags, m_djMenuMode
+// (its +0x5FC) and m_djDone (its +0x62D) are its members too. The race's audio (CAudioGame, audio/audiogame.h) begins at
+// +0x2E10 with m_vehicleAudio: m_engineBank is its m_trackBank, and m_quiet its m_quiet.
 
 // The engine's base class of CSoundMgr: its slots 0-2 are 0x1CA680 (pause), 0x1CA710 (resume) and 0x1CA780 (CSoundMgr's
 // slot 2, not overridden). CSoundMgr overrides 0 and 1 and calls these qualified. They must stay virtual. CSoundMgr is

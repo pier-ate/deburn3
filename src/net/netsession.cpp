@@ -73,8 +73,6 @@ __declspec(selectany) void *volatile g_linkEscapeNetScreen[] = { &g_session };
 
 #include "cg1/netclock.h"
 
-                           // 0x004D6B2C
-
 // FUNCTION: 0x000fc300
 bool CNetPlayer::PostHostKeepAlive()
 {
