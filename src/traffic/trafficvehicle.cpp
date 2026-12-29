@@ -73,7 +73,7 @@ static __forceinline void VehicleReleaseCar(CB3TrafficVehicle *v) { g_trafficSys
 
 #define g_frameTime IN_OBJECT(g_world, 0x1c, float *)  // 0x0060EA1C
 
-// The body of CTrafficCar::Reset (src/world/trafficsystem.cpp), expanded where Update removes a vehicle. The flags must
+// The body of CTrafficCar::Reset (src/world/trafficcars.cpp), expanded where Update removes a vehicle. The flags must
 // be read first and stored after rearZ.
 static __forceinline void ResetRouteFields(CTrafficCar *c)
 {
@@ -836,14 +836,14 @@ void CB3TrafficVehicle::Reset()
 }
 
 // FUNCTION: 0x001a8e80
-// Looks for the place where the lane it wants joins its own: for a turn (ROUTEFLAG_PENDING) or for the lane beside it. A turn that is
+// Looks for the place where the lane it wants joins its own: for a turn (CARFLAG_PENDING_LINK) or for the lane beside it. A turn that is
 // found is no longer pending.
 void CB3TrafficVehicle::TryLink()
 {
     bool turning = (m_route->m_flags >> 2) & 1;
     if (m_route->FindLink(&m_link, &m_linkParam, &m_leaveParam, m_route->exitSide, turning) && turning) {
         m_route->lanesToExit = 0;
-        m_route->m_flags &= ~ROUTEFLAG_PENDING;
+        m_route->m_flags &= ~CARFLAG_PENDING_LINK;
     }
 }
 
@@ -916,7 +916,7 @@ void CB3TrafficVehicle::EnterLink(CTrafficPath *link, float linkParam)
     m_route->PassRoadNode(link, special, false);
     m_link = 0;
     m_linkParam = 0.0f;
-    m_route->m_flags &= ~ROUTEFLAG_PENDING;
+    m_route->m_flags &= ~CARFLAG_PENDING_LINK;
 }
 // ==== end of data ====
 

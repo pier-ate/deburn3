@@ -50,6 +50,7 @@ const float krPickupHalf      = 0.5f;
 inline float UnplacedConstants484(float r) { return r * krPickupFull + r * krPickupStep + r * krPickupSmallStep + r * krPickupScale + r * krPickupShade + r * krPickupHalf + r * krTwoPi + r * krHalfFrame; }
 
 
+// Empties the marker of a start or finish line, as CLineMarker::Reset does in another order. (Nothing here is a timer.)
 static inline void ClearTimer(CLineMarker *t)
 {
     t->m_checkTexture = 0;

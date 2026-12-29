@@ -799,6 +799,10 @@
     "sha256": "512280f11671a583f0ff78f566f1dc0ef0d9c0254880dc5294eb2e738c11641f",
     "evidence": "Compared the members with their use in tournament.cpp and m_type with CHALLENGETYPE_ in gamemodes/task.h. Corrected race to turn in the comments of the three virtual functions; added what the round, the player and the number of players count, and that no reader of m_carsCrashed was found. Second reader (rvf): took out a sentence about a word that the file no longer uses; m_score is the score of a player's last turn, not of the round now played (postevent.cpp takes it off the total for the old standing); and named the second, shorter description of the same object in track/crashtournament.h. Names changed since (rn2): gamedata -> championshipchallenge, nothing else. Names changed since (rn3): CTask -> CChallenge, task -> challenge, nothing else."
   },
+  "include/track/series.h": {
+    "sha256": "ded7f58d9d184a2b37c8472bfda835e9cfa387793d22e238584917ec44bca5a7",
+    "evidence": "Compared the standings, points and order with track/championshipchallenge.cpp, which was read whole, and with their readers in frontend/loadscreen.cpp. `type` (1 = a class, 2 = a class and a car) was checked in frontend/flow/worldmap.cpp (0x66C40); the stage's kind now names OFFLINETYPE_CRASH."
+  },
   "include/traffic/carbody.h": {
     "sha256": "ec5f8490b7a632852d77438f0c4b8ea1883ee2c477558c35b25406fd7b7db16e",
     "evidence": "Compared the slots with g_vtCarBase and g_vtPoolCar in b3world.cpp, Arm and Reset with their bodies in wreckparts.cpp, ReleaseCrashed and StopCrashing with trafficwreck.cpp, and the shared table slot with cg1/lobbyclient.h (slot 14, 0x1213A0). Second reader (rvd): renamed Arm's parameter from value to racer, as its body has it (wreckparts.cpp still matches), and explained m_crashSteering and m_crashStartHeight from their writers and readers in entitytable.cpp and crashprops.cpp. Names changed since (rn2): crashprops -> crashdirector, vtcar -> collidingbody, nothing else."
@@ -808,8 +812,8 @@
     "evidence": "Compared the comments of the declared functions with their bodies in trafficwreck.cpp, wreckparts.cpp, vehicledamage.cpp, propphysics.cpp (LookAt) and entitytable.cpp (ReleasePayloads). The fifth vector after the four forces is m_pushOut, as in carfields.h. Second reader (rvg): checked m_pushOut and CopyCarDefinition after the renames: the source is at +0x70 of the traffic car (trafficcar.h), the copy at +0x1360 of the crashed one (poolcar.h). Nothing to correct."
   },
   "include/traffic/trafficcar.h": {
-    "sha256": "7471c1e0df2f13a158085a232649d8e07fe92d95815ca40a71a2667685e8d1f9",
-    "evidence": "Members compared with trafficvehicle.cpp and with the writers in entitytable.cpp; m_slot's comment corrected (the car's CEntitySlot, set by AddTrafficCar, read at 0x111750). m_12c and m_13c have no reader. Second reader (rvu): members compared again with trafficvehicle.cpp; the renamed parameter linkParam is only another spelling."
+    "sha256": "ccaabedb626ba08e2fd1c9ad28d8006d6b1a7c5c48660d2bb1cee5170deba8c3",
+    "evidence": "Members compared with trafficvehicle.cpp and with the writers in entitytable.cpp; m_slot's comment corrected (the car's CEntitySlot, set by AddTrafficCar, read at 0x111750). m_12c and m_13c have no reader. Second reader (rvu): members compared again with trafficvehicle.cpp; the renamed parameter linkParam is only another spelling. Second reader (sa1): checked only the changes: CTrafficRoute is gone (it is CTrafficCar of world/trafficlight.h), and ROUTEFLAG_PENDING is now the second name of CARFLAG_PENDING_LINK, which only harness drivers use."
   },
   "include/vehicle/carcontrols.h": {
     "sha256": "6aa21fe5744d3db75db6aad7b904de0cd06ab526c596abada390d3532ab02484",
@@ -867,6 +871,10 @@
     "sha256": "da18aba0f63c978cdeff60a2367665cb6f9a63d84d1abb4b45f50ed105a6449a",
     "evidence": "The lane fields were compared with distancepath.cpp, the traffic's axles (edges) and trafficcars.cpp (width and the 28% rule); names and units agree. Second reader (rvn): read the uses of width (trafficcars.cpp:405) and of the edges (trafficaxle.cpp Advance) again; nothing to correct."
   },
+  "include/world/eventdata.h": {
+    "sha256": "846139b3cc7d3334304915aa8315f506526f9873681d8276dd79c1fac56b31f5",
+    "evidence": "Read with world/eventdata.cpp: the load steps and the members they fill were compared; nothing to correct."
+  },
   "include/world/skytexture.h": {
     "sha256": "b410ee686dd95d761209221bc2b7f15024a8c71f289ac065794d58c6e091cf42",
     "evidence": "The heights in the sky texture were checked against the v range that skydome.cpp builds, the reads in lensflare.cpp and the writes in environment.cpp. Second reader (rvn): compared the values with environment.cpp:50-56 and skydome.cpp:91-99; they agree."
@@ -884,8 +892,12 @@
     "evidence": "Every member compared with its writers and readers in trafficjunction.cpp; names agree. Second reader (rvn): corrected m_lastReleaseTime (when the crossing car was let go; the return to the main lanes does not set it) and explained m_crossing, which is written and never read."
   },
   "include/world/trafficlight.h": {
-    "sha256": "c615d36baec2d307a5da7fb1e07c2108ef8020941839cd9d8c36113a72190d53",
-    "evidence": "The light's phases were compared with the junction code (StepLane, UpdateLane), the lane lists with CarNear and NearestNeighbour; the claim on g_laneCars was corrected. m_08 stays: nothing uses it; m_00 stays: its comment says what it holds. Second reader (rvn): corrected g_paths (now g_trafficPaths, twice), the gap `limit` (to the nearest car on the lane, in front or behind: trafficcars.cpp:1041) and ownIndex, which is the path's own index (set at b3world.cpp:413)."
+    "sha256": "788bd457a19e781ed1492825958cc42f61fa54bb8d3092a8a830681bb57a25f8",
+    "evidence": "The light's phases were compared with the junction code (StepLane, UpdateLane), the lane lists with CarNear and NearestNeighbour; the claim on g_laneCars was corrected. m_08 stays: nothing uses it; m_00 stays: its comment says what it holds. Second reader (rvn): corrected g_paths (now g_trafficPaths, twice), the gap `limit` (to the nearest car on the lane, in front or behind: trafficcars.cpp:1041) and ownIndex, which is the path's own index (set at b3world.cpp:413). Second reader (sa1): the four bits of CTrafficCar::m_flags now stand in one enum, compared with their writers and readers in trafficcars.cpp, trafficsystem.cpp and trafficvehicle.cpp; no reader of CARFLAG_PLACED was found."
+  },
+  "include/world/trafficsystem.h": {
+    "sha256": "c52e86cae7e8c96945949d8ea0e0fc1bed6ec7a34fea3eee036440103963baab",
+    "evidence": "Members compared with their writers and readers in trafficsystem.cpp, roadnode.cpp and trafficdraw.cpp. Corrected the comments of m_active, m_spawnStopped, m_movingForward and RemoveTrafficVehicle, and what the 'flow cars' are (hit cars, g_crashedTraffic). m_37400 and m_37404 stay unnamed: they are cleared and no reader was found."
   },
   "src/ai/aiarbitrator.cpp": {
     "sha256": "a19ab7aa74558fae44ae414bf97e0be2222ec87925a0cda9ab9a234e9401ce02",
@@ -1928,8 +1940,8 @@
     "evidence": "One function of plain default values: compared the members with their descriptions in vehicletuning.h and the suspension defaults with CVehicleSprings::SetDefaults (vehiclestats.h), which sets the same numbers. Second reader (rvd): checked the caller, the loop over six records at the end of ResetVehicleBank 0x110280 (entitytable.cpp 237-245), and that the cfg is registered later, by AcquireTuning. Nothing to correct."
   },
   "src/race/crashcamera.cpp": {
-    "sha256": "3ef3dcb3b8def45b2397297ff92c864e89f8904a0513519a9de9869bb83ec5cc",
-    "evidence": "Followed a body from AddCollidingBody (Arm in traffic/wreckparts.cpp) through UpdateAnalysis, FlowEntryScore, GetFrustumInterest and GetBestFitRigRotate to CCamRig::Start (camera/camerarig.cpp). Corrected: speed counts only for the owner's car, rig mode 4 stands still, three of the four impact places. The four places as numbers and the surface kinds stay: they are explained beside them. Second reader (rvk): compared the angles with camerarig.cpp and the start with crashmodecamerastate.cpp 124; corrected that GetBestFitRigRotate chooses at random only without `keep` and hands out the best score even then; parameters a, b, ctl named. All functions match."
+    "sha256": "81f78b092c7f2888f54c36c135459f9cb0da0002f8efb627b54032c1b92d49c0",
+    "evidence": "Followed a body from AddCollidingBody (Arm in traffic/wreckparts.cpp) through UpdateAnalysis, FlowEntryScore, GetFrustumInterest and GetBestFitRigRotate to CCamRig::Start (camera/camerarig.cpp). Corrected: speed counts only for the owner's car, rig mode 4 stands still, three of the four impact places. The four places as numbers and the surface kinds stay: they are explained beside them. Second reader (rvk): compared the angles with camerarig.cpp and the start with crashmodecamerastate.cpp 124; corrected that GetBestFitRigRotate chooses at random only without `keep` and hands out the best score even then; parameters a, b, ctl named. All functions match. Second reader (sa1): checked only the changes, two renames: CrashScoreAddWreck (fx/crashtags.cpp) with g_crashScore, and g_splitScreenStage."
   },
   "src/race/crashmodecamerastate.cpp": {
     "sha256": "8cc9e41d871f5dee3d97cd893ab51e8312e05e0cc11b6605e85f72d4ab671ce9",
@@ -2376,8 +2388,8 @@
     "evidence": "Compared the boxes with the near-miss check in score/score.cpp, which uses the same list and margin. Corrected the caller (CAppState::DrawDebug, not the main loop) and added the limit of 8 cars and the shape of a box. The names p and q0 to q3 are corners of one box and stay. Second reader (rvf): checked the 16 m and the 8 cars where the list is filled (traffic/trafficvehicle.cpp). The lines do not lie on the ground: they are at the height of the car's origin and turn with its matrix; corrected."
   },
   "src/track/roaddebug.cpp": {
-    "sha256": "4592bca69dd20bf306a4811dbe1133a259421c573a7728bd87a30ecb80fa16bd",
-    "evidence": "The comments called it a ribbon along the road; compared with ai/airoad.h and with m_nextSectionSlice (world/trafficmodels.cpp) it is a wall across the road, lane by lane, where the next traffic section starts. Header, comments and five locals corrected (left/right for previous/next); its caller is CAppState::DrawDebug. Second reader (rvu): the writer of m_nextSectionSlice, the caller and the colours of blocked and open lanes compared; the comments hold."
+    "sha256": "3124640be061948ed52a3ace894bb1e5353cc939a6134c35c6017193864604ff",
+    "evidence": "The comments called it a ribbon along the road; compared with ai/airoad.h and with m_nextSectionSlice (world/trafficmodels.cpp) it is a wall across the road, lane by lane, where the next traffic section starts. Header, comments and five locals corrected (left/right for previous/next); its caller is CAppState::DrawDebug. Second reader (rvu): the writer of m_nextSectionSlice, the caller and the colours of blocked and open lanes compared; the comments hold. Second reader (sa1): checked the changes: its own copy of the road node is replaced by CRoadNode of ai/airoad.h, whose m_slice is the same member."
   },
   "src/track/texdict.cpp": {
     "sha256": "e080a15cf7c3111fc3f6c6ca330bb23df9b6fb5e88d503caedd3d521cf9fa41e",
@@ -2392,8 +2404,8 @@
     "evidence": "Followed the set-up and reset of a car body, its definition, damage and box contacts through poolcar.h, carfields.h and cardamage.h; header and all function comments corrected; 15/15 match. Flagged lines left: m_68, m_BC and m_1170 have no reader. Second reader (rvj): compared the tuning values at the end with their readers in wreckparts.cpp and playercarphysics.cpp; corrected g_crashWheelLever (only the sideways force acts at the wheel's contact point, the other at the car's origin) and a lost space; 15/15 match again. Names changed since (rn2): ResetNetState -> SetUpLocalCar, crashprops -> crashdirector, m_hullReady -> m_hullKind, nothing else."
   },
   "src/traffic/trafficvehicle.cpp": {
-    "sha256": "3d9d5138d21f55763ff2b85bca782f2d8358400e17c859c8c0b5baa3668b4587",
-    "evidence": "Read whole with its header; the 275 m test was followed to CTrafficRacer::active and corrected (it counts the players on this console), as were the look-ahead for oncoming cars, '3 points, not 3 m' in UpdateLink and the meaning of EnterLink's parameter (now linkParam). m_12c and m_13c stay unnamed: they are cleared, no reader was found. Second reader (rvu): compared the 275 m test with the writer of CTrafficRacer.active in world/trafficmodels.cpp, the sides of a dodge, m_lateral through trafficcars.cpp and the lean through render/carmodel.cpp; one over-long comment line wrapped."
+    "sha256": "e71e979541fff38ee2e5ee5c0ba2e3ac19d2b7b888c24564e494a51f8c0a5530",
+    "evidence": "Read whole with its header; the 275 m test was followed to CTrafficRacer::active and corrected (it counts the players on this console), as were the look-ahead for oncoming cars, '3 points, not 3 m' in UpdateLink and the meaning of EnterLink's parameter (now linkParam). m_12c and m_13c stay unnamed: they are cleared, no reader was found. Second reader (rvu): compared the 275 m test with the writer of CTrafficRacer.active in world/trafficmodels.cpp, the sides of a dodge, m_lateral through trafficcars.cpp and the lean through render/carmodel.cpp; one over-long comment line wrapped. Second reader (sa1): checked only the changes (merged types and names); the flag is now CARFLAG_PENDING_LINK, and CTrafficCar::Reset was said to be in the wrong file. All functions match."
   },
   "src/traffic/trafficwreck.cpp": {
     "sha256": "6d181cd532b68b5d0d10dbe086b54e008e08a7f6eaed79447b76cc9a05598790",
@@ -2491,9 +2503,17 @@
     "sha256": "09bc6cbb61fd9e87ce99e86331f6205d60a02d40de047c01b8874953bc4ce92f",
     "evidence": "Looked up the tables that hold the two functions (b3world.cpp 143-154, the AI, network and local car tables) and searched for callers of slot 5: only CB3CrashAnalyser::UpdateAnalysis (race/flowrecord.cpp), which drops a car that has left the loaded track. Second reader (rvd): checked the corrected comment about m_wheelsCollided: a scan of the game's code for +0x1352 finds three stores (0x122672, 0x123FA0, 0x123FB3), all of 1, and one read, here. It holds. Names changed since (rn3): SVehicleFlags -> SStreamedBody, nothing else."
   },
+  "src/world/b3world.cpp": {
+    "sha256": "de9117fc0ddb7b5da64c8b052b835c2ca6ba86494278f8c8d1d9e1b4551d483c",
+    "evidence": "Followed the world's set-up and destruction to CWorldStream (load steps), CB3TrafficSystem and the racers' names (text bank). Doubled includes, defines and declarations removed; load steps, the 'block given back' state, camera events and 'none' values have names or a word. g_45D124 stays: it is only cleared. All functions match."
+  },
   "src/world/distancepath.cpp": {
     "sha256": "33993a4e2799b539b5499ddf9cdb77cf4616ad33ddc60df7ff7ab981f7ca278c",
     "evidence": "Read with distancetable.h and the users of the lanes' edges (world/trafficaxle.cpp) and widths (trafficcars.cpp); the comments on the table's walk were corrected. The odd length used after walking down is the game's own and is named. Second reader (rvn): checked ParamAt in the disassembly (0x19E1A0-0x19E1DF). Corrected: it reads a whole entry in front of the table, not a word, and every place in the first segment gives 0, with or without a walk."
+  },
+  "src/world/eventdata.cpp": {
+    "sha256": "a4068cc611e1afae13207675e2eb721e0bd06a1bb9f81f6045f798c2a9ae6135",
+    "evidence": "Followed the load steps of CB3GameData::Prepare with the header and the shared table of rivals and traffic. Added what the static ClearTimer really clears (a CLineMarker). The flagged lines stay: the unread constants and m_588 have no reader, and the numbered cases are explained by their function. All functions match."
   },
   "src/world/firesparks.cpp": {
     "sha256": "ccb7899d9b1bc0d8f62956bec91f5c589b66d3611f66b832e46d70f9d6e01576",
@@ -2506,6 +2526,10 @@
   "src/world/headerconstants.cpp": {
     "sha256": "d0dc1ea1eaba2a36f8327fcc0e37f04a9b02a6ff952d702f0a41d7eb540d03f1",
     "evidence": "Only the constants of two headers; 0x188750 is CScreenFlash::Update in environment.cpp, as the comment says. Second reader (rvt): compared the comment with the function at 0x188750; nothing to correct."
+  },
+  "src/world/laneexit.cpp": {
+    "sha256": "6e9cefeea791ade6e5313f2ab32d8d81109c11b1875cf0d49b3b927608117438",
+    "evidence": "Followed the choice of an exit lane to CTrafficCar's lanesToExit and exitSide, which trafficcars.cpp reads. The comment gave other names for these members: corrected; a doubled declaration removed. All functions match."
   },
   "src/world/markerboard.cpp": {
     "sha256": "4e285d680dea939961653e288f2fbad6a64d0587d8bc8d75eab806014a204082",
@@ -2523,6 +2547,10 @@
     "sha256": "6bcfe6cd8ff72cc915f356641a5f68ea2f423a97134aee1b4bdfcc50bad4c878",
     "evidence": "Followed from its one caller (0x1A0BC3, trafficcars.cpp); the order of the cars it relies on was checked against SettleOnLane, which makes it. Second reader (rvn): read the caller CalcFormationSpeedChange and the links carInFront and carFollowing again; the comments hold."
   },
+  "src/world/roadnetwork.cpp": {
+    "sha256": "6aae14914e26d373907d54699d6076ac5009e2bf7a1305d4c7b3849f5d035a23",
+    "evidence": "Followed FindLinkAtOrBefore and its counterpart from their callers to the road node's links: the out parameter is the link's number, now called outLink, not a side or a group. The start value 16000 has a word. All functions match."
+  },
   "src/world/statictrack.cpp": {
     "sha256": "243c3e28aa3431e72272e4b1fbcb7970f29189468fb0c8073b3dc9da22a2463c",
     "evidence": "The bloom settings were followed from registration to removal, the callers are the preparation of the world and the front end's load task; comments corrected. Second reader (rvn): followed the load step by step and the release with its three locks; the comments hold. Names changed since (rn3): CLock -> CMemoryBlock, locks -> memoryblock, memorytable -> memorymanagerxbox, nothing else."
@@ -2530,6 +2558,10 @@
   "src/world/trafficaxle.cpp": {
     "sha256": "a8573ab98c26a12f500ac400aa0203547666321e0f099ecc5315b157ea4e6933",
     "evidence": "All four functions were followed from Drive, InitalisePosition and the two trailer functions of trafficvehicle.cpp. Corrected: the search starts at the vehicle's place on its lane or at the rear axle in front, Follow is only for trams and the monorail, and the locals for forwards and to the left had each other's meaning. The file still matches. The flagged line: a, b, c, d are the quad's corners in the order of m_quad. Second reader (rvt): followed Attach, Advance, Probe and Follow from their callers again; the corrected claims hold. Names changed since (rn3): m_path -> path, m_pathParam -> pathParam, nothing else."
+  },
+  "src/world/trafficcars.cpp": {
+    "sha256": "b4f21933835e77342605a1b17070e414c4ae4407c15237c58505b9870f20ef86",
+    "evidence": "Followed a car on its lane: Advance, UpdateLaneLink, PassRoadNode and UpdateSpeed, with the flags' writers in trafficsystem.cpp and trafficvehicle.cpp. The bits of m_flags now have names; the comments on Advance and the special types (only a tram also stops at lights and for other cars) corrected. The flagged helper's short parameters are the four points and the frame of the spline. All functions match."
   },
   "src/world/trafficjunction.cpp": {
     "sha256": "af26aed0208303439b6aea0920917d88259922dc4ab9f0016ab64377f08d0fe3",
@@ -2539,8 +2571,16 @@
     "sha256": "7e18411fb4c7394b9de60e8f03f6054b551427c17197aaaa14dc86078ed222fd",
     "evidence": "Followed from its caller 0x1A0E02 (trafficcars.cpp); arguments and result compared with what the caller does with them. Second reader (rvn): compared CarNear with the meaning of g_laneCars and of firstCar (writers trafficcars.cpp:822 and 844); the comments hold."
   },
+  "src/world/trafficsystem.cpp": {
+    "sha256": "529033a41032919c7bd364b3787f9a97fdc6e5e8b3f11e6c77cee8948c4b28c6",
+    "evidence": "Followed the first traffic of a race and the step of each frame to CRoadNode (roadnode.cpp) and CTrafficCar (trafficcars.cpp). Outdated header lines, unused declarations and an unused helper removed; markers, links and the 'block given back' state named; noted that UpdateLoad's questions about the mode have no effect. The kinds in the numbered lines are explained beside them; m_37400 and m_37404 have no reader. All functions match."
+  },
   "src/world/vehiclefire.cpp": {
-    "sha256": "90992e684c8deea413176980b972899ce60518c34ab2986af5ada1f2fa3abba4",
-    "evidence": "Both functions were followed from corona.cpp (DoVehicleFire 0x181780 per burning point, FxUpdatePoints 0x181900 once per explosion) to the particles' fields; both tables were compared with the XBE. Corrected: the names of the callers, what the narrower box is, and a local called `colour` that holds the velocity. The file still matches. The flagged line: `v` is explained above it. Second reader (rvt): read the caller, the table's fields and the rings that the particles go to (render/trails.h). Corrected: `v` is only the velocity along the ground, the caller sets its y to 0."
+    "sha256": "afa4ad0b83230b7cb31776f07346d9ff5b9512644c5740ad486c1f0ab1fe1a08",
+    "evidence": "Both functions were followed from corona.cpp (DoVehicleFire 0x181780 per burning point, FxUpdatePoints 0x181900 once per explosion) to the particles' fields; both tables were compared with the XBE. Corrected: the names of the callers, what the narrower box is, and a local called `colour` that holds the velocity. The file still matches. The flagged line: `v` is explained above it. Second reader (rvt): read the caller, the table's fields and the rings that the particles go to (render/trails.h). Corrected: `v` is only the velocity along the ground, the caller sets its y to 0. Second reader (sa1): checked the changes (merged types SSparkParticle, CParticleType, CParticle); the claim that two headers clash was false (vehiclemodel.cpp includes both) and is removed."
+  },
+  "src/world/worldstream.cpp": {
+    "sha256": "af033deba6db702f771a67c22ec4ac6d09124b29874ef5d625e80a636d7c0feb",
+    "evidence": "Followed a block from Open through its load steps to the ring and the light query. Comments added or corrected for UnpackLight, QueryB, WalkB, BlockContains, AcquireA/B and SLightHit (the record is SMeshHit's); the first load step has its name; outdated lines removed. All functions match."
   }
 }

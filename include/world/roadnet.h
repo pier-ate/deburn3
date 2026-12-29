@@ -25,7 +25,7 @@ struct CLinkEvent
     float         distance;                // +0x10 distance along the path (StartWholeSchedule)
     float         time;                 // +0x14 fires once the clock reaches this
     unsigned char type;                 // +0x18 kind of vehicle (4 tows a trailer; also indexes CRoadNode::m_flows)
-    unsigned char arg[3];               // +0x19
+    unsigned char arg[3];               // +0x19 its colour, its trailer's colour, and the spawnFlags of CB3TrafficSystem::SpawnOnLink
     char          m_pad1C[4];
 };
 
@@ -61,23 +61,25 @@ struct CRoadNode                        // 0x118 bytes
     int             m_nextTimes[4][7];         // +0x9C per link and kind: when the next one is due (floats)
     unsigned char   m_cursor[4];        // +0x10C per link: the set of gaps that the next car gets
     unsigned char   m_nextEvent[4];           // +0x110 per link: the next event of its schedule
-    unsigned char   m_scripted;         // +0x114
+    unsigned char   m_scripted;         // +0x114 from CNodeLinks::m_specialFlags; not the same as g_trafficScripted. Such a node starts free
+                                        // traffic even with timed sections, also at point 0 of a lane in the other player's
+                                        // stretch, and its cars stay on their lane
     char            m_pad115[3];
 
     void Clear();                                                   // 0x1A5D70 (this=ESI)
     unsigned __int64 SpecialVehicleId();                                 // 0x1A5F40 (this=EAX)
-    float RandomTime(int group, int slot, float add);               // 0x1A5DC0 (this=EDX, ret 0xC)
-    int PickKind(int group, float scale);                           // 0x1A6590
+    float RandomTime(int link, int kind, float add);                // 0x1A5DC0 (this=EDX, ret 0xC)
+    int PickKind(int link, float rateSum);                          // 0x1A6590
     bool CanUse(int link, int side, int point);                     // 0x1A6610 (this=EDX, point=ECX, ret 8)
     CLaneLimits *NextTable(bool minus, int base, unsigned char offset, unsigned char *outCursor);  // 0x1A6860 (this=ESI)
     void FillLinks(int markers, int numMarkers);                              // 0x1A5FE0 (this on the stack, ret 0xC)
     // 0x1A6070 (this=EDI, link=EBX, pos=EAX, point=EDX, four stack arguments, ret 0x10): spawns the traffic of one link.
     // Must stay a member, not a free function, for its caller StepLaneSpan 0x1A3470.
-    void FillLink(int link, int pos, int point, int side, int racers, int count, bool mode);
+    void FillLink(int link, int pos, int point, int side, int markers, int numMarkers, bool mode);
     void StartDueCars(int link, int side, unsigned short offset, float now);     // 0x1A5910 (this=EAX, ret 0x10)
     void UpdateLinks(bool scripted, int side, unsigned short offset, float now, bool timedSections);   // 0x1A5880 (this=ESI, scripted=AL, ret 0x10)
     // 0x1A6680: this=EDI, four stack arguments (ret 0x10); returns how many lanes aside (AL).
-    int PickOffset(unsigned char *dir, int type, int point, float *flow);
+    int PickOffset(unsigned char *dir, int type, int link, float *flow);
     void RefreshTimes(float t, bool onlyDue);                       // 0x1A5790 (this=EDI, ret 8)
     bool Init(const CNodeLinks *links);                             // 0x1A5680 (this=EAX, links=EDX)
     void AssignLinkCars(int link);                                  // 0x1A68D0 (this=EDI, link=ESI)
@@ -95,10 +97,10 @@ struct CTrafficPath;                    // world/trafficlight.h: `nodes`, `nodeL
 class CRoadNetwork
 {
 public:
-    // The link with the largest position <= pos (0x19E5B0) / smallest position > pos (0x19E640).
-    // `this` is unused (ret 0x10).
-    CRoadNode *FindLinkAtOrBefore(const CTrafficPath *path, int pos, int *outPoint, int *outPos);
-    CRoadNode *FindLinkAfter(const CTrafficPath *path, int pos, int *outPoint, int *outPos);
+    // The node with the largest position <= pos (0x19E5B0) / smallest position > pos (0x19E640), 0 = none; outLink is which of
+    // the node's links the path is, outPos the position. `this` is unused (ret 0x10).
+    CRoadNode *FindLinkAtOrBefore(const CTrafficPath *path, int pos, int *outLink, int *outPos);
+    CRoadNode *FindLinkAfter(const CTrafficPath *path, int pos, int *outLink, int *outPos);
 };
 
 #endif

@@ -16,7 +16,7 @@ struct CSeriesStage                     // 0x20 bytes
     CgsID track;                        // +0x00
     CgsID event;                        // +0x08
     char  pad10[4];
-    int   kind;                         // +0x14 6 = a crash event
+    int   kind;                         // +0x14 OFFLINETYPE_CRASH (game/gamemodes.h) = a crash event
     char  pad18[8];
 };
 

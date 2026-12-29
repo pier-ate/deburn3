@@ -27,21 +27,21 @@ const float krFadeShare = 0.8f;                                         // no re
 inline float UnplacedConstants511(float r) { return r * krFadeShare; }
 
 // FUNCTION: 0x0019e5b0
-// The last road node at or before the path point `pos`, with its link (outPoint) and place (outPos); 0 if there is none.
+// The last road node at or before the path point `pos`, with its link (outLink) and place (outPos); 0 if there is none.
 // Caller 0x1A353E.
-CRoadNode *CRoadNetwork::FindLinkAtOrBefore(const CTrafficPath *path, int pos, int *outPoint, int *outPos)
+CRoadNode *CRoadNetwork::FindLinkAtOrBefore(const CTrafficPath *path, int pos, int *outLink, int *outPos)
 {
-    *outPoint = -1;
+    *outLink = -1;
     int best = -1;
     int bestPos = -1;
     for (int i = 0; i < path->numNodes; i++) {
-        int point = path->nodeLinks[i];
+        int link = path->nodeLinks[i];
         int node = path->nodes[i];
-        int place = g_roadNodes[node].m_links->point[point];
+        int place = g_roadNodes[node].m_links->point[link];
         if (place <= pos && place > bestPos) {
             best = node;
             bestPos = place;
-            *outPoint = point;
+            *outLink = link;
         }
     }
     *outPos = bestPos;
@@ -53,19 +53,19 @@ CRoadNode *CRoadNetwork::FindLinkAtOrBefore(const CTrafficPath *path, int pos, i
 // FUNCTION: 0x0019e640
 // The first road node after the path point `pos`, as above.
 // Callers 0x1A3551, 0x1A35EE, 0x1A6023, 0x1A6920.
-CRoadNode *CRoadNetwork::FindLinkAfter(const CTrafficPath *path, int pos, int *outPoint, int *outPos)
+CRoadNode *CRoadNetwork::FindLinkAfter(const CTrafficPath *path, int pos, int *outLink, int *outPos)
 {
-    *outPoint = -1;
+    *outLink = -1;
     int best = -1;
-    int bestPos = 16000;
+    int bestPos = 16000;                // more than any lane has points
     for (int i = 0; i < path->numNodes; i++) {
-        int point = path->nodeLinks[i];
+        int link = path->nodeLinks[i];
         int node = path->nodes[i];
-        int place = g_roadNodes[node].m_links->point[point];
+        int place = g_roadNodes[node].m_links->point[link];
         if (place > pos && place < bestPos) {
             best = node;
             bestPos = place;
-            *outPoint = point;
+            *outLink = link;
         }
     }
     *outPos = bestPos;

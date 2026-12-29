@@ -1,5 +1,6 @@
 // What the traffic system uses to choose which vehicle appears where (the weights by kind of vehicle and by lane), and small
-// functions on traffic cars (src/world/trafficsystem.cpp). The road nodes (0x006137E4) are world/roadnet.h's CRoadNode.
+// functions on traffic cars (src/world/trafficcars.cpp, laneexit.cpp) and for drawing them (trafficdraw.cpp). The road nodes
+// (0x006137E4) are world/roadnet.h's CRoadNode.
 #ifndef WORLD_TRAFFICNODE_H
 #define WORLD_TRAFFICNODE_H
 
@@ -75,8 +76,8 @@ struct CGlowPoint
     CVec4 facing;                       // the way it shines
 };
 
-// 0x001A0F50 (this=ECX, other=EDX): gap between two traffic cars along the road, never negative,
-// shortened for the car types 3, 4 and 5.
+// 0x001A0F50 (this=ECX, other=EDX): gap between two traffic cars along the road, at least 0; for the
+// types 3 and 5 (truck, bus) and 4 (big rig) some metres are then taken off, so it can become negative.
 float TrafficCarGap(const CTrafficCar *self, const CTrafficCar *other);
 
 // 0x0019FEC0 (this=EAX): panicSpeedChange when outside +-0.1, else a clamped random value.

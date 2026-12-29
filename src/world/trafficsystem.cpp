@@ -3,8 +3,7 @@
 //
 // Two different things are called a section. A CTrafficSettings is a set of figures (how many vehicles, how fast, the times of the
 // lights) that holds from a certain point of the race on. A CTrafficStretch is a stretch of the track: only the stretch
-// around each local player and the two before it have traffic. "Lane" also has a second meaning in some names: the money
-// that a model is worth in a crash (SetModelCrashValue) and the load of a trailer (RandomTrailerLoad).
+// around each local player and the two before it have traffic.
 #include "core/consts/barrier.h"
 #include "core/consts/units.h"
 #include "core/consts/allmaths.h"
@@ -39,7 +38,7 @@
 // The body of CTrafficCar::Reset, also expanded inline by CB3TrafficSystem::ResetAll (0x1A10E0).
 static __forceinline void ResetCarFields(CTrafficCar *c)
 {
-    unsigned char flags = c->m_flags & 0xE2;
+    unsigned char flags = c->m_flags & 0xE2;        // without the four CARFLAG_* bits
     c->mode = 0;
     c->gapTable = 0;
     c->gapTableSlot = 0xFF;
@@ -147,7 +146,7 @@ void CB3TrafficSystem::Init()
 }
 
 // FUNCTION: 0x001a30b0
-// In spite of the name: which load a new trailer carries, one of the three that belong to this track (CB3TrafficVehicle::m_payload).
+// Which load a new trailer carries, one of the three that belong to this track (CB3TrafficVehicle::m_payload).
 unsigned char CB3TrafficSystem::RandomTrailerLoad()
 {
     m_seedA = (m_seedA << 16) + (m_seedA >> 16);
@@ -221,7 +220,7 @@ extern inline __declspec(noinline) bool CB3TrafficSystem::TestEdgeBit(int side, 
 
 // FUNCTION: 0x001a3970
 // Gives a vehicle back to the pool, online only after 120 frames (QueueRemoved). With `restart` it also leaves the entity table,
-// unless it is a special type (flag 4: 6 to 10), which is not in the table, but for type 8, or has crashed (flag 2).
+// unless it is of a special type (6 to 10), of which only the tram is in the table, or has crashed.
 void CB3TrafficSystem::ReleaseCar(CB3TrafficVehicle *car, bool restart)
 {
     if (g_onlineStage)
@@ -296,7 +295,7 @@ struct CTrafficWorldView : public CB3TrafficSystem
     CLaneEntry &LaneEntry(int i) { return ((CLaneEntry *)m_laneEntries)[i]; }
 };
 // 0x1A3470. The order of the parameters must stay.
-void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int a, int b, int racer);
+void __stdcall StepLaneSpan(CTrafficWorldView *world, const CLaneSpan *span, int markers, int numMarkers, int racer);
 #define g_crashSceneActive IN_OBJECT(g_world, 0x144380, bool *)  // 0x00752D80
 
 // FUNCTION: 0x001a3ae0
@@ -337,6 +336,7 @@ void __stdcall StepSectionLoad(CTrafficWorldView *world, float t)
         } else {
             world->m_stage = stage + 1;
         }
+        // fall through
     case TRAFFICSTAGE_SPEEDS :
         for (int i = 0; i < rec->numValues; i++) {
             world->Node(rec->valueNode[i]).m_speeds[rec->valueLink[i]] = (int) & rec->nodeValues[i];
@@ -465,7 +465,6 @@ void CB3TrafficSystem::SetModelCrashValue(SVehicleKey key, int slot)
 #include "hud/racestate.h"
 #include "vehicle/entitytable.h"
 
-#if 1
 // ONLY-MATCHING: SpawnOnLink must call ReleaseCar through this wrapper.
 static __forceinline void SpawnRelease(CB3TrafficSystem *w, CB3TrafficVehicle *car, bool restart) { w->ReleaseCar(car, restart); }
 #pragma inline_depth(1)
@@ -623,33 +622,8 @@ CB3TrafficVehicle *CB3TrafficSystem::SpawnOnLink(int type, int key0, int key1, i
     return d;
 }
 #pragma inline_depth()
-#endif
-
-extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
-
-// The body of TestEdgeBit 0x1A4150, inlined in StepLink. It must return the comparison, not two constants.
-static inline bool EdgeBitSet(int side, unsigned short index)
-{
-    if (g_trafficSystem.m_hasEdgeBits == 0)
-        return false;
-    unsigned char bits = g_edgeBits[index >> 2];
-    unsigned char second;
-    if (side == 0)
-        second = 1;
-    else
-        second = 0;
-    unsigned char shift = (index % 4) * 2;
-    shift += second;
-    unsigned char mask = 1 << shift;
-    return (bits & mask) != 0;
-}
 
 #include "fx/effectsmanager.h"
-extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
-
-extern SFxGlowOwner g_fxGlowOwner;                      // 0x005A9A00 (the corona effects object)
-
-extern struct CB3EffectsManager g_effectsManager;  // 0x005A9A00
 
 // A stretch of the track, in the track's traffic data (CTrafficData::stretches).
 struct CTrafficStretch                  // 0x18 bytes
@@ -802,11 +776,11 @@ struct CPlayerRacerSlots
 #define g_racers IN_OBJECT(g_world, 0x12b7d0, char (*)[])  // 0x0073A1D0 (0x27E0 bytes each)
 
 // Puts the first traffic on the road before a race starts, on one of three ways: all vehicles of the plan (m_scripted), every
-// lane filled once (m_timedSections), or for each local player the stretch it is in and the two before it. `a` and `b` are the
-// event's start markers and their number, handed on to FillLink, which keeps 160 m round them free.
+// lane filled once (m_timedSections), or for each local player the stretch it is in and the two before it. `markers` is the address of
+// the event's start markers (g_eventMarkers.m_lineMarkers), handed on to FillLink, which keeps 160 m round them free.
 // Must stay: m_racerSection[r] read again in every arm, and the copy racerIndex.
 // FUNCTION: 0x001a28b0
-void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
+void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int markers, int numMarkers)
 {
     if (world->m_active) {
         if (world->m_scripted) {
@@ -824,7 +798,7 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
         }
         if (world->m_timedSections) {
             for (int i = 0; i < world->m_numNodes; i++) {
-                world->Node(i).FillLinks(a, b);
+                world->Node(i).FillLinks(markers, numMarkers);
             }
             return;
         }
@@ -866,7 +840,7 @@ void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)
                 world->m_spansLeft[r] = s->numLinks;
                 while (world->m_spansLeft[r] > 0) {
                     int racerIndex = r;
-                    StepLaneSpan(world, &s->spans[world->m_spansLeft[racerIndex] - 1], a, b, racerIndex);
+                    StepLaneSpan(world, &s->spans[world->m_spansLeft[racerIndex] - 1], markers, numMarkers, racerIndex);
                     world->m_spansLeft[r]--;
                 }
             }
@@ -933,9 +907,9 @@ static __forceinline void RemoveInline(CB3TrafficVehicle *d)
 // FUNCTION: 0x001a3470
 // Fills or empties one piece of a lane for local player `racer`, by the piece's kind and the way the player drives round the
 // track. Filling marks its points as the player's (g_edgeBits) and has each node along it start its vehicles (FillLink, which
-// also gets `a` and `b`). Emptying takes the marks away and removes the vehicles there that are not the other player's too, from the
-// piece's start on, until none is left on it or it meets one of a special type (6 to 10, but not 8) or a towed one.
-void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int a, int b, int racer)
+// also gets the start markers). Emptying takes the marks away and removes the vehicles there that are not the other player's too, from
+// the piece's start on, until none is left on it or it meets one of a special type (6 to 10, but not a tram) or a towed one.
+void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int markers, int numMarkers, int racer)
 {
     CB3TrafficSystem *world = (CB3TrafficSystem *)view;
     CTrafficPath *path = &g_trafficPaths[span->path];
@@ -956,25 +930,25 @@ void __stdcall StepLaneSpan(CTrafficWorldView *view, const CLaneSpan *span, int 
             g_edgeBits[idx] |= (unsigned char)(1 << bit);
         }
         CRoadNetwork *net = 0;
-        int point, nextPoint, pos, nextPos;
-        CRoadNode *node = net->FindLinkAtOrBefore(path, lo, &point, &pos);
-        CRoadNode *next = net->FindLinkAfter(path, lo, &nextPoint, &nextPos);
+        int link, nextLink, pos, nextPos;
+        CRoadNode *node = net->FindLinkAtOrBefore(path, lo, &link, &pos);
+        CRoadNode *next = net->FindLinkAfter(path, lo, &nextLink, &nextPos);
         int start = lo;
-        while (node->m_links->point[point] <= hi) {
+        while (node->m_links->point[link] <= hi) {
             int end;                        // must stay set in each arm
             if (next) {
-                int stop = next->m_links->point[nextPoint];
+                int stop = next->m_links->point[nextLink];
                 end = (stop <= hi) ? stop : hi;
             } else {
                 end = hi;
             }
-            node->FillLink(point, start, end, racer, a, b, 1);
+            node->FillLink(link, start, end, racer, markers, numMarkers, 1);
             if (end >= hi)
                 return;
             start = end;
-            point = nextPoint;
+            link = nextLink;
             node = next;
-            next = net->FindLinkAfter(path, node->m_links->point[point], &nextPoint, &nextPos);
+            next = net->FindLinkAfter(path, node->m_links->point[link], &nextLink, &nextPos);
         }
         return;
     }
@@ -1295,7 +1269,7 @@ bool CB3TrafficSystem::UpdateLoad()
         if (tw->m_data) {
             if (tw->m_data->flags & TRAFFICDATA_TIMED_SECTIONS) {
                 CStageBase *cur = g_game.current;
-                if (cur) {
+                if (cur) {                  // asks for the kind of the game, but nothing depends on the answer
                     CB3StageLogic *mode = cur->mode;
                     if (mode && mode->GetOfflineGameModeType() != OFFLINETYPE_CRASH && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_TURNS && mode->GetOnlineGameModeType() != ONLINETYPE_CRASH_COMPETITIVE)
                         mode->GetOnlineGameModeType();
@@ -1451,9 +1425,9 @@ void __stdcall ReleaseTrafficSystem(void *traffic)
     int *modelKeys = (int *)tw->m_modelIds;
     for (; (int)lock < (int)(g_memoryManager.m_raceTrafficModels + 12); lock++) {
         if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-            lock[0x4C].busy = 2;
+            lock[0x4C].busy = kBlockGivenBack;      // m_splitTrafficModels lies 0x4C blocks behind m_raceTrafficModels
         else
-            lock->busy = 2;
+            lock->busy = kBlockGivenBack;
         modelKeys[0] = 0;
         modelKeys[1] = 0;
         *modelValues = 0;
@@ -1472,12 +1446,7 @@ void __stdcall ReleaseTrafficSystem(void *traffic)
 #include "cg1/intersection.h"
 #include "render/water.h"
 #include <stdlib.h>
-class CViewCamera;
 #include "core/vec4init.h"
-extern SVec4Init g_axisXData;  // 0x004175F0 (1, 0, 0, 0)
-extern SVec4Init g_axisYData;  // 0x00417600 (0, 1, 0, 0)
-extern CB3EffectsManager g_effectsManager;                                   // 0x005A9A00
-extern SVec4Init g_glowVecsData[];  // 0x00417620 (glow colours red / amber / green, then origin offsets (0,0.5,0) (0,-0.5,0))
 
 // ---------------------------------------------------------------------------------------------
 // The traffic's update per frame.
@@ -1708,7 +1677,7 @@ void UpdateTrafficSystem(void *traffic)
     for (int i = 0; i < n; i++)
         ((CTrafficCar *)list[i])->Advance(*(bool *)&tw->m_scripted);
     for (int i = 0; i < n; i++)
-        if (((CTrafficCar *)list[i])->m_flags & 1)
+        if (((CTrafficCar *)list[i])->m_flags & CARFLAG_PASSED_POINT)
             ((CTrafficCar *)list[i])->SettleOnLane();
     // The vehicles in use.
     char *rec = (char *)tw->m_drivers;

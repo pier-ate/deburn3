@@ -91,11 +91,6 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "cg1/unicode.h"
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
-#include "world/eventdata.h"
-#include "hud/hudwidget.h"
-#include "audio/audiogame.h"
-#include "world/statictrack.h"
-#define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 #include "vehicle/entitycontacts.h"
 #include "camera/cameratuning.h"
@@ -107,8 +102,6 @@ inline float UnplacedConstants519(float r) { return r * krEntityRange; }
 #include "app/appstate.h"
 #include "cg1/twod.h"
 #include <math.h>
-#include "render/water.h"                                                           // RenderEnvCube 0x0003FA20, RenderLobbyCube 0x0003FEE0
-#include "world/trafficsystem.h"                                   // RenderTraffic 0x001A4710 (src/world/trafficsystem.cpp)
 #include "render/carshadow.h"
 #include "core/vec2.h"
 
@@ -200,14 +193,14 @@ void CB3World::Construct()
     w->m_track.m_loaded = false;
     w->m_track.m_data = 0;
     w->m_track.m_loadId = 0;
-    w->m_track.m_state = 1;
+    w->m_track.m_state = LOADSTEP_BEGIN;
     w->m_streams[0].Reset();
     w->m_streams[1].Reset();
     memset(w->m_streamPool.m_blocksA, 0, sizeof(w->m_streamPool.m_blocksA));
     memset(w->m_streamPool.m_blocksB, 0, sizeof(w->m_streamPool.m_blocksB));
     int *late = &w->m_streamPool.m_section;
     w->m_streamPool.m_moved = true;
-    w->m_streamPool.m_state = 1;
+    w->m_streamPool.m_state = LOADSTEP_BEGIN;
     late[0] = 0;
     late[1] = 0;                            // m_unread
     w->m_traffic.ResetAll();
@@ -303,7 +296,7 @@ void CB3World::Construct()
     dir.y = 1.0f;
     dir.z = 1.0f;
     g_environment.m_entry = -1;
-    g_environment.m_loadState = 1;
+    g_environment.m_loadState = LOADSTEP_BEGIN;
     g_environment.m_loadBuffer = 0;
     dir.Normalise();
     w->m_clock.m_lastFrame = 0;
@@ -318,18 +311,17 @@ void CB3World::Construct()
     w->m_clock.m_tickTime = 0.0f;
     w->m_clock.m_time = 0.0f;
     g_hudManager.Construct();
-    w->m_loadStep = 1;
+    w->m_loadStep = LOADSTEP_BEGIN;
 }
 struct CTrafficWorldView;
 bool CopyWorldStreamIndex(SCrashPropTable *self);                           // 0x0018CBC0 (self=EAX)
 bool ResetEntityTable(CVehicleBank *bank);                      // 0x00110420 (bank=EBX; returns true)
-void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);   // 0x001A28B0
+void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int markers, int numMarkers);   // 0x001A28B0
 bool __stdcall PrepareEffectsManager(CB3EffectsManager *fx);                     // 0x0017EE00
 bool PrepareCameraBuffer();                                  // 0x00167220
 bool PreparePlayerCamera(void *flow);                     // 0x001674B0 (flow=ESI; playerflow.cpp; returns true)
 void SetUpTrackExtents(CB3World *mgr);                  // 0x001AB1A0
 #define g_racerNameTexts IN_OBJECT(g_game, 0x28934, short (*)[])  // 0x004CFAD4 (stride 0x24 bytes)
-#define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 #define g_localOnlineName IN_OBJECT(g_netSession, 0x9a18, char (*)[])  // 0x0057C398
 struct IFlowNotify { virtual void S0(); virtual void S1(); virtual void S2(); virtual void Notify(int a, int b) = 0; };
 struct IViewOwner { virtual void S0(); virtual void S1(); virtual const char *Name() = 0; };    // CB3NetworkPlayer (net/networkplayer.h)
@@ -353,8 +345,8 @@ bool __stdcall PrepareWorld(CB3World *mgr)
     int &state = w->m_loadStep;
     switch (state) {
     case LOADSTEP_BEGIN: case LOADSTEP_READY: case LOADSTEP_RELEASED:
-        ((IFlowNotify *)g_worldCameraManagers)->Notify(0xE, 0);
-        ((IFlowNotify *)(g_worldCameraManagers + 0xC50))->Notify(0xE, 0);
+        ((IFlowNotify *)g_worldCameraManagers)->Notify(CAMEVENT_INACTIVE, 0);
+        ((IFlowNotify *)(g_worldCameraManagers + 0xC50))->Notify(CAMEVENT_INACTIVE, 0);
         w->m_clock.Init();
         w->m_numPrepared = 0;
         state = WORLDSTEP_2;
@@ -661,14 +653,14 @@ void ReleaseWorld(CB3World *mgr)
         CPlayerFlow_Stop((CB3PlayerCameraManager *)(g_worldCameraManagers + i * 0xC50));
     if (g_cameraBufferPtr) {
         UnregisterCamTuning(g_cameraBufferPtr + 0x2C30);
-        g_memoryManager.m_raceCameraData.busy = 2;
+        g_memoryManager.m_raceCameraData.busy = kBlockGivenBack;
         g_cameraLoadStep = 0;
         g_cameraBufferPtr = 0;
     }
     if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-        g_memoryManager.m_splitPropTable.busy = 2;
+        g_memoryManager.m_splitPropTable.busy = kBlockGivenBack;
     else
-        g_memoryManager.m_racePropTable.busy = 2;
+        g_memoryManager.m_racePropTable.busy = kBlockGivenBack;
     w->m_crashProps.lock = 0;
     w->m_crashProps.mats = 0;
     w->m_crashProps.kinds = 0;
@@ -705,7 +697,6 @@ void ReleaseWorld(CB3World *mgr)
     g_worldAudioMgr.Release();
 }
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
-extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
 
 // FUNCTION: 0x001aabd0
 // Closes the world for good: empties the tuning slots, forgets the event and releases the sky's render targets (this=ESI).
@@ -718,11 +709,11 @@ void DestructWorld(CB3World *mgr)
     SEntityLayout *w = WorldMembers(mgr);
     w->m_event.m_trackSet = false;
     w->m_event.m_eventSet = false;
-    w->m_event.m_rivalSet = 9;
-    w->m_event.m_value = 3;
+    w->m_event.m_rivalSet = 9;              // none
+    w->m_event.m_value = 3;                 // none
     w->m_event.m_sharedTraffic = false;
-    g_memoryManager.m_snapshotBuffer.busy = 2;
-    g_environment.m_loadState = 0x19;
+    g_memoryManager.m_snapshotBuffer.busy = kBlockGivenBack;
+    g_environment.m_loadState = LOADSTEP_DESTROYED;
 #pragma inline_depth(0)     // must stay: the library's function is called here, not expanded
     if (g_effectTarget)
         D3DResource_Release((D3DResource *)g_effectTarget);
@@ -731,11 +722,11 @@ void DestructWorld(CB3World *mgr)
 #pragma inline_depth()
     w->m_crashAnalysers[0].m_active = false;
     w->m_crashAnalysers[1].m_active = false;
-    w->m_track.m_state = 0x19;
+    w->m_track.m_state = LOADSTEP_DESTROYED;
     if (w->m_trackId != 0) {
-        w->m_streams[0].m_state = 0x19;
-        w->m_streams[1].m_state = 0x19;
-        w->m_streamPool.m_state = 0x19;
+        w->m_streams[0].m_state = LOADSTEP_DESTROYED;
+        w->m_streams[1].m_state = LOADSTEP_DESTROYED;
+        w->m_streamPool.m_state = LOADSTEP_DESTROYED;
     }
 }
 
@@ -786,6 +777,8 @@ void __stdcall SetWorldCarNumbers(CB3World *mgr, int numAI, int numOpponents, in
         w->m_racers[i] = 0;
 }
 
+// Chooses the track (0 = none) and what the track list knows about it: whether it runs from one point to another instead of round,
+// and m_roadDirection: whether the cars drive on the right (the USA and Europe) or on the left (Asia).
 // FUNCTION: 0x001aae30
 void __stdcall SetWorldTrackID(CB3World *mgr, CgsID track)
 {
@@ -854,7 +847,7 @@ void __stdcall RenderWorldRaceCars(CB3World *mgr, int player, int view)
             list[i].car = 0;
             continue;
         }
-        for (int j = 0; j < 0x11; j++) {
+        for (int j = 0; j < kStreamLinks; j++) {
             if (stream->m_near[1][j] == stream->m_blocksB[section]) {
                 if ((*(unsigned char *)&stream->m_visible[j] & 3) == 0)
                     list[i].car = 0;

@@ -14,7 +14,7 @@
 
 struct CTrafficFrame;
 
-enum { ROUTEFLAG_PENDING = 4 };
+enum { ROUTEFLAG_PENDING = CARFLAG_PENDING_LINK };      // an older name, which only the drivers in harness/ still use
 
 // The lane record of traffic car i.
 inline CTrafficCar *TrafficRoute(unsigned char i)

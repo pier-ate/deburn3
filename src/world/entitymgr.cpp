@@ -101,12 +101,6 @@ void ResetTrackPassStates();                                     // 0x39140 (src
 #define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
 #include "core/textbank.h"                                      // g_textBank 0x004D532C
 
-#include "world/eventdata.h"
-#include "hud/hudwidget.h"
-#include "audio/audiogame.h"
-#include "world/statictrack.h"
-#define g_worldAudioMgr IN_OBJECT(g_vehicleAudioMgr, 0, CAudioGame *)  // 0x0040E120
-#define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
 #include "vehicle/entitycontacts.h"
 #include "camera/cameratuning.h"
 
@@ -119,8 +113,6 @@ void ResetTrackPassStates();                                     // 0x39140 (src
 #include "app/appstate.h"
 #include "cg1/twod.h"
 #include <math.h>
-#include "render/water.h"                                                           // RenderEnvCube 0x0003FA20, RenderLobbyCube 0x0003FEE0
-#include "world/trafficsystem.h"                                   // RenderTraffic 0x001A4710 (src/world/trafficsystem.cpp)
 
 #include "render/carshadow.h"
 #include "core/vec2.h"
@@ -132,12 +124,10 @@ extern CB3EffectsManager g_effectsManager;                                  // 0
 extern D3DVertexBuffer *g_effectVB;                     // 0x004A1CF8
 extern int   g_skyDomeUpperIndexData;                           // 0x004A1CFC
 extern int   g_skyDomeLowerIndexData;                          // 0x004A1D00
-extern char  g_skyDomeUpperIndices[];                                // 0x0045BC18 (placeholder)
-extern char  g_skyDomeLowerIndices[];                                // 0x0045C698 (placeholder)
-extern int   g_skyDomeIndexCount;                                  // 0x0045D120 (placeholder)
+extern char  g_skyDomeUpperIndices[];                                // 0x0045BC18, used by render/skydome.cpp like the next two
+extern char  g_skyDomeLowerIndices[];                                // 0x0045C698
+extern int   g_skyDomeIndexCount;                                  // 0x0045D120
 extern int   g_45D124;                                  // 0x0045D124 only cleared, by CB3World::Construct
-#define g_worldCameraManagers IN_OBJECT(g_game, 0x28980, char (*)[])  // 0x004CFB20 (player flows, stride 0xC50)
-extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
 extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
 extern char g_modelDrawState[];                                      // 0x004D6C90
 struct CRacer;
@@ -455,7 +445,7 @@ static __forceinline int SplitsAhead(int c, int idx)
 // FUNCTION: 0x001ab820 ?GatherWalls@CB3WrongWayWall@@QAEXH@Z
 // The wall that keeps local player `player` from driving back, each frame (car+0x1590, from PlayerCar update 0x117870). Its anchor
 // goes forward with the player's place on the road and never back; the wall stands across the whole road some way behind it.
-// Within 6 slices of it the car can hit it (quad[], read by physics/playercarphysics.cpp); within 20 m, and not while crashing,
+// Within 6 slices of it the car can hit it (quad[], read by vehicle/playercarphysics.cpp); within 20 m, and not while crashing,
 // it is drawn, clearer the nearer the player is. To build it: from the anchor to the outermost lane, 15 nodes back, then
 // lane by lane across the road. BuildWalls adds the track's fixed wall.
 void CB3WrongWayWall::GatherWalls(int player)
@@ -680,7 +670,6 @@ void RenderWrongWayWall(CB3WrongWayWall *walls)
 }
 
 extern CInstancedMesh g_instancedMesh;              // 0x00549E50
-extern CInstancedMesh g_instancedMesh;              // 0x00549E50
 
 // The draws of instanced meshes (render/meshinstances): 0x3A840 for plain meshes, 0x3AAD0 for spinning ones and type 9.
 void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m, char all);   // 0x3A840
@@ -710,17 +699,12 @@ static __forceinline void SetupVolume(CInstancedMesh &lv, void *vb, int mode, fl
 // ---- 0x1ADA40: the stream's environment-cube pass ----
 // Called per cube face by 0x3FA20 (render/water.cpp). Culls the blocks against the face frustum, leaves
 // alpha out of the colour writes (state 0x43 = 0x10101) and sets stage 0 to linear filters (3/4 = 2) and the nearest mipmap (5 = 1),
-// then draws the coarser meshes of the track (the second block row, 0x1AD5E0, block at stream+0xC4; mesh parts are chained by
-// material, [0, +0x71)) when gm+0x58, and the instanced meshes
-// (gm+0x5A): per record of g_streamIndex (+0x38, 0x70 bytes) with flag 2, set up its mesh, up to half its far distance, and draw
-// the instances of every visible row-2 block at most 2 sections away (CInstancedMesh::Setup 0x3A740,
-// 0x3A840 / 0x3AAD0). See RenderStreamCube below.
-extern CInstancedMesh g_instancedMesh;              // 0x00549E50
-void __stdcall DrawMeshInstances(CInstancedMesh *lv, char count, const float *m, char all);   // 0x3A840
-void __stdcall DrawMeshInstancesLit(char count, const float *m, CInstancedMesh *lv, char all); // 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8)
+// then draws the coarser meshes of the track (the second block row, DrawMeshPartsB) if m_cubeTrackMeshesOn, and the scenery that is
+// drawn many times if m_meshInstancesOn: for each kind with MATERIAL_SLOT2 its mesh, up to half its far distance, at all places in
+// the visible sections at most 2 away. See RenderStreamCube below.
 
 // FUNCTION: 0x001ace00
-// The crash props (gm+0x5B): per type of instanced mesh of the stream, the props still standing in the 17 linked
+// The crash props: per type of instanced mesh of the stream, the props still standing in the 17 linked
 // sections (state 2 = knocked loose, drawn as an object) and the loose ones. None are drawn in
 // Road Rage. numLinks, base, offs: the number of linked sections, the first one, the others from it.
 void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
@@ -758,16 +742,15 @@ void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
         }
     }
 }
-extern "C" void LightDraw(int a, int b, int c); // 0x1D7D10
 
 // Only for the linker, which drops the array: the compiler must see that the address of g_effectTarget is taken.
 __declspec(selectany) void *volatile g_linkEscapeEntityMgr[] = { &g_effectTarget };
 
 // RenderWare/XDK helpers outside LTCG (cdecl).
 int  FrustumTest(void *frustum, const void *corners);       // 0x1B23F0 the frustum at g_graphicsManager+0x680 vs 8 corners
-extern "C" void LightDraw(int a, int b, int c);             // 0x1D7D10
+extern "C" void LightDraw(int a, int b, int c);             // 0x1D7D10 draws: the kind of primitive, how many vertices, the indices
 
-// The geometry block the camera is in, and the one of the section ahead (CWorldStream::Link).
+// The geometry block in the middle of the ring, and the one of the section the racer is in (CWorldStream::Link).
 #define CurGeometry(stream)   ((SStreamGeometry *)(stream)->m_curGeometry)
 #define AheadGeometry(stream) ((SStreamGeometry *)(stream)->m_wantedGeometry)
 
@@ -858,7 +841,8 @@ void CMeshRenderer::RenderWater(float height, CMeshGroupList *list, CMeshGroupLi
 }
 
 // FUNCTION: 0x001ad350
-// Draws the mesh groups of the lists that belong to `mode` (0, 1, else), except those with shader type 2.
+// Draws the garage's mesh groups of the lists that belong to `mode`, except those with shader type 2: 0 = before the car is drawn,
+// 1 and then 2 = after it (RenderFrontEndWorld).
 void __stdcall DrawTrackMeshLists(CMeshRenderer *renderer, int mode)
 {
     Render_Begin();
@@ -963,8 +947,8 @@ void __stdcall DrawMeshPartsB(CWorldStream *ws, int link, int material, bool all
 }
 
 // FUNCTION: 0x001ad6b0
-// Clears the 17 visibility flags (+0x58) and sets bits 0-1 of each from the frustum test of its
-// block's bounding box (the block pointers at +0x7C); this=EAX.
+// Clears the 17 visibility flags (m_visible) and sets bits 0-1 of each from the frustum test of the bounding box of its block in the
+// first row (m_near[0]); this=EAX.
 void WorldStream_CullBlocks(void *self)
 {
     unsigned short *flags = ((CWorldStream *)self)->m_visible;
@@ -1000,9 +984,9 @@ void WorldStream_CullBlocks(void *self)
 }
 
 // ---- 0x1AD7A0: the track's lit stream ----
-// Culls the 17 stream blocks (0x1AD6B0), then for every visible block binds its vertex buffer and
-// draws its opaque mesh parts, chained by material (0x1AD510), with anisotropic filtering; then the 8 near mesh-group lists
-// (RenderGroup 0x1AD050) and the water (0x1AD120) between Render_Begin/Render_End.
+// Culls the 17 stream blocks (WorldStream_CullBlocks), then for every visible block binds its vertex buffer and draws its opaque
+// mesh parts, chained by material (DrawMeshPartsA), with anisotropic filtering; then the 8 near mesh-group lists (RenderGroup) and
+// the water (RenderWater).
 static __forceinline float StreamWaterHeight(const SStreamGeometry *block)
 {
     if (!block)
@@ -1062,8 +1046,8 @@ static __forceinline void DrawInstanceBlock(char count, const float *m, bool all
         DrawMeshInstancesLit(count, m, &g_instancedMesh, all);
 }
 
-// A row-2 block of the stream (+0x10C): the instance count and the matrices of each type of instanced mesh. Always read
-// through the full expression: the game loads the block pointer and the count again for the call's arguments.
+// A row-2 block of the stream (m_near[2], which is SStreamBlock::m_table): the instance count and the matrices of each type of
+// instanced mesh. Always read through the full expression: the game loads the block pointer and the count again for the call's arguments.
 struct SInstanceBlock { char *counts; float **mats; };
 #define INST_BLOCK(k) ((SInstanceBlock *)stream->m_near[2][k])
 
@@ -1127,10 +1111,10 @@ void __stdcall RenderStreamCube(CWorldStream *stream)
 }
 
 // ---- 0x1ADD60: the stream's second pass (blended materials and scenery) ----
-// The mesh parts with blended materials [t+0x73, t+0x71) of every visible block, from block 16 down to 0 (gm+0x57); then
-// the instanced scenery (gm+0x59): per type of g_streamIndex (+0x38 records) set up its near mesh (and its far
-// LOD when flags & 1) and draw the instances of every visible row-2 block (stream+0x10C): forward when the
-// material has flag 0x10, else from block 16 down; then the crash props (gm+0x5B).
+// The mesh parts with blended materials (from numOpaque to numMaterials) of every visible block, from block 16 down to 0; then the
+// instanced scenery: per type (materialsA) set up its near mesh (and its far one with MATERIAL_SLOT1) and draw the instances of every
+// visible row-2 block: forward when the material has STATIC_MATERIAL_ASCENDING, else from block 16 down; then the crash props. Each
+// of the three has its switch in g_graphicsManager.
 #define g_crashPropTable IN_OBJECT(g_world, 0x128c74, SCrashPropTable *)  // 0x00737674
 
 // All instances of one type. Must take the material's number, not its byte offset.

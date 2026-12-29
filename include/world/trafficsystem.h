@@ -172,10 +172,10 @@ public:
     unsigned char   m_scripted;             // +0x363B8 TRAFFICDATA_SCRIPTED: the cars start from the nodes' schedules
     unsigned char   m_hasEdgeBits;          // +0x363B9 two local players: g_edgeBits tells their stretches apart
     unsigned char   m_crossingSide;         // +0x363BA TRAFFICDATA_CROSSING_SIDE; with 0 the traffic lights' lamps lie side by side
-    unsigned char   m_active;               // +0x363BB
-    unsigned char   m_movingForward;                // +0x363BC the player drives round the track the right way
+    unsigned char   m_active;               // +0x363BB g_trafficActive: the task has traffic (its setup.traffic; src/game/gameobj.cpp)
+    unsigned char   m_movingForward;                // +0x363BC the player drives round the track the right way (one flag for both)
     unsigned char   m_loadingSection;       // +0x363BD StepSectionLoad runs
-    unsigned char   m_spawnStopped;                // +0x363BE
+    unsigned char   m_spawnStopped;                // +0x363BE g_trafficSpawnStopped: no new cars (a player's race is over, in some modes)
     char            m_pad363BF;
     char            m_drawPose[0x1040];     // +0x363C0 SCarDamage (physics/cardamage.h): filled for each car as it is drawn
     int             m_37400;                // +0x37400 written, never read
@@ -217,15 +217,15 @@ typedef char CheckSize_TrafficWorldDrivers[offsetof(CB3TrafficSystem, m_drivers)
 typedef char CheckSize_TrafficWorldEnd[offsetof(CB3TrafficSystem, m_movingForward) == 0x363BC ? 1 : -1];
 #define g_trafficSystem IN_OBJECT(g_world, 0x4de0, CB3TrafficSystem *)  // 0x006137E0
 
-// 0x00111680: eax = 0x0064B310, ebx = the car.
+// 0x00111680 (mgr=EAX, car=EBX): takes the car out of the entity table (src/vehicle/entitytable.cpp), which g_driverMgr is.
 void RemoveTrafficVehicle(void *mgr, CB3TrafficVehicle *car);
 #define g_driverMgr IN_OBJECT(g_world, 0x3c910, char (*)[])  // 0x0064B310
 
 // Qsort comparators of 0x1A4710.
 int CompareByKeyByte9(const void *a, const void *b);    // 0x1A46D0
 int CompareByFloat4(const void *a, const void *b);      // 0x1A46B0
-int CompareByKeyDword12(const void *a, const void *b);  // 0x1A46F0 (the flow-car draw list: the dword at +0xC, never written)
-// 0x001A4710 CB3TrafficSystem::Render (stdcall, ret 8): draws the traffic and flow cars of `view`.
+int CompareByKeyDword12(const void *a, const void *b);  // 0x1A46F0 (the draw list of the cars that were hit: the dword at +0xC, never written)
+// 0x001A4710 CB3TrafficSystem::Render (stdcall, ret 8): draws for `view` the traffic and the cars that were hit (g_crashedTraffic).
 void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view);
 
 #endif

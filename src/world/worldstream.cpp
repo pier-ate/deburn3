@@ -41,14 +41,13 @@ extern const float g_k3A5600;
 const float krUnitRange = krUnitScale / krFarDistance;                  // 0x0060E82C 0.001
 
 
-// The collision/geometry helpers the blocks hand off to (world_00x, cg1).
-struct SBlockGeometry;
-// The geometry block is a CMeshBatch (Relocate 0x19B440; world/staticworld.h) and collision a
-// CCollMesh (cg1/intersection.h).
+// SStreamBlock::geometry is a CMeshBatch (world/staticworld.h) and collision a CCollMesh (cg1/intersection.h).
 #include "world/staticworld.h"
 #include "cg1/intersection.h"
 void __stdcall WalkMesh(int mesh, void *fn, void *a, void *b);  // 0x1AFF70
 
+// The light as floats: a byte of -128..127 stands for -1..1 times the range of its coefficient, 1.6 for the first, 0.6 for the
+// next three, 0.4 for the last five.
 // FUNCTION: 0x0019c640
 void UnpackLight(const SPackedLight *p, SLight *light)
 {
@@ -100,7 +99,7 @@ void CWorldStream::Reset()
     m_wantB = -1;
     m_wantA = -1;
     g_streamOwner = -1;
-    m_state = 1;
+    m_state = LOADSTEP_BEGIN;
 }
 
 // FUNCTION: 0x0019c740 ?Start@CWorldStream@@
@@ -627,6 +626,7 @@ void CWorldStream::Link()
     }
 }
 
+// Whether the line from a[0] to a[1] (CVec4) hits the collision triangles of lighting block `slot`; `b` receives the hit (SLightHit).
 // FUNCTION: 0x0019d360 ?QueryB@CWorldStream@@
 bool CWorldStream::QueryB(int slot, const void *a, void *b)
 {
@@ -637,6 +637,7 @@ bool CWorldStream::QueryB(int slot, const void *a, void *b)
     return hit;
 }
 
+// Hands the collision triangles of lighting block `slot` to WalkMesh (cg1/intersection.cpp) with fn, a and b.
 // FUNCTION: 0x0019d3b0 ?WalkB@CWorldStream@@
 bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 {
@@ -650,7 +651,7 @@ bool CWorldStream::WalkB(int slot, void *fn, void *a, void *b)
 #define g_worldStreams IN_OBJECT(g_world, 0x12adc8, CWorldStream (*)[])  // 0x007397C8 (stride 0x1CC)
 
 // Result of CCollMesh::Query used by SampleLight: barycentric weights, the hit triangle's light
-// indices and whether the triangle is flipped (placeholder layout).
+// indices and whether it is the second triangle of a quad. The same record as the one CCollMesh::Query fills (cg1/intersection.h).
 struct SLightHit
 {
     char                  pad00[0x54];
@@ -761,6 +762,7 @@ void SStreamBlock::Fixup(int count)
     FixupTable(m_table, count);
 }
 
+// Whether `pos`, seen from above, lies in the section's four-sided outline (each lane of the vector is one side).
 // FUNCTION: 0x0019d7f0
 bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
 {
@@ -776,6 +778,7 @@ bool BlockContains(const SBlockBounds *bounds, const CVec4 *pos)
 
 // FUNCTION: 0x0019d870
 // Opens "<track>streamed.dat" the first time, then reports success. Split screen has two streams and so nearly twice the blocks.
+// Step 2 is the only one: it stays there, with the file open.
 bool CStreamPool::Open(CgsID track)
 {
     if (g_game.current == &g_splitScreenStage) {
@@ -842,6 +845,7 @@ void CStreamPool::Close()
     m_state = LOADSTEP_RELEASED;
 }
 
+// The memory for a geometry block: takes the first free slot of the pool, 0 if none is free or its memory is still in use.
 // FUNCTION: 0x0019da70 ?AcquireA@CStreamPool@@
 SStreamBlock *CStreamPool::AcquireA()
 {
@@ -876,6 +880,7 @@ void CStreamPool::ReleaseA(SStreamBlock *block)
     }
 }
 
+// The same two functions for the lighting blocks.
 // FUNCTION: 0x0019db30 ?AcquireB@CStreamPool@@
 SStreamBlock *CStreamPool::AcquireB()
 {

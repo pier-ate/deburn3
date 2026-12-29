@@ -33,7 +33,6 @@
 
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 #include "fx/effectsmanager.h"
-extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 #include "game/racers.h"
 #include "audio/sound3d.h"
 #include "race/flowrecord.h"
@@ -42,7 +41,7 @@ extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h
 // FUNCTION: 0x001a1000 ?CarCheckLane@@YG_NPAUCTrafficCar@@HPAE1PBUCLaneEntry@@@Z
 // Draws one of the three ways out of a lane by the percentages in the entry's table and multiplies the car's flow by the share
 // of that way. *exits = whether the car leaves the lane, *side = 1 to the left, 0 to the right (the caller UpdateLaneLink 0x1A0B00
-// passes the car's m_lanesToExit and m_exitSide).
+// passes the car's lanesToExit and exitSide).
 // Must stay: `p` and `sum` as they are, the `flow` pointer behind the first percentage, and `p * *flow` turned round at the end.
 bool __stdcall CarCheckLane(CTrafficCar *car, int type, unsigned char *side, unsigned char *exits, const CLaneEntry *entry)
 {

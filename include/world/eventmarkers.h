@@ -94,7 +94,7 @@ struct CEventHeader
     char  profiles[6 * 0x98];           // +0x000 per AI driver (CAIProfileRec, src/ai/b3aidriver.cpp)
     char  pad390[0x3A0 - 0x390];
     enum { LIMIT_GOLD, LIMIT_SILVER, LIMIT_BRONZE };
-    float m_medalLimits[3];             // +0x3A0 by LIMIT_: takedowns, in a crash event money, in a lap race percent of a time
+    float m_medalLimits[3];             // +0x3A0 by LIMIT_: takedowns, in a crash event money, in a Burning Lap seconds
     int   m_crashBreakerCars;           // +0x3AC cars that have to crash before the player gets the Crash Breaker
     char  pad3B0[0x3B4 - 0x3B0];
     int   numProfiles;                  // +0x3B4
@@ -215,12 +215,12 @@ struct CEventMarkers
     CTrackData     *m_trackData;        // +0x574
     CEventDataReader *m_file;           // +0x578
     int             m_rivalSet;             // +0x57C 0..5 (see CB3GameData::Configure)
-    int             m_value;            // +0x580
+    int             m_value;            // +0x580 which of the shared sets of traffic, 3 = none (CEventRequest::m_worldEnv; always 0)
     int             m_loadStep;         // +0x584 step of CB3GameData::Prepare: ELoadStep, EEventStep
     bool            m_588;              // +0x588 written, never read
     bool            m_trackSet;         // +0x589
     bool            m_eventSet;         // +0x58A
-    bool            m_sharedTraffic;    // +0x58B
+    bool            m_sharedTraffic;    // +0x58B rivals and traffic come from m_shared (a single race of one or two players)
     unsigned char   m_numPickups;       // +0x58C pickups on the road in this mode
 
     // The number of checkpoints. Header inline; out-of-line copy at 0x0018C260 (head of vehicle/networkcarsetup; this in ECX).

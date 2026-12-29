@@ -1,6 +1,6 @@
 // The part of the track that is read while the player drives (src/world/worldstream.cpp): the block pool that reads
 // "<track>streamed.dat" (0x739B60) and the per-view streamers that keep a ring of blocks around the
-// camera (0x1CC bytes each, the first at 0x7397C8).
+// player's car (0x1CC bytes each, the first at 0x7397C8).
 //
 // The pool and the streamers are members of the world object 0x60EA00 (+0x12B160, +0x12ADC8);
 // they are declared here as globals at those addresses.
@@ -100,8 +100,10 @@ struct SStreamLink
     signed char offset;                 // +0x00
     char        valid;                  // +0x01 1 = usable
     char        pad02;
-    signed char farParts[0x53];         // +0x03 per material of this block: the first mesh part of the neighbour (-1 none)
-    signed char nearParts[0x53];        // +0x56 the same for the neighbour's block of the second row
+    // Per material of this block the first mesh part of the neighbour, -1 = none. The names mislead: farParts is for its block in the
+    // first row (m_near[0], detailed when it is near), nearParts for the one in the second (m_near[1], always the simple meshes).
+    signed char farParts[0x53];         // +0x03
+    signed char nearParts[0x53];        // +0x56
 };
 enum { kStreamLinks = 17 };
 
@@ -252,7 +254,8 @@ public:
     int           m_nextA;              // +0x050 the track section to read next
     int           m_nextB;              // +0x054
     unsigned short m_visible[18];       // +0x058 of each of the 17 near blocks, bits 0-1: the frustum test (2 = wholly inside)
-    SStreamBlock *m_near[3][18];        // +0x07C the blocks around the current one: geometry, lighting, lighting + 0xA8
+    SStreamBlock *m_near[3][18];        // +0x07C the blocks around the current one, three rows: what is drawn, the
+                                        // simple meshes (for the environment cube), the scenery (SStreamBlock::m_table). See Link
     SStreamBlock *m_blocksA[10];        // +0x154
     SStreamBlock *m_blocksB[18];        // +0x17C
     int           m_curGeometry;                // +0x1C4 the geometry block in the middle of the ring (SStreamGeometry), set by Link

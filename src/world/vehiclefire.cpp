@@ -11,7 +11,7 @@
 #include "audio/trackaudio.h"
 
 extern CB3EffectsManager g_effectsManager;                  // 0x005A9A00
-extern float g_breakerRandScale;        // 0x0054F46C (include/fx/fxtypes.h, which clashes with effectsmanager.h)
+extern float g_breakerRandScale;        // 0x0054F46C (include/fx/fxtypes.h)
 
 // One layer of the flames of SFxFireSys::Spawn (0x40 bytes each, three of them at 0x0041A6D8, .data). Each adds particles to
 // the second ring of one of the particle types g_effectsManager.streaks (a "streak" is a type of particle: render/trails.h).

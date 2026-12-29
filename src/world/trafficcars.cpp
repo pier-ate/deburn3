@@ -252,7 +252,7 @@ CVec4F g_splineBasisFrame[8] = {
 // The body of CTrafficCar::Reset, also expanded inline by CB3TrafficSystem::ResetAll (0x1A10E0).
 static __forceinline void ResetCarFields(CTrafficCar *c)
 {
-    unsigned char flags = c->m_flags & 0xE2;
+    unsigned char flags = c->m_flags & 0xE2;        // without the four CARFLAG_* bits
     c->mode = 0;
     c->gapTable = 0;
     c->gapTableSlot = 0xFF;
@@ -285,7 +285,6 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
     c->sidePointB = 0xFFFF;
 }
 
-extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
 
 static __forceinline float UnitSignOf(float x)
@@ -364,13 +363,14 @@ void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix
 #pragma inline_depth()
 
 // FUNCTION: 0x0019f1c0 ?Advance@CTrafficCar@@QAE_N_N@Z
-// Moves a lane car along its path by speed * frame time. Bit 0 of m_flags is set when it crosses a path point; the
+// Moves a lane car along its path by speed * frame time. CARFLAG_PASSED_POINT is set when it crosses a path point; the
 // car's frame (g_trafficFrames[index]) is rebuilt with GetFrame, and its lanePos is the place in it shifted sideways by the clamped
 // m_lateral. On a crossing, unless a turn is pending, it looks for a turn (not for the special types, TRAFFICFLAG_SPECIAL) and
-// re-attaches the route. Returns false when the car is inactive or ran off the end of the path.
+// lets a road node at that point choose the lane to go on with (PassRoadNode). Returns false when the car is inactive or ran off the end
+// of the path.
 bool CTrafficCar::Advance(bool scripted)
 {
-    m_flags &= 0xFE;
+    m_flags &= ~CARFLAG_PASSED_POINT;
     if (!mode)
         return false;
     CTrafficFrame *frame = &g_trafficFrames[index];
@@ -387,7 +387,7 @@ bool CTrafficCar::Advance(bool scripted)
     float frac = newParam - (float)segment;
     while (segment < numPoints && frac >= 1.0f) {
         float prevLen = stepLength;
-        m_flags |= 1;
+        m_flags |= CARFLAG_PASSED_POINT;
         segment++;
         CDistanceEntry *e = &p->curve.m_table->entries[segment];
         float len = e->distance - e[-1].distance;
@@ -407,10 +407,10 @@ bool CTrafficCar::Advance(bool scripted)
         frame->lanePos += frame->m.row[0] * offset;
     }
     CB3TrafficVehicle *driver = &g_trafficDrivers[driverIndex];
-    if ((m_flags & 1) && !(m_flags & 4)) {
+    if ((m_flags & CARFLAG_PASSED_POINT) && !(m_flags & CARFLAG_PENDING_LINK)) {
         if (!(driver->m_flags & TRAFFICFLAG_SPECIAL))
             CallUpdateLaneLink((CPathLanes *)p, this);
-        CallAttach(this, p, (driver->m_flags >> 2) & 1, scripted);
+        CallAttach(this, p, (driver->m_flags >> 2) & 1, scripted);    // TRAFFICFLAG_SPECIAL
     }
     return true;
 }
@@ -487,7 +487,7 @@ void CTrafficCar::UpdateSpeed(int count, bool timedSections, bool scripted)
     if (mode == TRAFFICCAR_OFF)
         return;
     CB3TrafficVehicle *drv = &g_trafficDrivers[driverIndex];
-    // Trains only keep to the speed of their path.
+    // The special types only keep to the speed of their path; but a tram also stops at lights and for other cars.
     if ((drv->m_flags & TRAFFICFLAG_SPECIAL) && drv->m_type != TRAFFICTYPE_TRAM) {
         speedChange = laneSpeed * krMphToMps - speedMps;
         speedMps = speedChange + speedMps;
@@ -769,7 +769,7 @@ bool CTrafficCar::Place(CTrafficPath *path, float param, float offset, int mode)
     self->pathParam = param;
     self->laneOffset = ClampF(offset, 0.2f, 0.8f);
     self->path = path->ownIndex;
-    self->m_flags |= 0x10;
+    self->m_flags |= CARFLAG_PLACED;
     if (idx > 0) {
         CDistanceEntry *e = &path->curve.m_table->entries[idx];
         self->stepLength = e->distance - e[-1].distance;
@@ -977,7 +977,7 @@ void CTrafficCar::PassRoadNode(CTrafficPath *path, bool special, bool scripted)
     CONV_STACK(path);
     CTrafficCar *r;
     r = this;
-    if (r->m_flags & ROUTEFLAG_PENDING) {
+    if (r->m_flags & CARFLAG_PENDING_LINK) {
         return;
     }
     for (int i = 0; i < path->numNodes; ++i) {
@@ -1073,7 +1073,7 @@ float CalcFormationSpeedChange(CTrafficCar *car)
         }
     }
     // On a new path point: the lanes beside it there (A to the left, B to the right).
-    if (car->m_flags & 1) {
+    if (car->m_flags & CARFLAG_PASSED_POINT) {
         int i = (int) car->pathParam;
         const CLanePoint *row = path->curve.m_table->lanePoints + i;
         car->sidePathA = row->link[LANELINK_LANE_LEFT];

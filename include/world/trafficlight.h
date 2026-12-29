@@ -22,7 +22,13 @@ struct CLaneLimits
 };
 
 // CTrafficCar::m_flags
-enum { CARFLAG_PENDING_LINK = 4, CARFLAG_USED = 8 };    // CARFLAG_USED: set while the record is out of the pool
+enum
+{
+    CARFLAG_PASSED_POINT = 1,           // it has passed a point of its lane in this frame (Advance)
+    CARFLAG_PENDING_LINK = 4,           // it is going to turn off
+    CARFLAG_USED         = 8,           // the record is out of the pool
+    CARFLAG_PLACED       = 0x10         // set by Place; no reader is known
+};
 
 // A traffic car as a place on a lane: which path, how far along it, how fast, and its neighbours on the lane. 0x50 bytes each at
 // 0x0063DCB0. Its body and its behaviour are CB3TrafficVehicle (traffic/trafficcar.h), whose m_route it is.
