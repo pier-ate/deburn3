@@ -44,40 +44,7 @@ typedef struct xbox_adpcmwaveformat_tag {
 #define DSFX_IMMEDIATE 0x00000000
 #define DSFX_DEFERRED 0x00000001
 
-// mix bins behind the six speakers (xbox/xdsound.h has those)
-#define DSMIXBIN_XTLK_FRONT_LEFT 6
-#define DSMIXBIN_XTLK_FRONT_RIGHT 7
-#define DSMIXBIN_XTLK_BACK_LEFT 8
-#define DSMIXBIN_XTLK_BACK_RIGHT 9
-#define DSMIXBIN_3D_FRONT_LEFT DSMIXBIN_XTLK_FRONT_LEFT
-#define DSMIXBIN_3D_FRONT_RIGHT DSMIXBIN_XTLK_FRONT_RIGHT
-#define DSMIXBIN_3D_BACK_LEFT DSMIXBIN_XTLK_BACK_LEFT
-#define DSMIXBIN_3D_BACK_RIGHT DSMIXBIN_XTLK_BACK_RIGHT
-#define DSMIXBIN_I3DL2 10
-#define DSMIXBIN_FXSEND_0 11
-#define DSMIXBIN_FXSEND_1 12
-#define DSMIXBIN_FXSEND_2 13
-#define DSMIXBIN_FXSEND_3 14
-#define DSMIXBIN_FXSEND_4 15
-#define DSMIXBIN_FXSEND_5 16
-#define DSMIXBIN_FXSEND_6 17
-#define DSMIXBIN_FXSEND_7 18
-#define DSMIXBIN_FXSEND_8 19
-#define DSMIXBIN_FXSEND_9 20
-#define DSMIXBIN_FXSEND_10 21
-#define DSMIXBIN_FXSEND_11 22
-#define DSMIXBIN_FXSEND_12 23
-#define DSMIXBIN_FXSEND_13 24
-#define DSMIXBIN_FXSEND_14 25
-#define DSMIXBIN_FXSEND_15 26
-#define DSMIXBIN_FXSEND_16 27
-#define DSMIXBIN_FXSEND_17 28
-#define DSMIXBIN_FXSEND_18 29
-#define DSMIXBIN_FXSEND_19 30
-#define DSMIXBIN_SUBMIX 31
-#define DSMIXBIN_COUNT 32
-#define DSMIXBIN_ASSIGNMENT_MAX 8
-
+// the mix bins themselves (DSMIXBIN_*) are in xbox/xdsound.h, which <xtl.h> includes
 #define DSMIXBINVOLUMEPAIRS_DEFAULT_4CHANNEL                                                                           \
     {DSMIXBIN_FRONT_LEFT, 0}, {DSMIXBIN_FRONT_RIGHT, 0}, {DSMIXBIN_BACK_LEFT, 0}, {DSMIXBIN_BACK_RIGHT, 0}
 #define DSMIXBINVOLUMEPAIRS_DEFAULT_6CHANNEL                                                                           \

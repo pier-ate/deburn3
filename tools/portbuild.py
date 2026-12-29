@@ -891,6 +891,13 @@ def main():
                     print((r.stdout + r.stderr).strip()[-1500:])
                 except subprocess.TimeoutExpired:
                     print("portdatacheck: timed out")
+            if not ok:
+                return 1
+        # A file that does not compile leaves traps in the exe, which then stops as soon as one is called (rn6: at boot).
+        broken = [rel for rel, st, _ in results if not st.startswith("ok")]
+        if broken:
+            print(f"FAILED: {len(broken)} files do not compile, their functions are traps: {', '.join(broken[:10])}")
+            return 1
 
 
 LNK_RE = re.compile(r'error (LNK\d+): (?:unresolved external symbol|(.*?) already defined in) (?:"(.*?)" \((\S+)\)|(\S+))')
