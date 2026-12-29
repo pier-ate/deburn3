@@ -285,6 +285,11 @@ The reports `batches/rv*.md` have the details. **Readers**: 2 means that a secon
 | 0x1AED70 | Debug values | The search for a free place never ends when all 1,736 are taken | Not known whether that can happen | 2 |
 | 0x1AED30 | Ids | Reads one byte in front of the buffer for an empty id | None | 1 |
 | 0x1B58E0 | Network | A bonus step to catch up with another console is made, but not counted, so it is made twice | One step of 1/60 s too many each time | 2 |
+| 0x1024C0 | Network | A recording whose size is a multiple of 1000 is sent with an empty block in place of its last 1000 bytes | Online Crash Party: the end of the replay shows old data on the other consoles; by estimate one replay in 1000 | 2 |
+| 0x100E80 | Network | The sixteenth waiting car message sets the count to 0, so all are forgotten | Only on a very bad connection, while both cars are wrecks | 2 |
+| 0xFD7D0, 0xFE1E0, 0xFE230 | Network | A refused connect or snapshot message counts as delivered | Mostly nothing | 2 |
+| 0xFE320 | Network | Uses the game mode's value although it was never set if the message had been taken already | Nothing: it is called for new messages only | 2 |
+| 0x86452 | Menus, online | "Leaving ends this session" asks who was host at the start, not who is now | After a change of host the new one gets the plain question | 2 |
 | five online modes | Network | They clear `held` of the accept button when they send the result; probably `pressed` was meant | Not known | 1 |
 | 0x284E0, 0x28840 | Network | Double Impact, online: the wait for the order of the next round takes any delivered message for the order | Only if the order's packet is then lost: the other player stays on the results page | 2 |
 | 0x287F0 | Network | Double Impact and Team Crush, online: with no network car the pointer is 0, and +0x218 is read all the same (0x2882C) | Perhaps a crash of the game, if the other player has dropped out between two rounds | 2 |
