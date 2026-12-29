@@ -299,7 +299,7 @@ void CSfxPlayer::PlayShunt(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 
 // FUNCTION: 0x00140610
 // The slam sound of two cars, like the shunt sound above: skipped while the cooldown (+0x50) runs or when neither
-// car is a human player; the cue ducks the engine sounds, and is played at half volume when `other` is a player's.
+// car is a player's at this console; the cue ducks the engine sounds, and is played at half volume when `other` is such a car.
 void CSfxPlayer::PlaySlam(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
     CONV_STACK_THIS();

@@ -70,7 +70,8 @@ struct CSound3D
 extern CRacerSlotRec g_slotCars[];  // 0x0064B380
 #endif
 
-// The vehicle-audio owner of a racer's engine voices (0x149730/0x14A0D0 call it per voice).
+// A view of a racer for one function, which moves a voice of its engine to the place of its car (0x149730 and 0x14A0D0 call it
+// for each voice). Not a voice, in spite of the name.
 struct CEngineVoice
 {
     // 0x00159330 (gain=EAX, voice=EBX, this=ESI = the racer; scale on the stack; ret 4)

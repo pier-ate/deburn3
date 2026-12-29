@@ -7,7 +7,7 @@
 //   python tools/numbernames.py --id KBMOVE
 // They are macros because an enumerator of this compiler has only 32 bits.
 //
-// A sound that stands in the game's data as a constant of its own, `const CgsID kDumpSound = ..;  // 0x0039C0A0`, keeps that constant.
+// A sound that stands in the game's data as a constant of its own, `const CgsID kShuntSound = ..;  // 0x0039C358`, keeps that constant.
 // Where the menus play BACK, SELECT, KBMOVE or VERTICAL, look first whether one of CSfxPlayer's functions (PlayBack, PlaySelect, ..) or
 // PlayFeStartSound / PlayFeBackSound (frontend/fescreen.h) is the same code.
 #ifndef AUDIO_SOUNDIDS_H

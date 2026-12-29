@@ -79,6 +79,18 @@
     "sha256": "2bcd1e19cf4849cf09f7c7201ca3dc3d60520cf0b70983c38deb599255bf7d32",
     "evidence": "Both times compared with all writes in proximityaudio.cpp. Second reader (rvo): not for all cars, as the first reader had left it: the loop runs over the players on this console and only while they boost; one object serves both players of a split screen. Corrected."
   },
+  "include/audio/sfxplayer.h": {
+    "sha256": "fb9c1ab10f496d75f83d9fa5608d3c9ced558e54d36dbe297808bff59755a94e",
+    "evidence": "Compared every member with sfxplayer.cpp, pointsounds.cpp and timerticks.cpp, and the award kinds with the game's texts of the 206 messages. Corrected: m_voice is the noise of the car viewer, and the three \"started\" flags hold for one frame, in an event as well as in the front end. m_01, m_unusedTimer and m_unusedDelay have no reader or no writer, as their comments say. Second reader (rvw): searched the executable for direct uses of the three unused members (0x411561, 0x411574, 0x4115CB) and found none, and compared the kinds with the table in primarymessage.cpp."
+  },
+  "include/audio/sound3d.h": {
+    "sha256": "b536d859c22e2590ac91716cb4758b84eff48b7d118e54e9c6b7be46fa74f0fe",
+    "evidence": "Compared CSound3DParams member by member with CSoundParams, its defaults, and CVoice::SetParams in audioengine.cpp, which reads volume, frequency and the place but not +0x20. Corrected: +0x44 is the group and not a priority. Update3D's registers and its call for every voice of a slot were compared with vehiclesoundslots.cpp. Second reader (rvw): SetParams reads neither +0x20 nor the group. Corrected: CEngineVoice is not a voice but a view of a racer for one function (enginevoicemove.cpp, 0x159330)."
+  },
+  "include/audio/soundids.h": {
+    "sha256": "dbb4b2fe31c8e7194ac1fb9d35543fabd7e11a4e6dc8b36fc8c839ba67187c8d",
+    "evidence": "Decoded all 85 numbers with tools/numbernames.py: each gives the name of its macro, without the filling underscores, as the heading says; every id is used in the sources. The four functions that the heading recommends for BACK, SELECT, KBMOVE and VERTICAL exist in sfxplayer.cpp and play these ids. Second reader (rvw): decoded the 85 numbers again, no difference. The heading's example of a constant in memory named one that does not exist; it is now kShuntSound (0x39C358, sfxplayer.cpp)."
+  },
   "include/audio/trackaudio.h": {
     "sha256": "18d56ff99f3b2fb05f6955a9fa186e1c55ecb1c11d872717c023b00afe0b0ef2",
     "evidence": "Compared the members of CTrackAudio with trackaudio.cpp and caralarms.cpp, which were read whole, and searched the sources for readers of those that look unused: m_bank is the event's crash sounds, m_creakSound, m_atmosSound and m_loadTime are only set, nothing sets m_glassCooldown, m_hornSkipped can outlive its crash. Second reader (rvs): members compared again with trackaudio.cpp; corrected that a contact's side can be a prop too, and the parameter of the two part cues is a part's number."
@@ -739,6 +751,10 @@
     "sha256": "d6865c8d3d802eb552bd9007304376e39e809e0c28fe3fc447d6a78754c3b7bb",
     "evidence": "The one caller (0x12EB38, physics/partdamage.cpp) followed: it tests the hull's flag, skins model+0x1060 with the bones' matrices, copies the hull and lets CVehicleTables::Init set its pointers. The rest of the weight going to the identity compared with the code. Nothing to correct. Second reader (rvx): the caller read in the disassembly (0x12EB29 to 0x12EB38: the hull's pointer, model+0x1060, the call), the loop compared with the comments. Holds."
   },
+  "src/audio/ambientslots.cpp": {
+    "sha256": "bd2750d52f22591e87204096d2d576a760bde37a3fad50fd840f17a982c41115",
+    "evidence": "Holds only includes of header constants. Checked that 0x145F00 stands in trafficaudio.cpp and that the start-up functions from 0x2BCB00 lie between those of the files before and after it, as the function does; the comment says \"probably\", which is what this order can show. Second reader (rvw): disassembled 0x2BCB00: it only copies a constant of .rdata into .bss, as the comment says, and its place in the order agrees."
+  },
   "src/audio/caralarms.cpp": {
     "sha256": "ee96505bdf275d7f8c6ee8a793e8611ff1f50f7ebf2c68ef2476d47defa326da",
     "evidence": "The comment said every eighth hit; its caller CrashStep (playercarphysics.cpp) shows that it is called in every step for each wreck that lies still. Corrected. Second reader (rvo): compared with CrashStep and with the disassembly of 0x151EC0 and 0x1520D0, including what happens without a free voice; nothing to correct."
@@ -763,6 +779,10 @@
     "sha256": "b22a4af78efa26670e038970216e04b99399003ac3fb60d1a6cb21c5d6489b78",
     "evidence": "Followed from both engine updates; the first two curve outputs are volume and frequency here as in engineemitter.cpp. Second reader (rvo): compared with both callers and with the outputs of EvaluateCurve; nothing to correct."
   },
+  "src/audio/headerconstants.cpp": {
+    "sha256": "1c217a0391c7984fc4303ddf44c5da366e5901d5a74804f92a6003c102cbadfa",
+    "evidence": "Holds only includes of header constants. Checked that 0x145F60 (the update of the traffic's sounds) stands in trafficaudio.cpp and that the start-up functions from 0x2BCD20 follow those of ambientslots.cpp, whose function 0x145F00 stands in front of it. Second reader (rvw): disassembled 0x2BCD20, which stores such a constant; the order agrees."
+  },
   "src/audio/layeredloop.cpp": {
     "sha256": "2219c3aaaf7d39fb99a728676c8034a939ea0e142755a32539c91bcc65d9200a",
     "evidence": "The scraping loop was followed from the contacts that feed it (PlayWorldContact 0x14D0F0 and the hit of two cars in trackaudio.cpp) to its end when m_life runs out; the settings' order agrees with their start values. Second reader (rvo): the comment named two members that no longer exist (now m_loopPitchEndSpeed to m_loopCrashGain); added when a layer fades and where `crashing` comes from."
@@ -780,12 +800,16 @@
     "evidence": "Read whole. Followed UpdateRoadNoise into trackaudio.cpp: m_playerSpeed, in m/s, decides whether the crash recording starts and dies away, and m_usedRamp starts the heartbeat. The surfaces of EngineSurfaceNoSlip were compared with the table of road noises. Second reader (rvs): followed Init to PrepareSound and CB3World::Prepare, which call it in every frame until the recordings are in, so the surround factor of the gear change is applied in every other call and not once (disassembly of 0x135F40); in UpdateRoadNoise the two slip factors are never put back to 1. Both comments added."
   },
   "src/audio/pointsounds.cpp": {
-    "sha256": "fbbf4fa61ae271ec5d1c789c6a06f7f3696e8b721801a23a309f3d667f3477be",
-    "evidence": "The two points sounds are called by the count of the points after an event (postevent.cpp); sound names agree with soundids.h. Second reader (rvo): StopVoice has nothing to do with points; it is called by the car selection (carstats.cpp), and no code stores a voice in m_voice (all references to 0x411564 checked), so it never does anything. Comment added."
+    "sha256": "d2def0a23b7ac66e1d87a02d13a953ca1204b55ef9653195649edcc446b7f646",
+    "evidence": "The two points sounds are called by the count of the points after an event (postevent.cpp); sound names agree with soundids.h. Recorded before with the statement that nothing stores a voice in m_voice; that was wrong: 0xC07B6 pushes g_sfx (0x411560) for 0x142020, which stores the voice of the static noise at +4 (0x142146), and StopVoice stops it when the picture of noise is gone. Comment corrected. Second reader (rvw): disassembled 0x142020 myself: it tests [ebp+4] (0x142029) and stores the result of Play there (0x142146); its only caller is 0xC07CF, and 0x142160 (only caller 0xC13CA) stops that voice and clears it. The correction is right."
   },
   "src/audio/proximityaudio.cpp": {
     "sha256": "9223f2820875d53267e93f036ae16a9c5dbdd302c8d290b5d7a1e032032667c3",
     "evidence": "The pitch was followed from vehicleaudio.cpp, which writes 0 to 1, to the sound: 1.2 to 1.6, not the range of the constants as the comment said. Added which surfaces do not count and that two players share one memory. Second reader (rvo): pitch and shared times confirmed in the disassembly (0x155FD0, 0x156300); the first line said any fast car, it is a player who boosts. Corrected."
+  },
+  "src/audio/sfxplayer.cpp": {
+    "sha256": "4d3dd7c6f1a65a24ae2a84a6d60e4ebda3e36a703022aa4bd302026d53d21347",
+    "evidence": "Read whole. Compared PlayAward's branches with the texts and kinds of all 206 award messages (g_awardRowTab): the branch for SPEED UP is never reached. Followed 0x142020 to its caller 0xC07CF: its object is g_sfx, so m_voice is the car viewer's noise; both callers of PlayTakedownHit stay below the level without a pitch. The flagged numbers are takedown levels, an award and a kind without a message, as the comments say; m_01 is only cleared. Second reader (rvw): compared PlayAward with its jump table 0x140C38 (kind 9 goes to 0x1407D1) and the callers of PlayTakedownHit (0x57ECC, and 0x14097C with 0 to 4). Corrected PlaySlam's comment: it is about a player at this console, not any human one."
   },
   "src/audio/shuffle.cpp": {
     "sha256": "5b016dcca44b326ee0bf3c34595c7628defbaf19be83af6cd5df6713726347e8",
@@ -799,6 +823,10 @@
     "sha256": "3b019957d4f380be2de1d262e104fc2026ffc99f6dc2b43db4cc9ce34511babd",
     "evidence": "The number 0x10 was identified as MUSICF_HELD through its writers in musicplayer.cpp and explained; added that the effects volume never goes below a tenth. Second reader (rvo): the lower limit of a tenth was confirmed in the disassembly (0x135740), the pause compared with game/gameobj.cpp; nothing to correct."
   },
+  "src/audio/soundmgrservice.cpp": {
+    "sha256": "15b00707596d09d8a6db71f8459e72a75325493d496dd90fc7d6dd5f66af64a9",
+    "evidence": "Checked in the executable: 0x169D5 is the only call of 0x1354A0, and the calls of UpdateEngine (0x1CA530) at 0x16E4E, 0x17136, 0x71217, 0x71285, 0x1355AE and 0x135660 are the places the comment names as expanding CSoundMgr::Service. Second reader (rvw): followed each address to its function: 0x71217 and 0x71285 are the car unlock screen, which waits for its two sound streams, and not part of the game's loop, and 0x169D5 is the loading loop. The heading now says which place is which."
+  },
   "src/audio/timerticks.cpp": {
     "sha256": "c94280ce7547b4e22513615a1e05e5837fb0ddfa985321839efa4a38e9da0fc2",
     "evidence": "The three ticks were followed to their callers: the last place (hud/pos.cpp), the time to beat (hud/timewidget.cpp) and the last ten seconds of Road Rage (sfxplayer.cpp); the pause of five frames was added. Second reader (rvo): callers confirmed and named in the comments; a TODO about a missing member was out of date (CRaceProgress::crashing exists) and is replaced."
@@ -811,6 +839,14 @@
     "sha256": "5d521a4d4c889f7be46c2fc699d55a557613561f3bf1293e66064d8cbd40e514",
     "evidence": "Read whole. Followed the lists of near cars from trafficvehicle.cpp into the slots, a wreck from b3world.cpp through FxCrashUpdate to its loop, and the whoosh from the closing speed to Play. Corrected: the whoosh starts at a point ahead of the player, which sounds each type gets, g_ambHornTable's rows are rhythms and not types, the search for cars no longer near with two players, two stale headings. Second reader (rvs): followed the owner of a loop to the pool of wrecks (entitytable.cpp:1971): places are used again, so a later wreck in the same place finds its loop; the comment said a loop is lost to every other wreck."
   },
+  "src/audio/tyresounds.cpp": {
+    "sha256": "c12505f048d3c742a641841bc6a1e724ea0d3060b98001c3e7adfc02bd242ac8",
+    "evidence": "Holds only includes of header constants. Checked that 0x2BB850 is a start-up function of such a constant and that 0x13B480 to 0x13DE10 (the tyre sounds) stand in vehicleaudio.cpp; the start-up functions of the five files of this kind come in the order of their functions. Second reader (rvw): disassembled 0x2BB850, which stores such a constant, and compared the order with that of the functions."
+  },
+  "src/audio/tyresoundstop.cpp": {
+    "sha256": "4a736f960673d6711bde3daca3ebb9e2da0962bf064ebd083f794035044a51c5",
+    "evidence": "Holds only includes of header constants. Checked that 0x13E4F0 (the stop of the tyre sounds) stands in vehicleaudio.cpp and that the name given to pi here, g_k39BF24, is the one that rdataconst.h declares for the other files as kPiRadians. Second reader (rvw): 0x39BF24 holds pi in the game, and 0x2BBA70 is a start-up function of a header constant."
+  },
   "src/audio/vehicleaudio.cpp": {
     "sha256": "ab2da72326d7197dea3b39f34652fc539d007ef76c5b3c55260b678be229f923",
     "evidence": "Read whole. Followed the boost from CVehicleSound::Update through its loops and one-shots, and the horn into CSoundPlayer::Play and SetParams; corrected: the horn belongs to any racer and is started with volume 0 that nothing raises (0x137E20), and only a local player's car reaches the BoostOut sound. Second reader (rvq): searched the game for every address of the nine boost volumes: only \"AI Boost In Volume\" is ever heard, added; corrected the rows of the skid curves by surface, how loud each surface skids, and when a boost start sounds."
@@ -818,6 +854,10 @@
   "src/audio/vehicleaudioai.cpp": {
     "sha256": "30bd9ebc2324b1491f8b5881cd376587177c66529ae1eaa8e5bb9b2b4cd3aa26",
     "evidence": "Read whole. Followed who takes one of these objects: computer drivers (b3aicar.cpp), but also players on other consoles (networkcarsetup.cpp), so \"computer-driven car\" was wrong; corrected here and in vehicleaudiomgr.h with the members named \"bass\", which no longer exist. The five frames and the fade of the flight loops agree with the code. Second reader (rvs): read again with src/vehicle/networkcarsetup.cpp and the slots of vehiclesoundslots.cpp; every comment holds, nothing changed."
+  },
+  "src/audio/vehiclesoundslots.cpp": {
+    "sha256": "0437d1a903288944ad665bbef6cb3ddf6881a962029d7cdb811021e7e9116e74",
+    "evidence": "Read whole. Followed who takes a slot (playerengine.cpp AllocSoundSet, vehicleaudioai.cpp Init) and who gives it back (Stop): the cars of the race keep theirs however far away they are, so \"cars near the player\" in the heading was wrong; corrected here and in audiogame.h. The voices, their second set for a player's car and Unload against Stop (flags 0 or bit 0 kept) agree with the comments. Second reader (rvw): read AllocSoundSet, Init and CVehicleAudio::Stop again; nothing in them looks at a distance, and the comments hold."
   },
   "src/camera/blendcamera.cpp": {
     "sha256": "83e6efc77b1ee2b10fcce4e1805060d3b1df5f1eee749f758bebd92f956e1481",
