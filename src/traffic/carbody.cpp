@@ -90,32 +90,32 @@ void CInertiaView::AddTorqueAt(const CVec4 &point, const CVec4 &impulse)
 }
 
 // FUNCTION: 0x00121eb0
-// Sets the body's inverse inertia to the diagonal (a, b, c) and works out its world version. Both products must use the
-// one `t` and be read back through the returned pointer.
-void CInertiaView::Init(float a, float b, float c)
+// Sets the body's inverse inertia to the diagonal (invX, invY, invZ) and works out its world version. Both products must use the
+// one `product` and be read back through the returned pointer.
+void CInertiaView::Init(float invX, float invY, float invZ)
 {
     // The stores must go through these copies of the row pointer.
-    CVec4 *c1;
-    CVec4 *c0;
-    c0 = c1 = m_local.row;
-    c0[0].x = a;
-    c0[0].y = 0.0f;
-    c0[0].z = 0.0f;
-    c0[1].x = 0.0f;
-    c0[1].z = 0.0f;
-    c1[1].y = b;
-    CVec4 *row = c1;
+    CVec4 *localRows;
+    CVec4 *firstRows;
+    firstRows = localRows = m_local.row;
+    firstRows[0].x = invX;
+    firstRows[0].y = 0.0f;
+    firstRows[0].z = 0.0f;
+    firstRows[1].x = 0.0f;
+    firstRows[1].z = 0.0f;
+    localRows[1].y = invY;
+    CVec4 *row = localRows;
     CVec4 *row2 = row;
     row2[2].x = 0.0f;
     row2[2].y = 0.0f;
-    CMat3 rt;
-    c1[2].z = c;
-    CMat3 r;
-    rt = r = *m_basis;
-    Mat3Transpose(&rt);
-    CMat3 t;
-    m_world = *Mat3Mul(&t, rt, m_local);
-    m_world = *Mat3Mul(&t, m_world, r);
+    CMat3 basisT;
+    localRows[2].z = invZ;
+    CMat3 basis;
+    basisT = basis = *m_basis;
+    Mat3Transpose(&basisT);
+    CMat3 product;
+    m_world = *Mat3Mul(&product, basisT, m_local);
+    m_world = *Mat3Mul(&product, m_world, basis);
 }
 
 // FUNCTION: 0x00121c90
@@ -196,28 +196,28 @@ static inline void Mat3SetIdentity(CMat3 &m)
 int __stdcall ResetPartRecord(CInertiaView *rec)
 {
     CONV_STACK(rec);
-    CMat3 a;
-    Mat3SetIdentity(a);
-    CMat3 b;
-    Mat3SetIdentity(b);
-    CMat3 at = a;
-    CMat3 t;
-    Mat3Mul(&t, at, rec->m_local);
-    rec->m_world = t;
-    CMat3 t2;
-    Mat3Mul(&t2, rec->m_world, b);
-    rec->m_world = t2;
-    CInertiaView *r = rec;              // must be a copy
-    CVec4 *v = &r->m_lastVelocity;      // the five vectors from here on
-    v[0].v = _mm_setzero_ps();
-    v[1].v = _mm_setzero_ps();
-    v[2].v = _mm_setzero_ps();
-    v[3].v = _mm_setzero_ps();
-    v[4].v = _mm_setzero_ps();
-    r->m_hingeAngle = 0.0f;
-    r->m_mass = 260.0f;
-    r->m_basis = 0;
-    r->m_BC = 0;
+    CMat3 identity;
+    Mat3SetIdentity(identity);
+    CMat3 identity2;
+    Mat3SetIdentity(identity2);
+    CMat3 identityCopy = identity;
+    CMat3 product;
+    Mat3Mul(&product, identityCopy, rec->m_local);
+    rec->m_world = product;
+    CMat3 product2;
+    Mat3Mul(&product2, rec->m_world, identity2);
+    rec->m_world = product2;
+    CInertiaView *body = rec;              // must be a copy
+    CVec4 *vectors = &body->m_lastVelocity;      // the five vectors from here on
+    vectors[0].v = _mm_setzero_ps();
+    vectors[1].v = _mm_setzero_ps();
+    vectors[2].v = _mm_setzero_ps();
+    vectors[3].v = _mm_setzero_ps();
+    vectors[4].v = _mm_setzero_ps();
+    body->m_hingeAngle = 0.0f;
+    body->m_mass = 260.0f;
+    body->m_basis = 0;
+    body->m_BC = 0;
     return 0;
 }
 

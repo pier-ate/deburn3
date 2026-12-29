@@ -18,10 +18,10 @@ struct CTexRect
     // Two corners in texture coordinates (start-up functions 0x2B6C00 for 0x572748, 0x2B72F0 for 0x572848).
     CTexRect(float u0, float v0, float u1, float v1)
     {
-        CVec2 a(u0, v0);
-        CVec2 b(u1, v1);
-        uv0 = a;
-        uv1 = b;
+        CVec2 corner0(u0, v0);
+        CVec2 corner1(u1, v1);
+        uv0 = corner0;
+        uv1 = corner1;
     }
 
     // Two corners in pixels of a texture of `texture` pixels (the three of the framed panel, 0x5727F8, 0x5727E0, 0x572838).

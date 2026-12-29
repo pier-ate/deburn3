@@ -1212,43 +1212,43 @@ static __forceinline CMatrix UprightBasis(const CVec4 &dir)
 // lane: at a fifth, four fifths or the middle.
 void __stdcall RepositionCarInLane(CB3PlayerCar *self)
 {
-    CRacer *r = RacerOf(self);
-    float t;
-    switch (r->progress.roadSegment->m_track->m_nodes[r->progress.roadNode].m_flags >> 6) {
+    CRacer *racer = RacerOf(self);
+    float acrossShare;
+    switch (racer->progress.roadSegment->m_track->m_nodes[racer->progress.roadNode].m_flags >> 6) {
     case PUTBACK_NEAR_A >> 6:
-        t = 0.2f;
+        acrossShare = 0.2f;
         break;
     case PUTBACK_NEAR_B >> 6:
-        t = 0.8f;
+        acrossShare = 0.8f;
         break;
     default:
-        t = 0.5f;
+        acrossShare = 0.5f;
         break;
     }
     // The road edge points of the node and the next one. The two tables must be macros, not locals.
-#define PAIRS ((const SRoadPtPair2 *)r->progress.roadSegment->m_track->m_points)
+#define PAIRS ((const SRoadPtPair2 *)racer->progress.roadSegment->m_track->m_points)
 #define ROADPT(i) (((const CVec4 *)g_trackDataTables[4])[i])
-    unsigned short a0 = PAIRS[r->progress.roadNode].m_a, b0 = PAIRS[r->progress.roadNode].m_b;
-    unsigned short a1 = PAIRS[r->progress.roadNode + 1].m_a, b1 = PAIRS[r->progress.roadNode + 1].m_b;
-    float progress = r->progress.sliceFrac;
+    unsigned short leftHere = PAIRS[racer->progress.roadNode].m_a, rightHere = PAIRS[racer->progress.roadNode].m_b;
+    unsigned short leftNext = PAIRS[racer->progress.roadNode + 1].m_a, rightNext = PAIRS[racer->progress.roadNode + 1].m_b;
+    float progress = racer->progress.sliceFrac;
     // Keep these four names: they set the order on the stack.
     CVec4 fromA, fromB, toA, toB;
-    fromA.v = ROADPT(a0).v;
-    fromB.v = ROADPT(b0).v;
-    toA.v = ROADPT(a1).v;
-    toB.v = ROADPT(b1).v;
+    fromA.v = ROADPT(leftHere).v;
+    fromB.v = ROADPT(rightHere).v;
+    toA.v = ROADPT(leftNext).v;
+    toB.v = ROADPT(rightNext).v;
 #undef ROADPT
 #undef PAIRS
-    CVec4 a = Lerp(toA, toB, t);        // the place across the lane at the next node
-    CVec4 b = Lerp(fromA, fromB, t);    // and at this one
+    CVec4 nextPlace = Lerp(toA, toB, acrossShare);        // the place across the lane at the next node
+    CVec4 herePlace = Lerp(fromA, fromB, acrossShare);    // and at this one
     // Only the forward row of `road` is used, but it must be a whole CMatrix.
     CMatrix road;
-    r->progress.roadSegment->GetRoadDirection(r->progress.roadNode, &road.row[2]);
+    racer->progress.roadSegment->GetRoadDirection(racer->progress.roadNode, &road.row[2]);
     road.row[2].Normalise();
-    r->progress.RoadDirection() = road.row[2];
+    racer->progress.RoadDirection() = road.row[2];
     CMatrix mat = UprightBasis(road.row[2]);
-    mat.row[3] = Lerp(a, b, progress);
-    CB3CollidingBody *car = (CB3CollidingBody *)g_slotCars[r->progress.slot].car;
+    mat.row[3] = Lerp(nextPlace, herePlace, progress);
+    CB3CollidingBody *car = (CB3CollidingBody *)g_slotCars[racer->progress.slot].car;
     *((CPlayerCar *)car)->m_matrix = mat;
     // Must be copied row by row through a pointer, as in CEntityTable::InitRacerSlot.
     CMatrix *look = &car->m_invMatrix;

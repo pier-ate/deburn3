@@ -178,23 +178,23 @@ float __stdcall ContactImpulseBox(CB3TrafficVehicle *b, CCarEntity *a, const CVe
     float x = MaxF(a->m_boxMax.x, 0.0f - a->m_boxMin.x);
     float y = MaxF(a->m_boxMax.y, 0.0f - a->m_boxMin.y);
     float z = MaxF(a->m_boxMax.z, 0.0f - a->m_boxMin.z);
-    CMatrix *m = a->m_matrix;
-    CMat3 r, rt;
+    CMatrix *matrixA = a->m_matrix;
+    CMat3 basis, basisT;
     float vn;
     CVec4 ca, cb;                       // each body's angular part of the denominator
     {
-        CMat3 d;                        // the inverse inertia in box space, then in the world
+        CMat3 invInertiaB;                        // the inverse inertia in box space, then in the world
         CMat3 tmp;                      // must be declared in this block
-        SetRow3(d.row[0], 1.0f / ((y * y + z * z) * b->m_mass * 0.5f), 0.0f, 0.0f);
-        SetRow3(d.row[1], 0.0f, 1.0f / ((x * x + z * z) * b->m_mass * 0.5f), 0.0f);
-        SetRow3(d.row[2], 0.0f, 0.0f, 1.0f / ((x * x + y * y) * b->m_mass * 0.5f));
-        r = *(CMat3 *)m;
-        rt = r;
-        Mat3Transpose(&rt);
-        d = *Mat3Mul(&tmp, rt, d);
-        d = *Mat3Mul(&tmp, d, r);
+        SetRow3(invInertiaB.row[0], 1.0f / ((y * y + z * z) * b->m_mass * 0.5f), 0.0f, 0.0f);
+        SetRow3(invInertiaB.row[1], 0.0f, 1.0f / ((x * x + z * z) * b->m_mass * 0.5f), 0.0f);
+        SetRow3(invInertiaB.row[2], 0.0f, 0.0f, 1.0f / ((x * x + y * y) * b->m_mass * 0.5f));
+        basis = *(CMat3 *)matrixA;
+        basisT = basis;
+        Mat3Transpose(&basisT);
+        invInertiaB = *Mat3Mul(&tmp, basisT, invInertiaB);
+        invInertiaB = *Mat3Mul(&tmp, invInertiaB, basis);
         vn = normal->Dot(*vel);
-        CVec4 ra = Vec4Sub(*point, m->row[3]);
+        CVec4 ra = Vec4Sub(*point, matrixA->row[3]);
         CVec4 rb = Vec4Sub(*point, b->m_matrix.row[3]);
         CVec4 rxn;
         rxn = Vec4Cross(ra, *normal);
@@ -205,7 +205,7 @@ float __stdcall ContactImpulseBox(CB3TrafficVehicle *b, CCarEntity *a, const CVe
         __m128 ra1 = _mm_shuffle_ps(ra.v, ra.v, 0xD2);
         __m128 ra2 = _mm_shuffle_ps(ra1, ra1, 0xD2);
         rxn = Vec4Cross(rb, *normal);
-        CVec4 wb = HitRotate(d, rxn);
+        CVec4 wb = HitRotate(invInertiaB, rxn);
         cb = Vec4Cross(wb, rb);
         ca.v = _mm_sub_ps(_mm_mul_ps(wa1, ra1), _mm_mul_ps(wa2, ra2));
     }

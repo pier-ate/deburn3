@@ -692,29 +692,29 @@ void CWorldStream::SampleLight(int slot, const CVec4 *pos, SLight *out, float de
     int lights = block->lightTable;
     const SPackedLight *table = (const SPackedLight *)lights;
     const unsigned short *tri = hit.indices;
-    SLight a, b, c;
+    SLight corner0, corner1, corner2;
     int flip = hit.triIndex;
     if (flip == 0) {
-        UnpackCorner(table, tri[3], &a);
-        UnpackCorner(table, tri[4], &b);
-        UnpackCorner(table, tri[5], &c);
+        UnpackCorner(table, tri[3], &corner0);
+        UnpackCorner(table, tri[4], &corner1);
+        UnpackCorner(table, tri[5], &corner2);
     } else {
-        UnpackCorner(table, tri[5], &a);
-        UnpackCorner(table, tri[4], &b);
-        UnpackCorner(table, tri[6], &c);
+        UnpackCorner(table, tri[5], &corner0);
+        UnpackCorner(table, tri[4], &corner1);
+        UnpackCorner(table, tri[6], &corner2);
     }
     const float v = hit.v;
     const float u = hit.u;
-    // The light at (u, v) of the triangle: a + (b - a) * u + (c - a) * v.
+    // The light at (u, v) of the triangle: corner0 + (corner1 - corner0) * u + (corner2 - corner0) * v.
     for (int i = 0; i < 9; i++) {
-        b.c[i] -= a.c[i];
-        c.c[i] -= a.c[i];
-        b.c[i] *= u;
-        c.c[i] *= v;
-        a.c[i] += b.c[i];
-        a.c[i] += c.c[i];
+        corner1.c[i] -= corner0.c[i];
+        corner2.c[i] -= corner0.c[i];
+        corner1.c[i] *= u;
+        corner2.c[i] *= v;
+        corner0.c[i] += corner1.c[i];
+        corner0.c[i] += corner2.c[i];
     }
-    *out = a;
+    *out = corner0;
 }
 
 // FUNCTION: 0x0019d710 ?ForEachB@CWorldStream@@

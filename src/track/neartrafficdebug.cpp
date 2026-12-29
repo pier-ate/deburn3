@@ -17,7 +17,8 @@ void DrawNearTrafficBounds()
     int count;
     {
     CColourF green = { 0.0f, 1.0f, 0.0f, 1.0f };
-    CVec4 p[4];
+    CVec4 carCorner[4];
+    // The first racer's box on the ground, in green.
     CRacer *car = g_raceState.racers[0];
     corner[0].x = car->Definition().model->boxMax.x;
     corner[0].y = 0.0f;
@@ -32,16 +33,17 @@ void DrawNearTrafficBounds()
     corner[3].y = 0.0f;
     count = g_numNearTraffic[0];
     corner[3].z = car->Definition().model->boxMax.z;
-    p[0] = TransformPoint(car->Matrix(), corner[0]);
-    p[1] = TransformPoint(car->Matrix(), corner[1]);
-    p[2] = TransformPoint(car->Matrix(), corner[2]);
-    p[3] = TransformPoint(car->Matrix(), corner[3]);
-    line.a = p[0]; line.b = p[1]; line.Draw(&green);
-    line.a = p[1]; line.b = p[2]; line.Draw(&green);
-    line.a = p[2]; line.b = p[3]; line.Draw(&green);
-    line.a = p[3]; line.b = p[0]; line.Draw(&green);
+    carCorner[0] = TransformPoint(car->Matrix(), corner[0]);
+    carCorner[1] = TransformPoint(car->Matrix(), corner[1]);
+    carCorner[2] = TransformPoint(car->Matrix(), corner[2]);
+    carCorner[3] = TransformPoint(car->Matrix(), corner[3]);
+    line.a = carCorner[0]; line.b = carCorner[1]; line.Draw(&green);
+    line.a = carCorner[1]; line.b = carCorner[2]; line.Draw(&green);
+    line.a = carCorner[2]; line.b = carCorner[3]; line.Draw(&green);
+    line.a = carCorner[3]; line.b = carCorner[0]; line.Draw(&green);
     }
 
+    // The box of each traffic car near the first player, with its margin, in red.
     for (int i = 0; i < count; i++) {
         CB3TrafficVehicle *vehicle = &g_trafficDrivers[g_nearTraffic[0][i]];
         SCarPartModel *body = vehicle->m_body;
@@ -57,13 +59,13 @@ void DrawNearTrafficBounds()
         corner[3].x = body->boxMin.x - g_nearTrafficMargin;
         corner[3].y = 0.0f;
         corner[3].z = body->boxMax.z + g_nearTrafficMargin;
-        CVec4 q0 = TransformPoint(vehicle->m_matrix, corner[0]);
-        CVec4 q1 = TransformPoint(vehicle->m_matrix, corner[1]);
-        CVec4 q2 = TransformPoint(vehicle->m_matrix, corner[2]);
-        CVec4 q3 = TransformPoint(vehicle->m_matrix, corner[3]);
-        line.a = q0; line.b = q1; line.Draw(&red);
-        line.a = q1; line.b = q2; line.Draw(&red);
-        line.a = q2; line.b = q3; line.Draw(&red);
-        line.a = q3; line.b = q0; line.Draw(&red);
+        CVec4 world0 = TransformPoint(vehicle->m_matrix, corner[0]);
+        CVec4 world1 = TransformPoint(vehicle->m_matrix, corner[1]);
+        CVec4 world2 = TransformPoint(vehicle->m_matrix, corner[2]);
+        CVec4 world3 = TransformPoint(vehicle->m_matrix, corner[3]);
+        line.a = world0; line.b = world1; line.Draw(&red);
+        line.a = world1; line.b = world2; line.Draw(&red);
+        line.a = world2; line.b = world3; line.Draw(&red);
+        line.a = world3; line.b = world0; line.Draw(&red);
     }
 }

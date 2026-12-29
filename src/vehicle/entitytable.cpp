@@ -122,65 +122,67 @@ static __forceinline CVec2 SumXY(const CVec2 &a, const CVec2 &b)
 }
 
 // FUNCTION: 0x0010fce0
-// Closest points between segments P-Q and R-S in 2D (clamped projections of each end onto the other
+// Closest points between two segments A (startA to endA) and B in 2D (clamped projections of each end onto the other
 // segment). Returns the distance; outA/outB get the two points, tA/tB their parameters along each segment
-// (0 and 1 for end points). Pairs at right angles (|d1.d2| <= 1.5e-5), or of no length, return 1000.
-// The locals must be reused for both halves, and 1.0f / len must be written out in both clamps.
-float SegmentSegmentDistance(const CVec2 *p, const CVec2 *q, float *tA, float *tB,
-                             const CVec2 *r, const CVec2 *s, CVec2 *outA, CVec2 *outB)
+// (0 and 1 for end points). Pairs at right angles (|dirA.dirB| <= 1.5e-5), or of no length, return 1000.
+// The locals must be reused for both halves, and 1.0f / lenSq must be written out in both clamps.
+float SegmentSegmentDistance(const CVec2 *startA, const CVec2 *endA, float *tA, float *tB,
+                             const CVec2 *startB, const CVec2 *endB, CVec2 *outA, CVec2 *outB)
 {
-    CVec2 d1 = *q - *p;
-    CVec2 d2 = *s - *r;
-    if (1.52587890625e-05f >= Abs(DotYX(d2, d1)))
+    CVec2 dirA = *endA - *startA;
+    CVec2 dirB = *endB - *startB;
+    if (1.52587890625e-05f >= Abs(DotYX(dirB, dirA)))
         return 1000.0f;
-    float len = DotXY(d1, d1);
-    CVec2 w = *r - *p;
-    float n = DotXY(w, d1);
-    w = *s - *p;
-    float sR = ClampF(1.0f / len * n, 0.0f, 1.0f);
-    float sS = ClampF(1.0f / len * DotXY(w, d1), 0.0f, 1.0f);
-    CVec2 a1 = SumXY(d1 * sR, *p);
-    CVec2 a2 = SumXY(d1 * sS, *p);
-    CVec2 e = *r - a1;
-    *outA = a1;
-    *outB = *r;
-    *tA = sR;
+    // The two ends of B against A ..
+    float lenSq = DotXY(dirA, dirA);
+    CVec2 fromStart = *startB - *startA;
+    float along = DotXY(fromStart, dirA);
+    fromStart = *endB - *startA;
+    float shareStartB = ClampF(1.0f / lenSq * along, 0.0f, 1.0f);
+    float shareEndB = ClampF(1.0f / lenSq * DotXY(fromStart, dirA), 0.0f, 1.0f);
+    CVec2 footStart = SumXY(dirA * shareStartB, *startA);
+    CVec2 footEnd = SumXY(dirA * shareEndB, *startA);
+    CVec2 gap = *startB - footStart;
+    *outA = footStart;
+    *outB = *startB;
+    *tA = shareStartB;
     *tB = 0.0f;
-    float best = LenSq(e);
-    e = *s - a2;
-    float sq = LenSq(e);
-    if (best > sq) {
-        *outA = a2;
-        *outB = *s;
-        best = sq;
-        *tA = sS;
+    float best = LenSq(gap);
+    gap = *endB - footEnd;
+    float distSq = LenSq(gap);
+    if (best > distSq) {
+        *outA = footEnd;
+        *outB = *endB;
+        best = distSq;
+        *tA = shareEndB;
         *tB = 1.0f;
     }
-    len = DotXY(d2, d2);
-    w = *p - *r;
-    n = DotXY(w, d2);
-    w = *q - *r;
-    float tP = ClampF(1.0f / len * n, 0.0f, 1.0f);
-    float tQ = ClampF(1.0f / len * DotXY(w, d2), 0.0f, 1.0f);
-    a1 = SumXY(d2 * tP, *r);
-    a2 = SumXY(d2 * tQ, *r);
-    e = *p - a1;
-    sq = LenSq(e);
-    if (best > sq) {
-        *outA = *p;
-        *outB = a1;
-        best = sq;
+    // .. and the two ends of A against B.
+    lenSq = DotXY(dirB, dirB);
+    fromStart = *startA - *startB;
+    along = DotXY(fromStart, dirB);
+    fromStart = *endA - *startB;
+    float shareStartA = ClampF(1.0f / lenSq * along, 0.0f, 1.0f);
+    float shareEndA = ClampF(1.0f / lenSq * DotXY(fromStart, dirB), 0.0f, 1.0f);
+    footStart = SumXY(dirB * shareStartA, *startB);
+    footEnd = SumXY(dirB * shareEndA, *startB);
+    gap = *startA - footStart;
+    distSq = LenSq(gap);
+    if (best > distSq) {
+        *outA = *startA;
+        *outB = footStart;
+        best = distSq;
         *tA = 0.0f;
-        *tB = tP;
+        *tB = shareStartA;
     }
-    e = *q - a2;
-    sq = LenSq(e);
-    if (best > sq) {
-        *outA = *q;
-        *outB = a2;
+    gap = *endA - footEnd;
+    distSq = LenSq(gap);
+    if (best > distSq) {
+        *outA = *endA;
+        *outB = footEnd;
         *tA = 1.0f;
-        best = sq;
-        *tB = tQ;
+        best = distSq;
+        *tB = shareEndA;
     }
     return Sqrt(best);
 }
@@ -2174,40 +2176,40 @@ struct CSlotCar;
 
 // One loose prop or part inside the radius is thrown away from the centre and up, off its own centre by a random amount so
 // that it spins.
-// d (the push direction) and rv (the random offset) must be DoCrashBreakerBlast's own locals.
-static __forceinline void BlastObject(CB3CollidingBody *o, const CVec4 &myPos, float range, CVec4 &d, CVec4 &rv)
+// push (its direction, then the impulse) and offCentre (the random offset) must be DoCrashBreakerBlast's own locals.
+static __forceinline void BlastObject(CB3CollidingBody *object, const CVec4 &myPos, float range, CVec4 &push, CVec4 &offCentre)
 {
-    CVec4 pos = o->m_matrix->row[3];
-    d.v = _mm_sub_ps(pos.v, myPos.v);
-    float dist = d.Length();
+    CVec4 pos = object->m_matrix->row[3];
+    push.v = _mm_sub_ps(pos.v, myPos.v);
+    float dist = push.Length();
     if (range > dist) {
-        if (IsNearZero(d)) {
-            d.x = 0.0f;
-            d.z = 0.0f;
+        if (IsNearZero(push)) {
+            push.x = 0.0f;
+            push.z = 0.0f;
         } else
-            d.Normalise();
-        d.y = 0.65f;
-        d.Normalise();
+            push.Normalise();
+        push.y = 0.65f;
+        push.Normalise();
         float fall = ClampF((1.0f - dist / range) * 2.0f, 0.0f, 1.0f);
-        float f = o->m_mass * fall;
-        f *= g_blastDebrisScale;
-        d *= f;
+        float force = object->m_mass * fall;
+        force *= g_blastDebrisScale;
+        push *= force;
         CRandom *rng = &g_crashActionDirector.m_rng;
-        float rx = (float)(unsigned)rng->Int() * g_breakerRandScale;
-        rx -= 0.5f;
-        rv.x = rx;
-        rv.y = 0.5f * ((float)(unsigned)rng->Int() * g_breakerRandScale);
-        rv.z = (float)(unsigned)rng->Int() * g_breakerRandScale - 0.5f;
-        rv.Normalise();
-        float t = (float)(unsigned)rng->Int() * g_breakerRandScale;
-        float spin = o->m_boundRadius;              // must be a local
-        t = t * g_blastSpinScale * spin;
-        rv *= t;
-        CVec4 at = o->m_matrix->row[3];
-        CVec4 p;
-        p.v = _mm_add_ps(at.v, rv.v);
-        ((CCarEntity *)o)->ApplyImpulse(d, p);
-        o->m_atRest = false;
+        float offX = (float)(unsigned)rng->Int() * g_breakerRandScale;
+        offX -= 0.5f;
+        offCentre.x = offX;
+        offCentre.y = 0.5f * ((float)(unsigned)rng->Int() * g_breakerRandScale);
+        offCentre.z = (float)(unsigned)rng->Int() * g_breakerRandScale - 0.5f;
+        offCentre.Normalise();
+        float offLength = (float)(unsigned)rng->Int() * g_breakerRandScale;
+        float spin = object->m_boundRadius;              // must be a local
+        offLength = offLength * g_blastSpinScale * spin;
+        offCentre *= offLength;
+        CVec4 at = object->m_matrix->row[3];
+        CVec4 hitPoint;
+        hitPoint.v = _mm_add_ps(at.v, offCentre.v);
+        ((CCarEntity *)object)->ApplyImpulse(push, hitPoint);
+        object->m_atRest = false;
     }
 }
 
@@ -2246,18 +2248,18 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
 {
     CVehicleBank *mgr = (CVehicleBank *)mgrIn;
     CVec4 myPos = ((const CCarEntity *)carIn)->Matrix().row[3];
-    CVec4 d, rv;                           // push direction (cars and pools) and random offset (pools), see BlastObject
+    CVec4 push, offCentre;                           // push direction (cars and pools) and random offset (pools), see BlastObject
     int nearCount = 0;
     if (((CCarEntity *)carIn)->m_driverKind == DRIVERKIND_TRAFFIC) {
-        unsigned char cid = ((CPoolCar *)carIn)->m_driver;
+        unsigned char ownId = ((CPoolCar *)carIn)->m_driver;
         int i = 0;
         do {
             unsigned char id = mgr->m_blastIds[i];
             if (id == 0xFF) {
-                mgr->m_blastIds[i] = cid;
+                mgr->m_blastIds[i] = ownId;
                 break;
             }
-            if (id == cid)
+            if (id == ownId)
                 return;
             i++;
         } while (i < 4);
@@ -2282,10 +2284,10 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
         CB3TrafficVehicle *drv = &g_trafficDrivers[ti];
         if (TRAFFICFLAG_USED & drv->m_flags) {
             if (!(drv->m_flags & TRAFFICFLAG_CRASHED)) {
-                CVec4 dt;
-                dt.v = _mm_sub_ps(drv->m_matrix.row[3].v, myPos.v);
+                CVec4 toCar;
+                toCar.v = _mm_sub_ps(drv->m_matrix.row[3].v, myPos.v);
                 {
-                    float dist = dt.Length();
+                    float dist = toCar.Length();
                     if (range > dist)
                         BlastHitCar((CCarEntity *)carIn, mgrIn, drv);
                 }
@@ -2297,67 +2299,67 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
     float nearDist[4];
     CPoolCar *nearCar[4];
     for (int i = 0; i < mgr->m_numCars[3]; i++) {
-        CPoolCar *c = mgr->m_crashed[i];
-        CVec4 pos = c->Matrix().row[3];
-        d.v = _mm_sub_ps(pos.v, myPos.v);
-        float dist = d.Length();
+        CPoolCar *wreck = mgr->m_crashed[i];
+        CVec4 pos = wreck->Matrix().row[3];
+        push.v = _mm_sub_ps(pos.v, myPos.v);
+        float dist = push.Length();
         if (dist < range) {
-            if (IsNearZero(d)) {
-                d.x = 0.0f;
-                d.z = 0.0f;
+            if (IsNearZero(push)) {
+                push.x = 0.0f;
+                push.z = 0.0f;
             } else
-                d.Normalise();
-            d.y = 0.7f;
-            d.Normalise();
+                push.Normalise();
+            push.y = 0.7f;
+            push.Normalise();
             float fall = ClampF((1.0f - dist / range) * 2.0f, 0.0f, 1.0f);
-            float f = 1600.0f * (force * (fall / c->m_mass));
-            ((CSlotCar *)c)->FireAirRamWithDirection(RAM_LIFT, f, &d);
+            float kick = 1600.0f * (force * (fall / wreck->m_mass));
+            ((CSlotCar *)wreck)->FireAirRamWithDirection(RAM_LIFT, kick, &push);
             int dir = i % g_blastDirs;
             switch (dir) {              // the wrecks get one of six kicks in turn; the numbers mean nothing else
             case 0: {
-                CVec4 v; v.v = kPartAxisY.v;
-                ((CSlotCar *)c)->FireAirRamWithDirection(RAM_FRONT, f, &v);
+                CVec4 kickDir; kickDir.v = kPartAxisY.v;
+                ((CSlotCar *)wreck)->FireAirRamWithDirection(RAM_FRONT, kick, &kickDir);
                 break;
             }
             case 1: {
                 CVec4 kickB; kickB.v = kPartAxisY.v;
-                ((CSlotCar *)c)->FireAirRamWithDirection(RAM_RIGHT, f, &kickB);
+                ((CSlotCar *)wreck)->FireAirRamWithDirection(RAM_RIGHT, kick, &kickB);
                 break;
             }
             case 2: {
-                CVec4 v; v.v = kPartAxisX.v;
-                ((CSlotCar *)c)->FireAirRamWithDirection(RAM_FRONT_QUIET, f, &v);
+                CVec4 kickDir; kickDir.v = kPartAxisX.v;
+                ((CSlotCar *)wreck)->FireAirRamWithDirection(RAM_FRONT_QUIET, kick, &kickDir);
                 break;
             }
             case 3: {
-                CVec4 v; v.v = kPartAxisX.v;
-                ((CSlotCar *)c)->FireAirRamWithDirection(RAM_REAR_QUIET, f, &v);
+                CVec4 kickDir; kickDir.v = kPartAxisX.v;
+                ((CSlotCar *)wreck)->FireAirRamWithDirection(RAM_REAR_QUIET, kick, &kickDir);
                 break;
             }
             case 4: {
                 CVec4 kickE; kickE.v = kPartAxisY.v;
-                ((CSlotCar *)c)->FireAirRamWithDirection(RAM_LEFT, f, &kickE);
+                ((CSlotCar *)wreck)->FireAirRamWithDirection(RAM_LEFT, kick, &kickE);
                 break;
             }
             case 5: {
-                CVec4 v; v.v = kPartAxisX.v;
-                ((CSlotCar *)c)->FireAirRamWithDirection(RAM_REAR_QUIET, f, &v);
+                CVec4 kickDir; kickDir.v = kPartAxisX.v;
+                ((CSlotCar *)wreck)->FireAirRamWithDirection(RAM_REAR_QUIET, kick, &kickDir);
                 break;
             }
             default: {
                 CVec4 kickD; kickD.v = kPartAxisY.v;
-                ((CSlotCar *)c)->FireAirRamWithDirection(RAM_REAR, f, &kickD);
+                ((CSlotCar *)wreck)->FireAirRamWithDirection(RAM_REAR, kick, &kickD);
                 break;
             }
             }
-            SCarDamage *parts = c->m_damage;
+            SCarDamage *parts = wreck->m_damage;
             parts->level = DAMAGELEVEL_WORST;
             parts->pending |= DAMAGEFX_GLASS;
-            ((CCarView *)c)->DetachAll(true);
-            if (g_trafficCarIds[c->m_modelIndex] == 0x77042838671E0800ULL && range * 0.5f > dist) {
-                IgniteVehicle((const CPartVec3 *)&c->Matrix().row[3], (CVehicle *)c);
-                ((CCarView *)c)->HitAllSides();
-            } else if ((1 << (unsigned char)c->m_driverKind) & (1 << DRIVERKIND_LOCAL)) {
+            ((CCarView *)wreck)->DetachAll(true);
+            if (g_trafficCarIds[wreck->m_modelIndex] == 0x77042838671E0800ULL && range * 0.5f > dist) {
+                IgniteVehicle((const CPartVec3 *)&wreck->Matrix().row[3], (CVehicle *)wreck);
+                ((CCarView *)wreck)->HitAllSides();
+            } else if ((1 << (unsigned char)wreck->m_driverKind) & (1 << DRIVERKIND_LOCAL)) {
                 if (limit > dist) {
                     int n = nearCount;
                     if (n < 4)
@@ -2371,7 +2373,7 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
                         nearDist[k] = nearDist[k - 1];
                         k--;
                     }
-                    nearCar[k] = c;
+                    nearCar[k] = wreck;
                     nearDist[k] = dist;
                     if (n == 4)
                         limit = nearDist[3];
@@ -2381,26 +2383,26 @@ void __stdcall DoCrashBreakerBlast(CCarMgr *mgrIn, CCarView *carIn, bool wide, b
     }
     // Loose parts, then loose props. The loops must name the bank itself, not the parameter.
     for (int i = 0; i < 64; i++) {
-        CLooseBodyPart *o = &g_blastBank.m_bodyParts[i];
-        if (((1ULL << i) & g_blastBank.m_usedParts) != 0 && o)
-            BlastObject(o, myPos, range, d, rv);
+        CLooseBodyPart *object = &g_blastBank.m_bodyParts[i];
+        if (((1ULL << i) & g_blastBank.m_usedParts) != 0 && object)
+            BlastObject(object, myPos, range, push, offCentre);
     }
     for (int i = 0; i < 32; i++) {
-        CCrashObj *o = &g_blastBank.m_looseProps[i];
-        if (((1ULL << i) & g_blastBank.m_usedProps) != 0 && o)
-            BlastObject(o, myPos, range, d, rv);
+        CCrashObj *object = &g_blastBank.m_looseProps[i];
+        if (((1ULL << i) & g_blastBank.m_usedProps) != 0 && object)
+            BlastObject(object, myPos, range, push, offCentre);
     }
     IgniteVehicle((const CPartVec3 *)&((const CCarEntity *)carIn)->Matrix().row[3], (CVehicle *)carIn);
     while (nearCount) {
-        CPoolCar *c = nearCar[--nearCount];
-        c->m_damage->pointMask |= 0xF0;
-        c->m_damage->pending |= DAMAGEFX_BURNT;
-        const CPartVec3 *src = (const CPartVec3 *)&c->Matrix().row[3];
-        CPartVec3 *dst = (CPartVec3 *)c->m_damage->explosionPos;
+        CPoolCar *wreck = nearCar[--nearCount];
+        wreck->m_damage->pointMask |= 0xF0;
+        wreck->m_damage->pending |= DAMAGEFX_BURNT;
+        const CPartVec3 *src = (const CPartVec3 *)&wreck->Matrix().row[3];
+        CPartVec3 *dst = (CPartVec3 *)wreck->m_damage->explosionPos;
         dst->x = src->x;
         dst->y = src->y;
         dst->z = src->z;
-        c->m_damage->explosionTime = g_worldTime;
+        wreck->m_damage->explosionTime = g_worldTime;
     }
 }
 

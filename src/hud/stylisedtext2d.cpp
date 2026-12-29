@@ -877,34 +877,34 @@ void PromptDrawArriving(CHudSprite *spr, void *ctx)
     int quads = (int)((float)((count + 2) / 6) * grow + 0.9f);
     if (quads <= 0)
         return;
-    // Move their corners: the bulge about its centre c, then the wobble.
-    CVec2 c(spr->size.x, 0.5f);             // c and inv must stay filled in place, one component after the other
-    c.x *= appeared;
-    c.y *= spr->size.y;
+    // Move their corners: the bulge about its centre, then the wobble.
+    CVec2 centre(spr->size.x, 0.5f);             // centre and inv must stay filled in place, one component after the other
+    centre.x *= appeared;
+    centre.y *= spr->size.y;
     count = quads * 6 - 2;
     float amp = MaxF(0.8f - view->progress, 0.0f);
     CVec2 inv(1.0f / spr->size.x, 1.0f);
     DivX(inv, view->scale);
     DivY(inv, spr->size.y);
     CVec2 wh(view->scale * spr->size.x, spr->size.y);
-    CVec2 *p = g_2dCorners;
+    CVec2 *corner = g_2dCorners;
     int j;      // the corner counter; the join fix-ups below also take it (4 after either loop)
     if (count > 0) {
-        CVec2 a = wh * amp;
-        for (int q = count; q > 0; q -= 6) {
+        CVec2 wobbleSize = wh * amp;
+        for (int vertex = count; vertex > 0; vertex -= 6) {
             for (j = 0; j < 4; j++) {
-                CVec2 d = *p - c;
-                d.x *= inv.x;       // must stay by component, not through the operator
-                d.y *= inv.y;
-                float r2 = SquaredLength(d);
-                if (r2 < 2.5600002f) {              // 1.6f * 1.6f and its reciprocal
-                    float f = 1.0f - r2 * 0.390625f;
-                    f = f * f * krPromptSwellScale + 1.0f;
-                    CVec2 s = wh * f;
-                    s *= d;
-                    *p = s + c;
+                CVec2 fromCentre = *corner - centre;
+                fromCentre.x *= inv.x;       // must stay by component, not through the operator
+                fromCentre.y *= inv.y;
+                float distSq = SquaredLength(fromCentre);
+                if (distSq < 2.5600002f) {              // 1.6f * 1.6f and its reciprocal
+                    float swell = 1.0f - distSq * 0.390625f;
+                    swell = swell * swell * krPromptSwellScale + 1.0f;
+                    CVec2 swollen = wh * swell;
+                    swollen *= fromCentre;
+                    *corner = swollen + centre;
                 }
-                CVec2 uv = MulInv(*p, inv);
+                CVec2 uv = MulInv(*corner, inv);
                 CVec4 ang;
                 ang.x = PromptEase(view->progress) * 23.0f + XOf(uv) * krPromptSwellScale;
                 ang.y = view->progress * 9.0f + YOf(uv) * 4.0f;
@@ -912,11 +912,11 @@ void PromptDrawArriving(CHudSprite *spr, void *ctx)
                 ang.w = PromptEase(view->progress) * 19.0f + YOf(uv);
                 ang = PromptCos4(ang);  // must go back into the angles
                 CVec2 avg(HalfSum(ang.y, ang.x), HalfSum(ang.w, ang.z));
-                CVec2 wobble(Get(a.x) * avg.x, Get(a.y) * avg.y);
-                p->Set(Get(p->x) + wobble.x, Get(wobble.y) + p->y);
-                p++;
+                CVec2 wobble(Get(wobbleSize.x) * avg.x, Get(wobbleSize.y) * avg.y);
+                corner->Set(Get(corner->x) + wobble.x, Get(wobble.y) + corner->y);
+                corner++;
             }
-            p += 2;
+            corner += 2;
         }
     }
     // GAME BUG (0x5BD36, kept for matching): passes the corner counter (4), not count, so the joins are not updated
@@ -958,13 +958,13 @@ void PromptDrawArriving(CHudSprite *spr, void *ctx)
     // must stay: the offset in one expression, with the scale written out in it
     CVec2 ghostShift = spr->size * grow * 0.5f * (1.0f - (view->progress + 1.0f));
     float ghostScale = view->progress + 1.0f;
-    p = g_2dCorners;
-    for (int q = 0; q < count; q += 6) {
+    corner = g_2dCorners;
+    for (int vertex = 0; vertex < count; vertex += 6) {
         for (j = 0; j < 4; j++) {
-            *p = ghostShift + *p * ghostScale;
-            p++;
+            *corner = ghostShift + *corner * ghostScale;
+            corner++;
         }
-        p += 2;
+        corner += 2;
     }
     PromptFixStripJoins(j);     // GAME BUG (0x5C24E): as above
     CVec4 ghost;

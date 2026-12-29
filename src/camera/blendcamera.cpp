@@ -77,13 +77,13 @@ static inline float Dot4(const CVec4 *x, const CVec4 *y)
     }
     return r;
 #else
-    __m128 m = _mm_mul_ps(x->v, y->v);
-    __m128 r1 = _mm_shuffle_ps(m, m, 0x39);
-    __m128 sum = _mm_add_ss(m, r1);
-    __m128 r2 = _mm_shuffle_ps(r1, r1, 0x39);
-    sum = _mm_add_ss(sum, r2);
-    __m128 r3 = _mm_shuffle_ps(r2, r2, 0x39);
-    sum = _mm_add_ss(sum, r3);
+    __m128 product = _mm_mul_ps(x->v, y->v);
+    __m128 turned1 = _mm_shuffle_ps(product, product, 0x39);
+    __m128 sum = _mm_add_ss(product, turned1);
+    __m128 turned2 = _mm_shuffle_ps(turned1, turned1, 0x39);
+    sum = _mm_add_ss(sum, turned2);
+    __m128 turned3 = _mm_shuffle_ps(turned2, turned2, 0x39);
+    sum = _mm_add_ss(sum, turned3);
     float r;
     _mm_store_ss(&r, sum);
     return r;

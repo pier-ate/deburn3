@@ -1196,15 +1196,15 @@ bool CB3TrafficSystem::UpdateLoad()
     switch (tw->m_loadState) {
     case LOADSTEP_BEGIN:
     case LOADSTEP_RELEASED: {
-        CMemoryBlock *lk = g_memoryManager.m_raceTrafficModels;
+        CMemoryBlock *block = g_memoryManager.m_raceTrafficModels;
         int *held = tw->m_models;
-        for (; (int)lk < (int)(g_memoryManager.m_raceTrafficModels + 12); lk++) {
+        for (; (int)block < (int)(g_memoryManager.m_raceTrafficModels + 12); block++) {
             if (*held == 0) {
                 int got;
                 if (g_memoryManager.mode == MEMMODE_SPLIT_SCREEN)
-                    got = lk[0x4C].TryAcquire(g_memoryManager.mode);
+                    got = block[0x4C].TryAcquire(g_memoryManager.mode);
                 else
-                    got = lk->TryAcquire(g_memoryManager.mode);
+                    got = block->TryAcquire(g_memoryManager.mode);
                 *held = got;
                 if (!got)
                     return false;
@@ -1234,19 +1234,19 @@ bool CB3TrafficSystem::UpdateLoad()
         if (!TrafficLoad_ModelLoad(tw))
             return false;
         for (int i = 0; i < tw->m_numModels; i++) {
-            CVehicleStats *s = &g_vehicleStats[i];
-            s->m_cfg[0] = 0;
+            CVehicleStats *stats = &g_vehicleStats[i];
+            stats->m_cfg[0] = 0;
             // CVehicleSprings::SetDefaults in another order, which must stay
-            s->m_springs.mass = 1000.0f;
-            s->m_springs.frontSpringLength = 0.2f;
-            s->m_springs.frontSpringForce = 60000.0f;
-            s->m_springs.frontSpringDamping = 5000.0f;      // must stay the literal, not k5000
-            s->m_springs.frontAttachHeight = 0.1f;
-            s->m_springs.rearSpringLength = 0.2f;
-            s->m_springs.rearSpringForce = 60000.0f;
-            s->m_springs.rearSpringDamping = 5000.0f;
-            s->m_springs.rearAttachHeight = 0.1f;
-            TrafficLoad_RegisterStats(s, tw->m_modelIds[i]);
+            stats->m_springs.mass = 1000.0f;
+            stats->m_springs.frontSpringLength = 0.2f;
+            stats->m_springs.frontSpringForce = 60000.0f;
+            stats->m_springs.frontSpringDamping = 5000.0f;      // must stay the literal, not k5000
+            stats->m_springs.frontAttachHeight = 0.1f;
+            stats->m_springs.rearSpringLength = 0.2f;
+            stats->m_springs.rearSpringForce = 60000.0f;
+            stats->m_springs.rearSpringDamping = 5000.0f;
+            stats->m_springs.rearAttachHeight = 0.1f;
+            TrafficLoad_RegisterStats(stats, tw->m_modelIds[i]);
         }
         tw->m_loadState = TRAFFICSTEP_SET_UP;
     }
@@ -1254,11 +1254,11 @@ bool CB3TrafficSystem::UpdateLoad()
     case TRAFFICSTEP_SET_UP: {
         // All vehicles and lane records back to their start values.
         for (int i = 0; i < 254; i++) {
-            char *d = (char *)tw->m_drivers[i];
-            ((CB3TrafficVehicle *)d)->Reset();
-            TrafficLoad_ClearAxle(&((CTrafficAxle *)d)[0]);
-            TrafficLoad_ClearAxle(&((CTrafficAxle *)d)[1]);
-            ((CB3TrafficVehicle *)d)->m_index = (unsigned char)i;
+            char *driver = (char *)tw->m_drivers[i];
+            ((CB3TrafficVehicle *)driver)->Reset();
+            TrafficLoad_ClearAxle(&((CTrafficAxle *)driver)[0]);
+            TrafficLoad_ClearAxle(&((CTrafficAxle *)driver)[1]);
+            ((CB3TrafficVehicle *)driver)->m_index = (unsigned char)i;
         }
         for (int i = 0; i < 254; i++) {
             CVec4 *frame = (CVec4 *)tw->m_frames[i];
@@ -1267,9 +1267,9 @@ bool CB3TrafficSystem::UpdateLoad()
             frame[2] = g_vecZ;
             frame[3] = g_vecOrigin;
             frame[4].v = _mm_setzero_ps();
-            CTrafficCar *c = (CTrafficCar *)tw->m_cars[i];
-            ResetCarFields(c);
-            c->index = 0xFF;                         // both stores must stay
+            CTrafficCar *car = (CTrafficCar *)tw->m_cars[i];
+            ResetCarFields(car);
+            car->index = 0xFF;                         // both stores must stay
             ((CTrafficCar *)tw->m_cars[i])->index = (unsigned char)i;
         }
         TrafficLoad_Init(tw);
@@ -1315,21 +1315,21 @@ bool CB3TrafficSystem::UpdateLoad()
             tw->m_numJunctions = (unsigned char)tw->m_data->numJunctions;
             for (int i = 0; i < tw->m_numJunctions; i++) {
                 CJunctionLaneSet *rec = &tw->m_data->junctions[i];
-                CTrafficJunction *j = (CTrafficJunction *)tw->m_junctions[i];
-                j->m_lanes = rec;
-                j->m_state = JUNCTION_MAIN;
-                *(int *)j->m_queued = -1;
-                j->m_lane2Car = 0xFF;
-                j->m_lane3Car = 0xFF;
-                j->m_crossingCar = 0xFF;
-                j->m_secondCrossingCar = 0xFF;
-                j->m_lane2WaitStart = 0.0f;
-                j->m_lane3WaitStart = 0.0f;
-                j->m_lastReleaseTime = 0.0f;
-                j->m_lane2Waiting = 0;
-                j->m_lane3Waiting = 0;
-                j->m_crossing = 0;
-                j->m_hasSecondEntry = rec->kind == JUNCTIONKIND_SECOND_ENTRY;
+                CTrafficJunction *junction = (CTrafficJunction *)tw->m_junctions[i];
+                junction->m_lanes = rec;
+                junction->m_state = JUNCTION_MAIN;
+                *(int *)junction->m_queued = -1;
+                junction->m_lane2Car = 0xFF;
+                junction->m_lane3Car = 0xFF;
+                junction->m_crossingCar = 0xFF;
+                junction->m_secondCrossingCar = 0xFF;
+                junction->m_lane2WaitStart = 0.0f;
+                junction->m_lane3WaitStart = 0.0f;
+                junction->m_lastReleaseTime = 0.0f;
+                junction->m_lane2Waiting = 0;
+                junction->m_lane3Waiting = 0;
+                junction->m_crossing = 0;
+                junction->m_hasSecondEntry = rec->kind == JUNCTIONKIND_SECOND_ENTRY;
             }
             tw->m_numNodes = (unsigned char)tw->m_data->numNodes;
             for (int i = 0; i < tw->m_numNodes; i++) {
@@ -1338,29 +1338,29 @@ bool CB3TrafficSystem::UpdateLoad()
                 if (!TrafficLoad_NodeInit(node, links))
                     return false;
                 for (int k = 0; k < ((CRoadNode *)tw->m_nodes[i])->m_links->numLinks; k++) {
-                    CTrafficPath *p = &g_trafficPaths[node->m_links->path[k]];
-                    p->nodes[p->numNodes] = (unsigned char)i;
-                    p->nodeLinks[p->numNodes] = (unsigned char)k;
-                    p->numNodes++;
+                    CTrafficPath *path = &g_trafficPaths[node->m_links->path[k]];
+                    path->nodes[path->numNodes] = (unsigned char)i;
+                    path->nodeLinks[path->numNodes] = (unsigned char)k;
+                    path->numNodes++;
                 }
             }
             tw->m_numLaneEntries = (unsigned char)tw->m_data->numLaneInfos;
             for (int i = 0; i < tw->m_numLaneEntries; i++) {
                 CLaneInfo *info = &tw->m_data->laneInfos[i];
                 ((CLaneEntry *)tw->m_laneEntries)[i].info = info;
-                CTrafficPath *p = &g_trafficPaths[info->path];
-                p->lanes[p->numLanes] = (unsigned char)i;
-                p->numLanes++;
+                CTrafficPath *path = &g_trafficPaths[info->path];
+                path->lanes[path->numLanes] = (unsigned char)i;
+                path->numLanes++;
             }
             tw->m_numLights = (unsigned char)tw->m_data->numLights;
             for (int i = 0; i < tw->m_numLights; i++) {
-                CTrafficLight *l = &tw->m_lights[i];
+                CTrafficLight *light = &tw->m_lights[i];
                 CLightLanes *lanes = &tw->m_data->lightLanes[i];
-                l->m_phase = LIGHTPHASE_RED;
-                l->m_phaseStart = 0.0f;
-                memset(l->m_queued, 0xFF, sizeof(l->m_queued));
-                l->m_lanes = lanes;
-                l->m_phaseLength = *(float *)l->m_timing;
+                light->m_phase = LIGHTPHASE_RED;
+                light->m_phaseStart = 0.0f;
+                memset(light->m_queued, 0xFF, sizeof(light->m_queued));
+                light->m_lanes = lanes;
+                light->m_phaseLength = *(float *)light->m_timing;
             }
             for (int i = 0; i < tw->m_numLights; i++) {
                 for (int k = 0; k < tw->m_lights[i].m_lanes->numGlows; k++) {
@@ -1374,10 +1374,10 @@ bool CB3TrafficSystem::UpdateLoad()
             tw->m_numLaneEntries = 0;
             tw->m_numLights = 0;
         }
-        int v = TrackIndexOf(*(const CgsID *)&g_raceState.trackIdLo);
-        tw->m_trailerLoads[0] = g_trackTrailerLoads[v][0];
-        tw->m_trailerLoads[1] = g_trackTrailerLoads[v][1];
-        tw->m_trailerLoads[2] = g_trackTrailerLoads[v][2];
+        int trackIndex = TrackIndexOf(*(const CgsID *)&g_raceState.trackIdLo);
+        tw->m_trailerLoads[0] = g_trackTrailerLoads[trackIndex][0];
+        tw->m_trailerLoads[1] = g_trackTrailerLoads[trackIndex][1];
+        tw->m_trailerLoads[2] = g_trackTrailerLoads[trackIndex][2];
         break;
     }
     }

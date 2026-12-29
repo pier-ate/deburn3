@@ -114,21 +114,21 @@ HEADER_INLINE(CVec4 CVec4::operator-=(const CVec4 &o))
 // its registers.
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
 {
-    CMatrix m;
-    m.row[2].v = dir.v;
-    m.row[1].v = up.v;
-    __m128 a1 = _mm_shuffle_ps(up.v, up.v, 0xC9);
-    __m128 b1 = _mm_shuffle_ps(dir.v, dir.v, 0xD2);
-    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
-    m.row[0].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
-    m.row[0].Normalise();
-    a1 = _mm_shuffle_ps(m.row[2].v, m.row[2].v, 0xC9);
-    b1 = _mm_shuffle_ps(m.row[0].v, m.row[0].v, 0xD2);
-    a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-    b2 = _mm_shuffle_ps(b1, b1, 0xD2);
-    m.row[1].v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
-    return m;
+    CMatrix basis;
+    basis.row[2].v = dir.v;
+    basis.row[1].v = up.v;
+    __m128 firstYzx = _mm_shuffle_ps(up.v, up.v, 0xC9);
+    __m128 secondZxy = _mm_shuffle_ps(dir.v, dir.v, 0xD2);
+    __m128 firstZxy = _mm_shuffle_ps(firstYzx, firstYzx, 0xC9);
+    __m128 secondYzx = _mm_shuffle_ps(secondZxy, secondZxy, 0xD2);
+    basis.row[0].v = _mm_sub_ps(_mm_mul_ps(firstYzx, secondZxy), _mm_mul_ps(firstZxy, secondYzx));
+    basis.row[0].Normalise();
+    firstYzx = _mm_shuffle_ps(basis.row[2].v, basis.row[2].v, 0xC9);
+    secondZxy = _mm_shuffle_ps(basis.row[0].v, basis.row[0].v, 0xD2);
+    firstZxy = _mm_shuffle_ps(firstYzx, firstYzx, 0xC9);
+    secondYzx = _mm_shuffle_ps(secondZxy, secondZxy, 0xD2);
+    basis.row[1].v = _mm_sub_ps(_mm_mul_ps(firstYzx, secondZxy), _mm_mul_ps(firstZxy, secondYzx));
+    return basis;
 }
 #pragma inline_depth()
 

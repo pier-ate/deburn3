@@ -100,14 +100,15 @@ bool CTrafficAxle::Advance()
 // FUNCTION: 0x0019ddf0
 // Is the axle over (or up to 10 m under) its quad? Tests the line from 10 m above to 10 m below it, along m_dir, against the quad's
 // two triangles. On a hit sets the height so that a wheel stands on the road and takes the quad's normal; x and z stay.
-// Must stay: the order of the locals, the corners loaded in the order b, d, a, c, and the const references.
+// Must stay: the order of the locals, the corners loaded in the order back right, front right, back left, front left, and the const
+// references.
 bool CTrafficAxle::Probe()
 {
     float t;
-    const CVec4 *a = &m_points[m_quad.v[0]];
-    const CVec4 *b = &m_points[m_quad.v[1]];
-    const CVec4 *c = &m_points[m_quad.v[2]];
-    const CVec4 *d = &m_points[m_quad.v[3]];
+    const CVec4 *backLeft = &m_points[m_quad.v[0]];
+    const CVec4 *backRight = &m_points[m_quad.v[1]];
+    const CVec4 *frontLeft = &m_points[m_quad.v[2]];
+    const CVec4 *frontRight = &m_points[m_quad.v[3]];
     CVec4 seg[2];
     bool hit;
     CVec4 pos;
@@ -117,33 +118,33 @@ bool CTrafficAxle::Probe()
     seg[1] = Vec4Add(pos, m_dir * -10.0f);
     {
         float u, v;
-        hit = IntersectSegmentTriangle(seg, a, b, c, &t, &u, &v);
+        hit = IntersectSegmentTriangle(seg, backLeft, backRight, frontLeft, &t, &u, &v);
         if (!hit)
-            hit = IntersectSegmentTriangle(seg, c, b, d, &t, &u, &v);
+            hit = IntersectSegmentTriangle(seg, frontLeft, backRight, frontRight, &t, &u, &v);
     }
     if (hit) {
         float offset = t * -20.0f;      // the road above the axle, in metres along m_dir: 10 - 20 t
         offset += 10.0f;
-        __m128 vb = b->v;
-        __m128 vd = d->v;
-        __m128 va = a->v;
-        __m128 vc = c->v;
-        const CVec4 &edgeBD = CVec4(_mm_sub_ps(vd, vb));
-        const CVec4 &forwards = CVec4(_mm_add_ps(_mm_sub_ps(vc, va), edgeBD.v));
+        __m128 backRightV = backRight->v;
+        __m128 frontRightV = frontRight->v;
+        __m128 backLeftV = backLeft->v;
+        __m128 frontLeftV = frontLeft->v;
+        const CVec4 &rightEdge = CVec4(_mm_sub_ps(frontRightV, backRightV));
+        const CVec4 &forwards = CVec4(_mm_add_ps(_mm_sub_ps(frontLeftV, backLeftV), rightEdge.v));
         CVec4 toLeft;
-        toLeft.v = _mm_add_ps(_mm_sub_ps(va, vb), _mm_sub_ps(vc, vd));
+        toLeft.v = _mm_add_ps(_mm_sub_ps(backLeftV, backRightV), _mm_sub_ps(frontLeftV, frontRightV));
         CVec4 normal = Vec4Cross(forwards, toLeft);
         if (normal.NormaliseLength() == 0.0f) {
             normal.x = 0.0f;
             normal.y = 1.0f;
             normal.z = 0.0f;
         }
-        CVec4 p;
-        p.v = pos.v;
-        p.y = (m_pos.w + offset) * m_dir.y + p.y;
-        m_pos.x = p.x;
-        m_pos.y = p.y;
-        m_pos.z = p.z;
+        CVec4 newPos;
+        newPos.v = pos.v;
+        newPos.y = (m_pos.w + offset) * m_dir.y + newPos.y;
+        m_pos.x = newPos.x;
+        m_pos.y = newPos.y;
+        m_pos.z = newPos.z;
         m_dir = normal;
     }
     return hit;

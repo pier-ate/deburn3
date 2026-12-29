@@ -84,11 +84,11 @@ struct CAIProfileRec
 };
 static __forceinline __m128 AIDriftCross(__m128 a, __m128 b)
 {
-    __m128 a1 = _mm_shuffle_ps(a, a, 0xC9);
-    __m128 b1 = _mm_shuffle_ps(b, b, 0xD2);
-    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
-    return _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    __m128 aYzx = _mm_shuffle_ps(a, a, 0xC9);
+    __m128 bZxy = _mm_shuffle_ps(b, b, 0xD2);
+    __m128 aZxy = _mm_shuffle_ps(aYzx, aYzx, 0xC9);
+    __m128 bYzx = _mm_shuffle_ps(bZxy, bZxy, 0xD2);
+    return _mm_sub_ps(_mm_mul_ps(aYzx, bZxy), _mm_mul_ps(aZxy, bYzx));
 }
 
 // The copy must stay in a helper: written out in Update it changes how `this` reaches LatestTimeSpeed / EarliestTimeSpeed.
@@ -380,9 +380,9 @@ void CB3AIDriver::UpdateBoostGrant()
 }
 // FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ
 // What it does stands above CAISteerCar. A very sensitive match; must stay as it is:
-// - the car is read through d->m_racer at each use, without a local;
-// - h is set in both arms of the switch;
-// - each of the four gain arms has its own `sp`, multiplies one factor per statement and stores m_steerAngle itself;
+// - the car is read through driver->m_racer at each use, without a local;
+// - heading is set in both arms of the switch;
+// - each of the four gain arms has its own `speed`, multiplies one factor per statement and stores m_steerAngle itself;
 // - even the names and number of the file's helpers matter (they decide the order of the last two sums).
 void CB3AIDriver::CalculateSteerAngle()
 {
@@ -390,122 +390,124 @@ void CB3AIDriver::CalculateSteerAngle()
     static float kAISteerGainB = 0.01f;         // 0x41A510
     static float kAISteerGainA = 0.04f;         // 0x41A50C
     static float kAISteerOppSign = 1.0f;        // 0x41A508: the gain when angle and yaw rate differ in sign
-    CAISteerDriver *d = (CAISteerDriver *)this;
-    d->m_yawRateError = 0.0f;
+    CAISteerDriver *driver = (CAISteerDriver *)this;
+    driver->m_yawRateError = 0.0f;
     // A car simulated in full that is slow enough, or in a powerslide to the left or right.
-    if (d->m_racer->IsCarFlag1550()
-        && (d->m_racer->m_car->m_lsdmSpeedLimit >= d->m_racer->m_car->GetSpeedMph() || d->m_racer->IsInDrift())) {
-        CVec4 vel = d->m_racer->m_car->m_vel;
+    if (driver->m_racer->IsCarFlag1550()
+        && (driver->m_racer->m_car->m_lsdmSpeedLimit >= driver->m_racer->m_car->GetSpeedMph() || driver->m_racer->IsInDrift())) {
+        CVec4 vel = driver->m_racer->m_car->m_vel;
         CVec4 fwd;
-        fwd.v = d->m_racer->m_car->m_matrix->row[2].v;
-        CVec4 h;
-        switch (d->m_cornerStage) {                     // must stay a switch
+        fwd.v = driver->m_racer->m_car->m_matrix->row[2].v;
+        CVec4 heading;
+        switch (driver->m_cornerStage) {                     // must stay a switch
         case CORNERSTAGE_APEX:
-            h = vel;
+            heading = vel;
             break;
         default:
-            h = Vec4Add(vel, fwd);
+            heading = Vec4Add(vel, fwd);
             break;
         }
-        if (AISteerLenSq(h) < 2.3283064e-10f)
-            h = fwd;
+        if (AISteerLenSq(heading) < 2.3283064e-10f)
+            heading = fwd;
         else
-            h.Normalise();
-        float angle = AISteerAcos(AISteerDot(d->m_wantedDir, h));
-        CVec4 c = Vec4Cross(h, d->m_racer->m_car->m_matrix->row[0]);
-        if (AISteerLenSq(c) < 2.3283064e-10f)
-            c = Vec4Cross(h, fwd);
-        CVec4 up = Vec4Cross(c, h);
-        up.Normalise();
-        if (AISteerDot(up, d->m_wantedDir) < 0.0f)
+            heading.Normalise();
+        float angle = AISteerAcos(AISteerDot(driver->m_wantedDir, heading));
+        CVec4 upward = Vec4Cross(heading, driver->m_racer->m_car->m_matrix->row[0]);
+        if (AISteerLenSq(upward) < 2.3283064e-10f)
+            upward = Vec4Cross(heading, fwd);
+        CVec4 sideDir = Vec4Cross(upward, heading);
+        sideDir.Normalise();
+        if (AISteerDot(sideDir, driver->m_wantedDir) < 0.0f)
             angle = 0.0f - angle;
-        angle = angle / d->m_steerTime;
-        CVec4 av = d->m_racer->m_car->m_angVel;
-        float yaw = av.y;
+        angle = angle / driver->m_steerTime;
+        CVec4 angVel = driver->m_racer->m_car->m_angVel;
+        float yaw = angVel.y;
         // The signs as +-1.0 by bit masking; must be one volatile union for both (as in aibehaviour.cpp).
-        MATCH_VOLATILE union { float f; unsigned int u; } s;
-        s.f = angle;
-        s.u = (s.u & 0xbf800000) | 0x3f800000;
-        float sa = s.f;
-        s.f = yaw;
-        s.u = (s.u & 0xbf800000) | 0x3f800000;
-        float k = 1.0f;
-        if (sa != s.f)
-            k = kAISteerOppSign;
-        d->m_yawRateError = yaw - angle;
+        MATCH_VOLATILE union { float f; unsigned int u; } signBits;
+        signBits.f = angle;
+        signBits.u = (signBits.u & 0xbf800000) | 0x3f800000;
+        float angleSign = signBits.f;
+        signBits.f = yaw;
+        signBits.u = (signBits.u & 0xbf800000) | 0x3f800000;
+        float gain = 1.0f;
+        if (angleSign != signBits.f)
+            gain = kAISteerOppSign;
+        driver->m_yawRateError = yaw - angle;
         // Counter-steer: gain B while the turn is too weak for the wanted angle, gain A when the car turns too much.
-        float r;
+        float steer;
         if (yaw > 0.0f) {
             if (angle > yaw) {
-                float sp = d->m_racer->m_car->m_speed;
-                r = angle - yaw;
-                r *= sp;
-                r *= sp;
-                r *= k;
-                r *= kAISteerGainB;
-                d->m_steerAngle = r;
+                float speed = driver->m_racer->m_car->m_speed;
+                steer = angle - yaw;
+                steer *= speed;
+                steer *= speed;
+                steer *= gain;
+                steer *= kAISteerGainB;
+                driver->m_steerAngle = steer;
             } else {
-                float sp = d->m_racer->m_car->m_speed;
-                r = angle - yaw;
-                r *= sp;
-                r *= sp;
-                r *= k;
-                r *= kAISteerGainA;
-                d->m_steerAngle = r;
+                float speed = driver->m_racer->m_car->m_speed;
+                steer = angle - yaw;
+                steer *= speed;
+                steer *= speed;
+                steer *= gain;
+                steer *= kAISteerGainA;
+                driver->m_steerAngle = steer;
             }
         } else {
             if (angle > yaw) {
-                float sp = d->m_racer->m_car->m_speed;
-                r = angle - yaw;
-                r *= sp;
-                r *= sp;
-                r *= k;
-                r *= kAISteerGainA;
-                d->m_steerAngle = r;
+                float speed = driver->m_racer->m_car->m_speed;
+                steer = angle - yaw;
+                steer *= speed;
+                steer *= speed;
+                steer *= gain;
+                steer *= kAISteerGainA;
+                driver->m_steerAngle = steer;
             } else {
-                float sp = d->m_racer->m_car->m_speed;
-                r = angle - yaw;
-                r *= k;
-                r *= kAISteerGainB;
-                r *= sp;
-                r *= sp;
-                d->m_steerAngle = r;
+                float speed = driver->m_racer->m_car->m_speed;
+                steer = angle - yaw;
+                steer *= gain;
+                steer *= kAISteerGainB;
+                steer *= speed;
+                steer *= speed;
+                driver->m_steerAngle = steer;
             }
         }
-        float now = d->m_steerAngle;
+        float now = driver->m_steerAngle;
         if (now > 90.0f)
-            d->m_steerAngle = 90.0f;
-        if (-90.0f > d->m_steerAngle)
-            d->m_steerAngle = -90.0f;
-        d->m_lastSteerAngle = 0.0f;
+            driver->m_steerAngle = 90.0f;
+        if (-90.0f > driver->m_steerAngle)
+            driver->m_steerAngle = -90.0f;
+        driver->m_lastSteerAngle = 0.0f;
         return;
     }
-    float t = g_aiTuning.m_carAtAffectsSteering;
-    float u = 1.0f - t;
-    CVec4 vel = d->m_racer->GetVelocity();
-    CVec4 h = Vec4Add(CVec4(_mm_mul_ps(vel.v, _mm_load1_ps(&u))), CVec4(_mm_mul_ps(d->m_racer->m_at.v, _mm_load1_ps(&t))));
-    h.Normalise();
-    float dot = AISteerDot(d->m_wantedDir, h);
-    d->m_steerAngle = dot;
+    // Any other car: steers by the angle between the wanted direction and a mix of the way it moves and the way it points.
+    float carShare = g_aiTuning.m_carAtAffectsSteering;
+    float velocityShare = 1.0f - carShare;
+    CVec4 vel = driver->m_racer->GetVelocity();
+    CVec4 heading = Vec4Add(CVec4(_mm_mul_ps(vel.v, _mm_load1_ps(&velocityShare))),
+                            CVec4(_mm_mul_ps(driver->m_racer->m_at.v, _mm_load1_ps(&carShare))));
+    heading.Normalise();
+    float dot = AISteerDot(driver->m_wantedDir, heading);
+    driver->m_steerAngle = dot;
     float angle = AISteerAcos(dot) * 57.29578f;
-    d->m_steerAngle = angle;
-    if (AISteerDot(d->m_racer->m_left, d->m_wantedDir) < 0.0f)
-        d->m_steerAngle = 0.0f - angle;
+    driver->m_steerAngle = angle;
+    if (AISteerDot(driver->m_racer->m_left, driver->m_wantedDir) < 0.0f)
+        driver->m_steerAngle = 0.0f - angle;
     static float s_up = kAISteerRateUp;         // 0x754B28 (function static, guard bit 1 of 0x754B2C)
     static float s_back = kAISteerRateBack;     // 0x754B24 (function static, guard bit 2)
-    float delta = d->m_steerAngle - d->m_lastSteerAngle;          // m_lastSteerAngle must be read again at each use
-    if (d->m_lastSteerAngle > 0.0f) {
+    float delta = driver->m_steerAngle - driver->m_lastSteerAngle;          // m_lastSteerAngle must be read again at each use
+    if (driver->m_lastSteerAngle > 0.0f) {
         if (delta > s_up)
-            d->m_steerAngle = d->m_lastSteerAngle + s_up;
+            driver->m_steerAngle = driver->m_lastSteerAngle + s_up;
         if (0.0f - s_back > delta)
-            d->m_steerAngle = d->m_lastSteerAngle - s_back;
+            driver->m_steerAngle = driver->m_lastSteerAngle - s_back;
     } else {
         if (delta > s_back)
-            d->m_steerAngle = d->m_lastSteerAngle + s_back;
+            driver->m_steerAngle = driver->m_lastSteerAngle + s_back;
         if (0.0f - s_up > delta)
-            d->m_steerAngle = d->m_lastSteerAngle - s_up;
+            driver->m_steerAngle = driver->m_lastSteerAngle - s_up;
     }
-    d->m_lastSteerAngle = d->m_steerAngle;
+    driver->m_lastSteerAngle = driver->m_steerAngle;
 }
 
 // FUNCTION: 0x001724f0

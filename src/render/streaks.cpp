@@ -144,7 +144,7 @@ static __forceinline float StreakLerp(float a, float b, float t)
 // the screen, sized and coloured by its age, faded near the clip planes and turned into one quad, shaped and lit by the mode.
 void CParticleType::DrawList(CParticleRing *list)
 {
-    const CParticleType *s = this;
+    const CParticleType *type = this;
     CVec4 sq2;
     CVec4 c62;
     CVec4 c61;
@@ -178,34 +178,34 @@ void CParticleType::DrawList(CParticleRing *list)
 
     CMatrix proj;
     CMatrix world;
-    CVec4 q, pos;                       // q, pos, t and a must be declared here, once for all modes
-    float t, a;                         // t: third LerpCall argument of every arm; a: spin angle of the four spinning modes
+    CVec4 toEye, pos;                   // these four must be declared here, once for all modes
+    float t, spinAngle;                 // t: third LerpCall argument of every arm; spinAngle: of the four spinning modes
     SRenderView *view = (SRenderView *)g_graphicsManager.m_currentView;
     RwCamera *cam = view->camera;
     // m_texProjMatrix. ONLY-MATCHING: by its offset (the member's name turns a product further down round), and an assignment, not
     // an initialiser (world too).
     proj = *(CMatrix *)((char *)&g_graphicsManager + 0x620);
-    CVec2 g = *(const CVec2 *)&g_graphicsManager.m_viewWindowX;
+    CVec2 viewWindow = *(const CVec2 *)&g_graphicsManager.m_viewWindowX;
     CVec2 inv2 = *(const CVec2 *)&view->invWindowX;
     float invX = inv2.x;
-    float zmin = MaxF(view->nearClip, s->nearFadeStart * invX * 1.25f);
-    float zmax = MinF(((SRenderView *)g_graphicsManager.m_currentView)->farClip, s->farLimit * invX);
-    float nearRange = 1.0f / (s->nearFadeRange * invX);
-    float farRange = 1.0f / (s->farFadeRange * invX);
-    float W = (float)g_graphicsManager.m_viewWidth;
-    float H = (float)g_graphicsManager.m_viewHeight;
-    float gx = g.x;
-    float gy = g.y;
-    float half = s->maxPixelSize * 0.5f;
-    float halfX = half / (gx * W);
-    float halfY = half / (gy * H);
+    float zmin = MaxF(view->nearClip, type->nearFadeStart * invX * 1.25f);
+    float zmax = MinF(((SRenderView *)g_graphicsManager.m_currentView)->farClip, type->farLimit * invX);
+    float nearRange = 1.0f / (type->nearFadeRange * invX);
+    float farRange = 1.0f / (type->farFadeRange * invX);
+    float screenWidth = (float)g_graphicsManager.m_viewWidth;
+    float screenHeight = (float)g_graphicsManager.m_viewHeight;
+    float gx = viewWindow.x;
+    float gy = viewWindow.y;
+    float half = type->maxPixelSize * 0.5f;
+    float halfX = half / (gx * screenWidth);
+    float halfY = half / (gy * screenHeight);
     CVec4 sizeScale;
-    sizeScale.x = W / (gx * 4.0f);
-    sizeScale.y = H / (gy * 4.0f);
+    sizeScale.x = screenWidth / (gx * 4.0f);
+    sizeScale.y = screenHeight / (gy * 4.0f);
     sizeScale.z = 0.0f;
     CVec4 scr;
-    scr.x = W;
-    scr.y = H;
+    scr.x = screenWidth;
+    scr.y = screenHeight;
     scr.z = 0.0f;
 
     int n = 0;
@@ -216,47 +216,47 @@ void CParticleType::DrawList(CParticleRing *list)
         {
             const CParticle *seg = list->segs + i;
             // Position now, in the view; off the screen: skipped.
-            float age = s->time - seg->time;
-            if (age >= s->life || age <= 0.0f)
+            float age = type->time - seg->time;
+            if (age >= type->life || age <= 0.0f)
                 continue;
             pos.v = (*(const CVec4 *)seg->vel * age).v;
             pos.v = Vec4Add(pos, *(const CVec4 *)seg->pos).v;
-            pos.v = Vec4Add(pos, s->accel * (age * age)).v;
+            pos.v = Vec4Add(pos, type->accel * (age * age)).v;
             pos.v = TransformPoint(proj, pos).v;
             if (pos.z <= zmin || pos.z >= zmax || pos.x <= 0.0f - halfX || pos.y <= 0.0f - halfY ||
                 pos.x >= pos.z + halfX || pos.y >= pos.z + halfY)
                 continue;
 
             // Size and colour by age (seg->size scales the size); too small, too near or too far: skipped.
-            float peak = s->peakFrac * s->life;
+            float peak = type->peakFrac * type->life;
             float size;
             CVec4 segColour;
             if (peak > age)
             {
-                float k0 = s->startSize;
+                float fromSize = type->startSize;
                 t = age / peak;
-                float k1 = s->peakSize;
-                size = StreakLerp(k0, k1, t) * seg->size * 0.9f;
-                segColour = LerpCall(s->colour[0], s->colour[1], t);
+                float toSize = type->peakSize;
+                size = StreakLerp(fromSize, toSize, t) * seg->size * 0.9f;
+                segColour = LerpCall(type->colour[0], type->colour[1], t);
             }
             else
             {
-                t = (age - peak) / (s->life - peak);
-                float k0 = s->peakSize;
-                float k1 = s->endSize;
-                size = StreakLerp(k0, k1, t) * seg->size * 0.9f;
-                segColour = LerpCall(s->colour[1], s->colour[2], t);
+                t = (age - peak) / (type->life - peak);
+                float fromSize = type->peakSize;
+                float toSize = type->endSize;
+                size = StreakLerp(fromSize, toSize, t) * seg->size * 0.9f;
+                segColour = LerpCall(type->colour[1], type->colour[2], t);
             }
 
             float inv = 1.0f / pos.z;
-            CVec4 sz = sizeScale * (inv * size);
-            float maxHalf = s->maxPixelSize * 0.435f;
-            if (sz.x > maxHalf)
+            CVec4 halfSize = sizeScale * (inv * size);
+            float maxHalf = type->maxPixelSize * 0.435f;
+            if (halfSize.x > maxHalf)
             {
-                sz.x = maxHalf;
-                sz.y = maxHalf;
+                halfSize.x = maxHalf;
+                halfSize.y = maxHalf;
             }
-            if (s->minHalf > sz.x)
+            if (type->minHalf > halfSize.x)
                 continue;
             float fadeNear = (pos.z - zmin) * nearRange;
             float fadeFar = (zmax - pos.z) * farRange;
@@ -272,20 +272,20 @@ void CParticleType::DrawList(CParticleRing *list)
 
             // The four corners around the centre, turned and lit by the mode.
             CVec4 off[4];
-            off[0].x = 0.0f - sz.x;
-            off[0].y = 0.0f - sz.y;
-            off[1].x = 0.0f - sz.x;
-            off[1].y = sz.y;
-            off[2].x = sz.x;
-            off[2].y = sz.y;
-            off[3].x = sz.x;
-            off[3].y = 0.0f - sz.y;
+            off[0].x = 0.0f - halfSize.x;
+            off[0].y = 0.0f - halfSize.y;
+            off[1].x = 0.0f - halfSize.x;
+            off[1].y = halfSize.y;
+            off[2].x = halfSize.x;
+            off[2].y = halfSize.y;
+            off[3].x = halfSize.x;
+            off[3].y = 0.0f - halfSize.y;
             world = *(CMatrix *)((char *)&g_graphicsManager + 0x500);   // m_viewMatrix; ONLY-MATCHING: as proj above
 
             __m128 rot[4];                      // corner directions (PARTICLEMODE_LIT_PER_CORNER) or lobes (PARTICLEMODE_FLICKER)
-            CVec4 *r = (CVec4 *)rot;
-            CVec4 v;
-            switch (s->mode)
+            CVec4 *cornerDirs = (CVec4 *)rot;
+            CVec4 lightDir;
+            switch (type->mode)
             {
             case PARTICLEMODE_PLAIN:
                 StreakScale(colour, seg->midLight);
@@ -293,14 +293,14 @@ void CParticleType::DrawList(CParticleRing *list)
                 break;
             case PARTICLEMODE_SPIN:
             {
-                a = seg->spin * age * 6.2831855f;
-                float sn = Sin(a);
-                float cs = Cos(a);
-                CVec4 u0, u1;
-                SetVec3(&u0.x, 0.0f - sn, cs, 0.0f);
-                off[0].v = (sz * u0).v;
-                SetVec3(&u1.x, cs, sn, 0.0f);
-                off[1].v = (sz * u1).v;
+                spinAngle = seg->spin * age * 6.2831855f;
+                float sn = Sin(spinAngle);
+                float cs = Cos(spinAngle);
+                CVec4 dir0, dir1;
+                SetVec3(&dir0.x, 0.0f - sn, cs, 0.0f);
+                off[0].v = (halfSize * dir0).v;
+                SetVec3(&dir1.x, cs, sn, 0.0f);
+                off[1].v = (halfSize * dir1).v;
                 off[2] = -off[0];
                 off[3] = -off[1];
                 StreakScale(colour, seg->midLight);
@@ -309,132 +309,132 @@ void CParticleType::DrawList(CParticleRing *list)
             }
             case PARTICLEMODE_FLICKER:
             {
-                a = seg->spin * age * 6.2831855f;
-                float sn = Sin(a);
-                float cs = Cos(a);
-                CVec4 u0, u1;
-                SetVec3(&u0.x, 0.0f - sn, cs, 1.0f);
-                r[0].v = u0.v;
-                float s2 = sn * sn;
-                float s2c = s2 * cs;
-                SetVec3(&u1.x, cs, s2c * 2.0f, 1.0f);
-                r[1].v = u1.v;
-                r[2] = -r[0];
-                r[3] = -r[1];
-                sz *= sq2;
+                spinAngle = seg->spin * age * 6.2831855f;
+                float sn = Sin(spinAngle);
+                float cs = Cos(spinAngle);
+                CVec4 dir0, dir1;
+                SetVec3(&dir0.x, 0.0f - sn, cs, 1.0f);
+                cornerDirs[0].v = dir0.v;
+                float sinSq = sn * sn;
+                float sinSqCos = sinSq * cs;
+                SetVec3(&dir1.x, cs, sinSqCos * 2.0f, 1.0f);
+                cornerDirs[1].v = dir1.v;
+                cornerDirs[2] = -cornerDirs[0];
+                cornerDirs[3] = -cornerDirs[1];
+                halfSize *= sq2;
                 float lobe = (float)(cs * seg->halfLightRange * sn * 2.0);   // sin(2a). 2.0 must be a double, the sum with outer below a float
-                off[0] = r[0] * sz;
-                off[1] = r[1] * sz;
+                off[0] = cornerDirs[0] * halfSize;
+                off[1] = cornerDirs[1] * halfSize;
                 t = lobe + seg->midLight;
-                off[2] = r[2] * sz;
-                off[3] = r[3] * sz;
-                colour *= LerpCall(s->darkLight, s->sunLight, t);
+                off[2] = cornerDirs[2] * halfSize;
+                off[3] = cornerDirs[3] * halfSize;
+                colour *= LerpCall(type->darkLight, type->sunLight, t);
                 colour.w = seg->opacity * colour.w;
                 break;
             }
             case PARTICLEMODE_LIT:
             {
-                float qy = pos.y / H;           // must stay one statement per operation: the compiler reorders `a / b * c`
-                float qx = pos.x / W;
+                float qy = pos.y / screenHeight;           // must stay one statement per operation: the compiler reorders `a / b * c`
+                float qx = pos.x / screenWidth;
                 qy = qy * cam->viewWindowY;
                 qx = qx * cam->viewWindowX;
                 qy = qy * 2.0f - 1.0f;
-                SetVec3(&q.x, qx * 2.0f - 1.0f, qy, 1.0f);
-                q.Normalise();
-                q = -q;
-                v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
-                v.y = s->dirY * v.y;
-                v.Normalise();
-                t = q.Dot(v) * seg->halfLightRange + seg->midLight;
-                colour *= LerpCall(s->darkLight, s->sunLight, t);
+                SetVec3(&toEye.x, qx * 2.0f - 1.0f, qy, 1.0f);
+                toEye.Normalise();
+                toEye = -toEye;
+                lightDir = TransformDirection(world, CVec4(((const CVec4 *)type->dir)->v));
+                lightDir.y = type->dirY * lightDir.y;
+                lightDir.Normalise();
+                t = toEye.Dot(lightDir) * seg->halfLightRange + seg->midLight;
+                colour *= LerpCall(type->darkLight, type->sunLight, t);
                 colour.w = seg->opacity * colour.w;
                 break;
             }
             case PARTICLEMODE_LIT_SPIN:
             {
-                a = seg->spin * age * 6.2831855f;
-                float sn = Sin(a);
-                float cs = Cos(a);
-                CVec4 u0, u1;
+                spinAngle = seg->spin * age * 6.2831855f;
+                float sn = Sin(spinAngle);
+                float cs = Cos(spinAngle);
+                CVec4 dir0, dir1;
                 float s14 = sn * 1.4142135f;    // named: `0.0f - sn * K` folds the sign into K
-                SetVec3(&u0.x, 0.0f - s14, cs * 1.4142135f, 0.0f);
-                off[0].v = (sz * u0).v;
-                SetVec3(&u1.x, cs * 1.4142135f, s14, 0.0f);
-                off[1].v = (sz * u1).v;
+                SetVec3(&dir0.x, 0.0f - s14, cs * 1.4142135f, 0.0f);
+                off[0].v = (halfSize * dir0).v;
+                SetVec3(&dir1.x, cs * 1.4142135f, s14, 0.0f);
+                off[1].v = (halfSize * dir1).v;
                 off[2] = -off[0];
                 off[3] = -off[1];
-                float qy = pos.y / H;
-                float qx = pos.x / W;
+                float qy = pos.y / screenHeight;
+                float qx = pos.x / screenWidth;
                 qy = qy * cam->viewWindowY;
                 qx = qx * cam->viewWindowX;
                 qy = qy * 2.0f - 1.0f;
-                SetVec3(&q.x, qx * 2.0f - 1.0f, qy, 1.0f);
-                q.Normalise();
-                q = -q;
-                v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
-                v.y = s->dirY * v.y;
-                v.Normalise();
-                t = q.Dot(v) * seg->halfLightRange + seg->midLight;
-                colour *= LerpCall(s->darkLight, s->sunLight, t);
+                SetVec3(&toEye.x, qx * 2.0f - 1.0f, qy, 1.0f);
+                toEye.Normalise();
+                toEye = -toEye;
+                lightDir = TransformDirection(world, CVec4(((const CVec4 *)type->dir)->v));
+                lightDir.y = type->dirY * lightDir.y;
+                lightDir.Normalise();
+                t = toEye.Dot(lightDir) * seg->halfLightRange + seg->midLight;
+                colour *= LerpCall(type->darkLight, type->sunLight, t);
                 colour.w = seg->opacity * colour.w;
                 break;
             }
             case PARTICLEMODE_LIT_PER_CORNER:
             {
-                v = TransformDirection(world, CVec4(((const CVec4 *)s->dir)->v));
-                v.y = s->dirY * v.y;
-                v.Normalise();
-                a = seg->spin * age * 6.2831855f;
-                float sn = Sin(a);
-                float cs = Cos(a);
-                CVec4 u0, u1, u2, u3;
-                u0.x = 0.0f - sn;
-                u0.y = cs;
-                u0.z = 1.0f;
-                r[0].v = u0.v;
-                u1.x = cs;
-                u1.y = sn;
-                u1.z = 1.0f;
-                r[1].v = u1.v;
-                u2.x = sn;
-                u2.y = 0.0f - cs;
-                u2.z = 1.0f;
-                r[2].v = u2.v;
-                u3.x = 0.0f - cs;
-                u3.y = 0.0f - sn;
-                u3.z = 1.0f;
-                r[3].v = u3.v;
-                CVec4 d0, d1;
+                lightDir = TransformDirection(world, CVec4(((const CVec4 *)type->dir)->v));
+                lightDir.y = type->dirY * lightDir.y;
+                lightDir.Normalise();
+                spinAngle = seg->spin * age * 6.2831855f;
+                float sn = Sin(spinAngle);
+                float cs = Cos(spinAngle);
+                CVec4 dir0, dir1, dir2, dir3;
+                dir0.x = 0.0f - sn;
+                dir0.y = cs;
+                dir0.z = 1.0f;
+                cornerDirs[0].v = dir0.v;
+                dir1.x = cs;
+                dir1.y = sn;
+                dir1.z = 1.0f;
+                cornerDirs[1].v = dir1.v;
+                dir2.x = sn;
+                dir2.y = 0.0f - cs;
+                dir2.z = 1.0f;
+                cornerDirs[2].v = dir2.v;
+                dir3.x = 0.0f - cs;
+                dir3.y = 0.0f - sn;
+                dir3.z = 1.0f;
+                cornerDirs[3].v = dir3.v;
+                CVec4 offDir0, offDir1;
                 float s14 = sn * 1.4142135f;
-                SetVec3(&d0.x, 0.0f - s14, cs * 1.4142135f, 0.0f);
-                off[0].v = (sz * d0).v;
-                SetVec3(&d1.x, cs * 1.4142135f, s14, 0.0f);
-                off[1].v = (sz * d1).v;
+                SetVec3(&offDir0.x, 0.0f - s14, cs * 1.4142135f, 0.0f);
+                off[0].v = (halfSize * offDir0).v;
+                SetVec3(&offDir1.x, cs * 1.4142135f, s14, 0.0f);
+                off[1].v = (halfSize * offDir1).v;
                 off[2] = -off[0];
                 off[3] = -off[1];
                 CVec4 sv;
-                sv.x = s->cornerNormalXY;
-                sv.y = s->cornerNormalXY;
-                sv.z = s->cornerNormalZ;
+                sv.x = type->cornerNormalXY;
+                sv.y = type->cornerNormalXY;
+                sv.z = type->cornerNormalZ;
                 for (int k = 0; k < 4; k++)
                 {
-                    CVec4 tv = r[k] * sv;
-                    t = tv.Dot(v) * seg->halfLightRange + seg->midLight;
-                    CVec4 lit = colour * LerpCall(s->darkLight, s->sunLight, t);
+                    CVec4 tv = cornerDirs[k] * sv;
+                    t = tv.Dot(lightDir) * seg->halfLightRange + seg->midLight;
+                    CVec4 lit = colour * LerpCall(type->darkLight, type->sunLight, t);
                     float al = lit.w * seg->opacity * 0.5f;
                     al *= fade;
                     g_streakVerts[n + k].colour = StreakPackColour(lit.x, al, lit.y, lit.z);
-                    a += 1.5707964f;
+                    spinAngle += 1.5707964f;
                 }
                 break;
             }
             default:
                 break;
             }
-            if (s->mode != PARTICLEMODE_LIT_PER_CORNER)
+            if (type->mode != PARTICLEMODE_LIT_PER_CORNER)
             {
-                unsigned int c = StreakPackColour(colour.x, colour.w * fade, colour.y, colour.z);
-                g_streakVerts[n + 3].colour = g_streakVerts[n + 2].colour = g_streakVerts[n + 1].colour = g_streakVerts[n].colour = c;
+                unsigned int packed = StreakPackColour(colour.x, colour.w * fade, colour.y, colour.z);
+                g_streakVerts[n + 3].colour = g_streakVerts[n + 2].colour = g_streakVerts[n + 1].colour = g_streakVerts[n].colour = packed;
             }
             StreakQuadVertex(&g_streakVerts[n], (CParticleUV *)&g_streakVerts[n].u, off[0], pos, zb, 0.0f, 0.0f);
             n++;

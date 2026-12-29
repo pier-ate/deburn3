@@ -495,8 +495,8 @@ void CEnvironment::RenderBackdropTexture()
         i++;
         k += 2;
         y = (float)k;
-        float r = Sqrt(y * 0.041666668f);
-        v = (0.5f - (1.0f - r - radial)) * 24.0f;
+        float bandRadius = Sqrt(y * 0.041666668f);
+        v = (0.5f - (1.0f - bandRadius - radial)) * 24.0f;
         if (v > 24.0f)
             v = 24.0f;
         CVec2 *cp = &corners[2 * i - 1];

@@ -90,12 +90,12 @@ void InitFrontEndWidgets(CWidgetMgr *mgr);              // 0x00060570
 void ResetFrontEndRequest(CFrontEndRequest *request);
 void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots);
 
-static inline void SetColour(CVec4 &c, float r, float g, float b, float a)
+static inline void SetColour(CVec4 &colour, float red, float green, float blue, float alpha)
 {
-    c.x = r;
-    c.y = g;
-    c.z = b;
-    c.w = a;
+    colour.x = red;
+    colour.y = green;
+    colour.z = blue;
+    colour.w = alpha;
 }
 
 // Init must multiply through this helper: written there directly, CPool::Init (0x1BEF30) takes its parameters in

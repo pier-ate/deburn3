@@ -215,19 +215,19 @@ void __stdcall AddWallTristrip(SWrongWayWallMesh *buf, const CVec4 *colour0, con
                                       const CVec4 *p3, const CVec4 *p4, const CVec4 *colour1,
                                       const CVec4 *colour2, const CVec4 *colour3)
 {
-    CRGBA c0, c1, c2, c3;
-    c0.Set(*colour0);
-    c1.Set(*colour1);
-    c2.Set(*colour2);
-    c3.Set(*colour3);
+    CRGBA rgba0, rgba1, rgba2, rgba3;
+    rgba0.Set(*colour0);
+    rgba1.Set(*colour1);
+    rgba2.Set(*colour2);
+    rgba3.Set(*colour3);
     if (buf->count + 6 > 126)
         return;
-    AddDebugVertex(buf, p1, c0);
-    AddDebugVertex(buf, p2, c1);
-    AddDebugVertex(buf, p3, c2);
-    AddDebugVertex(buf, p3, c2);
-    AddDebugVertex(buf, p2, c1);
-    AddDebugVertex(buf, p4, c3);
+    AddDebugVertex(buf, p1, rgba0);
+    AddDebugVertex(buf, p2, rgba1);
+    AddDebugVertex(buf, p3, rgba2);
+    AddDebugVertex(buf, p3, rgba2);
+    AddDebugVertex(buf, p2, rgba1);
+    AddDebugVertex(buf, p4, rgba3);
 }
 #pragma inline_depth()
 
@@ -279,37 +279,37 @@ static __forceinline int WallClamp(int x, int lo, int hi) { return Min(Max(x, lo
 struct SNormaliseInline { static __forceinline void Do(CVec4 &v) { v.Normalise(); } };
 struct SCrossInline { static __forceinline void Do(CVec4 &n, const CVec4 &a, const CVec4 &b) { n.v = Vec4Cross(a, b).v; } };
 
-// The two triangles of one wall quad (q0, q1 the lower corners, q2, q3 above them), wound the other way when `flip`
+// The two triangles of one wall quad (lower0, lower1 the lower corners, upper0, upper1 above them), wound the other way when `flip`
 // is set. Every statement goes through tri[count] again; the first corner and the last count++ stand in both arms.
 template <class N>
-static __forceinline void AddWallQuad(N, CB3WrongWayWall *w, const CVec4 &q0, const CVec4 &q1, const CVec4 &q2,
-                                      const CVec4 &q3, int flip)
+static __forceinline void AddWallQuad(N, CB3WrongWayWall *w, const CVec4 &lower0, const CVec4 &lower1, const CVec4 &upper0,
+                                      const CVec4 &upper1, int flip)
 {
     if (flip == 0) {
-        w->tri[w->count].p0.v = q0.v;
-        w->tri[w->count].p1.v = q1.v;
-        w->tri[w->count].p2.v = q2.v;
-        w->tri[w->count].n = Vec4Cross(Vec4Sub(q2, q0), Vec4Sub(q1, q0));
+        w->tri[w->count].p0.v = lower0.v;
+        w->tri[w->count].p1.v = lower1.v;
+        w->tri[w->count].p2.v = upper0.v;
+        w->tri[w->count].n = Vec4Cross(Vec4Sub(upper0, lower0), Vec4Sub(lower1, lower0));
         N::Do(w->tri[w->count].n);
         w->count++;
-        w->tri[w->count].p0.v = q2.v;
-        w->tri[w->count].p1.v = q1.v;
-        w->tri[w->count].p2.v = q3.v;
-        w->tri[w->count].n = Vec4Cross(Vec4Sub(q3, q2), Vec4Sub(q1, q2));
+        w->tri[w->count].p0.v = upper0.v;
+        w->tri[w->count].p1.v = lower1.v;
+        w->tri[w->count].p2.v = upper1.v;
+        w->tri[w->count].n = Vec4Cross(Vec4Sub(upper1, upper0), Vec4Sub(lower1, upper0));
         N::Do(w->tri[w->count].n);
         w->count++;
     } else {
-        w->tri[w->count].p0.v = q0.v;
-        w->tri[w->count].p1.v = q2.v;
-        w->tri[w->count].p2.v = q1.v;
-        w->tri[w->count].n = Vec4Cross(Vec4Sub(q1, q0), Vec4Sub(q2, q0));
+        w->tri[w->count].p0.v = lower0.v;
+        w->tri[w->count].p1.v = upper0.v;
+        w->tri[w->count].p2.v = lower1.v;
+        w->tri[w->count].n = Vec4Cross(Vec4Sub(lower1, lower0), Vec4Sub(upper0, lower0));
         N::Do(w->tri[w->count].n);
         w->count++;
-        w->tri[w->count].p0.v = q1.v;
-        w->tri[w->count].p1.v = q2.v;
-        w->tri[w->count].p2.v = q3.v;
-        CVec4 a = Vec4Sub(q1, q2), b = Vec4Sub(q3, q2);
-        w->tri[w->count].n = Vec4Cross(a, b);
+        w->tri[w->count].p0.v = lower1.v;
+        w->tri[w->count].p1.v = upper0.v;
+        w->tri[w->count].p2.v = upper1.v;
+        CVec4 toLower1 = Vec4Sub(lower1, upper0), toUpper1 = Vec4Sub(upper1, upper0);
+        w->tri[w->count].n = Vec4Cross(toLower1, toUpper1);
         N::Do(w->tri[w->count].n);
         w->count++;
     }
@@ -361,63 +361,65 @@ static __forceinline void AddNearTri(C, CB3WrongWayWall *w, const CVec4 &a, cons
     w->quadCount++;
 }
 
-// One lane's part of the wall behind the player (node `nd` of segment `rs`): the node's two road points dropped 5 and
+// One lane's part of the wall behind the player (node `nodeIndex` of `roadSeg`): the node's two road points dropped 5 and
 // raised 20; if the player is near, two triangles to collide with; then what is drawn. On a lane that can be driven that is one red
 // quad across it; on a blocked lane (where the road ends) one from each neighbour lane, at most 15 long, fading out away from
-// it, or a whole one if there is a lane on both sides and less than 30 between them. a, b: the node's two road points (the caller has
-// tested that they differ); d, e1, e2: the caller's work vectors (one set for both quads).
+// it, or a whole one if there is a lane on both sides and less than 30 between them. leftPoint, rightPoint: the node's two road points
+// (the caller has tested that they differ); across (the direction from the neighbour lane), lowEnd, highEnd (where that quad ends):
+// the caller's work vectors (one set for both quads).
 // The node index must be an int.
 template <class C>
-static __forceinline void GatherQuad(C how, CB3WrongWayWall *w, const CRoadSeg *rs, int nd, unsigned short a, unsigned short b, const CVec4 &wall,
-                                     const CVec4 &fade, CVec4 &q0, CVec4 &q1, CVec4 &q2, CVec4 &q3, CVec4 &d, CVec4 &e1, CVec4 &e2)
+static __forceinline void GatherQuad(C how, CB3WrongWayWall *w, const CRoadSeg *roadSeg, int nodeIndex, unsigned short leftPoint,
+                                     unsigned short rightPoint, const CVec4 &wall, const CVec4 &fade, CVec4 &lowLeft, CVec4 &lowRight,
+                                     CVec4 &highLeft, CVec4 &highRight, CVec4 &across, CVec4 &lowEnd, CVec4 &highEnd)
 {
-    q0.v = ((const CVec4 *)g_trackDataTables[4])[a].v;
-    q1.v = ((const CVec4 *)g_trackDataTables[4])[b].v;
-    q2.v = q0.v;
-    q3.v = q1.v;
-    q0.y -= 5.0f;
-    q1.y -= 5.0f;
-    q2.y += krWrongWayWallRaise;
-    q3.y += krWrongWayWallRaise;
+    lowLeft.v = ((const CVec4 *)g_trackDataTables[4])[leftPoint].v;
+    lowRight.v = ((const CVec4 *)g_trackDataTables[4])[rightPoint].v;
+    highLeft.v = lowLeft.v;
+    highRight.v = lowRight.v;
+    lowLeft.y -= 5.0f;
+    lowRight.y -= 5.0f;
+    highLeft.y += krWrongWayWallRaise;
+    highRight.y += krWrongWayWallRaise;
     if (w->nearPlayer) {
-        AddNearTri(how, w, q0, q1, q2, d);
-        AddNearTri(how, w, q2, q1, q3, d);
+        AddNearTri(how, w, lowLeft, lowRight, highLeft, across);
+        AddNearTri(how, w, highLeft, lowRight, highRight, across);
     }
-    if ((rs->m_track->m_nodes[nd].m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED) {  // must stay in front of `gn`
-        const CRoadNode *gn = &rs->m_track->m_nodes[nd];
-        bool hasA = false, hasB = false;
-        if (gn->m_seg[0] != 0xFF)
-            hasA = true;
-        if (gn->m_seg[1] != 0xFF)
-            hasB = true;
-        if (hasA) {
-            if (hasB) {
-                d.v = _mm_sub_ps(q1.v, q0.v);
-                d.y = 0.0f;
-                if (30.0f > d.NormaliseLength()) {
-                    AddWallTristrip((SWrongWayWallMesh *)w, &wall, &q0, &q1, &q2, &q3, &wall, &wall, &wall);
+    if ((roadSeg->m_track->m_nodes[nodeIndex].m_flags & NODEKIND_MASK) == NODEKIND_BLOCKED) {  // must stay in front of `laneNode`
+        const CRoadNode *laneNode = &roadSeg->m_track->m_nodes[nodeIndex];
+        bool laneOnLeft = false, laneOnRight = false;
+        if (laneNode->m_seg[0] != 0xFF)
+            laneOnLeft = true;
+        if (laneNode->m_seg[1] != 0xFF)
+            laneOnRight = true;
+        if (laneOnLeft) {
+            if (laneOnRight) {
+                across.v = _mm_sub_ps(lowRight.v, lowLeft.v);
+                across.y = 0.0f;
+                if (30.0f > across.NormaliseLength()) {
+                    AddWallTristrip((SWrongWayWallMesh *)w, &wall, &lowLeft, &lowRight, &highLeft, &highRight, &wall, &wall, &wall);
                     return;
                 }
             }
-            d.v = _mm_sub_ps(q1.v, q0.v);
-            d.y = 0.0f;
-            float len = d.NormaliseLength();
+            across.v = _mm_sub_ps(lowRight.v, lowLeft.v);
+            across.y = 0.0f;
+            float len = across.NormaliseLength();
             len = len > krWrongWayWallLongest ? 15.0f : len;
-            e1 = Vec4Add(q0, d * len);
-            e2 = Vec4Add(q2, d * len);
-            AddWallTristrip((SWrongWayWallMesh *)w, &wall, &q0, &e1, &q2, &e2, &fade, &wall, &fade);
+            lowEnd = Vec4Add(lowLeft, across * len);
+            highEnd = Vec4Add(highLeft, across * len);
+            AddWallTristrip((SWrongWayWallMesh *)w, &wall, &lowLeft, &lowEnd, &highLeft, &highEnd, &fade, &wall, &fade);
         }
-        if (hasB) {
-            d.v = _mm_sub_ps(q0.v, q1.v);
-            d.y = 0.0f;
-            float len = d.NormaliseLength();
+        if (laneOnRight) {
+            across.v = _mm_sub_ps(lowLeft.v, lowRight.v);
+            across.y = 0.0f;
+            float len = across.NormaliseLength();
             len = len > krWrongWayWallLongest ? 15.0f : len;
-            e1 = Vec4Add(q1, d * len);
-            e2 = Vec4Add(q3, d * len);
-            AddWallTristrip((SWrongWayWallMesh *)w, &fade, &e1, &q1, &e2, &q3, &wall, &fade, &wall);
+            lowEnd = Vec4Add(lowRight, across * len);
+            highEnd = Vec4Add(highRight, across * len);
+            AddWallTristrip((SWrongWayWallMesh *)w, &fade, &lowEnd, &lowRight, &highEnd, &highRight, &wall, &fade, &wall);
         }
     } else {
-        AddWallTristrip((SWrongWayWallMesh *)w, &wall, &q0, &q1, &q2, &q3, &wall, &wall, &wall);
+        AddWallTristrip((SWrongWayWallMesh *)w, &wall, &lowLeft, &lowRight, &highLeft, &highRight, &wall, &wall, &wall);
     }
 }
 
@@ -454,8 +456,8 @@ void CB3WrongWayWall::GatherWalls(int player)
     CONV_DECLARED(CB3WrongWayWall::GatherWalls);   // must stay: its caller 0x117870 depends on it
     SWallColour fade(krHalfFrame, 0.0f, 0.0f, 0.0f);
     static SWallColour wallColour(0.5f, 0.0f, 0.0f, 1.0f);    // 0x754B30 (guard 0x754B40)
-    struct { CVec4 p0, p1, p2, p3; } q;
-    CVec4 d, e1, e2;
+    struct { CVec4 lowLeft, lowRight, highLeft, highRight; } corners;
+    CVec4 across, lowEnd, highEnd;
     quadCount = 0;
     vertCount = 0;
     CRacer *racer = &g_raceState.racerPool[player];
@@ -536,45 +538,47 @@ measured:
         visible = racer->progress.crashing == 0;
     }
     // Walk to the outermost lane on side 0 (left), then back 15 nodes.
-    CRoadSeg *rs = seg;
-    unsigned short nd = node;
-    CRoadNode *rn = &rs->m_track->m_nodes[nd];
-    unsigned short nextSeg = rn->m_seg[0];
-    unsigned short nextNode = rn->m_next[0];
+    CRoadSeg *roadSeg = seg;
+    unsigned short nodeIndex = node;
+    CRoadNode *laneNode = &roadSeg->m_track->m_nodes[nodeIndex];
+    unsigned short nextSeg = laneNode->m_seg[0];
+    unsigned short nextNode = laneNode->m_next[0];
     while (nextSeg != 0xFF) {
-        rs = &g_roadSegs[nextSeg];
-        nd = nextNode;
-        rn = &rs->m_track->m_nodes[nd];
-        nextSeg = rn->m_seg[0];
-        nextNode = rn->m_next[0];
+        roadSeg = &g_roadSegs[nextSeg];
+        nodeIndex = nextNode;
+        laneNode = &roadSeg->m_track->m_nodes[nodeIndex];
+        nextSeg = laneNode->m_seg[0];
+        nextNode = laneNode->m_next[0];
     }
-    int wallNode = nd - 15;
-    if (rs->m_track->m_loops) {
-        wallNode += rs->m_track->m_count;
-        wallNode %= rs->m_track->m_count;
+    int wallNode = nodeIndex - 15;
+    if (roadSeg->m_track->m_loops) {
+        wallNode += roadSeg->m_track->m_count;
+        wallNode %= roadSeg->m_track->m_count;
     } else {
-        unsigned short count = rs->m_track->m_count;    // 16 bits: the game takes a fresh register for it (0x1ABB9B)
+        unsigned short count = roadSeg->m_track->m_count;    // 16 bits: the game takes a fresh register for it (0x1ABB9B)
         wallNode = WallClampCall(wallNode, 0, count - 1);
     }
     // From there lane by lane to the right across the whole road.
     // The second walk must have an int index of its own, and the test for a node without width must be written out here
     // and again in the loop, both of whose arms look the next node up (0x1AC006, 0x1AC3F7).
     int at = (unsigned short)wallNode;
-    const unsigned short *pr = &((const unsigned short *)rs->m_track->m_points)[at * 2];
-    unsigned short a = pr[0], b = pr[1];
-    if (b != a)
-        GatherQuad(SCrossCall(), this, rs, at, a, b, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d, e1, e2);
-    NextWallNode(rs, at, nextSeg, nextNode);
+    const unsigned short *pointPair = &((const unsigned short *)roadSeg->m_track->m_points)[at * 2];
+    unsigned short leftPoint = pointPair[0], rightPoint = pointPair[1];
+    if (rightPoint != leftPoint)
+        GatherQuad(SCrossCall(), this, roadSeg, at, leftPoint, rightPoint, wallColour, fade, corners.lowLeft, corners.lowRight,
+                   corners.highLeft, corners.highRight, across, lowEnd, highEnd);
+    NextWallNode(roadSeg, at, nextSeg, nextNode);
     while (nextSeg != 0xFF) {
-        rs = &g_roadSegs[nextSeg];
+        roadSeg = &g_roadSegs[nextSeg];
         at = nextNode;
-        pr = &((const unsigned short *)rs->m_track->m_points)[at * 2];
-        a = pr[0], b = pr[1];
-        if (a == b) {
-            NextWallNode(rs, at, nextSeg, nextNode);
+        pointPair = &((const unsigned short *)roadSeg->m_track->m_points)[at * 2];
+        leftPoint = pointPair[0], rightPoint = pointPair[1];
+        if (leftPoint == rightPoint) {
+            NextWallNode(roadSeg, at, nextSeg, nextNode);
         } else {
-            GatherQuad(SCrossInline(), this, rs, at, a, b, wallColour, fade, q.p0, q.p1, q.p2, q.p3, d, e1, e2);
-            NextWallNode(rs, at, nextSeg, nextNode);
+            GatherQuad(SCrossInline(), this, roadSeg, at, leftPoint, rightPoint, wallColour, fade, corners.lowLeft, corners.lowRight,
+                       corners.highLeft, corners.highRight, across, lowEnd, highEnd);
+            NextWallNode(roadSeg, at, nextSeg, nextNode);
         }
     }
     BuildWalls(player);
@@ -960,21 +964,21 @@ void WorldStream_CullBlocks(void *self)
             CVec4 off;                      // up from the lower corners to the upper ones
             off.v = _mm_setzero_ps();
             off.y = block->corners[0][3];
-            CVec4 c[8];
-            CVec4 c0, c1, c2, c3;
-            c0 = corners[0];
-            c1 = corners[1];
-            c2 = corners[2];
-            c3 = corners[3];
-            c[0] = c0;
-            c[1] = c1;
-            c[2] = c2;
-            c[3] = c3;
-            c[4] = Vec4Add(c0, off);
-            c[5] = Vec4Add(c1, off);
-            c[6] = Vec4Add(c2, off);
-            c[7] = Vec4Add(c3, off);
-            int vis = FrustumTest(Frustum(), c);
+            CVec4 boxCorners[8];
+            CVec4 low0, low1, low2, low3;
+            low0 = corners[0];
+            low1 = corners[1];
+            low2 = corners[2];
+            low3 = corners[3];
+            boxCorners[0] = low0;
+            boxCorners[1] = low1;
+            boxCorners[2] = low2;
+            boxCorners[3] = low3;
+            boxCorners[4] = Vec4Add(low0, off);
+            boxCorners[5] = Vec4Add(low1, off);
+            boxCorners[6] = Vec4Add(low2, off);
+            boxCorners[7] = Vec4Add(low3, off);
+            int vis = FrustumTest(Frustum(), boxCorners);
             *flags = (*flags & 0xFFFC) | vis;
         } else {
             *(unsigned char *)flags &= 0xFC;

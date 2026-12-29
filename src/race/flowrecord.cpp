@@ -349,53 +349,53 @@ void CB3CrashAnalyser::UpdateCollisionOdds()
     int n = 0;
     // Where each of those cars is and where it goes.
     for (int i = 0; i < m_numEntries; i++) {
-        CB3ChildBody *e = &m_entries[i];
-        if (FlowIsRacingKind(e->m_car)) {
-            prox[n].vel = e->m_car->Velocity();
-            prox[n].pos = e->m_car->m_matrix->row[3];
-            prox[n].reachSq = e->node.m_sphere.w * e->node.m_sphere.w;
+        CB3ChildBody *entry = &m_entries[i];
+        if (FlowIsRacingKind(entry->m_car)) {
+            prox[n].vel = entry->m_car->Velocity();
+            prox[n].pos = entry->m_car->m_matrix->row[3];
+            prox[n].reachSq = entry->node.m_sphere.w * entry->node.m_sphere.w;
             prox[n].closeness = 0.0f;
             prox[n].time = 0.0f;
             prox[n].other = 0;
-            prox[n].entry = e;
+            prox[n].entry = entry;
             n++;
         } else {
-            e->m_closeness = 0.0f;
-            e->m_passTime = 0.0f;
-            e->m_closestTo = 0;
+            entry->m_closeness = 0.0f;
+            entry->m_passTime = 0.0f;
+            entry->m_closestTo = 0;
         }
     }
     // How close every two of them will come, and when.
     for (int i = 0; i < n; i++) {
-        SFlowProximity *a = &prox[i];
+        SFlowProximity *first = &prox[i];
         for (int j = i + 1; j < m_numEntries; j++) {
-            SFlowProximity *b = &prox[j];
-            float t;
+            SFlowProximity *second = &prox[j];
+            float passTime;
             float dist;
-            FlowSegDist(&t, &dist, &a->vel, &a->pos, &b->vel, &b->pos);
-            if (t > 0.0f) {
-                float reach = a->reachSq + b->reachSq;
+            FlowSegDist(&passTime, &dist, &first->vel, &first->pos, &second->vel, &second->pos);
+            if (passTime > 0.0f) {
+                float reach = first->reachSq + second->reachSq;
                 if (reach > dist) {
-                    float f = 1.0f - dist / reach;
-                    if (f > a->closeness) {
-                        a->closeness = f;
-                        a->time = t;
-                        a->other = b->entry;
+                    float closeness = 1.0f - dist / reach;
+                    if (closeness > first->closeness) {
+                        first->closeness = closeness;
+                        first->time = passTime;
+                        first->other = second->entry;
                     }
-                    if (f > b->closeness) {
-                        b->closeness = f;
-                        b->time = t;
-                        b->other = a->entry;
+                    if (closeness > second->closeness) {
+                        second->closeness = closeness;
+                        second->time = passTime;
+                        second->other = first->entry;
                     }
                 }
             }
         }
     }
     for (int i = 0; i < n; i++) {
-        CB3ChildBody *e = prox[i].entry;
-        e->m_closeness = prox[i].closeness;
-        e->m_passTime = prox[i].time;
-        e->m_closestTo = prox[i].other;
+        CB3ChildBody *entry = prox[i].entry;
+        entry->m_closeness = prox[i].closeness;
+        entry->m_passTime = prox[i].time;
+        entry->m_closestTo = prox[i].other;
     }
 }
 

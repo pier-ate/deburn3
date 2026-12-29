@@ -476,32 +476,32 @@ void AIBehaviour_Steer(CAIBehaviour *b)
 // FUNCTION: 0x0016a0a0
 // Starts a pass on the target: gives up (cools down, returns false) if the target is too slow, otherwise aims beside it,
 // well ahead, and records the side the owner is on (m_side).
-bool AIBehaviour_StartPass(CAIBehaviour *b)
+bool AIBehaviour_StartPass(CAIBehaviour *behaviour)
 {
-    CRacer *target = b->m_target;
-    CRacer *owner = b->m_owner;
+    CRacer *target = behaviour->m_target;
+    CRacer *owner = behaviour->m_owner;
     CCarEntity *ownerCar = g_slotCars[owner->progress.slot].car;
     CCarEntity *targetCar = g_slotCars[target->progress.slot].car;
     if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > targetCar->m_speed * kMpsToMph) {
         float dur = owner->progress.aggression * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
-        b->m_state = ATTACKSTATE_COOL_DOWN;
-        b->m_startTime = g_worldTime;
+        behaviour->m_state = ATTACKSTATE_COOL_DOWN;
+        behaviour->m_startTime = g_worldTime;
         float end = -1.0f;
         if (dur != -1.0f)
-            end = b->m_startTime;
+            end = behaviour->m_startTime;
         if (dur != -1.0f)
             end += dur;
-        b->m_aimAtTarget = false;
-        b->m_endTime = end;
+        behaviour->m_aimAtTarget = false;
+        behaviour->m_endTime = end;
         owner->progress.Planner().m_restrictedAllowed = 0;
-        b->m_attacking = false;
-        b->m_matchSpeed = false;
-        b->m_target = 0;
-        b->m_linedUp = false;
-        b->m_canBlock = false;
-        b->m_canMatchSpeed = false;
-        b->m_sideGap = 0.0f;
-        b->m_aheadGap = 0.0f;
+        behaviour->m_attacking = false;
+        behaviour->m_matchSpeed = false;
+        behaviour->m_target = 0;
+        behaviour->m_linedUp = false;
+        behaviour->m_canBlock = false;
+        behaviour->m_canMatchSpeed = false;
+        behaviour->m_sideGap = 0.0f;
+        behaviour->m_aheadGap = 0.0f;
         return false;
     }
     // Aim 50 m further along the road than the distance between the two cars in a quarter of a second ..
@@ -519,22 +519,22 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
         gap = 50.0f - gap;
     // .. and 5 m to the side the owner is on (the sign of m_side, as +-1).
     union { float f; unsigned u; } sideBits;
-    sideBits.f = b->m_side;
+    sideBits.f = behaviour->m_side;
     sideBits.u = (sideBits.u & 0xbf800000) | 0x3f800000;
     // The side vector: up x the road's direction at the target, to the left. The order of the shuffles must stay.
-    __m128 b1 = _mm_shuffle_ps(target->progress.RoadDirection().v, target->progress.RoadDirection().v, 0xD2);
-    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
-    __m128 a1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xC9);
-    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 roadZxy = _mm_shuffle_ps(target->progress.RoadDirection().v, target->progress.RoadDirection().v, 0xD2);
+    __m128 roadYzx = _mm_shuffle_ps(roadZxy, roadZxy, 0xD2);
+    __m128 upYzx = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xC9);
+    __m128 upZxy = _mm_shuffle_ps(upYzx, upYzx, 0xC9);
     CVec4 side;
-    side.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    side.v = _mm_sub_ps(_mm_mul_ps(upYzx, roadZxy), _mm_mul_ps(upZxy, roadYzx));
     CVec4 ownSide = side * sideBits.f;
-    b->m_aimPoint = Vec4Add(targetPos, owner->progress.RoadDirection() * gap);
-    b->m_aimPoint += ownSide * 5.0f;
-    bool canAim = AIBehaviour_CanAimAtTarget(0, b);
-    b->m_aimAtTarget = canAim;
-    b->m_owner->progress.Planner().m_restrictedAllowed = canAim;
-    b->m_side = toOwner.Dot(b->m_owner->Left());
+    behaviour->m_aimPoint = Vec4Add(targetPos, owner->progress.RoadDirection() * gap);
+    behaviour->m_aimPoint += ownSide * 5.0f;
+    bool canAim = AIBehaviour_CanAimAtTarget(0, behaviour);
+    behaviour->m_aimAtTarget = canAim;
+    behaviour->m_owner->progress.Planner().m_restrictedAllowed = canAim;
+    behaviour->m_side = toOwner.Dot(behaviour->m_owner->Left());
     return true;
 }
 

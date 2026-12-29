@@ -694,10 +694,10 @@ static __forceinline void BuildRouteFrameAt(const CVec4 *w, const CMatrix *a, co
 
 static __forceinline float TmGetX(const CVec4 &v) { return v.GetX(); }
 static __forceinline float TmGetZ(const CVec4 &v) { return v.GetZ(); }
-static __forceinline void TmSplineBasis(const CVec4 *a, const CVec4 *b, const CVec4 *c, const CVec4 *d, CMatrix *p,
-                                        CMatrix *q)
+static __forceinline void TmSplineBasis(const CVec4 *ctrl0, const CVec4 *ctrl1, const CVec4 *ctrl2, const CVec4 *ctrl3, CMatrix *posOut,
+                                        CMatrix *tangentOut)
 {
-    SplineBasis(a, b, c, d, p, q);
+    SplineBasis(ctrl0, ctrl1, ctrl2, ctrl3, posOut, tangentOut);
 }
 #pragma inline_depth()
 

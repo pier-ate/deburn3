@@ -340,101 +340,101 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     CWorldStream *stream = &g_worldStreams[view];
     g_worldStreams[view].ForEachB((CWorldStream::BlockFn)AddBlockOutline, &frame);
     for (int i = 0; i < sb.count; i++) {
-        unsigned char v;
+        unsigned char shows;
         int id = sb.ids[i];
         if (!stream->m_ringsLoaded) {
-            v = 1;
+            shows = 1;
         } else if (id == -1) {
-            v = 0;
+            shows = 0;
         } else {
-            v = StreamBlockShows(stream, id);
+            shows = StreamBlockShows(stream, id);
         }
-        sb.vis[i] = v;
+        sb.vis[i] = shows;
     }
 
     for (int k = 0; k < traffic->m_numInRange[racer]; k++) {
-        CB3TrafficVehicle *d = (CB3TrafficVehicle *)traffic->m_drivers[traffic->m_inRangeIndices[racer][k]];
-        unsigned char fl = d->m_flags;
-        if (!(fl & TRAFFICFLAG_USED))
+        CB3TrafficVehicle *driver = (CB3TrafficVehicle *)traffic->m_drivers[traffic->m_inRangeIndices[racer][k]];
+        unsigned char flags = driver->m_flags;
+        if (!(flags & TRAFFICFLAG_USED))
             continue;
-        float dsq;
-        float d2 = DistSq4(d->m_matrix.row[3], eye, dsq);
-        if (d2 > krCarRangeSq && !(fl & TRAFFICFLAG_SPECIAL))
+        float distSqOut;
+        float distSq = DistSq4(driver->m_matrix.row[3], eye, distSqOut);
+        if (distSq > krCarRangeSq && !(flags & TRAFFICFLAG_SPECIAL))
             continue;
-        int lod = d2 > lodDist2[1] ? 0 : (d2 > lodDist2[0] ? 1 : 2);
-        const float *at = &d->m_matrix.row[3].x;
-        if (fl & TRAFFICFLAG_SPECIAL) {
-            d->m_streamSection = (signed char)FindBlockAt(at, batch);
+        int lod = distSq > lodDist2[1] ? 0 : (distSq > lodDist2[0] ? 1 : 2);
+        const float *at = &driver->m_matrix.row[3].x;
+        if (flags & TRAFFICFLAG_SPECIAL) {
+            driver->m_streamSection = (signed char)FindBlockAt(at, batch);
         } else {
-            signed char s = (signed char)FindBlockAt(at, batch);
-            d->m_streamSection = s;
-            if (!BatchShows(sb, s))
+            signed char block = (signed char)FindBlockAt(at, batch);
+            driver->m_streamSection = block;
+            if (!BatchShows(sb, block))
                 continue;
         }
-        ViewVisible(DRIVER_DEF(d));
-        unsigned char vis = d->m_visible;
+        ViewVisible(DRIVER_DEF(driver));
+        unsigned char vis = driver->m_visible;
         if (!vis)
             continue;
         unsigned char inside = 0;
         if ((g_playerFlows[view].m_flags & 4) && vis == SPHERETEST_CROSSING) {
-            float r = DRIVER_DEF(d)->model->boundRadius;
-            if (r * r > d2) {
-                CMatrix m;
-                m = d->m_matrix;
-                InvertRigid(&m);
+            float radius = DRIVER_DEF(driver)->model->boundRadius;
+            if (radius * radius > distSq) {
+                CMatrix toCar;
+                toCar = driver->m_matrix;
+                InvertRigid(&toCar);
                 // The model's box. Must stay a struct: a CVec4[2] would call the array constructor.
                 struct SModelBox { CVec4 hi, lo; } bb;
                 CVec4 localEye;
-                const CVec4 *box = &d->m_body->boxMax;
+                const CVec4 *box = &driver->m_body->boxMax;
                 bb.hi.v = box[0].v;
                 bb.lo.v = box[1].v;
-                localEye = TransformPoint(m, eye);
+                localEye = TransformPoint(toCar, eye);
                 inside = localEye.x >= bb.lo.x && localEye.y >= bb.lo.y && localEye.z >= bb.lo.z
                     && bb.hi.x >= localEye.x && bb.hi.y >= localEye.y && bb.hi.z >= localEye.z;
             }
         }
         if (!inside) {
-            if (d->m_flags & TRAFFICFLAG_SPECIAL) {
+            if (driver->m_flags & TRAFFICFLAG_SPECIAL) {
                 if (vip.n < 16) {
                     vip.e[vip.n].lod = lod;
-                    vip.e[vip.n].d = d;
-                    vip.e[vip.n].dist2 = d2;
-                    vip.e[vip.n].model = d->m_modelIndex;
+                    vip.e[vip.n].d = driver;
+                    vip.e[vip.n].dist2 = distSq;
+                    vip.e[vip.n].model = driver->m_modelIndex;
                     vip.n++;
                 }
             } else {
                 if (list.n < 64) {
                     list.e[list.n].lod = lod;
-                    list.e[list.n].d = d;
-                    list.e[list.n].dist2 = d2;
-                    list.e[list.n].model = d->m_modelIndex;
+                    list.e[list.n].d = driver;
+                    list.e[list.n].dist2 = distSq;
+                    list.e[list.n].model = driver->m_modelIndex;
                     list.n++;
                 }
             }
-            d->m_placeFlags &= 0xFD;
+            driver->m_placeFlags &= 0xFD;
         } else {
-            d->m_placeFlags |= 2;
+            driver->m_placeFlags |= 2;
         }
     }
 
     int i;                                      // one counter for this loop, the near-list model loop and the two effect loops
     for (i = 0; i < g_numCrashedTraffic; i++) {
         CPoolCar *car = (CPoolCar *)g_crashedTraffic[i];
-        float dsq;
-        float d2 = DistSq4(((CCarFieldsAfter<CCarVtbl> *)car)->m_matrix->row[3], eye, dsq);
-        if (d2 > krCarRangeSq)
+        float distSqOut;
+        float distSq = DistSq4(((CCarFieldsAfter<CCarVtbl> *)car)->m_matrix->row[3], eye, distSqOut);
+        if (distSq > krCarRangeSq)
             continue;
-        int lod = d2 > lodDist2[1] ? 0 : (d2 > lodDist2[0] ? 1 : 2);
-        signed char s = (signed char)FindBlockAt(&car->m_ownDef.m.row[3].x, batch);
-        car->m_ownDef.streamSection = s;
-        if (!BatchShows(sb, s))
+        int lod = distSq > lodDist2[1] ? 0 : (distSq > lodDist2[0] ? 1 : 2);
+        signed char block = (signed char)FindBlockAt(&car->m_ownDef.m.row[3].x, batch);
+        car->m_ownDef.streamSection = block;
+        if (!BatchShows(sb, block))
             continue;
         PrepareTrafficView(&car->m_ownDef, &car->m_ownDamage);
         if (car->m_ownDef.visible || car->m_ownDamage.somethingGone) {
             if (flow.n < 64) {
                 flow.e[flow.n].lod = lod;
                 flow.e[flow.n].car = car;
-                flow.e[flow.n].dist2 = d2;
+                flow.e[flow.n].dist2 = distSq;
                 flow.n++;
             }
         }
@@ -461,42 +461,42 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     signed char lods[32];
     signed char flowLods[32];
     for (int i = 0; i < n; i++) {
-        CB3TrafficVehicle *d = list.e[i].d;
-        cars[i] = d;
+        CB3TrafficVehicle *driver = list.e[i].d;
+        cars[i] = driver;
         lods[i] = list.e[i].lod;
-        stream->SampleLight(d->m_streamSection, &d->m_matrix.row[3], (SLight *)d->m_light,
-                            DRIVER_DEF(d)->model->boundRadius);
+        stream->SampleLight(driver->m_streamSection, &driver->m_matrix.row[3], (SLight *)driver->m_light,
+                            DRIVER_DEF(driver)->model->boundRadius);
     }
     int nf = flow.n;
-    int f = 0;
+    int flowIndex = 0;
     if (nf > 0) {
         // ONLY-MATCHING: walks the list by its lod member.
         const int *lod = &flow.e[0].lod;
         do {
-            flowCars[f] = ((const SFlowDraw *)((const char *)lod - offsetof(SFlowDraw, lod)))->car;
-            flowLods[f] = (signed char)*lod;
-            f++;
+            flowCars[flowIndex] = ((const SFlowDraw *)((const char *)lod - offsetof(SFlowDraw, lod)))->car;
+            flowLods[flowIndex] = (signed char)*lod;
+            flowIndex++;
             lod = (const int *)((const char *)lod + sizeof(SFlowDraw));
-        } while (f < nf);
+        } while (flowIndex < nf);
     }
 
     BeginVehicleRendering(&g_modelDrawVars);
     SCarDamage *pose = DRAW_POSE;
     memset(pose, 0, 0x410 * 4);
     for (i = n - 1; i >= 0; i--) {
-        CB3TrafficVehicle *d = cars[i];
-        const SCarPartModel *model = (const SCarPartModel *)traffic->m_models[d->m_modelIndex];
+        CB3TrafficVehicle *driver = cars[i];
+        const SCarPartModel *model = (const SCarPartModel *)traffic->m_models[driver->m_modelIndex];
         float inv = 1.0f / model->wheelScale;
         for (int j = 0; j < model->numWheels; j++)
             DRAW_POSE->wheelRadius[j] = model->wheelScale;
         for (int j = 0; j < model->numParts; j++)
             DRAW_POSE->partBase[j] = model->partBase[j];
         CMatrix spinA, spinB, steer;
-        spinA = AxisAlignedRotation(g_axisX, d->m_wheelAngle);
-        spinB = AxisAlignedRotation(g_axisX, 0.0f - d->m_wheelAngle);
-        steer = AxisAlignedRotation(g_axisY, 0.0f - d->m_steerSin);
+        spinA = AxisAlignedRotation(g_axisX, driver->m_wheelAngle);
+        spinB = AxisAlignedRotation(g_axisX, 0.0f - driver->m_wheelAngle);
+        steer = AxisAlignedRotation(g_axisY, 0.0f - driver->m_steerSin);
         for (int j = 0; j < model->numWheels; j++) {
-            DRAW_POSE->wheelSpinRate[j] = d->m_speed * inv;
+            DRAW_POSE->wheelSpinRate[j] = driver->m_speed * inv;
             // Must stay stored once after the switch, not in each arm. The front wheels (0 and 1) also steer.
             CMatrix wheel;
             switch (j) {
@@ -517,10 +517,10 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         }
         DRAW_POSE->payloadDropped = 0;
         if (model->numPayloads > 0)
-            DRAW_POSE->payload = &model->payloads[d->m_payload];
+            DRAW_POSE->payload = &model->payloads[driver->m_payload];
         else
             DRAW_POSE->payload = 0;
-        DrawModelAtLod(&g_modelDrawVars, DRIVER_DEF(d), pose, lods[i]);
+        DrawModelAtLod(&g_modelDrawVars, DRIVER_DEF(driver), pose, lods[i]);
     }
     for (int i = nf - 1; i >= 0; i--)
         DrawModelAtLod(&g_modelDrawVars, &flowCars[i]->m_ownDef, &flowCars[i]->m_ownDamage, flowLods[i]);
@@ -578,7 +578,7 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
     }
     // The lights that nothing controls always show green.
     unsigned word = traffic->m_controlledGlows[0];
-    int w = 0;
+    int wordIndex = 0;
     colour = g_glowVecs[2];
     offset = g_glowVecs[4];
     unsigned bit = 1;
@@ -594,9 +594,9 @@ void __stdcall RenderTraffic(CB3TrafficSystem *traffic, int view)
         if (bit < 0x7f000000) {
             bit <<= 1;
         } else {
-            w++;
+            wordIndex++;
             bit = 1;
-            word = traffic->m_controlledGlows[w];
+            word = traffic->m_controlledGlows[wordIndex];
         }
     }
 }

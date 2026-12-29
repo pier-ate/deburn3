@@ -63,13 +63,13 @@ bool CLetterboxWidget::Init(int player, int anchor, int flags)
     return true;
 }
 
-static __forceinline const CVec4 &SetColour(CVec4 &c, float r, float g, float b, float a)
+static __forceinline const CVec4 &SetColour(CVec4 &colour, float red, float green, float blue, float alpha)
 {
-    c.x = r;
-    c.y = g;
-    c.z = b;
-    c.w = a;
-    return c;
+    colour.x = red;
+    colour.y = green;
+    colour.z = blue;
+    colour.w = alpha;
+    return colour;
 }
 
 // An untextured sprite whose top left corner is at `at`.

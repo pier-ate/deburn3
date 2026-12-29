@@ -202,10 +202,10 @@ static __forceinline CVec4 CombineAxes(const CVec4 &a, const CVec4 &b, const CVe
 
 // FUNCTION: 0x0018a170 ?StartExplosionFire@SFxCarRows@@QAEXPAUSFxFireSys@@PBUCMatrix@@PAUCVec4@@@Z
 // The explosion of a vehicle, called by FxUpdatePoints 0x181900 (fx/effectsmanager.cpp). `this` holds the two corners of the car's
-// box, `place` its axes and position, `v` its velocity along the ground (the caller sets y to 0). Works out a narrower box round the
+// box, `place` its axes and position, `groundVel` its velocity along the ground (the caller sets y to 0). Works out a narrower box round the
 // middle of the car's floor, adds five bursts of fire and smoke there, throws up 1-4 sparks and plays the sound of the explosion.
 // This form is fragile: the locals, their scopes and the order of the statements must stay.
-void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4 *v)
+void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4 *groundVel)
 {
     CONV_STACK(place);          // ONLY-MATCHING: keeps place on the stack
     static SFxCarFireRec g_fxCarFireRecs[5] =   // 0x0041A5C0 (.data)
@@ -217,7 +217,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
         { 0x0E, 0x64, 0.0f,   0.12f, 0.5f, 3.5f,  0.75f, 0.5f,  0.3f,  1.0f, 0.25f, 1.0f, 1.0f, 0.0f },
     };
     static bool s_evenInside = true;            // 0x0041A5B8: overwrite particles that are still alive when the ring is full
-    const CMatrix *m = place;
+    const CMatrix *carMatrix = place;
 
     // In the car's space: the middle of the box's floor, and a quarter of the box's width and length (evened out by
     // `skew`) with half its height.
@@ -242,13 +242,13 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
     // the box: its centre in the world, the car's axes scaled to the half extents
     CMatrix box;
     SFxAxes axes;
-    axes.z = m->row[2];
+    axes.z = carMatrix->row[2];
     CVec4 oz = axes.z * centre.z;
-    axes.y = m->row[1];
+    axes.y = carMatrix->row[1];
     CVec4 oy = axes.y * centre.y;
-    axes.x = m->row[0];
+    axes.x = carMatrix->row[0];
     CVec4 ox = axes.x * centre.x;
-    box.row[3] = Vec4Add(Vec4Add(Vec4Add(m->row[3], ox), oy), oz);
+    box.row[3] = Vec4Add(Vec4Add(Vec4Add(carMatrix->row[3], ox), oy), oz);
     box.row[0] = axes.x * half.x;
     box.row[1] = axes.y * half.y;
     box.row[2] = axes.z * half.z;
@@ -257,7 +257,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
     CVec4 up;
     up.x = 0.0f; up.y = 1.0f; up.z = 0.0f;
 
-    // range1: yaw, pitch, share of the car's velocity; range2: brightness, size, spin
+    // range1 (picks `aim`): yaw, pitch, share of the car's velocity; range2 (picks `look`): brightness, size, spin
     CVec4 hi1;
     hi1.x = kPiRadians; hi1.y = kPiRadians;  // pi; must stay read from the constant at 0x39BF24
     axes.y = box.row[1];
@@ -268,11 +268,11 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
     range1.base = lo1;
     CVec4 hi2;
     hi2.y = 1.0f;
-    CVec4 p;                            // a particle's direction, then its world position
-    CVec4 q1, q2;
+    CVec4 particlePos;                            // a particle's direction, then its world position
+    CVec4 aim, look;
     CVec4 trig;                         // both loops' sin / cos vector (must stay shared)
-    for (int r = 0; r < 5; r++) {
-        const SFxCarFireRec *rec = &g_fxCarFireRecs[r];
+    for (int recIndex = 0; recIndex < 5; recIndex++) {
+        const SFxCarFireRec *rec = &g_fxCarFireRecs[recIndex];
         int count = rec->count;
         CParticleType *streak = &g_effectsManager.particleTypes[rec->streak];
         float inv = 1.0f / (float)(count - 1);
@@ -286,19 +286,19 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
         range2.scale.v = _mm_sub_ps(hi2.v, lo2.v);
         for (int i = 0; i < count; i++) {
             CRandom *rng = FireRng(sys);
-            q1 = RandPointInRange(rng, &range1);
-            q2 = RandPointInRange(rng, &range2);
+            aim = RandPointInRange(rng, &range1);
+            look = RandPointInRange(rng, &range2);
             float t = (float)i * inv;
             float w = t * 2.0f - t * t;
             float dh = rec->radHi - rec->radLo;
             float time = (w * rec->timeScale + g_fxEpoch) + rec->timeBase;
             float rad = dh * w + rec->radLo;
-            SphereDirInto(p, trig, q1.x, q1.y, rec->ySquash);
-            p *= rad;
-            out = p * rec->velScale;
-            p = TransformPoint(box, p);
+            SphereDirInto(particlePos, trig, aim.x, aim.y, rec->ySquash);
+            particlePos *= rad;
+            out = particlePos * rec->velScale;
+            particlePos = TransformPoint(box, particlePos);
             CVec4 dir = CombineAxes(axes.x, up, axes.z, out);
-            out = Vec4Add(dir, *v * q1.z);
+            out = Vec4Add(dir, *groundVel * aim.z);
             CParticleRing *list = &streak->lists[1];
             CParticle *seg = &list->segs[list->next];
             if (!s_evenInside) {
@@ -307,18 +307,18 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
             }
             CVec4 vel;
             vel.v = out.v;
-            seg->pos[0] = p.x;
-            seg->pos[1] = p.y;
-            seg->pos[2] = p.z;
+            seg->pos[0] = particlePos.x;
+            seg->pos[1] = particlePos.y;
+            seg->pos[2] = particlePos.z;
             seg->time = time;
             float *velocity = seg->vel;     // must stay a pointer, as in Spawn 0x189D50
             velocity[0] = vel.x;
             velocity[1] = vel.y;
             velocity[2] = vel.z;
-            seg->spin = q2.z;
+            seg->spin = look.z;
             seg->halfLightRange = 0.0f;
-            seg->midLight = q2.x;
-            seg->size = q2.y;
+            seg->midLight = look.x;
+            seg->size = look.y;
             seg->opacity = 1.0f;
             list->lastTime = time;
             if (list->next == 0)
@@ -327,7 +327,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
         }
     }
 
-    // 1-4 sparks thrown up from the same point (q1: yaw, pitch, speed), each into a free slot or the one with the least life left
+    // 1-4 sparks thrown up from the same point (aim: yaw, pitch, speed), each into a free slot or the one with the least life left
     static float s_pitchLo = kPiRadians / 10.0f;        // 0x754B70 pi/10 (0x3B1DAC)
     static float s_pitchHi = kPiRadians * 2.0f / 5.0f;  // 0x754B6C 2pi/5 (0x3B1DA8)
     CRandom *sparkRng = FireRng(sys);
@@ -339,9 +339,9 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
     range1.base = lo3;
     range1.scale.v = _mm_sub_ps(hi3.v, lo3.v);
     for (unsigned k = 0; k < n; k++) {
-        q1 = RandPointInRange(FireRng(sys), &range1);
-        SphereDirInto(out, trig, q1.x, q1.y, 1.0f);
-        out *= q1.z;
+        aim = RandPointInRange(FireRng(sys), &range1);
+        SphereDirInto(out, trig, aim.x, aim.y, 1.0f);
+        out *= aim.z;
         float best = 3.40282347e+38f;   // FLT_MAX (0x3B172C)
         SSparkParticle *pick = 0;
         SSparkParticle *slot = sys->m_sparks;
@@ -362,7 +362,7 @@ void SFxCarRows::StartExplosionFire(SFxFireSys *sys, const CMatrix *place, CVec4
         pick->life = 1.0f;
         pick->dead = false;
     }
-    g_trackAudio.PlayExplosion(&m->row[3]);
+    g_trackAudio.PlayExplosion(&carMatrix->row[3]);
 }
 
 SFxFireSys g_fxFireSys;                                  // 0x0060E200

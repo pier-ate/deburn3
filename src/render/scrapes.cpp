@@ -270,13 +270,13 @@ struct SScrapeVertex
 static const float s_scrapeV[5] = { 0.0f, 0.25f, 0.5f, 0.75f, 1.0f };
 
 // ARGB from four float components, which must be passed by value; alpha is not masked.
-static __forceinline unsigned int PackScrapeColour(float a, float r, float g, float b)
+static __forceinline unsigned int PackScrapeColour(float alpha, float red, float green, float blue)
 {
-    unsigned int c = FloatToInt(a);
-    c = (c << 8) | (FloatToInt(r) & 0xff);
-    c = (c << 8) | (FloatToInt(g) & 0xff);
-    c = (c << 8) | (FloatToInt(b) & 0xff);
-    return c;
+    unsigned int packed = FloatToInt(alpha);
+    packed = (packed << 8) | (FloatToInt(red) & 0xff);
+    packed = (packed << 8) | (FloatToInt(green) & 0xff);
+    packed = (packed << 8) | (FloatToInt(blue) & 0xff);
+    return packed;
 }
 
 // HAND-ASM: the same a + (b - a) * t as core/vec4.h's Lerp, with the reference parameters named in the asm (as in the

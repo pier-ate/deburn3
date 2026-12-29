@@ -581,8 +581,8 @@ static __forceinline float MaxF3(float a, float b, float c)
     __asm movss r, xmm0
     return r;
 #else
-    float m = a > b ? a : b;
-    return m > c ? m : c;
+    float larger = a > b ? a : b;
+    return larger > c ? larger : c;
 #endif
 }
 
@@ -787,19 +787,19 @@ void CBoxCorners::Build(const CBoxBasis *box)
         movaps  [edi+0x70], xmm3
     }
 #else
-    __m128 c0 = box->origin.v;
-    __m128 c1 = _mm_add_ps(box->edge[2].v, c0);
-    __m128 c2 = _mm_add_ps(box->edge[0].v, c1);
-    __m128 c3 = _mm_add_ps(box->edge[0].v, c0);
-    corner[0].v = c0;
-    corner[1].v = c1;
-    corner[2].v = c2;
-    corner[3].v = c3;
-    __m128 e1 = box->edge[1].v;
-    corner[4].v = _mm_add_ps(c0, e1);
-    corner[5].v = _mm_add_ps(c1, e1);
-    corner[6].v = _mm_add_ps(c2, e1);
-    corner[7].v = _mm_add_ps(c3, e1);
+    __m128 base0 = box->origin.v;
+    __m128 base1 = _mm_add_ps(box->edge[2].v, base0);
+    __m128 base2 = _mm_add_ps(box->edge[0].v, base1);
+    __m128 base3 = _mm_add_ps(box->edge[0].v, base0);
+    corner[0].v = base0;
+    corner[1].v = base1;
+    corner[2].v = base2;
+    corner[3].v = base3;
+    __m128 edge1 = box->edge[1].v;
+    corner[4].v = _mm_add_ps(base0, edge1);
+    corner[5].v = _mm_add_ps(base1, edge1);
+    corner[6].v = _mm_add_ps(base2, edge1);
+    corner[7].v = _mm_add_ps(base3, edge1);
 #endif
 }
 
@@ -967,44 +967,44 @@ int CastSegmentFloatMeshNearest(const CMoveSegment *seg, const SFloatMesh *mesh,
 {
     float bestT = 3.402823466e+38f;
     const unsigned char *bestIndices = 0;
-    const unsigned char *p = mesh->m_indices;
+    const unsigned char *indices = mesh->m_indices;
     int stride = mesh->m_stride;
     const float *verts = mesh->m_verts;
-    const unsigned char *end = p + mesh->m_count * stride;
+    const unsigned char *end = indices + mesh->m_count * stride;
     int bestSecond;
     float bestU;
     float bestV;
     float t;
     float u;
     float v;
-    while (p < end) {
+    while (indices < end) {
         CVec4 tri2, tri0, tri1;
-        const float *v2 = verts + p[2] * 3;
-        SetVec3(&tri2, v2);
-        const float *v1 = verts + p[1] * 3;
-        SetVec3(&tri1, v1);
-        SetVec3(&tri0, verts + p[0] * 3);
+        const float *vert2 = verts + indices[2] * 3;
+        SetVec3(&tri2, vert2);
+        const float *vert1 = verts + indices[1] * 3;
+        SetVec3(&tri1, vert1);
+        SetVec3(&tri0, verts + indices[0] * 3);
         if (IntersectSegmentTriangle(&seg->from, &tri0, &tri1, &tri2, &t, &u, &v) && t < bestT) {
             bestT = t;
             bestU = u;
-            bestIndices = p;
+            bestIndices = indices;
             bestSecond = 0;
             bestV = v;
         }
-        if (p[3] < 0xFF) {
+        if (indices[3] < 0xFF) {
             CVec4 quad3, quad1, quad2;
-            SetVec3(&quad3, verts + p[3] * 3);
-            SetVec3(&quad1, v1);
-            SetVec3(&quad2, v2);
+            SetVec3(&quad3, verts + indices[3] * 3);
+            SetVec3(&quad1, vert1);
+            SetVec3(&quad2, vert2);
             if (IntersectSegmentTriangle(&seg->from, &quad2, &quad1, &quad3, &t, &u, &v) && t < bestT) {
                 bestT = t;
                 bestU = u;
-                bestIndices = p;
+                bestIndices = indices;
                 bestSecond = 1;
                 bestV = v;
             }
         }
-        p += stride;
+        indices += stride;
     }
     if (!bestIndices)
         return 0;

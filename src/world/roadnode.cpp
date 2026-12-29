@@ -218,11 +218,11 @@ void CRoadNode::UpdateLinks(bool scripted, int side, unsigned short offset, floa
 // FUNCTION: 0x001a5910
 __declspec(noinline) void CRoadNode::StartDueCars(int link, int side, unsigned short offset, float now)
 {
-    struct { int a, b; } key;           // must stay one 8-byte local
+    struct { int idLow, idHigh; } key;           // must stay one 8-byte local
     unsigned char paint;
-    struct { int a, b; } trailerId;
-    trailerId.a = 0;
-    trailerId.b = 0;
+    struct { int idLow, idHigh; } trailerId;
+    trailerId.idLow = 0;
+    trailerId.idHigh = 0;
     unsigned char trailerPaint = 0;
     unsigned char first, last;
     if (m_links->m_specialFlags & NODESPECIAL_VEHICLE) {
@@ -269,43 +269,43 @@ __declspec(noinline) void CRoadNode::StartDueCars(int link, int side, unsigned s
         }
         paint = 0;                  // must stay here, after the chain
     } else {
-        CSpawnEntry *e = PickSpawnEntry(type);
-        key.a = e->keyA;
-        key.b = e->keyB;
-        paint = e->PickColour();
+        CSpawnEntry *entry = PickSpawnEntry(type);
+        key.idLow = entry->keyA;
+        key.idHigh = entry->keyB;
+        paint = entry->PickColour();
     }
     // Only a big rig has a trailer.
     int trailerType;
     if (type == TRAFFICTYPE_BIG_RIG) {
         trailerType = TRAFFICTYPE_TRAILER;
-        CSpawnEntry *e = PickSpawnEntry(trailerType);
-        trailerId.a = e->keyA;
-        trailerId.b = e->keyB;
-        trailerPaint = e->PickColour();
+        CSpawnEntry *entry = PickSpawnEntry(trailerType);
+        trailerId.idLow = entry->keyA;
+        trailerId.idHigh = entry->keyB;
+        trailerPaint = entry->PickColour();
     } else {
         trailerType = 0;
     }
     float speedMph = *(float *)m_speeds[link];
     CTrafficPath *path = (m_links->path[link] == 0xFF) ? 0 : &g_trafficPaths[m_links->path[link]];
-    CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(type, key.a, key.b, trailerType, trailerId.a, trailerId.b, path, (float)pos,
-                                                   speedMph, *(float *)&m_flows[link][type], paint, trailerPaint, 0);
+    CB3TrafficVehicle *vehicle = g_trafficSystem.SpawnOnLink(type, key.idLow, key.idHigh, trailerType, trailerId.idLow,
+                                                   trailerId.idHigh, path, (float)pos, speedMph, *(float *)&m_flows[link][type], paint, trailerPaint, 0);
     // It gets the next set of gaps of the link's table.
-    if (d && !(d->m_flags & TRAFFICFLAG_SPECIAL)) {
-        CTrafficCar *route = d->m_route;
+    if (vehicle && !(vehicle->m_flags & TRAFFICFLAG_SPECIAL)) {
+        CTrafficCar *route = vehicle->m_route;
         unsigned char *out = &route->gapTableSlot;
-        CLaneLimits *t;
+        CLaneLimits *gaps;
         if (m_tables[link]->count <= 0) {
             *out = 0xFF;
-            t = 0;
+            gaps = 0;
         } else {
             *out = m_cursor[link];
             m_cursor[link]++;
             m_cursor[link] = m_cursor[link] % m_tables[link]->count;
             if (m_tables[link] == 0)
                 *out = 0xFF;
-            t = m_tables[link];
+            gaps = m_tables[link];
         }
-        d->m_route->gapTable = t;
+        vehicle->m_route->gapTable = gaps;
     }
 }
 
@@ -457,9 +457,9 @@ void CRoadNode::FillLinks(int markers, int numMarkers)
 // This form is fragile: the locals, their order and the products written in steps must stay.
 void CRoadNode::FillLink(int link, int pos, int point, int side, int markers, int numMarkers, bool mode)
 {
-    struct { int a, b; } trailerId;
-    trailerId.a = 0;
-    trailerId.b = 0;
+    struct { int idLow, idHigh; } trailerId;
+    trailerId.idLow = 0;
+    trailerId.idHigh = 0;
     unsigned char trailerPaint = 0;
     int index = m_links->path[link];
     CTrafficPath *path = index == 0xFF ? 0 : &g_trafficPaths[index];
@@ -475,14 +475,14 @@ void CRoadNode::FillLink(int link, int pos, int point, int side, int markers, in
     }
     float span;
     if (mode) {
-        unsigned char c = g_laneCars[path->laneBase + lo];
+        unsigned char carIndex = g_laneCars[path->laneBase + lo];
         int end;
         CTrafficCar *behind;                // must stay looked up in each arm
-        if (c == 0xFF) {
+        if (carIndex == 0xFF) {
             end = path->curve.m_table->count - 1;
             behind = GetTrafficCar(path->firstCar);
         } else {
-            CTrafficCar *car = &g_trafficCars[c];
+            CTrafficCar *car = &g_trafficCars[carIndex];
             end = (int)car->pathParam;
             behind = GetTrafficCar(car->carFollowing);
         }
@@ -510,11 +510,11 @@ void CRoadNode::FillLink(int link, int pos, int point, int side, int markers, in
     if (speed <= 0.0f)
         return;
     float minutes = span / speed * 0.016666668f;
-    float n = minutes * sum;
-    if (n < 0.5f)
+    float numCars = minutes * sum;
+    if (numCars < 0.5f)
         return;
-    float spacing = span / n;
-    int total = (int)(n + 0.5f);
+    float spacing = span / numCars;
+    int total = (int)(numCars + 0.5f);
     for (int i = 0; i < total; i++) {
         float step;
         if (!g_trafficTimedSections && !g_trafficScripted)
@@ -532,48 +532,48 @@ void CRoadNode::FillLink(int link, int pos, int point, int side, int markers, in
         if (!CanUse(link, side, (int)param))
             continue;
         int slot = PickKind(link, sum);
-        struct { int a, b; } key;       // must stay one 8-byte local
+        struct { int idLow, idHigh; } key;       // must stay one 8-byte local
         unsigned char paint;
         if (m_links->m_specialFlags & NODESPECIAL_VEHICLE) {
             *(unsigned __int64 *)&key = SpecialVehicleId();
             paint = 0;
         } else {
             CSpawnEntry *entry = PickSpawnEntry(slot);
-            key.a = entry->keyA;
-            key.b = entry->keyB;
+            key.idLow = entry->keyA;
+            key.idHigh = entry->keyB;
             paint = entry->PickColour();
         }
         int trailerType;
         if (slot == TRAFFICTYPE_BIG_RIG) {
             trailerType = TRAFFICTYPE_TRAILER;
             CSpawnEntry *trailerEntry = PickSpawnEntry(trailerType);
-            trailerId.a = trailerEntry->keyA;
-            trailerId.b = trailerEntry->keyB;
+            trailerId.idLow = trailerEntry->keyA;
+            trailerId.idHigh = trailerEntry->keyB;
             trailerPaint = trailerEntry->PickColour();
         } else {
             trailerType = 0;
         }
-        CB3TrafficVehicle *d = g_trafficSystem.SpawnOnLink(slot, key.a, key.b, trailerType, trailerId.a, trailerId.b, path, param,
-                                                       *(float *)m_speeds[link], m_flows[link][slot],
+        CB3TrafficVehicle *vehicle = g_trafficSystem.SpawnOnLink(slot, key.idLow, key.idHigh, trailerType, trailerId.idLow,
+                                                       trailerId.idHigh, path, param, *(float *)m_speeds[link], m_flows[link][slot],
                                                        paint, trailerPaint, 0);
-        if (!d)
+        if (!vehicle)
             return;
-        unsigned char *cursor = &d->m_route->gapTableSlot;
-        CLaneLimits *t;
+        unsigned char *cursor = &vehicle->m_route->gapTableSlot;
+        CLaneLimits *gaps;
         if (m_tables[link]->count <= 0) {
             *cursor = 0xFF;
-            t = 0;
+            gaps = 0;
         } else {
             *cursor = m_cursor[link];
             m_cursor[link]++;
             m_cursor[link] = m_cursor[link] % m_tables[link]->count;
             if (!m_tables[link])
                 *cursor = 0xFF;
-            t = m_tables[link];
+            gaps = m_tables[link];
         }
-        d->m_route->gapTable = t;
-        d->m_route->laneSpeed = *(float *)m_speeds[link];
-        CTrafficCar *car = d->m_route;
+        vehicle->m_route->gapTable = gaps;
+        vehicle->m_route->laneSpeed = *(float *)m_speeds[link];
+        CTrafficCar *car = vehicle->m_route;
         if (!car->gapTable && !g_trafficTimedSections && !g_trafficScripted) {
             float signedRand = (g_trafficRandom.Float() - 0.5f) * 2.0f;
             float jitter = signedRand * car->laneSpeed * 0.15f;
@@ -581,10 +581,10 @@ void CRoadNode::FillLink(int link, int pos, int point, int side, int markers, in
         }
         for (int k = 0; k < numMarkers; k++) {
             CVec4 diff;
-            diff.v = _mm_sub_ps((*(const CVec4 **)(markers + k * 0x10))->v, d->m_matrix.row[3].v);
+            diff.v = _mm_sub_ps((*(const CVec4 **)(markers + k * 0x10))->v, vehicle->m_matrix.row[3].v);
             diff.y = 0.0f;
             if (diff.Length() < 160.0f) {
-                d->Remove();
+                vehicle->Remove();
                 break;
             }
         }

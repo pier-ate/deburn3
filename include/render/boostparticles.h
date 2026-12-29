@@ -19,12 +19,13 @@ struct CBoostParticleLook
     float lastSize;                     // +0x40
     float gravity;                      // +0x44 bar heights per second squared; both looks have a negative one: the particles rise
 
-    CBoostParticleLook(float r0, float g0, float b0, float a0, float r1, float g1, float b1, float a1, float r2, float g2, float b2, float a2,
+    CBoostParticleLook(float firstR, float firstG, float firstB, float firstA, float middleR, float middleG, float middleB, float middleA,
+                       float lastR, float lastG, float lastB, float lastA,
                        float lifeTime, float peakShare, float size0, float size1, float size2, float fall)
     {
-        first.x = r0;  first.y = g0;  first.z = b0;  first.w = a0;
-        middle.x = r1; middle.y = g1; middle.z = b1; middle.w = a1;
-        last.x = r2;   last.y = g2;   last.z = b2;   last.w = a2;
+        first.x = firstR;  first.y = firstG;  first.z = firstB;  first.w = firstA;
+        middle.x = middleR; middle.y = middleG; middle.z = middleB; middle.w = middleA;
+        last.x = lastR;   last.y = lastG;   last.z = lastB;   last.w = lastA;
         life = lifeTime;
         peak = peakShare;
         firstSize = size0;

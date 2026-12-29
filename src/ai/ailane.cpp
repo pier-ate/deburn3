@@ -101,9 +101,9 @@ bool AILaneBackward(unsigned short i, CAILaneView *v, CVec4 *out);
 // All arms must use the same four locals a, b, c, d (their meaning differs per arm) and RoadCrossAdd for the sum.
 float CRoadSegView::GetFwdFrac(unsigned short idx, CWorldPos *ctx)
 {
-    const CAILaneLink *e = (const CAILaneLink *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
+    const CAILaneLink *links = (const CAILaneLink *)((CRoadSegNodes *)this)->m_index->m_idx + idx;
     const CVec4 *pts = (const CVec4 *)g_trackDataTables[4];
-    unsigned short ptA = e[0].m_a, ptB = e[0].m_b, ptC = e[1].m_a, ptD = e[1].m_b;
+    unsigned short ptA = links[0].m_a, ptB = links[0].m_b, ptC = links[1].m_a, ptD = links[1].m_b;
     CVec2 A, B, C, D, pos;
     A.x = pts[ptA].x; A.y = pts[ptA].z;
     B.x = pts[ptB].x; B.y = pts[ptB].z;
@@ -344,51 +344,51 @@ float __stdcall AILaneTotalWidth(unsigned short from, CRoadSeg *lane, unsigned s
 }
 
 // FUNCTION: 0x001744f0
-// The way forwards at right angles to a lane link's cross edge: (a - b) x up. A link whose two points are the same uses the next
+// The way forwards at right angles to a lane link's cross edge: (left - right) x up. A link whose two points are the same uses the next
 // one and returns false. Must stay: the links and the point table read again at each use, and the vector stored in each branch.
-bool AILaneForward(CAILaneView *v, unsigned short i, CVec4 *out)
+bool AILaneForward(CAILaneView *lane, unsigned short i, CVec4 *out)
 {
-    unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
-    if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_a].v,
-                              ((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_b].v);
-        __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
-        __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
-        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
-        out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    unsigned leftPoint = lane->m_track->m_points[i].m_a, rightPoint = lane->m_track->m_points[i].m_b;
+    if (leftPoint == rightPoint) {
+        __m128 across = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[lane->m_track->m_points[i + 1].m_a].v,
+                              ((const CVec4 *)g_trackDataTables[4])[lane->m_track->m_points[i + 1].m_b].v);
+        __m128 acrossYzx = _mm_shuffle_ps(across, across, 0xC9);
+        __m128 upZxy = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+        __m128 acrossZxy = _mm_shuffle_ps(acrossYzx, acrossYzx, 0xC9);
+        __m128 upYzx = _mm_shuffle_ps(upZxy, upZxy, 0xD2);
+        out->v = _mm_sub_ps(_mm_mul_ps(acrossYzx, upZxy), _mm_mul_ps(acrossZxy, upYzx));
         return false;
     }
-    __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[a].v, ((const CVec4 *)g_trackDataTables[4])[b].v);
-    __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
-    __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
-    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
-    out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    __m128 across = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[leftPoint].v, ((const CVec4 *)g_trackDataTables[4])[rightPoint].v);
+    __m128 acrossYzx = _mm_shuffle_ps(across, across, 0xC9);
+    __m128 upZxy = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+    __m128 acrossZxy = _mm_shuffle_ps(acrossYzx, acrossYzx, 0xC9);
+    __m128 upYzx = _mm_shuffle_ps(upZxy, upZxy, 0xD2);
+    out->v = _mm_sub_ps(_mm_mul_ps(acrossYzx, upZxy), _mm_mul_ps(acrossZxy, upYzx));
     return true;
 }
 
 // FUNCTION: 0x00174580
-// The opposite vector of AILaneForward: (b - a) x up, backwards.
-bool AILaneBackward(unsigned short i, CAILaneView *v, CVec4 *out)
+// The opposite vector of AILaneForward: (right - left) x up, backwards.
+bool AILaneBackward(unsigned short i, CAILaneView *lane, CVec4 *out)
 {
-    unsigned a = v->m_track->m_points[i].m_a, b = v->m_track->m_points[i].m_b;
-    if (a == b) {
-        __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_b].v,
-                              ((const CVec4 *)g_trackDataTables[4])[v->m_track->m_points[i + 1].m_a].v);
-        __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
-        __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
-        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
-        out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    unsigned leftPoint = lane->m_track->m_points[i].m_a, rightPoint = lane->m_track->m_points[i].m_b;
+    if (leftPoint == rightPoint) {
+        __m128 across = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[lane->m_track->m_points[i + 1].m_b].v,
+                              ((const CVec4 *)g_trackDataTables[4])[lane->m_track->m_points[i + 1].m_a].v);
+        __m128 acrossYzx = _mm_shuffle_ps(across, across, 0xC9);
+        __m128 upZxy = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+        __m128 acrossZxy = _mm_shuffle_ps(acrossYzx, acrossYzx, 0xC9);
+        __m128 upYzx = _mm_shuffle_ps(upZxy, upZxy, 0xD2);
+        out->v = _mm_sub_ps(_mm_mul_ps(acrossYzx, upZxy), _mm_mul_ps(acrossZxy, upYzx));
         return false;
     }
-    __m128 d = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[b].v, ((const CVec4 *)g_trackDataTables[4])[a].v);
-    __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
-    __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
-    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
-    out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    __m128 across = _mm_sub_ps(((const CVec4 *)g_trackDataTables[4])[rightPoint].v, ((const CVec4 *)g_trackDataTables[4])[leftPoint].v);
+    __m128 acrossYzx = _mm_shuffle_ps(across, across, 0xC9);
+    __m128 upZxy = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+    __m128 acrossZxy = _mm_shuffle_ps(acrossYzx, acrossYzx, 0xC9);
+    __m128 upYzx = _mm_shuffle_ps(upZxy, upZxy, 0xD2);
+    out->v = _mm_sub_ps(_mm_mul_ps(acrossYzx, upZxy), _mm_mul_ps(acrossZxy, upYzx));
     return true;
 }
 

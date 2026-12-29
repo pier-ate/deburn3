@@ -680,9 +680,9 @@ void UpdateCrashSteering(CVehicle *car)
 void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
 {
     static const float kPartBangVolume = 100.0f;    // 0x003A2928; must be declared in the function
-    CVehicle *c = car;
-    CInertiaView *body = &c->m_partBodies[part];
-    SCarPartModel *model = c->m_def->model;
+    CVehicle *vehicle = car;
+    CInertiaView *body = &vehicle->m_partBodies[part];
+    SCarPartModel *model = vehicle->m_def->model;
     int kind = model->partKind[part];
     const CVec4 &boxMax = model->partBox[part][0];
     const CVec4 &boxMin = model->partBox[part][1];
@@ -691,24 +691,24 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
     centre.v = TransformPoint(*body->Matrix(), mid).v;
     // The force, the velocity and the middle in the world must each be one variable that is turned or reused in place, and the
     // part's fields must be read through `body` every time.
-    CVec4 g = g_gravity4 * body->m_mass;
-    g.v = TransformDirection(c->m_invMatrix, g).v;
-    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), g));
+    CVec4 weight = g_gravity4 * body->m_mass;
+    weight.v = TransformDirection(vehicle->m_invMatrix, weight).v;
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), weight));
     CVec4 worldCentre;
-    worldCentre.v = TransformPoint(*c->m_matrix, centre).v;
+    worldCentre.v = TransformPoint(*vehicle->m_matrix, centre).v;
     CVec4 vel;
     vel.v = ((CPlayerCar *)car)->VelocityAt(&worldCentre).v;
-    vel.v = TransformDirection(c->m_invMatrix, vel).v;
-    CVec4 &pv = body->m_lastVelocity;
-    CVec4 f;                        // the previous velocity, then the force
-    f.v = pv.v;
-    pv.v = vel.v;
-    f = Vec4Sub(vel, f);
-    f = f * -(g_crashPartVelDamp * body->m_mass);
-    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), f));
+    vel.v = TransformDirection(vehicle->m_invMatrix, vel).v;
+    CVec4 &lastVel = body->m_lastVelocity;
+    CVec4 force;                        // the previous velocity, then the force
+    force.v = lastVel.v;
+    lastVel.v = vel.v;
+    force = Vec4Sub(vel, force);
+    force = force * -(g_crashPartVelDamp * body->m_mass);
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), force));
     float len = 0.0f - vel.Length();
-    f = vel * len * g_crashPartDrag;
-    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), f));
+    force = vel * len * g_crashPartDrag;
+    body->m_torque = Vec4Add(body->m_torque, Vec4Cross(Vec4Sub(centre, body->Matrix()->row[3]), force));
     {   // `axis` must be in a block of its own.
     CVec4 axis;                     // the hinge's axis row, from before the step
     if (kind == HINGE_X) {
@@ -738,79 +738,79 @@ void __stdcall UpdateHingedPart(CVehicle *car, int part, float dt)
     keep.v = body->Matrix()->row[3].v;
     bool clamped = false;
     // Measures the hinge angle and turns the part back to the limit it passed; must be written out for each kind.
-    CVec4 v;
-    CMatrix R;
+    CVec4 flatRow;
+    CMatrix turn;
     if (kind == HINGE_X) {
-        v.v = body->Matrix()->row[2].v;
-        v.x = 0.0f;
-        if (!(LengthSq(v) < kVec4ZeroLenSq)) {
-            float a = SignedAngleAbout(&v, &kPartAxisZ, &kPartAxisX);
-            if (a > 180.0f)
-                a -= 360.0f;
-            if (a > hi) {
-                R = CMatrix::Rotation(kPartAxisX, a - hi);
-                *body->Matrix() = *body->Matrix() * R;
+        flatRow.v = body->Matrix()->row[2].v;
+        flatRow.x = 0.0f;
+        if (!(LengthSq(flatRow) < kVec4ZeroLenSq)) {
+            float angle = SignedAngleAbout(&flatRow, &kPartAxisZ, &kPartAxisX);
+            if (angle > 180.0f)
+                angle -= 360.0f;
+            if (angle > hi) {
+                turn = CMatrix::Rotation(kPartAxisX, angle - hi);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
-            } else if (lo > a) {
-                R = CMatrix::Rotation(kPartAxisX, a - lo);
-                *body->Matrix() = *body->Matrix() * R;
+            } else if (lo > angle) {
+                turn = CMatrix::Rotation(kPartAxisX, angle - lo);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
             }
         }
     } else if (kind == HINGE_Y) {
-        v.v = body->Matrix()->row[2].v;
-        v.y = 0.0f;
-        if (!IsNearZero(v)) {
-            float a = SignedAngleAbout(&v, &kPartAxisZ, &kPartAxisY);
-            if (a > 180.0f)
-                a -= 360.0f;
-            if (a > hi) {
-                R = CMatrix::Rotation(kPartAxisY, a - hi);
-                *body->Matrix() = *body->Matrix() * R;
+        flatRow.v = body->Matrix()->row[2].v;
+        flatRow.y = 0.0f;
+        if (!IsNearZero(flatRow)) {
+            float angle = SignedAngleAbout(&flatRow, &kPartAxisZ, &kPartAxisY);
+            if (angle > 180.0f)
+                angle -= 360.0f;
+            if (angle > hi) {
+                turn = CMatrix::Rotation(kPartAxisY, angle - hi);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
-            } else if (lo > a) {
-                R = CMatrix::Rotation(kPartAxisY, a - lo);
-                *body->Matrix() = *body->Matrix() * R;
+            } else if (lo > angle) {
+                turn = CMatrix::Rotation(kPartAxisY, angle - lo);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
             }
         }
     } else {
-        v.v = body->Matrix()->row[0].v;
-        v.y = 0.0f;
-        if (!IsNearZero(v)) {
-            float a = SignedAngleAbout(&body->Matrix()->row[0], &v, &body->Matrix()->row[2]);
-            if (a > 180.0f)
-                a -= 360.0f;
-            if (a > hi) {
-                R = CMatrix::Rotation(body->Matrix()->row[2], a - hi);
-                *body->Matrix() = *body->Matrix() * R;
+        flatRow.v = body->Matrix()->row[0].v;
+        flatRow.y = 0.0f;
+        if (!IsNearZero(flatRow)) {
+            float angle = SignedAngleAbout(&body->Matrix()->row[0], &flatRow, &body->Matrix()->row[2]);
+            if (angle > 180.0f)
+                angle -= 360.0f;
+            if (angle > hi) {
+                turn = CMatrix::Rotation(body->Matrix()->row[2], angle - hi);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
-            } else if (lo > a) {
-                R = CMatrix::Rotation(body->Matrix()->row[2], a - lo);
-                *body->Matrix() = *body->Matrix() * R;
+            } else if (lo > angle) {
+                turn = CMatrix::Rotation(body->Matrix()->row[2], angle - lo);
+                *body->Matrix() = *body->Matrix() * turn;
                 clamped = true;
             }
         }
     }
     body->Matrix()->row[3] = keep;
     if (kind == HINGE_X) {
-        CMatrix m = MakeBasisCall(axis, body->Matrix()->row[1]);
-        m.row[3] = body->Matrix()->row[3];
-        CMatrix mc = m;            // must be copied twice, here and below
-        *body->Matrix() = mc;
+        CMatrix basis = MakeBasisCall(axis, body->Matrix()->row[1]);
+        basis.row[3] = body->Matrix()->row[3];
+        CMatrix basisCopy = basis;            // must be copied twice, here and below
+        *body->Matrix() = basisCopy;
     } else if (kind == HINGE_Y) {
         CMatrix *pm = body->Matrix();
         CMatrix *dst = body->Matrix();    // must be read again, not taken from pm
         *dst = MakeMatrix(axis, pm->row[3], pm->row[2]);
     } else {
-        CMatrix m = LookBasisCall(axis, body->Matrix()->row[1]);
-        m.row[3] = body->Matrix()->row[3];
-        CMatrix mc = m;
-        *body->Matrix() = mc;
+        CMatrix basis = LookBasisCall(axis, body->Matrix()->row[1]);
+        basis.row[3] = body->Matrix()->row[3];
+        CMatrix basisCopy = basis;
+        *body->Matrix() = basisCopy;
     }
     if (clamped) {
         mom *= 0.0f - g_crashPartBounce;
-        if (c->m_driverKind == DRIVERKIND_LOCAL)
+        if (vehicle->m_driverKind == DRIVERKIND_LOCAL)
             PartBangSound(&body->Matrix()->row[3], kPartBangVolume);
     }
     }

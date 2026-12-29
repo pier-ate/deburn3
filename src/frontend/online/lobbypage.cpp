@@ -1895,14 +1895,14 @@ inline void CB3OnlineLobbyPage::SetPlayerCar(int row, CgsID id, int colour)
     }
 }
 
-static inline CVec4 OnlineColour(float r, float g, float b, float a)
+static inline CVec4 OnlineColour(float red, float green, float blue, float alpha)
 {
-    CVec4 c;
-    c.x = r;
-    c.y = g;
-    c.z = b;
-    c.w = a;
-    return c;
+    CVec4 colour;
+    colour.x = red;
+    colour.y = green;
+    colour.z = blue;
+    colour.w = alpha;
+    return colour;
 }
 
 #pragma inline_depth(0)

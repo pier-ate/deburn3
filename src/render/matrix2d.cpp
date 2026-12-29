@@ -20,19 +20,19 @@ const float krMatrixQuarter = 0.25f;
 inline float UnplacedConstants95(float r) { return r * krMatrixQuarter; }
 
 // FUNCTION: 0x00048090
-// dst[i] = src[i] * m, with the translation. Must stay: the products as named locals, `r.x + a.x` but `b.x + r.x`, the order
+// dst[i] = src[i] * m, with the translation. Must stay: the products as named locals, `sum.x + partX.x` but `partY.x + sum.x`, the order
 // of the parameters, and `extern inline`: the callers then assume that it changes every XMM register, as in the game.
 extern inline __declspec(noinline) void TransformPoints(CVec2 *dst, const CVec2 *src, const CMatrix2D &m, int count)
 {
     for (int i = 0; i < count; i++) {
-        const CVec2 &p = src[i];
-        CVec2 r = m.t;
-        CVec2 a = m.x * p.x;
-        r.x = r.x + a.x;
-        r.y = r.y + a.y;
-        CVec2 b = m.y * p.y;
-        r.x = b.x + r.x;
-        r.y = b.y + r.y;
-        dst[i] = r;
+        const CVec2 &point = src[i];
+        CVec2 sum = m.t;
+        CVec2 partX = m.x * point.x;
+        sum.x = sum.x + partX.x;
+        sum.y = sum.y + partX.y;
+        CVec2 partY = m.y * point.y;
+        sum.x = partY.x + sum.x;
+        sum.y = partY.y + sum.y;
+        dst[i] = sum;
     }
 }

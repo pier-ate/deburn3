@@ -111,22 +111,22 @@ static __forceinline __m128 NormFastV(__m128 a)
 #include "render/viewrender.h"
 
 // FUNCTION: 0x0010c3b0
-// Angle in degrees from a to b about axis (0..360). Must be `extern inline`, and the cross product must be written out.
-extern inline __declspec(noinline) float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
+// Angle in degrees from `from` to `to` about axis (0..360). Must be `extern inline`, and the cross product must be written out.
+extern inline __declspec(noinline) float SignedAngleAbout(const CVec4 *from, const CVec4 *to, const CVec4 *axis)
 {
-    __m128 va = a->v;
-    __m128 vb = b->v;
-    CVec4 na, nb;
-    na.v = NormFastV(va);
-    nb.v = NormFastV(vb);
-    float c = ClampedDotR(na, nb);
-    float angle = (PI / 2 - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
-    __m128 a1 = _mm_shuffle_ps(na.v, na.v, 0xC9);
-    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-    __m128 b1 = _mm_shuffle_ps(nb.v, nb.v, 0xD2);
-    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    __m128 fromRaw = from->v;
+    __m128 toRaw = to->v;
+    CVec4 fromUnit, toUnit;
+    fromUnit.v = NormFastV(fromRaw);
+    toUnit.v = NormFastV(toRaw);
+    float cosAngle = ClampedDotR(fromUnit, toUnit);
+    float angle = (PI / 2 - ATan2(cosAngle, Sqrt(1.0f - cosAngle * cosAngle))) * RAD_TO_DEG;
+    __m128 fromYzx = _mm_shuffle_ps(fromUnit.v, fromUnit.v, 0xC9);
+    __m128 fromZxy = _mm_shuffle_ps(fromYzx, fromYzx, 0xC9);
+    __m128 toZxy = _mm_shuffle_ps(toUnit.v, toUnit.v, 0xD2);
+    __m128 toYzx = _mm_shuffle_ps(toZxy, toZxy, 0xD2);
     CVec4 cross;
-    cross.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    cross.v = _mm_sub_ps(_mm_mul_ps(fromYzx, toZxy), _mm_mul_ps(fromZxy, toYzx));
     if (cross.Dot(*axis) < 0.0f)
         return 360.0f - angle;
     return angle;
@@ -443,30 +443,30 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
     static float g_flowTune[4] = { 40.0f, 1.0f, 0.5f, 10.0f };
     if (car->m_isTrailer)
         return;
-    CMatrix *m = car->m_matrix;
+    CMatrix *matrix = car->m_matrix;
     CPoolCar *target = mark->target;    // the car of a racer, or 0
     if (target && car->m_crashSteering == 1) {
-        CVec4 d = FlowPredict(target, 1.0f);
-        d -= m->row[3];
-        float dist = FlowDot(&m->row[2], d);
-        float angle = SignedAngleAbout(&d, &m->row[2], &m->row[1]);
+        CVec4 toTarget = FlowPredict(target, 1.0f);
+        toTarget -= matrix->row[3];
+        float dist = FlowDot(&matrix->row[2], toTarget);
+        float angle = SignedAngleAbout(&toTarget, &matrix->row[2], &matrix->row[1]);
         if (angle > 180.0f)
             angle -= 360.0f;
-        float a = (rng->Float() - 0.5f) * 10.0f + angle;
+        float aimAngle = (rng->Float() - 0.5f) * 10.0f + angle;
         float newSteer;
         float maxSteer = g_flowTune[3];         // must be a local
-        CONV_EXPOSE(a);                         // ONLY-MATCHING: `a` must be read again for each test
+        CONV_EXPOSE(aimAngle);                         // ONLY-MATCHING: must be read again for each test
         if (dist < 15.0f) {                     // its last step with this target: it steers the other way
-            if (a > 0.0f && car->m_steerAngle < maxSteer)
+            if (aimAngle > 0.0f && car->m_steerAngle < maxSteer)
                 newSteer = car->m_steerAngle + g_flowTune[1];
-            else if (a < 0.0f && 0.0f - maxSteer < car->m_steerAngle)
+            else if (aimAngle < 0.0f && 0.0f - maxSteer < car->m_steerAngle)
                 newSteer = car->m_steerAngle - g_flowTune[1];
             else
                 newSteer = car->m_steerAngle * krSteerDamping;
-        } else if (Abs(a) > 10.0f) {
-            if (a > 0.0f && 0.0f - maxSteer < car->m_steerAngle)
+        } else if (Abs(aimAngle) > 10.0f) {
+            if (aimAngle > 0.0f && 0.0f - maxSteer < car->m_steerAngle)
                 newSteer = car->m_steerAngle - g_flowTune[2];
-            else if (a < 0.0f && car->m_steerAngle < maxSteer)
+            else if (aimAngle < 0.0f && car->m_steerAngle < maxSteer)
                 newSteer = car->m_steerAngle + g_flowTune[2];
             else
                 newSteer = car->m_steerAngle * krSteerDamping;
@@ -481,9 +481,9 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
             float gain = g_flowTune[0] - speed;
             if (share * 0.5f < gain)
                 gain = share * 0.5f;
-            CVec4 v = car->m_direction;
-            v = v * (gain + speed);
-            ((CVehicle *)car)->SetVelocity(v);
+            CVec4 newVelocity = car->m_direction;
+            newVelocity = newVelocity * (gain + speed);
+            ((CVehicle *)car)->SetVelocity(newVelocity);
         }
         if (mark->thrown)
             return;
@@ -492,25 +492,25 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
                 return;
             car->m_crashSteering = 0;
             mark->target = 0;
-            float r1 = rng->Float() - 0.5f;
-            float r2 = rng->Float();
-            float f = r2 * 0.4f;
-            if (r1 < 0.0f)
-                f = f * -1.0f;
-            ((CSlotCar *)car->m_towPartner)->FireAirRamWithDirection(RAM_REAR_QUIET, f, car->m_towPartner->m_matrix);
+            float sideRoll = rng->Float() - 0.5f;
+            float strengthRoll = rng->Float();
+            float strength = strengthRoll * 0.4f;
+            if (sideRoll < 0.0f)
+                strength = strength * -1.0f;
+            ((CSlotCar *)car->m_towPartner)->FireAirRamWithDirection(RAM_REAR_QUIET, strength, car->m_towPartner->m_matrix);
             mark->thrown = true;
             mark->rolled = true;
             return;
         }
-        if (!(Abs(a) > 75.0f) && !(dist < 15.0f))
+        if (!(Abs(aimAngle) > 75.0f) && !(dist < 15.0f))
             return;
         car->m_crashSteering = 0;
         mark->target = 0;
-        float f = rng->Float();
-        f = f * 0.25f;                          // must be its own statement
+        float strength = rng->Float();
+        strength = strength * 0.25f;                          // must be its own statement
         if (car->m_steerAngle > 0.0f)
-            f = f * -1.0f;
-        ((CSlotCar *)car)->FireAirRamWithDirection(RAM_REAR_QUIET, f, car->m_matrix);
+            strength = strength * -1.0f;
+        ((CSlotCar *)car)->FireAirRamWithDirection(RAM_REAR_QUIET, strength, car->m_matrix);
         mark->thrown = true;
         return;
     }
@@ -527,9 +527,9 @@ void __stdcall UpdateCrashingTraffic(CPoolCar *car, SCrashedTrafficMark *mark, C
     mark->slideTime = timer;
     if (!mark->rolled && timer > 0.5f) {
         CVec4 velocity(car->Velocity().v);
-        float sideways = Abs(m->row[0].Dot(velocity));
+        float sideways = Abs(matrix->row[0].Dot(velocity));
         if (sideways > 5.0f) {
-            float angle = SignedAngleAbout(&velocity, &m->row[2], &m->row[1]);
+            float angle = SignedAngleAbout(&velocity, &matrix->row[2], &matrix->row[1]);
             if (angle > 180.0f)
                 angle -= 360.0f;
             float amp = ClampF(sideways * 0.05f, 0.4f, 1.0f);
@@ -668,13 +668,13 @@ usePlayerSlot:
 // modes, 17 s in those on a split screen; 7 s and 15 s for a network player), and the player's camera manager is told.
 void CSlotCar::StartRaceCarCrashing(CB3CrashActionDirector *table, const CSlotContact *contactPair, int slot, const CRaceResult *crashInfo)
 {
-    CVehicle *c = (CVehicle *)this;
-    if (c->m_crashed || slot == -1)
+    CVehicle *car = (CVehicle *)this;
+    if (car->m_crashed || slot == -1)
         return;
     bool crashMode = g_game.IsCrashMode();
-    CRacer *racer = c->m_racer;
-    g_session->mode->OnCrashStart(c, crashInfo);
-    ((CBodySlots *)c)->StartCrashing(slot, (int)crashInfo);
+    CRacer *racer = car->m_racer;
+    g_session->mode->OnCrashStart(car, crashInfo);
+    ((CBodySlots *)car)->StartCrashing(slot, (int)crashInfo);
     SCrashRecord *rec = &table->slots[slot];
     rec->kind = CRASHKIND_NONE;
     if (racer->progress.slot != slot) {
@@ -687,60 +687,60 @@ void CSlotCar::StartRaceCarCrashing(CB3CrashActionDirector *table, const CSlotCo
     if (table->slots[slot].time > kZero)        // must not be rec->time
         return;
     table->m_crashStreamHeld = false;
-    CRacer *r2 = c->m_racer;
-    bool player = r2 && r2->progress.kind == RACERKIND_PLAYER;
-    float b;        // the kick strength (must be one variable); unset if the quadrant is out of range, in the original too
+    CRacer *carRacer = car->m_racer;
+    bool player = carRacer && carRacer->progress.kind == RACERKIND_PLAYER;
+    float strength;        // the kick strength (must be one variable); unset if the quadrant is out of range, in the original too
     const CSlotContact *pair = contactPair;
     if (pair) {
-        CMatrix *m = c->m_matrix;
-        const CVec4 *fwd = &m->row[2];
-        CMatrix *mb;
+        CMatrix *matrix = car->m_matrix;
+        const CVec4 *fwd = &matrix->row[2];
+        CMatrix *otherMatrix;
         const CVec4 *fwdB;
         const CVec4 *boxB;
         int flags;
         // TransformPoint and CVec4::operator= (0x116A0) must both stay calls here: that is what the pragmas are for.
-        CVec4 la;           // the contact point in this car's space
+        CVec4 hitOwn;           // the contact point in this car's space
         {
             CMatrix inv;
-            inv = *m;
+            inv = *matrix;
             InvertRigid(&inv);
 #pragma inline_depth(0)
-            la = TransformPoint(inv, pair->point);
+            hitOwn = TransformPoint(inv, pair->point);
 #pragma inline_depth()
         }
-        {   // this block must end at the last use of lb
-            CVec4 lb;       // the contact point in the other car's space
-            mb = (CMatrix *)pair->b->model;
-            fwdB = &mb->row[2];
+        {   // this block must end at the last use of hitOther
+            CVec4 hitOther;       // the contact point in the other car's space
+            otherMatrix = (CMatrix *)pair->b->model;
+            fwdB = &otherMatrix->row[2];
             {
                 CMatrix inv;
-                inv = *mb;
+                inv = *otherMatrix;
                 InvertRigid(&inv);
 #pragma inline_depth(0)
-                lb = TransformPoint(inv, pair->point);
+                hitOther = TransformPoint(inv, pair->point);
 #pragma inline_depth()
             }
             boxB = pair->b->box;
-            FindBoxSide(&la, contactPair->a->box, &rec->sideA, &rec->cornerA);
-            FindBoxSide(&lb, boxB, &rec->sideB, &rec->cornerB);
+            FindBoxSide(&hitOwn, contactPair->a->box, &rec->sideA, &rec->cornerA);
+            FindBoxSide(&hitOther, boxB, &rec->sideB, &rec->cornerB);
             rec->side = false;
-            if (la.z > 0.0f) {
+            if (hitOwn.z > 0.0f) {
                 float ang = AngleBetween(fwd, fwdB);
                 if (ang > 45.0f && 135.0f > ang)
                     rec->side = true;
             }
-            if (c->m_speed * 2.2369363f > krFastCrashMph)       // m/s to mph, here and below
+            if (car->m_speed * 2.2369363f > krFastCrashMph)       // m/s to mph, here and below
                 rec->fast = true;
             else
                 rec->fast = false;
             flags = RAM_LEFT;
-            if (!(la.x > 0.0f))
+            if (!(hitOwn.x > 0.0f))
                 flags = RAM_RIGHT;
             const CEntitySlot *other = contactPair->b;
-            char ty = other->type;
-            if (ty == SLOTTYPE_WRECK)
+            char slotType = other->type;
+            if (slotType == SLOTTYPE_WRECK)
                 rec->otherType = ((const CPoolCar *)other->obj)->m_type;
-            else if (ty == SLOTTYPE_TRAFFIC)
+            else if (slotType == SLOTTYPE_TRAFFIC)
                 rec->otherType = ((const CB3TrafficVehicle *)other->obj)->m_type;
             else
                 rec->otherType = TRAFFICTYPE_CAR;
@@ -750,77 +750,78 @@ void CSlotCar::StartRaceCarCrashing(CB3CrashActionDirector *table, const CSlotCo
                 rec->hard = true;
             else
                 rec->hard = false;
-            if (la.z > 0.0f) {
-                if (lb.z > 0.0f)
+            if (hitOwn.z > 0.0f) {
+                if (hitOther.z > 0.0f)
                     rec->ends = ENDS_NOSE_TO_NOSE;
                 else
                     rec->ends = ENDS_NOSE_TO_TAIL;
             } else {
-                if (lb.z > 0.0f)
+                if (hitOther.z > 0.0f)
                     rec->ends = ENDS_TAIL_TO_NOSE;
                 else
                     rec->ends = ENDS_TAIL_TO_TAIL;
             }
         }
-        CB3CrashActionDirector *t = table;
-        CRandomGen *rng = (CRandomGen *)&t->m_rng;      // Next is a method of this class only
-        if (DebugCrashEffect(flags, boxB, t, (CCarView *)c, mb))
+        CB3CrashActionDirector *director = table;
+        CRandomGen *rng = (CRandomGen *)&director->m_rng;      // Next is a method of this class only
+        if (DebugCrashEffect(flags, boxB, director, (CCarView *)car, otherMatrix))
             goto tail;
-        if (player && 120.0f > c->m_speed * 2.2369363f && (rng->Next() & 3) == 0)
+        if (player && 120.0f > car->m_speed * 2.2369363f && (rng->Next() & 3) == 0)
             goto tail;
         {
-            CVec4 v = ((const CCrashProp *)c)->GetDirection();
+            CVec4 travelDir = ((const CCrashProp *)car)->GetDirection();
             if (HitSideOfHeavy(rec)) {
-                b = t->m_ramBackCorner;
-                ((CCarView *)c)->FireAirRam(flags | RAM_REAR, b, 0);
-                FireAirRamWithDirection(RAM_LIFT, b, &c->m_matrix->row[1]);
+                strength = director->m_ramBackCorner;
+                ((CCarView *)car)->FireAirRam(flags | RAM_REAR, strength, 0);
+                FireAirRamWithDirection(RAM_LIFT, strength, &car->m_matrix->row[1]);
                 rec->kind = CRASHKIND_HEAVY_SIDE;
                 goto tail;
             }
             // Below 50 m/s and driving straight ahead, one time in five: a kick up at the rear. Always the rear: the car drives
             // forwards here.
-            if (50.0f > c->m_speed && (unsigned)rng->Next() % 5 == 0 && fwd->Dot(v) > 0.9f) {
-                flags = 0.0f > fwd->Dot(v) ? RAM_FRONT : RAM_REAR;
-                float s = t->m_rng.Float();
-                b = ClampF(s + s, 1.0f, krMaxRamScale);
-                ((CCarView *)c)->FireAirRam(flags, b, 0);
+            if (50.0f > car->m_speed && (unsigned)rng->Next() % 5 == 0 && fwd->Dot(travelDir) > 0.9f) {
+                flags = 0.0f > fwd->Dot(travelDir) ? RAM_FRONT : RAM_REAR;
+                float roll = director->m_rng.Float();
+                strength = ClampF(roll + roll, 1.0f, krMaxRamScale);
+                ((CCarView *)car)->FireAirRam(flags, strength, 0);
                 goto tail;
             }
         }
         if (rec->fast && (unsigned)rng->Next() % 5 == 0) {
             // The other car as a ramp, as in DebugCrashEffect.
-            CVec4 q;
+            CVec4 rampSize;
             float dx = boxB[0].x - boxB[1].x;
             float dy = boxB[0].y - boxB[1].y;
-            q.y = dy;
-            q.x = dx;
-            q.z = dx;
-            CVec4 p;
-            p.x = 0.0f;
-            p.y = 0.0f;
-            p.z = boxB[0].x;
+            rampSize.y = dy;
+            rampSize.x = dx;
+            rampSize.z = dx;
+            CVec4 rampPlace;
+            rampPlace.x = 0.0f;
+            rampPlace.y = 0.0f;
+            rampPlace.z = boxB[0].x;
 #pragma inline_depth(0)
-            p = TransformPoint(*mb, p);
+            rampPlace = TransformPoint(*otherMatrix, rampPlace);
 #pragma inline_depth()
-            ((CCarView *)c)->ApplyRamp(&q, &p, fwdB);
+            ((CCarView *)car)->ApplyRamp(&rampSize, &rampPlace, fwdB);
             rec->kind = CRASHKIND_RAMP;
             goto tail;
         }
         if (BothHitAtCorners(rec)) {
-            b = t->m_ramSide;
-            ((CCarView *)c)->FireAirRam(flags, b, 0);
-            FireAirRamWithDirection(RAM_LIFT, b, &c->m_matrix->row[1]);
+            strength = director->m_ramSide;
+            ((CCarView *)car)->FireAirRam(flags, strength, 0);
+            FireAirRamWithDirection(RAM_LIFT, strength, &car->m_matrix->row[1]);
             rec->kind = CRASHKIND_CORNERS;
             goto tail;
         }
+        // The usual push: to a side or along the car, by which ends of the two cars met.
         switch (rec->ends) {
         case ENDS_NOSE_TO_NOSE:
         case ENDS_TAIL_TO_TAIL:
             if (!rec->hard && (rng->Next() & 1)) {
-                b = t->m_ramSide;
+                strength = director->m_ramSide;
                 rec->kind = CRASHKIND_SAME_ENDS_SIDE;
             } else {
-                b = t->m_ramFrontCorner;
+                strength = director->m_ramFrontCorner;
                 if (rec->fast) {
                     flags |= RAM_REAR;
                     rec->kind = CRASHKIND_SAME_ENDS_FAST;
@@ -832,37 +833,37 @@ void CSlotCar::StartRaceCarCrashing(CB3CrashActionDirector *table, const CSlotCo
             break;
         case ENDS_NOSE_TO_TAIL:
             if (!rec->hard && (rng->Next() & 1)) {
-                b = t->m_ramFrontCorner;
+                strength = director->m_ramFrontCorner;
                 flags |= RAM_FRONT;
                 rec->kind = CRASHKIND_NOSE_TAIL_FRONT;
             } else if (rec->fast) {
-                b = t->m_ramFrontCorner;
+                strength = director->m_ramFrontCorner;
                 flags |= RAM_FRONT;
                 rec->kind = CRASHKIND_NOSE_TAIL_FAST;
             } else {
-                b = t->m_ramBackCorner;
+                strength = director->m_ramBackCorner;
                 flags |= RAM_REAR;
                 rec->kind = CRASHKIND_NOSE_TAIL;
             }
             break;
         case ENDS_TAIL_TO_NOSE:
-            b = t->m_ramBackCorner;
+            strength = director->m_ramBackCorner;
             flags |= RAM_REAR;
             rec->kind = CRASHKIND_TAIL_NOSE;
             break;
         }
-        if (100.0f > c->m_speed * 2.2369363f)
-            b = t->m_ramLowSpeed * b;
-        ((CCarView *)c)->FireAirRam(flags, b, 0);
-        FireAirRamWithDirection(RAM_LIFT, b, &c->m_matrix->row[1]);
+        if (100.0f > car->m_speed * 2.2369363f)
+            strength = director->m_ramLowSpeed * strength;
+        ((CCarView *)car)->FireAirRam(flags, strength, 0);
+        FireAirRamWithDirection(RAM_LIFT, strength, &car->m_matrix->row[1]);
     } else {
-        CCrashState st;
-        ((const CCrashState *)&c->m_contactPoint)->CopyTo(&st);
-        CMatrix *m = c->m_matrix;
-        if (-0.70710677f > st.normal.Dot(m->row[2])) {
-            b = table->m_ramWorld;
-            FireAirRamWithDirection(RAM_REAR, b, &m->row[1]);
-            FireAirRamWithDirection(RAM_LIFT, b, &c->m_matrix->row[1]);
+        CCrashState contact;
+        ((const CCrashState *)&car->m_contactPoint)->CopyTo(&contact);
+        CMatrix *matrix = car->m_matrix;
+        if (-0.70710677f > contact.normal.Dot(matrix->row[2])) {
+            strength = table->m_ramWorld;
+            FireAirRamWithDirection(RAM_REAR, strength, &matrix->row[1]);
+            FireAirRamWithDirection(RAM_LIFT, strength, &car->m_matrix->row[1]);
         }
         rec->kind = CRASHKIND_NO_CAR;
     }
@@ -875,12 +876,12 @@ tail:
         rec->rolled = 0;
         rec->addedTime = 2.0f;                  // no more is added to it here
     } else {
-        float tm;
+        float crashTime;
         if (crashMode)
-            tm = g_game.IsSplitScreen() ? krSplitScreenCrashTime : krCrashModeTime;
+            crashTime = g_game.IsSplitScreen() ? krSplitScreenCrashTime : krCrashModeTime;
         else
-            tm = krRaceCrashTime;
-        rec->time = tm;
+            crashTime = krRaceCrashTime;
+        rec->time = crashTime;
         rec->f2c = krBombShare;
         rec->slideTime = 0.0f;
         rec->spun = 0;

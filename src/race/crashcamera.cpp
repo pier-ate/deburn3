@@ -149,33 +149,33 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
     float minAlong = 3.402823466e+38f;
     float maxAlong = 0.0f;
     for (int i = 0; i < rec->m_numEntries; i++) {
-        CB3ChildBody *e = &rec->m_entries[i];
-        if (e->m_dead)
+        CB3ChildBody *entry = &rec->m_entries[i];
+        if (entry->m_dead)
             continue;
-        CVec4 p;
-        p.v = e->m_car->m_matrix->row[3].v;
+        CVec4 carPos;
+        carPos.v = entry->m_car->m_matrix->row[3].v;
         float run = 0.0f;
         float bestAlong = 3.402823466e+38f;
         float bestDist = 3.402823466e+38f;
         for (int n = 0; n < path->m_count - 1; n++) {
             const CFlowPathNodeV *seg = &path->m_nodes[n];
-            CVec4 d = Vec4Sub(seg[1].m_pos, seg->m_pos);
-            CVec4 w = Vec4Sub(p, seg->m_pos);
-            d.Normalise();
-            float t = ClampF(d.Dot(w), 0.0f, seg->m_len);
-            CVec4 proj = d * t;
-            CVec4 q = Vec4Sub(w, proj);
-            float dist = q.Length();
-            if (proj.y - w.y > kTen)
+            CVec4 segDir = Vec4Sub(seg[1].m_pos, seg->m_pos);
+            CVec4 toCar = Vec4Sub(carPos, seg->m_pos);
+            segDir.Normalise();
+            float alongSeg = ClampF(segDir.Dot(toCar), 0.0f, seg->m_len);
+            CVec4 proj = segDir * alongSeg;
+            CVec4 offPath = Vec4Sub(toCar, proj);
+            float dist = offPath.Length();
+            if (proj.y - toCar.y > kTen)
                 dist += kTen;
             if (dist < bestDist) {
                 bestDist = dist;
-                bestAlong = t + run;
+                bestAlong = alongSeg + run;
             }
             run += seg->m_len;
         }
-        e->m_pathDist = bestDist;
-        e->m_pathAlong = bestAlong;
+        entry->m_pathDist = bestDist;
+        entry->m_pathAlong = bestAlong;
         if (bestAlong < minAlong)
             minAlong = bestAlong;
         if (maxAlong < bestAlong)

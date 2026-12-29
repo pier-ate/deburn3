@@ -234,12 +234,12 @@ inline CVec4 Vec4Sub(const CVec4 &a, const CVec4 &b)
 // 0x000328F0: a x b with SSE shuffles, a.yzx * b.zxy - a.zxy * b.yzx (w = 0).
 inline CVec4 Vec4Cross(const CVec4 &a, const CVec4 &b)
 {
-    __m128 a1 = _mm_shuffle_ps(a.v, a.v, 0xC9);
-    __m128 b1 = _mm_shuffle_ps(b.v, b.v, 0xD2);
-    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
-    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    __m128 aYzx = _mm_shuffle_ps(a.v, a.v, 0xC9);
+    __m128 bZxy = _mm_shuffle_ps(b.v, b.v, 0xD2);
+    __m128 aZxy = _mm_shuffle_ps(aYzx, aYzx, 0xC9);
+    __m128 bYzx = _mm_shuffle_ps(bZxy, bZxy, 0xD2);
     CVec4 r;
-    r.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    r.v = _mm_sub_ps(_mm_mul_ps(aYzx, bZxy), _mm_mul_ps(aZxy, bYzx));
     return r;
 }
 
