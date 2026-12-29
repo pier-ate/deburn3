@@ -13,6 +13,10 @@ VOID WINAPI XPhysicalFree(LPVOID lpAddress);
 #define MAX_LAUNCH_DATA_SIZE 3072
 typedef struct _LAUNCH_DATA { BYTE Data[MAX_LAUNCH_DATA_SIZE]; } LAUNCH_DATA, *PLAUNCH_DATA;
 DWORD WINAPI XLaunchNewImageA(LPCSTR lpImagePath, PLAUNCH_DATA pLaunchData);
+// the dashboard's pages (the first number of the launch data)
+#define XLD_LAUNCH_DASHBOARD_MEMORY 2
+#define XLD_LAUNCH_DASHBOARD_NEW_ACCOUNT_SIGNUP 7
+#define XLD_LAUNCH_DASHBOARD_ONLINE_MENU 9
 
 // disks and save games
 DWORD WINAPI XGetDiskSectorSizeA(LPCSTR lpRootPathName);

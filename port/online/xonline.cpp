@@ -353,8 +353,8 @@ unsigned int __stdcall XNetGetTitleXnAddr(void *pxna) { return TitleXnAddr(pxna)
 int __stdcall XNetStartup(void *) { return StartSockets() ? 0 : 0x80004005; }
 int __stdcall XOnlineStartup(int) { return 0; }
 // 0x31B080 XOnlineCleanup / 0x339827 the socket layer's cleanup: the host's sockets stay up for the next sign-in
-void XOnlineCleanup(void) {}
-void XNetCleanup(void) {}
+void __stdcall XOnlineCleanup(void) {}
+void __stdcall XNetCleanup(void) {}
 // 0x339834 (SocketDestroy's tail call)
 int __stdcall XnetCleanup(void) { return 0; }
 // 0x3392A9 XNetRegisterKey, 0x3392B4 XNetUnregisterKey, 0x3392F8 XNetQosListen

@@ -1,4 +1,4 @@
-// PC port partial override of src/render/radialblur.cpp (docs/research/pc-port.md "Port build": a partial override
+// PC port partial override of src/render/viewsetup.cpp (docs/research/pc-port.md "Port build": a partial override
 // includes the src/ TU through PORT_ORIGINAL_TU; "Ultrawide: Widescreen Fill").
 //
 // CGraphicsManager::SetView 0x2F380 and SetSplitViews 0x2F480 give the views their shape (ratio, view-window scale)

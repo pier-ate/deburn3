@@ -16,6 +16,7 @@
 #include <new>
 
 #include "audio/vehicleaudiomgr.h"
+#include "world/entitylayout.h"
 #include "world/entitymgr.h"
 #include "fx/fxtypes.h"
 #include "frontend/menuflow.h"
@@ -58,7 +59,7 @@ static bool Construct(unsigned initialiser)
         new (PortXbeAddress(0x567170)) CB3MenuFlowFSM;
         return true;
     case 0x2B7CD0:   // mov ebx,0x572980; call 0xFC3D0: g_netSession
-        ((CNetSession *)PortXbeAddress(0x572980))->Func_FC3D0();
+        new (PortXbeAddress(0x572980)) CNetSession;
         return true;
     case 0x2BB180:   // mov esi,0x40E120; call 0x134F80: g_vehicleAudioMgr
         new (PortXbeAddress(0x40E120)) CVehicleAudioMgr;

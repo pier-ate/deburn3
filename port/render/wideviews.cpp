@@ -20,7 +20,7 @@
 // (ComputeBoostFx 0x179C90) divides its x extent by the scale: in screen fractions, so the same blur in pixels.
 //
 // Applied in two places: SetView / SetSplitViews below (the real members; the originals are renamed in
-// port/src/render/radialblur.cpp) and once per frame (PortWideViewsFrame, from D3DDevice_Swap through
+// port/src/render/viewsetup.cpp) and once per frame (PortWideViewsFrame, from D3DDevice_Swap through
 // PortHudLayoutFrame), which also follows a window resize or a settings change and restores the game's values when
 // Fill is left. Values are recognised by what they hold: the game's own pairs, or the ones this file wrote.
 #include "render/graphicsmgr.h"
@@ -31,7 +31,7 @@
 
 #include <stdio.h>
 
-void PortSetViewXbox(CGraphicsManager *gm, int view);   // port/src/render/radialblur.cpp: the original bodies
+void PortSetViewXbox(CGraphicsManager *gm, int view);   // port/src/render/viewsetup.cpp: the original bodies
 void PortSetSplitViewsXbox(CGraphicsManager *gm);
 
 namespace {

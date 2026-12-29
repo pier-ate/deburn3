@@ -1416,7 +1416,7 @@ void StepDiff()
 //     again from S_n;
 //   - the render APIs' caches (RenderWare's render-state copy 0x41AA70, the 2D batch state, g_graphicsManager.m_cullMode, the
 //     model blur state, the vertex scratch buffers), which must stay coherent with the port's D3D state;
-//   - anything another thread writes: the game's DVD I/O thread (DvdIoThread, src/cg1/fs/filedevice.cpp) completes
+//   - anything another thread writes: the game's DVD I/O thread (DvdIoThread, src/cg1/fs/dvddevice.cpp) completes
 //     reads into g_dvdDevice 0x3F9040, the music player and the world streams while the extra frames draw. Putting
 //     the whole range back reverted those and broke the music stream (a crash in the WMA decoder within 600 frames).
 const size_t kSnapLo = 0x3B2360, kSnapHi = 0x759000;

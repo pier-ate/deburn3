@@ -15,11 +15,11 @@ void PortRenderOnlyFrame()
     g_game.RenderCurrent();
     g_graphicsManager.StartView(0);
     if (g_feFade.m_screen || g_padPromptActive)
-        reinterpret_cast<CSpriteView *>(&g_feFade.m_texDict)->Render(0, (int)g_feFade.m_viewCamera);
+        reinterpret_cast<CSpriteView *>(&g_feFade.m_texDict)->Render(0, g_feFade.m_numPools);
     g_eaTraxDisplay.Render();
-    RwObjectRelease(*reinterpret_cast<int *>(reinterpret_cast<char *>(g_graphicsManager.m_currentView) + 0x58));
+    RwObjectRelease((int)g_graphicsManager.m_currentView->m_camera);
     g_graphicsManager.m_currentView = 0;
     g_graphicsManager.m_currentBlurView = 0;
     g_graphicsManager.m_feClearedFlag = false;
-    RwCameraSetup(g_graphicsManager.m_rwCamera, 0, 1);
+    RwCameraSetup((int)g_graphicsManager.m_fullView.camera, 0, 1);
 }

@@ -102,15 +102,14 @@ SUBST = {
     # the other float-returning asm helpers, __forceinline for the same reason as maths.h's
     "include/audio/dspfilter.h": [("inline float MinSS(float a, float b)\n", "__forceinline float MinSS(float a, float b)\n")],
     "include/render/radialblur.h": [("inline float CosF(float a)\n", "__forceinline float CosF(float a)\n")],
+    # only src/renderware/ includes it, which the port does not build (it has port/rw/)
+    "include/renderware/rwmath.h": [("    __asm cvttss2si eax, x\n", "    return (RwInt32)x;\n")],
     "src/camera/blendcamera.cpp": [("static inline float Dot4(const CVec4 *x, const CVec4 *y)\n",
                                       "static __forceinline float Dot4(const CVec4 *x, const CVec4 *y)\n")],
     "src/physics/partdamage.cpp": [
         # maxss(x, 0) then minss(.., 1): -0.0 -> +0.0 and NaN -> 0.0, as ClampF's C body (exact) does
-        ("    c = c2 = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);\n", "    c = c2 = ClampF(t, 0.0f, 1.0f);\n"),
-        ("    m = *(float *)((char *)m_pose + 0x8F4) - c2;\n    if (m < ext.y)\n        m = ext.y;\n",
-         "    m = MaxF(*(float *)((char *)m_pose + 0x8F4) - c2, ext.y);   // maxss a, b\n"),
-        ("    clamped = fx->m_17c < 0.0f ? 0.0f : (fx->m_17c > 1.0f ? 1.0f : fx->m_17c);\n",
-         "    clamped = ClampF(fx->m_17c, 0.0f, 1.0f);\n"),
+        ("    clamped = fx->hitStrength < 0.0f ? 0.0f : (fx->hitStrength > 1.0f ? 1.0f : fx->hitStrength);\n",
+         "    clamped = ClampF(fx->hitStrength, 0.0f, 1.0f);\n"),
     ],
     "src/cg1/math/intersection.cpp": [
         # movmskps takes the sign bit: -0.0 and negative NaNs count as outside, as in the asm
@@ -127,8 +126,8 @@ SUBST = {
     ],
     "src/traffic/trafficwreck.cpp": [
         # the one unguarded block: maths.h's Abs written out (fld / fabs / fstp on the variable)
-        ("            __asm fld ad\n            __asm fabs\n            __asm fstp ad\n",
-         "            { union { float f; unsigned u; } q; q.f = ad; q.u &= 0x7fffffffu; ad = q.f; }   // fabs\n"),
+        ("            __asm fld absLift\n            __asm fabs\n            __asm fstp absLift\n",
+         "            { union { float f; unsigned u; } q; q.f = absLift; q.u &= 0x7fffffffu; absLift = q.f; }   // fabs\n"),
     ],
 }
 

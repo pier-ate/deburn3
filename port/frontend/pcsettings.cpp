@@ -388,7 +388,7 @@ void CPcSettingsScreen::ShowRow(int i)
             v = 20;
         if (v < 0)
             v = 0;
-        g_widgetMgr.m_vOptionsSelect.Items()[i].m_00[0xC] = (char)v;   // the bar's level, as the AUDIO screen keeps it
+        g_widgetMgr.m_vOptionsSelect.Items()[i].count = (unsigned char)v;  // the bar's level, as the AUDIO screen keeps it
         g_widgetMgr.m_vOptionsSelect.SetItem(i, v, krItemTextCentreX[type]);
         return;
     }

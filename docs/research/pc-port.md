@@ -95,11 +95,10 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   as usual, as `build/port/xsrc/<tu>.orig.cpp`) through `#include PORT_ORIGINAL_TU`, so it can replace one function
   without copying the file: rename the original with a function-like macro around the include
   (`#define F(a, b) F_Xbox(a, b)`), declare the real name first with a parenthesised declarator (`void (F)(..);`, not
-  a macro call) so address-takes like `draw = F` keep it, then define `void (F)(..)` after `#undef F`. First user:
-  port/src/frontend/widgets/crashtallysprites.cpp (DrawTallySprite 0xB6F90's text buffer: the game's own `UTF16 buf[4]`
-  holds the tally points 5000/10000/20000, an overrun into the `and esp,-16` frame's padding on the Xbox and a /GS
-  abort at Crash mode's damage tally on the PC). Side effect: the TU's file-scope statics with addresses
-  (s_rowDuration) are port-side copies with the XBE's bytes (portdatacheck SAME) instead of references.
+  a macro call) so address-takes like `draw = F` keep it, then define `void (F)(..)` after `#undef F`. Its first
+  user (crashtallysprites.cpp, a larger text buffer) is gone since 2026-12-29: src/ has the game's `buf[10]` now, not a
+  wrong `buf[4]`. An override must stand at the path of the src/ file that holds the function: when a function moves to
+  another file, move the override too (portbuild says nothing about one whose src/ file is gone or no longer has it).
 - **No-asm configuration (2026-11-26):** `--noasm` builds the port with every inline-asm site replaced by C
   (tools/portnoasm.py transforms; build/port/obj_noasm/), see "No-asm build (agent 40)" below.
 - **Compiler:** Visual Studio 2022's x86 `cl.exe` (14.44) through vswhere; `/std:c++14 /permissive /Zc:forScope-
@@ -233,7 +232,7 @@ python tools/portbuild.py [--jobs 10] [--link] [filter ..]   # ~1 min compile, ~
   replay; no code pointers), 8 constructor markers, 0 unknown -> `build/port/data/portdata_xcu.cpp`.
   `port/platform/xcu.cpp` replays them in table order at the end of the `.CRT$XCB` fill and runs the 8 constructors
   through the port's compiled code (`ConstructRaceObj`, `MakeUVRect` into 0x54F800, placement-new of `CWidgetMgr`,
-  `CScreenMgr`, `CMenuFlow`, `CVehicleAudioMgr`, `SEntityLayout`, `CNetSession::Func_FC3D0`). Checked values: 640-30,
+  `CScreenMgr`, `CMenuFlow`, `CVehicleAudioMgr`, `SEntityLayout`, `CNetSession`). Checked values: 640-30,
   480*0.125, chained 480-420, 1/640, 1/0.4, (640-355)*0.5, 0x54F46C = 2^-32. Caveat: the constructors run before the
   port's own C++ initialisers, so a src `const float` with a dynamic initialiser is still 0 for them.
 - **src-defined addressed globals** (`addressed_globals()` in portbuild's `transformed()`): a file-scope, non-static,
@@ -1260,7 +1259,7 @@ halves become 2 x aspect wide). I chose Hor+ from On rather than from 4:3 so tha
 nothing changes for 16:9 players; the difference from a 4:3-based vertical view is On's own 10 % crop (the "Widescreen
 field of view" note). Done in port/render/wideviews.cpp: the real CGraphicsManager::SetView / SetSplitViews call the
 originals (renamed `SetView_Xbox` / `SetSplitViews_Xbox` by function-like macros in the partial override
-port/src/render/radialblur.cpp; a member cannot be redefined after the class, so the members live in a second port
+port/src/render/viewsetup.cpp; a member cannot be redefined after the class, so the members live in a second port
 file and the override only exports two forwarders) and then apply Fill; a per-frame pass (PortWideViewsFrame, from
 PortHudLayoutFrame in D3DDevice_Swap) re-applies it after a resize or a settings change and restores the game's pair
 when Fill is left. Values are recognised by what they hold (one of the game's three 16:9 pairs, or what the pass
@@ -1510,8 +1509,8 @@ PORTVAL, 1 FILLED, 226 SAME, 33 BSS, 220 LOCAL, 14 split. No zero stand-in with 
   addressed global. 221 statics redirected (the .addressed manifests have `static` rows); unsized arrays and
   non-plain types are skipped (s_buttonUV, s_glowVel*: SAME anyway).
 - portbuild also takes a src definition's missing address from port/ address externs, and a static's from
-  `// PORT-STATIC <src path> <ident> 0x<addr>` lines under port/ (port/gamegaps/data_alias.cpp: kRowWindow,
-  kRowWindowInv, kHoldInv).
+  `// PORT-STATIC <src path> <ident> 0x<addr>` lines under port/ (port/gamegaps/data_alias.cpp had three for
+  messagebox.cpp; none is needed since src/ builds these constants as the game does, 2026-12-29).
 - port/gamegaps/data_alias.cpp: `extern float g_bfSignStyle[8];  // 0x0054F510`.
 
 **After (b3port16):** 301 rows: 4 DIFFERS? (the comment-above false positives), 1 UNKNOWN, 3 DYNINIT, 5 PORTVAL,
@@ -1859,7 +1858,7 @@ own frames; the port presents frames drawn for the display's times in their plac
 - *The simulation is unchanged.* Scripted runs were not reproducible run to run, before any of this: the game's DVD
   thread completes reads whenever the host gets to it, the null audio thread completes stream packets on its own
   sleeps, and CAudioEngine's init seeds g_soundRandom from GetSystemTime. Three test aids make a scripted run exactly
-  repeatable (all off by default, virtual clock only): `B3_DVDSYNC=1` (port/src/cg1/fs/filedevice.cpp: no I/O thread,
+  repeatable (all off by default, virtual clock only): `B3_DVDSYNC=1` (port/src/cg1/fs/dvddevice.cpp: no I/O thread,
   requests served on the game's thread at each Swap and inside CDvdFile::Update's wait), `B3_AUDIO_NULLSYNC=1`
   (port/audio/mixer.cpp: the null output mixed on the game's thread at each Swap, and the RenderWare Audio streams'
   reader thread's work too), `B3_FIXEDTIME=1` (device.cpp `PortGetSystemTime`, via an xkernel.h macro:
@@ -1977,7 +1976,7 @@ m/s x 2.2369363 = g_k38994C) do not depend on it. The display sites: CB3HUDSpeed
 GetScoreMessageText 0x17A720 (feet x 3.28084 or metres), FormatDistance 0x640B0 (0x640B4), FormatDistanceText
 0x81800. `[gameplay] units` / `B3_UNITS` = 1 (PC SETTINGS > GAMEPLAY > UNITS: Original / Metric): port/hud/units.cpp's
 `PortUnitsLanguage` answers 2 for English, and partial overrides of the seven TUs (port/src/hud/escapedistance.cpp,
-hudscore.cpp, scorelist.cpp, speedo.cpp, port/src/score/score_003.cpp, port/src/frontend/flow/formattext.cpp,
+hudscore.cpp, scorelist.cpp, speedo.cpp, port/src/fx/crashrecorder.cpp, port/src/frontend/flow/formattext.cpp,
 port/src/frontend/screens/driverdetails.cpp) read g_language through it (`#define g_language (PortUnitsLanguage())`,
 which also turns the headers' `extern int g_language;` into a declaration of the function). Language 2 takes the
 same arms as English apart from the units (no space before the unit, '$' first in FormatMoney, which flow/formattext also

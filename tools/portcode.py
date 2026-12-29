@@ -254,7 +254,12 @@ def annotations():
         if os.path.basename(p).startswith("_variant_"):
             continue
         obj = rel[:-4].replace("/", "__").lower() + ".obj"
-        for va, _deco, name, _nm in callsiteaudit.annotated(rel):
+        for va, deco, name, _nm in callsiteaudit.annotated(rel):
+            # The name written after the address wins over the definition that follows: a function may stand further
+            # down in the file (CB3AutoSavePage::Update 0x6FDA0 was bound to OnSaveEvent, which takes an argument).
+            m = re.match(r"\?([A-Za-z_]\w*)@((?:[A-Za-z_]\w*@)*)@", deco)
+            if m:
+                name = "::".join([*reversed(m.group(2).split("@")[:-1]), m.group(1)])
             if name:
                 out.append((va, name, obj, 1))
     for p in sorted(glob.glob(os.path.join(ROOT, "port", "**", "*.cpp"), recursive=True)):

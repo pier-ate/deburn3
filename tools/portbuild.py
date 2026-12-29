@@ -109,10 +109,12 @@ def transformed(src, rel):
     compile and extra flags.
     - `extern inline` (esc514's game-COMDAT idiom) -> a plain definition: VS 2022's front end ICEs (C1001) on it for
       member definitions, and plain `inline` would not emit the out-of-line copy other TUs call (VC 7.1's
-      `extern inline` does). Only src/ .cpp files use it (one definition each), so plain is equivalent."""
+      `extern inline` does). Only src/ .cpp files use it (one definition each), so plain is equivalent.
+    - reference_templates(): a template parameter `const float &X` -> a pointer."""
     with open(src, encoding="utf-8", errors="replace") as f:
         text = f.read()
     new = EXTERN_INLINE_RE.sub(r"/*extern inline*/", text)
+    new = reference_templates(new)
     if NOASM:
         # the no-asm configuration (tools/portnoasm.py): `defined(_M_IX86)` guards off, SUBST blocks replaced
         new = portnoasm.noasm_text(new, os.path.relpath(src, ROOT).replace("\\", "/"))
@@ -134,6 +136,22 @@ def transformed(src, rel):
         f.write('#line 1 "%s"\n' % src.replace("\\", "/"))
         f.write(new)
     return out, [f"/I{os.path.dirname(src)}"]
+
+
+REF_TEMPLATE_RE = re.compile(r"^template <const (\w+) &(\w+)>[ \t]*\n(.*?)^\}", re.M | re.S)
+
+
+def reference_templates(text):
+    """`template <const T &X> void F(..)` called as `F<k>(..)` -> a pointer parameter, called as `F<&k>(..)`: VS 2022
+    evaluates the constant behind a reference argument and refuses one (C2672) whose value is computed at start-up from
+    another such constant (krSecondX, frontend/widgets/recordlist.cpp). Line numbers stay."""
+    for m in list(REF_TEMPLATE_RE.finditer(text)):
+        type_, param, body = m.groups()
+        name = re.search(r"(\w+)\s*\(", body).group(1)
+        body = re.sub(rf"\b{param}\b", f"(*{param})", re.sub(r"//[^\n]*", "", body))
+        text = text.replace(m.group(0), f"template <const {type_} *{param}>\n{body}" + "}")
+        text = re.sub(rf"\b{name}<(\w+)>\(", rf"{name}<&\1>(", text)
+    return text
 
 
 IDENT_RANGE = (0x2CC000, 0x76C000)     # the Xbox data range the exe reserves (port/platform/xbedata.cpp)

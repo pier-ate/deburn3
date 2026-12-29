@@ -537,7 +537,7 @@ extern "C" BOOL WINAPI PortQueryPerformanceCounter(LARGE_INTEGER *out)
 
 void PortHudLayoutFrame();   // port/hud/hudlayout.cpp: the race HUD's view rectangles for the Edges layout
 void PortAudioSyncFrame();   // port/audio/mixer.cpp: $B3_AUDIO_NULLSYNC's mix (deterministic scripted runs)
-void PortDvdPump();          // port/src/cg1/fs/filedevice.cpp: $B3_DVDSYNC's disc reads
+void PortDvdPump();          // port/src/cg1/fs/dvddevice.cpp: $B3_DVDSYNC's disc reads
 
 // The performance overlay (PortSettings::perfOverlay; pc-port.md "Graphics settings"): frames per second and the mean
 // frame time over the last half second, and WORK = the part of each frame not spent waiting in the frame limiter
@@ -645,7 +645,7 @@ extern "C" DWORD WINAPI D3DDevice_Swap(DWORD)
     }
     g_xd3d.frame++;
     s_vblanks += blanks;
-    PortDvdPump();          // $B3_DVDSYNC: the disc reads of this frame (port/src/cg1/fs/filedevice.cpp)
+    PortDvdPump();          // $B3_DVDSYNC: the disc reads of this frame (port/src/cg1/fs/dvddevice.cpp)
     PortAudioSyncFrame();
     XTextureCacheFrame();
     DWORD draws;
