@@ -243,11 +243,11 @@ the code that reads these values.
 `/Data/vdb.xml` on the disc is not XML but a binary image (our own finding, verified byte-for-byte on the Xbox
 file; extract with `MSYS_NO_PATHCONV=1 python tools/xdvdfs.py extract /Data/vdb.xml build/ext_b3pc/vdb.xml`):
 
-- 24-byte header: version 2, then the counts 7525 (values) / 452 (16-byte vector records) / 348 (cfg-file
+- 20-byte header: version 2, then the counts 7525 (values) / 452 (16-byte vector records) / 348 (cfg-file
   records) and the offset of the file table (`0x10918`).
-- 7525 x (int32 key, 32-bit value) sorted by signed key (`CValueRegistry::FindValue` 0x1AEFE0 bisects it). The
+- 7525 x (32-bit value, int32 key) sorted by signed key (`CValueRegistry::FindValue` 0x1AEFE0 bisects it). The
   value is a float/int/bool, or for vector entries a byte offset into the image.
-- 452 x (f32, f32, f32, 0xCDCDCDCD) vector records (`CValueRegistry::Apply` 0x1AF040 copies them), 408 bytes not
+- 452 x (f32, f32, f32, 0xCDCDCDCD) vector records (`CValueRegistry::Apply` 0x1AF040 copies them), 412 bytes not
   yet decoded, then 348 x (int32 tag = 1, int32 key) at `0x10918` (`IsFileEnabled` 0x1AF180: the key is the CRC of
   a cfg path, "present" = tag).
 - Key = `ValueDBCrc(name + group [+ "/"] + cfg path)` (`ValueDBMakeKey` 0x1AEEB0, src/cg1/valuedb/valuedb.cpp; the
@@ -257,9 +257,13 @@ file; extract with `MSYS_NO_PATHCONV=1 python tools/xdvdfs.py extract /Data/vdb.
 
 `tools/vdbnames.py` names keys by brute force over the string literals in the XBE data sections (names x groups x
 cfgs, solved backwards through the CRC so it does not form the product) plus the literals at Register* call sites in
-`src/`. Coverage on the retail Xbox file: 265 of 7,525 main keys (the AI, rumble, score, sound and vehicle tables
-registered with literal names); 0 of the 348 cfg-file keys (their paths are built at run time from directory prefixes such as
-`../export/ValueDB/TrackBloom/` and per-vehicle names, not literals). The rest of the keys belong to
+`src/`. On the retail Xbox file it gives a name to 1,046 of 7,525 main keys and to 29 of the 348 cfg-file keys (most of those
+paths are built at run time from directory prefixes such as `../export/ValueDB/TrackBloom/` and per-vehicle names, not
+literals). **Do not trust a single name:** 6,282 names x 1,030 groups x 40 paths against 7,525 keys of 32 bits give about 450
+hits by chance (names like `P?`). Sure are the 404 of the 411 registrations with a fixed path in
+config/subsystems/vdb_entries.csv whose key stands in the file; of those that the tool names, 391 get the same name and 10
+another. Until 2026-12-29 the tool shifted the CRC without its sign and read each key with the next record's value: its 265
+names of then were all chance hits. The rest of the keys belong to
 registrations whose names are not literal strings in the XBE. Output: `build/reports/vdbnames.tsv` (untracked, it
 contains game data).
 

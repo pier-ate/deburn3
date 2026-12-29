@@ -1,11 +1,14 @@
 """Name the keys of the game's tuning database (/Data/vdb.xml) by brute force.
 
 A key is ValueDBCrc(name + group [+ "/"] + cfg) (ValueDBMakeKey 0x1AEEB0, ValueDBCrc 0x1AF250: CRC-32 table,
-state starts at -1, no final xor). Names, groups and cfg paths are string literals in the XBE's data sections.
+state starts at -1 and is shifted with its sign, no final xor). Names, groups and cfg paths are string literals in the XBE's data sections.
 
 Speed trick: the CRC is affine, so crc(S, suffix) = M_len(S) ^ K_suffix, where M_len is a linear map of the
 state S reached after the name and K_suffix = crc(0, suffix). For every (suffix, key) we invert M_len to get the
 state the name must have produced and look it up in a dict of name states: no name x suffix product.
+
+Some 450 of the names are chance hits (so many combinations against 32-bit keys): a name counts only when group and
+path fit it, or when config/subsystems/vdb_entries.csv has it too.
 
 usage:
   python tools/vdbnames.py [--vdb build/ext_b3pc/vdb.xml] [--out build/reports/vdbnames.tsv]
@@ -36,19 +39,28 @@ for _n in range(256):
 TOPINV = {t >> 24: i for i, t in enumerate(TABLE)}   # top byte of TABLE[i] -> i (a permutation)
 
 
+def sar8(c):           # the game's accumulator is signed: 0x1AF274 is `sar eax, 8`, not `shr`
+    return (c >> 8) | (0xFF000000 if c & 0x80000000 else 0)
+
+
 def crc_from(state, data):
     for b in data:
-        state = (state >> 8) ^ TABLE[(state ^ b) & 0xFF]
+        state = sar8(state) ^ TABLE[(state ^ b) & 0xFF]
     return state
 
 
 def step0(c):          # one zero byte
-    return (c >> 8) ^ TABLE[c & 0xFF]
+    return sar8(c) ^ TABLE[c & 0xFF]
 
 
 def unstep0(c):
-    lo = TOPINV[c >> 24]
-    return (((c ^ TABLE[lo]) << 8) | lo) & M32
+    """The state before step0. The sign fills the top byte with 0x00 or 0xFF, so there are two low bytes to try."""
+    for sign in (0, 0xFF):
+        lo = TOPINV[(c >> 24) ^ sign]
+        before = (((c ^ TABLE[lo]) << 8) | lo) & M32
+        if step0(before) == c:
+            return before
+    raise ValueError("no state leads to 0x%08X" % c)
 
 
 def byte_tables(f, n):
@@ -110,10 +122,10 @@ def main():
     nmain, _nrec, ntag = struct.unpack_from("<3I", d, 0x0C)[0:3] if False else (7525, 452, 348)
     main_keys = {}
     for i in range(nmain):
-        k, v = struct.unpack_from("<iI", d, 24 + 8 * i)
+        v, k = struct.unpack_from("<Ii", d, 20 + 8 * i)     # FindValue 0x1AEFE0: the key is the second word (+4)
         main_keys[k & M32] = v
     tag_keys = {struct.unpack_from("<I", d, 0x1091C + 8 * i)[0] for i in range(ntag)}
-    rec_base = 24 + 8 * nmain
+    rec_base = 20 + 8 * nmain
     targets = set(main_keys) | tag_keys
 
     x = Xbe(repo_paths.orig("default.xbe"))
