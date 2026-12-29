@@ -1,5 +1,5 @@
 // The front end's shared object g_frontEndShared (0x557880, 0x1A00 bytes): the menu colours, the 2D library's sprite pool, the widget list, the
-// running screen with its fade, and the per-frame text pool.
+// running screen with its fade, and the pool of the screens' texts, emptied when a screen closes.
 #ifndef FRONTEND_FEFADE_H
 #define FRONTEND_FEFADE_H
 

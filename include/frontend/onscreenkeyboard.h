@@ -1,4 +1,4 @@
-// CB3OnScreenKeyboardComponent: the on-screen keyboard for typing names and messages (g_widgetMgr+0x0F40, size 0x3220).
+// CB3OnScreenKeyboardComponent: the on-screen keyboard for typing names, passwords and messages (g_widgetMgr+0x0F40, size 0x3220).
 #ifndef FRONTEND_ONSCREENKEYBOARD_H
 #define FRONTEND_ONSCREENKEYBOARD_H
 
@@ -59,7 +59,7 @@ struct CFeKeyCell
     CFeTextRecord text;                 // +0x00
     CFeImageBox   box;                  // +0x50
     CVec2         offset;               // +0x70 of the text
-    CVec2         cursorOffset;         // +0x78 of a '|' behind the text (-1 = no cursor)
+    CVec2         cursorOffset;         // +0x78 of the '|' that marks the cursor in the text (-1 = none; only the text field has one)
     bool          fixedSize;            // +0x80 measure as (0, size.y) / draw with box.size
     bool          enabled;              // +0x81
     char          m_pad82[0x90 - 0x82];
@@ -71,11 +71,12 @@ class CB3OnScreenKeyboardComponent : public CFeWidget
 public:
     void UpdateFrame(int arg);                // 0xCDCB0
     void Release();                     // 0xCDD80
-    void Show(bool show, int arg);    // 0xCDDD0 (this ECX, show AL, arg on the stack, ret 4)
+    void Show(bool show, int arg);    // 0xCDDD0 (this ECX, show AL, arg on the stack, ret 4); `arg`: 8 pixels higher (the lobby's chat)
 
     void SetupKeys(unsigned char shifted, bool symbols, bool accents);   // 0xCED80 (this, symbols and accents on the stack, shifted=AL, ret 0xC)
     void PressKey(CFeIdPair key);                // 0xCF2E0 (this=EAX, the pair by value on the stack, ret 8)
     void HighlightKey(bool highlight, CFeIdPair key);     // 0xCF0D0 (this=ESI, highlight=AL, the pair by value on the stack, ret 8)
+    // The text to start with; `flag` = m_replaceText.
     void SetText(const UTF16 *text, bool flag);     // 0xD0060 (this on the stack, text=ECX, flag on the stack, ret 8)
     void SetTextUtf8(const char *text, bool flag);  // 0xD0020 (this on the stack, text=EDX, flag on the stack, ret 8)
     // The pad's shortcuts, which press a special key without moving to it: left trigger = shift, right trigger = caps lock,

@@ -51,7 +51,7 @@ extern SVec2Init g_carArrowLeftUV1Data;  // 0x004073E0
 #define g_carArrowLeftUV1 ((CVec2 &)g_carArrowLeftUV1Data)
 
 // FUNCTION: 0x000cae70
-// Opens the choice with entry `index`. `mode` 0: the tracks of `region`, 1 and 2: its crash junctions. Called from 0x80790.
+// Opens the choice with entry `index`. `mode` 0: the tracks of `region`, 1 and 2: its crash junctions. Called by OpenDetail 0x80730.
 bool CB3HSelectComponent::Init(int mode, int region, int index)
 {
     m_active = true;

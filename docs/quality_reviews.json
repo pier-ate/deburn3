@@ -787,13 +787,17 @@
     "sha256": "1f6cda78775af6fa70aa10463c280661539fefd41c8a620938552ddc2ceae61e",
     "evidence": "The fields were compared with the set-up and the drawing in gradientbar.cpp. Second reader (sc2): read whole; the arguments that loadingstrip.cpp passes fit the names."
   },
+  "include/frontend/fecommon.h": {
+    "sha256": "79c69aaa585798e1dd188d6cd2f8d783f5e9065f33889b9cf76bb72c74f6f8ef",
+    "evidence": "Compared the declarations with their definitions, the movie sprite ones with moviesprite.cpp: the parameter `scale` of SetupMovieSpriteWithBorder is the border's width and is now called so. satnav.cpp, which calls it, still matches (progress.py). Second reader (tb2): compared again with moviesprite.cpp, movieupdate.cpp, playvideo.cpp, background.cpp, satnav.cpp:2221, fefade.cpp and stats.cpp; all statements hold. Added what `line` and `mode` of FormatStatText are (stats.cpp:215-219)."
+  },
   "include/frontend/fedraw.h": {
     "sha256": "b186cbbc9d21438d882cef60aebc3b010c5eb55cc08f0936f622ac6f91b4cbba",
     "evidence": "Second reader. Compared with DrawFeIcon in sprites.cpp, table.cpp, feicondata.h and SetPlayerLatency in lobbypage.cpp. Corrected comments."
   },
   "include/frontend/fefade.h": {
-    "sha256": "a84609c4aa53f857d32f2ba041fa7357e722e770e5e35c1c381cabfb2d40d60f",
-    "evidence": "Second reader. Followed the shared colours from their set-up in fefade.cpp to their users, and the phases (0.4 s each) through Update and FeStartScreenForward / Back. The comments of nine colours now say what they colour; m_caption2 is red, checked in groupboard.cpp:452. m_colour60, 140, 160 keep their names; the comments say what they are."
+    "sha256": "cd8909ae95ebbe71baaca24b9a92b25b77aba52d67938055b65aaf867ef84a79",
+    "evidence": "Second reader. Followed the shared colours from their set-up in fefade.cpp to their users, and the phases (0.4 s each) through Update and FeStartScreenForward / Back. The comments of nine colours now say what they colour; m_caption2 is red, checked in groupboard.cpp:452. m_colour60, 140, 160 keep their names; the comments say what they are. Since then one comment corrected (tb2, with the proof in tb2.md); nothing else changed."
   },
   "include/frontend/fegrid.h": {
     "sha256": "383a2ed0075c3a137c389c9aa5fc24b0af5684634bd14c0e094ffa56fa68039c",
@@ -838,6 +842,10 @@
   "include/frontend/fespritecore.h": {
     "sha256": "d46ff7fc4d634b51a83cccbe5372cf3b854cfb46430d9a35ade8633115e3af95",
     "evidence": "The FETEXT_ flags and the fields of a text were compared with SetText and both draw functions in textsprites.cpp and with textwidth.cpp. Second reader (sc2): compared with the flags that heading.cpp, trackselector.cpp and rewardtext.cpp pass; the meanings hold."
+  },
+  "include/frontend/fetext.h": {
+    "sha256": "4e81d9817d9d35f47b51093a043a6dc14a3d43f952e7f06886543f1b281ff934",
+    "evidence": "Compared the format functions with formattext.cpp and with calls in the results table and the statistics. Second reader (tb2): the functions hold; the header's \"per-frame string pool\" was false: only CFrontEndShared::Reset (when a screen closes) and Restart empty it (fefade.cpp), and it is declared in fefade.h. Corrected here and in fefade.h and postevent.h, which said the same."
   },
   "include/frontend/fetextfit.h": {
     "sha256": "cb8a33816a6cded116ee5b67eb99e4613fa3b38d63a6f812e1ec722fdff7d14c",
@@ -1019,6 +1027,10 @@
     "sha256": "40eee52293852d91d6e7eb8c53643a38ac33184a2199a738daa86ed19d7a863d",
     "evidence": "Second reader. Compared the declarations with rankingchoice, rankings, playerstats, playerlist and trackrankings. Its statements hold."
   },
+  "include/frontend/onscreenkeyboard.h": {
+    "sha256": "0b6dc2e59a1d80d25a116f2294789b41dc4ca07a9a570b1337486bc864b53fac",
+    "evidence": "Read with onscreenkeyboard.cpp and its callers accountdetails.cpp:625-654, accountform.cpp:329-359 and creategame.cpp:316; rows, columns and members agree. Second reader (tb2): read onscreenkeyboard.cpp whole and nine more callers (among them saveprofile, profilename, friendslist, joingame, the lobby page, newprofile, twoplayernames). Corrected: cursorOffset is the cursor's place in the text, not behind it (PlaceTextCursor), and passwords are typed here too (m_masked). Added what Show's `arg` and SetText's `flag` do."
+  },
   "include/frontend/openprofile.h": {
     "sha256": "b455661f26017ff67dbebd473cabf530813b81cf23e49c3dd2a86d79aa920280",
     "evidence": "Compared with FeProfileScreenStart in screens/newprofile.cpp and its call in flow/newprofile.cpp; the state numbers replaced by their names. Second reader (sc1): STATE_WARN_LOSS and STATE_TYPE_NAME mean in screenmgr.h what the comment says of them."
@@ -1028,8 +1040,12 @@
     "evidence": "Read with widgets/pictures.cpp and its callers. The head said 'a row of icons', but every picture has a place of its own; and what the tables hold per picture is now said as types, not as strides. Corrected. Second reader (rvy): four sprites are the most that any caller asks for (driverdetails.cpp:543), and the types of the tables agree with Setup; holds."
   },
   "include/frontend/postevent.h": {
-    "sha256": "7ec98a8330d918787dfb40c6937ef98818e411749eabdb9a19130dd13f9bb32a",
-    "evidence": "Compared with postevent.cpp: the pages with UpdateFrame, the widths of the bars with SetRowType, the counters with UpdateStandings and UpdateSummary. Added what the four single members of a row are (one comment named a member that no longer exists) and what the three shared constants mean; the bars end at x = 600, not at the screen's side. Second reader (se1): compared the bars with SetRowType and looked up the places in postevent.cpp that write and read m_page, m_places, m_scanPos, m_playerRow, m_nextCarRow, m_introDone and m_finished. Holds."
+    "sha256": "5abc98b5925bc9f536596aa41fe1c351df04b69c9d02da8e307f259f175fa30e",
+    "evidence": "Compared with postevent.cpp: the pages with UpdateFrame, the widths of the bars with SetRowType, the counters with UpdateStandings and UpdateSummary. Added what the four single members of a row are (one comment named a member that no longer exists) and what the three shared constants mean; the bars end at x = 600, not at the screen's side. Second reader (se1): compared the bars with SetRowType and looked up the places in postevent.cpp that write and read m_page, m_places, m_scanPos, m_playerRow, m_nextCarRow, m_introDone and m_finished. Holds. Since then one comment corrected (tb2, with the proof in tb2.md); nothing else changed."
+  },
+  "include/frontend/raceresults.h": {
+    "sha256": "8f3afd7436004da15cca59d85965746b69aae10d9d68d703c3e9115fc237bd40",
+    "evidence": "Compared with raceresults.cpp (OnRaceFinished and the Fill..Results functions) and with recordlist.cpp and awards.cpp, which read the results. Corrected comments. Second reader (tb2): compared again with raceresults.cpp, carslots.cpp and newtarget.cpp; the statements hold."
   },
   "include/frontend/randomunlock.h": {
     "sha256": "8b3f2f348ee54e6ef1cf1af277b04d6f50e0ab2ac5167bc10be737fde6dbd8cd",
@@ -1050,6 +1066,10 @@
   "include/frontend/satnav.h": {
     "sha256": "05f20ad5db81d1f5ba36037a4cca42d13e17e33a4eb4e5ef04c48095394e89c5",
     "evidence": "Second reader. Every member and function compared with satnav.cpp, the start kinds with screens/worldmap.cpp and flow/worldmap.cpp. Eight descriptions told of a `picker` or of something the function does not do (UpdateBars slides the rows in, it fades nothing); corrected. m_260, m_6fc, m_714 and m_718 stay without names: they are only cleared."
+  },
+  "include/frontend/savescreen.h": {
+    "sha256": "9ec45f27390e9b2ca40772dff79989d5b23b1da178d498721ec31e7a5c292747",
+    "evidence": "Compared with saveprofile.cpp, whose page it declares; its statements hold. Second reader (tb2): compared with saveprofile.cpp and flow/saveprofile.cpp, which calls it; the statements hold."
   },
   "include/frontend/screenload.h": {
     "sha256": "a87349ee5eb5b73cfa73909a5c9c48ea8b248e78547736691a9dd5a498329a9c",
@@ -1075,6 +1095,10 @@
     "sha256": "eaccf4a7aec04920e9849b7b9c120ac7c9c653e6e116c96280055033c7e6e642",
     "evidence": "Followed the fields through SetupTextBox and the draw callbacks in sprites.cpp: the outlined box ignores firstLine and lastLine, and with a shadow a lastLine of -1 draws no line when firstLine is not -1 (0x1C2D90, in original-bugs.md). Second reader (sd2): read all three draw callbacks (0x1C2BC0, 0x1C2D90, 0x1C3020). 'firstLine -1 = all lines' was only true with the shadow, the plain box goes by lastLine; and the offset is the outline's too. Both corrected."
   },
+  "include/frontend/textpanel.h": {
+    "sha256": "2cdda2f7c9c05e3d80000593d988aa83651e3d91942bc8b9a50b9e7091ebb605",
+    "evidence": "Compared with textpanel.cpp. Second reader (tb2): compared the three bodies with textpanel.cpp, the class in widgetmgr.h, barsprites.h and a user (online/terms.cpp). Corrected: SetupStyledTextInline serves BuildText's line with a shadow, not \"the caption arm\" (captions are ShowCaption 0xEDC70). Added a comment to ShowTextPanel, which had none."
+  },
   "include/frontend/textsprite.h": {
     "sha256": "8dbe20126b3bb38f52a9a6e5a1a4c2c5cad0f897b0d14b3dbfd8c2ba6217df0d",
     "evidence": "The fields were compared with SetupTextSprite; the head named a file (flarevertices.cpp) that does not hold these functions. Second reader (sc2): the disassembly names one caller of the set-up, the heading (0xC916F), which passes size 60 and a limit of 384 as the parameters say."
@@ -1090,6 +1114,10 @@
   "include/frontend/toursetup.h": {
     "sha256": "0da97307c12dac3c7ef41fc21cb1ce82cfafb9fabdd5c864d870269626a868dd",
     "evidence": "Second reader. Compared the offsets with CEventRequest and followed m_coop into partycrash.cpp. The comment now says that it has nothing to do with the World Tour; a better name is in the report."
+  },
+  "include/frontend/trackselector.h": {
+    "sha256": "d998adac65c3086f9c864881f6c7ecc7b3c5b50839b3bf5ba873580510691c11",
+    "evidence": "Compared with trackselector.cpp. Second reader (tb2): compared with trackselector.cpp and with its user records.cpp (OpenDetail, Update). \"Driven by the screen at 0x80790\" named no function or object: the only call of Init is at 0x807A2 in OpenDetail 0x80730; now it names CB3MyBurnoutRecordsPage, and trackselector.cpp is corrected in the same way. The rest holds."
   },
   "include/frontend/vlist.h": {
     "sha256": "dd1f09e6bb3cf89c4989d01b23b4944db153f277a0638e5f490468bd3e93eea6",
@@ -2915,6 +2943,10 @@
     "sha256": "05f56e85070a26517898e6b92b4aa5f6299482031eda59fbaf28096c62047d09",
     "evidence": "FIRST reader. One handler: enter shows CB3NFSConfirmPage, yes ends the program, no goes to the films. Compared with the list of states without an entry in menuflow.h; the header now says which question it is and that the game does not use the state. The raw byte 0x2E21F is written only and explained. Second reader (tb1): compared with the page itself (screens/yesno.cpp: YES gives RESULT_DONE_0, NO and back give RESULT_BACK), the text 0x8C4, CB3Game::quit, and searched src and include for the state's id and the byte: the id stands only in the table, the byte is not read. Nothing to correct."
   },
+  "src/frontend/newtarget.cpp": {
+    "sha256": "757239ec64cf97a332f95858910b2cd9e9177bb246f4ea930221975c7fd91860",
+    "evidence": "Followed its results into flow/awards.cpp:404 and recordlist.cpp. Corrected comments. Second reader (tb2): compared with its callers awards.cpp:404 and recordlist.cpp:292, 394 and 1105, and the group table with the game's data at 0x39FB00 (five entries each of 0 to 3); the statements hold."
+  },
   "src/frontend/online/accountdetails.cpp": {
     "sha256": "bfd711c153c04519ed0508b7656ac0ccfd47267ef3479e919fa530b7c9be3b23",
     "evidence": "Every state was followed through Update, the download into ReceiveWebText and the account into RegisterAccount. The comment on the table of genders ('not days') said nothing and is replaced. The read through a null pointer after a failed download, which a comment names, was confirmed at 0x901E2. Second reader (sd3): followed the download to FreeWebText and the null read at 0x901E2 in the disassembly; both as the comments say. Names changed since (rn4): SMenuHeader -> CFeListPos, SelectAccents -> PressAccents, SelectCapsLock -> PressCapsLock, SelectShift -> PressShift, SelectSymbols -> PressSymbols, krItemTextCentreX -> krValueColumnX, m_spamA -> m_contactMe, m_spamB -> m_shareInfo, spamA -> contactMe, spamB -> shareInfo, nothing else."
@@ -3516,8 +3548,8 @@
     "evidence": "Second reader. Followed g_twoPlayerWins from raceresults.cpp to LayoutTexts and the bar to DrawSplitBar. Corrected comments; the flag m_0B has no known reader and stays."
   },
   "src/frontend/widgets/trackselector.cpp": {
-    "sha256": "b1f393b0fe30f02584e667538693cdcff60a43c071a2a8ba90adcab44783116c",
-    "evidence": "Both kinds of list were followed from Init over BuildList to Refresh; the modes agree with KIND_ of the records page. The flagged m_0B is a byte that nothing reads. Second reader (sc2): the only call (0x807A2) and the readers of m_index in records.cpp were compared; the right arrow is the left one mirrored in the texture."
+    "sha256": "914a4c9b2e295b0882368b7289309fffa2520bb7b6c93575a7cf125d67b683f8",
+    "evidence": "Both kinds of list were followed from Init over BuildList to Refresh; the modes agree with KIND_ of the records page. The flagged m_0B is a byte that nothing reads. Second reader (sc2): the only call (0x807A2) and the readers of m_index in records.cpp were compared; the right arrow is the left one mirrored in the texture. Since then one comment corrected (tb2, with the proof in tb2.md); nothing else changed."
   },
   "src/frontend/widgets/vlist.cpp": {
     "sha256": "97e0c6b54a3b3ca33ea0909e9883fb104831750859be89313ad04522eed770c0",

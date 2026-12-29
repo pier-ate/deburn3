@@ -1,7 +1,7 @@
 // Widget CB3HSelectComponent (g_widgetMgr+0x6EF0 = 0x556E20, size 0x690): a "< name >" selector that
 // cycles through the tracks of a region (mode 0) or its crash junctions (modes 1 and 2),
 // drawn as two "CarArrow" sprites around a text sprite. Code in
-// src/frontend/widgets/trackselector.cpp (0xCAE70-0xCB37F). Driven by the screen at 0x80790.
+// src/frontend/widgets/trackselector.cpp (0xCAE70-0xCB37F). Used by CB3MyBurnoutRecordsPage (screens/records.cpp).
 #ifndef FRONTEND_TRACKSELECTOR_H
 #define FRONTEND_TRACKSELECTOR_H
 

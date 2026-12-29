@@ -17,7 +17,8 @@
 
 #ifndef FE_STYLED_TEXT_INLINE
 #define FE_STYLED_TEXT_INLINE
-// CFeSpriteDef::SetupStyledTextB (0x1C4EE0) as the caption arm expands it: the text, then textScale = scale / size.
+// CFeSpriteDef::SetupStyledTextB (0x1C4EE0) written out for BuildText's line with a shadow: the text, then the shadow's distance
+// (`scale`, in pixels) as a part of the sprite's size.
 static __forceinline void SetupStyledTextInline(CFeSpriteDef *sprite, float height, int style, const unsigned short *text,
                                                 const CVec2 &scale, const CVec2 *anchor, const CVec2 *pivot,
                                                 const CVec4 *colour, CFont *font)
@@ -76,6 +77,8 @@ inline void CB3TextComponent::ReleaseInline()
     m_text = 0;
 }
 
+// The same as ShowPanelText 0xEDA80 (textpanel.cpp): a text (`text` is its address) and a panel behind it. `flags`: FEPANEL_;
+// FEPANEL_LINES is always added.
 inline bool CB3TextComponent::ShowTextPanel(int flags, const CVec2 *textPos, const CVec2 *textPivot,
                                          const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
                                          float height, bool wrap, const float &wrapWidth, int boxFlags, int withEffects)
